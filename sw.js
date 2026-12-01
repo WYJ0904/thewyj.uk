@@ -99,8 +99,8 @@ const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TAS
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind the current S0 shell plus Task27 additions.
 const TASK26_INTEGRITY = Object.freeze({
-  "/": "0e905a5e825258013f1a447b7c7fb2035f0ee6448efc3ce6d367bbbc72c0b98c",
-  "/index.html": "0e905a5e825258013f1a447b7c7fb2035f0ee6448efc3ce6d367bbbc72c0b98c",
+  "/": "4abfa5b7a8aba7229248f20fa15865b4f531db3fb93f61de95eb64983e0a40c9",
+  "/index.html": "4abfa5b7a8aba7229248f20fa15865b4f531db3fb93f61de95eb64983e0a40c9",
   "/styles.css?release=20261128-aeris-p8-admin-v2": "2ff3d395eb27b4f61c1265008e234cea214d9747da637a42454ba7114d9f4910",
   "/product-ui.css?release=20261128-aeris-p8-admin-v2": "bb0e2293c3efd9cae84dd2386a2ddd39fd156051110d9f9c1725f0f5df6dc34c",
   "/design-system.css?release=20261128-aeris-p8-admin-v2": "f499bc7b7b670f4a46bacf27fec663b91c9495b8ef7fb5a40cc127baa75ca2a6",
@@ -109,13 +109,13 @@ const TASK26_INTEGRITY = Object.freeze({
   "/spatial-experience.css?release=20261128-aeris-p8-admin-v2": "4adea27e395a56e78628417f6601ca9a711dff870fc97e4d2c9d1c1f864c8ef4",
   "/changelog.js?release=20261128-aeris-p8-admin-v2": "e7dfbb4fc6c7c9fbdf2a677b6036bd895003a197d08908ee225aa40cce88eb4e",
   "/learning-sync.js?release=20261128-aeris-p8-admin-v2": "74ced24b8dab7c8ad16dc6b4b68ff81a89e968d18a607bbba6b066a8bee7727d",
-  "/app.js?release=20261128-aeris-p8-admin-v2": "0de6135983789fc73135a0cf108a1c344fdbb80ecde2ca1346362ec0fa9f4c6f",
-  "/js/core/api.js?release=20261128-aeris-p8-admin-v2": "58c76ce440385e32074582dcc9f2db967c5fd8406b5467648c51d8ab0d234526",
+  "/app.js?release=20261128-aeris-p8-admin-v2": "3b7601f835afb253b9fb8d99273341000c367b5690ced2c04001c58890612bbc",
+  "/js/core/api.js?release=20261128-aeris-p8-admin-v2": "8a46897da5e777980f657d8cf8790462725bc1ebb2a969a3573361172f9f7767",
   "/js/core/changelog.js?release=20261128-aeris-p8-admin-v2": "1fe239a727a40d12b6cfeb85aefdab4dd859f97af8517f7c088a43187f86db3a",
   "/js/core/capabilities.js?release=20261128-aeris-p8-admin-v2": "01a07b545f76a18aa05b1c98589b093f0c4a30597d4acd5a7efc5c9ec1ef2b56",
   "/js/core/config.js?release=20261128-aeris-p8-admin-v2": "145847dccb8187e32bfc213ca8ac52e38dd701cdc324ed95ab5ea0933da23d22",
   "/js/core/router.js?release=20261128-aeris-p8-admin-v2": "959a88f6e8bf8dcf0f40880821ca5e2be2663bf321030bd765f7dc770cdef220",
-  "/js/core/session.js?release=20261128-aeris-p8-admin-v2": "bcb025b2e0d8ff65af105324366c6024a8fd231c2610cc24ca7a6c96494b2300",
+  "/js/core/session.js?release=20261128-aeris-p8-admin-v2": "5883dcc98b87a1d59a1fde13dcb0948adbd705e62ef3cfc07a601b8fb09643a5",
   "/js/core/storage.js?release=20261128-aeris-p8-admin-v2": "6dc0175f5f17ad2dc4ff7cb73065b8840062b51f80ffaf32151df059e5cb1200",
   "/js/core/ui.js?release=20261128-aeris-p8-admin-v2": "bfa8321eef4035466125549b4c5cb6515ecc8dd5b7c21615a354e1a21e74325b",
   "/js/core/design-system.js?release=20261128-aeris-p8-admin-v2": "0c9ea4a5c218ed40fb19fc5fc717c4bc3885c12df6f5ed9cba4c9e433b9dbd5a",
@@ -129,7 +129,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/finance/candidates.js?release=20261128-aeris-p8-admin-v2": "ebf7fd8f8b3d2089ac55d93719a1ab7ddca3267b834df92560d30cdd5f33e989",
   "/js/finance/disclosure.js?release=20261128-aeris-p8-admin-v2": "b4032c25e57ec04b72d4d5141e5a857dd6e96e34e9cb5edc1526f3e5640a2c62",
   "/js/finance/notification-ledger.js?release=20261128-aeris-p8-admin-v2": "9c25fec579c578af82b5d996679c5ee6f1ecf83902e5346e9963c995d22aacd5",
-  "/js/transfer/app.js?release=20261128-aeris-p8-admin-v2": "7a9d3d403ce72ee7b6eba022811a097641aca9e1419dac59a13514664ecb86ac",
+  "/js/transfer/app.js?release=20261128-aeris-p8-admin-v2": "42cf262edea8ebc87d056aa52fe5ae9585d33365ba4a51ab28a6ec961b9bed63",
   "/js/transfer/updates.js?release=20261128-aeris-p8-admin-v2": "cc1dd699f5587366f72fa0e3dbc49d308685a3e44f69f5bd4f9a9bf8b863167a",
   "/js/language/achievements.js?release=20261128-aeris-p8-admin-v2": "54198b5bc07dfdfbcc2fb2e30599a24d70d5ba64ec46fca5643b837e559bc489",
   "/js/language/history.js?release=20261128-aeris-p8-admin-v2": "8baf713ffa75da03e6d9ec32d9e7564397e9336dd1e45b2be0d85355b2675172",
@@ -174,13 +174,13 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/language/wrong-review.js?release=20261128-aeris-p8-admin-v2": "d77ec0816756cf4a65a7c4f804ea80d6c17aee4757524bcee7ba2aca558c3a25",
   "/js/language/wrong-review-sync.js?release=20261128-aeris-p8-admin-v2": "bbc1786e83599442dd5bcd1017c4c4bcfc5c89310ce21013e1e907afc69f6c0b",
   "/js/finance/money.js?release=20261128-aeris-p8-admin-v2": "f1172d6c74835784bd1a6629d48c1884f46c14d9825f9f8308a07d3542214277",
-  "/js/account/security-center.js?release=20261128-aeris-p8-admin-v2": "4ff51ca76e6a72b1be7ad9f016c9eee8a8b9ec26660adfd0ba6848af3d58d7be",
+  "/js/account/security-center.js?release=20261128-aeris-p8-admin-v2": "d9c2e06b1005e69f9683176cb302befa9ae2989143e284089bd481f65c9fcc4f",
   "/js/account/policy-page.js?release=20261128-aeris-p8-admin-v2": "7d54511a956995afc6065f27ccac275dfb6657b3040f51d51ea4d8b8334562da",
   "/js/account/policy-version.js?release=20261128-aeris-p8-admin-v2": "601fb007c886c38a71c45afc216e79a9923c86ccd7883c26316e638767c8323e",
-  "/js/account/password-policy.js?release=20261128-aeris-p8-admin-v2": "48fd3d494120682e5b8baac8c73fb6ff68714cbc89d567318e9ea39549c80c56",
+  "/js/account/password-policy.js?release=20261128-aeris-p8-admin-v2": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
   "/js/account/password-fields.js?release=20261128-aeris-p8-admin-v2": "539f4370c8dbfdfac0b0ccf24aee77b0b3fa0710afd356a13a2e8ba8d3ea3405"
 });
-const PUBLICATION_HASH = "76e554356152965db5374f4baa09c2b0d957d10644d52558c1508f87a4dce873";
+const PUBLICATION_HASH = "143b15d02803e4edf5e14df918dd434d208f745ea24dd9c1eb52e11a8dd11d43";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
