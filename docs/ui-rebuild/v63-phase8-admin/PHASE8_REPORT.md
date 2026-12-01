@@ -39,6 +39,8 @@
 
 2026-11-28 18:38 HKT，修复版上复用同一组四个账号，前表的权限和真实登录均通过。管理员与委派管理员的工具统计 API 返回 200，两者浏览器打开工具统计前后 CSP 违规均为 0。隔离库没有工具使用记录，页面显示真实空状态。比例条的有数据验证来自上述本机严格 CSP 夹具及原生 CI，线上该子项标记为 `NOT_TESTED_NO_LIVE_STATS`。本轮八个会话退出成功。 [v2 线上复验回执](evidence/hosted-preview-roles-v2.json)
 
+2026-12-01T07:42Z（HKT 15:42），再次对现行 `https://v63-phase8.thewyj-v63-p6p9-preview.pages.dev` 复核并留存真机视口截图：确认 `v63-phase6`/`v63-phase7`/`v63-phase8` 均返回 HTTP 200；验证访客 `401`、免费用户 `403`、委派管理员 `v63p8_admin` 读取 `/api/admin/roles` 返回 `403`、所有者用户总计 KPI 与接口一致（`7 === 7`）；实测 `hostedAdminEntryMs: 7014`、`1440 px` 与 `390 px` 无横向溢出、`runtimeErrors: []`。 [线上截图复核回执](evidence/hosted-preview.json) · [桌面 1440px 截图](evidence/hosted-admin-1440.png) · [移动 390px 截图](evidence/hosted-admin-mobile-390.png)
+
 ## 远程 CI 与交付边界
 
 使用仓库现有 Core CI 的 `pull_request` 触发器，检查交付提交 SHA 对应的原生结果。Draft PR 的 Checks 页提供实际运行及各项结论。 [P8 Core CI 运行列表](https://github.com/WYJ0904/thewyj.uk/actions/workflows/ci.yml?query=branch%3Ahydrogen%2Fv63-phase8-admin-redesign)
