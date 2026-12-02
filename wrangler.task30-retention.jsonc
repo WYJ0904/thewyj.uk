@@ -14,7 +14,10 @@
     "preview": {
       "name": "thewyj-task30-retention-preview",
       "vars": {
-        "WYJ_ENVIRONMENT": "preview"
+        "WYJ_ENVIRONMENT": "preview",
+        "AERIS_DS_SSO_ISSUER": "https://codex-aeris-ds-sso-integrati.thewyj-uk.pages.dev",
+        "AERIS_DS_SSO_ORIGIN": "https://codex-ds-task05-aeris-sso.ds-thewyj-uk.pages.dev",
+        "AERIS_DS_SSO_CLIENT_ID": "ds-task05-preview"
       },
       "triggers": {
         "crons": ["53 * * * *"]
@@ -36,7 +39,10 @@
     "production": {
       "name": "thewyj-task30-retention-production",
       "vars": {
-        "WYJ_ENVIRONMENT": "production"
+        "WYJ_ENVIRONMENT": "production",
+        "AERIS_DS_SSO_ISSUER": "https://thewyj.uk",
+        "AERIS_DS_SSO_ORIGIN": "https://ds.thewyj.uk",
+        "AERIS_DS_SSO_CLIENT_ID": "ds-production-v1"
       },
       "triggers": {
         "crons": ["11 * * * *"]

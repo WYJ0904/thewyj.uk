@@ -1,0 +1,263 @@
+import assert from 'node:assert/strict';
+import { createHmac, randomBytes } from 'node:crypto';
+import { once } from 'node:events';
+import { readFile, readdir } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import test from 'node:test';
+import { setTimeout } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
+import { Miniflare } from 'miniflare';
+import { runAccountErasureOutbox } from '../../functions/_lib/ds-account-erasure.mjs';
+import { POLICY_VERSIONS } from '../../functions/_lib/task27-policy.mjs';
+
+const root = join(import.meta.dirname, '../..');
+const migrations = join(root, 'cloudflare', 'migrations');
+const config = JSON.parse(await readFile(join(root, 'wrangler.jsonc'), 'utf8'));
+const token = () => randomBytes(32).toString('base64url');
+const password = 'Synthetic-Task31-Aeris-Password-2026!';
+const identityPath = '/api/internal/ds-identity/v1';
+const callbackPath = '/api/internal/aeris-account-erasure/v1';
+const dsRoot = process.env.DS_TASK31_ROOT;
+
+async function loopback(t, handler) {
+  const server = createServer((request, reply) => {
+    void (async () => {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      await handler(request, reply, Buffer.concat(chunks).toString('utf8'));
+    })().catch(() => reply.destroy());
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  return 'http://127.0.0.1:' + server.address().port;
+}
+
+async function relay(worker, origin, request, reply, body) {
+  const response = await worker.dispatchFetch(origin + request.url, {
+    method: request.method, headers: request.headers, ...(body ? { body } : {}),
+  });
+  const headers = Object.fromEntries(response.headers);
+  delete headers['content-length'];
+  delete headers['content-encoding'];
+  const cookies = response.headers.getSetCookie();
+  if (cookies.length) headers['set-cookie'] = cookies;
+  reply.writeHead(response.status, headers);
+  reply.end(Buffer.from(await response.arrayBuffer()));
+}
+
+async function realDs(t, { issuer, target, clientId, erasureSecret, identitySecret }) {
+  const dsRequire = createRequire(join(dsRoot, 'package.json'));
+  const { convertV4MiniflareOptions, Miniflare: DsMiniflare } = dsRequire('miniflare');
+  const { build } = dsRequire('esbuild');
+  const { applyFixtureMigrations } = await import(pathToFileURL(join(dsRoot, 'scripts/db/task27/schema.mjs')));
+  const { outputFiles } = await build({
+    stdin: { loader: 'ts', resolveDir: dsRoot, contents: [
+      'import { onRequest } from "./functions/api/[[path]].ts";',
+      'export default { fetch(request,env,context) { return onRequest({ request,env,waitUntil:context.waitUntil.bind(context) }); } };',
+    ].join('\n') },
+    platform: 'neutral', format: 'esm', mainFields: ['module', 'main'], bundle: true, write: false,
+  });
+  const dsWorker = new DsMiniflare(convertV4MiniflareOptions({
+    modules: true, script: outputFiles[0].text, compatibilityDate: '2026-11-18', cf: false,
+    d1Databases: { DB: token() },
+    r2Buckets: ['DS_CHAT_FILE_STAGING', 'DS_HISTORY_IMPORT_BUCKET', 'DS_HISTORY_IMPORT_ORIGINAL_BUCKET'],
+    bindings: {
+      DS_ENV: 'local', DS_AERIS_SSO_ENABLED: 'true', AERIS_ISSUER: issuer, DS_AUTH_ORIGIN: target,
+      AERIS_CLIENT_ID: clientId, AERIS_CLIENT_SECRET: identitySecret, DS_ACCOUNT_ERASURE_SECRET: erasureSecret,
+    },
+    serviceBindings: { ASSETS: () => new Response('fixture asset', { status: 404 }) },
+    outboundService: async request => {
+      if (request.url !== issuer + identityPath) return new Response(null, { status: 503 });
+      return fetch(request.url, { method: request.method, headers: new Headers(request.headers),
+        body: await request.text(), redirect: 'manual' });
+    },
+  }));
+  t.after(() => dsWorker.dispose());
+  await applyFixtureMigrations(await dsWorker.getD1Database('DB'));
+  return dsWorker;
+}
+
+test(dsRoot ? 'real Aeris and DS runtimes propagate, isolate and replay permanent closure'
+  : 'permanent Aeris closure records an audience-scoped, retryable callback and recovery receipt', async t => {
+  const erasureSecret = token();
+  const identitySecret = token();
+  const clientId = 'ds-task31-producer-fixture';
+  let worker;
+  let dsWorker;
+  const issuer = await loopback(t, (request, reply, raw) => relay(worker, issuer, request, reply, raw));
+  let receiverStatus = 503;
+  const received = [];
+  const target = await loopback(t, async (request, reply, raw) => {
+    const time = request.headers['x-ds-time'];
+    const message = ['ds-account-erasure-v1', issuer, target, clientId, time, raw].join('\n');
+    const proof = createHmac('sha256', erasureSecret).update(message).digest('base64url');
+    received.push({ method: request.method, path: request.url, client: request.headers['x-ds-client'],
+      proofValid: proof === request.headers['x-ds-proof'], event: JSON.parse(raw) });
+    if (dsWorker && receiverStatus === 200) return relay(dsWorker, target, request, reply, raw);
+    reply.writeHead(receiverStatus, { 'Content-Type': 'application/json' });
+    reply.end(JSON.stringify({ status: receiverStatus === 200 ? 'complete' : 'retry' }));
+  });
+
+  const bindings = {
+    ...config.env.preview.vars, WYJ_ENVIRONMENT: 'development', WORKERS_AI_ENABLED: 'false', EMAIL_SENDING_ENABLED: 'false',
+    TASK27_SECURITY_ENABLED: 'true', TASK30_PRIVACY_ENABLED: 'true',
+    WYJ_TASK12_PASSWORD_PEPPER: token(), WYJ_TASK27_CHALLENGE_SECRET: token(), WYJ_TASK27_TOTP_KEY: token(),
+    AERIS_DS_SSO_ENABLED: 'true', AERIS_DS_SSO_CLIENT_ID: clientId, AERIS_DS_SSO_CLIENT_SECRET: identitySecret,
+    AERIS_DS_NATIVE_SEAL_KEY: token(), AERIS_DS_SSO_ISSUER: issuer, AERIS_DS_SSO_ORIGIN: target,
+    DS_ACCOUNT_ERASURE_SECRET: erasureSecret,
+  };
+  worker = new Miniflare({
+    modules: true, scriptPath: join(root, '.wrangler/functions-build/index.js'), compatibilityDate: config.compatibility_date,
+    d1Databases: ['WYJ_DB'], r2Buckets: ['WYJ_STORAGE'], bindings,
+    serviceBindings: { ASSETS: () => new Response('fixture asset', { status: 404 }) },
+  });
+  t.after(() => worker.dispose());
+  const db = await worker.getD1Database('WYJ_DB');
+  const names = (await readdir(migrations)).filter(name => /^\d{4}_.+\.sql$/.test(name)).sort();
+  for (const name of names) await db.exec((await readFile(join(migrations, name), 'utf8')).replace(/\r?\n/g, ' '));
+  if (dsRoot) dsWorker = await realDs(t, { issuer, target, clientId, erasureSecret, identitySecret });
+
+  async function request(path, payload, headers = {}) {
+    const response = await worker.dispatchFetch(issuer + path, {
+      method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'application/json', ...headers },
+    });
+    return { status: response.status, data: await response.json() };
+  }
+  async function identity(op, input, extra = {}) {
+    const raw = JSON.stringify({ op, input, ...extra });
+    const now = String(Math.floor(Date.now() / 1000));
+    const nonce = token();
+    const proof = createHmac('sha256', identitySecret)
+      .update(['ds-native-v1', issuer, target, clientId, now, nonce, raw].join('\n')).digest('base64url');
+    return request(identityPath, JSON.parse(raw), { 'X-DS-Client': clientId, 'X-DS-Time': now,
+      'X-DS-Nonce': nonce, 'X-DS-Proof': proof });
+  }
+  async function registerAndLink(username) {
+    const registration = await identity('register', {
+      username, secret: password, confirm_secret: password, terms_accepted: true, policy_versions: POLICY_VERSIONS,
+    });
+    assert.equal(registration.status, 201, JSON.stringify(registration.data));
+    const linked = await identity('login', { username, secret: password }, { binding: token() });
+    assert.equal(linked.status, 200, JSON.stringify(linked.data));
+    assert.equal(linked.data.stage, 'authenticated');
+    return linked.data.claims;
+  }
+  async function browserSession(username) {
+    const login = await request('/api/login', { username, secret: password }, { Origin: issuer, 'User-Agent': 'Task31 local QA' });
+    assert.equal(login.status, 200, JSON.stringify(login.data));
+    assert.ok(login.data.session, 'canonical Aeris session');
+    return { Origin: issuer, 'X-Session-Token': login.data.session };
+  }
+  async function eventFor(subject) {
+    return db.prepare('SELECT * FROM aeris_ds_erasure_events WHERE subject=? AND audience_origin=?')
+      .bind(subject, target).first();
+  }
+  async function dsLogin(username) {
+    const response = await dsWorker.dispatchFetch(target + '/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Origin: target, 'X-DS-CSRF': '1' },
+      body: JSON.stringify({ username, secret: password }),
+    });
+    assert.equal(response.status, 200, await response.text());
+    const cookie = response.headers.getSetCookie().find(line => line.startsWith('__Host-ds-session=')).split(';')[0];
+    const session = await dsSession(cookie);
+    assert.equal(session.status, 'authenticated');
+    return { cookie, userId: session.userId };
+  }
+  async function dsSession(cookie, expectedStatus = 200) {
+    const response = await dsWorker.dispatchFetch(target + '/api/auth/session', { headers: { Cookie: cookie } });
+    assert.equal(response.status, expectedStatus);
+    return response.json();
+  }
+  async function dsCallback(event) {
+    const raw = JSON.stringify(event);
+    const time = String(Math.floor(Date.now() / 1000));
+    const proof = createHmac('sha256', erasureSecret)
+      .update(['ds-account-erasure-v1', issuer, target, clientId, time, raw].join('\n')).digest('base64url');
+    return dsWorker.dispatchFetch(target + callbackPath, { method: 'POST', body: raw, headers: {
+      'Content-Type': 'application/json', 'X-DS-Client': clientId, 'X-DS-Proof': proof, 'X-DS-Time': time,
+    } });
+  }
+
+  const ordinary = await registerAndLink('task31-close-delete');
+  const control = await registerAndLink('task31-close-control');
+  const linkedOrdinary = dsWorker ? await dsLogin('task31-close-delete') : null;
+  const linkedControl = dsWorker ? await dsLogin('task31-close-control') : null;
+  assert.equal((await identity('introspect', {}, { grant: ordinary.grant_id })).data.active, true);
+  const headers = await browserSession('task31-close-delete');
+  const wrong = await request('/api/account/delete', { secret: 'Incorrect-Task31-Password' }, headers);
+  assert.equal(wrong.status, 400, JSON.stringify(wrong));
+  assert.equal(wrong.data.code, 'security_verification_failed');
+  assert.equal(await eventFor(ordinary.sub), null);
+  const stepup = await request('/api/security/stepup', { password, scope: 'account_delete' }, headers);
+  assert.equal(stepup.status, 200, JSON.stringify(stepup.data));
+  const deleted = await request('/api/account/delete', { secret: password }, { ...headers, 'X-Aeris-Stepup': stepup.data.grant });
+  assert.equal(deleted.status, 200, JSON.stringify(deleted.data));
+  assert.equal(deleted.data.account_deleted, true);
+  assert.equal((await identity('introspect', {}, { grant: ordinary.grant_id })).data.active, false);
+  assert.equal((await identity('introspect', {}, { grant: control.grant_id })).data.active, true);
+
+  for (let attempt = 0; attempt < 75 && !(await eventFor(ordinary.sub))?.attempt_count; attempt++) await setTimeout(80);
+  const pending = await eventFor(ordinary.sub);
+  assert.match(pending.event_id, /^[0-9a-f]{32}$/);
+  assert.equal(pending.attempt_count, 1);
+  assert.equal(pending.acknowledged_at, null);
+  const event = { id: pending.event_id, issuer, subject: ordinary.sub, deletedAt: pending.deleted_at };
+  assert.deepEqual(received[0], { path: callbackPath, method: 'POST', client: clientId, proofValid: true, event });
+
+  await db.prepare('UPDATE aeris_ds_erasure_events SET next_attempt_at=0 WHERE sequence=?').bind(pending.sequence).run();
+  receiverStatus = 200;
+  const result = await runAccountErasureOutbox({ ...bindings, WYJ_DB: db });
+  assert.deepEqual(result, { status: 'ok', acknowledged: 1, pending: 0 });
+  assert.deepEqual(received[1], received[0], 'delivery retries retain immutable event identity');
+  assert.ok((await eventFor(ordinary.sub)).acknowledged_at);
+  assert.equal(await eventFor(control.sub), null);
+  if (dsWorker) {
+    const dsDb = await dsWorker.getD1Database('DB');
+    const receipt = () => dsDb.prepare('SELECT * FROM ds_account_erasures WHERE id=?').bind(event.id).first();
+    const completed = await receipt();
+    assert.equal(completed.user_id, linkedOrdinary.userId);
+    assert.ok(completed.completed_at);
+    assert.equal((await dsDb.prepare('SELECT count(*) AS n FROM ds_sessions WHERE user_id=?')
+      .bind(linkedOrdinary.userId).first()).n, 0);
+    assert.deepEqual(await dsSession(linkedOrdinary.cookie, 401), { error: 'SESSION_INVALID' });
+    assert.equal((await dsSession(linkedControl.cookie)).userId, linkedControl.userId);
+    assert.equal((await dsCallback({ ...event, issuer: 'https://wrong-issuer.invalid' })).status, 401);
+    assert.equal((await dsCallback({ ...event, subject: control.sub })).status, 409);
+    assert.equal((await dsCallback(event)).status, 200);
+    assert.deepEqual(await receipt(), completed);
+    assert.equal(await dsDb.prepare('PRAGMA foreign_key_check').first(), null);
+  }
+
+  await db.prepare(`INSERT INTO aeris_ds_erasure_events (event_id,issuer,client_id,audience_origin,subject,deleted_at)
+    VALUES(?,?,?,?,?,?)`).bind(randomBytes(16).toString('hex'), issuer, clientId, 'https://other-branch.pages.dev',
+    ordinary.sub, pending.deleted_at).run();
+  const snapshot = await identity('account_erasure_events', { after: 0 });
+  assert.equal(snapshot.status, 200, JSON.stringify(snapshot.data));
+  assert.deepEqual(snapshot.data, { events: [{ sequence: pending.sequence, ...event }],
+    nextAfter: pending.sequence, through: pending.sequence });
+  assert.equal((await identity('account_erasure_events', { after: 0, through: pending.sequence + 100 })).status, 400);
+  assert.equal((await request(identityPath, { op: 'account_erasure_events', input: { after: 0 } })).status, 401);
+
+  await db.prepare("UPDATE task25_feature_flags SET enabled=1, kill_switch=0 WHERE flag_key='task30_privacy_v1'").run();
+  const privacyHeaders = await browserSession('task31-close-control');
+  const privacyProof = await request('/api/security/stepup', { password, scope: 'privacy_account_delete' }, privacyHeaders);
+  assert.equal(privacyProof.status, 200, JSON.stringify(privacyProof.data));
+  const closed = await request('/api/privacy/v1/erasure/commit',
+    { scope_type: 'account', categories: ['account_security'], confirmation_text: 'DELETE ACCOUNT' },
+    { ...privacyHeaders, 'X-Aeris-Stepup': privacyProof.data.grant });
+  assert.equal(closed.status, 200, JSON.stringify(closed.data));
+  assert.equal(closed.data.account_deleted, true);
+  assert.ok(await eventFor(control.sub));
+  assert.deepEqual((await identity('account_erasure_events', { after: pending.sequence, through: pending.sequence })).data,
+    { events: [], nextAfter: pending.sequence, through: pending.sequence });
+  assert.equal((await identity('account_erasure_events', { after: pending.sequence })).data.events[0].subject, control.sub);
+  if (dsWorker) {
+    for (let attempt = 0; attempt < 75 && !(await eventFor(control.sub))?.acknowledged_at; attempt++) await setTimeout(80);
+    assert.ok((await eventFor(control.sub)).acknowledged_at, 'privacy center closure reaches DS');
+    assert.deepEqual(await dsSession(linkedControl.cookie, 401), { error: 'SESSION_INVALID' });
+  }
+  assert.equal(await db.prepare('PRAGMA foreign_key_check').first(), null);
+});
