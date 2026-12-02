@@ -7,7 +7,7 @@
 - **Stacked Draft PR**：以 `hydrogen/v63-phase8-admin-redesign` 为目标基分支（PR #190 之上叠层）。
 - **隔离 Hosted Preview**：
   - 项目：`thewyj-v63-p6p9-preview` · 分支别名：`v63-phase9`
-  - 线上访问地址：https://v63-phase9.thewyj-v63-p6p9-preview.pages.dev · 部署快照：https://1305f789.thewyj-v63-p6p9-preview.pages.dev
+  - 线上访问地址：https://v63-phase9.thewyj-v63-p6p9-preview.pages.dev · 部署快照：https://f6849c68.thewyj-v63-p6p9-preview.pages.dev
   - 绑定隔离 D1：`aeris-v63-p6p9-preview`（`a1550b63-acd2-42bb-9358-b44bedd88d68`，已应用 `0046_ds_grant_renewal.sql`，测试后账户数维持原 `7` 个） · 隔离 R2：`aeris-v63-p6p9-storage` · AI 禁用 / 外发邮件禁用
   - 保留别名状态：`v63-phase6` / `v63-phase7` / `v63-phase8` / `v63-phase9` 全部 `HTTP 200`
   - `ASSET_RELEASE`：`20261201-aeris-p9-final-v1` · `publication_hash`：`47b3873b264c33b3b4f672486d84cbcf332cc84263fab57461a42f402ce0e684`
@@ -15,8 +15,8 @@
 ## 2. Phase 9 核心改造摘要（最小必要原则）
 
 1. **性能与架构级查询优化（闭环 P8 遗留 `1085 ms` / `7014 ms`）**：
-   - D1 批量化鉴权与会员查询（`task13-service.mjs`、`task12-api.mjs`、`task12-service.mjs`、`task12-auth.mjs`、`task27-store.mjs`、`task27-policy.mjs`），鉴权耗时从 `550 ms` 降至 `62 ms`，31 用户 `/api/admin/users` 从 `875–955 ms` 降至 `430–434 ms`。
-   - `/admin` 首屏分离优先拉取与次要请求（`app.js` `loadAdminData`），实测本机站内 `/admin` p50 达 **`285 ms`**、线上站内 `/admin` **`61–75 ms`**；同时于 [PERFORMANCE_ACCESSIBILITY_REPORT.md](PERFORMANCE_ACCESSIBILITY_REPORT.md) 拆解线上冷加载 `6–7 s` 的公网 ES 模块与串行引导 API 成因。
+   - D1 批量化鉴权与会员查询（`task13-service.mjs`、`task12-api.mjs`、`task12-service.mjs`、`task12-auth.mjs`、`task27-store.mjs`、`task27-policy.mjs`）：`readTask12AuthContext` 以单条 SQLite `_root LEFT JOIN` 子查询一次性返回元数据开关、会话与角色/安全行（规避 `Promise.all` 并发 D1 RPC 在浏览器断连重连风暴下的 `Network connection lost.`，并保持兼容 `test_task27_js.mjs` `guardedDb.batch` 桩）。
+   - `/admin` 首屏分离优先拉取与次要请求（`app.js` `loadAdminData`），实测本机站内 `/admin` p50 达 **`271 ms`**（max `409 ms`）、线上站内 `/admin` **`51–59 ms`**（数据就绪 **`54–61 ms`**）；同时于 [PERFORMANCE_ACCESSIBILITY_REPORT.md](PERFORMANCE_ACCESSIBILITY_REPORT.md) 拆解线上冷加载（`4148–4808 ms` / P8 `7014 ms` 档）的公网 ES 模块与串行引导 API 成因。
    - 修复 `js/core/feature-flags.js` 后台 TTL 自动刷新与手动保存通道按钮间的 `sequence` 竞争锁死漏洞。
 2. **全站设计一致性、动效与无障碍收口**：
    - `.ds-toast-region` 与 `js/core/motion.js` 普通轻提示统一为相对主画布顶部居中；保留持续任务状态在底部（`design-system.css`、`spatial-experience.css`）。
@@ -27,7 +27,7 @@
 
 | P8 遗留项 | Phase 9 处理与验证结果 | 状态 |
 | --- | --- | --- |
-| 1. `/admin` 本地样本 `1085 ms`、线上样本 `7014 ms` | 已完成服务端鉴权并行化 + 分页 `db.batch` + 首屏次要请求延后。本机站内 `/admin` p50 降至 **`285 ms`**（max `624 ms`）；线上站内 **`61–75 ms`**，并完成线上冷启动网络/API/渲染全拆解。 | 已收尾 |
+| 1. `/admin` 本地样本 `1085 ms`、线上样本 `7014 ms` | 已完成服务端鉴权单查询合并 + 分页 `db.batch` + 首屏次要请求延后。本机站内 `/admin` p50 降至 **`271 ms`**（max `409 ms`）；线上站内 **`51–59 ms`**，并完成线上冷启动网络/API/渲染全拆解。 | 已收尾 |
 | 2. Hallmark 全项快照扫描仍有历史发现 | 抽样剥离 `<script>` 避免二次启动冲突，以同源 `<base>` 复测全 9 条已认证路由实时 DOM：`sloplint --render` 全部 **0 FAIL**；320px~2560px **81 个视口/主题矩阵** 0 溢出。 | 已收尾（附同源说明） |
 | 3. copy-lint 邮件模板语法既有发现 | `index.html`、`plans.js`、`recharge.js` **0 FAIL / 0 WARN**；`js/admin/formatters.js` 的 `{{subject}}` / `{{body}}` 经核对为邮件模板必需占位符，属功能代码合理豁免。 | 已收尾（保留合理豁免） |
 | 4. 旧 I05 全量浏览器套件缺完整回执 | 区分过期选择器后按 P1/P7/P8 实际 DOM 更新 `qa/i05/browser-proofs.mjs`、`qa/i05/browser-acceptance.mjs`、`qa/i09/browser-acceptance.mjs`、`qa/task27/web-notification-browser.mjs`：I05 **13/13 场景（90 格、22 截图、axe 全清）**、I09 **4/4**、Web Notice 全部通过。 | 已收尾 |

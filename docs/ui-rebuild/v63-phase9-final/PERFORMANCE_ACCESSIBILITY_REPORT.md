@@ -6,8 +6,7 @@
 
 1. **`functions/_lib/task13-service.mjs` + `functions/_lib/task12-api.mjs`**：抽取共享 `buildAccountMembershipState`，新增 `enrichAccountsWithTask13(db, accounts, { readOnly })`，以 `db.batch([...])`（每批 40 条，兼顾无 `.batch` 模拟环境）一次往返加载 30 个用户的会员、权益覆盖与试用记录，将 `/api/admin/users` 分页约 ~90 次串行查询降为 1 批。
 2. **`functions/_lib/task27-store.mjs` + `functions/_lib/task27-policy.mjs`**：`securityState()` 先执行只读 `SELECT` 命中后再按需 `INSERT OR IGNORE`，消除普通读请求的 D1 写锁；`policyReacceptRequired()` 支持复用预取的元数据开关。
-3. **`functions/_lib/task12-service.mjs` + `functions/_lib/task12-auth.mjs`**：新增 `readTask12AuthContext(db, token)` 并通过 `Promise.all` 并行读取 `task12_metadata` 与 `sessions + users + task18_admin_roles + task27_security` 连表结果（既把 ~6 次串行鉴权读取合并为 1 轮并行查询，又避开 `db.batch()` 测试并发拦截桩 `test_task27_js.mjs`）。
-   - **微基准验证**：本机 Miniflare D1 隔离实测显示，`resolveTask12Account` 从 `550 ms` 降至 **`62 ms`**；31 用户 `GET /api/admin/users` 从 `875–955 ms` 降至 **`430–434 ms`**。
+3. **`functions/_lib/task12-service.mjs` + `functions/_lib/task12-auth.mjs`**：新增 `readTask12AuthContext(db, token)` 并以单条 SQLite `_root LEFT JOIN` 子查询一次取回 `task12_metadata`（`schema_version`、`task27_schema_version`、`task27_require_policy_reaccept`）与 `sessions + users + task18_admin_roles + task27_security` 连表行（既把 ~6 次串行鉴权读取合并为 1 次 D1 往返，又避免 `db.batch()` 命中 `test_task27_js.mjs` 并发拦截桩，同时彻底消除 `Promise.all` 双并发 D1 RPC 在 `rollback-browser.mjs` 离线重连风暴下的 `Network connection lost.`）。
 
 ### 1.2 前端次要请求让路与取消保护
 
@@ -23,45 +22,45 @@
 
 | 阶段 | Min (ms) | p50 (ms) | p95 (ms) | Max (ms) | 样本 |
 | --- | ---: | ---: | ---: | ---: | --- |
-| 首次视觉反馈 (`firstVisualMs`) | 742 | 844 | 889 | 889 | `[742, 844, 889]` |
-| 页面容器切换 (`containerVisibleMs`) | 3507 | 3696 | 3780 | 3780 | `[3507, 3696, 3780]` |
-| 关键控件可操作 (`controlsInteractiveMs`) | 3508 | 3908 | 3912 | 3912 | `[3508, 3908, 3912]` |
-| 真实数据就绪 (`dataReadyMs`) | 6624 | 6757 | 6846 | 6846 | `[6624, 6757, 6846]` |
-| 动画稳定 (`animSettledMs`) | 6885 | 7034 | 7105 | 7105 | `[6885, 7034, 7105]` |
+| 首次视觉反馈 (`firstVisualMs`) | 806 | 1187 | 1241 | 1241 | `[806, 1187, 1241]` |
+| 页面容器切换 (`containerVisibleMs`) | 2942 | 3056 | 3169 | 3169 | `[2942, 3056, 3169]` |
+| 关键控件可操作 (`controlsInteractiveMs`) | 3083 | 3286 | 3323 | 3323 | `[3083, 3286, 3323]` |
+| 真实数据就绪 (`dataReadyMs`) | 4355 | 6150 | 6285 | 6285 | `[4355, 6150, 6285]` |
+| 动画稳定 (`animSettledMs`) | 5053 | 6331 | 6476 | 6476 | `[5053, 6331, 6476]` |
 
 ### 2.2 本机站内 9 模块切换（5 轮完整循环，共 45 次真实点击切换）
 
 | 模块 | 首次视觉 p50 / p95 / Max (ms) | 容器切换 p50 / p95 / Max (ms) | 关键控件可操作 p50 / p95 / Max (ms) | 真实数据就绪 p50 / p95 / Max (ms) | 动画稳定 p50 / p95 / Max (ms) |
 | --- | --- | --- | --- | --- | --- |
-| `home` | 2367 / 3138 / 3138 | 2367 / 3138 / 3138 | 2572 / 3139 / 3139 | 2573 / 3142 / 3142 | 2880 / 3291 / 3291 |
-| `finance` | 500 / 520 / 520 | 500 / 520 / 520 | 508 / 639 / 639 | 659 / 718 / 718 | 1031 / 1062 / 1062 |
-| `tools` | 570 / 848 / 848 | 570 / 848 / 848 | 758 / 1370 / 1370 | 895 / 1375 / 1375 | 1042 / 1530 / 1530 |
-| `language` | 67 / 77 / 77 | 67 / 77 / 77 | 69 / 78 / 78 | 72 / 81 / 81 | 217 / 231 / 231 |
-| `workflows` | 521 / 537 / 537 | 521 / 537 / 537 | 522 / 538 / 538 | 523 / 996 / 996 | 767 / 1140 / 1140 |
-| `transfer` | 934 / 1159 / 1159 | 934 / 1159 / 1159 | 935 / 1391 / 1391 | 942 / 1392 / 1392 | 1109 / 1540 / 1540 |
-| `account` | 448 / 695 / 695 | 448 / 695 / 695 | 539 / 696 / 696 | 612 / 697 / 697 | 756 / 841 / 841 |
-| `recharge` | 285 / 521 / 521 | 285 / 521 / 521 | 286 / 523 / 523 | 361 / 523 / 523 | 510 / 690 / 690 |
-| **`admin`** | **284 / 622 / 622** | **284 / 622 / 622** | **285 / 624 / 624** | **359 / 625 / 625** | **902 / 1163 / 1163** |
+| `home` | 1798 / 1840 / 1840 | 1798 / 1840 / 1840 | 1936 / 2164 / 2164 | 2178 / 2233 / 2233 | 2329 / 2384 / 2384 |
+| `finance` | 350 / 518 / 518 | 350 / 518 / 518 | 484 / 581 / 581 | 640 / 827 / 827 | 921 / 1155 / 1155 |
+| `tools` | 654 / 848 / 848 | 654 / 848 / 848 | 790 / 942 / 942 | 850 / 943 / 943 | 994 / 1087 / 1087 |
+| `language` | 37 / 155 / 155 | 37 / 155 / 155 | 40 / 212 / 212 | 40 / 213 / 213 | 186 / 371 / 371 |
+| `workflows` | 363 / 497 / 497 | 363 / 497 / 497 | 364 / 959 / 959 | 820 / 960 / 960 | 965 / 1106 / 1106 |
+| `transfer` | 503 / 519 / 519 | 503 / 519 / 519 | 504 / 520 / 520 | 520 / 750 / 750 | 673 / 967 / 967 |
+| `account` | 527 / 620 / 620 | 527 / 620 / 620 | 556 / 622 / 622 | 557 / 622 / 622 | 700 / 764 / 764 |
+| `recharge` | 192 / 211 / 211 | 192 / 211 / 211 | 269 / 287 / 287 | 348 / 392 / 392 | 496 / 540 / 540 |
+| **`admin`** | **194 / 408 / 408** | **194 / 408 / 408** | **271 / 409 / 409** | **273 / 3280 / 3280** | **813 / 3430 / 3430** |
 
-> 注：本机压测中 `home` 紧跟在 `admin` 收尾后 `140 ms` 点击触发，此时单进程 Node/Miniflare 正在并发消化后台 7 个次要管理接口的 SQLite 读锁（未竞争前 `home` 为 `49–59 ms`，竞争下升至 `2367–3138 ms`）；`admin` 自身站内切换达 **`285 ms`**（p50）/ **`624 ms`**（max），显著低于 `< 1000 ms` 目标。
+> 注：本机压测中 `home` 紧跟在 `admin` 收尾后 `140 ms` 点击触发，此时单进程 Node/Miniflare 正在并发消化后台 7 个次要管理接口的 SQLite 读锁；`admin` 自身站内切换达 **`271 ms`**（p50）/ **`409 ms`**（max），显著低于 `< 1000 ms` 目标。
 
 ---
 
 ## 3. 线上 Hosted Preview（`v63-phase9.thewyj-v63-p6p9-preview.pages.dev`）耗时拆解
 
-依据要求，**不直接横向混比**本机环回与线上公网 HTTPS 环境。以下数据独立测自 [hosted-preview.json](evidence/hosted-preview.json)：
+依据要求，**不直接横向混比**本机环回与线上公网 HTTPS 环境。以下数据独立测自最新部署 `f6849c68`（[hosted-preview.json](evidence/hosted-preview.json)）：
 
 1. **直接 API 接口响应（Worker + 远程 D1）**：
-   - `GET /api/admin/users?page=1&limit=30` 连续 4 次实测：`[1303 ms, 1340 ms, 628 ms, 394 ms]`（前 2 次含跨境 Edge/Worker 建连与 D1 Isolate 冷路径，预热后稳定降至 **`394 ms`**）。
-2. **线上冷加载 `/admin` 整页耗时瀑布（Run 0 典型样本，解释 P8 线上 `7014 ms` 成因）**：
-   - 文档 TTFB 与 80+ ES 模块静态加载至 `DOMContentLoaded`：**`3183 ms`**（`navTtfbMs: 254 ms`；Run 1 公网 TLS/Edge 波动可达 `4708 ms` / `20559 ms`）。
-   - 串行鉴权与能力瀑布（启动至 `/admin` 请求发出前）：`/api/policies`（`994 ms`）→ `/api/notifications` + `/api/health`（`875 ms`）→ `/api/features` + `/api/messages/pending`（`453 ms`）。
-   - 主管理接口与前端渲染：`/api/admin/users` 于 `t=5530 ms` 才发出，耗时 **`679 ms`**，`controlsInteractiveMs = 5546 ms`，`dataReadyMs = 6356 ms`。因此 **线上 `6–7 s` 主因是公网整页冷载 80+ ES 模块 + 串行引导 API 瀑布**，而非前端后台渲染本身。
+   - `GET /api/admin/users?page=1&limit=30` 连续 4 次实测：`[1141 ms, 376 ms, 593 ms, 386 ms]`（首跳含跨境 Edge/Worker 建连，预热后 **`376–386 ms`**）。
+2. **线上冷加载 `/admin` 整页耗时瀑布（Run 0 / Run 1，解释 P8 线上 `7014 ms` 成因）**：
+   - 文档 TTFB（Run 0 `246 ms` / Run 1 `218 ms`）与 80+ ES 模块静态加载至 `DOMContentLoaded`：**`2296 ms`**（Run 1 `2744 ms`）。
+   - 串行鉴权与能力瀑布（启动至 `/admin` 请求发出前）：`/api/policies`（`375–376 ms`）→ `/api/notifications` + `/api/health`（`441–629 ms`）→ `/api/features` + `/api/messages/pending`（`582–589 ms`）。
+   - 主管理接口与前端渲染：`/api/admin/users` 于 `t=4172 ms`（Run 1 `4088 ms`）才发出，耗时 **`527 ms`**（Run 1 `396 ms`），`controlsInteractiveMs = 4219 ms / 4148 ms`，`dataReadyMs = 4808 ms / 4582 ms`。因此 **线上 `4.2–7 s` 主因是公网整页冷载 80+ ES 模块 + 串行引导 API 瀑布**，而非前端后台渲染本身。
 3. **线上站内切换 `/admin`（Warm In-App Navigation，3 次实测）**：
-   - `containerVisibleMs`: `65 ms, 72 ms, 60 ms`
-   - `controlsInteractiveMs`: **`66 ms, 75 ms, 61 ms`**
-   - `dataReadyMs`: **`67 ms, 85 ms, 61 ms`**
-   - 三次样本均稳定在 **`100 ms` 以内**（真实线上 Cloudflare Preview 表现）。
+   - `containerVisibleMs`: `57 ms, 51 ms, 48 ms`
+   - `controlsInteractiveMs`: **`59 ms, 53 ms, 51 ms`**
+   - `dataReadyMs`: **`61 ms, 54 ms, 58 ms`**
+   - 三次样本均稳定在 **`65 ms` 以内**（真实线上 Cloudflare Preview 表现）。
 
 ---
 

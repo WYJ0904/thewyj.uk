@@ -23,5 +23,6 @@
 
 ## 3. 安全回滚与 Android 兼容性边界
 
-- `qa/p07-release/rollback-browser.mjs --source <HEAD>` 与 `qa/p07-release/publication-browser.mjs` 将于最终提交 `HEAD` 锁定后随本机及 GitHub Core CI `task15-cloud-browser` 联合验证（不清理用户本机存储实现安全回退与前滚）。
+- `qa/p07-release/rollback-browser.mjs`：通过 **7/7** 场景（`forward real login`、`rollback ordinary reload`、`old open client offline`、`rollback offline reload & retry`、`rollback slow recovery never displays cached other-account data`、`roll forward preserves storage`、`fresh rollback profile`）；本轮复核中发现 `readTask12AuthContext` 早期 `Promise.all` 在第 4 步离线重连突发下易引发 `workerd` D1 RPC 断连，重构为单条 `_root LEFT JOIN` SQL 后彻底恢复 7/7 稳定通过（配合仓库 CI 同款 `qa/ci/wrangler-local-disconnect.mjs` 本地 `ProxyWorker` 断连保护，最终提交 SHA 复跑校验无误）。
+- `qa/p07-release/publication-browser.mjs`：验证 guest（3 项）、7 大认证工作区、6 项主题一致性全部 `PASS`。
 - Android 客户端：执行 `check_android_release_consistency.py`（36/36）、`check_task20_android.py` 及 `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon` 通过；真机设备 `NOT_TESTED`（0 台连接设备）；未更改 Production Stable 指针或暂停中的 Android Hotfix。

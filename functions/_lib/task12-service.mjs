@@ -258,14 +258,16 @@ export async function readTask12AuthContext(db, token) {
   if (!db?.prepare || !raw) return null;
   try {
     const digest = await sessionStorageKey(raw);
-    const [metaRows, sessionRow] = await Promise.all([
-      all(
-        db,
-        "SELECT key, value FROM task12_metadata WHERE key IN ('schema_version', 'task27_schema_version', 'task27_require_policy_reaccept')",
-      ),
-      first(
-        db,
-        `SELECT
+    const row = await first(
+      db,
+      `SELECT
+          (SELECT value FROM task12_metadata WHERE key = 'schema_version') AS _meta_schema_version,
+          (SELECT value FROM task12_metadata WHERE key = 'task27_schema_version') AS _meta_task27_schema_version,
+          (SELECT value FROM task12_metadata WHERE key = 'task27_require_policy_reaccept') AS _meta_require_policy_reaccept,
+          s.*
+        FROM (SELECT 1 AS _anchor) AS _root
+        LEFT JOIN (
+          SELECT
             sessions.token_digest, sessions.session_version AS session_generation,
             sessions.created_at AS session_created_at, sessions.last_seen_at,
             sessions.expires_at, sessions.revoked, users.*,
@@ -276,16 +278,23 @@ export async function readTask12AuthContext(db, token) {
           JOIN task12_users AS users ON users.id = sessions.user_id
           LEFT JOIN task18_admin_roles AS roles ON roles.user_id = users.id
           LEFT JOIN task27_security AS sec ON sec.user_id = users.id
-          WHERE sessions.token_digest = ?1`,
-        [digest],
-      ),
-    ]);
-    const meta = new Map(metaRows.map((r) => [String(r.key), String(r.value || "")]));
+          WHERE sessions.token_digest = ?1
+          LIMIT 1
+        ) AS s ON 1 = 1`,
+      [digest],
+    );
+    if (!row) return null;
+    const {
+      _meta_schema_version: schemaVersion,
+      _meta_task27_schema_version: task27Marker,
+      _meta_require_policy_reaccept: requirePolicyReaccept,
+      ...sessionFields
+    } = row;
     return {
-      schemaReady: meta.get("schema_version") === TASK12_SCHEMA_VERSION,
-      task27Marker: meta.get("task27_schema_version") || "",
-      requirePolicyReaccept: meta.get("task27_require_policy_reaccept") || "",
-      sessionRow: sessionRow || null,
+      schemaReady: String(schemaVersion || "") === TASK12_SCHEMA_VERSION,
+      task27Marker: String(task27Marker || ""),
+      requirePolicyReaccept: String(requirePolicyReaccept || ""),
+      sessionRow: sessionFields.token_digest ? sessionFields : null,
     };
   } catch (error) {
     if (!optionalAuthJoinMissing(error) && !/no such table:\s*task12_metadata/i.test(String(error?.message || error || ""))) {

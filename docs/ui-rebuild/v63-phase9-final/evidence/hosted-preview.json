@@ -1,5 +1,5 @@
 {
-  "verifiedAt": "2026-12-02T02:59:10.075Z",
+  "verifiedAt": "2026-12-02T03:44:01.709Z",
   "origin": "https://v63-phase9.thewyj-v63-p6p9-preview.pages.dev",
   "preservedStatuses": {
     "v63-phase6": 200,
@@ -56,148 +56,148 @@
     "coldAdminRuns": [
       {
         "run": 0,
-        "firstVisualMs": 1705,
-        "containerVisibleMs": 5545,
-        "controlsInteractiveMs": 5546,
-        "dataReadyMs": 6356,
+        "firstVisualMs": 1170,
+        "containerVisibleMs": 4218,
+        "controlsInteractiveMs": 4219,
+        "dataReadyMs": 4808,
         "timings": {
-          "navTtfbMs": 254,
-          "navDomContentLoadedMs": 3183,
-          "navLoadMs": 3205,
+          "navTtfbMs": 246,
+          "navDomContentLoadedMs": 2296,
+          "navLoadMs": 2307,
           "apis": [
             {
               "path": "/api/policies",
-              "start": 3151,
-              "ttfb": 992,
-              "total": 994
+              "start": 2278,
+              "ttfb": 375,
+              "total": 376
             },
             {
               "path": "/api/policies",
-              "start": 3151,
-              "ttfb": 991,
-              "total": 993
+              "start": 2279,
+              "ttfb": 374,
+              "total": 375
             },
             {
               "path": "/api/changelog",
-              "start": 3180,
-              "ttfb": 969,
-              "total": 970
+              "start": 2295,
+              "ttfb": 360,
+              "total": 360
             },
             {
               "path": "/api/status",
-              "start": 3181,
-              "ttfb": 969,
-              "total": 969
+              "start": 2295,
+              "ttfb": 626,
+              "total": 627
             },
             {
               "path": "/api/notifications",
-              "start": 4149,
-              "ttfb": 421,
-              "total": 423
+              "start": 2662,
+              "ttfb": 440,
+              "total": 441
             },
             {
               "path": "/api/health",
-              "start": 4157,
-              "ttfb": 873,
-              "total": 875
+              "start": 2926,
+              "ttfb": 628,
+              "total": 629
             },
             {
               "path": "/api/features",
-              "start": 5040,
-              "ttfb": 451,
-              "total": 453
+              "start": 3559,
+              "ttfb": 588,
+              "total": 589
             },
             {
               "path": "/api/messages/pending",
-              "start": 5057,
-              "ttfb": 435,
-              "total": 436
+              "start": 3567,
+              "ttfb": 581,
+              "total": 582
             },
             {
               "path": "/api/learning/sync",
-              "start": 5442,
-              "ttfb": 766,
-              "total": 767
+              "start": 3964,
+              "ttfb": 397,
+              "total": 399
             },
             {
               "path": "/api/admin/users",
-              "start": 5530,
-              "ttfb": 677,
-              "total": 679
+              "start": 4172,
+              "ttfb": 526,
+              "total": 527
             }
           ]
         }
       },
       {
         "run": 1,
-        "firstVisualMs": 18648,
-        "containerVisibleMs": 22506,
-        "controlsInteractiveMs": 22509,
-        "dataReadyMs": 23836,
+        "firstVisualMs": 1594,
+        "containerVisibleMs": 4147,
+        "controlsInteractiveMs": 4148,
+        "dataReadyMs": 4582,
         "timings": {
-          "navTtfbMs": 4708,
-          "navDomContentLoadedMs": 20559,
-          "navLoadMs": 20576,
+          "navTtfbMs": 218,
+          "navDomContentLoadedMs": 2744,
+          "navLoadMs": 2757,
           "apis": [
             {
               "path": "/api/policies",
-              "start": 20533,
+              "start": 2724,
+              "ttfb": 351,
+              "total": 352
+            },
+            {
+              "path": "/api/policies",
+              "start": 2724,
+              "ttfb": 351,
+              "total": 352
+            },
+            {
+              "path": "/api/changelog",
+              "start": 2742,
               "ttfb": 516,
               "total": 517
             },
             {
-              "path": "/api/policies",
-              "start": 20533,
-              "ttfb": 265,
-              "total": 266
-            },
-            {
-              "path": "/api/changelog",
-              "start": 20556,
-              "ttfb": 940,
-              "total": 941
-            },
-            {
               "path": "/api/status",
-              "start": 20557,
-              "ttfb": 1137,
-              "total": 1138
+              "start": 2743,
+              "ttfb": 516,
+              "total": 517
             },
             {
               "path": "/api/notifications",
-              "start": 21052,
-              "ttfb": 444,
-              "total": 445
+              "start": 3080,
+              "ttfb": 617,
+              "total": 618
             },
             {
               "path": "/api/health",
-              "start": 21698,
-              "ttfb": 380,
-              "total": 381
+              "start": 3263,
+              "ttfb": 435,
+              "total": 435
             },
             {
               "path": "/api/features",
-              "start": 22083,
-              "ttfb": 392,
-              "total": 393
+              "start": 3703,
+              "ttfb": 368,
+              "total": 369
             },
             {
               "path": "/api/messages/pending",
-              "start": 22094,
-              "ttfb": 1626,
-              "total": 1627
+              "start": 3710,
+              "ttfb": 547,
+              "total": 548
             },
             {
               "path": "/api/admin/users",
-              "start": 22496,
-              "ttfb": 1225,
-              "total": 1226
+              "start": 4088,
+              "ttfb": 395,
+              "total": 396
             },
             {
               "path": "/api/learning/sync",
-              "start": 22501,
-              "ttfb": 1219,
-              "total": 1220
+              "start": 4104,
+              "ttfb": 361,
+              "total": 362
             }
           ]
         }
@@ -206,29 +206,29 @@
     "warmAdminRuns": [
       {
         "run": 0,
-        "containerVisibleMs": 65,
-        "controlsInteractiveMs": 66,
-        "dataReadyMs": 67
+        "containerVisibleMs": 57,
+        "controlsInteractiveMs": 59,
+        "dataReadyMs": 61
       },
       {
         "run": 1,
-        "containerVisibleMs": 72,
-        "controlsInteractiveMs": 75,
-        "dataReadyMs": 85
+        "containerVisibleMs": 51,
+        "controlsInteractiveMs": 53,
+        "dataReadyMs": 54
       },
       {
         "run": 2,
-        "containerVisibleMs": 60,
-        "controlsInteractiveMs": 61,
-        "dataReadyMs": 61
+        "containerVisibleMs": 48,
+        "controlsInteractiveMs": 51,
+        "dataReadyMs": 58
       }
     ],
     "apiDirectBench": {
       "adminUsers": [
-        1303,
-        1340,
-        628,
-        394
+        1141,
+        376,
+        593,
+        386
       ]
     }
   },
