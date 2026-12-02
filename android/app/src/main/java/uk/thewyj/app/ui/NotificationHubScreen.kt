@@ -104,7 +104,10 @@ fun NotificationHubScreen(
         account.entitlements.contains("all_features_access") ||
         account.isAdmin
     if (!entitled) {
-        NotificationEntitlementGate(modifier)
+        Column(modifier) {
+            RechargeReviewInboxEntry(account.id)
+            NotificationEntitlementGate(Modifier.fillMaxSize())
+        }
         return
     }
     val context = LocalContext.current
@@ -141,6 +144,7 @@ fun NotificationHubScreen(
 
     // The header scrolls with history, while only visible history rows are composed.
     val header: @Composable () -> Unit = {
+        RechargeReviewInboxEntry(account.id)
         Text(
             "通知历史",
             style = MaterialTheme.typography.headlineSmall,
