@@ -843,7 +843,7 @@ export function createToastManager({
     if (!prefersReducedMotion(view) && typeof node.animate === "function") {
       entry.enterAnim = node.animate(
         [
-          { opacity: 0, transform: "translate3d(0, 10px, 0)" },
+          { opacity: 0, transform: "translate3d(0, -10px, 0)" },
           { opacity: 1, transform: "translate3d(0, 0, 0)" },
         ],
         { duration: 200, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
@@ -1043,7 +1043,7 @@ export function createToastManager({
     entry.exitAnim = entry.node.animate(
       [
         { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-        { opacity: 0, transform: "translate3d(0, 8px, 0) scale(0.97)" },
+        { opacity: 0, transform: "translate3d(0, -8px, 0) scale(0.97)" },
       ],
       { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "forwards" },
     );

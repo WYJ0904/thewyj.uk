@@ -72,6 +72,10 @@ function task18RoleTableMissing(error) {
   return /no such table:\s*task18_admin_roles/i.test(String(error?.message || error || ""));
 }
 
+function optionalAuthJoinMissing(error) {
+  return /no such table:\s*(?:task18_admin_roles|task27_security)/i.test(String(error?.message || error || ""));
+}
+
 async function userWithRole(db, whereSql, values) {
   try {
     return await first(db, `SELECT users.*, roles.role AS assigned_admin_role
@@ -249,30 +253,90 @@ export async function issueTask12Session(db, row, request, options = {}) {
   return { session: token, account: accountPayload(await userById(db, row.id)) };
 }
 
+export async function readTask12AuthContext(db, token) {
+  const raw = String(token || "");
+  if (!db?.prepare || !raw) return null;
+  try {
+    const digest = await sessionStorageKey(raw);
+    const [metaRows, sessionRow] = await Promise.all([
+      all(
+        db,
+        "SELECT key, value FROM task12_metadata WHERE key IN ('schema_version', 'task27_schema_version', 'task27_require_policy_reaccept')",
+      ),
+      first(
+        db,
+        `SELECT
+            sessions.token_digest, sessions.session_version AS session_generation,
+            sessions.created_at AS session_created_at, sessions.last_seen_at,
+            sessions.expires_at, sessions.revoked, users.*,
+            roles.role AS assigned_admin_role,
+            sec.user_id AS task27_sec_user_id,
+            sec.must_change_password AS task27_must_change_password
+          FROM task12_sessions AS sessions
+          JOIN task12_users AS users ON users.id = sessions.user_id
+          LEFT JOIN task18_admin_roles AS roles ON roles.user_id = users.id
+          LEFT JOIN task27_security AS sec ON sec.user_id = users.id
+          WHERE sessions.token_digest = ?1`,
+        [digest],
+      ),
+    ]);
+    const meta = new Map(metaRows.map((r) => [String(r.key), String(r.value || "")]));
+    return {
+      schemaReady: meta.get("schema_version") === TASK12_SCHEMA_VERSION,
+      task27Marker: meta.get("task27_schema_version") || "",
+      requirePolicyReaccept: meta.get("task27_require_policy_reaccept") || "",
+      sessionRow: sessionRow || null,
+    };
+  } catch (error) {
+    if (!optionalAuthJoinMissing(error) && !/no such table:\s*task12_metadata/i.test(String(error?.message || error || ""))) {
+      throw error;
+    }
+  }
+  return null;
+}
+
 export async function resolveSessionState(db, token, options = {}) {
   const raw = String(token || "");
   if (!raw) return { account: null, code: "authentication_required", status: 401 };
   const digest = await sessionStorageKey(raw);
-  let row;
-  try {
-    row = await first(db, `SELECT
-        sessions.token_digest, sessions.session_version AS session_generation,
-        sessions.created_at AS session_created_at, sessions.last_seen_at,
-        sessions.expires_at, sessions.revoked, users.*,
-        roles.role AS assigned_admin_role
-      FROM task12_sessions AS sessions
-      JOIN task12_users AS users ON users.id = sessions.user_id
-      LEFT JOIN task18_admin_roles AS roles ON roles.user_id = users.id
-      WHERE sessions.token_digest = ?1`, [digest]);
-  } catch (error) {
-    if (!task18RoleTableMissing(error)) throw error;
-    row = await first(db, `SELECT
-        sessions.token_digest, sessions.session_version AS session_generation,
-        sessions.created_at AS session_created_at, sessions.last_seen_at,
-        sessions.expires_at, sessions.revoked, users.*
-      FROM task12_sessions AS sessions
-      JOIN task12_users AS users ON users.id = sessions.user_id
-      WHERE sessions.token_digest = ?1`, [digest]);
+  let row = options.prefetchedRow !== undefined ? options.prefetchedRow : undefined;
+  if (row === undefined) {
+    try {
+      row = await first(db, `SELECT
+          sessions.token_digest, sessions.session_version AS session_generation,
+          sessions.created_at AS session_created_at, sessions.last_seen_at,
+          sessions.expires_at, sessions.revoked, users.*,
+          roles.role AS assigned_admin_role,
+          sec.user_id AS task27_sec_user_id,
+          sec.must_change_password AS task27_must_change_password
+        FROM task12_sessions AS sessions
+        JOIN task12_users AS users ON users.id = sessions.user_id
+        LEFT JOIN task18_admin_roles AS roles ON roles.user_id = users.id
+        LEFT JOIN task27_security AS sec ON sec.user_id = users.id
+        WHERE sessions.token_digest = ?1`, [digest]);
+    } catch (error) {
+      if (!optionalAuthJoinMissing(error)) throw error;
+      try {
+        row = await first(db, `SELECT
+            sessions.token_digest, sessions.session_version AS session_generation,
+            sessions.created_at AS session_created_at, sessions.last_seen_at,
+            sessions.expires_at, sessions.revoked, users.*,
+            roles.role AS assigned_admin_role
+          FROM task12_sessions AS sessions
+          JOIN task12_users AS users ON users.id = sessions.user_id
+          LEFT JOIN task18_admin_roles AS roles ON roles.user_id = users.id
+          WHERE sessions.token_digest = ?1`, [digest]);
+      } catch (innerError) {
+        if (!task18RoleTableMissing(innerError)) throw innerError;
+        row = await first(db, `SELECT
+            sessions.token_digest, sessions.session_version AS session_generation,
+            sessions.created_at AS session_created_at, sessions.last_seen_at,
+            sessions.expires_at, sessions.revoked, users.*
+          FROM task12_sessions AS sessions
+          JOIN task12_users AS users ON users.id = sessions.user_id
+          WHERE sessions.token_digest = ?1`, [digest]);
+      }
+    }
   }
   const now = new Date();
   let code = "";
@@ -289,8 +353,14 @@ export async function resolveSessionState(db, token, options = {}) {
     if (row) await run(db, "DELETE FROM task12_sessions WHERE token_digest = ?1", [digest]);
     return { account: null, code, status };
   }
-  if (await hasTask27(db) && (await securityState(db,row.id)).must_change_password) {
-    return { account: null, code: 'password_change_required', status: 401 };
+  const task27Active = options.task27Enabled !== undefined ? Boolean(options.task27Enabled) : await hasTask27(db);
+  if (task27Active) {
+    const mustChange = row.task27_sec_user_id
+      ? Boolean(row.task27_must_change_password)
+      : Boolean((await securityState(db, row.id)).must_change_password);
+    if (mustChange) {
+      return { account: null, code: 'password_change_required', status: 401 };
+    }
   }
   if (options.touch !== false && now.getTime() - Date.parse(row.last_seen_at) >= 5 * 60 * 1000) {
     await run(db, `UPDATE task12_sessions SET last_seen_at = ?2, expires_at = ?3

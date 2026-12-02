@@ -230,7 +230,7 @@ export function publicPaymentMethods() {
   return PAYMENT_METHODS.map((item) => ({ ...item }));
 }
 
-export async function accountMembershipState(db, account, { readOnly = false } = {}) {
+function buildAccountMembershipState(account, rows = [], overrides = []) {
   if (!account) return null;
   if (account.is_super_admin) {
     const entitlements = [...ALL_ACCESS_ENTITLEMENTS].sort();
@@ -240,9 +240,6 @@ export async function accountMembershipState(db, account, { readOnly = false } =
       tools_access: true, membership_source: "cloudflare_d1",
     };
   }
-  const [rows, overrides] = await Promise.all([
-    activeMembershipRows(db, account.id, readOnly), entitlementOverrides(db, account.id),
-  ]);
   const memberships = rows.map(membershipFromRow);
   const entitlementSet = new Set(memberships.flatMap((item) => item.entitlements));
   for (const override of overrides) {
@@ -267,8 +264,95 @@ export async function accountMembershipState(db, account, { readOnly = false } =
   };
 }
 
+export async function accountMembershipState(db, account, { readOnly = false } = {}) {
+  if (!account) return null;
+  if (account.is_super_admin) return buildAccountMembershipState(account);
+  const [rows, overrides] = await Promise.all([
+    activeMembershipRows(db, account.id, readOnly), entitlementOverrides(db, account.id),
+  ]);
+  return buildAccountMembershipState(account, rows, overrides);
+}
+
 export async function enrichAccountWithTask13(db, account) {
   return { ...account, ...await accountMembershipState(db, account) };
+}
+
+/**
+ * Batch-enrich a page of accounts with Task 13 memberships and entitlement overrides
+ * in O(1) D1 queries per chunk instead of O(N) per-user round trips.
+ */
+export async function enrichAccountsWithTask13(db, accounts, { readOnly = false } = {}) {
+  if (!Array.isArray(accounts) || !accounts.length) return [];
+  const targetIds = [...new Set(accounts.filter((item) => item && !item.is_super_admin).map((item) => String(item.id)))];
+  const rowsByUser = new Map();
+  const overridesByUser = new Map();
+  const now = isoNow();
+  const CHUNK_SIZE = 40;
+
+  for (let offset = 0; offset < targetIds.length; offset += CHUNK_SIZE) {
+    const chunk = targetIds.slice(offset, offset + CHUNK_SIZE);
+    const placeholders = chunk.map((_, idx) => `?${idx + 2}`).join(", ");
+    const overridePlaceholders = chunk.map((_, idx) => `?${idx + 1}`).join(", ");
+    const expireSql = `UPDATE task13_user_memberships SET status = 'expired', updated_at = ?1
+      WHERE status = 'active' AND is_lifetime = 0 AND (expires_at = '' OR expires_at <= ?1)
+        AND user_id IN (${placeholders})`;
+    const membershipsSql = `SELECT membership.*, plan.name AS plan_name, plan.priority,
+        GROUP_CONCAT(entitlement.entitlement_code, ',') AS entitlements_csv
+      FROM task13_user_memberships AS membership
+      JOIN task13_membership_plans AS plan ON plan.code = membership.plan_code
+      LEFT JOIN task13_membership_entitlements AS entitlement ON entitlement.plan_code = membership.plan_code
+      WHERE membership.user_id IN (${placeholders}) AND membership.status = 'active'
+        AND (membership.is_lifetime = 1 OR membership.expires_at > ?1)
+      GROUP BY membership.id
+      ORDER BY plan.priority DESC, membership.is_lifetime DESC,
+        membership.expires_at DESC, membership.created_at DESC`;
+    const overridesSql = `SELECT user_id, entitlement_code, allowed, note, updated_by, updated_at
+      FROM task13_user_entitlement_overrides WHERE user_id IN (${overridePlaceholders})
+      ORDER BY entitlement_code`;
+
+    let chunkRows = [];
+    let chunkOverrides = [];
+    if (typeof db?.batch === "function") {
+      const stmts = [];
+      if (!readOnly) stmts.push(requireDatabase(db).prepare(expireSql).bind(now, ...chunk));
+      stmts.push(
+        requireDatabase(db).prepare(membershipsSql).bind(now, ...chunk),
+        requireDatabase(db).prepare(overridesSql).bind(...chunk),
+      );
+      const batchResults = await db.batch(stmts);
+      const rowsResult = readOnly ? batchResults[0] : batchResults[1];
+      const ovResult = readOnly ? batchResults[1] : batchResults[2];
+      chunkRows = rowsResult?.results || [];
+      chunkOverrides = ovResult?.results || [];
+    } else {
+      if (!readOnly) await run(db, expireSql, [now, ...chunk]);
+      [chunkRows, chunkOverrides] = await Promise.all([
+        all(db, membershipsSql, [now, ...chunk]),
+        all(db, overridesSql, chunk),
+      ]);
+    }
+    for (const row of chunkRows) {
+      const uid = String(row.user_id || "");
+      if (!rowsByUser.has(uid)) rowsByUser.set(uid, []);
+      rowsByUser.get(uid).push(row);
+    }
+    for (const ov of chunkOverrides) {
+      const uid = String(ov.user_id || "");
+      if (!overridesByUser.has(uid)) overridesByUser.set(uid, []);
+      overridesByUser.get(uid).push(ov);
+    }
+  }
+
+  return accounts.map((account) => {
+    if (!account) return account;
+    const uid = String(account.id || "");
+    const state = buildAccountMembershipState(
+      account,
+      rowsByUser.get(uid) || [],
+      overridesByUser.get(uid) || [],
+    );
+    return { ...account, ...state };
+  });
 }
 
 async function expirePaymentOrders(db, userId = "") {

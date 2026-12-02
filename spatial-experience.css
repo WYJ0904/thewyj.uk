@@ -114,7 +114,7 @@ html[data-p07-ui="enabled"] .site-brand img {
   height: 34px;
   border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-md);
-  background: #ffffff;
+  background: var(--ds-logo-badge-bg);
   box-shadow: none;
 }
 
@@ -277,6 +277,14 @@ html:not([data-p07-ui="enabled"]) .v3-nav-indicator {
 
   html[data-p07-ui="enabled"] body[data-sidebar-collapsed="true"] #v3Sidebar.v3-sidebar {
     width: var(--ds-sidebar-collapsed-width, 64px);
+  }
+
+  html[data-p07-ui="enabled"] body.is-authenticated {
+    --ds-active-sidebar-width: var(--ds-sidebar-width, 256px);
+  }
+
+  html[data-p07-ui="enabled"] body.is-authenticated[data-sidebar-collapsed="true"] {
+    --ds-active-sidebar-width: var(--ds-sidebar-collapsed-width, 64px);
   }
 
   html[data-p07-ui="enabled"] body.is-authenticated #v3Sidebar.v3-sidebar {
@@ -507,7 +515,7 @@ html[data-p07-ui="enabled"] #publicHome .home-brand .aeris-hero-logo {
   padding: 4px;
   border: 1px solid var(--ds-border);
   border-radius: 14px;
-  background: #ffffff;
+  background: var(--ds-logo-badge-bg);
   box-shadow: var(--ds-shadow-card);
 }
 
@@ -963,7 +971,7 @@ html[data-p07-ui="enabled"] #publicHome .home-widget-continue {
   font-size: 0.75rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] #publicHome .home-widget-continue:hover {
@@ -1381,8 +1389,8 @@ html[data-p07-ui="enabled"] .auth-panel .auth-logo {
   margin: 0 0 18px;
   border: 1px solid var(--ds-border);
   border-radius: 16px;
-  background: #ffffff;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  background: var(--ds-logo-badge-bg);
+  box-shadow: var(--ds-shadow-card);
   object-fit: contain;
 }
 
@@ -1713,7 +1721,7 @@ html[data-p07-ui="enabled"] #languagePanel [data-language-choice] {
   font-size: 1.25rem;
   font-weight: 750;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1750,7 +1758,7 @@ html[data-p07-ui="enabled"] #workspace .tabs button {
   font-size: 0.9375rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] #workspace .tabs button:hover:not(:disabled) {
@@ -1904,7 +1912,7 @@ html[data-p07-ui="enabled"] #quizView #answerInput {
   background: var(--ds-surface);
   color: var(--ds-text);
   font-size: 1.0625rem;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] #quizView #answerInput:focus {
@@ -1943,7 +1951,7 @@ html[data-p07-ui="enabled"] #quizView .action-row.compact button {
   color: var(--ds-text-secondary);
   font-size: 0.875rem;
   font-weight: 600;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] #quizView .action-row.compact button:hover:not(:disabled) {
@@ -2190,7 +2198,7 @@ html[data-p07-ui="enabled"] .wrong-item {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] .wrong-item:hover {
@@ -2306,7 +2314,7 @@ html[data-p07-ui="enabled"] #toolSearchInput {
   font-size: 1rem;
   width: 100%;
   margin-bottom: 20px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] #toolSearchInput:focus {
@@ -2332,7 +2340,7 @@ html[data-p07-ui="enabled"] .tool-category-pills button {
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] .tool-category-pills button:hover {
@@ -2360,7 +2368,7 @@ html[data-p07-ui="enabled"] .tool-card {
   border-radius: var(--ds-density-radius, var(--ds-radius-md));
   background: var(--ds-surface);
   box-shadow: var(--ds-shadow-card);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2598,7 +2606,7 @@ html[data-p07-ui="enabled"] .finance-transaction-item {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] .finance-transaction-item:hover {
@@ -2646,7 +2654,7 @@ html[data-p07-ui="enabled"] .finance-candidate-item {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] .finance-candidate-card:hover,
@@ -2990,7 +2998,7 @@ html[data-p07-ui="enabled"] #membershipModal .membership-goal-option {
   box-shadow: var(--ds-shadow-card);
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] #membershipModal .membership-goal-option:hover {
@@ -3025,7 +3033,7 @@ html[data-p07-ui="enabled"] #membershipModal .plan-option {
   text-align: left;
   cursor: pointer;
   min-height: 170px;
-  transition: all 0.18s ease;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 html[data-p07-ui="enabled"] #membershipModal .plan-option:hover {
@@ -3230,7 +3238,7 @@ html[data-p07-ui="enabled"] .account-section-subtitle {
 /* Dual Card Order & Approval Layout (12-扫码支付与人工审核) */
 html[data-p07-ui="enabled"] .payment-order-dual-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
   margin-top: 8px;
 }
@@ -3781,7 +3789,7 @@ html[data-p07-ui="enabled"] .transfer-qr {
   border-radius: var(--ds-radius-card);
   border: 1px solid var(--ds-border);
   padding: 8px;
-  background: #ffffff;
+  background: var(--ds-qr-surface, #ffffff);
 }
 
 /* E-02 Workflows: Retired in V6.3 Phase 5 -> consolidated in Phase 5 Workflow Layer */
@@ -3859,7 +3867,7 @@ html[data-p07-ui="enabled"] .admin-tabs button {
   font-size: 0.875rem;
   white-space: nowrap;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
 }
 
 html[data-p07-ui="enabled"] .admin-tabs button:hover {
@@ -4261,7 +4269,7 @@ html[data-p07-ui="enabled"] #trialPage .trial-workbench {
 /* ==========================================================================
  * I05 Workspace Console Layer — 已登录工作区密度的唯一负责者；仅 P07 ON；零 !important
  * ========================================================================== */
-html:not([data-p07-ui="enabled"]) :is(.workspace-breadcrumb, .admin-kpi-strip, .admin-list-head) {
+html:not([data-p07-ui="enabled"]) :is(.workspace-breadcrumb, .admin-kpi-strip, .admin-list-head, .v3-sidebar-tooltip) {
   display: none;
 }
 
@@ -4272,7 +4280,7 @@ html[data-p07-ui="enabled"] body[data-workspace-route]:not([data-workspace-route
 }
 
 html[data-p07-ui="enabled"]:has(#workspaceBreadcrumb:not([hidden])) {
-  scroll-padding-block-start: calc(var(--owner-preview-banner-height, 0px) + var(--site-nav-height, 64px) + 48px);
+  scroll-padding-block-start: calc(var(--owner-preview-banner-height, 0px) + var(--site-nav-height, 64px) + var(--ds-hud-version-offset, 0px) + 48px);
 }
 
 /* Sticky Breadcrumb */
@@ -4627,7 +4635,7 @@ html[data-p07-ui="enabled"] body[data-workspace-route] :is(.admin-kpi-strip, .fi
   box-shadow: 1px 0 0 var(--ds-divider), 0 1px 0 var(--ds-divider);
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] :is(.admin-kpi-strip, .finance-summary-grid, .study-metrics, .achievement-overview, #workspace .stats-grid) > * :is(strong, dd) {
+html[data-p07-ui="enabled"] body[data-workspace-route] :is(.admin-kpi-strip, .finance-summary-grid, .study-metrics, .achievement-overview, #workspace .stats-grid) > * :is(strong, dd):not(.admin-kpi-scope) {
   font-size: 1.25rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -6386,12 +6394,33 @@ html[data-p07-ui="enabled"] #siteMessageSaveStatus #siteMessageRetryBtn {
 }
 
 /* 2. Modal / Right-Drawer Coexistence for live .ds-toast-region */
+html[data-p07-ui="enabled"] .ds-toast-region {
+  top: calc(var(--ds-overlay-top, 0px) + max(12px, env(safe-area-inset-top)) + var(--owner-preview-banner-height, 0px) + var(--ds-hud-version-offset, 0px) + var(--site-nav-height, 0px));
+  left: calc(50% + (var(--ds-active-sidebar-width, 0px) / 2));
+  right: auto;
+  bottom: auto;
+  transform: translateX(-50%);
+  width: min(390px, calc(100% - var(--ds-active-sidebar-width, 0px) - max(32px, env(safe-area-inset-left) + env(safe-area-inset-right))));
+  transition: left var(--ds-duration-sidebar, 320ms) var(--ds-ease-spring);
+}
+
 html[data-p07-ui="enabled"] body.modal-open .ds-toast-region {
   z-index: calc(var(--ds-z-modal) + 10);
 }
 
+html[data-p07-ui="enabled"] body.modal-open:not([data-right-drawer-open="true"]) .ds-toast-region {
+  left: 50%;
+  width: min(390px, calc(100% - max(32px, env(safe-area-inset-left) + env(safe-area-inset-right))));
+}
+
 @media (min-width: 761px) {
-  html[data-p07-ui="enabled"][data-right-drawer-open="true"] .ds-toast-region,
+  html[data-p07-ui="enabled"][data-right-drawer-open="true"] .ds-toast-region {
+    left: calc(50% + (var(--ds-active-sidebar-width, 0px) / 2) - (min(480px, 100%) / 2));
+    right: auto;
+    transform: translateX(-50%);
+    width: min(390px, calc(100% - var(--ds-active-sidebar-width, 0px) - min(480px, 100%) - 32px));
+  }
+
   html[data-p07-ui="enabled"][data-right-drawer-open="true"] #versionNotice:not(.hidden),
   html[data-p07-ui="enabled"][data-right-drawer-open="true"] #siteMessageSaveStatus:not(.hidden),
   html[data-p07-ui="enabled"][data-right-drawer-open="true"] .achievement-toast {
@@ -6407,7 +6436,7 @@ html[data-p07-ui="enabled"] .achievement-toast {
 
 @media (max-width: 760px) {
   html[data-p07-ui="enabled"] body.modal-open .ds-toast-region {
-    top: calc(var(--ds-overlay-top, 0px) + var(--owner-preview-banner-height, 0px) + 12px);
+    top: calc(var(--ds-overlay-top, 0px) + max(12px, env(safe-area-inset-top)) + var(--owner-preview-banner-height, 0px));
     bottom: auto;
   }
 }
@@ -9922,13 +9951,20 @@ html[data-p07-ui="enabled"] :is(#versionNotice, #membershipExpiryNotice) .versio
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  min-width: 32px;
-  height: 32px;
-  min-height: 32px;
+  width: var(--ds-touch-min);
+  min-width: var(--ds-touch-min);
+  height: var(--ds-touch-min);
+  min-height: var(--ds-touch-min);
   padding: 0;
   font-size: 0;
   border-radius: var(--ds-radius-sm);
+}
+
+@media (min-width: 761px) {
+  html[data-p07-ui="enabled"][data-right-drawer-open="true"] :is(#versionNotice, #membershipExpiryNotice):not(.hidden) {
+    right: min(480px, 100%);
+    width: auto;
+  }
 }
 
 html[data-p07-ui="enabled"] #appShell {
@@ -13575,6 +13611,7 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #achievementsView .achiev
   min-height: 36px;
   padding: 0 12px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
 #workflowWorkspace .wf-zoom-group {
@@ -18756,10 +18793,15 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #adminKpiStrip :is(.admin
   opacity: 1;
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminKpiStrip .admin-kpi-scope {
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminKpiStrip .admin-kpi-cell dd.admin-kpi-scope {
+  margin: 0;
   font-size: 0.7rem;
+  font-weight: 400;
   line-height: 1.35;
   color: var(--ds-text-muted);
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs {

@@ -400,7 +400,9 @@ try {
   };
 
   let lastTouchState = null;
+  let lastViewportWidth = 1440;
   const setViewport = async (width, height = 900, targetPage = page, fast = false) => {
+    const crossedSidebarBreakpoint = targetPage === page && ((lastViewportWidth >= 981) !== (width >= 981));
     await targetPage.send("Emulation.setDeviceMetricsOverride", {
       width,
       height,
@@ -411,6 +413,10 @@ try {
     if (touch !== lastTouchState || targetPage !== page) {
       await targetPage.send("Emulation.setTouchEmulationEnabled", { enabled: touch });
       if (targetPage === page) lastTouchState = touch;
+    }
+    if (targetPage === page) lastViewportWidth = width;
+    if (crossedSidebarBreakpoint) {
+      await delay(340);
     }
     await settle(targetPage, fast);
   };
@@ -493,7 +499,7 @@ try {
     await targetPage.setFields({ "#usernameInput": username, "#secretInput": password });
     await targetPage.click("#loginSubmitBtn");
     await targetPage.waitFor(
-      "document.documentElement.dataset.bootState === 'ready' && document.documentElement.dataset.p07Ui === 'enabled' && document.querySelector('#publicHome')?.dataset.sessionMode === 'authenticated' && !document.querySelector('#authWorkspaceSection')?.hidden && (document.querySelector('#v3Sidebar')?.getBoundingClientRect()?.width || 0) > 0",
+      "document.documentElement.dataset.bootState === 'ready' && document.documentElement.dataset.p07Ui === 'enabled' && document.querySelector('#publicHome')?.dataset.sessionMode === 'authenticated' && !document.querySelector('#authHomeLauncher')?.hidden && (document.querySelector('#v3Sidebar')?.getBoundingClientRect()?.width || 0) > 0",
       30_000,
       `${username} authenticated`,
     );
@@ -503,7 +509,7 @@ try {
   const isVisibleExpr = (sel) => `(() => { const el = document.querySelector(${JSON.stringify(sel)}); return Boolean(el && !el.hidden && !el.classList.contains('hidden') && el.getAttribute('aria-hidden') !== 'true'); })()`;
 
   const routeSpecs = [
-    { nav: "home", path: "/select", expectedRoute: "home", container: "#authWorkspaceSection", heading: "#authWorkspaceTitle", panel: "#authWorkspaceSection" },
+    { nav: "home", path: "/select", expectedRoute: "home", container: "#authHomeLauncher", heading: "#dashboardGreeting", panel: "#authHomeLauncher" },
     { nav: "language", path: "/language", expectedRoute: "language", container: "#projectPicker", heading: "#projectPicker h1", panel: "#projectPicker", altContainer: "#languagePanel", altHeading: "#languagePanel h1" },
     { nav: "tools", path: "/tools", expectedRoute: "tools", container: "#toolsPanel", heading: "#toolsPanel h1", panel: "#toolsPanel" },
     { nav: "finance", path: "/finance", expectedRoute: "finance", container: "#financePage", heading: "#financeTitle", panel: "#financePage" },
@@ -537,7 +543,7 @@ try {
     await page.navigate("/select");
     await page.waitFor(`document.documentElement.dataset.bootState === 'ready' && location.pathname === '/select' &&
       document.documentElement.dataset.p07Ui === 'enabled' && document.body.dataset.workspaceRoute === 'home' &&
-      ${isVisibleExpr("#authWorkspaceSection")} && (document.querySelector('#v3Sidebar')?.getBoundingClientRect().width || 0) > 0`,
+      ${isVisibleExpr("#authHomeLauncher")} && (document.querySelector('#v3Sidebar')?.getBoundingClientRect().width || 0) > 0`,
     20_000, "Signed-in module picker ready");
     await settle();
   };
@@ -668,13 +674,13 @@ try {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     })()`);
 
-    // A02: /tools/workflows sidebar inner overflow + visually-hidden file input check at 1440px and 375px
+    // A02: /tools/workflows list view inner overflow + visually-hidden file input check at 1440px and 375px
     await openSidebarRoute(expandedRouteSpecs[3]); // workflows
     await page.waitFor("!document.querySelector('#workflowWorkspace')?.classList.contains('hidden')", 15_000, "workflow workspace open");
     await delay(120);
     await settle();
     const wfDesktop = await page.evaluate(`(() => {
-      const sb = document.querySelector('.workflow-sidebar');
+      const sb = document.getElementById('workflowListView');
       const imp = document.getElementById('workflowImportInput');
       const ir = imp ? imp.getBoundingClientRect() : null;
       return {
@@ -685,49 +691,48 @@ try {
       };
     })()`);
     assert.ok(wfDesktop.overflow <= 1, `1440 /tools/workflows overflow: ${JSON.stringify(wfDesktop)}`);
-    assert.ok(wfDesktop.sidebarScroll - wfDesktop.sidebarClient <= 1, `1440 workflow sidebar cropped horizontally: ${JSON.stringify(wfDesktop)}`);
+    assert.ok(wfDesktop.sidebarScroll - wfDesktop.sidebarClient <= 1, `1440 workflow list view cropped horizontally: ${JSON.stringify(wfDesktop)}`);
     assert.ok(wfDesktop.importBox && wfDesktop.importBox[0] <= 2 && wfDesktop.importBox[1] <= 2, `1440 #workflowImportInput size invalid: ${JSON.stringify(wfDesktop)}`);
     await shot("1440-route-workflows.png");
 
-    // C01/C02: Verify continuous template rows, ghost/secondary hierarchy, and single-line Add Step button
+    // C01/C02: Verify P5 template cards -> visual canvas editor, button hierarchy, and single-line Add Node button
     await pointerClick("#workflowTemplateList button[data-workflow-template]");
-    await page.waitFor("!document.querySelector('#workflowEditorBody')?.classList.contains('hidden')", 10_000, "workflow template opened");
+    await page.waitFor("document.querySelector('#workflowWorkspace')?.dataset.wfView === 'editor' && !document.querySelector('#workflowEditorBody')?.classList.contains('hidden')", 10_000, "workflow template opened");
     await settle();
     const wfHierarchy = await page.evaluate(`(() => {
-      const tpl = document.querySelector('#workflowTemplateList button');
-      const addBtn = document.getElementById('addWorkflowStepBtn');
+      const addBtn = document.getElementById('openNodePickerBtn');
+      const runBtn = document.getElementById('runWorkflowBtn');
       const saveBtn = document.getElementById('saveWorkflowBtn');
-      const dupBtn = document.getElementById('duplicateWorkflowBtn');
-      const expBtn = document.getElementById('exportWorkflowBtn');
-      const impBtn = document.getElementById('importWorkflowBtn');
-      const runner = document.querySelector('.workflow-runner');
+      const moreBtn = document.getElementById('workflowMoreMenuBtn');
+      const backBtn = document.getElementById('workflowBackToListBtn');
+      const canvas = document.getElementById('workflowCanvasShell');
       const range = document.createRange();
-      range.selectNodeContents(addBtn);
+      range.selectNodeContents(addBtn.querySelector('span') || addBtn);
       const addLines = new Set([...range.getClientRects()].filter(l => l.width > 0).map(l => Math.round(l.top))).size;
       return {
-        tplBorderTop: tpl ? getComputedStyle(tpl).borderTopWidth : '',
-        runnerBorderLeft: runner ? getComputedStyle(runner).borderLeftWidth : '',
+        canvasVisible: Boolean(canvas && canvas.getBoundingClientRect().height > 200),
         addLines,
+        runBg: getComputedStyle(runBtn).backgroundColor,
         saveBg: getComputedStyle(saveBtn).backgroundColor,
-        dupBg: getComputedStyle(dupBtn).backgroundColor,
-        expBg: getComputedStyle(expBtn).backgroundColor,
-        impBg: getComputedStyle(impBtn).backgroundColor,
+        moreBg: getComputedStyle(moreBtn).backgroundColor,
+        backBg: getComputedStyle(backBtn).backgroundColor,
       };
     })()`);
-    assert.equal(wfHierarchy.tplBorderTop, "0px", `Workflow template row still has outer border: ${JSON.stringify(wfHierarchy)}`);
-    assert.equal(wfHierarchy.runnerBorderLeft, "0px", `Workflow runner still has nested side border: ${JSON.stringify(wfHierarchy)}`);
-    assert.equal(wfHierarchy.addLines, 1, `#addWorkflowStepBtn wrapped on desktop: ${JSON.stringify(wfHierarchy)}`);
-    assert.equal(wfHierarchy.saveBg, "rgb(17, 17, 19)", `Primary saveWorkflowBtn mismatch: ${JSON.stringify(wfHierarchy)}`);
-    assert.equal(wfHierarchy.dupBg, "rgb(241, 244, 248)", `Secondary duplicateWorkflowBtn mismatch: ${JSON.stringify(wfHierarchy)}`);
-    assert.equal(wfHierarchy.expBg, "rgba(0, 0, 0, 0)", `Ghost exportWorkflowBtn mismatch: ${JSON.stringify(wfHierarchy)}`);
-    assert.equal(wfHierarchy.impBg, "rgba(0, 0, 0, 0)", `Ghost importWorkflowBtn mismatch: ${JSON.stringify(wfHierarchy)}`);
+    assert.equal(wfHierarchy.canvasVisible, true, `Workflow canvas not visible: ${JSON.stringify(wfHierarchy)}`);
+    assert.equal(wfHierarchy.addLines, 1, `#openNodePickerBtn wrapped on desktop: ${JSON.stringify(wfHierarchy)}`);
+    assert.equal(wfHierarchy.runBg, "rgb(36, 36, 36)", `Primary runWorkflowBtn mismatch: ${JSON.stringify(wfHierarchy)}`);
+    assert.equal(wfHierarchy.saveBg, "rgb(239, 239, 239)", `Secondary saveWorkflowBtn mismatch: ${JSON.stringify(wfHierarchy)}`);
+    assert.equal(wfHierarchy.moreBg, "rgba(0, 0, 0, 0)", `Ghost workflowMoreMenuBtn mismatch: ${JSON.stringify(wfHierarchy)}`);
+    assert.equal(wfHierarchy.backBg, "rgba(0, 0, 0, 0)", `Ghost workflowBackToListBtn mismatch: ${JSON.stringify(wfHierarchy)}`);
     await shot("1440-workflow-editor-light.png");
+    await pointerClick("#workflowMoreMenuBtn");
+    await page.waitFor("!document.querySelector('#workflowEditorMoreMenu')?.classList.contains('hidden')", 5_000);
     await pointerClick("#deleteWorkflowBtn");
-    await page.waitFor("!document.querySelector('#workflowEmptyState')?.classList.contains('hidden')", 5_000);
+    await page.waitFor("document.querySelector('#workflowWorkspace')?.dataset.wfView === 'list' || !document.querySelector('#workflowEmptyState')?.classList.contains('hidden')", 5_000);
 
     await setViewport(375, 812);
     const wfMobile = await page.evaluate(`(() => {
-      const sb = document.querySelector('.workflow-sidebar');
+      const sb = document.getElementById('workflowListView');
       const imp = document.getElementById('workflowImportInput');
       const ir = imp ? imp.getBoundingClientRect() : null;
       return {
@@ -805,6 +810,8 @@ try {
   // Scenario f: /account security modal + B02 release channel persistence + A01 /recharge alignment
   await recordScenario("f_account_security_and_release_channel", async () => {
     await openSidebarRoute(routeSpecs[5]); // account
+    await pointerClick("#accountTabSecurity");
+    await page.waitFor("!document.querySelector('#accountPanelSecurity')?.hidden", 5_000, "security tab panel visible");
     await pointerClick("#openSecurityCenterBtn");
     await page.waitFor("!document.querySelector('#task27Security')?.classList.contains('hidden')", 15_000, "security modal open");
     await page.waitFor("Boolean(document.querySelector('#task27Security .task27-security-summary'))", 15_000, "security summary rendered");
@@ -813,9 +820,9 @@ try {
 
     const channel = await exerciseReleaseChannel(page, pointerClick);
 
-    // A01: /recharge container geometry & margins at 1440px and 390px
+    // A01 & P7: /recharge 3->4 plan grid, 2-col checkout & container alignment at 1440px and 390px
     await openSidebarRoute(expandedRouteSpecs[6]); // recharge
-    await page.waitFor("Boolean(document.querySelector('#membershipGoalList button'))", 15_000, "/recharge goals ready");
+    await page.waitFor("document.querySelectorAll('#membershipRecommendedPlanList > .plan-card:not([data-flip-exiting])').length === 3", 15_000, "/recharge recommended plans ready");
     const rechargeDesktop = await page.evaluate(`(() => {
       const mod = document.getElementById('membershipModal');
       const bcOl = document.querySelector('#workspaceBreadcrumb ol');
@@ -827,44 +834,41 @@ try {
         width: mr ? mr.width : 0,
         breadcrumbOlX: br ? br.left : -1,
         paddingLeft: cs ? cs.paddingLeft : '',
+        recommendedCount: document.querySelectorAll('#membershipRecommendedPlanList > .plan-card:not([data-flip-exiting])').length,
         overflow: document.documentElement.scrollWidth - window.innerWidth,
       };
     })()`);
     assert.ok(rechargeDesktop.x >= 220 && Math.abs(rechargeDesktop.x - rechargeDesktop.breadcrumbOlX) <= 2, `/recharge 1440 container left mismatch: ${JSON.stringify(rechargeDesktop)}`);
     assert.ok(rechargeDesktop.overflow <= 1, `/recharge 1440 overflow: ${JSON.stringify(rechargeDesktop)}`);
-    await pointerClick("#membershipGoalList button[data-membership-goal='finance']");
-    await page.waitFor("document.querySelector('#membershipGoalList button[data-membership-goal=\"finance\"]')?.getAttribute('aria-pressed') === 'true' && Boolean(document.querySelector('#membershipPlanList .plan-option'))", 10_000, "finance recharge goal & plans");
-    await pointerClick("#membershipPlanList .plan-option");
-    await page.waitFor("!document.querySelector('#paymentMethodField')?.classList.contains('hidden') && Boolean(document.querySelector('#paymentMethodList label'))", 10_000, "payment methods visible");
+    await pointerClick("#membershipShowAllPlansBtn");
+    await page.waitFor("document.querySelectorAll('#membershipRecommendedPlanList > .plan-card:not([data-flip-exiting])').length === 4", 5_000, "all 4 plan cards shown");
+    await pointerClick("[data-card-family='single'] [data-card-variant='finance_monthly']");
+    await pointerClick("[data-card-family='single'] [data-plan-buy]");
+    await page.waitFor("!document.querySelector('#membershipCheckoutView')?.classList.contains('hidden') && !document.querySelector('#paymentMethodField')?.classList.contains('hidden') && Boolean(document.querySelector('#paymentMethodList label'))", 10_000, "checkout & payment methods visible");
     await pointerClick("#paymentMethodList label");
-    await page.waitFor("document.querySelector('#submitRechargeBtn:not(:disabled)') !== null", 10_000, "recharge submit enabled after payment method");
+    await pointerClick("#paymentAgreementCheckbox");
+    await page.waitFor("document.querySelector('#submitRechargeBtn:not(:disabled)') !== null", 10_000, "recharge submit enabled after agreement and payment method");
     await delay(220);
     await settle();
     const rechargeHierarchy = await page.evaluate(`(() => {
-      const gf = document.getElementById('membershipGoalField');
       const ps = document.getElementById('membershipPlanStep');
       const pf = document.getElementById('paymentMethodField');
-      const pmLabel = document.querySelector('#paymentMethodList label');
       const submit = document.getElementById('submitRechargeBtn');
-      const copyBtn = document.getElementById('copyOrderBtn');
+      const backBtn = document.getElementById('membershipBackToPlansBtn');
       return {
-        goalFieldBg: getComputedStyle(gf).backgroundColor,
-        goalFieldBorderTop: getComputedStyle(gf).borderTopWidth,
         planStepBorderTop: getComputedStyle(ps).borderTopWidth,
         payFieldBorderTop: getComputedStyle(pf).borderTopWidth,
-        pmLabelBorderLeft: pmLabel ? getComputedStyle(pmLabel).borderLeftWidth : '',
         submitBg: getComputedStyle(submit).backgroundColor,
-        copyBg: getComputedStyle(copyBtn).backgroundColor,
+        backBg: getComputedStyle(backBtn).backgroundColor,
       };
     })()`);
-    assert.equal(rechargeHierarchy.goalFieldBg, "rgba(0, 0, 0, 0)", `Recharge outer goal field should not be white box: ${JSON.stringify(rechargeHierarchy)}`);
-    assert.equal(rechargeHierarchy.goalFieldBorderTop, "0px", `Recharge outer goal field should not have outer border: ${JSON.stringify(rechargeHierarchy)}`);
     assert.equal(rechargeHierarchy.planStepBorderTop, "0px", `Recharge outer plan step should not have outer border: ${JSON.stringify(rechargeHierarchy)}`);
     assert.equal(rechargeHierarchy.payFieldBorderTop, "0px", `Recharge outer payment field should not have outer border: ${JSON.stringify(rechargeHierarchy)}`);
-    assert.equal(rechargeHierarchy.pmLabelBorderLeft, "0px", `Payment method row should not have side border: ${JSON.stringify(rechargeHierarchy)}`);
-    assert.equal(rechargeHierarchy.submitBg, "rgb(17, 17, 19)", `Primary submitRechargeBtn mismatch: ${JSON.stringify(rechargeHierarchy)}`);
-    assert.equal(rechargeHierarchy.copyBg, "rgba(0, 0, 0, 0)", `Ghost copyOrderBtn mismatch: ${JSON.stringify(rechargeHierarchy)}`);
+    assert.equal(rechargeHierarchy.submitBg, "rgb(36, 36, 36)", `Primary submitRechargeBtn mismatch: ${JSON.stringify(rechargeHierarchy)}`);
+    assert.equal(rechargeHierarchy.backBg, "rgba(0, 0, 0, 0)", `Ghost membershipBackToPlansBtn mismatch: ${JSON.stringify(rechargeHierarchy)}`);
     await shot("1440-route-recharge.png");
+    await pointerClick("#membershipBackToPlansBtn");
+    await page.waitFor("!document.querySelector('#membershipPlansView')?.classList.contains('hidden')", 5_000);
 
     await setViewport(390, 844);
     const rechargeMobile = await page.evaluate(`(() => {
@@ -963,11 +967,11 @@ try {
         fieldsetBorderLeft: fs ? getComputedStyle(fs).borderLeftWidth : '',
       };
     })()`);
-    assert.equal(flagBtnHierarchy.save.bg, "rgb(17, 17, 19)", `saveFeatureFlagBtn must use primary solid fill: ${JSON.stringify(flagBtnHierarchy)}`);
-    assert.equal(flagBtnHierarchy.save.color, "rgb(255, 255, 255)", `saveFeatureFlagBtn text contrast mismatch: ${JSON.stringify(flagBtnHierarchy)}`);
-    assert.equal(flagBtnHierarchy.newBtn.bg, "rgb(241, 244, 248)", `newFeatureFlagBtn must use secondary fill: ${JSON.stringify(flagBtnHierarchy)}`);
-    assert.equal(flagBtnHierarchy.overrideBtn.bg, "rgb(241, 244, 248)", `saveFeatureOverrideBtn must use secondary fill: ${JSON.stringify(flagBtnHierarchy)}`);
-    assert.equal(flagBtnHierarchy.evalBtn.bg, "rgb(241, 244, 248)", `evaluateFeatureBtn must use secondary fill: ${JSON.stringify(flagBtnHierarchy)}`);
+    assert.equal(flagBtnHierarchy.save.bg, "rgb(36, 36, 36)", `saveFeatureFlagBtn must use primary solid fill: ${JSON.stringify(flagBtnHierarchy)}`);
+    assert.equal(flagBtnHierarchy.save.color, "rgb(250, 250, 250)", `saveFeatureFlagBtn text contrast mismatch: ${JSON.stringify(flagBtnHierarchy)}`);
+    assert.equal(flagBtnHierarchy.newBtn.bg, "rgb(239, 239, 239)", `newFeatureFlagBtn must use secondary fill: ${JSON.stringify(flagBtnHierarchy)}`);
+    assert.equal(flagBtnHierarchy.overrideBtn.bg, "rgb(239, 239, 239)", `saveFeatureOverrideBtn must use secondary fill: ${JSON.stringify(flagBtnHierarchy)}`);
+    assert.equal(flagBtnHierarchy.evalBtn.bg, "rgb(239, 239, 239)", `evaluateFeatureBtn must use secondary fill: ${JSON.stringify(flagBtnHierarchy)}`);
     assert.equal(flagBtnHierarchy.refreshBtn.bg, "rgba(0, 0, 0, 0)", `refreshFeatureFlagsBtn must use transparent ghost: ${JSON.stringify(flagBtnHierarchy)}`);
     assert.equal(flagBtnHierarchy.fieldsetBorderLeft, "0px", `Feature flag channel fieldset must not be nested box: ${JSON.stringify(flagBtnHierarchy)}`);
     await shot("1440-admin-flags-before.png");
@@ -1058,7 +1062,7 @@ try {
     try {
       await pointerClick("#saveFeatureFlagBtn");
       await page.waitFor(
-        "document.querySelector('#featureConsoleStatus')?.textContent === '正在保存…' && " +
+        "document.querySelector('#featureConsoleStatus')?.textContent === '正在保存配置…' && " +
         "document.querySelector('#saveFeatureFlagBtn:disabled') !== null",
         5_000, "failed save remains pending and locked until the response",
       );
@@ -1071,7 +1075,7 @@ try {
       ]);
       completeFailure();
       await page.waitFor(
-        `document.querySelector('#featureConsoleStatus')?.textContent === ${JSON.stringify(failureMessage)} && ` +
+        `document.querySelector('#featureConsoleStatus')?.textContent?.includes(${JSON.stringify(failureMessage)}) && ` +
         "document.querySelector('#saveFeatureFlagBtn:not(:disabled)') !== null",
         15_000, "503 save error reached the final, unlocked UI state",
       );
@@ -1085,7 +1089,7 @@ try {
       btnDisabled: Boolean(document.querySelector('#saveFeatureFlagBtn')?.disabled),
       draftDesc: document.getElementById('featureFlagDescription')?.value || '',
     })`);
-    assert.equal(offlineState.status, failureMessage);
+    assert.equal(offlineState.status, `${failureMessage}（服务端配置未改变，已保留你的修改，可重试）`);
     assert.equal(offlineState.btnDisabled, false, "Save button must unlock after failed save");
     assert.equal(offlineState.draftDesc, draft, "Unsaved draft must be preserved on error");
     const persistedAfterError = await dbFlag();
@@ -1191,7 +1195,7 @@ try {
             const bcs = bc ? getComputedStyle(bc) : null;
             const extra = {};
             if (${JSON.stringify(spec.nav)} === 'workflows') {
-              const ws = document.querySelector('.workflow-sidebar');
+              const ws = document.getElementById('workflowListView');
               const wi = document.getElementById('workflowImportInput');
               const wir = wi ? wi.getBoundingClientRect() : null;
               extra.wfSidebarOverflow = ws ? ws.scrollWidth - ws.clientWidth : 0;
@@ -1224,7 +1228,7 @@ try {
               overflow: document.documentElement.scrollWidth - window.innerWidth,
               pathname: location.pathname,
               theme: document.documentElement.dataset.themePreference,
-              sidebarVisible: Boolean(sbr && sbr.width > 0 && sbs?.display !== 'none'),
+              sidebarVisible: Boolean(sbr && sbr.width > 0 && sbr.right > 0 && sbs?.display !== 'none' && sbs?.visibility !== 'hidden'),
               breadcrumbVisible: Boolean(bcr && bcr.height > 0 && bcs?.display !== 'none'),
               extra,
             };
@@ -1297,17 +1301,21 @@ try {
         p07Ui: document.documentElement.dataset.p07Ui,
         breadcrumbDisplay: getComputedStyle(document.getElementById('workspaceBreadcrumb')).display,
         kpiDisplay: getComputedStyle(document.getElementById('adminKpiStrip')).display,
-        sidebarDisplay: getComputedStyle(document.getElementById('v3Sidebar')).display,
+        navIconDisplay: getComputedStyle(document.querySelector('#v3Sidebar .v3-nav-icon')).display,
         usersVisible: Boolean(document.querySelector('#adminUserList')),
       })`);
       assert.equal(p07Off.breadcrumbDisplay, "none");
       assert.equal(p07Off.kpiDisplay, "none");
-      assert.equal(p07Off.sidebarDisplay, "none");
+      assert.equal(p07Off.navIconDisplay, "none");
       assert.equal(p07Off.usersVisible, true);
-      await page.click("#accountBar [data-site-nav='finance']");
+      await waitForApiIdle();
+      await pointerClick("#leaveAdminBtn");
+      await page.waitFor("!document.querySelector('#authHomeLauncher')?.hidden", 15_000, "P07 OFF /select reachable via #leaveAdminBtn");
+      await page.navigate("/finance");
       await page.waitFor("location.pathname === '/finance' && !document.querySelector('#financePage')?.classList.contains('hidden')", 15_000, "P07 OFF /finance reachable");
       return p07Off;
     } finally {
+      await waitForApiIdle();
       await db.prepare("UPDATE task25_feature_flags SET enabled = 1, revision = revision + 1 WHERE flag_key = 'p07_accessibility'").run();
     }
   });
@@ -1336,7 +1344,7 @@ try {
     await waitForApiIdle();
     await setViewport(1440, 900);
     await page.navigate("/select");
-    await page.waitFor(`document.documentElement.dataset.bootState === 'ready' && document.documentElement.dataset.p07Ui === 'enabled' && ${isVisibleExpr("#authWorkspaceSection")} && (document.querySelector('#v3Sidebar')?.getBoundingClientRect()?.width || 0) > 0`, 20_000, "P07 ON reload");
+    await page.waitFor(`document.documentElement.dataset.bootState === 'ready' && document.documentElement.dataset.p07Ui === 'enabled' && ${isVisibleExpr("#authHomeLauncher")} && (document.querySelector('#v3Sidebar')?.getBoundingClientRect()?.width || 0) > 0`, 20_000, "P07 ON reload");
     await setTheme("light");
     const routeResults = [];
     for (const spec of expandedRouteSpecs) {

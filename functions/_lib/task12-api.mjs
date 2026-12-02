@@ -39,7 +39,7 @@ import {
   registerAccount,
 } from "./task12-service.mjs";
 import { listTask13Audit } from "./task13-service.mjs";
-import { enrichAccountWithTask13 } from "./task13-service.mjs";
+import { enrichAccountWithTask13, enrichAccountsWithTask13 } from "./task13-service.mjs";
 import { listAdminActionAudit } from "./task18-service.mjs";
 import { listFeedbackAudit } from "./task11-service.mjs";
 import { validateConsent } from "./task27-policy.mjs";
@@ -201,7 +201,7 @@ async function executeRoute(context, descriptor, account, flags) {
         limit: requestUrl.searchParams.get("limit") || "30",
       });
       if (flags.task13CloudReads) {
-        const users = await Promise.all(cloudPage.users.map((item) => enrichAccountWithTask13(db, item)));
+        const users = await enrichAccountsWithTask13(db, cloudPage.users);
         return response({ ok: true, ...cloudPage, users }, 200, context);
       }
       return response({ ok: true, ...cloudPage }, 200, context);

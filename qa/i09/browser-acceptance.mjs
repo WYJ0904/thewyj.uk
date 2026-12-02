@@ -281,7 +281,7 @@ try {
   await page.setFields({ "#usernameInput": "i09admin", "#secretInput": password });
   await page.click("#loginSubmitBtn");
   try {
-    await page.waitFor("document.querySelector('#publicHome')?.dataset.sessionMode === 'authenticated' && !document.querySelector('#authWorkspaceSection')?.hidden && !document.getElementById('authTransitionScreen') && (document.querySelector('#v3Sidebar')?.getBoundingClientRect()?.width || 0) > 0", 25_000, "signed in");
+    await page.waitFor("document.querySelector('#publicHome')?.dataset.sessionMode === 'authenticated' && !document.querySelector('#authHomeLauncher')?.hidden && !document.getElementById('authTransitionScreen') && (document.querySelector('#v3Sidebar')?.getBoundingClientRect()?.width || 0) > 0", 25_000, "signed in");
   } catch (err) {
     const diag = await page.evaluate("({ path: location.pathname, err: document.querySelector('#loginError')?.textContent, mode: document.querySelector('#publicHome')?.dataset.sessionMode, boot: document.documentElement.dataset.bootState, transition: Boolean(document.getElementById('authTransitionScreen')), mount: document.documentElement.dataset.workspaceMount })");
     throw new Error(`${err.message} | diag=${JSON.stringify(diag)} | rt=${JSON.stringify(page.runtimeErrors)}`);
@@ -444,6 +444,9 @@ try {
     })()`);
     await pointerClick("#v3Sidebar [data-v3-nav='account']");
     await page.waitFor("!document.querySelector('#accountModal')?.classList.contains('hidden')", 15_000);
+    if (await page.evaluate("Boolean(document.getElementById('accountTabPreferences') && document.getElementById('accountPanelPreferences')?.hidden)")) {
+      await pointerClick("#accountTabPreferences");
+    }
     await page.waitFor("!document.querySelector('#releaseChannelSection')?.classList.contains('hidden') && !document.getElementById('saveReleaseChannelBtn').disabled", 15_000, "release channel section ready");
 
     // Stale token from /tools must NOT show success toast after moving to /account, AND focus inside control must NOT be stolen.
@@ -587,9 +590,13 @@ try {
       offCheck = await page.evaluate(`({
         p07: document.documentElement.dataset.p07Ui || '',
         overflow: document.documentElement.scrollWidth - window.innerWidth,
-        chevDisplay: getComputedStyle(document.querySelector('#accountModal .account-setting-chevron')).display,
+        breadcrumbDisplay: getComputedStyle(document.getElementById('workspaceBreadcrumb')).display,
+        navIconDisplay: getComputedStyle(document.querySelector('#v3Sidebar .v3-nav-icon')).display,
+        accountVisible: !document.querySelector('#accountModal')?.classList.contains('hidden'),
       })`);
-      assert.equal(offCheck.chevDisplay, "none");
+      assert.equal(offCheck.breadcrumbDisplay, "none");
+      assert.equal(offCheck.navIconDisplay, "none");
+      assert.equal(offCheck.accountVisible, true);
       assert.ok(offCheck.overflow <= 1);
     } finally {
       await db.prepare("UPDATE task25_feature_flags SET enabled = 1, revision = revision + 1 WHERE flag_key = 'p07_accessibility'").run();

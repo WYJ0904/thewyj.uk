@@ -1,0 +1,243 @@
+{
+  "verifiedAt": "2026-12-02T02:59:10.075Z",
+  "origin": "https://v63-phase9.thewyj-v63-p6p9-preview.pages.dev",
+  "preservedStatuses": {
+    "v63-phase6": 200,
+    "v63-phase7": 200,
+    "v63-phase8": 200,
+    "v63-phase9": 200
+  },
+  "assetRelease": "20261201-aeris-p9-final-v1",
+  "cspHeader": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  "guestChecks": {
+    "publicTitle": "Aeris",
+    "adminRedirectedToLogin": true
+  },
+  "rbacChecks": {
+    "guestAdminUsers": 401,
+    "freeAdminUsers": 403,
+    "vipAdminUsers": 403,
+    "delegatedAdminUsers": 200,
+    "delegatedAdminRoles": 403,
+    "delegatedFeatureFlags": 200
+  },
+  "vipModuleChecks": {
+    "freeRechargeCardsExpanded": 4,
+    "finance": {
+      "visible": true,
+      "overflowPx": -15
+    },
+    "tools": {
+      "visible": true,
+      "overflowPx": -15
+    },
+    "language": {
+      "visible": true,
+      "overflowPx": -15
+    },
+    "workflows": {
+      "visible": true,
+      "overflowPx": -15
+    },
+    "transfer": {
+      "visible": true,
+      "overflowPx": -15
+    },
+    "account": {
+      "visible": true,
+      "overflowPx": -15
+    },
+    "recharge": {
+      "visible": true,
+      "overflowPx": -15
+    }
+  },
+  "hostedPerf": {
+    "coldAdminRuns": [
+      {
+        "run": 0,
+        "firstVisualMs": 1705,
+        "containerVisibleMs": 5545,
+        "controlsInteractiveMs": 5546,
+        "dataReadyMs": 6356,
+        "timings": {
+          "navTtfbMs": 254,
+          "navDomContentLoadedMs": 3183,
+          "navLoadMs": 3205,
+          "apis": [
+            {
+              "path": "/api/policies",
+              "start": 3151,
+              "ttfb": 992,
+              "total": 994
+            },
+            {
+              "path": "/api/policies",
+              "start": 3151,
+              "ttfb": 991,
+              "total": 993
+            },
+            {
+              "path": "/api/changelog",
+              "start": 3180,
+              "ttfb": 969,
+              "total": 970
+            },
+            {
+              "path": "/api/status",
+              "start": 3181,
+              "ttfb": 969,
+              "total": 969
+            },
+            {
+              "path": "/api/notifications",
+              "start": 4149,
+              "ttfb": 421,
+              "total": 423
+            },
+            {
+              "path": "/api/health",
+              "start": 4157,
+              "ttfb": 873,
+              "total": 875
+            },
+            {
+              "path": "/api/features",
+              "start": 5040,
+              "ttfb": 451,
+              "total": 453
+            },
+            {
+              "path": "/api/messages/pending",
+              "start": 5057,
+              "ttfb": 435,
+              "total": 436
+            },
+            {
+              "path": "/api/learning/sync",
+              "start": 5442,
+              "ttfb": 766,
+              "total": 767
+            },
+            {
+              "path": "/api/admin/users",
+              "start": 5530,
+              "ttfb": 677,
+              "total": 679
+            }
+          ]
+        }
+      },
+      {
+        "run": 1,
+        "firstVisualMs": 18648,
+        "containerVisibleMs": 22506,
+        "controlsInteractiveMs": 22509,
+        "dataReadyMs": 23836,
+        "timings": {
+          "navTtfbMs": 4708,
+          "navDomContentLoadedMs": 20559,
+          "navLoadMs": 20576,
+          "apis": [
+            {
+              "path": "/api/policies",
+              "start": 20533,
+              "ttfb": 516,
+              "total": 517
+            },
+            {
+              "path": "/api/policies",
+              "start": 20533,
+              "ttfb": 265,
+              "total": 266
+            },
+            {
+              "path": "/api/changelog",
+              "start": 20556,
+              "ttfb": 940,
+              "total": 941
+            },
+            {
+              "path": "/api/status",
+              "start": 20557,
+              "ttfb": 1137,
+              "total": 1138
+            },
+            {
+              "path": "/api/notifications",
+              "start": 21052,
+              "ttfb": 444,
+              "total": 445
+            },
+            {
+              "path": "/api/health",
+              "start": 21698,
+              "ttfb": 380,
+              "total": 381
+            },
+            {
+              "path": "/api/features",
+              "start": 22083,
+              "ttfb": 392,
+              "total": 393
+            },
+            {
+              "path": "/api/messages/pending",
+              "start": 22094,
+              "ttfb": 1626,
+              "total": 1627
+            },
+            {
+              "path": "/api/admin/users",
+              "start": 22496,
+              "ttfb": 1225,
+              "total": 1226
+            },
+            {
+              "path": "/api/learning/sync",
+              "start": 22501,
+              "ttfb": 1219,
+              "total": 1220
+            }
+          ]
+        }
+      }
+    ],
+    "warmAdminRuns": [
+      {
+        "run": 0,
+        "containerVisibleMs": 65,
+        "controlsInteractiveMs": 66,
+        "dataReadyMs": 67
+      },
+      {
+        "run": 1,
+        "containerVisibleMs": 72,
+        "controlsInteractiveMs": 75,
+        "dataReadyMs": 85
+      },
+      {
+        "run": 2,
+        "containerVisibleMs": 60,
+        "controlsInteractiveMs": 61,
+        "dataReadyMs": 61
+      }
+    ],
+    "apiDirectBench": {
+      "adminUsers": [
+        1303,
+        1340,
+        628,
+        394
+      ]
+    }
+  },
+  "screenshots": [
+    "hosted-admin-1440.png",
+    "hosted-admin-390.png",
+    "hosted-home-1440.png",
+    "hosted-recharge-1440.png"
+  ],
+  "cspViolations": [],
+  "runtimeErrors": []
+}

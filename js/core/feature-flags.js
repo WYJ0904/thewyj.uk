@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from "./motion.js?release=20261128-aeris-p8-admin-v2";
+import { setControlFeedbackState } from "./motion.js?release=20261201-aeris-p9-final-v1";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
 
@@ -65,6 +65,7 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
   }
   async function refresh() {
     if (!available || !accountId) { clear('', availabilityKnown && !available ? 'disabled' : 'pending'); return; }
+    if (busy) return;
     if (globalThis.navigator?.onLine === false) { clear('当前离线，预览功能已关闭', 'error'); return; }
     const isStillValid = Boolean(snapshot && snapshot.accountId === accountId && snapshot.expiresAt > Date.now());
     if (document.hidden && !isStillValid) { render(); return; }
@@ -102,6 +103,8 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
     const owner = accountId, ticket = ++sequence, channel = node('releaseChannelSelect').value;
     const expected_revision = snapshot.channelRevision;
     const saveBtn = node('saveReleaseChannelBtn');
+    clearTimeout(timer); clearTimeout(renewalTimer);
+    timer = null; renewalTimer = null;
     busy = true;
     phase = 'pending';
     setControlFeedbackState(saveBtn, 'pending');
@@ -132,6 +135,7 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
       if (ticket === sequence) {
         busy = false;
         if (saveBtn?.getAttribute?.('aria-busy') === 'true') setControlFeedbackState(saveBtn, 'idle');
+        if (snapshot && snapshot.expiresAt > Date.now() && !timer) scheduleExpiry();
         render();
       }
     }

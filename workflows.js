@@ -1451,6 +1451,7 @@
       : workflows;
 
     if (!workflows.length) {
+      target.removeAttribute("role");
       target.innerHTML = `<div class="wf-empty-box">
         <p class="workflow-empty">还没有保存的工作流。可以从空白画布创建，或直接选用下方内置模板。</p>
         <button class="primary" type="button" data-wf-empty-create>新建空白工作流</button>
@@ -1460,6 +1461,7 @@
     }
 
     if (!filtered.length) {
+      target.removeAttribute("role");
       target.innerHTML = `<div class="wf-empty-box">
         <p class="workflow-empty">没有匹配“${escapeHtml(workflowSearchQuery)}”的工作流。</p>
         <button class="button-secondary" type="button" data-wf-clear-search>清空筛选</button>
@@ -1472,6 +1474,8 @@
       });
       return;
     }
+
+    target.setAttribute("role", "list");
 
     target.innerHTML = filtered.map((workflow) => {
       const flow = workflowFlowSummary(workflow);

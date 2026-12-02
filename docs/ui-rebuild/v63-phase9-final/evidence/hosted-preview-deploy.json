@@ -1,0 +1,20 @@
+{
+  "project": "thewyj-v63-p6p9-preview",
+  "branch": "v63-phase9",
+  "branch_alias_url": "https://v63-phase9.thewyj-v63-p6p9-preview.pages.dev",
+  "deployment_id": "1305f789-5d1b-455f-8be4-66845742f0e0",
+  "latest_deployment_url": "https://1305f789.thewyj-v63-p6p9-preview.pages.dev",
+  "d1_name": "aeris-v63-p6p9-preview",
+  "d1_id": "a1550b63-acd2-42bb-9358-b44bedd88d68",
+  "r2_name": "aeris-v63-p6p9-storage",
+  "migration_applied": "0046_ds_grant_renewal.sql",
+  "asset_release": "20261201-aeris-p9-final-v1",
+  "publication_hash": "47b3873b264c33b3b4f672486d84cbcf332cc84263fab57461a42f402ce0e684",
+  "deployed_at": "2026-12-02T02:51:38.262Z",
+  "preserved_aliases": {
+    "v63-phase6": 200,
+    "v63-phase7": 200,
+    "v63-phase8": 200,
+    "v63-phase9": 200
+  }
+}

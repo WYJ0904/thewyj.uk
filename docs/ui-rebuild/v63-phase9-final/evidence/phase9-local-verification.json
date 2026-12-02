@@ -1,0 +1,1574 @@
+{
+  "verifiedAt": "2026-12-02T03:01:43.591Z",
+  "scope": "Isolated Miniflare D1/R2 + real Functions + strict _headers CSP + headless Chrome",
+  "cspHeader": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  "cspViolations": [],
+  "checks": [
+    {
+      "name": "p7_recharge_4cards_and_non_admin_rbac",
+      "status": "PASS",
+      "details": {
+        "order3": [
+          "single",
+          "tools",
+          "all"
+        ],
+        "tops3": [
+          153,
+          153,
+          153
+        ],
+        "order4": [
+          "single",
+          "tools",
+          "bilingual",
+          "all"
+        ],
+        "tops4": [
+          153,
+          153,
+          153,
+          153
+        ],
+        "skus": [
+          "trial_single_language",
+          "tools_monthly",
+          "dual_language_monthly",
+          "all_access_lifetime",
+          "notification_archive_access",
+          "finance_monthly",
+          "japanese_lifetime",
+          "all_access_monthly"
+        ],
+        "skuCount": 8
+      }
+    },
+    {
+      "name": "delegated_admin_rbac_preserved",
+      "status": "PASS",
+      "details": {
+        "featureFlagsVisible": true,
+        "rolesTabHidden": true
+      }
+    },
+    {
+      "name": "sidebar_collapse_and_main_canvas_centering",
+      "status": "PASS",
+      "details": {
+        "sidebarWidth": 256,
+        "canvasWidth": 1169,
+        "centerDelta": 0,
+        "collapsedWidth": 64,
+        "reExpandedWidth": 256
+      }
+    },
+    {
+      "name": "top_center_toast_and_keyboard_escape_focus_restore",
+      "status": "PASS",
+      "details": {
+        "restoredId": "homeLauncherSearchBtn",
+        "copyFeedbackText": "已复制",
+        "toastRect": {
+          "found": true,
+          "copyFeedbackText": "已复制",
+          "top": 12,
+          "centerX": 841,
+          "canvasCenterX": 841,
+          "text": "完成Phase 9 顶部居中提示验证×1关闭"
+        }
+      }
+    },
+    {
+      "name": "admin_seeded_tool_stats_under_strict_csp",
+      "status": "PASS",
+      "details": {
+        "fills": [
+          {
+            "pct": "100",
+            "widthPx": 317
+          },
+          {
+            "pct": "50",
+            "widthPx": 158
+          },
+          {
+            "pct": "25",
+            "widthPx": 79
+          }
+        ],
+        "kpiDt": 0,
+        "kpiDd": 4
+      }
+    },
+    {
+      "name": "prefers_reduced_motion_and_8_viewports",
+      "status": "PASS",
+      "matrixCells": 81
+    }
+  ],
+  "responsiveMatrix": [
+    {
+      "width": 320,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "home",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "finance",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "tools",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "language",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "workflows",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "transfer",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "account",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "recharge",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 320,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "admin",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "home",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "finance",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "tools",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "language",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "workflows",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "transfer",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "account",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "recharge",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "theme": "light",
+      "route": "admin",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "home",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "finance",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "tools",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "language",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "workflows",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "transfer",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "account",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "recharge",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "admin",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "home",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "finance",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "tools",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "language",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "workflows",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "transfer",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "account",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "recharge",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "admin",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 2560,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "home",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 2560,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "finance",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 2560,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "tools",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 2560,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "language",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 2560,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "workflows",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 2560,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "transfer",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 2560,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "account",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 2560,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "recharge",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 2560,
+      "height": 900,
+      "mobile": false,
+      "theme": "light",
+      "route": "admin",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "mobile": true,
+      "theme": "dark",
+      "route": "home",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "mobile": true,
+      "theme": "dark",
+      "route": "finance",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "mobile": true,
+      "theme": "dark",
+      "route": "tools",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "mobile": true,
+      "theme": "dark",
+      "route": "language",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "mobile": true,
+      "theme": "dark",
+      "route": "workflows",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "mobile": true,
+      "theme": "dark",
+      "route": "transfer",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "mobile": true,
+      "theme": "dark",
+      "route": "account",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "mobile": true,
+      "theme": "dark",
+      "route": "recharge",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "mobile": true,
+      "theme": "dark",
+      "route": "admin",
+      "overflowPx": 0,
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "home",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "finance",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "tools",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "language",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "workflows",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "transfer",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "account",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "recharge",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "admin",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "home",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "finance",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "tools",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "language",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "workflows",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "transfer",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "account",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "recharge",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "admin",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "home",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "finance",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "tools",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "language",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "workflows",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "transfer",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "account",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "recharge",
+      "overflowPx": -15,
+      "pass": true
+    },
+    {
+      "width": 1920,
+      "height": 900,
+      "mobile": false,
+      "theme": "dark",
+      "route": "admin",
+      "overflowPx": -15,
+      "pass": true
+    }
+  ],
+  "perf": {
+    "coldAdmin": {
+      "firstVisualMs": {
+        "count": 3,
+        "min": 742,
+        "p50": 844,
+        "p95": 889,
+        "max": 889,
+        "samples": [
+          742,
+          844,
+          889
+        ]
+      },
+      "containerVisibleMs": {
+        "count": 3,
+        "min": 3507,
+        "p50": 3696,
+        "p95": 3780,
+        "max": 3780,
+        "samples": [
+          3507,
+          3696,
+          3780
+        ]
+      },
+      "controlsInteractiveMs": {
+        "count": 3,
+        "min": 3508,
+        "p50": 3908,
+        "p95": 3912,
+        "max": 3912,
+        "samples": [
+          3508,
+          3908,
+          3912
+        ]
+      },
+      "dataReadyMs": {
+        "count": 3,
+        "min": 6624,
+        "p50": 6757,
+        "p95": 6846,
+        "max": 6846,
+        "samples": [
+          6624,
+          6757,
+          6846
+        ]
+      },
+      "animSettledMs": {
+        "count": 3,
+        "min": 6885,
+        "p50": 7034,
+        "p95": 7105,
+        "max": 7105,
+        "samples": [
+          6885,
+          7034,
+          7105
+        ]
+      }
+    },
+    "moduleSwitches": {
+      "home": {
+        "firstVisualMs": {
+          "count": 5,
+          "min": 52,
+          "p50": 2367,
+          "p95": 3138,
+          "max": 3138,
+          "samples": [
+            52,
+            2364,
+            2367,
+            2775,
+            3138
+          ]
+        },
+        "containerVisibleMs": {
+          "count": 5,
+          "min": 52,
+          "p50": 2367,
+          "p95": 3138,
+          "max": 3138,
+          "samples": [
+            52,
+            2364,
+            2367,
+            2775,
+            3138
+          ]
+        },
+        "controlsInteractiveMs": {
+          "count": 5,
+          "min": 54,
+          "p50": 2572,
+          "p95": 3139,
+          "max": 3139,
+          "samples": [
+            54,
+            2555,
+            2572,
+            2776,
+            3139
+          ]
+        },
+        "dataReadyMs": {
+          "count": 5,
+          "min": 57,
+          "p50": 2573,
+          "p95": 3142,
+          "max": 3142,
+          "samples": [
+            57,
+            2556,
+            2573,
+            2776,
+            3142
+          ]
+        },
+        "animSettledMs": {
+          "count": 5,
+          "min": 209,
+          "p50": 2880,
+          "p95": 3291,
+          "max": 3291,
+          "samples": [
+            209,
+            2822,
+            2880,
+            2922,
+            3291
+          ]
+        }
+      },
+      "finance": {
+        "firstVisualMs": {
+          "count": 5,
+          "min": 488,
+          "p50": 500,
+          "p95": 520,
+          "max": 520,
+          "samples": [
+            488,
+            490,
+            500,
+            507,
+            520
+          ]
+        },
+        "containerVisibleMs": {
+          "count": 5,
+          "min": 488,
+          "p50": 500,
+          "p95": 520,
+          "max": 520,
+          "samples": [
+            488,
+            490,
+            500,
+            507,
+            520
+          ]
+        },
+        "controlsInteractiveMs": {
+          "count": 5,
+          "min": 489,
+          "p50": 508,
+          "p95": 639,
+          "max": 639,
+          "samples": [
+            489,
+            501,
+            508,
+            521,
+            639
+          ]
+        },
+        "dataReadyMs": {
+          "count": 5,
+          "min": 642,
+          "p50": 659,
+          "p95": 718,
+          "max": 718,
+          "samples": [
+            642,
+            656,
+            659,
+            663,
+            718
+          ]
+        },
+        "animSettledMs": {
+          "count": 5,
+          "min": 796,
+          "p50": 1031,
+          "p95": 1062,
+          "max": 1062,
+          "samples": [
+            796,
+            1014,
+            1031,
+            1053,
+            1062
+          ]
+        }
+      },
+      "tools": {
+        "firstVisualMs": {
+          "count": 5,
+          "min": 529,
+          "p50": 570,
+          "p95": 848,
+          "max": 848,
+          "samples": [
+            529,
+            555,
+            570,
+            702,
+            848
+          ]
+        },
+        "containerVisibleMs": {
+          "count": 5,
+          "min": 529,
+          "p50": 570,
+          "p95": 848,
+          "max": 848,
+          "samples": [
+            529,
+            555,
+            570,
+            702,
+            848
+          ]
+        },
+        "controlsInteractiveMs": {
+          "count": 5,
+          "min": 530,
+          "p50": 758,
+          "p95": 1370,
+          "max": 1370,
+          "samples": [
+            530,
+            556,
+            758,
+            1029,
+            1370
+          ]
+        },
+        "dataReadyMs": {
+          "count": 5,
+          "min": 532,
+          "p50": 895,
+          "p95": 1375,
+          "max": 1375,
+          "samples": [
+            532,
+            557,
+            895,
+            1030,
+            1375
+          ]
+        },
+        "animSettledMs": {
+          "count": 5,
+          "min": 673,
+          "p50": 1042,
+          "p95": 1530,
+          "max": 1530,
+          "samples": [
+            673,
+            700,
+            1042,
+            1173,
+            1530
+          ]
+        }
+      },
+      "language": {
+        "firstVisualMs": {
+          "count": 5,
+          "min": 55,
+          "p50": 67,
+          "p95": 77,
+          "max": 77,
+          "samples": [
+            55,
+            59,
+            67,
+            76,
+            77
+          ]
+        },
+        "containerVisibleMs": {
+          "count": 5,
+          "min": 55,
+          "p50": 67,
+          "p95": 77,
+          "max": 77,
+          "samples": [
+            55,
+            59,
+            67,
+            76,
+            77
+          ]
+        },
+        "controlsInteractiveMs": {
+          "count": 5,
+          "min": 56,
+          "p50": 69,
+          "p95": 78,
+          "max": 78,
+          "samples": [
+            56,
+            60,
+            69,
+            78,
+            78
+          ]
+        },
+        "dataReadyMs": {
+          "count": 5,
+          "min": 56,
+          "p50": 72,
+          "p95": 81,
+          "max": 81,
+          "samples": [
+            56,
+            60,
+            72,
+            79,
+            81
+          ]
+        },
+        "animSettledMs": {
+          "count": 5,
+          "min": 199,
+          "p50": 217,
+          "p95": 231,
+          "max": 231,
+          "samples": [
+            199,
+            215,
+            217,
+            231,
+            231
+          ]
+        }
+      },
+      "workflows": {
+        "firstVisualMs": {
+          "count": 5,
+          "min": 501,
+          "p50": 521,
+          "p95": 537,
+          "max": 537,
+          "samples": [
+            501,
+            521,
+            521,
+            534,
+            537
+          ]
+        },
+        "containerVisibleMs": {
+          "count": 5,
+          "min": 501,
+          "p50": 521,
+          "p95": 537,
+          "max": 537,
+          "samples": [
+            501,
+            521,
+            521,
+            534,
+            537
+          ]
+        },
+        "controlsInteractiveMs": {
+          "count": 5,
+          "min": 502,
+          "p50": 522,
+          "p95": 538,
+          "max": 538,
+          "samples": [
+            502,
+            522,
+            522,
+            535,
+            538
+          ]
+        },
+        "dataReadyMs": {
+          "count": 5,
+          "min": 503,
+          "p50": 523,
+          "p95": 996,
+          "max": 996,
+          "samples": [
+            503,
+            522,
+            523,
+            539,
+            996
+          ]
+        },
+        "animSettledMs": {
+          "count": 5,
+          "min": 731,
+          "p50": 767,
+          "p95": 1140,
+          "max": 1140,
+          "samples": [
+            731,
+            765,
+            767,
+            1001,
+            1140
+          ]
+        }
+      },
+      "transfer": {
+        "firstVisualMs": {
+          "count": 5,
+          "min": 734,
+          "p50": 934,
+          "p95": 1159,
+          "max": 1159,
+          "samples": [
+            734,
+            746,
+            934,
+            941,
+            1159
+          ]
+        },
+        "containerVisibleMs": {
+          "count": 5,
+          "min": 734,
+          "p50": 934,
+          "p95": 1159,
+          "max": 1159,
+          "samples": [
+            734,
+            746,
+            934,
+            941,
+            1159
+          ]
+        },
+        "controlsInteractiveMs": {
+          "count": 5,
+          "min": 736,
+          "p50": 935,
+          "p95": 1391,
+          "max": 1391,
+          "samples": [
+            736,
+            747,
+            935,
+            942,
+            1391
+          ]
+        },
+        "dataReadyMs": {
+          "count": 5,
+          "min": 748,
+          "p50": 942,
+          "p95": 1392,
+          "max": 1392,
+          "samples": [
+            748,
+            936,
+            942,
+            977,
+            1392
+          ]
+        },
+        "animSettledMs": {
+          "count": 5,
+          "min": 993,
+          "p50": 1109,
+          "p95": 1540,
+          "max": 1540,
+          "samples": [
+            993,
+            1103,
+            1109,
+            1209,
+            1540
+          ]
+        }
+      },
+      "account": {
+        "firstVisualMs": {
+          "count": 5,
+          "min": 293,
+          "p50": 448,
+          "p95": 695,
+          "max": 695,
+          "samples": [
+            293,
+            294,
+            448,
+            617,
+            695
+          ]
+        },
+        "containerVisibleMs": {
+          "count": 5,
+          "min": 293,
+          "p50": 448,
+          "p95": 695,
+          "max": 695,
+          "samples": [
+            293,
+            294,
+            448,
+            617,
+            695
+          ]
+        },
+        "controlsInteractiveMs": {
+          "count": 5,
+          "min": 296,
+          "p50": 539,
+          "p95": 696,
+          "max": 696,
+          "samples": [
+            296,
+            369,
+            539,
+            694,
+            696
+          ]
+        },
+        "dataReadyMs": {
+          "count": 5,
+          "min": 381,
+          "p50": 612,
+          "p95": 697,
+          "max": 697,
+          "samples": [
+            381,
+            446,
+            612,
+            695,
+            697
+          ]
+        },
+        "animSettledMs": {
+          "count": 5,
+          "min": 529,
+          "p50": 756,
+          "p95": 841,
+          "max": 841,
+          "samples": [
+            529,
+            593,
+            756,
+            839,
+            841
+          ]
+        }
+      },
+      "recharge": {
+        "firstVisualMs": {
+          "count": 5,
+          "min": 255,
+          "p50": 285,
+          "p95": 521,
+          "max": 521,
+          "samples": [
+            255,
+            285,
+            285,
+            289,
+            521
+          ]
+        },
+        "containerVisibleMs": {
+          "count": 5,
+          "min": 255,
+          "p50": 285,
+          "p95": 521,
+          "max": 521,
+          "samples": [
+            255,
+            285,
+            285,
+            289,
+            521
+          ]
+        },
+        "controlsInteractiveMs": {
+          "count": 5,
+          "min": 256,
+          "p50": 286,
+          "p95": 523,
+          "max": 523,
+          "samples": [
+            256,
+            286,
+            286,
+            290,
+            523
+          ]
+        },
+        "dataReadyMs": {
+          "count": 5,
+          "min": 331,
+          "p50": 361,
+          "p95": 523,
+          "max": 523,
+          "samples": [
+            331,
+            346,
+            361,
+            366,
+            523
+          ]
+        },
+        "animSettledMs": {
+          "count": 5,
+          "min": 478,
+          "p50": 510,
+          "p95": 690,
+          "max": 690,
+          "samples": [
+            478,
+            490,
+            510,
+            511,
+            690
+          ]
+        }
+      },
+      "admin": {
+        "firstVisualMs": {
+          "count": 5,
+          "min": 257,
+          "p50": 284,
+          "p95": 622,
+          "max": 622,
+          "samples": [
+            257,
+            272,
+            284,
+            292,
+            622
+          ]
+        },
+        "containerVisibleMs": {
+          "count": 5,
+          "min": 257,
+          "p50": 284,
+          "p95": 622,
+          "max": 622,
+          "samples": [
+            257,
+            272,
+            284,
+            292,
+            622
+          ]
+        },
+        "controlsInteractiveMs": {
+          "count": 5,
+          "min": 258,
+          "p50": 285,
+          "p95": 624,
+          "max": 624,
+          "samples": [
+            258,
+            273,
+            285,
+            293,
+            624
+          ]
+        },
+        "dataReadyMs": {
+          "count": 5,
+          "min": 331,
+          "p50": 359,
+          "p95": 625,
+          "max": 625,
+          "samples": [
+            331,
+            347,
+            359,
+            381,
+            625
+          ]
+        },
+        "animSettledMs": {
+          "count": 5,
+          "min": 870,
+          "p50": 902,
+          "p95": 1163,
+          "max": 1163,
+          "samples": [
+            870,
+            901,
+            902,
+            938,
+            1163
+          ]
+        }
+      }
+    }
+  },
+  "screenshots": [
+    "public-home-1440-light.png",
+    "p7-recharge-4cards-1440.png",
+    "home-1440-light.png",
+    "admin-users-1440-light.png",
+    "admin-tool-stats-csp-1440.png",
+    "home-1440-dark.png",
+    "finance-1440-dark.png",
+    "tools-1440-dark.png",
+    "language-1440-dark.png",
+    "workflows-1440-dark.png",
+    "transfer-1440-dark.png",
+    "admin-1440-dark.png",
+    "admin-390-light.png"
+  ],
+  "video": {
+    "file": "phase9-walkthrough-1x.mp4",
+    "frames": 40,
+    "playbackRate": "1.0x"
+  }
+}

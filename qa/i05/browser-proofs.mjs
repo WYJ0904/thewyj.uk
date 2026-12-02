@@ -122,11 +122,24 @@ export async function exerciseReleaseChannel(page, pointerClick) {
     return snapshot;
   };
   const readSelected = () => page.evaluate("document.getElementById('releaseChannelSelect')?.value");
-  const waitForReady = () => page.waitFor(
-    "document.documentElement.dataset.bootState === 'ready' && location.pathname === '/account' && " +
-    "document.querySelector('#releaseChannelSection:not(.hidden) #releaseChannelSelect:not(:disabled)')?.options.length > 0",
-    20_000, "authenticated /account release channel ready",
-  );
+  const ensurePreferencesTab = async () => {
+    const needsTab = await page.evaluate("Boolean(document.getElementById('accountTabPreferences') && document.getElementById('accountPanelPreferences')?.hidden)");
+    if (needsTab) {
+      await pointerClick("#accountTabPreferences");
+    }
+  };
+  const waitForReady = async () => {
+    await page.waitFor(
+      "document.documentElement.dataset.bootState === 'ready' && location.pathname === '/account' && Boolean(document.querySelector('#accountModal:not(.hidden) #accountTabPreferences'))",
+      20_000, "authenticated /account ready",
+    );
+    await ensurePreferencesTab();
+    await page.waitFor(
+      "document.documentElement.dataset.bootState === 'ready' && location.pathname === '/account' && " +
+      "document.querySelector('#releaseChannelSection:not(.hidden) #releaseChannelSelect:not(:disabled)')?.options.length > 0",
+      20_000, "authenticated /account release channel ready",
+    );
+  };
   const reload = async () => {
     await page.navigate("/account");
     await waitForReady();
