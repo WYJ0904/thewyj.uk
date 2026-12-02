@@ -4,6 +4,7 @@ import { first, rows, run } from './task27-store.mjs';
 
 export const accountErasureEventsOperation = 'account_erasure_events';
 const callbackPath = '/api/internal/aeris-account-erasure/v1';
+const walletStatusPath = '/api/internal/aeris-account-erasure/wallet-status/v1';
 const productionAudience = ['https://thewyj.uk', 'ds-production-v1', 'https://ds.thewyj.uk'];
 const audienceColumns = 'issuer = ? AND client_id = ? AND audience_origin = ?';
 const eventColumns = 'sequence, event_id AS id, issuer, subject, deleted_at AS deletedAt';
@@ -72,28 +73,60 @@ export async function accountErasureEventPage(db, audience, { after, through }) 
   };
 }
 
-async function deliver(config, key, { id, issuer, subject, deletedAt }) {
+function signingKey(secret) {
+  return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
+
+async function signedRequest(config, key, path, signatureDomain, body) {
   const timestamp = String(unixTime());
-  const clientId = config.audience[1];
-  const raw = JSON.stringify({ id, issuer, subject, deletedAt });
-  const message = ['ds-account-erasure-v1', issuer, config.target, clientId, timestamp, raw].join('\n');
+  const [issuer, clientId] = config.audience;
+  const raw = JSON.stringify(body);
+  const message = [signatureDomain, issuer, config.target, clientId, timestamp, raw].join('\n');
   const proof = base64url(new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(message))));
+  const response = await fetch(config.target + path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json', Accept: 'application/json',
+      'X-DS-Client': clientId, 'X-DS-Proof': proof, 'X-DS-Time': timestamp,
+    },
+    body: raw, cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(12_000),
+  });
+  if (response.status !== 200 || !/^application\/json\b/i.test(response.headers.get('Content-Type') || '')) {
+    await response.body?.cancel();
+    return null;
+  }
+  return readFileJson(response, 1024);
+}
+
+async function deliver(config, key, { id, issuer, subject, deletedAt }) {
   try {
-    const response = await fetch(config.target + callbackPath, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json', Accept: 'application/json',
-        'X-DS-Client': clientId, 'X-DS-Proof': proof, 'X-DS-Time': timestamp,
-      },
-      body: raw, cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(12_000),
-    });
-    if (response.status !== 200 || !/^application\/json\b/i.test(response.headers.get('Content-Type') || '')) {
-      await response.body?.cancel();
-      return false;
-    }
-    return (await readFileJson(response, 1024)).status === 'complete';
+    const receipt = await signedRequest(config, key, callbackPath, 'ds-account-erasure-v1', { id, issuer, subject, deletedAt });
+    return receipt?.status === 'complete';
   } catch {
     return false;
+  }
+}
+
+// Only an exact issued audience grant can cause an account lookup in DS.
+// Null means the account may be linked and the financial warning could not be verified.
+export async function accountErasureWalletStatus(db, env, subject) {
+  if (!env || !await first(db, "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'aeris_ds_sso_grants'")) return false;
+  const config = callbackConfig(env);
+  const audience = env.WYJ_ENVIRONMENT === 'production' ? productionAudience
+    : [env.AERIS_DS_SSO_ISSUER, env.AERIS_DS_SSO_CLIENT_ID, env.AERIS_DS_SSO_ORIGIN];
+  if (!audience.every(value => typeof value === 'string' && value)) return false;
+  const [issuer, clientId, target] = audience;
+  const linked = await first(db, `SELECT 1 FROM aeris_ds_sso_grants
+    WHERE user_id = ? AND issuer = ? AND client_id = ? AND redirect_uri = ? LIMIT 1`, [subject, issuer, clientId, target]);
+  if (!linked) return false;
+  if (!config) return null;
+  try {
+    const result = await signedRequest(config, await signingKey(config.secret), walletStatusPath,
+      'ds-account-erasure-wallet-v1', { issuer, subject });
+    return typeof result?.requiresAcknowledgement === 'boolean' && Object.keys(result).length === 1
+      ? result.requiresAcknowledgement : null;
+  } catch {
+    return null;
   }
 }
 
@@ -108,7 +141,7 @@ export async function runAccountErasureOutbox(env, subject) {
   [...config.audience, unixTime(), ...(subject === undefined ? [] : [subject])]);
   if (!due.length) return { status: 'ok', acknowledged: 0, pending: 0 };
 
-  const key = await crypto.subtle.importKey('raw', encoder.encode(config.secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = await signingKey(config.secret);
   const results = await Promise.all(due.map(async (event) => {
     const complete = await deliver(config, key, event);
     await run(db, `UPDATE aeris_ds_erasure_events

@@ -19,6 +19,7 @@ const token = () => randomBytes(32).toString('base64url');
 const password = 'Synthetic-Task31-Aeris-Password-2026!';
 const identityPath = '/api/internal/ds-identity/v1';
 const callbackPath = '/api/internal/aeris-account-erasure/v1';
+const walletStatusPath = '/api/internal/aeris-account-erasure/wallet-status/v1';
 const dsRoot = process.env.DS_TASK31_ROOT;
 
 async function loopback(t, handler) {
@@ -80,7 +81,29 @@ async function realDs(t, { issuer, target, clientId, erasureSecret, identitySecr
   return dsWorker;
 }
 
-test(dsRoot ? 'real Aeris and DS runtimes propagate, isolate and replay permanent closure'
+async function fundDsWallet(dsWorker, accountId) {
+  const db = await dsWorker.getD1Database('DB');
+  const dsRequire = createRequire(join(dsRoot, 'package.json'));
+  const { build } = dsRequire('esbuild');
+  const { syntheticWalletFunding } = await import(pathToFileURL(join(dsRoot, 'scripts/db/task27/funding-fixture.mjs')));
+  const { outputFiles } = await build({
+    stdin: { loader: 'ts', resolveDir: dsRoot, contents:
+      'export { createWalletOrder, reviewWalletOrder } from "./server/ds-wallet/orders.ts";' },
+    platform: 'neutral', format: 'esm', mainFields: ['module','main'], bundle: true, write: false,
+  });
+  const wallet = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].text).toString('base64'));
+  await db.prepare("UPDATE users SET status='active' WHERE id=?").bind(accountId).run();
+  const tokenDigest = await db.prepare('SELECT token_digest FROM ds_sessions WHERE user_id=?').bind(accountId).first('token_digest');
+  const fund = await syntheticWalletFunding(db, wallet);
+  assert.equal((await fund({ userId: accountId, tokenDigest }, 'task31-ds-paid-synthetic', 100, 'wechat_pay'))?.status, 'confirmed');
+  await db.prepare(`INSERT INTO ds_wallet_spending_consent(user_id,revision,budget_micros,enabled,automatic,changed_at)
+    VALUES (?,1,500000,1,1,?)`).bind(accountId, Date.now()).run();
+  const readBalance = () => db.prepare('SELECT paid_micros, gift_micros FROM ds_wallet_split_balances WHERE owner_id=?').bind(accountId).first();
+  assert.deepEqual(await readBalance(), { paid_micros: 1000000, gift_micros: 0 });
+  return readBalance;
+}
+
+test(dsRoot ? 'real Aeris and DS runtimes confirm wallet treatment, propagate, isolate and replay permanent closure'
   : 'permanent Aeris closure records an audience-scoped, retryable callback and recovery receipt', async t => {
   const erasureSecret = token();
   const identitySecret = token();
@@ -90,8 +113,20 @@ test(dsRoot ? 'real Aeris and DS runtimes propagate, isolate and replay permanen
   const issuer = await loopback(t, (request, reply, raw) => relay(worker, issuer, request, reply, raw));
   let receiverStatus = 503;
   const received = [];
+  const walletLookups = [];
+  const walletAcknowledgementRequired = new Set();
+  let walletUnavailable = false;
   const target = await loopback(t, async (request, reply, raw) => {
     const time = request.headers['x-ds-time'];
+    if (request.url === walletStatusPath) {
+      const proof = createHmac('sha256', erasureSecret)
+        .update(['ds-account-erasure-wallet-v1', issuer, target, clientId, time, raw].join('\n')).digest('base64url');
+      const input = JSON.parse(raw);
+      walletLookups.push({ input, signed: proof === request.headers['x-ds-proof'] && clientId === request.headers['x-ds-client'] });
+      if (dsWorker && !walletUnavailable) return relay(dsWorker, target, request, reply, raw);
+      reply.writeHead(walletUnavailable ? 503 : 200, { 'Content-Type': 'application/json' });
+      return reply.end(JSON.stringify({ requiresAcknowledgement: walletAcknowledgementRequired.has(input.subject) }));
+    }
     const message = ['ds-account-erasure-v1', issuer, target, clientId, time, raw].join('\n');
     const proof = createHmac('sha256', erasureSecret).update(message).digest('base64url');
     received.push({ method: request.method, path: request.url, client: request.headers['x-ds-client'],
@@ -243,14 +278,53 @@ test(dsRoot ? 'real Aeris and DS runtimes propagate, isolate and replay permanen
 
   await db.prepare("UPDATE task25_feature_flags SET enabled=1, kill_switch=0 WHERE flag_key='task30_privacy_v1'").run();
   const privacyHeaders = await browserSession('task31-close-control');
-  const privacyProof = await request('/api/security/stepup', { password, scope: 'privacy_account_delete' }, privacyHeaders);
-  assert.equal(privacyProof.status, 200, JSON.stringify(privacyProof.data));
-  const closed = await request('/api/privacy/v1/erasure/commit',
-    { scope_type: 'account', categories: ['account_security'], confirmation_text: 'DELETE ACCOUNT' },
-    { ...privacyHeaders, 'X-Aeris-Stepup': privacyProof.data.grant });
+  const scope = { scope_type: 'account', categories: ['account_security'] };
+  const previewPath = '/api/privacy/v1/erasure/preview';
+  const commitPath = '/api/privacy/v1/erasure/commit';
+  let readFundedBalance;
+  const stale = await request(previewPath, scope, privacyHeaders);
+  assert.equal(stale.status, 200, JSON.stringify(stale));
+  assert.equal(stale.data.preview.ds_wallet_acknowledgement_required, undefined);
+  if (dsWorker) readFundedBalance = await fundDsWallet(dsWorker, linkedControl.userId);
+  else walletAcknowledgementRequired.add(control.sub);
+  const oldClient = await request('/api/security/stepup', { password, scope: 'account_delete' }, privacyHeaders);
+  const legacy = await request('/api/account/delete', { secret: password },
+    { ...privacyHeaders, 'X-Aeris-Stepup': oldClient.data.grant });
+  assert.equal(legacy.status, 409, JSON.stringify(legacy));
+  assert.equal(legacy.data.code, 'ds_erasure_wallet_confirmation_required');
+  assert.equal(await eventFor(control.sub), null);
+  const verify = await request('/api/security/stepup', { password, scope: 'privacy_account_delete' }, privacyHeaders);
+  assert.equal(verify.status, 200, JSON.stringify(verify));
+  const stepupHeaders = { ...privacyHeaders, 'X-Aeris-Stepup': verify.data.grant };
+  const bare = { ...scope, confirmation_text: 'DELETE ACCOUNT' };
+  const changed = await request(commitPath, { ...bare, preview_request_id: stale.data.preview.request_id,
+    ds_wallet_acknowledged: true }, stepupHeaders);
+  assert.equal(changed.status, 409, JSON.stringify(changed));
+  assert.equal(changed.data.code, 'ds_erasure_wallet_confirmation_required');
+  const confirmed = await request(previewPath, scope, privacyHeaders);
+  assert.equal(confirmed.status, 200, JSON.stringify(confirmed));
+  assert.equal(confirmed.data.preview.ds_wallet_acknowledgement_required, true);
+  const approvedWarning = { preview_request_id: confirmed.data.preview.request_id, ds_wallet_acknowledged: true };
+  const missing = await request(commitPath, { ...bare, preview_request_id: approvedWarning.preview_request_id }, stepupHeaders);
+  assert.equal(missing.status, 409, JSON.stringify(missing));
+  assert.equal(missing.data.code, 'ds_erasure_wallet_confirmation_required');
+  walletUnavailable = true;
+  const unavailable = await request(commitPath, { ...bare, ...approvedWarning }, stepupHeaders);
+  assert.equal(unavailable.status, 503, JSON.stringify(unavailable));
+  assert.equal(unavailable.data.code, 'ds_erasure_wallet_unavailable');
+  assert.equal(await eventFor(control.sub), null);
+  assert.equal((await identity('introspect', {}, { grant: control.grant_id })).data.active, true);
+  walletUnavailable = false;
+  const closed = await request(commitPath, { ...bare, ...approvedWarning }, stepupHeaders);
   assert.equal(closed.status, 200, JSON.stringify(closed.data));
   assert.equal(closed.data.account_deleted, true);
   assert.ok(await eventFor(control.sub));
+  assert.deepEqual(walletLookups[0], { input: { issuer, subject: ordinary.sub }, signed: true });
+  assert.deepEqual(walletLookups.at(-1), { input: { issuer, subject: control.sub }, signed: true });
+  assert.ok(walletLookups.every(({ input, signed }) => signed && Object.keys(input).sort().join() === 'issuer,subject'));
+  const committed = await db.prepare("SELECT preview_json FROM task30_erasure_requests WHERE id=? AND mode='commit'")
+    .bind(closed.data.request.id).first('preview_json');
+  assert.deepEqual(JSON.parse(committed), approvedWarning);
   assert.deepEqual((await identity('account_erasure_events', { after: pending.sequence, through: pending.sequence })).data,
     { events: [], nextAfter: pending.sequence, through: pending.sequence });
   assert.equal((await identity('account_erasure_events', { after: pending.sequence })).data.events[0].subject, control.sub);
@@ -258,6 +332,11 @@ test(dsRoot ? 'real Aeris and DS runtimes propagate, isolate and replay permanen
     for (let attempt = 0; attempt < 75 && !(await eventFor(control.sub))?.acknowledged_at; attempt++) await setTimeout(80);
     assert.ok((await eventFor(control.sub)).acknowledged_at, 'privacy center closure reaches DS');
     assert.deepEqual(await dsSession(linkedControl.cookie, 401), { error: 'SESSION_INVALID' });
+    assert.deepEqual(await readFundedBalance(), { paid_micros: 1000000, gift_micros: 0 });
+    const dsDb = await dsWorker.getD1Database('DB');
+    const consent = await dsDb.prepare('SELECT enabled, automatic FROM ds_wallet_spending_consent WHERE user_id=?')
+      .bind(linkedControl.userId).first();
+    assert.deepEqual(consent, { enabled: 0, automatic: 0 });
   }
   assert.equal(await db.prepare('PRAGMA foreign_key_check').first(), null);
 });

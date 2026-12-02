@@ -19,6 +19,14 @@ ds-account-erasure-v1
 
 DS 返回 HTTP 200、JSON `{"status":"complete"}` 后，Aeris 才确认投递。超时、重定向、临时失败及待清理回执都会保持重试。投递日志只保存汇总结果，事件审计保存在授权 D1。
 
+## 注销前核对 DS 余额
+
+仅对当前精确受众已有 Aeris 原生 Grant 的账户，Aeris 在注销预检和正式提交前向 DS 查询余额处理提示。使用 `POST /api/internal/aeris-account-erasure/wallet-status/v1`，JSON 为 `{"issuer":"…","subject":"…"}`。请求签名规则沿用回调，首行改为 `ds-account-erasure-wallet-v1`。DS 返回单一布尔字段 `requiresAcknowledgement`。Aeris 只读取此字段，避免传输金额和交易记录。
+
+存在待处理的实付资金时，隐私中心要求填写既有确认口令、单独勾选余额提示并完成近期身份核验。提交事务校验本人预检仍有效，在注销回执登记预检 ID 和已确认标记。旧自助入口引导至隐私中心，管理员入口保留待核对账户。无法核实时，已关联账户可以稍后重试。该读回执与注销事务跨两个系统，可能有新业务入账。DS 自己的注销回调继续保护实付及既有资金义务，并撤销新消费权限。注销流程不发起退款。
+
+先部署并核验 DS 查询端，再启用 Aeris 查询端及注销联动配置。
+
 ## 隔离恢复
 
 用原有签名的 Aeris 原生身份传输访问 `POST /api/internal/ds-identity/v1`，操作为 `account_erasure_events`，输入为 `{"after":0}` 或 `{"after":n,"through":m}`。响应只提供当前精确受众的样本，包含 `events`（每项额外包含 `sequence`）、`nextAfter` 和 `through`。首个响应固定 `through`，随后按 `nextAfter` 翻页，直至达到该边界。分页包含已经确认投递的注销事件，可用于较旧 DS 备份的访问撤销重放。固定快照之后还须再核对新事件，才可开放恢复目标。

@@ -27,6 +27,7 @@ import { beginTask27Login } from './task27-auth.mjs';
 import { hasTask27, securityState } from './task27-store.mjs';
 import { validateConsent, consentStatement } from './task27-policy.mjs';
 import { executeAccountErasure, hasTask30, prepareAccountErasureStatement } from './task30-privacy-service.mjs';
+import { accountErasureWalletStatus } from './ds-account-erasure.mjs';
 
 function requireDatabase(db) {
   if (!db?.prepare) throw new Task12Error("云端账户数据库暂时不可用", 503, "task12_database_unavailable", true);
@@ -427,6 +428,9 @@ export async function deleteOwnAccount(db, account, secret, options = {}) {
   if (!verified.valid) throw new Task12Error("当前密码错误", 403, "invalid_secret");
   const now = isoNow();
   const before = auditSnapshot(row);
+  const walletStatus = await accountErasureWalletStatus(db, options.env, row.id);
+  if (walletStatus === null) throw new Task12Error("暂时无法核实 DS 余额，请稍后重试", 503, "ds_erasure_wallet_unavailable", true);
+  if (walletStatus) throw new Task12Error("请到隐私中心核对 DS 余额并确认注销", 409, "ds_erasure_wallet_confirmation_required");
   const task30Ready = await hasTask30(db);
   const preReqId = task30Ready ? `privreq:${crypto.randomUUID()}` : "";
   await requireDatabase(db).batch([
@@ -595,8 +599,11 @@ export async function adminForceLogout(db, actor, userId) {
   await accountAudit(db, actor, "force_logout", target, before, auditSnapshot(await userById(db, target.id)));
 }
 
-export async function adminDeleteUser(db, actor, userId) {
+export async function adminDeleteUser(db, actor, userId, env) {
   const target = await requireAdminTarget(db, actor, userId);
+  if (await accountErasureWalletStatus(db, env, target.id) !== false) {
+    throw new Task12Error("该账户须先完成注销前核对", 409, "ds_erasure_wallet_review_required");
+  }
   const now = isoNow();
   const before = auditSnapshot(target);
   await requireDatabase(db).batch([

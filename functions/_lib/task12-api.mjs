@@ -398,7 +398,7 @@ async function executeRoute(context, descriptor, account, flags) {
   }
   if (path === "/api/admin/delete-user") {
     requireAllowedFields(payload, new Set(["user_id"]));
-    await adminDeleteUser(db, account, userId);
+    await adminDeleteUser(db, account, userId, context.env);
     nudgeAccountErasureOutbox(context, userId);
     return response({ ok: true }, 200, context);
   }

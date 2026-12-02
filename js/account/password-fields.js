@@ -1,4 +1,4 @@
-import {passwordChecks,passwordIssues} from './password-policy.js?release=20261201-aeris-p9-final-v1';
+import {passwordChecks,passwordIssues} from './password-policy.js?release=20261202-aeris-ds-erasure-v1';
 let fieldSerial=0;
 
 export function wirePasswordVisibility(input) {

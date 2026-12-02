@@ -1,7 +1,7 @@
 // Retirement adapter for previously issued tickets; no new course questions or UI.
-import { getSafeStorage, safeStorageSet } from '../core/storage.js?release=20261201-aeris-p9-final-v1';
-import { parseLearningStore, masteryStorageKey, parseAnswerReceipt, enqueueAnswer, acknowledgeAnswer } from './mastery-state.js?release=20261201-aeris-p9-final-v1';
-import { createMasteryJournal } from './mastery-journal.js?release=20261201-aeris-p9-final-v1';
+import { getSafeStorage, safeStorageSet } from '../core/storage.js?release=20261202-aeris-ds-erasure-v1';
+import { parseLearningStore, masteryStorageKey, parseAnswerReceipt, enqueueAnswer, acknowledgeAnswer } from './mastery-state.js?release=20261202-aeris-ds-erasure-v1';
+import { createMasteryJournal } from './mastery-journal.js?release=20261202-aeris-ds-erasure-v1';
 
 export function createMasteryController({getAccount,getLanguage,api,onChange=()=>{},storage=getSafeStorage(),
   locks=globalThis.navigator?.locks,journal=createMasteryJournal()}) {
