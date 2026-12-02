@@ -39,12 +39,15 @@ export async function inbox(db,account,query) {
   await maybePasswordAdvice(db,account.id);
   const filter=query.get('filter') || 'all';
   if (!['all','unread','read'].includes(filter)) fail('inbox_filter_invalid','通知筛选无效');
+  const types = query.getAll('type');
+  if (types.length && (types.length !== 1 || types[0] !== 'ds_recharge_review')) fail('inbox_type_invalid','通知类型无效');
+  const type = types[0] || '';
   const pageText=query.get('page') || '1';
   if (!/^[1-9]\d{0,5}$/.test(pageText)) fail('inbox_page_invalid','通知页码无效');
   const page=Number(pageText), now=nowIso();
-  const all=await rows(db,`SELECT * FROM (${INBOX_SELECT}) WHERE (?3='all' OR (?3='unread' AND read_at='') OR (?3='read' AND read_at!=''))
-    ORDER BY created_at DESC,id DESC LIMIT 30 OFFSET ?4`,[account.id,now,filter,(page-1)*30]);
-  const totals=await first(db,`SELECT COUNT(*) AS total,SUM(CASE WHEN read_at='' THEN 1 ELSE 0 END) AS unread FROM (${INBOX_SELECT})`,[account.id,now]);
+  const all=await rows(db,`SELECT * FROM (${INBOX_SELECT}) WHERE (?5='' OR (source='security' AND type=?5)) AND (?3='all' OR (?3='unread' AND read_at='') OR (?3='read' AND read_at!=''))
+    ORDER BY created_at DESC,id DESC LIMIT 30 OFFSET ?4`,[account.id,now,filter,(page-1)*30,type]);
+  const totals=await first(db,`SELECT COUNT(*) AS total,SUM(CASE WHEN read_at='' THEN 1 ELSE 0 END) AS unread FROM (${INBOX_SELECT}) WHERE (?3='' OR (source='security' AND type=?3))`,[account.id,now,type]);
   return {messages:all.map(row=>({...row,requires_confirmation:Boolean(row.requires_confirmation)})),unread_count:Number(totals.unread || 0),total:Number(totals.total),page};
 }
 export async function markRead(db,account,payload) {
