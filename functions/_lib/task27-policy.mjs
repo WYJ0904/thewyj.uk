@@ -14,10 +14,13 @@ export function consentStatement(db, userId, requestId = '') {
   return stmt(db, `INSERT OR IGNORE INTO task27_policy_consents(user_id,terms_version,privacy_version,security_version,accepted_at,request_id)
     VALUES(?1,?2,?3,?4,?5,?6)`, [userId,POLICY_VERSIONS.terms,POLICY_VERSIONS.privacy,POLICY_VERSIONS.security,nowIso(),String(requestId).slice(0,120)]);
 }
-export async function policyReacceptRequired(db, userId) {
-  if (!await hasTask27(db)) return false;
-  const required = await first(db,"SELECT value FROM task12_metadata WHERE key='task27_require_policy_reaccept'");
-  if (required?.value !== '1') return false;
+export async function policyReacceptRequired(db, userId, options = {}) {
+  const t27 = options.task27Enabled !== undefined ? Boolean(options.task27Enabled) : await hasTask27(db);
+  if (!t27) return false;
+  const requiredValue = options.requirePolicyReaccept !== undefined
+    ? options.requirePolicyReaccept
+    : (await first(db, "SELECT value FROM task12_metadata WHERE key='task27_require_policy_reaccept'"))?.value;
+  if (requiredValue !== '1') return false;
   return !await first(db, `SELECT 1 FROM task27_policy_consents WHERE user_id=?1 AND terms_version=?2 AND privacy_version=?3 AND security_version=?4`,
     [userId,POLICY_VERSIONS.terms,POLICY_VERSIONS.privacy,POLICY_VERSIONS.security]);
 }

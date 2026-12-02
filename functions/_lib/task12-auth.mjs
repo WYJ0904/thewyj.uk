@@ -1,7 +1,8 @@
 import { Task12Error } from "./task12-model.mjs";
-import { ensureTask12Schema, resolveSessionState } from "./task12-service.mjs";
+import { ensureTask12Schema, readTask12AuthContext, resolveSessionState } from "./task12-service.mjs";
 import { task20TokenFromRequest, isTask20AndroidClient, webDownloadCookieName } from "./task20-model.mjs";
 import { sha256Hex } from "./cloudflare-foundation.mjs";
+import { hasTask27 } from "./task27-store.mjs";
 import { policyReacceptRequired } from './task27-policy.mjs';
 
 export const WEB_SESSION_CONTEXT_HEADER = "X-Aeris-Session-Context";
@@ -25,13 +26,35 @@ export const webSessionContext = token => sha256Hex("aeris-web-session-context-v
 export async function resolveTask12Account(context, options = {}) {
   const token = options.token !== undefined ? String(options.token || "") : task20TokenFromRequest(context.request);
   if (!token) return { authenticated: false, status: 401, code: "authentication_required" };
-  if (!await ensureTask12Schema(context.env?.WYJ_DB)) {
+  const db = context.env?.WYJ_DB;
+  const batched = await readTask12AuthContext(db, token);
+  if (batched) {
+    if (!batched.schemaReady) {
+      throw new Task12Error("云端账户数据结构尚未就绪", 503, "task12_schema_not_ready", true);
+    }
+    const task27Enabled = batched.task27Marker === "1" ? true : await hasTask27(db);
+    const state = await resolveSessionState(db, token, {
+      touch: options.touch !== false,
+      prefetchedRow: batched.sessionRow,
+      task27Enabled,
+    });
+    if (!state.account) return { authenticated: false, status: state.status, code: state.code };
+    const path = new URL(context.request.url).pathname;
+    if (path !== '/api/policies/accept' && await policyReacceptRequired(db, state.account.id, {
+      task27Enabled,
+      requirePolicyReaccept: batched.requirePolicyReaccept,
+    })) {
+      return { authenticated: false, status: 428, code: 'policy_consent_required' };
+    }
+    return { authenticated: true, account: state.account, token };
+  }
+  if (!await ensureTask12Schema(db)) {
     throw new Task12Error("云端账户数据结构尚未就绪", 503, "task12_schema_not_ready", true);
   }
-  const state = await resolveSessionState(context.env.WYJ_DB, token, { touch: options.touch !== false });
+  const state = await resolveSessionState(db, token, { touch: options.touch !== false });
   if (!state.account) return { authenticated: false, status: state.status, code: state.code };
   const path = new URL(context.request.url).pathname;
-  if (path !== '/api/policies/accept' && await policyReacceptRequired(context.env.WYJ_DB,state.account.id)) {
+  if (path !== '/api/policies/accept' && await policyReacceptRequired(db, state.account.id)) {
     return {authenticated:false,status:428,code:'policy_consent_required'};
   }
   return { authenticated: true, account: state.account, token };

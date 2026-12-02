@@ -19,9 +19,12 @@ export async function hasTask27(db) {
   return false;
 }
 export async function securityState(db, userId) {
-  await run(db, `INSERT OR IGNORE INTO task27_security(user_id,password_age_start_at)
-    SELECT id,?2 FROM task12_users WHERE id = ?1`, [userId,nowIso()]);
-  const state = await first(db, 'SELECT * FROM task27_security WHERE user_id = ?1', [userId]);
+  let state = await first(db, 'SELECT * FROM task27_security WHERE user_id = ?1', [userId]);
+  if (!state) {
+    await run(db, `INSERT OR IGNORE INTO task27_security(user_id,password_age_start_at)
+      SELECT id,?2 FROM task12_users WHERE id = ?1`, [userId,nowIso()]);
+    state = await first(db, 'SELECT * FROM task27_security WHERE user_id = ?1', [userId]);
+  }
   if (!state) fail('user_not_found','账户不可用',403);
   return state;
 }

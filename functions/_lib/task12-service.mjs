@@ -72,6 +72,10 @@ function task18RoleTableMissing(error) {
   return /no such table:\s*task18_admin_roles/i.test(String(error?.message || error || ""));
 }
 
+function optionalAuthJoinMissing(error) {
+  return /no such table:\s*(?:task18_admin_roles|task27_security)/i.test(String(error?.message || error || ""));
+}
+
 async function userWithRole(db, whereSql, values) {
   try {
     return await first(db, `SELECT users.*, roles.role AS assigned_admin_role
@@ -174,14 +178,14 @@ export async function authenticateTask12Password(db, username, secret, options =
   const row = await userByName(db, usernameText);
   if (!row || row.deleted) {
     await consumeVerificationWork(secretText, passwordPepper(options));
-    throw new Task12Error("用户名或登录密钥错误", 403, "invalid_credentials");
+    throw new Task12Error("用户名或登录密码错误", 403, "invalid_credentials");
   }
   if (row.password_scheme !== PASSWORD_HASH_PREFIX || !row.password_hash) {
     await consumeVerificationWork(secretText, passwordPepper(options));
-    throw new Task12Error("此账户需要先重置登录密钥", 403, "password_reset_required");
+    throw new Task12Error("此账户需要先重置登录密码", 403, "password_reset_required");
   }
   const verified = await verifyRowSecret(row, secretText, options);
-  if (!verified.valid) throw new Task12Error("用户名或登录密钥错误", 403, "invalid_credentials");
+  if (!verified.valid) throw new Task12Error("用户名或登录密码错误", 403, "invalid_credentials");
   if (row.banned) throw new Task12Error("账户已被封禁", 403, "account_banned");
   return { row, secretText, verified };
 }
@@ -249,30 +253,99 @@ export async function issueTask12Session(db, row, request, options = {}) {
   return { session: token, account: accountPayload(await userById(db, row.id)) };
 }
 
+export async function readTask12AuthContext(db, token) {
+  const raw = String(token || "");
+  if (!db?.prepare || !raw) return null;
+  try {
+    const digest = await sessionStorageKey(raw);
+    const row = await first(
+      db,
+      `SELECT
+          (SELECT value FROM task12_metadata WHERE key = 'schema_version') AS _meta_schema_version,
+          (SELECT value FROM task12_metadata WHERE key = 'task27_schema_version') AS _meta_task27_schema_version,
+          (SELECT value FROM task12_metadata WHERE key = 'task27_require_policy_reaccept') AS _meta_require_policy_reaccept,
+          s.*
+        FROM (SELECT 1 AS _anchor) AS _root
+        LEFT JOIN (
+          SELECT
+            sessions.token_digest, sessions.session_version AS session_generation,
+            sessions.created_at AS session_created_at, sessions.last_seen_at,
+            sessions.expires_at, sessions.revoked, users.*,
+            roles.role AS assigned_admin_role,
+            sec.user_id AS task27_sec_user_id,
+            sec.must_change_password AS task27_must_change_password
+          FROM task12_sessions AS sessions
+          JOIN task12_users AS users ON users.id = sessions.user_id
+          LEFT JOIN task18_admin_roles AS roles ON roles.user_id = users.id
+          LEFT JOIN task27_security AS sec ON sec.user_id = users.id
+          WHERE sessions.token_digest = ?1
+          LIMIT 1
+        ) AS s ON 1 = 1`,
+      [digest],
+    );
+    if (!row) return null;
+    const {
+      _meta_schema_version: schemaVersion,
+      _meta_task27_schema_version: task27Marker,
+      _meta_require_policy_reaccept: requirePolicyReaccept,
+      ...sessionFields
+    } = row;
+    return {
+      schemaReady: String(schemaVersion || "") === TASK12_SCHEMA_VERSION,
+      task27Marker: String(task27Marker || ""),
+      requirePolicyReaccept: String(requirePolicyReaccept || ""),
+      sessionRow: sessionFields.token_digest ? sessionFields : null,
+    };
+  } catch (error) {
+    if (!optionalAuthJoinMissing(error) && !/no such table:\s*task12_metadata/i.test(String(error?.message || error || ""))) {
+      throw error;
+    }
+  }
+  return null;
+}
+
 export async function resolveSessionState(db, token, options = {}) {
   const raw = String(token || "");
   if (!raw) return { account: null, code: "authentication_required", status: 401 };
   const digest = await sessionStorageKey(raw);
-  let row;
-  try {
-    row = await first(db, `SELECT
-        sessions.token_digest, sessions.session_version AS session_generation,
-        sessions.created_at AS session_created_at, sessions.last_seen_at,
-        sessions.expires_at, sessions.revoked, users.*,
-        roles.role AS assigned_admin_role
-      FROM task12_sessions AS sessions
-      JOIN task12_users AS users ON users.id = sessions.user_id
-      LEFT JOIN task18_admin_roles AS roles ON roles.user_id = users.id
-      WHERE sessions.token_digest = ?1`, [digest]);
-  } catch (error) {
-    if (!task18RoleTableMissing(error)) throw error;
-    row = await first(db, `SELECT
-        sessions.token_digest, sessions.session_version AS session_generation,
-        sessions.created_at AS session_created_at, sessions.last_seen_at,
-        sessions.expires_at, sessions.revoked, users.*
-      FROM task12_sessions AS sessions
-      JOIN task12_users AS users ON users.id = sessions.user_id
-      WHERE sessions.token_digest = ?1`, [digest]);
+  let row = options.prefetchedRow !== undefined ? options.prefetchedRow : undefined;
+  if (row === undefined) {
+    try {
+      row = await first(db, `SELECT
+          sessions.token_digest, sessions.session_version AS session_generation,
+          sessions.created_at AS session_created_at, sessions.last_seen_at,
+          sessions.expires_at, sessions.revoked, users.*,
+          roles.role AS assigned_admin_role,
+          sec.user_id AS task27_sec_user_id,
+          sec.must_change_password AS task27_must_change_password
+        FROM task12_sessions AS sessions
+        JOIN task12_users AS users ON users.id = sessions.user_id
+        LEFT JOIN task18_admin_roles AS roles ON roles.user_id = users.id
+        LEFT JOIN task27_security AS sec ON sec.user_id = users.id
+        WHERE sessions.token_digest = ?1`, [digest]);
+    } catch (error) {
+      if (!optionalAuthJoinMissing(error)) throw error;
+      try {
+        row = await first(db, `SELECT
+            sessions.token_digest, sessions.session_version AS session_generation,
+            sessions.created_at AS session_created_at, sessions.last_seen_at,
+            sessions.expires_at, sessions.revoked, users.*,
+            roles.role AS assigned_admin_role
+          FROM task12_sessions AS sessions
+          JOIN task12_users AS users ON users.id = sessions.user_id
+          LEFT JOIN task18_admin_roles AS roles ON roles.user_id = users.id
+          WHERE sessions.token_digest = ?1`, [digest]);
+      } catch (innerError) {
+        if (!task18RoleTableMissing(innerError)) throw innerError;
+        row = await first(db, `SELECT
+            sessions.token_digest, sessions.session_version AS session_generation,
+            sessions.created_at AS session_created_at, sessions.last_seen_at,
+            sessions.expires_at, sessions.revoked, users.*
+          FROM task12_sessions AS sessions
+          JOIN task12_users AS users ON users.id = sessions.user_id
+          WHERE sessions.token_digest = ?1`, [digest]);
+      }
+    }
   }
   const now = new Date();
   let code = "";
@@ -289,8 +362,14 @@ export async function resolveSessionState(db, token, options = {}) {
     if (row) await run(db, "DELETE FROM task12_sessions WHERE token_digest = ?1", [digest]);
     return { account: null, code, status };
   }
-  if (await hasTask27(db) && (await securityState(db,row.id)).must_change_password) {
-    return { account: null, code: 'password_change_required', status: 401 };
+  const task27Active = options.task27Enabled !== undefined ? Boolean(options.task27Enabled) : await hasTask27(db);
+  if (task27Active) {
+    const mustChange = row.task27_sec_user_id
+      ? Boolean(row.task27_must_change_password)
+      : Boolean((await securityState(db, row.id)).must_change_password);
+    if (mustChange) {
+      return { account: null, code: 'password_change_required', status: 401 };
+    }
   }
   if (options.touch !== false && now.getTime() - Date.parse(row.last_seen_at) >= 5 * 60 * 1000) {
     await run(db, `UPDATE task12_sessions SET last_seen_at = ?2, expires_at = ?3
@@ -323,9 +402,9 @@ export async function logoutAllAccounts(db, account) {
 export async function changeOwnSecret(db, account, currentSecret, newSecret, options = {}) {
   const row = await userById(db, account.id);
   if (!row || row.deleted) throw new Task12Error("账户不存在", 404, "user_not_found");
-  if (isSuperAdmin(row)) throw new Task12Error("固定管理员密钥不能在此修改", 403, "admin_protected");
+  if (isSuperAdmin(row)) throw new Task12Error("固定管理员密码不能在此修改", 403, "admin_protected");
   const verified = await verifyRowSecret(row, currentSecret, options);
-  if (!verified.valid) throw new Task12Error("当前登录密钥错误", 403, "invalid_secret");
+  if (!verified.valid) throw new Task12Error("当前密码错误", 403, "invalid_secret");
   const hash = await hashSecret(validateSecret(newSecret), passwordPepper(options));
   const now = isoNow();
   const before = auditSnapshot(row);
@@ -345,7 +424,7 @@ export async function deleteOwnAccount(db, account, secret, options = {}) {
   if (!row || row.deleted) throw new Task12Error("账户不存在", 404, "user_not_found");
   if (isAdmin(row)) throw new Task12Error("管理员角色需由站点所有者撤销后才能注销", 403, "admin_protected");
   const verified = await verifyRowSecret(row, secret, options);
-  if (!verified.valid) throw new Task12Error("当前登录密钥错误", 403, "invalid_secret");
+  if (!verified.valid) throw new Task12Error("当前密码错误", 403, "invalid_secret");
   const now = isoNow();
   const before = auditSnapshot(row);
   const task30Ready = await hasTask30(db);
@@ -484,7 +563,7 @@ export async function adminResetSecret(db, actor, userId, secret, options = {}) 
     db.prepare("UPDATE task12_sessions SET revoked = 1, revoked_at = ?2 WHERE user_id = ?1 AND revoked = 0")
       .bind(target.id, now),
   ]);
-  await accountAudit(db, actor, "password_reset", target, before, auditSnapshot(await userById(db, target.id)), "管理员重置登录密钥并注销全部会话");
+  await accountAudit(db, actor, "password_reset", target, before, auditSnapshot(await userById(db, target.id)), "管理员重置登录密码并注销全部会话");
 }
 
 export async function adminSetBan(db, actor, userId, banned) {

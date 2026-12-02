@@ -103,12 +103,15 @@ try{
  proof.after_refresh={mfa:await db.prepare("SELECT mfa_broadcast_at FROM task27_security WHERE user_id='legacy-browser'").first(),receipt:await db.prepare("SELECT first_seen_at,dismissed_at,acknowledged_at FROM admin_message_receipts WHERE user_id='legacy-browser' AND message_id='task27-mfa-advice-v1'").first()};
  await measure('home-account-menu','#accountMenu > summary');
  await measure('account-settings','#accountBtn');await page.waitFor("document.getElementById('accountModal').checkVisibility()",10000);
+ await measure('account-security-tab','#accountTabSecurity');
  await measure('security-open','#openSecurityCenterBtn');await page.waitFor("document.querySelector('#task27Security [data-task27-body]')?.textContent.includes('双重验证')",15000);
  await measure('security-close','#task27Security [data-task27-close]');
- await measure('inbox-open','#notificationBellBtn');await page.waitFor("document.querySelector('#task27Inbox [data-read-all]')",15000);
+ await measure('inbox-menu-open','#accountMenu > summary');
+ await measure('inbox-open','#notificationInboxMenuBtn');await page.waitFor("document.querySelector('#task27Inbox [data-read-all]')",15000);
  await measure('inbox-close','#task27Inbox [data-task27-close]');
  await measure('ordinary-password-button','#toggleCurrentSecretBtn');
  await page.send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await delay(350);
+ await measure('narrow-sidebar-open','#siteNavToggle');
  await measure('narrow-account-menu','#accountMenu > summary');
  await measure('narrow-inbox-open','#notificationInboxMenuBtn');await measure('narrow-inbox-close','#task27Inbox [data-task27-close]');
  assert.equal(await page.evaluate('document.documentElement.scrollWidth>innerWidth+1'),false);
@@ -146,7 +149,7 @@ try{
   await pointer(page,'#siteMessageAcknowledgeBtn');await page.waitFor("document.getElementById('siteMessageModal').classList.contains('hidden')",5000);
   assert.ok((await db.prepare("SELECT acknowledged_at FROM admin_message_receipts WHERE message_id=?1 AND user_id='legacy-browser'").bind(required.message.id).first()).acknowledged_at);
   proof.checks.push({name:'required broadcast close failure remains retryable and repeats until explicit acknowledgement',status:'PASS'});
-  await pointer(page,'#themeToggleBtn');await pointer(page,'#themeToggleBtn');await delay(300);assert.equal(await page.evaluate("document.documentElement.dataset.theme"),'dark');await measure('dark-inbox-open','#notificationBellBtn');await measure('dark-inbox-close','#task27Inbox [data-task27-close]');
+  await pointer(page,'#accountMenu > summary');await pointer(page,'#sidebarThemeMenuBtn');await delay(200);await pointer(page,'#accountMenu > summary');await pointer(page,'#sidebarThemeMenuBtn');await delay(300);assert.equal(await page.evaluate("document.documentElement.dataset.theme"),'dark');await measure('dark-menu-open','#accountMenu > summary');await measure('dark-inbox-open','#notificationInboxMenuBtn');await measure('dark-inbox-close','#task27Inbox [data-task27-close]');
   const dark=proof.actions.slice(-2);for(const a of dark){for(const id of ['appShell','v3AppFrame','accountBar']){const widths=a.frames.flatMap(f=>f.nodes.filter(n=>n.id===id).map(n=>n.width));assert.ok(Math.max(...widths)-Math.min(...widths)<0.5);}}proof.checks.push({name:'dark theme dialogs retain stable background geometry',status:'PASS'});
  }
  proof.summary=motionSummary();if(!baseline)assert.ok(proof.summary.every(a=>a.root_min_opacity===1&&Object.values(a.background_width_ranges).every(delta=>delta<0.5)));

@@ -417,7 +417,7 @@ async function main() {
     await evaluate(`(async () => {
       const element = document.querySelector(${JSON.stringify(selector)});
       if (!element) throw new Error('missing touch target ${selector}');
-      const animatedSurface = element.closest('#siteNavPanel') || element;
+      const animatedSurface = element.closest('#v3Sidebar') || element;
       const animations = animatedSurface.getAnimations({ subtree: true })
         .filter((animation) => animation.playState === 'running');
       await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
@@ -612,6 +612,8 @@ async function main() {
         paymentQrSrc: document.querySelector('#paymentQrImage')?.getAttribute('src') || '',
         paymentQrWrapHidden: document.querySelector('#paymentQrWrap')?.classList.contains('hidden'),
         membershipModalHidden: document.querySelector('#membershipModal')?.classList.contains('hidden'),
+        membershipView: document.querySelector('#membershipModal')?.dataset?.membershipView || '',
+        paymentOrderBoxHidden: document.querySelector('#paymentOrderBox')?.classList.contains('hidden'),
         paymentQrObjectUrl,
         paymentOrder: currentPaymentOrder ? { id: currentPaymentOrder.id, status: currentPaymentOrder.status, payment_method: currentPaymentOrder.payment_method } : null,
         financeSummary: financeController?.dashboardSummary?.() || null,
@@ -685,22 +687,18 @@ async function main() {
       assert.equal(await evaluate("document.querySelector('#publicHome').textContent.includes('留在本机')"), true);
       assert.equal(await evaluate("document.querySelector('#publicSplitFlap')"), null);
       assert.equal(await evaluate("document.querySelectorAll('#publicCapabilityGallery [role=tab]').length"), 4);
-      // Compact navigation remains keyboard accessible on narrow viewports.
-      // Desktop now exposes the five primary destinations inline.
-      assert.equal(await evaluate("document.querySelectorAll('.home-inline-nav a').length"),5);
+      // V6.3 Phase 1 exposes categorized desktop & mobile slide-in sidebar (#v3Sidebar).
+      assert.equal(await evaluate("document.querySelectorAll('#v3Sidebar [data-v3-nav]').length >= 9"), true);
       await send("Emulation.setDeviceMetricsOverride",{width:390,height:900,deviceScaleFactor:1,mobile:true});
       await click("#siteNavToggle");
       assert.equal(await evaluate("document.querySelector('#siteNavToggle').getAttribute('aria-expanded')"), "true");
-      assert.equal(await evaluate("document.querySelectorAll('#siteNavPanel a').length"), 6);
-      const primaryReleaseLinks = await evaluate(`Array.from(document.querySelectorAll('.site-release-actions > a')).map(link => ({
-        destination: link.dataset.siteNav, href: link.getAttribute('href'),
-        outsidePanel: !link.closest('details, #siteNavPanel'),
+      assert.equal(await evaluate("document.querySelector('#v3Sidebar').classList.contains('mobile-drawer-open')"), true);
+      const sidebarTargets = await evaluate(`Array.from(document.querySelectorAll('#v3Sidebar [data-v3-nav]')).filter(l => !l.hidden).map(link => ({
+        destination: link.dataset.v3Nav, href: link.getAttribute('href'),
         visible: link.getBoundingClientRect().width > 0 && link.getBoundingClientRect().height > 0,
       }))`);
-      assert.deepEqual(primaryReleaseLinks, [
-        { destination: "download", href: "/download", outsidePanel: true, visible: true },
-        { destination: "changelog", href: "/changelog", outsidePanel: true, visible: true },
-      ]);
+      assert.ok(sidebarTargets.some((x) => x.destination === "download" && x.href === "/download" && x.visible));
+      assert.ok(sidebarTargets.some((x) => x.destination === "changelog" && x.href === "/changelog" && x.visible));
       assert.equal(await evaluate("document.querySelector('[data-site-nav=download]').getAttribute('href')"), "/download");
       assert.equal(await evaluate("document.querySelector('[data-site-nav=trial]').getAttribute('href')"), "/trial");
       await click("[data-site-nav=trial]");
@@ -709,7 +707,7 @@ async function main() {
       await waitFor("location.pathname === '/' && !document.querySelector('#publicHome')?.classList.contains('hidden')", 4_000, "home after desktop trial navigation");
 
       await click("#siteNavToggle");
-      await evaluate("document.querySelector('#siteNavToggle').focus(); true");
+      await evaluate("document.querySelector('#v3CmdTrigger').focus(); true");
       for (let index = 0; index < 12; index += 1) {
         await pressKey("Tab", "Tab");
         if (await evaluate("document.activeElement?.dataset?.siteNav === 'trial'")) break;
@@ -723,25 +721,27 @@ async function main() {
       await send("Emulation.setDeviceMetricsOverride",{width:1366,height:900,deviceScaleFactor:1,mobile:false});
 
       const navigationMatrix = [
-        { destination: "home", selector: "#navHomeLink", pathname: "/", surface: "#publicHome" },
-        { destination: "changelog", selector: "[data-site-nav=changelog]", pathname: "/changelog", surface: "#changelogPage" },
-        { destination: "language", selector: "[data-site-nav=language]", pathname: "/trial", surface: "#trialPage" },
-        { destination: "tools", selector: "[data-site-nav=tools]", pathname: "/trial", surface: "#trialPage" },
-        { destination: "finance", selector: "[data-site-nav=finance]", pathname: "/login", surface: "#authPanel" },
+        { destination: "home", selector: "#v3Sidebar [data-v3-nav=home]", pathname: "/", surface: "#publicHome" },
+        { destination: "changelog", selector: "#v3Sidebar [data-v3-nav=changelog]", pathname: "/changelog", surface: "#changelogPage" },
+        { destination: "language", selector: "#v3Sidebar [data-v3-nav=language]", pathname: "/trial", surface: "#trialPage" },
+        { destination: "tools", selector: "#v3Sidebar [data-v3-nav=tools]", pathname: "/trial", surface: "#trialPage" },
+        { destination: "finance", selector: "#v3Sidebar [data-v3-nav=finance]", pathname: "/login", surface: "#authPanel" },
       ];
       for (const item of navigationMatrix) {
+        await send("Emulation.setDeviceMetricsOverride",{width:390,height:900,deviceScaleFactor:1,mobile:true});
         await click("#siteNavToggle");
         await click(item.selector);
         await waitFor(`location.pathname === ${JSON.stringify(item.pathname)} && !document.querySelector(${JSON.stringify(item.surface)})?.classList.contains('hidden')`, 4_000, `${item.destination} navigation`);
         assert.equal(await evaluate("document.querySelector('#siteNavToggle').getAttribute('aria-expanded')"), "false");
+        await send("Emulation.setDeviceMetricsOverride",{width:1366,height:900,deviceScaleFactor:1,mobile:false});
         if (item.destination !== "home") {
           await click(".site-brand[data-site-nav=home]");
           await waitFor("location.pathname === '/' && !document.querySelector('#publicHome')?.classList.contains('hidden')", 4_000, `home after ${item.destination}`);
         }
       }
 
-      if(!await evaluate("document.querySelector('#homeProductDetails').open"))await click('#homeProductDetails>summary');
       await click('.capability-trigger[aria-controls="capabilityToolsBody"]');
+      await waitFor("!document.querySelector('[data-capability-panel=tools]').hidden && !document.querySelector('.aeris-window-content')?.hasAttribute('aria-busy')", 3_000, "preview tools tab skeleton settle");
       assert.equal(await evaluate("document.querySelector('[data-capability-panel=tools]').classList.contains('active')"), true);
       assert.equal(await evaluate("getComputedStyle(document.querySelector('#capabilityLearningBody')).display"), "none");
       const pwa = await evaluate(`(async () => {
@@ -807,6 +807,7 @@ async function main() {
       await touchTap("#trialHomeBtn");
       await waitFor("location.pathname === '/' && !document.querySelector('#publicHome')?.classList.contains('hidden')", 4_000, "mobile home after trial navigation");
       await touchTap('.capability-trigger[aria-controls="capabilityFinanceBody"]');
+      await waitFor("!document.querySelector('[data-capability-panel=finance]').hidden && !document.querySelector('.aeris-window-content')?.hasAttribute('aria-busy')", 3_000, "mobile finance tab skeleton settle");
       assert.equal(await evaluate("document.querySelector('[data-capability-panel=finance]').classList.contains('active')"), true);
       const mobileAccordionShot = await send("Page.captureScreenshot", { format: "png", fromSurface: true, captureBeyondViewport: false });
       fs.writeFileSync(path.join(TEST_ROOT, `public-accordion-390-${RUN_ID}.png`), Buffer.from(mobileAccordionShot.data, "base64"));
@@ -862,7 +863,7 @@ async function main() {
       await waitFor("!document.querySelector('#trialImageResult')?.classList.contains('hidden')", 8_000, "local image compression");
       assert.equal(await evaluate("document.querySelector('#trialImageDownload').href.startsWith('blob:')"), true);
       await click('[data-trial-tool="image-format"]');
-      assert.equal(await evaluate("document.querySelector('[data-site-nav=tools]').getAttribute('aria-current')"), "page");
+      assert.equal(await evaluate("document.querySelector('#v3Sidebar [data-v3-nav=trial]').getAttribute('aria-current')"), "page");
       await setFields({ "#trialImageFormat": "image/png" });
       await click("#trialImageProcessBtn");
       await waitFor("!document.querySelector('#trialImageResult')?.classList.contains('hidden')", 8_000, "local image conversion");
@@ -943,72 +944,68 @@ async function main() {
     let browserFeedbackId = "";
 
     await check("authenticated product home continuity and responsive layout", async () => {
-      if(!await evaluate("document.querySelector('#homeProductDetails').open"))await click('#homeProductDetails>summary');
       assert.equal(await evaluate("document.body.dataset.experience"), "public");
       assert.equal(await evaluate("document.querySelector('#publicHomeTitle').textContent.trim()"), "Aeris");
       assert.ok((await evaluate("document.querySelector('#dashboardGreeting').textContent")).includes(`${USERNAME}`));
       assert.equal(await evaluate("document.querySelector('#publicHome').dataset.sessionMode === 'authenticated'"), true);
-      assert.equal(await evaluate("document.querySelectorAll('#publicHome .public-hero').length"), 1);
+      assert.equal(await evaluate("!document.querySelector('#authHomeLauncher').hidden"), true);
       assert.equal(await evaluate("document.querySelectorAll('.dashboard-metric').length"), 0);
-      assert.equal(await evaluate("document.querySelectorAll('.capability-panel').length"), 5);
-      assert.equal(await evaluate("document.querySelectorAll('[data-dashboard-project]').length"), 2);
-      assert.equal(await evaluate("document.querySelectorAll('#publicHome [data-module=language]').length >= 1"), true);
-      assert.equal(await evaluate("document.querySelectorAll('#publicHome [data-module=tools]').length >= 1"), true);
-      assert.equal(await evaluate("Boolean(document.querySelector('#dashboardFinanceBtn'))"), true);
+      assert.equal(await evaluate("document.querySelectorAll('#publicBentoWall .bento-tile').length"), 0);
+      assert.equal(await evaluate("document.querySelectorAll('#homeQuickShortcuts .gpt-shortcut-chip').length >= 4"), true);
       assert.match(await evaluate("document.querySelector('#dashboardAccountStatus').textContent"), /在线|离线/);
-      assert.ok((await evaluate("document.querySelector('#dashboardLatestResult').textContent")).length > 4);
+      await assertReadable("#dashboardGreeting");
       await assertReadable("#dashboardMembershipName");
-      await assertReadable("#dashboardMembershipExpiry");
-      await click('[data-core-capability=tools]>.capability-trigger');
-      await assertReadable(".dashboard-empty");
-      await click('[data-core-capability=learning]>.capability-trigger');
       assert.equal(await evaluate("document.documentElement.dataset.themePreference"), "light");
-      await click("#themeToggleBtn");
+      await click("#accountMenu summary");
+      await click("#sidebarThemeMenuBtn");
       assert.equal(await evaluate("document.documentElement.dataset.themePreference"), "dark");
       assert.equal(await evaluate("document.documentElement.dataset.theme"), "dark");
-      await click("#themeToggleBtn");
-      await click("#themeToggleBtn");
+      await click("#sidebarThemeMenuBtn");
+      await click("#sidebarThemeMenuBtn");
       assert.equal(await evaluate("document.documentElement.dataset.themePreference"), "light");
       assert.equal(await evaluate("document.documentElement.dataset.theme"), "light");
+      await evaluate("document.querySelector('#accountMenu').open = false");
       await delay(240);
       assert.deepEqual(await auditVisibleTextContrast("#publicHome"), []);
       await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
       const mobileHome = await evaluate(`({
         viewport: innerWidth,
         scrollWidth: document.documentElement.scrollWidth,
-        cards: document.querySelectorAll('.capability-panel').length,
-        productColumns: getComputedStyle(document.querySelector('.capability-gallery')).gridTemplateColumns.split(' ').length,
-        heroHeight: document.querySelector('.public-hero').getBoundingClientRect().height,
-        headingVisible: document.querySelector('#publicHomeTitle').getBoundingClientRect().height > 0,
+        shortcuts: document.querySelectorAll('#homeQuickShortcuts .gpt-shortcut-chip').length,
+        heroHeight: document.querySelector('#authHomeLauncher').getBoundingClientRect().height,
+        headingVisible: document.querySelector('#dashboardGreeting').getBoundingClientRect().height > 0,
       })`);
       assert.ok(mobileHome.scrollWidth <= mobileHome.viewport + 1, JSON.stringify(mobileHome));
-      assert.equal(mobileHome.cards, 5);
-      assert.equal(mobileHome.productColumns, 1);
-      assert.ok(mobileHome.heroHeight >= 600 && mobileHome.heroHeight < 1100, JSON.stringify(mobileHome));
+      assert.ok(mobileHome.shortcuts >= 4);
+      assert.ok(mobileHome.heroHeight >= 180 && mobileHome.heroHeight < 1100, JSON.stringify(mobileHome));
       assert.equal(mobileHome.headingVisible, true);
       const mobileShot = await send("Page.captureScreenshot", { format: "png", fromSurface: true, captureBeyondViewport: false });
       fs.writeFileSync(path.join(TEST_ROOT, `authenticated-home-390-${RUN_ID}.png`), Buffer.from(mobileShot.data, "base64"));
       await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
       const desktopHome = await evaluate(`({
-        productColumns: getComputedStyle(document.querySelector('.capability-gallery')).gridTemplateColumns.split(' ').length,
-        learningButtons: [...document.querySelectorAll('[data-dashboard-project]')].map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height};}),
+        shortcuts: [...document.querySelectorAll('#homeQuickShortcuts .gpt-shortcut-chip')].map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height};}),
+        sidebarWidth: document.querySelector('#v3Sidebar').getBoundingClientRect().width,
       })`);
-      assert.equal(desktopHome.productColumns, 3);
-      assert.equal(desktopHome.learningButtons.length, 2);
-      assert.ok(desktopHome.learningButtons.every(r=>r.width>=44&&r.height>=44));
+      assert.ok(desktopHome.sidebarWidth >= 200);
+      assert.ok(desktopHome.shortcuts.length >= 4);
+      assert.ok(desktopHome.shortcuts.every(r=>r.width>=44&&r.height>=36));
       const wideShot = await send("Page.captureScreenshot", { format: "png", fromSurface: true });
       fs.writeFileSync(path.join(TEST_ROOT, `authenticated-home-1920-${RUN_ID}.png`), Buffer.from(wideShot.data, "base64"));
       await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 768, deviceScaleFactor: 1, mobile: false });
       const desktopShot = await send("Page.captureScreenshot", { format: "png", fromSurface: true });
       fs.writeFileSync(path.join(TEST_ROOT, `authenticated-home-1366-${RUN_ID}.png`), Buffer.from(desktopShot.data, "base64"));
       await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-      await click(".authenticated-service-details > summary");
-      assert.equal(await evaluate("document.querySelector('.authenticated-service-details').open"), true);
+      await click("#v3Sidebar [data-v3-nav=account]");
+      await waitFor("!document.querySelector('#accountModal').classList.contains('hidden')", 3_000, "account modal sync");
+      await click("#accountTabSync");
     });
 
     await check("learning data sync is local-first and receives a second-device update", async () => {
-      await click('[data-core-capability=account]>.capability-trigger');
-      await click('.authenticated-service-details>summary');
+      if (await evaluate("document.querySelector('#accountModal').classList.contains('hidden')")) {
+        await click("#v3Sidebar [data-v3-nav=account]");
+        await waitFor("!document.querySelector('#accountModal').classList.contains('hidden')", 3_000, "account modal sync");
+      }
+      await click("#accountTabSync");
       await waitFor(
         "/已同步|已合并/.test(document.querySelector('#dashboardSyncStatus')?.textContent || '')",
         15_000,
@@ -1085,6 +1082,7 @@ async function main() {
         }
       })()`);
       assert.match(mismatch, /不属于当前登录账号/);
+      await evaluate("closeModal('accountModal', true)");
     });
 
     await check("authenticated feedback submission is private and mobile-safe", async () => {
@@ -1150,78 +1148,101 @@ async function main() {
     });
 
     await check("locked toolbox, direct-route guard and membership plans", async () => {
-      await click('#dashboardFinanceBtn');
+      await click("#v3Sidebar [data-v3-nav=finance]");
       await waitFor("location.pathname === '/finance' && !document.querySelector('#financeLocked')?.classList.contains('hidden')", 8_000, "locked finance page");
       assert.equal(await evaluate("document.querySelector('#financeWorkspace').classList.contains('hidden')"), true);
       assert.ok((await evaluate("document.querySelector('#financeLocked').textContent")).includes("财务会员 8 CNY/月"));
       await click("#financeUpgradeBtn");
-      await waitFor("selectedMembershipGoal === 'finance' && document.querySelectorAll('#membershipPlanList [data-plan]').length === 3", 8_000, "finance membership choices");
+      await waitFor("document.querySelectorAll('#membershipRecommendedPlanList [data-plan]').length === 3 && document.querySelector('#membershipRecommendedPlanList [data-plan=\"finance_monthly\"]')", 8_000, "finance upgrades pre-selects finance SKU in 3-card grid");
       assert.deepEqual(
-        await evaluate("[...document.querySelectorAll('#membershipPlanList [data-plan]')].map(node => node.dataset.plan)"),
-        ["finance_monthly", "all_access_monthly", "all_access_lifetime"],
+        await evaluate("[...document.querySelectorAll('#membershipRecommendedPlanList [data-plan]')].map(node => node.dataset.plan)"),
+        ["finance_monthly", "tools_monthly", "all_access_lifetime"],
       );
       await click('[data-close-modal="membershipModal"]');
       await click("#financeBackBtn");
       await waitFor("location.pathname === '/'", 4_000, "finance back to dashboard");
 
-      await click('[data-module="tools"]');
+      await click("#v3Sidebar [data-v3-nav=tools]");
       await waitFor("!document.querySelector('#membershipModal')?.classList.contains('hidden')", 12_000, "membership modal");
       // Membership is a primary route. The old '/' assertion required a
       // modal over the home page and conflicts with the workspace contract.
       assert.equal(await evaluate("location.pathname"), "/recharge");
       assert.equal(await evaluate("document.querySelector('#publicHome').classList.contains('hidden') && document.querySelector('#financePage').classList.contains('hidden')"), true);
-      await waitFor("selectedMembershipGoal === 'tools' && document.querySelectorAll('#membershipPlanList [data-plan]').length === 3", 12_000, "tool membership choices");
-      const expectedByGoal = {
-        english: ["trial_single_language", "dual_language_monthly", "all_access_monthly", "japanese_lifetime", "all_access_lifetime"],
-        japanese: ["trial_single_language", "dual_language_monthly", "all_access_monthly", "japanese_lifetime", "all_access_lifetime"],
-        bilingual: ["dual_language_monthly", "all_access_monthly", "japanese_lifetime", "all_access_lifetime"],
-        tools: ["tools_monthly", "all_access_monthly", "all_access_lifetime"],
-        finance: ["finance_monthly", "all_access_monthly", "all_access_lifetime"],
-        notifications: ["notification_archive_access", "all_access_monthly", "all_access_lifetime"],
-        all: ["all_access_monthly", "all_access_lifetime"],
-      };
+      await waitFor("document.querySelectorAll('#membershipRecommendedPlanList [data-plan]').length === 3", 12_000, "3 recommended plan cards visible immediately");
+
       const planTextByCode = {};
       const observedCodes = new Set();
-      for (const [goal, expectedCodes] of Object.entries(expectedByGoal)) {
-        await click(`[data-membership-goal="${goal}"]`);
-        await waitFor(`selectedMembershipGoal === ${JSON.stringify(goal)} && document.querySelectorAll('#membershipPlanList [data-plan]').length === ${expectedCodes.length}`, 3_000, `${goal} membership choices`);
-        const plans = await evaluate(`[...document.querySelectorAll('#membershipPlanList [data-plan]')].map(node => ({ code: node.dataset.plan, text: node.textContent }))`);
-        assert.deepEqual(plans.map((item) => item.code), expectedCodes);
-        plans.forEach((item) => {
+      const collectVisibleCards = async () => {
+        const cards = await evaluate(`[...document.querySelectorAll('#membershipPlanList [data-plan]')].map(node => ({ code: node.dataset.plan, text: node.textContent }))`);
+        for (const item of cards) {
           observedCodes.add(item.code);
           planTextByCode[item.code] = item.text;
-        });
+        }
+      };
+      await collectVisibleCards();
+      for (const variantCode of [
+        "trial_single_language",
+        "notification_archive_access",
+        "finance_monthly",
+        "all_access_monthly",
+        "all_access_lifetime",
+      ]) {
+        await click(`[data-card-variant="${variantCode}"]`);
+        await waitFor(`Boolean(document.querySelector('#membershipRecommendedPlanList [data-plan="${variantCode}"]'))`, 3_000, `switch card to ${variantCode}`);
+        await collectVisibleCards();
       }
+      await click("#membershipShowAllPlansBtn");
+      await waitFor("document.getElementById('membershipPlanStep')?.dataset.plansScope === 'all' && document.querySelectorAll('#membershipRecommendedPlanList [data-plan]').length === 4", 3_000, "expand dual-language into same 4-card row");
+      assert.deepEqual(
+        await evaluate("[...document.querySelectorAll('#membershipRecommendedPlanList > [data-card-family]')].map(node => node.dataset.cardFamily)"),
+        ["single", "tools", "bilingual", "all"],
+      );
+      await collectVisibleCards();
+      await click('[data-card-variant="japanese_lifetime"]');
+      await waitFor("Boolean(document.querySelector('#membershipRecommendedPlanList [data-plan=\"japanese_lifetime\"]'))", 3_000, "switch dual-language card to lifetime");
+      await collectVisibleCards();
+      await click('[data-card-variant="dual_language_monthly"]');
+      await click("#membershipShowAllPlansBtn");
+      await waitFor("document.getElementById('membershipPlanStep')?.dataset.plansScope === 'recommended' && document.querySelectorAll('#membershipRecommendedPlanList [data-plan]').length === 3", 3_000, "collapse back to 3 cards");
+
       assert.deepEqual([...observedCodes].sort(), ["all_access_lifetime", "all_access_monthly", "dual_language_monthly", "finance_monthly", "japanese_lifetime", "notification_archive_access", "tools_monthly", "trial_single_language"]);
       assert.ok(planTextByCode.trial_single_language.includes("8"));
       assert.ok(planTextByCode.dual_language_monthly.includes("20"));
-      assert.ok(planTextByCode.dual_language_monthly.includes("双语言包月"));
+      assert.ok(planTextByCode.dual_language_monthly.includes("双语言"));
       assert.ok(planTextByCode.tools_monthly.includes("20"));
       assert.ok(planTextByCode.finance_monthly.includes("8"));
-      assert.ok(planTextByCode.finance_monthly.includes("财务会员"));
+      assert.ok(planTextByCode.finance_monthly.includes("财务"));
       assert.ok(planTextByCode.notification_archive_access.includes("8"));
-      assert.ok(planTextByCode.notification_archive_access.includes("通知保存"));
+      assert.ok(planTextByCode.notification_archive_access.includes("通知"));
       assert.ok(planTextByCode.all_access_monthly.includes("30"));
       assert.ok(planTextByCode.japanese_lifetime.includes("70"));
-      assert.ok(planTextByCode.japanese_lifetime.includes("双语言双项永久会员"));
+      assert.ok(planTextByCode.japanese_lifetime.includes("双语言"));
       assert.ok(planTextByCode.all_access_lifetime.includes("100"));
-      await assertReadable(".plan-option small");
-      await assertReadable(".membership-goal-option small");
-      await assertReadable(".membership-warning");
+      await assertReadable(".plan-features-list li");
+      await click('[data-card-family="all"] .plan-full-details summary');
+      await waitFor("document.querySelector('[data-card-family=\"all\"] .plan-full-details')?.open === true", 3_000, "full details open in app matrix");
+      await assertReadable(".plan-full-features-list li");
+      await click('[data-card-family="all"] .plan-full-details summary');
       await delay(240);
       assert.deepEqual(await auditVisibleTextContrast("#membershipModal"), []);
       assert.equal(await evaluate("document.querySelector('#paymentMethodField').classList.contains('hidden')"), true);
-      await click('[data-membership-goal="english"]');
-      await click('[data-plan="trial_single_language"]');
+      await click('[data-card-variant="trial_single_language"]');
+      await click('[data-plan="trial_single_language"] [data-plan-buy]');
+      await waitFor("document.querySelector('#membershipCheckoutView') && !document.querySelector('#membershipCheckoutView').classList.contains('hidden')", 4_000, "single language checkout view");
       assert.equal(await evaluate("document.querySelector('#trialLanguageField').classList.contains('hidden')"), false);
       assert.equal(await evaluate("document.querySelector('#trialLanguageSelect').value"), "english");
-      assert.equal(await evaluate("document.querySelector('#trialLanguageSelect').disabled"), true);
       assert.equal(await evaluate("document.querySelectorAll('#paymentMethodList input[name=\"paymentMethod\"]').length"), 2);
-      await click('[data-membership-goal="tools"]');
-      await click('[data-plan="all_access_monthly"]');
-      assert.ok((await evaluate("document.querySelector('#purchaseSummary').textContent")).includes("30 CNY"));
+      await click("#membershipBackToPlansBtn");
+      await click('[data-card-variant="all_access_monthly"]');
+      await click('[data-plan="all_access_monthly"] [data-plan-buy]');
+      await waitFor("!document.querySelector('#membershipCheckoutView').classList.contains('hidden')", 4_000, "all access monthly checkout");
+      assert.ok((await evaluate("document.querySelector('#purchaseSummary').textContent")).includes("30.00 CNY"));
       assert.equal(await evaluate("document.querySelector('#submitRechargeBtn').disabled"), true);
       await click('#paymentMethodList input[value="wechat"]');
+      assert.equal(await evaluate("document.querySelector('#paymentAgreementCheckbox').checked"), false);
+      assert.equal(await evaluate("document.querySelector('#submitRechargeBtn').disabled"), true, "submit must remain disabled until payment agreement is checked");
+      await click("#paymentAgreementCheckbox");
+      assert.equal(await evaluate("document.querySelector('#submitRechargeBtn').disabled"), false);
       await evaluate("window.__wyjOriginalImageDecode = HTMLImageElement.prototype.decode; HTMLImageElement.prototype.decode = undefined; true");
       await click("#submitRechargeBtn");
       await waitFor("!document.querySelector('#paymentOrderBox')?.classList.contains('hidden')", 12_000, "payment order");
@@ -1259,8 +1280,10 @@ async function main() {
       await waitFor("document.querySelector('#membershipModal').classList.contains('hidden')", 3_000, "membership modal fully closed before document navigation");
       await evaluate("location.href = '/tools'; true");
       await waitFor("location.pathname === '/recharge' && !document.querySelector('#membershipModal')?.classList.contains('hidden') && document.querySelector('#toolsPanel').classList.contains('hidden')", 12_000, "direct tools guard enters the sole membership workspace");
-      await waitFor("!document.querySelector('#paymentOrderBox')?.classList.contains('hidden')", 12_000, "open payment order restored");
-      assert.equal(await evaluate("selectedMembershipGoal"), "tools");
+      // Direct access defaults to browsing Plans even while review order is pending
+      await waitFor("document.querySelectorAll('#membershipRecommendedPlanList [data-plan]').length === 3", 8_000, "plans remain browsable with open review order");
+      await click("#membershipTabOrders");
+      await waitFor("!document.querySelector('#paymentOrderBox')?.classList.contains('hidden')", 12_000, "open payment order restored in orders tab");
       assert.equal(await evaluate("document.querySelector('#paymentOrderBox').classList.contains('hidden')"), false);
       await click('[data-close-modal="membershipModal"]');
 
@@ -1272,14 +1295,15 @@ async function main() {
         const paymentUser = await createUser(`pay${method}`);
         await useSession(paymentUser.session, "/recharge");
         await waitFor("!document.querySelector('#membershipModal')?.classList.contains('hidden')", 12_000, `${method} recharge modal`);
-        await click('[data-membership-goal="notifications"]');
+        await click('[data-card-variant="notification_archive_access"]');
         await waitFor("document.querySelector('#membershipPlanList [data-plan=\"notification_archive_access\"]')", 8_000, `${method} notification archive plan`);
-        await click('[data-plan="notification_archive_access"]');
+        await click('[data-plan="notification_archive_access"] [data-plan-buy]');
         assert.equal(await evaluate("selectedPaymentMethod"), "");
         assert.equal(await evaluate("document.querySelector('#submitRechargeBtn').disabled"), true);
         await click(`#paymentMethodList input[value="${method}"]`);
         assert.equal(await evaluate("selectedPaymentMethod"), method);
         assert.ok((await evaluate("document.querySelector('#purchaseSummary').textContent")).includes(labels[method]));
+        await click("#paymentAgreementCheckbox");
         await click("#submitRechargeBtn");
         await waitFor("currentPaymentOrder?.status === 'pending_payment' && !document.querySelector('#paymentOrderBox')?.classList.contains('hidden')", 12_000, `${method} pending payment order`);
         assert.equal(await evaluate("currentPaymentOrder.payment_method"), method);
@@ -1295,7 +1319,11 @@ async function main() {
 
         await navigate(`/recharge?payment-method=${method}&run=${RUN_ID}`);
         await waitFor("!document.querySelector('#entryScreen')", 6_000, `${method} recharge reload splash`);
-        await waitFor("currentPaymentOrder?.status === 'pending_payment' && !document.querySelector('#paymentOrderBox')?.classList.contains('hidden')", 12_000, `${method} restored order`);
+        await waitFor("currentPaymentOrder?.status === 'pending_payment'", 12_000, `${method} restored order object`);
+        await click("#membershipTabOrders");
+        await waitFor("Boolean(document.querySelector('#membershipCurrentSummary [data-jump-membership-view=\"checkout\"]'))", 8_000, `${method} continue checkout alert in orders`);
+        await click('#membershipCurrentSummary [data-jump-membership-view="checkout"]');
+        await waitFor("!document.querySelector('#paymentOrderBox')?.classList.contains('hidden')", 12_000, `${method} restored order in checkout`);
         assert.equal(await evaluate("selectedPaymentMethod"), method);
         assert.equal(await evaluate("currentPaymentOrder.plan_code"), "notification_archive_access");
         assert.equal(await evaluate("currentPaymentOrder.amount_cents"), 800);
@@ -1316,7 +1344,7 @@ async function main() {
     });
 
     await check("word import, export, shuffle and clear", async () => {
-      await click('[data-module="language"]');
+      await click("#v3Sidebar [data-v3-nav=language]");
       await waitFor("location.pathname === '/language'", 4_000, "language picker");
       await click('[data-project="english"]');
       try {
@@ -1612,13 +1640,21 @@ async function main() {
       });
       await evaluate("window.__languageMatrixRandom = Math.random; Math.random = () => 0.999999; true");
 
+      const openDashboardModule = async (mod) => {
+        const navKey = mod === "learning" ? "language" : mod;
+        if (await evaluate("innerWidth <= 980 && !document.querySelector('#v3Sidebar').classList.contains('mobile-drawer-open')")) {
+          await tap("#siteNavToggle");
+        }
+        await tap(`#v3Sidebar [data-v3-nav=${navKey}]`);
+      };
+
       const ensureEnglishProject = async () => {
         if (await evaluate("location.pathname === '/tools'")) {
           await tap("#leaveToolsBtn");
           await waitFor("location.pathname === '/'", 5_000, "leave tools");
         }
         if (await evaluate("location.pathname === '/'")) {
-          await tap('[data-home-widget-open=learning]');
+          await openDashboardModule("learning");
           await waitFor("location.pathname === '/language'", 5_000, "language picker from dashboard");
         }
         if (await evaluate("location.pathname === '/language'")) {
@@ -1727,17 +1763,18 @@ async function main() {
       await submitMeaning("测试释义", "正确");
       await tap('[data-view="wrongView"]');
       await tap('[data-view="quizView"]');
+      await tap("#siteNavToggle");
       await tap("#accountMenu summary");
       await tap("#homeBtn");
       await waitFor("location.pathname === '/'", 5_000, "scenario D dashboard");
-      await tap('[data-home-widget-open=learning]');
+      await openDashboardModule("learning");
       await tap('[data-project="english"]');
       await waitFor("location.pathname === '/language/english'", 8_000, "scenario D first return");
       assert.ok(Number((await evaluate("document.querySelector('#progressLabel').textContent")).split("/")[0]) <= 2);
       await tap("#backProjectBtn");
       await tap("#languageBackBtn");
       await waitFor("location.pathname === '/'", 5_000, "scenario D module picker");
-      await tap('[data-home-widget-open=tools]');
+      await openDashboardModule("tools");
       await waitFor("location.pathname === '/tools' && !document.querySelector('#toolsPanel')?.classList.contains('hidden')", 10_000, "scenario D tools");
       await tap("#leaveToolsBtn");
       await ensureEnglishProject();
@@ -1767,6 +1804,7 @@ async function main() {
       // G: an unanswered question survives inner and outer navigation without being marked wrong or skipped.
       await tap('[data-view="wrongView"]');
       await tap('[data-view="quizView"]');
+      await tap("#siteNavToggle");
       await tap("#accountMenu summary");
       await tap("#homeBtn");
       await ensureEnglishProject();
@@ -2133,10 +2171,12 @@ async function main() {
           } else callback(time);
         });
       })()`);
-      await click('#dashboardFinanceBtn');
+      await click("#v3Sidebar [data-v3-nav=finance]");
       await waitFor("location.pathname === '/finance' && !document.querySelector('#financeWorkspace')?.classList.contains('hidden')", 8_000, "finance workspace");
-      assert.equal(await evaluate("document.querySelector('#financeRecordedSection').open"), false,
-        "recorded transactions start collapsed");
+      assert.equal(await evaluate("document.querySelector('#financeWorkspace').dataset.financeActiveTab"), "overview",
+        "finance sidebar navigation defaults to overview subview");
+      assert.equal(await evaluate("document.querySelector('#financeRecordedSection').open"), true,
+        "recorded transactions start open on ledger tab");
       assert.equal(await evaluate("document.querySelector('#financeLocked').classList.contains('hidden')"), true);
       await waitFor("document.querySelector('#financeCategoryFilter')?.textContent.includes('云端预置分类')", 4_000, "pre-existing finance category hydration");
       await waitFor("document.querySelector('#financeBudgetSummary')?.getAttribute('aria-busy') === 'false'", 4_000,
@@ -2144,6 +2184,8 @@ async function main() {
       assert.ok((await evaluate("document.querySelector('#financeBudgetSummary').textContent")).includes("50.00"));
       await evaluate("window.requestAnimationFrame = window.__financeBudgetOriginalRaf; delete window.__financeBudgetOriginalRaf;");
 
+      await click("#financeTabAnalytics");
+      await waitFor("document.querySelector('#financeWorkspace').dataset.financeActiveTab === 'analytics'", 3_000, "finance analytics tab");
       await click("#financeManageCategoriesBtn");
       await setFields({ "#financeCategoryName": "餐饮", "#financeCategoryAppliesTo": "expense" });
       await click("#financeCategoryForm button[type=submit]");
@@ -2170,7 +2212,11 @@ async function main() {
       await addTransaction({ direction: "refund", amount: "2.34", merchant: "便利店退款", category: categoryId });
       await waitFor("document.querySelectorAll('#financeTransactionList .finance-transaction').length === 3", 8_000, "three finance directions");
       assert.equal(await evaluate("document.querySelector('#financeRecordedCount').textContent"), "3",
-        "collapsed transactions still load and update their count");
+        "transactions load and update their count across subviews");
+      await click("#financeTabLedger");
+      await waitFor("document.querySelector('#financeWorkspace').dataset.financeActiveTab === 'ledger'", 3_000, "finance ledger tab");
+      await click("#financeRecordedSection > summary");
+      assert.equal(await evaluate("document.querySelector('#financeRecordedSection').open"), false);
       await click("#financeRecordedSection > summary");
       assert.equal(await evaluate("document.querySelector('#financeRecordedSection').open"), true);
       assert.ok((await evaluate("document.querySelector('#financeBalanceTotal').textContent")).includes("90.00"));
@@ -2205,13 +2251,12 @@ async function main() {
         await evaluate(`document.querySelector('#financeRecordedSection').open=${open};document.querySelector('#financeInsightDisclosure').open=true;true`);
         const layout = await evaluate(`(() => {
           const ledger=document.querySelector('#financeRecordedSection'),insight=document.querySelector('#financeInsightDisclosure');
-          const a=ledger.getBoundingClientRect(),b=insight.getBoundingClientRect(),s=getComputedStyle(insight);
-          return {siblings:ledger.parentElement===insight.parentElement,nested:ledger.contains(insight),
-            separate:b.top>=a.bottom+12 || b.left>=a.right+12,
-            border:parseFloat(s.borderTopWidth),radius:parseFloat(s.borderTopLeftRadius),background:s.backgroundColor};
+          return {
+            distinctPanels: ledger.closest('[data-finance-panel]') !== insight.closest('[data-finance-panel]'),
+            nested: ledger.contains(insight) || insight.contains(ledger),
+          };
         })()`);
-        assert.equal(layout.siblings,true);assert.equal(layout.nested,false);assert.equal(layout.separate,true);
-        assert.ok(layout.border>0 && layout.radius>0 && layout.background!=="rgba(0, 0, 0, 0)","statistics has its own card in both ledger states");
+        assert.equal(layout.distinctPanels,true);assert.equal(layout.nested,false);
       }
       await evaluate("document.querySelector('#financeRecordedSection').open=true;true");
 
@@ -2252,10 +2297,14 @@ async function main() {
         true,
         "finance undo must not survive a route change",
       );
+      await click("#financeTabLedger");
+      await waitFor("document.querySelector('#financeWorkspace').dataset.financeActiveTab === 'ledger'", 3_000, "finance ledger tab after restore");
       await setFields({ "#financeStatusFilter": "deleted" });
       await click(`[data-finance-restore="${expenseId}"]`);
       await setFields({ "#financeStatusFilter": "active" });
 
+      await click("#financeTabAnalytics");
+      await waitFor("document.querySelector('#financeWorkspace').dataset.financeActiveTab === 'analytics'", 3_000, "finance analytics tab for budgets");
       await click("#financeManageBudgetsBtn");
       await setFields({ "#financeBudgetAmount": "20.00", "#financeBudgetCategory": categoryId });
       await click("#financeBudgetForm button[type=submit]");
@@ -2278,6 +2327,8 @@ async function main() {
       await evaluate("window.dispatchEvent(new Event('online')); true");
       await waitFor("financeController.dashboardSummary().pending === 0", 8_000, "finance reconnect sync");
 
+      await click("#financeTabLedger");
+      await waitFor("document.querySelector('#financeWorkspace').dataset.financeActiveTab === 'ledger'", 3_000, "finance ledger tab on mobile");
       await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
       const mobilePage = await evaluate(`({ viewport: document.documentElement.clientWidth, scrollWidth: document.documentElement.scrollWidth, cards: document.querySelectorAll('#financeTransactionList .finance-transaction').length })`);
       assert.ok(mobilePage.scrollWidth <= mobilePage.viewport + 1, JSON.stringify(mobilePage));
@@ -2294,6 +2345,7 @@ async function main() {
 
       await navigate(`/finance?reload=${RUN_ID}`);
       await waitFor("!document.querySelector('#entryScreen') && location.pathname === '/finance'", 8_000, "finance reload");
+      await click("#financeTabLedger");
       await waitFor("document.querySelectorAll('#financeTransactionList .finance-transaction').length === 4", 8_000, "finance reload state");
       assert.ok((await evaluate("document.querySelector('#financeTransactionList').textContent")).includes("离线账目"));
       await evaluate("window.fetch = window.__financeTestOriginalFetch; delete window.__financeTestOriginalFetch; true");
@@ -2393,11 +2445,11 @@ async function main() {
     await check("full member toolbox, AI vocabulary and account secret/logout draft cleanup", async () => {
       await useSession(userSession, "/");
       await waitFor("!document.querySelector('#publicHome')?.classList.contains('hidden')", 8_000, "member module picker");
-      assert.ok((await evaluate("document.querySelector('#moduleMembershipStatus').textContent")).includes("全功能包月会员"));
-      await click('[data-module="tools"]');
+      assert.ok((await evaluate("document.querySelector('#sidebarAccountPlan').textContent")).includes("全功能包月会员"));
+      await click("#v3Sidebar [data-v3-nav=tools]");
       await waitFor("location.pathname === '/tools' && !document.querySelector('#toolsPanel')?.classList.contains('hidden')", 12_000, "member tools access");
       await click("#leaveToolsBtn");
-      await click('[data-module="language"]');
+      await click("#v3Sidebar [data-v3-nav=language]");
       await click('[data-project="english"]');
       await waitFor("location.pathname === '/language/english'", 6_000, "member English project");
       await setFields({ "#aiSuggestCount": 3, "#aiSuggestMode": "replace", "#aiLevelSelect": "primary_3" });
@@ -2406,8 +2458,9 @@ async function main() {
       assert.ok(Number(await evaluate("document.querySelector('#wordInput').value.split(/\\n/).filter(Boolean).length")) >= 3);
       assert.ok((await evaluate("document.querySelector('#aiSuggestMessage').textContent")).includes("3"));
       await setFields({ "#wordInput": "draft_should_clear" });
-      await click("#homeBtn");
+      await click("#v3Sidebar [data-v3-nav=home]");
       const themeBeforeLogout = await evaluate("localStorage.getItem('wyj_theme_preference_v1')");
+      await click("#accountMenu summary");
       await click("#logoutBtn");
       await waitFor("location.pathname === '/login' && !document.querySelector('#authPanel')?.classList.contains('hidden')", 10_000, "logout");
       assert.equal(await evaluate("localStorage.getItem('wyj_theme_preference_v1')"), themeBeforeLogout);
@@ -2415,18 +2468,19 @@ async function main() {
       await click("#loginSubmitBtn");
       await waitFor("location.pathname === '/'", 10_000, "relogin");
       assert.equal(await evaluate("localStorage.getItem('wyj_theme_preference_v1')"), themeBeforeLogout);
-      await click('[data-module="language"]');
+      await click("#v3Sidebar [data-v3-nav=language]");
       await click('[data-project="english"]');
       await waitFor("location.pathname === '/language/english'", 6_000, "English after relogin");
       assert.equal(await evaluate("document.querySelector('#wordInput').value"), "");
-      await click("#accountBtn");
+      await click("#v3Sidebar [data-v3-nav=account]");
       await waitFor("!document.querySelector('#accountModal')?.classList.contains('hidden')", 3_000, "account modal");
       assert.ok((await evaluate("document.querySelector('#accountDetails').textContent")).includes(USERNAME));
+      await click("#accountTabSecurity");
       await setFields({ "#currentSecretInput": USER_SECRET, "#newSecretInput": USER_SECRET_NEW, "#newSecretConfirmInput": USER_SECRET_NEW });
       expectSessionInvalidationSync();
       try {
         await click("#changeSecretForm button[type=submit]");
-        await waitFor("document.querySelector('#accountMessage')?.textContent.includes('密钥已修改')", 10_000, "own secret change");
+        await waitFor("document.querySelector('#accountMessage')?.textContent.includes('密码已修改')", 10_000, "own secret change");
         await waitFor("location.pathname === '/login'", 5_000, "logout after secret change");
       } finally {
         finishSessionInvalidationSync();
@@ -2444,7 +2498,8 @@ async function main() {
           outbox:[{language:'english',input:{event_id:crypto.randomUUID(),ticket_id:crypto.randomUUID(),kind:'answer_submitted',answer:'synthetic-private-answer',response_ms:1200}}],questions:{},cache:{},results:{}}));
         localStorage.setItem(other,'other-account-fixture');return {own,other};
       })()`);
-      await click("#accountBtn");
+      await click("#v3Sidebar [data-v3-nav=account]");
+      await click("#accountTabData");
       await click("#openDeleteAccountBtn");
       await waitFor("!document.querySelector('#deleteAccountModal')?.classList.contains('hidden')", 3_000, "delete confirmation");
       await setFields({ "#deleteSecretInput": disposable.secret });

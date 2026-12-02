@@ -1,0 +1,22 @@
+{
+  "origin": "https://v63-phase8.thewyj-v63-p6p9-preview.pages.dev",
+  "preservedStatuses": {
+    "p6": 200,
+    "p7": 200,
+    "p8": 200
+  },
+  "delegatedAdminAccount": "v63p8_admin",
+  "delegatedAdminRole": "admin",
+  "rbac": {
+    "guestUsersStatus": 401,
+    "freeUsersStatus": 403,
+    "delRolesStatus": 403
+  },
+  "ownerUsersTotal": 7,
+  "kpiUsersText": 7,
+  "hostedAdminEntryMs": 7014,
+  "overflow1440": false,
+  "overflow390": false,
+  "runtimeErrors": [],
+  "verifiedAt": "2026-12-01T07:42:30.597Z"
+}
