@@ -830,17 +830,20 @@ private fun MyAndroidCapabilitySection(
     val context = androidx.compose.ui.platform.LocalContext.current
     var notificationAccess by remember { mutableStateOf(PermissionCenter.notificationListenerGranted(context)) }
     var accessibilityGranted by remember { mutableStateOf(PermissionCenter.accessibilityGranted(context)) }
-    var accessibilityConnected by remember { mutableStateOf(PaymentAccessibilityStatus.connected) }
+    val accessibilityConnected by PaymentAccessibilityStatus.connection.collectAsStateWithLifecycle()
+    val accessibilityPhase by PaymentAccessibilityStatus.phase.collectAsStateWithLifecycle()
     LifecycleResumeEffect(Unit) {
         notificationAccess = PermissionCenter.notificationListenerGranted(context)
         accessibilityGranted = PermissionCenter.accessibilityGranted(context)
-        accessibilityConnected = PaymentAccessibilityStatus.connected
         onPauseOrDispose { }
     }
     val status = buildString {
         append(if (notificationAccess) "通知访问已开启" else "通知访问未开启")
         append(" · ")
-        append(PermissionDecisions.accessibilityStatus(accessibilityGranted, accessibilityConnected))
+        val phase = if (accessibilityGranted) {
+            if (accessibilityConnected) accessibilityPhase else PaymentAccessibilityStatus.currentPhase(true)
+        } else PaymentAccessibilityStatus.RecognitionPhase.UNGRANTED
+        append("无障碍：${PermissionDecisions.accessibilityRecognitionStatus(accessibilityGranted, phase)}")
     }
     MyCollapsibleSection(title = "Android 能力", status = status, initiallyExpanded = true) {
         ThewyjCard(Modifier.fillMaxWidth()) {

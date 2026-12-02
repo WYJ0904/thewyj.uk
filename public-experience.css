@@ -2084,6 +2084,42 @@ select {
   padding: 24px 0;
 }
 
+.status-summary-card,
+.status-incidents-card {
+  margin-bottom: 16px;
+}
+
+.status-banner-title {
+  margin: 12px 0 8px;
+  font-size: 1.15rem;
+}
+
+.status-components-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.status-component-card .download-card-head {
+  margin-bottom: 6px;
+}
+
+.status-incident-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.status-incident-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
 @media (max-width: 900px) {
   #publicHome .bento-span-7,
   #publicHome .bento-span-5 {

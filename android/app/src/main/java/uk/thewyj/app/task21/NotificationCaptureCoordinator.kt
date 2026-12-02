@@ -261,11 +261,10 @@ class NotificationCaptureCoordinator(
             // direction-unknown hints stay local (90 second enrichment ticket)
             // where the user completes them, and the confirmed booking is
             // uploaded afterwards with the real direction.
-            if ((payment.amountMinor <= 0 || payment.direction == FinanceDirection.UNKNOWN) &&
-                payment.financialPhase.isBlank() && payment.identityReviewReason.isBlank()) {
-                // Incomplete but real: publish it as a pending hint so /finance and
-                // the app share one pending source of truth (P0-3). A hint can
-                // never create a transaction on its own.
+            if (payment.amountMinor <= 0 || payment.direction == FinanceDirection.UNKNOWN) {
+                // Incomplete or currency/identity-unproven payment: publish as a
+                // pending hint so /finance and the app share one cloud pending
+                // source of truth, and never drop it as unparsed.
                 archiveSink?.markFinanceOutcome(current.accountId, eventId, "pending")
                 enqueuePendingHint(
                     accountId = current.accountId,
@@ -287,12 +286,16 @@ class NotificationCaptureCoordinator(
                         payment.amountMinor > 0 -> "PAYMENT_LIKELY"
                         else -> "INSUFFICIENT_INFORMATION"
                     },
-                    reasons = (payment.reasons + "local_incomplete_payment").distinct(),
+                    reasons = (payment.reasons + listOfNotNull(
+                        payment.identityReviewReason.takeIf { it.isNotBlank() },
+                        "local_incomplete_payment",
+                    )).distinct(),
                     parserVersion = payment.parserVersion,
                     providerReference = payment.providerReference,
                     paymentChannel = payment.paymentChannel,
-                    lifecycleIdentity = input.messageIdentity,
+                    lifecycleIdentity = paymentMessageProof(input),
                     occurredAtMs = input.receivedAtMs,
+                    currencyReviewRequired = payment.currencyReviewRequired,
                 )
                 return
             }
@@ -399,6 +402,7 @@ class NotificationCaptureCoordinator(
         lifecycleIdentity: String = "",
         occurredAtMs: Long = 0L,
         amountExponent: Int? = null,
+        currencyReviewRequired: Boolean = false,
     ): Boolean {
         if (accountId.isBlank() || sourceEventId.isBlank()) return false
         val current = account() ?: return false
@@ -422,6 +426,7 @@ class NotificationCaptureCoordinator(
             lifecycleIdentity = lifecycleIdentity,
             occurredAtMs = occurredAtMs,
             amountExponent = amountExponent,
+            currencyReviewRequired = currencyReviewRequired,
         )
         return runCatching {
             queueFor(current.accountId).enqueueHint("hint:$sourceEventId", payload)

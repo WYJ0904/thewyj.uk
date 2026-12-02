@@ -52,6 +52,11 @@
       "access": "public"
     },
     {
+      "id": "status",
+      "path": "/status",
+      "access": "public"
+    },
+    {
       "id": "dashboard",
       "path": "/select",
       "access": "authenticated"

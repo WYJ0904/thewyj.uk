@@ -15,15 +15,29 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object PaymentAccessibilityStatus {
     const val TAG = "ThewyjAccessibility"
+    enum class RecognitionPhase {
+        UNGRANTED,
+        GRANTED_DISCONNECTED,
+        CONNECTED,
+        RECOGNIZING,
+        RECOGNITION_SUCCEEDED,
+        NO_VALID_PAGE_OR_EVIDENCE,
+        RUNTIME_ERROR,
+    }
+
     private val mutableConnection = MutableStateFlow(false)
+    private val mutablePhase = MutableStateFlow(RecognitionPhase.UNGRANTED)
     private val pageReads = AtomicLong()
     private val screenshotAttempts = AtomicLong()
     val pageReadCount: Long get() = pageReads.get()
     val screenshotCount: Long get() = screenshotAttempts.get()
     fun onScreenshotAttempt() { screenshotAttempts.incrementAndGet() }
     val connection = mutableConnection.asStateFlow()
+    val phase = mutablePhase.asStateFlow()
 
     @Volatile var connected: Boolean = false
+        private set
+    @Volatile var lastErrorCode: String = ""
         private set
     @Volatile var lastEventPackage: String = ""
         private set
@@ -45,14 +59,52 @@ object PaymentAccessibilityStatus {
 
     fun onConnected() {
         connected = true
+        lastErrorCode = ""
         mutableConnection.value = true
+        mutablePhase.value = RecognitionPhase.CONNECTED
         emit("accessibility-connected")
     }
 
     fun onDisconnected() {
         connected = false
         mutableConnection.value = false
+        if (mutablePhase.value != RecognitionPhase.RUNTIME_ERROR) {
+            mutablePhase.value = RecognitionPhase.GRANTED_DISCONNECTED
+        }
         emit("accessibility-disconnected")
+    }
+
+    fun onRecognitionStarted() {
+        if (!connected) return
+        lastErrorCode = ""
+        mutablePhase.value = RecognitionPhase.RECOGNIZING
+    }
+
+    fun onRecognitionSucceeded() {
+        if (!connected) return
+        lastErrorCode = ""
+        mutablePhase.value = RecognitionPhase.RECOGNITION_SUCCEEDED
+    }
+
+    fun onNoValidPageOrEvidence(reason: String) {
+        if (!connected) return
+        if (mutablePhase.value != RecognitionPhase.RECOGNITION_SUCCEEDED) {
+            mutablePhase.value = RecognitionPhase.NO_VALID_PAGE_OR_EVIDENCE
+        }
+        emit("accessibility-no-evidence reason=$reason")
+    }
+
+    fun onRuntimeError(code: String) {
+        lastErrorCode = code.take(64)
+        mutablePhase.value = RecognitionPhase.RUNTIME_ERROR
+        emit("accessibility-runtime-error code=$lastErrorCode")
+    }
+
+    fun currentPhase(granted: Boolean): RecognitionPhase = when {
+        !granted -> RecognitionPhase.UNGRANTED
+        !connected -> if (mutablePhase.value == RecognitionPhase.RUNTIME_ERROR) RecognitionPhase.RUNTIME_ERROR else RecognitionPhase.GRANTED_DISCONNECTED
+        mutablePhase.value == RecognitionPhase.UNGRANTED || mutablePhase.value == RecognitionPhase.GRANTED_DISCONNECTED -> RecognitionPhase.CONNECTED
+        else -> mutablePhase.value
     }
 
     fun onEvent(packageName: String, eventType: Int) {

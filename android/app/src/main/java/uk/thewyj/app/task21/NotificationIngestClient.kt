@@ -231,6 +231,17 @@ class OfflineNotificationQueue(private val file: File) {
             val oldValue = previous.opt(field)
             if (known(oldValue) && !known(incoming.opt(field))) incoming.put(field, oldValue)
         }
+        val oldCurrency = previous.optString("currency")
+        val newCurrency = incoming.optString("currency")
+        if (oldCurrency.isNotBlank() && oldCurrency != "XXX" && (newCurrency.isBlank() || newCurrency == "XXX")) {
+            incoming.put("currency", oldCurrency)
+            if (previous.optBoolean("currency_review_required")) {
+                incoming.put("currency_review_required", true)
+                if (previous.has("currency_decision_source")) {
+                    incoming.put("currency_decision_source", previous.optString("currency_decision_source"))
+                }
+            }
+        }
         incoming.put("confidence", maxOf(previous.optInt("confidence"), incoming.optInt("confidence")))
         val statusRank = mapOf("INSUFFICIENT_INFORMATION" to 0, "PAYMENT_LIKELY" to 1, "CONFIRMED_PAYMENT" to 2)
         val oldStatus = previous.optString("recognition_status")

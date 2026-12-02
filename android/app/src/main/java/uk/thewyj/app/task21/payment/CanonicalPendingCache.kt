@@ -21,6 +21,8 @@ class CanonicalPendingCache(context: Context, private val accountId: String) {
     private fun identities(row: PendingReviewIdentity): Set<String> =
         (row.eventIds + row.eventId + row.canonicalId).filter(String::isNotBlank).toSet()
 
+    fun closedIds(): Set<String> = synchronized(lock) { closedIdentities().keys.toSet() }
+
     /** Minimal durable tombstones, without keeping historical money or prose. */
     private fun closedIdentities(): MutableMap<String, ClosedIdentity> {
         val result = mutableMapOf<String, ClosedIdentity>()

@@ -48,11 +48,18 @@ object PermissionCenter {
             AppPermissionState(
                 id = AppPermissionId.ACCESSIBILITY,
                 title = PermissionCopy.ACCESSIBILITY_TITLE,
-                purpose = PermissionCopy.ACCESSIBILITY_PURPOSE,
+                purpose = if (accessibility && !uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connected) {
+                    "${PermissionCopy.ACCESSIBILITY_PURPOSE} 系统已授予无障碍权限（无需重复授权），如长时间未连接，请在系统无障碍设置中关闭后重新开启服务开关。"
+                } else PermissionCopy.ACCESSIBILITY_PURPOSE,
                 actionLabel = "打开系统设置",
                 kind = PermissionKind.SYSTEM_SETTINGS,
                 granted = accessibility,
-                statusText = PermissionDecisions.accessibilityStatus(accessibility, uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connected),
+                statusText = if (accessibility && uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connected) {
+                    PermissionDecisions.accessibilityRecognitionStatus(
+                        true,
+                        uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.currentPhase(true),
+                    )
+                } else PermissionDecisions.accessibilityStatus(accessibility, uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connected),
                 restrictedSettingsRisk = risk,
                 restrictedHint = if (risk && !accessibility) PermissionCopy.RESTRICTED_HINT else "",
             ),

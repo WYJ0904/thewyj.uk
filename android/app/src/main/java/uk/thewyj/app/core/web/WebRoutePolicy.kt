@@ -11,6 +11,7 @@ sealed interface NavigationDecision {
     /** The web app reports its resolved theme so the shell can match it. */
     data object Theme : NavigationDecision
     data object VerifyPayment : NavigationDecision
+    data object CurrencyUpdated : NavigationDecision
     data object External : NavigationDecision
     data object Authenticator : NavigationDecision
     data object Blocked : NavigationDecision
@@ -42,7 +43,11 @@ class WebRoutePolicy(baseUrl: String) {
                     "/dark", "/light" -> NavigationDecision.Theme
                     else -> NavigationDecision.Blocked
                 }
-                "payment" -> if (uri.path == "/verify") NavigationDecision.VerifyPayment else NavigationDecision.Blocked
+                "payment" -> when (uri.path) {
+                    "/verify" -> NavigationDecision.VerifyPayment
+                    "/currency-updated" -> NavigationDecision.CurrencyUpdated
+                    else -> NavigationDecision.Blocked
+                }
                 else -> NavigationDecision.Blocked
             }
         }
@@ -71,7 +76,7 @@ class WebRoutePolicy(baseUrl: String) {
         val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return null
         if (uri.userInfo != null) return null
         val path = uri.rawPath.orEmpty().ifBlank { "/" }
-        val known = path in setOf("/", "/login", "/register", "/trial", "/changelog", "/select", "/language", "/finance", "/transfer", "/account", "/recharge", "/admin", "/tools") ||
+        val known = path in setOf("/", "/login", "/register", "/trial", "/changelog", "/download", "/status", "/select", "/language", "/finance", "/transfer", "/account", "/recharge", "/admin", "/tools") ||
             Regex("^/language/(english|japanese)$").matches(path) ||
             Regex("^/tools/[a-z0-9-]+$").matches(path) ||
             Regex("^/share/(text|file|clipboard|qr|room)/[A-Za-z0-9_-]+$").matches(path)

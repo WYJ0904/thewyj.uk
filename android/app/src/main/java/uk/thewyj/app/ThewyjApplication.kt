@@ -21,6 +21,7 @@ class ThewyjApplication : Application() {
         super.onCreate()
         AppGraph.initialize(this)
         scheduleSessionMaintenance()
+        uk.thewyj.app.task21.payment.PaymentSyncWorker.schedulePeriodic(this)
     }
 
     private fun scheduleSessionMaintenance() {

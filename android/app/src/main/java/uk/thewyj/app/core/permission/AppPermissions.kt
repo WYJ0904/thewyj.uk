@@ -90,6 +90,19 @@ object PermissionDecisions {
         else -> "无障碍已开启、服务待连接"
     }
 
+    fun accessibilityRecognitionStatus(
+        granted: Boolean,
+        phase: uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.RecognitionPhase,
+    ): String = when (if (!granted) uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.RecognitionPhase.UNGRANTED else phase) {
+        uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.RecognitionPhase.UNGRANTED -> "未授权"
+        uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.RecognitionPhase.GRANTED_DISCONNECTED -> "已授权但服务未连接"
+        uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.RecognitionPhase.CONNECTED -> "服务已连接"
+        uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.RecognitionPhase.RECOGNIZING -> "正在识别"
+        uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.RecognitionPhase.RECOGNITION_SUCCEEDED -> "识别成功"
+        uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.RecognitionPhase.NO_VALID_PAGE_OR_EVIDENCE -> "无有效支付页面或缺少必要证据"
+        uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.RecognitionPhase.RUNTIME_ERROR -> "真实运行异常"
+    }
+
     /**
      * Android 13+ blocks accessibility for apps installed outside a store until
      * the user allows restricted settings. We can only detect the sideload

@@ -9,6 +9,7 @@ import java.util.Currency
 /** Currency and amount roles only; completion, source privacy and identity gates stay separate. */
 object CurrencyDecision {
     private val referenceMetadata = Regex("(?:交易单号|交易單號|交易号|交易號|订单号|訂單號|授权号|授權號|(?:transaction|order|authorization)\\s+(?:id|reference))\\s*[:：]?\\s*[A-Za-z0-9][A-Za-z0-9_-]{0,79}", RegexOption.IGNORE_CASE)
+    private val nonMoneyMeta = Regex("(?:尾号|尾號|末位|卡号|卡號|账号|賬號|账户|賬戶)\\s*[0-9*]{2,8}|(?<![0-9])[0-9]{1,2}[:：][0-9]{2}(?:[:：][0-9]{2})?(?![0-9])|[0-9]{2,4}年[0-9]{1,2}(?:月(?:[0-9]{1,2}日?)?)?|[0-9]{2,4}[/-][0-9]{1,2}(?:[/-][0-9]{1,2})?|[0-9]{2,4}\\.[0-9]{1,2}\\.[0-9]{1,2}|[0-9]{1,2}月[0-9]{1,2}日|[0-9]+(?:\\.[0-9]+)?\\s*%")
     private fun hasUnitEvidence(text: String, marker: String): Boolean = Regex(
         "(?:$marker)\\s*[:：]?\\s*[0-9]|[0-9][0-9.,]*\\s*(?:$marker)|(?:币种|幣種|currency)\\s*[:：]?\\s*(?:$marker)(?![A-Za-z])",
         RegexOption.IGNORE_CASE).containsMatchIn(text)
@@ -88,7 +89,8 @@ object CurrencyDecision {
         val marker = when (unit) { "CNY" -> "CNY|RMB|人民币|人民幣|元|[¥￥]"; "USD" -> "USD|US\\$|\\$"; "HKD" -> "HKD|HK\\$|\\$"; "EUR" -> "EUR|€"; "GBP" -> "GBP|£"; else -> "JPY|JP[¥￥]|日元|円|[¥￥]" }
         val found = listOf(Regex("(?:$marker)\\s*$number", RegexOption.IGNORE_CASE), Regex("$number\\s*(?:$marker)", RegexOption.IGNORE_CASE))
             .flatMap { pattern -> pattern.findAll(moneyText).map { it.groupValues[1] }.toList() }
-        val candidates = (if (found.isEmpty() && cues.isEmpty() && defaultCurrency != null && !Regex("-[0-9]").containsMatchIn(moneyText)) Regex(number).findAll(moneyText).map { it.groupValues[1] }.toList() else found)
+        val bareText = nonMoneyMeta.replace(moneyText, " ")
+        val candidates = (if (found.isEmpty() && cues.isEmpty() && defaultCurrency != null && !Regex("-[0-9]").containsMatchIn(bareText)) Regex(number).findAll(bareText).map { it.groupValues[1] }.toList() else found)
             .mapNotNull { runCatching { CurrencyMoney.parse(it, unit) }.getOrNull() }.filter { it > 0 }.distinct()
         val amount = roles?.amount ?: candidates.singleOrNull() ?: return review("currency_amount_unproven")
         val fromDefault = roles == null && cues.isEmpty() && defaultCurrency != null

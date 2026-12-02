@@ -87,7 +87,16 @@ class CurrencyHookParityTest {
             assertEquals(records.first.amountMinor, records.second.amountMinor)
             assertEquals(records.first.direction, records.second.direction)
             assertEquals(records.first.identityReviewReason, records.second.identityReviewReason)
-            assertTrue(injected.localBookings(owner).isEmpty())
+            assertEquals(1, injected.localBookings(owner).size)
+            val secondaryProfile = input().copy(
+                paymentEventId = "synthetic-currency-parity-secondary-profile",
+                notificationKey = "synthetic-currency-parity-secondary",
+                sourceUid = 10_999_000,
+            )
+            substitutedHook.onCapture(owner, secondaryProfile, "微信", secondaryProfile.paymentEventId)
+            val secondaryRecord = injected.recognitionByUploadEvent(owner, secondaryProfile.paymentEventId)!!
+            assertEquals("identity_unproven_notification", secondaryRecord.identityReviewReason)
+            assertEquals(1, injected.localBookings(owner).size)
         } finally { worker.shutdownNow(); db.close() }
     }
 }

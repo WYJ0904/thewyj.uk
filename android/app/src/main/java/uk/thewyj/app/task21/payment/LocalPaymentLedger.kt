@@ -19,8 +19,9 @@ object LocalPaymentLedger {
         val store = RoomPaymentRecognitionStore(database)
         val archive = RoomNotificationStore(database)
         var changed = false
-        val ignored = CanonicalPendingCache(context, accountId).read()?.records.orEmpty()
-            .filter { it.state in setOf("ignored", "rejected", "superseded", "expired") }.flatMap { it.eventIds }.toSet()
+        val cacheStore = CanonicalPendingCache(context, accountId)
+        val ignored = cacheStore.closedIds() + cacheStore.read()?.records.orEmpty()
+            .filter { it.state in setOf("ignored", "rejected", "superseded", "expired", "deleted") }.flatMap { it.eventIds }.toSet()
         for (record in database.paymentDao().unbookedRecognitions(accountId).map { it.toModel() }) {
             val exact = archive.structuredEventIdsForRecognition(accountId, record.sourceEventId).distinct()
             // Never guess between multiple archived events. Existing upload identity
@@ -112,6 +113,125 @@ object LocalPaymentLedger {
                 occurredAtMs = booking.occurredAtMs, receivedAtMs = booking.occurredAtMs,
             )
             queue.enqueue(booking.eventId, StructuredEventJson.ingestPayload("1", deviceId, booking.eventId, event))
+        }
+        val cache = CanonicalPendingCache(context, accountId).read()
+        val cacheCompletePendingIds = cache?.records.orEmpty()
+            .filter { it.state == "pending" && it.amountMinor != null && it.amountMinor > 0L && it.direction.isNotBlank() }
+            .flatMap { it.eventIds + it.eventId }
+            .toSet()
+        val cacheAllPendingIds = cache?.records.orEmpty()
+            .filter { it.state == "pending" }
+            .flatMap { it.eventIds + it.eventId }
+            .toSet()
+        val queuedAfterBookings = queue.peekRequests().map { it.operationId }.toSet()
+        for (record in store.recognitionsByState(accountId, PaymentVerificationCenter.ATTENTION_STATES, 500)) {
+            enqueuePendingRecordForCloudSync(context, accountId, deviceId, database, store, archive, queue,
+                record, ignored, cacheCompletePendingIds, cacheAllPendingIds, queuedAfterBookings)
+        }
+    }
+
+    internal fun enqueuePendingRecordForCloudSync(
+        context: Context,
+        accountId: String,
+        deviceId: String,
+        database: NotificationDatabase,
+        store: PaymentRecognitionStoreContract,
+        archive: RoomNotificationStore,
+        queue: OfflineNotificationQueue,
+        record: PaymentRecognitionRecord,
+        ignoredIds: Set<String> = emptySet(),
+        cacheCompletePendingIds: Set<String> = emptySet(),
+        cacheAllPendingIds: Set<String> = emptySet(),
+        queuedOperationIds: Set<String> = queue.peekRequests().map { it.operationId }.toSet(),
+    ) {
+        if (record.state !in PaymentVerificationCenter.ATTENTION_STATES) return
+        if (store.localBooking(accountId, PaymentAutoBook.eventId(record)) != null) return
+        val exact = archive.structuredEventIdsForRecognition(accountId, record.sourceEventId).distinct()
+        if (exact.size > 1 && record.uploadEventId !in exact) return
+        val eventId = exact.singleOrNull() ?: record.uploadEventId.ifBlank { PaymentAutoBook.eventId(record) }
+        if (eventId.isBlank() || eventId in ignoredIds) return
+        if (eventId in queuedOperationIds || "hint:$eventId" in queuedOperationIds) return
+        if (record.uploadEventId.isBlank()) {
+            store.saveRecognition(record.copy(uploadEventId = eventId))
+        }
+        val candidate = store.candidateForRecognition(accountId, record.recognitionId)
+        val amountMinor = candidate?.effectiveAmountMinor ?: record.amountMinor
+        val directionStr = candidate?.effectiveDirection?.takeIf(String::isNotBlank) ?: record.direction
+        val merchant = candidate?.effectiveMerchant?.takeIf(String::isNotBlank) ?: record.merchant
+        val hasCompleteMoney = PaymentAutoBook.hasCompleteMoney(amountMinor, directionStr) &&
+            record.currency in uk.thewyj.app.finance.CurrencyMoney.digits
+        val alreadySyncedComplete = eventId in cacheCompletePendingIds && record.state != PaymentRecognitionState.ENRICHMENT_VERIFIED.name
+        val alreadySyncedIncomplete = !hasCompleteMoney && eventId in cacheAllPendingIds
+        if (alreadySyncedComplete || alreadySyncedIncomplete) return
+
+        val appLabel = PaymentAppLabels.resolve(context, record.sourcePackage)
+        val channel = record.paymentChannel.ifBlank {
+            when (record.sourcePackage) {
+                "com.tencent.mm" -> "wechat"
+                "com.eg.android.AlipayGphone" -> "alipay"
+                else -> "bank_card"
+            }
+        }
+        if (hasCompleteMoney && (record.financialPhase.isNotBlank() || record.identityReviewReason.isNotBlank() || record.completionConfirmed)) {
+            val settled = record.completionConfirmed && record.identityReviewReason.isBlank() &&
+                PaymentEventSafety.canSettle(record.financialPhase) && candidate?.hasEdits != true
+            val direction = runCatching { FinanceDirection.valueOf(directionStr) }.getOrDefault(FinanceDirection.EXPENSE)
+            val event = StructuredNotificationEvent(
+                eventId = eventId,
+                fingerprint = NotificationFingerprint.fingerprint(record.sourcePackage, eventId, directionStr, amountMinor!!.toString(), merchant),
+                sourcePackage = record.sourcePackage,
+                eventType = if (direction == FinanceDirection.REFUND) NotificationEventType.REFUND else NotificationEventType.TRANSACTION,
+                parserVersion = if (settled) "local-autobook-v2" else "local-pending-sync-v1",
+                parseStatus = if (settled) ParseStatus.PARSED else ParseStatus.CANDIDATE,
+                direction = direction,
+                amountMinor = amountMinor,
+                currency = record.currency,
+                amountExponent = uk.thewyj.app.finance.CurrencyRuntimePreferences.sourceExponent(context, accountId, record.sourceEventId, record.currency)
+                    ?: uk.thewyj.app.finance.CurrencyMoney.digits[record.currency],
+                paymentChannel = channel,
+                merchant = merchant,
+                counterparty = merchant,
+                confidence = candidate?.confidence?.coerceIn(0, 1000) ?: 0,
+                occurredAtMs = candidate?.effectiveOccurredAtMs ?: record.createdAtMs,
+                receivedAtMs = record.createdAtMs,
+                providerReference = record.providerReference,
+                lifecycleOperation = record.lifecycleOperation,
+                lifecycleRevision = record.lifecycleRevision,
+                financialPhase = record.financialPhase,
+                lifecycleReference = record.lifecycleReference,
+                referenceNamespace = record.referenceNamespace,
+                currencyEvidence = record.currencyEvidence,
+                identityReviewReason = record.identityReviewReason,
+                currencyReviewRequired = record.currencyReviewRequired,
+                currencyDecisionSource = record.currencyDecisionSource,
+            )
+            queue.enqueue(eventId, StructuredEventJson.ingestPayload("1", deviceId, eventId, event))
+        } else if (record.financialPhase.isBlank()) {
+            val reasons = listOfNotNull(
+                "local_pending_sync",
+                record.identityReviewReason.takeIf { it.isNotBlank() && Regex("^[a-z0-9][a-z0-9_.:-]{0,79}$").matches(it) },
+            ).distinct()
+            val payload = StructuredEventJson.hintPayload(
+                deviceId = deviceId,
+                sourceEventId = eventId,
+                sourceType = if (record.sourceType.equals("ACCESSIBILITY", ignoreCase = true) || candidate?.hasEdits == true || record.state == PaymentRecognitionState.ENRICHMENT_VERIFIED.name) "accessibility" else "notification",
+                sourcePackage = record.sourcePackage,
+                appLabel = appLabel,
+                amountMinor = amountMinor?.takeIf { it > 0L },
+                direction = directionStr.takeIf { it.isNotBlank() && it != "UNKNOWN" }.orEmpty(),
+                merchant = merchant,
+                currency = record.currency.ifBlank { "XXX" },
+                amountExponent = uk.thewyj.app.finance.CurrencyRuntimePreferences.sourceExponent(context, accountId, record.sourceEventId, record.currency),
+                currencyReviewRequired = record.currencyReviewRequired,
+                confidence = candidate?.confidence?.coerceIn(0, 1000) ?: 0,
+                recognitionStatus = if (amountMinor != null && amountMinor > 0L) "PAYMENT_LIKELY" else "INSUFFICIENT_INFORMATION",
+                reasons = reasons,
+                parserVersion = "payment-evidence-4",
+                providerReference = record.providerReference,
+                paymentChannel = channel,
+                occurredAtMs = candidate?.effectiveOccurredAtMs ?: record.createdAtMs,
+            )
+            queue.enqueueHint("hint:$eventId", payload)
         }
     }
 
