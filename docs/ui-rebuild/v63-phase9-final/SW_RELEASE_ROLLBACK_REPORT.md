@@ -4,7 +4,7 @@
 
 - **`ASSET_RELEASE`**：`20261201-aeris-p9-final-v1`（通过 `node scripts/update_asset_release.mjs 20261201-aeris-p9-final-v1` 统一更新 33 处引用，`brandAssetBytesChanged: false`）。
 - **Task 26 Publication 清单**（`npm run task27:publication`）：
-  - `publication_hash`: `47b3873b264c33b3b4f672486d84cbcf332cc84263fab57461a42f402ce0e684`
+  - `publication_hash`: `c2de0888aa552449f83897c8e39a1923404155e39999bf812800365b22c1fadd`
   - `integrity_entries`: `80`
   - `install_shell_total`: `89`
   - `prior_core_shell_preserved`: `true`

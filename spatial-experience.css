@@ -4269,7 +4269,11 @@ html[data-p07-ui="enabled"] #trialPage .trial-workbench {
 /* ==========================================================================
  * I05 Workspace Console Layer — 已登录工作区密度的唯一负责者；仅 P07 ON；零 !important
  * ========================================================================== */
-html:not([data-p07-ui="enabled"]) :is(.workspace-breadcrumb, .admin-kpi-strip, .admin-list-head, .v3-sidebar-tooltip) {
+html:not([data-p07-ui="enabled"]) :is(.workspace-breadcrumb, .admin-kpi-strip, .admin-list-head) {
+  display: none;
+}
+
+html:not([data-p07-ui="enabled"]) .v3-sidebar-tooltip {
   display: none;
 }
 

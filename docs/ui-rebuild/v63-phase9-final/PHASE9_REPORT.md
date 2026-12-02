@@ -7,10 +7,10 @@
 - **Stacked Draft PR**：以 `hydrogen/v63-phase8-admin-redesign` 为目标基分支（PR #190 之上叠层）。
 - **隔离 Hosted Preview**：
   - 项目：`thewyj-v63-p6p9-preview` · 分支别名：`v63-phase9`
-  - 线上访问地址：https://v63-phase9.thewyj-v63-p6p9-preview.pages.dev · 部署快照：https://f6849c68.thewyj-v63-p6p9-preview.pages.dev
+  - 线上访问地址：https://v63-phase9.thewyj-v63-p6p9-preview.pages.dev · 部署快照：https://9fb523b4.thewyj-v63-p6p9-preview.pages.dev
   - 绑定隔离 D1：`aeris-v63-p6p9-preview`（`a1550b63-acd2-42bb-9358-b44bedd88d68`，已应用 `0046_ds_grant_renewal.sql`，测试后账户数维持原 `7` 个） · 隔离 R2：`aeris-v63-p6p9-storage` · AI 禁用 / 外发邮件禁用
   - 保留别名状态：`v63-phase6` / `v63-phase7` / `v63-phase8` / `v63-phase9` 全部 `HTTP 200`
-  - `ASSET_RELEASE`：`20261201-aeris-p9-final-v1` · `publication_hash`：`47b3873b264c33b3b4f672486d84cbcf332cc84263fab57461a42f402ce0e684`
+  - `ASSET_RELEASE`：`20261201-aeris-p9-final-v1` · `publication_hash`：`c2de0888aa552449f83897c8e39a1923404155e39999bf812800365b22c1fadd`
 
 ## 2. Phase 9 核心改造摘要（最小必要原则）
 
