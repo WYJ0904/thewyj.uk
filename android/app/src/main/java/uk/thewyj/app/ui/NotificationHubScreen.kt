@@ -100,9 +100,7 @@ fun NotificationHubScreen(
     onOpenPaymentVerification: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val entitled = account.entitlements.contains("notification_archive_access") ||
-        account.entitlements.contains("all_features_access") ||
-        account.isAdmin
+    val entitled = account.hasEntitlement("notification_archive_access")
     if (!entitled) {
         NotificationEntitlementGate(modifier)
         return

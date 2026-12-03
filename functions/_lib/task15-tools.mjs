@@ -1,3 +1,4 @@
+import { hasAccountEntitlement } from "./task13-model.mjs";
 import { Task15Error, isoNow } from "./task15-model.mjs";
 
 const TOOL_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,79}$/u;
@@ -134,13 +135,8 @@ function validateWorkflowConfig(config, name) {
   return normalized;
 }
 
-function entitlementSet(account) {
-  return new Set(Array.isArray(account?.entitlements) ? account.entitlements : []);
-}
-
 export function requireToolEntitlement(account, entitlement = "tools_access") {
-  const entitlements = entitlementSet(account);
-  if (account?.is_super_admin || entitlements.has("all_features_access") || entitlements.has(entitlement)) return;
+  if (hasAccountEntitlement(account, entitlement)) return;
   throw new Task15Error(
     entitlement === "save_tool_config" ? "当前会员不包含云端配置保存" : "在线工具箱需要对应会员权限",
     403,

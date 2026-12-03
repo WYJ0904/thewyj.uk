@@ -1,4 +1,5 @@
 import { scanFileOrphans, cleanupStorageBudget } from './secure-file-cleanup.mjs';
+import { hasAccountEntitlement } from "./task13-model.mjs";
 import { accountMembershipState } from "./task13-service.mjs";
 import { fileAuditStatement, inspectFileBytes, readBoundedBytes, requireObjectKey, secureDownloadHeaders, fileSha256Hex } from './secure-file-policy.mjs';
 import {
@@ -121,7 +122,7 @@ function safeContentDisposition(fileName) {
 
 async function requireTemporaryEntitlement(db, account) {
   const membership = await accountMembershipState(db, account);
-  if (!account?.is_super_admin && !membership?.entitlements?.includes("temporary_share_access")) {
+  if (!hasAccountEntitlement({ ...account, ...membership }, "temporary_share_access")) {
     throw new Task14Error("当前会员不包含临时分享", 403, "membership_required");
   }
   return membership;

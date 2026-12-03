@@ -1,4 +1,5 @@
 import { featureFlags, sha256Hex } from "./cloudflare-foundation.mjs";
+import { checkAiCostPolicy, estimateAiTokensFromText, recordMeteredUsage } from "./task32-service.mjs";
 import {
   AI_CACHE_TTL_SECONDS,
   AI_GLOBAL_DAILY_LIMIT,
@@ -209,6 +210,11 @@ export async function runStructuredAi(context, options) {
     return { result: cached, cacheHit: true, model: TASK15_AI_MODEL };
   }
 
+  const budgetPolicy = await checkAiCostPolicy(context.env, { serviceKey: "workers_ai_task15" });
+  if (!budgetPolicy.allowed) {
+    throw new Task15Error(budgetPolicy.reason || "AI 已按月度预算策略暂停，规则评分仍可使用", 503, "ai_budget_throttled", true);
+  }
+
   const lease = await acquireLease(db, userHash);
   let userQuotaReserved = false;
   try {
@@ -227,12 +233,23 @@ export async function runStructuredAi(context, options) {
     const timeoutMs = options.timeoutMs === undefined
       ? AI_TIMEOUT_MS
       : Math.max(1, Math.min(AI_TIMEOUT_MS, Number(options.timeoutMs) || AI_TIMEOUT_MS));
-    const output = resultObject(await invokeWithRetry(context, () => context.env.AI.run(TASK15_AI_MODEL, {
+    const rawOutput = await invokeWithRetry(context, () => context.env.AI.run(TASK15_AI_MODEL, {
       messages: options.messages,
       max_tokens: Math.min(MAX_AI_OUTPUT_TOKENS, Number(options.maxTokens || MAX_AI_OUTPUT_TOKENS)),
       temperature: 0.1,
       response_format: { type: "json_schema", json_schema: options.schema },
-    }), timeoutMs));
+    }), timeoutMs);
+    const output = resultObject(rawOutput);
+    const inputTokens = Number(rawOutput?.usage?.prompt_tokens || 0) || estimateAiTokensFromText(options.messages);
+    const outputTokens = Number(rawOutput?.usage?.completion_tokens || 0) || estimateAiTokensFromText(output || rawOutput);
+    const waitUntil = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
+    await recordMeteredUsage(db, {
+      serviceKey: "workers_ai_task15",
+      modelOrOp: TASK15_AI_MODEL,
+      callCount: 1,
+      inputTokens,
+      outputTokens,
+    }, { waitUntil }).catch(() => undefined);
     if (!output || !options.validate(output)) {
       throw new Task15Error("AI 返回格式无效，请稍后重试", 503, "ai_schema_invalid", true);
     }

@@ -5,6 +5,7 @@ import { sessionStorageKey } from "./task12-crypto.mjs";
 import { downloadSessionTokenFromRequest } from "./task20-model.mjs";
 import { hashTemporaryPassword, verifyTemporaryPassword } from "./task14-crypto.mjs";
 import { accountMembershipState } from "./task13-service.mjs";
+import { hasAccountEntitlement } from "./task13-model.mjs";
 import {
   fileAuditStatement, inspectFileBytes, readBoundedBytes, requireObjectKey, fileSha256Hex,
   secureDownloadHeaders, isCanonicalObjectKey, HEADER_BYTES,
@@ -99,17 +100,11 @@ async function ownerContext(db, account, input = {}) {
   return { kind: "guest", ref: await guestOwnerRef(input.guest_id || "") };
 }
 
-async function entitlementSet(db, account) {
-  if (account?.is_super_admin) return new Set(["owner"]);
-  const membership = account?.id ? await accountMembershipState(db, account) : null;
-  return new Set(Array.isArray(membership?.entitlements) ? membership.entitlements : []);
-}
-
 export async function storageLimitBytes(db, account, guestId = "") {
   if (account?.is_super_admin) return OWNER_STORAGE_LIMIT_BYTES;
   if (!account?.id) return GUEST_STORAGE_LIMIT_BYTES;
-  const entitlements = await entitlementSet(db, account);
-  if (entitlements.has("temporary_share_access") || entitlements.has("all_features_access")) {
+  const membership = await accountMembershipState(db, account);
+  if (hasAccountEntitlement({ ...account, ...membership }, "temporary_share_access")) {
     return TOOLS_STORAGE_LIMIT_BYTES;
   }
   return FREE_STORAGE_LIMIT_BYTES;

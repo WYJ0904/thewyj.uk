@@ -1,4 +1,5 @@
 import { sha256Hex } from "./cloudflare-foundation.mjs";
+import { evaluateCostBudgetMetric } from "./task32-service.mjs";
 import {
   FINANCE_SYNC_STAGES,
   TASK31_BUILD,
@@ -403,6 +404,8 @@ export async function evaluateAlerts(env, { now = new Date(), triggerRecovery = 
 
     if (rule.domain === "d1_storage" && rule.metric === "error_count") {
       observed = probes.d1_storage.status === "operational" ? 0 : 1;
+    } else if (rule.domain === "cost_control" && rule.metric === "budget_utilization_pct") {
+      observed = await evaluateCostBudgetMetric(env);
     } else if (rule.domain === "finance_sync" && rule.metric === "backlog_events") {
       const backlog = await firstRow(
         db,

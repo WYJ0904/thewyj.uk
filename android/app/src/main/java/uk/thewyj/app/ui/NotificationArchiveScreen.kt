@@ -92,9 +92,7 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
             account = sessionProvider::currentAccount,
         )
     }
-    val entitled = account.isAdmin
-        || account.entitlements.contains("notification_archive_access")
-        || account.entitlements.contains("all_features_access")
+    val entitled = account.hasEntitlement("notification_archive_access")
 
     fun reload() {
         refreshKey += 1

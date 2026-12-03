@@ -1,5 +1,5 @@
 export const APP_VERSION = "2026-09-26-task24-canonical-review-r15";
-export const ASSET_RELEASE = "20261203-aeris-t31p0";
+export const ASSET_RELEASE = "20261203-aeris-t32p0";
 
 export const API_TIMEOUT_MS = 30000;
 export const AI_TIMEOUT_MS = 25000;

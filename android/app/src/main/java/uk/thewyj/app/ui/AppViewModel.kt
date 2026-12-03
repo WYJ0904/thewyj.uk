@@ -200,6 +200,7 @@ class AppViewModel : ViewModel() {
     fun select(destination: AppDestination) {
         mutableDestination.value = destination
         destination.route?.let(::requestRoute)
+        viewModelScope.launch { repository.syncAccountIfStale() }
     }
 
     fun openRoute(route: String) {
