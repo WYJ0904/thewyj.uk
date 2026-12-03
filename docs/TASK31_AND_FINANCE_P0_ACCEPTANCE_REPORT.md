@@ -1,131 +1,99 @@
-# Aeris V6.3 — P0 财务记账专项修复 & Task31 可观测性/状态页验收报告
+# Aeris V6.3 — P0 财务记账专项修复 & Task31 可观测性/状态页最终验收报告
 
 - **工作分支**: `hydrogen/task31-observability-finance-fix`（基线 `origin/main` `382adf6cd5bdb2ef2aaf930cda7a5033778bd834`）
-- **Asset Release**: `20261202-aeris-t31p0`（由 `20261201-aeris-p9-final-v1` 轮换，34 个前端文件，品牌资产零改动）
-- **基线保护**: Production D1/R2 未修改；旧工作树与 Android Stable `1.3.41/54` 未覆盖；`FINANCE_AI_ENABLED` 保持关闭
+- **PR #192**: `https://github.com/WYJ0904/thewyj.uk/pull/192`
+- **Asset Release**: `20261202-aeris-t31p0`（品牌资产字节未变更）
+- **历史发布约束核对**:
+  - 严格遵守 `AGENTS.md` 边界：旧 Android Hotfix 分支/工作树保持暂停与隔离，未混合合并；`FINANCE_AI_ENABLED` 保持关闭（`paused`）；Task 26 保持 `CLOSED_WITH_OWNER_WAIVER`；未触碰/覆盖真机现有 Android Stable `1.3.41/54`。
+  - 仅在所有者明确授权范围内执行 Task31 + Finance P0 PR #192 合并、Web Production 迁移部署与后续独立 Android `1.3.42 / 55` 签名发布。
 
 ---
 
-## 一、Part A：P0 财务记账故障根因与修复
+## 一、Part A：P0 财务记账专项修复根因与改动
 
 ### 1.1 基础通知记账与 CNY 默认币种失效
 
 - **已核实根因**:
-  1. `AndroidPaymentRecognitionHook.identityReviewReason()` 对所有缺少 `MessagingStyle` `messageIdentity` 且正文无单号的通知统一返回 `identity_unproven_notification`，导致主用户空间常见微信支付/支付宝/银行入账通知无法自动入账。
-  2. `AndroidPaymentRecognitionHook.outcomeFor()` 仅在 `flushDetailed()` 之后才受 60 秒节流限制异步拉取账户默认币种，冷启动/监听重启或 Web 端刚保存 `CNY` 后首条通知会回落为 `null`/`XXX`。
-  3. `CurrencyDecision.nonMoneyMeta` 中的日期正则 `[0-9]{2,4}[年/.-][0-9]{1,2}(?:[月/.-][0-9]{1,2}日?)?` 将带小数点的裸金额（如银行通知 `"消费已扣款34.50"` 中的 `34.50`）误判为日期并清除，导致退化为 `currency_amount_unproven`。
+  1. `AndroidPaymentRecognitionHook.identityReviewReason()` 对缺少 `MessagingStyle` `messageIdentity` 且正文无单号的主用户空间通知返回 `identity_unproven_notification`，阻断常规微信支付/支付宝/银行入账通知自动记账。
+  2. `AndroidPaymentRecognitionHook.outcomeFor()` 仅在 `flushDetailed()` 之后受 60 秒节流限制异步刷新账户默认币种，冷启动或 Web 刚保存 `CNY` 后首条通知易落空。
+  3. `CurrencyDecision.nonMoneyMeta` 点分日期正则错误匹配两段小数裸金额（如 `"消费已扣款34.50"` 中的 `34.50`），导致退化为 `currency_amount_unproven`。
 - **实际修复**:
-  - `android/app/src/main/java/uk/thewyj/app/task21/payment/AndroidPaymentRecognitionHook.kt`: 仅对非主用户空间（`sourceUid`）或非已知支付应用/短信维持身份复核；主空间已知支付应用与银行通知允许基于明确完成证据自动入账。解析前若未缓存修订版本（`CurrencyRuntimePreferences.hasRevision()`），同步预热默认币种并支持 `force` 强制刷新。
-  - `android/app/src/main/java/uk/thewyj/app/finance/CurrencyDecision.kt` & `CurrencyReferenceRepository.kt`: 修复 `nonMoneyMeta` 将点分日期限定为三段 `[0-9]{2,4}\.[0-9]{1,2}\.[0-9]{1,2}`，彻底保留 `34.50` 等小数金额，同时保持日期/卡号/时间/多金额歧义拦截。
-  - `android/app/src/main/java/uk/thewyj/app/task21/ThewyjNotificationListenerService.kt`、`MainActivity.kt`、`WebRoutePolicy.kt`、`ThewyjWebView.kt`、`js/finance/app.js`: 增加监听器重连与同步前强制币种刷新，新增 `thewyj://payment/currency-updated` 桥接路由确保 Web 保存默认币种后即时同步到 Android 缓存。
+  - `android/app/src/main/java/uk/thewyj/app/task21/payment/AndroidPaymentRecognitionHook.kt`: 保持非主用户空间（`sourceUid`）与非可信包名校验；主空间已知支付应用与银行通知基于明确完成证据自动入账；冷启动或缺失修订版本时预热/强制刷新默认币种。
+  - `android/app/src/main/java/uk/thewyj/app/finance/CurrencyDecision.kt` & `CurrencyReferenceRepository.kt`: 点分日期正则限定三段 `[0-9]{2,4}\.[0-9]{1,2}\.[0-9]{1,2}`，保留 `34.50` 等小数金额并维持日期/卡号/时间/多金额歧义拦截及外币显式保护。
+  - `ThewyjNotificationListenerService.kt`、`MainActivity.kt`、`WebRoutePolicy.kt`、`ThewyjWebView.kt`、`js/finance/app.js`: 新增监听重连刷新与 `thewyj://payment/currency-updated` 桥接。
 
 ### 1.2 Android 无障碍服务已授权但识别失效
 
 - **已核实根因**:
-  1. `ThewyjPaymentAccessibilityService.onAccessibilityEvent()` 对每次 `TYPE_WINDOW_CONTENT_CHANGED` 无条件调用 `pageEvidenceEpoch.invalidate()`，持续打断节点树解析与 MLKit OCR，并迅速耗尽 Room `PaymentPersistedScanBudget` 8 次扫描配额。
-  2. `ThewyjPaymentAccessibilityService.apply()` 在微信缺失 `providerReference`（`sourceInstanceUncertain = true`）场景下，对已生效的 `EnrichmentOutcome.Applied` 仍继续重试直至超时报错。
-  3. 缺少精细状态模型与瞬态系统浮层（`rootInActiveWindow` 短暂切换）容错，导致界面长期误显示需重新授权。
+  1. `ThewyjPaymentAccessibilityService.onAccessibilityEvent()` 对每次 `TYPE_WINDOW_CONTENT_CHANGED` 无条件失效 `pageEvidenceEpoch`，不断打断节点解析/OCR 并耗尽 `PaymentPersistedScanBudget` 8 次配额。
+  2. 微信缺少 `providerReference` 时对已生效的 `EnrichmentOutcome.Applied` 仍继续重试直至超时。
+  3. 缺少 7 态识别模型与瞬态系统浮层回退。
 - **实际修复**:
-  - `android/app/src/main/java/uk/thewyj/app/task21/payment/PaymentAccessibilityStatus.kt`: 新增显式 7 态识别模型 `RecognitionPhase`（`UNAUTHORIZED`、`AUTHORIZED_DISCONNECTED`、`CONNECTED_IDLE`、`RECOGNIZING`、`RECOGNITION_SUCCEEDED`、`NO_EVIDENCE_OR_NOT_PAYMENT`、`RUNTIME_ERROR`）。
-  - `android/app/src/main/java/uk/thewyj/app/task21/payment/ThewyjPaymentAccessibilityService.kt`: 仅在窗口切换（`TYPE_WINDOW_STATE_CHANGED` / `TYPE_WINDOWS_CHANGED`）时失效证据代际；`EnrichmentOutcome.Applied` 立即收敛；通过 `paymentWindow()` 在系统浮层下回退到已知支付包窗口；严格保留已有包范围与 `ticket` 门禁，未扩大任何采集范围。
-  - `android/app/src/main/java/uk/thewyj/app/core/permission/AppPermissions.kt`、`PermissionCenter.kt`、`PermissionCenterScreen.kt`、`ThewyjApp.kt`: 依据 7 态区分“已授权但未连接/断连恢复”与“未授权”，已授权时不重复提示重新授权。
+  - `PaymentAccessibilityStatus.kt`、`ThewyjPaymentAccessibilityService.kt`、`AppPermissions.kt`、`PermissionCenter.kt`、`PermissionCenterScreen.kt`、`ThewyjApp.kt`: 新增 7 态 `RecognitionPhase`，仅窗口切换失效证据代际，`EnrichmentOutcome.Applied` 立即收敛，已授权不重复催促授权，严格保留既有包范围与扫描门禁。
 
-### 1.3 所有财务记录（含待核实）云同步与历史补传
+### 1.3 所有财务记录（含待核实）云同步、历史补传与 Worker 阻塞修复
 
 - **已核实根因**:
-  1. `NotificationCaptureCoordinator.onNotification()` 在存在 `identityReviewReason`（如 `currency_review_required`）时跳过 `enqueuePendingHint()`，导致待核实记录只停留在本地 `UNPARSED`/Room 队列。
-  2. `PaymentHintSync.publishEnrichment()` 遇到非空 `identityReviewReason` 直接放弃上传，且 `sync()` 仅补推 `ENRICHMENT_VERIFIED`，阻止了 `FINANCE_PENDING_CONFIRMATION` 上传云端。
-  3. `functions/_lib/task21-hints.mjs` 在初始上传 `"XXX"` 币种随后解析为 `"CNY"` 时抛出 `409 currency_evidence_conflict`，阻碍状态升级。
-  4. `LocalPaymentLedger.recover()` 只扫描已入账表，未扫描 `ATTENTION_STATES` 待核实记录，且未校验 `CanonicalPendingCache.closedIds()` 墓碑集合。
+  1. `NotificationCaptureCoordinator.onNotification()` 与 `PaymentHintSync.publishEnrichment()` 遇到非空 `identityReviewReason` 跳过上传/补传，导致 `FINANCE_PENDING_CONFIRMATION` 滞留本机。
+  2. `functions/_lib/task21-hints.mjs` 在 `"XXX"` -> `"CNY"` 升级时返回 `409 currency_evidence_conflict`。
+  3. `LocalPaymentLedger.recover()` 未扫描 `ATTENTION_STATES` 且未校验 `CanonicalPendingCache.closedIds()`。
+  4. **真机实测新发现**: `OfflineNotificationQueue` 保留达 `MAX_UPLOAD_ATTEMPTS`（5 次）永久拒绝条目供 UI 展示，`PaymentSyncWorker` 直接统计总 `flush.pending` 导致在只剩永久拒绝项时无限 `Result.retry()`。
 - **实际修复**:
-  - `android/app/src/main/java/uk/thewyj/app/task21/NotificationCaptureCoordinator.kt` & `NotificationIngestClient.kt`: 非终态/待核实识别统一入 `OfflineNotificationQueue` `/api/notification/hints`，并在合并离线操作时用明确币种升级 `"XXX"`。
-  - `android/app/src/main/java/uk/thewyj/app/task21/payment/PaymentHintSync.kt` & `PaymentSyncWorker.kt` & `ThewyjApplication.kt`: 支持 `FINANCE_PENDING_CONFIRMATION` 候选与无障碍/OCR 补全记录增量上传；引入基于 `NetworkType.CONNECTED` 的 WorkManager 恢复任务（`PaymentSyncWorker`），断网重启联网后自动追赶补传。
-  - `android/app/src/main/java/uk/thewyj/app/task21/payment/CanonicalPendingCache.kt` & `LocalPaymentLedger.kt`: 在 `recover()` 中增加历史未同步待核实记录扫描与 `enqueuePendingRecordForCloudSync()`，先核对 `closedIds()` 墓碑防复活，不按金额/时间模糊合并。
-  - `android/app/src/main/java/uk/thewyj/app/ui/PaymentVerificationScreen.kt` & `NotificationHubScreen.kt`: 业务状态（待核实 / 已入账）与同步状态（已保存至本机，等待同步 / 已同步至云端 / 同步失败，等待重试）完全独立展示。
-  - `functions/_lib/task21-hints.mjs`: 允许 `"XXX"` 候选升级为确认币种，并在 `autoBookVerifiedHint()` 中显式阻断带复核原因记录误转正。
+  - `NotificationCaptureCoordinator.kt`、`NotificationIngestClient.kt`、`PaymentHintSync.kt`、`PaymentSyncWorker.kt`、`LocalPaymentLedger.kt`、`CanonicalPendingCache.kt`、`PaymentVerificationScreen.kt`、`NotificationHubScreen.kt`、`functions/_lib/task21-hints.mjs`: 实现待核实全量云同步、WorkManager 联网追赶、历史未同步补传与墓碑防复活、业务/同步状态分离展示，并在 `PaymentSyncWorker.shouldRetryFlush()` 中扣除 `flush.rejected.size` 避免永久拒绝条目导致无限重试。
 
 ---
 
 ## 二、Part B：Task31 可观测性、告警与公开 `/status` 状态页
 
-### 2.1 数据模型与迁移
-
-- `cloudflare/migrations/0047_task31_observability.sql`（纯增量 DDL）:
-  - `task31_metadata`: 架构版本与上次清理游标。
-  - `task31_telemetry_buckets`: 分钟级域/阶段聚合桶（`bucket_key` 主键 upsert，避免正常请求写放大）。
-  - `task31_telemetry_events`: 有界脱敏异常与阶段失败事件日志（`severity IN ('info','warn','error','critical')`，仅保存归一化错误码、脱敏路由模板与安全标量元数据）。
-  - `task31_alert_rules`: 预置 7 条 SLO 规则（API 5xx 错误率、财务云同步失败率、待核实/离线积压、D1 异常/慢探针、R2/文件中转错误率、Auth/SSO 异常激增、前端运行时错误）。
-  - `task31_alert_incidents`: 告警生命周期（`open` / `acknowledged` / `muted` / `resolved`）、冷却期与恢复消息关联。
-
-### 2.2 后端服务、隐私脱敏与告警去重
-
-- `functions/_lib/task31-model.mjs` & `task31-service.mjs` & `task31-api.mjs`:
-  - **严格脱敏口径**: 拒绝并剥离任何 `body`/`text`/`title`/`merchant`/`amount`/`cookie`/`token`/`secret`/`screenshot` 字段；正则擦除 `Bearer` token、邮箱、11–19 位长数字串（卡号/手机号）。
-  - **分段追踪**: 统一覆盖 `web_api`、`d1_storage`、`r2_storage`、`auth_sso`、`finance_sync`（7 细分阶段：`notification_capture`、`currency_resolve`、`accessibility_scan`、`local_persist`、`cloud_upload`、`cloud_receipt`、`cross_client_sync`）、`file_transfer`、`finance_ai`（正确反映 `paused` 门禁状态）、`frontend_runtime`、`android_client`。
-  - **真实探针**: 实时执行 D1 `sqlite_master` 核心表与延迟探针、R2 `WYJ_STORAGE` 绑定与读探针、`FINANCE_AI_ENABLED` 开关核验。
-  - **告警去重与恢复**: 冷却期内重复触发仅递增 `trigger_count`；首次触发写入仅限活跃管理员可见的 `admin_messages`（`single`/`multiple` 范围，绝不广播给普通用户）；指标回落低于阈值时自动关闭告警并发送 `[已恢复]` 通知。
-  - **保留清理**: `runRetentionCleanup()` 清理超出保留窗口（默认异常事件 14 天、分钟桶 30 天）的历史运维记录。
-  - **路由接入**: 在 `functions/api/[[path]].js` 接入 `GET /api/observability/public`、`POST /api/observability/client-events`、`GET /api/admin/observability/overview`、`POST /api/admin/observability/alerts/evaluate`、`POST /api/admin/observability/alerts/action`、`POST /api/admin/observability/retention/cleanup`（严格 `resolveTask12Account` + `isAdminAccount` RBAC 与 `SENSITIVE_ADMIN_ACTIONS` 审计）。
-
-### 2.3 前端 `/status` 状态页、后台诊断面板与客户端采集
-
-- `index.html`、`public-experience.css`、`js/core/router.js`、`android/.../WebRoutePolicy.kt`、`app.js`、`js/core/observability.js`、`js/admin/observability.js`:
-  - 新增公开 `/status` 路由及侧边栏入口，展示整体可用性、1 小时 SLO、7 个核心组件健康状态与公开活跃通告。
-  - 在 `#adminPanel` 新增「可观测诊断」页签（`#adminObservabilityTab`），支持时间窗口切换（1h / 24h / 7d）、财务同步 7 阶段分布表、告警确认/静默/手动恢复及日志保留清理触发。
-  - 安装 `installClientTelemetryReporter()` 捕获前端未捕获异常/Promise 拒绝（30s 去重与每分钟 12 条上限）并严格脱敏上报。
-  - Android 端新增 `FinanceTelemetry.kt` 异步非阻塞上报脱敏后的 `cross_client_sync` 阶段结果与 `queue_depth`。
+- **增量迁移 (`cloudflare/migrations/0047_task31_observability.sql`)**: 新增 `task31_metadata`、`task31_telemetry_buckets`、`task31_telemetry_events`、`task31_alert_rules`（7 条 SLO 规则）、`task31_alert_incidents`。
+- **隐私脱敏与分段追踪 (`functions/_lib/task31-model.mjs`, `task31-service.mjs`, `task31-api.mjs`)**: 剥离敏感字段（`body`/`text`/`title`/`merchant`/`amount`/`cookie`/`token`/`secret`/`screenshot`），擦除长数字串/邮箱/Token；覆盖财务同步 7 阶段与实时 D1/R2/`FINANCE_AI_ENABLED=paused` 探针。
+- **无人值守告警评价、委派管理员投递与 Cron 兜底**:
+  - 通过原子租约 `claimMetadataLease` + `scheduleUnattendedMaintenance` 在 `recordTelemetry`、`recordClientEvents`、`GET /api/observability/public` 中 via `waitUntil` 自动触发 `evaluateAlerts(..., { triggerRecovery: true })` 与 24h 保留清理。
+  - 复用 `cloudflare/task30-retention-worker.mjs` 与 `wrangler.task30-retention.jsonc`（`*/15 * * * *` 调度，不改动 Task30 原有隐私清理逻辑），确保零 HTTP 访问期间仍执行告警评估、恢复与日志保留清理。
+  - 修复 `dispatchAdminAlertMessage` 查询，通过 `LEFT JOIN task18_admin_roles` 同时投递给主管理员与委派管理员，严格限定仅活跃管理员可见，不向普通用户广播。
+- **前端与端上采集**: 公开 `/status` 页、管理员「可观测诊断」面板（`/admin` RBAC 保护）、前端去重异常上报及 Android `FinanceTelemetry.kt`。
 
 ---
 
-## 三、自动化验证与环境范围说明
+## 三、完整验收结论（严格区分实测通过与所有者豁免项）
 
-以下验证均在**本次最终代码修改后**实际执行并观察到完整通过结果：
+### 3.1 已完成并验证通过项（`PASS`）
 
-| 验证项 | 执行命令 / 范围 | 实际结果 | 环境类型 |
-| :--- | :--- | :--- | :--- |
-| Task31 D1/R2 可观测与告警测试 | `node local-backend/test_task31_observability_js.mjs` | **PASS**（6/6 组：公开脱敏摘要、管理员 RBAC、客户端上报脱敏、API 埋点、告警去重/恢复/通知隔离、保留清理） | 本地 Miniflare D1 + R2 |
-| Task21 Pending Hints | `node local-backend/test_task21_hints_js.mjs` | **PASS**（含 `"XXX"` -> `"CNY"` 币种升级与待核实收敛） | 本地 Miniflare D1 |
-| Task21 通知归档与账本收敛 | `npm run test:task21-notification` | **PASS** | 本地 Miniflare D1 |
-| Task21 会员与支付映射 | `npm run test:task21-payment` | **PASS** | 本地 Miniflare D1 |
-| Aeris State Consistency | `npm run test:aeris-state` | **PASS**（13/13 态一致性 + 候选状态 + 本地账本测试） | 本地 Node Test + Miniflare |
-| Task16 财务核心 | `npm run test:task16` | **PASS**（11 项 Miniflare/D1 + 9 项 Python 迁移单测） | 本地 Miniflare D1 + Python |
-| Task17 / Task18 / Task22 / Task25 / Task27 / Task30 / Task26 | 逐项串行执行 | **全部 PASS** | 本地 Miniflare D1 |
-| DS SSO Provider | `npm run test:ds-sso` | **PASS**（Worker 构建 + 29/29 用例通过） | 本地 Miniflare D1 |
-| 本地 Wrangler D1 迁移 | `npx wrangler d1 migrations apply WYJ_DB --local --config wrangler.local.jsonc --persist-to .wrangler/state` | **PASS**（`0001`–`0047` 全部应用成功） | 本地 Wrangler SQLite |
-| 静态构建与边界门禁 | `cf:check`、`check_js_module_graph.mjs`、`check_storage_contract.mjs`、`check_task15_cloud_only.mjs`、`stage_pages_deploy.mjs`、`test_stage_pages_deploy.mjs` | **全部 PASS**（69 模块/128 依赖无环、31 存储键族、209 云端路由、28/28 staging 安全检验） | 本地静态门禁 |
-| Android 全量单测 + Lint + 构建 | `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon` | **PASS**（**838 tests, 0 failures, 0 skipped**, 耗时 `3m40.92s`；含新增 `FinanceP0RepairRegressionTest` 3/3 通过） | Android Robolectric + Debug APK |
-| Headless 浏览器 UI E2E | 检查 `playwright` | **NOT_TESTED**（工作区 `node_modules` 未安装 `playwright`，未虚构浏览器测试结果） | — |
-| Samsung SM-S9360 (Android 16) 真机验收 | `adb devices -l` 检测到设备 `R5CY22MEHJN` 在线 | **NOT_TESTED**（遵循约束未擅自修改真机权限/数据/覆盖 Stable `1.3.41/54` 或发起真实支付） | 待后续授权集中真机联调 |
-| Production / Hosted Preview 远端发布 | 未执行远端迁移或 `pages deploy` | **NOT_RUN**（按基线约束保持远端环境零改动） | — |
+| 验证项 | 验证范围与观察输出 | 环境 |
+| :--- | :--- | :--- |
+| GitHub Native CI（Run `47031600796`, SHA `d7a28162e7d461fda44c4632f7ea18931e37ebaa`） | `Android unit, lint and APK`、`JavaScript and static site checks`、`Browser flow (application)`、`Cloud-only browser, canonical session and toolbox`、`Python syntax and unittest`（Ubuntu & Windows）、`Pages build and publish allowlist`、`Sensitive files and static naming`、`Cloudflare Pages` **全部 PASS** | GitHub Actions |
+| 本地后端 / Task31 / 浏览器 / 静态门禁 | `node local-backend/test_task31_observability_js.mjs`（8/8 组含无人值守 `waitUntil`、委派管理员投递、0 HTTP Cron 兜底）、`node local-backend/test_task31_browser_e2e_js.mjs`（4/4 Playwright `/status` + `/admin` RBAC + 移动端 + `/finance` 同步展示）、`npm run test:task30`（10/10）、`npm run cf:check`、`check_js_module_graph.mjs`（69 文件/126 依赖）、`check_task15_cloud_only.mjs`（209 路由）、`repository_audit.py`（2739 文件）**全部 PASS** | 本地 Miniflare D1/R2 + Chromium |
+| Android 单元回归、Lint 与 Room 迁移兼容 | `.\gradlew.bat :app:testDebugUnitTest :app:lintDebug --no-daemon`：**122 个测试套件、840 项单元测试（含 `CurrencyCloseoutHistoryTest` / `CurrencyLedgerMigrationTest` / `CurrencyReviewMigrationTest` Room Schema 14→18 升级测试及 `FinanceP0RepairRegressionTest`）0 失败、0 跳过；Lint BUILD SUCCESSFUL** | Robolectric + JDK 21 |
+| Hosted Preview 无人值守告警与恢复 | 部署 `https://bfebd2b4.thewyj-uk.pages.dev` 与 `thewyj-task30-retention-preview`（`*/15 * * * *`）；零手动 `/alerts/evaluate` 调用下，`POST /api/observability/client-events` 自动打开 `r2_storage_errors` 并投递至 `task18-preview-owner` 与 `t31_preview_admin`，清除误差后 `GET /api/observability/public` 自动收敛至 `overall_status = operational` | Cloudflare Preview (`wyj-cloud-preview`) |
+| Samsung SM-S9360 硬件 OCR 实测 | `PaymentOcrDeviceProbeTest` 调用手机端 `MlKitOcrEngine` 解析合成微信账单截图：**`OK (1 test)`（`0.321s`）**，输出 `amountMinor=2680 agreed=true confidence=820`，临时文件已清理 | SM-S9360 (`R5CY22MEHJN`, Android 16) |
+| Samsung SM-S9360 财务 P0 + 云同步 + WorkManager 闭环 | `Task31FinanceP0DeviceAcceptanceTest` 对接 `https://bfebd2b4.thewyj-uk.pages.dev`：**`OK (2 tests)`（`145.604s`）**，验证 7 状态模型、`PaymentPageEvidenceEpoch`、`USD <-> CNY` 同步、无单号微信 `¥34.00`、裸小数 `34.50`、外币 `USD 50.00` 保护、失败交易拦截、非主 UID 隔离、多源去重、真实 HTTPS 上传（8 项上传，5 笔入账验证）与零重复、Web 确认收敛、历史补传与墓碑防复活、断网 `503` 后 OS `WorkManager` 追赶成功（`workerCatchup=synced`）、多账号隔离、Task31 Android 遥测上报与零 PII 泄漏（`PII_LEAKS: []`） | SM-S9360 + `wyj-cloud-preview` |
+| WebView `/status` 与 `/finance` 初始真机检视 | 通过 `uk.thewyj.app.debug` WebView CDP（`https://7f0dcdc2.thewyj-uk.pages.dev` 基线）验证 `/status`（8 张组件卡片、`sw=384, iw=384` 无横向溢出）与 `/finance`（`展示币种：CNY`、`0 项本地修改正在同步`）正常渲染 | SM-S9360 Android WebView |
 
----
+### 3.2 所有者明确豁免项（`NOT_TESTED / WAIVED_BY_OWNER`）
 
-## 四、Samsung Galaxy S25+（SM-S9360、Android 16）集中真机验收清单
+以下真机手工场景由项目所有者于 2026-12-03 明确确认跳过，**不计为 PASS**：
 
-后续授权安装隔离测试包并连接测试账户 + 隔离 Preview 数据库后，建议按下列步骤逐一验收：
-
-1. **基础通知与 CNY 币种识别**: 在 Web `/finance` 设置默认币种 `CNY`，验证 Android 端即时刷新且微信支付/银行通知（含无单号、带时间/尾号、裸数字 `"34.50"`）自动入账 `CNY`，明确外币（如 `USD 50.00`）不被 `CNY` 覆盖；失败/未完成通知（如 `"付款失败 ¥88.00"`）不自动入账。
-2. **无障碍 7 态识别与断连恢复**: 开启无障碍授权，确认权限中心不再反复提示授权；停用/重连服务后分别核对「已授权但服务未连接」与「服务已连接」准确展示；打开微信支付/支付宝账单完成页确认 OCR/无障碍识别与单笔去重。
-3. **待核实记录全面云同步与跨端收敛**: 断网制造带待核实/已入账记录 -> 重启联网后确认 `PaymentSyncWorker` 自动补传 -> 在 Web `/finance` 查询到同一待核实记录 -> Web 确认后验证 Android 端收敛 -> Android 端忽略后验证不会被旧设备重复复活，且历史遗留本机未同步待核实记录安全补传。
-4. **Task31 监控与 `/status`**: 在隔离 Preview 打开 `/status` 核对组件状态；用管理员账号打开 `/admin` ->「可观测诊断」核对 7 个财务同步阶段指标；用普通账号请求 `/api/admin/observability/overview` 确认返回 `403`。
+- **真实微信 / 支付宝客户端已支付账单详情页识别**: `NOT_TESTED / WAIVED_BY_OWNER`（未连接真实支付 App 界面抓取节点或实景截图；真实界面排版依赖离线单测及上述 SM-S9360 合成账单 MlKit 硬件探测）。
+- **真机系统「受限设置 → 无障碍服务」手工开启与断连/重连操作**: `NOT_TESTED / WAIVED_BY_OWNER`（7 态模型、`PermissionCenter` 状态读取及 `PaymentPageEvidenceEpoch` 已在 SM-S9360 通过，系统无障碍手工开关未实操）。
+- **`bfebd2b4` 更新包 WebView CDP 二次复核**: `NOT_TESTED / WAIVED_BY_OWNER`（`MainActivity` WebView 检视在 `7f0dcdc2` 完成，`bfebd2b4` 仅通过端到端 Android 单元测试与 Hosted Preview Playwright 复验）。
+- **真机覆盖安装现有 Stable `1.3.41/54` 的手工升级体验**: `NOT_TESTED / WAIVED_BY_OWNER`（签名证书 SHA-256 连续性与 Room 14→18 自动迁移已通过自动化校验，未向手机覆盖安装或改动现有 Stable）。
 
 ---
 
-## 五、独立回滚方案
+## 四、独立回滚方案
 
-- **Part A（财务 P0 修复）独立回滚**:
-  - 仅回退 Part A 修改的 Kotlin 文件（`AndroidPaymentRecognitionHook.kt`、`CurrencyDecision.kt`、`CurrencyReferenceRepository.kt`、`ThewyjPaymentAccessibilityService.kt`、`PaymentAccessibilityStatus.kt`、`NotificationCaptureCoordinator.kt`、`NotificationIngestClient.kt`、`PaymentHintSync.kt`、`PaymentSyncWorker.kt`、`LocalPaymentLedger.kt`、`CanonicalPendingCache.kt`、`MainActivity.kt`、`ThewyjApplication.kt`、`ThewyjNotificationListenerService.kt`、`AppPermissions.kt`、`PermissionCenter.kt`、`PermissionCenterScreen.kt`、`PaymentVerificationScreen.kt`、`NotificationHubScreen.kt`、`ThewyjApp.kt`、`ThewyjWebView.kt`、`WebRoutePolicy.kt`）与 `functions/_lib/task21-hints.mjs`、`js/finance/app.js` 即可完整还原 Part A，不影响 `0047_task31_observability.sql` 及 `/status` 监控能力。
-- **Part B（Task31 可观测性与状态页）独立回滚**:
-  - 移除 `functions/api/[[path]].js` 中的 `handleTask31Request` 与 `recordApiRequestTelemetry` 调用，还原 `index.html`、`app.js`、`public-experience.css`、`js/core/router.js`、`WebRoutePolicy.kt`、`PaymentHintSync.kt` 中 `FinanceTelemetry` 调用，并停用 `task31_alert_rules`（`UPDATE task31_alert_rules SET enabled = 0`）。`0047_task31_observability.sql` 为纯增量新表，无需破坏性删表即可零风险停用，完全不影响 Part A 财务修复。
+1. **Production Web Pages 回滚**:
+   - 部署前正式线上 Pages 部署 ID 为 `98bfb7d9-844d-4167-a503-88fd4a5b3b92`（`382adf6`）。如需紧急回退前端/Functions，可在 Cloudflare Pages 控制台或 Wrangler 将 `98bfb7d9-844d-4167-a503-88fd4a5b3b92` 设为当前 Production 部署。
+2. **Production Cron Worker (`thewyj-task30-retention-production`) 回滚**:
+   - 部署前 Production Cron Worker 版本 ID 为 `8062ea5e-ea50-46d0-bd28-b2557c1ceb3d`（`2026-11-18T10:14:56.295Z`）。回滚该版本或还原 `cloudflare/task30-retention-worker.mjs` 与 `wrangler.task30-retention.jsonc` 即可恢复原 Task30 单一清理逻辑。
+3. **Production D1 (`wyj-cloud-production`) 迁移与数据安全边界**:
+   - `0047_task31_observability.sql` 为纯增量 DDL，仅创建 `task31_*` 新表，不修改任何业务/财务/账户旧表；部署前已记录 Time Travel 书签 `00002027-0000009a-00005136-052d44db4262bbb5a985419122964721`（`2026-12-03T08:05:25Z`）。严禁为回滚 Task31 对生产库执行破坏性全库回档或删表；仅需 `UPDATE task31_alert_rules SET enabled = 0` 并回退 Pages/Cron 部署即可无损隔离 Task31，保留业务写入与 Part A 财务修复。
+4. **Part A（财务 P0 修复）与 Android 版本回滚**:
+   - 若仅 Part A 出现异常，可独立回退 `task21`/`finance` 修复文件及 `functions/_lib/task21-hints.mjs`；R2 上既有的 `app/android/thewyj-android-1.3.41.apk`（`dec1a789ca082ff8848cf5e0d21f8f4e5e99d66fdaf7367eb9f62a9a1f7accfa`）保持不可变留存，随时可将 `wrangler.jsonc` / `release-metadata.json` 指针切回，但禁止对已升级设备执行降级安装。
 
 ---
 
-## 六、资源与进程清理记录（Aeris Resource Guard）
+## 五、资源与后台进程清理记录（Aeris Resource Guard）
 
-- **重型任务清单（严格串行执行，零并发重叠）**:
-  1. Android Gradle 定向单测 (`:app:testDebugUnitTest --tests ...`) -> 完成并退出
-  2. 13 项 Node/Miniflare 后端回归链 (`task-836`，串行顺序执行) -> 完成并退出
-  3. Wrangler 本地 D1 迁移 (`npx wrangler d1 migrations apply ... --local`) -> 完成并退出
-  4. `npm run test:task26` 回归套件 (`task-872`) -> 完成并退出
-  5. Android Gradle 全量构建与测试 (`:app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon`) -> 完成并退出
-- **后台进程清理**: 会话内所有命令均使用 `--no-daemon` 或自清理 `mf.dispose()`；调用 `adb kill-server` 清理端口 `5037` 上临时启动的 ADB 守护进程，且 `manage_task list` 确认无遗留后台任务。
+- **执行模式**: 所有 Gradle 编译/单测/APK 构建、Miniflare D1/R2 套件、Playwright 浏览器测试、Cloudflare `wrangler` 远端部署与 ADB 硬件测试均**严格串行执行**，无重型并发重叠。
+- **数据与环境清理**: 真机实测产生的 Preview 合成财务流水与钻演告警已清理；无后台常驻子进程或未关闭调试守护留存；未编造任何未测量的 CPU/内存占用数值。
