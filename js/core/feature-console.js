@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from './motion.js?release=20261202-aeris-t31p0';
+import { setControlFeedbackState } from './motion.js?release=20261203-aeris-t31p0';
 
 export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures, document = globalThis.document }) {
   const node = id => document.getElementById(id);

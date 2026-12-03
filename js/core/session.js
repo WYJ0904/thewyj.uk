@@ -1,4 +1,4 @@
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261202-aeris-t31p0";
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261203-aeris-t31p0";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
 export const ACCOUNT_CACHE_KEY = "wyjAccountCache";
