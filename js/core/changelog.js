@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261202-aeris-ds-erasure-v1";
+import { fetchWithTimeout } from "./api.js?release=20261203-aeris-ds-erasure-v2";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 

@@ -240,7 +240,7 @@ interface PaymentRecognitionHook {
      */
     fun outcomeFor(input: NotificationCaptureInput): PaymentIngestOutcome? = null
     fun outcomeFor(accountId: String, input: NotificationCaptureInput): PaymentIngestOutcome? = outcomeFor(input)
-    fun refreshCurrencyContext(accountId: String, sessionToken: String, transport: NotificationIngestTransport) {}
+    fun refreshCurrencyContext(accountId: String, sessionToken: String, transport: NotificationIngestTransport, force: Boolean = false) {}
     fun prepareIdentity(accountId: String, input: NotificationCaptureInput, payment: PaymentIngestOutcome): PaymentIngestOutcome = payment
 
     /**

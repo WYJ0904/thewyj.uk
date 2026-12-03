@@ -1,11 +1,12 @@
-import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261202-aeris-ds-erasure-v1";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261202-aeris-ds-erasure-v1";
-import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261202-aeris-ds-erasure-v1";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261202-aeris-ds-erasure-v1";
-import { formatFinanceMoney } from "./format.js?release=20261202-aeris-ds-erasure-v1";
-import { createParkedRows } from "../core/parked-rows.js?release=20261202-aeris-ds-erasure-v1";
-import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261202-aeris-ds-erasure-v1";
-export { formatFinanceMoney } from "./format.js?release=20261202-aeris-ds-erasure-v1";
+import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261203-aeris-ds-erasure-v2";
+import { queueNativeBridgeNavigation } from "../core/session.js?release=20261203-aeris-ds-erasure-v2";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261203-aeris-ds-erasure-v2";
+import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261203-aeris-ds-erasure-v2";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261203-aeris-ds-erasure-v2";
+import { formatFinanceMoney } from "./format.js?release=20261203-aeris-ds-erasure-v2";
+import { createParkedRows } from "../core/parked-rows.js?release=20261203-aeris-ds-erasure-v2";
+import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261203-aeris-ds-erasure-v2";
+export { formatFinanceMoney } from "./format.js?release=20261203-aeris-ds-erasure-v2";
 // Authorization holds/releases are lifecycle controls, never real spending.
 const AUTHORIZATION_CONTROL_STATES = new Set(["pending_authorization", "authorization_release", "authorization_expired"]);
 const AUTHORIZATION_CONTROL_DIRECTIONS = new Set(["authorization_release", "authorization_expired"]);
@@ -669,6 +670,7 @@ export function createFinanceController({
       const data = await api("/api/finance/currencies", { revision: currencyPrefs.revision, [field]: value }, { controller: owner.controller });
       requireOwner(owner);
       applyCurrencyPrefs(data?.preferences, owner.accountId);
+      queueNativeBridgeNavigation("thewyj://payment/currency-updated");
       setCurrencyMessage(field === "default_currency" && value
         ? `已保存。未标明币种的通知将暂按 ${value} 记录，并保留“默认币种待复核”标记。`
         : "币种设置已保存。", "success");

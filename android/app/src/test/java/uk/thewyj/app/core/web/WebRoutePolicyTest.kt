@@ -62,6 +62,8 @@ class WebRoutePolicyTest {
     fun financeVerificationUsesOnlyTheNamedNativeRoute() {
         assertEquals(NavigationDecision.VerifyPayment,
             policy.decide("thewyj://payment/verify?event_id=event-1"))
+        assertEquals(NavigationDecision.CurrencyUpdated,
+            policy.decide("thewyj://payment/currency-updated"))
         assertEquals(NavigationDecision.Blocked, policy.decide("thewyj://payment/other?event_id=event-1"))
     }
 

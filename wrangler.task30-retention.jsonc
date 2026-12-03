@@ -20,7 +20,7 @@
         "AERIS_DS_SSO_CLIENT_ID": "ds-task05-preview"
       },
       "triggers": {
-        "crons": ["53 * * * *"]
+        "crons": ["*/15 * * * *"]
       },
       "d1_databases": [
         {
@@ -45,7 +45,7 @@
         "AERIS_DS_SSO_CLIENT_ID": "ds-production-v1"
       },
       "triggers": {
-        "crons": ["11 * * * *"]
+        "crons": ["*/15 * * * *"]
       },
       "d1_databases": [
         {

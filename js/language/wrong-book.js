@@ -4,8 +4,8 @@ import {
   sanitizeAccepted,
   sanitizeStoredRubric,
   wordMatchesLanguage,
-} from "./quiz.js?release=20261202-aeris-ds-erasure-v1";
-import { sanitizeWrongReview, mergeWrongReview, mergeWrongCounts } from './wrong-review.js?release=20261202-aeris-ds-erasure-v1';
+} from "./quiz.js?release=20261203-aeris-ds-erasure-v2";
+import { sanitizeWrongReview, mergeWrongReview, mergeWrongCounts } from './wrong-review.js?release=20261203-aeris-ds-erasure-v2';
 
 export const MAX_WRONG_BOOK_ITEMS = 250;
 

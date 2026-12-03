@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from "./motion.js?release=20261202-aeris-ds-erasure-v1";
+import { setControlFeedbackState } from "./motion.js?release=20261203-aeris-ds-erasure-v2";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
 

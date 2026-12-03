@@ -374,16 +374,18 @@ private fun sourceLine(item: PaymentVerificationCenter.Item): String {
     return "$time · $merchant$edited"
 }
 
-private fun syncLine(item: PaymentVerificationCenter.Item): String? = if (item.canonicalIdentity.isNotBlank()) null else when (item.syncState) {
-    PaymentVerificationCenter.SyncState.SYNCED ->
-        if (item.financeTransactionId.isNotBlank()) "财务流水号 ${item.financeTransactionId.take(18)}…" else "已记录到财务"
-    PaymentVerificationCenter.SyncState.PENDING_SYNC -> "已保存在本机，等待同步到云端账本"
-    PaymentVerificationCenter.SyncState.SYNC_FAILED -> "云端同步失败，数据仍保留在本机，可点击「同步记账」重试"
-    PaymentVerificationCenter.SyncState.SYNC_REJECTED ->
-        "云端拒绝这笔记账${if (item.notice.isNotBlank()) "（${item.notice}）" else ""}，数据仍保留在本机"
-    PaymentVerificationCenter.SyncState.UNRESOLVED_REMOTE ->
-        "云端没有对应的待确认记录，已保留本机原始记录；请核对来源，不会自动重复记账"
-    PaymentVerificationCenter.SyncState.LOCAL_ONLY ->
-        "仅保存在本机，尚未与云端候选关联；旧记录需核对后再确认，不会自动丢弃"
-    PaymentVerificationCenter.SyncState.NONE -> null
+private fun syncLine(item: PaymentVerificationCenter.Item): String? = when {
+    item.canonicalIdentity.isNotBlank() && item.localEvidencePending -> "待核实 · 已保存至本机，等待同步"
+    item.canonicalIdentity.isNotBlank() -> "待核实 · 已同步至云端"
+    item.syncState == PaymentVerificationCenter.SyncState.SYNCED ->
+        if (item.financeTransactionId.isNotBlank()) "已入账 · 已同步至云端（流水 ${item.financeTransactionId.take(18)}…）" else "已入账 · 已同步至云端"
+    item.syncState == PaymentVerificationCenter.SyncState.PENDING_SYNC -> "已保存至本机，等待同步"
+    item.syncState == PaymentVerificationCenter.SyncState.SYNC_FAILED -> "同步失败，等待重试（已安全保留在本机）"
+    item.syncState == PaymentVerificationCenter.SyncState.SYNC_REJECTED ->
+        "云端拒绝这笔记账${if (item.notice.isNotBlank()) "（${item.notice}）" else ""}，同步失败，等待重试"
+    item.syncState == PaymentVerificationCenter.SyncState.UNRESOLVED_REMOTE ->
+        "待核实 · 已保存至本机，等待与云端对账"
+    item.syncState == PaymentVerificationCenter.SyncState.LOCAL_ONLY ->
+        "待核实 · 已保存至本机，等待同步"
+    else -> null
 }

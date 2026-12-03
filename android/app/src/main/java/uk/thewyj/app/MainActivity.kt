@@ -53,6 +53,11 @@ class MainActivity : ComponentActivity() {
             try {
                 runCatching {
                     val sessions = uk.thewyj.app.task21.NotificationSessionProvider(applicationContext)
+                    sessions.currentAccount()?.takeIf { it.financeEntitled && it.sessionToken.isNotBlank() }?.let { acc ->
+                        uk.thewyj.app.task21.payment.AndroidPaymentRecognitionHook.get(applicationContext)
+                            .refreshCurrencyContext(acc.accountId, acc.sessionToken,
+                                uk.thewyj.app.task21.HttpNotificationIngestTransport(BuildConfig.THEWYJ_BASE_URL), force = true)
+                    }
                     uk.thewyj.app.task21.NotificationCapturePipeline.create(applicationContext, sessions).flushDetailed()
                     uk.thewyj.app.task21.payment.PaymentHintSync(applicationContext).sync()
                     uk.thewyj.app.task21.payment.PaymentReviewSignals.publish()

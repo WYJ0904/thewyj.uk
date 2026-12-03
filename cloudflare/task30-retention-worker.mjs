@@ -1,5 +1,6 @@
 import { hasTask30, runPrivacyRetentionCleanup } from '../functions/_lib/task30-privacy-service.mjs';
 import { runAccountErasureOutbox } from '../functions/_lib/ds-account-erasure.mjs';
+import { maybeRunUnattendedMaintenance } from '../functions/_lib/task31-service.mjs';
 
 async function runRetention(env) {
   const environment = String(env?.WYJ_ENVIRONMENT || 'development');
@@ -45,7 +46,11 @@ async function runRetention(env) {
       }),
     );
   }
-  return { ok: true, cleanup };
+  const observability = await maybeRunUnattendedMaintenance(env, { evalIntervalSeconds: 60 }).catch(() => ({
+    evaluated: false,
+    cleanup: false,
+  }));
+  return { ok: true, cleanup, observability };
 }
 
 export default {

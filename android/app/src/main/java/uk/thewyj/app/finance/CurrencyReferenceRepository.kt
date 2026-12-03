@@ -141,6 +141,11 @@ class CurrencyReferenceRepository(private val database: CurrencyReferenceDatabas
 }
 object CurrencyRuntimePreferences {
     private const val FILE = "wyj-currency-context"
+    fun hasRevision(context: Context, account: String): Boolean = runCatching {
+        if (account.isBlank()) return false
+        val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        prefs.contains("$account:revision") && prefs.getLong("$account:revision", -1) in 0L..9_007_199_254_740_991L
+    }.getOrDefault(false)
     fun defaultCurrency(context: Context, account: String): String? = runCatching {
         if (account.isBlank()) return null
         val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
