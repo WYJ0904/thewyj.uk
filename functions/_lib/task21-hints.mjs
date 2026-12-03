@@ -221,6 +221,11 @@ async function autoBookVerifiedHint(db, account, deviceId, row) {
     }
   })();
   if (evidence.parser_version !== "payment-settled-4") return row;
+  if (!['CNY', 'USD', 'EUR', 'HKD', 'GBP', 'JPY'].includes(String(row.currency || ''))) return row;
+  const reasons = Array.isArray(evidence.reasons) ? evidence.reasons.map(String) : [];
+  if (reasons.some((reason) => reason.startsWith('identity_unproven_') || reason === 'source_instance_unverified' || reason === 'message_identity_ambiguous' || reason.startsWith('currency_') || reason.startsWith('lifecycle_'))) {
+    return row;
+  }
   const occurredAtMs = Number(evidence.occurred_at_ms) > 0
     ? Number(evidence.occurred_at_ms)
     : (Date.parse(String(row.created_at || "")) || Date.now());
@@ -508,7 +513,9 @@ export async function upsertNotificationHints(db, account, input, retryDepth = 0
     }
 
     const exact = await exactHintForEvent(db, account.id, sourceEventId);
-    if (exact && exact.currency !== currency) throw new Task21Error('原核实事件币种冲突，保留原始证据',409,'currency_evidence_conflict');
+    if (exact && exact.currency !== currency && !(exact.state === 'pending' && exact.currency === 'XXX' && currency !== 'XXX')) {
+      throw new Task21Error('原核实事件币种冲突，保留原始证据',409,'currency_evidence_conflict');
+    }
     const strong = await matchingHintByStrongEvidence(db, account.id, sourcePackage, paymentChannel,
       providerReference, lifecycleIdentity, amountMinor, direction, currency);
     let existing = exact || strong;
@@ -601,6 +608,7 @@ export async function upsertNotificationHints(db, account, input, retryDepth = 0
           previousEvidence.parser_version !== "payment-settled-4";
         const improved =
           proofImproved ||
+          (existing.currency === 'XXX' && currency !== 'XXX') ||
           (existing.amount_minor === null && amountMinor !== null) ||
           (existing.direction === null && direction !== null) ||
           (!String(existing.merchant || "") && Boolean(merchant)) ||
@@ -623,10 +631,14 @@ export async function upsertNotificationHints(db, account, input, retryDepth = 0
                  lifecycle_identity = CASE WHEN lifecycle_identity = '' THEN ?11 ELSE lifecycle_identity END,
                  payment_channel = CASE WHEN payment_channel = '' THEN ?12 ELSE payment_channel END,
                  app_label = CASE WHEN app_label = '' THEN ?13 ELSE app_label END,
+                 currency = CASE WHEN currency = 'XXX' AND ?15 != 'XXX' THEN ?15 ELSE currency END,
+                 currency_review_required = CASE WHEN currency = 'XXX' AND ?15 != 'XXX' THEN ?16 ELSE currency_review_required END,
+                 currency_decision_source = CASE WHEN currency = 'XXX' AND ?15 != 'XXX' THEN ?17 ELSE currency_decision_source END,
                  updated_at = ?9
             WHERE user_id = ?1 AND id = ?2 AND state = 'pending'`, [
             account.id, existing.id, amountMinor, direction, merchant, confidence,
              mergedStatus, mergedEvidence, now, providerReference, lifecycleIdentity, paymentChannel, appLabel, proofImproved ? 1 : 0,
+             currency, currencyDecision.currency_review_required ? 1 : 0, currencyDecision.currency_decision_source || '',
           ]);
         }
         const updated = await hintById(db, account, existing.id);

@@ -73,8 +73,15 @@ class ThewyjPaymentAccessibilityService : AccessibilityService() {
         val pkg = e.packageName?.toString().orEmpty().ifBlank { foreground }
         PaymentAccessibilityStatus.onEvent(pkg, e.eventType)
         if (active != null && foreground.isNotBlank() && foreground != active?.ticket?.sourcePackage) cancelScan("page_left:$foreground")
+        if (foreground.isNotBlank() && foreground != "com.tencent.mm" && pkg != "com.tencent.mm") {
+            pageClass = ""
+        }
         if (pkg.isBlank() || pkg == packageName || e.eventType !in EVENT_TYPES) return
-        if (active?.ticket?.sourcePackage == pkg) pageEvidenceEpoch.invalidate()
+        if (active?.ticket?.sourcePackage == pkg &&
+            (e.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+                e.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED)) {
+            pageEvidenceEpoch.invalidate()
+        }
         // Retain only window metadata even before a ticket exists. Otherwise a
         // ticket created while chat is already open can reuse a stale receipt
         // class and start reading multiple chat cards as one payment page.
@@ -97,6 +104,7 @@ class ThewyjPaymentAccessibilityService : AccessibilityService() {
         if (pkg == "com.tencent.mm" && PaymentPageContext.blockedWechatActivity(pageClass)) {
             cancelScan("wechat_chat_activity")
             PaymentAccessibilityStatus.onSkipped(pkg, "wechat_chat_activity")
+            PaymentAccessibilityStatus.onNoValidPageOrEvidence("wechat_chat_activity")
             PaymentAccessibilityStatus.onParserResult("not_payment_detail")
             return
         }
@@ -110,6 +118,7 @@ class ThewyjPaymentAccessibilityService : AccessibilityService() {
         if (pkg == "com.tencent.mm" && PaymentPageContext.blockedWechatActivity(pageClass)) {
             cancelScan("wechat_chat_activity")
             PaymentAccessibilityStatus.onSkipped(pkg, "wechat_chat_activity")
+            PaymentAccessibilityStatus.onNoValidPageOrEvidence("wechat_chat_activity")
             PaymentAccessibilityStatus.onParserResult("not_payment_detail")
             return
         }
@@ -180,11 +189,17 @@ class ThewyjPaymentAccessibilityService : AccessibilityService() {
             cancelScan("audit_read_attempt_blocked")
             return
         }
+        PaymentAccessibilityStatus.onRecognitionStarted()
         val root = rootInActiveWindow
-        if (root != null && root.packageName?.toString() != scan.ticket.sourcePackage) { cancelScan("root_package_mismatch"); return }
-        val target = root ?: paymentWindow(scan.ticket.sourcePackage)?.root
+        val target = root?.takeIf { it.packageName?.toString() == scan.ticket.sourcePackage }
+            ?: paymentWindow(scan.ticket.sourcePackage)?.root
+        if (root != null && root.packageName?.toString() != scan.ticket.sourcePackage && target == null) {
+            PaymentAccessibilityStatus.onNoValidPageOrEvidence("root_package_mismatch")
+            cancelScan("root_package_mismatch")
+            return
+        }
         PaymentDiagnostics.emit("root", "ticket=${PaymentDiagnostics.identity(scan.ticket.ticketId)} retry=${scan.budget.attempts - 1} null=${target == null} pkg=${target?.packageName} window=${target?.windowId}")
-        if (target == null) { PaymentAccessibilityStatus.onParserResult("root_null"); scheduleRetry(scan, "root_null"); return }
+        if (target == null) { PaymentAccessibilityStatus.onParserResult("root_null"); PaymentAccessibilityStatus.onNoValidPageOrEvidence("root_null"); scheduleRetry(scan, "root_null"); return }
         val page = collectText(target)
         PaymentAccessibilityStatus.onPageRead(page.lines.size)
         PaymentDiagnostics.emit("tree", "nodes=${page.nodes} texts=${page.lines.size} tokenGroups=${page.groups.size}")
@@ -222,20 +237,23 @@ class ThewyjPaymentAccessibilityService : AccessibilityService() {
     }
     private fun apply(scan: Scan, enrichment: PaymentEnrichment) {
         if (!validTicket(scan) || !scan.applying.compareAndSet(false, true)) return
-        val outcome = runCatching { scan.gateway.enrich(scan.accountId, scan.ticket.ticketId, enrichment) }.getOrNull()
+        val result = runCatching { scan.gateway.enrich(scan.accountId, scan.ticket.ticketId, enrichment) }
+        if (result.isFailure) {
+            scan.applying.set(false)
+            PaymentAccessibilityStatus.onRuntimeError(result.exceptionOrNull()?.javaClass?.simpleName ?: "enrich_error")
+            mainHandler.post { scheduleRetry(scan, "enrich_error") }
+            return
+        }
+        val outcome = result.getOrNull()
         PaymentDiagnostics.emit("verification", "transaction=${PaymentDiagnostics.identity(scan.ticket.recognitionId)} ticket=${PaymentDiagnostics.identity(scan.ticket.ticketId)} minor=${enrichment.amountMinor} confidence=${enrichment.confidence} outcome=${outcome?.javaClass?.simpleName}")
         PaymentAccessibilityStatus.onParserResult("${enrichment.evidenceSource.name.lowercase()} amount=${enrichment.amountMinor} direction=${enrichment.direction} result=${outcome?.javaClass?.simpleName}")
         if (outcome is EnrichmentOutcome.Applied) {
-            val proof=outcome.ticket.enrichment
-            if (proof?.completionConfirmed==true && !proof.sourceInstanceUncertain) {
-                mainHandler.post { if (active === scan) cancelScan("verified") }
-                refreshPackages(true)
-            } else {
-                scan.applying.set(false)
-                mainHandler.post { scheduleRetry(scan,"completion_or_source_pending") }
-            }
+            PaymentAccessibilityStatus.onRecognitionSucceeded()
+            mainHandler.post { if (active === scan) cancelScan("verified") }
+            refreshPackages(true)
         } else {
             scan.applying.set(false)
+            PaymentAccessibilityStatus.onNoValidPageOrEvidence("insufficient")
             mainHandler.post { scheduleRetry(scan, "insufficient") }
         }
     }
@@ -268,9 +286,11 @@ class ThewyjPaymentAccessibilityService : AccessibilityService() {
                         }
                         mainHandler.post {
                             if (!current(scan) || !foregroundMatches(scan) || !pageEvidenceEpoch.current(contentToken)) { PaymentDiagnostics.emit("discard", "reason=page_changed_during_ocr"); scheduleRetry(scan, "page_changed_during_ocr"); return@post }
-                            if (enrichment == null) { PaymentAccessibilityStatus.onParserResult("ocr_unparsed"); scheduleRetry(scan, "ocr_unparsed") }
+                            if (enrichment == null) { PaymentAccessibilityStatus.onParserResult("ocr_unparsed"); PaymentAccessibilityStatus.onNoValidPageOrEvidence("ocr_unparsed"); scheduleRetry(scan, "ocr_unparsed") }
                             else execute { if (pageEvidenceEpoch.current(contentToken)) apply(scan, enrichment.copy(evidenceSource = PaymentEvidenceSource.OCR)) }
                         }
+                    } catch (error: Throwable) {
+                        PaymentAccessibilityStatus.onRuntimeError(error.javaClass.simpleName)
                     } finally { bitmap.recycle() }
                 }
             }
@@ -279,15 +299,19 @@ class ThewyjPaymentAccessibilityService : AccessibilityService() {
                 PaymentDiagnostics.emit("screenshot", "window=$windowCapture error=$errorCode")
                 if (windowCapture && errorCode != ERROR_TAKE_SCREENSHOT_SECURE_WINDOW && errorCode != ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT && current(scan) && foregroundMatches(scan)) {
                     if (screenshotInFlight.compareAndSet(false, true)) runCatching { takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, callback(false)) }
-                        .onFailure { screenshotInFlight.set(false); scheduleRetry(scan, "display_unavailable") }
-                } else scheduleRetry(scan, "screenshot_error_$errorCode")
+                        .onFailure { err -> screenshotInFlight.set(false); PaymentAccessibilityStatus.onRuntimeError(err.javaClass.simpleName); scheduleRetry(scan, "display_unavailable") }
+                } else {
+                    if (errorCode == ERROR_TAKE_SCREENSHOT_SECURE_WINDOW) PaymentAccessibilityStatus.onNoValidPageOrEvidence("secure_window")
+                    else if (errorCode != ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT) PaymentAccessibilityStatus.onRuntimeError("screenshot_error_$errorCode")
+                    scheduleRetry(scan, "screenshot_error_$errorCode")
+                }
             }
         }
         PaymentDiagnostics.emit("screenshot", "ticket=${PaymentDiagnostics.identity(scan.ticket.ticketId)} window=${scan.windowId}")
         runCatching {
             if (android.os.Build.VERSION.SDK_INT >= 34 && scan.windowId != null) takeScreenshotOfWindow(scan.windowId, mainExecutor, callback(true))
             else takeScreenshot(android.view.Display.DEFAULT_DISPLAY, mainExecutor, callback(false))
-        }.onFailure { screenshotInFlight.set(false); scheduleRetry(scan, "screenshot_unavailable") }
+        }.onFailure { err -> screenshotInFlight.set(false); PaymentAccessibilityStatus.onRuntimeError(err.javaClass.simpleName); scheduleRetry(scan, "screenshot_unavailable") }
     }
 
     private fun scheduleRetry(scan: Scan, reason: String, requestedDelay: Long? = null) {

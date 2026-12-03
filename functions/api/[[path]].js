@@ -24,6 +24,8 @@ import { handleTask27EmailRequest } from '../_lib/task27-email-gateway.mjs';
 import { handleTask29Request } from '../_lib/task29-backup-api.mjs';
 import { handleTask30Request } from '../_lib/task30-privacy-api.mjs';
 import { handleDsNativeRequest } from '../_lib/ds-native-api.mjs';
+import { handleTask31Request } from '../_lib/task31-api.mjs';
+import { recordTelemetry } from '../_lib/task31-service.mjs';
 
 const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/secret": ["password_reset", "user", "user_id"],
@@ -52,6 +54,9 @@ const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/email/inbound/status": ["email_inbound_status", "email_thread", "thread_id"],
   "/api/admin/email/templates": ["email_template_update", "email_template", "template_key"],
   "/api/admin/email/user-binding": ["email_user_binding_update", "user", "user_id"],
+  "/api/admin/observability/alerts/action": ["observability_alert_action", "alert_incident", "incident_id"],
+  "/api/admin/observability/alerts/evaluate": ["observability_alert_evaluate", "alert_rule", "mode"],
+  "/api/admin/observability/retention/cleanup": ["observability_retention_cleanup", "operation", "mode"],
 });
 
 async function auditSensitiveAdminRequest(context, response, bodyRequest, descriptor) {
@@ -113,11 +118,13 @@ export async function onRequest(context) {
     headers.set("X-Session-Token", token);
     context = { ...context, request: new Request(context.request, { headers }) };
   }
+  const startedAtMs = Date.now();
   const sensitiveDescriptor = context.request.method.toUpperCase() === "POST"
     ? SENSITIVE_ADMIN_ACTIONS[pathname]
     : null;
   const bodyRequest = sensitiveDescriptor ? context.request.clone() : null;
-  const response = await handleDsNativeRequest(context)
+  const response = await handleTask31Request(context)
+    || await handleDsNativeRequest(context)
     || await handleTask27EmailRequest(context,handleEmailRequest)
     || await handleTask27Request(context)
     || await handleTask29Request(context)
@@ -142,5 +149,51 @@ export async function onRequest(context) {
   if (sensitiveDescriptor) {
     await auditSensitiveAdminRequest(context, response, bodyRequest, sensitiveDescriptor);
   }
+  await recordApiRequestTelemetry(context, pathname, response, Date.now() - startedAtMs);
   return response;
+}
+
+function classifyTelemetryDomain(pathname) {
+  if (pathname.startsWith("/api/auth/") || pathname.startsWith("/api/ds/")) return "auth_sso";
+  if (pathname.startsWith("/api/finance/ai/")) return "finance_ai";
+  if (pathname.startsWith("/api/notification/") || pathname.startsWith("/api/finance/")) return "finance_sync";
+  if (pathname.startsWith("/api/transfer/") || pathname.startsWith("/api/secure-files/")) return "file_transfer";
+  return "web_api";
+}
+
+function classifyTelemetryStage(pathname, domain) {
+  if (domain !== "finance_sync") return "request";
+  if (pathname.includes("/hints")) return "cloud_receipt";
+  if (pathname.includes("/ingest")) return "cloud_upload";
+  if (pathname.includes("/currencies")) return "currency_resolve";
+  if (pathname.includes("/sync") || pathname.includes("/changes") || pathname.includes("/bootstrap")) {
+    return "cross_client_sync";
+  }
+  return "cloud_upload";
+}
+
+async function recordApiRequestTelemetry(context, pathname, response, latencyMs) {
+  if (!context?.env?.WYJ_DB) return;
+  if (pathname.startsWith("/api/observability/") && response.status < 500) return;
+  if (pathname.startsWith("/api/admin/observability/") && response.status < 500) return;
+  const domain = classifyTelemetryDomain(pathname);
+  const status = Number(response.status || 200);
+  // Keep normal web_api telemetry to 5xx/429 and critical domain telemetry to avoid unrequested write bloat.
+  if (domain === "web_api" && status < 500 && status !== 429) return;
+  const severity = status >= 500 ? "error" : (status === 429 || (status >= 400 && !(domain === "auth_sso" && status === 401 && context.request.method === "GET"))) ? "warn" : "info";
+  const stage = classifyTelemetryStage(pathname, domain);
+  await recordTelemetry(context.env, {
+    domain,
+    stage,
+    severity,
+    errorCode: status >= 400 ? `http_${status}` : "ok",
+    platform: "edge",
+    routeKey: pathname,
+    httpStatus: status,
+    latencyMs,
+    summary: `${domain}:${stage}:http_${status}`,
+  }, {
+    waitUntil: typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null,
+    requestId: context.data?.requestId || "",
+  });
 }

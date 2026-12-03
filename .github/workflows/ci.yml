@@ -289,6 +289,8 @@ jobs:
             node --check cloudflare/task14-cleanup-worker.mjs
             node --check local-backend/test_app_browser.mjs
             node --check local-backend/test_tools_browser.mjs
+            node --check local-backend/test_task31_observability_js.mjs
+            node --check local-backend/test_task31_browser_e2e_js.mjs
             node --check local-backend/test_i05_workspace_shell.mjs
             node --check local-backend/test_i06_module_experience.mjs
             node --check local-backend/test_module_graph_js.mjs
@@ -510,6 +512,11 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_task22_d1_js.mjs 2>&1 | tee artifacts/task22-transfer.log
+
+      - name: Test Task 31 observability, alerts and status summary
+        run: |
+          set -euo pipefail
+          node local-backend/test_task31_observability_js.mjs 2>&1 | tee artifacts/task31-observability.log
 
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |
@@ -1120,6 +1127,11 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_task18_browser.mjs 2>&1 | tee artifacts/task18-browser.log
+
+      - name: Run Task 31 observability and status Playwright E2E
+        run: |
+          set -euo pipefail
+          node local-backend/test_task31_browser_e2e_js.mjs 2>&1 | tee artifacts/task31-browser-e2e.log
 
       - name: Task27 isolated security and policy browser acceptance
         run: |

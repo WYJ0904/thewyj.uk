@@ -28,6 +28,7 @@ class AndroidPaymentRecognitionHook private constructor(
     private val publishOverride: ((String, String) -> Boolean)? = null,
     private val enrichmentExecutor: Executor = ENRICHMENT_EXECUTOR,
     private val notifierOverride: PaymentStatusNotifier? = null,
+    private val testing: Boolean = false,
 ) : PaymentRecognitionHook {
 
     /** Test-only constructor so the archive ordering rule can be verified. */
@@ -39,7 +40,7 @@ class AndroidPaymentRecognitionHook private constructor(
         publishOverride: ((String, String) -> Boolean)? = null,
         enrichmentExecutor: Executor = Executor { it.run() },
         notifierOverride: PaymentStatusNotifier? = null,
-    ) : this(appContext, archiveSink, recognitionStore, publishOverride, enrichmentExecutor, notifierOverride)
+    ) : this(appContext, archiveSink, recognitionStore, publishOverride, enrichmentExecutor, notifierOverride, testing)
 
     private val store: uk.thewyj.app.task21.store.PaymentRecognitionStoreContract
         get() = recognitionStore ?: RoomPaymentRecognitionStore(NotificationDatabase.get(appContext))
@@ -126,8 +127,29 @@ class AndroidPaymentRecognitionHook private constructor(
     // Missing account context cannot authorize a legacy default for a new capture.
     override fun outcomeFor(input: NotificationCaptureInput): PaymentIngestOutcome? = currencyOutcome(input, null)
 
-    override fun outcomeFor(accountId: String, input: NotificationCaptureInput): PaymentIngestOutcome? =
-        currencyOutcome(input, CurrencyRuntimePreferences.defaultCurrency(appContext, accountId))
+    override fun outcomeFor(accountId: String, input: NotificationCaptureInput): PaymentIngestOutcome? {
+        if (recognitionStore == null && !testing &&
+            CurrencyRuntimePreferences.defaultCurrency(appContext, accountId) == null &&
+            !CurrencyRuntimePreferences.hasRevision(appContext, accountId)
+        ) {
+            uk.thewyj.app.task21.NotificationSessionProvider(appContext).currentAccount()
+                ?.takeIf { it.accountId == accountId && it.sessionToken.isNotBlank() }
+                ?.let { current ->
+                    val transport = uk.thewyj.app.task21.HttpNotificationIngestTransport(uk.thewyj.app.BuildConfig.THEWYJ_BASE_URL)
+                    val repository = CurrencyReferenceRepository(CurrencyReferenceDatabase.get(appContext))
+                    repository.recoverPreferences(accountId, appContext)
+                    if (CurrencyRuntimePreferences.defaultCurrency(appContext, accountId) == null &&
+                        !CurrencyRuntimePreferences.hasRevision(appContext, accountId) &&
+                        shouldRefreshCurrency(accountId, force = false)
+                    ) {
+                        if (repository.refreshPreferences(accountId, current.sessionToken, transport, appContext)) {
+                            CURRENCY_EXECUTOR.execute { repository.warmHistory(accountId, current.sessionToken, transport) }
+                        }
+                    }
+                }
+        }
+        return currencyOutcome(input, CurrencyRuntimePreferences.defaultCurrency(appContext, accountId))
+    }
 
     fun effectiveCurrency(record: PaymentRecognitionRecord): String =
         if (record.currency in uk.thewyj.app.finance.CurrencyMoney.digits || recognitionStore != null) record.currency
@@ -144,11 +166,22 @@ class AndroidPaymentRecognitionHook private constructor(
     }
 
     private val currencyRefreshAt = ConcurrentHashMap<String, Long>()
-    override fun refreshCurrencyContext(accountId: String, sessionToken: String, transport: uk.thewyj.app.task21.NotificationIngestTransport) {
-        if (recognitionStore != null) return
+    private fun shouldRefreshCurrency(accountId: String, force: Boolean): Boolean {
         val now = System.currentTimeMillis()
-        if (now - (currencyRefreshAt[accountId] ?: 0L) < 60_000L) return
+        val prev = currencyRefreshAt[accountId] ?: 0L
+        if (!force && now - prev < 60_000L) return false
         currencyRefreshAt[accountId] = now
+        return true
+    }
+
+    override fun refreshCurrencyContext(
+        accountId: String,
+        sessionToken: String,
+        transport: uk.thewyj.app.task21.NotificationIngestTransport,
+        force: Boolean,
+    ) {
+        if (recognitionStore != null) return
+        if (!shouldRefreshCurrency(accountId, force)) return
         CURRENCY_EXECUTOR.execute {
             val repository = CurrencyReferenceRepository(CurrencyReferenceDatabase.get(appContext))
             if (repository.refreshPreferences(accountId, sessionToken, transport, appContext)) repository.warmHistory(accountId, sessionToken, transport)
@@ -246,6 +279,26 @@ class AndroidPaymentRecognitionHook private constructor(
     fun onAccessibilityEnrichment(accountId: String, enrichment: PaymentEnrichment, expectedTicketId: String? = null): EnrichmentOutcome {
         val outcome = coordinator.onAccessibilityEnrichment(accountId, enrichment, expectedTicketId)
         if (outcome is EnrichmentOutcome.Applied) {
+            if (recognitionStore == null && !testing) {
+                runCatching {
+                    val record = store.recognition(accountId, outcome.ticket.recognitionId)
+                    val account = uk.thewyj.app.task21.NotificationSessionProvider(appContext).currentAccount()
+                    if (record != null && account != null && account.accountId == accountId && account.financeEntitled) {
+                        val db = NotificationDatabase.get(appContext)
+                        LocalPaymentLedger.enqueuePendingRecordForCloudSync(
+                            context = appContext,
+                            accountId = accountId,
+                            deviceId = account.deviceId,
+                            database = db,
+                            store = store,
+                            archive = uk.thewyj.app.task21.store.RoomNotificationStore(db),
+                            queue = uk.thewyj.app.task21.NotificationOfflineQueue.inDirectory(appContext.filesDir, accountId),
+                            record = record,
+                        )
+                        PaymentSyncWorker.enqueueConnected(appContext)
+                    }
+                }
+            }
             // Room has the amount now; notify the UI before any network call.
             PaymentReviewSignals.publish()
             val recognitionId = outcome.ticket.recognitionId
@@ -353,8 +406,12 @@ class AndroidPaymentRecognitionHook private constructor(
 
     private fun identityReviewReason(input: NotificationCaptureInput): String {
         val body = listOf(input.title, input.text, input.bigText, input.subText, input.textLines.joinToString(" ")).joinToString(" ")
-        return if (input.messageIdentity.isBlank() && PaymentText.providerReference(body).isNullOrBlank())
-            "identity_unproven_notification" else ""
+        if (input.messageIdentity.isNotBlank() || !PaymentText.providerReference(body).isNullOrBlank()) return ""
+        val primaryProfile = input.sourceUid == null || runCatching {
+            android.os.UserHandle.getUserHandleForUid(input.sourceUid) == android.os.Process.myUserHandle()
+        }.getOrDefault(false)
+        val trustedOfficialApp = PaymentAppLabels.known(input.sourcePackage) != null && input.sourceType != "sms"
+        return if (primaryProfile && trustedOfficialApp) "" else "identity_unproven_notification"
     }
 
     companion object {
