@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from './motion.js?release=20261203-aeris-ds-erasure-v2';
+import { setControlFeedbackState } from './motion.js?release=20261203-aeris-ds-erasure-v3';
 
 export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures, document = globalThis.document }) {
   const node = id => document.getElementById(id);
