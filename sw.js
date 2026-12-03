@@ -174,13 +174,13 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/language/wrong-review.js?release=20261202-aeris-ds-erasure-v1": "d77ec0816756cf4a65a7c4f804ea80d6c17aee4757524bcee7ba2aca558c3a25",
   "/js/language/wrong-review-sync.js?release=20261202-aeris-ds-erasure-v1": "74018731d660524ba87cc4151c49eeffad15585cff4609e7264f1fdc72b1f8fc",
   "/js/finance/money.js?release=20261202-aeris-ds-erasure-v1": "f1172d6c74835784bd1a6629d48c1884f46c14d9825f9f8308a07d3542214277",
-  "/js/account/security-center.js?release=20261202-aeris-ds-erasure-v1": "e2aabdd9cf4124762af81bf6a674ee7c74a932f8c3a726b3c03b174bbe13c95a",
+  "/js/account/security-center.js?release=20261202-aeris-ds-erasure-v1": "e8a2230f090da65d48e15aea848c388fd1dbdf073cd6ba3d3aef93a05d27b9ef",
   "/js/account/policy-page.js?release=20261202-aeris-ds-erasure-v1": "7d54511a956995afc6065f27ccac275dfb6657b3040f51d51ea4d8b8334562da",
   "/js/account/policy-version.js?release=20261202-aeris-ds-erasure-v1": "601fb007c886c38a71c45afc216e79a9923c86ccd7883c26316e638767c8323e",
   "/js/account/password-policy.js?release=20261202-aeris-ds-erasure-v1": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
   "/js/account/password-fields.js?release=20261202-aeris-ds-erasure-v1": "a1ebe90fda9ee8741922b514f1ef23bf601c3a3c0508087b235a4cae14ad6406"
 });
-const PUBLICATION_HASH = "7d716d7e0e476bf2c228e806384376ede4ec8baaa32b0dd47c712c09bda78f85";
+const PUBLICATION_HASH = "6b95efde675e72c8226f0e82d547469dbbce6a342c56bbba2a4bb4337679bf53";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
