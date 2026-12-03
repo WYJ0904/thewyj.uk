@@ -1,10 +1,11 @@
 import { base64url, opaque, unixTime } from './ds-native-crypto.mjs';
 import { readFileJson } from './secure-file-policy.mjs';
-import { first, rows, run } from './task27-store.mjs';
+import { assertion, first, rows, run } from './task27-store.mjs';
 
 export const accountErasureEventsOperation = 'account_erasure_events';
 const callbackPath = '/api/internal/aeris-account-erasure/v1';
 const walletStatusPath = '/api/internal/aeris-account-erasure/wallet-status/v1';
+const walletPreparePath = '/api/internal/aeris-account-erasure/wallet-prepare/v1';
 const productionAudience = ['https://thewyj.uk', 'ds-production-v1', 'https://ds.thewyj.uk'];
 const audienceColumns = 'issuer = ? AND client_id = ? AND audience_origin = ?';
 const eventColumns = 'sequence, event_id AS id, issuer, subject, deleted_at AS deletedAt';
@@ -77,7 +78,7 @@ function signingKey(secret) {
   return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
 }
 
-async function signedRequest(config, key, path, signatureDomain, body) {
+async function signedRequest(config, key, path, signatureDomain, body, acceptsConflict = false) {
   const timestamp = String(unixTime());
   const [issuer, clientId] = config.audience;
   const raw = JSON.stringify(body);
@@ -91,7 +92,8 @@ async function signedRequest(config, key, path, signatureDomain, body) {
     },
     body: raw, cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(12_000),
   });
-  if (response.status !== 200 || !/^application\/json\b/i.test(response.headers.get('Content-Type') || '')) {
+  if ((response.status !== 200 && !(acceptsConflict && response.status === 409))
+    || !/^application\/json\b/i.test(response.headers.get('Content-Type') || '')) {
     await response.body?.cancel();
     return null;
   }
@@ -107,27 +109,68 @@ async function deliver(config, key, { id, issuer, subject, deletedAt }) {
   }
 }
 
+const linkedGrant = (audience) => `SELECT 1 FROM aeris_ds_sso_grants WHERE user_id=?
+  ${audience ? 'AND issuer=? AND client_id=? AND redirect_uri=?' : ''}`;
+
+export async function accountErasureWalletLink(db, env, subject) {
+  const hasGrants = Boolean(await first(db, "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='aeris_ds_sso_grants'"));
+  if (!hasGrants) return { linked: false, hasGrants, audience: null };
+  const configured = env?.WYJ_ENVIRONMENT === 'production' ? productionAudience
+    : [env?.AERIS_DS_SSO_ISSUER, env?.AERIS_DS_SSO_CLIENT_ID, env?.AERIS_DS_SSO_ORIGIN];
+  // With an ambiguous configuration, fail closed for accounts that have used
+  // native DS. An exact known audience keeps unrelated grants separate.
+  const audience = configured.every(value => typeof value === 'string' && value) ? configured : null;
+  const linked = Boolean(await first(db, linkedGrant(audience) + ' LIMIT 1', [subject, ...(audience ?? [])]));
+  return { linked, hasGrants, audience };
+}
+
 // Only an exact issued audience grant can cause an account lookup in DS.
-// Null means the account may be linked and the financial warning could not be verified.
 export async function accountErasureWalletStatus(db, env, subject) {
-  if (!env || !await first(db, "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'aeris_ds_sso_grants'")) return false;
-  const config = callbackConfig(env);
-  const audience = env.WYJ_ENVIRONMENT === 'production' ? productionAudience
-    : [env.AERIS_DS_SSO_ISSUER, env.AERIS_DS_SSO_CLIENT_ID, env.AERIS_DS_SSO_ORIGIN];
-  if (!audience.every(value => typeof value === 'string' && value)) return false;
-  const [issuer, clientId, target] = audience;
-  const linked = await first(db, `SELECT 1 FROM aeris_ds_sso_grants
-    WHERE user_id = ? AND issuer = ? AND client_id = ? AND redirect_uri = ? LIMIT 1`, [subject, issuer, clientId, target]);
-  if (!linked) return false;
+  const link = await accountErasureWalletLink(db, env, subject);
+  if (!link.linked) return link;
+  const config = env && callbackConfig(env);
   if (!config) return null;
   try {
     const result = await signedRequest(config, await signingKey(config.secret), walletStatusPath,
-      'ds-account-erasure-wallet-v1', { issuer, subject });
-    return typeof result?.requiresAcknowledgement === 'boolean' && Object.keys(result).length === 1
-      ? result.requiresAcknowledgement : null;
+      'ds-account-erasure-wallet-v1', { issuer: config.audience[0], subject });
+    return typeof result?.requiresAcknowledgement === 'boolean' && opaque(result.walletRevision) && Object.keys(result).length === 2
+      ? { ...link, requiresAcknowledgement: result.requiresAcknowledgement, walletRevision: result.walletRevision }
+      : null;
   } catch {
     return null;
   }
+}
+
+const prepareConflicts = new Set(['WALLET_CHANGED', 'WALLET_ACK_REQUIRED',
+  'WALLET_PREPARATION_CONFLICT', 'WALLET_PREPARATION_EXPIRED']);
+
+export async function prepareAccountErasureWallet(env, subject, walletRevision, acknowledged) {
+  const config = env && callbackConfig(env);
+  if (!config || !opaque(walletRevision)) return null;
+  const intentId = crypto.randomUUID().replaceAll('-', '');
+  try {
+    const result = await signedRequest(config, await signingKey(config.secret), walletPreparePath,
+      'ds-account-erasure-wallet-prepare-v1',
+      { issuer: config.audience[0], subject, intentId, walletRevision, acknowledged }, true);
+    if (prepareConflicts.has(result?.error) && Object.keys(result).length === 1) return result.error;
+    const expiry = result?.expiresAt;
+    const now = unixTime();
+    return result?.intentId === intentId && Object.keys(result).length === 2
+      && Number.isSafeInteger(expiry) && expiry > now && expiry <= now + 35 ? { intentId, expiresAt: expiry } : null;
+  } catch {
+    return null;
+  }
+}
+
+// Put the final check after the account and event writes in the same batch.
+// A failed assertion rolls back the closure, grant consumption and outbox.
+export function accountErasureWalletGuards(db, subject, link, prepared) {
+  if (link.linked) {
+    return assertion(db, `?>unixepoch() AND EXISTS(${linkedGrant(link.audience)})`,
+      [prepared.expiresAt, subject, ...(link.audience ?? [])]);
+  }
+  if (!link.hasGrants) return [];
+  return assertion(db, `NOT EXISTS(${linkedGrant(link.audience)})`, [subject, ...(link.audience ?? [])]);
 }
 
 export async function runAccountErasureOutbox(env, subject) {

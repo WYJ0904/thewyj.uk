@@ -21,9 +21,13 @@ DS 返回 HTTP 200、JSON `{"status":"complete"}` 后，Aeris 才确认投递。
 
 ## 注销前核对 DS 余额
 
-仅对当前精确受众已有 Aeris 原生 Grant 的账户，Aeris 在注销预检和正式提交前向 DS 查询余额处理提示。使用 `POST /api/internal/aeris-account-erasure/wallet-status/v1`，JSON 为 `{"issuer":"…","subject":"…"}`。请求签名规则沿用回调，首行改为 `ds-account-erasure-wallet-v1`。DS 返回单一布尔字段 `requiresAcknowledgement`。Aeris 只读取此字段，避免传输金额和交易记录。
+已有当前受众原生 Grant 的账户使用签名接口 `POST /api/internal/aeris-account-erasure/wallet-status/v1`，用途为 `ds-account-erasure-wallet-v1`，输入 `issuer` 和 `subject`。响应包含 `requiresAcknowledgement` 和不透明的 `walletRevision`。预检版本保存在本人的 Aeris 预检记录中。页面收到适用的确认要求，账目金额及版本均留在服务端。
 
-存在待处理的实付资金时，隐私中心要求填写既有确认口令、单独勾选余额提示并完成近期身份核验。提交事务校验本人预检仍有效，在注销回执登记预检 ID 和已确认标记。旧自助入口引导至隐私中心，管理员入口保留待核对账户。无法核实时，已关联账户可以稍后重试。该读回执与注销事务跨两个系统，可能有新业务入账。DS 自己的注销回调继续保护实付及既有资金义务，并撤销新消费权限。注销流程不发起退款。
+提交前，Aeris 使用签名接口 `POST /api/internal/aeris-account-erasure/wallet-prepare/v1`，用途为 `ds-account-erasure-wallet-prepare-v1`。发送相同的 `issuer`、`subject`、既有预检的 `walletRevision`、确认状态 `acknowledged` 及唯一 `intentId`。DS 在同一钱包事务中核对状态并返回原 `intentId` 和 Unix 秒 `expiresAt`。Aeris 在账户关闭、身份撤权和事件入队的同一事务中核对本人预检版本、受众和准备期限。余额或归属变化需重新预检。正余额仍须原有的独立确认，零余额保留常规确认。
+
+旧自助入口在正余额时引导至隐私中心。管理员在正余额时保留待核对账户。两条路径均对已关联的零余额账户在提交前取得准备。未关联账户无需外部调用，关闭事务检查当时仍无对应 Grant。短时准备到期自动释放。DS 收到签名注销事件后继续保留实付、账本和既有义务，撤销新消费权限。注销流程不发起退款。
+
+DS 侧需先具备迁移 `0080_ds_wallet_erasure_preparation.sql` 和配套的两个签名端点。Aeris 沿用本 PR 的 `0047_ds_account_erasure_events.sql` 及现有事务断言。若另一个候选先使用 Aeris 编号 `0047`，须从目标环境的实际应用记录确定本 PR 的未应用编号和顺序。正式发布需另行核对两个仓库的原生 CI 和隔离配对回执。
 
 先部署并核验 DS 查询端，再启用 Aeris 查询端及注销联动配置。
 

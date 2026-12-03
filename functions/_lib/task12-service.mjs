@@ -24,10 +24,10 @@ import {
   validateUsername,
 } from "./task12-model.mjs";
 import { beginTask27Login } from './task27-auth.mjs';
-import { hasTask27, securityState } from './task27-store.mjs';
+import { atomic, hasTask27, securityState } from './task27-store.mjs';
 import { validateConsent, consentStatement } from './task27-policy.mjs';
 import { executeAccountErasure, hasTask30, prepareAccountErasureStatement } from './task30-privacy-service.mjs';
-import { accountErasureWalletStatus } from './ds-account-erasure.mjs';
+import { accountErasureWalletGuards, accountErasureWalletStatus, prepareAccountErasureWallet } from './ds-account-erasure.mjs';
 
 function requireDatabase(db) {
   if (!db?.prepare) throw new Task12Error("云端账户数据库暂时不可用", 503, "task12_database_unavailable", true);
@@ -420,6 +420,26 @@ export async function changeOwnSecret(db, account, currentSecret, newSecret, opt
   await accountAudit(db, row, "password_change", row, before, auditSnapshot(await userById(db, row.id)));
 }
 
+async function prepareOrdinaryErasure(db, env, userId, admin = false) {
+  const wallet = await accountErasureWalletStatus(db, env, userId);
+  if (admin && (!wallet || wallet.requiresAcknowledgement)) {
+    throw new Task12Error("该账户须先完成注销前核对", 409, "ds_erasure_wallet_review_required");
+  }
+  if (!wallet) throw new Task12Error("暂时无法核实 DS 余额，请稍后重试", 503, "ds_erasure_wallet_unavailable", true);
+  if (wallet.requiresAcknowledgement) {
+    throw new Task12Error("请到隐私中心核对 DS 余额并确认注销", 409, "ds_erasure_wallet_confirmation_required");
+  }
+  const prepared = wallet.linked ? await prepareAccountErasureWallet(env, userId, wallet.walletRevision, false) : undefined;
+  if (wallet.linked && !prepared) {
+    throw new Task12Error("暂时无法核实 DS 余额，请稍后重试", 503, "ds_erasure_wallet_unavailable", true);
+  }
+  if (typeof prepared === 'string') {
+    throw new Task12Error("DS 钱包状态已变化，请重新核对后注销", 409,
+      admin ? "ds_erasure_wallet_review_required" : "ds_erasure_wallet_confirmation_required");
+  }
+  return accountErasureWalletGuards(db, userId, wallet, prepared);
+}
+
 export async function deleteOwnAccount(db, account, secret, options = {}) {
   const row = await userById(db, account.id);
   if (!row || row.deleted) throw new Task12Error("账户不存在", 404, "user_not_found");
@@ -428,12 +448,10 @@ export async function deleteOwnAccount(db, account, secret, options = {}) {
   if (!verified.valid) throw new Task12Error("当前密码错误", 403, "invalid_secret");
   const now = isoNow();
   const before = auditSnapshot(row);
-  const walletStatus = await accountErasureWalletStatus(db, options.env, row.id);
-  if (walletStatus === null) throw new Task12Error("暂时无法核实 DS 余额，请稍后重试", 503, "ds_erasure_wallet_unavailable", true);
-  if (walletStatus) throw new Task12Error("请到隐私中心核对 DS 余额并确认注销", 409, "ds_erasure_wallet_confirmation_required");
   const task30Ready = await hasTask30(db);
   const preReqId = task30Ready ? `privreq:${crypto.randomUUID()}` : "";
-  await requireDatabase(db).batch([
+  const walletGuards = await prepareOrdinaryErasure(db, options.env, row.id);
+  await atomic(requireDatabase(db), [
     db.prepare(`UPDATE task12_users SET password_hash = '', password_scheme = 'invalid',
       password_iterations = 0, deleted = 1, session_version = session_version + 1,
       updated_at = ?2, source_updated_at = ?2 WHERE id = ?1`).bind(row.id, now),
@@ -442,6 +460,7 @@ export async function deleteOwnAccount(db, account, secret, options = {}) {
     ...(task30Ready
       ? [prepareAccountErasureStatement(db, row.id, now, preReqId, { httpRequestId: options.requestId, stepupScope: options.stepupScope || "account_delete" })]
       : []),
+    ...walletGuards,
   ]);
   await accountAudit(db, row, "self_delete", row, before, auditSnapshot(await userById(db, row.id)));
   return await executeAccountErasure(db, options.storage || options.env?.WYJ_STORAGE || null, row, {
@@ -601,17 +620,16 @@ export async function adminForceLogout(db, actor, userId) {
 
 export async function adminDeleteUser(db, actor, userId, env) {
   const target = await requireAdminTarget(db, actor, userId);
-  if (await accountErasureWalletStatus(db, env, target.id) !== false) {
-    throw new Task12Error("该账户须先完成注销前核对", 409, "ds_erasure_wallet_review_required");
-  }
   const now = isoNow();
   const before = auditSnapshot(target);
-  await requireDatabase(db).batch([
+  const walletGuards = await prepareOrdinaryErasure(db, env, target.id, true);
+  await atomic(requireDatabase(db), [
     db.prepare(`UPDATE task12_users SET password_hash = '', password_scheme = 'invalid',
       password_iterations = 0, deleted = 1, session_version = session_version + 1,
       updated_at = ?2, source_updated_at = ?2 WHERE id = ?1`).bind(target.id, now),
     db.prepare("UPDATE task12_sessions SET revoked = 1, revoked_at = ?2 WHERE user_id = ?1 AND revoked = 0")
       .bind(target.id, now),
+    ...walletGuards,
   ]);
   await accountAudit(db, actor, "admin_delete", target, before, auditSnapshot(await userById(db, target.id)));
 }

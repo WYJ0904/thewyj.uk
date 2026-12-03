@@ -9,8 +9,9 @@ import test from 'node:test';
 import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { Miniflare } from 'miniflare';
-import { runAccountErasureOutbox } from '../../functions/_lib/ds-account-erasure.mjs';
+import { accountErasureWalletGuards, accountErasureWalletLink, runAccountErasureOutbox } from '../../functions/_lib/ds-account-erasure.mjs';
 import { POLICY_VERSIONS } from '../../functions/_lib/task27-policy.mjs';
+import { adminDeleteUser } from '../../functions/_lib/task12-service.mjs';
 
 const root = join(import.meta.dirname, '../..');
 const migrations = join(root, 'cloudflare', 'migrations');
@@ -20,6 +21,7 @@ const password = 'Synthetic-Task31-Aeris-Password-2026!';
 const identityPath = '/api/internal/ds-identity/v1';
 const callbackPath = '/api/internal/aeris-account-erasure/v1';
 const walletStatusPath = '/api/internal/aeris-account-erasure/wallet-status/v1';
+const walletPreparePath = '/api/internal/aeris-account-erasure/wallet-prepare/v1';
 const dsRoot = process.env.DS_TASK31_ROOT;
 
 async function loopback(t, handler) {
@@ -81,7 +83,7 @@ async function realDs(t, { issuer, target, clientId, erasureSecret, identitySecr
   return dsWorker;
 }
 
-async function fundDsWallet(dsWorker, accountId) {
+async function fundDsWallet(dsWorker, accountId, label = 'initial', expectedPaid = 1000000) {
   const db = await dsWorker.getD1Database('DB');
   const dsRequire = createRequire(join(dsRoot, 'package.json'));
   const { build } = dsRequire('esbuild');
@@ -95,11 +97,11 @@ async function fundDsWallet(dsWorker, accountId) {
   await db.prepare("UPDATE users SET status='active' WHERE id=?").bind(accountId).run();
   const tokenDigest = await db.prepare('SELECT token_digest FROM ds_sessions WHERE user_id=?').bind(accountId).first('token_digest');
   const fund = await syntheticWalletFunding(db, wallet);
-  assert.equal((await fund({ userId: accountId, tokenDigest }, 'task31-ds-paid-synthetic', 100, 'wechat_pay'))?.status, 'confirmed');
+  assert.equal((await fund({ userId: accountId, tokenDigest }, 'task31-ds-paid-' + label, 100, 'wechat_pay'))?.status, 'confirmed');
   await db.prepare(`INSERT INTO ds_wallet_spending_consent(user_id,revision,budget_micros,enabled,automatic,changed_at)
-    VALUES (?,1,500000,1,1,?)`).bind(accountId, Date.now()).run();
+    VALUES (?,1,500000,1,1,?) ON CONFLICT(user_id) DO NOTHING`).bind(accountId, Date.now()).run();
   const readBalance = () => db.prepare('SELECT paid_micros, gift_micros FROM ds_wallet_split_balances WHERE owner_id=?').bind(accountId).first();
-  assert.deepEqual(await readBalance(), { paid_micros: 1000000, gift_micros: 0 });
+  assert.deepEqual(await readBalance(), { paid_micros: expectedPaid, gift_micros: 0 });
   return readBalance;
 }
 
@@ -114,8 +116,15 @@ test(dsRoot ? 'real Aeris and DS runtimes confirm wallet treatment, propagate, i
   let receiverStatus = 503;
   const received = [];
   const walletLookups = [];
+  const walletPreparations = [];
   const walletAcknowledgementRequired = new Set();
+  const walletRevisions = new Map();
+  const mockWallet = (subject) => {
+    if (!walletRevisions.has(subject)) walletRevisions.set(subject, token());
+    return { requiresAcknowledgement: walletAcknowledgementRequired.has(subject), walletRevision: walletRevisions.get(subject) };
+  };
   let walletUnavailable = false;
+  let fundAfterStatus;
   const target = await loopback(t, async (request, reply, raw) => {
     const time = request.headers['x-ds-time'];
     if (request.url === walletStatusPath) {
@@ -123,9 +132,32 @@ test(dsRoot ? 'real Aeris and DS runtimes confirm wallet treatment, propagate, i
         .update(['ds-account-erasure-wallet-v1', issuer, target, clientId, time, raw].join('\n')).digest('base64url');
       const input = JSON.parse(raw);
       walletLookups.push({ input, signed: proof === request.headers['x-ds-proof'] && clientId === request.headers['x-ds-client'] });
+      if (input.subject === fundAfterStatus?.subject && !walletUnavailable) {
+        const snapshot = dsWorker ? await (await dsWorker.dispatchFetch(target + request.url, {
+          method: request.method, headers: request.headers, body: raw,
+        })).json() : mockWallet(input.subject);
+        assert.equal(snapshot.requiresAcknowledgement, false);
+        await fundAfterStatus.fund();
+        fundAfterStatus = undefined;
+        reply.writeHead(200, { 'Content-Type': 'application/json' });
+        return reply.end(JSON.stringify(snapshot));
+      }
       if (dsWorker && !walletUnavailable) return relay(dsWorker, target, request, reply, raw);
       reply.writeHead(walletUnavailable ? 503 : 200, { 'Content-Type': 'application/json' });
-      return reply.end(JSON.stringify({ requiresAcknowledgement: walletAcknowledgementRequired.has(input.subject) }));
+      return reply.end(JSON.stringify(mockWallet(input.subject)));
+    }
+    if (request.url === walletPreparePath) {
+      const proof = createHmac('sha256', erasureSecret)
+        .update(['ds-account-erasure-wallet-prepare-v1', issuer, target, clientId, time, raw].join('\n')).digest('base64url');
+      const input = JSON.parse(raw);
+      walletPreparations.push({ input, signed: proof === request.headers['x-ds-proof'] && clientId === request.headers['x-ds-client'] });
+      if (dsWorker && !walletUnavailable) return relay(dsWorker, target, request, reply, raw);
+      const current = mockWallet(input.subject);
+      const code = walletUnavailable ? 'WALLET_STATUS_UNAVAILABLE' : current.walletRevision !== input.walletRevision
+        ? 'WALLET_CHANGED' : current.requiresAcknowledgement && !input.acknowledged ? 'WALLET_ACK_REQUIRED' : null;
+      reply.writeHead(walletUnavailable ? 503 : code ? 409 : 200, { 'Content-Type': 'application/json' });
+      return reply.end(JSON.stringify(code ? { error: code }
+        : { intentId: input.intentId, expiresAt: Math.floor(Date.now() / 1000) + 30 }));
     }
     const message = ['ds-account-erasure-v1', issuer, target, clientId, time, raw].join('\n');
     const proof = createHmac('sha256', erasureSecret).update(message).digest('base64url');
@@ -286,7 +318,10 @@ test(dsRoot ? 'real Aeris and DS runtimes confirm wallet treatment, propagate, i
   assert.equal(stale.status, 200, JSON.stringify(stale));
   assert.equal(stale.data.preview.ds_wallet_acknowledgement_required, undefined);
   if (dsWorker) readFundedBalance = await fundDsWallet(dsWorker, linkedControl.userId);
-  else walletAcknowledgementRequired.add(control.sub);
+  else {
+    walletAcknowledgementRequired.add(control.sub);
+    walletRevisions.set(control.sub, token());
+  }
   const oldClient = await request('/api/security/stepup', { password, scope: 'account_delete' }, privacyHeaders);
   const legacy = await request('/api/account/delete', { secret: password },
     { ...privacyHeaders, 'X-Aeris-Stepup': oldClient.data.grant });
@@ -304,7 +339,11 @@ test(dsRoot ? 'real Aeris and DS runtimes confirm wallet treatment, propagate, i
   const confirmed = await request(previewPath, scope, privacyHeaders);
   assert.equal(confirmed.status, 200, JSON.stringify(confirmed));
   assert.equal(confirmed.data.preview.ds_wallet_acknowledgement_required, true);
-  const approvedWarning = { preview_request_id: confirmed.data.preview.request_id, ds_wallet_acknowledged: true };
+  let approvedWarning = { preview_request_id: confirmed.data.preview.request_id, ds_wallet_acknowledged: true };
+  assert.equal(confirmed.data.preview.ds_wallet_revision, undefined);
+  const storedPreview = await db.prepare("SELECT preview_json FROM task30_erasure_requests WHERE id=? AND mode='preview'")
+    .bind(approvedWarning.preview_request_id).first('preview_json');
+  assert.match(JSON.parse(storedPreview).ds_wallet_revision, /^[A-Za-z0-9_-]{43}$/u);
   const missing = await request(commitPath, { ...bare, preview_request_id: approvedWarning.preview_request_id }, stepupHeaders);
   assert.equal(missing.status, 409, JSON.stringify(missing));
   assert.equal(missing.data.code, 'ds_erasure_wallet_confirmation_required');
@@ -315,6 +354,16 @@ test(dsRoot ? 'real Aeris and DS runtimes confirm wallet treatment, propagate, i
   assert.equal(await eventFor(control.sub), null);
   assert.equal((await identity('introspect', {}, { grant: control.grant_id })).data.active, true);
   walletUnavailable = false;
+  if (dsWorker) readFundedBalance = await fundDsWallet(dsWorker, linkedControl.userId, 'additional', 2000000);
+  else walletRevisions.set(control.sub, token());
+  const stillPositiveChanged = await request(commitPath, { ...bare, ...approvedWarning }, stepupHeaders);
+  assert.equal(stillPositiveChanged.status, 409, JSON.stringify(stillPositiveChanged));
+  assert.equal(stillPositiveChanged.data.code, 'ds_erasure_wallet_confirmation_required');
+  assert.equal(await eventFor(control.sub), null);
+  const fresh = await request(previewPath, scope, privacyHeaders);
+  assert.equal(fresh.status, 200, JSON.stringify(fresh));
+  assert.equal(fresh.data.preview.ds_wallet_acknowledgement_required, true);
+  approvedWarning = { preview_request_id: fresh.data.preview.request_id, ds_wallet_acknowledged: true };
   const closed = await request(commitPath, { ...bare, ...approvedWarning }, stepupHeaders);
   assert.equal(closed.status, 200, JSON.stringify(closed.data));
   assert.equal(closed.data.account_deleted, true);
@@ -322,6 +371,8 @@ test(dsRoot ? 'real Aeris and DS runtimes confirm wallet treatment, propagate, i
   assert.deepEqual(walletLookups[0], { input: { issuer, subject: ordinary.sub }, signed: true });
   assert.deepEqual(walletLookups.at(-1), { input: { issuer, subject: control.sub }, signed: true });
   assert.ok(walletLookups.every(({ input, signed }) => signed && Object.keys(input).sort().join() === 'issuer,subject'));
+  assert.ok(walletPreparations.every(({ input, signed }) => signed
+    && Object.keys(input).sort().join() === 'acknowledged,intentId,issuer,subject,walletRevision'));
   const committed = await db.prepare("SELECT preview_json FROM task30_erasure_requests WHERE id=? AND mode='commit'")
     .bind(closed.data.request.id).first('preview_json');
   assert.deepEqual(JSON.parse(committed), approvedWarning);
@@ -332,11 +383,69 @@ test(dsRoot ? 'real Aeris and DS runtimes confirm wallet treatment, propagate, i
     for (let attempt = 0; attempt < 75 && !(await eventFor(control.sub))?.acknowledged_at; attempt++) await setTimeout(80);
     assert.ok((await eventFor(control.sub)).acknowledged_at, 'privacy center closure reaches DS');
     assert.deepEqual(await dsSession(linkedControl.cookie, 401), { error: 'SESSION_INVALID' });
-    assert.deepEqual(await readFundedBalance(), { paid_micros: 1000000, gift_micros: 0 });
+    assert.deepEqual(await readFundedBalance(), { paid_micros: 2000000, gift_micros: 0 });
     const dsDb = await dsWorker.getD1Database('DB');
     const consent = await dsDb.prepare('SELECT enabled, automatic FROM ds_wallet_spending_consent WHERE user_id=?')
       .bind(linkedControl.userId).first();
     assert.deepEqual(consent, { enabled: 0, automatic: 0 });
   }
+
+  const race = await registerAndLink('task31-close-race');
+  const linkedRace = dsWorker ? await dsLogin('task31-close-race') : null;
+  const raceHeaders = await browserSession('task31-close-race');
+  const raceVerification = await request('/api/security/stepup', { password, scope: 'account_delete' }, raceHeaders);
+  assert.equal(raceVerification.status, 200, JSON.stringify(raceVerification));
+  fundAfterStatus = { subject: race.sub, async fund() {
+    if (dsWorker) await fundDsWallet(dsWorker, linkedRace.userId, 'between-check-and-prepare');
+    else {
+      walletAcknowledgementRequired.add(race.sub);
+      walletRevisions.set(race.sub, token());
+    }
+  } };
+  const detected = await request('/api/account/delete', { secret: password },
+    { ...raceHeaders, 'X-Aeris-Stepup': raceVerification.data.grant });
+  assert.equal(detected.status, 409, JSON.stringify(detected));
+  assert.equal(detected.data.code, 'ds_erasure_wallet_confirmation_required');
+  assert.equal(fundAfterStatus, undefined);
+  assert.equal(await eventFor(race.sub), null);
+  assert.equal(await db.prepare('SELECT deleted FROM task12_users WHERE id=?').bind(race.sub).first('deleted'), 0);
+  const admin = { id: 'synthetic-admin', username: 'synthetic-admin', assigned_admin_role: 'admin' };
+  await assert.rejects(adminDeleteUser(db, admin, race.sub, bindings), error => error.code === 'ds_erasure_wallet_review_required');
+  assert.equal(await eventFor(race.sub), null);
+  const expired = accountErasureWalletGuards(db, race.sub, await accountErasureWalletLink(db, bindings, race.sub),
+    { expiresAt: Math.floor(Date.now() / 1000) - 1 });
+  await assert.rejects(db.batch([db.prepare('UPDATE task12_users SET deleted=1 WHERE id=?').bind(race.sub), ...expired]));
+  assert.equal(await eventFor(race.sub), null);
+
+  const noLink = await identity('register', { username: 'task31-close-unlinked', secret: password,
+    confirm_secret: password, terms_accepted: true, policy_versions: POLICY_VERSIONS });
+  assert.equal(noLink.status, 201, JSON.stringify(noLink));
+  const noLinkHeaders = await browserSession('task31-close-unlinked');
+  const noLinkStepup = await request('/api/security/stepup', { password, scope: 'account_delete' }, noLinkHeaders);
+  assert.equal(noLinkStepup.status, 200, JSON.stringify(noLinkStepup));
+  const callsBefore = walletLookups.length + walletPreparations.length;
+  const unlinkedDeleted = await request('/api/account/delete', { secret: password },
+    { ...noLinkHeaders, 'X-Aeris-Stepup': noLinkStepup.data.grant });
+  assert.equal(unlinkedDeleted.status, 200, JSON.stringify(unlinkedDeleted));
+  assert.equal(unlinkedDeleted.data.account_deleted, true);
+  assert.equal(walletLookups.length + walletPreparations.length, callsBefore);
+
+  const firstLinkUsername = 'task31-close-first-link';
+  const registered = await identity('register', { username: firstLinkUsername, secret: password,
+    confirm_secret: password, terms_accepted: true, policy_versions: POLICY_VERSIONS });
+  assert.equal(registered.status, 201, JSON.stringify(registered));
+  const firstLinkUser = await db.prepare('SELECT id FROM task12_users WHERE username_normalized=?').bind(firstLinkUsername).first('id');
+  const beforeLink = await accountErasureWalletLink(db, bindings, firstLinkUser);
+  assert.equal(beforeLink.linked, false);
+  const grant = await identity('login', { username: firstLinkUsername, secret: password }, { binding: token() });
+  assert.equal(grant.status, 200, JSON.stringify(grant));
+  assert.equal(grant.data.claims.sub, firstLinkUser);
+  await assert.rejects(db.batch([db.prepare('UPDATE task12_users SET deleted=1 WHERE id=?').bind(firstLinkUser),
+    ...accountErasureWalletGuards(db, firstLinkUser, beforeLink)]));
+  assert.equal(await db.prepare('SELECT deleted FROM task12_users WHERE id=?').bind(firstLinkUser).first('deleted'), 0);
+  assert.equal(await eventFor(firstLinkUser), null);
+  await adminDeleteUser(db, admin, firstLinkUser, bindings);
+  assert.equal(await db.prepare('SELECT deleted FROM task12_users WHERE id=?').bind(firstLinkUser).first('deleted'), 1);
+  assert.ok(await eventFor(firstLinkUser));
   assert.equal(await db.prepare('PRAGMA foreign_key_check').first(), null);
 });
