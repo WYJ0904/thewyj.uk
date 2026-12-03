@@ -260,10 +260,18 @@ try {
   });
 
   await check("linked DS wallet warning needs its own confirmation before permanent closure", async () => {
-    dsWalletServer = createServer((req, res) => {
-      req.resume();
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(req.url.endsWith('/wallet-status/v1') ? { requiresAcknowledgement: true } : { status: 'complete' }));
+    dsWalletServer = createServer(async (req, res) => {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const input = JSON.parse(Buffer.concat(chunks).toString());
+      let result = { status: "complete" };
+      if (req.url.endsWith("/wallet-status/v1")) {
+        result = { requiresAcknowledgement: true, walletRevision: "w".repeat(43) };
+      } else if (req.url.endsWith("/wallet-prepare/v1")) {
+        result = { intentId: input.intentId, expiresAt: Math.floor(Date.now() / 1000) + 30 };
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(result));
     });
     await new Promise(resolve => dsWalletServer.listen(0, "127.0.0.1", resolve));
     const target = "http://127.0.0.1:" + dsWalletServer.address().port;
@@ -279,6 +287,9 @@ try {
     await page.click('#task30PrivacyModal [data-privacy-preview]');
     await page.waitFor("document.querySelector('#dsErasureWalletAcknowledgement')?.checkVisibility()");
     assert.equal(await page.evaluate("document.querySelector('#dsErasureWalletAcknowledgement').checked"), false);
+    const warning = await page.evaluate("document.getElementById('dsErasureWalletNotice').textContent");
+    assert.match(warning, /余额无法继续使用/);
+    assert.match(warning, /不会自动退款/);
     await page.evaluate("document.getElementById('dsErasureWalletNotice').scrollIntoView({block:'center'})");
     await capture("desktop-light-account-wallet-warning.png");
     await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

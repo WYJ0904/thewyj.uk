@@ -924,7 +924,7 @@ export function createSecurityCenter({api,apiGet,publicApi,getSession,getAccount
           ${(prev.impact_summary||[]).map(i=>`<p class="task27-note">· <strong>${esc(i.title)}：</strong>${esc(i.immediate_effect)}</p>`).join('')}
           ${(prev.retention_exceptions||[]).length?`<div class="sc-privacy-warn-inline"><strong>明确留存例外说明：</strong><ul>${prev.retention_exceptions.map(e=>`<li>${esc(e.label)}：${esc(e.user_facing_reason)}</li>`).join('')}</ul></div>`:''}
           <label class="field-label"><span>输入准确确认口令：<code>${esc(prev.required_confirmation)}</code></span><input id="privacyConfirmInput" type="text" maxlength="80" placeholder="${esc(prev.required_confirmation)}" autocomplete="off"></label>
-          ${prev.ds_wallet_acknowledgement_required?`<p class="danger-note" id="dsErasureWalletNotice">注销后将无法登录 DS。实付余额及未结资金事项会保留，可联系 support@thewyj.uk 核对。</p>
+          ${prev.ds_wallet_acknowledgement_required?`<p class="danger-note" id="dsErasureWalletNotice">注销后将无法登录 DS，余额无法继续使用，也不会自动退款。实付余额及未结资金事项会保留，可联系 support@thewyj.uk 核对。</p>
           <label class="admin-checkbox"><input type="checkbox" id="dsErasureWalletAcknowledgement" aria-describedby="dsErasureWalletNotice"> 我已了解 DS 注销后的余额处理方式</label>`:''}
           <div class="action-row"><button type="button" class="primary" data-privacy-commit>第 2 步：完成身份验证并不可逆删除</button><button type="button" class="button-secondary" data-privacy-cancel-preview>取消此次删除请求</button></div>
         </div>`:''}
