@@ -1,6 +1,6 @@
 # Aeris 永久注销通知与 DS 恢复重放
 
-Aeris 使用 `task12_users.id` 作为原生 DS Grant 的稳定 subject。自助注销、隐私中心整户注销和管理员永久关闭都将同一行的 `deleted` 从 0 变为 1。迁移 `0047_ds_account_erasure_events.sql` 在该事务中为已经发过原生 Grant 的受众登记事件，并补录有历史 Grant 的已关闭账户。封禁、退出登录、其他安全版本更新和合户协议不触发该转换。未关联过 DS 的账户无需发送外部通知。
+Aeris 使用 `task12_users.id` 作为原生 DS Grant 的稳定 subject。自助注销、隐私中心整户注销和管理员永久关闭都将同一行的 `deleted` 从 0 变为 1。迁移 `0048_ds_account_erasure_events.sql` 在该事务中为已经发过原生 Grant 的受众登记事件，并补录有历史 Grant 的已关闭账户。封禁、退出登录、其他安全版本更新和合户协议不触发该转换。未关联过 DS 的账户无需发送外部通知。
 
 事件只记录唯一 ID、签发来源、受众、稳定 subject 和注销时间。自助注销及管理员关闭完成后，Aeris Pages 尝试在后台立即通知当前部署的 DS 受众。现有 Aeris 隐私保留 Worker 定期重试未收到确认的事件，使用同一事件 ID 和事件正文。Aeris 浏览器及原生 Grant 的访问撤销独立于网络投递。
 
@@ -27,7 +27,7 @@ DS 返回 HTTP 200、JSON `{"status":"complete"}` 后，Aeris 才确认投递。
 
 旧自助入口在正余额时引导至隐私中心。管理员在正余额时保留待核对账户。两条路径均对已关联的零余额账户在提交前取得准备。未关联账户无需外部调用，关闭事务检查当时仍无对应 Grant。短时准备到期自动释放。DS 收到签名注销事件后继续保留实付、账本和既有义务，撤销新消费权限。注销流程不发起退款。
 
-DS 侧需先具备迁移 `0080_ds_wallet_erasure_preparation.sql` 和配套的两个签名端点。Aeris 沿用本 PR 的 `0047_ds_account_erasure_events.sql` 及现有事务断言。若另一个候选先使用 Aeris 编号 `0047`，须从目标环境的实际应用记录确定本 PR 的未应用编号和顺序。正式发布需另行核对两个仓库的原生 CI 和隔离配对回执。
+DS 侧需先具备迁移 `0080_ds_wallet_erasure_preparation.sql` 和配套的两个签名端点。Aeris 沿用本 PR 的 `0048_ds_account_erasure_events.sql` 及现有事务断言。Aeris #192 先合入 `0047_task31_observability.sql`。部署前须核对目标环境保留 0047，再追加本迁移 0048。正式发布需另行核对两个仓库的原生 CI 和隔离配对回执。
 
 先部署并核验 DS 查询端，再启用 Aeris 查询端及注销联动配置。
 
