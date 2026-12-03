@@ -3,6 +3,7 @@ package uk.thewyj.app.core.network
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,6 +16,16 @@ class RechargeReviewInboxTest {
         assertTrue(page.hasNextPage)
         assertEquals(31, page.total)
         assertEquals(listOf(RechargeReviewNotice(noticeId, "DS 充值待审核", "合成订单", true)), page.notices)
+    }
+
+    @Test
+    fun onlyTheCanonicalReviewLinkIsExposed() {
+        val own = payload("ds_recharge_review")
+        val message = own.getJSONArray("messages").getJSONObject(0)
+        message.put("review_url", "https://ds.thewyj.uk/admin")
+        assertEquals("https://ds.thewyj.uk/admin", RechargeReviewInbox.fromJson(own).notices.single().reviewUrl)
+        message.put("review_url", "https://elsewhere.invalid/admin")
+        assertNull(RechargeReviewInbox.fromJson(own).notices.single().reviewUrl)
     }
 
     @Test(expected = IllegalArgumentException::class)

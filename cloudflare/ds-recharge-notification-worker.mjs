@@ -4,7 +4,7 @@ import { nowIso, stmt } from '../functions/_lib/task27-store.mjs';
 const base = 'https://aeris-notifications.internal/ds/recharge-review';
 const formalIssuer = 'https://thewyj.uk';
 const orderIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
-const subjectPattern = /^[A-Za-z0-9._-]{1,128}$/u;
+const subjectPattern = /^[A-Za-z0-9._:-]{1,80}$/u;
 const fixedPresets = new Set([100, 600, 3000, 6800, 12800, 32800, 64800, 88800]);
 const messageType = 'ds_recharge_review';
 const payloadFields = ['eventId', 'recipient', 'reviewPath', 'orderId', 'provider', 'paidFen', 'giftFen'];

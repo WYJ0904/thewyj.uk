@@ -12,7 +12,8 @@ import { hashSecret } from '../../functions/_lib/task12-crypto.mjs';
 import { consentStatement } from '../../functions/_lib/task27-policy.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
-const receiverPath = 'https://aeris-notifications.internal/ds/recharge-review/synthetic';
+const formalPath = 'https://aeris-notifications.internal/ds/recharge-review';
+const receiverPath = formalPath + '/synthetic';
 const origin = 'https://aeris-recharge.example.test';
 const config = JSON.parse(await readFile(join(root, 'wrangler.jsonc'), 'utf8'));
 const receiverConfig = JSON.parse(await readFile(join(root, 'wrangler.ds-recharge-notifications.jsonc'), 'utf8'));
@@ -43,6 +44,16 @@ test('Aeris private DS review receipt reaches only its Android-authenticated inb
   assert.equal(receiverConfig.route, undefined);
   assert.equal(receiverConfig.vars.AERIS_DS_RECHARGE_NOTIFICATION_ENABLED, 'false');
   assert.equal(receiverConfig.d1_databases, undefined);
+  const formal = receiverConfig.env.production;
+  assert.equal(formal.workers_dev, false);
+  assert.equal(formal.preview_urls, false);
+  assert.equal(formal.route, undefined);
+  assert.equal(formal.routes, undefined);
+  assert.equal(formal.vars.AERIS_DS_RECHARGE_NOTIFICATION_ENABLED, 'false');
+  assert.equal(formal.vars.AERIS_DS_RECHARGE_NOTIFICATION_SUBJECTS, undefined);
+  assert.equal(formal.vars.AERIS_DS_SSO_ISSUER, 'https://thewyj.uk');
+  assert.deepEqual(formal.d1_databases, config.env.production.d1_databases.map(({ binding, database_name, database_id }) =>
+    ({ binding, database_name, database_id })));
 
   const [operator, outsider, missing] = Array.from({ length: 3 }, () => randomUUID());
   const orderId = randomUUID();
@@ -69,6 +80,14 @@ test('Aeris private DS review receipt reaches only its Android-authenticated inb
         AERIS_DS_SSO_ISSUER: origin, AERIS_DS_RECHARGE_NOTIFICATION_SUBJECTS: JSON.stringify([operator, missing]) },
     },
   ];
+  for (const enabled of [false, true]) workers.push({
+    name: enabled ? 'formal-receiver' : 'formal-closed', modules: true, script: receiverBundle[0].text,
+    compatibilityDate: config.compatibility_date, d1Databases: { WYJ_DB: 'aeris-inbox-fixture' },
+    bindings: {
+      ...formal.vars, AERIS_DS_RECHARGE_NOTIFICATION_ENABLED: String(enabled),
+      AERIS_DS_RECHARGE_NOTIFICATION_SUBJECTS: JSON.stringify([operator]),
+    },
+  });
   if (senderRoot) {
     const { outputFiles: senderBundle } = await build({ stdin: { resolveDir: resolve(senderRoot), loader: 'ts', contents: [
       'import { dispatchRechargeReviewNotices } from "./server/ds-recharge/notifications.ts";',
@@ -171,6 +190,7 @@ test('Aeris private DS review receipt reaches only its Android-authenticated inb
   assert.equal(messages[0].source, 'security');
   assert.equal(messages[0].type, 'ds_recharge_review');
   assert.equal(messages[0].title, 'DS 测试充值待审核');
+  assert.equal(messages[0].review_url, undefined);
   assert.match(messages[0].body, /实付 ¥888\.00 · 赠额 ¥122\.00/u);
   assert.match(messages[0].body, new RegExp(orderId, 'u'));
   assert.doesNotMatch(JSON.stringify(messages), /recipient|event_key|transactionReference/u);
@@ -184,8 +204,25 @@ test('Aeris private DS review receipt reaches only its Android-authenticated inb
   assert.equal(read.unread_count, 0);
   assert.equal(read.messages[0].id, messages[0].id);
   assert.ok(read.messages[0].read_at);
+
+  // Make requests to isolated Workerd services with production-shaped bindings.
+  const formalClosed = await runtime.getWorker('formal-closed');
+  const formalReceiver = await runtime.getWorker('formal-receiver');
+  const formalEvent = { ...event, recipient: { issuer: formal.vars.AERIS_DS_SSO_ISSUER, subject: operator } };
+  assert.equal((await jsonPost(formalClosed, formalPath, formalEvent)).status, 503);
+  assert.equal((await jsonPost(formalReceiver, receiverPath, formalEvent)).status, 404);
+  assert.equal((await jsonPost(formalReceiver, formalPath, event)).status, 403);
+  assert.equal((await jsonPost(formalReceiver, formalPath, formalEvent)).status, 204);
+  assert.equal((await jsonPost(formalReceiver, formalPath, formalEvent)).status, 204);
+  const delivered = await (await inbox(tokens[0])).json();
+  assert.equal(delivered.total, 2);
+  assert.equal(delivered.unread_count, 1);
+  assert.equal(delivered.messages.find(row => row.title === 'DS 充值待审核').review_url, 'https://ds.thewyj.uk/admin');
+  assert.equal(delivered.messages.find(row => row.title === 'DS 测试充值待审核').review_url, undefined);
+  assert.equal((await (await inbox(tokens[1])).json()).total, 0);
   await db.prepare('UPDATE task12_users SET banned=1 WHERE id=?').bind(operator).run();
   assert.equal((await send()).status, 403);
+  assert.equal((await jsonPost(formalReceiver, formalPath, formalEvent)).status, 403);
   const denied = await inbox(tokens[0]);
   assert.equal(denied.status, 403);
   assert.equal((await denied.json()).code, 'account_banned');

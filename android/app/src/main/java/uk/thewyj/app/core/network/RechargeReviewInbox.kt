@@ -7,6 +7,7 @@ data class RechargeReviewNotice(
     val title: String,
     val body: String,
     val read: Boolean,
+    val reviewUrl: String? = null,
 )
 
 data class RechargeReviewInbox(
@@ -32,7 +33,8 @@ data class RechargeReviewInbox(
                 val body = row.getString("body")
                 require(row.getString("source") == "security" && row.getString("type") == "ds_recharge_review" &&
                     uuid.matches(id) && title.length in 1..120 && body.length in 1..4000)
-                RechargeReviewNotice(id, title, body, row.getString("read_at").isNotEmpty())
+                val reviewUrl = row.optString("review_url").takeIf { it == "https://ds.thewyj.uk/admin" }
+                RechargeReviewNotice(id, title, body, row.getString("read_at").isNotEmpty(), reviewUrl)
             }
             return RechargeReviewInbox(notices, total, page)
         }

@@ -33,8 +33,6 @@ import uk.thewyj.app.core.network.ApiCall
 import uk.thewyj.app.core.network.ApiFailureKind
 import uk.thewyj.app.core.network.RechargeReviewInbox
 
-private const val reviewUrl = "https://ds.thewyj.uk/admin"
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RechargeReviewInboxEntry(accountId: String) {
@@ -96,9 +94,11 @@ internal fun RechargeReviewInboxEntry(accountId: String) {
                         Text(notice.title, fontWeight = FontWeight.SemiBold)
                         Text(notice.body, style = MaterialTheme.typography.bodyMedium)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            ThewyjTextButton(onClick = {
-                                if (runCatching { links.openUri(reviewUrl) }.isFailure) error = "暂时无法打开 DS 后台。"
-                            }) { Text("打开 DS 后台") }
+                            notice.reviewUrl?.let { url ->
+                                ThewyjTextButton(onClick = {
+                                    if (runCatching { links.openUri(url) }.isFailure) error = "暂时无法打开 DS 后台。"
+                                }) { Text("打开 DS 后台") }
+                            }
                             if (!notice.read) ThewyjTextButton(
                                 enabled = !marking,
                                 onClick = {

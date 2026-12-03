@@ -4,10 +4,11 @@ import { challengeAssertion, challengeIdentity, challengeRow, createChallenge } 
 import { activeUser, atomic, changed, DAY, fail, first, generationAssertion, nowIso, rows, run, securityState, stmt } from './task27-store.mjs';
 
 const ADVICE_ID='task27-mfa-advice-v1';
-const INBOX_SELECT=`SELECT 'security' AS source,n.id,n.message_type AS type,n.title,n.body,n.created_at,n.read_at,0 AS requires_confirmation,'' AS acknowledged_at
+const INBOX_SELECT=`SELECT 'security' AS source,n.id,n.message_type AS type,n.title,n.body,n.created_at,n.read_at,0 AS requires_confirmation,'' AS acknowledged_at,
+ CASE WHEN n.message_type='ds_recharge_review' AND n.event_key LIKE 'ds-recharge-review:%' THEN 'https://ds.thewyj.uk/admin' END AS review_url
  FROM task27_notifications n WHERE n.user_id=?1
  UNION ALL
- SELECT 'admin' AS source,m.id,m.message_type AS type,m.title,m.body,m.created_at,COALESCE(r.read_at,'') AS read_at,m.requires_confirmation,COALESCE(r.acknowledged_at,'') AS acknowledged_at
+ SELECT 'admin' AS source,m.id,m.message_type AS type,m.title,m.body,m.created_at,COALESCE(r.read_at,'') AS read_at,m.requires_confirmation,COALESCE(r.acknowledged_at,'') AS acknowledged_at,NULL AS review_url
  FROM admin_messages m JOIN admin_message_recipients target ON target.message_id=m.id AND target.user_id=?1
  LEFT JOIN admin_message_receipts r ON r.message_id=m.id AND r.user_id=?1
  WHERE m.delivery_channel='inbox' AND m.status='active' AND (m.expires_at='' OR m.expires_at>?2)`;
@@ -48,7 +49,8 @@ export async function inbox(db,account,query) {
   const all=await rows(db,`SELECT * FROM (${INBOX_SELECT}) WHERE (?5='' OR (source='security' AND type=?5)) AND (?3='all' OR (?3='unread' AND read_at='') OR (?3='read' AND read_at!=''))
     ORDER BY created_at DESC,id DESC LIMIT 30 OFFSET ?4`,[account.id,now,filter,(page-1)*30,type]);
   const totals=await first(db,`SELECT COUNT(*) AS total,SUM(CASE WHEN read_at='' THEN 1 ELSE 0 END) AS unread FROM (${INBOX_SELECT}) WHERE (?3='' OR (source='security' AND type=?3))`,[account.id,now,type]);
-  return {messages:all.map(row=>({...row,requires_confirmation:Boolean(row.requires_confirmation)})),unread_count:Number(totals.unread || 0),total:Number(totals.total),page};
+  return {messages:all.map(({review_url,...row})=>({...row,requires_confirmation:Boolean(row.requires_confirmation),
+    ...(review_url ? {review_url} : {})})),unread_count:Number(totals.unread || 0),total:Number(totals.total),page};
 }
 export async function markRead(db,account,payload) {
   if (typeof payload.id!=='string' || payload.id.length>80 || !['security','admin'].includes(payload.source)) fail('notification_invalid','通知标识无效');
