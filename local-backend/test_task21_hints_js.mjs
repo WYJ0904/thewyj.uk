@@ -934,6 +934,31 @@ try {
   assert.equal(realSettlement.payload.hints[0].state, "confirmed");
   assert.equal(realSettlement.payload.hints[0].id, legacyComplete.payload.hints[0].id);
 
+  // Unknown currency hint (XXX) upgrades cleanly to resolved CNY pending review on OCR/default enrichment,
+  // while review-flagged reasons (source_instance_unverified) stay pending without silent auto-booking.
+  const unresolvedCurrencyHint = await request(db, "/api/notification/hints", {
+    method: "POST", token: USER.token, headers: { "X-Finance-Money-Version": "3" }, body: hintBody("evt-p0-xxx-upgrade", {
+      currency: "XXX", amount_minor: null, direction: "expense", recognition_status: "INSUFFICIENT_INFORMATION",
+      evidence: { parser_version: "wechat-4", confidence: 500, reasons: ["currency_review_required", "local_incomplete_payment"] },
+    }),
+  });
+  assert.equal(unresolvedCurrencyHint.response.status, 200, JSON.stringify(unresolvedCurrencyHint.payload));
+  assert.equal(unresolvedCurrencyHint.payload.hints[0].currency, "XXX");
+  assert.equal(unresolvedCurrencyHint.payload.hints[0].state, "pending");
+
+  const enrichedUpgrade = await request(db, "/api/notification/hints", {
+    method: "POST", token: USER.token, headers: { "X-Finance-Money-Version": "3" }, body: hintBody("evt-p0-xxx-upgrade", {
+      currency: "CNY", currency_review_required: true, currency_decision_source: "account_default",
+      amount_minor: 3400, direction: "expense", confidence: 880, recognition_status: "PAYMENT_LIKELY",
+      evidence: { parser_version: "payment-evidence-4", confidence: 880, reasons: ["accessibility_pending_evidence", "source_instance_unverified"] },
+    }),
+  });
+  assert.equal(enrichedUpgrade.response.status, 200, JSON.stringify(enrichedUpgrade.payload));
+  assert.equal(enrichedUpgrade.payload.hints[0].id, unresolvedCurrencyHint.payload.hints[0].id);
+  assert.equal(enrichedUpgrade.payload.hints[0].currency, "CNY");
+  assert.equal(enrichedUpgrade.payload.hints[0].amount_minor, 3400);
+  assert.equal(enrichedUpgrade.payload.hints[0].state, "pending");
+
   console.log("Task 21 pending-hint checks passed (single pending source, no invented money, idempotent confirm/ignore).");
 } finally {
   await mf.dispose();

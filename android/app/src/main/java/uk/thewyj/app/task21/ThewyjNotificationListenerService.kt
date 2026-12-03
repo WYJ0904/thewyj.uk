@@ -65,6 +65,16 @@ class ThewyjNotificationListenerService : NotificationListenerService() {
         val provider = sessionProvider ?: NotificationSessionProvider(this).also { sessionProvider = it }
         // Same pipeline instance wiring as the in-app verification screen.
         coordinator = coordinator ?: NotificationCapturePipeline.create(this, provider)
+        executor.execute {
+            runCatching {
+                val account = provider.currentAccount() ?: return@runCatching
+                if (account.financeEntitled && account.sessionToken.isNotBlank()) {
+                    val hook = AndroidPaymentRecognitionHook.get(applicationContext)
+                    hook.refreshCurrencyContext(account.accountId, account.sessionToken,
+                        HttpNotificationIngestTransport(BuildConfig.THEWYJ_BASE_URL), force = true)
+                }
+            }
+        }
         // A reconnect replays the currently active notifications; the store
         // treats an unchanged revision as a replay and stores nothing new.
         for (active in runCatching { activeNotifications }.getOrDefault(emptyArray())) {
@@ -160,7 +170,12 @@ class ThewyjNotificationListenerService : NotificationListenerService() {
                 // a failing network.
                 for (round in 0 until 3) {
                     val result = coordinator?.flushDetailed() ?: break
-                    if (result.pending == 0 || result.authenticationRequired || result.retryableFailures > 0) break
+                    if (result.pending == 0 || result.authenticationRequired || result.retryableFailures > 0) {
+                        if (result.pending > 0 && !result.authenticationRequired) {
+                            uk.thewyj.app.task21.payment.PaymentSyncWorker.enqueueConnected(applicationContext)
+                        }
+                        break
+                    }
                 }
             } finally {
                 flushRunning.set(false)

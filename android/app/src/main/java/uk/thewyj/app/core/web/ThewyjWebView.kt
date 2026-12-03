@@ -506,6 +506,16 @@ private fun handleNavigation(
         if (Regex("^[A-Za-z0-9._:-]{8,80}$").matches(eventId)) onVerifyPayment(eventId)
         else onSpeechError("交易标识无效，无法开始核实")
     }
+    NavigationDecision.CurrencyUpdated -> true.also {
+        runCatching {
+            val acc = uk.thewyj.app.task21.NotificationSessionProvider(context).currentAccount()
+            if (acc != null && acc.sessionToken.isNotBlank()) {
+                uk.thewyj.app.task21.payment.AndroidPaymentRecognitionHook.get(context)
+                    .refreshCurrencyContext(acc.accountId, acc.sessionToken,
+                        uk.thewyj.app.task21.HttpNotificationIngestTransport(BuildConfig.THEWYJ_BASE_URL), force = true)
+            }
+        }
+    }
     NavigationDecision.External -> true.also {
         if (Uri.parse(url).scheme in setOf("http", "https")) ExternalBrowser.open(context, url)
         else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }

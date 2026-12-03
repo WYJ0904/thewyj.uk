@@ -52,7 +52,8 @@ fun PermissionCenterScreen(onBack: () -> Unit) {
         states = PermissionCenter.states(context)
     }
     val accessibilityConnected by uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connection.collectAsStateWithLifecycle()
-    LaunchedEffect(accessibilityConnected) { refresh() }
+    val accessibilityPhase by uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.phase.collectAsStateWithLifecycle()
+    LaunchedEffect(accessibilityConnected, accessibilityPhase) { refresh() }
     val runtimeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         refresh()
     }

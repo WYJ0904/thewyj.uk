@@ -1,4 +1,4 @@
-import { createSecurityCenter } from './js/account/security-center.js?release=20261201-aeris-p9-final-v1';
+import { createSecurityCenter } from './js/account/security-center.js?release=20261202-aeris-t31p0';
 let task27Ui = null;
 import {
   AI_TIMEOUT_MS,
@@ -11,27 +11,27 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261201-aeris-p9-final-v1";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261201-aeris-p9-final-v1";
+} from "./js/core/config.js?release=20261202-aeris-t31p0";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261202-aeris-t31p0";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261201-aeris-p9-final-v1";
+} from "./js/core/capabilities.js?release=20261202-aeris-t31p0";
 import {
   createApiClient,
   fetchWithTimeout,
   isCanonicalSessionFailure,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261201-aeris-p9-final-v1";
+} from "./js/core/api.js?release=20261202-aeris-t31p0";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261201-aeris-p9-final-v1";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261201-aeris-p9-final-v1";
+} from "./js/core/changelog.js?release=20261202-aeris-t31p0";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261202-aeris-t31p0";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -46,33 +46,33 @@ import {
   restoreAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261201-aeris-p9-final-v1";
-import { getSafeStorage, hasStorageWriteFailure, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261201-aeris-p9-final-v1";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261201-aeris-p9-final-v1";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261201-aeris-p9-final-v1";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261201-aeris-p9-final-v1";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261201-aeris-p9-final-v1";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261201-aeris-p9-final-v1";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261201-aeris-p9-final-v1";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261201-aeris-p9-final-v1";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261201-aeris-p9-final-v1";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261201-aeris-p9-final-v1";
-import { createMasteryController } from "./js/language/mastery.js?release=20261201-aeris-p9-final-v1";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261201-aeris-p9-final-v1';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261201-aeris-p9-final-v1';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261201-aeris-p9-final-v1';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261201-aeris-p9-final-v1";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261201-aeris-p9-final-v1";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261201-aeris-p9-final-v1";
+} from "./js/core/session.js?release=20261202-aeris-t31p0";
+import { getSafeStorage, hasStorageWriteFailure, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261202-aeris-t31p0";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261202-aeris-t31p0";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261202-aeris-t31p0";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261202-aeris-t31p0";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261202-aeris-t31p0";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261202-aeris-t31p0";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261202-aeris-t31p0";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261202-aeris-t31p0";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261202-aeris-t31p0";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261202-aeris-t31p0";
+import { createMasteryController } from "./js/language/mastery.js?release=20261202-aeris-t31p0";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261202-aeris-t31p0';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261202-aeris-t31p0';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261202-aeris-t31p0';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261202-aeris-t31p0";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261202-aeris-t31p0";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261202-aeris-t31p0";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261201-aeris-p9-final-v1";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261201-aeris-p9-final-v1";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261201-aeris-p9-final-v1";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261201-aeris-p9-final-v1";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261201-aeris-p9-final-v1";
-import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261201-aeris-p9-final-v1";
+} from "./js/language/speech-rate.js?release=20261202-aeris-t31p0";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261202-aeris-t31p0";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261202-aeris-t31p0";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261202-aeris-t31p0";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261202-aeris-t31p0";
+import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261202-aeris-t31p0";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -80,15 +80,15 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261201-aeris-p9-final-v1";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261201-aeris-p9-final-v1";
+} from "./js/core/perf.js?release=20261202-aeris-t31p0";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261202-aeris-t31p0";
 import {
   calculateStudyStreak,
   formatDuration,
   localDayKey,
   sanitizeStudyRecords,
   studyDaySeries,
-} from "./js/language/history.js?release=20261201-aeris-p9-final-v1";
+} from "./js/language/history.js?release=20261202-aeris-t31p0";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -125,16 +125,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261201-aeris-p9-final-v1";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261201-aeris-p9-final-v1";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261201-aeris-p9-final-v1";
+} from "./js/language/quiz.js?release=20261202-aeris-t31p0";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261202-aeris-t31p0";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261202-aeris-t31p0";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261201-aeris-p9-final-v1";
+} from "./js/language/wrong-book.js?release=20261202-aeris-t31p0";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -143,7 +143,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261201-aeris-p9-final-v1";
+} from "./js/membership/account.js?release=20261202-aeris-t31p0";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -151,22 +151,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261201-aeris-p9-final-v1";
+} from "./js/membership/plans.js?release=20261202-aeris-t31p0";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261201-aeris-p9-final-v1";
+} from "./js/membership/recharge.js?release=20261202-aeris-t31p0";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261201-aeris-p9-final-v1";
+} from "./js/admin/formatters.js?release=20261202-aeris-t31p0";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261201-aeris-p9-final-v1", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261202-aeris-t31p0", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -1496,7 +1496,9 @@ function renderAccountUi() {
         ? (trialState.tool === "quiz" ? "language" : "tools")
         : location.pathname === "/changelog"
           ? "changelog"
-          : ["/", "/select", "/login", "/register"].includes(location.pathname)
+          : location.pathname === "/status"
+            ? "status"
+            : ["/", "/select", "/login", "/register"].includes(location.pathname)
             ? "home"
             : "";
   document.querySelectorAll(".site-nav-links [data-site-nav], .home-inline-nav [data-site-nav], .site-release-actions [data-site-nav]").forEach((link) => {
@@ -1523,7 +1525,9 @@ function renderAccountUi() {
                   ? "account"
                   : location.pathname === "/admin"
                     ? "admin"
-                    : ["/", "/select"].includes(location.pathname)
+                    : location.pathname === "/status"
+                      ? "status"
+                      : ["/", "/select"].includes(location.pathname)
                       ? "home"
                       : "";
   document.querySelectorAll("#v3Sidebar [data-v3-nav]").forEach((link) => {
@@ -3963,6 +3967,7 @@ function switchAdminView(viewId) {
   refreshWorkspaceShell();
   if (viewId === "adminFeedbackView") loadAdminFeedback();
   if (viewId === "adminEmailView") loadAdminEmailCenterFn?.();
+  if (viewId === "adminObservabilityView") loadAdminObservabilityFn?.();
   if (viewId === "adminFeatureFlagsView" && !document.querySelectorAll("#featureFlagSelect option").length) {
     void featureConsole?.load();
   }
@@ -3970,6 +3975,7 @@ function switchAdminView(viewId) {
 }
 
 let loadAdminEmailCenterFn = null;
+let loadAdminObservabilityFn = null;
 
 function renderAdminUsers(data = null, { append = false } = {}) {
   if (data && Array.isArray(data.users)) {
@@ -5011,6 +5017,8 @@ async function showAdminPanel(pushHistory = true, generation = routeGeneration) 
     await featureConsole?.load();
   } else if (activeViewId === "adminEmailView") {
     loadAdminEmailCenterFn?.();
+  } else if (activeViewId === "adminObservabilityView") {
+    loadAdminObservabilityFn?.();
   } else {
     void featureConsole?.load();
   }
@@ -6003,6 +6011,32 @@ function showDownload(pushHistory = true) {
   applyPublicRouteScroll(pushHistory);
 }
 
+let publicStatusController = null;
+
+async function showStatus(pushHistory = true) {
+  stopProjectActivity();
+  currentProject = "";
+  state.quizLanguage = "";
+  hidePrimaryScreens();
+  setExperienceMode("public");
+  $("statusPage")?.classList.remove("hidden");
+  $("statusPage")?.setAttribute("aria-hidden", "false");
+  document.body.classList.remove("project-picker-active");
+  if (pushHistory) pushRoute("/status");
+  renderAccountUi();
+  applyPublicRouteScroll(pushHistory);
+  if (!publicStatusController && $("publicStatusRoot")) {
+    try {
+      const mod = await import(`./js/core/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`);
+      publicStatusController = mod.createPublicStatusController({
+        root: $("publicStatusRoot"),
+        fetcher: fetchWithTimeout,
+      });
+    } catch (_) {}
+  }
+  void publicStatusController?.refresh();
+}
+
 function showTrial(pushHistory = true, tool = "") {
   stopProjectActivity();
   currentProject = "";
@@ -6067,7 +6101,7 @@ function markStartupScreenPresented() {
 function showStartupRecovery(reason) {
   if (startupMounted) return;
   const anyPrimaryVisible = [
-    'publicHome', 'changelogPage', 'downloadPage', 'trialPage',
+    'publicHome', 'changelogPage', 'downloadPage', 'statusPage', 'trialPage',
     'modulePicker', 'projectPicker', 'projectApp', 'toolsPanel',
     'financePage', 'transferPage', 'shareViewer', 'adminPanel', 'authPanel',
   ].some((id) => {
@@ -6108,7 +6142,7 @@ function hidePrimaryScreens() {
   dashboardView?.hide();
   setExperienceMode("workspace");
   const leavingTrial = Boolean($("trialPage") && !$("trialPage").classList.contains("hidden"));
-  ["sessionRecovery", "publicHome", "changelogPage", "downloadPage", "trialPage", "modulePicker", "projectPicker", "projectApp", "toolsPanel", "financePage", "transferPage", "shareViewer", "adminPanel", "membershipModal", "accountModal"].forEach((id) => {
+  ["sessionRecovery", "publicHome", "changelogPage", "downloadPage", "statusPage", "trialPage", "modulePicker", "projectPicker", "projectApp", "toolsPanel", "financePage", "transferPage", "shareViewer", "adminPanel", "membershipModal", "accountModal"].forEach((id) => {
     // The staged route owns its pages; presentation owns recovery until initial
     // startup mounts cleanly, including when recovery appeared before mounting began.
     if (id === 'sessionRecovery' && !startupMounted && document.documentElement.dataset.workspaceMount === 'pending') return;
@@ -6724,6 +6758,10 @@ async function renderCurrentRoute(path, generation = routeGeneration) {
         showDownload(false);
         return;
       }
+      if (path === "/status") {
+        showStatus(false);
+        return;
+      }
       const register = path === "/register";
       showAuth(pendingAuthMessage, { mode: register ? "register" : "login", path: register ? "/register" : "/login", replace: !["/login", "/register"].includes(path) });
       return;
@@ -6734,6 +6772,10 @@ async function renderCurrentRoute(path, generation = routeGeneration) {
     }
     if (path === "/download") {
       showDownload(false);
+      return;
+    }
+    if (path === "/status") {
+      showStatus(false);
       return;
     }
     if (path === "/trial") {
@@ -7267,14 +7309,14 @@ async function apiGet(path,options={}) {
 }
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261201-aeris-p9-final-v1", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261201-aeris-p9-final-v1", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261202-aeris-t31p0", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261202-aeris-t31p0", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261201-aeris-p9-final-v1", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261201-aeris-p9-final-v1", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261201-aeris-p9-final-v1", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261202-aeris-t31p0", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261202-aeris-t31p0", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261202-aeris-t31p0", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -9573,7 +9615,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261201-aeris-p9-final-v1" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261202-aeris-t31p0" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -9921,6 +9963,10 @@ async function navigateFromSiteNav(destination) {
     showDownload(true);
     return;
   }
+  if (destination === "status") {
+    showStatus(true);
+    return;
+  }
   if (destination === "language") {
     if (state.session && state.account) showProjectPicker(true);
     else showTrial(true, "quiz");
@@ -10050,7 +10096,7 @@ async function boot() {
   if (typeof ResizeObserver === "function") new ResizeObserver(updateNavHeight).observe(nav);
   else window.addEventListener("resize", updateNavHeight, { passive: true });
   updateNavHeight();
-  const siteNavigationDestinations = new Set(["home", "changelog", "download", "language", "trial", "tools", "finance", "transfer"]);
+  const siteNavigationDestinations = new Set(["home", "changelog", "download", "status", "language", "trial", "tools", "finance", "transfer"]);
   document.querySelectorAll("[data-site-nav]:not([data-v3-nav])").forEach((link) => link.addEventListener("click", async (event) => {
     const destination = link.dataset.siteNav;
     if (!siteNavigationDestinations.has(destination)) return;
@@ -10188,6 +10234,7 @@ async function boot() {
       { id: "transfer", category: "module", label: "文件传输与分享", badge: "模块", hint: "G S", keywords: "transfer share file airdrop 文件 传输 分享", run: () => navigateFromSiteNav("transfer") },
       { id: "download", category: "module", label: "下载 Android 客户端", badge: "资源", hint: "/download", keywords: "download android apk 下载 安卓", run: () => navigateFromSiteNav("download") },
       { id: "changelog", category: "module", label: "查看更新日志", badge: "资源", hint: "/changelog", keywords: "changelog updates release 版本 更新日志", run: () => navigateFromSiteNav("changelog") },
+      { id: "status", category: "module", label: "系统运行状态", badge: "资源", hint: "/status", keywords: "status health observability 状态 监控 健康", run: () => navigateFromSiteNav("status") },
     ];
     const actionItems = authed
       ? [
@@ -10714,6 +10761,27 @@ async function boot() {
     adminEmailCenterController?.load();
   }
   loadAdminEmailCenterFn = loadAdminEmailCenter;
+  let adminObservabilityController = null;
+  async function loadAdminObservability() {
+    if (!isAdmin()) return;
+    if (!adminObservabilityController) {
+      try {
+        const mod = await import(`./js/admin/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`);
+        adminObservabilityController = mod.createAdminObservabilityController({
+          root: $("adminObservabilityRoot"),
+          apiGet: (path) => apiGet(path),
+          apiPost: (path, body) => api(path, body),
+          onNotify: (message, isError = false) => showAchievementToast(message, isError ? "warn" : "info"),
+        });
+      } catch (_) {}
+    }
+    void adminObservabilityController?.load();
+  }
+  loadAdminObservabilityFn = loadAdminObservability;
+  $("statusRefreshBtn")?.addEventListener("click", () => { void publicStatusController?.refresh(); });
+  void import(`./js/core/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`)
+    .then((mod) => mod.installClientTelemetryReporter({ release: ASSET_RELEASE }))
+    .catch(() => {});
   const adminTabButtons = [...document.querySelectorAll("[data-admin-view]")];
   adminTabButtons.forEach((button) => {
     button.addEventListener("click", () => switchAdminView(button.dataset.adminView));

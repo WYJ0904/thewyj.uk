@@ -170,9 +170,8 @@ class PaymentHintSync(
             uk.thewyj.app.task21.NotificationCapturePipeline.create(app, sessions).flushDetailed()
         }
         val recognition = runCatching { store.recognition(accountId, recognitionId) }.getOrNull() ?: return false
-        // Money/page evidence cannot silently settle uncertain identity or a hold.
         // Typed financial operations use their durable ingest event, not a legacy hint.
-        if (recognition.identityReviewReason.isNotBlank() || recognition.financialPhase.isNotBlank()) return false
+        if (recognition.financialPhase.isNotBlank()) return false
         val archivedIds = runCatching {
             (archiveSink ?: NotificationArchiveSinkFactory.forContext(app))
                 .structuredEventIdsForRecognition(accountId, recognition.sourceEventId)
@@ -193,7 +192,9 @@ class PaymentHintSync(
             ?: recognition.direction
         val hasAmount = amountMinor != null && amountMinor > 0L
         val hasDirection = direction.isNotBlank() && direction != "UNKNOWN"
-        val settled = hasAmount && hasDirection && recognition.completionConfirmed && !candidate.hasEdits
+        val supportedCurrency = recognition.currency in uk.thewyj.app.finance.CurrencyMoney.digits
+        val settled = hasAmount && hasDirection && supportedCurrency &&
+            recognition.completionConfirmed && recognition.identityReviewReason.isBlank() && !candidate.hasEdits
         // Amount and direction are independently useful enrichment. In
         // particular, WeChat can expose a verified amount while leaving the
         // direction unknown. Publish that amount into the existing hint now;
@@ -201,6 +202,10 @@ class PaymentHintSync(
         // complete, and will never create a second hint/event identity.
         if (!hasAmount && !hasDirection) return false
 
+        val reasons = buildList {
+            add(if (settled) "accessibility_verified_payment" else "accessibility_pending_evidence")
+            if (recognition.identityReviewReason.isNotBlank()) add(recognition.identityReviewReason)
+        }.distinct()
         val body = uk.thewyj.app.task21.StructuredEventJson.hintPayload(
             deviceId = account.deviceId,
             sourceEventId = eventId,
@@ -215,7 +220,7 @@ class PaymentHintSync(
             currencyReviewRequired = recognition.currencyReviewRequired,
             confidence = candidate.confidence.coerceIn(0, 1000),
             recognitionStatus = if (settled) "CONFIRMED_PAYMENT" else "PAYMENT_LIKELY",
-            reasons = listOf(if (settled) "accessibility_verified_payment" else "accessibility_pending_evidence"),
+            reasons = reasons,
             parserVersion = if (settled) "payment-settled-4" else "payment-evidence-4",
             providerReference = recognition.providerReference,
             paymentChannel = recognition.paymentChannel,
@@ -368,14 +373,27 @@ class PaymentHintSync(
         // Startup and later syncs retry locally saved enrichment even when the
         // verification screen was never opened. Limit each pull's POST work.
         runCatching {
+            val pendingCache = CanonicalPendingCache(app, account.accountId).read()
+            val syncedPendingIds = pendingCache?.records.orEmpty()
+                .filter { it.state == "pending" && it.amountMinor != null && it.amountMinor > 0L }
+                .flatMap { it.eventIds + it.eventId }
+                .toSet()
             val verified = store.recognitionsByState(
                 account.accountId,
-                listOf(PaymentRecognitionState.ENRICHMENT_VERIFIED.name),
+                listOf(
+                    PaymentRecognitionState.ENRICHMENT_VERIFIED.name,
+                    PaymentRecognitionState.FINANCE_PENDING_CONFIRMATION.name,
+                ),
                 200,
-            )
+            ).filter { recognition ->
+                recognition.financialPhase.isBlank() &&
+                    (recognition.state == PaymentRecognitionState.ENRICHMENT_VERIFIED.name ||
+                        recognition.uploadEventId.isBlank() ||
+                        recognition.uploadEventId !in syncedPendingIds)
+            }
             if (verified.isNotEmpty()) {
-                val start = Math.floorMod(RETRY_CURSOR.getAndAdd(2), verified.size)
-                repeat(minOf(2, verified.size)) { index ->
+                val start = Math.floorMod(RETRY_CURSOR.getAndAdd(4), verified.size)
+                repeat(minOf(4, verified.size)) { index ->
                     publishEnrichment(account.accountId, verified[(start + index) % verified.size].recognitionId)
                 }
             }
@@ -409,6 +427,16 @@ class PaymentHintSync(
         }
         val candidatesOk = syncCandidateTerminals(account)
         val observation = reconcileExactReviewIdentities(account)
+        if (productionStore) {
+            FinanceTelemetry.reportStage(
+                transport = transport,
+                sessionToken = account.sessionToken,
+                stage = "cross_client_sync",
+                errorCode = if (candidatesOk && observation.complete) "ok" else "sync_partial",
+                severity = if (candidatesOk) "info" else "warn",
+                meta = mapOf("queue_depth" to observation.pendingCount),
+            )
+        }
         return Result(
             hints.length(), confirmed, ignored, candidatesOk,
             observation.states, observation.complete, observation.pendingEventIds, observation.pendingCount,
