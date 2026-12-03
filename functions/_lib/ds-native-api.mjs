@@ -12,6 +12,7 @@ import { POLICY_CONTENT } from './task27-policy-content.mjs';
 import { POLICY_VERSIONS } from './task27-policy.mjs';
 import { hasTask27 } from './task27-store.mjs';
 import { envelopeCipher, opaque, unixTime, verifyBackchannel } from './ds-native-crypto.mjs';
+import { accountErasureAudience, accountErasureEventPage, accountErasureEventsOperation } from './ds-account-erasure.mjs';
 import {
   issueNativeGrant, nativeGrantStatus, nativeRenewalSchemaReady, nativeSchemaReady, readEnvelope, renewNativeGrant,
   reserveNonce, revokeNativeGrant, saveEnvelope,
@@ -23,7 +24,7 @@ const productionIssuer = 'https://thewyj.uk';
 const productionOrigin = 'https://ds.thewyj.uk';
 const productionClientId = 'ds-production-v1';
 const productionSecretPrefix = 'dsprod_v1_';
-const nativeActions = new Set(['policies', 'register', 'introspect', 'renew', 'revoke']);
+const nativeActions = new Set(['policies', 'register', 'introspect', 'renew', 'revoke', accountErasureEventsOperation]);
 const scopes = new Set(['profile_change', 'password_change', 'email_change', 'mfa_change', 'recovery_regenerate', 'sessions_revoke']);
 const loginActions = new Set(['login', 'login_verify', 'password_force', 'policy_accept', 'recovery_start', 'recovery_finish']);
 const accountActions = new Map([
@@ -308,6 +309,23 @@ export async function handleDsNativeRequest(context) {
     }
     if (op === 'policies') {
       return json({ versions: POLICY_VERSIONS, documents: Object.values(POLICY_CONTENT).map(x => ({ title: x.title, body: x.body })) });
+    }
+    if (op === accountErasureEventsOperation) {
+      auditOperation = op;
+      const audience = accountErasureAudience(env, client);
+      if (audience === null) throw error('not_found', 404);
+      const { after, through } = input;
+      if (binding !== undefined || grant !== undefined || grantVersion !== undefined
+        || Object.keys(input).some(key => key !== 'after' && key !== 'through')
+        || !Number.isSafeInteger(after) || after < 0
+        || (through !== undefined && (!Number.isSafeInteger(through) || through < after))) {
+        throw error('invalid_request', 400);
+      }
+      await securityRate(context, 'ds-account-erasure-events', client.clientId, 120, 60);
+      const page = await accountErasureEventPage(db, audience, input);
+      if (page === null) throw error('operation_unavailable', 503);
+      if (page === false) throw error('invalid_cursor', 400);
+      return json(page);
     }
     if (op === mergePreviewOperation) {
       auditOperation = op;

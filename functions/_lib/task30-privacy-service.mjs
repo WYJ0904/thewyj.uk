@@ -1,9 +1,12 @@
 import { isAdminAccount } from './task12-model.mjs';
+import { accountErasureWalletGuards, accountErasureWalletLink, accountErasureWalletStatus,
+  prepareAccountErasureWallet } from './ds-account-erasure.mjs';
+import { opaque } from './ds-native-crypto.mjs';
 import { cleanupExpiredShares } from './task14-service.mjs';
 import { cleanupExpiredTransfers } from './task22-service.mjs';
 import { cleanupStorageBudget, retryMultipartAborts } from './secure-file-cleanup.mjs';
 import { isCanonicalObjectKey } from './secure-file-policy.mjs';
-import { atomic, eventStatements, securityState, stmt } from './task27-store.mjs';
+import { assertion, atomic, eventStatements, securityState, stmt } from './task27-store.mjs';
 import { authorize } from './task27-security.mjs';
 import {
   CONSENT_DEFINITIONS,
@@ -614,6 +617,8 @@ const ALL_MANAGED_TABLES = [
 
 function formatRequestRow(row) {
   if (!row) return null;
+  const preview = parseJsonSafe(row.preview_json, {});
+  if (preview && typeof preview === 'object') delete preview.ds_wallet_revision;
   return {
     id: String(row.id),
     request_type: String(row.request_type),
@@ -625,7 +630,7 @@ function formatRequestRow(row) {
     stepup_scope: row.stepup_scope || null,
     stepup_verified: Number(row.stepup_verified) === 1,
     access_revoked_at: row.access_revoked_at || null,
-    preview: parseJsonSafe(row.preview_json, {}),
+    preview,
     result: parseJsonSafe(row.result_json, {}),
     exceptions: parseJsonSafe(row.exception_summary_json, []),
     error_code: row.error_code || null,
@@ -1056,6 +1061,9 @@ export async function previewPrivacyErasure(context, account, payload) {
   const tables = await existingTables(db, ALL_MANAGED_TABLES);
   const counts = await gatherCategorySummary(db, account.id, tables);
   const adminProtected = includesAccountSecurity ? await isProtectedAdminUser(db, account) : false;
+  const dsWallet = includesAccountSecurity && !adminProtected
+    ? await accountErasureWalletStatus(db, context.env, account.id) : false;
+  if (dsWallet === null) throw new PrivacyError('ds_erasure_wallet_unavailable', '暂时无法核实 DS 余额，请稍后重试', 503, { retryable: true });
 
   const r2Keys = [];
   const multipartUploads = [];
@@ -1136,6 +1144,7 @@ export async function previewPrivacyErasure(context, account, payload) {
     stepup_scope: stepupScope,
     irreversible: true,
     admin_protected: adminProtected,
+    ...(dsWallet?.requiresAcknowledgement ? { ds_wallet_acknowledgement_required: true } : {}),
     backup_recommended: backupRecommended,
     backup_shortcut_url: '/account#backup',
     counts_by_category: countsByCategory,
@@ -1163,7 +1172,7 @@ export async function previewPrivacyErasure(context, account, payload) {
       JSON.stringify(categories),
       stepupScope,
       requestId,
-      JSON.stringify(previewObj),
+      JSON.stringify({ ...previewObj, ...(dsWallet?.linked ? { ds_wallet_revision: dsWallet.walletRevision } : {}) }),
       JSON.stringify(exceptions),
       now,
     ],
@@ -2353,8 +2362,9 @@ export async function commitPrivacyErasure(context, account, payload) {
     }
   }
 
+  let previewRow;
   if (previewRequestId) {
-    const previewRow = await first(db, 'SELECT * FROM task30_erasure_requests WHERE id = ?1', [previewRequestId]);
+    previewRow = await first(db, 'SELECT * FROM task30_erasure_requests WHERE id = ?1', [previewRequestId]);
     if (!previewRow) throw new PrivacyError('erasure_preview_not_found', '删除预检单不存在', 404);
     if (String(previewRow.user_id) !== String(account.id)) {
       throw new PrivacyError('privacy_owner_mismatch', '无权使用其他账户的预检单', 403);
@@ -2382,6 +2392,21 @@ export async function commitPrivacyErasure(context, account, payload) {
     ? ['privacy_account_delete', 'account_delete']
     : ['privacy_data_delete', previewRequestId ? `privacy_data_delete:${previewRequestId}` : ''];
   const authz = await authorizeAnyScope(context, account, grantToken, candidateScopes);
+  const dsWalletLink = includesAccountSecurity ? await accountErasureWalletLink(db, context.env, account.id) : null;
+  const validWalletPreview = includesAccountSecurity && previewRow?.mode === 'preview' && previewRow?.status === 'requested'
+    && previewRow?.request_type === 'account_erasure' && previewRow?.scope_type === scopeType
+    && JSON.stringify(parseJsonSafe(previewRow.categories_json, [])) === JSON.stringify(categories);
+  const walletPreview = validWalletPreview ? parseJsonSafe(previewRow.preview_json, {}) : null;
+  const walletRevision = walletPreview?.ds_wallet_revision;
+  const walletChanged = () => new PrivacyError(
+    'ds_erasure_wallet_confirmation_required', 'DS 钱包状态已变化，请重新生成注销预检', 409,
+  );
+  if (dsWalletLink && (dsWalletLink.linked ? !opaque(walletRevision) : Boolean(walletRevision))) throw walletChanged();
+  const warningShown = walletPreview?.ds_wallet_acknowledgement_required === true;
+  const dsWalletAcknowledged = warningShown && payload.ds_wallet_acknowledged === true;
+  if (warningShown && !dsWalletAcknowledged) {
+    throw new PrivacyError('ds_erasure_wallet_confirmation_required', '请确认已了解 DS 余额在注销后的处理方式', 409);
+  }
 
   const now = nowIso();
   const erasureReqId = `privreq:${crypto.randomUUID()}`;
@@ -2394,7 +2419,7 @@ export async function commitPrivacyErasure(context, account, payload) {
       idempotency_key, confirmation_text, stepup_scope, stepup_verified, access_revoked_at,
       requested_by, request_id, preview_json, result_json, exception_summary_json,
       attempt_count, created_at, updated_at
-    ) VALUES (?1, ?2, ?3, ?4, ?5, 'commit', 'access_revoked', ?6, ?7, ?8, 1, ?9, ?2, ?10, '{}', '{}', '[]', 1, ?9, ?9)`).bind(
+    ) VALUES (?1, ?2, ?3, ?4, ?5, 'commit', 'access_revoked', ?6, ?7, ?8, 1, ?9, ?2, ?10, ?11, '{}', '[]', 1, ?9, ?9)`).bind(
     erasureReqId,
     account.id,
     includesAccountSecurity ? 'account_erasure' : 'category_erasure',
@@ -2405,6 +2430,7 @@ export async function commitPrivacyErasure(context, account, payload) {
     authz.scope,
     now,
     requestId,
+    JSON.stringify(dsWalletAcknowledged ? { ds_wallet_acknowledged: true, preview_request_id: previewRequestId } : {}),
   );
 
   const task27Events = tables.has('task27_events')
@@ -2430,7 +2456,17 @@ export async function commitPrivacyErasure(context, account, payload) {
       ]
     : [];
 
-  await atomic(db, [...authz.guards, insertReqStmt, ...accountLockStmts, ...task27Events]);
+  const previewGuard = dsWalletLink?.linked ? assertion(db, `EXISTS(SELECT 1 FROM task30_erasure_requests
+    WHERE id=? AND user_id=? AND mode='preview' AND status='requested' AND preview_json=?)`,
+  [previewRequestId, account.id, previewRow.preview_json]) : [];
+  const prepared = dsWalletLink?.linked
+    ? await prepareAccountErasureWallet(context.env, account.id, walletRevision, dsWalletAcknowledged) : undefined;
+  if (dsWalletLink?.linked && !prepared) {
+    throw new PrivacyError('ds_erasure_wallet_unavailable', '暂时无法核实 DS 余额，请稍后重试', 503, { retryable: true });
+  }
+  if (typeof prepared === 'string') throw walletChanged();
+  const walletGuards = dsWalletLink ? accountErasureWalletGuards(db, account.id, dsWalletLink, prepared) : [];
+  await atomic(db, [...authz.guards, ...previewGuard, insertReqStmt, ...accountLockStmts, ...task27Events, ...walletGuards]);
 
   /* Step 2: Execute D1 erasure, tombstones, access revocation, and bounded R2 cleanup */
   let summary;
@@ -2504,7 +2540,8 @@ export async function commitPrivacyErasure(context, account, payload) {
     targetType: 'erasure_request',
     targetId: erasureReqId,
     status: summary.final_status,
-    summary: { categories, stepup_scope: authz.scope, r2: summary.r2_summary },
+    summary: { categories, stepup_scope: authz.scope, r2: summary.r2_summary,
+      ...(dsWalletAcknowledged ? { ds_wallet_acknowledged: true } : {}) },
     requestId,
   });
 
