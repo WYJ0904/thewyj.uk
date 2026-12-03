@@ -15,6 +15,7 @@ import {
   publicObservabilitySummary,
   recordClientEvents,
   runRetentionCleanup,
+  scheduleUnattendedMaintenance,
 } from "./task31-service.mjs";
 
 const ROUTES = new Map([
@@ -106,8 +107,11 @@ export async function handleTask31Request(context) {
       });
     }
 
+    const waitUntil = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
+
     if (routeKey === "GET /api/observability/public") {
       const summary = await publicObservabilitySummary(context.env);
+      await scheduleUnattendedMaintenance(context.env, waitUntil);
       return jsonResponse({ ok: true, ...summary, build: TASK31_BUILD }, 200, requestId(context), {
         "Cache-Control": "no-store",
       });
@@ -118,6 +122,7 @@ export async function handleTask31Request(context) {
       const result = await recordClientEvents(context.env, payload, {
         account,
         requestId: requestId(context),
+        waitUntil,
       });
       return jsonResponse({ ok: true, ...result, build: TASK31_BUILD }, 202, requestId(context));
     }

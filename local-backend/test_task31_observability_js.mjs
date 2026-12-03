@@ -8,7 +8,8 @@ import { Miniflare } from "miniflare";
 import { onRequest as apiOnRequest } from "../functions/api/[[path]].js";
 import { handleTask31Request } from "../functions/_lib/task31-api.mjs";
 import { sessionStorageKey } from "../functions/_lib/task12-crypto.mjs";
-import { evaluateAlerts } from "../functions/_lib/task31-service.mjs";
+import { evaluateAlerts, maybeRunUnattendedMaintenance } from "../functions/_lib/task31-service.mjs";
+import { __testing as retentionWorker } from "../cloudflare/task30-retention-worker.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -63,11 +64,12 @@ async function callApi(env, route, { method = "GET", token = "", body = undefine
   const headers = new Headers();
   if (token) headers.set("X-Session-Token", token);
   if (body !== undefined) headers.set("Content-Type", "application/json");
+  const bg = [];
   const context = {
     env: { ...ENV_BASE, ...env },
     data: { requestId: `req-${crypto.randomUUID()}` },
     waitUntil(promise) {
-      return promise;
+      bg.push(Promise.resolve(promise));
     },
     request: new Request(`https://thewyj.uk${route}`, {
       method,
@@ -76,6 +78,7 @@ async function callApi(env, route, { method = "GET", token = "", body = undefine
     }),
   };
   const response = await handler(context);
+  if (bg.length > 0) await Promise.allSettled(bg);
   const payload = response ? await response.json().catch(() => null) : null;
   return { response, payload };
 }
@@ -301,6 +304,83 @@ try {
     assert.equal(cleanRes.response.status, 200);
     assert.equal(cleanRes.payload.cleanup.events_deleted, 1);
     assert.equal(cleanRes.payload.cleanup.buckets_deleted, 1);
+    checksPassed += 1;
+  }
+
+  // 7. Unattended alert evaluation & auto-recovery without manual admin evaluate + delegated task18 admin delivery
+  {
+    const nowIso = new Date().toISOString();
+    await db.prepare(`
+      INSERT INTO task12_users (
+        id, username, username_normalized, password_hash, password_scheme,
+        password_iterations, role, registered_at, created_at, updated_at, source_updated_at
+      ) VALUES ('t31-delegated', 't31delegated', 't31delegated', '', 'reset_required', 0, 'user', ?1, ?1, ?1, ?1)
+    `).bind(nowIso).run();
+    await db.prepare(`
+      INSERT INTO task18_admin_roles (user_id, role, granted_by_user_id, granted_by_username, granted_at, updated_at)
+      VALUES ('t31-delegated', 'admin', ?1, 't31admin', ?2, ?2)
+    `).bind(USERS.admin.id, nowIso).run();
+
+    // Expire auto-eval lease to simulate fresh unattended tick
+    await db.prepare("DELETE FROM task31_metadata WHERE key = 'last_auto_eval_at'").run();
+
+    // Report 6 file_transfer error events in one client batch -> unattended waitUntil must open r2_storage_errors automatically
+    const batchRes = await callApi(env, "/api/observability/client-events", {
+      method: "POST",
+      body: {
+        events: Array.from({ length: 6 }, () => ({
+          domain: "file_transfer",
+          stage: "upload_part",
+          severity: "error",
+          error_code: "r2_put_timeout",
+          platform: "web",
+        })),
+      },
+    });
+    assert.equal(batchRes.response.status, 202);
+
+    const openR2 = await db.prepare(
+      "SELECT * FROM task31_alert_incidents WHERE rule_key = 'r2_storage_errors' AND status = 'open' ORDER BY opened_at DESC LIMIT 1",
+    ).first();
+    assert.ok(openR2, "unattended evaluation should open r2_storage_errors without manual /alerts/evaluate call");
+    assert.ok(openR2.notified_message_id);
+
+    const recIds = await db.prepare(
+      "SELECT user_id FROM admin_message_recipients WHERE message_id = ?1 ORDER BY user_id ASC",
+    ).bind(openR2.notified_message_id).all();
+    assert.deepEqual(recIds.results.map((r) => r.user_id), ["t31-admin", "t31-delegated"]);
+
+    // Advance clock +90m and drive unattended maintenance cleanly -> auto-recovery resolves incident
+    const future = new Date(Date.now() + 90 * 60 * 1000);
+    const maint = await maybeRunUnattendedMaintenance({ ...ENV_BASE, ...env }, { now: future, evalIntervalSeconds: 60 });
+    assert.equal(maint.evaluated, true);
+    const resolvedR2 = await db.prepare("SELECT status, recovery_message_id FROM task31_alert_incidents WHERE id = ?1")
+      .bind(openR2.id).first();
+    assert.equal(resolvedR2.status, "resolved");
+    assert.ok(resolvedR2.recovery_message_id);
+    checksPassed += 1;
+  }
+
+  // 8. Cron worker fallback executes Task31 unattended maintenance even with zero HTTP traffic
+  {
+    const staleBucket = new Date(Date.now() - 2 * 60 * 1000).toISOString().slice(0, 16) + ":00.000Z";
+    const nowIso = new Date().toISOString();
+    // Seed 6 web_api 5xx bucket errors directly (zero HTTP requests / client-events) and clear auto-eval lease
+    await db.prepare(`
+      INSERT INTO task31_telemetry_buckets (
+        bucket_key, bucket_minute, domain, stage, status, detail_code,
+        sample_count, error_count, total_latency_ms, max_latency_ms, updated_at
+      ) VALUES ('cron|api5xx', ?1, 'web_api', 'request', 'error', 'http_500', 6, 6, 600, 120, ?2)
+    `).bind(staleBucket, nowIso).run();
+    await db.prepare("DELETE FROM task31_metadata WHERE key = 'last_auto_eval_at'").run();
+
+    const cronRes = await retentionWorker.runRetention({ ...ENV_BASE, ...env });
+    assert.equal(cronRes.ok, true, JSON.stringify(cronRes));
+    assert.equal(cronRes.observability.evaluated, true);
+    const apiAlert = await db.prepare(
+      "SELECT status FROM task31_alert_incidents WHERE rule_key = 'api_5xx_rate_high' AND status = 'open'",
+    ).first();
+    assert.ok(apiAlert, "Cron worker must evaluate & open alert even when HTTP traffic is zero");
     checksPassed += 1;
   }
 

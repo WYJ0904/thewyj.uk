@@ -13,6 +13,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import uk.thewyj.app.BuildConfig
 import uk.thewyj.app.task21.HttpNotificationIngestTransport
+import uk.thewyj.app.task21.NotificationCaptureCoordinator
 import uk.thewyj.app.task21.NotificationCapturePipeline
 import uk.thewyj.app.task21.NotificationSessionProvider
 import java.util.concurrent.TimeUnit
@@ -21,6 +22,12 @@ import java.util.concurrent.TimeUnit
  * Guaranteed connected-network catch-up for local finance bookings and pending
  * review records, even after process restart or offline-to-online transitions.
  */
+internal fun shouldRetryFlush(flush: NotificationCaptureCoordinator.FlushResult?): Boolean {
+    if (flush == null) return true
+    val retryablePending = (flush.pending - flush.rejected.size).coerceAtLeast(0)
+    return flush.retryableFailures > 0 || (retryablePending > 0 && !flush.authenticationRequired)
+}
+
 class PaymentSyncWorker(
     appContext: Context,
     params: WorkerParameters,
@@ -44,7 +51,7 @@ class PaymentSyncWorker(
         runCatching { PaymentHintSync(applicationContext).sync() }
         PaymentReviewSignals.publish()
 
-        if (flush == null || flush.retryableFailures > 0 || (flush.pending > 0 && !flush.authenticationRequired)) {
+        if (shouldRetryFlush(flush)) {
             return Result.retry()
         }
         return Result.success()

@@ -149,6 +149,9 @@ export async function recordTelemetry(env, rawEntry, {
     };
     const stmts = buildTelemetryStatements(db, entry, { requestId, digest });
     await db.batch(stmts);
+    if (entry.severity !== "info") {
+      await maybeRunUnattendedMaintenance(env, { now: new Date(entry.createdAt) });
+    }
     return true;
   })().catch(() => false);
 
@@ -162,6 +165,7 @@ export async function recordTelemetry(env, rawEntry, {
 export async function recordClientEvents(env, payload, {
   account = null,
   requestId = "",
+  waitUntil = null,
 } = {}) {
   const db = env?.WYJ_DB;
   if (!db) throw new Task31Error("数据库服务暂不可用", 503, "storage_unavailable");
@@ -188,6 +192,7 @@ export async function recordClientEvents(env, payload, {
   if (statements.length > 0) {
     await db.batch(statements);
   }
+  await scheduleUnattendedMaintenance(env, waitUntil, { now });
   return {
     accepted: list.length,
     buckets_updated: list.length,
@@ -325,11 +330,21 @@ async function dispatchAdminAlertMessage(db, { title, body, messageType = "impor
   try {
     const admins = await allRows(
       db,
-      "SELECT id, username, role FROM task12_users WHERE deleted = 0 AND banned = 0 AND role IN ('admin', 'super_admin') ORDER BY CASE WHEN role = 'super_admin' THEN 0 ELSE 1 END, created_at ASC LIMIT 20",
+      `SELECT DISTINCT u.id, u.username,
+              CASE WHEN u.role = 'super_admin' THEN 'super_admin'
+                   WHEN u.role = 'admin' OR ar.role = 'admin' THEN 'admin'
+                   ELSE 'user' END AS effective_role,
+              u.created_at
+       FROM task12_users u
+       LEFT JOIN task18_admin_roles ar ON ar.user_id = u.id AND ar.role = 'admin'
+       WHERE u.deleted = 0 AND u.banned = 0
+         AND (u.role IN ('admin', 'super_admin') OR ar.role = 'admin')
+       ORDER BY CASE WHEN u.role = 'super_admin' THEN 0 ELSE 1 END, u.created_at ASC
+       LIMIT 20`,
     );
     if (admins.length === 0) return "";
     const sender = admins[0];
-    const senderRole = sender.role === "super_admin" ? "super_admin" : "admin";
+    const senderRole = sender.effective_role === "super_admin" ? "super_admin" : "admin";
     const scope = admins.length === 1 ? "single" : "multiple";
     const nowIso = isoNow();
     const msgId = `t31msg-${crypto.randomUUID()}`;
@@ -554,6 +569,66 @@ export async function runRetentionCleanup(db, { retentionDays = 14, bucketRetent
     incidents_deleted: Number(incRes?.meta?.changes || 0),
     last_cleanup_at: nowIso,
   };
+}
+
+async function claimMetadataLease(db, key, nowIso, minIntervalMs, nowMs) {
+  await db.prepare(
+    "INSERT OR IGNORE INTO task31_metadata (key, value, updated_at) VALUES (?1, '', ?2)",
+  ).bind(key, nowIso).run();
+  const row = await firstRow(db, "SELECT value FROM task31_metadata WHERE key = ?1", [key]);
+  const prev = String(row?.value || "");
+  const prevMs = prev ? Date.parse(prev) : 0;
+  if (Number.isFinite(prevMs) && prevMs > 0 && nowMs - prevMs < minIntervalMs) {
+    return false;
+  }
+  const claimed = await db.prepare(
+    "UPDATE task31_metadata SET value = ?2, updated_at = ?2 WHERE key = ?1 AND value = ?3",
+  ).bind(key, nowIso, prev).run();
+  return Number(claimed?.meta?.changes || 0) > 0;
+}
+
+export async function maybeRunUnattendedMaintenance(env, {
+  now = new Date(),
+  evalIntervalSeconds = 60,
+  retentionIntervalHours = 24,
+} = {}) {
+  const db = env?.WYJ_DB;
+  if (!db || !(await hasTask31Schema(db))) {
+    return { evaluated: false, cleanup: false };
+  }
+  try {
+    const nowDate = now instanceof Date ? now : new Date(now);
+    const nowIso = isoNow(nowDate);
+    const nowMs = nowDate.getTime();
+    let evaluated = false;
+    let cleanup = false;
+
+    if (await claimMetadataLease(db, "last_auto_eval_at", nowIso, Math.max(5, evalIntervalSeconds) * 1000, nowMs)) {
+      await evaluateAlerts(env, { now: nowDate, triggerRecovery: true });
+      evaluated = true;
+    }
+
+    const cleanupRow = await firstRow(db, "SELECT value FROM task31_metadata WHERE key = 'last_cleanup_at'");
+    const lastCleanMs = cleanupRow?.value ? Date.parse(String(cleanupRow.value)) : 0;
+    const cleanupDue = !Number.isFinite(lastCleanMs) || lastCleanMs === 0 || nowMs - lastCleanMs >= Math.max(1, retentionIntervalHours) * 3600 * 1000;
+    if (cleanupDue && await claimMetadataLease(db, "last_cleanup_attempt_at", nowIso, 3600 * 1000, nowMs)) {
+      await runRetentionCleanup(db);
+      cleanup = true;
+    }
+
+    return { evaluated, cleanup };
+  } catch {
+    return { evaluated: false, cleanup: false };
+  }
+}
+
+export function scheduleUnattendedMaintenance(env, waitUntil = null, opts = {}) {
+  const work = maybeRunUnattendedMaintenance(env, opts);
+  if (typeof waitUntil === "function") {
+    waitUntil(work);
+    return true;
+  }
+  return work;
 }
 
 function computeSloSummary(byDomain) {

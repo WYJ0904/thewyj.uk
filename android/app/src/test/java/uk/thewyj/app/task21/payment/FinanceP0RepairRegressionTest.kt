@@ -375,4 +375,20 @@ class FinanceP0RepairRegressionTest {
             db.close()
         }
     }
+
+    @Test
+    fun syncWorkerDoesNotInfiniteRetryPermanentRejections() {
+        val permanentOnly = NotificationCaptureCoordinator.FlushResult(
+            uploaded = 0,
+            pending = 1,
+            discardedInvalid = 0,
+            authenticationRequired = false,
+            retryableFailures = 0,
+            rejected = listOf(NotificationCaptureCoordinator.RejectedIngest("op-1", "operation_id_conflict", 5)),
+        )
+        assertFalse(shouldRetryFlush(permanentOnly))
+        assertTrue(shouldRetryFlush(null))
+        assertTrue(shouldRetryFlush(permanentOnly.copy(pending = 2)))
+        assertFalse(shouldRetryFlush(permanentOnly.copy(pending = 2, authenticationRequired = true)))
+    }
 }
