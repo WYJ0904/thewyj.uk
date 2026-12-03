@@ -1,13 +1,13 @@
 {
   "applicationId": "uk.thewyj.app",
-  "versionName": "1.3.41",
-  "versionCode": 54,
+  "versionName": "1.3.42",
+  "versionCode": 55,
   "minimumVersionCode": 1,
-  "releaseDate": "2026-11-17",
-  "releaseBuild": "2026-11-17-aeris-task28-1.3.41",
-  "releaseNotes": "- 升级统一安全文件与私有附件访问控制：私有文件下载绑定当前登录会话，跨账户与退出后旧授权均自动失效。\n- 原生文件下载器支持同源登录会话 Cookie 转发与断点续传，配合上传分片校验与清理恢复提升文件可靠性。\n- 保留原签名与包名（uk.thewyj.app），覆盖安装继续保留现有登录、账目与本机通知数据。",
-  "apkFileName": "thewyj-android-1.3.41.apk",
-  "apkKey": "app/android/thewyj-android-1.3.41.apk",
-  "apkSha256": "dec1a789ca082ff8848cf5e0d21f8f4e5e99d66fdaf7367eb9f62a9a1f7accfa",
-  "apkSizeBytes": 48321591
+  "releaseDate": "2026-12-03",
+  "releaseBuild": "2026-12-03-aeris-task31-1.3.42",
+  "releaseNotes": "- 修复基础支付通知自动记账、CNY 默认币种即时同步、裸小数金额误判拦截，以及无障碍服务 7 状态判定与内容变化误打断问题。\n- 补全待核实记录与历史本机未上传条目的全面云端同步、WorkManager 联网自动追赶及永久拒绝条目防无限重试。\n- 接入公开 /status 状态页与后台可观测诊断遥测；保留原签名（uk.thewyj.app），覆盖安装继续保留现有登录与 Room 本地数据。",
+  "apkFileName": "thewyj-android-1.3.42.apk",
+  "apkKey": "app/android/thewyj-android-1.3.42.apk",
+  "apkSha256": "d50334d969584a0de50262c2e63073af6506d513958ff8e4377f2e1c100fdab8",
+  "apkSizeBytes": 48337979
 }
