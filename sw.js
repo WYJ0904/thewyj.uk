@@ -83,7 +83,7 @@ CORE_SHELL.push("/js/core/startup.js?release=20261203-aeris-t32p0");
 CORE_SHELL.push("/js/core/home-widget-layout.js?release=20261203-aeris-t32p0");
 CORE_SHELL.push("/js/core/home-widgets.js?release=20261203-aeris-t32p0", "/js/core/home-widget-data.js?release=20261203-aeris-t32p0");
 CORE_SHELL.push("/js/transfer/upload-part.js?release=20261203-aeris-t32p0");
-CORE_SHELL.push("/js/core/lazy-controller.js?release=20261203-aeris-t32p0", "/js/core/parked-rows.js?release=20261203-aeris-t32p0", "/js/core/dashboard.js?release=20261203-aeris-t32p0", "/js/finance/format.js?release=20261203-aeris-t32p0", "/js/tools/digest-worker.js?release=20261203-aeris-t32p0", "/js/admin/cost-control.js?release=20261203-aeris-t32p0");
+CORE_SHELL.push("/js/core/lazy-controller.js?release=20261203-aeris-t32p0", "/js/core/parked-rows.js?release=20261203-aeris-t32p0", "/js/core/dashboard.js?release=20261203-aeris-t32p0", "/js/finance/format.js?release=20261203-aeris-t32p0", "/js/tools/digest-worker.js?release=20261203-aeris-t32p0");
 
 // Keep the independently fingerprinted 81-resource RC5 shell intact. Task26
 // extends its required graph; these imports are never best-effort artwork.
@@ -93,7 +93,7 @@ const TASK26_SHELL = [
 ];
 // Finance formatting statically imports money.js. A fresh installation must
 // include it before publishing HTML, while retaining the original RC5 layer.
-const FINANCE_SHELL = ["/js/finance/money.js?release=20261203-aeris-t32p0", "/js/finance/ai-assistance.js?release=20261203-aeris-t32p0"];
+const FINANCE_SHELL = ["/js/finance/money.js?release=20261203-aeris-t32p0"];
 const TASK27_SHELL = ["/js/account/security-center.js?release=20261203-aeris-t32p0", "/js/account/policy-page.js?release=20261203-aeris-t32p0", "/js/account/policy-version.js?release=20261203-aeris-t32p0", "/js/account/password-policy.js?release=20261203-aeris-t32p0", "/js/account/password-fields.js?release=20261203-aeris-t32p0"];
 
 const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL];
@@ -172,18 +172,16 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/dashboard.js?release=20261203-aeris-t32p0": "90d69723146aecd507844904aa1630b90bff30735494746765ad77b2f7dfc77a",
   "/js/finance/format.js?release=20261203-aeris-t32p0": "b5d8b3c4561c491aeffe2a5fda78370351524ad9238441a4952e52c365f6af65",
   "/js/tools/digest-worker.js?release=20261203-aeris-t32p0": "e4202def2191b8c40ad2d0e029093f692f0284bbb8034ead747af7d5f1220372",
-  "/js/admin/cost-control.js?release=20261203-aeris-t32p0": "4435f594433554bfef15a28e77d3c4f38187bfe0796c14402f495b822fcfc4ff",
   "/js/language/wrong-review.js?release=20261203-aeris-t32p0": "d77ec0816756cf4a65a7c4f804ea80d6c17aee4757524bcee7ba2aca558c3a25",
   "/js/language/wrong-review-sync.js?release=20261203-aeris-t32p0": "9009397754167e1cc00c1ed2819ed68cdb295c84386fdaecc2a0dfd71a706d45",
   "/js/finance/money.js?release=20261203-aeris-t32p0": "f1172d6c74835784bd1a6629d48c1884f46c14d9825f9f8308a07d3542214277",
-  "/js/finance/ai-assistance.js?release=20261203-aeris-t32p0": "49ab3b6da2bd2b4d099e53c58ee349832270f0f1caa323cef4d9170edd17f9ce",
   "/js/account/security-center.js?release=20261203-aeris-t32p0": "5329193a417437be6d1e5861dbb622d7fbf2b162ac4ab3c80b9b15e20617e133",
   "/js/account/policy-page.js?release=20261203-aeris-t32p0": "7d54511a956995afc6065f27ccac275dfb6657b3040f51d51ea4d8b8334562da",
   "/js/account/policy-version.js?release=20261203-aeris-t32p0": "601fb007c886c38a71c45afc216e79a9923c86ccd7883c26316e638767c8323e",
   "/js/account/password-policy.js?release=20261203-aeris-t32p0": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
   "/js/account/password-fields.js?release=20261203-aeris-t32p0": "56eca11e5558337492ee7357029cfcb06989377f7dad3281bbc5eb0477794359"
 });
-const PUBLICATION_HASH = "aa53769a6980a54ea1737bff6f8ec5512b0cea4e6d2b79fb691ef1e0bc78574c";
+const PUBLICATION_HASH = "4b8e1a6852c5c65ed3c512e2d47111afa7e73244c5e10b2cdba54c90d601bca1";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
