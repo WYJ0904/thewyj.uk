@@ -2,8 +2,23 @@ import { mergeLocalNotificationReviews, localNotificationRecovery } from "./noti
 import { randomId } from "../core/capabilities.js?release=20261203-aeris-t32p0";
 import { createFinanceDisclosure } from "./disclosure.js?release=20261203-aeris-t32p0";
 import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261203-aeris-t32p0";
+import { ASSET_RELEASE } from "../core/config.js?release=20261203-aeris-t32p0";
 import { formatFinanceMoney } from "./format.js?release=20261203-aeris-t32p0";
-import { fillFinanceAiEditor, financeAiAdvice, financeAiMarkup } from "./ai-assistance.js?release=20261203-aeris-t32p0";
+let aiAssistanceMod = null;
+let aiAssistancePromise = null;
+function ensureAiAssistanceModule(onReady = null) {
+  if (aiAssistanceMod) return Promise.resolve(aiAssistanceMod);
+  if (!aiAssistancePromise) {
+    aiAssistancePromise = import(`./ai-assistance.js?release=${encodeURIComponent(ASSET_RELEASE)}`)
+      .then((mod) => {
+        aiAssistanceMod = mod;
+        if (typeof onReady === "function") onReady(mod);
+        return mod;
+      })
+      .catch(() => null);
+  }
+  return aiAssistancePromise;
+}
 import { SUPPORTED_CURRENCIES, currencyDigits, moneyText } from "./money.js?release=20261203-aeris-t32p0";
 import { validateAmountText } from "./app.js?release=20261203-aeris-t32p0";
 import {
@@ -306,7 +321,7 @@ export function createFinanceCandidatesController({
       key: candidate => candidate.canonical_id || candidate.id,
       signature: candidate => {
         const cid = String(candidate.id || "");
-        return JSON.stringify([candidate, busyIds.has(cid), aiConfig, aiResponses.get(cid) || null, aiConsentPending.has(cid)]);
+        return JSON.stringify([candidate, busyIds.has(cid), aiConfig, aiResponses.get(cid) || null, aiConsentPending.has(cid), Boolean(aiAssistanceMod)]);
       },
       empty: '<div class="finance-candidate-empty"><strong>暂无待处理通知交易</strong><p>已完成核实和记账的交易会直接从待处理移除。</p></div>',
       render: (candidate) => {
@@ -327,6 +342,8 @@ export function createFinanceCandidatesController({
         ? ""
         : (SUPPORTED_CURRENCIES.includes(currency) ? moneyText(candidate.amount_minor, currency) : (Number(candidate.amount_minor) / 100).toFixed(2));
       const evidenceReason = evidenceExplanation(candidate, presentation);
+      const needsAiCard = candidate.hint === true && presentation.amountUnknown && !isAuth && (aiConfig?.available === true || Number(aiConfig?.consent?.enabled) === 1 || aiResponses.has(id));
+      if (needsAiCard && !aiAssistanceMod) void ensureAiAssistanceModule(() => render(currentCandidates));
       return `<article class="finance-candidate" data-finance-candidate="${escapeHtml(id)}" data-canonical-identity="${escapeHtml(candidate.canonical_id || "")}">
         <div class="finance-candidate-main">
           <span class="finance-direction is-${escapeHtml(direction)}">${presentation.directionLabel}</span>
@@ -337,7 +354,7 @@ export function createFinanceCandidatesController({
           <small>${escapeHtml(sources)} · ${escapeHtml(occurred)}</small>
           <small><span class="finance-candidate-merchant" title="${escapeHtml(presentation.merchantLabel)}">${escapeHtml(presentation.merchantLabel)}</span><span>${escapeHtml(missingLabel)}</span></small>
           <details class="finance-candidate-evidence"><summary>查看识别依据</summary><p>${escapeHtml(evidenceReason)}</p><p>结构化证据 ${evidenceCount} 条 · 置信度 ${confidence}/1000${editedCount ? ` · 用户已修改 ${editedCount} 次` : ""}</p><p>核实标识：${escapeHtml(candidate.canonical_id || "")}</p><p>事件标识：${escapeHtml(candidate.event_id || id)}</p></details>
-          ${candidate.hint === true && presentation.amountUnknown && !isAuth && (aiConfig?.available === true || Number(aiConfig?.consent?.enabled) === 1 || aiResponses.has(id)) ? financeAiMarkup(id, aiConfig, aiResponses.get(id), aiConsentPending.has(id), escapeHtml, candidate) : ""}</div>
+          ${needsAiCard && aiAssistanceMod ? aiAssistanceMod.financeAiMarkup(id, aiConfig, aiResponses.get(id), aiConsentPending.has(id), escapeHtml, candidate) : ""}</div>
         </div>
         <div class="finance-candidate-actions">
           ${presentation.missing.length && !isAuth ? `<button class="primary" type="button" data-finance-candidate-verify="${escapeHtml(id)}" ${busy ? "disabled" : ""}>核实交易</button>` : ""}
@@ -732,13 +749,14 @@ export function createFinanceCandidatesController({
       return;
     }
     if (action === "use") {
-      const advice = financeAiAdvice(aiResponses.get(id), candidate);
+      const aiMod = await ensureAiAssistanceModule();
+      const advice = aiMod?.financeAiAdvice(aiResponses.get(id), candidate);
       if (!advice) {
         render(currentCandidates, "AI 建议未通过本地结构化校验，请人工填写并确认。");
         return;
       }
       const form = document.querySelector(`[data-finance-candidate-editor="${CSS.escape(id)}"]`);
-      if (!fillFinanceAiEditor(form, advice)) {
+      if (!aiMod?.fillFinanceAiEditor(form, advice)) {
         render(currentCandidates, "您已手工修改编辑表单，未覆盖您的输入。");
         return;
       }

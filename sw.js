@@ -79,10 +79,6 @@ const CORE_SHELL = [
 ];
 CORE_SHELL.push("/js/core/feature-flags.js?release=20261203-aeris-t32p0", "/js/core/feature-console.js?release=20261203-aeris-t32p0");
 const OPTIONAL_BRAND_ASSETS = ["/assets/logo.png"];
-const OPTIONAL_LAZY_MODULES = [
-  "/js/admin/cost-control.js?release=20261203-aeris-t32p0",
-  "/js/finance/ai-assistance.js?release=20261203-aeris-t32p0",
-];
 CORE_SHELL.push("/js/core/startup.js?release=20261203-aeris-t32p0");
 CORE_SHELL.push("/js/core/home-widget-layout.js?release=20261203-aeris-t32p0");
 CORE_SHELL.push("/js/core/home-widgets.js?release=20261203-aeris-t32p0", "/js/core/home-widget-data.js?release=20261203-aeris-t32p0");
@@ -131,7 +127,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/keyed-list.js?release=20261203-aeris-t32p0": "d54e0cea1f8bad8f8e74976308939e9f71f1b9e3fe8730c40c573c9a39e5923c",
   "/js/core/public-experience.js?release=20261203-aeris-t32p0": "46b4e97b19844b67ba8c3a879c5b203deb6f17461c027e3e24fdf6a60ab35803",
   "/js/finance/app.js?release=20261203-aeris-t32p0": "f3c457ebddd3491d2d20b81e7670fda4e88247f1f3365144c4cdcac149d35f7f",
-  "/js/finance/candidates.js?release=20261203-aeris-t32p0": "b5a37ff32c96ba3256069136fe9998433e150f333e163b2c3e9b4d854ef214a6",
+  "/js/finance/candidates.js?release=20261203-aeris-t32p0": "f1583fc8083a5dba9fa34ad75287c84e22b9504f58af8c83effb740d81510b5e",
   "/js/finance/disclosure.js?release=20261203-aeris-t32p0": "b4032c25e57ec04b72d4d5141e5a857dd6e96e34e9cb5edc1526f3e5640a2c62",
   "/js/finance/notification-ledger.js?release=20261203-aeris-t32p0": "9c25fec579c578af82b5d996679c5ee6f1ecf83902e5346e9963c995d22aacd5",
   "/js/transfer/app.js?release=20261203-aeris-t32p0": "e89ebbeb309ca7ab2c91bf62bf034c2528a86db638d25eb788d81ac2d5ade5e2",
@@ -185,7 +181,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/account/password-policy.js?release=20261203-aeris-t32p0": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
   "/js/account/password-fields.js?release=20261203-aeris-t32p0": "56eca11e5558337492ee7357029cfcb06989377f7dad3281bbc5eb0477794359"
 });
-const PUBLICATION_HASH = "4b8e1a6852c5c65ed3c512e2d47111afa7e73244c5e10b2cdba54c90d601bca1";
+const PUBLICATION_HASH = "f6a677246cf2434100f4d197af62ecfc4ac749006a35bcfbe3d5fb699ae17cf8";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
@@ -261,7 +257,7 @@ self.addEventListener("install", (event) => {
             }
           }));
         if (results.some(result => result.status === 'rejected')) throw new Error('Release shell is incomplete');
-        await Promise.allSettled([...OPTIONAL_BRAND_ASSETS, ...OPTIONAL_LAZY_MODULES].map(asset => cacheAssetSafely(staging, asset)));
+        await Promise.allSettled(OPTIONAL_BRAND_ASSETS.map(asset => cacheAssetSafely(staging, asset)));
         // Never rewrite an existing legacy release. A fresh profile gets a
         // complete compatibility snapshot, including both Task26 imports, so
         // a legacy-worker rollback cannot strand a half-populated graph.
