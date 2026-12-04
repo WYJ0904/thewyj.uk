@@ -101,8 +101,8 @@ export async function handleTask26Request(context){
   let result;
   if(route==='admin')result=await learningMetrics(db);
   else if(route==='wrong_review'){
-   const lang=language(input.language),effective=new Set(actor.entitlements||[]);
-   if(!['all_features_access','language_all_access',`language_${lang}_access`].some(key=>effective.has(key)))reject('当前账户没有该语言的有效权益，已有错题仍可本地复习',403,'learning_entitlement_required');
+   const lang=language(input.language);
+   requireLanguage(actor,lang);
    result=method==='POST'?await submitWrongReview(db,actor,input,{confirmCorrection:candidate=>judgeAnswer(context,actor,candidate)}):await readWrongReviews(db,actor,input);
   }
   else if(url.pathname==='/api/learning/events'||route==='legacy_recovery'){

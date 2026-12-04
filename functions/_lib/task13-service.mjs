@@ -172,6 +172,7 @@ async function planEntitlements(db, planCode) {
 async function expireMemberships(db, userId = "", now = isoNow()) {
   const sql = `UPDATE task13_user_memberships SET status = 'expired', updated_at = ?1
     WHERE status = 'active' AND is_lifetime = 0 AND (expires_at = '' OR expires_at <= ?1)
+      AND plan_code NOT IN (SELECT code FROM task13_membership_plans WHERE lifetime = 1)
     ${userId ? "AND user_id = ?2" : ""}`;
   await run(db, sql, userId ? [now, String(userId)] : [now]);
 }
@@ -185,7 +186,7 @@ async function activeMembershipRows(db, userId, readOnly) {
     JOIN task13_membership_plans AS plan ON plan.code = membership.plan_code
     LEFT JOIN task13_membership_entitlements AS entitlement ON entitlement.plan_code = membership.plan_code
     WHERE membership.user_id = ?1 AND membership.status = 'active'
-      AND (membership.is_lifetime = 1 OR membership.expires_at > ?2)
+      AND (membership.is_lifetime = 1 OR plan.lifetime = 1 OR membership.expires_at > ?2)
     GROUP BY membership.id
     ORDER BY plan.priority DESC, membership.is_lifetime DESC,
       membership.expires_at DESC, membership.created_at DESC`, [String(userId), now]);
@@ -236,18 +237,40 @@ function buildAccountMembershipState(account, rows = [], overrides = []) {
     const entitlements = [...ALL_ACCESS_ENTITLEMENTS].sort();
     return {
       membership: "lifetime", membership_start: "", membership_expires: "", trial_language: "",
-      memberships: [], entitlements, membership_summary: summaryFor(account, [], entitlements),
+      memberships: [], entitlements, revoked_entitlements: [],
+      membership_summary: summaryFor(account, [], entitlements),
       tools_access: true, membership_source: "cloudflare_d1",
     };
   }
   const memberships = rows.map(membershipFromRow);
   const entitlementSet = new Set(memberships.flatMap((item) => item.entitlements));
+  const revokedSet = new Set();
   for (const override of overrides) {
     if (!ENTITLEMENT_SET.has(override.entitlement_code)) continue;
-    if (override.allowed) entitlementSet.add(override.entitlement_code);
-    else entitlementSet.delete(override.entitlement_code);
+    if (override.allowed) {
+      if (override.entitlement_code === "all_features_access") {
+        for (const code of ALL_ACCESS_ENTITLEMENTS) entitlementSet.add(code);
+      } else {
+        entitlementSet.add(override.entitlement_code);
+      }
+    } else {
+      revokedSet.add(override.entitlement_code);
+    }
   }
+  // If an explicit per-feature revocation exists while the user holds the wildcard
+  // all_features_access entitlement, materialize all non-revoked entitlements and strip
+  // the wildcard so downstream checks cannot accidentally bypass the revocation.
+  if (revokedSet.size > 0 && entitlementSet.has("all_features_access")) {
+    for (const code of ALL_ACCESS_ENTITLEMENTS) {
+      if (code !== "all_features_access" && !revokedSet.has(code)) {
+        entitlementSet.add(code);
+      }
+    }
+    entitlementSet.delete("all_features_access");
+  }
+  for (const revoked of revokedSet) entitlementSet.delete(revoked);
   const entitlements = [...entitlementSet].sort();
+  const revokedEntitlements = [...revokedSet].sort();
   const top = memberships[0];
   const membership = legacyMembershipCode(top);
   const trialLanguage = membership === "trial_single_language" ? String(top?.metadata?.language || "") : "";
@@ -258,8 +281,9 @@ function buildAccountMembershipState(account, rows = [], overrides = []) {
     trial_language: trialLanguage,
     memberships,
     entitlements,
+    revoked_entitlements: revokedEntitlements,
     membership_summary: summaryFor(account, memberships, entitlements),
-    tools_access: entitlementSet.has("tools_access"),
+    tools_access: entitlementSet.has("tools_access") || entitlementSet.has("all_features_access"),
     membership_source: "cloudflare_d1",
   };
 }
@@ -295,6 +319,7 @@ export async function enrichAccountsWithTask13(db, accounts, { readOnly = false 
     const overridePlaceholders = chunk.map((_, idx) => `?${idx + 1}`).join(", ");
     const expireSql = `UPDATE task13_user_memberships SET status = 'expired', updated_at = ?1
       WHERE status = 'active' AND is_lifetime = 0 AND (expires_at = '' OR expires_at <= ?1)
+        AND plan_code NOT IN (SELECT code FROM task13_membership_plans WHERE lifetime = 1)
         AND user_id IN (${placeholders})`;
     const membershipsSql = `SELECT membership.*, plan.name AS plan_name, plan.priority,
         GROUP_CONCAT(entitlement.entitlement_code, ',') AS entitlements_csv
@@ -302,7 +327,7 @@ export async function enrichAccountsWithTask13(db, accounts, { readOnly = false 
       JOIN task13_membership_plans AS plan ON plan.code = membership.plan_code
       LEFT JOIN task13_membership_entitlements AS entitlement ON entitlement.plan_code = membership.plan_code
       WHERE membership.user_id IN (${placeholders}) AND membership.status = 'active'
-        AND (membership.is_lifetime = 1 OR membership.expires_at > ?1)
+        AND (membership.is_lifetime = 1 OR plan.lifetime = 1 OR membership.expires_at > ?1)
       GROUP BY membership.id
       ORDER BY plan.priority DESC, membership.is_lifetime DESC,
         membership.expires_at DESC, membership.created_at DESC`;
@@ -520,13 +545,36 @@ export async function cancelPaymentOrder(db, account, orderId) {
   return paymentOrderPayload(row);
 }
 
+async function paymentRefunds(db, orderIds) {
+  if (!orderIds.length) return new Map();
+  try {
+    const placeholders = orderIds.map((_, index) => `?${index + 1}`).join(",");
+    const rows = await all(db, `SELECT payment_order_id, user_membership_id, refund_amount_cents, reason, actor_username, refunded_at
+      FROM task32_membership_refunds WHERE payment_order_id IN (${placeholders})`, orderIds);
+    const byOrder = new Map();
+    for (const row of rows) byOrder.set(row.payment_order_id, row);
+    return byOrder;
+  } catch {
+    return new Map();
+  }
+}
+
 export async function listUserPaymentOrders(db, account) {
   await expirePaymentOrders(db, account.id);
   const rows = await all(db, `SELECT payment.*, plan.name AS current_plan_name
     FROM task13_payment_orders AS payment
     LEFT JOIN task13_membership_plans AS plan ON plan.code = payment.plan_code
     WHERE payment.user_id = ?1 ORDER BY payment.requested_at DESC LIMIT 50`, [account.id]);
-  return rows.map(paymentOrderPayload);
+  const refunds = await paymentRefunds(db, rows.map((row) => row.id));
+  return rows.map((row) => {
+    const refund = refunds.get(row.id);
+    return paymentOrderPayload(refund ? {
+      ...row,
+      refunded_at: refund.refunded_at,
+      refund_reason: refund.reason,
+      refunded_by: refund.actor_username,
+    } : row);
+  });
 }
 
 export async function paymentQrAsset(db, storage, account, orderId) {
@@ -577,8 +625,23 @@ export async function listAdminPaymentOrders(db) {
     FROM task13_payment_orders AS payment
     LEFT JOIN task13_membership_plans AS plan ON plan.code = payment.plan_code
     ORDER BY payment.requested_at DESC LIMIT 500`);
-  const history = await paymentHistory(db, rows.map((row) => row.id));
-  return rows.map((row) => ({ ...paymentOrderPayload(row), history: history.get(row.id) || [] }));
+  const orderIds = rows.map((row) => row.id);
+  const [history, refunds] = await Promise.all([
+    paymentHistory(db, orderIds),
+    paymentRefunds(db, orderIds),
+  ]);
+  return rows.map((row) => {
+    const refund = refunds.get(row.id);
+    return {
+      ...paymentOrderPayload(refund ? {
+        ...row,
+        refunded_at: refund.refunded_at,
+        refund_reason: refund.reason,
+        refunded_by: refund.actor_username,
+      } : row),
+      history: history.get(row.id) || [],
+    };
+  });
 }
 
 function effectiveMembershipExpiry(existingRows, now, durationMonths) {
@@ -913,6 +976,278 @@ export async function task13Counts(db) {
   const statusRows = await all(db, `SELECT status, COUNT(*) AS count FROM task13_payment_orders GROUP BY status`);
   result.payment_statuses = Object.fromEntries(statusRows.map((row) => [row.status, Number(row.count || 0)]));
   return result;
+}
+
+export async function adminRefundPaymentOrder(db, actor, input) {
+  const orderId = cleanId(input?.request_id || "", "request_id_invalid", "充值申请 ID 无效");
+  const reason = cleanNote(input?.reason || input?.note || "");
+  if (!reason) {
+    throw new Task13Error("请填写退款原因或核对备注", 400, "refund_reason_required");
+  }
+  const row = await paymentOrderById(db, orderId);
+  if (!row) throw new Task13Error("充值订单不存在", 404, "request_not_found");
+  if (row.status !== "approved") {
+    throw new Task13Error("只有已核对通过的订单可以登记退款", 409, "payment_not_refundable");
+  }
+  const target = await targetAccount(db, actor, row.user_id);
+  const existingRefund = await first(
+    db,
+    "SELECT id, refunded_at FROM task32_membership_refunds WHERE payment_order_id = ?1 LIMIT 1",
+    [row.id],
+  ).catch((err) => {
+    if (String(err?.message || "").includes("no such table")) {
+      throw new Task13Error("尚未执行 0048 退款账本迁移，无法登记退款", 503, "task32_schema_not_ready", true);
+    }
+    throw err;
+  });
+  if (existingRefund) {
+    throw new Task13Error("该订单已登记退款，不能重复退款", 409, "payment_already_refunded");
+  }
+  const before = await enrichAccountWithTask13(db, target);
+  const fulfillment = await first(
+    db,
+    "SELECT id, user_membership_id, plan_code FROM task13_payment_fulfillments WHERE payment_order_id = ?1 LIMIT 1",
+    [row.id],
+  );
+  const membershipId = String(fulfillment?.user_membership_id || "");
+  let otherActiveFulfillments = 0;
+  if (membershipId) {
+    const otherRow = await first(
+      db,
+      `SELECT COUNT(*) AS count FROM task13_payment_fulfillments AS f
+       LEFT JOIN task32_membership_refunds AS r ON r.payment_order_id = f.payment_order_id
+       WHERE f.user_membership_id = ?1 AND f.payment_order_id != ?2 AND r.id IS NULL`,
+      [membershipId, row.id],
+    );
+    otherActiveFulfillments = Number(otherRow?.count || 0);
+  }
+  const now = isoNow();
+  const refundId = crypto.randomUUID();
+  const statements = [
+    db.prepare(`INSERT INTO task32_membership_refunds (
+      id, payment_order_id, user_id, user_membership_id, refund_amount_cents,
+      currency, reason, actor_user_id, actor_username, refunded_at
+    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`)
+      .bind(
+        refundId, row.id, target.id, membershipId, Number(row.amount_cents || 0),
+        String(row.currency || "CNY"), reason, actor.id, actor.username, now,
+      ),
+    db.prepare(`INSERT INTO task13_payment_status_history (
+      id, payment_order_id, from_status, to_status, actor_user_id, actor_username, note, created_at
+    ) VALUES (?1, ?2, 'approved', 'approved', ?3, ?4, ?5, ?6)`)
+      .bind(crypto.randomUUID(), row.id, actor.id, actor.username, `管理员标记已退款：${reason}`.slice(0, 500), now),
+    db.prepare(`UPDATE task13_payment_orders SET admin_note = ?2, updated_at = ?3 WHERE id = ?1`)
+      .bind(row.id, `[已退款] ${reason}`.slice(0, 500), now),
+  ];
+  let revokedMembershipId = "";
+  if (membershipId && otherActiveFulfillments === 0) {
+    revokedMembershipId = membershipId;
+    statements.push(
+      db.prepare(`UPDATE task13_user_memberships SET status = 'cancelled', updated_at = ?2
+        WHERE id = ?1 AND status = 'active'`).bind(membershipId, now),
+    );
+  }
+  const updatedAccount = await enrichAccountWithTask13(db, target).catch(() => before);
+  statements.push(
+    db.prepare(`INSERT INTO task13_admin_audit_logs (
+      id, actor_user_id, actor_username, target_user_id, target_username,
+      action, before_json, after_json, note, created_at
+    ) VALUES (?1, ?2, ?3, ?4, ?5, 'payment_refund', ?6, ?7, ?8, ?9)`)
+      .bind(
+        crypto.randomUUID(), actor.id, actor.username, target.id, target.username,
+        JSON.stringify(auditSnapshotFromAccount(before)),
+        JSON.stringify({
+          order_id: row.id,
+          order_number: row.order_number,
+          refund_id: refundId,
+          refund_amount_cents: Number(row.amount_cents || 0),
+          revoked_membership_id: revokedMembershipId,
+        }),
+        reason,
+        now,
+      ),
+  );
+  await db.batch(statements);
+  const refreshedUser = await enrichAccountWithTask13(db, target);
+  return {
+    refund_id: refundId,
+    revoked_membership_id: revokedMembershipId,
+    order: paymentOrderPayload({
+      ...row,
+      admin_note: `[已退款] ${reason}`.slice(0, 500),
+      updated_at: now,
+      refunded_at: now,
+      refund_reason: reason,
+      refunded_by: actor.username,
+    }),
+    user: refreshedUser,
+    previous_entitlements: updatedAccount?.entitlements || before.entitlements || [],
+  };
+}
+
+export async function inspectMembershipConsistency(db, { userId = "" } = {}) {
+  const issues = [];
+  const dupActiveMemberships = await all(db, `
+    SELECT user_id, plan_code, COUNT(*) AS cnt
+    FROM task13_user_memberships
+    WHERE status = 'active' AND is_lifetime = 1
+    GROUP BY user_id, plan_code
+    HAVING COUNT(*) > 1
+    LIMIT 50`);
+  for (const item of dupActiveMemberships) {
+    issues.push({
+      kind: "duplicate_lifetime_membership",
+      severity: "warn",
+      user_id: String(item.user_id || ""),
+      reference_id: String(item.plan_code || ""),
+      detail: `同一永久方案存在 ${item.cnt} 条 active 记录`,
+    });
+  }
+
+  const dupFulfillments = await all(db, `
+    SELECT payment_order_id, COUNT(*) AS cnt
+    FROM task13_payment_fulfillments
+    GROUP BY payment_order_id
+    HAVING COUNT(*) > 1
+    LIMIT 50`);
+  for (const item of dupFulfillments) {
+    issues.push({
+      kind: "duplicate_payment_fulfillment",
+      severity: "error",
+      user_id: "",
+      reference_id: String(item.payment_order_id || ""),
+      detail: `订单存在 ${item.cnt} 次履约记录`,
+    });
+  }
+
+  const orphanApproved = await all(db, `
+    SELECT o.id, o.order_number, o.user_id, o.plan_code
+    FROM task13_payment_orders AS o
+    LEFT JOIN task13_payment_fulfillments AS f ON f.payment_order_id = o.id
+    WHERE o.status = 'approved' AND f.id IS NULL
+    LIMIT 50`);
+  for (const item of orphanApproved) {
+    issues.push({
+      kind: "approved_order_missing_fulfillment",
+      severity: "error",
+      user_id: String(item.user_id || ""),
+      reference_id: String(item.order_number || item.id || ""),
+      detail: `已通过订单 ${item.order_number} 缺少履约记录 (${item.plan_code})`,
+    });
+  }
+
+  const lifetimeAnomalies = await all(db, `
+    SELECT m.id, m.user_id, m.plan_code, m.status, m.is_lifetime
+    FROM task13_user_memberships AS m
+    JOIN task13_membership_plans AS p ON p.code = m.plan_code
+    WHERE p.lifetime = 1 AND (m.is_lifetime = 0 OR m.status = 'expired')
+    LIMIT 50`);
+  for (const item of lifetimeAnomalies) {
+    issues.push({
+      kind: "lifetime_expiry_anomaly",
+      severity: "error",
+      user_id: String(item.user_id || ""),
+      reference_id: String(item.id || ""),
+      detail: `永久方案 ${item.plan_code} 状态异常 (status=${item.status}, is_lifetime=${item.is_lifetime})`,
+    });
+  }
+
+  const crossLeakRows = await all(db, `
+    SELECT plan_code, entitlement_code
+    FROM task13_membership_entitlements
+    WHERE (plan_code LIKE 'finance_%' AND entitlement_code = 'notification_archive_access')
+       OR (plan_code LIKE 'notification_archive_%' AND entitlement_code = 'finance_access')`);
+  for (const item of crossLeakRows) {
+    issues.push({
+      kind: "entitlement_isolation_violation",
+      severity: "critical",
+      user_id: "",
+      reference_id: String(item.plan_code || ""),
+      detail: `方案 ${item.plan_code} 违规包含跨区权益 ${item.entitlement_code}`,
+    });
+  }
+
+  let refundCount = 0;
+  let refundsSchemaReady = true;
+  try {
+    const rCount = await first(db, "SELECT COUNT(*) AS count FROM task32_membership_refunds");
+    refundCount = Number(rCount?.count || 0);
+  } catch {
+    refundsSchemaReady = false;
+  }
+
+  let userDetail = null;
+  if (userId) {
+    const targetRow = await userById(db, userId);
+    if (!targetRow || targetRow.deleted) {
+      throw new Task13Error("用户不存在", 404, "user_not_found");
+    }
+    const targetAcc = accountPayload(targetRow);
+    const [enriched, allMemberships, overrides, orders, refunds, audits] = await Promise.all([
+      enrichAccountWithTask13(db, targetAcc),
+      all(db, `SELECT m.*, p.name AS plan_name, p.lifetime AS plan_lifetime
+        FROM task13_user_memberships AS m
+        LEFT JOIN task13_membership_plans AS p ON p.code = m.plan_code
+        WHERE m.user_id = ?1 ORDER BY m.created_at DESC LIMIT 50`, [targetAcc.id]),
+      entitlementOverrides(db, targetAcc.id),
+      listUserPaymentOrders(db, targetAcc),
+      refundsSchemaReady
+        ? all(db, `SELECT * FROM task32_membership_refunds WHERE user_id = ?1 ORDER BY refunded_at DESC LIMIT 30`, [targetAcc.id])
+        : Promise.resolve([]),
+      all(db, `SELECT * FROM task13_admin_audit_logs WHERE target_user_id = ?1 ORDER BY created_at DESC LIMIT 30`, [targetAcc.id]),
+    ]);
+    userDetail = {
+      account: enriched,
+      memberships: allMemberships.map((m) => ({
+        id: m.id,
+        plan_code: m.plan_code,
+        plan_name: m.plan_name || m.plan_code,
+        status: m.status,
+        source: m.source,
+        source_ref: m.source_ref,
+        starts_at: m.starts_at,
+        expires_at: m.expires_at,
+        is_lifetime: Boolean(m.is_lifetime || m.plan_lifetime),
+        created_by: m.created_by,
+        created_at: m.created_at,
+        updated_at: m.updated_at,
+      })),
+      overrides: overrides.map((ov) => ({
+        entitlement_code: ov.entitlement_code,
+        allowed: Boolean(ov.allowed),
+        note: ov.note,
+        updated_by: ov.updated_by,
+        updated_at: ov.updated_at,
+      })),
+      orders,
+      refunds,
+      audit_logs: audits.map((row) => ({
+        id: row.id,
+        actor_username: row.actor_username,
+        action: row.action,
+        before: safeJsonObject(row.before_json),
+        after: safeJsonObject(row.after_json),
+        note: row.note,
+        created_at: row.created_at,
+      })),
+    };
+  }
+
+  return {
+    checked_at: isoNow(),
+    refunds_schema_ready: refundsSchemaReady,
+    summary: {
+      duplicate_lifetime_memberships: dupActiveMemberships.length,
+      duplicate_fulfillments: dupFulfillments.length,
+      orphan_approved_orders: orphanApproved.length,
+      lifetime_expiry_anomalies: lifetimeAnomalies.length,
+      finance_notification_isolation_ok: crossLeakRows.length === 0,
+      refund_count: refundCount,
+      issue_count: issues.length,
+    },
+    issues,
+    user_detail: userDetail,
+  };
 }
 
 export const __testing = {

@@ -32,6 +32,33 @@ class SessionRepository(
     val state: StateFlow<SessionState> = mutableState.asStateFlow()
     private val mutableWebSessionEpoch = MutableStateFlow(0)
     val webSessionEpoch = mutableWebSessionEpoch.asStateFlow()
+    @Volatile
+    private var lastSyncedAtEpochMs: Long = 0L
+
+    suspend fun syncAccountIfStale(minIntervalMs: Long = 60_000L): Boolean = guarded(false) {
+        if (now() - lastSyncedAtEpochMs < minIntervalMs) return@guarded false
+        mutex.withLock {
+            if (now() - lastSyncedAtEpochMs < minIntervalMs) return@withLock false
+            val credentials = store.loadActive() ?: return@withLock false
+            when (val result = api.currentAccount(credentials.accessToken)) {
+                is ApiCall.Success -> {
+                    val changed = result.value != credentials.account
+                    if (changed) {
+                        activate(credentials.copy(account = result.value), forceWebReload = false)
+                    } else {
+                        lastSyncedAtEpochMs = now()
+                    }
+                    changed
+                }
+                is ApiCall.Failure -> {
+                    if (result.kind == ApiFailureKind.AUTHENTICATION) {
+                        refreshLocked(credentials, forceWebReload = false)
+                    }
+                    false
+                }
+            }
+        }
+    }
 
     suspend fun restore() = guarded(Unit) { mutex.withLock {
         flushPendingLogout()
@@ -223,6 +250,7 @@ class SessionRepository(
             webSession.clearAccountData()
         }
         store.saveActive(credentials)
+        lastSyncedAtEpochMs = now()
         webSession.installAccessCookie(credentials.accessToken, credentials.accessExpiresAtEpochMs)
         val tokenRotated = previous != null && previous.accessToken != credentials.accessToken
         if (forceWebReload || tokenRotated) {

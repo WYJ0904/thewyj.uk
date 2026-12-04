@@ -1,3 +1,5 @@
+import { hasAccountEntitlement } from "./task13-model.mjs";
+
 export const TASK15_SCHEMA_VERSION = "1";
 export const TASK15_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 export const TASK15_BUILD = "2026-08-26-task15-cloud-only";
@@ -86,11 +88,8 @@ export function requireAllowedFields(payload, allowed) {
 }
 
 export function hasLanguageEntitlement(account, language) {
-  if (account?.is_super_admin) return true;
-  const entitlements = new Set(Array.isArray(account?.entitlements) ? account.entitlements : []);
-  return entitlements.has("all_features_access")
-    || entitlements.has("language_all_access")
-    || entitlements.has(`language_${language}_access`);
+  return hasAccountEntitlement(account, "language_all_access")
+    || hasAccountEntitlement(account, `language_${language}_access`);
 }
 
 export function quizLimitFor(account, language) {

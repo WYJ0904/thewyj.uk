@@ -1,10 +1,26 @@
-import { mergeLocalNotificationReviews, localNotificationRecovery } from "./notification-ledger.js?release=20261203-aeris-t31p0";
-import { randomId } from "../core/capabilities.js?release=20261203-aeris-t31p0";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261203-aeris-t31p0";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261203-aeris-t31p0";
-import { formatFinanceMoney } from "./format.js?release=20261203-aeris-t31p0";
-import { SUPPORTED_CURRENCIES, currencyDigits, moneyText } from "./money.js?release=20261203-aeris-t31p0";
-import { validateAmountText } from "./app.js?release=20261203-aeris-t31p0";
+import { mergeLocalNotificationReviews, localNotificationRecovery } from "./notification-ledger.js?release=20261203-aeris-t32p0";
+import { randomId } from "../core/capabilities.js?release=20261203-aeris-t32p0";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261203-aeris-t32p0";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261203-aeris-t32p0";
+import { ASSET_RELEASE } from "../core/config.js?release=20261203-aeris-t32p0";
+import { formatFinanceMoney } from "./format.js?release=20261203-aeris-t32p0";
+let aiAssistanceMod = null;
+let aiAssistancePromise = null;
+function ensureAiAssistanceModule(onReady = null) {
+  if (aiAssistanceMod) return Promise.resolve(aiAssistanceMod);
+  if (!aiAssistancePromise) {
+    aiAssistancePromise = import(`./ai-assistance.js?release=${encodeURIComponent(ASSET_RELEASE)}`)
+      .then((mod) => {
+        aiAssistanceMod = mod;
+        if (typeof onReady === "function") onReady(mod);
+        return mod;
+      })
+      .catch(() => null);
+  }
+  return aiAssistancePromise;
+}
+import { SUPPORTED_CURRENCIES, currencyDigits, moneyText } from "./money.js?release=20261203-aeris-t32p0";
+import { validateAmountText } from "./app.js?release=20261203-aeris-t32p0";
 import {
   INTERACTION_STAGES,
   attachInteractionFeedback,
@@ -12,7 +28,7 @@ import {
   createLatestOnly,
   createSingleFlight,
   withInteractionFeedback,
-} from "../core/perf.js?release=20261203-aeris-t31p0";
+} from "../core/perf.js?release=20261203-aeris-t32p0";
 const FINANCE_DEVICE_KEY = "wyjFinanceDevice:v1";
 const DIRECTION_LABELS = Object.freeze({ income: "收入", expense: "支出", refund: "退款", unknown: "方向待核实" });
 const VALID_DIRECTIONS = new Set(["income", "expense", "refund"]);
@@ -218,6 +234,9 @@ export function createFinanceCandidatesController({
   // started before the user's click (legacy Task 21 gate: the second candidate
   // ingested right before the tap stayed invisible because the click joined an
   // in-flight list request).
+  let aiConfig = null;
+  let aiResponses = new Map();
+  let aiConsentPending = new Set();
   const refreshOnce = createSingleFlight();
   const listVersion = createLatestOnly();
   let refreshInFlight = null;
@@ -300,7 +319,10 @@ export function createFinanceCandidatesController({
     if (banner) { banner.textContent = message; banner.hidden = !message; }
     reconcileKeyedRows(list, candidates, {
       key: candidate => candidate.canonical_id || candidate.id,
-      signature: candidate => JSON.stringify([candidate, busyIds.has(String(candidate.id || ""))]),
+      signature: candidate => {
+        const cid = String(candidate.id || "");
+        return JSON.stringify([candidate, busyIds.has(cid), aiConfig, aiResponses.get(cid) || null, aiConsentPending.has(cid), Boolean(aiAssistanceMod)]);
+      },
       empty: '<div class="finance-candidate-empty"><strong>暂无待处理通知交易</strong><p>已完成核实和记账的交易会直接从待处理移除。</p></div>',
       render: (candidate) => {
       const id = String(candidate.id || "");
@@ -320,6 +342,8 @@ export function createFinanceCandidatesController({
         ? ""
         : (SUPPORTED_CURRENCIES.includes(currency) ? moneyText(candidate.amount_minor, currency) : (Number(candidate.amount_minor) / 100).toFixed(2));
       const evidenceReason = evidenceExplanation(candidate, presentation);
+      const needsAiCard = candidate.hint === true && presentation.amountUnknown && !isAuth && (aiConfig?.available === true || Number(aiConfig?.consent?.enabled) === 1 || aiResponses.has(id));
+      if (needsAiCard && !aiAssistanceMod) void ensureAiAssistanceModule(() => render(currentCandidates));
       return `<article class="finance-candidate" data-finance-candidate="${escapeHtml(id)}" data-canonical-identity="${escapeHtml(candidate.canonical_id || "")}">
         <div class="finance-candidate-main">
           <span class="finance-direction is-${escapeHtml(direction)}">${presentation.directionLabel}</span>
@@ -329,7 +353,8 @@ export function createFinanceCandidatesController({
           ${isAuth ? '<small role="status" class="warning-text">预授权控制状态 · 尚未结算，不可记为实际支出</small>' : ""}
           <small>${escapeHtml(sources)} · ${escapeHtml(occurred)}</small>
           <small><span class="finance-candidate-merchant" title="${escapeHtml(presentation.merchantLabel)}">${escapeHtml(presentation.merchantLabel)}</span><span>${escapeHtml(missingLabel)}</span></small>
-          <details class="finance-candidate-evidence"><summary>查看识别依据</summary><p>${escapeHtml(evidenceReason)}</p><p>结构化证据 ${evidenceCount} 条 · 置信度 ${confidence}/1000${editedCount ? ` · 用户已修改 ${editedCount} 次` : ""}</p><p>核实标识：${escapeHtml(candidate.canonical_id || "")}</p><p>事件标识：${escapeHtml(candidate.event_id || id)}</p></details></div>
+          <details class="finance-candidate-evidence"><summary>查看识别依据</summary><p>${escapeHtml(evidenceReason)}</p><p>结构化证据 ${evidenceCount} 条 · 置信度 ${confidence}/1000${editedCount ? ` · 用户已修改 ${editedCount} 次` : ""}</p><p>核实标识：${escapeHtml(candidate.canonical_id || "")}</p><p>事件标识：${escapeHtml(candidate.event_id || id)}</p></details>
+          ${needsAiCard && aiAssistanceMod ? aiAssistanceMod.financeAiMarkup(id, aiConfig, aiResponses.get(id), aiConsentPending.has(id), escapeHtml, candidate) : ""}</div>
         </div>
         <div class="finance-candidate-actions">
           ${presentation.missing.length && !isAuth ? `<button class="primary" type="button" data-finance-candidate-verify="${escapeHtml(id)}" ${busy ? "disabled" : ""}>核实交易</button>` : ""}
@@ -482,6 +507,7 @@ export function createFinanceCandidatesController({
       // the row the user just confirmed).
       if (!active || lifecycle !== lifecycleVersion || String(account()?.id || "") !== currentAccountId || !listVersion.isCurrent(version)) return;
       hasCanonicalObservation = true;
+      aiConfig = summary.ai_assistance || null;
       canonicalRecords = summary.records;
       render(canonicalPendingCandidates({ ...summary, records: mergeLocalNotificationReviews(
         summary.records, globalThis.window?.WYJLocalPaymentLedger, currentAccountId) }));
@@ -705,6 +731,75 @@ export function createFinanceCandidatesController({
       void withInteractionFeedback(refreshButton, "finance-candidates-refresh", () => reload({ force: true }));
       return;
     }
+    const aiButton = event.target.closest("[data-finance-ai-action]");
+    if (aiButton) {
+      void handleAiAction(aiButton);
+      return;
+    }
+  }
+
+  async function handleAiAction(button) {
+    const action = String(button?.dataset.financeAiAction || "");
+    const id = String(button?.dataset.financeAiId || "");
+    const candidate = currentCandidates.find((item) => String(item.id) === id);
+    if (!id || !candidate) return;
+    if (action === "cancel") {
+      aiConsentPending.delete(id);
+      render(currentCandidates);
+      return;
+    }
+    if (action === "use") {
+      const aiMod = await ensureAiAssistanceModule();
+      const advice = aiMod?.financeAiAdvice(aiResponses.get(id), candidate);
+      if (!advice) {
+        render(currentCandidates, "AI 建议未通过本地结构化校验，请人工填写并确认。");
+        return;
+      }
+      const form = document.querySelector(`[data-finance-candidate-editor="${CSS.escape(id)}"]`);
+      if (!aiMod?.fillFinanceAiEditor(form, advice)) {
+        render(currentCandidates, "您已手工修改编辑表单，未覆盖您的输入。");
+        return;
+      }
+      const editBtn = document.querySelector(`[data-finance-candidate-edit="${CSS.escape(id)}"]`);
+      if (editBtn) editBtn.textContent = "收起编辑";
+      render(currentCandidates, "已填入 AI 建议，请核对金额、币种和方向后手动点击确认。");
+      return;
+    }
+    const release = attachInteractionFeedback(button);
+    try {
+      const revision = Number(aiConfig?.consent?.revision || 0);
+      if (action === "disable") {
+        const res = await api("/api/finance/ai/consent", { enabled: false, expected_revision: revision });
+        aiConfig = { ...(aiConfig || {}), consent: res?.consent || { enabled: 0, revision: revision + 1 } };
+        aiConsentPending.clear();
+        aiResponses.clear();
+        render(currentCandidates, "已停用财务 AI 脱敏建议。");
+        return;
+      }
+      if (action === "request") {
+        if (Number(aiConfig?.consent?.enabled) !== 1) {
+          aiConsentPending.add(id);
+          render(currentCandidates);
+          return;
+        }
+        const suggestion = await api("/api/finance/ai/suggest", { event_id: String(candidate.event_id || id) });
+        aiResponses.set(id, suggestion);
+        render(currentCandidates);
+        return;
+      }
+      if (action === "consent") {
+        const consentRes = await api("/api/finance/ai/consent", { enabled: true, expected_revision: revision });
+        aiConfig = { ...(aiConfig || {}), consent: consentRes?.consent || { enabled: 1, revision: revision + 1 } };
+        aiConsentPending.delete(id);
+        const suggestion = await api("/api/finance/ai/suggest", { event_id: String(candidate.event_id || id) });
+        aiResponses.set(id, suggestion);
+        render(currentCandidates);
+      }
+    } catch (error) {
+      render(currentCandidates, `AI 建议请求失败：${error?.message || "请继续人工核实"}`);
+    } finally {
+      release();
+    }
   }
 
   function show() {
@@ -763,6 +858,9 @@ export function createFinanceCandidatesController({
       userToggledPending = false;
       canonicalRecords = [];
       hasCanonicalObservation = false;
+      aiConfig = null;
+      aiResponses.clear();
+      aiConsentPending.clear();
     }
     if (!element("financePage")?.classList.contains("hidden")) { active = true; void reload({ force: true }); }
   }
@@ -770,4 +868,4 @@ export function createFinanceCandidatesController({
   const dashboardSummary = () => ({ known: hasCanonicalObservation && renderedForAccount === String(account()?.id || ""), count: currentCandidates.length });
   return Object.freeze({ show, hide, reload, accountUpdated, handleClick, dashboardSummary });
 }
-import { createParkedRows, rowRenderRoot } from "../core/parked-rows.js?release=20261203-aeris-t31p0";
+import { createParkedRows, rowRenderRoot } from "../core/parked-rows.js?release=20261203-aeris-t32p0";

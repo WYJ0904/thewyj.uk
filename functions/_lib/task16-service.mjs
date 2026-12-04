@@ -1,4 +1,5 @@
 import { sha256Hex } from "./cloudflare-foundation.mjs";
+import { hasAccountEntitlement } from "./task13-model.mjs";
 import { unitStamp, hasMoneyUnits, currencyDecisionStamp } from './finance-money-units.mjs';
 import { currencyPreferences } from './finance-fx.mjs';
 import { currencyDigits } from '../../js/finance/money.js';
@@ -127,8 +128,7 @@ function changes(result) {
 }
 
 function hasFinanceAccess(account) {
-  const entitlements = new Set(Array.isArray(account?.entitlements) ? account.entitlements : []);
-  return Boolean(account?.is_super_admin || entitlements.has(FINANCE_ENTITLEMENT) || entitlements.has("all_features_access"));
+  return hasAccountEntitlement(account, FINANCE_ENTITLEMENT);
 }
 
 export function requireFinanceAccess(account) {
