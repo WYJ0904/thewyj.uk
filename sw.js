@@ -79,6 +79,10 @@ const CORE_SHELL = [
 ];
 CORE_SHELL.push("/js/core/feature-flags.js?release=20261203-aeris-t32p0", "/js/core/feature-console.js?release=20261203-aeris-t32p0");
 const OPTIONAL_BRAND_ASSETS = ["/assets/logo.png"];
+const OPTIONAL_LAZY_MODULES = [
+  "/js/admin/cost-control.js?release=20261203-aeris-t32p0",
+  "/js/finance/ai-assistance.js?release=20261203-aeris-t32p0",
+];
 CORE_SHELL.push("/js/core/startup.js?release=20261203-aeris-t32p0");
 CORE_SHELL.push("/js/core/home-widget-layout.js?release=20261203-aeris-t32p0");
 CORE_SHELL.push("/js/core/home-widgets.js?release=20261203-aeris-t32p0", "/js/core/home-widget-data.js?release=20261203-aeris-t32p0");
@@ -257,7 +261,7 @@ self.addEventListener("install", (event) => {
             }
           }));
         if (results.some(result => result.status === 'rejected')) throw new Error('Release shell is incomplete');
-        await Promise.allSettled(OPTIONAL_BRAND_ASSETS.map(asset => cacheAssetSafely(staging, asset)));
+        await Promise.allSettled([...OPTIONAL_BRAND_ASSETS, ...OPTIONAL_LAZY_MODULES].map(asset => cacheAssetSafely(staging, asset)));
         // Never rewrite an existing legacy release. A fresh profile gets a
         // complete compatibility snapshot, including both Task26 imports, so
         // a legacy-worker rollback cannot strand a half-populated graph.
