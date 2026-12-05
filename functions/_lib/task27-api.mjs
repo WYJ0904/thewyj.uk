@@ -67,7 +67,7 @@ const LEGACY_STEPUP=new Map([
   ['/api/admin/roles','admin_roles'],['/api/admin/ban','admin_account'],['/api/admin/logout-user','admin_account'],['/api/admin/delete-user','admin_account'],
   ['/api/admin/membership/manage','admin_entitlements'],['/api/admin/membership','admin_entitlements'],['/api/admin/entitlement','admin_entitlements'],
   ['/api/admin/feature-flags','admin_features'],['/api/account/delete','account_delete'],
-  ['/api/admin/feature-flags/override','admin_features'],['/api/admin/recharge/process','admin_entitlements'],
+  ['/api/admin/feature-flags/override','admin_features'],['/api/admin/recharge/process','admin_entitlements'],['/api/admin/recharge/refund','admin_entitlements'],
 ]);
 export async function readJsonBounded(request,maximum=16384) {
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || '')) fail('json_content_type_required','请使用 JSON 请求',415);

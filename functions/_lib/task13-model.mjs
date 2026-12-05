@@ -196,7 +196,32 @@ export function paymentOrderPayload(row) {
     handled_at: String(row.handled_at || ""),
     admin_note: String(row.admin_note || ""),
     updated_at: String(row.updated_at || ""),
+    ...(row.refunded_at ? {
+      refunded: true,
+      refunded_at: String(row.refunded_at || ""),
+      refund_reason: String(row.refund_reason || ""),
+      refunded_by: String(row.refunded_by || ""),
+    } : {}),
   };
+}
+
+/**
+ * Authoritative server-side entitlement check respecting super-admin bypass,
+ * explicit per-user revocations, direct entitlements, and all_features_access.
+ */
+export function hasAccountEntitlement(account, code) {
+  if (!account || !code) return false;
+  if (Boolean(account.is_super_admin) || account.role === "super_admin") return true;
+  const revoked = Array.isArray(account.revoked_entitlements)
+    ? new Set(account.revoked_entitlements)
+    : new Set();
+  if (revoked.has(code)) return false;
+  const entitlements = Array.isArray(account.entitlements)
+    ? new Set(account.entitlements)
+    : new Set();
+  if (entitlements.has(code)) return true;
+  if (entitlements.has("all_features_access")) return true;
+  return false;
 }
 
 export function requireAllowedFields(payload, allowed, code = "task13_fields_forbidden") {

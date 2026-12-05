@@ -1,6 +1,7 @@
 import {sourceUnitStatement,sourceExponent,assertSourceUnit} from './finance-source-units.mjs';
 import {applyPaymentReconciliation,reconciledIngestReceipt,recordPaymentUserDecision} from './task21-reconciliation.mjs';
 import { sha256Hex } from "./cloudflare-foundation.mjs";
+import { hasAccountEntitlement } from "./task13-model.mjs";
 import { publicTransaction } from "./task16-model.mjs";
 import { unitStamp, currencyDecisionStamp, hasCurrencyDecisions } from './finance-money-units.mjs';
 import {SUPPORTED_CURRENCIES} from '../../js/finance/money.js';
@@ -57,8 +58,7 @@ function changes(result) {
 }
 
 function hasNotificationAccess(account) {
-  const entitlements = new Set(Array.isArray(account?.entitlements) ? account.entitlements : []);
-  return Boolean(account?.is_super_admin || entitlements.has(NOTIFICATION_ENTITLEMENT) || entitlements.has("all_features_access"));
+  return hasAccountEntitlement(account, NOTIFICATION_ENTITLEMENT);
 }
 
 export function requireNotificationAccess(account) {
@@ -76,12 +76,7 @@ export function requireNotificationAccess(account) {
  * create finance records.
  */
 function hasFinanceAccess(account) {
-  const entitlements = new Set(Array.isArray(account?.entitlements) ? account.entitlements : []);
-  return Boolean(
-    account?.is_super_admin
-    || entitlements.has("finance_access")
-    || entitlements.has("all_features_access"),
-  );
+  return hasAccountEntitlement(account, "finance_access");
 }
 
 export function requireFinanceRecognitionAccess(account) {

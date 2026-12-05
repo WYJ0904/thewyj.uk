@@ -1,4 +1,5 @@
 import { apiError, enforceD1RateLimit, requestIdFor, sha256Hex } from "./cloudflare-foundation.mjs";
+import { recordMeteredUsage } from "./task32-service.mjs";
 
 // Azure Speech is independent of Workers AI and the Llama text AI. Keep v2
 // cache identities readable; no R2 objects are deleted or bulk rewritten.
@@ -292,11 +293,26 @@ export async function handleTtsRequest(context) {
   }
 
   const key = await ttsCacheKey({ language, text, voice, model: azureTtsCacheModel(language) });
-  if (env.WYJ_STORAGE?.put) await env.WYJ_STORAGE.put(key, bytes, {
-    httpMetadata: { contentType: "audio/mpeg", cacheControl: "public, max-age=31536000, immutable" },
-    customMetadata: { ttsProvider: "azure", ttsLocale: PROFILES[language].locale,
-      ttsVoice: PROFILES[language].voice, ttsFormat: TTS_OUTPUT_FORMAT },
-  }).catch(() => undefined);
+  const waitUntil = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
+  await recordMeteredUsage(env.WYJ_DB, {
+    serviceKey: "tts_azure",
+    modelOrOp: PROFILES[language].voice,
+    callCount: 1,
+    unitCount: [...text].length,
+    bytesTotal: bytes.byteLength,
+  }, { waitUntil });
+  if (env.WYJ_STORAGE?.put) {
+    await env.WYJ_STORAGE.put(key, bytes, {
+      httpMetadata: { contentType: "audio/mpeg", cacheControl: "public, max-age=31536000, immutable" },
+      customMetadata: { ttsProvider: "azure", ttsLocale: PROFILES[language].locale,
+        ttsVoice: PROFILES[language].voice, ttsFormat: TTS_OUTPUT_FORMAT },
+    }).then(() => recordMeteredUsage(env.WYJ_DB, {
+      serviceKey: "r2_ops",
+      modelOrOp: "class_a_tts_put",
+      callCount: 1,
+      bytesTotal: bytes.byteLength,
+    }, { waitUntil })).catch(() => undefined);
+  }
   return audioResponse(bytes, { cacheHit: false, model: TTS_DEFAULT_MODEL,
     voice: PROFILES[language].voice, requestId, etag: key, attempts });
 }
