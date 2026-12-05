@@ -9,15 +9,27 @@ data class AccountSnapshot(
     val role: String,
     val membershipLabel: String,
     val entitlements: Set<String>,
+    val isSuperAdminFlag: Boolean = false,
+    val revokedEntitlements: Set<String> = emptySet(),
 ) {
+    val isSuperAdmin: Boolean get() = role == "super_admin" && isSuperAdminFlag
     val isAdmin: Boolean get() = role == "admin" || role == "super_admin"
+
+    fun hasEntitlement(code: String): Boolean {
+        if (code.isBlank()) return false
+        if (isSuperAdmin) return true
+        if (revokedEntitlements.contains(code)) return false
+        return entitlements.contains(code) || entitlements.contains("all_features_access")
+    }
 
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
         .put("username", username)
         .put("role", role)
+        .put("is_super_admin", isSuperAdmin)
         .put("membership_label", membershipLabel)
         .put("entitlements", JSONArray(entitlements.sorted()))
+        .put("revoked_entitlements", JSONArray(revokedEntitlements.sorted()))
 
     companion object {
         fun fromJson(json: JSONObject): AccountSnapshot {
@@ -27,16 +39,25 @@ data class AccountSnapshot(
                     entitlementsJson.optString(index).takeIf(String::isNotBlank)?.let(::add)
                 }
             }
+            val revokedJson = json.optJSONArray("revoked_entitlements") ?: JSONArray()
+            val revoked = buildSet {
+                for (index in 0 until revokedJson.length()) {
+                    revokedJson.optString(index).takeIf(String::isNotBlank)?.let(::add)
+                }
+            }
+            val role = json.optString("role", "user")
             val summary = json.optJSONObject("membership_summary")
             return AccountSnapshot(
                 id = json.getString("id"),
                 username = json.getString("username"),
-                role = json.optString("role", "user"),
+                role = role,
                 membershipLabel = summary?.optString("label")
                     ?.takeIf(String::isNotBlank)
                     ?: json.optString("membership_label").takeIf(String::isNotBlank)
                     ?: json.optString("membership", "free"),
                 entitlements = entitlements,
+                isSuperAdminFlag = json.optBoolean("is_super_admin", role == "super_admin"),
+                revokedEntitlements = revoked,
             )
         }
     }

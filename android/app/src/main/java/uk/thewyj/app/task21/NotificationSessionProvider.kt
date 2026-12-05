@@ -24,12 +24,11 @@ class NotificationSessionProvider(context: Context) {
         } ?: return null
 
         val account = credentials.account
-        val allFeatures = account.isAdmin || account.entitlements.contains("all_features_access")
         // Finance recognition and notification archiving are separate
-        // capabilities: finance-only accounts classify in memory and never write
-        // ordinary chat into the notification archive.
-        val financeEntitled = allFeatures || account.entitlements.contains("finance_access")
-        val archiveEntitled = allFeatures || account.entitlements.contains("notification_archive_access")
+        // capabilities resolved from server-authoritative Task 13 entitlements.
+        // Delegated admins without explicit entitlements never bypass checks.
+        val financeEntitled = account.hasEntitlement("finance_access")
+        val archiveEntitled = account.hasEntitlement("notification_archive_access")
         if ((!financeEntitled && !archiveEntitled) || credentials.accessToken.isBlank()) return null
         return CaptureAccount(
             accountId = account.id,

@@ -10,6 +10,7 @@ const MEMBERSHIP_LABELS = Object.freeze({
   dual_language_monthly: "双语言包月",
   dual_language_lifetime: "双语言双项永久会员",
   finance_monthly: "财务会员",
+  notification_archive_monthly: "通知保存会员",
   notification_archive_access: "通知保存",
   all_access_monthly: "全功能包月会员",
   all_access_lifetime: "全功能永久会员",
@@ -52,7 +53,14 @@ export function isAdmin(account) {
 }
 
 export function hasAccountEntitlement(code, account) {
-  return isSuperAdmin(account) || accountEntitlements(account).has(code);
+  if (!account || !code) return false;
+  if (isSuperAdmin(account)) return true;
+  const revoked = Array.isArray(account.revoked_entitlements)
+    ? new Set(account.revoked_entitlements)
+    : new Set();
+  if (revoked.has(code)) return false;
+  const entitlements = accountEntitlements(account);
+  return entitlements.has(code) || entitlements.has("all_features_access");
 }
 
 export function accountMembershipSummary(account) {

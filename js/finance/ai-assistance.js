@@ -1,8 +1,18 @@
-import {currencyDigits,moneyText,SUPPORTED_CURRENCIES} from './money.js?release=20261203-aeris-ds-erasure-v3';
-import {formatFinanceMoney} from './format.js?release=20261203-aeris-ds-erasure-v3';
+import {currencyDigits,moneyText,SUPPORTED_CURRENCIES} from './money.js?release=20261205-aeris-ds-erasure-v4';
+import {formatFinanceMoney} from './format.js?release=20261205-aeris-ds-erasure-v4';
 
 const ROLES=['actual_paid','actual_received','original','discount','balance','fee','refund','unknown'];
 const CATEGORIES=['food','transport','shopping','housing','health','education','entertainment','income','transfer','refund','other'];
+const NON_MOVEMENT_PHRASES=['原价','优惠','减免','折扣','余额','手续费','服务费'];
+const NET_MOVEMENT_PHRASES=Object.freeze({
+  expense:['扣除','扣款','支付','付款','转账','实付','已付','消费'],
+  income:['收款','到账','转账','已收'],
+  refund:['退款'],
+});
+function hasMovementEvidence(phrases,direction){
+  if(!Array.isArray(phrases)||phrases.some(p=>NON_MOVEMENT_PHRASES.includes(p)))return false;
+  return phrases.some(p=>(NET_MOVEMENT_PHRASES[direction]||[]).includes(p));
+}
 /** Browser rechecks supplied evidence. No model response is a transaction fact. */
 export function financeAiAdvice(response,candidate,clock=Date.now()){
   try{
@@ -31,13 +41,14 @@ export function financeAiAdvice(response,candidate,clock=Date.now()){
       seen.add(amount.candidate_id);
       const known=source.phrases.includes('余额')?'balance':source.phrases.some(p=>['手续费','服务费'].includes(p))?'fee':source.phrases.some(p=>['优惠','减免','折扣'].includes(p))?'discount':source.phrases.includes('原价')?'original':null;
       if(known&&amount.role!==known)return null;
+      if(['actual_paid','actual_received','refund'].includes(amount.role)&&!hasMovementEvidence(source.phrases,advice.direction))return null;
     }
     const selected=advice.amount_candidates.find(c=>c.candidate_id===advice.selected_candidate_id)||null;
     if(advice.selected_candidate_id!==null&&!selected)return null;
     if(advice.decision==='suggest'&&(!selected||advice.refusal_reason!=='none'||!advice.evidence_refs.includes(selected.candidate_id)))return null;
     if(selected){
       if(selected.role!==(advice.direction==='refund'?'refund':advice.direction==='income'?'actual_received':'actual_paid'))return null;
-      if(facts.get(selected.candidate_id).phrases.some(p=>['原价','优惠','减免','折扣','余额','手续费','服务费'].includes(p)))return null;
+      if(!hasMovementEvidence(facts.get(selected.candidate_id).phrases,advice.direction))return null;
       if(Number(candidate.amount_minor)>0&&Number(candidate.amount_minor)!==selected.amount_minor)return null;
     }
     return {advice,selected};

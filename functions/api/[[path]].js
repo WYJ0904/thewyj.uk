@@ -26,6 +26,7 @@ import { handleTask30Request } from '../_lib/task30-privacy-api.mjs';
 import { handleDsNativeRequest } from '../_lib/ds-native-api.mjs';
 import { handleTask31Request } from '../_lib/task31-api.mjs';
 import { recordTelemetry } from '../_lib/task31-service.mjs';
+import { handleTask32Request } from '../_lib/task32-api.mjs';
 
 const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/secret": ["password_reset", "user", "user_id"],
@@ -33,6 +34,7 @@ const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/logout-user": ["user_force_logout", "user", "user_id"],
   "/api/admin/delete-user": ["user_delete", "user", "user_id"],
   "/api/admin/recharge/process": ["payment_review", "payment_order", "request_id"],
+  "/api/admin/recharge/refund": ["payment_refund", "payment_order", "request_id"],
   "/api/admin/membership/manage": ["membership_manage", "user", "user_id"],
   "/api/admin/membership": ["membership_manage_legacy", "user", "user_id"],
   "/api/admin/entitlement": ["entitlement_manage", "user", "user_id"],
@@ -57,6 +59,7 @@ const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/observability/alerts/action": ["observability_alert_action", "alert_incident", "incident_id"],
   "/api/admin/observability/alerts/evaluate": ["observability_alert_evaluate", "alert_rule", "mode"],
   "/api/admin/observability/retention/cleanup": ["observability_retention_cleanup", "operation", "mode"],
+  "/api/admin/cost/budget": ["cost_budget_update", "budget", "budget_key"],
 });
 
 async function auditSensitiveAdminRequest(context, response, bodyRequest, descriptor) {
@@ -124,6 +127,7 @@ export async function onRequest(context) {
     : null;
   const bodyRequest = sensitiveDescriptor ? context.request.clone() : null;
   const response = await handleTask31Request(context)
+    || await handleTask32Request(context)
     || await handleDsNativeRequest(context)
     || await handleTask27EmailRequest(context,handleEmailRequest)
     || await handleTask27Request(context)

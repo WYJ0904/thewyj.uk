@@ -14,11 +14,13 @@ import {
 } from "./task13-model.mjs";
 import {
   adminManageMembership,
+  adminRefundPaymentOrder,
   adminSetEntitlementOverride,
   cancelPaymentOrder,
   confirmPaymentOrder,
   createPaymentOrder,
   ensureTask13Schema,
+  inspectMembershipConsistency,
   listAdminPaymentOrders,
   listMembershipPlans,
   listUserPaymentOrders,
@@ -45,6 +47,8 @@ const ROUTES = new Map([
   ["POST /api/recharge/cancel", { mode: "write", auth: "user", limit: 20, window: 60, body: 2 * 1024 }],
   ["GET /api/admin/recharge", { mode: "read", auth: "admin", limit: 120, window: 60 }],
   ["POST /api/admin/recharge/process", { mode: "write", auth: "admin", limit: 60, window: 60, body: 4 * 1024 }],
+  ["POST /api/admin/recharge/refund", { mode: "write", auth: "admin", limit: 30, window: 60, body: 4 * 1024 }],
+  ["GET /api/admin/membership/consistency", { mode: "read", auth: "admin", limit: 60, window: 60 }],
   ["POST /api/admin/membership/manage", { mode: "write", auth: "admin", limit: 60, window: 60, body: 8 * 1024 }],
   ["POST /api/admin/membership", { mode: "write", auth: "admin", limit: 60, window: 60, body: 4 * 1024 }],
   ["POST /api/admin/entitlement", { mode: "write", auth: "admin", limit: 60, window: 60, body: 4 * 1024 }],
@@ -154,6 +158,13 @@ async function executeRoute(context, descriptor, account) {
     if (path === "/api/admin/recharge") {
       return response({ ok: true, requests: await listAdminPaymentOrders(db) }, 200, context);
     }
+    if (path === "/api/admin/membership/consistency") {
+      const targetUserId = String(url.searchParams.get("user_id") || "").trim();
+      return response({
+        ok: true,
+        ...(await inspectMembershipConsistency(db, { userId: targetUserId })),
+      }, 200, context);
+    }
     if (path === "/api/admin/task13/import/status") {
       return response({
         ok: true,
@@ -202,6 +213,25 @@ async function executeRoute(context, descriptor, account) {
       // non-blocking
     }
     return response({ ok: true, status }, 200, context);
+  }
+  if (path === "/api/admin/recharge/refund") {
+    requireAllowedFields(payload, new Set(["request_id", "reason", "note"]));
+    const result = await adminRefundPaymentOrder(db, account, payload);
+    try {
+      await fireTask13AutoEmail(context, {
+        kind: "order_status_notice",
+        userId: result.user.id,
+        username: result.user.username,
+        actorUserId: account.id,
+        triggerSource: "admin_recharge_refund",
+        orderId: result.order?.order_number || payload.request_id,
+        statusLabel: "已退款并收回对应会员权益",
+        detail: `您的订单 ${result.order?.order_number || payload.request_id} 已登记退款并收回对应会员时长，如有疑问请联系管理员。`,
+      });
+    } catch {
+      // non-blocking
+    }
+    return response({ ok: true, ...result }, 200, context);
   }
   if (path === "/api/admin/membership/manage") {
     requireAllowedFields(payload, new Set([

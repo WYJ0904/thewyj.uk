@@ -19777,6 +19777,65 @@ html[data-p07-ui="enabled"] body[data-workspace-route] .admin-detail-panel .admi
   }
 }
 
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-budget-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-budget-card {
+  display: grid;
+  gap: 8px;
+}
+
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-budget-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-bar-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-bar {
+  display: inline-block;
+  width: 64px;
+  height: 6px;
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-muted);
+  overflow: hidden;
+}
+
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-bar > i {
+  display: block;
+  height: 100%;
+  background: var(--ds-action-primary);
+}
+
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-catalog-list {
+  display: grid;
+  gap: 6px;
+  padding-left: 18px;
+  font-size: 0.8125rem;
+  color: var(--ds-text-muted);
+}
+
+html[data-p07-ui="enabled"] body[data-workspace-route] .admin-consistency-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-muted);
+}
+
 
 
 
