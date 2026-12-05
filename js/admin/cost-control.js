@@ -1,4 +1,4 @@
-import { escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261205-aeris-ds-erasure-v4";
+import { escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261205-aeris-ds-recharge";
 
 function formatUsd(value, fallback = "未知") {
   if (value === null || value === undefined || value === "") return fallback;
