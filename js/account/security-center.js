@@ -1,6 +1,6 @@
-import { updateCopyrightYear } from './policy-page.js?release=20261203-aeris-t32p0';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261203-aeris-t32p0';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261203-aeris-t32p0';
+import { updateCopyrightYear } from './policy-page.js?release=20261205-aeris-ds-erasure-v4';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261205-aeris-ds-erasure-v4';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261205-aeris-ds-erasure-v4';
 
 const esc=value=>String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>value?new Date(value).toLocaleString():'尚无记录';
@@ -924,6 +924,8 @@ export function createSecurityCenter({api,apiGet,publicApi,getSession,getAccount
           ${(prev.impact_summary||[]).map(i=>`<p class="task27-note">· <strong>${esc(i.title)}：</strong>${esc(i.immediate_effect)}</p>`).join('')}
           ${(prev.retention_exceptions||[]).length?`<div class="sc-privacy-warn-inline"><strong>明确留存例外说明：</strong><ul>${prev.retention_exceptions.map(e=>`<li>${esc(e.label)}：${esc(e.user_facing_reason)}</li>`).join('')}</ul></div>`:''}
           <label class="field-label"><span>输入准确确认口令：<code>${esc(prev.required_confirmation)}</code></span><input id="privacyConfirmInput" type="text" maxlength="80" placeholder="${esc(prev.required_confirmation)}" autocomplete="off"></label>
+          ${prev.ds_wallet_acknowledgement_required?`<p class="danger-note" id="dsErasureWalletNotice">注销后将无法登录 DS，余额无法继续使用，也不会自动退款。实付余额及未结资金事项会保留，可联系 support@thewyj.uk 核对。</p>
+          <label class="admin-checkbox"><input type="checkbox" id="dsErasureWalletAcknowledgement" aria-describedby="dsErasureWalletNotice"> 我已了解 DS 注销后的余额处理方式</label>`:''}
           <div class="action-row"><button type="button" class="primary" data-privacy-commit>第 2 步：完成身份验证并不可逆删除</button><button type="button" class="button-secondary" data-privacy-cancel-preview>取消此次删除请求</button></div>
         </div>`:''}
       </section>`;
@@ -990,12 +992,15 @@ export function createSecurityCenter({api,apiGet,publicApi,getSession,getAccount
       if(!privacyPreviewState)return;
       const conf=$('privacyConfirmInput')?.value?.trim()||'';
       if(conf!==privacyPreviewState.required_confirmation)throw new Error(`请准确输入确认口令：${privacyPreviewState.required_confirmation}`);
+      const walletAck=$('dsErasureWalletAcknowledgement');
+      if(walletAck && !walletAck.checked){walletAck.focus();throw new Error('请确认已了解 DS 注销后的余额处理方式');}
       const grant=await stepup(privacyPreviewState.stepup_scope||'privacy_data_delete');
       const res=await api('/api/privacy/v1/erasure/commit',{
         scope_type:privacyPreviewState.scope_type,
         categories:privacyPreviewState.categories,
         preview_request_id:privacyPreviewState.request_id||'',
         confirmation_text:conf,
+        ...(walletAck?.checked?{ds_wallet_acknowledged:true}:{}),
         idempotency_key:`ui-${crypto.randomUUID()}`,
         grant,
       });

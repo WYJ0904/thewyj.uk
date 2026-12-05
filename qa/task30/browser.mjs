@@ -145,6 +145,7 @@ const child = spawn(
 );
 
 let page;
+let dsWalletServer;
 const proof = {
   scope: "Chrome desktop/tablet/mobile Light+Dark UI & real local D1/R2 flows",
   checks: [],
@@ -258,6 +259,58 @@ try {
     }
   });
 
+  await check("linked DS wallet warning needs its own confirmation before permanent closure", async () => {
+    dsWalletServer = createServer(async (req, res) => {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const input = JSON.parse(Buffer.concat(chunks).toString());
+      let result = { status: "complete" };
+      if (req.url.endsWith("/wallet-status/v1")) {
+        result = { requiresAcknowledgement: true, walletRevision: "w".repeat(43) };
+      } else if (req.url.endsWith("/wallet-prepare/v1")) {
+        result = { intentId: input.intentId, expiresAt: Math.floor(Date.now() / 1000) + 30 };
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(result));
+    });
+    await new Promise(resolve => dsWalletServer.listen(0, "127.0.0.1", resolve));
+    const target = "http://127.0.0.1:" + dsWalletServer.address().port;
+    Object.assign(env, { AERIS_DS_SSO_ISSUER: base, AERIS_DS_SSO_CLIENT_ID: "ds-browser-wallet-fixture",
+      AERIS_DS_SSO_ORIGIN: target, DS_ACCOUNT_ERASURE_SECRET: "a".repeat(43) });
+    await db.prepare(`INSERT INTO aeris_ds_sso_grants (grant_id, issuer, client_id, redirect_uri, user_id,
+      session_digest, session_version, security_version, terms_version, privacy_version, security_policy_version, issued_at, expires_at)
+      VALUES (?, ?, ?, ?, ?, 'fixture', 1, 1, 'fixture', 'fixture', 'fixture', 1, 2)`)
+      .bind("b".repeat(43), base, env.AERIS_DS_SSO_CLIENT_ID, target, userId).run();
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await page.click('#task30PrivacyModal [data-privacy-tab="erasure"]');
+    await page.click('input[name="privacyEraseScope"][value="account"]');
+    await page.click('#task30PrivacyModal [data-privacy-preview]');
+    await page.waitFor("document.querySelector('#dsErasureWalletAcknowledgement')?.checkVisibility()");
+    assert.equal(await page.evaluate("document.querySelector('#dsErasureWalletAcknowledgement').checked"), false);
+    const warning = await page.evaluate("document.getElementById('dsErasureWalletNotice').textContent");
+    assert.match(warning, /余额无法继续使用/);
+    assert.match(warning, /不会自动退款/);
+    await page.evaluate("document.getElementById('dsErasureWalletNotice').scrollIntoView({block:'center'})");
+    await capture("desktop-light-account-wallet-warning.png");
+    await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await page.evaluate("document.documentElement.dataset.theme = 'dark'; document.documentElement.classList.add('dark-theme')");
+    assert.equal(await page.evaluate(`(() => { const panel = document.querySelector('#task30PrivacyModal .modal-panel');
+      return panel.scrollWidth > panel.clientWidth + 1; })()`), false);
+    await page.setFields({ "#privacyConfirmInput": "DELETE ACCOUNT" });
+    await page.click('#task30PrivacyModal [data-privacy-commit]');
+    await page.waitFor("document.activeElement.id === 'dsErasureWalletAcknowledgement'");
+    assert.equal(await db.prepare('SELECT deleted FROM task12_users WHERE id=?').bind(userId).first('deleted'), 0);
+    await page.evaluate("document.getElementById('dsErasureWalletNotice').scrollIntoView({block:'center'})");
+    await capture("mobile-dark-account-wallet-warning.png");
+    await page.click('label:has(#dsErasureWalletAcknowledgement)');
+    await page.click('#task30PrivacyModal [data-privacy-commit]');
+    await page.waitFor("document.querySelector('#task27Prompt [name=\"password\"]')?.checkVisibility()");
+    await page.setFields({ "#task27Prompt [name=\"password\"]": password });
+    await page.click('#task27Prompt button[type="submit"]');
+    await page.waitFor("document.querySelector('#usernameInput')?.checkVisibility()");
+    assert.equal(await db.prepare('SELECT deleted FROM task12_users WHERE id=?').bind(userId).first('deleted'), 1);
+  });
+
   assert.equal(apiErrors.length, 0, JSON.stringify(apiErrors));
   assert.equal(page.runtimeErrors.length, 0, JSON.stringify(page.runtimeErrors));
   proof.status = "PASS";
@@ -270,6 +323,7 @@ try {
   await page?.close().catch(() => {});
   child.kill();
   server.close();
+  dsWalletServer?.close();
   await rm(profile, { recursive: true, force: true }).catch(() => {});
   await writeFile(path.join(out, "result.json"), JSON.stringify(proof, null, 2) + "\n");
   await mf.dispose();

@@ -7,6 +7,7 @@ import {
 } from './cloudflare-foundation.mjs';
 import { authorizeFileMaintenance } from './secure-file-maintenance.mjs';
 import { resolveTask12Account } from './task12-auth.mjs';
+import { nudgeAccountErasureOutbox } from './ds-account-erasure.mjs';
 import { clearWebDownloadSessionCookies, clearTask20AccessCookie } from './task20-model.mjs';
 import {
   CONSENT_DEFINITIONS,
@@ -203,6 +204,7 @@ export async function handleTask30Request(context) {
       const payload = await readJsonPayload(context.request, 8192);
       const result = await commitPrivacyErasure(context, auth.account, payload);
       if (result.account_deleted) {
+        nudgeAccountErasureOutbox(context, auth.account.id);
         return jsonResponse(
           { ok: true, ...result },
           200,

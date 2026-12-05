@@ -1,4 +1,4 @@
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261203-aeris-t32p0";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261205-aeris-ds-erasure-v4";
 
 export const MAX_STUDY_RECORDS = 500;
 

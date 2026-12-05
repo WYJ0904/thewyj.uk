@@ -1,4 +1,4 @@
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261203-aeris-t32p0";
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261205-aeris-ds-erasure-v4";
 
 export const $ = (id) => document.getElementById(id);
 

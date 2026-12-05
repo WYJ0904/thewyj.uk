@@ -7,6 +7,7 @@ import {
   sha256Hex,
 } from "./cloudflare-foundation.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
+import { nudgeAccountErasureOutbox } from './ds-account-erasure.mjs';
 import {
   clearTask20AccessCookie,
   clearWebDownloadSessionCookies,
@@ -348,6 +349,7 @@ async function executeRoute(context, descriptor, account, flags) {
       storage: context.env?.WYJ_STORAGE || null,
       env: context.env,
     });
+    nudgeAccountErasureOutbox(context, account.id);
     return response({ ok: true, account_deleted: true }, 200, context, {
       "Set-Cookie": [clearTask20AccessCookie(), ...clearWebDownloadSessionCookies(context.request)],
     });
@@ -396,7 +398,8 @@ async function executeRoute(context, descriptor, account, flags) {
   }
   if (path === "/api/admin/delete-user") {
     requireAllowedFields(payload, new Set(["user_id"]));
-    await adminDeleteUser(db, account, userId);
+    await adminDeleteUser(db, account, userId, context.env);
+    nudgeAccountErasureOutbox(context, userId);
     return response({ ok: true }, 200, context);
   }
   if (path === "/api/admin/task12/import") {

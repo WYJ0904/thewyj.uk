@@ -1,4 +1,5 @@
 import { hasTask30, runPrivacyRetentionCleanup } from '../functions/_lib/task30-privacy-service.mjs';
+import { runAccountErasureOutbox } from '../functions/_lib/ds-account-erasure.mjs';
 import { maybeRunUnattendedMaintenance } from '../functions/_lib/task31-service.mjs';
 
 async function runRetention(env) {
@@ -54,6 +55,13 @@ async function runRetention(env) {
 
 export default {
   async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runAccountErasureOutbox(env).then(({ status, acknowledged, pending }) => {
+      if (status === 'schema_not_ready' || pending > 0 || acknowledged > 0) {
+        console.log(JSON.stringify({ event: 'ds_account_erasure_delivery', status, acknowledged, pending }));
+      }
+    }).catch(() => {
+      console.error(JSON.stringify({ event: 'ds_account_erasure_delivery_failed' }));
+    }));
     ctx.waitUntil(
       runRetention(env).catch((error) => {
         console.error(
