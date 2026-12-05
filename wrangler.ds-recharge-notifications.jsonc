@@ -1,0 +1,32 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "thewyj-ds-recharge-notifications",
+  "main": "cloudflare/ds-recharge-notification-worker.mjs",
+  "compatibility_date": "2026-09-25",
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "vars": {
+    "WYJ_ENVIRONMENT": "development",
+    "AERIS_DS_RECHARGE_NOTIFICATION_ENABLED": "false"
+  },
+  "env": {
+    "production": {
+      "name": "thewyj-ds-recharge-notifications-production",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "WYJ_ENVIRONMENT": "production",
+        "AERIS_DS_SSO_ISSUER": "https://thewyj.uk",
+        "AERIS_DS_RECHARGE_NOTIFICATION_ENABLED": "false"
+      },
+      "d1_databases": [
+        {
+          "binding": "WYJ_DB",
+          "database_name": "wyj-cloud-production",
+          "database_id": "11c288d8-c584-409f-bb1f-7e7af11793e5"
+        }
+      ]
+    }
+  }
+}

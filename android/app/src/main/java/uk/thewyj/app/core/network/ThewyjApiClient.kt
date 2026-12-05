@@ -239,6 +239,12 @@ interface AccountApi {
     suspend fun setReleaseChannel(accessToken: String, accountId: String, channel: ReleaseChannel, revision: Int): ApiCall<FeatureSnapshot> =
         ApiCall.Failure("task25_disabled", "体验通道服务尚未启用", ApiFailureKind.RETRYABLE)
 
+    suspend fun rechargeReviewInbox(accessToken: String, page: Int): ApiCall<RechargeReviewInbox> =
+        ApiCall.Failure("notification_inbox_unavailable", "无法读取收件箱", ApiFailureKind.RETRYABLE)
+
+    suspend fun markRechargeReviewRead(accessToken: String, id: String): ApiCall<Unit> =
+        ApiCall.Failure("notification_inbox_unavailable", "无法更新收件箱", ApiFailureKind.RETRYABLE)
+
     /** Number of backend payment candidates waiting for review. */
     suspend fun pendingCandidateCount(accessToken: String): ApiCall<Int>
 
@@ -349,6 +355,21 @@ class ThewyjApiClient(
             accessToken = accessToken,
         ).map { AccountSnapshot.fromJson(it.getJSONObject("account")) }
     }
+
+    override suspend fun rechargeReviewInbox(accessToken: String, page: Int): ApiCall<RechargeReviewInbox> =
+        request(
+            path = "/api/notifications?type=ds_recharge_review&page=$page",
+            method = "GET",
+            accessToken = accessToken,
+        ).map { RechargeReviewInbox.fromJson(it) }
+
+    override suspend fun markRechargeReviewRead(accessToken: String, id: String): ApiCall<Unit> =
+        request(
+            path = "/api/notifications/read",
+            method = "POST",
+            body = JSONObject().put("source", "security").put("id", id),
+            accessToken = accessToken,
+        ).map { Unit }
 
     override suspend fun logout(refreshToken: String, accessToken: String, deviceId: String): ApiCall<Unit> {
         return request(

@@ -14,6 +14,7 @@ import uk.thewyj.app.core.network.AccountApi
 import uk.thewyj.app.core.network.ApiCall
 import uk.thewyj.app.core.network.ApiFailureKind
 import uk.thewyj.app.core.network.AppConfig
+import uk.thewyj.app.core.network.RechargeReviewInbox
 import uk.thewyj.app.core.web.WebSessionController
 import uk.thewyj.app.core.web.WebSessionException
 import java.util.UUID
@@ -171,6 +172,24 @@ class SessionRepository(
     suspend fun setReleaseChannel(channel: ReleaseChannel, revision: Int): ApiCall<FeatureSnapshot> {
         val credentials = store.loadActive() ?: return ApiCall.Failure("authentication_required", "请先登录", ApiFailureKind.AUTHENTICATION)
         return api.setReleaseChannel(credentials.accessToken, credentials.account.id, channel, revision)
+    }
+
+    suspend fun rechargeReviewInbox(accountId: String, page: Int): ApiCall<RechargeReviewInbox> =
+        withCurrentAccount(accountId) { api.rechargeReviewInbox(it, page) }
+
+    suspend fun markRechargeReviewRead(accountId: String, id: String): ApiCall<Unit> =
+        withCurrentAccount(accountId) { api.markRechargeReviewRead(it, id) }
+
+    private suspend fun <T> withCurrentAccount(accountId: String, action: suspend (String) -> ApiCall<T>): ApiCall<T> {
+        val signedOut = ApiCall.Failure("authentication_required", "请先登录", ApiFailureKind.AUTHENTICATION)
+        return guarded<ApiCall<T>>(signedOut) {
+            if ((mutableState.value as? SessionState.Authenticated)?.account?.id != accountId) return@guarded signedOut
+            val credentials = store.loadActive()?.takeIf { it.account.id == accountId } ?: return@guarded signedOut
+            val result = action(credentials.accessToken)
+            if ((mutableState.value as? SessionState.Authenticated)?.account?.id == accountId &&
+                store.loadActive()?.deviceSessionId == credentials.deviceSessionId
+            ) result else signedOut
+        }
     }
 
     private suspend fun verifyLocked(credentials: DeviceCredentials, forceWebReload: Boolean = false): RefreshWorkResult {

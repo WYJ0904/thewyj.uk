@@ -19,6 +19,8 @@ import uk.thewyj.app.core.network.ApiCall
 import uk.thewyj.app.core.network.ApiFailureKind
 import uk.thewyj.app.core.network.AppConfig
 import uk.thewyj.app.core.network.AuthenticationChallenge
+import uk.thewyj.app.core.network.RechargeReviewInbox
+import uk.thewyj.app.core.network.RechargeReviewNotice
 import uk.thewyj.app.core.web.WebSessionController
 
 class SessionRepositoryTest {
@@ -306,6 +308,30 @@ class SessionRepositoryTest {
         assertTrue(repository.state.value is SessionState.Authenticated)
     }
 
+    @Test
+    fun rechargeInboxRejectsAnotherAccountAndDropsALateResultAfterLogout() = runBlocking {
+        val gate = CompletableDeferred<Unit>()
+        val api = FakeApi().apply {
+            currentResult = ApiCall.Success(account)
+            inboxGate = gate
+        }
+        val repository = repository(FakeStore(credentials()), api, FakeWebSession())
+        repository.restore()
+        val wrongOwner = repository.rechargeReviewInbox("another-owner", 1)
+        assertEquals("authentication_required", (wrongOwner as ApiCall.Failure).code)
+        assertEquals(0, api.inboxCalls)
+
+        var result: ApiCall<RechargeReviewInbox>? = null
+        val pending = launch(start = CoroutineStart.UNDISPATCHED) {
+            result = repository.rechargeReviewInbox(account.id, 1)
+        }
+        assertEquals(1, api.inboxCalls)
+        repository.logout()
+        gate.complete(Unit)
+        pending.join()
+        assertEquals("authentication_required", (result as ApiCall.Failure).code)
+    }
+
     private fun repository(store: FakeStore, api: FakeApi, web: FakeWebSession) = SessionRepository(
         store = store,
         deviceIdentity = DeviceIdentity { "663a75e0-0c27-4c0b-9ed7-608a8d05c235" },
@@ -367,6 +393,8 @@ private class FakeApi : AccountApi {
     var refreshResult: ApiCall<DeviceCredentials> = ApiCall.Failure("unused", "unused", ApiFailureKind.VALIDATION)
     var currentResult: ApiCall<AccountSnapshot> = ApiCall.Failure("unused", "unused", ApiFailureKind.VALIDATION)
     var logoutResult: ApiCall<Unit> = ApiCall.Success(Unit)
+    var inboxGate: CompletableDeferred<Unit>? = null
+    var inboxCalls = 0
     val rotationKeys = mutableListOf<String>()
 
     override suspend fun register(username: String, secret: String): ApiCall<Unit> { registerCalls += 1; return ApiCall.Success(Unit) }
@@ -381,6 +409,12 @@ private class FakeApi : AccountApi {
     override suspend fun currentAccount(accessToken: String) = currentResult
     override suspend fun logout(refreshToken: String, accessToken: String, deviceId: String) = logoutResult
     override suspend fun appConfig() = ApiCall.Success(AppConfig(1, "1.0.0", 1, ""))
+
+    override suspend fun rechargeReviewInbox(accessToken: String, page: Int): ApiCall<RechargeReviewInbox> {
+        inboxCalls += 1
+        inboxGate?.await()
+        return ApiCall.Success(RechargeReviewInbox(listOf(RechargeReviewNotice("notice", "DS", "synthetic", false)), 1, page))
+    }
 
     override suspend fun pendingCandidateCount(accessToken: String) = ApiCall.Success(0)
 }
