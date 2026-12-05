@@ -1,9 +1,9 @@
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261205-aeris-ds-erasure-v4";
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261205-aeris-ds-recharge";
 import {
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261205-aeris-ds-erasure-v4";
+} from "./motion.js?release=20261205-aeris-ds-recharge";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -31,7 +31,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261205-aeris-ds-erasure-v4";
+} from "./home-widget-layout.js?release=20261205-aeris-ds-recharge";
 
 export {
   HOME_WIDGET_VERSION,

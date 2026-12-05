@@ -1,6 +1,18 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.05.1",
+  "build": "2026-12-05-aeris-ds-recharge-1.3.44",
+  "date": "2026-12-05",
+  "title": "Aeris Android 1.3.44 — DS 充值审核通知",
+  "features": [
+    "Aeris 通知中心新增 DS 充值审核收件箱。仅有审核权限的指定账户可查看待审核通知，并可打开 DS 后台或标记已读。"
+  ],
+  "improvements": [],
+  "fixes": [],
+  "security": []
+},
+{
   "version": "2026.12.03.2",
   "build": "2026-12-03-aeris-task32-1.3.43",
   "date": "2026-12-03",
