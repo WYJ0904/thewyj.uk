@@ -10,6 +10,7 @@ import { resolveTask12Account } from "./task12-auth.mjs";
 import { loginContext, requireAllowedFields, Task12Error } from "./task12-model.mjs";
 import { recordLoginEvent } from "./task12-service.mjs";
 import { enrichAccountWithTask13 } from "./task13-service.mjs";
+import { recordMeteredUsage } from "./task32-service.mjs";
 import {
   clearTask20AccessCookie,
   clearWebDownloadSessionCookies,
@@ -155,6 +156,12 @@ async function serveAndroidRelease(context) {
   if (Number(object.size) > 0) headers.set("Content-Length", String(object.size));
   if (sha256) headers.set("X-Apk-Sha256", sha256);
   if (object.httpEtag) headers.set("ETag", String(object.httpEtag));
+  recordMeteredUsage(context.env.WYJ_DB, {
+    serviceKey: "r2_ops",
+    modelOrOp: head ? "class_b_head" : "class_b_get",
+    callCount: 1,
+    bytesTotal: head ? 0 : Number(object.size || 0),
+  }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
   return new Response(head ? null : object.body, { status: 200, headers });
 }
 

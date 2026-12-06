@@ -9672,6 +9672,7 @@ html[data-p07-ui="enabled"] .ds-select-host {
   min-width: 0;
 }
 
+.ds-select-host > .ds-select-native,
 html[data-p07-ui="enabled"] .ds-select-native {
   position: absolute;
   inset: 0;
@@ -9837,9 +9838,36 @@ html[data-p07-ui="enabled"] .gpt-workbench-header .aeris-product-tabs .ds-tab-in
 }
 
 @media (max-width: 480px) {
+  html[data-p07-ui="enabled"] #publicHome[data-session-mode="guest"] .gpt-workbench-header .aeris-product-tabs,
+  html[data-p07-ui="enabled"] .gpt-workbench-header .aeris-product-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 4px;
+    border-radius: var(--ds-radius-lg);
+    overflow: visible;
+  }
+
+  html[data-p07-ui="enabled"] .gpt-workbench-header .aeris-product-tabs .ds-tab-indicator.seg-indicator {
+    display: none;
+  }
+
+  html[data-p07-ui="enabled"] #publicHome[data-session-mode="guest"] .gpt-workbench-header .aeris-product-tabs > .capability-trigger,
   html[data-p07-ui="enabled"] .gpt-workbench-header .aeris-product-tabs > .capability-trigger {
-    padding: 0 11px;
-    font-size: 0.8125rem;
+    flex: none;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 8px;
+    border-radius: var(--ds-radius-md);
+    font-size: 0.78rem;
+    justify-content: center;
+  }
+
+  html[data-p07-ui="enabled"] #publicHome[data-session-mode="guest"] .gpt-workbench-header .aeris-product-tabs > .capability-trigger[aria-selected="true"],
+  html[data-p07-ui="enabled"] .gpt-workbench-header .aeris-product-tabs > .capability-trigger[aria-selected="true"] {
+    background: var(--ds-surface);
+    box-shadow: var(--ds-shadow-card);
+    color: var(--ds-text);
   }
 }
 
@@ -19777,63 +19805,907 @@ html[data-p07-ui="enabled"] body[data-workspace-route] .admin-detail-panel .admi
   }
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-budget-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 12px;
-  margin-top: 12px;
+/* Task32 Post-Release Redesign: Cost Control, Finance AI Insight, Admin Consistency & Mobile Overflow */
+#adminCostView,
+#adminCostRoot,
+#adminCostView .admin-cost-shell {
+  min-width: 0;
+  max-width: 100%;
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-budget-card {
+.admin-cost-shell {
   display: grid;
-  gap: 8px;
+  gap: 20px;
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-budget-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-bar-cell {
+.admin-cost-header {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-card);
+}
+
+.admin-cost-title-block {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 360px;
+}
+
+.admin-cost-title-block h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--ds-text);
+}
+
+.admin-cost-subtitle,
+.admin-cost-muted {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ds-text-muted);
+}
+
+.admin-cost-badge-row {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-bar {
-  display: inline-block;
-  width: 64px;
-  height: 6px;
+.admin-cost-month-pill,
+.admin-cost-scope-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: var(--ds-radius-pill);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface-subtle);
+  color: var(--ds-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-cost-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.admin-cost-select-wrap {
+  display: grid;
+  gap: 4px;
+  min-width: 140px;
+}
+
+.admin-cost-select-wrap > span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ds-text-secondary);
+}
+
+.admin-cost-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-cost-kpi-card {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-card);
+}
+
+.admin-cost-kpi-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-cost-kpi-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ds-text-secondary);
+}
+
+.admin-cost-kpi-value {
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ds-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-cost-kpi-value small {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ds-text-muted);
+}
+
+.admin-cost-kpi-meta {
+  display: grid;
+  gap: 4px;
+  font-size: 0.75rem;
+  line-height: 1.45;
+  color: var(--ds-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-cost-meter {
+  position: relative;
+  width: 100%;
+  height: 7px;
   border-radius: var(--ds-radius-pill);
   background: var(--ds-surface-muted);
   overflow: hidden;
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-bar > i {
+.admin-cost-meter-fill {
   display: block;
   height: 100%;
+  min-width: 0;
+  border-radius: var(--ds-radius-pill);
   background: var(--ds-action-primary);
+  transition: width var(--ds-duration-normal) var(--ds-ease-standard);
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-catalog-list {
+.admin-cost-meter-fill[data-tone="ok"] {
+  background: var(--ds-success);
+}
+
+.admin-cost-meter-fill[data-tone="info"] {
+  background: var(--ds-info);
+}
+
+.admin-cost-meter-fill[data-tone="warn"] {
+  background: var(--ds-warning);
+}
+
+.admin-cost-meter-fill[data-tone="danger"] {
+  background: var(--ds-error);
+}
+
+#adminCostView .status-badge[data-tone="ok"],
+.finance-ai-pill[data-tone="ok"],
+#accountMembershipSummaryBox .status-badge[data-tone="ok"],
+.admin-detail-timeline .status-badge[data-tone="ok"] {
+  border-color: var(--ds-success-border);
+  background: var(--ds-success-soft);
+  color: var(--ds-success);
+}
+
+#adminCostView .status-badge[data-tone="warn"],
+.finance-ai-pill[data-tone="warn"] {
+  border-color: var(--ds-warning-border);
+  background: var(--ds-warning-soft);
+  color: var(--ds-warning);
+}
+
+#adminCostView .status-badge[data-tone="danger"] {
+  border-color: var(--ds-error-border);
+  background: var(--ds-error-soft);
+  color: var(--ds-error);
+}
+
+#adminCostView .status-badge[data-tone="brand"] {
+  border-color: var(--ds-info-border);
+  background: var(--ds-info-soft);
+  color: var(--ds-info);
+}
+
+.admin-cost-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.admin-cost-section-head h4 {
+  margin: 0 0 3px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ds-text);
+}
+
+.admin-cost-series-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-subtle);
+  max-width: 100%;
+}
+
+.admin-cost-series-tab {
+  min-height: 32px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--ds-radius-pill);
+  background: transparent;
+  color: var(--ds-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-cost-series-tab.active {
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  box-shadow: var(--ds-seg-shadow);
+}
+
+.admin-cost-chart-stage {
+  position: relative;
+  display: grid;
+  gap: 8px;
+}
+
+.admin-cost-chart-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  font-size: 0.78rem;
+  color: var(--ds-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-cost-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 230px;
+  overflow: visible;
+}
+
+.admin-cost-gridline {
+  stroke: var(--ds-border-subtle);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.admin-cost-axis-label {
+  fill: var(--ds-text-muted);
+  font-size: 11px;
+  font-family: var(--ds-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-cost-chart-tooltip {
+  position: absolute;
+  top: 28px;
+  padding: 5px 10px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-raised);
+  color: var(--ds-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  box-shadow: var(--ds-shadow-raised);
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 5;
+}
+
+.admin-cost-chart-empty {
+  display: grid;
+  gap: 6px;
+  padding: 28px 20px;
+  border: 1px dashed var(--ds-border-strong);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-subtle);
+  text-align: center;
+}
+
+.admin-cost-chart-empty-title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--ds-text);
+}
+
+.admin-cost-chart-empty-desc {
+  margin: 0 auto;
+  max-width: 64ch;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  color: var(--ds-text-muted);
+}
+
+.admin-cost-daily-details {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-border-subtle);
+}
+
+.admin-cost-daily-details > summary {
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ds-text-secondary);
+}
+
+.admin-cost-split-grid,
+.admin-cost-gov-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.admin-cost-panel,
+.admin-cost-chart-card,
+.admin-cost-budget-section {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-card);
+}
+
+.admin-cost-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  margin-top: 8px;
+}
+
+.admin-cost-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-detail-timeline time {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.78rem;
+  color: var(--ds-text-muted);
+}
+
+.admin-cost-table th,
+.admin-cost-table td {
+  padding: 9px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--ds-border-subtle);
+  vertical-align: top;
+}
+
+.admin-cost-table th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ds-text-muted);
+  white-space: nowrap;
+}
+
+.admin-cost-model-cell {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-cost-model-cell code {
+  font-size: 0.72rem;
+  color: var(--ds-text-muted);
+  word-break: break-all;
+}
+
+.admin-cost-empty-box {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-subtle);
+}
+
+.admin-cost-empty-box p {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.admin-cost-prefix-list {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.admin-cost-prefix-row {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-cost-prefix-info {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-cost-addon-grid,
+.admin-cost-quota-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--ds-border-subtle);
+}
+
+.admin-cost-addon-grid > div,
+.admin-cost-quota-grid > div {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-subtle);
+}
+
+.admin-cost-addon-grid dt,
+.admin-cost-quota-grid dt {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ds-text-muted);
+}
+
+.admin-cost-addon-grid dd,
+.admin-cost-quota-grid dd {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ds-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-cost-addon-grid dd small {
+  font-size: 0.74rem;
+  font-weight: 400;
+  color: var(--ds-text-muted);
+}
+
+.admin-cost-budget-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.admin-cost-budget-item {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-subtle);
+}
+
+.admin-cost-budget-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ds-border-subtle);
+}
+
+.admin-cost-budget-ident {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.admin-cost-budget-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-cost-budget-ident h5 {
+  margin: 2px 0 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ds-text);
+}
+
+.admin-cost-budget-summary {
+  display: grid;
+  gap: 4px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-cost-budget-stat {
+  display: grid;
+  gap: 2px;
+}
+
+.admin-cost-budget-stat > span {
+  font-size: 0.74rem;
+  color: var(--ds-text-muted);
+}
+
+.admin-cost-budget-stat > strong {
+  font-size: 0.9375rem;
+  color: var(--ds-text);
+}
+
+.admin-cost-budget-form {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.admin-cost-budget-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.admin-cost-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.admin-cost-field-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ds-text-secondary);
+}
+
+.admin-cost-input-group {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface);
+  overflow: hidden;
+}
+
+.admin-cost-input-group:focus-within {
+  border-color: var(--ds-focus);
+  box-shadow: 0 0 0 2px var(--ds-border-subtle);
+}
+
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-input-group input,
+html[data-p07-ui="enabled"] .admin-cost-input-group input,
+.admin-cost-input-group input {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 8px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-input-group input:focus,
+html[data-p07-ui="enabled"] .admin-cost-input-group input:focus,
+.admin-cost-input-group input:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.admin-cost-affix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px;
+  background: var(--ds-surface-muted);
+  color: var(--ds-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-right: 1px solid var(--ds-border-subtle);
+}
+
+.admin-cost-input-group input + .admin-cost-affix {
+  border-right: 0;
+  border-left: 1px solid var(--ds-border-subtle);
+}
+
+.admin-cost-field-full,
+.admin-cost-field-full select,
+.admin-cost-field-full textarea {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-cost-field-full textarea {
+  resize: vertical;
+  min-height: 54px;
+}
+
+.admin-cost-budget-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ds-border-subtle);
+}
+
+.admin-cost-switch-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ds-text);
+  cursor: pointer;
+}
+
+.admin-cost-catalog-note {
+  margin: 12px 0 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--ds-text-muted);
+}
+
+.admin-cost-timeline {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-cost-timeline-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-subtle);
+}
+
+.admin-cost-timeline-item p {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: var(--ds-text-muted);
+}
+
+.admin-cost-audit-list {
+  display: grid;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--ds-text-secondary);
+}
+
+.admin-cost-audit-list li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-surface-subtle);
+  word-break: break-word;
+}
+
+.admin-cost-catalog-list {
   display: grid;
   gap: 6px;
   padding-left: 18px;
   font-size: 0.8125rem;
-  color: var(--ds-text-muted);
+  color: var(--ds-text-secondary);
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] .admin-consistency-strip {
+html[data-p07-ui="enabled"] body[data-workspace-route] .admin-consistency-strip,
+.admin-consistency-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin: 0 0 12px;
-  padding: 10px 12px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
   border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-md);
-  background: var(--ds-surface-muted);
+  background: var(--ds-surface-subtle);
+}
+
+.admin-detail-kv-grid {
+  display: grid;
+  gap: 6px;
+}
+
+.admin-detail-source {
+  font-size: 0.8125rem;
+  color: var(--ds-text-muted);
+}
+
+.admin-detail-revoked {
+  color: var(--ds-error);
+  font-weight: 600;
+}
+
+/* Finance Inline AI Insight Card */
+.finance-ai-assistance {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface-subtle);
+}
+
+.finance-ai-assistance.is-paused {
+  border-color: var(--ds-warning-border);
+  background: var(--ds-warning-soft);
+}
+
+.finance-ai-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.finance-ai-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface);
+  color: var(--ds-text-secondary);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
+.finance-ai-hint,
+.finance-ai-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--ds-text-muted);
+}
+
+.finance-ai-status {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ds-text);
+}
+
+.finance-ai-suggestion {
+  padding: 8px 10px;
+  border: 1px solid var(--ds-info-border);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-info-soft);
+  color: var(--ds-info);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.finance-ai-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Account Membership Revoked Chips */
+.account-entitlement-revoked-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 4px;
+}
+
+.account-entitlement-chip.is-revoked {
+  border-color: var(--ds-error-border);
+  background: var(--ds-error-soft);
+  color: var(--ds-error);
+  text-decoration: line-through;
+}
+
+/* Responsive Breakpoints for Cost Console & Admin Tabs */
+@media (max-width: 1200px) {
+  .admin-cost-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-cost-budget-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .admin-cost-split-grid,
+  .admin-cost-gov-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs,
+  #adminPanel .admin-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    overflow-x: visible;
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+
+  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tab-group {
+    flex-wrap: wrap;
+    flex: 1 1 100%;
+    max-width: 100%;
+    padding-right: 0;
+    padding-bottom: 6px;
+    border-right: 0;
+    border-bottom: 1px dashed var(--ds-border-subtle);
+  }
+
+  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tab-group:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs button,
+  #adminPanel .admin-tabs > .admin-tab-btn {
+    flex: 0 1 auto;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 10px;
+    justify-content: center;
+  }
+
+  .admin-cost-header,
+  .admin-cost-panel,
+  .admin-cost-chart-card,
+  .admin-cost-budget-section,
+  .admin-cost-budget-item {
+    padding: 14px;
+  }
+
+  .admin-cost-kpi-grid,
+  .admin-cost-budget-fields,
+  .admin-cost-addon-grid,
+  .admin-cost-quota-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .admin-cost-budget-summary {
+    text-align: left;
+  }
 }
 
 

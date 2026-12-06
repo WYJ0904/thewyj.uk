@@ -9,6 +9,7 @@ import {
 import { SecureFileError, readFileJson } from './secure-file-policy.mjs';
 import { authorizeFileMaintenance } from './secure-file-maintenance.mjs';
 import { resolveTask12Account } from "./task12-auth.mjs";
+import { recordMeteredUsage } from "./task32-service.mjs";
 import { explicitWebSessionToken, task20TokenFromRequest, webDownloadSessionCookie } from './task20-model.mjs';
 import {
   TASK22_BUILD,
@@ -149,6 +150,12 @@ async function execute(context, account, descriptor) {
   const partMatch = /^\/api\/transfer\/uploads\/([A-Za-z0-9_-]{16,80})\/files\/([A-Za-z0-9_-]{16,80})\/parts\/([0-9]{1,4})$/.exec(path);
   if (partMatch) {
     const part = await uploadPart(db, storage, account, context.request, partMatch[1], partMatch[2], partMatch[3], environment, guestIdFrom(context));
+    recordMeteredUsage(db, {
+      serviceKey: "r2_ops",
+      modelOrOp: "class_a_put",
+      callCount: 1,
+      bytesTotal: Number(part?.size_bytes || 0),
+    }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
     return response({ ok: true, part }, part.uploaded ? 200 : 201, context);
   }
   const stateMatch = /^\/api\/transfer\/uploads\/([A-Za-z0-9_-]{16,80})$/.exec(path);
@@ -160,6 +167,11 @@ async function execute(context, account, descriptor) {
   if (completeMatch) {
     const payload = await payloadFor(descriptor.body);
     const share = await completeUploadSession(db, storage, account, context.env, { ...payload, session_id: completeMatch[1] });
+    recordMeteredUsage(db, {
+      serviceKey: "r2_ops",
+      modelOrOp: "class_a_complete",
+      callCount: Math.max(1, Number(share?.file_count || 1)),
+    }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
     return response({ ok: true, share }, 200, context);
   }
   const abortMatch = /^\/api\/transfer\/uploads\/([A-Za-z0-9_-]{16,80})\/abort$/.exec(path);
@@ -185,7 +197,17 @@ async function execute(context, account, descriptor) {
   }
   const downloadMatch = /^\/api\/transfer\/shares\/([A-Za-z0-9_-]{16,80})\/download$/.exec(path);
   if (downloadMatch) {
-    return await streamFileDownload(context, downloadMatch[1], url.searchParams.get("file") || "", url.searchParams.get("grant") || "");
+    const res = await streamFileDownload(context, downloadMatch[1], url.searchParams.get("file") || "", url.searchParams.get("grant") || "");
+    if (res.ok) {
+      const bytes = Number(res.headers.get("Content-Length") || 0);
+      recordMeteredUsage(db, {
+        serviceKey: "r2_ops",
+        modelOrOp: "class_b_get",
+        callCount: 1,
+        bytesTotal: Number.isFinite(bytes) ? bytes : 0,
+      }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
+    }
+    return res;
   }
   const revokeMatch = /^\/api\/transfer\/shares\/([A-Za-z0-9_-]{16,80})\/revoke$/.exec(path);
   if (revokeMatch) {

@@ -226,13 +226,18 @@ export async function fetchAerisCloudflareAnalytics(env, { days = 30 } = {}) {
     let r2ClassA = 0;
     let r2ClassB = 0;
     let r2EgressBytes = 0;
+    const r2Daily = new Map();
     for (const g of account.r2OperationsAdaptiveGroups || []) {
+      const date = String(g?.dimensions?.date || "");
       const action = String(g?.dimensions?.actionType || "");
       const reqs = Number(g?.sum?.requests || 0);
       const bytes = Number(g?.sum?.responseObjectSize || 0);
       if (classAOps.has(action)) r2ClassA += reqs;
       else r2ClassB += reqs;
       r2EgressBytes += bytes;
+      if (date) {
+        r2Daily.set(date, Number(r2Daily.get(date) || 0) + reqs);
+      }
     }
 
     const r2StorageRows = account.r2StorageAdaptiveGroups || [];
@@ -258,6 +263,7 @@ export async function fetchAerisCloudflareAnalytics(env, { days = 30 } = {}) {
         egress_bytes: r2EgressBytes,
         storage_bytes: Number(latestR2?.max?.payloadSize || 0) + Number(latestR2?.max?.metadataSize || 0),
         object_count: Number(latestR2?.max?.objectCount || 0),
+        daily: r2Daily,
       },
     };
   } catch (err) {
@@ -285,24 +291,83 @@ async function measureLocalD1Size(db) {
   }
 }
 
-async function measureLocalR2Footprint(db) {
+const R2_PREFIX_LABELS = Object.freeze({
+  app: "Android 安装包 (app/)",
+  payments: "会员收款码 (payments/)",
+  tts: "TTS 语音缓存 (tts/)",
+  temporary: "临时快传文件 (temporary/)",
+  transfer: "大文件分片 (transfer/)",
+  other: "其他对象",
+});
+
+async function measureLocalR2Footprint(env, db) {
   let bytes = 0;
   let objects = 0;
+  const byPrefix = new Map();
+  const addPrefix = (prefix, size, count = 1) => {
+    const key = R2_PREFIX_LABELS[prefix] ? prefix : "other";
+    const cur = byPrefix.get(key) || {
+      prefix: key,
+      label: R2_PREFIX_LABELS[key] || R2_PREFIX_LABELS.other,
+      objects: 0,
+      bytes: 0,
+    };
+    cur.objects += count;
+    cur.bytes += size;
+    byPrefix.set(key, cur);
+  };
+
+  if (typeof env?.WYJ_STORAGE?.list === "function") {
+    try {
+      let cursor;
+      let truncated = false;
+      for (let page = 0; page < 5; page += 1) {
+        const res = await env.WYJ_STORAGE.list(cursor ? { limit: 1000, cursor } : { limit: 1000 });
+        for (const obj of res?.objects || []) {
+          const size = Math.max(0, Number(obj?.size || 0));
+          const key = String(obj?.key || "");
+          const topPrefix = key.includes("/") ? key.split("/", 1)[0] : "other";
+          bytes += size;
+          objects += 1;
+          addPrefix(topPrefix, size, 1);
+        }
+        if (!res?.truncated || !res?.cursor) {
+          truncated = false;
+          break;
+        }
+        cursor = res.cursor;
+        truncated = true;
+      }
+      const prefixes = [...byPrefix.values()].sort((a, b) => b.bytes - a.bytes);
+      return { bytes, objects, prefixes, source: "r2_bucket_scan", truncated };
+    } catch {
+      // Fallback to share tables below if R2 list binding fails in a stripped harness
+    }
+  }
+
   const queries = [
-    "SELECT COALESCE(SUM(size_bytes), 0) AS bytes, COUNT(*) AS cnt FROM task14_shares WHERE share_type = 'file' AND state IN ('active','delete_pending')",
-    "SELECT COALESCE(SUM(total_bytes), 0) AS bytes, COUNT(*) AS cnt FROM task22_shares WHERE state IN ('active','delete_pending')",
-    "SELECT COALESCE(SUM(size_bytes), 0) AS bytes, COUNT(*) AS cnt FROM task28_file_blobs WHERE status IN ('ready','active')",
+    ["temporary", "SELECT COALESCE(SUM(size_bytes), 0) AS bytes, COUNT(*) AS cnt FROM task14_shares WHERE share_type = 'file' AND state IN ('active','delete_pending')"],
+    ["transfer", "SELECT COALESCE(SUM(total_bytes), 0) AS bytes, COUNT(*) AS cnt FROM task22_shares WHERE state IN ('active','delete_pending')"],
   ];
-  for (const sql of queries) {
+  for (const [prefix, sql] of queries) {
     try {
       const row = await first(db, sql);
-      bytes += Number(row?.bytes || 0);
-      objects += Number(row?.cnt || 0);
+      const b = Number(row?.bytes || 0);
+      const cnt = Number(row?.cnt || 0);
+      bytes += b;
+      objects += cnt;
+      if (b > 0 || cnt > 0) addPrefix(prefix, b, cnt);
     } catch {
       // Optional table depending on environment test fixtures
     }
   }
-  return { bytes, objects };
+  return {
+    bytes,
+    objects,
+    prefixes: [...byPrefix.values()].sort((a, b) => b.bytes - a.bytes),
+    source: "local_share_tables",
+    truncated: false,
+  };
 }
 
 export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
@@ -318,7 +383,10 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
     usageRows,
     financeFallbackRows,
     task15FallbackRows,
-    emailSentMonthRow,
+    emailFallbackRows,
+    latestTask15Row,
+    latestFinanceRow,
+    latestEmailRow,
     d1Bytes,
     localR2,
     cfAnalytics,
@@ -327,17 +395,23 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
       ? all(db, `SELECT * FROM task32_usage_daily WHERE usage_date >= ?1 ORDER BY usage_date ASC, service_key ASC`, [sinceDate]).catch(() => [])
       : Promise.resolve([]),
     all(db, `SELECT substr(updated_at, 1, 10) AS usage_date, model, COUNT(*) AS total_calls,
-        SUM(CASE WHEN source = 'cache' THEN 1 ELSE 0 END) AS cache_hits,
-        SUM(CASE WHEN source = 'workers_ai' THEN 1 ELSE 0 END) AS ai_calls
+        SUM(CASE WHEN COALESCE(provider_calls, 0) > 0 THEN provider_calls ELSE 0 END) AS ai_calls,
+        SUM(CASE WHEN COALESCE(provider_calls, 0) > 0 THEN COALESCE(input_tokens, 0) ELSE 0 END) AS input_tokens,
+        SUM(CASE WHEN COALESCE(provider_calls, 0) > 0 THEN COALESCE(output_tokens, 0) ELSE 0 END) AS output_tokens
       FROM finance_ai_decisions WHERE substr(updated_at, 1, 10) >= ?1
       GROUP BY usage_date, model`, [sinceDate]).catch(() => []),
     all(db, `SELECT usage_date, SUM(request_count) AS request_count, SUM(cache_hit_count) AS cache_hits
-      FROM task15_ai_usage_daily WHERE scope = 'global' AND usage_date >= ?1
+      FROM task15_ai_usage_daily WHERE scope_key = 'global' AND usage_date >= ?1
       GROUP BY usage_date`, [sinceDate]).catch(() => []),
-    first(db, `SELECT COUNT(*) AS cnt FROM email_center_deliveries
-      WHERE substr(created_at, 1, 7) = ?1 AND status = 'sent'`, [monthPrefix]).catch(() => ({ cnt: 0 })),
+    all(db, `SELECT substr(COALESCE(sent_at, created_at), 1, 10) AS usage_date, COUNT(*) AS cnt
+      FROM email_center_deliveries
+      WHERE substr(COALESCE(sent_at, created_at), 1, 10) >= ?1 AND status = 'sent'
+      GROUP BY usage_date`, [sinceDate]).catch(() => []),
+    first(db, `SELECT MAX(usage_date) AS latest FROM task15_ai_usage_daily WHERE scope_key = 'global'`).catch(() => null),
+    first(db, `SELECT MAX(substr(updated_at, 1, 10)) AS latest FROM finance_ai_decisions WHERE COALESCE(provider_calls, 0) > 0`).catch(() => null),
+    first(db, `SELECT MAX(substr(COALESCE(sent_at, created_at), 1, 10)) AS latest FROM email_center_deliveries WHERE status = 'sent'`).catch(() => null),
     measureLocalD1Size(db),
-    measureLocalR2Footprint(db),
+    measureLocalR2Footprint(env, db),
     fetchAerisCloudflareAnalytics(env, { days: safeDays }),
   ]);
 
@@ -353,6 +427,7 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
   let ttsMonthCalls = 0;
   let localR2ClassA = 0;
   let localR2ClassB = 0;
+  let meteredEmailMonth = 0;
 
   const ensureDay = (date) => {
     if (!byDate.has(date)) {
@@ -364,6 +439,8 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
         tts_chars: 0,
         r2_ops: 0,
         email_sent: 0,
+        d1_rows_read: 0,
+        d1_rows_written: 0,
       });
     }
     return byDate.get(date);
@@ -429,29 +506,36 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
       }
     } else if (service === "email_sending") {
       day.email_sent += calls;
+      if (inMonth) meteredEmailMonth += calls;
     }
   }
 
-  // Merge historical finance_ai_decisions / task15 rows for dates that have no task32_usage_daily yet
+  // Merge historical finance_ai_decisions / task15 / email rows for dates without task32_usage_daily yet
   const meteredFinanceDates = new Set(
     usageRows.filter((r) => r.service_key === "workers_ai_finance").map((r) => `${r.usage_date}:${r.model_or_op}`),
   );
   for (const row of financeFallbackRows) {
-    const key = `${row.usage_date}:${row.model}`;
+    const model = String(row.model || "@cf/mistralai/mistral-small-3.1-24b-instruct");
+    const key = `${row.usage_date}:${model}`;
     const aiCalls = Number(row.ai_calls || 0);
+    const inTok = Number(row.input_tokens || 0);
+    const outTok = Number(row.output_tokens || 0);
     if (aiCalls <= 0 || meteredFinanceDates.has(key)) continue;
-    const est = estimateWorkersAiGrossUsd({ model: row.model, calls: aiCalls });
+    const est = estimateWorkersAiGrossUsd({ model, inputTokens: inTok, outputTokens: outTok, calls: aiCalls });
     const day = ensureDay(row.usage_date);
     day.ai_calls += aiCalls;
     day.ai_neurons += est.neurons;
     day.ai_gross_usd = roundUsd(day.ai_gross_usd + est.gross_usd);
+    if (row.usage_date === today) aiTodayNeurons += est.neurons;
     if (String(row.usage_date || "").startsWith(monthPrefix)) {
       aiMonthCalls += aiCalls;
       aiMonthNeurons += est.neurons;
+      aiMonthInputTokens += inTok;
+      aiMonthOutputTokens += outTok;
       aiMonthGrossUsd = roundUsd(aiMonthGrossUsd + est.gross_usd);
     }
-    const prev = byModel.get(row.model) || {
-      model: row.model,
+    const prev = byModel.get(model) || {
+      model,
       service: "workers_ai_finance",
       calls: 0,
       input_tokens: 0,
@@ -460,9 +544,11 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
       estimated_gross_usd: 0,
     };
     prev.calls += aiCalls;
+    prev.input_tokens += inTok;
+    prev.output_tokens += outTok;
     prev.neurons = Number((prev.neurons + est.neurons).toFixed(2));
     prev.estimated_gross_usd = roundUsd(prev.estimated_gross_usd + est.gross_usd);
-    byModel.set(row.model, prev);
+    byModel.set(model, prev);
   }
 
   const meteredTask15Dates = new Set(
@@ -477,10 +563,51 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
     day.ai_calls += netCalls;
     day.ai_neurons += est.neurons;
     day.ai_gross_usd = roundUsd(day.ai_gross_usd + est.gross_usd);
+    if (row.usage_date === today) aiTodayNeurons += est.neurons;
     if (String(row.usage_date || "").startsWith(monthPrefix)) {
       aiMonthCalls += netCalls;
       aiMonthNeurons += est.neurons;
       aiMonthGrossUsd = roundUsd(aiMonthGrossUsd + est.gross_usd);
+    }
+    const prev = byModel.get(model) || {
+      model,
+      service: "workers_ai_task15",
+      calls: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      neurons: 0,
+      estimated_gross_usd: 0,
+    };
+    prev.calls += netCalls;
+    prev.neurons = Number((prev.neurons + est.neurons).toFixed(2));
+    prev.estimated_gross_usd = roundUsd(prev.estimated_gross_usd + est.gross_usd);
+    byModel.set(model, prev);
+  }
+
+  const meteredEmailDates = new Set(
+    usageRows.filter((r) => r.service_key === "email_sending").map((r) => r.usage_date),
+  );
+  let fallbackEmailMonth = 0;
+  for (const row of emailFallbackRows) {
+    const cnt = Math.max(0, Number(row.cnt || 0));
+    const date = String(row.usage_date || "");
+    if (!date || cnt <= 0 || meteredEmailDates.has(date)) continue;
+    const day = ensureDay(date);
+    day.email_sent += cnt;
+    if (date.startsWith(monthPrefix)) fallbackEmailMonth += cnt;
+  }
+
+  if (cfAnalytics.available && cfAnalytics.d1?.daily) {
+    for (const [date, d1Day] of cfAnalytics.d1.daily.entries()) {
+      const day = ensureDay(date);
+      day.d1_rows_read += Number(d1Day.rows_read || 0);
+      day.d1_rows_written += Number(d1Day.rows_written || 0);
+    }
+  }
+  if (cfAnalytics.available && cfAnalytics.r2?.daily) {
+    for (const [date, r2Count] of cfAnalytics.r2.daily.entries()) {
+      const day = ensureDay(date);
+      if (day.r2_ops === 0) day.r2_ops = Number(r2Count || 0);
     }
   }
 
@@ -504,9 +631,12 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
   const ttsCost = estimateAzureTtsMonthlyCost({ charsSynthesized: ttsMonthChars });
 
   const aiFreeDailyNeurons = PRICING_CATALOG.services.workers_ai.free_tier_daily_neurons;
-  const daysElapsedInMonth = Math.max(1, Number(now.toISOString().slice(8, 10)));
-  const approxMonthlyFreeNeurons = daysElapsedInMonth * aiFreeDailyNeurons;
-  const aiBillableNeurons = Math.max(0, aiMonthNeurons - approxMonthlyFreeNeurons);
+  let aiBillableNeurons = 0;
+  for (const day of byDate.values()) {
+    if (String(day.date || "").startsWith(monthPrefix)) {
+      aiBillableNeurons += Math.max(0, Number(day.ai_neurons || 0) - aiFreeDailyNeurons);
+    }
+  }
   const aiEstimatedOverageUsd = roundUsd((aiBillableNeurons / 1_000) * PRICING_CATALOG.services.workers_ai.overage_per_1k_neurons_usd);
 
   const totalEstimatedOverageUsd = roundUsd(
@@ -520,10 +650,17 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
     schema_ready: schemaReady,
     month: monthPrefix,
     today,
+    window_start: sinceDate,
+    window_days: safeDays,
     analytics_source: cfAnalytics.source,
     analytics_note: cfAnalytics.available
       ? `已连接 Cloudflare Analytics（仅限 Aeris D1: ${cfAnalytics.scoped_d1_database_id}，R2: ${cfAnalytics.scoped_r2_bucket_name}）`
       : cfAnalytics.reason,
+    historical_latest: {
+      task15_ai_date: latestTask15Row?.latest || null,
+      finance_ai_date: latestFinanceRow?.latest || null,
+      email_sent_date: latestEmailRow?.latest || null,
+    },
     actual_billing_available: false,
     actual_billed_usd: null,
     estimated_mtd_usd: totalEstimatedOverageUsd,
@@ -535,6 +672,7 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
       neurons_month: Number(aiMonthNeurons.toFixed(2)),
       neurons_today: Number(aiTodayNeurons.toFixed(2)),
       free_daily_neurons: aiFreeDailyNeurons,
+      billable_neurons_month: Number(aiBillableNeurons.toFixed(2)),
       free_tier_covered: aiBillableNeurons === 0,
       estimated_overage_usd: aiEstimatedOverageUsd,
       gross_equivalent_usd: aiMonthGrossUsd,
@@ -543,6 +681,9 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
     r2: {
       storage_bytes: r2StorageBytes,
       object_count: cfAnalytics.available ? cfAnalytics.r2.object_count : localR2.objects,
+      storage_source: cfAnalytics.available && cfAnalytics.r2?.storage_bytes ? "cloudflare_graphql" : localR2.source,
+      bucket_scan_truncated: Boolean(localR2.truncated),
+      prefixes: localR2.prefixes,
       class_a_ops: r2ClassAOps,
       class_b_ops: r2ClassBOps,
       egress_bytes: cfAnalytics.available ? cfAnalytics.r2.egress_bytes : 0,
@@ -558,7 +699,7 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
       ...ttsCost,
     },
     email: {
-      sent_month: Number(emailSentMonthRow?.cnt || 0),
+      sent_month: meteredEmailMonth + fallbackEmailMonth,
       pricing_status: "unknown_plan_included",
     },
     daily_series: [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date)),
@@ -641,6 +782,10 @@ export async function buildCostOverview(env, { days = 30 } = {}) {
     safety_limits: {
       task15_ai_user_daily_limit: AI_USER_DAILY_LIMIT,
       task15_ai_global_daily_limit: AI_GLOBAL_DAILY_LIMIT,
+      finance_ai_user_daily_limit: Math.max(0, Number.parseInt(String(env?.FINANCE_AI_USER_DAILY_CALL_LIMIT || "10"), 10) || 10),
+      finance_ai_daily_limit: Math.max(0, Number.parseInt(String(env?.FINANCE_AI_DAILY_CALL_LIMIT || "20"), 10) || 20),
+      finance_ai_monthly_limit: Math.max(0, Number.parseInt(String(env?.FINANCE_AI_MONTHLY_CALL_LIMIT || "100"), 10) || 100),
+      finance_ai_max_output_tokens: Math.max(128, Number.parseInt(String(env?.FINANCE_AI_MAX_OUTPUT_TOKENS || "512"), 10) || 512),
       finance_ai_enabled: String(env?.FINANCE_AI_ENABLED || "false") === "true",
       finance_ai_kill_switch: String(env?.FINANCE_AI_KILL_SWITCH || "false") === "true",
       finance_ai_model: String(env?.FINANCE_AI_MODEL || "unset"),

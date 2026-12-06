@@ -9,6 +9,7 @@ import {
 import { SecureFileError, readFileJson } from './secure-file-policy.mjs';
 import { authorizeFileMaintenance } from './secure-file-maintenance.mjs';
 import { resolveTask12Account } from "./task12-auth.mjs";
+import { recordMeteredUsage } from "./task32-service.mjs";
 import { importTask14Batch, rollbackTask14Import, task14ImportStatus } from "./task14-import.mjs";
 import {
   FILE_TYPES,
@@ -148,7 +149,17 @@ async function executeRoute(context, descriptor, account, flags) {
   if (path === "/api/temporary/capabilities") return await capabilities(context, flags);
   if (method === "GET") {
     if (path === "/api/share/file/download") {
-      return await streamFileDownload(context, url.searchParams.get("id"), url.searchParams.get("grant"));
+      const res = await streamFileDownload(context, url.searchParams.get("id"), url.searchParams.get("grant"));
+      if (res.ok) {
+        const bytes = Number(res.headers.get("Content-Length") || 0);
+        recordMeteredUsage(db, {
+          serviceKey: "r2_ops",
+          modelOrOp: "class_b_get",
+          callCount: 1,
+          bytesTotal: Number.isFinite(bytes) ? bytes : 0,
+        }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
+      }
+      return res;
     }
     if (path === "/api/admin/task14/import/status") {
       return response({ ok: true, ...await task14ImportStatus(db) }, 200, context);
@@ -156,6 +167,12 @@ async function executeRoute(context, descriptor, account, flags) {
   }
   if (method === "PUT" && path === "/api/temporary/file/upload") {
     const file = await uploadFileObject(db, storage, account, context.request, url.searchParams.get("id"));
+    recordMeteredUsage(db, {
+      serviceKey: "r2_ops",
+      modelOrOp: "class_a_put",
+      callCount: 1,
+      bytesTotal: Number(file?.size_bytes || 0),
+    }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
     return response({ ok: true, file }, 201, context);
   }
   const payload = await readJson(context.request, descriptor.body);

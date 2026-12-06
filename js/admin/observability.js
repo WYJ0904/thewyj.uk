@@ -1,4 +1,4 @@
-import { escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261205-aeris-ds-recharge";
+import { escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261206-aeris-t32p1";
 
 const STAGE_LABELS = Object.freeze({
   notification_capture: "1. 通知捕获",

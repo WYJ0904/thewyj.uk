@@ -1,4 +1,4 @@
-import { createSecurityCenter } from './js/account/security-center.js?release=20261205-aeris-ds-recharge';
+import { createSecurityCenter } from './js/account/security-center.js?release=20261206-aeris-t32p1';
 let task27Ui = null;
 import {
   AI_TIMEOUT_MS,
@@ -11,27 +11,27 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261205-aeris-ds-recharge";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261205-aeris-ds-recharge";
+} from "./js/core/config.js?release=20261206-aeris-t32p1";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261206-aeris-t32p1";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261205-aeris-ds-recharge";
+} from "./js/core/capabilities.js?release=20261206-aeris-t32p1";
 import {
   createApiClient,
   fetchWithTimeout,
   isCanonicalSessionFailure,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261205-aeris-ds-recharge";
+} from "./js/core/api.js?release=20261206-aeris-t32p1";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261205-aeris-ds-recharge";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261205-aeris-ds-recharge";
+} from "./js/core/changelog.js?release=20261206-aeris-t32p1";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261206-aeris-t32p1";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -46,33 +46,33 @@ import {
   restoreAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261205-aeris-ds-recharge";
-import { getSafeStorage, hasStorageWriteFailure, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261205-aeris-ds-recharge";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261205-aeris-ds-recharge";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261205-aeris-ds-recharge";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261205-aeris-ds-recharge";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261205-aeris-ds-recharge";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261205-aeris-ds-recharge";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261205-aeris-ds-recharge";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261205-aeris-ds-recharge";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261205-aeris-ds-recharge";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261205-aeris-ds-recharge";
-import { createMasteryController } from "./js/language/mastery.js?release=20261205-aeris-ds-recharge";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261205-aeris-ds-recharge';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261205-aeris-ds-recharge';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261205-aeris-ds-recharge';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261205-aeris-ds-recharge";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261205-aeris-ds-recharge";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261205-aeris-ds-recharge";
+} from "./js/core/session.js?release=20261206-aeris-t32p1";
+import { getSafeStorage, hasStorageWriteFailure, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261206-aeris-t32p1";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261206-aeris-t32p1";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261206-aeris-t32p1";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261206-aeris-t32p1";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261206-aeris-t32p1";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261206-aeris-t32p1";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261206-aeris-t32p1";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261206-aeris-t32p1";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261206-aeris-t32p1";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261206-aeris-t32p1";
+import { createMasteryController } from "./js/language/mastery.js?release=20261206-aeris-t32p1";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261206-aeris-t32p1';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261206-aeris-t32p1';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261206-aeris-t32p1';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261206-aeris-t32p1";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261206-aeris-t32p1";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261206-aeris-t32p1";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261205-aeris-ds-recharge";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261205-aeris-ds-recharge";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261205-aeris-ds-recharge";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261205-aeris-ds-recharge";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261205-aeris-ds-recharge";
-import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261205-aeris-ds-recharge";
+} from "./js/language/speech-rate.js?release=20261206-aeris-t32p1";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261206-aeris-t32p1";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261206-aeris-t32p1";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261206-aeris-t32p1";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261206-aeris-t32p1";
+import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261206-aeris-t32p1";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -80,15 +80,15 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261205-aeris-ds-recharge";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261205-aeris-ds-recharge";
+} from "./js/core/perf.js?release=20261206-aeris-t32p1";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261206-aeris-t32p1";
 import {
   calculateStudyStreak,
   formatDuration,
   localDayKey,
   sanitizeStudyRecords,
   studyDaySeries,
-} from "./js/language/history.js?release=20261205-aeris-ds-recharge";
+} from "./js/language/history.js?release=20261206-aeris-t32p1";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -125,16 +125,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261205-aeris-ds-recharge";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261205-aeris-ds-recharge";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261205-aeris-ds-recharge";
+} from "./js/language/quiz.js?release=20261206-aeris-t32p1";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261206-aeris-t32p1";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261206-aeris-t32p1";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261205-aeris-ds-recharge";
+} from "./js/language/wrong-book.js?release=20261206-aeris-t32p1";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -143,7 +143,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261205-aeris-ds-recharge";
+} from "./js/membership/account.js?release=20261206-aeris-t32p1";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -151,22 +151,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261205-aeris-ds-recharge";
+} from "./js/membership/plans.js?release=20261206-aeris-t32p1";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261205-aeris-ds-recharge";
+} from "./js/membership/recharge.js?release=20261206-aeris-t32p1";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261205-aeris-ds-recharge";
+} from "./js/admin/formatters.js?release=20261206-aeris-t32p1";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261205-aeris-ds-recharge", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261206-aeris-t32p1", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -1646,11 +1646,17 @@ function renderAccountMembershipTab() {
   const summary = accountMembershipSummary(account);
   const memberships = Array.isArray(account.memberships) ? account.memberships : [];
   const entitlements = [...accountEntitlements(account)];
+  const revoked = Array.isArray(account.revoked_entitlements) ? account.revoked_entitlements.filter(Boolean) : [];
   const roleLabel = isSuperAdmin(account) ? "站点所有者" : isAdmin(account) ? "管理员" : "普通用户";
   if (summaryBox) {
+    const scopeHint = summary.active
+      ? (entitlements.includes("finance_access")
+        ? "已启用云端权威权益 · 财务 AI 为可选脱敏参考"
+        : "已开通对应云端权益 · 不同业务域权限相互独立")
+      : "当前未开通付费会员方案";
     summaryBox.innerHTML = `<div class="account-membership-summary-row">
-      <div><strong>${escapeHtml(summary.active ? (summary.name || summary.label || "会员") : "免费基础版")}</strong><p class="meta-line">账户身份：${escapeHtml(roleLabel)} · ${summary.active ? "已开通付费会员方案" : "当前未开通付费会员方案"}</p></div>
-      <span class="status-badge">${escapeHtml(summary.active ? "已生效" : "基础版")}</span>
+      <div><strong>${escapeHtml(summary.active ? (summary.name || summary.label || "会员") : "免费基础版")}</strong><p class="meta-line">账户身份：${escapeHtml(roleLabel)} · ${escapeHtml(scopeHint)}</p></div>
+      <span class="status-badge" data-tone="${summary.active ? "ok" : "neutral"}">${escapeHtml(summary.active ? "已生效" : "基础版")}</span>
     </div>`;
   }
   if (stackedBox) {
@@ -1665,9 +1671,13 @@ function renderAccountMembershipTab() {
     }
   }
   if (chipsBox) {
-    chipsBox.innerHTML = entitlements.length
+    const activeChips = entitlements.length
       ? entitlements.map((code) => `<span class="account-entitlement-chip">${escapeHtml(entitlementLabel(code))}</span>`).join("")
       : '<span class="account-entitlement-chip muted">仅基础公开与词表学习功能</span>';
+    const revokedChips = revoked.length
+      ? `<div class="account-entitlement-revoked-row"><span class="meta-line">已限制/收回单项：</span>${revoked.map((code) => `<span class="account-entitlement-chip is-revoked">${escapeHtml(entitlementLabel(code))}</span>`).join("")}</div>`
+      : "";
+    chipsBox.innerHTML = `${activeChips}${revokedChips}`;
   }
   if (ordersBox) {
     if (membershipOrderHistoryError) {
@@ -2176,6 +2186,7 @@ function closeModal(id, immediate = false, { force = false } = {}) {
     if (id === "accountModal") clearOwnSecretEditor();
     if (id === "adminEditModal") clearAdminSecretEditor();
     if (id === "adminEditModal") adminEditInitialSnapshot = "";
+    if (id === "adminDetailDrawer") delete document.documentElement.dataset.rightDrawerOpen;
     const { hasBlockingModal } = syncShellInteractivity();
     const returnFocus = modalReturnFocus.get(id);
     modalReturnFocus.delete(id);
@@ -3958,6 +3969,7 @@ function openAdminDetailDrawer({ title, subtitle = "", bodyHtml = "", actionsHtm
   if ($("adminDetailActions")) $("adminDetailActions").innerHTML = actionsHtml;
   if ($("adminDetailStatus")) setInlineFeedback("adminDetailStatus", "idle", "");
   if (typeof onBind === "function") onBind(drawer);
+  document.documentElement.dataset.rightDrawerOpen = "true";
   openModal("adminDetailDrawer");
 }
 
@@ -4053,7 +4065,7 @@ function renderAdminUsers(data = null, { append = false } = {}) {
         <p><span class="admin-field-name">最近登录</span><time class="admin-last-login">${escapeHtml(formatLocalDateTime(user.last_login_at, "从未"))}</time></p>
       </div>
       <div class="action-row compact admin-user-actions">
-        <button class="button-ghost" data-admin-user-audit type="button">权益来源</button>
+        <button class="button-secondary" data-admin-user-audit type="button">权益来源</button>
         <button class="button-secondary" data-admin-edit type="button" ${protectedUser ? 'disabled title="当前账户或站点所有者受保护"' : ""}>${protectedUser ? "受保护" : "管理"}</button>
       </div>
     </article>`;
@@ -4158,7 +4170,7 @@ function refundRechargeRequest(request, triggerBtn = null) {
   const amountText = `${(Number(request.amount_cents || 0) / 100).toFixed(2)} ${request.currency || "CNY"}`;
   const planName = request.plan_name || membershipLabel(request.plan_code || request.plan);
   askConfirmation(
-    `确认为“${request.username}”登记订单 ${request.order_number || request.id}（${amountText} · ${planName}）退款并收回对应会员权益？`,
+    `确认为“${request.username}”登记订单 ${request.order_number || request.id}（${amountText} · ${planName}）退款？\n仅核销本订单对应权益，不会影响用户持有的其他独立有效会员购买。`,
     ({ confirmButton } = {}) => withInteractionFeedback(
       confirmButton || triggerBtn,
       "admin-recharge-refund",
@@ -4187,26 +4199,45 @@ async function openAdminMembershipAudit(userId) {
     const memberships = Array.isArray(detail?.memberships) ? detail.memberships : [];
     const overrides = Array.isArray(detail?.overrides) ? detail.overrides : [];
     const orders = Array.isArray(detail?.orders) ? detail.orders : [];
+    const refunds = Array.isArray(detail?.refunds) ? detail.refunds : [];
     const audits = Array.isArray(detail?.audit_logs) ? detail.audit_logs : [];
+    const sourceLabelMap = {
+      cloudflare_d1: "云端 D1 权威计算",
+      recharge: "充值审核履约",
+      payment_order: "充值审核履约",
+      manual_grant: "管理员手动授权",
+      admin: "管理员手动操作",
+      migration_import: "历史迁移导入",
+      trial: "新用户体验赠送",
+    };
+    const statusLabelMap = {
+      active: "生效中",
+      expired: "已到期",
+      revoked: "已收回",
+      refunded: "已退款核销",
+    };
+    const labelOfSource = (raw) => sourceLabelMap[String(raw || "")] || String(raw || "未知来源");
+    const labelOfStatus = (raw) => statusLabelMap[String(raw || "")] || String(raw || "-");
     const bodyHtml = `
       <section class="admin-editor-section">
-        <dl class="admin-detail-dl">
-          <dt>当前有效方案</dt><dd>${escapeHtml(acc.membership_summary?.label || membershipLabel(acc.membership))}（来源：<code>${escapeHtml(acc.membership_source || "cloudflare_d1")}</code>）</dd>
+        <dl class="admin-detail-dl admin-detail-kv-grid">
+          <dt>当前有效方案</dt><dd><strong>${escapeHtml(acc.membership_summary?.label || membershipLabel(acc.membership))}</strong> · <span class="admin-detail-source">${escapeHtml(labelOfSource(acc.membership_source || "cloudflare_d1"))}</span></dd>
           <dt>当前生效权益</dt><dd>${escapeHtml(adminEntitlementLabelList(acc.entitlements).join("、") || "无（普通用户）")}</dd>
-          ${Array.isArray(acc.revoked_entitlements) && acc.revoked_entitlements.length ? `<dt>显式撤销权益</dt><dd>${escapeHtml(adminEntitlementLabelList(acc.revoked_entitlements).join("、"))}</dd>` : ""}
+          ${Array.isArray(acc.revoked_entitlements) && acc.revoked_entitlements.length ? `<dt>显式限制权益</dt><dd class="admin-detail-revoked">${escapeHtml(adminEntitlementLabelList(acc.revoked_entitlements).join("、"))}</dd>` : ""}
         </dl>
       </section>
       <section class="admin-editor-section">
-        <h3>授权来源与到期时间 (${memberships.length})</h3>
-        ${memberships.length ? `<ol class="admin-detail-timeline">${memberships.map((m) => `<li><strong>${escapeHtml(m.plan_name || m.plan_code)}</strong> · ${escapeHtml(m.status)} · 来源 <code>${escapeHtml(m.source || "-")}</code><time>${m.is_lifetime ? "永久有效" : `${escapeHtml(formatLocalDateTime(m.starts_at))} ~ ${escapeHtml(formatLocalDateTime(m.expires_at))}`}</time><p>${escapeHtml(m.source_ref || "")} ${m.created_by ? `· 操作者 ${escapeHtml(m.created_by)}` : ""}</p></li>`).join("")}</ol>` : '<p class="meta-line">无会员记录。</p>'}
+        <h3>授权来源与有效期 (${memberships.length})</h3>
+        ${memberships.length ? `<ol class="admin-detail-timeline">${memberships.map((m) => `<li><strong>${escapeHtml(m.plan_name || membershipLabel(m.plan_code))}</strong> · <span class="status-badge" data-tone="${m.status === "active" ? "ok" : "neutral"}">${escapeHtml(labelOfStatus(m.status))}</span> · <span>${escapeHtml(labelOfSource(m.source))}</span><time>${m.is_lifetime ? "永久有效" : `${escapeHtml(formatLocalDateTime(m.starts_at))} ~ ${escapeHtml(formatLocalDateTime(m.expires_at))}`}</time><p>${escapeHtml(m.source_ref ? `关联单号 ${m.source_ref}` : "")}${m.created_by ? ` · 操作人 ${escapeHtml(m.created_by)}` : ""}</p></li>`).join("")}</ol>` : '<p class="meta-line">无付费或赠送会员记录。</p>'}
       </section>
-      ${overrides.length ? `<section class="admin-editor-section"><h3>单项覆盖 (${overrides.length})</h3><ul class="admin-cost-catalog-list">${overrides.map((ov) => `<li><code>${escapeHtml(ov.entitlement_code)}</code>：${ov.allowed ? "强制授予" : "强制撤销"}（${escapeHtml(ov.updated_by || "-")} · ${escapeHtml(ov.note || "无备注")}）</li>`).join("")}</ul></section>` : ""}
+      ${refunds.length ? `<section class="admin-editor-section"><h3>退款核销账本 (${refunds.length})</h3><ol class="admin-detail-timeline">${refunds.map((r) => `<li><strong>订单 ${escapeHtml(r.order_number || r.payment_order_id)}</strong> · <span>${(Number(r.refund_amount_cents ?? r.refund_cents ?? 0) / 100).toFixed(2)} ${escapeHtml(r.currency || "CNY")}</span><time>${escapeHtml(formatLocalDateTime(r.refunded_at || r.created_at))}</time><p>${escapeHtml([r.actor_username ? `经办 ${r.actor_username}` : "", r.reason].filter(Boolean).join(" · "))}</p></li>`).join("")}</ol></section>` : ""}
+      ${overrides.length ? `<section class="admin-editor-section"><h3>单项权限覆盖 (${overrides.length})</h3><ul class="admin-cost-catalog-list">${overrides.map((ov) => `<li>${escapeHtml(entitlementLabel(ov.entitlement_code))}（<code>${escapeHtml(ov.entitlement_code)}</code>）：<strong>${ov.allowed ? "强制授予" : "强制收回"}</strong> · ${escapeHtml(ov.updated_by || "-")} · ${escapeHtml(ov.note || "无备注")}</li>`).join("")}</ul></section>` : ""}
       ${orders.length ? `<section class="admin-editor-section"><h3>近期订单 (${orders.length})</h3><ul class="admin-cost-catalog-list">${orders.slice(0, 10).map((o) => `<li><code>${escapeHtml(o.order_number)}</code> · ${escapeHtml(rechargeStatusLabel(o.status))}${o.refunded ? "（已退款）" : ""} · ${(Number(o.amount_cents || 0) / 100).toFixed(2)} ${escapeHtml(o.currency)}</li>`).join("")}</ul></section>` : ""}
       ${audits.length ? `<section class="admin-editor-section"><h3>变更审计 (${audits.length})</h3><ol class="admin-detail-timeline">${audits.slice(0, 10).map((a) => `<li><strong>${escapeHtml(a.action)}</strong><time>${escapeHtml(formatLocalDateTime(a.created_at))}</time><p>${escapeHtml([a.actor_username, a.note].filter(Boolean).join(" · "))}</p></li>`).join("")}</ol></section>` : ""}
     `;
     openAdminDetailDrawer({
       title: `权益核对 · ${acc.username || userId}`,
-      subtitle: "Task13 云端 D1 唯一权威权益明细与授权链路",
+      subtitle: "服务端云端 D1 唯一权威权益明细、覆盖记录与退款核销流水",
       bodyHtml,
     });
   } catch (error) {
@@ -7407,14 +7438,14 @@ async function apiGet(path,options={}) {
 }
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261205-aeris-ds-recharge", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261205-aeris-ds-recharge", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261206-aeris-t32p1", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261206-aeris-t32p1", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261205-aeris-ds-recharge", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261205-aeris-ds-recharge", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261205-aeris-ds-recharge", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261206-aeris-t32p1", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261206-aeris-t32p1", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261206-aeris-t32p1", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -9713,7 +9744,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261205-aeris-ds-recharge" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261206-aeris-t32p1" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
