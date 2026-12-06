@@ -48,6 +48,7 @@ const {
   requestNativeLogout,
   requestNativeSessionRefresh,
   restoreAccountSession,
+  restoreDurableAccountSession,
 } = await import("../js/core/session.js");
 const { getSafeStorage, hasStorageWriteFailure, loadJson, safeStorageSet, storageWriteFailure } = await import("../js/core/storage.js");
 const { createApiClient, isCanonicalSessionFailure } = await import("../js/core/api.js");
@@ -119,6 +120,69 @@ localStorage.setItem(ACCOUNT_CACHE_KEY, "cached-account");
 clearAccountSessionStorage();
 assert.equal(localStorage.getItem(ACCOUNT_SESSION_KEY), null);
 assert.equal(localStorage.getItem(ACCOUNT_CACHE_KEY), null);
+
+// Durable IndexedDB backup & WebView-safe timeout recovery tests
+{
+  const idbStores = new Map();
+  globalThis.indexedDB = {
+    open(name) {
+      const req = { result: null, onupgradeneeded: null, onsuccess: null, onerror: null, onblocked: null };
+      queueMicrotask(() => {
+        let store = idbStores.get(name);
+        const created = !store;
+        if (!store) { store = new Map(); idbStores.set(name, store); }
+        const db = {
+          objectStoreNames: { contains: (s) => s === "sessions" },
+          createObjectStore: () => {},
+          close: () => {},
+          transaction: () => {
+            const tx = { oncomplete: null, onerror: null, onabort: null };
+            const objStore = {
+              get(k) {
+                const r = { result: store.get(k), onsuccess: null, onerror: null };
+                queueMicrotask(() => { r.onsuccess?.(); tx.oncomplete?.(); });
+                return r;
+              },
+              put(v, k) {
+                store.set(k, v);
+                queueMicrotask(() => { tx.oncomplete?.(); });
+              },
+              delete(k) {
+                store.delete(k);
+                queueMicrotask(() => { tx.oncomplete?.(); });
+              },
+            };
+            return { ...tx, objectStore: () => objStore, set oncomplete(fn) { tx.oncomplete = fn; }, set onerror(fn) { tx.onerror = fn; }, set onabort(fn) { tx.onabort = fn; } };
+          },
+        };
+        req.result = db;
+        if (created) req.onupgradeneeded?.();
+        req.onsuccess?.();
+      });
+      return req;
+    },
+  };
+  assert.equal(persistAccountSession("durable-token-123"), true);
+  await new Promise((r) => setTimeout(r, 20));
+  localStorage.removeItem(ACCOUNT_SESSION_KEY);
+  assert.equal(restoreAccountSession(), "");
+  assert.equal(await restoreDurableAccountSession(), "durable-token-123");
+  assert.equal(localStorage.getItem(ACCOUNT_SESSION_KEY), "durable-token-123");
+
+  pauseCookieSessionRestore();
+  clearAccountSessionStorage();
+  await new Promise((r) => setTimeout(r, 20));
+  localStorage.removeItem("wyjCookieRestorePaused");
+  assert.equal(await restoreDurableAccountSession(), "", "paused logout in IndexedDB prevents restore even if localStorage was wiped");
+  assert.equal(await readCookieAccountSession({ timeoutMs: 2000 }), "", "paused logout in IndexedDB blocks cookie restore");
+
+  assert.equal(persistAccountSession("durable-token-456"), true);
+  await new Promise((r) => setTimeout(r, 20));
+  clearAccountSessionStorage();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(await restoreDurableAccountSession(), "");
+  delete globalThis.indexedDB;
+}
 
 assert.deepEqual(loadJson("missing", { ok: true }, new MemoryStorage()), { ok: true });
 const storage = new MemoryStorage();

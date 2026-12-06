@@ -1,9 +1,9 @@
-import { mergeLocalNotificationReviews, localNotificationRecovery } from "./notification-ledger.js?release=20261206-aeris-t32p1";
-import { randomId } from "../core/capabilities.js?release=20261206-aeris-t32p1";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261206-aeris-t32p1";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261206-aeris-t32p1";
-import { ASSET_RELEASE } from "../core/config.js?release=20261206-aeris-t32p1";
-import { formatFinanceMoney } from "./format.js?release=20261206-aeris-t32p1";
+import { mergeLocalNotificationReviews, localNotificationRecovery } from "./notification-ledger.js?release=20261206-aeris-p0login";
+import { randomId } from "../core/capabilities.js?release=20261206-aeris-p0login";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261206-aeris-p0login";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261206-aeris-p0login";
+import { ASSET_RELEASE } from "../core/config.js?release=20261206-aeris-p0login";
+import { formatFinanceMoney } from "./format.js?release=20261206-aeris-p0login";
 let aiAssistanceMod = null;
 let aiAssistancePromise = null;
 function ensureAiAssistanceModule(onReady = null) {
@@ -19,8 +19,8 @@ function ensureAiAssistanceModule(onReady = null) {
   }
   return aiAssistancePromise;
 }
-import { SUPPORTED_CURRENCIES, currencyDigits, moneyText } from "./money.js?release=20261206-aeris-t32p1";
-import { validateAmountText } from "./app.js?release=20261206-aeris-t32p1";
+import { SUPPORTED_CURRENCIES, currencyDigits, moneyText } from "./money.js?release=20261206-aeris-p0login";
+import { validateAmountText } from "./app.js?release=20261206-aeris-p0login";
 import {
   INTERACTION_STAGES,
   attachInteractionFeedback,
@@ -28,7 +28,7 @@ import {
   createLatestOnly,
   createSingleFlight,
   withInteractionFeedback,
-} from "../core/perf.js?release=20261206-aeris-t32p1";
+} from "../core/perf.js?release=20261206-aeris-p0login";
 const FINANCE_DEVICE_KEY = "wyjFinanceDevice:v1";
 const DIRECTION_LABELS = Object.freeze({ income: "收入", expense: "支出", refund: "退款", unknown: "方向待核实" });
 const VALID_DIRECTIONS = new Set(["income", "expense", "refund"]);
@@ -868,4 +868,4 @@ export function createFinanceCandidatesController({
   const dashboardSummary = () => ({ known: hasCanonicalObservation && renderedForAccount === String(account()?.id || ""), count: currentCandidates.length });
   return Object.freeze({ show, hide, reload, accountUpdated, handleClick, dashboardSummary });
 }
-import { createParkedRows, rowRenderRoot } from "../core/parked-rows.js?release=20261206-aeris-t32p1";
+import { createParkedRows, rowRenderRoot } from "../core/parked-rows.js?release=20261206-aeris-p0login";

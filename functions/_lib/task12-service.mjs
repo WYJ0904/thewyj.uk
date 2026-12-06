@@ -372,11 +372,13 @@ export async function resolveSessionState(db, token, options = {}) {
       return { account: null, code: 'password_change_required', status: 401 };
     }
   }
+  let touched = false;
   if (options.touch !== false && now.getTime() - Date.parse(row.last_seen_at) >= 5 * 60 * 1000) {
     await run(db, `UPDATE task12_sessions SET last_seen_at = ?2, expires_at = ?3
       WHERE token_digest = ?1 AND revoked = 0`, [digest, isoNow(now), expiryFrom(now)]);
+    touched = true;
   }
-  return { account: accountPayload(row), code: "", status: 200 };
+  return { account: accountPayload(row), code: "", status: 200, touched };
 }
 
 export async function resolveSession(db, token, options = {}) {

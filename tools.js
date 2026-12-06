@@ -9,7 +9,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261206-aeris-t32p1";
+} from "./js/tools/catalog.js?release=20261206-aeris-p0login";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -25,9 +25,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261206-aeris-t32p1";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261206-aeris-t32p1";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261206-aeris-t32p1";
+} from "./js/tools/random.js?release=20261206-aeris-p0login";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261206-aeris-p0login";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261206-aeris-p0login";
 import {
   csvString,
   decodeLocalText,
@@ -36,17 +36,17 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261206-aeris-t32p1";
+} from "./js/tools/file.js?release=20261206-aeris-p0login";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261206-aeris-t32p1";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261206-aeris-t32p1";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261206-aeris-t32p1";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeris-t32p1";
+} from "./js/tools/image.js?release=20261206-aeris-p0login";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261206-aeris-p0login";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261206-aeris-p0login";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeris-p0login";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();

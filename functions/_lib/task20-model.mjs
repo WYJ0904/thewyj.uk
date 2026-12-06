@@ -103,14 +103,16 @@ export function webDownloadSessionCookie(request, token, maxAge = 7 * 24 * 60 * 
   const name = webDownloadCookieName(request);
   const age = Math.max(0, Math.min(7 * 24 * 60 * 60, Number(maxAge) || 0));
   const secureAttr = name === WEB_DOWNLOAD_COOKIE_SECURE ? "; Secure" : "";
-  return `${name}=${safeToken}; Path=/; Max-Age=${age}${secureAttr}; HttpOnly; SameSite=Strict`;
+  const expires = new Date(Date.now() + age * 1000).toUTCString();
+  return `${name}=${safeToken}; Path=/; Max-Age=${age}${secureAttr}; HttpOnly; SameSite=Strict; Expires=${expires}`;
 }
 
 export function clearWebDownloadSessionCookies(request) {
   const name = webDownloadCookieName(request);
-  const list = [`${WEB_DOWNLOAD_COOKIE_SECURE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict`];
+  const expired = "Thu, 01 Jan 1970 00:00:00 GMT";
+  const list = [`${WEB_DOWNLOAD_COOKIE_SECURE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Strict; Expires=${expired}`];
   if (name === WEB_DOWNLOAD_COOKIE_LOCAL) {
-    list.push(`${WEB_DOWNLOAD_COOKIE_LOCAL}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
+    list.push(`${WEB_DOWNLOAD_COOKIE_LOCAL}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict; Expires=${expired}`);
   }
   return list;
 }

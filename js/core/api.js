@@ -4,8 +4,8 @@ import {
   BACKEND_NETWORK_MESSAGE,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
-} from "./config.js?release=20261206-aeris-t32p1";
-import { accountSessionHeaders } from "./session.js?release=20261206-aeris-t32p1";
+} from "./config.js?release=20261206-aeris-p0login";
+import { accountSessionHeaders } from "./session.js?release=20261206-aeris-p0login";
 
 export const CANONICAL_SESSION_ERROR_CODES = new Set([
   "authentication_required",
@@ -162,6 +162,7 @@ export function createApiClient({
       response = await fetchWithTimeout(path, {
         method: "POST",
         cache: "no-store",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json", ...accountSessionHeaders(owner),
           ...(options.headers || {}),
           ...(/^\/api\/(finance|notification)\//.test(path) ? { 'X-Finance-Money-Version': '3' } : {}) },

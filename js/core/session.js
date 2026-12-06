@@ -1,4 +1,4 @@
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261206-aeris-t32p1";
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261206-aeris-p0login";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
 export const ACCOUNT_CACHE_KEY = "wyjAccountCache";
@@ -7,6 +7,112 @@ const LEGACY_SESSION_KEY = "vocabSession";
 const COOKIE_CONTEXT_PREFIX = "cookie:";
 const COOKIE_CONTEXT_HEADER = "X-Aeris-Session-Context";
 const COOKIE_RESTORE_PAUSED_KEY = "wyjCookieRestorePaused";
+const SESSION_DB_NAME = "aeris-session-store-v1";
+const SESSION_DB_STORE = "sessions";
+const SESSION_DB_TIMEOUT_MS = 600;
+
+function openSessionDb() {
+  const idb = globalThis.indexedDB;
+  if (typeof idb?.open !== "function") return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      if (timer) globalThis.clearTimeout?.(timer);
+      resolve(value);
+    };
+    const timer = typeof globalThis.setTimeout === "function"
+      ? globalThis.setTimeout(() => finish(null), SESSION_DB_TIMEOUT_MS)
+      : null;
+    if (typeof timer?.unref === "function") timer.unref();
+    try {
+      const request = idb.open(SESSION_DB_NAME, 1);
+      request.onupgradeneeded = () => {
+        try {
+          const db = request.result;
+          if (!db.objectStoreNames.contains(SESSION_DB_STORE)) {
+            db.createObjectStore(SESSION_DB_STORE);
+          }
+        } catch (_) {}
+      };
+      request.onsuccess = () => finish(request.result || null);
+      request.onerror = () => finish(null);
+      request.onblocked = () => finish(null);
+    } catch (_) {
+      finish(null);
+    }
+  });
+}
+
+async function readSessionDb(key) {
+  const db = await openSessionDb();
+  if (!db) return "";
+  return await new Promise((resolve) => {
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      try { db.close(); } catch (_) {}
+      resolve(value);
+    };
+    try {
+      const tx = db.transaction(SESSION_DB_STORE, "readonly");
+      const req = tx.objectStore(SESSION_DB_STORE).get(String(key));
+      req.onsuccess = () => finish(typeof req.result === "string" ? req.result : "");
+      req.onerror = () => finish("");
+      tx.onabort = () => finish("");
+    } catch (_) {
+      finish("");
+    }
+  });
+}
+
+async function writeSessionDb(key, value) {
+  const db = await openSessionDb();
+  if (!db) return false;
+  return await new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      try { db.close(); } catch (_) {}
+      resolve(ok);
+    };
+    try {
+      const tx = db.transaction(SESSION_DB_STORE, "readwrite");
+      tx.objectStore(SESSION_DB_STORE).put(String(value), String(key));
+      tx.oncomplete = () => finish(true);
+      tx.onerror = () => finish(false);
+      tx.onabort = () => finish(false);
+    } catch (_) {
+      finish(false);
+    }
+  });
+}
+
+async function deleteSessionDb(key) {
+  const db = await openSessionDb();
+  if (!db) return false;
+  return await new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      try { db.close(); } catch (_) {}
+      resolve(ok);
+    };
+    try {
+      const tx = db.transaction(SESSION_DB_STORE, "readwrite");
+      tx.objectStore(SESSION_DB_STORE).delete(String(key));
+      tx.oncomplete = () => finish(true);
+      tx.onerror = () => finish(false);
+      tx.onabort = () => finish(false);
+    } catch (_) {
+      finish(false);
+    }
+  });
+}
 
 export function isThewyjAndroidApp() {
   return /(?:^|\s)thewyj-android\/[A-Za-z0-9._+-]+(?:\s|$)/i.test(String(globalThis.navigator?.userAgent || ""));
@@ -114,29 +220,89 @@ export function restoreAccountSession() {
   return restored;
 }
 
-export async function readCookieAccountSession(signal) {
-  if (getSafeStorage("localStorage").getItem(COOKIE_RESTORE_PAUSED_KEY) === "1") return "";
-  const response = await fetch("/api/auth/session", {
-    headers: { [COOKIE_CONTEXT_HEADER]: "restore" },
-    credentials: "same-origin", cache: "no-store", redirect: "error", signal,
-  });
-  if ([401, 403, 404, 428].includes(response.status)) return "";
-  if (!response.ok) throw new Error("账户会话暂时无法验证");
-  const { account_context: context } = await response.json();
-  if (typeof context !== "string" || !/^[a-f0-9]{64}$/u.test(context)) {
-    throw new Error("账户会话校验失败");
+export async function restoreDurableAccountSession() {
+  if (isThewyjAndroidApp()) return NATIVE_ACCOUNT_SESSION;
+  const local = getSafeStorage("localStorage");
+  const existing = restoreAccountSession();
+  if (existing) {
+    if (!existing.startsWith(COOKIE_CONTEXT_PREFIX)) void writeSessionDb(ACCOUNT_SESSION_KEY, existing);
+    return existing;
   }
-  return COOKIE_CONTEXT_PREFIX + context;
+  if (local.getItem(COOKIE_RESTORE_PAUSED_KEY) === "1") return "";
+  if (await readSessionDb(COOKIE_RESTORE_PAUSED_KEY) === "1") {
+    safeStorageSet(local, COOKIE_RESTORE_PAUSED_KEY, "1");
+    return "";
+  }
+  const durable = await readSessionDb(ACCOUNT_SESSION_KEY);
+  if (!durable) return "";
+  persistAccountSession(durable);
+  return durable;
+}
+
+export async function readCookieAccountSession(signalOrOptions) {
+  const local = getSafeStorage("localStorage");
+  if (local.getItem(COOKIE_RESTORE_PAUSED_KEY) === "1") return "";
+  if (await readSessionDb(COOKIE_RESTORE_PAUSED_KEY) === "1") {
+    safeStorageSet(local, COOKIE_RESTORE_PAUSED_KEY, "1");
+    return "";
+  }
+  const suppliedSignal = signalOrOptions && typeof signalOrOptions === "object" && "aborted" in signalOrOptions
+    ? signalOrOptions
+    : signalOrOptions?.signal || null;
+  const timeoutMs = Number(signalOrOptions?.timeoutMs || 0);
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  let timer = null;
+  const onAbort = () => controller?.abort();
+  if (controller) {
+    if (suppliedSignal?.aborted) controller.abort();
+    else suppliedSignal?.addEventListener?.("abort", onAbort, { once: true });
+    if (timeoutMs > 0 && typeof globalThis.setTimeout === "function") {
+      timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
+      if (typeof timer?.unref === "function") timer.unref();
+    }
+  }
+  try {
+    const response = await fetch("/api/auth/session", {
+      headers: { [COOKIE_CONTEXT_HEADER]: "restore" },
+      credentials: "same-origin", cache: "no-store", redirect: "error",
+      signal: controller ? controller.signal : suppliedSignal,
+    });
+    if ([401, 403, 404, 428].includes(response.status)) return "";
+    if (!response.ok) throw new Error("账户会话暂时无法验证");
+    const { account_context: context } = await response.json();
+    if (typeof context !== "string" || !/^[a-f0-9]{64}$/u.test(context)) {
+      throw new Error("账户会话校验失败");
+    }
+    return COOKIE_CONTEXT_PREFIX + context;
+  } finally {
+    if (timer) globalThis.clearTimeout?.(timer);
+    suppliedSignal?.removeEventListener?.("abort", onAbort);
+  }
 }
 
 export function pauseCookieSessionRestore() {
-  if (!isThewyjAndroidApp()) safeStorageSet(getSafeStorage("localStorage"), COOKIE_RESTORE_PAUSED_KEY, "1");
+  if (!isThewyjAndroidApp()) {
+    safeStorageSet(getSafeStorage("localStorage"), COOKIE_RESTORE_PAUSED_KEY, "1");
+    void writeSessionDb(COOKIE_RESTORE_PAUSED_KEY, "1");
+  }
 }
 
 export function persistAccountSession(session) {
   if (isThewyjAndroidApp()) return true;
   const storage = getSafeStorage("localStorage");
   storage.removeItem(COOKIE_RESTORE_PAUSED_KEY);
+  void deleteSessionDb(COOKIE_RESTORE_PAUSED_KEY);
+  const normalized = String(session || "");
+  if (normalized) {
+    if (!normalized.startsWith(COOKIE_CONTEXT_PREFIX)) {
+      void writeSessionDb(ACCOUNT_SESSION_KEY, normalized);
+    } else {
+      void readSessionDb(ACCOUNT_SESSION_KEY).then((existing) => {
+        if (!existing) return writeSessionDb(ACCOUNT_SESSION_KEY, normalized);
+        return false;
+      });
+    }
+  }
   return safeStorageSet(storage, ACCOUNT_SESSION_KEY, session);
 }
 
@@ -147,6 +313,7 @@ export function clearAccountSessionStorage() {
   local.removeItem(LEGACY_SESSION_KEY);
   local.removeItem(ACCOUNT_SESSION_KEY);
   local.removeItem(ACCOUNT_CACHE_KEY);
+  void deleteSessionDb(ACCOUNT_SESSION_KEY);
 }
 
 export function subscribeAccountSessionChanges(listener) {
