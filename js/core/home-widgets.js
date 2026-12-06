@@ -1,9 +1,9 @@
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261206-aeris-p0login";
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261206-aeris-v63ui";
 import {
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261206-aeris-p0login";
+} from "./motion.js?release=20261206-aeris-v63ui";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -31,7 +31,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261206-aeris-p0login";
+} from "./home-widget-layout.js?release=20261206-aeris-v63ui";
 
 export {
   HOME_WIDGET_VERSION,

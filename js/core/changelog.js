@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261206-aeris-p0login";
+import { fetchWithTimeout } from "./api.js?release=20261206-aeris-v63ui";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 

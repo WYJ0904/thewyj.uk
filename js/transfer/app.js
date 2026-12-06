@@ -1,11 +1,11 @@
-import { randomId } from "../core/capabilities.js?release=20261206-aeris-p0login";
-import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261206-aeris-p0login";
-import { getSafeStorage } from "../core/storage.js?release=20261206-aeris-p0login";
-import { withInteractionFeedback } from "../core/perf.js?release=20261206-aeris-p0login";
-import { createTransferUpdateScheduler } from "./updates.js?release=20261206-aeris-p0login";
-import { putPartWithRecovery } from "./upload-part.js?release=20261206-aeris-p0login";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261206-aeris-p0login";
-import { attachFileDropFeedback } from "../core/motion.js?release=20261206-aeris-p0login";
+import { randomId } from "../core/capabilities.js?release=20261206-aeris-v63ui";
+import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261206-aeris-v63ui";
+import { getSafeStorage } from "../core/storage.js?release=20261206-aeris-v63ui";
+import { withInteractionFeedback } from "../core/perf.js?release=20261206-aeris-v63ui";
+import { createTransferUpdateScheduler } from "./updates.js?release=20261206-aeris-v63ui";
+import { putPartWithRecovery } from "./upload-part.js?release=20261206-aeris-v63ui";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261206-aeris-v63ui";
+import { attachFileDropFeedback } from "../core/motion.js?release=20261206-aeris-v63ui";
 
 const QUEUE_STORAGE_KEY = "wyjTransferQueue:v1";
 const GUEST_ID_KEY = "wyjTransferGuest:v1";
@@ -2563,7 +2563,7 @@ export function createTransferController({
       return true;
     }
     clearRecipientError();
-    await Promise.all([loadCapabilities(), loadMyShares(), loadUnfinishedSessions(), refreshQueueState()]);
+    void Promise.all([loadCapabilities(), loadMyShares(), loadUnfinishedSessions(), refreshQueueState()]).catch(() => {});
     return true;
   }
 
