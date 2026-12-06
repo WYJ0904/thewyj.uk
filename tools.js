@@ -9,7 +9,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261206-aeris-v63ui";
+} from "./js/tools/catalog.js?release=20261206-aeris-task33";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -25,9 +25,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261206-aeris-v63ui";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261206-aeris-v63ui";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261206-aeris-v63ui";
+} from "./js/tools/random.js?release=20261206-aeris-task33";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261206-aeris-task33";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261206-aeris-task33";
 import {
   csvString,
   decodeLocalText,
@@ -36,17 +36,17 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261206-aeris-v63ui";
+} from "./js/tools/file.js?release=20261206-aeris-task33";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261206-aeris-v63ui";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261206-aeris-v63ui";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261206-aeris-v63ui";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeris-v63ui";
+} from "./js/tools/image.js?release=20261206-aeris-task33";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261206-aeris-task33";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261206-aeris-task33";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeris-task33";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();
@@ -165,6 +165,67 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
     return `toolPreferences:v${TOOL_PREFERENCES_CACHE_VERSION}:${bridge?.accountId?.() || "guest"}`;
   }
 
+  function draftOwner() {
+    return String(bridge?.account?.()?.id || "guest");
+  }
+
+  function saveToolDraft(draftId, kind, data, label = "") {
+    bridge?.offlineDrafts?.set?.(draftOwner(), draftId, kind, data, { label });
+  }
+
+  function readToolDraft(draftId) {
+    return bridge?.offlineDrafts?.get?.(draftOwner(), draftId) || null;
+  }
+
+  function clearToolDraft(draftId) {
+    bridge?.offlineDrafts?.remove?.(draftOwner(), draftId);
+  }
+
+  function createStableAttemptTracker() {
+    let attemptKey = "";
+    const gen = () => (typeof crypto?.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `t33-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`);
+    return {
+      current() {
+        if (!attemptKey) attemptKey = gen();
+        return attemptKey;
+      },
+      reset() {
+        attemptKey = "";
+      },
+    };
+  }
+
+  async function submitOrQueueToolOp({ kind, path, payload, label, refKey = "", onOptimistic = null }) {
+    const ownerId = String(bridge?.account?.()?.id || "");
+    const outbox = bridge?.offlineOutbox;
+    const isOffline = globalThis.navigator?.onLine === false;
+    const opId = typeof crypto?.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `op-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+    if (isOffline && ownerId && outbox) {
+      onOptimistic?.(opId);
+      await outbox.enqueue({ ownerId, kind, payload, label, refKey, opId });
+      return { queued: true, opId };
+    }
+    try {
+      const headers = (kind === "tool_config_save" || kind === "tool_recent")
+        ? { "X-Idempotency-Key": opId }
+        : {};
+      const data = await bridge.api(path, payload, { headers });
+      return { queued: false, data, opId };
+    } catch (error) {
+      if (ownerId && outbox && bridge?.isTransientNetworkError?.(error)) {
+        onOptimistic?.(opId);
+        await outbox.enqueue({ ownerId, kind, payload, label, refKey, opId });
+        return { queued: true, opId };
+      }
+      throw error;
+    }
+  }
+
   function readCachedPreferences() {
     try {
       return normalizePreferences(JSON.parse(localStorage.getItem(preferencesCacheKey()) || "{}"));
@@ -222,7 +283,13 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
         while (pendingRecentToolId) {
           const latest = pendingRecentToolId;
           pendingRecentToolId = "";
-          await bridge.api("/api/tools/recent", { tool_id: latest }).catch(() => {});
+          await submitOrQueueToolOp({
+            kind: "tool_recent",
+            path: "/api/tools/recent",
+            payload: { tool_id: latest },
+            label: `记录最近使用工具：${TOOL_MAP.get(latest)?.name || latest}`,
+            refKey: `tool_recent:${latest}`,
+          }).catch(() => {});
         }
       } finally {
         recentSyncRunning = false;
@@ -444,8 +511,33 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
     const existing = favoriteFor(toolId);
     const favorite = forcePinned !== null ? true : !existing;
     const pinned = forcePinned !== null ? forcePinned : Boolean(existing?.pinned);
+    const toolName = TOOL_MAP.get(toolId)?.name || toolId;
+    const applyOptimisticFavorite = () => {
+      if (favorite) {
+        const rest = preferences.favorites.filter((item) => item.tool_id !== toolId);
+        preferences.favorites = [{ tool_id: toolId, pinned, updated_at: new Date().toISOString() }, ...rest];
+      } else {
+        preferences.favorites = preferences.favorites.filter((item) => item.tool_id !== toolId);
+      }
+      persistPreferences();
+      renderShelves();
+      renderCatalog();
+      updateWorkbenchActions();
+    };
     try {
-      await bridge.api("/api/tools/favorite", { tool_id: toolId, favorite, pinned });
+      const res = await submitOrQueueToolOp({
+        kind: "tool_favorite",
+        path: "/api/tools/favorite",
+        payload: { tool_id: toolId, favorite, pinned },
+        label: `${favorite ? "收藏" : "取消收藏"}工具：${toolName}`,
+        refKey: `tool_favorite:${toolId}`,
+        applyOptimistic: undefined,
+        onOptimistic: applyOptimisticFavorite,
+      });
+      if (res.queued) {
+        setMessage("已保存本机收藏状态，联网后自动同步云端");
+        return;
+      }
       await loadPreferences({ force: true });
       updateWorkbenchActions();
     } catch (error) {
@@ -496,8 +588,28 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
     byId("saveToolConfigBtn")?.addEventListener("click", async () => {
       const name = byId("toolConfigName").value.trim();
       if (!name) return setMessage("请输入配置名称", true);
+      const config = collectConfig();
+      const targetToolId = currentTool.id;
       try {
-        await bridge.api("/api/tools/config/save", { tool_id: currentTool.id, name, config: collectConfig() });
+        const res = await submitOrQueueToolOp({
+          kind: "tool_config_save",
+          path: "/api/tools/config/save",
+          payload: { tool_id: targetToolId, name, config },
+          label: `保存参数预设：${name}`,
+          refKey: `tool_config:${targetToolId}:${name}`,
+          onOptimistic: (opId) => {
+            preferences.configs = [
+              { id: `pending:${opId}`, tool_id: targetToolId, name, config, updated_at: new Date().toISOString(), pending: true },
+              ...preferences.configs,
+            ];
+            persistPreferences();
+          },
+        });
+        if (res.queued) {
+          renderCurrentTool();
+          setMessage("预设已保存本机并加入待同步队列，联网后自动保存至云端");
+          return;
+        }
         await loadPreferences({ force: true });
         renderCurrentTool();
         setMessage("配置已保存");
@@ -509,8 +621,34 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
       setMessage("配置已载入");
     }));
     byId("savedToolConfigList")?.querySelectorAll("[data-delete-config]").forEach((button) => button.addEventListener("click", async () => {
+      const configId = button.dataset.deleteConfig;
       try {
-        await bridge.api("/api/tools/config/delete", { id: button.dataset.deleteConfig });
+        if (String(configId).startsWith("pending:")) {
+          const opId = String(configId).slice("pending:".length);
+          const ownerId = String(bridge?.account?.()?.id || "");
+          if (ownerId) await bridge?.offlineOutbox?.discard?.(ownerId, opId);
+          preferences.configs = preferences.configs.filter((item) => item.id !== configId);
+          persistPreferences();
+          renderCurrentTool();
+          setMessage("已撤销未上传的本地预设");
+          return;
+        }
+        const res = await submitOrQueueToolOp({
+          kind: "tool_config_delete",
+          path: "/api/tools/config/delete",
+          payload: { id: configId },
+          label: "删除工具参数预设",
+          refKey: `tool_config_id:${configId}`,
+          onOptimistic: () => {
+            preferences.configs = preferences.configs.filter((item) => item.id !== configId);
+            persistPreferences();
+          },
+        });
+        if (res.queued) {
+          renderCurrentTool();
+          setMessage("已从本机移除预设，联网后同步删除云端配置");
+          return;
+        }
         await loadPreferences({ force: true });
         renderCurrentTool();
         setMessage("配置已删除");
@@ -573,12 +711,43 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
       metaEl.textContent = `${val.length} 字符 · ${lines} 行`;
     };
     const inputEl = byId("textToolInput");
+    const secondaryEl = byId("textToolSecondary");
+    const parameterEl = byId("textToolParameter");
+    const optionEl = byId("textToolOption");
     const outputEl = byId("textToolOutput");
-    inputEl?.addEventListener("input", () => updateMeta(inputEl, byId("textInputMeta")));
+    const draftId = `tool:text:${tool.id}`;
+    const saveTextDraft = () => {
+      const payload = {
+        input: inputEl?.value || "",
+        secondary: secondaryEl?.value || "",
+        parameter: parameterEl?.value || "",
+        option: optionEl?.value || "",
+      };
+      if (payload.input || payload.secondary || payload.parameter) {
+        saveToolDraft(draftId, "tool_text", payload, `${tool.name}草稿`);
+      } else {
+        clearToolDraft(draftId);
+      }
+    };
+    const savedTextDraft = readToolDraft(draftId)?.data;
+    if (savedTextDraft) {
+      if (inputEl && typeof savedTextDraft.input === "string") inputEl.value = savedTextDraft.input;
+      if (secondaryEl && typeof savedTextDraft.secondary === "string") secondaryEl.value = savedTextDraft.secondary;
+      if (parameterEl && typeof savedTextDraft.parameter === "string") parameterEl.value = savedTextDraft.parameter;
+      if (optionEl && typeof savedTextDraft.option === "string" && [...optionEl.options].some((o) => o.value === savedTextDraft.option)) {
+        optionEl.value = savedTextDraft.option;
+      }
+      updateMeta(inputEl, byId("textInputMeta"));
+    }
+    inputEl?.addEventListener("input", () => { updateMeta(inputEl, byId("textInputMeta")); saveTextDraft(); });
+    secondaryEl?.addEventListener("input", saveTextDraft);
+    parameterEl?.addEventListener("input", saveTextDraft);
+    optionEl?.addEventListener("change", saveTextDraft);
     byId("clearTextToolBtn")?.addEventListener("click", () => {
       if (inputEl) inputEl.value = "";
       if (byId("textToolSecondary")) byId("textToolSecondary").value = "";
       if (outputEl) outputEl.value = "";
+      clearToolDraft(draftId);
       updateMeta(inputEl, byId("textInputMeta"));
       updateMeta(outputEl, byId("textOutputMeta"));
       setMessage("");
@@ -1611,7 +1780,22 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
     byId("pinToolBtn")?.addEventListener("click", () => currentTool && toggleFavorite(currentTool.id, !Boolean(favoriteFor(currentTool.id)?.pinned)));
     byId("clearToolHistoryBtn")?.addEventListener("click", async () => {
       try {
-        await bridge.api("/api/tools/history/clear", {});
+        const res = await submitOrQueueToolOp({
+          kind: "tool_history_clear",
+          path: "/api/tools/history/clear",
+          payload: {},
+          label: "清除最近工具记录",
+          refKey: "tool_history_clear",
+          onOptimistic: () => {
+            preferences.recent = [];
+            persistPreferences();
+            renderShelves();
+          },
+        });
+        if (res.queued) {
+          setMessage("已清除本机最近使用记录，联网后自动同步");
+          return;
+        }
         await loadPreferences({ force: true });
         setMessage("最近使用记录已清除");
       } catch (error) {
@@ -2276,15 +2460,43 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
       </div>
       ${renderConfigControls(tool.id)}
     </div>`;
+    const tempDraftId = `tool:temporary:${tool.id}`;
+    const attempt = createStableAttemptTracker();
+    const saveTempTextDraft = () => {
+      const content = byId("tempContent")?.value || "";
+      if (!content) { clearToolDraft(tempDraftId); return; }
+      saveToolDraft(tempDraftId, "temporary_text", {
+        content,
+        minutes: byId("tempMinutes")?.value || "60",
+        maxViews: byId("tempMaxViews")?.value || "10",
+        destroy: Boolean(byId("tempDestroy")?.checked),
+      }, "临时文本分享草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+    };
+    const savedTempDraft = readToolDraft(tempDraftId)?.data;
+    if (savedTempDraft) {
+      if (typeof savedTempDraft.content === "string") byId("tempContent").value = savedTempDraft.content;
+      if (savedTempDraft.minutes) byId("tempMinutes").value = String(savedTempDraft.minutes);
+      if (savedTempDraft.maxViews) byId("tempMaxViews").value = String(savedTempDraft.maxViews);
+      if (typeof savedTempDraft.destroy === "boolean") byId("tempDestroy").checked = savedTempDraft.destroy;
+      setMessage("已恢复未发送的本机临时文本草稿");
+    }
+    ["tempContent", "tempMinutes", "tempMaxViews", "tempDestroy"].forEach((fid) => {
+      byId(fid)?.addEventListener(fid === "tempDestroy" ? "change" : "input", () => {
+        attempt.reset();
+        saveTempTextDraft();
+      });
+    });
     byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "生成中…", async () => {
       try {
         const data = await bridge.api("/api/temporary/text", {
           content: byId("tempContent").value, password: byId("tempPassword").value,
           minutes: byId("tempMinutes").value, max_views: byId("tempMaxViews").value,
           destroy_after_read: byId("tempDestroy").checked,
-        });
+        }, { headers: { "X-Idempotency-Key": attempt.current() } });
+        attempt.reset();
+        clearToolDraft(tempDraftId);
         const url = shareUrl("text", data.share.id); renderTemporaryResult(byId("temporaryResult"), "分享链接", url, url); setMessage(`有效至 ${bridge.formatDate(data.share.expires_at)}`);
-      } catch (error) { setMessage(error.message, true); }
+      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? "（本机草稿已保留）" : ""}`, true); }
     }));
     bindConfigControls();
   }
@@ -2318,11 +2530,41 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
       </div>
       ${renderConfigControls(tool.id)}
     </div>`;
+    const clipDraftId = `tool:temporary:${tool.id}`;
+    const clipAttempt = createStableAttemptTracker();
+    const saveClipDraft = () => {
+      const content = byId("tempContent")?.value || "";
+      if (!content) { clearToolDraft(clipDraftId); return; }
+      saveToolDraft(clipDraftId, "temporary_clipboard", {
+        content,
+        minutes: byId("tempMinutes")?.value || "10",
+        destroy: Boolean(byId("tempDestroy")?.checked),
+      }, "临时剪贴板草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+    };
+    const savedClipDraft = readToolDraft(clipDraftId)?.data;
+    if (savedClipDraft) {
+      if (typeof savedClipDraft.content === "string") byId("tempContent").value = savedClipDraft.content;
+      if (savedClipDraft.minutes) byId("tempMinutes").value = String(savedClipDraft.minutes);
+      if (typeof savedClipDraft.destroy === "boolean") byId("tempDestroy").checked = savedClipDraft.destroy;
+      setMessage("已恢复本机临时剪贴板草稿");
+    }
+    ["tempContent", "tempMinutes", "tempDestroy"].forEach((fid) => {
+      byId(fid)?.addEventListener(fid === "tempDestroy" ? "change" : "input", () => {
+        clipAttempt.reset();
+        saveClipDraft();
+      });
+    });
     byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "生成中…", async () => {
       try {
-        const data = await bridge.api("/api/temporary/clipboard", { content: byId("tempContent").value, minutes: byId("tempMinutes").value, destroy_after_read: byId("tempDestroy").checked });
+        const data = await bridge.api("/api/temporary/clipboard", {
+          content: byId("tempContent").value,
+          minutes: byId("tempMinutes").value,
+          destroy_after_read: byId("tempDestroy").checked,
+        }, { headers: { "X-Idempotency-Key": clipAttempt.current() } });
+        clipAttempt.reset();
+        clearToolDraft(clipDraftId);
         const url = shareUrl("clipboard", data.clipboard.code); renderTemporaryResult(byId("temporaryResult"), "六位连接码", data.clipboard.code, url); setMessage(`有效至 ${bridge.formatDate(data.clipboard.expires_at)}`);
-      } catch (error) { setMessage(error.message, true); }
+      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? "（本机草稿已保留）" : ""}`, true); }
     }));
     byId("readClipboardBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "读取中…", async () => {
       try { const data = await bridge.publicApi("/api/share/clipboard/read", { code: byId("clipboardReadCode").value }); byId("clipboardReadOutput").textContent = data.clipboard.content; setMessage(data.clipboard.destroyed ? "已读取并销毁" : "读取成功"); }
@@ -2412,6 +2654,27 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
       </div>
       ${renderConfigControls(tool.id)}
     </div>`;
+    const qrDraftId = `tool:temporary:${tool.id}`;
+    const qrAttempt = createStableAttemptTracker();
+    const saveQrDraft = () => {
+      const fields = {};
+      byId("toolWorkbenchBody")?.querySelectorAll("[data-config]").forEach((field) => {
+        const key = field.dataset.config;
+        if (!key || /password/i.test(key)) return;
+        fields[key] = field.type === "checkbox" ? Boolean(field.checked) : String(field.value || "");
+      });
+      const hasContent = Boolean(fields.url || fields.text || fields.wifiName || fields.contactFamily || fields.contactGiven || fields.contactDisplay || fields.contactPhone || fields.contactEmail);
+      if (!hasContent) { clearToolDraft(qrDraftId); return; }
+      saveToolDraft(qrDraftId, "temporary_qr", fields, "二维码工具草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+    };
+    const bindQrFieldDrafts = () => {
+      byId("qrStructuredFields")?.querySelectorAll("input, textarea, select").forEach((el) => {
+        el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
+          qrAttempt.reset();
+          saveQrDraft();
+        });
+      });
+    };
     const updateFields = () => {
       byId("qrStructuredFields").innerHTML = qrStructuredFields(byId("qrKind").value);
       const security = byId("qrWifiSecurity");
@@ -2424,18 +2687,30 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
         security.addEventListener("change", updatePassword);
         updatePassword();
       }
+      bindQrFieldDrafts();
     };
     const updateDynamic = () => byId("qrDynamicOptions").classList.toggle("hidden", !byId("qrDynamic").checked);
-    byId("qrKind").addEventListener("change", updateFields);
-    byId("qrDynamic").addEventListener("change", updateDynamic);
+    byId("qrKind").addEventListener("change", () => { qrAttempt.reset(); updateFields(); saveQrDraft(); });
+    byId("qrDynamic").addEventListener("change", () => { qrAttempt.reset(); updateDynamic(); saveQrDraft(); });
+    const savedQrDraft = readToolDraft(qrDraftId)?.data;
+    if (savedQrDraft?.kind) {
+      byId("qrKind").value = savedQrDraft.kind;
+    }
     updateFields();
+    if (savedQrDraft) {
+      if (typeof savedQrDraft.dynamic === "boolean") byId("qrDynamic").checked = savedQrDraft.dynamic;
+      applyConfig(savedQrDraft);
+      setMessage("已恢复二维码工具本机草稿");
+    }
     updateDynamic();
     byId("createTempBtn").addEventListener("click", async () => {
       try {
         const kind = byId("qrKind").value;
         const content = temporaryQrContent(kind);
         if (byId("qrDynamic").checked) {
-          const data = await bridge.api("/api/temporary/qr", { content, kind, password: byId("tempPassword").value, minutes: byId("tempMinutes").value, max_views: byId("tempMaxViews").value, destroy_after_read: byId("tempDestroy").checked });
+          const data = await bridge.api("/api/temporary/qr", { content, kind, password: byId("tempPassword").value, minutes: byId("tempMinutes").value, max_views: byId("tempMaxViews").value, destroy_after_read: byId("tempDestroy").checked }, { headers: { "X-Idempotency-Key": qrAttempt.current() } });
+          qrAttempt.reset();
+          clearToolDraft(qrDraftId);
           const url = shareUrl("qr", data.share.id); renderTemporaryResult(byId("temporaryResult"), "动态二维码链接", url, url); setMessage(`动态内容有效至 ${bridge.formatDate(data.share.expires_at)}`);
         } else {
           renderTemporaryResult(byId("temporaryResult"), "二维码内容", content, content); setMessage("静态二维码只在本机生成");
@@ -2599,6 +2874,25 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
       } catch (error) { status(error.message, true); setMessage(error.message, true); }
     }));
     byId("openRoomBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "连接中…", () => openRoom().catch((error) => { status(error.message, true); setMessage(error.message, true); })));
+    const roomDraftKey = () => `room:workbench:${byId("roomId")?.value.trim() || "default"}`;
+    const roomAttempt = createStableAttemptTracker();
+    const saveRoomDraft = () => {
+      const msg = byId("roomMessage")?.value || "";
+      const author = byId("roomAuthor")?.value || "";
+      if (!msg.trim()) { clearToolDraft(roomDraftKey()); return; }
+      saveToolDraft(roomDraftKey(), "temporary_room", { author, message: msg }, "留言房间草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+    };
+    const restoreRoomDraft = () => {
+      const saved = readToolDraft(roomDraftKey())?.data;
+      if (saved) {
+        if (typeof saved.author === "string" && saved.author) byId("roomAuthor").value = saved.author;
+        if (typeof saved.message === "string") byId("roomMessage").value = saved.message;
+      }
+    };
+    restoreRoomDraft();
+    byId("roomId")?.addEventListener("change", () => { roomAttempt.reset(); restoreRoomDraft(); });
+    byId("roomAuthor")?.addEventListener("input", () => { roomAttempt.reset(); saveRoomDraft(); });
+    byId("roomMessage")?.addEventListener("input", () => { roomAttempt.reset(); saveRoomDraft(); });
     byId("postRoomBtn").addEventListener("click", async (event) => {
       const button = event.currentTarget;
       const messageField = byId("roomMessage");
@@ -2608,12 +2902,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
       try {
         const credentials = roomCredentials();
         if (!credentials.id) throw new Error("\u8bf7\u5148\u6253\u5f00\u623f\u95f4");
-        const data = await bridge.publicApi("/api/share/room/post", { ...credentials, author: byId("roomAuthor").value, message });
+        const data = await bridge.publicApi("/api/share/room/post", { ...credentials, author: byId("roomAuthor").value, message }, { headers: { "X-Idempotency-Key": roomAttempt.current() } });
+        roomAttempt.reset();
+        clearToolDraft(roomDraftKey());
         messageField.value = "";
         renderRoomMessages(data.room);
         status("\u81ea\u52a8\u540c\u6b65\u4e2d");
         setMessage("\u7559\u8a00\u5df2\u53d1\u9001");
-      } catch (error) { status(error.message, true); setMessage(`\u53d1\u9001\u5931\u8d25\uff1a${error.message}\uff0c\u8349\u7a3f\u5df2\u4fdd\u7559`, true); }
+      } catch (error) { saveRoomDraft(); status(error.message, true); setMessage(`\u53d1\u9001\u5931\u8d25\uff1a${error.message}\uff0c\u8349\u7a3f\u5df2\u4fdd\u7559`, true); }
       finally { button.disabled = false; }
     });
     byId("clearRoomBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "清空中…", async () => {
@@ -2726,6 +3022,22 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
       }
     };
     if (type === "room") {
+      const shareRoomDraftId = `room:share:${id}`;
+      const shareAttempt = createStableAttemptTracker();
+      const saveShareRoomDraft = () => {
+        const msg = byId("shareRoomMessage")?.value || "";
+        const author = byId("shareRoomAuthor")?.value || "";
+        if (!msg.trim()) { clearToolDraft(shareRoomDraftId); return; }
+        saveToolDraft(shareRoomDraftId, "temporary_room", { author, message: msg }, "分享留言草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+      };
+      const savedShareDraft = readToolDraft(shareRoomDraftId)?.data;
+      if (savedShareDraft) {
+        if (typeof savedShareDraft.author === "string" && savedShareDraft.author) byId("shareRoomAuthor").value = savedShareDraft.author;
+        if (typeof savedShareDraft.message === "string") byId("shareRoomMessage").value = savedShareDraft.message;
+        setShareViewerMessage("已恢复未发送的本机留言草稿", "info");
+      }
+      byId("shareRoomAuthor")?.addEventListener("input", () => { shareAttempt.reset(); saveShareRoomDraft(); });
+      byId("shareRoomMessage")?.addEventListener("input", () => { shareAttempt.reset(); saveShareRoomDraft(); });
       byId("shareRoomSendBtn").onclick = async (event) => {
         const button = event.currentTarget;
         const field = byId("shareRoomMessage");
@@ -2733,17 +3045,32 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
         if (!message) { setShareViewerMessage("\u8bf7\u8f93\u5165\u7559\u8a00", "error"); field.focus(); return; }
         button.disabled = true;
         try {
-          const data = await bridge.publicApi("/api/share/room/post", { id, password: byId("sharePasswordInput").value, author: byId("shareRoomAuthor").value, message });
+          const data = await bridge.publicApi("/api/share/room/post", { id, password: byId("sharePasswordInput").value, author: byId("shareRoomAuthor").value, message }, { headers: { "X-Idempotency-Key": shareAttempt.current() } });
+          shareAttempt.reset();
+          clearToolDraft(shareRoomDraftId);
           field.value = "";
           renderShareRoomMessages(data.room);
           setShareViewerMessage("\u7559\u8a00\u5df2\u53d1\u9001", "success");
         } catch (error) {
+          saveShareRoomDraft();
           setShareViewerMessage(`\u53d1\u9001\u5931\u8d25\uff1a${error.message}\uff0c\u8349\u7a3f\u5df2\u4fdd\u7559`, "error");
         } finally { button.disabled = false; }
       };
     }
     return true;
   }
+
+  window.WYJTools.onOutboxSynced = (row) => {
+    if (!row || !["tool_favorite", "tool_recent", "tool_history_clear", "tool_config_save", "tool_config_delete"].includes(row.kind)) return;
+    if (bridge?.isAuthenticated?.()) {
+      void loadPreferences({ force: true }).then(() => {
+        if (currentTool) {
+          updateWorkbenchActions();
+          renderCurrentTool();
+        }
+      }).catch(() => {});
+    }
+  };
 
   window.WYJTools.showShareViewer = showShareViewer;
   window.WYJTools.primitives = Object.freeze({

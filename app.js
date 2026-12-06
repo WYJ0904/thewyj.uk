@@ -1,4 +1,4 @@
-import { createSecurityCenter } from './js/account/security-center.js?release=20261206-aeris-v63ui';
+import { createSecurityCenter } from './js/account/security-center.js?release=20261206-aeris-task33';
 let task27Ui = null;
 import {
   AI_TIMEOUT_MS,
@@ -11,27 +11,29 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261206-aeris-v63ui";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261206-aeris-v63ui";
+} from "./js/core/config.js?release=20261206-aeris-task33";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261206-aeris-task33";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261206-aeris-v63ui";
+} from "./js/core/capabilities.js?release=20261206-aeris-task33";
 import {
+  classifyNetworkFailure,
   createApiClient,
   fetchWithTimeout,
   isCanonicalSessionFailure,
+  isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261206-aeris-v63ui";
+} from "./js/core/api.js?release=20261206-aeris-task33";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261206-aeris-v63ui";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261206-aeris-v63ui";
+} from "./js/core/changelog.js?release=20261206-aeris-task33";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261206-aeris-task33";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -47,33 +49,40 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261206-aeris-v63ui";
-import { getSafeStorage, hasStorageWriteFailure, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261206-aeris-v63ui";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261206-aeris-v63ui";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261206-aeris-v63ui";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261206-aeris-v63ui";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261206-aeris-v63ui";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261206-aeris-v63ui";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261206-aeris-v63ui";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261206-aeris-v63ui";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261206-aeris-v63ui";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261206-aeris-v63ui";
-import { createMasteryController } from "./js/language/mastery.js?release=20261206-aeris-v63ui";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261206-aeris-v63ui';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261206-aeris-v63ui';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261206-aeris-v63ui';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261206-aeris-v63ui";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261206-aeris-v63ui";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261206-aeris-v63ui";
+} from "./js/core/session.js?release=20261206-aeris-task33";
+import {
+  createOfflineDraftStore,
+  createOfflineOutbox,
+  getSafeStorage,
+  hasStorageWriteFailure,
+  loadJson,
+  safeStorageSet,
+} from "./js/core/storage.js?release=20261206-aeris-task33";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261206-aeris-task33";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261206-aeris-task33";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261206-aeris-task33";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261206-aeris-task33";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261206-aeris-task33";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261206-aeris-task33";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261206-aeris-task33";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261206-aeris-task33";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261206-aeris-task33";
+import { createMasteryController } from "./js/language/mastery.js?release=20261206-aeris-task33";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261206-aeris-task33';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261206-aeris-task33';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261206-aeris-task33';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261206-aeris-task33";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261206-aeris-task33";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261206-aeris-task33";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261206-aeris-v63ui";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261206-aeris-v63ui";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261206-aeris-v63ui";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261206-aeris-v63ui";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261206-aeris-v63ui";
-import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261206-aeris-v63ui";
+} from "./js/language/speech-rate.js?release=20261206-aeris-task33";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261206-aeris-task33";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261206-aeris-task33";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261206-aeris-task33";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261206-aeris-task33";
+import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261206-aeris-task33";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -81,15 +90,15 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261206-aeris-v63ui";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261206-aeris-v63ui";
+} from "./js/core/perf.js?release=20261206-aeris-task33";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261206-aeris-task33";
 import {
   calculateStudyStreak,
   formatDuration,
   localDayKey,
   sanitizeStudyRecords,
   studyDaySeries,
-} from "./js/language/history.js?release=20261206-aeris-v63ui";
+} from "./js/language/history.js?release=20261206-aeris-task33";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -126,16 +135,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261206-aeris-v63ui";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261206-aeris-v63ui";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261206-aeris-v63ui";
+} from "./js/language/quiz.js?release=20261206-aeris-task33";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261206-aeris-task33";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261206-aeris-task33";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261206-aeris-v63ui";
+} from "./js/language/wrong-book.js?release=20261206-aeris-task33";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -144,7 +153,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261206-aeris-v63ui";
+} from "./js/membership/account.js?release=20261206-aeris-task33";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -152,22 +161,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261206-aeris-v63ui";
+} from "./js/membership/plans.js?release=20261206-aeris-task33";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261206-aeris-v63ui";
+} from "./js/membership/recharge.js?release=20261206-aeris-task33";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261206-aeris-v63ui";
+} from "./js/admin/formatters.js?release=20261206-aeris-task33";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261206-aeris-v63ui", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261206-aeris-task33", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -1181,6 +1190,7 @@ function clearSession() {
   clearOwnSecretEditor();
   clearAdminSecretEditor();
   resetLocalViewState();
+  resetOfflineRecoveryRuntime();
   renderAccountUi();
 }
 
@@ -1199,6 +1209,7 @@ function adoptExternalAccountSession(nextSession) {
   localStorage.removeItem(ACCOUNT_CACHE_KEY);
   transferController?.accountUpdated?.({deferLoad:true});
   resetLocalViewState();
+  resetOfflineRecoveryRuntime();
   pendingScreen = "workspace";
   pendingAuthMessage = "正在验证另一页面的登录状态…";
   renderAccountUi();
@@ -1307,17 +1318,21 @@ function setInlineFeedback(target, feedbackState = "idle", text = "") {
 function renderSiteMessageSaveStatus() {
   const notice = $('siteMessageSaveStatus');
   if (!notice) return;
-  const failures = [...siteMessagePendingDismissals.values()].filter(item => item.status === 'failed');
-  const saving = [...siteMessagePendingDismissals.values()].some(item => item.status === 'saving');
+  const values = [...siteMessagePendingDismissals.values()];
+  const failures = values.filter(item => item.status === 'failed');
+  const queued = values.filter(item => item.status === 'queued');
+  const saving = values.some(item => item.status === 'saving');
   notice.classList.toggle('hidden', !siteMessagePendingDismissals.size);
   if (notice.dataset) {
-    notice.dataset.feedbackState = failures.length ? 'error' : saving ? 'pending' : 'idle';
+    notice.dataset.feedbackState = failures.length ? 'error' : (saving || queued.length) ? 'pending' : 'idle';
   }
   $('siteMessageSaveText').textContent = failures.length
     ? `通知已在本页收起，但 ${failures.length} 条关闭状态未保存，刷新后可能再次显示。${failures[0].error}`
-    : '通知已收起，正在保存关闭状态…';
+    : queued.length
+      ? `通知已在本页收起，${queued.length} 条关闭状态将在联网后自动同步。`
+      : '通知已收起，正在保存关闭状态…';
   const retryBtn = $('siteMessageRetryBtn');
-  retryBtn.classList.toggle('hidden', !failures.length);
+  retryBtn.classList.toggle('hidden', !failures.length && !queued.length);
   retryBtn.disabled = saving;
   setControlFeedbackState(retryBtn, saving ? 'pending' : failures.length ? 'error' : 'idle');
   syncSystemNoticeLayout(document);
@@ -1327,13 +1342,42 @@ async function saveSiteMessageDismissal(messageId, owner = siteMessageOwner()) {
   if (owner !== siteMessageOwner() || siteMessagePendingDismissals.get(messageId)?.status === 'saving') return;
   siteMessagePendingDismissals.set(messageId, { status: 'saving' });
   renderSiteMessageSaveStatus();
+  const payload = { message_id: messageId, action: 'dismiss' };
+  const opId = randomId();
+  if (navigator.onLine === false && owner) {
+    await offlineOutbox.enqueue({
+      ownerId: owner,
+      kind: 'message_receipt',
+      payload,
+      label: '同步站内通知已读状态',
+      refKey: `msg_receipt:${messageId}`,
+      opId,
+    });
+    siteMessagePendingDismissals.set(messageId, { status: 'queued' });
+    renderSiteMessageSaveStatus();
+    void registerOfflineBackgroundSync();
+    return;
+  }
   try {
-    await api('/api/messages/receipt', { message_id: messageId, action: 'dismiss' });
+    await api('/api/messages/receipt', payload, { headers: { 'X-Idempotency-Key': opId } });
     if (owner !== siteMessageOwner()) return;
     siteMessagePendingDismissals.delete(messageId);
   } catch (error) {
     if (owner !== siteMessageOwner()) return;
-    siteMessagePendingDismissals.set(messageId, { status: 'failed', error: error.message });
+    if (owner && isTransientNetworkError(error)) {
+      await offlineOutbox.enqueue({
+        ownerId: owner,
+        kind: 'message_receipt',
+        payload,
+        label: '同步站内通知已读状态',
+        refKey: `msg_receipt:${messageId}`,
+        opId,
+      });
+      siteMessagePendingDismissals.set(messageId, { status: 'queued' });
+      void registerOfflineBackgroundSync();
+    } else {
+      siteMessagePendingDismissals.set(messageId, { status: 'failed', error: error.message });
+    }
   }
   if (owner === siteMessageOwner()) renderSiteMessageSaveStatus();
 }
@@ -1342,7 +1386,7 @@ async function retrySiteMessageDismissals() {
   const owner = siteMessageOwner();
   for (const [id, item] of [...siteMessagePendingDismissals]) {
     if (owner !== siteMessageOwner()) return;
-    if (item.status === 'failed') await saveSiteMessageDismissal(id, owner);
+    if (item.status === 'failed' || item.status === 'queued') await saveSiteMessageDismissal(id, owner);
   }
 }
 
@@ -1366,8 +1410,31 @@ async function acknowledgeActiveSiteMessage() {
   button.disabled = true;
   setControlFeedbackState(button, "pending");
   setInlineFeedback("siteMessageError", "idle", "");
+  const payload = { message_id: message.id, action: "acknowledge" };
+  const opId = randomId();
+  if (navigator.onLine === false && owner) {
+    await offlineOutbox.enqueue({
+      ownerId: owner,
+      kind: "message_receipt",
+      payload,
+      label: `确认通知「${String(message.title || "").slice(0, 24) || message.id}」`,
+      refKey: `msg_receipt:${message.id}`,
+      opId,
+    });
+    siteMessageSessionDismissed.add(message.id);
+    setControlFeedbackState(button, "idle");
+    if (activeSiteMessage === message) {
+      activeSiteMessage = null;
+      closeModal("siteMessageModal", true);
+    }
+    showAchievementToast("当前离线，确认状态已加入待同步队列，联网后自动同步", { tone: "info" });
+    void registerOfflineBackgroundSync();
+    window.setTimeout(showNextSiteMessage, 0);
+    button.disabled = false;
+    return;
+  }
   try {
-    await api("/api/messages/receipt", { message_id: message.id, action: "acknowledge" });
+    await api("/api/messages/receipt", payload, { headers: { "X-Idempotency-Key": opId } });
     if (owner !== siteMessageOwner()) return;
     siteMessageSessionDismissed.add(message.id);
     setControlFeedbackState(button, "success");
@@ -1377,7 +1444,25 @@ async function acknowledgeActiveSiteMessage() {
     }
     window.setTimeout(showNextSiteMessage, 0);
   } catch (error) {
-    if (owner === siteMessageOwner() && activeSiteMessage === message) {
+    if (owner === siteMessageOwner() && owner && isTransientNetworkError(error)) {
+      await offlineOutbox.enqueue({
+        ownerId: owner,
+        kind: "message_receipt",
+        payload,
+        label: `确认通知「${String(message.title || "").slice(0, 24) || message.id}」`,
+        refKey: `msg_receipt:${message.id}`,
+        opId,
+      });
+      siteMessageSessionDismissed.add(message.id);
+      setControlFeedbackState(button, "idle");
+      if (activeSiteMessage === message) {
+        activeSiteMessage = null;
+        closeModal("siteMessageModal", true);
+      }
+      showAchievementToast("网络暂不可达，确认状态已加入待同步队列，联网后自动同步", { tone: "info" });
+      void registerOfflineBackgroundSync();
+      window.setTimeout(showNextSiteMessage, 0);
+    } else if (owner === siteMessageOwner() && activeSiteMessage === message) {
       const cancelled = error?.message === "操作已取消";
       setControlFeedbackState(button, cancelled ? "idle" : "error");
       setInlineFeedback("siteMessageError", cancelled ? "info" : "error", cancelled ? "已取消确认，消息状态保持未读。" : `确认失败：${error.message}`);
@@ -1387,6 +1472,418 @@ async function acknowledgeActiveSiteMessage() {
     if (button.getAttribute("aria-busy") === "true") setControlFeedbackState(button, "idle");
   }
 }
+
+const OFFLINE_RECOVERY_BACKOFF_MIN_MS = 1000;
+let offlineRecoveryRenderTimer = null;
+let offlineSyncPillTimer = null;
+let offlineSyncRetryTimer = null;
+let offlineRecoveryFlushTimer = null;
+let offlineFlushInFlight = null;
+let offlineSyncTelemetryReporter = null;
+let lastOfflineSyncSuccessAt = 0;
+let feedbackSubmitAttemptKey = "";
+
+const OFFLINE_OP_KIND_LABELS = Object.freeze({
+  feedback_submit: "提交产品反馈",
+  feedback_vote: "功能投票",
+  message_receipt: "站内通知已读回执",
+  tool_favorite: "工具收藏状态",
+  tool_recent: "最近使用工具记录",
+  tool_history_clear: "清空云端使用历史",
+  tool_config_save: "保存云端预设/工作流",
+  tool_config_delete: "删除云端预设/工作流",
+});
+
+function offlineRecoveryOwner() {
+  return state.session && state.account?.id ? String(state.account.id) : "";
+}
+
+function resetOfflineRecoveryRuntime() {
+  window.clearTimeout(offlineRecoveryRenderTimer);
+  offlineRecoveryRenderTimer = null;
+  window.clearTimeout(offlineSyncPillTimer);
+  offlineSyncPillTimer = null;
+  window.clearTimeout(offlineSyncRetryTimer);
+  offlineSyncRetryTimer = null;
+  window.clearTimeout(offlineRecoveryFlushTimer);
+  offlineRecoveryFlushTimer = null;
+  feedbackSubmitAttemptKey = "";
+  lastOfflineSyncSuccessAt = 0;
+  ["feedbackTitleInput", "feedbackContent", "feedbackToolId", "feedbackErrorCode"].forEach((id) => {
+    const el = $(id);
+    if (el) el.value = "";
+  });
+  $("feedbackDraftBar")?.classList.add("hidden");
+  scheduleOfflineRecoveryRender();
+}
+
+function scheduleOfflineRecoveryRender() {
+  if (offlineRecoveryRenderTimer) return;
+  offlineRecoveryRenderTimer = window.setTimeout(() => {
+    offlineRecoveryRenderTimer = null;
+    void renderOfflineRecoveryUI();
+  }, 60);
+}
+
+const offlineDraftStore = createOfflineDraftStore({
+  storage: localStorage,
+  onChange: () => scheduleOfflineRecoveryRender(),
+});
+
+const offlineOutbox = createOfflineOutbox({
+  indexedDB: typeof indexedDB !== "undefined" ? indexedDB : null,
+  storage: localStorage,
+  locks: typeof navigator !== "undefined" ? navigator.locks : null,
+  onChange: () => scheduleOfflineRecoveryRender(),
+});
+
+async function registerOfflineBackgroundSync() {
+  try {
+    const reg = await navigator.serviceWorker?.ready;
+    if (reg?.sync?.register) await reg.sync.register("aeris-offline-sync");
+  } catch {}
+}
+
+function reportOfflineRecoveryTelemetry(errorCode, severity = "info", summary = "", meta = {}) {
+  if (!offlineSyncTelemetryReporter) return;
+  offlineSyncTelemetryReporter.report({
+    domain: "frontend_runtime",
+    stage: "offline_recovery",
+    severity,
+    error_code: errorCode,
+    summary,
+    meta: {
+      component: "offline_outbox",
+      online: navigator.onLine !== false && backendAvailable,
+      ...meta,
+    },
+  });
+}
+
+function isNetworkOfflineOrDegraded() {
+  return navigator.onLine === false || (Boolean(state.session) && !backendAvailable);
+}
+
+async function computeOfflineRecoverySnapshot() {
+  const owner = offlineRecoveryOwner();
+  const draftOwnerId = owner || "guest";
+  const [queue, drafts] = await Promise.all([
+    owner ? offlineOutbox.list(owner) : Promise.resolve([]),
+    Promise.resolve(offlineDraftStore.list(draftOwnerId)),
+  ]);
+  const pending = queue.filter((item) => item.state === "queued" && !(item.attempts > 0));
+  const retrying = queue.filter((item) => item.state === "queued" && item.attempts > 0);
+  const syncing = queue.filter((item) => item.state === "syncing");
+  const attention = queue.filter((item) => item.state === "failed");
+  const synced = queue.filter((item) => item.state === "synced");
+  return {
+    owner,
+    draftOwnerId,
+    online: navigator.onLine !== false && backendAvailable,
+    browserOffline: navigator.onLine === false,
+    queue,
+    drafts,
+    pendingCount: pending.length,
+    syncingCount: syncing.length,
+    failedCount: retrying.length,
+    attentionCount: attention.length,
+    syncedCount: synced.length,
+    draftCount: drafts.length,
+  };
+}
+
+function offlineOpStatusLabel(item) {
+  if (item.state === "syncing") return { text: "正在同步", tone: "info" };
+  if (item.state === "failed") return { text: "需要你处理", tone: "error" };
+  if (item.state === "queued" && Number(item.attempts || 0) > 0) return { text: `待重试 (${item.attempts})`, tone: "warning" };
+  if (item.state === "synced") return { text: "已确认保存云端", tone: "success" };
+  return { text: isNetworkOfflineOrDegraded() ? "等待联网" : "待同步", tone: "warning" };
+}
+
+function offlineSpecializedModuleCards() {
+  const financeSummary = financeController?.dashboardSummary?.() || {};
+  const transferSummary = transferController?.dashboardSummary?.() || {};
+  const learningStatus = !state.account
+    ? "未登录"
+    : learningSyncStatus.label
+      ? `${learningSyncStatus.label}${learningSyncStatus.pending > 0 ? ` (${learningSyncStatus.pending})` : ""}`
+      : "本地优先已就绪";
+  const wrongStatus = wrongReviewController?.status?.() || "本地复习可用";
+  const financeText = financeSummary.available
+    ? (financeSummary.pending > 0 ? `${financeSummary.pending} 笔待同步` : "权威账本已同步")
+    : "按模块就绪";
+  const transferText = transferSummary.active ? "正在传输任务" : "断点传输按需可用";
+  return [
+    { name: "学习与日语进度", value: learningStatus },
+    { name: "错题复习记录", value: wrongStatus },
+    { name: "个人财务账本", value: financeText },
+    { name: "文件临时传输", value: transferText },
+  ];
+}
+
+async function renderOfflineRecoveryUI() {
+  const snapshot = await computeOfflineRecoverySnapshot();
+  const pill = $("offlineSyncStatusPill");
+  const pillLabel = $("offlineSyncStatusLabel");
+  if (pill && pillLabel) {
+    const activeOutstanding = snapshot.pendingCount + snapshot.syncingCount + snapshot.failedCount;
+    const recentlySynced = lastOfflineSyncSuccessAt > 0 && (Date.now() - lastOfflineSyncSuccessAt) < 3500;
+    let label = "";
+    let tone = "info";
+    if (snapshot.attentionCount > 0) {
+      label = `${snapshot.attentionCount} 项需处理`;
+      tone = "error";
+    } else if (snapshot.syncingCount > 0) {
+      label = `正在同步 ${snapshot.syncingCount + snapshot.pendingCount} 项`;
+      tone = "info";
+    } else if (snapshot.browserOffline) {
+      label = activeOutstanding > 0
+        ? `离线 · ${activeOutstanding} 项待同步`
+        : snapshot.draftCount > 0
+          ? `离线 · ${snapshot.draftCount} 项已存本机`
+          : "离线 · 本机可用";
+      tone = "warning";
+    } else if (!snapshot.online && state.session) {
+      label = activeOutstanding > 0 ? `待恢复 · ${activeOutstanding} 项` : "服务重连中";
+      tone = "warning";
+    } else if (activeOutstanding > 0) {
+      label = `待同步 ${activeOutstanding} 项`;
+      tone = "warning";
+    } else if (recentlySynced) {
+      label = "已同步至云端";
+      tone = "success";
+    } else if (snapshot.draftCount > 0 && state.session) {
+      label = `${snapshot.draftCount} 项草稿已存本机`;
+      tone = "info";
+    }
+
+    if (label) {
+      window.clearTimeout(offlineSyncPillTimer);
+      offlineSyncPillTimer = null;
+      pill.hidden = false;
+      pill.classList.remove("hidden");
+      pill.dataset.syncTone = tone;
+      pillLabel.textContent = label;
+    } else {
+      if (!pill.hidden) {
+        pill.hidden = true;
+        pill.classList.add("hidden");
+      }
+    }
+  }
+
+  const accBadge = $("accountOfflineQueueBadge");
+  const accSummary = $("accountOfflineQueueSummary");
+  const accRetryBtn = $("accountRetryOfflineQueueBtn");
+  if (accBadge && accSummary) {
+    const pendingTotal = snapshot.pendingCount + snapshot.syncingCount + snapshot.failedCount;
+    if (snapshot.attentionCount > 0) {
+      accBadge.textContent = `${snapshot.attentionCount} 项需处理`;
+      accBadge.dataset.tone = "error";
+    } else if (pendingTotal > 0) {
+      accBadge.textContent = `${pendingTotal} 项待同步`;
+      accBadge.dataset.tone = "warning";
+    } else {
+      accBadge.textContent = snapshot.draftCount > 0 ? `${snapshot.draftCount} 项本机草稿` : "0 项待同步";
+      accBadge.dataset.tone = "success";
+    }
+    accSummary.textContent = snapshot.attentionCount > 0
+      ? `共有 ${snapshot.attentionCount} 项需确认后处理，${pendingTotal} 项待同步，${snapshot.draftCount} 项未提交草稿保存在本机。`
+      : `当前有 ${pendingTotal} 项已提交操作等待同步，${snapshot.draftCount} 项未提交草稿仅保存在本机。`;
+    if (accRetryBtn) {
+      accRetryBtn.disabled = !snapshot.owner || (pendingTotal + snapshot.attentionCount === 0);
+    }
+  }
+
+  const modal = $("offlineRecoveryModal");
+  if (!modal || modal.classList.contains("hidden")) return;
+
+  const netBadge = $("offlineRecoveryNetworkBadge");
+  const subtitle = $("offlineRecoverySubtitle");
+  if (netBadge) {
+    if (snapshot.browserOffline) {
+      netBadge.textContent = "离线（本机保存可用）";
+      netBadge.dataset.tone = "warning";
+    } else if (!snapshot.online && state.session) {
+      netBadge.textContent = "服务暂不可达";
+      netBadge.dataset.tone = "warning";
+    } else {
+      netBadge.textContent = "在线 · 云端已连接";
+      netBadge.dataset.tone = "success";
+    }
+  }
+  if (subtitle) {
+    subtitle.textContent = snapshot.owner
+      ? "未提交草稿仅保存在本机；已明确提交的安全操作会在网络恢复且身份有效时自动同步。"
+      : "当前未登录；登录后可查看并恢复所属账号的待提交队列。";
+  }
+
+  const retryAllBtn = $("offlineSyncRetryAllBtn");
+  const clearDoneBtn = $("offlineSyncClearDoneBtn");
+  const actionableCount = snapshot.pendingCount + snapshot.failedCount + snapshot.attentionCount;
+  if (retryAllBtn) retryAllBtn.disabled = !snapshot.owner || actionableCount === 0;
+  if (clearDoneBtn) clearDoneBtn.disabled = !snapshot.owner || snapshot.syncedCount === 0;
+
+  const outboxMeta = $("offlineOutboxCountMeta");
+  if (outboxMeta) outboxMeta.textContent = `${snapshot.queue.length} 项记录`;
+
+  const outboxList = $("offlineOutboxList");
+  if (outboxList) {
+    if (!snapshot.queue.length) {
+      outboxList.innerHTML = '<p class="dashboard-empty">当前没有待提交或已记录的离线操作。</p>';
+    } else {
+      outboxList.innerHTML = snapshot.queue.slice().reverse().map((item) => {
+        const meta = offlineOpStatusLabel(item);
+        const title = item.label || OFFLINE_OP_KIND_LABELS[item.kind] || item.kind;
+        const canRetry = item.state === "failed" || item.state === "queued";
+        const canDiscard = item.state !== "syncing";
+        return `<article class="offline-op-row" data-offline-op-id="${escapeHtml(item.op_id)}">
+          <div class="offline-op-main">
+            <div class="offline-op-title-row">
+              <strong>${escapeHtml(title)}</strong>
+              <span class="offline-state-pill" data-tone="${escapeHtml(meta.tone)}">${escapeHtml(meta.text)}</span>
+            </div>
+            <p class="offline-op-meta">更新于 ${escapeHtml(formatLocalDateTime(new Date(item.updated_at).toISOString()))}${item.state === "synced" && item.synced_at ? ` · 云端已确认` : ""}</p>
+            ${item.last_error_message ? `<p class="offline-op-error">${escapeHtml(item.last_error_message)}</p>` : ""}
+          </div>
+          <div class="offline-op-actions">
+            ${canRetry ? `<button class="button-secondary" type="button" data-offline-retry="${escapeHtml(item.op_id)}">重试</button>` : ""}
+            ${canDiscard ? `<button class="button-ghost" type="button" data-offline-discard="${escapeHtml(item.op_id)}">${item.state === "synced" ? "移除" : "放弃"}</button>` : ""}
+          </div>
+        </article>`;
+      }).join("");
+    }
+  }
+
+  const moduleGrid = $("offlineModuleGrid");
+  if (moduleGrid) {
+    moduleGrid.innerHTML = offlineSpecializedModuleCards().map((card) =>
+      `<div class="offline-module-card"><dt>${escapeHtml(card.name)}</dt><dd>${escapeHtml(card.value)}</dd></div>`,
+    ).join("");
+  }
+
+  const draftsList = $("offlineDraftsList");
+  if (draftsList) {
+    if (!snapshot.drafts.length) {
+      draftsList.innerHTML = '<p class="dashboard-empty">当前没有未提交草稿。</p>';
+    } else {
+      draftsList.innerHTML = snapshot.drafts.map((draft) => `<article class="offline-op-row" data-offline-draft-id="${escapeHtml(draft.id)}">
+        <div class="offline-op-main">
+          <div class="offline-op-title-row">
+            <strong>${escapeHtml(draft.label || draft.kind || "未提交草稿")}</strong>
+            <span class="offline-state-pill" data-tone="warning">仅保存本机 · 未提交</span>
+          </div>
+          <p class="offline-op-meta">保存于 ${escapeHtml(formatLocalDateTime(new Date(draft.updated_at).toISOString()))}</p>
+        </div>
+        <div class="offline-op-actions">
+          <button class="button-ghost" type="button" data-offline-draft-discard="${escapeHtml(draft.id)}">清除草稿</button>
+        </div>
+      </article>`).join("");
+    }
+  }
+}
+
+async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
+  const ownerId = offlineRecoveryOwner();
+  if (!ownerId) {
+    scheduleOfflineRecoveryRender();
+    return null;
+  }
+  if (!force && isNetworkOfflineOrDegraded()) {
+    scheduleOfflineRecoveryRender();
+    return null;
+  }
+  if (offlineFlushInFlight) return offlineFlushInFlight;
+
+  const flushTask = (async () => {
+    window.clearTimeout(offlineSyncRetryTimer);
+    offlineSyncRetryTimer = null;
+    const summary = await offlineOutbox.flush(ownerId, {
+      force,
+      isActiveOwner: () => offlineRecoveryOwner() === ownerId,
+      execute: (path, payload, options) => {
+        if (offlineRecoveryOwner() !== ownerId) {
+          const err = new Error("当前登录账号已变更，已暂停同步旧账号任务");
+          err.code = "account_changed";
+          throw err;
+        }
+        return api(path, payload, options);
+      },
+      classifyError: (error) => classifyNetworkFailure(error, error?.status, error?.data || { code: error?.code }),
+      onItemSynced: async (item, result) => {
+        if (item.kind === "message_receipt") {
+          const msgId = item.payload?.message_id;
+          if (msgId) {
+            siteMessagePendingDismissals.delete(msgId);
+            siteMessageSessionDismissed.add(msgId);
+            renderSiteMessageSaveStatus();
+          }
+        } else if (item.kind === "tool_config_save") {
+          window.WYJWorkflows?.onOutboxSynced?.(item, result);
+          window.WYJTools?.onOutboxSynced?.(item, result);
+        } else if (["tool_config_delete", "tool_favorite", "tool_recent", "tool_history_clear"].includes(item.kind)) {
+          window.WYJTools?.onOutboxSynced?.(item, result);
+        } else if (item.kind === "feedback_submit" || item.kind === "feedback_vote") {
+          const modal = $("feedbackModal");
+          if (modal && !modal.classList.contains("hidden")) {
+            void Promise.allSettled([loadMyFeedback(), loadFeatureVoting()]);
+          }
+        }
+      },
+    });
+
+    if (summary.haltedReason === "auth_invalid" && offlineRecoveryOwner() === ownerId) {
+      scheduleBackendRecovery(0);
+    }
+    if (summary.synced > 0 && summary.pending === 0 && summary.failed === 0) {
+      lastOfflineSyncSuccessAt = Date.now();
+      window.setTimeout(() => scheduleOfflineRecoveryRender(), 3600);
+    }
+    if (summary.nextRetryMs > 0 && !isNetworkOfflineOrDegraded() && offlineRecoveryOwner() === ownerId) {
+      const waitMs = Math.max(OFFLINE_RECOVERY_BACKOFF_MIN_MS, summary.nextRetryMs);
+      offlineSyncRetryTimer = window.setTimeout(() => {
+        offlineSyncRetryTimer = null;
+        void flushOfflineRecovery({ reason: "backoff_retry" });
+      }, waitMs);
+    }
+    if (summary.synced > 0 || summary.failed > 0 || summary.deferred > 0) {
+      reportOfflineRecoveryTelemetry(
+        summary.haltedReason && summary.haltedReason !== "ok" ? `outbox_${summary.haltedReason}` : "outbox_flushed",
+        summary.failed > 0 ? "warn" : "info",
+        `offline_outbox:${reason}:synced=${summary.synced},pending=${summary.pending},failed=${summary.failed}`,
+        {
+          sync_state: summary.failed > 0 ? "failed" : summary.pending > 0 ? "pending" : "synced",
+          queue_depth: summary.pending + summary.failed,
+          backlog_count: summary.pending,
+          retry_count: summary.deferred,
+        },
+      );
+    }
+    scheduleOfflineRecoveryRender();
+    return summary;
+  })();
+
+  offlineFlushInFlight = flushTask;
+  try {
+    return await flushTask;
+  } finally {
+    if (offlineFlushInFlight === flushTask) offlineFlushInFlight = null;
+  }
+}
+
+function scheduleOfflineRecoveryFlush(delayMs = 150, reason = "scheduled") {
+  if (offlineRecoveryFlushTimer) window.clearTimeout(offlineRecoveryFlushTimer);
+  offlineRecoveryFlushTimer = window.setTimeout(() => {
+    offlineRecoveryFlushTimer = null;
+    void flushOfflineRecovery({ reason });
+  }, Math.max(0, Number(delayMs) || 0));
+}
+
+function openOfflineRecoveryModal() {
+  openModal("offlineRecoveryModal");
+  void renderOfflineRecoveryUI();
+}
+
 
 function applyAccount(account) {
   const previousAccountId = String(state.account?.id || "");
@@ -1412,6 +1909,7 @@ function applyAccount(account) {
   updateStats();
   updateAiSuggestionControls();
   schedulePendingSiteMessages();
+  scheduleOfflineRecoveryRender();
 }
 
 function accountWordLimit(language = state.quizLanguage) {
@@ -1633,7 +2131,10 @@ function setAccountTab(tab, options = {}) {
     renderAccountMembershipTab();
     void loadAccountMembershipOrders();
   }
-  if (target === "sync") renderDashboard();
+  if (target === "sync") {
+    renderDashboard();
+    void renderOfflineRecoveryUI();
+  }
   return target;
 }
 
@@ -1934,7 +2435,10 @@ function dismissMembershipExpiryNotice() {
   syncSystemNoticeLayout(document);
 }
 
-function renderDashboard() { dashboardView?.render(); }
+function renderDashboard() {
+  dashboardView?.render();
+  scheduleOfflineRecoveryRender();
+}
 
 function feedbackTypeLabel(value) {
   return FEEDBACK_TYPE_LABELS[value] || value || "其他反馈";
@@ -2012,6 +2516,70 @@ async function loadFeatureVoting() {
   }
 }
 
+function currentFeedbackDraftPayload() {
+  return {
+    type: $("feedbackType")?.value || "feature_suggestion",
+    tool_id: $("feedbackToolId")?.value.trim().toLowerCase() || "",
+    title: $("feedbackTitleInput")?.value || "",
+    content: $("feedbackContent")?.value || "",
+    error_code: $("feedbackErrorCode")?.value.trim() || "",
+    include_route: Boolean($("feedbackIncludeRoute")?.checked),
+    include_version: Boolean($("feedbackIncludeVersion")?.checked),
+    include_browser: Boolean($("feedbackIncludeBrowser")?.checked),
+  };
+}
+
+function saveFeedbackDraft() {
+  const owner = offlineRecoveryOwner();
+  if (!owner) return;
+  const draft = currentFeedbackDraftPayload();
+  const hasContent = Boolean(draft.title.trim() || draft.content.trim() || draft.tool_id || draft.error_code);
+  if (!hasContent) {
+    offlineDraftStore.remove(owner, "feedback:submit");
+    $("feedbackDraftBar")?.classList.add("hidden");
+    feedbackSubmitAttemptKey = "";
+    return;
+  }
+  if (!feedbackSubmitAttemptKey) feedbackSubmitAttemptKey = randomId();
+  offlineDraftStore.set(owner, "feedback:submit", "feedback", {
+    ...draft,
+    attempt_key: feedbackSubmitAttemptKey,
+  }, { label: `反馈草稿：${draft.title.trim().slice(0, 24) || "未命名反馈"}` });
+}
+
+function restoreFeedbackDraft() {
+  const owner = offlineRecoveryOwner();
+  if (!owner) return false;
+  const entry = offlineDraftStore.get(owner, "feedback:submit");
+  const draft = entry?.data;
+  if (!draft) {
+    $("feedbackDraftBar")?.classList.add("hidden");
+    return false;
+  }
+  if ($("feedbackType") && draft.type) $("feedbackType").value = draft.type;
+  if ($("feedbackToolId")) $("feedbackToolId").value = draft.tool_id || "";
+  if ($("feedbackTitleInput")) $("feedbackTitleInput").value = draft.title || "";
+  if ($("feedbackContent")) $("feedbackContent").value = draft.content || "";
+  if ($("feedbackErrorCode")) $("feedbackErrorCode").value = draft.error_code || "";
+  if ($("feedbackIncludeRoute")) $("feedbackIncludeRoute").checked = draft.include_route !== false;
+  if ($("feedbackIncludeVersion")) $("feedbackIncludeVersion").checked = draft.include_version !== false;
+  if ($("feedbackIncludeBrowser")) $("feedbackIncludeBrowser").checked = Boolean(draft.include_browser);
+  feedbackSubmitAttemptKey = String(draft.attempt_key || randomId());
+  $("feedbackDraftBar")?.classList.remove("hidden");
+  return true;
+}
+
+function clearFeedbackDraft() {
+  const owner = offlineRecoveryOwner();
+  if (owner) offlineDraftStore.remove(owner, "feedback:submit");
+  feedbackSubmitAttemptKey = "";
+  if ($("feedbackToolId")) $("feedbackToolId").value = "";
+  if ($("feedbackTitleInput")) $("feedbackTitleInput").value = "";
+  if ($("feedbackContent")) $("feedbackContent").value = "";
+  if ($("feedbackErrorCode")) $("feedbackErrorCode").value = "";
+  $("feedbackDraftBar")?.classList.add("hidden");
+}
+
 async function openFeedbackModal() {
   closeAccountMenu();
   if (!state.session || !state.account) {
@@ -2019,6 +2587,7 @@ async function openFeedbackModal() {
     return;
   }
   $("feedbackMessage").textContent = "";
+  restoreFeedbackDraft();
   showFeedbackView("feedbackSubmitView");
   openModal("feedbackModal");
   await Promise.allSettled([loadMyFeedback(), loadFeatureVoting()]);
@@ -2028,28 +2597,56 @@ async function submitFeedback(event) {
   event.preventDefault();
   const button = $("submitFeedbackBtn");
   if (button.disabled) return;
+  const ownerId = offlineRecoveryOwner();
+  if (!ownerId) return;
   button.disabled = true;
   $("feedbackMessage").textContent = "";
-  try {
-    await api("/api/feedback", {
-      type: $("feedbackType").value,
-      title: $("feedbackTitleInput").value.trim(),
-      content: $("feedbackContent").value.trim(),
-      route: $("feedbackIncludeRoute").checked ? location.pathname : "",
-      tool_id: $("feedbackToolId").value.trim().toLowerCase(),
-      app_version: $("feedbackIncludeVersion").checked ? APP_VERSION : "",
-      browser_info: $("feedbackIncludeBrowser").checked ? navigator.userAgent.slice(0, 240) : "",
-      error_code: $("feedbackErrorCode").value.trim(),
+  const payload = {
+    type: $("feedbackType").value,
+    title: $("feedbackTitleInput").value.trim(),
+    content: $("feedbackContent").value.trim(),
+    route: $("feedbackIncludeRoute").checked ? location.pathname : "",
+    tool_id: $("feedbackToolId").value.trim().toLowerCase(),
+    app_version: $("feedbackIncludeVersion").checked ? APP_VERSION : "",
+    browser_info: $("feedbackIncludeBrowser").checked ? navigator.userAgent.slice(0, 240) : "",
+    error_code: $("feedbackErrorCode").value.trim(),
+  };
+  const opId = feedbackSubmitAttemptKey || (feedbackSubmitAttemptKey = randomId());
+  if (navigator.onLine === false) {
+    await offlineOutbox.enqueue({
+      ownerId,
+      kind: "feedback_submit",
+      payload,
+      label: `提交反馈「${payload.title.slice(0, 24) || payload.type}」`,
+      opId,
     });
-    $("feedbackTitleInput").value = "";
-    $("feedbackContent").value = "";
-    $("feedbackToolId").value = "";
-    $("feedbackErrorCode").value = "";
+    clearFeedbackDraft();
+    $("feedbackMessage").textContent = "当前离线，反馈已保存至本机待同步队列，联网后将自动提交。";
+    void registerOfflineBackgroundSync();
+    button.disabled = false;
+    return;
+  }
+  try {
+    await api("/api/feedback", payload, { headers: { "X-Idempotency-Key": opId } });
+    clearFeedbackDraft();
     $("feedbackMessage").textContent = "反馈已提交，管理员处理后会更新状态。";
     await loadMyFeedback();
     showFeedbackView("feedbackMineView");
   } catch (error) {
-    $("feedbackMessage").textContent = error.message;
+    if (isTransientNetworkError(error)) {
+      await offlineOutbox.enqueue({
+        ownerId,
+        kind: "feedback_submit",
+        payload,
+        label: `提交反馈「${payload.title.slice(0, 24) || payload.type}」`,
+        opId,
+      });
+      clearFeedbackDraft();
+      $("feedbackMessage").textContent = "网络暂不可达，反馈已加入本机待同步队列，联网后自动提交。";
+      void registerOfflineBackgroundSync();
+    } else {
+      $("feedbackMessage").textContent = error.message;
+    }
   } finally {
     button.disabled = false;
   }
@@ -2059,13 +2656,40 @@ async function voteForFeature(feedbackId, voted) {
   const card = [...document.querySelectorAll("[data-feedback-id]")]
     .find((item) => item.dataset.feedbackId === feedbackId);
   const button = card?.querySelector("[data-feedback-vote]");
+  const ownerId = offlineRecoveryOwner();
   if (button) button.disabled = true;
+  const payload = { feedback_id: feedbackId, voted };
+  if (navigator.onLine === false && ownerId) {
+    await offlineOutbox.enqueue({
+      ownerId,
+      kind: "feedback_vote",
+      payload,
+      label: voted ? "支持功能建议投票" : "取消功能建议投票",
+      refKey: `feedback_vote:${feedbackId}`,
+    });
+    $("feedbackMessage").textContent = "当前离线，投票操作已加入待同步队列，联网后自动提交。";
+    void registerOfflineBackgroundSync();
+    if (button?.isConnected) button.disabled = false;
+    return;
+  }
   try {
-    await api("/api/feedback/vote", { feedback_id: feedbackId, voted });
+    await api("/api/feedback/vote", payload, { headers: { "X-Idempotency-Key": randomId() } });
     await Promise.allSettled([loadFeatureVoting(), loadMyFeedback()]);
     $("feedbackMessage").textContent = voted ? "投票已记录。" : "已取消投票。";
   } catch (error) {
-    $("feedbackMessage").textContent = error.message;
+    if (ownerId && isTransientNetworkError(error)) {
+      await offlineOutbox.enqueue({
+        ownerId,
+        kind: "feedback_vote",
+        payload,
+        label: voted ? "支持功能建议投票" : "取消功能建议投票",
+        refKey: `feedback_vote:${feedbackId}`,
+      });
+      $("feedbackMessage").textContent = "网络暂不可达，投票操作已加入待同步队列，联网后自动提交。";
+      void registerOfflineBackgroundSync();
+    } else {
+      $("feedbackMessage").textContent = error.message;
+    }
   } finally {
     if (button?.isConnected) button.disabled = false;
   }
@@ -5459,12 +6083,15 @@ function clearAccountLocalData(account = state.account) {
     `toolPreferences:v1:${accountId}`,
     `learningPreferences:v1:${accountId}:`,
     `aiSuggestSettings:v2:${accountId}:`,
+    `wyjWorkflowCloudIds:v1:${accountId}`,
   ];
   const exactLocalKeys = [
     `vocabProfile:v${ACCOUNT_DATA_VERSION}:${accountId}`,
     `accountLocalDataMigrated:v${ACCOUNT_DATA_VERSION}:${accountId}`,
     `wyjLearningSync:v1:${encodeURIComponent(String(account.id))}`,
     masteryStorageKey(String(account.id)),
+    `aerisOfflineDrafts:v1:${accountId}`,
+    `aerisOfflineOutbox:v1:${accountId}`,
   ];
   const localKeys = [];
   for (let index = 0; index < localStorage.length; index += 1) {
@@ -5474,6 +6101,8 @@ function clearAccountLocalData(account = state.account) {
   localKeys.forEach((key) => localStorage.removeItem(key));
   ["english", "japanese"].forEach((language) => sessionStorage.removeItem(projectRuntimeKey(language, account)));
   clearSavedWordDrafts(account);
+  if (typeof offlineDraftStore !== "undefined") offlineDraftStore?.clearOwner?.(String(account.id));
+  if (typeof offlineOutbox !== "undefined") void offlineOutbox?.clearOwner?.(String(account.id));
 }
 
 function saveCurrentWordDraft() {
@@ -7438,14 +8067,14 @@ async function apiGet(path,options={}) {
 }
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261206-aeris-v63ui", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261206-aeris-v63ui", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261206-aeris-task33", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261206-aeris-task33", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261206-aeris-v63ui", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261206-aeris-v63ui", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261206-aeris-v63ui", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261206-aeris-task33", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261206-aeris-task33", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261206-aeris-task33", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -9293,6 +9922,7 @@ async function rejudgeWrongAnswer(entryKey, scope, answer, controls) {
         "warning",
       );
     }
+    if (owner) offlineDraftStore.remove(owner, `wrong_rejudge:${key}`);
   } catch (error) {
     controls.status.textContent = idleStatus;
     showRejudgeResultModal(
@@ -9382,11 +10012,17 @@ function renderWrongBook(options = {}) {
     const cancel = node.querySelector(".wrong-rejudge-cancel");
     const formId = `wrongRejudgeForm-${scope}-${entryIndex}`;
     const interactionKey = `${scope}:${entryKey}`;
+    const rejudgeDraftId = `wrong_rejudge:${interactionKey}`;
+    const savedRejudgeDraft = state.account?.id ? offlineDraftStore.get(String(state.account.id), rejudgeDraftId) : null;
     let openingGuardTimer = null;
     form.id = formId;
     openButton.setAttribute("aria-controls", formId);
     openButton.setAttribute("aria-expanded", "false");
     input.placeholder = info.question_type === "dictation" ? "输入新的听写答案" : "输入新的中文意思";
+    if (savedRejudgeDraft?.data?.answer) {
+      input.value = String(savedRejudgeDraft.data.answer);
+      rejudgeStatus.textContent = `${persistedStatus} · 已恢复本机未提交重判草稿`;
+    }
     const guardOpeningInteraction = () => {
       activeWrongRejudgeKey = interactionKey;
       window.clearTimeout(openingGuardTimer);
@@ -9405,10 +10041,21 @@ function renderWrongBook(options = {}) {
       form.classList.toggle("hidden", !opening);
       activeWrongRejudgeKey = opening ? interactionKey : "";
       openButton.setAttribute("aria-expanded", String(opening));
-      rejudgeStatus.textContent = opening ? "请输入新答案后提交判定" : persistedStatus;
+      rejudgeStatus.textContent = opening ? (input.value.trim() ? "已恢复本机草稿，可修改后提交判定" : "请输入新答案后提交判定") : persistedStatus;
       if (opening) input.focus();
     });
+    input.addEventListener("input", () => {
+      const ownerId = offlineRecoveryOwner();
+      if (!ownerId) return;
+      if (input.value.trim()) {
+        offlineDraftStore.set(ownerId, rejudgeDraftId, "wrong_rejudge", { answer: input.value }, { label: `错题重判草稿「${word}」` });
+      } else {
+        offlineDraftStore.remove(ownerId, rejudgeDraftId);
+      }
+    });
     cancel.addEventListener("click", () => {
+      const ownerId = offlineRecoveryOwner();
+      if (ownerId) offlineDraftStore.remove(ownerId, rejudgeDraftId);
       form.classList.add("hidden");
       activeWrongRejudgeKey = "";
       openButton.setAttribute("aria-expanded", "false");
@@ -9744,7 +10391,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261206-aeris-v63ui" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261206-aeris-task33" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -9932,6 +10579,7 @@ async function performBackendRefresh() {
         pendingAuthMessage = "";
         backendFailureMessage = "";
         if (restoring && startupMounted) void mountVerifiedCurrentRoute(owner, true).catch(() => {});
+        scheduleOfflineRecoveryFlush(120, "backend_healthy");
       }
     } else {
       pendingScreen = "auth";
@@ -9977,6 +10625,7 @@ function markBackendDisconnected(message = "设备当前没有网络连接，联
   if ($("modelLabel")) $("modelLabel").textContent = "离线模式";
   $("statusDot")?.classList.remove("online");
   renderDashboard();
+  scheduleOfflineRecoveryRender();
   if (document.documentElement.dataset.bootState === "ready" && document.documentElement.dataset.p07Ui === "enabled") {
     hadNetworkDisconnectToast = true;
     showAchievementToast("网络已断开，当前处于离线只读保护", {
@@ -10968,7 +11617,9 @@ async function boot() {
   loadAdminCostControlFn = loadAdminCostControl;
   $("statusRefreshBtn")?.addEventListener("click", () => { void publicStatusController?.refresh(); });
   void import(`./js/core/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`)
-    .then((mod) => mod.installClientTelemetryReporter({ release: ASSET_RELEASE }))
+    .then((mod) => {
+      offlineSyncTelemetryReporter = mod.installClientTelemetryReporter({ release: ASSET_RELEASE });
+    })
     .catch(() => {});
   const adminTabButtons = [...document.querySelectorAll("[data-admin-view]")];
   adminTabButtons.forEach((button) => {
@@ -11052,6 +11703,49 @@ async function boot() {
         }
       });
     }
+  });
+  $("feedbackForm")?.addEventListener("input", saveFeedbackDraft);
+  $("feedbackForm")?.addEventListener("change", saveFeedbackDraft);
+  $("clearFeedbackDraftBtn")?.addEventListener("click", () => {
+    clearFeedbackDraft();
+    $("feedbackMessage").textContent = "已清空本机反馈草稿。";
+  });
+  $("offlineSyncStatusPill")?.addEventListener("click", openOfflineRecoveryModal);
+  $("accountOpenOfflineQueueBtn")?.addEventListener("click", openOfflineRecoveryModal);
+  $("accountRetryOfflineQueueBtn")?.addEventListener("click", (event) =>
+    withInteractionFeedback(event.currentTarget, "offline-queue-retry", () => flushOfflineRecovery({ force: true, reason: "manual_account" })));
+  $("offlineSyncRetryAllBtn")?.addEventListener("click", (event) =>
+    withInteractionFeedback(event.currentTarget, "offline-modal-retry-all", () => flushOfflineRecovery({ force: true, reason: "manual_modal" })));
+  $("offlineSyncClearDoneBtn")?.addEventListener("click", async () => {
+    const ownerId = offlineRecoveryOwner();
+    if (!ownerId) return;
+    await offlineOutbox.clearSynced(ownerId);
+    await renderOfflineRecoveryUI();
+  });
+  $("offlineOutboxList")?.addEventListener("click", async (event) => {
+    const ownerId = offlineRecoveryOwner();
+    if (!ownerId) return;
+    const retryBtn = event.target?.closest?.("[data-offline-retry]");
+    if (retryBtn) {
+      const opId = retryBtn.dataset.offlineRetry;
+      await withInteractionFeedback(retryBtn, "offline-op-retry", async () => {
+        await offlineOutbox.retry(ownerId, opId);
+        await flushOfflineRecovery({ force: true, reason: "manual_item" });
+      });
+      return;
+    }
+    const discardBtn = event.target?.closest?.("[data-offline-discard]");
+    if (discardBtn) {
+      await offlineOutbox.discard(ownerId, discardBtn.dataset.offlineDiscard);
+      await renderOfflineRecoveryUI();
+    }
+  });
+  $("offlineDraftsList")?.addEventListener("click", async (event) => {
+    const discardBtn = event.target?.closest?.("[data-offline-draft-discard]");
+    if (!discardBtn) return;
+    const draftOwnerId = offlineRecoveryOwner() || "guest";
+    offlineDraftStore.remove(draftOwnerId, discardBtn.dataset.offlineDraftDiscard);
+    await renderOfflineRecoveryUI();
   });
   $("offlineReviewBtn").addEventListener("click", () => {
     pendingScreen = "workspace";
@@ -11233,6 +11927,10 @@ async function boot() {
       accountId: () => accountStorageId(),
       isAuthenticated: () => Boolean(state.session && state.account?.id),
       onPreferencesChanged: renderDashboard,
+      offlineDrafts: offlineDraftStore,
+      offlineOutbox,
+      classifyNetworkFailure,
+      isTransientNetworkError,
     });
     toolsInitialized = true;
   }
@@ -11352,10 +12050,12 @@ async function boot() {
   const shouldProbeCloudBackend = () => !location.pathname.startsWith("/share/");
   window.addEventListener("offline", () => {
     if (shouldProbeCloudBackend()) markBackendDisconnected();
+    scheduleOfflineRecoveryRender();
   });
   window.addEventListener("online", () => {
     if (shouldProbeCloudBackend()) scheduleBackendRecovery(150);
     if (state.session && state.account) void loadPendingSiteMessages({ force: true });
+    scheduleOfflineRecoveryFlush(350, "online");
   });
   window.addEventListener("pagehide", (event) => {
     if (!event.persisted || !state.session) return;
@@ -11367,9 +12067,16 @@ async function boot() {
   window.addEventListener("pageshow", (event) => {
     if (shouldProbeCloudBackend() && (event.persisted || !backendAvailable)) scheduleBackendRecovery(event.persisted ? 0 : 200);
     if (event.persisted && state.session && state.account) void loadPendingSiteMessages({ force: true });
+    if (state.session && state.account) scheduleOfflineRecoveryFlush(250, "pageshow");
   });
   navigator.connection?.addEventListener?.("change", () => {
     if (shouldProbeCloudBackend()) scheduleBackendRecovery(300);
+    if (navigator.onLine !== false) scheduleOfflineRecoveryFlush(400, "connection_change");
+  });
+  navigator.serviceWorker?.addEventListener?.("message", (event) => {
+    if (event.data?.type === "AERIS_OFFLINE_SYNC_TRIGGER") {
+      void flushOfflineRecovery({ reason: "sw_bg_sync" });
+    }
   });
   subscribeAccountSessionChanges((nextSession) => {
     if (nextSession === state.session) return;

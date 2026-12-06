@@ -1,5 +1,6 @@
 import { hasAccountEntitlement } from "./task13-model.mjs";
 import { Task15Error, isoNow } from "./task15-model.mjs";
+import { executeIdempotent } from "./task33-idempotency.mjs";
 
 const TOOL_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,79}$/u;
 const RECORD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{7,79}$/u;
@@ -197,21 +198,35 @@ export async function setToolFavorite(db, account, payload) {
   return { tool_id: toolId, favorite, pinned: favorite && pinned };
 }
 
-export async function recordToolUsage(db, account, payload) {
+export async function recordToolUsage(db, account, payload, { idempotencyKey = "" } = {}) {
   requireToolEntitlement(account);
   const toolId = cleanToolId(payload.tool_id);
-  const id = crypto.randomUUID();
-  const now = isoNow();
-  await db.batch([
-    db.prepare(`INSERT INTO task15_tool_recent_usage (
-      id, user_id, tool_id, used_at, source, source_ref
-    ) VALUES (?1, ?2, ?3, ?4, 'cloud', '')`).bind(id, account.id, toolId, now),
-    db.prepare(`DELETE FROM task15_tool_recent_usage WHERE id IN (
-      SELECT id FROM task15_tool_recent_usage WHERE user_id = ?1
-      ORDER BY used_at DESC, id DESC LIMIT -1 OFFSET ?2
-    )`).bind(account.id, MAX_RECENT_ROWS),
-  ]);
-  return { id, tool_id: toolId, used_at: now };
+  const execute = async () => {
+    const id = crypto.randomUUID();
+    const now = isoNow();
+    await db.batch([
+      db.prepare(`INSERT INTO task15_tool_recent_usage (
+        id, user_id, tool_id, used_at, source, source_ref
+      ) VALUES (?1, ?2, ?3, ?4, 'cloud', '')`).bind(id, account.id, toolId, now),
+      db.prepare(`DELETE FROM task15_tool_recent_usage WHERE id IN (
+        SELECT id FROM task15_tool_recent_usage WHERE user_id = ?1
+        ORDER BY used_at DESC, id DESC LIMIT -1 OFFSET ?2
+      )`).bind(account.id, MAX_RECENT_ROWS),
+    ]);
+    return { id, tool_id: toolId, used_at: now };
+  };
+  if (!idempotencyKey) return await execute();
+  const result = await executeIdempotent({
+    db,
+    scope: "tools_recent",
+    ownerKey: String(account.id),
+    idempotencyKey,
+    payload: { tool_id: toolId },
+    createError: (message, status, code, retryable) => new Task15Error(message, status, code, retryable),
+    statusCode: 200,
+    run: execute,
+  });
+  return result.body;
 }
 
 export async function clearToolHistory(db, account) {
@@ -220,7 +235,7 @@ export async function clearToolHistory(db, account) {
   return { cleared: changes(result) };
 }
 
-export async function saveToolConfig(db, account, payload) {
+export async function saveToolConfig(db, account, payload, { idempotencyKey = "" } = {}) {
   requireToolEntitlement(account, "save_tool_config");
   const toolId = cleanToolId(payload.tool_id);
   const name = String(payload.name || "").trim();
@@ -228,32 +243,46 @@ export async function saveToolConfig(db, account, payload) {
   const config = toolId === "workflow" ? validateWorkflowConfig(payload.config, name) : payload.config;
   const configJson = serialized(config);
   const suppliedId = String(payload.id || "").trim();
-  const now = isoNow();
-  if (suppliedId) {
-    const id = cleanRecordId(suppliedId, "配置");
-    const existing = await first(db, "SELECT tool_id FROM task15_saved_tool_configs WHERE id = ?1 AND user_id = ?2", [id, account.id]);
-    if (!existing) throw new Task15Error("工具配置不存在", 404, "config_not_found");
-    if (existing.tool_id !== toolId && [existing.tool_id, toolId].includes("workflow")) {
-      throw new Task15Error("工作流配置不能与其他工具配置互相覆盖", 409, "workflow_config_collision");
+  const execute = async () => {
+    const now = isoNow();
+    if (suppliedId) {
+      const id = cleanRecordId(suppliedId, "配置");
+      const existing = await first(db, "SELECT tool_id FROM task15_saved_tool_configs WHERE id = ?1 AND user_id = ?2", [id, account.id]);
+      if (!existing) throw new Task15Error("工具配置不存在", 404, "config_not_found");
+      if (existing.tool_id !== toolId && [existing.tool_id, toolId].includes("workflow")) {
+        throw new Task15Error("工作流配置不能与其他工具配置互相覆盖", 409, "workflow_config_collision");
+      }
+      await db.prepare(`UPDATE task15_saved_tool_configs SET tool_id = ?1, name = ?2,
+        config_json = ?3, updated_at = ?4, source = 'cloud', source_ref = ''
+        WHERE id = ?5 AND user_id = ?6`).bind(toolId, name, configJson, now, id, account.id).run();
+      return { id, updated: true };
     }
-    await db.prepare(`UPDATE task15_saved_tool_configs SET tool_id = ?1, name = ?2,
-      config_json = ?3, updated_at = ?4, source = 'cloud', source_ref = ''
-      WHERE id = ?5 AND user_id = ?6`).bind(toolId, name, configJson, now, id, account.id).run();
-    return { id, updated: true };
-  }
-  const counts = await first(db, `SELECT COUNT(*) AS total,
-    SUM(CASE WHEN tool_id = 'workflow' THEN 1 ELSE 0 END) AS workflows
-    FROM task15_saved_tool_configs WHERE user_id = ?1`, [account.id]);
-  if (Number(counts?.total || 0) >= MAX_CONFIGS) throw new Task15Error("每个账号最多保存 100 个工具配置", 409, "config_limit_reached");
-  if (toolId === "workflow" && Number(counts?.workflows || 0) >= MAX_WORKFLOW_CONFIGS) {
-    throw new Task15Error("每个账号最多保存 50 个云端工作流", 409, "workflow_limit_reached");
-  }
-  const id = crypto.randomUUID();
-  await db.prepare(`INSERT INTO task15_saved_tool_configs (
-    id, user_id, tool_id, name, config_json, created_at, updated_at, source, source_ref
-  ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, 'cloud', '')`)
-    .bind(id, account.id, toolId, name, configJson, now).run();
-  return { id, updated: false };
+    const counts = await first(db, `SELECT COUNT(*) AS total,
+      SUM(CASE WHEN tool_id = 'workflow' THEN 1 ELSE 0 END) AS workflows
+      FROM task15_saved_tool_configs WHERE user_id = ?1`, [account.id]);
+    if (Number(counts?.total || 0) >= MAX_CONFIGS) throw new Task15Error("每个账号最多保存 100 个工具配置", 409, "config_limit_reached");
+    if (toolId === "workflow" && Number(counts?.workflows || 0) >= MAX_WORKFLOW_CONFIGS) {
+      throw new Task15Error("每个账号最多保存 50 个云端工作流", 409, "workflow_limit_reached");
+    }
+    const id = crypto.randomUUID();
+    await db.prepare(`INSERT INTO task15_saved_tool_configs (
+      id, user_id, tool_id, name, config_json, created_at, updated_at, source, source_ref
+    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6, 'cloud', '')`)
+      .bind(id, account.id, toolId, name, configJson, now).run();
+    return { id, updated: false };
+  };
+  if (!idempotencyKey) return await execute();
+  const result = await executeIdempotent({
+    db,
+    scope: "tools_config_save",
+    ownerKey: String(account.id),
+    idempotencyKey,
+    payload: { id: suppliedId, tool_id: toolId, name, config_json: configJson },
+    createError: (message, status, code, retryable) => new Task15Error(message, status, code, retryable),
+    statusCode: 200,
+    run: execute,
+  });
+  return result.body;
 }
 
 export async function deleteToolConfig(db, account, payload) {

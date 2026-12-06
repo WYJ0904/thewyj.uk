@@ -325,6 +325,29 @@
     return `wyjWorkflowAccess:v1:${accountId()}`;
   }
 
+  function cloudIdsKey() {
+    return `wyjWorkflowCloudIds:v1:${accountId()}`;
+  }
+
+  function persistCloudConfigIds() {
+    if (!account()?.id) return;
+    safeLocalSet(cloudIdsKey(), JSON.stringify(Object.fromEntries(cloudConfigIds.entries())));
+  }
+
+  function loadPersistedCloudConfigIds() {
+    if (!account()?.id) return;
+    try {
+      const parsed = JSON.parse(safeLocalGet(cloudIdsKey()) || "{}");
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        for (const [k, v] of Object.entries(parsed)) {
+          if (typeof k === "string" && typeof v === "string" && v && !cloudConfigIds.has(k)) {
+            cloudConfigIds.set(k, v);
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
   function safeLocalGet(key) {
     try { return root.localStorage?.getItem(key) || ""; } catch (_) { return ""; }
   }
@@ -334,6 +357,7 @@
   }
 
   function loadLocalWorkflows() {
+    loadPersistedCloudConfigIds();
     try {
       const parsed = JSON.parse(safeLocalGet(storageKey()) || "{}");
       const source = Array.isArray(parsed.workflows) ? parsed.workflows : [];
@@ -3708,6 +3732,7 @@
         } catch (_) { /* Invalid legacy config is ignored instead of poisoning local drafts. */ }
       }
       persistLocalWorkflows();
+      persistCloudConfigIds();
     } catch (error) {
       setSaveMessage(`云端工作流暂时无法读取，本地草稿仍可使用：${error.message}`, true);
     }
@@ -3722,19 +3747,49 @@
     workflows[workflows.findIndex((item) => item.id === workflow.id)] = validated;
     persistLocalWorkflows();
     renderWorkflowList();
-    if (accessOptions.offline) return setSaveMessage("已保存到本机；联网后可再次点击保存同步到云端");
     if (!hasEntitlement("save_tool_config")) return setSaveMessage("已保存到本机；当前会员不包含云端配置保存");
-    try {
-      const data = await bridge.api("/api/tools/config/save", {
-        id: cloudConfigIds.get(validated.id) || "",
-        tool_id: WORKFLOW_TOOL_ID,
-        name: validated.name,
-        config: validated,
+    loadPersistedCloudConfigIds();
+    const payload = {
+      id: cloudConfigIds.get(validated.id) || "",
+      tool_id: WORKFLOW_TOOL_ID,
+      name: validated.name,
+      config: validated,
+    };
+    const ownerId = String(account()?.id || "");
+    const outbox = bridge?.offlineOutbox;
+    const refKey = `workflow:${validated.id}`;
+    const opId = root.crypto?.randomUUID?.() || `wf-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    if ((accessOptions.offline || globalThis.navigator?.onLine === false) && ownerId && outbox) {
+      await outbox.enqueue({
+        ownerId,
+        kind: "tool_config_save",
+        payload,
+        label: `同步工作流「${validated.name}」`,
+        refKey,
+        opId,
       });
+      return setSaveMessage("已保存到本机并加入待同步队列，联网后自动同步至云端");
+    }
+    if (accessOptions.offline) return setSaveMessage("已保存到本机；联网后可再次点击保存同步到云端");
+    try {
+      const data = await bridge.api("/api/tools/config/save", payload, { headers: { "X-Idempotency-Key": opId } });
       cloudConfigIds.set(validated.id, data.id);
+      persistCloudConfigIds();
       setSaveMessage("已保存到本机并同步到云端");
       renderWorkflowList();
     } catch (error) {
+      if (ownerId && outbox && bridge?.isTransientNetworkError?.(error)) {
+        await outbox.enqueue({
+          ownerId,
+          kind: "tool_config_save",
+          payload,
+          label: `同步工作流「${validated.name}」`,
+          refKey,
+          opId,
+        });
+        setSaveMessage("网络暂不可达，已保存到本机并加入待同步队列，联网后自动同步");
+        return;
+      }
       setSaveMessage(`云端保存失败，本地草稿已保留：${error.message}`, true);
     }
   }
@@ -3748,6 +3803,7 @@
       activeRunsBySession.delete(key);
     }
     clearSessionState(workflow.id);
+    loadPersistedCloudConfigIds();
     const cloudId = cloudConfigIds.get(workflow.id);
     workflows = workflows.filter((item) => item.id !== workflow.id);
     removeCanvasUiFor(workflow.id);
@@ -3768,9 +3824,42 @@
       renderAll();
     }
     setListFeedback(`已删除工作流“${workflow.name}”`);
-    if (cloudId && !accessOptions.offline && hasEntitlement("save_tool_config")) {
-      try { await bridge.api("/api/tools/config/delete", { id: cloudId }); cloudConfigIds.delete(workflow.id); }
-      catch (error) { setSaveMessage(`本地已删除，但云端删除失败：${error.message}`, true); }
+    if (hasEntitlement("save_tool_config")) {
+      const ownerId = String(account()?.id || "");
+      const outbox = bridge?.offlineOutbox;
+      const refKey = `workflow:${workflow.id}`;
+      if ((accessOptions.offline || globalThis.navigator?.onLine === false) && ownerId && outbox) {
+        await outbox.enqueue({
+          ownerId,
+          kind: "tool_config_delete",
+          payload: { id: cloudId || "" },
+          label: `删除云端工作流「${workflow.name}」`,
+          refKey,
+        });
+        cloudConfigIds.delete(workflow.id);
+        persistCloudConfigIds();
+        return;
+      }
+      if (cloudId && !accessOptions.offline) {
+        try {
+          await bridge.api("/api/tools/config/delete", { id: cloudId });
+          cloudConfigIds.delete(workflow.id);
+          persistCloudConfigIds();
+        } catch (error) {
+          if (ownerId && outbox && bridge?.isTransientNetworkError?.(error)) {
+            await outbox.enqueue({
+              ownerId,
+              kind: "tool_config_delete",
+              payload: { id: cloudId },
+              label: `删除云端工作流「${workflow.name}」`,
+              refKey,
+            });
+            setSaveMessage("本地已删除，云端删除已加入待同步队列");
+          } else {
+            setSaveMessage(`本地已删除，但云端删除失败：${error.message}`, true);
+          }
+        }
+      }
     }
   }
 
@@ -4515,6 +4604,19 @@
     hide,
     matches,
     setAccess,
+    onOutboxSynced(row, response) {
+      if (!row || !String(row.ref_key || "").startsWith("workflow:")) return;
+      const wfId = String(row.ref_key).slice("workflow:".length);
+      loadPersistedCloudConfigIds();
+      if (row.kind === "tool_config_save" && response?.id) {
+        cloudConfigIds.set(wfId, String(response.id));
+        persistCloudConfigIds();
+        if (viewMode) renderWorkflowList();
+      } else if (row.kind === "tool_config_delete") {
+        cloudConfigIds.delete(wfId);
+        persistCloudConfigIds();
+      }
+    },
     schemaVersion: SCHEMA_VERSION,
     registry: Object.freeze(Object.fromEntries(Object.entries(CAPABILITY_REGISTRY).map(([id, item]) => [id, Object.freeze({ ...item, config_schema: CONFIG_SCHEMAS[id] })]))),
     templates: TEMPLATE_DEFINITIONS,
