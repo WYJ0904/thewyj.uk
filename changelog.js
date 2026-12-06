@@ -1,6 +1,24 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.06.2",
+  "build": "2026-12-06-aeris-p0-login-persistence",
+  "date": "2026-12-06",
+  "title": "Aeris P0 热修 — Web 与 Android Via 浏览器登录持久化修复",
+  "features": [],
+  "improvements": [
+    "新增 IndexedDB（aeris-session-store-v1）双写备份与冷启动恢复，并与 localStorage、HttpOnly Cookie 保持一致，提升 Android WebView / Via 浏览器进程重启后的会话恢复可靠性。",
+    "并行化启动阶段状态探测（/api/status）与会话校验（/api/health），并并行执行后端 D1 元数据健康检查，显著降低冷启动首屏恢复等待时间。"
+  ],
+  "fixes": [
+    "为 Web 登录 Cookie 补充匹配的 Expires 属性并在滑动续期或 Cookie 缺失时通过 /api/health 自动回写，避免部分 WebView 环境下会话 Cookie 提前失效或未落盘导致退出。",
+    "移除 cookie 恢复链路对 AbortSignal.timeout 的依赖，兼容旧版 Android System WebView；修复慢启动恢复页点击「返回公开首页」误清持久化登录态的缺陷。"
+  ],
+  "security": [
+    "严格保留 7 天会话有效期、HttpOnly / Secure / SameSite=Strict 与主动退出/撤销/改密即刻失效策略，不延长授权期限且不引入永久 Token。"
+  ]
+},
+{
   "version": "2026.12.06.1",
   "build": "2026-12-06-aeris-task32-audit",
   "date": "2026-12-06",

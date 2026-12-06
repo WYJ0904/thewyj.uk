@@ -6,6 +6,7 @@ import {
   jsonResponse,
 } from "./cloudflare-foundation.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
+import { isTask20AndroidClient, webDownloadCookieName, webDownloadSessionCookie } from "./task20-model.mjs";
 import { enrichAccountWithTask13 } from "./task13-service.mjs";
 import {
   TASK15_AI_MODEL,
@@ -95,12 +96,22 @@ function authenticationError(result, context) {
   return apiError(code, messages[code] || "账户不可用", result.status || 401, requestId(context));
 }
 
-async function execute(context, path, account, flags) {
+async function execute(context, path, account, flags, auth = null) {
   const db = context.env.WYJ_DB;
   if (path === "/api/health") {
     if (context.request.method.toUpperCase() === "POST") {
       const healthPayload = await readJson(context.request, ROUTES.get("POST /api/health").body);
       requireAllowedFields(healthPayload, new Set());
+    }
+    const headers = {};
+    if (auth?.token && !isTask20AndroidClient(context.request)) {
+      const cookiePrefix = `${webDownloadCookieName(context.request)}=`;
+      const hasWebCookie = (context.request.headers.get("Cookie") || "")
+        .split(";")
+        .some((entry) => entry.trim().startsWith(cookiePrefix));
+      if (auth.touched || !hasWebCookie) {
+        headers["Set-Cookie"] = webDownloadSessionCookie(context.request, auth.token);
+      }
     }
     return response({
       ok: true,
@@ -109,7 +120,7 @@ async function execute(context, path, account, flags) {
       build: TASK15_BUILD,
       account,
       cloud_only: true,
-    }, 200, context);
+    }, 200, context, headers);
   }
   if (path === "/api/tools/access") {
     const preferences = await listToolPreferences(db, account);
@@ -268,7 +279,7 @@ export async function handleTask15Request(context) {
         retryable: true, headers: { "Retry-After": String(rate.retryAfter || 60) },
       });
     }
-    return await execute(context, url.pathname, account, flags);
+    return await execute(context, url.pathname, account, flags, authenticated);
   } catch (error) {
     if (error instanceof Task15Error) {
       return apiError(error.code, error.message, error.status, requestId(context), { retryable: error.retryable });

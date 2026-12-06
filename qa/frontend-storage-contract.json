@@ -4,6 +4,7 @@
     { "family": "home-widget-preferences", "storage": "localStorage", "source": "js/core/home-widget-layout.js", "fragment": "aerisHomeWidgets:v1:" },
     { "family": "home-widget-profiles", "storage": "localStorage", "source": "js/core/home-widget-layout.js", "fragment": "aerisHomeWidgets:v2:" },
     { "family": "account-session", "storage": "localStorage", "source": "js/core/session.js", "fragment": "wyjAccountSession" },
+    { "family": "account-session-durable", "storage": "indexedDB", "source": "js/core/session.js", "fragment": "aeris-session-store-v1" },
     { "family": "account-cache", "storage": "localStorage", "source": "js/core/session.js", "fragment": "wyjAccountCache" },
     { "family": "legacy-session", "storage": "localStorage/sessionStorage", "source": "js/core/session.js", "fragment": "vocabSession" },
     { "family": "application-version", "storage": "localStorage", "source": "app.js", "fragment": "vocabAppVersion" },

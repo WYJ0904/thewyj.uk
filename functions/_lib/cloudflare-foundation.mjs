@@ -309,127 +309,101 @@ async function bindingHealth(env, flags) {
   if (flags.workersAi && !bindings.workers_ai) degraded.push("workers_ai_binding_missing");
 
   if (flags.deepHealthChecks && bindings.d1) {
-    try {
-      const row = await env.WYJ_DB.prepare(
-        "SELECT value FROM cloud_runtime_metadata WHERE key = ?1",
-      ).bind("schema_version").first();
-      if (String(row?.value || "") !== "1") degraded.push("d1_schema_not_ready");
-    } catch (error) {
-      degraded.push(`d1_${classifyCloudError(error)}`);
-    }
-    try {
-      const row = await env.WYJ_DB.prepare(
-        "SELECT value FROM task11_metadata WHERE key = ?1",
-      ).bind("schema_version").first();
-      task11.schema_version = String(row?.value || "");
-      task11.schema_ready = task11.schema_version === "1";
-      if (!task11.schema_ready && (flags.task11CloudReads || flags.task11CloudWrites)) {
-        degraded.push("task11_schema_not_ready");
+    const checkSchemaVersion = async (table, flagEnabled, reasonPrefix) => {
+      try {
+        const row = await env.WYJ_DB.prepare(
+          `SELECT value FROM ${table} WHERE key = ?1`,
+        ).bind("schema_version").first();
+        const version = String(row?.value || "");
+        const ready = version === "1";
+        if (!ready && flagEnabled) return { version, ready, degraded: `${reasonPrefix}_schema_not_ready` };
+        return { version, ready, degraded: "" };
+      } catch (error) {
+        return {
+          version: "",
+          ready: false,
+          degraded: flagEnabled ? `${reasonPrefix}_${classifyCloudError(error)}` : "",
+        };
       }
-    } catch (error) {
-      if (flags.task11CloudReads || flags.task11CloudWrites) {
-        degraded.push(`task11_${classifyCloudError(error)}`);
-      }
-    }
-    try {
-      const row = await env.WYJ_DB.prepare(
-        "SELECT value FROM task12_metadata WHERE key = ?1",
-      ).bind("schema_version").first();
-      task12.schema_version = String(row?.value || "");
-      task12.schema_ready = task12.schema_version === "1";
-      if (!task12.schema_ready && flags.task12CloudAccounts) degraded.push("task12_schema_not_ready");
-    } catch (error) {
-      if (flags.task12CloudAccounts) degraded.push(`task12_${classifyCloudError(error)}`);
-    }
-    try {
-      const row = await env.WYJ_DB.prepare(
-        "SELECT value FROM task13_metadata WHERE key = ?1",
-      ).bind("schema_version").first();
-      task13.schema_version = String(row?.value || "");
-      task13.schema_ready = task13.schema_version === "1";
-      if (!task13.schema_ready && (
-        flags.task13CloudReads || flags.task13CloudWrites || flags.task13PaymentPrimary
-      )) degraded.push("task13_schema_not_ready");
-    } catch (error) {
-      if (flags.task13CloudReads || flags.task13CloudWrites || flags.task13PaymentPrimary) {
-        degraded.push(`task13_${classifyCloudError(error)}`);
-      }
-    }
-    try {
-      const row = await env.WYJ_DB.prepare(
-        "SELECT value FROM task14_metadata WHERE key = ?1",
-      ).bind("schema_version").first();
-      task14.schema_version = String(row?.value || "");
-      task14.schema_ready = task14.schema_version === "1";
-      if (!task14.schema_ready && (
-        flags.task14CloudReads || flags.task14CloudWrites || flags.task14TemporaryPrimary
-      )) degraded.push("task14_schema_not_ready");
-    } catch (error) {
-      if (flags.task14CloudReads || flags.task14CloudWrites || flags.task14TemporaryPrimary) {
-        degraded.push(`task14_${classifyCloudError(error)}`);
-      }
-    }
-    try {
-      const row = await env.WYJ_DB.prepare(
-        "SELECT value FROM task15_metadata WHERE key = ?1",
-      ).bind("schema_version").first();
-      task15.schema_version = String(row?.value || "");
-      task15.schema_ready = task15.schema_version === "1";
-      if (!task15.schema_ready && flags.task15CloudOnly) degraded.push("task15_schema_not_ready");
-    } catch (error) {
-      if (flags.task15CloudOnly) degraded.push(`task15_${classifyCloudError(error)}`);
-    }
-    try {
-      const row = await env.WYJ_DB.prepare(
-        "SELECT value FROM task16_metadata WHERE key = ?1",
-      ).bind("schema_version").first();
-      task16.schema_version = String(row?.value || "");
-      task16.schema_ready = ['3', '4', '5'].includes(task16.schema_version) || (task16.schema_version === "1" &&
-        Number((await env.WYJ_DB.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type='table' AND name='task21_payment_effective_events'").first())?.n || 0) === 0);
-      if (!task16.schema_ready && (flags.task16CloudReads || flags.task16CloudWrites)) {
-        degraded.push("task16_schema_not_ready");
-      }
-    } catch (error) {
-      if (flags.task16CloudReads || flags.task16CloudWrites) {
-        degraded.push(`task16_${classifyCloudError(error)}`);
-      }
-    }
-    try {
-      const [metadata, owner] = await env.WYJ_DB.batch([
-        env.WYJ_DB.prepare("SELECT value FROM task18_metadata WHERE key = ?1").bind("schema_version"),
-        env.WYJ_DB.prepare("SELECT COUNT(*) AS count FROM task12_users WHERE role = 'super_admin' AND banned = 0 AND deleted = 0"),
-      ]);
-      task18.schema_version = String(metadata?.results?.[0]?.value || "");
-      task18.owner_count = Number(owner?.results?.[0]?.count || 0);
-      task18.schema_ready = task18.schema_version === "1" && task18.owner_count === 1;
-      if (!task18.schema_ready && flags.task18AdminMessages) degraded.push("task18_schema_not_ready");
-    } catch (error) {
-      if (flags.task18AdminMessages) degraded.push(`task18_${classifyCloudError(error)}`);
-    }
-    try {
-      const row = await env.WYJ_DB.prepare(
-        "SELECT value FROM task20_metadata WHERE key = ?1",
-      ).bind("schema_version").first();
-      task20.schema_version = String(row?.value || "");
-      task20.schema_ready = task20.schema_version === "1";
-      if (!task20.schema_ready && flags.task20AndroidApp) degraded.push("task20_schema_not_ready");
-    } catch (error) {
-      if (flags.task20AndroidApp) degraded.push(`task20_${classifyCloudError(error)}`);
-    }
-    try {
-      const row = await env.WYJ_DB.prepare(
-        "SELECT value FROM task22_metadata WHERE key = ?1",
-      ).bind("schema_version").first();
-      task22.schema_version = String(row?.value || "");
-      task22.schema_ready = task22.schema_version === "2";
-      if (!task22.schema_ready && (flags.task22TransferReads || flags.task22TransferWrites)) {
-        degraded.push("task22_schema_not_ready");
-      }
-    } catch (error) {
-      if (flags.task22TransferReads || flags.task22TransferWrites) {
-        degraded.push(`task22_${classifyCloudError(error)}`);
-      }
-    }
+    };
+    const [
+      d1Core,
+      r11,
+      r12,
+      r13,
+      r14,
+      r15,
+      r16,
+      r18,
+      r20,
+      r22,
+    ] = await Promise.all([
+      (async () => {
+        try {
+          const row = await env.WYJ_DB.prepare(
+            "SELECT value FROM cloud_runtime_metadata WHERE key = ?1",
+          ).bind("schema_version").first();
+          return String(row?.value || "") !== "1" ? "d1_schema_not_ready" : "";
+        } catch (error) {
+          return `d1_${classifyCloudError(error)}`;
+        }
+      })(),
+      checkSchemaVersion("task11_metadata", flags.task11CloudReads || flags.task11CloudWrites, "task11"),
+      checkSchemaVersion("task12_metadata", flags.task12CloudAccounts, "task12"),
+      checkSchemaVersion("task13_metadata", flags.task13CloudReads || flags.task13CloudWrites || flags.task13PaymentPrimary, "task13"),
+      checkSchemaVersion("task14_metadata", flags.task14CloudReads || flags.task14CloudWrites || flags.task14TemporaryPrimary, "task14"),
+      checkSchemaVersion("task15_metadata", flags.task15CloudOnly, "task15"),
+      (async () => {
+        try {
+          const row = await env.WYJ_DB.prepare(
+            "SELECT value FROM task16_metadata WHERE key = ?1",
+          ).bind("schema_version").first();
+          const version = String(row?.value || "");
+          const ready = ['3', '4', '5'].includes(version) || (version === "1" &&
+            Number((await env.WYJ_DB.prepare("SELECT COUNT(*) n FROM sqlite_master WHERE type='table' AND name='task21_payment_effective_events'").first())?.n || 0) === 0);
+          return { version, ready, degraded: !ready && (flags.task16CloudReads || flags.task16CloudWrites) ? "task16_schema_not_ready" : "" };
+        } catch (error) {
+          return { version: "", ready: false, degraded: (flags.task16CloudReads || flags.task16CloudWrites) ? `task16_${classifyCloudError(error)}` : "" };
+        }
+      })(),
+      (async () => {
+        try {
+          const [metadata, owner] = await env.WYJ_DB.batch([
+            env.WYJ_DB.prepare("SELECT value FROM task18_metadata WHERE key = ?1").bind("schema_version"),
+            env.WYJ_DB.prepare("SELECT COUNT(*) AS count FROM task12_users WHERE role = 'super_admin' AND banned = 0 AND deleted = 0"),
+          ]);
+          const version = String(metadata?.results?.[0]?.value || "");
+          const ownerCount = Number(owner?.results?.[0]?.count || 0);
+          const ready = version === "1" && ownerCount === 1;
+          return { version, ownerCount, ready, degraded: !ready && flags.task18AdminMessages ? "task18_schema_not_ready" : "" };
+        } catch (error) {
+          return { version: "", ownerCount: 0, ready: false, degraded: flags.task18AdminMessages ? `task18_${classifyCloudError(error)}` : "" };
+        }
+      })(),
+      checkSchemaVersion("task20_metadata", flags.task20AndroidApp, "task20"),
+      (async () => {
+        try {
+          const row = await env.WYJ_DB.prepare(
+            "SELECT value FROM task22_metadata WHERE key = ?1",
+          ).bind("schema_version").first();
+          const version = String(row?.value || "");
+          const ready = version === "2";
+          return { version, ready, degraded: !ready && (flags.task22TransferReads || flags.task22TransferWrites) ? "task22_schema_not_ready" : "" };
+        } catch (error) {
+          return { version: "", ready: false, degraded: (flags.task22TransferReads || flags.task22TransferWrites) ? `task22_${classifyCloudError(error)}` : "" };
+        }
+      })(),
+    ]);
+    if (d1Core) degraded.push(d1Core);
+    task11.schema_version = r11.version; task11.schema_ready = r11.ready; if (r11.degraded) degraded.push(r11.degraded);
+    task12.schema_version = r12.version; task12.schema_ready = r12.ready; if (r12.degraded) degraded.push(r12.degraded);
+    task13.schema_version = r13.version; task13.schema_ready = r13.ready; if (r13.degraded) degraded.push(r13.degraded);
+    task14.schema_version = r14.version; task14.schema_ready = r14.ready; if (r14.degraded) degraded.push(r14.degraded);
+    task15.schema_version = r15.version; task15.schema_ready = r15.ready; if (r15.degraded) degraded.push(r15.degraded);
+    task16.schema_version = r16.version; task16.schema_ready = r16.ready; if (r16.degraded) degraded.push(r16.degraded);
+    task18.schema_version = r18.version; task18.owner_count = r18.ownerCount; task18.schema_ready = r18.ready; if (r18.degraded) degraded.push(r18.degraded);
+    task20.schema_version = r20.version; task20.schema_ready = r20.ready; if (r20.degraded) degraded.push(r20.degraded);
+    task22.schema_version = r22.version; task22.schema_ready = r22.ready; if (r22.degraded) degraded.push(r22.degraded);
   }
   if (flags.task12CloudAccounts && !task12.password_pepper_configured) {
     degraded.push("task12_password_pepper_not_configured");

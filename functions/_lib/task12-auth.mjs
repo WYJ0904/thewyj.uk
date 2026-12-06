@@ -46,7 +46,7 @@ export async function resolveTask12Account(context, options = {}) {
     })) {
       return { authenticated: false, status: 428, code: 'policy_consent_required' };
     }
-    return { authenticated: true, account: state.account, token };
+    return { authenticated: true, account: state.account, token, touched: Boolean(state.touched) };
   }
   if (!await ensureTask12Schema(db)) {
     throw new Task12Error("云端账户数据结构尚未就绪", 503, "task12_schema_not_ready", true);
@@ -57,5 +57,5 @@ export async function resolveTask12Account(context, options = {}) {
   if (path !== '/api/policies/accept' && await policyReacceptRequired(db, state.account.id)) {
     return {authenticated:false,status:428,code:'policy_consent_required'};
   }
-  return { authenticated: true, account: state.account, token };
+  return { authenticated: true, account: state.account, token, touched: Boolean(state.touched) };
 }
