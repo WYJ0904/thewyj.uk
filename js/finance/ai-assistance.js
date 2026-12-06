@@ -1,5 +1,5 @@
-import {currencyDigits,moneyText,SUPPORTED_CURRENCIES} from './money.js?release=20261206-aeris-p0login';
-import {formatFinanceMoney} from './format.js?release=20261206-aeris-p0login';
+import {currencyDigits,moneyText,SUPPORTED_CURRENCIES} from './money.js?release=20261206-aeris-v63ui';
+import {formatFinanceMoney} from './format.js?release=20261206-aeris-v63ui';
 
 const ROLES=['actual_paid','actual_received','original','discount','balance','fee','refund','unknown'];
 const CATEGORIES=['food','transport','shopping','housing','health','education','entertainment','income','transfer','refund','other'];

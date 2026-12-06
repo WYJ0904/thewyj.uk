@@ -3886,11 +3886,12 @@
     canvasNodeOffsets = ui.nodeOffsets;
     const beforeSnapshot = JSON.stringify(workflows);
     renderAll({ fitView: false });
-    await loadCloudWorkflows();
-    if (!pointerDragState && JSON.stringify(workflows) !== beforeSnapshot) {
-      // Preserve active editor/inspector/typing/drag state unless cloud sync changed workflow data.
-      renderAll({ fitView: false });
-    }
+    void loadCloudWorkflows().then(() => {
+      if (!byId("workflowWorkspace")?.classList.contains("hidden") && !pointerDragState && JSON.stringify(workflows) !== beforeSnapshot) {
+        // Preserve active editor/inspector/typing/drag state unless cloud sync changed workflow data.
+        renderAll({ fitView: false });
+      }
+    }).catch(() => {});
   }
 
   function hide(options = {}) {

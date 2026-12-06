@@ -1,4 +1,4 @@
-import { currencyDigits, moneyText, SUPPORTED_CURRENCIES } from './money.js?release=20261206-aeris-p0login';
+import { currencyDigits, moneyText, SUPPORTED_CURRENCIES } from './money.js?release=20261206-aeris-v63ui';
 const moneyFormatters = new Map();
 export function formatFinanceMoney(minor, currency) {
   try {

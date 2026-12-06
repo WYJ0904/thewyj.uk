@@ -9,7 +9,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261206-aeris-p0login";
+} from "./js/tools/catalog.js?release=20261206-aeris-v63ui";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -25,9 +25,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261206-aeris-p0login";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261206-aeris-p0login";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261206-aeris-p0login";
+} from "./js/tools/random.js?release=20261206-aeris-v63ui";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261206-aeris-v63ui";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261206-aeris-v63ui";
 import {
   csvString,
   decodeLocalText,
@@ -36,17 +36,17 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261206-aeris-p0login";
+} from "./js/tools/file.js?release=20261206-aeris-v63ui";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261206-aeris-p0login";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261206-aeris-p0login";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261206-aeris-p0login";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeris-p0login";
+} from "./js/tools/image.js?release=20261206-aeris-v63ui";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261206-aeris-v63ui";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261206-aeris-v63ui";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeris-v63ui";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();
@@ -1452,12 +1452,31 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
 
   async function show(path = "/tools", options = {}) {
     const revision = ++viewRevision;
-    const access = options.access || (options.offline ? null : await bridge.apiGet("/api/tools/access"));
+    const cachedAccount = bridge.account?.() || {};
+    const localAllowed = Boolean(
+      cachedAccount.is_admin
+      || cachedAccount.role === "super_admin"
+      || (Array.isArray(cachedAccount.entitlements) && cachedAccount.entitlements.includes("tools_access")),
+    );
+    const shouldVerifyBackground = !options.access && !options.offline && localAllowed;
+    const access = options.access || (options.offline || shouldVerifyBackground ? null : await bridge.apiGet("/api/tools/access"));
     if (revision !== viewRevision) return;
-    const account = access?.account || bridge.account?.() || {};
-    const summary = account.membership_summary || {};
-    const membershipText = summary.permanent ? `${summary.name} · 永久有效` : `${summary.name || "工具箱会员"}${summary.expires_at ? ` · 到期 ${bridge.formatDate(summary.expires_at)}` : ""}`;
-    byId("toolsMembershipStatus").textContent = options.offline ? `${membershipText} · 离线本地模式` : membershipText;
+    const applyMembershipStatus = (resolvedAccount) => {
+      const targetAccount = resolvedAccount || bridge.account?.() || {};
+      const summary = targetAccount.membership_summary || {};
+      const membershipText = summary.permanent
+        ? `${summary.name} · 永久有效`
+        : `${summary.name || "工具箱会员"}${summary.expires_at ? ` · 到期 ${bridge.formatDate(summary.expires_at)}` : ""}`;
+      const statusEl = byId("toolsMembershipStatus");
+      if (statusEl) statusEl.textContent = options.offline ? `${membershipText} · 离线本地模式` : membershipText;
+    };
+    applyMembershipStatus(access?.account || cachedAccount);
+    if (shouldVerifyBackground) {
+      void bridge.apiGet("/api/tools/access").then((remoteAccess) => {
+        if (revision !== viewRevision) return;
+        if (remoteAccess?.account) applyMembershipStatus(remoteAccess.account);
+      }).catch(() => {});
+    }
     byId("toolsPanel").classList.remove("hidden");
     byId("toolsPanel").setAttribute("aria-hidden", "false");
     window.WYJWorkflows?.setAccess?.(options);
@@ -2529,10 +2548,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261206-aeri
       <div class="temporary-split-grid">
         <div class="temporary-card temporary-room-setup">
           <div class="tool-pane-head"><span>创建或进入私密房间</span><small>自动轮询同步</small></div>
-          ${temporaryCommonFields(60)}<label><span>\u6700\u5927\u6d88\u606f\u6570</span><input id="roomMaxMessages" data-config="maxMessages" type="number" min="1" max="200" value="50" /></label>
+          <div class="temp-room-setup-fields">${temporaryCommonFields(60)}<div class="tool-options temp-room-limit-row"><label><span>\u6700\u5927\u6d88\u606f\u6570</span><input id="roomMaxMessages" data-config="maxMessages" type="number" min="1" max="200" value="50" /></label></div></div>
           <div class="tool-command-row"><button class="primary" id="createTempBtn" type="button">\u521b\u5efa\u79c1\u5bc6\u623f\u95f4</button></div>
           <div class="temporary-result" id="temporaryResult"><span class="temporary-result-empty">创建后可复制房间链接或直接自动进入</span></div>
-          <hr class="temporary-divider" />
+          <div class="temp-room-section-rule"><span>加入已有房间</span></div>
           <div class="tool-options"><label><span>\u623f\u95f4 ID</span><input id="roomId" autocomplete="off" /></label><label><span>\u623f\u95f4\u5bc6\u7801</span><input id="roomPassword" type="password" autocomplete="off" /></label></div>
           <div class="tool-command-row"><button class="button-secondary" id="openRoomBtn" type="button">\u6253\u5f00\u5e76\u81ea\u52a8\u540c\u6b65</button></div>
         </div>

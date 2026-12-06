@@ -1,12 +1,12 @@
-import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261206-aeris-p0login";
-import { queueNativeBridgeNavigation } from "../core/session.js?release=20261206-aeris-p0login";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261206-aeris-p0login";
-import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261206-aeris-p0login";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261206-aeris-p0login";
-import { formatFinanceMoney } from "./format.js?release=20261206-aeris-p0login";
-import { createParkedRows } from "../core/parked-rows.js?release=20261206-aeris-p0login";
-import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261206-aeris-p0login";
-export { formatFinanceMoney } from "./format.js?release=20261206-aeris-p0login";
+import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261206-aeris-v63ui";
+import { queueNativeBridgeNavigation } from "../core/session.js?release=20261206-aeris-v63ui";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261206-aeris-v63ui";
+import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261206-aeris-v63ui";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261206-aeris-v63ui";
+import { formatFinanceMoney } from "./format.js?release=20261206-aeris-v63ui";
+import { createParkedRows } from "../core/parked-rows.js?release=20261206-aeris-v63ui";
+import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261206-aeris-v63ui";
+export { formatFinanceMoney } from "./format.js?release=20261206-aeris-v63ui";
 // Authorization holds/releases are lifecycle controls, never real spending.
 const AUTHORIZATION_CONTROL_STATES = new Set(["pending_authorization", "authorization_release", "authorization_expired"]);
 const AUTHORIZATION_CONTROL_DIRECTIONS = new Set(["authorization_release", "authorization_expired"]);
@@ -2209,7 +2209,8 @@ export function createFinanceController({
     renderAll();
     void fetchCurrencyPreferences();
     void loadReferences();
-    await syncNow();
+    // Keep cold start / route entry responsive by revealing cached local ledger immediately while syncing in background.
+    void syncNow().catch(() => {});
     return true;
   }
 
