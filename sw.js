@@ -116,7 +116,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/capabilities.js?release=20261206-aeris-p0login": "01a07b545f76a18aa05b1c98589b093f0c4a30597d4acd5a7efc5c9ec1ef2b56",
   "/js/core/config.js?release=20261206-aeris-p0login": "aed300ef00dc916d0f0aaf4c6ec5f2b2ea27e9236fea731a8d83e9820c7a0da8",
   "/js/core/router.js?release=20261206-aeris-p0login": "40389e4002b4011fec70ce34a2e514505c4329cc3167f167077647c44b1f1300",
-  "/js/core/session.js?release=20261206-aeris-p0login": "67350fa55188713598cde9a18684921e11d4f673f35304464aea3a61958db92a",
+  "/js/core/session.js?release=20261206-aeris-p0login": "931e3e07699e1a59d0a13c40ad70585bdd65baf99ee52c6b84ea00a553711525",
   "/js/core/storage.js?release=20261206-aeris-p0login": "6dc0175f5f17ad2dc4ff7cb73065b8840062b51f80ffaf32151df059e5cb1200",
   "/js/core/ui.js?release=20261206-aeris-p0login": "0bd27638f9555da889732ae85ff0c47ed531714b278ef459e33e6ad66b1c1557",
   "/js/core/design-system.js?release=20261206-aeris-p0login": "0c9ea4a5c218ed40fb19fc5fc717c4bc3885c12df6f5ed9cba4c9e433b9dbd5a",
@@ -181,7 +181,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/account/password-policy.js?release=20261206-aeris-p0login": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
   "/js/account/password-fields.js?release=20261206-aeris-p0login": "c7370ea0f3ac28effdb8263d967c1333c111019be0dd4deffc499028999f88ce"
 });
-const PUBLICATION_HASH = "8023280d73c3a31c9877f7413971da2c0676d614a290fb0a8f5d3b2baf274c16";
+const PUBLICATION_HASH = "f64b502d93ad2129061ea2dd855a321b65c79b3a1124e7ec779268c283c9dc87";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

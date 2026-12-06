@@ -267,8 +267,14 @@ export async function readCookieAccountSession(signalOrOptions) {
       credentials: "same-origin", cache: "no-store", redirect: "error",
       signal: controller ? controller.signal : suppliedSignal,
     });
-    if ([401, 403, 404, 428].includes(response.status)) return "";
-    if (!response.ok) throw new Error("账户会话暂时无法验证");
+    if ([401, 403, 404, 428].includes(response.status)) {
+      await Promise.resolve(response.arrayBuffer?.()).catch(() => {});
+      return "";
+    }
+    if (!response.ok) {
+      await Promise.resolve(response.body?.cancel?.()).catch(() => {});
+      throw new Error("账户会话暂时无法验证");
+    }
     const { account_context: context } = await response.json();
     if (typeof context !== "string" || !/^[a-f0-9]{64}$/u.test(context)) {
       throw new Error("账户会话校验失败");
