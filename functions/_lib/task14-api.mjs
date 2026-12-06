@@ -9,6 +9,7 @@ import {
 import { SecureFileError, readFileJson } from './secure-file-policy.mjs';
 import { authorizeFileMaintenance } from './secure-file-maintenance.mjs';
 import { resolveTask12Account } from "./task12-auth.mjs";
+import { extractIdempotencyKey } from "./task33-idempotency.mjs";
 import { recordMeteredUsage } from "./task32-service.mjs";
 import { importTask14Batch, rollbackTask14Import, task14ImportStatus } from "./task14-import.mjs";
 import {
@@ -176,14 +177,19 @@ async function executeRoute(context, descriptor, account, flags) {
     return response({ ok: true, file }, 201, context);
   }
   const payload = await readJson(context.request, descriptor.body);
+  const idempotencyKey = extractIdempotencyKey(
+    context.request,
+    (message, status, code, retryable) => new Task14Error(message, status, code, retryable),
+  );
   if (path === "/api/temporary/text" || path === "/api/temporary/qr") {
     requireAllowedFields(payload, new Set(["content", "kind", "password", "minutes", "max_views", "destroy_after_read"]));
-    const share = await createTextShare(db, account, env, payload, path.endsWith("/qr") ? "qr" : "text");
-    return response({ ok: true, share }, 201, context);
+    const share = await createTextShare(db, account, env, payload, path.endsWith("/qr") ? "qr" : "text", { idempotencyKey });
+    return response({ ok: true, share }, share?.idempotent_replay ? 200 : 201, context);
   }
   if (path === "/api/temporary/clipboard") {
     requireAllowedFields(payload, new Set(["content", "minutes", "destroy_after_read"]));
-    return response({ ok: true, clipboard: await createClipboard(db, account, env, payload) }, 201, context);
+    const clipboard = await createClipboard(db, account, env, payload, { idempotencyKey });
+    return response({ ok: true, clipboard }, clipboard?.idempotent_replay ? 200 : 201, context);
   }
   if (path === "/api/temporary/room") {
     requireAllowedFields(payload, new Set(["password", "minutes", "max_messages"]));
@@ -219,7 +225,8 @@ async function executeRoute(context, descriptor, account, flags) {
   }
   if (path === "/api/share/room/post") {
     requireAllowedFields(payload, new Set(["id", "password", "author", "message"]));
-    return response({ ok: true, room: await postRoomMessage(db, storage, env, payload) }, 201, context);
+    const room = await postRoomMessage(db, storage, env, payload, { idempotencyKey });
+    return response({ ok: true, room }, room?.idempotent_replay ? 200 : 201, context);
   }
   if (path === "/api/share/file/authorize") {
     requireAllowedFields(payload, new Set(["id", "password"]));

@@ -19,6 +19,7 @@ import {
   validateTelemetryInput,
 } from "./task11-model.mjs";
 import { isAdminAccount } from "./task12-model.mjs";
+import { executeIdempotent } from "./task33-idempotency.mjs";
 
 const FEEDBACK_TYPES = new Set([
   "feature_suggestion", "tool_error", "page_issue",
@@ -94,31 +95,47 @@ async function feedbackRow(db, feedbackId, userId = "") {
   `, [feedbackId, userId]);
 }
 
-export async function createFeedback(db, account, payload) {
+export async function createFeedback(db, account, payload, { idempotencyKey = "" } = {}) {
   const values = validateFeedbackInput(payload);
-  const id = crypto.randomUUID();
-  const now = nowIso();
-  await requireDatabase(db).prepare(`
-    INSERT INTO task11_feedback_items (
-      id, user_id, username, feedback_type, title, content,
-      route, tool_id, app_version, browser_info, error_code,
-      status, created_at, updated_at
-    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'pending', ?12, ?12)
-  `).bind(
-    id,
-    String(account.id),
-    String(account.username || ""),
-    values.feedback_type,
-    values.title,
-    values.content,
-    values.route,
-    values.tool_id,
-    values.app_version,
-    values.browser_info,
-    values.error_code,
-    now,
-  ).run();
-  return feedbackPayload(await feedbackRow(db, id, String(account.id)));
+  const execute = async () => {
+    const id = crypto.randomUUID();
+    const now = nowIso();
+    await requireDatabase(db).prepare(`
+      INSERT INTO task11_feedback_items (
+        id, user_id, username, feedback_type, title, content,
+        route, tool_id, app_version, browser_info, error_code,
+        status, created_at, updated_at
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'pending', ?12, ?12)
+    `).bind(
+      id,
+      String(account.id),
+      String(account.username || ""),
+      values.feedback_type,
+      values.title,
+      values.content,
+      values.route,
+      values.tool_id,
+      values.app_version,
+      values.browser_info,
+      values.error_code,
+      now,
+    ).run();
+    return feedbackPayload(await feedbackRow(db, id, String(account.id)));
+  };
+  if (!idempotencyKey) return { feedback: await execute(), status: 201, replayed: false };
+  const result = await executeIdempotent({
+    db: requireDatabase(db),
+    scope: "feedback_submit",
+    ownerKey: String(account.id),
+    idempotencyKey,
+    payload: values,
+    createError: (message, status, code, retryable) => new Task11Error(message, status, code, retryable),
+    statusCode: 201,
+    run: execute,
+  });
+  const feedback = { ...result.body };
+  delete feedback.idempotent_replay;
+  return { feedback, status: result.status, replayed: result.replayed };
 }
 
 export async function listOwnFeedback(db, account, limit = 100) {

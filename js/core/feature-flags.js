@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from "./motion.js?release=20261206-aeris-v63ui";
+import { setControlFeedbackState } from "./motion.js?release=20261206-aeris-task33";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
 

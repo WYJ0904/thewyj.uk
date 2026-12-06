@@ -12,28 +12,28 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Aeris" />
     <meta property="og:url" content="https://thewyj.uk/" />
-    <meta property="og:image" content="https://thewyj.uk/assets/brand/aeris-og.png?release=20261206-aeris-v63ui" />
+    <meta property="og:image" content="https://thewyj.uk/assets/brand/aeris-og.png?release=20261206-aeris-task33" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Aeris: 学习、工具、账本与文件" />
     <meta name="twitter:description" content="继续语言学习，处理文本与文件，管理账本和传输。" />
     <meta name="application-name" content="Aeris" />
     <meta name="apple-mobile-web-app-title" content="Aeris" />
-    <link rel="icon" href="/favicon.ico?release=20261206-aeris-v63ui" sizes="any" />
-    <link rel="icon" href="/assets/brand/favicon-32.png?release=20261206-aeris-v63ui" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?release=20261206-aeris-v63ui" />
-    <link rel="manifest" href="/manifest.webmanifest?release=20261206-aeris-v63ui" />
-    <link rel="stylesheet" href="/styles.css?release=20261206-aeris-v63ui" />
-    <link rel="stylesheet" href="/product-ui.css?release=20261206-aeris-v63ui" />
-    <link rel="stylesheet" href="/design-system.css?release=20261206-aeris-v63ui" />
-    <link rel="stylesheet" href="/public-experience.css?release=20261206-aeris-v63ui" />
-    <link rel="stylesheet" href="/workspace-experience.css?release=20261206-aeris-v63ui" />
-    <link rel="stylesheet" href="/spatial-experience.css?release=20261206-aeris-v63ui" />
+    <link rel="icon" href="/favicon.ico?release=20261206-aeris-task33" sizes="any" />
+    <link rel="icon" href="/assets/brand/favicon-32.png?release=20261206-aeris-task33" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?release=20261206-aeris-task33" />
+    <link rel="manifest" href="/manifest.webmanifest?release=20261206-aeris-task33" />
+    <link rel="stylesheet" href="/styles.css?release=20261206-aeris-task33" />
+    <link rel="stylesheet" href="/product-ui.css?release=20261206-aeris-task33" />
+    <link rel="stylesheet" href="/design-system.css?release=20261206-aeris-task33" />
+    <link rel="stylesheet" href="/public-experience.css?release=20261206-aeris-task33" />
+    <link rel="stylesheet" href="/workspace-experience.css?release=20261206-aeris-task33" />
+    <link rel="stylesheet" href="/spatial-experience.css?release=20261206-aeris-task33" />
   </head>
   <body>
     <a class="skip-link" id="skipToContent" href="#pageContent">跳转到主要内容</a>
     <div class="entry-screen" id="entryScreen" role="status" aria-label="正在打开 Aeris" aria-hidden="false">
       <div class="entry-content" id="splashMedia">
-        <img class="entry-logo" id="splashImage" src="/icon-192.png?release=20261206-aeris-v63ui" width="192" height="192" alt="" />
+        <img class="entry-logo" id="splashImage" src="/icon-192.png?release=20261206-aeris-task33" width="192" height="192" alt="" />
         <strong>Aeris</strong>
         <span class="entry-progress" aria-hidden="true"></span>
       </div>
@@ -42,7 +42,7 @@
     <main class="app-shell app-shell-pending" id="appShell" aria-hidden="true">
       <section class="session-recovery hidden" id="sessionRecovery" data-recovery-state="loading" aria-hidden="true" aria-labelledby="sessionRecoveryTitle">
         <div class="session-recovery-card">
-          <img class="session-recovery-logo" src="/icon-192.png?release=20261206-aeris-v63ui" width="192" height="192" alt="" />
+          <img class="session-recovery-logo" src="/icon-192.png?release=20261206-aeris-task33" width="192" height="192" alt="" />
           <h1 id="sessionRecoveryTitle">Aeris</h1>
           <span class="session-recovery-bar" aria-hidden="true"></span>
           <p id="sessionRecoveryMessage" role="status">正在打开你的页面…</p>
@@ -58,10 +58,14 @@
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
           </button>
           <a class="site-brand" href="/" data-site-nav="home" aria-label="Aeris 首页">
-            <img src="/icon-192.png?release=20261206-aeris-v63ui" width="24" height="24" alt="" />
+            <img src="/icon-192.png?release=20261206-aeris-task33" width="24" height="24" alt="" />
             <span class="site-brand-copy"><strong>Aeris</strong><small class="sr-only" id="siteVersionLabel">v2026.09.12.5</small></span>
           </a>
           <div class="site-nav-spacer" aria-hidden="true"></div>
+          <button class="offline-sync-pill button-ghost hidden" id="offlineSyncStatusPill" type="button" hidden aria-label="查看离线与同步状态" title="离线与待同步状态">
+            <span class="offline-sync-dot" aria-hidden="true"></span>
+            <span class="offline-sync-pill-label" id="offlineSyncStatusLabel">已同步</span>
+          </button>
           <button class="home-search button-ghost task27-bell hidden" id="notificationBellBtn" type="button" aria-label="个人通知，无未读消息" title="个人通知"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span id="notificationUnreadCount" class="task27-unread hidden" aria-live="polite"></span></button>
           <button class="home-search button-ghost" id="homeSearchBtn" type="button" aria-label="搜索工具与命令 (Ctrl K)" title="搜索或命令 (Ctrl K)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button>
           <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="外观：跟随系统" title="外观：跟随系统">
@@ -84,7 +88,7 @@
         <aside class="v3-sidebar" id="v3Sidebar" data-collapsed="false" aria-label="工作空间导航">
           <div class="v3-sidebar-header">
             <a class="v3-sidebar-brand" href="/" data-v3-nav="home" aria-label="Aeris 首页">
-              <img src="/icon-192.png?release=20261206-aeris-v63ui" width="24" height="24" alt="" />
+              <img src="/icon-192.png?release=20261206-aeris-task33" width="24" height="24" alt="" />
               <span class="v3-sidebar-brand-text">Aeris</span>
             </a>
             <button class="v3-sidebar-collapse-btn" id="sidebarCollapseBtn" type="button" aria-expanded="true" aria-controls="v3Sidebar" aria-label="折叠侧边栏" title="折叠侧边栏" data-v3-tooltip="展开或折叠侧边栏">
@@ -982,7 +986,7 @@
       </div>
       <section class="project-picker hidden" id="projectPicker" aria-labelledby="projectPickerTitle">
         <header class="project-brand">
-          <img src="/icon-192.png?release=20261206-aeris-v63ui" width="192" height="192" alt="Aeris Logo" />
+          <img src="/icon-192.png?release=20261206-aeris-task33" width="192" height="192" alt="Aeris Logo" />
           <div><h1 id="projectPickerTitle">选择语言测试</h1><p class="meta-line project-picker-lead">选择语言进入词表、沉浸答题与错题复习</p></div>
         </header>
         <div class="project-grid" role="group" aria-label="选择项目">
@@ -1007,7 +1011,7 @@
       <section class="project-app hidden" id="projectApp" aria-hidden="true">
         <header class="topbar hidden" id="topbar">
           <div class="brand">
-            <img class="brand-icon" src="/icon-192.png?release=20261206-aeris-v63ui" width="192" height="192" alt="" />
+            <img class="brand-icon" src="/icon-192.png?release=20261206-aeris-task33" width="192" height="192" alt="" />
             <div>
               <h1>语言学习</h1>
               <p id="modelLabel" aria-live="polite">检测中</p>
@@ -1037,7 +1041,7 @@
               <span>返回首页</span>
             </a>
           </div>
-          <img class="auth-logo" src="/assets/brand/aeris-lockup.png?release=20261206-aeris-v63ui" width="320" height="320" alt="Aeris" />
+          <img class="auth-logo" src="/assets/brand/aeris-lockup.png?release=20261206-aeris-task33" width="320" height="320" alt="Aeris" />
           <h1 id="authTitle">账户登录</h1>
           <p class="auth-subtitle" id="authSubtitle">使用 Aeris 账户同步词汇进度、账本记录与传输文件。</p>
           <div class="auth-tabs" role="tablist" aria-label="账户入口" data-indicator-style="pill">
@@ -2239,6 +2243,18 @@
               <p class="meta-line" id="learningSyncDetail" aria-live="polite">本地修改会在联网后自动同步。</p>
             </div>
           </section>
+
+          <section class="account-group account-sync-section" id="accountOfflineRecoverySection" aria-labelledby="accountOfflineRecoveryTitle">
+            <div class="account-sync-section-head">
+              <h2 class="account-section-subtitle" id="accountOfflineRecoveryTitle">全站离线草稿与待提交队列</h2>
+              <span class="status-badge" id="accountOfflineQueueBadge">0 项待同步</span>
+            </div>
+            <p class="meta-line" id="accountOfflineQueueSummary">未提交草稿仅保留在本机，已提交操作会在联网后按序恢复。</p>
+            <div class="action-row compact">
+              <button class="button-secondary" id="accountOpenOfflineQueueBtn" type="button">查看恢复与草稿详情</button>
+              <button class="button-ghost" id="accountRetryOfflineQueueBtn" type="button">立即恢复同步</button>
+            </div>
+          </section>
         </section>
         <p class="error" id="accountMessage" aria-live="polite"></p>
       </div>
@@ -2467,6 +2483,47 @@
       </section>
     </div>
 
+    <div class="modal-layer hidden" id="offlineRecoveryModal" aria-hidden="true">
+      <section class="modal-panel offline-recovery-panel" role="dialog" aria-modal="true" aria-labelledby="offlineRecoveryTitle">
+        <button class="modal-close" data-close-modal="offlineRecoveryModal" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <header class="offline-recovery-header">
+          <div>
+            <h2 id="offlineRecoveryTitle">离线保存与同步恢复</h2>
+            <p class="meta-line" id="offlineRecoverySubtitle" aria-live="polite">正在检查连接与待提交状态…</p>
+          </div>
+          <span class="offline-state-pill" id="offlineRecoveryNetworkBadge">在线</span>
+        </header>
+        <div class="action-row compact offline-recovery-actions">
+          <button class="primary" id="offlineSyncRetryAllBtn" type="button">立即全部同步</button>
+          <button class="button-ghost" id="offlineSyncClearDoneBtn" type="button">清除已完成记录</button>
+        </div>
+        <section class="offline-recovery-group" aria-labelledby="offlineOutboxHeading">
+          <div class="offline-recovery-group-head">
+            <h3 id="offlineOutboxHeading">待提交与同步队列</h3>
+            <small id="offlineOutboxCountMeta">0 项</small>
+          </div>
+          <div class="offline-recovery-list" id="offlineOutboxList" role="status" aria-live="polite">
+            <p class="dashboard-empty">当前没有待提交的离线操作。</p>
+          </div>
+        </section>
+        <section class="offline-recovery-group" aria-labelledby="offlineModulesHeading">
+          <div class="offline-recovery-group-head">
+            <h3 id="offlineModulesHeading">专项模块同步状态</h3>
+          </div>
+          <dl class="offline-module-grid" id="offlineModuleGrid"></dl>
+        </section>
+        <section class="offline-recovery-group" aria-labelledby="offlineDraftsHeading">
+          <div class="offline-recovery-group-head">
+            <h3 id="offlineDraftsHeading">本机未提交草稿</h3>
+            <small>仅保存本机，不会自动提交</small>
+          </div>
+          <div class="offline-recovery-list" id="offlineDraftsList">
+            <p class="dashboard-empty">当前没有未提交草稿。</p>
+          </div>
+        </section>
+      </section>
+    </div>
+
     <div class="modal-layer hidden" id="feedbackModal" aria-hidden="true">
       <section class="modal-panel feedback-panel" role="dialog" aria-modal="true" aria-labelledby="feedbackTitle">
         <button class="modal-close" data-close-modal="feedbackModal" type="button" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -2477,6 +2534,10 @@
           <button id="feedbackVotingTab" type="button" data-feedback-view="feedbackVotingView" role="tab" aria-controls="feedbackVotingView" aria-selected="false">功能投票</button>
         </div>
         <section class="feedback-view active" id="feedbackSubmitView" role="tabpanel" aria-labelledby="feedbackSubmitTab">
+          <div class="offline-draft-bar hidden" id="feedbackDraftBar" role="status" aria-live="polite">
+            <span id="feedbackDraftText">已从本机恢复未提交草稿（不会自动上传）</span>
+            <button class="button-ghost" id="clearFeedbackDraftBtn" type="button">清空草稿</button>
+          </div>
           <form class="stack-form feedback-form" id="feedbackForm">
             <div class="feedback-field-grid">
               <label class="field-label"><span>反馈类型</span><select id="feedbackType" required><option value="feature_suggestion">功能建议</option><option value="tool_error">工具报错</option><option value="page_issue">页面问题</option><option value="account_issue">账户问题</option><option value="new_tool">新工具建议</option><option value="other">其他反馈</option></select></label>
@@ -2520,8 +2581,8 @@
     </template>
 
     <script src="/vendor/qrcode.js?v=2.0.4"></script>
-    <script src="/changelog.js?release=20261206-aeris-v63ui"></script>
-    <script src="/learning-sync.js?release=20261206-aeris-v63ui"></script>
-    <script type="module" src="/app.js?release=20261206-aeris-v63ui"></script>
+    <script src="/changelog.js?release=20261206-aeris-task33"></script>
+    <script src="/learning-sync.js?release=20261206-aeris-task33"></script>
+    <script type="module" src="/app.js?release=20261206-aeris-task33"></script>
   </body>
 </html>

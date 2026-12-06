@@ -291,6 +291,9 @@ jobs:
             node --check local-backend/test_tools_browser.mjs
             node --check local-backend/test_task31_observability_js.mjs
             node --check local-backend/test_task31_browser_e2e_js.mjs
+            node --check functions/_lib/task33-idempotency.mjs
+            node --check local-backend/test_task33_offline_recovery_js.mjs
+            node --check qa/task33/offline-recovery-browser.mjs
             node --check local-backend/test_i05_workspace_shell.mjs
             node --check local-backend/test_i06_module_experience.mjs
             node --check local-backend/test_module_graph_js.mjs
@@ -517,6 +520,11 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_task31_observability_js.mjs 2>&1 | tee artifacts/task31-observability.log
+
+      - name: Test Task 33 offline recovery, drafts, outbox and D1 idempotency
+        run: |
+          set -euo pipefail
+          node local-backend/test_task33_offline_recovery_js.mjs 2>&1 | tee artifacts/task33-offline-recovery.log
 
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |

@@ -6,6 +6,7 @@ import {
   jsonResponse,
 } from "./cloudflare-foundation.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
+import { extractIdempotencyKey } from "./task33-idempotency.mjs";
 import { isTask20AndroidClient, webDownloadCookieName, webDownloadSessionCookie } from "./task20-model.mjs";
 import { enrichAccountWithTask13 } from "./task13-service.mjs";
 import {
@@ -146,6 +147,10 @@ async function execute(context, path, account, flags, auth = null) {
     }, 200, context);
   }
   const payload = await readJson(context.request, ROUTES.get(`POST ${path}`).body);
+  const idempotencyKey = extractIdempotencyKey(
+    context.request,
+    (message, status, code, retryable) => new Task15Error(message, status, code, retryable),
+  );
   if (path === "/api/quiz/start") {
     requireAllowedFields(payload, new Set(["language", "words"]));
     const quiz = await createQuizSession(db, account, payload.language, payload.words);
@@ -195,7 +200,7 @@ async function execute(context, path, account, flags, auth = null) {
   }
   if (path === "/api/tools/recent") {
     requireAllowedFields(payload, new Set(["tool_id"]));
-    return response({ ok: true, ...await recordToolUsage(db, account, payload) }, 200, context);
+    return response({ ok: true, ...await recordToolUsage(db, account, payload, { idempotencyKey }) }, 200, context);
   }
   if (path === "/api/tools/history/clear") {
     requireAllowedFields(payload, new Set());
@@ -203,7 +208,7 @@ async function execute(context, path, account, flags, auth = null) {
   }
   if (path === "/api/tools/config/save") {
     requireAllowedFields(payload, new Set(["id", "tool_id", "name", "config"]));
-    return response({ ok: true, ...await saveToolConfig(db, account, payload) }, 200, context);
+    return response({ ok: true, ...await saveToolConfig(db, account, payload, { idempotencyKey }) }, 200, context);
   }
   if (path === "/api/tools/config/delete") {
     requireAllowedFields(payload, new Set(["id"]));

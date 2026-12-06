@@ -4,8 +4,8 @@ import {
   BACKEND_NETWORK_MESSAGE,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
-} from "./config.js?release=20261206-aeris-v63ui";
-import { accountSessionHeaders } from "./session.js?release=20261206-aeris-v63ui";
+} from "./config.js?release=20261206-aeris-task33";
+import { accountSessionHeaders } from "./session.js?release=20261206-aeris-task33";
 
 export const CANONICAL_SESSION_ERROR_CODES = new Set([
   "authentication_required",
@@ -19,6 +19,46 @@ export const CANONICAL_SESSION_ERROR_CODES = new Set([
 
 export function isCanonicalSessionFailure(payload) {
   return CANONICAL_SESSION_ERROR_CODES.has(String(payload?.code || ""));
+}
+
+const TRANSIENT_STATUS_CODES = new Set([408, 425, 429, 500, 502, 503, 504, 530]);
+const TRANSIENT_ERROR_CODES = new Set([
+  "request_timeout",
+  "network_error",
+  "temporarily_unavailable",
+  "idempotency_busy",
+  "idempotency_in_progress",
+  "task11_storage_unavailable",
+  "task14_database_unavailable",
+  "task15_storage_unavailable",
+  "storage_unavailable",
+]);
+
+export function classifyNetworkFailure(error, responseStatus = 0, payload = null) {
+  const status = Number(responseStatus || error?.status || 0);
+  const code = String(payload?.code || error?.code || "");
+  if (globalThis.navigator?.onLine === false) return "offline";
+  if (code === "request_timeout" || error?.name === "TimeoutError") return "timeout";
+  if (isCanonicalSessionFailure(payload || error)) return "auth_invalid";
+  if (code === "membership_required" || status === 403) return "entitlement_denied";
+  if (TRANSIENT_STATUS_CODES.has(status) || error?.retryable === true || TRANSIENT_ERROR_CODES.has(code)) {
+    return "server_transient";
+  }
+  if (status >= 400 && status < 500) return "business_rejected";
+  if (error?.name === "AbortError" && code === "account_changed") return "account_changed";
+  if (error?.name === "AbortError") return "aborted";
+  if (error && !status) return "unreachable";
+  return "business_rejected";
+}
+
+export function isTransientNetworkError(error, responseStatus = 0, payload = null) {
+  const kind = classifyNetworkFailure(error, responseStatus, payload);
+  return kind === "offline" || kind === "timeout" || kind === "server_transient" || kind === "unreachable";
+}
+
+export function isPermanentBusinessError(error, responseStatus = 0, payload = null) {
+  const kind = classifyNetworkFailure(error, responseStatus, payload);
+  return kind === "business_rejected" || kind === "entitlement_denied";
 }
 
 export async function fetchWithTimeout(url, options = {}, timeoutMs = API_TIMEOUT_MS) {
@@ -191,6 +231,7 @@ export function createApiClient({
       const error = new Error(data.error || "请求失败");
       error.code = data.code || "request_failed";
       error.status = response.status;
+      if (typeof data.retryable === "boolean") error.retryable = data.retryable;
       if (error.code === "membership_required") handleMembershipRequired();
       throw error;
     }

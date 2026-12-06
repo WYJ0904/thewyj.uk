@@ -1,9 +1,9 @@
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261206-aeris-v63ui";
+import { createOfflineDraftStore, getSafeStorage, safeStorageSet } from "./storage.js?release=20261206-aeris-task33";
 import {
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261206-aeris-v63ui";
+} from "./motion.js?release=20261206-aeris-task33";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -31,7 +31,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261206-aeris-v63ui";
+} from "./home-widget-layout.js?release=20261206-aeris-task33";
 
 export {
   HOME_WIDGET_VERSION,
@@ -133,6 +133,22 @@ export function createHomeWidgets({
   let activeFlip = null;
   let isDragging = false;
   let liveAnnouncementSeq = 0;
+  const workspaceDrafts = createOfflineDraftStore({ storage });
+  const BENTO_DRAFT_ID = "workspace:bento";
+
+  function persistWorkspaceDraft(config) {
+    if (!owner) return;
+    if (diffWorkspaceDraftFields(savedConfig, config).length > 0) {
+      workspaceDrafts.set(owner, BENTO_DRAFT_ID, "workspace_bento", config, { label: "首页工作台布局草稿" });
+    } else {
+      workspaceDrafts.remove(owner, BENTO_DRAFT_ID);
+    }
+  }
+
+  function clearWorkspaceDraft(targetOwner = owner) {
+    if (!targetOwner) return;
+    workspaceDrafts.remove(targetOwner, BENTO_DRAFT_ID);
+  }
 
   const setText = (el, value) => {
     if (el && el.textContent !== String(value ?? "")) el.textContent = String(value ?? "");
@@ -208,6 +224,7 @@ export function createHomeWidgets({
       savedRecord = merged;
       savedConfig = sanitizeWorkspaceBento(nextWorkspace);
       draftConfig = editing ? sanitizeWorkspaceBento(savedConfig) : null;
+      clearWorkspaceDraft(owner);
       persistState = "saved";
       lastPersistMessage = "已保存（按账户本地隔离）";
       return true;
@@ -405,6 +422,7 @@ export function createHomeWidgets({
     } else {
       draftConfig = next;
       persistState = "dirty";
+      persistWorkspaceDraft(next);
     }
 
     applyDomOrderAndControls(activeConfig(), {
@@ -514,7 +532,16 @@ export function createHomeWidgets({
     persistState = "saved";
     lastPersistMessage = "";
     readAccountStorage(owner);
-    applyDomOrderAndControls(savedConfig);
+    const savedDraft = owner ? workspaceDrafts.get(owner, BENTO_DRAFT_ID) : null;
+    if (savedDraft?.data) {
+      const restored = sanitizeWorkspaceBento(savedDraft.data);
+      if (diffWorkspaceDraftFields(savedConfig, restored).length > 0) {
+        draftConfig = restored;
+        editing = true;
+        persistState = "dirty";
+      }
+    }
+    applyDomOrderAndControls(activeConfig());
   }
 
   function render(snapshot) {
@@ -633,6 +660,7 @@ export function createHomeWidgets({
     if (target.closest("#workspaceDiscardBtn")) {
       const before = captureFlipSnapshot(grid, { selector: ".workspace-bento-card:not([hidden])", getKey: cardKey });
       draftConfig = sanitizeWorkspaceBento(savedConfig);
+      clearWorkspaceDraft(owner);
       persistState = "saved";
       undoResetSnapshot = null;
       applyDomOrderAndControls(savedConfig, { flipBefore: before, duration: 280 });

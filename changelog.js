@@ -1,6 +1,26 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.06.4",
+  "build": "2026-12-06-aeris-task33-pwa-offline-recovery",
+  "date": "2026-12-06",
+  "title": "Aeris V6.3 — Task33 全站 PWA 离线草稿、待提交队列与通用断网恢复",
+  "features": [
+    "新增全站通用离线草稿保存（`aerisOfflineDrafts:v1`）与待提交共享队列（`aeris-offline-outbox-v1` IndexedDB + 降级存储）：支持工具箱输入、临时分享非密码草稿、工作流编辑、产品反馈、错题重判输入与首页 Bento 布局草稿跨刷新/重启持久化，且草稿绝不未经确认自动提交。",
+    "新增全站统一离线与恢复状态入口：顶栏状态胶囊与账户「同步」面板弹窗统一展示联网状态、本机草稿、等待联网操作与需手动处理项，支持单条重试/放弃、一键恢复同步与已完成清理。"
+  ],
+  "improvements": [
+    "完善 Service Worker 与页面生命周期恢复联动（`online`、`pageshow`、`visibilitychange`、网络连接变更及渐进式 Background Sync），配合 `navigator.locks` 跨标签页防重，确保断网恢复与版本升级后按序同步。",
+    "保留并无缝复用 Task7 学习同步、Task16 财务权威账本、Task22 文件传输、Task26 错题复核及 PR #200 登录持久化，接入 Task31 脱敏客户端可观测性。"
+  ],
+  "fixes": [
+    "为反馈提交、工具预设/最近使用保存、临时文字/剪贴板/二维码分享与留言房间消息等服务端接口补齐 `X-Idempotency-Key` 原子去重保护（迁移 `0050_task33_offline_idempotency.sql`），消除断网重连与丢失响应时的重复写入风险。"
+  ],
+  "security": [
+    "严格执行白名单重放与敏感字段剥离（密码/口令/Cookie/Token 不落入草稿或队列），高危账号/支付/AI/大文件操作不纳入自动队列；切换账号、主动退出、会话失效或会员权益变更时立即停止并隔离旧账号待提交任务。"
+  ]
+},
+{
   "version": "2026.12.06.3",
   "build": "2026-12-06-aeris-v63-ui-ux-polish",
   "date": "2026-12-06",

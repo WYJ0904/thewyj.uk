@@ -8,6 +8,7 @@ import {
 import { resolveTask12Account } from "./task12-auth.mjs";
 import { Task12Error } from "./task12-model.mjs";
 import { Task11Error } from "./task11-model.mjs";
+import { extractIdempotencyKey } from "./task33-idempotency.mjs";
 import { importTask11Batch, task11ImportCounts } from "./task11-import.mjs";
 import {
   createFeedback,
@@ -164,8 +165,13 @@ async function executeRoute(context, descriptor, account) {
   }
 
   const payload = await readJson(context.request, descriptor.body);
+  const idempotencyKey = extractIdempotencyKey(
+    context.request,
+    (message, status, code, retryable) => new Task11Error(message, status, code, retryable),
+  );
   if (path === "/api/feedback") {
-    return noStoreJson({ ok: true, feedback: await createFeedback(db, account, payload) }, 201, context);
+    const result = await createFeedback(db, account, payload, { idempotencyKey });
+    return noStoreJson({ ok: true, feedback: result.feedback, ...(result.replayed ? { idempotent_replay: true } : {}) }, result.status, context);
   }
   if (path === "/api/feedback/vote") {
     return noStoreJson({ ok: true, suggestion: await setFeatureVote(db, account, payload) }, 200, context);
