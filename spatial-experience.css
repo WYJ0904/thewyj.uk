@@ -20398,15 +20398,24 @@ html[data-p07-ui="enabled"] body[data-workspace-route] .admin-detail-panel .admi
   box-shadow: 0 0 0 2px var(--ds-border-subtle);
 }
 
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-input-group input,
+html[data-p07-ui="enabled"] .admin-cost-input-group input,
 .admin-cost-input-group input {
   flex: 1 1 auto;
   min-width: 0;
   width: 100%;
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   padding: 8px 10px;
   font-variant-numeric: tabular-nums;
+}
+
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminCostView .admin-cost-input-group input:focus,
+html[data-p07-ui="enabled"] .admin-cost-input-group input:focus,
+.admin-cost-input-group input:focus {
+  outline: none;
+  box-shadow: none;
 }
 
 .admin-cost-affix {
