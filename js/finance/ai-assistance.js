@@ -1,5 +1,5 @@
-import {currencyDigits,moneyText,SUPPORTED_CURRENCIES} from './money.js?release=20261205-aeris-ds-recharge';
-import {formatFinanceMoney} from './format.js?release=20261205-aeris-ds-recharge';
+import {currencyDigits,moneyText,SUPPORTED_CURRENCIES} from './money.js?release=20261206-aeris-t32p1';
+import {formatFinanceMoney} from './format.js?release=20261206-aeris-t32p1';
 
 const ROLES=['actual_paid','actual_received','original','discount','balance','fee','refund','unknown'];
 const CATEGORIES=['food','transport','shopping','housing','health','education','entertainment','income','transfer','refund','other'];
@@ -60,18 +60,37 @@ export function financeAiMessage(status){
     hard_amount_conflict:'金额证据冲突，请人工核实',timed_out:'AI请求超时，原交易未改变',invalidated:'来源或授权已变化，旧建议不再采用',failed:'AI暂不可用，可继续人工核实',invalid:'AI结果无法核验，请人工核实'})[status]||'';
 }
 export function financeAiMarkup(id,config,response,consentPending,escape,candidate){
-  if(config?.available!==true)return Number(config?.consent?.enabled)===1?`<div class="finance-ai-assistance"><p>AI已暂停，可继续人工核实。</p><button type="button" data-finance-ai-action="disable" data-finance-ai-id="${escape(id)}">停用AI授权</button></div>`:'';
-  const key=escape(id);const enabled=Number(config.consent?.enabled)===1;
+  const key=escape(id);
+  if(config?.available!==true){
+    return Number(config?.consent?.enabled)===1
+      ? `<div class="finance-ai-assistance is-paused">
+          <div class="finance-ai-head"><span class="finance-ai-pill" data-tone="warn">AI 辅助已暂停</span><span class="finance-ai-hint">保留人工核对记账</span></div>
+          <p class="finance-ai-note">AI已暂停，可继续人工核实。</p>
+          <div class="action-row compact finance-ai-actions"><button type="button" class="button-ghost" data-finance-ai-action="disable" data-finance-ai-id="${key}">停用AI授权</button></div>
+        </div>`
+      : '';
+  }
+  const enabled=Number(config.consent?.enabled)===1;
   const checked=candidate&&response?financeAiAdvice(response,candidate):null;
   const category=({food:'餐饮',transport:'交通',shopping:'购物',housing:'居住',health:'医疗',education:'教育',entertainment:'娱乐',income:'收入',transfer:'转账',refund:'退款',other:'其他'})[checked?.advice.category];
   const details=checked?.selected?`建议原币金额：${formatFinanceMoney(checked.selected.amount_minor,checked.selected.currency)}${category?' · 分类建议：'+category:''}${checked.advice.merchant_normalized?' · 商户建议：'+checked.advice.merchant_normalized:''}`:'';
-  return `<div class="finance-ai-assistance"><p>可选AI仅分析脱敏金额候选，建议仍需人工确认。</p>
-    ${consentPending?`<p>仅发送金额、币种和角色词，不发送聊天、姓名或订单号。</p><button type="button" data-finance-ai-action="consent" data-finance-ai-id="${key}">同意并分析</button><button type="button" data-finance-ai-action="cancel" data-finance-ai-id="${key}">取消</button>`:
-      `<button type="button" data-finance-ai-action="request" data-finance-ai-id="${key}">${enabled?'分析候选金额':'启用脱敏AI建议'}</button>`}
-    <p role="status">${escape(financeAiMessage(response?.status))}</p>
-    ${details?`<p>${escape(details)}</p>`:''}
-    ${response?.status==='suggestion'?`<button type="button" data-finance-ai-action="use" data-finance-ai-id="${key}">核对建议</button>`:''}
-    ${enabled?`<button type="button" data-finance-ai-action="disable" data-finance-ai-id="${key}">停用AI建议</button>`:''}</div>`;
+  const statusMsg=financeAiMessage(response?.status);
+  return `<div class="finance-ai-assistance">
+    <div class="finance-ai-head">
+      <span class="finance-ai-pill" data-tone="${enabled?'ok':'neutral'}">AI 辅助判断</span>
+      <span class="finance-ai-hint">${enabled?'已开启脱敏参考 · 须人工确认写账':'可选脱敏辅助 · 绝不自动入账'}</span>
+    </div>
+    <p class="finance-ai-note">${consentPending?'仅发送金额、币种和角色词，不发送聊天、姓名或订单号。':'可选AI仅分析脱敏金额候选，建议仍需人工确认。'}</p>
+    ${statusMsg?`<p class="finance-ai-status" role="status">${escape(statusMsg)}</p>`:`<p class="finance-ai-status hidden" role="status"></p>`}
+    ${details?`<div class="finance-ai-suggestion">${escape(details)}</div>`:''}
+    <div class="action-row compact finance-ai-actions">
+      ${consentPending
+        ? `<button type="button" class="button-primary" data-finance-ai-action="consent" data-finance-ai-id="${key}">同意并分析</button><button type="button" class="button-ghost" data-finance-ai-action="cancel" data-finance-ai-id="${key}">取消</button>`
+        : `<button type="button" class="button-secondary" data-finance-ai-action="request" data-finance-ai-id="${key}">${enabled?'分析候选金额':'启用脱敏AI建议'}</button>`}
+      ${response?.status==='suggestion'?`<button type="button" class="button-primary" data-finance-ai-action="use" data-finance-ai-id="${key}">核对建议</button>`:''}
+      ${enabled?`<button type="button" class="button-ghost" data-finance-ai-action="disable" data-finance-ai-id="${key}">停用AI建议</button>`:''}
+    </div>
+  </div>`;
 }
 /** Fill the existing editor only after explicit adoption; never submits it. */
 export function fillFinanceAiEditor(form,result){

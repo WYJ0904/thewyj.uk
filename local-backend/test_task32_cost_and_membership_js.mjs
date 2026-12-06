@@ -106,8 +106,8 @@ async function seedUsers(db, r2) {
       ) VALUES (?1, ?2, 1, ?3, ?3, ?4, 'browser')
     `).bind(await sessionStorageKey(user.token), user.id, now, exp).run();
   }
-  await r2.put("payments/wechat/finance_monthly.png", PNG_QR);
-  await r2.put("payments/wechat/all_access_lifetime.png", PNG_QR);
+  await r2.put("payments/qrcodes/v1/wechat_finance_monthly.png", PNG_QR);
+  await r2.put("payments/qrcodes/v1/wechat_all_access_lifetime.png", PNG_QR);
 }
 
 async function stepupAdminPost(env, route, body, scope = "admin_entitlements") {
@@ -179,13 +179,15 @@ try {
   }
   checksPassed += 1;
 
-  // 2. Delegated admin without explicit membership has NO entitlement bypass
+  // 2. Delegated admin without explicit membership has NO entitlement bypass, yet retains delegated admin capabilities
   const { payload: dAdminMe } = await callApi(baseEnv, "/api/me", { token: USERS.delegatedAdmin.token });
   assert.equal(dAdminMe.account.role, "admin");
   assert.equal(dAdminMe.account.is_super_admin, false);
   assert.equal(hasAccountEntitlement(dAdminMe.account, "finance_access"), false);
   const { response: dAdminFinRes } = await callApi(baseEnv, "/api/finance/transactions", { token: USERS.delegatedAdmin.token });
   assert.equal(dAdminFinRes.status, 403);
+  const { response: dAdminUsersRes } = await callApi(baseEnv, "/api/admin/users", { token: USERS.delegatedAdmin.token });
+  assert.equal(dAdminUsersRes.status, 200);
   checksPassed += 1;
 
   // 3. Finance vs Notification isolation (no cross-leakage)
@@ -263,7 +265,8 @@ try {
   const { response: notifyNowFin } = await callApi(baseEnv, "/api/finance/transactions", { token: USERS.notifyUser.token });
   assert.equal(notifyNowFin.status, 200);
 
-  // Refund the order -> revokes the fulfilled membership and prevents double refund
+  // Refund the order -> revokes the fulfilled membership, prevents double refund,
+  // AND preserves other still-valid independent purchases/entitlements (notification_archive_access)
   const { response: refundRes, payload: refundPayload } = await stepupAdminPost(baseEnv, "/api/admin/recharge/refund", {
     request_id: orderId, reason: "测试退款收回",
   });
@@ -271,6 +274,11 @@ try {
   assert.equal(refundPayload.order.refunded, true);
   const { response: afterRefundFin } = await callApi(baseEnv, "/api/finance/transactions", { token: USERS.notifyUser.token });
   assert.equal(afterRefundFin.status, 403);
+  const { response: afterRefundNoti } = await callApi(baseEnv, "/api/notification/events", { token: USERS.notifyUser.token });
+  assert.equal(afterRefundNoti.status, 200);
+  const { payload: notifyMeAfterRefund } = await callApi(baseEnv, "/api/me", { token: USERS.notifyUser.token });
+  assert.equal(hasAccountEntitlement(notifyMeAfterRefund.account, "finance_access"), false);
+  assert.equal(hasAccountEntitlement(notifyMeAfterRefund.account, "notification_archive_access"), true);
   const { response: dupRefundRes, payload: dupRefund } = await stepupAdminPost(baseEnv, "/api/admin/recharge/refund", {
     request_id: orderId, reason: "repeat",
   });
@@ -294,15 +302,62 @@ try {
   assert.equal(consData.user_detail.refunds.length, 1);
   checksPassed += 1;
 
-  // 7. RBAC & cost overview isolation
+  // 7. Authenticated non-admin RBAC + cost overview isolation + real R2 bucket scan + historical fallback queries
   const { response: userCostRes } = await callApi(baseEnv, "/api/admin/cost/overview", { token: USERS.financeUser.token });
   assert.equal(userCostRes.status, 403);
+  const { response: userConsRes } = await callApi(baseEnv, "/api/admin/membership/consistency", { token: USERS.financeUser.token });
+  assert.equal(userConsRes.status, 403);
+  const { response: userBudgetRes } = await callApi(baseEnv, "/api/admin/cost/budget", {
+    method: "POST",
+    token: USERS.financeUser.token,
+    body: { budget_key: "aeris_ai_monthly", monthly_limit_usd: 1, enabled: true },
+  });
+  assert.equal(userBudgetRes.status, 403);
+  const { response: userRefundRes } = await callApi(baseEnv, "/api/admin/recharge/refund", {
+    method: "POST",
+    token: USERS.financeUser.token,
+    body: { request_id: orderId, reason: "unauthorized attempt" },
+  });
+  assert.equal(userRefundRes.status, 403);
+
+  // Trigger a real R2 read via QR endpoint so r2_ops metering is recorded via waitUntil
+  const { payload: qrOrder } = await callApi(baseEnv, "/api/recharge/request", {
+    method: "POST",
+    token: USERS.notifyUser.token,
+    body: { plan: "finance_monthly", payment_method: "wechat" },
+  });
+  const qrBg = [];
+  const qrRes = await apiOnRequest({
+    env: { ...ENV_BASE, ...baseEnv },
+    data: { requestId: `req-qr-${crypto.randomUUID()}` },
+    waitUntil(p) { qrBg.push(Promise.resolve(p)); },
+    request: new Request(`https://thewyj.uk/api/recharge/qr?request_id=${encodeURIComponent(qrOrder.request.id)}`, {
+      method: "GET",
+      headers: { "X-Session-Token": USERS.notifyUser.token, Origin: "https://thewyj.uk" },
+    }),
+  });
+  await Promise.allSettled(qrBg);
+  assert.equal(qrRes.status, 200);
+
+  // Seed historical task15_ai_usage_daily (scope_key='global') to verify fallback aggregation & model breakdown
+  const todayStr = new Date().toISOString().slice(0, 10);
+  await db.prepare(`
+    INSERT INTO task15_ai_usage_daily (usage_date, scope_key, scope_type, request_count, success_count, cache_hit_count, updated_at)
+    VALUES (?1, 'global', 'global', 7, 5, 2, ?2)
+  `).bind(todayStr, new Date().toISOString()).run();
+
   const { response: adminCostRes, payload: costOverview } = await callApi(baseEnv, "/api/admin/cost/overview?days=30", { token: USERS.owner.token });
   assert.equal(adminCostRes.status, 200);
   assert.equal(costOverview.isolation.aeris_only, true);
   assert.equal(costOverview.metrics.actual_billing_available, false);
   assert.equal(costOverview.metrics.actual_billed_usd, null);
   assert.equal(costOverview.metrics.d1.rows_read, null);
+  assert.ok(costOverview.metrics.r2.storage_bytes >= PNG_QR.byteLength * 2);
+  assert.ok(costOverview.metrics.r2.object_count >= 2);
+  assert.ok(costOverview.metrics.r2.prefixes.some((p) => p.prefix === "payments"));
+  assert.ok(costOverview.metrics.r2.class_b_ops >= 2);
+  assert.equal(costOverview.metrics.ai.calls_month, 5);
+  assert.ok(costOverview.metrics.ai.models.some((m) => m.model === "@cf/meta/llama-3.1-8b-instruct-fast" && m.calls === 5));
   assert.equal((await checkAiCostPolicy(baseEnv)).allowed, true);
   checksPassed += 1;
 
@@ -465,6 +520,22 @@ try {
   ) VALUES (?1, ?2, 'device-t32-01', ?3, 'com.tencent.mm', 'wechat', 'notification', NULL, 'expense', 'Metro', 'CNY', ?4, 'pending', ?5, ?5)`)
     .bind(hintId, USERS.financeUser.id, evId, provRef, new Date().toISOString()).run();
 
+  // Unentitled member (has notification_archive_access only) cannot access Finance AI routes
+  for (const [method, route, body] of [
+    ["GET", "/api/finance/ai/config", undefined],
+    ["POST", "/api/finance/ai/consent", { enabled: true, expected_revision: 0 }],
+    ["POST", "/api/finance/ai/evidence", { event_id: evId, evidence: {} }],
+    ["POST", "/api/finance/ai/suggest", { event_id: evId }],
+  ]) {
+    const { response: unentRes } = await callApi(aiEnv, route, {
+      method,
+      token: USERS.notifyUser.token,
+      headers: { "X-Finance-Money-Version": "3" },
+      body,
+    });
+    assert.equal(unentRes.status, 403, `Expected 403 on ${method} ${route}`);
+  }
+
   const { response: consentHttp, payload: consentRes } = await callApi(aiEnv, "/api/finance/ai/consent", {
     method: "POST",
     token: USERS.financeUser.token,
@@ -513,9 +584,36 @@ try {
   assert.equal(Number(txCountRow.cnt), beforeTxCount);
   const aiMeterRow = await db.prepare("SELECT call_count, input_tokens, output_tokens FROM task32_usage_daily WHERE service_key = 'workers_ai_finance' AND model_or_op = '@cf/mistralai/mistral-small-3.1-24b-instruct'").first();
   assert.ok(Number(aiMeterRow.input_tokens) >= 12_000_460);
+  // Verify Task31 telemetry captured the finance_ai request
+  const aiTelemetryRow = await db.prepare("SELECT sample_count, status FROM task31_telemetry_buckets WHERE domain = 'finance_ai'").first();
+  assert.ok(aiTelemetryRow && Number(aiTelemetryRow.sample_count) >= 1, JSON.stringify(aiTelemetryRow));
   const hintStillPending = await db.prepare("SELECT state, amount_minor FROM task21_notification_pending_hints WHERE id = ?1").bind(hintId).first();
   assert.equal(hintStillPending.state, "pending");
   assert.equal(hintStillPending.amount_minor, null);
+
+  // Explicit user confirmation writes formal ledger and finalizes hint
+  const { response: manualConfirmRes, payload: manualConfirmData } = await callApi(aiEnv, "/api/notification/hints/confirm", {
+    method: "POST",
+    token: USERS.financeUser.token,
+    headers: { "X-Finance-Money-Version": "3" },
+    body: {
+      hint_id: hintId,
+      device_id: "device-t32-01",
+      edits: {
+        amount_minor: 3250,
+        amount_exponent: 2,
+        currency: "CNY",
+        direction: "expense",
+        merchant: "Metro",
+      },
+    },
+  });
+  assert.equal(manualConfirmRes.status, 200, JSON.stringify(manualConfirmData));
+  const afterManualTxCount = Number((await db.prepare("SELECT COUNT(*) AS cnt FROM task16_finance_transactions WHERE user_id = ?1").bind(USERS.financeUser.id).first()).cnt);
+  assert.equal(afterManualTxCount, beforeTxCount + 1);
+  const confirmedHint = await db.prepare("SELECT state, amount_minor FROM task21_notification_pending_hints WHERE id = ?1").bind(hintId).first();
+  assert.equal(confirmedHint.state, "confirmed");
+  assert.equal(Number(confirmedHint.amount_minor), 3250);
   checksPassed += 1;
 
   console.log(`Task 32 Miniflare/D1/R2 checks passed: ${checksPassed}`);

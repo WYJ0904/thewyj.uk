@@ -6,6 +6,7 @@ import {
   jsonResponse,
 } from "./cloudflare-foundation.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
+import { recordMeteredUsage } from "./task32-service.mjs";
 import { importTask13Batch, task13ImportCounts } from "./task13-import.mjs";
 import {
   TASK13_SCHEMA_VERSION,
@@ -146,6 +147,12 @@ async function executeRoute(context, descriptor, account) {
     if (path === "/api/recharge/qr") {
       const requestIdValue = url.searchParams.get("request_id") || "";
       const asset = await paymentQrAsset(db, context.env.WYJ_STORAGE, account, requestIdValue);
+      recordMeteredUsage(db, {
+        serviceKey: "r2_ops",
+        modelOrOp: "class_b_get",
+        callCount: 2,
+        bytesTotal: asset.bytes.byteLength,
+      }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
       const headers = new Headers({
         "Content-Type": "image/png",
         "Cache-Control": "private, no-store",

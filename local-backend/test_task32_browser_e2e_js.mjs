@@ -343,7 +343,17 @@ try {
   await adminPage.fill('form[data-budget-key="aeris_ai_monthly"] input[name="monthly_limit_usd"]', "25");
   await adminPage.check('form[data-budget-key="aeris_ai_monthly"] input[name="enabled"]');
   await adminPage.click('form[data-budget-key="aeris_ai_monthly"] button[type="submit"]');
-  await adminPage.waitForFunction(() => document.querySelector('form[data-budget-key="aeris_ai_monthly"] .status-badge')?.textContent?.includes("预算内"), { timeout: 10_000 });
+  try {
+    await adminPage.waitForFunction(() => document.querySelector('form[data-budget-key="aeris_ai_monthly"] .status-badge')?.textContent?.includes("预算内"), null, { timeout: 10_000 });
+  } catch (err) {
+    const diag = await adminPage.evaluate(() => ({
+      badge: document.querySelector('form[data-budget-key="aeris_ai_monthly"] .status-badge')?.textContent,
+      checked: document.querySelector('form[data-budget-key="aeris_ai_monthly"] input[name="enabled"]')?.checked,
+      limit: document.querySelector('form[data-budget-key="aeris_ai_monthly"] input[name="monthly_limit_usd"]')?.value,
+      toast: document.querySelector(".achievement-toast, .toast-banner")?.textContent,
+    }));
+    throw new Error(`${err.message} | diag=${JSON.stringify(diag)}`);
+  }
 
   // Mobile viewport responsive overflow check
   await adminPage.setViewportSize({ width: 390, height: 844 });
