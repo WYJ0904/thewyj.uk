@@ -5745,8 +5745,12 @@ async function loadAdminData({ priorityOnly = false } = {}) {
     { view: "adminToolStatsView", label: "工具统计", path: "/api/admin/tool-stats", target: "adminToolStatsList", apply: (data) => renderAdminToolStats(data.tools) },
     { view: "adminFeedbackView", label: "反馈与投票", path: adminFeedbackQueryPath(), target: "adminFeedbackList", apply: (data) => renderAdminFeedback(data.feedback) },
     { view: "adminMessagesView", label: "站内消息", path: "/api/admin/messages", target: "adminMessageList", apply: (data) => renderAdminMessages(data.messages) },
-    { view: "adminMessagesView", label: "通知投递统计", path: "/api/admin/notifications/overview", target: "adminNotificationDiagnostics", apply: (data) => renderAdminNotificationDiagnostics(data) },
   ];
+  if (await task27Ui?.isSupported?.().catch(() => false)) {
+    requests.push({ view: "adminMessagesView", label: "通知投递统计", path: "/api/admin/notifications/overview", target: "adminNotificationDiagnostics", apply: (data) => renderAdminNotificationDiagnostics(data) });
+  } else {
+    renderAdminNotificationDiagnostics(null);
+  }
   if (isSuperAdmin()) {
     requests.push({ view: "adminRolesView", label: "管理员角色", path: "/api/admin/roles", target: "adminRoleList", apply: renderAdminRoles });
   }

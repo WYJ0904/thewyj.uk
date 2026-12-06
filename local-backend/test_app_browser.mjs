@@ -2668,6 +2668,7 @@ async function main() {
       "/api/policies",
       "/api/messages/pending",
       "/api/admin/messages",
+      "/api/admin/notifications/overview",
       "/api/admin/roles",
       "/api/notification/candidates",
       // Finance first asks the canonical Cloudflare summary, then uses the
