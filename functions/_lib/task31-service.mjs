@@ -353,12 +353,16 @@ async function dispatchAdminAlertMessage(db, { title, body, messageType = "impor
       db,
       "SELECT name FROM pragma_table_info('admin_messages') WHERE name = 'delivery_channel'",
     ));
+    const hasTask34Col = Boolean(await firstRow(
+      db,
+      "SELECT name FROM pragma_table_info('admin_messages') WHERE name = 'is_internal_alert'",
+    ));
     const stmts = [
       db.prepare(`INSERT INTO admin_messages (
         id, title, body, message_type, sender_user_id, sender_username, sender_role,
         target_scope, requires_confirmation, status, expires_at, idempotency_key,
-        recipient_count, request_id, created_at, updated_at${hasTask27 ? ", delivery_channel, purpose" : ""}
-      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, 'active', '', ?9, ?10, 'task31-alert', ?11, ?11${hasTask27 ? ", 'inbox', 'general'" : ""})`)
+        recipient_count, request_id, created_at, updated_at${hasTask27 ? ", delivery_channel, purpose" : ""}${hasTask34Col ? ", category, priority, is_internal_alert" : ""}
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0, 'active', '', ?9, ?10, 'task31-alert', ?11, ?11${hasTask27 ? ", 'inbox', 'general'" : ""}${hasTask34Col ? ", 'system', 'high', 1" : ""})`)
         .bind(
           msgId,
           String(title).slice(0, 120),

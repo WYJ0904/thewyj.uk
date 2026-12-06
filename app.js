@@ -1,4 +1,4 @@
-import { createSecurityCenter } from './js/account/security-center.js?release=20261206-aeris-task33';
+import { createSecurityCenter } from './js/account/security-center.js?release=20261207-aeris-task34';
 let task27Ui = null;
 import {
   AI_TIMEOUT_MS,
@@ -11,13 +11,13 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261206-aeris-task33";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261206-aeris-task33";
+} from "./js/core/config.js?release=20261207-aeris-task34";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261207-aeris-task34";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261206-aeris-task33";
+} from "./js/core/capabilities.js?release=20261207-aeris-task34";
 import {
   classifyNetworkFailure,
   createApiClient,
@@ -26,14 +26,14 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261206-aeris-task33";
+} from "./js/core/api.js?release=20261207-aeris-task34";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261206-aeris-task33";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261206-aeris-task33";
+} from "./js/core/changelog.js?release=20261207-aeris-task34";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261207-aeris-task34";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -49,7 +49,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261206-aeris-task33";
+} from "./js/core/session.js?release=20261207-aeris-task34";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -57,32 +57,32 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261206-aeris-task33";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261206-aeris-task33";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261206-aeris-task33";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261206-aeris-task33";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261206-aeris-task33";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261206-aeris-task33";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261206-aeris-task33";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261206-aeris-task33";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261206-aeris-task33";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261206-aeris-task33";
-import { createMasteryController } from "./js/language/mastery.js?release=20261206-aeris-task33";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261206-aeris-task33';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261206-aeris-task33';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261206-aeris-task33';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261206-aeris-task33";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261206-aeris-task33";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261206-aeris-task33";
+} from "./js/core/storage.js?release=20261207-aeris-task34";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261207-aeris-task34";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261207-aeris-task34";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261207-aeris-task34";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261207-aeris-task34";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261207-aeris-task34";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261207-aeris-task34";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261207-aeris-task34";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261207-aeris-task34";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261207-aeris-task34";
+import { createMasteryController } from "./js/language/mastery.js?release=20261207-aeris-task34";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261207-aeris-task34';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261207-aeris-task34';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261207-aeris-task34';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261207-aeris-task34";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261207-aeris-task34";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261207-aeris-task34";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261206-aeris-task33";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261206-aeris-task33";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261206-aeris-task33";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261206-aeris-task33";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261206-aeris-task33";
-import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261206-aeris-task33";
+} from "./js/language/speech-rate.js?release=20261207-aeris-task34";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261207-aeris-task34";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261207-aeris-task34";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261207-aeris-task34";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261207-aeris-task34";
+import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261207-aeris-task34";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -90,15 +90,15 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261206-aeris-task33";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261206-aeris-task33";
+} from "./js/core/perf.js?release=20261207-aeris-task34";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261207-aeris-task34";
 import {
   calculateStudyStreak,
   formatDuration,
   localDayKey,
   sanitizeStudyRecords,
   studyDaySeries,
-} from "./js/language/history.js?release=20261206-aeris-task33";
+} from "./js/language/history.js?release=20261207-aeris-task34";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -135,16 +135,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261206-aeris-task33";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261206-aeris-task33";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261206-aeris-task33";
+} from "./js/language/quiz.js?release=20261207-aeris-task34";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261207-aeris-task34";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261207-aeris-task34";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261206-aeris-task33";
+} from "./js/language/wrong-book.js?release=20261207-aeris-task34";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -153,7 +153,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261206-aeris-task33";
+} from "./js/membership/account.js?release=20261207-aeris-task34";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -161,22 +161,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261206-aeris-task33";
+} from "./js/membership/plans.js?release=20261207-aeris-task34";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261206-aeris-task33";
+} from "./js/membership/recharge.js?release=20261207-aeris-task34";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261206-aeris-task33";
+} from "./js/admin/formatters.js?release=20261207-aeris-task34";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261206-aeris-task33", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261207-aeris-task34", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -379,6 +379,8 @@ let adminToolStats = [];
 let adminToolNameMap = null;
 let adminFeedback = [];
 let adminMessages = [];
+let adminMessageFilter = "all";
+let adminNotificationDiagnosticsState = null;
 let adminRoleState = null;
 const adminMessageSelectedUserIds = new Set();
 let adminLoadSequence = 0;
@@ -1487,6 +1489,7 @@ const OFFLINE_OP_KIND_LABELS = Object.freeze({
   feedback_submit: "提交产品反馈",
   feedback_vote: "功能投票",
   message_receipt: "站内通知已读回执",
+  notification_read: "个人通知已读回执",
   tool_favorite: "工具收藏状态",
   tool_recent: "最近使用工具记录",
   tool_history_clear: "清空云端使用历史",
@@ -1818,6 +1821,8 @@ async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
             siteMessageSessionDismissed.add(msgId);
             renderSiteMessageSaveStatus();
           }
+        } else if (item.kind === "notification_read") {
+          task27Ui?.onOutboxSynced?.(item, result);
         } else if (item.kind === "tool_config_save") {
           window.WYJWorkflows?.onOutboxSynced?.(item, result);
           window.WYJTools?.onOutboxSynced?.(item, result);
@@ -1847,6 +1852,18 @@ async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
       }, waitMs);
     }
     if (summary.synced > 0 || summary.failed > 0 || summary.deferred > 0) {
+      if (summary.failed > 0 && navigator.onLine !== false && offlineRecoveryOwner() === ownerId) {
+        const failedRows = (await offlineOutbox.list(ownerId)).filter((item) => item.state === "failed");
+        const firstFailed = failedRows[0];
+        if (firstFailed) {
+          void api("/api/notifications/sync-event", {
+            status: "failed",
+            ref_key: String(firstFailed.ref_key || firstFailed.kind || "outbox").slice(0, 80),
+            label: String(firstFailed.label || OFFLINE_OP_KIND_LABELS[firstFailed.kind] || "离线队列操作").slice(0, 80),
+            error_code: String(firstFailed.last_error_code || "").slice(0, 64),
+          }).catch(() => {});
+        }
+      }
       reportOfflineRecoveryTelemetry(
         summary.haltedReason && summary.haltedReason !== "ok" ? `outbox_${summary.haltedReason}` : "outbox_flushed",
         summary.failed > 0 ? "warn" : "info",
@@ -2130,6 +2147,9 @@ function setAccountTab(tab, options = {}) {
   if (target === "membership" && state.session && state.account) {
     renderAccountMembershipTab();
     void loadAccountMembershipOrders();
+  }
+  if (target === "preferences" && state.session && state.account) {
+    void task27Ui?.loadNotificationPreferences?.();
   }
   if (target === "sync") {
     renderDashboard();
@@ -5255,13 +5275,18 @@ function updateAdminMessageLivePreview() {
   const scope = $("adminMessageScope")?.value || "single";
   const channel = $("adminMessageChannel")?.value || "broadcast";
   const msgType = $("adminMessageType")?.value || "normal";
+  const category = $("adminMessageCategory")?.value || "system";
+  const priority = $("adminMessagePriority")?.value || "normal";
+  const actionRoute = $("adminMessageActionRoute")?.value || "";
   const requiresConfirm = Boolean($("adminMessageRequiresConfirmation")?.checked);
+  const categoryLabels = { system: "系统公告", security: "账户安全", membership: "会员权益", sync: "同步与数据", backup: "备份与恢复" };
+  const priorityLabels = { low: "低", normal: "普通", high: "高", urgent: "紧急" };
   const scopeText = scope === "all" ? "全部用户" : scope === "multiple" ? `已选 ${adminMessageSelectedUserIds.size} 人` : `指定单人 (${adminMessageSelectedUserIds.size}/1)`;
   const channelText = channel === "inbox" ? "个人通知收件箱" : "广播／公告";
   if (summaryEl) summaryEl.textContent = scope === "all" ? "全部用户" : `已选 ${adminMessageSelectedUserIds.size} 名用户`;
-  if (metaEl) metaEl.textContent = `范围：${scopeText} · 方式：${channelText}${requiresConfirm ? " · 需确认已读" : ""}`;
+  if (metaEl) metaEl.textContent = `范围：${scopeText} · 方式：${channelText} · 分类：${categoryLabels[category] || category} · 优先级：${priorityLabels[priority] || priority}${actionRoute ? ` · 跳转：${actionRoute}` : ""}${requiresConfirm ? " · 需确认已读" : ""}`;
   if (typeEl) {
-    typeEl.textContent = siteMessageTypeLabel(msgType);
+    typeEl.textContent = `${siteMessageTypeLabel(msgType)} · ${categoryLabels[category] || category}`;
     typeEl.dataset.messageType = msgType;
   }
   titleEl.textContent = $("adminMessageTitle")?.value.trim() || "消息标题预览";
@@ -5315,23 +5340,65 @@ async function loadAdminMessageTargets() {
   }
 }
 
+function renderAdminNotificationDiagnostics(data = null) {
+  if (data) adminNotificationDiagnosticsState = data;
+  const host = $("adminNotificationDiagnostics");
+  if (!host) return;
+  const diag = adminNotificationDiagnosticsState;
+  if (!diag || !diag.ready) {
+    host.innerHTML = "";
+    return;
+  }
+  const s = diag.summary || {};
+  const failed = Array.isArray(diag.failed_deliveries) ? diag.failed_deliveries : [];
+  host.innerHTML = `
+    <div class="admin-notif-diag-strip">
+      <div class="admin-notif-diag-card"><span>已送达系统通知</span><strong>${Number(s.delivered || 0)}</strong></div>
+      <div class="admin-notif-diag-card"><span>待重试</span><strong>${Number(s.pending || 0)}</strong></div>
+      <div class="admin-notif-diag-card"><span>失败</span><strong>${Number(s.failed || 0)}</strong></div>
+      <div class="admin-notif-diag-card"><span>偏好跳过</span><strong>${Number(s.skipped_pref || 0)}</strong></div>
+      <div class="admin-notif-diag-card"><span>站内未读总计</span><strong>${Number(s.unread_notifications || 0)}</strong></div>
+      ${(Number(s.pending || 0) + Number(s.failed || 0)) > 0 ? '<button type="button" class="button-secondary" id="adminRetryDeliveriesBtn">重试失败投递</button>' : ""}
+      ${failed.length ? `<div class="admin-notif-failed-list">${failed.slice(0, 5).map((item) => `<div class="admin-notif-failed-row"><span class="status-badge">${escapeHtml(item.category)} · ${escapeHtml(item.source_event)}</span><span>${escapeHtml(item.status)}（${Number(item.attempts || 0)} 次）</span></div>`).join("")}</div>` : ""}
+    </div>`;
+  const retryBtn = host.querySelector("#adminRetryDeliveriesBtn");
+  retryBtn?.addEventListener("click", async () => {
+    retryBtn.disabled = true;
+    try {
+      const next = await api("/api/admin/notifications/retry", {});
+      renderAdminNotificationDiagnostics(next);
+      showAchievementToast(`投递重试完成：成功 ${Number(next.retry?.delivered || 0)} 条`, { tone: "info" });
+    } catch (error) {
+      showAchievementToast(error?.message || "投递重试失败", { tone: "error" });
+    } finally {
+      if (retryBtn.isConnected) retryBtn.disabled = false;
+    }
+  });
+}
+
 function renderAdminMessages(messages = null) {
   if (Array.isArray(messages)) adminMessages = messages;
+  const filtered = adminMessages.filter((message) => {
+    if (adminMessageFilter === "user") return !message.is_internal_alert;
+    if (adminMessageFilter === "internal") return Boolean(message.is_internal_alert);
+    return true;
+  });
   const countEl = $("adminMessageCount");
-  if (countEl) countEl.textContent = `已加载 ${adminMessages.length} 条站内消息`;
+  if (countEl) countEl.textContent = `共 ${adminMessages.length} 条记录（当前显示 ${filtered.length} 条）`;
   const list = $("adminMessageList");
   if (!list) return;
-  list.innerHTML = adminMessages.map((message) => {
+  list.innerHTML = filtered.map((message) => {
     const channelLabel = message.delivery_channel === "inbox" ? "个人收件箱" : "广播／公告";
+    const internalBadge = message.is_internal_alert ? '<span class="status-badge" data-message-type="important">内部告警</span>' : "";
     return `<article class="admin-log-card admin-message-card" data-admin-message-id="${escapeHtml(message.id)}">
     <div><strong>${escapeHtml(message.title)}</strong><time>${escapeHtml(formatLocalDateTime(message.created_at))}</time></div>
-    <p><span class="status-badge" data-message-type="${escapeHtml(message.type)}">${escapeHtml(siteMessageTypeLabel(message.type))}</span> · ${escapeHtml(channelLabel)} · ${escapeHtml(message.status === "active" ? "有效" : message.status === "revoked" ? "已撤回" : "已到期")} · ${message.requires_confirmation ? "需明确确认" : "关闭即已读"}</p>
+    <p>${internalBadge}<span class="status-badge" data-message-type="${escapeHtml(message.type)}">${escapeHtml(siteMessageTypeLabel(message.type))}</span> · ${escapeHtml(channelLabel)} · ${escapeHtml(message.category || "system")} · ${escapeHtml(message.status === "active" ? "有效" : message.status === "revoked" ? "已撤回" : "已到期")} · ${message.requires_confirmation ? "需明确确认" : "关闭即已读"}</p>
     <p class="admin-message-body">${escapeHtml(message.body)}</p>
     <p>目标：${escapeHtml(adminMessageTargetLabel(message))}</p>
     <p class="admin-message-metrics">已展示 ${escapeHtml(message.seen_count || 0)} · 已关闭 ${escapeHtml(message.dismissed_count || 0)} · 已确认 ${escapeHtml(message.acknowledged_count || 0)}${message.expires_at ? ` · 到期 ${escapeHtml(formatLocalDateTime(message.expires_at))}` : ""}</p>
     <div class="action-row compact"><button class="danger-button" data-admin-message-revoke type="button" ${message.can_revoke ? "" : "disabled"}>撤回</button></div>
   </article>`;
-  }).join("") || '<p class="admin-empty-state">尚未发送站内消息</p>';
+  }).join("") || '<p class="admin-empty-state">当前筛选下暂无消息记录</p>';
   list.querySelectorAll("[data-admin-message-revoke]:not(:disabled)").forEach((button) => button.addEventListener("click", () => {
     const messageId = button.closest("[data-admin-message-id]").dataset.adminMessageId;
     askConfirmation("确认撤回这条站内消息？未读用户将不再看到。", async () => {
@@ -5360,6 +5427,10 @@ async function sendAdminMessage(event) {
     message_type: $("adminMessageType").value,
     delivery_channel: $('adminMessageChannel').value,
     purpose: $('adminMessagePurpose').value,
+    category: $("adminMessageCategory")?.value || "system",
+    priority: $("adminMessagePriority")?.value || "normal",
+    action_route: $("adminMessageActionRoute")?.value || "",
+    action_label: $("adminMessageActionLabel")?.value.trim() || "",
     target_scope: scope,
     target_user_ids: targetUserIds,
     expires_at: expiryValue ? new Date(expiryValue).toISOString() : "",
@@ -5675,6 +5746,11 @@ async function loadAdminData({ priorityOnly = false } = {}) {
     { view: "adminFeedbackView", label: "反馈与投票", path: adminFeedbackQueryPath(), target: "adminFeedbackList", apply: (data) => renderAdminFeedback(data.feedback) },
     { view: "adminMessagesView", label: "站内消息", path: "/api/admin/messages", target: "adminMessageList", apply: (data) => renderAdminMessages(data.messages) },
   ];
+  if (await task27Ui?.isSupported?.().catch(() => false)) {
+    requests.push({ view: "adminMessagesView", label: "通知投递统计", path: "/api/admin/notifications/overview", target: "adminNotificationDiagnostics", apply: (data) => renderAdminNotificationDiagnostics(data) });
+  } else {
+    renderAdminNotificationDiagnostics(null);
+  }
   if (isSuperAdmin()) {
     requests.push({ view: "adminRolesView", label: "管理员角色", path: "/api/admin/roles", target: "adminRoleList", apply: renderAdminRoles });
   }
@@ -7310,9 +7386,10 @@ function showAccount(pushHistory = true) {
   syncShellInteractivity();
   renderAccountUi();
   applyWorkspaceRouteScroll(pushHistory);
+  const hashTab = String(location.hash || "").replace(/^#/, "");
   const initialTab = pushHistory
-    ? "overview"
-    : (ACCOUNT_TABS.includes(history.state?.aerisAccountTab) ? history.state.aerisAccountTab : "overview");
+    ? (ACCOUNT_TABS.includes(hashTab) ? hashTab : "overview")
+    : (ACCOUNT_TABS.includes(history.state?.aerisAccountTab) ? history.state.aerisAccountTab : (ACCOUNT_TABS.includes(hashTab) ? hashTab : "overview"));
   setAccountTab(initialTab, { updateHistory: false });
   renderAccountDetails();
   void loadAccountMembershipOrders();
@@ -8044,9 +8121,34 @@ const { api: accountApi, apiGet: accountApiGet, publicApi, requestJsonGet, uploa
   },
 });
 
+function handleNotificationActionRoute(route) {
+  const value = String(route || "").trim();
+  if (!value) return;
+  if (value.startsWith("/account")) {
+    const hash = value.includes("#") ? value.split("#")[1] : "";
+    void showAccount(true);
+    if (ACCOUNT_TABS.includes(hash)) setAccountTab(hash);
+    return;
+  }
+  if (value === "/recharge") { void showMembership(true); return; }
+  if (value === "/finance") { void showFinance(true); return; }
+  if (value === "/status") { void showStatus(true); return; }
+  if (value === "/changelog") { void showChangelog(true); return; }
+  if (value === "/tools") { void showTools("/tools", true); return; }
+  if (value === "/language") { navigateFromSiteNav("language"); return; }
+  if (value === "/transfer") { navigateFromSiteNav("transfer"); }
+}
+
 task27Ui=createSecurityCenter({api:accountApi,apiGet:accountApiGet,publicApi,getSession:()=>state.session,getAccount:()=>state.account,openModal,closeModal,
   onInvalidated:(message,{deferNative=false}={})=>{clearSession();if(!deferNative&&requestNativeLogout())return;showAuth(message,{path:'/login',replace:true});},
   onNativeLogout:()=>requestNativeLogout(),
+  offlineOutbox,
+  offlineDrafts: offlineDraftStore,
+  getOfflineOwner:offlineRecoveryOwner,
+  registerBackgroundSync:registerOfflineBackgroundSync,
+  showToast:showAchievementToast,
+  onNavigateAction:handleNotificationActionRoute,
+  openAccountTab:(tab)=>{void showAccount(true);setAccountTab(tab);},
 });
 const task27SensitiveRoutes=new Map([
   ['/api/admin/roles','admin_roles'],['/api/admin/ban','admin_account'],['/api/admin/logout-user','admin_account'],['/api/admin/delete-user','admin_account'],
@@ -8067,14 +8169,14 @@ async function apiGet(path,options={}) {
 }
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261206-aeris-task33", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261206-aeris-task33", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261207-aeris-task34", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261207-aeris-task34", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261206-aeris-task33", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261206-aeris-task33", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261206-aeris-task33", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261207-aeris-task34", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261207-aeris-task34", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261207-aeris-task34", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -10391,7 +10493,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261206-aeris-task33" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261207-aeris-task34" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -11541,6 +11643,17 @@ async function boot() {
     switchAdminView(button.dataset.adminJump);
   }));
   $("adminMessageForm")?.addEventListener("submit", sendAdminMessage);
+  $("adminMessageFilterTabs")?.querySelectorAll("[data-admin-msg-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      adminMessageFilter = btn.dataset.adminMsgFilter || "all";
+      $("adminMessageFilterTabs")?.querySelectorAll("[data-admin-msg-filter]").forEach((el) => {
+        const active = el === btn;
+        el.className = active ? "button-secondary is-active" : "button-ghost";
+        el.setAttribute("aria-selected", String(active));
+      });
+      renderAdminMessages();
+    });
+  });
   $("adminMessageTargetSearch")?.addEventListener("input", () => {
     window.clearTimeout(adminMessageTargetSearchTimer);
     adminMessageTargetSearchTimer = window.setTimeout(loadAdminMessageTargets, 250);
@@ -11558,7 +11671,8 @@ async function boot() {
     renderAdminMessageTargets();
     updateAdminMessageLivePreview();
   });
-  ["adminMessageTitle", "adminMessageBody"].forEach((id) => $(id)?.addEventListener("input", updateAdminMessageLivePreview));
+  ["adminMessageTitle", "adminMessageBody", "adminMessageActionLabel"].forEach((id) => $(id)?.addEventListener("input", updateAdminMessageLivePreview));
+  ["adminMessageCategory", "adminMessagePriority", "adminMessageActionRoute", "adminMessageChannel", "adminMessageType", "adminMessageRequiresConfirmation"].forEach((id) => $(id)?.addEventListener("change", updateAdminMessageLivePreview));
   ["adminMessageType", "adminMessageChannel", "adminMessagePurpose", "adminMessageRequiresConfirmation"].forEach((id) => {
     $(id)?.addEventListener("change", updateAdminMessageLivePreview);
   });

@@ -10,7 +10,9 @@ import { resolveTask12Account } from "./task12-auth.mjs";
 import { loginContext, requireAllowedFields, Task12Error } from "./task12-model.mjs";
 import { recordLoginEvent } from "./task12-service.mjs";
 import { enrichAccountWithTask13 } from "./task13-service.mjs";
+import { emitNewSessionLoginIfDistinct } from "./task34-notifications.mjs";
 import { recordMeteredUsage } from "./task32-service.mjs";
+import { task20DeviceDigest } from "./task20-crypto.mjs";
 import {
   clearTask20AccessCookie,
   clearWebDownloadSessionCookies,
@@ -215,6 +217,12 @@ async function executeRoute(context, descriptor, account) {
       if (result.mfa_required || result.password_change_required) return response({ok:true,...result},200,context);
       const enriched = await enrichAccountWithTask13(db, result.account);
       await auditLogin(context, payload.username, true, "success", result.account);
+      await emitNewSessionLoginIfDistinct(context, {
+        userId: result.account.id,
+        clientKind: "android_app",
+        userAgent: context.request.headers.get("User-Agent") || "",
+        deviceDigest: await task20DeviceDigest(payload.device_id).catch(() => ""),
+      }).catch(() => {});
       return response(
         { ok: true, ...result, account: enriched },
         200,

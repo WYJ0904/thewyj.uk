@@ -1,0 +1,147 @@
+{
+  "scope": "loopback Chrome + actual UI + Cloudflare Pages API dispatcher + isolated Miniflare D1",
+  "checks": [
+    "global_bell_badge_initial_6",
+    "category_and_status_filters",
+    "single_read_and_broadcastchannel_multitab_sync",
+    "offline_outbox_honest_pending_and_recovery_convergence",
+    "preferences_persist_and_security_locked",
+    "admin_delivery_diagnostics_filter_and_retry"
+  ],
+  "viewports": [
+    {
+      "label": "desktop-1440-light-inbox",
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "overflowPx": -15
+    },
+    {
+      "label": "desktop-1440-dark-inbox",
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "overflowPx": -15
+    },
+    {
+      "label": "desktop-1440-empty-archived",
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "overflowPx": -15
+    },
+    {
+      "label": "desktop-1440-offline-queued-pill",
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "overflowPx": -15
+    },
+    {
+      "label": "inbox-1440x900-light",
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "overflowPx": -15
+    },
+    {
+      "label": "inbox-1280x800-light",
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "overflowPx": -15
+    },
+    {
+      "label": "inbox-1024x768-light",
+      "scrollWidth": 1009,
+      "innerWidth": 1024,
+      "overflowPx": -15
+    },
+    {
+      "label": "inbox-1920x1080-light",
+      "scrollWidth": 1905,
+      "innerWidth": 1920,
+      "overflowPx": -15
+    },
+    {
+      "label": "inbox-2560x1440-light",
+      "scrollWidth": 2545,
+      "innerWidth": 2560,
+      "overflowPx": -15
+    },
+    {
+      "label": "inbox-768x1024-light",
+      "scrollWidth": 753,
+      "innerWidth": 768,
+      "overflowPx": -15
+    },
+    {
+      "label": "inbox-412x915-light",
+      "scrollWidth": 412,
+      "innerWidth": 412,
+      "overflowPx": 0
+    },
+    {
+      "label": "inbox-390x844-light",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0
+    },
+    {
+      "label": "mobile-390-detail",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0
+    },
+    {
+      "label": "mobile-390-dark-inbox",
+      "scrollWidth": 390,
+      "innerWidth": 390,
+      "overflowPx": 0
+    },
+    {
+      "label": "inbox-384x854-light",
+      "scrollWidth": 384,
+      "innerWidth": 384,
+      "overflowPx": 0
+    },
+    {
+      "label": "inbox-360x780-light",
+      "scrollWidth": 360,
+      "innerWidth": 360,
+      "overflowPx": 0
+    },
+    {
+      "label": "inbox-320x568-light",
+      "scrollWidth": 320,
+      "innerWidth": 320,
+      "overflowPx": 0
+    },
+    {
+      "label": "desktop-1440-light-prefs",
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "overflowPx": -15
+    },
+    {
+      "label": "desktop-1440-admin-messages",
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "overflowPx": -15
+    },
+    {
+      "label": "desktop-1440-dark-admin-messages",
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "overflowPx": -15
+    }
+  ],
+  "screenshots": [
+    "desktop-1440-light-inbox.png",
+    "desktop-1440-dark-inbox.png",
+    "desktop-1440-offline-queue.png",
+    "tablet-768-light-inbox.png",
+    "mobile-390-light-inbox.png",
+    "mobile-390-detail.png",
+    "mobile-390-dark-inbox.png",
+    "mobile-320-light-inbox.png",
+    "desktop-1440-light-prefs.png",
+    "desktop-1440-admin-messages.png",
+    "desktop-1440-dark-admin-messages.png"
+  ],
+  "consoleErrors": []
+}

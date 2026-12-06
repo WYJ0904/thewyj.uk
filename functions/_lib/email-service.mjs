@@ -2075,6 +2075,12 @@ export async function notifyAutomaticBusinessEmail(contextOrEnv, options = {}) {
   const userId = options.userId || options.targetUserId || null;
 
   try {
+    if (options.optionalBusiness === true && userId && db) {
+      const { isOptionalEmailAllowed } = await import("./task34-notifications.mjs");
+      if (!(await isOptionalEmailAllowed(db, userId))) {
+        return { ok: true, skipped: true, reason: "optional_email_preference_disabled" };
+      }
+    }
     let recipientEmail = options.recipient || options.to || null;
     if (!recipientEmail && userId && db) {
       const binding = await resolveVerifiedUserEmail(db, userId);

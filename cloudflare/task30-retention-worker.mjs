@@ -1,6 +1,7 @@
 import { hasTask30, runPrivacyRetentionCleanup } from '../functions/_lib/task30-privacy-service.mjs';
 import { runAccountErasureOutbox } from '../functions/_lib/ds-account-erasure.mjs';
 import { maybeRunUnattendedMaintenance } from '../functions/_lib/task31-service.mjs';
+import { cleanupExpiredTask34Notifications, retryPendingNotificationDeliveries } from '../functions/_lib/task34-notifications.mjs';
 
 async function runRetention(env) {
   const environment = String(env?.WYJ_ENVIRONMENT || 'development');
@@ -50,7 +51,11 @@ async function runRetention(env) {
     evaluated: false,
     cleanup: false,
   }));
-  return { ok: true, cleanup, observability };
+  const notificationsMaintenance = await Promise.allSettled([
+    retryPendingNotificationDeliveries(env.WYJ_DB, { limit: 20 }),
+    cleanupExpiredTask34Notifications(env.WYJ_DB),
+  ]).catch(() => []);
+  return { ok: true, cleanup, observability, notifications_maintenance: notificationsMaintenance };
 }
 
 export default {

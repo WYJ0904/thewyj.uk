@@ -47,6 +47,7 @@ import { validateConsent } from "./task27-policy.mjs";
 import { hasTask27 } from "./task27-store.mjs";
 import { reserveLoginAttempt, acceptLoginPassword, settleLoginError, publicLoginError } from "./task27-login-guard.mjs";
 import { EmailServiceError, notifyAutomaticBusinessEmail } from "./email-service.mjs";
+import { emitNewSessionLoginIfDistinct, emitSystemNotification, formatEventTimeLabel } from "./task34-notifications.mjs";
 
 const LOGIN_FAILURE_LIMIT = 8;
 const LOGIN_FAILURE_WINDOW_SECONDS = 300;
@@ -256,6 +257,13 @@ async function executeRoute(context, descriptor, account, flags) {
               idempotencyKey: `auto:login_rl:${targetRow.id}:${bucket}`,
               detail: "检测到您的账户在短时间内多次登录失败并触发了安全限流保护，如非本人操作请及时检查账户安全并修改密码。",
             });
+            await emitSystemNotification(context, {
+              userId: targetRow.id,
+              sourceEvent: "login_rate_limited",
+              eventKey: `login-rl:${targetRow.id}:${bucket}`,
+              title: "检测到多次登录失败触发安全限流",
+              body: `您的账户在 ${formatEventTimeLabel()} 因连续登录失败触发了安全限流保护。如非本人操作，请及时修改密码并核查安全设置。`,
+            }).catch(() => {});
           }
         }
       } catch {
@@ -280,6 +288,11 @@ async function executeRoute(context, descriptor, account, flags) {
       }
       await clearLoginFailures(context, state);
       await safeLoginAudit(context, payload.username, true, "success", result.account);
+      await emitNewSessionLoginIfDistinct(context, {
+        userId: result.account.id,
+        clientKind: "browser",
+        userAgent: context.request.headers.get("User-Agent") || "",
+      }).catch(() => {});
       let enriched = result.account;
       try {
         enriched = await businessAccount(context, result.account, flags);
@@ -307,6 +320,15 @@ async function executeRoute(context, descriptor, account, flags) {
   if (path === "/api/account/logout-all") {
     await logoutAllAccounts(db, account);
     try {
+      await emitSystemNotification(context, {
+        userId: account.id,
+        sourceEvent: "logout_all",
+        eventKey: `logout-all:${account.id}:${requestId(context) || crypto.randomUUID()}`,
+        title: "已退出全部设备登录会话",
+        body: `您已于 ${formatEventTimeLabel()} 执行“退出全部设备”操作，名下所有已登录设备会话均已立即注销。`,
+      });
+    } catch {}
+    try {
       await notifyAutomaticBusinessEmail(context, {
         kind: "session_security_notice",
         userId: account.id,
@@ -327,6 +349,15 @@ async function executeRoute(context, descriptor, account, flags) {
       throw new Task12Error("两次输入的新密码不一致", 400, "secret_mismatch");
     }
     await changeOwnSecret(db, account, payload.current_secret, payload.new_secret, passwordOptions(context));
+    try {
+      await emitSystemNotification(context, {
+        userId: account.id,
+        sourceEvent: "password_changed",
+        eventKey: `pw-change:${account.id}:${requestId(context) || crypto.randomUUID()}`,
+        title: "登录密码已修改",
+        body: `您的登录密码已于 ${formatEventTimeLabel()} 修改成功，原有登录会话已撤销。如非本人操作，请立即联系支持。`,
+      });
+    } catch {}
     try {
       await notifyAutomaticBusinessEmail(context, {
         kind: "password_changed_notice",
@@ -359,6 +390,15 @@ async function executeRoute(context, descriptor, account, flags) {
     requireAllowedFields(payload, new Set(["user_id", "secret"]));
     await adminResetSecret(db, account, userId, payload.secret, passwordOptions(context));
     try {
+      await emitSystemNotification(context, {
+        userId,
+        sourceEvent: "password_reset",
+        eventKey: `admin-reset:${userId}:${requestId(context) || crypto.randomUUID()}`,
+        title: "登录密码已由管理员重置",
+        body: `授权管理员已于 ${formatEventTimeLabel()} 为您重置登录密码并注销旧会话，请使用新凭据重新登录。`,
+      });
+    } catch {}
+    try {
       const targetRow = await db.prepare("SELECT username FROM task12_users WHERE id = ? LIMIT 1").bind(userId).first();
       await notifyAutomaticBusinessEmail(context, {
         kind: "password_reset_notice",
@@ -376,11 +416,29 @@ async function executeRoute(context, descriptor, account, flags) {
   if (path === "/api/admin/ban") {
     requireAllowedFields(payload, new Set(["user_id", "banned"]));
     await adminSetBan(db, account, userId, Boolean(payload.banned));
+    if (!Boolean(payload.banned)) {
+      await emitSystemNotification(context, {
+        userId,
+        sourceEvent: "admin_ban_changed",
+        eventKey: `admin-unban:${userId}:${requestId(context) || crypto.randomUUID()}`,
+        title: "账户限制状态已解除",
+        body: `您的账户封禁限制已于 ${formatEventTimeLabel()} 解除，现可正常恢复使用。`,
+      }).catch(() => {});
+    }
     return response({ ok: true, session_invalidated: Boolean(payload.banned) }, 200, context);
   }
   if (path === "/api/admin/logout-user") {
     requireAllowedFields(payload, new Set(["user_id"]));
     await adminForceLogout(db, account, userId);
+    try {
+      await emitSystemNotification(context, {
+        userId,
+        sourceEvent: "admin_force_logout",
+        eventKey: `admin-force-logout:${userId}:${requestId(context) || crypto.randomUUID()}`,
+        title: "管理员已执行全端强制下线",
+        body: `管理员已于 ${formatEventTimeLabel()} 对您的账户执行强制全端下线，原有设备会话均已失效，请重新登录确认账户安全。`,
+      });
+    } catch {}
     try {
       const targetRow = await db.prepare("SELECT username FROM task12_users WHERE id = ? LIMIT 1").bind(userId).first();
       await notifyAutomaticBusinessEmail(context, {

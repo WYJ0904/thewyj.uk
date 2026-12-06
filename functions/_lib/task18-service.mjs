@@ -7,6 +7,7 @@ import {
 import { userById } from "./task12-service.mjs";
 import { hasTask27 } from './task27-store.mjs';
 import { mfaAdviceBroadcast } from './task27-notifications.mjs';
+import { hasTask34 } from './task34-notifications.mjs';
 import {
   ADMIN_ROLE_POLICY,
   MAX_MESSAGE_RECIPIENTS,
@@ -14,8 +15,12 @@ import {
   Task18Error,
   cleanExpiry,
   cleanIdempotencyKey,
+  cleanMessageActionLabel,
+  cleanMessageActionRoute,
   cleanMessageBody,
+  cleanMessageCategory,
   cleanMessageId,
+  cleanMessagePriority,
   cleanMessageScope,
   cleanMessageTitle,
   cleanMessageType,
@@ -209,6 +214,10 @@ function canonicalMessageInput(input, now = new Date()) {
     title: cleanMessageTitle(input.title),
     body: cleanMessageBody(input.body),
     messageType: cleanMessageType(input.message_type),
+    category: cleanMessageCategory(input.category),
+    priority: cleanMessagePriority(input.priority),
+    actionRoute: cleanMessageActionRoute(input.action_route),
+    actionLabel: cleanMessageActionLabel(input.action_label),
     scope,
     targetIds,
     expiresAt: cleanExpiry(input.expires_at, now),
@@ -232,6 +241,10 @@ async function verifyMessageTargets(db, targetIds) {
 function sameMessage(existing, input, targetIds) {
   return (existing.delivery_channel || 'broadcast') === input.channel
     && (existing.purpose || 'general') === input.purpose
+    && (existing.category || 'system') === input.category
+    && (existing.priority || 'normal') === input.priority
+    && String(existing.action_route || '') === input.actionRoute
+    && String(existing.action_label || '') === input.actionLabel
     && existing.title === input.title
     && existing.body === input.body
     && existing.message_type === input.messageType
@@ -245,6 +258,7 @@ export async function createAdminMessage(db, actor, rawInput, requestId = "") {
   requireAdmin(actor);
   const input = canonicalMessageInput(rawInput);
   const task27=await hasTask27(db);
+  const task34=await hasTask34(db);
   if (!task27 && (input.channel!=='broadcast' || input.purpose!=='general')) throw new Task18Error('个人通知数据结构尚未就绪',503,'task27_schema_not_ready');
   const existing = await first(db, `SELECT * FROM admin_messages
     WHERE sender_user_id = ?1 AND idempotency_key = ?2`, [actor.id, input.idempotencyKey]);
@@ -265,13 +279,15 @@ export async function createAdminMessage(db, actor, rawInput, requestId = "") {
     db.prepare(`INSERT INTO admin_messages (
       id, title, body, message_type, sender_user_id, sender_username, sender_role,
       target_scope, requires_confirmation, status, expires_at, idempotency_key,
-      recipient_count, request_id, created_at, updated_at${task27?', delivery_channel, purpose':''}
-    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'active', ?10, ?11, ?12, ?13, ?14, ?14${task27?', ?15, ?16':''})`)
+      recipient_count, request_id, created_at, updated_at${task27?', delivery_channel, purpose':''}${task34?', category, priority, action_route, action_label':''}
+    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'active', ?10, ?11, ?12, ?13, ?14, ?14${task27?', ?15, ?16':''}${task34?(task27?', ?17, ?18, ?19, ?20':', ?15, ?16, ?17, ?18'):''})`)
       .bind(
         id, input.title, input.body, input.messageType, actor.id, actor.username,
         actorRole(actor), input.scope, input.requiresConfirmation ? 1 : 0,
         input.expiresAt, input.idempotencyKey, recipientCount,
-        String(requestId || "").slice(0, 120), now,...(task27?[input.channel,input.purpose]:[]),
+        String(requestId || "").slice(0, 120), now,
+        ...(task27 ? [input.channel, input.purpose] : []),
+        ...(task34 ? [input.category, input.priority, input.actionRoute, input.actionLabel] : []),
       ),
     ...(input.scope === "all"
       ? [db.prepare(`INSERT INTO admin_message_recipients (message_id, user_id, created_at)

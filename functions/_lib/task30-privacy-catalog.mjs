@@ -39,6 +39,8 @@ export const PRIVACY_DATA_CATALOG = Object.freeze({
       'D1: task27_events',
       'D1: task27_notifications',
       'D1: task27_policy_consents',
+      'D1: task34_notification_preferences',
+      'D1: task34_notification_deliveries',
       'D1: task25_release_preferences',
     ],
     residency: 'hybrid_cloud_and_device',

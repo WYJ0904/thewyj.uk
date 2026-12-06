@@ -294,6 +294,8 @@ jobs:
             node --check functions/_lib/task33-idempotency.mjs
             node --check local-backend/test_task33_offline_recovery_js.mjs
             node --check qa/task33/offline-recovery-browser.mjs
+            node --check local-backend/test_task34_notification_center_js.mjs
+            node --check qa/task34/notification-center-browser.mjs
             node --check local-backend/test_i05_workspace_shell.mjs
             node --check local-backend/test_i06_module_experience.mjs
             node --check local-backend/test_module_graph_js.mjs
@@ -525,6 +527,11 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_task33_offline_recovery_js.mjs 2>&1 | tee artifacts/task33-offline-recovery.log
+
+      - name: Test Task 34 unified notification center, preferences, deliveries and isolation
+        run: |
+          set -euo pipefail
+          node local-backend/test_task34_notification_center_js.mjs 2>&1 | tee artifacts/task34-notification-center.log
 
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |
