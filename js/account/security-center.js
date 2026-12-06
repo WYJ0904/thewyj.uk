@@ -176,6 +176,7 @@ export function createSecurityCenter({
   try {
     if(typeof BroadcastChannel==='function'){
       notifChannel=new BroadcastChannel('aeris-notification-sync');
+      notifChannel.unref?.();
       notifChannel.addEventListener('message',event=>{
         const msg=event?.data;
         if(!msg||msg.owner!==key()||!getSession()||!getAccount())return;
