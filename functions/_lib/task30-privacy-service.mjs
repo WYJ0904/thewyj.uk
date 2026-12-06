@@ -534,6 +534,8 @@ const ALL_MANAGED_TABLES = [
   'task27_events',
   'task27_notifications',
   'task27_policy_consents',
+  'task34_notification_preferences',
+  'task34_notification_deliveries',
   'task13_user_memberships',
   'task13_user_entitlement_overrides',
   'task13_payment_orders',
@@ -930,6 +932,14 @@ export async function updatePrivacyConsent(context, account, payload) {
     summary: { granted, effects },
     requestId,
   });
+
+  if (!granted && tables.has('task27_events')) {
+    try {
+      await db.batch(eventStatements(db, account.id, 'privacy_consent_revoked', account.id, requestId));
+    } catch {
+      /* non-fatal */
+    }
+  }
 
   const updated = await getPrivacyConsents(context, account);
   return {

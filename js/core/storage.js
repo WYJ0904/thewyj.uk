@@ -137,6 +137,7 @@ export const ALLOWED_OUTBOX_KINDS = Object.freeze({
   feedback_submit: Object.freeze({ path: "/api/feedback", label: "提交产品反馈", idempotentHeader: true }),
   feedback_vote: Object.freeze({ path: "/api/feedback/vote", label: "功能建议投票", idempotentHeader: false }),
   message_receipt: Object.freeze({ path: "/api/messages/receipt", label: "站内消息回执", idempotentHeader: false }),
+  notification_read: Object.freeze({ path: "/api/notifications/read", label: "个人通知已读回执", idempotentHeader: false }),
   tool_favorite: Object.freeze({ path: "/api/tools/favorite", label: "工具收藏设置", idempotentHeader: false }),
   tool_recent: Object.freeze({ path: "/api/tools/recent", label: "最近工具记录", idempotentHeader: true }),
   tool_history_clear: Object.freeze({ path: "/api/tools/history/clear", label: "清除工具历史", idempotentHeader: false }),

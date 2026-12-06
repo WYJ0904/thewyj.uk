@@ -30,6 +30,7 @@ import {
   publicPaymentMethods,
 } from "./task13-service.mjs";
 import { notifyAutomaticBusinessEmail } from "./email-service.mjs";
+import { emitSystemNotification, formatEventTimeLabel } from "./task34-notifications.mjs";
 
 async function fireTask13AutoEmail(context, options) {
   try {
@@ -200,10 +201,34 @@ async function executeRoute(context, descriptor, account) {
     const status = await processPaymentOrder(db, account, payload.request_id, payload.action, payload.admin_note);
     try {
       const orderRow = await db
-        .prepare("SELECT id, user_id, plan_code, order_number FROM task13_payment_orders WHERE id = ? LIMIT 1")
+        .prepare("SELECT id, user_id, plan_code, plan_name_snapshot, order_number FROM task13_payment_orders WHERE id = ? LIMIT 1")
         .bind(payload.request_id)
         .first();
       if (orderRow?.user_id) {
+        const planLabel = orderRow.plan_name_snapshot || orderRow.plan_code || "会员方案";
+        const orderLabel = orderRow.order_number || orderRow.id;
+        if (status === "approved") {
+          const priorApproved = await db
+            .prepare("SELECT COUNT(*) AS cnt FROM task13_payment_orders WHERE user_id = ?1 AND status = 'approved' AND id != ?2")
+            .bind(orderRow.user_id, orderRow.id)
+            .first();
+          const isRenewal = Number(priorApproved?.cnt || 0) > 0;
+          await emitSystemNotification(context, {
+            userId: orderRow.user_id,
+            sourceEvent: isRenewal ? "membership_renewed" : "membership_activated",
+            eventKey: `payment-approved:${orderRow.id}`,
+            title: isRenewal ? `会员续费成功：${planLabel}` : `会员开通成功：${planLabel}`,
+            body: `您的订单 ${orderLabel}（${planLabel}）已于 ${formatEventTimeLabel()} 核对通过，对应会员权益已即时生效。`,
+          });
+        } else if (status === "rejected") {
+          await emitSystemNotification(context, {
+            userId: orderRow.user_id,
+            sourceEvent: "payment_order_rejected",
+            eventKey: `payment-rejected:${orderRow.id}`,
+            title: `充值订单未通过核对：${orderLabel}`,
+            body: `您的订单 ${orderLabel}（${planLabel}）未能通过付款核对（${formatEventTimeLabel()}）。如有疑问请查看订单状态或联系客服。`,
+          });
+        }
         const uRow = await db.prepare("SELECT username FROM task12_users WHERE id = ? LIMIT 1").bind(orderRow.user_id).first();
         await fireTask13AutoEmail(context, {
           kind: "order_status_notice",
@@ -225,6 +250,13 @@ async function executeRoute(context, descriptor, account) {
     requireAllowedFields(payload, new Set(["request_id", "reason", "note"]));
     const result = await adminRefundPaymentOrder(db, account, payload);
     try {
+      await emitSystemNotification(context, {
+        userId: result.user.id,
+        sourceEvent: "membership_refunded",
+        eventKey: `payment-refund:${result.refund_id}`,
+        title: `订单已登记退款：${result.order?.order_number || payload.request_id}`,
+        body: `您的订单 ${result.order?.order_number || payload.request_id} 已于 ${formatEventTimeLabel()} 完成退款登记并收回对应会员权益。`,
+      });
       await fireTask13AutoEmail(context, {
         kind: "order_status_notice",
         userId: result.user.id,
@@ -246,6 +278,16 @@ async function executeRoute(context, descriptor, account) {
       "note", "preserve_japanese", "trial_language",
     ]));
     const updatedUser = await adminManageMembership(db, account, payload);
+    const act = String(payload.action || "").toLowerCase();
+    const isCancel = act === "cancel" || act === "cancel_all";
+    const isExtend = act === "extend";
+    await emitSystemNotification(context, {
+      userId: updatedUser.id,
+      sourceEvent: isCancel ? "membership_revoked" : isExtend ? "membership_renewed" : "membership_activated",
+      eventKey: `admin-membership:${updatedUser.id}:${act}:${requestId(context) || crypto.randomUUID()}`,
+      title: isCancel ? "会员权益已变更或取消" : isExtend ? "会员有效期已延长" : "管理员已为您开通会员权益",
+      body: `您的会员状态已于 ${formatEventTimeLabel()} 更新（操作：${act}，当前方案：${updatedUser.membership_summary?.label || updatedUser.membership || "已更新"}）。`,
+    }).catch(() => {});
     await fireTask13AutoEmail(context, {
       kind: "membership_change_notice",
       userId: updatedUser.id,
@@ -262,6 +304,14 @@ async function executeRoute(context, descriptor, account) {
       "user_id", "membership", "membership_start", "membership_expires", "trial_language",
     ]));
     const updatedUser = await adminManageMembership(db, account, legacyMembershipInput(payload));
+    const isCancel = String(payload.membership || "") === "free";
+    await emitSystemNotification(context, {
+      userId: updatedUser.id,
+      sourceEvent: isCancel ? "membership_revoked" : "membership_activated",
+      eventKey: `admin-membership-legacy:${updatedUser.id}:${payload.membership}:${requestId(context) || crypto.randomUUID()}`,
+      title: isCancel ? "会员权益已取消" : "会员等级已更新",
+      body: `您的会员状态已于 ${formatEventTimeLabel()} 更新为「${updatedUser.membership_summary?.label || payload.membership}」。`,
+    }).catch(() => {});
     await fireTask13AutoEmail(context, {
       kind: "membership_change_notice",
       userId: updatedUser.id,
@@ -278,7 +328,15 @@ async function executeRoute(context, descriptor, account) {
   }
   if (path === "/api/admin/entitlement") {
     requireAllowedFields(payload, new Set(["user_id", "entitlement", "allowed", "note"]));
-    return response({ ok: true, user: await adminSetEntitlementOverride(db, account, payload) }, 200, context);
+    const updatedUser = await adminSetEntitlementOverride(db, account, payload);
+    await emitSystemNotification(context, {
+      userId: updatedUser.id,
+      sourceEvent: "entitlement_updated",
+      eventKey: `entitlement-override:${updatedUser.id}:${payload.entitlement}:${requestId(context) || crypto.randomUUID()}`,
+      title: payload.allowed === false ? "部分功能权益已收回" : "功能权益配置已更新",
+      body: `您的功能权益「${payload.entitlement}」已于 ${formatEventTimeLabel()} 调整为「${payload.allowed === false ? "已禁用" : payload.allowed === true ? "已授权" : "恢复方案默认"}」。`,
+    }).catch(() => {});
+    return response({ ok: true, user: updatedUser }, 200, context);
   }
   if (path === "/api/admin/task13/import") {
     return response({ ok: true, ...await importTask13Batch(db, account, payload) }, 200, context);

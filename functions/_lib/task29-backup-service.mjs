@@ -4,6 +4,7 @@
  */
 
 import { hasTask27, eventStatements } from "./task27-store.mjs";
+import { emitSystemNotification, formatEventTimeLabel, hasTask34 } from "./task34-notifications.mjs";
 import { authorize, identity as task27Identity } from "./task27-security.mjs";
 import { challengeRow } from "./task27-auth.mjs";
 import { currencyDigits } from "../../js/finance/money.js";
@@ -458,7 +459,17 @@ export async function exportAccountData(context, account, input = {}) {
 
   if (await hasTask27(db)) {
     try {
-      await db.batch(eventStatements(db, account.id, "backup_export_created", account.id, context.data?.requestId || ""));
+      if (await hasTask34(db)) {
+        await emitSystemNotification(context, {
+          userId: account.id,
+          sourceEvent: "backup_export_created",
+          eventKey: `backup-export:${exportId}`,
+          title: "已生成账户数据导出与加密备份",
+          body: `您已于 ${formatEventTimeLabel(createdAt)} 导出 ${format.toUpperCase()} 格式数据（共 ${manifest.total_records} 条记录），请妥善保存备份文件及口令。`,
+        });
+      } else {
+        await db.batch(eventStatements(db, account.id, "backup_export_created", account.id, context.data?.requestId || ""));
+      }
     } catch (_) {
       // Non-fatal if task27 audit fails on older synthetic fixtures
     }
@@ -1691,7 +1702,17 @@ export async function commitRestoreJob(context, account, jobId, input = {}) {
 
     if (await hasTask27(db)) {
       try {
-        await db.batch(eventStatements(db, account.id, "backup_restore_completed", account.id, context.data?.requestId || ""));
+        if (await hasTask34(db)) {
+          await emitSystemNotification(context, {
+            userId: account.id,
+            sourceEvent: "backup_restore_completed",
+            eventKey: `backup-restore-ok:${job.id}`,
+            title: "账户数据备份恢复已完成",
+            body: `备份恢复作业 ${job.id} 已于 ${formatEventTimeLabel(doneNow)} 完成（新增 ${insertedCounts.total} 条，跳过一致 ${resultSummary.skipped_identical} 条）。`,
+          });
+        } else {
+          await db.batch(eventStatements(db, account.id, "backup_restore_completed", account.id, context.data?.requestId || ""));
+        }
       } catch (_) {}
     }
 
@@ -1731,7 +1752,17 @@ export async function commitRestoreJob(context, account, jobId, input = {}) {
 
     if (await hasTask27(db)) {
       try {
-        await db.batch(eventStatements(db, account.id, "backup_restore_rolled_back", account.id, context.data?.requestId || ""));
+        if (await hasTask34(db)) {
+          await emitSystemNotification(context, {
+            userId: account.id,
+            sourceEvent: "backup_restore_rolled_back",
+            eventKey: `backup-restore-rb:${job.id}`,
+            title: "备份恢复失败并已安全回滚",
+            body: `备份恢复作业 ${job.id} 于 ${formatEventTimeLabel(rolledNow)} 检测到异常并已安全回滚本次新建记录（错误码：${errCode}），已有账目未被破坏。`,
+          });
+        } else {
+          await db.batch(eventStatements(db, account.id, "backup_restore_rolled_back", account.id, context.data?.requestId || ""));
+        }
       } catch (_) {}
     }
 

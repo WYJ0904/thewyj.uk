@@ -1,6 +1,6 @@
-import { updateCopyrightYear } from './policy-page.js?release=20261206-aeris-task33';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261206-aeris-task33';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261206-aeris-task33';
+import { updateCopyrightYear } from './policy-page.js?release=20261207-aeris-task34';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261207-aeris-task34';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261207-aeris-task34';
 
 const esc=value=>String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>value?new Date(value).toLocaleString():'尚无记录';
@@ -150,16 +150,51 @@ export function ownerBoundRequest(request,getOwner) {
   return async(...args)=>{const owner=getOwner();try{const result=await request(...args);if(owner!==getOwner())throw changed();return result;}catch(error){if(owner!==getOwner())throw changed();throw error;}};
 }
 
-export function createSecurityCenter({api,apiGet,publicApi,getSession,getAccount,openModal,closeModal,onInvalidated,onNativeLogout=()=>{}}) {
+export function createSecurityCenter({
+  api,
+  apiGet,
+  publicApi,
+  getSession,
+  getAccount,
+  openModal,
+  closeModal,
+  onInvalidated,
+  onNativeLogout=()=>{},
+  offlineOutbox=null,
+  offlineDrafts=null,
+  getOfflineOwner=()=>'',
+  registerBackgroundSync=()=>{},
+  showToast=()=>{},
+  onNavigateAction=null,
+  openAccountTab=null,
+}) {
   const $=id=>document.getElementById(id);
-  let pendingPrompt=null,owner='',badgeAt=0,badgePromise=null,filter='all',page=1,inboxState=null,mailState=null,policyConfig=null,consentPromise=null,backupPrecheckState=null,privacyState=null,privacyPreviewState=null,privacyRequestsState=null,privacyTab='data';
+  let pendingPrompt=null,owner='',badgeAt=0,badgePromise=null,filter='all',category='',page=1,selectedKey='',inboxSeq=0,inboxState=null,inboxOffline=false,mailState=null,policyConfig=null,consentPromise=null,backupPrecheckState=null,privacyState=null,privacyPreviewState=null,privacyRequestsState=null,privacyTab='data',prefsState=null,prefsPromise=null;
   const key=()=>`${getSession() || ''}:${getAccount()?.id || ''}`;
   api=ownerBoundRequest(api,key);apiGet=ownerBoundRequest(apiGet,key);
+  let notifChannel=null;
+  try {
+    if(typeof BroadcastChannel==='function'){
+      notifChannel=new BroadcastChannel('aeris-notification-sync');
+      notifChannel.addEventListener('message',event=>{
+        const msg=event?.data;
+        if(!msg||msg.owner!==key()||!getSession()||!getAccount())return;
+        if(typeof msg.unread_count==='number')setBadge(msg.unread_count);
+        const inboxEl=$('task27Inbox');
+        if(inboxEl&&!inboxEl.classList.contains('hidden'))void drawInbox({silent:true}).catch(()=>{});
+        void refreshBadge(true);
+      });
+    }
+  }catch(_){notifChannel=null;}
+  function broadcastNotifSync(unreadCount=null){
+    try{notifChannel?.postMessage({owner:key(),unread_count:unreadCount,at:Date.now()});}catch(_){}
+  }
   function modal(id,title) {
     let node=$(id);
     if (!node) {
       node=document.createElement('div');node.id=id;node.className='modal-layer hidden task27-modal';node.setAttribute('aria-hidden','true');
-      node.innerHTML=`<section class="modal-panel task27-panel" role="dialog" aria-modal="true" aria-labelledby="${id}Title"><button class="modal-close" type="button" data-task27-close aria-label="关闭">×</button><h2 id="${id}Title">${esc(title)}</h2><p class="error task27-status" data-task27-status data-tone="error" role="status" aria-live="polite" hidden></p><div data-task27-body></div></section>`;
+      const panelCls=id==='task27Inbox'?'modal-panel task27-panel notification-inbox-panel':'modal-panel task27-panel';
+      node.innerHTML=`<section class="${panelCls}" role="dialog" aria-modal="true" aria-labelledby="${id}Title"><button class="modal-close" type="button" data-task27-close aria-label="关闭">×</button><h2 id="${id}Title">${esc(title)}</h2><p class="error task27-status" data-task27-status data-tone="error" role="status" aria-live="polite" hidden></p><div data-task27-body></div></section>`;
       document.body.append(node);
       node.querySelector('[data-task27-close]').addEventListener('click',()=>closeModal(id,true));
       new MutationObserver(()=>{if(node.classList.contains('hidden')){if(id==='task27Prompt'&&pendingPrompt){pendingPrompt.reject(new Error('操作已取消'));pendingPrompt=null;}node.querySelectorAll('input[type=password],input[autocomplete=one-time-code]').forEach(input=>{input.value='';});if(id==='task29BackupModal'){backupPrecheckState=null;const fi=node.querySelector('#backupRestoreFileInput');if(fi)fi.value='';}if(id==='task27Secrets'||id==='task27Prompt')node.querySelector('[data-task27-body]').replaceChildren();}}).observe(node,{attributes:true,attributeFilter:['class']});
@@ -295,18 +330,365 @@ export function createSecurityCenter({api,apiGet,publicApi,getSession,getAccount
       bind(node,'[data-revoke-mode]',button=>revoke({mode:button.dataset.revokeMode}));
     } catch(error){status(node,error.message);}
   }
-  async function drawInbox() {
-    const snapshot=key(),node=modal('task27Inbox','个人通知收件箱');status(node,'');
-    const data=await apiGet(`/api/notifications?filter=${filter}&page=${page}`);if(snapshot!==key())return;inboxState=data;setBadge(data.unread_count);
-    body(node).innerHTML=`<div class="task27-inbox-toolbar"><label>显示 <select data-inbox-filter><option value="all">全部消息</option><option value="unread">未读消息</option><option value="read">已读消息</option></select></label><button type="button" data-read-all ${data.unread_count?'':'disabled'}>全部标记已读（${data.unread_count}）</button></div><p>广播不会增加个人未读数。明确确认与普通已读分别记录。</p><div class="task27-inbox-list">${data.messages.map(message=>`<article class="${message.read_at?'':'is-unread'}"><span class="status-badge">${esc(message.type)} · ${message.read_at?'已读':'未读'}</span><h3>${esc(message.title)}</h3><time>${esc(date(message.created_at))}</time><p class="task27-message-body">${esc(message.body)}</p><div class="action-row">${!message.read_at?`<button type="button" data-read-source="${message.source}" data-read-id="${esc(message.id)}">标记已读</button>`:''}${message.requires_confirmation&&!message.acknowledged_at?`<button type="button" class="primary" data-ack-id="${esc(message.id)}">明确确认</button>`:''}${message.acknowledged_at?'<span>已明确确认</span>':''}</div></article>`).join('') || '<p>此筛选下暂无消息。</p>'}</div><div class="action-row"><button type="button" data-inbox-prev ${page===1?'disabled':''}>上一页</button><span>第 ${page} 页</span><button type="button" data-inbox-next ${data.messages.length<30?'disabled':''}>下一页</button></div>`;
-    body(node).querySelector('[data-inbox-filter]').value=filter;
-    body(node).querySelector('[data-inbox-filter]').addEventListener('change',event=>{filter=event.target.value;page=1;void drawInbox().catch(error=>status(node,error.message));});
-    bind(node,'[data-read-id]',async button=>{await api('/api/notifications/read',{source:button.dataset.readSource,id:button.dataset.readId});await drawInbox();});
-    bind(node,'[data-ack-id]',async button=>{await prompt('明确确认消息',[{name:'confirm',label:'我已阅读并明确确认这条消息',type:'checkbox'}]);await api('/api/messages/receipt',{message_id:button.dataset.ackId,action:'acknowledge'});await drawInbox();});
-    bind(node,'[data-read-all]',async()=>{const preview=await api('/api/notifications/read-all/preview',{});if(!preview.count){await drawInbox();return;}await prompt('确认全部已读',[{name:'confirm',label:`将 ${preview.count} 条消息标记为已读`,type:'checkbox'}],{message:'此操作只更新普通阅读状态。需要明确确认的消息仍需逐条确认。',button:'确认标记已读'});await api('/api/notifications/read-all',{confirmation:preview.confirmation,confirm:true});await drawInbox();});
-    bind(node,'[data-inbox-prev]',async()=>{page--;await drawInbox();});bind(node,'[data-inbox-next]',async()=>{page++;await drawInbox();});
+  const NC_CATEGORIES = [
+    { key: '', label: '全部类别' },
+    { key: 'security', label: '账户安全' },
+    { key: 'membership', label: '会员权益' },
+    { key: 'sync', label: '同步恢复' },
+    { key: 'backup', label: '备份隐私' },
+    { key: 'system', label: '系统公告' },
+  ];
+  const NC_CAT_LABELS = { security: '账户安全', membership: '会员权益', sync: '同步恢复', backup: '备份隐私', system: '系统公告', admin: '运营告警' };
+  const NC_CAT_ICONS = {
+    security: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>',
+    membership: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z"/></svg>',
+    sync: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>',
+    backup: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>',
+    system: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>',
+    admin: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>',
+  };
+  const msgKey = m => `${m.source}:${m.id}`;
+  function shanghaiDayKey(iso){
+    try{
+      const d=iso?new Date(iso):new Date();
+      return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+    }catch(_){return String(iso||'').slice(0,10);}
   }
-  async function openInbox(){const node=modal('task27Inbox','个人通知收件箱');body(node).textContent='正在同步通知…';openModal('task27Inbox');try{await drawInbox();}catch(error){status(node,error.message);}}
+  function dateGroupLabel(iso){
+    const day=shanghaiDayKey(iso), today=shanghaiDayKey(new Date().toISOString()), yest=shanghaiDayKey(new Date(Date.now()-86400000).toISOString());
+    if(day===today)return '今天';
+    if(day===yest)return '昨天';
+    return '更早';
+  }
+  function formatTimeShort(iso){
+    if(!iso)return '';
+    try{
+      return new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));
+    }catch(_){return String(iso);}
+  }
+  function isActionUnavailable(msg){
+    if(!msg?.action_route)return {disabled:true,reason:''};
+    if(msg.expires_at&&Number.isFinite(Date.parse(msg.expires_at))&&Date.parse(msg.expires_at)<=Date.now()){
+      return {disabled:true,reason:'该通知操作已过期'};
+    }
+    if(msg.action_route.startsWith('https://ds.thewyj.uk/')&&!getAccount()?.is_admin){
+      return {disabled:true,reason:'仅授权管理员可访问 DS 后台'};
+    }
+    return {disabled:false,reason:''};
+  }
+  function cacheInboxSnapshot(data){
+    const offOwner=getOfflineOwner();
+    if(!offlineDrafts||!offOwner)return;
+    try{
+      offlineDrafts.set(offOwner,'notifications:inbox','notifications',{
+        filter,category,page,unread_count:data.unread_count,unread_by_category:data.unread_by_category||{},
+        total:data.total,messages:(data.messages||[]).slice(0,30),cached_at:new Date().toISOString(),
+      },{label:'通知中心离线快照'});
+    }catch(_){}
+  }
+  function readCachedInboxSnapshot(){
+    const offOwner=getOfflineOwner();
+    if(!offlineDrafts||!offOwner)return null;
+    try{return offlineDrafts.get(offOwner,'notifications:inbox')?.data||null;}catch(_){return null;}
+  }
+  async function pendingReadQueueSet(){
+    const offOwner=getOfflineOwner();
+    if(!offlineOutbox||!offOwner)return new Set();
+    try{
+      const rows=await offlineOutbox.list(offOwner);
+      return new Set(rows.filter(r=>r.kind==='notification_read'&&r.state!=='synced').map(r=>`${r.payload?.source}:${r.payload?.id}`));
+    }catch(_){return new Set();}
+  }
+  async function queueOfflineReadReceipt(source,id){
+    const offOwner=getOfflineOwner();
+    if(!offlineOutbox||!offOwner)return false;
+    await offlineOutbox.enqueue({
+      ownerId:offOwner,
+      kind:'notification_read',
+      payload:{source,id},
+      label:'同步个人通知已读状态',
+      refKey:`notif_read:${source}:${id}`,
+      opId:crypto.randomUUID(),
+    });
+    registerBackgroundSync();
+    return true;
+  }
+  function renderInboxSkeleton(node){
+    body(node).innerHTML=`<div class="nc-shell"><div class="nc-list-pane"><div class="nc-skeleton-row"></div><div class="nc-skeleton-row"></div><div class="nc-skeleton-row"></div></div></div>`;
+  }
+  async function renderInboxState(node,data,{offline=false}={}){
+    inboxState=data;inboxOffline=offline;setBadge(data.unread_count);
+    const pendingSet=await pendingReadQueueSet();
+    const messages=(data.messages||[]).map(m=>pendingSet.has(msgKey(m))?{...m,_pending_sync:true}:m);
+    let selected=messages.find(m=>msgKey(m)===selectedKey)||null;
+    if(!selected&&messages.length&&window.innerWidth>=768){selected=messages[0];selectedKey=msgKey(selected);}
+    const cats=[...NC_CATEGORIES,...(getAccount()?.is_admin?[{key:'admin',label:'运营告警'}]:[])];
+    const groups=[];
+    for(const m of messages){
+      const lbl=dateGroupLabel(m.created_at);
+      let g=groups.find(x=>x.label===lbl);
+      if(!g){g={label:lbl,items:[]};groups.push(g);}
+      g.items.push(m);
+    }
+    const emptyText=filter==='unread'?'太好了，当前没有未读通知。':filter==='archived'?'暂无已归档的历史通知。':category?`「${NC_CAT_LABELS[category]||category}」分类下暂无通知。`:'暂无个人系统通知。';
+    const listHtml=groups.length?groups.map(g=>`<div class="nc-date-group"><div class="nc-date-heading">${esc(g.label)}</div>${g.items.map(m=>{
+      const k=msgKey(m),unread=!m.read_at&&!m._pending_sync,sel=selected&&msgKey(selected)===k;
+      const cat=m.category||'security',prio=m.priority||'normal';
+      const snippet=String(m.body||'').replace(/\s+/g,' ').trim().slice(0,84);
+      return `<article class="nc-item${unread?' is-unread':''}${sel?' is-selected':''}" data-nc-key="${esc(k)}">
+        <button type="button" class="nc-item-hit" data-select-id="${esc(m.id)}" data-select-source="${esc(m.source)}">
+          <span class="nc-item-icon is-${esc(cat)}">${NC_CAT_ICONS[cat]||NC_CAT_ICONS.security}</span>
+          <span class="nc-item-main">
+            <span class="nc-item-top">
+              <span class="nc-item-cat">${esc(NC_CAT_LABELS[cat]||m.type||'通知')}</span>
+              ${prio==='urgent'?'<span class="nc-prio is-urgent">紧急</span>':prio==='high'?'<span class="nc-prio is-high">重要</span>':''}
+              ${m._pending_sync?'<span class="nc-sync-pill">待联网同步</span>':''}
+              <time class="tabular-nums">${esc(formatTimeShort(m.created_at))}</time>
+            </span>
+            <strong class="nc-item-title">${esc(m.title)}</strong>
+            <span class="nc-item-snippet">${esc(snippet)}</span>
+          </span>
+          ${unread?'<span class="nc-unread-dot" aria-label="未读"></span>':''}
+        </button>
+        <div class="nc-item-quick">
+          ${!m.read_at&&!m._pending_sync?`<button type="button" class="button-ghost" data-read-source="${esc(m.source)}" data-read-id="${esc(m.id)}">标记已读</button>`:''}
+          ${m.requires_confirmation&&!m.acknowledged_at?`<button type="button" class="primary" data-ack-id="${esc(m.id)}">明确确认</button>`:''}
+          ${m.acknowledged_at?'<span class="nc-ack-tag">已确认</span>':''}
+        </div>
+      </article>`;
+    }).join('')}</div>`).join(''):`<div class="nc-empty"><div class="nc-empty-icon">${NC_CAT_ICONS[category||'system']||NC_CAT_ICONS.system}</div><p>${esc(emptyText)}</p></div>`;
+
+    let detailHtml='<div class="nc-detail-empty"><p>选择左侧一条通知，查看完整事件详情与快捷操作。</p></div>';
+    if(selected){
+      const cat=selected.category||'security',prio=selected.priority||'normal';
+      const actionCheck=isActionUnavailable(selected);
+      const isArchived=Boolean(selected.archived_at);
+      detailHtml=`<div class="nc-detail-card">
+        <div class="nc-detail-mobile-bar"><button type="button" class="button-ghost" data-nc-back>← 返回列表</button></div>
+        <div class="nc-detail-head">
+          <div class="nc-detail-badges">
+            <span class="nc-detail-cat is-${esc(cat)}">${NC_CAT_ICONS[cat]||''}<span>${esc(NC_CAT_LABELS[cat]||selected.type)}</span></span>
+            ${prio==='urgent'?'<span class="nc-prio is-urgent">紧急</span>':prio==='high'?'<span class="nc-prio is-high">重要</span>':''}
+            <span class="status-badge">${selected._pending_sync?'已读（待同步）':selected.read_at?'已读':'未读'}</span>
+            ${isArchived?'<span class="status-badge">已归档</span>':''}
+          </div>
+          <h3>${esc(selected.title)}</h3>
+          <p class="nc-detail-meta">发送时间：${esc(date(selected.created_at))}${selected.expires_at?` · 有效期至：${esc(date(selected.expires_at))}`:''}</p>
+        </div>
+        <div class="task27-message-body nc-detail-body">${esc(selected.body)}</div>
+        <div class="nc-detail-actions">
+          ${selected.action_route?(actionCheck.disabled?`<span class="meta-line">${esc(actionCheck.reason)}</span>`:`<button type="button" class="primary" data-nc-action-route="${esc(selected.action_route)}">${esc(selected.action_label||'前往处理')}</button>`):''}
+          ${!selected.read_at&&!selected._pending_sync?`<button type="button" class="button-secondary" data-read-source="${esc(selected.source)}" data-read-id="${esc(selected.id)}">标记已读</button>`:''}
+          ${selected.requires_confirmation&&!selected.acknowledged_at?`<button type="button" class="primary" data-ack-id="${esc(selected.id)}">明确确认</button>`:''}
+          ${!offline?`<button type="button" class="button-ghost" data-archive-source="${esc(selected.source)}" data-archive-id="${esc(selected.id)}" data-archive-next="${isArchived?'false':'true'}">${isArchived?'移出归档':'归档'}</button>`:''}
+          ${!offline&&!(selected.requires_confirmation&&!selected.acknowledged_at)?`<button type="button" class="button-ghost danger-text" data-delete-source="${esc(selected.source)}" data-delete-id="${esc(selected.id)}">删除</button>`:''}
+        </div>
+      </div>`;
+    }
+
+    body(node).innerHTML=`
+      <div class="nc-toolbar">
+        <div class="nc-status-tabs" role="tablist" aria-label="通知状态筛选">
+          ${[['all','全部'],['unread',`未读${data.unread_count?` (${data.unread_count})`:''}`],['read','已读'],['archived','已归档']].map(([v,lbl])=>`<button type="button" role="tab" aria-selected="${filter===v?'true':'false'}" class="nc-seg-btn${filter===v?' is-active':''}" data-nc-filter="${v}">${esc(lbl)}</button>`).join('')}
+        </div>
+        <div class="nc-toolbar-actions">
+          <button type="button" class="button-ghost" data-inbox-prefs>通知偏好</button>
+          <button type="button" class="button-ghost" data-inbox-refresh ${offline?'disabled':''}>刷新</button>
+          <button type="button" class="button-secondary" data-read-all ${data.unread_count&&!offline?'':'disabled'}>全部标记已读（${data.unread_count||0}）</button>
+        </div>
+      </div>
+      <div class="nc-cat-bar" role="tablist" aria-label="业务分类筛选">
+        ${cats.map(c=>{
+          const cnt=c.key?Number(data.unread_by_category?.[c.key]||0):0;
+          return `<button type="button" role="tab" aria-selected="${category===c.key?'true':'false'}" class="nc-cat-chip${category===c.key?' is-active':''}" data-nc-cat="${esc(c.key)}">${esc(c.label)}${cnt>0?` <span>${cnt}</span>`:''}</button>`;
+        }).join('')}
+      </div>
+      ${offline?'<p class="task27-status is-info">当前处于离线或网络受限状态，正在展示本机最近缓存；标记已读将加入离线队列，联网后自动提交云端确认。</p>':''}
+      ${pendingSet.size&&!offline?`<p class="task27-status is-info">有 ${pendingSet.size} 条已读状态正在等待后台队列同步至云端。</p>`:''}
+      <div class="nc-shell${selectedKey&&selected?' has-selection':''}">
+        <div class="nc-list-pane">
+          <div class="task27-inbox-list">${listHtml}</div>
+          <div class="nc-pagination">
+            <button type="button" class="button-ghost" data-inbox-prev ${page===1||offline?'disabled':''}>上一页</button>
+            <span class="meta-line">第 ${page} 页</span>
+            <button type="button" class="button-ghost" data-inbox-next ${messages.length<30||offline?'disabled':''}>下一页</button>
+          </div>
+        </div>
+        <div class="nc-detail-pane">${detailHtml}</div>
+      </div>`;
+
+    body(node).querySelectorAll('[data-nc-filter]').forEach(btn=>btn.addEventListener('click',()=>{filter=btn.dataset.ncFilter||'all';page=1;selectedKey='';void drawInbox().catch(e=>status(node,e.message));}));
+    body(node).querySelectorAll('[data-nc-cat]').forEach(btn=>btn.addEventListener('click',()=>{category=btn.dataset.ncCat||'';page=1;selectedKey='';void drawInbox().catch(e=>status(node,e.message));}));
+    body(node).querySelector('[data-nc-back]')?.addEventListener('click',()=>{selectedKey='';body(node).querySelector('.nc-shell')?.classList.remove('has-selection');});
+    body(node).querySelector('[data-inbox-prefs]')?.addEventListener('click',()=>{closeModal('task27Inbox',true);if(typeof openAccountTab==='function')openAccountTab('preferences');});
+    body(node).querySelector('[data-inbox-refresh]')?.addEventListener('click',()=>{void drawInbox().catch(e=>status(node,e.message));});
+    body(node).querySelectorAll('[data-select-id]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const s=btn.dataset.selectSource,id=btn.dataset.selectId;
+      selectedKey=`${s}:${id}`;
+      const clicked=messages.find(m=>msgKey(m)===selectedKey);
+      if(clicked&&!clicked.read_at&&!clicked._pending_sync){
+        try{
+          if(navigator.onLine===false)throw Object.assign(new Error('offline'),{status:0});
+          const res=await api('/api/notifications/read',{source:s,id});
+          if(snapshot!==key())return;
+          cacheInboxSnapshot(res);broadcastNotifSync(res.unread_count);
+          await renderInboxState(node,res,{offline:false});
+          return;
+        }catch(err){
+          if(navigator.onLine===false||!err?.status||err.status>=500){
+            if(await queueOfflineReadReceipt(s,id)){
+              showToast('已标记本地已读，联网后将同步云端',{tone:'info'});
+              await renderInboxState(node,data,{offline:navigator.onLine===false||offline});
+              return;
+            }
+          }
+        }
+      }
+      await renderInboxState(node,data,{offline});
+    }));
+    bind(node,'[data-nc-action-route]',async btn=>{
+      const route=btn.dataset.ncActionRoute||'';
+      if(!route)return;
+      if(route.startsWith('https://')){window.open(route,'_blank','noopener,noreferrer');return;}
+      closeModal('task27Inbox',true);
+      if(typeof onNavigateAction==='function')onNavigateAction(route);
+    });
+    bind(node,'[data-read-id]',async button=>{
+      const s=button.dataset.readSource,id=button.dataset.readId;
+      try{
+        if(navigator.onLine===false)throw Object.assign(new Error('offline'),{status:0});
+        const res=await api('/api/notifications/read',{source:s,id});
+        cacheInboxSnapshot(res);broadcastNotifSync(res.unread_count);
+        await drawInbox();
+      }catch(error){
+        if(navigator.onLine===false||!error?.status||error.status>=500){
+          if(await queueOfflineReadReceipt(s,id)){
+            showToast('当前离线，已读回执已加入恢复队列',{tone:'info'});
+            await renderInboxState(node,data,{offline:true});
+            return;
+          }
+        }
+        throw error;
+      }
+    });
+    bind(node,'[data-ack-id]',async button=>{await prompt('明确确认消息',[{name:'confirm',label:'我已阅读并明确确认这条消息',type:'checkbox'}]);await api('/api/messages/receipt',{message_id:button.dataset.ackId,action:'acknowledge'});broadcastNotifSync();await drawInbox();});
+    bind(node,'[data-archive-id]',async button=>{await api('/api/notifications/archive',{source:button.dataset.archiveSource,id:button.dataset.archiveId,archived:button.dataset.archiveNext==='true'});if(selectedKey===`${button.dataset.archiveSource}:${button.dataset.archiveId}`)selectedKey='';broadcastNotifSync();await drawInbox();});
+    bind(node,'[data-delete-id]',async button=>{await api('/api/notifications/delete',{source:button.dataset.deleteSource,id:button.dataset.deleteId});if(selectedKey===`${button.dataset.deleteSource}:${button.dataset.deleteId}`)selectedKey='';broadcastNotifSync();await drawInbox();});
+    bind(node,'[data-read-all]',async()=>{const preview=await api('/api/notifications/read-all/preview',{});if(!preview.count){await drawInbox();return;}await prompt('确认全部已读',[{name:'confirm',label:`将 ${preview.count} 条消息标记为已读`,type:'checkbox'}],{message:'此操作只更新普通阅读状态。需要明确确认的消息仍需逐条确认。',button:'确认标记已读'});const res=await api('/api/notifications/read-all',{confirmation:preview.confirmation,confirm:true});broadcastNotifSync(res.unread_count);await drawInbox();});
+    bind(node,'[data-inbox-prev]',async()=>{page--;selectedKey='';await drawInbox();});bind(node,'[data-inbox-next]',async()=>{page++;selectedKey='';await drawInbox();});
+  }
+  async function drawInbox({silent=false}={}) {
+    const seq=++inboxSeq,snapshot=key(),node=modal('task27Inbox','消息与通知中心');if(!silent)status(node,'');
+    const params=new URLSearchParams({filter,page:String(page)});
+    if(category)params.set('category',category);
+    try{
+      if(navigator.onLine===false)throw Object.assign(new Error('offline'),{status:0});
+      const data=await apiGet(`/api/notifications?${params.toString()}`);
+      if(snapshot!==key()||seq!==inboxSeq)return;
+      cacheInboxSnapshot(data);
+      await renderInboxState(node,data,{offline:false});
+    }catch(error){
+      if(snapshot!==key()||seq!==inboxSeq)return;
+      const cached=readCachedInboxSnapshot();
+      if(cached&&(navigator.onLine===false||!error?.status||error.status>=500)){
+        await renderInboxState(node,cached,{offline:true});
+        return;
+      }
+      if(!silent){
+        body(node).innerHTML=`<div class="nc-empty"><p>${esc(error?.message||'无法同步通知列表，请检查网络连接。')}</p><button type="button" class="button-secondary" data-inbox-retry>重试加载</button></div>`;
+        body(node).querySelector('[data-inbox-retry]')?.addEventListener('click',()=>{renderInboxSkeleton(node);void drawInbox().catch(e=>status(node,e.message));});
+      }
+      throw error;
+    }
+  }
+  async function openInbox({initialFilter='',initialCategory=''}={}){
+    if(initialFilter)filter=initialFilter;
+    if(initialCategory!==undefined&&initialCategory!=='')category=initialCategory;
+    const node=modal('task27Inbox','消息与通知中心');
+    renderInboxSkeleton(node);
+    openModal('task27Inbox');
+    try{await drawInbox();}catch(error){status(node,error.message);}
+  }
+  async function loadNotificationPreferences({force=false}={}) {
+    const section=$('accountNotificationPrefsSection'),container=$('accountNotificationPrefsBody');
+    if(!section||!container)return null;
+    if(!getSession()||!getAccount()){section.classList.add('hidden');return null;}
+    const snapshot=key();
+    const supported=await isSupported().catch(()=>false);
+    if(snapshot!==key())return null;
+    section.classList.toggle('hidden',!supported);
+    if(!supported)return null;
+    if(!force&&prefsState&&snapshot===owner){renderNotificationPreferences(container,prefsState);return prefsState;}
+    if(prefsPromise&&!force)return prefsPromise;
+    container.innerHTML='<p class="meta-line">正在读取通知偏好设置…</p>';
+    prefsPromise=(async()=>{
+      const [prefs,sec]=await Promise.all([apiGet('/api/notifications/preferences'),apiGet('/api/security/overview').catch(()=>null)]);
+      if(snapshot!==key())return null;
+      prefsState={...prefs,verified_email:sec?.email||''};
+      renderNotificationPreferences(container,prefsState);
+      return prefsState;
+    })().catch(error=>{
+      if(snapshot===key())container.innerHTML=`<p class="error">${esc(error?.message||'读取通知偏好失败')}</p>`;
+      return null;
+    }).finally(()=>{prefsPromise=null;});
+    return prefsPromise;
+  }
+  function renderNotificationPreferences(container,prefs){
+    const emailLabel=prefs.verified_email?`已绑定 ${esc(prefs.verified_email)}`:'未绑定已验证邮箱（可选邮件将不发送）';
+    const items=[
+      ['membership_expiry','会员到期与续费提醒','在会员即将到期时于站内提醒；永久会员不受影响。'],
+      ['sync_alerts','同步异常与离线恢复提醒','仅在持续同步积压或队列多次重试失败时提醒，不打扰正常自动同步。'],
+      ['backup_notices','数据导出与备份结果通知','包含加密备份导出与数据恢复完成通知；失败与回滚始终保留提醒。'],
+      ['system_announcements','系统公告与服务状态通知','接收非强制性系统公告及服务恢复说明；重大政策或紧急事件仍按规范展示。'],
+      ['email_optional_enabled','通过已验证邮箱接收上述可选提醒',`当前邮箱状态：${emailLabel}`],
+    ];
+    container.innerHTML=`
+      <p class="task27-status is-info" id="accountNotifPrefStatus" hidden role="status" aria-live="polite"></p>
+      <div class="nc-pref-list">
+        <div class="nc-pref-row is-locked">
+          <div class="account-setting-main">
+            <strong>账户与安全必要通知（始终开启）</strong>
+            <small>新设备或新会话登录、密码变更、MFA 变更、会话撤销与隐私数据擦除通知不可退订。</small>
+          </div>
+          <span class="status-badge">必要通知 · 不可关闭</span>
+        </div>
+        ${items.map(([k,title,desc])=>`
+          <label class="nc-pref-row">
+            <span class="account-setting-main">
+              <strong>${esc(title)}</strong>
+              <small>${desc}</small>
+            </span>
+            <input type="checkbox" class="nc-pref-toggle" data-notif-pref="${esc(k)}" ${prefs[k]?'checked':''}>
+          </label>`).join('')}
+      </div>
+      <p class="meta-line">投递渠道说明：站内消息中心已启用；浏览器后台推送当前未启用且不强迫授权。</p>`;
+    const prefStatus=$('accountNotifPrefStatus');
+    container.querySelectorAll('[data-notif-pref]').forEach(input=>input.addEventListener('change',async()=>{
+      const field=input.dataset.notifPref,nextVal=input.checked,snapshot=key();
+      input.disabled=true;
+      if(prefStatus){prefStatus.hidden=false;prefStatus.className='task27-status is-info';prefStatus.textContent='正在保存通知偏好…';}
+      try{
+        const updated=await api('/api/notifications/preferences',{[field]:nextVal});
+        if(snapshot!==key())return;
+        prefsState={...prefsState,...updated};
+        if(prefStatus){prefStatus.hidden=false;prefStatus.textContent='通知偏好已保存。';}
+      }catch(err){
+        input.checked=!nextVal;
+        if(prefStatus){prefStatus.hidden=false;prefStatus.className='error task27-status is-error';prefStatus.textContent=err?.message||'保存失败';}
+      }finally{
+        if(input.isConnected)input.disabled=false;
+      }
+    }));
+  }
+  function onOutboxSynced(item,result){
+    if(item?.kind!=='notification_read')return;
+    const unread=typeof result?.unread_count==='number'?result.unread_count:null;
+    if(unread!==null)setBadge(unread);
+    broadcastNotifSync(unread);
+    const inboxEl=$('task27Inbox');
+    if(inboxEl&&!inboxEl.classList.contains('hidden'))void drawInbox({silent:true}).catch(()=>{});
+    void refreshBadge(true);
+  }
   function renderBackupDiffItems(preview) {
     const groups=[
       ['added','将新增（Added）','is-add'],
@@ -583,7 +965,7 @@ export function createSecurityCenter({api,apiGet,publicApi,getSession,getAccount
       }
     });
   }
-  function setBadge(count){const bell=$('notificationBellBtn'),badge=$('notificationUnreadCount');if(!bell||!badge)return;const n=Math.max(0,Number(count)||0);badge.textContent=n>99?'99+':String(n);badge.classList.toggle('hidden',!n);bell.classList.toggle('has-unread',n>0);bell.setAttribute('aria-label',n?`个人通知，${n} 条未读`:'个人通知，无未读消息');}
+  function setBadge(count){const bell=$('notificationBellBtn'),badge=$('notificationUnreadCount'),menuBadge=$('menuNotificationBadge');const n=Math.max(0,Number(count)||0),text=n>99?'99+':String(n);if(bell&&badge){badge.textContent=text;badge.classList.toggle('hidden',!n);bell.classList.toggle('has-unread',n>0);bell.setAttribute('aria-label',n?`个人通知，${n} 条未读`:'个人通知，无未读消息');}if(menuBadge){menuBadge.textContent=text;menuBadge.classList.toggle('hidden',!n);}}
   async function refreshBadge(force=false) {
     if(!getSession()||!getAccount()||document.hidden)return;
     const capabilityOwner=key();
@@ -591,7 +973,7 @@ export function createSecurityCenter({api,apiGet,publicApi,getSession,getAccount
     if(!supported||capabilityOwner!==key()||!getSession()||!getAccount())return;
     if(badgePromise)return badgePromise;if(!force&&Date.now()-badgeAt<30000)return;
     const snapshot=key();badgeAt=Date.now();
-    badgePromise=apiGet('/api/notifications?filter=unread').then(data=>{if(snapshot===key())setBadge(data.unread_count);}).catch(()=>{}).finally(()=>{badgePromise=null;});return badgePromise;
+    badgePromise=apiGet('/api/notifications?filter=unread&summary=1').then(data=>{if(snapshot===key())setBadge(data.unread_count);}).catch(()=>{}).finally(()=>{badgePromise=null;});return badgePromise;
   }
   let inlineSecurityPromise=null,inlineSecurityData=null,inlineProfileData=null;
   function setOverviewEmailLabel(text){
@@ -785,7 +1167,7 @@ export function createSecurityCenter({api,apiGet,publicApi,getSession,getAccount
     }).finally(()=>{inlineSecurityPromise=null;});
     return inlineSecurityPromise;
   }
-  function updateAccount(){const current=key();if(current!==owner){owner=current;badgeAt=0;inboxState=null;mailState=null;backupPrecheckState=null;privacyState=null;privacyPreviewState=null;privacyRequestsState=null;inlineSecurityData=null;inlineProfileData=null;inlineSecurityPromise=null;setBadge(0);setOverviewEmailLabel(getSession()&&getAccount()?'读取中…':'未登录');for(const id of ['task27Security','task27Inbox','task27Mail','task27Prompt','task27Secrets','task29BackupModal','task30PrivacyModal'])if($(id))closeModal(id,true);}
+  function updateAccount(){const current=key();if(current!==owner){owner=current;badgeAt=0;selectedKey='';inboxState=null;inboxOffline=false;prefsState=null;prefsPromise=null;mailState=null;backupPrecheckState=null;privacyState=null;privacyPreviewState=null;privacyRequestsState=null;inlineSecurityData=null;inlineProfileData=null;inlineSecurityPromise=null;setBadge(0);setOverviewEmailLabel(getSession()&&getAccount()?'读取中…':'未登录');for(const id of ['task27Security','task27Inbox','task27Mail','task27Prompt','task27Secrets','task29BackupModal','task30PrivacyModal'])if($(id))closeModal(id,true);}
     void isSupported().then(supported=>{if(current!==key())return;const authenticated=Boolean(getSession()&&getAccount());$('notificationBellBtn')?.classList.toggle('hidden',!authenticated||!supported);$('securityCenterMenuBtn')?.classList.toggle('hidden',!authenticated||!supported);$('openSecurityCenterBtn')?.classList.toggle('hidden',!supported);$('accountBackupOpen')?.classList.toggle('hidden',!authenticated);$('accountPrivacyOpen')?.classList.toggle('hidden',!authenticated);$('finOpenBackupBtn')?.classList.toggle('hidden',!authenticated);$('task27MailOpenBtn')?.classList.toggle('hidden',!getAccount()?.is_admin||!supported||policyConfig?.mail_center_integrated===true);$('forgotPasswordBtn')?.classList.toggle('hidden',!supported);$('adminNewSecretInput')?.closest('.admin-secret-field')?.classList.toggle('hidden',supported);$('adminNewSecretInput')?.closest('.admin-secret-field')?.setAttribute('aria-hidden',String(supported));$('generateAdminSecretBtn')?.classList.toggle('hidden',supported);if($('generateAdminSecretBtn'))$('generateAdminSecretBtn').disabled=supported;if(authenticated&&supported)void refreshBadge();if(authenticated&&!$('accountModal')?.classList.contains('hidden'))void loadInlineSecurity();}).catch(()=>{});}
   async function policies(){if(!policyConfig){const response=await fetch('/api/policies',{cache:'no-store'});if(response.status===404){policyConfig={legacy:true,versions:POLICY_VERSIONS,security_center_ready:false};return policyConfig;}if(!response.ok)throw new Error('无法读取当前政策版本，请稍后重试');policyConfig=await response.json();}return policyConfig;}
   async function isSupported(){return (await policies()).security_center_ready===true;}
@@ -1036,7 +1418,8 @@ export function createSecurityCenter({api,apiGet,publicApi,getSession,getAccount
   $('accountBackupOpen')?.addEventListener('click',()=>void openBackupCenter());$('finOpenBackupBtn')?.addEventListener('click',()=>void openBackupCenter());
   $('accountPrivacyOpen')?.addEventListener('click',()=>void openPrivacyCenter());
   $('forgotPasswordBtn')?.addEventListener('click',()=>void forgotPassword());$('task27MailOpenBtn')?.addEventListener('click',()=>void openMail());
+  $('accountPrefsOpenInboxBtn')?.addEventListener('click',()=>void openInbox());
   window.addEventListener('focus',()=>void refreshBadge(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshBadge(true);});window.setInterval(()=>void refreshBadge(),60000);
   updateCopyrightYear();
-  return {stepup,completeLogin,openSecurity,loadInlineSecurity,openBackupCenter,openPrivacyCenter,openInbox,updateAccount,registrationConsent,reaccept,forgotPassword,openMail,refreshBadge,isSupported};
+  return {stepup,completeLogin,openSecurity,loadInlineSecurity,loadNotificationPreferences,onOutboxSynced,openBackupCenter,openPrivacyCenter,openInbox,updateAccount,registrationConsent,reaccept,forgotPassword,openMail,refreshBadge,isSupported};
 }

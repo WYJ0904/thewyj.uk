@@ -24,6 +24,13 @@ import { atomic, fail, hasTask27, nowIso } from './task27-store.mjs';
 import { beginStepup, challengeRow, createChallenge, requestPasswordReset, securityRate, task27EnrollmentEnabled, verifyChallenge, verifyStepup } from './task27-auth.mjs';
 import { authorize, beginEmailBinding, beginMfa, beginMfaRecovery, changePassword, disableMfa, finishEmailBinding, finishMfa, finishMfaRecovery, finishPasswordRecovery, overview, regenerateRecovery, resetOtherPassword, revokeSessions } from './task27-security.mjs';
 import { confirmReadAll, inbox, markRead, previewReadAll } from './task27-notifications.mjs';
+import {
+  emitNewSessionLoginIfDistinct,
+  getNotificationPreferences,
+  reportClientSyncNotification,
+  updateNotificationLifecycle,
+  updateNotificationPreferences,
+} from './task34-notifications.mjs';
 import { listDrafts, mailRecipients, previewDraft, saveDraft, sendDraft } from './task27-mail.mjs';
 import {emailCenterIntegrated,emailCenterReady} from './task27-email-adapter.mjs';
 
@@ -54,6 +61,11 @@ const ROUTES=new Map([
   ['POST /api/notifications/read',route('user',['source','id'],(c,a,p)=>markRead(c.env.WYJ_DB,a,p))],
   ['POST /api/notifications/read-all/preview',route('user',[],previewReadAll)],
   ['POST /api/notifications/read-all',route('user',['confirm','confirmation'],confirmReadAll)],
+  ['GET /api/notifications/preferences',route('user',[],(c,a)=>getNotificationPreferences(c.env.WYJ_DB,a.id))],
+  ['POST /api/notifications/preferences',route('user',['membership_expiry','sync_alerts','backup_notices','system_announcements','email_optional_enabled'],(c,a,p)=>updateNotificationPreferences(c.env.WYJ_DB,a.id,p))],
+  ['POST /api/notifications/archive',route('user',['source','id','archived'],(c,a,p)=>updateNotificationLifecycle(c.env.WYJ_DB,a,p,p.archived===false?'unarchive':'archive'))],
+  ['POST /api/notifications/delete',route('user',['source','id'],(c,a,p)=>updateNotificationLifecycle(c.env.WYJ_DB,a,p,'delete'))],
+  ['POST /api/notifications/sync-event',route('user',['status','ref_key','label','error_code'],(c,a,p)=>reportClientSyncNotification(c.env.WYJ_DB,a,p))],
   ['GET /api/admin/email/recipients',route('admin',[],async(c,a)=>({recipients:await mailRecipients(c,a,new URL(c.request.url).searchParams)}))],
   ['GET /api/admin/email/drafts',route('admin',[],listDrafts)],
   ['POST /api/admin/email/drafts',route('admin',['id','revision','subject','body','recipient_ids'],saveDraft)],
@@ -82,7 +94,7 @@ export async function readJsonBounded(request,maximum=16384) {
 }
 function checkTypes(payload) {
   for (const [key,value] of Object.entries(payload)) {
-    if (['confirm','retry','terms_accepted'].includes(key)) { if(typeof value!=='boolean')fail('field_type_invalid','字段类型无效'); }
+    if (['confirm','retry','terms_accepted','archived','membership_expiry','sync_alerts','backup_notices','system_announcements','email_optional_enabled'].includes(key)) { if(typeof value!=='boolean')fail('field_type_invalid','字段类型无效'); }
     else if (key==='revision') {if(!Number.isSafeInteger(value)||value<1)fail('field_type_invalid','版本号无效');}
     else if (key==='recipient_ids') {if(!Array.isArray(value))fail('field_type_invalid','收件用户无效');}
     else if (key==='policy_versions') {if(!value||typeof value!=='object'||Array.isArray(value))fail('field_type_invalid','政策版本无效');}
@@ -117,6 +129,12 @@ async function completeLogin(context,_account,payload) {
   let account=result.account;
   try { account=await enrichAccountWithTask13(db,account); } catch(_) {account={...account,membership_state_unavailable:true};}
   await recordLoginEvent(db,user.username,true,'mfa_success',{},user).catch(()=>undefined);
+  await emitNewSessionLoginIfDistinct(context, {
+    userId: user.id,
+    clientKind: android ? 'android_app' : 'browser',
+    userAgent: context.request.headers.get('User-Agent') || '',
+    deviceDigest: android ? data.device_id_digest : '',
+  }).catch(()=>undefined);
   return jsonResponse(
     {ok:true,...result,account},
     200,

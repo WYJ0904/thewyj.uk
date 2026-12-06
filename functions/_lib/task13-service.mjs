@@ -25,6 +25,7 @@ import {
 } from "./task13-model.mjs";
 import { accountPayload, isAdminAccount, isOwnerAccount } from "./task12-model.mjs";
 import { userById } from "./task12-service.mjs";
+import { emitSystemNotification, formatEventTimeLabel, hasTask34 } from "./task34-notifications.mjs";
 
 const MAX_QR_BYTES = 3 * 1024 * 1024;
 const HONG_KONG_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -170,11 +171,56 @@ async function planEntitlements(db, planCode) {
 }
 
 async function expireMemberships(db, userId = "", now = isoNow()) {
+  const task34Ready = await hasTask34(db);
+  let expiringRows = [];
+  if (task34Ready) {
+    expiringRows = await all(
+      db,
+      `SELECT m.id, m.user_id, m.plan_code, m.expires_at, COALESCE(p.name, m.plan_code) AS plan_name
+       FROM task13_user_memberships AS m
+       LEFT JOIN task13_membership_plans AS p ON p.code = m.plan_code
+       WHERE m.status = 'active' AND m.is_lifetime = 0 AND (m.expires_at = '' OR m.expires_at <= ?1)
+         AND m.plan_code NOT IN (SELECT code FROM task13_membership_plans WHERE lifetime = 1)
+         ${userId ? "AND m.user_id = ?2" : ""}
+       LIMIT 30`,
+      userId ? [now, String(userId)] : [now],
+    ).catch(() => []);
+  }
   const sql = `UPDATE task13_user_memberships SET status = 'expired', updated_at = ?1
     WHERE status = 'active' AND is_lifetime = 0 AND (expires_at = '' OR expires_at <= ?1)
       AND plan_code NOT IN (SELECT code FROM task13_membership_plans WHERE lifetime = 1)
     ${userId ? "AND user_id = ?2" : ""}`;
-  await run(db, sql, userId ? [now, String(userId)] : [now]);
+  const res = await run(db, sql, userId ? [now, String(userId)] : [now]);
+  if (task34Ready && expiringRows.length > 0 && resultChanges(res) > 0) {
+    for (const item of expiringRows) {
+      const stillLifetime = await first(
+        db,
+        `SELECT 1 AS ok FROM task13_user_memberships m
+         LEFT JOIN task13_membership_plans p ON p.code = m.plan_code
+         WHERE m.user_id = ?1 AND m.status = 'active' AND (m.is_lifetime = 1 OR COALESCE(p.lifetime, 0) = 1)
+         LIMIT 1`,
+        [item.user_id],
+      ).catch(() => null);
+      if (stillLifetime?.ok) continue;
+      const verifiedExpired = await first(
+        db,
+        "SELECT status FROM task13_user_memberships WHERE id = ?1",
+        [item.id],
+      ).catch(() => null);
+      if (verifiedExpired?.status !== "expired") continue;
+      const expireDay = String(item.expires_at || now).slice(0, 10);
+      await emitSystemNotification(
+        { WYJ_DB: db },
+        {
+          userId: item.user_id,
+          sourceEvent: "membership_expired",
+          eventKey: `membership-expired:${item.id}:${expireDay}`,
+          title: `会员已到期：${item.plan_name}`,
+          body: `您的「${item.plan_name}」会员已于 ${formatEventTimeLabel(item.expires_at || now)} 到期，对应云端付费权益已停止；现有本地记录保持安全保留。`,
+        },
+      ).catch(() => {});
+    }
+  }
 }
 
 async function activeMembershipRows(db, userId, readOnly) {

@@ -7,6 +7,24 @@ export const MAX_MESSAGE_LIFETIME_DAYS = 365;
 
 export const MESSAGE_TYPES = Object.freeze(["normal", "important", "maintenance", "account"]);
 export const MESSAGE_SCOPES = Object.freeze(["single", "multiple", "all"]);
+export const MESSAGE_CATEGORIES = Object.freeze(["system", "security", "membership", "sync", "backup"]);
+export const MESSAGE_PRIORITIES = Object.freeze(["low", "normal", "high", "urgent"]);
+export const ALLOWED_ADMIN_ACTION_ROUTES = new Set([
+  "",
+  "/account",
+  "/account#security",
+  "/account#membership",
+  "/account#data",
+  "/account#preferences",
+  "/account#sync",
+  "/recharge",
+  "/finance",
+  "/status",
+  "/changelog",
+  "/tools",
+  "/language",
+  "/transfer",
+]);
 
 export const ADMIN_ROLE_POLICY = Object.freeze({
   super_admin: Object.freeze([
@@ -92,6 +110,35 @@ export function cleanMessageScope(value) {
   return scope;
 }
 
+export function cleanMessageCategory(value) {
+  const category = String(value || "system").trim().toLowerCase();
+  if (!MESSAGE_CATEGORIES.includes(category)) throw new Task18Error("消息业务分类无效", 400, "message_category_invalid");
+  return category;
+}
+
+export function cleanMessagePriority(value) {
+  const priority = String(value || "normal").trim().toLowerCase();
+  if (!MESSAGE_PRIORITIES.includes(priority)) throw new Task18Error("消息优先级无效", 400, "message_priority_invalid");
+  return priority;
+}
+
+export function cleanMessageActionRoute(value) {
+  const route = String(value || "").trim();
+  if (!ALLOWED_ADMIN_ACTION_ROUTES.has(route)) {
+    throw new Task18Error("操作跳转入口不在允许列表中", 400, "message_action_route_invalid");
+  }
+  return route;
+}
+
+export function cleanMessageActionLabel(value) {
+  const text = String(value ?? "")
+    .normalize("NFKC")
+    .replace(/[\u0000-\u001f\u007f]/gu, "")
+    .trim();
+  if (text.length > 40) throw new Task18Error("操作按钮文案过长", 400, "message_action_label_invalid");
+  return text;
+}
+
 export function cleanIdempotencyKey(value) {
   const key = String(value || "").trim();
   if (!/^[A-Za-z0-9._:-]{16,120}$/.test(key)) {
@@ -125,6 +172,11 @@ export function messagePayload(row) {
     target_scope: String(row.target_scope || ""),
     delivery_channel: String(row.delivery_channel || 'broadcast'),
     purpose: String(row.purpose || 'general'),
+    category: String(row.category || 'system'),
+    priority: String(row.priority || 'normal'),
+    action_route: String(row.action_route || ''),
+    action_label: String(row.action_label || ''),
+    is_internal_alert: Boolean(row.is_internal_alert) || String(row.request_id || '') === 'task31-alert',
   };
 }
 

@@ -25,6 +25,10 @@ import {
   task18Readiness,
   updateMessageReceipt,
 } from "./task18-service.mjs";
+import {
+  adminNotificationOverview,
+  retryPendingNotificationDeliveries,
+} from "./task34-notifications.mjs";
 
 const ROUTES = new Map([
   ["GET /api/messages/pending", { auth: "user", body: 0, limit: 60, window: 60 }],
@@ -32,6 +36,8 @@ const ROUTES = new Map([
   ["GET /api/admin/messages", { auth: "admin", body: 0, limit: 60, window: 60 }],
   ["POST /api/admin/messages", { auth: "admin", body: 8 * 1024, limit: 10, window: 60 }],
   ["POST /api/admin/messages/revoke", { auth: "admin", body: 2 * 1024, limit: 30, window: 60 }],
+  ["GET /api/admin/notifications/overview", { auth: "admin", body: 0, limit: 60, window: 60 }],
+  ["POST /api/admin/notifications/retry", { auth: "admin", body: 2 * 1024, limit: 20, window: 60 }],
   ["GET /api/admin/action-audit", { auth: "admin", body: 0, limit: 60, window: 60 }],
   ["GET /api/admin/roles", { auth: "owner", body: 0, limit: 60, window: 60 }],
   ["POST /api/admin/roles", { auth: "owner", body: 2 * 1024, limit: 30, window: 60 }],
@@ -117,6 +123,9 @@ async function execute(context, path, account, payload) {
     if (path === "/api/admin/messages") {
       return response({ ok: true, messages: await listAdminMessages(db, account), build: TASK18_BUILD }, 200, context);
     }
+    if (path === "/api/admin/notifications/overview") {
+      return response({ ok: true, ...(await adminNotificationOverview(db)), build: TASK18_BUILD }, 200, context);
+    }
     if (path === "/api/admin/action-audit") {
       return response({ ok: true, logs: await listAdminActionAudit(db, account), build: TASK18_BUILD }, 200, context);
     }
@@ -139,10 +148,15 @@ async function execute(context, path, account, payload) {
     requireAllowedFields(payload, new Set([
       "title", "body", "message_type", "target_scope", "target_user_ids",
       "expires_at", "requires_confirmation", "idempotency_key", "confirm_bulk_send",
-      "delivery_channel", "purpose",
+      "delivery_channel", "purpose", "category", "priority", "action_route", "action_label",
     ]));
     const result = await createAdminMessage(db, account, payload, requestId(context));
     return response({ ok: true, ...result }, result.created ? 201 : 200, context);
+  }
+  if (path === "/api/admin/notifications/retry") {
+    requireAllowedFields(payload, new Set([]));
+    const retryResult = await retryPendingNotificationDeliveries(db, { limit: 20 });
+    return response({ ok: true, retry: retryResult, ...(await adminNotificationOverview(db)) }, 200, context);
   }
   if (path === "/api/admin/messages/revoke") {
     requireAllowedFields(payload, new Set(["message_id"]));
