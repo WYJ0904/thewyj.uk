@@ -21042,10 +21042,11 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #transferPage .transfer-c
   }
 }
 
-/* Task33: Unified offline status pill, draft indicators, and recovery modal */
-.offline-sync-pill[hidden],
-.offline-draft-bar.hidden {
-  display: none !important;
+/* Task33: Unified offline status pill, draft indicators, and recovery modal (zero !important) */
+html .offline-sync-pill[hidden],
+html .offline-sync-pill.hidden,
+html .offline-draft-bar.hidden {
+  display: none;
 }
 
 .offline-sync-pill:not([hidden]) {
