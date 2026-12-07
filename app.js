@@ -1,4 +1,4 @@
-import { createSecurityCenter } from './js/account/security-center.js?release=20261207-aeris-task34';
+import { createSecurityCenter } from './js/account/security-center.js?release=20261207-aeris-t34hotfix';
 let task27Ui = null;
 import {
   AI_TIMEOUT_MS,
@@ -11,13 +11,13 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261207-aeris-task34";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261207-aeris-task34";
+} from "./js/core/config.js?release=20261207-aeris-t34hotfix";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261207-aeris-t34hotfix";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261207-aeris-task34";
+} from "./js/core/capabilities.js?release=20261207-aeris-t34hotfix";
 import {
   classifyNetworkFailure,
   createApiClient,
@@ -26,14 +26,14 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261207-aeris-task34";
+} from "./js/core/api.js?release=20261207-aeris-t34hotfix";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261207-aeris-task34";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261207-aeris-task34";
+} from "./js/core/changelog.js?release=20261207-aeris-t34hotfix";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261207-aeris-t34hotfix";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -49,7 +49,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261207-aeris-task34";
+} from "./js/core/session.js?release=20261207-aeris-t34hotfix";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -57,32 +57,32 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261207-aeris-task34";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261207-aeris-task34";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261207-aeris-task34";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261207-aeris-task34";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261207-aeris-task34";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261207-aeris-task34";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261207-aeris-task34";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261207-aeris-task34";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261207-aeris-task34";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261207-aeris-task34";
-import { createMasteryController } from "./js/language/mastery.js?release=20261207-aeris-task34";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261207-aeris-task34';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261207-aeris-task34';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261207-aeris-task34';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261207-aeris-task34";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261207-aeris-task34";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261207-aeris-task34";
+} from "./js/core/storage.js?release=20261207-aeris-t34hotfix";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261207-aeris-t34hotfix";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261207-aeris-t34hotfix";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261207-aeris-t34hotfix";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261207-aeris-t34hotfix";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261207-aeris-t34hotfix";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261207-aeris-t34hotfix";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261207-aeris-t34hotfix";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261207-aeris-t34hotfix";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261207-aeris-t34hotfix";
+import { createMasteryController } from "./js/language/mastery.js?release=20261207-aeris-t34hotfix";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261207-aeris-t34hotfix';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261207-aeris-t34hotfix';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261207-aeris-t34hotfix';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261207-aeris-t34hotfix";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261207-aeris-t34hotfix";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261207-aeris-t34hotfix";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261207-aeris-task34";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261207-aeris-task34";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261207-aeris-task34";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261207-aeris-task34";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261207-aeris-task34";
-import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261207-aeris-task34";
+} from "./js/language/speech-rate.js?release=20261207-aeris-t34hotfix";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261207-aeris-t34hotfix";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261207-aeris-t34hotfix";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261207-aeris-t34hotfix";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261207-aeris-t34hotfix";
+import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261207-aeris-t34hotfix";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -90,15 +90,15 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261207-aeris-task34";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261207-aeris-task34";
+} from "./js/core/perf.js?release=20261207-aeris-t34hotfix";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261207-aeris-t34hotfix";
 import {
   calculateStudyStreak,
   formatDuration,
   localDayKey,
   sanitizeStudyRecords,
   studyDaySeries,
-} from "./js/language/history.js?release=20261207-aeris-task34";
+} from "./js/language/history.js?release=20261207-aeris-t34hotfix";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -135,16 +135,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261207-aeris-task34";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261207-aeris-task34";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261207-aeris-task34";
+} from "./js/language/quiz.js?release=20261207-aeris-t34hotfix";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261207-aeris-t34hotfix";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261207-aeris-t34hotfix";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261207-aeris-task34";
+} from "./js/language/wrong-book.js?release=20261207-aeris-t34hotfix";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -153,7 +153,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261207-aeris-task34";
+} from "./js/membership/account.js?release=20261207-aeris-t34hotfix";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -161,22 +161,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261207-aeris-task34";
+} from "./js/membership/plans.js?release=20261207-aeris-t34hotfix";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261207-aeris-task34";
+} from "./js/membership/recharge.js?release=20261207-aeris-t34hotfix";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261207-aeris-task34";
+} from "./js/admin/formatters.js?release=20261207-aeris-t34hotfix";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261207-aeris-task34", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261207-aeris-t34hotfix", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -2959,6 +2959,7 @@ async function logoutAccount() {
   clearSavedWordDrafts(account);
   clearSession();
   if (requestNativeLogout()) return;
+  await clearAccountSessionStorage().catch(() => false);
   pendingScreen = "auth";
   pendingAuthMessage = "已退出登录";
   showAuth(pendingAuthMessage, { path: "/login", replace: true });
@@ -8169,14 +8170,14 @@ async function apiGet(path,options={}) {
 }
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261207-aeris-task34", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261207-aeris-task34", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261207-aeris-t34hotfix", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261207-aeris-t34hotfix", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261207-aeris-task34", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261207-aeris-task34", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261207-aeris-task34", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261207-aeris-t34hotfix", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261207-aeris-t34hotfix", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261207-aeris-t34hotfix", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -10493,7 +10494,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261207-aeris-task34" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261207-aeris-t34hotfix" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -10588,6 +10589,7 @@ async function performBackendRefresh() {
         owner = durable;
         state.session = durable;
         sessionRestorePending = true;
+        publicUiPolicyController?.updateAccount();
       }
     }
     const statusPromise = checkBackendStatus();
@@ -10631,6 +10633,7 @@ async function performBackendRefresh() {
         state.session = restored;
         sessionRestorePending = true;
         persistAccountSession(restored);
+        publicUiPolicyController?.updateAccount();
       }
     }
     if (owner) {

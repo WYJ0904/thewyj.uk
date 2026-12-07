@@ -5,6 +5,7 @@
     "category_and_status_filters",
     "single_read_and_broadcastchannel_multitab_sync",
     "offline_outbox_honest_pending_and_recovery_convergence",
+    "rapid_click_convergence_and_scroll_lock_restore",
     "preferences_persist_and_security_locked",
     "admin_delivery_diagnostics_filter_and_retry"
   ],

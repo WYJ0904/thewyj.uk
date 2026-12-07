@@ -1323,6 +1323,18 @@ export function attachSheetAdapter(modalLayer, {
     snapAnim.finished.then(() => { snapAnim = null; }, () => { snapAnim = null; });
   }
 
+  function findScrollableAncestor(target) {
+    let cur = target;
+    while (cur && cur !== panelEl && cur !== modalLayer) {
+      if (cur.nodeType === 1 && cur.scrollHeight > cur.clientHeight + 2) {
+        const oy = view?.getComputedStyle?.(cur)?.overflowY || "";
+        if (oy === "auto" || oy === "scroll" || oy === "overlay") return cur;
+      }
+      cur = cur.parentElement;
+    }
+    return panelEl.scrollHeight > panelEl.clientHeight + 2 ? panelEl : null;
+  }
+
   function onPointerDown(event) {
     if (!canSwipeDismiss || modalLayer.classList?.contains?.("hidden")) return;
     if (!syncMode()) return;
@@ -1330,8 +1342,9 @@ export function attachSheetAdapter(modalLayer, {
     const onHandle = handleEl && (event.target === handleEl || handleEl.contains?.(event.target));
     const interactive = event.target?.closest?.("button, a, input, select, textarea, label, [role='tab']");
     if (interactive && !onHandle) return;
+    const scroller = onHandle ? null : findScrollableAncestor(event.target);
     // Allow internal vertical scroll when content is scrolled down unless grabbing the top handle.
-    if (!onHandle && (panelEl.scrollTop || 0) > 2) return;
+    if (!onHandle && ((panelEl.scrollTop || 0) > 2 || (scroller && (scroller.scrollTop || 0) > 2))) return;
 
     try { snapAnim?.cancel(); } catch (_) {}
     snapAnim = null;
@@ -1345,6 +1358,8 @@ export function attachSheetAdapter(modalLayer, {
       velocityY: 0,
       currentDy: 0,
       moved: false,
+      onHandle: Boolean(onHandle),
+      scroller,
       panelHeight: panelEl.getBoundingClientRect?.().height || 360,
     };
     if (onHandle) event.preventDefault();
@@ -1355,9 +1370,8 @@ export function attachSheetAdapter(modalLayer, {
     const rawDy = event.clientY - drag.startY;
     if (!drag.moved) {
       if (Math.abs(rawDy) < 6) return;
-      // If user scrolls upward inside body content, yield to native scroll unless on handle.
-      const onHandle = handleEl && (event.target === handleEl || handleEl.contains?.(event.target));
-      if (!onHandle && rawDy < 0 && (panelEl.scrollHeight > panelEl.clientHeight + 2)) {
+      // If user scrolls inside body or nested scroll pane, yield to native scroll unless on handle.
+      if (!drag.onHandle && drag.scroller && (rawDy < 0 || (drag.scroller.scrollTop || 0) > 2)) {
         drag = null;
         return;
       }

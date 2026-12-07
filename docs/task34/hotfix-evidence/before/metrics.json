@@ -1,0 +1,68 @@
+{
+  "phase": "before",
+  "simulatedApiLatencyMs": 180,
+  "desktop": {
+    "openLatencyMs": 4590,
+    "scroll": {
+      "itemCount": 23,
+      "panelRect": {
+        "top": 58,
+        "bottom": 702,
+        "height": 644
+      },
+      "listScroll": {
+        "scrollHeight": 3656,
+        "clientHeight": 3656,
+        "scrollTopAfterMax": 0,
+        "canScroll": false
+      },
+      "lastItemVisibleBottom": false,
+      "lastItemBottomPx": 3792.96875,
+      "panelBottomPx": 702,
+      "detailScroll": {
+        "scrollHeight": 3654,
+        "clientHeight": 3654,
+        "scrollTopAfterMax": 0,
+        "canScroll": false
+      },
+      "detailActionsVisibleBottom": true,
+      "detailActionsBottomPx": 504.0625
+    },
+    "unreadDetailLatencyMs": 2337,
+    "unreadReqCount": 2,
+    "readDetailLatencyMs": 1141,
+    "readReqCount": 2,
+    "filterSwitchFeedbackMs": 3486,
+    "filterReqCount": 1,
+    "catSwitchFeedbackMs": 1467,
+    "catReqCount": 1,
+    "videoFrames": 137
+  },
+  "mobile": {
+    "list": {
+      "panelBottom": 844,
+      "viewportHeight": 844,
+      "listCanScroll": false,
+      "listScrollTopAfterMax": 0,
+      "lastItemVisibleBottom": false,
+      "lastItemBottom": 3922.25
+    },
+    "detail": {
+      "detailCanScroll": false,
+      "detailScrollTopAfterMax": 0,
+      "detailScrollHeight": 507,
+      "detailClientHeight": 507,
+      "actionsVisibleBottom": false,
+      "actionsBottom": 917.03125,
+      "panelBottom": 844
+    },
+    "videoFrames": 143
+  },
+  "shortScreen": {
+    "panelBottom": 592,
+    "viewportHeight": 620,
+    "listCanScroll": false,
+    "lastItemVisibleBottom": false,
+    "lastItemBottom": 3726.96875
+  }
+}

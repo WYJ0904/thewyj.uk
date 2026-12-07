@@ -52,3 +52,15 @@ Future entries will be appended here whenever a real reference is used.
 - thewyj implementation: Independent vanilla HTML/CSS/ES module implementation across `index.html` (`#transferPage`, `#transferPasswordModal`), `js/transfer/app.js`, `design-system.css`, and `spatial-experience.css`.
 - Source code reused: `no` (architecture and interaction patterns re-implemented independently; zero third-party source files copied).
 
+### Task 34 UI/UX Hotfix: Notification & Message Center Master-Detail Redesign (2026-12)
+
+- Design guidelines & projects consulted (in browser):
+  - Apple Human Interface Guidelines (`https://developer.apple.com/design/human-interface-guidelines/split-views`, `lists-and-tables`, `sheets`): ~1/3–2/3 split proportions, persistent master-list selection highlight orthogonal to unread status, compact row text, mobile stacked push navigation.
+  - Samsung One UI (`https://developer.samsung.com/one-ui`): viewing vs. interaction area hierarchy, `<= 3` header actions, 42%/58% tablet split, mobile bottom sheet ergonomics.
+  - shadcn/ui Mail (`https://v3.shadcn.com/examples/mail`, `MIT`): independent scrollable master-detail panes, sticky headers, segmented `All | Unread` filter, subtle muted active fill vs. solid unread dot.
+  - Novu Inbox (`https://docs.novu.co/platform/inbox`, `https://inbox.novu.co`, `MIT`): `100/140/200ms` snappy motion scale with `cubic-bezier(0.16, 1, 0.3, 1)`, row dismiss height-collapse, calm ghost-row empty states.
+  - Linear Inbox (`https://linear.app/docs/inbox`): compact 2-line scannable row density, `J/K`/`↑/↓` keyboard triage, clean reading pane without nested boxes.
+  - GitHub Primer (`https://primer.style/product/components/page-layout/`, `MIT`): full-height locked container with independent scroll regions.
+- thewyj implementation: Independent vanilla JS/CSS/API implementation across `js/account/security-center.js`, `js/core/motion.js`, `product-ui.css`, `index.html`, `functions/_lib/task27-api.mjs`, and `functions/_lib/task27-notifications.mjs`.
+- Source code reused: `no` (zero third-party source files copied).
+
