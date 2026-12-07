@@ -1,4 +1,4 @@
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261207-aeris-t34hotfix";
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261207-aeris-task35";
 
 export const $ = (id) => document.getElementById(id);
 

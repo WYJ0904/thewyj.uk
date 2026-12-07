@@ -296,6 +296,11 @@ jobs:
             node --check qa/task33/offline-recovery-browser.mjs
             node --check local-backend/test_task34_notification_center_js.mjs
             node --check qa/task34/notification-center-browser.mjs
+            node --check functions/_lib/task35-search.mjs
+            node --check functions/_lib/task35-search-api.mjs
+            node --check js/core/unified-search.js
+            node --check local-backend/test_task35_unified_search_js.mjs
+            node --check qa/task35/unified-search-browser.mjs
             node --check local-backend/test_i05_workspace_shell.mjs
             node --check local-backend/test_i06_module_experience.mjs
             node --check local-backend/test_module_graph_js.mjs
@@ -532,6 +537,11 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_task34_notification_center_js.mjs 2>&1 | tee artifacts/task34-notification-center.log
+
+      - name: Test Task 35 unified cross-module search D1 and API
+        run: |
+          set -euo pipefail
+          node local-backend/test_task35_unified_search_js.mjs 2>&1 | tee artifacts/task35-unified-search.log
 
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |

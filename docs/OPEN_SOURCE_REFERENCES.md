@@ -64,3 +64,15 @@ Future entries will be appended here whenever a real reference is used.
 - thewyj implementation: Independent vanilla JS/CSS/API implementation across `js/account/security-center.js`, `js/core/motion.js`, `product-ui.css`, `index.html`, `functions/_lib/task27-api.mjs`, and `functions/_lib/task27-notifications.mjs`.
 - Source code reused: `no` (zero third-party source files copied).
 
+### Task 35 Unified Business Search & Command Palette (2026-12)
+
+- Design guidelines & projects consulted (in browser):
+  - Apple Human Interface Guidelines (`https://developer.apple.com/design/human-interface-guidelines/` / Spotlight & Search patterns): instant top-tier match grouping, clear scope tokens, escape-to-cancel hierarchy.
+  - Raycast (`https://manual.raycast.com/`): upper-third floating command palette geometry, subtle footer keycap legend (`↑↓`, `↵`, `Tab`, `Esc`), quick scope prefix tokens, rapid 0ms local action switching.
+  - Linear Command Menu (`Ctrl+K` / `Cmd+K` patterns): compact 3-slot result rows (module icon, primary title + `<mark>` highlight + category badge, right-aligned context/timestamp), interruptible list transitions.
+  - shadcn/ui Command / `cmdk` (`https://v3.shadcn.com/docs/components/command`, `MIT`): keyboard `ArrowUp`/`ArrowDown`/`Home`/`End`/`Enter` active-descendant roving selection, accessible combobox/listbox semantics, clean empty/loading states.
+  - GitHub Command Palette & Cloudflare Docs Search (`https://docs.github.com`, `https://developers.cloudflare.com`): `f` / scoped prefix chips (`Backspace` pop), single-flight `AbortController` query cancellation, category pill filters alongside lightweight relevance sorting.
+- thewyj implementation: Independent vanilla JS/CSS/Workers D1 implementation across `js/core/unified-search.js`, `functions/_lib/task35-search.mjs`, `functions/_lib/task35-search-api.mjs`, `functions/api/[[path]].js`, `app.js`, `js/finance/app.js`, `js/finance/candidates.js`, `js/account/security-center.js`, `index.html`, `spatial-experience.css`, and `sw.js`.
+- Source code reused: `no` (architecture and interaction patterns re-implemented independently; zero third-party source files copied).
+
+

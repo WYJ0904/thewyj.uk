@@ -27,6 +27,7 @@ import { handleDsNativeRequest } from '../_lib/ds-native-api.mjs';
 import { handleTask31Request } from '../_lib/task31-api.mjs';
 import { recordTelemetry } from '../_lib/task31-service.mjs';
 import { handleTask32Request } from '../_lib/task32-api.mjs';
+import { handleTask35SearchRequest } from "../_lib/task35-search-api.mjs";
 
 const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/secret": ["password_reset", "user", "user_id"],
@@ -128,6 +129,7 @@ export async function onRequest(context) {
   const bodyRequest = sensitiveDescriptor ? context.request.clone() : null;
   const response = await handleTask31Request(context)
     || await handleTask32Request(context)
+    || await handleTask35SearchRequest(context)
     || await handleDsNativeRequest(context)
     || await handleTask27EmailRequest(context,handleEmailRequest)
     || await handleTask27Request(context)
