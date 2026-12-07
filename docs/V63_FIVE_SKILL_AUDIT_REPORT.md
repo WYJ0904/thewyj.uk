@@ -37,6 +37,9 @@
    - **修复**：在 `public-experience.css` 将 `.status-components-grid` 最小列宽由 `220px` 调整为 `240px`，并对 `.status-component-card .download-card-head` 设置 `flex-wrap: nowrap` 与末位徽章 `flex-shrink: 0; white-space: nowrap`。
 7. **移动端 `390x844` 顶栏换行至 `94.7px` 与部分按钮触控高度不足 `44px`**
    - **修复**：在 `spatial-experience.css` `<= 480px` 断点下保持 `.site-nav-bar { flex-wrap: nowrap; padding-inline: 10px; gap: 4px; }`、主题按钮仅显示图标（保留无障碍 `aria-label`），并将搜索、主题切换、登录/注册按钮统一至 `min-height: 44px`，整体顶栏压缩至单行 `57px` 零溢出。
+8. **`p07_accessibility` 启用时公开页操作区 `.button-ghost` 优先级覆盖与启动挂载竞态**
+   - **根因**：`spatial-experience.css` 中的 `html[data-p07-ui="enabled"] body[data-experience] .button-ghost { min-height: 36px; }`（优先级 `(0, 3, 2)`）覆盖了 `.public-actions / .action-row` 44px 触控规则（同样 `(0, 3, 2)`），且在 `pointer: coarse` 下仅提升至 `40px`；同时 `qa/aeris/p3-brand-public-browser.mjs` 仅等待 `aerisMotionReady && !entryScreen`，若启动画面 2500ms 期限先于路由挂载触发，可能在 `#publicHome` 仍 `.hidden` 时提前测量按钮坐标。
+   - **修复**：将 `36px` 紧凑胶囊规则收敛为 `html[data-p07-ui="enabled"] :where(body[data-experience]) .button-ghost:where(:not(.button-link))`（优先级 `(0, 2, 1)`）并于 `@media (pointer: coarse)` 统一设为 `var(--ds-touch-min)`（`44px`），确保 `#publicDownloadBtn`、`#publicTrialBtn`、`#publicChangelogBtn` 在桌面与移动端均维持 `>= 44px`；同时在 `qa/aeris/p3-brand-public-browser.mjs` 等待 `!document.getElementById('publicHome')?.classList.contains('hidden')` 完成挂载。
 
 ---
 
@@ -47,4 +50,4 @@
   - 移动 `390x844`：顶栏单行高度 `57px`，登录/搜索按钮高度 `44px`，零水平溢出。
   - 动态缩放 `1440 -> 390 -> 1440`：`#v3Sidebar` 即时回归 `256px`，`.ds-tab-indicator` 坐标对齐（`left 878.98 vs 878.99`、`width 84 vs 84.09`）。
   - `/changelog` 裸露反引号归 `0`（生成 `53` 处 `<code>`），`/status` 全部 `7` 张健康卡片徽章 `0` 折行。
-- 回归测试：`node local-backend/test_motion_js.mjs`、`node --test local-backend/test_i05_workspace_shell.mjs local-backend/test_i06_module_experience.mjs qa/p07-release/sw-install.test.mjs`、`node scripts/check_js_module_graph.mjs`、`python -m unittest test_static.py`、`npm run build`、`qa/aeris-release/ci-pages-build.mjs` 及 `node qa/task35/unified-search-browser.mjs`（8 checks, 5 viewports, 275 screencast frames）均通过。
+- 回归测试（最新提交）：`node --test local-backend/test_task35_unified_search_js.mjs local-backend/test_motion_js.mjs local-backend/test_i05_workspace_shell.mjs local-backend/test_i06_module_experience.mjs qa/p07-release/sw-install.test.mjs local-backend/test_stage_pages_deploy.mjs`（27/27 PASS）、`node scripts/check_js_module_graph.mjs`、`node scripts/check_storage_contract.mjs`、`python scripts/repository_audit.py`、`python scripts/functional_audit_gate.py`、`python local-backend/test_static.py`（31/31 OK）、`npm run build`、`node qa/aeris-release/ci-pages-build.mjs`（229 files PASS）、`node qa/task35/unified-search-browser.mjs`（8 checks, 5 viewports, 270 screencast frames PASS），以及在本地启用 `p07_accessibility` 的隔离 D1 + Chromium 环境下运行 `node qa/aeris/p3-brand-public-browser.mjs`（`390/1366/1920` 公开按钮高度均 `44–46px`、零错误 PASS）。

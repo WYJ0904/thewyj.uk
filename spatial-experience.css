@@ -21087,7 +21087,7 @@ a.button-ghost {
 }
 
 /* 3. Intentional .button-ghost interactive pill affordance & accessible focus polish */
-html[data-p07-ui="enabled"] body[data-experience] .button-ghost,
+html[data-p07-ui="enabled"] :where(body[data-experience]) .button-ghost:where(:not(.button-link)),
 html[data-p07-ui="enabled"] #toggleAllPublicPlansBtn {
   display: inline-flex;
   align-items: center;
@@ -21102,7 +21102,7 @@ html[data-p07-ui="enabled"] #toggleAllPublicPlansBtn {
   font-weight: 500;
 }
 
-html[data-p07-ui="enabled"] body[data-experience] .button-ghost:hover:not(:disabled),
+html[data-p07-ui="enabled"] :where(body[data-experience]) .button-ghost:where(:not(.button-link)):hover:not(:disabled),
 html[data-p07-ui="enabled"] #toggleAllPublicPlansBtn:hover:not(:disabled) {
   background: var(--ds-surface-muted);
   border-color: var(--ds-border-subtle);
@@ -21111,8 +21111,8 @@ html[data-p07-ui="enabled"] #toggleAllPublicPlansBtn:hover:not(:disabled) {
 }
 
 @media (pointer: coarse) {
-  html[data-p07-ui="enabled"] body[data-experience] .button-ghost {
-    min-height: 40px;
+  html[data-p07-ui="enabled"] :where(body[data-experience]) .button-ghost {
+    min-height: var(--ds-touch-min);
   }
 }
 
