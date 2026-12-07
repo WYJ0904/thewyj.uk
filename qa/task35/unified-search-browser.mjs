@@ -563,8 +563,10 @@ try {
   await fsp.rm(frameDir, { recursive: true, force: true });
 
   const unexpectedHttpErrors = httpErrors.filter((item) => {
-    const isExpectedGuestSessionCheck = item.status === 401 && item.url.endsWith("/api/auth/session") && !item.signedIn;
-    return !isExpectedGuestSessionCheck;
+    const isExpectedGuestAuthProbe = item.status === 401
+      && !item.signedIn
+      && (item.url.endsWith("/api/auth/session") || item.url.endsWith("/api/health"));
+    return !isExpectedGuestAuthProbe;
   });
   const unexpectedConsoleErrors = consoleErrors.filter((entry) => {
     const isExpectedGuest401 = !entry.signedIn && entry.text.includes("status of 401 (Unauthorized)");

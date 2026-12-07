@@ -10044,9 +10044,9 @@ html[data-p07-ui="enabled"] .v3-kbd {
   flex-shrink: 0;
 }
 
-html[data-p07-ui="enabled"] .v3-cmd-input:is(:focus, :focus-visible) {
-  outline: none !important;
-  box-shadow: none !important;
+html[data-p07-ui="enabled"] #commandPaletteModal .v3-cmd-header input.v3-cmd-input:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
 }
 
 html[data-p07-ui="enabled"] .v3-cmd-header:focus-within {

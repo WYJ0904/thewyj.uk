@@ -11,14 +11,14 @@
     "cross_account_and_admin_isolation"
   ],
   "metrics": {
-    "starbucksQueryMs": 1757,
+    "starbucksQueryMs": 1733,
     "coldRemoteApiCalls": 1,
-    "localToolFilterMs": 30,
-    "cachedRepeatQueryMs": 176,
+    "localToolFilterMs": 23,
+    "cachedRepeatQueryMs": 167,
     "cachedRepeatExtraApiCalls": 0,
-    "openMs": 25.9,
-    "localFilterMs": 1.5,
-    "remoteMs": 801,
+    "openMs": 22.5,
+    "localFilterMs": 1.7,
+    "remoteMs": 790,
     "remoteReqs": 3,
     "cacheHits": 0,
     "accountKey": "t35-e2e-b",
@@ -45,9 +45,9 @@
       "height": 760,
       "scrollWidth": 1265,
       "innerWidth": 1280,
-      "panelLeft": 350.1944580078125,
-      "panelRight": 914.7899169921875,
-      "panelBottom": 414.38336181640625,
+      "panelLeft": 350.125,
+      "panelRight": 914.859375,
+      "panelBottom": 414.359375,
       "innerHeight": 760
     },
     {
@@ -69,7 +69,7 @@
       "innerWidth": 390,
       "panelLeft": 8,
       "panelRight": 367,
-      "panelBottom": 394.4223680496216,
+      "panelBottom": 394.2237825393677,
       "innerHeight": 844
     },
     {
@@ -84,6 +84,6 @@
       "innerHeight": 568
     }
   ],
-  "videoFrames": 269,
+  "videoFrames": 274,
   "videoGenerated": true
 }
