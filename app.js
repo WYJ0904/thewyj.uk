@@ -1,7 +1,7 @@
 import { createSecurityCenter } from './js/account/security-center.js?release=20261207-aeris-task35';
 let task27Ui = null;
-import { createUnifiedSearchController } from './js/core/unified-search.js?release=20261207-aeris-task35';
 let unifiedSearchController = null;
+let unifiedSearchLoadPromise = null;
 import {
   AI_TIMEOUT_MS,
   API_GET_TIMEOUT_MS,
@@ -11196,96 +11196,128 @@ async function boot() {
     });
     return results;
   }
-  unifiedSearchController = createUnifiedSearchController({
-    getAccount: () => (state.session && state.account ? state.account : null),
-    hasEntitlement: (key, acc) => Boolean(acc && (isSuperAdmin(acc) || hasAccountEntitlement(key, acc))),
-    openModal,
-    closeModal,
-    apiGet: (url, opts) => accountApiGet(url, opts || {}),
-    getToolsCatalog: () => ({
-      tools: TOOLS,
-      categories: CATEGORY_DEFINITIONS,
-      searchTools,
-      aliases: TOOL_ENGLISH_ALIASES,
-      summary: window.WYJTools?.getSummary?.() || { favorites: [], recent: [] },
-    }),
-    getLocalFinance: () => {
-      const ledger = financeController?.localSearchSnapshot?.() || { enabled: false, transactions: [], categories: {} };
-      const candidates = financeCandidatesController?.localSearchSnapshot?.() || [];
-      return { ...ledger, candidates };
-    },
-    getLocalNotifications: () => task27Ui?.cachedNotifications?.() || [],
-    getLocalWrongBooks: collectLocalWrongBooks,
-    getRecents: readCommandRecents,
-    recordRecent: recordCommandRecent,
-    getStaticModulesAndActions: buildStaticSearchEntries,
-    onSelectItem: async (item) => {
-      const target = item?.target || {};
-      const authed = Boolean(state.session && state.account);
-      if (item.domain === "tool") {
-        if (authed) void showTools(`/tools/${target.toolId}`, true);
-        else showTrial(true, target.category === "image" ? "image-compress" : "text");
-        return;
-      }
-      if (item.domain === "finance") {
-        void showFinance(true, routeGeneration, {
-          subView: target.subView || "ledger",
-          focusTarget: target,
-        });
-        return;
-      }
-      if (item.domain === "notification") {
-        if (task27Ui?.openInbox) {
-          void task27Ui.openInbox({
-            initialFilter: target.filter || "all",
-            initialCategory: target.category || "",
-            selectId: target.notificationId || "",
-            selectSource: target.source || "inbox",
+  const importUnifiedSearch = createRetryableImport(
+    new URL("./js/core/unified-search.js?release=20261207-aeris-task35", import.meta.url),
+  );
+  async function ensureUnifiedSearchController() {
+    if (unifiedSearchController) return unifiedSearchController;
+    if (!unifiedSearchLoadPromise) {
+      unifiedSearchLoadPromise = importUnifiedSearch()
+        .then((mod) => {
+          if (unifiedSearchController) return unifiedSearchController;
+          const createCtrl = mod?.createUnifiedSearchController;
+          if (typeof createCtrl !== "function") return null;
+          unifiedSearchController = createCtrl({
+            getAccount: () => (state.session && state.account ? state.account : null),
+            hasEntitlement: (key, acc) => Boolean(acc && (isSuperAdmin(acc) || hasAccountEntitlement(key, acc))),
+            openModal,
+            closeModal,
+            apiGet: (url, opts) => accountApiGet(url, opts || {}),
+            getToolsCatalog: () => ({
+              tools: TOOLS,
+              categories: CATEGORY_DEFINITIONS,
+              searchTools,
+              aliases: TOOL_ENGLISH_ALIASES,
+              summary: window.WYJTools?.getSummary?.() || { favorites: [], recent: [] },
+            }),
+            getLocalFinance: () => {
+              const ledger = financeController?.localSearchSnapshot?.() || { enabled: false, transactions: [], categories: {} };
+              const candidates = financeCandidatesController?.localSearchSnapshot?.() || [];
+              return { ...ledger, candidates };
+            },
+            getLocalNotifications: () => task27Ui?.cachedNotifications?.() || [],
+            getLocalWrongBooks: collectLocalWrongBooks,
+            getRecents: readCommandRecents,
+            recordRecent: recordCommandRecent,
+            getStaticModulesAndActions: buildStaticSearchEntries,
+            onSelectItem: async (item) => {
+              const target = item?.target || {};
+              const authed = Boolean(state.session && state.account);
+              if (item.domain === "tool") {
+                if (authed) void showTools(`/tools/${target.toolId}`, true);
+                else showTrial(true, target.category === "image" ? "image-compress" : "text");
+                return;
+              }
+              if (item.domain === "finance") {
+                void showFinance(true, routeGeneration, {
+                  subView: target.subView || "ledger",
+                  focusTarget: target,
+                });
+                return;
+              }
+              if (item.domain === "notification") {
+                if (task27Ui?.openInbox) {
+                  void task27Ui.openInbox({
+                    initialFilter: target.filter || "all",
+                    initialCategory: target.category || "",
+                    selectId: target.notificationId || "",
+                    selectSource: target.source || "inbox",
+                  });
+                }
+                return;
+              }
+              if (item.domain === "learning") {
+                if (!authed) {
+                  showAuth("请先登录后查看错题本", { mode: "login", path: "/login" });
+                  return;
+                }
+                if (target.profile && target.profile !== state.profile && !state.roundActive) {
+                  changeProfile(target.profile);
+                }
+                pendingScreen = "workspace";
+                enterProject(target.language || "english", true);
+                showWorkspace();
+                setView("wrongView");
+                const scope = target.scope === "history" ? "history" : "current";
+                setWrongScope(scope);
+                const existingBook = activeWrongBook(scope) || {};
+                const hasLocalWord = Object.entries(existingBook).some(([k, v]) => v && wrongEntryWord(k, v) === target.word);
+                if (!hasLocalWord && navigator.onLine !== false) {
+                  await syncLearningDataNow().catch(() => {});
+                  setWrongScope(scope);
+                }
+                if ($("wrongSearchInput")) {
+                  $("wrongSearchInput").value = String(target.word || "");
+                  renderWrongBook({ force: true });
+                }
+                window.requestAnimationFrame(() => {
+                  const cards = [...document.querySelectorAll("#wrongList .wrong-item")];
+                  const match = cards.find((el) => el.dataset.word === target.word) || cards[0];
+                  if (match) {
+                    match.scrollIntoView({ block: "center", behavior: "smooth" });
+                    match.classList.add("is-search-focus");
+                    window.setTimeout(() => match.classList.remove("is-search-focus"), 2200);
+                  }
+                });
+                return;
+              }
+              if (target.route === "/login") {
+                showAuth("", { mode: "login", path: "/login" });
+              }
+            },
           });
-        }
-        return;
-      }
-      if (item.domain === "learning") {
-        if (!authed) {
-          showAuth("请先登录后查看错题本", { mode: "login", path: "/login" });
-          return;
-        }
-        if (target.profile && target.profile !== state.profile && !state.roundActive) {
-          changeProfile(target.profile);
-        }
-        pendingScreen = "workspace";
-        enterProject(target.language || "english", true);
-        showWorkspace();
-        setView("wrongView");
-        const scope = target.scope === "history" ? "history" : "current";
-        setWrongScope(scope);
-        const existingBook = activeWrongBook(scope) || {};
-        const hasLocalWord = Object.entries(existingBook).some(([k, v]) => v && wrongEntryWord(k, v) === target.word);
-        if (!hasLocalWord && navigator.onLine !== false) {
-          await syncLearningDataNow().catch(() => {});
-          setWrongScope(scope);
-        }
-        if ($("wrongSearchInput")) {
-          $("wrongSearchInput").value = String(target.word || "");
-          renderWrongBook({ force: true });
-        }
-        window.requestAnimationFrame(() => {
-          const cards = [...document.querySelectorAll("#wrongList .wrong-item")];
-          const match = cards.find((el) => el.dataset.word === target.word) || cards[0];
-          if (match) {
-            match.scrollIntoView({ block: "center", behavior: "smooth" });
-            match.classList.add("is-search-focus");
-            window.setTimeout(() => match.classList.remove("is-search-focus"), 2200);
-          }
-        });
-        return;
-      }
-      if (target.route === "/login") {
-        showAuth("", { mode: "login", path: "/login" });
-      }
-    },
+          unifiedSearchController.wire();
+          return unifiedSearchController;
+        })
+        .catch(() => null)
+        .finally(() => { unifiedSearchLoadPromise = null; });
+    }
+    return unifiedSearchLoadPromise;
+  }
+  async function openUnifiedSearch() {
+    const ctrl = await ensureUnifiedSearchController();
+    if (ctrl?.open) {
+      ctrl.open();
+      return;
+    }
+    if ($("commandPaletteModal")) openModal("commandPaletteModal");
+  }
+  document.querySelectorAll("[data-open-command]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (!unifiedSearchController) void openUnifiedSearch();
+    });
   });
-  unifiedSearchController.wire();
+  void ensureUnifiedSearchController();
   window.__AERIS_SEARCH_METRICS__ = () => unifiedSearchController?.metricsSnapshot?.();
   window.addEventListener("resize", () => syncSidebarActiveIndicator(document), { passive: true });
   $("publicLoginBtn")?.addEventListener("click", () => state.session && state.account ? $("accountBtn").click() : showAuth("", { mode: "login", path: "/login" }));
@@ -11456,7 +11488,7 @@ async function boot() {
       event.preventDefault();
       const cmdModal = $("commandPaletteModal");
       if (cmdModal && !cmdModal.classList.contains("hidden")) unifiedSearchController?.close?.();
-      else unifiedSearchController?.open?.();
+      else void openUnifiedSearch();
       return;
     }
     if (!event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -11465,7 +11497,7 @@ async function boot() {
       const anyModalOpen = Boolean(document.querySelector(".modal-layer:not(.hidden)"));
       if (!inEditable && !anyModalOpen && event.key === "/") {
         event.preventDefault();
-        unifiedSearchController?.open?.();
+        void openUnifiedSearch();
         return;
       }
       if (!inEditable && !anyModalOpen && event.key.length === 1) {
