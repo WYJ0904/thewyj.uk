@@ -2339,12 +2339,12 @@ export function installMotionSystem(doc = globalThis.document) {
 
   const wasHiddenGroups = new WeakSet();
 
-  function updateIndicator(group) {
+  function updateIndicator(group, { snap = false } = {}) {
     if (!group?.isConnected) return;
     const selected = group.querySelector("[role='tab'][aria-selected='true']") || group.querySelector("[role='tab'].active");
     if (!selected) return;
     let indicator = indicators.get(group);
-    const snapMount = !indicator || wasHiddenGroups.has(group);
+    const snapMount = snap || !indicator || wasHiddenGroups.has(group);
     wasHiddenGroups.delete(group);
     if (!indicator) {
       indicator = doc.createElement("span");
@@ -2494,11 +2494,22 @@ export function installMotionSystem(doc = globalThis.document) {
   const resize = () => {
     pruneDisconnectedTablists();
     for (const group of observedTablists) {
-      if (group.isConnected && group.getBoundingClientRect().width > 0) updateIndicator(group);
+      if (group.isConnected && group.getBoundingClientRect().width > 0) {
+        updateIndicator(group, { snap: true });
+        view.requestAnimationFrame(() => {
+          if (group.isConnected && group.getBoundingClientRect().width > 0) {
+            updateIndicator(group, { snap: true });
+          }
+        });
+      }
     }
   };
   view.addEventListener("resize", resize);
-  disposers.push(() => view.removeEventListener("resize", resize));
+  view.addEventListener("aeris:layoutchange", resize);
+  disposers.push(() => {
+    view.removeEventListener("resize", resize);
+    view.removeEventListener("aeris:layoutchange", resize);
+  });
   doc.fonts?.ready?.then(() => resize()).catch(() => {});
 
   // Scroll-progress & Bento internal parallax controller (auto-tracks [data-scroll-3d] & [data-bento-wall]).

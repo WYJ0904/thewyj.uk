@@ -279,12 +279,31 @@ html:not([data-p07-ui="enabled"]) .v3-nav-indicator {
     width: var(--ds-sidebar-collapsed-width, 64px);
   }
 
+  html[data-p07-ui="enabled"] body,
   html[data-p07-ui="enabled"] body.is-authenticated {
     --ds-active-sidebar-width: var(--ds-sidebar-width, 256px);
   }
 
+  html[data-p07-ui="enabled"] body[data-sidebar-collapsed="true"],
   html[data-p07-ui="enabled"] body.is-authenticated[data-sidebar-collapsed="true"] {
     --ds-active-sidebar-width: var(--ds-sidebar-collapsed-width, 64px);
+  }
+
+  html[data-p07-ui="enabled"] body:not(:has(#authPanel:not(.hidden))):not(:has(#sessionRecovery:not(.hidden))) .site-help-footer {
+    margin-left: var(--ds-active-sidebar-width, var(--ds-sidebar-width, 256px));
+  }
+
+  html[data-p07-ui="enabled"] #v3Sidebar .v3-sidebar-nav {
+    flex: 1 1 0%;
+    min-height: 0;
+  }
+
+  html[data-p07-ui="enabled"] #v3Sidebar .v3-sidebar-group + .v3-sidebar-group {
+    margin-top: 12px;
+  }
+
+  html[data-p07-ui="enabled"] #v3Sidebar .v3-sidebar-nav a {
+    min-height: 34px;
   }
 
   html[data-p07-ui="enabled"] body.is-authenticated #v3Sidebar.v3-sidebar {
@@ -6598,6 +6617,7 @@ html[data-p07-ui="enabled"] .v3-shortcut-hints {
 
 /* Command Palette & Task35 Unified Business Search Dialog */
 html[data-p07-ui="enabled"] #commandPaletteModal {
+  display: flex;
   align-items: flex-start;
   justify-content: center;
   padding-top: clamp(28px, 10vh, 92px);
@@ -6606,6 +6626,7 @@ html[data-p07-ui="enabled"] #commandPaletteModal {
 html[data-p07-ui="enabled"] .v3-cmd-panel {
   display: flex;
   flex-direction: column;
+  flex: 0 1 660px;
   max-width: 660px;
   width: min(100% - 24px, 660px);
   max-height: min(76vh, 610px);
@@ -6735,10 +6756,12 @@ html[data-p07-ui="enabled"] .v3-cmd-range {
   flex-wrap: wrap;
 }
 
-html[data-p07-ui="enabled"] .v3-cmd-range [data-cmd-range],
-html[data-p07-ui="enabled"] .v3-cmd-sort-btn {
-  min-height: 26px;
-  padding: 2px 9px;
+html[data-p07-ui="enabled"] #commandPaletteModal .v3-cmd-range [data-cmd-range],
+html[data-p07-ui="enabled"] #commandPaletteModal .v3-cmd-controls .v3-cmd-sort-btn {
+  min-height: 28px;
+  height: 28px;
+  line-height: 1;
+  padding: 0 10px;
   border-radius: var(--ds-radius-pill);
   border: 1px solid transparent;
   background: transparent;
@@ -6747,22 +6770,23 @@ html[data-p07-ui="enabled"] .v3-cmd-sort-btn {
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
-html[data-p07-ui="enabled"] .v3-cmd-range [data-cmd-range]:hover,
-html[data-p07-ui="enabled"] .v3-cmd-sort-btn:hover {
+html[data-p07-ui="enabled"] #commandPaletteModal .v3-cmd-range [data-cmd-range]:hover,
+html[data-p07-ui="enabled"] #commandPaletteModal .v3-cmd-controls .v3-cmd-sort-btn:hover {
   color: var(--ds-text);
   background: var(--ds-surface-subtle);
 }
 
-html[data-p07-ui="enabled"] .v3-cmd-range [data-cmd-range].active {
+html[data-p07-ui="enabled"] #commandPaletteModal .v3-cmd-range [data-cmd-range].active {
   background: var(--ds-surface-subtle);
   border-color: var(--ds-border);
   color: var(--ds-text);
   font-weight: 600;
 }
 
-html[data-p07-ui="enabled"] .v3-cmd-sort-btn {
+html[data-p07-ui="enabled"] #commandPaletteModal .v3-cmd-controls .v3-cmd-sort-btn {
   border-color: var(--ds-border-subtle);
   background: var(--ds-surface-subtle);
 }
@@ -8886,6 +8910,7 @@ html[data-p07-ui="enabled"] .v3-sidebar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-shrink: 0;
   gap: 8px;
   min-height: 44px;
   padding: 0 0 8px;
@@ -8962,6 +8987,7 @@ html[data-p07-ui="enabled"] .v3-sidebar-collapse-btn:active {
 }
 
 html[data-p07-ui="enabled"] .v3-sidebar-top {
+  flex-shrink: 0;
   padding: 2px 0 12px;
   overflow: hidden;
 }
@@ -8998,7 +9024,8 @@ html[data-p07-ui="enabled"] #v3Sidebar .v3-cmd-label {
 }
 
 html[data-p07-ui="enabled"] .v3-sidebar-nav {
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 0;
@@ -9190,6 +9217,7 @@ html[data-p07-ui="enabled"] .v3-sidebar-tooltip[data-open="true"] {
 
 /* Bottom Sidebar Footer & Fixed Upward Account Popover */
 html[data-p07-ui="enabled"] .v3-sidebar-footer {
+  flex-shrink: 0;
   margin-top: auto;
   padding: 10px 0 2px;
   border-top: 1px solid var(--ds-divider);
@@ -21024,13 +21052,42 @@ a.button-ghost {
   }
 
   html[data-p07-ui="enabled"] #accountBar .site-nav-bar {
+    flex-wrap: nowrap;
     padding-inline: 10px;
-    gap: 6px;
+    gap: 4px;
+  }
+
+  html[data-p07-ui="enabled"] #accountBar #themeToggleBtn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  html[data-p07-ui="enabled"] #accountBar #themeToggleLabel {
+    display: none;
+  }
+
+  html[data-p07-ui="enabled"] #accountBar #homeSearchBtn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  html[data-p07-ui="enabled"] #accountBar .site-nav-actions {
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  html[data-p07-ui="enabled"] #accountBar .site-nav-actions button {
+    min-height: 44px;
+    padding: 0 11px;
+    white-space: nowrap;
   }
 }
 
 /* 3. Intentional .button-ghost interactive pill affordance & accessible focus polish */
-html[data-p07-ui="enabled"] body[data-experience] .button-ghost,
+html[data-p07-ui="enabled"] :where(body[data-experience]) .button-ghost:where(:not(.button-link)),
 html[data-p07-ui="enabled"] #toggleAllPublicPlansBtn {
   display: inline-flex;
   align-items: center;
@@ -21045,7 +21102,7 @@ html[data-p07-ui="enabled"] #toggleAllPublicPlansBtn {
   font-weight: 500;
 }
 
-html[data-p07-ui="enabled"] body[data-experience] .button-ghost:hover:not(:disabled),
+html[data-p07-ui="enabled"] :where(body[data-experience]) .button-ghost:where(:not(.button-link)):hover:not(:disabled),
 html[data-p07-ui="enabled"] #toggleAllPublicPlansBtn:hover:not(:disabled) {
   background: var(--ds-surface-muted);
   border-color: var(--ds-border-subtle);
@@ -21054,8 +21111,8 @@ html[data-p07-ui="enabled"] #toggleAllPublicPlansBtn:hover:not(:disabled) {
 }
 
 @media (pointer: coarse) {
-  html[data-p07-ui="enabled"] body[data-experience] .button-ghost {
-    min-height: 40px;
+  html[data-p07-ui="enabled"] :where(body[data-experience]) .button-ghost {
+    min-height: var(--ds-touch-min);
   }
 }
 

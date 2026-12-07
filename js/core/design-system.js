@@ -236,6 +236,7 @@ function setupNavigation() {
   if (!sidebar) return null;
 
   const isDesktopLayout = () => window.matchMedia?.("(min-width: 981px)")?.matches ?? window.innerWidth >= 981;
+  let prevDesktopLayout = isDesktopLayout();
   let desktopCollapsed = readSidebarCollapsedPreference();
   let drawerOpen = false;
   let tooltipTimer = 0;
@@ -347,6 +348,8 @@ function setupNavigation() {
 
   const applySidebarState = () => {
     const desktop = isDesktopLayout();
+    const crossedBreakpoint = desktop !== prevDesktopLayout;
+    prevDesktopLayout = desktop;
     const effectiveCollapsed = desktop && desktopCollapsed;
     sidebar.dataset.collapsed = effectiveCollapsed ? "true" : "false";
     document.body.dataset.sidebarCollapsed = effectiveCollapsed ? "true" : "false";
@@ -358,13 +361,28 @@ function setupNavigation() {
     if (desktop && drawerOpen) {
       setDrawerOpen(false);
     }
+    if (crossedBreakpoint) {
+      sidebar.style.transition = "none";
+      void sidebar.offsetWidth;
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          sidebar.style.removeProperty("transition");
+          syncSidebarActiveIndicator(document);
+          window.dispatchEvent(new CustomEvent("aeris:layoutchange"));
+        });
+      });
+    }
     if (!effectiveCollapsed) hideTooltip();
-    window.requestAnimationFrame(() => syncSidebarActiveIndicator(document));
+    window.requestAnimationFrame(() => {
+      syncSidebarActiveIndicator(document);
+      window.dispatchEvent(new CustomEvent("aeris:layoutchange"));
+    });
   };
 
   sidebar.addEventListener("transitionend", (event) => {
     if (event.target === sidebar && event.propertyName === "width") {
       syncSidebarActiveIndicator(document);
+      window.dispatchEvent(new CustomEvent("aeris:layoutchange"));
     }
   });
 

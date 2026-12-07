@@ -1,4 +1,4 @@
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261207-aeris-task35";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261207-aeris-audit63";
 
 export const MAX_STUDY_RECORDS = 500;
 
