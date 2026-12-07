@@ -2094,15 +2094,37 @@ select {
   font-size: 1.15rem;
 }
 
+.changelog-sections code {
+  font-family: var(--ds-font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 0.875em;
+  padding: 1px 6px;
+  border-radius: var(--ds-radius-xs, 4px);
+  background: var(--ds-surface-muted);
+  border: 1px solid var(--ds-border-subtle);
+  color: var(--ds-text);
+}
+
 .status-components-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   gap: 12px;
   margin-bottom: 16px;
 }
 
 .status-component-card .download-card-head {
+  flex-wrap: nowrap;
+  gap: 8px;
   margin-bottom: 6px;
+}
+
+.status-component-card .download-card-head strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.status-component-card .download-card-head > :last-child {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .status-incident-list {

@@ -1,4 +1,4 @@
-import { joinBytes } from "./file.js?release=20261207-aeris-task35";
+import { joinBytes } from "./file.js?release=20261207-aeris-audit63";
 
 function colorRgb(hex) {
   const normalized = String(hex || "").trim().replace(/^#/, "");

@@ -1,4 +1,4 @@
-import { escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261207-aeris-task35";
+import { escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261207-aeris-audit63";
 
 const STAGE_LABELS = Object.freeze({
   notification_capture: "1. 通知捕获",
