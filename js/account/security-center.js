@@ -1,7 +1,7 @@
-import { updateCopyrightYear } from './policy-page.js?release=20261207-aeris-t34hotfix';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261207-aeris-t34hotfix';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261207-aeris-t34hotfix';
-import { prefersReducedMotion } from '../core/motion.js?release=20261207-aeris-t34hotfix';
+import { updateCopyrightYear } from './policy-page.js?release=20261207-aeris-task35';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261207-aeris-task35';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261207-aeris-task35';
+import { prefersReducedMotion } from '../core/motion.js?release=20261207-aeris-task35';
 
 const esc=value=>String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>value?new Date(value).toLocaleString():'尚无记录';
@@ -1018,9 +1018,10 @@ export function createSecurityCenter({
     }
   }
 
-  async function openInbox({initialFilter='',initialCategory=''}={}){
+  async function openInbox({initialFilter='',initialCategory='',selectId='',selectSource=''}={}){
     if(initialFilter)filter=initialFilter;
     if(initialCategory!==undefined&&initialCategory!=='')category=initialCategory;
+    if(selectId)selectedKey=`${selectSource||'inbox'}:${selectId}`;
     const node=modal('task27Inbox','消息与通知中心');
     ensureInboxShell(node);
     const memCached=inboxCache.get(inboxCacheKey());
@@ -1033,6 +1034,33 @@ export function createSecurityCenter({
     }
     openModal('task27Inbox');
     try{await drawInbox({silent:Boolean(warm),animateList:!warm,preserveScroll:Boolean(warm)});}catch(error){if(!warm)status(node,error.message);}
+    if(selectId&&selectedKey){
+      const row=node.querySelector(`[data-nc-key="${CSS.escape(selectedKey)}"]`);
+      if(row){
+        row.scrollIntoView({block:'nearest',behavior:'smooth'});
+        row.classList.add('is-search-focus');
+        window.setTimeout(()=>row.classList.remove('is-search-focus'),2200);
+      }
+    }
+  }
+  function cachedNotifications(){
+    if(!getSession()||!getAccount())return [];
+    const seen=new Set();
+    const out=[];
+    const collect=(list)=>{
+      if(!Array.isArray(list))return;
+      for(const item of list){
+        if(!item||!item.id)continue;
+        const k=msgKey(item);
+        if(seen.has(k))continue;
+        seen.add(k);
+        out.push(item);
+      }
+    };
+    collect(inboxCache.get(inboxCacheKey())?.messages);
+    for(const entry of inboxCache.values())collect(entry?.messages);
+    collect(readCachedInboxSnapshot()?.messages);
+    return out;
   }
   async function loadNotificationPreferences({force=false}={}) {
     const section=$('accountNotificationPrefsSection'),container=$('accountNotificationPrefsBody');
@@ -1859,5 +1887,5 @@ export function createSecurityCenter({
   $('accountPrefsOpenInboxBtn')?.addEventListener('click',()=>void openInbox());
   window.addEventListener('focus',()=>void refreshBadge(true));document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshBadge(true);});window.setInterval(()=>void refreshBadge(),60000);
   updateCopyrightYear();
-  return {stepup,completeLogin,openSecurity,loadInlineSecurity,loadNotificationPreferences,onOutboxSynced,openBackupCenter,openPrivacyCenter,openInbox,updateAccount,registrationConsent,reaccept,forgotPassword,openMail,refreshBadge,isSupported};
+  return {stepup,completeLogin,openSecurity,loadInlineSecurity,loadNotificationPreferences,onOutboxSynced,openBackupCenter,openPrivacyCenter,openInbox,cachedNotifications,updateAccount,registrationConsent,reaccept,forgotPassword,openMail,refreshBadge,isSupported};
 }

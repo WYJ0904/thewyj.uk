@@ -1,0 +1,89 @@
+{
+  "status": "PASS",
+  "checks": [
+    "guest_ctrl_k_and_tools_search_no_401",
+    "login_cross_module_search_and_normalization",
+    "filters_time_range_sort_and_finance_jump",
+    "notification_inbox_jump",
+    "learning_wrong_book_jump",
+    "multi_viewport_zero_overflow",
+    "offline_degradation_local_fallback",
+    "cross_account_and_admin_isolation"
+  ],
+  "metrics": {
+    "starbucksQueryMs": 1757,
+    "coldRemoteApiCalls": 1,
+    "localToolFilterMs": 30,
+    "cachedRepeatQueryMs": 176,
+    "cachedRepeatExtraApiCalls": 0,
+    "openMs": 25.9,
+    "localFilterMs": 1.5,
+    "remoteMs": 801,
+    "remoteReqs": 3,
+    "cacheHits": 0,
+    "accountKey": "t35-e2e-b",
+    "cacheSize": 2,
+    "scope": "all",
+    "range": "all",
+    "sort": "relevance"
+  },
+  "viewports": [
+    {
+      "label": "desktop-1440",
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "panelLeft": 0,
+      "panelRight": 0,
+      "panelBottom": 0,
+      "innerHeight": 900
+    },
+    {
+      "label": "desktop-1280",
+      "width": 1280,
+      "height": 760,
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "panelLeft": 350.1944580078125,
+      "panelRight": 914.7899169921875,
+      "panelBottom": 414.38336181640625,
+      "innerHeight": 760
+    },
+    {
+      "label": "tablet-768",
+      "width": 768,
+      "height": 1024,
+      "scrollWidth": 753,
+      "innerWidth": 768,
+      "panelLeft": 0,
+      "panelRight": 0,
+      "panelBottom": 0,
+      "innerHeight": 1024
+    },
+    {
+      "label": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 375,
+      "innerWidth": 390,
+      "panelLeft": 8,
+      "panelRight": 367,
+      "panelBottom": 394.4223680496216,
+      "innerHeight": 844
+    },
+    {
+      "label": "mobile-320",
+      "width": 320,
+      "height": 568,
+      "scrollWidth": 305,
+      "innerWidth": 320,
+      "panelLeft": 0,
+      "panelRight": 0,
+      "panelBottom": 0,
+      "innerHeight": 568
+    }
+  ],
+  "videoFrames": 269,
+  "videoGenerated": true
+}

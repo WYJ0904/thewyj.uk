@@ -1,12 +1,12 @@
-import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261207-aeris-t34hotfix";
-import { queueNativeBridgeNavigation } from "../core/session.js?release=20261207-aeris-t34hotfix";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261207-aeris-t34hotfix";
-import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261207-aeris-t34hotfix";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261207-aeris-t34hotfix";
-import { formatFinanceMoney } from "./format.js?release=20261207-aeris-t34hotfix";
-import { createParkedRows } from "../core/parked-rows.js?release=20261207-aeris-t34hotfix";
-import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261207-aeris-t34hotfix";
-export { formatFinanceMoney } from "./format.js?release=20261207-aeris-t34hotfix";
+import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261207-aeris-task35";
+import { queueNativeBridgeNavigation } from "../core/session.js?release=20261207-aeris-task35";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261207-aeris-task35";
+import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261207-aeris-task35";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261207-aeris-task35";
+import { formatFinanceMoney } from "./format.js?release=20261207-aeris-task35";
+import { createParkedRows } from "../core/parked-rows.js?release=20261207-aeris-task35";
+import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261207-aeris-task35";
+export { formatFinanceMoney } from "./format.js?release=20261207-aeris-task35";
 // Authorization holds/releases are lifecycle controls, never real spending.
 const AUTHORIZATION_CONTROL_STATES = new Set(["pending_authorization", "authorization_release", "authorization_expired"]);
 const AUTHORIZATION_CONTROL_DIRECTIONS = new Set(["authorization_release", "authorization_expired"]);
@@ -2269,5 +2269,52 @@ export function createFinanceController({
     return { ...summary, pending: store.pending.length, available: hasAccess(), last_sync_at: store.last_sync_at };
   }
 
-  return Object.freeze({ show, hide, syncNow, verifyTransaction, resetAccount, accountUpdated, dashboardSummary, setSubView, render: renderAll });
+  function localSearchSnapshot() {
+    ensureStore();
+    if (!hasAccess() || !store) return { enabled: false, transactions: [], categories: {} };
+    return {
+      enabled: true,
+      transactions: Object.values(store.transactions || {}),
+      categories: store.categories || {},
+    };
+  }
+
+  function focusRecord({ subView = "ledger", recordId = "", searchHint = "", month = "" } = {}) {
+    ensureStore();
+    if (!hasAccess()) return false;
+    setSubView(VALID_SUBVIEWS.has(subView) ? subView : "ledger", { syncHistory: true });
+    if (subView === "pending") {
+      globalThis.window?.requestAnimationFrame?.(() => {
+        const target = recordId ? document.querySelector(`[data-candidate-id="${CSS.escape(String(recordId))}"]`) : element("financeCandidatesSection");
+        if (target) {
+          target.scrollIntoView({ block: "center", behavior: "smooth" });
+          target.classList.add("is-search-focus");
+          window.setTimeout(() => target.classList.remove("is-search-focus"), 2200);
+        }
+      });
+      return true;
+    }
+    if (month && /^\d{4}-\d{2}$/.test(month) && element("financeMonthFilter")) {
+      element("financeMonthFilter").value = month;
+      ledgerAllMonths = false;
+    } else {
+      ledgerAllMonths = true;
+    }
+    if (element("financeDirectionFilter")) element("financeDirectionFilter").value = "";
+    if (element("financeCategoryFilter")) element("financeCategoryFilter").value = "";
+    if (element("financeStatusFilter")) element("financeStatusFilter").value = "active";
+    if (element("financeSearchInput")) element("financeSearchInput").value = String(searchHint || "");
+    renderAll();
+    globalThis.window?.requestAnimationFrame?.(() => {
+      const target = recordId ? document.querySelector(`[data-finance-transaction="${CSS.escape(String(recordId))}"]`) : element("financeTransactionList");
+      if (target) {
+        target.scrollIntoView({ block: "center", behavior: "smooth" });
+        target.classList.add("is-search-focus");
+        window.setTimeout(() => target.classList.remove("is-search-focus"), 2200);
+      }
+    });
+    return true;
+  }
+
+  return Object.freeze({ show, hide, syncNow, verifyTransaction, resetAccount, accountUpdated, dashboardSummary, setSubView, render: renderAll, localSearchSnapshot, focusRecord });
 }

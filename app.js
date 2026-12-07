@@ -1,5 +1,7 @@
-import { createSecurityCenter } from './js/account/security-center.js?release=20261207-aeris-t34hotfix';
+import { createSecurityCenter } from './js/account/security-center.js?release=20261207-aeris-task35';
 let task27Ui = null;
+import { createUnifiedSearchController } from './js/core/unified-search.js?release=20261207-aeris-task35';
+let unifiedSearchController = null;
 import {
   AI_TIMEOUT_MS,
   API_GET_TIMEOUT_MS,
@@ -11,13 +13,13 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261207-aeris-t34hotfix";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261207-aeris-t34hotfix";
+} from "./js/core/config.js?release=20261207-aeris-task35";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261207-aeris-task35";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261207-aeris-t34hotfix";
+} from "./js/core/capabilities.js?release=20261207-aeris-task35";
 import {
   classifyNetworkFailure,
   createApiClient,
@@ -26,14 +28,14 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261207-aeris-t34hotfix";
+} from "./js/core/api.js?release=20261207-aeris-task35";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261207-aeris-t34hotfix";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261207-aeris-t34hotfix";
+} from "./js/core/changelog.js?release=20261207-aeris-task35";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261207-aeris-task35";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -49,7 +51,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261207-aeris-t34hotfix";
+} from "./js/core/session.js?release=20261207-aeris-task35";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -57,32 +59,32 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261207-aeris-t34hotfix";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261207-aeris-t34hotfix";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261207-aeris-t34hotfix";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261207-aeris-t34hotfix";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261207-aeris-t34hotfix";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261207-aeris-t34hotfix";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261207-aeris-t34hotfix";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261207-aeris-t34hotfix";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261207-aeris-t34hotfix";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261207-aeris-t34hotfix";
-import { createMasteryController } from "./js/language/mastery.js?release=20261207-aeris-t34hotfix";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261207-aeris-t34hotfix';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261207-aeris-t34hotfix';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261207-aeris-t34hotfix';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261207-aeris-t34hotfix";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261207-aeris-t34hotfix";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261207-aeris-t34hotfix";
+} from "./js/core/storage.js?release=20261207-aeris-task35";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261207-aeris-task35";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261207-aeris-task35";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261207-aeris-task35";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261207-aeris-task35";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261207-aeris-task35";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261207-aeris-task35";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261207-aeris-task35";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261207-aeris-task35";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261207-aeris-task35";
+import { createMasteryController } from "./js/language/mastery.js?release=20261207-aeris-task35";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261207-aeris-task35';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261207-aeris-task35';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261207-aeris-task35';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261207-aeris-task35";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261207-aeris-task35";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261207-aeris-task35";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261207-aeris-t34hotfix";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261207-aeris-t34hotfix";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261207-aeris-t34hotfix";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261207-aeris-t34hotfix";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261207-aeris-t34hotfix";
-import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261207-aeris-t34hotfix";
+} from "./js/language/speech-rate.js?release=20261207-aeris-task35";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261207-aeris-task35";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261207-aeris-task35";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261207-aeris-task35";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261207-aeris-task35";
+import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261207-aeris-task35";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -90,15 +92,15 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261207-aeris-t34hotfix";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261207-aeris-t34hotfix";
+} from "./js/core/perf.js?release=20261207-aeris-task35";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261207-aeris-task35";
 import {
   calculateStudyStreak,
   formatDuration,
   localDayKey,
   sanitizeStudyRecords,
   studyDaySeries,
-} from "./js/language/history.js?release=20261207-aeris-t34hotfix";
+} from "./js/language/history.js?release=20261207-aeris-task35";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -135,16 +137,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261207-aeris-t34hotfix";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261207-aeris-t34hotfix";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261207-aeris-t34hotfix";
+} from "./js/language/quiz.js?release=20261207-aeris-task35";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261207-aeris-task35";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261207-aeris-task35";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261207-aeris-t34hotfix";
+} from "./js/language/wrong-book.js?release=20261207-aeris-task35";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -153,7 +155,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261207-aeris-t34hotfix";
+} from "./js/membership/account.js?release=20261207-aeris-task35";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -161,22 +163,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261207-aeris-t34hotfix";
+} from "./js/membership/plans.js?release=20261207-aeris-task35";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261207-aeris-t34hotfix";
+} from "./js/membership/recharge.js?release=20261207-aeris-task35";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261207-aeris-t34hotfix";
+} from "./js/admin/formatters.js?release=20261207-aeris-task35";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261207-aeris-t34hotfix", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261207-aeris-task35", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -1176,6 +1178,7 @@ function clearSession() {
   sessionRestorePending = false;
   document.documentElement.dataset.workspaceMount = 'ready';
   financeController?.resetAccount();
+  unifiedSearchController?.invalidateCache?.();
   state.quizSession = "";
   pendingSiteMessages = [];
   activeSiteMessage = null;
@@ -7397,7 +7400,7 @@ function showAccount(pushHistory = true) {
   void task27Ui?.loadInlineSecurity?.();
 }
 
-async function showFinance(pushHistory = true, generation = routeGeneration) {
+async function showFinance(pushHistory = true, generation = routeGeneration, options = {}) {
   if (!state.session || !state.account) {
     showAuth("请先登录后使用财务账本", { replace: true });
     return;
@@ -7410,7 +7413,7 @@ async function showFinance(pushHistory = true, generation = routeGeneration) {
   $("financePage")?.setAttribute("aria-hidden", "false");
   animateRouteViewEntrance($("financePage"));
   document.body.classList.remove("project-picker-active");
-  const initialTab = pushHistory ? "overview" : (history.state?.aerisFinanceTab || "overview");
+  const initialTab = options?.subView || (pushHistory ? "overview" : (history.state?.aerisFinanceTab || "overview"));
   if (pushHistory) {
     pushRoute("/finance", false, { aerisFinanceTab: initialTab });
     generation = routeGeneration;
@@ -7423,8 +7426,14 @@ async function showFinance(pushHistory = true, generation = routeGeneration) {
   try {
     const financeVisible = await financeController?.show?.({ subView: initialTab });
     if (!isRouteGenerationCurrent(generation)) return;
-    if (financeVisible) await financeCandidatesController?.show?.();
-    else financeCandidatesController?.hide?.();
+    if (financeVisible) {
+      await financeCandidatesController?.show?.();
+      if (isRouteGenerationCurrent(generation) && options?.focusTarget) {
+        financeController?.focusRecord?.(options.focusTarget);
+      }
+    } else {
+      financeCandidatesController?.hide?.();
+    }
     if (isRouteGenerationCurrent(generation)) reapplyPopScroll();
   } catch (error) {
     if (!isRouteGenerationCurrent(generation)) return;
@@ -8170,14 +8179,14 @@ async function apiGet(path,options={}) {
 }
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261207-aeris-t34hotfix", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261207-aeris-t34hotfix", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261207-aeris-task35", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261207-aeris-task35", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261207-aeris-t34hotfix", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261207-aeris-t34hotfix", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261207-aeris-t34hotfix", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261207-aeris-task35", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261207-aeris-task35", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261207-aeris-task35", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -10494,7 +10503,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261207-aeris-t34hotfix" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261207-aeris-task35" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -11087,9 +11096,6 @@ async function boot() {
     if (state.session && state.account) void navigateFromSiteNav("language");
     else showAuth("", { mode: "register", path: "/register" });
   });
-  let cmdActiveIndex = 0;
-  let cmdFilterMode = "all";
-  let cmdFilteredItems = [];
   const TOOL_ENGLISH_ALIASES = Object.freeze({
     "json-format": "json format prettier beautify parse lint",
     "json-validate": "json validate schema check",
@@ -11131,18 +11137,13 @@ async function boot() {
       localStorage.setItem(key, JSON.stringify({ ...parsed, recentCommands: next }));
     } catch (_) {}
   }
-  function buildCommandPaletteItems(query = "") {
+  function buildStaticSearchEntries() {
     const authed = Boolean(state.session && state.account);
     const hasTools = Boolean(authed && (isSuperAdmin(state.account) || hasAccountEntitlement("tools_access", state.account)));
     const hasFinance = Boolean(authed && (isSuperAdmin(state.account) || hasAccountEntitlement("finance_access", state.account)));
-    const recents = new Set(readCommandRecents());
-    const toolSummary = window.WYJTools?.getSummary?.() || { favorites: [], recent: [] };
-    const favTools = new Set((toolSummary.favorites || []).map((t) => t.tool_id));
-    const recentTools = new Set((toolSummary.recent || []).map((t) => t.tool_id));
-
     const moduleItems = [
       { id: "home", category: "module", label: authed ? "个人首页" : "公开首页", badge: "模块", hint: "G W", keywords: "home workspace launcher 首页 工作台", run: () => navigateFromSiteNav("home") },
-      { id: "language", category: "module", label: authed ? "语言学习" : "语言学习试做 (最多 10 题)", badge: "模块", hint: "G L", keywords: "language learn english japanese 英语 日语 学习 词表", run: () => navigateFromSiteNav("language") },
+      { id: "language", category: "module", label: authed ? "语言学习" : "语言学习试做 (最多 10 题)", badge: "模块", hint: "G L", keywords: "language learn english japanese 英语 日语 学习 词表 错题", run: () => navigateFromSiteNav("language") },
       { id: "trial", category: "module", label: "免费试用", badge: "模块", hint: "/trial", keywords: "trial guest quiz json image 试用 测验", run: () => showTrial(true, "quiz") },
       { id: "tools", category: "module", label: hasTools || !authed ? "在线工具箱" : "在线工具箱 (需要会员)", badge: hasTools ? "模块" : "需授权", hint: "G T", keywords: "tools json image text 工具箱", run: () => navigateFromSiteNav("tools") },
       { id: "workflows", category: "module", label: hasTools || !authed ? "自动化工作流" : "工作流 (需要会员)", badge: hasTools ? "模块" : "需授权", hint: "/tools/workflows", keywords: "workflow automation 工作流 自动化 编排", run: () => (authed ? showTools("/tools/workflows", true) : showAuth("登录后可使用工作流编排", { mode: "login", path: "/login" })) },
@@ -11168,174 +11169,124 @@ async function boot() {
       actionItems.push({ id: "admin", category: "action", label: "管理后台 & Feature Flags", badge: "管理员", hint: "/admin", keywords: "admin flags audit 管理 后台 开关", run: () => $("adminBtn")?.click() });
     }
     actionItems.push({ id: "theme", category: "action", label: `切换外观主题（当前：${$("themeToggleLabel")?.textContent || "系统"}）`, badge: "外观", hint: "Theme", keywords: "theme dark light system 主题 深色 浅色 外观", run: () => $("themeToggleBtn")?.click() });
-
-    const catLabels = Object.fromEntries((CATEGORY_DEFINITIONS || []).map((c) => [c.id, c.label]));
-    const cleanQuery = query.trim().toLowerCase();
-    const qTokens = cleanQuery ? cleanQuery.split(/\s+/).filter(Boolean) : [];
-    const primaryMatches = cleanQuery ? searchTools(cleanQuery, TOOLS) : TOOLS;
-    const seenToolIds = new Set(primaryMatches.map((t) => t.id));
-    const aliasMatches = qTokens.length
-      ? TOOLS.filter((t) => {
-          if (seenToolIds.has(t.id)) return false;
-          const hay = `${t.id} ${t.name} ${t.summary} ${catLabels[t.category] || ""} ${TOOL_ENGLISH_ALIASES[t.id] || ""} ${(t.keywords || []).join(" ")}`.toLowerCase();
-          return qTokens.every((tok) => hay.includes(tok));
-        })
-      : [];
-    const matchedCatalog = [...primaryMatches, ...aliasMatches];
-    const toolItems = matchedCatalog.map((tool) => {
-      const cmdId = `tool:${tool.id}`;
-      const isFav = favTools.has(tool.id);
-      const isRecent = recentTools.has(tool.id) || recents.has(cmdId);
-      const catText = catLabels[tool.category] || "工具";
-      const badge = isFav ? `收藏 · ${catText}` : isRecent ? `最近 · ${catText}` : (hasTools ? catText : `${catText} · 需会员`);
-      const aliasText = TOOL_ENGLISH_ALIASES[tool.id] || "";
-      return {
-        id: cmdId,
-        category: "tool",
-        label: tool.name,
-        badge,
-        hint: hasTools ? `/tools/${tool.id}` : "需工具会员",
-        keywords: `${tool.id} ${tool.name} ${tool.summary} ${catText} ${aliasText} ${(tool.keywords || []).join(" ")}`,
-        priority: (isFav ? 30 : 0) + (isRecent ? 20 : 0) + (tool.featured ? 5 : 0),
-        run: () => {
-          if (authed) void showTools(`/tools/${tool.id}`, true);
-          else showTrial(true, tool.category === "image" ? "image-compress" : "text");
-        },
-      };
-    });
-
-    const combined = [...moduleItems, ...actionItems, ...toolItems];
-    return combined.map((item) => ({
-      ...item,
-      priority: (item.priority || 0) + (recents.has(item.id) ? 40 : 0),
-    }));
+    return [...moduleItems, ...actionItems];
   }
-  function renderCommandPaletteList() {
-    const list = $("commandPaletteList");
-    const hint = $("commandPaletteHint");
-    const input = $("commandPaletteInput");
-    if (!list) return;
-    const rawQuery = (input?.value || "").trim();
-    const query = rawQuery.toLowerCase();
-    const tokens = query ? query.split(/\s+/).filter(Boolean) : [];
-    const baseItems = buildCommandPaletteItems(rawQuery);
-    cmdFilteredItems = baseItems
-      .filter((item) => {
-        if (cmdFilterMode !== "all" && item.category !== cmdFilterMode) return false;
-        if (!tokens.length) return true;
-        if (item.category === "tool") return true; // already fuzzy-scored by searchTools
-        const haystack = `${item.label} ${item.hint} ${item.keywords}`.toLowerCase();
-        return tokens.every((tok) => haystack.includes(tok));
-      })
-      .sort((a, b) => (b.priority || 0) - (a.priority || 0))
-      .slice(0, rawQuery ? 40 : 28);
-    if (cmdActiveIndex >= cmdFilteredItems.length) cmdActiveIndex = 0;
-    list.replaceChildren();
-    if (!cmdFilteredItems.length) {
-      input?.removeAttribute("aria-activedescendant");
-      const empty = document.createElement("p");
-      empty.className = "meta-line v3-cmd-empty";
-      empty.textContent = "未找到匹配工具、模块或操作，按 Esc 关闭或修改关键词。";
-      list.append(empty);
-      if (hint) hint.textContent = "0 条匹配结果";
-      return;
-    }
-    if (hint) hint.textContent = `${cmdFilteredItems.length} 条结果 · ↑ ↓ 选择 · Enter 执行`;
-    let activeBtn = null;
-    cmdFilteredItems.forEach((item, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.id = `v3CmdOption_${idx}`;
-      btn.className = "v3-cmd-item";
-      btn.setAttribute("role", "option");
-      btn.setAttribute("aria-selected", idx === cmdActiveIndex ? "true" : "false");
-      if (idx === cmdActiveIndex) {
-        btn.classList.add("is-active");
-        activeBtn = btn;
+  function collectLocalWrongBooks() {
+    if (!state.session || !state.account) return [];
+    const results = [];
+    ["current", "history"].forEach((scope) => {
+      const book = activeWrongBook(scope) || {};
+      Object.entries(book).forEach(([key, info]) => {
+        if (!info) return;
+        const word = wrongEntryWord(key, info);
+        if (!word) return;
+        results.push({
+          word,
+          scope,
+          profile: state.profile || "默认档案",
+          language: info.language === "japanese" ? "japanese" : "english",
+          question_type: info.question_type === "dictation" ? "dictation" : "meaning",
+          correct_answer: info.correct_answer || "",
+          last_answer: info.last_answer || "",
+          accepted: info.accepted || [],
+          wrong_count: info.wrong_count || 0,
+          last_time: info.last_time || "",
+        });
+      });
+    });
+    return results;
+  }
+  unifiedSearchController = createUnifiedSearchController({
+    getAccount: () => (state.session && state.account ? state.account : null),
+    hasEntitlement: (key, acc) => Boolean(acc && (isSuperAdmin(acc) || hasAccountEntitlement(key, acc))),
+    openModal,
+    closeModal,
+    apiGet: (url, opts) => accountApiGet(url, opts || {}),
+    getToolsCatalog: () => ({
+      tools: TOOLS,
+      categories: CATEGORY_DEFINITIONS,
+      searchTools,
+      aliases: TOOL_ENGLISH_ALIASES,
+      summary: window.WYJTools?.getSummary?.() || { favorites: [], recent: [] },
+    }),
+    getLocalFinance: () => {
+      const ledger = financeController?.localSearchSnapshot?.() || { enabled: false, transactions: [], categories: {} };
+      const candidates = financeCandidatesController?.localSearchSnapshot?.() || [];
+      return { ...ledger, candidates };
+    },
+    getLocalNotifications: () => task27Ui?.cachedNotifications?.() || [],
+    getLocalWrongBooks: collectLocalWrongBooks,
+    getRecents: readCommandRecents,
+    recordRecent: recordCommandRecent,
+    getStaticModulesAndActions: buildStaticSearchEntries,
+    onSelectItem: async (item) => {
+      const target = item?.target || {};
+      const authed = Boolean(state.session && state.account);
+      if (item.domain === "tool") {
+        if (authed) void showTools(`/tools/${target.toolId}`, true);
+        else showTrial(true, target.category === "image" ? "image-compress" : "text");
+        return;
       }
-      const leftWrap = document.createElement("span");
-      leftWrap.className = "v3-cmd-item-main";
-      const nameSpan = document.createElement("span");
-      nameSpan.className = "v3-cmd-item-label";
-      nameSpan.textContent = item.label;
-      const badgeSpan = document.createElement("span");
-      badgeSpan.className = "v3-cmd-item-badge";
-      badgeSpan.textContent = item.badge || "";
-      leftWrap.append(nameSpan, badgeSpan);
-      const hintKbd = document.createElement("kbd");
-      hintKbd.className = "v3-kbd";
-      hintKbd.textContent = item.hint;
-      btn.append(leftWrap, hintKbd);
-      btn.addEventListener("click", () => {
-        recordCommandRecent(item.id);
-        closeModal("commandPaletteModal");
-        void item.run();
-      });
-      list.append(btn);
-    });
-    if (activeBtn) {
-      input?.setAttribute("aria-activedescendant", activeBtn.id);
-      activeBtn.scrollIntoView?.({ block: "nearest" });
-    } else {
-      input?.removeAttribute("aria-activedescendant");
-    }
-  }
-  function openCommandPalette() {
-    const modal = $("commandPaletteModal");
-    if (!modal) return;
-    cmdActiveIndex = 0;
-    cmdFilterMode = "all";
-    document.querySelectorAll("#commandPaletteFilters [data-cmd-filter]").forEach((btn) => {
-      const active = btn.dataset.cmdFilter === "all";
-      btn.classList.toggle("active", active);
-      btn.setAttribute("aria-selected", String(active));
-    });
-    if ($("commandPaletteInput")) $("commandPaletteInput").value = "";
-    renderCommandPaletteList();
-    openModal("commandPaletteModal");
-    window.requestAnimationFrame(() => $("commandPaletteInput")?.focus({ preventScroll: true }));
-  }
-  document.querySelectorAll("#commandPaletteFilters [data-cmd-filter]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      cmdFilterMode = btn.dataset.cmdFilter || "all";
-      cmdActiveIndex = 0;
-      document.querySelectorAll("#commandPaletteFilters [data-cmd-filter]").forEach((tab) => {
-        const active = tab === btn;
-        tab.classList.toggle("active", active);
-        tab.setAttribute("aria-selected", String(active));
-      });
-      renderCommandPaletteList();
-      $("commandPaletteInput")?.focus({ preventScroll: true });
-    });
+      if (item.domain === "finance") {
+        void showFinance(true, routeGeneration, {
+          subView: target.subView || "ledger",
+          focusTarget: target,
+        });
+        return;
+      }
+      if (item.domain === "notification") {
+        if (task27Ui?.openInbox) {
+          void task27Ui.openInbox({
+            initialFilter: target.filter || "all",
+            initialCategory: target.category || "",
+            selectId: target.notificationId || "",
+            selectSource: target.source || "inbox",
+          });
+        }
+        return;
+      }
+      if (item.domain === "learning") {
+        if (!authed) {
+          showAuth("请先登录后查看错题本", { mode: "login", path: "/login" });
+          return;
+        }
+        if (target.profile && target.profile !== state.profile && !state.roundActive) {
+          changeProfile(target.profile);
+        }
+        pendingScreen = "workspace";
+        enterProject(target.language || "english", true);
+        showWorkspace();
+        setView("wrongView");
+        const scope = target.scope === "history" ? "history" : "current";
+        setWrongScope(scope);
+        const existingBook = activeWrongBook(scope) || {};
+        const hasLocalWord = Object.entries(existingBook).some(([k, v]) => v && wrongEntryWord(k, v) === target.word);
+        if (!hasLocalWord && navigator.onLine !== false) {
+          await syncLearningDataNow().catch(() => {});
+          setWrongScope(scope);
+        }
+        if ($("wrongSearchInput")) {
+          $("wrongSearchInput").value = String(target.word || "");
+          renderWrongBook({ force: true });
+        }
+        window.requestAnimationFrame(() => {
+          const cards = [...document.querySelectorAll("#wrongList .wrong-item")];
+          const match = cards.find((el) => el.dataset.word === target.word) || cards[0];
+          if (match) {
+            match.scrollIntoView({ block: "center", behavior: "smooth" });
+            match.classList.add("is-search-focus");
+            window.setTimeout(() => match.classList.remove("is-search-focus"), 2200);
+          }
+        });
+        return;
+      }
+      if (target.route === "/login") {
+        showAuth("", { mode: "login", path: "/login" });
+      }
+    },
   });
-  ["v3CmdTrigger", "homeSearchBtn", "homeLauncherSearchBtn", "guestLauncherSearchBtn"].forEach((id) => {
-    $(id)?.addEventListener("click", openCommandPalette);
-  });
-  $("commandPaletteInput")?.addEventListener("input", () => {
-    cmdActiveIndex = 0;
-    renderCommandPaletteList();
-  });
-  $("commandPaletteInput")?.addEventListener("keydown", (event) => {
-    if (event.isComposing) return;
-    if (event.key === "ArrowDown") {
-      if (!cmdFilteredItems.length) return;
-      event.preventDefault();
-      cmdActiveIndex = (cmdActiveIndex + 1) % cmdFilteredItems.length;
-      renderCommandPaletteList();
-    } else if (event.key === "ArrowUp") {
-      if (!cmdFilteredItems.length) return;
-      event.preventDefault();
-      cmdActiveIndex = (cmdActiveIndex - 1 + cmdFilteredItems.length) % cmdFilteredItems.length;
-      renderCommandPaletteList();
-    } else if (event.key === "Enter") {
-      const activeItem = cmdFilteredItems[cmdActiveIndex];
-      if (!activeItem) return;
-      event.preventDefault();
-      recordCommandRecent(activeItem.id);
-      closeModal("commandPaletteModal");
-      void activeItem.run();
-    }
-  });
+  unifiedSearchController.wire();
+  window.__AERIS_SEARCH_METRICS__ = () => unifiedSearchController?.metricsSnapshot?.();
   window.addEventListener("resize", () => syncSidebarActiveIndicator(document), { passive: true });
   $("publicLoginBtn")?.addEventListener("click", () => state.session && state.account ? $("accountBtn").click() : showAuth("", { mode: "login", path: "/login" }));
   $("publicPlansBtn")?.addEventListener("click", () => state.session && state.account ? $("membershipBtn").click() : showAuth("登录后可查看实时套餐并提交充值申请", { mode: "login", path: "/login" }));
@@ -11504,14 +11455,19 @@ async function boot() {
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k") {
       event.preventDefault();
       const cmdModal = $("commandPaletteModal");
-      if (cmdModal && !cmdModal.classList.contains("hidden")) closeModal("commandPaletteModal");
-      else openCommandPalette();
+      if (cmdModal && !cmdModal.classList.contains("hidden")) unifiedSearchController?.close?.();
+      else unifiedSearchController?.open?.();
       return;
     }
     if (!event.isComposing && !event.ctrlKey && !event.metaKey && !event.altKey) {
       const activeTag = document.activeElement?.tagName;
       const inEditable = activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT" || document.activeElement?.isContentEditable;
       const anyModalOpen = Boolean(document.querySelector(".modal-layer:not(.hidden)"));
+      if (!inEditable && !anyModalOpen && event.key === "/") {
+        event.preventDefault();
+        unifiedSearchController?.open?.();
+        return;
+      }
       if (!inEditable && !anyModalOpen && event.key.length === 1) {
         const key = event.key.toLowerCase();
         const now = Date.now();
@@ -11556,6 +11512,10 @@ async function boot() {
       }
       if (modal.id === "siteMessageModal") {
         void dismissActiveSiteMessage();
+        return;
+      }
+      if (modal.id === "commandPaletteModal") {
+        unifiedSearchController?.close?.();
         return;
       }
       if (modal.id === "confirmModal") confirmAction = null;
