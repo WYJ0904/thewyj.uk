@@ -4,8 +4,8 @@ import {
   sanitizeAccepted,
   sanitizeStoredRubric,
   wordMatchesLanguage,
-} from "./quiz.js?release=20261207-aeris-task34";
-import { sanitizeWrongReview, mergeWrongReview, mergeWrongCounts } from './wrong-review.js?release=20261207-aeris-task34';
+} from "./quiz.js?release=20261207-aeris-t34hotfix";
+import { sanitizeWrongReview, mergeWrongReview, mergeWrongCounts } from './wrong-review.js?release=20261207-aeris-t34hotfix';
 
 export const MAX_WRONG_BOOK_ITEMS = 250;
 

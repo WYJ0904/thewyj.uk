@@ -127,10 +127,10 @@ try{
   await page.send('Page.reload',{ignoreCache:true});await page.waitFor("document.getElementById('siteMessageTitle').textContent==='Synthetic failed-close notice' && document.getElementById('siteMessageModal').checkVisibility()",15000);
   rejectReceipts=true;receiptDelay=500;await pointer(page,'#siteMessageCloseBtn');
   await page.waitFor("document.getElementById('siteMessageModal').classList.contains('hidden') && !document.getElementById('appShell').inert",350);
-  await page.waitFor("document.getElementById('siteMessageSaveText').textContent.includes('未保存')",5000);await screenshot('close-failure-unblocked');
+  await page.waitFor("document.getElementById('siteMessageSaveText').textContent.includes('将在联网后自动同步')",5000);await screenshot('close-failure-unblocked');
   assert.equal(receipts.filter(r=>r.message_id===failedId).length,1);
   await page.send('Page.reload',{ignoreCache:true});await page.waitFor("document.getElementById('siteMessageTitle').textContent==='Synthetic failed-close notice' && document.getElementById('siteMessageModal').checkVisibility()",15000);
-  await pointer(page,'#siteMessageCloseBtn');await page.waitFor("document.getElementById('siteMessageSaveText').textContent.includes('未保存')",5000);
+  await pointer(page,'#siteMessageCloseBtn');await page.waitFor("document.getElementById('siteMessageSaveText').textContent.includes('将在联网后自动同步')",5000);
   const beforeRetry=receipts.filter(r=>r.message_id===failedId).length;assert.equal(beforeRetry,2);
   rejectReceipts=false;receiptDelay=0;await pointer(page,'#siteMessageRetryBtn');await page.waitFor("document.getElementById('siteMessageSaveStatus').classList.contains('hidden')",5000);
   assert.equal(receipts.filter(r=>r.message_id===failedId).length,beforeRetry+1);
@@ -142,7 +142,7 @@ try{
   const required=await createAdminMessage(db,owner,{title:'Synthetic required confirmation',body:'Explicit acknowledgement remains required',target_scope:'single',target_user_ids:['legacy-browser'],requires_confirmation:true,delivery_channel:'broadcast',purpose:'general',idempotency_key:'web-required-'+crypto.randomUUID()},'synthetic-required');
   await page.send('Page.reload',{ignoreCache:true});await page.waitFor("document.getElementById('siteMessageTitle').textContent==='Synthetic required confirmation' && document.getElementById('siteMessageModal').checkVisibility()",15000);
   assert.equal(await page.evaluate("document.getElementById('siteMessageCloseBtn').textContent"),'稍后确认');
-  rejectReceipts=true;await pointer(page,'#siteMessageCloseBtn');await page.waitFor("document.getElementById('siteMessageSaveText').textContent.includes('未保存') && !document.getElementById('appShell').inert",5000);
+  rejectReceipts=true;await pointer(page,'#siteMessageCloseBtn');await page.waitFor("document.getElementById('siteMessageSaveText').textContent.includes('将在联网后自动同步') && !document.getElementById('appShell').inert",5000);
   rejectReceipts=false;await pointer(page,'#siteMessageRetryBtn');await page.waitFor("document.getElementById('siteMessageSaveStatus').classList.contains('hidden')",5000);
   assert.equal((await db.prepare("SELECT acknowledged_at FROM admin_message_receipts WHERE message_id=?1 AND user_id='legacy-browser'").bind(required.message.id).first()).acknowledged_at,'');
   await page.send('Page.reload',{ignoreCache:true});await page.waitFor("document.getElementById('siteMessageTitle').textContent==='Synthetic required confirmation' && document.getElementById('siteMessageModal').checkVisibility()",15000);

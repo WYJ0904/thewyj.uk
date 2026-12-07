@@ -1,4 +1,4 @@
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261207-aeris-task34";
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261207-aeris-t34hotfix";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
 export const ACCOUNT_CACHE_KEY = "wyjAccountCache";
@@ -319,7 +319,7 @@ export function clearAccountSessionStorage() {
   local.removeItem(LEGACY_SESSION_KEY);
   local.removeItem(ACCOUNT_SESSION_KEY);
   local.removeItem(ACCOUNT_CACHE_KEY);
-  void deleteSessionDb(ACCOUNT_SESSION_KEY);
+  return deleteSessionDb(ACCOUNT_SESSION_KEY);
 }
 
 export function subscribeAccountSessionChanges(listener) {

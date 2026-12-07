@@ -58,7 +58,7 @@ const ROUTES=new Map([
   ['POST /api/security/recovery/regenerate',route('user',['grant'],regenerateRecovery)],
   ['POST /api/security/sessions/revoke',route('user',['grant','mode','id','kind'],revokeSessions)],
   ['GET /api/notifications',route('user',[],(c,a)=>inbox(c.env.WYJ_DB,a,new URL(c.request.url).searchParams))],
-  ['POST /api/notifications/read',route('user',['source','id'],(c,a,p)=>markRead(c.env.WYJ_DB,a,p))],
+  ['POST /api/notifications/read',route('user',['source','id','filter','category','page'],(c,a,p)=>markRead(c.env.WYJ_DB,a,p))],
   ['POST /api/notifications/read-all/preview',route('user',[],previewReadAll)],
   ['POST /api/notifications/read-all',route('user',['confirm','confirmation'],confirmReadAll)],
   ['GET /api/notifications/preferences',route('user',[],(c,a)=>getNotificationPreferences(c.env.WYJ_DB,a.id))],

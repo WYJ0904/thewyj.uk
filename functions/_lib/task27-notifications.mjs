@@ -100,7 +100,9 @@ function decorateInboxRow(row) {
 }
 
 export async function inbox(db, account, query) {
-  await maybePasswordAdvice(db, account.id);
+  if (query.get('summary') !== '1') {
+    await maybePasswordAdvice(db, account.id);
+  }
   const filter = query.get('filter') || 'all';
   if (!['all', 'unread', 'read', 'archived'].includes(filter)) fail('inbox_filter_invalid', '通知筛选无效');
   const types = query.getAll('type');
@@ -235,7 +237,11 @@ export async function markRead(db, account, payload) {
     await run(db, `INSERT INTO admin_message_receipts(message_id,user_id,read_at,updated_at) VALUES(?1,?2,?3,?3)
       ON CONFLICT(message_id,user_id) DO UPDATE SET read_at=CASE WHEN read_at='' THEN excluded.read_at ELSE read_at END,updated_at=excluded.updated_at`, [payload.id, account.id, when]);
   }
-  return inbox(db, account, new URLSearchParams());
+  const params = new URLSearchParams({ summary: '1' });
+  if (typeof payload.filter === 'string' && payload.filter) params.set('filter', payload.filter);
+  if (typeof payload.category === 'string' && payload.category) params.set('category', payload.category);
+  if (payload.page !== undefined && payload.page !== null && String(payload.page)) params.set('page', String(payload.page));
+  return inbox(db, account, params);
 }
 
 export async function previewReadAll(context, account) {

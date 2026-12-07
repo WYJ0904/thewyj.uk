@@ -397,6 +397,30 @@ try {
   await page.waitFor(`!document.querySelector('#task27Inbox .nc-sync-pill') && Number(document.getElementById('notificationUnreadCount')?.textContent || '0') <= ${initialUnread - 2}`, 15000);
   report.checks.push("offline_outbox_honest_pending_and_recovery_convergence");
 
+  // 5b. Rapid consecutive selections converge on last clicked item + modal close restores body scroll lock
+  await page.evaluate(`(() => {
+    const hits = [...document.querySelectorAll('#task27Inbox .nc-item-hit')];
+    if (hits.length >= 3) { hits[0].click(); hits[1].click(); hits[2].click(); }
+    return hits.length;
+  })()`);
+  await delay(400);
+  const rapidCheck = await page.evaluate(`(() => {
+    const hits = [...document.querySelectorAll('#task27Inbox .nc-item-hit')];
+    const expected = hits[2]?.querySelector('.nc-item-title')?.textContent || '';
+    const actual = document.querySelector('#task27Inbox .nc-detail-head h3')?.textContent || '';
+    return { expected, actual, match: Boolean(expected && actual.includes(expected.slice(0, 10))) };
+  })()`);
+  assert.equal(rapidCheck.match, true, `Rapid consecutive clicks must converge on last clicked item: ${JSON.stringify(rapidCheck)}`);
+  assert.equal(await page.evaluate("document.body.classList.contains('modal-open')"), true, "body.modal-open must be active while inbox open");
+  await page.click('#task27Inbox [data-task27-close]');
+  await page.waitFor("document.getElementById('task27Inbox')?.classList.contains('hidden')", 5000);
+  await delay(150);
+  await page.evaluate("(() => { const b = document.getElementById('siteMessageCloseBtn'); if (b && !document.getElementById('siteMessageModal')?.classList.contains('hidden')) b.click(); })()");
+  await delay(150);
+  assert.equal(await page.evaluate("document.body.classList.contains('modal-open')"), false, "body.modal-open must be cleared after inbox close");
+  await openInboxModal(page);
+  report.checks.push("rapid_click_convergence_and_scroll_lock_restore");
+
   // 6. Multi-viewport layout matrix (including sidebar open/collapsed + mobile master<->detail + 320px..2560px)
   const viewports = [
     [1440, 900],

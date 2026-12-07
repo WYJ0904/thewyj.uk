@@ -1,6 +1,6 @@
-import { ASSET_RELEASE } from "./config.js?release=20261207-aeris-task34";
-import { fetchWithTimeout } from "./api.js?release=20261207-aeris-task34";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261207-aeris-task34";
+import { ASSET_RELEASE } from "./config.js?release=20261207-aeris-t34hotfix";
+import { fetchWithTimeout } from "./api.js?release=20261207-aeris-t34hotfix";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261207-aeris-t34hotfix";
 
 const STATUS_META = Object.freeze({
   operational: { label: "运行正常", tone: "success" },

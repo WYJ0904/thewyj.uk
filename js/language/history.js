@@ -1,4 +1,4 @@
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261207-aeris-task34";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261207-aeris-t34hotfix";
 
 export const MAX_STUDY_RECORDS = 500;
 
