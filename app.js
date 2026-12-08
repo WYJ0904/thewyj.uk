@@ -6250,7 +6250,7 @@ function clearAccountLocalData(account = state.account) {
   localKeys.forEach((key) => localStorage.removeItem(key));
   ["english", "japanese"].forEach((language) => sessionStorage.removeItem(projectRuntimeKey(language, account)));
   clearSavedWordDrafts(account);
-  clipboardController?.clearAccountCache?.(String(account.id));
+  if (typeof clipboardController !== "undefined") clipboardController?.clearAccountCache?.(String(account.id));
   if (typeof offlineDraftStore !== "undefined") offlineDraftStore?.clearOwner?.(String(account.id));
   if (typeof offlineOutbox !== "undefined") void offlineOutbox?.clearOwner?.(String(account.id));
 }

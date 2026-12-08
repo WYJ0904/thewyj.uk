@@ -543,6 +543,11 @@ jobs:
           set -euo pipefail
           node local-backend/test_task35_unified_search_js.mjs 2>&1 | tee artifacts/task35-unified-search.log
 
+      - name: Test Task 36 cross-device cloud clipboard D1 and API
+        run: |
+          set -euo pipefail
+          node local-backend/test_task36_clipboard_js.mjs 2>&1 | tee artifacts/task36-cloud-clipboard.log
+
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |
           set -euo pipefail
