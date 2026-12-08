@@ -104,6 +104,7 @@ import uk.thewyj.app.core.web.webContentActive
 import kotlinx.coroutines.flow.StateFlow
 import uk.thewyj.app.core.features.FeatureUiState
 import uk.thewyj.app.core.features.ReleaseChannel
+import uk.thewyj.app.task36.PendingSharePayload
 
 @Composable
 fun ThewyjApp(viewModel: AppViewModel) {
@@ -116,6 +117,9 @@ fun ThewyjApp(viewModel: AppViewModel) {
     val nativeDark by viewModel.nativeDark.collectAsStateWithLifecycle()
     val authBusy by viewModel.authBusy.collectAsStateWithLifecycle()
     val paymentVerification by viewModel.paymentVerification.collectAsStateWithLifecycle()
+    val pendingShares by viewModel.pendingShares.collectAsStateWithLifecycle()
+    val clipboardSyncPulse by viewModel.clipboardSyncPulse.collectAsStateWithLifecycle()
+    val openClipboardRequest by viewModel.openClipboardRequest.collectAsStateWithLifecycle()
     val features by viewModel.features.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -181,6 +185,10 @@ fun ThewyjApp(viewModel: AppViewModel) {
                 onWebThemeChanged = viewModel::onWebThemeChanged,
                 paymentVerificationRecognitionId = paymentVerification,
                 onClosePaymentVerification = viewModel::closePaymentVerification,
+                pendingShares = pendingShares,
+                clipboardSyncPulse = clipboardSyncPulse,
+                openClipboardRequest = openClipboardRequest,
+                onDismissPendingShare = viewModel::dismissPendingShare,
                 onInstallUpdate = {
                     viewModel.prepareInstall()?.let { intent ->
                         runCatching { context.startActivity(intent) }
@@ -419,6 +427,10 @@ private fun AuthenticatedShell(
     onWebError: (String) -> Unit,
     paymentVerificationRecognitionId: String? = null,
     onClosePaymentVerification: () -> Unit = {},
+    pendingShares: List<PendingSharePayload> = emptyList(),
+    clipboardSyncPulse: Int = 0,
+    openClipboardRequest: Int = 0,
+    onDismissPendingShare: (String) -> Unit = {},
 ) {
     val activity = LocalActivity.current
     var backNavigationRequest by remember { mutableIntStateOf(0) }
@@ -430,6 +442,11 @@ private fun AuthenticatedShell(
     }
     LaunchedEffect(paymentVerificationRecognitionId) {
         if (paymentVerificationRecognitionId != null) overlays = overlays.copy(paymentVerification = true)
+    }
+    LaunchedEffect(pendingShares, openClipboardRequest) {
+        if (pendingShares.isNotEmpty() || openClipboardRequest > 0) {
+            overlays = overlays.copy(clipboard = true)
+        }
     }
     BackHandler {
         if (overlays.anyVisible) overlays = ShellOverlayState()
@@ -460,6 +477,7 @@ private fun AuthenticatedShell(
                 onCanGoBackChanged = {},
                 onMainFrameError = onWebError,
                 onThemeChanged = onWebThemeChanged,
+                onOpenClipboard = { overlays = overlays.copy(clipboard = true) },
                 onVerifyPayment = { eventId ->
                     scope.launch {
                         val ticket = withContext(Dispatchers.IO) {
@@ -490,6 +508,7 @@ private fun AuthenticatedShell(
                     onSelectChannel = onSelectChannel,
                     onOpenRoute = onOpenRoute,
                     onOpenNotifications = { onDestination(AppDestination.NOTIFICATIONS) },
+                    onOpenClipboard = { overlays = overlays.copy(clipboard = true) },
                     onOpenTransfer = { overlays = overlays.copy(transfer = true) },
                     onOpenPermissions = { overlays = overlays.copy(permissions = true) },
                     onRefresh = onRefresh,
@@ -523,6 +542,16 @@ private fun AuthenticatedShell(
                 TransferScreen(
                     account = state.account,
                     onBack = { overlays = overlays.copy(transfer = false) },
+                )
+            }
+            if (overlays.clipboard) {
+                CloudClipboardScreen(
+                    account = state.account,
+                    pendingShares = pendingShares,
+                    syncPulse = clipboardSyncPulse,
+                    onDismissShare = onDismissPendingShare,
+                    onNotify = onWebError,
+                    onBack = { overlays = overlays.copy(clipboard = false) },
                 )
             }
             if (overlays.permissions) {
@@ -596,6 +625,7 @@ private fun MyScreen(
     onSelectChannel: (ReleaseChannel) -> Unit,
     onOpenRoute: (String) -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenClipboard: () -> Unit,
     onOpenTransfer: () -> Unit,
     onOpenPermissions: () -> Unit,
     onRefresh: () -> Unit,
@@ -649,6 +679,7 @@ private fun MyScreen(
             // of cards.
             MyAndroidCapabilitySection(
                 onOpenNotifications = onOpenNotifications,
+                onOpenClipboard = onOpenClipboard,
                 onOpenTransfer = onOpenTransfer,
                 onOpenPermissions = onOpenPermissions,
             )
@@ -824,6 +855,7 @@ private fun MyCollapsibleSection(
 @Composable
 private fun MyAndroidCapabilitySection(
     onOpenNotifications: () -> Unit,
+    onOpenClipboard: () -> Unit,
     onOpenTransfer: () -> Unit,
     onOpenPermissions: () -> Unit,
 ) {
@@ -849,6 +881,8 @@ private fun MyAndroidCapabilitySection(
         ThewyjCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(ThewyjSpacing.Lg)) {
                 SettingsAction("通知保存", "通知权限、本机历史与自动记账候选") { onOpenNotifications() }
+                HorizontalDivider()
+                SettingsAction("云剪贴板", "读取本机剪贴板、接收系统分享与多设备历史") { onOpenClipboard() }
                 HorizontalDivider()
                 SettingsAction("文件传输", "SAF 大文件分片上传、续传与链接分享") { onOpenTransfer() }
                 HorizontalDivider()

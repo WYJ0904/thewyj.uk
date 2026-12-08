@@ -74,8 +74,24 @@
                 <!-- Public /transfer URLs belong to browsers. Retain private
                      app routes and the custom thewyj scheme. -->
                 <data android:scheme="https" android:host="thewyj.uk" android:path="/finance" />
+                <data android:scheme="https" android:host="thewyj.uk" android:path="/clipboard" />
                 <data android:scheme="https" android:host="thewyj.uk" android:path="/account" />
                 <data android:scheme="https" android:host="thewyj.uk" android:path="/recharge" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
             </intent-filter>
         </activity>
         <service

@@ -1,0 +1,95 @@
+[
+  {
+    "name": "raycast-clipboard-manual",
+    "url": "https://manual.raycast.com/clipboard-history",
+    "finalUrl": "https://manual.raycast.com/clipboard-history",
+    "status": 200,
+    "title": "Clipboard History | Raycast Manual",
+    "file": "docs/task36/references/raycast-clipboard-manual.png"
+  },
+  {
+    "name": "raycast-clipboard-feature",
+    "url": "https://www.raycast.com/core-features/clipboard-history",
+    "finalUrl": "https://www.raycast.com/core-features/clipboard-history",
+    "status": 200,
+    "title": "Clipboard History for Mac | Raycast",
+    "file": "docs/task36/references/raycast-clipboard-feature.png"
+  },
+  {
+    "name": "samsung-flow",
+    "url": "https://www.samsung.com/us/support/answer/ANS10001417/",
+    "finalUrl": "https://www.samsung.com/us/support/answer/ANS10001417/",
+    "status": 200,
+    "title": "Use the main dashboard in Samsung Flow",
+    "file": "docs/task36/references/samsung-flow.png"
+  },
+  {
+    "name": "apple-universal-clipboard",
+    "url": "https://support.apple.com/en-gb/102430",
+    "finalUrl": "https://support.apple.com/en-gb/102430",
+    "status": 200,
+    "title": "Use Universal Clipboard to copy and paste between your Apple devices – Apple Support (UK)",
+    "file": "docs/task36/references/apple-universal-clipboard.png"
+  },
+  {
+    "name": "apple-hig-motion",
+    "url": "https://developer.apple.com/design/human-interface-guidelines/motion",
+    "finalUrl": "https://developer.apple.com/design/human-interface-guidelines/motion",
+    "status": 200,
+    "title": "Motion | Apple Developer Documentation",
+    "file": "docs/task36/references/apple-hig-motion.png"
+  },
+  {
+    "name": "windows-clipboard",
+    "url": "https://support.microsoft.com/en-us/windows/apps/using-the-clipboard",
+    "finalUrl": "https://support.microsoft.com/en-us/windows/apps/using-the-clipboard",
+    "status": 200,
+    "title": "Using the clipboard | Microsoft Support",
+    "file": "docs/task36/references/windows-clipboard.png"
+  },
+  {
+    "name": "localsend",
+    "url": "https://localsend.org/",
+    "finalUrl": "https://localsend.org/",
+    "status": 200,
+    "title": "LocalSend: Share files to nearby devices",
+    "file": "docs/task36/references/localsend.png"
+  },
+  {
+    "name": "linear-inbox",
+    "url": "https://linear.app/docs/inbox",
+    "finalUrl": "https://linear.app/docs/inbox",
+    "status": 200,
+    "title": "Inbox – Linear Docs",
+    "file": "docs/task36/references/linear-inbox.png"
+  },
+  {
+    "name": "chatgpt",
+    "url": "https://chatgpt.com/",
+    "finalUrl": "https://chatgpt.com/",
+    "status": 403,
+    "title": "请稍候…",
+    "file": "docs/task36/references/chatgpt.png"
+  },
+  {
+    "name": "kdeconnect",
+    "url": "https://kdeconnect.kde.org/",
+    "finalUrl": "https://kdeconnect.kde.org/",
+    "status": 200,
+    "title": "KDE Connect | KDE Connect: A project that enables all your devices to communicate with each other.",
+    "file": "docs/task36/references/kdeconnect.png"
+  },
+  {
+    "name": "outlook-landing",
+    "url": "https://outlook.live.com/mail/",
+    "finalUrl": "https://outlook.live.com/mail/",
+    "status": 200,
+    "title": "Outlook",
+    "file": "docs/task36/references/outlook-landing.png"
+  },
+  {
+    "name": "cloudflare-dash-gate",
+    "url": "https://dash.cloudflare.com/",
+    "error": "page.goto: net::ERR_ABORTED at https://dash.cloudflare.com/\nCall log:\n\u001b[2m  - navigating to \"https://dash.cloudflare.com/\", waiting until \"domcontentloaded\"\u001b[22m\n"
+  }
+]

@@ -3,4 +3,5 @@
     <!-- Only the app's private update directory is exposed to the system
          package installer through the FileProvider. -->
     <external-files-path name="updates" path="Download/updates/" />
+    <cache-path name="clipboard_images" path="clipboard_images/" />
 </paths>

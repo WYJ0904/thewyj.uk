@@ -386,6 +386,7 @@ async function gatherCategorySummary(db, userId, tables) {
     share14Count,
     roomMsg14Count,
     grant14Count,
+    clipboard36Count,
     export29Count,
     restoreJob29Count,
     feedbackCount,
@@ -421,6 +422,7 @@ async function gatherCategorySummary(db, userId, tables) {
         ).then((r) => Number(r?.cnt || 0))
       : 0,
     countWhere(db, tables, 'task14_shares', "owner_user_id = ?1 AND state IN ('uploading', 'active')", [userId]),
+    countWhere(db, tables, 'task36_clipboard_items', "user_id = ?1 AND state = 'active'", [userId]),
     tables.has('task14_room_messages') && tables.has('task14_shares')
       ? first(
           db,
@@ -497,7 +499,8 @@ async function gatherCategorySummary(db, userId, tables) {
       active_shares: share14Count,
       room_messages: roomMsg14Count,
       active_download_grants: grant14Count,
-      total_items: share14Count + roomMsg14Count,
+      clipboard_items: clipboard36Count,
+      total_items: share14Count + roomMsg14Count + clipboard36Count,
     },
     backups: {
       export_records: export29Count,
@@ -536,6 +539,10 @@ const ALL_MANAGED_TABLES = [
   'task27_policy_consents',
   'task34_notification_preferences',
   'task34_notification_deliveries',
+  'task36_clipboard_items',
+  'task36_clipboard_receipts',
+  'task36_device_preferences',
+  'task36_tombstones',
   'task13_user_memberships',
   'task13_user_entitlement_overrides',
   'task13_payment_orders',
@@ -1493,6 +1500,7 @@ async function eraseNotificationsCloudCategory(db, userId, tables, reqId, nextGe
 async function revokeAndQueueTemporaryCategory(db, userId, tables, reqId, now) {
   let shareCount = 0;
   let msgCount = 0;
+  let clipboardCount = 0;
   const r2Tasks = [];
 
   if (tables.has('task14_shares')) {
@@ -1547,7 +1555,55 @@ async function revokeAndQueueTemporaryCategory(db, userId, tables, reqId, now) {
       msgCount = Number(mRes?.meta?.changes || 0);
     }
   }
-  return { shares_revoked: shareCount, room_messages_deleted: msgCount, queued_r2_tasks: r2Tasks.length };
+  if (tables.has('task36_clipboard_items')) {
+    const clipRows = await all(
+      db,
+      "SELECT id, attachment_file_id FROM task36_clipboard_items WHERE user_id = ?1 AND state != 'deleted'",
+      [userId],
+    );
+    clipboardCount = clipRows.length;
+    if (tables.has('task36_clipboard_receipts')) {
+      await runSql(db, 'DELETE FROM task36_clipboard_receipts WHERE user_id = ?1', [userId]);
+    }
+    for (const c of clipRows) {
+      if (c.attachment_file_id && tables.has('task22_upload_files') && tables.has('task22_upload_sessions') && tables.has('task22_shares') && tables.has('task22_share_files')) {
+        const share = await first(
+          db,
+          `SELECT s.id AS share_id, sf.object_key FROM task22_upload_files f
+           JOIN task22_upload_sessions u ON u.id = f.session_id
+           JOIN task22_shares s ON s.id = u.share_id
+           JOIN task22_share_files sf ON sf.share_id = s.id AND sf.file_id = f.id
+           WHERE f.id = ?1 AND s.owner_kind = 'user' AND s.owner_ref = ?2 AND s.state != 'deleted' LIMIT 1`,
+          [c.attachment_file_id, userId],
+        );
+        if (share?.share_id) {
+          await runSql(db, "UPDATE task22_shares SET state = 'delete_pending', deletion_reason = 'privacy_erasure', updated_at = ?2 WHERE id = ?1", [share.share_id, now]);
+          if (tables.has('task22_download_grants')) {
+            await runSql(db, "UPDATE task22_download_grants SET state = 'revoked' WHERE share_id = ?1 AND state = 'active'", [share.share_id]);
+          }
+          if (share.object_key) {
+            const taskId = `prtask:${crypto.randomUUID()}`;
+            r2Tasks.push({ id: taskId });
+            await runSql(
+              db,
+              `INSERT INTO task30_erasure_tasks (
+                id, request_id_ref, user_id, category_key, target_type, target_ref, r2_key, upload_id, status, details_json, created_at, updated_at
+              ) VALUES (?1, ?2, ?3, 'files', 'r2_object', ?4, ?5, NULL, 'access_revoked', ?6, ?7, ?7)`,
+              [taskId, reqId, userId, share.share_id, share.object_key, JSON.stringify({ table: 'task22_shares', file_id: c.attachment_file_id }), now],
+            );
+          }
+        }
+      }
+    }
+    await runSql(db, 'DELETE FROM task36_clipboard_items WHERE user_id = ?1', [userId]);
+    if (tables.has('task36_device_preferences')) {
+      await runSql(db, 'DELETE FROM task36_device_preferences WHERE user_id = ?1', [userId]);
+    }
+    if (tables.has('task36_tombstones')) {
+      await runSql(db, 'DELETE FROM task36_tombstones WHERE user_id = ?1', [userId]);
+    }
+  }
+  return { shares_revoked: shareCount, room_messages_deleted: msgCount, clipboard_items_erased: clipboardCount, queued_r2_tasks: r2Tasks.length };
 }
 
 async function revokeAndQueueFilesCategory(db, userId, tables, reqId, now) {
@@ -2118,6 +2174,18 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
   }
   if (tables.has('task25_user_flag_overrides')) {
     await runSql(db, 'DELETE FROM task25_user_flag_overrides WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task36_clipboard_receipts')) {
+    await runSql(db, 'DELETE FROM task36_clipboard_receipts WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task36_clipboard_items')) {
+    await runSql(db, 'DELETE FROM task36_clipboard_items WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task36_device_preferences')) {
+    await runSql(db, 'DELETE FROM task36_device_preferences WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task36_tombstones')) {
+    await runSql(db, 'DELETE FROM task36_tombstones WHERE user_id = ?1', [userId]);
   }
   if (tables.has('task25_release_preferences')) {
     await runSql(db, 'DELETE FROM task25_release_preferences WHERE user_id = ?1', [userId]);

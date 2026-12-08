@@ -23,6 +23,7 @@ import uk.thewyj.app.core.web.NavigationDecision
 import uk.thewyj.app.core.web.WebRoutePolicy
 import uk.thewyj.app.core.features.FeatureRepository
 import uk.thewyj.app.core.features.ReleaseChannel
+import uk.thewyj.app.task36.PendingSharePayload
 
 enum class AppDestination(val label: String, val route: String?) {
     HOME("主页", "/select"),
@@ -85,6 +86,33 @@ class AppViewModel : ViewModel() {
         mutablePaymentVerification.value = null
     }
 
+    private val mutablePendingShares = MutableStateFlow<List<PendingSharePayload>>(emptyList())
+    val pendingShares = mutablePendingShares.asStateFlow()
+
+    private val mutableClipboardSyncPulse = MutableStateFlow(0)
+    val clipboardSyncPulse = mutableClipboardSyncPulse.asStateFlow()
+
+    private val mutableOpenClipboardRequest = MutableStateFlow(0)
+    val openClipboardRequest = mutableOpenClipboardRequest.asStateFlow()
+
+    fun enqueuePendingShares(items: List<PendingSharePayload>) {
+        if (items.isEmpty()) return
+        mutablePendingShares.value = (items + mutablePendingShares.value).take(8)
+        mutableOpenClipboardRequest.value += 1
+    }
+
+    fun dismissPendingShare(id: String) {
+        mutablePendingShares.value = mutablePendingShares.value.filterNot { it.id == id }
+    }
+
+    fun triggerClipboardSync() {
+        mutableClipboardSyncPulse.value += 1
+    }
+
+    fun openNativeClipboard() {
+        mutableOpenClipboardRequest.value += 1
+    }
+
     /** Resolved web theme; null until the page reports it. */
     private val mutableNativeDark = MutableStateFlow<Boolean?>(null)
     val nativeDark = mutableNativeDark.asStateFlow()
@@ -107,8 +135,14 @@ class AppViewModel : ViewModel() {
     init {
         viewModelScope.launch { repository.restore() }
         viewModelScope.launch {
+            var previousAccountId = ""
             session.collectLatest { current ->
-                featureRepository.bind((current as? SessionState.Authenticated)?.account?.id.orEmpty())
+                val currentAccountId = (current as? SessionState.Authenticated)?.account?.id.orEmpty()
+                if (previousAccountId.isNotBlank() && currentAccountId != previousAccountId) {
+                    runCatching { AppGraph.clipboardLocalStore.clearAccountData(previousAccountId) }
+                }
+                previousAccountId = currentAccountId
+                featureRepository.bind(currentAccountId)
                 if (featuresActive) resumeFeatures()
             }
         }
@@ -188,6 +222,7 @@ class AppViewModel : ViewModel() {
     }
 
     fun onNetworkAvailable() {
+        triggerClipboardSync()
         val current = repository.state.value
         if (current !is SessionState.Authenticated) return
         if (current.mode == ConnectionMode.ONLINE) return

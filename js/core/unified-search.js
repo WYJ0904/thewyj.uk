@@ -1,17 +1,18 @@
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261207-aeris-audit63";
+} from "./motion.js?release=20261208-aeris-clipboard36";
 
 const SCOPE_LABELS = Object.freeze({
   all: "全部",
   finance: "财务",
   notification: "通知",
   learning: "错题",
+  clipboard: "剪贴板",
   tool: "工具",
   module: "导航",
 });
 
-const SCOPE_ORDER = Object.freeze(["all", "finance", "notification", "learning", "tool", "module"]);
+const SCOPE_ORDER = Object.freeze(["all", "finance", "notification", "learning", "clipboard", "tool", "module"]);
 
 const SCOPE_PREFIXES = Object.freeze({
   "f ": "finance",
@@ -20,6 +21,7 @@ const SCOPE_PREFIXES = Object.freeze({
   "m ": "notification",
   "w ": "learning",
   "l ": "learning",
+  "v ": "clipboard",
   "t ": "tool",
   "g ": "module",
   "> ": "module",
@@ -37,9 +39,10 @@ const GROUP_META = Object.freeze({
   finance: { label: "财务记录", order: 1 },
   notification: { label: "系统消息", order: 2 },
   learning: { label: "错题本", order: 3 },
-  tool: { label: "工具箱", order: 4 },
-  module: { label: "模块与快捷入口", order: 5 },
-  action: { label: "快捷视图与设置", order: 6 },
+  clipboard: { label: "云剪贴板", order: 4 },
+  tool: { label: "工具箱", order: 5 },
+  module: { label: "模块与快捷入口", order: 6 },
+  action: { label: "快捷视图与设置", order: 7 },
 });
 
 const HKT_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -51,6 +54,7 @@ const DOMAIN_ICONS = Object.freeze({
   finance: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/><path d="M4 10h16M15.5 14h2"/>',
   notification: '<path d="M15 17H5l1.4-1.4A2 2 0 0 0 7 14.2V10a5 5 0 0 1 10 0v4.2a2 2 0 0 0 .6 1.4L19 17h-4"/><path d="M10 17a2 2 0 0 0 4 0"/>',
   learning: '<path d="M4.5 5.5h6.5a2 2 0 0 1 2 2v11.5a1.5 1.5 0 0 0-1.5-1.5H4.5z"/><path d="M19.5 5.5H13a2 2 0 0 0-2 2v11.5a1.5 1.5 0 0 1 1.5-1.5h7z"/>',
+  clipboard: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
   tool: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
   module: '<rect x="3.5" y="4.5" width="7" height="6.5" rx="1.5"/><rect x="13.5" y="4.5" width="7" height="6.5" rx="1.5"/><rect x="3.5" y="13" width="7" height="6.5" rx="1.5"/><rect x="13.5" y="13" width="7" height="6.5" rx="1.5"/>',
   action: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
@@ -280,7 +284,7 @@ export function createUnifiedSearchController(deps) {
     }
     const rangeWrap = $("commandPaletteRange");
     if (rangeWrap) {
-      const showDateControls = scope === "all" || scope === "finance" || scope === "notification" || scope === "learning";
+      const showDateControls = scope === "all" || scope === "finance" || scope === "notification" || scope === "learning" || scope === "clipboard";
       const controlsBar = $("commandPaletteControls");
       if (controlsBar) controlsBar.hidden = !showDateControls;
       rangeWrap.querySelectorAll("[data-cmd-range]").forEach((btn) => {
@@ -462,13 +466,54 @@ export function createUnifiedSearchController(deps) {
           badge: "错题",
           score,
           match_tokens: matchTokens,
+            target: {
+              route: `/language/${w.language}`,
+              language: w.language,
+              profile: w.profile || "",
+              scope: w.scope || "current",
+              word: w.word,
+              questionType: w.question_type || "meaning",
+            },
+          });
+        }
+      }
+
+    // 4. Local cached cloud clipboard entries (never include sensitive items)
+    if (scope === "all" || scope === "clipboard") {
+      const clipEntries = deps.getLocalClipboard?.() || [];
+      for (const c of clipEntries) {
+        if (!c || !c.id || (c.state && c.state !== "active") || c.is_sensitive || c.content_masked) continue;
+        const ts = Date.parse(c.created_at || c.updated_at || "") || 0;
+        if (!withinTimeRange(ts, range)) continue;
+        const date = hktDateForms(ts);
+        const itemType = c.item_type || c.content_type || "text";
+        const typeLabel = itemType === "image" ? "图片" : itemType === "link" ? "链接" : "文本";
+        const preview = String(c.content_preview || c.summary || c.content_text || c.link_title || c.image_name || c.attachment_name || "").replace(/\s+/g, " ").trim();
+        const devLabel = c.source_device_label || c.source_device_name || "本机";
+        const { score, matchTokens } = matchLocalFields([
+          { text: preview, weight: 2.3 },
+          { text: c.normalized_url || "", weight: 1.8 },
+          { text: c.link_host || "", weight: 1.5 },
+          { text: devLabel, weight: 1.2 },
+          { text: `${typeLabel} ${c.is_favorite ? "收藏" : ""} 剪贴板`, weight: 1.0 },
+        ], date.forms, [], tokens);
+        if (score <= 0) continue;
+        items.push({
+          id: `clip:${c.id}`,
+          domain: "clipboard",
+          kind: itemType,
+          title: preview.slice(0, 72) || (itemType === "image" ? "[图片剪贴板]" : "剪贴板条目"),
+          subtitle: `${typeLabel} · ${devLabel} · ${date.ymd || ""}`,
+          snippet: c.link_host || (c.is_favorite ? "已收藏" : ""),
+          timestamp_ms: ts,
+          date_label: date.dateLabel,
+          badge: c.is_favorite ? "收藏 · 剪贴板" : typeLabel,
+          score,
+          match_tokens: matchTokens,
           target: {
-            route: `/language/${w.language}`,
-            language: w.language,
-            profile: w.profile || "",
-            scope: w.scope || "current",
-            word: w.word,
-            questionType: w.question_type || "meaning",
+            route: "/clipboard",
+            clipboardId: String(c.id),
+            contentType: itemType,
           },
         });
       }
@@ -646,7 +691,7 @@ export function createUnifiedSearchController(deps) {
       emptyWrap.className = "v3-cmd-empty-box";
       const emptyTitle = document.createElement("p");
       emptyTitle.className = "v3-cmd-empty";
-      if (!acc && ["finance", "notification", "learning"].includes(scope)) {
+      if (!acc && ["finance", "notification", "learning", "clipboard"].includes(scope)) {
         emptyTitle.textContent = `登录后可搜索「${SCOPE_LABELS[scope]}」历史业务记录。`;
         const loginBtn = document.createElement("button");
         loginBtn.type = "button";
@@ -885,7 +930,7 @@ export function createUnifiedSearchController(deps) {
 
     window.clearTimeout(debounceTimer);
     const needsRemote = Boolean(deps.getAccount?.())
-      && (scope === "all" || scope === "finance" || scope === "notification" || scope === "learning")
+      && (scope === "all" || scope === "finance" || scope === "notification" || scope === "learning" || scope === "clipboard")
       && (rawQuery.trim().length > 0 || scope !== "all" || range !== "all");
 
     if (!needsRemote) {

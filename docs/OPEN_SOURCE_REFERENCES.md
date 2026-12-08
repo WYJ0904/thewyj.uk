@@ -75,4 +75,15 @@ Future entries will be appended here whenever a real reference is used.
 - thewyj implementation: Independent vanilla JS/CSS/Workers D1 implementation across `js/core/unified-search.js`, `functions/_lib/task35-search.mjs`, `functions/_lib/task35-search-api.mjs`, `functions/api/[[path]].js`, `app.js`, `js/finance/app.js`, `js/finance/candidates.js`, `js/account/security-center.js`, `index.html`, `spatial-experience.css`, and `sw.js`.
 - Source code reused: `no` (architecture and interaction patterns re-implemented independently; zero third-party source files copied).
 
+### Task 36 Cross-Device Cloud Clipboard (2026-12)
+
+- Design guidelines & projects consulted (browser research screenshots in `docs/task36/references/`):
+  - Apple Universal Clipboard & HIG Motion (`https://support.apple.com/en-gb/102430`, `https://developer.apple.com/design/human-interface-guidelines/motion`): foreground consent-driven cross-device handoff, clear device attribution, restrained physical transitions honoring reduced motion.
+  - Samsung One UI / Samsung Flow (`https://www.samsung.com/us/support/answer/ANS10001417/`): device-aware action sheets, clear confirmation state before sharing content across devices, touch-friendly Android mobile ergonomics.
+  - Raycast Clipboard History (`https://manual.raycast.com/clipboard-history`, `https://www.raycast.com/core-features/clipboard-history`): master-detail split layout, rapid filter bar + keyboard navigation, pinned/favorites retention contrast, compact metadata strip in detail pane.
+  - Windows Clipboard History (`https://support.microsoft.com/en-us/windows/apps/using-the-clipboard`): explicit Pin vs. Clear Unpinned history semantics, honest user-initiated paste & text/image format support.
+  - Linear Inbox & Outlook Web (`https://linear.app/docs/inbox`, `https://outlook.live.com/mail/`): compact date-grouped timeline rows, independent dual-pane scrolling, mobile list-to-detail push workflow.
+  - LocalSend (`https://localsend.org/`, `Apache-2.0`) & KDE Connect (`https://kdeconnect.kde.org/`, `GPL`): explicit peer device trust/toggle matrix, intentional user share flows (`ACTION_SEND` / `ACTION_SEND_MULTIPLE`), honest transfer/delivery acknowledgment without claiming OS clipboard write when blocked.
+- thewyj implementation: Independent vanilla JS/CSS/Workers D1/R2 + Kotlin/Jetpack Compose implementation across `cloudflare/migrations/0052_task36_cloud_clipboard.sql`, `functions/_lib/task36-clipboard-*.mjs`, `js/clipboard/app.js`, `js/core/unified-search.js`, `app.js`, `index.html`, `spatial-experience.css`, `android/app/src/main/java/uk/thewyj/app/task36/*`, and `android/app/src/main/java/uk/thewyj/app/ui/CloudClipboardScreen.kt`.
+- Source code reused: `no` (architecture, UX flows, and protocols re-implemented independently; zero third-party or GPL/Apache source files copied).
 

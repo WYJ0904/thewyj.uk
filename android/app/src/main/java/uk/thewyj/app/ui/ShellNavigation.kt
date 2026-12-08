@@ -12,9 +12,10 @@ data class ShellOverlayState(
     val permissions: Boolean = false,
     val archive: Boolean = false,
     val transfer: Boolean = false,
+    val clipboard: Boolean = false,
     val paymentVerification: Boolean = false,
 ) {
-    val anyVisible: Boolean get() = permissions || archive || transfer || paymentVerification
+    val anyVisible: Boolean get() = permissions || archive || transfer || clipboard || paymentVerification
 }
 
 data class ShellNavigationResult(

@@ -12,6 +12,7 @@ sealed interface NavigationDecision {
     data object Theme : NavigationDecision
     data object VerifyPayment : NavigationDecision
     data object CurrencyUpdated : NavigationDecision
+    data object Clipboard : NavigationDecision
     data object External : NavigationDecision
     data object Authenticator : NavigationDecision
     data object Blocked : NavigationDecision
@@ -48,6 +49,10 @@ class WebRoutePolicy(baseUrl: String) {
                     "/currency-updated" -> NavigationDecision.CurrencyUpdated
                     else -> NavigationDecision.Blocked
                 }
+                "clipboard" -> when (uri.path) {
+                    "/open" -> NavigationDecision.Clipboard
+                    else -> NavigationDecision.Blocked
+                }
                 else -> NavigationDecision.Blocked
             }
         }
@@ -76,7 +81,7 @@ class WebRoutePolicy(baseUrl: String) {
         val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return null
         if (uri.userInfo != null) return null
         val path = uri.rawPath.orEmpty().ifBlank { "/" }
-        val known = path in setOf("/", "/login", "/register", "/trial", "/changelog", "/download", "/status", "/select", "/language", "/finance", "/transfer", "/account", "/recharge", "/admin", "/tools") ||
+        val known = path in setOf("/", "/login", "/register", "/trial", "/changelog", "/download", "/status", "/select", "/language", "/finance", "/transfer", "/clipboard", "/account", "/recharge", "/admin", "/tools") ||
             Regex("^/language/(english|japanese)$").matches(path) ||
             Regex("^/tools/[a-z0-9-]+$").matches(path) ||
             Regex("^/share/(text|file|clipboard|qr|room)/[A-Za-z0-9_-]+$").matches(path)

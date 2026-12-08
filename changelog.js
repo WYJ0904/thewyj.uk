@@ -1,6 +1,27 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.08.1",
+  "build": "2026-12-08-aeris-task36-cloud-clipboard",
+  "date": "2026-12-08",
+  "title": "Aeris V6.3 — Task36 跨设备云剪贴板",
+  "features": [
+    "新增 `/clipboard` 跨设备云剪贴板（Web/PWA + Android App 1.3.45）：支持纯文本、多行 Unicode、外部链接与 Task28 私有 R2 图片（PNG/JPEG/WebP/GIF，最大 10 MiB）同一账户授权设备双向同步。",
+    "支持历史时间分组、全部/文本/链接/图片/收藏筛选、搜索与 Device/时间过滤、收藏置顶（90 天留存）、单条删除/撤回/清空普通历史防复活墓碑、以及断网草稿与幂等离线队列恢复。",
+    "接入 Task35 全局命令面板（`Ctrl+K` / `v ` 前缀）统一搜索（严格屏蔽敏感内容），并内置敏感口令/OTP/私钥与 Android `EXTRA_IS_SENSITIVE` 检测拦截、遮蔽详情、设备同步权限开关与诚实设备回执状态。"
+  ],
+  "improvements": [
+    "Android 客户端新增系统分享菜单（`ACTION_SEND` / `ACTION_SEND_MULTIPLE`）文本、链接与图片确认发送入口，原生剪贴板前台主动读取、图片复制/相册保存/分享替代路径及 `thewyj://clipboard/open` 同源校验桥接。",
+    "Web 端参考 Raycast / Linear / ChatGPT / LocalSend 与 Outlook 主从分栏交互，提供独立双栏滚动、移动端列表/详情无障碍切换、长文本/URL 防撑破换行与键盘导航支持。"
+  ],
+  "fixes": [
+    "云剪贴板图片附件全链路复用 Task28 私有存储授权与 Task30 数据留存/隐私删除生命周期，普通记录 14 天过期、图片 7 天清理、账号注销与撤回自动回收 R2 对象。"
+  ],
+  "security": [
+    "严格遵循系统与浏览器权限边界，绝不后台静默监听系统剪贴板、不自动访问外部链接、默认不自动覆盖接收端系统剪贴板，并在界面如实披露已复制副本不可远程销毁边界。"
+  ]
+},
+{
   "version": "2026.12.07.4",
   "build": "2026-12-07-aeris-v63-five-skill-audit",
   "date": "2026-12-07",

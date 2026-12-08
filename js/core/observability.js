@@ -1,6 +1,6 @@
-import { ASSET_RELEASE } from "./config.js?release=20261207-aeris-audit63";
-import { fetchWithTimeout } from "./api.js?release=20261207-aeris-audit63";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261207-aeris-audit63";
+import { ASSET_RELEASE } from "./config.js?release=20261208-aeris-clipboard36";
+import { fetchWithTimeout } from "./api.js?release=20261208-aeris-clipboard36";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261208-aeris-clipboard36";
 
 const STATUS_META = Object.freeze({
   operational: { label: "运行正常", tone: "success" },
