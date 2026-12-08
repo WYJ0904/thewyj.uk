@@ -85,72 +85,93 @@ export async function handleTask36ClipboardRequest(context) {
     let payload = null;
     let status = 200;
 
-    if (method === "GET" && pathname === "/api/clipboard/capabilities") {
-      const schemaReady = await hasTask36(db);
-      let devicesPayload = { current_device: null, devices: [] };
-      if (schemaReady) {
-        devicesPayload = await listClipboardDevices(context, account);
-      }
-      payload = {
-        ok: true,
-        schema_version: TASK36_SCHEMA_VERSION,
-        schema_ready: schemaReady,
-        build: TASK36_BUILD,
-        limits: {
-          max_text_bytes: MAX_CLIPBOARD_TEXT_BYTES,
-          max_image_bytes: MAX_CLIPBOARD_IMAGE_BYTES,
-          normal_ttl_days: CLIPBOARD_NORMAL_TTL_DAYS,
-          favorite_ttl_days: CLIPBOARD_FAVORITE_TTL_DAYS,
-          image_ttl_days: CLIPBOARD_IMAGE_TTL_DAYS,
-          allowed_image_mimes: [...ALLOWED_CLIPBOARD_IMAGE_MIMES],
-        },
-        ...devicesPayload,
-      };
-    } else if (method === "GET" && pathname === "/api/clipboard/items") {
-      payload = { ok: true, ...(await listClipboardItems(context, account, url.searchParams)) };
-    } else if (method === "POST" && pathname === "/api/clipboard/items") {
-      const body = await readFileJson(context.request, 180 * 1024);
-      requireAllowedFields(body, new Set([
-        "item_type",
-        "content_text",
-        "attachment_file_id",
-        "image_width",
-        "image_height",
-        "caption",
-        "is_favorite",
-        "client_op_id",
-        "source_device_label",
-        "source_platform",
-        "source_app",
-        "system_sensitive",
-        "is_sensitive",
-        "sensitive_reason",
-        "confirm_sensitive",
-      ]));
-      const idempotencyKey = extractIdempotencyKey(
-        context.request,
-        (msg, codeStatus, code, retryable) => new Task36ClipboardError(msg, codeStatus, code, retryable),
-      );
-      const created = await createClipboardItem(context, account, body, { idempotencyKey });
-      status = created.deduplicated || created.idempotent_replay ? 200 : 201;
-      payload = { ok: true, ...created };
-    } else if (method === "POST" && pathname === "/api/clipboard/clear") {
-      const body = await readFileJson(context.request, 2048);
-      requireAllowedFields(body, new Set(["include_favorites"]));
-      payload = { ok: true, ...(await clearClipboardHistory(context, account, body)) };
-    } else if (method === "POST" && pathname === "/api/clipboard/receipts/ack") {
-      const body = await readFileJson(context.request, 8192);
-      requireAllowedFields(body, new Set(["item_ids", "item_id", "event"]));
-      payload = await acknowledgeClipboardReceipts(context, account, body);
-    } else if (method === "POST" && pathname === "/api/clipboard/devices/preferences") {
-      const body = await readFileJson(context.request, 2048);
-      requireAllowedFields(body, new Set(["device_key", "sync_enabled", "auto_write_clipboard", "device_label"]));
-      payload = { ok: true, device: await updateDeviceClipboardPreference(context, account, body) };
-    } else if (method === "POST" && pathname === "/api/clipboard/images/init") {
-      const body = await readFileJson(context.request, 4096);
-      requireAllowedFields(body, new Set(["file_name", "mime_type", "size_bytes", "idempotency_key"]));
-      payload = { ok: true, ...(await initClipboardImageUpload(context, account, body)) };
-      status = 201;
+    const exactRouteHandlers = new Map([
+      ["GET /api/clipboard/capabilities", async () => {
+        const schemaReady = await hasTask36(db);
+        let devicesPayload = { current_device: null, devices: [] };
+        if (schemaReady) {
+          devicesPayload = await listClipboardDevices(context, account);
+        }
+        return {
+          payload: {
+            ok: true,
+            schema_version: TASK36_SCHEMA_VERSION,
+            schema_ready: schemaReady,
+            build: TASK36_BUILD,
+            limits: {
+              max_text_bytes: MAX_CLIPBOARD_TEXT_BYTES,
+              max_image_bytes: MAX_CLIPBOARD_IMAGE_BYTES,
+              normal_ttl_days: CLIPBOARD_NORMAL_TTL_DAYS,
+              favorite_ttl_days: CLIPBOARD_FAVORITE_TTL_DAYS,
+              image_ttl_days: CLIPBOARD_IMAGE_TTL_DAYS,
+              allowed_image_mimes: [...ALLOWED_CLIPBOARD_IMAGE_MIMES],
+            },
+            ...devicesPayload,
+          },
+        };
+      }],
+      ["GET /api/clipboard/items", async () => ({
+        payload: { ok: true, ...(await listClipboardItems(context, account, url.searchParams)) },
+      })],
+      ["POST /api/clipboard/items", async () => {
+        const body = await readFileJson(context.request, 180 * 1024);
+        requireAllowedFields(body, new Set([
+          "item_type",
+          "content_text",
+          "attachment_file_id",
+          "image_width",
+          "image_height",
+          "caption",
+          "is_favorite",
+          "client_op_id",
+          "source_device_label",
+          "source_platform",
+          "source_app",
+          "system_sensitive",
+          "is_sensitive",
+          "sensitive_reason",
+          "confirm_sensitive",
+        ]));
+        const idempotencyKey = extractIdempotencyKey(
+          context.request,
+          (msg, codeStatus, code, retryable) => new Task36ClipboardError(msg, codeStatus, code, retryable),
+        );
+        const created = await createClipboardItem(context, account, body, { idempotencyKey });
+        return {
+          status: created.deduplicated || created.idempotent_replay ? 200 : 201,
+          payload: { ok: true, ...created },
+        };
+      }],
+      ["POST /api/clipboard/clear", async () => {
+        const body = await readFileJson(context.request, 2048);
+        requireAllowedFields(body, new Set(["include_favorites"]));
+        return { payload: { ok: true, ...(await clearClipboardHistory(context, account, body)) } };
+      }],
+      ["POST /api/clipboard/receipts/ack", async () => {
+        const body = await readFileJson(context.request, 8192);
+        requireAllowedFields(body, new Set(["item_ids", "item_id", "event"]));
+        return { payload: await acknowledgeClipboardReceipts(context, account, body) };
+      }],
+      ["POST /api/clipboard/devices/preferences", async () => {
+        const body = await readFileJson(context.request, 2048);
+        requireAllowedFields(body, new Set(["device_key", "sync_enabled", "auto_write_clipboard", "device_label"]));
+        return { payload: { ok: true, device: await updateDeviceClipboardPreference(context, account, body) } };
+      }],
+      ["POST /api/clipboard/images/init", async () => {
+        const body = await readFileJson(context.request, 4096);
+        requireAllowedFields(body, new Set(["file_name", "mime_type", "size_bytes", "idempotency_key"]));
+        return {
+          status: 201,
+          payload: { ok: true, ...(await initClipboardImageUpload(context, account, body)) },
+        };
+      }],
+    ]);
+
+    const exactHandler = exactRouteHandlers.get(`${method} ${pathname}`);
+    if (exactHandler) {
+      const result = await exactHandler();
+      payload = result.payload;
+      if (result.status) status = result.status;
     } else {
       const itemMatch = /^\/api\/clipboard\/items\/([A-Za-z0-9_.:-]{8,80})(?:\/(favorite|recall|delete|receipt))?$/.exec(pathname);
       const imageMatch = /^\/api\/clipboard\/images\/([A-Za-z0-9_-]{16,80})\/(complete|authorize)$/.exec(pathname);
