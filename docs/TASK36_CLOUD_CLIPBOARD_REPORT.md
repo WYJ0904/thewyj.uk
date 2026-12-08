@@ -3,7 +3,7 @@
 - **任务代号**：Task36（Aeris V6.3）
 - **开发分支**：`hydrogen/task36-cloud-clipboard`
 - **基线提交**：`c8013133810dc7cfc904d45da742c132eb270be4`（`origin/main`，Web `v2026.12.07.4`，Android `1.3.44 / 57`，D1 迁移 `0051`）
-- **目标版本**：Web `v2026.12.08.1`（`ASSET_RELEASE = 20261208-aeris-clipboard36`）/ Android Stable `1.3.45 / 58`（`uk.thewyj.app`，签名指纹保持 `2b322029a9b84de6f2d1ef603778b5079997a3f8df21d01ca8cb30c76b4f7d03`）
+- **目标版本**：Web `v2026.12.08.1`（`ASSET_RELEASE = 20261208-aeris-clipboard36`）；Android 原生源码已纳入主线，因 GitHub Secrets 与本地环境未配置签名凭据（Run `48021713296` 缺失 `THEWYJ_ANDROID_KEYSTORE_B64`），已发布 Stable 指针与 R2 产物保持 `1.3.44 / 57` 不变（保留原签名指纹 `2b322029a9b84de6f2d1ef603778b5079997a3f8df21d01ca8cb30c76b4f7d03` 与 `uk.thewyj.app`）。
 - **数据库迁移**：`cloudflare/migrations/0052_task36_cloud_clipboard.sql`（`task12_metadata.task36_schema_version = '1'`）
 
 ---

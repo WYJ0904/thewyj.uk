@@ -6,7 +6,7 @@
   "date": "2026-12-08",
   "title": "Aeris V6.3 — Task36 跨设备云剪贴板",
   "features": [
-    "新增 `/clipboard` 跨设备云剪贴板（Web/PWA + Android App 1.3.45）：支持纯文本、多行 Unicode、外部链接与 Task28 私有 R2 图片（PNG/JPEG/WebP/GIF，最大 10 MiB）同一账户授权设备双向同步。",
+    "新增 `/clipboard` 跨设备云剪贴板（Web/PWA 正式上线；Android 原生端已实现对应能力，待签名凭据就绪后发布 `1.3.45`）：支持纯文本、多行 Unicode、外部链接与 Task28 私有 R2 图片（PNG/JPEG/WebP/GIF，最大 10 MiB）同一账户授权设备双向同步。",
     "支持历史时间分组、全部/文本/链接/图片/收藏筛选、搜索与 Device/时间过滤、收藏置顶（90 天留存）、单条删除/撤回/清空普通历史防复活墓碑、以及断网草稿与幂等离线队列恢复。",
     "接入 Task35 全局命令面板（`Ctrl+K` / `v ` 前缀）统一搜索（严格屏蔽敏感内容），并内置敏感口令/OTP/私钥与 Android `EXTRA_IS_SENSITIVE` 检测拦截、遮蔽详情、设备同步权限开关与诚实设备回执状态。"
   ],
