@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         // P0-2/P0-3: cold start and resume both reconcile the shared pending-hint
         // state, so web-side confirmations reach the app without a manual refresh.
         syncPayments()
+        viewModel.triggerClipboardSync()
     }
 
     private fun syncPayments() {
@@ -78,11 +79,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun routeIntent(intent: Intent?) {
+        val shares = uk.thewyj.app.task36.CloudClipboardPlatformBridge.extractSharePayloads(intent)
+        if (shares.isNotEmpty()) {
+            viewModel.enqueuePendingShares(shares)
+            return
+        }
+        val uri = intent?.data
+        if (uri?.scheme.equals("thewyj", ignoreCase = true) && uri?.host.equals("clipboard", ignoreCase = true) && uri?.encodedPath == "/open") {
+            viewModel.openNativeClipboard()
+            return
+        }
         // Payment recognition notifications deep link into the finance page so
         // the user can review the candidate or re-verify the amount.
         val verifyRecognitionId = intent?.getStringExtra(PAYMENT_VERIFY_EXTRA).orEmpty()
         val notificationRecognitionId = intent?.getStringExtra(PAYMENT_NOTIFICATION_EXTRA).orEmpty()
-        val uri = intent?.data
         val decision = uk.thewyj.app.task21.payment.NotificationRoutePolicy.resolve(
             verifyRecognitionId = verifyRecognitionId,
             notificationRecognitionId = notificationRecognitionId,

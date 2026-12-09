@@ -4,8 +4,9 @@ import { ensureTask16Schema, listFinanceTransactions } from "./task16-service.mj
 import { ensureTask21Schema, listNotificationCandidates } from "./task21-service.mjs";
 import { ensureTask11Schema } from "./task11-service.mjs";
 import { hasTask34, inferNotificationMeta } from "./task34-notifications.mjs";
+import { hasTask36 } from "./task36-clipboard-service.mjs";
 
-export const SEARCH_TYPES = Object.freeze(["all", "finance", "notification", "learning"]);
+export const SEARCH_TYPES = Object.freeze(["all", "finance", "notification", "learning", "clipboard"]);
 export const SEARCH_RANGES = Object.freeze(["all", "today", "7d", "30d"]);
 export const SEARCH_SORTS = Object.freeze(["relevance", "recent"]);
 
@@ -550,6 +551,61 @@ async function queryLearningItems(db, actor, range, nowMs) {
   return { items, enabled: true };
 }
 
+async function queryClipboardItems(db, actor, range, nowMs) {
+  if (!(await hasTask36(db).catch(() => false))) return { items: [], enabled: false };
+  const nowStr = new Date(nowMs).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const rows = await db.prepare(`
+    SELECT id, item_type, content_text, content_preview, normalized_url, link_host,
+           image_name, source_device_label, is_favorite, created_at
+    FROM task36_clipboard_items
+    WHERE user_id = ?1 AND state = 'active' AND expires_at > ?2 AND is_sensitive = 0
+    ORDER BY is_favorite DESC, created_at DESC
+    LIMIT 180
+  `).bind(actor.id, nowStr).all().then((r) => r?.results || []).catch(() => []);
+
+  const items = [];
+  const typeLabels = { text: "文本", link: "链接", image: "图片" };
+  for (const row of rows) {
+    const ts = parseTimestampMs(row.created_at);
+    if (!withinTimeRange(ts, range, nowMs)) continue;
+    const date = hktDateInfo(ts);
+    const kindLabel = typeLabels[row.item_type] || "文本";
+    const title = row.item_type === "image"
+      ? (row.image_name || "图片剪贴板")
+      : row.item_type === "link"
+        ? (row.link_host || row.normalized_url || row.content_preview || "链接")
+        : (String(row.content_preview || row.content_text || "").slice(0, 72) || "文本记录");
+    const snippet = row.item_type === "link"
+      ? String(row.normalized_url || row.content_text || "").slice(0, 140)
+      : String(row.content_preview || row.content_text || "").slice(0, 140);
+    items.push({
+      id: `clip:${row.id}`,
+      domain: "clipboard",
+      kind: String(row.item_type || "text"),
+      title,
+      subtitle: `${kindLabel}${row.is_favorite ? " · 已收藏" : ""} · ${row.source_device_label || "云剪贴板"} · ${date.ymd || ""}`,
+      snippet,
+      timestamp_ms: ts,
+      date_label: date.dateLabel,
+      badge: `剪贴板 · ${kindLabel}`,
+      target: {
+        route: "/clipboard",
+        clipboardId: String(row.id),
+      },
+      _fields: [
+        { text: row.content_text || "", weight: 2.3 },
+        { text: row.link_host || "", weight: 1.8 },
+        { text: row.image_name || "", weight: 1.7 },
+        { text: row.source_device_label || "", weight: 1.2 },
+        { text: `剪贴板 clipboard ${kindLabel} ${row.is_favorite ? "收藏" : ""}`, weight: 1.0 },
+      ],
+      _dateForms: date.forms,
+      _moneyTerms: [],
+    });
+  }
+  return { items, enabled: true };
+}
+
 export async function searchUserBusinessData(db, actor, {
   q = "",
   type = "all",
@@ -567,7 +623,7 @@ export async function searchUserBusinessData(db, actor, {
   const safeLimit = Math.max(1, Math.min(40, Number.parseInt(String(limit || 24), 10) || 24));
   const semantics = parseQuerySemantics(cleanQ);
 
-  const [financeRes, notifRes, learningRes] = await Promise.all([
+  const [financeRes, notifRes, learningRes, clipboardRes] = await Promise.all([
     type === "all" || type === "finance"
       ? queryFinanceItems(db, actor, range, nowMs)
       : Promise.resolve({ items: [], enabled: hasAccountEntitlement(actor, "finance_access"), candidatesEnabled: false }),
@@ -577,16 +633,20 @@ export async function searchUserBusinessData(db, actor, {
     type === "all" || type === "learning"
       ? queryLearningItems(db, actor, range, nowMs)
       : Promise.resolve({ items: [], enabled: true }),
+    type === "all" || type === "clipboard"
+      ? queryClipboardItems(db, actor, range, nowMs)
+      : Promise.resolve({ items: [], enabled: true }),
   ]);
 
   const rawCombined = [
     ...financeRes.items,
     ...notifRes.items,
     ...learningRes.items,
+    ...clipboardRes.items,
   ];
 
   const scored = [];
-  const counts = { finance: 0, notification: 0, learning: 0 };
+  const counts = { finance: 0, notification: 0, learning: 0, clipboard: 0 };
 
   for (const item of rawCombined) {
     const { score, matchTokens } = scoreEntry(item, semantics);
@@ -620,6 +680,7 @@ export async function searchUserBusinessData(db, actor, {
       finance_candidates: financeRes.candidatesEnabled,
       notifications: notifRes.enabled,
       learning: learningRes.enabled,
+      clipboard: clipboardRes.enabled,
     },
     results: scored.slice(0, safeLimit),
   };

@@ -1,0 +1,1475 @@
+import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261208-aeris-clipboard36";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261208-aeris-clipboard36";
+import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261208-aeris-clipboard36";
+import {
+  prefersReducedMotion,
+  setControlFeedbackState,
+  showToast,
+} from "../core/motion.js?release=20261208-aeris-clipboard36";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261208-aeris-clipboard36";
+
+export const CLIPBOARD_CACHE_PREFIX = "aerisCloudClipboardCache:v1:";
+const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
+const MAX_TEXT_BYTES = 100 * 1024;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const DRAFT_ID = "clipboard:compose";
+
+const SENSITIVE_PATTERNS = Object.freeze([
+  { reason: "private_key", label: "私钥内容", pattern: /-----BEGIN\s+(?:RSA\s+|EC\s+|DSA\s+|OPENSSH\s+|PGP\s+)?PRIVATE\s+KEY-----/i },
+  { reason: "api_key", label: "API Key / 访问令牌", pattern: /\b(?:sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{24,}|github_pat_[A-Za-z0-9_]{24,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[bpoa]-[A-Za-z0-9-]{16,})\b/ },
+  { reason: "bearer_token", label: "Bearer 凭据", pattern: /\bBearer\s+[A-Za-z0-9._~+/-]{20,}=*/i },
+  { reason: "credential_pair", label: "密码或凭据字段", pattern: /(?:^|[\s;,])(?:[A-Za-z0-9_.-]{0,24}[_-])?(?:password|passwd|passphrase|api[_-]?key|secret[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|cookie|authorization)\s*[:=]\s*\S{6,}/i },
+  { reason: "recovery_code", label: "一次性恢复码", pattern: /(?:[A-Z2-7]{4,8}-[A-Z2-7]{4,8}(?:\s+|\n|$)){3,}/ },
+  {
+    reason: "otp_code",
+    label: "短信或双重验证验证码",
+    pattern: /(?:验证码|校验码|动态码|安全码|一次性密码|verification\s*code|one[-\s]?time\s*(?:code|password|pin)|passcode|2fa|mfa|otp)[^\n]{0,40}?\b\d{4,8}\b|\b\d{4,8}\b[^\n]{0,24}?(?:验证码|校验码|动态码|verification\s*code|one[-\s]?time|passcode|2fa|otp)/i,
+  },
+]);
+
+export function detectSensitiveInput(text) {
+  const source = String(text || "");
+  if (!source) return { sensitive: false, reason: "", label: "" };
+  for (const rule of SENSITIVE_PATTERNS) {
+    if (rule.pattern.test(source)) {
+      return { sensitive: true, reason: rule.reason, label: rule.label };
+    }
+  }
+  return { sensitive: false, reason: "", label: "" };
+}
+
+function formatBytes(bytes) {
+  const n = Number(bytes || 0);
+  if (!Number.isFinite(n) || n <= 0) return "0 B";
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function formatRelativeDayGroup(iso) {
+  const ms = Date.parse(String(iso || ""));
+  if (!Number.isFinite(ms)) return "更早";
+  const fmt = (d) => new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Hong_Kong", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const now = new Date();
+  const today = fmt(now);
+  const yesterday = fmt(new Date(now.getTime() - 86400_000));
+  const target = fmt(new Date(ms));
+  if (target === today) return "今天";
+  if (target === yesterday) return "昨天";
+  return "更早";
+}
+
+function formatShortTime(iso) {
+  const ms = Date.parse(String(iso || ""));
+  if (!Number.isFinite(ms)) return "";
+  const d = new Date(ms);
+  const diff = Date.now() - ms;
+  if (diff >= 0 && diff < 60_000) return "刚刚";
+  if (diff >= 0 && diff < 3600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
+  return new Intl.DateTimeFormat("zh-CN", {
+    timeZone: "Asia/Hong_Kong",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(d);
+}
+
+function typeLabel(type) {
+  return type === "image" ? "图片" : type === "link" ? "链接" : "文本";
+}
+
+function typeIconSvg(type) {
+  if (type === "link") {
+    return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>';
+  }
+  if (type === "image") {
+    return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/></svg>';
+  }
+  return '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>';
+}
+
+function generateOpId() {
+  if (typeof globalThis.crypto?.randomUUID === "function") return `clipop_${globalThis.crypto.randomUUID()}`;
+  return `clipop_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 12)}`;
+}
+
+async function sha256HexBytes(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function convertBlobToPng(blob) {
+  if (blob.type === "image/png") return blob;
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(bitmap, 0, 0);
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob((out) => (out ? resolve(out) : reject(new Error("PNG 转换失败"))), "image/png");
+    });
+  } finally {
+    bitmap.close?.();
+  }
+}
+
+export function createCloudClipboardController({
+  api,
+  apiGet,
+  getAccount,
+  getSession,
+  openModal,
+  closeModal,
+  confirmAction,
+  offlineDrafts = null,
+  offlineOutbox = null,
+  registerBackgroundSync = () => {},
+  navigate = () => {},
+} = {}) {
+  const $ = (id) => document.getElementById(id);
+  const storage = getSafeStorage("localStorage");
+
+  let active = false;
+  let bound = false;
+  let ownerId = "";
+  let currentFilter = "all"; // all | text | link | image | favorite
+  let currentDeviceFilter = "";
+  let currentRange = "all";
+  let currentQuery = "";
+  let items = [];
+  let counts = { all: 0, text: 0, link: 0, image: 0, favorite: 0 };
+  let devices = [];
+  let currentDevice = null;
+  let selectedId = "";
+  let revealedSensitiveIds = new Set();
+  let syncCursor = "";
+  let hasMore = false;
+  let nextOffset = 0;
+  let loading = false;
+  let syncInFlight = false;
+  let pendingImageFile = null; // { file, objectUrl, width, height, name, mime, size }
+  let pendingSensitiveConfirm = false;
+  let sensitiveMaskRevealedInComposer = false;
+  let imagePreviewCache = new Map(); // attachment_file_id -> { objectUrl, blob, mime, downloadUrl }
+  let imagePreviewPending = new Map();
+  let channel = null;
+  let searchDebounce = 0;
+  let listFetchSeq = 0;
+
+  try {
+    if (typeof globalThis.BroadcastChannel === "function") {
+      channel = new globalThis.BroadcastChannel("aeris-clipboard-sync");
+      channel.addEventListener("message", (event) => {
+        if (!active || !ownerId || event?.data?.owner_id !== ownerId) return;
+        void refreshFromServer({ incremental: true, silent: true });
+      });
+    }
+  } catch (_) {
+    channel = null;
+  }
+
+  function cacheKeyFor(id) {
+    return `${CLIPBOARD_CACHE_PREFIX}${encodeURIComponent(String(id || ""))}`;
+  }
+
+  function broadcastChange() {
+    try { channel?.postMessage?.({ owner_id: ownerId, at: Date.now() }); } catch (_) {}
+  }
+
+  function loadLocalCache(id) {
+    if (!id) return null;
+    try {
+      const parsed = JSON.parse(storage.getItem(cacheKeyFor(id)) || "null");
+      if (!parsed || !Array.isArray(parsed.items)) return null;
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveLocalCache() {
+    if (!ownerId) return;
+    const bounded = items
+      .filter((item) => item.state === "active")
+      .slice(0, 120)
+      .map((item) => ({
+        ...item,
+        // Never cache revealed sensitive plaintext in localStorage.
+        ...(item.is_sensitive ? { content_text: "", content_masked: true, normalized_url: "", link_host: "" } : {}),
+      }));
+    safeStorageSet(storage, cacheKeyFor(ownerId), JSON.stringify({
+      saved_at: Date.now(),
+      sync_cursor: syncCursor,
+      counts,
+      items: bounded,
+    }));
+  }
+
+  function revokeImageCaches() {
+    for (const entry of imagePreviewCache.values()) {
+      try { if (entry?.objectUrl) URL.revokeObjectURL(entry.objectUrl); } catch (_) {}
+    }
+    imagePreviewCache.clear();
+    imagePreviewPending.clear();
+  }
+
+  function clearPendingImage() {
+    if (pendingImageFile?.objectUrl) {
+      try { URL.revokeObjectURL(pendingImageFile.objectUrl); } catch (_) {}
+    }
+    pendingImageFile = null;
+    const fileInput = $("clipboardImageInput");
+    if (fileInput) fileInput.value = "";
+    renderComposerAttachment();
+  }
+
+  function setStatus(text, tone = "info") {
+    const pill = $("clipboardStatusPill");
+    if (pill) {
+      pill.textContent = text;
+      pill.dataset.tone = tone;
+    }
+  }
+
+  function setComposerHint(text, tone = "muted") {
+    const el = $("clipboardComposerHint");
+    if (!el) return;
+    el.textContent = text;
+    el.dataset.tone = tone;
+    el.classList.toggle("hidden", !text);
+  }
+
+  function saveComposerDraft(text) {
+    if (!ownerId || !offlineDrafts) return;
+    if (!String(text || "").trim()) {
+      offlineDrafts.remove(ownerId, DRAFT_ID);
+      return;
+    }
+    const sensitive = detectSensitiveInput(text);
+    // Never store raw sensitive strings (passwords/OTP/keys) inside localStorage draft store.
+    if (sensitive.sensitive) return;
+    offlineDrafts.set(ownerId, DRAFT_ID, "clipboard_compose", { content_text: String(text || "") }, { label: "云剪贴板草稿" });
+  }
+
+  function restoreComposerDraft() {
+    if (!ownerId || !offlineDrafts) return;
+    const draft = offlineDrafts.get(ownerId, DRAFT_ID);
+    const input = $("clipboardComposerInput");
+    if (input && !input.value && draft?.data?.content_text) {
+      input.value = String(draft.data.content_text);
+      updateComposerMetrics();
+    }
+  }
+
+  function updateComposerMetrics() {
+    const input = $("clipboardComposerInput");
+    const counter = $("clipboardComposerCounter");
+    const sendBtn = $("clipboardSendBtn");
+    const text = input?.value || "";
+    const bytes = new TextEncoder().encode(text).byteLength;
+    const detected = detectSensitiveInput(text);
+    if (counter) {
+      counter.textContent = pendingImageFile
+        ? `图片 ${pendingImageFile.name} (${formatBytes(pendingImageFile.size)})`
+        : `${[...text].length} 字 · ${formatBytes(bytes)} / 100 KB`;
+    }
+    const sensBox = $("clipboardSensitiveGuard");
+    const sensText = $("clipboardSensitiveReason");
+    if (sensBox) {
+      const showSens = Boolean(detected.sensitive && !pendingImageFile);
+      sensBox.classList.toggle("hidden", !showSens);
+      sensBox.hidden = !showSens;
+      if (showSens && sensText) {
+        sensText.textContent = `检测到疑似${detected.label}，已暂停自动预览与默认上传。若确认需要跨设备同步，请点击下方「确认仍要发送」。`;
+      }
+      if (!showSens) {
+        pendingSensitiveConfirm = false;
+        sensitiveMaskRevealedInComposer = false;
+      }
+      if (input) {
+        input.classList.toggle("is-sensitive-masked", showSens && !sensitiveMaskRevealedInComposer);
+      }
+      const revealBtn = $("clipboardRevealComposerBtn");
+      if (revealBtn) revealBtn.textContent = sensitiveMaskRevealedInComposer ? "隐藏输入" : "显示输入";
+    }
+    if (sendBtn) {
+      const hasPayload = Boolean(pendingImageFile || text.trim());
+      sendBtn.disabled = !hasPayload || bytes > MAX_TEXT_BYTES || syncInFlight;
+    }
+  }
+
+  function renderComposerAttachment() {
+    const wrap = $("clipboardComposerAttachment");
+    const img = $("clipboardComposerPreviewImg");
+    const nameEl = $("clipboardComposerAttachmentName");
+    if (!wrap) return;
+    if (!pendingImageFile) {
+      wrap.classList.add("hidden");
+      wrap.hidden = true;
+      if (img) img.removeAttribute("src");
+    } else {
+      wrap.classList.remove("hidden");
+      wrap.hidden = false;
+      if (img) img.src = pendingImageFile.objectUrl;
+      if (nameEl) {
+        nameEl.textContent = `${pendingImageFile.name} · ${formatBytes(pendingImageFile.size)}${pendingImageFile.width ? ` · ${pendingImageFile.width}×${pendingImageFile.height}` : ""}`;
+      }
+    }
+    updateComposerMetrics();
+  }
+
+  async function stageImageFile(file) {
+    if (!file) return;
+    const mime = String(file.type || "").toLowerCase().split(";", 1)[0];
+    if (!ALLOWED_IMAGE_MIMES.has(mime)) {
+      setComposerHint("仅支持 PNG、JPEG、WebP 或 GIF 图片格式。", "error");
+      return;
+    }
+    if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+      setComposerHint("图片大小需在 1 B 到 10 MB 之间。", "error");
+      return;
+    }
+    clearPendingImage();
+    const objectUrl = URL.createObjectURL(file);
+    let width = 0;
+    let height = 0;
+    try {
+      const dims = await new Promise((resolve) => {
+        const probe = new Image();
+        probe.onload = () => resolve({ w: probe.naturalWidth || 0, h: probe.naturalHeight || 0 });
+        probe.onerror = () => resolve({ w: 0, h: 0 });
+        probe.src = objectUrl;
+      });
+      width = dims.w;
+      height = dims.h;
+    } catch (_) {}
+    pendingImageFile = {
+      file,
+      objectUrl,
+      width,
+      height,
+      name: String(file.name || "clipboard-image.png").slice(0, 120),
+      mime,
+      size: file.size,
+    };
+    setComposerHint("");
+    renderComposerAttachment();
+  }
+
+  function filteredItems() {
+    const q = currentQuery.trim().toLowerCase();
+    return items.filter((item) => {
+      if (item.state !== "active") return false;
+      if (currentFilter === "favorite" && !item.is_favorite) return false;
+      if (["text", "link", "image"].includes(currentFilter) && item.item_type !== currentFilter) return false;
+      if (currentDeviceFilter && item.source_device_id !== currentDeviceFilter) return false;
+      if (q) {
+        if (item.is_sensitive) return false;
+        const hay = `${item.content_text || ""} ${item.link_host || ""} ${item.image_name || ""} ${item.source_device_label || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderFilterCounts() {
+    const tabButtons = document.querySelectorAll("#clipboardTypeFilters [data-clip-filter]");
+    tabButtons.forEach((btn) => {
+      const f = btn.dataset.clipFilter;
+      const isActive = f === currentFilter;
+      btn.classList.toggle("active", isActive);
+      btn.setAttribute("aria-selected", String(isActive));
+      const badge = btn.querySelector(".clip-tab-count");
+      if (badge) {
+        const val = counts[f] ?? 0;
+        badge.textContent = String(val);
+        badge.hidden = val <= 0;
+      }
+    });
+    const deviceSelect = $("clipboardDeviceFilter");
+    if (deviceSelect) {
+      const prev = deviceSelect.value;
+      const seen = new Map();
+      for (const dev of devices) {
+        seen.set(dev.device_key, dev.device_label);
+      }
+      for (const item of items) {
+        if (item.source_device_id && !seen.has(item.source_device_id)) {
+          seen.set(item.source_device_id, item.source_device_label || item.source_device_id);
+        }
+      }
+      const options = ['<option value="">全部设备</option>'];
+      for (const [k, label] of seen.entries()) {
+        options.push(`<option value="${escapeHtml(k)}">${escapeHtml(label)}</option>`);
+      }
+      deviceSelect.innerHTML = options.join("");
+      if (prev && seen.has(prev)) deviceSelect.value = prev;
+      else deviceSelect.value = currentDeviceFilter;
+    }
+  }
+
+  function statusToneForItem(item) {
+    if (item._localState === "failed" || item.sync_status === "failed") return "error";
+    if (item._localState === "queued" || item._localState === "syncing") return "warning";
+    if (item.sync_status === "copied_on_target" || item.sync_status === "delivered_to_device") return "success";
+    return "info";
+  }
+
+  function renderList() {
+    const listEl = $("clipboardHistoryList");
+    const emptyEl = $("clipboardEmptyState");
+    const loadMoreBtn = $("clipboardLoadMoreBtn");
+    if (!listEl) return;
+
+    const visible = filteredItems();
+    renderFilterCounts();
+
+    if (!visible.length) {
+      listEl.replaceChildren();
+      if (emptyEl) {
+        emptyEl.classList.remove("hidden");
+        emptyEl.hidden = false;
+      }
+      if (loadMoreBtn) loadMoreBtn.hidden = true;
+      renderDetail();
+      return;
+    }
+    if (emptyEl) {
+      emptyEl.classList.add("hidden");
+      emptyEl.hidden = true;
+    }
+
+    if (!selectedId || !visible.some((i) => i.id === selectedId)) {
+      selectedId = visible[0].id;
+    }
+
+    // Group: Pinned favorites first, then 今天 / 昨天 / 更早
+    const pinned = visible.filter((i) => i.is_favorite);
+    const regular = visible.filter((i) => !i.is_favorite);
+    const groups = [];
+    if (pinned.length) groups.push({ title: "已收藏置顶", rows: pinned });
+    const byDay = new Map();
+    for (const row of regular) {
+      const g = formatRelativeDayGroup(row.created_at);
+      if (!byDay.has(g)) byDay.set(g, []);
+      byDay.get(g).push(row);
+    }
+    for (const [g, rows] of byDay.entries()) {
+      groups.push({ title: g, rows });
+    }
+
+    const rowData = [];
+    for (const grp of groups) {
+      rowData.push({ key: `hdr:${grp.title}`, kind: "header", title: grp.title });
+      for (const item of grp.rows) {
+        rowData.push({ key: `item:${item.id}`, kind: "item", item });
+      }
+    }
+
+    reconcileKeyedRows(listEl, rowData, {
+      key: (entry) => entry.key,
+      signature: (entry) => {
+        if (entry.kind === "header") return `h:${entry.title}`;
+        const it = entry.item;
+        const activeRow = it.id === selectedId ? "1" : "0";
+        const syncBadge = it._localState === "queued"
+          ? "等待上传"
+          : it._localState === "syncing"
+            ? "正在同步"
+            : it._localState === "failed"
+              ? "同步失败"
+              : it.sync_label || "已同步至云端";
+        return `${activeRow}:${Number(Boolean(it.is_favorite))}:${syncBadge}:${it.content_masked ? "m" : "o"}:${formatShortTime(it.created_at)}`;
+      },
+      render: (entry) => {
+        if (entry.kind === "header") {
+          return `<div class="clip-group-header">${escapeHtml(entry.title)}</div>`;
+        }
+        const item = entry.item;
+        const activeRow = item.id === selectedId;
+        const titleText = item.is_sensitive
+          ? "••••••••（敏感内容已隐藏）"
+          : item.item_type === "image"
+            ? (item.image_name || "图片记录")
+            : (item.content_preview || item.content_text || "").slice(0, 120);
+        const syncBadge = item._localState === "queued"
+          ? "等待上传"
+          : item._localState === "syncing"
+            ? "正在同步"
+            : item._localState === "failed"
+              ? "同步失败"
+              : item.sync_label || "已同步至云端";
+        return `
+          <button type="button" class="clip-list-row${activeRow ? " active" : ""}" data-clip-id="${escapeHtml(item.id)}" role="option" aria-selected="${activeRow}">
+            <span class="clip-row-icon" data-type="${escapeHtml(item.item_type)}" aria-hidden="true">${typeIconSvg(item.item_type)}</span>
+            <span class="clip-row-main">
+              <span class="clip-row-title-line">
+                <span class="clip-row-title">${escapeHtml(titleText)}</span>
+                ${item.is_favorite ? '<span class="clip-row-pin" aria-label="已收藏">★</span>' : ""}
+              </span>
+              <span class="clip-row-meta-line">
+                <span>${escapeHtml(item.source_device_label || typeLabel(item.item_type))}</span>
+                <span aria-hidden="true">·</span>
+                <span class="clip-row-sync" data-tone="${escapeHtml(statusToneForItem(item))}">${escapeHtml(syncBadge)}</span>
+              </span>
+            </span>
+            <span class="clip-row-right">
+              <time class="clip-row-time">${escapeHtml(formatShortTime(item.created_at))}</time>
+            </span>
+          </button>
+        `;
+      },
+      flip: !prefersReducedMotion(),
+    });
+
+    if (loadMoreBtn) {
+      loadMoreBtn.hidden = !hasMore;
+      loadMoreBtn.disabled = loading;
+    }
+    renderDetail();
+  }
+
+  function openMobileDetail(open) {
+    const shell = $("clipboardWorkspace");
+    if (!shell) return;
+    shell.dataset.mobileDetail = open ? "open" : "closed";
+  }
+
+  async function ensureImagePreviewLoaded(item) {
+    const fileId = item?.attachment_file_id;
+    if (!fileId) return null;
+    if (imagePreviewCache.has(fileId)) return imagePreviewCache.get(fileId);
+    if (imagePreviewPending.has(fileId)) return imagePreviewPending.get(fileId);
+    const promise = (async () => {
+      const authRes = await api(`/api/clipboard/images/${encodeURIComponent(fileId)}/authorize`, {});
+      const downloadUrl = authRes?.download?.url;
+      if (!downloadUrl) throw new Error("无法获取图片下载授权");
+      const session = getSession?.();
+      const resp = await fetch(downloadUrl, {
+        credentials: "same-origin",
+        headers: session ? accountSessionHeaders(session) : {},
+      });
+      if (!resp.ok) throw new Error(`图片读取失败 (${resp.status})`);
+      const blob = await resp.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const entry = { objectUrl, blob, mime: blob.type || item.image_mime || "image/png", downloadUrl };
+      imagePreviewCache.set(fileId, entry);
+      return entry;
+    })().finally(() => {
+      imagePreviewPending.delete(fileId);
+    });
+    imagePreviewPending.set(fileId, promise);
+    return promise;
+  }
+
+  function renderDetail() {
+    const detailEl = $("clipboardDetailBody");
+    const emptyDetailEl = $("clipboardDetailEmpty");
+    if (!detailEl) return;
+    const item = items.find((i) => i.id === selectedId && i.state === "active");
+    if (!item) {
+      detailEl.classList.add("hidden");
+      detailEl.hidden = true;
+      if (emptyDetailEl) {
+        emptyDetailEl.classList.remove("hidden");
+        emptyDetailEl.hidden = false;
+      }
+      return;
+    }
+    if (emptyDetailEl) {
+      emptyDetailEl.classList.add("hidden");
+      emptyDetailEl.hidden = true;
+    }
+    detailEl.classList.remove("hidden");
+    detailEl.hidden = false;
+
+    const typeBadge = $("clipboardDetailTypeBadge");
+    const timeEl = $("clipboardDetailTime");
+    const stageEl = $("clipboardDetailStage");
+    const metaGrid = $("clipboardDetailMetaGrid");
+    const favBtn = $("clipboardDetailFavoriteBtn");
+    const copyBtn = $("clipboardDetailCopyBtn");
+    const copyImgBtn = $("clipboardDetailCopyImageBtn");
+    const downloadImgBtn = $("clipboardDetailDownloadImageBtn");
+    const openLinkBtn = $("clipboardDetailOpenLinkBtn");
+    const recallBtn = $("clipboardDetailRecallBtn");
+    const deleteBtn = $("clipboardDetailDeleteBtn");
+
+    if (typeBadge) {
+      typeBadge.textContent = typeLabel(item.item_type) + (item.is_sensitive ? " · 敏感已隐藏" : "");
+    }
+    if (timeEl) {
+      timeEl.textContent = formatLocalDateTime(item.created_at);
+    }
+    if (favBtn) {
+      favBtn.textContent = item.is_favorite ? "取消收藏" : "收藏置顶";
+      favBtn.setAttribute("aria-pressed", String(Boolean(item.is_favorite)));
+      favBtn.disabled = Boolean(item._localOnly);
+    }
+    if (recallBtn) recallBtn.disabled = Boolean(item._localOnly);
+    if (deleteBtn) deleteBtn.disabled = false;
+
+    if (openLinkBtn) {
+      const showLink = item.item_type === "link" && !item.content_masked && Boolean(item.normalized_url);
+      openLinkBtn.hidden = !showLink;
+      openLinkBtn.classList.toggle("hidden", !showLink);
+      if (showLink) openLinkBtn.href = item.normalized_url;
+    }
+    if (copyImgBtn) {
+      const canCopyImg = item.item_type === "image" && typeof navigator.clipboard?.write === "function" && typeof globalThis.ClipboardItem === "function";
+      copyImgBtn.hidden = !canCopyImg;
+      copyImgBtn.classList.toggle("hidden", !canCopyImg);
+    }
+    if (downloadImgBtn) {
+      const showDl = item.item_type === "image" && Boolean(item.attachment_file_id);
+      downloadImgBtn.hidden = !showDl;
+      downloadImgBtn.classList.toggle("hidden", !showDl);
+    }
+    if (copyBtn) {
+      const showCopyText = item.item_type !== "image";
+      copyBtn.hidden = !showCopyText;
+      copyBtn.classList.toggle("hidden", !showCopyText);
+      copyBtn.disabled = Boolean(item.content_masked);
+    }
+
+    if (stageEl) {
+      stageEl.replaceChildren();
+      if (item.is_sensitive && item.content_masked && !revealedSensitiveIds.has(item.id)) {
+        const box = document.createElement("div");
+        box.className = "clip-sensitive-detail-box";
+        box.innerHTML = `
+          <p>该记录包含疑似敏感内容（${escapeHtml(item.sensitive_reason || "sensitive")}），默认隐藏以防旁窥或误泄露。</p>
+          <button type="button" class="button-secondary" id="clipboardDetailRevealBtn">显示原内容</button>
+        `;
+        box.querySelector("#clipboardDetailRevealBtn")?.addEventListener("click", () => {
+          void revealSensitiveItem(item.id);
+        });
+        stageEl.append(box);
+      } else if (item.item_type === "image") {
+        const fig = document.createElement("figure");
+        fig.className = "clip-image-stage";
+        const statusMsg = document.createElement("p");
+        statusMsg.className = "meta-line";
+        statusMsg.textContent = "正在通过 Task28 私有通道加载图片预览…";
+        fig.append(statusMsg);
+        stageEl.append(fig);
+        void ensureImagePreviewLoaded(item)
+          .then((entry) => {
+            if (selectedId !== item.id) return;
+            fig.replaceChildren();
+            const img = document.createElement("img");
+            img.src = entry.objectUrl;
+            img.alt = item.image_name || "云剪贴板图片";
+            img.className = "clip-preview-image";
+            fig.append(img);
+          })
+          .catch((err) => {
+            if (selectedId !== item.id) return;
+            statusMsg.textContent = err?.message || "图片加载失败，可稍后重试。";
+          });
+      } else if (item.item_type === "link") {
+        const card = document.createElement("div");
+        card.className = "clip-link-stage";
+        card.innerHTML = `
+          <span class="clip-link-host">${escapeHtml(item.link_host || "外部链接")}</span>
+          <p class="clip-link-url">${escapeHtml(item.normalized_url || item.content_text)}</p>
+          <p class="meta-line">Aeris 不会自动访问您保存的链接，仅在您主动点击「打开链接」时跳转。</p>
+        `;
+        stageEl.append(card);
+      } else {
+        const pre = document.createElement("pre");
+        pre.className = "clip-text-stage";
+        pre.textContent = item.content_text || item.content_preview || "";
+        stageEl.append(pre);
+      }
+    }
+
+    if (metaGrid) {
+      const receipts = Array.isArray(item.receipts) ? item.receipts : [];
+      const receiptText = receipts.length
+        ? receipts.map((r) => `${r.device_label || r.device_id}（${r.copied_at ? "已复制" : "已收到"} · ${formatShortTime(r.copied_at || r.received_at)}）`).join("；")
+        : "暂无其他设备确认回执（仅在目标设备实际获取或复制时更新）";
+
+      const rows = [
+        ["来源设备", `${item.source_device_label || "未知设备"} (${item.source_platform || "web"})`],
+        ["同步状态", item._localState === "queued" ? "等待上传（本地离线队列）" : item._localState === "failed" ? "同步失败，可在恢复中心重试" : item.sync_label || "已同步至云端"],
+        ["设备回执", receiptText],
+        ["内容规模", item.item_type === "image" ? `${formatBytes(item.byte_size)}${item.image_width ? ` · ${item.image_width}×${item.image_height}` : ""}` : `${item.char_count || 0} 字符 · ${formatBytes(item.byte_size)}`],
+        ["有效期至", item.expires_at ? formatLocalDateTime(item.expires_at) : (item.is_favorite ? "90 天内有效" : "14 天内有效")],
+      ];
+      metaGrid.innerHTML = rows.map(([k, v]) => `
+        <div class="clip-meta-row">
+          <dt>${escapeHtml(k)}</dt>
+          <dd>${escapeHtml(v)}</dd>
+        </div>
+      `).join("");
+    }
+  }
+
+  async function revealSensitiveItem(itemId) {
+    try {
+      const res = await apiGet(`/api/clipboard/items/${encodeURIComponent(itemId)}?reveal=1`);
+      if (res?.item) {
+        revealedSensitiveIds.add(itemId);
+        items = items.map((i) => (i.id === itemId ? { ...i, ...res.item, content_masked: false } : i));
+        renderDetail();
+      }
+    } catch (err) {
+      showToast(err?.message || "无法读取敏感内容", { tone: "error" });
+    }
+  }
+
+  async function ackReceivedItems(serverItems) {
+    if (!currentDevice || !Array.isArray(serverItems) || !serverItems.length) return;
+    const toAck = serverItems
+      .filter((item) => item.source_device_id && item.source_device_id !== currentDevice.device_key)
+      .filter((item) => !(item.receipts || []).some((r) => r.device_id === currentDevice.device_key))
+      .slice(0, 30)
+      .map((item) => item.id);
+    if (!toAck.length) return;
+    try {
+      await api("/api/clipboard/receipts/ack", { item_ids: toAck, event: "received" });
+    } catch (_) {}
+  }
+
+  async function mergeQueuedLocalItems() {
+    if (!ownerId || !offlineOutbox) return;
+    const outboxRows = await offlineOutbox.list(ownerId).catch(() => []);
+    const clipRows = outboxRows.filter((r) => r.kind === "clipboard_send" && r.state !== "synced");
+    const nonQueued = items.filter((i) => !i._localOnly);
+    const localSynthetic = clipRows.map((r) => ({
+      id: r.op_id,
+      item_type: r.payload?.item_type === "link" ? "link" : "text",
+      content_text: String(r.payload?.content_text || ""),
+      content_preview: String(r.payload?.content_text || "").slice(0, 160),
+      content_masked: false,
+      is_sensitive: Boolean(r.payload?.is_sensitive),
+      is_favorite: false,
+      source_device_id: currentDevice?.device_key || "local",
+      source_device_label: currentDevice?.device_label || "本机（等待联网）",
+      source_platform: currentDevice?.platform || "web",
+      char_count: [...String(r.payload?.content_text || "")].length,
+      byte_size: new TextEncoder().encode(String(r.payload?.content_text || "")).byteLength,
+      state: "active",
+      created_at: new Date(r.created_at || Date.now()).toISOString(),
+      updated_at: new Date(r.updated_at || Date.now()).toISOString(),
+      expires_at: "",
+      sync_status: r.state === "failed" ? "failed" : "queued",
+      sync_label: r.state === "failed" ? "同步失败" : "等待上传",
+      receipts: [],
+      _localOnly: true,
+      _localState: r.state,
+    }));
+    items = [...localSynthetic, ...nonQueued];
+  }
+
+  async function refreshFromServer({ incremental = false, offset = 0, append = false, silent = false } = {}) {
+    if (!ownerId) return;
+    if (navigator.onLine === false) {
+      setStatus("离线模式 · 仅展示本机缓存", "warning");
+      await mergeQueuedLocalItems();
+      renderList();
+      return;
+    }
+    loading = true;
+    const fetchSeq = ++listFetchSeq;
+    const fetchOwner = ownerId;
+    if (!silent) setStatus("正在同步…", "info");
+    try {
+      const capsRes = await apiGet("/api/clipboard/capabilities");
+      if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
+      if (capsRes?.current_device) currentDevice = capsRes.current_device;
+      if (Array.isArray(capsRes?.devices)) devices = capsRes.devices;
+
+      const params = new URLSearchParams({ limit: "40", offset: String(offset) });
+      if (incremental && syncCursor && !append && !currentQuery) {
+        params.set("since", syncCursor);
+      }
+      if (currentQuery.trim()) params.set("q", currentQuery.trim());
+      if (currentRange !== "all") params.set("range", currentRange);
+
+      const listRes = await apiGet(`/api/clipboard/items?${params.toString()}`);
+      if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
+      const serverItems = Array.isArray(listRes?.items) ? listRes.items : [];
+      const tombstones = Array.isArray(listRes?.tombstones) ? listRes.tombstones : [];
+      if (listRes?.sync_cursor) syncCursor = listRes.sync_cursor;
+      if (listRes?.counts) counts = listRes.counts;
+      hasMore = Boolean(listRes?.has_more);
+      nextOffset = Number(listRes?.next_offset || 0);
+
+      if (incremental && params.has("since")) {
+        const tombIds = new Set(tombstones.map((t) => String(t.item_id)));
+        const existingMap = new Map(items.filter((i) => !i._localOnly && !tombIds.has(i.id)).map((i) => [i.id, i]));
+        for (const it of serverItems) existingMap.set(it.id, it);
+        items = [...existingMap.values()].sort((a, b) => Number(b.is_favorite) - Number(a.is_favorite) || String(b.created_at).localeCompare(String(a.created_at)));
+      } else if (append) {
+        const existingMap = new Map(items.filter((i) => !i._localOnly).map((i) => [i.id, i]));
+        for (const it of serverItems) existingMap.set(it.id, it);
+        items = [...existingMap.values()];
+      } else {
+        items = serverItems;
+      }
+
+      await mergeQueuedLocalItems();
+      saveLocalCache();
+      renderList();
+      const devCount = devices.filter((d) => d.sync_enabled !== false).length || 1;
+      setStatus(`已同步 · ${devCount} 台已授权设备`, "success");
+      const hintEl = $("clipboardComposerHint");
+      if (hintEl && hintEl.dataset.tone === "warning") setComposerHint("");
+      void ackReceivedItems(serverItems);
+    } catch (err) {
+      if (err?.code === "clipboard_device_disabled") {
+        setStatus("当前设备剪贴板同步已关闭", "error");
+        setComposerHint(err.message, "error");
+      } else {
+        setStatus("云端暂不可达 · 已显示本机缓存", "warning");
+      }
+      await mergeQueuedLocalItems();
+      renderList();
+    } finally {
+      loading = false;
+      const loadMoreBtn = $("clipboardLoadMoreBtn");
+      if (loadMoreBtn) loadMoreBtn.disabled = false;
+    }
+  }
+
+  async function uploadClipboardImage(fileObj) {
+    const idemp = generateOpId();
+    const initRes = await api("/api/clipboard/images/init", {
+      file_name: fileObj.name,
+      mime_type: fileObj.mime,
+      size_bytes: fileObj.size,
+      idempotency_key: idemp,
+    });
+    const upload = initRes?.upload;
+    if (!upload?.file_id || !upload?.part_url) throw new Error("图片上传会话初始化失败");
+    const partUrl = upload.part_url.replace("{part_number}", "1");
+    const bytes = new Uint8Array(await fileObj.file.arrayBuffer());
+    const hash = await sha256HexBytes(bytes);
+    const session = getSession?.();
+    const putResp = await fetch(partUrl, {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/octet-stream",
+        "X-Part-Sha256": hash,
+        ...(session ? accountSessionHeaders(session) : {}),
+      },
+      body: bytes,
+    });
+    if (!putResp.ok) {
+      const errJson = await putResp.json().catch(() => null);
+      throw new Error(errJson?.error?.message || errJson?.message || `图片上传失败 (${putResp.status})`);
+    }
+    await api(`/api/clipboard/images/${encodeURIComponent(upload.file_id)}/complete`, {});
+    return upload.file_id;
+  }
+
+  async function sendClipboardPayload({ confirmSensitive = false } = {}) {
+    if (!ownerId || syncInFlight) return;
+    const input = $("clipboardComposerInput");
+    const rawText = input?.value || "";
+    const hasImage = Boolean(pendingImageFile);
+    if (!hasImage && !rawText.trim()) return;
+
+    if (hasImage && navigator.onLine === false) {
+      setComposerHint("离线状态下暂不支持上传图片，请联网后重试；纯文本或链接可加入离线发送队列。", "warning");
+      return;
+    }
+
+    const detected = hasImage ? { sensitive: false } : detectSensitiveInput(rawText);
+    if (detected.sensitive && !confirmSensitive && !pendingSensitiveConfirm) {
+      setComposerHint(`检测到疑似${detected.label}，请点击上方「确认仍要发送」按钮后再上传。`, "warning");
+      return;
+    }
+
+    syncInFlight = true;
+    updateComposerMetrics();
+    const sendBtn = $("clipboardSendBtn");
+    setControlFeedbackState(sendBtn, "busy");
+    const opId = generateOpId();
+
+    try {
+      if (hasImage) {
+        setStatus("正在上传图片至私有存储…", "info");
+        const fileId = await uploadClipboardImage(pendingImageFile);
+        const created = await api("/api/clipboard/items", {
+          item_type: "image",
+          attachment_file_id: fileId,
+          image_width: pendingImageFile.width,
+          image_height: pendingImageFile.height,
+          caption: rawText.trim().slice(0, 500),
+          client_op_id: opId,
+          source_platform: window.matchMedia?.("(display-mode: standalone)").matches ? "pwa" : "web",
+        }, { headers: { "X-Idempotency-Key": opId } });
+        if (created?.item) {
+          items = [created.item, ...items.filter((i) => i.id !== created.item.id)];
+          selectedId = created.item.id;
+        }
+        clearPendingImage();
+        if (input) input.value = "";
+        offlineDrafts?.remove?.(ownerId, DRAFT_ID);
+        setControlFeedbackState(sendBtn, "success", { duration: 1200 });
+        showToast("图片已安全同步至云剪贴板", { tone: "success" });
+        broadcastChange();
+        await refreshFromServer({ incremental: true, silent: true });
+        return;
+      }
+
+      const payload = {
+        item_type: "auto",
+        content_text: rawText,
+        client_op_id: opId,
+        source_platform: window.matchMedia?.("(display-mode: standalone)").matches ? "pwa" : "web",
+        ...(detected.sensitive ? { is_sensitive: true, sensitive_reason: detected.reason, confirm_sensitive: true } : {}),
+      };
+
+      if (navigator.onLine === false && offlineOutbox && !detected.sensitive) {
+        await offlineOutbox.enqueue({
+          ownerId,
+          kind: "clipboard_send",
+          payload,
+          label: "发送云剪贴板内容",
+          refKey: opId,
+          opId,
+        });
+        registerBackgroundSync();
+        if (input) input.value = "";
+        offlineDrafts?.remove?.(ownerId, DRAFT_ID);
+        await mergeQueuedLocalItems();
+        renderList();
+        setComposerHint("当前离线：内容已加入安全发送队列，恢复联网后自动同步。", "warning");
+        setStatus("等待联网上传", "warning");
+        return;
+      }
+
+      const created = await api("/api/clipboard/items", payload, { headers: { "X-Idempotency-Key": opId } });
+      if (created?.item) {
+        items = [created.item, ...items.filter((i) => i.id !== created.item.id)];
+        selectedId = created.item.id;
+      }
+      if (input) input.value = "";
+      pendingSensitiveConfirm = false;
+      sensitiveMaskRevealedInComposer = false;
+      offlineDrafts?.remove?.(ownerId, DRAFT_ID);
+      setComposerHint("");
+      setControlFeedbackState(sendBtn, "success", { duration: 1200 });
+      showToast("已发送至云剪贴板", { tone: "success" });
+      broadcastChange();
+      await refreshFromServer({ incremental: true, silent: true });
+    } catch (err) {
+      if (err?.code === "clipboard_sensitive_confirmation_required") {
+        pendingSensitiveConfirm = false;
+        setComposerHint("服务端检测到疑似敏感凭据，请在上方明确确认后再发送。", "warning");
+      } else if (offlineOutbox && !hasImage && !detected.sensitive && (!err?.status || err.status >= 500)) {
+        await offlineOutbox.enqueue({
+          ownerId,
+          kind: "clipboard_send",
+          payload: {
+            item_type: "auto",
+            content_text: rawText,
+            client_op_id: opId,
+            source_platform: window.matchMedia?.("(display-mode: standalone)").matches ? "pwa" : "web",
+          },
+          label: "发送云剪贴板内容",
+          refKey: opId,
+          opId,
+        });
+        registerBackgroundSync();
+        if (input) input.value = "";
+        offlineDrafts?.remove?.(ownerId, DRAFT_ID);
+        await mergeQueuedLocalItems();
+        renderList();
+        setComposerHint("网络暂不可达：已暂存到待提交队列，恢复后自动上传。", "warning");
+      } else {
+        setControlFeedbackState(sendBtn, "error", { duration: 1200 });
+        setComposerHint(err?.message || "发送失败，请稍后重试。", "error");
+      }
+    } finally {
+      syncInFlight = false;
+      updateComposerMetrics();
+    }
+  }
+
+  async function readSystemClipboardIntoComposer() {
+    if (isThewyjAndroidApp()) {
+      setComposerHint("提示：在 Android App 中也可点击「打开原生读取/分享」直接读取剪贴板或从其他应用分享。", "info");
+    }
+    if (!globalThis.isSecureContext || !navigator.clipboard) {
+      setComposerHint("当前浏览器上下文不支持 Clipboard API 读取，请直接在输入框粘贴（Ctrl+V / 长按粘贴）或选择图片上传。", "warning");
+      $("clipboardComposerInput")?.focus();
+      return;
+    }
+    try {
+      if (typeof navigator.clipboard.read === "function") {
+        const clipItems = await navigator.clipboard.read();
+        for (const clipItem of clipItems) {
+          const imgType = clipItem.types.find((t) => ALLOWED_IMAGE_MIMES.has(t));
+          if (imgType) {
+            const blob = await clipItem.getType(imgType);
+            const ext = imgType.split("/")[1] || "png";
+            const file = new File([blob], `clipboard-${Date.now()}.${ext}`, { type: imgType });
+            await stageImageFile(file);
+            setComposerHint("已读取剪贴板图片，预览确认后点击「发送至云端」。", "info");
+            return;
+          }
+          if (clipItem.types.includes("text/plain")) {
+            const blob = await clipItem.getType("text/plain");
+            const text = await blob.text();
+            if (text) {
+              const input = $("clipboardComposerInput");
+              if (input) {
+                input.value = text;
+                saveComposerDraft(text);
+                updateComposerMetrics();
+              }
+              setComposerHint("已读取本机剪贴板文本，请检查后发送。", "info");
+              return;
+            }
+          }
+        }
+      }
+      if (typeof navigator.clipboard.readText === "function") {
+        const text = await navigator.clipboard.readText();
+        if (text) {
+          const input = $("clipboardComposerInput");
+          if (input) {
+            input.value = text;
+            saveComposerDraft(text);
+            updateComposerMetrics();
+          }
+          setComposerHint("已读取本机剪贴板文本，请检查后发送。", "info");
+          return;
+        }
+        setComposerHint("本机剪贴板为空，或仅包含当前浏览器不可读取的格式。", "warning");
+        return;
+      }
+      setComposerHint("当前浏览器不支持读取剪贴板，请直接粘贴（Ctrl+V）或上传图片。", "warning");
+      $("clipboardComposerInput")?.focus();
+    } catch (_) {
+      setComposerHint("浏览器未授权读取剪贴板（例如权限被拒或嵌入式浏览器限制），请直接在下方输入框粘贴或选择图片。", "warning");
+      $("clipboardComposerInput")?.focus();
+    }
+  }
+
+  async function copySelectedText() {
+    const item = items.find((i) => i.id === selectedId);
+    if (!item || item.item_type === "image" || item.content_masked) return;
+    const text = item.item_type === "link" ? (item.normalized_url || item.content_text) : item.content_text;
+    const ok = await writeClipboardText(text);
+    const btn = $("clipboardDetailCopyBtn");
+    if (ok) {
+      setControlFeedbackState(btn, "success", { duration: 1300 });
+      showToast("已复制到本机剪贴板", { tone: "success" });
+      if (!item._localOnly) {
+        api(`/api/clipboard/items/${encodeURIComponent(item.id)}/receipt`, { event: "copied" })
+          .then(() => refreshFromServer({ incremental: true, silent: true }))
+          .catch(() => {});
+      }
+    } else {
+      setControlFeedbackState(btn, "error", { duration: 1300 });
+      showToast("浏览器拒绝写入剪贴板，请手动选中文本复制", { tone: "warning" });
+    }
+  }
+
+  async function copySelectedImage() {
+    const item = items.find((i) => i.id === selectedId && i.item_type === "image");
+    if (!item) return;
+    const btn = $("clipboardDetailCopyImageBtn");
+    try {
+      const entry = await ensureImagePreviewLoaded(item);
+      const pngBlob = await convertBlobToPng(entry.blob);
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
+      setControlFeedbackState(btn, "success", { duration: 1300 });
+      showToast("图片已复制到本机剪贴板", { tone: "success" });
+      api(`/api/clipboard/items/${encodeURIComponent(item.id)}/receipt`, { event: "copied" })
+        .then(() => refreshFromServer({ incremental: true, silent: true }))
+        .catch(() => {});
+    } catch (_) {
+      setControlFeedbackState(btn, "error", { duration: 1300 });
+      showToast("当前浏览器不支持复制图片，请点击「下载图片」保存", { tone: "warning" });
+    }
+  }
+
+  async function downloadSelectedImage() {
+    const item = items.find((i) => i.id === selectedId && i.item_type === "image");
+    if (!item) return;
+    try {
+      const entry = await ensureImagePreviewLoaded(item);
+      const a = document.createElement("a");
+      a.href = entry.objectUrl;
+      a.download = item.image_name || "clipboard-image.png";
+      a.rel = "noopener";
+      document.body.append(a);
+      a.click();
+      a.remove();
+      api(`/api/clipboard/items/${encodeURIComponent(item.id)}/receipt`, { event: "copied" }).catch(() => {});
+    } catch (err) {
+      showToast(err?.message || "下载图片失败", { tone: "error" });
+    }
+  }
+
+  async function toggleSelectedFavorite() {
+    const item = items.find((i) => i.id === selectedId && !i._localOnly);
+    if (!item) return;
+    try {
+      listFetchSeq += 1;
+      const res = await api(`/api/clipboard/items/${encodeURIComponent(item.id)}/favorite`, {
+        favorite: !item.is_favorite,
+        client_updated_at: item.favorite_updated_at || item.updated_at,
+      });
+      if (res?.item) {
+        listFetchSeq += 1;
+        items = items.map((i) => (i.id === item.id ? res.item : i));
+        saveLocalCache();
+        renderList();
+        showToast(res.item.is_favorite ? "已收藏并延长保留期限" : "已取消收藏", { tone: "success" });
+        broadcastChange();
+      }
+    } catch (err) {
+      showToast(err?.message || "收藏操作失败", { tone: "error" });
+    }
+  }
+
+  async function removeSelected(mode) {
+    const item = items.find((i) => i.id === selectedId);
+    if (!item) return;
+    if (item._localOnly && offlineOutbox) {
+      await offlineOutbox.discard(ownerId, item.id);
+      items = items.filter((i) => i.id !== item.id);
+      selectedId = "";
+      renderList();
+      showToast("已移出离线待发送队列", { tone: "info" });
+      return;
+    }
+    const isRecall = mode === "recall";
+    const confirmed = await confirmAction?.(
+      isRecall ? "撤回云剪贴板记录" : "删除云剪贴板记录",
+      isRecall
+        ? "撤回后，其他设备将无法再从 Aeris 获取此记录及图片附件；但若其他设备已手动复制或下载到本机，无法远程删除其本机副本。"
+        : "确认删除该记录？删除后将写入防复活墓碑并清理关联图片存储。",
+    );
+    if (!confirmed) return;
+    try {
+      listFetchSeq += 1;
+      await api(`/api/clipboard/items/${encodeURIComponent(item.id)}/${isRecall ? "recall" : "delete"}`, {});
+      listFetchSeq += 1;
+      items = items.filter((i) => i.id !== item.id);
+      selectedId = "";
+      openMobileDetail(false);
+      saveLocalCache();
+      renderList();
+      showToast(isRecall ? "已撤回记录并清理云端内容" : "已删除记录", { tone: "success" });
+      broadcastChange();
+    } catch (err) {
+      showToast(err?.message || "操作失败", { tone: "error" });
+    }
+  }
+
+  async function clearHistoryPrompt() {
+    const confirmed = await confirmAction?.(
+      "清空普通剪贴板历史",
+      "将删除所有未收藏的云剪贴板记录并清理关联图片，收藏置顶记录将保留。此操作不可撤销。",
+    );
+    if (!confirmed) return;
+    try {
+      listFetchSeq += 1;
+      const res = await api("/api/clipboard/clear", { include_favorites: false });
+      listFetchSeq += 1;
+      items = items.filter((i) => i.is_favorite || i._localOnly);
+      selectedId = items[0]?.id || "";
+      saveLocalCache();
+      renderList();
+      showToast(`已清空 ${Number(res?.cleared_count || 0)} 条普通剪贴板记录`, { tone: "success" });
+      broadcastChange();
+    } catch (err) {
+      showToast(err?.message || "清空历史失败", { tone: "error" });
+    }
+  }
+
+  function renderDevicesModal() {
+    const listEl = $("clipboardDevicesList");
+    if (!listEl) return;
+    if (!devices.length) {
+      listEl.innerHTML = '<p class="meta-line">暂无已登录设备信息。</p>';
+      return;
+    }
+    listEl.innerHTML = devices.map((dev) => `
+      <div class="clip-device-row" data-device-key="${escapeHtml(dev.device_key)}">
+        <div class="clip-device-info">
+          <div class="clip-device-title-row">
+            <strong>${escapeHtml(dev.device_label || dev.device_key)}</strong>
+            ${dev.current ? '<span class="offline-state-pill" data-tone="info">当前设备</span>' : ""}
+            <span class="offline-state-pill" data-tone="${dev.sync_enabled ? "success" : "warning"}">${dev.sync_enabled ? "同步已开启" : "已暂停"}</span>
+          </div>
+          <p class="meta-line">平台：${escapeHtml(dev.platform || "web")} · 最近活跃：${escapeHtml(dev.last_seen_at ? formatLocalDateTime(dev.last_seen_at) : "当前会话")}</p>
+        </div>
+        <div class="clip-device-controls">
+          <label class="clip-device-switch">
+            <input type="checkbox" class="clip-dev-sync-toggle" data-device-key="${escapeHtml(dev.device_key)}" ${dev.sync_enabled ? "checked" : ""} />
+            <span>允许同步</span>
+          </label>
+          <label class="clip-device-switch">
+            <input type="checkbox" class="clip-dev-autowrite-toggle" data-device-key="${escapeHtml(dev.device_key)}" ${dev.auto_write_clipboard ? "checked" : ""} />
+            <span>允许快速写入</span>
+          </label>
+        </div>
+      </div>
+    `).join("");
+
+    listEl.querySelectorAll(".clip-dev-sync-toggle").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const key = input.dataset.deviceKey;
+        const checked = input.checked;
+        try {
+          const res = await api("/api/clipboard/devices/preferences", { device_key: key, sync_enabled: checked });
+          devices = devices.map((d) => (d.device_key === key ? { ...d, ...res.device } : d));
+          renderDevicesModal();
+          showToast(checked ? "已开启该设备的剪贴板同步" : "已暂停该设备的剪贴板同步", { tone: "info" });
+          await refreshFromServer({ incremental: false, silent: true });
+        } catch (err) {
+          input.checked = !checked;
+          showToast(err?.message || "更新设备权限失败", { tone: "error" });
+        }
+      });
+    });
+
+    listEl.querySelectorAll(".clip-dev-autowrite-toggle").forEach((input) => {
+      input.addEventListener("change", async () => {
+        const key = input.dataset.deviceKey;
+        const checked = input.checked;
+        try {
+          const res = await api("/api/clipboard/devices/preferences", { device_key: key, auto_write_clipboard: checked });
+          devices = devices.map((d) => (d.device_key === key ? { ...d, ...res.device } : d));
+          renderDevicesModal();
+        } catch (err) {
+          input.checked = !checked;
+          showToast(err?.message || "更新设备写入设置失败", { tone: "error" });
+        }
+      });
+    });
+  }
+
+  function wireEvents() {
+    if (bound) return;
+    bound = true;
+
+    $("clipboardBackBtn")?.addEventListener("click", () => navigate("/select"));
+    $("clipboardReadSystemBtn")?.addEventListener("click", () => { void readSystemClipboardIntoComposer(); });
+    $("clipboardNativeOpenBtn")?.addEventListener("click", () => {
+      queueNativeBridgeNavigation("thewyj://clipboard/open");
+    });
+    $("clipboardRefreshBtn")?.addEventListener("click", () => { void refreshFromServer({ incremental: true }); });
+    $("clipboardClearHistoryBtn")?.addEventListener("click", () => { void clearHistoryPrompt(); });
+    $("clipboardDevicesBtn")?.addEventListener("click", () => {
+      renderDevicesModal();
+      openModal?.("clipboardDevicesModal", $("clipboardDevicesBtn"));
+    });
+    $("clipboardManageSecurityDevicesBtn")?.addEventListener("click", () => {
+      closeModal?.("clipboardDevicesModal", true);
+      navigate("/account");
+    });
+
+    $("clipboardChooseImageBtn")?.addEventListener("click", () => $("clipboardImageInput")?.click());
+    $("clipboardImageInput")?.addEventListener("change", (e) => {
+      const file = e.target?.files?.[0];
+      if (file) void stageImageFile(file);
+    });
+    $("clipboardRemoveAttachmentBtn")?.addEventListener("click", clearPendingImage);
+    $("clipboardSendBtn")?.addEventListener("click", () => { void sendClipboardPayload(); });
+    $("clipboardConfirmSensitiveSendBtn")?.addEventListener("click", () => {
+      pendingSensitiveConfirm = true;
+      void sendClipboardPayload({ confirmSensitive: true });
+    });
+    $("clipboardCancelSensitiveBtn")?.addEventListener("click", () => {
+      const input = $("clipboardComposerInput");
+      if (input) input.value = "";
+      pendingSensitiveConfirm = false;
+      sensitiveMaskRevealedInComposer = false;
+      offlineDrafts?.remove?.(ownerId, DRAFT_ID);
+      updateComposerMetrics();
+    });
+    $("clipboardRevealComposerBtn")?.addEventListener("click", () => {
+      sensitiveMaskRevealedInComposer = !sensitiveMaskRevealedInComposer;
+      updateComposerMetrics();
+    });
+
+    const composerInput = $("clipboardComposerInput");
+    composerInput?.addEventListener("input", () => {
+      updateComposerMetrics();
+      saveComposerDraft(composerInput.value);
+    });
+    composerInput?.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        void sendClipboardPayload();
+      }
+    });
+    composerInput?.addEventListener("paste", (e) => {
+      const clipFiles = [...(e.clipboardData?.files || [])];
+      const imgFile = clipFiles.find((f) => ALLOWED_IMAGE_MIMES.has(String(f.type || "").toLowerCase()));
+      if (imgFile) {
+        e.preventDefault();
+        void stageImageFile(imgFile);
+      }
+    });
+
+    $("clipboardHistoryList")?.addEventListener("click", (e) => {
+      const btn = e.target?.closest?.(".clip-list-row[data-clip-id]");
+      if (!btn) return;
+      selectedId = btn.dataset.clipId || "";
+      openMobileDetail(window.innerWidth <= 900);
+      renderList();
+      renderDetail();
+    });
+
+    document.querySelectorAll("#clipboardTypeFilters [data-clip-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const next = btn.dataset.clipFilter || "all";
+        if (next === currentFilter) return;
+        currentFilter = next;
+        renderList();
+      });
+    });
+
+    $("clipboardSearchInput")?.addEventListener("input", (e) => {
+      currentQuery = String(e.target?.value || "");
+      renderList();
+      window.clearTimeout(searchDebounce);
+      searchDebounce = window.setTimeout(() => {
+        if (active && navigator.onLine !== false) void refreshFromServer({ incremental: false, silent: true });
+      }, 280);
+    });
+    $("clipboardDeviceFilter")?.addEventListener("change", (e) => {
+      currentDeviceFilter = String(e.target?.value || "");
+      renderList();
+    });
+    $("clipboardRangeFilter")?.addEventListener("change", (e) => {
+      currentRange = String(e.target?.value || "all");
+      void refreshFromServer({ incremental: false, silent: true });
+    });
+    $("clipboardLoadMoreBtn")?.addEventListener("click", () => {
+      if (hasMore && !loading) void refreshFromServer({ incremental: false, offset: nextOffset, append: true });
+    });
+
+    $("clipboardDetailBackMobileBtn")?.addEventListener("click", () => openMobileDetail(false));
+    $("clipboardDetailCopyBtn")?.addEventListener("click", () => { void copySelectedText(); });
+    $("clipboardDetailCopyImageBtn")?.addEventListener("click", () => { void copySelectedImage(); });
+    $("clipboardDetailDownloadImageBtn")?.addEventListener("click", () => { void downloadSelectedImage(); });
+    $("clipboardDetailFavoriteBtn")?.addEventListener("click", () => { void toggleSelectedFavorite(); });
+    $("clipboardDetailRecallBtn")?.addEventListener("click", () => { void removeSelected("recall"); });
+    $("clipboardDetailDeleteBtn")?.addEventListener("click", () => { void removeSelected("delete"); });
+
+    $("clipboardHistoryList")?.addEventListener("keydown", (e) => {
+      const visible = filteredItems();
+      if (!visible.length) return;
+      const idx = visible.findIndex((i) => i.id === selectedId);
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        const next = visible[Math.min(visible.length - 1, Math.max(0, idx + 1))];
+        if (next) { selectedId = next.id; renderList(); }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        const prev = visible[Math.max(0, idx - 1)];
+        if (prev) { selectedId = prev.id; renderList(); }
+      } else if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        void copySelectedText();
+      }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (active && document.visibilityState === "visible" && ownerId) {
+        void refreshFromServer({ incremental: true, silent: true });
+      }
+    });
+    window.addEventListener("online", () => {
+      if (active && ownerId) void refreshFromServer({ incremental: true, silent: true });
+    });
+    window.addEventListener("offline", () => {
+      if (active) setStatus("离线模式 · 仅展示本机缓存", "warning");
+    });
+  }
+
+  function accountUpdated() {
+    const nextOwner = String(getAccount?.()?.id || "").trim();
+    if (nextOwner !== ownerId) {
+      ownerId = nextOwner;
+      items = [];
+      devices = [];
+      currentDevice = null;
+      selectedId = "";
+      syncCursor = "";
+      revealedSensitiveIds.clear();
+      clearPendingImage();
+      revokeImageCaches();
+      const input = $("clipboardComposerInput");
+      if (input) input.value = "";
+      if (ownerId) {
+        const cached = loadLocalCache(ownerId);
+        if (cached) {
+          items = cached.items;
+          counts = cached.counts || counts;
+          syncCursor = cached.sync_cursor || "";
+        }
+        restoreComposerDraft();
+      }
+      renderList();
+    }
+  }
+
+  async function show({ focusId = "" } = {}) {
+    wireEvents();
+    active = true;
+    accountUpdated();
+    const nativeBtn = $("clipboardNativeOpenBtn");
+    if (nativeBtn) nativeBtn.hidden = !isThewyjAndroidApp();
+    openMobileDetail(false);
+    if (focusId) selectedId = String(focusId);
+    renderList();
+    const seqBefore = listFetchSeq;
+    await refreshFromServer({ incremental: false });
+    if (focusId && listFetchSeq === seqBefore + 1) {
+      selectedId = String(focusId);
+      renderList();
+    }
+  }
+
+  function hide() {
+    active = false;
+    openMobileDetail(false);
+  }
+
+  function clearAccountCache(targetOwnerId) {
+    const clean = String(targetOwnerId || ownerId || "").trim();
+    if (clean) storage.removeItem(cacheKeyFor(clean));
+    if (!targetOwnerId || clean === ownerId) {
+      items = [];
+      devices = [];
+      selectedId = "";
+      syncCursor = "";
+      revealedSensitiveIds.clear();
+      clearPendingImage();
+      revokeImageCaches();
+    }
+  }
+
+  return Object.freeze({
+    show,
+    hide,
+    accountUpdated,
+    clearAccountCache,
+    refresh: () => refreshFromServer({ incremental: true }),
+    localSearchSnapshot: () => items.filter((item) => item && item.state === "active" && !item.is_sensitive && !item.content_masked),
+    focusItem: (id) => {
+      selectedId = String(id || "");
+      renderList();
+      openMobileDetail(true);
+    },
+  });
+}

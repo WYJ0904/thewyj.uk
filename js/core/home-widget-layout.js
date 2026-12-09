@@ -210,6 +210,7 @@ export const HOME_SHORTCUT_CATALOG = Object.freeze([
   Object.freeze({ id: 'tools', label: '在线工具箱', target: '/tools', kind: 'route', entitlement: 'tools_access', icon: 'tool' }),
   Object.freeze({ id: 'workflows', label: '自动化工作流', target: '/tools/workflows', kind: 'route', entitlement: 'tools_access', icon: 'workflow' }),
   Object.freeze({ id: 'transfer', label: '文件传输', target: '/transfer', kind: 'route', icon: 'upload' }),
+  Object.freeze({ id: 'clipboard', label: '云剪贴板', target: '/clipboard', kind: 'route', icon: 'clipboard' }),
   Object.freeze({ id: 'tool:json-format', label: 'JSON 格式化', target: 'json-format', kind: 'tool', entitlement: 'tools_access', icon: 'code' }),
   Object.freeze({ id: 'tool:text-stats', label: '文本统计', target: 'text-stats', kind: 'tool', entitlement: 'tools_access', icon: 'file' }),
   Object.freeze({ id: 'tool:image-compress', label: '图片压缩', target: 'image-compress', kind: 'tool', entitlement: 'tools_access', icon: 'image' }),

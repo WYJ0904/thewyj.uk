@@ -1,0 +1,140 @@
+{
+  "status": "PASS",
+  "checks": [
+    "guest_route_guard_and_zero_clipboard_api",
+    "login_open_clipboard_empty_state",
+    "android_to_web_text_and_r2_image_sync",
+    "web_to_android_sync_copy_receipt_and_denied_fallback",
+    "sensitive_guard_reveal_and_search_exclusion",
+    "favorite_device_modal_and_recall_anti_resurrection",
+    "offline_queue_and_idempotent_recovery",
+    "multi_viewport_light_dark_and_mobile_drilldown",
+    "logout_cache_wipe_and_cross_account_isolation"
+  ],
+  "metrics": {
+    "openMs": 3310,
+    "androidToWebSyncMs": 9910,
+    "copyMs": 3672
+  },
+  "viewports": [
+    {
+      "label": "desktop-2560",
+      "width": 2560,
+      "height": 1440,
+      "theme": "light",
+      "scrollWidth": 2545,
+      "innerWidth": 2560,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "desktop-1920",
+      "width": 1920,
+      "height": 1080,
+      "theme": "light",
+      "scrollWidth": 1905,
+      "innerWidth": 1920,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "desktop-1440",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "desktop-1440-dark",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "scrollWidth": 1425,
+      "innerWidth": 1440,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "desktop-1280",
+      "width": 1280,
+      "height": 760,
+      "theme": "light",
+      "scrollWidth": 1265,
+      "innerWidth": 1280,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "tablet-1024",
+      "width": 1024,
+      "height": 768,
+      "theme": "light",
+      "scrollWidth": 1009,
+      "innerWidth": 1024,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "tablet-768",
+      "width": 768,
+      "height": 1024,
+      "theme": "light",
+      "scrollWidth": 753,
+      "innerWidth": 768,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "mobile-412",
+      "width": 412,
+      "height": 915,
+      "theme": "light",
+      "scrollWidth": 397,
+      "innerWidth": 412,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "scrollWidth": 375,
+      "innerWidth": 390,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "mobile-390-dark",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "scrollWidth": 375,
+      "innerWidth": 390,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "mobile-384",
+      "width": 384,
+      "height": 854,
+      "theme": "light",
+      "scrollWidth": 369,
+      "innerWidth": 384,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "mobile-360",
+      "width": 360,
+      "height": 800,
+      "theme": "light",
+      "scrollWidth": 345,
+      "innerWidth": 360,
+      "headerActionsVisible": true
+    },
+    {
+      "label": "mobile-320",
+      "width": 320,
+      "height": 568,
+      "theme": "light",
+      "scrollWidth": 305,
+      "innerWidth": 320,
+      "headerActionsVisible": true
+    }
+  ],
+  "videoFrames": 292,
+  "videoGenerated": true
+}

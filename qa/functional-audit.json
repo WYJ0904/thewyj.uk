@@ -140,6 +140,11 @@
       "id": "file-transfer",
       "path": "/transfer",
       "access": "public-limited"
+    },
+    {
+      "id": "clipboard",
+      "path": "/clipboard",
+      "access": "authenticated"
     }
   ],
   "browser_flows": [

@@ -1,15 +1,15 @@
-import { $, escapeHtml } from "./ui.js?release=20261207-aeris-audit63";
-import { reconcileKeyedRows } from "./keyed-list.js?release=20261207-aeris-audit63";
-import { createHomeWidgets } from "./home-widgets.js?release=20261207-aeris-audit63";
-import { projectHomeWidgets } from "./home-widget-data.js?release=20261207-aeris-audit63";
+import { $, escapeHtml } from "./ui.js?release=20261208-aeris-clipboard36";
+import { reconcileKeyedRows } from "./keyed-list.js?release=20261208-aeris-clipboard36";
+import { createHomeWidgets } from "./home-widgets.js?release=20261208-aeris-clipboard36";
+import { projectHomeWidgets } from "./home-widget-data.js?release=20261208-aeris-clipboard36";
 import {
   HOME_SHORTCUT_CATALOG,
   defaultHomeShortcuts,
   homeWidgetStorageKey,
   mergeHomeShortcutsRecord,
   sanitizeHomeShortcuts,
-} from "./home-widget-layout.js?release=20261207-aeris-audit63";
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261207-aeris-audit63";
+} from "./home-widget-layout.js?release=20261208-aeris-clipboard36";
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261208-aeris-clipboard36";
 
 const SHORTCUT_ICONS = Object.freeze({
   book: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5h-6a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z"/></svg>',
@@ -17,6 +17,7 @@ const SHORTCUT_ICONS = Object.freeze({
   tool: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a1.5 1.5 0 0 0 2.1 2.1l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.2 2.2-2.1-2.1z"/></svg>',
   workflow: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6h3.5a3 3 0 0 1 3 3v.5M8.5 18h3.5a3 3 0 0 0 3-3v-.5"/></svg>',
   upload: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>',
+  clipboard: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>',
   code: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 8-4 4 4 4m8-8 4 4-4 4m-5 2 2-12"/></svg>',
   file: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
   image: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/></svg>',

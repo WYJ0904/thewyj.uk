@@ -63,6 +63,7 @@ fun ThewyjWebView(
     onMainFrameError: (String) -> Unit,
     onThemeChanged: (Boolean) -> Unit = {},
     onVerifyPayment: (String) -> Unit = {},
+    onOpenClipboard: () -> Unit = {},
     modifier: Modifier = Modifier,
     onUnhandledBack: () -> Unit = {},
     active: Boolean = true,
@@ -87,6 +88,7 @@ fun ThewyjWebView(
     val errorCallback = rememberUpdatedState(onMainFrameError)
     val themeCallback = rememberUpdatedState(onThemeChanged)
     val verifyPaymentCallback = rememberUpdatedState(onVerifyPayment)
+    val openClipboardCallback = rememberUpdatedState(onOpenClipboard)
     val unhandledBackCallback = rememberUpdatedState(onUnhandledBack)
     val pendingFileSelection = remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     // Speech runs fully off the navigation callback: handle() only enqueues and
@@ -126,6 +128,7 @@ fun ThewyjWebView(
             speechBridge = speechBridge,
             onThemeChanged = { dark -> themeCallback.value(dark) },
             onVerifyPayment = { eventId -> verifyPaymentCallback.value(eventId) },
+            onOpenClipboard = { openClipboardCallback.value() },
             onPageReady = { view ->
                 paymentPublications.invalidate()
                 view.evaluateJavascript(webReducedMotionScript(currentReducedMotion.value), null)
@@ -257,6 +260,7 @@ private fun createWebView(
     speechBridge: AndroidSpeechBridge,
     onThemeChanged: (Boolean) -> Unit,
     onVerifyPayment: (String) -> Unit,
+    onOpenClipboard: () -> Unit,
     onPageReady: (WebView) -> Unit,
     onChooseFiles: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
 ): WebView = WebView(context).apply {
@@ -385,6 +389,8 @@ private fun createWebView(
             if (policy.decide(request.url.toString()) == NavigationDecision.Authenticator &&
                 (!request.isForMainFrame || !request.hasGesture() || policy.decide(view.url.orEmpty()) != NavigationDecision.Internal)) return true
             if (!request.isForMainFrame && policy.decide(request.url.toString()) == NavigationDecision.VerifyPayment) return true
+            if (policy.decide(request.url.toString()) == NavigationDecision.Clipboard &&
+                (!request.isForMainFrame || policy.decide(view.url.orEmpty()) != NavigationDecision.Internal)) return true
             if (request.isForMainFrame && policy.spaRoute(request.url.toString()) != null) {
                 view.navigateWithinDocument(policy, request.url.toString())
                 return true
@@ -395,12 +401,15 @@ private fun createWebView(
                 onSpeechError = onMainFrameError,
                 onTheme = onThemeChanged,
                 onVerifyPayment = onVerifyPayment,
+                onOpenClipboard = onOpenClipboard,
             )
         }
 
         @Deprecated("Deprecated by Android")
         override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
             if (policy.decide(url) == NavigationDecision.Authenticator) return true
+            if (policy.decide(url) == NavigationDecision.Clipboard &&
+                policy.decide(view.url.orEmpty()) != NavigationDecision.Internal) return true
             if (policy.spaRoute(url) != null) {
                 view.navigateWithinDocument(policy, url)
                 return true
@@ -411,6 +420,7 @@ private fun createWebView(
                 onSpeechError = onMainFrameError,
                 onTheme = onThemeChanged,
                 onVerifyPayment = onVerifyPayment,
+                onOpenClipboard = onOpenClipboard,
             )
         }
 
@@ -490,6 +500,7 @@ private fun handleNavigation(
     onSpeechError: (String) -> Unit = {},
     onTheme: (Boolean) -> Unit = {},
     onVerifyPayment: (String) -> Unit = {},
+    onOpenClipboard: () -> Unit = {},
 ): Boolean = when (policy.decide(url)) {
     NavigationDecision.Internal -> false
     NavigationDecision.RefreshSession -> true.also { onRefreshSession() }
@@ -516,6 +527,7 @@ private fun handleNavigation(
             }
         }
     }
+    NavigationDecision.Clipboard -> true.also { onOpenClipboard() }
     NavigationDecision.External -> true.also {
         if (Uri.parse(url).scheme in setOf("http", "https")) ExternalBrowser.open(context, url)
         else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }

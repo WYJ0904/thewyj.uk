@@ -14,6 +14,7 @@ import uk.thewyj.app.core.session.SessionRefreshWorker
 import uk.thewyj.app.core.session.SessionRepository
 import uk.thewyj.app.core.update.AppUpdateInstaller
 import uk.thewyj.app.core.web.WebSessionBridge
+import uk.thewyj.app.task36.CloudClipboardLocalStore
 import java.util.concurrent.TimeUnit
 
 class ThewyjApplication : Application() {
@@ -44,6 +45,9 @@ object AppGraph {
     lateinit var updateInstaller: AppUpdateInstaller
         private set
 
+    lateinit var clipboardLocalStore: CloudClipboardLocalStore
+        private set
+
     fun initialize(application: Application) {
         if (::sessionRepository.isInitialized) return
         sessionRepository = SessionRepository(
@@ -53,5 +57,6 @@ object AppGraph {
             webSession = WebSessionBridge(application, BuildConfig.THEWYJ_BASE_URL),
         )
         updateInstaller = AppUpdateInstaller(application)
+        clipboardLocalStore = CloudClipboardLocalStore(application)
     }
 }

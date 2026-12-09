@@ -143,6 +143,8 @@ export const ALLOWED_OUTBOX_KINDS = Object.freeze({
   tool_history_clear: Object.freeze({ path: "/api/tools/history/clear", label: "清除工具历史", idempotentHeader: false }),
   tool_config_save: Object.freeze({ path: "/api/tools/config/save", label: "保存工具与工作流配置", idempotentHeader: true }),
   tool_config_delete: Object.freeze({ path: "/api/tools/config/delete", label: "删除工具与工作流配置", idempotentHeader: false }),
+  clipboard_send: Object.freeze({ path: "/api/clipboard/items", label: "发送云剪贴板条目", idempotentHeader: true }),
+  clipboard_receipt: Object.freeze({ path: "/api/clipboard/receipts/ack", label: "同步云剪贴板接收回执", idempotentHeader: false }),
 });
 
 function sanitizeOfflineData(value, depth = 0) {

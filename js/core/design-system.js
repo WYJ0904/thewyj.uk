@@ -768,6 +768,7 @@ export function workspaceRouteMeta(pathname, { authenticated = false, toolTitle 
   if (path.startsWith("/tools/")) return { id: "tools", trail: ["工具箱", toolTitle || "工具"] };
   if (path === "/finance") return { id: "finance", trail: ["财务账本"] };
   if (path === "/transfer") return { id: "transfer", trail: ["文件传输"] };
+  if (path === "/clipboard") return { id: "clipboard", trail: ["云剪贴板"] };
   if (path === "/account") return { id: "account", trail: ["账户与安全"] };
   if (path === "/admin") return { id: "admin", trail: ["管理后台", adminSection].filter(Boolean) };
   if (path === "/recharge") return { id: "recharge", trail: ["会员与充值"] };
