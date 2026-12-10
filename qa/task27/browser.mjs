@@ -24,7 +24,7 @@ const out=path.join(root,'.wrangler/task27-ui',run);await mkdir(out,{recursive:t
 const mf=new Miniflare({modules:true,script:"export default {fetch(){return new Response('fixture')}}",compatibilityDate:'2026-08-06',d1Databases:['WYJ_DB'],r2Buckets:['WYJ_STORAGE']});
 const db=await mf.getD1Database('WYJ_DB');
 const config=JSON.parse(await readFile(path.join(root,'wrangler.jsonc'),'utf8'));
-const password='Synthetic-Task27-Browser-Password!';
+const password='Abcde1!x'; // Exactly eight characters: exercise real registration and login boundary.
 const env={...config.env.preview.vars,WYJ_DB:db,WYJ_STORAGE:await mf.getR2Bucket('WYJ_STORAGE'),WYJ_ENVIRONMENT:'development',WORKERS_AI_ENABLED:'false',TTS_MODE:'cache-only',TASK27_SECURITY_ENABLED:'true',EMAIL_SENDING_ENABLED:'true',
   WYJ_TASK12_PASSWORD_PEPPER:'task27-browser-synthetic-pepper-0123456789',WYJ_TASK14_TEMPORARY_SECRET:'task27-browser-synthetic-share-secret-0123456789',WYJ_TASK20_DEVICE_SESSION_SECRET:'task27-browser-synthetic-device-0123456789',
   WYJ_TASK27_CHALLENGE_SECRET:'task27-browser-synthetic-challenge-0123456789',WYJ_TASK27_TOTP_KEY:Buffer.alloc(32,7).toString('base64url'),EMAIL:{async send(){return {messageId:crypto.randomUUID(),queued:[{}]};}}};
@@ -86,7 +86,14 @@ try {
     await page.setFields({'#registerUsernameInput':'browser-fixture','#registerSecretInput':'Abcd1!x','#registerConfirmInput':'Abcd1!x'});await page.click('#registerTermsConsent');await page.click('#registerSubmitBtn');await delay(200);assert.equal(registerCalls,0);assert.equal(await page.evaluate("document.getElementById('registerSecretInput').checkValidity()"),false);
     assert.equal(await page.evaluate("document.querySelectorAll('#registerSecretInputRequirements li').length"),5);
     for(const value of ['abcdef12!','ABCDEF12!','Abcdefgh!','Abcdef123']){await page.setFields({'#registerSecretInput':value});assert.equal(await page.evaluate("document.getElementById('registerSecretInput').checkValidity()"),false);}
-    await page.setFields({'#registerSecretInput':'Abcde1!x'});assert.equal(await page.evaluate("document.querySelectorAll('#registerSecretInputRequirements li[data-met=true]').length"),5);assert.equal(await page.evaluate("document.getElementById('registerSecretInput').checkValidity()"),true);
+    assert.equal(await page.evaluate("document.getElementById('registerSecretInput').minLength"),8,'runtime field must not override the shared eight-character minimum');
+    await page.evaluate("document.getElementById('registerSecretInput').focus();document.getElementById('registerSecretInput').select();true");
+    await page.send('Input.insertText',{text:password});
+    assert.equal(await page.evaluate("document.getElementById('registerSecretInput').value"),password);
+    assert.equal(await page.evaluate("document.querySelectorAll('#registerSecretInputRequirements li[data-met=true]').length"),5);
+    assert.equal(await page.evaluate("document.getElementById('registerSecretInput').validity.tooShort"),false);
+    assert.equal(await page.evaluate("document.getElementById('registerSecretInput').checkValidity()"),true);
+    await page.setFields({'#registerSecretInput':'Abcde1!xy'});assert.equal(await page.evaluate("document.getElementById('registerSecretInput').checkValidity()"),true);
     await page.click('#registerSecretInput + button');assert.equal(await page.evaluate("document.getElementById('registerSecretInput').type"),'text');await page.click('#registerSecretInput + button');assert.equal(await page.evaluate("document.getElementById('registerSecretInput').type"),'password');assert.equal(await page.evaluate("document.getElementById('registerSecretInput').autocomplete"),'new-password');
     assert.equal(await page.evaluate("(()=>{const input=document.getElementById('registerSecretInput'),event=new Event('paste',{bubbles:true,cancelable:true});return input.dispatchEvent(event)&&!event.defaultPrevented;})()"),true);
     await page.setFields({'#registerSecretInput':password,'#registerConfirmInput':password});await page.click('#registerTermsConsent');await page.click('#registerSubmitBtn');await delay(200);assert.equal(registerCalls,0);

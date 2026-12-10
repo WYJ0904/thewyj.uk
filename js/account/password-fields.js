@@ -1,4 +1,4 @@
-import {passwordChecks,passwordIssues} from './password-policy.js?release=20261208-aeris-clipboard36';
+import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261208-aeris-clipboard36';
 let fieldSerial=0;
 
 export function wirePasswordVisibility(input) {
@@ -15,7 +15,7 @@ export function wirePasswordVisibility(input) {
 }
 export function wireNewPasswordField(input) {
   if(!input || input.dataset.passwordPolicyAttached)return;
-  input.dataset.passwordPolicyAttached='true';input.minLength=9;input.maxLength=256;
+  input.dataset.passwordPolicyAttached='true';input.minLength=NEW_PASSWORD_MIN_LENGTH;input.maxLength=256;
   wirePasswordVisibility(input);
   const feedback=document.createElement('div');feedback.className='task27-password-requirements';feedback.id=(input.id||'task27NewPassword')+'Requirements';feedback.setAttribute('aria-live','polite');
   const list=document.createElement('ul');feedback.append(list);

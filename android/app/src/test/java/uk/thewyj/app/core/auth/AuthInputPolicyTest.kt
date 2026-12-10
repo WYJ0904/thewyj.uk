@@ -11,9 +11,10 @@ class AuthInputPolicyTest {
         assertFalse(AuthInputPolicy.canSubmit("legacy", "", false))
         assertFalse(AuthInputPolicy.canSubmit(" ", "123456", false))
     }
-    @Test fun registrationRequiresNineCharactersAndAllFourClasses() {
+    @Test fun registrationRequiresEightCharactersAndAllFourClasses() {
         assertFalse(AuthInputPolicy.canSubmit("new-user", "123456", true))
-        assertFalse(AuthInputPolicy.canSubmit("new-user", "Abcdef1!", true))
+        assertFalse(AuthInputPolicy.canSubmit("new-user", "Abcde1!", true))
+        assertTrue(AuthInputPolicy.canSubmit("new-user", "Abcdef1!", true))
         assertTrue(AuthInputPolicy.canSubmit("new-user", "Abcdef1!x", true))
         for (password in listOf("abcdef12!", "ABCDEF12!", "Abcdefgh!", "Abcdef123", "Password1!")) {
             assertFalse(AuthInputPolicy.canSubmit("new-user", password, true))
