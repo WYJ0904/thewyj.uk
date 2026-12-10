@@ -180,9 +180,9 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/account/policy-page.js?release=20261208-aeris-clipboard36": "7d54511a956995afc6065f27ccac275dfb6657b3040f51d51ea4d8b8334562da",
   "/js/account/policy-version.js?release=20261208-aeris-clipboard36": "601fb007c886c38a71c45afc216e79a9923c86ccd7883c26316e638767c8323e",
   "/js/account/password-policy.js?release=20261208-aeris-clipboard36": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
-  "/js/account/password-fields.js?release=20261208-aeris-clipboard36": "7daa09703e28658d24ef55c674f528f6b5a1ad5d40a8b16235f890f77c0b9e70"
+  "/js/account/password-fields.js?release=20261208-aeris-clipboard36": "6909621f02c842128f7fe7ec25e60269d56485c671a3d2517a948dee1bc687d5"
 });
-const PUBLICATION_HASH = "40e44a8cc80aa74cfba622ee16f77e55d0da3e3a7460f80fd23773b93abdf5f6";
+const PUBLICATION_HASH = "7d94a72587f9acc43ea6c472ca3b0fc2c643e3f603c79fe5165396ff0485562f";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
