@@ -94,7 +94,7 @@
 
 - 从 `hydrogen/task36-post-release`（`d33622bf32ccea54edd589d362961624d8083980`）保全 18 个已跟踪修改和 3 个未跟踪文件。接管快照位于 `%USERPROFILE%/Documents/Codex/aeris-task36-hydrogen-handoff/`，包含 Git bundle、二进制补丁、逐文件 SHA-256、测试报告、截图及录屏。21 个文件逐字节复核，原工作区 HEAD 和文件哈希一致。
 - 从 `1dd8516cf4676d69e1e337bc7330925ee04a3654` 创建 `codex/task36-finalization`，包含 PR #208 的 Web 和 Android 八字符密码校验。恢复适用代码到新工作树，重新验证 Hydrogen 尚未编译的 Android 测试。原浏览器证据与本轮证据分别保留。
-- 接管时实际正式版本为 Web `v2026.12.08.1`、Android Stable `1.3.44 / 57`。Preview 和 Production 的 Task36 schema 标记均为 `1`，迁移 0052 已应用。接管版本无需重新部署留存 Worker。
+- 接管时实际正式版本为 Web `v2026.12.08.1`、Android Stable `1.3.44 / 57`。Preview 和 Production 的 Task36 schema 标记均为 `1`，迁移 0052 已应用。
 
 ### Hosted Preview 回归发现
 
@@ -102,11 +102,7 @@ PR #209 的首个隔离 Preview 中，两名合成账户已完成注销，访问
 
 迁移 `0053_task36_minimize_idempotency_responses.sql` 只清除 Task36 既有幂等应答里的冗余快照，保留幂等键和条目引用。兼容代码先发布，再执行该迁移。迁移后的应用层回退须保留安全重放逻辑。 本地 Task36 D1/R2/API 11 组和 Task30 隐私 10 组通过，覆盖迁移前后的活动记录重放、同键冲突、过期与清除后重放、分类与账户删除，以及其他账户和业务范围的隔离。
 
-### 本地验收
-
-实际 Chromium 与本地隔离 D1/R2 通过 10 项业务检查。浏览器在云端复制回执暂缓时已读回准确的系统剪贴板内容，并显示本机复制成功。13 个视口验证亮暗主题、桌面双栏独立滚动和移动端 44px 主操作触控区。移动点按进入详情、返回列表和焦点复位通过。暗色编辑区、历史列表和详情都使用当前主题的抬升表面。减少动态效果模式下，打开面板只保留 90ms 渐显。
-
-本次本地采样中，真实点击至系统剪贴板写入完成为 6.8ms，至本机反馈为 8.1ms，至反馈后绘制帧为 36.9ms，页内 `dataset.lastCopyPerfMs` 计时 3ms。Playwright 外层分段为 1314ms，包含定位和等待。云端回执请求耗时 1384ms，没有触发全表刷新。冷开面板结构出现为 63.6ms，首屏完成同步为 1821.1ms，缓存行显示为 37.8ms。设备和列表请求分别在点击后 534.4ms、534.6ms 发出，列表完成后即可绘制。
+### 同口径性能对照
 
 前端对照使用相同 Chromium、D1/R2、数据、视口和计时探针，基线换回 `1dd8516c` 的入口、剪贴板模块和样式。两组均通过全部 10 项浏览器检查。基线运行与后端专项测试曾短暂重叠，表中为单次样本。
 
@@ -122,6 +118,46 @@ PR #209 的首个隔离 Preview 中，两名合成账户已完成注销，访问
 两组本机复制反馈均在 100ms 体验目标内。候选以单独一次回执请求取代旧版的回执、设备和列表串行链。冷同步的主要耗时仍在网络请求，另一次基线为 1711.8ms，现有采样不足以确认冷启动提升。历史交接数值使用不同的等待范围或文本样本，仅保留为历史证据。
 
 PWA 安装回归 20 项通过，保留全部 89 个安装资源。资源版本为 `20261211-aeris-clipboard36-final`，Web 更新日志版本为 `v2026.12.11.1`。
+
+### 最终候选的四项验收
+
+| 验收 | 实际结果 |
+| --- | --- |
+| 业务正确性 | 精确提交 `cf80d148` 的本地 Chromium 10 项、Task36 D1/R2/API 11 组、Task30 隐私 10 组均通过。同一 Web/API 内容在隔离 Hosted Preview 通过 7 项实际业务检查。Android 36 原生应用经实际设备会话从 Hosted Preview 收到 Web 条目。原生发送的回传条目由 Web 会话读回且恰有一条，来源为 `android_app`。 |
+| 布局、滚动与触控 | 13 个 Chromium 视口配置含两组暗色配置。移动主操作区至少 44px，实际 Chromium 触控可进入详情并返回，焦点复位。1440×900 下用 21 条历史与 100 行文本实测滚轮。列表、详情和文本区各滚动 360、74 和 270px，目标区外的滚动位置保持稳定。 |
+| 产品级视觉 | 实际截图核对 Raycast / Linear / Outlook 对照的历史与详情层级、移动端明确返回路径及暗色面板。编辑、历史、详情采用同一现有主题表面 `rgb(45, 45, 45)`。Web 回执和未同步状态保留各自文案。 |
+| 交互动效与性能 | 最终候选点击至系统剪贴板写入完成 6.7ms，至本机反馈 8.2ms，至反馈后绘制帧 37.8ms，页内计时 3ms。云端回执 HTTP 1423.4ms，仅一条请求。已验证回执延迟时仍可确认本机写入。减少动态效果模式为 90ms 渐显。冷开结构 99.8ms、冷同步 1441.6ms，缓存行 55.3ms。在该次本地采样中，模块请求 77.9ms，设备与列表请求于 198.2/198.5ms 并行发出，分别耗时 1470.3/1233.7ms。首屏数据耗时主要落在列表请求。Playwright 外层复制观测 1302ms，包含定位与等待。 |
+
+### Android 原生及签名
+
+- GitHub Android 11/API 30 模拟器的精确 `cf80d148` 运行确认 5 项通过，其中 Task36 4 项和既有 FeatureContract 1 项。覆盖前台剪贴板、敏感标记、文本/链接/图片分享及确认、图片保存和复制、连接恢复、账户缓存隔离及 WebView 来源策略。源代码测试还核对了对 Android 30 的兼容 Java/Kotlin API。
+- 安装包 `uk.thewyj.app` 版本 `1.3.45 / 58`，minSdk 30、targetSdk 36，大小 48,489,128 字节。签名证书 SHA-256 为 `2b322029a9b84de6f2d1ef603778b5079997a3f8df21d01ca8cb30c76b4f7d03`，APK SHA-256 为 `3e130e0112164f110783b1e6984765dac754ced6a11d006a43f4025157c9e19c`。
+- Android 36 专用模拟器安装并冷启动官方下载的 `1.3.44 / 57`，随后通过系统包管理器原位覆盖安装并冷启动原签名 `1.3.45 / 58`。UID 与首次安装时间一致，最近更新时间推进。
+- 本地 Android 36 的 `dd39b04` 原生测试通过 5 项。最终提交后的两次本机复跑记录了 SystemUI ANR 抢占焦点与系统拒绝剪贴板访问的失败。Android 30 CI 对应提交与后续真实 Android 36 Hosted 双向同步均有独立通过证据。实体设备、外部应用启动的系统分享选择器与真实移动网络切换均为 `NOT_TESTED`。路由权限测试调用实际 WebView 回调使用的同源及主帧策略。
+
+### Preview 与清理
+
+- [最终 Web Preview](https://ab8175df.thewyj-uk.pages.dev) 已核对 `cf80d148` 的五项静态资源哈希、后端健康和游客拒绝。业务套件运行于 [dd39b04 Preview](https://710ff3f4.thewyj-uk.pages.dev)，两提交之间仅有 Android instrumentation 测试改动。Preview 0053 已登记，留存 Worker 版本 `e12b4ed9-7af9-4511-a55e-7db8e7fc0e54` 接管全部流量，保留原绑定与 15 分钟定时。
+- Hosted 业务套件一项注销响应在传输中丢失，原始总判定保留。之后独立核查双方账户均完成注销，关联 24 项计数归零，私有测试 PNG 已从 Preview R2 移除。真实原生同步测试账户的对应 18 项计数归零，临时凭据文件已移除。
+- [Android Stable Preview](https://d00c2130.thewyj-uk.pages.dev/api/app/download) 回读完整 48,489,128 字节，服务端元数据、R2 对象及实际 HTTPS 下载的 SHA-256 一致。
+
+### 正式发布回执
+
+| 范围 | PR 与 Core CI | main 产品提交 | Cloudflare Pages |
+| --- | --- | --- | --- |
+| Web/API `v2026.12.11.1` | [#209](https://github.com/WYJ0904/thewyj.uk/pull/209) · [精确提交 CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48778144460)，9 项通过 | `f644e2efc8b8ae345ecbd0c70c0fcbe47655c7f4` | `474bd33f-98c0-4de7-95c7-a49ce7aa057a` |
+| Android Stable `1.3.45 / 58` | [#210](https://github.com/WYJ0904/thewyj.uk/pull/210) · [精确提交 CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48779285447)，第 3 次运行 9 项通过 | `a4701cbdc9151e384fd34366a2ca42315f24868a` | `b536af93-f7bd-4898-8cc6-78c3173d469e` |
+
+- Production Web/API 已验证资源哈希、健康状态和游客访问剪贴板返回 401。兼容代码上线后执行 D1 迁移 `0053`。迁移前已保留 Time Travel 书签。生产 D1 的 4 条幂等记录均保留，带旧载荷的应答从 4 条降到 0 条，迁移列表无待执行项。
+- Production 留存 Worker 版本 `e7d67d58-e614-43d8-8e38-df371ec5d488` 已接管 100% 流量，部署 `32cdcfcf-176f-4c96-b40e-cfd1621b10fa`。激活前核对 D1、R2、变量及既有密钥绑定，激活后健康检查通过。原定时为每 15 分钟。
+- Production R2 的 `app/android/thewyj-android-1.3.45.apk` 回读验证通过后，合并 Stable 元数据。正式 `/api/app/config` 版本、文件大小与 SHA-256 一致。经 [正式 Android 下载入口](https://thewyj.uk/api/app/download) 完整下载并独立核对签名产物的 SHA-256 与字节数。旧版本的版控 R2 对象保留。
+- Stable PR 第一次运行遇到 Maven 429，第二次的 Cloud-only 浏览器在本地 Wrangler/workerd 连接中断后超时。两次失败证据已保全。原提交的第三次运行通过。Web 阶段的 main CI 被后到的 Stable main 运行取代，最终检查以 [main Core CI](https://github.com/WYJ0904/thewyj.uk/actions/workflows/ci.yml?query=branch%3Amain) 为准。
+
+### 任务收尾
+
+Hydrogen 原分支的 21 个文件已在结束时再次校验，固定 Hotfix 工作区仍处于其独立分支和原 HEAD。Task36 的浏览器、Miniflare/workerd 和专用 Android 模拟器进程已退出。清理仅涉及本轮合成 Preview 测试账户、会话、剪贴板、附件和专用模拟器测试安装。自动审批返回 `blocked by policy`，拒绝递归删除已停止的临时 AVD 目录 `%LOCALAPPDATA%/Temp/aeris-task36-avd`，验证日志已独立归档。
+
+Task36 的 Web/API 和 Android Stable 已发布。实体设备相关验收按本次安排记录为 `NOT_TESTED`。浏览器、原生模拟器、Hosted 和 Production 证据按各自实际环境记录。
 
 ---
 
