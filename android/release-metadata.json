@@ -1,13 +1,13 @@
 {
   "applicationId": "uk.thewyj.app",
-  "versionName": "1.3.44",
-  "versionCode": 57,
+  "versionName": "1.3.45",
+  "versionCode": 58,
   "minimumVersionCode": 1,
-  "releaseDate": "2026-12-05",
-  "releaseBuild": "2026-12-05-aeris-ds-recharge-1.3.44",
-  "releaseNotes": "- Aeris 通知中心新增 DS 充值审核收件箱。仅有审核权限的指定账户可查看待审核通知，并可打开 DS 后台或标记已读。",
-  "apkFileName": "thewyj-android-1.3.44.apk",
-  "apkKey": "app/android/thewyj-android-1.3.44.apk",
-  "apkSha256": "bfa562031cba23efda41c14f2e31d119180c5b77f28937706ac67dc52c8cf5b6",
-  "apkSizeBytes": 48385826
+  "releaseDate": "2026-12-11",
+  "releaseBuild": "2026-12-11-aeris-task36-android-1.3.45",
+  "releaseNotes": "- 新增原生云剪贴板。主动读取系统剪贴板，分享文本、链接或图片时先预览再确认发送。\n- 与 Web 版同步历史、收藏和设备回执。密码字段采用统一的八字符下限。",
+  "apkFileName": "thewyj-android-1.3.45.apk",
+  "apkKey": "app/android/thewyj-android-1.3.45.apk",
+  "apkSha256": "3e130e0112164f110783b1e6984765dac754ced6a11d006a43f4025157c9e19c",
+  "apkSizeBytes": 48489128
 }
