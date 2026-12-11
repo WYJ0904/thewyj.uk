@@ -48,7 +48,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import uk.thewyj.app.MainActivity
 import uk.thewyj.app.core.auth.AccountSnapshot
-import uk.thewyj.app.core.network.ApiCall
 import uk.thewyj.app.core.web.NavigationDecision
 import uk.thewyj.app.core.web.WebRoutePolicy
 import uk.thewyj.app.ui.AppViewModel
@@ -166,7 +165,7 @@ class CloudClipboardInstrumentedTest {
         }
         // Exercise a cold delivery and the singleTask activity's subsequent onNewIntent deliveries.
         val shareActivity = instrumentation.startActivitySync(intents.first()) as MainActivity
-        try {
+        val incomingShares = try {
             lateinit var model: AppViewModel
             instrumentation.runOnMainSync {
                 model = ViewModelProvider(shareActivity)[AppViewModel::class.java]
@@ -177,12 +176,13 @@ class CloudClipboardInstrumentedTest {
                 composeRule.waitUntil(10_000) { model.pendingShares.value.size == index + 2 }
             }
             assertEquals(intents.size, model.openClipboardRequest.value)
-            pendingShares.value = model.pendingShares.value.reversed()
+            model.pendingShares.value.reversed()
         } finally {
             instrumentation.runOnMainSync(shareActivity::finish)
             instrumentation.waitForIdleSync()
         }
         val server = openScreen()
+        composeRule.runOnIdle { pendingShares.value = incomingShares }
         scrollTo("收到系统分享 · 请确认后再同步").assertIsDisplayed()
         scrollTo(text).assertIsDisplayed()
         assertTrue(server.items.isEmpty())
@@ -275,10 +275,6 @@ class CloudClipboardInstrumentedTest {
         val server = ClipboardPeer().also { peer = it }
         assertTrue(NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("127.0.0.1"))
         val api = CloudClipboardApiClient(baseUrl = server.baseUrl, tokenProvider = { TEST_SESSION })
-        val capsProbe = api.fetchCapabilities()
-        assertTrue("Loopback capabilities probe: $capsProbe", capsProbe is ApiCall.Success)
-        val listProbe = api.listItems()
-        assertTrue("Loopback list probe: $listProbe", listProbe is ApiCall.Success)
         screen = ActivityScenario.launch(ComponentActivity::class.java).also { scenario ->
             scenario.onActivity { activity ->
                 activity.setContent {
@@ -293,6 +289,10 @@ class CloudClipboardInstrumentedTest {
                     )
                 }
             }
+        }
+        // Wait for the Compose screen's actual requests, without warming the HTTP pool with probe requests.
+        composeRule.waitUntil(35_000) {
+            server.syncReads.containsAll(listOf("GET /api/clipboard/capabilities", "GET /api/clipboard/items"))
         }
         waitForText("已同步 · 1 台授权设备")
         return server
@@ -356,6 +356,7 @@ class CloudClipboardInstrumentedTest {
         val items = CopyOnWriteArrayList<JSONObject>()
         val receipts = CopyOnWriteArrayList<String>()
         val idempotencyKeys = CopyOnWriteArrayList<String>()
+        val syncReads = CopyOnWriteArrayList<String>()
 
         @Volatile var disconnect = false
         @Volatile var uploadedImage: ByteArray? = null
@@ -445,6 +446,9 @@ class CloudClipboardInstrumentedTest {
                 else -> 404 to """{"ok":false}""".toByteArray()
             }
             socket.send(status, response, type)
+            if (status == 200 && (route == "GET /api/clipboard/capabilities" || route == "GET /api/clipboard/items")) {
+                syncReads.addIfAbsent(route)
+            }
         }
 
         private fun item(id: String, kind: String, text: String, platform: String): JSONObject = JSONObject()
