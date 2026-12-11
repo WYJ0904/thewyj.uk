@@ -538,6 +538,7 @@ const ALL_MANAGED_TABLES = [
   'task27_notifications',
   'task27_policy_consents',
   'task34_notification_preferences',
+  'task33_idempotency_records',
   'task34_notification_deliveries',
   'task36_clipboard_items',
   'task36_clipboard_receipts',
@@ -1603,6 +1604,10 @@ async function revokeAndQueueTemporaryCategory(db, userId, tables, reqId, now) {
       await runSql(db, 'DELETE FROM task36_tombstones WHERE user_id = ?1', [userId]);
     }
   }
+  if (tables.has('task33_idempotency_records')) {
+    // Keep the original claim to reject offline replays after category erasure.
+    await runSql(db, "UPDATE task33_idempotency_records SET response_json = '{}' WHERE scope = 'task36_clipboard_create' AND owner_key = ?1", [userId]);
+  }
   return { shares_revoked: shareCount, room_messages_deleted: msgCount, clipboard_items_erased: clipboardCount, queued_r2_tasks: r2Tasks.length };
 }
 
@@ -2186,6 +2191,9 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
   }
   if (tables.has('task36_tombstones')) {
     await runSql(db, 'DELETE FROM task36_tombstones WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task33_idempotency_records')) {
+    await runSql(db, "DELETE FROM task33_idempotency_records WHERE scope = 'task36_clipboard_create' AND owner_key = ?1", [userId]);
   }
   if (tables.has('task25_release_preferences')) {
     await runSql(db, 'DELETE FROM task25_release_preferences WHERE user_id = ?1', [userId]);

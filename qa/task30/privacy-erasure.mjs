@@ -406,6 +406,14 @@ try {
   });
 
   await test("5. Files & Temporary immediate access revocation + R2 retry_pending -> retry -> completed + idempotency", async () => {
+    const legacyClipboardClaim = JSON.stringify({ item: { id: "clip_fixture_0001", content_text: "synthetic clipboard erasure fixture" } });
+    await db.prepare(`
+      INSERT INTO task33_idempotency_records (scope, owner_key, idempotency_key, payload_sha256, status_code, response_json, created_at, updated_at)
+      VALUES ('task36_clipboard_create', ?1, 'clip-claim-user-a', ?3, 201, ?2, ?4, ?4),
+             ('task33-test-unrelated', ?1, 'test-claim-user-a', ?3, 200, ?2, ?4, ?4),
+             ('task36_clipboard_create', ?5, 'clip-claim-user-b', ?3, 201, ?2, ?4, ?4)
+    `).bind(userA, legacyClipboardClaim, "a".repeat(64), new Date().toISOString(), userB).run();
+
     const idemp = "idem_files_temp_0001";
     const grant = await getStepupGrant(tokenA, "privacy_data_delete");
     const simRes = await apiCall("/api/privacy/v1/erasure/commit", {
@@ -423,6 +431,14 @@ try {
     assert.equal(simRes.body.request.status, "retry_pending");
     assert.ok(simRes.body.request.access_revoked_at);
     assert.ok(simRes.body.tasks.some((t) => t.status === "retry_pending"));
+    const claims = await db.prepare(
+      "SELECT scope, owner_key, response_json FROM task33_idempotency_records WHERE owner_key IN (?1, ?2) AND idempotency_key IN ('clip-claim-user-a', 'clip-claim-user-b', 'test-claim-user-a') ORDER BY idempotency_key",
+    ).bind(userA, userB).all();
+    assert.deepEqual(claims.results, [
+      { scope: "task36_clipboard_create", owner_key: userA, response_json: "{}" },
+      { scope: "task36_clipboard_create", owner_key: userB, response_json: legacyClipboardClaim },
+      { scope: "task33-test-unrelated", owner_key: userA, response_json: legacyClipboardClaim },
+    ]);
 
     // Verify immediate access revocation BEFORE retry completes!
     const s22 = await db.prepare("SELECT state FROM task22_shares WHERE id = 't22_share_a_0001'").first();
@@ -738,6 +754,10 @@ try {
     const userRowA = await db.prepare("SELECT deleted, password_hash FROM task12_users WHERE id = ?1").bind(userA).first();
     assert.equal(userRowA.deleted, 1);
     assert.equal(userRowA.password_hash, "");
+    const remainingClipboardClaim = await db.prepare(
+      "SELECT 1 FROM task33_idempotency_records WHERE scope = 'task36_clipboard_create' AND owner_key = ?1",
+    ).bind(userA).first();
+    assert.equal(remainingClipboardClaim, null);
     const oldSessionCheck = await apiCall("/api/privacy/v1/overview", { token: tokenA });
     assert.ok([401, 403].includes(oldSessionCheck.status), JSON.stringify(oldSessionCheck.body));
     const sessRowsA = await db.prepare("SELECT revoked FROM task12_sessions WHERE user_id = ?1").bind(userA).all();

@@ -508,6 +508,7 @@ export async function createClipboardItem(context, account, input, { idempotency
   };
 
   if (idempotencyKey) {
+    let createdItem;
     const result = await executeIdempotent({
       db,
       scope: "task36_clipboard_create",
@@ -522,9 +523,18 @@ export async function createClipboardItem(context, account, input, { idempotency
       },
       createError: (msg, status, code, retryable) => new Task36ClipboardError(msg, status, code, retryable),
       statusCode: 201,
-      run: performCreate,
+      run: async () => {
+        const created = await performCreate();
+        createdItem = created.item;
+        return { item: { id: createdItem.id }, deduplicated: created.deduplicated };
+      },
     });
-    return { ...result.body, idempotent_replay: result.replayed };
+    const itemId = result.body.item?.id;
+    if (!itemId) {
+      throw new Task36ClipboardError("剪贴板记录不存在、已撤回或已过期", 404, "clipboard_item_not_found");
+    }
+    const item = createdItem ?? (await getClipboardItemDetail(context, account, itemId)).item;
+    return { item, deduplicated: Boolean(result.body.deduplicated), idempotent_replay: result.replayed };
   }
   return await performCreate();
 }
