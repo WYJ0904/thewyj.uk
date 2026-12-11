@@ -11,7 +11,11 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.PersistableBundle
 import android.provider.MediaStore
+import android.security.NetworkSecurityPolicy
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -19,12 +23,14 @@ import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.printToString
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -42,6 +48,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import uk.thewyj.app.MainActivity
 import uk.thewyj.app.core.auth.AccountSnapshot
+import uk.thewyj.app.core.network.ApiCall
 import uk.thewyj.app.core.web.NavigationDecision
 import uk.thewyj.app.core.web.WebRoutePolicy
 import uk.thewyj.app.ui.AppViewModel
@@ -62,7 +69,7 @@ import java.util.concurrent.Executors
 @RunWith(AndroidJUnit4::class)
 class CloudClipboardInstrumentedTest {
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createEmptyComposeRule()
 
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
@@ -82,6 +89,7 @@ class CloudClipboardInstrumentedTest {
     private val fixtureFiles = mutableListOf<File>()
     private val savedImageName = "${account.id}.png"
     private var peer: ClipboardPeer? = null
+    private var screen: ActivityScenario<ComponentActivity>? = null
 
     @After fun cleanFixtures() {
         peer?.close()
@@ -94,6 +102,7 @@ class CloudClipboardInstrumentedTest {
                 clipboard.clearPrimaryClip()
             }
         }
+        screen?.close()
     }
 
     @Test fun foregroundReadReceiveCopyAndSensitiveProtection() {
@@ -149,20 +158,30 @@ class CloudClipboardInstrumentedTest {
             Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
         )
-        val shares = mutableListOf<PendingSharePayload>()
         for (intent in intents) {
             intent.setPackage(context.packageName)
             val receiver = context.packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
             assertEquals(MainActivity::class.java.name, receiver?.activityInfo?.name)
-            ActivityScenario.launch<MainActivity>(intent.setClass(context, MainActivity::class.java)).use { scenario ->
-                scenario.onActivity { activity ->
-                    val model = ViewModelProvider(activity)[AppViewModel::class.java]
-                    shares += model.pendingShares.value.single()
-                    assertEquals(1, model.openClipboardRequest.value)
-                }
-            }
+            intent.setClass(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        pendingShares.value = shares
+        // Exercise a cold delivery and the singleTask activity's subsequent onNewIntent deliveries.
+        val shareActivity = instrumentation.startActivitySync(intents.first()) as MainActivity
+        try {
+            lateinit var model: AppViewModel
+            instrumentation.runOnMainSync {
+                model = ViewModelProvider(shareActivity)[AppViewModel::class.java]
+            }
+            assertEquals(text, model.pendingShares.value.single().text)
+            intents.drop(1).forEachIndexed { index, intent ->
+                context.startActivity(intent)
+                composeRule.waitUntil(10_000) { model.pendingShares.value.size == index + 2 }
+            }
+            assertEquals(intents.size, model.openClipboardRequest.value)
+            pendingShares.value = model.pendingShares.value.reversed()
+        } finally {
+            instrumentation.runOnMainSync(shareActivity::finish)
+            instrumentation.waitForIdleSync()
+        }
         val server = openScreen()
         scrollTo("收到系统分享 · 请确认后再同步").assertIsDisplayed()
         scrollTo(text).assertIsDisplayed()
@@ -254,17 +273,26 @@ class CloudClipboardInstrumentedTest {
 
     private fun openScreen(): ClipboardPeer {
         val server = ClipboardPeer().also { peer = it }
+        assertTrue(NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("127.0.0.1"))
         val api = CloudClipboardApiClient(baseUrl = server.baseUrl, tokenProvider = { TEST_SESSION })
-        composeRule.setContent {
-            CloudClipboardScreen(
-                account = account,
-                pendingShares = pendingShares.value,
-                syncPulse = syncPulse.value,
-                onDismissShare = { id -> pendingShares.value = pendingShares.value.filterNot { it.id == id } },
-                onNotify = { notices.add(it) },
-                onBack = {},
-                apiClient = api,
-            )
+        val capsProbe = api.fetchCapabilities()
+        assertTrue("Loopback capabilities probe: $capsProbe", capsProbe is ApiCall.Success)
+        val listProbe = api.listItems()
+        assertTrue("Loopback list probe: $listProbe", listProbe is ApiCall.Success)
+        screen = ActivityScenario.launch(ComponentActivity::class.java).also { scenario ->
+            scenario.onActivity { activity ->
+                activity.setContent {
+                    CloudClipboardScreen(
+                        account = account,
+                        pendingShares = pendingShares.value,
+                        syncPulse = syncPulse.value,
+                        onDismissShare = { id -> pendingShares.value = pendingShares.value.filterNot { it.id == id } },
+                        onNotify = { notices.add(it) },
+                        onBack = {},
+                        apiClient = api,
+                    )
+                }
+            }
         }
         waitForText("已同步 · 1 台授权设备")
         return server
@@ -276,7 +304,11 @@ class CloudClipboardInstrumentedTest {
     }
 
     private fun waitForText(text: String) {
-        composeRule.waitUntil(10_000) { composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        try {
+            composeRule.waitUntil(10_000) { composeRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        } catch (error: ComposeTimeoutException) {
+            throw AssertionError("Missing text '$text'. ${composeRule.onRoot().printToString(maxDepth = 4)}", error)
+        }
     }
 
     private fun installSystemClip(text: String, sensitive: Boolean = false) {
