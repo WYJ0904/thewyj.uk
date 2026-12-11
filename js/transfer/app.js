@@ -1,11 +1,11 @@
-import { randomId } from "../core/capabilities.js?release=20261208-aeris-clipboard36";
-import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261208-aeris-clipboard36";
-import { getSafeStorage } from "../core/storage.js?release=20261208-aeris-clipboard36";
-import { withInteractionFeedback } from "../core/perf.js?release=20261208-aeris-clipboard36";
-import { createTransferUpdateScheduler } from "./updates.js?release=20261208-aeris-clipboard36";
-import { putPartWithRecovery } from "./upload-part.js?release=20261208-aeris-clipboard36";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261208-aeris-clipboard36";
-import { attachFileDropFeedback } from "../core/motion.js?release=20261208-aeris-clipboard36";
+import { randomId } from "../core/capabilities.js?release=20261211-aeris-clipboard36-final";
+import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261211-aeris-clipboard36-final";
+import { getSafeStorage } from "../core/storage.js?release=20261211-aeris-clipboard36-final";
+import { withInteractionFeedback } from "../core/perf.js?release=20261211-aeris-clipboard36-final";
+import { createTransferUpdateScheduler } from "./updates.js?release=20261211-aeris-clipboard36-final";
+import { putPartWithRecovery } from "./upload-part.js?release=20261211-aeris-clipboard36-final";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261211-aeris-clipboard36-final";
+import { attachFileDropFeedback } from "../core/motion.js?release=20261211-aeris-clipboard36-final";
 
 const QUEUE_STORAGE_KEY = "wyjTransferQueue:v1";
 const GUEST_ID_KEY = "wyjTransferGuest:v1";

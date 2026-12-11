@@ -508,6 +508,7 @@ export async function createClipboardItem(context, account, input, { idempotency
   };
 
   if (idempotencyKey) {
+    let createdItem;
     const result = await executeIdempotent({
       db,
       scope: "task36_clipboard_create",
@@ -522,9 +523,18 @@ export async function createClipboardItem(context, account, input, { idempotency
       },
       createError: (msg, status, code, retryable) => new Task36ClipboardError(msg, status, code, retryable),
       statusCode: 201,
-      run: performCreate,
+      run: async () => {
+        const created = await performCreate();
+        createdItem = created.item;
+        return { item: { id: createdItem.id }, deduplicated: created.deduplicated };
+      },
     });
-    return { ...result.body, idempotent_replay: result.replayed };
+    const itemId = result.body.item?.id;
+    if (!itemId) {
+      throw new Task36ClipboardError("剪贴板记录不存在、已撤回或已过期", 404, "clipboard_item_not_found");
+    }
+    const item = createdItem ?? (await getClipboardItemDetail(context, account, itemId)).item;
+    return { item, deduplicated: Boolean(result.body.deduplicated), idempotent_replay: result.replayed };
   }
   return await performCreate();
 }
@@ -689,6 +699,7 @@ export async function acknowledgeClipboardReceipts(context, account, input) {
   const ids = [...new Set(rawIds.map((v) => cleanClipboardId(v)))];
   const nowStr = isoNow();
   let updated = 0;
+  let receipt;
 
   for (const id of ids) {
     const row = await firstRow(
@@ -701,13 +712,14 @@ export async function acknowledgeClipboardReceipts(context, account, input) {
     // or copied_at if user explicitly copied it on a receiving device.
     if (event === "received" && row.source_device_id === device.device_key) continue;
     if (event === "copied") {
-      await runSql(
+      const saved = await firstRow(
         db,
         `INSERT INTO task36_clipboard_receipts (item_id, user_id, device_id, device_label, platform, received_at, copied_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)
          ON CONFLICT(item_id, device_id) DO UPDATE SET
            device_label = excluded.device_label,
-           copied_at = excluded.copied_at`,
+           copied_at = excluded.copied_at
+         RETURNING device_id, device_label, platform, received_at, copied_at`,
         [id, account.id, device.device_key, device.device_label, device.platform, nowStr],
       );
       await runSql(
@@ -718,6 +730,7 @@ export async function acknowledgeClipboardReceipts(context, account, input) {
         [nowStr, id, account.id],
       );
       updated += 1;
+      if (ids.length === 1) receipt = saved;
     } else {
       const ins = await runSql(
         db,
@@ -738,7 +751,12 @@ export async function acknowledgeClipboardReceipts(context, account, input) {
       updated += 1;
     }
   }
-  return { ok: true, updated, device_key: device.device_key };
+  return {
+    ok: true,
+    updated,
+    device_key: device.device_key,
+    ...(receipt ? { receipt } : {}),
+  };
 }
 
 export async function toggleFavoriteClipboardItem(context, account, itemId, input) {

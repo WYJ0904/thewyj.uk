@@ -10,10 +10,14 @@ import { onRequest } from "../../functions/api/[[path]].js";
 import { onRequest as statusOnRequest } from "../../functions/api/status.js";
 import { hashSecret, sessionStorageKey } from "../../functions/_lib/task12-crypto.mjs";
 import { task20DeviceDigest } from "../../functions/_lib/task20-crypto.mjs";
+import { isAllowedPagesFile } from "../../scripts/stage_pages_deploy.mjs";
 
 const ROOT = process.cwd();
-const EVIDENCE_DIR = path.join(ROOT, "docs", "task36", "evidence");
-const REPORT_PATH = path.join(ROOT, "docs", "task36", "browser-acceptance.json");
+const SCRATCH_ROOT = path.join(ROOT, ".wrangler");
+await fsp.mkdir(SCRATCH_ROOT, { recursive: true });
+const EVIDENCE_DIR = await fsp.mkdtemp(path.join(SCRATCH_ROOT, "task36-browser-"));
+const REPORT_PATH = path.join(EVIDENCE_DIR, "browser-acceptance.json");
+const RECORD_VIDEO = process.env.TASK36_RECORD_VIDEO === "1";
 const PNG_1X1_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const MIME = Object.freeze({
   ".html": "text/html; charset=utf-8",
@@ -128,9 +132,6 @@ async function seedDatabase(db) {
   return { androidAccessTok };
 }
 
-await fsp.rm(EVIDENCE_DIR, { recursive: true, force: true });
-await fsp.mkdir(EVIDENCE_DIR, { recursive: true });
-
 const mf = new Miniflare({
   modules: true,
   script: "export default { fetch() { return new Response('ok'); } };",
@@ -169,6 +170,8 @@ const env = {
 
 let server;
 let browser;
+let frameDir;
+let acceptance;
 
 try {
   server = http.createServer(async (req, res) => {
@@ -207,8 +210,10 @@ try {
       if (relPath === "/" || (!path.extname(relPath) && !relPath.startsWith("/assets/"))) {
         relPath = "/index.html";
       }
-      const absPath = path.join(ROOT, relPath.replace(/^\/+/, ""));
-      if (!absPath.startsWith(ROOT) || !fs.existsSync(absPath) || fs.statSync(absPath).isDirectory()) {
+      const relative = relPath.replace(/^\/+/, "");
+      const absPath = path.join(ROOT, relative);
+      if (relative.startsWith("functions/") || !isAllowedPagesFile(relative)
+          || !fs.existsSync(absPath) || !fs.lstatSync(absPath).isFile()) {
         res.writeHead(404);
         res.end("Not Found");
         return;
@@ -282,26 +287,86 @@ try {
   });
 
   const cdp = await context.newCDPSession(page);
-  const frameDir = path.join(ROOT, ".wrangler", "t36-frames");
-  await fsp.rm(frameDir, { recursive: true, force: true });
-  await fsp.mkdir(frameDir, { recursive: true });
   let frameSeq = 0;
-  cdp.on("Page.screencastFrame", async (ev) => {
-    try {
-      const idx = ++frameSeq;
-      if (idx <= 280) {
-        await fsp.writeFile(path.join(frameDir, `frame_${String(idx).padStart(4, "0")}.png`), Buffer.from(ev.data, "base64"));
-      }
-      await cdp.send("Page.screencastFrameAck", { sessionId: ev.sessionId });
-    } catch (_) {}
-  });
-  await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 2, maxWidth: 1280, maxHeight: 800 });
+  if (RECORD_VIDEO) {
+    frameDir = path.join(EVIDENCE_DIR, "frames");
+    await fsp.mkdir(frameDir);
+    cdp.on("Page.screencastFrame", async (event) => {
+      try {
+        const index = ++frameSeq;
+        if (index <= 280) {
+          const capture = path.join(frameDir, `frame_${String(index).padStart(4, "0")}.png`);
+          await fsp.writeFile(capture, Buffer.from(event.data, "base64"));
+        }
+        await cdp.send("Page.screencastFrameAck", { sessionId: event.sessionId });
+      } catch (_) {}
+    });
+    await cdp.send("Page.startScreencast", { format: "png", everyNthFrame: 2, maxWidth: 1280, maxHeight: 800 });
+  }
 
-  const acceptance = {
+  async function beginInteractionTiming(selector, milestones, { traceClipboard = false } = {}) {
+    await page.evaluate(({ selector, milestones, traceClipboard }) => {
+      window.__task36Timing = null;
+      function onClick(event) {
+        if (!event.isTrusted || !event.target.closest(selector)) return;
+        document.removeEventListener("click", onClick, true);
+        const marks = window.__task36Timing = {
+          input: event.timeStamp,
+          dispatch: performance.now(),
+        };
+        if (traceClipboard) {
+          const clipboard = navigator.clipboard;
+          const original = clipboard.writeText;
+          clipboard.writeText = (value) => {
+            marks.clipboardStart = performance.now();
+            clipboard.writeText = original;
+            return original.call(clipboard, value).then((result) => {
+              marks.clipboardDone = performance.now();
+              return result;
+            });
+          };
+        }
+        const observer = new MutationObserver(sample);
+        function sample() {
+          for (const [name, target] of Object.entries(milestones)) {
+            if (marks[name] !== undefined || !document.querySelector(target)) continue;
+            marks[name] = performance.now();
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              marks[`${name}AfterFrame`] = performance.now();
+            }));
+          }
+          if (Object.keys(milestones).every((name) => marks[name] !== undefined)) observer.disconnect();
+        }
+        observer.observe(document.body, { attributes: true, childList: true, subtree: true });
+        sample();
+      }
+      document.addEventListener("click", onClick, true);
+    }, { selector, milestones, traceClipboard });
+  }
+
+  async function measureTiming(afterFrame) {
+    await page.waitForFunction((key) => window.__task36Timing?.[key] !== undefined, afterFrame, { timeout: 10_000 });
+    return page.evaluate(() => {
+      const { input, ...marks } = window.__task36Timing;
+      const round = (ms) => Math.round(ms * 10) / 10;
+      const network = performance.getEntriesByType("resource").flatMap((entry) => {
+        const pathname = new URL(entry.name).pathname;
+        if (entry.startTime < input || (!pathname.startsWith("/api/clipboard/") && pathname !== "/js/clipboard/app.js")) return [];
+        return [{ pathname, startedMs: round(entry.startTime - input), durationMs: round(entry.duration) }];
+      });
+      return {
+        msFromInput: Object.fromEntries(Object.entries(marks).map(([name, value]) => [name, round(value - input)])),
+        network,
+      };
+    });
+  }
+
+  acceptance = {
     checks: [],
     metrics: {},
     viewports: [],
     videoFrames: 0,
+    visualChecks: {},
   };
 
   // 1. Guest /clipboard guard
@@ -328,16 +393,30 @@ try {
   signedIn = true;
   await dismissSiteNoticeIfShown();
 
-  const tOpen0 = Date.now();
-  await page.click('#v3Sidebar [data-v3-nav="clipboard"]');
-  await page.waitForSelector("#clipboardPage:not(.hidden)", { timeout: 10_000 });
+  const clipboardNav = '#v3Sidebar [data-v3-nav="clipboard"]';
+  await beginInteractionTiming(clipboardNav, {
+    shell: "#clipboardPage:not(.hidden)",
+    synced: '#clipboardPage:not(.hidden) #clipboardStatusPill[data-tone="success"]',
+  });
+  const capabilitiesResponse = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === "/api/clipboard/capabilities", { timeout: 10_000 });
+  const tOpen0 = performance.now();
+  await page.click(clipboardNav);
   await page.waitForSelector("#clipboardEmptyState:not(.hidden)", { timeout: 10_000 });
-  acceptance.metrics.openMs = Date.now() - tOpen0;
+  acceptance.metrics.openCold = await measureTiming("syncedAfterFrame");
+  acceptance.metrics.openCold.playwrightMs = Math.round(performance.now() - tOpen0);
+  const capabilities = await capabilitiesResponse;
+  assert.equal(capabilities.status(), 200);
+  await capabilities.finished();
+  await page.waitForFunction(() => performance.getEntriesByType("resource").some((entry) =>
+    new URL(entry.name).pathname === "/api/clipboard/capabilities"));
+  acceptance.metrics.openCold.network = (await measureTiming("syncedAfterFrame")).network;
   await page.screenshot({ path: path.join(EVIDENCE_DIR, "desktop-1440-empty-light.png") });
   acceptance.checks.push("login_open_clipboard_empty_state");
 
-  // 3. Simulated Android App -> Web sync (Text + Link + Private R2 Image)
-  const tSync0 = Date.now();
+  // 3. Simulated Android App -> Web sync (Small Text Foreground Sync + Text/R2 Image Scenario)
+  await dismissSiteNoticeIfShown();
+  const tTextSync0 = Date.now();
   const androidText = await androidApi("POST", "/api/clipboard/items", {
     item_type: "text",
     content_text: "来自 Pixel 的第一行\n第二行日本語テスト & English Sync",
@@ -346,7 +425,11 @@ try {
     source_app: "android_app",
   }, { "X-Idempotency-Key": "and_op_text_1" });
   assert.equal(androidText.status, 201);
+  await page.click("#clipboardRefreshBtn");
+  await page.waitForFunction(() => [...document.querySelectorAll("#clipboardHistoryList .clip-list-row")].some((el) => el.textContent.includes("来自 Pixel 的第一行")), undefined, { timeout: 10_000 });
+  acceptance.metrics.androidToWebTextSyncMs = Date.now() - tTextSync0;
 
+  const tImgSync0 = Date.now();
   const pngBuf = Buffer.from(PNG_1X1_B64, "base64");
   const imgInit = await androidApi("POST", "/api/clipboard/images/init", {
     file_name: "pixel-capture.png",
@@ -376,10 +459,10 @@ try {
   }, { "X-Idempotency-Key": "and_op_img_1" });
   assert.equal(androidImg.status, 201);
 
-  await dismissSiteNoticeIfShown();
   await page.click("#clipboardRefreshBtn");
-  await page.waitForFunction(() => [...document.querySelectorAll("#clipboardHistoryList .clip-list-row")].some((el) => el.textContent.includes("来自 Pixel 的第一行")), undefined, { timeout: 10_000 });
-  acceptance.metrics.androidToWebSyncMs = Date.now() - tSync0;
+  await page.waitForFunction(() => [...document.querySelectorAll("#clipboardHistoryList .clip-list-row")].some((el) => el.textContent.includes("pixel-capture.png")), undefined, { timeout: 10_000 });
+  acceptance.metrics.androidToWebImageScenarioMs = Date.now() - tImgSync0;
+  acceptance.metrics.androidToWebSyncMs = acceptance.metrics.androidToWebTextSyncMs;
 
   // Verify Android image renders in Web detail via private Task28 authorize
   await page.locator('#clipboardHistoryList .clip-list-row', { hasText: "pixel-capture.png" }).click();
@@ -393,21 +476,63 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll("#clipboardHistoryList .clip-list-row")].some((el) => el.textContent.includes("AerisLongWord_")), undefined, { timeout: 10_000 });
 
   // Web PNG upload
-  const tmpPng = path.join(ROOT, ".wrangler", "t36-web-upload.png");
-  await fsp.mkdir(path.dirname(tmpPng), { recursive: true });
-  await fsp.writeFile(tmpPng, pngBuf);
-  await page.setInputFiles("#clipboardImageInput", tmpPng);
+  await page.setInputFiles("#clipboardImageInput", { name: "t36-web-upload.png", mimeType: "image/png", buffer: pngBuf });
   await page.waitForSelector("#clipboardComposerAttachment:not(.hidden)", { timeout: 5_000 });
   await page.click("#clipboardSendBtn");
   await page.waitForFunction(() => [...document.querySelectorAll("#clipboardHistoryList .clip-list-row")].some((el) => el.textContent.includes("t36-web-upload.png")), undefined, { timeout: 10_000 });
-  await fsp.rm(tmpPng, { force: true });
 
-  // Select Android text item & copy -> measure copyMs -> check Android sees copied receipt
+  // Observe native clipboard completion, local feedback, and the cloud receipt separately.
+  const copySelector = "#clipboardDetailCopyBtn";
   await page.locator('#clipboardHistoryList .clip-list-row', { hasText: "来自 Pixel 的第一行" }).click();
-  const tCopy0 = Date.now();
-  await page.click("#clipboardDetailCopyBtn");
+  await beginInteractionTiming(copySelector, {
+    localFeedback: '#clipboardDetailCopyBtn[data-feedback-state="success"]',
+  }, { traceClipboard: true });
+  const receiptResponse = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === `/api/clipboard/items/${androidText.json.item.id}/receipt`, { timeout: 8_000 });
+  const tCopy0 = performance.now();
+  await page.click(copySelector);
+  acceptance.metrics.copy = await measureTiming("localFeedbackAfterFrame");
+  acceptance.metrics.copy.playwrightMs = Math.round(performance.now() - tCopy0);
+  acceptance.metrics.copy.inPageMs = await page.evaluate(() => {
+    const value = document.getElementById("clipboardDetailCopyBtn").dataset.lastCopyPerfMs;
+    return value === undefined ? null : Number(value);
+  });
+  const copyPath = acceptance.metrics.copy.msFromInput;
+  assert.ok(copyPath.clipboardStart >= copyPath.dispatch && copyPath.clipboardDone >= copyPath.clipboardStart, "native clipboard completion must be measured");
+  assert.ok(copyPath.localFeedback >= copyPath.clipboardDone, "local success must follow the system write");
+  assert.equal(await page.evaluate(async () => (await navigator.clipboard.readText()).replaceAll("\r\n", "\n")), "来自 Pixel 的第一行\n第二行日本語テスト & English Sync");
+  const receipt = await receiptResponse;
+  assert.equal(receipt.status(), 200);
+  assert.equal((await receipt.json()).updated, 1);
   await page.waitForFunction(() => document.querySelector("#clipboardDetailMetaGrid")?.textContent?.includes("已复制"), undefined, { timeout: 8_000 });
-  acceptance.metrics.copyMs = Date.now() - tCopy0;
+  const receiptTiming = await measureTiming("localFeedbackAfterFrame");
+  acceptance.metrics.copy.network = receiptTiming.network;
+  acceptance.metrics.copy.receiptPlaywrightMs = Math.round(performance.now() - tCopy0);
+
+  // Independently prove local feedback and the OS clipboard while the copied receipt is held.
+  const ownTextRow = page.locator('#clipboardHistoryList .clip-list-row', { hasText: "AerisLongWord_" });
+  await ownTextRow.click();
+  const webClipId = await ownTextRow.getAttribute("data-clip-id");
+  const webReceiptUrl = `**/api/clipboard/items/${webClipId}/receipt`;
+  let releaseReceipt;
+  const receiptGate = new Promise((resolve) => { releaseReceipt = resolve; });
+  await page.route(webReceiptUrl, async (route) => {
+    await receiptGate;
+    await route.continue();
+  }, { times: 1 });
+  const heldReceiptResponse = page.waitForResponse((response) =>
+    new URL(response.url()).pathname === `/api/clipboard/items/${webClipId}/receipt`, { timeout: 8_000 });
+  try {
+    await page.click(copySelector);
+    await page.waitForSelector('#clipboardDetailCopyBtn[data-feedback-state="success"]', { timeout: 4_000 });
+    assert.equal(await page.evaluate(async () => (await navigator.clipboard.readText()).replaceAll("\r\n", "\n")), webLongLine);
+    assert.doesNotMatch(await page.locator("#clipboardDetailMetaGrid").textContent(), /已复制/);
+  } finally {
+    releaseReceipt();
+  }
+  assert.equal((await heldReceiptResponse).status(), 200);
+  await page.waitForFunction(() => document.querySelector("#clipboardDetailMetaGrid")?.textContent?.includes("已复制"));
+  acceptance.checks.push("system_copy_feedback_while_cloud_receipt_is_held");
 
   // Android polls back Web's sent items & image bytes
   const androidAfterWeb = await androidApi("GET", "/api/clipboard/items?limit=20");
@@ -519,28 +644,109 @@ try {
       window.scrollTo(0, 0);
     }, vp.theme);
     await page.waitForTimeout(80);
-    const geom = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-      headerActionsVisible: (document.querySelector(".clip-header-actions")?.getBoundingClientRect()?.width ?? 0) > 0,
-    }));
+    const geom = await page.evaluate(() => {
+      const actions = document.querySelector(".clip-header-actions").getBoundingClientRect();
+      const sizes = ["clipboardReadSystemBtn", "clipboardDevicesBtn", "clipboardSendBtn"].map((id) =>
+        document.getElementById(id).getBoundingClientRect().height);
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        headerActionsVisible: actions.width > 0 && actions.left >= 0 && actions.right <= window.innerWidth + 1,
+        minPrimaryTargetHeight: Math.min(...sizes),
+        independentDesktopScroll: [".clip-master-pane", ".clip-detail-pane"].every((selector) => {
+          const pane = document.querySelector(selector);
+          const style = getComputedStyle(pane);
+          return style.overflowY === "auto" && style.maxHeight !== "none";
+        }),
+      };
+    });
     assert.ok(geom.scrollWidth <= geom.innerWidth + 1, `${vp.label} overflow: ${JSON.stringify(geom)}`);
+    assert.ok(geom.headerActionsVisible, `${vp.label} header actions are horizontally clipped`);
+    if (vp.width <= 600) assert.ok(geom.minPrimaryTargetHeight >= 44, `${vp.label} primary touch target under 44px`);
+    if (vp.width > 900) assert.ok(geom.independentDesktopScroll, `${vp.label} separate-scroll layout lost`);
+    if (vp.label === "desktop-1440-dark") {
+      const surfaces = await page.evaluate(() => {
+        const sample = document.createElement("div");
+        sample.style.backgroundColor = "var(--ds-surface-raised)";
+        document.body.append(sample);
+        const themeSurface = getComputedStyle(sample).backgroundColor;
+        sample.remove();
+        return {
+          themeSurface,
+          clipboardSurfaces: [".clip-composer", ".clip-master-pane", ".clip-detail-pane"].map((selector) =>
+            getComputedStyle(document.querySelector(selector)).backgroundColor),
+        };
+      });
+      assert.deepEqual(surfaces.clipboardSurfaces, Array(3).fill(surfaces.themeSurface), "clipboard surfaces must follow dark theme");
+      acceptance.visualChecks.darkSurfaces = surfaces;
+    }
     acceptance.viewports.push({ ...vp, ...geom });
     if (["desktop-1440", "desktop-1440-dark", "tablet-768", "mobile-390", "mobile-390-dark", "mobile-320"].includes(vp.label)) {
       await page.screenshot({ path: path.join(EVIDENCE_DIR, `${vp.label}-clipboard.png`) });
     }
     if (vp.label === "mobile-390") {
-      // Test mobile list -> detail transition and back button
-      await page.locator('#clipboardHistoryList .clip-list-row').first().click();
+      // Drive the responsive drilldown through Chromium's touch input.
+      const touch = async (locator) => {
+        await locator.scrollIntoViewIfNeeded();
+        const bounds = await locator.boundingBox();
+        assert.ok(bounds);
+        const { x, y } = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      };
+      const firstRow = page.locator('#clipboardHistoryList .clip-list-row').first();
+      const firstRowId = await firstRow.getAttribute("data-clip-id");
+      await touch(firstRow);
       await page.waitForFunction(() => document.getElementById("clipboardWorkspace")?.dataset.mobileDetail === "open");
+      const back = page.locator("#clipboardDetailBackMobileBtn");
+      assert.ok((await back.boundingBox()).height >= 44, "detail back touch target under 44px");
       await page.screenshot({ path: path.join(EVIDENCE_DIR, "mobile-390-detail.png") });
-      await page.click("#clipboardDetailBackMobileBtn");
+      await touch(back);
       await page.waitForFunction(() => document.getElementById("clipboardWorkspace")?.dataset.mobileDetail === "closed");
+      acceptance.visualChecks.touchListDetailReturn = true;
+      acceptance.visualChecks.focusRestored = await page.evaluate((id) => document.activeElement?.dataset.clipId === id, firstRowId);
     }
   }
   await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
   await page.setViewportSize({ width: 1440, height: 900 });
+  // Measure warm cached panel open (switch to tools briefly, then back to clipboard)
+  await page.click('#v3Sidebar [data-v3-nav="tools"]');
+  await page.waitForSelector("#toolsPanel:not(.hidden)", { timeout: 5_000 });
+  await beginInteractionTiming(clipboardNav, {
+    cachedRows: "#clipboardPage:not(.hidden) #clipboardHistoryList .clip-list-row",
+  });
+  const tWarmOpen0 = performance.now();
+  await page.click(clipboardNav);
+  acceptance.metrics.openCached = await measureTiming("cachedRowsAfterFrame");
+  acceptance.metrics.openCached.playwrightMs = Math.round(performance.now() - tWarmOpen0);
+  acceptance.metrics.openCached.inPageMs = await page.evaluate(() => {
+    const value = document.getElementById("clipboardPage").dataset.lastOpenCachedPerfMs;
+    return value === undefined ? null : Number(value);
+  });
   acceptance.checks.push("multi_viewport_light_dark_and_mobile_drilldown");
+
+  // The reduced-motion route uses the existing fade, with no translating frames.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.click('#v3Sidebar [data-v3-nav="tools"]');
+  await page.waitForSelector("#toolsPanel:not(.hidden)");
+  await page.evaluate(() => {
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest('#v3Sidebar [data-v3-nav="clipboard"]')) return;
+      queueMicrotask(() => {
+        const [entrance] = document.getElementById("clipboardPage").getAnimations();
+        window.__task36ReducedEntrance = entrance ? {
+          frames: entrance.effect.getKeyframes(),
+          duration: entrance.effect.getTiming().duration,
+        } : null;
+      });
+    }, { once: true });
+  });
+  await page.click(clipboardNav);
+  const reducedEntrance = await page.evaluate(() => window.__task36ReducedEntrance);
+  assert.equal(reducedEntrance?.duration, 90);
+  assert.ok(reducedEntrance.frames.every((frame) => !frame.transform));
+  acceptance.visualChecks.reducedMotionFadeMs = reducedEntrance.duration;
+  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   // 9. Logout wipes clipboard localStorage cache & t36userb sees 0 items from t36usera
   await page.click("#accountMenu > summary");
@@ -563,19 +769,20 @@ try {
   await page.waitForSelector("#clipboardEmptyState:not(.hidden)", { timeout: 10_000 });
   acceptance.checks.push("logout_cache_wipe_and_cross_account_isolation");
 
-  await cdp.send("Page.stopScreencast");
-  acceptance.videoFrames = frameSeq;
-  const ffmpeg = resolveFfmpeg();
-  if (ffmpeg && frameSeq >= 5) {
-    execFileSync(ffmpeg, [
-      "-y", "-framerate", "8",
-      "-i", path.join(frameDir, "frame_%04d.png"),
-      "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
-      path.join(EVIDENCE_DIR, "clipboard-flow.mp4"),
-    ], { stdio: "ignore", windowsHide: true });
-    acceptance.videoGenerated = true;
+  if (RECORD_VIDEO) {
+    await cdp.send("Page.stopScreencast");
+    const ffmpeg = resolveFfmpeg();
+    if (ffmpeg && frameSeq >= 5) {
+      execFileSync(ffmpeg, [
+        "-y", "-framerate", "8",
+        "-i", path.join(frameDir, "frame_%04d.png"),
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+        path.join(EVIDENCE_DIR, "clipboard-flow.mp4"),
+      ], { stdio: "ignore", windowsHide: true });
+      acceptance.videoGenerated = true;
+    }
   }
-  await fsp.rm(frameDir, { recursive: true, force: true });
+  acceptance.videoFrames = frameSeq;
 
   const unexpectedHttpErrors = httpErrors.filter((item) => {
     const isGuest401 = item.status === 401 && !item.signedIn && (item.url.endsWith("/api/auth/session") || item.url.endsWith("/api/health"));
@@ -591,9 +798,15 @@ try {
   assert.deepEqual(pageErrors, [], `unexpected page errors: ${JSON.stringify(pageErrors)}`);
 
   await fsp.writeFile(REPORT_PATH, JSON.stringify({ status: "PASS", ...acceptance }, null, 2) + "\n");
-  console.log(`Task36 Cloud Clipboard Browser E2E PASSED (${acceptance.checks.length} checks, ${acceptance.viewports.length} viewports, ${frameSeq} screencast frames).`);
+  console.log(`Task36 Cloud Clipboard Browser E2E PASSED (${acceptance.checks.length} checks, ${acceptance.viewports.length} viewports).`);
+  console.log(REPORT_PATH);
+} catch (error) {
+  await fsp.writeFile(REPORT_PATH, JSON.stringify({ status: "FAIL", ...acceptance, error: String(error) }, null, 2) + "\n");
+  console.error(REPORT_PATH);
+  throw error;
 } finally {
   if (browser) await browser.close().catch(() => {});
+  if (frameDir) await fsp.rm(frameDir, { recursive: true, force: true });
   if (server) await new Promise((r) => server.close(r));
   await mf.dispose().catch(() => {});
 }

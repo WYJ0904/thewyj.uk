@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261208-aeris-clipboard36";
+import { fetchWithTimeout } from "./api.js?release=20261211-aeris-clipboard36-final";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 

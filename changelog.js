@@ -1,6 +1,19 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.11.1",
+  "build": "2026-12-11-aeris-task36-finalization",
+  "date": "2026-12-11",
+  "title": "Aeris V6.3 — 云剪贴板同步体验改进",
+  "features": [],
+  "improvements": [
+    "确认写入本机剪贴板后立即显示复制成功，设备回执在后台更新。",
+    "打开云剪贴板时并行同步记录和设备。发送、收藏和删除直接更新相关记录，离线队列完成后自动刷新。"
+  ],
+  "fixes": [],
+  "security": []
+},
+{
   "version": "2026.12.08.1",
   "build": "2026-12-08-aeris-task36-cloud-clipboard",
   "date": "2026-12-08",

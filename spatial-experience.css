@@ -21693,7 +21693,7 @@ html .offline-draft-bar.hidden {
   padding: 14px;
   border-radius: var(--ds-radius-lg, 14px);
   border: 1px solid var(--ds-border, rgba(128, 128, 128, 0.2));
-  background: var(--ds-surface-elevated, var(--surface-card, #ffffff));
+  background: var(--ds-surface-raised);
   min-width: 0;
 }
 
@@ -21873,7 +21873,7 @@ html .offline-draft-bar.hidden {
   padding: 0 10px;
   border-radius: var(--ds-radius-sm, 8px);
   border: 1px solid var(--ds-border, rgba(128, 128, 128, 0.24));
-  background: var(--ds-surface-elevated, var(--surface-card, #ffffff));
+  background: var(--ds-surface-raised);
   color: var(--ds-text, inherit);
   font: inherit;
   font-size: 0.84375rem;
@@ -21889,7 +21889,7 @@ html .offline-draft-bar.hidden {
   padding: 0 11px;
   border-radius: var(--ds-radius-sm, 8px);
   border: 1px solid var(--ds-border, rgba(128, 128, 128, 0.24));
-  background: var(--ds-surface-elevated, var(--surface-card, #ffffff));
+  background: var(--ds-surface-raised);
   color: var(--ds-text, inherit);
   font: inherit;
   font-size: 0.875rem;
@@ -21908,7 +21908,7 @@ html .offline-draft-bar.hidden {
 .clip-detail-pane {
   border-radius: var(--ds-radius-lg, 14px);
   border: 1px solid var(--ds-border, rgba(128, 128, 128, 0.2));
-  background: var(--ds-surface-elevated, var(--surface-card, #ffffff));
+  background: var(--ds-surface-raised);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -22213,7 +22213,7 @@ html .offline-draft-bar.hidden {
 
 .clip-devices-panel {
   width: min(620px, 100%);
-  background: var(--ds-surface-elevated, var(--surface-card, #ffffff));
+  background: var(--ds-surface-raised);
 }
 
 .clip-devices-list {
@@ -22285,6 +22285,7 @@ html .offline-draft-bar.hidden {
 
   .clip-workspace[data-mobile-detail="open"] #clipboardDetailBackMobileBtn.clip-detail-back-btn {
     display: inline-flex;
+    min-height: 44px;
   }
 }
 
@@ -22325,6 +22326,18 @@ html .offline-draft-bar.hidden {
   .clip-list-row {
     transition: none;
   }
+}
+
+.clipboard-page .clip-detail-actions button[data-feedback-state="success"] {
+  background: var(--ds-success-soft);
+  border-color: var(--ds-success);
+  color: var(--ds-success);
+}
+
+.clipboard-page .clip-detail-actions button[data-feedback-state="error"] {
+  background: var(--ds-error-soft);
+  border-color: var(--ds-error);
+  color: var(--ds-error);
 }
 
 

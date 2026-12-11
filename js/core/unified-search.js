@@ -1,6 +1,6 @@
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261208-aeris-clipboard36";
+} from "./motion.js?release=20261211-aeris-clipboard36-final";
 
 const SCOPE_LABELS = Object.freeze({
   all: "全部",

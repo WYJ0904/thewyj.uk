@@ -156,8 +156,26 @@ try {
   assert.equal(create1.json.item.content_text, multilineUnicode);
   assert.equal(create1.json.item.sync_status, "synced_to_cloud");
 
-  // Idempotent replay does not create duplicate
-  const replay1 = await apiReq(env, "POST", "/api/clipboard/items", {
+  const storedCreate = db.prepare(
+    "SELECT response_json FROM task33_idempotency_records WHERE scope = 'task36_clipboard_create' AND owner_key = ?1 AND idempotency_key = ?2",
+  ).bind("t36-user-a", "op-t36-text-0001");
+  const expectedReplayRef = { item: { id: create1.json.item.id }, deduplicated: false };
+  assert.deepEqual(JSON.parse((await storedCreate.first()).response_json), expectedReplayRef);
+
+  const legacyCreate = JSON.stringify(create1.json);
+  await db.prepare(
+    "UPDATE task33_idempotency_records SET response_json = ?1 WHERE scope = 'task36_clipboard_create' AND owner_key = 't36-user-a' AND idempotency_key = 'op-t36-text-0001'",
+  ).bind(legacyCreate).run();
+  await db.prepare(`
+    INSERT INTO task33_idempotency_records
+    SELECT 'task33-test-unrelated', owner_key, idempotency_key, payload_sha256, resource_id,
+           status_code, response_json, created_at, updated_at
+    FROM task33_idempotency_records
+    WHERE scope = 'task36_clipboard_create' AND owner_key = 't36-user-a' AND idempotency_key = 'op-t36-text-0001'
+  `).run();
+
+  // Resume an active item using an existing, pre-migration idempotency row.
+  const replayCreate = () => apiReq(env, "POST", "/api/clipboard/items", {
     token: webTokenA,
     headers: { "X-Idempotency-Key": "op-t36-text-0001" },
     body: {
@@ -166,9 +184,31 @@ try {
       client_op_id: "op-t36-text-0001",
     },
   });
+  const beforeMigration = await replayCreate();
+  assert.equal(beforeMigration.status, 200);
+  assert.equal(beforeMigration.json.item.content_text, multilineUnicode);
+
+  const scrubMigration = await fs.readFile(path.join(MIGRATIONS_DIR, "0053_task36_minimize_idempotency_responses.sql"), "utf8");
+  await db.exec(scrubMigration.replace(/\r?\n/g, " "));
+  assert.deepEqual(JSON.parse((await storedCreate.first()).response_json), expectedReplayRef);
+  const unrelatedReplay = await db.prepare(
+    "SELECT response_json FROM task33_idempotency_records WHERE scope = 'task33-test-unrelated'",
+  ).first();
+  assert.equal(unrelatedReplay.response_json, legacyCreate);
+
+  const replay1 = await replayCreate();
   assert.equal(replay1.status, 200);
   assert.equal(replay1.json.idempotent_replay, true);
   assert.equal(replay1.json.item.id, create1.json.item.id);
+  assert.equal(replay1.json.item.content_text, multilineUnicode);
+
+  const conflictingReplay = await apiReq(env, "POST", "/api/clipboard/items", {
+    token: webTokenA,
+    headers: { "X-Idempotency-Key": "op-t36-text-0001" },
+    body: { item_type: "auto", content_text: "Synthetic conflict", client_op_id: "op-t36-text-0001" },
+  });
+  assert.equal(conflictingReplay.status, 409);
+  assert.equal(conflictingReplay.json.code, "idempotency_conflict");
 
   // Explicit second user copy at a later time with different client_op_id is NOT merged
   const create2 = await apiReq(env, "POST", "/api/clipboard/items", {
@@ -209,6 +249,7 @@ try {
   assert.equal(detailLink.json.item.sync_status, "delivered_to_device");
   assert.equal(detailLink.json.item.delivered_device_count, 1);
   assert.equal(detailLink.json.item.copied_device_count, 0);
+  const receivedAt = detailLink.json.item.receipts[0].received_at;
 
   const ackCopy = await apiReq(env, "POST", `/api/clipboard/items/${linkCreate.json.item.id}/receipt`, {
     token: webTokenA,
@@ -218,6 +259,16 @@ try {
   detailLink = await apiReq(env, "GET", `/api/clipboard/items/${linkCreate.json.item.id}`, { token: androidTokenA });
   assert.equal(detailLink.json.item.sync_status, "copied_on_target");
   assert.equal(detailLink.json.item.copied_device_count, 1);
+  assert.deepEqual(ackCopy.json.receipt, detailLink.json.item.receipts[0]);
+  assert.equal(ackCopy.json.receipt.received_at, receivedAt);
+
+  const foreignReceipt = await apiReq(env, "POST", `/api/clipboard/items/${linkCreate.json.item.id}/receipt`, {
+    token: webTokenB,
+    body: { event: "copied" },
+  });
+  assert.equal(foreignReceipt.status, 200);
+  assert.equal(foreignReceipt.json.updated, 0);
+  assert.equal(Object.hasOwn(foreignReceipt.json, "receipt"), false);
 
   // 5. Sensitive content blocking + masked storage + Task35 search exclusion
   const sensitiveBlocked = await apiReq(env, "POST", "/api/clipboard/items", {
@@ -401,6 +452,17 @@ try {
   assert.equal(cleanupRes.expired_cleaned, 1);
   const afterExpire = await apiReq(env, "GET", "/api/clipboard/items", { token: webTokenA });
   assert.equal(afterExpire.json.items.length, 0);
+  const expiredReplay = await replayCreate();
+  assert.equal(expiredReplay.status, 404);
+  assert.equal(expiredReplay.json.code, "clipboard_item_not_found");
+  assert.deepEqual(JSON.parse((await storedCreate.first()).response_json), expectedReplayRef);
+
+  await db.prepare(
+    "UPDATE task33_idempotency_records SET response_json = '{}' WHERE scope = 'task36_clipboard_create' AND owner_key = 't36-user-a' AND idempotency_key = 'op-t36-text-0001'",
+  ).run();
+  const erasedReplay = await replayCreate();
+  assert.equal(erasedReplay.status, 404);
+  assert.equal(erasedReplay.json.code, "clipboard_item_not_found");
 
   // Ensure sessionId was used cleanly
   assert.ok(imgSessionId);

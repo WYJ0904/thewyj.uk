@@ -1,4 +1,4 @@
-import { createSecurityCenter } from './js/account/security-center.js?release=20261208-aeris-clipboard36';
+import { createSecurityCenter } from './js/account/security-center.js?release=20261211-aeris-clipboard36-final';
 let task27Ui = null;
 let unifiedSearchController = null;
 let unifiedSearchLoadPromise = null;
@@ -13,13 +13,13 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261208-aeris-clipboard36";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261208-aeris-clipboard36";
+} from "./js/core/config.js?release=20261211-aeris-clipboard36-final";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261211-aeris-clipboard36-final";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261208-aeris-clipboard36";
+} from "./js/core/capabilities.js?release=20261211-aeris-clipboard36-final";
 import {
   classifyNetworkFailure,
   createApiClient,
@@ -28,14 +28,14 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261208-aeris-clipboard36";
+} from "./js/core/api.js?release=20261211-aeris-clipboard36-final";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261208-aeris-clipboard36";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261208-aeris-clipboard36";
+} from "./js/core/changelog.js?release=20261211-aeris-clipboard36-final";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261211-aeris-clipboard36-final";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -51,7 +51,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261208-aeris-clipboard36";
+} from "./js/core/session.js?release=20261211-aeris-clipboard36-final";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -59,32 +59,32 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261208-aeris-clipboard36";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261208-aeris-clipboard36";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261208-aeris-clipboard36";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261208-aeris-clipboard36";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261208-aeris-clipboard36";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261208-aeris-clipboard36";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261208-aeris-clipboard36";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261208-aeris-clipboard36";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261208-aeris-clipboard36";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261208-aeris-clipboard36";
-import { createMasteryController } from "./js/language/mastery.js?release=20261208-aeris-clipboard36";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261208-aeris-clipboard36';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261208-aeris-clipboard36';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261208-aeris-clipboard36';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261208-aeris-clipboard36";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261208-aeris-clipboard36";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261208-aeris-clipboard36";
+} from "./js/core/storage.js?release=20261211-aeris-clipboard36-final";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261211-aeris-clipboard36-final";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261211-aeris-clipboard36-final";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261211-aeris-clipboard36-final";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261211-aeris-clipboard36-final";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261211-aeris-clipboard36-final";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261211-aeris-clipboard36-final";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261211-aeris-clipboard36-final";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261211-aeris-clipboard36-final";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261211-aeris-clipboard36-final";
+import { createMasteryController } from "./js/language/mastery.js?release=20261211-aeris-clipboard36-final";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261211-aeris-clipboard36-final';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261211-aeris-clipboard36-final';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261211-aeris-clipboard36-final';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261211-aeris-clipboard36-final";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261211-aeris-clipboard36-final";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261211-aeris-clipboard36-final";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261208-aeris-clipboard36";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261208-aeris-clipboard36";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261208-aeris-clipboard36";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261208-aeris-clipboard36";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261208-aeris-clipboard36";
-import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261208-aeris-clipboard36";
+} from "./js/language/speech-rate.js?release=20261211-aeris-clipboard36-final";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261211-aeris-clipboard36-final";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261211-aeris-clipboard36-final";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261211-aeris-clipboard36-final";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261211-aeris-clipboard36-final";
+import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261211-aeris-clipboard36-final";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -92,15 +92,15 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261208-aeris-clipboard36";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261208-aeris-clipboard36";
+} from "./js/core/perf.js?release=20261211-aeris-clipboard36-final";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261211-aeris-clipboard36-final";
 import {
   calculateStudyStreak,
   formatDuration,
   localDayKey,
   sanitizeStudyRecords,
   studyDaySeries,
-} from "./js/language/history.js?release=20261208-aeris-clipboard36";
+} from "./js/language/history.js?release=20261211-aeris-clipboard36-final";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -137,16 +137,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261208-aeris-clipboard36";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261208-aeris-clipboard36";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261208-aeris-clipboard36";
+} from "./js/language/quiz.js?release=20261211-aeris-clipboard36-final";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261211-aeris-clipboard36-final";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261211-aeris-clipboard36-final";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261208-aeris-clipboard36";
+} from "./js/language/wrong-book.js?release=20261211-aeris-clipboard36-final";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -155,7 +155,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261208-aeris-clipboard36";
+} from "./js/membership/account.js?release=20261211-aeris-clipboard36-final";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -163,22 +163,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261208-aeris-clipboard36";
+} from "./js/membership/plans.js?release=20261211-aeris-clipboard36-final";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261208-aeris-clipboard36";
+} from "./js/membership/recharge.js?release=20261211-aeris-clipboard36-final";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261208-aeris-clipboard36";
+} from "./js/admin/formatters.js?release=20261211-aeris-clipboard36-final";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261208-aeris-clipboard36", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261211-aeris-clipboard36-final", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -1858,6 +1858,8 @@ async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
           if (modal && !modal.classList.contains("hidden")) {
             void Promise.allSettled([loadMyFeedback(), loadFeatureVoting()]);
           }
+        } else if (item.kind === "clipboard_send" || item.kind === "clipboard_receipt") {
+          clipboardController?.onOutboxSynced?.(item, result);
         }
       },
     });
@@ -8283,15 +8285,15 @@ async function apiGet(path,options={}) {
 }
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261208-aeris-clipboard36", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261208-aeris-clipboard36", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261211-aeris-clipboard36-final", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261211-aeris-clipboard36-final", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261208-aeris-clipboard36", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261208-aeris-clipboard36", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261208-aeris-clipboard36", import.meta.url));
-const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261208-aeris-clipboard36", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261211-aeris-clipboard36-final", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261211-aeris-clipboard36-final", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261211-aeris-clipboard36-final", import.meta.url));
+const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261211-aeris-clipboard36-final", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -8359,7 +8361,7 @@ transferController = createLazyController({
 
 clipboardController = createLazyController({
   loadForSummary: false,
-  methods: ["focusItem", "refresh", "clearAccountCache", "localSearchSnapshot"],
+  methods: ["focusItem", "refresh", "clearAccountCache", "localSearchSnapshot", "onOutboxSynced"],
   summary: () => ({ count: 0 }),
   onReady: () => { clipboardController?.accountUpdated?.(); },
   load: async () => (await loadClipboardModule()).createCloudClipboardController({
@@ -10632,7 +10634,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261208-aeris-clipboard36" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261211-aeris-clipboard36-final" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -11333,7 +11335,7 @@ async function boot() {
     return results;
   }
   const importUnifiedSearch = createRetryableImport(
-    new URL("./js/core/unified-search.js?release=20261208-aeris-clipboard36", import.meta.url),
+    new URL("./js/core/unified-search.js?release=20261211-aeris-clipboard36-final", import.meta.url),
   );
   async function ensureUnifiedSearchController() {
     if (unifiedSearchController) return unifiedSearchController;

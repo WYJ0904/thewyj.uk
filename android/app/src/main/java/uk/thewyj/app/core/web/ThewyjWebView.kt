@@ -390,7 +390,7 @@ private fun createWebView(
                 (!request.isForMainFrame || !request.hasGesture() || policy.decide(view.url.orEmpty()) != NavigationDecision.Internal)) return true
             if (!request.isForMainFrame && policy.decide(request.url.toString()) == NavigationDecision.VerifyPayment) return true
             if (policy.decide(request.url.toString()) == NavigationDecision.Clipboard &&
-                (!request.isForMainFrame || policy.decide(view.url.orEmpty()) != NavigationDecision.Internal)) return true
+                !policy.allowsClipboardBridge(view.url.orEmpty(), request.isForMainFrame)) return true
             if (request.isForMainFrame && policy.spaRoute(request.url.toString()) != null) {
                 view.navigateWithinDocument(policy, request.url.toString())
                 return true
@@ -409,7 +409,7 @@ private fun createWebView(
         override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
             if (policy.decide(url) == NavigationDecision.Authenticator) return true
             if (policy.decide(url) == NavigationDecision.Clipboard &&
-                policy.decide(view.url.orEmpty()) != NavigationDecision.Internal) return true
+                !policy.allowsClipboardBridge(view.url.orEmpty(), isMainFrame = true)) return true
             if (policy.spaRoute(url) != null) {
                 view.navigateWithinDocument(policy, url)
                 return true
