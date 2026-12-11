@@ -1,12 +1,12 @@
-import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261208-aeris-clipboard36";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261208-aeris-clipboard36";
-import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261208-aeris-clipboard36";
+import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261211-aeris-clipboard36-final";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261211-aeris-clipboard36-final";
+import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261211-aeris-clipboard36-final";
 import {
   prefersReducedMotion,
   setControlFeedbackState,
   showToast,
-} from "../core/motion.js?release=20261208-aeris-clipboard36";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261208-aeris-clipboard36";
+} from "../core/motion.js?release=20261211-aeris-clipboard36-final";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261211-aeris-clipboard36-final";
 
 export const CLIPBOARD_CACHE_PREFIX = "aerisCloudClipboardCache:v1:";
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
@@ -159,6 +159,9 @@ export function createCloudClipboardController({
   let channel = null;
   let searchDebounce = 0;
   let listFetchSeq = 0;
+  let capabilitiesLoaded = false;
+  let lastRowOrderKey = "";
+  let copyFeedbackTimer = 0;
 
   try {
     if (typeof globalThis.BroadcastChannel === "function") {
@@ -207,6 +210,54 @@ export function createCloudClipboardController({
       counts,
       items: bounded,
     }));
+  }
+
+  function adjustCountsDelta({ itemType = "text", activeDelta = 0, favoriteDelta = 0 } = {}) {
+    counts = {
+      ...counts,
+      all: Math.max(0, Number(counts.all || 0) + activeDelta),
+      favorite: Math.max(0, Number(counts.favorite || 0) + favoriteDelta),
+      text: itemType === "text" ? Math.max(0, Number(counts.text || 0) + activeDelta) : Number(counts.text || 0),
+      link: itemType === "link" ? Math.max(0, Number(counts.link || 0) + activeDelta) : Number(counts.link || 0),
+      image: itemType === "image" ? Math.max(0, Number(counts.image || 0) + activeDelta) : Number(counts.image || 0),
+    };
+  }
+
+  function mergeConfirmedCopyReceipt(itemId, receipt) {
+    const item = items.find((entry) => entry.id === itemId);
+    if (!item || !receipt?.device_id || !receipt?.copied_at) return false;
+    const previous = item.receipts || [];
+    const existing = previous.find((entry) => entry.device_id === receipt.device_id);
+    if (existing?.copied_at && existing.copied_at >= receipt.copied_at) return true;
+
+    item.receipts = [...previous.filter((entry) => entry.device_id !== receipt.device_id), receipt]
+      .sort((a, b) => a.received_at.localeCompare(b.received_at));
+    if (item.source_device_id !== receipt.device_id) {
+      const recipients = item.receipts.filter((entry) => entry.device_id !== item.source_device_id);
+      const copied = recipients.filter((entry) => entry.copied_at).length;
+      item.delivered_device_count = recipients.length;
+      item.copied_device_count = copied;
+      item.sync_status = "copied_on_target";
+      item.sync_label = `已在 ${copied} 台接收设备复制`;
+    }
+    saveLocalCache();
+    renderList();
+    return true;
+  }
+
+  async function recordLocalCopy(item) {
+    if (item._localOnly || navigator.onLine === false) return;
+    const copyOwner = ownerId;
+    try {
+      const response = await api(`/api/clipboard/items/${encodeURIComponent(item.id)}/receipt`, { event: "copied" });
+      if (copyOwner !== ownerId) return;
+      if (!mergeConfirmedCopyReceipt(item.id, response?.receipt) && response?.updated > 0) {
+        // Earlier API deployments confirm the write without returning the receipt.
+        await refreshFromServer({ incremental: true, silent: true });
+      }
+    } catch (_) {
+      // The browser has already confirmed the local write.
+    }
   }
 
   function revokeImageCaches() {
@@ -470,6 +521,10 @@ export function createCloudClipboardController({
       }
     }
 
+    const nextOrderKey = rowData.map((entry) => entry.key).join("|");
+    const orderChanged = Boolean(lastRowOrderKey) && lastRowOrderKey !== nextOrderKey;
+    lastRowOrderKey = nextOrderKey;
+
     reconcileKeyedRows(listEl, rowData, {
       key: (entry) => entry.key,
       signature: (entry) => {
@@ -523,7 +578,7 @@ export function createCloudClipboardController({
           </button>
         `;
       },
-      flip: !prefersReducedMotion(),
+      flip: orderChanged && !prefersReducedMotion(),
     });
 
     if (loadMoreBtn) {
@@ -623,6 +678,11 @@ export function createCloudClipboardController({
       const canCopyImg = item.item_type === "image" && typeof navigator.clipboard?.write === "function" && typeof globalThis.ClipboardItem === "function";
       copyImgBtn.hidden = !canCopyImg;
       copyImgBtn.classList.toggle("hidden", !canCopyImg);
+      if (copyImgBtn.dataset.feedbackItemId !== item.id) {
+        setControlFeedbackState(copyImgBtn, "idle");
+        copyImgBtn.textContent = copyImgBtn.dataset.copyLabel || "复制图片";
+        copyImgBtn.dataset.feedbackItemId = item.id;
+      }
     }
     if (downloadImgBtn) {
       const showDl = item.item_type === "image" && Boolean(item.attachment_file_id);
@@ -634,6 +694,12 @@ export function createCloudClipboardController({
       copyBtn.hidden = !showCopyText;
       copyBtn.classList.toggle("hidden", !showCopyText);
       copyBtn.disabled = Boolean(item.content_masked);
+      if (copyBtn.dataset.feedbackItemId !== item.id) {
+        setControlFeedbackState(copyBtn, "idle");
+        copyBtn.textContent = copyBtn.dataset.copyLabel || "复制内容";
+        delete copyBtn.dataset.lastCopyPerfMs;
+        copyBtn.dataset.feedbackItemId = item.id;
+      }
     }
 
     if (stageEl) {
@@ -738,7 +804,9 @@ export function createCloudClipboardController({
 
   async function mergeQueuedLocalItems() {
     if (!ownerId || !offlineOutbox) return;
-    const outboxRows = await offlineOutbox.list(ownerId).catch(() => []);
+    const pendingOwner = ownerId;
+    const outboxRows = await offlineOutbox.list(pendingOwner).catch(() => []);
+    if (pendingOwner !== ownerId) return;
     const clipRows = outboxRows.filter((r) => r.kind === "clipboard_send" && r.state !== "synced");
     const nonQueued = items.filter((i) => !i._localOnly);
     const localSynthetic = clipRows.map((r) => ({
@@ -767,7 +835,11 @@ export function createCloudClipboardController({
     items = [...localSynthetic, ...nonQueued];
   }
 
-  async function refreshFromServer({ incremental = false, offset = 0, append = false, silent = false } = {}) {
+  function syncedStatus() {
+    return `已同步 · ${devices.filter((device) => device.sync_enabled !== false).length || 1} 台已授权设备`;
+  }
+
+  async function refreshFromServer({ incremental = false, offset = 0, append = false, silent = false, refreshDevices = false } = {}) {
     if (!ownerId) return;
     if (navigator.onLine === false) {
       setStatus("离线模式 · 仅展示本机缓存", "warning");
@@ -780,11 +852,6 @@ export function createCloudClipboardController({
     const fetchOwner = ownerId;
     if (!silent) setStatus("正在同步…", "info");
     try {
-      const capsRes = await apiGet("/api/clipboard/capabilities");
-      if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
-      if (capsRes?.current_device) currentDevice = capsRes.current_device;
-      if (Array.isArray(capsRes?.devices)) devices = capsRes.devices;
-
       const params = new URLSearchParams({ limit: "40", offset: String(offset) });
       if (incremental && syncCursor && !append && !currentQuery) {
         params.set("since", syncCursor);
@@ -792,16 +859,30 @@ export function createCloudClipboardController({
       if (currentQuery.trim()) params.set("q", currentQuery.trim());
       if (currentRange !== "all") params.set("range", currentRange);
 
+      const needCapabilities = refreshDevices || !capabilitiesLoaded;
+      const capabilities = needCapabilities
+        ? apiGet("/api/clipboard/capabilities").then((result) => {
+          if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
+          capabilitiesLoaded = true;
+          if (result?.current_device) currentDevice = result.current_device;
+          if (Array.isArray(result?.devices)) devices = result.devices;
+          const dialog = $("clipboardDevicesModal");
+          if (dialog && !dialog.classList.contains("hidden")) renderDevicesModal();
+          renderFilterCounts();
+        }).catch(() => {})
+        : Promise.resolve();
       const listRes = await apiGet(`/api/clipboard/items?${params.toString()}`);
       if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
       const serverItems = Array.isArray(listRes?.items) ? listRes.items : [];
       const tombstones = Array.isArray(listRes?.tombstones) ? listRes.tombstones : [];
       if (listRes?.sync_cursor) syncCursor = listRes.sync_cursor;
       if (listRes?.counts) counts = listRes.counts;
-      hasMore = Boolean(listRes?.has_more);
-      nextOffset = Number(listRes?.next_offset || 0);
+      if (!params.has("since")) {
+        hasMore = Boolean(listRes?.has_more);
+        nextOffset = Number(listRes?.next_offset || 0);
+      }
 
-      if (incremental && params.has("since")) {
+      if (params.has("since")) {
         const tombIds = new Set(tombstones.map((t) => String(t.item_id)));
         const existingMap = new Map(items.filter((i) => !i._localOnly && !tombIds.has(i.id)).map((i) => [i.id, i]));
         for (const it of serverItems) existingMap.set(it.id, it);
@@ -815,14 +896,19 @@ export function createCloudClipboardController({
       }
 
       await mergeQueuedLocalItems();
+      if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
       saveLocalCache();
       renderList();
-      const devCount = devices.filter((d) => d.sync_enabled !== false).length || 1;
-      setStatus(`已同步 · ${devCount} 台已授权设备`, "success");
+      setStatus(capabilitiesLoaded ? syncedStatus() : "已同步", "success");
       const hintEl = $("clipboardComposerHint");
       if (hintEl && hintEl.dataset.tone === "warning") setComposerHint("");
-      void ackReceivedItems(serverItems);
+      void capabilities.then(() => {
+        if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
+        if (needCapabilities && capabilitiesLoaded) setStatus(syncedStatus(), "success");
+        void ackReceivedItems(serverItems);
+      });
     } catch (err) {
+      if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
       if (err?.code === "clipboard_device_disabled") {
         setStatus("当前设备剪贴板同步已关闭", "error");
         setComposerHint(err.message, "error");
@@ -908,16 +994,19 @@ export function createCloudClipboardController({
           source_platform: window.matchMedia?.("(display-mode: standalone)").matches ? "pwa" : "web",
         }, { headers: { "X-Idempotency-Key": opId } });
         if (created?.item) {
+          const isNew = !items.some((i) => i.id === created.item.id);
           items = [created.item, ...items.filter((i) => i.id !== created.item.id)];
+          if (isNew) adjustCountsDelta({ itemType: created.item.item_type || "image", activeDelta: 1, favoriteDelta: created.item.is_favorite ? 1 : 0 });
           selectedId = created.item.id;
         }
         clearPendingImage();
         if (input) input.value = "";
         offlineDrafts?.remove?.(ownerId, DRAFT_ID);
+        saveLocalCache();
+        renderList();
         setControlFeedbackState(sendBtn, "success", { duration: 1200 });
         showToast("图片已安全同步至云剪贴板", { tone: "success" });
         broadcastChange();
-        await refreshFromServer({ incremental: true, silent: true });
         return;
       }
 
@@ -950,18 +1039,21 @@ export function createCloudClipboardController({
 
       const created = await api("/api/clipboard/items", payload, { headers: { "X-Idempotency-Key": opId } });
       if (created?.item) {
+        const isNew = !items.some((i) => i.id === created.item.id);
         items = [created.item, ...items.filter((i) => i.id !== created.item.id)];
+        if (isNew) adjustCountsDelta({ itemType: created.item.item_type || "text", activeDelta: 1, favoriteDelta: created.item.is_favorite ? 1 : 0 });
         selectedId = created.item.id;
       }
       if (input) input.value = "";
       pendingSensitiveConfirm = false;
       sensitiveMaskRevealedInComposer = false;
       offlineDrafts?.remove?.(ownerId, DRAFT_ID);
+      saveLocalCache();
+      renderList();
       setComposerHint("");
       setControlFeedbackState(sendBtn, "success", { duration: 1200 });
       showToast("已发送至云剪贴板", { tone: "success" });
       broadcastChange();
-      await refreshFromServer({ incremental: true, silent: true });
     } catch (err) {
       if (err?.code === "clipboard_sensitive_confirmation_required") {
         pendingSensitiveConfirm = false;
@@ -1057,22 +1149,38 @@ export function createCloudClipboardController({
     }
   }
 
+  function showCopyFeedback(btn, itemId, ok, successLabel) {
+    if (!btn || selectedId !== itemId) return;
+    window.clearTimeout(copyFeedbackTimer);
+    const label = btn.dataset.copyLabel || btn.textContent;
+    btn.dataset.copyLabel = label;
+    btn.textContent = ok ? successLabel : label;
+    setControlFeedbackState(btn, ok ? "success" : "error");
+    copyFeedbackTimer = window.setTimeout(() => {
+      if (btn.dataset.feedbackItemId === itemId) {
+        setControlFeedbackState(btn, "idle");
+        btn.textContent = label;
+      }
+    }, 1200);
+  }
+
   async function copySelectedText() {
     const item = items.find((i) => i.id === selectedId);
     if (!item || item.item_type === "image" || item.content_masked) return;
+    const copyOwner = ownerId;
+    const startedAt = performance.now();
     const text = item.item_type === "link" ? (item.normalized_url || item.content_text) : item.content_text;
     const ok = await writeClipboardText(text);
+    if (copyOwner !== ownerId) return;
     const btn = $("clipboardDetailCopyBtn");
+    if (btn && selectedId === item.id) {
+      showCopyFeedback(btn, item.id, ok, "已复制");
+      if (ok) btn.dataset.lastCopyPerfMs = String(Math.max(1, Math.round(performance.now() - startedAt)));
+    }
     if (ok) {
-      setControlFeedbackState(btn, "success", { duration: 1300 });
       showToast("已复制到本机剪贴板", { tone: "success" });
-      if (!item._localOnly) {
-        api(`/api/clipboard/items/${encodeURIComponent(item.id)}/receipt`, { event: "copied" })
-          .then(() => refreshFromServer({ incremental: true, silent: true }))
-          .catch(() => {});
-      }
+      void recordLocalCopy(item);
     } else {
-      setControlFeedbackState(btn, "error", { duration: 1300 });
       showToast("浏览器拒绝写入剪贴板，请手动选中文本复制", { tone: "warning" });
     }
   }
@@ -1080,18 +1188,20 @@ export function createCloudClipboardController({
   async function copySelectedImage() {
     const item = items.find((i) => i.id === selectedId && i.item_type === "image");
     if (!item) return;
+    const copyOwner = ownerId;
     const btn = $("clipboardDetailCopyImageBtn");
     try {
       const entry = await ensureImagePreviewLoaded(item);
       const pngBlob = await convertBlobToPng(entry.blob);
+      if (copyOwner !== ownerId) return;
       await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
-      setControlFeedbackState(btn, "success", { duration: 1300 });
+      if (copyOwner !== ownerId) return;
+      showCopyFeedback(btn, item.id, true, "图片已复制");
       showToast("图片已复制到本机剪贴板", { tone: "success" });
-      api(`/api/clipboard/items/${encodeURIComponent(item.id)}/receipt`, { event: "copied" })
-        .then(() => refreshFromServer({ incremental: true, silent: true }))
-        .catch(() => {});
+      void recordLocalCopy(item);
     } catch (_) {
-      setControlFeedbackState(btn, "error", { duration: 1300 });
+      if (copyOwner !== ownerId) return;
+      showCopyFeedback(btn, item.id, false);
       showToast("当前浏览器不支持复制图片，请点击「下载图片」保存", { tone: "warning" });
     }
   }
@@ -1125,6 +1235,8 @@ export function createCloudClipboardController({
       });
       if (res?.item) {
         listFetchSeq += 1;
+        const favDelta = Number(Boolean(res.item.is_favorite)) - Number(Boolean(item.is_favorite));
+        if (favDelta) adjustCountsDelta({ favoriteDelta: favDelta });
         items = items.map((i) => (i.id === item.id ? res.item : i));
         saveLocalCache();
         renderList();
@@ -1160,6 +1272,7 @@ export function createCloudClipboardController({
       await api(`/api/clipboard/items/${encodeURIComponent(item.id)}/${isRecall ? "recall" : "delete"}`, {});
       listFetchSeq += 1;
       items = items.filter((i) => i.id !== item.id);
+      adjustCountsDelta({ itemType: item.item_type || "text", activeDelta: -1, favoriteDelta: item.is_favorite ? -1 : 0 });
       selectedId = "";
       openMobileDetail(false);
       saveLocalCache();
@@ -1187,6 +1300,7 @@ export function createCloudClipboardController({
       renderList();
       showToast(`已清空 ${Number(res?.cleared_count || 0)} 条普通剪贴板记录`, { tone: "success" });
       broadcastChange();
+      await refreshFromServer({ silent: true });
     } catch (err) {
       showToast(err?.message || "清空历史失败", { tone: "error" });
     }
@@ -1264,11 +1378,16 @@ export function createCloudClipboardController({
     $("clipboardNativeOpenBtn")?.addEventListener("click", () => {
       queueNativeBridgeNavigation("thewyj://clipboard/open");
     });
-    $("clipboardRefreshBtn")?.addEventListener("click", () => { void refreshFromServer({ incremental: true }); });
+    $("clipboardRefreshBtn")?.addEventListener("click", () => {
+      void refreshFromServer({ incremental: true, refreshDevices: true });
+    });
     $("clipboardClearHistoryBtn")?.addEventListener("click", () => { void clearHistoryPrompt(); });
     $("clipboardDevicesBtn")?.addEventListener("click", () => {
       renderDevicesModal();
       openModal?.("clipboardDevicesModal", $("clipboardDevicesBtn"));
+      if (navigator.onLine !== false) {
+        void refreshFromServer({ incremental: true, silent: true, refreshDevices: true });
+      }
     });
     $("clipboardManageSecurityDevicesBtn")?.addEventListener("click", () => {
       closeModal?.("clipboardDevicesModal", true);
@@ -1323,9 +1442,14 @@ export function createCloudClipboardController({
       const btn = e.target?.closest?.(".clip-list-row[data-clip-id]");
       if (!btn) return;
       selectedId = btn.dataset.clipId || "";
-      openMobileDetail(window.innerWidth <= 900);
+      const mobile = window.innerWidth <= 900;
+      openMobileDetail(mobile);
       renderList();
-      renderDetail();
+      if (mobile) {
+        const back = $("clipboardDetailBackMobileBtn");
+        back?.focus({ preventScroll: true });
+        back?.scrollIntoView({ block: "center" });
+      }
     });
 
     document.querySelectorAll("#clipboardTypeFilters [data-clip-filter]").forEach((btn) => {
@@ -1357,7 +1481,11 @@ export function createCloudClipboardController({
       if (hasMore && !loading) void refreshFromServer({ incremental: false, offset: nextOffset, append: true });
     });
 
-    $("clipboardDetailBackMobileBtn")?.addEventListener("click", () => openMobileDetail(false));
+    $("clipboardDetailBackMobileBtn")?.addEventListener("click", () => {
+      openMobileDetail(false);
+      const selected = $("clipboardHistoryList")?.querySelector(`[data-clip-id="${CSS.escape(selectedId)}"]`);
+      selected?.focus();
+    });
     $("clipboardDetailCopyBtn")?.addEventListener("click", () => { void copySelectedText(); });
     $("clipboardDetailCopyImageBtn")?.addEventListener("click", () => { void copySelectedImage(); });
     $("clipboardDetailDownloadImageBtn")?.addEventListener("click", () => { void downloadSelectedImage(); });
@@ -1403,9 +1531,14 @@ export function createCloudClipboardController({
       items = [];
       devices = [];
       currentDevice = null;
+      capabilitiesLoaded = false;
+      lastRowOrderKey = "";
       selectedId = "";
       syncCursor = "";
       revealedSensitiveIds.clear();
+      counts = { all: 0, text: 0, link: 0, image: 0, favorite: 0 };
+      hasMore = false;
+      nextOffset = 0;
       clearPendingImage();
       revokeImageCaches();
       const input = $("clipboardComposerInput");
@@ -1424,6 +1557,7 @@ export function createCloudClipboardController({
   }
 
   async function show({ focusId = "" } = {}) {
+    const showT0 = typeof performance !== "undefined" ? performance.now() : Date.now();
     wireEvents();
     active = true;
     accountUpdated();
@@ -1432,11 +1566,23 @@ export function createCloudClipboardController({
     openMobileDetail(false);
     if (focusId) selectedId = String(focusId);
     renderList();
+    const hasWarmCache = items.length > 0 || Boolean(syncCursor);
+    if (hasWarmCache) {
+      const pageEl = $("clipboardPage");
+      if (pageEl) {
+        const elapsed = (typeof performance !== "undefined" ? performance.now() : Date.now()) - showT0;
+        pageEl.dataset.lastOpenCachedPerfMs = String(Math.max(1, Math.round(elapsed)));
+      }
+    }
     const seqBefore = listFetchSeq;
-    await refreshFromServer({ incremental: false });
-    if (focusId && listFetchSeq === seqBefore + 1) {
-      selectedId = String(focusId);
-      renderList();
+    const syncPromise = refreshFromServer({ silent: hasWarmCache }).then(() => {
+      if (focusId && listFetchSeq === seqBefore + 1) {
+        selectedId = String(focusId);
+        renderList();
+      }
+    });
+    if (!hasWarmCache) {
+      await syncPromise;
     }
   }
 
@@ -1451,6 +1597,8 @@ export function createCloudClipboardController({
     if (!targetOwnerId || clean === ownerId) {
       items = [];
       devices = [];
+      capabilitiesLoaded = false;
+      lastRowOrderKey = "";
       selectedId = "";
       syncCursor = "";
       revealedSensitiveIds.clear();
@@ -1459,11 +1607,39 @@ export function createCloudClipboardController({
     }
   }
 
+  function onOutboxSynced(outboxItem, result) {
+    if (!ownerId || !outboxItem) return;
+    if (outboxItem.owner_id && String(outboxItem.owner_id) !== ownerId) return;
+    if (outboxItem.kind === "clipboard_send" && result?.item) {
+      const serverItem = result.item;
+      const wasExisting = items.some((i) => !i._localOnly && i.id === serverItem.id);
+      items = [
+        serverItem,
+        ...items.filter((i) => i.id !== outboxItem.op_id && i.id !== serverItem.id),
+      ];
+      if (!wasExisting) {
+        adjustCountsDelta({
+          itemType: serverItem.item_type || "text",
+          activeDelta: 1,
+          favoriteDelta: serverItem.is_favorite ? 1 : 0,
+        });
+      }
+      if (selectedId === outboxItem.op_id) selectedId = serverItem.id;
+      saveLocalCache();
+      renderList();
+      if (active && navigator.onLine !== false) setStatus(capabilitiesLoaded ? syncedStatus() : "已同步", "success");
+      broadcastChange();
+    } else if (outboxItem.kind === "clipboard_receipt" && result?.receipt && outboxItem.payload?.item_id) {
+      mergeConfirmedCopyReceipt(outboxItem.payload.item_id, result.receipt);
+    }
+  }
+
   return Object.freeze({
     show,
     hide,
     accountUpdated,
     clearAccountCache,
+    onOutboxSynced,
     refresh: () => refreshFromServer({ incremental: true }),
     localSearchSnapshot: () => items.filter((item) => item && item.state === "active" && !item.is_sensitive && !item.content_masked),
     focusItem: (id) => {

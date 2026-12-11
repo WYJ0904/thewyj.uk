@@ -209,6 +209,7 @@ try {
   assert.equal(detailLink.json.item.sync_status, "delivered_to_device");
   assert.equal(detailLink.json.item.delivered_device_count, 1);
   assert.equal(detailLink.json.item.copied_device_count, 0);
+  const receivedAt = detailLink.json.item.receipts[0].received_at;
 
   const ackCopy = await apiReq(env, "POST", `/api/clipboard/items/${linkCreate.json.item.id}/receipt`, {
     token: webTokenA,
@@ -218,6 +219,16 @@ try {
   detailLink = await apiReq(env, "GET", `/api/clipboard/items/${linkCreate.json.item.id}`, { token: androidTokenA });
   assert.equal(detailLink.json.item.sync_status, "copied_on_target");
   assert.equal(detailLink.json.item.copied_device_count, 1);
+  assert.deepEqual(ackCopy.json.receipt, detailLink.json.item.receipts[0]);
+  assert.equal(ackCopy.json.receipt.received_at, receivedAt);
+
+  const foreignReceipt = await apiReq(env, "POST", `/api/clipboard/items/${linkCreate.json.item.id}/receipt`, {
+    token: webTokenB,
+    body: { event: "copied" },
+  });
+  assert.equal(foreignReceipt.status, 200);
+  assert.equal(foreignReceipt.json.updated, 0);
+  assert.equal(Object.hasOwn(foreignReceipt.json, "receipt"), false);
 
   // 5. Sensitive content blocking + masked storage + Task35 search exclusion
   const sensitiveBlocked = await apiReq(env, "POST", "/api/clipboard/items", {

@@ -701,7 +701,7 @@ jobs:
 
   task25-android-instrumentation:
     name: Task 25 Android runtime contract
-    if: github.ref == 'refs/heads/main' || startsWith(github.head_ref, 'codex/task25-') || startsWith(github.head_ref, 'codex/task26-') || github.head_ref == 'codex/aeris-unified-repair-release-b' || github.head_ref == 'codex/aeris-ci-release-guards' || github.head_ref == 'codex/android-accessibility-accounting-hotfix' || github.head_ref == 'hydrogen/s0-p0-integration'
+    if: github.ref == 'refs/heads/main' || startsWith(github.head_ref, 'codex/task25-') || startsWith(github.head_ref, 'codex/task26-') || startsWith(github.head_ref, 'codex/task36-') || github.head_ref == 'codex/aeris-unified-repair-release-b' || github.head_ref == 'codex/aeris-ci-release-guards' || github.head_ref == 'codex/android-accessibility-accounting-hotfix' || github.head_ref == 'hydrogen/s0-p0-integration'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -735,7 +735,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=uk.thewyj.app.FeatureContractInstrumentedTest
+          script: cd android && ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace -Pandroid.testInstrumentationRunnerArguments.class=uk.thewyj.app.FeatureContractInstrumentedTest,uk.thewyj.app.task36.CloudClipboardInstrumentedTest
       - name: Upload Android runtime evidence
         if: always()
         uses: actions/upload-artifact@v7

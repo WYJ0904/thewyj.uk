@@ -88,13 +88,21 @@
 
 ---
 
-## 五、PR、CI、Hosted Preview 与正式发布流水（待执行并回填）
+## 五、接管、验收与发布记录
 
-- 本地 CI 全套静态校验与打包：待执行回填
-- GitHub PR & Core CI：待执行回填
-- Android 签名构建（`android-signed-candidate.yml`，`1.3.45 / 58`）：待执行回填
-- Hosted Preview（`wyj-cloud-preview` 迁移 `0052` + `thewyj-task30-retention-preview` + Pages 预览部署）：待执行回填
-- Production（`wyj-cloud-production` Time Travel 书签与 `0052` 迁移 + `thewyj-task30-retention-production` + Web `v2026.12.08.1` + R2 签名 APK `app/android/thewyj-android-1.3.45.apk`）：待执行回填
+### Hydrogen 工作区接管
+
+- 从 `hydrogen/task36-post-release`（`d33622bf32ccea54edd589d362961624d8083980`）保全 18 个已跟踪修改和 3 个未跟踪文件。接管快照位于 `%USERPROFILE%/Documents/Codex/aeris-task36-hydrogen-handoff/`，包含 Git bundle、二进制补丁、逐文件 SHA-256、测试报告、截图及录屏。21 个文件逐字节复核，原工作区 HEAD 和文件哈希一致。
+- 从 `1dd8516cf4676d69e1e337bc7330925ee04a3654` 创建 `codex/task36-finalization`，包含 PR #208 的 Web 和 Android 八字符密码校验。恢复适用代码到新工作树，重新验证 Hydrogen 尚未编译的 Android 测试。原浏览器证据与本轮证据分别保留。
+- 接管时实际正式版本为 Web `v2026.12.08.1`、Android Stable `1.3.44 / 57`。Preview 和 Production 的 Task36 schema 标记均为 `1`，迁移 0052 已应用。当前变更无需新增迁移或重新部署留存 Worker。
+
+### 本地验收
+
+实际 Chromium 与本地隔离 D1/R2 通过 10 项业务检查。浏览器在云端复制回执暂缓时已读回准确的系统剪贴板内容，并显示本机复制成功。13 个视口验证亮暗主题、桌面双栏独立滚动和移动端 44px 主操作触控区。移动点按进入详情、返回列表和焦点复位通过。暗色编辑区、历史列表和详情都使用当前主题的抬升表面。减少动态效果模式下，打开面板只保留 90ms 渐显。
+
+本次本地采样中，真实点击至系统剪贴板写入完成为 6.8ms，至本机反馈为 8.1ms，至反馈后绘制帧为 36.9ms，页内 `dataset.lastCopyPerfMs` 计时 3ms。Playwright 外层分段为 1314ms，包含定位和等待。云端回执请求耗时 1384ms，没有触发全表刷新。冷开面板结构出现为 63.6ms，首屏完成同步为 1821.1ms，缓存行显示为 37.8ms。设备和列表请求分别在点击后 534.4ms、534.6ms 发出，列表完成后即可绘制。
+
+PWA 安装回归 20 项通过，保留全部 89 个安装资源。资源版本为 `20261211-aeris-clipboard36-final`，Web 更新日志版本为 `v2026.12.11.1`。
 
 ---
 

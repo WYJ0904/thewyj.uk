@@ -1,4 +1,4 @@
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261208-aeris-clipboard36";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261211-aeris-clipboard36-final";
 
 export const MAX_STUDY_RECORDS = 500;
 

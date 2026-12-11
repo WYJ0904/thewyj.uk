@@ -52,6 +52,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uk.thewyj.app.core.auth.AccountSnapshot
@@ -87,10 +89,11 @@ fun CloudClipboardScreen(
     onDismissShare: (String) -> Unit,
     onNotify: (String) -> Unit,
     onBack: () -> Unit,
+    apiClient: CloudClipboardApiClient? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val api = remember { CloudClipboardApiClient(context) }
+    val api = remember(context, apiClient) { apiClient ?: CloudClipboardApiClient(context) }
     val localStore = remember { CloudClipboardLocalStore(context) }
 
     var composerText by remember { mutableStateOf("") }
@@ -165,18 +168,22 @@ fun CloudClipboardScreen(
         statusKind = "info"
         try {
             flushOutboxInternal()
-            val capsRes = withContext(Dispatchers.IO) { api.fetchCapabilities() }
+            val needCaps = !incremental || currentDevice == null || devices.isEmpty()
+            val (capsRes, listRes) = coroutineScope {
+                val capsDeferred = if (needCaps) async(Dispatchers.IO) { api.fetchCapabilities() } else null
+                val listDeferred = async(Dispatchers.IO) {
+                    api.listItems(
+                        limit = 50,
+                        offset = 0,
+                        query = searchQuery,
+                        since = if (incremental && searchQuery.isBlank()) syncCursor else "",
+                    )
+                }
+                Pair(capsDeferred?.await(), listDeferred.await())
+            }
             if (capsRes is ApiCall.Success) {
                 currentDevice = capsRes.value.currentDevice
                 devices = capsRes.value.devices
-            }
-            val listRes = withContext(Dispatchers.IO) {
-                api.listItems(
-                    limit = 50,
-                    offset = 0,
-                    query = searchQuery,
-                    since = if (incremental && searchQuery.isBlank()) syncCursor else "",
-                )
             }
             when (listRes) {
                 is ApiCall.Success -> {
@@ -246,6 +253,20 @@ fun CloudClipboardScreen(
         }
     }
 
+    suspend fun applyCreatedItem(item: ClipboardItemRecord) {
+        if (serverItems.none { it.id == item.id }) {
+            counts = counts.copy(
+                all = counts.all + 1,
+                text = counts.text + if (item.itemType == "text") 1 else 0,
+                link = counts.link + if (item.itemType == "link") 1 else 0,
+                image = counts.image + if (item.itemType == "image") 1 else 0,
+                favorite = counts.favorite + if (item.isFavorite) 1 else 0,
+            )
+        }
+        serverItems = listOf(item) + serverItems.filterNot { it.id == item.id }
+        withContext(Dispatchers.IO) { localStore.saveCachedItems(account.id, serverItems, syncCursor) }
+    }
+
     fun sendTextPayload(
         rawText: String,
         sourceApp: String,
@@ -275,11 +296,9 @@ fun CloudClipboardScreen(
             }
             when (res) {
                 is ApiCall.Success -> {
-                    serverItems = listOf(res.value) + serverItems.filterNot { it.id == res.value.id }
-                    withContext(Dispatchers.IO) { localStore.saveCachedItems(account.id, serverItems, syncCursor) }
+                    applyCreatedItem(res.value)
                     onDone()
                     onNotify("已发送至云剪贴板")
-                    refreshAll(incremental = true)
                 }
                 is ApiCall.Failure -> {
                     if (res.kind.name == "RETRYABLE" && !detection.sensitive) {
@@ -325,13 +344,17 @@ fun CloudClipboardScreen(
             }
             when (res) {
                 is ApiCall.Success -> {
-                    serverItems = listOf(res.value) + serverItems.filterNot { it.id == res.value.id }
-                    withContext(Dispatchers.IO) { localStore.saveCachedItems(account.id, serverItems, syncCursor) }
+                    applyCreatedItem(res.value)
                     onDone()
-                    onNotify("图片已安全同步至云剪贴板")
-                    refreshAll(incremental = true)
+                    statusText = "图片已安全同步至云剪贴板"
+                    statusKind = "success"
+                    onNotify(statusText)
                 }
-                is ApiCall.Failure -> onNotify(res.message)
+                is ApiCall.Failure -> {
+                    statusText = res.message
+                    statusKind = "warning"
+                    onNotify(statusText)
+                }
             }
             busy = false
         }

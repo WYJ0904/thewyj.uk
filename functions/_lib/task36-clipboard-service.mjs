@@ -689,6 +689,7 @@ export async function acknowledgeClipboardReceipts(context, account, input) {
   const ids = [...new Set(rawIds.map((v) => cleanClipboardId(v)))];
   const nowStr = isoNow();
   let updated = 0;
+  let receipt;
 
   for (const id of ids) {
     const row = await firstRow(
@@ -701,13 +702,14 @@ export async function acknowledgeClipboardReceipts(context, account, input) {
     // or copied_at if user explicitly copied it on a receiving device.
     if (event === "received" && row.source_device_id === device.device_key) continue;
     if (event === "copied") {
-      await runSql(
+      const saved = await firstRow(
         db,
         `INSERT INTO task36_clipboard_receipts (item_id, user_id, device_id, device_label, platform, received_at, copied_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)
          ON CONFLICT(item_id, device_id) DO UPDATE SET
            device_label = excluded.device_label,
-           copied_at = excluded.copied_at`,
+           copied_at = excluded.copied_at
+         RETURNING device_id, device_label, platform, received_at, copied_at`,
         [id, account.id, device.device_key, device.device_label, device.platform, nowStr],
       );
       await runSql(
@@ -718,6 +720,7 @@ export async function acknowledgeClipboardReceipts(context, account, input) {
         [nowStr, id, account.id],
       );
       updated += 1;
+      if (ids.length === 1) receipt = saved;
     } else {
       const ins = await runSql(
         db,
@@ -738,7 +741,12 @@ export async function acknowledgeClipboardReceipts(context, account, input) {
       updated += 1;
     }
   }
-  return { ok: true, updated, device_key: device.device_key };
+  return {
+    ok: true,
+    updated,
+    device_key: device.device_key,
+    ...(receipt ? { receipt } : {}),
+  };
 }
 
 export async function toggleFavoriteClipboardItem(context, account, itemId, input) {

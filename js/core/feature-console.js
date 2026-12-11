@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from './motion.js?release=20261208-aeris-clipboard36';
+import { setControlFeedbackState } from './motion.js?release=20261211-aeris-clipboard36-final';
 
 export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures, document = globalThis.document }) {
   const node = id => document.getElementById(id);

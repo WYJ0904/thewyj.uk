@@ -1,9 +1,9 @@
-import { createOfflineDraftStore, getSafeStorage, safeStorageSet } from "./storage.js?release=20261208-aeris-clipboard36";
+import { createOfflineDraftStore, getSafeStorage, safeStorageSet } from "./storage.js?release=20261211-aeris-clipboard36-final";
 import {
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261208-aeris-clipboard36";
+} from "./motion.js?release=20261211-aeris-clipboard36-final";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -31,7 +31,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261208-aeris-clipboard36";
+} from "./home-widget-layout.js?release=20261211-aeris-clipboard36-final";
 
 export {
   HOME_WIDGET_VERSION,

@@ -76,6 +76,9 @@ class WebRoutePolicy(baseUrl: String) {
         return "${trusted.scheme}://${trusted.authority}$safePath"
     }
 
+    internal fun allowsClipboardBridge(sourceUrl: String, isMainFrame: Boolean): Boolean =
+        isMainFrame && decide(sourceUrl) == NavigationDecision.Internal
+
     fun spaRoute(rawUrl: String): String? {
         if (decide(rawUrl) != NavigationDecision.Internal) return null
         val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return null
