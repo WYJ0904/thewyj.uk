@@ -353,11 +353,17 @@ try {
 
     // Evaluate alerts in UI -> acknowledge -> resolve
     await page.click("#t31EvaluateBtn");
+    const alertRow = page.locator('[data-t31-status="open"] button').first();
+    await alertRow.waitFor({ timeout: 15_000 });
+    assert.equal(await page.locator("[data-t31-action]").count(), 0);
+    await alertRow.click();
     await page.waitForSelector('[data-t31-action="acknowledge"]', { timeout: 15_000 });
     await page.click('[data-t31-action="acknowledge"]');
     await page.waitForFunction(() => document.querySelector("#adminObservabilityRoot")?.textContent?.includes("acknowledged"), { timeout: 15_000 });
+    page.once("dialog", dialog => dialog.accept());
     await page.click('[data-t31-action="resolve"]');
     await page.waitForFunction(() => !document.querySelector('[data-t31-action="resolve"]'), { timeout: 15_000 });
+    await page.locator('[data-t31-status="resolved"][aria-expanded="true"]').waitFor();
 
     // Mobile responsive check on admin observability view
     await page.setViewportSize({ width: 390, height: 844 });

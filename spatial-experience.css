@@ -23610,3 +23610,197 @@ html:lang(ja) .chat-window[data-dropping]::before { content: 'ドロップして
   #moderationRoot > nav { display: grid; grid-template-columns: 1fr 1fr; }
   .m44 nav button[aria-pressed=true] { box-shadow: inset 0 -2px currentColor; }
 }
+
+/* P8 admin console. Keep the sticky tab rail opaque over scrolling records. */
+html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs {
+  background: var(--ds-surface);
+}
+@media (max-height: 600px) {
+  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs { position: static; }
+}
+
+#adminPanel #moderationRoot { max-width: none; font-variant-numeric: tabular-nums; }
+#moderationRoot :is(.m44-top, article) { padding-block: 4px; }
+#moderationRoot .m44-top button { width: auto; }
+#moderationRoot > nav { border-bottom: 1px solid var(--ds-divider); }
+#adminPanel #moderationRoot > nav button { background: transparent; border-radius: 0; border-bottom: 2px solid transparent; }
+#adminPanel #moderationRoot > nav button[aria-pressed=true] { border-bottom-color: var(--ds-brand); }
+#adminPanel #moderationRoot > nav button:hover { background: var(--ds-surface-hover); }
+@media (min-width: 960px) {
+  #moderationRoot article { grid-template-columns: minmax(145px, 1fr) 3fr auto; align-items: center; gap: 8px; }
+  #moderationRoot article > :is(details, p:not(:first-of-type)) { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1680px) {
+  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel:has(#adminObservabilityView.active) {
+    width: min(calc(100% - 48px), 1720px);
+  }
+}
+#adminObservabilityRoot .t31-review { color: var(--ds-warning); font-weight: 600; }
+#adminObservabilityRoot {
+  container-type: inline-size;
+  min-width: 0;
+  line-height: 1.45;
+  font-size: var(--ds-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-text);
+  overflow-wrap: anywhere;
+}
+#adminObservabilityRoot :is(.t31-toolbar, .t31-filters, .t31-maintenance, .t31-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+#adminObservabilityRoot :is(.t31-toolbar > div, .t31-filters h3) { margin-right: auto; }
+#adminObservabilityRoot h2 { display: inline; margin: 0 6px 0 0; font-size: var(--ds-text-lg); vertical-align: middle; }
+#adminObservabilityRoot small { color: var(--ds-text-secondary); font-size: var(--ds-text-xs); font-weight: 400; }
+#adminObservabilityRoot .t31-toolbar small { display: block; margin-top: 3px; }
+#adminObservabilityRoot h3 { font-size: var(--ds-text-md); margin: 22px 0 8px; }
+#adminObservabilityRoot h3 small { margin-left: 6px; }
+#adminObservabilityRoot .t31-filters { margin: 20px 0 8px; }
+#adminObservabilityRoot .t31-filters h3 { margin-block: 0; }
+#adminObservabilityRoot :is(select, button) {
+  flex: none;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 5px 11px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  font: inherit;
+  font-weight: 500;
+  box-shadow: none;
+  cursor: pointer;
+  transform: none;
+}
+#adminObservabilityRoot select { appearance: auto; }
+#adminObservabilityRoot :is(button, select):hover { background-color: var(--ds-surface-hover); }
+#adminObservabilityRoot :is(#t31RefreshBtn, [data-t31-action="acknowledge"]) {
+  color: var(--ds-surface);
+  background: var(--ds-brand);
+  border-color: var(--ds-brand);
+}
+#adminObservabilityRoot :is(#t31RefreshBtn, [data-t31-action="acknowledge"]):hover { background: var(--ds-brand-hover); }
+#adminPanel #adminObservabilityRoot :is(button, select):disabled {
+  background: var(--ds-surface-disabled);
+  color: var(--ds-text-disabled);
+  border-color: var(--ds-border);
+  cursor: progress;
+}
+#adminObservabilityRoot button:active:not(:disabled) { box-shadow: inset 0 0 0 1px currentColor; }
+#adminObservabilityRoot :is(button, select):focus-visible { outline: 2px solid var(--ds-info); outline-offset: 1px; }
+#adminObservabilityRoot > p { margin: 8px 0; }
+#adminObservabilityRoot > p:empty { display: none; }
+#adminObservabilityRoot [role=alert] { color: var(--ds-error); }
+#adminPanel #adminObservabilityRoot .admin-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 14px 0 0;
+}
+#adminObservabilityRoot .admin-kpi-cell { padding: 10px 12px; gap: 3px; }
+#adminObservabilityRoot dl :is(dt, .admin-kpi-scope) { font-size: var(--ds-text-xs); color: var(--ds-text-secondary); }
+#adminObservabilityRoot dd { margin: 0; }
+#adminObservabilityRoot .admin-kpi-cell dd:not(.admin-kpi-scope) { white-space: normal; overflow: visible; }
+#adminPanel #adminObservabilityRoot .status-badge { font-size: var(--ds-text-xs); line-height: 1.4; padding: 2px 6px; font-weight: 550; }
+#adminPanel #adminObservabilityRoot .status-badge[data-tone=success] { color: var(--ds-success); background: var(--ds-success-soft); }
+#adminPanel #adminObservabilityRoot .status-badge[data-tone=warning] { color: var(--ds-warning); background: var(--ds-warning-soft); }
+#adminPanel #adminObservabilityRoot .status-badge[data-tone=info] { color: var(--ds-info); background: var(--ds-info-soft); }
+#adminPanel #adminObservabilityRoot .status-badge[data-tone=error] { color: var(--ds-error); background: var(--ds-error-soft); }
+#adminObservabilityRoot table { width: 100%; border-collapse: collapse; font-size: var(--ds-text-sm); }
+#adminObservabilityRoot :is(th, td) {
+  padding: 4px 12px;
+  height: 38px;
+  border-bottom: 1px solid var(--ds-divider);
+  text-align: right;
+  vertical-align: middle;
+  font-weight: 400;
+  line-height: 1.4;
+}
+#adminObservabilityRoot :is(th:first-child, th[scope=row], .t31-events td, #t31Alerts th:nth-child(2)) { text-align: left; }
+#adminObservabilityRoot th[scope=row] { font-weight: 500; color: var(--ds-text); background: transparent; }
+#adminObservabilityRoot [data-incident] td:first-child { text-align: left; }
+#adminObservabilityRoot .t31-key { display: inline-flex; align-items: center; gap: 6px; }
+#adminObservabilityRoot .t31-key::before {
+  content: "";
+  width: 12px;
+  height: 8px;
+  margin-right: 12px;
+  background: var(--ds-info);
+  box-shadow: 12px 0 color-mix(in srgb, var(--ds-info) 34%, var(--ds-surface-muted));
+}
+#adminObservabilityRoot thead th { background: var(--ds-surface-subtle); color: var(--ds-text-secondary); font-size: .8125rem; }
+#adminObservabilityRoot thead button { border: 0; padding: 0; color: inherit; background: transparent; }
+#adminObservabilityRoot thead :is([aria-sort], button:hover) { color: var(--ds-info); }
+#adminObservabilityRoot .has-errors td:is(:nth-child(3), :nth-child(4)) { color: var(--ds-error); font-weight: 650; }
+#adminObservabilityRoot .no-data { color: var(--ds-text-muted); }
+#adminObservabilityRoot .t31-latency { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+#adminObservabilityRoot .t31-latency svg { width: clamp(65px, 13cqi, 280px); height: 8px; background: var(--ds-surface-muted); margin-right: auto; }
+#adminObservabilityRoot .t31-latency rect { fill: var(--ds-info); fill-opacity: .34; }
+#adminObservabilityRoot .t31-latency rect + rect { fill-opacity: 1; }
+#t31Alerts [data-incident] { cursor: pointer; }
+#t31Alerts [data-incident]:is(:hover, [aria-expanded=true]) { background: var(--ds-info-soft); }
+#adminObservabilityRoot [data-incident] button { padding: 2px 6px; border: none; color: var(--ds-info); background: transparent; }
+#t31Alerts th strong { display: block; font-size: var(--ds-text-xs); color: var(--ds-warning); }
+#adminObservabilityRoot #t31Details td { text-align: left; background: var(--ds-surface-subtle); padding: 14px 16px; }
+#t31Details p { margin: 0; }
+#t31Details dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(195px, 100%), 1fr)); gap: 10px; margin: 12px 0; }
+#t31Details code { font-size: .8125rem; }
+#adminObservabilityRoot :is([data-t31-action=resolve], #t31CleanupBtn) { margin-left: auto; color: var(--ds-error); border-color: var(--ds-error-border); }
+#adminObservabilityRoot .t31-maintenance { gap: 8px 20px; padding-block: 10px; border-top: 1px solid var(--ds-divider); }
+@media (prefers-reduced-motion: no-preference) {
+  #t31Details section { animation: t31-reveal var(--ds-duration-fast) var(--ds-ease-decelerate); }
+  #t31Alerts [data-incident] { transition: background-color var(--ds-duration-fast); }
+}
+@keyframes t31-reveal { from { opacity: 0; transform: translateY(-3px); } }
+
+@container (max-width: 960px) {
+  #adminPanel #adminObservabilityRoot .admin-kpi-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #adminObservabilityRoot .admin-kpi-cell:last-child { grid-column: span 2; }
+  #adminObservabilityRoot :is(button, select) { min-height: 44px; padding-inline: 8px; }
+  #adminObservabilityRoot .t31-toolbar > div { width: 100%; }
+  #adminObservabilityRoot :is(th, td) { padding-inline: 6px; }
+}
+@container (max-width: 820px) {
+  #adminObservabilityRoot .t31-filters h3 { width: 100%; }
+  #adminObservabilityRoot :is(table, tbody) { display: block; }
+  #adminObservabilityRoot thead { display: none; }
+  #adminObservabilityRoot #t31Stages thead { display: block; }
+  #adminObservabilityRoot #t31Stages thead tr { display: flex; flex-wrap: wrap; background: var(--ds-surface-subtle); }
+  #adminObservabilityRoot #t31Stages thead th { flex: 1 1 30%; padding: 0; text-align: center; }
+  #adminObservabilityRoot tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: center;
+    padding: 10px 0;
+    gap: 6px;
+    border-bottom: 1px solid var(--ds-divider);
+  }
+  #adminObservabilityRoot tbody :is(th, td) { padding: 0 4px; height: auto; text-align: left; border: 0; }
+  #adminObservabilityRoot tbody th, #adminObservabilityRoot #t31Details td { grid-column: 1 / -1; grid-row: 1; }
+  #adminObservabilityRoot tbody td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--ds-text-secondary);
+    font-size: var(--ds-text-xs);
+    font-weight: 400;
+  }
+  #adminObservabilityRoot #t31Stages td:last-child, #adminObservabilityRoot .t31-events td:last-child,
+  #adminObservabilityRoot #t31Alerts td:nth-child(7) { grid-column: span 2; }
+  #adminObservabilityRoot .t31-latency { flex-direction: row-reverse; }
+  #adminObservabilityRoot .t31-latency svg { width: 42%; }
+  #adminObservabilityRoot #t31Alerts [data-incident] td:last-child { text-align: right; }
+  #adminPanel #adminObservabilityRoot .t31-actions button { margin: 0; }
+}
+@container (max-width: 570px) {
+  #adminPanel #adminObservabilityRoot .admin-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #adminPanel #adminObservabilityRoot .admin-kpi-cell:last-child { flex-direction: row; align-items: center; justify-content: space-between; }
+  #adminObservabilityRoot .t31-filters select { flex: 1 1 auto; }
+  #adminObservabilityRoot .status-badge { max-width: 100%; white-space: normal; }
+  #adminObservabilityRoot .t31-key { display: flex; margin: 4px 0 0; }
+}
