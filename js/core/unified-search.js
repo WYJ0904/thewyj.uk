@@ -567,7 +567,7 @@ export function createUnifiedSearchController(deps) {
             const {score,matchTokens}=matchLocalFields([{text:flow.name,weight:2}],[],[],tokens);
             if (score>0) items.push({id:"workflow:"+flow.id,domain:"tool",kind:"tool",title:flow.name,
               subtitle:"工作流与私人模板",snippet:"",timestamp_ms:0,date_label:"",badge:"工作流",score,
-              match_tokens:matchTokens,target:{route:"/tools/workflows"}});
+              match_tokens:matchTokens,target:{route:"/tools/workflows",toolId:"workflows"}});
           }
         }
         const catLabels = Object.fromEntries((cat.categories || []).map((c) => [c.id, c.shortName || c.name]));

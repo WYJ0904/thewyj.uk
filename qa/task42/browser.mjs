@@ -85,10 +85,26 @@ await withLocalApp(async ({env,after,password,errors})=>{
       await shot('canvas-'+width+'-'+theme);
     }
     await click('#workflowBackToListBtn');
+    await page.setViewportSize({width:1440,height:960});
     await click('[data-workflow-template="text-clean"]');
     await shot('manual');
     await time('picker',async()=>{await click('#openNodePickerBtn');await page.waitForSelector('#workflowNodePicker');});
-    await page.keyboard.press('Escape');
+    const nodes=page.locator('#workflowStepList li.wf-node');
+    const n=await nodes.count();
+    await time('connect',async()=>{
+      await click('#workflowNodePickerList button[data-picker-tool]:enabled');
+      await page.waitForFunction(count=>document.querySelectorAll('#workflowStepList li.wf-node').length===count+1,n);
+    });
+    await page.waitForTimeout(500);
+    const handle=await page.locator('[data-wf-drag-handle]').first().boundingBox();
+    await time('drag',async()=>{
+      await page.mouse.move(handle.x+6,handle.y+6);await page.mouse.down();
+      await page.mouse.move(handle.x+12,handle.y+66,{steps:10});await page.mouse.up();
+    });
+    await shot('connected');
+    assert(await page.locator('#workflowCanvasEdges path').count()>0);
+    await click('#saveWorkflowBtn');
+    await page.waitForFunction(()=>/已保存到本机并同步到云端/.test(document.getElementById('workflowSaveState').textContent));
     assert.deepEqual(errors,[]);
     console.log(metrics);
     await writeFile(dir+'/browser.json',JSON.stringify(metrics));

@@ -103,9 +103,13 @@ export async function runAutomations(env, deliver=emitSystemNotification) {
     } catch {
       // Task34 and the receipt trigger commit together. Even on a lost acknowledgement
       // the next attempt resumes at the persisted cursor.
-      await db.prepare(`UPDATE task42_runs SET status=CASE WHEN completed>0 THEN 'partial' ELSE 'failed' END,
+      const failure=await db.prepare(`UPDATE task42_runs SET status=CASE WHEN completed>0 THEN 'partial' ELSE 'failed' END,
         finished=?,error='delivery' WHERE id=? AND status='running' AND attempts=?`)
         .bind(new Date().toISOString(),id,run.attempts).run();
+      if (failure.meta.changes) {
+        await emitSystemNotification(env,{userId:run.user_id,sourceEvent:'workflow_status',eventKey:'workflow-status:'+run.id,
+          title:'自动化投递中断',body:'请在工作流运行记录中检查未完成的步骤。',actionRoute:'/tools/workflows',actionLabel:'查看工作流'});
+      }
     }
   }
   return jobs.results.length;

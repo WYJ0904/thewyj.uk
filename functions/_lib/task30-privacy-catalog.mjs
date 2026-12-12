@@ -312,7 +312,7 @@ export const PRIVACY_DATA_CATALOG = Object.freeze({
   learning: {
     key: 'learning',
     title: '学习档案、错题复习与云端缓存',
-    summary: 'Task11/15/26 英语/数学自适应练习记录、错题复习事件、掌握度状态、工具收藏与 Workers AI 练习解释缓存。',
+    summary: 'Task11/15/26 英语/数学自适应练习记录、错题复习事件、掌握度状态、工具收藏、自动化授权、运行记录、私人模板与 Workers AI 练习解释缓存。',
     storage_locations: [
       'D1: task11_learning_sync_records',
       'D1: task11_learning_sync_heads',
@@ -323,6 +323,8 @@ export const PRIVACY_DATA_CATALOG = Object.freeze({
       'D1: task15_tool_favorites',
       'D1: task15_tool_recent_usage',
       'D1: task15_saved_tool_configs',
+      'D1: task42_flows, task42_versions, task42_runs (30 天)',
+      'D1: task42_templates, task42_links',
       'D1: task26_learning_events',
       'D1: task26_question_tickets',
       'D1: task26_mastery_states',

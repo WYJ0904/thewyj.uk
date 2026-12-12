@@ -69,8 +69,6 @@ const CORE_SHELL = [
   "/js/tools/runner.js?release=20261212-aeris-workflow42",
   "/js/tools/temporary.js?release=20261212-aeris-workflow42",
   "/js/tools/text.js?release=20261212-aeris-workflow42",
-  "/js/tools/workflow-rule.js?release=20261212-aeris-workflow42",
-  "/js/tools/workflow-automation.js?release=20261212-aeris-workflow42",
   "/workflows.js?release=20261212-aeris-workflow42",
   "/vendor/qrcode.js?v=2.0.4",
   "/vendor/opencc-st-characters.txt",
@@ -116,7 +114,11 @@ const TASK39_SHELL = [
   "/js/tools/share-viewer.js?release=20261212-aeris-workflow42",
   "/share-entry.js?release=20261212-aeris-workflow42",
 ];
-const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL];
+const TASK42_SHELL = [
+  "/js/tools/workflow-rule.js?release=20261212-aeris-workflow42",
+  "/js/tools/workflow-automation.js?release=20261212-aeris-workflow42",
+];
+const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL, ...TASK42_SHELL];
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
@@ -127,10 +129,10 @@ const TASK26_INTEGRITY = Object.freeze({
   "/design-system.css?release=20261212-aeris-workflow42": "1cdb62d8d4601c591713d04ebe9912fbbe0f4a1a975201f505dee007538b6142",
   "/public-experience.css?release=20261212-aeris-workflow42": "a0bfc98baba802433cba4c8439a056ab08b1273fbe32139f8341b05af2615b12",
   "/workspace-experience.css?release=20261212-aeris-workflow42": "713896d0d192154aadeee6278fd7fd216dfb1e46a96a4c84c580044f09e422ae",
-  "/spatial-experience.css?release=20261212-aeris-workflow42": "8447c72655b29fdf94db444458e2751b602e1ff4f41dd3b1063bc414659e0a30",
+  "/spatial-experience.css?release=20261212-aeris-workflow42": "c4eec40630ccbbac5d6d0f7fea43b9de94128af8d26c1952ee7c09ded5ae4c0f",
   "/changelog.js?release=20261212-aeris-workflow42": "c78441d30177e92e80665bb891ab39da44b207c1688cbd7df38f3eb0670e896d",
   "/learning-sync.js?release=20261212-aeris-workflow42": "bfb8f0fb10e2d390f53eb6a092e7b7edd90081f2416fb52c0a5c8addcca4be24",
-  "/app.js?release=20261212-aeris-workflow42": "3265be5e3e28267818f8de1b85e7cab01f45e8033469652e2581cccded038d58",
+  "/app.js?release=20261212-aeris-workflow42": "f681e673a6eeed99bb319af1184d9fe0c74eac07d1f21889db3cc259876be96d",
   "/js/core/api.js?release=20261212-aeris-workflow42": "438119b9f0e0fe6aaf71770535bdbd55ea274c760d9a31fb9cdf7440e1be6df4",
   "/js/core/changelog.js?release=20261212-aeris-workflow42": "555881e04e12d9e2c5d6fa349e7185e9b4f00d510150515f405a7d0c01a068b5",
   "/js/core/capabilities.js?release=20261212-aeris-workflow42": "01a07b545f76a18aa05b1c98589b093f0c4a30597d4acd5a7efc5c9ec1ef2b56",
@@ -175,9 +177,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/tools/runner.js?release=20261212-aeris-workflow42": "b0f0370cbb72b57b082016dc67802688652e08816a8c7a134538db2bdd123220",
   "/js/tools/temporary.js?release=20261212-aeris-workflow42": "00d807346ed025da0618c1da40c1973b613782660d888c6c12286a48ea310fa2",
   "/js/tools/text.js?release=20261212-aeris-workflow42": "f83bdc13854973f021150831ba2134d85aa8c0504fa0b7926a4e2e25a7f51096",
-  "/js/tools/workflow-rule.js?release=20261212-aeris-workflow42": "d07ed449085de3e468e4b1ee7873c40fde8b126204472e79b3102fb98221830f",
-  "/js/tools/workflow-automation.js?release=20261212-aeris-workflow42": "e4833d9fef9c221961eb6c9eed5efcf08f1ae65513f236dd230dcf898d1c0795",
-  "/workflows.js?release=20261212-aeris-workflow42": "c6a40880f11f80ba0077c65aeba6c70b8471a1b3bd129a2980681da0d6457cf6",
+  "/workflows.js?release=20261212-aeris-workflow42": "bc099d1631be09dc703a16d69427db913b3a5c3e7982af33ccb73a725e2bca72",
   "/vendor/qrcode.js?v=2.0.4": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
   "/vendor/opencc-st-characters.txt": "81c27e6364fd164181276197b9215cf95f7f12a050aa207375248a5badf8d6fc",
   "/vendor/opencc-ts-characters.txt": "737c21c66f55a419dd6956cb3089476cdefc5a36877452631617696df1e5d925",
@@ -212,9 +212,11 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/language/study-plan.js?release=20261212-aeris-workflow42": "52bd8771f8008ef036ca9655af1c585f66812e57b1ef2fed5aec6826ac0338a7",
   "/js/language/study-planner-view.js?release=20261212-aeris-workflow42": "2ed30ad5453f1a4c26be0c8dd7268742953abe1975bb87c3bb81205fc0bbe95c",
   "/js/tools/share-viewer.js?release=20261212-aeris-workflow42": "e68a5133b5aa07ecea75c8159f9ab21a8a3e60d4c2563e5ab5bb146d0ddff074",
-  "/share-entry.js?release=20261212-aeris-workflow42": "f6371aa35b82887fe94306400aba7d4a59a86d77a8ed386859e30fe4f023b010"
+  "/share-entry.js?release=20261212-aeris-workflow42": "f6371aa35b82887fe94306400aba7d4a59a86d77a8ed386859e30fe4f023b010",
+  "/js/tools/workflow-rule.js?release=20261212-aeris-workflow42": "d07ed449085de3e468e4b1ee7873c40fde8b126204472e79b3102fb98221830f",
+  "/js/tools/workflow-automation.js?release=20261212-aeris-workflow42": "cb62e3b97c2948e75d0b375bd3bf09c48d59b498d1af7ea6a70287a13ee6a2a5"
 });
-const PUBLICATION_HASH = "3422b017bdc5b2d546d7599d949e06b6f80ab9269f0e878c0e40835c2ce54d23";
+const PUBLICATION_HASH = "9f49bbca7287e9f46894ead3b24e07e0ab270d0a1cea062b2bf3b502d235c3c4";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

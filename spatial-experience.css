@@ -23026,8 +23026,8 @@ body[data-share-page="room"] .chat-join > h3 { font-size:16px; color:var(--ds-te
 
 /* Cloud branches share the Task8 canvas, viewport and top bar. */
 #workflowWorkspace:not([data-automation]) :is(#automationActions,#automationGraph),
-#workflowWorkspace[data-automation] :is(#workflowCanvasStage > :not(#automationGraph),#workflowCanvasEmpty,#openNodePickerBtn,.wf-topbar-right > :not(#automationActions),#workflowRunnerPanel,#workflowInspectorPanel) {
-  display: none !important;
+#workflowWorkspace.workflow-workspace[data-automation] :is(#workflowCanvasStage > :not(#automationGraph),#workflowCanvasEmpty,#openNodePickerBtn,.wf-topbar-right > :not(#automationActions),#workflowRunnerPanel,#workflowInspectorPanel) {
+  display: none;
 }
 #workflowWorkspace[data-automation] .wf-canvas-stage {
   padding: 0;

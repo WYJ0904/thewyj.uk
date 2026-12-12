@@ -128,6 +128,7 @@
     automation ??= mountAutomation({parseMoney,showQrCode,
       accountId, byId, escapeHtml, setSaveMessage, setListFeedback, setViewMode,
       api: payload => bridge.api("/api/workflows", payload),
+      openRecord: id => bridge.openWorkflowRecord(id),
       feedback: withFeedback, selectedWorkflow, closeEditorMoreMenu,
       importManual: steps => importWorkflowFile(new Blob([JSON.stringify({
         ...blankWorkflow("导入的手动模板"), steps: steps.map(step => ({ ...step, id:randomId("step") })),
@@ -4650,7 +4651,10 @@
         persistCloudConfigIds();
       }
     },
-    automationNames: () => automation?.names() || [],
+    automationNames: () => [
+      ...(automation?.names() || []),
+      ...(lastSeenAccountId === accountId() ? workflows.map(({id,name})=>({id,name})) : []),
+    ],
     schemaVersion: SCHEMA_VERSION,
     registry: Object.freeze(Object.fromEntries(Object.entries(CAPABILITY_REGISTRY).map(([id, item]) => [id, Object.freeze({ ...item, config_schema: CONFIG_SCHEMAS[id] })]))),
     templates: TEMPLATE_DEFINITIONS,

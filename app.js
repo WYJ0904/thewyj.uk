@@ -12434,6 +12434,7 @@ async function boot() {
       // Canonical File Transfer handover for the toolbox (Task 24.1): the same
       // showTransfer() path the 文件传输 button and 我的 entry already use.
       openTransfer: () => { void showTransfer(true); },
+      openWorkflowRecord: recordId => showFinance(true, routeGeneration, {subView:'ledger',focusTarget:{recordId}}),
       account: () => state.account,
       accountId: () => accountStorageId(),
       isAuthenticated: () => Boolean(state.session && state.account?.id),

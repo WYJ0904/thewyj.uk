@@ -21,7 +21,7 @@ export function templateSummary(def) {
 }
 
 export function mountAutomation({byId:$,accountId,escapeHtml:esc,setSaveMessage,setListFeedback,setViewMode,
-  api,feedback,selectedWorkflow,closeEditorMoreMenu,importManual,fit,showQrCode,parseMoney}) {
+  api,feedback,selectedWorkflow,closeEditorMoreMenu,importManual,fit,showQrCode,parseMoney,openRecord}) {
   const validateRule=rule=>validate(rule,false,parseMoney);
   const space=$('workflowWorkspace'), graph=$('automationGraph'), cloud=$('workflowCloud');
   const dialog=document.createElement('dialog');
@@ -201,7 +201,7 @@ export function mountAutomation({byId:$,accountId,escapeHtml:esc,setSaveMessage,
         <ol>${steps}</ol>${errors[run.error]?'<p>'+errors[run.error]+'</p>':''}
         ${retry?btn('retry:'+run.id,'重试未完成步骤'):''}
         ${['running','waiting'].includes(run.status)?btn('cancel:'+run.id,'停止后续步骤'):''}
-        ${run.status==='confirmation'?'<a href="/finance">前往账本核对</a>':''}</details>`;
+        ${run.source!=='inbox'?btn('record:'+run.id,'前往账本核对'):''}</details>`;
     }).join('');
     modal('运行记录 · '+draft.name,`<p>最近 30 天 · 每次显示 20 条</p>${rows||'暂无运行'}
       ${data.runs.length===20?btn('history:'+data.runs.at(-1).id,'更早记录'):''}
@@ -264,6 +264,10 @@ export function mountAutomation({byId:$,accountId,escapeHtml:esc,setSaveMessage,
       case 'delete':
         if (!confirm('删除此自动化、授权和运行记录？已发送的提醒会保留。')) return;
         await request(op,{id:flows[i].id});return refresh();
+      case 'record': {
+        const {recordId}=await request(op,{id:Number(i)});
+        dialog.close();return openRecord(recordId);
+      }
       case 'history': return history(Number(i)||undefined);
       case 'retry': case 'cancel': await request(op,{id:Number(i)});return history();
       case 'restore': draft.rule=structuredClone(versions[i].rule);break;

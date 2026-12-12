@@ -30,7 +30,7 @@ export function portable(input) {
     validateRule(input,false,parseMoney);
     return {...input,conditions:input.conditions.map(c=>({...c,value:choices[c.field]?c.value:''}))};
   }
-  check(Array.isArray(input?.steps) && input.steps.every(s=>typeof s?.tool_id==='string' && !['constructor','__proto__','prototype','toString'].includes(s.tool_id)));
+  check(Array.isArray(input?.steps) && input.steps.every(s=>typeof s?.tool_id==='string'));
   const manual=validateWorkflowConfig(input,input?.name);
   check(manual.steps.length>0);
   return {schema_version:1,steps:manual.steps.map(({tool_id,enabled,config})=>{
@@ -125,6 +125,14 @@ export async function workflowCommand(env,actor,p,flags=featureFlags(env)) {
       AND EXISTS(SELECT 1 FROM task42_versions WHERE flow=? AND version=? AND rule=?)`,
       uuid(),rule.trigger,now,user,id,p.version,p.active,id,p.version,JSON.stringify(rule)).run());
     return {};
+  }
+  if (op==='record') {
+    authorize('confirmed');
+    const record=await own(`SELECT t.id AS recordId FROM task42_flows f JOIN task42_runs r ON r.flow=f.id
+      JOIN task16_finance_transactions t ON t.user_id=f.user_id AND t.id=r.record_id
+      WHERE f.user_id=? AND r.id=? AND r.source!='inbox' AND t.status='active' AND t.system_superseded_by=''`,id).first();
+    check(record,'该记录已不可用');
+    return record;
   }
   if (op==='history') {
     const before=p.before||Number.MAX_SAFE_INTEGER;

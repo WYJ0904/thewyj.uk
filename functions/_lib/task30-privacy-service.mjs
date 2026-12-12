@@ -1348,6 +1348,12 @@ function buildFinanceSanitizeAndBumpStatements(db, userId, now, nextVersion, txI
 }
 
 async function eraseFinanceCategory(db, userId, tables, reqId, nextGen, now) {
+  if (tables.has('task42_flows')) {
+    await db.batch([
+      db.prepare("UPDATE task42_flows SET active=0,grant_id='',updated_at=? WHERE user_id=? AND active>0 AND trigger_type!='inbox'").bind(now,userId),
+      db.prepare("DELETE FROM task42_runs WHERE flow IN (SELECT id FROM task42_flows WHERE user_id=?) AND source!='inbox'").bind(userId),
+    ]);
+  }
   const tombEntries = [];
   let deletedRows = 0;
 
