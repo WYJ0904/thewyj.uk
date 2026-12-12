@@ -1,0 +1,77 @@
+{
+  "origin": "https://cc9d60db.thewyj-task43-isolated.pages.dev",
+  "report": [
+    {
+      "path": "admin/roadmap",
+      "status": 403
+    },
+    {
+      "path": "admin/roadmap",
+      "status": 200
+    },
+    {
+      "path": "roadmap",
+      "status": 200
+    },
+    {
+      "path": "admin/roadmap",
+      "status": 200
+    },
+    {
+      "path": "roadmap",
+      "status": 200
+    },
+    {
+      "path": "feedback",
+      "status": 201
+    },
+    {
+      "path": "admin/feedback/update",
+      "status": 403
+    },
+    {
+      "path": "admin/feedback/update",
+      "status": 200
+    },
+    {
+      "path": "admin/feedback/update",
+      "status": 200
+    },
+    {
+      "path": "feedback/mine",
+      "status": 200
+    },
+    {
+      "path": "feedback/supplement",
+      "status": 404
+    },
+    {
+      "path": "feedback/supplement",
+      "status": 200
+    },
+    {
+      "path": "feedback/mine",
+      "status": 200
+    },
+    {
+      "path": "feedback/mine",
+      "status": 200
+    },
+    {
+      "path": "feedback/voting",
+      "status": 200
+    },
+    {
+      "path": "admin/roadmap",
+      "status": 200
+    },
+    {
+      "path": "roadmap",
+      "status": 200
+    },
+    {
+      "path": "feedback/mine",
+      "status": 200
+    }
+  ]
+}

@@ -23226,3 +23226,22 @@ html[data-p07-ui="enabled"] .product-controls > .ds-select-host { flex: 1 1 9rem
 @media (prefers-reduced-motion: no-preference) {
   .plan-list .plan-row, .receipt[open] .plan-row { animation: personal-appear var(--ds-duration-fast) var(--ds-ease-standard); }
 }
+
+#feedbackModal .feedback-status:is([data-status="accepted"],[data-status="completed"],[data-status="released"]) {
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}
+#feedbackModal .feedback-status[data-status="rejected"] { color: var(--color-error); }
+#feedbackModal .feedback-view-heading, #myFeedbackList .feedback-card header {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#feedbackModal .feedback-view-heading button { width: auto; }
+#feedbackModal .feedback-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+}
+#feedbackModal .feedback-tabs button { min-width: 0; padding-inline: 2px; font-size: var(--ds-text-sm); }
+#myFeedbackList .feedback-card { overflow-wrap: anywhere; }
+#myFeedbackList .feedback-card > .receipt { display: block; }

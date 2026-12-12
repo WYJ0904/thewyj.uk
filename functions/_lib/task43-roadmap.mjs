@@ -22,6 +22,7 @@ export async function roadmap(db, admin = false) {
 export async function saveRoadmap(db, actor, input) {
   const invalid = () => { throw new Task11Error("请检查路线图内容、状态和公开确认", 400, "roadmap_invalid"); };
   const { action, id, revision } = input || {};
+  if (id !== undefined && (typeof id !== "string" || id.length > 64)) invalid();
   if (!["draft","publish","withdraw"].includes(action) || (!id && action !== "draft")) invalid();
   const previous = id ? await db.prepare("SELECT * FROM task43_roadmap WHERE id=?").bind(id).first() : null;
   if (id && (!previous || revision !== previous.revision)) throw new Task11Error("条目已更新，请刷新后再试", 409, "roadmap_changed");

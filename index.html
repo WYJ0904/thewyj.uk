@@ -2864,11 +2864,11 @@
             <button class="primary" id="submitFeedbackBtn" type="submit">提交反馈</button>
           </form>
         </section>
-        <section class="feedback-view" id="feedbackMineView" role="tabpanel" aria-labelledby="feedbackMineTab"><div class="feedback-view-heading"><h3>我的反馈</h3><button id="refreshMyFeedbackBtn" type="button">刷新</button></div><div class="product-controls">
+        <section class="feedback-view" id="feedbackMineView" role="tabpanel" aria-labelledby="feedbackMineTab"><div class="feedback-view-heading"><h3>我的反馈</h3><button id="refreshMyFeedbackBtn" type="button">刷新</button></div><details class="receipt"><summary>搜索与筛选</summary><div class="product-controls">
             <input id="mineQuery" type="search" maxlength="80" aria-label="搜索我的反馈" placeholder="搜索反馈标题" />
             <select id="mineType" aria-label="反馈类型"></select><select id="mineStage" aria-label="处理状态"></select>
             <label>提交起始日 <input id="mineSince" type="date" /></label>
-          </div><div class="feedback-list" id="myFeedbackList" role="status" aria-live="polite" aria-relevant="additions text"><p class="dashboard-empty">尚未加载。</p></div>
+          </div></details><div class="feedback-list" id="myFeedbackList" role="status" aria-live="polite" aria-relevant="additions text"><p class="dashboard-empty">尚未加载。</p></div>
           <div class="product-controls"><button id="minePrev" type="button">上一页</button><button id="mineNext" type="button">下一页</button></div></section>
         <section class="feedback-view" id="feedbackVotingView" role="tabpanel" aria-labelledby="feedbackVotingTab"><div class="feedback-view-heading"><div><h3>功能投票</h3><p>这里只显示管理员已采纳的建议标题；每人每项一票，可以取消。反馈正文和提交者不会公开。</p></div><button id="refreshVotingBtn" type="button">刷新</button></div><div class="feedback-list" id="featureVotingList" role="status" aria-live="polite" aria-relevant="additions text"><p class="dashboard-empty">尚未加载。</p></div></section>
         <p class="meta-line" id="feedbackMessage" aria-live="polite"></p>

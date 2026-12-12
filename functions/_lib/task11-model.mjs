@@ -136,7 +136,10 @@ export function validateAdminFeedbackInput(payload) {
   if (status && !FEEDBACK_STATUSES.has(status) && !STAGES.has(status)) reject("反馈状态无效", 400, "feedback_status_invalid");
   const adminNote = feedbackField(payload.admin_note, "管理员备注", 1000);
   const reply = feedbackField(payload.reply, "用户可见回复", 1000);
-  if (payload.priority && !["low","normal","high","urgent"].includes(payload.priority)) reject("优先级无效",400,"priority_invalid");
+  if (payload.roadmap_id !== undefined && (typeof payload.roadmap_id !== "string" || payload.roadmap_id.length > 64)) {
+    reject("路线图编号无效",400,"roadmap_invalid");
+  }
+  if (payload.priority !== undefined && !["low","normal","high","urgent"].includes(payload.priority)) reject("优先级无效",400,"priority_invalid");
   if (FEEDBACK_SENSITIVE_PATTERN.test(reply + " " + adminNote)) {
     reject("管理员备注不能包含密钥、令牌或本机路径", 400, "feedback_sensitive_data");
   }

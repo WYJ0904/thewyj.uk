@@ -669,6 +669,11 @@ try {
     assert.equal((await db.prepare("SELECT COUNT(*) AS cnt FROM task26_question_tickets WHERE user_id = ?1").bind(userA).first()).cnt, 0);
 
     // Support partial then blocked_by_retention
+    await db.prepare("INSERT INTO task43_events(feedback_id, stage, reply, release_key, created_at) VALUES ('fb_a_001','supplement','synthetic','','2026-12-12')").run();
+    await db.prepare(`INSERT INTO task33_idempotency_records (scope, owner_key, idempotency_key, payload_sha256, status_code, response_json, created_at, updated_at)
+      VALUES ('feedback_submit', ?1, 'feedback-claim-user-a', ?3, 201, ?2, ?4, ?4),
+             ('feedback_submit', ?5, 'feedback-claim-user-b', ?3, 201, ?2, ?4, ?4)`)
+      .bind(userA, '{"content":"synthetic"}', "a".repeat(64), new Date().toISOString(), userB).run();
     const grantSupp1 = await getStepupGrant(tokenA, "privacy_data_delete");
     const suppPartial = await apiCall("/api/privacy/v1/erasure/commit", {
       token: tokenA,
@@ -684,6 +689,10 @@ try {
     assert.equal(suppPartial.body.request.status, "partially_completed");
     assert.equal((await db.prepare("SELECT COUNT(*) AS cnt FROM task11_feedback_items WHERE user_id = ?1").bind(userA).first()).cnt, 0);
 
+    assert.equal((await db.prepare("SELECT count(*) AS n FROM task43_events WHERE feedback_id='fb_a_001'").first()).n,0);
+    const claim = owner => db.prepare("SELECT response_json FROM task33_idempotency_records WHERE scope='feedback_submit' AND owner_key=?").bind(owner).first("response_json");
+    assert.equal(await claim(userA),'{}');
+    assert.equal(await claim(userB),'{"content":"synthetic"}');
     const grantSupp2 = await getStepupGrant(tokenA, "privacy_data_delete");
     const suppBlocked = await apiCall("/api/privacy/v1/erasure/commit", {
       token: tokenA,

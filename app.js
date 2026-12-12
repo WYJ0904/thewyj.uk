@@ -2549,6 +2549,7 @@ function renderChangelog() {
     history.replaceState(history.state, "", `/changelog#${encodeURIComponent(changelogArticleId(link.dataset.changelogSelect))}`);
     resetChangelogScroll();
   }));
+  renderReleaseLinks();
   const latest = latestChangelog();
   if ($("changelogCurrentVersion")) $("changelogCurrentVersion").textContent = latest ? `v${latest.version}` : APP_VERSION;
   if ($("siteVersionLabel")) $("siteVersionLabel").textContent = latest ? `v${latest.version}` : APP_VERSION;
@@ -2657,8 +2658,22 @@ function planMarkup(item) {
     <small>${escapeHtml([item.eta && "预计 "+item.eta, item.release_key, item.updated_at && "更新于 "+formatLocalDateTime(item.updated_at)].filter(Boolean).join(" · "))}</small></article>`;
 }
 
+let publicReleasePlans = [];
+function renderReleaseLinks() {
+  for (const entry of changelogEntries()) {
+    const linked = publicReleasePlans.filter(item => item.release_key === "Web " + entry.version);
+    const article = document.getElementById(changelogArticleId(entry.build));
+    if (!linked.length || !article) continue;
+    const a = document.createElement("a");
+    a.href = "/changelog?view=roadmap";
+    a.textContent = "路线图 · " + linked.map(item => item.title).join("、");
+    article.querySelector(".changelog-entry-content").append(a);
+  }
+}
+
 async function showProductUpdates() {
   const root = $("productUpdates");
+  root.onchange = null;
   const view = new URLSearchParams(location.search).get("view");
   const plans = view === "roadmap", android = view === "android";
   root.classList.toggle("hidden", !plans && !android);
@@ -2675,16 +2690,10 @@ async function showProductUpdates() {
       return;
     }
     const { items } = await requestJsonGet("/api/roadmap");
+    if (currentRoutePath() !== "/changelog" || new URLSearchParams(location.search).get("view") !== view) return;
     if (!plans) {
-      for (const entry of changelogEntries()) {
-        const linked = items.filter(item => item.release_key === "Web " + entry.version);
-        const article = document.getElementById(changelogArticleId(entry.build));
-        if (!linked.length || !article) continue;
-        const a = document.createElement("a");
-        a.href = "/changelog?view=roadmap";
-        a.textContent = "路线图 · " + linked.map(item => item.title).join("、");
-        article.querySelector(".changelog-entry-content").append(a);
-      }
+      publicReleasePlans = items;
+      renderReleaseLinks();
       return;
     }
     const modules = [...new Set(items.map(item => item.module))];
@@ -7224,6 +7233,7 @@ function showChangelog(pushHistory = true) {
   $("changelogPage").setAttribute("aria-hidden", "false");
   animateRouteViewEntrance($("changelogPage"));
   document.body.classList.remove("project-picker-active");
+  publicReleasePlans = [];
   renderChangelog();
   if (pushHistory) {
     pushRoute("/changelog");
@@ -12808,6 +12818,11 @@ async function boot() {
     scheduleOfflineRecoveryFlush(350, "online");
   });
   window.addEventListener("pagehide", (event) => {
+    if (event.persisted && location.pathname === "/changelog") {
+      publicReleasePlans = [];
+      $("productUpdates").replaceChildren();
+      $("changelogList").replaceChildren();
+    }
     if (!event.persisted || !state.session) return;
     // Freeze a neutral surface into BFCache. The server may revoke the token
     // while this document is away, so a restored bitmap is not authority.
@@ -12815,6 +12830,10 @@ async function boot() {
     renderAccountUi();
   });
   window.addEventListener("pageshow", (event) => {
+    if (event.persisted && location.pathname === "/changelog") {
+      renderChangelog();
+      void showProductUpdates();
+    }
     if (shouldProbeCloudBackend() && (event.persisted || !backendAvailable)) scheduleBackendRecovery(event.persisted ? 0 : 200);
     if (event.persisted && state.session && state.account) void loadPendingSiteMessages({ force: true });
     if (state.session && state.account) scheduleOfflineRecoveryFlush(250, "pageshow");
