@@ -2264,3 +2264,6 @@ body[data-share-page="temporary"] .hidden, #shareViewer[data-share-type] :is(#op
 @media (prefers-reduced-motion:reduce) {
   #shareViewer[data-share-type], #shareViewer[data-share-type] *, .share-preview { animation:none; transition:none; transform:none; }
 }
+
+#shareViewer[data-share-type] #shareViewerMessage[data-tone="error"]:not(:empty) { color:var(--ds-error); }
+#shareViewer[data-share-type] #shareViewerMessage[data-tone="success"]:not(:empty) { color:var(--ds-success); }

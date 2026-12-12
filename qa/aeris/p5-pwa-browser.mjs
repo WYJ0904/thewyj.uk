@@ -22,7 +22,7 @@ assert.deepEqual(publication.task40,['study-plan','study-planner-view'].map(name
 assert.deepEqual(publication.required,[...prior,...publication.dashboard,...publication.task40,...publication.sharing]);
 assert.equal(publication.required.length,95);
 for(const asset of [...publication.task27,...publication.dashboard,...publication.task40,...publication.sharing])assert.match(publication.integrity[asset] || '',/^[a-f0-9]{64}$/u);
-assert.deepEqual(publication.sharing,['share-viewer','share-entry'].map(name=>`/js/tools/${name}.js?release=${ASSET_RELEASE}`));
+assert.deepEqual(publication.sharing,['js/tools/share-viewer','share-entry'].map(name=>`/${name}.js?release=${ASSET_RELEASE}`));
 assert.equal(Object.keys(publication.integrity).length,86);
 assert.ok(publication.integrity[publication.finance[0]]);
 assert.notEqual(publication.publication,expectedCacheName);

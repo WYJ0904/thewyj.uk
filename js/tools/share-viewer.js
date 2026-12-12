@@ -71,6 +71,7 @@ export function showTemporaryShare(type, rawId) {
     field.classList.add('hidden');
     open.hidden = true;
     meta.textContent = reason;
+    message.dataset.tone = 'error';
     message.textContent = '如需再次访问，请联系分享者。';
   }
   dispose = () => { controller.abort(); clear(); };
@@ -93,6 +94,7 @@ export function showTemporaryShare(type, rawId) {
   open.onclick = async () => {
     if (open.disabled) return;
     open.disabled = true;
+    message.dataset.tone = 'info';
     message.textContent = '正在验证访问权限…';
     const endpoint = type === 'file' ? 'file/authorize' : type === 'clipboard' ? 'clipboard/read' : 'text/read';
     try {
@@ -104,6 +106,7 @@ export function showTemporaryShare(type, rawId) {
       const data = await response.json();
       if (signal.aborted) return;
       if (!response.ok) {
+        message.dataset.tone = 'error';
         if (data.code === 'share_password_invalid') {
           message.textContent = input.value ? '密码错误，请重新输入。' : '此分享需要访问密码。';
           input.select();
@@ -118,7 +121,8 @@ export function showTemporaryShare(type, rawId) {
       field.classList.add('hidden');
       open.hidden = true;
       viewer.dataset.open = 'true';
-      message.textContent = '';
+      message.dataset.tone = 'success';
+      message.textContent = '打开成功';
       if (type === 'file') {
         output.textContent = item.file_name + ' · ' + item.size_bytes.toLocaleString() + ' 字节' + (item.mime_type ? ' · '+item.mime_type : '');
         const link = document.createElement('a');
@@ -153,7 +157,9 @@ export function showTemporaryShare(type, rawId) {
       timer = setInterval(tick,1000);
       tick();
     } catch (error) {
-      if (!signal.aborted) message.textContent = '未收到完整响应，请检查网络。重试可能再次计入次数。';
+      if (signal.aborted) return;
+      message.dataset.tone = 'error';
+      message.textContent = '未收到完整响应，请检查网络。重试可能再次计入次数。';
     } finally { if (!signal.aborted) open.disabled = false; }
   };
   return true;

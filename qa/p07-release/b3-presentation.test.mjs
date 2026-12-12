@@ -22,7 +22,7 @@ test('derived rollback preserves all 81 RC5 identities and rebinds required impo
  assert.deepEqual(meta.planner,['study-plan','study-planner-view'].map(name=>`/js/language/${name}.js?release=${proof.rollback_release}`));
  assert.deepEqual(meta.dashboard,["home-preferences","home-floating"].map(name=>`/js/core/${name}.js?release=${proof.rollback_release}`));
  assert.equal(meta.required.length,95);
- assert.deepEqual(meta.sharing,['share-viewer','share-entry'].map(name=>`/js/tools/${name}.js?release=${proof.rollback_release}`));
+ assert.deepEqual(meta.sharing,['js/tools/share-viewer','share-entry'].map(name=>`/${name}.js?release=${proof.rollback_release}`));
 assert.equal(Object.keys(meta.integrity).length,86);
  for(const url of [...meta.dashboard,...meta.planner,...meta.sharing])assert.ok(meta.required.includes(url)&&meta.integrity[url]);
  assert.equal(createHash('sha256').update(JSON.stringify(meta.core.map(s=>s.replace(/\d{8}-aeris-[a-z0-9-]+/g,'RELEASE')))).digest('hex'),'a33d01c43f6f20a6963ab1384fb2305ee3b2447e0e68dc8c1f3015f1a2a6deae');

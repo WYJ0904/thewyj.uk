@@ -92,7 +92,7 @@ test('Task37 and Task40 extend the exact prior 89-resource graph with four verif
  assert.equal(createHash('sha256').update(JSON.stringify(prior.map(normalize))).digest('hex'),'605f1bf9cc180d9681d7f57ecf2eb9ef59033a132f7282d82bc86c7d8fa512f6');
  assert.deepEqual(meta.planner,['study-plan','study-planner-view'].map(name=>`/js/language/${name}.js?release=${meta.release}`));
  assert.deepEqual(meta.required,[...prior,...meta.dashboard,...meta.planner,...meta.sharing]);
- assert.deepEqual(meta.sharing,['share-viewer','share-entry'].map(name=>`/js/tools/${name}.js?release=${meta.release}`));
+ assert.deepEqual(meta.sharing,['js/tools/share-viewer','share-entry'].map(name=>`/${name}.js?release=${meta.release}`));
 assert.equal(Object.keys(meta.integrity).length,86);
  const w=worker(async asset=>response(asset));await w.install();
  for(const asset of [...meta.planner,...meta.sharing]){

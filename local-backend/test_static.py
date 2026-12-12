@@ -153,7 +153,7 @@ class StaticSiteTests(unittest.TestCase):
         import_pattern = re.compile(
             r'(?:from\s+|import\s+)["\'](\.{1,2}/[^"\']+\.js(?:\?[^"\']*)?)["\']'
         )
-        source_paths = [ROOT / "app.js", ROOT / "tools.js", *sorted((ROOT / "js").rglob("*.js"))]
+        source_paths = [ROOT / "app.js", ROOT / "tools.js", ROOT / "share-entry.js", *sorted((ROOT / "js").rglob("*.js"))]
         imports_found = 0
         for source_path in source_paths:
             source = source_path.read_text(encoding="utf-8")
@@ -957,7 +957,10 @@ class StaticSiteTests(unittest.TestCase):
 
     def test_share_viewer_uses_semantic_result_tones(self):
         self.assertNotIn('class="error" id="shareViewerMessage"', self.html)
-        self.assertIn('setShareViewerMessage("\\u6253\\u5f00\\u6210\\u529f", "success")', self.tools)
+        viewer = self.tool_modules["share-viewer"]
+        self.assertIn("message.dataset.tone = 'success'", viewer)
+        self.assertIn("message.dataset.tone = 'error'", viewer)
+        self.assertIn("message.textContent = '打开成功'", viewer)
         self.assertIn('setShareViewerMessage(error.message, "error")', self.tools)
         self.assertIn('#shareViewerMessage[data-tone="success"]', self.workspace_styles)
         self.assertIn('#shareViewerMessage[data-tone="error"]', self.workspace_styles)
@@ -1089,7 +1092,7 @@ class StaticSiteTests(unittest.TestCase):
         #    `window.prompt` blocked the renderer (headless CI hung for 45
         #    minutes) and asked users of public shares for a nonexistent
         #    password.
-        self.assertIn("downloadShareFile(shareId, fileId, passwordRequired = false)", transfer)
+        self.assertIn("downloadShareFile(shareId, fileId, passwordRequired = false, preview = false)", transfer)
         self.assertIn("Boolean(currentShare?.password_required)", transfer)
         self.assertIn("const password = !reusable && passwordRequired", transfer)
         self.assertNotIn("const password = window.prompt(", transfer)

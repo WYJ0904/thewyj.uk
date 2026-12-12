@@ -2,7 +2,7 @@
 const [, route, type, id] = location.pathname.split('/');
 const transfer = route === 'transfer' && location.hash.startsWith('#share=');
 if ((route === 'transfer' && !transfer) || type === 'room') {
-  await import('../../app.js?release=20261212-aeris-study-planner40');
+  await import('./app.js?release=20261212-aeris-study-planner40');
 } else {
   const get = id => document.getElementById(id);
   const shell = get('appShell');
@@ -18,7 +18,7 @@ if ((route === 'transfer' && !transfer) || type === 'room') {
   shell.setAttribute('aria-hidden','false');
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
   if (transfer) {
-    const {createTransferController} = await import('../transfer/app.js?release=20261212-aeris-study-planner40');
+    const {createTransferController} = await import('./js/transfer/app.js?release=20261212-aeris-study-planner40');
     const page = get('transferPage');
     const modal = get('transferPasswordModal');
     shell.replaceChildren(page, modal, get('authPanel'), get('sessionRecovery'));
@@ -40,7 +40,7 @@ if ((route === 'transfer' && !transfer) || type === 'room') {
     window.addEventListener('storage', e => { if (!e.key || e.key === 'wyjAccountSession') location.reload(); });
     await controller.show();
   } else {
-    const {showTemporaryShare} = await import('./share-viewer.js?release=20261212-aeris-study-planner40');
+    const {showTemporaryShare} = await import('./js/tools/share-viewer.js?release=20261212-aeris-study-planner40');
     get('shareLoginBtn').onclick = () => location.assign('/');
     showTemporaryShare(type,id);
   }

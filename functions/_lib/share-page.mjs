@@ -24,7 +24,7 @@ export function shareResponse(response, path) {
       el.append(`<meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><meta name="twitter:image" content="${image}">`, {html:true});
     }})
     .on('script[src^="/app.js?"]', {element(el) {
-      el.setAttribute('src', el.getAttribute('src').replace('/app.js', '/js/tools/share-entry.js'));
+      el.setAttribute('src', el.getAttribute('src').replace('/app.js', '/share-entry.js'));
     }});
   if (type !== 'transfer' && type !== 'room') {
     const remove = {element(el) { el.remove(); }};
