@@ -187,7 +187,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/tools/runner.js?release=20261212-aeris-task45-local": "b0f0370cbb72b57b082016dc67802688652e08816a8c7a134538db2bdd123220",
   "/js/tools/temporary.js?release=20261212-aeris-task45-local": "00d807346ed025da0618c1da40c1973b613782660d888c6c12286a48ea310fa2",
   "/js/tools/text.js?release=20261212-aeris-task45-local": "b0a27944d96883b5c5dab29544e14a6b0697a1f4844bc3096a07cab79b290879",
-  "/workflows.js?release=20261212-aeris-task45-local": "85f49f71c4fef63ea13faff919f6dcce9d53525e96b07de304c783a0f2ac2cc3",
+  "/workflows.js?release=20261212-aeris-task45-local": "a98ad656f22872abf7e74a3c9673a5d47698e7b1f4efac41c6fb2ce841cd11e6",
   "/vendor/qrcode.js?v=2.0.4": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
   "/vendor/opencc-st-characters.txt": "81c27e6364fd164181276197b9215cf95f7f12a050aa207375248a5badf8d6fc",
   "/vendor/opencc-ts-characters.txt": "737c21c66f55a419dd6956cb3089476cdefc5a36877452631617696df1e5d925",
@@ -234,7 +234,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/language-preference.js?release=20261212-aeris-task45-local": "e7d763faca376d81feb091c65cf446a3313d8948da6695ccbce012f47f8766cd",
   "/js/core/i18n.js?release=20261212-aeris-task45-local": "8128733a4b68ce3a8c2b652f61cdb2eef745b57b45c7d2438e5b08904a6b6eb3"
 });
-const PUBLICATION_HASH = "fa03f76ba9e2f4e6b5e7f285631aca1079503bc9981e1c00df72a01a27ae8b23";
+const PUBLICATION_HASH = "248b3b87968ff19aaeaee95ba17a7a7faee454a4950716db7fe7ef8a4f6038fe";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

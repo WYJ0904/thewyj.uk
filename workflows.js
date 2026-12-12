@@ -20,7 +20,6 @@
   const WORKFLOW_TOOL_ID = "workflow";
   const ID_PATTERN = /^(?:wf|step)_[a-z0-9][a-z0-9_-]{5,63}$/;
   // This file also runs in the offline engine test VM, before the UI is attached.
-  let bridge = null;
   const workflowCopy = {
     'tools': ["支持批量与云端配置","Batch processing and cloud settings available","一括処理・クラウド設定に対応"],
     'local': ["支持本地工作流","Local workflows available","端末でのワークフローに対応"],
@@ -53,6 +52,10 @@
     'cleanSteps': ["读取编码 → 删除空行 → 去重 → 排序","Decode → Remove blank lines → Remove duplicates → Sort","文字コード読み取り → 空行削除 → 重複削除 → 並べ替え"],
     'normalize': ["CSV 规范转换","Normalize CSV","CSV の正規化"],
     'normalizeSteps': ["读取 CSV → 结构化 JSON → 规范 CSV","Read CSV → Structured JSON → Normalized CSV","CSV 読み込み → 構造化 JSON → CSV 正規化"],
+    'waiting': ["等待","Waiting","待機中"],
+    'success': ["完成","Completed","完了"],
+    'failed': ["失败","Failed","失敗"],
+    'runLabel': ["运行状态：","Status: ","実行状態："],
     'running': ["运行中","Running","実行中"],
     'skipped': ["已跳过","Skipped","スキップ済み"],
     'cancelled': ["已取消","Cancelled","キャンセル済み"],
@@ -90,13 +93,16 @@
     return bridge?.translate ? bridge.translate(workflowCopy, id) : workflowCopy[id][0];
   }
   const STATUS_LABELS = {
-    waiting: "等待",
-    get running(){ return wfText('running'); },
-    success: "完成",
-    get skipped(){ return wfText('skipped'); },
-    failed: "失败",
-    get cancelled(){ return wfText('cancelled'); },
+    waiting: "waiting",
+    running: "running",
+    success: "success",
+    skipped: "skipped",
+    failed: "failed",
+    cancelled: "cancelled",
   };
+  function statusText(status) {
+    return Object.hasOwn(STATUS_LABELS, status) ? wfText(STATUS_LABELS[status]) : status;
+  }
 
   const CONFIG_SCHEMAS = Object.freeze({
     "text-encoding": {
@@ -129,18 +135,18 @@
   });
 
   const CAPABILITY_REGISTRY = Object.freeze({
-    "text-encoding": capability('decode', ["text-file"], ["text"], false),
-    "remove-empty-lines": capability('remove', ["text"], ["text"], false),
-    "dedupe-lines": capability('duplicate', ["text"], ["text"], false),
-    "sort-lines": capability('sort', ["text"], ["text"], false),
-    "csv-json": capability('csv', ["text"], ["json"], false),
-    "json-csv": capability('json', ["json"], ["text"], false),
-    "text-split": capability('split', ["text"], ["archive"], false),
-    "image-resize": capability('resize', ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
-    "image-format": capability('convert', ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
-    "text-watermark": capability('watermark', ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
-    "exif-remove": capability('exif', ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
-    "files-zip": capability('zip', ["file-list", "image-list"], ["archive"], true),
+    "text-encoding": capability("decode", ["text-file"], ["text"], false),
+    "remove-empty-lines": capability("remove", ["text"], ["text"], false),
+    "dedupe-lines": capability("duplicate", ["text"], ["text"], false),
+    "sort-lines": capability("sort", ["text"], ["text"], false),
+    "csv-json": capability("csv", ["text"], ["json"], false),
+    "json-csv": capability("json", ["json"], ["text"], false),
+    "text-split": capability("split", ["text"], ["archive"], false),
+    "image-resize": capability("resize", ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
+    "image-format": capability("convert", ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
+    "text-watermark": capability("watermark", ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
+    "exif-remove": capability("exif", ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
+    "files-zip": capability("zip", ["file-list", "image-list"], ["archive"], true),
   });
 
   const TEMPLATE_DEFINITIONS = Object.freeze([
@@ -189,7 +195,7 @@
     },
   ]);
 
-
+  let bridge = null;
   let automation;
   async function loadAutomation() {
     const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261212-aeris-task45-local");
@@ -1726,7 +1732,7 @@
       textInput: "",
       batchRequested: Boolean(policy?.requiresBatch),
       batchTouched: false,
-      runState: { status: "waiting", label: "等待", progressText: "" },
+      runState: { status: "waiting", label: wfText('waiting'), progressText: "" },
       statuses: [],
       itemResults: [],
       runError: null,
@@ -2357,7 +2363,7 @@
           <span class="wf-io-arrow" aria-hidden="true">→</span>
           <span class="wf-io-pill">输出：${escapeHtml(formatTypesLabel(cap.output_types))}</span>
         </div>
-        ${statusObj ? `<div class="wf-insp-status" data-status="${status}"><span>运行状态：${escapeHtml(STATUS_LABELS[status] || status)}</span>${statusObj.duration_ms ? `<small>${statusObj.duration_ms} ms</small>` : ""}${statusObj.error ? `<p class="wf-insp-err-detail">${escapeHtml(statusObj.error)}</p>` : ""}</div>` : ""}
+        ${statusObj ? `<div class="wf-insp-status" data-status="${status}"><span>${escapeHtml(wfText('runLabel'))}${escapeHtml(statusText(status))}</span>${statusObj.duration_ms ? `<small>${statusObj.duration_ms} ms</small>` : ""}${statusObj.error ? `<p class="wf-insp-err-detail">${escapeHtml(statusObj.error)}</p>` : ""}</div>` : ""}
       </div>
 
       <div class="wf-insp-toggle-row">
@@ -3025,7 +3031,7 @@
       const cap = CAPABILITY_REGISTRY[step.tool_id];
       const statusObj = statusById.get(step.id);
       const status = statusObj?.status || (step.enabled ? "waiting" : "skipped");
-      const statusLabel = STATUS_LABELS[status] || status;
+      const statusLabel = statusText(status);
       const isSelected = step.id === selectedStepId;
       return `<li class="workflow-step wf-node${step.enabled ? "" : " disabled"}" data-step-id="${step.id}" data-flip-key="${step.id}" data-step-status="${status}" data-selected="${isSelected}" data-enabled="${step.enabled}" draggable="true" tabindex="0" aria-label="第 ${index + 1} 步：${escapeHtml(cap.name)}，状态：${escapeHtml(statusLabel)}">
         <svg class="wf-node-trace-svg" width="0" height="0" fill="none" aria-hidden="true" focusable="false"><rect class="wf-node-trace-rect" x="1" y="1" width="268" height="148" rx="13" ry="13" pathLength="100" fill="none" stroke="none" opacity="0"></rect></svg>
@@ -3391,7 +3397,7 @@
         const pill = node.querySelector(".wf-node-status-pill");
         if (pill) {
           pill.dataset.status = status.status;
-          pill.textContent = `${STATUS_LABELS[status.status] || status.status}${status.duration_ms ? ` · ${status.duration_ms}ms` : ""}`;
+          pill.textContent = `${statusText(status.status)}${status.duration_ms ? ` · ${status.duration_ms}ms` : ""}`;
         }
         let errNode = node.querySelector(".wf-node-error");
         if (status.error) {
@@ -3409,7 +3415,7 @@
       syncCanvasEdges();
     }
     if (!target) return;
-    target.innerHTML = statuses.map((status, index) => `<div data-workflow-step-status="${status.id}" data-status="${status.status}"><span>${index + 1}. ${escapeHtml(CAPABILITY_REGISTRY[status.tool_id]?.name || status.tool_id)}</span><strong>${STATUS_LABELS[status.status] || status.status}${status.duration_ms ? ` · ${status.duration_ms} ms` : ""}</strong>${status.error ? `<small>${escapeHtml(status.error)}</small>` : ""}</div>`).join("");
+    target.innerHTML = statuses.map((status, index) => `<div data-workflow-step-status="${status.id}" data-status="${status.status}"><span>${index + 1}. ${escapeHtml(CAPABILITY_REGISTRY[status.tool_id]?.name || status.tool_id)}</span><strong>${statusText(status.status)}${status.duration_ms ? ` · ${status.duration_ms} ms` : ""}</strong>${status.error ? `<small>${escapeHtml(status.error)}</small>` : ""}</div>`).join("");
   }
 
   function renderItemResults(items = []) {
@@ -3521,7 +3527,7 @@
 
     if (statusesEl) {
       const statuses = session.lastStatuses || [];
-      statusesEl.innerHTML = statuses.map((status, index) => `<div data-workflow-step-status="${status.id}" data-status="${status.status}"><span>${index + 1}. ${escapeHtml(CAPABILITY_REGISTRY[status.tool_id]?.name || status.tool_id)}</span><strong>${STATUS_LABELS[status.status] || status.status}${status.duration_ms ? ` · ${status.duration_ms} ms` : ""}</strong>${status.error ? `<small>${escapeHtml(status.error)}</small>` : ""}</div>`).join("");
+      statusesEl.innerHTML = statuses.map((status, index) => `<div data-workflow-step-status="${status.id}" data-status="${status.status}"><span>${index + 1}. ${escapeHtml(CAPABILITY_REGISTRY[status.tool_id]?.name || status.tool_id)}</span><strong>${statusText(status.status)}${status.duration_ms ? ` · ${status.duration_ms} ms` : ""}</strong>${status.error ? `<small>${escapeHtml(status.error)}</small>` : ""}</div>`).join("");
     }
 
     const summary = session.outputSummary;
