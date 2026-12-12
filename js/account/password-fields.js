@@ -1,4 +1,4 @@
-import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261212-aeris-temporary-chat38';
+import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261212-aeris-temporary-chat38-r2';
 let fieldSerial=0;
 
 export function wirePasswordVisibility(input) {

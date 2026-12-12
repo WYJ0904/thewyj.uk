@@ -22620,6 +22620,7 @@ html body #studyView #planCalendar.plan-annual button { min-height:62px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html body #studyView :is(#planWeek,#planCalendar) button { transition:none; transform:none; }
+}
 
 /* Temporary room. Both entry paths use the same native dialogs and viewport metrics. */
 .chat-start,

@@ -1320,6 +1320,12 @@ async function main() {
       await setFields({ "#roomAuthor": "Matrix" });
       await click("#createTempBtn");
       await waitFor("document.querySelector('#roomId')?.value && document.querySelector('#roomChat[open]')", 10_000, "temporary room creation");
+      for (const value of ["no-preference", "reduce"]) {
+        await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value }] });
+        assert.equal(await evaluate("getComputedStyle(document.querySelector('#roomChat')).display"), "flex",
+          `the conversation layout also applies with prefers-reduced-motion=${value}`);
+      }
+      await send("Emulation.setEmulatedMedia", { features: [] });
       await setFields({ "#roomMessage": "hello room" });
       await click("#postRoomBtn");
       await waitFor("document.querySelector('#roomMessages [data-status=saved]')?.textContent.includes('hello room')", 10_000, "encrypted room post");
