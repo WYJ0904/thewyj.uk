@@ -101,7 +101,7 @@ export async function exercise(api, tls) {
   }
   const proc = spawn(path.join(sdkHome, "emulator/emulator.exe"),
     ["-avd", name, "-port", serial.split("-")[1], "-no-window", "-no-snapshot", "-no-boot-anim", "-no-audio",
-      "-no-metrics", "-gpu", "swiftshader", "-feature", "-Vulkan", "-camera-back", "none", "-memory", "3072"], {
+      "-no-metrics", "-cores", "2", "-gpu", "swiftshader", "-feature", "-Vulkan", "-camera-back", "none", "-memory", "3072"], {
       windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
       env: { ...process.env, ANDROID_AVD_HOME: avds, ANDROID_HOME: sdkHome, ANDROID_SDK_ROOT: sdkHome,
         VK_LOADER_LAYERS_DISABLE: "~implicit~" },
@@ -128,6 +128,9 @@ export async function exercise(api, tls) {
     shell("input", "keyevent", "KEYCODE_WAKEUP");
     shell("wm", "dismiss-keyguard");
     shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1");
+    // Wait for the actual home surface on the dedicated cold-booted AVD.
+    await until("Launcher ready", () => shell("dumpsys", "window").split("\n")
+      .some(line => line.includes("mCurrentFocus") && /launcher|com.android.systemui/i.test(line)), 90000);
     const provider = () => shell("dumpsys", "webviewupdate").match(/Current WebView package[^\n]+/)?.[0].trim();
     report.webView = provider();
     // Only on this dedicated emulator, and only the exact signed packages
@@ -158,6 +161,17 @@ export async function exercise(api, tls) {
     installed = true;
     assert.match(shell("pm", "clear", app), /Success/);
     pass("Dedicated AVD and debug packages");
+    const systemUi = shell("dumpsys", "window").split("\n").find(s => s.includes("mCurrentFocus"));
+    if (systemUi?.includes("Application Not Responding: com.android.systemui")) {
+      const popup = nodes();
+      const button = popup.find(n => /text="(Wait|等待)"|resource-id="android:id\/aerr_wait"/.test(n));
+      const [,l,t,r,b] = button.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+      shell("input","tap",String((Number(l)+Number(r))>>1),String((Number(t)+Number(b))>>1));
+      await until("System UI available", () => !shell("dumpsys", "window").includes("Application Not Responding: com.android.systemui"));
+    }
+    function nodes() {
+      return [...adb("exec-out","uiautomator","dump","/dev/tty").matchAll(/<node [^>]+>/g)].map(m=>m[0]);
+    }
     const test = run(adbPath, ["-s", serial, "shell", "am", "instrument", "-w", "-e", "class",
       "uk.thewyj.app.core.web.RoomScreenInstrumentedTest", app + ".test/androidx.test.runner.AndroidJUnitRunner"], { timeout: 160000 });
     writeFileSync(path.join(base, "instrumentation.log"), test);
@@ -169,7 +183,6 @@ export async function exercise(api, tls) {
     adb("reverse", "tcp:" + port, "tcp:" + port);
     reverse = true;
     const launch = () => shell("am", "start", "-W", "-n", app + "/uk.thewyj.app.MainActivity");
-    const nodes = () => [...adb("exec-out", "uiautomator", "dump", "/dev/tty").matchAll(/<node [^>]+>/g)].map(m => m[0]);
     function bounds(node) {
       assert(node, "Missing native UI node");
       return node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number);
@@ -518,11 +531,13 @@ export async function exercise(api, tls) {
       await click("#roomSubmitFiles");
       const backToWeb = owner.locator("#roomMessages article").filter({hasText:"Android file"});
       await backToWeb.waitFor({timeout:50000});
+      await owner.click("#closeRoomInfoBtn");
       await backToWeb.locator("[data-open-file]").click();
       await owner.locator("#roomSave:enabled").waitFor();
       const [download] = await Promise.all([owner.waitForEvent("download"), owner.click("#roomSave")]);
       assert(readFileSync(await download.path()).equals(payload));
       await owner.click("#roomExitMedia");
+      await owner.click("#roomInfoBtn");
       pass("System picker, Android to Web, same bytes");
       shell("rm", "/sdcard/Download/" + saveName, "/sdcard/Download/" + extra);
     }

@@ -55,15 +55,22 @@ try {
   await owner.waitForFunction(()=>document.querySelector("#roomInfoBtn span").textContent==="2");
   // Real pre-attachment view and decryption on the previous Task39 client.
   const legacy=await page(390,844,"dark");
-  await legacy.route(/\/(js\/tools\/room(-crypto|-client|-store)?\.js|spatial-experience\.css)(\?|$)/,route=>{
-    const path=new URL(route.request().url()).pathname.slice(1);
-    const source=execFileSync("git",["show","27f9a47c:"+path],{windowsHide:true});
-    return route.fulfill({contentType:path.endsWith(".css")?"text/css":"text/javascript",body:source});
+  const before = new Map();
+  for (const path of ["index.html","app.js","tools.js","share-entry.js","spatial-experience.css",
+    "js/tools/room.js","js/tools/room-client.js","js/tools/room-store.js","js/tools/room-crypto.js"]) {
+    before.set(path,execFileSync("git",["show","27f9a47c:"+path],{windowsHide:true,maxBuffer:5000000}));
+  }
+  await legacy.route("**/*",route=>{
+    const path=route.request().isNavigationRequest()?"index.html":new URL(route.request().url()).pathname.slice(1);
+    if (!before.has(path)) return route.continue();
+    return route.fulfill({contentType:path.endsWith(".html")?"text/html; charset=utf-8":path.endsWith(".css")?"text/css":"text/javascript",body:before.get(path)});
   });
   await legacy.goto(link);
   await legacy.fill("#joinRoomAuthor","旧版访客");
   await click(legacy,"openRoomBtn");
-  await legacy.locator("#roomChat[open]").waitFor();
+  await legacy.locator("#roomChat[open]").waitFor().catch(async error=>{
+    console.log("previous client",await legacy.locator("#roomSetupStatus").textContent());throw error;
+  });
   await owner.waitForFunction(()=>document.querySelector("#roomInfoBtn span").textContent==="3");
   const pics=await owner.evaluate(()=>["东岸步道","周日集合点"].map((text,i)=>{
     const canvas=document.createElement("canvas");canvas.width=600;canvas.height=360;

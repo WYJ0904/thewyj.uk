@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { fixture } from './fixture.mjs';
 import { sessionStorageKey } from '../../functions/_lib/task12-crypto.mjs';
 import { cleanupRoomFiles } from '../../functions/_lib/task38-files.mjs';
-import { runPrivacyRetentionCleanup } from '../../functions/_lib/task30-privacy-service.mjs';
+import { runPrivacyRetentionCleanup, executeAccountErasure } from '../../functions/_lib/task30-privacy-service.mjs';
 import { transferCapabilities } from '../../functions/_lib/task22-service.mjs';
 import * as pgp from '../../js/tools/room-crypto.js';
 
@@ -149,6 +149,29 @@ try {
   assert.equal((await storage.list({prefix:'room-files/'})).objects.length,0);
   assert.equal(await (await storage.get('unrelated/control')).text(),'keep');
   console.log('PASS FIFO, clear, tombstone, retained failed deletion, isolated Task30 expiry cleanup');
+
+  host.id = 'r38_' + pgp.randomHex(16);
+  host.epoch = 0;
+  host.roster = undefined;
+  await call(host,'create',{public_key:host.public_key,invite:pgp.randomHex(32),name:'A',title:'清理',secure:false,minutes:20,max_messages:10},201);
+  await refresh(host);
+  const retained = await send();
+  const interrupted = await prepared(host);
+  await interrupted.file('start'); await interrupted.part(1);
+  await sql("UPDATE task14_metadata SET value='disabled' WHERE key='room_files'").run();
+  await retained.download(host,503);
+  await interrupted.file('complete',503);
+  await call(host,'send',await pgp.seal(host,host.key,host.roster,pgp.randomHex(16),'text while files disabled'));
+  assert.equal((await refresh(host)).files,false);
+  await sql("UPDATE task14_metadata SET value='openpgp-v1' WHERE key='room_files'").run();
+  await retained.download(host);
+  await executeAccountErasure(db,storage,{id:'roomhost38'});
+  await retained.download(host,401);
+  assert.equal((await sql("SELECT count(*) AS n FROM task38_files WHERE room_id=?1 AND state='purge'",host.id).first()).n,2);
+  await runPrivacyRetentionCleanup({env},{includeLegacyShareSweep:false});
+  assert.equal((await storage.list({prefix:'room-files/'})).objects.length,0);
+  assert.equal(await (await storage.get('unrelated/control')).text(),'keep');
+  console.log('PASS independent rollback, text continuity, account erasure and scheduled purge');
 } finally {
   await close();
 }

@@ -72,12 +72,12 @@ async function runSql(db, sql, values = []) {
 
 async function existingTables(db, names) {
   if (!db || !names.length) return new Set();
-  const placeholders = names.map((_, idx) => `?${idx + 1}`).join(', ');
+  // One binding keeps privacy erasure and retention working beyond 100 managed tables.
   try {
     const rows = await all(
       db,
-      `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${placeholders})`,
-      names,
+      `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (SELECT value FROM json_each(?1))`,
+      [JSON.stringify(names)],
     );
     return new Set(rows.map((row) => String(row.name)));
   } catch {
