@@ -115,4 +115,4 @@ await withLocalApp(async ({env,after,password,errors})=>{
     await ctx.close();await browser.close();
     console.log(await page.video().path());
   }
-},{compare:false});
+},{compareBaseline:false});

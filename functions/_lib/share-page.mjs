@@ -1,5 +1,5 @@
 const titles = new Map([
-  ['workflow', '工作流模板'], ['text', '临时文本'], ['file', '临时文件'], ['qr', '二维码分享'],
+  ['pk', '单词PK邀请'], ['workflow', '工作流模板'], ['text', '临时文本'], ['file', '临时文件'], ['qr', '二维码分享'],
   ['clipboard', '临时剪贴板'], ['room', '临时聊天邀请'], ['transfer', '文件分享'],
 ]);
 
@@ -26,7 +26,7 @@ export function shareResponse(response, path) {
     .on('script[src^="/app.js?"]', {element(el) {
       el.setAttribute('src', el.getAttribute('src').replace('/app.js', '/share-entry.js'));
     }});
-  if (type !== 'transfer' && type !== 'room') {
+  if (type !== 'pk' && type !== 'transfer' && type !== 'room') {
     const remove = {element(el) { el.remove(); }};
     rewrite.on('main > :not(#v3AppFrame),#v3AppFrame > :not(#v3MainCanvas),#v3MainCanvas > :not(#shareViewer),body > :not(main):not(script)', remove)
       .on('script:not([type="module"]):not([src^="/vendor/qrcode"])', remove)

@@ -43,4 +43,4 @@ await withLocalApp(async ({db,env})=>{
  const next=await measure('next2501',()=>api('history',{before:results.runs.at(-1).id}));
  assert(next.runs[0].id<results.runs.at(-1).id);
  console.log(metrics);
-},{compare:false});
+},{compareBaseline:false});

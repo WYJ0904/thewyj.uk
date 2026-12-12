@@ -139,4 +139,4 @@ await withLocalApp(async ({db,env})=>{
   await api('delete',{id});
   assert.equal(await query("SELECT count(*) AS n FROM task42_runs WHERE flow=?",id).first('n'),0);
   console.log('PASS automation, grants, stopped dispatch, concurrency, redaction, revocation');
-},{compare:false});
+},{compareBaseline:false});

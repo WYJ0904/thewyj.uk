@@ -48,4 +48,4 @@ await withLocalApp(async ({env,after,password,db,errors})=>{
   assert.deepEqual(errors,[]);console.log(runs);
  }catch(e){if (!page.isClosed()){await shot('mobile-error');console.log((await page.locator('body').innerText()).slice(-450));}throw e;}
  finally {await browser.close();}
-},{compare:false});
+},{compareBaseline:false});

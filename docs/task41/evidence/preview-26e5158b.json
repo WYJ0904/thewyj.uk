@@ -1,0 +1,232 @@
+{
+  "origin": "https://09a40a77.thewyj-uk.pages.dev",
+  "rows": [
+    {
+      "outcome": "draw",
+      "language": "japanese",
+      "revision": 14
+    },
+    {
+      "outcome": "draw",
+      "language": "english",
+      "revision": 14
+    }
+  ],
+  "metrics": [
+    {
+      "op": "create",
+      "ms": 1779.737,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 1394.822,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 1366.019,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 1376.395,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 2951.756,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 1361.836,
+      "status": 200
+    },
+    {
+      "op": "join",
+      "ms": 1997.957,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 2509.572,
+      "status": 200
+    },
+    {
+      "op": "ready",
+      "ms": 2164.328,
+      "status": 200
+    },
+    {
+      "op": "ready",
+      "ms": 2522.834,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 2015.255,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 2048.082,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 1394.297,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1850.927,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1558.494,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 1636.691,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 1356.461,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1559.688,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 5224.318,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1683.733,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 1353.205,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1594.029,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 5297.522,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 1894.961,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1896.817,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1547.333,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 2084.659,
+      "status": 200
+    },
+    {
+      "op": "create",
+      "ms": 2545.748,
+      "status": 200
+    },
+    {
+      "op": "ready",
+      "ms": 1548.118,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1599.338,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1553.962,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1550.374,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1550.52,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1541.762,
+      "status": 200
+    },
+    {
+      "op": "join",
+      "ms": 1746.015,
+      "status": 200
+    },
+    {
+      "op": "ready",
+      "ms": 2049.829,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 6354.214,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 2144.588,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 3566.247,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1935.104,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1925.512,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1536.439,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 5677.895,
+      "status": 200
+    }
+  ]
+}
