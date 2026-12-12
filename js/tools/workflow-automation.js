@@ -178,8 +178,8 @@ export function mountAutomation({byId:$,accountId,escapeHtml:esc,setSaveMessage,
   function code(value='') {
     modal('导入私人模板',input('waCode','分享码或链接',value,'粘贴分享码',300)+'<p>导入会占用一次读取。不会自动运行或继承权限。</p>',btn('import','预览草稿',true));
   }
-  function preview(definition) {
-    pending=definition;
+  function preview(definition,id) {
+    pending={definition,id};
     modal('导入未启用的草稿','<p>'+esc(templateSummary(definition))+'</p>',btn('accept','创建草稿',true));
   }
   function use(def,name) {
@@ -221,7 +221,7 @@ export function mountAutomation({byId:$,accountId,escapeHtml:esc,setSaveMessage,
         if (c.field==='amount') c.currency=$('waCurrency').value;
         const conditions=r.conditions.slice();
         conditions[i==='new'?conditions.length:i]=c;
-        validateRule({...r,conditions});
+        validateRule({...r,conditions:[c],yes:['notice'],no:[]});
         r.conditions=conditions;
         break;
       }
@@ -302,9 +302,13 @@ export function mountAutomation({byId:$,accountId,escapeHtml:esc,setSaveMessage,
         const id=$('waCode').value.trim().split('/').at(-1);
         const {definition}=await request('import',{id});
         window.history.replaceState(null,'',location.pathname);
-        return preview(definition);
+        return preview(definition,id);
       }
-      case 'accept':return use(pending);
+      case 'accept': {
+        const {id,definition}=pending;
+        if (id) await request('available',{id});
+        return use(definition);
+      }
     }
     dialog.close();change();
   }

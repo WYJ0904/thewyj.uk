@@ -214,9 +214,9 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/tools/share-viewer.js?release=20261212-aeris-workflow42": "e68a5133b5aa07ecea75c8159f9ab21a8a3e60d4c2563e5ab5bb146d0ddff074",
   "/share-entry.js?release=20261212-aeris-workflow42": "f6371aa35b82887fe94306400aba7d4a59a86d77a8ed386859e30fe4f023b010",
   "/js/tools/workflow-rule.js?release=20261212-aeris-workflow42": "d07ed449085de3e468e4b1ee7873c40fde8b126204472e79b3102fb98221830f",
-  "/js/tools/workflow-automation.js?release=20261212-aeris-workflow42": "cb62e3b97c2948e75d0b375bd3bf09c48d59b498d1af7ea6a70287a13ee6a2a5"
+  "/js/tools/workflow-automation.js?release=20261212-aeris-workflow42": "68eaacaec9744898e5d0982005522bef468cb1445d02846df42642f3f490bede"
 });
-const PUBLICATION_HASH = "9f49bbca7287e9f46894ead3b24e07e0ab270d0a1cea062b2bf3b502d235c3c4";
+const PUBLICATION_HASH = "427bd0fe11502a5088b17c77a75c0dd0b1453eab43afd41dd01da4cf95851302";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

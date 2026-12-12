@@ -178,6 +178,12 @@ export async function workflowCommand(env,actor,p,flags=featureFlags(env)) {
     await stmt('INSERT INTO task42_links VALUES(?,?) ON CONFLICT DO NOTHING',share.id,id).run();
     return {share};
   }
+  if (op==='available') {
+    if (!flags.task14CloudReads) deny();
+    check(typeof id==='string' && await stmt(`SELECT 1 FROM task42_links l JOIN task14_shares s ON s.id=l.share_id
+      WHERE l.share_id=? AND s.state='active' AND s.expires_at>?`,id,now).first(),'分享已过期或被撤销');
+    return {};
+  }
   if (op==='import') {
     if (!flags.task14CloudReads) deny();
     check(typeof id==='string' && await stmt('SELECT 1 FROM task42_links WHERE share_id=?',id).first(),'分享无效或已撤销');
