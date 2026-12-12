@@ -27,7 +27,7 @@ import {
 } from "./js/core/capabilities.js?release=20261212-aeris-task45-local";
 import {
   classifyNetworkFailure,
-  createApiClient, userErrorKey,
+  createApiClient, userErrorKey, responseMessage,
   fetchWithTimeout,
   isCanonicalSessionFailure,
   isTransientNetworkError,
@@ -288,6 +288,12 @@ const VOCABULARY_LEVEL_OPTIONS = {
     ["cet_6", "大学英语六级"],
   ],
 };
+function vocabularyLevelName(value, label) {
+  const [stage,n] = value.split('_');
+  const group = {primary:'view.primary',middle:'view.middle',high:'view.high'}[stage];
+  return displayLanguage() === 'zh-CN' ? label :
+    group ? t(group,{n}) : value === 'cet_4' ? t('view.grade4') : value === 'cet_6' ? t('view.grade6') : label;
+}
 const SKIPPED_ANSWER = "（跳过）";
 
 let resultHideTimer = null;
@@ -469,7 +475,7 @@ let learningSyncWrongRenderPending = false;
 let activeWrongRejudgeKey = "";
 let learningSyncStatus = {
   status: "synced",
-  label: "已同步",
+  label: t('planner.saved'),
   detail: "",
   pending: 0,
   server_version: 0,
@@ -502,6 +508,7 @@ const { pushRoute } = createRouter({
     };
   },
 });
+window.WYJLearningSync?.setTranslator?.(translate);
 const learningSyncAdapter = createLearningSyncAdapter(() => window.WYJLearningSync);
 
 function migrateProjectPreferences() {
@@ -836,14 +843,14 @@ function updateLearningSyncStatus(status) {
   if (button) button.disabled = status.status === "syncing";
   const detail = $("learningSyncDetail");
   if (detail) {
-    detail.textContent = status.detail || (status.pending ? `${status.pending} 项本地变更等待上传` : `服务器版本 ${status.server_version || 0}`);
+    detail.textContent = status.detail || (status.pending ? t('journey.waiting',{a:status.pending}) : t('journey.server',{a:status.server_version || 0}));
   }
   if (state.account) renderLearningSyncDashboardStatus();
 }
 
 function renderLearningSyncDashboardStatus() {
   if (hasStorageWriteFailure()) {
-    setDashboardService("dashboardSyncStatus", "浏览器存储受限", "is-warning");
+    setDashboardService("dashboardSyncStatus", t('journey.storage'), "is-warning");
     return;
   }
   const status = learningSyncStatus.status;
@@ -852,7 +859,7 @@ function renderLearningSyncDashboardStatus() {
     : status === "failed"
       ? "is-offline"
       : "is-warning";
-  setDashboardService("dashboardSyncStatus", learningSyncStatus.label || "本地可用", style);
+  setDashboardService("dashboardSyncStatus", learningSyncStatus.label || t('account.local'), style);
 }
 
 function ensureLearningSyncManager() {
@@ -889,7 +896,7 @@ function startLearningDataSync() {
     });
   } catch (error) {
     learningSyncAccountId = "";
-    updateLearningSyncStatus({ status: "failed", label: "同步失败", detail: error.message, pending: 0 });
+    updateLearningSyncStatus({ status: "failed", label: t('ledger.syncError'), detail: error.message, pending: 0 });
   }
 }
 
@@ -900,7 +907,7 @@ function stopLearningDataSync() {
   plannerView?.reset();
   learningSyncAccountId = "";
   learningSyncManager?.stop();
-  learningSyncStatus = { status: "synced", label: "已同步", detail: "", pending: 0, server_version: 0 };
+  learningSyncStatus = { status: "synced", label: t('planner.saved'), detail: "", pending: 0, server_version: 0 };
 }
 
 function canQueueLearningSync() {
@@ -996,7 +1003,7 @@ function exportLearningSyncBackup() {
   try {
     downloadText(`wyj-learning-data-${Date.now()}.json`, learningSyncManager.exportBackup(), "application/json;charset=utf-8");
   } catch (error) {
-    alert(`学习数据导出失败：${error.message}`);
+    alert(t('journey.export',{a:error.message}));
   }
 }
 
@@ -1004,11 +1011,11 @@ async function importLearningSyncBackup(event) {
   const file = event.target.files?.[0];
   if (!file || !learningSyncManager?.state) return;
   try {
-    if (file.size > (learningSyncApi()?.MAX_BACKUP_BYTES || 5 * 1024 * 1024)) throw new Error("学习数据备份不能超过 5 MB");
+    if (file.size > (learningSyncApi()?.MAX_BACKUP_BYTES || 5 * 1024 * 1024)) throw new Error(t('journey.backup'));
     const result = learningSyncManager.importBackup(await file.text());
-    alert(`学习数据已导入 ${result.imported} 项，忽略 ${result.ignored} 项旧记录。`);
+    alert(t('journey.imported',{a:result.imported,b:result.ignored}));
   } catch (error) {
-    alert(`学习数据导入失败：${error.message}`);
+    alert(t('journey.importError',{a:error.message}));
   } finally {
     event.target.value = "";
   }
@@ -1263,7 +1270,7 @@ async function clearLocalRoomKeys(ownedOnly = false) {
   try {
     await pruneRooms(accountStorageId(), ownedOnly);
   } catch {
-    showToast({ tone: "error", message: "未能清除本机房间密钥，请清除本机网站数据" }, {}, document);
+    showToast({ tone: "error", message: t('journey.keys') }, {}, document);
   }
 }
 
@@ -1289,7 +1296,7 @@ function adoptExternalAccountSession(nextSession) {
   resetLocalViewState();
   resetOfflineRecoveryRuntime();
   pendingScreen = "workspace";
-  pendingAuthMessage = "正在验证另一页面的登录状态…";
+  pendingAuthMessage = t('journey.another');
   renderAccountUi();
   scheduleBackendRecovery(0);
 }
@@ -2106,7 +2113,7 @@ function setAdminKpi(id, value, status = "ready") {
 
 function resetAdminKpis() {
   for (const id of ["adminKpiUsers", "adminKpiRecharge", "adminKpiAudit", "adminKpiLoginFailed"]) {
-    setAdminKpi(id, "待读取", "pending");
+    setAdminKpi(id, t('admin.pending'), "pending");
   }
 }
 
@@ -2145,7 +2152,7 @@ function renderAccountUi() {
   featureConsole?.setAvailable(featureInfrastructureAvailable);
   const account = state.session && state.account && !sessionRestorePending ? state.account : null;
   const rights = $("dashboardEntitlements");
-  if (rights) rights.textContent = account ? [...accountEntitlements(account)].map(entitlementLabel).join("、") || "基础功能" : "";
+  if (rights) rights.textContent = account ? [...accountEntitlements(account)].map(entitlementLabel).join("、") || t('home.available') : "";
   const badge = $("accountBadge");
   if (!badge) return;
   const summary = accountMembershipSummary(account);
@@ -2224,10 +2231,10 @@ function renderAccountUi() {
     $("accountAvatarGlyph").textContent = labelName ? labelName.slice(0, 1).toUpperCase() : "A";
   }
   if ($("sidebarAccountPlan")) {
-    const membershipLabelText = summary.code === 'free' ? t('home.standard') : summary.name || summary.label || t('home.standard');
-    if (!account) $("sidebarAccountPlan").textContent = "未登录";
+    const membershipLabelText = summary.code === 'free' ? t('home.standard') : planDisplayName(summary.code,summary.name || summary.label) || t('home.standard');
+    if (!account) $("sidebarAccountPlan").textContent = t('recoveryUI.signedOut');
     else if (isSuperAdmin(account)) $("sidebarAccountPlan").textContent = t('plans.siteOwner');
-    else if (isAdmin(account)) $("sidebarAccountPlan").textContent = summary.active ? `管理员 · ${membershipLabelText}` : "管理员";
+    else if (isAdmin(account)) $("sidebarAccountPlan").textContent = summary.active ? t('journey.admin',{a:membershipLabelText}) : t('search.administrator');
     else $("sidebarAccountPlan").textContent = membershipLabelText;
   }
   const unreadEl = $("notificationUnreadCount");
@@ -2691,13 +2698,13 @@ function maybeShowMembershipExpiryNotice() {
     return;
   }
   const hours = Math.max(1, Math.ceil(expiring.remainingMs / (60 * 60 * 1000)));
-  const remainingLabel = hours < 48 ? `约 ${hours} 小时后到期` : `约 ${Math.ceil(hours / 24)} 天后到期`;
-  const planName = expiring.item.plan_name || membershipLabel(expiring.item.plan_code);
+  const remainingLabel = hours < 48 ? t('journey.hours',{a:hours}) : t('journey.days',{a:Math.ceil(hours / 24)});
+  const planName = planDisplayName(expiring.item.plan_code,expiring.item.plan_name);
   if ($("membershipExpiryNoticeTitle")) {
     $("membershipExpiryNoticeTitle").textContent = `${planName}${remainingLabel}`;
   }
   if ($("membershipExpiryNoticeMessage")) {
-    $("membershipExpiryNoticeMessage").textContent = `有效期至 ${formatLocalDateTime(expiring.item.expires_at)}，可前往续订以免中断服务。`;
+    $("membershipExpiryNoticeMessage").textContent = t('journey.until',{a:formatLocalDateTime(expiring.item.expires_at)});
   }
   notice.dataset.expiryToken = dismissToken;
   notice.dataset.expiryPlan = expiring.item.plan_code || "";
@@ -3282,7 +3289,7 @@ function closeModal(id, immediate = false, { force = false } = {}) {
   const modal = $(id);
   if (!modal || modal.classList.contains("hidden")) return;
   if (id === "adminEditModal" && !force && !immediate && isAdminEditDirty()) {
-    askConfirmation("会员编辑表单存在未保存修改，确认放弃更改并关闭？", () => {
+    askConfirmation(t('journey.discard'), () => {
       adminEditInitialSnapshot = "";
       closeModal("adminEditModal", false, { force: true });
     });
@@ -3459,7 +3466,7 @@ async function logoutAccount() {
   if (requestNativeLogout()) return;
   await clearAccountSessionStorage().catch(() => false);
   pendingScreen = "auth";
-  pendingAuthMessage = "已退出登录";
+  pendingAuthMessage = t('journey.signedOut');
   showAuth(pendingAuthMessage, { path: "/login", replace: true });
 }
 
@@ -4845,7 +4852,7 @@ async function cancelRechargeOrder() {
 async function confirmRechargePayment() {
   if (!currentPaymentOrder?.id || currentPaymentOrder.status !== "pending_payment") return;
   if (!normalizedPaymentMethod(currentPaymentOrder.payment_method)) {
-    $("rechargeMessage").textContent = "订单没有有效支付方式，不能通知管理员。请取消后重新创建订单。";
+    $("rechargeMessage").textContent = t('journey.method');
     return;
   }
   const button = $("confirmPaymentBtn");
@@ -6889,7 +6896,7 @@ function restoreProjectRuntime() {
       $("wordReading").classList.add("hidden");
     }
     if ($("progressLabel")) $("progressLabel").textContent = "0/0";
-    if ($("scoreLabel")) $("scoreLabel").textContent = "得分 0";
+    if ($("scoreLabel")) $("scoreLabel").textContent = t('study.zero');
     if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = currentProject === "japanese" ? t('nav.japanese') : t('nav.english');
     if ($("answerInput")) $("answerInput").value = "";
     if ($("resultPanel")) $("resultPanel").classList.add("hidden");
@@ -6925,7 +6932,7 @@ function restoreProjectRuntime() {
       $("wordReading").classList.add("hidden");
     }
     if ($("progressLabel")) $("progressLabel").textContent = "0/0";
-    if ($("scoreLabel")) $("scoreLabel").textContent = "得分 0";
+    if ($("scoreLabel")) $("scoreLabel").textContent = t('study.zero');
     if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = currentProject === "japanese" ? t('nav.japanese') : t('nav.english');
     if ($("answerInput")) $("answerInput").value = "";
     if ($("resultPanel")) $("resultPanel").classList.add("hidden");
@@ -7254,7 +7261,7 @@ async function processTrialImage() {
     $("trialImagePreview").src = trialImageObjectUrl;
     $("trialImageDownload").href = trialImageObjectUrl;
     $("trialImageDownload").download = trialImageFileName(file.name, blob.type);
-    $("trialImageDetails").textContent = `${decoded.width} × ${decoded.height} · 原文件 ${formatTrialBytes(file.size)} · 输出 ${formatTrialBytes(blob.size)} · ${blob.type.replace("image/", "").toUpperCase()}`;
+    $("trialImageDetails").textContent = t('journey.image',{a:decoded.width,b:decoded.height,c:formatTrialBytes(file.size),d:formatTrialBytes(blob.size),e:blob.type.replace("image/", "").toUpperCase()});
     $("trialImageResult").classList.remove("hidden");
     const larger = trialState.imageMode === "compress" && blob.size >= file.size;
     setTrialMessage("trialImageMessage", larger ? t('trial.notSmaller') : t('trial.completed'), larger ? "" : "success");
@@ -7558,7 +7565,7 @@ async function mountVerifiedCurrentRoute(owner, strictOwner = false) {
     await render;
     const current = presentationState();
     if (strictOwner && current.owner !== owner) {
-      const error = new Error('账户已切换'); error.name = 'AbortError'; error.code = 'account_changed'; throw error;
+      const error = new Error(t('journey.accountChanged')); error.name = 'AbortError'; error.code = 'account_changed'; throw error;
     }
     if (identity.owner !== current.owner || identity.accountId !== current.accountId
       || path !== currentRoutePath() || generation !== routeGeneration) continue;
@@ -7593,11 +7600,11 @@ function showStartupRecovery(reason) {
   });
   if (anyPrimaryVisible) return;
   const timeoutMessage = isThewyjAndroidApp()
-    ? '连接较慢，正在安全恢复页面。你可以等待或点击重试。'
-    : '连接较慢，正在安全恢复页面。你可以等待、重试或返回公开首页。';
+    ? t('journey.slow')
+    : t('journey.slowGuest');
   showSessionRecovery(reason === 'timeout'
     ? timeoutMessage
-    : '页面尚未准备完成，请重试连接。', { isError: reason === 'error' || !backendAvailable, preserveWorkspaceMount: true });
+    : t('journey.notReady'), { isError: reason === 'error' || !backendAvailable, preserveWorkspaceMount: true });
 }
 
 function runSplashSequence(revealContent, whenReady) {
@@ -7669,7 +7676,7 @@ function stopProjectActivity() {
 
 function showModulePicker(pushHistory = true, message = "") {
   if (!state.session || !state.account) {
-    showAuth(pendingAuthMessage || "请先登录", { replace: true });
+    showAuth(pendingAuthMessage || t('journey.login'), { replace: true });
     return;
   }
   showPublicHome(pushHistory);
@@ -7682,8 +7689,8 @@ function showModulePicker(pushHistory = true, message = "") {
 
 function updateProjectPickerMeta() {
   const configs = [
-    { language: "english", id: "projectStatusEnglish", fallback: "词表 · 释义/听写 · 错题复习" },
-    { language: "japanese", id: "projectStatusJapanese", fallback: "假名与汉字 · 释义/听写 · 错题复习" },
+    { language: "english", id: "projectStatusEnglish", fallback: t('journey.english') },
+    { language: "japanese", id: "projectStatusJapanese", fallback: t('journey.japanese') },
   ];
   configs.forEach(({ language, id, fallback }) => {
     const target = $(id);
@@ -7695,23 +7702,23 @@ function updateProjectPickerMeta() {
     const parts = [];
     const runtime = loadProjectRuntime(language);
     if (runtime?.roundActive && Array.isArray(runtime.words) && runtime.words.length) {
-      parts.push(`进行中 ${Math.min(runtime.words.length, (runtime.index || 0) + 1)}/${runtime.words.length}`);
+      parts.push(t('journey.progress',{a:Math.min(runtime.words.length, (runtime.index || 0) + 1),b:runtime.words.length}));
     } else {
       const savedDraft = localStorage.getItem(wordDraftKey(language)) || "";
       const draftCount = analyzeWordList(parseWordText(savedDraft), language).valid.length;
-      if (draftCount > 0) parts.push(`词表 ${draftCount} 词`);
+      if (draftCount > 0) parts.push(t('journey.words',{a:draftCount}));
     }
     const historyCount = Object.keys(filterWrongBookByLanguage(state.historyWrongBook, language)).length;
-    if (historyCount > 0) parts.push(`历史错题 ${historyCount}`);
+    if (historyCount > 0) parts.push(t('journey.history',{a:historyCount}));
     const limit = accountWordLimit(language);
-    parts.push(Number.isFinite(limit) ? `单轮上限 ${limit} 词` : t('global.unlimited'));
+    parts.push(Number.isFinite(limit) ? t('journey.limit',{a:limit}) : t('global.unlimited'));
     target.textContent = parts.join(" · ");
   });
 }
 
 function showProjectPicker(pushHistory = true) {
   if (!state.session || !state.account) {
-    showAuth(pendingAuthMessage || "请先登录后选择测试项目", { replace: true });
+    showAuth(pendingAuthMessage || t('journey.quizLogin'), { replace: true });
     return;
   }
   stopProjectActivity();
@@ -7756,7 +7763,7 @@ function applyPendingScreen() {
 
 function enterProject(value, pushHistory = true) {
   if (!state.session || !state.account) {
-    showAuth("请先登录后选择测试项目");
+    showAuth(t('journey.quizLogin'));
     return;
   }
   const language = normalizeQuizLanguage(value);
@@ -7784,7 +7791,7 @@ function enterProject(value, pushHistory = true) {
       $("wordReading").classList.add("hidden");
     }
     if ($("progressLabel")) $("progressLabel").textContent = "0/0";
-    if ($("scoreLabel")) $("scoreLabel").textContent = "得分 0";
+    if ($("scoreLabel")) $("scoreLabel").textContent = t('study.zero');
     if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = language === "japanese" ? t('nav.japanese') : t('nav.english');
     if ($("answerInput")) $("answerInput").value = "";
     if ($("resultPanel")) $("resultPanel").classList.add("hidden");
@@ -7792,7 +7799,7 @@ function enterProject(value, pushHistory = true) {
   masteryController?.update();
 }
 
-function showSessionRecovery(message = "正在打开你的页面…", options = {}) {
+function showSessionRecovery(message = t('nav.loading'), options = {}) {
   if (!options.preserveWorkspaceMount) hidePrimaryScreens();
   const recovery = $("sessionRecovery");
   const isError = Boolean(options.isError);
@@ -7811,7 +7818,7 @@ function showSessionRecovery(message = "正在打开你的页面…", options = 
 function showAuth(message = "", options = {}) {
   // Native owns sign-in. An unresolved HttpOnly cookie is not an anonymous state.
   if (isThewyjAndroidApp()) {
-    showSessionRecovery(message || "正在恢复设备会话…");
+    showSessionRecovery(message || t('journey.restore'));
     return;
   }
   pendingScreen = "auth";
@@ -7856,7 +7863,7 @@ function showWorkspace() {
 
 async function showTools(path = "/tools", pushHistory = true, generation = routeGeneration) {
   if (!state.session || !state.account) {
-    showAuth("请先登录后使用在线工具箱", { replace: true });
+    showAuth(t('journey.toolLogin'), { replace: true });
     return;
   }
   const cachedAccess = isSuperAdmin() || hasAccountEntitlement("tools_access");
@@ -7908,17 +7915,20 @@ async function showTools(path = "/tools", pushHistory = true, generation = route
         const summary = fresh.account.membership_summary || {};
         const statusEl = $("toolsMembershipStatus");
         if (statusEl) {
+          statusEl.dataset.offline = 'false';
+          const name = summary.code === 'free' ? t('home.standard') : planDisplayName(summary.code,summary.name) || t('toolRun.plan');
           statusEl.textContent = summary.permanent
-            ? `${summary.name} · 永久有效`
-            : `${summary.name || "工具箱会员"}${summary.expires_at ? ` · 到期 ${formatLocalDateTime(summary.expires_at)}` : ""}`;
+            ? t('toolRun.lifetime',{a:name})
+            : `${name}${summary.expires_at ? t('toolRun.expiry',{a:formatLocalDateTime(summary.expires_at)}) : ""}`;
         }
       }, (error) => {
         if (error?.code === "membership_required" && isRouteGenerationCurrent(generation)) {
           void handleToolsAccessFailure(error, generation);
         } else if (isRouteGenerationCurrent(generation)) {
           const statusEl = $("toolsMembershipStatus");
-          if (statusEl && !statusEl.textContent.includes("离线本地模式")) {
-            statusEl.textContent = `${statusEl.textContent} · 离线本地模式`;
+          if (statusEl && statusEl.dataset.offline !== 'true') {
+            statusEl.dataset.offline = 'true';
+            statusEl.textContent = t('toolRun.offline',{a:statusEl.textContent});
           }
         }
       });
@@ -7961,11 +7971,11 @@ async function handleToolsAccessFailure(error, generation) {
   if (!isRouteGenerationCurrent(generation)) return;
   const accessMessage = error.code === "membership_required"
     ? ""
-    : `在线工具箱暂时无法打开：${error.message || "请稍后重试"}`;
+    : t('journey.toolFailed',{a:error.message || t('journey.retry')});
   showModulePicker(false, accessMessage);
   pushRoute("/", true);
   if (error.code === "membership_required") {
-    $("rechargeMessage").textContent = "当前会员不包含在线工具箱，请选择工具箱或全功能会员。";
+    $("rechargeMessage").textContent = t('journey.toolPlan');
     await openMembershipModal({ goal: "tools" });
   }
 }
@@ -7982,7 +7992,7 @@ function workspaceEntry(id, route, pushHistory, options = {}) {
 
 async function showMembership(pushHistory = true, options = {}) {
   if (!state.session || !state.account) {
-    showAuth("请先登录后查看会员方案", { path: "/login" });
+    showAuth(t('checkout.login'), { path: "/login" });
     return;
   }
   stopProjectActivity();
@@ -8021,7 +8031,7 @@ $("restrictionPanel").addEventListener("toggle", async () => {
 
 function showAccount(pushHistory = true) {
   if (!state.session || !state.account) {
-    showAuth("请先登录后管理账户", { path: "/login" });
+    showAuth(t('journey.manage'), { path: "/login" });
     return;
   }
   stopProjectActivity();
@@ -8058,7 +8068,7 @@ function showAccount(pushHistory = true) {
 
 async function showFinance(pushHistory = true, generation = routeGeneration, options = {}) {
   if (!state.session || !state.account) {
-    showAuth("请先登录后使用财务账本", { replace: true });
+    showAuth(t('journey.finance'), { replace: true });
     return;
   }
   stopProjectActivity();
@@ -8095,7 +8105,7 @@ async function showFinance(pushHistory = true, generation = routeGeneration, opt
     if (!isRouteGenerationCurrent(generation)) return;
     const message = $("financeMessage");
     if (message) {
-      message.textContent = error?.message || "财务账本暂时无法加载，本机数据仍然保留。";
+      message.textContent = error?.message || t('journey.financeFailed');
       message.dataset.tone = "error";
       message.hidden = false;
     }
@@ -8122,7 +8132,7 @@ async function showTransfer(pushHistory = true, generation = routeGeneration) {
     if (!isRouteGenerationCurrent(generation)) return;
     const message = $("transferMessage");
     if (message) {
-      message.textContent = error?.message || "文件传输暂时无法加载。";
+      message.textContent = error?.message || t('journey.transferFailed');
       message.dataset.tone = "error";
     }
     reapplyPopScroll();
@@ -8134,7 +8144,7 @@ async function showClipboard(pushHistory = true, generation = routeGeneration, o
   currentProject = "";
   state.quizLanguage = "";
   if (!state.session || !state.account) {
-    showAuth("请先登录后使用跨设备云剪贴板", { mode: "login", path: "/login" });
+    showAuth(t('journey.clipboard'), { mode: "login", path: "/login" });
     return;
   }
   hidePrimaryScreens();
@@ -8152,7 +8162,7 @@ async function showClipboard(pushHistory = true, generation = routeGeneration, o
     if (!isRouteGenerationCurrent(generation)) return;
     const pill = $("clipboardStatusPill");
     if (pill) {
-      pill.textContent = error?.message || "云剪贴板暂时无法加载";
+      pill.textContent = error?.message || t('journey.clipboardFailed');
       pill.dataset.tone = "error";
     }
   }
@@ -8256,7 +8266,7 @@ async function renderCurrentRoute(path, generation = routeGeneration) {
     if (!isRouteGenerationCurrent(generation)) return;
     if (path === '/forgot-password') { showAuth('', { path:'/forgot-password' }); await task27Ui.forgotPassword(); return; }
     if (state.session && (sessionRestorePending || !state.account)) {
-      showSessionRecovery(pendingAuthMessage || '正在验证登录状态…', { isError: !backendAvailable });
+      showSessionRecovery(pendingAuthMessage || t('journey.verify'), { isError: !backendAvailable });
       return;
     }
     if (path.startsWith("/share/")) {
@@ -8269,7 +8279,7 @@ async function renderCurrentRoute(path, generation = routeGeneration) {
         return;
       }
       if (isThewyjAndroidApp()) {
-        showSessionRecovery(pendingAuthMessage || "连接暂时不可用，设备会话已保留。请重试。", { isError: true });
+        showSessionRecovery(pendingAuthMessage || t('journey.device'), { isError: true });
         return;
       }
       if (path === "/") {
@@ -8420,10 +8430,7 @@ function updateAiSuggestionControls() {
   VOCABULARY_LEVEL_OPTIONS[language].forEach(([value, label]) => {
     const option = document.createElement("option");
     option.value = value;
-    const [stage,n] = value.split('_');
-    const group = {primary:'view.primary',middle:'view.middle',high:'view.high'}[stage];
-    option.textContent = document.documentElement.lang === 'zh-CN' ? label :
-      group ? t(group,{n}) : value === 'cet_4' ? t('view.grade4') : value === 'cet_6' ? t('view.grade6') : label;
+    option.textContent = vocabularyLevelName(value, label);
     levelSelect.append(option);
   });
   const savedLevel = String(saved?.level || "");
@@ -8469,7 +8476,7 @@ function setPracticeMode(value) {
 function ensureQuizLanguage() {
   if (state.quizLanguage) return state.quizLanguage;
   showProjectPicker();
-  alert("请先从项目选择页进入英语测试或日语测试。");
+  alert(t('journey.choose'));
   return "";
 }
 
@@ -8701,7 +8708,7 @@ async function renderCourseSummary() {
   if (!owner || !language || !featureController.enabled("mastery_score") ||
       !["all_features_access","language_all_access",`language_${language}_access`].some(key => state.account.entitlements?.includes(key))) return;
   if (masterySummary?.owner !== owner || masterySummary.language !== language || Date.now() - masterySummary.at > 300000) {
-    const ticket = { owner, language, at:Date.now(), text:"正在读取课程掌握度…" };
+    const ticket = { owner, language, at:Date.now(), text:t('journey.mastery') };
     masterySummary = ticket;
     el.hidden = false;
     el.textContent = ticket.text;
@@ -8709,11 +8716,11 @@ async function renderCourseSummary() {
       const result = await apiGet(`/api/learning/mastery/summary?language=${language}`);
       if (masterySummary !== ticket || state.account?.id !== owner || state.quizLanguage !== language) return;
       const s = result.summary;
-      ticket.text = result.projection_pending ? "课程掌握度更新中" : s.studied_count ?
-        `账户课程记录：已掌握 ${s.mastered_count} / ${s.studied_count} 个知识点，平均掌握度 ${s.average_mastery}%。` : "";
+      ticket.text = result.projection_pending ? t('journey.masteryUpdating') : s.studied_count ?
+        t('journey.masteryRecord',{a:s.mastered_count,b:s.studied_count,c:s.average_mastery}) : "";
     } catch {
       if (masterySummary !== ticket) return;
-      ticket.text = "暂时无法读取课程掌握度，学习记录已保留。";
+      ticket.text = t('journey.masteryUnavailable');
     }
   }
   el.textContent = masterySummary.text;
@@ -8840,7 +8847,7 @@ function confirmClearStudyRecords() {
   if (!records.length) return;
   const { session, account, profile, quizLanguage } = state;
   const ids = new Set(records.map(r => r.id));
-  askConfirmation(`确认清除${quizLanguageLabel(state.quizLanguage)}的 ${records.length} 条学习统计？错题和成就不会被删除。`, () => {
+  askConfirmation(t('journey.clearStats',{a:studyLanguageName(state.quizLanguage),b:records.length}), () => {
     if (session !== state.session || account?.id !== state.account?.id ||
         profile !== state.profile || quizLanguage !== state.quizLanguage) return;
     state.studyRecords = state.studyRecords.filter(record => !ids.has(record.id));
@@ -9066,9 +9073,9 @@ function applyInterfacePolicy() {
   if (policyState) {
     policyState.hidden = !['pending', 'error'].includes(decision.status);
     $('interfacePolicyMessage').textContent = sessionRestorePending
-      ? (decision.status === 'error' ? '登录状态暂时无法验证，请重试。账户与本机数据仍然保留。' : '正在重新验证登录状态…')
+      ? (decision.status === 'error' ? t('journey.verifyFailed') : t('journey.verifyAgain'))
       : decision.status === 'pending'
-      ? '正在读取界面设置…' : '界面设置暂时无法读取，已安全使用基础界面。账户与本机数据仍然保留。';
+      ? t('nav.policy') : t('journey.fallback');
     $('retryInterfacePolicyBtn').hidden = decision.status !== 'error';
     $('retryInterfacePolicyBtn').classList.toggle('hidden', decision.status !== 'error');
   }
@@ -9076,7 +9083,7 @@ function applyInterfacePolicy() {
   if (trialViewport && decision.status !== "pending") scheduleOfflineRecoveryRender();
   const loginBtn = $("publicLoginBtn");
   if (loginBtn) {
-    loginBtn.textContent = enabled ? (hasAuthenticatedAccount ? "账户设置" : "登录工作台") : "账户";
+    loginBtn.textContent = enabled ? (hasAuthenticatedAccount ? t('nav.account') : t('journey.workbench')) : t('recoveryUI.account');
   }
 }
 // Register before either policy controller can hide the frame. A user gesture
@@ -9203,7 +9210,7 @@ async function requestBackendStatus() {
       const response = await fetchWithTimeout("/api/status", { cache: "no-store" }, STATUS_TIMEOUT_MS);
       const data = await response.json().catch(() => ({}));
       if (response.ok && data.ok) return data;
-      const error = new Error(data.error || `服务器返回 ${response.status}`);
+      const error = new Error(responseMessage(data,'/api/status') || t('journey.http',{a:String(response.status)}));
       error.status = response.status;
       error.code = data.code || "status_unavailable";
       lastError = error;
@@ -9289,24 +9296,24 @@ function updateStats() {
   $("statWords").textContent = eligibleWords.length || state.words.length;
   $("statWrong").textContent = Object.keys(activeWrongBook("current")).length;
   $("statScore").textContent = state.score;
-  if ($("scoreLabel") && state.roundActive) $("scoreLabel").textContent = `得分 ${state.score}`;
+  if ($("scoreLabel") && state.roundActive) $("scoreLabel").textContent = t('exercise.score',{score:state.score});
   const limit = accountWordLimit(state.quizLanguage);
   const exceeded = Number.isFinite(limit) && eligibleWords.length > limit;
   $("wordInput")?.classList.toggle("limit-exceeded", exceeded);
   if ($("wordLimitHint")) {
     $("wordLimitHint").textContent = Number.isFinite(limit)
-      ? `当前账户每次最多测试 ${limit} 个单词${exceeded ? "，请开通会员后继续" : ""}`
+      ? t('journey.quizLimit',{a:limit,b:exceeded ? t('journey.upgrade') : ""})
       : t('global.perQuiz');
   }
   if ($("wordQualityHint")) {
     const ignored = [];
-    if (analysis.duplicates) ignored.push(`${analysis.duplicates} 个重复词`);
-    if (analysis.invalid.length) ignored.push(`${analysis.invalid.length} 个其他语言或无效词`);
+    if (analysis.duplicates) ignored.push(t('journey.duplicates',{a:analysis.duplicates}));
+    if (analysis.invalid.length) ignored.push(t('journey.invalid',{a:analysis.invalid.length}));
     $("wordQualityHint").textContent = hasStorageWriteFailure()
-      ? "浏览器存储空间不足，本次更改可能无法在刷新后保留"
+      ? t('journey.localSpace')
       : ignored.length
-        ? `可测试 ${eligibleWords.length} 个，开始时将忽略${ignored.join("、")}`
-        : eligibleWords.length ? `已识别 ${eligibleWords.length} 个可测试词` : "";
+        ? t('journey.eligible',{a:eligibleWords.length,b:ignored.join(displayLanguage()==='en'?', ':'、')})
+        : eligibleWords.length ? t('journey.identified',{a:eligibleWords.length}) : "";
     $("wordQualityHint").classList.toggle("has-warning", hasStorageWriteFailure() || ignored.length > 0);
   }
   const quizTab = document.querySelector('[data-view="quizView"]');
@@ -9508,9 +9515,9 @@ function speakCurrentWord() {
     // Web and Android share cloud audio and explicit API errors.
     result.pending
       .then((final) => {
-        if (!final?.ok && !final?.cancelled) showAchievementToast(final?.message || "云端语音暂时不可用。");
+        if (!final?.ok && !final?.cancelled) showAchievementToast(final?.message || t('journey.speech'));
       })
-      .catch(() => showAchievementToast("云端语音暂时不可用，请稍后重试。"));
+      .catch(() => showAchievementToast(t('journey.later')));
   }
 }
 
@@ -9678,7 +9685,7 @@ function addVocabularySearchWord(word) {
   const current = analyzeWordList(parseWords(), language).valid;
   const seen = new Set(current.map((item) => wordIdentity(item, language)));
   if (seen.has(wordIdentity(word, language))) {
-    $("aiSuggestMessage").textContent = `“${word}”已在词表中`;
+    $("aiSuggestMessage").textContent = t('journey.already',{a:word});
     return;
   }
   current.push(word);
@@ -9686,7 +9693,7 @@ function addVocabularySearchWord(word) {
   saveCurrentWordDraft();
   updateStats();
   $("aiSuggestMessage").classList.remove("error");
-  $("aiSuggestMessage").textContent = `已将“${word}”加入词表`;
+  $("aiSuggestMessage").textContent = t('journey.added',{a:word});
 }
 
 function renderVocabularySearchResults(matches, query) {
@@ -9696,10 +9703,10 @@ function renderVocabularySearchResults(matches, query) {
   if (!query || !values.length) {
     target.replaceChildren();
     target.classList.add("hidden");
-    if (query) $("aiSuggestMessage").textContent = "当前等级没有匹配词，可尝试缩短关键词";
+    if (query) $("aiSuggestMessage").textContent = t('journey.noMatch');
     return;
   }
-  target.innerHTML = values.map((item) => `<button type="button" data-vocabulary-word="${escapeHtml(item.word)}" title="${escapeHtml(item.match_type || "匹配")}">${escapeHtml(item.word)}</button>`).join("");
+  target.innerHTML = values.map((item) => `<button type="button" data-vocabulary-word="${escapeHtml(item.word)}" title="${escapeHtml(item.match_type || t('journey.match'))}">${escapeHtml(item.word)}</button>`).join("");
   target.querySelectorAll("[data-vocabulary-word]").forEach((button) => {
     button.addEventListener("click", () => addVocabularySearchWord(button.dataset.vocabularyWord));
   });
@@ -9722,7 +9729,7 @@ async function runVocabularySearch() {
   const sequence = ++vocabularySearchSequence;
   vocabularySearchController = controller;
   $("aiSuggestMessage").classList.remove("error");
-  $("aiSuggestMessage").textContent = "正在本地分级索引中搜索…";
+  $("aiSuggestMessage").textContent = t('journey.searching');
   try {
     const data = await api(
       "/api/vocabulary/suggest",
@@ -9738,8 +9745,8 @@ async function runVocabularySearch() {
     if (sequence !== vocabularySearchSequence || controller.signal.aborted) return;
     renderVocabularySearchResults(data.matches || (data.words || []).map((word) => ({ word })), query);
     $("aiSuggestMessage").textContent = data.words?.length
-      ? `找到 ${data.words.length} 个分级匹配词，点击即可加入词表`
-      : "当前等级没有匹配词，可尝试缩短关键词";
+      ? t('journey.matches',{a:data.words.length})
+      : t('journey.noMatch');
   } catch (error) {
     if (error.name !== "AbortError" && sequence === vocabularySearchSequence) {
       $("aiSuggestMessage").textContent = error.message;
@@ -9766,11 +9773,11 @@ async function generateAiVocabulary() {
   const button = $("aiSuggestBtn");
   if (button.disabled) return;
   if (!state.session || !state.account) {
-    showAuth("请先登录后使用 AI 联网选词");
+    showAuth(t('journey.suggest'));
     return;
   }
   if (!backendAvailable) {
-    message.textContent = "正在重新连接服务器…";
+    message.textContent = t('auth.reconnecting');
     if (!(await ensureBackendConnection())) {
       message.textContent = backendFailureMessage;
       message.classList.add("error");
@@ -9784,7 +9791,7 @@ async function generateAiVocabulary() {
   const baseWords = mode === "append" ? analyzeWordList(parseWords(), language).valid : [];
   const existingLanguageWords = baseWords;
   if (!Number.isInteger(count) || count < 1 || count > maxCount) {
-    message.textContent = `请输入 1 至 ${maxCount} 之间的整数`;
+    message.textContent = t('journey.enter',{a:maxCount});
     message.classList.add("error");
     return;
   }
@@ -9792,16 +9799,16 @@ async function generateAiVocabulary() {
   const remaining = Number.isFinite(accountLimit) ? Math.max(0, accountLimit - new Set(existingLanguageWords).size) : Infinity;
   if (mode === "append" && count > remaining) {
     message.textContent = remaining > 0
-      ? `当前词表还能追加 ${remaining} 个词，请减少数量`
-      : "当前词表已达到本次测试上限，请改用替换词表或开通会员";
+      ? t('journey.reduce',{a:remaining})
+      : t('journey.full');
     message.classList.add("error");
     return;
   }
 
   button.disabled = true;
-  button.textContent = "搜索中…";
+  button.textContent = t('journey.finding');
   message.classList.remove("error");
-  message.textContent = "正在从内置分级索引选词；不足时才会调用 Workers AI…";
+  message.textContent = t('journey.findingLocal');
   saveAiSuggestionSettings();
   try {
     const data = await api(
@@ -9811,7 +9818,7 @@ async function generateAiVocabulary() {
     );
     rememberJapaneseVocabularyData(data.readings || {}, data.written_forms || {});
     const generated = filterWordsByLanguage(data.words || [], language);
-    if (!generated.length) throw new Error("没有生成可用词汇，请重试");
+    if (!generated.length) throw new Error(t('journey.retryWords'));
     const existingKeys = new Set(baseWords.map((word) => wordIdentity(word, language)));
     const added = generated.filter((word) => {
       const key = wordIdentity(word, language);
@@ -9819,19 +9826,19 @@ async function generateAiVocabulary() {
       existingKeys.add(key);
       return true;
     });
-    if (!added.length) throw new Error("这次找到的词都已在词表中，请重试或改用替换词表");
+    if (!added.length) throw new Error(t('journey.retryList'));
     const words = mode === "append" ? [...baseWords, ...added] : added;
     $("wordInput").value = formatWordsForInput(words);
     saveCurrentWordDraft();
     updateStats();
-    const sourceText = data.selection_source === "local" ? "内置分级索引" : "内置索引与 Workers AI";
-    message.textContent = `${sourceText} 已${mode === "append" ? "追加" : "生成"} ${added.length} 个${data.level_label || ""}词汇`;
+    const sourceText = data.selection_source === "local" ? t('journey.index') : t('journey.ai');
+    message.textContent = t('journey.result',{a:sourceText,b:mode === "append" ? t('journey.append') : t('journey.generated'),c:added.length,d:vocabularyLevelName(level,data.level_label || "")});
   } catch (error) {
     message.textContent = error.message;
     message.classList.add("error");
   } finally {
     button.disabled = false;
-    button.textContent = "生成词表";
+    button.textContent = t('study.generate');
   }
 }
 
@@ -9861,8 +9868,8 @@ async function ensureJapaneseQuestionForms(words) {
   if (!missing.length) return true;
   if (!backendAvailable || !state.session) {
     const offlineMsg = dictation
-      ? "这些日语词还缺少完整的汉字或假名写法，请联网后重试。"
-      : "这些日语汉字还缺少假名读音，请联网后重试。";
+      ? t('journey.spelling')
+      : t('journey.readings');
     showAchievementToast(offlineMsg);
     const validation = $("answerValidation");
     if (validation) {
@@ -9881,7 +9888,7 @@ async function ensureJapaneseQuestionForms(words) {
     );
     rememberJapaneseVocabularyData(resolution.readings || {}, resolution.written_forms || {});
   } catch (error) {
-    const errorMsg = `${dictation ? "获取日语完整写法" : "获取日语假名读音"}失败：${error.message}。内置词库未收录的生僻词需要 Workers AI 可用。`;
+    const errorMsg = t('journey.fetch',{a:dictation ? t('journey.spellings') : t('journey.kana'),b:error.message});
     showAchievementToast(errorMsg);
     const validation = $("answerValidation");
     if (validation) {
@@ -9901,7 +9908,7 @@ async function ensureJapaneseQuestionForms(words) {
   });
   if (unresolved.length) {
     const preview = unresolved.slice(0, 5).join("、");
-    const aiMessage = `AI 暂时不可用，${preview}${unresolved.length > 5 ? "等" : ""}暂不显示假名标音；释义练习仍可继续。`;
+    const aiMessage = t('journey.noAi',{a:preview,b:unresolved.length > 5 ? t('journey.others') : ""});
     if (!dictation && resolution?.ai_unavailable) {
       showAchievementToast(aiMessage);
       const validation = $("answerValidation");
@@ -9911,7 +9918,7 @@ async function ensureJapaneseQuestionForms(words) {
       }
       return true;
     }
-    const notFoundMessage = `AI 暂时未找到这些词的${dictation ? "完整写法" : "假名读音"}：${preview}${unresolved.length > 5 ? "等" : ""}。请稍后重试。`;
+    const notFoundMessage = t('journey.missing',{a:dictation ? t('journey.forms') : t('journey.pronunciation'),b:preview,c:unresolved.length > 5 ? t('journey.others') : ""});
     showAchievementToast(notFoundMessage);
     const validation = $("answerValidation");
     if (validation) {
@@ -9928,7 +9935,7 @@ async function startQuiz(words, mode = "normal", options = {}) {
   if (!language) return;
 
   if (state.roundActive && !options.replaceActive) {
-    askConfirmation("当前测试尚未完成，确认放弃当前进度并开始新一轮？", () => (
+    askConfirmation(t('journey.giveUp'), () => (
       startQuiz(words, mode, { ...options, replaceActive: true })
     ));
     return;
@@ -9936,9 +9943,9 @@ async function startQuiz(words, mode = "normal", options = {}) {
 
   if (mode === "normal" && (!backendAvailable || !state.session)) {
     if (backendAvailable) {
-      showAuth("开始测试前请登录账户；错题复习仍可离线进行。未登录时不能绕过测试数量限制。");
+      showAuth(t('journey.signin'));
     } else {
-      showSetupStatus("当前离线：可以切换到“错题”复习已有错题；开始新测试需要连接云端服务并登录账户。", "warning");
+      showSetupStatus(t('journey.offlineReview'), "warning");
     }
     return;
   }
@@ -9947,14 +9954,14 @@ async function startQuiz(words, mode = "normal", options = {}) {
   const quizWords = options.legacyQuestion ? words : options.reviewEntries ? options.reviewEntries.map(entry=>wrongEntryWord(entry.key,entry.info)) : analysis.valid;
   const excludedCount = analysis.invalid.length;
   if (!quizWords.length) {
-    showSetupStatus(`当前选择的是${quizLanguageLabel(language)}，词表里没有可测试的${quizLanguageLabel(language)}词。`, "error");
+    showSetupStatus(t('journey.noWords',{a:studyLanguageName(language),b:studyLanguageName(language)}), "error");
     return;
   }
   if (!options.reviewEntries && !options.legacyQuestion && (excludedCount > 0 || analysis.duplicates > 0)) {
     const ignored = [];
-    if (excludedCount) ignored.push(`${excludedCount} 个其他语言或无效词`);
-    if (analysis.duplicates) ignored.push(`${analysis.duplicates} 个重复词`);
-    showSetupStatus(`已按${quizLanguageLabel(language)}模式忽略${ignored.join("、")}。`, "info");
+    if (excludedCount) ignored.push(t('journey.invalid',{a:excludedCount}));
+    if (analysis.duplicates) ignored.push(t('journey.duplicates',{a:analysis.duplicates}));
+    showSetupStatus(t('journey.ignored',{a:studyLanguageName(language),b:ignored.join(displayLanguage()==='en'?', ':'、')}), "info");
   } else {
     showSetupStatus("");
   }
@@ -9970,9 +9977,9 @@ async function startQuiz(words, mode = "normal", options = {}) {
     } catch (error) {
       if (error.code === "membership_required") {
         await openMembershipModal({ goal: language });
-        $("rechargeMessage").textContent = error.message || "当前词表超过普通账户上限，请选择适合的会员方案。";
+        $("rechargeMessage").textContent = error.message || t('journey.limitReached');
       } else {
-        showSetupStatus(error.message || "开始测试失败，请稍后重试", "error");
+        showSetupStatus(error.message || t('journey.startFailed'), "error");
       }
       return;
     } finally {
@@ -10764,7 +10771,7 @@ async function evaluateWrongRejudgeAnswer(word, answer, info) {
   const gradingMode = ["strict", "normal", "lenient"].includes(info.grading_mode) ? info.grading_mode : "normal";
   if (info.question_type === "dictation") {
     const reading=info.rubric?.reading||state.japaneseReadings[word];
-    if(language==='japanese'&&!reading&&!/^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(word))throw new Error('这条旧听写题没有保存读音，请先补充原词表读音；原错题未改变');
+    if(language==='japanese'&&!reading&&!/^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(word))throw new Error(t('journey.readingRequired'));
     if(reading)info.rubric={...info.rubric,reading};
     const evaluation = evaluateDictation(word,answer,reviewDictationOptions(word,info));
     return {
@@ -11020,7 +11027,7 @@ function renderWrongBook(options = {}) {
       const ownerId = offlineRecoveryOwner();
       if (!ownerId) return;
       if (input.value.trim()) {
-        offlineDraftStore.set(ownerId, rejudgeDraftId, "wrong_rejudge", { answer: input.value }, { label: `错题重判草稿「${word}」` });
+        offlineDraftStore.set(ownerId, rejudgeDraftId, "wrong_rejudge", { answer: input.value }, { label: t('journey.draft',{a:word}) });
       } else {
         offlineDraftStore.remove(ownerId, rejudgeDraftId);
       }
@@ -11117,13 +11124,13 @@ async function exportWrongBook(scope = "current") {
 
   try {
     const blob = await createWrongBookPdf(book, {
-      title: scope === "history" ? "Aeris 历史错题本" : "Aeris 本轮错题本",
+      title: scope === "history" ? t('journey.pastTitle') : t('journey.roundTitle'),
       meta: {
         profile: state.profile,
-        scope: scope === "history" ? "历史错题" : "本轮错题",
-        grading_mode: state.gradingMode,
-        language: state.quizLanguage,
-        practice_mode: state.practiceMode,
+        scope: scope === "history" ? t('exercise.history') : t('exercise.round'),
+        grading_mode: $('gradingModeSelect').selectedOptions[0]?.textContent || state.gradingMode,
+        language: studyLanguageName(state.quizLanguage),
+        practice_mode: exerciseModeName(state.practiceMode),
         achievement_count: ACHIEVEMENTS.filter((item) => state.achievements[item.id]).length,
       },
     });
@@ -11161,16 +11168,16 @@ function exportWrongData() {
   };
   const safeProfile = state.profile.replace(/[\\/:*?"<>|]+/g, "-") || "default";
   downloadText(`wrong-book-${safeProfile}-${Date.now()}.json`, JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
-  showWrongActionMessage("错题数据已开始下载。");
+  showWrongActionMessage(t('journey.downloading'));
 }
 
 function importedWrongBooks(payload) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new Error("错题数据格式不正确");
+    throw new Error(t('journey.badFormat'));
   }
 
   if (payload.type === WRONG_BOOK_EXPORT_TYPE) {
-    if (Number(payload.version) > WRONG_BOOK_EXPORT_VERSION) throw new Error("错题数据版本过新，请先更新网站");
+    if (Number(payload.version) > WRONG_BOOK_EXPORT_VERSION) throw new Error(t('journey.newer'));
     return {
       current: sanitizeWrongBook(payload.currentWrongBook),
       history: sanitizeWrongBook(payload.historyWrongBook),
@@ -11196,11 +11203,11 @@ async function importWrongData(event) {
   event.target.value = "";
 
   try {
-    if (file.size > 16 * 1024 * 1024) throw new Error("错题数据文件不能超过 16 MB");
+    if (file.size > 16 * 1024 * 1024) throw new Error(t('journey.bookSize'));
     const payload = JSON.parse(await file.text());
     const imported = importedWrongBooks(payload);
     if (imported.language && imported.language !== state.quizLanguage) {
-      throw new Error(`该文件属于${quizLanguageLabel(imported.language)}项目，请返回项目选择页后再导入`);
+      throw new Error(t('journey.project',{a:studyLanguageName(imported.language)}));
     }
     const importedAt=new Date().toISOString();
     for(const book of [imported.current,imported.history])for(const info of Object.values(book))info.review_updated_at=importedAt;
@@ -11212,9 +11219,9 @@ async function importWrongData(event) {
     updateStats();
     renderWrongBook({ force: true });
     $("offlineReviewBtn").classList.toggle("hidden", !hasLocalReviewData());
-    alert(`错题数据导入完成：历史错题 ${Object.keys(state.historyWrongBook).length} 个。可以直接进入本地复习。`);
+    alert(t('journey.reviewReady',{a:Object.keys(state.historyWrongBook).length}));
   } catch (error) {
-    alert(`错题数据导入失败：${error.message}`);
+    alert(t('journey.bookFailed',{a:error.message}));
   } finally {
     event.target.value = "";
   }
@@ -11239,7 +11246,7 @@ function exportWords() {
 function confirmClearWords() {
   const count = parseWords().length;
   if (!count) return;
-  askConfirmation(`确认清空当前词表中的 ${count} 个词？`, () => {
+  askConfirmation(t('journey.clear',{a:count}), () => {
     $("wordInput").value = "";
     saveCurrentWordDraft();
     updateStats();
@@ -11250,7 +11257,7 @@ function confirmClearWrongBook(scope) {
   const history = scope === "history";
   const count = Object.keys(activeWrongBook(history ? "history" : "current")).length;
   if (!count) return;
-  askConfirmation(`确认清空${history ? "历史" : "本轮"}错题中的 ${count} 个词？此操作不可撤销。`, () => {
+  askConfirmation(t('journey.clearWrong',{a:history ? t('exercise.past') : t('exercise.current'),b:count}), () => {
     if (history) state.historyWrongBook = removeLanguageFromWrongBook(state.historyWrongBook);
     else state.currentWrongBook = removeLanguageFromWrongBook(state.currentWrongBook);
     saveState();
@@ -11281,24 +11288,24 @@ async function importWords(event) {
   if (!file) return;
   event.target.value = "";
   try {
-    if (file.size > MAX_WORD_IMPORT_BYTES) throw new Error("词表文件不能超过 1 MB");
+    if (file.size > MAX_WORD_IMPORT_BYTES) throw new Error(t('journey.fileSize'));
     const text = await file.text();
-    if (text.length > MAX_WORD_INPUT_CHARS) throw new Error("词表内容过长，请分成多个文件导入");
+    if (text.length > MAX_WORD_INPUT_CHARS) throw new Error(t('journey.tooLong'));
     const analysis = analyzeWordList(parseImportedWords(text), state.quizLanguage);
     if (analysis.valid.length) {
       $("wordInput").value = formatWordsForInput(analysis.valid);
       saveCurrentWordDraft();
       updateStats();
       if (analysis.invalid.length || analysis.duplicates) {
-        showSetupStatus(`词表已导入，并忽略 ${analysis.invalid.length} 个无效词、${analysis.duplicates} 个重复词。`, "info");
+        showSetupStatus(t('journey.skipped',{a:analysis.invalid.length,b:analysis.duplicates}), "info");
       } else {
-        showSetupStatus(`已导入 ${analysis.valid.length} 个可测试词。`, "success");
+        showSetupStatus(t('journey.importedWords',{a:analysis.valid.length}), "success");
       }
     } else {
-      throw new Error(`没有识别到可用于${quizLanguageLabel(state.quizLanguage)}测试的词`);
+      throw new Error(t('journey.noTest',{a:studyLanguageName(state.quizLanguage)}));
     }
   } catch (error) {
-    showSetupStatus(`词表导入失败：${error.message}`, "error");
+    showSetupStatus(t('journey.importList',{a:error.message}), "error");
   } finally {
     event.target.value = "";
   }
@@ -11331,7 +11338,7 @@ function changeProfile(value, options = {}) {
   const nextProfile = sanitizeProfile(value);
   if (state.roundActive && nextProfile !== state.profile && !options.abandonActive) {
     $("profileInput").value = state.profile;
-    askConfirmation(`切换到“${nextProfile}”会放弃当前未完成的测试，确认继续？`, () => {
+    askConfirmation(t('journey.profile',{a:nextProfile}), () => {
       changeProfile(nextProfile, { abandonActive: true });
     });
     return;
@@ -11355,7 +11362,7 @@ function changeProfile(value, options = {}) {
   if ($("studyView").classList.contains("active")) renderStudyDashboard();
 }
 
-function showAuthTransition(message = "正在验证身份与权限…") {
+function showAuthTransition(message = t('auth.checking')) {
   document.documentElement.dataset.workspaceMount = 'pending';
   document.getElementById('authTransitionScreen')?.remove();
   const overlay = document.createElement("div");
@@ -11410,7 +11417,7 @@ async function login(event) {
     $('secretInput').value='';
     data = await task27Ui.completeLogin(data);
     if (state.session !== owner) {
-      const error = new Error('账户已切换'); error.code = 'account_changed'; throw error;
+      const error = new Error(t('journey.accountChanged')); error.code = 'account_changed'; throw error;
     }
     transition = showAuthTransition(t('auth.checking'));
     state.session = data.session;
@@ -11435,7 +11442,7 @@ async function login(event) {
       reveal: ({ reason }) => { if (reason !== 'ready' && state.session === owner) showStartupRecovery(reason); } });
     if (!persisted) {
       window.setTimeout(() => alert(
-        "已登录，但浏览器无法保存登录状态。当前页面仍可使用；关闭或刷新后可能需要重新登录。请检查隐私模式或站点存储权限。",
+        t('journey.localLogin'),
       ), 0);
     }
   } catch (error) {
@@ -11491,7 +11498,7 @@ async function performBackendRefresh() {
     if (wasDisconnected && backendAvailable && hadNetworkDisconnectToast && document.documentElement.dataset.bootState === "ready") {
       hadNetworkDisconnectToast = false;
       dismissToastByKey("network:connectivity", document);
-      showAchievementToast("网络连接已恢复，正在同步状态", {
+      showAchievementToast(t('journey.connected'), {
         tone: "info",
         dedupeKey: "network:recovered",
         scoped: false,
@@ -11534,7 +11541,7 @@ async function performBackendRefresh() {
           if (requestNativeSessionRefresh(health.code)) {
             backendFailureMessage = "";
             pendingScreen = "workspace";
-            pendingAuthMessage = "正在刷新设备会话…";
+            pendingAuthMessage = t('journey.refresh');
           } else {
             clearSession();
             pendingScreen = "auth";
@@ -11543,7 +11550,7 @@ async function performBackendRefresh() {
           }
         } else {
           backendAvailable = false;
-          backendFailureMessage = health.error || "账户服务暂时不可用，请稍后重试。";
+          backendFailureMessage = health.error || t('journey.unavailable');
           pendingScreen = state.session && state.account ? "workspace" : "auth";
           pendingAuthMessage = state.session && state.account ? "" : backendFailureMessage;
         }
@@ -11576,7 +11583,7 @@ async function performBackendRefresh() {
     $("statusDot").classList.remove("online");
   }
   if (sessionRestorePending) {
-    showSessionRecovery(pendingAuthMessage || backendFailureMessage || "正在重新验证登录状态…", { isError: !backendAvailable });
+    showSessionRecovery(pendingAuthMessage || backendFailureMessage || t('journey.verifyAgain'), { isError: !backendAvailable });
     applyInterfacePolicy();
   }
   applyPendingScreen();
@@ -11596,7 +11603,7 @@ function refreshBackendState() {
   return backendRefreshPromise;
 }
 
-function markBackendDisconnected(message = "设备当前没有网络连接，联网后会自动重连。") {
+function markBackendDisconnected(message = t('journey.disconnected')) {
   window.clearTimeout(backendRecoveryTimer);
   backendRecoveryTimer = null;
   backendAvailable = false;
@@ -11608,7 +11615,7 @@ function markBackendDisconnected(message = "设备当前没有网络连接，联
   scheduleOfflineRecoveryRender();
   if (document.documentElement.dataset.bootState === "ready" && document.documentElement.dataset.p07Ui === "enabled") {
     hadNetworkDisconnectToast = true;
-    showAchievementToast("网络已断开，当前处于离线只读保护", {
+    showAchievementToast(t('journey.readonly'), {
       tone: "warning",
       dedupeKey: "network:connectivity",
       scoped: false,
@@ -11688,7 +11695,7 @@ function installNativeNavigation() {
         closeModal(modal.id, true);
       }
     },
-    onError: () => showAchievementToast("页面暂时无法打开，请重试"),
+    onError: () => showAchievementToast(t('journey.pageError')),
   });
   window.WYJAndroidNavigation = Object.freeze({ navigate: navigation.navigate, back: dismissTopOverlay });
   const pending = window.__wyjPendingNavigation;
@@ -11786,7 +11793,7 @@ async function navigateFromSiteNav(destination) {
   }
   if (destination === "finance") {
     if (state.session && state.account) await showFinance(true);
-    else showAuth("请先登录后使用财务账本", { path: "/login" });
+    else showAuth(t('journey.finance'), { path: "/login" });
   }
 }
 
@@ -11814,6 +11821,7 @@ const languagePreference = installLanguage({
 });
 document.addEventListener('aeris-language-change', () => {
   unifiedSearchController?.invalidateCache?.();
+  if (learningSyncManager?.state) learningSyncManager.refreshStatusText?.();
   if (activeSiteMessage) displaySiteMessage(activeSiteMessage);
   void renderOfflineRecoveryUI();
   const latest = latestChangelog();
@@ -12018,7 +12026,7 @@ async function boot() {
       if (target === "home" && $("publicPlansSection")) {
         $("publicPlansSection").dataset.plansExpanded = "false";
         const toggleBtn = $("toggleAllPublicPlansBtn");
-        if (toggleBtn) { toggleBtn.setAttribute("aria-expanded", "false"); toggleBtn.textContent = "查看所有套餐"; }
+        if (toggleBtn) { toggleBtn.setAttribute("aria-expanded", "false"); toggleBtn.textContent = t('home.allPlans'); }
       }
       await withInteractionFeedback(link, `v3-nav-${target}`, async () => {
         if (siteNavigationDestinations.has(target)) {
@@ -12027,12 +12035,12 @@ async function boot() {
         }
         if (target === "workflows") {
           if (state.session && state.account) await showTools("/tools/workflows", true);
-          else showAuth("登录后可使用工作流编排", { mode: "login", path: "/login" });
+          else showAuth(t('journey.workflow'), { mode: "login", path: "/login" });
           return;
         }
         if (target === "recharge") {
           if (state.session && state.account) await showMembership(true);
-          else showAuth("登录后可查看实时套餐并提交充值申请", { mode: "login", path: "/login" });
+          else showAuth(t('journey.plans'), { mode: "login", path: "/login" });
           return;
         }
         if (target === "account") {
@@ -12050,7 +12058,7 @@ async function boot() {
     });
   });
   if (window.matchMedia?.("(pointer: coarse)")?.matches || window.innerWidth <= 980) {
-    $("v3CmdTrigger")?.setAttribute("data-v3-tooltip", "搜索工具与命令");
+    $("v3CmdTrigger")?.setAttribute("data-v3-tooltip", t('journey.search'));
     if ($("commandPaletteHint")) {
       $("commandPaletteHint").textContent = t('search.filter');
     }
@@ -12111,7 +12119,7 @@ async function boot() {
       { id: "language", category: "module", label: authed ? t('nav.learn') : t('search.preview'), badge: t('search.module'), hint: "G L", keywords: "language learn english japanese 英语 日语 学习 词表 错题", run: () => navigateFromSiteNav("language") },
       { id: "trial", category: "module", label: t('nav.trial'), badge: t('search.module'), hint: "/trial", keywords: "trial guest quiz json image 试用 测验", run: () => showTrial(true, "quiz") },
       { id: "tools", category: "module", label: hasTools || !authed ? t('nav.onlineTools') : t('search.tools'), badge: hasTools ? t('search.module') : t('search.permission'), hint: "G T", keywords: "tools json image text 工具箱", run: () => navigateFromSiteNav("tools") },
-      { id: "workflows", category: "module", label: hasTools || !authed ? t('nav.automation') : t('search.flows'), badge: hasTools ? t('search.module') : t('search.permission'), hint: "/tools/workflows", keywords: "workflow automation 工作流 自动化 编排", run: () => (authed ? showTools("/tools/workflows", true) : showAuth("登录后可使用工作流编排", { mode: "login", path: "/login" })) },
+      { id: "workflows", category: "module", label: hasTools || !authed ? t('nav.automation') : t('search.flows'), badge: hasTools ? t('search.module') : t('search.permission'), hint: "/tools/workflows", keywords: "workflow automation 工作流 自动化 编排", run: () => (authed ? showTools("/tools/workflows", true) : showAuth(t('journey.workflow'), { mode: "login", path: "/login" })) },
       { id: "finance", category: "module", label: hasFinance ? t('nav.finance') : t('search.ledger'), badge: hasFinance ? t('search.module') : t('search.permission'), hint: "G F", keywords: "finance ledger budget 财务 账本 记账", run: () => navigateFromSiteNav("finance") },
       { id: "clipboard", category: "module", label: t('nav.clipboard'), badge: t('search.module'), hint: "/clipboard", keywords: "clipboard sync copy paste 云剪贴板 复制 粘贴 跨设备", run: () => navigateFromSiteNav("clipboard") },
       { id: "transfer", category: "module", label: t('search.transfer'), badge: t('search.module'), hint: "G S", keywords: "transfer share file airdrop 文件 传输 分享", run: () => navigateFromSiteNav("transfer") },
@@ -12234,7 +12242,7 @@ async function boot() {
                   showTrial(true, trial);
                   $("trialPage").querySelector("[data-trial-panel]:not(.hidden) :is(textarea, input)")?.focus();
                 } else {
-                  showAuth(`「${item.title}」暂无本机试用，完整工具需工具箱会员。请登录后查看权益。`, { path: "/login" });
+                  showAuth(t('journey.trial',{a:item.title}), { path: "/login" });
                   $("usernameInput").focus();
                 }
                 return;
@@ -12265,7 +12273,7 @@ async function boot() {
               }
               if (item.domain === "learning") {
                 if (!authed) {
-                  showAuth("请先登录后查看错题本", { mode: "login", path: "/login" });
+                  showAuth(t('journey.wrong'), { mode: "login", path: "/login" });
                   return;
                 }
                 if (target.profile && target.profile !== state.profile && !state.roundActive) {
@@ -12328,7 +12336,7 @@ async function boot() {
   window.__AERIS_SEARCH_METRICS__ = () => unifiedSearchController?.metricsSnapshot?.();
   window.addEventListener("resize", () => syncSidebarActiveIndicator(document), { passive: true });
   $("publicLoginBtn")?.addEventListener("click", () => state.session && state.account ? $("accountBtn").click() : showAuth("", { mode: "login", path: "/login" }));
-  $("publicPlansBtn")?.addEventListener("click", () => state.session && state.account ? $("membershipBtn").click() : showAuth("登录后可查看实时套餐并提交充值申请", { mode: "login", path: "/login" }));
+  $("publicPlansBtn")?.addEventListener("click", () => state.session && state.account ? $("membershipBtn").click() : showAuth(t('journey.plans'), { mode: "login", path: "/login" }));
   $("publicPlanRetryBtn")?.addEventListener("click", () => {
     void loadMembershipPlans(true).then(plans=>renderPublicPlanCatalog(document,plans)).catch(error=>renderPublicPlanCatalog(document,[],error.message));
   });
@@ -12351,7 +12359,7 @@ async function boot() {
     void showMembership(true, matchedGoal ? { goal: matchedGoal } : {});
   });
   $("trialHomeBtn")?.addEventListener("click", () => state.session && state.account ? showModulePicker(true) : showPublicHome(true));
-  ["trialRegisterBtn", "trialQuizRegisterBtn"].forEach((id) => $(id)?.addEventListener("click", () => showAuth("注册后可保存词表、错题和学习记录", { mode: "register", path: "/register" })));
+  ["trialRegisterBtn", "trialQuizRegisterBtn"].forEach((id) => $(id)?.addEventListener("click", () => showAuth(t('journey.register'), { mode: "register", path: "/register" })));
   const trialTabs = [...document.querySelectorAll("[data-trial-tool]")];
   trialTabs.forEach((button, idx) => {
     button.addEventListener("click", () => setTrialTool(button.dataset.trialTool));
@@ -12586,7 +12594,7 @@ async function boot() {
     try {
       await api("/api/feedback/supplement", { feedback_id:id, content:form.querySelector("textarea").value });
       await loadMyFeedback(id);
-      $("feedbackMessage").textContent = "已添加补充说明。";
+      $("feedbackMessage").textContent = t('journey.followup');
     } catch(error) { $("feedbackMessage").textContent = error.message; }
     finally { button.disabled = false; }
   });
@@ -12832,7 +12840,7 @@ async function boot() {
           const btn = $("toggleAllPublicPlansBtn");
           if (btn) {
             btn.setAttribute("aria-expanded", String(expanded));
-            btn.textContent = expanded ? "收起部分套餐" : "查看所有套餐";
+            btn.textContent = expanded ? t('global.less') : t('home.allPlans');
           }
         }
       });
@@ -12842,7 +12850,7 @@ async function boot() {
   $("feedbackForm")?.addEventListener("change", saveFeedbackDraft);
   $("clearFeedbackDraftBtn")?.addEventListener("click", () => {
     clearFeedbackDraft();
-    $("feedbackMessage").textContent = "已清空本机反馈草稿。";
+    $("feedbackMessage").textContent = t('journey.cleared');
   });
   $("offlineSyncStatusPill")?.addEventListener("click", openOfflineRecoveryModal);
   $("accountOpenOfflineQueueBtn")?.addEventListener("click", openOfflineRecoveryModal);
@@ -12940,7 +12948,7 @@ async function boot() {
     if(question)void startQuiz([question.prompt],'review-history',{legacyQuestion:question});
     else{
       const legacy=unassignedLegacyRuntime();
-      if(legacy)askConfirmation(`旧版未完成测试未记录使用者档案。确认将其恢复到当前“${state.profile}”档案？原记录将保留。`,()=>{
+      if(legacy)askConfirmation(t('journey.legacy',{a:state.profile}),()=>{
         if(state.roundActive)return;
         const runtime={...legacy,account_id:String(state.account.id),profile:state.profile,reviewKeys:[],reviewAnswers:{},legacyQuestion:null};
         safeStorageSet(sessionStorage,projectRuntimeKey(state.quizLanguage),JSON.stringify(runtime));
@@ -13248,7 +13256,7 @@ async function boot() {
     if (!nextSession) {
       if (state.session) {
         clearSession();
-        showAuth("账户已在另一个页面退出", { path: "/login", replace: true });
+        showAuth(t('journey.otherLogout'), { path: "/login", replace: true });
       }
       return;
     }
@@ -13279,7 +13287,7 @@ async function boot() {
         sessionRestorePending = true;
       }
       $("sessionRecovery").dataset.recoveryState = "loading";
-      $("sessionRecoveryMessage").textContent = "正在重新连接服务…";
+      $("sessionRecoveryMessage").textContent = t('journey.reconnect');
       await refreshBackendState();
       if (state.session && state.account && !sessionRestorePending) {
         await mountVerifiedCurrentRoute(state.session, false);
@@ -13289,12 +13297,12 @@ async function boot() {
       if (!$("sessionRecovery").classList.contains("hidden")) {
         if (backendAvailable && sessionRestorePending && isThewyjAndroidApp()) {
           $("sessionRecovery").dataset.recoveryState = "loading";
-          $("sessionRecoveryMessage").textContent = pendingAuthMessage || "正在刷新设备会话…";
+          $("sessionRecoveryMessage").textContent = pendingAuthMessage || t('journey.refresh');
         } else if (!backendAvailable) {
           $("sessionRecovery").dataset.recoveryState = "error";
           $("sessionRecoveryMessage").textContent = backendFailureMessage || (isThewyjAndroidApp()
-            ? "连接暂时不可用，设备会话已保留。请重试。"
-            : "连接暂时不可用，请稍后重试或返回公开首页。");
+            ? t('journey.device')
+            : t('journey.guestRetry'));
         }
       }
     }));
@@ -13384,7 +13392,7 @@ boot().catch(() => {
   $("appShell")?.classList.remove('app-shell-pending');
   $("appShell")?.classList.add('app-shell-ready');
   $("appShell")?.setAttribute('aria-hidden','false');
-  showSessionRecovery('页面初始化失败，请重新连接后重试。',{isError:true});
+  showSessionRecovery(t('journey.init'),{isError:true});
 });
 
 // Presentation only; this notice grants no access or feature authority.

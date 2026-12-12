@@ -35,12 +35,55 @@
   const KIND_BY_DATA_TYPE = Object.freeze(Object.fromEntries(
     Object.entries(RECORD_KIND_RULES).map(([kind, rule]) => [rule.dataType, kind]),
   ));
+  const syncCopy = {
+    'synced': ["已同步","Synced","同期済み"],
+    'pending': ["等待同步","Waiting to sync","同期待ち"],
+    'syncing': ["正在同步","Syncing","同期中"],
+    'failed': ["同步失败","Sync failed","同期失敗"],
+    'merged': ["已合并","Merged","統合済み"],
+    'kind': ["学习记录类型无效","Invalid learning record type.","学習記録の種類が無効です。"],
+    'record': ["学习记录格式无效","Invalid learning record format.","学習記録の形式が無効です。"],
+    'type': ["学习数据类型无效","Invalid learning data type.","学習データの種類が無効です。"],
+    'id': ["学习记录标识无效","Invalid learning record ID.","学習記録の ID が無効です。"],
+    'achievements': ["成就记录只能增加","Achievements can only be added.","実績は追加のみ可能です。"],
+    'content': ["学习记录内容无效","Invalid learning record contents.","学習記録の内容が無効です。"],
+    'size': ["单项学习数据过大","A learning record is too large.","学習記録のサイズが1件あたりの上限を超えています。"],
+    'updated': ["学习记录更新时间无效","Invalid update time for this learning record.","学習記録の更新日時が無効です。"],
+    'version': ["服务器同步版本无效","Invalid server sync version.","サーバーの同期バージョンが無効です。"],
+    'backup': ["学习数据备份不能超过 5 MB","Learning backups can’t exceed 5 MB.","学習データのバックアップは 5 MB 以下にしてください。"],
+    'json': ["学习数据备份不是有效 JSON","The learning backup isn’t valid JSON.","学習データのバックアップが正しい JSON 形式ではありません。"],
+    'format': ["学习数据备份格式或版本不受支持","Unsupported learning backup format or version.","この形式またはバージョンの学習データには対応していません。"],
+    'owner': ["该备份不属于当前登录账号","This backup doesn’t belong to the signed-in account.","このバックアップはログイン中のアカウントのものではありません。"],
+    'count': ["学习数据备份记录数量无效","Invalid record count in the learning backup.","学習データのバックアップの件数が無効です。"],
+    'duplicate': ["学习数据备份包含重复记录","The learning backup contains duplicate records.","学習データのバックアップに重複した記録があります。"],
+    'offline': ["离线时已保存在本机，联网后自动同步","Saved on this device. Sync will resume automatically when you reconnect.","端末に保存しました。オンラインになると自動で同期します。"],
+    'client': ["同步账号或客户端版本无效","Invalid account or sync client version.","同期アカウントまたはクライアントのバージョンが無効です。"],
+    'migrated': ["已兼容 {count} 项旧记录","Older records converted: {count}","旧形式の記録を{count}件変換しました"],
+    'isolated': ["{count} 项无法识别的旧记录已隔离","Unrecognized older records set aside: {count}","認識できない古い記録を{count}件隔離しました"],
+    'storage': ["浏览器存储空间不足","Not enough browser storage.","ブラウザーの空き容量が不足しています。"],
+    'limit': ["本地学习同步记录数量已达上限","The local limit for learning sync records has been reached.","端末に保存できる学習同期記録の件数が上限に達しました。"],
+    'response': ["服务器同步响应版本无效","Invalid sync response version.","同期応答のバージョンが無効です。"],
+    'plan': ["其他设备已更新学习计划，已加载最新计划，请确认后重新修改","Another device updated the study plan. Review the latest plan before editing again.","別の端末で学習プランが更新されました。最新の内容を確認してから再度編集してください。"],
+    'settings': ["学习计划未通过校验，请检查设置后重新保存","The study plan didn’t pass validation. Check the settings and save again.","学習プランを検証できませんでした。設定を確認し、保存し直してください。"],
+    'invalid': ["部分学习记录已删除或未通过校验，未重复计入","Deleted or invalid learning records weren’t counted again.","削除済みまたは無効な学習記録は重複して集計していません。"],
+    'changes': ["已合并或兼容 {count} 项设备变更","Device changes merged or converted: {count}","端末の変更を{count}件統合または変換しました"],
+    'remaining': ["{count} 项无法识别的旧记录已隔离，其余记录已同步","Unrecognized older records set aside: {count}. All others synced.","認識できない古い記録を{count}件隔離し、残りは同期しました。"],
+    'network': ["网络暂时不可用","The network is temporarily unavailable.","一時的にネットワークを利用できません。"],
+    'export': ["请先登录后再导出学习数据","Sign in to export learning data.","学習データを書き出すにはログインしてください。"],
+    'import': ["请先登录后再导入学习数据","Sign in to import learning data.","学習データを取り込むにはログインしてください。"],
+    'imported': ["已导入 {count} 项，等待同步","Records imported and waiting to sync: {count}","{count}件取り込みました。同期待ちです。"],
+  };
+  let translator;
+  function syncText(id, params) {
+    return translator ? translator(syncCopy, id, params) :
+      syncCopy[id][0].replace(/\{(\w+)\}/g, (_, name) => String(params[name]));
+  }
   const STATUS_LABELS = Object.freeze({
-    synced: "已同步",
-    pending: "等待同步",
-    syncing: "正在同步",
-    failed: "同步失败",
-    merged: "已合并",
+    get synced() { return syncText('synced'); },
+    get pending() { return syncText('pending'); },
+    get syncing() { return syncText('syncing'); },
+    get failed() { return syncText('failed'); },
+    get merged() { return syncText('merged'); },
   });
 
   function utf8Bytes(value) {
@@ -80,7 +123,7 @@
     const rule = RECORD_KIND_RULES[cleanKind];
     const values = Array.isArray(components) ? components.map((item) => String(item ?? "")) : [];
     if (!rule || values.length > rule.components || values.some((item) => !validRecordComponent(item))) {
-      throw new Error("学习记录类型无效");
+      throw new Error(syncText('kind'));
     }
     return ["v1", cleanKind, ...values.map((item) => encodeBase64Url(item))].join("|");
   }
@@ -315,24 +358,24 @@
   }
 
   function normalizeRecord(raw, options = {}) {
-    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("学习记录格式无效");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(syncText('record'));
     const dataType = String(raw.data_type || raw.dataType || "").trim();
     const recordId = canonicalizeRecordId(dataType, raw, options);
-    if (!DATA_TYPES.has(dataType)) throw new Error("学习数据类型无效");
+    if (!DATA_TYPES.has(dataType)) throw new Error(syncText('type'));
     if (!/^[A-Za-z0-9._~|:-]{1,700}$/.test(recordId) || !parseRecordId(recordId, dataType)) {
-      throw new Error("学习记录标识无效");
+      throw new Error(syncText('id'));
     }
     const deleted = raw.deleted === true;
-    if (dataType === "achievement" && deleted) throw new Error("成就记录只能增加");
+    if (dataType === "achievement" && deleted) throw new Error(syncText('achievements'));
     const payload = deleted ? {} : clone(raw.payload || {});
     if (!payload || typeof payload !== "object" || Array.isArray(payload) || !validJsonValue(payload)) {
-      throw new Error("学习记录内容无效");
+      throw new Error(syncText('content'));
     }
-    if (utf8Bytes(stableStringify(payload)).length > MAX_RECORD_BYTES) throw new Error("单项学习数据过大");
+    if (utf8Bytes(stableStringify(payload)).length > MAX_RECORD_BYTES) throw new Error(syncText('size'));
     const updatedAt = isoTimestamp(raw.updated_at, options.now || new Date().toISOString());
-    if (!updatedAt || Date.parse(updatedAt) > Date.now() + 5 * 60 * 1000) throw new Error("学习记录更新时间无效");
+    if (!updatedAt || Date.parse(updatedAt) > Date.now() + 5 * 60 * 1000) throw new Error(syncText('updated'));
     const serverVersion = Number.parseInt(raw.server_version, 10) || 0;
-    if (serverVersion < 0) throw new Error("服务器同步版本无效");
+    if (serverVersion < 0) throw new Error(syncText('version'));
     return {
       data_type: dataType,
       record_id: recordId,
@@ -456,27 +499,27 @@
   }
 
   function validateBackup(text, accountId) {
-    if (utf8Bytes(text).length > MAX_BACKUP_BYTES) throw new Error("学习数据备份不能超过 5 MB");
+    if (utf8Bytes(text).length > MAX_BACKUP_BYTES) throw new Error(syncText('backup'));
     let data;
     try {
       data = JSON.parse(text);
     } catch (_) {
-      throw new Error("学习数据备份不是有效 JSON");
+      throw new Error(syncText('json'));
     }
     if (!data || data.type !== BACKUP_TYPE || data.schema_version !== SCHEMA_VERSION) {
-      throw new Error("学习数据备份格式或版本不受支持");
+      throw new Error(syncText('format'));
     }
     if (String(data.account_id || "") !== String(accountId || "")) {
-      throw new Error("该备份不属于当前登录账号");
+      throw new Error(syncText('owner'));
     }
     if (!Array.isArray(data.records) || data.records.length > MAX_RECORDS) {
-      throw new Error("学习数据备份记录数量无效");
+      throw new Error(syncText('count'));
     }
     const seen = new Set();
     const records = data.records.map((raw) => {
       const record = normalizeRecord(raw);
       const key = recordKey(record.data_type, record.record_id);
-      if (seen.has(key)) throw new Error("学习数据备份包含重复记录");
+      if (seen.has(key)) throw new Error(syncText('duplicate'));
       seen.add(key);
       return record;
     });
@@ -509,7 +552,7 @@
         this.syncController?.abort();
         this.syncController = null;
         if (this.state && this.dirtyRecords().length) {
-          this.emitStatus("pending", "离线时已保存在本机，联网后自动同步");
+          this.emitStatus("pending", () => syncText('offline'));
         }
       };
       this.onlineSource?.addEventListener?.("online", this.boundOnline);
@@ -521,7 +564,7 @@
       this.generation += 1;
       this.accountId = String(accountId || "");
       this.clientVersion = String(clientVersion || "").slice(0, 80);
-      if (!this.accountId || !this.clientVersion) throw new Error("同步账号或客户端版本无效");
+      if (!this.accountId || !this.clientVersion) throw new Error(syncText('client'));
       this.clientId = String(this.storage.getItem(CLIENT_ID_KEY) || "");
       if (!/^[A-Za-z0-9._~:-]{8,80}$/.test(this.clientId)) {
         this.clientId = randomClientId(this.crypto).slice(0, 80);
@@ -553,10 +596,10 @@
       }
       const migrated = Number(this.state.migration_stats?.migrated || 0);
       const isolated = Number(this.state.migration_stats?.isolated || 0);
-      const detail = [
-        migrated ? `已兼容 ${migrated} 项旧记录` : "",
-        isolated ? `${isolated} 项无法识别的旧记录已隔离` : "",
-      ].filter(Boolean).join("；");
+      const detail = () => [
+        migrated ? syncText('migrated',{count:migrated}) : "",
+        isolated ? syncText('isolated',{count:isolated}) : "",
+      ].filter(Boolean).join(root.document?.documentElement.lang === 'en' ? ' · ' : '；');
       this.emitStatus(this.dirtyRecords().length ? "pending" : isolated ? "merged" : "synced", detail);
       this.schedule(400);
       return this.snapshot();
@@ -571,6 +614,7 @@
       this.syncPromise = null;
       this.retryCount = 0;
       if (clearIdentity) {
+        this.detailText = null;
         this.accountId = "";
         this.clientVersion = "";
         this.clientId = "";
@@ -607,14 +651,21 @@
         this.storage.setItem(this.storageKey(), JSON.stringify(this.state));
         return true;
       } catch (_) {
-        this.emitStatus("failed", "浏览器存储空间不足");
+        this.emitStatus("failed", () => syncText('storage'));
         return false;
       }
     }
 
     emitStatus(status, detail = "") {
       this.status = status;
-      this.lastDetail = String(detail || "").slice(0, 160);
+      this.detailText = typeof detail === "function" ? detail : null;
+      this.lastDetail = this.detailText ? "" : String(detail || "").slice(0, 160);
+      this.refreshStatusText();
+    }
+
+    refreshStatusText() {
+      const status = this.status;
+      if (this.detailText) this.lastDetail = this.detailText().slice(0, 160);
       this.onStatus({
         status,
         label: STATUS_LABELS[status] || status,
@@ -658,7 +709,7 @@
         && existing.deleted === record.deleted
         && stableStringify(existing.payload) === stableStringify(record.payload);
       if (unchanged) return existing;
-      if (!existing && Object.keys(this.state.records).length >= MAX_RECORDS) throw new Error("本地学习同步记录数量已达上限");
+      if (!existing && Object.keys(this.state.records).length >= MAX_RECORDS) throw new Error(syncText('limit'));
       const nextUpdatedAt = raw.updated_at
         ? record.updated_at
         : new Date(Math.max(Date.now(), (Date.parse(existing?.updated_at || "") || 0) + 1)).toISOString();
@@ -740,7 +791,7 @@
         };
         const bytes = utf8Bytes(JSON.stringify(change)).length;
         if (selected.length && totalBytes + bytes > MAX_REQUEST_BYTES) break;
-        if (bytes > MAX_RECORD_BYTES + 4096) throw new Error("单项学习数据过大");
+        if (bytes > MAX_RECORD_BYTES + 4096) throw new Error(syncText('size'));
         selected.push({ change, revision: record.revision, key: recordKey(record.data_type, record.record_id) });
         totalBytes += bytes;
         if (selected.length >= MAX_CHANGE_COUNT) break;
@@ -837,7 +888,7 @@
       if (!this.state || !this.accountId || typeof this.transport !== "function") return { ok: false };
       if (this.syncPromise) return this.syncPromise;
       if (this.onlineSource?.navigator?.onLine === false) {
-        this.emitStatus("pending", "离线时已保存在本机，联网后自动同步");
+        this.emitStatus("pending", () => syncText('offline'));
         return { ok: false, offline: true };
       }
       const syncGeneration = this.generation;
@@ -851,7 +902,7 @@
         let loops = 0;
         do {
           if (this.onlineSource?.navigator?.onLine === false) {
-            this.emitStatus("pending", "离线时已保存在本机，联网后自动同步");
+            this.emitStatus("pending", () => syncText('offline'));
             return { ok: false, offline: true };
           }
           const batch = this.requestBatch();
@@ -878,10 +929,10 @@
           }, syncController ? { signal: syncController.signal } : {});
           if (syncGeneration !== this.generation) return { ok: false, cancelled: true };
           if (syncController?.signal?.aborted || this.onlineSource?.navigator?.onLine === false) {
-            this.emitStatus("pending", "离线时已保存在本机，联网后自动同步");
+            this.emitStatus("pending", () => syncText('offline'));
             return { ok: false, offline: true };
           }
-          if (!response || response.schema_version !== SCHEMA_VERSION) throw new Error("服务器同步响应版本无效");
+          if (!response || response.schema_version !== SCHEMA_VERSION) throw new Error(syncText('response'));
           const remoteByKey = new Map();
           const issueByKey = new Map();
           let planReceipt;
@@ -948,13 +999,13 @@
         this.retryCount = 0;
         const pending = this.dirtyRecords().length;
         const isolated = Number(this.state.migration_stats?.isolated || 0);
-        const detail = [
-          issues.has("plan_conflict") ? "其他设备已更新学习计划，已加载最新计划，请确认后重新修改" : "",
-          issues.has("plan_invalid") ? "学习计划未通过校验，请检查设置后重新保存" : "",
-          issues.has("history_invalid") ? "部分学习记录已删除或未通过校验，未重复计入" : "",
-          mergedCount ? `已合并或兼容 ${mergedCount} 项设备变更` : "",
-          isolated ? `${isolated} 项无法识别的旧记录已隔离，其余记录已同步` : "",
-        ].filter(Boolean).join("；");
+        const detail = () => [
+          issues.has("plan_conflict") ? syncText('plan') : "",
+          issues.has("plan_invalid") ? syncText('settings') : "",
+          issues.has("history_invalid") ? syncText('invalid') : "",
+          mergedCount ? syncText('changes',{count:mergedCount}) : "",
+          isolated ? syncText('remaining',{count:isolated}) : "",
+        ].filter(Boolean).join(root.document?.documentElement.lang === 'en' ? ' · ' : '；');
         this.emitStatus(mergedCount || isolated ? "merged" : pending ? "pending" : "synced", detail);
         if (pending) this.schedule(500);
         return {
@@ -971,11 +1022,11 @@
           return { ok: false, cancelled: true };
         }
         if (this.onlineSource?.navigator?.onLine === false || syncController?.signal?.aborted) {
-          this.emitStatus("pending", "离线时已保存在本机，联网后自动同步");
+          this.emitStatus("pending", () => syncText('offline'));
           return { ok: false, offline: true };
         }
         this.retryCount += 1;
-        this.emitStatus("failed", String(error?.message || "网络暂时不可用").slice(0, 160));
+        this.emitStatus("failed", String(error?.message || syncText('network')).slice(0, 160));
         const delay = Math.min(60_000, 1000 * (2 ** Math.min(this.retryCount, 6))) + Math.floor(Math.random() * 500);
         this.schedule(delay);
         return { ok: false, error };
@@ -989,7 +1040,7 @@
     }
 
     exportBackup() {
-      if (!this.state) throw new Error("请先登录后再导出学习数据");
+      if (!this.state) throw new Error(syncText('export'));
       return JSON.stringify({
         type: BACKUP_TYPE,
         schema_version: SCHEMA_VERSION,
@@ -1010,7 +1061,7 @@
     }
 
     importBackup(text) {
-      if (!this.state) throw new Error("请先登录后再导入学习数据");
+      if (!this.state) throw new Error(syncText('import'));
       const { records } = validateBackup(text, this.accountId);
       let imported = 0;
       let ignored = 0;
@@ -1046,7 +1097,7 @@
       });
       this.persist();
       if (imported) {
-        this.emitStatus("pending", `已导入 ${imported} 项，等待同步`);
+        this.emitStatus("pending", () => syncText('imported',{count:imported}));
         this.schedule(50);
       }
       return { imported, ignored };
@@ -1061,6 +1112,7 @@
     MAX_RECORDS,
     SCHEMA_VERSION,
     STATUS_LABELS,
+    setTranslator(translate) { translator = translate; },
     makeRecordId,
     mergePayload,
     normalizeRecord,

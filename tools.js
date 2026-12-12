@@ -1680,7 +1680,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         ? t('toolRun.lifetime',{a:summary.name})
         : `${summary.name || t('toolRun.plan')}${summary.expires_at ? t('toolRun.expiry',{a:bridge.formatDate(summary.expires_at)}) : ""}`;
       const statusEl = byId("toolsMembershipStatus");
-      if (statusEl) statusEl.textContent = options.offline ? t('toolRun.offline',{a:membershipText}) : membershipText;
+      if (statusEl) {
+        statusEl.dataset.offline = String(Boolean(options.offline));
+        statusEl.textContent = options.offline ? t('toolRun.offline',{a:membershipText}) : membershipText;
+      }
     };
     applyMembershipStatus(access?.account || cachedAccount);
     if (shouldVerifyBackground) {

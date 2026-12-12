@@ -415,3 +415,67 @@ test('Task30 explanations are versioned and preserve the original, account value
   const phrase={key:'finance',required_confirmation:'EXACT'};
   assert.equal(privacyField(phrase,'required_confirmation',version,'ja'),'EXACT');
 });
+
+test('classic learning sync translates status without touching IDs, records or the transport',async ctx=>{
+  const {createRequire}=await import('node:module');
+  const sync=createRequire(import.meta.url)('../../learning-sync.js');
+  const src=readFileSync('learning-sync.js','utf8');
+  const section=src.split('const syncCopy = {')[1].split('\n  };')[0].trim();
+  const ids=new Set();
+  for(const line of section.split('\n')){
+    const [,id,values]=line.match(/^\s*'(\w+)': (\[.*\]),$/);
+    assert.ok(!ids.has(id) && src.includes("syncText('"+id+"'"),id);
+    ids.add(id);
+    const entry=JSON.parse(values);
+    assert.equal(entry.length,3,id);
+    for(const text of entry){
+      assert.ok(text.trim());
+      assert.doesNotMatch(text,/[<>]/);
+      assert.deepEqual(text.match(/\{\w+\}/g),entry[0].match(/\{\w+\}/g),id);
+    }
+  }
+  sync.setTranslator(translate);
+  const saved=new Map();
+  let status,requests=0;
+  const manager=new sync.LearningSyncManager({
+    storage:{getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)},
+    onlineSource:{navigator:{onLine:false}},
+    transport:async()=>{requests++;},
+    onStatus:next=>{status=next},
+  });
+  ctx.after(()=>{manager.destroy();sync.setTranslator(null);delete globalThis.document;});
+  const id=sync.makeRecordId('wrong',['默认','history','電話']);
+  manager.start({accountId:'qa45-local',clientVersion:'test',legacyRecords:[{
+    data_type:'wrong_book',record_id:id,payload:{wrong_count:1,correct_answer:'电话'},updated_at:new Date().toISOString(),
+  }]});
+  manager.stop(false);
+  assert.equal((await manager.syncNow()).offline,true);
+  const before=[...saved];
+  for(const [lang,label,detail] of [['en','Waiting to sync',/Saved on this device/],['ja','同期待ち',/端末に保存/],['zh-CN','等待同步',/离线时已保存在本机/]]){
+    globalThis.document={documentElement:{lang}};
+    manager.refreshStatusText();
+    assert.equal(status.status,'pending');
+    assert.equal(status.pending,1);
+    assert.equal(status.label,label);
+    assert.match(status.detail,detail);
+    assert.equal(sync.makeRecordId('wrong',['默认','history','電話']),id);
+    assert.equal(manager.dirtyRecords()[0].payload.correct_answer,'电话');
+    assert.deepEqual([...saved],before);
+    assert.equal(requests,0);
+  }
+});
+
+test('PDF copy has matching variables, complete translations and callers',async()=>{
+  const {pdfCopy}=await import('../../js/language/pdf.js');
+  const source=readFileSync('js/language/pdf.js','utf8');
+  assert.deepEqual([...source.matchAll(/^  '(\w+)': /gm)].map(m=>m[1]),Object.keys(pdfCopy));
+  for(const [key,values] of Object.entries(pdfCopy)){
+    assert.equal(values.length,3);
+    assert.ok(source.includes("text('"+key+"'")||source.includes("translate(pdfCopy,'"+key+"'"),key);
+    for(const v of values){
+      assert.ok(v.trim());
+      assert.deepEqual(v.match(/\{\w+\}/g)?.sort(),values[0].match(/\{\w+\}/g)?.sort(),key);
+      assert.doesNotMatch(v,/[<>]/);
+    }
+  }
+});
