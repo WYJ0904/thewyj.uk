@@ -4,6 +4,7 @@ export function observeStudy() {
   const marks = [];
   const shifts = [];
   const tasks = [];
+  const dateAnimations = [];
   performance.setResourceTimingBufferSize(2000);
   new PerformanceObserver(list => {
     for (const x of list.getEntries()) shifts.push({ time: x.startTime, score: x.value, recent: x.hadRecentInput });
@@ -51,8 +52,14 @@ export function observeStudy() {
     if (button?.matches('#planCalendar [data-day][aria-pressed="false"]')) sample("date", event, ["#planDetails"], true);
     if (button?.id === "planStartReview") sample("review", event, ["#quizView.active"]);
   }, true);
-  window.studyQA = { marks, shifts, tasks, read: () => ({
-    marks, shifts, tasks,
+  // The planner has already handled the click when it bubbles to document.
+  // Sample here, before Playwright waits for the calendar to settle for a screenshot.
+  document.addEventListener("click", event => {
+    if (!event.isTrusted || !event.target.closest("#planCalendar [data-day]")) return;
+    dateAnimations.push(document.getElementById("planDetails").getAnimations().map(a => a.effect.getTiming().duration));
+  });
+  window.studyQA = { marks, dateAnimations, read: () => ({
+    marks, shifts, tasks, dateAnimations,
     network: performance.getEntriesByType("resource").filter(x => x.name.includes("/api/")).map(x => ({
       path: new URL(x.name).pathname, start: x.startTime, duration: x.duration, status: x.responseStatus,
     })),

@@ -12,7 +12,8 @@ const evidence = path.join(runDir, "evidence");
 await mkdir(evidence, { recursive: true });
 const output = await mkdtemp(path.join(evidence, "run-"));
 console.log("Evidence", output);
-const interruptSave = process.argv.includes("--interrupt-save");
+const dropReceipt = process.argv.includes("--lose-ack");
+const interruptSave = process.argv.includes("--interrupt-save") || dropReceipt;
 const report = {
   disconnectAt: interruptSave ? "first D1 observation" : "D1 observation and browser acknowledgement",
   scope: "Local Chrome, synthetic accounts, in-memory D1 and R2, no remote speech provider or physical device",
@@ -106,6 +107,8 @@ async function configure(page, timing, goal, reminder, time) {
   if (time) await page.fill("#planTime", time);
   if (reminder === "goal") {
     assert.equal(await page.inputValue("#planZone"), "Asia/Hong_Kong");
+    const tomorrow = (new Date(TODAY).getUTCDay() % 7) + 1;
+    await page.locator('#planDays input[value="' + tomorrow + '"]').uncheck();
     await center(page, "#planReminder");
     await screenshot(page, "reminder");
   }
@@ -157,11 +160,13 @@ async function exercise(page, app, phase) {
   assert.match(await txt(page, "#planStreak"), /1/);
   assert.equal(await page.locator("#planStartReview").isEnabled(), true);
   report.checks.push("automatic_normal_round_and_streak");
+  app.planReceipt.dropNext = dropReceipt;
   await configure(page, timing, 2, "goal", "19:20");
   const saved = await waitForD1(app.db, user, r => r.plans.some(x => x.reminder === "goal"));
   const [plan] = saved.plans;
   assert.deepEqual([plan.goal, plan.review, plan.weekly, plan.time, plan.language], [2, 1, 2, "19:20", "english"]);
   assert.ok(plan.days.includes(new Date(TODAY).getUTCDay() || 7));
+  assert.equal(plan.days.length, 6);
   if (!interruptSave) await page.waitForFunction(() => /已同步|已合并/.test(document.querySelector("#planStatus").textContent));
   report.checks.push("create_daily_weekly_reminder");
   report.statusAtDisconnect = await txt(page, "#planStatus");
@@ -177,6 +182,10 @@ async function exercise(page, app, phase) {
   await configure(page, timing, 3, "due", "20:15");
   await page.waitForFunction(() => /离线|等待同步|待同步|本机/.test(document.querySelector("#planStatus").textContent));
   const offline = await readRecords(app.db, user);
+  if (dropReceipt) {
+    assert.equal(app.planReceipt.lost, 1, "Expected exactly one server-committed response loss");
+    report.checks.push("committed_response_dropped");
+  }
   assert.equal(offline.rounds.length, 1);
   assert.equal(offline.plans[0].goal, 2);
   await center(page, "#planStatus");
@@ -237,6 +246,18 @@ async function layout(page, widths, touch) {
       const click = selector => touch ? tap(page, selector) : page.click(selector);
       await click("#planEdit");
       await page.locator("#planGoal").focus();
+      if (width === 320 && theme === "light") {
+        // A reduced visual area is a layout stress test only. No Android IME or physical phone is attached.
+        await page.setViewportSize({ width, height: 340 });
+        await page.fill("#planGoal", "7");
+        await center(page, "#planGoal");
+        assert.ok(await page.locator("#planGoal").evaluate(el => {
+          const r = el.getBoundingClientRect();
+          return document.activeElement === el && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
+        }));
+        await screenshot(page, "focused-short-320");
+        await page.setViewportSize({ width, height });
+      }
       await page.selectOption("#planReminder", "due");
       await center(page, "#planTime");
       const form = await page.locator("#planForm").evaluate(el => ({
@@ -246,6 +267,7 @@ async function layout(page, widths, touch) {
       }));
       if ([320, 390, 1280].includes(width)) await screenshot(page, label + "-form");
       await click("#planClose");
+      assert.equal(await page.inputValue("#studyGoalInput"), "2", "Discarding a draft leaves the saved goal unchanged");
       await center(page, "#planCalendar");
       const selected = `#planCalendar [data-day="${TODAY}"]`;
       await click("#planMonthPrev");
@@ -268,7 +290,7 @@ async function layout(page, widths, touch) {
           clips: buttons.filter(b => b.scrollWidth > b.clientWidth + 1 || b.scrollHeight > b.clientHeight + 1)
             .map(b => b.id || b.dataset.day),
           reduced: matchMedia("(prefers-reduced-motion: reduce)").matches,
-          transitions: document.querySelector("#planDetails").getAnimations().map(a => a.effect.getTiming().duration),
+          transitions: window.studyQA.dateAnimations.at(-1),
         };
       });
       await screenshot(page, label + "-calendar");
@@ -290,6 +312,7 @@ async function layout(page, widths, touch) {
       assert.deepEqual(view.clips, [], label + " clipped buttons");
       assert.equal(view.reduced, reduced);
       if (reduced) assert.deepEqual(view.transitions, [], "Reduced motion should not animate details");
+      else assert.ok(view.transitions.some(duration => duration > 0), "Date change should animate when allowed");
     }
   }
 }
@@ -371,6 +394,7 @@ async function run(app) {
   const browser = await chromium.launch({ executablePath, headless: true });
   report.chrome = browser.version();
   report.serverErrors = app.errors;
+  report.planReceipt = app.planReceipt;
   try {
     for (const phase of ["before", "after", "peer"]) {
       const desktop = phase === "peer";
@@ -384,7 +408,7 @@ async function run(app) {
       const video = page.video();
       page.setDefaultTimeout(12000);
       await page.addInitScript(observeStudy);
-      page.on("pageerror", e => report.errors.push({ phase, text: e.message }));
+      page.on("pageerror", e => report.errors.push({ phase, text: e.message, stack: e.stack }));
       page.on("requestfailed", r => {
         const route = new URL(r.url()).pathname;
         if (route.startsWith("/api/")) report.failedRequests.push({ phase, route, type: r.failure()?.errorText });

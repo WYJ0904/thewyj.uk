@@ -70,6 +70,7 @@ export async function withLocalApp(run) {
     };
     await seed(db, password, env.WYJ_TASK12_PASSWORD_PEPPER);
     const errors = [];
+    const planReceipt = { dropNext: false, lost: 0 };
     async function serve(dir) {
       const server = createServer(async (req, res) => {
         try {
@@ -85,6 +86,15 @@ export async function withLocalApp(run) {
             const response = await handler({ request, env, data: { requestId: randomUUID() }, waitUntil(p) { tasks.push(p); } });
             const bytes = Buffer.from(await response.arrayBuffer());
             await Promise.all(tasks);
+            // Drop exactly one completed learning response at the transport boundary, after the real D1 commit.
+            if (planReceipt.dropNext && url.pathname === "/api/learning/sync" && response.ok &&
+                JSON.parse(bytes.toString("utf8")).results?.some(r => r.record_id === "v1|config|c3R1ZHktcGxhbm5lcg"
+                  && r.payload?.entries?.some(x => x.reminder === "goal"))) {
+              planReceipt.dropNext = false;
+              planReceipt.lost++;
+              res.destroy();
+              return;
+            }
             res.writeHead(response.status, Object.fromEntries(response.headers));
             res.end(bytes);
             return;
@@ -106,7 +116,7 @@ export async function withLocalApp(run) {
     }
     const baseline = path.join(runDir, "baseline");
     await readFile(path.join(baseline, "index.html"));
-    await run({ db, password, errors, before: await serve(baseline), after: await serve(root) });
+    await run({ db, password, errors, planReceipt, before: await serve(baseline), after: await serve(root) });
   } finally {
     for (const server of servers) {
       server.closeAllConnections();

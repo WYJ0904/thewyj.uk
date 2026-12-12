@@ -757,7 +757,7 @@ function applyLearningSyncRecord(record) {
     } else if (record.data_type === "achievement" && parsed.kind === "achievement" && first && second && !record.deleted) {
       const key = achievementKey(state.account, first);
       const achievements = loadJson(key, {});
-      if (!achievements[second]) achievements[second] = String(record.payload.unlocked_at || new Date().toLocaleString());
+      if (!achievements[second]) achievements[second] = String(record.payload.unlocked_at || record.updated_at);
       safeStorageSet(localStorage, key, JSON.stringify(achievements));
       if (first === state.profile) state.achievements = achievements;
     } else if (record.data_type === "test_history" && parsed.kind === "history" && first && second) {
@@ -916,6 +916,7 @@ function queueAchievementsForSync() {
   if (!canQueueLearningSync()) return;
   Object.entries(state.achievements).forEach(([achievementId, unlockedAt]) => {
     if (!achievementId || !unlockedAt) return;
+    if (learningSyncManager.getRecord("achievement", learningSyncRecordId("achievement", state.profile, achievementId))) return;
     learningSyncManager.upsert(learningSyncRecord(
       "achievement",
       "achievement",
@@ -7960,7 +7961,7 @@ function ensureQuizLanguage() {
 function unlockAchievement(id) {
   const item = ACHIEVEMENTS.find((achievement) => achievement.id === id);
   if (!item || state.achievements[id]) return;
-  state.achievements[id] = new Date().toLocaleString();
+  state.achievements[id] = new Date().toISOString();
   saveAchievements();
   showAchievementToast(`解锁成就：${item.title}`);
   renderAchievements();
@@ -8019,7 +8020,7 @@ function evaluateAchievements(notify = false) {
   ACHIEVEMENTS.forEach((item) => {
     if (!item.metric || state.achievements[item.id]) return;
     if ((metrics[item.metric] || 0) < item.goal) return;
-    state.achievements[item.id] = new Date().toLocaleString();
+    state.achievements[item.id] = new Date().toISOString();
     unlockedNow.push(item);
   });
   if (unlockedNow.length) {
@@ -8099,7 +8100,8 @@ function renderAchievements() {
 
     const status = document.createElement("p");
     status.className = "achievement-status";
-    status.textContent = unlockedAt ? `已获得 · ${unlockedAt}` : "尚未完成";
+    const displayTime = /^\d{4}-\d\d-\d\dT.*Z$/.test(unlockedAt) ? formatLocalDateTime(unlockedAt) : unlockedAt;
+    status.textContent = unlockedAt ? `已获得 · ${displayTime}` : "尚未完成";
     node.appendChild(status);
     list.appendChild(node);
   });
