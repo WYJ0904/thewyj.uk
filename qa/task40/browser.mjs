@@ -17,7 +17,7 @@ const report = {
   disconnectAt: interruptSave ? "first D1 observation" : "D1 observation and browser acknowledgement",
   scope: "Local Chrome, synthetic accounts, in-memory D1 and R2, no remote speech provider or physical device",
   timing: "Trusted click dispatch to visible DOM and two rAF callbacks. Harness includes Playwright waits. Network from Resource Timing, no artificial latency.",
-  timings: { before: [], after: [] }, runs: {}, checks: [], views: [], errors: [], http: [],
+  timings: { before: [], after: [] }, runs: {}, checks: [], views: [], errors: [], http: [], failedRequests: [],
 };
 const phone = { width: 390, height: 844 };
 const twoFrames = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
@@ -385,6 +385,10 @@ async function run(app) {
       page.setDefaultTimeout(12000);
       await page.addInitScript(observeStudy);
       page.on("pageerror", e => report.errors.push({ phase, text: e.message }));
+      page.on("requestfailed", r => {
+        const route = new URL(r.url()).pathname;
+        if (route.startsWith("/api/")) report.failedRequests.push({ phase, route, type: r.failure()?.errorText });
+      });
       page.on("response", r => {
         if (r.status() >= 400) report.http.push({ phase, path: new URL(r.url()).pathname, status: r.status() });
       });

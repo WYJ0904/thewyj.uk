@@ -8220,6 +8220,8 @@ function renderStudyDashboard() {
     roundActive:state.roundActive, ...reviewSummary(language),
     languageTotals:Object.entries(data.languages).map(([lang,s]) => `${quizLanguageLabel(lang)}今天 ${s.current.total} 题`).join(" · ") });
   plannerView.status(learningSyncStatus);
+  $("studyGoalBar").setAttribute("aria-valuetext", $("studyGoalProgress").textContent +
+    (slice.current.scheduled ? `，其中错题练习 ${slice.current.review} 题，${slice.current.label}` : ""));
   const days = Array.from({length:7}, (_,i) => {
     const key = shiftDay(today, i-6);
     return { date:new Date(key + "T12:00:00Z"), total:0, correct:0, ...slice.days.get(key) };

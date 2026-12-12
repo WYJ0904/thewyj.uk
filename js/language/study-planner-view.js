@@ -240,7 +240,6 @@ export function createPlannerView({ save, resume, review, sync }) {
     bar.hidden = !current.scheduled;
     bar.max = plan?.goal || 20;
     bar.value = Math.min(current.total, bar.max);
-    bar.setAttribute("aria-valuetext", goalText);
     byId("planTasks").textContent = !plan?.goal ? "设置每日目标，完成练习后自动记录。" :
       !current.scheduled ? "今天休息，练习照常记录。" :
       (current.remaining ? `还需作答 ${current.remaining} 题` : "作答目标已完成") +
