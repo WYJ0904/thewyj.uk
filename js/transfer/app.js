@@ -1,11 +1,11 @@
-import { randomId } from "../core/capabilities.js?release=20261212-aeris-launcher-plus-8";
-import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261212-aeris-launcher-plus-8";
-import { getSafeStorage } from "../core/storage.js?release=20261212-aeris-launcher-plus-8";
-import { withInteractionFeedback } from "../core/perf.js?release=20261212-aeris-launcher-plus-8";
-import { createTransferUpdateScheduler } from "./updates.js?release=20261212-aeris-launcher-plus-8";
-import { putPartWithRecovery } from "./upload-part.js?release=20261212-aeris-launcher-plus-8";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-launcher-plus-8";
-import { attachFileDropFeedback } from "../core/motion.js?release=20261212-aeris-launcher-plus-8";
+import { randomId } from "../core/capabilities.js?release=20261212-aeris-feedback43";
+import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261212-aeris-feedback43";
+import { getSafeStorage } from "../core/storage.js?release=20261212-aeris-feedback43";
+import { withInteractionFeedback } from "../core/perf.js?release=20261212-aeris-feedback43";
+import { createTransferUpdateScheduler } from "./updates.js?release=20261212-aeris-feedback43";
+import { putPartWithRecovery } from "./upload-part.js?release=20261212-aeris-feedback43";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-feedback43";
+import { attachFileDropFeedback } from "../core/motion.js?release=20261212-aeris-feedback43";
 
 const QUEUE_STORAGE_KEY = "wyjTransferQueue:v1";
 const GUEST_ID_KEY = "wyjTransferGuest:v1";

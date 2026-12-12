@@ -1,7 +1,7 @@
-import { isThewyjAndroidApp } from "../core/session.js?release=20261212-aeris-launcher-plus-8";
-import { escapeHtml } from "../core/ui.js?release=20261212-aeris-launcher-plus-8";
-import { iconSvg } from "./catalog.js?release=20261212-aeris-launcher-plus-8";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-launcher-plus-8";
+import { isThewyjAndroidApp } from "../core/session.js?release=20261212-aeris-feedback43";
+import { escapeHtml } from "../core/ui.js?release=20261212-aeris-feedback43";
+import { iconSvg } from "./catalog.js?release=20261212-aeris-feedback43";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-feedback43";
 
 const icon = path => `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 const paperclip = icon("M8 13.5 15.5 6a2 2 0 0 1 3 3l-9 9a4 4 0 1 1-6-6L13 2.5a6 6 0 0 1 8.5 8.5L12 20.5");

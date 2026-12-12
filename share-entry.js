@@ -5,16 +5,16 @@ const transfer = route === 'transfer' && location.hash.startsWith('#share=');
 // Signed-in users, native clients and legacy rooms retain the full session lifecycle.
 const encrypted = type === 'room' && /^r38_[0-9a-f]{32}$/.test(id);
 const roomModules = encrypted && Promise.all([
-  import('./js/tools/room.js?release=20261212-aeris-launcher-plus-8'),
-  import('./js/core/session.js?release=20261212-aeris-launcher-plus-8'),
-  import('./js/core/api.js?release=20261212-aeris-launcher-plus-8'),
-  import('./js/tools/share-viewer.js?release=20261212-aeris-launcher-plus-8'),
+  import('./js/tools/room.js?release=20261212-aeris-feedback43'),
+  import('./js/core/session.js?release=20261212-aeris-feedback43'),
+  import('./js/core/api.js?release=20261212-aeris-feedback43'),
+  import('./js/tools/share-viewer.js?release=20261212-aeris-feedback43'),
 ]);
 const guestRoom = encrypted && !await (await roomModules)[1].restoreDurableAccountSession();
 if (route === 'share' && type === 'pk') {
   location.replace('/language' + (/^#pk=[A-F0-9]{16}$/.test(location.hash) ? location.hash : ''));
 } else if ((route === 'transfer' && !transfer) || (type === 'room' && !guestRoom)) {
-  await import('./app.js?release=20261212-aeris-launcher-plus-8');
+  await import('./app.js?release=20261212-aeris-feedback43');
 } else {
   const get = id => document.getElementById(id);
   const shell = get('appShell');
@@ -54,7 +54,7 @@ if (route === 'share' && type === 'pk') {
     session.subscribeAccountSessionChanges(() => location.reload());
     window.addEventListener('pagehide',room.dispose,{once:true});
   } else if (transfer) {
-    const {createTransferController} = await import('./js/transfer/app.js?release=20261212-aeris-launcher-plus-8');
+    const {createTransferController} = await import('./js/transfer/app.js?release=20261212-aeris-feedback43');
     const page = get('transferPage');
     const modal = get('transferPasswordModal');
     shell.replaceChildren(page, modal, get('authPanel'), get('sessionRecovery'));
@@ -76,7 +76,7 @@ if (route === 'share' && type === 'pk') {
     window.addEventListener('storage', e => { if (!e.key || e.key === 'wyjAccountSession') location.reload(); });
     await controller.show();
   } else {
-    const {showTemporaryShare} = await import('./js/tools/share-viewer.js?release=20261212-aeris-launcher-plus-8');
+    const {showTemporaryShare} = await import('./js/tools/share-viewer.js?release=20261212-aeris-feedback43');
     get('shareLoginBtn').onclick = () => location.assign('/');
     showTemporaryShare(type,id);
   }
