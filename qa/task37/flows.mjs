@@ -248,14 +248,27 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
       await page.emulateMedia({ colorScheme, reducedMotion: width === 384 ? "reduce" : "no-preference" });
       if (width === 1280 || width === 1440) await page.click("#sidebarCollapseBtn");
       await page.keyboard.press("Control+Home");
+      await page.waitForFunction(() => window.scrollY === 0);
       await masked(page);
       const layout = await inspectLayout(page, width);
-      result.viewports.push({ ...layout, height, colorScheme });
+      result.viewports.push(layout);
+      Object.assign(layout, { height, colorScheme });
       await shot("home-" + width, page);
       const bottom = page.locator("#personalFloatingCards summary");
       const begin = (await bottom.boundingBox()).y;
       await page.mouse.move(Math.floor(width * .7), Math.floor(height * .5));
-      await page.mouse.wheel(0, 6000);
+      if (small) {
+        const touch = await page.context().newCDPSession(page);
+        for (let n = 0; n < 8 && (await bottom.boundingBox()).y > height - 60; n++) {
+          const send = (type, y) => touch.send("Input.dispatchTouchEvent", {
+            type, touchPoints: y ? [{ x: Math.round(width / 2), y: Math.round(y) }] : [],
+          });
+          await send("touchStart", height * .82);
+          for (let i = 1; i <= 6; i++) await send("touchMove", height * (.82 - i * .08));
+          await send("touchEnd");
+        }
+        await touch.detach();
+      } else await page.mouse.wheel(0, 6000);
       await page.waitForFunction(() => {
         const el = document.querySelector("#personalFloatingCards summary");
         const r = el.getBoundingClientRect();
@@ -272,9 +285,18 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
         await bottom.tap();
         await page.tap(press);
         await inspectLayout(page, width);
+        if ([320, 390].includes(width)) {
+          await page.locator(card("finance")).scrollIntoViewIfNeeded();
+          await shot("mobile-edit-" + width, page);
+        }
         await page.tap(hide("finance"));
         await page.tap(restore("finance"));
         await page.tap("#workspaceDiscardBtn");
+        if ([320, 360, 390].includes(width)) {
+          await masked(page);
+          await page.locator(card("finance")).scrollIntoViewIfNeeded();
+          await shot("mobile-cards-" + width, page);
+        }
       }
       console.log("viewport", width);
     }
@@ -314,6 +336,11 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
     await text(p, card("clipboard"), "暂无可显示记录");
     assert.doesNotMatch(await p.innerText(card("account")), /永久/);
     await checkPrivate(p);
+    await p.setViewportSize({ width: 1440, height: 900 });
+    await text(p, "#sidebarAccountPlan", "普通");
+    await p.waitForSelector("#sidebarFinanceLock:not([hidden])");
+    await text(p, card("finance"), "无相应权限");
+    await text(p, card("tools"), "无相应权限");
     await shot("revoked");
     await p.click("#accountMenu > summary");
     await p.click("#logoutBtn");
@@ -326,6 +353,8 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
     await text(p, card("clipboard"), "暂无可显示记录");
     assert.doesNotMatch(await p.innerText("#authHomeLauncher"), /501 笔|aeris37a|永久|使用了JSON/);
     await inspectLayout(p, 320);
+    await p.keyboard.press("Control+Home");
+    await p.waitForFunction(() => window.scrollY === 0);
     await shot("account-b");
     ok("revoked permissions, recalled clipboard, logout and distinct user");
     assert.deepEqual(errors, []);
@@ -334,7 +363,12 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
     for (const page of [p, m, ...videoContext?.pages() || []]) {
       if (page && !page.isClosed()) {
         await shot("failure-" + page.viewportSize().width, page);
-        console.error(new URL(page.url()).pathname, (await page.locator("#authHomeLauncher").textContent()).trim().replace(/\s+/g, " ").slice(0, 650));
+        console.error(new URL(page.url()).pathname, await page.evaluate(() => {
+          const summary = document.querySelector("#personalFloatingCards summary");
+          const rect = summary.getBoundingClientRect();
+          return { width: innerWidth, scrollY, height: innerHeight, bottom: rect.bottom, hit: document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.id,
+            refresh: document.querySelector("#workspaceRefreshStatus")?.textContent, sync: document.querySelector("#workspaceSyncStatus")?.textContent };
+        }));
       }
     }
     console.error(errors);

@@ -8457,6 +8457,19 @@ dashboardView = createDashboardView({
   pendingClipboard: async id => (await offlineOutbox.list(id)).filter(row =>
     row.kind === "clipboard_send" && ["queued", "syncing"].includes(row.state) && !row.payload?.is_sensitive).length,
   state: () => sessionRestorePending || !state.session ? {account:null} : state,
+  async reconcileMembership(snapshot) {
+    // The dashboard can detect changed rights. Only /api/me can update the
+    // full account, including revocations, role, service access and navigation.
+    const account = state.account;
+    if (!account || sessionRestorePending) return;
+    const summary = accountMembershipSummary(account);
+    const samePlan = !snapshot.membership_summary ||
+      ["code","expires_at","permanent"].every(key => summary[key] === snapshot.membership_summary[key]);
+    const rights = accountEntitlements(account);
+    if (samePlan && rights.size === snapshot.entitlements.length && snapshot.entitlements.every(code => rights.has(code))) return;
+    const me = await apiGet("/api/me");
+    if (state.account === account && me.account?.id === account.id && !sessionRestorePending) applyAccount(me.account);
+  },
   finance: () => financeController,
   transfer: () => transferController, online: () => backendAvailable, ai: () => aiAvailable,
   openTool: id => showTools(`/tools/${encodeURIComponent(id)}`, true),

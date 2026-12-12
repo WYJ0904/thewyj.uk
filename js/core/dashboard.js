@@ -353,6 +353,12 @@ export function createDashboardView(context) {
      if (!current()) return;
      if (!result.ok || result.user_id !== id) throw new Error("dashboard_account_changed");
      data = {...data, ...result};
+     const rights = result.account || result.access;
+     if (rights?.status === "ok") {
+       context.reconcileMembership(rights).catch(() => {
+         if (current()) setText($("workspaceRefreshStatus"), "账户信息更新失败，请重试");
+       });
+     }
      status = "unavailable";
      scheduleExpiry();
      const partial = modules.some(name => data[name]?.status === "unavailable");
