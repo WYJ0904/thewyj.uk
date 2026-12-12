@@ -1,0 +1,78 @@
+{
+  "320": {
+    "touch": 44,
+    "scroll": 425.40625,
+    "overflow": 0,
+    "overlap": -9
+  },
+  "390": {
+    "touch": 44,
+    "scroll": 701.40625,
+    "overflow": 0,
+    "overlap": -9
+  },
+  "740": {
+    "touch": 44,
+    "scroll": 177.40625,
+    "overflow": 0,
+    "overlap": -9
+  },
+  "menu": {
+    "dom": 6.600000001490116,
+    "frame": 7
+  },
+  "previousClient": "authenticated fallback",
+  "before": {
+    "usedSize": 10177208,
+    "totalSize": 15699968,
+    "embedderHeapUsedSize": 12004472,
+    "backingStorageSize": 4116901
+  },
+  "interruptedMs": 6955.439599999998,
+  "uploadPhases": [
+    {
+      "phase": "正在加密",
+      "ms": 16.100000001490116
+    },
+    {
+      "phase": "核对分片",
+      "ms": 3957.199999999255
+    },
+    {
+      "phase": "上传中",
+      "ms": 5023.699999999255
+    },
+    {
+      "phase": "上传中 6%",
+      "ms": 5472.199999999255
+    },
+    {
+      "phase": "暂时无法连接 Cloudflare 云端服务，请检查网络后重试；当前本地数据不会丢失。 6%",
+      "ms": 6927.199999999255
+    }
+  ],
+  "resumedMs": 23277.9363,
+  "receivedMs": 11635.872900000017,
+  "downloadPhases": [
+    {
+      "phase": "正在请求密文",
+      "ms": 37.19999999925494
+    },
+    {
+      "phase": "下载中",
+      "ms": 6600
+    },
+    {
+      "phase": "正在解密并验签",
+      "ms": 7322.5
+    },
+    {
+      "phase": "128.00",
+      "ms": 11126
+    }
+  ],
+  "peak": 18818080,
+  "external": 99271324,
+  "parts": 18,
+  "mib": 128
+}

@@ -3,6 +3,7 @@ import { accountErasureWalletGuards, accountErasureWalletLink, accountErasureWal
   prepareAccountErasureWallet } from './ds-account-erasure.mjs';
 import { opaque } from './ds-native-crypto.mjs';
 import { cleanupExpiredShares } from './task14-service.mjs';
+import { cleanupRoomFiles } from './task38-files.mjs';
 import { eraseEncryptedRooms } from './task38-room-service.mjs';
 import { cleanupExpiredTransfers } from './task22-service.mjs';
 import { cleanupStorageBudget, retryMultipartAborts } from './secure-file-cleanup.mjs';
@@ -565,6 +566,7 @@ const ALL_MANAGED_TABLES = [
   'task14_download_grants',
   'task14_usage_daily',
   'task38_rooms',
+  'task38_files',
   'task11_feedback_items',
   'task11_feedback_votes',
   'task11_learning_sync_records',
@@ -2906,6 +2908,15 @@ export async function runPrivacyRetentionCleanup(context, options = {}) {
       summary.encrypted_rooms_expired = expired.length;
     } catch {
       summary.errors.push('task38:cleanup_failed');
+    }
+  }
+
+  if (tables.has('task38_files') && storage) {
+    try {
+      summary.room_files = await cleanupRoomFiles(db, storage, environment, limit);
+      if (summary.room_files.failed || summary.room_files.review) summary.errors.push('task38:files_pending');
+    } catch {
+      summary.errors.push('task38:files_cleanup_failed');
     }
   }
 

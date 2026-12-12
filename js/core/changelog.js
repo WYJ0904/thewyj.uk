@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261212-aeris-workflow42";
+import { fetchWithTimeout } from "./api.js?release=20261212-aeris-room-files38a";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 

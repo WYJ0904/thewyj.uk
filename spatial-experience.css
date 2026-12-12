@@ -23104,3 +23104,81 @@ body[data-share-page="room"] .chat-join > h3 { font-size:16px; color:var(--ds-te
   }
 }
 @keyframes wa-enter {from {opacity:.5;transform:translateY(4px)}}
+
+/* Encrypted room attachments */
+.room-attach { position: relative; flex: 0 0 auto; }
+#roomAttach, .room-file-row > button, #roomViewer button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 8px; min-width: 44px; min-height: 44px;
+}
+#roomAttach { color: var(--ds-text-secondary); border-radius: 50%; }
+#roomAttach .ui-icon { width: 23px; height: 23px; }
+#roomAttach[aria-expanded="true"] { background: var(--ds-brand-soft); color: var(--ds-brand); }
+#roomAttachMenu {
+  position: absolute; inset: auto auto calc(100% + 10px) 0; z-index: 2;
+  width: 182px; padding: 5px; background: var(--ds-surface);
+  border: 1px solid var(--ds-border); border-radius: var(--ds-radius-xl); box-shadow: var(--ds-shadow-raised);
+}
+#roomAttachMenu button { display: flex; width: 100%; gap: 12px; justify-content: start; align-items: center; padding: 10px 12px; }
+.chat-window[data-dropping]::before {
+  position: absolute; inset: 6px; z-index: 3; display: grid; place-content: center;
+  content: "松开以添加附件"; pointer-events: none; border: 2px dashed var(--ds-brand-border);
+  border-radius: var(--ds-radius-lg); background: var(--ds-surface);
+}
+#roomReview {
+  --chat-width: min(460px, calc(100% - 16px));
+  --chat-height: min(560px, calc(var(--ds-overlay-height) - 16px));
+  inset: var(--ds-overlay-top) 0 calc(100% - var(--ds-overlay-height) - var(--ds-overlay-top));
+  margin: auto; height: fit-content; max-height: var(--chat-height);
+}
+#roomSelection, #roomTransfers { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+#roomTransfers { max-height: min(164px, 24dvh); margin-bottom: 6px; }
+#roomSelection { padding: 0 var(--chat-gap); }
+.room-file-row { display: flex; gap: 10px; align-items: center; min-width: 0; padding: 6px 0; }
+#roomSelection .room-file-row { flex-wrap: wrap; }
+#roomSelection .room-file-row + .room-file-row { border-top: 1px solid var(--ds-divider); }
+#roomSelection .room-file-row > small { width: 100%; color: var(--ds-error); }
+#roomSelection .room-file-row > :is(img,svg) { width: 64px; height: 64px; object-fit: cover; border-radius: var(--ds-radius-md); }
+#roomSelection .room-file-row > svg { padding: 18px; background: var(--ds-brand-soft); }
+.room-label { display: flex; text-align: start; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
+.room-label b { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-weight: 550; }
+.room-label small { overflow-wrap: anywhere; white-space: normal; }
+.room-review-end { padding: 12px var(--chat-gap); display: grid; gap: 8px; border-top: 1px solid var(--ds-divider); }
+#roomCaption { width: 100%; min-height: 44px; resize: none; font-size: 1rem; padding: 8px 10px; border: 1px solid var(--ds-border); border-radius: var(--ds-radius-md); }
+.room-review-end .chat-actions { justify-content: flex-end; }
+.chat-window .room-file { padding: 4px; white-space: normal; width: min(300px, 68vw); max-width: 100%; overflow: hidden; }
+.room-file > div { padding: 4px 10px 8px; font-size: var(--ds-text-md); white-space: pre-wrap; }
+.room-file button[data-open-file] { padding: 0; display: block; width: 100%; height: auto; color: inherit; }
+.room-file .room-file-row { padding: 5px 8px; }
+.room-cover { display: grid; place-items: center; position: relative; overflow: hidden; border-radius: 11px; }
+.room-cover img { width: 100%; max-height: 268px; object-fit: cover; }
+.room-cover i { position: absolute; font-style: normal; color: white; background: rgb(0 0 0 / 54%); border-radius: 50%; padding: 14px 17px; }
+.room-action { display: grid; place-items: center; width: 44px; height: 44px; position: relative; border-radius: 50%; background: var(--ds-brand); color: var(--ds-surface); flex: none; }
+.room-ring { position: absolute; inset: 0; width: 44px; height: 44px; transform: rotate(-90deg); fill: none; stroke: currentColor; stroke-dasharray: 100; stroke-dashoffset: 100; stroke-width: 2px; }
+#roomViewer {
+  --chat-width: 100%; --chat-height: var(--ds-overlay-height); background: #111214; color: #fff;
+  border: 0; border-radius: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#roomViewer > header { background: transparent; border: 0; color: inherit; }
+#roomViewer #roomViewName { color: inherit; font-size: 1rem; text-align: center; }
+#roomViewer button { color: inherit; border-color: transparent; background: transparent; }
+#roomViewer button:hover { background: rgb(255 255 255 / 14%); }
+#roomViewer button:disabled { opacity: .4; }
+#roomStage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: auto; overscroll-behavior: contain; }
+#roomStage img, #roomStage video { max-width: 100%; max-height: 100%; object-fit: contain; }
+#roomStage[data-large] { align-items: start; justify-content: start; }
+#roomStage[data-large] img { width: 200%; max-width: none; max-height: none; flex-shrink: 0; }
+#roomStage p { color: inherit; text-align: center; max-width: 32ch; padding: 16px; }
+.room-view-controls { display: flex; gap: 8px; justify-content: center; align-items: center; padding: 4px 12px; font-size: .875rem; }
+.room-loading { text-align: center; }
+#roomViewer button[hidden], .chat-window [hidden] { display: none; }
+@media (max-height: 420px) {
+  #roomCaption { height: 44px; }
+  .room-review-end { gap: 3px; padding-block: 4px; }
+  #roomSelection .room-file-row > :is(img,svg) { width: 44px; height: 44px; }
+  #roomTransfers { max-height: 52px; }
+}
+@media (max-width: 400px) {
+  .chat-composer, .room-file-row { gap: 5px; }
+  #roomChat .room-file { width: 75vw; }
+}

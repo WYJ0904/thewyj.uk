@@ -1,0 +1,84 @@
+{
+  "origin": "https://d1e316a6.thewyj-task38-rooms.pages.dev",
+  "name": "preview",
+  "commit": "c622c2ae5bdbd49f8d943c8bf81260edb1eb64a9",
+  "assets": [
+    "sw.js",
+    "js/tools/room-crypto.js",
+    "js/tools/room-client.js",
+    "js/tools/room-media.js",
+    "js/tools/room.js",
+    "js/core/api.js",
+    "spatial-experience.css"
+  ],
+  "calls": [
+    {
+      "op": "create",
+      "status": 201,
+      "ms": 2152
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "ms": 2078
+    },
+    {
+      "op": "download",
+      "status": 200,
+      "ms": 1019,
+      "bytes": 11932
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 788
+    },
+    {
+      "op": "part",
+      "status": 200,
+      "ms": 1621,
+      "bytes": 66105
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 726
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 338
+    },
+    {
+      "op": "publish",
+      "status": 200,
+      "ms": 1217
+    },
+    {
+      "op": "publish",
+      "status": 200,
+      "ms": 340
+    },
+    {
+      "op": "manage",
+      "status": 200,
+      "ms": 6761
+    }
+  ],
+  "objects": [
+    {
+      "id": "dc2d12f54a8e4c31af23059aba4ae400",
+      "room": "r38_ac2e7342b212f3bd7e65f680107d0ea2",
+      "cipherBytes": 66105,
+      "cipherSHA": "9085a76df8306171a22df30483ec1e78c9b4175373951541324b1bd219e4c36d",
+      "state": "published"
+    }
+  ],
+  "rooms": [
+    "r38_ac2e7342b212f3bd7e65f680107d0ea2"
+  ],
+  "actualBrowserToHost": true,
+  "hostToActualBrowser": true,
+  "result": "PASS",
+  "fixtureRemaining": 0
+}

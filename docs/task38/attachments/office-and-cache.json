@@ -1,0 +1,15 @@
+{
+  "results": {
+    "walk.docx": 36606,
+    "walk.xlsx": 4871,
+    "walk.pdf": 1365,
+    "walk.zip": 43144,
+    "trail.mp4": 23909435
+  },
+  "check": {
+    "controlled": true,
+    "caches": 2,
+    "apiKeys": 0,
+    "count": 0
+  }
+}

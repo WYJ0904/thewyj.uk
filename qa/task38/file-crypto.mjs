@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import * as pgp from "../../js/tools/room-crypto.js";
+import { fileRecipients } from "../../functions/_lib/task38-envelope.mjs";
+
+const id = "r38_" + pgp.randomHex(16);
+const a = { ...await pgp.device(), id, epoch: 2 }, b = { ...await pgp.device(), id, epoch: 2 };
+const key = await pgp.unlock(a), peer = await pgp.unlock(b);
+a.ownerFingerprint = a.fingerprint;
+Object.assign(b, await pgp.enroll(b, (await pgp.invitation(id, key)).fragment));
+const roster = await pgp.verifyRoster(a, { id, members: [a,b], epoch: 2, owner_id: a.member_id });
+const name = "private-high-entropy-original.zip";
+const file = new File(["PK\x03\x04", new Uint8Array(9000000)], name, { type: "application/zip" });
+const { row, blob, info } = await pgp.sealFile(a, key, roster, pgp.randomHex(16), file, "说明", "");
+row.member_id = a.member_id;
+assert.ok(!JSON.stringify(row).includes(name));
+assert.equal(fileRecipients(new Uint8Array(await blob.slice(0,512).arrayBuffer())).size, 2);
+assert.deepEqual(await pgp.open(b, peer, roster, row), info);
+assert.deepEqual(await (await pgp.openFile(peer, key.toPublic(), info, blob)).arrayBuffer(), await file.arrayBuffer());
+await assert.rejects(pgp.openFile(peer, peer.toPublic(), info, blob));
+await assert.rejects(pgp.openFile(await pgp.unlock(await pgp.device()), key.toPublic(), info, blob));
+await assert.rejects(pgp.openFile(peer, key.toPublic(), info, blob.slice(1)));
+await assert.rejects(pgp.openFile(peer, key.toPublic(), info, new Blob(["x", blob.slice(1)])));
+await assert.rejects(pgp.open(b, peer, roster, { ...row, message_id: pgp.randomHex(16) }));
+await assert.rejects(pgp.open(b, peer, roster, { ...row, epoch: 3 }));
+const other = await pgp.sealFile(a, key, roster, pgp.randomHex(16), file, "", "");
+assert.notDeepEqual(info.hashes, other.info.hashes);
+await assert.rejects(pgp.openFile(peer, key.toPublic(), info, other.blob));
+console.log("PASS signed, bound binary streams, truncation, substitution, altered recipients, wrong key and wrong signer", info.encrypted - info.size);

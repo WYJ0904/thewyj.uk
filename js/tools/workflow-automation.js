@@ -1,4 +1,4 @@
-import {triggers,fields,choices,operators,actions,available,operations,validateRule as validate,evaluate,describe,summary} from './workflow-rule.js?release=20261212-aeris-workflow42';
+import {triggers,fields,choices,operators,actions,available,operations,validateRule as validate,evaluate,describe,summary} from './workflow-rule.js?release=20261212-aeris-room-files38a';
 
 
 const labels={waiting:'等待执行',running:'正在执行',success:'执行成功',confirmation:'等待核对',skipped:'已跳过',

@@ -70,13 +70,13 @@ test('a failed Task26 import cannot publish or overwrite a legacy shell',async()
 });
 
 test('finance money is required without replacing any of the 81 RC5 or two Task26 assets',()=>{
- assert.equal(meta.finance.length,1);assert.equal(meta.core.length+meta.layer.length+meta.finance.length,84);assert.equal(meta.required.length,103);
+ assert.equal(meta.finance.length,1);assert.equal(meta.core.length+meta.layer.length+meta.finance.length,84);assert.equal(meta.required.length,104);
  assert.ok(meta.finance[0].startsWith('/js/finance/money.js?'));
  assert.ok(!meta.core.includes(meta.finance[0])&&!meta.layer.includes(meta.finance[0]));
  assert.ok(meta.integrity[meta.finance[0]]);
 });
 test('all five Task27 imports are mandatory and independently fingerprinted',async()=>{
- assert.equal(meta.security.length,5);assert.equal(new Set(meta.required).size,103);
+ assert.equal(meta.security.length,5);assert.equal(new Set(meta.required).size,104);
  for(const asset of meta.security){
   assert.ok(meta.required.includes(asset));assert.ok(meta.integrity[asset]);
   const w=worker(async candidate=>candidate===asset?new Response('missing security module',{status:503}):response(candidate));
@@ -87,7 +87,7 @@ test('all five Task27 imports are mandatory and independently fingerprinted',asy
 });
 
 test('Task38 code and crypto library must all pass integrity before publication',async()=>{
- assert.deepEqual(meta.rooms,['room-store','room-client','room-crypto','openpgp-6.3.3','room'].map(name=>'/js/tools/'+name+'.js?release='+meta.release));
+ assert.deepEqual(meta.rooms,['room-store','room-client','room-crypto','room-media','openpgp-6.3.3','room'].map(name=>'/js/tools/'+name+'.js?release='+meta.release));
  for(const asset of meta.rooms){
   assert.ok(meta.required.includes(asset));assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
   const w=worker(async candidate=>candidate===asset?new Response('stale room code'):response(candidate));
@@ -104,7 +104,7 @@ test('Task37 and Task40 extend the exact prior 89-resource graph with four verif
  assert.deepEqual(meta.workflows,["workflow-rule","workflow-automation"].map(name=>"/js/tools/"+name+".js?release="+meta.release));
  assert.deepEqual(meta.sharing,['js/tools/share-viewer','share-entry'].map(name=>`/${name}.js?release=${meta.release}`));
  assert.deepEqual(meta.pk,[`/js/language/pk.js?release=${meta.release}`]);
- assert.equal(Object.keys(meta.integrity).length,94);
+ assert.equal(Object.keys(meta.integrity).length,95);
  const w=worker(async asset=>response(asset));await w.install();
  for(const asset of [...meta.planner,...meta.sharing,...meta.pk,...meta.workflows]){
   assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);

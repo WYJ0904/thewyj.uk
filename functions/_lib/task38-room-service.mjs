@@ -1,3 +1,4 @@
+import { roomFile } from './task38-files.mjs';
 import { sha256Hex } from './cloudflare-foundation.mjs';
 import { hashTemporaryPassword, verifyTemporaryPassword } from './task14-crypto.mjs';
 import {
@@ -11,6 +12,10 @@ const fields = {
   join: ['name', 'public_key', 'password', 'invite', 'proof'],
   sync: ['after', 'epoch'],
   send: ['message_id', 'ciphertext', 'epoch'],
+  file: ['action', 'message_id', 'epoch', 'size', 'hashes'],
+  part: ['message_id', 'part'],
+  download: ['message_id'],
+  publish: ['message_id', 'ciphertext', 'epoch'],
   manage: ['action', 'target', 'invite', 'secure'],
   report: ['target', 'reason'],
 };
@@ -154,7 +159,7 @@ async function sync(db, input, auth) {
   return { room };
 }
 
-async function send(db, input, auth) {
+async function send(db, input, auth, file = false) {
   validate(isId(input.message_id) && Number.isSafeInteger(input.epoch) && input.epoch > 0);
   const recipients = encryptedRecipients(input.ciphertext);
   // The INSERT, epoch check and recipient set check share a D1 snapshot.
@@ -162,6 +167,8 @@ async function send(db, input, auth) {
     db.prepare(`INSERT INTO task38_messages(room_id,seq,message_id,member_id,epoch,ciphertext,created_at)
       SELECT ?1,(${maxSeq})+1,?5,?2,r.epoch,?7,?8 ${memberFrom}
       WHERE ${authorized} AND r.epoch=?6
+        ${file ? `AND EXISTS(SELECT 1 FROM task38_files WHERE room_id=?1 AND message_id=?5
+          AND member_id=?2 AND epoch=?6 AND state='ready' AND upload_until>${currentTime})` : ''}
         AND (SELECT COUNT(*) FROM task38_members WHERE room_id=?1 AND removed=0)=?9
         AND NOT EXISTS(SELECT 1 FROM task38_members WHERE room_id=?1 AND removed=0
           AND fingerprint NOT IN (SELECT value FROM json_each(?10)))
@@ -183,6 +190,7 @@ async function send(db, input, auth) {
     return { seq: old.seq, created_at: old.created_at };
   }
   if (room.epoch !== input.epoch) epochChanged();
+  if (file) reject('room_file_not_ready', '附件未就绪或收件范围已变化', 409);
   reject('recipient_mismatch', '密文收件设备与房间成员不一致', 409);
 }
 
@@ -254,7 +262,7 @@ async function report(db, input, auth) {
   }
 }
 
-export async function handleEncryptedRoom(db, env, account, op, input) {
+export async function handleEncryptedRoom(db, env, account, op, input, request) {
   requireAllowedFields(input, new Set(['protocol', 'id', 'member_id', 'token', ...fields[op]]));
   if (input.protocol !== 'openpgp-v1') reject('room_upgrade_required', '请更新应用以使用端到端加密房间', 426);
   validate(typeof input.id === 'string' && /^r38_[0-9a-f]{32}$/.test(input.id));
@@ -272,6 +280,11 @@ export async function handleEncryptedRoom(db, env, account, op, input) {
     if (op === 'create') return await create(db, env, account, input, auth, fingerprint);
     return await join(db, env, input, auth, fingerprint);
   }
+  if (['file','part','download'].includes(op)) {
+    validate(isId(input.message_id));
+    return roomFile(db, env, input, auth, op, request, memberFrom, authorized);
+  }
+  if (op === 'publish') return send(db, input, auth, true);
   if (op === 'sync') return await sync(db, input, auth);
   if (op === 'send') return await send(db, input, auth);
   if (op === 'report') return await report(db, input, auth);

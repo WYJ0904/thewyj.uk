@@ -101,7 +101,7 @@ export async function exercise(api, tls) {
   }
   const proc = spawn(path.join(sdkHome, "emulator/emulator.exe"),
     ["-avd", name, "-port", serial.split("-")[1], "-no-window", "-no-snapshot", "-no-boot-anim", "-no-audio",
-      "-no-metrics", "-gpu", "swiftshader", "-feature", "-Vulkan", "-camera-back", "none", "-memory", "3072"], {
+      "-no-metrics", "-cores", "2", "-gpu", "swiftshader", "-feature", "-Vulkan", "-camera-back", "none", "-memory", "3072"], {
       windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
       env: { ...process.env, ANDROID_AVD_HOME: avds, ANDROID_HOME: sdkHome, ANDROID_SDK_ROOT: sdkHome,
         VK_LOADER_LAYERS_DISABLE: "~implicit~" },
@@ -128,6 +128,9 @@ export async function exercise(api, tls) {
     shell("input", "keyevent", "KEYCODE_WAKEUP");
     shell("wm", "dismiss-keyguard");
     shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1");
+    // Wait for the actual home surface on the dedicated cold-booted AVD.
+    await until("Launcher ready", () => shell("dumpsys", "window").split("\n")
+      .some(line => line.includes("mCurrentFocus") && /launcher|com.android.systemui/i.test(line)), 90000);
     const provider = () => shell("dumpsys", "webviewupdate").match(/Current WebView package[^\n]+/)?.[0].trim();
     report.webView = provider();
     // Only on this dedicated emulator, and only the exact signed packages
@@ -158,6 +161,17 @@ export async function exercise(api, tls) {
     installed = true;
     assert.match(shell("pm", "clear", app), /Success/);
     pass("Dedicated AVD and debug packages");
+    const systemUi = shell("dumpsys", "window").split("\n").find(s => s.includes("mCurrentFocus"));
+    if (systemUi?.includes("Application Not Responding: com.android.systemui")) {
+      const popup = nodes();
+      const button = popup.find(n => /text="(Wait|等待)"|resource-id="android:id\/aerr_wait"/.test(n));
+      const [,l,t,r,b] = button.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+      shell("input","tap",String((Number(l)+Number(r))>>1),String((Number(t)+Number(b))>>1));
+      await until("System UI available", () => !shell("dumpsys", "window").includes("Application Not Responding: com.android.systemui"));
+    }
+    function nodes() {
+      return [...adb("exec-out","uiautomator","dump","/dev/tty").matchAll(/<node [^>]+>/g)].map(m=>m[0]);
+    }
     const test = run(adbPath, ["-s", serial, "shell", "am", "instrument", "-w", "-e", "class",
       "uk.thewyj.app.core.web.RoomScreenInstrumentedTest", app + ".test/androidx.test.runner.AndroidJUnitRunner"], { timeout: 160000 });
     writeFileSync(path.join(base, "instrumentation.log"), test);
@@ -169,7 +183,6 @@ export async function exercise(api, tls) {
     adb("reverse", "tcp:" + port, "tcp:" + port);
     reverse = true;
     const launch = () => shell("am", "start", "-W", "-n", app + "/uk.thewyj.app.MainActivity");
-    const nodes = () => [...adb("exec-out", "uiautomator", "dump", "/dev/tty").matchAll(/<node [^>]+>/g)].map(m => m[0]);
     function bounds(node) {
       assert(node, "Missing native UI node");
       return node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number);
@@ -425,7 +438,12 @@ export async function exercise(api, tls) {
       const recorder = spawn(adbPath, ["-s", serial, "shell", "screenrecord", "--time-limit", "5",
         "--size", size, video], { windowsHide: true, stdio: "ignore" });
       const recorded = once(recorder, "exit");
-      if (label !== "left") {
+      if (label === "media") {
+        await wait(1200);
+        await click("#roomZoom");
+        await wait(1300);
+        await click("#roomZoom");
+      } else if (label !== "left") {
         await wait(1200);
         await click("#roomInfoBtn");
         await shown("#roomInfo[open]");
@@ -457,6 +475,72 @@ export async function exercise(api, tls) {
     const protectedNow = () => until("Android protected", () => js("document.querySelector('#roomProtection')?.textContent.includes('已开启')"));
     await protectedNow();
     await capture("secure", true);
+    if (api === 36) {
+      const payload = Buffer.alloc(800000, 65);
+      const saveName = "aeris-" + Date.now() + ".txt";
+      await owner.setInputFiles("#roomFiles", { name: saveName, mimeType:"text/plain", buffer:payload });
+      await owner.click("#roomSubmitFiles");
+      await has(saveName);
+      await click("[data-open-file]");
+      await shown("#roomViewer[open] #roomSave:enabled");
+      assert.equal(await js("typeof window.WYJRoomSave"), "object");
+      await touchWeb("#roomSave");
+      await wait(1800);
+      const saveButton = await until("SAF save", () => nodes().find(n =>
+        /resource-id="android:id\/button1"|text="(SAVE|Save|保存)"/.test(n)), 16000);
+      touch(saveButton);
+      await until("SAF saved", () => js("document.querySelector('#roomSaveStatus')?.textContent==='已保存'"));
+      const savedBytes = run(adbPath, ["-s", serial, "exec-out", "cat", "/sdcard/Download/" + saveName], { encoding: null });
+      assert(savedBytes.equals(payload));
+      pass("Web to Android, multi-buffer SAF save, exact bytes");
+      await click("#roomExitMedia");
+      const imageName = "aeris-" + Date.now() + ".png";
+      const image = readFileSync("icon-192.png");
+      await owner.setInputFiles("#roomPhotos", { name:imageName, mimeType:"image/png", buffer:image });
+      await owner.click("#roomSubmitFiles");
+      await has(imageName);
+      await click("#roomMessages article:last-child [data-open-file]");
+      await shown("#roomStage img");
+      await until("Decoded PNG", () => js("document.querySelector('#roomStage img').naturalWidth===192"));
+      await capture("media", true);
+      await click("#roomExitMedia");
+      pass("Protected inline media viewer");
+      const extra = "second-" + Date.now() + ".txt";
+      shell("cp", "/sdcard/Download/" + saveName, "/sdcard/Download/" + extra);
+      shell("am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/"+extra);
+      await touchWeb("#roomAttach");
+      await wait(400);
+      await touchWeb("[data-pick=roomFiles]");
+      await wait(1800);
+      const document = await until("Choose saved document", () => nodes().find(n => n.includes(saveName)), 16000);
+      const [l,t,r,b] = bounds(document);
+      const x = String(Math.floor((l+r)/2)), y = String(Math.floor((t+b)/2));
+      shell("input","swipe",x,y,x,y,"950");
+      const second = await until("Second document", () => nodes().find(n => n.includes(extra)));
+      touch(second);
+      await wait(500);
+      const confirm = await until("Confirm multiple documents", () => nodes().find(n =>
+        /text="(OPEN|Open|打开|SELECT|Select|选择)"|resource-id="android:id\/button1"/.test(n)));
+      picture("picker");
+      touch(confirm);
+      await shown("#roomReview[open]");
+      assert.equal(await js("document.querySelectorAll('#roomSelection [data-remove]').length"), 2);
+      await click("#roomSelection [data-remove]");
+      await shown("#roomSubmitFiles:enabled");
+      await js("document.querySelector('#roomCaption').value='Android file';true");
+      await click("#roomSubmitFiles");
+      const backToWeb = owner.locator("#roomMessages article").filter({hasText:"Android file"});
+      await backToWeb.waitFor({timeout:50000});
+      await owner.click("#closeRoomInfoBtn");
+      await backToWeb.locator("[data-open-file]").click();
+      await owner.locator("#roomSave:enabled").waitFor();
+      const [download] = await Promise.all([owner.waitForEvent("download"), owner.click("#roomSave")]);
+      assert(readFileSync(await download.path()).equals(payload));
+      await owner.click("#roomExitMedia");
+      await owner.click("#roomInfoBtn");
+      pass("System picker, Android to Web, same bytes");
+      shell("rm", "/sdcard/Download/" + saveName, "/sdcard/Download/" + extra);
+    }
     shell("input", "keyevent", "187");
     await wait(1700);
     picture("overview");
@@ -508,6 +592,12 @@ export async function exercise(api, tls) {
     pass("Web owner closes room");
     assert.match(test, /OK \(2 tests\)/);
   } catch (error) {
+    if (owned) pictureOnError();
+    function pictureOnError() {
+      const frame = spawnSync(adbPath, ["-s", serial, "exec-out", "screencap", "-p"],
+        { windowsHide:true, timeout:10000, maxBuffer:6400000 });
+      if (frame.stdout?.length) writeFileSync(path.join(base, "error.png"), frame.stdout);
+    }
     console.error("QA failed at", error.stack?.split("\n").slice(1, 4).join("\n"));
     throw error;
   } finally {
