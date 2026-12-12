@@ -13,9 +13,8 @@ const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || "
 const errors = [];
 const pages = [];
 const marker = "冬日地图 · 资料明早更新";
-async function page(width, height, colorScheme, video) {
-  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme, serviceWorkers: "block",
-    hasTouch: width < 900, recordVideo: video ? { dir: out, size: { width, height } } : undefined });
+async function page(width, height, colorScheme) {
+  const ctx = await browser.newContext({ viewport: { width, height }, colorScheme, serviceWorkers: "block", hasTouch: width < 900 });
   const p = await ctx.newPage();
   p.on("pageerror", e => errors.push(e.message.slice(0, 160)));
   p.setDefaultTimeout(16000);
@@ -28,10 +27,14 @@ const click = (p, id) => p.locator("#" + id).click();
 const sent = (p, text) => p.locator('#roomMessages article[data-status="saved"]').filter({ hasText: text }).first().waitFor();
 async function send(p, text) {
   await p.fill("#roomMessage", text);
-  return p.evaluate(() => new Promise(resolve => {
+  return p.evaluate(() => new Promise((resolve, reject) => {
     const target = document.querySelector("#roomMessages");
+    const text = document.querySelector("#roomMessage").value;
     const start = performance.now();
+    const timeout = setTimeout(() => { obs.disconnect(); reject(new Error("No message feedback")); }, 16000);
     const obs = new MutationObserver(() => {
+      if (!target.textContent.includes(text)) return;
+      clearTimeout(timeout);
       obs.disconnect();
       const dom = performance.now() - start;
       requestAnimationFrame(() => resolve({ dom, frame: performance.now() - start }));
@@ -41,7 +44,7 @@ async function send(p, text) {
   }));
 }
 try {
-  const owner = await page(1440, 900, "light", false);
+  const owner = await page(1440, 900, "light");
   await owner.goto(site.origin + "/login");
   await owner.fill("#usernameInput", "roomhost38");
   await owner.fill("#secretInput", site.password);
@@ -71,7 +74,7 @@ try {
     const link = await owner.inputValue("#roomInviteLink");
     assert(link.includes("#invite="));
     await click(owner, "closeRoomInfoBtn");
-    const peer = await page(390, 844, "dark", false);
+    const peer = await page(390, 844, "dark");
     await peer.goto(link);
     await peer.fill("#joinRoomAuthor", "小禾");
     assert.equal(new URL(peer.url()).hash, "");
@@ -125,11 +128,13 @@ try {
       await route.abort("failed");
     });
     const reroute = "备选路线经过公园，约三公里。";
+    const delivery = performance.now();
     await send(peer, reroute);
     await sent(peer, reroute);
     assert(lost);
     assert.equal((await site.db.prepare("SELECT COUNT(*) AS n FROM task38_messages").first()).n, 4);
     await hasText(owner, reroute);
+    stats.onlineWithLostAckMs = performance.now() - delivery;
     await owner.setViewportSize({ width: 768, height: 1024 });
     await shot(owner, "tablet");
     await peer.setViewportSize({ width: 720, height: 360 });
@@ -162,6 +167,26 @@ try {
     await owner.locator("#roomChat").waitFor({ state: "hidden" });
     assert.equal((await site.db.prepare("SELECT COUNT(*) AS n FROM task38_messages").first()).n, 0);
     assert(!site.calls.some(call => call.keys.includes("message") || call.keys.includes("secret")));
+    stats.webCrypto = await owner.evaluate(async sample => {
+      const source = performance.getEntriesByType("resource").find(r => r.name.includes("/js/tools/room-crypto.js"));
+      const lib = await import(source.name);
+      const a = { id: "r38_" + lib.randomHex(16), epoch: 2, ...await lib.device() };
+      const b = { id: a.id, epoch: 2, ...await lib.device() };
+      const keyA = await lib.unlock(a), keyB = await lib.unlock(b);
+      const invitation = await lib.invitation(a.id, keyA);
+      Object.assign(b, await lib.enroll(b, invitation.fragment));
+      const roster = await lib.verifyRoster(b, { id: a.id, owner_id: a.member_id, members: [a, b], epoch: 2 });
+      const trials = [];
+      for (let i = 0; i < 10; i++) {
+        const start = performance.now();
+        const data = await lib.seal(a, keyA, roster, lib.randomHex(16), sample);
+        const sealed = performance.now();
+        const message = await lib.open(b, keyB, roster, { ...data, member_id: a.member_id });
+        if (message !== sample) throw new Error("Crypto probe mismatch");
+        trials.push({ encryptMs: sealed - start, decryptMs: performance.now() - sealed });
+      }
+      return trials;
+    }, marker);
   }
   assert.deepEqual(errors, []);
   console.log("PASS", stats);

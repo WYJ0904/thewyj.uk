@@ -311,6 +311,32 @@ export async function exercise(api, tls) {
     await protectedNow();
     await has(msg);
     pass("Back, reopening and resumed protection");
+    shell("wm", "user-rotation", "lock", "1");
+    try {
+      await wait(2500);
+      await connect();
+      await until("Landscape WebView", () => js("innerWidth > innerHeight"));
+      await shown("#roomId");
+      if (!await js("!!document.querySelector('#roomChat[open]')")) {
+        await shown("[data-room-resume]");
+        await click("[data-room-resume]");
+      }
+      await protectedNow();
+      await has(msg);
+      assert(await js("document.querySelector('#postRoomBtn').getBoundingClientRect().bottom <= innerHeight + 1"));
+      await capture("landscape", true);
+      pass("Protected landscape room after rotation");
+    } finally {
+      shell("wm", "user-rotation", "free");
+    }
+    await wait(2000);
+    await connect();
+    await until("Portrait WebView", () => js("innerHeight > innerWidth"));
+    if (!await js("!!document.querySelector('#roomChat[open]')")) {
+      await shown("[data-room-resume]");
+      await click("[data-room-resume]");
+    }
+    await protectedNow();
     await owner.click("#closeRoomBtn");
     await owner.click("#confirmRoomActionBtn");
     await until("Closed", () => js("!document.querySelector('#roomChat[open]')"));

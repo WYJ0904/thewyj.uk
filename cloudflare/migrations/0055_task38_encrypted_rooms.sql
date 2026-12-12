@@ -75,7 +75,7 @@ CREATE TRIGGER task38_join AFTER INSERT ON task38_members BEGIN
   UPDATE task38_rooms SET epoch=epoch+1 WHERE id=NEW.room_id AND owner_id<>NEW.member_id;
 END;
 CREATE TRIGGER task38_remove AFTER UPDATE OF removed ON task38_members WHEN OLD.removed=0 AND NEW.removed<>0 BEGIN
-  UPDATE task38_rooms SET epoch=epoch+1,invite_hash=CASE WHEN NEW.removed=1 THEN '' ELSE invite_hash END
+  UPDATE task38_rooms SET epoch=epoch+1,invite_hash = CASE WHEN NEW.removed=1 THEN '' ELSE invite_hash END
   WHERE id=NEW.room_id;
 END;
 CREATE TRIGGER task38_erase_departed AFTER UPDATE OF user_id ON task38_members
