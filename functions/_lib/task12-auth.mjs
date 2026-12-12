@@ -23,10 +23,19 @@ export function cookieOnlyWebSession(request) {
 
 export const webSessionContext = token => sha256Hex("aeris-web-session-context-v1:" + token);
 
+const LIMITED_ACCESS = new Set([
+  "/api/auth/session", "/api/health", "/api/me", "/api/logout", "/api/app/session", "/api/app/session/logout",
+  "/api/app/session/refresh", "/api/account/logout-all", "/api/policies/accept",
+  "/api/account/restrictions", "/api/notifications", "/api/notifications/read",
+]);
+
 export async function resolveTask12Account(context, options = {}) {
   const token = options.token !== undefined ? String(options.token || "") : task20TokenFromRequest(context.request);
   if (!token) return { authenticated: false, status: 401, code: "authentication_required" };
   const db = context.env?.WYJ_DB;
+  const pathname = new URL(context.request.url).pathname;
+  const allowRestricted = LIMITED_ACCESS.has(pathname) || (context.request.method === "GET" &&
+    ["/api/features", "/api/security/overview", "/api/account/profile"].includes(pathname));
   const batched = await readTask12AuthContext(db, token);
   if (batched) {
     if (!batched.schemaReady) {
@@ -35,6 +44,7 @@ export async function resolveTask12Account(context, options = {}) {
     const task27Enabled = batched.task27Marker === "1" ? true : await hasTask27(db);
     const state = await resolveSessionState(db, token, {
       touch: options.touch !== false,
+      allowRestricted,
       prefetchedRow: batched.sessionRow,
       task27Enabled,
     });
@@ -51,7 +61,7 @@ export async function resolveTask12Account(context, options = {}) {
   if (!await ensureTask12Schema(db)) {
     throw new Task12Error("云端账户数据结构尚未就绪", 503, "task12_schema_not_ready", true);
   }
-  const state = await resolveSessionState(db, token, { touch: options.touch !== false });
+  const state = await resolveSessionState(db, token, { allowRestricted, touch: options.touch !== false });
   if (!state.account) return { authenticated: false, status: state.status, code: state.code };
   const path = new URL(context.request.url).pathname;
   if (path !== '/api/policies/accept' && await policyReacceptRequired(db, state.account.id)) {

@@ -2,7 +2,7 @@ import { messages } from './js/core/messages.js?release=20261212-aeris-task45-lo
 import { installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261212-aeris-task45-local';
 import { languageKey } from './js/core/language-preference.js?release=20261212-aeris-task45-local';
 import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261212-aeris-task45-local";
-import { createSecurityCenter } from './js/account/security-center.js?release=20261212-aeris-task45-local';
+import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261212-aeris-task45-local';
 let task27Ui = null;
 let unifiedSearchController = null;
 let unifiedSearchLoadPromise = null;
@@ -2103,6 +2103,18 @@ function updateAdminLastUpdated(timestamp = new Date()) {
 }
 
 function renderAccountUi() {
+  const limited = Number(state.account?.restricted_until) > Date.now();
+  $("restrictionLink").hidden = !limited;
+  if (!isAdmin() || $("moderationRoot").dataset.owner !== state.account?.id) {
+    $("moderationRoot").activeScope?.abort();
+    $("moderationRoot").replaceChildren();
+    $("moderationRoot").dataset.owner = state.account?.id || "";
+  }
+  if ($("restrictionPanel").dataset.owner !== state.account?.id) {
+    $("restrictionPanel").open = false;
+    $("restrictionList").replaceChildren();
+    $("restrictionPanel").dataset.owner = state.account?.id || "";
+  }
   if (siteMessageQueueOwner !== siteMessageOwner()) resetSiteMessageQueue();
   task27Ui?.updateAccount();
   const inboxMenu = $('notificationInboxMenuBtn'), inboxOwner = siteMessageOwner();
@@ -5037,6 +5049,16 @@ function openAdminDetailDrawer({ title, subtitle = "", bodyHtml = "", actionsHtm
   openModal("adminDetailDrawer");
 }
 
+async function showModeration() {
+  const root = $("moderationRoot"), session = state.session;
+  const valid = () => state.session === session && isAdmin();
+  if (!valid()) return;
+  try {
+    const { loadModeration } = await import(`./js/admin/moderation.js?release=${encodeURIComponent(ASSET_RELEASE)}`);
+    if (valid()) await loadModeration({ root, api, apiGet, stepup: task27Ui.stepup, escapeHtml, valid });
+  } catch { if (valid()) root.textContent = "加载失败，请重新打开限制与复核。"; }
+}
+
 function switchAdminView(viewId) {
   const targetBtn = document.querySelector(`[data-admin-view="${viewId}"]`);
   if (!targetBtn || targetBtn.classList.contains("hidden")) return false;
@@ -5047,6 +5069,7 @@ function switchAdminView(viewId) {
   });
   document.querySelectorAll(".admin-view").forEach((view) => view.classList.toggle("active", view.id === viewId));
   refreshWorkspaceShell();
+  if (viewId === "adminModerationView") void showModeration();
   if (viewId === "adminFeedbackView") loadAdminFeedback();
   if (viewId === "adminEmailView") loadAdminEmailCenterFn?.();
   if (viewId === "adminObservabilityView") loadAdminObservabilityFn?.();
@@ -6289,6 +6312,8 @@ async function showAdminPanel(pushHistory = true, generation = routeGeneration) 
     await featureConsole?.load();
   } else if (activeViewId === "adminEmailView") {
     loadAdminEmailCenterFn?.();
+  } else if (activeViewId === "adminModerationView") {
+    void showModeration();
   } else if (activeViewId === "adminObservabilityView") {
     loadAdminObservabilityFn?.();
   } else if (activeViewId === "adminCostView") {
@@ -7899,6 +7924,15 @@ async function showMembership(pushHistory = true, options = {}) {
   if (isRouteGenerationCurrent(generation)) reapplyPopScroll();
 }
 
+$("restrictionPanel").addEventListener("toggle", async () => {
+  const panel = $("restrictionPanel"), session = state.session, root = $("restrictionList");
+  const valid = () => Boolean(session && session === state.session && panel.open);
+  if (!valid()) return;
+  try {
+    if (valid()) await loadRestrictions({ root, api, apiGet, escapeHtml, valid });
+  } catch { if (valid()) root.textContent = "无法加载，请重新打开。"; }
+});
+
 function showAccount(pushHistory = true) {
   if (!state.session || !state.account) {
     showAuth("请先登录后管理账户", { path: "/login" });
@@ -7928,9 +7962,11 @@ function showAccount(pushHistory = true) {
   const initialTab = pushHistory
     ? (ACCOUNT_TABS.includes(hashTab) ? hashTab : "overview")
     : (ACCOUNT_TABS.includes(history.state?.aerisAccountTab) ? history.state.aerisAccountTab : (ACCOUNT_TABS.includes(hashTab) ? hashTab : "overview"));
-  setAccountTab(initialTab, { updateHistory: false });
+  const restricted = Number(state.account?.restricted_until) > Date.now();
+  setAccountTab(restricted ? "overview" : initialTab, { updateHistory: false });
+  if (restricted) $("restrictionPanel").open = true;
   renderAccountDetails();
-  void loadAccountMembershipOrders();
+  if (!restricted) void loadAccountMembershipOrders();
   void task27Ui?.loadInlineSecurity?.();
 }
 

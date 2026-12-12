@@ -23576,3 +23576,37 @@ html:lang(en) .chat-window[data-room-masked]::after { content: 'Room content hid
 html:lang(ja) .chat-window[data-room-masked]::after { content: 'ルームの内容は非表示です'; }
 html:lang(en) .chat-window[data-dropping]::before { content: 'Drop to attach'; }
 html:lang(ja) .chat-window[data-dropping]::before { content: 'ドロップして添付'; }
+
+/* Private review and account receipts, scoped to the two existing workspaces. */
+.m44 { max-width: 840px; min-width: 0; margin-inline: auto; overflow-wrap: anywhere; color: var(--ds-text); }
+.m44 :is(h2,h3,p) { margin: 0; }
+.m44 h3 { margin-top: 24px; margin-bottom: 8px; font-size: 1rem; }
+.m44 :is(p,label) { line-height: 1.6; font-size: .91rem; color: var(--ds-text-secondary); }
+.m44 article, .m44 .m44-top { padding: 14px 0; border-bottom: 1px solid var(--ds-divider); }
+.m44 article { display: grid; gap: 6px; }
+.m44 :is(.m44-top,.m44-actions,nav) { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.m44 .m44-top { justify-content: space-between; }
+.m44 nav { margin-block: 12px; }
+.m44 button, .m44 summary { min-height: 44px; padding: 10px 12px; cursor: pointer; font: inherit; }
+.m44 summary { color: var(--ds-brand); padding-inline: 0; }
+.m44 button[aria-pressed=true] { background: var(--ds-brand-soft); color: var(--ds-brand); font-weight: 650; }
+.m44 form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(212px,100%),1fr)); gap: 12px; align-items: end; margin: 6px 0 16px; }
+.m44 form label { min-width: 0; display: grid; gap: 5px; }
+.m44 form :is(input,select,textarea) { width: 100%; min-width: 0; min-height: 44px; padding: 8px; font-size: 16px; color: var(--ds-text); background: var(--ds-surface); border: 1px solid var(--ds-border); border-radius: 8px; }
+.m44 form .m44-check { display: flex; align-items: center; }
+.m44 form input[type=checkbox] { width: 20px; }
+.m44 .m44-empty { padding-block: 12px; }
+.m44 [role=status]:not(:empty) { padding: 10px; border-inline-start: 3px solid var(--ds-brand); }
+.m44[aria-busy=true] [data-content] { opacity: .68; pointer-events: none; }
+#restrictionPanel { margin: 0 0 12px; }
+#restrictionPanel form { grid-template-columns: 1fr; }
+#restrictionLink { color: var(--ds-brand); font-size: 14px; white-space: nowrap; }
+@media (prefers-reduced-motion:no-preference) {
+  .m44 [data-content] { transition: opacity 140ms ease; }
+}
+
+.m44 .m44-command { display: inline-block; margin-inline-end: 8px; white-space: nowrap; }
+@media (max-width: 540px) {
+  #moderationRoot > nav { display: grid; grid-template-columns: 1fr 1fr; }
+  .m44 nav button[aria-pressed=true] { box-shadow: inset 0 -2px currentColor; }
+}
