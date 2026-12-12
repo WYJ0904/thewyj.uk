@@ -27,6 +27,8 @@
 
 ## 验收口径
 
+官方页面保留了浏览器截图和[首次访问记录](evidence/references/sites.json)。已保存 [WhatsApp 邀请与群组管理](evidence/references/whatsapp.png)、[Telegram 邀请与自动删除](evidence/references/telegram.png)、[Apple Messages 消息类型](evidence/references/apple.png)、[Linear 同步与离线文档](evidence/references/linear.png)和 [Cloudflare 重试文档](evidence/references/cloudflare.png)。首次对 Signal、Samsung 的导航及 Element 的截图有超时。随后从 [Signal 官方首页](evidence/references/signal.png)、[Samsung 官方 One UI 设计页](evidence/references/samsung.png)及 [Element 设备验证](evidence/references/element.png)取得真实浏览器截图。[补拍记录](evidence/references/fallback-sites.json)
+
 业务上分别验证创建、邀请、刷新、离线与错时收发、撤销和关闭。布局上独立检查短屏横屏、虚拟键盘、长消息、滚动锚点、焦点和返回。视觉检查使用真实操作的明暗主题截图，关注状态层级、气泡分组和控件可读性。动效与性能检查使用真实录屏、浏览器时间线与网络数据，分开报告本地响应、加解密、服务端确认和另一设备补收。浏览器、WebView 模拟器和实体设备分别登记。
 ## 两个入口共用一个聊天视图
 

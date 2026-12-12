@@ -1,0 +1,6 @@
+
+uk.thewyj.app.core.web.RoomScreenInstrumentedTest:..
+
+Time: 12.351
+
+OK (2 tests)

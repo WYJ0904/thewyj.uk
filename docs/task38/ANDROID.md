@@ -48,3 +48,47 @@
 | 横屏重新进入受保护房间 | [PNG](evidence/android-36/landscape.png) | [MP4](evidence/android-36/landscape.mp4) | 4 | 0 |
 
 首次模拟器启动在 Vulkan 建立设备时失败。仅调整本轮子进程的渲染器配置。初次仪器页用 `loadDataWithBaseURL` 时没有收到保护回执，改用 WebView 拦截合成 HTTPS 请求并核对实际当前 URL。原生登录后曾因等待可访问性树超时，改为检查真实登录应答与 WebView 页面。初次软键盘检查发现两个 IME 标志互相矛盾，截图上未见键盘，输入失败。后续限定已确认身份的模拟器显示软键盘，使用实际元素坐标、系统输入、视口高度及输入结果联合断言。退出房间时页面静止，首次录屏只有单帧，保留原始结果，后续脚本在该阶段加一次滑动。
+
+### API 30 引擎与切换回归
+
+Google APIs x86_64 r16 出厂内核为 83.0.4103.106。[同机对照](evidence/android-30-stock/startup.json)在相同本地 HTTPS 服务、同一登录会话中依次重新载入当前 Task38、Task37 的 `dd8f352` 和 Task36 的 `0e6ad204` 公开 HTML/JS。三个版本均在 `app.js` 的逻辑或赋值语法处发生 `SyntaxError`，对应 9636、9459、9428 行，页面未进入 SPA。此项为旧引擎实际不兼容，不能按 Android 版本自动判断 WebView 能力。[首次短暂提示截图](evidence/android-30-stock/initial-hint-not-visible.png)未见可读提示。该图仅还原了 Windows ADB shell 传输引入的 CRLF 字节，10 个 PNG 区块的 CRC 均正确。
+
+**仅模拟器系统组件更新**。先通过专用 API 36 的 `dumpsys package libraries` 确认版本，再定位对应的实际安装目录。用 Android build-tools 36.0.0 的 aapt2 确认两包版本 133.0.6943.137 / 694313738、minSdk 29、目标 34、x86_64。apksigner 核验 v3 签名和 SourceStamp 均成功。WebView 证书与出厂 83 一致，静态库证书与 WebView 清单内指定的摘要一致。静态库的已安装包与同镜像 `/product/app` 压缩原件解压后完全相同。只在专用 API 30 AVD 更新，APK 位于忽略目录 `android/build/task38/official-webview`，不进入源代码、Aeris 安装包或 Pages。
+
+| 来源包 | APK SHA-256 | 签名证书 SHA-256 |
+| --- | --- | --- |
+| WebViewGoogle | `f369ca9e7dabe828e2c3a1419d4e1bc165bf75ea98093f8e790e1949818409ce` | `6faf3c4140407473400934d117815a21af1cfefc5c0bee61c858bc3d72ba6fe5` |
+| TrichromeLibrary | `2a58eda6dd7239f1fcff7efeb8835f973d52539c237fc5c65aacfa833259069d` | `b6198a8d5689b62b96a0aa3829ce2cc67d59497f78c469f8792b2cd9255490a1` |
+
+首次更新后曾出现系统在下一次开机解析更新包失败而回退到出厂 83。重新用相同已验签包安装，执行 `sync` 后下一次开机实读为 133。验收依据每次系统实际提供方，不按安装命令推断。此测试不更新用户的手机，不分发 Google 组件。
+
+- Android 11 的安全窗口会令 [UiAutomation 无图](evidence/android-30-stock/initial-instrumentation.txt)，[系统截图指令也被拒绝](evidence/android-30-stock/capture-denied.txt)。[Android 11 截图实现](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-11.0.0_r1/cmds/screencap/screencap.cpp#L192-L196)会在截图服务失败时关闭输出并以 1 退出。实际还需同时确认保护开启、系统合成器明确拒绝、录屏遮挡和前后普通截图有效。
+- 切换到原生页面时曾发现旧窗口标志清除后，[第一帧仍被拒绝](evidence/android-30-stock/first-frame-denied.txt)，[下一帧却出现已隐藏房间的颜色标记](evidence/android-30-stock/surface-regression-133.txt)。在 API 30 + WebView 133 上复现。修复为等待宿主窗口提交隐藏帧及下一次 vsync，校验同一窗口的当前持有者与请求版本，再清除标志。保留立即取样检查，另要求普通页面最终可截图，增加快速切出再回与重建检查。[该场景修复复验](evidence/android-30-stock/surface-fixed-133.txt)通过。
+- Task40 集成的首轮 [键盘截图](evidence/android-30-stock/task40-integration-keyboard-regression.png)暴露了普通动效下缺少聊天样式、发送键不可见的问题。原因是学习样式的 reduced-motion 媒体查询少了闭括号，整个房间布局被意外限制。最初两次失败清理曾出现 adb 超时，专属 AVD 已关机，后续重新安装后、测试开始前和结束时均核对调试包数据清理结果。
+
+## 最终本地 WebView 验收
+
+两台模拟器运行同一份包含切页修复的调试 APK，配合 `38e2ef62` 的 `20261212-aeris-temporary-chat38-r2` 资源。测试通过固定 HTTPS 回环站点访问隔离的 D1 和真实房间逻辑，未访问正式用户数据。应用包 SHA-256 为 `ad4294891cee3030919a55bc4547cffd3b3142866964ea6422ae63bfb420fa01`，仪器包为 `75ac25ed5ef6e5c5a4e286d1ec17a7ed130de4f9daecad3068c0bc0e4d5863fa`。增补 WebView 兼容策略后，13 套定向单测共 41 项通过，无失败和跳过。
+
+| 检查 | API 30 / WebView 133 | API 36 / WebView 133 |
+| --- | --- | --- |
+| 权限、系统窗口、重建、切换、IndexedDB 清理 | [2/2](evidence/android-30/instrumentation.txt) | [2/2](evidence/android-36-r2/instrumentation.txt) |
+| 登录、加入、错时收发、断网待发、持久化、关闭及窗口检查 | [15/15](evidence/android-30/checks.json) | [15/15](evidence/android-36-r2/checks.json) |
+| 系统键盘弹出及录入、发送可达 | [653.3 → 404.3 CSS px](evidence/android-30/keyboard.png) | [683.2 → 408 CSS px](evidence/android-36-r2/keyboard.png) |
+| 点击至主机侧观察到 IME 且视口缩短 | 1131 ms | 1791 ms |
+| 普通房间 | [截图](evidence/android-30/before.png) · [5 帧](evidence/android-30/before.mp4) | [截图](evidence/android-36-r2/before.png) · [5 帧](evidence/android-36-r2/before.mp4) |
+| 保护开启 | [系统拒绝截图](evidence/android-30/checks.json) · [3 帧全黑](evidence/android-30/secure.mp4) | [黑屏](evidence/android-36-r2/secure.png) · [3 帧全黑](evidence/android-36-r2/secure.mp4) |
+| 最近任务预览 | [空白预览](evidence/android-30/overview.png) | [黑色预览](evidence/android-36-r2/overview.png) |
+| 房主关闭保护 | [恢复截图](evidence/android-30/unprotected.png) · [3 帧](evidence/android-30/unprotected.mp4) | [恢复截图](evidence/android-36-r2/unprotected.png) · [3 帧](evidence/android-36-r2/unprotected.mp4) |
+| 重新开启、返回工具页并滑动 | [恢复截图](evidence/android-30/left.png) · [40 帧](evidence/android-30/left.mp4) | [恢复截图](evidence/android-36-r2/left.png) · [61 帧](evidence/android-36-r2/left.mp4) |
+| 横屏重新进入保护房间 | [系统拒绝截图](evidence/android-30/checks.json) · [3 帧全黑](evidence/android-30/landscape.mp4) | [黑屏](evidence/android-36-r2/landscape.png) · [3 帧全黑](evidence/android-36-r2/landscape.mp4) |
+
+API 30 的受保护横屏和竖屏中，系统截屏命令均以 1 退出，输出 0 字节，SurfaceFlinger 新增 `FB is protected: PERMISSION_DENIED`。系统没有生成 PNG，保留拒绝回执。普通、解除保护和退出房间均采集到实际画面。首次旋转脚本沿用了新版命令，Android 11 不接受。根据 [Android 11 窗口命令源码](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-11.0.0_r1/services/core/java/com/android/server/wm/WindowManagerShellCommand.java#L386)与该 AVD 的 `wm help` 使用 `set-user-rotation` 后完整重跑，保留了原来的横竖屏断言。重新进入通过最近房间入口，未声称旋转时可保留未发送输入。
+
+录屏的帧数仅指输出文件实际包含的帧数。所有录制帧都参与了与前述一致的中心区域检测。两次键盘观测均包含主机 ADB、系统输入法状态读取和 WebView 布局等待，没有把时长归因于某一段动画。断网测试经浏览器调试协议控制网络状态，没有移动运营商切换证据。两台已完成通过测试的模拟器均已清除本轮专用包数据并退出。此处的结果只覆盖本地模拟器，正式签名升级、Hosted 和 Production 回执须独立记录。
+
+### API 30 出厂内核的最终兼容提示
+
+保留独立的 `aeris-task38-api30-stock`，未给它安装 WebView 更新。用 `node qa/task38/android.mjs --stock 30` 单独启动。该命令只检查旧内核的兼容提示和独立的原生仪器用例。Android 11 + 出厂 WebView 83 的 [原生登录 HTTP 200、持续提示与清理记录](evidence/android-30-stock/final-checks.json) 和 [仪器 2/2](evidence/android-30-stock/final-instrumentation.txt) 均通过。两次 UI 树检查之间等待了 4500 ms，[真实截图](evidence/android-30-stock/upgrade-hint.png)可见更新 Android System WebView 的提示和底部原生导航。**WebView 83 不支持当前网站，未计为聊天通过。** 本次主流程通过的提供方版本为 133，不能由此推断所有其他版本均兼容。
+
+复现更新后 API 30 时，隔离 SDK 下还需同版本的 platform-tools 和模拟器程序。脚本在本机存在 `official-webview/` 且该专用 AVD 仍使用 83 时，会核对上述两个本地 APK 的 SHA-256，并只在被测试的 AVD 上使用已验证的更新。专用出厂机运行时始终跳过该步骤。两台 API 30 设备按顺序运行，互不复用用户数据。受保护页面拒绝截图时，工具要求独立命令返回 1、没有图像数据，且系统报告新的受保护帧拒绝事件。未将任意失败当作保护生效。

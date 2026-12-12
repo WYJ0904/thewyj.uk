@@ -23,7 +23,7 @@ assert.deepEqual(publication.required,[...prior,...publication.dashboard,...publ
 assert.equal(publication.required.length,98);
 assert.deepEqual(publication.rooms,["room-store","room-client","room-crypto","openpgp-6.3.3","room"].map(name=>"/js/tools/"+name+".js?release="+ASSET_RELEASE));
 for(const asset of [...publication.task27,...publication.dashboard,...publication.rooms,...publication.task40])assert.match(publication.integrity[asset] || '',/^[a-f0-9]{64}$/u);
-assert.equal(Object.keys(publication.integrity).length,84);
+assert.equal(Object.keys(publication.integrity).length,89);
 assert.ok(publication.integrity[publication.finance[0]]);
 assert.notEqual(publication.publication,expectedCacheName);
 const oldCache='wyj-shell-20261001-aeris-p5-retained-fixture-es-modules',userCache='p5-user-fixture';

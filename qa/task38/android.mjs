@@ -366,6 +366,7 @@ export async function exercise(api, tls) {
     await js("document.querySelector('#roomId').value=" + JSON.stringify(invite) + ";document.querySelector('#joinRoomAuthor').value='阿言';true");
     await click("#openRoomBtn");
     await shown("#roomChat[open]");
+    assert.equal(await js("getComputedStyle(document.querySelector('#roomChat')).display"), "flex");
     await owner.waitForFunction(() => document.querySelector("#roomInfoBtn span").textContent === "2");
     pass("Web owner and Android invite join");
     const offline = async offline => cdp("Network.emulateNetworkConditions", { offline, latency: 0, uploadThroughput: -1, downloadThroughput: -1 });
@@ -474,7 +475,8 @@ export async function exercise(api, tls) {
     await protectedNow();
     await has(msg);
     pass("Back, reopening and resumed protection");
-    shell("wm", "user-rotation", "lock", "1");
+    const rotation = api === 30 ? "set-user-rotation" : "user-rotation";
+    shell("wm", rotation, "lock", "1");
     try {
       await wait(2500);
       await connect();
@@ -490,7 +492,7 @@ export async function exercise(api, tls) {
       await capture("landscape", true);
       pass("Protected landscape room after rotation");
     } finally {
-      shell("wm", "user-rotation", "free");
+      shell("wm", rotation, "free");
     }
     await wait(2000);
     await connect();
@@ -510,19 +512,24 @@ export async function exercise(api, tls) {
     throw error;
   } finally {
     completed.unsubscribe(recordLogin);
-    web?.close();
+    if (web?.readyState === WebSocket.OPEN) {
+      const closed = once(web, "close");
+      web.close();
+      await Promise.race([closed, wait(2000)]);
+    }
     await browser?.close();
-    await site?.close();
     save();
     if (owned) {
       try {
         if (installed) {
-          shell("am", "force-stop", app);
-          assert.match(shell("pm", "clear", app), /Success/);
+          assert.match(run(adbPath, ["-s", serial, "shell", "pm", "clear", app], { timeout: 60000 }), /Success/);
+          report.clearedTestPackage = true;
+          save();
         }
         if (forward) adb("forward", "--remove", "tcp:" + forward);
         if (reverse) adb("reverse", "--remove", "tcp:" + port);
       } finally {
+        await site?.close();
         adb("emu", "kill");
         await until("Emulator exit", () => proc.exitCode != null, 30000);
       }

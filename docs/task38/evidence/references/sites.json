@@ -1,0 +1,39 @@
+{
+  "whatsapp": {
+    "url": "https://about.fb.com/news/2023/03/new-groups-features-on-whatsapp/",
+    "status": 200,
+    "title": "Getting More Out of Groups on WhatsApp"
+  },
+  "signal": {
+    "url": "https://support.signal.org/hc/en-us/articles/360007320751-How-do-I-know-if-my-message-was-delivered-or-read",
+    "error": "page.goto: Timeout 9500ms exceeded."
+  },
+  "telegram": {
+    "url": "https://telegram.org/blog/autodelete-inv2/",
+    "status": 200,
+    "title": "Auto-Delete, Widgets and Expiring Invite Links"
+  },
+  "element": {
+    "url": "https://docs.element.io/latest/element-support/device-verification/how-to-verify-devices/",
+    "error": "page.screenshot: Timeout 7000ms exceeded."
+  },
+  "samsung": {
+    "url": "https://www.samsung.com/us/support/answer/ANS10001592/",
+    "error": "page.goto: Timeout 9500ms exceeded."
+  },
+  "apple": {
+    "url": "https://support.apple.com/en-us/104972",
+    "status": 200,
+    "title": "What is the difference between iMessage, RCS, and SMS/MMS? - Apple Support"
+  },
+  "cloudflare": {
+    "url": "https://developers.cloudflare.com/d1/best-practices/retry-queries/",
+    "status": 200,
+    "title": "Retry queries · Cloudflare D1 docs"
+  },
+  "linear": {
+    "url": "https://linear.app/docs/get-the-app",
+    "status": 200,
+    "title": "Download Linear – Linear Docs"
+  }
+}
