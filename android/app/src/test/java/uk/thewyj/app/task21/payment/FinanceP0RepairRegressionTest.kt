@@ -39,6 +39,7 @@ import java.util.UUID
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class FinanceP0RepairRegressionTest {
+    private val zh get() = context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply { setLocale(java.util.Locale.SIMPLIFIED_CHINESE) }).resources
     private val context get() = RuntimeEnvironment.getApplication()
     private val notifier = object : PaymentStatusNotifier {
         override fun notify(message: PaymentStatusNotificationMessage) = true
@@ -229,23 +230,23 @@ class FinanceP0RepairRegressionTest {
     @Test
     fun accessibilityReportsAllSevenExplicitRecognitionStatesAndIgnoresContentNoise() {
         PaymentAccessibilityStatus.onDisconnected()
-        assertEquals("未授权", PermissionDecisions.accessibilityRecognitionStatus(false, PaymentAccessibilityStatus.currentPhase(false)))
-        assertEquals("已授权但服务未连接", PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true)))
+        assertEquals("未授权", zh.getString(PermissionDecisions.accessibilityRecognitionStatus(false, PaymentAccessibilityStatus.currentPhase(false))))
+        assertEquals("已授权但服务未连接", zh.getString(PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true))))
 
         PaymentAccessibilityStatus.onConnected()
-        assertEquals("服务已连接", PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true)))
+        assertEquals("服务已连接", zh.getString(PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true))))
 
         PaymentAccessibilityStatus.onRecognitionStarted()
-        assertEquals("正在识别", PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true)))
+        assertEquals("正在识别", zh.getString(PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true))))
 
         PaymentAccessibilityStatus.onNoValidPageOrEvidence("no_text")
-        assertEquals("无有效支付页面或缺少必要证据", PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true)))
+        assertEquals("无有效支付页面或缺少必要证据", zh.getString(PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true))))
 
         PaymentAccessibilityStatus.onRecognitionSucceeded()
-        assertEquals("识别成功", PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true)))
+        assertEquals("识别成功", zh.getString(PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true))))
 
         PaymentAccessibilityStatus.onRuntimeError("SecurityException")
-        assertEquals("真实运行异常", PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true)))
+        assertEquals("真实运行异常", zh.getString(PermissionDecisions.accessibilityRecognitionStatus(true, PaymentAccessibilityStatus.currentPhase(true))))
 
         // Also ensure PaymentPageEvidenceEpoch does not invalidate inside service on content change alone
         val controller = Robolectric.buildService(ThewyjPaymentAccessibilityService::class.java).create()

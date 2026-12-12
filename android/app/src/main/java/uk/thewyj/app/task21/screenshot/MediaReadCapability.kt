@@ -1,5 +1,7 @@
 package uk.thewyj.app.task21.screenshot
 
+import uk.thewyj.app.R
+
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
@@ -61,10 +63,11 @@ object MediaReadPolicy {
         MediaReadCapability.DENIED -> "media-permission-denied"
     }
 
-    fun statusText(capability: MediaReadCapability): String = when (capability) {
-        MediaReadCapability.FULL -> "已开启（可读取全部截图）"
-        MediaReadCapability.LIMITED -> "仅选择了部分照片（新截图不可读取）"
-        MediaReadCapability.DENIED -> "未开启"
+    @androidx.annotation.StringRes
+    fun statusText(capability: MediaReadCapability): Int = when (capability) {
+        MediaReadCapability.FULL -> R.string.permit_media_full
+        MediaReadCapability.LIMITED -> R.string.permit_media_limited
+        MediaReadCapability.DENIED -> R.string.permit_off
     }
 
     fun current(context: Context, apiLevel: Int = Build.VERSION.SDK_INT): MediaReadCapability =

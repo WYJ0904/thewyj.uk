@@ -16,10 +16,29 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
 class PermissionCenterTest {
+    private val zh get() = context.createConfigurationContext(android.content.res.Configuration(context.resources.configuration).apply { setLocale(java.util.Locale.SIMPLIFIED_CHINESE) }).resources
     private val context: Context = RuntimeEnvironment.getApplication()
 
+    @Test fun languageChangesOnlyCopyAndKeepsTheSystemPermissionStates() {
+        val original = PermissionCenter.states(context, zh)
+        for ((language, expected) in listOf("zh-CN" to "通知访问", "en" to "Notification access", "ja" to "通知へのアクセス")) {
+            val config = android.content.res.Configuration(context.resources.configuration).apply {
+                setLocale(java.util.Locale.forLanguageTag(language))
+            }
+            val resources = context.createConfigurationContext(config).resources
+            val localized = PermissionCenter.states(context, resources)
+            assertEquals(expected, localized.first { it.id == AppPermissionId.NOTIFICATION_LISTENER }.title)
+            assertEquals(original.map { it.id to it.granted }, localized.map { it.id to it.granted })
+            assertEquals(original.map { it.kind to it.restrictedSettingsRisk }, localized.map { it.kind to it.restrictedSettingsRisk })
+            localized.forEach {
+                assertTrue(it.purpose.isNotBlank() && it.actionLabel.isNotBlank() && it.statusText.isNotBlank())
+                if (language == "en") assertFalse((it.title + it.purpose + it.actionLabel + it.statusText + it.restrictedHint).any { c -> c in '一'..'龥' })
+            }
+        }
+    }
+
     @Test fun catalogCoversEveryPermissionTheAppActuallyUses() {
-        val states = PermissionCenter.states(context)
+        val states = PermissionCenter.states(context, zh)
         assertEquals(AppPermissionId.entries.toSet(), states.map { it.id }.toSet())
         val listener = states.first { it.id == AppPermissionId.NOTIFICATION_LISTENER }
         assertEquals(PermissionKind.SYSTEM_SETTINGS, listener.kind)
@@ -32,7 +51,7 @@ class PermissionCenterTest {
     }
 
     @Test fun everyItemExplainsWhatIsMissingAndWhereToFixIt() {
-        PermissionCenter.states(context).forEach { state ->
+        PermissionCenter.states(context, zh).forEach { state ->
             assertTrue("${state.id} needs a title", state.title.isNotBlank())
             assertTrue("${state.id} needs a purpose", state.purpose.isNotBlank())
             assertTrue("${state.id} needs an action label", state.actionLabel.isNotBlank())
@@ -48,7 +67,7 @@ class PermissionCenterTest {
         assertFalse(PermissionCenter.runtimeGranted(context, Manifest.permission.RECEIVE_SMS))
         shadowOf(application).grantPermissions(Manifest.permission.RECEIVE_SMS)
         assertTrue(PermissionCenter.runtimeGranted(context, Manifest.permission.RECEIVE_SMS))
-        val sms = PermissionCenter.states(context).first { it.id == AppPermissionId.RECEIVE_SMS }
+        val sms = PermissionCenter.states(context, zh).first { it.id == AppPermissionId.RECEIVE_SMS }
         assertTrue(sms.granted)
         assertEquals("已开启", sms.statusText)
     }
@@ -76,16 +95,16 @@ class PermissionCenterTest {
      * shows「无障碍未连接」next to a permission center that says 已开启.
      */
     @Test fun accessibilityStatusFollowsTheSystemGrantNotOnlyTheLiveConnection() {
-        assertEquals("无障碍未开启", PermissionDecisions.accessibilityStatus(granted = false, connected = false))
+        assertEquals("无障碍未开启", zh.getString(PermissionDecisions.accessibilityStatus(granted = false, connected = false)))
         assertEquals(
             "系统未授权时永远不能声称已连接",
             "无障碍未开启",
-            PermissionDecisions.accessibilityStatus(granted = false, connected = true),
+            zh.getString(PermissionDecisions.accessibilityStatus(granted = false, connected = true)),
         )
         assertEquals(
             "无障碍已开启、服务待连接",
-            PermissionDecisions.accessibilityStatus(granted = true, connected = false),
+            zh.getString(PermissionDecisions.accessibilityStatus(granted = true, connected = false)),
         )
-        assertEquals("无障碍已连接", PermissionDecisions.accessibilityStatus(granted = true, connected = true))
+        assertEquals("无障碍已连接", zh.getString(PermissionDecisions.accessibilityStatus(granted = true, connected = true)))
     }
 }

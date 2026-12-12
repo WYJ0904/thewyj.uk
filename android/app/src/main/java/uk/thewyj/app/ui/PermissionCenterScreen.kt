@@ -49,9 +49,10 @@ import uk.thewyj.app.core.permission.PermissionKind
 @Composable
 fun PermissionCenterScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    var states by remember { mutableStateOf(PermissionCenter.states(context)) }
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    var states by remember(resources) { mutableStateOf(PermissionCenter.states(context, resources)) }
     fun refresh() {
-        states = PermissionCenter.states(context)
+        states = PermissionCenter.states(context, resources)
     }
     val accessibilityConnected by uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connection.collectAsStateWithLifecycle()
     val accessibilityPhase by uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.phase.collectAsStateWithLifecycle()

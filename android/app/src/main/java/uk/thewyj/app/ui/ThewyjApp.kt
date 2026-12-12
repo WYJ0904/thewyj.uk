@@ -905,7 +905,7 @@ private fun MyAndroidCapabilitySection(
         val phase = if (accessibilityGranted) {
             if (accessibilityConnected) accessibilityPhase else PaymentAccessibilityStatus.currentPhase(true)
         } else PaymentAccessibilityStatus.RecognitionPhase.UNGRANTED
-        append(resources.getString(R.string.accessibility_state, PermissionDecisions.accessibilityRecognitionStatus(accessibilityGranted, phase)))
+        append(resources.getString(R.string.accessibility_state, resources.getString(PermissionDecisions.accessibilityRecognitionStatus(accessibilityGranted, phase))))
     }
     MyCollapsibleSection(title = stringResource(R.string.native_features), status = status, initiallyExpanded = true) {
         ThewyjCard(Modifier.fillMaxWidth()) {

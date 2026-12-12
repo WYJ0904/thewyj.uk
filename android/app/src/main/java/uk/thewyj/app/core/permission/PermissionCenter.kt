@@ -1,5 +1,7 @@
 package uk.thewyj.app.core.permission
 
+import uk.thewyj.app.R
+
 import android.Manifest
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
@@ -24,7 +26,7 @@ import uk.thewyj.app.task21.screenshot.MediaReadPolicy
  */
 object PermissionCenter {
 
-    fun states(context: Context): List<AppPermissionState> {
+    fun states(context: Context, resources: android.content.res.Resources = context.resources): List<AppPermissionState> {
         val risk = PermissionDecisions.restrictedSettingsRisk(Build.VERSION.SDK_INT, installerPackage(context))
         val listener = notificationListenerGranted(context)
         val accessibility = accessibilityGranted(context)
@@ -36,81 +38,81 @@ object PermissionCenter {
         return listOf(
             AppPermissionState(
                 id = AppPermissionId.NOTIFICATION_LISTENER,
-                title = PermissionCopy.LISTENER_TITLE,
-                purpose = PermissionCopy.LISTENER_PURPOSE,
-                actionLabel = "打开系统设置",
+                title = resources.getString(R.string.permit_listener_title),
+                purpose = resources.getString(R.string.permit_listener_purpose),
+                actionLabel = resources.getString(R.string.permit_settings),
                 kind = PermissionKind.SYSTEM_SETTINGS,
                 granted = listener,
-                statusText = PermissionDecisions.settingsStatus(listener, "通知访问"),
+                statusText = resources.getString(PermissionDecisions.settingsStatus(listener)),
                 restrictedSettingsRisk = risk,
-                restrictedHint = if (risk && !listener) PermissionCopy.RESTRICTED_HINT else "",
+                restrictedHint = if (risk && !listener) resources.getString(R.string.permit_restricted_hint) else "",
             ),
             AppPermissionState(
                 id = AppPermissionId.ACCESSIBILITY,
-                title = PermissionCopy.ACCESSIBILITY_TITLE,
+                title = resources.getString(R.string.permit_accessibility_title),
                 purpose = if (accessibility && !uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connected) {
-                    "${PermissionCopy.ACCESSIBILITY_PURPOSE} 系统已授予无障碍权限（无需重复授权），如长时间未连接，请在系统无障碍设置中关闭后重新开启服务开关。"
-                } else PermissionCopy.ACCESSIBILITY_PURPOSE,
-                actionLabel = "打开系统设置",
+                    resources.getString(R.string.permit_accessibility_purpose) + " " + resources.getString(R.string.permit_reconnect)
+                } else resources.getString(R.string.permit_accessibility_purpose),
+                actionLabel = resources.getString(R.string.permit_settings),
                 kind = PermissionKind.SYSTEM_SETTINGS,
                 granted = accessibility,
-                statusText = if (accessibility && uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connected) {
+                statusText = resources.getString(if (accessibility && uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connected) {
                     PermissionDecisions.accessibilityRecognitionStatus(
                         true,
                         uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.currentPhase(true),
                     )
-                } else PermissionDecisions.accessibilityStatus(accessibility, uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connected),
+                } else PermissionDecisions.accessibilityStatus(accessibility, uk.thewyj.app.task21.payment.PaymentAccessibilityStatus.connected)),
                 restrictedSettingsRisk = risk,
-                restrictedHint = if (risk && !accessibility) PermissionCopy.RESTRICTED_HINT else "",
+                restrictedHint = if (risk && !accessibility) resources.getString(R.string.permit_restricted_hint) else "",
             ),
             AppPermissionState(
                 id = AppPermissionId.POST_NOTIFICATIONS,
-                title = PermissionCopy.POST_NOTIFICATIONS_TITLE,
-                purpose = PermissionCopy.POST_NOTIFICATIONS_PURPOSE,
-                actionLabel = "允许通知",
+                title = resources.getString(R.string.permit_post_notifications_title),
+                purpose = resources.getString(R.string.permit_post_notifications_purpose),
+                actionLabel = resources.getString(R.string.permit_notifications),
                 kind = PermissionKind.RUNTIME,
                 granted = postNotifications,
-                statusText = PermissionDecisions.runtimeStatus(postNotifications),
+                statusText = resources.getString(PermissionDecisions.runtimeStatus(postNotifications)),
             ),
             AppPermissionState(
                 id = AppPermissionId.SCREENSHOT_MEDIA,
-                title = PermissionCopy.SCREENSHOT_MEDIA_TITLE,
-                purpose = PermissionCopy.SCREENSHOT_MEDIA_PURPOSE,
-                actionLabel = "允许读取截图",
+                title = resources.getString(R.string.permit_screenshot_media_title),
+                purpose = resources.getString(R.string.permit_screenshot_media_purpose),
+                actionLabel = resources.getString(R.string.permit_photos),
                 kind = PermissionKind.RUNTIME,
                 // Selected Photos Access still delivers MediaStore change
                 // callbacks, so only the full grant counts as "已开启".
                 granted = mediaCapability == MediaReadCapability.FULL,
-                statusText = MediaReadPolicy.statusText(mediaCapability),
+                statusText = resources.getString(MediaReadPolicy.statusText(mediaCapability)),
             ),
             AppPermissionState(
                 id = AppPermissionId.RECEIVE_SMS,
-                title = PermissionCopy.SMS_TITLE,
-                purpose = PermissionCopy.SMS_PURPOSE,
-                actionLabel = "允许读取短信",
+                title = resources.getString(R.string.permit_sms_title),
+                purpose = resources.getString(R.string.permit_sms_purpose),
+                actionLabel = resources.getString(R.string.permit_sms),
                 kind = PermissionKind.RUNTIME,
                 granted = sms,
-                statusText = PermissionDecisions.runtimeStatus(sms),
+                statusText = resources.getString(PermissionDecisions.runtimeStatus(sms)),
             ),
             AppPermissionState(
                 id = AppPermissionId.INSTALL_PACKAGES,
-                title = PermissionCopy.INSTALL_TITLE,
-                purpose = PermissionCopy.INSTALL_PURPOSE,
-                actionLabel = "允许安装",
+                title = resources.getString(R.string.permit_install_title),
+                purpose = resources.getString(R.string.permit_install_purpose),
+                actionLabel = resources.getString(R.string.permit_install),
                 kind = PermissionKind.SYSTEM_SETTINGS,
                 granted = installPackages,
-                statusText = PermissionDecisions.settingsStatus(installPackages, "安装未知应用"),
+                statusText = resources.getString(PermissionDecisions.settingsStatus(installPackages)),
                 restrictedSettingsRisk = risk,
-                restrictedHint = if (risk && !installPackages) PermissionCopy.RESTRICTED_HINT else "",
+                restrictedHint = if (risk && !installPackages) resources.getString(R.string.permit_restricted_hint) else "",
             ),
             AppPermissionState(
                 id = AppPermissionId.BATTERY_OPTIMIZATION,
-                title = PermissionCopy.BATTERY_TITLE,
-                purpose = PermissionCopy.BATTERY_PURPOSE,
-                actionLabel = "打开电池设置",
+                title = resources.getString(R.string.permit_battery_title),
+                purpose = resources.getString(R.string.permit_battery_purpose),
+                actionLabel = resources.getString(R.string.permit_battery),
                 kind = PermissionKind.OPTIONAL_SETTINGS,
                 granted = battery,
-                statusText = PermissionDecisions.optionalStatus(battery),
+                statusText = resources.getString(PermissionDecisions.optionalStatus(battery)),
             ),
         )
     }
