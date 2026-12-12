@@ -16,6 +16,15 @@ import uk.thewyj.app.R
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = android.app.Application::class)
 class SessionMessagesTest {
+    @Test fun systemLanguageChangesAreDeliveredToTheLiveActivity() {
+        val app = RuntimeEnvironment.getApplication()
+        val component = android.content.ComponentName(app, uk.thewyj.app.MainActivity::class.java)
+        @Suppress("DEPRECATION") // Robolectric implements the integer overload.
+        val changes = app.packageManager.getActivityInfo(component, 0).configChanges
+        assertTrue(changes and android.content.pm.ActivityInfo.CONFIG_LOCALE != 0)
+        assertTrue(changes and android.content.pm.ActivityInfo.CONFIG_LAYOUT_DIRECTION != 0)
+    }
+
     @Test fun resourceSelectionPreservesChallengeMeaningAndUnknownErrors() {
         val context: Context = RuntimeEnvironment.getApplication()
         assertNull(sessionMessageResource("future_code"))
