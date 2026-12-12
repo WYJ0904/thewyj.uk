@@ -308,3 +308,22 @@ test('only explicit billing templates localize, without changing order reference
     assert.ok(!custom.html.includes('<b>test</b>'));
   }
 });
+
+test('search language is scoped to account result presentation and not added to the query',async ctx=>{
+  const original=globalThis.fetch;
+  ctx.after(()=>{globalThis.fetch=original;delete globalThis.document});
+  const client=createApiClient({getSession:()=>'',markGetReachable:()=>{}});
+  const calls=[];
+  globalThis.fetch=async(path,options)=>{
+    calls.push([path,new Headers(options.headers).get('X-Aeris-Display-Language')]);
+    return Response.json({ok:true,results:[]});
+  };
+  const query='/api/search?q=test&type=all';
+  for(const lang of ['en','ja','zh-CN']){
+    globalThis.document={documentElement:{lang}};
+    await client.apiGet(query);
+    assert.deepEqual(calls.at(-1),[query,lang]);
+  }
+  await client.apiGet('/api/status');
+  assert.deepEqual(calls.at(-1),['/api/status',null]);
+});

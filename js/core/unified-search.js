@@ -1,3 +1,4 @@
+import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261212-aeris-task45-local';
 import { t } from './i18n.js?release=20261212-aeris-task45-local';
 import {
   prefersReducedMotion,
@@ -81,7 +82,7 @@ function stripPunct(value) {
     .replace(/[^\p{L}\p{N}]+/gu, "");
 }
 
-function formatMoneySimple(minor, currency = "CNY") {
+function formatMoneySimple(minor, currency = "CNY", localize = false) {
   const cur = String(currency || "CNY").toUpperCase();
   const digits = cur === "JPY" ? 0 : 2;
   const n = Number(minor || 0);
@@ -91,6 +92,9 @@ function formatMoneySimple(minor, currency = "CNY") {
     ? `${Math.floor(abs / factor)}.${String(abs % factor).padStart(digits, "0")}`
     : String(Math.floor(abs));
   const prefix = n < 0 ? "-" : "";
+  if (localize && displayLanguage() !== 'zh-CN' && Number.isSafeInteger(n) && /^[A-Z]{3}$/.test(cur)) {
+    return formatNumber(prefix+text,{style:'currency',currency:cur,currencyDisplay:'code',minimumFractionDigits:digits,maximumFractionDigits:digits});
+  }
   const sym = cur === "CNY" ? "¥" : cur === "USD" ? "$" : cur === "JPY" ? "¥" : cur === "EUR" ? "€" : cur === "GBP" ? "£" : `${cur} `;
   return `${prefix}${sym}${text}${cur === "JPY" ? " JPY" : cur !== "CNY" ? ` ${cur}` : ""}`;
 }
@@ -107,7 +111,13 @@ function hktDateForms(timestampMs) {
   const ymd = `${year}-${month}-${day}`;
   return {
     ymd,
-    dateLabel: `${month}-${day} ${hour}:${minute}`,
+    get displayDate() {
+      return displayLanguage() === 'zh-CN' ? ymd : formatDateTime(ms,{timeZone:'Asia/Hong_Kong',dateStyle:'short'});
+    },
+    get dateLabel() {
+      return displayLanguage() === 'zh-CN' ? `${month}-${day} ${hour}:${minute}` :
+        formatDateTime(ms,{timeZone:'Asia/Hong_Kong',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    },
     forms: [ymd, `${year}/${month}/${day}`, `${year}${month}${day}`, `${year}-${month}`, `${month}-${day}`, `${month}/${day}`],
   };
 }
@@ -318,7 +328,6 @@ export function createUnifiedSearchController(deps) {
           if (!withinTimeRange(ts, range)) continue;
           const catName = cats[tx.category_id]?.name || t('search.uncategorized');
           const dirLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[tx.direction] || t('search.entry');
-          const amountStr = formatMoneySimple(tx.amount_minor, tx.currency);
           const date = hktDateForms(ts);
           const title = tx.merchant || tx.counterparty || catName || t('search.record',{direction:dirLabel});
           const moneyTerms = [
@@ -339,7 +348,7 @@ export function createUnifiedSearchController(deps) {
             domain: "finance",
             kind: "transaction",
             title,
-            subtitle: `${dirLabel} ${amountStr} · ${catName} · ${date.ymd || ""}`,
+            subtitle: `${dirLabel} ${formatMoneySimple(tx.amount_minor, tx.currency, true)} · ${catName} · ${date.displayDate || ""}`,
             snippet: [
               tx.counterparty && tx.counterparty !== title ? t('search.party',{name:tx.counterparty}) : "",
               tx.note ? t('search.note',{note:tx.note}) : "",
@@ -364,7 +373,6 @@ export function createUnifiedSearchController(deps) {
           const ts = Number(cand.occurred_at_ms || 0) || Date.parse(cand.created_at || "") || 0;
           if (!withinTimeRange(ts, range)) continue;
           const dirLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[cand.direction] || t('search.review');
-          const amountStr = cand.amount_minor > 0 ? formatMoneySimple(cand.amount_minor, cand.currency || "CNY") : t('home.review');
           const date = hktDateForms(ts);
           const title = cand.merchant || cand.counterparty || t('search.pending');
           const { score, matchTokens } = matchLocalFields([
@@ -378,7 +386,7 @@ export function createUnifiedSearchController(deps) {
             domain: "finance",
             kind: "candidate",
             title,
-            subtitle: `${t('search.review')} · ${dirLabel} ${amountStr} · ${date.ymd || ""}`,
+            subtitle: `${t('search.review')} · ${dirLabel} ${cand.amount_minor > 0 ? formatMoneySimple(cand.amount_minor, cand.currency || "CNY", true) : t('home.review')} · ${date.displayDate || ""}`,
             snippet: t('search.check'),
             timestamp_ms: ts,
             date_label: date.dateLabel,
@@ -417,7 +425,7 @@ export function createUnifiedSearchController(deps) {
           domain: "notification",
           kind: n.archived_at ? "archived" : "inbox",
           title: n.title || t('search.system'),
-          subtitle: `${cat} · ${n.archived_at ? t('search.archived') : n.read_at ? t('search.read') : t('search.unread')} · ${date.ymd || ""}`,
+          subtitle: `${cat} · ${n.archived_at ? t('search.archived') : n.read_at ? t('search.read') : t('search.unread')} · ${date.displayDate || ""}`,
           snippet: bodySnippet,
           timestamp_ms: ts,
           date_label: date.dateLabel,
@@ -504,7 +512,7 @@ export function createUnifiedSearchController(deps) {
           domain: "clipboard",
           kind: itemType,
           title: preview.slice(0, 72) || (itemType === "image" ? t('search.imageClip') : t('search.item')),
-          subtitle: `${typeLabel} · ${devLabel} · ${date.ymd || ""}`,
+          subtitle: `${typeLabel} · ${devLabel} · ${date.displayDate || ""}`,
           snippet: c.link_host || (c.is_favorite ? t('search.bookmarked') : ""),
           timestamp_ms: ts,
           date_label: date.dateLabel,
@@ -879,7 +887,8 @@ export function createUnifiedSearchController(deps) {
   async function fetchRemoteSearch(rawQuery, apiType, seq) {
     const acc = deps.getAccount?.();
     if (!acc || navigator.onLine === false) return [];
-    const cacheKey = `${acc.id}|${rawQuery.trim()}|${apiType}|${range}|${sort}`;
+    const locale = displayLanguage();
+    const cacheKey = `${acc.id}|${locale}|${rawQuery.trim()}|${apiType}|${range}|${sort}`;
     const cached = remoteCache.get(cacheKey);
     if (cached && (Date.now() - cached.at < CACHE_TTL_MS)) {
       lastMetrics.cacheHits += 1;
@@ -905,7 +914,7 @@ export function createUnifiedSearchController(deps) {
         controller: activeAbort,
         timeoutMs: 6000,
       });
-      if (seq !== searchSeq) return null;
+      if (seq !== searchSeq || displayLanguage() !== locale) return null;
       lastMetrics.remoteMs = Math.round(performance.now() - t0);
       const results = Array.isArray(payload?.results) ? payload.results : [];
       if (remoteCache.size >= MAX_CACHE_ENTRIES) {

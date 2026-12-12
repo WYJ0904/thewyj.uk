@@ -240,6 +240,7 @@ export function createApiClient({
           cache: "no-store",
           credentials: "same-origin",
           headers: { ...(authenticated ? accountSessionHeaders(owner) : {}),
+            ...(authenticated && path.startsWith("/api/search?") ? { "X-Aeris-Display-Language": displayLanguage() } : {}),
             ...(authenticated && (options.financeMoneyVersion === 2 || /^\/api\/(finance|notification)\//.test(path)) ? { 'X-Finance-Money-Version': '3' } : {}) },
           controller: options.controller,
         }, options.timeoutMs || API_GET_TIMEOUT_MS);

@@ -71,7 +71,8 @@ export async function handleTask35SearchRequest(context) {
       });
     }
     const params = parseSearchParams(url);
-    const result = await searchUserBusinessData(db, actor, params);
+    const locale = context.request.headers.get("X-Aeris-Display-Language");
+    const result = await searchUserBusinessData(db, actor, { ...params, locale });
     return jsonResponse(result, 200, requestId, {
       "Cache-Control": "no-store",
     });
