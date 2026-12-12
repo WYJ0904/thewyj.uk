@@ -79,7 +79,8 @@ function optionalAuthJoinMissing(error) {
 
 async function userWithRole(db, whereSql, values) {
   try {
-    return await first(db, `SELECT users.*, roles.role AS assigned_admin_role
+    return await first(db, `SELECT users.*, roles.role AS assigned_admin_role,
+        (SELECT value FROM task12_metadata WHERE key='task44:'||users.id) AS restriction_until
       FROM task12_users AS users
       LEFT JOIN task18_admin_roles AS roles ON roles.user_id = users.id
       WHERE ${whereSql}`, values);
@@ -272,6 +273,7 @@ export async function readTask12AuthContext(db, token) {
             sessions.token_digest, sessions.session_version AS session_generation,
             sessions.created_at AS session_created_at, sessions.last_seen_at,
             sessions.expires_at, sessions.revoked, users.*,
+            (SELECT value FROM task12_metadata WHERE key='task44:'||users.id) AS restriction_until,
             roles.role AS assigned_admin_role,
             sec.user_id AS task27_sec_user_id,
             sec.must_change_password AS task27_must_change_password
@@ -316,6 +318,7 @@ export async function resolveSessionState(db, token, options = {}) {
           sessions.token_digest, sessions.session_version AS session_generation,
           sessions.created_at AS session_created_at, sessions.last_seen_at,
           sessions.expires_at, sessions.revoked, users.*,
+          (SELECT value FROM task12_metadata WHERE key='task44:'||users.id) AS restriction_until,
           roles.role AS assigned_admin_role,
           sec.user_id AS task27_sec_user_id,
           sec.must_change_password AS task27_must_change_password
@@ -331,6 +334,7 @@ export async function resolveSessionState(db, token, options = {}) {
             sessions.token_digest, sessions.session_version AS session_generation,
             sessions.created_at AS session_created_at, sessions.last_seen_at,
             sessions.expires_at, sessions.revoked, users.*,
+            (SELECT value FROM task12_metadata WHERE key='task44:'||users.id) AS restriction_until,
             roles.role AS assigned_admin_role
           FROM task12_sessions AS sessions
           JOIN task12_users AS users ON users.id = sessions.user_id
@@ -341,7 +345,8 @@ export async function resolveSessionState(db, token, options = {}) {
         row = await first(db, `SELECT
             sessions.token_digest, sessions.session_version AS session_generation,
             sessions.created_at AS session_created_at, sessions.last_seen_at,
-            sessions.expires_at, sessions.revoked, users.*
+            sessions.expires_at, sessions.revoked, users.*,
+            (SELECT value FROM task12_metadata WHERE key='task44:'||users.id) AS restriction_until
           FROM task12_sessions AS sessions
           JOIN task12_users AS users ON users.id = sessions.user_id
           WHERE sessions.token_digest = ?1`, [digest]);
@@ -363,6 +368,11 @@ export async function resolveSessionState(db, token, options = {}) {
     if (row) await run(db, "DELETE FROM task12_sessions WHERE token_digest = ?1", [digest]);
     return { account: null, code, status };
   }
+  // A temporary block preserves the session for appeal, recovery and logout.
+  const until = Number(row.restriction_until);
+  if (until > now.getTime() && !options.allowRestricted) {
+    return { account: null, code: "account_temporarily_restricted", status: 403 };
+  }
   const task27Active = options.task27Enabled !== undefined ? Boolean(options.task27Enabled) : await hasTask27(db);
   if (task27Active) {
     const mustChange = row.task27_sec_user_id
@@ -378,7 +388,8 @@ export async function resolveSessionState(db, token, options = {}) {
       WHERE token_digest = ?1 AND revoked = 0`, [digest, isoNow(now), expiryFrom(now)]);
     touched = true;
   }
-  return { account: accountPayload(row), code: "", status: 200, touched };
+  const account = accountPayload(row);
+  return { account, code: "", status: 200, touched };
 }
 
 export async function resolveSession(db, token, options = {}) {

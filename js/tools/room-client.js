@@ -1,7 +1,7 @@
-import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice, saveRoomUpload, updateQueue } from "./room-store.js?release=20261212-aeris-owner-hotfix";
-import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?release=20261212-aeris-owner-hotfix";
+import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice, saveRoomUpload, updateQueue } from "./room-store.js?release=20261213-aeris-moderation44";
+import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?release=20261213-aeris-moderation44";
 
-const cryptoModule = () => import("./room-crypto.js?release=20261212-aeris-owner-hotfix");
+const cryptoModule = () => import("./room-crypto.js?release=20261213-aeris-moderation44");
 const protocol = "openpgp-v1";
 const routes = {
   create: "/api/temporary/room/create",

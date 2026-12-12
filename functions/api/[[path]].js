@@ -1,3 +1,4 @@
+import {handleModeration} from '../_lib/task44-api.mjs';
 import { apiError, featureFlags, jsonResponse } from "../_lib/cloudflare-foundation.mjs";
 import { handleTask11Request } from "../_lib/task11-api.mjs";
 import { handleTask12Request } from "../_lib/task12-api.mjs";
@@ -130,7 +131,8 @@ export async function onRequest(context) {
     ? SENSITIVE_ADMIN_ACTIONS[pathname]
     : null;
   const bodyRequest = sensitiveDescriptor ? context.request.clone() : null;
-  const response = await handleTask31Request(context)
+  const response = await handleModeration(context)
+    || await handleTask31Request(context)
     || await handleTask32Request(context)
     || await handleTask35SearchRequest(context)
     || await handleTask36ClipboardRequest(context)

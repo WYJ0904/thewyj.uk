@@ -1,0 +1,46 @@
+[
+  {
+    "operation": "tab 1 next rAF",
+    "ms": 23.90000000037253
+  },
+  {
+    "operation": "stepup through receipt",
+    "ms": 3920.599699999999
+  },
+  {
+    "operation": "stepup through receipt",
+    "ms": 3899.891200000002
+  },
+  {
+    "operation": "stepup through receipt",
+    "ms": 4258.819800000001
+  },
+  {
+    "operation": "stepup through receipt",
+    "ms": 4044.9717999999957
+  },
+  {
+    "operation": "tab 2 next rAF",
+    "ms": 12.599999999627471
+  },
+  {
+    "operation": "tab 0 next rAF",
+    "ms": 10.599999999627471
+  },
+  {
+    "operation": "stepup through receipt",
+    "ms": 4166.954000000005
+  },
+  {
+    "operation": "stepup through receipt",
+    "ms": 4754.7312999999995
+  },
+  {
+    "operation": "stepup through receipt",
+    "ms": 4704.419999999998
+  },
+  {
+    "operation": "tab 1 next rAF",
+    "ms": 8.900000000372529
+  }
+]
