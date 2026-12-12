@@ -96,3 +96,12 @@ Web 候选 v2026.12.12.7，叠加 #221 的 f4cfa2c8 与 #219 的 c349134f。104 
 [API 36 合并验收数据](attachments/android36.json)记录了原地升级、双向收发、受保护查看器、横屏和重新进入的结果。第一次[系统相册](attachments/android-photo-picker.png)打开时未找到可选择的合成图片，该步骤只证明能打开系统相册。普通文件多选和图片查看另有成功记录。
 
 在 e8efc2b1 上 [Core CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48947016146) 8 个适用作业通过。后续集成以实际候选为准。15:45 的[留存复查](attachments/preview-retention.json)核对十个合成房间前缀、D1 房间、成员、消息与文件，全部为零。
+
+## 组合候选与相册复测
+
+- [c622c2ae 的隔离 Pages](https://d1e316a6.thewyj-task38-rooms.pages.dev)使用本任务单独的 D1 与 R2，迁移覆盖 0056、0057、0058。保留原定时任务，留存 Worker 版本 `46b30a1f-8286-42e8-8e3e-bc3052c4830e`。第一次 Pages 上传在提交 Functions 后超时，核查没有新部署，按相同候选重新提交并核对实际资源。[34 次 API 与密文回读](attachments/combined-preview.json)和[真实 Chrome 访客双向收发](attachments/combined-browser.json)均已通过。Chrome 发送 PNG，房主使用自己的密钥读取并逐字节比对，房主回传合成二进制后也经浏览器保存并比对。两轮合成账户清理余量均为 0。
+- [组合版浏览器采样](attachments/combined-local.json)再次以 128 MiB 合成文件中断刷新，实际 18 次分片请求，去掉失败请求后 17 片。菜单到下一帧 7 ms，提交到加密提示 16.1 ms，加密、摘要及本机保存约 3.94 秒，恢复到消息可见约 23.28 秒，下载开始至解密提示约 7.29 秒，解密验证阶段约 3.80 秒。采样的 JS 已用堆峰值 18,818,080 B，外部 backing storage 峰值 99,271,324 B。两次测量环境负载有差异，不能外推为外网或真机性能。
+- [真实 Service Worker 和独立账户检查](attachments/office-and-cache.json)。从访客端上传新生成的 DOCX、XLSX、PDF、ZIP 及 [23,909,435 B H.264 视频](attachments/large-video.png)。打开前下载请求为零，五个原件下载逐字节相同。取消下载后实际退出再换账户，两个缓存没有 API 条目，房间本机库无上一个账户的记录。PWA 安装与回滚 26 项通过。Task30 标签目录在合入另外两个任务后仍能执行附件注销与 DS 注销回调测试。
+- Android 复验首次从相机目录选中 11,401 字节的 PNG 后，WebView 133 [将文件视为空](attachments/photo-picker-zero-size.png)。相同版本下系统普通文档可用。仅对房间内多选图片和视频改用 ACTION_OPEN_DOCUMENT，并把初始位置设为[系统图片目录](attachments/media36-gallery-root.png)，无需读取整库。未调整空文件限制。使用同一测试 PNG 从[相机相册](attachments/media36-gallery-selected.png)选择，成功[预览](attachments/media36-android-preview.png)并发送，Web 回读和原图一致。另验证 [Android WebView 本地 MP4 播放](attachments/media36-clip.png)和[房间关闭及退出](attachments/media36-checks.json)。图片选择修复后重新生成本地原签名候选。
+
+- 16:15 [合并版本留存回执](attachments/combined-retention.json)确认三个隔离测试房间在定时任务之后的 D1 房间、成员、消息、附件、待清理数和 R2 对象全部归零。测试包括已关闭、自然到期及已存储但未发布的密文。上述 Web、API、SQL 及留存代码与后续 Android 图片选择修正独立。修正后的最终 60 候选 [再次从 59 原地升级](attachments/upgrade-r2.json)，原证书、应用 ID、UID 及首次安装时间一致。仅使用仓库外原有签名材料，APK 未上传。

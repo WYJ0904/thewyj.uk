@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.view.View
 import android.view.ViewGroup
 import android.util.Log
@@ -166,18 +167,26 @@ fun ThewyjWebView(
                 view.syncPageActivity(currentActive.value)
                 scope.launch { if (currentActive.value) view.publishPaymentLedger(context, policy, paymentPublications) }
             },
-            onChooseFiles = { callback, params ->
+            onChooseFiles = { callback, params, room ->
                 pendingFileSelection.value?.onReceiveValue(null)
                 pendingFileSelection.value = callback
-                val intent = params.createIntent()
-                if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
-                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                    if (params.acceptTypes.size > 1) {
-                        intent.type = "*/*"
-                        intent.putExtra(Intent.EXTRA_MIME_TYPES, params.acceptTypes)
+                runCatching {
+                    val intent = params.createIntent()
+                    if (room && params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        if ("image/*" in params.acceptTypes && "video/*" in params.acceptTypes) {
+                            // WebView 133 can report a zero-byte File for a Photo Picker proxy URI.
+                            // Use the system document provider for both original images and video.
+                            intent.action = Intent.ACTION_OPEN_DOCUMENT
+                            intent.addCategory(Intent.CATEGORY_OPENABLE)
+                            intent.type = "*/*"
+                            intent.putExtra(Intent.EXTRA_MIME_TYPES, params.acceptTypes)
+                            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                                DocumentsContract.buildRootUri("com.android.providers.media.documents", "images_root"))
+                        }
                     }
-                }
-                runCatching { filePicker.launch(intent) }.onFailure {
+                    filePicker.launch(intent)
+                }.onFailure {
                     pendingFileSelection.value = null
                     callback.onReceiveValue(null)
                     errorCallback.value("无法打开文件选择器，请检查系统文件应用")
@@ -310,7 +319,7 @@ private fun createWebView(
     onVerifyPayment: (String) -> Unit,
     onOpenClipboard: () -> Unit,
     onPageReady: (WebView) -> Unit,
-    onChooseFiles: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
+    onChooseFiles: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams, Boolean) -> Boolean,
 ): WebView = WebView(context).apply {
     // WRAP_CONTENT lets Chromium compute a zero CSS viewport inside AndroidView.
     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -409,7 +418,7 @@ private fun createWebView(
                 callback.onReceiveValue(null)
                 return true
             }
-            return onChooseFiles(callback, params)
+            return onChooseFiles(callback, params, policy.isRoomPage(view.url.orEmpty()))
         }
     }
     webViewClient = object : WebViewClient() {

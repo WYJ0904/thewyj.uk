@@ -1,0 +1,25 @@
+{
+  "checkedAt": "2026-12-12T08:15:44.166Z",
+  "bucket": "aeris-task38-rooms",
+  "tableCounts": {
+    "rooms": 0,
+    "messages": 0,
+    "members": 0,
+    "files": 0,
+    "pending": 0
+  },
+  "prefixes": [
+    {
+      "room": "r38_6616ec71cab49540c0c5e4c305c1cf47",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_96a86b13567c5565de9a98dc3ffccfa3",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_ac2e7342b212f3bd7e65f680107d0ea2",
+      "objectCount": 0
+    }
+  ]
+}
