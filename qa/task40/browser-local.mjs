@@ -47,7 +47,7 @@ async function seed(db, password, pepper) {
 }
 
 // Fresh in-memory bindings only. Identical local API for both sets of static assets.
-export async function withLocalApp(run) {
+export async function withLocalApp(run, { compareBaseline = true } = {}) {
   const config = JSON.parse(await readFile(path.join(root, "wrangler.jsonc"), "utf8"));
   const mf = new Miniflare({
     modules: true, script: "export default { fetch() { return new Response('local'); } }",
@@ -115,8 +115,8 @@ export async function withLocalApp(run) {
       return origin;
     }
     const baseline = path.join(runDir, "baseline");
-    await readFile(path.join(baseline, "index.html"));
-    await run({ db, password, errors, planReceipt, before: await serve(baseline), after: await serve(root) });
+    if (compareBaseline) await readFile(path.join(baseline, "index.html"));
+    await run({ db, password, errors, planReceipt, before: compareBaseline ? await serve(baseline) : null, after: await serve(root) });
   } finally {
     for (const server of servers) {
       server.closeAllConnections();

@@ -10,7 +10,10 @@ import { ensureLearningSchema, issueQuestion, submitLearningEvent, readMastery, 
 import { ensureWrongReviewSchema, submitWrongReview, readWrongReviews } from './task26-wrong-review.mjs';
 import { judgeAnswer } from './task15-service.mjs';
 
+import { pk } from './task41-pk.mjs';
+
 const ROUTES=new Map([
+ ['POST /api/learning/pk','pk'],
  ['POST /api/learning/wrong-review','wrong_review'],['GET /api/learning/wrong-review','wrong_review'],
  ['POST /api/learning/legacy/events','legacy_recovery'],
  ['POST /api/learning/adaptive/next','adaptive_learning'],['POST /api/learning/events','adaptive_learning'],
@@ -86,6 +89,13 @@ export async function handleTask26Request(context){
   const auth=await resolveTask12Account(context,{touch:false});
   if(!auth.authenticated)return apiError(auth.code,'请使用有效账户登录',auth.status,id);
   const db=context.env.WYJ_DB,actor=await enrichAccountWithTask13(db,auth.account);
+  if(route==='pk'){
+   const input=await body(context.request);
+   const scope=input?.op==='join'?'join':input?.op==='sync'?'sync':'action';
+   const rate=await enforceD1RateLimit(context,{enabled:true,limit:scope==='join'?12:90,windowSeconds:60,scope:'task41:'+scope,subject:actor.id});
+   if(!rate.allowed)return apiError('pk_rate','操作过于频繁，请稍后重试',429,id);
+   return jsonResponse({ok:true,...await pk(context,actor,input)},200,id,{'Cache-Control':'private, no-store'});
+  }
   if(route==='admin'&&!actor.is_admin)reject('无管理员权限',403,'forbidden');
   if(!await ensureTask25Schema(db)||!await ensureLearningSchema(db))reject('自适应学习数据尚未就绪，普通测验仍可使用',503,'learning_schema_not_ready');
   const snapshot=await readFeatureSnapshot(db,actor.id);
