@@ -1,54 +1,54 @@
 {
   "text": {
     "times": {
-      "openShareBtnVisible": 64.09999999962747,
-      "openShareBtn": 1047.199999999255,
-      "openShareBtnFeedback": 2.5,
-      "shareViewerOutputVisible": 1326.5
+      "openShareBtnVisible": 66.29999999888241,
+      "openShareBtn": 960,
+      "openShareBtnFeedback": 2.399999998509884,
+      "shareViewerOutputVisible": 1258.199999999255
     },
     "requests": 8,
-    "bytes": 300606,
-    "firstPaint": 988
+    "bytes": 300680,
+    "firstPaint": 896
   },
   "copy": {
     "times": {
-      "openShareBtnVisible": 64.09999999962747,
-      "openShareBtn": 1047.199999999255,
-      "openShareBtnFeedback": 2.5,
-      "shareViewerOutputVisible": 1326.5,
-      "copy": 1696,
-      "copyFeedback": 1.699999999254942
+      "openShareBtnVisible": 66.29999999888241,
+      "openShareBtn": 960,
+      "openShareBtnFeedback": 2.399999998509884,
+      "shareViewerOutputVisible": 1258.199999999255,
+      "copy": 1623.5,
+      "copyFeedback": 1.199999999254942
     },
     "requests": 8,
-    "bytes": 300606,
-    "firstPaint": 988
+    "bytes": 300680,
+    "firstPaint": 896
   },
   "transfer": {
     "times": {
-      "transferSharePasswordInputVisible": 824,
-      "transferPasswordSubmitBtn": 1939.5,
-      "transferPasswordSubmitBtnFeedback": 2.099999999627471,
-      "transferShareFilesVisible": 2223.699999999255
+      "transferSharePasswordInputVisible": 222.7999999988824,
+      "transferPasswordSubmitBtn": 2002,
+      "transferPasswordSubmitBtnFeedback": 2.900000000372529,
+      "transferShareFilesVisible": 2263.2999999988824
     },
     "requests": 28,
-    "bytes": 688910,
-    "firstPaint": 520
+    "bytes": 688940,
+    "firstPaint": 544
   },
   "download": {
     "times": {
-      "transferSharePasswordInputVisible": 824,
-      "transferPasswordSubmitBtn": 1939.5,
-      "transferPasswordSubmitBtnFeedback": 2.099999999627471,
-      "transferShareFilesVisible": 2223.699999999255,
-      "BUTTON": 2373,
-      "BUTTONFeedback": 4.399999998509884,
-      "download": 3299.2999999988824,
-      "A": 3300.2999999988824,
-      "downloadFeedback": 4.200000001117587,
-      "AFeedback": 3.300000000745058
+      "transferSharePasswordInputVisible": 222.7999999988824,
+      "transferPasswordSubmitBtn": 2002,
+      "transferPasswordSubmitBtnFeedback": 2.900000000372529,
+      "transferShareFilesVisible": 2263.2999999988824,
+      "BUTTON": 2563.7999999988824,
+      "BUTTONFeedback": 4.800000000745058,
+      "download": 3500.9000000003725,
+      "A": 3501.9000000003725,
+      "downloadFeedback": 4.299999998882413,
+      "AFeedback": 3.299999998882413
     },
     "requests": 30,
-    "bytes": 689554,
-    "firstPaint": 520
+    "bytes": 689587,
+    "firstPaint": 544
   }
 }

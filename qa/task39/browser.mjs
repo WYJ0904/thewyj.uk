@@ -1,3 +1,4 @@
+import { sessionStorageKey } from '../../functions/_lib/task12-crypto.mjs';
 import { chromium } from 'playwright';
 import { Miniflare } from 'miniflare';
 import { readFile, readdir, writeFile, mkdir } from 'node:fs/promises';
@@ -34,14 +35,14 @@ try {
   const password='demo 密码', code='654321';
   const sample='<script>window.unsafe=true</script>\n'+'https://example.org/'+'long'.repeat(80)+'\n';
   await db.prepare(`INSERT INTO task12_users(id,username,username_normalized,password_hash,password_scheme,password_iterations,role,registered_at,created_at,updated_at)
-    VALUES('fixture','fixture','fixture','','reset_required',0,'user',?1,?1,?1)`).bind(now).run();
+    VALUES('task39-fixture','task39-fixture','task39-fixture','','reset_required',0,'user',?1,?1,?1)`).bind(now).run();
   const routes={};
   for(const type of ['text','qr','clipboard']){
     const id=crypto.randomUUID();
     routes[type]='/share/'+type+'/'+(type==='clipboard'?code:id);
     await db.prepare(`INSERT INTO task14_shares(id,owner_user_id,share_type,kind,content_text,password_hash,
       connection_code_digest,created_at,updated_at,expires_at,max_views,destroy_after_read,state)
-      VALUES(?1,'fixture',?2,?2,?3,?4,?5,?6,?6,?7,100,?8,'active')`).bind(id,type,
+      VALUES(?1,'task39-fixture',?2,?2,?3,?4,?5,?6,?6,?7,100,?8,'active')`).bind(id,type,
       type==='text'?sample.repeat(20):'Aeris · 测试内容',type==='text'?await hashTemporaryPassword(password,secret):'',
       type==='clipboard'?await connectionCodeDigest(code,secret):'',now,expiry,Number(type==='clipboard')).run();
   }
@@ -51,7 +52,7 @@ try {
   await bucket.put(objectKey,'file');
   await db.prepare(`INSERT INTO task14_shares(id,owner_user_id,share_type,kind,r2_object_key,file_name,mime_type,size_bytes,
     password_hash,created_at,updated_at,expires_at,max_downloads,state)
-    VALUES(?1,'fixture','file','file',?2,'temporary.txt','text/plain',4,?3,?4,?4,?5,3,'active')`)
+    VALUES(?1,'task39-fixture','file','file',?2,'temporary.txt','text/plain',4,?3,?4,?4,?5,3,'active')`)
     .bind(fileId,objectKey,await hashTemporaryPassword(password,secret),now,expiry).run();
   const guest_id='guest:'+crypto.randomUUID();
   async function api(path,body,method='POST',headers={}){
@@ -236,6 +237,32 @@ try {
     assert.ok(cached.count>0);
     assert.deepEqual(cached.private,[]);
     console.log('PASS controlled SW expired link and cache isolation',cached.count);
+    const token=crypto.randomUUID();
+    await db.prepare(`INSERT INTO task12_sessions(token_digest,user_id,session_version,created_at,last_seen_at,expires_at,client_kind)
+      VALUES(?1,'task39-fixture',1,?2,?2,?3,'browser')`).bind(await sessionStorageKey(token),now,expiry).run();
+    const session={'X-Session-Token':token};
+    const images=await readFile('assets/brand/favicon-64.png');
+    const active=Buffer.from('<script>window.unsafe=true</script>');
+    const {upload:batch}=await api(root,{file_count:2,total_bytes:images.length+active.length,minutes:60,max_downloads:4},'POST',session);
+    for(const [file_name,mime_type,data] of [['icon.png','image/png',images],['unsafe.html','text/html',active]]){
+      const {file:part}=await api(root+'/files',{session_id:batch.id,file_id:crypto.randomUUID(),relative_path:file_name,file_name,mime_type,size_bytes:data.length},'POST',session);
+      await api(root+'/'+batch.id+'/files/'+part.file_id+'/parts/1',data,'PUT',{...session,'X-Part-Sha256':createHash('sha256').update(data).digest('hex')});
+    }
+    const {share:batchShare}=await api(root+'/'+batch.id+'/complete',{},'POST',session);
+    await page.evaluate(value=>localStorage.setItem('wyjAccountSession',value),token);
+    const received=page.waitForRequest(req=>req.url().endsWith('/shares/'+batchShare.id));
+    await page.goto(base+'/transfer#share='+batchShare.id);
+    assert.ok((await received).headers()['x-session-token']===token);
+    await page.waitForSelector('[data-transfer-preview]');
+    assert.equal(await page.locator('[data-transfer-preview]').count(),1);
+    assert.equal(await page.locator('[data-transfer-download]').count(),2);
+    await page.click('[data-transfer-preview]');
+    await page.waitForFunction(()=>document.querySelector('#transferPreview img')?.naturalWidth>0);
+    assert.equal(await page.evaluate(()=>window.unsafe),undefined);
+    await shot('image');
+    await api('/api/transfer/shares/'+batchShare.id+'/revoke',{},'POST',session);
+    await page.evaluate(()=>localStorage.removeItem('wyjAccountSession'));
+    console.log('PASS authenticated recipient, PNG preview and HTML download only');
     // Actual layout, including scroll containers, short screens and both colour schemes.
 
 
