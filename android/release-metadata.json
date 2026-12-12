@@ -1,13 +1,13 @@
 {
   "applicationId": "uk.thewyj.app",
-  "versionName": "1.3.45",
-  "versionCode": 58,
+  "versionName": "1.3.46",
+  "versionCode": 59,
   "minimumVersionCode": 1,
-  "releaseDate": "2026-12-11",
-  "releaseBuild": "2026-12-11-aeris-task36-android-1.3.45",
-  "releaseNotes": "- 新增原生云剪贴板。主动读取系统剪贴板，分享文本、链接或图片时先预览再确认发送。\n- 与 Web 版同步历史、收藏和设备回执。密码字段采用统一的八字符下限。",
-  "apkFileName": "thewyj-android-1.3.45.apk",
-  "apkKey": "app/android/thewyj-android-1.3.45.apk",
-  "apkSha256": "3e130e0112164f110783b1e6984765dac754ced6a11d006a43f4025157c9e19c",
-  "apkSizeBytes": 48489128
+  "releaseDate": "2026-12-12",
+  "releaseBuild": "2026-12-12-aeris-task38-android-1.3.46",
+  "releaseNotes": "- 临时房间支持端到端加密、离线待发和重新联网后补收。\n- 房主启用截图与录屏保护时，Android 应用使用系统安全窗口。",
+  "apkFileName": "thewyj-android-1.3.46.apk",
+  "apkKey": "app/android/thewyj-android-1.3.46.apk",
+  "apkSha256": "5d2ce2cba7c09735bb0508fd8ff6591b65adea0922900575e8cf10a10b2caa5d",
+  "apkSizeBytes": 48505564
 }
