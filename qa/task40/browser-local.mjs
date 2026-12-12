@@ -116,7 +116,7 @@ export async function withLocalApp(run, { compareBaseline = true, requestEnv = (
     }
     const baseline = path.join(runDir, "baseline");
     if (compareBaseline) await readFile(path.join(baseline, "index.html"));
-    await run({ db, password, errors, planReceipt, before: compareBaseline ? await serve(baseline) : null, after: await serve(root) });
+    await run({ db, env, password, errors, planReceipt, before: compareBaseline ? await serve(baseline) : null, after: await serve(root) });
   } finally {
     for (const server of servers) {
       server.closeAllConnections();

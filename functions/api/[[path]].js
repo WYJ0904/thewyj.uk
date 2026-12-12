@@ -29,6 +29,7 @@ import { recordTelemetry } from '../_lib/task31-service.mjs';
 import { handleTask32Request } from '../_lib/task32-api.mjs';
 import { handleTask35SearchRequest } from "../_lib/task35-search-api.mjs";
 import { handleTask36ClipboardRequest } from "../_lib/task36-clipboard-api.mjs";
+import { handleWorkflows } from "../_lib/task42-api.mjs";
 import { handleDashboardRequest } from "../_lib/task37-dashboard.mjs";
 
 const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
@@ -133,6 +134,7 @@ export async function onRequest(context) {
     || await handleTask32Request(context)
     || await handleTask35SearchRequest(context)
     || await handleTask36ClipboardRequest(context)
+    || await handleWorkflows(context)
     || await handleDashboardRequest(context)
     || await handleDsNativeRequest(context)
     || await handleTask27EmailRequest(context,handleEmailRequest)

@@ -71,17 +71,12 @@ async function runSql(db, sql, values = []) {
 
 async function existingTables(db, names) {
   if (!db || !names.length) return new Set();
-  const placeholders = names.map((_, idx) => `?${idx + 1}`).join(', ');
-  try {
-    const rows = await all(
-      db,
-      `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${placeholders})`,
-      names,
-    );
-    return new Set(rows.map((row) => String(row.name)));
-  } catch {
-    return new Set();
-  }
+  // The combined privacy inventory exceeds D1's 100 bound parameters.
+  // A failed inventory must abort erasure, never stand in for an empty schema.
+  const rows = await all(db,
+    "SELECT name FROM sqlite_master WHERE type='table' AND name IN (SELECT value FROM json_each(?1))",
+    [JSON.stringify(names)]);
+  return new Set(rows.map(row => String(row.name)));
 }
 
 async function countWhere(db, tables, tableName, whereClause, values = []) {
@@ -395,6 +390,8 @@ async function gatherCategorySummary(db, userId, tables) {
     inboundThreadCount,
     deliveryCount,
     paymentOrderCount,
+    workflowCount,
+    templateCount,
     learningSyncCount,
     learningQuizCount,
     masteryCount,
@@ -458,6 +455,8 @@ async function gatherCategorySummary(db, userId, tables) {
     countWhere(db, tables, 'email_center_inbound_threads', 'matched_user_id = ?1', [userId]),
     countWhere(db, tables, 'email_center_deliveries', 'target_user_id = ?1', [userId]),
     countWhere(db, tables, 'task13_payment_orders', 'user_id = ?1', [userId]),
+    countWhere(db, tables, 'task42_flows', 'user_id = ?1', [userId]),
+    countWhere(db, tables, 'task42_templates', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task11_learning_sync_records', 'user_id = ?1 AND deleted = 0', [userId]),
     countWhere(db, tables, 'task15_quiz_sessions', 'user_id = ?1 AND expires_at > ?2', [userId, now]),
     countWhere(db, tables, 'task26_mastery_states', 'user_id = ?1', [userId]),
@@ -532,7 +531,8 @@ async function gatherCategorySummary(db, userId, tables) {
       quiz_sessions: learningQuizCount,
       mastery_states: masteryCount,
       wrong_review_states: wrongStateCount,
-      total_items: learningSyncCount + learningQuizCount + masteryCount + wrongStateCount,
+      automations: workflowCount, private_templates: templateCount,
+      total_items: workflowCount + templateCount + learningSyncCount + learningQuizCount + masteryCount + wrongStateCount,
     },
   };
 }
@@ -575,6 +575,8 @@ const ALL_MANAGED_TABLES = [
   'task15_tool_favorites',
   'task15_tool_recent_usage',
   'task15_saved_tool_configs',
+  'task42_flows',
+  'task42_templates',
   'task16_finance_devices',
   'task16_finance_user_versions',
   'task16_finance_categories',
@@ -1347,6 +1349,12 @@ function buildFinanceSanitizeAndBumpStatements(db, userId, now, nextVersion, txI
 }
 
 async function eraseFinanceCategory(db, userId, tables, reqId, nextGen, now) {
+  if (tables.has('task42_flows')) {
+    await db.batch([
+      db.prepare("UPDATE task42_flows SET active=0,grant_id='',updated_at=? WHERE user_id=? AND active>0 AND trigger_type!='inbox'").bind(now,userId),
+      db.prepare("DELETE FROM task42_runs WHERE flow IN (SELECT id FROM task42_flows WHERE user_id=?) AND source!='inbox'").bind(userId),
+    ]);
+  }
   const tombEntries = [];
   let deletedRows = 0;
 
@@ -1778,6 +1786,8 @@ async function eraseLearningCategory(db, userId, tables) {
     'task15_tool_favorites',
     'task15_tool_recent_usage',
     'task15_saved_tool_configs',
+    'task42_flows',
+    'task42_templates',
     'task11_learning_sync_records',
     'task11_learning_sync_heads',
     'task11_learning_sync_changes',
