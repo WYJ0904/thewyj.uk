@@ -6,6 +6,12 @@ export const t = (id, params) => translate(messages, id, params);
 
 const liveText = new WeakMap();
 export function setMessageText(element, id, params) {
+  if (!id) {
+    liveText.delete(element);
+    delete element.dataset.liveMsg;
+    element.textContent = '';
+    return;
+  }
   element.textContent = t(id,params?.());
   element.dataset.liveMsg = id;
   liveText.set(element, {text:element.firstChild,params});

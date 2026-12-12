@@ -136,4 +136,91 @@ export async function checkRecipients({browser,base,db,routes,password,sample,na
   assert.deepEqual(gaps,[]);
   assert.deepEqual(errors,[]);
   assert.equal(results.length,378);
+  await checkPolicies(browser,base,out);
+  await checkGuestRoutes(browser,base,out);
+}
+
+async function checkPolicies(browser,base,out) {
+  const page=await browser.newPage({locale:'en',serviceWorkers:'block',viewport:{width:320,height:850}});
+  page.setDefaultTimeout(8000);
+  const errors=[],writes=[],results=[];
+  page.on('pageerror',err=>errors.push(err.name));
+  page.on('request',request=>{if(request.method()!=='GET')writes.push(request.method())});
+  const languages=['zh-CN','en','ja'];
+  const names={
+    '/terms':['使用条款','Terms of use','利用規約'],
+    '/privacy':['隐私政策','Privacy policy','プライバシーポリシー'],
+    '/security-privacy':['安全与隐私','Security and privacy','セキュリティとプライバシー'],
+  };
+  for(const [path,labels] of Object.entries(names)){
+    for(const version of ['','2026-11-14-v1','2026-11-16-v1','2026-11-18-v1','unknown']){
+      const missing=version==='unknown';
+      const response=await page.goto(base+path+(version?'?version='+version:''));
+      assert.equal(response.status(),missing?404:200);
+      const select=page.locator('#policyLanguage select');
+      await select.waitFor();
+      const source=missing?null:await page.locator('article').innerHTML();
+      if(missing)assert.equal(await page.locator('article').count(),0);
+      for(const [index,lang] of languages.entries()){
+        await select.selectOption(lang);
+        assert.equal(await page.getAttribute('html','lang'),lang);
+        assert.equal(await page.locator('.policy-nav a[href="'+path+'"]').textContent(),labels[index]);
+        const title=missing?['政策版本不存在','Policy version not found','ポリシーのバージョンが見つかりません'][index]:labels[index];
+        assert.equal(await page.title(),title+' · Aeris');
+        if (missing)assert.equal(await page.textContent('h1'),title);
+        else {
+          assert.equal(await page.getAttribute('article','lang'),'zh-CN');
+          assert.equal(await page.locator('article').innerHTML(),source);
+          assert.equal(await page.locator('.policy-language-notice').isVisible(),index!==0);
+        }
+        const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+        assert.equal(await page.locator('.site-help-footer').evaluate(el=>getComputedStyle(el).textAlign),'center');
+        results.push({path,version,lang,status:response.status(),overflow});
+        if(path==='/privacy'&&lang==='en'&&(missing||!version))await page.screenshot({path:out+(missing?'/missing-en.png':'/privacy-en.png')});
+      }
+      if(missing){
+        await page.click('[data-msg="policy.current"]');
+        await page.waitForSelector('article[lang="zh-CN"]');
+        assert.equal(new URL(page.url()).search,'');
+      }
+    }
+  }
+  await writeFile(out+'/policies.json',JSON.stringify({results,writes,errors},null,2));
+  assert.deepEqual(errors,[]);
+  assert.deepEqual(writes,[]);
+  assert.deepEqual(results.filter(r=>r.overflow>0),[]);
+  await page.context().close();
+  console.log('PASS',results.length,'policy route/version/language combinations, no writes');
+}
+
+async function checkGuestRoutes(browser,base,out) {
+  const results=[];
+  const marker='ABCDEF0123456789';
+  for(const [lang,login,reset] of [['zh-CN','登录','重置密码'],['en','Sign in','Reset password'],['ja','ログイン','パスワードを再設定']]){
+    const page=await browser.newPage({locale:lang,serviceWorkers:'block',viewport:{width:360,height:800}});
+    page.setDefaultTimeout(15000);
+    const errors=[],requests=[];
+    page.on('pageerror',e=>errors.push(e.name));
+    page.on('request',r=>requests.push(r.url()));
+    try{
+      await page.goto(base+'/forgot-password');
+      await page.waitForSelector('#task27Recovery');
+      assert.equal(await page.textContent('#task27Recovery [data-forgot-password]'),reset);
+      results.push([lang,'forgot-password','open']);
+      await page.goto(base+'/qa45-unknown-route');
+      await page.waitForSelector('#loginSubmitBtn');
+      assert.equal(await page.textContent('#loginSubmitBtn'),login);
+      results.push([lang,'unknown',new URL(page.url()).pathname]);
+      await page.goto(base+'/share/pk/invite#pk='+marker);
+      await page.waitForSelector('#loginSubmitBtn');
+      assert.equal(await page.textContent('#loginSubmitBtn'),login);
+      assert.equal(await page.evaluate(()=>sessionStorage.getItem('pkInvite')),marker);
+      assert.equal(new URL(page.url()).hash,'');
+      assert.ok(!requests.some(url=>url.includes(marker)));
+      assert.deepEqual(errors,[]);
+      results.push([lang,'pk','preserved']);
+    }finally{await page.context().close()}
+  }
+  await writeFile(out+'/guests.json',JSON.stringify(results));
+  console.log('PASS',results.length,'direct recovery, unknown route and PK guest cases');
 }

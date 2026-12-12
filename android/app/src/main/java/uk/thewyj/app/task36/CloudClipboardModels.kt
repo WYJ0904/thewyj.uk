@@ -1,5 +1,8 @@
 package uk.thewyj.app.task36
 
+import android.content.res.Resources
+import uk.thewyj.app.R
+
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -100,6 +103,8 @@ data class ClipboardItemRecord(
     val receipts: List<ClipboardReceiptInfo> = emptyList(),
     val localOnly: Boolean = false,
     val localState: String = "",
+    val deliveredDeviceCount: Int? = null,
+    val copiedDeviceCount: Int? = null,
 ) {
     fun toCacheJson(): JSONObject = JSONObject()
         .put("id", id)
@@ -134,6 +139,8 @@ data class ClipboardItemRecord(
         .put("expires_at", expiresAt)
         .put("sync_status", syncStatus)
         .put("sync_label", syncLabel)
+        .putOpt("delivered_device_count", deliveredDeviceCount)
+        .putOpt("copied_device_count", copiedDeviceCount)
         .put("receipts", JSONArray().apply { receipts.forEach { put(it.toJson()) } })
 
     companion object {
@@ -177,6 +184,8 @@ data class ClipboardItemRecord(
                 syncStatus = obj.optString("sync_status", "synced_to_cloud"),
                 syncLabel = obj.optString("sync_label", "已同步至云端"),
                 receipts = receipts,
+                deliveredDeviceCount = obj.optInt("delivered_device_count", -1).takeIf { it >= 0 },
+                copiedDeviceCount = obj.optInt("copied_device_count", -1).takeIf { it >= 0 },
             )
         }
     }
@@ -270,12 +279,30 @@ data class PendingSharePayload(
 )
 
 object ClipboardDisplayFormatters {
-    fun statusBadge(item: ClipboardItemRecord): String = when {
-        item.localOnly && item.localState == "syncing" -> "正在同步"
-        item.localOnly && item.localState == "failed" -> "同步失败"
-        item.localOnly -> "等待上传"
-        item.syncLabel.isNotBlank() -> item.syncLabel
-        else -> "已同步至云端"
+    fun statusBadge(item: ClipboardItemRecord, resources: Resources): String = when {
+        item.localOnly && item.localState == "syncing" -> resources.getString(R.string.syncing)
+        item.localOnly && item.localState == "failed" -> resources.getString(R.string.sync_failed)
+        item.localOnly -> resources.getString(R.string.waiting_upload)
+        item.syncStatus == "recalled" -> resources.getString(R.string.clip_recalled)
+        item.syncStatus == "deleted" -> resources.getString(R.string.clip_deleted)
+        item.syncStatus == "expired" -> resources.getString(R.string.clip_expired)
+        item.syncStatus == "synced_to_cloud" -> resources.getString(R.string.clip_cloud)
+        item.syncStatus == "copied_on_target" && item.copiedDeviceCount != null ->
+            resources.getString(R.string.clip_copied, item.copiedDeviceCount)
+        item.syncStatus == "delivered_to_device" && item.deliveredDeviceCount != null ->
+            resources.getString(R.string.clip_delivered, item.deliveredDeviceCount)
+        else -> item.syncLabel.ifBlank { resources.getString(R.string.clip_cloud) }
+    }
+
+    fun reason(result: SensitiveDetectionResult, resources: Resources): String = when (result.reason) {
+        "system_sensitive" -> resources.getString(R.string.clip_reason_system)
+        "private_key" -> resources.getString(R.string.clip_reason_private)
+        "api_key" -> resources.getString(R.string.clip_reason_api)
+        "bearer_token" -> resources.getString(R.string.clip_reason_bearer)
+        "credential_pair" -> resources.getString(R.string.clip_reason_pair)
+        "recovery_code" -> resources.getString(R.string.clip_reason_recovery)
+        "otp_code" -> resources.getString(R.string.clip_reason_otp)
+        else -> result.label
     }
 
     fun formatBytes(bytes: Long): String = when {

@@ -72,6 +72,7 @@ import uk.thewyj.app.task36.ClipboardDevicePref
 import uk.thewyj.app.task36.ClipboardDisplayFormatters
 import uk.thewyj.app.task36.ClipboardItemRecord
 import uk.thewyj.app.task36.ClipboardQueuedOp
+import uk.thewyj.app.core.network.transferError
 import uk.thewyj.app.task36.CloudClipboardApiClient
 import uk.thewyj.app.task36.CloudClipboardLocalStore
 import uk.thewyj.app.task36.CloudClipboardPlatformBridge
@@ -94,6 +95,15 @@ fun CloudClipboardScreen(
 ) {
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
+    fun ApiCall.Failure.explanation(@androidx.annotation.StringRes network: Int = R.string.clip_connection_lost): String = when (code) {
+        "network_unavailable" -> resources.getString(network)
+        "invalid_server_response" -> resources.getString(R.string.clip_response)
+        "invalid_upload_init" -> resources.getString(R.string.clip_upload_init)
+        "missing_download_url" -> resources.getString(R.string.clip_download_url)
+        "invalid_download_origin" -> resources.getString(R.string.clip_bad_origin)
+        "authentication_required" -> resources.getString(R.string.clip_no_session)
+        else -> resources.transferError(code, message)
+    }
     val scope = rememberCoroutineScope()
     val api = remember(context, apiClient) { apiClient ?: CloudClipboardApiClient(context) }
     val localStore = remember { CloudClipboardLocalStore(context) }
@@ -219,9 +229,9 @@ fun CloudClipboardScreen(
                 }
                 is ApiCall.Failure -> {
                     statusText = if (listRes.code == "clipboard_device_disabled") {
-                        listRes.message
+                        listRes.explanation()
                     } else {
-                        resources.getString(R.string.clipboard_offline, listRes.message)
+                        resources.getString(R.string.clipboard_offline, listRes.explanation())
                     }
                     statusKind = "warning"
                 }
@@ -280,7 +290,7 @@ fun CloudClipboardScreen(
         if (text.isBlank()) return
         val detection = SensitiveClipboardDetector.detect(text, systemSensitive)
         if (detection.sensitive && !confirmedSensitive) {
-            onNotify(resources.getString(R.string.confirm_sensitive, detection.label))
+            onNotify(resources.getString(R.string.confirm_sensitive, ClipboardDisplayFormatters.reason(detection, resources)))
             return
         }
         scope.launch {
@@ -312,14 +322,14 @@ fun CloudClipboardScreen(
                             isSensitive = false,
                             confirmSensitive = false,
                             state = "queued",
-                            lastError = res.message,
+                            lastError = res.explanation(R.string.clip_connection),
                             createdAtIso = Instant.now().toString(),
                         )
                         queuedOps = withContext(Dispatchers.IO) { localStore.enqueueOp(account.id, queued) }
                         onDone()
                         onNotify(resources.getString(R.string.clip_queued))
                     } else {
-                        onNotify(res.message)
+                        onNotify(res.explanation())
                     }
                 }
             }
@@ -353,7 +363,7 @@ fun CloudClipboardScreen(
                     onNotify(statusText)
                 }
                 is ApiCall.Failure -> {
-                    statusText = res.message
+                    statusText = res.explanation(R.string.clip_image_upload)
                     statusKind = "warning"
                     onNotify(statusText)
                 }
@@ -501,7 +511,7 @@ fun CloudClipboardScreen(
                             } else {
                                 val shareDet = SensitiveClipboardDetector.detect(pendingShare.text)
                                 Text(
-                                    if (shareDet.sensitive && !activeShareSensitiveConfirm) resources.getString(R.string.sensitive_hidden, shareDet.label) else pendingShare.text,
+                                    if (shareDet.sensitive && !activeShareSensitiveConfirm) resources.getString(R.string.sensitive_hidden, ClipboardDisplayFormatters.reason(shareDet, resources)) else pendingShare.text,
                                     maxLines = 6,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -560,7 +570,7 @@ fun CloudClipboardScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(Modifier.padding(ThewyjSpacing.Md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(resources.getString(R.string.sensitive_paused, compDet.label), fontWeight = FontWeight.Medium)
+                                    Text(resources.getString(R.string.sensitive_paused, ClipboardDisplayFormatters.reason(compDet, resources)), fontWeight = FontWeight.Medium)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         OutlinedButton(onClick = { confirmSensitiveSend = true }) { Text(resources.getString(R.string.send_anyway)) }
                                         TextButton(onClick = { composerText = ""; composerSystemSensitive = false }) { Text(resources.getString(R.string.clear)) }
@@ -659,7 +669,7 @@ fun CloudClipboardScreen(
                 }
             } else {
                 items(combinedItems, key = { it.id }) { item ->
-                    val badge = ClipboardDisplayFormatters.statusBadge(item)
+                    val badge = ClipboardDisplayFormatters.statusBadge(item, resources)
                     val title = when {
                         item.isSensitive && revealedTextMap[item.id] == null -> resources.getString(R.string.masked_content)
                         item.itemType == "image" -> item.imageName.ifBlank { resources.getString(R.string.image_record) }
@@ -729,7 +739,7 @@ fun CloudClipboardScreen(
                         imageBitmapsCache[activeItem.attachmentFileId] = it
                     }
                 } else if (res is ApiCall.Failure) {
-                    onNotify(res.message)
+                    onNotify(res.explanation(R.string.clip_image_download))
                 }
             }
         }
@@ -753,7 +763,7 @@ fun CloudClipboardScreen(
                             scope.launch {
                                 val res = withContext(Dispatchers.IO) { api.getItemDetail(activeItem.id, reveal = true) }
                                 if (res is ApiCall.Success) revealedTextMap[activeItem.id] = res.value
-                                else if (res is ApiCall.Failure) onNotify(res.message)
+                                else if (res is ApiCall.Failure) onNotify(res.explanation())
                             }
                         }) { Text(resources.getString(R.string.reveal_sensitive)) }
                     } else if (activeItem.itemType == "image") {
@@ -776,7 +786,7 @@ fun CloudClipboardScreen(
                     }
                     HorizontalDivider()
                     Text(resources.getString(R.string.source_device, activeItem.sourceDeviceLabel, activeItem.sourcePlatform), style = MaterialTheme.typography.bodySmall)
-                    Text(resources.getString(R.string.sync_state, ClipboardDisplayFormatters.statusBadge(activeItem)), style = MaterialTheme.typography.bodySmall)
+                    Text(resources.getString(R.string.sync_state, ClipboardDisplayFormatters.statusBadge(activeItem, resources)), style = MaterialTheme.typography.bodySmall)
                     if (activeItem.receipts.isNotEmpty()) {
                         Text(
                             resources.getString(R.string.receipts) + "${activeItem.receipts.joinToString("；") { "${it.deviceLabel}(${if (it.copiedAt.isNotBlank()) resources.getString(R.string.copied) else resources.getString(R.string.received)})" }}",
@@ -847,7 +857,7 @@ fun CloudClipboardScreen(
                                     detailItem = null
                                     onNotify(resources.getString(R.string.recalled))
                                 } else if (res is ApiCall.Failure) {
-                                    onNotify(res.message)
+                                    onNotify(res.explanation())
                                 }
                             }
                         }) { Text(resources.getString(R.string.recall)) }
@@ -866,7 +876,7 @@ fun CloudClipboardScreen(
                                 detailItem = null
                                 onNotify(resources.getString(R.string.item_deleted))
                             } else if (res is ApiCall.Failure) {
-                                onNotify(res.message)
+                                onNotify(res.explanation())
                             }
                         }
                     }) { Text(resources.getString(R.string.delete)) }
@@ -931,7 +941,7 @@ fun CloudClipboardScreen(
                             serverItems = serverItems.filter { it.isFavorite }
                             onNotify(resources.getString(R.string.cleared, res.value))
                         } else if (res is ApiCall.Failure) {
-                            onNotify(res.message)
+                            onNotify(res.explanation())
                         }
                     }
                 }) { Text(resources.getString(R.string.confirm_clear)) }

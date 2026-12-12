@@ -521,3 +521,17 @@ test('text statistics and JSON labels change without changing transformations',a
     assert.equal(runTextOperation('json-minify','[ 1, "原文" ]'),'[1,"原文"]');
   }
 });
+
+test('native clipboard and transfer errors resolve the same code in all three resources',()=>{
+  const kotlin=readFileSync('android/app/src/main/java/uk/thewyj/app/core/network/TransferMessages.kt','utf8');
+  const entries=Object.entries(messages).filter(([key])=>/^error\.(transfer_|clipboard_)/.test(key));
+  assert.ok(entries.length>0);
+  for(const [index,dir] of ['values','values-en','values-ja'].entries()){
+    const xml=readFileSync('android/app/src/main/res/'+dir+'/strings.xml','utf8');
+    for(const [key,values] of entries){
+      const code=key.slice(6);
+      assert.ok(kotlin.includes('"'+code+'" -> getString(R.string.service_'+code+')'),code);
+      assert.ok(xml.includes('<string name="service_'+code+'">'+values[index]+'</string>'),key+' '+dir);
+    }
+  }
+});

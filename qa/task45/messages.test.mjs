@@ -63,7 +63,13 @@ test('legal originals and versions stay accessible',async()=>{
     assert.ok(current.includes('<article lang="zh-CN">'));
     assert.ok(current.includes('policy.chinese'));
     assert.ok((await page('?version=2026-11-14-v1').text()).includes('policy.draft'));
-    assert.equal(page('?version=unknown').status,404);
+    assert.ok(current.includes('id="policyLanguage"'));
+    const missing=page('?version=unknown');
+    assert.equal(missing.status,404);
+    const html=await missing.text();
+    assert.match(html,/data-msg="policy.missing"/);
+    assert.match(html,/data-msg="policy.current"/);
+    assert.doesNotMatch(html,/<article|<form|data-msg="policy.active"/);
   }
 });
 

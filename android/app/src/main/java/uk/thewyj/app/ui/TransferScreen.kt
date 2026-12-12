@@ -85,7 +85,8 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val queueStore = remember(context, account.id) { TransferQueueStore.inDirectory(context.filesDir, account.id) }
     val configStore = remember(context, account.id) { TransferConfigStore.inDirectory(context.filesDir, account.id) }
-    val api = remember(context) { TransferApiClient(context) }
+    val currentResources = androidx.compose.runtime.rememberUpdatedState(resources)
+    val api = remember(context) { TransferApiClient(context) { currentResources.value } }
     val cleanupStore = remember(account.id) { TransferCleanupStore.inDirectory(context.filesDir, account.id) }
     var queue by remember(account.id) { mutableStateOf<List<QueuedTransfer>>(emptyList()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -112,7 +113,7 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
     val shares = ownerState.snapshot?.shares.orEmpty()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    val quota = ownerState.snapshot?.usage?.label ?: if (ownerState.failed) resources.getString(R.string.quota_error) else resources.getString(R.string.quota_loading)
+    val quota = ownerState.snapshot?.usage?.label(resources) ?: if (ownerState.failed) resources.getString(R.string.quota_error) else resources.getString(R.string.quota_loading)
     var minutes by remember(account.id) { mutableIntStateOf(1440) }
     var maxDownloads by remember(account.id) { mutableIntStateOf(5) }
     var oneTime by remember(account.id) { mutableStateOf(false) }
@@ -250,7 +251,9 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                     TransferUploadWorker.enqueue(context)
                     message = resources.getString(R.string.retry_upload)
                 } else {
-                    message = error.message ?: resources.getString(R.string.share_error)
+                    message = if (error is TransferApiException && error.code == "transfer_completion_identity_mismatch")
+                        resources.getString(R.string.transfer_receipt_error)
+                    else error.message ?: resources.getString(R.string.share_error)
                 }
             }
             busy = false
@@ -275,8 +278,8 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                     }
                 }
             }
-            if (ownerState.message.isNotBlank()) {
-                item { Text(ownerState.message, color = if (ownerState.failed) MaterialTheme.colorScheme.error
+            if (ownerState.notice != null) {
+                item { Text(ownerState.message(resources), color = if (ownerState.failed) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.primary) }
             }
             item {
@@ -414,7 +417,7 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                                     Column(Modifier.weight(1f)) {
                                         Text(resources.getString(R.string.share_total, share.fileCount, formatBytes(share.totalBytes)))
                                         Text(resources.getString(R.string.download_count, share.downloadCount, share.maxDownloads), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        ownerState.errors[share.id]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                                        ownerState.errors[share.id]?.let { Text(ownerState.revokeError(resources, it), color = MaterialTheme.colorScheme.error) }
                                     }
                                     Spacer(Modifier.width(12.dp))
                                     OutlinedButton(

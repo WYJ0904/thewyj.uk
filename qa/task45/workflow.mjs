@@ -14,6 +14,29 @@ await withLocalApp(async({after,password,errors})=>{
     await p.fill('#secretInput',password);
     await p.click('#loginSubmitBtn');
     await p.locator('#dashboardGreeting').filter({hasText:'t40learner'}).waitFor();
+    const actions=[];
+    p.on('request',r=>{
+      if(new URL(r.url()).pathname==='/api/workflows' && r.method()==='POST')actions.push(r.postDataJSON().op);
+    });
+    const template='task45-local-template';
+    for(const [lang,title] of [['en','Import private template'],['ja','非公開テンプレートを読み込む'],['zh-CN','导入私人模板']]){
+      if((await p.getAttribute('html','lang'))!==lang){
+        const saved=p.waitForResponse(r=>r.url()===after+'/api/account/display-language'&&r.request().method()==='POST');
+        await p.selectOption('#sidebarLanguage select',lang);
+        assert.equal((await saved).status(),200);
+      }
+      await p.goto(after+'/tools/workflows#template='+template);
+      await p.waitForSelector('dialog[open] #waCode');
+      assert.equal(await p.textContent('#waTitle'),title);
+      assert.equal(await p.inputValue('#waCode'),template);
+      await p.click('dialog[open] [data-wa="close"]');
+      await p.waitForSelector('#waCode',{state:'hidden'});
+      await p.goto(after+'/tools');
+      await p.waitForSelector('#toolCatalog');
+    }
+    assert.ok(actions.includes('list'));
+    assert.deepEqual(actions.filter(op=>op!=='list'),[]);
+    console.log('PASS private template entry and cancel in three languages without granting or importing');
     await p.goto(after+'/tools/workflows');
     await p.click('[data-workflow-template="text-clean"]');
     const name='原文 <b>Name</b>';

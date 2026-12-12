@@ -6960,10 +6960,10 @@ function releaseTrialImageOutput() {
   if (download) download.removeAttribute("href");
 }
 
-function setTrialMessage(id, message = "", status = "") {
+function setTrialMessage(id, key, status = "", params) {
   const node = $(id);
   if (!node) return;
-  node.textContent = message;
+  setMessageText(node, key, params);
   node.classList.remove("is-error", "is-success");
   if (status) node.classList.add(`is-${status}`);
 }
@@ -7042,7 +7042,7 @@ function submitTrialQuizAnswer(event) {
   if (!quiz || !item || quiz.answered) return;
   const answer = $("trialQuizAnswer").value.trim();
   if (!answer) {
-    setTrialMessage("trialQuizMessage", t('trial.required'), "error");
+    setTrialMessage("trialQuizMessage", 'trial.required', "error");
     $("trialQuizAnswer").focus({ preventScroll: true });
     return;
   }
@@ -7056,8 +7056,9 @@ function submitTrialQuizAnswer(event) {
   $("trialQuizSubmitBtn").disabled = true;
   setTrialMessage(
     "trialQuizMessage",
-    correct ? t('trial.correct') : t('trial.solution',{answer:item.answers.join(' / ')}),
-    correct ? "success" : "error",
+    correct ? 'trial.correct' : 'trial.solution',
+    correct ? 'success' : 'error',
+    () => ({answer:item.answers.join(' / ')}),
   );
   $("trialQuizNextBtn").textContent = quiz.index + 1 >= quiz.questions.length ? t('trial.result') : t('trial.next');
   $("trialQuizNextBtn").classList.remove("hidden");
@@ -7112,18 +7113,23 @@ function processTrialJson(format) {
   const raw = $("trialJsonInput").value;
   resetTrialJsonResult();
   try {
-    if (!raw.trim()) throw new Error(t('trial.jsonRequired'));
-    if (raw.trim().length > TRIAL_MAX_TEXT_CHARS) throw new Error(t('trial.jsonLimit'));
+    const length = raw.trim().length;
+    if (!length || length > TRIAL_MAX_TEXT_CHARS) {
+      $('trialJsonInput').setAttribute('aria-invalid','true');
+      const reason = length ? 'trial.jsonLimit' : 'trial.jsonRequired';
+      setTrialMessage('trialJsonMessage','trial.invalid','error',()=>({detail:t(reason)}));
+      return;
+    }
     const parsed = JSON.parse(raw);
     if (format) {
       showJsonResult($("trialJsonOutput"), JSON.stringify(parsed, null, 2));
       $("trialJsonOutput").classList.remove("hidden");
       $("trialJsonCopy").hidden = false;
     }
-    setTrialMessage("trialJsonMessage", format ? t('trial.formatted') : t('trial.valid'), "success");
+    setTrialMessage("trialJsonMessage", format ? 'trial.formatted' : 'trial.valid', "success");
   } catch (error) {
     $("trialJsonInput").setAttribute("aria-invalid", "true");
-    setTrialMessage("trialJsonMessage", t('trial.invalid') + jsonDiagnostic(raw, error), "error");
+    setTrialMessage('trialJsonMessage','trial.invalid','error',()=>({detail:jsonDiagnostic(raw,error)}));
   }
 }
 
@@ -7141,7 +7147,7 @@ function bindTrialJson() {
     const pasted = event.clipboardData?.getData("text/plain");
     if (pasted && input.value.length - (input.selectionEnd - input.selectionStart) + pasted.length > TRIAL_MAX_TEXT_CHARS) {
       event.preventDefault();
-      setTrialMessage("trialJsonMessage", t('trial.pasteLimit'), "error");
+      setTrialMessage("trialJsonMessage", 'trial.pasteLimit', "error");
     }
   });
   input.addEventListener("input", () => { forget(); resetTrialJsonResult(); });
@@ -7154,7 +7160,7 @@ function bindTrialJson() {
     resetTrialJsonResult();
     undo.hidden = false;
     expiry = setTimeout(forget, 10000);
-    setTrialMessage("trialJsonMessage", t('trial.cleared'));
+    setTrialMessage("trialJsonMessage", 'trial.cleared');
     input.focus({ preventScroll: true });
   });
   undo.addEventListener("click", () => {
@@ -7163,14 +7169,14 @@ function bindTrialJson() {
     input.focus({ preventScroll: true });
     input.setSelectionRange(saved.start, saved.end);
     forget();
-    setTrialMessage("trialJsonMessage", t('trial.restored'), "success");
+    setTrialMessage("trialJsonMessage", 'trial.restored', "success");
   });
   $("trialJsonCopy").addEventListener("click", async () => {
     const result = $("trialJsonOutput").textContent;
     if (!result) return;
     const copied = await writeClipboardText(result);
     if (result === $("trialJsonOutput").textContent) {
-      setTrialMessage("trialJsonMessage", copied ? t('trial.copied') : t('trial.failed'), copied ? "success" : "error");
+      setTrialMessage("trialJsonMessage", copied ? 'trial.copied' : 'trial.failed', copied ? "success" : "error");
     }
   });
 }
@@ -7224,15 +7230,15 @@ async function processTrialImage() {
   releaseTrialImageOutput();
   setTrialMessage("trialImageMessage");
   if (!file) {
-    setTrialMessage("trialImageMessage", t('trial.pickFirst'), "error");
+    setTrialMessage("trialImageMessage", 'trial.pickFirst', "error");
     return;
   }
   if (!allowedTypes.has(file.type)) {
-    setTrialMessage("trialImageMessage", t('trial.types'), "error");
+    setTrialMessage("trialImageMessage", 'trial.types', "error");
     return;
   }
   if (file.size > TRIAL_MAX_IMAGE_BYTES) {
-    setTrialMessage("trialImageMessage", t('trial.large'), "error");
+    setTrialMessage("trialImageMessage", 'trial.large', "error");
     return;
   }
   button.disabled = true;
@@ -7262,12 +7268,14 @@ async function processTrialImage() {
     $("trialImagePreview").src = trialImageObjectUrl;
     $("trialImageDownload").href = trialImageObjectUrl;
     $("trialImageDownload").download = trialImageFileName(file.name, blob.type);
-    $("trialImageDetails").textContent = t('journey.image',{a:decoded.width,b:decoded.height,c:formatTrialBytes(file.size),d:formatTrialBytes(blob.size),e:blob.type.replace("image/", "").toUpperCase()});
+    const imageDetails = {a:decoded.width,b:decoded.height,c:formatTrialBytes(file.size),d:formatTrialBytes(blob.size),e:blob.type.replace('image/', '').toUpperCase()};
+    setMessageText($('trialImageDetails'), 'journey.image', () => imageDetails);
     $("trialImageResult").classList.remove("hidden");
     const larger = trialState.imageMode === "compress" && blob.size >= file.size;
-    setTrialMessage("trialImageMessage", larger ? t('trial.notSmaller') : t('trial.completed'), larger ? "" : "success");
+    setTrialMessage("trialImageMessage", larger ? 'trial.notSmaller' : 'trial.completed', larger ? "" : "success");
   } catch (error) {
-    setTrialMessage("trialImageMessage", error.message, "error");
+    setTrialMessage("trialImageMessage", null, "error");
+    $("trialImageMessage").textContent = error.message;
   } finally {
     decoded?.close?.();
     button.disabled = false;
@@ -11886,10 +11894,6 @@ document.addEventListener('aeris-language-change', () => {
   if (quiz) {
     $('trialQuizScore').textContent = t('trial.score', {count:quiz.correct});
     $('trialQuizInstruction').textContent = t(quiz.language === 'japanese' ? 'trial.japanese' : 'trial.english');
-    if (quiz.answered) {
-      $('trialQuizMessage').textContent = quiz.lastCorrect ? t('trial.correct') :
-        t('trial.solution',{answer:quiz.questions[quiz.index].answers.join(' / ')});
-    }
     $('trialQuizNextBtn').textContent = t(quiz.index + 1 >= quiz.questions.length ? 'trial.result' : 'trial.next');
   }
   if (!$('trialPage').classList.contains('hidden')) updateTrialTextStats();

@@ -75,6 +75,61 @@ try{
       cold.push(row);
     }finally{await context.close();}
   }
+  const dynamic=[];
+  for (const version of ['old','current','current','old','old','current']) {
+    mode=version;
+    const context=await browser.newContext({locale:'zh-CN',viewport:{width:390,height:844},serviceWorkers:'block'});
+    const page=await context.newPage();
+    page.on('pageerror',err=>failed.push(err.message));
+    try {
+      await page.goto(origin+'/trial');
+      await page.click('[data-trial-tool="json"]');
+      await page.waitForSelector('#trialJsonInput');
+      for(const lang of version==='old'?['zh-CN']:['zh-CN','en','ja']) {
+        if(version==='current')await page.evaluate(language=>{
+          const control=document.querySelector('select.display-language');
+          control.value=language;
+          control.dispatchEvent(new Event('change',{bubbles:true}));
+        },lang);
+        const long='["'+'日本語 test '.repeat(1600)+'",\n]';
+        await page.fill('#trialJsonInput',long);
+        const sample=await page.evaluate(async()=>{
+          const input=document.getElementById('trialJsonInput');
+          const check=document.getElementById('trialJsonValidateBtn');
+          const message=document.getElementById('trialJsonMessage');
+          const before=input.value;
+          await new Promise(requestAnimationFrame);
+          const start=performance.now();
+          check.click();
+          const syncMs=performance.now()-start;
+          const text=message.textContent;
+          const error=input.getAttribute('aria-invalid');
+          const layout=message.getBoundingClientRect();
+          await new Promise(requestAnimationFrame);
+          return {syncMs,nextFrameMs:performance.now()-start,text,error,retained:input.value===before,
+            chars:before.length,linesHeight:layout.height,overflow:Math.max(0,document.documentElement.scrollWidth-document.documentElement.clientWidth)};
+        });
+        assert.equal(sample.retained,true);
+        assert.equal(sample.error,'true');
+        assert.equal(sample.overflow,0);
+        assert.ok(sample.text.startsWith({'zh-CN':'JSON 无效',en:'Invalid JSON',ja:'無効な JSON'}[lang]),lang);
+        if(version==='current'){
+          const next=({'zh-CN':'en',en:'ja',ja:'zh-CN'})[lang];
+          const state=await page.evaluate(language=>{
+            const control=document.querySelector('select.display-language');
+            control.value=language;
+            const start=performance.now();
+            control.dispatchEvent(new Event('change',{bubbles:true}));
+            return {changeMs:performance.now()-start,message:document.getElementById('trialJsonMessage').textContent};
+          },next);
+          sample.changeMs=state.changeMs;
+          assert.ok(state.message.startsWith({'zh-CN':'JSON 无效',en:'Invalid JSON',ja:'無効な JSON'}[next]));
+          assert.equal(await page.inputValue('#trialJsonInput'),long);
+        }
+        dynamic.push({version,lang,...sample});
+      }
+    }finally{await context.close();}
+  }
   mode='old';
   const ctx=await browser.newContext({locale:'zh-CN',viewport:{width:390,height:844}});
   const p=await ctx.newPage();
@@ -121,7 +176,7 @@ try{
   }
   assert.deepEqual(failed,[]);
   await mkdir('.wrangler/task45',{recursive:true});
-  await writeFile('.wrangler/task45/pwa.json',JSON.stringify({base,previous,candidate:ASSET_RELEASE,brokenInstall:'redundant',cold,results},null,2));
+  await writeFile('.wrangler/task45/pwa.json',JSON.stringify({base,previous,candidate:ASSET_RELEASE,brokenInstall:'redundant',cold,dynamic,results},null,2));
   console.log(results);
 }finally{
   await browser?.close();

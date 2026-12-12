@@ -1,5 +1,7 @@
 package uk.thewyj.app.task22
 
+import uk.thewyj.app.R
+import uk.thewyj.app.core.network.transferError
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
@@ -15,7 +17,7 @@ class TransferApiException(message: String, val status: Int, val code: String) :
 /** Raised when the user pauses an upload while a part is in flight. */
 class TransferUploadPausedException : Exception("上传已暂停")
 
-class TransferApiClient(context: Context) {
+class TransferApiClient(context: Context, private val resources: () -> android.content.res.Resources = { context.applicationContext.resources }) {
     private val credentialStore = SecureCredentialStore(context.applicationContext)
     private val deviceIdentity = DeviceIdentityStore(context.applicationContext)
     private val baseUrl = BuildConfig.THEWYJ_BASE_URL.trimEnd('/')
@@ -44,7 +46,7 @@ class TransferApiClient(context: Context) {
         }.getOrDefault("")
         val code = runCatching { JSONObject(body).optString("code", "transfer_failed") }.getOrDefault("transfer_failed")
         val message = runCatching { JSONObject(body).optString("error", fallback) }.getOrDefault(fallback)
-        return TransferApiException(message, connection.responseCode, code)
+        return TransferApiException(resources().transferError(code, message), connection.responseCode, code)
     }
 
     private fun executeJson(connection: HttpURLConnection, body: JSONObject?): JSONObject {
@@ -60,7 +62,9 @@ class TransferApiClient(context: Context) {
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "{}"
             val payload = JSONObject(text)
             if (status !in 200..299) {
-                throw TransferApiException(payload.optString("error", "请求失败"), status, payload.optString("code", "transfer_failed"))
+                val code = payload.optString("code", "transfer_failed")
+                val original = payload.optString("error", resources().getString(R.string.transfer_request_error))
+                throw TransferApiException(resources().transferError(code, original), status, code)
             }
             payload
         } finally {
@@ -69,7 +73,7 @@ class TransferApiClient(context: Context) {
     }
 
     private fun withAuth(block: (String) -> JSONObject): JSONObject {
-        val (token, _) = credentials() ?: throw TransferApiException("登录会话需要恢复", 401, "authentication_required")
+        val (token, _) = credentials() ?: throw TransferApiException(resources().getString(R.string.upload_session), 401, "authentication_required")
         return block(token)
     }
 
@@ -123,7 +127,7 @@ class TransferApiClient(context: Context) {
         onProgress: (Long) -> Unit,
         shouldStop: (() -> Boolean)? = null,
     ) {
-        val (token, _) = credentials() ?: throw TransferApiException("登录会话需要恢复", 401, "authentication_required")
+        val (token, _) = credentials() ?: throw TransferApiException(resources().getString(R.string.upload_session), 401, "authentication_required")
         val connection = open(
             "/api/transfer/uploads/$sessionId/files/$fileId/parts/$partNumber",
             "PUT",
@@ -137,7 +141,7 @@ class TransferApiClient(context: Context) {
                 readExactly(input, partLength, output, onProgress, shouldStop)
             }
             val status = connection.responseCode
-            if (status !in 200..299) throw readError(connection, "分片上传失败")
+            if (status !in 200..299) throw readError(connection, resources().getString(R.string.transfer_part_error))
         } finally {
             // Aborts the request early when shouldStop cancelled the body.
             connection.disconnect()
@@ -193,12 +197,12 @@ class TransferApiClient(context: Context) {
     }
 
     fun shareMetadata(shareId: String, password: String): JSONObject {
-        val (token, _) = credentials() ?: throw TransferApiException("登录会话需要恢复", 401, "authentication_required")
+        val (token, _) = credentials() ?: throw TransferApiException(resources().getString(R.string.upload_session), 401, "authentication_required")
         return executeJson(open("/api/transfer/shares/$shareId?password=$password", "GET", token), null)
     }
 
     fun capabilities(): JSONObject {
-        val (token, _) = credentials() ?: throw TransferApiException("登录会话需要恢复", 401, "authentication_required")
+        val (token, _) = credentials() ?: throw TransferApiException(resources().getString(R.string.upload_session), 401, "authentication_required")
         return executeJson(open("/api/transfer/capabilities", "GET", token), null)
     }
 
