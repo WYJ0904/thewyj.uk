@@ -1,6 +1,6 @@
-import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-launcher-plus-r4";
-import { fetchWithTimeout } from "./api.js?release=20261212-aeris-launcher-plus-r4";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-launcher-plus-r4";
+import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-launcher-plus-r5";
+import { fetchWithTimeout } from "./api.js?release=20261212-aeris-launcher-plus-r5";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-launcher-plus-r5";
 
 const STATUS_META = Object.freeze({
   operational: { label: "运行正常", tone: "success" },
@@ -11,7 +11,7 @@ const STATUS_META = Object.freeze({
 });
 
 function badgeHtml(status) {
-  const meta = STATUS_META[status] || { label: String(status || "未知"), tone: "neutral" };
+  const meta = Object.hasOwn(STATUS_META, status) ? STATUS_META[status] : { label: "状态未知", tone: "neutral" };
   return `<span class="status-badge" data-tone="${escapeHtml(meta.tone)}">${escapeHtml(meta.label)}</span>`;
 }
 
@@ -143,7 +143,7 @@ export function createPublicStatusController({
     if (!root) return;
     root.setAttribute("aria-busy", "false");
     const overall = data.overall_status || "unknown";
-    const bannerTitle = !STATUS_META[overall] ? "暂时无法确认服务状态" : overall === "operational"
+    const bannerTitle = !["operational", "degraded", "outage"].includes(overall) ? "暂时无法确认服务状态" : overall === "operational"
       ? "Aeris 云端与同步核心服务运行正常"
       : overall === "degraded"
         ? "部分服务组件处于性能降级或维护观察中"

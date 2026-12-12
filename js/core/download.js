@@ -37,17 +37,19 @@ export function createAndroidDownloadController({
 
   function render(app, stateKind = null) {
     release = app || null;
-    const version = String(app?.latest_version_name || "");
+    const version = String(app?.latest_version_name || "").trim();
     const code = Number(app?.latest_version_code || 0);
     const url = String(app?.download_url || "/api/app/download");
-    const sha = /^[a-f0-9]{64}$/i.test(app?.apk_sha256 || "") ? app.apk_sha256.toLowerCase() : "";
+    const digest = app?.apk_sha256;
+    const sha = typeof digest === "string" && /^[a-f0-9]{64}$/i.test(digest) ? digest.toLowerCase() : "";
     const fileName = String(app?.apk_file_name || "暂不可用");
     const size = formatBytes(app?.apk_size_bytes);
     const date = formatDate(app?.release_date);
-    const ready = Boolean(version && code && sha && app?.apk_size_bytes > 0);
+    const knownVersion = version && Number.isSafeInteger(code) && code > 0;
+    const ready = Boolean(knownVersion && sha && app?.apk_size_bytes > 0);
     const effectiveState = stateKind || (ready ? "available" : "pending");
 
-    if (element("downloadVersion")) element("downloadVersion").textContent = version && code ? `v${version} (${code})` : "版本待核实";
+    if (element("downloadVersion")) element("downloadVersion").textContent = knownVersion ? `v${version} (${code})` : "版本待核实";
     if (element("downloadReleaseDate")) element("downloadReleaseDate").textContent = date;
     if (element("downloadApkSize")) element("downloadApkSize").textContent = size;
     if (element("downloadApkName")) element("downloadApkName").textContent = fileName;
@@ -60,8 +62,8 @@ export function createAndroidDownloadController({
       badge.textContent = effectiveState === "available"
         ? "正式版可下载"
         : effectiveState === "error"
-          ? "元数据读取失败（保留下载入口）"
-          : "发布配置待完善";
+          ? "暂时无法核对版本"
+          : "版本信息尚不完整";
     }
     const copyBtn = element("downloadCopyShaBtn");
     if (copyBtn) copyBtn.disabled = !sha;
@@ -78,6 +80,7 @@ export function createAndroidDownloadController({
   async function reload() {
     const current = ++request;
     render(null);
+    if (element("downloadNotice")) element("downloadNotice").textContent = "正在核对当前安装包与校验值。";
     for (const id of ["downloadVersion", "downloadApkName", "downloadReleaseDate", "downloadApkSize", "downloadSha"]) {
       if (element(id)) element(id).textContent = "正在核对…";
     }
@@ -110,7 +113,6 @@ export function createAndroidDownloadController({
       }
       Promise.resolve().then(() => navigator.clipboard.writeText(sha)).then(
         () => onMessage("SHA-256 已复制。"), () => onMessage("复制失败，请手动选择校验值。"));
-
     }
   }
 

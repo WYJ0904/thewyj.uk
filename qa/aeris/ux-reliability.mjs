@@ -312,6 +312,17 @@ async function checkLaunch({ page }) {
     assert(r && r.y + r.height <= page.viewportSize().height, "First question " + width);
     assert.equal(await page.locator("#publicLanguageTrialBtn").getAttribute("href"), "/trial");
   }
+  const native = await page.locator("#publicLanguageTrialBtn").evaluate(link =>
+    ["ctrlKey", "metaKey", "shiftKey", "altKey"].map(key => {
+      let intercepted;
+      link.addEventListener("click", event => {
+        intercepted = event.defaultPrevented;
+        event.preventDefault(); // Stay in this fixture after inspecting the app handler.
+      }, { once: true });
+      link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, [key]: true }));
+      return intercepted;
+    }));
+  assert.deepEqual(native, [false, false, false, false]);
   await page.locator('[data-public-answer="phone"]').tap();
   await page.waitForSelector('[data-public-answer="phone"][aria-pressed="true"]');
   await page.locator("#publicLanguageTrialBtn").tap();
@@ -404,6 +415,7 @@ async function checkReceipts({ page }) {
   await page.route("**/api/observability/public", route => route.fulfill({ json: payload }));
   await page.goto(base + "/status");
   await page.getByText("暂时无法确认服务状态").waitFor();
+  assert.equal(await page.locator(".status-summary-card .status-badge").innerText(), "状态未知");
   for (const count of [1, 2, 3, 4]) {
     payload = { overall_status: states[count - 1], components: states.slice(0, count).map((status, i) => ({ label: "服务" + i, status })) };
     await page.click("#statusRefreshBtn");
