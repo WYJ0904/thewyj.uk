@@ -625,6 +625,8 @@ export function createTransferController({
     max_share_bytes: 5 * 1024 * 1024 * 1024, max_files_per_share: 500, part_size_bytes: PART_SIZE_HINT };
   let progressNodes = new Map();
   let activePasswordResolver = null;
+  let passwordForFileList = false;
+  let recipientFailure = null;
   let passwordLastTrigger = null;
   let activePutSlots = 0;
   const putWaiters = [];
@@ -1845,6 +1847,12 @@ export function createTransferController({
     element("transferShareCard")?.classList.add("hidden");
     const code = String(error?.code || "");
     const status = Number(error?.status || 0);
+    recipientFailure = {status, code};
+    renderRecipientFailureLabels(recipientFailure);
+    card.classList.remove('hidden');
+  }
+
+  function renderRecipientFailureLabels({status, code}) {
     let title = ui('transfer.error');
     let body = status === 429 ? ui('share.limit') : status >= 500 ? ui('share.down') : ui('transferUI.network');
     if (code === "share_password_required") body = ui('transferUI.passwordRequired');
@@ -1866,10 +1874,10 @@ export function createTransferController({
     }
     setText("transferRecipientErrorTitle", title);
     setText("transferRecipientErrorBody", body);
-    card.classList.remove("hidden");
   }
 
   function clearRecipientError() {
+    recipientFailure = null;
     element("transferRecipientError")?.classList.add("hidden");
   }
 
@@ -1883,11 +1891,7 @@ export function createTransferController({
       input.value = "";
       input.type = "password";
     }
-    const reveal = element("transferSharePasswordReveal");
-    if (reveal) {
-      reveal.textContent = ui('auth.show');
-      reveal.setAttribute("aria-pressed", "false");
-    }
+    renderPasswordVisibility();
     if (err) {
       err.textContent = "";
       err.classList.add("hidden");
@@ -1903,16 +1907,32 @@ export function createTransferController({
     if (resolver) resolver(result);
   }
 
+  function renderPasswordVisibility() {
+    const button = element("transferSharePasswordReveal");
+    if (!button) return;
+    const revealed = element("transferSharePasswordInput")?.type === "text";
+    button.textContent = revealed ? ui('common.hide') : ui('auth.show');
+    button.setAttribute("aria-label", ui(revealed ? 'auth.hidePassword' : 'auth.showPassword'));
+    button.setAttribute("aria-pressed", String(revealed));
+  }
+
+  function renderPasswordLabels() {
+    if (recipientShareId() !== null) setText('transferRecipientSubtext',ui('transferUI.passwordNeeded'));
+    setText('transferPasswordModalDesc', passwordForFileList ? ui('transferUI.viewList') : ui('transfer.passwordInfo'));
+    setText('transferPasswordSubmitBtn', passwordForFileList ? ui('transferUI.verifyPassword') : ui('transfer.download'));
+    renderPasswordVisibility();
+    const err = element('transferPasswordModalError');
+    if (err && !err.classList.contains('hidden')) err.textContent = ui('transferUI.wrongPassword');
+  }
+
   function promptSharePassword(forFileList = false, initialError = '') {
-    const description = forFileList ? ui('transferUI.viewList') : ui('transfer.passwordInfo');
     const modal = element("transferPasswordModal");
     const input = element("transferSharePasswordInput");
     if (!modal || !input) return Promise.resolve("");
     if (activePasswordResolver) closePasswordModal(null);
     passwordLastTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (recipientShareId() !== null) setText("transferRecipientSubtext",ui('transferUI.passwordNeeded'));
-    setText("transferPasswordModalDesc", description);
-    setText("transferPasswordSubmitBtn", forFileList ? ui('transferUI.verifyPassword') : ui('transfer.download'));
+    passwordForFileList = forFileList;
+    renderPasswordLabels();
     modal.classList.remove("hidden");
     modal.setAttribute("aria-hidden", "false");
     const err = element("transferPasswordModalError");
@@ -1956,20 +1976,21 @@ export function createTransferController({
     if (recipientShareId() !== null && share.files.some(canPreview)) setText('transferShareAccessHint', ui('transferUI.previewHint'));
   }
 
+  function renderRecipientTime(share) {
+    const seconds = Math.ceil((Date.parse(share.expires_at)-Date.now())/1000);
+    if (seconds <= 0) return renderRecipientError({status:410});
+    setText("transferRecipientSubtext", (share.password_required ? ui('transferUI.verified') : ui('transferUI.authorized')) +
+      ui('transferUI.remaining',{time:seconds >= 60 ? ui('share.minutes',{count:Math.ceil(seconds/60)}) : ui('share.seconds',{count:seconds})}));
+  }
+
   function renderShare(share) {
     currentShare = share;
     clearRecipientError();
     clearPreview();
     clearInterval(expiryTimer);
     if (recipientShareId() !== null) {
-      const update = () => {
-        const seconds = Math.ceil((Date.parse(share.expires_at)-Date.now())/1000);
-        if (seconds <= 0) return renderRecipientError({status:410});
-        setText("transferRecipientSubtext", (share.password_required ? ui('transferUI.verified') : ui('transferUI.authorized')) +
-          ui('transferUI.remaining',{time:seconds >= 60 ? ui('share.minutes',{count:Math.ceil(seconds/60)}) : ui('share.seconds',{count:seconds})}));
-      };
-      expiryTimer = setInterval(update,1000);
-      update();
+      expiryTimer = setInterval(() => renderRecipientTime(share),1000);
+      renderRecipientTime(share);
       if (!currentShare) return;
     }
     element("transferShareCard")?.classList.remove("hidden");
@@ -2694,6 +2715,9 @@ export function createTransferController({
     initialized = true;
     document.addEventListener('aeris-language-change', () => {
       if (!visible || element('transferPage')?.classList.contains('hidden')) return;
+      if (recipientFailure) renderRecipientFailureLabels(recipientFailure);
+      if (activePasswordResolver) renderPasswordLabels();
+      if (currentShare && recipientShareId() !== null) renderRecipientTime(currentShare);
       if (currentShare) {
         renderShareLabels(currentShare);
         const files = element('transferShareFiles');
@@ -2758,14 +2782,12 @@ export function createTransferController({
     });
     element("transferPasswordCancelBtn")?.addEventListener("click", () => closePasswordModal(null));
     element("transferPasswordCloseBtn")?.addEventListener("click", () => closePasswordModal(null));
-    element("transferSharePasswordReveal")?.addEventListener("click", (event) => {
-      const btn = event.currentTarget;
+    element("transferSharePasswordReveal")?.addEventListener("click", () => {
       const input = element("transferSharePasswordInput");
       if (!input) return;
       const showPw = input.type === "password";
       input.type = showPw ? "text" : "password";
-      btn.textContent = showPw ? ui('common.hide') : ui('auth.show');
-      btn.setAttribute("aria-pressed", showPw ? "true" : "false");
+      renderPasswordVisibility();
     });
     pwModal?.addEventListener("click", (event) => {
       if (event.target === pwModal) closePasswordModal(null);

@@ -1,4 +1,5 @@
-import { installLanguage, t } from './js/core/i18n.js?release=20261212-aeris-task45-local';
+import { formatDateTime } from './js/core/locale.js?release=20261212-aeris-task45-local';
+import { installLanguage, setMessageText, t } from './js/core/i18n.js?release=20261212-aeris-task45-local';
 // Pages serves the same /transfer document with or without a recipient fragment.
 const [, route, type, id] = location.pathname.split('/');
 const transfer = route === 'transfer' && location.hash.startsWith('#share=');
@@ -40,7 +41,7 @@ if (route === 'share' && type === 'pk') {
     shell.replaceChildren(viewer);
     viewer.classList.remove('hidden');
     viewer.setAttribute('aria-hidden','false');
-    get('shareViewerTitle').textContent = t('toolRun.invitation');
+    setMessageText(get('shareViewerTitle'), 'toolRun.invitation');
     get('sharePasswordField').classList.add('hidden');
     get('openShareBtn').hidden = true;
     get('shareLoginBtn').onclick = () => location.assign('/');
@@ -54,7 +55,7 @@ if (route === 'share' && type === 'pk') {
     });
     const room = mountTemporaryRoom({
       root:get('shareViewerExtra'), shareId:id, showQrCode,
-      bridge:{ publicApi, uploadBinaryApi, isAuthenticated:()=>false, formatDate:value=>new Date(value).toLocaleString('zh-CN') },
+      bridge:{ publicApi, uploadBinaryApi, isAuthenticated:()=>false, formatDate:value=>formatDateTime(new Date(value), {dateStyle:'medium',timeStyle:'medium'}) },
     });
     session.subscribeAccountSessionChanges(() => location.reload());
     window.addEventListener('pagehide',room.dispose,{once:true});

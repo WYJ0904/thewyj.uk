@@ -27,6 +27,13 @@ const mf = new Miniflare({
 });
 let browser;
 try {
+  await run();
+} finally {
+  await browser?.close();
+  await mf.dispose();
+}
+
+async function run() {
   const base=(await mf.ready).origin;
   const db=await mf.getD1Database('WYJ_DB');
   for(const file of (await readdir('cloudflare/migrations')).filter(n=>/^\d{4}_.+\.sql$/.test(n)).sort())
@@ -70,8 +77,13 @@ try {
   await api(root+'/'+upload.id+'/files/'+file.file_id+'/parts/1',bytes,'PUT',{'X-Part-Sha256':createHash('sha256').update(bytes).digest('hex')});
   const {share}=await api(root+'/'+upload.id+'/complete',{guest_id});
   routes.transfer='/transfer#share='+share.id;
+  if (process.argv.includes('--locales')) {
+    const {checkRecipients}=await import('../task45/recipients.mjs');
+    browser=await chromium.launch({channel:'msedge',headless:true});
+    return await checkRecipients({browser,base,db,routes,password,sample,name,bytes,share,now,expiry});
+  }
   browser=await chromium.launch({channel:'chrome',headless:true});
-  const context=await browser.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write'],recordVideo:{dir:out,size:{width:768,height:844}}});
+  const context=await browser.newContext({locale:'zh-CN',viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write'],recordVideo:{dir:out,size:{width:768,height:844}}});
   const page=await context.newPage();
   page.setDefaultTimeout(8000);
   page.on('pageerror',e=>console.log('PAGE ERROR',e.message));
@@ -282,6 +294,14 @@ try {
     assert.ok(!new URL(peer.url()).hash);
     assert.ok(!observed.some(url=>url.includes(grant.invite)||new URL(url).pathname==='/app.js'));
     await peer.screenshot({path:out+'/invite.png',animations:'disabled'});
+    await peer.fill('#joinRoomAuthor','QA 名前');
+    for (const [lang,title] of [['en','Temporary chat invitation'],['ja','一時チャットへの招待'],['zh-CN','临时聊天邀请']]) {
+      await peer.selectOption('.recipient-language select',lang);
+      assert.equal(await peer.textContent('#shareViewerTitle'),title);
+      assert.equal(await peer.inputValue('#joinRoomAuthor'),'QA 名前');
+      assert.ok(!new URL(peer.url()).hash);
+      assert.ok(!observed.some(url=>url.includes(grant.invite)||url.includes(grant.fragment)));
+    }
     await peer.click('#openRoomBtn');
     await peer.waitForSelector('#roomChat[open]');
     const {room}=await roomCall('sync',{after:0,epoch:0});
@@ -324,7 +344,4 @@ try {
     console.log('PASS 40 viewport checks');
   }
   await context.close();
-} finally {
-  await browser?.close();
-  await mf.dispose();
 }

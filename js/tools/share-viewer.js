@@ -58,8 +58,16 @@ export function showTemporaryShare(type, rawId) {
   const titles = { workflow:'share.workflow', text:'share.text', clipboard:'share.clipboard', qr:'share.qr', file:'share.file' };
   const controller = new AbortController();
   const { signal } = controller;
-  let timer;
+  let timer, refreshSummary, refreshTime;
+  document.addEventListener('aeris-language-change', () => {
+    refreshTime?.();
+    refreshSummary?.();
+    const qr = extra.querySelector('img');
+    if (type === 'qr' && qr) qr.alt = t('share.qrLabel');
+  }, {signal});
   function clear() {
+    refreshTime = null;
+    refreshSummary = null;
     clearInterval(timer);
     output.replaceChildren();
     extra.replaceChildren();
@@ -126,7 +134,10 @@ export function showTemporaryShare(type, rawId) {
       message.dataset.tone = 'success';
       setMessageText(message, 'share.success');
       if (type === 'file') {
-        output.textContent = item.file_name + ' · ' + t('share.bytes', {count:item.size_bytes}) + (item.mime_type ? ' · '+item.mime_type : '');
+        refreshSummary = () => {
+          output.textContent = item.file_name + ' · ' + t('share.bytes', {count:item.size_bytes}) + (item.mime_type ? ' · '+item.mime_type : '');
+        };
+        refreshSummary();
         const link = document.createElement('a');
         link.download = item.file_name;
         link.href = data.download.url;
@@ -137,7 +148,9 @@ export function showTemporaryShare(type, rawId) {
         const {templateSummary} = await import('./workflow-automation.js?release=20261212-aeris-task45-local');
         const data = JSON.parse(item.content);
         if (data.format !== 'aeris-template-1') return stop('share.invalidTemplate');
-        output.textContent = templateSummary(data.definition);
+        if (signal.aborted) return;
+        refreshSummary = () => { output.textContent = templateSummary(data.definition); };
+        refreshSummary();
         const link=document.createElement('a');
         link.href='/tools/workflows#template='+encodeURIComponent(id);
         setMessageText(link, 'share.import');
@@ -160,14 +173,14 @@ export function showTemporaryShare(type, rawId) {
       }
       output.classList.remove('hidden');
       const expires = Date.parse(data.download?.expires_at || item.expires_at);
-      const tick = () => {
+      refreshTime = () => {
         const remaining = Math.ceil((expires-Date.now())/1000);
         if (remaining <= 0) return stop(type === 'file' ? 'share.downloadExpired' : 'share.expired');
         const time = remaining >= 60 ? t('share.minutes', {count: Math.ceil(remaining/60)}) : t('share.seconds', {count:remaining});
         meta.textContent = (item.destroyed ? t('share.last') : '') + t(type === 'file' ? 'share.downloadTime' : 'share.time', {time});
       };
-      timer = setInterval(tick,1000);
-      tick();
+      timer = setInterval(refreshTime,1000);
+      refreshTime();
     } catch (error) {
       if (signal.aborted) return;
       message.dataset.tone = 'error';
