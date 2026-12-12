@@ -4854,7 +4854,7 @@ async function confirmRechargePayment() {
     const data = await api("/api/recharge/confirm", { request_id: currentPaymentOrder.id });
     renderPaymentOrder(data.request);
     void refreshOrderHistory();
-    $("rechargeMessage").textContent = "已通知管理员。只有管理员核对付款后才会开通会员。";
+    $("rechargeMessage").textContent = t('ops.notified');
   } catch (error) {
     $("rechargeMessage").textContent = error.message;
   } finally {
@@ -4869,14 +4869,14 @@ async function changeOwnSecret(event) {
   const newSecret = $("newSecretInput").value;
   const confirmation = $("newSecretConfirmInput").value;
   if (newSecret !== confirmation) {
-    setInlineFeedback(message, "error", "两次输入的新密码不一致");
+    setInlineFeedback(message, "error", t('ops.mismatch'));
     setControlFeedbackState(button, "error");
     $("newSecretConfirmInput").focus();
     return;
   }
   button.disabled = true;
   setControlFeedbackState(button, "pending");
-  setInlineFeedback(message, "pending", "正在验证并修改登录密码…");
+  setInlineFeedback(message, "pending", t('ops.checking'));
   try {
     const securityProof=await task27Ui.isSupported()?{grant:await task27Ui.stepup('password_change',$("currentSecretInput").value)}:{current_secret:$("currentSecretInput").value};
     await api("/api/account/secret", {
@@ -4885,11 +4885,11 @@ async function changeOwnSecret(event) {
       confirm_secret: confirmation,
     });
     setControlFeedbackState(button, "success");
-    setInlineFeedback(message, "success", "密码已修改，请使用新密码重新登录");
+    setInlineFeedback(message, "success", t('ops.changed'));
     window.setTimeout(() => {
       closeModal("accountModal", true);
       clearSession();
-      showAuth("密码已修改，请重新登录");
+      showAuth(t('ops.signIn'));
     }, 700);
   } catch (error) {
     const cancelled = error?.code === 'security_prompt_cancelled';
@@ -4897,7 +4897,7 @@ async function changeOwnSecret(event) {
     setInlineFeedback(
       message,
       cancelled ? "info" : "error",
-      cancelled ? "已取消身份验证，登录密码未修改（已保留输入内容）。" : (error.message || "修改失败，请重试"),
+      cancelled ? t('ops.passwordCancelled') : (error.message || t('ops.failed')),
     );
   } finally {
     button.disabled = false;
@@ -4919,8 +4919,8 @@ async function deleteOwnAccount(event) {
     closeModal("accountModal", true);
     clearAccountLocalData(deletedAccount);
     clearSession();
-    showAuth("账户已注销", { path: "/login", replace: true });
-    alert("账户已永久注销");
+    showAuth(t('ops.erased'), { path: "/login", replace: true });
+    alert(t('ops.removed'));
   } catch (error) {
     startLearningDataSync();
     $("accountMessage").textContent = error.message;
@@ -4939,7 +4939,7 @@ async function copyTextWithFeedback(value, button) {
   const originalLabel = button.dataset.copyLabel || button.textContent;
   button.dataset.copyLabel = originalLabel;
   const copied = await writeClipboardText(value);
-  button.textContent = copied ? "已复制" : "复制失败";
+  button.textContent = copied ? t('share.copied') : t('toolRun.failed');
   window.setTimeout(() => {
     if (button.isConnected) button.textContent = button.dataset.copyLabel || originalLabel;
   }, 1600);
@@ -4958,7 +4958,7 @@ function setAdminSecretVisibility(visible) {
   const button = $("toggleAdminSecretBtn");
   if (input) input.type = visible ? "text" : "password";
   if (button) {
-    button.textContent = visible ? "隐藏" : "显示";
+    button.textContent = visible ? t('common.hide') : t('auth.show');
     button.setAttribute("aria-pressed", String(Boolean(visible)));
   }
 }
@@ -4972,10 +4972,10 @@ function clearAdminSecretEditor() {
 
 function secureRandomIndex(maximum) {
   if (!Number.isSafeInteger(maximum) || maximum < 1 || maximum > 0x100000000) {
-    throw new Error("随机范围无效");
+    throw new Error(t('ops.range'));
   }
   if (!globalThis.crypto?.getRandomValues) {
-    throw new Error("当前浏览器不支持安全随机数，请手动设置新密码");
+    throw new Error(t('ops.random'));
   }
   const values = new Uint32Array(1);
   const range = 0x100000000;
@@ -5007,7 +5007,7 @@ function generateAdminSecretForEditor() {
     input.value = generateSecureSecret();
     clearAdminSecretResult();
     setAdminSecretVisibility(true);
-    setInlineFeedback("adminEditMessage", "info", "已生成安全密码；保存后请把它交给该用户。");
+    setInlineFeedback("adminEditMessage", "info", t('ops.give'));
     input.focus();
     input.select();
   } catch (error) {
@@ -5022,7 +5022,7 @@ function setSecretFieldsVisibility(inputIds, buttonId, visible) {
   });
   const button = $(buttonId);
   if (button) {
-    button.textContent = visible ? "隐藏" : "显示";
+    button.textContent = visible ? t('common.hide') : t('auth.show');
     button.setAttribute("aria-pressed", String(Boolean(visible)));
   }
 }
@@ -5045,7 +5045,7 @@ function generateOwnSecret() {
     $('newSecretInput').dispatchEvent(new Event('input',{bubbles:true}));
     $("newSecretConfirmInput").value = secret;
     setSecretFieldsVisibility(["newSecretInput", "newSecretConfirmInput"], "toggleNewSecretBtn", true);
-    setInlineFeedback("accountMessage", "info", "已生成安全密码；保存前请确认你已记住或安全保存。");
+    setInlineFeedback("accountMessage", "info", t('ops.store'));
     $("newSecretInput").focus();
     $("newSecretInput").select();
   } catch (error) {
@@ -5125,7 +5125,7 @@ function ensureAdminToolNameMap() {
 function openAdminDetailDrawer({ title, subtitle = "", bodyHtml = "", actionsHtml = "", onBind = null }) {
   const drawer = $("adminDetailDrawer");
   if (!drawer) return;
-  if ($("adminDetailTitle")) $("adminDetailTitle").textContent = title || "记录详情";
+  if ($("adminDetailTitle")) $("adminDetailTitle").textContent = title || t('userAdmin.details');
   if ($("adminDetailSubtitle")) $("adminDetailSubtitle").textContent = subtitle || "";
   if ($("adminDetailBody")) $("adminDetailBody").innerHTML = bodyHtml;
   if ($("adminDetailActions")) $("adminDetailActions").innerHTML = actionsHtml;
@@ -5199,15 +5199,15 @@ function renderAdminUsers(data = null, { append = false } = {}) {
   const count = $("adminUserCount");
   if (count) {
     const baseText = adminUserPage.query
-      ? `找到 ${adminUserPage.total} 个用户，已加载 ${adminUsers.length} 个`
+      ? t('ops.users',{a:adminUserPage.total,b:adminUsers.length})
       : t('view.loaded',{total:adminUserPage.total,loaded:adminUsers.length});
-    count.textContent = localFilter === "all" ? baseText : `${baseText}（当前页筛选 ${visibleUsers.length} 个）`;
+    count.textContent = localFilter === "all" ? baseText : t('ops.filtered',{a:baseText,b:visibleUsers.length});
   }
   if (!adminUserPage.query) setAdminKpi("adminKpiUsers", adminUserPage.total);
   reconcileKeyedRows(list, visibleUsers, {
     key: user => user.id,
     signature: user => JSON.stringify([user, isSuperAdmin(), state.account?.id]),
-    empty: `<p class="admin-empty-state">${adminUserPage.query || localFilter !== "all" ? "当前筛选条件下没有匹配用户" : "暂无用户"}</p>`,
+    empty: `<p class="admin-empty-state">${adminUserPage.query || localFilter !== "all" ? t('ops.empty') : t('ops.noUsers')}</p>`,
     render: (user) => {
     const protectedUser = user.is_super_admin || user.id === state.account?.id;
     const roleLabel = user.is_super_admin ? t('plans.siteOwner') : user.is_admin ? t('global.adminDelegate') : t('home.basic');
@@ -5216,17 +5216,17 @@ function renderAdminUsers(data = null, { append = false } = {}) {
     const summary = accountMembershipSummary(user);
     const memberships = (user.memberships || []).map((item) => `${planDisplayName(item.plan_code,item.plan_name)}${item.is_lifetime ? ' · '+t('home.lifetime') : item.expires_at ? ' · '+t('entitlement.until',{time:formatLocalDateTime(item.expires_at)}) : ""}`).join("；") || t('entitlement.noPlan');
     const entitlements = adminEntitlementLabelList(user.entitlements).join(document.documentElement.lang==='en'?', ':'、') || t('home.available');
-    const registeredAt = formatLocalDateTime(user.registered_at || user.created_at, "未知");
+    const registeredAt = formatLocalDateTime(user.registered_at || user.created_at, t('ideas.unknown'));
     return `<article class="admin-user-card" data-user-id="${escapeHtml(user.id)}" ${protectedUser ? "" : 'data-row-clickable="true"'}>
       <div class="admin-user-identity">
         <div class="admin-user-head-line">
           <h2>${escapeHtml(user.username)}</h2>
           <span class="status-badge admin-role-badge" data-role-tone="${roleTone}">${escapeHtml(roleLabel)}</span>
-          <span class="admin-status-inline ${stateClass}">${user.banned ? "已永久封禁" : t('global.ok')}</span>
+          <span class="admin-status-inline ${stateClass}">${user.banned ? t('ops.banned') : t('global.ok')}</span>
         </div>
         <div class="admin-user-id-row">
           <code class="admin-user-id">${escapeHtml(user.id)}</code>
-          <button class="button-ghost admin-copy-btn" type="button" data-copy-user-id="${escapeHtml(user.id)}" data-copy-label="复制 ID">${escapeHtml(t('global.copyId'))}</button>
+          <button class="button-ghost admin-copy-btn" type="button" data-copy-user-id="${escapeHtml(user.id)}" data-copy-label="${escapeHtml(t('global.copyId'))}">${escapeHtml(t('global.copyId'))}</button>
         </div>
       </div>
       <div class="admin-user-facts">
@@ -5248,7 +5248,7 @@ function renderAdminUsers(data = null, { append = false } = {}) {
   if (loadMore) {
     loadMore.classList.toggle("hidden", !adminUserPage.has_more);
     loadMore.disabled = false;
-    loadMore.textContent = `加载更多（剩余 ${Math.max(0, adminUserPage.total - adminUsers.length)}）`;
+    loadMore.textContent = t('ops.more',{a:Math.max(0, adminUserPage.total - adminUsers.length)});
   }
   renderAdminMessageTargets();
   if (adminRoleState) renderAdminRoles();
@@ -5265,7 +5265,7 @@ async function loadAdminUsers({ page = 1, append = false } = {}) {
   list?.setAttribute("aria-busy", "true");
   if (loadMore) {
     loadMore.disabled = true;
-    loadMore.textContent = "正在加载…";
+    loadMore.textContent = t('view.loading');
   }
   try {
     const data = await apiGet(adminUsersQueryPath({ page, query, match }), adminUserSearchAbortController ? { signal: adminUserSearchAbortController.signal } : {});
@@ -5282,7 +5282,7 @@ async function loadAdminUsers({ page = 1, append = false } = {}) {
     list?.setAttribute("aria-busy", "false");
     if (loadMore && loadMore.disabled) {
       loadMore.disabled = false;
-      loadMore.textContent = "重新加载";
+      loadMore.textContent = t('ops.reload');
     }
   }
 }
@@ -5297,7 +5297,7 @@ function markAdminUserSearchPending() {
   if (list) {
     list.setAttribute("aria-busy", "true");
   }
-  if ($("adminUserCount")) $("adminUserCount").textContent = "正在搜索，保留上次结果…";
+  if ($("adminUserCount")) $("adminUserCount").textContent = t('ops.searching');
   const loadMore = $("adminUserLoadMoreBtn");
   if (loadMore) loadMore.classList.add("hidden");
 }
@@ -5314,8 +5314,8 @@ function processRechargeRequest(request, action, triggerBtn = null) {
   const amountText = `${(Number(request.amount_cents || 0) / 100).toFixed(2)} ${request.currency || "CNY"}`;
   const planName = request.plan_name || membershipLabel(request.plan_code || request.plan);
   const summary = action === "approve"
-    ? `确认“${request.username}”已实际到账 ${amountText}，并开通「${planName}」？注意：用户点击“我已付款”不代表资金到账。`
-    : `确认拒绝“${request.username}”的 ${amountText}「${planName}」充值申请（订单 ${request.order_number || request.id}）？`;
+    ? t('ops.accept',{a:request.username,b:amountText,c:planName})
+    : t('ops.reject',{a:request.username,b:amountText,c:planName,d:request.order_number || request.id});
   askConfirmation(
     summary,
     ({ confirmButton } = {}) => withInteractionFeedback(
@@ -5329,7 +5329,7 @@ function processRechargeRequest(request, action, triggerBtn = null) {
         });
         await loadAdminData();
         closeModal("adminDetailDrawer", true);
-        showAchievementToast(action === "approve" ? "已确认到账并开通会员" : "已拒绝该充值申请", {
+        showAchievementToast(action === "approve" ? t('ops.approved') : t('ops.declined'), {
           tone: action === "approve" ? "success" : "info",
           dedupeKey: `admin:recharge:${request.id}`,
         });
@@ -5343,7 +5343,7 @@ function refundRechargeRequest(request, triggerBtn = null) {
   const amountText = `${(Number(request.amount_cents || 0) / 100).toFixed(2)} ${request.currency || "CNY"}`;
   const planName = request.plan_name || membershipLabel(request.plan_code || request.plan);
   askConfirmation(
-    `确认为“${request.username}”登记订单 ${request.order_number || request.id}（${amountText} · ${planName}）退款？\n仅核销本订单对应权益，不会影响用户持有的其他独立有效会员购买。`,
+    t('ops.refund',{a:request.username,b:request.order_number || request.id,c:amountText,d:planName}),
     ({ confirmButton } = {}) => withInteractionFeedback(
       confirmButton || triggerBtn,
       "admin-recharge-refund",
@@ -5354,7 +5354,7 @@ function refundRechargeRequest(request, triggerBtn = null) {
         });
         await loadAdminData();
         closeModal("adminDetailDrawer", true);
-        showAchievementToast("已登记退款并核销对应会员时长", {
+        showAchievementToast(t('ops.refunded'), {
           tone: "info",
           dedupeKey: `admin:refund:${request.id}`,
         });
@@ -5375,66 +5375,66 @@ async function openAdminMembershipAudit(userId) {
     const refunds = Array.isArray(detail?.refunds) ? detail.refunds : [];
     const audits = Array.isArray(detail?.audit_logs) ? detail.audit_logs : [];
     const sourceLabelMap = {
-      cloudflare_d1: "云端 D1 权威计算",
-      recharge: "充值审核履约",
-      payment_order: "充值审核履约",
-      manual_grant: "管理员手动授权",
-      admin: "管理员手动操作",
-      migration_import: "历史迁移导入",
-      trial: "新用户体验赠送",
+      cloudflare_d1: t('ops.authority'),
+      recharge: t('ops.fulfillment'),
+      payment_order: t('ops.fulfillment'),
+      manual_grant: t('ops.granted'),
+      admin: t('ops.manual'),
+      migration_import: t('ops.migration'),
+      trial: t('ops.trial'),
     };
     const statusLabelMap = {
-      active: "生效中",
-      expired: "已到期",
-      revoked: "已收回",
-      refunded: "已退款核销",
+      active: t('ops.active'),
+      expired: t('moderation.expired'),
+      revoked: t('ops.revoked'),
+      refunded: t('ops.settled'),
     };
-    const labelOfSource = (raw) => sourceLabelMap[String(raw || "")] || String(raw || "未知来源");
+    const labelOfSource = (raw) => sourceLabelMap[String(raw || "")] || String(raw || t('ops.unspecified'));
     const labelOfStatus = (raw) => statusLabelMap[String(raw || "")] || String(raw || "-");
     const bodyHtml = `
       <section class="admin-editor-section">
         <dl class="admin-detail-dl admin-detail-kv-grid">
-          <dt>当前有效方案</dt><dd><strong>${escapeHtml(acc.membership_summary?.label || membershipLabel(acc.membership))}</strong> · <span class="admin-detail-source">${escapeHtml(labelOfSource(acc.membership_source || "cloudflare_d1"))}</span></dd>
-          <dt>当前生效权益</dt><dd>${escapeHtml(adminEntitlementLabelList(acc.entitlements).join("、") || "无（普通用户）")}</dd>
-          ${Array.isArray(acc.revoked_entitlements) && acc.revoked_entitlements.length ? `<dt>显式限制权益</dt><dd class="admin-detail-revoked">${escapeHtml(adminEntitlementLabelList(acc.revoked_entitlements).join("、"))}</dd>` : ""}
+          <dt>${escapeHtml(t('ops.plans'))}</dt><dd><strong>${escapeHtml(acc.membership_summary?.label || membershipLabel(acc.membership))}</strong> · <span class="admin-detail-source">${escapeHtml(labelOfSource(acc.membership_source || "cloudflare_d1"))}</span></dd>
+          <dt>${escapeHtml(t('ops.access'))}</dt><dd>${escapeHtml(adminEntitlementLabelList(acc.entitlements).join("、") || t('ops.basic'))}</dd>
+          ${Array.isArray(acc.revoked_entitlements) && acc.revoked_entitlements.length ? `<dt>${escapeHtml(t('ops.restrictions'))}</dt><dd class="admin-detail-revoked">${escapeHtml(adminEntitlementLabelList(acc.revoked_entitlements).join("、"))}</dd>` : ""}
         </dl>
       </section>
       <section class="admin-editor-section">
-        <h3>授权来源与有效期 (${memberships.length})</h3>
-        ${memberships.length ? `<ol class="admin-detail-timeline">${memberships.map((m) => `<li><strong>${escapeHtml(m.plan_name || membershipLabel(m.plan_code))}</strong> · <span class="status-badge" data-tone="${m.status === "active" ? "ok" : "neutral"}">${escapeHtml(labelOfStatus(m.status))}</span> · <span>${escapeHtml(labelOfSource(m.source))}</span><time>${m.is_lifetime ? "永久有效" : `${escapeHtml(formatLocalDateTime(m.starts_at))} ~ ${escapeHtml(formatLocalDateTime(m.expires_at))}`}</time><p>${escapeHtml(m.source_ref ? `关联单号 ${m.source_ref}` : "")}${m.created_by ? ` · 操作人 ${escapeHtml(m.created_by)}` : ""}</p></li>`).join("")}</ol>` : '<p class="meta-line">无付费或赠送会员记录。</p>'}
+        <h3>${escapeHtml(t('ops.sourcePeriod', {a:memberships.length}))}</h3>
+        ${memberships.length ? `<ol class="admin-detail-timeline">${memberships.map((m) => `<li><strong>${escapeHtml(m.plan_name || membershipLabel(m.plan_code))}</strong> · <span class="status-badge" data-tone="${m.status === "active" ? "ok" : "neutral"}">${escapeHtml(labelOfStatus(m.status))}</span> · <span>${escapeHtml(labelOfSource(m.source))}</span><time>${m.is_lifetime ? t('global.validForever') : `${escapeHtml(formatLocalDateTime(m.starts_at))} ~ ${escapeHtml(formatLocalDateTime(m.expires_at))}`}</time><p>${escapeHtml(m.source_ref ? t('ops.related',{a:m.source_ref}) : "")}${m.created_by ? t('ops.operator',{a:escapeHtml(m.created_by)}) : ""}</p></li>`).join("")}</ol>` : `<p class="meta-line">${escapeHtml(t('ops.noPlans'))}</p>`}
       </section>
-      ${refunds.length ? `<section class="admin-editor-section"><h3>退款核销账本 (${refunds.length})</h3><ol class="admin-detail-timeline">${refunds.map((r) => `<li><strong>订单 ${escapeHtml(r.order_number || r.payment_order_id)}</strong> · <span>${(Number(r.refund_amount_cents ?? r.refund_cents ?? 0) / 100).toFixed(2)} ${escapeHtml(r.currency || "CNY")}</span><time>${escapeHtml(formatLocalDateTime(r.refunded_at || r.created_at))}</time><p>${escapeHtml([r.actor_username ? `经办 ${r.actor_username}` : "", r.reason].filter(Boolean).join(" · "))}</p></li>`).join("")}</ol></section>` : ""}
-      ${overrides.length ? `<section class="admin-editor-section"><h3>单项权限覆盖 (${overrides.length})</h3><ul class="admin-cost-catalog-list">${overrides.map((ov) => `<li>${escapeHtml(entitlementLabel(ov.entitlement_code))}（<code>${escapeHtml(ov.entitlement_code)}</code>）：<strong>${ov.allowed ? "强制授予" : "强制收回"}</strong> · ${escapeHtml(ov.updated_by || "-")} · ${escapeHtml(ov.note || "无备注")}</li>`).join("")}</ul></section>` : ""}
-      ${orders.length ? `<section class="admin-editor-section"><h3>近期订单 (${orders.length})</h3><ul class="admin-cost-catalog-list">${orders.slice(0, 10).map((o) => `<li><code>${escapeHtml(o.order_number)}</code> · ${escapeHtml(rechargeStatusLabel(o.status))}${o.refunded ? "（已退款）" : ""} · ${(Number(o.amount_cents || 0) / 100).toFixed(2)} ${escapeHtml(o.currency)}</li>`).join("")}</ul></section>` : ""}
-      ${audits.length ? `<section class="admin-editor-section"><h3>变更审计 (${audits.length})</h3><ol class="admin-detail-timeline">${audits.slice(0, 10).map((a) => `<li><strong>${escapeHtml(a.action)}</strong><time>${escapeHtml(formatLocalDateTime(a.created_at))}</time><p>${escapeHtml([a.actor_username, a.note].filter(Boolean).join(" · "))}</p></li>`).join("")}</ol></section>` : ""}
+      ${refunds.length ? `<section class="admin-editor-section"><h3>${escapeHtml(t('ops.refundLog', {a:refunds.length}))}</h3><ol class="admin-detail-timeline">${refunds.map((r) => `<li><strong>${escapeHtml(t('ops.order', {a:r.order_number||r.payment_order_id}))}</strong> · <span>${(Number(r.refund_amount_cents ?? r.refund_cents ?? 0) / 100).toFixed(2)} ${escapeHtml(r.currency || "CNY")}</span><time>${escapeHtml(formatLocalDateTime(r.refunded_at || r.created_at))}</time><p>${escapeHtml([r.actor_username ? t('ops.handler',{a:r.actor_username}) : "", r.reason].filter(Boolean).join(" · "))}</p></li>`).join("")}</ol></section>` : ""}
+      ${overrides.length ? `<section class="admin-editor-section"><h3>${escapeHtml(t('ops.overrides', {a:overrides.length}))}</h3><ul class="admin-cost-catalog-list">${overrides.map((ov) => `<li>${escapeHtml(entitlementLabel(ov.entitlement_code))}（<code>${escapeHtml(ov.entitlement_code)}</code>）：<strong>${ov.allowed ? t('ops.grant') : t('ops.revoke')}</strong> · ${escapeHtml(ov.updated_by || "-")} · ${escapeHtml(ov.note || t('ops.noNote'))}</li>`).join("")}</ul></section>` : ""}
+      ${orders.length ? `<section class="admin-editor-section"><h3>${escapeHtml(t('ops.recent', {a:orders.length}))}</h3><ul class="admin-cost-catalog-list">${orders.slice(0, 10).map((o) => `<li><code>${escapeHtml(o.order_number)}</code> · ${escapeHtml(rechargeStatusLabel(o.status))}${o.refunded ? t('ops.returned') : ""} · ${(Number(o.amount_cents || 0) / 100).toFixed(2)} ${escapeHtml(o.currency)}</li>`).join("")}</ul></section>` : ""}
+      ${audits.length ? `<section class="admin-editor-section"><h3>${escapeHtml(t('ops.changes', {a:audits.length}))}</h3><ol class="admin-detail-timeline">${audits.slice(0, 10).map((a) => `<li><strong>${escapeHtml(a.action)}</strong><time>${escapeHtml(formatLocalDateTime(a.created_at))}</time><p>${escapeHtml([a.actor_username, a.note].filter(Boolean).join(" · "))}</p></li>`).join("")}</ol></section>` : ""}
     `;
     openAdminDetailDrawer({
-      title: `权益核对 · ${acc.username || userId}`,
-      subtitle: "服务端云端 D1 唯一权威权益明细、覆盖记录与退款核销流水",
+      title: t('ops.reconcile',{a:acc.username || userId}),
+      subtitle: t('ops.source'),
       bodyHtml,
     });
   } catch (error) {
-    showAchievementToast(error?.message || "读取用户权益明细失败", { tone: "warn" });
+    showAchievementToast(error?.message || t('ops.unavailable'), { tone: "warn" });
   }
 }
 
 async function runAdminMembershipConsistencyCheck() {
   const el = $("adminConsistencySummary");
-  if (el) el.textContent = "正在执行全库权益一致性自检…";
+  if (el) el.textContent = t('ops.audit');
   try {
     const data = await apiGet("/api/admin/membership/consistency");
     const s = data?.summary || {};
     const ok = Number(s.issue_count || 0) === 0;
     if (el) {
       el.textContent = ok
-        ? `核对通过：无重复履约/无永久过期异常 · 财务与通知保存隔离 ${s.finance_notification_isolation_ok ? "正常" : "异常"} · 退款账本 ${Number(s.refund_count || 0)} 笔`
-        : `发现 ${s.issue_count} 项异常：重复永久 ${s.duplicate_lifetime_memberships || 0} / 重复履约 ${s.duplicate_fulfillments || 0} / 缺履约 ${s.orphan_approved_orders || 0} / 永久异常 ${s.lifetime_expiry_anomalies || 0}`;
+        ? t('ops.pass',{a:s.finance_notification_isolation_ok ? t('ops.ok') : t('ops.issue'),b:Number(s.refund_count || 0)})
+        : t('ops.issues',{a:s.issue_count,b:s.duplicate_lifetime_memberships || 0,c:s.duplicate_fulfillments || 0,d:s.orphan_approved_orders || 0,e:s.lifetime_expiry_anomalies || 0});
     }
-    showAchievementToast(ok ? "全站会员权益一致性核对通过" : `检测到 ${s.issue_count} 项权益异常`, {
+    showAchievementToast(ok ? t('ops.consistent') : t('ops.alert',{a:s.issue_count}), {
       tone: ok ? "success" : "warn",
     });
   } catch (error) {
-    if (el) el.textContent = error?.message || "核对失败";
+    if (el) el.textContent = error?.message || t('ops.failure');
   }
 }
 
@@ -5448,45 +5448,45 @@ function openAdminRechargeDetail(requestId) {
   const bodyHtml = `
     <section class="admin-editor-section">
       <div class="admin-detail-kv-head">
-        <span class="admin-request-badge" data-tone="${statusTone}">${escapeHtml(rechargeStatusLabel(request.status))}${request.refunded ? "（已退款）" : ""}</span>
+        <span class="admin-request-badge" data-tone="${statusTone}">${escapeHtml(rechargeStatusLabel(request.status))}${request.refunded ? t('ops.returned') : ""}</span>
         <strong class="admin-detail-amount">${escapeHtml(amountText)}</strong>
       </div>
-      ${request.status === "user_paid" ? '<p class="admin-review-warning">审核安全提示：用户点击“我已付款”仅代表提交付款声明，不代表资金已到账。请在核对收款渠道实收金额与付款备注后再执行开通。</p>' : ""}
-      ${request.refunded ? `<p class="admin-review-warning">退款记录：${escapeHtml(request.refund_reason || "已登记退款")}（${escapeHtml(request.refunded_by || "-")} · ${escapeHtml(formatLocalDateTime(request.refunded_at))}）</p>` : ""}
+      ${request.status === "user_paid" ? `<p class="admin-review-warning">${escapeHtml(t('ops.caution'))}</p>` : ""}
+      ${request.refunded ? `<p class="admin-review-warning">${escapeHtml(t('ops.refundRecord', {a:request.refund_reason||t('ops.registered'),b:request.refunded_by||'-',c:formatLocalDateTime(request.refunded_at)}))}</p>` : ""}
       <dl class="admin-detail-dl">
-        <dt>订单编号</dt>
-        <dd class="admin-detail-copy-row"><code>${escapeHtml(request.order_number || request.id)}</code><button class="button-ghost admin-copy-btn" type="button" data-detail-copy="${escapeHtml(request.order_number || request.id)}" data-copy-label="复制单号">复制单号</button></dd>
-        <dt>订单 ID</dt>
+        <dt>${escapeHtml(t('billing.id'))}</dt>
+        <dd class="admin-detail-copy-row"><code>${escapeHtml(request.order_number || request.id)}</code><button class="button-ghost admin-copy-btn" type="button" data-detail-copy="${escapeHtml(request.order_number || request.id)}" data-copy-label="${escapeHtml(t('ops.copy'))}">${escapeHtml(t('ops.copy'))}</button></dd>
+        <dt>${escapeHtml(t('ops.id'))}</dt>
         <dd><code>${escapeHtml(request.id)}</code></dd>
-        <dt>申请用户</dt>
+        <dt>${escapeHtml(t('ops.applicant'))}</dt>
         <dd>${escapeHtml(request.username)}（<code>${escapeHtml(request.user_id || "-")}</code>）</dd>
-        <dt>目标方案</dt>
+        <dt>${escapeHtml(t('ops.targetPlan'))}</dt>
         <dd>${escapeHtml(planName)}（<code>${escapeHtml(request.plan_code || request.plan || "-")}</code>）</dd>
-        <dt>支付方式</dt>
+        <dt>${escapeHtml(t('billing.payment'))}</dt>
         <dd>${escapeHtml(paymentMethodLabel(request.payment_method))}</dd>
-        <dt>付款备注</dt>
-        <dd class="admin-detail-copy-row"><span>${escapeHtml(request.payment_note || "-")}</span>${request.payment_note ? `<button class="button-ghost admin-copy-btn" type="button" data-detail-copy="${escapeHtml(request.payment_note)}" data-copy-label="复制备注">复制备注</button>` : ""}</dd>
-        <dt>创建时间</dt>
-        <dd>${escapeHtml(formatLocalDateTime(request.requested_at, "未知"))}</dd>
-        <dt>用户声明付款</dt>
-        <dd>${escapeHtml(formatLocalDateTime(request.user_confirmed_at, "未声明"))}</dd>
-        <dt>订单有效期</dt>
-        <dd>${escapeHtml(formatLocalDateTime(request.expires_at, "无"))}</dd>
-        <dt>处理时间</dt>
-        <dd>${escapeHtml(formatLocalDateTime(request.handled_at, "未处理"))}</dd>
-        ${request.handled_by_username ? `<dt>处理管理员</dt><dd>${escapeHtml(request.handled_by_username)}</dd>` : ""}
-        ${request.admin_note ? `<dt>审核备注</dt><dd>${escapeHtml(request.admin_note)}</dd>` : ""}
+        <dt>${escapeHtml(t('billing.note'))}</dt>
+        <dd class="admin-detail-copy-row"><span>${escapeHtml(request.payment_note || "-")}</span>${request.payment_note ? `<button class="button-ghost admin-copy-btn" type="button" data-detail-copy="${escapeHtml(request.payment_note)}" data-copy-label="${escapeHtml(t('ops.copyNote'))}">${escapeHtml(t('ops.copyNote'))}</button>` : ""}</dd>
+        <dt>${escapeHtml(t('ops.created'))}</dt>
+        <dd>${escapeHtml(formatLocalDateTime(request.requested_at, t('ideas.unknown')))}</dd>
+        <dt>${escapeHtml(t('ops.declared'))}</dt>
+        <dd>${escapeHtml(formatLocalDateTime(request.user_confirmed_at, t('ops.undeclared')))}</dd>
+        <dt>${escapeHtml(t('billing.expiry'))}</dt>
+        <dd>${escapeHtml(formatLocalDateTime(request.expires_at, t('common.none')))}</dd>
+        <dt>${escapeHtml(t('ops.processed'))}</dt>
+        <dd>${escapeHtml(formatLocalDateTime(request.handled_at, t('ops.waiting')))}</dd>
+        ${request.handled_by_username ? `<dt>${escapeHtml(t('ops.reviewer'))}</dt><dd>${escapeHtml(request.handled_by_username)}</dd>` : ""}
+        ${request.admin_note ? `<dt>${escapeHtml(t('ops.reviewNote'))}</dt><dd>${escapeHtml(request.admin_note)}</dd>` : ""}
       </dl>
     </section>
-    ${historyRows.length ? `<section class="admin-editor-section"><h3>状态流转记录</h3><ol class="admin-detail-timeline">${historyRows.map((entry) => `<li><strong>${escapeHtml(rechargeStatusLabel(entry.to_status || entry.status))}</strong><time>${escapeHtml(formatLocalDateTime(entry.created_at))}</time><p>${escapeHtml([entry.actor_username, entry.note].filter(Boolean).join(" · ") || "系统记录")}</p></li>`).join("")}</ol></section>` : ""}
+    ${historyRows.length ? `<section class="admin-editor-section"><h3>${escapeHtml(t('ops.states'))}</h3><ol class="admin-detail-timeline">${historyRows.map((entry) => `<li><strong>${escapeHtml(rechargeStatusLabel(entry.to_status || entry.status))}</strong><time>${escapeHtml(formatLocalDateTime(entry.created_at))}</time><p>${escapeHtml([entry.actor_username, entry.note].filter(Boolean).join(" · ") || t('ops.systemRecord'))}</p></li>`).join("")}</ol></section>` : ""}
   `;
   const actionsHtml = request.status === "user_paid"
-    ? `<button class="primary" type="button" data-detail-recharge-approve>确认付款并开通会员</button><button class="danger-button" type="button" data-detail-recharge-reject>拒绝申请</button>`
+    ? `<button class="primary" type="button" data-detail-recharge-approve>${escapeHtml(t('ops.approve'))}</button><button class="danger-button" type="button" data-detail-recharge-reject>${escapeHtml(t('ops.deny'))}</button>`
     : (request.status === "approved" && !request.refunded
-      ? `<button class="danger-button" type="button" data-detail-recharge-refund>登记退款并收回权益</button>`
+      ? `<button class="danger-button" type="button" data-detail-recharge-refund>${escapeHtml(t('ops.adjust'))}</button>`
       : "");
   openAdminDetailDrawer({
-    title: `订单 ${request.order_number || request.id}`,
+    title: t('ops.order',{a:request.order_number || request.id}),
     subtitle: `${request.username} · ${planName}`,
     bodyHtml,
     actionsHtml,
@@ -5535,8 +5535,8 @@ function renderAdminRecharge(requests = null) {
   const countEl = $("adminRechargeCount");
   if (countEl) {
     countEl.textContent = filtered.length === adminRechargeRequests.length
-      ? `共 ${adminRechargeRequests.length} 笔订单（待审核 ${pendingCount} 笔）`
-      : `显示 ${filtered.length} / ${adminRechargeRequests.length} 笔订单（待审核 ${pendingCount} 笔）`;
+      ? t('ops.total',{a:adminRechargeRequests.length,b:pendingCount})
+      : t('ops.showing',{a:filtered.length,b:adminRechargeRequests.length,c:pendingCount});
   }
   const list = $("adminRechargeList");
   list.innerHTML = filtered.map((request) => {
@@ -5548,25 +5548,25 @@ function renderAdminRecharge(requests = null) {
       <div class="admin-user-head-line"><h2>${escapeHtml(request.username)}</h2></div>
       <div class="admin-user-id-row">
         <code class="admin-user-id">${escapeHtml(orderNum)}</code>
-        <button class="button-ghost admin-copy-btn" type="button" data-copy-order-id="${escapeHtml(orderNum)}" data-copy-label="复制单号">复制单号</button>
+        <button class="button-ghost admin-copy-btn" type="button" data-copy-order-id="${escapeHtml(orderNum)}" data-copy-label="${escapeHtml(t('ops.copy'))}">${escapeHtml(t('ops.copy'))}</button>
       </div>
-      <p class="admin-last-login">申请：${escapeHtml(formatLocalDateTime(request.requested_at, "未知"))}</p>
+      <p class="admin-last-login">${escapeHtml(t('ops.applied', {a:formatLocalDateTime(request.requested_at,t('ideas.unknown'))}))}</p>
     </div>
     <div class="admin-user-facts">
-      <p><span>套餐</span><strong>${escapeHtml(request.plan_name || membershipLabel(request.plan_code || request.plan))}</strong></p>
-      <p><span>支付</span><span class="admin-fact-value">${escapeHtml(paymentMethodLabel(request.payment_method))} · <strong class="admin-amount-mono">${escapeHtml(amountText)}</strong></span></p>
-      <p><span>备注</span><span class="admin-fact-value admin-truncate">${escapeHtml(request.payment_note || "-")}</span></p>
+      <p><span>${escapeHtml(t('ops.plan'))}</span><strong>${escapeHtml(request.plan_name || membershipLabel(request.plan_code || request.plan))}</strong></p>
+      <p><span>${escapeHtml(t('ops.payment'))}</span><span class="admin-fact-value">${escapeHtml(paymentMethodLabel(request.payment_method))} · <strong class="admin-amount-mono">${escapeHtml(amountText)}</strong></span></p>
+      <p><span>${escapeHtml(t('ledger.note'))}</span><span class="admin-fact-value admin-truncate">${escapeHtml(request.payment_note || "-")}</span></p>
     </div>
     <div class="admin-request-status">
       <div class="admin-request-status-heading"><strong class="admin-request-badge" data-tone="${statusTone}">${escapeHtml(rechargeStatusLabel(request.status))}</strong></div>
-      ${request.user_confirmed_at ? `<div class="admin-request-confirmed"><span>用户声明付款</span><time datetime="${escapeHtml(request.user_confirmed_at)}">${escapeHtml(formatLocalDateTime(request.user_confirmed_at))}</time></div>` : '<span class="meta-line">尚未声明付款</span>'}
+      ${request.user_confirmed_at ? `<div class="admin-request-confirmed"><span>${escapeHtml(t('ops.declared'))}</span><time datetime="${escapeHtml(request.user_confirmed_at)}">${escapeHtml(formatLocalDateTime(request.user_confirmed_at))}</time></div>` : `<span class="meta-line">${escapeHtml(t('ops.notReported'))}</span>`}
     </div>
     <div class="action-row compact admin-user-actions">
-      <button class="button-ghost" data-recharge-detail type="button">详情</button>
-      ${request.status === "user_paid" ? '<button class="primary" data-recharge-approve type="button">确认付款并开通</button><button class="button-ghost danger-text" data-recharge-reject type="button">拒绝</button>' : ""}
+      <button class="button-ghost" data-recharge-detail type="button">${escapeHtml(t('common.details'))}</button>
+      ${request.status === "user_paid" ? `<button class="primary" data-recharge-approve type="button">${escapeHtml(t('ops.activate'))}</button><button class="button-ghost danger-text" data-recharge-reject type="button">${escapeHtml(t('ops.refuse'))}</button>` : ""}
     </div>
   </article>`;
-  }).join("") || `<p class="admin-empty-state">${adminRechargeRequests.length ? "没有符合筛选条件的订单" : "暂无充值申请"}</p>`;
+  }).join("") || `<p class="admin-empty-state">${adminRechargeRequests.length ? t('ops.noOrders') : t('ops.noRequests')}</p>`;
   list.querySelectorAll("[data-copy-order-id]").forEach((btn) => btn.addEventListener("click", (ev) => {
     ev.stopPropagation();
     copyTextWithFeedback(btn.dataset.copyOrderId, btn);
@@ -5596,24 +5596,24 @@ function openAdminAuditDetail(index) {
   const bodyHtml = `
     <section class="admin-editor-section">
       <div class="admin-detail-kv-head">
-        <span class="status-badge" data-tone="${success ? "success" : "error"}">${success ? "操作成功" : "操作失败"}</span>
-        ${isHighRiskAuditAction(log.action) ? '<span class="status-badge" data-tone="error">高风险操作</span>' : ""}
+        <span class="status-badge" data-tone="${success ? "success" : "error"}">${success ? t('ops.succeeded') : t('ops.operationFailed')}</span>
+        ${isHighRiskAuditAction(log.action) ? `<span class="status-badge" data-tone="error">${escapeHtml(t('ops.risk'))}</span>` : ""}
       </div>
       <dl class="admin-detail-dl">
-        <dt>操作类型</dt><dd><code>${escapeHtml(log.action || "-")}</code></dd>
-        <dt>操作时间</dt><dd>${escapeHtml(formatLocalDateTime(log.created_at, "未知"))}</dd>
-        <dt>操作者</dt><dd>${escapeHtml(log.actor_username || "-")}（${escapeHtml(log.actor_role === "super_admin" ? "站点所有者" : log.actor_role === "admin" ? "委派管理员" : log.actor_role || "-")}）</dd>
-        <dt>目标对象</dt><dd>${escapeHtml(target)}</dd>
-        <dt>备注 / 错误码</dt><dd>${escapeHtml(log.note || log.error_code || "无")}</dd>
-        <dt>请求追踪 ID</dt><dd><code>${escapeHtml(log.request_id || "无")}</code></dd>
+        <dt>${escapeHtml(t('ops.type'))}</dt><dd><code>${escapeHtml(log.action || "-")}</code></dd>
+        <dt>${escapeHtml(t('ops.time'))}</dt><dd>${escapeHtml(formatLocalDateTime(log.created_at, t('ideas.unknown')))}</dd>
+        <dt>${escapeHtml(t('ops.actor'))}</dt><dd>${escapeHtml(log.actor_username || "-")}（${escapeHtml(log.actor_role === "super_admin" ? t('plans.siteOwner') : log.actor_role === "admin" ? t('global.adminDelegate') : log.actor_role || "-")}）</dd>
+        <dt>${escapeHtml(t('ops.target'))}</dt><dd>${escapeHtml(target)}</dd>
+        <dt>${escapeHtml(t('ops.error'))}</dt><dd>${escapeHtml(log.note || log.error_code || t('common.none'))}</dd>
+        <dt>${escapeHtml(t('ops.request'))}</dt><dd><code>${escapeHtml(log.request_id || t('common.none'))}</code></dd>
       </dl>
     </section>
-    ${log.before && Object.keys(log.before).length ? `<section class="admin-editor-section"><h3>变更前 (before)</h3><pre class="admin-detail-json">${escapeHtml(JSON.stringify(log.before, null, 2))}</pre></section>` : ""}
-    ${log.after && Object.keys(log.after).length ? `<section class="admin-editor-section"><h3>变更后 (after)</h3><pre class="admin-detail-json">${escapeHtml(JSON.stringify(log.after, null, 2))}</pre></section>` : ""}
+    ${log.before && Object.keys(log.before).length ? `<section class="admin-editor-section"><h3>${escapeHtml(t('ops.before'))}</h3><pre class="admin-detail-json">${escapeHtml(JSON.stringify(log.before, null, 2))}</pre></section>` : ""}
+    ${log.after && Object.keys(log.after).length ? `<section class="admin-editor-section"><h3>${escapeHtml(t('ops.after'))}</h3><pre class="admin-detail-json">${escapeHtml(JSON.stringify(log.after, null, 2))}</pre></section>` : ""}
   `;
   openAdminDetailDrawer({
-    title: `审计记录 · ${log.action || "未知动作"}`,
-    subtitle: `只读不可篡改记录 · ${formatLocalDateTime(log.created_at, "未知")}`,
+    title: t('ops.log',{a:log.action || t('ops.unknownAction')}),
+    subtitle: t('ops.readonly',{a:formatLocalDateTime(log.created_at, t('ideas.unknown'))}),
     bodyHtml,
   });
 }
@@ -5635,30 +5635,30 @@ function renderAdminAudit(logs = null) {
   const countEl = $("adminAuditCount");
   if (countEl) {
     countEl.textContent = filtered.length === adminAuditLogs.length
-      ? `已加载最近 ${adminAuditLogs.length} 条只读审计`
-      : `已加载最近 ${adminAuditLogs.length} 条中筛选出 ${filtered.length} 条`;
+      ? t('ops.recentAudit',{a:adminAuditLogs.length})
+      : t('ops.filteredAudit',{a:adminAuditLogs.length,b:filtered.length});
   }
   const list = $("adminAuditList");
   list.innerHTML = filtered.map(({ log, idx }) => {
     const success = log.success !== false && Number(log.success ?? 1) !== 0;
     const highRisk = isHighRiskAuditAction(log.action);
     const target = log.target_username || log.target_label || log.target_id || "-";
-    const detail = log.note || log.error_code || (log.after && Object.keys(log.after).length ? JSON.stringify(log.after) : "无备注");
+    const detail = log.note || log.error_code || (log.after && Object.keys(log.after).length ? JSON.stringify(log.after) : t('ops.noNote'));
     return `<article class="admin-log-card admin-audit-card ${highRisk ? "is-high-risk" : ""}" data-audit-idx="${idx}" data-row-clickable="true">
       <div class="admin-log-col-primary">
-        <div class="admin-log-action-line"><strong>${escapeHtml(log.action)}</strong>${highRisk ? '<span class="admin-risk-tag">高风险</span>' : ""}</div>
+        <div class="admin-log-action-line"><strong>${escapeHtml(log.action)}</strong>${highRisk ? `<span class="admin-risk-tag">${escapeHtml(t('ops.sensitive'))}</span>` : ""}</div>
         <time>${escapeHtml(formatLocalDateTime(log.created_at))}</time>
       </div>
-      <div class="admin-log-col-actor"><p>操作者：${escapeHtml(log.actor_username || "-")}（${escapeHtml(log.actor_role === "super_admin" ? "站点所有者" : log.actor_role === "admin" ? "管理员" : "-")}）</p><p class="meta-line">对象：${escapeHtml(target)}</p></div>
+      <div class="admin-log-col-actor"><p>${escapeHtml(t('ops.actorDetail', {a:log.actor_username||'-',b:log.actor_role==='super_admin'?t('plans.siteOwner'):log.actor_role==='admin'?t('search.administrator'):'-'}))}</p><p class="meta-line">${escapeHtml(t('ops.object', {a:target}))}</p></div>
       <div class="admin-log-col-detail">
         <div class="admin-log-detail-top">
-          <p class="admin-truncate"><span class="status-badge" data-tone="${success ? "success" : "error"}">${success ? "成功" : "失败"}</span> ${escapeHtml(detail)}</p>
-          <button class="button-ghost admin-row-detail-btn" type="button" data-audit-detail="${idx}">详情</button>
+          <p class="admin-truncate"><span class="status-badge" data-tone="${success ? "success" : "error"}">${success ? t('ops.success') : t('ops.fail')}</span> ${escapeHtml(detail)}</p>
+          <button class="button-ghost admin-row-detail-btn" type="button" data-audit-detail="${idx}">${escapeHtml(t('common.details'))}</button>
         </div>
-        ${log.request_id ? `<p class="meta-line">请求 ID：${escapeHtml(log.request_id)}</p>` : ""}
+        ${log.request_id ? `<p class="meta-line">${escapeHtml(t('ops.requestId', {a:log.request_id}))}</p>` : ""}
       </div>
     </article>`;
-  }).join("") || `<p class="admin-empty-state">${adminAuditLogs.length ? "没有匹配的审计记录" : "暂无审计记录"}</p>`;
+  }).join("") || `<p class="admin-empty-state">${adminAuditLogs.length ? t('ops.emptyAudit') : t('ops.noAudit')}</p>`;
   list.querySelectorAll("[data-audit-detail]").forEach((btn) => btn.addEventListener("click", (ev) => {
     ev.stopPropagation();
     openAdminAuditDetail(Number(btn.dataset.auditDetail));
@@ -5667,8 +5667,8 @@ function renderAdminAudit(logs = null) {
 
 function summarizeUserAgent(ua) {
   const raw = String(ua || "").trim();
-  if (!raw) return "未知浏览器";
-  if (raw.includes("Thewyj-Android")) return `Aeris Android 客户端 (${raw.slice(0, 32)})`;
+  if (!raw) return t('ops.browser');
+  if (raw.includes("Thewyj-Android")) return t('ops.android',{a:raw.slice(0, 32)});
   return raw.length > 72 ? `${raw.slice(0, 72)}…` : raw;
 }
 
@@ -5676,20 +5676,20 @@ function openAdminLoginDetail(index) {
   const log = adminLoginLogs[index];
   if (!log) return;
   const success = Boolean(log.success);
-  const source = { cloudflare_pages: "网站代理", cloudflare: "Cloudflare", direct: "直接连接" }[log.source] || log.source || "未知来源";
+  const source = { cloudflare_pages: t('ops.proxy'), cloudflare: "Cloudflare", direct: t('ops.direct') }[log.source] || log.source || t('ops.unspecified');
   openAdminDetailDrawer({
-    title: `登录记录 · ${log.username || "未知账号"}`,
-    subtitle: `${loginReasonLabel(log.reason)} · ${formatLocalDateTime(log.created_at, "未知")}`,
+    title: t('ops.loginDetail',{a:log.username || t('ops.anonymous')}),
+    subtitle: `${loginReasonLabel(log.reason)} · ${formatLocalDateTime(log.created_at, t('ideas.unknown'))}`,
     bodyHtml: `<section class="admin-editor-section">
-      <div class="admin-detail-kv-head"><span class="status-badge" data-tone="${success ? "success" : "error"}">${success ? "登录成功" : "登录失败"}</span></div>
+      <div class="admin-detail-kv-head"><span class="status-badge" data-tone="${success ? "success" : "error"}">${success ? t('ops.loginOk') : t('ops.loginFailed')}</span></div>
       <dl class="admin-detail-dl">
-        <dt>账号</dt><dd>${escapeHtml(log.username || "未知账号")}</dd>
-        <dt>结果说明</dt><dd>${escapeHtml(loginReasonLabel(log.reason))}</dd>
-        <dt>时间</dt><dd>${escapeHtml(formatLocalDateTime(log.created_at, "未知"))}</dd>
-        <dt>IP 地址</dt><dd><code>${escapeHtml(log.ip_address || "未知")}</code></dd>
-        <dt>网络位置</dt><dd>${escapeHtml(loginLocationLabel(log))}</dd>
-        <dt>连接来源</dt><dd>${escapeHtml(source)}</dd>
-        <dt>完整客户端标识</dt><dd><pre class="admin-detail-json">${escapeHtml(log.user_agent || "未知浏览器（服务端未记录）")}</pre></dd>
+        <dt>${escapeHtml(t('ops.user'))}</dt><dd>${escapeHtml(log.username || t('ops.anonymous'))}</dd>
+        <dt>${escapeHtml(t('ops.result'))}</dt><dd>${escapeHtml(loginReasonLabel(log.reason))}</dd>
+        <dt>${escapeHtml(t('ledger.time'))}</dt><dd>${escapeHtml(formatLocalDateTime(log.created_at, t('ideas.unknown')))}</dd>
+        <dt>${escapeHtml(t('ops.ip'))}</dt><dd><code>${escapeHtml(log.ip_address || t('ideas.unknown'))}</code></dd>
+        <dt>${escapeHtml(t('ops.location'))}</dt><dd>${escapeHtml(loginLocationLabel(log))}</dd>
+        <dt>${escapeHtml(t('ops.connection'))}</dt><dd>${escapeHtml(source)}</dd>
+        <dt>${escapeHtml(t('ops.agent'))}</dt><dd><pre class="admin-detail-json">${escapeHtml(log.user_agent || t('ops.notLogged'))}</pre></dd>
       </dl>
     </section>`,
   });
@@ -5713,23 +5713,23 @@ function renderAdminLoginLogs(logs = null) {
   const countEl = $("adminLoginCount");
   if (countEl) {
     countEl.textContent = filtered.length === adminLoginLogs.length
-      ? `已加载最近 ${adminLoginLogs.length} 条记录（失败 ${failedCount} 条）`
-      : `已加载最近 ${adminLoginLogs.length} 条中筛选出 ${filtered.length} 条`;
+      ? t('ops.recentLogin',{a:adminLoginLogs.length,b:failedCount})
+      : t('ops.filteredAudit',{a:adminLoginLogs.length,b:filtered.length});
   }
   const list = $("adminLoginList");
   list.innerHTML = filtered.map(({ log, idx }) => {
     const success = Boolean(log.success);
-    const username = log.username || "未知账号";
-    const source = { cloudflare_pages: "网站代理", cloudflare: "Cloudflare", direct: "直接连接" }[log.source] || log.source || "未知来源";
+    const username = log.username || t('ops.anonymous');
+    const source = { cloudflare_pages: t('ops.proxy'), cloudflare: "Cloudflare", direct: t('ops.direct') }[log.source] || log.source || t('ops.unspecified');
     return `<article class="admin-log-card admin-login-card" data-login-idx="${idx}" data-row-clickable="true">
       <div><strong class="${success ? "login-success" : "login-failed"}">${escapeHtml(username)} · ${escapeHtml(loginReasonLabel(log.reason))}</strong><time>${escapeHtml(formatLocalDateTime(log.created_at))}</time></div>
-      <p class="admin-login-location">位置：${escapeHtml(loginLocationLabel(log))} · IP：${escapeHtml(log.ip_address || "未知")} · ${escapeHtml(source)}</p>
+      <p class="admin-login-location">${escapeHtml(t('ops.origin', {a:loginLocationLabel(log),b:log.ip_address||t('ideas.unknown'),c:source}))}</p>
       <div class="admin-log-detail-top">
-        <p class="admin-login-agent">设备：${escapeHtml(summarizeUserAgent(log.user_agent))}</p>
-        <button class="button-ghost admin-row-detail-btn" type="button" data-login-detail="${idx}">完整环境</button>
+        <p class="admin-login-agent">${escapeHtml(t('ops.device', {a:summarizeUserAgent(log.user_agent)}))}</p>
+        <button class="button-ghost admin-row-detail-btn" type="button" data-login-detail="${idx}">${escapeHtml(t('ops.environment'))}</button>
       </div>
     </article>`;
-  }).join("") || `<p class="admin-empty-state">${adminLoginLogs.length ? "没有匹配的登录记录" : "暂无登录记录"}</p>`;
+  }).join("") || `<p class="admin-empty-state">${adminLoginLogs.length ? t('ops.emptyLogins') : t('ops.noLogins')}</p>`;
   list.querySelectorAll("[data-login-detail]").forEach((btn) => btn.addEventListener("click", (ev) => {
     ev.stopPropagation();
     openAdminLoginDetail(Number(btn.dataset.loginDetail));
@@ -5761,8 +5761,8 @@ function renderAdminToolStats(tools = null) {
   const countEl = $("adminToolStatsCount");
   if (countEl) {
     countEl.textContent = rows.length === adminToolStats.length
-      ? `服务端累计记录 ${adminToolStats.length} 项工具`
-      : `显示 ${rows.length} / ${adminToolStats.length} 项工具`;
+      ? t('ops.tools',{a:adminToolStats.length})
+      : t('ops.visible',{a:rows.length,b:adminToolStats.length});
   }
   const list = $("adminToolStatsList");
   list.innerHTML = rows.map((item) => {
@@ -5776,14 +5776,14 @@ function renderAdminToolStats(tools = null) {
       </div>
       <div class="admin-log-col-metrics">
         <div class="admin-tool-metrics-row">
-          <span class="admin-tool-uses-num">${escapeHtml(uses)} 次</span>
-          <span class="meta-line">${escapeHtml(item.users || 0)} 人使用</span>
+          <span class="admin-tool-uses-num">${escapeHtml(t('ops.times', {a:uses}))}</span>
+          <span class="meta-line">${escapeHtml(t('ops.people', {a:item.users||0}))}</span>
         </div>
         <div class="admin-tool-bar" aria-hidden="true"><span class="admin-tool-bar-fill" data-tool-stat-percent="${pct}"></span></div>
       </div>
-      <p class="admin-log-col-time">最近使用：${escapeHtml(formatLocalDateTime(item.last_used_at, "无"))}</p>
+      <p class="admin-log-col-time">${escapeHtml(t('ops.last', {a:formatLocalDateTime(item.last_used_at,t('common.none'))}))}</p>
     </article>`;
-  }).join("") || `<p class="admin-empty-state">${adminToolStats.length ? "没有匹配的工具统计" : "暂无工具使用记录"}</p>`;
+  }).join("") || `<p class="admin-empty-state">${adminToolStats.length ? t('ops.emptyStats') : t('ops.noUsage')}</p>`;
   for (const fill of list.querySelectorAll(".admin-tool-bar-fill")) {
     fill.style.width = `${fill.dataset.toolStatPercent}%`;
   }
@@ -5807,24 +5807,24 @@ function updateAdminMessageLivePreview() {
   const priority = $("adminMessagePriority")?.value || "normal";
   const actionRoute = $("adminMessageActionRoute")?.value || "";
   const requiresConfirm = Boolean($("adminMessageRequiresConfirmation")?.checked);
-  const categoryLabels = { system: "系统公告", security: "账户安全", membership: "会员权益", sync: "同步与数据", backup: "备份与恢复" };
-  const priorityLabels = { low: "低", normal: "普通", high: "高", urgent: "紧急" };
-  const scopeText = scope === "all" ? "全部用户" : scope === "multiple" ? `已选 ${adminMessageSelectedUserIds.size} 人` : `指定单人 (${adminMessageSelectedUserIds.size}/1)`;
-  const channelText = channel === "inbox" ? "个人通知收件箱" : "广播／公告";
-  if (summaryEl) summaryEl.textContent = scope === "all" ? "全部用户" : `已选 ${adminMessageSelectedUserIds.size} 名用户`;
-  if (metaEl) metaEl.textContent = `范围：${scopeText} · 方式：${channelText} · 分类：${categoryLabels[category] || category} · 优先级：${priorityLabels[priority] || priority}${actionRoute ? ` · 跳转：${actionRoute}` : ""}${requiresConfirm ? " · 需确认已读" : ""}`;
+  const categoryLabels = { system: t('admin.announcement'), security: t('nav.security'), membership: t('admin.benefit'), sync: t('ops.sync'), backup: t('ops.backup') };
+  const priorityLabels = { low: t('ideas.low'), normal: t('recoveryUI.normal'), high: t('ideas.high'), urgent: t('admin.urgent') };
+  const scopeText = scope === "all" ? t('admin.everyone') : scope === "multiple" ? t('ops.selected',{a:adminMessageSelectedUserIds.size}) : t('ops.one',{a:adminMessageSelectedUserIds.size});
+  const channelText = channel === "inbox" ? t('nav.inbox') : t('admin.broadcast');
+  if (summaryEl) summaryEl.textContent = scope === "all" ? t('admin.everyone') : t('ops.recipients',{a:adminMessageSelectedUserIds.size});
+  if (metaEl) metaEl.textContent = t('ops.preview',{a:scopeText,b:channelText,c:categoryLabels[category] || category,d:priorityLabels[priority] || priority,e:actionRoute ? ' '+t('ops.destination',{a:actionRoute}) : "",f:requiresConfirm ? ' '+t('ops.requires') : ""});
   if (typeEl) {
     typeEl.textContent = `${siteMessageTypeLabel(msgType)} · ${categoryLabels[category] || category}`;
     typeEl.dataset.messageType = msgType;
   }
-  titleEl.textContent = $("adminMessageTitle")?.value.trim() || "消息标题预览";
-  bodyEl.textContent = $("adminMessageBody")?.value.trim() || "填写正文后可在此预览纯文本换行效果。";
+  titleEl.textContent = $("adminMessageTitle")?.value.trim() || t('admin.titlePreview');
+  bodyEl.textContent = $("adminMessageBody")?.value.trim() || t('admin.previewHint');
 }
 
 function adminMessageTargetLabel(message) {
-  if (message.target_scope === "all") return `全部用户（发送时 ${message.recipient_count || 0} 人）`;
+  if (message.target_scope === "all") return t('ops.allUsers',{a:message.recipient_count || 0});
   const names = (message.target_user_ids || []).map((id) => adminUserById(id)?.username || id);
-  return names.join("、") || "未找到目标";
+  return names.join("、") || t('ops.noTarget');
 }
 
 function renderAdminMessageTargets(users = null) {
@@ -5838,8 +5838,8 @@ function renderAdminMessageTargets(users = null) {
   const visibleUsers = $("adminMessageTargetSearch")?.value.trim() ? adminMessageTargetUsers : adminUsers;
   list.innerHTML = visibleUsers.map((user) => `<label class="admin-message-target-option">
     <input type="checkbox" value="${escapeHtml(user.id)}" ${adminMessageSelectedUserIds.has(user.id) ? "checked" : ""} />
-    <span><strong>${escapeHtml(user.username)}</strong><small>${escapeHtml(user.is_super_admin ? "站点所有者" : user.is_admin ? "管理员" : user.id)}</small></span>
-  </label>`).join("") || '<p class="admin-empty-state">没有匹配的用户</p>';
+    <span><strong>${escapeHtml(user.username)}</strong><small>${escapeHtml(user.is_super_admin ? t('plans.siteOwner') : user.is_admin ? t('search.administrator') : user.id)}</small></span>
+  </label>`).join("") || `<p class="admin-empty-state">${escapeHtml(t('ops.noMatch'))}</p>`;
   list.querySelectorAll('input[type="checkbox"]').forEach((input) => input.addEventListener("change", () => {
     if (scope === "single" && input.checked) {
       adminMessageSelectedUserIds.clear();
@@ -5881,13 +5881,13 @@ function renderAdminNotificationDiagnostics(data = null) {
   const failed = Array.isArray(diag.failed_deliveries) ? diag.failed_deliveries : [];
   host.innerHTML = `
     <div class="admin-notif-diag-strip">
-      <div class="admin-notif-diag-card"><span>已送达系统通知</span><strong>${Number(s.delivered || 0)}</strong></div>
-      <div class="admin-notif-diag-card"><span>待重试</span><strong>${Number(s.pending || 0)}</strong></div>
-      <div class="admin-notif-diag-card"><span>失败</span><strong>${Number(s.failed || 0)}</strong></div>
-      <div class="admin-notif-diag-card"><span>偏好跳过</span><strong>${Number(s.skipped_pref || 0)}</strong></div>
-      <div class="admin-notif-diag-card"><span>站内未读总计</span><strong>${Number(s.unread_notifications || 0)}</strong></div>
-      ${(Number(s.pending || 0) + Number(s.failed || 0)) > 0 ? '<button type="button" class="button-secondary" id="adminRetryDeliveriesBtn">重试失败投递</button>' : ""}
-      ${failed.length ? `<div class="admin-notif-failed-list">${failed.slice(0, 5).map((item) => `<div class="admin-notif-failed-row"><span class="status-badge">${escapeHtml(item.category)} · ${escapeHtml(item.source_event)}</span><span>${escapeHtml(item.status)}（${Number(item.attempts || 0)} 次）</span></div>`).join("")}</div>` : ""}
+      <div class="admin-notif-diag-card"><span>${escapeHtml(t('ops.delivered'))}</span><strong>${Number(s.delivered || 0)}</strong></div>
+      <div class="admin-notif-diag-card"><span>${escapeHtml(t('ops.retry'))}</span><strong>${Number(s.pending || 0)}</strong></div>
+      <div class="admin-notif-diag-card"><span>${escapeHtml(t('ops.fail'))}</span><strong>${Number(s.failed || 0)}</strong></div>
+      <div class="admin-notif-diag-card"><span>${escapeHtml(t('ops.skipped'))}</span><strong>${Number(s.skipped_pref || 0)}</strong></div>
+      <div class="admin-notif-diag-card"><span>${escapeHtml(t('ops.unread'))}</span><strong>${Number(s.unread_notifications || 0)}</strong></div>
+      ${(Number(s.pending || 0) + Number(s.failed || 0)) > 0 ? `<button type="button" class="button-secondary" id="adminRetryDeliveriesBtn">${escapeHtml(t('ops.attempt'))}</button>` : ""}
+      ${failed.length ? `<div class="admin-notif-failed-list">${failed.slice(0, 5).map((item) => `<div class="admin-notif-failed-row"><span class="status-badge">${escapeHtml(item.category)} · ${escapeHtml(item.source_event)}</span><span>${escapeHtml(t('ops.repeat', {a:item.status,b:Number(item.attempts||0)}))}</span></div>`).join("")}</div>` : ""}
     </div>`;
   const retryBtn = host.querySelector("#adminRetryDeliveriesBtn");
   retryBtn?.addEventListener("click", async () => {
@@ -5895,9 +5895,9 @@ function renderAdminNotificationDiagnostics(data = null) {
     try {
       const next = await api("/api/admin/notifications/retry", {});
       renderAdminNotificationDiagnostics(next);
-      showAchievementToast(`投递重试完成：成功 ${Number(next.retry?.delivered || 0)} 条`, { tone: "info" });
+      showAchievementToast(t('ops.finished',{a:Number(next.retry?.delivered || 0)}), { tone: "info" });
     } catch (error) {
-      showAchievementToast(error?.message || "投递重试失败", { tone: "error" });
+      showAchievementToast(error?.message || t('ops.retryError'), { tone: "error" });
     } finally {
       if (retryBtn.isConnected) retryBtn.disabled = false;
     }
@@ -5912,24 +5912,24 @@ function renderAdminMessages(messages = null) {
     return true;
   });
   const countEl = $("adminMessageCount");
-  if (countEl) countEl.textContent = `共 ${adminMessages.length} 条记录（当前显示 ${filtered.length} 条）`;
+  if (countEl) countEl.textContent = t('ops.messages',{a:adminMessages.length,b:filtered.length});
   const list = $("adminMessageList");
   if (!list) return;
   list.innerHTML = filtered.map((message) => {
-    const channelLabel = message.delivery_channel === "inbox" ? "个人收件箱" : "广播／公告";
-    const internalBadge = message.is_internal_alert ? '<span class="status-badge" data-message-type="important">内部告警</span>' : "";
+    const channelLabel = message.delivery_channel === "inbox" ? t('ops.personal') : t('admin.broadcast');
+    const internalBadge = message.is_internal_alert ? `<span class="status-badge" data-message-type="important">${escapeHtml(t('admin.alerts'))}</span>` : "";
     return `<article class="admin-log-card admin-message-card" data-admin-message-id="${escapeHtml(message.id)}">
     <div><strong>${escapeHtml(message.title)}</strong><time>${escapeHtml(formatLocalDateTime(message.created_at))}</time></div>
-    <p>${internalBadge}<span class="status-badge" data-message-type="${escapeHtml(message.type)}">${escapeHtml(siteMessageTypeLabel(message.type))}</span> · ${escapeHtml(channelLabel)} · ${escapeHtml(message.category || "system")} · ${escapeHtml(message.status === "active" ? "有效" : message.status === "revoked" ? "已撤回" : "已到期")} · ${message.requires_confirmation ? "需明确确认" : "关闭即已读"}</p>
+    <p>${internalBadge}<span class="status-badge" data-message-type="${escapeHtml(message.type)}">${escapeHtml(siteMessageTypeLabel(message.type))}</span> · ${escapeHtml(channelLabel)} · ${escapeHtml(message.category || "system")} · ${escapeHtml(message.status === "active" ? t('ops.valid') : message.status === "revoked" ? t('ops.withdrawn') : t('moderation.expired'))} · ${message.requires_confirmation ? t('ops.explicit') : t('ops.read')}</p>
     <p class="admin-message-body">${escapeHtml(message.body)}</p>
-    <p>目标：${escapeHtml(adminMessageTargetLabel(message))}</p>
-    <p class="admin-message-metrics">已展示 ${escapeHtml(message.seen_count || 0)} · 已关闭 ${escapeHtml(message.dismissed_count || 0)} · 已确认 ${escapeHtml(message.acknowledged_count || 0)}${message.expires_at ? ` · 到期 ${escapeHtml(formatLocalDateTime(message.expires_at))}` : ""}</p>
-    <div class="action-row compact"><button class="danger-button" data-admin-message-revoke type="button" ${message.can_revoke ? "" : "disabled"}>撤回</button></div>
+    <p>${escapeHtml(t('ops.audience', {a:adminMessageTargetLabel(message)}))}</p>
+    <p class="admin-message-metrics">${escapeHtml(t('ops.receipts', {a:message.seen_count||0,b:message.dismissed_count||0,c:message.acknowledged_count||0,d:message.expires_at?' '+t('ops.expires',{a:formatLocalDateTime(message.expires_at)}):''}))}</p>
+    <div class="action-row compact"><button class="danger-button" data-admin-message-revoke type="button" ${message.can_revoke ? "" : "disabled"}>${escapeHtml(t('clip.recall'))}</button></div>
   </article>`;
-  }).join("") || '<p class="admin-empty-state">当前筛选下暂无消息记录</p>';
+  }).join("") || `<p class="admin-empty-state">${escapeHtml(t('ops.noMessages'))}</p>`;
   list.querySelectorAll("[data-admin-message-revoke]:not(:disabled)").forEach((button) => button.addEventListener("click", () => {
     const messageId = button.closest("[data-admin-message-id]").dataset.adminMessageId;
-    askConfirmation("确认撤回这条站内消息？未读用户将不再看到。", async () => {
+    askConfirmation(t('ops.withdraw'), async () => {
       await api("/api/admin/messages/revoke", { message_id: messageId });
       await loadAdminData();
     });
@@ -5945,7 +5945,7 @@ async function sendAdminMessage(event) {
   const scope = $("adminMessageScope").value;
   const targetUserIds = scope === "all" ? [] : selectedAdminMessageUsers();
   if ((scope === "single" && targetUserIds.length !== 1) || (scope === "multiple" && targetUserIds.length < 2)) {
-    $("adminMessageFormStatus").textContent = scope === "single" ? "请选择一个收件用户" : "请至少选择两个收件用户";
+    $("adminMessageFormStatus").textContent = scope === "single" ? t('ops.recipient') : t('ops.several');
     return;
   }
   const expiryValue = $("adminMessageExpiry").value;
@@ -5966,14 +5966,14 @@ async function sendAdminMessage(event) {
     confirm_bulk_send: scope !== "single",
     idempotency_key: `admin-message:${randomId()}`,
   };
-  const targetDescription = scope === "all" ? "全部用户" : `${targetUserIds.length} 个指定用户`;
-  const channelLabel = payload.delivery_channel === "inbox" ? "个人通知收件箱" : "广播／公告";
+  const targetDescription = scope === "all" ? t('admin.everyone') : t('ops.targetCount',{a:targetUserIds.length});
+  const channelLabel = payload.delivery_channel === "inbox" ? t('nav.inbox') : t('admin.broadcast');
   const typeLabel = siteMessageTypeLabel(payload.message_type);
-  askConfirmation(`确认向${targetDescription}通过「${channelLabel}」发送「${typeLabel}」消息“${payload.title}”？发送后只能撤回，不能修改。`, async () => {
+  askConfirmation(t('ops.send',{a:targetDescription,b:channelLabel,c:typeLabel,d:payload.title}), async () => {
     const button = $("sendAdminMessageBtn");
     button.disabled = true;
     setControlFeedbackState(button, "pending");
-    setInlineFeedback("adminMessageFormStatus", "pending", "正在发送站内消息…");
+    setInlineFeedback("adminMessageFormStatus", "pending", t('ops.sending'));
     try {
       await api("/api/admin/messages", payload);
       $("adminMessageForm").reset();
@@ -5981,12 +5981,12 @@ async function sendAdminMessage(event) {
       adminMessageSelectedUserIds.clear();
       renderAdminMessageTargets();
       setControlFeedbackState(button, "success");
-      setInlineFeedback("adminMessageFormStatus", "success", "站内消息已发送");
+      setInlineFeedback("adminMessageFormStatus", "success", t('ops.sent'));
       await loadAdminData();
     } catch (error) {
       const cancelled = error?.code === 'security_prompt_cancelled';
       setControlFeedbackState(button, cancelled ? "idle" : "error");
-      setInlineFeedback("adminMessageFormStatus", cancelled ? "info" : "error", cancelled ? "已取消身份验证，站内消息未发送。" : error.message);
+      setInlineFeedback("adminMessageFormStatus", cancelled ? "info" : "error", cancelled ? t('ops.cancelled') : error.message);
     } finally {
       button.disabled = false;
       if (button.getAttribute("aria-busy") === "true") setControlFeedbackState(button, "idle");
@@ -6004,20 +6004,20 @@ function renderAdminRoles(data = null) {
   if (select) {
     const prior = select.value;
     const candidates = adminRoleCandidateUsers.filter((user) => !user.is_super_admin && !adminIds.has(user.id) && !user.banned);
-    select.innerHTML = '<option value="">请选择用户</option>' + candidates.map((user) => `<option value="${escapeHtml(user.id)}">${escapeHtml(user.username)} · ${escapeHtml(user.id)}</option>`).join("");
+    select.innerHTML = `<option value="">${escapeHtml(t('admin.chooseUser'))}</option>` + candidates.map((user) => `<option value="${escapeHtml(user.id)}">${escapeHtml(user.username)} · ${escapeHtml(user.id)}</option>`).join("");
     if (candidates.some((user) => user.id === prior)) select.value = prior;
   }
   $("adminRoleList").innerHTML = [
-    owner ? `<article class="admin-log-card admin-role-owner-card"><div><strong>${escapeHtml(owner.username)}</strong><span class="status-badge admin-role-badge" data-role-tone="owner">唯一站点所有者</span></div><p class="meta-line">ID：<code>${escapeHtml(owner.id)}</code> · 受服务端与数据库单所有者保护</p></article>` : "",
-    ...admins.map((admin) => `<article class="admin-log-card" data-admin-role-user-id="${escapeHtml(admin.id)}"><div><strong>${escapeHtml(admin.username)}</strong><span class="status-badge admin-role-badge" data-role-tone="admin">委派管理员</span><time>${escapeHtml(formatLocalDateTime(admin.granted_at))}</time></div><p>授权人：${escapeHtml(admin.granted_by_username)} · ID：<code>${escapeHtml(admin.id)}</code></p><div class="action-row compact"><button class="danger-button" data-revoke-admin-role type="button">撤销管理员</button></div></article>`),
-  ].join("") || '<p class="admin-empty-state">暂无管理员角色数据</p>';
-  $("adminRoleAuditList").innerHTML = (adminRoleState.audit || []).map((item) => `<article class="admin-log-card"><div><strong>${escapeHtml(item.action === "admin_grant" ? "授予管理员" : "撤销管理员")}</strong><time>${escapeHtml(formatLocalDateTime(item.created_at))}</time></div><p>${escapeHtml(item.actor_username)} → ${escapeHtml(item.target_username)} · ${escapeHtml(item.before_role)} → ${escapeHtml(item.after_role)}</p><p>${escapeHtml(item.note || "无备注")}</p></article>`).join("") || '<p class="admin-empty-state">暂无角色变更记录</p>';
+    owner ? `<article class="admin-log-card admin-role-owner-card"><div><strong>${escapeHtml(owner.username)}</strong><span class="status-badge admin-role-badge" data-role-tone="owner">${escapeHtml(t('ops.sole'))}</span></div><p class="meta-line">ID：<code>${escapeHtml(owner.id)}</code> ${escapeHtml(t('ops.protection'))}</p></article>` : "",
+    ...admins.map((admin) => `<article class="admin-log-card" data-admin-role-user-id="${escapeHtml(admin.id)}"><div><strong>${escapeHtml(admin.username)}</strong><span class="status-badge admin-role-badge" data-role-tone="admin">${escapeHtml(t('global.adminDelegate'))}</span><time>${escapeHtml(formatLocalDateTime(admin.granted_at))}</time></div><p>${escapeHtml(t('ops.by', {a:admin.granted_by_username}))}<code>${escapeHtml(admin.id)}</code></p><div class="action-row compact"><button class="danger-button" data-revoke-admin-role type="button">${escapeHtml(t('ops.removeAdmin'))}</button></div></article>`),
+  ].join("") || `<p class="admin-empty-state">${escapeHtml(t('ops.noRoles'))}</p>`;
+  $("adminRoleAuditList").innerHTML = (adminRoleState.audit || []).map((item) => `<article class="admin-log-card"><div><strong>${escapeHtml(item.action === "admin_grant" ? t('admin.grantRole') : t('ops.removeAdmin'))}</strong><time>${escapeHtml(formatLocalDateTime(item.created_at))}</time></div><p>${escapeHtml(item.actor_username)} → ${escapeHtml(item.target_username)} · ${escapeHtml(item.before_role)} → ${escapeHtml(item.after_role)}</p><p>${escapeHtml(item.note || t('ops.noNote'))}</p></article>`).join("") || `<p class="admin-empty-state">${escapeHtml(t('ops.noRolesHistory'))}</p>`;
   $("adminRoleList").querySelectorAll("[data-revoke-admin-role]").forEach((button) => button.addEventListener("click", () => {
     const userId = button.closest("[data-admin-role-user-id]").dataset.adminRoleUserId;
     const user = adminUserById(userId);
-    askConfirmation(`确认撤销“${user?.username || userId}”的委派管理员角色？撤销后该用户将立即失去管理后台访问权限。`, async () => {
+    askConfirmation(t('ops.revokeAdmin',{a:user?.username || userId}), async () => {
       await api("/api/admin/roles", { user_id: userId, role: "user", note: $("adminRoleNote").value.trim() });
-      $("adminRoleStatus").textContent = "管理员角色已撤销";
+      $("adminRoleStatus").textContent = t('ops.revokedAdmin');
       await loadAdminData();
     });
   }));
@@ -6033,7 +6033,7 @@ async function loadAdminRoleCandidates() {
     if (sequence !== adminRoleUserSearchSequence) return;
     adminRoleCandidateUsers = data.users || [];
     renderAdminRoles();
-    $("adminRoleStatus").textContent = adminRoleCandidateUsers.length ? "" : "没有匹配的普通用户";
+    $("adminRoleStatus").textContent = adminRoleCandidateUsers.length ? "" : t('ops.noRegular');
   } catch (error) {
     if (sequence !== adminRoleUserSearchSequence) return;
     adminRoleCandidateUsers = [];
@@ -6048,12 +6048,12 @@ function grantSelectedAdminRole() {
   const userId = $("adminRoleUserSelect").value;
   const user = adminUserById(userId);
   if (!userId) {
-    $("adminRoleStatus").textContent = "请先选择普通用户";
+    $("adminRoleStatus").textContent = t('ops.chooseUser');
     return;
   }
-  askConfirmation(`确认授予“${user?.username || userId}”委派管理员权限？该账户可访问用户、充值、审计、反馈、消息与邮件模块（不含所有者专属功能）。`, async () => {
+  askConfirmation(t('ops.grantAdmin',{a:user?.username || userId}), async () => {
     await api("/api/admin/roles", { user_id: userId, role: "admin", note: $("adminRoleNote").value.trim() });
-    $("adminRoleStatus").textContent = "管理员角色已授予";
+    $("adminRoleStatus").textContent = t('ops.grantedAdmin');
     await loadAdminData();
   });
 }
@@ -6282,30 +6282,30 @@ async function loadAdminData({ priorityOnly = false } = {}) {
   const refreshSpan = refreshButton?.querySelector("span") || refreshButton;
   if (refreshButton && !priorityOnly) {
     refreshButton.disabled = true;
-    if (refreshSpan) refreshSpan.textContent = "刷新中…";
+    if (refreshSpan) refreshSpan.textContent = t('ops.refreshing');
   }
   $("adminPanel").setAttribute("aria-busy", "true");
   $("adminError").textContent = "";
   if (!adminUsers.length) {
-    $("adminUserCount").textContent = "正在加载用户…";
-    if (!$("adminUserList").children.length) $("adminUserList").innerHTML = '<p class="admin-empty-state">正在连接服务器…</p>';
+    $("adminUserCount").textContent = t('ops.loadUsers');
+    if (!$("adminUserList").children.length) $("adminUserList").innerHTML = `<p class="admin-empty-state">${escapeHtml(t('auth.connecting'))}</p>`;
   }
   const requests = [
-    { view: "adminUsersView", label: "用户", path: adminUsersQueryPath({ page: 1 }), target: "adminUserList", kpi: "adminKpiUsers", apply: (data) => renderAdminUsers(data) },
-    { view: "adminRechargeView", label: "充值申请", path: "/api/admin/recharge", target: "adminRechargeList", kpi: "adminKpiRecharge", apply: (data) => renderAdminRecharge(data.requests) },
-    { view: "adminAuditView", label: "审计日志", path: "/api/admin/audit", target: "adminAuditList", kpi: "adminKpiAudit", apply: (data) => renderAdminAudit(data.logs) },
-    { view: "adminLoginView", label: "登录记录", path: "/api/admin/login-logs", target: "adminLoginList", kpi: "adminKpiLoginFailed", apply: (data) => renderAdminLoginLogs(data.logs) },
-    { view: "adminToolStatsView", label: "工具统计", path: "/api/admin/tool-stats", target: "adminToolStatsList", apply: (data) => renderAdminToolStats(data.tools) },
-    { view: "adminFeedbackView", label: "反馈与投票", path: adminFeedbackQueryPath(), target: "adminFeedbackList", apply: (data) => renderAdminFeedback(data.feedback) },
-    { view: "adminMessagesView", label: "站内消息", path: "/api/admin/messages", target: "adminMessageList", apply: (data) => renderAdminMessages(data.messages) },
+    { view: "adminUsersView", label: t('admin.users'), path: adminUsersQueryPath({ page: 1 }), target: "adminUserList", kpi: "adminKpiUsers", apply: (data) => renderAdminUsers(data) },
+    { view: "adminRechargeView", label: t('admin.requests'), path: "/api/admin/recharge", target: "adminRechargeList", kpi: "adminKpiRecharge", apply: (data) => renderAdminRecharge(data.requests) },
+    { view: "adminAuditView", label: t('admin.audit'), path: "/api/admin/audit", target: "adminAuditList", kpi: "adminKpiAudit", apply: (data) => renderAdminAudit(data.logs) },
+    { view: "adminLoginView", label: t('admin.logins'), path: "/api/admin/login-logs", target: "adminLoginList", kpi: "adminKpiLoginFailed", apply: (data) => renderAdminLoginLogs(data.logs) },
+    { view: "adminToolStatsView", label: t('admin.tools'), path: "/api/admin/tool-stats", target: "adminToolStatsList", apply: (data) => renderAdminToolStats(data.tools) },
+    { view: "adminFeedbackView", label: t('admin.feedback'), path: adminFeedbackQueryPath(), target: "adminFeedbackList", apply: (data) => renderAdminFeedback(data.feedback) },
+    { view: "adminMessagesView", label: t('recoveryUI.message'), path: "/api/admin/messages", target: "adminMessageList", apply: (data) => renderAdminMessages(data.messages) },
   ];
   if (await task27Ui?.isSupported?.().catch(() => false)) {
-    requests.push({ view: "adminMessagesView", label: "通知投递统计", path: "/api/admin/notifications/overview", target: "adminNotificationDiagnostics", apply: (data) => renderAdminNotificationDiagnostics(data) });
+    requests.push({ view: "adminMessagesView", label: t('ops.delivery'), path: "/api/admin/notifications/overview", target: "adminNotificationDiagnostics", apply: (data) => renderAdminNotificationDiagnostics(data) });
   } else {
     renderAdminNotificationDiagnostics(null);
   }
   if (isSuperAdmin()) {
-    requests.push({ view: "adminRolesView", label: "管理员角色", path: "/api/admin/roles", target: "adminRoleList", apply: renderAdminRoles });
+    requests.push({ view: "adminRolesView", label: t('admin.roles'), path: "/api/admin/roles", target: "adminRoleList", apply: renderAdminRoles });
   }
   const activeViewId = document.querySelector(".admin-view.active")?.id || "adminUsersView";
   const failures = [];
@@ -6316,18 +6316,18 @@ async function loadAdminData({ priorityOnly = false } = {}) {
       try {
         request.apply(value);
       } catch (_error) {
-        failures.push(`${request.label}返回格式异常`);
+        failures.push(t('ops.badFormat',{a:request.label}));
       }
     } catch (error) {
       if (sequence !== adminLoadSequence || !state.session || !isAdmin()) return;
-      failures.push(`${request.label}：${error?.message || "加载失败"}`);
-      if (request.kpi) setAdminKpi(request.kpi, "加载失败", "error");
+      failures.push(`${request.label}：${error?.message || t('ops.loadFailed')}`);
+      if (request.kpi) setAdminKpi(request.kpi, t('ops.loadFailed'), "error");
       const target = $(request.target);
-      const missingUsers = request.label === "用户" && !adminUsers.length;
+      const missingUsers = request.view === "adminUsersView" && !adminUsers.length;
       if (target && (!target.children.length || missingUsers)) {
-        target.innerHTML = `<p class="admin-empty-state">${request.label}尚未加载，请点击刷新重试。</p>`;
+        target.innerHTML = `<p class="admin-empty-state">${escapeHtml(t('ops.reloadTab', {a:request.label}))}</p>`;
       }
-      if (missingUsers) $("adminUserCount").textContent = "用户尚未加载";
+      if (missingUsers) $("adminUserCount").textContent = t('admin.notLoaded');
     }
   };
   try {
@@ -6339,7 +6339,7 @@ async function loadAdminData({ priorityOnly = false } = {}) {
         $("adminPanel").setAttribute("aria-busy", "false");
         updateAdminLastUpdated();
         $("adminError").textContent = failures.length
-          ? `${failures.join("；")}。已加载的内容会保留，请点击刷新重试。`
+          ? t('ops.partial',{a:failures.join("；")})
           : "";
       }
       if (sequence === adminLoadSequence && state.session && isAdmin() && !$("adminPanel")?.classList.contains("hidden") && secondaryRequests.length) {
@@ -6347,7 +6347,7 @@ async function loadAdminData({ priorityOnly = false } = {}) {
           if (sequence !== adminLoadSequence || !state.session || !isAdmin()) return;
           updateAdminLastUpdated();
           $("adminError").textContent = failures.length
-            ? `${failures.join("；")}。已加载的内容会保留，请点击刷新重试。`
+            ? t('ops.partial',{a:failures.join("；")})
             : "";
         });
       }
@@ -6356,14 +6356,14 @@ async function loadAdminData({ priorityOnly = false } = {}) {
       if (sequence !== adminLoadSequence || !state.session || !isAdmin()) return;
       updateAdminLastUpdated();
       $("adminError").textContent = failures.length
-        ? `${failures.join("；")}。已加载的内容会保留，请点击刷新重试。`
+        ? t('ops.partial',{a:failures.join("；")})
         : "";
     }
   } finally {
     if (sequence === adminLoadSequence) {
       if (refreshButton && !priorityOnly) {
         refreshButton.disabled = false;
-        if (refreshSpan) refreshSpan.textContent = "刷新";
+        if (refreshSpan) refreshSpan.textContent = t('common.refresh');
       }
       $("adminPanel").setAttribute("aria-busy", "false");
     }
@@ -6372,12 +6372,12 @@ async function loadAdminData({ priorityOnly = false } = {}) {
 
 async function showAdminPanel(pushHistory = true, generation = routeGeneration) {
   if (!state.session || !state.account) {
-    showAuth("请先登录管理员账户", { path: "/login", replace: true });
+    showAuth(t('ops.signInAdmin'), { path: "/login", replace: true });
     return;
   }
   if (!isAdmin()) {
     history.replaceState({}, "", "/");
-    showModulePicker(false, "当前账户没有管理员权限，已返回功能选择。");
+    showModulePicker(false, t('ops.forbidden'));
     return;
   }
   if (pushHistory) { pushRoute("/admin"); generation = routeGeneration; }
@@ -6462,16 +6462,16 @@ function renderAdminCurrentMemberships(user) {
   const target = $("adminCurrentMemberships");
   const memberships = Array.isArray(user?.memberships) ? user.memberships : [];
   target.innerHTML = memberships.map((item) => {
-    const language = { english: "英语", japanese: "日语" }[item.metadata?.language] || "";
-    const source = `来源：${item.source || "系统"}`;
-    return `<article><strong>${escapeHtml(planDisplayName(item.plan_code,item.plan_name))}</strong><span>${item.is_lifetime ? "永久有效" : `到期 ${escapeHtml(formatLocalDateTime(item.expires_at, "未知"))}`}</span><small>${escapeHtml([language, source].filter(Boolean).join(" · "))}</small></article>`;
-  }).join("") || "<p>当前没有有效会员</p>";
+    const language = { english: t('nav.english'), japanese: t('nav.japanese') }[item.metadata?.language] || "";
+    const source = t('ops.from',{a:item.source || t('ops.system')});
+    return `<article><strong>${escapeHtml(planDisplayName(item.plan_code,item.plan_name))}</strong><span>${item.is_lifetime ? t('global.validForever') : t('ops.expiry',{a:escapeHtml(formatLocalDateTime(item.expires_at, t('ideas.unknown')))})}</span><small>${escapeHtml([language, source].filter(Boolean).join(" · "))}</small></article>`;
+  }).join("") || `<p>${escapeHtml(t('ops.inactive'))}</p>`;
   const entitlementsEl = $("adminEditEntitlements");
   if (entitlementsEl) {
     const labels = adminEntitlementLabelList(user?.entitlements);
     entitlementsEl.innerHTML = labels.length
-      ? `<span class="meta-line">合并权益：</span>${labels.map((label) => `<span class="admin-entitlement-chip">${escapeHtml(label)}</span>`).join("")}`
-      : '<span class="meta-line">合并权益：基础功能</span>';
+      ? `<span class="meta-line">${escapeHtml(t('ops.combined'))}</span>${labels.map((label) => `<span class="admin-entitlement-chip">${escapeHtml(label)}</span>`).join("")}`
+      : `<span class="meta-line">${escapeHtml(t('ops.combinedBasic'))}</span>`;
   }
 }
 
@@ -6483,17 +6483,17 @@ function openAdminEditor(userId) {
     section.classList.toggle('hidden', resetOnly && !section.querySelector('#saveAdminSecretBtn') && idx > 0);
   });
   $("adminEditUserId").value = user.id;
-  $("adminEditTitle").textContent = `编辑 ${user.username}`;
+  $("adminEditTitle").textContent = t('ops.edit',{a:user.username});
   const metaEl = $("adminEditMeta");
   if (metaEl) {
-    const roleLabel = user.is_super_admin ? "站点所有者" : user.is_admin ? "委派管理员" : "普通用户";
-    const statusLabel = user.banned ? "已永久封禁" : "正常";
+    const roleLabel = user.is_super_admin ? t('plans.siteOwner') : user.is_admin ? t('global.adminDelegate') : t('home.basic');
+    const statusLabel = user.banned ? t('ops.banned') : t('ops.ok');
     metaEl.innerHTML = `
       <span class="status-badge admin-role-badge" data-role-tone="${user.is_admin ? "admin" : "user"}">${escapeHtml(roleLabel)}</span>
       <span class="status-badge" data-tone="${user.banned ? "error" : "success"}">${escapeHtml(statusLabel)}</span>
       <code class="admin-user-id">${escapeHtml(user.id)}</code>
-      <button class="button-ghost admin-copy-btn" type="button" data-copy-edit-id="${escapeHtml(user.id)}" data-copy-label="复制 ID">复制 ID</button>
-      <span class="meta-line">注册：${escapeHtml(formatLocalDateTime(user.registered_at || user.created_at, "未知"))} · 最近登录：${escapeHtml(formatLocalDateTime(user.last_login_at, "从未"))}</span>
+      <button class="button-ghost admin-copy-btn" type="button" data-copy-edit-id="${escapeHtml(user.id)}" data-copy-label="${escapeHtml(t('global.copyId'))}">${escapeHtml(t('global.copyId'))}</button>
+      <span class="meta-line">${escapeHtml(t('ops.registeredAt', {a:formatLocalDateTime(user.registered_at||user.created_at,t('ideas.unknown')),b:formatLocalDateTime(user.last_login_at,t('global.never'))}))}</span>
     `;
     const copyEditBtn = metaEl.querySelector("[data-copy-edit-id]");
     copyEditBtn?.addEventListener("click", () => copyTextWithFeedback(user.id, copyEditBtn));
@@ -6511,7 +6511,7 @@ function openAdminEditor(userId) {
   $("adminMembershipNote").value = "";
   $("adminPreserveJapanese").checked = false;
   clearAdminSecretEditor();
-  $("adminToggleBanBtn").textContent = user.banned ? "解除封禁" : "永久封禁";
+  $("adminToggleBanBtn").textContent = user.banned ? t('ops.unban') : t('ops.ban');
   setInlineFeedback("adminEditMessage", "idle", "");
   renderAdminCurrentMemberships(user);
   updateAdminMembershipFields(false);
@@ -6526,11 +6526,11 @@ async function saveAdminMembership() {
   const action = $("adminMembershipAction").value;
   const planCode = $("adminMembershipSelect").value;
   const user = adminUserById(userId);
-  const actionLabel = { grant: "开通或覆盖", extend: "续期", cancel: "取消所选会员", cancel_all: "降级为普通用户" }[action] || action;
-  askConfirmation(`确认对“${user?.username || userId}”执行“${actionLabel}”？`, async () => {
+  const actionLabel = { grant: t('userAdmin.set'), extend: t('ops.extend'), cancel: t('userAdmin.cancel'), cancel_all: t('userAdmin.downgrade') }[action] || action;
+  askConfirmation(t('ops.confirmChange',{a:user?.username || userId,b:actionLabel}), async () => {
     button.disabled = true;
     setControlFeedbackState(button, "pending");
-    setInlineFeedback("adminEditMessage", "pending", "正在保存会员设置…");
+    setInlineFeedback("adminEditMessage", "pending", t('ops.saving'));
     try {
       const data = await api("/api/admin/membership/manage", {
         user_id: userId,
@@ -6548,12 +6548,12 @@ async function saveAdminMembership() {
       renderAdminCurrentMemberships(refreshed);
       adminEditInitialSnapshot = adminEditSnapshot();
       setControlFeedbackState(button, "success");
-      setInlineFeedback("adminEditMessage", "success", "会员设置已保存并立即生效");
+      setInlineFeedback("adminEditMessage", "success", t('ops.saved'));
     } catch (error) {
       if ($("adminEditUserId").value !== userId) return;
       const cancelled = error?.code === 'security_prompt_cancelled';
       setControlFeedbackState(button, cancelled ? "idle" : "error");
-      setInlineFeedback("adminEditMessage", cancelled ? "info" : "error", cancelled ? "已取消身份验证，会员设置未变更。" : error.message);
+      setInlineFeedback("adminEditMessage", cancelled ? "info" : "error", cancelled ? t('ops.saveCancelled') : error.message);
     } finally {
       button.disabled = false;
       if (button.getAttribute("aria-busy") === "true") setControlFeedbackState(button, "idle");
@@ -6565,10 +6565,10 @@ function updateAdminToolsOverride(allowed) {
   const userId = $("adminEditUserId").value;
   const user = adminUserById(userId);
   const message = allowed === false
-    ? `确认仅取消“${user?.username || userId}”的在线工具箱权限？语言会员不会受影响。`
-    : `确认移除“${user?.username || userId}”的工具权限覆盖，并恢复按会员方案计算？`;
+    ? t('ops.disableTools',{a:user?.username || userId})
+    : t('ops.enableTools',{a:user?.username || userId});
   askConfirmation(message, async () => {
-    setInlineFeedback("adminEditMessage", "pending", "正在更新工具权限覆盖…");
+    setInlineFeedback("adminEditMessage", "pending", t('ops.updating'));
     await api("/api/admin/entitlement", {
       user_id: userId,
       entitlement: "tools_access",
@@ -6579,23 +6579,23 @@ function updateAdminToolsOverride(allowed) {
     if ($("adminEditUserId").value !== userId) return;
     renderAdminCurrentMemberships(adminUserById(userId));
     adminEditInitialSnapshot = adminEditSnapshot();
-    setInlineFeedback("adminEditMessage", "success", allowed === false ? "已单独取消工具权限" : "已恢复按会员方案计算工具权限");
+    setInlineFeedback("adminEditMessage", "success", allowed === false ? t('ops.disabled') : t('ops.restored'));
   }, { errorTarget: $("adminEditMessage") });
 }
 
 async function saveAdminSecret() {
   const supported = await task27Ui.isSupported();
   const legacySecret = $('adminNewSecretInput').value;
-  if (!supported && !legacySecret) { setInlineFeedback('adminEditMessage', 'error', '请先输入或生成新的登录密码'); return; }
+  if (!supported && !legacySecret) { setInlineFeedback('adminEditMessage', 'error', t('ops.enterPassword')); return; }
   const saveButton = $("saveAdminSecretBtn");
   const generateButton = $("generateAdminSecretBtn");
   const userId = $("adminEditUserId").value;
   const user = adminUserById(userId);
-  askConfirmation(`确认重置“${user?.username || userId}”的登录密码并退出其全部会话？`, async () => {
+  askConfirmation(t('ops.reset',{a:user?.username || userId}), async () => {
     saveButton.disabled = true;
     generateButton.disabled = true;
     setControlFeedbackState(saveButton, "pending");
-    setInlineFeedback("adminEditMessage", "pending", "正在重置登录密码…");
+    setInlineFeedback("adminEditMessage", "pending", t('ops.resetting'));
     try {
       const result = await api("/api/admin/secret", { user_id: userId, ...(supported ? { grant:await task27Ui.stepup(`admin_reset:${userId}`) } : { secret: legacySecret }) });
       await loadAdminData();
@@ -6605,12 +6605,12 @@ async function saveAdminSecret() {
       $("adminSecretResultValue").textContent = supported?result.temporary_password:legacySecret;
       $("adminSecretResult").classList.remove("hidden");
       setControlFeedbackState(saveButton, "success");
-      setInlineFeedback("adminEditMessage", "success", supported ? "已生成随机 20 位临时密码，仅本次显示。旧会话已撤销，原 MFA 保留，用户须在首次登录时设置新密码。" : "密码已修改，旧密码和旧会话均已失效。请立即复制新密码。");
+      setInlineFeedback("adminEditMessage", "success", supported ? t('ops.temporary') : t('ops.passwordReset'));
     } catch (error) {
       if ($("adminEditUserId").value !== userId) return;
       const cancelled = error?.code === 'security_prompt_cancelled';
       setControlFeedbackState(saveButton, cancelled ? "idle" : "error");
-      setInlineFeedback("adminEditMessage", cancelled ? "info" : "error", cancelled ? "已取消身份验证，用户密码未重置。" : error.message);
+      setInlineFeedback("adminEditMessage", cancelled ? "info" : "error", cancelled ? t('ops.resetCancelled') : error.message);
     } finally {
       saveButton.disabled = false;
       generateButton.disabled = false;
@@ -6629,7 +6629,7 @@ function askConfirmation(message, action, options = {}) {
 
 function askConfirmationAsync(title, message) {
   return new Promise((resolve) => {
-    const promptText = title && message ? `${title}：${message}` : String(title || message || "确认操作？");
+    const promptText = title && message ? `${title}：${message}` : String(title || message || t('ops.confirm'));
     let settled = false;
     const settle = (value) => {
       if (settled) return;
@@ -6655,9 +6655,9 @@ async function runConfirmedAction() {
     const resolvedTarget = target
       || ($("adminEditModal") && !$("adminEditModal").classList.contains("hidden") ? $("adminEditMessage") : $("adminError"));
     if (resolvedTarget) {
-      setInlineFeedback(resolvedTarget, cancelled ? "info" : "error", cancelled ? "已取消操作，未保存任何更改。" : error.message);
+      setInlineFeedback(resolvedTarget, cancelled ? "info" : "error", cancelled ? t('ops.aborted') : error.message);
     } else {
-      showToast({ tone: cancelled ? "info" : "error", message: error.message || "操作未完成" }, {}, document);
+      showToast({ tone: cancelled ? "info" : "error", message: error.message || t('ops.unfinished') }, {}, document);
     }
   } finally {
     $("acceptConfirmBtn").disabled = false;
@@ -6669,13 +6669,13 @@ function adminUserAction(kind) {
   const user = adminUserById(userId);
   if (!user || user.is_admin || (!isSuperAdmin() && user.id === state.account?.id)) return;
   const configs = {
-    ban: [user.banned ? "确认解除该用户的永久封禁？" : "确认永久封禁该用户并立即退出其所有会话？", "/api/admin/ban", { user_id: userId, banned: !user.banned }, user.banned ? "已解除封禁" : "已永久封禁用户并撤回会话"],
-    logout: ["确认强制退出该用户的全部登录会话？", "/api/admin/logout-user", { user_id: userId }, "已强制退出该用户全部会话"],
-    delete: ["确认删除该用户、会员资格、充值申请和全部会话？此操作不可恢复。", "/api/admin/delete-user", { user_id: userId }, "已删除用户及关联数据"],
+    ban: [user.banned ? t('ops.unbanPrompt') : t('ops.banPrompt'), "/api/admin/ban", { user_id: userId, banned: !user.banned }, user.banned ? t('ops.unbanned') : t('ops.bannedNow')],
+    logout: [t('ops.logout'), "/api/admin/logout-user", { user_id: userId }, t('ops.loggedOut')],
+    delete: [t('ops.delete'), "/api/admin/delete-user", { user_id: userId }, t('ops.deleted')],
   };
   const [message, path, payload, doneMessage] = configs[kind];
   askConfirmation(message, async () => {
-    setInlineFeedback("adminEditMessage", "pending", "正在提交账户操作…");
+    setInlineFeedback("adminEditMessage", "pending", t('ops.submitting'));
     await api(path, payload);
     await loadAdminData();
     adminEditInitialSnapshot = "";

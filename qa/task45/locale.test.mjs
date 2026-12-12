@@ -253,6 +253,7 @@ test('Module translations cover exact variables without markup',async ctx=>{
     ['roomClient',(await import('../../js/tools/room-client.js')).roomClientCopy,'js/tools/room-client.js'],
     ['roomStorage',(await import('../../js/tools/room-store.js')).roomStorageCopy,'js/tools/room-store.js'],
     ['roomCrypto',(await import('../../js/tools/room-crypto.js')).roomCryptoCopy,'js/tools/room-crypto.js'],
+    ['dataUI',(await import('../../js/account/security-center.js')).dataUICopy,'js/account/security-center.js'],
     ['security',(await import('../../js/account/security-center.js')).securityCopy,'js/account/security-center.js'],
     ['flag',(await import('../../js/core/feature-console.js')).flagCopy,'js/core/feature-console.js'],
     ['service',(await import('../../js/core/observability.js')).serviceCopy,'js/core/observability.js'],
@@ -372,4 +373,31 @@ test('checkout labels track display language independently of payment codes and 
     assert.notEqual(pay.rechargeStatusLabel('processing'),pay.rechargeStatusLabel('approved'));
     assert.deepEqual(methods,snapshot);
   }
+});
+
+test('Task30 explanations are versioned and preserve the original, account values and unknown fields',async ctx=>{
+  globalThis.document={querySelectorAll:()=>[]};
+  ctx.after(()=>{delete globalThis.document});
+  const {privacyField,privacyGlossary}=await import('../../js/account/security-center.js');
+  const {TASK30_CATALOG_VERSION:version,PRIVACY_DATA_CATALOG:categories,CONSENT_DEFINITIONS,DEVICE_OS_PERMISSIONS_DISCLOSURE,ESSENTIAL_SERVICE_PROCESSING}=await import('../../functions/_lib/task30-privacy-catalog.mjs');
+  const records=[...Object.values(categories),...CONSENT_DEFINITIONS,...DEVICE_OS_PERMISSIONS_DISCLOSURE,...ESSENTIAL_SERVICE_PROCESSING,...Object.values(categories).flatMap(c=>c.retention_exceptions)];
+  assert.equal(Object.keys(privacyGlossary).length,records.length);
+  for(const record of records){
+    const key=record.key||record.code;
+    const copy=privacyGlossary[key];
+    assert.ok(copy,key);
+    for(const [field,pair] of Object.entries(copy)){
+      assert.ok(record[field],key+'.'+field);
+      assert.equal(pair.length,2);
+      for(const [index,language] of ['en','ja'].entries()){
+        assert.equal(privacyField(record,field,version,language),pair[index]);
+        assert.ok(pair[index].trim());
+        assert.doesNotMatch(pair[index],/[<>]/);
+        assert.equal(privacyField(record,field,'future',language),record[field]);
+      }
+      assert.equal(privacyField(record,field,version,'zh-CN'),record[field]);
+    }
+  }
+  const phrase={key:'finance',required_confirmation:'EXACT'};
+  assert.equal(privacyField(phrase,'required_confirmation',version,'ja'),'EXACT');
 });

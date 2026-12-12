@@ -312,6 +312,362 @@ const labels={get none(){return ui('security.off')},get email(){return ui('secur
 const eventLabels={get password_changed(){return ui('security.passwordChanged')},get password_reset(){return ui('security.passwordReset')},get password_recovered(){return ui('security.recovered')},get email_changed(){return ui('security.emailChanged')},get mfa_enabled(){return ui('security.enabled')},get mfa_disabled(){return ui('security.disabled')},get mfa_changed(){return ui('security.methodChanged')},get mfa_recovered(){return ui('security.mfaRecovered')},get recovery_used(){return ui('security.used')},get recovery_regenerated(){return ui('security.regenerated')},get session_revoked(){return ui('security.revoked')},get refresh_reuse(){return ui('security.reuse')}};
 const mailLabels={get draft(){return ui('security.draft')},get sending(){return ui('security.sending')},get sent(){return ui('security.sent')},get partial(){return ui('security.partial')},get accepted(){return ui('security.accepted')},get queued(){return ui('security.queued')},get provider_delivered(){return ui('security.delivered')},get failed(){return ui('security.failed')},get rejected(){return ui('security.rejected')},get unknown(){return ui('security.unknown')},get pending(){return ui('security.pending')}};
 
+export const privacyGlossary = {
+  account_security: {
+    title: ["Account details, sessions and permissions","アカウント情報・セッション・許可"],
+    summary: ["Profile, sign-in credential digests, Web and Android sessions, TOTP, recovery codes and high-risk action audits.","プロフィール、認証情報のダイジェスト、ウェブ・Androidセッション、TOTP、リカバリーコード、重要な操作の監査記録。"],
+    retention_policy: ["While your account exists. Challenges and expired sessions are cleared on expiry. Closing your account immediately revokes sessions and removes login credentials and two-factor keys.","アカウントの存続中は保持し、認証要求と期限切れのセッションは期限に従い削除します。退会時は全セッションを直ちに取り消し、ログイン情報と2要素認証鍵を消去します。"],
+    retention_badge: ["Account lifetime · Sessions expire separately","アカウント存続中・セッションなどは期限あり"],
+    residency_label: ["D1 for account and security data, device caches, session cookies and Android Keystore.","D1（アカウントと安全情報）、端末キャッシュ、セッションCookie、Android Keystore。"],
+  },
+  finance: {
+    title: ["Ledger, categories and budgets","家計簿・カテゴリ・予算"],
+    summary: ["Entries, income and expense categories, budgets, reference rates, AI-assisted decisions and device sync cursors.","帳簿、収支カテゴリ、予算、参考為替レート、AIによる判定、端末間同期の進捗情報。"],
+    retention_policy: ["Retained at your discretion while the account exists, with no mandatory expiry. You can request permanent removal of cloud entries and AI observation records. Deletion markers prevent old copies from reappearing.","アカウント存続中は本人の希望に従って保持し、強制的な期限はありません。クラウドの帳簿とAIの観測記録はいつでも削除を申請でき、削除済みの印により再登録を防ぎます。"],
+    retention_badge: ["Long term · Deletion available","長期保持・随時消去可能"],
+    residency_label: ["D1 for the authoritative ledger and sync cursors, plus the offline device cache.","D1（正式な帳簿と同期の進捗情報）、端末のオフラインキャッシュ。"],
+  },
+  notifications_cloud: {
+    title: ["Cloud payment notifications and reviews","クラウドの支払い通知と確認候補"],
+    summary: ["Structured payment events, pending hints, review candidates, reconciliation evidence and aliases. Excludes full unrelated notifications and long AI text.","構造化された支払いイベント、確認待ちの情報、確認候補、照合データと別名です。支払いと無関係な通知全文やAIの長文は含まれません。"],
+    retention_policy: ["Stop sync and clear structured cloud notifications and review hints at any time. Deletion markers prevent reappearance. Local Android Room history follows device settings of 7, 30, 90 or 365 days or unlimited (0), with legacy 1- and 3-day settings supported. Starred items are exempt.","クラウドの構造化通知と確認情報はいつでも同期停止・一括削除が可能です。削除済みの印で再登録を防ぎます。AndroidのRoom履歴は端末設定（7・30・90・365日または無期限の0、旧1・3日に対応）に従い、スター付きは自動削除されません。"],
+    retention_badge: ["Cloud deletion · Independent local retention","クラウドは消去可能・端末は個別に保持"],
+    residency_label: ["D1 for structured payment events and pending hints only, plus Android Room for local notification history.","D1（構造化された支払いイベントと確認情報のみ）、Android端末の通知履歴用Room。"],
+  },
+  files: {
+    title: ["Private files, multipart uploads and access grants","非公開ファイル・分割アップロード・アクセス権限"],
+    summary: ["Private file metadata, multipart sessions, sharing codes, download grants and Cloudflare R2 file data.","非公開ファイルの情報、分割アップロードのセッション、共有コード、ダウンロード権限とCloudflare R2のファイル本体。"],
+    retention_policy: ["Retained until the chosen expiry date or revocation. Task22 and Task28 workers regularly remove revoked or expired objects and overdue incomplete multipart uploads.","指定した期限または取り消しまで保持します。取り消し済み・期限切れのオブジェクトと期限を超えた未完了の分割アップロードはTask22・Task28の定期処理で削除します。"],
+    retention_badge: ["Share or file expiry, or manual deletion","共有・ファイルの期限または手動削除"],
+    residency_label: ["D1 for metadata and grants, Cloudflare R2 for files and incomplete upload parts.","D1（メタデータと権限）、Cloudflare R2（ファイルとアップロード中の分割データ）。"],
+  },
+  temporary: {
+    title: ["Temporary text, clipboard, rooms and sharing","一時テキスト・クリップボード・ルームと共有"],
+    summary: ["Temporary shares, earlier room messages, encrypted room data, member public keys, invitation credential digests, report categories and linked temporary files.","一時共有、旧ルームのメッセージ、暗号文、メンバーの公開鍵、招待情報のダイジェスト、通報カテゴリ、関連する一時ファイル。"],
+    retention_policy: ["Encrypted messages expire with the room or when its rolling limit is exceeded. Reports contain only member ID, time and category and are cleared at room closure or expiry. Other temporary items expire on their own schedules. Clipboard defaults are 14 days for regular items, 90 for favorites and 7 for images. Scheduled cleanup removes D1 and R2 content. Revoke, delete individually or clear all at any time.","暗号化メッセージはルームの期限切れまたは保持上限を超えると失効します。通報にはメンバーID、時刻、カテゴリのみ記録し、ルーム終了・期限切れの際に削除します。ほかの一時データは各項目の期限に従います。クリップボードは通常14日、お気に入り90日、画像7日です。定期処理でD1とR2から削除します。随時取り消し、個別削除、一括消去が可能です。"],
+    retention_badge: ["Short term · Cleared after expiry","短期保持・期限後に削除"],
+    residency_label: ["D1 for share metadata and room messages, Cloudflare R2 for temporary files.","D1（共有情報とルームメッセージ）、Cloudflare R2（一時共有ファイル）。"],
+  },
+  backups: {
+    title: ["Encrypted backup and restore activity","暗号化バックアップと復元履歴"],
+    summary: ["Export history, temporary restore plans including batch confirmations, and restore audits. The server never hosts your .wyjbackup files or backup passphrase.","出力履歴、バッチの確認結果を含む復元計画、復元監査記録。サーバーは.wyjbackupファイルやバックアップのパスフレーズを保管しません。"],
+    retention_policy: ["Unsubmitted restore previews expire with the job. You can clear export and restore history metadata by category.","未送信の復元プレビューはジョブの期限に従い削除します。出力と復元の履歴情報はカテゴリ別に削除できます。"],
+    retention_badge: ["Preview expires · History can be cleared","事前確認は期限あり・履歴は削除可能"],
+    residency_label: ["D1 for job and history metadata only. Your offline .wyjbackup files are stored locally.","D1（ジョブと履歴のメタデータのみ）、本人が端末に保存するオフラインの.wyjbackupファイル。"],
+  },
+  support: {
+    title: ["Support, email and feedback","お問い合わせ・メール・フィードバック"],
+    summary: ["Security and support threads, email delivery status, feedback, votes and membership payment reconciliation.","セキュリティ関連メールと問い合わせスレッド、配信状況、フィードバック、投票、会員料金の照合。"],
+    retention_policy: ["Incoming support threads are retained for 180 days by default and processed by scheduled cleanup after expiry. Membership orders and security delivery records are retained as needed for compliance and reconciliation. You can clear product feedback.","問い合わせの受信スレッドは既定で180日保持し、期限後に定期削除します。会員注文とセキュリティ関連の配信記録は法令遵守と照合に必要な範囲で保持します。フィードバックはご自身で消去できます。"],
+    retention_badge: ["Email threads 180 days · Order exceptions apply","メールは180日・注文と照合に例外あり"],
+    residency_label: ["D1 for compliance, security audits and support conversations.","D1（法令遵守、セキュリティ監査、お問い合わせ）。"],
+  },
+  learning: {
+    title: ["Study profiles, reviews, workflows and cloud caches","学習プロフィール・復習・ワークフロー・クラウドキャッシュ"],
+    summary: ["Adaptive English and math practice, review events, mastery, favorite tools, automation grants, run history, private templates and cached Workers AI explanations.","英語・数学の学習記録、復習イベント、習得状況、お気に入りのツール、自動処理の許可、実行履歴、非公開テンプレート、Workers AIの解説キャッシュ。"],
+    retention_policy: ["Retained while your account exists to maintain progress. Temporary practice sessions and AI explanation caches expire. Clearing this category removes all study and review data, including shared battles and reports, deletes automations and private templates, and revokes shares. Run history is kept for 30 days.","進捗を維持するためアカウント存続中は保持します。一時練習セッションとAI解説キャッシュは期限後に削除します。このカテゴリの消去では、共有の対戦と通報を含む学習・復習データ、自動処理、非公開テンプレートを削除し、共有を取り消します。実行履歴は30日間保持します。"],
+    retention_badge: ["Long term · Sessions and AI caches expire","長期保持・セッションとAIキャッシュは期限あり"],
+    residency_label: ["D1 for synced data and AI cache, plus browser and device offline storage.","D1（同期データとAIキャッシュ）、ブラウザと端末内のオフライン保存。"],
+  },
+  finance_ai_assistance: {
+    title: ["Finance AI verification (Workers AI)","家計簿AIによる確認（Workers AI）"],
+    description: ["Only when local rules cannot determine the amount paid, submit redacted candidate amounts and limited merchant labels to Cloudflare Workers AI. Never send full notification text.","端末のルールで実際の支払額を特定できない場合に限り、機密情報を除いた金額候補と制限付きの店舗ラベルをCloudflare Workers AIに送信します。通知全文は送信しません。"],
+    revoke_effect: ["Stops new finance AI calls immediately and invalidates pending suggestions. Confirmed entries are unchanged.","家計簿AIの新たな呼び出しを直ちに停止し、未確定の提案を無効化します。確定した記帳には影響しません。"],
+  },
+  cloud_notification_sync: {
+    title: ["Structured notification and review sync","構造化された通知と確認待ちデータの同期"],
+    description: ["Allow authorized devices to sync redacted or structured payment events, unconfirmed amounts and review results.","許可した端末から、機密情報を除去または構造化した支払いイベント、未確定の金額情報、確認結果を同期します。"],
+    revoke_effect: ["Immediately blocks new uploads and incremental writes to notification and pending review endpoints. Existing entries remain unchanged.","通知および確認待ちのAPIへの新規アップロードと差分書き込みを直ちに停止します。既存の帳簿は変わりません。"],
+    os_action_notice: ["Withdrawing consent here stops new cloud collection and storage of structured notifications and pending hints immediately. Disable Android notification access and accessibility, or clear local Room history, separately in system or app settings.","ここで同意を撤回すると、新たな認識イベントや確認情報のクラウドでの受信と保存が直ちに停止します。Androidの通知へのアクセスとユーザー補助の停止、端末のRoom履歴の削除は、端末またはアプリの設定で別途行ってください。"],
+  },
+  learning_ai_explanation: {
+    title: ["AI study explanations and cache","学習AIによる解説とキャッシュ"],
+    description: ["Use cloud AI for study and review explanations, and cache redacted solutions.","学習と復習にクラウドAIの解説を利用し、機密情報を除いた解説を保存します。"],
+    revoke_effect: ["Stops creating new personal explanation caches. Basic practice and manual review remain available.","個人用のAI解説キャッシュの新規作成を停止します。基本練習と手動復習は引き続き利用できます。"],
+  },
+  active_shares_and_grants: {
+    title: ["Active shares and file download grants","有効な共有とファイルダウンロード権限"],
+    description: ["Revoke all your active temporary links and private file sharing and download tokens at once.","有効な一時共有リンクと非公開ファイルの共有・ダウンロードトークンをまとめて取り消します。"],
+    revoke_effect: ["Immediately revokes active shares, room access and download grants. Old links stop working.","有効な共有、ルームへのアクセス、ダウンロード権限を直ちに取り消します。以前のリンクは使用できなくなります。"],
+  },
+  android_notification_listener: {
+    title: ["Android notification access (NotificationListenerService)","Androidの通知へのアクセス（NotificationListenerService）"],
+    how_to_revoke: ["In Android settings, open Privacy, Security or Special app access, then Notification access and turn off Aeris / WYJ. The website cannot change system permissions remotely.","端末の設定で「プライバシー」「セキュリティ」「特別なアプリアクセス」などから通知へのアクセスを開き、Aeris / WYJをオフにします。ウェブから遠隔変更はできません。"],
+    platform: ["Android settings","Androidのシステム設定"],
+  },
+  android_accessibility_service: {
+    title: ["Android accessibility for transaction verification (AccessibilityService)","取引確認のためのAndroidユーザー補助（AccessibilityService）"],
+    how_to_revoke: ["Turn off the service in Settings → Accessibility → Downloaded services. Withdrawing cloud consent online only turns off cloud sync. It does not disable device accessibility.","「設定 → ユーザー補助 → ダウンロードしたサービス」でオフにしてください。ウェブでの同意撤回はクラウド同期のみ停止し、端末のユーザー補助設定は変更しません。"],
+    platform: ["Android settings","Androidのシステム設定"],
+  },
+  android_local_room_retention: {
+    title: ["Local Android notification history retention","Android端末の通知履歴の保持日数"],
+    note: ["Choose 7, 30, 90 or 365 days or unlimited (0). Earlier 1- and 3-day settings are supported. Starred notifications are exempt from automatic cleanup. Change settings or clear data on the device.","7・30・90・365日または無期限（0）から選択します。以前の1・3日設定にも対応します。スター付きの通知は自動削除されません。削除や設定の変更は端末で行ってください。"],
+    platform: ["Android app database on this device","Android端末のアプリ内データベース"],
+  },
+  auth_session_security: {
+    title: ["Authentication, sessions and two-factor security","認証・セッション・2要素認証の保護"],
+    description: ["Maintains sign-in, verifies passwords and TOTP, issues short-lived sessions and prevents unauthorized access across accounts. Close your account to end this processing.","ログイン維持、パスワード・TOTPの確認、短期セッションの発行、他アカウントへの不正アクセス防止に必要です。アカウント削除で終了できます。"],
+    basis: ["Required for account operation, separate from optional marketing and AI consent","アカウント運用に必要な処理（任意のマーケティングやAI利用への同意とは別です）"],
+  },
+  rate_limit_abuse_defense: {
+    title: ["Rate limits and basic error protection","利用制限と基本的なエラー対策"],
+    description: ["Short request windows help prevent password guessing and API abuse.","短い時間枠でリクエスト数を制限し、パスワードの総当たりやAPIの不正利用を防止します。"],
+    basis: ["Required for security and availability","安全性と可用性に必要な処理"],
+  },
+  infrastructure_snapshot_boundary: {
+    title: ["Infrastructure recovery snapshot limits","インフラの復旧用スナップショットの制限"],
+    description: ["Individual entries cannot be edited by users in underlying Cloudflare D1 or R2 disaster recovery snapshots or edge caches. Deletion immediately and persistently disables primary access, download grants, sync and backup restoration for erased data.","Cloudflare D1・R2の復旧用スナップショットやエッジキャッシュは個別に編集できません。削除したデータの主要アクセス、ダウンロード権限、同期、バックアップからの復元は直ちに永続的に無効になります。"],
+    basis: ["Infrastructure operations boundary","インフラの運用上の制限"],
+  },
+  security_audit_minimization: {
+    label: ["Essential security and sign-in audits","必要最小限のセキュリティ・ログイン監査"],
+    user_facing_reason: ["A minimal immutable audit summary is retained for sign-ins, identity checks and deletion requests. Password hashes, email addresses and secret credentials are removed.","ログイン、追加認証、削除申請の監査には必要最小限の変更不可な概要を保持します。パスワードハッシュ、メールアドレス、秘密の認証情報は削除します。"],
+  },
+  admin_governance_guard: {
+    label: ["Administrator role protection","管理者権限の保護"],
+    user_facing_reason: ["The site owner and active administrators must transfer their responsibilities before using self-service account deletion.","サイト所有者と管理者権限のあるアカウントは、権限の引き継ぎを完了するまで自分で削除できません。"],
+  },
+  payment_order_settlement: {
+    label: ["Membership orders and reconciliation","会員注文と照合"],
+    user_facing_reason: ["Ledger deletion removes personal entries, budgets, transaction records and notification reconciliation links. Membership orders are retained.","家計簿の削除では個人の記帳、予算、取引履歴、通知との照合情報を消去します。会員プランの購入記録は保持します。"],
+  },
+  sync_tombstone_minimization: {
+    label: ["Deletion markers and sync cursors","削除済みの印と同期の進捗情報"],
+    user_facing_reason: ["The server retains de-identified transaction IDs and source event hashes only to block old sync packets and backup restoration. No readable merchant names, notes or amounts are included.","古い同期データやバックアップの復元を防ぐため、サーバーは匿名化した取引IDと元イベントのハッシュのみを保持します。店舗名、メモ、金額の平文は含みません。"],
+  },
+  android_local_room_boundary: {
+    label: ["Separate Android notification history","Android端末の通知履歴は別管理"],
+    user_facing_reason: ["Web deletion clears structured payment notifications and hints in the cloud only. It cannot erase Android Room data or revoke notification or accessibility permissions in system settings.","ウェブで削除できるのはクラウドの構造化支払い通知と確認情報のみです。Android端末のRoomデータやシステムの通知・ユーザー補助権限は変更しません。"],
+  },
+  cdn_edge_cache_window: {
+    label: ["Private download authorization","非公開ダウンロードの認証と経路の分離"],
+    user_facing_reason: ["Private downloads require a session and database grant. Links expire immediately on revocation or deletion. R2 cleanup retries after temporary failures until removal is confirmed.","非公開のダウンロードにはセッションとデータベースの権限が必要です。取り消しや削除の開始でリンクは直ちに失効します。R2の削除で一時的な障害が発生した場合、完了を確認するまで再試行します。"],
+  },
+  user_held_offline_backup_boundary: {
+    label: ["Offline backups you control","本人が管理するオフラインバックアップ"],
+    user_facing_reason: ["Only you control .wyjbackup files on your devices or cloud drives. This site cannot erase them remotely. Restoring permanently deleted data with deletion markers is blocked both during preview and submission.","端末やオンラインストレージの.wyjbackupファイルは本人が管理し、サイトから遠隔削除はできません。完全消去済みの印があるデータの復元は事前確認時と送信時の両方で拒否されます。"],
+  },
+  support_thread_retention_180d: {
+    label: ["Support mail retention (180 days) and delivery audits","サポートメールの180日間の保持と配信監査"],
+    user_facing_reason: ["Support threads and delivery records cannot be immediately deleted by users during the retention period. Scheduled cleanup removes expired records.","保持期間中の問い合わせと配信記録はユーザーが即時削除できません。期限後に定期処理で削除します。"],
+  },
+  payment_order_audit_retention: {
+    label: ["Membership payments and benefit records","会員料金の支払いと特典付与の記録"],
+    user_facing_reason: ["Payment orders must be retained for reconciliation and cannot be erased through self-service deletion.","支払い注文は照合のために保持が必要です。自分で削除することはできません。"],
+  },
+};
+
+export function privacyField(item, field, version, language=displayLanguage()) {
+  const key=item.key || item.code;
+  if (version !== '2026-11-18-v1' || (language !== 'ja' && language !== 'en') || !item[field] || !Object.hasOwn(privacyGlossary,key)) return item[field];
+  return privacyGlossary[key][field]?.[language==='en'?0:1] || item[field];
+}
+
+export const dataUICopy = {
+  'added': ["将新增（Added）","To add","追加予定"],
+  'skipped': ["将跳过相同项（Skipped）","Identical records to skip","一致するためスキップ"],
+  'conflict': ["冲突已拦截（Conflict）","Conflicts blocked","競合のため停止"],
+  'rejected': ["不合法已拒绝（Rejected）","Invalid entries rejected","無効なため拒否"],
+  'omitted': ["……该类别其余 {a} 条省略展示","… {a} more records in this category are not shown.","…このカテゴリの残り{a}件は省略しています"],
+  'diff': ["备份差异明细","Backup differences","バックアップの差分"],
+  'identical': ["该备份与当前云端数据一致，无新增或变更差异。","Backup matches current cloud data. Nothing to add or change.","バックアップは現在のクラウドデータと一致しています。追加や変更はありません。"],
+  'backup': ["数据导出、加密备份与可验证恢复","Export, encrypted backup and verified restore","エクスポート・暗号化バックアップ・検証付き復元"],
+  'loading': ["正在读取当前账户的数据范围与导出摘要…","Loading data scope and export summary…","データ範囲とエクスポートの概要を読み込み中…"],
+  'unavailable': ["无法读取备份范围","Cannot load backup scope","バックアップ範囲を取得できません"],
+  'notice': ["隐私边界声明","Privacy information","プライバシーに関する説明"],
+  'boundary': ["云端与本地隐私边界声明","Cloud and local data","クラウドと端末内のデータ"],
+  'include': ["已包含","Included","対象"],
+  'exclude': ["不包含","Excluded","対象外"],
+  'local': ["Android 设备本地 Room 原始通知标题与正文、短信原文、验证码原文及本地截图（从未上传至云端，不会伪造已备份）。","Original Android Room notification titles and bodies, original SMS and verification codes, and local screenshots are never uploaded to the cloud and are not backed up.","Androidの端末内Roomにある元の通知の件名と本文、SMSや認証コードの原文、端末のスクリーンショットはクラウドに送信されず、バックアップの対象外です。"],
+  'export': ["1. 导出当前账户数据","1. Export account data","1. アカウントデータをエクスポート"],
+  'jsonHint': ["JSON 与加密备份包包含完整校验清单与关系外键；CSV 仅供查看与统计分析（已防公式注入与浮点误差），不可直接无损恢复。","JSON and encrypted backups include the complete verification manifest and foreign keys. CSV is for viewing and analysis only, with formula injection and rounding protections. It cannot restore all relationships.","JSONと暗号化バックアップには検証用の一覧と外部キーが含まれます。CSVは数式の挿入や浮動小数点誤差を防止した閲覧・分析用で、完全な復元には使用できません。"],
+  'scope': ["选择导出数据范围","Choose data to export","出力範囲を選択"],
+  'finance': ["财务账目与规则（{a}）","Ledger and rules ({a})","家計簿とルール（{a}件）"],
+  'candidate': ["财务审核候选与待确认（{a}）","Review candidates and pending entries ({a})","家計簿の確認候補と未確認の記録（{a}件）"],
+  'notification': ["云端结构化通知事件（{a}）","Structured cloud notifications ({a})","クラウドの構造化通知（{a}件）"],
+  'format': ["导出格式","Export format","出力形式"],
+  'encrypted': ["加密备份包 (.aeris-backup.json · 推荐)","Encrypted backup (.aeris-backup.json, recommended)","暗号化バックアップ（.aeris-backup.json・推奨）"],
+  'json': ["结构化 JSON (.json · 明文归档)","Structured JSON (.json, unencrypted)","構造化JSON（.json・暗号化なし）"],
+  'csv': ["CSV 表格 (.csv · 仅分析不可恢复)","CSV (.csv, analysis only, cannot restore)","CSV（.csv・分析専用、復元不可）"],
+  'passphrase': ["设置备份口令（至少 10 个字符）","Backup passphrase (at least 10 characters)","バックアップのパスフレーズ（10文字以上）"],
+  'forEncryption': ["用于本地 Web Crypto AES-256-GCM 加密","Used locally by Web Crypto for AES-256-GCM","端末内でWeb CryptoのAES-256-GCM暗号化に使用"],
+  'repeat': ["再次确认备份口令","Confirm backup passphrase","パスフレーズを再入力"],
+  'keep': ["请牢记口令，系统不存储、无法找回","Remember your passphrase. It is never stored and cannot be recovered.","パスフレーズは保存も復旧もできません。忘れないようにしてください"],
+  'security': ["加密密钥在浏览器本地通过 Web Crypto API (PBKDF2-HMAC-SHA256 + AES-256-GCM) 派生，口令绝不上传或写入服务器。遗失口令后无法解密或恢复。","Web Crypto derives keys locally in your browser using PBKDF2-HMAC-SHA256 and AES-256-GCM. Your passphrase is never uploaded or stored on the server. Without it you cannot decrypt or restore this backup.","ブラウザ内のWeb Cryptoで鍵を導出し、暗号化します（PBKDF2-HMAC-SHA256 + AES-256-GCM）。パスフレーズがサーバーに送信・保存されることはありません。紛失した場合は復号も復元もできません。"],
+  'create': ["生成并下载导出文件","Create and download export","ファイルを作成してダウンロード"],
+  'restore': ["2. 验证、预检与可控制恢复","2. Verify, preview and restore","2. 検証・事前確認・復元"],
+  'restoreHint': ["上传备份文件后先执行严格只读模拟预检，确认差异预览后再通过 Step-up 身份核验写入。同账户重复恢复严格幂等，冲突项默认拒绝覆盖。","The uploaded backup is checked in read-only mode. Review differences and verify your identity again before any write. Repeating the same restore on the same account will not duplicate records. Conflicts are blocked by default.","バックアップの送信後は読み取り専用で検証します。差分を確認し、再度本人確認を行ってから書き込みます。同じアカウントへの同一の復元では重複記録を作成しません。競合時は既定で上書きを禁止します。"],
+  'select': ["选择备份文件 (.aeris-backup.json 或 .json)","Choose backup (.aeris-backup.json or .json)","バックアップを選択（.aeris-backup.jsonまたは.json）"],
+  'decrypt': ["解密口令（若为加密备份包）","Decryption passphrase (encrypted backup)","復号用パスフレーズ（暗号化バックアップの場合）"],
+  'enter': ["加密备份包需输入导出时的口令","Use the passphrase set at export","出力時のパスフレーズを入力"],
+  'policy': ["冲突处理策略","Conflict policy","競合時の処理"],
+  'stop': ["仅跳过一致记录，发现冲突则拦截恢复（推荐）","Skip identical entries and block restore on conflict (recommended)","一致する記録をスキップし、競合時は復元を停止（推奨）"],
+  'skip': ["跳过所有已存在/冲突记录（绝不静默覆盖）","Skip all existing or conflicting entries. Never overwrite silently.","既存・競合する記録をすべてスキップ（無断で上書きしません）"],
+  'precheck': ["验证并预览恢复结果（只读预检）","Verify and preview (read only)","検証して復元結果をプレビュー（読み取り専用）"],
+  'accept': ["我已核对预检差异结果，确认通过身份重新验证后仅写入新增项（绝不覆盖现有记录）。","I reviewed the differences. After verifying my identity, add new entries only. Never overwrite existing records.","差分を確認しました。本人確認後、新規項目のみを追加し、既存の記録は一切上書きしないことに同意します。"],
+  'confirm': ["确认身份并执行恢复","Verify identity and restore","本人確認して復元"],
+  'cancel': ["取消预检作业","Cancel preview","事前確認をキャンセル"],
+  'choose': ["请至少勾选一个导出范围。","Select at least one export category.","出力範囲を1つ以上選択してください。"],
+  'short': ["备份口令长度不能少于 10 个字符。","Use at least 10 characters for the backup passphrase.","バックアップのパスフレーズは10文字以上で入力してください。"],
+  'mismatch': ["两次输入的备份口令不一致，请检查后重试。","Passphrases do not match. Try again.","パスフレーズが一致しません。再入力してください。"],
+  'snapshot': ["正在获取账户一致快照并校验隐私边界…","Getting a consistent snapshot and checking privacy limits…","アカウントの整合性のあるスナップショットを取得し、プライバシーの範囲を確認中…"],
+  'pack': ["正在浏览器本地使用 Web Crypto AES-256-GCM 加密打包…","Encrypting in this browser with Web Crypto AES-256-GCM…","このブラウザでWeb Crypto AES-256-GCMを使って暗号化中…"],
+  'encryptedFile': ["已生成并下载加密备份包 {a}（共 {b} 条记录）。口令未上传服务器。","Encrypted backup {a} downloaded. Records: {b}. Your passphrase was not uploaded.","暗号化バックアップ{a}（{b}件）をダウンロードしました。パスフレーズは送信されていません。"],
+  'download': ["加密备份包已通过浏览器 Web Crypto 生成并触发下载，请妥善保管备份文件与口令。","Encrypted backup created in the browser and download started. Store the file and passphrase securely.","ブラウザで暗号化バックアップを作成し、ダウンロードを開始しました。ファイルとパスフレーズは安全に保管してください。"],
+  'csvFile': ["已下载 CSV {a}（仅供分析查看，不可直接无损恢复复杂关系）。","CSV {a} downloaded for analysis only. Complex relationships cannot be restored without loss.","CSV {a}をダウンロードしました。分析専用で、複雑な関連付けの完全な復元には使用できません。"],
+  'csvHint': ["CSV 文件已下载。请注意 CSV 仅用于查看统计，完整恢复请使用加密备份包。","CSV downloaded for viewing and analysis. Use an encrypted backup for a full restore.","CSVをダウンロードしました。閲覧・分析専用です。完全な復元には暗号化バックアップを使用してください。"],
+  'jsonFile': ["已下载结构化 JSON {a}（共 {b} 条记录）。","Structured JSON {a} downloaded. Records: {b}.","構造化JSON {a}（{b}件）をダウンロードしました。"],
+  'jsonDone': ["结构化 JSON 归档已下载。","Structured JSON archive downloaded.","構造化JSONをダウンロードしました。"],
+  'exportFailed': ["导出失败","Export failed","エクスポートに失敗しました"],
+  'pick': ["请先选择要预检的备份文件。","Choose a backup to check.","事前確認するバックアップを選択してください。"],
+  'large': ["备份文件超过 16 MiB 安全大小限制，已拒绝读取。","Backup exceeds the 16 MiB safety limit and was not read.","安全上の制限16 MiBを超えたため、バックアップを読み込みませんでした。"],
+  'wrongFormat': ["所选文件为 CSV 分析导出文件，不支持无损关系恢复；请选择加密备份包 (.aeris-backup.json) 或结构化 JSON。","CSV exports are for analysis and cannot restore relationships. Select an encrypted backup (.aeris-backup.json) or structured JSON.","CSVは分析用のため関連付けを復元できません。暗号化バックアップ（.aeris-backup.json）または構造化JSONを選択してください。"],
+  'invalid': ["备份文件不是有效的 JSON / 加密容器格式。","Invalid JSON or encrypted container format.","有効なJSONまたは暗号化バックアップではありません。"],
+  'add': ["将新增","To add","追加予定"],
+  'same': ["跳过一致","Skip identical","一致のためスキップ"],
+  'blocked': ["冲突拦截","Conflicts","競合で停止"],
+  'bad': ["不合法拒绝","Rejected","無効で拒否"],
+  'previewHint': ["预检提示与 P03-P06 范围说明","Preview notes and P03–P06 coverage","事前確認の注意事項とP03～P06の対象範囲"],
+  'verified': ["只读预检完成：校验与账户归属全部通过，可勾选确认后执行 Step-up 恢复。","Read-only checks and account ownership verification passed. Select the checkbox and reauthenticate to restore.","読み取り専用の検証とアカウント所有者の確認が完了しました。確認欄にチェックを入れ、再認証して復元できます。"],
+  'notVerified': ["只读预检完成：存在冲突或校验未通过项目，已阻止写入（不会破坏当前账户任何账目）。","Read-only checks found conflicts or invalid items. Writes are blocked. Your current ledger is unchanged.","読み取り専用の検証で競合または不正な項目を検出しました。書き込みを停止し、現在の家計簿を維持しています。"],
+  'checkFailed': ["预检失败","Preview failed","事前確認に失敗しました"],
+  'job': ["作业编号：","Job ID:","ジョブID："],
+  'revision': ["· 财务同步版本：","· Ledger sync version:","・家計簿の同期バージョン："],
+  'written': ["新写入：","Added:","追加："],
+  'unchanged': ["条 · 跳过一致：","· Identical entries skipped:","件・一致でスキップ："],
+  'conflicts': ["条 · 跳过冲突：","· Conflicts skipped:","件・競合でスキップ："],
+  'refused': ["条 · 拒绝：","· Rejected:","件・拒否："],
+  'entries': ["条","records","件"],
+  'replay': ["幂等重放完成（未重复记账）","Restore replayed without duplicate entries","重複記帳なしで再実行しました"],
+  'done': ["备份恢复已完成","Backup restored","復元が完了しました"],
+  'replayed': ["该备份已执行过相同恢复，本次为幂等重放，未生成重复账目或消耗额外配额。","This backup was already restored. Replaying it created no duplicate entries and used no additional quota.","このバックアップは復元済みです。再実行での重複記帳や追加の利用枠消費はありません。"],
+  'success': ["数据恢复成功！已保留原有记录并同步推进版本号。","Restore complete. Existing records were kept and sync versions advanced.","復元が完了しました。既存の記録を保持し、同期バージョンを更新しました。"],
+  'noWrite': ["已取消身份核验，未写入任何数据。","Identity verification cancelled. No data written.","本人確認をキャンセルしました。データは書き込まれていません。"],
+  'failed': ["恢复提交失败","Restore submission failed","復元の送信に失敗しました"],
+  'cancelled': ["已取消该次预检作业，未写入任何业务数据。","Preview cancelled. No business data written.","事前確認をキャンセルしました。業務データは書き込まれていません。"],
+  'cancelFailed': ["取消作业失败","Could not cancel preview","事前確認をキャンセルできませんでした"],
+  'emailUnavailable': ["邮件中心尚未就绪，请稍后重试","Email center is not ready. Try again later.","メールセンターの準備ができていません。しばらくしてからお試しください"],
+  'email': ["服务邮件管理","Service email management","サービスメールの管理"],
+  'loadingMail': ["正在读取发送记录…","Loading delivery records…","送信履歴を読み込み中…"],
+  'from': ["发件：{a} · 回复：{b}","From: {a} · Reply-To: {b}","送信元：{a}・返信先：{b}"],
+  'mailHint': ["仅向已验证邮箱发送必要的服务通信，每次最多 20 个账户。发送状态不代表抵达收件箱。当前没有站内入站邮件读取功能。","Send essential service messages only to verified addresses, up to 20 accounts at once. Send status does not confirm inbox delivery. Incoming mail is not available here.","確認済みのメールアドレスのみに、必要なサービス連絡を1回20アカウントまで送信できます。送信状態は受信箱への到着を保証しません。ここでは受信メールを閲覧できません。"],
+  'search': ["搜索已验证邮箱的用户","Search users with verified email","メール確認済みのユーザーを検索"],
+  'searchUsers': ["搜索用户","Search users","ユーザーを検索"],
+  'subject': ["主题","Subject","件名"],
+  'body': ["正文（纯文本）","Body (plain text)","本文（プレーンテキスト）"],
+  'saveDraft': ["保存草稿","Save draft","下書きを保存"],
+  'drafts': ["草稿与发送记录","Drafts and delivery records","下書きと送信履歴"],
+  'recipients': ["{a} · {b} 个收件用户","{a} · Recipients: {b}","{a}・宛先 {b}人"],
+  'mailId': ["通信编号：{a}","Message ID: {a}","メッセージID：{a}"],
+  'attempts': ["{a} · 尝试 {b}/3{c}","{a} · Attempt {b}/3{c}","{a}・試行 {b}/3{c}"],
+  'preview': ["预览{a}","Preview{a}","プレビュー{a}"],
+  'retry': ["与受控重试"," and retry under controls","して条件付きで再送"],
+  'send': ["并发送"," and send","して送信"],
+  'noMail': ["暂无草稿或发送记录。","No drafts or delivery records.","下書きや送信履歴はありません。"],
+  'noUsers': ["没有符合条件的已验证邮箱账户。","No matching accounts with verified email.","該当するメール確認済みのアカウントはありません。"],
+  'controlled': ["确认受控重试","Confirm retry","再送を確認"],
+  'service': ["确认发送服务邮件","Confirm service email","サービスメール送信の確認"],
+  'mailConfirm': ["确认向 {a} 个已验证邮箱发送","Confirm sending to {a} verified addresses","確認済みの{a}件のアドレスに送信します"],
+  'mailWarning': ["已接受、排队或结果未知的投递不会重复发送。失败投递至少等待一分钟，最多尝试三次。","Accepted, queued and unconfirmed deliveries will not be resent. Failed deliveries require a one-minute wait and allow up to three attempts.","受付済み、待機中、結果不明のメールは再送しません。失敗した場合は1分以上待ち、最大3回まで試行できます。"],
+  'reauth': ["继续身份验证","Continue verification","本人確認を続ける"],
+  'prepared': ["已预览待确认","Previewed, awaiting confirmation","プレビュー済み・確認待ち"],
+  'authorized': ["身份已核验","Identity verified","本人確認済み"],
+  'revoked': ["主访问已立即撤销","Primary access revoked immediately","主要アクセスを即時停止済み"],
+  'cleaning': ["正在异步安全清理","Secure cleanup in progress","安全な削除処理を実行中"],
+  'deleted': ["已完成安全删除","Secure deletion complete","安全な削除が完了しました"],
+  'pendingR2': ["访问已禁用 · R2 清理待重试","Access disabled · R2 cleanup pending retry","アクセス停止済み・R2削除の再試行待ち"],
+  'partial': ["部分清理（含法定/安全保留例外）","Partially cleared (legal or security exceptions)","一部削除済み（法令・安全上の保持例外あり）"],
+  'retained': ["受保留例外保护（已按规则保留）","Retained under an applicable exception","例外規定に基づき保持"],
+  'cleanupFailed': ["清理失败","Cleanup failed","削除処理に失敗しました"],
+  'stopped': ["已取消","Cancelled","キャンセル済み"],
+  'reading': ["正在读取当前账户的数据目录、授权状态与删除记录…","Loading data categories, permissions and deletion history…","データの分類、許可状態、削除履歴を読み込み中…"],
+  'readError': ["无法读取隐私与数据管理信息","Could not load privacy and data controls","プライバシーとデータ管理を読み込めません"],
+  'data': ["我的数据","My data","自分のデータ"],
+  'consent': ["授权和同意","Permissions and consent","許可と同意"],
+  'erase': ["删除我的数据","Delete my data","自分のデータを削除"],
+  'requests': ["数据请求记录","Data requests","データ申請履歴"],
+  'sections': ["隐私与数据管理功能分组","Privacy and data controls","プライバシーとデータ管理のメニュー"],
+  'baseline': ["基线政策版本：","Policy version:","基準ポリシーのバージョン："],
+  'account': ["· 账号：","· Account:","・アカウント："],
+  'isolated': ["（仅展示本人账号数据，严格隔离）。","Only your account data is shown.","自分のアカウントのデータのみ表示されます。"],
+  'scheduled': ["最近定期保留清理：{a} · 完成于 {b}","Last scheduled cleanup: {a} · Finished {b}","直近の定期削除：{a}・完了日時 {b}"],
+  'location': ["存储位置：","Stored in:","保存場所："],
+  'cloudCount': ["云端计数：","Cloud count:","クラウドの件数："],
+  'count': ["{a} 项（{b}）","{a} items ({b})","{a}件（{b}）"],
+  'retention': ["留存策略：","Retention:","保持方針："],
+  'deleteCategory': ["前往删除此类别","Delete this category","このカテゴリの削除へ"],
+  'keepPolicy': ["按规则保留","Retained by policy","規定により保持"],
+  'zero': ["0 项","0 items","0件"],
+  'generation': ["已执行安全删除代际：v{a}（{b}）","Deletion generation: v{a} ({b})","削除済み世代：v{a}（{b}）"],
+  'active': ["存在进行中/待处理请求：{a}","Active or pending request: {a}","処理中または保留中の申請：{a}"],
+  'exceptions': ["留存例外：","Retention exceptions:","保持の例外："],
+  'backupLink': ["用 Task29 导出备份","Export a backup with Task29","Task29でバックアップを出力"],
+  'optional': ["可选授权与同意（可随时在网页撤回）","Optional permissions and consent (withdraw anytime on the web)","任意の許可と同意（ウェブでいつでも撤回可能）"],
+  'device': ["Android 系统与本机设备权限（不能由网页远程修改）","Android and device permissions (cannot be changed remotely from the web)","Androidと端末の権限（ウェブから遠隔変更はできません）"],
+  'essential': ["账户运行必需处理与底层边界","Essential account processing and limits","アカウントの運用に必要な処理と制限"],
+  'effect': ["撤回效果：","Effect of withdrawal:","撤回した場合："],
+  'on': ["已启用/有效","Enabled or active","有効"],
+  'off': ["已撤回/未启用","Withdrawn or disabled","撤回済み・無効"],
+  'shares': ["当前有效数量：临时分享 {a} · 私有文件分享 {b} · 上传会话 {c}","Active temporary shares: {a} · Private file shares: {b} · Upload sessions: {c}","有効な一時共有 {a}件・非公開ファイル共有 {b}件・アップロードセッション {c}件"],
+  'deviceScope': ["设备权限边界：","Device permission scope:","端末の権限の範囲："],
+  'revokeAll': ["一键撤销全部有效分享与下载授权","Revoke all active shares and download grants","有効な共有とダウンロード権限をすべて取り消す"],
+  'revoke': ["立即撤回此授权","Withdraw now","今すぐ撤回"],
+  'allow': ["开启此可选授权","Enable this optional permission","この任意の許可を有効にする"],
+  'basis': ["依据：","Basis:","根拠："],
+  'scopeSelect': ["选择要安全删除的数据范围","Choose data to delete securely","安全に削除する範囲を選択"],
+  'consequences': ["安全删除会先立即切断主业务读取与分享下载入口，再执行异步清理。财务与云端通知彻底清除后将写入永久防复活墓碑，旧设备或旧加密备份不可再次复活。","Deletion immediately blocks primary access and shared downloads. Cleanup then runs in the background. After erasure, permanent deletion markers prevent old devices or encrypted backups from restoring ledger and cloud notification data.","削除すると主要な読み取りと共有ダウンロードを直ちに停止し、その後バックグラウンドで削除処理を行います。家計簿とクラウド通知を消去すると、古い端末や暗号化バックアップから復元されないよう、削除済みの印を恒久的に保存します。"],
+  'byCategory': ["按数据类别删除（保留账号登录态，未选类别不受影响）","Delete selected categories (stay signed in, other categories unaffected)","カテゴリを選んで削除（ログイン状態と未選択のカテゴリは維持）"],
+  'close': ["永久注销账户并擦除全部可删关联数据","Permanently close the account and erase all eligible linked data","アカウントを永久に削除し、削除可能な関連データをすべて消去"],
+  'step1': ["第 1 步：生成删除影响预检报告","Step 1. Preview the effects of deletion","ステップ1・削除の影響を事前確認"],
+  'before': ["删除前用 Task29 导出加密备份","Export an encrypted backup with Task29 before deleting","削除前にTask29で暗号化バックアップを出力"],
+  'cloud': ["（云端 {a} 项）"," (cloud items: {a})","（クラウド {a}件）"],
+  'impact': ["不可逆安全删除影响预检报告","Preview of irreversible deletion","取り消せない削除の影響"],
+  'warning': ["此操作不可撤销！请核实影响范围后再通过身份核验提交。","This cannot be undone. Check the affected data before verifying your identity and submitting.","この操作は取り消せません。対象範囲を確認した後に本人確認を行い、申請してください。"],
+  'scopeLabel': ["范围：","Scope:","対象範囲："],
+  'objects': ["待清理 R2 对象：","R2 objects to remove:","削除予定のR2オブジェクト："],
+  'uploads': ["分片上传：","Multipart uploads:","分割アップロード："],
+  'exact': ["输入准确确认口令：","Enter the exact confirmation phrase:","確認フレーズを正確に入力："],
+  'step2': ["第 2 步：完成身份验证并不可逆删除","Step 2. Verify identity and delete permanently","ステップ2・本人確認して完全に削除"],
+  'abort': ["取消此次删除请求","Cancel deletion request","この削除申請をキャンセル"],
+  'protected': ["管理员角色保护：此账号持有管理员权限，禁止通过自助注销接口直接删除账户。","Admin protection. This account has administrator privileges and cannot be deleted through self-service.","管理者権限のあるアカウントは保護されているため、ご自身でアカウントを削除することはできません。"],
+  'retainedReason': ["明确留存例外说明：","Retention exceptions and reasons:","保持の例外と理由："],
+  'wallet': ["注销后将无法登录 DS，余额无法继续使用，也不会自动退款。实付余额及未结资金事项会保留，可联系 support@thewyj.uk 核对。","Closing your account prevents sign-in to DS. Your balance will be unusable and will not be refunded automatically. Paid balances and unsettled financial matters will be retained. Contact support@thewyj.uk for review.","アカウントを削除するとDSにログインできなくなり、残高は使用できません。自動返金はありません。支払い済みの残高と未精算の取引は保持されます。確認は support@thewyj.uk までご連絡ください。"],
+  'understand': ["我已了解 DS 注销后的余额处理方式","I understand how my DS balance will be handled after account closure","アカウント削除後のDS残高の扱いを理解しました"],
+  'refresh': ["刷新最新处理进度与结果报告","Refresh progress and results","進捗と結果を更新"],
+  'history': ["删除与授权撤销请求记录","Deletion and permission withdrawal requests","削除と許可の撤回の履歴"],
+  'exports': ["我的数据导出记录（Task29）","My exports (Task29)","自分のエクスポート履歴（Task29）"],
+  'requestId': ["请求编号：","Request ID:","申請ID："],
+  'categories': ["· 类别：{a}","· Categories: {a}","・カテゴリ：{a}"],
+  'submitted': ["提交时间：{a}{b}{c}","Submitted: {a}{b}{c}","申請日時：{a}{b}{c}"],
+  'view': ["查看可核验结果详情","View verifiable results","検証可能な結果を表示"],
+  'withdrawal': ["同意/授权撤回","Consent or permission withdrawal","同意・許可の撤回"],
+  'erasure': ["账户注销与全量清除","Account closure and full erasure","アカウント削除と全データ消去"],
+  'categoryErase': ["分类安全删除","Secure category deletion","カテゴリ別の安全な削除"],
+  'lostAccess': ["· 访问失效：{a}","· Access revoked: {a}","・アクセス停止：{a}"],
+  'completed': ["· 完成时间：{a}","· Completed: {a}","・完了：{a}"],
+  'reasons': ["留存例外说明：{a}","Retention exceptions: {a}","保持の例外：{a}"],
+  'retryNow': ["立即重试清理待完成项","Retry remaining cleanup now","未完了の削除を今すぐ再試行"],
+  'empty': ["暂无隐私删除或授权撤销记录。","No deletion or withdrawal requests.","削除または許可の撤回の履歴はありません。"],
+  'exportFormat': ["{a} 导出","{a} export","{a}のエクスポート"],
+  'selectedScope': ["导出范围：{a}","Export scope: {a}","出力範囲：{a}"],
+  'emptyExports': ["暂无加密备份或结构化导出历史。","No encrypted backup or structured export history.","暗号化バックアップや構造化データの出力履歴はありません。"],
+  'confirmRevoke': ["确认撤回可选授权","Confirm permission withdrawal","任意の許可の撤回を確認"],
+  'ack': ["我理解撤回后将立即停止对应云端处理或废除有效分享链接","I understand that withdrawal immediately stops this cloud processing or invalidates active share links","撤回すると該当するクラウド処理が直ちに停止するか、有効な共有リンクが無効になることを理解しました"],
+  'yes': ["确认撤回","Confirm withdrawal","撤回を確定"],
+  'enabled': ["已重新开启可选授权。","Optional permission enabled again.","任意の許可を再度有効にしました。"],
+  'withdrawn': ["授权已撤回并在服务端立即生效（若涉及 Android 系统权限请在手机设置中确认）。","Permission withdrawn immediately on the server. Check any related Android permissions in device settings.","サーバーの許可を直ちに撤回しました。Androidの関連権限は端末の設定で確認してください。"],
+  'created': ["已生成不可逆删除影响预检报告，请在核对范围与例外后确认执行。","Deletion preview ready. Check the scope and retention exceptions before confirming irreversible deletion.","削除の影響を確認できます。対象と保持の例外を確認してから、取り消せない削除を確定してください。"],
+  'noChanges': ["已取消该删除预览请求，业务数据保持原样。","Deletion preview cancelled. Your data is unchanged.","削除の事前確認をキャンセルしました。データは変更されていません。"],
+  'enterExact': ["请准确输入确认口令：{a}","Enter the exact confirmation phrase: {a}","確認フレーズを正確に入力してください：{a}"],
+  'confirmWallet': ["请确认已了解 DS 注销后的余额处理方式","Confirm that you understand how your DS balance will be handled after account closure.","アカウント削除後のDS残高の扱いを確認してください"],
+  'erased': ["账户已安全注销并撤销所有登录会话，关联数据清理已启动。","Account closed and all sessions revoked. Cleanup of associated data has started.","アカウントとすべてのセッションを無効にしました。関連データの削除を開始しました。"],
+  'accepted': ["删除请求已提交，当前状态：{a}","Deletion request submitted. Status: {a}","削除申請を送信しました。現在の状態：{a}"],
+  'retried': ["重试完成，状态：{a}","Retry complete. Status: {a}","再試行が完了しました。状態：{a}"],
+  'includedData': ["云端财务账目与汇总规则（{finance} 条） / 审核候选与提示（{review} 条） / 云端结构化通知事件摘要（{events} 条）","Cloud ledger entries and summary rules ({finance}) / review candidates and hints ({review}) / structured cloud notification summaries ({events})","クラウドの家計簿と集計ルール（{finance}件）/ 確認候補とヒント（{review}件）/ クラウドの構造化通知の概要（{events}件）"],
+  'files': ["{a} 个","{a}","{a}件"],
+};
+const dataText = (id,params) => translate(dataUICopy,id.slice(7),params);
 const BACKUP_FORMAT='aeris-encrypted-backup';
 const BACKUP_CONTAINER_VER=1;
 const BACKUP_SCHEMA_VER='aeris.backup.v1';
@@ -1451,10 +1807,10 @@ export function createSecurityCenter({
   }
   function renderBackupDiffItems(preview) {
     const groups=[
-      ['added','将新增（Added）','is-add'],
-      ['skipped_identical','将跳过相同项（Skipped）','is-skip'],
-      ['conflicts','冲突已拦截（Conflict）','is-conflict'],
-      ['rejected','不合法已拒绝（Rejected）','is-reject'],
+      ['added',dataText('dataUI.added'),'is-add'],
+      ['skipped_identical',dataText('dataUI.skipped'),'is-skip'],
+      ['conflicts',dataText('dataUI.conflict'),'is-conflict'],
+      ['rejected',dataText('dataUI.rejected'),'is-reject'],
     ];
     const html=[];
     for(const [k,label,cls] of groups) {
@@ -1463,15 +1819,15 @@ export function createSecurityCenter({
         const desc=item.detail||`${item.summary||item.section} ${item.currency||''} ${item.amount_minor??''}`;
         html.push(`<li class="sc-backup-diff-item ${cls}"><span class="sc-backup-badge ${cls}">${esc(label)}</span><strong>${esc(item.section)}</strong> <code>${esc(item.id)}</code> — <span>${esc(desc)}</span></li>`);
       }
-      if(list.length>25)html.push(`<li class="sc-backup-diff-item">……该类别其余 ${list.length-25} 条省略展示</li>`);
+      if(list.length>25)html.push(`<li class="sc-backup-diff-item">${esc(dataText('dataUI.omitted', {a:list.length-25}))}</li>`);
     }
-    return html.length?`<ul class="sc-backup-diff-list" tabindex="0" aria-label="备份差异明细">${html.join('')}</ul>`:'<p class="task27-note">该备份与当前云端数据一致，无新增或变更差异。</p>';
+    return html.length?`<ul class="sc-backup-diff-list" tabindex="0" aria-label="${esc(dataText('dataUI.diff'))}">${html.join('')}</ul>`:`<p class="task27-note">${esc(dataText('dataUI.identical'))}</p>`;
   }
   async function openBackupCenter() {
     const snapshot=key();
-    const node=modal('task29BackupModal','数据导出、加密备份与可验证恢复');
+    const node=modal('task29BackupModal',dataText('dataUI.backup'));
     backupPrecheckState=null;
-    body(node).innerHTML='<p class="task27-note">正在读取当前账户的数据范围与导出摘要…</p>';
+    body(node).innerHTML=`<p class="task27-note">${esc(dataText('dataUI.loading'))}</p>`;
     status(node,'');
     openModal('task29BackupModal');
     let overview;
@@ -1479,78 +1835,78 @@ export function createSecurityCenter({
       overview=await apiGet('/api/backup/v1/scopes');
       if(snapshot!==key())return;
     } catch(error) {
-      status(node,error?.message||'无法读取备份范围');
+      status(node,error?.message||dataText('dataUI.unavailable'));
       return;
     }
     const counts=overview.scope_counts||{};
     const notice=overview.privacy_declaration?.notice||'';
     body(node).innerHTML=`
-      <div class="sc-backup-privacy-banner" role="note" aria-label="隐私边界声明">
-        <strong>云端与本地隐私边界声明</strong>
+      <div class="sc-backup-privacy-banner" role="note" aria-label="${esc(dataText('dataUI.notice'))}">
+        <strong>${esc(dataText('dataUI.boundary'))}</strong>
         <p>${esc(notice)}</p>
         <ul>
-          <li><span class="sc-backup-badge is-add">已包含</span> 云端财务账目与汇总规则（<code>${Number(counts.finance_core?.total||0)}</code> 条） / 审核候选与提示（<code>${Number(counts.finance_review?.total||0)}</code> 条） / 云端结构化通知事件摘要（<code>${Number(counts.notifications_cloud?.total||0)}</code> 条）</li>
-          <li><span class="sc-backup-badge is-reject">不包含</span> Android 设备本地 Room 原始通知标题与正文、短信原文、验证码原文及本地截图（从未上传至云端，不会伪造已备份）。</li>
+          <li><span class="sc-backup-badge is-add">${esc(dataText('dataUI.include'))}</span> ${esc(dataText('dataUI.includedData', {finance:Number(counts.finance_core?.total||0),review:Number(counts.finance_review?.total||0),events:Number(counts.notifications_cloud?.total||0)}))}</li>
+          <li><span class="sc-backup-badge is-reject">${esc(dataText('dataUI.exclude'))}</span> ${esc(dataText('dataUI.local'))}</li>
         </ul>
       </div>
       <div class="sc-backup-grid">
         <section class="sc-backup-card" aria-labelledby="backupExportHeading">
-          <h3 id="backupExportHeading">1. 导出当前账户数据</h3>
-          <p class="task27-note">JSON 与加密备份包包含完整校验清单与关系外键；CSV 仅供查看与统计分析（已防公式注入与浮点误差），不可直接无损恢复。</p>
+          <h3 id="backupExportHeading">${esc(dataText('dataUI.export'))}</h3>
+          <p class="task27-note">${esc(dataText('dataUI.jsonHint'))}</p>
           <fieldset class="sc-backup-scopes">
-            <legend>选择导出数据范围</legend>
-            <label class="admin-checkbox"><input type="checkbox" id="backupScopeFinanceCore" checked> 财务账目与规则（${Number(counts.finance_core?.total||0)}）</label>
-            <label class="admin-checkbox"><input type="checkbox" id="backupScopeFinanceReview" checked> 财务审核候选与待确认（${Number(counts.finance_review?.total||0)}）</label>
-            <label class="admin-checkbox"><input type="checkbox" id="backupScopeNotificationsCloud" checked> 云端结构化通知事件（${Number(counts.notifications_cloud?.total||0)}）</label>
+            <legend>${esc(dataText('dataUI.scope'))}</legend>
+            <label class="admin-checkbox"><input type="checkbox" id="backupScopeFinanceCore" checked> ${esc(dataText('dataUI.finance', {a:Number(counts.finance_core?.total||0)}))}</label>
+            <label class="admin-checkbox"><input type="checkbox" id="backupScopeFinanceReview" checked> ${esc(dataText('dataUI.candidate', {a:Number(counts.finance_review?.total||0)}))}</label>
+            <label class="admin-checkbox"><input type="checkbox" id="backupScopeNotificationsCloud" checked> ${esc(dataText('dataUI.notification', {a:Number(counts.notifications_cloud?.total||0)}))}</label>
           </fieldset>
-          <label class="field-label"><span>导出格式</span>
+          <label class="field-label"><span>${esc(dataText('dataUI.format'))}</span>
             <select id="backupExportFormat">
-              <option value="encrypted">加密备份包 (.aeris-backup.json · 推荐)</option>
-              <option value="json">结构化 JSON (.json · 明文归档)</option>
-              <option value="csv">CSV 表格 (.csv · 仅分析不可恢复)</option>
+              <option value="encrypted">${esc(dataText('dataUI.encrypted'))}</option>
+              <option value="json">${esc(dataText('dataUI.json'))}</option>
+              <option value="csv">${esc(dataText('dataUI.csv'))}</option>
             </select>
           </label>
           <div id="backupExportPassphraseBox" class="stack-form">
-            <label class="field-label"><span>设置备份口令（至少 10 个字符）</span>
-              <input id="backupExportPassphrase" type="password" minlength="10" maxlength="256" autocomplete="new-password" placeholder="用于本地 Web Crypto AES-256-GCM 加密">
+            <label class="field-label"><span>${esc(dataText('dataUI.passphrase'))}</span>
+              <input id="backupExportPassphrase" type="password" minlength="10" maxlength="256" autocomplete="new-password" placeholder="${esc(dataText('dataUI.forEncryption'))}">
             </label>
-            <label class="field-label"><span>再次确认备份口令</span>
-              <input id="backupExportPassphraseConfirm" type="password" minlength="10" maxlength="256" autocomplete="new-password" placeholder="请牢记口令，系统不存储、无法找回">
+            <label class="field-label"><span>${esc(dataText('dataUI.repeat'))}</span>
+              <input id="backupExportPassphraseConfirm" type="password" minlength="10" maxlength="256" autocomplete="new-password" placeholder="${esc(dataText('dataUI.keep'))}">
             </label>
-            <p class="task27-note">加密密钥在浏览器本地通过 Web Crypto API (PBKDF2-HMAC-SHA256 + AES-256-GCM) 派生，口令绝不上传或写入服务器。遗失口令后无法解密或恢复。</p>
+            <p class="task27-note">${esc(dataText('dataUI.security'))}</p>
           </div>
           <div class="action-row">
-            <button type="button" class="primary" id="backupExportSubmitBtn">生成并下载导出文件</button>
+            <button type="button" class="primary" id="backupExportSubmitBtn">${esc(dataText('dataUI.create'))}</button>
           </div>
           <p class="task27-note" id="backupExportStatus" role="status" aria-live="polite"></p>
         </section>
 
         <section class="sc-backup-card" aria-labelledby="backupRestoreHeading">
-          <h3 id="backupRestoreHeading">2. 验证、预检与可控制恢复</h3>
-          <p class="task27-note">上传备份文件后先执行严格只读模拟预检，确认差异预览后再通过 Step-up 身份核验写入。同账户重复恢复严格幂等，冲突项默认拒绝覆盖。</p>
-          <label class="field-label"><span>选择备份文件 (.aeris-backup.json 或 .json)</span>
+          <h3 id="backupRestoreHeading">${esc(dataText('dataUI.restore'))}</h3>
+          <p class="task27-note">${esc(dataText('dataUI.restoreHint'))}</p>
+          <label class="field-label"><span>${esc(dataText('dataUI.select'))}</span>
             <input id="backupRestoreFileInput" type="file" accept=".json,.aeris-backup.json,application/json">
           </label>
-          <label class="field-label"><span>解密口令（若为加密备份包）</span>
-            <input id="backupRestorePassphrase" type="password" maxlength="256" autocomplete="off" placeholder="加密备份包需输入导出时的口令">
+          <label class="field-label"><span>${esc(dataText('dataUI.decrypt'))}</span>
+            <input id="backupRestorePassphrase" type="password" maxlength="256" autocomplete="off" placeholder="${esc(dataText('dataUI.enter'))}">
           </label>
-          <label class="field-label"><span>冲突处理策略</span>
+          <label class="field-label"><span>${esc(dataText('dataUI.policy'))}</span>
             <select id="backupConflictPolicy">
-              <option value="skip_identical_reject_conflict">仅跳过一致记录，发现冲突则拦截恢复（推荐）</option>
-              <option value="skip_all_existing">跳过所有已存在/冲突记录（绝不静默覆盖）</option>
+              <option value="skip_identical_reject_conflict">${esc(dataText('dataUI.stop'))}</option>
+              <option value="skip_all_existing">${esc(dataText('dataUI.skip'))}</option>
             </select>
           </label>
           <div class="action-row">
-            <button type="button" id="backupPrecheckBtn">验证并预览恢复结果（只读预检）</button>
+            <button type="button" id="backupPrecheckBtn">${esc(dataText('dataUI.precheck'))}</button>
           </div>
           <div id="backupPrecheckResult" hidden>
             <div class="sc-backup-summary-grid" id="backupPrecheckSummary"></div>
             <div id="backupPrecheckWarnings"></div>
             <div id="backupPrecheckDiffList"></div>
-            <label class="admin-checkbox"><input type="checkbox" id="backupConfirmCheckbox"> 我已核对预检差异结果，确认通过身份重新验证后仅写入新增项（绝不覆盖现有记录）。</label>
+            <label class="admin-checkbox"><input type="checkbox" id="backupConfirmCheckbox"> ${esc(dataText('dataUI.accept'))}</label>
             <div class="action-row">
-              <button type="button" class="primary" id="backupCommitRestoreBtn" disabled>确认身份并执行恢复</button>
-              <button type="button" id="backupCancelJobBtn">取消预检作业</button>
+              <button type="button" class="primary" id="backupCommitRestoreBtn" disabled>${esc(dataText('dataUI.confirm'))}</button>
+              <button type="button" id="backupCancelJobBtn">${esc(dataText('dataUI.cancel'))}</button>
             </div>
           </div>
           <div id="backupRestoreReport" hidden></div>
@@ -1580,44 +1936,44 @@ export function createSecurityCenter({
       const expStatus=$('backupExportStatus');
       const fmt=formatSel.value;
       const scopes=selectedScopes();
-      if(!scopes.length){status(node,'请至少勾选一个导出范围。');return;}
+      if(!scopes.length){status(node,dataText('dataUI.choose'));return;}
       let passphrase='',confirmPass='';
       if(fmt==='encrypted'){
         passphrase=$('backupExportPassphrase').value;
         confirmPass=$('backupExportPassphraseConfirm').value;
-        if(passphrase.length<10){status(node,'备份口令长度不能少于 10 个字符。');return;}
-        if(passphrase!==confirmPass){status(node,'两次输入的备份口令不一致，请检查后重试。');return;}
+        if(passphrase.length<10){status(node,dataText('dataUI.short'));return;}
+        if(passphrase!==confirmPass){status(node,dataText('dataUI.mismatch'));return;}
       }
       btn.disabled=true;status(node,'');
-      if(expStatus)expStatus.textContent='正在获取账户一致快照并校验隐私边界…';
+      if(expStatus)expStatus.textContent=dataText('dataUI.snapshot');
       try {
         if(fmt==='encrypted'){
           const res=await api('/api/backup/v1/export',{format:'json',scopes});
           if(snapshot!==key())return;
-          if(expStatus)expStatus.textContent='正在浏览器本地使用 Web Crypto AES-256-GCM 加密打包…';
+          if(expStatus)expStatus.textContent=dataText('dataUI.pack');
           const container=await clientEncryptEnvelope(res.envelope,passphrase);
           if(snapshot!==key())return;
           const filename=`aeris-encrypted-backup-${String(res.export_id||'').slice(0,12)}.aeris-backup.json`;
           triggerBrowserDownload(filename,JSON.stringify(container,null,2),'application/json; charset=utf-8');
-          if(expStatus)expStatus.textContent=`已生成并下载加密备份包 ${filename}（共 ${Number(res.manifest?.total_records||0)} 条记录）。口令未上传服务器。`;
-          status(node,'加密备份包已通过浏览器 Web Crypto 生成并触发下载，请妥善保管备份文件与口令。','info');
+          if(expStatus)expStatus.textContent=dataText('dataUI.encryptedFile',{a:filename,b:Number(res.manifest?.total_records||0)});
+          status(node,dataText('dataUI.download'),'info');
           $('backupExportPassphrase').value='';$('backupExportPassphraseConfirm').value='';
         } else if(fmt==='csv'){
           const res=await api('/api/backup/v1/export',{format:'csv',scopes});
           if(snapshot!==key())return;
           triggerBrowserDownload(res.filename,res.csv,'text/csv; charset=utf-8');
-          if(expStatus)expStatus.textContent=`已下载 CSV ${res.filename}（仅供分析查看，不可直接无损恢复复杂关系）。`;
-          status(node,'CSV 文件已下载。请注意 CSV 仅用于查看统计，完整恢复请使用加密备份包。','info');
+          if(expStatus)expStatus.textContent=dataText('dataUI.csvFile',{a:res.filename});
+          status(node,dataText('dataUI.csvHint'),'info');
         } else {
           const res=await api('/api/backup/v1/export',{format:'json',scopes});
           if(snapshot!==key())return;
           triggerBrowserDownload(res.filename,JSON.stringify(res.envelope,null,2),'application/json; charset=utf-8');
-          if(expStatus)expStatus.textContent=`已下载结构化 JSON ${res.filename}（共 ${Number(res.manifest?.total_records||0)} 条记录）。`;
-          status(node,'结构化 JSON 归档已下载。','info');
+          if(expStatus)expStatus.textContent=dataText('dataUI.jsonFile',{a:res.filename,b:Number(res.manifest?.total_records||0)});
+          status(node,dataText('dataUI.jsonDone'),'info');
         }
       } catch(error) {
         if(expStatus)expStatus.textContent='';
-        status(node,error?.message||'导出失败');
+        status(node,error?.message||dataText('dataUI.exportFailed'));
       } finally {
         if(btn.isConnected)btn.disabled=false;
       }
@@ -1636,8 +1992,8 @@ export function createSecurityCenter({
       const file=$('backupRestoreFileInput')?.files?.[0];
       const pass=$('backupRestorePassphrase')?.value||'';
       const policy=$('backupConflictPolicy')?.value||'skip_identical_reject_conflict';
-      if(!file){status(node,'请先选择要预检的备份文件。');return;}
-      if(file.size>BACKUP_MAX_BYTES){status(node,'备份文件超过 16 MiB 安全大小限制，已拒绝读取。');return;}
+      if(!file){status(node,dataText('dataUI.pick'));return;}
+      if(file.size>BACKUP_MAX_BYTES){status(node,dataText('dataUI.large'));return;}
       btn.disabled=true;status(node,'');
       $('backupRestoreReport').hidden=true;
       try {
@@ -1645,10 +2001,10 @@ export function createSecurityCenter({
         if(snapshot!==key())return;
         const cleanText=rawText.replace(/^\uFEFF/,'').trim();
         if(cleanText.startsWith('record_section,')){
-          throw new Error('所选文件为 CSV 分析导出文件，不支持无损关系恢复；请选择加密备份包 (.aeris-backup.json) 或结构化 JSON。');
+          throw new Error(dataText('dataUI.wrongFormat'));
         }
         let parsed;
-        try{parsed=JSON.parse(cleanText);}catch(_){throw new Error('备份文件不是有效的 JSON / 加密容器格式。');}
+        try{parsed=JSON.parse(cleanText);}catch(_){throw new Error(dataText('dataUI.invalid'));}
         let pkgForPrecheck=parsed;
         if(parsed?.format===BACKUP_FORMAT){
           pkgForPrecheck=await clientDecryptContainer(parsed,pass);
@@ -1659,22 +2015,22 @@ export function createSecurityCenter({
         backupPrecheckState=precheck;
         const sum=precheck.summary||{};
         $('backupPrecheckSummary').innerHTML=`
-          <article><span>将新增</span><strong>${Number(sum.added||0)}</strong></article>
-          <article><span>跳过一致</span><strong>${Number(sum.skipped_identical||0)}</strong></article>
-          <article><span>冲突拦截</span><strong>${Number(sum.conflicts||0)}</strong></article>
-          <article><span>不合法拒绝</span><strong>${Number(sum.rejected||0)}</strong></article>
+          <article><span>${esc(dataText('dataUI.add'))}</span><strong>${Number(sum.added||0)}</strong></article>
+          <article><span>${esc(dataText('dataUI.same'))}</span><strong>${Number(sum.skipped_identical||0)}</strong></article>
+          <article><span>${esc(dataText('dataUI.blocked'))}</span><strong>${Number(sum.conflicts||0)}</strong></article>
+          <article><span>${esc(dataText('dataUI.bad'))}</span><strong>${Number(sum.rejected||0)}</strong></article>
         `;
         const warnList=[...(precheck.warnings||[]).map(w=>w.detail),...(precheck.limitations||[])];
-        $('backupPrecheckWarnings').innerHTML=warnList.length?`<div class="sc-backup-limitations"><strong>预检提示与 P03-P06 范围说明</strong><ul>${warnList.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:'';
+        $('backupPrecheckWarnings').innerHTML=warnList.length?`<div class="sc-backup-limitations"><strong>${esc(dataText('dataUI.previewHint'))}</strong><ul>${warnList.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:'';
         $('backupPrecheckDiffList').innerHTML=renderBackupDiffItems(precheck.diff_preview);
         confirmCb.checked=false;
         $('backupPrecheckResult').hidden=false;
         updateCommitEnabled();
-        status(node,precheck.can_restore?'只读预检完成：校验与账户归属全部通过，可勾选确认后执行 Step-up 恢复。':'只读预检完成：存在冲突或校验未通过项目，已阻止写入（不会破坏当前账户任何账目）。',precheck.can_restore?'info':'error');
+        status(node,precheck.can_restore?dataText('dataUI.verified'):dataText('dataUI.notVerified'),precheck.can_restore?'info':'error');
       } catch(error) {
         backupPrecheckState=null;
         $('backupPrecheckResult').hidden=true;
-        status(node,error?.message||'预检失败');
+        status(node,error?.message||dataText('dataUI.checkFailed'));
       } finally {
         if(btn.isConnected)btn.disabled=false;
       }
@@ -1693,18 +2049,18 @@ export function createSecurityCenter({
         $('backupRestoreReport').hidden=false;
         $('backupRestoreReport').innerHTML=`
           <div class="sc-backup-privacy-banner" role="status">
-            <strong>${result.idempotent_replay?'幂等重放完成（未重复记账）':'备份恢复已完成'}</strong>
-            <p>作业编号：<code>${esc(result.job_id)}</code> · 财务同步版本：<code>v${Number(rs.finance_server_version||0)}</code></p>
-            <p>新写入：<strong>${Number(rs.inserted_total||0)}</strong> 条 · 跳过一致：<strong>${Number(rs.skipped_identical||0)}</strong> 条 · 跳过冲突：<strong>${Number(rs.conflicts_skipped||0)}</strong> 条 · 拒绝：<strong>${Number(rs.rejected||0)}</strong> 条</p>
+            <strong>${result.idempotent_replay?dataText('dataUI.replay'):dataText('dataUI.done')}</strong>
+            <p>${esc(dataText('dataUI.job'))}<code>${esc(result.job_id)}</code> ${esc(dataText('dataUI.revision'))}<code>v${Number(rs.finance_server_version||0)}</code></p>
+            <p>${esc(dataText('dataUI.written'))}<strong>${Number(rs.inserted_total||0)}</strong> ${esc(dataText('dataUI.unchanged'))}<strong>${Number(rs.skipped_identical||0)}</strong> ${esc(dataText('dataUI.conflicts'))}<strong>${Number(rs.conflicts_skipped||0)}</strong> ${esc(dataText('dataUI.refused'))}<strong>${Number(rs.rejected||0)}</strong> ${esc(dataText('dataUI.entries'))}</p>
           </div>
         `;
         $('backupRestorePassphrase').value='';
         confirmCb.checked=false;
         updateCommitEnabled();
         window.dispatchEvent(new CustomEvent('aeris:finance-data-restored',{detail:result}));
-        status(node,result.idempotent_replay?'该备份已执行过相同恢复，本次为幂等重放，未生成重复账目或消耗额外配额。':'数据恢复成功！已保留原有记录并同步推进版本号。','info');
+        status(node,result.idempotent_replay?dataText('dataUI.replayed'):dataText('dataUI.success'),'info');
       } catch(error) {
-        status(node,error?.code === 'security_prompt_cancelled'?'已取消身份核验，未写入任何数据。':(error?.message||'恢复提交失败'));
+        status(node,error?.code === 'security_prompt_cancelled'?dataText('dataUI.noWrite'):(error?.message||dataText('dataUI.failed')));
         updateCommitEnabled();
       }
     });
@@ -1717,9 +2073,9 @@ export function createSecurityCenter({
         if(snapshot!==key())return;
         backupPrecheckState=null;
         $('backupPrecheckResult').hidden=true;
-        status(node,'已取消该次预检作业，未写入任何业务数据。','info');
+        status(node,dataText('dataUI.cancelled'),'info');
       } catch(error) {
-        status(node,error?.message||'取消作业失败');
+        status(node,error?.message||dataText('dataUI.cancelFailed'));
       } finally {
         if(btn.isConnected)btn.disabled=false;
       }
@@ -1980,29 +2336,29 @@ export function createSecurityCenter({
   async function openMail(){
     if((await policies()).mail_center_integrated){
       const tab=document.querySelector('[data-admin-view="adminEmailView"]');
-      if(!tab||!policyConfig.mail_center_ready)throw new Error('邮件中心尚未就绪，请稍后重试');
+      if(!tab||!policyConfig.mail_center_ready)throw new Error(dataText('dataUI.emailUnavailable'));
       tab.click();return;
     }
-    const node=modal('task27Mail','服务邮件管理');openModal('task27Mail');body(node).textContent='正在读取发送记录…';status(node,'');
+    const node=modal('task27Mail',dataText('dataUI.email'));openModal('task27Mail');body(node).textContent=dataText('dataUI.loadingMail');status(node,'');
     try{mailState=await apiGet('/api/admin/email/drafts');await renderMail(node);}catch(error){status(node,error.message);}
   }
   async function renderMail(node){
-    body(node).innerHTML=`<p>发件：${esc(mailState.from)} · 回复：${esc(mailState.reply_to)}</p><p>仅向已验证邮箱发送必要的服务通信，每次最多 20 个账户。发送状态不代表抵达收件箱。当前没有站内入站邮件读取功能。</p><form class="stack-form" id="task27MailForm"><label class="field-label"><span>搜索已验证邮箱的用户</span><input id="task27MailSearch" type="search" maxlength="40"></label><button type="button" data-mail-search>搜索用户</button><div class="task27-mail-recipients" id="task27MailRecipients"></div><label class="field-label"><span>主题</span><input name="subject" maxlength="120" required></label><label class="field-label"><span>正文（纯文本）</span><textarea name="body" maxlength="4000" required></textarea></label><button class="primary" type="submit">保存草稿</button></form><h3>草稿与发送记录</h3><div class="task27-mail-records">${mailState.drafts.map(draft=>`<article><h4>${esc(draft.subject)}</h4><p>${esc(mailLabels[draft.status])} · ${draft.recipient_ids.length} 个收件用户</p><p>通信编号：${esc(draft.thread_id)}</p><div>${mailState.jobs.filter(job=>job.draft_id===draft.id).map(job=>`<p>${esc(mailLabels[job.status])} · 尝试 ${job.attempts}/3${job.error_code?' · '+esc(job.error_code):''}</p>`).join('')}</div>${draft.status==='draft'||draft.status==='partial'?`<button type="button" data-mail-preview="${esc(draft.id)}">预览${draft.status==='partial'?'与受控重试':'并发送'}</button>`:''}</article>`).join('') || '<p>暂无草稿或发送记录。</p>'}</div>`;
-    bind(node,'[data-mail-search]',async()=>{const result=await apiGet(`/api/admin/email/recipients?q=${encodeURIComponent($('task27MailSearch').value)}`);$('task27MailRecipients').innerHTML=result.recipients.map(user=>`<label class="admin-checkbox"><input type="checkbox" value="${esc(user.id)}">${esc(user.username)}</label>`).join('')||'<p>没有符合条件的已验证邮箱账户。</p>';});
+    body(node).innerHTML=`<p>${esc(dataText('dataUI.from', {a:mailState.from,b:mailState.reply_to}))}</p><p>${esc(dataText('dataUI.mailHint'))}</p><form class="stack-form" id="task27MailForm"><label class="field-label"><span>${esc(dataText('dataUI.search'))}</span><input id="task27MailSearch" type="search" maxlength="40"></label><button type="button" data-mail-search>${esc(dataText('dataUI.searchUsers'))}</button><div class="task27-mail-recipients" id="task27MailRecipients"></div><label class="field-label"><span>${esc(dataText('dataUI.subject'))}</span><input name="subject" maxlength="120" required></label><label class="field-label"><span>${esc(dataText('dataUI.body'))}</span><textarea name="body" maxlength="4000" required></textarea></label><button class="primary" type="submit">${esc(dataText('dataUI.saveDraft'))}</button></form><h3>${esc(dataText('dataUI.drafts'))}</h3><div class="task27-mail-records">${mailState.drafts.map(draft=>`<article><h4>${esc(draft.subject)}</h4><p>${esc(dataText('dataUI.recipients', {a:mailLabels[draft.status],b:draft.recipient_ids.length}))}</p><p>${esc(dataText('dataUI.mailId', {a:draft.thread_id}))}</p><div>${mailState.jobs.filter(job=>job.draft_id===draft.id).map(job=>`<p>${esc(dataText('dataUI.attempts', {a:mailLabels[job.status],b:job.attempts,c:job.error_code?' · '+job.error_code:''}))}</p>`).join('')}</div>${draft.status==='draft'||draft.status==='partial'?`<button type="button" data-mail-preview="${esc(draft.id)}">${esc(dataText('dataUI.preview', {a:draft.status==='partial'?dataText('dataUI.retry'):dataText('dataUI.send')}))}</button>`:''}</article>`).join('') || `<p>${esc(dataText('dataUI.noMail'))}</p>`}</div>`;
+    bind(node,'[data-mail-search]',async()=>{const result=await apiGet(`/api/admin/email/recipients?q=${encodeURIComponent($('task27MailSearch').value)}`);$('task27MailRecipients').innerHTML=result.recipients.map(user=>`<label class="admin-checkbox"><input type="checkbox" value="${esc(user.id)}">${esc(user.username)}</label>`).join('')||`<p>${esc(dataText('dataUI.noUsers'))}</p>`;});
     $('task27MailForm').addEventListener('submit',async event=>{event.preventDefault();const button=event.submitter;button.disabled=true;try{const form=new FormData(event.currentTarget);await api('/api/admin/email/drafts',{subject:form.get('subject'),body:form.get('body'),recipient_ids:[...$('task27MailRecipients').querySelectorAll('input:checked')].map(input=>input.value)});await openMail();}catch(error){status(node,error.message);}finally{button.disabled=false;}});
-    bind(node,'[data-mail-preview]',async button=>{const preview=await api('/api/admin/email/preview',{id:button.dataset.mailPreview});const draft=preview.draft;await prompt(draft.status==='partial'?'确认受控重试':'确认发送服务邮件',[{name:'confirm',label:`确认向 ${preview.recipients.length} 个已验证邮箱发送`,type:'checkbox'}],{message:'已接受、排队或结果未知的投递不会重复发送。失败投递至少等待一分钟，最多尝试三次。',content:`<article><h3>${esc(draft.subject)}</h3><p>${preview.recipients.map(r=>esc(r.username+' · '+r.email_masked)).join('<br>')}</p><p class="task27-message-body">${esc(draft.body)}</p></article>`,button:'继续身份验证'});await api('/api/admin/email/send',{id:draft.id,revision:draft.revision,preview:preview.preview,confirm:true,retry:draft.status==='partial',grant:await stepup(`email_send:${draft.id}:${draft.revision}`)});await openMail();});
+    bind(node,'[data-mail-preview]',async button=>{const preview=await api('/api/admin/email/preview',{id:button.dataset.mailPreview});const draft=preview.draft;await prompt(draft.status==='partial'?dataText('dataUI.controlled'):dataText('dataUI.service'),[{name:'confirm',label:dataText('dataUI.mailConfirm',{a:preview.recipients.length}),type:'checkbox'}],{get message(){return dataText('dataUI.mailWarning')},content:`<article><h3>${esc(draft.subject)}</h3><p>${preview.recipients.map(r=>esc(r.username+' · '+r.email_masked)).join('<br>')}</p><p class="task27-message-body">${esc(draft.body)}</p></article>`,button:dataText('dataUI.reauth')});await api('/api/admin/email/send',{id:draft.id,revision:draft.revision,preview:preview.preview,confirm:true,retry:draft.status==='partial',grant:await stepup(`email_send:${draft.id}:${draft.revision}`)});await openMail();});
   }
   const privacyStatusLabels={
-    requested:'已预览待确认',
-    verified:'身份已核验',
-    access_revoked:'主访问已立即撤销',
-    cleanup_pending:'正在异步安全清理',
-    completed:'已完成安全删除',
-    retry_pending:'访问已禁用 · R2 清理待重试',
-    partially_completed:'部分清理（含法定/安全保留例外）',
-    blocked_by_retention:'受保留例外保护（已按规则保留）',
-    failed:'清理失败',
-    cancelled:'已取消',
+    get requested(){return dataText('dataUI.prepared')},
+    get verified(){return dataText('dataUI.authorized')},
+    get access_revoked(){return dataText('dataUI.revoked')},
+    get cleanup_pending(){return dataText('dataUI.cleaning')},
+    get completed(){return dataText('dataUI.deleted')},
+    get retry_pending(){return dataText('dataUI.pendingR2')},
+    get partially_completed(){return dataText('dataUI.partial')},
+    get blocked_by_retention(){return dataText('dataUI.retained')},
+    get failed(){return dataText('dataUI.cleanupFailed')},
+    get cancelled(){return dataText('dataUI.stopped')},
   };
   const privacyCountSummary=(counts={})=>Object.entries(counts).filter(([k])=>k!=='total_items').map(([k,v])=>`${k}: ${v}`).join(' · ');
   async function loadPrivacyData() {
@@ -2012,9 +2368,9 @@ export function createSecurityCenter({
   }
   async function openPrivacyCenter(initialTab='') {
     if(initialTab)privacyTab=initialTab;
-    const snapshot=key(),node=modal('task30PrivacyModal','隐私与数据管理');
+    const snapshot=key(),node=modal('task30PrivacyModal',ui('security.privacy'));
     privacyPreviewState=null;
-    body(node).innerHTML='<p class="task27-note">正在读取当前账户的数据目录、授权状态与删除记录…</p>';
+    body(node).innerHTML=`<p class="task27-note">${esc(dataText('dataUI.reading'))}</p>`;
     status(node,'');
     openModal('task30PrivacyModal');
     try {
@@ -2022,104 +2378,105 @@ export function createSecurityCenter({
       if(snapshot!==key())return;
       renderPrivacyCenter(node);
     } catch(error) {
-      status(node,error?.message||'无法读取隐私与数据管理信息');
+      status(node,error?.message||dataText('dataUI.readError'));
     }
   }
   function renderPrivacyCenter(node) {
     if(!privacyState)return;
+    const field=(item,key)=>privacyField(item,key,privacyState.catalog_version);
     const tabs=[
-      ['data','我的数据'],
-      ['consents','授权和同意'],
-      ['erasure','删除我的数据'],
-      ['requests','数据请求记录'],
+      ['data',dataText('dataUI.data')],
+      ['consents',dataText('dataUI.consent')],
+      ['erasure',dataText('dataUI.erase')],
+      ['requests',dataText('dataUI.requests')],
     ];
-    const navHtml=`<div class="sc-privacy-tabs" role="tablist" aria-label="隐私与数据管理功能分组">${tabs.map(([id,label])=>`<button type="button" role="tab" aria-selected="${privacyTab===id?'true':'false'}" class="sc-privacy-tab ${privacyTab===id?'is-active':''}" data-privacy-tab="${id}">${esc(label)}</button>`).join('')}</div>`;
+    const navHtml=`<div class="sc-privacy-tabs" role="tablist" aria-label="${esc(dataText('dataUI.sections'))}">${tabs.map(([id,label])=>`<button type="button" role="tab" aria-selected="${privacyTab===id?'true':'false'}" class="sc-privacy-tab ${privacyTab===id?'is-active':''}" data-privacy-tab="${id}">${esc(label)}</button>`).join('')}</div>`;
     let panelHtml='';
     if(privacyTab==='data') {
-      panelHtml=`<div class="sc-privacy-banner"><p>基线政策版本：<strong>${esc(privacyState.policy_version)}</strong> · 账号：<strong>${esc(privacyState.account?.username||'')}</strong>（仅展示本人账号数据，严格隔离）。</p>${privacyState.last_cleanup_run?`<p class="task27-note">最近定期保留清理：${esc(privacyState.last_cleanup_run.status)} · 完成于 ${esc(date(privacyState.last_cleanup_run.finished_at||privacyState.last_cleanup_run.started_at))}</p>`:''}</div>
+      panelHtml=`<div class="sc-privacy-banner"><p>${esc(dataText('dataUI.baseline'))}<strong>${esc(privacyState.policy_version)}</strong> ${esc(dataText('dataUI.account'))}<strong>${esc(privacyState.account?.username||'')}</strong>${esc(dataText('dataUI.isolated'))}</p>${privacyState.last_cleanup_run?`<p class="task27-note">${esc(dataText('dataUI.scheduled', {a:privacyState.last_cleanup_run.status,b:date(privacyState.last_cleanup_run.finished_at||privacyState.last_cleanup_run.started_at)}))}</p>`:''}</div>
         <div class="sc-privacy-grid">${(privacyState.categories||[]).map(cat=>`<article class="sc-privacy-card" data-privacy-category="${esc(cat.key)}">
-          <div class="sc-privacy-card-head"><h3>${esc(cat.title)}</h3><span class="sc-privacy-pill">${esc(cat.retention_badge||'按规则保留')}</span></div>
-          <p>${esc(cat.summary)}</p>
-          <p class="task27-note"><strong>存储位置：</strong>${esc(cat.residency_label)}</p>
-          <p class="task27-note"><strong>云端计数：</strong>${Number(cat.cloud_counts?.total_items||0)} 项（${esc(privacyCountSummary(cat.cloud_counts)||'0 项')}）</p>
-          <p class="task27-note"><strong>留存策略：</strong>${esc(cat.retention_policy)}</p>
-          ${cat.erasure_generation?`<p class="task27-note">已执行安全删除代际：v${Number(cat.erasure_generation)}（${esc(date(cat.last_erasure_at))}）</p>`:''}
-          ${cat.active_request?`<p class="sc-privacy-active-tag">存在进行中/待处理请求：${esc(privacyStatusLabels[cat.active_request.status]||cat.active_request.status)}</p>`:''}
-          ${(cat.retention_exceptions||[]).length?`<p class="task27-note"><strong>留存例外：</strong>${cat.retention_exceptions.map(e=>esc(e.label)).join('、')}</p>`:''}
-          <div class="action-row">${cat.can_export_via_task29?'<button type="button" class="button-secondary" data-privacy-open-backup>用 Task29 导出备份</button>':''}<button type="button" class="button-secondary" data-privacy-goto-erase="${esc(cat.key)}">前往删除此类别</button></div>
+          <div class="sc-privacy-card-head"><h3>${esc(field(cat,'title'))}</h3><span class="sc-privacy-pill">${esc(field(cat,'retention_badge')||dataText('dataUI.keepPolicy'))}</span></div>
+          <p>${esc(field(cat,'summary'))}</p>
+          <p class="task27-note"><strong>${esc(dataText('dataUI.location'))}</strong>${esc(field(cat,'residency_label'))}</p>
+          <p class="task27-note"><strong>${esc(dataText('dataUI.cloudCount'))}</strong>${esc(dataText('dataUI.count', {a:Number(cat.cloud_counts?.total_items||0),b:privacyCountSummary(cat.cloud_counts)||dataText('dataUI.zero')}))}</p>
+          <p class="task27-note"><strong>${esc(dataText('dataUI.retention'))}</strong>${esc(field(cat,'retention_policy'))}</p>
+          ${cat.erasure_generation?`<p class="task27-note">${esc(dataText('dataUI.generation', {a:Number(cat.erasure_generation),b:date(cat.last_erasure_at)}))}</p>`:''}
+          ${cat.active_request?`<p class="sc-privacy-active-tag">${esc(dataText('dataUI.active', {a:privacyStatusLabels[cat.active_request.status]||cat.active_request.status}))}</p>`:''}
+          ${(cat.retention_exceptions||[]).length?`<p class="task27-note"><strong>${esc(dataText('dataUI.exceptions'))}</strong>${cat.retention_exceptions.map(e=>esc(field(e,'label'))).join('、')}</p>`:''}
+          <div class="action-row">${cat.can_export_via_task29?`<button type="button" class="button-secondary" data-privacy-open-backup>${esc(dataText('dataUI.backupLink'))}</button>`:''}<button type="button" class="button-secondary" data-privacy-goto-erase="${esc(cat.key)}">${esc(dataText('dataUI.deleteCategory'))}</button></div>
         </article>`).join('')}</div>`;
     } else if(privacyTab==='consents') {
       const consents=privacyState.consents||[];
       const deviceDisclosures=privacyState.device_permissions_disclosure||[];
       const essential=privacyState.essential_processing||[];
-      panelHtml=`<section class="sc-privacy-section"><h3>可选授权与同意（可随时在网页撤回）</h3>
+      panelHtml=`<section class="sc-privacy-section"><h3>${esc(dataText('dataUI.optional'))}</h3>
         <div class="sc-privacy-list">${consents.map(c=>`<article class="sc-privacy-card" data-consent-card="${esc(c.key)}">
-          <div class="sc-privacy-card-head"><h4>${esc(c.title)}</h4><span class="sc-privacy-pill ${c.granted?'is-on':'is-off'}">${c.granted?'已启用/有效':'已撤回/未启用'}</span></div>
-          <p>${esc(c.description)}</p>
-          <p class="task27-note"><strong>撤回效果：</strong>${esc(c.revoke_effect)}</p>
-          ${c.key==='active_shares_and_grants'?`<p class="task27-note">当前有效数量：临时分享 ${Number(c.active_temporary_shares||0)} · 私有文件分享 ${Number(c.active_file_shares||0)} · 上传会话 ${Number(c.active_upload_sessions||0)}</p>`:''}
-          ${c.requires_os_action?`<p class="sc-privacy-warn-inline"><strong>设备权限边界：</strong>${esc(c.os_action_notice)}</p>`:''}
+          <div class="sc-privacy-card-head"><h4>${esc(field(c,'title'))}</h4><span class="sc-privacy-pill ${c.granted?'is-on':'is-off'}">${c.granted?dataText('dataUI.on'):dataText('dataUI.off')}</span></div>
+          <p>${esc(field(c,'description'))}</p>
+          <p class="task27-note"><strong>${esc(dataText('dataUI.effect'))}</strong>${esc(field(c,'revoke_effect'))}</p>
+          ${c.key==='active_shares_and_grants'?`<p class="task27-note">${esc(dataText('dataUI.shares', {a:Number(c.active_temporary_shares||0),b:Number(c.active_file_shares||0),c:Number(c.active_upload_sessions||0)}))}</p>`:''}
+          ${c.requires_os_action?`<p class="sc-privacy-warn-inline"><strong>${esc(dataText('dataUI.deviceScope'))}</strong>${esc(field(c,'os_action_notice'))}</p>`:''}
           <div class="action-row">
-            ${c.key==='active_shares_and_grants'?`<button type="button" data-privacy-consent="${esc(c.key)}" data-next-granted="false" ${Number(c.total_active_grants||0)>0?'':'disabled'}>一键撤销全部有效分享与下载授权</button>`:
-              `<button type="button" data-privacy-consent="${esc(c.key)}" data-next-granted="${c.granted?'false':'true'}">${c.granted?'立即撤回此授权':'开启此可选授权'}</button>`}
+            ${c.key==='active_shares_and_grants'?`<button type="button" data-privacy-consent="${esc(c.key)}" data-next-granted="false" ${Number(c.total_active_grants||0)>0?'':'disabled'}>${esc(dataText('dataUI.revokeAll'))}</button>`:
+              `<button type="button" data-privacy-consent="${esc(c.key)}" data-next-granted="${c.granted?'false':'true'}">${c.granted?dataText('dataUI.revoke'):dataText('dataUI.allow')}</button>`}
           </div>
         </article>`).join('')}</div></section>
-        <section class="sc-privacy-section"><h3>Android 系统与本机设备权限（不能由网页远程修改）</h3>
+        <section class="sc-privacy-section"><h3>${esc(dataText('dataUI.device'))}</h3>
         <div class="sc-privacy-list">${deviceDisclosures.map(d=>`<article class="sc-privacy-card">
-          <div class="sc-privacy-card-head"><h4>${esc(d.title)}</h4><span class="sc-privacy-pill">${esc(d.platform)}</span></div>
-          <p class="task27-note">${esc(d.how_to_revoke||d.note||'')}</p>
+          <div class="sc-privacy-card-head"><h4>${esc(field(d,'title'))}</h4><span class="sc-privacy-pill">${esc(field(d,'platform'))}</span></div>
+          <p class="task27-note">${esc(field(d,'how_to_revoke')||field(d,'note')||'')}</p>
         </article>`).join('')}</div></section>
-        <section class="sc-privacy-section"><h3>账户运行必需处理与底层边界</h3>
+        <section class="sc-privacy-section"><h3>${esc(dataText('dataUI.essential'))}</h3>
         <div class="sc-privacy-list">${essential.map(e=>`<article class="sc-privacy-card">
-          <h4>${esc(e.title)}</h4><p class="task27-note"><strong>依据：</strong>${esc(e.basis)}</p><p>${esc(e.description)}</p>
+          <h4>${esc(field(e,'title'))}</h4><p class="task27-note"><strong>${esc(dataText('dataUI.basis'))}</strong>${esc(field(e,'basis'))}</p><p>${esc(field(e,'description'))}</p>
         </article>`).join('')}</div></section>`;
     } else if(privacyTab==='erasure') {
       const cats=privacyState.categories||[];
       const prev=privacyPreviewState;
-      panelHtml=`<section class="sc-privacy-section"><h3>选择要安全删除的数据范围</h3>
-        <p class="task27-note">安全删除会先立即切断主业务读取与分享下载入口，再执行异步清理。财务与云端通知彻底清除后将写入永久防复活墓碑，旧设备或旧加密备份不可再次复活。</p>
+      panelHtml=`<section class="sc-privacy-section"><h3>${esc(dataText('dataUI.scopeSelect'))}</h3>
+        <p class="task27-note">${esc(dataText('dataUI.consequences'))}</p>
         <div class="sc-privacy-erase-options">
-          <label class="admin-checkbox"><input type="radio" name="privacyEraseScope" value="category" ${!prev||prev.scope_type==='category'?'checked':''}> 按数据类别删除（保留账号登录态，未选类别不受影响）</label>
-          <label class="admin-checkbox"><input type="radio" name="privacyEraseScope" value="account" ${prev?.scope_type==='account'?'checked':''}> 永久注销账户并擦除全部可删关联数据</label>
+          <label class="admin-checkbox"><input type="radio" name="privacyEraseScope" value="category" ${!prev||prev.scope_type==='category'?'checked':''}> ${esc(dataText('dataUI.byCategory'))}</label>
+          <label class="admin-checkbox"><input type="radio" name="privacyEraseScope" value="account" ${prev?.scope_type==='account'?'checked':''}> ${esc(dataText('dataUI.close'))}</label>
         </div>
-        <div class="sc-privacy-cat-checks" id="privacyCategoryCheckboxes">${cats.map(cat=>`<label class="admin-checkbox"><input type="checkbox" value="${esc(cat.key)}" ${prev?.categories?.includes(cat.key)?'checked':''}> <span><strong>${esc(cat.title)}</strong>（云端 ${Number(cat.cloud_counts?.total_items||0)} 项）</span></label>`).join('')}</div>
-        <div class="action-row"><button type="button" class="primary" data-privacy-preview>第 1 步：生成删除影响预检报告</button><button type="button" class="button-secondary" data-privacy-open-backup>删除前用 Task29 导出加密备份</button></div>
+        <div class="sc-privacy-cat-checks" id="privacyCategoryCheckboxes">${cats.map(cat=>`<label class="admin-checkbox"><input type="checkbox" value="${esc(cat.key)}" ${prev?.categories?.includes(cat.key)?'checked':''}> <span><strong>${esc(field(cat,'title'))}</strong>${esc(dataText('dataUI.cloud', {a:Number(cat.cloud_counts?.total_items||0)}))}</span></label>`).join('')}</div>
+        <div class="action-row"><button type="button" class="primary" data-privacy-preview>${esc(dataText('dataUI.step1'))}</button><button type="button" class="button-secondary" data-privacy-open-backup>${esc(dataText('dataUI.before'))}</button></div>
         ${prev?`<div class="sc-privacy-preview-box" id="privacyPreviewBox">
-          <h4>不可逆安全删除影响预检报告</h4>
-          <p class="danger-note">此操作不可撤销！请核实影响范围后再通过身份核验提交。</p>
-          <p><strong>范围：</strong>${esc(prev.categories.join(', '))} · <strong>待清理 R2 对象：</strong>${Number(prev.r2_objects_count||0)} 个 · <strong>分片上传：</strong>${Number(prev.multipart_uploads_count||0)} 个</p>
-          ${prev.admin_protected?'<p class="sc-privacy-warn-inline">管理员角色保护：此账号持有管理员权限，禁止通过自助注销接口直接删除账户。</p>':''}
+          <h4>${esc(dataText('dataUI.impact'))}</h4>
+          <p class="danger-note">${esc(dataText('dataUI.warning'))}</p>
+          <p><strong>${esc(dataText('dataUI.scopeLabel'))}</strong>${esc(prev.categories.join(', '))} · <strong>${esc(dataText('dataUI.objects'))}</strong>${esc(dataText('dataUI.files', {a:Number(prev.r2_objects_count||0)}))} · <strong>${esc(dataText('dataUI.uploads'))}</strong>${esc(dataText('dataUI.files', {a:Number(prev.multipart_uploads_count||0)}))}</p>
+          ${prev.admin_protected?`<p class="sc-privacy-warn-inline">${esc(dataText('dataUI.protected'))}</p>`:''}
           ${(prev.impact_summary||[]).map(i=>`<p class="task27-note">· <strong>${esc(i.title)}：</strong>${esc(i.immediate_effect)}</p>`).join('')}
-          ${(prev.retention_exceptions||[]).length?`<div class="sc-privacy-warn-inline"><strong>明确留存例外说明：</strong><ul>${prev.retention_exceptions.map(e=>`<li>${esc(e.label)}：${esc(e.user_facing_reason)}</li>`).join('')}</ul></div>`:''}
-          <label class="field-label"><span>输入准确确认口令：<code>${esc(prev.required_confirmation)}</code></span><input id="privacyConfirmInput" type="text" maxlength="80" placeholder="${esc(prev.required_confirmation)}" autocomplete="off"></label>
-          ${prev.ds_wallet_acknowledgement_required?`<p class="danger-note" id="dsErasureWalletNotice">注销后将无法登录 DS，余额无法继续使用，也不会自动退款。实付余额及未结资金事项会保留，可联系 support@thewyj.uk 核对。</p>
-          <label class="admin-checkbox"><input type="checkbox" id="dsErasureWalletAcknowledgement" aria-describedby="dsErasureWalletNotice"> 我已了解 DS 注销后的余额处理方式</label>`:''}
-          <div class="action-row"><button type="button" class="primary" data-privacy-commit>第 2 步：完成身份验证并不可逆删除</button><button type="button" class="button-secondary" data-privacy-cancel-preview>取消此次删除请求</button></div>
+          ${(prev.retention_exceptions||[]).length?`<div class="sc-privacy-warn-inline"><strong>${esc(dataText('dataUI.retainedReason'))}</strong><ul>${prev.retention_exceptions.map(e=>`<li>${esc(field(e,'label'))}：${esc(field(e,'user_facing_reason'))}</li>`).join('')}</ul></div>`:''}
+          <label class="field-label"><span>${esc(dataText('dataUI.exact'))}<code>${esc(prev.required_confirmation)}</code></span><input id="privacyConfirmInput" type="text" maxlength="80" placeholder="${esc(prev.required_confirmation)}" autocomplete="off"></label>
+          ${prev.ds_wallet_acknowledgement_required?`<p class="danger-note" id="dsErasureWalletNotice">${esc(dataText('dataUI.wallet'))}</p>
+          <label class="admin-checkbox"><input type="checkbox" id="dsErasureWalletAcknowledgement" aria-describedby="dsErasureWalletNotice"> ${esc(dataText('dataUI.understand'))}</label>`:''}
+          <div class="action-row"><button type="button" class="primary" data-privacy-commit>${esc(dataText('dataUI.step2'))}</button><button type="button" class="button-secondary" data-privacy-cancel-preview>${esc(dataText('dataUI.abort'))}</button></div>
         </div>`:''}
       </section>`;
     } else if(privacyTab==='requests') {
       const reqs=privacyRequestsState?.requests||privacyState.recent_requests||[];
       const exports=privacyRequestsState?.exports||[];
       panelHtml=`<section class="sc-privacy-section">
-        <div class="action-row"><button type="button" class="button-secondary" data-privacy-refresh>刷新最新处理进度与结果报告</button></div>
-        <h3>删除与授权撤销请求记录</h3>
+        <div class="action-row"><button type="button" class="button-secondary" data-privacy-refresh>${esc(dataText('dataUI.refresh'))}</button></div>
+        <h3>${esc(dataText('dataUI.history'))}</h3>
         <div class="sc-privacy-list">${reqs.map(r=>`<article class="sc-privacy-card" data-privacy-req="${esc(r.id)}">
-          <div class="sc-privacy-card-head"><strong>${esc(r.request_type==='consent_revocation'?'同意/授权撤回':r.request_type==='account_erasure'?'账户注销与全量清除':'分类安全删除')}</strong><span class="sc-privacy-pill ${r.status==='completed'?'is-on':r.status==='retry_pending'||r.status==='failed'?'is-warn':''}">${esc(privacyStatusLabels[r.status]||r.status)}</span></div>
-          <p class="task27-note">请求编号：<code>${esc(r.id)}</code> · 类别：${esc((r.categories||[]).join(', '))}</p>
-          <p class="task27-note">提交时间：${esc(date(r.created_at))}${r.access_revoked_at?` · 访问失效：${esc(date(r.access_revoked_at))}`:''}${r.completed_at?` · 完成时间：${esc(date(r.completed_at))}`:''}</p>
+          <div class="sc-privacy-card-head"><strong>${esc(r.request_type==='consent_revocation'?dataText('dataUI.withdrawal'):r.request_type==='account_erasure'?dataText('dataUI.erasure'):dataText('dataUI.categoryErase'))}</strong><span class="sc-privacy-pill ${r.status==='completed'?'is-on':r.status==='retry_pending'||r.status==='failed'?'is-warn':''}">${esc(privacyStatusLabels[r.status]||r.status)}</span></div>
+          <p class="task27-note">${esc(dataText('dataUI.requestId'))}<code>${esc(r.id)}</code> ${esc(dataText('dataUI.categories', {a:(r.categories||[]).join(', ')}))}</p>
+          <p class="task27-note">${esc(dataText('dataUI.submitted', {a:date(r.created_at),b:r.access_revoked_at?' '+dataText('dataUI.lostAccess',{a:date(r.access_revoked_at)}):'',c:r.completed_at?' '+dataText('dataUI.completed',{a:date(r.completed_at)}):''}))}</p>
           ${r.error_message?`<p class="sc-privacy-warn-inline">${esc(r.error_message)}</p>`:''}
-          ${(r.exceptions||[]).length?`<p class="task27-note">留存例外说明：${r.exceptions.map(e=>esc(e.label)).join('、')}</p>`:''}
+          ${(r.exceptions||[]).length?`<p class="task27-note">${esc(dataText('dataUI.reasons', {a:r.exceptions.map(e=>field(e,'label')).join('、')}))}</p>`:''}
           <div class="action-row">
-            <button type="button" class="button-secondary" data-privacy-detail="${esc(r.id)}">查看可核验结果详情</button>
-            ${r.status==='retry_pending'?`<button type="button" class="primary" data-privacy-retry="${esc(r.id)}">立即重试清理待完成项</button>`:''}
+            <button type="button" class="button-secondary" data-privacy-detail="${esc(r.id)}">${esc(dataText('dataUI.view'))}</button>
+            ${r.status==='retry_pending'?`<button type="button" class="primary" data-privacy-retry="${esc(r.id)}">${esc(dataText('dataUI.retryNow'))}</button>`:''}
           </div>
           <div class="sc-privacy-detail-slot" data-privacy-detail-slot="${esc(r.id)}" hidden></div>
-        </article>`).join('')||'<p class="task27-note">暂无隐私删除或授权撤销记录。</p>'}</div>
-        <h3>我的数据导出记录（Task29）</h3>
+        </article>`).join('')||`<p class="task27-note">${esc(dataText('dataUI.empty'))}</p>`}</div>
+        <h3>${esc(dataText('dataUI.exports'))}</h3>
         <div class="sc-privacy-list">${exports.map(ex=>`<article class="sc-privacy-card">
-          <p><strong>${esc(String(ex.format||'').toUpperCase())} 导出</strong> · <code>${esc(ex.id)}</code> · ${esc(date(ex.created_at))}</p>
-          <p class="task27-note">导出范围：${esc((ex.scopes||[]).join(', '))}</p>
-        </article>`).join('')||'<p class="task27-note">暂无加密备份或结构化导出历史。</p>'}</div>
+          <p><strong>${esc(dataText('dataUI.exportFormat', {a:String(ex.format||'').toUpperCase()}))}</strong> · <code>${esc(ex.id)}</code> · ${esc(date(ex.created_at))}</p>
+          <p class="task27-note">${esc(dataText('dataUI.selectedScope', {a:(ex.scopes||[]).join(', ')}))}</p>
+        </article>`).join('')||`<p class="task27-note">${esc(dataText('dataUI.emptyExports'))}</p>`}</div>
       </section>`;
     }
     body(node).innerHTML=`${navHtml}<div class="sc-privacy-panel">${panelHtml}</div>`;
@@ -2128,12 +2485,12 @@ export function createSecurityCenter({
     bind(node,'[data-privacy-goto-erase]',b=>{privacyTab='erasure';privacyPreviewState={scope_type:'category',categories:[b.dataset.privacyGotoErase],required_confirmation:`DELETE ${String(b.dataset.privacyGotoErase||'').toUpperCase()}`,stepup_scope:'privacy_data_delete',impact_summary:[],retention_exceptions:[]};renderPrivacyCenter(node);const cb=node.querySelector(`#privacyCategoryCheckboxes input[value="${CSS.escape(b.dataset.privacyGotoErase||'')}"]`);if(cb)cb.checked=true;});
     bind(node,'[data-privacy-consent]',async b=>{
       const consentKey=b.dataset.privacyConsent,nextGranted=b.dataset.nextGranted==='true';
-      if(!nextGranted){await prompt('确认撤回可选授权',[{name:'confirm',label:'我理解撤回后将立即停止对应云端处理或废除有效分享链接',type:'checkbox'}],{button:'确认撤回'});}
+      if(!nextGranted){await prompt(dataText('dataUI.confirmRevoke'),[{name:'confirm',get label(){return dataText('dataUI.ack')},type:'checkbox'}],{button:dataText('dataUI.yes')});}
       await api('/api/privacy/v1/consents',{consent_key:consentKey,granted:nextGranted});
       if(consentKey==='active_shares_and_grants'&&!nextGranted) await onRoomsErased(true);
       await loadPrivacyData();
       renderPrivacyCenter(node);
-      status(node,nextGranted?'已重新开启可选授权。':'授权已撤回并在服务端立即生效（若涉及 Android 系统权限请在手机设置中确认）。','info');
+      status(node,nextGranted?dataText('dataUI.enabled'):dataText('dataUI.withdrawn'),'info');
     });
     const scopeRadios=node.querySelectorAll('input[name="privacyEraseScope"]');
     scopeRadios.forEach(r=>r.addEventListener('change',()=>{
@@ -2147,7 +2504,7 @@ export function createSecurityCenter({
       const res=await api('/api/privacy/v1/erasure/preview',{scope_type:scopeType,categories:scopeType==='account'?['account_security']:checked});
       privacyPreviewState=res.preview;
       renderPrivacyCenter(node);
-      status(node,'已生成不可逆删除影响预检报告，请在核对范围与例外后确认执行。','info');
+      status(node,dataText('dataUI.created'),'info');
     });
     bind(node,'[data-privacy-cancel-preview]',async()=>{
       if(!privacyPreviewState?.request_id)return;
@@ -2155,14 +2512,14 @@ export function createSecurityCenter({
       privacyPreviewState=null;
       await loadPrivacyData();
       renderPrivacyCenter(node);
-      status(node,'已取消该删除预览请求，业务数据保持原样。','info');
+      status(node,dataText('dataUI.noChanges'),'info');
     });
     bind(node,'[data-privacy-commit]',async()=>{
       if(!privacyPreviewState)return;
       const conf=$('privacyConfirmInput')?.value?.trim()||'';
-      if(conf!==privacyPreviewState.required_confirmation)throw new Error(`请准确输入确认口令：${privacyPreviewState.required_confirmation}`);
+      if(conf!==privacyPreviewState.required_confirmation)throw new Error(dataText('dataUI.enterExact',{a:privacyPreviewState.required_confirmation}));
       const walletAck=$('dsErasureWalletAcknowledgement');
-      if(walletAck && !walletAck.checked){walletAck.focus();throw new Error('请确认已了解 DS 注销后的余额处理方式');}
+      if(walletAck && !walletAck.checked){walletAck.focus();throw new Error(dataText('dataUI.confirmWallet'));}
       const grant=await stepup(privacyPreviewState.stepup_scope||'privacy_data_delete');
       const res=await api('/api/privacy/v1/erasure/commit',{
         scope_type:privacyPreviewState.scope_type,
@@ -2176,20 +2533,20 @@ export function createSecurityCenter({
       if(!res.account_deleted&&privacyPreviewState.categories?.includes('temporary')) await onRoomsErased(false);
       privacyPreviewState=null;
       if(res.account_deleted){
-        await invalidate(res,'账户已安全注销并撤销所有登录会话，关联数据清理已启动。');
+        await invalidate(res,dataText('dataUI.erased'));
         return;
       }
       privacyTab='requests';
       await loadPrivacyData();
       renderPrivacyCenter(node);
-      status(node,`删除请求已提交，当前状态：${privacyStatusLabels[res.request?.status]||res.request?.status}`,'info');
+      status(node,dataText('dataUI.accepted',{a:privacyStatusLabels[res.request?.status]||res.request?.status}),'info');
     });
     bind(node,'[data-privacy-refresh]',async()=>{await loadPrivacyData();renderPrivacyCenter(node);});
     bind(node,'[data-privacy-retry]',async b=>{
       const res=await api('/api/privacy/v1/erasure/retry',{request_id:b.dataset.privacyRetry});
       await loadPrivacyData();
       renderPrivacyCenter(node);
-      status(node,`重试完成，状态：${privacyStatusLabels[res.request?.status]||res.request?.status}`,'info');
+      status(node,dataText('dataUI.retried',{a:privacyStatusLabels[res.request?.status]||res.request?.status}),'info');
     });
     bind(node,'[data-privacy-detail]',async b=>{
       const id=b.dataset.privacyDetail;
