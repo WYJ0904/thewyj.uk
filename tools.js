@@ -1,3 +1,4 @@
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-share39";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -9,7 +10,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261212-aeris-temporary-chat38-r3";
+} from "./js/tools/catalog.js?release=20261212-aeris-share39";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -25,9 +26,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261212-aeris-temporary-chat38-r3";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-temporary-chat38-r3";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-temporary-chat38-r3";
+} from "./js/tools/random.js?release=20261212-aeris-share39";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-share39";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-share39";
 import {
   csvString,
   decodeLocalText,
@@ -36,18 +37,18 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261212-aeris-temporary-chat38-r3";
+} from "./js/tools/file.js?release=20261212-aeris-share39";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261212-aeris-temporary-chat38-r3";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-temporary-chat38-r3";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-temporary-chat38-r3";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-temporary-chat38-r3";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-temporary-chat38-r3";
+} from "./js/tools/image.js?release=20261212-aeris-share39";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-share39";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-share39";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-share39";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-share39";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();
@@ -2384,48 +2385,6 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     return temporaryCapabilitiesPromise;
   }
 
-  function qrPngDataUrl(qr, cellSize = 8, quietModules = 4) {
-    const moduleCount = qr.getModuleCount();
-    const pixels = (moduleCount + quietModules * 2) * cellSize;
-    const canvas = document.createElement("canvas");
-    canvas.width = pixels;
-    canvas.height = pixels;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("当前浏览器无法绘制二维码");
-    context.imageSmoothingEnabled = false;
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, pixels, pixels);
-    context.fillStyle = "#000000";
-    for (let row = 0; row < moduleCount; row += 1) {
-      for (let column = 0; column < moduleCount; column += 1) {
-        if (!qr.isDark(row, column)) continue;
-        context.fillRect(
-          (column + quietModules) * cellSize,
-          (row + quietModules) * cellSize,
-          cellSize,
-          cellSize,
-        );
-      }
-    }
-    return canvas.toDataURL("image/png");
-  }
-
-  function showQrCode(target, value) {
-    target.innerHTML = "";
-    if (typeof window.qrcode !== "function") {
-      const fallback = document.createElement("p"); fallback.textContent = "二维码组件未加载，请复制链接"; target.appendChild(fallback); return;
-    }
-    try {
-      const utf8Encoder = window.qrcode.stringToBytesFuncs?.["UTF-8"];
-      if (utf8Encoder) window.qrcode.stringToBytes = utf8Encoder;
-      const qr = window.qrcode(0, "M"); qr.addData(String(value)); qr.make();
-      const image = document.createElement("img"); image.src = qrPngDataUrl(qr); image.alt = "分享二维码"; target.appendChild(image);
-      const download = document.createElement("a"); download.href = image.src; download.download = `qr-${Date.now()}.png`; download.textContent = "下载二维码"; target.appendChild(download);
-    } catch (error) {
-      const fallback = document.createElement("p"); fallback.textContent = `内容过长，无法生成二维码：${error.message}`; target.appendChild(fallback);
-    }
-  }
-
   function temporaryCommonFields(defaultMinutes = 60) {
     return `<div class="tool-options">
       <label><span>有效分钟</span><input id="tempMinutes" data-config="minutes" type="number" min="1" max="10080" value="${defaultMinutes}" /></label>
@@ -2745,71 +2704,30 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     const match = path.match(/^\/share\/(text|file|clipboard|qr|room)\/([^/?#]+)/);
     if (!match) return false;
     const [, type, rawId] = match;
-    const id = decodeURIComponent(rawId);
-    const titleMap = { text: "\u4e34\u65f6\u6587\u672c", file: "\u4e34\u65f6\u6587\u4ef6", clipboard: "\u4e34\u65f6\u526a\u8d34\u677f", qr: "\u4e34\u65f6\u4e8c\u7ef4\u7801", room: "\u4e34\u65f6\u7559\u8a00\u623f\u95f4" };
-    byId("shareViewerTitle").textContent = titleMap[type];
-    byId("shareViewerMeta").textContent = type === "room" ? "" : "内容可能在读取后立即销毁，请确认后再打开。";
+    if (type !== "room") return showTemporaryShare(type, rawId);
+    const viewer = byId("shareViewer");
+    viewer.removeAttribute("data-share-type");
+    viewer.removeAttribute("data-open");
+    viewer.classList.remove("hidden");
+    viewer.setAttribute("aria-hidden", "false");
+    byId("shareViewerTitle").textContent = "临时聊天邀请";
+    byId("shareViewerMeta").textContent = "";
+    byId("shareViewerMessage").textContent = "";
+    byId("sharePasswordField").classList.add("hidden");
+    byId("openShareBtn").hidden = true;
+    byId("openShareBtn").onclick = null;
     const output = byId("shareViewerOutput");
+    output.replaceChildren();
     output.classList.add("hidden");
-    output.textContent = "";
-    output.dataset.signature = "";
-    const setShareViewerMessage = (value, tone = "") => {
-      const target = byId("shareViewerMessage");
-      target.textContent = value;
-      if (tone) target.dataset.tone = tone;
-      else delete target.dataset.tone;
-    };
-    setShareViewerMessage("");
-    byId("sharePasswordField").classList.toggle("hidden", type === "clipboard" || type === "room");
-    byId("shareViewerExtra").replaceChildren();
-    byId("shareViewer").classList.remove("hidden");
-    byId("shareViewer").setAttribute("aria-hidden", "false");
-    byId("openShareBtn").hidden = type === "room";
-    if (type === "room") {
-      byId("openShareBtn").onclick = null;
-      activeRoom = mountTemporaryRoom({ root: byId("shareViewerExtra"), bridge, showQrCode, shareId: id });
+    const root = byId("shareViewerExtra");
+    root.replaceChildren();
+    let id;
+    try { id = decodeURIComponent(rawId); } catch { id = ""; }
+    if (!/^[a-zA-Z0-9_-]{16,80}$/.test(id)) {
+      byId("shareViewerMessage").textContent = "邀请链接不完整，请向房主索取新链接。";
       return true;
     }
-    byId("openShareBtn").textContent = "打开";
-    byId("openShareBtn").onclick = async () => {
-      setShareViewerMessage("\u6b63\u5728\u6253\u5f00\u2026", "info");
-      try {
-        if (type === "clipboard") {
-          const data = await bridge.publicApi("/api/share/clipboard/read", { code: id });
-          output.textContent = data.clipboard.content;
-        } else if (type === "file") {
-          const capabilities = await temporaryCapabilities(true);
-          if (!capabilities.available) throw new Error("暂时无法确认临时分享服务状态，请检查网络后重试");
-          if (!capabilities.cloud_reads) throw new Error("云端临时文件下载暂不可用，请稍后重试");
-          const data = await bridge.publicApi("/api/share/file/authorize", {
-            id, password: byId("sharePasswordInput").value,
-          }, { timeoutMs: 30000 });
-          const link = document.createElement("a");
-          link.href = data.download.url;
-          link.download = data.download.file.file_name;
-          link.rel = "noopener";
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          const fileName = data.download.file.file_name;
-          output.textContent = `\u6587\u4ef6 ${fileName} \u5df2\u5f00\u59cb\u4e0b\u8f7d`;
-        } else {
-          const data = await bridge.publicApi("/api/share/text/read", { id, password: byId("sharePasswordInput").value });
-          output.textContent = data.share.content;
-          if (type === "qr") {
-            const qr = document.createElement("div");
-            qr.className = "temporary-qr-output";
-            byId("shareViewerExtra").innerHTML = "";
-            byId("shareViewerExtra").appendChild(qr);
-            showQrCode(qr, data.share.content);
-          }
-        }
-        output.classList.remove("hidden");
-        setShareViewerMessage("\u6253\u5f00\u6210\u529f", "success");
-      } catch (error) {
-        setShareViewerMessage(error.message, "error");
-      }
-    };
+    activeRoom = mountTemporaryRoom({ root, bridge, showQrCode, shareId: id });
     return true;
   }
 
