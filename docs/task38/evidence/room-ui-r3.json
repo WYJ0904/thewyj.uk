@@ -1,0 +1,87 @@
+{
+  "layouts": [
+    {
+      "width": 390,
+      "height": 844,
+      "colorScheme": "light",
+      "fits": true,
+      "noOverlap": true,
+      "noOverflow": true,
+      "touch": true,
+      "listHeight": 701.40625,
+      "editorHeight": 44,
+      "scheme": "light"
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "colorScheme": "light",
+      "fits": true,
+      "noOverlap": true,
+      "noOverflow": true,
+      "touch": true,
+      "listHeight": 333.09375,
+      "editorHeight": 136.3125,
+      "scheme": "light"
+    },
+    {
+      "width": 740,
+      "height": 320,
+      "colorScheme": "dark",
+      "fits": true,
+      "noOverlap": true,
+      "noOverflow": true,
+      "touch": true,
+      "listHeight": 144.609375,
+      "editorHeight": 76.796875,
+      "scheme": "dark"
+    },
+    {
+      "width": 820,
+      "height": 1000,
+      "colorScheme": "dark",
+      "fits": true,
+      "noOverlap": true,
+      "noOverflow": true,
+      "touch": true,
+      "listHeight": 675.40625,
+      "editorHeight": 44,
+      "scheme": "dark"
+    },
+    {
+      "width": 1366,
+      "height": 768,
+      "colorScheme": "dark",
+      "fits": true,
+      "noOverlap": true,
+      "noOverflow": true,
+      "touch": true,
+      "listHeight": 571.40625,
+      "editorHeight": 44,
+      "scheme": "dark"
+    }
+  ],
+  "errors": [],
+  "checks": [
+    "legacy draft only copied on request (isolated clipboard stub)",
+    "invitation and QR removed when panel closes",
+    "touch join, reduced motion, owner-only invitation",
+    "encrypted draft survives invitation rotation, never auto-sends, clears on deletion",
+    "composition guard, desktop Enter, mobile tap, offline queue and reconnection",
+    "protection broadcast, honest browser capability and synthetic pagehide veil",
+    "fingerprint, owner permissions, metadata-only report",
+    "decrypted markup displayed as text",
+    "editor growth, controls, geometry and light and dark viewport matrix",
+    "invalid device proof visibly blocks sending until a fresh verified roster",
+    "35 saved rows and 60 frame scroll trace",
+    "ordinary network error cannot trigger key discard, confirmed local cleanup and owner-only closure",
+    "cancel, leave, close, no decrypted conversation in the old surface"
+  ],
+  "scroll": {
+    "rows": 35,
+    "pixels": 2371,
+    "elapsedMs": 251,
+    "maxIntervalMs": 6.400000000372529
+  },
+  "passed": true
+}

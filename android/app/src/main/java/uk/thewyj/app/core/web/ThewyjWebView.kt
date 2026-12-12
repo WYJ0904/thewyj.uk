@@ -21,8 +21,15 @@ import android.webkit.WebViewClient
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -35,6 +42,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import uk.thewyj.app.BuildConfig
 import uk.thewyj.app.core.speech.AndroidSpeechBridge
@@ -68,6 +77,19 @@ fun ThewyjWebView(
     onUnhandledBack: () -> Unit = {},
     active: Boolean = true,
 ) {
+    val needsWebViewUpdate = remember {
+        WebRoutePolicy.cannotParseBootstrap(WebView.getCurrentWebViewPackage()?.versionName)
+    }
+    if (needsWebViewUpdate) {
+        if (!active) return
+        BackHandler(onBack = onUnhandledBack)
+        Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                Text("请在应用商店更新 Android System WebView，然后重新打开 Aeris。")
+            }
+        }
+        return
+    }
     val reducedMotion = uk.thewyj.app.core.design.LocalThewyjReducedMotion.current
     val currentReducedMotion = rememberUpdatedState(reducedMotion)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -78,6 +100,8 @@ fun ThewyjWebView(
     val scope = rememberCoroutineScope()
     val paymentPublications = remember { PaymentPublicationGate() }
     val policy = remember { WebRoutePolicy(BuildConfig.THEWYJ_BASE_URL) }
+    val activity = LocalActivity.current
+    val roomScreen = remember(activity) { activity?.let { RoomScreenProtection(it, policy) } }
     val loads = remember { WebLoadPolicy(sessionEpoch) }
     val mainFrameFailed = remember { mutableStateOf(false) }
     val initialBackRequest = remember { backNavigationRequest }
@@ -117,6 +141,7 @@ fun ThewyjWebView(
         createWebView(
             context = context,
             policy = policy,
+            roomScreen = roomScreen,
             onRefreshSession = { refreshCallback.value() },
             onLogout = { logoutCallback.value() },
             onRouteChanged = { routeCallback.value(it) },
@@ -149,7 +174,11 @@ fun ThewyjWebView(
     }
 
     AndroidView(factory = { webView }, modifier = modifier.fillMaxSize(), update = {
+        // Native overlays hide the WebView, but pausing the activity must keep
+        // a protected room secure while Android takes its recents snapshot.
+        if (active) roomScreen?.setActive(true)
         it.visibility = if (effectiveActive) View.VISIBLE else View.INVISIBLE
+        if (!active) roomScreen?.setActive(false)
     })
     LaunchedEffect(webView, reducedMotion) {
         webView.evaluateJavascript(webReducedMotionScript(reducedMotion), null)
@@ -207,6 +236,7 @@ fun ThewyjWebView(
             pendingFileSelection.value?.onReceiveValue(null)
             pendingFileSelection.value = null
             webView.stopLoading()
+            roomScreen?.dispose(webView)
             speechBridge.shutdown()
             webView.removeAllViews()
             webView.destroy()
@@ -252,6 +282,7 @@ private fun WebView.syncPageActivity(active: Boolean) {
 private fun createWebView(
     context: Context,
     policy: WebRoutePolicy,
+    roomScreen: RoomScreenProtection?,
     onRefreshSession: () -> Unit,
     onLogout: () -> Unit,
     onRouteChanged: (String) -> Unit,
@@ -267,6 +298,7 @@ private fun createWebView(
     // WRAP_CONTENT lets Chromium compute a zero CSS viewport inside AndroidView.
     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+    roomScreen?.install(this)
     if (BuildConfig.DEBUG && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
         // Only fixed state markers; never page text, URLs, identities or credentials.
         WebViewCompat.addDocumentStartJavaScript(this, """
@@ -363,6 +395,14 @@ private fun createWebView(
         }
     }
     webViewClient = object : WebViewClient() {
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            roomScreen?.documentStarted()
+        }
+
+        override fun onPageCommitVisible(view: WebView, url: String?) {
+            roomScreen?.documentVisible(view)
+        }
+
         /**
          * The web page is the single theme source of truth. It reports later
          * changes with `thewyj://theme/...`, but the theme it resolved during
@@ -430,6 +470,7 @@ private fun createWebView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             super.doUpdateVisitedHistory(view, url, isReload)
+            roomScreen?.routeChanged(view, url.orEmpty())
             url?.takeIf { policy.decide(it) == NavigationDecision.Internal }?.let(onRouteChanged)
             onCanGoBackChanged(view.canGoBack())
         }

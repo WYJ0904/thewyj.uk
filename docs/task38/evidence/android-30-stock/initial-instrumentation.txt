@@ -1,0 +1,25 @@
+
+uk.thewyj.app.core.web.RoomScreenInstrumentedTest:.
+Error in secureWindowFollowsRoomAndSurvivesResumeAndRecreation(uk.thewyj.app.core.web.RoomScreenInstrumentedTest):
+java.lang.IllegalStateException: Required value was null.
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest.markerVisible(RoomScreenInstrumentedTest.kt:159)
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest.secureWindowFollowsRoomAndSurvivesResumeAndRecreation$lambda$5(RoomScreenInstrumentedTest.kt:90)
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest$$ExternalSyntheticLambda11.invoke(D8$$SyntheticClass:0)
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest.waitFor(RoomScreenInstrumentedTest.kt:180)
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest.waitFor$default(RoomScreenInstrumentedTest.kt:178)
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest.secureWindowFollowsRoomAndSurvivesResumeAndRecreation(RoomScreenInstrumentedTest.kt:90)
+
+
+Time: 7.11
+There was 1 failure:
+1) secureWindowFollowsRoomAndSurvivesResumeAndRecreation(uk.thewyj.app.core.web.RoomScreenInstrumentedTest)
+java.lang.IllegalStateException: Required value was null.
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest.markerVisible(RoomScreenInstrumentedTest.kt:159)
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest.secureWindowFollowsRoomAndSurvivesResumeAndRecreation$lambda$5(RoomScreenInstrumentedTest.kt:90)
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest$$ExternalSyntheticLambda11.invoke(D8$$SyntheticClass:0)
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest.waitFor(RoomScreenInstrumentedTest.kt:180)
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest.waitFor$default(RoomScreenInstrumentedTest.kt:178)
+	at uk.thewyj.app.core.web.RoomScreenInstrumentedTest.secureWindowFollowsRoomAndSurvivesResumeAndRecreation(RoomScreenInstrumentedTest.kt:90)
+
+FAILURES!!!
+Tests run: 2,  Failures: 1

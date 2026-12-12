@@ -1,0 +1,55 @@
+{
+  "api": 30,
+  "passes": [
+    "Dedicated AVD and debug packages",
+    "Native login and authenticated WebView"
+  ],
+  "webView": "Current WebView package (name, version): (com.google.android.webview, 83.0.4103.106)\r",
+  "nativeLogin": 200,
+  "startup": [
+    {
+      "reference": null,
+      "errors": [
+        {
+          "type": "SyntaxError",
+          "file": "app.js",
+          "line": 9636,
+          "column": 25,
+          "syntax": "SyntaxError: Unexpected token '='"
+        }
+      ],
+      "ready": false,
+      "replaceAll": false
+    },
+    {
+      "reference": "dd8f352",
+      "errors": [
+        {
+          "type": "SyntaxError",
+          "file": "app.js",
+          "line": 9459,
+          "column": 25,
+          "syntax": "SyntaxError: Unexpected token '='"
+        }
+      ],
+      "entryLoaded": true,
+      "ready": false,
+      "replaceAll": false
+    },
+    {
+      "reference": "0e6ad204",
+      "errors": [
+        {
+          "type": "SyntaxError",
+          "file": "app.js",
+          "line": 9428,
+          "column": 25,
+          "syntax": "SyntaxError: Unexpected token '='"
+        }
+      ],
+      "entryLoaded": true,
+      "ready": false,
+      "replaceAll": false
+    }
+  ]
+}

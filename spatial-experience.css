@@ -22621,3 +22621,361 @@ html body #studyView #planCalendar.plan-annual button { min-height:62px; }
 @media (prefers-reduced-motion: reduce) {
   html body #studyView :is(#planWeek,#planCalendar) button { transition:none; transform:none; }
 }
+
+/* Temporary room. Both entry paths use the same native dialogs and viewport metrics. */
+.chat-start,
+.chat-join,
+.chat-start label,
+.chat-window label,
+#roomInfoBody > div,
+#roomActiveInvite,
+#roomConfirm,
+#roomRecent {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  color: var(--ds-text);
+}
+
+#roomWorkspace .chat-start {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.chat-start h3,
+#roomInfo h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5;
+  font-weight: 650;
+}
+
+.chat-start label,
+.chat-window label {
+  gap: 6px;
+  font-size: var(--ds-text-sm);
+  color: var(--ds-text-secondary);
+}
+
+.chat-start label.chat-option,
+.chat-window label.chat-option {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-start input:not([type="checkbox"]),
+.chat-window input:not([type="radio"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.chat-start small,
+.chat-window small {
+  display: block;
+  font-size: .8125rem;
+  line-height: 1.55;
+  color: var(--ds-text-secondary);
+}
+
+.chat-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.chat-start button,
+.chat-window button,
+.chat-window summary {
+  min-height: var(--ds-touch-min);
+  font-size: var(--ds-text-sm);
+}
+
+.chat-start > .temporary-card > #createTempBtn {
+  margin-top: auto;
+}
+
+#roomRecent {
+  padding-top: 14px;
+  border-top: 1px solid var(--ds-divider);
+}
+
+#roomRecent h4 { margin: 0; }
+#roomRecent button {
+  width: 100%;
+  justify-content: start;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.chat-feedback {
+  font-size: var(--ds-text-sm);
+  overflow-wrap: anywhere;
+  padding-block: 8px;
+  color: var(--ds-text-secondary);
+}
+
+.chat-feedback:empty { display: none; }
+.chat-feedback.is-error { color: var(--ds-error); }
+
+html:has(#roomChat[open]) { overflow: hidden; }
+
+dialog.chat-window {
+  --chat-width: min(780px, calc(100% - 32px));
+  --chat-height: min(840px, calc(var(--ds-overlay-height) - 32px));
+  --chat-gap: clamp(12px, 3vw, 22px);
+  position: fixed;
+  inset: calc(var(--ds-overlay-top) + (var(--ds-overlay-height) - var(--chat-height)) / 2) 0 auto;
+  box-sizing: border-box;
+  padding: 0;
+  width: var(--chat-width);
+  height: var(--chat-height);
+  max-height: none;
+  max-width: none;
+  margin: 0 auto;
+  color: var(--ds-text);
+  font-size: var(--ds-text-md);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-xl);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-dialog);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.chat-window::backdrop { background: var(--ds-overlay); }
+dialog.chat-window[open] { display: flex; flex-direction: column; }
+
+.chat-window > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px var(--chat-gap) 8px;
+}
+
+.chat-heading { min-width: 0; flex: 1; }
+
+.chat-window > header h2 {
+  color: var(--ds-text);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  margin: 0;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-heading > div,
+.chat-security,
+.chat-bubble footer {
+  color: var(--ds-text-secondary);
+  font-size: .75rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+
+#roomInfoBtn { display: inline-flex; align-items: center; gap: 6px; }
+#roomInfoBtn .ui-icon { width: 18px; height: 18px; }
+.chat-security {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 0 var(--chat-gap) 10px;
+  border-bottom: 1px solid var(--ds-divider);
+}
+
+#roomEncryption { display: inline-flex; align-items: center; gap: 4px; }
+#roomEncryption .ui-icon { width: 14px; height: 14px; }
+#roomProtection.is-warning { color: var(--ds-warning); }
+
+.chat-stream {
+  flex: 1 1 auto;
+  min-height: 44px;
+  position: relative;
+  background: var(--ds-workspace-canvas);
+}
+
+#roomMessages {
+  height: 100%;
+  padding: var(--chat-gap);
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
+}
+
+#roomMessages .chat-empty {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  text-align: center;
+  color: var(--ds-text-secondary);
+  font-size: var(--ds-text-sm);
+}
+
+.chat-bubble {
+  width: fit-content;
+  max-width: min(82%, 58ch);
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble + .chat-bubble { margin-top: 14px; }
+.chat-bubble.is-mine { margin-left: auto; }
+
+.chat-content {
+  padding: 10px 14px;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border);
+  color: var(--ds-text);
+  border-radius: var(--ds-radius-xl) var(--ds-radius-xl) var(--ds-radius-xl) var(--ds-radius-xs);
+  line-height: var(--ds-leading-body);
+  white-space: pre-wrap;
+  text-align: start;
+}
+
+.chat-bubble.is-mine .chat-content {
+  background: var(--ds-brand-soft);
+  border-color: transparent;
+  border-radius: var(--ds-radius-xl) var(--ds-radius-xl) var(--ds-radius-xs) var(--ds-radius-xl);
+}
+
+.chat-bubble footer {
+  display: flex;
+  align-items: center;
+  gap: 2px 8px;
+  flex-wrap: wrap;
+  margin: 3px 4px 0;
+}
+
+.chat-bubble.is-mine footer { justify-content: flex-end; }
+.chat-bubble footer strong { font-weight: 550; }
+.chat-bubble[data-status="invalid"] .chat-content,
+.chat-bubble[data-status="failed"] footer,
+.chat-bubble[data-status="failed"] footer button { color: var(--ds-error); }
+
+#roomJumpBtn {
+  position: absolute;
+  bottom: 12px;
+  right: var(--chat-gap);
+  padding-inline: 16px;
+  border-radius: var(--ds-radius-pill);
+  box-shadow: var(--ds-shadow-raised);
+  background: var(--ds-surface-raised);
+}
+
+.chat-bottom {
+  border-top: 1px solid var(--ds-divider);
+  padding: 12px var(--chat-gap);
+}
+
+.chat-bottom .chat-feedback { padding: 0 0 8px; }
+
+.chat-composer { display: flex; align-items: end; gap: 10px; }
+#roomChat #roomMessage {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 44px;
+  max-height: max(44px, min(148px, var(--ds-overlay-height) * .24));
+  padding: 9px 13px;
+  resize: none;
+  overflow-y: auto;
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-lg);
+}
+
+.chat-window#roomInfo {
+  --chat-width: min(520px, calc(100% - 20px));
+  --chat-height: min(640px, calc(var(--ds-overlay-height) - 20px));
+  height: fit-content;
+  max-height: var(--chat-height);
+  inset-block: var(--ds-overlay-top) calc(100% - var(--ds-overlay-top) - var(--ds-overlay-height));
+  margin-block: auto;
+}
+
+#roomInfo > header { border-bottom: 1px solid var(--ds-divider); }
+.chat-settings {
+  font-size: var(--ds-text-sm);
+  line-height: var(--ds-leading-body);
+  overflow-y: auto;
+  padding: var(--chat-gap);
+  overscroll-behavior: contain;
+}
+#roomInfoFeedback { padding: 8px var(--chat-gap) 14px; }
+#roomCode, .chat-person, #roomConfirmText { overflow-wrap: anywhere; }
+#roomCapture { display: grid; gap: 8px; }
+#roomCapture, #roomPeople { border-top: 1px solid var(--ds-divider); padding-top: 14px; }
+#roomPeople h3 { margin-bottom: 4px; }
+#roomMembers { margin-top: 6px; }
+.chat-person {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid var(--ds-divider);
+  padding: 12px 0 4px;
+}
+.chat-person > div:first-child { flex: 1 1 180px; min-width: 0; }
+.chat-person code { white-space: normal; font-size: .8125rem; }
+.chat-window summary { padding-block: 10px; cursor: pointer; }
+.chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.chat-actions button { flex: 1 0 auto; }
+#roomInviteLink { font-family: var(--ds-font-mono); font-size: .875rem; }
+#roomQr > div { display: grid; gap: 8px; justify-items: center; }
+#roomQr img { width: min(100%, 360px); max-width: 100%; height: auto; }
+#roomReason { border: 0; margin: 0; padding: 0; }
+#roomReason legend { font-size: .875rem; color: var(--ds-text-secondary); }
+
+@media (max-width: 760px), (max-height: 620px) {
+  html:has(#roomChat[open]) { scrollbar-gutter: auto; }
+  #roomWorkspace .chat-start { grid-template-columns: minmax(0, 1fr); }
+  #roomChat {
+    --chat-width: 100%;
+    --chat-height: var(--ds-overlay-height);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border: none;
+    border-radius: 0;
+  }
+  .chat-window > header { padding: 6px 8px; gap: 4px; }
+  .chat-window > header button { min-width: 44px; padding-inline: 8px; }
+  .chat-security { padding-bottom: 6px; }
+  .chat-bottom { padding-block: 8px; }
+  #roomMessages { scrollbar-gutter: auto; }
+  .chat-bubble { max-width: 90%; }
+  .chat-start input:not([type="checkbox"]) { font-size: 1rem; }
+}
+
+/* The visual viewport may be much shorter than the layout viewport while typing. */
+#roomChat[data-short] > header,
+#roomChat[data-short] .chat-bottom { padding-block: 2px; }
+#roomChat[data-short] .chat-stream { min-height: 0; }
+#roomChat[data-short] .chat-security { padding-bottom: 2px; }
+#roomChat[data-short] .chat-feedback { max-height: 22px; overflow: auto; }
+#roomChat[data-short] #roomMessage { max-height: 44px; }
+
+/* A background veil is visual privacy only. Web pages cannot block OS captures. */
+/* The global reduced-motion duration also applies to the default "all".
+   Never animate inherited visibility when masking or revealing a room. */
+@media (prefers-reduced-motion: reduce) {
+  dialog.chat-window * { transition-property: none; }
+}
+html[data-android-reduced-motion="true"] dialog.chat-window * { transition-property: none; }
+.chat-window[data-room-masked] > * { visibility: hidden; }
+.chat-window[data-room-masked]::after {
+  content: "房间内容已隐藏";
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  background: var(--ds-surface);
+  color: var(--ds-text-secondary);
+}

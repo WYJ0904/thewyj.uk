@@ -181,9 +181,12 @@ let completed = 0;
 try {
   const db = await mf.getD1Database("WYJ_DB");
   const storage = await mf.getR2Bucket("WYJ_STORAGE");
+  let roomUpgrade;
   for (const filename of (await readdir(path.join(ROOT,'cloudflare/migrations'))).filter(n=>/^\d{4}_.+\.sql$/.test(n)).sort()) {
     const sql = await readFile(path.join(ROOT, "cloudflare", "migrations", filename), "utf8");
-    await db.exec(sql.replace(/\r?\n/g, " "));
+    // Exercise the existing plaintext contract before the room upgrade.
+    if (filename.endsWith('_task38_encrypted_rooms.sql')) roomUpgrade = sql;
+    else await db.exec(sql.replace(/\r?\n/g, " "));
   }
   for (const user of Object.values(USERS)) await insertAccountAndSession(db, user);
   await grantMembership(db, USERS.member);
@@ -293,6 +296,13 @@ try {
     method: "POST", token: USERS.member.token, body: { id: roomId },
   });
   assert.equal(ownerClear.response.status, 200);
+  assert.ok(roomUpgrade, "encrypted room migration required");
+  await db.exec(roomUpgrade.replace(/\r?\n/g, " "));
+  const forbiddenPost = await requestTask14(db, storage, "/api/share/room/post", {
+    body: { id: roomId, password: "room-pass", message: "no downgrade" },
+  });
+  assert.equal(forbiddenPost.response.status, 426);
+  assert.equal(forbiddenPost.payload.code, "room_upgrade_required");
   completed += 1;
 
   for (const [name, fixture] of Object.entries(FILE_FIXTURES)) {

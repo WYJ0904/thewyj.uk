@@ -1,0 +1,2 @@
+no-preference { reduced: false, display: 'flex', sendBottom: 166, height: 500 }
+reduce { reduced: true, display: 'flex', sendBottom: 166, height: 500 }

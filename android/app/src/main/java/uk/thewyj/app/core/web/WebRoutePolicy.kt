@@ -79,6 +79,11 @@ class WebRoutePolicy(baseUrl: String) {
     internal fun allowsClipboardBridge(sourceUrl: String, isMainFrame: Boolean): Boolean =
         isMainFrame && decide(sourceUrl) == NavigationDecision.Internal
 
+    internal fun isRoomPage(url: String): Boolean {
+        val route = spaRoute(url)?.substringBefore('?')?.substringBefore('#') ?: return false
+        return route == "/tools/temporary-room" || route.startsWith("/share/room/")
+    }
+
     fun spaRoute(rawUrl: String): String? {
         if (decide(rawUrl) != NavigationDecision.Internal) return null
         val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return null
@@ -95,5 +100,14 @@ class WebRoutePolicy(baseUrl: String) {
         uri.port > 0 -> uri.port
         uri.scheme.equals("https", true) -> 443
         else -> -1
+    }
+
+    companion object {
+        // The shared bootstrap has used logical assignment (||=) since before Task38.
+        // Chromium WebView added support for that syntax in version 85.
+        internal fun cannotParseBootstrap(providerVersion: String?): Boolean {
+            val major = providerVersion?.substringBefore('.')?.toIntOrNull() ?: return false
+            return major in 1 until 85
+        }
     }
 }

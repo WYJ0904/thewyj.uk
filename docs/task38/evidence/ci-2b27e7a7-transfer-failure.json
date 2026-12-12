@@ -1,0 +1,24 @@
+{
+  "commit": "2b27e7a7a47567635bccf5639ab209ff19c89860",
+  "run": "https://github.com/WYJ0904/thewyj.uk/actions/runs/48921316730",
+  "artifact": "https://github.com/WYJ0904/thewyj.uk/actions/runs/48921316730/artifacts/16593921622",
+  "failedStep": "Browser round trip for large EXE and MP4 uploads (D1 + R2)",
+  "passed": [
+    {
+      "fixture": "EXE",
+      "bytes": 16903168,
+      "sha256": "32eebb9b544628b7046287216f2c23fbd2aa585c6f506bf6203ac8b2f3ac6c97"
+    },
+    {
+      "fixture": "MP4",
+      "bytes": 17244160,
+      "sha256": "904c7bbdac4db69a13f4cf63219e68844b999292fcdaf76064abeb3dea694793"
+    }
+  ],
+  "failingRequest": "GET /api/transfer/shares/{shareId}, read download count after both files verified",
+  "location": "local-backend/test_transfer_browser_e2e.mjs:458",
+  "response": "Non-JSON response. Runtime log records Wrangler local proxy and workerd transport disconnection: Network connection lost.",
+  "httpStatus": "Not captured by the failing fixture",
+  "testAssertionChanges": 0,
+  "result": "FAIL"
+}
