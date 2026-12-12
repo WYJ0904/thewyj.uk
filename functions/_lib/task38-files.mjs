@@ -105,12 +105,16 @@ async function complete(db, bucket, row, key, parts) {
   let object = await bucket.head(key);
   if (!object) {
     try {
-      object = await bucket.resumeMultipartUpload(key, row.upload_id)
+      await bucket.resumeMultipartUpload(key, row.upload_id)
         .complete(parts.map(p => ({ partNumber: p.part, etag: p.etag })));
     } catch (error) {
+      // A concurrent or lost complete may already have stored the object.
       object = await bucket.head(key);
       if (!object) throw error;
     }
+    // Hosted R2 can omit customMetadata from complete(). Read the persisted
+    // metadata before publishing even when the completion call succeeded.
+    object ??= await bucket.head(key);
   }
   checkObject(object, row);
   const updated = await db.prepare(`UPDATE task38_files SET state='ready',upload_id=''

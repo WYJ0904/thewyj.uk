@@ -78,7 +78,18 @@ try {
   await f.file('complete',409);
   assert.deepEqual((await f.file('start')).parts,[1]);
   await f.part(2);
+  // Hosted R2 may acknowledge MPU completion without custom metadata.
+  env.WYJ_STORAGE = {
+    head: key => storage.head(key),
+    resumeMultipartUpload: (key, id) => ({
+      async complete(parts) {
+        const { size } = await storage.resumeMultipartUpload(key,id).complete(parts);
+        return { size };
+      },
+    }),
+  };
   await f.file('complete');
+  env.WYJ_STORAGE = storage;
   assert.equal((await f.file('complete')).state,'ready');
   await f.download(host,403);
   const ack = await f.publish();
