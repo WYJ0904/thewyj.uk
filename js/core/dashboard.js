@@ -1,5 +1,5 @@
 import { t } from './i18n.js?release=20261212-aeris-task45-local';
-import { displayLanguage } from './locale.js?release=20261212-aeris-task45-local';
+import { displayLanguage, formatNumber } from './locale.js?release=20261212-aeris-task45-local';
 import { $, escapeHtml } from "./ui.js?release=20261212-aeris-task45-local";
 import { reconcileKeyedRows } from "./keyed-list.js?release=20261212-aeris-task45-local";
 import { createHomeWidgets } from "./home-widgets.js?release=20261212-aeris-task45-local";
@@ -104,73 +104,73 @@ export function createDashboardView(context) {
   };
 
   if (moduleId === "learning") {
-   setText(kickerEl, "LEARNING · 语言学习");
-   setText(titleEl, "学习进度与错题复习");
+   setText(kickerEl, t('panel.learning'));
+   setText(titleEl, t('panel.progress'));
    const latest = data.snapshot.learning?.modes?.latest || {};
-   lead.textContent = latest.detail || "完成测试后自动汇总学习记录与错题本。";
+   lead.textContent = latest.detail || t('panel.after');
    facts.append(
-    makeFactRow(doc, "最近练习", latest.value || "暂无记录"),
-    makeFactRow(doc, "连续学习", data.snapshot.learning?.modes?.streak?.value || "0 天"),
-    makeFactRow(doc, "待复习错题", data.snapshot.learning?.modes?.wrong?.value || "0 个"),
-    makeFactRow(doc, "今日进度", data.snapshot.learning?.modes?.today?.detail || "尚未开始"),
+    makeFactRow(doc, t('panel.latest'), latest.value || t('home.noRecords')),
+    makeFactRow(doc, t('panel.streak'), data.snapshot.learning?.modes?.streak?.value || t('panel.zeroDays')),
+    makeFactRow(doc, t('panel.mistakes'), data.snapshot.learning?.modes?.wrong?.value || t('panel.zero')),
+    makeFactRow(doc, t('panel.today'), data.snapshot.learning?.modes?.today?.detail || t('panel.notStarted')),
    );
    bodyEl.append(lead, facts);
    if (data.resumable?.includes("english")) {
-    actionsEl.append(makeModalActionButton(doc, "继续英语测试", "primary", () => { context.closeModal?.("workspaceDetailModal", true); $("dashboardResumeEnglish")?.click(); }));
+    actionsEl.append(makeModalActionButton(doc, t('home.resumeEnglish'), "primary", () => { context.closeModal?.("workspaceDetailModal", true); $("dashboardResumeEnglish")?.click(); }));
    }
    if (data.resumable?.includes("japanese")) {
-    actionsEl.append(makeModalActionButton(doc, "继续日语测试", "primary", () => { context.closeModal?.("workspaceDetailModal", true); $("dashboardResumeJapanese")?.click(); }));
+    actionsEl.append(makeModalActionButton(doc, t('home.resumeJapanese'), "primary", () => { context.closeModal?.("workspaceDetailModal", true); $("dashboardResumeJapanese")?.click(); }));
    }
    actionsEl.append(
-    makeModalActionButton(doc, "立即同步学习数据", "button-secondary", () => { context.closeModal?.("workspaceDetailModal", true); $("learningSyncNowBtn")?.click(); }),
-    makeModalActionButton(doc, "打开学习工作区", "button-secondary", () => goRoute("/language")),
+    makeModalActionButton(doc, t('account.syncNow'), "button-secondary", () => { context.closeModal?.("workspaceDetailModal", true); $("learningSyncNowBtn")?.click(); }),
+    makeModalActionButton(doc, t('panel.openStudy'), "button-secondary", () => goRoute("/language")),
    );
   } else if (moduleId === "finance") {
-   setText(kickerEl, "FINANCE · 财务账本");
-   setText(titleEl, "本月账本与收支摘要");
+   setText(kickerEl, t('panel.finance'));
+   setText(titleEl, t('panel.balance'));
    const f = data.snapshot.finance?.modes || {};
-   lead.textContent = data.snapshot.finance?.extra || f.balance?.status || "数据不可用";
+   lead.textContent = data.snapshot.finance?.extra || f.balance?.status || t('home.missing');
    facts.append(
-    makeFactRow(doc, "本月结余", f.balance?.value || "尚未读取"),
-    makeFactRow(doc, "本月收入", f.income?.value || "尚未读取"),
-    makeFactRow(doc, "本月支出", f.expense?.value || "尚未读取"),
-    makeFactRow(doc, "同步状态", f.balance?.status || "尚未读取"),
+    makeFactRow(doc, t('ledger.balance'), f.balance?.value || t('home.unread')),
+    makeFactRow(doc, t('ledger.income'), f.income?.value || t('home.unread')),
+    makeFactRow(doc, t('ledger.expenses'), f.expense?.value || t('home.unread')),
+    makeFactRow(doc, t('panel.sync'), f.balance?.status || t('home.unread')),
    );
    bodyEl.append(lead, facts);
-   actionsEl.append(makeModalActionButton(doc, "打开财务账本", "primary", () => goRoute("/finance")));
+   actionsEl.append(makeModalActionButton(doc, t('panel.openFinance'), "primary", () => goRoute("/finance")));
   } else if (moduleId === "tools") {
-   setText(kickerEl, "TOOLS · 实用工具");
-   setText(titleEl, "收藏与最近使用工具");
-   lead.textContent = data.snapshot.tools?.extra || "所有文本、JSON 与图片工具均在当前浏览器本机运行。";
+   setText(kickerEl, t('panel.tools'));
+   setText(titleEl, t('panel.favorites'));
+   lead.textContent = data.snapshot.tools?.extra || t('panel.browser');
    facts.append(
-    makeFactRow(doc, "最近工具", data.snapshot.tools?.modes?.recent?.value || "暂无最近工具"),
-    makeFactRow(doc, "收藏数量", `${data.toolSummary?.favorites?.length || 0} 项`),
-    makeFactRow(doc, "最近记录", `${data.toolSummary?.recent?.length || 0} 项`),
+    makeFactRow(doc, t('panel.latestTool'), data.snapshot.tools?.modes?.recent?.value || t('home.noRecent')),
+    makeFactRow(doc, t('panel.saved'), t('panel.items',{count:data.toolSummary?.favorites?.length || 0})),
+    makeFactRow(doc, t('study.recent'), t('panel.items',{count:data.toolSummary?.recent?.length || 0})),
    );
    bodyEl.append(lead, facts);
    if (data.snapshot.tools?.continuePath) {
-    actionsEl.append(makeModalActionButton(doc, "继续最近工具", "primary", () => goRoute(data.snapshot.tools.continuePath)));
+    actionsEl.append(makeModalActionButton(doc, t('panel.resumeTool'), "primary", () => goRoute(data.snapshot.tools.continuePath)));
    }
-   actionsEl.append(makeModalActionButton(doc, "打开全部工具箱", "button-secondary", () => goRoute("/tools")));
+   actionsEl.append(makeModalActionButton(doc, t('panel.openTools'), "button-secondary", () => goRoute("/tools")));
   } else if (moduleId === "transfer") {
-   setText(kickerEl, "TRANSFER · 文件传输");
-   setText(titleEl, "文件传输与受控分享");
+   setText(kickerEl, t('panel.transfer'));
+   setText(titleEl, t('panel.sharing'));
    const tr = data.snapshot.transfer || {};
-   lead.textContent = tr.detail || "文件由本人显式选择上传与管理。";
+   lead.textContent = tr.detail || t('panel.explicit');
    facts.append(
-    makeFactRow(doc, "传输状态", tr.value || "尚未读取"),
-    makeFactRow(doc, "分享权限", tr.state === "restricted" ? "受限 / 未开通" : "账户权限可用"),
-    makeFactRow(doc, "服务可用性", tr.status || "尚未读取"),
+    makeFactRow(doc, t('panel.status'), tr.value || t('home.unread')),
+    makeFactRow(doc, t('panel.permissions'), tr.state === "restricted" ? t('panel.restricted') : t('panel.available')),
+    makeFactRow(doc, t('panel.service'), tr.status || t('home.unread')),
    );
    bodyEl.append(lead, facts);
-   actionsEl.append(makeModalActionButton(doc, "打开文件传输页", "primary", () => goRoute("/transfer")));
+   actionsEl.append(makeModalActionButton(doc, t('panel.openTransfer'), "primary", () => goRoute("/transfer")));
   } else if (moduleId === "activity") {
-   setText(kickerEl, "ACTIVITY · 最近动态");
-   setText(titleEl, "账户活动与待核实通知");
-   lead.textContent = "以下摘要仅来自当前登录账户的本地与服务端记录。";
+   setText(kickerEl, t('panel.activity'));
+   setText(titleEl, t('panel.summary'));
+   lead.textContent = t('panel.scope');
    facts.append(
-    makeFactRow(doc, "最近动态", `${data.snapshot.activity?.length || 0} 条`),
-    makeFactRow(doc, "待核实通知", data.pending?.known ? `${data.pending.count} 项` : "未读取"),
+    makeFactRow(doc, t('panel.recent'), t('panel.records',{count:data.snapshot.activity?.length || 0})),
+    makeFactRow(doc, t('panel.pending'), data.pending?.known ? t('panel.items',{count:data.pending.count}) : t('panel.notRead')),
    );
    bodyEl.append(lead, facts);
    if (data.snapshot.activity?.length) {
@@ -184,24 +184,24 @@ export function createDashboardView(context) {
     bodyEl.appendChild(ul);
    }
    actionsEl.append(
-    makeModalActionButton(doc, "核实通知与账单", "primary", () => goRoute("/finance")),
-    makeModalActionButton(doc, "打开安全与通知中心", "button-secondary", () => { context.closeModal?.("workspaceDetailModal", true); $("notificationInboxMenuBtn")?.click(); }),
+    makeModalActionButton(doc, t('panel.confirm'), "primary", () => goRoute("/finance")),
+    makeModalActionButton(doc, t('panel.security'), "button-secondary", () => { context.closeModal?.("workspaceDetailModal", true); $("notificationInboxMenuBtn")?.click(); }),
    );
   } else {
-   setText(kickerEl, "ACCOUNT · 账户与权益");
-   setText(titleEl, "当前账户会员与服务状态");
-   lead.textContent = "会员身份、服务连通性与本地隔离状态真实反映当前会话。";
+   setText(kickerEl, t('panel.account'));
+   setText(titleEl, t('panel.membership'));
+   lead.textContent = t('panel.session');
    facts.append(
-    makeFactRow(doc, "当前账户", data.account?.username || "未登录"),
-    makeFactRow(doc, "会员套餐", data.snapshot.account?.memberName || data.snapshot.account?.value),
-    makeFactRow(doc, "到期说明", data.snapshot.account?.memberExpiry || "—"),
-    makeFactRow(doc, "服务端连接", data.backendAvailable ? "在线" : "离线"),
+    makeFactRow(doc, t('panel.current'), data.account?.username || t('recoveryUI.signedOut')),
+    makeFactRow(doc, t('billing.plans'), data.snapshot.account?.memberName || data.snapshot.account?.value),
+    makeFactRow(doc, t('panel.expires'), data.snapshot.account?.memberExpiry || "—"),
+    makeFactRow(doc, t('panel.connection'), data.backendAvailable ? t('home.online') : t('home.disconnected')),
    );
    bodyEl.append(lead, facts);
    actionsEl.append(
-    makeModalActionButton(doc, "管理账户与安全", "primary", () => goRoute("/account")),
-    makeModalActionButton(doc, "查看会员方案", "button-secondary", () => goRoute("/recharge")),
-    makeModalActionButton(doc, "查看更新日志", "button-ghost", () => goRoute("/changelog")),
+    makeModalActionButton(doc, t('panel.manage'), "primary", () => goRoute("/account")),
+    makeModalActionButton(doc, t('panel.plans'), "button-secondary", () => goRoute("/recharge")),
+    makeModalActionButton(doc, t('search.changes'), "button-ghost", () => goRoute("/changelog")),
    );
   }
 
@@ -345,11 +345,11 @@ export function createDashboardView(context) {
    if (needed.includes("clipboard")) {
      context.pendingClipboard(id).then(count => {
        if (current() && count) { queued = count; render(); }
-     }).catch(() => { if (current()) setText($("workspaceRefreshStatus"), "本机发送队列不可用"); });
+     }).catch(() => { if (current()) setText($("workspaceRefreshStatus"), t('panel.queue')); });
    }
    const loading = status === "loading" && modules.length > 0;
    refreshButton.setAttribute("aria-busy",String(loading));
-   setText($("workspaceRefreshStatus"), !modules.length ? "" : loading ? "正在更新" : "当前离线");
+   setText($("workspaceRefreshStatus"), !modules.length ? "" : loading ? t('panel.loading') : t('planner.offline'));
    if (!loading) return;
    context.apiGet("/api/dashboard?" + params, {financeMoneyVersion:2, controller}).then(result => {
      if (!current()) return;
@@ -358,7 +358,7 @@ export function createDashboardView(context) {
      const rights = result.account || result.access;
      if (rights?.status === "ok") {
        context.reconcileMembership(rights).catch(() => {
-         if (current()) setText($("workspaceRefreshStatus"), "账户信息更新失败，请重试");
+         if (current()) setText($("workspaceRefreshStatus"), t('panel.updateError'));
        });
      }
      status = "unavailable";
@@ -369,7 +369,7 @@ export function createDashboardView(context) {
    }).catch(error => {
      if (!current()) return;
      status = navigator.onLine === false ? "offline" : error.status === 403 ? "restricted" : "unavailable";
-     setText($("workspaceRefreshStatus"), status === "offline" ? "当前离线" : "更新失败，可重试");
+     setText($("workspaceRefreshStatus"), status === "offline" ? t('planner.offline') : t('panel.retry'));
    }).finally(() => {
      if (!current()) return;
      refreshButton.setAttribute("aria-busy","false");
@@ -427,7 +427,7 @@ export function createDashboardView(context) {
    render: (item) => {
     const locked = Boolean(item.entitlement && !isSuperAdmin(account) && !hasAccountEntitlement(item.entitlement, account));
     const iconSvg = SHORTCUT_ICONS[item.icon] || SHORTCUT_ICONS.tool;
-    const lockHtml = locked ? '<span class="gpt-shortcut-lock" aria-label="需要会员权益" title="需要会员权益"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>' : '';
+    const lockHtml = locked ? `<span class="gpt-shortcut-lock" aria-label="${escapeHtml(t('panel.needsPlan'))}" title="${escapeHtml(t('panel.needsPlan'))}"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>` : '';
     return `<button type="button" class="gpt-shortcut-chip${locked ? " is-locked" : ""}" data-home-shortcut-id="${escapeHtml(item.id)}"><span class="gpt-shortcut-icon">${iconSvg}</span><span class="gpt-shortcut-label">${escapeHtml(item.label)}</span>${lockHtml}</button>`;
    },
    empty: "",
@@ -489,13 +489,13 @@ export function createDashboardView(context) {
   const bar=$(id); if(bar) bar.style.setProperty("--v3-bar-scale", (Math.max(8, Math.min(100, Math.round(percent))) / 100).toFixed(2));
  }
  function renderGuestV3Summary() {
-  setText($("v3SummaryLearningText"), "英语与日语词表练习 · 免费试做最多 10 题");
+  setText($("v3SummaryLearningText"), t('panel.studyIntro'));
   setSummaryBar("v3SummaryLearningBar", 58);
-  setText($("v3SummaryFinanceText"), "收入与支出按照账户真实数据云端同步");
+  setText($("v3SummaryFinanceText"), t('panel.financeIntro'));
   setSummaryBar("v3SummaryFinanceBar", 34);
-  setText($("v3SummaryTransferText"), "仅展示当前账户的文件与受控分享");
+  setText($("v3SummaryTransferText"), t('panel.transferIntro'));
   setSummaryBar("v3SummaryTransferBar", 72);
-  setText($("v3SummaryToolsText"), "文本、JSON、图片本机即开即用");
+  setText($("v3SummaryToolsText"), t('panel.toolsIntro'));
   setSummaryBar("v3SummaryToolsBar", 48);
  }
  function prepare() {
@@ -564,17 +564,17 @@ export function createDashboardView(context) {
   setText($("dashboardMembershipExpiry"), summary.permanent
     ? t('global.validForever')
     : summary.expires_at
-      ? `到期 ${formatLocalDateTime(summary.expires_at)}`
+      ? t('panel.expiry',{time:formatLocalDateTime(summary.expires_at)})
       : "");
   setText($("dashboardStreak"), String(calculateStudyStreak(records)));
   setText($("dashboardWrongCount"), String(Object.keys(state.historyWrongBook).length));
-  const labelGoal = item => item.configured === false ? "未设目标" : item.scheduled === false ? "休息日" : `${item.completed} / ${item.goal} 题`;
+  const labelGoal = item => item.configured === false ? t('panel.noGoal') : item.scheduled === false ? t('panel.rest') : t('planner.ratio',{total:item.completed,goal:item.goal});
   setText($("dashboardEnglishGoal"), labelGoal(englishGoal));
   setText($("dashboardJapaneseGoal"), labelGoal(japaneseGoal));
 
   setText($("dashboardLatestResult"), latest
-    ? `最近一次：${quizLanguageLabel(latest.language)} ${practiceModeLabel(latest.practiceMode)}，${latest.total} 题，正确率 ${latest.accuracy}%`
-    : "完成第一轮测试后显示结果。");
+    ? t('panel.last',{language:latest.language==='english'?t('nav.english'):latest.language==='japanese'?t('nav.japanese'):quizLanguageLabel(latest.language),mode:latest.practiceMode==='dictation'?t('search.dictation'):t('search.meaning'),count:latest.total,rate:formatNumber(latest.accuracy/100,{style:'percent',maximumFractionDigits:2})})
+    : t('panel.first'));
 
   const financeKnown = data?.finance?.status === "ok";
   const pending = {known:financeKnown && data.finance.pending_count != null, count:data?.finance?.pending_count};
@@ -592,7 +592,7 @@ export function createDashboardView(context) {
   const memberExpiryCopy = summary.permanent
     ? t('global.validForever')
     : summary.expires_at
-      ? `到期 ${formatLocalDateTime(summary.expires_at)}`
+      ? t('panel.expiry',{time:formatLocalDateTime(summary.expires_at)})
       : t('home.noExpiry');
   const snapshotPayload = projectHomeWidgets({
     records,
@@ -608,14 +608,14 @@ export function createDashboardView(context) {
       known: Boolean(transferController),
       allowed: canShare,
       detail: !canShare
-        ? "未开通文件分享权限 · 基础本地传输仍受账户边界保护"
+        ? t('panel.limited')
         : !transfer.count
           ? t('home.noTransfer')
           : transfer.running
-            ? "传输正在进行，打开查看进度。"
+            ? t('panel.active')
             : transfer.paused
-              ? `${transfer.paused} 个任务已暂停。`
-              : "打开传输页继续管理队列。",
+              ? t('panel.paused',{count:transfer.paused})
+              : t('panel.openQueue'),
     },
     membership: {
       name: summary.name || t('home.basic'),
@@ -647,12 +647,12 @@ export function createDashboardView(context) {
   widgets.render(snapshotPayload);
   floatingPanel.hidden = ["learning","finance","tools"].every(id => hidden.includes(id));
   floating?.render(snapshotPayload, preferences.read(), hidden);
-  renderDashboardToolShelf("dashboardFavoriteTools", toolSummary.favorites || [], "还没有收藏工具。");
-  renderDashboardToolShelf("dashboardRecentTools", toolSummary.recent || [], "还没有使用记录。");
-  if ($("dashboardNotificationPending")) setText($("dashboardNotificationPending"), pending?.known ? `${pending.count} 项` : "未读取");
-  if ($("dashboardNotificationStatus")) setText($("dashboardNotificationStatus"), pending?.known ? (pending.count ? "有识别交易等待核实。" : "已读取，没有待核实交易。") : "在账本中核实通知识别的交易。");
-  if ($("dashboardTransferCount")) setText($("dashboardTransferCount"), `${transfer.count} 个任务`);
-  if ($("dashboardTransferStatus")) setText($("dashboardTransferStatus"), !transfer.count ? t('home.noTransfer') : transfer.running ? "传输正在进行，打开查看进度。" : transfer.paused ? `${transfer.paused} 个任务已暂停。` : "打开传输页继续管理队列。");
+  renderDashboardToolShelf("dashboardFavoriteTools", toolSummary.favorites || [], t('panel.noFavorites'));
+  renderDashboardToolShelf("dashboardRecentTools", toolSummary.recent || [], t('panel.noHistory'));
+  if ($("dashboardNotificationPending")) setText($("dashboardNotificationPending"), pending?.known ? t('panel.items',{count:pending.count}) : t('panel.notRead'));
+  if ($("dashboardNotificationStatus")) setText($("dashboardNotificationStatus"), pending?.known ? (pending.count ? t('panel.check') : t('panel.checked')) : t('panel.verify'));
+  if ($("dashboardTransferCount")) setText($("dashboardTransferCount"), t('panel.tasks',{count:transfer.count}));
+  if ($("dashboardTransferStatus")) setText($("dashboardTransferStatus"), !transfer.count ? t('home.noTransfer') : transfer.running ? t('panel.active') : transfer.paused ? t('panel.paused',{count:transfer.paused}) : t('panel.openQueue'));
 
   const wrongTotal = Object.keys(state.historyWrongBook).length;
   const totalGoalTarget = englishGoal.goal + japaneseGoal.goal;
@@ -660,33 +660,33 @@ export function createDashboardView(context) {
   const goalDone = englishGoal.credited + japaneseGoal.credited;
   const due = [englishGoal,japaneseGoal].reduce((count, goal) => count + (goal.due || 0), 0);
   if (wrongTotal || records.length || totalGoalTarget) {
-    const reviews = due ? `到期错题 ${due} 题` : `历史错题 ${wrongTotal} 题`;
-    setText($("v3SummaryLearningText"), `${reviews} · 今日已作答 ${totalGoalDone} 题`);
+    const reviews = due ? t('panel.due',{count:due}) : t('panel.past',{count:wrongTotal});
+    setText($("v3SummaryLearningText"), t('panel.answered',{reviews,count:totalGoalDone}));
     setSummaryBar("v3SummaryLearningBar", totalGoalTarget ? goalDone / totalGoalTarget * 100 : 0);
   } else {
-    setText($("v3SummaryLearningText"), "暂无错题与学习记录 · 点击开始练习");
+    setText($("v3SummaryLearningText"), t('panel.noLearning'));
     setSummaryBar("v3SummaryLearningBar", 0);
   }
   if (financeKnown) {
     setText($("v3SummaryFinanceText"), financeBalance);
   } else {
-    setText($("v3SummaryFinanceText"), "尚未读取本月收支 · 打开账本同步数据");
+    setText($("v3SummaryFinanceText"), t('panel.noLedger'));
     setSummaryBar("v3SummaryFinanceBar", 12);
   }
   if (transfer.count > 0) {
-    setText($("v3SummaryTransferText"), `当前账户 ${transfer.count} 个文件传输任务${transfer.running ? " · 传输中" : ""}`);
+    setText($("v3SummaryTransferText"), t('panel.transfers',{count:transfer.count})+(transfer.running?t('panel.running'):''));
     setSummaryBar("v3SummaryTransferBar", 66);
   } else {
-    setText($("v3SummaryTransferText"), "仅展示当前账户的文件 · 暂无传输任务");
+    setText($("v3SummaryTransferText"), t('panel.noFiles'));
     setSummaryBar("v3SummaryTransferBar", 12);
   }
   const recentToolsCount = (toolSummary.recent || []).length;
   const favToolsCount = (toolSummary.favorites || []).length;
   if (recentToolsCount > 0 || favToolsCount > 0) {
-    setText($("v3SummaryToolsText"), `最近使用 ${recentToolsCount} 项 · 收藏 ${favToolsCount} 项 · 本地处理`);
+    setText($("v3SummaryToolsText"), t('panel.recentTools',{recent:recentToolsCount,saved:favToolsCount}));
     setSummaryBar("v3SummaryToolsBar", Math.min(100, 24 + recentToolsCount * 15));
   } else {
-    setText($("v3SummaryToolsText"), "文本、JSON、图片处理 · 暂无最近记录");
+    setText($("v3SummaryToolsText"), t('panel.noTools'));
     setSummaryBar("v3SummaryToolsBar", 14);
   }
   renderLatestUpdate();
@@ -695,12 +695,12 @@ export function createDashboardView(context) {
   renderLearningSyncDashboardStatus();
   setDashboardService(
     "dashboardAiStatus",
-    !backendAvailable ? "网络不可用" : aiAvailable ? "可用" : "规则模式",
+    !backendAvailable ? t('panel.unavailable') : aiAvailable ? t('panel.ready') : t('exercise.ruleMode'),
     backendAvailable && aiAvailable ? "is-online" : "is-warning",
   );
   setDashboardService(
     "dashboardShareStatus",
-    canShare ? (backendAvailable ? "可用" : t('home.disconnected')) : "未开通",
+    canShare ? (backendAvailable ? t('panel.ready') : t('home.disconnected')) : t('panel.inactive'),
     canShare && backendAvailable ? "is-online" : canShare ? "is-offline" : "is-warning",
   );
 }

@@ -1,4 +1,4 @@
-import { bindMessages } from './i18n.js?release=20261212-aeris-task45-local';
+import { bindMessages, t } from './i18n.js?release=20261212-aeris-task45-local';
 // Task3 gestures restored from the pre-I04 controller. The shared preference
 // owner persists content modes, keeping desktop and mobile coordinates local.
 import { WIDGET_IDS, WIDGET_MODES, defaultHomeWidgets, sanitizeHomeWidgets, isHomeWidgetDesktop, rotatedWidgetBox, layoutHomeWidgets, layoutMobileWidgets, widgetGeometry, widgetProfile, clampWidgetValue } from "./home-widget-layout.js?release=20261212-aeris-task45-local";
@@ -11,7 +11,7 @@ export function createFloatingCards({root, preferences, navigate, view=window}) 
   const form = dialog.querySelector("form");
   const cards = Object.fromEntries(WIDGET_IDS.map(id => [id, stage.querySelector('[data-home-widget="'+id+'"]')]));
   const slots=Object.fromEntries(WIDGET_IDS.map(id=>{const card=cards[id],slot=root.ownerDocument.createElement('div');slot.className='home-widget-slot';card.before(slot);slot.append(card);return [id,slot];}));
-  const labels = { learning:"学习记录",finance:"本月账本",tools:"最近工具" };
+  const labels = { get learning() { return t('panel.record'); },get finance() { return t('home.monthLedger'); },get tools() { return t('panel.latestTool'); } };
 
   let config = defaultHomeWidgets(), draft = null, edited = "", interaction = null, frame = 0;
   let hidden = [], base = null;
@@ -42,9 +42,9 @@ export function createFloatingCards({root, preferences, navigate, view=window}) 
     const patch = Object.fromEntries(ids.map(id => [id, config[id]]));
     if (preferences.save(patch, base)) {
       base = preferences.read();
-      notice("卡片设置已保存");
+      notice(t('panel.cardSaved'));
     } else {
-      notice("布局已更改或无法保存，请重新编辑");
+      notice(t('panel.changed'));
       config = sanitizeHomeWidgets(preferences.read());
     }
   }
@@ -74,11 +74,11 @@ export function createFloatingCards({root, preferences, navigate, view=window}) 
     form.elements.x.value=Math.round(item.x*100);form.elements.y.value=Math.round(item.y*100);
     text(form.querySelector("output"),`${item.rotation}°`);
     form.querySelector("[data-widget-position-fields]").hidden=false;
-    text(form.querySelector('legend'),desktop?'桌面位置':'手机位置 · 安全边界内');
+    text(form.querySelector('legend'),desktop?t('home.position'):t('panel.mobilePosition'));
   }
   function openEditor(id) {
     if(interaction)return; base=preferences.read();syncZOrder(id);edited=id;draft=sanitizeHomeWidgets(config);
-    text(dialog.querySelector("h2"),`设置${labels[id]} · ${desktop?'桌面':'手机'}布局`);
+    text(dialog.querySelector("h2"),t('panel.settings',{title:labels[id],device:desktop?t('panel.desktop'):t('panel.phone')}));
     form.elements.contentMode.replaceChildren(...Object.entries(WIDGET_MODES[id]).map(([value,label])=>{const option=root.ownerDocument.createElement("option");option.value=value;option.textContent=label;return option;}));
     fillEditor();dialog.showModal();
   }
@@ -88,13 +88,13 @@ export function createFloatingCards({root, preferences, navigate, view=window}) 
       const model=snapshot[id] || {}, mode=value[id].contentMode, choice=model.modes?.[mode] || model;
       const suffix=id[0].toUpperCase()+id.slice(1);
       text(root.querySelector(`#homeScene${suffix}Label`),choice.label||labels[id]);
-      text(root.querySelector(`#homeScene${suffix}Value`),choice.value||"尚未读取");
+      text(root.querySelector(`#homeScene${suffix}Value`),choice.value||t('home.unread'));
       const valueNode=root.querySelector(`#homeScene${suffix}Value`);if(valueNode.title!==String(choice.value||''))valueNode.title=String(choice.value||'');
       text(root.querySelector(`#homeScene${suffix}Detail`),choice.detail||"");
       text(root.querySelector(`#homeScene${suffix}Status`),choice.status||"");
       text(cards[id].querySelector("[data-widget-extra]"),choice.extra||model.extra||"");
       cards[id].dataset.state=choice.state||model.state||"empty";
-      cards[id].querySelector(".home-widget-main").setAttribute("aria-label",`${choice.label||labels[id]}：${choice.value||"尚未读取"}，打开${id==='learning'?'学习':id==='finance'?'账本':'工具箱'}`);
+      cards[id].querySelector(".home-widget-main").setAttribute("aria-label",t('panel.openCard',{label:choice.label||labels[id],value:choice.value||t('home.unread'),module:id==='learning'?t('panel.study'):id==='finance'?t('panel.book'):t('nav.tools')}));
     }
     const link=cards.tools.querySelector("[data-widget-continue]");
     link.hidden=!snapshot.tools?.continuePath || value.tools.contentMode!=="recent";
@@ -166,7 +166,7 @@ export function createFloatingCards({root, preferences, navigate, view=window}) 
       event.preventDefault();
       cancelGesture();
       apply();
-      notice("已取消本次移动。");
+      notice(t('panel.cancelMove'));
     }
   };
   view.addEventListener("keydown", onEscapeDrag);

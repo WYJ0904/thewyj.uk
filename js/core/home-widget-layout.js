@@ -16,9 +16,9 @@ export const WORKSPACE_MODULE_META = Object.freeze({
 });
 export const WIDGET_IDS = Object.freeze(['learning', 'finance', 'tools']);
 export const WIDGET_MODES = Object.freeze({
-  learning: { latest:'最近学习', today:'今日进度', streak:'连续学习', wrong:'错题数量' },
-  finance: { balance:'月度余额', income:'本月收入', expense:'本月支出' },
-  tools: { recent:'最近工具', favorites:'收藏工具', workflow:'最近工作流' },
+  learning: { get latest() { return t('panel.lastStudy'); }, get today() { return t('panel.today'); }, get streak() { return t('panel.streak'); }, get wrong() { return t('panel.wrong'); } },
+  finance: { get balance() { return t('panel.monthly'); }, get income() { return t('ledger.income'); }, get expense() { return t('ledger.expenses'); } },
+  tools: { get recent() { return t('panel.latestTool'); }, get favorites() { return t('panel.favoriteTools'); }, get workflow() { return t('panel.workflow'); } },
 });
 const desktopDefaults = {
   learning:{size:'medium',rotation:2,x:.03,y:.04},
@@ -258,11 +258,11 @@ export function diffWorkspaceDraftFields(saved, draft) {
   const a = sanitizeWorkspaceBento(saved);
   const b = sanitizeWorkspaceBento(draft);
   const fields = [];
-  if (a.order.some((id, idx) => id !== b.order[idx])) fields.push('模块顺序');
+  if (a.order.some((id, idx) => id !== b.order[idx])) fields.push(t('panel.order'));
   const hiddenA = [...a.hidden].sort().join(',');
   const hiddenB = [...b.hidden].sort().join(',');
-  if (hiddenA !== hiddenB) fields.push('隐藏/显示模块');
-  if (a.wide.join(',') !== b.wide.join(',')) fields.push('卡片宽度');
-  if (a.density !== b.density) fields.push('布局密度');
+  if (hiddenA !== hiddenB) fields.push(t('panel.visibility'));
+  if (a.wide.join(',') !== b.wide.join(',')) fields.push(t('panel.width'));
+  if (a.density !== b.density) fields.push(t('panel.density'));
   return fields;
 }

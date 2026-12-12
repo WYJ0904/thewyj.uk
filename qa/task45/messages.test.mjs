@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderTransactionalEmail } from '../../functions/_lib/email-service.mjs';
 import { EVENT_TEXT } from '../../functions/_lib/task27-store.mjs';
-import { eventCopy } from '../../js/account/event-copy.js';
+import { EVENT_NOTIFICATION_META } from '../../functions/_lib/task34-notifications.mjs';
+import { actionCopy, noticeCopy, inboxCopy, eventCopy } from '../../js/account/event-copy.js';
 import { policyPage, POLICY_VERSIONS } from '../../functions/_lib/task27-policy.mjs';
 import { LANGUAGES } from '../../js/core/locale.js';
 import { createApiClient, userErrorKey } from '../../js/core/api.js';
@@ -106,5 +107,39 @@ test('worker without a cached shell returns a localized 503 without loading the 
     assert.equal(response.status,503);
     assert.equal(response.headers.get('Content-Language'),expected);
     assert.match(await response.text(),pattern);
+  }
+});
+
+test('only recognized system notification templates and actions change with the viewer language',()=>{
+  for(const catalog of [actionCopy,noticeCopy])for(const values of Object.values(catalog)){
+    assert.equal(values.length,3);
+    for(const value of values){assert.ok(value.trim());assert.doesNotMatch(value,/[<>{}]/);}
+  }
+  for(const [source_event,meta] of Object.entries(EVENT_NOTIFICATION_META)){
+    const raw={source:'security',source_event,title:'本文 <raw>',body:'Original 文字',action_label:meta.action_label};
+    for(const language of ['ja','en']){
+      const shown=inboxCopy(raw,language);
+      assert.equal(shown.title,raw.title);
+      assert.equal(shown.body,raw.body);
+      assert.notEqual(shown.action_label,raw.action_label,source_event);
+      const custom={...raw,action_label:'管理者の指定'};
+      assert.equal(inboxCopy(custom,language).action_label,custom.action_label);
+    }
+  }
+  for(const [source_event,title,body] of [
+    ['password_advice','advice','suggestion'],['vocabulary_pk','battle','battleBody'],
+    ['feedback_progress','replied','follow'],['feedback_progress','updated','follow'],
+    ['workflow_action','matched','automation'],['workflow_action','reminder','automation'],
+    ['workflow_action','check','checkBody'],['workflow_status','expired','history'],
+    ['workflow_status','unfinished','history'],['workflow_status','interrupted','steps'],
+  ]){
+    const message=Object.freeze({source:'security',source_event,title:noticeCopy[title][0],body:noticeCopy[body][0]});
+    for(const [i,lang] of LANGUAGES.entries()){
+      assert.equal(inboxCopy(message,lang).title,noticeCopy[title][i]);
+      assert.equal(inboxCopy(message,lang).body,noticeCopy[body][i]);
+      assert.equal(inboxCopy({...message,source:'admin'},lang).body,message.body);
+      assert.equal(inboxCopy({...message,body:'original'},lang).title,message.title);
+      assert.equal(inboxCopy({...message,source_event:'__proto__'},lang).title,message.title);
+    }
   }
 });

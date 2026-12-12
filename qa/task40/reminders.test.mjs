@@ -195,6 +195,22 @@ export async function exerciseReminders(db) {
   assert.equal(isolated.failed, 1);
   assert.equal((await notices('legacy')).length, 0);
   assert.equal((await notices('healthy')).length, 1);
+  for(const locale of ['en','ja']){
+    const id='locale-'+locale;
+    await plan(id,[entry,{...entry,language:'english'}]);
+    await write('INSERT INTO task45_display_language(user_id,locale,revision) VALUES(?,?,1)',id,locale);
+  }
+  await runStudyReminders(env,at);
+  for(const [locale,body] of [
+    ['en','2026-12-12 · Study goal still pending for Japanese and English.'],
+    ['ja','2026-12-12 · 日本語、英語の学習目標がまだ達成されていません。'],
+  ]){
+    const rows=await notices('locale-'+locale);
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].event_key,'study:2026-12-12:19:58');
+    assert.equal(rows[0].title,'学习提醒');
+    assert.equal(rows[0].body,body);
+  }
   console.log('PASS Task40 reminders: paging, clock, goals, retries, races, Task25/26 access and Task34 inbox');
 }
 

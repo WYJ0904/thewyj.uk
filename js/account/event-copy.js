@@ -1,3 +1,4 @@
+import { displayLanguage, translate } from '../core/locale.js?release=20261212-aeris-task45-local';
 // Only for immutable Task27 security templates. The stored originals remain authoritative.
 const events = {
   profile_changed: {
@@ -94,4 +95,149 @@ export function eventCopy(event, locale) {
   if (!Object.hasOwn(events,event) || (locale !== 'en' && locale !== 'ja')) return null;
   const [title,body] = events[event][locale];
   return { title, body };
+}
+
+export const actionCopy = {
+  'security': ["查看安全中心","View security center","セキュリティセンターを表示"],
+  'devices': ["检查登录设备","Check signed-in devices","ログイン中の端末を確認"],
+  'open': ["前往安全中心","Open security center","セキュリティセンターを開く"],
+  'settings': ["核查安全设置","Review security settings","セキュリティ設定を確認"],
+  'mfa': ["查看双重验证","View two-factor authentication","2要素認証を確認"],
+  'urgent': ["立即核查安全","Review security now","今すぐセキュリティを確認"],
+  'reset': ["重新配置安全","Set up security again","セキュリティを再設定"],
+  'codes': ["查看恢复码","View recovery codes","リカバリーコードを確認"],
+  'sessions': ["管理登录会话","Manage sessions","セッションを管理"],
+  'review': ["立即核查设备","Check devices now","今すぐ端末を確認"],
+  'active': ["查看活跃会话","View active sessions","有効なセッションを表示"],
+  'status': ["核查安全状态","Check security status","セキュリティ状態を確認"],
+  'account': ["检查账户安全","Check account security","アカウントの安全性を確認"],
+  'accountState': ["查看账户状态","View account status","アカウントの状態を表示"],
+  'password': ["前往修改密码","Change password","パスワードを変更"],
+  'backups': ["打开备份中心","Open backups","バックアップを開く"],
+  'recovery': ["查看恢复中心","View recovery center","復元センターを表示"],
+  'recoveryState': ["检查恢复状态","Check restore status","復元状況を確認"],
+  'privacy': ["打开隐私中心","Open privacy controls","プライバシー設定を開く"],
+  'progress': ["查看处理进度","View progress","進捗を確認"],
+  'report': ["查看结果报告","View report","結果レポートを表示"],
+  'policy': ["查看隐私政策","View privacy policy","プライバシーポリシーを表示"],
+  'benefits': ["查看会员权益","View membership benefits","会員特典を表示"],
+  'orders': ["查看充值订单","View top-up orders","チャージ履歴を表示"],
+  'renew': ["续费会员方案","Renew membership","会員プランを更新"],
+  'plans': ["查看会员方案","View plans","会員プランを表示"],
+  'details': ["查看权益明细","View benefit details","特典の詳細を表示"],
+  'member': ["查看会员状态","View membership status","会員状況を確認"],
+  'current': ["查看已生效权益","View active benefits","有効な特典を表示"],
+  'ledger': ["前往核实待处理记录","Review pending entries","確認待ちの記録を表示"],
+  'queue': ["打开离线恢复队列","Open offline recovery queue","オフライン復旧キューを開く"],
+  'sync': ["查看同步状态","View sync status","同期状態を表示"],
+  'service': ["查看服务状态","View service status","稼働状況を表示"],
+  'ds': ["打开 DS 后台","Open DS administration","DS管理画面を開く"],
+  'feedback': ["查看反馈","View feedback","フィードバックを表示"],
+  'workflow': ["查看工作流","View workflows","ワークフローを表示"],
+  'language': ["查看学习","View learning","学習画面を表示"],
+  'continue': ["继续学习","Continue studying","学習を続ける"],
+};
+export const noticeCopy = {
+  'advice': ["密码安全建议","Password security advice","パスワードの安全性について"],
+  'suggestion': ["您的密码已使用超过 30 天。可考虑更新为独立、足够长的密码。这只是建议，不会令密码到期、锁定账户或影响会员权益。","You’ve used your password for over 30 days. Consider changing to a long, unique password. This is optional. Your password won’t expire, your account won’t be locked and your membership is unaffected.","パスワードの使用期間が30日を超えました。長くて使い回していないパスワードへの変更をおすすめします。変更は任意です。パスワードの失効、アカウントのロック、会員特典への影響はありません。"],
+  'replied': ["管理员已回复你的反馈","An admin replied to your feedback","フィードバックに管理者から返信が届きました"],
+  'updated': ["反馈处理进度已更新","Feedback status updated","フィードバックの対応状況が更新されました"],
+  'follow': ["打开对应反馈查看处理记录和后续安排。","Open the feedback to see the history and next steps.","フィードバックを開くと対応履歴と今後の予定を確認できます。"],
+  'expired': ["自动化授权已失效","Automation authorization expired","自動処理の許可が失効しました"],
+  'interrupted': ["自动化投递中断","Automation delivery interrupted","自動処理の配信が中断されました"],
+  'unfinished': ["自动化未完成","Automation incomplete","自動処理が完了していません"],
+  'history': ["请在工作流运行记录里查看原因。","See the workflow run history for details.","ワークフローの実行履歴で原因を確認してください。"],
+  'steps': ["请在工作流运行记录中检查未完成的步骤。","Check unfinished steps in the workflow run history.","ワークフローの実行履歴で未完了のステップを確認してください。"],
+  'check': ["有一笔记录建议核对","An entry needs review","確認をおすすめする記録があります"],
+  'checkBody': ["请打开工作流的运行记录核对来源。建议不会修改账本。","Open the workflow run history to check the source. Suggestions do not change your ledger.","ワークフローの実行履歴で記録元を確認してください。提案によって家計簿が変更されることはありません。"],
+  'matched': ["工作流已匹配","Workflow conditions met","ワークフローの条件を満たしました"],
+  'reminder': ["工作流提醒","Workflow reminder","ワークフローのリマインダー"],
+  'automation': ["已满足你设置的自动化分支，请查看运行记录。","Your automation matched the configured branch. See run history.","設定した自動処理の分岐条件を満たしました。実行履歴をご確認ください。"],
+  'battle': ["单词PK 已结算","Vocabulary battle results are ready","単語対戦の結果が出ました"],
+  'battleBody': ["可在语言学习的单词PK中查看本场战绩和错题。","Open Vocabulary battle under Language learning to see your results and mistakes.","語学学習の「単語対戦」から今回の結果と間違えた問題を確認できます。"],
+  'plan': ["学习提醒","Study reminder","学習リマインダー"],
+};
+const eventActions = {
+  profile_changed: 'security',
+  password_changed: 'devices',
+  password_reset: 'open',
+  password_recovered: 'devices',
+  email_changed: 'settings',
+  mfa_enabled: 'mfa',
+  mfa_disabled: 'urgent',
+  mfa_changed: 'mfa',
+  mfa_recovered: 'reset',
+  recovery_used: 'codes',
+  recovery_regenerated: 'security',
+  session_revoked: 'sessions',
+  refresh_reuse: 'review',
+  new_session_login: 'active',
+  logout_all: 'open',
+  admin_force_logout: 'status',
+  login_rate_limited: 'account',
+  admin_ban_changed: 'accountState',
+  password_advice: 'password',
+  backup_export_created: 'backups',
+  backup_restore_prechecked: 'backups',
+  backup_restore_completed: 'recovery',
+  backup_restore_failed: 'recoveryState',
+  backup_restore_rolled_back: 'backups',
+  privacy_consent_revoked: 'privacy',
+  privacy_erasure_requested: 'progress',
+  privacy_erasure_completed: 'report',
+  privacy_account_erased: 'policy',
+  membership_activated: 'benefits',
+  membership_renewed: 'benefits',
+  payment_order_rejected: 'orders',
+  membership_expiring: 'renew',
+  membership_expired: 'plans',
+  membership_refunded: 'details',
+  membership_revoked: 'member',
+  entitlement_updated: 'current',
+  sync_stalled_hints: 'ledger',
+  sync_outbox_failed: 'queue',
+  sync_recovered: 'sync',
+  service_incident: 'service',
+  service_recovered: 'service',
+  ds_recharge_review: 'ds',
+  workflow_action: 'workflow',
+  workflow_status: 'workflow',
+  feedback_progress: 'feedback',
+  study_reminder: 'continue',
+  vocabulary_pk: 'language',
+};
+
+// A source event identifies a system template. Only the original, reviewed
+// variants qualify. Custom action text and legacy message variants stay intact.
+const fixedEvents = {
+  password_advice:[['advice','suggestion']],
+  feedback_progress:[['replied','follow'],['updated','follow']],
+  vocabulary_pk:[['battle','battleBody']],
+  workflow_status:[['expired','history'],['unfinished','history'],['interrupted','steps']],
+  workflow_action:[['check','checkBody'],['matched','automation'],['reminder','automation']],
+};
+
+export function inboxCopy(message, locale=displayLanguage()) {
+  if (message.source !== 'security' || (locale !== 'en' && locale !== 'ja')) return message;
+  const event=message.source_event || message.template_event || message.type;
+  const securityEvent=message.type === 'security' && eventCopy(message.template_event,locale);
+  const keys=Object.hasOwn(fixedEvents,event) ? fixedEvents[event] : [];
+  const match=keys.find(([title,body])=>message.title===noticeCopy[title][0] && message.body===noticeCopy[body][0]);
+  let title=message.title, body=message.body;
+  if (securityEvent) {
+    title=securityEvent.title;
+    body=securityEvent.body;
+  } else if (match) {
+    title=translate(noticeCopy,match[0],{},locale);
+    body=translate(noticeCopy,match[1],{},locale);
+  } else if (event==='study_reminder' && message.title===noticeCopy.plan[0]) {
+    title=translate(noticeCopy,'plan',{},locale);
+  }
+  let action_label=message.action_label;
+  if (Object.hasOwn(eventActions,event)) {
+    const id=eventActions[event];
+    if (action_label===actionCopy[id][0]) action_label=translate(actionCopy,id,{},locale);
+    else if (event==='password_advice' && action_label===actionCopy.open[0]) action_label=translate(actionCopy,'open',{},locale);
+  }
+  return {title,body,action_label};
 }

@@ -298,13 +298,9 @@ export const securityCopy = {
 const ui = (id, params) => id.startsWith('security.')
   ? translate(securityCopy, id.slice(9), params) : t(id,params);
 import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
-import { eventCopy } from './event-copy.js?release=20261212-aeris-task45-local';
+import { inboxCopy } from './event-copy.js?release=20261212-aeris-task45-local';
 import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261212-aeris-task45-local';
 
-function inboxCopy(message) {
-  if (message.source !== 'security' || message.type !== 'security') return message;
-  return eventCopy(message.template_event, displayLanguage()) || message;
-}
 import { updateCopyrightYear } from './policy-page.js?release=20261212-aeris-task45-local';
 import { POLICY_VERSIONS } from './policy-version.js?release=20261212-aeris-task45-local';
 import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261212-aeris-task45-local';
@@ -1010,6 +1006,7 @@ export function createSecurityCenter({
     }
     const cat=selected.category||'security',prio=selected.priority||'normal';
     const actionCheck=isActionUnavailable(selected);
+    const copy=inboxCopy(selected);
     const isArchived=Boolean(selected.archived_at);
     const readLabel=selected._pending_sync?ui('security.localRead'):selected.read_at?ui('security.readStatus'):ui('security.unread');
     return `
@@ -1026,12 +1023,12 @@ export function createSecurityCenter({
               <span class="nc-detail-read-state">${esc(readLabel)}</span>
               ${isArchived?`<span class="status-badge">${esc(ui('security.archived'))}</span>`:''}
             </div>
-            <h3>${esc(inboxCopy(selected).title)}</h3>
+            <h3>${esc(copy.title)}</h3>
             <p class="nc-detail-meta">${esc(ui('security.sentTime'))}${esc(date(selected.created_at))}${selected.expires_at?`${esc(ui('security.expires'))}${esc(date(selected.expires_at))}`:''}</p>
           </div>
-          <div class="task27-message-body nc-detail-body">${esc(inboxCopy(selected).body)}</div>
+          <div class="task27-message-body nc-detail-body">${esc(copy.body)}</div>
           <div class="nc-detail-actions">
-            ${selected.action_route?(actionCheck.disabled?`<span class="meta-line">${esc(actionCheck.reason)}</span>`:`<button type="button" class="primary" data-nc-action-route="${esc(selected.action_route)}">${esc(selected.action_label||ui('security.action'))}</button>`):''}
+            ${selected.action_route?(actionCheck.disabled?`<span class="meta-line">${esc(actionCheck.reason)}</span>`:`<button type="button" class="primary" data-nc-action-route="${esc(selected.action_route)}">${esc(copy.action_label||ui('security.action'))}</button>`):''}
             ${!selected.read_at&&!selected._pending_sync?`<button type="button" class="button-secondary" data-read-source="${esc(selected.source)}" data-read-id="${esc(selected.id)}">${esc(ui('security.mark'))}</button>`:''}
             ${selected.requires_confirmation&&!selected.acknowledged_at?`<button type="button" class="primary" data-ack-id="${esc(selected.id)}">${esc(ui('security.explicit'))}</button>`:''}
             ${!offline?`<button type="button" class="button-ghost" data-archive-source="${esc(selected.source)}" data-archive-id="${esc(selected.id)}" data-archive-next="${isArchived?'false':'true'}">${isArchived?ui('security.restore'):ui('security.archive')}</button>`:''}
@@ -1088,7 +1085,8 @@ export function createSecurityCenter({
     const listHtml=groups.length?groups.map(g=>`<div class="nc-date-group"><div class="nc-date-heading">${esc(g.label)}</div>${g.items.map(m=>{
       const k=msgKey(m),unread=!m.read_at&&!m._pending_sync,sel=selected&&msgKey(selected)===k;
       const cat=m.category||'security',prio=m.priority||'normal';
-      const snippet=String(inboxCopy(m).body||'').replace(/\s+/g,' ').trim().slice(0,84);
+      const copy=inboxCopy(m);
+      const snippet=String(copy.body||'').replace(/\s+/g,' ').trim().slice(0,84);
       return `<article class="nc-item${unread?' is-unread':''}${sel?' is-selected':''}" data-nc-key="${esc(k)}">
         <button type="button" class="nc-item-hit" data-select-id="${esc(m.id)}" data-select-source="${esc(m.source)}">
           <span class="nc-item-icon-wrap"><span class="nc-item-icon is-${esc(cat)}">${NC_CAT_ICONS[cat]||NC_CAT_ICONS.security}</span></span>
@@ -1102,7 +1100,7 @@ export function createSecurityCenter({
             </span>
             <span class="nc-item-title-row">
               ${unread?`<span class="nc-unread-dot" aria-label="${esc(ui('security.unread'))}"></span>`:''}
-              <strong class="nc-item-title">${esc(inboxCopy(m).title)}</strong>
+              <strong class="nc-item-title">${esc(copy.title)}</strong>
             </span>
             <span class="nc-item-snippet">${esc(snippet)}</span>
           </span>

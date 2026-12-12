@@ -196,7 +196,7 @@ export function createHomeWidgets({
   function persistWorkspaceDraft(config) {
     if (!owner) return;
     if (diffWorkspaceDraftFields(savedConfig, config).length > 0) {
-      workspaceDrafts.set(owner, BENTO_DRAFT_ID, "workspace_bento", { ...config, baseWorkspace: editBase?.workspace }, { label: "首页工作台布局草稿" });
+      workspaceDrafts.set(owner, BENTO_DRAFT_ID, "workspace_bento", { ...config, baseWorkspace: editBase?.workspace }, { label: t('panel.layoutDraft') });
     } else {
       workspaceDrafts.remove(owner, BENTO_DRAFT_ID);
     }
@@ -249,7 +249,7 @@ export function createHomeWidgets({
   function tryPersist(nextWorkspace) {
     if (!owner || owner !== String(accountId() || "") || !preferences.save({workspace:nextWorkspace}, editBase)) {
       persistState = "failed";
-      lastPersistMessage = "未保存，请检查同步状态";
+      lastPersistMessage = t('panel.notSaved');
       return false;
     }
     savedRecord = editBase = preferences.read();
@@ -274,12 +274,12 @@ export function createHomeWidgets({
     if (densityBtn) {
       const isCompact = current.density === "compact";
       densityBtn.setAttribute("aria-pressed", String(isCompact));
-      setText(densityBtn, isCompact ? "密度：紧凑单列" : "密度：舒适双列");
+      setText(densityBtn, isCompact ? t('panel.compact') : t('panel.comfortable'));
     }
     if (saveBtn) {
       saveBtn.hidden = !(editing || hasUnsaved || persistState === "failed");
       saveBtn.disabled = !hasUnsaved && persistState !== "failed";
-      setText(saveBtn, persistState === "failed" ? "重试保存" : "保存布局");
+      setText(saveBtn, persistState === "failed" ? t('panel.retrySave') : t('home.save'));
     }
     if (discardBtn) {
       discardBtn.hidden = !editing;
@@ -293,13 +293,13 @@ export function createHomeWidgets({
 
     if (saveStatusEl) {
       let tone = "neutral";
-      let statusText = editing ? "拖动手柄或用方向键排序" : "";
+      let statusText = editing ? t('panel.reorder') : "";
       if (persistState === "failed") {
         tone = "error";
-        statusText = lastPersistMessage || "保存失败：已保留上次已保存布局";
+        statusText = lastPersistMessage || t('panel.previous');
       } else if (hasUnsaved) {
         tone = "warning";
-        statusText = `未保存草稿：${dirtyFields.join("、")}`;
+        statusText = t('panel.unsaved',{fields:dirtyFields.join(doc.documentElement?.lang==='en'?', ':'、')});
       }
       saveStatusEl.dataset.tone = tone;
       saveStatusEl.dataset.saveState = persistState === "failed" ? "failed" : hasUnsaved ? "dirty" : persistState;
@@ -315,8 +315,8 @@ export function createHomeWidgets({
           btn.type = "button";
           btn.className = "workspace-restore-chip";
           btn.dataset.workspaceRestore = id;
-          btn.setAttribute("aria-label", `恢复${WORKSPACE_MODULE_META[id]?.title || id}模块`);
-          btn.textContent = `+ 恢复${WORKSPACE_MODULE_META[id]?.title || id}`;
+          btn.setAttribute("aria-label", t('panel.restoreCard',{title:WORKSPACE_MODULE_META[id]?.title||id}));
+          btn.textContent = t('panel.addCard',{title:WORKSPACE_MODULE_META[id]?.title||id});
           return btn;
         });
         hiddenListEl.replaceChildren(...chips);
@@ -336,7 +336,7 @@ export function createHomeWidgets({
           btn.type = "button";
           btn.className = "button-secondary workspace-restore-chip";
           btn.dataset.workspaceRestore = id;
-          btn.textContent = `恢复${WORKSPACE_MODULE_META[id]?.title || id}`;
+          btn.textContent = t('panel.restore',{title:WORKSPACE_MODULE_META[id]?.title||id});
           return btn;
         });
         emptyRestoreListEl.replaceChildren(...emptyBtns);
@@ -496,7 +496,7 @@ export function createHomeWidgets({
     paintCardTone("learning", lLatest.state || "empty", lLatest.hideStatus ? "" : lLatest.status);
     const today = docData.learning?.modes?.today;
     setText(cards.learning.querySelector("[data-ws-value]"), today ? t('home.today', {progress:today.value}) : t('home.noRecords'));
-    setText(cards.learning.querySelector("[data-ws-detail]"), lLatest.state === "ready" ? "最近 · " + lLatest.value + " " + lLatest.detail : t('home.noStudy'));
+    setText(cards.learning.querySelector("[data-ws-detail]"), lLatest.state === "ready" ? t('panel.recentPrefix') + lLatest.value + " " + lLatest.detail : t('home.noStudy'));
     setText(
       cards.learning.querySelector("[data-ws-extra]"),
       t('home.streak',{days:lStreak.value,wrong:lWrong.value}) + (docData.learning?.extra ? ' · ' + docData.learning.extra : ''),
@@ -620,26 +620,26 @@ export function createHomeWidgets({
         const ok = tryPersist(draftConfig || savedConfig);
         if (!ok) {
           applyDomOrderAndControls(activeConfig());
-          announce("保存失败，仍处于编辑模式。");
+          announce(t('panel.retryEditing'));
           return;
         }
       }
       editing = false;
       draftConfig = null;
       applyDomOrderAndControls(savedConfig);
-      announce("已退出自定义布局模式。");
+      announce(t('panel.exit'));
       return;
     }
     editing = true;
     editBase = preferences.read();
     draftConfig = sanitizeWorkspaceBento(activeConfig());
     applyDomOrderAndControls(draftConfig);
-    announce("已进入自定义布局模式，可拖动、使用箭头按钮、键盘方向键排序或隐藏模块。");
+    announce(t('panel.editing'));
   }
 
   function handleReset() {
     const previous = sanitizeWorkspaceBento(activeConfig());
-    mutateWorkspace(defaultWorkspaceBento, { announceText: "已恢复默认布局草稿" });
+    mutateWorkspace(defaultWorkspaceBento, { announceText: t('panel.default') });
     undoResetSnapshot = previous;
     syncToolbarAndStatus();
   }
@@ -647,7 +647,7 @@ export function createHomeWidgets({
   function handleUndoReset() {
     if (!undoResetSnapshot) return;
     const previous = undoResetSnapshot;
-    mutateWorkspace(() => previous, { announceText: "已撤销重置" });
+    mutateWorkspace(() => previous, { announceText: t('panel.undo') });
   }
 
   const dragSort = createDragSortController(grid, {
@@ -661,10 +661,10 @@ export function createHomeWidgets({
       isDragging = dragging;
       if (cancelled) {
         const cardTitle = WORKSPACE_MODULE_META[key]?.title || key;
-        announce(`已取消拖动${cardTitle}，恢复原位置。`);
+        announce(t('panel.cancel',{title:cardTitle}));
       } else if (dragging) {
         const cardTitle = WORKSPACE_MODULE_META[key]?.title || key;
-        announce(`正在移动${cardTitle}。`);
+        announce(t('panel.moving',{title:cardTitle}));
       } else if (!committed && !dragging) {
         grid.removeAttribute("data-drag-active");
       }
@@ -672,14 +672,14 @@ export function createHomeWidgets({
     onOrderChange: (visibleKeys, info = {}) => {
       if (!editing) return;
       const activeCardId = info.movedKey || info.key || "";
-      const movedTitle = WORKSPACE_MODULE_META[activeCardId]?.title || "模块";
+      const movedTitle = WORKSPACE_MODULE_META[activeCardId]?.title || t('search.module');
       mutateWorkspace(
         (cfg) => applyWorkspaceVisibleOrder(cfg, visibleKeys),
         {
           flip: false,
           autoPersist: false,
           focusPreserve: info.trigger === "keyboard" && activeCardId ? { cardId: activeCardId, preferAction: "drag-handle" } : null,
-          announceText: info.trigger === "keyboard" ? `${movedTitle}已移动到第 ${(info.index ?? 0) + 1} 位` : `${movedTitle}位置已更新`,
+          announceText: info.trigger === "keyboard" ? t('panel.position',{title:movedTitle,index:(info.index??0)+1}) : t('panel.moved',{title:movedTitle}),
         },
       );
     },
@@ -701,7 +701,7 @@ export function createHomeWidgets({
     if (target.closest("#workspaceSaveBtn")) {
       const ok = tryPersist(activeConfig());
       applyDomOrderAndControls(activeConfig());
-      announce(ok ? "工作台布局已保存。" : "工作台布局保存失败，已保留原配置。");
+      announce(ok ? t('panel.savedLayout') : t('panel.failedLayout'));
       return;
     }
 
@@ -713,7 +713,7 @@ export function createHomeWidgets({
       persistState = "saved";
       undoResetSnapshot = null;
       applyDomOrderAndControls(savedConfig, { flipBefore: before, duration: 280 });
-      announce("已放弃未保存的布局草稿。");
+      announce(t('panel.discarded'));
       return;
     }
 
@@ -726,7 +726,7 @@ export function createHomeWidgets({
           flipDuration: 240,
           flipScale: false,
           autoPersist: !editing,
-          announceText: nextDensity === "compact" ? "已切换为紧凑单列视图" : "已切换为舒适双列视图",
+          announceText: nextDensity === "compact" ? t('panel.one') : t('panel.two'),
         },
       );
       return;
@@ -750,7 +750,7 @@ export function createHomeWidgets({
           flip: true,
           flipDuration: 300,
           autoPersist: !editing,
-          announceText: "已恢复全部工作台模块",
+          announceText: t('panel.restoredAll'),
         },
       );
       return;
@@ -765,7 +765,7 @@ export function createHomeWidgets({
           flip: true,
           flipDuration: 300,
           autoPersist: !editing,
-          announceText: `已恢复${WORKSPACE_MODULE_META[id]?.title || id}模块`,
+          announceText: t('panel.restored',{title:WORKSPACE_MODULE_META[id]?.title||id}),
         },
       );
       return;
@@ -786,14 +786,14 @@ export function createHomeWidgets({
             flipDuration: 300,
             autoPersist: false,
             focusPreserve: { cardId: id, preferAction: action },
-            announceText: `${WORKSPACE_MODULE_META[id]?.title || id}${action === "up" ? "上移" : "下移"}`,
+            announceText: `${WORKSPACE_MODULE_META[id]?.title || id}${action === "up" ? t('home.up') : t('home.down')}`,
           },
         );
       } else if (action === "width") {
         mutateWorkspace(cfg => ({
           ...cfg, customized:true,
           wide:cfg.wide.includes(id) ? cfg.wide.filter(item => item !== id) : [...cfg.wide, id],
-        }), { flipScale:true, focusPreserve:{cardId:id, preferAction:action}, announceText:"已调整卡片宽度" });
+        }), { flipScale:true, focusPreserve:{cardId:id, preferAction:action}, announceText:t('panel.resized') });
       } else if (action === "hide") {
         mutateWorkspace(
           (cfg) => setWorkspaceModuleHidden(cfg, id, true),
@@ -801,7 +801,7 @@ export function createHomeWidgets({
             flip: true,
             flipDuration: 280,
             autoPersist: false,
-            announceText: `已隐藏${WORKSPACE_MODULE_META[id]?.title || id}，可在上方栏恢复`,
+            announceText: t('panel.hidden',{title:WORKSPACE_MODULE_META[id]?.title||id}),
           },
         );
       }
