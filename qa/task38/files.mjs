@@ -166,7 +166,7 @@ try {
   await sql("UPDATE task14_metadata SET value='openpgp-v1' WHERE key='room_files'").run();
   await retained.download(host);
   await executeAccountErasure(db,storage,{id:'roomhost38'});
-  await retained.download(host,401);
+  assert.equal((await retained.download(host,403)).code, 'account_deleted');
   assert.equal((await sql("SELECT count(*) AS n FROM task38_files WHERE room_id=?1 AND state='purge'",host.id).first()).n,2);
   await runPrivacyRetentionCleanup({env},{includeLegacyShareSweep:false});
   assert.equal((await storage.list({prefix:'room-files/'})).objects.length,0);

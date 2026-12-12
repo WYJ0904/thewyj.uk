@@ -78,3 +78,19 @@ Web K 与 A 的 LICENSE 为 GPL v3，Android 仓库包含 GPL v2 文本，所查
 | 动效与性能 | [上传进度](attachments/progress.png)、[断网反馈](attachments/retry.png)、[采样记录](attachments/results.json)。菜单点击到 DOM 变化 6.6 ms，到下一次帧回调 7 ms。128 MiB 确认到加密提示 12.7 ms，加密、摘要及本机持久化合计约 2292 ms。续传到发布约 17.21 秒。请求下载至解密阶段约 3.97 秒，摘要、解密、验签与类型检查约 2.49 秒。CDP 每 120 ms 采样 JS 已用堆峰值约 18.0 MiB，外部 backing storage 约 138.1 MiB，两者不等同进程或系统峰值。未以 JS 堆证明手机内存上限。 |
 
 测量基于本机 Chrome 和本机隔离服务的一次运行。下一帧回调不代表物理显示，真实网络及用户设备的时延需独立测量。
+
+## 联合发布复核
+
+- [e8efc2b1 绑定与 API 回执](attachments/preview-e8efc2b1.json)。[独立 Preview](https://7f330f72.thewyj-task38-rooms.pages.dev) 34 次调用，密文 8,391,839 B。两次 Node 上传的第一个 8 MiB 请求超时，改用独立 HTTP 客户端传同规格密文，分片分别 31.565 和 2.545 秒，下载 40.174 秒。上传合并、服务器确认、重复发布、解密、权限及自然过期均实测。15:45 [定时任务后复查](attachments/preview-retention.json)，10 个合成房间含失败用例的 D1 记录与对应 R2 前缀都已清空。
+- 独立关停与账号清理在 Miniflare 实测。关停后下载与确认接口返回 503，同时原文字可收发。开启后原附件仍可下载。账号注销后，既有 Task12 合同使已删除账号返回 403 `account_deleted`。首次测试错误预期 401，复核 Task12 代码后改为断言该状态和错误码。完整对象与未完成分片均进入待删，留存后无对象。另跑 DS 账号注销回调与恢复测试，仅使用隔离接收端。
+- 预集成保留 #219、#221 的 PK、事件工作流、专用定时任务、迁移与 PWA 模块。正式顺序由各自合并提交和部署回执确认。0056 只依赖已上线的 0055 与更早的基础表，可在独立的 0057、0058 后应用。I08 非 CI 单测仍在旧侧栏图标数量上提前失败，基线和当前都是 16，旧断言要求 10。没有改这个与附件无关的断言。
+
+## Android 专项
+
+[本地候选元数据](attachments/candidate-60.json)。开工 Stable 1.3.45 / 58。并行线程合入 #216 后从正式 HTTPS 下载回读 48,505,564 字节，SHA-256 为 `5d2ce2cba7c09735bb0508fd8ff6591b65adea0922900575e8cf10a10b2caa5d`，与 1.3.46 / 59 一致。使用现有 Gradle 候选构建参数生成 1.3.47 / 60，原证书一致。检查 DEX 同时存在房间保护及保存通道。专用模拟器从正式 59 原地升级到 60，冷启动、UID 及首次安装时间均核对。没有将 60 上传或发布。
+
+文件收发使用回环 HTTPS 调试包、WebView 133、API 36 专用模拟器与 Chrome。与签名覆盖升级分开记录。[原生窗口与存储测试](attachments/android-instrumentation.txt)通过。Web → Android 的 800,000 B 文件经系统保存，逐字节比对一致。[系统双选](attachments/android-picker.png)后在预览中移除一项并发送，Android → Web 下载字节一致。受保护的[查看器截图](attachments/android-media.png)与[录屏](attachments/android-media.mp4)采样全黑。此前有系统弹窗阻塞、冷启动超时、点击系统预览进入打开方式和 Web 管理对话框未关闭的失败，重跑保留全部内容及截图断言。未在实体设备或 Samsung One UI 实测。
+
+[API 36 合并验收数据](attachments/android36.json)记录了原地升级、双向收发、受保护查看器、横屏和重新进入的结果。第一次[系统相册](attachments/android-photo-picker.png)打开时未找到可选择的合成图片，该步骤只证明能打开系统相册。普通文件多选和图片查看另有成功记录。
+
+在 e8efc2b1 上 [Core CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48947016146) 8 个适用作业通过。后续集成以实际候选为准。15:45 的[留存复查](attachments/preview-retention.json)核对十个合成房间前缀、D1 房间、成员、消息与文件，全部为零。

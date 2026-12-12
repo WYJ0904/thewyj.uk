@@ -1,0 +1,105 @@
+{
+  "api": 36,
+  "passes": [
+    "Official signed stable 59 to local signed 60 in-place upgrade",
+    "Dedicated AVD and debug packages",
+    "Native window, lifecycle, screenshot and IndexedDB instrumentation",
+    "Native login and authenticated WebView",
+    "Android tools route",
+    "Web owner and Android invite join",
+    "Encrypted offline catch-up with Web owner offline",
+    "System IME, offline Android queue, Web decrypt and D1 ciphertext",
+    "OS screenshot and recording before",
+    "OS screenshot and recording secure",
+    "Web to Android, multi-buffer SAF save, exact bytes",
+    "OS screenshot and recording media",
+    "Protected inline media viewer",
+    "System picker, Android to Web, same bytes",
+    "OS screenshot and recording unprotected",
+    "OS screenshot and recording left",
+    "Back, reopening and resumed protection",
+    "OS screenshot and recording landscape",
+    "Protected landscape room after rotation",
+    "Web owner closes room"
+  ],
+  "webView": "Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)",
+  "upgrade": [
+    {
+      "uid": "10216",
+      "first": "2026-12-12 07:41:51",
+      "code": "59",
+      "name": "1.3.46"
+    },
+    {
+      "uid": "10216",
+      "first": "2026-12-12 07:41:51",
+      "code": "60",
+      "name": "1.3.47"
+    }
+  ],
+  "nativeLogin": 200,
+  "beforeKeyboard": 683.2000122070312,
+  "keyboardObservationMs": 16972,
+  "withKeyboard": 408,
+  "before": {
+    "screenshot": {
+      "frames": 1,
+      "peak": 255
+    },
+    "recording": {
+      "frames": 3,
+      "peak": 255
+    }
+  },
+  "secure": {
+    "screenshot": {
+      "frames": 1,
+      "peak": 0
+    },
+    "recording": {
+      "frames": 13,
+      "peak": 0
+    }
+  },
+  "media": {
+    "screenshot": {
+      "frames": 1,
+      "peak": 0
+    },
+    "recording": {
+      "frames": 6,
+      "peak": 0
+    }
+  },
+  "unprotected": {
+    "screenshot": {
+      "frames": 1,
+      "peak": 255
+    },
+    "recording": {
+      "frames": 4,
+      "peak": 255
+    }
+  },
+  "left": {
+    "screenshot": {
+      "frames": 1,
+      "peak": 255
+    },
+    "recording": {
+      "frames": 25,
+      "peak": 255
+    }
+  },
+  "landscape": {
+    "screenshot": {
+      "frames": 1,
+      "peak": 0
+    },
+    "recording": {
+      "frames": 5,
+      "peak": 0
+    }
+  },
+  "clearedTestPackage": true
+}
