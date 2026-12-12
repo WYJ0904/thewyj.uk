@@ -1,0 +1,78 @@
+{
+  "origin": "https://d2edadad.thewyj-task38-rooms.pages.dev",
+  "commit": "b9f397fe318ffe323d908ddb0555153de5acfab4",
+  "assets": [
+    {
+      "path": "app.js",
+      "hash": "e1a5f78d374775239913bb544fce7a1229a9c79d9fc5708881a8e051cc6eeb4e"
+    },
+    {
+      "path": "tools.js",
+      "hash": "4bc3793569e29165212375a372dce8dacd831c4535e342f148ff387d1bfcce7c"
+    },
+    {
+      "path": "js/tools/room.js",
+      "hash": "8b3ce042fc98d6ef9163b808fcbf84f4ae643e53ba93111841b2f5cfb6ef17e7"
+    },
+    {
+      "path": "js/tools/room-client.js",
+      "hash": "6e3cffd1c0e5f8a5bf4a4cbf1ad73e55de43eeffd71ee82f7276ef98a541e1aa"
+    },
+    {
+      "path": "js/tools/room-store.js",
+      "hash": "f22031adcba10236d8ce17b1d2686736385709f2d062e62bb135a4ed7f7b5c4a"
+    },
+    {
+      "path": "js/tools/room-crypto.js",
+      "hash": "36a89f2411eddfabc4b91d78ec5c54e73d7b1e7b7138aaad0c7a8e4190f1f524"
+    },
+    {
+      "path": "js/tools/openpgp-6.3.3.js",
+      "hash": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7"
+    },
+    {
+      "path": "sw.js",
+      "hash": "c6997072b18822ced33a4eeb5ab83319fe3d4729cdc547159c5a99946f605b32"
+    }
+  ],
+  "calls": [
+    {
+      "op": "create",
+      "status": 201,
+      "duration": 578
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "duration": 1921
+    },
+    {
+      "op": "send",
+      "status": 200,
+      "duration": 359
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "duration": 368
+    },
+    {
+      "op": "sync",
+      "status": 410,
+      "code": "room_expired",
+      "duration": 1151
+    },
+    {
+      "op": "send",
+      "status": 410,
+      "code": "room_expired",
+      "duration": 334
+    }
+  ],
+  "expires": "2026-12-12T01:49:39Z",
+  "rowsAtRejection": 3,
+  "rowsAfterCron": 0,
+  "checked": "2026-12-12T02:00:19.471Z",
+  "result": "PASS",
+  "remainingFixtures": 0
+}

@@ -36,6 +36,7 @@
     { "family": "learning-sync-client", "storage": "localStorage", "source": "learning-sync.js", "fragment": "wyjLearningSyncClient:v1" },
     { "family": "offline-draft-store", "storage": "localStorage", "source": "js/core/storage.js", "fragment": "aerisOfflineDrafts:v1:" },
     { "family": "offline-outbox-durable", "storage": "indexedDB", "source": "js/core/storage.js", "fragment": "aeris-offline-outbox-v1" },
+    { "family": "temporary-encrypted-room", "storage": "indexedDB", "source": "js/tools/room-store.js", "fragment": "aeris-room-v1" },
     { "family": "offline-outbox-fallback", "storage": "localStorage", "source": "js/core/storage.js", "fragment": "aerisOfflineOutbox:v1:" },
     { "family": "clipboard-cache", "storage": "localStorage", "source": "js/clipboard/app.js", "fragment": "aerisCloudClipboardCache:v1:" }
   ]

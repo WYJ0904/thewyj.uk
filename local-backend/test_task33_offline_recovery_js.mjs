@@ -222,10 +222,13 @@ const mf = new Miniflare({
 
 try {
   const db = await mf.getD1Database("WYJ_DB");
+  let roomUpgrade;
   for (const name of (await readdir(path.join(ROOT, "cloudflare/migrations")))
     .filter((n) => /^\d{4}_.+\.sql$/.test(n))
     .sort()) {
-    await db.exec((await readFile(path.join(ROOT, "cloudflare/migrations", name), "utf8")).replace(/\r?\n/g, " "));
+    const sql = (await readFile(path.join(ROOT, "cloudflare/migrations", name), "utf8")).replace(/\r?\n/g, " ");
+    if (name.endsWith("_task38_encrypted_rooms.sql")) roomUpgrade = sql;
+    else await db.exec(sql);
   }
 
   const now = new Date().toISOString();
@@ -374,6 +377,16 @@ try {
   assert.equal(msg1.data.room.messages.length, 1);
   assert.equal(msg2.data.room.messages.length, 1);
   assert.equal(msg2.data.room.messages[0].id, msg1.data.room.messages[0].id);
+  const oldReceipt = await db.prepare("SELECT response_json FROM task33_idempotency_records WHERE scope='share_room_post' AND owner_key=?1")
+    .bind(roomCreate.data.room.id).first();
+  assert.deepEqual(JSON.parse(oldReceipt.response_json), { id: roomCreate.data.room.id });
+  assert.ok(roomUpgrade, "encrypted room migration required");
+  await db.exec(roomUpgrade);
+  const retiredRetry = await callApi(handleTask14Request, "/api/share/room/post", {
+    body: postBody, headers: { "X-Idempotency-Key": roomKey },
+  });
+  assert.equal(retiredRetry.status, 426);
+  assert.equal(retiredRetry.data.code, "room_upgrade_required");
 
   // C. Tools config save & recent idempotency
   const cfgKey = "t33-cfg-save-1";

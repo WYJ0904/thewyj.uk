@@ -1,0 +1,85 @@
+{
+  "baseline": "0e6ad204 Web shell, legacy route before the upgrade migration",
+  "candidate": "3e29ba8a Web and encrypted route with migration",
+  "environment": "local Chrome, isolated Miniflare D1, identical first-message fixture and desktop viewport",
+  "before": {
+    "openMs": 1047.6649999999972,
+    "first": {
+      "dom": 453.20000000018626,
+      "frame": 457.70000000018626
+    }
+  },
+  "after": {
+    "openMs": 1739.1032000000014,
+    "first": {
+      "dom": 4.900000000372529,
+      "frame": 8.400000000372529
+    },
+    "local": {
+      "dom": 4.599999999627471,
+      "frame": 8.299999999813735
+    },
+    "catchupMs": 523.8875999999982,
+    "offlineLocal": {
+      "dom": 3.8999999994412065,
+      "frame": 6.7000000001862645
+    },
+    "onlineWithLostAckMs": 4234.605100000001,
+    "webCrypto": [
+      {
+        "encryptMs": 0.7999999998137355,
+        "decryptMs": 0.900000000372529
+      },
+      {
+        "encryptMs": 0.7000000001862645,
+        "decryptMs": 0.5
+      },
+      {
+        "encryptMs": 0.7999999998137355,
+        "decryptMs": 0.5
+      },
+      {
+        "encryptMs": 0.7999999998137355,
+        "decryptMs": 1
+      },
+      {
+        "encryptMs": 0.7999999998137355,
+        "decryptMs": 0.5
+      },
+      {
+        "encryptMs": 0.6000000005587935,
+        "decryptMs": 0.599999999627471
+      },
+      {
+        "encryptMs": 0.599999999627471,
+        "decryptMs": 0.5
+      },
+      {
+        "encryptMs": 0.7000000001862645,
+        "decryptMs": 0.5
+      },
+      {
+        "encryptMs": 0.599999999627471,
+        "decryptMs": 0.7000000001862645
+      },
+      {
+        "encryptMs": 0.599999999627471,
+        "decryptMs": 0.6000000005587935
+      }
+    ]
+  },
+  "baselineSendServerMs": [
+    444
+  ],
+  "candidateSendServerMs": [
+    346,
+    350,
+    269,
+    261,
+    328,
+    343,
+    335
+  ],
+  "beforeErrors": [],
+  "afterErrors": []
+}

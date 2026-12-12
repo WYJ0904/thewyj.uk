@@ -1,4 +1,4 @@
-import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-study-planner40";
+import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-temporary-chat38-r3";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -10,7 +10,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261212-aeris-study-planner40";
+} from "./js/tools/catalog.js?release=20261212-aeris-temporary-chat38-r3";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -26,9 +26,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261212-aeris-study-planner40";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-study-planner40";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-study-planner40";
+} from "./js/tools/random.js?release=20261212-aeris-temporary-chat38-r3";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-temporary-chat38-r3";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-temporary-chat38-r3";
 import {
   csvString,
   decodeLocalText,
@@ -37,17 +37,18 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261212-aeris-study-planner40";
+} from "./js/tools/file.js?release=20261212-aeris-temporary-chat38-r3";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261212-aeris-study-planner40";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-study-planner40";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-study-planner40";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-study-planner40";
+} from "./js/tools/image.js?release=20261212-aeris-temporary-chat38-r3";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-temporary-chat38-r3";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-temporary-chat38-r3";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-temporary-chat38-r3";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-temporary-chat38-r3";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();
@@ -75,7 +76,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
   let currentTool = null;
   let viewRevision = 0;
   let currentDownload = null;
-  let activeRoomPoller = null;
+  let activeRoom = null;
   let activeUploadController = null;
   let activeRandomTimer = 0;
   let activeRandomInterval = 0;
@@ -85,8 +86,6 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
   const TEMP_FILE_MAX_BYTES = 20 * 1024 * 1024;
   const TEMP_VIDEO_MAX_BYTES = 30 * 1024 * 1024;
   const TEMP_VIDEO_EXTENSIONS = new Set(["mp4", "m4v", "mov", "webm"]);
-  const ROOM_POLL_BASE_MS = 4000;
-  const ROOM_POLL_MAX_MS = 30000;
   const TOOL_PREFERENCES_CACHE_VERSION = 1;
   const TOOL_PREFERENCES_TTL_MS = 30_000;
 
@@ -1583,7 +1582,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
   }
 
   function renderCurrentTool() {
-    stopRoomPolling();
+    disposeRoom();
     cancelActiveUpload(false);
     stopRandomAnimation();
     if (!currentTool) return;
@@ -1639,7 +1638,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
 
   function closeWorkbench(pushRoute = true) {
     viewRevision++;
-    stopRoomPolling();
+    disposeRoom();
     cancelActiveUpload(false);
     stopRandomAnimation();
     const closedToolId = currentTool?.id || lastOpenedToolId;
@@ -1724,7 +1723,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     stopRandomAnimation();
     byId("toolCatalog")?.setAttribute("aria-busy", "false");
     viewRevision++;
-    stopRoomPolling();
+    disposeRoom();
     cancelActiveUpload(false);
     window.WYJWorkflows?.hide?.({ cancel: true });
     byId("toolsPanel")?.classList.add("hidden");
@@ -1876,6 +1875,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     prefetchPreferences,
     show,
     hide,
+    backRoom: () => activeRoom?.back() ?? false,
     openTool,
     closeWorkbench,
     searchTools,
@@ -2778,208 +2778,15 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     bindConfigControls();
   }
 
-  function stopRoomPolling() {
-    const poller = activeRoomPoller;
-    if (!poller) return;
-    poller.active = false;
-    if (poller.timer) window.clearTimeout(poller.timer);
-    poller.controller?.abort();
-    activeRoomPoller = null;
-  }
-
-  function startRoomPolling({ id, password = "", onRoom, onStatus }) {
-    stopRoomPolling();
-    const poller = { active: true, timer: null, controller: null, failures: 0 };
-    activeRoomPoller = poller;
-    const schedule = (delay) => {
-      if (!poller.active) return;
-      poller.timer = window.setTimeout(tick, delay);
-    };
-    const tick = async () => {
-      if (!poller.active) return;
-      if (document.visibilityState === "hidden") {
-        schedule(ROOM_POLL_BASE_MS);
-        return;
-      }
-      const controller = new AbortController();
-      poller.controller = controller;
-      try {
-        const data = await bridge.publicApi("/api/share/room/read", { id, password }, { controller, timeoutMs: 12000 });
-        if (!poller.active) return;
-        poller.failures = 0;
-        onRoom(data.room);
-        onStatus?.("\u81ea\u52a8\u540c\u6b65\u4e2d", false);
-      } catch (error) {
-        if (!poller.active || error.name === "AbortError") return;
-        if (["room_not_found", "password_invalid", "share_password_invalid"].includes(error.code)) {
-          onStatus?.(error.message, true);
-          stopRoomPolling();
-          return;
-        }
-        poller.failures += 1;
-        const delay = Math.min(ROOM_POLL_MAX_MS, ROOM_POLL_BASE_MS * (2 ** Math.min(3, poller.failures)));
-        onStatus?.(`\u8fde\u63a5\u4e2d\u65ad\uff0c${Math.ceil(delay / 1000)} \u79d2\u540e\u91cd\u8bd5`, true);
-      } finally {
-        if (poller.controller === controller) poller.controller = null;
-      }
-      if (!poller.active) return;
-      const delay = poller.failures
-        ? Math.min(ROOM_POLL_MAX_MS, ROOM_POLL_BASE_MS * (2 ** Math.min(3, poller.failures)))
-        : ROOM_POLL_BASE_MS;
-      schedule(delay);
-    };
-    onStatus?.("\u81ea\u52a8\u540c\u6b65\u5df2\u5f00\u542f", false);
-    schedule(ROOM_POLL_BASE_MS);
-    return poller;
-  }
-
-  function uniqueRoomMessages(room) {
-    const messages = Array.isArray(room?.messages) ? room.messages : [];
-    const unique = new Map();
-    messages.forEach((message, index) => {
-      const key = String(message.id || `legacy-${message.created_at}-${index}`);
-      if (!unique.has(key)) unique.set(key, { ...message, id: key, _index: index });
-    });
-    return [...unique.values()].sort((left, right) => {
-      const timeOrder = String(left.created_at || "").localeCompare(String(right.created_at || ""));
-      return timeOrder || left._index - right._index;
-    });
-  }
-
-  function renderRoomMessages(room) {
-    const target = byId("roomMessages");
-    if (!target) return;
-    const messages = uniqueRoomMessages(room);
-    const signature = messages.map((message) => message.id).join("|");
-    if (target.dataset.signature === signature) return;
-    const followBottom = !target.childElementCount || target.scrollTop + target.clientHeight >= target.scrollHeight - 32;
-    target.dataset.signature = signature;
-    target.innerHTML = "";
-    messages.forEach((message) => {
-      const article = document.createElement("article");
-      article.dataset.messageId = message.id;
-      const strong = document.createElement("strong");
-      strong.textContent = message.author;
-      const time = document.createElement("time");
-      time.textContent = bridge.formatDate(message.created_at);
-      const paragraph = document.createElement("p");
-      paragraph.textContent = message.message;
-      article.append(strong, time, paragraph);
-      target.appendChild(article);
-    });
-    if (!messages.length) {
-      const empty = document.createElement("p");
-      empty.className = "room-empty";
-      empty.textContent = "\u623f\u95f4\u6682\u65e0\u7559\u8a00";
-      target.appendChild(empty);
-    }
-    if (followBottom) target.scrollTop = target.scrollHeight;
+  function disposeRoom() {
+    activeRoom?.dispose();
+    activeRoom = null;
   }
 
   function renderTemporaryRoom(tool) {
-    byId("toolWorkbenchBody").innerHTML = `<div class="tool-form temporary-tool-form" data-workspace-kind="temporary-room">
-      <div class="temporary-split-grid">
-        <div class="temporary-card temporary-room-setup">
-          <div class="tool-pane-head"><span>创建或进入私密房间</span><small>自动轮询同步</small></div>
-          <div class="temp-room-setup-fields">${temporaryCommonFields(60)}<div class="tool-options temp-room-limit-row"><label><span>\u6700\u5927\u6d88\u606f\u6570</span><input id="roomMaxMessages" data-config="maxMessages" type="number" min="1" max="200" value="50" /></label></div></div>
-          <div class="tool-command-row"><button class="primary" id="createTempBtn" type="button">\u521b\u5efa\u79c1\u5bc6\u623f\u95f4</button></div>
-          <div class="temporary-result" id="temporaryResult"><span class="temporary-result-empty">创建后可复制房间链接或直接自动进入</span></div>
-          <div class="temp-room-section-rule"><span>加入已有房间</span></div>
-          <div class="tool-options"><label><span>\u623f\u95f4 ID</span><input id="roomId" autocomplete="off" /></label><label><span>\u623f\u95f4\u5bc6\u7801</span><input id="roomPassword" type="password" autocomplete="off" /></label></div>
-          <div class="tool-command-row"><button class="button-secondary" id="openRoomBtn" type="button">\u6253\u5f00\u5e76\u81ea\u52a8\u540c\u6b65</button></div>
-        </div>
-        <div class="temporary-card temporary-room-chat">
-          <div class="tool-pane-head"><span>房间留言流</span><small>实时更新</small></div>
-          <p class="room-sync-status" id="roomSyncStatus" aria-live="polite">\u5c1a\u672a\u6253\u5f00\u623f\u95f4</p>
-          <div class="room-messages" id="roomMessages"></div>
-          <div class="tool-options"><label><span>\u663e\u793a\u540d\u79f0</span><input id="roomAuthor" maxlength="30" value="\u8bbf\u5ba2" /></label><label class="tool-wide"><span>\u7559\u8a00</span><textarea id="roomMessage" maxlength="4000"></textarea></label></div>
-          <div class="tool-command-row"><button class="primary" id="postRoomBtn" type="button">\u53d1\u9001\u7559\u8a00</button><button class="button-secondary" id="clearRoomBtn" type="button">\u6e05\u7a7a\u6211\u7684\u623f\u95f4</button></div>
-        </div>
-      </div>
-      ${renderConfigControls(tool.id)}
-    </div>`;
-    const status = (message, error = false) => {
-      const target = byId("roomSyncStatus");
-      if (!target) return;
-      target.textContent = message;
-      target.classList.toggle("error", error);
-    };
-    const roomCredentials = () => ({ id: byId("roomId").value.trim(), password: byId("roomPassword").value });
-    const readRoom = async () => {
-      const credentials = roomCredentials();
-      if (!credentials.id) throw new Error("\u8bf7\u8f93\u5165\u623f\u95f4 ID");
-      return bridge.publicApi("/api/share/room/read", credentials, { timeoutMs: 12000 });
-    };
-    const openRoom = async () => {
-      stopRoomPolling();
-      status("\u6b63\u5728\u6253\u5f00\u623f\u95f4\u2026");
-      const data = await readRoom();
-      renderRoomMessages(data.room);
-      const credentials = roomCredentials();
-      startRoomPolling({ id: credentials.id, password: credentials.password, onRoom: renderRoomMessages, onStatus: status });
-      setMessage("\u623f\u95f4\u5df2\u6253\u5f00\uff0c\u7559\u8a00\u4f1a\u81ea\u52a8\u540c\u6b65");
-      return data;
-    };
-    byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "创建中…", async () => {
-      try {
-        const data = await bridge.api("/api/temporary/room", { password: byId("tempPassword").value, minutes: byId("tempMinutes").value, max_messages: byId("roomMaxMessages").value });
-        byId("roomId").value = data.room.id;
-        byId("roomPassword").value = byId("tempPassword").value;
-        const url = shareUrl("room", data.room.id);
-        renderTemporaryResult(byId("temporaryResult"), "\u623f\u95f4\u94fe\u63a5", url, url);
-        await openRoom();
-        setMessage(`\u623f\u95f4\u5df2\u521b\u5efa\uff0c\u6709\u6548\u81f3 ${bridge.formatDate(data.room.expires_at)}`);
-      } catch (error) { status(error.message, true); setMessage(error.message, true); }
-    }));
-    byId("openRoomBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "连接中…", () => openRoom().catch((error) => { status(error.message, true); setMessage(error.message, true); })));
-    const roomDraftKey = () => `room:workbench:${byId("roomId")?.value.trim() || "default"}`;
-    const roomAttempt = createStableAttemptTracker();
-    const saveRoomDraft = () => {
-      const msg = byId("roomMessage")?.value || "";
-      const author = byId("roomAuthor")?.value || "";
-      if (!msg.trim()) { clearToolDraft(roomDraftKey()); return; }
-      saveToolDraft(roomDraftKey(), "temporary_room", { author, message: msg }, "留言房间草稿", { ttlMs: 24 * 60 * 60 * 1000 });
-    };
-    const restoreRoomDraft = () => {
-      const saved = readToolDraft(roomDraftKey())?.data;
-      if (saved) {
-        if (typeof saved.author === "string" && saved.author) byId("roomAuthor").value = saved.author;
-        if (typeof saved.message === "string") byId("roomMessage").value = saved.message;
-      }
-    };
-    restoreRoomDraft();
-    byId("roomId")?.addEventListener("change", () => { roomAttempt.reset(); restoreRoomDraft(); });
-    byId("roomAuthor")?.addEventListener("input", () => { roomAttempt.reset(); saveRoomDraft(); });
-    byId("roomMessage")?.addEventListener("input", () => { roomAttempt.reset(); saveRoomDraft(); });
-    byId("postRoomBtn").addEventListener("click", async (event) => {
-      const button = event.currentTarget;
-      const messageField = byId("roomMessage");
-      const message = messageField.value.trim();
-      if (!message) { setMessage("\u8bf7\u8f93\u5165\u7559\u8a00", true); messageField.focus(); return; }
-      button.disabled = true;
-      try {
-        const credentials = roomCredentials();
-        if (!credentials.id) throw new Error("\u8bf7\u5148\u6253\u5f00\u623f\u95f4");
-        const data = await bridge.publicApi("/api/share/room/post", { ...credentials, author: byId("roomAuthor").value, message }, { headers: { "X-Idempotency-Key": roomAttempt.current() } });
-        roomAttempt.reset();
-        clearToolDraft(roomDraftKey());
-        messageField.value = "";
-        renderRoomMessages(data.room);
-        status("\u81ea\u52a8\u540c\u6b65\u4e2d");
-        setMessage("\u7559\u8a00\u5df2\u53d1\u9001");
-      } catch (error) { saveRoomDraft(); status(error.message, true); setMessage(`\u53d1\u9001\u5931\u8d25\uff1a${error.message}\uff0c\u8349\u7a3f\u5df2\u4fdd\u7559`, true); }
-      finally { button.disabled = false; }
-    });
-    byId("clearRoomBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "清空中…", async () => {
-      try {
-        const id = roomCredentials().id;
-        if (!id) throw new Error("\u8bf7\u5148\u6253\u5f00\u623f\u95f4");
-        await bridge.api("/api/temporary/room/clear", { id });
-        const data = await readRoom();
-        renderRoomMessages(data.room);
-        setMessage("\u623f\u95f4\u5df2\u6e05\u7a7a");
-      } catch (error) { setMessage(error.message, true); }
-    }));
+    const body = byId("toolWorkbenchBody");
+    body.innerHTML = '<div id="roomWorkspace" data-workspace-kind="temporary-room"></div>' + renderConfigControls(tool.id);
+    activeRoom = mountTemporaryRoom({ root: byId("roomWorkspace"), bridge, showQrCode });
     bindConfigControls();
   }
 
@@ -2990,18 +2797,8 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     else renderTemporaryRoom(tool);
   }
 
-  function renderShareRoomMessages(room) {
-    const output = byId("shareViewerOutput");
-    const messages = uniqueRoomMessages(room);
-    const signature = messages.map((message) => message.id).join("|");
-    if (output.dataset.signature === signature) return;
-    output.dataset.signature = signature;
-    output.textContent = messages.map((item) => `${item.author} \u00b7 ${bridge.formatDate(item.created_at)}\n${item.message}`).join("\n\n") || "\u623f\u95f4\u6682\u65e0\u7559\u8a00";
-    output.classList.remove("hidden");
-  }
-
   function showShareViewer(path) {
-    stopRoomPolling();
+    disposeRoom();
     cancelActiveUpload(false);
     const match = path.match(/^\/share\/(text|file|clipboard|qr|room)\/([^/?#]+)/);
     if (!match) return false;
@@ -3009,7 +2806,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     const id = decodeURIComponent(rawId);
     const titleMap = { text: "\u4e34\u65f6\u6587\u672c", file: "\u4e34\u65f6\u6587\u4ef6", clipboard: "\u4e34\u65f6\u526a\u8d34\u677f", qr: "\u4e34\u65f6\u4e8c\u7ef4\u7801", room: "\u4e34\u65f6\u7559\u8a00\u623f\u95f4" };
     byId("shareViewerTitle").textContent = titleMap[type];
-    byId("shareViewerMeta").textContent = type === "room" ? "\u6253\u5f00\u540e\u4f1a\u81ea\u52a8\u540c\u6b65\u65b0\u7559\u8a00\u3002" : "\u5185\u5bb9\u53ef\u80fd\u5728\u8bfb\u53d6\u540e\u7acb\u5373\u9500\u6bc1\uff0c\u8bf7\u786e\u8ba4\u540e\u518d\u6253\u5f00\u3002";
+    byId("shareViewerMeta").textContent = type === "room" ? "" : "内容可能在读取后立即销毁，请确认后再打开。";
     const output = byId("shareViewerOutput");
     output.classList.add("hidden");
     output.textContent = "";
@@ -3021,17 +2818,17 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       else delete target.dataset.tone;
     };
     setShareViewerMessage("");
-    byId("sharePasswordField").classList.toggle("hidden", type === "clipboard");
-    byId("shareViewerExtra").innerHTML = type === "room" ? '<label class="field-label"><span>\u663e\u793a\u540d\u79f0</span><input id="shareRoomAuthor" maxlength="30" value="\u8bbf\u5ba2" /></label><label class="field-label"><span>\u7559\u8a00</span><textarea id="shareRoomMessage" maxlength="4000"></textarea></label><div class="action-row compact"><button id="shareRoomSendBtn" type="button">\u53d1\u9001\u7559\u8a00</button><span class="room-sync-status" id="shareRoomSyncStatus" aria-live="polite">\u5c1a\u672a\u6253\u5f00\u623f\u95f4</span></div>' : "";
+    byId("sharePasswordField").classList.toggle("hidden", type === "clipboard" || type === "room");
+    byId("shareViewerExtra").replaceChildren();
     byId("shareViewer").classList.remove("hidden");
     byId("shareViewer").setAttribute("aria-hidden", "false");
-    byId("openShareBtn").textContent = type === "room" ? "\u6253\u5f00\u5e76\u81ea\u52a8\u540c\u6b65" : "\u6253\u5f00";
-    const roomStatus = (message, error = false) => {
-      const target = byId("shareRoomSyncStatus");
-      if (!target) return;
-      target.textContent = message;
-      target.classList.toggle("error", error);
-    };
+    byId("openShareBtn").hidden = type === "room";
+    if (type === "room") {
+      byId("openShareBtn").onclick = null;
+      activeRoom = mountTemporaryRoom({ root: byId("shareViewerExtra"), bridge, showQrCode, shareId: id });
+      return true;
+    }
+    byId("openShareBtn").textContent = "打开";
     byId("openShareBtn").onclick = async () => {
       setShareViewerMessage("\u6b63\u5728\u6253\u5f00\u2026", "info");
       try {
@@ -3054,13 +2851,6 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           link.remove();
           const fileName = data.download.file.file_name;
           output.textContent = `\u6587\u4ef6 ${fileName} \u5df2\u5f00\u59cb\u4e0b\u8f7d`;
-        } else if (type === "room") {
-          const password = byId("sharePasswordInput").value;
-          const data = await bridge.publicApi("/api/share/room/read", { id, password }, { timeoutMs: 12000 });
-          renderShareRoomMessages(data.room);
-          startRoomPolling({ id, password, onRoom: renderShareRoomMessages, onStatus: roomStatus });
-          setShareViewerMessage("\u623f\u95f4\u5df2\u6253\u5f00\uff0c\u6b63\u5728\u81ea\u52a8\u540c\u6b65", "success");
-          return;
         } else {
           const data = await bridge.publicApi("/api/share/text/read", { id, password: byId("sharePasswordInput").value });
           output.textContent = data.share.content;
@@ -3075,46 +2865,9 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         output.classList.remove("hidden");
         setShareViewerMessage("\u6253\u5f00\u6210\u529f", "success");
       } catch (error) {
-        roomStatus(error.message, true);
         setShareViewerMessage(error.message, "error");
       }
     };
-    if (type === "room") {
-      const shareRoomDraftId = `room:share:${id}`;
-      const shareAttempt = createStableAttemptTracker();
-      const saveShareRoomDraft = () => {
-        const msg = byId("shareRoomMessage")?.value || "";
-        const author = byId("shareRoomAuthor")?.value || "";
-        if (!msg.trim()) { clearToolDraft(shareRoomDraftId); return; }
-        saveToolDraft(shareRoomDraftId, "temporary_room", { author, message: msg }, "分享留言草稿", { ttlMs: 24 * 60 * 60 * 1000 });
-      };
-      const savedShareDraft = readToolDraft(shareRoomDraftId)?.data;
-      if (savedShareDraft) {
-        if (typeof savedShareDraft.author === "string" && savedShareDraft.author) byId("shareRoomAuthor").value = savedShareDraft.author;
-        if (typeof savedShareDraft.message === "string") byId("shareRoomMessage").value = savedShareDraft.message;
-        setShareViewerMessage("已恢复未发送的本机留言草稿", "info");
-      }
-      byId("shareRoomAuthor")?.addEventListener("input", () => { shareAttempt.reset(); saveShareRoomDraft(); });
-      byId("shareRoomMessage")?.addEventListener("input", () => { shareAttempt.reset(); saveShareRoomDraft(); });
-      byId("shareRoomSendBtn").onclick = async (event) => {
-        const button = event.currentTarget;
-        const field = byId("shareRoomMessage");
-        const message = field.value.trim();
-        if (!message) { setShareViewerMessage("\u8bf7\u8f93\u5165\u7559\u8a00", "error"); field.focus(); return; }
-        button.disabled = true;
-        try {
-          const data = await bridge.publicApi("/api/share/room/post", { id, password: byId("sharePasswordInput").value, author: byId("shareRoomAuthor").value, message }, { headers: { "X-Idempotency-Key": shareAttempt.current() } });
-          shareAttempt.reset();
-          clearToolDraft(shareRoomDraftId);
-          field.value = "";
-          renderShareRoomMessages(data.room);
-          setShareViewerMessage("\u7559\u8a00\u5df2\u53d1\u9001", "success");
-        } catch (error) {
-          saveShareRoomDraft();
-          setShareViewerMessage(`\u53d1\u9001\u5931\u8d25\uff1a${error.message}\uff0c\u8349\u7a3f\u5df2\u4fdd\u7559`, "error");
-        } finally { button.disabled = false; }
-      };
-    }
     return true;
   }
 
@@ -3124,7 +2877,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       void loadPreferences({ force: true }).then(() => {
         if (currentTool) {
           updateWorkbenchActions();
-          renderCurrentTool();
+          if (!activeRoom) renderCurrentTool();
         }
       }).catch(() => {});
     }

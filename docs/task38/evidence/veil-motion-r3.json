@@ -1,0 +1,134 @@
+[
+  {
+    "old": true,
+    "mode": "normal",
+    "probe": {
+      "ms": [
+        "0s",
+        "0s",
+        "0s",
+        "0s, 0s"
+      ],
+      "properties": [
+        "all",
+        "all",
+        "all",
+        "outline, box-shadow"
+      ],
+      "revealFailures": 0,
+      "maskFailures": 0,
+      "animations": []
+    }
+  },
+  {
+    "old": true,
+    "mode": "reduce",
+    "probe": {
+      "ms": [
+        "1e-06s",
+        "1e-06s",
+        "1e-06s",
+        "1e-06s"
+      ],
+      "properties": [
+        "all",
+        "all",
+        "all",
+        "outline, box-shadow"
+      ],
+      "revealFailures": 0,
+      "maskFailures": 0,
+      "animations": []
+    }
+  },
+  {
+    "old": true,
+    "mode": "android",
+    "probe": {
+      "ms": [
+        "0.001s",
+        "0.001s",
+        "0.001s",
+        "0.001s"
+      ],
+      "properties": [
+        "all",
+        "all",
+        "all",
+        "outline, box-shadow"
+      ],
+      "revealFailures": 20,
+      "maskFailures": 20,
+      "animations": [
+        "visibility",
+        "visibility",
+        "visibility",
+        "visibility",
+        "visibility"
+      ]
+    }
+  },
+  {
+    "old": false,
+    "mode": "normal",
+    "probe": {
+      "ms": [
+        "0s",
+        "0s",
+        "0s",
+        "0s, 0s"
+      ],
+      "properties": [
+        "all",
+        "all",
+        "all",
+        "outline, box-shadow"
+      ],
+      "revealFailures": 0,
+      "maskFailures": 0,
+      "animations": []
+    }
+  },
+  {
+    "old": false,
+    "mode": "reduce",
+    "probe": {
+      "ms": [
+        "1e-06s",
+        "1e-06s",
+        "1e-06s",
+        "1e-06s"
+      ],
+      "properties": [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "revealFailures": 0,
+      "maskFailures": 0,
+      "animations": []
+    }
+  },
+  {
+    "old": false,
+    "mode": "android",
+    "probe": {
+      "ms": [
+        "0.001s",
+        "0.001s",
+        "0.001s",
+        "0.001s"
+      ],
+      "properties": [
+        "none",
+        "none",
+        "none",
+        "none"
+      ],
+      "revealFailures": 0,
+      "maskFailures": 0,
+      "animations": []
+    }
+  }
+]

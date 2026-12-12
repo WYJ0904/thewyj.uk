@@ -1,0 +1,11 @@
+{
+  "tailRunning": true,
+  "statuses": [
+    400,
+    404
+  ],
+  "probeInTail": false,
+  "sampleInTail": false,
+  "observedSend": true,
+  "observedSync": true
+}

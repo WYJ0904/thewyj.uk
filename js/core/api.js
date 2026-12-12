@@ -4,8 +4,8 @@ import {
   BACKEND_NETWORK_MESSAGE,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
-} from "./config.js?release=20261212-aeris-study-planner40";
-import { accountSessionHeaders } from "./session.js?release=20261212-aeris-study-planner40";
+} from "./config.js?release=20261212-aeris-temporary-chat38-r3";
+import { accountSessionHeaders } from "./session.js?release=20261212-aeris-temporary-chat38-r3";
 
 export const CANONICAL_SESSION_ERROR_CODES = new Set([
   "authentication_required",
