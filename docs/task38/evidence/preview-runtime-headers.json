@@ -1,0 +1,28 @@
+{
+  "preview": {
+    "status": 200,
+    "origin": "https://286c8168.thewyj-task38-rooms.pages.dev",
+    "headers": {
+      "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      "x-frame-options": "DENY",
+      "x-content-type-options": "nosniff"
+    },
+    "externalScriptOrigins": [],
+    "shellDigest": "9f0b97aa0a2cab68233b693fe5ac552a66cd508f80dd56dd140a46159ebaf9c4"
+  },
+  "productionBaseline": {
+    "status": 200,
+    "origin": "https://thewyj.uk",
+    "headers": {
+      "content-security-policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+      "referrer-policy": "no-referrer",
+      "permissions-policy": "camera=(), microphone=(), geolocation=()",
+      "x-frame-options": "DENY",
+      "x-content-type-options": "nosniff"
+    },
+    "externalScriptOrigins": [],
+    "shellDigest": "92e0c580738c852a34526586851206327a8a28483b3e158b355a23d248f98d18"
+  }
+}

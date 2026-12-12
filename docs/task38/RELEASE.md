@@ -21,6 +21,12 @@ Task40 随 #214 合并至 `642aad24ef367bccc5157bbcb80212884140bcda`，Cloudflar
 
 候选 `38e2ef62` 的 [Core CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48923457555) 已重新通过文件回归。随后 P1 作业中的 P5 浏览器检查仍以 Task40 的 84 个文本指纹为基数。Task38 新增五项，现精确检查总计 89 个，保留原层的逐项校验和房间两种动效模式的布局断言。
 
+Web 发布候选 `f4b170f3` 与 r2 Preview 的 Web、Worker 及 Android 运行源码一致。其合成回滚包按 98 个资源和 89 个文本指纹核对，安装与回滚测试 26/26。实际回滚只切换展示层，仍使用需要设备授权的房间协议。该轮 [Web 候选 Core CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48925289310) 和 [Android 元数据 CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48925740201) 在最后的更新日志浏览器用例失败。用例要求 Task40 排在第一条，现已明确检查 Task38 标题、构建号、发布日期与版本，并验证 Task40 和原来 19 条历史均可见。
+
+Android 独立 [Stable 草稿 #216](https://github.com/WYJ0904/thewyj.uk/pull/216) 使用 `1.3.46 / 59` 候选，APK 大小 48,505,564 字节，SHA-256 为 `5d2ce2cba7c09735bb0508fd8ff6591b65adea0922900575e8cf10a10b2caa5d`，原签名证书与发布元数据 46 项核对通过。专用 API 36 模拟器实际以正式 `1.3.45 / 58` 覆盖升级，确认前后冷启动、UID 与首次安装时间。镜像内测试安装已移除。[覆盖升级回执](evidence/android-signed-upgrade.json) · [Stable 候选 CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48925740201)。
+
+r2 Preview 与生产旧版分享入口还实测了 CSP、Referrer-Policy 和外部脚本数量，两套入口均限制脚本同源且未引用外部脚本。[响应头回执](evidence/preview-runtime-headers.json)
+
 ## 测量口径
 
 早期本机 Chromium 样本中，启动创建请求至对话框显示约 1780 ms。点击发送至局部消息呈现约 7–10 ms，下一帧约 11–22 ms。服务处理分别约 262–439 ms，与本机反馈分开。B 恢复网络至解密并显示落在 542 ms 的单次采样。Hosted 合成测试正常发送的 HTTP 请求约 354–365 ms。以上数据不推断生产耗时分布。
