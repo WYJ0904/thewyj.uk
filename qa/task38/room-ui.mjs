@@ -182,7 +182,13 @@ try {
   await guest.evaluate(() => dispatchEvent(new PageTransitionEvent("pagehide")));
   assert.equal(await guest.locator("#roomMessages").evaluate(e => getComputedStyle(e).visibility), "hidden");
   await guest.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow")));
-  assert(await guest.locator("#roomMessages").isVisible());
+  const restored = await guest.evaluate(() => ({
+    hidden: document.hidden, open: document.getElementById("roomChat").open,
+    mask: document.getElementById("roomChat").hasAttribute("data-room-masked"),
+    visibility: getComputedStyle(document.getElementById("roomMessages")).visibility,
+  }));
+  assert.deepEqual(restored, { hidden: false, open: true, mask: false, visibility: "visible" });
+  await visible(guest, "roomMessages");
   checked("protection broadcast, honest browser capability and synthetic pagehide veil");
 
   await guest.tap("#roomInfoBtn");
