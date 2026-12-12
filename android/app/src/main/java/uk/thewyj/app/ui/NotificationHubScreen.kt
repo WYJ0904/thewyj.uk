@@ -111,7 +111,8 @@ fun NotificationHubScreen(
         return
     }
     val context = LocalContext.current
-    val state = remember(account.id) { NotificationHubState(context, account.id) }
+    val resources = androidx.compose.runtime.rememberUpdatedState(androidx.compose.ui.platform.LocalResources.current)
+    val state = remember(account.id) { NotificationHubState(context, account.id, resources = { resources.value }) }
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val haptic = remember(view) { ThewyjHapticPolicy() }

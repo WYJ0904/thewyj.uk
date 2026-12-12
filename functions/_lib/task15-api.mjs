@@ -287,7 +287,10 @@ export async function handleTask15Request(context) {
     return await execute(context, url.pathname, account, flags, authenticated);
   } catch (error) {
     if (error instanceof Task15Error) {
-      return apiError(error.code, error.message, error.status, requestId(context), { retryable: error.retryable });
+      return apiError(error.code, error.message, error.status, requestId(context), {
+        retryable: error.retryable,
+        details: error.messageParams && { message_params: error.messageParams },
+      });
     }
     console.error(JSON.stringify({
       event: "task15_cloud_error",

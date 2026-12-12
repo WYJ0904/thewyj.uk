@@ -1,5 +1,6 @@
 package uk.thewyj.app.ui
 
+import uk.thewyj.app.R
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -36,6 +37,7 @@ class NotificationHubState(
     val accountId: String,
     deleteWriter: (suspend (List<String>) -> Int)? = null,
     pinWriter: (suspend (String, Boolean) -> Boolean)? = null,
+    private val resources: () -> android.content.res.Resources = { context.applicationContext.resources },
     historyReader: (suspend (NotificationQuery) -> List<NotificationHistoryItem>)? = null,
 ) {
     private val appContext = context.applicationContext
@@ -155,7 +157,7 @@ class NotificationHubState(
             // Superseding a read must not cancel its caller's completed pin/delete action.
             if (!currentCoroutineContext().isActive) throw cancelled
         } catch (failure: Throwable) {
-            if (generation == historyGeneration.get()) error = failure.message ?: "读取通知历史失败"
+            if (generation == historyGeneration.get()) error = failure.message ?: resources().getString(R.string.hub_read_error)
         } finally {
             if (generation == historyGeneration.get()) {
                 loading = false
@@ -302,7 +304,7 @@ class NotificationHubState(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Throwable) {
-            if (generation == historyGeneration.get()) error = failure.message ?: "读取通知历史失败"
+            if (generation == historyGeneration.get()) error = failure.message ?: resources().getString(R.string.hub_read_error)
         } finally { loadingMore = false }
     }
 
@@ -353,7 +355,7 @@ class NotificationHubState(
                     ids.forEach { pendingActions.remove("delete:$it") }
                     refresh() // A different query owns the list; never restore old-query rows.
                 }
-                actionMessage = "删除失败，已恢复通知，请稍后重试。"
+                actionMessage = resources().getString(R.string.hub_delete_error)
                 0
             } finally { ids.forEach { pendingActions.remove("delete:$it") } }
         }.also {
@@ -382,7 +384,7 @@ class NotificationHubState(
                 next
             } catch (failure: Exception) {
                 patch(item.pinned); pinnedCount = (pinnedCount - delta).coerceAtLeast(0)
-                actionMessage = "收藏失败，已恢复原状态，请稍后重试。"
+                actionMessage = resources().getString(R.string.hub_favorite_error)
                 item.pinned
             } finally { pendingActions.remove(key) }
         }

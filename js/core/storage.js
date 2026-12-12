@@ -1,3 +1,7 @@
+import { translate } from './locale.js?release=20261212-aeris-task45-local';
+import { messages } from './messages.js?release=20261212-aeris-task45-local';
+const t = (id, params) => translate(messages, id, params);
+
 let writeFailed = false;
 let lastWriteFailure = null;
 const storageFacades = new Map();
@@ -462,14 +466,14 @@ export function createOfflineOutbox({
   async function enqueue({ ownerId, kind, payload = {}, label = "", refKey = "", dependsOn = "", opId = "" }) {
     const cleanOwner = String(ownerId || "").trim();
     const spec = ALLOWED_OUTBOX_KINDS[kind];
-    if (!cleanOwner) throw new Error("未登录账户不能加入待提交队列");
-    if (!spec) throw new Error(`不支持的离线队列操作类型：${kind}`);
+    if (!cleanOwner) throw new Error(t('feedbackUI.noOwner'));
+    if (!spec) throw new Error(t('feedbackUI.kind',{a:kind}));
     const sanitizedPayload = sanitizeOfflineData(payload) || {};
     return await withLock(cleanOwner, async () => {
       const existingRows = await listRaw(cleanOwner);
       const activeCount = existingRows.filter((r) => r.state !== "synced").length;
       if (activeCount >= MAX_OUTBOX_ITEMS_PER_OWNER) {
-        throw new Error("待提交操作已达上限，请联网同步或清理失败项后再试");
+        throw new Error(t('feedbackUI.full'));
       }
       const cleanRef = String(refKey || "").trim().slice(0, 120);
       // Coalesce recent tool usage or duplicate favorite updates while queued.
@@ -651,7 +655,7 @@ export function createOfflineOutbox({
             if (dep.state === "failed") {
               row.state = "failed";
               row.last_error_code = "dependency_failed";
-              row.last_error_message = "前置操作未完成，请先处理或重试前置项";
+              row.last_error_message = t('feedbackUI.dependency');
               row.updated_at = Date.now();
               await putRow(row);
               failed += 1;
@@ -669,7 +673,7 @@ export function createOfflineOutbox({
         if (!spec) {
           row.state = "failed";
           row.last_error_code = "unsupported_kind";
-          row.last_error_message = "不支持的同步操作类型";
+          row.last_error_message = t('feedbackUI.unsupported');
           row.updated_at = Date.now();
           await putRow(row);
           failed += 1;
@@ -718,7 +722,7 @@ export function createOfflineOutbox({
           }
           if (kind === "business_rejected" || kind === "entitlement_denied") {
             row.state = "failed";
-            row.last_error_message = String(error?.message || "操作被服务端拒绝，请核对后重试").slice(0, 160);
+            row.last_error_message = String(error?.message || t('feedbackUI.denied')).slice(0, 160);
             await putRow(row);
             failed += 1;
             notify(cleanOwner);
@@ -727,7 +731,7 @@ export function createOfflineOutbox({
           row.attempts = Number(row.attempts || 0) + 1;
           if (row.attempts >= MAX_AUTO_RETRY_ATTEMPTS) {
             row.state = "failed";
-            row.last_error_message = String(error?.message || "多次重试仍未连接成功，请联网后手动重试").slice(0, 160);
+            row.last_error_message = String(error?.message || t('feedbackUI.manual')).slice(0, 160);
             await putRow(row);
             failed += 1;
             notify(cleanOwner);
@@ -736,7 +740,7 @@ export function createOfflineOutbox({
             const baseDelay = Math.min(120_000, 1500 * (2 ** Math.min(row.attempts - 1, 6)));
             const jitter = Math.floor(Math.random() * 400);
             row.next_retry_at = Date.now() + baseDelay + jitter;
-            row.last_error_message = String(error?.message || "等待网络恢复后重试").slice(0, 160);
+            row.last_error_message = String(error?.message || t('feedbackUI.later')).slice(0, 160);
             await putRow(row);
             deferred += 1;
             notify(cleanOwner);

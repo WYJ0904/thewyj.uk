@@ -1,5 +1,6 @@
 package uk.thewyj.app.task21.payment
 
+import uk.thewyj.app.R
 import android.content.Context
 import kotlinx.coroutines.runBlocking
 import uk.thewyj.app.core.auth.SecureCredentialStore
@@ -39,6 +40,7 @@ class PaymentVerificationCenter(
     hintedArchive: RoomNotificationStore? = null,
     private val hintedQueuedRequests: (() -> List<QueuedNotificationRequest>)? = null,
     hintedHintSync: PaymentHintSync? = null,
+    private val resources: () -> android.content.res.Resources = { context.applicationContext.resources },
 ) {
     private val app = context.applicationContext
     private val sessions = NotificationSessionProvider(app)
@@ -298,8 +300,8 @@ class PaymentVerificationCenter(
                 ),
                 authority = authorityOf(recognition),
                 notice = rejections[queuedOperation] ?: when (candidate?.reason) {
-                    "source_instance_unverified" -> "无法自动核对来源应用或分身；请确认是同一笔交易后再记账"
-                    "payment_completion_unproven" -> "金额已识别，但尚未证明资金已完成收付；请核实状态后确认"
+                    "source_instance_unverified" -> resources().getString(R.string.booking_source)
+                    "payment_completion_unproven" -> resources().getString(R.string.booking_proof)
                     else -> ""
                 },
                 recoveryOnly = recoveryOnly,
@@ -435,44 +437,44 @@ class PaymentVerificationCenter(
      */
     fun confirmAndBook(accountId: String, recognitionId: String): BookResult {
         val recognition = store.recognition(accountId, recognitionId)
-            ?: return BookResult(false, "找不到这笔交易记录")
-        if (!PaymentEventSafety.canSettle(recognition.financialPhase)) return BookResult(false, "预授权或未完成清算不能记入正式支出")
+            ?: return BookResult(false, resources().getString(R.string.booking_missing))
+        if (!PaymentEventSafety.canSettle(recognition.financialPhase)) return BookResult(false, resources().getString(R.string.booking_unsettled))
         val manualCandidate = store.candidateForRecognition(accountId, recognitionId)
         val manualCurrencyResolved = manualCandidate?.editedAmountMinor != null && hook.effectiveCurrency(recognition) in uk.thewyj.app.finance.CurrencyMoney.digits &&
             recognition.identityReviewReason in setOf("currency_review_required","currency_symbol_ambiguous","currency_amount_unproven")
         if (recognition.identityReviewReason.isNotBlank() && !recognition.identityReviewReason.startsWith("identity_unproven_") && !manualCurrencyResolved)
-            return BookResult(false, "币种或清算关联证据仍需核实，已保留原始候选")
+            return BookResult(false, resources().getString(R.string.booking_pending))
         if (hook.effectiveCurrency(recognition) == "JPY" &&
             uk.thewyj.app.finance.CurrencyRuntimePreferences.sourceExponent(app,accountId,recognition.sourceEventId,recognition.currency) != 0 && manualCandidate?.editedAmountMinor == null)
-            return BookResult(false,"旧日元单位待核实，请重新填写原币金额")
+            return BookResult(false,resources().getString(R.string.booking_yen))
         if (authorityOf(recognition) == Authority.SERVER) {
             // Captured with an amount, so the server already owns the candidate.
             // Booking again here would create a second transaction for one
             // payment.
-            return BookResult(false, "这笔交易请在财务页确认，Aeris 不会重复记账")
+            return BookResult(false, resources().getString(R.string.booking_finance))
         }
         var candidate = store.candidateForRecognition(accountId, recognitionId)
         if (candidate == null) {
-            return BookResult(false, "这笔交易还没有可确认的金额")
+            return BookResult(false, resources().getString(R.string.booking_no_amount))
         }
         if (requiresManualOcrReview(candidate)) {
-            return BookResult(false, "OCR 金额尚未经人工核对，请先打开编辑器确认实际金额")
+            return BookResult(false, resources().getString(R.string.booking_ocr))
         }
         if (recognition.uploadEventId.isNotBlank()) {
             val observation = runCatching { hintSync.sync() }.getOrNull()
             if (observation?.completeObservation == true &&
                 observation.observedStates[recognition.uploadEventId] != "pending"
             ) {
-                return BookResult(false, "云端待处理状态已变化，已保留本机记录；请先核对，不能重复记账")
+                return BookResult(false, resources().getString(R.string.booking_cloud_changed))
             }
         }
         val draft = runCatching {
             hook.coordinator().confirmCandidate(accountId, candidate.candidateId)
-        }.getOrNull() ?: return BookResult(false, "确认失败，请重试")
+        }.getOrNull() ?: return BookResult(false, resources().getString(R.string.booking_failed))
         candidate = store.candidateForRecognition(accountId, recognitionId) ?: candidate
-        if (draft.amountMinor <= 0) return BookResult(false, "请先填写金额")
+        if (draft.amountMinor <= 0) return BookResult(false, resources().getString(R.string.booking_enter))
         if (draft.direction.isBlank() || draft.direction == FinanceDirection.UNKNOWN.name) {
-            return BookResult(false, "请先选择收入或支出")
+            return BookResult(false, resources().getString(R.string.booking_choose))
         }
 
         val eventId = recognition.uploadEventId.ifBlank { bookingEventId(recognition) }
@@ -523,7 +525,7 @@ class PaymentVerificationCenter(
             if(currencyDecision)pipeline.enqueueCurrencyConfirmation(accountId,operationId,eventId,event.currency,draft.amountMinor,draft.direction,draft.merchant,draft.occurredAtMs)
             else pipeline.enqueue(eventId, StructuredEventJson.ingestPayload("1", accountDeviceId(), eventId, event))
         }.getOrDefault(false)
-        if (!enqueued) return BookResult(false, "记账请求保存失败，请重试")
+        if (!enqueued) return BookResult(false, resources().getString(R.string.booking_save_failed))
 
         if (recognition.uploadEventId.isBlank()) {
             // Remember the identity this local payment was booked under so a
@@ -540,7 +542,7 @@ class PaymentVerificationCenter(
             runCatching {
                 hook.coordinator().markFinanceRecorded(accountId, candidate.candidateId, outcome.transactionId)
             }
-            return BookResult(true, "已记录到财务", outcome.transactionId, SyncState.SYNCED)
+            return BookResult(true, resources().getString(R.string.recorded), outcome.transactionId, SyncState.SYNCED)
         }
         // The server refused the payload: report the real reason instead of an
         // endless "waiting to sync" that never completes.
@@ -548,7 +550,7 @@ class PaymentVerificationCenter(
         if (rejection != null) {
             return BookResult(
                 ok = false,
-                message = "云端拒绝这笔记账（${rejection.reason}），已保留在本机，请联系管理员处理",
+                message = resources().getString(R.string.booking_rejected, rejection.reason),
                 syncState = SyncState.SYNC_REJECTED,
             )
         }
@@ -556,18 +558,18 @@ class PaymentVerificationCenter(
         return if (stillQueued) {
             BookResult(
                 true,
-                "已保存在本机，等待同步到云端账本",
+                resources().getString(R.string.booking_local),
                 "",
                 if (flush?.authenticationRequired == true) SyncState.SYNC_FAILED else SyncState.PENDING_SYNC,
             )
         } else {
-            BookResult(true, "已提交到财务账本", "", SyncState.PENDING_SYNC)
+            BookResult(true, resources().getString(R.string.booking_submitted), "", SyncState.PENDING_SYNC)
         }
     }
 
     fun ignore(accountId: String, candidateId: String, recognitionId: String): IgnoreResult {
         val recognition = store.recognition(accountId, recognitionId)
-            ?: return IgnoreResult(false, "找不到这笔待处理交易")
+            ?: return IgnoreResult(false, resources().getString(R.string.booking_not_found))
         val archiveIds = RoomNotificationStore(NotificationDatabase.get(app))
             .structuredEventIdsForRecognition(accountId, recognition.sourceEventId).distinct()
         val eventId = when {
@@ -577,7 +579,7 @@ class PaymentVerificationCenter(
             else -> recognition.uploadEventId.trim()
         }
         if (eventId.isBlank()) {
-            return IgnoreResult(false, "旧记录缺少精确事件关联，已保留本机记录；请先同步核对")
+            return IgnoreResult(false, resources().getString(R.string.booking_legacy))
         }
 
         // If this review exists in the shared server set, make the remote state
@@ -585,7 +587,7 @@ class PaymentVerificationCenter(
         // next Finance refresh resurrect it.
         val remote = hintSync.dismissRemote(accountId, eventId)
         if (!remote.ok) {
-            return IgnoreResult(false, remote.message.ifBlank { "云端待处理状态没有删除，请重试" })
+            return IgnoreResult(false, remote.message.ifBlank { resources().getString(R.string.booking_not_deleted) })
         }
         CanonicalPendingCache(app, accountId).terminalize(setOf(eventId), "ignored")
 
@@ -598,9 +600,9 @@ class PaymentVerificationCenter(
             )
             pipeline.cancelQueuedPayment(eventId)
             PaymentReviewSignals.publish()
-            IgnoreResult(true, "已忽略这笔交易，通知与财务待处理状态已同步")
+            IgnoreResult(true, resources().getString(R.string.booking_ignored))
         }.getOrElse {
-            IgnoreResult(false, "本机待处理状态没有保存，请重试")
+            IgnoreResult(false, resources().getString(R.string.booking_not_local))
         }
     }
 

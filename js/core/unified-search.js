@@ -320,7 +320,7 @@ export function createUnifiedSearchController(deps) {
           const dirLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[tx.direction] || t('search.entry');
           const amountStr = formatMoneySimple(tx.amount_minor, tx.currency);
           const date = hktDateForms(ts);
-          const title = tx.merchant || tx.counterparty || catName || `${dirLabel}记录`;
+          const title = tx.merchant || tx.counterparty || catName || t('search.record',{direction:dirLabel});
           const moneyTerms = [
             String(tx.currency || "CNY").toLowerCase(),
             String(Math.round(Number(tx.amount_minor || 0) / (tx.currency === "JPY" ? 1 : 100))),
@@ -378,7 +378,7 @@ export function createUnifiedSearchController(deps) {
             domain: "finance",
             kind: "candidate",
             title,
-            subtitle: `待核实 · ${dirLabel} ${amountStr} · ${date.ymd || ""}`,
+            subtitle: `${t('search.review')} · ${dirLabel} ${amountStr} · ${date.ymd || ""}`,
             snippet: t('search.check'),
             timestamp_ms: ts,
             date_label: date.dateLabel,
@@ -460,7 +460,7 @@ export function createUnifiedSearchController(deps) {
           domain: "learning",
           kind: "wrong_book",
           title: w.word,
-          subtitle: `${langLabel} · ${qType} · ${scopeLabel} · 错 ${w.wrong_count || 0} 次`,
+          subtitle: `${langLabel} · ${qType} · ${scopeLabel} · ${t('search.errors',{count:Number(w.wrong_count||0)})}`,
           snippet: w.correct_answer ? t('search.answer',{answer:w.correct_answer}) : "",
           timestamp_ms: ts,
           date_label: date.dateLabel,

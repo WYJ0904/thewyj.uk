@@ -381,6 +381,16 @@ try {
   assert.equal(missingPepper.payload.code, "task12_password_pepper_not_configured");
   completed += 1;
 
+  const rejected = await accountRequest(db, "/api/register", {
+    method: "POST", ip: "198.51.100.17", requestId: "task45-policy-check",
+    body: { username: "task12-length-check", secret: "qa", confirm_secret: "qa",
+      terms_accepted:true, policy_versions:POLICY_VERSIONS },
+  });
+  assert.equal(rejected.response.status, 400);
+  assert.deepEqual(rejected.payload, {request_id:"task45-policy-check", ok:false, code:"secret_too_short", error:"登录密码不能少于 8 个字符",
+    retryable:false, message_params:{min:8}});
+  assert.equal(await db.prepare("SELECT id FROM task12_users WHERE username = ?").bind("task12-length-check").first(), null);
+
   const registered = await accountRequest(db, "/api/register", {
     method: "POST",
     ip: "198.51.100.10",

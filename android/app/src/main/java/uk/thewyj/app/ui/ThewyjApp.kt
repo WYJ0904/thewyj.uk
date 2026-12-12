@@ -466,8 +466,13 @@ private fun AuthenticatedShell(
     val context = androidx.compose.ui.platform.LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val paymentResources = androidx.compose.runtime.rememberUpdatedState(resources)
     val paymentState = remember(state.account.id) {
-        PaymentVerificationState(context, state.account.id)
+        PaymentVerificationState(
+            context, state.account.id,
+            center = uk.thewyj.app.task21.payment.PaymentVerificationCenter(context.applicationContext, resources = { paymentResources.value }),
+            resources = { paymentResources.value },
+        )
     }
     LaunchedEffect(paymentVerificationRecognitionId) {
         if (paymentVerificationRecognitionId != null) overlays = overlays.copy(paymentVerification = true)
@@ -733,7 +738,7 @@ private fun MyScreen(
                             }
                         }
                         if (featureState.enabled("aeris_experimental_badge")) Text(stringResource(R.string.preview))
-                        if (featureState.message.isNotBlank()) Text(featureState.message)
+                        if (featureState.message.isNotBlank()) Text(featureState.messageRes?.let { stringResource(it) } ?: featureState.message)
                     }
                 }
             }

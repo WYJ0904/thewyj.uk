@@ -1,3 +1,4 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 const FLAG = 'p07_accessibility';
 const MAX_AGE_MS = 30000;
 
@@ -32,7 +33,7 @@ export function createPublicUiPolicyController({ apiGet, getAccount, hasSession 
   async function refresh() {
     if (disposed) return;
     if (loggedIn()) { sequence++; clear('pending'); return; }
-    if (globalThis.navigator?.onLine === false) { sequence++; clear('error', '当前离线，界面体验已安全回退。'); return; }
+    if (globalThis.navigator?.onLine === false) { sequence++; clear('error', t('feedbackUI.fallback')); return; }
     if (document?.hidden && !valid()) { clear('pending'); return; }
     const ticket = ++sequence;
     if (!valid()) clear('pending');
@@ -40,10 +41,10 @@ export function createPublicUiPolicyController({ apiGet, getAccount, hasSession 
       const result = await apiGet('/api/ui/features');
       if (disposed || ticket !== sequence || loggedIn()) return;
       snapshot = parsePublicUiPolicy(result?.public_ui, now());
-      if (!snapshot) throw new Error('界面设置响应无效');
+      if (!snapshot) throw new Error(t('feedbackUI.badUi'));
       phase = snapshot.enabled ? 'enabled' : 'disabled'; error = '';
       onChange(); schedule();
-    } catch (failure) { if (!disposed && ticket === sequence && !loggedIn()) clear('error', failure?.message || '界面设置读取失败'); }
+    } catch (failure) { if (!disposed && ticket === sequence && !loggedIn()) clear('error', failure?.message || t('feedbackUI.readUi')); }
   }
   function updateAccount() {
     const next = String(getAccount?.()?.id || ''), nextSession = hasSession();
@@ -51,7 +52,7 @@ export function createPublicUiPolicyController({ apiGet, getAccount, hasSession 
     owner = next; sessionPresent = nextSession; sequence++; clear('pending'); if (!nextSession) void refresh();
   }
   const visibility = () => { sequence++; if (!valid()) clear('pending'); else onChange(); if (!document?.hidden) void refresh(); };
-  const offline = () => { sequence++; clear('error', '当前离线，界面体验已安全回退。'); };
+  const offline = () => { sequence++; clear('error', t('feedbackUI.fallback')); };
   const online = () => void refresh();
   document?.addEventListener?.('visibilitychange', visibility);
   events?.addEventListener?.('offline', offline); events?.addEventListener?.('online', online);

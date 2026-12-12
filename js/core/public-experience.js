@@ -172,7 +172,7 @@ export function initPublicExperience(doc=globalThis.document) {
   const income=doc.getElementById('publicBudgetIncome'),expense=doc.getElementById('publicBudgetExpense');const budgetChanged=()=>{doc.getElementById('publicBudgetBalance').textContent=formatNumber(publicBudgetBalance(income.value,expense.value),{style:'currency',currency:'CNY'});};
   income?.addEventListener('input',budgetChanged);expense?.addEventListener('input',budgetChanged);
   const files=doc.getElementById('publicFilesInput');doc.getElementById('publicFilesChoose')?.addEventListener('click',()=>files.click());
-  files?.addEventListener('change',()=>{const preview=doc.getElementById('publicFilesPreview');const list=[...files.files].slice(0,3);const nodes=list.map(file=>{const item=doc.createElement('li');item.textContent=`${file.name} · ${formatNumber(file.size/1024,{maximumFractionDigits:1})} KB`;return item;});if(!nodes.length){const item=doc.createElement('li');item.textContent=t('home.noFiles');nodes.push(item);}if(files.files.length>3){const item=doc.createElement('li');item.textContent=`另有 ${files.files.length-3} 个文件`;nodes.push(item);}preview.replaceChildren(...nodes);});
+  files?.addEventListener('change',()=>{const preview=doc.getElementById('publicFilesPreview');const list=[...files.files].slice(0,3);const nodes=list.map(file=>{const item=doc.createElement('li');item.textContent=`${file.name} · ${formatNumber(file.size/1024,{maximumFractionDigits:1})} KB`;return item;});if(!nodes.length){const item=doc.createElement('li');item.textContent=t('home.noFiles');nodes.push(item);}if(files.files.length>3){const item=doc.createElement('li');item.textContent=t('feedbackUI.extra',{a:files.files.length-3});nodes.push(item);}preview.replaceChildren(...nodes);});
 
   doc.addEventListener?.('aeris-language-change',()=>{
     const answer=answers.find(button=>button.getAttribute('aria-pressed')==='true');
@@ -188,7 +188,7 @@ export function initPublicExperience(doc=globalThis.document) {
       const next = plansSection.dataset.plansExpanded !== 'true';
       plansSection.dataset.plansExpanded = String(next);
       togglePlansBtn.setAttribute('aria-expanded', String(next));
-      togglePlansBtn.textContent = next ? '收起部分套餐' : t('home.allPlans');
+      togglePlansBtn.textContent = next ? t('global.less') : t('home.allPlans');
     });
   }
 

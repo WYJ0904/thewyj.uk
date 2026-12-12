@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261212-aeris-task45-local";
 
 export const MAX_STUDY_RECORDS = 500;
@@ -83,11 +84,11 @@ export function calculateStudyStreak(records, now = new Date()) {
 
 export function formatDuration(seconds) {
   const value = Math.max(0, Number.parseInt(seconds, 10) || 0);
-  if (value < 60) return `${value}秒`;
+  if (value < 60) return t('history.seconds',{s:value});
   const minutes = Math.floor(value / 60);
   const remainder = value % 60;
-  if (minutes < 60) return remainder ? `${minutes}分${remainder}秒` : `${minutes}分钟`;
+  if (minutes < 60) return remainder ? t('history.ms',{m:minutes,s:remainder}) : t('history.minutes',{m:minutes});
   const hours = Math.floor(minutes / 60);
   const restMinutes = minutes % 60;
-  return restMinutes ? `${hours}小时${restMinutes}分` : `${hours}小时`;
+  return restMinutes ? t('history.hm',{h:hours,m:restMinutes}) : t('history.hours',{h:hours});
 }

@@ -108,7 +108,7 @@ export async function createQuizSession(db, account, languageValue, wordsValue) 
   }
   const limit = quizLimitFor(account, language);
   if (unique.length > limit) {
-    throw new Task15Error(`当前账户每次最多测试 ${limit} 个单词，请开通会员`, 403, "membership_required");
+    throw new Task15Error(`当前账户每次最多测试 ${limit} 个单词，请开通会员`, 403, "membership_required", false, { feature: "quiz", limit });
   }
   const token = randomToken();
   const digest = await sha256Hex(token);
@@ -140,7 +140,7 @@ export async function validateQuizSession(db, account, token, wordsValue, expect
   }
   const currentLimit = quizLimitFor(account, language);
   if (Number(row.word_count) > currentLimit) {
-    throw new Task15Error("会员权限已变化，请重新开始测试", 403, "membership_required");
+    throw new Task15Error("会员权限已变化，请重新开始测试", 403, "membership_required", false, { feature: "restart" });
   }
   let storedWords;
   try {
@@ -305,7 +305,7 @@ export async function suggestVocabulary(context, account, input) {
   const query = String(input.query || "").normalize("NFKC").trim();
   if (query && !validSuggestedWord(query, language)) throw new Task15Error("搜索内容格式无效", 400, "suggest_query_invalid");
   const limit = quizLimitFor(account, language);
-  if (count > limit) throw new Task15Error(`当前账户每次最多测试 ${limit} 个单词，请开通会员`, 403, "membership_required");
+  if (count > limit) throw new Task15Error(`当前账户每次最多测试 ${limit} 个单词，请开通会员`, 403, "membership_required", false, { feature: "quiz", limit });
   const exclude = (Array.isArray(input.exclude) ? input.exclude.slice(0, MAX_QUIZ_WORDS) : [])
     .map((word) => validSuggestedWord(word, language)).filter(Boolean);
   const matches = searchVocabulary(language, level, query, count, exclude);

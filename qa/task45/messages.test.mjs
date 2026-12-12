@@ -155,3 +155,53 @@ test('only recognized system notification templates and actions change with the 
     }
   }
 });
+
+test('parameterized failures preserve legacy explanations, limits and entitlement distinctions',async ctx=>{
+  const {responseMessage}=await import('../../js/core/api.js');
+  const {validateSecret,MIN_SECRET_LENGTH}=await import('../../functions/_lib/task12-model.mjs');
+  const {validateFileMetadata}=await import('../../functions/_lib/task14-model.mjs');
+  const {createQuizSession}=await import('../../functions/_lib/task15-service.mjs');
+  const {requireToolEntitlement}=await import('../../functions/_lib/task15-tools.mjs');
+  const {handleTtsRequest,TTS_MAX_TEXT_CHARS}=await import('../../functions/_lib/tts-api.mjs');
+  ctx.after(()=>{delete globalThis.document});
+  function verify(data,en,ja){
+    for(const [lang,pattern] of [['en',en],['ja',ja],['zh-CN',null]]){
+      globalThis.document={documentElement:{lang}};
+      const message=responseMessage(data,'/api/test');
+      if(pattern) assert.match(message,pattern); else assert.equal(message,data.error);
+      assert.equal(responseMessage({...data,message_params:null},'/api/test'),data.error);
+    }
+  }
+  const large=31*1024*1024;
+  const sample='lowercaseonly';
+  for(const [call,code,status,params,en,ja] of [
+    [()=>validateSecret('Ab1!'),'secret_too_short',400,{min:MIN_SECRET_LENGTH},/at least 8/,/8文字/],
+    [()=>validateSecret(sample),'secret_policy_failed',400,{rules:['upper','digit','symbol'],min:MIN_SECRET_LENGTH},/uppercase.*digit.*symbol/,/英大文字.*数字.*記号/],
+    [()=>validateFileMetadata('test.mp4','video/mp4',large),'file_too_large',413,{media:'video',mb:30},/videos.*30 MB/,/動画.*30 MB/],
+    [()=>validateFileMetadata('test.png','image/png',large),'file_too_large',413,{media:'file',mb:20},/files.*20 MB/,/ファイル.*20 MB/],
+    [()=>createQuizSession(null,{},'english',[...'abcdefghijklmnop']),'membership_required',403,{feature:'quiz',limit:15},/15 words/,/15語/],
+    [()=>requireToolEntitlement({}),'membership_required',403,{feature:'tools'},/Online tools/,/オンラインツール/],
+    [()=>requireToolEntitlement({},'save_tool_config'),'membership_required',403,{feature:'config'},/settings/,/設定/],
+  ]){
+    await assert.rejects(async()=>call(),err=>{
+      assert.equal(err.code,code);
+      assert.equal(err.status,status);
+      assert.equal(err.retryable,false);
+      assert.deepEqual(err.messageParams,params);
+      assert.ok(!JSON.stringify(err.messageParams).includes(sample));
+      verify({code,error:err.message,message_params:err.messageParams},en,ja);
+      return true;
+    });
+  }
+  const tooLong=await handleTtsRequest({request:new Request('https://example.test/api/tts?lang=en&text='+'a'.repeat(TTS_MAX_TEXT_CHARS+1))});
+  assert.equal(tooLong.status,413);
+  const error=await tooLong.json();
+  assert.equal(error.code,'tts_text_too_long');
+  assert.equal(error.retryable,false);
+  assert.equal(error.error,'单次朗读最长 240 个字符');
+  verify(error,/240 characters/,/240文字/);
+  globalThis.document={documentElement:{lang:'en'}};
+  for(const [code,message_params] of [['file_too_large',{media:'file',mb:'<b>'}],['membership_required',{feature:'other'}],['secret_policy_failed',{rules:['__proto__'],min:8}]]){
+    assert.equal(responseMessage({code,message_params,error:'original'},'/api/test'),'original');
+  }
+});

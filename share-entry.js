@@ -1,4 +1,4 @@
-import { installLanguage } from './js/core/i18n.js?release=20261212-aeris-task45-local';
+import { installLanguage, t } from './js/core/i18n.js?release=20261212-aeris-task45-local';
 // Pages serves the same /transfer document with or without a recipient fragment.
 const [, route, type, id] = location.pathname.split('/');
 const transfer = route === 'transfer' && location.hash.startsWith('#share=');
@@ -40,7 +40,7 @@ if (route === 'share' && type === 'pk') {
     shell.replaceChildren(viewer);
     viewer.classList.remove('hidden');
     viewer.setAttribute('aria-hidden','false');
-    get('shareViewerTitle').textContent = '临时聊天邀请';
+    get('shareViewerTitle').textContent = t('toolRun.invitation');
     get('sharePasswordField').classList.add('hidden');
     get('openShareBtn').hidden = true;
     get('shareLoginBtn').onclick = () => location.assign('/');
@@ -49,7 +49,7 @@ if (route === 'share' && type === 'pk') {
       markNetworkFailure() {},
       handleSessionExpired() { location.reload(); },
       handleMembershipRequired() {},
-      backendErrorMessage: () => '网络连接失败，请检查网络后重试。',
+      backendErrorMessage: () => t('feedbackUI.network'),
       markBackendReachable() {},
     });
     const room = mountTemporaryRoom({

@@ -13,7 +13,6 @@ import {
   API_TIMEOUT_MS,
   APP_VERSION,
   ASSET_RELEASE,
-  BACKEND_NETWORK_MESSAGE,
   BACKEND_REFRESH_INTERVAL_MS,
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
@@ -466,7 +465,7 @@ const projectRuntime = {
   english: null,
   japanese: null,
 };
-let backendFailureMessage = BACKEND_NETWORK_MESSAGE;
+let backendFailureMessage = t('connection.network');
 let learningSyncManager = null;
 let learningSyncAccountId = "";
 let applyingLearningSync = false;
@@ -1582,6 +1581,8 @@ let lastOfflineSyncSuccessAt = 0;
 let feedbackSubmitAttemptKey = "";
 
 const OFFLINE_OP_KIND_LABELS = Object.freeze({
+  get clipboard_send() { return t('recoveryUI.clipSend'); },
+  get clipboard_receipt() { return t('recoveryUI.clipReceipt'); },
   get feedback_submit() { return t('recoveryUI.feedback'); },
   get feedback_vote() { return t('recoveryUI.vote'); },
   get message_receipt() { return t('recoveryUI.receipt'); },
@@ -3979,10 +3980,10 @@ async function loadPaymentQr(record, modalSequence = membershipModalLoadSequence
       if (isCanonicalSessionFailure(data)) {
         if (requestNativeSessionRefresh(data.code)) return;
         clearSession();
-        showAuth(data.error || t('connection.expired'), { replace: true });
+        showAuth(responseMessage(data,'/api/recharge/qr') || t('connection.expired'), { replace: true });
         return;
       }
-      throw new Error(data.error || t('checkout.qrError'));
+      throw new Error(responseMessage(data,'/api/recharge/qr') || t('checkout.qrError'));
     }
     const contentType = response.headers.get("Content-Type") || "";
     if (!contentType.startsWith("image/png")) throw new Error(t('checkout.format'));
@@ -9201,7 +9202,7 @@ function markBackendReachable(data = {}) {
 }
 
 async function requestBackendStatus() {
-  let lastError = new Error(BACKEND_NETWORK_MESSAGE);
+  let lastError = new Error(t('connection.network'));
   for (const baseDelay of STATUS_RETRY_BASE_DELAYS_MS) {
     if (navigator.onLine === false) break;
     const delay = retryDelayWithJitter(baseDelay);

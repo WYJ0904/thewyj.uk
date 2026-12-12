@@ -361,7 +361,10 @@ export async function handleTask14Request(context) {
     return await executeRoute(context, descriptor, account, flags);
   } catch (error) {
     if (error instanceof Task14Error || error instanceof SecureFileError || error?.name==='Task12Error') {
-      return apiError(error.code, error.message, error.status, requestId(context), { retryable: error.retryable });
+      return apiError(error.code, error.message, error.status, requestId(context), {
+        retryable: error.retryable,
+        details: error.messageParams && { message_params: error.messageParams },
+      });
     }
     console.error(JSON.stringify({
       event: "task14_cloud_error",

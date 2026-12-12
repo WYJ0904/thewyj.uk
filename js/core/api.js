@@ -14,10 +14,50 @@ export function userErrorKey(code, path) {
   return Object.hasOwn(messages, id) ? id : null;
 }
 
+const passwordRules = new Set(['length','upper','lower','digit','symbol','maximum','control','common']);
+
+function parameterizedError(code, args) {
+  const positive = value => Number.isSafeInteger(value) && value > 0;
+  switch (code) {
+    case 'secret_too_short':
+      if (positive(args.min)) return translate(messages,'limits.short',{min:args.min});
+      break;
+    case 'secret_invalid':
+      if (args.reason === 'text') return translate(messages,'limits.text');
+      if (args.reason === 'line') return translate(messages,'limits.line');
+      break;
+    case 'secret_policy_failed': {
+      if (!positive(args.min) || !Array.isArray(args.rules) || !args.rules.length ||
+          args.rules.length > passwordRules.size || !args.rules.every(rule=>passwordRules.has(rule))) break;
+      const rules = args.rules.map(rule=>translate(messages,'auth.'+rule,{min:args.min}));
+      return translate(messages,'limits.requirements',{rules:rules.join(displayLanguage()==='ja'?'、':' · ')});
+    }
+    case 'membership_required':
+      if (args.feature === 'quiz' && positive(args.limit)) return translate(messages,'limits.quiz',{limit:args.limit});
+      if (args.feature === 'restart') return translate(messages,'limits.restart');
+      if (args.feature === 'tools') return translate(messages,'limits.tools');
+      if (args.feature === 'config') return translate(messages,'limits.config');
+      if (args.feature === 'temporary') return translate(messages,'limits.temporary');
+      break;
+    case 'file_too_large':
+      if (!positive(args.mb)) break;
+      if (args.media === 'file') return translate(messages,'limits.file',{mb:args.mb});
+      if (args.media === 'video') return translate(messages,'limits.video',{mb:args.mb});
+      break;
+    case 'tts_text_too_long':
+      if (positive(args.limit)) return translate(messages,'limits.speech',{limit:args.limit});
+  }
+  return null;
+}
+
 export function responseMessage(data, path) {
-  if (!data) return undefined;
+  if (!data || displayLanguage() === 'zh-CN') return data?.error;
+  if (data.message_params) {
+    const text = parameterizedError(data.code, data.message_params);
+    if (text) return text;
+  }
   const key = userErrorKey(data.code, path);
-  return key && displayLanguage() !== 'zh-CN' ? translate(messages, key) : data.error;
+  return key ? translate(messages, key) : data.error;
 }
 
 export const CANONICAL_SESSION_ERROR_CODES = new Set([

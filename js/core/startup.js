@@ -1,3 +1,4 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 /** Cosmetic timing is bounded; a deadline is not permission to show a workspace. */
 export function completeStartupSplash({screen,image,reveal,whenReady,reducedMotion=false,
   minimumVisibleMs=450,maxWaitMs=2500,setTimer=globalThis.setTimeout,clearTimer=globalThis.clearTimeout}) {
@@ -40,7 +41,7 @@ export function waitForPresentation({read,subscribe,owner,strictOwner=false}) {
       if(settled)return;
       try{
         const current=read();
-        if(strictOwner&&current.owner!==owner){const error=new Error('账户已切换');error.name='AbortError';error.code='account_changed';throw error;}
+        if(strictOwner&&current.owner!==owner){const error=new Error(t('journey.accountChanged'));error.name='AbortError';error.code='account_changed';throw error;}
         if(!canPresentWorkspace(current))return;
         settled=true;unsubscribe();resolve(current.policyStatus);
       }catch(error){settled=true;unsubscribe();reject(error);}

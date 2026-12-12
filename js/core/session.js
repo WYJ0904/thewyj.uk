@@ -1,3 +1,4 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261212-aeris-task45-local";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
@@ -273,11 +274,11 @@ export async function readCookieAccountSession(signalOrOptions) {
     }
     if (!response.ok) {
       await Promise.resolve(response.body?.cancel?.()).catch(() => {});
-      throw new Error("账户会话暂时无法验证");
+      throw new Error(t('feedbackUI.sessionUnavailable'));
     }
     const { account_context: context } = await response.json();
     if (typeof context !== "string" || !/^[a-f0-9]{64}$/u.test(context)) {
-      throw new Error("账户会话校验失败");
+      throw new Error(t('feedbackUI.sessionFailed'));
     }
     return COOKIE_CONTEXT_PREFIX + context;
   } finally {

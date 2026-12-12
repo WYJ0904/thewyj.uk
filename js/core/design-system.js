@@ -963,7 +963,7 @@ export function enhanceSelect(selectEl) {
   const getOptions = () => [...selectEl.options].filter((opt) => !opt.hidden);
   const sync = () => {
     const selected = selectEl.selectedOptions?.[0] || getOptions()[0];
-    triggerText.textContent = selected ? selected.textContent.trim() : "请选择";
+    triggerText.textContent = selected ? selected.textContent.trim() : t('study.choose');
     trigger.disabled = Boolean(selectEl.disabled);
     const labelledBy = selectEl.getAttribute("aria-labelledby");
     const labelText = selectEl.getAttribute("aria-label") || selectEl.closest("label")?.querySelector("span")?.textContent?.trim();
@@ -995,8 +995,8 @@ export function enhanceSelect(selectEl) {
       searchInput = doc.createElement("input");
       searchInput.type = "search";
       searchInput.className = "ds-select-search";
-      searchInput.placeholder = "搜索选项…";
-      searchInput.setAttribute("aria-label", "搜索选项");
+      searchInput.placeholder = t('feedbackUI.searching');
+      searchInput.setAttribute("aria-label", t('feedbackUI.search'));
       searchInput.autocomplete = "off";
       searchWrap.append(searchInput);
       popover.append(searchWrap);
@@ -1027,7 +1027,7 @@ export function enhanceSelect(selectEl) {
       if (!filtered.length) {
         const empty = doc.createElement("div");
         empty.className = "ds-select-empty";
-        empty.textContent = "无匹配选项";
+        empty.textContent = t('feedbackUI.empty');
         listbox.append(empty);
         return;
       }

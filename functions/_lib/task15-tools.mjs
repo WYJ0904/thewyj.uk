@@ -142,6 +142,8 @@ export function requireToolEntitlement(account, entitlement = "tools_access") {
     entitlement === "save_tool_config" ? "当前会员不包含云端配置保存" : "在线工具箱需要对应会员权限",
     403,
     "membership_required",
+    false,
+    { feature: entitlement === "save_tool_config" ? "config" : "tools" },
   );
 }
 

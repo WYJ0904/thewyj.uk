@@ -517,7 +517,10 @@ export async function handleTask12Request(context) {
     return await executeRoute(context, descriptor, account, flags);
   } catch (error) {
     if (error instanceof Task12Error) {
-      return apiError(error.code, error.message, error.status, requestId(context), { retryable: error.retryable });
+      return apiError(error.code, error.message, error.status, requestId(context), {
+        retryable: error.retryable,
+        details: error.messageParams && { message_params: error.messageParams },
+      });
     }
     if (error instanceof EmailServiceError) {
       const status = Number(error.status || 503);

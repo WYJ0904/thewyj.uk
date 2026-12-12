@@ -274,6 +274,7 @@ test('Module translations cover exact variables without markup',async ctx=>{
     ['cost',(await import('../../js/admin/cost-control.js')).costCopy,'js/admin/cost-control.js'],
     ['mail',(await import('../../js/admin/formatters.js')).mailCopy,'js/admin/formatters.js'],
     ['moneyUI',(await import('../../js/finance/app.js')).moneyUICopy,'js/finance/app.js'],
+    ['advice',(await import('../../js/finance/ai-assistance.js')).adviceCopy,'js/finance/ai-assistance.js'],
     ['candidate',(await import('../../js/finance/candidates.js')).candidateCopy,'js/finance/candidates.js'],
     ['battle', battleCopy,'js/language/pk.js'],
     ['rule',ruleCopy,'js/tools/workflow-rule.js'],
@@ -287,6 +288,8 @@ test('Module translations cover exact variables without markup',async ctx=>{
       if (name==='service' && ['web_api','d1_storage','r2_storage','finance_sync','file_transfer','auth_sso','finance_ai'].includes(id)){
         const service=readFileSync('functions/_lib/task31-service.mjs','utf8');
         assert.ok(service.includes('key: "'+id+'", label: "'+entry[0]+'"'),id);
+      }else if(name==='advice' && ['food','transport','shopping','housing','health','education','entertainment','income','transfer','refund','other'].includes(id)){
+        assert.ok(code.includes("'"+id+"'") && code.includes("ui('advice.' + checked.advice.category)"),id);
       }else assert.ok(code.includes(name+'.'+id),id);
       for(const value of entry){
         assert.ok(value.trim(),id);
@@ -477,5 +480,44 @@ test('PDF copy has matching variables, complete translations and callers',async(
       assert.deepEqual(v.match(/\{\w+\}/g)?.sort(),values[0].match(/\{\w+\}/g)?.sort(),key);
       assert.doesNotMatch(v,/[<>]/);
     }
+  }
+});
+
+test('review copy keeps disabled AI inactive and does not expose an apply action',async ctx=>{
+  const {financeAiMessage,financeAiMarkup}=await import('../../js/finance/ai-assistance.js');
+  ctx.after(()=>{delete globalThis.document});
+  for(const [lang,warning] of [['en',/No entry has been recorded/],['ja',/まだ記帳されていません/],['zh-CN',/尚未写账/]]){
+    globalThis.document={documentElement:{lang}};
+    assert.match(financeAiMessage('suggestion'),warning);
+    assert.equal(financeAiMessage('unknown'),'');
+    assert.equal(financeAiMarkup('qa',{},null,false,String), '');
+    const html=financeAiMarkup('qa',{available:false,consent:{enabled:1}},null,false,String);
+    assert.match(html,/data-finance-ai-action="disable"/);
+    assert.doesNotMatch(html,/data-finance-ai-action="(?:request|use|consent)"/);
+  }
+});
+
+test('duration and native JSON diagnostics follow the current language',async ctx=>{
+  const {formatDuration}=await import('../../js/language/history.js');
+  const {jsonDiagnostic}=await import('../../js/core/ui.js');
+  ctx.after(()=>{delete globalThis.document});
+  for(const [lang,duration,position,suggestion] of [['en','1h 1m',/Line 2, column 1/,/extra comma/],['ja','1時間1分',/2行目、1列目/,/余分なカンマ/],['zh-CN','1小时1分',/第 2 行，第 1 列/,/多余的逗号/]]){
+    globalThis.document={documentElement:{lang}};
+    assert.equal(formatDuration(3661),duration);
+    const diagnostic=jsonDiagnostic('[1,\n]',new SyntaxError('Unexpected token at position 4'));
+    assert.match(diagnostic,position);
+    assert.match(diagnostic,suggestion);
+    assert.equal(jsonDiagnostic('unchanged', new Error('original')), 'original');
+  }
+});
+
+test('text statistics and JSON labels change without changing transformations',async ctx=>{
+  const {runTextOperation}=await import('../../js/tools/text.js');
+  ctx.after(()=>{delete globalThis.document});
+  for(const [lang,paragraphs,array] of [['en','Paragraphs: 2','Root type: array'],['ja','段落数：2','ルートの型：配列'],['zh-CN','段落：2','根类型：数组']]){
+    globalThis.document={documentElement:{lang}};
+    assert.ok(runTextOperation('text-stats','Hello 世界\n\nNext').includes(paragraphs));
+    assert.ok(runTextOperation('json-validate','[1,2]').includes(array));
+    assert.equal(runTextOperation('json-minify','[ 1, "原文" ]'),'[1,"原文"]');
   }
 });

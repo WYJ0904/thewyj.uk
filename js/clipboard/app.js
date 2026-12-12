@@ -1140,7 +1140,7 @@ export function createCloudClipboardController({
           ownerId,
           kind: "clipboard_send",
           payload,
-          label: "发送云剪贴板内容",
+          label: ui('recoveryUI.clipSend'),
           refKey: opId,
           opId,
         });
@@ -1185,7 +1185,7 @@ export function createCloudClipboardController({
             client_op_id: opId,
             source_platform: window.matchMedia?.("(display-mode: standalone)").matches ? "pwa" : "web",
           },
-          label: "发送云剪贴板内容",
+          label: ui('recoveryUI.clipSend'),
           refKey: opId,
           opId,
         });
@@ -1438,7 +1438,7 @@ export function createCloudClipboardController({
             ${dev.current ? `<span class="offline-state-pill" data-tone="info">${escapeHtml(ui('clipUI.current'))}</span>` : ""}
             <span class="offline-state-pill" data-tone="${dev.sync_enabled ? "success" : "warning"}">${dev.sync_enabled ? ui('clipUI.enabled') : ui('clipUI.paused')}</span>
           </div>
-          <p class="meta-line">平台：${escapeHtml(dev.platform || "web")} · 最近活跃：${escapeHtml(dev.last_seen_at ? formatLocalDateTime(dev.last_seen_at) : ui('clipUI.session'))}</p>
+          <p class="meta-line">${escapeHtml(ui('feedbackUI.device',{a:dev.platform||'web',b:dev.last_seen_at ? formatLocalDateTime(dev.last_seen_at) : ui('clipUI.session')}))}</p>
         </div>
         <div class="clip-device-controls">
           <label class="clip-device-switch">

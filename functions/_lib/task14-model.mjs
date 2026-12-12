@@ -35,12 +35,13 @@ const TEXT_KINDS = new Set(["text", "qr", "wifi", "contact", "url"]);
 const VIDEO_SET = new Set(VIDEO_EXTENSIONS);
 
 export class Task14Error extends Error {
-  constructor(message, status = 400, code = "task14_error", retryable = false) {
+  constructor(message, status = 400, code = "task14_error", retryable = false, messageParams = null) {
     super(message);
     this.name = "Task14Error";
     this.status = status;
     this.code = code;
     this.retryable = retryable;
+    if (messageParams) this.messageParams = messageParams;
   }
 }
 
@@ -146,7 +147,9 @@ export function validateFileMetadata(fileNameValue, mimeValue, sizeValue) {
   }
   const limit = fileSizeLimit(extension);
   if (sizeBytes > limit) {
-    throw new Task14Error(`临时${VIDEO_SET.has(extension) ? "视频" : "文件"}不能超过 ${limit / (1024 * 1024)} MB`, 413, "file_too_large");
+    throw new Task14Error(`临时${VIDEO_SET.has(extension) ? "视频" : "文件"}不能超过 ${limit / (1024 * 1024)} MB`, 413, "file_too_large", false, {
+      media: VIDEO_SET.has(extension) ? "video" : "file", mb: limit / (1024 * 1024),
+    });
   }
   return { fileName, extension, mimeType, sizeBytes, sizeLimit: limit, isVideo: VIDEO_SET.has(extension) };
 }

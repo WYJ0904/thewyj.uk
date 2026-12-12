@@ -225,6 +225,9 @@ try {
   });
   assert.equal(free.response.status, 403);
   assert.equal(free.payload.code, "membership_required");
+  assert.deepEqual(free.payload.message_params, {feature:"temporary"});
+  assert.equal(free.payload.error, "当前会员不包含临时分享");
+  assert.equal(free.payload.retryable, false);
   completed += 1;
 
   for (const kind of ["text", "qr", "wifi", "contact", "url"]) {

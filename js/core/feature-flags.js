@@ -1,3 +1,4 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 import { setControlFeedbackState } from "./motion.js?release=20261212-aeris-task45-local";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
@@ -26,29 +27,30 @@ export function snapshotFeatureEnabled(snapshot, key, accountId, now = Date.now(
 }
 
 export function createFeatureController({ getAccount, apiGet, api, document = globalThis.document, onAvailable = () => {}, onChange = () => {} }) {
-  let available = false, availabilityKnown = false, accountId = '', snapshot = null, sequence = 0, timer = null, renewalTimer = null, busy = false, status = '', phase = 'pending', selectDirty = false;
+  let available = false, availabilityKnown = false, accountId = '', snapshot = null, sequence = 0, timer = null, renewalTimer = null, busy = false, status = '', saved = false, phase = 'pending', selectDirty = false;
   const node = id => document.getElementById(id);
   const currentId = () => String(getAccount()?.id || '');
-  function render(message, explicitTone = null) {
-    if (message !== undefined) status = message;
+  document.addEventListener('aeris-language-change', () => render(undefined, null, true));
+  function render(message, explicitTone = null, labelsOnly = false) {
+    if (message !== undefined) { status = message; saved = explicitTone === 'success'; }
     node('releaseChannelSection')?.classList.toggle('hidden', !available || !accountId);
     node('releaseChannelSelect')?.toggleAttribute('disabled', busy || !snapshot);
     node('saveReleaseChannelBtn')?.toggleAttribute('disabled', busy || !snapshot);
     if (snapshot && node('releaseChannelSelect') && !selectDirty) node('releaseChannelSelect').value = snapshot.channel;
     const statusEl = node('releaseChannelStatus');
     if (statusEl) {
-      statusEl.textContent = status || (snapshot ? `当前通道：${RELEASE_CHANNEL_LABELS[snapshot.channel]}` : '正在读取体验设置…');
+      statusEl.textContent = saved ? t('feedbackUI.saved') : status || (snapshot ? t('feedbackUI.channel',{a:RELEASE_CHANNEL_LABELS[snapshot.channel]}) : t('feedbackUI.loading'));
       if (statusEl.dataset) {
         const tone = explicitTone
           || (busy || phase === 'pending' && !snapshot ? 'pending'
             : phase === 'error' ? 'error'
-              : status === '体验通道已保存' ? 'success'
+              : saved ? 'success'
                 : 'idle');
         statusEl.dataset.feedbackState = tone;
       }
     }
     node('experimentalFeatureBadge')?.classList.toggle('hidden', !snapshotFeatureEnabled(snapshot, 'aeris_experimental_badge', accountId));
-    onChange();
+    if (!labelsOnly) onChange();
   }
   function clear(message = '', next = 'pending') {
     snapshot = null; phase = next; clearTimeout(timer); clearTimeout(renewalTimer);
@@ -66,7 +68,7 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
   async function refresh() {
     if (!available || !accountId) { clear('', availabilityKnown && !available ? 'disabled' : 'pending'); return; }
     if (busy) return;
-    if (globalThis.navigator?.onLine === false) { clear('当前离线，预览功能已关闭', 'error'); return; }
+    if (globalThis.navigator?.onLine === false) { clear(t('feedbackUI.offline'), 'error'); return; }
     const isStillValid = Boolean(snapshot && snapshot.accountId === accountId && snapshot.expiresAt > Date.now());
     if (document.hidden && !isStillValid) { render(); return; }
     const ticket = ++sequence, owner = accountId;
@@ -78,10 +80,10 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
       const response = await apiGet('/api/features');
       if (ticket !== sequence || owner !== currentId()) return;
       snapshot = parseFeatureSnapshot(response.snapshot, owner);
-      if (!snapshot) throw new Error('体验设置响应无效，所有预览功能已关闭');
+      if (!snapshot) throw new Error(t('feedbackUI.response'));
       phase = 'decided';
       render(''); scheduleExpiry();
-    } catch (error) { if (ticket === sequence && owner === currentId()) clear(error.message || '读取失败，预览功能已关闭', 'error'); }
+    } catch (error) { if (ticket === sequence && owner === currentId()) clear(error.message || t('feedbackUI.failed'), 'error'); }
   }
   function updateAccount() {
     const next = currentId(); if (next === accountId) return;
@@ -108,17 +110,17 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
     busy = true;
     phase = 'pending';
     setControlFeedbackState(saveBtn, 'pending');
-    render('正在保存体验通道…', 'pending');
+    render(t('feedbackUI.saving'), 'pending');
     try {
       const response = await api('/api/release-channel', { channel, expected_revision });
       if (owner !== currentId() || ticket !== sequence) return;
       const nextSnapshot = parseFeatureSnapshot(response.snapshot, owner);
-      if (!nextSnapshot) throw new Error('体验设置响应无效');
+      if (!nextSnapshot) throw new Error(t('feedbackUI.invalid'));
       snapshot = nextSnapshot;
       phase = 'decided';
       selectDirty = false;
       setControlFeedbackState(saveBtn, 'success');
-      render('体验通道已保存', 'success');
+      render('', 'success');
       scheduleExpiry();
     } catch (error) {
       if (owner === currentId() && ticket === sequence) {
@@ -126,9 +128,9 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
         setControlFeedbackState(saveBtn, 'error');
         // Keep current valid snapshot & unsaved channel selection so user can retry immediately.
         if (snapshot && snapshot.expiresAt <= Date.now()) {
-          clear(error.message || '保存失败，请重试', 'error');
+          clear(error.message || t('feedbackUI.retry'), 'error');
         } else {
-          render(error.message || '保存失败，请重试', 'error');
+          render(error.message || t('feedbackUI.retry'), 'error');
         }
       }
     } finally {
@@ -150,7 +152,7 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
   document.addEventListener('visibilitychange', () => {
     sequence++; busy = false; if (document.hidden) render(); else void refresh();
   });
-  globalThis.addEventListener?.('offline', () => { sequence++; busy = false; clear('当前离线，预览功能已关闭', 'error'); });
+  globalThis.addEventListener?.('offline', () => { sequence++; busy = false; clear(t('feedbackUI.offline'), 'error'); });
   globalThis.addEventListener?.('online', () => void refresh());
   return Object.freeze({ setAvailable, updateAccount, refresh,
     enabled: key => !document.hidden && snapshotFeatureEnabled(snapshot, key, currentId()), channel: () => snapshot?.channel || 'stable',

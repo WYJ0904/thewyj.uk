@@ -249,7 +249,9 @@ export async function handleTtsRequest(context) {
   if (voice !== TTS_DEFAULT_VOICE) return apiError("tts_voice_unsupported", "当前云端语音只有默认音色，请使用 voice=default", 400, requestId);
   const text = normalizeTtsText(body.text);
   if (!text) return apiError("tts_text_required", "缺少要朗读的文本", 400, requestId);
-  if ([...text].length > TTS_MAX_TEXT_CHARS) return apiError("tts_text_too_long", `单次朗读最长 ${TTS_MAX_TEXT_CHARS} 个字符`, 413, requestId);
+  if ([...text].length > TTS_MAX_TEXT_CHARS) return apiError("tts_text_too_long", `单次朗读最长 ${TTS_MAX_TEXT_CHARS} 个字符`, 413, requestId, {
+    details: { message_params: { limit: TTS_MAX_TEXT_CHARS } },
+  });
 
   const env = context.env || {};
   const limit = await enforceD1RateLimit(context, {
