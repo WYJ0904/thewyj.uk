@@ -654,6 +654,30 @@ function computeSloSummary(byDomain) {
   };
 }
 
+function serviceHealth(probes, byDomain, hasActiveIncidents) {
+  const statFor = (domain, probeStatus = null) => {
+    if (probeStatus && probeStatus !== "operational") return probeStatus === "unconfigured" ? "degraded" : probeStatus;
+    const item = byDomain.get(domain);
+    return domainStatusFromErrorRate(item?.samples || 0, item?.errors || 0);
+  };
+
+  const components = [
+    { key: "web_api", label: "网页与核心 API", status: statFor("web_api") },
+    { key: "d1_storage", label: "云端数据库 (D1)", status: probes.d1_storage.status, latency_ms: probes.d1_storage.latency_ms },
+    { key: "r2_storage", label: "对象存储 (R2)", status: probes.r2_storage.status === "unconfigured" ? "operational" : probes.r2_storage.status, latency_ms: probes.r2_storage.latency_ms },
+    { key: "finance_sync", label: "财务记账与云同步", status: statFor("finance_sync") },
+    { key: "file_transfer", label: "安全文件中转", status: statFor("file_transfer") },
+    { key: "auth_sso", label: "账户登录与 DS SSO", status: statFor("auth_sso") },
+    { key: "finance_ai", label: "财务 AI 辅助", status: probes.finance_ai.status },
+  ];
+
+  const hasOutage = components.some((c) => c.status === "outage");
+  const hasDegraded = components.some((c) => c.status === "degraded") || hasActiveIncidents;
+  const overallStatus = hasOutage ? "outage" : hasDegraded ? "degraded" : "operational";
+
+  return { components, overallStatus };
+}
+
 export async function publicObservabilitySummary(env) {
   const probes = await runHealthProbes(env);
   const db = env?.WYJ_DB;
@@ -672,26 +696,7 @@ export async function publicObservabilitySummary(env) {
     );
   }
 
-  const statFor = (domain, probeStatus = null) => {
-    if (probeStatus && probeStatus !== "operational") return probeStatus === "unconfigured" ? "degraded" : probeStatus;
-    const item = byDomain.get(domain);
-    return domainStatusFromErrorRate(item?.samples || 0, item?.errors || 0);
-  };
-
-  const components = [
-    { key: "web_api", label: "网页与核心 API", status: statFor("web_api") },
-    { key: "d1_storage", label: "云端数据库 (D1)", status: probes.d1_storage.status, latency_ms: probes.d1_storage.latency_ms },
-    { key: "r2_storage", label: "对象存储 (R2)", status: probes.r2_storage.status === "unconfigured" ? "operational" : probes.r2_storage.status, latency_ms: probes.r2_storage.latency_ms },
-    { key: "finance_sync", label: "财务记账与云同步", status: statFor("finance_sync") },
-    { key: "file_transfer", label: "安全文件中转", status: statFor("file_transfer") },
-    { key: "auth_sso", label: "账户登录与 DS SSO", status: statFor("auth_sso") },
-    { key: "finance_ai", label: "财务 AI 辅助", status: probes.finance_ai.status },
-  ];
-
-  const hasOutage = components.some((c) => c.status === "outage");
-  const hasDegraded = components.some((c) => c.status === "degraded") || activeIncidents.length > 0;
-  const overallStatus = hasOutage ? "outage" : hasDegraded ? "degraded" : "operational";
-
+  const { components, overallStatus } = serviceHealth(probes, byDomain, activeIncidents.length > 0);
   return {
     service: "wyj.uk",
     schema_version: TASK31_SCHEMA_VERSION,
@@ -785,6 +790,13 @@ export async function adminObservabilityOverview(env, { windowHours = 24 } = {})
     build: TASK31_BUILD,
     window_hours: hours,
     probes,
+    // Reuse the existing hour rollup. The public SLO fallback is 100 even without samples.
+    samples_1h: {
+      web_api: hourAgg.byDomain.get("web_api")?.samples ?? 0,
+      finance_sync: hourAgg.byDomain.get("finance_sync")?.samples ?? 0,
+    },
+    overall_status: serviceHealth(probes, hourAgg.byDomain,
+      incidents.some(({ status }) => status === "open" || status === "acknowledged")).overallStatus,
     slos_1h: computeSloSummary(hourAgg.byDomain),
     domains,
     finance_stages: winAgg.financeStages,

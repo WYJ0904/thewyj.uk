@@ -1,4 +1,4 @@
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261213-aeris-moderation44";
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261213-aeris-admin-console";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
 export const ACCOUNT_CACHE_KEY = "wyjAccountCache";

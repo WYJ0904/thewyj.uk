@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from "./motion.js?release=20261213-aeris-moderation44";
+import { setControlFeedbackState } from "./motion.js?release=20261213-aeris-admin-console";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
 

@@ -1,0 +1,73 @@
+[
+  {
+    "selector": "[data-incident] button",
+    "clickToNextRAF": 35.900000002235174
+  },
+  {
+    "selector": "[data-sort=max_latency_ms]",
+    "clickToNextRAF": 12.799999997019768
+  },
+  {
+    "width": 1920,
+    "rootWidth": 1601,
+    "overflow": 0,
+    "documentOverflow": -15,
+    "row": 38,
+    "alertRow": 43,
+    "minTarget": 34
+  },
+  {
+    "width": 2560,
+    "rootWidth": 1720,
+    "overflow": 0,
+    "documentOverflow": -15,
+    "row": 38,
+    "alertRow": 43,
+    "minTarget": 34
+  },
+  {
+    "width": 1440,
+    "rootWidth": 1121,
+    "overflow": 0,
+    "documentOverflow": -15,
+    "row": 38,
+    "alertRow": 43,
+    "minTarget": 34
+  },
+  {
+    "width": 390,
+    "rootWidth": 347,
+    "overflow": 0,
+    "documentOverflow": -15,
+    "row": 125,
+    "alertRow": 184,
+    "minTarget": 44
+  },
+  {
+    "width": 390,
+    "rootWidth": 347,
+    "overflow": 0,
+    "documentOverflow": -15,
+    "row": 125,
+    "alertRow": 184,
+    "minTarget": 44
+  },
+  {
+    "width": 844,
+    "rootWidth": 781,
+    "overflow": 0,
+    "documentOverflow": -15,
+    "row": 125,
+    "alertRow": 184,
+    "minTarget": 44
+  },
+  {
+    "width": 320,
+    "rootWidth": 277,
+    "overflow": 0,
+    "documentOverflow": -15,
+    "row": 125,
+    "alertRow": 184,
+    "minTarget": 44
+  }
+]

@@ -205,6 +205,8 @@ try {
     assert.equal(capture.samples, 1);
     assert.equal(upload.samples, 1);
     assert.equal(upload.errors, 1);
+    assert.equal(stagesRes.payload.samples_1h.finance_sync, 2);
+    assert.equal(stagesRes.payload.overall_status, "outage");
     checksPassed += 1;
   }
 

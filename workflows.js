@@ -122,9 +122,9 @@
   let bridge = null;
   let automation;
   async function loadAutomation() {
-    const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261213-aeris-moderation44");
-    const {parseMoney}=await import("./js/finance/money.js?release=20261213-aeris-moderation44");
-    const {showQrCode}=await import("./js/tools/share-viewer.js?release=20261213-aeris-moderation44");
+    const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261213-aeris-admin-console");
+    const {parseMoney}=await import("./js/finance/money.js?release=20261213-aeris-admin-console");
+    const {showQrCode}=await import("./js/tools/share-viewer.js?release=20261213-aeris-admin-console");
     automation ??= mountAutomation({parseMoney,showQrCode,
       accountId, byId, escapeHtml, setSaveMessage, setListFeedback, setViewMode,
       api: payload => {

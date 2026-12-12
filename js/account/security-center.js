@@ -1,7 +1,7 @@
-import { updateCopyrightYear } from './policy-page.js?release=20261213-aeris-moderation44';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261213-aeris-moderation44';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261213-aeris-moderation44';
-import { prefersReducedMotion } from '../core/motion.js?release=20261213-aeris-moderation44';
+import { updateCopyrightYear } from './policy-page.js?release=20261213-aeris-admin-console';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261213-aeris-admin-console';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261213-aeris-admin-console';
+import { prefersReducedMotion } from '../core/motion.js?release=20261213-aeris-admin-console';
 
 const esc=value=>String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>value?new Date(value).toLocaleString():'尚无记录';

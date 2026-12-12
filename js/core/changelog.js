@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261213-aeris-moderation44";
+import { fetchWithTimeout } from "./api.js?release=20261213-aeris-admin-console";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 
