@@ -495,7 +495,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
       if (shareId && ["invite_invalid","invite_revoked","room_closed","room_expired","room_not_found"].includes(error.code)) {
         find("roomPassword").value = "";
         open.closest(".chat-join").hidden = true;
-        feedback(error.message + "。请联系房主。", true);
+        feedback(error.code === "invite_revoked" ? error.message : error.message + "。请联系房主。", true);
       } else feedback(error.message, true);
       if (mode === "create" || mode === "join") void listRecent();
       if (error.code === "room_key_lost" && encryptedId.test(error.roomId)) {

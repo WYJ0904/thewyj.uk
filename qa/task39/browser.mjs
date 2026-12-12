@@ -263,6 +263,41 @@ try {
     await api('/api/transfer/shares/'+batchShare.id+'/revoke',{},'POST',session);
     await page.evaluate(()=>localStorage.removeItem('wyjAccountSession'));
     console.log('PASS authenticated recipient, PNG preview and HTML download only');
+    const pgp=await import('../../js/tools/room-crypto.js');
+    const roomId='r38_'+pgp.randomHex(16);
+    const owner={id:roomId,...await pgp.device()};
+    owner.key=await pgp.unlock(owner);
+    owner.ownerFingerprint=owner.fingerprint;
+    const grant=await pgp.invitation(roomId,owner.key);
+    await db.prepare("INSERT OR IGNORE INTO task13_membership_plans (code,name,price_cents,currency,lifetime,duration_months,purchasable,priority,description,updated_at) VALUES ('all_access_lifetime','test',10000,'CNY',1,0,1,90,'fixture',?1)").bind(now).run();
+    await db.prepare("INSERT INTO task13_user_memberships(id,user_id,plan_code,starts_at,expires_at,is_lifetime,status,source,source_ref,created_by,metadata_json,created_at,updated_at) VALUES (?1,?1,'all_access_lifetime',?2,'',1,'active','fixture','qa','fixture','{}',?2,?2)").bind('task39-fixture',now).run();
+    const roomCall=(op,fields)=>api('/api/temporary/room/'+op,{protocol:'openpgp-v1',id:roomId,token:owner.token,member_id:owner.member_id,...fields},'POST',session);
+    await roomCall('create',{title:'本地联调',name:'房主',minutes:10,max_messages:50,secure:true,invite:grant.invite,password:'',public_key:owner.public_key});
+    const link=base+'/share/room/'+roomId+'#invite='+grant.fragment;
+    const peer=await browser.newPage({viewport:{width:360,height:760}});
+    const observed=[];
+    peer.on('request',r=>observed.push(r.url()));
+    await peer.goto(link).catch(()=>{throw Error('Room invitation navigation failed')});
+    await peer.waitForSelector('#joinRoomAuthor');
+    assert.ok(!new URL(peer.url()).hash);
+    assert.ok(!observed.some(url=>url.includes(grant.invite)||new URL(url).pathname==='/app.js'));
+    await peer.screenshot({path:out+'/invite.png',animations:'disabled'});
+    await peer.click('#openRoomBtn');
+    await peer.waitForSelector('#roomChat[open]');
+    const {room}=await roomCall('sync',{after:0,epoch:0});
+    owner.roster=await pgp.verifyRoster(owner,room);
+    owner.epoch=room.epoch;
+    await roomCall('send',await pgp.seal(owner,owner.key,owner.roster,pgp.randomHex(16),'加密联调'));
+    await peer.waitForFunction(()=>document.querySelector('#roomMessages').textContent.includes('加密联调'));
+    await peer.fill('#roomMessage','收到消息');
+    await peer.click('#postRoomBtn');
+    await peer.waitForSelector('#roomMessages article[data-status="saved"]:last-child');
+    await peer.waitForFunction(()=>[...document.querySelectorAll('#roomMessages article[data-status="saved"]')].some(el=>el.textContent.includes('收到消息')));
+    const reply=await roomCall('sync',{after:1,epoch:0});
+    assert.equal(await pgp.open(owner,owner.key,owner.roster,reply.room.messages[0]),'收到消息');
+    await roomCall('manage',{action:'close'});
+    await peer.close();
+    console.log('PASS real invitation and two-way encrypted guest messages');
     // Actual layout, including scroll containers, short screens and both colour schemes.
 
 

@@ -2548,6 +2548,7 @@ function renderLatestUpdate() {
 }
 
 function maybeShowVersionNotice() {
+  if (location.pathname.startsWith("/share/")) return;
   const latest = latestChangelog();
   const notice = $("versionNotice");
   if (!latest || !notice || localStorage.getItem(CHANGELOG_SEEN_KEY) === latest.build) return;

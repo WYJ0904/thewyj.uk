@@ -23018,3 +23018,8 @@ body[data-share-page="transfer"] #transferPage #transferMessage:not(:empty) {
 #shareViewer .chat-join .room-invite-note { margin:0; color:var(--ds-text-secondary); line-height:1.6; }
 #shareViewer .chat-join :is(button,input) { min-height:44px; font-size:16px; }
 #shareViewer:has(.chat-join) .action-row { margin-top:12px; }
+
+body[data-share-page="room"] #appShell { display:grid; align-items:safe center; min-height:100svh; padding:16px; }
+body[data-share-page="room"] #shareViewer { margin:auto; width:100%; padding:0; }
+body[data-share-page="room"] .chat-join label { scroll-margin:80px; }
+body[data-share-page="room"] .chat-join > h3 { font-size:16px; color:var(--ds-text-secondary); }
