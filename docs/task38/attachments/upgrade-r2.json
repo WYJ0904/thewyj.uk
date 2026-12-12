@@ -1,0 +1,32 @@
+{
+  "candidate": {
+    "package": "uk.thewyj.app",
+    "versionName": "1.3.47",
+    "versionCode": 60,
+    "bytes": 48505564,
+    "sha256": "209B0393B704323CEA6F9208248603AC59217F01266367602650FD23FEA2FDBD",
+    "certificate": "2b322029a9b84de6f2d1ef603778b5079997a3f8df21d01ca8cb30c76b4f7d03",
+    "base": "https://thewyj.uk",
+    "uploaded": false
+  },
+  "official": "5d2ce2cba7c09735bb0508fd8ff6591b65adea0922900575e8cf10a10b2caa5d",
+  "passes": [
+    "Official signed stable 59 to local signed 60 in-place upgrade"
+  ],
+  "upgrade": [
+    {
+      "uid": "10216",
+      "first": "2026-12-12 08:14:52",
+      "code": "59",
+      "name": "1.3.46"
+    },
+    {
+      "uid": "10216",
+      "first": "2026-12-12 08:14:52",
+      "code": "60",
+      "name": "1.3.47"
+    }
+  ],
+  "result": "PASS",
+  "stopped": true
+}

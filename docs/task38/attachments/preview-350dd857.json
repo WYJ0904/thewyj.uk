@@ -1,0 +1,229 @@
+{
+  "origin": "https://530aa81b.thewyj-task38-rooms.pages.dev",
+  "name": "preview",
+  "commit": "350dd8576e226faf901e39aeac6b9c018eb7a715",
+  "assets": [
+    "sw.js",
+    "js/tools/room-crypto.js",
+    "js/tools/room-client.js",
+    "js/tools/room-media.js",
+    "js/tools/room.js",
+    "js/core/api.js",
+    "spatial-experience.css"
+  ],
+  "calls": [
+    {
+      "op": "create",
+      "status": 201,
+      "ms": 1791
+    },
+    {
+      "op": "join",
+      "status": 200,
+      "ms": 380
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "ms": 322
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 753
+    },
+    {
+      "op": "part",
+      "status": 200,
+      "ms": 2515,
+      "bytes": 8388608
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 348
+    },
+    {
+      "op": "part",
+      "status": 200,
+      "ms": 626,
+      "bytes": 1051581
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 714
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 309
+    },
+    {
+      "op": "publish",
+      "status": 200,
+      "ms": 538
+    },
+    {
+      "op": "publish",
+      "status": 200,
+      "ms": 299
+    },
+    {
+      "op": "download",
+      "status": 403,
+      "code": "room_file_denied",
+      "ms": 303
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "ms": 328
+    },
+    {
+      "op": "download",
+      "status": 200,
+      "ms": 61823,
+      "bytes": 9440189
+    },
+    {
+      "op": "join",
+      "status": 200,
+      "ms": 592
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "ms": 297
+    },
+    {
+      "op": "download",
+      "status": 403,
+      "code": "room_file_denied",
+      "ms": 306
+    },
+    {
+      "op": "manage",
+      "status": 200,
+      "ms": 377
+    },
+    {
+      "op": "download",
+      "status": 403,
+      "code": "room_file_denied",
+      "ms": 293
+    },
+    {
+      "op": "manage",
+      "status": 200,
+      "ms": 2478
+    },
+    {
+      "op": "download",
+      "status": 403,
+      "code": "room_file_denied",
+      "ms": 704
+    },
+    {
+      "op": "create",
+      "status": 201,
+      "ms": 554
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "ms": 324
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 760
+    },
+    {
+      "op": "part",
+      "status": 200,
+      "ms": 604,
+      "bytes": 1466
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 692
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 337
+    },
+    {
+      "op": "publish",
+      "status": 200,
+      "ms": 367
+    },
+    {
+      "op": "publish",
+      "status": 200,
+      "ms": 324
+    },
+    {
+      "op": "download",
+      "status": 200,
+      "ms": 469,
+      "bytes": 1466
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 792
+    },
+    {
+      "op": "part",
+      "status": 200,
+      "ms": 624,
+      "bytes": 689
+    },
+    {
+      "op": "file",
+      "status": 200,
+      "ms": 712
+    },
+    {
+      "op": "download",
+      "status": 403,
+      "code": "room_file_denied",
+      "ms": 1852
+    }
+  ],
+  "objects": [
+    {
+      "id": "c8c67b3f73eb4968988e3e4b3d7c8bfc",
+      "room": "r38_811254361604cdadcbbc4f69d2c153c4",
+      "cipherBytes": 9440189,
+      "cipherSHA": "b186e8017f5523724862e6a9e7ddc0e02a8cd6b08bf6e6cf921a6c5728ef2ef7",
+      "state": "published"
+    },
+    {
+      "id": "8c98f2c653f548449fc2a62cb9535f53",
+      "room": "r38_ba29f3a5661cc8a92d67d3d030c5619f",
+      "cipherBytes": 1466,
+      "cipherSHA": "e8505b511712049e69cea39cbdfec1b88f2ca7297cf8761bec13f8ff351eedce",
+      "state": "published"
+    },
+    {
+      "id": "7e2be6b41145458db9180603b4cfdb34",
+      "room": "r38_ba29f3a5661cc8a92d67d3d030c5619f",
+      "cipherBytes": 689,
+      "cipherSHA": "8f3eae757426dc3af882b702582a1c5841231ce196e20b817ac7c51150cbb042",
+      "state": "ready"
+    }
+  ],
+  "rooms": [
+    "r38_811254361604cdadcbbc4f69d2c153c4",
+    "r38_ba29f3a5661cc8a92d67d3d030c5619f"
+  ],
+  "exactR2Readback": true,
+  "ogPrivate": true,
+  "expiry": "2026-12-12T07:05:54Z",
+  "result": "PASS",
+  "fixtureRemaining": 0
+}

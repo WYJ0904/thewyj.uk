@@ -4,12 +4,13 @@ import {ready} from './owned-browser.mjs';
 export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
-   title:'Aeris V6.3 — 事件自动化与私人模板',
-   version:'v2026.12.12.6',
+   title:'Aeris V6.3 — 临时聊天加密附件',
+   version:'v2026.12.12.7',
    date:'2026-12-12',
-   build:'changelog-2026-12-12-aeris-workflow42',
+   build:'changelog-2026-12-12-aeris-room-files38a',
  };
  const history=[
+   "changelog-2026-12-12-aeris-workflow42",
    "changelog-2026-12-12-aeris-pk41",
    "changelog-2026-12-12-aeris-share39",
    "changelog-2026-12-12-aeris-temporary-chat38",

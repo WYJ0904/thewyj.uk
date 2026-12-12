@@ -1,6 +1,6 @@
 // RFC 9580 signed, multi-recipient OpenPGP messages. Never give the service
 // a decryption key. The invitation key is signing-only, scoped to one room.
-import * as pgp from "./openpgp-6.3.3.js?release=20261212-aeris-workflow42";
+import * as pgp from "./openpgp-6.3.3.js?release=20261212-aeris-room-files38a";
 
 const config = {
   v6Keys: true,
@@ -111,12 +111,18 @@ export async function verifyRoster(record, room, previous) {
   return keys;
 }
 
-export async function seal(record, key, roster, message_id, text) {
+function verifiedKeys(roster) {
   const recipients = Array.from(roster.values()).filter(m => !m.removed);
   if (!recipients.length || recipients.some(m => !m.key)) throw new Error("成员身份尚未验证");
+  return recipients.map(m => m.key);
+}
+
+export async function seal(record, key, roster, message_id, text, file) {
+  const recipients = verifiedKeys(roster);
   const content = ["text-v1", record.id, record.member_id, message_id, record.epoch, text];
+  if (file) content.push(file);
   const data = await pgp.encrypt({
-    message: await packet(content), signingKeys: key, encryptionKeys: recipients.map(m => m.key),
+    message: await packet(content), signingKeys: key, encryptionKeys: recipients,
     format: "binary", config,
   });
   return { message_id, epoch: record.epoch, ciphertext: base64(data) };
@@ -133,10 +139,101 @@ export async function open(record, key, roster, row) {
   });
   if (result.signatures.length !== 1) throw new Error("缺少有效签名");
   await result.signatures[0].verified;
-  const [kind, room, author, id, epoch, text] = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(result.data));
+  const [kind, room, author, id, epoch, text, file] = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(result.data));
   if (kind !== "text-v1" || room !== record.id || id !== row.message_id || author !== row.member_id ||
       epoch !== row.epoch || typeof text !== "string" || bytes.encode(text).length > 4096) {
     throw new Error("消息与签名不一致");
   }
+  if (file !== undefined) {
+    validateDescriptor(file);
+    return file;
+  }
   return text;
+}
+
+// RFC 9580 v2 SEIPD, signed binary literal data. Transport boundaries have
+// no cryptographic meaning. The signed message commits to the exact ordered
+// ciphertext and length, including all recipient packets and the final tag.
+export const filePartSize = 8 * 1024 * 1024;
+export const maxFileSize = 128 * 1024 * 1024;
+const fileConfig = { ...config, aeadChunkSizeByte: 10, maxDecompressedMessageSize: maxFileSize + 4096 };
+const fallback = "加密附件 · 请更新 Aeris 后查看";
+
+function validateDescriptor(f) {
+  if (f?.kind !== "file-v1" || typeof f.name !== "string" || !f.name || f.name.length > 255 ||
+      /[\\/\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(f.name) || /^\.+$/.test(f.name) ||
+      typeof f.type !== "string" || f.type.length > 128 ||
+      typeof f.caption !== "string" || bytes.encode(f.caption).length > 1024 ||
+      !Number.isSafeInteger(f.size) || f.size <= 0 || f.size > maxFileSize ||
+      !Number.isSafeInteger(f.encrypted) || f.encrypted <= f.size || f.encrypted > maxFileSize + 1048576 ||
+      !Array.isArray(f.hashes) || f.hashes.length !== Math.ceil(f.encrypted / filePartSize) ||
+      !f.hashes.every(h => typeof h === "string" && /^[a-f0-9]{64}$/.test(h)) ||
+      (f.thumb !== "" && !(typeof f.thumb === "string" && f.thumb.length <= 12000 && /^\/9j\/[a-zA-Z0-9+/]+=*$/.test(f.thumb)))) {
+    throw new Error("附件描述无效");
+  }
+}
+
+async function partDigest(blob) {
+  return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", await blob.arrayBuffer())));
+}
+
+// Keep bulk data in browser-managed Blobs. Only release a completed Blob
+// after the stream is exhausted, expected length checked and signer verified.
+async function collect(stream, limit, signal, onBytes) {
+  let count = 0;
+  const bounded = stream.pipeThrough(new TransformStream({
+    transform(chunk, controller) {
+      count += chunk.byteLength;
+      if (count > limit) throw new Error("附件大小不符");
+      onBytes?.(count);
+      controller.enqueue(chunk);
+    },
+  }), { signal });
+  return new Response(bounded).blob();
+}
+
+export async function sealFile(record, key, roster, id, file, caption, thumb, signal) {
+  if (file.size <= 0 || file.size > maxFileSize) throw new Error("附件应为 1 字节至 128 MiB");
+  const encrypted = await pgp.encrypt({
+    message: await pgp.createMessage({ binary: file.stream(), filename: "" }),
+    signingKeys: key, encryptionKeys: verifiedKeys(roster), format: "binary", config: fileConfig,
+  });
+  const blob = await collect(encrypted, maxFileSize + 1048576, signal);
+  const hashes = [];
+  for (let i = 0; i < blob.size; i += filePartSize) {
+    signal?.throwIfAborted();
+    hashes.push(await partDigest(blob.slice(i, i + filePartSize)));
+  }
+  const info = { kind: "file-v1", name: file.name, type: file.type, size: file.size, caption, thumb, encrypted: blob.size, hashes };
+  validateDescriptor(info);
+  const row = await seal(record, key, roster, id, fallback, info);
+  return { row, blob, info };
+}
+
+export async function openFile(key, sender, info, blob, signal) {
+  validateDescriptor(info);
+  if (!sender || blob.size !== info.encrypted) throw new Error("附件密文不完整");
+  for (const [part, hash] of info.hashes.entries()) {
+    signal?.throwIfAborted();
+    if (await partDigest(blob.slice(part * filePartSize, (part + 1) * filePartSize)) !== hash) {
+      throw new Error("附件与签名描述不符");
+    }
+  }
+  const message = await pgp.readMessage({ binaryMessage: blob.stream(), config: fileConfig });
+  const packet = message.packets.at(-1);
+  if (packet.constructor.tag !== 18 || packet.version !== 2 || packet.chunkSizeByte !== 10 ||
+      packet.cipherAlgorithm !== 9 || packet.aeadAlgorithm !== 3) throw new Error("附件加密格式无效");
+  const result = await pgp.decrypt({
+    message, decryptionKeys: key, verificationKeys: sender, expectSigned: true, format: "binary", config: fileConfig,
+  });
+  const data = await collect(result.data, info.size, signal);
+  if (data.size !== info.size || result.signatures.length !== 1) throw new Error("附件验证失败");
+  await result.signatures[0].verified;
+  signal?.throwIfAborted();
+  return data;
+}
+
+export async function receiveFile(response, info, signal, onBytes) {
+  if (!response.body || Number(response.headers.get("Content-Length")) !== info.encrypted) throw new Error("密文长度不符");
+  return collect(response.body, info.encrypted, signal, onBytes);
 }

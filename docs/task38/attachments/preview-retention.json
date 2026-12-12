@@ -1,0 +1,53 @@
+{
+  "checkedAt": "2026-12-12T07:45:28.843Z",
+  "bucket": "aeris-task38-rooms",
+  "tableCounts": {
+    "rooms": 0,
+    "messages": 0,
+    "members": 0,
+    "files": 0,
+    "pending": 0
+  },
+  "prefixes": [
+    {
+      "room": "r38_1dd5955483a4e0eb548d4b9dc49773cc",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_811254361604cdadcbbc4f69d2c153c4",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_ba29f3a5661cc8a92d67d3d030c5619f",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_7fa1d94a15ecf1de539d3cdc2d9957fb",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_2110021591084ed228660c8efe2ac1cf",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_1226b295d898e4fa0fedd8a97d29078f",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_3452bfaf4853b1d3ee29a2b132e04675",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_3144e175c5b7134b7c83b01924bbdcad",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_83c1281ae1b7cff08f07ae40140ab757",
+      "objectCount": 0
+    },
+    {
+      "room": "r38_6f7c3b96d505cd4f036328ba94f278c1",
+      "objectCount": 0
+    }
+  ]
+}

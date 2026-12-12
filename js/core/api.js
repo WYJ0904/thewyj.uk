@@ -4,8 +4,8 @@ import {
   BACKEND_NETWORK_MESSAGE,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
-} from "./config.js?release=20261212-aeris-workflow42";
-import { accountSessionHeaders } from "./session.js?release=20261212-aeris-workflow42";
+} from "./config.js?release=20261212-aeris-room-files38a";
+import { accountSessionHeaders } from "./session.js?release=20261212-aeris-room-files38a";
 
 export const CANONICAL_SESSION_ERROR_CODES = new Set([
   "authentication_required",
@@ -324,6 +324,7 @@ export function createApiClient({
       xhr.setRequestHeader("Content-Type", options.contentType || body?.type || "application/octet-stream");
       const sessionHeaders = accountSessionHeaders(getSession());
       for (const [name, value] of Object.entries(sessionHeaders)) xhr.setRequestHeader(name, value);
+      if (options.roomPart) xhr.setRequestHeader("X-Room-Part", JSON.stringify(options.roomPart));
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable && typeof options.onProgress === "function") {
           options.onProgress(Math.max(0, Math.min(1, event.loaded / event.total)), event.loaded, event.total);

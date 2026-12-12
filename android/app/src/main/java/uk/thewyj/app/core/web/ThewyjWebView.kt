@@ -6,6 +6,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.view.View
 import android.view.ViewGroup
 import android.util.Log
@@ -137,11 +138,17 @@ fun ThewyjWebView(
         } else null
         callback?.onReceiveValue(selected)
     }
+    val roomSave = remember { RoomFileSave(policy, context.contentResolver, scope) }
+    val destination = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
+        roomSave.selected(it)
+    }
     val webView = remember {
         createWebView(
             context = context,
             policy = policy,
             roomScreen = roomScreen,
+            roomSave = roomSave,
+            chooseDestination = { destination.launch(it) },
             onRefreshSession = { refreshCallback.value() },
             onLogout = { logoutCallback.value() },
             onRouteChanged = { routeCallback.value(it) },
@@ -160,10 +167,26 @@ fun ThewyjWebView(
                 view.syncPageActivity(currentActive.value)
                 scope.launch { if (currentActive.value) view.publishPaymentLedger(context, policy, paymentPublications) }
             },
-            onChooseFiles = { callback, params ->
+            onChooseFiles = { callback, params, room ->
                 pendingFileSelection.value?.onReceiveValue(null)
                 pendingFileSelection.value = callback
-                runCatching { filePicker.launch(params.createIntent()) }.onFailure {
+                runCatching {
+                    val intent = params.createIntent()
+                    if (room && params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                        if ("image/*" in params.acceptTypes && "video/*" in params.acceptTypes) {
+                            // WebView 133 can report a zero-byte File for a Photo Picker proxy URI.
+                            // Use the system document provider for both original images and video.
+                            intent.action = Intent.ACTION_OPEN_DOCUMENT
+                            intent.addCategory(Intent.CATEGORY_OPENABLE)
+                            intent.type = "*/*"
+                            intent.putExtra(Intent.EXTRA_MIME_TYPES, params.acceptTypes)
+                            intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI,
+                                DocumentsContract.buildRootUri("com.android.providers.media.documents", "images_root"))
+                        }
+                    }
+                    filePicker.launch(intent)
+                }.onFailure {
                     pendingFileSelection.value = null
                     callback.onReceiveValue(null)
                     errorCallback.value("无法打开文件选择器，请检查系统文件应用")
@@ -236,6 +259,7 @@ fun ThewyjWebView(
             pendingFileSelection.value?.onReceiveValue(null)
             pendingFileSelection.value = null
             webView.stopLoading()
+            roomSave.cancel()
             roomScreen?.dispose(webView)
             speechBridge.shutdown()
             webView.removeAllViews()
@@ -283,6 +307,8 @@ private fun createWebView(
     context: Context,
     policy: WebRoutePolicy,
     roomScreen: RoomScreenProtection?,
+    roomSave: RoomFileSave,
+    chooseDestination: (String) -> Unit,
     onRefreshSession: () -> Unit,
     onLogout: () -> Unit,
     onRouteChanged: (String) -> Unit,
@@ -293,12 +319,13 @@ private fun createWebView(
     onVerifyPayment: (String) -> Unit,
     onOpenClipboard: () -> Unit,
     onPageReady: (WebView) -> Unit,
-    onChooseFiles: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams) -> Boolean,
+    onChooseFiles: (ValueCallback<Array<Uri>>, WebChromeClient.FileChooserParams, Boolean) -> Boolean,
 ): WebView = WebView(context).apply {
     // WRAP_CONTENT lets Chromium compute a zero CSS viewport inside AndroidView.
     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
     roomScreen?.install(this)
+    roomSave.install(this, chooseDestination)
     if (BuildConfig.DEBUG && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
         // Only fixed state markers; never page text, URLs, identities or credentials.
         WebViewCompat.addDocumentStartJavaScript(this, """
@@ -391,11 +418,12 @@ private fun createWebView(
                 callback.onReceiveValue(null)
                 return true
             }
-            return onChooseFiles(callback, params)
+            return onChooseFiles(callback, params, policy.isRoomPage(view.url.orEmpty()))
         }
     }
     webViewClient = object : WebViewClient() {
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            roomSave.cancel()
             roomScreen?.documentStarted()
         }
 
@@ -470,6 +498,7 @@ private fun createWebView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             super.doUpdateVisitedHistory(view, url, isReload)
+            if (!policy.isRoomPage(url.orEmpty())) roomSave.cancel()
             roomScreen?.routeChanged(view, url.orEmpty())
             url?.takeIf { policy.decide(it) == NavigationDecision.Internal }?.let(onRouteChanged)
             onCanGoBackChanged(view.canGoBack())

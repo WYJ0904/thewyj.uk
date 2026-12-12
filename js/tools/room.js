@@ -1,9 +1,10 @@
-import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261212-aeris-workflow42";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-workflow42";
-import { escapeHtml } from "../core/ui.js?release=20261212-aeris-workflow42";
-import { iconSvg } from "./catalog.js?release=20261212-aeris-workflow42";
-import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261212-aeris-workflow42";
-import { createRoomClient } from "./room-client.js?release=20261212-aeris-workflow42";
+import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261212-aeris-room-files38a";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-room-files38a";
+import { escapeHtml } from "../core/ui.js?release=20261212-aeris-room-files38a";
+import { iconSvg } from "./catalog.js?release=20261212-aeris-room-files38a";
+import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261212-aeris-room-files38a";
+import { attachmentButton, mediaDialogs, fileBubble, mountRoomMedia } from "./room-media.js?release=20261212-aeris-room-files38a";
+import { createRoomClient } from "./room-client.js?release=20261212-aeris-room-files38a";
 
 const encryptedId = /^r38_[0-9a-f]{32}$/;
 const statusText = { pending: "等待同步", sending: "正在发送", saved: "服务端已保存", failed: "发送失败" };
@@ -67,7 +68,9 @@ const conversation = `<dialog id="roomChat" aria-labelledby="roomName" class="ch
   <div class="chat-bottom">
     <p class="chat-feedback" id="roomNotice" role="status"></p>
     <p class="chat-feedback" id="roomFeedback" role="status"></p>
+    <div id="roomTransfers" hidden></div>
     <div class="chat-composer">
+      ${attachmentButton}
       <textarea id="roomMessage" rows="1" autocomplete="off" spellcheck="false" aria-label="输入消息" placeholder="输入消息" maxlength="4000"></textarea>
       <button type="button" class="primary" id="postRoomBtn">发送</button>
     </div>
@@ -92,6 +95,7 @@ const conversation = `<dialog id="roomChat" aria-labelledby="roomName" class="ch
       </div>
       <div id="roomDetails">
         <p id="roomCapacity"></p><small id="roomCode"></small>
+        <small id="roomFileLimit" hidden>每批最多 10 个附件，房间内最多 500 MiB 密文。访客上传也会使用房主的文件额度和每日次数。</small>
         <div id="roomCapture">
           <p id="roomCaptureStatus"></p>
           <small>保护无法阻止外部拍摄或收回对方已保存的内容。</small>
@@ -132,7 +136,7 @@ function bubble(message, mine) {
   const failed = mine && message.status === "failed";
   const date = new Date(message.created_at);
   return `<article class="chat-bubble${mine ? " is-mine" : ""}" data-message-id="${escapeHtml(message.message_id)}" data-status="${escapeHtml(message.status)}">
-    <div class="chat-content" dir="auto">${invalid ? "无法验证或解密此消息" : escapeHtml(message.text)}</div>
+    ${message.file ? fileBubble(message.file) : `<div class="chat-content" dir="auto">${invalid ? "无法验证或解密此消息" : escapeHtml(message.text)}</div>`}
     <footer>${!mine && !invalid ? `<strong dir="auto">${escapeHtml(message.name)}</strong>` : ""}
       <time datetime="${date.toISOString()}" title="${date.toLocaleString("zh-CN")}">${clock.format(date)}</time>
       ${mine && !invalid ? `<span>${statusText[message.status] || ""}</span>` : ""}
@@ -143,7 +147,7 @@ function bubble(message, mine) {
 
 export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
   const scope = createMotionScope();
-  root.innerHTML = setupView(shareId) + conversation;
+  root.innerHTML = setupView(shareId) + conversation + mediaDialogs;
   const find = (id) => root.querySelector("#" + id);
   const chat = find("roomChat");
   const info = find("roomInfo");
@@ -154,6 +158,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
   const lost = find("closeLostRoomBtn");
   const discard = find("discardLostRoomBtn");
   let current, state, confirmAction, timer;
+  const media = mountRoomMedia({ find, scope, client: () => current, feedback, enter });
   let following = true;
   let busy = false;
   let unread = 0;
@@ -189,6 +194,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
 
   function maskPrivateContent(hidden) {
     if (hidden) saveDraft();
+    media.mask(hidden && Boolean(state?.secure));
     for (const dialog of [chat, info]) dialog.toggleAttribute("data-room-masked", hidden && Boolean(state?.secure));
   }
   scope.listen(document, "visibilitychange", () => maskPrivateContent(document.hidden));
@@ -225,6 +231,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
   }
 
   function clearConversation() {
+    media.clear();
     closeInfo();
     chat.close();
     saveDraft();
@@ -252,7 +259,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
   }
 
   function newClient() {
-    const session = createRoomClient({ bridge, onChange(next) {
+    const session = createRoomClient({ bridge, onTransfers: media.drawJobs, onChange(next) {
       if (session === current && !scope.disposed) showRoom(next);
     } });
     current = session;
@@ -293,6 +300,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
   }
 
   function back() {
+    if (media.back()) return true;
     if (info.open) {
       if (confirmAction) cancelConfirmation();
       else closeInfo();
@@ -421,6 +429,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
     if (!state) return;
     find("roomName").textContent = state.title || "临时聊天";
     find("roomInviteBtn").hidden = !state.owner;
+    find("roomFileLimit").hidden = !state.files;
     const people = state.members.filter(m => !m.removed);
     find("roomInfoBtn").querySelector("span").textContent = state.legacy ? "信息" : people.length;
     find("roomInfoBtn").setAttribute("aria-label", state.legacy ? "房间信息" : "房间信息与管理，共 " + people.length + " 名成员");
@@ -445,6 +454,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
       if (!state.legacy) void restoreDraft();
     }
     updateMessages(state.messages, state.member_id, labels);
+    media.update(state);
     if (info.open) updateInfo();
   }
 
@@ -685,7 +695,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
   }, { passive: true });
   scope.listen(messages, "click", event => {
     const button = event.target.closest("button");
-    if (!button) return;
+    if (!button || button.hasAttribute("data-open-file")) return;
     if (find("postRoomBtn").disabled) return feedback("成员设备尚未通过验证，暂时不能重试。", true);
     void execute(button, () => current.retry(button.closest("article").dataset.messageId), "已请求重试。");
   });

@@ -5,16 +5,16 @@ const transfer = route === 'transfer' && location.hash.startsWith('#share=');
 // Signed-in users, native clients and legacy rooms retain the full session lifecycle.
 const encrypted = type === 'room' && /^r38_[0-9a-f]{32}$/.test(id);
 const roomModules = encrypted && Promise.all([
-  import('./js/tools/room.js?release=20261212-aeris-workflow42'),
-  import('./js/core/session.js?release=20261212-aeris-workflow42'),
-  import('./js/core/api.js?release=20261212-aeris-workflow42'),
-  import('./js/tools/share-viewer.js?release=20261212-aeris-workflow42'),
+  import('./js/tools/room.js?release=20261212-aeris-room-files38a'),
+  import('./js/core/session.js?release=20261212-aeris-room-files38a'),
+  import('./js/core/api.js?release=20261212-aeris-room-files38a'),
+  import('./js/tools/share-viewer.js?release=20261212-aeris-room-files38a'),
 ]);
 const guestRoom = encrypted && !await (await roomModules)[1].restoreDurableAccountSession();
 if (route === 'share' && type === 'pk') {
   location.replace('/language' + (/^#pk=[A-F0-9]{16}$/.test(location.hash) ? location.hash : ''));
 } else if ((route === 'transfer' && !transfer) || (type === 'room' && !guestRoom)) {
-  await import('./app.js?release=20261212-aeris-workflow42');
+  await import('./app.js?release=20261212-aeris-room-files38a');
 } else {
   const get = id => document.getElementById(id);
   const shell = get('appShell');
@@ -39,18 +39,22 @@ if (route === 'share' && type === 'pk') {
     get('sharePasswordField').classList.add('hidden');
     get('openShareBtn').hidden = true;
     get('shareLoginBtn').onclick = () => location.assign('/');
-    const {publicApi} = createApiClient({
+    const {publicApi, uploadBinaryApi} = createApiClient({
+      getSession: () => "",
+      markNetworkFailure() {},
+      handleSessionExpired() { location.reload(); },
+      handleMembershipRequired() {},
       backendErrorMessage: () => '网络连接失败，请检查网络后重试。',
       markBackendReachable() {},
     });
     const room = mountTemporaryRoom({
       root:get('shareViewerExtra'), shareId:id, showQrCode,
-      bridge:{ publicApi, isAuthenticated:()=>false, formatDate:value=>new Date(value).toLocaleString('zh-CN') },
+      bridge:{ publicApi, uploadBinaryApi, isAuthenticated:()=>false, formatDate:value=>new Date(value).toLocaleString('zh-CN') },
     });
     session.subscribeAccountSessionChanges(() => location.reload());
     window.addEventListener('pagehide',room.dispose,{once:true});
   } else if (transfer) {
-    const {createTransferController} = await import('./js/transfer/app.js?release=20261212-aeris-workflow42');
+    const {createTransferController} = await import('./js/transfer/app.js?release=20261212-aeris-room-files38a');
     const page = get('transferPage');
     const modal = get('transferPasswordModal');
     shell.replaceChildren(page, modal, get('authPanel'), get('sessionRecovery'));
@@ -72,7 +76,7 @@ if (route === 'share' && type === 'pk') {
     window.addEventListener('storage', e => { if (!e.key || e.key === 'wyjAccountSession') location.reload(); });
     await controller.show();
   } else {
-    const {showTemporaryShare} = await import('./js/tools/share-viewer.js?release=20261212-aeris-workflow42');
+    const {showTemporaryShare} = await import('./js/tools/share-viewer.js?release=20261212-aeris-room-files38a');
     get('shareLoginBtn').onclick = () => location.assign('/');
     showTemporaryShare(type,id);
   }

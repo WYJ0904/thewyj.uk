@@ -53,6 +53,10 @@ const ROUTES = new Map([
   ["POST /api/temporary/room/join", { room: "join", mode: "write", auth: "optional", limit: 30, window: 60, body: 16 * 1024, cloudOnly: true }],
   ["POST /api/temporary/room/sync", { room: "sync", mode: "read", auth: "optional", limit: 120, window: 60, body: 2 * 1024, cloudOnly: true }],
   ["POST /api/temporary/room/send", { room: "send", mode: "write", auth: "optional", limit: 60, window: 60, body: 128 * 1024, cloudOnly: true }],
+  ["POST /api/temporary/room/file", { room: "file", mode: "write", auth: "optional", limit: 100, window: 60, body: 4096, cloudOnly: true }],
+  ["PUT /api/temporary/room/part", { room: "part", mode: "write", auth: "optional", limit: 120, window: 60, cloudOnly: true }],
+  ["POST /api/temporary/room/publish", { room: "publish", mode: "write", auth: "optional", limit: 60, window: 60, body: 128 * 1024, cloudOnly: true }],
+  ["POST /api/temporary/room/download", { room: "download", mode: "read", auth: "optional", limit: 60, window: 60, body: 2048, cloudOnly: true }],
   ["POST /api/temporary/room/manage", { room: "manage", mode: "write", auth: "optional", limit: 30, window: 60, body: 2 * 1024, cloudOnly: true }],
   ["POST /api/temporary/room/report", { room: "report", mode: "write", auth: "optional", limit: 10, window: 60, body: 2 * 1024, cloudOnly: true }],
   ["POST /api/temporary/file/init", { mode: "write", auth: "user", limit: 20, window: 60, body: 8 * 1024, cloudOnly: true }],
@@ -185,8 +189,16 @@ async function executeRoute(context, descriptor, account, flags) {
     return response({ ok: true, file }, 201, context);
   }
   if (descriptor.room) {
-    const input = await readJson(context.request, descriptor.body);
-    const result = await handleEncryptedRoom(db, env, account, descriptor.room, input);
+    let input;
+    if (descriptor.room === 'part') {
+      const header = context.request.headers.get('X-Room-Part');
+      if (!header || header.length > 512) throw new Task14Error('附件分片参数无效', 400, 'room_input_invalid');
+      try { input = JSON.parse(header); }
+      catch { throw new Task14Error('附件分片参数无效', 400, 'room_input_invalid'); }
+    } else input = await readJson(context.request, descriptor.body);
+    const result = await handleEncryptedRoom(db, env, account, descriptor.room, input, context.request);
+    if (result instanceof Response) return result;
+    if (descriptor.room === 'sync') result.room.files = descriptor.files;
     return response({ ok: true, ...result }, descriptor.room === 'create' ? 201 : 200, context);
   }
   const payload = await readJson(context.request, descriptor.body);
@@ -280,7 +292,7 @@ function cloudFailure(error, context) {
 export async function handleTask14Request(context) {
   const url = new URL(context.request.url);
   const method = context.request.method.toUpperCase();
-  const descriptor = ROUTES.get(`${method} ${url.pathname}`);
+  let descriptor = ROUTES.get(`${method} ${url.pathname}`);
   if (!descriptor) {
     const allowed = METHODS_BY_PATH.get(url.pathname);
     if (!allowed) return null;
@@ -313,8 +325,13 @@ export async function handleTask14Request(context) {
     if (!sameOriginResult(context.request).allowed) throw new Task14Error('只接受同源请求',403,'cross_origin_rejected');
     if (descriptor.room || url.pathname === '/api/temporary/room' || url.pathname === '/api/share/room/post') {
       const row = await context.env.WYJ_DB.prepare(`SELECT value,
-        (SELECT value FROM task14_metadata WHERE key='encrypted_room_protocol') AS protocol
+        (SELECT value FROM task14_metadata WHERE key='encrypted_room_protocol') AS protocol,
+        (SELECT value FROM task14_metadata WHERE key='room_files') AS files
         FROM task14_metadata WHERE key='schema_version'`).first();
+      if (descriptor.room === 'sync') descriptor = { ...descriptor, files: row?.files === 'openpgp-v1' };
+      if (['file','part','publish','download'].includes(descriptor.room) && row?.files !== 'openpgp-v1') {
+        throw new Task14Error('房间附件暂不可用，仍可发送文字', 503, 'room_files_disabled');
+      }
       if (!descriptor.room && row?.protocol) {
         throw new Task14Error('旧房间仅供查看和清空，请更新应用并创建加密房间', 426, 'room_upgrade_required');
       }

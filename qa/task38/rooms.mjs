@@ -118,7 +118,7 @@ try {
   const upgrade = files.find(n => n.endsWith('_task38_encrypted_rooms.sql'));
   assert.ok(upgrade, 'encrypted room migration required');
   const run = async file => db.exec((await readFile(file, 'utf8')).replace(/\r?\n/g, ' '));
-  for (const file of files) if (file !== upgrade) await run(path.join(migrations, file));
+  for (const file of files) if (file < upgrade) await run(path.join(migrations, file));
   await user(owner);
   await user(other);
   await sql(`INSERT INTO task13_user_memberships
@@ -136,6 +136,8 @@ try {
   await sql("UPDATE task33_idempotency_records SET response_json=?1 WHERE scope='share_room_post'", JSON.stringify(oldBody)).run();
   assert.equal((await api('/api/temporary/room/sync', guest, {}, 503)).code, 'room_schema_not_ready');
   await run(path.join(migrations, upgrade));
+  assert.equal((await call({ account: guest }, 'file', {}, 503)).code, 'room_files_disabled');
+  for (const file of files) if (file > upgrade) await run(path.join(migrations, file));
   assert.equal((await get(receipt)).response_json, '{}');
   const retired = await get("SELECT payload_sha256 FROM task33_idempotency_records WHERE scope='share_room_post'");
   assert.equal(retired.payload_sha256, '0'.repeat(64));

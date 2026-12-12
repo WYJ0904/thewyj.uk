@@ -1,0 +1,16 @@
+{
+  "api": 36,
+  "passes": [
+    "Dedicated AVD and debug packages",
+    "Native window, lifecycle, screenshot and IndexedDB instrumentation",
+    "Native login and authenticated WebView",
+    "Android tools route",
+    "Web owner and Android invite join",
+    "Native multi-photo chooser and original PNG via Android to Web",
+    "MP4 local WebView playback",
+    "Web owner closes room"
+  ],
+  "webView": "Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)",
+  "nativeLogin": 200,
+  "clearedTestPackage": true
+}

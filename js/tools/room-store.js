@@ -95,8 +95,8 @@ export async function loadDevice(key) {
   }
   try {
     const data = await crypto.subtle.decrypt({ name: "AES-GCM", iv: row.iv, additionalData: codec.encode(key) }, row.wrappingKey, row.vault);
-    const { account, title, id, expires_at, queue } = row;
-    return { key, id, account, title, expires_at, queue, ...JSON.parse(new TextDecoder().decode(data)) };
+    const { account, title, id, expires_at, queue, uploads = [] } = row;
+    return { key, id, account, title, expires_at, queue, uploads, ...JSON.parse(new TextDecoder().decode(data)) };
   } catch {
     throw Object.assign(new Error("无法解锁本机密钥，服务器不能恢复历史消息。请通过新邀请加入"), {
       code: "room_key_lost", roomId: row.id, memberId: row.member_id,
@@ -123,6 +123,15 @@ export function updateQueue({ key, member_id }, messageId, replacement) {
   return changeRow(key, member_id, row => {
     row.queue = row.queue.filter(entry => entry.message_id !== messageId);
     if (replacement) row.queue.push(replacement);
+  });
+}
+
+// The signed descriptor and complete encrypted Blob are the only recovery
+// material. Never put the original File in the generic offline outbox.
+export function saveRoomUpload({ key, member_id }, id, entry) {
+  return changeRow(key, member_id, row => {
+    row.uploads = (row.uploads || []).filter(u => u.row.message_id !== id);
+    if (entry) row.uploads.push(entry);
   });
 }
 
