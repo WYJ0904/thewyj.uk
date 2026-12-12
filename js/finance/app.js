@@ -1,12 +1,12 @@
-import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261212-aeris-owner-hotfix";
-import { queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-owner-hotfix";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261212-aeris-owner-hotfix";
-import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261212-aeris-owner-hotfix";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-owner-hotfix";
-import { formatFinanceMoney } from "./format.js?release=20261212-aeris-owner-hotfix";
-import { createParkedRows } from "../core/parked-rows.js?release=20261212-aeris-owner-hotfix";
-import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261212-aeris-owner-hotfix";
-export { formatFinanceMoney } from "./format.js?release=20261212-aeris-owner-hotfix";
+import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261212-aeris-task45-local";
+import { queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-task45-local";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261212-aeris-task45-local";
+import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261212-aeris-task45-local";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-task45-local";
+import { formatFinanceMoney } from "./format.js?release=20261212-aeris-task45-local";
+import { createParkedRows } from "../core/parked-rows.js?release=20261212-aeris-task45-local";
+import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261212-aeris-task45-local";
+export { formatFinanceMoney } from "./format.js?release=20261212-aeris-task45-local";
 // Authorization holds/releases are lifecycle controls, never real spending.
 const AUTHORIZATION_CONTROL_STATES = new Set(["pending_authorization", "authorization_release", "authorization_expired"]);
 const AUTHORIZATION_CONTROL_DIRECTIONS = new Set(["authorization_release", "authorization_expired"]);
@@ -113,7 +113,9 @@ export function validateAmountText(value, label = "金额", currency = "CNY") {
   let digits;
   try { digits = currencyDigits(currency); }
   catch (_) { return { valid: false, message: `请选择支持的${label}币种`, amountMinor: 0 }; }
-  const text = String(value || "").trim();
+  const input = String(value || "").trim();
+  // All three supported display languages use comma grouping and a decimal point.
+  const text = /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(input) ? input.replaceAll(",", "") : input;
   if (!text) {
     return { valid: false, message: `请输入${label}`, amountMinor: 0 };
   }

@@ -1,17 +1,18 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 /** UI preferences only. Content is shared; viewport geometry is never shared. */
 export const HOME_WIDGET_VERSION = 2;
 export const WORKSPACE_SCHEMA_VERSION = 1;
 export const WORKSPACE_MODULE_IDS = Object.freeze(['learning', 'finance', 'tools', 'transfer', 'activity', 'account', 'messages', 'clipboard']);
 export const WORKSPACE_DENSITIES = Object.freeze(['comfortable', 'compact']);
 export const WORKSPACE_MODULE_META = Object.freeze({
-  learning: Object.freeze({ id: 'learning', title: '语言学习', kicker: 'LEARNING', route: '/language', cta: '进入学习' }),
-  finance: Object.freeze({ id: 'finance', title: '本月账本', kicker: 'FINANCE', route: '/finance', cta: '打开账本' }),
-  tools: Object.freeze({ id: 'tools', title: '实用工具箱', kicker: 'TOOLS', route: '/tools', cta: '打开工具箱' }),
-  transfer: Object.freeze({ id: 'transfer', title: '文件传输', kicker: 'TRANSFER', route: '/transfer', cta: '文件传输' }),
-  activity: Object.freeze({ id: 'activity', title: '最近活动', kicker: 'ACTIVITY', route: '/messages', cta: '查看消息' }),
-  messages: Object.freeze({ id: 'messages', title: '消息中心', route: '/messages', cta: '查看消息' }),
-  clipboard: Object.freeze({ id: 'clipboard', title: '云剪贴板', route: '/clipboard', cta: '收发与复制' }),
-  account: Object.freeze({ id: 'account', title: '会员与数据服务', kicker: 'ACCOUNT', route: '/account', cta: '账户与会员' }),
+  learning: Object.freeze({ id: 'learning', get title() { return t('nav.learn'); }, kicker: 'LEARNING', route: '/language', get cta() { return t('home.study'); } }),
+  finance: Object.freeze({ id: 'finance', get title() { return t('home.monthLedger'); }, kicker: 'FINANCE', route: '/finance', get cta() { return t('home.viewLedger'); } }),
+  tools: Object.freeze({ id: 'tools', get title() { return t('home.utilities'); }, kicker: 'TOOLS', route: '/tools', get cta() { return t('home.viewTools'); } }),
+  transfer: Object.freeze({ id: 'transfer', get title() { return t('nav.transfer'); }, kicker: 'TRANSFER', route: '/transfer', get cta() { return t('nav.transfer'); } }),
+  activity: Object.freeze({ id: 'activity', get title() { return t('home.activity'); }, kicker: 'ACTIVITY', route: '/messages', get cta() { return t('home.readMessages'); } }),
+  messages: Object.freeze({ id: 'messages', get title() { return t('home.messages'); }, route: '/messages', get cta() { return t('home.readMessages'); } }),
+  clipboard: Object.freeze({ id: 'clipboard', get title() { return t('nav.clipboard'); }, route: '/clipboard', get cta() { return t('home.clips'); } }),
+  account: Object.freeze({ id: 'account', get title() { return t('home.membership'); }, kicker: 'ACCOUNT', route: '/account', get cta() { return t('home.account'); } }),
 });
 export const WIDGET_IDS = Object.freeze(['learning', 'finance', 'tools']);
 export const WIDGET_MODES = Object.freeze({
@@ -209,20 +210,20 @@ export function setWorkspaceModuleHidden(config, moduleId, hidden) {
 }
 
 export const HOME_SHORTCUT_CATALOG = Object.freeze([
-  Object.freeze({ id: 'language', label: '语言学习', target: '/language', kind: 'route', icon: 'book' }),
-  Object.freeze({ id: 'finance', label: '财务账本', target: '/finance', kind: 'route', entitlement: 'finance_access', icon: 'wallet' }),
-  Object.freeze({ id: 'tools', label: '在线工具箱', target: '/tools', kind: 'route', entitlement: 'tools_access', icon: 'tool' }),
-  Object.freeze({ id: 'workflows', label: '自动化工作流', target: '/tools/workflows', kind: 'route', entitlement: 'tools_access', icon: 'workflow' }),
-  Object.freeze({ id: 'transfer', label: '文件传输', target: '/transfer', kind: 'route', icon: 'upload' }),
-  Object.freeze({ id: 'clipboard', label: '云剪贴板', target: '/clipboard', kind: 'route', icon: 'clipboard' }),
-  Object.freeze({ id: 'messages', label: '消息中心', target: '/messages', kind: 'route', icon: 'bell' }),
-  Object.freeze({ id: 'search', label: '统一搜索', target: '/search', kind: 'route', icon: 'search' }),
-  Object.freeze({ id: 'tool:json-format', label: 'JSON 格式化', target: 'json-format', kind: 'tool', entitlement: 'tools_access', icon: 'code' }),
-  Object.freeze({ id: 'tool:text-stats', label: '文本统计', target: 'text-stats', kind: 'tool', entitlement: 'tools_access', icon: 'file' }),
-  Object.freeze({ id: 'tool:image-compress', label: '图片压缩', target: 'image-compress', kind: 'tool', entitlement: 'tools_access', icon: 'image' }),
-  Object.freeze({ id: 'tool:password-generator', label: '密码生成', target: 'password-generator', kind: 'tool', entitlement: 'tools_access', icon: 'key' }),
-  Object.freeze({ id: 'account', label: '账户设置', target: '/account', kind: 'route', icon: 'user' }),
-  Object.freeze({ id: 'recharge', label: '会员方案', target: '/recharge', kind: 'route', icon: 'diamond' }),
+  Object.freeze({ id: 'language', get label() { return t('nav.learn'); }, target: '/language', kind: 'route', icon: 'book' }),
+  Object.freeze({ id: 'finance', get label() { return t('nav.finance'); }, target: '/finance', kind: 'route', entitlement: 'finance_access', icon: 'wallet' }),
+  Object.freeze({ id: 'tools', get label() { return t('nav.onlineTools'); }, target: '/tools', kind: 'route', entitlement: 'tools_access', icon: 'tool' }),
+  Object.freeze({ id: 'workflows', get label() { return t('nav.automation'); }, target: '/tools/workflows', kind: 'route', entitlement: 'tools_access', icon: 'workflow' }),
+  Object.freeze({ id: 'transfer', get label() { return t('nav.transfer'); }, target: '/transfer', kind: 'route', icon: 'upload' }),
+  Object.freeze({ id: 'clipboard', get label() { return t('nav.clipboard'); }, target: '/clipboard', kind: 'route', icon: 'clipboard' }),
+  Object.freeze({ id: 'messages', get label() { return t('home.messages'); }, target: '/messages', kind: 'route', icon: 'bell' }),
+  Object.freeze({ id: 'search', get label() { return t('home.search'); }, target: '/search', kind: 'route', icon: 'search' }),
+  Object.freeze({ id: 'tool:json-format', get label() { return t('home.jsonFormat'); }, target: 'json-format', kind: 'tool', entitlement: 'tools_access', icon: 'code' }),
+  Object.freeze({ id: 'tool:text-stats', get label() { return t('home.textStats'); }, target: 'text-stats', kind: 'tool', entitlement: 'tools_access', icon: 'file' }),
+  Object.freeze({ id: 'tool:image-compress', get label() { return t('home.imageCompress'); }, target: 'image-compress', kind: 'tool', entitlement: 'tools_access', icon: 'image' }),
+  Object.freeze({ id: 'tool:password-generator', get label() { return t('home.passwordGenerator'); }, target: 'password-generator', kind: 'tool', entitlement: 'tools_access', icon: 'key' }),
+  Object.freeze({ id: 'account', get label() { return t('nav.account'); }, target: '/account', kind: 'route', icon: 'user' }),
+  Object.freeze({ id: 'recharge', get label() { return t('nav.plans'); }, target: '/recharge', kind: 'route', icon: 'diamond' }),
 ]);
 
 const HOME_SHORTCUT_IDS = new Set(HOME_SHORTCUT_CATALOG.map((item) => item.id));

@@ -1,0 +1,205 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { translate, LANGUAGES, matchLanguage, formatNumber, formatRelative } from '../../js/core/locale.js';
+import { messages } from '../../js/core/messages.js';
+import { createLanguagePreference } from '../../js/core/language-preference.js';
+import { SUPPORTED_CURRENCIES, currencyDigits, parseMoney, moneyText } from '../../js/finance/money.js';
+import { validateAmountText } from '../../js/finance/app.js';
+import { formatFinanceMoney } from '../../js/finance/format.js';
+import { dayKey, nextDayStart } from '../../js/language/study-plan.js';
+
+test('locale negotiation skips malformed and unsupported choices', () => {
+  for (const [choices, want] of [[['EN-us'],'en'],[['de','JA-JP'],'ja'],[['zh-Hant','en'],'zh-CN'],
+    [['en-../','ja-u-'],'zh-CN'],[['ja_JP','en-GB'],'en'],[[], 'zh-CN']]) assert.equal(matchLanguage(choices), want);
+});
+
+test('three complete columns, unique ids, matching placeholders, text only, valid plural forms', () => {
+  const source = readFileSync('js/core/messages.js','utf8');
+  const ids = [...source.matchAll(/^  '([^']+)': /gm)].map(m => m[1]);
+  assert.deepEqual(ids,Object.keys(messages));
+  const variables = s => [...s.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
+  for(const [id,entry] of Object.entries(messages)){
+    assert.match(id,/^[a-z][\w.]+$/);
+    assert.equal(entry.length,3,id);
+    const expected = variables(entry[0].other || entry[0]);
+    entry.forEach((value,index)=>{
+      assert.equal(typeof value,typeof entry[0],id);
+      if(typeof value==='object'){
+        assert.ok(expected.includes('count'),id);
+        assert.deepEqual(Object.keys(value).sort(),new Intl.PluralRules(LANGUAGES[index]).resolvedOptions().pluralCategories.sort(),id);
+      }
+      for(const text of typeof value==='string'?[value]:Object.values(value)){
+        assert.ok(text.trim(),id);
+        assert.deepEqual(variables(text),expected,id);
+        assert.doesNotMatch(text.replace(/\{\w+\}/g,''),/[<>{}]/,id);
+      }
+    });
+  }
+  for (const [,spec] of readFileSync('index.html','utf8').matchAll(/ data-msg="([^"]+)"/g)) {
+    for (const binding of spec.split(' ')) {
+      const [a,b] = binding.split('=');
+      assert.ok(Object.hasOwn(messages,b||a),binding);
+      if (b) assert.match(a,/^(?:aria-label|placeholder|title|alt|data-v3-tooltip|data-tab-label)$/);
+    }
+  }
+});
+
+test('plural, interpolation, missing locale and parameters',()=>{
+  assert.equal(translate(messages,'home.questions',{count:1},'en'),'1 question');
+  assert.equal(translate(messages,'home.questions',{count:0},'en'),'0 questions');
+  assert.equal(translate(messages,'home.questions',{count:2},'ja'),'2問');
+  assert.equal(translate(messages,'nav.login',{},'../../en'),'登录');
+  assert.equal(translate({x:['中文',null,'日本語']},'x',{},'en'),'中文');
+  assert.throws(()=>translate(messages,'home.questions',{},'ja'),TypeError);
+  assert.throws(()=>translate(messages,'home.late',{},'en'),TypeError);
+  assert.equal(translate(messages,'home.morning',{name:'{x} <b>'},'en'),'Good morning, {x} <b>.');
+});
+
+test('precision, currency, date keys, DST, percent and relative time across three languages',()=>{
+  const at = [Date.parse('2026-03-08T05:00Z'),Date.parse('2026-11-01T04:00Z'),Date.parse('2026-12-31T15:59:59Z')];
+  for (const lang of LANGUAGES) {
+    globalThis.document = {documentElement:{lang}};
+    for (const currency of SUPPORTED_CURRENCIES) {
+      const digits=currencyDigits(currency);
+      for (const minor of [0,1,-1,1234567,-1234567,Number.MAX_SAFE_INTEGER,-Number.MAX_SAFE_INTEGER]) {
+        const input=moneyText(minor,currency);
+        assert.equal(parseMoney(input,currency),minor);
+        const value = formatFinanceMoney(minor,currency);
+        assert.equal(value.replace(/\D/g,''),String(Math.abs(minor)).padStart(digits+1,'0'));
+        assert.equal(value.includes('-'),minor<0);
+        assert.equal(value,new Intl.NumberFormat(lang,{style:'currency',currency,minimumFractionDigits:digits,maximumFractionDigits:digits}).format(input));
+      }
+    }
+    assert.equal(formatNumber(.125,{style:'percent',maximumFractionDigits:1}),'12.5%');
+    assert.equal(formatRelative(-1,'day'),new Intl.RelativeTimeFormat(lang,{numeric:'auto'}).format(-1,'day'));
+    for(const zone of ['Asia/Hong_Kong','Asia/Tokyo','America/New_York','UTC']) for(const t of at){
+      const key=dayKey(t,zone), next=nextDayStart(t,zone);
+      assert.equal(dayKey(next-1,zone),key);
+      assert.notEqual(dayKey(next,zone),key);
+    }
+  }
+  delete globalThis.document;
+});
+
+test('only complete comma groups are accepted in forms, never in the storage parser',()=>{
+  assert.equal(validateAmountText('1,234.56','金额','CNY').amountMinor,123456);
+  assert.equal(validateAmountText('123,456,789','金额','JPY').amountMinor,123456789);
+  assert.throws(()=>parseMoney('1,234.56','CNY'));
+  for(const input of ['1,23','1.234,50','0,001','1,234.567','1e3','1 234','-1','12,000,00','1,,000','1,000.','1,000,000,000,000']) {
+    assert.equal(validateAmountText(input,'金额','USD').valid,false,input);
+  }
+  assert.equal(validateAmountText('1,000.00','金额','JPY').valid,false);
+});
+
+function device(opts={}) {
+  const values = new Map(Object.entries(opts.stored || {}));
+  const storage = {getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v)};
+  const renders=[];
+  const client=createLanguagePreference({storage,languages:['en-US'],render:(...r)=>renders.push(r),...opts});
+  return {client,values,renders};
+}
+test('legacy guest and accounts without explicit settings retain Chinese',async()=>{
+  const d=device({stored:{vocabAppVersion:'old'},apiGet:async()=>({owner_id:'a',locale:null,revision:0})});
+  d.client.account();
+  assert.deepEqual(d.renders.at(-1),['zh-CN','']);
+  d.client.choose('ja');
+  await d.client.account('a');
+  assert.equal(d.renders.at(-1)[0],'zh-CN');
+  d.client.account();
+  assert.equal(d.renders.at(-1)[0],'ja');
+});
+
+test('a stale response after account change cannot overwrite a different owner',async()=>{
+  const signal=Promise.withResolvers();
+  const d=device({apiGet:(_,options)=>signal.promise});
+  const task=d.client.account('a');
+  d.client.account();
+  signal.resolve({owner_id:'a',locale:'ja',revision:8});
+  await task;
+  assert.deepEqual(d.renders.at(-1),['en','']);
+});
+
+test('rapid active choices during a save coalesce without reverting the display',async()=>{
+  const saved=Promise.withResolvers(),writes=[];
+  const d=device({apiGet:async()=>({owner_id:'a',locale:null,revision:0}),api:async(_,body)=>{
+    writes.push(body);
+    await saved.promise;
+    return {owner_id:'a',locale:body.locale,revision:body.base_revision+1};
+  }});
+  await d.client.account('a');
+  const a=d.client.choose('ja');
+  d.client.choose('en');
+  saved.resolve();
+  await a;
+  assert.deepEqual(writes.map(x=>[x.locale,x.base_revision]),[['ja',0],['en',1]]);
+  assert.deepEqual(d.renders.at(-1),['en','saved']);
+});
+
+test('offline changes survive restart and require confirmation on a stale revision', async()=>{
+  let revision=1;
+  const apiGet=async()=>({owner_id:'a',locale:'zh-CN',revision});
+  const d=device({apiGet,api:async()=>{throw new Error('offline')}});
+  await d.client.account('a');
+  await d.client.choose('ja');
+  assert.deepEqual(d.renders.at(-1),['ja','pending']);
+  revision=2;
+  const b=device({stored:Object.fromEntries(d.values),apiGet,api:async()=>{throw Object.assign(new Error(),{code:'locale_conflict'})}});
+  await b.client.account('a');
+  assert.deepEqual(b.renders.at(-1),['ja','conflict']);
+  b.client.useRemote();
+  assert.deepEqual(b.renders.at(-1),['zh-CN','']);
+});
+
+test('tool IDs, labels, help, retired IDs and multilingual aliases remain consistent',async()=>{
+  const {TOOLS,searchTools,CATALOG_TOOLS} = await import('../../js/tools/catalog.js');
+  const {toolCopy} = await import('../../js/tools/catalog-locales.js');
+  assert.deepEqual(Object.keys(toolCopy).sort(),TOOLS.map(tool=>tool.id).sort());
+  assert.equal(CATALOG_TOOLS.length,103);
+  for(const lang of LANGUAGES){
+    globalThis.document = {documentElement:{lang}};
+    for(const tool of TOOLS){
+      assert.equal(toolCopy[tool.id].length,4);
+      assert.ok(tool.name.trim() && tool.description.trim());
+      assert.doesNotMatch(tool.name+tool.description,/[<>]/);
+      if(lang==='en')assert.doesNotMatch(tool.name+tool.description,/\p{Script=Han}/u);
+    }
+    for (const query of ['File Transfer','ファイル転送','文件传输']) {
+      assert.equal(searchTools(query)[0]?.id,'file-transfer');
+    }
+    assert.ok(searchTools('JSON').some(t=>t.id==='json-format'));
+    assert.ok(!searchTools('临时文件分享').some(t=>t.id==='temporary-file'));
+  }
+  delete globalThis.document;
+});
+
+test('every resource has a caller or belongs to a checked dynamic family',()=>{
+  const modules = readdirSync('js',{recursive:true}).filter(f=>f.endsWith('.js')&&!f.endsWith('messages.js')&&!f.includes('openpgp')).map(f=>'js/'+f);
+  const files=['app.js','tools.js','workflows.js','share-entry.js','index.html','functions/_lib/task27-policy.mjs',...modules];
+  const source=files.map(f=>readFileSync(f,'utf8')).join('\n');
+  const dynamic=new Set();
+  for(const [group,names] of Object.entries({
+    language:['saving','saved','pending','temporary','unavailable','conflict'],
+    theme:['system','light','dark'], home:['morning','noon','afternoon','evening'],
+    auth:['length','upper','lower','digit','symbol','maximum','control','common'],
+  }))for(const name of names)dynamic.add(group+'.'+name);
+  for(const key of dynamic)assert.ok(Object.hasOwn(messages,key),key);
+  const server=readdirSync('functions/_lib').filter(f=>f.endsWith('.mjs')).map(f=>readFileSync('functions/_lib/'+f,'utf8')).join('\n');
+  for(const id of Object.keys(messages)){
+    if(dynamic.has(id)||source.includes(id))continue;
+    assert.ok(id.startsWith('error.') && server.includes(id.slice(6)),id);
+  }
+});
+
+test('Android resources share names, positional variables and format types',()=>{
+  function entries(dir){
+    const src=readFileSync('android/app/src/main/res/'+dir+'/strings.xml','utf8');
+    return [...src.matchAll(/<string name="([a-z0-9_]+)">([^<]+)<\/string>/g)].map(([,id,value])=>{
+      assert.ok(value.trim(),id);
+      return [id,[...value.matchAll(/%\d+\$[ds]/g)].map(m=>m[0]).sort()];
+    });
+  }
+  const base=entries('values');
+  assert.equal(base.length,new Set(base.map(([name])=>name)).size);
+  for(const dir of ['values-en','values-ja'])assert.deepEqual(entries(dir),base);
+});

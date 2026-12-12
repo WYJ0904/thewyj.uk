@@ -1,5 +1,7 @@
 package uk.thewyj.app.ui
 
+import uk.thewyj.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -72,11 +74,11 @@ fun PermissionCenterScreen(onBack: () -> Unit) {
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Md)) {
-                    OutlinedButton(onClick = onBack, shape = ThewyjRadius.Medium) { Text("返回") }
+                    OutlinedButton(onClick = onBack, shape = ThewyjRadius.Medium) { Text(stringResource(R.string.back)) }
                     Column {
-                        Text("权限中心", style = MaterialTheme.typography.headlineMedium)
+                        Text(stringResource(R.string.permissions), style = MaterialTheme.typography.headlineMedium)
                         Text(
-                            "逐项说明缺什么、为什么需要、点哪里处理。",
+                            stringResource(R.string.permission_guide),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -98,7 +100,7 @@ fun PermissionCenterScreen(onBack: () -> Unit) {
             }
             item {
                 Text(
-                    "Aeris 不会绕过 Android 安全机制：通知访问、无障碍和安装未知应用都必须由你在系统界面中确认。",
+                    stringResource(R.string.system_confirmation),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -114,15 +116,15 @@ private fun PermissionSummary(states: List<AppPermissionState>) {
     ThewyjCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(ThewyjSpacing.Lg), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Xs)) {
             Text(
-                if (missing.isEmpty()) "所有必需权限都已开启" else "还有 ${missing.size} 项需要处理",
+                if (missing.isEmpty()) stringResource(R.string.permissions_ready) else stringResource(R.string.permissions_left, missing.size),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
                 if (missing.isEmpty()) {
-                    "通知保存与财务识别可以完整运行。返回应用后会自动重新检查。"
+                    stringResource(R.string.permissions_hint)
                 } else {
-                    "缺少：" + missing.joinToString("、") { it.title }
+                    stringResource(R.string.missing_permissions) + missing.joinToString("、") { it.title }
                 },
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -161,14 +163,14 @@ private fun PermissionCard(
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                 if (state.granted) {
-                    OutlinedButton(onClick = onOpenSettings, shape = ThewyjRadius.Medium) { Text("查看系统设置") }
+                    OutlinedButton(onClick = onOpenSettings, shape = ThewyjRadius.Medium) { Text(stringResource(R.string.system_settings)) }
                 } else if (state.kind == PermissionKind.RUNTIME) {
                     ThewyjPrimaryButton(text = { Text(state.actionLabel) }, onClick = onRequestRuntime)
                 } else {
                     ThewyjPrimaryButton(text = { Text(state.actionLabel) }, onClick = onOpenSettings)
                 }
                 if (state.restrictedSettingsRisk && !state.granted) {
-                    OutlinedButton(onClick = onOpenAppInfo, shape = ThewyjRadius.Medium) { Text("允许受限设置") }
+                    OutlinedButton(onClick = onOpenAppInfo, shape = ThewyjRadius.Medium) { Text(stringResource(R.string.restricted_settings)) }
                 }
             }
         }

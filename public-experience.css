@@ -2276,3 +2276,10 @@ body[data-share-page="temporary"] .hidden, #shareViewer[data-share-type] :is(#op
 
 #shareViewer[data-share-type] #shareViewerMessage[data-tone="error"]:not(:empty) { color:var(--ds-error); }
 #shareViewer[data-share-type] #shareViewerMessage[data-tone="success"]:not(:empty) { color:var(--ds-success); }
+
+@media (max-width: 480px) {
+  .site-help-footer .task27-footer-policies { flex-wrap: nowrap; column-gap: 10px; }
+  .site-help-footer .task27-footer-policies a { min-width: 0; overflow-wrap: anywhere; }
+  html:lang(en) .site-help-footer .task27-footer-policies a { overflow-wrap: normal; }
+}
+html:lang(en) .task27-policy-consent a { margin-inline: .25em; }

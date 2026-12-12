@@ -1,5 +1,7 @@
 package uk.thewyj.app.ui
 
+import uk.thewyj.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -144,13 +146,13 @@ fun NotificationHubScreen(
     val header: @Composable () -> Unit = {
         RechargeReviewInboxEntry(account.id)
         Text(
-            "通知历史",
+            stringResource(R.string.history),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
         )
         Text(
-            "保存 ${state.stats.activeCount} 条 · 本地约 ${state.stats.storedCharacters / 1024} KB",
+            stringResource(R.string.history_stats, state.stats.activeCount,state.stats.storedCharacters / 1024),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -158,15 +160,15 @@ fun NotificationHubScreen(
         if (!notificationAccess) {
             ThewyjCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("通知访问未开启", fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.access_off), fontWeight = FontWeight.SemiBold)
                     Text(
-                        "系统通知栏里的通知不会被保存，也无法用于支付金额识别。请在系统设置中允许 Aeris 的通知访问。",
+                        stringResource(R.string.notification_hint),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onOpenPermissions) { Text("去开启") }
+                        Button(onClick = onOpenPermissions) { Text(stringResource(R.string.enable)) }
                         TextButton(onClick = { notificationAccess = PermissionCenter.notificationListenerGranted(context) }) {
-                            Text("重新检查")
+                            Text(stringResource(R.string.recheck))
                         }
                     }
                 }
@@ -176,20 +178,20 @@ fun NotificationHubScreen(
             ThewyjCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        if (state.pendingSyncCurrent) "已核对 ${state.pendingPayments} 项待处理交易"
-                        else if (state.pendingObservationAt.isNotBlank()) "待处理 ${state.pendingPayments} 项 · 正在更新"
-                        else "待处理交易正在核对",
+                        if (state.pendingSyncCurrent) stringResource(R.string.history_checked, state.pendingPayments)
+                        else if (state.pendingObservationAt.isNotBlank()) stringResource(R.string.history_checking, state.pendingPayments)
+                        else stringResource(R.string.history_review),
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        "识别到的支付还没进入账本。可以在这里核实金额、修改并记账，确认后会写入同一个财务账本。",
+                        stringResource(R.string.history_ledger),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
                         if (state.pendingSyncCurrent) {
-                            "与财务页使用同一组云端待处理交易；本机未同步记录单独保留，不加入待处理总数。"
+                            stringResource(R.string.history_matches)
                         } else {
-                            "云端状态暂时未完成核对；本机未同步记录仍保留，暂不显示未经核实的待处理总数。"
+                            stringResource(R.string.history_unverified)
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -197,8 +199,8 @@ fun NotificationHubScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = if (state.sharedPendingPayments > 0) onOpenPaymentVerification else onOpenFinance,
-                        ) { Text("去处理") }
-                        TextButton(onClick = onOpenPaymentVerification) { Text("本机核实") }
+                        ) { Text(stringResource(R.string.handle)) }
+                        TextButton(onClick = onOpenPaymentVerification) { Text(stringResource(R.string.verify_local)) }
                     }
                 }
             }
@@ -206,15 +208,15 @@ fun NotificationHubScreen(
         if (state.localOnlyPendingPayments > 0) {
             ThewyjCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("已保存至本机，等待同步 ${state.localOnlyPendingPayments} 项", fontWeight = FontWeight.SemiBold)
-                    Text("这些记录（含待核实）已进入同步队列，联网后将自动上传至云端；也可手动立即同步。",
+                    Text(stringResource(R.string.history_local, state.localOnlyPendingPayments), fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.history_upload),
                         style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = onOpenPaymentVerification) { Text("查看并同步") }
+                    TextButton(onClick = onOpenPaymentVerification) { Text(stringResource(R.string.view_sync)) }
                 }
             }
         }
         TabRow(selectedTabIndex = tab) {
-            listOf("历史", "应用", "规则与保留").forEachIndexed { index, label ->
+            listOf(stringResource(R.string.history_tab), stringResource(R.string.apps_tab), stringResource(R.string.retention_tab)).forEachIndexed { index, label ->
                 Tab(
                     selected = tab == index,
                     onClick = { if (tab != index) haptic.perform(view, ThewyjHapticEvent.Tab); tab = index },
@@ -264,8 +266,12 @@ private fun NotificationDetailOverlay(
     loadMedia: suspend (String) -> java.io.File? = { null },
 ) {
     val context = LocalContext.current
-    val appName = remember(item.sourcePackage, item.mediaOrigin, item.title, item.text) {
+    val screenshotLabel = stringResource(R.string.screenshot)
+    val unknownLabel = stringResource(R.string.unknown_application)
+    val appName = remember(screenshotLabel, unknownLabel, item.sourcePackage, item.mediaOrigin, item.title, item.text) {
         notificationHistorySourceLabel(
+            screenshotLabel = screenshotLabel,
+            unknownLabel = unknownLabel,
             mediaOrigin = item.mediaOrigin,
             sourcePackage = item.sourcePackage,
             title = item.title,
@@ -303,7 +309,7 @@ private fun NotificationDetailOverlay(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onClose, shape = ThewyjRadius.Medium) { Text("返回") }
+                OutlinedButton(onClick = onClose, shape = ThewyjRadius.Medium) { Text(stringResource(R.string.back)) }
                 Spacer(Modifier.width(12.dp))
                 Text(
                     appName,
@@ -318,11 +324,11 @@ private fun NotificationDetailOverlay(
             )
             if (item.revisionCount > 1) {
                 OutlinedButton(onClick = { revisionsExpanded = !revisionsExpanded }, shape = ThewyjRadius.Medium) {
-                    Text(if (revisionsExpanded) "收起历史快照" else "查看历史快照")
+                    Text(if (revisionsExpanded) stringResource(R.string.collapse_history) else stringResource(R.string.view_history))
                 }
                 if (revisionsExpanded) {
                     Text(
-                        "已加载 ${revisions.size} 条历史快照，完整历史保存在本机。",
+                        stringResource(R.string.snapshots, revisions.size),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -336,7 +342,7 @@ private fun NotificationDetailOverlay(
                                 Text(formatTime(revision.capturedAt), style = MaterialTheme.typography.labelSmall)
                                 Text(
                                     revision.bigText.ifBlank { revision.text }.ifBlank { revision.title }
-                                        .ifBlank { "该次更新未提供可读取文字" },
+                                        .ifBlank { stringResource(R.string.snapshot_empty) },
                                     style = MaterialTheme.typography.bodySmall,
                                     maxLines = 3,
                                 )
@@ -344,16 +350,16 @@ private fun NotificationDetailOverlay(
                         }
                     }
                     if (revisions.size < item.revisionCount) {
-                        OutlinedButton(onClick = onMoreRevisions) { Text("加载更早的快照") }
+                        OutlinedButton(onClick = onMoreRevisions) { Text(stringResource(R.string.earlier)) }
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = onTogglePinned, enabled = pinEnabled, shape = ThewyjRadius.Medium) {
-                    Text(if (item.pinned) "取消收藏" else "收藏这条通知")
+                    Text(if (item.pinned) stringResource(R.string.remove_favorite) else stringResource(R.string.save_notification))
                 }
                 Text(
-                    if (item.pinned) "已收藏：保存期限内不会被自动删除" else "收藏后不会被自动删除",
+                    if (item.pinned) stringResource(R.string.notification_pinned) else stringResource(R.string.pin_tip),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.align(Alignment.CenterVertically),
@@ -366,32 +372,32 @@ private fun NotificationDetailOverlay(
                     shape = ThewyjRadius.Small,
                 ) {
                     Text(
-                        "已从系统通知栏移除",
+                        stringResource(R.string.removed),
                         style = MaterialTheme.typography.labelSmall,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }
             }
-            if (item.title.isNotBlank()) DetailField("标题", item.title)
+            if (item.title.isNotBlank()) DetailField(stringResource(R.string.title), item.title)
             val readableBody = item.bigText.ifBlank { item.text }.ifBlank { item.summaryText }
                 .ifBlank { item.infoText }.ifBlank { item.textLines.joinToString("\n") }
             if (readableBody.isNotBlank()) {
-                DetailField("内容", readableBody)
+                DetailField(stringResource(R.string.body), readableBody)
             } else if (mediaPresentation == NotificationMediaPresentation.NONE) {
                 DetailField(
-                    if (item.isGroupSummary) "通知分组摘要" else "通知内容",
-                    if (item.isGroupSummary) "系统生成的通知分组摘要未提供可读取文字。" else "原通知未提供可读取文字。",
+                    if (item.isGroupSummary) stringResource(R.string.group_summary) else stringResource(R.string.notification_body),
+                    if (item.isGroupSummary) stringResource(R.string.empty_group) else stringResource(R.string.empty_notification),
                 )
             }
             // Task 24.1 P0-1: the picture Android exposed is shown here; when it
             // could not be read the notification still exists and says so.
             when {
                 bitmap != null -> Column(Modifier.fillMaxWidth()) {
-                    Text("图片", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.image), style = MaterialTheme.typography.labelLarge)
                     androidx.compose.foundation.Image(
                         bitmap = bitmap!!.asImageBitmap(),
                         contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                        contentDescription = "通知图片",
+                        contentDescription = stringResource(R.string.notification_image),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp),
@@ -399,32 +405,32 @@ private fun NotificationDetailOverlay(
                 }
                 mediaPresentation == NotificationMediaPresentation.UNAVAILABLE || mediaUnavailable ->
                     DetailField(
-                        "图片内容不可用",
-                        "该通知包含图片，但 Android 未提供可读取的图片数据（或照片读取权限只允许「部分照片」）；" +
-                            "通知元数据已完整保存，可在权限中心开启完整截图读取后重新接收。",
+                        stringResource(R.string.image_unavailable),
+                        stringResource(R.string.image_missing) +
+                            stringResource(R.string.metadata_saved),
                     )
                 else -> Unit
             }
-            if (item.subText.isNotBlank()) DetailField("副标题", item.subText)
-            if (item.summaryText.isNotBlank()) DetailField("摘要", item.summaryText)
-            if (item.textLines.isNotEmpty()) DetailField("多行内容", item.textLines.joinToString("\n"))
+            if (item.subText.isNotBlank()) DetailField(stringResource(R.string.subtitle), item.subText)
+            if (item.summaryText.isNotBlank()) DetailField(stringResource(R.string.summary), item.summaryText)
+            if (item.textLines.isNotEmpty()) DetailField(stringResource(R.string.multiline), item.textLines.joinToString("\n"))
             if (item.merchant.isNotBlank() || item.amountMinor > 0 || item.parseStatus != "UNPARSED") {
                 DetailField(
-                    "识别结果",
+                    stringResource(R.string.recognition),
                     buildString {
                         append(item.parseStatus.ifBlank { "UNPARSED" })
                         if (item.direction.isNotBlank() && item.direction != "UNKNOWN") append(" · ${item.direction}")
                         if (item.amountMinor > 0) append(" · ${formatMinor(item.amountMinor, item.currency)}")
                         if (item.merchant.isNotBlank()) append(" · ${item.merchant}")
-                        if (item.financeLinked) append(" · 已关联财务")
+                        if (item.financeLinked) append(stringResource(R.string.linked_suffix))
                     },
                 )
             }
-            DetailField("来源应用", appName)
+            DetailField(stringResource(R.string.source_app), appName)
             if (appName != item.sourcePackage && item.sourcePackage.isNotBlank()) {
-                DetailField("系统包", item.sourcePackage)
+                DetailField(stringResource(R.string.package_id), item.sourcePackage)
             }
-            if (item.sourceEventId.isNotBlank()) DetailField("结构化事件标识", item.sourceEventId)
+            if (item.sourceEventId.isNotBlank()) DetailField(stringResource(R.string.event_id), item.sourceEventId)
         }
     }
 }
@@ -434,7 +440,7 @@ private fun DetailField(label: String, value: String) {
     Column(Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            value.ifBlank { "暂无内容" },
+            value.ifBlank { stringResource(R.string.empty) },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface,
         )
@@ -451,10 +457,10 @@ private fun NotificationEntitlementGate(modifier: Modifier) {
         modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text("通知保存未开通", style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.no_archive), style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         Text(
-            "当前账户未包含通知保存权益，采集与本地历史保持关闭。财务识别不受影响。",
+            stringResource(R.string.no_archive_hint),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
@@ -507,22 +513,22 @@ private fun NotificationHistorySection(state: NotificationHubState, header: @Com
                     OutlinedTextField(
                         value = state.search,
                         onValueChange = search::submit,
-                        label = { Text("搜索标题或内容") },
+                        label = { Text(stringResource(R.string.search_history)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedButton(onClick = { filterSheet = true }, shape = ThewyjRadius.Medium) {
-                        Text(if (state.appFilter.isBlank()) "筛选" else "已筛选")
+                        Text(if (state.appFilter.isBlank()) stringResource(R.string.filters) else stringResource(R.string.filtered))
                     }
                     OutlinedButton(onClick = { manualRefresh() }, enabled = !refreshing, shape = ThewyjRadius.Medium) {
-                        Text(if (refreshing) "刷新中…" else "刷新")
+                        Text(if (refreshing) stringResource(R.string.refreshing) else stringResource(R.string.refresh))
                     }
                 }
                 FlowRow(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text("包含已移除", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.include_removed), style = MaterialTheme.typography.bodySmall)
                     Switch(
                         checked = state.includeRemoved,
                         onCheckedChange = { value ->
@@ -532,15 +538,15 @@ private fun NotificationHistorySection(state: NotificationHubState, header: @Com
                         },
                     )
                     if (state.selected.isEmpty()) {
-                        OutlinedButton(onClick = { state.selectAll() }) { Text("全选") }
+                        OutlinedButton(onClick = { state.selectAll() }) { Text(stringResource(R.string.select_all)) }
                     } else {
-                        OutlinedButton(onClick = { state.clearSelection() }) { Text("取消选择") }
+                        OutlinedButton(onClick = { state.clearSelection() }) { Text(stringResource(R.string.cancel_selection)) }
                     }
                     if (state.selected.isNotEmpty()) {
                         Button(onClick = { scope.launch { state.deleteSelected() } }) {
-                            Text("删除所选 (${state.selected.size})")
+                            Text(stringResource(R.string.selected_delete, state.selected.size))
                         }
-                        OutlinedButton(onClick = { scope.launch { state.clearAll() } }) { Text("清空全部") }
+                        OutlinedButton(onClick = { scope.launch { state.clearAll() } }) { Text(stringResource(R.string.clear_all)) }
                     }
                 }
                 if (state.appFilter.isNotBlank()) {
@@ -549,22 +555,22 @@ private fun NotificationHistorySection(state: NotificationHubState, header: @Com
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "已筛选：${appLabels[state.appFilter] ?: state.appFilter}",
+                            stringResource(R.string.filtered_app, appLabels[state.appFilter] ?: state.appFilter),
                             style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = { search.cancel(); scope.launch { state.setAppFilter("") } }) { Text("清除筛选") }
+                        TextButton(onClick = { search.cancel(); scope.launch { state.setAppFilter("") } }) { Text(stringResource(R.string.clear_filter)) }
                     }
                 }
                 if (filterSheet) {
                     ModalBottomSheet(onDismissRequest = { filterSheet = false }) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("按应用筛选", style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.filter_by_app), style = MaterialTheme.typography.titleMedium)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FilterChip(
                                     selected = state.appFilter.isBlank(),
                                     onClick = { search.cancel(); scope.launch { state.setAppFilter("") } },
-                                    label = { Text("全部应用", maxLines = 1, softWrap = false) },
+                                    label = { Text(stringResource(R.string.all_apps), maxLines = 1, softWrap = false) },
                                 )
                                 filterPackages.forEach { packageName ->
                                     FilterChip(
@@ -580,7 +586,7 @@ private fun NotificationHistorySection(state: NotificationHubState, header: @Com
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text("包含已移除", modifier = Modifier.weight(1f))
+                                Text(stringResource(R.string.include_removed), modifier = Modifier.weight(1f))
                                 Switch(
                                     checked = state.includeRemoved,
                                     onCheckedChange = { value ->
@@ -595,8 +601,8 @@ private fun NotificationHistorySection(state: NotificationHubState, header: @Com
                                     search.cancel()
                                     state.includeRemoved = true
                                     scope.launch { state.setAppFilter("") }
-                                }) { Text("重置") }
-                                ThewyjPrimaryButton(text = { Text("完成") }, onClick = { filterSheet = false })
+                                }) { Text(stringResource(R.string.reset)) }
+                                ThewyjPrimaryButton(text = { Text(stringResource(R.string.done)) }, onClick = { filterSheet = false })
                             }
                         }
                     }
@@ -609,6 +615,8 @@ private fun NotificationHistorySection(state: NotificationHubState, header: @Com
                     state = state,
                     item = item,
                     appLabel = notificationHistorySourceLabel(
+                        screenshotLabel = stringResource(R.string.screenshot),
+                        unknownLabel = stringResource(R.string.unknown_application),
                         mediaOrigin = item.mediaOrigin,
                         sourcePackage = item.sourcePackage,
                         title = item.title,
@@ -625,11 +633,11 @@ private fun NotificationHistorySection(state: NotificationHubState, header: @Com
         item(key = "history-footer", contentType = "footer") {
             when {
                 state.loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text("正在读取本地通知…")
+                    Text(stringResource(R.string.read_history))
                 }
                 state.error.isNotBlank() -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { Text(state.error) }
                 state.items.isEmpty() -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                    Text("还没有保存任何通知。授权通知访问后，被选中的应用会出现在这里。")
+                    Text(stringResource(R.string.no_history))
                 }
             }
             if (state.hasMore) {
@@ -637,7 +645,7 @@ private fun NotificationHistorySection(state: NotificationHubState, header: @Com
                     onClick = { scope.launch { state.loadMore() } },
                     enabled = !state.loading && !state.loadingMore,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                ) { Text(if (state.loadingMore) "正在读取本地通知…" else "加载更多通知") }
+                ) { Text(if (state.loadingMore) stringResource(R.string.read_history) else stringResource(R.string.more_notifications)) }
             }
         }
     }
@@ -649,6 +657,8 @@ internal fun notificationHistorySourceLabel(
     title: String,
     text: String,
     resolvedAppLabel: String,
+    screenshotLabel: String = "屏幕截图",
+    unknownLabel: String = "未知应用",
 ): String {
     val origin = mediaOrigin.trim().lowercase()
     val packageName = sourcePackage.trim().lowercase()
@@ -666,8 +676,8 @@ internal fun notificationHistorySourceLabel(
         hasMedia = origin == "media_store" || origin == "media_store+notification",
     )
     return when {
-        screenshotText -> "屏幕截图"
-        else -> resolvedAppLabel.ifBlank { "未知应用" }
+        screenshotText -> screenshotLabel
+        else -> resolvedAppLabel.ifBlank { unknownLabel }
     }
 }
 
@@ -711,7 +721,7 @@ private fun NotificationHistoryCard(
                 scope.launch { state.togglePinned(item) }
                 haptic.perform(view, ThewyjHapticEvent.ImportantToggle)
                 onReveal(false)
-            }, enabled = !state.actionPending(item)) { Text(if (item.pinned) "取消收藏" else "收藏") }
+            }, enabled = !state.actionPending(item)) { Text(if (item.pinned) stringResource(R.string.remove_favorite) else stringResource(R.string.favorite)) }
         },
     ) {
     Surface(modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp)
@@ -719,8 +729,8 @@ private fun NotificationHistoryCard(
         .thewyjPressedFeedback(interaction, surfaceOnly = true)
         .combinedClickable(interactionSource = interaction, indication = androidx.compose.material3.ripple(), role = Role.Button,
             hapticFeedbackEnabled = false, // The shared policy owns long-press feedback.
-            onClickLabel = "打开通知详情", onClick = onOpen,
-            onLongClickLabel = "选择这条通知", onLongClick = {
+            onClickLabel = stringResource(R.string.notification_open), onClick = onOpen,
+            onLongClickLabel = stringResource(R.string.notification_select), onLongClick = {
                 scope.launch { state.toggleSelection(item.revisionId) }
                 haptic.perform(view, ThewyjHapticEvent.LongPressSelection)
             }),
@@ -757,18 +767,18 @@ private fun NotificationHistoryCard(
                 if (readableBody.isNotBlank()) {
                     Text(readableBody, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 } else if (mediaPresentation == NotificationMediaPresentation.AVAILABLE) {
-                    Text("仅包含图片内容", style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.image_only), style = MaterialTheme.typography.bodySmall)
                 } else if (noReadableText) {
                     Text(
-                        if (item.isGroupSummary) "通知分组摘要未提供可读取文字" else "原通知未提供可读取文字",
+                        if (item.isGroupSummary) stringResource(R.string.no_group_text) else stringResource(R.string.no_original_text),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (item.collapsedUpdates && item.revisionCount > 1 || item.financeLinked) Text(
                     listOfNotNull(
-                        "有状态更新".takeIf { item.collapsedUpdates && item.revisionCount > 1 },
-                        "已关联财务".takeIf { item.financeLinked },
+                        stringResource(R.string.status_updated).takeIf { item.collapsedUpdates && item.revisionCount > 1 },
+                        stringResource(R.string.linked).takeIf { item.financeLinked },
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -781,7 +791,7 @@ private fun NotificationHistoryCard(
                         modifier = Modifier.padding(top = 2.dp),
                     ) {
                         Text(
-                            "已收藏 · 不会被自动删除",
+                            stringResource(R.string.pinned),
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
@@ -795,7 +805,7 @@ private fun NotificationHistoryCard(
                         modifier = Modifier.padding(top = 2.dp),
                     ) {
                         Text(
-                            if (mediaPresentation == NotificationMediaPresentation.AVAILABLE) "含图片" else "图片内容不可用",
+                            if (mediaPresentation == NotificationMediaPresentation.AVAILABLE) stringResource(R.string.has_image) else stringResource(R.string.image_unavailable),
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
@@ -811,7 +821,7 @@ private fun NotificationHistoryCard(
                         modifier = Modifier.padding(top = 2.dp),
                     ) {
                         Text(
-                            "已从系统通知栏移除",
+                            stringResource(R.string.removed),
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         )
@@ -821,7 +831,7 @@ private fun NotificationHistoryCard(
             IconButton(onClick = onDelete, enabled = !state.actionPending(item), modifier = Modifier.size(48.dp)) {
                 Icon(
                     androidx.compose.material.icons.Icons.Default.Delete,
-                    contentDescription = "删除这条通知",
+                    contentDescription = stringResource(R.string.notification_delete),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -837,12 +847,12 @@ private fun formatTime(value: Long): String =
 private fun NotificationAppsSection(state: NotificationHubState, scope: kotlinx.coroutines.CoroutineScope) {
     Column(Modifier.fillMaxWidth()) {
         FlowRow(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { scope.launch { state.setAllAppPolicies(true) } }) { Text("全选") }
-            OutlinedButton(onClick = { scope.launch { state.setAllAppPolicies(false) } }) { Text("全不选") }
-            OutlinedButton(onClick = { scope.launch { state.refreshApps() } }) { Text("刷新") }
+            Button(onClick = { scope.launch { state.setAllAppPolicies(true) } }) { Text(stringResource(R.string.select_all)) }
+            OutlinedButton(onClick = { scope.launch { state.setAllAppPolicies(false) } }) { Text(stringResource(R.string.select_none)) }
+            OutlinedButton(onClick = { scope.launch { state.refreshApps() } }) { Text(stringResource(R.string.refresh)) }
         }
         Text(
-            "被关闭的应用不会进入本地通知档案，其余应用默认保存；财务识别不受此列表限制。",
+            stringResource(R.string.selection_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -856,7 +866,7 @@ private fun NotificationAppsSection(state: NotificationHubState, scope: kotlinx.
                     Column(Modifier.weight(1f)) {
                         Text(entry.label, style = MaterialTheme.typography.bodyLarge)
                         if (!entry.installed) {
-                            Text("已卸载", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                            Text(stringResource(R.string.uninstalled), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                         }
                     }
                     Switch(
@@ -876,16 +886,17 @@ private fun NotificationRulesSection(state: NotificationHubState, scope: kotlinx
     var excludeKeywords by remember { mutableStateOf("") }
     var ruleName by remember { mutableStateOf("") }
     // Task 24.1: 7 天 / 30 天 / 90 天 / 1 年 / 永久（0 = 不自动删除）。
+    val defaultRuleName = stringResource(R.string.untitled_rule)
     val retentionOptions: List<Pair<Int, String>> = listOf(
-        7 to "7 天",
-        30 to "30 天",
-        90 to "90 天",
-        365 to "1 年",
-        NotificationRepository.PERMANENT_RETENTION_DAYS to "永久",
+        7 to stringResource(R.string.seven_days_label),
+        30 to stringResource(R.string.thirty_days),
+        90 to stringResource(R.string.ninety_days),
+        365 to stringResource(R.string.year),
+        NotificationRepository.PERMANENT_RETENTION_DAYS to stringResource(R.string.permanent),
     )
 
     Column(Modifier.fillMaxWidth().padding(16.dp)) {
-        Text("保留期限", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.retention), style = MaterialTheme.typography.titleMedium)
         FlowRow(
             Modifier.fillMaxWidth().padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -901,40 +912,40 @@ private fun NotificationRulesSection(state: NotificationHubState, scope: kotlinx
             }
         }
         Text(
-            "缩短保留期限只会删除超过期限的旧通知；收藏的通知不自动删除，关联财务的记录永远不受影响。" +
-                if (state.pinnedCount > 0) " 当前收藏 ${state.pinnedCount} 条。" else "",
+            stringResource(R.string.retention_hint) +
+                if (state.pinnedCount > 0) stringResource(R.string.pinned_count, state.pinnedCount) else "",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             if (state.settingsRetentionDays == NotificationRepository.PERMANENT_RETENTION_DAYS) {
-                "当前为永久保存，不会自动删除任何通知。"
+                stringResource(R.string.permanent_hint)
             } else {
-                "当前保留 ${state.settingsRetentionDays} 天；占用约 ${state.stats.storedCharacters / 1024} KB / ${state.stats.revisionCount} 个版本。"
+                stringResource(R.string.retention_stats, state.settingsRetentionDays, state.stats.storedCharacters / 1024, state.stats.revisionCount)
             },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.height(16.dp))
-        Text("关键词规则", style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.rules), style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = ruleName,
             onValueChange = { ruleName = it },
-            label = { Text("规则名称") },
+            label = { Text(stringResource(R.string.rule_name)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         )
         OutlinedTextField(
             value = includeKeywords,
             onValueChange = { includeKeywords = it },
-            label = { Text("包含关键词（逗号分隔）") },
+            label = { Text(stringResource(R.string.include)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         )
         OutlinedTextField(
             value = excludeKeywords,
             onValueChange = { excludeKeywords = it },
-            label = { Text("排除关键词（逗号分隔）") },
+            label = { Text(stringResource(R.string.exclude)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         )
@@ -944,7 +955,7 @@ private fun NotificationRulesSection(state: NotificationHubState, scope: kotlinx
                     NotificationRuleEntity(
                         ruleId = "rule-" + UUID.randomUUID(),
                         accountId = state.accountId,
-                        name = ruleName.ifBlank { "未命名规则" },
+                        name = ruleName.ifBlank { defaultRuleName },
                         enabled = 1,
                         appScope = "*",
                         includeKeywords = includeKeywords,
@@ -954,7 +965,7 @@ private fun NotificationRulesSection(state: NotificationHubState, scope: kotlinx
                     ),
                 )
             }
-        }) { Text("保存规则") }
+        }) { Text(stringResource(R.string.save_rule)) }
         Spacer(Modifier.height(12.dp))
         Column(Modifier.fillMaxWidth()) {
             state.rules.forEach { rule ->
@@ -962,11 +973,11 @@ private fun NotificationRulesSection(state: NotificationHubState, scope: kotlinx
                     Column(Modifier.weight(1f)) {
                         Text(rule.name, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "包含：${rule.includeKeywords.ifBlank { "—" }} · 排除：${rule.excludeKeywords.ifBlank { "—" }}",
+                            stringResource(R.string.keywords, rule.includeKeywords.ifBlank { "—" }, rule.excludeKeywords.ifBlank { "—" }),
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
-                    OutlinedButton(onClick = { scope.launch { state.deleteRule(rule.ruleId) } }) { Text("删除") }
+                    OutlinedButton(onClick = { scope.launch { state.deleteRule(rule.ruleId) } }) { Text(stringResource(R.string.delete)) }
                 }
             }
         }

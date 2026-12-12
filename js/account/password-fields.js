@@ -1,5 +1,11 @@
-import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261212-aeris-owner-hotfix';
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261212-aeris-task45-local';
 let fieldSerial=0;
+globalThis.document?.addEventListener?.('aeris-language-change', () => {
+  document.querySelectorAll('[data-password-visibility-attached]').forEach(input => {
+    input.dispatchEvent(new Event('aeris-password-language'));
+  });
+});
 
 export function wirePasswordVisibility(input) {
   if(!input || input.dataset.passwordVisibilityAttached)return;
@@ -9,9 +15,18 @@ export function wirePasswordVisibility(input) {
   const group=document.createElement('span');group.className='task27-password-input';input.before(group);group.append(input);
   const label=group.closest('label');
   if(label){if(!input.id)input.id=`task27Password${++fieldSerial}`;label.htmlFor=input.id;label.after(group);}
-  const button=document.createElement('button');button.type='button';button.textContent='显示';button.setAttribute('aria-label','显示密码');button.setAttribute('aria-pressed','false');
+  const button=document.createElement('button');button.type='button';button.setAttribute('aria-pressed','false');
   if(input.id)button.setAttribute('aria-controls',input.id);
-  button.addEventListener('click',()=>{const show=input.type==='password';input.type=show?'text':'password';button.textContent=show?'隐藏':'显示';button.setAttribute('aria-label',show?'隐藏密码':'显示密码');button.setAttribute('aria-pressed',String(show));});group.append(button);
+  const update = () => {
+    const shown = input.type === 'text';
+    button.textContent = t(shown ? 'common.hide' : 'auth.show');
+    button.setAttribute('aria-label', t(shown ? 'auth.hidePassword' : 'auth.showPassword'));
+    button.setAttribute('aria-pressed', String(shown));
+  };
+  button.addEventListener('click', () => { input.type = input.type === 'password' ? 'text' : 'password'; update(); });
+  input.addEventListener('aeris-password-language', update);
+  group.append(button);
+  update();
 }
 export function wireNewPasswordField(input) {
   if(!input || input.dataset.passwordPolicyAttached)return;
@@ -23,6 +38,8 @@ export function wireNewPasswordField(input) {
   const error=document.createElement('p');error.className='error';feedback.append(error);
   (input.closest('.task27-password-input,.secret-input-row') || input).after(feedback);
   input.setAttribute('aria-describedby',[input.getAttribute('aria-describedby'),feedback.id].filter(Boolean).join(' '));
-  const update=()=>{const checks=passwordChecks(input.value);checks.slice(0,5).forEach((check,i)=>{items[i].textContent=`${check.valid?'✓':'○'} ${check.label}${check.valid?'（已满足）':''}`;items[i].dataset.met=String(check.valid);});const issues=passwordIssues(input.value);input.setCustomValidity(input.value&&issues.length?issues.map(issue=>issue.label).join('；'):'');error.textContent=issues.filter(issue=>['maximum','control','common'].includes(issue.key)).map(issue=>issue.label).join('；');};
+  const label = check => t('auth.' + check.key, {min:NEW_PASSWORD_MIN_LENGTH});
+  const update=()=>{const checks=passwordChecks(input.value);checks.slice(0,5).forEach((check,i)=>{items[i].textContent=`${check.valid?'✓':'○'} ${label(check)}${check.valid?t('auth.met'):''}`;items[i].dataset.met=String(check.valid);});const issues=passwordIssues(input.value);input.setCustomValidity(input.value&&issues.length?issues.map(label).join('；'):'');error.textContent=issues.filter(issue=>['maximum','control','common'].includes(issue.key)).map(label).join('；');};
+  input.addEventListener('aeris-password-language',update);
   input.addEventListener('input',update);input.addEventListener('change',update);update();
 }

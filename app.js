@@ -1,5 +1,8 @@
-import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261212-aeris-owner-hotfix";
-import { createSecurityCenter } from './js/account/security-center.js?release=20261212-aeris-owner-hotfix';
+import { messages } from './js/core/messages.js?release=20261212-aeris-task45-local';
+import { installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261212-aeris-task45-local';
+import { languageKey } from './js/core/language-preference.js?release=20261212-aeris-task45-local';
+import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261212-aeris-task45-local";
+import { createSecurityCenter } from './js/account/security-center.js?release=20261212-aeris-task45-local';
 let task27Ui = null;
 let unifiedSearchController = null;
 let unifiedSearchLoadPromise = null;
@@ -14,29 +17,29 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261212-aeris-owner-hotfix";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-owner-hotfix";
+} from "./js/core/config.js?release=20261212-aeris-task45-local";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-task45-local";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261212-aeris-owner-hotfix";
+} from "./js/core/capabilities.js?release=20261212-aeris-task45-local";
 import {
   classifyNetworkFailure,
-  createApiClient,
+  createApiClient, userErrorKey,
   fetchWithTimeout,
   isCanonicalSessionFailure,
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261212-aeris-owner-hotfix";
+} from "./js/core/api.js?release=20261212-aeris-task45-local";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261212-aeris-owner-hotfix";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261212-aeris-owner-hotfix";
+} from "./js/core/changelog.js?release=20261212-aeris-task45-local";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261212-aeris-task45-local";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -52,7 +55,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261212-aeris-owner-hotfix";
+} from "./js/core/session.js?release=20261212-aeris-task45-local";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -60,33 +63,33 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261212-aeris-owner-hotfix";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-owner-hotfix";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261212-aeris-owner-hotfix";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261212-aeris-owner-hotfix";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261212-aeris-owner-hotfix";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261212-aeris-owner-hotfix";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261212-aeris-owner-hotfix";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261212-aeris-owner-hotfix";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261212-aeris-owner-hotfix";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261212-aeris-owner-hotfix";
-import { createMasteryController } from "./js/language/mastery.js?release=20261212-aeris-owner-hotfix";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261212-aeris-owner-hotfix';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261212-aeris-owner-hotfix';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261212-aeris-owner-hotfix';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261212-aeris-owner-hotfix";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261212-aeris-owner-hotfix";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261212-aeris-owner-hotfix";
+} from "./js/core/storage.js?release=20261212-aeris-task45-local";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-task45-local";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261212-aeris-task45-local";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261212-aeris-task45-local";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261212-aeris-task45-local";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261212-aeris-task45-local";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261212-aeris-task45-local";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261212-aeris-task45-local";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261212-aeris-task45-local";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261212-aeris-task45-local";
+import { createMasteryController } from "./js/language/mastery.js?release=20261212-aeris-task45-local";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261212-aeris-task45-local';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261212-aeris-task45-local';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261212-aeris-task45-local';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261212-aeris-task45-local";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261212-aeris-task45-local";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261212-aeris-task45-local";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261212-aeris-owner-hotfix";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261212-aeris-owner-hotfix";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261212-aeris-owner-hotfix";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261212-aeris-owner-hotfix";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261212-aeris-owner-hotfix";
-import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-owner-hotfix";
-import { readHomeRecord } from "./js/core/home-preferences.js?release=20261212-aeris-owner-hotfix";
+} from "./js/language/speech-rate.js?release=20261212-aeris-task45-local";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261212-aeris-task45-local";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261212-aeris-task45-local";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261212-aeris-task45-local";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261212-aeris-task45-local";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-task45-local";
+import { readHomeRecord } from "./js/core/home-preferences.js?release=20261212-aeris-task45-local";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -94,14 +97,14 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261212-aeris-owner-hotfix";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261212-aeris-owner-hotfix";
-import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261212-aeris-owner-hotfix";
-import { createPlannerView } from "./js/language/study-planner-view.js?release=20261212-aeris-owner-hotfix";
+} from "./js/core/perf.js?release=20261212-aeris-task45-local";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261212-aeris-task45-local";
+import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261212-aeris-task45-local";
+import { createPlannerView } from "./js/language/study-planner-view.js?release=20261212-aeris-task45-local";
 import {
   formatDuration,
   sanitizeStudyRecords,
-} from "./js/language/history.js?release=20261212-aeris-owner-hotfix";
+} from "./js/language/history.js?release=20261212-aeris-task45-local";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -138,16 +141,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261212-aeris-owner-hotfix";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261212-aeris-owner-hotfix";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261212-aeris-owner-hotfix";
+} from "./js/language/quiz.js?release=20261212-aeris-task45-local";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261212-aeris-task45-local";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261212-aeris-task45-local";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261212-aeris-owner-hotfix";
+} from "./js/language/wrong-book.js?release=20261212-aeris-task45-local";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -156,7 +159,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261212-aeris-owner-hotfix";
+} from "./js/membership/account.js?release=20261212-aeris-task45-local";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -164,22 +167,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261212-aeris-owner-hotfix";
+} from "./js/membership/plans.js?release=20261212-aeris-task45-local";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261212-aeris-owner-hotfix";
+} from "./js/membership/recharge.js?release=20261212-aeris-task45-local";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261212-aeris-owner-hotfix";
+} from "./js/admin/formatters.js?release=20261212-aeris-task45-local";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261212-aeris-owner-hotfix", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261212-aeris-task45-local", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -1228,6 +1231,7 @@ function clearSession() {
   cancelVocabularySearch();
   state.session = "";
   state.account = null;
+  languagePreference.account('');
   clearClipboardCacheKeys(prevAccountId);
   sessionRestorePending = false;
   document.documentElement.dataset.workspaceMount = 'ready';
@@ -1275,6 +1279,7 @@ function adoptExternalAccountSession(nextSession) {
   hideResultPanel();
   state.session = nextSession;
   state.account = null;
+  languagePreference.account('');
   financeController?.resetAccount();
   state.quizSession = "";
   localStorage.removeItem(ACCOUNT_CACHE_KEY);
@@ -1879,7 +1884,7 @@ async function flushPendingRooms() {
   try {
     const keys = await pendingRoomKeys(account);
     if (!keys.length || !current()) return;
-    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261212-aeris-owner-hotfix");
+    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261212-aeris-task45-local");
     const retry = await resumeRoomQueue(keys, session ? accountApi : publicApi, current);
     if (retry && current()) roomRetryTimer = window.setTimeout(flushPendingRooms, 60000);
   } catch {
@@ -2027,6 +2032,7 @@ function applyAccount(account) {
     resetSiteMessageQueue();
   }
   state.account = account || null;
+  languagePreference.account(nextAccountId);
   if (previousAccountId !== nextAccountId) document.getElementById('pkDialog')?.close();
   if (account?.id && sessionStorage.getItem('pkInvite')) setTimeout(openPk, 100);
   if (previousAccountId !== nextAccountId) transferController?.accountUpdated?.();
@@ -2184,13 +2190,14 @@ function renderAccountUi() {
   if ($("sidebarFinanceLock")) $("sidebarFinanceLock").hidden = hasFinanceAccess;
   if ($("sidebarToolsLock")) $("sidebarToolsLock").hidden = hasToolsAccess;
   if ($("sidebarWorkflowsLock")) $("sidebarWorkflowsLock").hidden = hasToolsAccess;
+  if ($('sidebarLanguage')) $('sidebarLanguage').hidden = !account;
   if ($("sidebarGuestFooter")) $("sidebarGuestFooter").hidden = Boolean(account);
   if ($("accountAvatarGlyph")) {
     const labelName = String(account?.display_name || account?.username || "A").trim();
     $("accountAvatarGlyph").textContent = labelName ? labelName.slice(0, 1).toUpperCase() : "A";
   }
   if ($("sidebarAccountPlan")) {
-    const membershipLabelText = summary.name || summary.label || "普通注册用户";
+    const membershipLabelText = summary.code === 'free' ? t('home.standard') : summary.name || summary.label || t('home.standard');
     if (!account) $("sidebarAccountPlan").textContent = "未登录";
     else if (isSuperAdmin(account)) $("sidebarAccountPlan").textContent = "站点所有者";
     else if (isAdmin(account)) $("sidebarAccountPlan").textContent = summary.active ? `管理员 · ${membershipLabelText}` : "管理员";
@@ -2589,7 +2596,7 @@ function maybeShowVersionNotice() {
   const latest = latestChangelog();
   const notice = $("versionNotice");
   if (!latest || !notice || localStorage.getItem(CHANGELOG_SEEN_KEY) === latest.build) return;
-  $("versionNoticeTitle").textContent = `已更新至 v${latest.version}`;
+  $("versionNoticeTitle").textContent = t('news.current',{version:latest.version});
   $("versionNoticeMessage").textContent = changelogHeadline(latest.title).replace(/^Aeris V[\d.]+ — /i, "");
   notice.classList.remove("hidden");
   syncSystemNoticeLayout(document);
@@ -3284,8 +3291,13 @@ function syncRegisterConfirmHint() {
   const matches = secret === confirmSecret;
   hint.hidden = false;
   hint.dataset.state = matches ? "ok" : "error";
-  hint.textContent = matches ? "两次输入的密码一致" : "两次输入的登录密码不一致";
+  setMessageText(hint, matches ? 'auth.same' : 'error.secret_mismatch');
   return matches;
+}
+
+function updateAuthHeading(register) {
+  $('authTitle').textContent = t(register ? 'auth.registerHeading' : 'auth.heading');
+  if ($('authSubtitle')) $('authSubtitle').textContent = t(register ? 'auth.registerSubtitle' : 'auth.subtitle');
 }
 
 function showAuthMode(mode, updateRoute = false) {
@@ -3300,8 +3312,7 @@ function showAuthMode(mode, updateRoute = false) {
   $("showRegisterBtn").setAttribute("aria-selected", String(register));
   $("showLoginBtn").tabIndex = register ? -1 : 0;
   $("showRegisterBtn").tabIndex = register ? 0 : -1;
-  $("authTitle").textContent = register ? "注册账户" : "账户登录";
-  if ($("authSubtitle")) $("authSubtitle").textContent = register ? "创建你的个人账户，统一管理词汇学习、工具与账本数据。" : "使用 Aeris 账户同步词汇进度、账本记录与传输文件。";
+  updateAuthHeading(register);
   if (!register && $("registerConfirmHint")) {
     $("registerConfirmHint").hidden = true;
     $("registerConfirmHint").textContent = "";
@@ -3315,22 +3326,20 @@ async function registerAccount(event) {
   event.preventDefault();
   const button = $("registerSubmitBtn");
   if (button.disabled) return;
-  const originalLabel = button.dataset.idleLabel || button.textContent || "创建账户";
-  button.dataset.idleLabel = originalLabel;
   $("loginError").textContent = "";
   const secret = $("registerSecretInput").value;
   const confirmSecret = $("registerConfirmInput").value;
   if (secret !== confirmSecret) {
     syncRegisterConfirmHint();
-    $("loginError").textContent = "两次输入的登录密码不一致";
+    $("loginError").textContent = t('error.secret_mismatch');
     $("registerConfirmInput").focus();
     return;
   }
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
-  button.textContent = "创建账户中…";
+  button.textContent = t('auth.creating');
   try {
-    $("loginError").textContent = "正在连接服务器…";
+    $("loginError").textContent = t('auth.connecting');
     if (!(await ensureBackendConnection())) throw new Error(backendFailureMessage);
     const username = $("registerUsernameInput").value.trim();
     const consent = await task27Ui.registrationConsent();
@@ -3342,13 +3351,13 @@ async function registerAccount(event) {
     $("usernameInput").value = username;
     $("secretInput").value = secret;
     showAuthMode("login", true);
-    $("loginError").textContent = "注册成功，请登录";
+    $("loginError").textContent = t('auth.created');
   } catch (error) {
     $("loginError").textContent = error.message;
   } finally {
     button.disabled = false;
     button.removeAttribute("aria-busy");
-    button.textContent = originalLabel;
+    button.textContent = t('auth.create');
   }
 }
 
@@ -6616,6 +6625,7 @@ function clearAccountLocalData(account = state.account) {
     `accountLocalDataMigrated:v${ACCOUNT_DATA_VERSION}:${accountId}`,
     `wyjLearningSync:v1:${encodeURIComponent(String(account.id))}`,
     masteryStorageKey(String(account.id)),
+    languageKey(account.id),
     homeWidgetStorageKey(account.id),
     legacyHomeWidgetStorageKey(account.id),
     `aerisOfflineDrafts:v1:${accountId}`,
@@ -6875,10 +6885,10 @@ function renderTrialQuestion() {
   if (!quiz || !quiz.questions[quiz.index]) return;
   const item = quiz.questions[quiz.index];
   $("trialQuizProgress").textContent = `${quiz.index + 1} / ${quiz.questions.length}`;
-  $("trialQuizScore").textContent = `答对 ${quiz.correct}`;
+  $("trialQuizScore").textContent = t('trial.score',{count:quiz.correct});
   $("trialQuizInstruction").textContent = quiz.language === "japanese"
-    ? "请写出对应的日语词，汉字或假名均可"
-    : "请写出对应的英语单词";
+    ? t('trial.japanese')
+    : t('trial.english');
   $("trialQuizPrompt").textContent = item.prompt;
   $("trialQuizAnswer").value = "";
   $("trialQuizAnswer").disabled = false;
@@ -6913,7 +6923,7 @@ function submitTrialQuizAnswer(event) {
   if (!quiz || !item || quiz.answered) return;
   const answer = $("trialQuizAnswer").value.trim();
   if (!answer) {
-    setTrialMessage("trialQuizMessage", "请输入答案后再提交。", "error");
+    setTrialMessage("trialQuizMessage", t('trial.required'), "error");
     $("trialQuizAnswer").focus({ preventScroll: true });
     return;
   }
@@ -6921,15 +6931,16 @@ function submitTrialQuizAnswer(event) {
   const correct = item.answers.some((candidate) => normalizeTrialAnswer(candidate, quiz.language) === normalized);
   if (correct) quiz.correct += 1;
   quiz.answered = true;
-  $("trialQuizScore").textContent = `答对 ${quiz.correct}`;
+  quiz.lastCorrect = correct;
+  $("trialQuizScore").textContent = t('trial.score',{count:quiz.correct});
   $("trialQuizAnswer").disabled = true;
   $("trialQuizSubmitBtn").disabled = true;
   setTrialMessage(
     "trialQuizMessage",
-    correct ? "回答正确。" : `本题答案：${item.answers.join(" / ")}`,
+    correct ? t('trial.correct') : t('trial.solution',{answer:item.answers.join(' / ')}),
     correct ? "success" : "error",
   );
-  $("trialQuizNextBtn").textContent = quiz.index + 1 >= quiz.questions.length ? "查看结果" : "下一题";
+  $("trialQuizNextBtn").textContent = quiz.index + 1 >= quiz.questions.length ? t('trial.result') : t('trial.next');
   $("trialQuizNextBtn").classList.remove("hidden");
   $("trialQuizNextBtn").focus({ preventScroll: true });
 }
@@ -6967,7 +6978,7 @@ function updateTrialTextStats() {
   $("trialTextWords").textContent = String(words);
   $("trialTextLines").textContent = String(text ? text.split(/\r?\n/).length : 0);
   $("trialTextParagraphs").textContent = String(text.trim() ? text.trim().split(/(?:\r?\n){2,}/).filter(Boolean).length : 0);
-  $("trialTextReading").textContent = `${words ? Math.max(1, Math.ceil(words / 220)) : 0} 分钟`;
+  $("trialTextReading").textContent = t('share.minutes',{count:words ? Math.max(1, Math.ceil(words / 220)) : 0});
 }
 
 function resetTrialJsonResult() {
@@ -6982,18 +6993,18 @@ function processTrialJson(format) {
   const raw = $("trialJsonInput").value;
   resetTrialJsonResult();
   try {
-    if (!raw.trim()) throw new Error("请先输入 JSON 内容");
-    if (raw.trim().length > TRIAL_MAX_TEXT_CHARS) throw new Error("JSON 内容超过 200,000 个字符");
+    if (!raw.trim()) throw new Error(t('trial.jsonRequired'));
+    if (raw.trim().length > TRIAL_MAX_TEXT_CHARS) throw new Error(t('trial.jsonLimit'));
     const parsed = JSON.parse(raw);
     if (format) {
       showJsonResult($("trialJsonOutput"), JSON.stringify(parsed, null, 2));
       $("trialJsonOutput").classList.remove("hidden");
       $("trialJsonCopy").hidden = false;
     }
-    setTrialMessage("trialJsonMessage", format ? "JSON 合法，已在本机完成格式化。" : "JSON 格式合法。", "success");
+    setTrialMessage("trialJsonMessage", format ? t('trial.formatted') : t('trial.valid'), "success");
   } catch (error) {
     $("trialJsonInput").setAttribute("aria-invalid", "true");
-    setTrialMessage("trialJsonMessage", "JSON 无效：" + jsonDiagnostic(raw, error), "error");
+    setTrialMessage("trialJsonMessage", t('trial.invalid') + jsonDiagnostic(raw, error), "error");
   }
 }
 
@@ -7011,7 +7022,7 @@ function bindTrialJson() {
     const pasted = event.clipboardData?.getData("text/plain");
     if (pasted && input.value.length - (input.selectionEnd - input.selectionStart) + pasted.length > TRIAL_MAX_TEXT_CHARS) {
       event.preventDefault();
-      setTrialMessage("trialJsonMessage", "超过 200,000 个字符，未粘贴。请缩短后再试。", "error");
+      setTrialMessage("trialJsonMessage", t('trial.pasteLimit'), "error");
     }
   });
   input.addEventListener("input", () => { forget(); resetTrialJsonResult(); });
@@ -7024,7 +7035,7 @@ function bindTrialJson() {
     resetTrialJsonResult();
     undo.hidden = false;
     expiry = setTimeout(forget, 10000);
-    setTrialMessage("trialJsonMessage", "已清空，10 秒内可撤销。");
+    setTrialMessage("trialJsonMessage", t('trial.cleared'));
     input.focus({ preventScroll: true });
   });
   undo.addEventListener("click", () => {
@@ -7033,14 +7044,14 @@ function bindTrialJson() {
     input.focus({ preventScroll: true });
     input.setSelectionRange(saved.start, saved.end);
     forget();
-    setTrialMessage("trialJsonMessage", "已恢复输入。", "success");
+    setTrialMessage("trialJsonMessage", t('trial.restored'), "success");
   });
   $("trialJsonCopy").addEventListener("click", async () => {
     const result = $("trialJsonOutput").textContent;
     if (!result) return;
     const copied = await writeClipboardText(result);
     if (result === $("trialJsonOutput").textContent) {
-      setTrialMessage("trialJsonMessage", copied ? "已复制结果。" : "复制失败，请手动选择结果。", copied ? "success" : "error");
+      setTrialMessage("trialJsonMessage", copied ? t('trial.copied') : t('trial.failed'), copied ? "success" : "error");
     }
   });
 }
@@ -7059,7 +7070,7 @@ async function decodeTrialImage(file) {
     const image = new Image();
     await new Promise((resolve, reject) => {
       image.onload = resolve;
-      image.onerror = () => reject(new Error("浏览器无法读取这张图片"));
+      image.onerror = () => reject(new Error(t('trial.decode')));
       image.src = sourceUrl;
     });
     return { source: image, width: image.naturalWidth, height: image.naturalHeight, close: () => {} };
@@ -7070,7 +7081,7 @@ async function decodeTrialImage(file) {
 
 function canvasToTrialBlob(canvas, type, quality) {
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("浏览器不支持所选输出格式")), type, quality);
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t('trial.formatError'))), type, quality);
   });
 }
 
@@ -7094,30 +7105,30 @@ async function processTrialImage() {
   releaseTrialImageOutput();
   setTrialMessage("trialImageMessage");
   if (!file) {
-    setTrialMessage("trialImageMessage", "请先选择一张图片。", "error");
+    setTrialMessage("trialImageMessage", t('trial.pickFirst'), "error");
     return;
   }
   if (!allowedTypes.has(file.type)) {
-    setTrialMessage("trialImageMessage", "仅支持 PNG、JPG 和 WebP 图片。", "error");
+    setTrialMessage("trialImageMessage", t('trial.types'), "error");
     return;
   }
   if (file.size > TRIAL_MAX_IMAGE_BYTES) {
-    setTrialMessage("trialImageMessage", "图片超过 12 MB，请选择较小文件。", "error");
+    setTrialMessage("trialImageMessage", t('trial.large'), "error");
     return;
   }
   button.disabled = true;
-  button.textContent = "处理中…";
+  button.textContent = t('trial.busy');
   let decoded;
   try {
     decoded = await decodeTrialImage(file);
     if (!decoded.width || !decoded.height || decoded.width * decoded.height > TRIAL_MAX_IMAGE_PIXELS) {
-      throw new Error("图片像素超过 2000 万或尺寸无效");
+      throw new Error(t('trial.pixels'));
     }
     const canvas = document.createElement("canvas");
     canvas.width = decoded.width;
     canvas.height = decoded.height;
     const context = canvas.getContext("2d", { alpha: true });
-    if (!context) throw new Error("浏览器无法建立图片处理画布");
+    if (!context) throw new Error(t('trial.canvas'));
     const requestedType = trialState.imageMode === "format"
       ? $("trialImageFormat").value
       : (file.type === "image/png" ? "image/webp" : file.type);
@@ -7135,13 +7146,13 @@ async function processTrialImage() {
     $("trialImageDetails").textContent = `${decoded.width} × ${decoded.height} · 原文件 ${formatTrialBytes(file.size)} · 输出 ${formatTrialBytes(blob.size)} · ${blob.type.replace("image/", "").toUpperCase()}`;
     $("trialImageResult").classList.remove("hidden");
     const larger = trialState.imageMode === "compress" && blob.size >= file.size;
-    setTrialMessage("trialImageMessage", larger ? "处理完成，但当前格式没有变小；可以调整质量或尝试格式转换。" : "处理完成，结果仅保存在当前浏览器内存中。", larger ? "" : "success");
+    setTrialMessage("trialImageMessage", larger ? t('trial.notSmaller') : t('trial.completed'), larger ? "" : "success");
   } catch (error) {
     setTrialMessage("trialImageMessage", error.message, "error");
   } finally {
     decoded?.close?.();
     button.disabled = false;
-    button.textContent = trialState.imageMode === "format" ? "转换格式" : "压缩图片";
+    button.textContent = trialState.imageMode === "format" ? t('trial.convertBtn') : t('trial.compress');
   }
 }
 
@@ -7164,13 +7175,13 @@ function setTrialTool(value) {
   });
   if (tool.startsWith("image-")) {
     trialState.imageMode = tool === "image-format" ? "format" : "compress";
-    $("trialImageTitle").textContent = trialState.imageMode === "format" ? "单张图片格式转换" : "单张图片压缩";
+    $("trialImageTitle").textContent = trialState.imageMode === "format" ? t('trial.single') : t('trial.image');
     $("trialImageDescription").textContent = trialState.imageMode === "format"
-      ? "在 PNG、JPG 和 WebP 之间转换，结果只生成在本机。"
-      : "调整质量后生成一个新的本地图片文件。";
+      ? t('trial.localFormat')
+      : t('trial.quality');
     $("trialImageQualityField").classList.toggle("hidden", trialState.imageMode === "format");
     $("trialImageFormatField").classList.toggle("hidden", trialState.imageMode !== "format");
-    $("trialImageProcessBtn").textContent = trialState.imageMode === "format" ? "转换格式" : "压缩图片";
+    $("trialImageProcessBtn").textContent = trialState.imageMode === "format" ? t('trial.convertBtn') : t('trial.compress');
     releaseTrialImageOutput();
     setTrialMessage("trialImageMessage");
   }
@@ -8798,7 +8809,7 @@ async function apiGet(path,options={}) {
   try{return await accountApiGet(path,options);}catch(error){if(error.code!=='policy_consent_required')throw error;await task27Ui.reaccept();return accountApiGet(path,options);}
 }
 
-const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261212-aeris-owner-hotfix", import.meta.url));
+const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261212-aeris-task45-local", import.meta.url));
 if (/^#pk=[A-F0-9]{16}$/.test(location.hash)) {
   sessionStorage.setItem('pkInvite', location.hash.slice(4));
   history.replaceState(history.state, '', location.pathname);
@@ -8814,15 +8825,15 @@ async function openPk() {
 document.getElementById('openPk')?.addEventListener('click', openPk);
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261212-aeris-owner-hotfix", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261212-aeris-owner-hotfix", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261212-aeris-task45-local", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261212-aeris-task45-local", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261212-aeris-owner-hotfix", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261212-aeris-owner-hotfix", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261212-aeris-owner-hotfix", import.meta.url));
-const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261212-aeris-owner-hotfix", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261212-aeris-task45-local", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261212-aeris-task45-local", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261212-aeris-task45-local", import.meta.url));
+const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261212-aeris-task45-local", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -11203,7 +11214,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261212-aeris-owner-hotfix" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261212-aeris-task45-local" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -11231,16 +11242,14 @@ async function login(event) {
   $("loginError").textContent = "";
   const button = $("loginSubmitBtn");
   if (button.disabled) return;
-  const originalLabel = button.dataset.idleLabel || button.textContent || "登录";
-  button.dataset.idleLabel = originalLabel;
   button.disabled = true;
   button.setAttribute("aria-busy", "true");
-  button.textContent = "登录中…";
+  button.textContent = t('auth.signingIn');
   let transition = null;
   let owner = state.session;
   try {
     if (!backendAvailable) {
-      $("loginError").textContent = "正在重新连接服务器…";
+      $("loginError").textContent = t('auth.reconnecting');
       if (!(await ensureBackendConnection())) throw new Error(backendFailureMessage);
     }
     let data = await api("/api/login", {
@@ -11252,7 +11261,7 @@ async function login(event) {
     if (state.session !== owner) {
       const error = new Error('账户已切换'); error.code = 'account_changed'; throw error;
     }
-    transition = showAuthTransition("正在验证身份与权限…");
+    transition = showAuthTransition(t('auth.checking'));
     state.session = data.session;
     owner = state.session;
     sessionRestorePending = false;
@@ -11278,12 +11287,16 @@ async function login(event) {
       ), 0);
     }
   } catch (error) {
-    if (error.code !== 'account_changed' && state.session === owner) $("loginError").textContent = error.message;
+    if (error.code !== 'account_changed' && state.session === owner) {
+      const key = userErrorKey(error.code, '/api/login');
+      if (key) setMessageText($('loginError'), key);
+      else $('loginError').textContent = error.message;
+    }
   } finally {
     finishAuthTransition(transition, owner);
     button.disabled = false;
     button.removeAttribute("aria-busy");
-    button.textContent = originalLabel;
+    button.textContent = t('nav.login');
   }
 }
 
@@ -11642,7 +11655,34 @@ function auditRuntimeCapabilities() {
   }
 }
 
+const languagePreference = installLanguage({
+  hosts: [$('navLanguage'), $('sidebarLanguage'), $('accountLanguage')], api: accountApi, apiGet: accountApiGet,
+});
+document.addEventListener('aeris-language-change', () => {
+  unifiedSearchController?.invalidateCache?.();
+  const latest = latestChangelog();
+  if (latest) $('versionNoticeTitle').textContent = t('news.current',{version:latest.version});
+  if (state.account && !isAdmin(state.account) && accountMembershipSummary(state.account).code === 'free') $('sidebarAccountPlan').textContent = t('home.standard');
+  refreshWorkspaceShell();
+  dashboardView?.render({localeOnly:true});
+  $('loginSubmitBtn').textContent = t($('loginSubmitBtn').disabled ? 'auth.signingIn' : 'nav.login');
+  $('registerSubmitBtn').textContent = t($('registerSubmitBtn').disabled ? 'auth.creating' : 'auth.create');
+  const quiz = trialState.quiz;
+  if (quiz) {
+    $('trialQuizScore').textContent = t('trial.score', {count:quiz.correct});
+    $('trialQuizInstruction').textContent = t(quiz.language === 'japanese' ? 'trial.japanese' : 'trial.english');
+    if (quiz.answered) {
+      $('trialQuizMessage').textContent = quiz.lastCorrect ? t('trial.correct') :
+        t('trial.solution',{answer:quiz.questions[quiz.index].answers.join(' / ')});
+    }
+    $('trialQuizNextBtn').textContent = t(quiz.index + 1 >= quiz.questions.length ? 'trial.result' : 'trial.next');
+  }
+  if (!$('trialPage').classList.contains('hidden')) updateTrialTextStats();
+  updateAuthHeading($('showRegisterBtn')?.getAttribute('aria-selected') === 'true');
+});
+
 async function boot() {
+  languagePreference.account(state.session && state.account?.id || '');
   if (typeof history !== "undefined" && "scrollRestoration" in history) {
     try { history.scrollRestoration = "manual"; } catch (_) {}
   }
@@ -11806,7 +11846,7 @@ async function boot() {
   if (window.matchMedia?.("(pointer: coarse)")?.matches || window.innerWidth <= 980) {
     $("v3CmdTrigger")?.setAttribute("data-v3-tooltip", "搜索工具与命令");
     if ($("commandPaletteHint")) {
-      $("commandPaletteHint").textContent = "输入中英文关键词筛选工具、模块与操作";
+      $("commandPaletteHint").textContent = t('search.filter');
     }
   }
   $("publicTrialBtn")?.addEventListener("click", () => showTrial(true, "quiz"));
@@ -11861,36 +11901,42 @@ async function boot() {
     const hasTools = Boolean(authed && (isSuperAdmin(state.account) || hasAccountEntitlement("tools_access", state.account)));
     const hasFinance = Boolean(authed && (isSuperAdmin(state.account) || hasAccountEntitlement("finance_access", state.account)));
     const moduleItems = [
-      { id: "home", category: "module", label: authed ? "个人首页" : "公开首页", badge: "模块", hint: "G W", keywords: "home workspace launcher 首页 工作台", run: () => navigateFromSiteNav("home") },
-      { id: "language", category: "module", label: authed ? "语言学习" : "语言学习试做 (最多 10 题)", badge: "模块", hint: "G L", keywords: "language learn english japanese 英语 日语 学习 词表 错题", run: () => navigateFromSiteNav("language") },
-      { id: "trial", category: "module", label: "免费试用", badge: "模块", hint: "/trial", keywords: "trial guest quiz json image 试用 测验", run: () => showTrial(true, "quiz") },
-      { id: "tools", category: "module", label: hasTools || !authed ? "在线工具箱" : "在线工具箱 (需要会员)", badge: hasTools ? "模块" : "需授权", hint: "G T", keywords: "tools json image text 工具箱", run: () => navigateFromSiteNav("tools") },
-      { id: "workflows", category: "module", label: hasTools || !authed ? "自动化工作流" : "工作流 (需要会员)", badge: hasTools ? "模块" : "需授权", hint: "/tools/workflows", keywords: "workflow automation 工作流 自动化 编排", run: () => (authed ? showTools("/tools/workflows", true) : showAuth("登录后可使用工作流编排", { mode: "login", path: "/login" })) },
-      { id: "finance", category: "module", label: hasFinance ? "财务账本" : "财务账本 (需要会员)", badge: hasFinance ? "模块" : "需授权", hint: "G F", keywords: "finance ledger budget 财务 账本 记账", run: () => navigateFromSiteNav("finance") },
-      { id: "clipboard", category: "module", label: "云剪贴板", badge: "模块", hint: "/clipboard", keywords: "clipboard sync copy paste 云剪贴板 复制 粘贴 跨设备", run: () => navigateFromSiteNav("clipboard") },
-      { id: "transfer", category: "module", label: "文件传输与分享", badge: "模块", hint: "G S", keywords: "transfer share file airdrop 文件 传输 分享", run: () => navigateFromSiteNav("transfer") },
-      { id: "download", category: "module", label: "下载 Android 客户端", badge: "资源", hint: "/download", keywords: "download android apk 下载 安卓", run: () => navigateFromSiteNav("download") },
-      { id:"roadmap", category:"module", label:"公开路线图", badge:"资源", hint:"产品计划", keywords:"roadmap 计划 发布", run:()=>location.assign("/changelog?view=roadmap") },
-      { id: "changelog", category: "module", label: "查看更新日志", badge: "资源", hint: "/changelog", keywords: "changelog updates release 版本 更新日志", run: () => navigateFromSiteNav("changelog") },
-      { id: "status", category: "module", label: "系统运行状态", badge: "资源", hint: "/status", keywords: "status health observability 状态 监控 健康", run: () => navigateFromSiteNav("status") },
+      { id: "home", category: "module", label: authed ? t('nav.myHome') : t('search.public'), badge: t('search.module'), hint: "G W", keywords: "home workspace launcher 首页 工作台", run: () => navigateFromSiteNav("home") },
+      { id: "language", category: "module", label: authed ? t('nav.learn') : t('search.preview'), badge: t('search.module'), hint: "G L", keywords: "language learn english japanese 英语 日语 学习 词表 错题", run: () => navigateFromSiteNav("language") },
+      { id: "trial", category: "module", label: t('nav.trial'), badge: t('search.module'), hint: "/trial", keywords: "trial guest quiz json image 试用 测验", run: () => showTrial(true, "quiz") },
+      { id: "tools", category: "module", label: hasTools || !authed ? t('nav.onlineTools') : t('search.tools'), badge: hasTools ? t('search.module') : t('search.permission'), hint: "G T", keywords: "tools json image text 工具箱", run: () => navigateFromSiteNav("tools") },
+      { id: "workflows", category: "module", label: hasTools || !authed ? t('nav.automation') : t('search.flows'), badge: hasTools ? t('search.module') : t('search.permission'), hint: "/tools/workflows", keywords: "workflow automation 工作流 自动化 编排", run: () => (authed ? showTools("/tools/workflows", true) : showAuth("登录后可使用工作流编排", { mode: "login", path: "/login" })) },
+      { id: "finance", category: "module", label: hasFinance ? t('nav.finance') : t('search.ledger'), badge: hasFinance ? t('search.module') : t('search.permission'), hint: "G F", keywords: "finance ledger budget 财务 账本 记账", run: () => navigateFromSiteNav("finance") },
+      { id: "clipboard", category: "module", label: t('nav.clipboard'), badge: t('search.module'), hint: "/clipboard", keywords: "clipboard sync copy paste 云剪贴板 复制 粘贴 跨设备", run: () => navigateFromSiteNav("clipboard") },
+      { id: "transfer", category: "module", label: t('search.transfer'), badge: t('search.module'), hint: "G S", keywords: "transfer share file airdrop 文件 传输 分享", run: () => navigateFromSiteNav("transfer") },
+      { id: "download", category: "module", label: t('search.android'), badge: t('search.resource'), hint: "/download", keywords: "download android apk 下载 安卓", run: () => navigateFromSiteNav("download") },
+      { id:"roadmap", category:"module", label:t('news.roadmap'), badge:t('search.resource'), hint:t('search.plan'), keywords:"roadmap 计划 发布", run:()=>location.assign("/changelog?view=roadmap") },
+      { id: "changelog", category: "module", label: t('search.changes'), badge: t('search.resource'), hint: "/changelog", keywords: "changelog updates release 版本 更新日志", run: () => navigateFromSiteNav("changelog") },
+      { id: "status", category: "module", label: t('search.status'), badge: t('search.resource'), hint: "/status", keywords: "status health observability 状态 监控 健康", run: () => navigateFromSiteNav("status") },
     ];
     const actionItems = authed
       ? [
-          { id: "inbox", category: "action", label: "个人通知收件箱", badge: "操作", hint: "G I", keywords: "inbox notifications message 通知 收件箱", run: () => $("notificationInboxMenuBtn")?.click() },
-          { id: "security", category: "action", label: "账户安全中心", badge: "操作", hint: "Security", keywords: "security 2fa passkey email 安全 双重验证", run: () => $("securityCenterMenuBtn")?.click() },
-          { id: "account", category: "action", label: "账户设置与学习同步", badge: "操作", hint: "G A", keywords: "account profile settings sync 账户 设置 同步", run: () => $("accountBtn")?.click() },
-          { id: "membership", category: "action", label: "会员方案与充值", badge: "操作", hint: "G M", keywords: "membership recharge plan vip 会员 充值 套餐", run: () => $("membershipBtn")?.click() },
-          { id:"my-feedback", category:"action", label:"我的反馈", badge:"操作", hint:"查看处理记录", keywords:"回复 反馈", run:()=>{ void openFeedbackModal(); showFeedbackView("feedbackMineView"); } },
-          { id: "feedback", category: "action", label: "反馈与功能投票", badge: "操作", hint: "Feedback", keywords: "feedback vote bug 反馈 投票", run: () => $("feedbackBtn")?.click() },
+          { id: "inbox", category: "action", label: t('nav.inbox'), badge: t('search.action'), hint: "G I", keywords: "inbox notifications message 通知 收件箱", run: () => $("notificationInboxMenuBtn")?.click() },
+          { id: "security", category: "action", label: t('search.security'), badge: t('search.action'), hint: "Security", keywords: "security 2fa passkey email 安全 双重验证", run: () => $("securityCenterMenuBtn")?.click() },
+          { id: "account", category: "action", label: t('search.account'), badge: t('search.action'), hint: "G A", keywords: "account profile settings sync 账户 设置 同步", run: () => $("accountBtn")?.click() },
+          { id: "membership", category: "action", label: t('search.membership'), badge: t('search.action'), hint: "G M", keywords: "membership recharge plan vip 会员 充值 套餐", run: () => $("membershipBtn")?.click() },
+          { id:"my-feedback", category:"action", label:t('search.mine'), badge:t('search.action'), hint:t('search.history'), keywords:"回复 反馈", run:()=>{ void openFeedbackModal(); showFeedbackView("feedbackMineView"); } },
+          { id: "feedback", category: "action", label: t('nav.feedback'), badge: t('search.action'), hint: "Feedback", keywords: "feedback vote bug 反馈 投票", run: () => $("feedbackBtn")?.click() },
         ]
       : [
-          { id: "login", category: "action", label: "登录 Aeris 账户", badge: "操作", hint: "/login", keywords: "login sign in 登录", run: () => showAuth("", { mode: "login", path: "/login" }) },
-          { id: "register", category: "action", label: "创建新账户", badge: "操作", hint: "/register", keywords: "register sign up 注册", run: () => showAuth("", { mode: "register", path: "/register" }) },
+          { id: "login", category: "action", label: t('search.login'), badge: t('search.action'), hint: "/login", keywords: "login sign in 登录", run: () => showAuth("", { mode: "login", path: "/login" }) },
+          { id: "register", category: "action", label: t('search.register'), badge: t('search.action'), hint: "/register", keywords: "register sign up 注册", run: () => showAuth("", { mode: "register", path: "/register" }) },
         ];
     if (authed && isAdmin(state.account)) {
-      actionItems.push({ id: "admin", category: "action", label: "管理后台 & Feature Flags", badge: "管理员", hint: "/admin", keywords: "admin flags audit 管理 后台 开关", run: () => $("adminBtn")?.click() });
+      actionItems.push({ id: "admin", category: "action", label: t('search.admin'), badge: t('search.administrator'), hint: "/admin", keywords: "admin flags audit 管理 后台 开关", run: () => $("adminBtn")?.click() });
     }
-    actionItems.push({ id: "theme", category: "action", label: `切换外观主题（当前：${$("themeToggleLabel")?.textContent || "系统"}）`, badge: "外观", hint: "Theme", keywords: "theme dark light system 主题 深色 浅色 外观", run: () => $("themeToggleBtn")?.click() });
+    actionItems.push({ id: "theme", category: "action", label: t('search.themeChange',{theme:$('themeToggleLabel')?.textContent || t('theme.system')}), badge: t('search.theme'), hint: "Theme", keywords: "theme dark light system 主题 深色 浅色 外观", run: () => $("themeToggleBtn")?.click() });
+    for (const entry of moduleItems) {
+      const key = { home:'nav.home', language:'nav.learn', tools:'nav.tools', trial:'nav.trial', workflows:'nav.workflows',
+        finance:'nav.finance', clipboard:'nav.clipboard', transfer:'nav.transfer', download:'nav.android',
+        roadmap:'news.roadmap', changelog:'nav.changelog', status:'nav.status' }[entry.id];
+      if (key) entry.keywords += ' ' + messages[key].join(' ');
+    }
     return [...moduleItems, ...actionItems];
   }
   function collectLocalWrongBooks() {
@@ -11919,7 +11965,7 @@ async function boot() {
     return results;
   }
   const importUnifiedSearch = createRetryableImport(
-    new URL("./js/core/unified-search.js?release=20261212-aeris-owner-hotfix", import.meta.url),
+    new URL("./js/core/unified-search.js?release=20261212-aeris-task45-local", import.meta.url),
   );
   async function ensureUnifiedSearchController() {
     if (unifiedSearchController) return unifiedSearchController;
@@ -13049,6 +13095,7 @@ async function boot() {
       // Allow temporary public browsing without wiping persisted login tokens.
       state.session = "";
       state.account = null;
+      languagePreference.account('');
       sessionRestorePending = false;
       markStartupScreenPresented();
     }

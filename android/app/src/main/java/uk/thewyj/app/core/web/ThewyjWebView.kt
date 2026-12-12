@@ -1,5 +1,6 @@
 package uk.thewyj.app.core.web
 
+import uk.thewyj.app.R
 import android.annotation.SuppressLint
 import android.app.DownloadManager
 import android.app.Activity
@@ -71,6 +72,7 @@ fun ThewyjWebView(
     onRouteChanged: (String) -> Unit,
     onCanGoBackChanged: (Boolean) -> Unit,
     onMainFrameError: (String) -> Unit,
+    onDisplayLanguage: (String) -> Unit = {},
     onThemeChanged: (Boolean) -> Unit = {},
     onVerifyPayment: (String) -> Unit = {},
     onOpenClipboard: () -> Unit = {},
@@ -86,7 +88,7 @@ fun ThewyjWebView(
         BackHandler(onBack = onUnhandledBack)
         Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text("请在应用商店更新 Android System WebView，然后重新打开 Aeris。")
+                Text(androidx.compose.ui.res.stringResource(R.string.webview_outdated))
             }
         }
         return
@@ -97,6 +99,7 @@ fun ThewyjWebView(
     val lifecycleState by lifecycle.currentStateFlow.collectAsState()
     val effectiveActive = active && lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
     val currentActive = rememberUpdatedState(effectiveActive)
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     val paymentPublications = remember { PaymentPublicationGate() }
@@ -111,6 +114,7 @@ fun ThewyjWebView(
     val routeCallback = rememberUpdatedState(onRouteChanged)
     val canGoBackCallback = rememberUpdatedState(onCanGoBackChanged)
     val errorCallback = rememberUpdatedState(onMainFrameError)
+    val languageCallback = rememberUpdatedState(onDisplayLanguage)
     val themeCallback = rememberUpdatedState(onThemeChanged)
     val verifyPaymentCallback = rememberUpdatedState(onVerifyPayment)
     val openClipboardCallback = rememberUpdatedState(onOpenClipboard)
@@ -158,6 +162,7 @@ fun ThewyjWebView(
                 errorCallback.value(it)
             },
             speechBridge = speechBridge,
+            onDisplayLanguage = { languageCallback.value(it) },
             onThemeChanged = { dark -> themeCallback.value(dark) },
             onVerifyPayment = { eventId -> verifyPaymentCallback.value(eventId) },
             onOpenClipboard = { openClipboardCallback.value() },
@@ -189,7 +194,7 @@ fun ThewyjWebView(
                 }.onFailure {
                     pendingFileSelection.value = null
                     callback.onReceiveValue(null)
-                    errorCallback.value("无法打开文件选择器，请检查系统文件应用")
+                    errorCallback.value(resources.getString(R.string.file_chooser_error))
                 }
                 true
             },
@@ -315,6 +320,7 @@ private fun createWebView(
     onCanGoBackChanged: (Boolean) -> Unit,
     onMainFrameError: (String) -> Unit,
     speechBridge: AndroidSpeechBridge,
+    onDisplayLanguage: (String) -> Unit,
     onThemeChanged: (Boolean) -> Unit,
     onVerifyPayment: (String) -> Unit,
     onOpenClipboard: () -> Unit,
@@ -326,6 +332,16 @@ private fun createWebView(
     WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
     roomScreen?.install(this)
     roomSave.install(this, chooseDestination)
+    if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+        WebViewCompat.addWebMessageListener(this, "AerisDisplayLanguage", setOf(policy.urlFor("/").trimEnd('/'))) { source, message, origin, mainFrame, _ ->
+            if (!mainFrame || policy.decide(origin.toString()) != NavigationDecision.Internal ||
+                policy.decide(source.url.orEmpty()) != NavigationDecision.Internal ||
+                message.type != androidx.webkit.WebMessageCompat.TYPE_STRING
+            ) return@addWebMessageListener
+            val code = message.data ?: return@addWebMessageListener
+            if (code == "zh-CN" || code == "en" || code == "ja") onDisplayLanguage(code)
+        }
+    }
     if (BuildConfig.DEBUG && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
         // Only fixed state markers; never page text, URLs, identities or credentials.
         WebViewCompat.addDocumentStartJavaScript(this, """
@@ -493,7 +509,7 @@ private fun createWebView(
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            if (request.isForMainFrame) onMainFrameError("页面暂时无法连接，可稍后重试")
+            if (request.isForMainFrame) onMainFrameError(context.getString(R.string.webview_error))
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
@@ -518,7 +534,7 @@ private fun createWebView(
                 .setMimeType(mimeType)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setTitle(downloadName(url, contentDisposition))
-                .setDescription("来自 Aeris 的下载")
+                .setDescription(context.getString(R.string.download_source))
                 .setAllowedOverMetered(true)
                 .setAllowedOverRoaming(true)
             CookieManager.getInstance().getCookie(url)?.takeIf(String::isNotBlank)?.let {
@@ -527,7 +543,7 @@ private fun createWebView(
             userAgent?.takeIf(String::isNotBlank)?.let { request.addRequestHeader("User-Agent", it) }
             (context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
         }.onFailure {
-            onMainFrameError("无法开始下载，请检查系统下载服务")
+            onMainFrameError(context.getString(R.string.download_error))
         }
     }
 }
@@ -585,7 +601,7 @@ private fun handleNavigation(
     NavigationDecision.VerifyPayment -> true.also {
         val eventId = Uri.parse(url).getQueryParameter("event_id").orEmpty()
         if (Regex("^[A-Za-z0-9._:-]{8,80}$").matches(eventId)) onVerifyPayment(eventId)
-        else onSpeechError("交易标识无效，无法开始核实")
+        else onSpeechError(context.getString(R.string.transaction_id_error))
     }
     NavigationDecision.CurrencyUpdated -> true.also {
         runCatching {

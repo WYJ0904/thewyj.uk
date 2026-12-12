@@ -1,5 +1,6 @@
 package uk.thewyj.app.ui
 
+import uk.thewyj.app.R
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -92,6 +93,7 @@ fun CloudClipboardScreen(
     apiClient: CloudClipboardApiClient? = null,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val api = remember(context, apiClient) { apiClient ?: CloudClipboardApiClient(context) }
     val localStore = remember { CloudClipboardLocalStore(context) }
@@ -113,7 +115,7 @@ fun CloudClipboardScreen(
     var syncCursor by remember { mutableStateOf("") }
     var currentDevice by remember { mutableStateOf<ClipboardDevicePref?>(null) }
     var devices by remember { mutableStateOf<List<ClipboardDevicePref>>(emptyList()) }
-    var statusText by remember { mutableStateOf("准备就绪") }
+    var statusText by remember { mutableStateOf(resources.getString(R.string.ready)) }
     var statusKind by remember { mutableStateOf("info") }
     var busy by remember { mutableStateOf(false) }
     var showDevicesDialog by remember { mutableStateOf(false) }
@@ -130,7 +132,7 @@ fun CloudClipboardScreen(
                 res.onSuccess {
                     stagedImage = it
                 }.onFailure { err ->
-                    onNotify(err.message ?: "无法读取所选图片")
+                    onNotify(err.message ?: resources.getString(R.string.image_read_failed))
                 }
             }
         }
@@ -164,7 +166,7 @@ fun CloudClipboardScreen(
 
     suspend fun refreshAll(incremental: Boolean = false) {
         busy = true
-        statusText = "正在同步云剪贴板…"
+        statusText = resources.getString(R.string.clipboard_syncing)
         statusKind = "info"
         try {
             flushOutboxInternal()
@@ -202,7 +204,7 @@ fun CloudClipboardScreen(
                     if (listRes.value.syncCursor.isNotBlank()) syncCursor = listRes.value.syncCursor
                     withContext(Dispatchers.IO) { localStore.saveCachedItems(account.id, merged, syncCursor) }
                     val activeDevices = devices.count { it.syncEnabled }.coerceAtLeast(1)
-                    statusText = "已同步 · $activeDevices 台授权设备"
+                    statusText = resources.getString(R.string.clipboard_synced, activeDevices)
                     statusKind = "success"
 
                     val curKey = currentDevice?.deviceKey.orEmpty()
@@ -219,7 +221,7 @@ fun CloudClipboardScreen(
                     statusText = if (listRes.code == "clipboard_device_disabled") {
                         listRes.message
                     } else {
-                        "离线缓存模式 · ${listRes.message}"
+                        resources.getString(R.string.clipboard_offline, listRes.message)
                     }
                     statusKind = "warning"
                 }
@@ -249,7 +251,7 @@ fun CloudClipboardScreen(
                 CloudClipboardPlatformBridge.readImageFromUri(context, Uri.parse(share.imageUriString))
             }
             loaded.onSuccess { activeShareStagedImage = it }
-                .onFailure { onNotify(it.message ?: "无法读取分享的图片") }
+                .onFailure { onNotify(it.message ?: resources.getString(R.string.shared_image_error)) }
         }
     }
 
@@ -278,7 +280,7 @@ fun CloudClipboardScreen(
         if (text.isBlank()) return
         val detection = SensitiveClipboardDetector.detect(text, systemSensitive)
         if (detection.sensitive && !confirmedSensitive) {
-            onNotify("检测到疑似${detection.label}，请确认后再发送")
+            onNotify(resources.getString(R.string.confirm_sensitive, detection.label))
             return
         }
         scope.launch {
@@ -298,7 +300,7 @@ fun CloudClipboardScreen(
                 is ApiCall.Success -> {
                     applyCreatedItem(res.value)
                     onDone()
-                    onNotify("已发送至云剪贴板")
+                    onNotify(resources.getString(R.string.clip_sent))
                 }
                 is ApiCall.Failure -> {
                     if (res.kind.name == "RETRYABLE" && !detection.sensitive) {
@@ -315,7 +317,7 @@ fun CloudClipboardScreen(
                         )
                         queuedOps = withContext(Dispatchers.IO) { localStore.enqueueOp(account.id, queued) }
                         onDone()
-                        onNotify("网络不可用，已保存至本机待发送队列，联网后自动同步")
+                        onNotify(resources.getString(R.string.clip_queued))
                     } else {
                         onNotify(res.message)
                     }
@@ -328,7 +330,7 @@ fun CloudClipboardScreen(
     fun sendImagePayload(image: StagedClipboardImage, caption: String, sourceApp: String, onDone: () -> Unit) {
         scope.launch {
             busy = true
-            statusText = "正在上传图片至 Task28 私有存储…"
+            statusText = resources.getString(R.string.private_upload)
             val opId = "clipop_${UUID.randomUUID()}"
             val res = withContext(Dispatchers.IO) {
                 api.uploadImageAndCreateItem(
@@ -346,7 +348,7 @@ fun CloudClipboardScreen(
                 is ApiCall.Success -> {
                     applyCreatedItem(res.value)
                     onDone()
-                    statusText = "图片已安全同步至云剪贴板"
+                    statusText = resources.getString(R.string.clip_image_sent)
                     statusKind = "success"
                     onNotify(statusText)
                 }
@@ -383,7 +385,7 @@ fun CloudClipboardScreen(
                 isFavorite = false,
                 favoriteUpdatedAt = "",
                 sourceDeviceId = currentDevice?.deviceKey ?: "android-local",
-                sourceDeviceLabel = currentDevice?.deviceLabel ?: "本机（等待上传）",
+                sourceDeviceLabel = currentDevice?.deviceLabel ?: resources.getString(R.string.clip_local),
                 sourcePlatform = "android",
                 sourceApp = op.sourceApp,
                 attachmentFileId = "",
@@ -398,7 +400,7 @@ fun CloudClipboardScreen(
                 updatedAt = op.createdAtIso,
                 expiresAt = "",
                 syncStatus = op.state,
-                syncLabel = if (op.state == "failed") "同步失败" else "等待上传",
+                syncLabel = if (op.state == "failed") resources.getString(R.string.sync_failed) else resources.getString(R.string.waiting_upload),
                 localOnly = true,
                 localState = op.state,
             )
@@ -430,14 +432,14 @@ fun CloudClipboardScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text("跨设备云剪贴板", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+                        Text(resources.getString(R.string.clipboard_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
                         Text(
-                            "仅在您主动读取或系统分享时同步，绝不后台静默读取本机剪贴板",
+                            resources.getString(R.string.clipboard_privacy),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = onBack) { Text("返回") }
+                    TextButton(onClick = onBack) { Text(resources.getString(R.string.back)) }
                 }
             }
 
@@ -454,7 +456,7 @@ fun CloudClipboardScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(statusText, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { showDevicesDialog = true }) { Text("设备与权限") }
+                        TextButton(onClick = { showDevicesDialog = true }) { Text(resources.getString(R.string.devices_permissions)) }
                     }
                 }
                 if (busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -465,25 +467,25 @@ fun CloudClipboardScreen(
                 item {
                     ThewyjCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(ThewyjSpacing.Lg), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                            Text("收到系统分享 · 请确认后再同步", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(resources.getString(R.string.share_received), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             if (pendingShare.itemType == "image") {
                                 val img = activeShareStagedImage
                                 if (img != null) {
-                                    Text("图片：${img.fileName} · ${ClipboardDisplayFormatters.formatBytes(img.bytes.size.toLong())} (${img.width}×${img.height})")
+                                    Text(resources.getString(R.string.shared_image, img.fileName, ClipboardDisplayFormatters.formatBytes(img.bytes.size.toLong()), img.width, img.height))
                                     val bmp = remember(img.fileName, img.bytes.size) {
                                         BitmapFactory.decodeByteArray(img.bytes, 0, img.bytes.size)?.asImageBitmap()
                                     }
                                     if (bmp != null) {
                                         Image(
                                             bitmap = bmp,
-                                            contentDescription = "待确认发送的分享图片",
+                                            contentDescription = resources.getString(R.string.image_confirmation),
                                             modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp),
                                             contentScale = ContentScale.Fit,
                                         )
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                                         ThewyjPrimaryButton(
-                                            text = { Text("确认上传至云剪贴板") },
+                                            text = { Text(resources.getString(R.string.confirm_upload)) },
                                             enabled = !busy,
                                             onClick = {
                                                 sendImagePayload(img, "", pendingShare.sourceApp) {
@@ -491,24 +493,24 @@ fun CloudClipboardScreen(
                                                 }
                                             },
                                         )
-                                        OutlinedButton(onClick = { onDismissShare(pendingShare.id) }) { Text("取消") }
+                                        OutlinedButton(onClick = { onDismissShare(pendingShare.id) }) { Text(resources.getString(R.string.cancel)) }
                                     }
                                 } else {
-                                    Text("正在读取分享的图片文件…", style = MaterialTheme.typography.bodySmall)
+                                    Text(resources.getString(R.string.reading_image), style = MaterialTheme.typography.bodySmall)
                                 }
                             } else {
                                 val shareDet = SensitiveClipboardDetector.detect(pendingShare.text)
                                 Text(
-                                    if (shareDet.sensitive && !activeShareSensitiveConfirm) "••••••••（检测到疑似${shareDet.label}，默认已遮蔽）" else pendingShare.text,
+                                    if (shareDet.sensitive && !activeShareSensitiveConfirm) resources.getString(R.string.sensitive_hidden, shareDet.label) else pendingShare.text,
                                     maxLines = 6,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                                     if (shareDet.sensitive && !activeShareSensitiveConfirm) {
-                                        OutlinedButton(onClick = { activeShareSensitiveConfirm = true }) { Text("确认这是我本人要发送的敏感内容") }
+                                        OutlinedButton(onClick = { activeShareSensitiveConfirm = true }) { Text(resources.getString(R.string.confirm_owner)) }
                                     } else {
                                         ThewyjPrimaryButton(
-                                            text = { Text("确认发送至云剪贴板") },
+                                            text = { Text(resources.getString(R.string.confirm_send)) },
                                             enabled = !busy,
                                             onClick = {
                                                 sendTextPayload(
@@ -520,7 +522,7 @@ fun CloudClipboardScreen(
                                             },
                                         )
                                     }
-                                    OutlinedButton(onClick = { onDismissShare(pendingShare.id) }) { Text("忽略") }
+                                    OutlinedButton(onClick = { onDismissShare(pendingShare.id) }) { Text(resources.getString(R.string.ignore)) }
                                 }
                             }
                         }
@@ -539,13 +541,13 @@ fun CloudClipboardScreen(
                                 confirmSensitiveSend = false
                                 if (it.isBlank()) composerSystemSensitive = false
                             },
-                            label = { Text("输入文本、粘贴链接或点击下方读取系统剪贴板") },
+                            label = { Text(resources.getString(R.string.clip_placeholder)) },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 96.dp),
                             maxLines = 6,
                         )
                         stagedImage?.let { img ->
                             Text(
-                                "已选图片：${img.fileName} (${ClipboardDisplayFormatters.formatBytes(img.bytes.size.toLong())})",
+                                resources.getString(R.string.selected_image, img.fileName, ClipboardDisplayFormatters.formatBytes(img.bytes.size.toLong())),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -558,10 +560,10 @@ fun CloudClipboardScreen(
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Column(Modifier.padding(ThewyjSpacing.Md), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("检测到疑似${compDet.label}，默认暂停自动上传。", fontWeight = FontWeight.Medium)
+                                    Text(resources.getString(R.string.sensitive_paused, compDet.label), fontWeight = FontWeight.Medium)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        OutlinedButton(onClick = { confirmSensitiveSend = true }) { Text("确认仍要发送") }
-                                        TextButton(onClick = { composerText = ""; composerSystemSensitive = false }) { Text("清空") }
+                                        OutlinedButton(onClick = { confirmSensitiveSend = true }) { Text(resources.getString(R.string.send_anyway)) }
+                                        TextButton(onClick = { composerText = ""; composerSystemSensitive = false }) { Text(resources.getString(R.string.clear)) }
                                     }
                                 }
                             }
@@ -570,17 +572,17 @@ fun CloudClipboardScreen(
                             OutlinedButton(onClick = {
                                 val clip = CloudClipboardPlatformBridge.readForegroundClipboard(context)
                                 if (clip == null) {
-                                    onNotify("当前系统剪贴板无可读文本（Android 仅允许在前台读取）")
+                                    onNotify(resources.getString(R.string.clip_empty))
                                 } else {
                                     composerText = clip.first
                                     composerSystemSensitive = clip.second
                                     confirmSensitiveSend = false
-                                    onNotify(if (clip.second) "已读取系统剪贴板（系统已标记为敏感内容）" else "已从系统剪贴板读取，可核对后发送")
+                                    onNotify(if (clip.second) resources.getString(R.string.clip_marked) else resources.getString(R.string.clip_loaded))
                                 }
-                            }) { Text("读取系统剪贴板") }
-                            OutlinedButton(onClick = { imagePicker.launch("image/*") }) { Text("选择图片") }
+                            }) { Text(resources.getString(R.string.read_clipboard)) }
+                            OutlinedButton(onClick = { imagePicker.launch("image/*") }) { Text(resources.getString(R.string.choose_image)) }
                             ThewyjPrimaryButton(
-                                text = { Text("发送到云端") },
+                                text = { Text(resources.getString(R.string.send_cloud)) },
                                 enabled = !busy && (stagedImage != null || composerText.isNotBlank()) && (!compDet.sensitive || confirmSensitiveSend),
                                 onClick = {
                                     val img = stagedImage
@@ -610,11 +612,11 @@ fun CloudClipboardScreen(
                         horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm),
                     ) {
                         listOf(
-                            "all" to "全部 (${counts.all})",
-                            "text" to "文本 (${counts.text})",
-                            "link" to "链接 (${counts.link})",
-                            "image" to "图片 (${counts.image})",
-                            "favorite" to "收藏 (${counts.favorite})",
+                            "all" to resources.getString(R.string.all_count, counts.all),
+                            "text" to resources.getString(R.string.text_count, counts.text),
+                            "link" to resources.getString(R.string.link_count, counts.link),
+                            "image" to resources.getString(R.string.image_count, counts.image),
+                            "favorite" to resources.getString(R.string.favorite_count, counts.favorite),
                         ).forEach { (key, label) ->
                             FilterChip(
                                 selected = filterType == key,
@@ -631,12 +633,12 @@ fun CloudClipboardScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            label = { Text("搜索内容、域名或来源设备") },
+                            label = { Text(resources.getString(R.string.search_clip)) },
                             singleLine = true,
                             modifier = Modifier.weight(1f),
                         )
-                        OutlinedButton(onClick = { scope.launch { refreshAll(incremental = false) } }) { Text("刷新") }
-                        TextButton(onClick = { confirmClearDialog = true }) { Text("清空历史") }
+                        OutlinedButton(onClick = { scope.launch { refreshAll(incremental = false) } }) { Text(resources.getString(R.string.refresh)) }
+                        TextButton(onClick = { confirmClearDialog = true }) { Text(resources.getString(R.string.clear_history)) }
                     }
                 }
             }
@@ -645,10 +647,10 @@ fun CloudClipboardScreen(
                 item {
                     ThewyjCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(ThewyjSpacing.Lg)) {
-                            Text("暂无匹配的云剪贴板记录", fontWeight = FontWeight.Medium)
+                            Text(resources.getString(R.string.no_matches), fontWeight = FontWeight.Medium)
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "可在上方读取系统剪贴板、直接输入发送，或在任意应用中选择「分享 -> Aeris」发送到其他设备。",
+                                resources.getString(R.string.clip_help),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -659,8 +661,8 @@ fun CloudClipboardScreen(
                 items(combinedItems, key = { it.id }) { item ->
                     val badge = ClipboardDisplayFormatters.statusBadge(item)
                     val title = when {
-                        item.isSensitive && revealedTextMap[item.id] == null -> "••••••••（敏感内容已隐藏）"
-                        item.itemType == "image" -> item.imageName.ifBlank { "图片记录" }
+                        item.isSensitive && revealedTextMap[item.id] == null -> resources.getString(R.string.masked_content)
+                        item.itemType == "image" -> item.imageName.ifBlank { resources.getString(R.string.image_record) }
                         else -> item.contentPreview.ifBlank { item.contentText.take(120) }
                     }
                     ThewyjCard(
@@ -670,9 +672,9 @@ fun CloudClipboardScreen(
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text(
                                     (if (item.isFavorite) "★ " else "") + when (item.itemType) {
-                                        "link" -> "链接"
-                                        "image" -> "图片"
-                                        else -> "文本"
+                                        "link" -> resources.getString(R.string.link)
+                                        "image" -> resources.getString(R.string.image)
+                                        else -> resources.getString(R.string.text)
                                     },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
@@ -692,7 +694,7 @@ fun CloudClipboardScreen(
                                             onClick = {
                                                 val actual = revealedTextMap[item.id]?.contentText ?: item.contentText
                                                 if (CloudClipboardPlatformBridge.copyPlainText(context, "Aeris", actual)) {
-                                                    onNotify("已复制到系统剪贴板")
+                                                    onNotify(resources.getString(R.string.copied_to_device))
                                                     if (!item.localOnly) {
                                                         scope.launch {
                                                             withContext(Dispatchers.IO) { api.ackReceipts(listOf(item.id), "copied") }
@@ -701,12 +703,12 @@ fun CloudClipboardScreen(
                                                 }
                                             },
                                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                        ) { Text("复制") }
+                                        ) { Text(resources.getString(R.string.copy)) }
                                     }
                                     TextButton(
                                         onClick = { detailItem = item },
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                                    ) { Text("详情") }
+                                    ) { Text(resources.getString(R.string.details)) }
                                 }
                             }
                         }
@@ -737,23 +739,23 @@ fun CloudClipboardScreen(
             title = {
                 Text(
                     when (activeItem.itemType) {
-                        "link" -> "链接详情"
-                        "image" -> "图片详情"
-                        else -> "文本详情"
+                        "link" -> resources.getString(R.string.link_details)
+                        "image" -> resources.getString(R.string.image_details)
+                        else -> resources.getString(R.string.text_details)
                     },
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                     if (activeItem.isSensitive && activeItem.contentMasked && revealedTextMap[activeItem.id] == null) {
-                        Text("疑似敏感内容默认遮蔽。确认需查看或复制时请点击下方按钮从云端解密读取。")
+                        Text(resources.getString(R.string.sensitive_hint))
                         OutlinedButton(onClick = {
                             scope.launch {
                                 val res = withContext(Dispatchers.IO) { api.getItemDetail(activeItem.id, reveal = true) }
                                 if (res is ApiCall.Success) revealedTextMap[activeItem.id] = res.value
                                 else if (res is ApiCall.Failure) onNotify(res.message)
                             }
-                        }) { Text("显示敏感原内容") }
+                        }) { Text(resources.getString(R.string.reveal_sensitive)) }
                     } else if (activeItem.itemType == "image") {
                         val bmp = imageBitmapsCache[activeItem.attachmentFileId]
                         if (bmp != null) {
@@ -764,20 +766,20 @@ fun CloudClipboardScreen(
                                 contentScale = ContentScale.Fit,
                             )
                         } else {
-                            Text("正在通过 Task28 私有授权加载图片…", style = MaterialTheme.typography.bodySmall)
+                            Text(resources.getString(R.string.private_image), style = MaterialTheme.typography.bodySmall)
                         }
                     } else {
                         Text(activeItem.contentText.ifBlank { activeItem.contentPreview })
                         if (activeItem.itemType == "link" && activeItem.normalizedUrl.isNotBlank()) {
-                            Text("外部链接仅在您点击「打开链接」时访问，不自动抓取。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(resources.getString(R.string.external_link), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                     HorizontalDivider()
-                    Text("来源设备：${activeItem.sourceDeviceLabel} (${activeItem.sourcePlatform})", style = MaterialTheme.typography.bodySmall)
-                    Text("同步状态：${ClipboardDisplayFormatters.statusBadge(activeItem)}", style = MaterialTheme.typography.bodySmall)
+                    Text(resources.getString(R.string.source_device, activeItem.sourceDeviceLabel, activeItem.sourcePlatform), style = MaterialTheme.typography.bodySmall)
+                    Text(resources.getString(R.string.sync_state, ClipboardDisplayFormatters.statusBadge(activeItem)), style = MaterialTheme.typography.bodySmall)
                     if (activeItem.receipts.isNotEmpty()) {
                         Text(
-                            "回执：${activeItem.receipts.joinToString("；") { "${it.deviceLabel}(${if (it.copiedAt.isNotBlank()) "已复制" else "已收到"})" }}",
+                            resources.getString(R.string.receipts) + "${activeItem.receipts.joinToString("；") { "${it.deviceLabel}(${if (it.copiedAt.isNotBlank()) resources.getString(R.string.copied) else resources.getString(R.string.received)})" }}",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -793,36 +795,36 @@ fun CloudClipboardScreen(
                                     context, rawBytes, activeItem.imageName, activeItem.imageMime,
                                 )
                                 if (uri != null && CloudClipboardPlatformBridge.copyImageUriToClipboard(context, uri)) {
-                                    onNotify("已复制图片内容到系统剪贴板")
+                                    onNotify(resources.getString(R.string.copied_image))
                                     scope.launch { withContext(Dispatchers.IO) { api.ackReceipts(listOf(activeItem.id), "copied") } }
                                 } else {
-                                    onNotify("当前系统环境不支持直接写入图片剪贴板，请使用保存或分享")
+                                    onNotify(resources.getString(R.string.copy_unsupported))
                                 }
-                            }) { Text("复制图片") }
+                            }) { Text(resources.getString(R.string.copy_image)) }
                             TextButton(onClick = {
                                 CloudClipboardPlatformBridge.saveImageToDownloads(
                                     context, rawBytes, activeItem.imageName, activeItem.imageMime,
-                                ).onSuccess { path -> onNotify("已保存至 $path") }
-                                    .onFailure { err -> onNotify(err.message ?: "保存失败") }
-                            }) { Text("保存") }
+                                ).onSuccess { path -> onNotify(resources.getString(R.string.saved_path, path)) }
+                                    .onFailure { err -> onNotify(err.message ?: resources.getString(R.string.save_failed)) }
+                            }) { Text(resources.getString(R.string.save)) }
                             TextButton(onClick = {
                                 val uri = CloudClipboardPlatformBridge.writeCacheImageAndUri(
                                     context, rawBytes, activeItem.imageName, activeItem.imageMime,
                                 )
                                 if (uri != null) CloudClipboardPlatformBridge.launchSystemShareImage(context, uri, activeItem.imageMime)
-                            }) { Text("分享") }
+                            }) { Text(resources.getString(R.string.share)) }
                         }
                     } else if (!activeItem.contentMasked || revealedTextMap[activeItem.id] != null) {
                         TextButton(onClick = {
                             if (CloudClipboardPlatformBridge.copyPlainText(context, "Aeris", activeItem.contentText)) {
-                                onNotify("已复制到系统剪贴板")
+                                onNotify(resources.getString(R.string.copied_to_device))
                                 if (!activeItem.localOnly) {
                                     scope.launch { withContext(Dispatchers.IO) { api.ackReceipts(listOf(activeItem.id), "copied") } }
                                 }
                             }
-                        }) { Text("复制") }
+                        }) { Text(resources.getString(R.string.copy)) }
                         if (activeItem.itemType == "link" && activeItem.normalizedUrl.startsWith("https://")) {
-                            TextButton(onClick = { ExternalBrowser.open(context, activeItem.normalizedUrl) }) { Text("打开链接") }
+                            TextButton(onClick = { ExternalBrowser.open(context, activeItem.normalizedUrl) }) { Text(resources.getString(R.string.open_link)) }
                         }
                     }
                     if (!activeItem.localOnly) {
@@ -832,10 +834,10 @@ fun CloudClipboardScreen(
                                 if (res is ApiCall.Success) {
                                     serverItems = serverItems.map { if (it.id == activeItem.id) res.value else it }
                                     detailItem = res.value
-                                    onNotify(if (res.value.isFavorite) "已收藏置顶（90天留存）" else "已取消收藏")
+                                    onNotify(if (res.value.isFavorite) resources.getString(R.string.clip_pinned) else resources.getString(R.string.unstarred))
                                 }
                             }
-                        }) { Text(if (activeItem.isFavorite) "取消收藏" else "收藏") }
+                        }) { Text(if (activeItem.isFavorite) resources.getString(R.string.remove_favorite) else resources.getString(R.string.favorite)) }
                         TextButton(onClick = {
                             scope.launch {
                                 val res = withContext(Dispatchers.IO) { api.recallItem(activeItem.id) }
@@ -843,12 +845,12 @@ fun CloudClipboardScreen(
                                     withContext(Dispatchers.IO) { localStore.recordTombstone(account.id, activeItem.id) }
                                     serverItems = serverItems.filterNot { it.id == activeItem.id }
                                     detailItem = null
-                                    onNotify("已撤回云端记录（其他设备无法再拉取，已本机复制副本除外）")
+                                    onNotify(resources.getString(R.string.recalled))
                                 } else if (res is ApiCall.Failure) {
                                     onNotify(res.message)
                                 }
                             }
-                        }) { Text("撤回") }
+                        }) { Text(resources.getString(R.string.recall)) }
                     }
                     TextButton(onClick = {
                         scope.launch {
@@ -862,25 +864,25 @@ fun CloudClipboardScreen(
                                 withContext(Dispatchers.IO) { localStore.recordTombstone(account.id, activeItem.id) }
                                 serverItems = serverItems.filterNot { it.id == activeItem.id }
                                 detailItem = null
-                                onNotify("已删除记录")
+                                onNotify(resources.getString(R.string.item_deleted))
                             } else if (res is ApiCall.Failure) {
                                 onNotify(res.message)
                             }
                         }
-                    }) { Text("删除") }
+                    }) { Text(resources.getString(R.string.delete)) }
                 }
             },
-            dismissButton = { TextButton(onClick = { detailItem = null }) { Text("关闭") } },
+            dismissButton = { TextButton(onClick = { detailItem = null }) { Text(resources.getString(R.string.close)) } },
         )
     }
 
     if (showDevicesDialog) {
         AlertDialog(
             onDismissRequest = { showDevicesDialog = false },
-            title = { Text("已授权设备与同步权限") },
+            title = { Text(resources.getString(R.string.devices_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                    Text("关闭某设备的「允许同步」将阻止该设备拉取或上传云剪贴板。彻底撤销设备会话请前往账户安全中心。", style = MaterialTheme.typography.bodySmall)
+                    Text(resources.getString(R.string.devices_help), style = MaterialTheme.typography.bodySmall)
                     devices.forEach { dev ->
                         Row(
                             Modifier.fillMaxWidth(),
@@ -889,7 +891,7 @@ fun CloudClipboardScreen(
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(dev.deviceLabel.ifBlank { dev.deviceKey }, fontWeight = FontWeight.Medium)
-                                Text(if (dev.current) "当前设备 · ${dev.platform}" else dev.platform, style = MaterialTheme.typography.labelSmall)
+                                Text(if (dev.current) resources.getString(R.string.current_device, dev.platform) else dev.platform, style = MaterialTheme.typography.labelSmall)
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(
@@ -905,21 +907,21 @@ fun CloudClipboardScreen(
                                         }
                                     },
                                 )
-                                Text("同步", style = MaterialTheme.typography.bodySmall)
+                                Text(resources.getString(R.string.sync), style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { showDevicesDialog = false }) { Text("完成") } },
+            confirmButton = { TextButton(onClick = { showDevicesDialog = false }) { Text(resources.getString(R.string.done)) } },
         )
     }
 
     if (confirmClearDialog) {
         AlertDialog(
             onDismissRequest = { confirmClearDialog = false },
-            title = { Text("清空普通剪贴板历史") },
-            text = { Text("将删除所有未收藏的云剪贴板记录及关联图片，收藏条目将保留。") },
+            title = { Text(resources.getString(R.string.clear_regular)) },
+            text = { Text(resources.getString(R.string.clear_confirmation)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClearDialog = false
@@ -927,14 +929,14 @@ fun CloudClipboardScreen(
                         val res = withContext(Dispatchers.IO) { api.clearHistory(includeFavorites = false) }
                         if (res is ApiCall.Success) {
                             serverItems = serverItems.filter { it.isFavorite }
-                            onNotify("已清空 ${res.value} 条普通历史记录")
+                            onNotify(resources.getString(R.string.cleared, res.value))
                         } else if (res is ApiCall.Failure) {
                             onNotify(res.message)
                         }
                     }
-                }) { Text("确认清空") }
+                }) { Text(resources.getString(R.string.confirm_clear)) }
             },
-            dismissButton = { TextButton(onClick = { confirmClearDialog = false }) { Text("取消") } },
+            dismissButton = { TextButton(onClick = { confirmClearDialog = false }) { Text(resources.getString(R.string.cancel)) } },
         )
     }
 }

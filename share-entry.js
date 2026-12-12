@@ -1,3 +1,4 @@
+import { installLanguage } from './js/core/i18n.js?release=20261212-aeris-task45-local';
 // Pages serves the same /transfer document with or without a recipient fragment.
 const [, route, type, id] = location.pathname.split('/');
 const transfer = route === 'transfer' && location.hash.startsWith('#share=');
@@ -5,16 +6,16 @@ const transfer = route === 'transfer' && location.hash.startsWith('#share=');
 // Signed-in users, native clients and legacy rooms retain the full session lifecycle.
 const encrypted = type === 'room' && /^r38_[0-9a-f]{32}$/.test(id);
 const roomModules = encrypted && Promise.all([
-  import('./js/tools/room.js?release=20261212-aeris-owner-hotfix'),
-  import('./js/core/session.js?release=20261212-aeris-owner-hotfix'),
-  import('./js/core/api.js?release=20261212-aeris-owner-hotfix'),
-  import('./js/tools/share-viewer.js?release=20261212-aeris-owner-hotfix'),
+  import('./js/tools/room.js?release=20261212-aeris-task45-local'),
+  import('./js/core/session.js?release=20261212-aeris-task45-local'),
+  import('./js/core/api.js?release=20261212-aeris-task45-local'),
+  import('./js/tools/share-viewer.js?release=20261212-aeris-task45-local'),
 ]);
 const guestRoom = encrypted && !await (await roomModules)[1].restoreDurableAccountSession();
 if (route === 'share' && type === 'pk') {
   location.replace('/language' + (/^#pk=[A-F0-9]{16}$/.test(location.hash) ? location.hash : ''));
 } else if ((route === 'transfer' && !transfer) || (type === 'room' && !guestRoom)) {
-  await import('./app.js?release=20261212-aeris-owner-hotfix');
+  await import('./app.js?release=20261212-aeris-task45-local');
 } else {
   const get = id => document.getElementById(id);
   const shell = get('appShell');
@@ -29,6 +30,10 @@ if (route === 'share' && type === 'pk') {
   shell.classList.add('app-shell-ready');
   shell.setAttribute('aria-hidden','false');
   window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+  const languageHost = document.createElement('div');
+  languageHost.className = 'language-control recipient-language';
+  document.body.prepend(languageHost);
+  installLanguage({ hosts: [languageHost] }).account();
   if (guestRoom) {
     const [{mountTemporaryRoom}, session, {createApiClient}, {showQrCode}] = await roomModules;
     const viewer = get('shareViewer');
@@ -54,7 +59,7 @@ if (route === 'share' && type === 'pk') {
     session.subscribeAccountSessionChanges(() => location.reload());
     window.addEventListener('pagehide',room.dispose,{once:true});
   } else if (transfer) {
-    const {createTransferController} = await import('./js/transfer/app.js?release=20261212-aeris-owner-hotfix');
+    const {createTransferController} = await import('./js/transfer/app.js?release=20261212-aeris-task45-local');
     const page = get('transferPage');
     const modal = get('transferPasswordModal');
     shell.replaceChildren(page, modal, get('authPanel'), get('sessionRecovery'));
@@ -76,7 +81,7 @@ if (route === 'share' && type === 'pk') {
     window.addEventListener('storage', e => { if (!e.key || e.key === 'wyjAccountSession') location.reload(); });
     await controller.show();
   } else {
-    const {showTemporaryShare} = await import('./js/tools/share-viewer.js?release=20261212-aeris-owner-hotfix');
+    const {showTemporaryShare} = await import('./js/tools/share-viewer.js?release=20261212-aeris-task45-local');
     get('shareLoginBtn').onclick = () => location.assign('/');
     showTemporaryShare(type,id);
   }

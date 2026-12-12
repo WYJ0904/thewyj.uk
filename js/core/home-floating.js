@@ -1,9 +1,11 @@
+import { bindMessages } from './i18n.js?release=20261212-aeris-task45-local';
 // Task3 gestures restored from the pre-I04 controller. The shared preference
 // owner persists content modes, keeping desktop and mobile coordinates local.
-import { WIDGET_IDS, WIDGET_MODES, defaultHomeWidgets, sanitizeHomeWidgets, isHomeWidgetDesktop, rotatedWidgetBox, layoutHomeWidgets, layoutMobileWidgets, widgetGeometry, widgetProfile, clampWidgetValue } from "./home-widget-layout.js?release=20261212-aeris-owner-hotfix";
+import { WIDGET_IDS, WIDGET_MODES, defaultHomeWidgets, sanitizeHomeWidgets, isHomeWidgetDesktop, rotatedWidgetBox, layoutHomeWidgets, layoutMobileWidgets, widgetGeometry, widgetProfile, clampWidgetValue } from "./home-widget-layout.js?release=20261212-aeris-task45-local";
 const clamp = clampWidgetValue;
 export function createFloatingCards({root, preferences, navigate, view=window}) {
   const panel = root.querySelector("#personalFloatingCards");
+  root.ownerDocument.addEventListener('aeris-language-change', bindMessages(panel));
   const stage = panel.querySelector(".public-hero-scene");
   const dialog = panel.querySelector("#homeWidgetEditor");
   const form = dialog.querySelector("form");

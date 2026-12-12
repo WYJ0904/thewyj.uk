@@ -1,5 +1,7 @@
-import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-owner-hotfix";
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-owner-hotfix";
+import { t } from './js/core/i18n.js?release=20261212-aeris-task45-local';
+import { displayLanguage } from './js/core/locale.js?release=20261212-aeris-task45-local';
+import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-task45-local";
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-task45-local";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -11,7 +13,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261212-aeris-owner-hotfix";
+} from "./js/tools/catalog.js?release=20261212-aeris-task45-local";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -27,9 +29,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261212-aeris-owner-hotfix";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-owner-hotfix";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-owner-hotfix";
+} from "./js/tools/random.js?release=20261212-aeris-task45-local";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-task45-local";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-task45-local";
 import {
   csvString,
   decodeLocalText,
@@ -38,18 +40,18 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261212-aeris-owner-hotfix";
+} from "./js/tools/file.js?release=20261212-aeris-task45-local";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261212-aeris-owner-hotfix";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-owner-hotfix";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-owner-hotfix";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-owner-hotfix";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-owner-hotfix";
+} from "./js/tools/image.js?release=20261212-aeris-task45-local";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-task45-local";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-task45-local";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-task45-local";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-task45-local";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();
@@ -351,7 +353,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     const target = byId("toolCategoryList");
     if (!target) return;
     const items = [
-      { id: "all", name: "全部工具", shortName: "全部", count: CATALOG_TOOLS.length },
+      { id: "all", name: t('tool.all'), shortName: t('search.all'), count: CATALOG_TOOLS.length },
       ...CATEGORY_DEFINITIONS.map((category) => ({
         ...category,
         count: CATALOG_TOOLS.filter((tool) => tool.category === category.id).length,
@@ -359,7 +361,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     ];
     reconcileKeyedRows(target, items, {
       key: (category) => category.id,
-      signature: (category) => `${category.id}:${currentCategory === category.id}:${category.count}`,
+      signature: (category) => `${displayLanguage()}:${category.id}:${currentCategory === category.id}:${category.count}`,
       render: (category) => `<button class="tool-category-pill${currentCategory === category.id ? " active" : ""}" type="button" data-tool-category="${category.id}" aria-pressed="${currentCategory === category.id}">
         <span class="tool-category-pill-name">${category.shortName || category.name}</span>
         <span class="tool-category-pill-count">${category.count}</span>
@@ -383,7 +385,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         <strong class="tool-tile-name">${escapeHtml(tool.name)}</strong>
         ${hasQuery ? `<span class="tool-result-description">${escapeHtml(tool.description)}</span><em class="tool-tile-cat">${escapeHtml(category.shortName || category.name)}</em>` : ""}
       </button>
-      <button class="tool-card-favorite${favorite ? " active" : ""}" type="button" data-toggle-favorite="${tool.id}" aria-pressed="${Boolean(favorite)}" aria-label="${favorite ? "取消收藏" : "收藏"} ${escapeHtml(tool.name)}" title="${favorite ? "取消收藏" : "收藏"}">${iconSvg("bookmark", "ui-icon bookmark-icon")}</button>
+      <button class="tool-card-favorite${favorite ? " active" : ""}" type="button" data-toggle-favorite="${tool.id}" aria-pressed="${Boolean(favorite)}" aria-label="${t(favorite ? 'tool.unstar' : 'tool.star')} ${escapeHtml(tool.name)}" title="${t(favorite ? 'tool.unstar' : 'tool.star')}">${iconSvg("bookmark", "ui-icon bookmark-icon")}</button>
     </article>`;
   }
 
@@ -408,20 +410,20 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     const target = byId("toolCatalog");
     if (!target) return;
     byId("toolCatalogTitle").textContent = query
-      ? `搜索结果`
-      : (currentCategory === "all" ? "全部工具" : (CATEGORY_MAP.get(currentCategory)?.name || "全部工具"));
-    byId("toolResultCount").textContent = `${tools.length} 项`;
+      ? t('tool.results')
+      : (currentCategory === "all" ? t('tool.all') : (CATEGORY_MAP.get(currentCategory)?.name || t('tool.all')));
+    byId("toolResultCount").textContent = t('tool.count',{count:tools.length});
     const filter = `${currentCategory}:${query}`;
     if (filter !== catalogFilter) { catalogFilter = filter; catalogLimit = CATALOG_BATCH; }
     reconcileKeyedRows(target, tools.slice(0, catalogLimit), {
       key: (tool) => tool.id,
-      signature: (tool) => `${tool.id}:${Boolean(favoriteFor(tool.id))}:${Boolean(query)}`,
+      signature: (tool) => `${displayLanguage()}:${tool.id}:${Boolean(favoriteFor(tool.id))}:${Boolean(query)}`,
       render: toolCard,
-      empty: '<div class="tool-empty"><p>没有找到匹配的工具，可以试试 JSON、压图、密码或二维码。</p><button class="button-secondary" type="button" data-clear-tool-search>清空搜索</button></div>',
+      empty: `<div class="tool-empty"><p>${escapeHtml(t('tool.empty'))}</p><button class="button-secondary" type="button" data-clear-tool-search>${escapeHtml(t('tool.clear'))}</button></div>`,
     });
     target.setAttribute("aria-busy", "false");
     const more = byId("toolCatalogMoreBtn");
-    if (more) { more.hidden = tools.length <= catalogLimit; more.textContent = `显示更多（剩余 ${Math.max(0, tools.length - catalogLimit)} 项）`; }
+    if (more) { more.hidden = tools.length <= catalogLimit; more.textContent = t('tool.remaining',{count:Math.max(0, tools.length - catalogLimit)}); }
     bindToolButtons(target);
     syncToolKeyboardHighlight(query ? 0 : -1);
   }
@@ -550,7 +552,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
   function updateWorkbenchActions() {
     if (!currentTool) return;
     const favorite = favoriteFor(currentTool.id);
-    byId("favoriteToolBtn").textContent = favorite ? "取消收藏" : "收藏";
+    byId("favoriteToolBtn").textContent = t(favorite ? 'tool.unstar' : 'tool.star');
     byId("pinToolBtn").textContent = favorite?.pinned ? "取消固定" : "固定";
   }
 
@@ -1671,7 +1673,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     const applyMembershipStatus = (resolvedAccount) => {
       const targetAccount = resolvedAccount || bridge.account?.() || {};
       const summary = targetAccount.membership_summary || {};
-      const membershipText = summary.permanent
+      const membershipText = summary.code === 'free' ? t('home.standard') : summary.permanent
         ? `${summary.name} · 永久有效`
         : `${summary.name || "工具箱会员"}${summary.expires_at ? ` · 到期 ${bridge.formatDate(summary.expires_at)}` : ""}`;
       const statusEl = byId("toolsMembershipStatus");
@@ -1771,6 +1773,15 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       applyQuery();
       input.focus({ preventScroll: true });
     };
+    document.addEventListener('aeris-language-change', () => {
+      renderCategories();
+      renderCatalog();
+      if (currentTool) {
+        byId('toolWorkbenchCategory').textContent = categoryFor(currentTool).shortName;
+        byId('toolWorkbenchTitle').textContent = currentTool.name;
+        byId('toolWorkbenchDescription').textContent = currentTool.description;
+      }
+    });
     byId("toolSearchClearBtn")?.addEventListener("click", clearSearch);
     byId("toolCatalog")?.addEventListener("click", (event) => {
       if (event.target.closest("[data-clear-tool-search]")) clearSearch();

@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { renderTransactionalEmail } from '../../functions/_lib/email-service.mjs';
+import { EVENT_TEXT } from '../../functions/_lib/task27-store.mjs';
+import { eventCopy } from '../../js/account/event-copy.js';
+import { policyPage, POLICY_VERSIONS } from '../../functions/_lib/task27-policy.mjs';
+import { LANGUAGES } from '../../js/core/locale.js';
+import { userErrorKey } from '../../js/core/api.js';
+
+test('verification templates keep OTP, time, warnings, escaping and sensitivity',()=>{
+  for(const locale of LANGUAGES) for(const purpose of ['register','bind','recovery','step_up','login_mfa','mfa_enable']){
+    const code = '0A1234';
+    const email = renderTransactionalEmail({kind:'verification_code',locale,code,purpose,username:'<b>sample</b>',expiresMinutes:5});
+    assert.equal(email.sensitiveOtp,true);
+    assert.ok(email.html.includes('<html lang="'+locale+'">'));
+    assert.doesNotMatch(email.html,/<b>sample/);
+    assert.match(email.html,/&lt;b&gt;sample/);
+    assert.ok(!email.subject.includes(code));
+    for(const body of [email.text,email.html]){
+      assert.equal(body.split(code).length,2);
+      assert.ok(body.includes({'zh-CN':'5 分钟',en:'5 minutes',ja:'5分'}[locale]));
+      assert.ok(body.includes({'zh-CN':'请勿向任何人',en:'Never forward',ja:'誰にも'}[locale]));
+      assert.ok(body.includes({'zh-CN':'检查安全中心会话',en:'review your sessions',ja:'セッションを確認'}[locale]));
+    }
+  }
+});
+
+test('account messages and supplied text are distinguished',()=>{
+  for(const lang of ['ja','en']) {
+    for(const event of Object.keys(EVENT_TEXT)){
+      const copy=eventCopy(event,lang);
+      assert.ok(copy?.title && copy.body,event);
+      assert.notEqual(copy.body,EVENT_TEXT[event][1]);
+    }
+    for(const kind of ['password_reset_notice','password_changed_notice','mfa_changed_notice','account_security_notice','order_status_notice','membership_change_notice','support_auto_ack']){
+      const mail=renderTransactionalEmail({kind,locale:lang});
+      assert.ok(mail.subject && mail.html.includes('lang="'+lang+'"'));
+      if(lang==='en') assert.doesNotMatch(mail.text+mail.subject,/\p{Script=Han}/u);
+    }
+    const body='保留原文 <em>ABC</em> https://example.invalid/a?q=1&b=2';
+    const mail=renderTransactionalEmail({kind:'support_reply',body,locale:lang});
+    assert.ok(mail.text.includes(body));
+    assert.ok(mail.html.includes('&lt;em&gt;ABC&lt;/em&gt;'));
+    assert.equal(eventCopy('__proto__',lang),null);
+  }
+  assert.equal(eventCopy('password_changed','zh-CN'),null);
+  assert.equal(userErrorKey('invalid_credentials','/api/login'),'error.invalid_credentials');
+  assert.equal(userErrorKey('invalid_credentials','/api/security/stepup'),'error.verification');
+  assert.equal(userErrorKey('membership_required','/api/quiz'),null);
+  const fallback=renderTransactionalEmail({kind:'verification_code',locale:'../xx',code:'123456'});
+  assert.match(fallback.html,/lang="zh-CN"/);
+  assert.match(fallback.text,/验证码/);
+});
+
+test('legal originals and versions stay accessible',async()=>{
+  for(const name of ['terms','security','privacy']){
+    const page=version=>policyPage({request:new Request('https://isolated.example/'+name+version)},name);
+    const current=await page('').text();
+    assert.ok(current.includes(POLICY_VERSIONS[name]));
+    assert.ok(current.includes('<article lang="zh-CN">'));
+    assert.ok(current.includes('policy.chinese'));
+    assert.ok((await page('?version=2026-11-14-v1').text()).includes('policy.draft'));
+    assert.equal(page('?version=unknown').status,404);
+  }
+});

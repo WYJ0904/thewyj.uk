@@ -1,7 +1,14 @@
-import { updateCopyrightYear } from './policy-page.js?release=20261212-aeris-owner-hotfix';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261212-aeris-owner-hotfix';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261212-aeris-owner-hotfix';
-import { prefersReducedMotion } from '../core/motion.js?release=20261212-aeris-owner-hotfix';
+import { eventCopy } from './event-copy.js?release=20261212-aeris-task45-local';
+import { displayLanguage } from '../core/locale.js?release=20261212-aeris-task45-local';
+
+function inboxCopy(message) {
+  if (message.source !== 'security' || message.type !== 'security') return message;
+  return eventCopy(message.template_event, displayLanguage()) || message;
+}
+import { updateCopyrightYear } from './policy-page.js?release=20261212-aeris-task45-local';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261212-aeris-task45-local';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261212-aeris-task45-local';
+import { prefersReducedMotion } from '../core/motion.js?release=20261212-aeris-task45-local';
 
 const esc=value=>String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>value?new Date(value).toLocaleString():'尚无记录';
@@ -719,10 +726,10 @@ export function createSecurityCenter({
               <span class="nc-detail-read-state">${esc(readLabel)}</span>
               ${isArchived?'<span class="status-badge">已归档</span>':''}
             </div>
-            <h3>${esc(selected.title)}</h3>
+            <h3>${esc(inboxCopy(selected).title)}</h3>
             <p class="nc-detail-meta">发送时间：${esc(date(selected.created_at))}${selected.expires_at?` · 有效期至：${esc(date(selected.expires_at))}`:''}</p>
           </div>
-          <div class="task27-message-body nc-detail-body">${esc(selected.body)}</div>
+          <div class="task27-message-body nc-detail-body">${esc(inboxCopy(selected).body)}</div>
           <div class="nc-detail-actions">
             ${selected.action_route?(actionCheck.disabled?`<span class="meta-line">${esc(actionCheck.reason)}</span>`:`<button type="button" class="primary" data-nc-action-route="${esc(selected.action_route)}">${esc(selected.action_label||'前往处理')}</button>`):''}
             ${!selected.read_at&&!selected._pending_sync?`<button type="button" class="button-secondary" data-read-source="${esc(selected.source)}" data-read-id="${esc(selected.id)}">标记已读</button>`:''}
@@ -781,7 +788,7 @@ export function createSecurityCenter({
     const listHtml=groups.length?groups.map(g=>`<div class="nc-date-group"><div class="nc-date-heading">${esc(g.label)}</div>${g.items.map(m=>{
       const k=msgKey(m),unread=!m.read_at&&!m._pending_sync,sel=selected&&msgKey(selected)===k;
       const cat=m.category||'security',prio=m.priority||'normal';
-      const snippet=String(m.body||'').replace(/\s+/g,' ').trim().slice(0,84);
+      const snippet=String(inboxCopy(m).body||'').replace(/\s+/g,' ').trim().slice(0,84);
       return `<article class="nc-item${unread?' is-unread':''}${sel?' is-selected':''}" data-nc-key="${esc(k)}">
         <button type="button" class="nc-item-hit" data-select-id="${esc(m.id)}" data-select-source="${esc(m.source)}">
           <span class="nc-item-icon-wrap"><span class="nc-item-icon is-${esc(cat)}">${NC_CAT_ICONS[cat]||NC_CAT_ICONS.security}</span></span>
@@ -795,7 +802,7 @@ export function createSecurityCenter({
             </span>
             <span class="nc-item-title-row">
               ${unread?'<span class="nc-unread-dot" aria-label="未读"></span>':''}
-              <strong class="nc-item-title">${esc(m.title)}</strong>
+              <strong class="nc-item-title">${esc(inboxCopy(m).title)}</strong>
             </span>
             <span class="nc-item-snippet">${esc(snippet)}</span>
           </span>

@@ -1,5 +1,6 @@
 package uk.thewyj.app.core.web
 
+import uk.thewyj.app.R
 import android.content.ContentValues
 import android.content.Context
 import android.os.Environment
@@ -144,18 +145,18 @@ internal class TransferShareDownloader(
 
     fun start(url: String, name: String, mimeType: String, contentLength: Long, userAgent: String) {
         if (!active.add(url)) {
-            emit(TransferDownloadStatus("started", 0, contentLength, "文件正在下载"))
+            emit(TransferDownloadStatus("started", 0, contentLength, context.getString(R.string.downloading_file)))
             return
         }
-        emit(TransferDownloadStatus("started", 0, contentLength, "正在下载 $name"))
+        emit(TransferDownloadStatus("started", 0, contentLength, context.getString(R.string.downloading_name, name)))
         scope.launch {
             try {
                 val size = save(url, name, mimeType, userAgent)
-                emit(TransferDownloadStatus("completed", size, size, "下载完成，请在系统 Downloads 中查看"), toast = true)
+                emit(TransferDownloadStatus("completed", size, size, context.getString(R.string.downloaded)), toast = true)
             } catch (error: Exception) {
                 val message = when (error) {
-                    is TransferHttpFailure -> "下载服务返回 HTTP ${error.code}；未保存不完整文件"
-                    else -> "下载中断或校验失败；未保存不完整文件"
+                    is TransferHttpFailure -> context.getString(R.string.download_http_error, error.code)
+                    else -> context.getString(R.string.download_interrupted)
                 }
                 emit(TransferDownloadStatus("failed", 0, contentLength, message), toast = true)
             } finally {
@@ -191,7 +192,7 @@ internal class TransferShareDownloader(
                 val written = copyTransferRanges(total, stream, { start, end ->
                     openRange(url, start, end, userAgent)
                 }, onProgress = { bytes, size ->
-                    emit(TransferDownloadStatus("progress", bytes, size, "正在下载"))
+                    emit(TransferDownloadStatus("progress", bytes, size, context.getString(R.string.downloading)))
                 })
                 if (written != total) throw TransferIntegrityFailure("download size mismatch")
                 stream.flush()

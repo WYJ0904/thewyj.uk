@@ -1,12 +1,13 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 import {
   WIDGET_IDS, hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey,
   sanitizeHomeShortcuts, sanitizeHomeWidgets, sanitizeWorkspaceBento,
-} from "./home-widget-layout.js?release=20261212-aeris-owner-hotfix";
-import { getSafeStorage, loadJson, safeStorageSet } from "./storage.js?release=20261212-aeris-owner-hotfix";
+} from "./home-widget-layout.js?release=20261212-aeris-task45-local";
+import { getSafeStorage, loadJson, safeStorageSet } from "./storage.js?release=20261212-aeris-task45-local";
 
 const PATH = "/api/account/home-preferences";
 const STATUS = {
-  local: "使用本机布局",
+  get local() { return t('home.localLayout'); },
   syncing: "正在同步布局",
   synced: "布局已同步",
   pending: "已保存在本机，等待同步",

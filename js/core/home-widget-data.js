@@ -1,3 +1,4 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 /** Pure presentation of the existing dashboard owners; never fetches or persists. */
 export function projectHomeWidgets({ demo=false, records=[], wrongCount=0, streak=0, goals=[], finance={}, financeKnown=false, tools={}, toolsReady=true, workflow={}, transfer={}, membership={}, account={}, notifications={}, online=true, learningStatus={}, money=String, language=String, time=String, now=new Date() }={}) {
   const item=(label,value,detail,status,state='ready',extra='')=>({label,value,detail,status,state,extra});
@@ -16,11 +17,11 @@ export function projectHomeWidgets({ demo=false, records=[], wrongCount=0, strea
   const learnState=latest?'ready':learningStatus.status==='failed'?'error':learningStatus.status==='syncing'?'loading':'empty';
   const learnStatus=learningStatus.status==='failed'?'同步未完成 · 本机记录保留':learningStatus.status==='syncing'?'同步中':online?'学习记录':'离线 · 本机记录';
   const goalText=goals.map(x=>{
-    const progress=x.configured===false ? x.completed + " 题（未设目标）" : x.scheduled===false ? x.completed + " 题（休息日）" :
+    const progress=x.configured===false ? t('home.noGoal',{count:x.completed}) : x.scheduled===false ? t('home.restDay',{count:x.completed}) :
       `${x.completed} / ${x.goal} 题${x.complete ? "，已达标" : ""}`;
     return `${language(x.language)} ${progress}${x.due ? "，到期 "+x.due+" 题" : ""}`;
   }).join(" · ");
-  const finState=financeKnown?'ready':online?'loading':'error',finValue=value=>financeKnown?money(value):online?'尚未读取':'暂时不可用';
+  const finState=financeKnown?'ready':online?'loading':'error',finValue=value=>financeKnown?money(value):online?t('home.unread'):t('home.unavailable');
   const finStatus=financeKnown?(online?'账户账本摘要':'离线 · 缓存摘要'):(online?'打开账本读取':'联网后打开账本重试');
   const recent=tools.recent||[],favorites=tools.favorites||[],toolState=toolsReady?'empty':online?'loading':'error';
   const edits = (workflow.recent || []).filter(x => Number.isFinite(Date.parse(x.updated_at))).slice(0,3)
@@ -31,18 +32,18 @@ export function projectHomeWidgets({ demo=false, records=[], wrongCount=0, strea
   const transferKnown=Boolean(transfer.known)&&transferCount!==null;
   const transferAllowed=transfer.allowed!==false;
   const transferState=!transferAllowed?'restricted':transferKnown?(transferCount>0?'ready':'empty'):(online?'loading':'error');
-  const transferValue=!transferAllowed?'会员权限受限':transferKnown?`${transferCount} 个文件`:(online?'尚未读取':'网络离线');
+  const transferValue=!transferAllowed?'会员权限受限':transferKnown?t('home.filesCount',{count:transferCount}):(online?t('home.unread'):'网络离线');
   const transferDetail=transfer.detail||(!transferAllowed?'开通包含文件传输的会员后可管理上传与受控分享。':transferKnown?(transferCount>0?`当前账户共有 ${transferCount} 个传输记录`:'暂无文件传输记录'):(online?'打开文件传输读取账户配额与清单':'联网后可读取文件记录'));
   const memberName=membership.name||'未开通会员';
   const memberExpiry=membership.expiry||'尚未开通或按次使用';
   const pendingNotifications=notifications.pendingCount;
   return {
     demo:false,
-    learning:{modes:{latest:item('学习记录',latest?language(latest.language):learnState==='loading'?'正在读取':learnState==='error'?'暂时不可用':'暂无记录',latest?`${answered(latest)} 题 · 正确率 ${latest.accuracy}%`:'完成测试后显示进度',learnStatus,learnState),today:item('今日进度',`${today} 题`,goalText,learnStatus,learnState),streak:item('连续学习',`${streak} 天`,'按已完成学习记录计算',learnStatus,learnState),wrong:item('错题数量',`${wrongCount} 个`,'进入学习后复习',learnStatus,learnState)},extra:goalText},
-    finance:{modes:{balance:item('本月账本',finValue(finance.balance_minor),'本月收支余额',finStatus,finState),income:item('本月收入',finValue(finance.income_minor),'本月收入合计',finStatus,finState),expense:item('本月支出',finValue(finance.expense_minor),'本月支出合计',finStatus,finState)},extra:financeKnown?`${finance.count||0} 笔记录 · ${finance.last_sync_at?'最近同步 '+time(finance.last_sync_at):'本机修改待同步'}`:'打开账本查看真实收支。'},
-    tools:{modes:{recent:item('最近工具',recent[0]?.name||(toolsReady?'暂无最近工具':online?'正在读取':'暂时不可用'),recent[0]?.used_at?time(recent[0].used_at):'使用后显示最近工具',recent.length?`${favorites.length} 项收藏`:'工具箱',recent.length?'ready':toolState),favorites:item('收藏工具',favorites[0]?.name||(toolsReady?'暂无收藏工具':'尚未读取'),`${favorites.length} 项收藏`,'工具箱',favorites.length?'ready':toolState),workflow:item('最近工作流',latestWorkflow?.name||(workflow.known?'暂无工作流':'尚未读取'),latestWorkflow?'最近编辑 '+time(latestWorkflow.updated_at):'打开工作流后读取','工具箱',latestWorkflow?'ready':workflow.known?'empty':'loading')},extra:`${favorites.length} 项收藏 · ${recent.length} 项最近使用`,continuePath:recent[0]?'/tools/'+encodeURIComponent(recent[0].tool_id):''},
-    transfer:{value:transferValue,detail:transferDetail,status:!transferAllowed?'权限受限':(transferKnown?(online?'账户传输配额':'离线'):(online?'尚未读取':'离线')),state:transferState,count:transferCount},
-    account:{memberName,memberExpiry,entitlementsSummary:membership.entitlements||'基础账户能力',status:online?'在线':'离线',state:online?'ready':'error',username:account.username||'',pendingNotifications:pendingNotifications??null},
+    learning:{modes:{latest:{...item('学习记录',latest?language(latest.language):learnState==='loading'?t('home.fetching'):learnState==='error'?t('home.unavailable'):t('home.noRecords'),latest?`${answered(latest)} 题 · 正确率 ${latest.accuracy}%`:'完成测试后显示进度',learnStatus,learnState),hideStatus:online && !['failed','syncing'].includes(learningStatus.status)},today:item('今日进度',t('home.questions',{count:today}),goalText,learnStatus,learnState),streak:item('连续学习',t('home.days',{count:streak}),'按已完成学习记录计算',learnStatus,learnState),wrong:item('错题数量',t('home.errors',{count:wrongCount}),'进入学习后复习',learnStatus,learnState)},extra:goalText},
+    finance:{modes:{balance:item(t('home.monthLedger'),finValue(finance.balance_minor),'本月收支余额',finStatus,finState),income:item('本月收入',finValue(finance.income_minor),'本月收入合计',finStatus,finState),expense:item('本月支出',finValue(finance.expense_minor),'本月支出合计',finStatus,finState)},extra:financeKnown?`${finance.count||0} 笔记录 · ${finance.last_sync_at?'最近同步 '+time(finance.last_sync_at):'本机修改待同步'}`:'打开账本查看真实收支。'},
+    tools:{modes:{recent:{...item('最近工具',recent[0]?.name||(toolsReady?t('home.noRecent'):online?t('home.fetching'):t('home.unavailable')),recent[0]?.used_at?time(recent[0].used_at):t('home.toolsHint'),recent.length?`${favorites.length} 项收藏`:t('nav.tools'),recent.length?'ready':toolState),hideStatus:!recent.length},favorites:item('收藏工具',favorites[0]?.name||(toolsReady?'暂无收藏工具':t('home.unread')),`${favorites.length} 项收藏`,t('nav.tools'),favorites.length?'ready':toolState),workflow:item('最近工作流',latestWorkflow?.name||(workflow.known?'暂无工作流':t('home.unread')),latestWorkflow?'最近编辑 '+time(latestWorkflow.updated_at):'打开工作流后读取',t('nav.tools'),latestWorkflow?'ready':workflow.known?'empty':'loading')},extra:t('home.toolsStats',{favorites:favorites.length,recent:recent.length}),continuePath:recent[0]?'/tools/'+encodeURIComponent(recent[0].tool_id):''},
+    transfer:{value:transferValue,detail:transferDetail,status:!transferAllowed?'权限受限':(transferKnown?(online?t('home.quota'):t('home.disconnected')):(online?t('home.unread'):t('home.disconnected'))),state:transferState,count:transferCount},
+    account:{memberName,memberExpiry,entitlementsSummary:membership.entitlements||'基础账户能力',status:online?t('home.online'):t('home.disconnected'),state:online?'ready':'error',username:account.username||'',pendingNotifications:pendingNotifications??null},
     activity,
   };
 }
@@ -50,7 +51,7 @@ export function projectHomeWidgets({ demo=false, records=[], wrongCount=0, strea
 // Only the authenticated, read-only projection can supply monetary values.
 // Currency totals are separate, even when two currencies use the same symbol.
 export function projectDashboardCards({ data, status, masked, queued, localChanges, time, money, now = Date.now() }) {
-  const labels = { loading:"正在加载", offline:"当前离线", unavailable:"数据不可用", restricted:"无相应权限", hidden:"" };
+  const labels = { loading:t('home.loading'), offline:t('home.offline'), unavailable:t('home.missing'), restricted:t('home.restricted'), hidden:"" };
   const missing = id => {
     const reason = data?.[id]?.status || status;
     return { state:reason === "loading" || reason === "restricted" ? reason : "error",
@@ -67,15 +68,15 @@ export function projectDashboardCards({ data, status, masked, queued, localChang
     const model = missing("finance");
     if (valid) {
       model.state = f.count ? "ready" : "empty";
-      model.status = localChanges ? localChanges + " 项本机修改待同步" : "云端账本";
-      model.value = !f.count ? "本月暂无记录" : masked ? "金额已隐藏" :
+      model.status = localChanges ? localChanges + " 项本机修改待同步" : t('home.cloudLedger');
+      model.value = !f.count ? t('home.emptyLedger') : masked ? t('home.private') :
         readable ? rows.map(row => amount(row,key)).join(" · ") :
-        f.review_count === f.count ? "金额待核实" : "数据不可用";
+        f.review_count === f.count ? t('home.review') : t('home.missing');
       model.detail = key === "balance" && readable ? rows.map(row =>
         row.currency + "  收入 " + money(row.income_minor,row.currency) + " · 支出 " + money(row.expense_minor,row.currency) +
         (row.refund_minor ? " · 退款 " + money(row.refund_minor,row.currency) : "")).join("\n") : "本月" + label;
     }
-    modes[key] = { ...model, label:"本月" + label };
+    modes[key] = { ...model, hideDetail:valid && key === "balance" && !readable, label:"本月" + label };
   }
   const recent = valid ? f.recent?.[0] : null;
   const review = valid ? [f.count + " 笔", f.review_count ? f.review_count + " 笔币种待核实，未计入" : "",
@@ -86,8 +87,8 @@ export function projectDashboardCards({ data, status, masked, queued, localChang
   const finance = { modes, extra:[review, transaction].filter(Boolean).join("\n") };
   const m = data?.messages;
   const messages = m?.status === "ok" ? {
-    state:m.unread_count ? "ready" : "empty", status:"仅显示数量",
-    value:m.unread_count ? m.unread_count + " 条未读" : "暂无未读消息",
+    state:m.unread_count ? "ready" : "empty", status:t('home.countOnly'),
+    value:m.unread_count ? m.unread_count + " 条未读" : t('home.noUnread'),
     detail:[m.important_count && ("重要 " + m.important_count),m.security_count && ("安全 " + m.security_count),
       m.sync_count && ("同步 " + m.sync_count)].filter(Boolean).join(" · "),
   } : missing("messages");
@@ -97,10 +98,10 @@ export function projectDashboardCards({ data, status, masked, queued, localChang
   const type = { text:"文本", link:"链接", image:"图片" };
   const platform = { web:"网页", pwa:"PWA", android_app:"Android", android:"Android" };
   const clipboard = c?.status === "ok" ? {
-    state:head ? "ready" : "empty", status:"内容已隐藏",
-    value:head ? (type[head.item_type] || "剪贴板记录") + " · " + (platform[head.source_platform] || "其他设备") : "暂无可显示记录",
+    state:head ? "ready" : "empty", status:t('home.hiddenContent'),
+    value:head ? (type[head.item_type] || "剪贴板记录") + " · " + (platform[head.source_platform] || "其他设备") : t('home.noClips'),
     detail:head ? time(head.created_at) + (head.pending_receive ? " · 待接收" : "") : "",
-    extra:c.last_sync_at ? "上次同步 " + time(c.last_sync_at) : "本设备暂无同步记录",
+    extra:c.last_sync_at ? "上次同步 " + time(c.last_sync_at) : t('home.noSync'),
   } : missing("clipboard");
   if (queued && (c?.status === "ok" || status === "offline")) clipboard.extra = queued + " 项待发送";
   return { finance, messages, clipboard, account:missing("account") };

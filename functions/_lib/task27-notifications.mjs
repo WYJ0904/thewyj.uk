@@ -166,7 +166,10 @@ export async function inbox(db, account, query) {
 
   const list = await rows(
     db,
-    `SELECT * FROM (${UNIFIED_INBOX_SELECT})
+    `SELECT inbox.*, (SELECT event_type FROM task27_events AS e
+         WHERE inbox.source='security' AND inbox.type='security'
+           AND e.user_id=?1 AND e.id=inbox.id) AS template_event
+     FROM (${UNIFIED_INBOX_SELECT}) AS inbox
      WHERE ${archiveCondition} ${statusCondition}
        AND (?4='' OR (source='security' AND type=?4))
        AND (?5='' OR category=?5)

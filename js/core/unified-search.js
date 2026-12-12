@@ -1,15 +1,16 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261212-aeris-owner-hotfix";
+} from "./motion.js?release=20261212-aeris-task45-local";
 
 const SCOPE_LABELS = Object.freeze({
-  all: "全部",
-  finance: "财务",
-  notification: "通知",
-  learning: "错题",
-  clipboard: "剪贴板",
-  tool: "工具",
-  module: "导航",
+  all: 'search.all',
+  finance: 'search.finance',
+  notification: 'search.notifications',
+  learning: 'search.wrong',
+  clipboard: 'search.clipboard',
+  tool: 'nav.tool',
+  module: 'search.nav',
 });
 
 const SCOPE_ORDER = Object.freeze(["all", "finance", "notification", "learning", "clipboard", "tool", "module"]);
@@ -28,21 +29,21 @@ const SCOPE_PREFIXES = Object.freeze({
 });
 
 const RANGE_LABELS = Object.freeze({
-  all: "全部时间",
-  today: "今天",
-  "7d": "近 7 天",
-  "30d": "近 30 天",
+  all: 'search.any',
+  today: 'search.today',
+  "7d": 'search.week',
+  "30d": 'search.month',
 });
 
 const GROUP_META = Object.freeze({
-  recent: { label: "最近访问", order: 0 },
-  finance: { label: "财务记录", order: 1 },
-  notification: { label: "系统消息", order: 2 },
-  learning: { label: "错题本", order: 3 },
-  clipboard: { label: "云剪贴板", order: 4 },
-  tool: { label: "工具箱", order: 5 },
-  module: { label: "模块与快捷入口", order: 6 },
-  action: { label: "快捷视图与设置", order: 7 },
+  recent: { label: 'search.recent', order: 0 },
+  finance: { label: 'search.records', order: 1 },
+  notification: { label: 'search.system', order: 2 },
+  learning: { label: 'search.mistakes', order: 3 },
+  clipboard: { label: 'nav.clipboard', order: 4 },
+  tool: { label: 'nav.tools', order: 5 },
+  module: { label: 'search.links', order: 6 },
+  action: { label: 'search.views', order: 7 },
 });
 
 const HKT_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -264,7 +265,7 @@ export function createUnifiedSearchController(deps) {
     chip.hidden = false;
     chip.replaceChildren();
     const text = document.createElement("span");
-    text.textContent = SCOPE_LABELS[scope] || scope;
+    text.textContent = t(SCOPE_LABELS[scope]);
     const closeX = document.createElement("span");
     closeX.className = "v3-cmd-scope-x";
     closeX.setAttribute("aria-hidden", "true");
@@ -295,7 +296,7 @@ export function createUnifiedSearchController(deps) {
     }
     const sortBtn = $("commandPaletteSortBtn");
     if (sortBtn) {
-      sortBtn.textContent = sort === "recent" ? "排序：最新时间" : "排序：相关度";
+      sortBtn.textContent = sort === "recent" ? t('search.newest') : t('search.sort');
       sortBtn.dataset.sort = sort;
     }
     syncScopeChip();
@@ -315,8 +316,8 @@ export function createUnifiedSearchController(deps) {
           if (!tx || tx.status === "deleted") continue;
           const ts = Number(tx.occurred_at_ms || 0);
           if (!withinTimeRange(ts, range)) continue;
-          const catName = cats[tx.category_id]?.name || "未分类";
-          const dirLabel = { income: "收入", expense: "支出", refund: "退款" }[tx.direction] || "账目";
+          const catName = cats[tx.category_id]?.name || t('search.uncategorized');
+          const dirLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[tx.direction] || t('search.entry');
           const amountStr = formatMoneySimple(tx.amount_minor, tx.currency);
           const date = hktDateForms(ts);
           const title = tx.merchant || tx.counterparty || catName || `${dirLabel}记录`;
@@ -340,12 +341,12 @@ export function createUnifiedSearchController(deps) {
             title,
             subtitle: `${dirLabel} ${amountStr} · ${catName} · ${date.ymd || ""}`,
             snippet: [
-              tx.counterparty && tx.counterparty !== title ? `对手方：${tx.counterparty}` : "",
-              tx.note ? `备注：${tx.note}` : "",
+              tx.counterparty && tx.counterparty !== title ? t('search.party',{name:tx.counterparty}) : "",
+              tx.note ? t('search.note',{note:tx.note}) : "",
             ].filter(Boolean).join(" · "),
             timestamp_ms: ts,
             date_label: date.dateLabel,
-            badge: "财务",
+            badge: t('search.finance'),
             score,
             match_tokens: matchTokens,
             target: {
@@ -362,10 +363,10 @@ export function createUnifiedSearchController(deps) {
           if (!cand || (cand.status && cand.status !== "pending")) continue;
           const ts = Number(cand.occurred_at_ms || 0) || Date.parse(cand.created_at || "") || 0;
           if (!withinTimeRange(ts, range)) continue;
-          const dirLabel = { income: "收入", expense: "支出", refund: "退款" }[cand.direction] || "待核实";
-          const amountStr = cand.amount_minor > 0 ? formatMoneySimple(cand.amount_minor, cand.currency || "CNY") : "金额待核实";
+          const dirLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[cand.direction] || t('search.review');
+          const amountStr = cand.amount_minor > 0 ? formatMoneySimple(cand.amount_minor, cand.currency || "CNY") : t('home.review');
           const date = hktDateForms(ts);
-          const title = cand.merchant || cand.counterparty || "待核实入账通知";
+          const title = cand.merchant || cand.counterparty || t('search.pending');
           const { score, matchTokens } = matchLocalFields([
             { text: title, weight: 2.2 },
             { text: cand.counterparty || "", weight: 1.7 },
@@ -378,10 +379,10 @@ export function createUnifiedSearchController(deps) {
             kind: "candidate",
             title,
             subtitle: `待核实 · ${dirLabel} ${amountStr} · ${date.ymd || ""}`,
-            snippet: "结构化待核实记录，点击前往确认",
+            snippet: t('search.check'),
             timestamp_ms: ts,
             date_label: date.dateLabel,
-            badge: "待核实",
+            badge: t('search.review'),
             score,
             match_tokens: matchTokens,
             target: {
@@ -408,19 +409,19 @@ export function createUnifiedSearchController(deps) {
         const { score, matchTokens } = matchLocalFields([
           { text: n.title || "", weight: 2.3 },
           { text: n.body || "", weight: 1.5 },
-          { text: `${cat} 通知 消息 ${n.archived_at ? "归档" : n.read_at ? "已读" : "未读"}`, weight: 1.1 },
+          { text: `${cat} 通知 消息 ${n.archived_at ? t('search.archive') : n.read_at ? t('search.read') : t('search.unread')}`, weight: 1.1 },
         ], date.forms, [], tokens);
         if (score <= 0) continue;
         items.push({
           id: `notif:${n.id}`,
           domain: "notification",
           kind: n.archived_at ? "archived" : "inbox",
-          title: n.title || "系统消息",
-          subtitle: `${cat} · ${n.archived_at ? "已归档" : n.read_at ? "已读" : "未读"} · ${date.ymd || ""}`,
+          title: n.title || t('search.system'),
+          subtitle: `${cat} · ${n.archived_at ? t('search.archived') : n.read_at ? t('search.read') : t('search.unread')} · ${date.ymd || ""}`,
           snippet: bodySnippet,
           timestamp_ms: ts,
           date_label: date.dateLabel,
-          badge: "通知",
+          badge: t('search.notifications'),
           score,
           match_tokens: matchTokens,
           target: {
@@ -442,9 +443,9 @@ export function createUnifiedSearchController(deps) {
         const ts = Date.parse(w.last_time || "") || 0;
         if (!withinTimeRange(ts, range)) continue;
         const date = hktDateForms(ts);
-        const langLabel = w.language === "japanese" ? "日语" : "英语";
-        const scopeLabel = w.scope === "history" ? "历史错题" : "本轮错题";
-        const qType = w.question_type === "dictation" ? "听写" : "释义";
+        const langLabel = w.language === "japanese" ? t('nav.japanese') : t('nav.english');
+        const scopeLabel = w.scope === "history" ? t('search.past') : t('search.round');
+        const qType = w.question_type === "dictation" ? t('search.dictation') : t('search.meaning');
         const { score, matchTokens } = matchLocalFields([
           { text: w.word, weight: 2.5 },
           { text: w.correct_answer || "", weight: 2.0 },
@@ -460,10 +461,10 @@ export function createUnifiedSearchController(deps) {
           kind: "wrong_book",
           title: w.word,
           subtitle: `${langLabel} · ${qType} · ${scopeLabel} · 错 ${w.wrong_count || 0} 次`,
-          snippet: w.correct_answer ? `标准：${w.correct_answer}` : "",
+          snippet: w.correct_answer ? t('search.answer',{answer:w.correct_answer}) : "",
           timestamp_ms: ts,
           date_label: date.dateLabel,
-          badge: "错题",
+          badge: t('search.wrong'),
           score,
           match_tokens: matchTokens,
             target: {
@@ -487,27 +488,27 @@ export function createUnifiedSearchController(deps) {
         if (!withinTimeRange(ts, range)) continue;
         const date = hktDateForms(ts);
         const itemType = c.item_type || c.content_type || "text";
-        const typeLabel = itemType === "image" ? "图片" : itemType === "link" ? "链接" : "文本";
+        const typeLabel = itemType === "image" ? t('search.image') : itemType === "link" ? t('search.link') : t('search.text');
         const preview = String(c.content_preview || c.summary || c.content_text || c.link_title || c.image_name || c.attachment_name || "").replace(/\s+/g, " ").trim();
-        const devLabel = c.source_device_label || c.source_device_name || "本机";
+        const devLabel = c.source_device_label || c.source_device_name || t('search.device');
         const { score, matchTokens } = matchLocalFields([
           { text: preview, weight: 2.3 },
           { text: c.normalized_url || "", weight: 1.8 },
           { text: c.link_host || "", weight: 1.5 },
           { text: devLabel, weight: 1.2 },
-          { text: `${typeLabel} ${c.is_favorite ? "收藏" : ""} 剪贴板`, weight: 1.0 },
+          { text: `${typeLabel} ${c.is_favorite ? t('tool.star') : ""} 剪贴板`, weight: 1.0 },
         ], date.forms, [], tokens);
         if (score <= 0) continue;
         items.push({
           id: `clip:${c.id}`,
           domain: "clipboard",
           kind: itemType,
-          title: preview.slice(0, 72) || (itemType === "image" ? "[图片剪贴板]" : "剪贴板条目"),
+          title: preview.slice(0, 72) || (itemType === "image" ? t('search.imageClip') : t('search.item')),
           subtitle: `${typeLabel} · ${devLabel} · ${date.ymd || ""}`,
-          snippet: c.link_host || (c.is_favorite ? "已收藏" : ""),
+          snippet: c.link_host || (c.is_favorite ? t('search.bookmarked') : ""),
           timestamp_ms: ts,
           date_label: date.dateLabel,
-          badge: c.is_favorite ? "收藏 · 剪贴板" : typeLabel,
+          badge: c.is_favorite ? t('search.starred') : typeLabel,
           score,
           match_tokens: matchTokens,
           target: {
@@ -544,11 +545,11 @@ export function createUnifiedSearchController(deps) {
           domain: entry.category === "action" ? "action" : "module",
           kind: entry.category || "module",
           title: entry.label,
-          subtitle: entry.badge || "导航",
+          subtitle: entry.badge || t('search.nav'),
           snippet: "",
           timestamp_ms: 0,
           date_label: "",
-          badge: entry.badge || "导航",
+          badge: entry.badge || t('search.nav'),
           hint: entry.hint || "",
           score: score + recentBoost + (entry.priority || 0),
           match_tokens: matchTokens,
@@ -566,7 +567,7 @@ export function createUnifiedSearchController(deps) {
           for (const flow of window.WYJWorkflows?.automationNames?.() || []) {
             const {score,matchTokens}=matchLocalFields([{text:flow.name,weight:2}],[],[],tokens);
             if (score>0) items.push({id:"workflow:"+flow.id,domain:"tool",kind:"tool",title:flow.name,
-              subtitle:"工作流与私人模板",snippet:"",timestamp_ms:0,date_label:"",badge:"工作流",score,
+              subtitle:t('search.templates'),snippet:"",timestamp_ms:0,date_label:"",badge:t('nav.workflows'),score,
               match_tokens:matchTokens,target:{route:"/tools/workflows",toolId:"workflows"}});
           }
         }
@@ -589,22 +590,22 @@ export function createUnifiedSearchController(deps) {
           const cmdId = `tool:${tool.id}`;
           const isFav = favTools.has(tool.id);
           const isRecent = recentTools.has(tool.id) || recents.has(cmdId);
-          const catText = catLabels[tool.category] || "工具";
+          const catText = catLabels[tool.category] || t('nav.tool');
           const trial = !acc && cat.hasTrial?.(tool.id);
-          const statusLabel = !hasTools ? (trial ? "本机可试用" : "需工具箱会员")
-            : isFav ? `收藏 · ${catText}` : isRecent ? `最近 · ${catText}` : catText;
+          const statusLabel = !hasTools ? (trial ? t('search.local') : t('search.toolsMember'))
+            : isFav ? t('search.star',{category:catText}) : isRecent ? t('search.last',{category:catText}) : catText;
           const priorityScore = (cleanQ ? Math.max(40, 140 - idx * 4) : 10) + (isFav ? 35 : 0) + (isRecent ? 25 : 0) + (recents.has(cmdId) ? 35 : 0);
           items.push({
             id: cmdId,
             domain: "tool",
             kind: "tool",
             title: tool.name,
-            subtitle: trial ? `完整工具需会员 · ${tool.description}` : tool.description || statusLabel,
+            subtitle: trial ? t('search.fullTool',{help:tool.description}) : tool.description || statusLabel,
             snippet: "",
             timestamp_ms: 0,
             date_label: "",
             badge: statusLabel,
-            hint: hasTools ? `/tools/${tool.id}` : trial ? "本机试用" : acc ? "会员方案" : "登录查看",
+            hint: hasTools ? `/tools/${tool.id}` : trial ? t('search.try') : acc ? t('nav.plans') : t('search.view'),
             score: priorityScore,
             match_tokens: tokens.map((t) => t.raw),
             recent: isRecent,
@@ -702,11 +703,11 @@ export function createUnifiedSearchController(deps) {
       const emptyTitle = document.createElement("p");
       emptyTitle.className = "v3-cmd-empty";
       if (!acc && ["finance", "notification", "learning", "clipboard"].includes(scope)) {
-        emptyTitle.textContent = `登录后可搜索「${SCOPE_LABELS[scope]}」历史业务记录。`;
+        emptyTitle.textContent = t('search.needLogin',{scope:t(SCOPE_LABELS[scope])});
         const loginBtn = document.createElement("button");
         loginBtn.type = "button";
         loginBtn.className = "button-secondary v3-cmd-empty-action";
-        loginBtn.textContent = "前往登录";
+        loginBtn.textContent = t('search.signIn');
         loginBtn.addEventListener("click", () => {
           closePalette();
           deps.onSelectItem?.({ id: "login", domain: "action", target: { route: "/login" } });
@@ -714,14 +715,14 @@ export function createUnifiedSearchController(deps) {
         emptyWrap.append(emptyTitle, loginBtn);
       } else {
         emptyTitle.textContent = rawQuery
-          ? `未找到与 “${rawQuery}” 匹配的记录，尝试更换关键词或切换时间范围。`
-          : "当前筛选条件下暂无可显示条目。";
+          ? t('search.noMatch',{query:rawQuery})
+          : t('search.empty');
         emptyWrap.append(emptyTitle);
         if (scope !== "all" || range !== "all") {
           const resetBtn = document.createElement("button");
           resetBtn.type = "button";
           resetBtn.className = "button-ghost v3-cmd-empty-action";
-          resetBtn.textContent = "查看全部范围";
+          resetBtn.textContent = t('search.reset');
           resetBtn.addEventListener("click", () => {
             scope = "all";
             range = "all";
@@ -734,23 +735,23 @@ export function createUnifiedSearchController(deps) {
       list.append(emptyWrap);
       if (hint) {
         hint.textContent = isOffline
-          ? "离线模式 · 仅搜索本机已缓存数据（0 条结果）"
+          ? t('search.offlineEmpty')
           : remoteError
-            ? `云端搜索暂不可用 · 本地 0 条结果`
-            : "0 条匹配结果";
+            ? t('search.errorEmpty')
+            : t('search.zero');
       }
       return;
     }
 
     if (hint) {
       const statusSuffix = isOffline
-        ? " · 离线模式（本机缓存）"
+        ? t('search.offline')
         : remoteError
-          ? " · 已展示本机缓存结果"
+          ? t('search.cached')
           : remoteLoading
-            ? " · 正在检索云端记录…"
+            ? t('search.busy')
             : "";
-      hint.textContent = `共 ${filteredItems.length} 条结果${statusSuffix}`;
+      hint.textContent = t('search.total',{count:filteredItems.length}) + statusSuffix;
     }
 
     // Group items when in 'all' or sort==='relevance' for clarity without heavy borders
@@ -774,7 +775,7 @@ export function createUnifiedSearchController(deps) {
       const heading = document.createElement("div");
       heading.className = "v3-cmd-group-heading";
       heading.setAttribute("role", "presentation");
-      heading.textContent = GROUP_META[groupKey]?.label || "结果";
+      heading.textContent = t(GROUP_META[groupKey]?.label || 'search.result');
       list.append(heading);
       for (const entry of entries) {
         const visualIdx = flatVisual.length;

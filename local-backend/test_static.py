@@ -960,7 +960,11 @@ class StaticSiteTests(unittest.TestCase):
         viewer = self.tool_modules["share-viewer"]
         self.assertIn("message.dataset.tone = 'success'", viewer)
         self.assertIn("message.dataset.tone = 'error'", viewer)
-        self.assertIn("message.textContent = '打开成功'", viewer)
+        self.assertIn("setMessageText(message, 'share.success')", viewer)
+        catalog = (ROOT / "js/core/messages.js").read_text(encoding="utf-8")
+        success = re.search(r"'share\.success': (\[.*?\]),", catalog)
+        self.assertIsNotNone(success)
+        self.assertEqual(json.loads(success.group(1)), ["打开成功", "Content opened", "開きました"])
         self.assertIn('feedback(error.message, true)', self.tool_modules["room"])
         self.assertIn('#shareViewerMessage[data-tone="success"]', self.workspace_styles)
         self.assertIn('#shareViewerMessage[data-tone="error"]', self.workspace_styles)

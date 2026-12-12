@@ -2256,3 +2256,19 @@ dialog .ds-select-popover[popover] {
   }
 }
 
+
+/* Display language is independent of the study-language control. */
+.language-control .display-language { width: auto; max-width: 100%; min-height: 40px; font: inherit; color: inherit; }
+#navLanguage .display-language { min-width: 0; max-width: 7.5rem; padding-inline: 6px; }
+.recipient-language { display: flex; justify-content: flex-end; padding: 6px 12px; }
+html:lang(zh-CN) .policy-language-notice, #languageSyncStatus:empty { display: none; }
+
+html:not(:lang(zh-CN)) .v3-nav-label { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  #navLanguage .display-language { max-width: 5.5rem; }
+  #accountBar .site-nav-bar { flex-wrap: wrap; }
+}
+#sidebarLanguage:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 8px; }
+#sidebarLanguage select { flex: 0 0 auto; padding-inline: 6px; }
+#sidebarLanguage span { min-width: 0; overflow-wrap: anywhere; }
+#v3Sidebar[data-collapsed="true"] #sidebarLanguage { display: none; }

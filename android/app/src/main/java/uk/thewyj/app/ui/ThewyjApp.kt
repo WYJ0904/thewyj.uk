@@ -69,6 +69,7 @@ import uk.thewyj.app.core.design.ThewyjHapticPolicy
 import uk.thewyj.app.core.design.thewyjPressedFeedback
 import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -153,7 +154,7 @@ fun ThewyjApp(viewModel: AppViewModel) {
             is SessionState.StorageUnavailable -> Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.Center) {
                     Text(current.message)
-                    ThewyjPrimaryButton(text = { Text("重试恢复会话") }, onClick = viewModel::retryRestore)
+                    ThewyjPrimaryButton(text = { Text(stringResource(R.string.retry_session)) }, onClick = viewModel::retryRestore)
                 }
             }
             is SessionState.SignedOut -> AuthScreen(
@@ -166,42 +167,67 @@ fun ThewyjApp(viewModel: AppViewModel) {
                 state = current, busy = authBusy, onVerify = viewModel::verifyAuthentication,
                 onChangePassword = viewModel::completeTemporaryPassword, onCancel = viewModel::cancelAuthentication,
             )
-            is SessionState.Authenticated -> AuthenticatedShell(
-                state = current,
-                destination = destination,
-                webRoute = webRoute,
-                webEpoch = webEpoch,
-                navigationEpoch = navigationEpoch,
-                updateState = viewModel.updateState,
-                featureState = features,
-                onSelectChannel = viewModel::selectReleaseChannel,
-                onDestination = viewModel::select,
-                onOpenRoute = viewModel::openRoute,
-                onWebRouteChanged = viewModel::onWebRouteChanged,
-                onRefresh = viewModel::refreshSession,
-                onLogout = viewModel::logout,
-                onCheckUpdate = viewModel::checkForUpdate,
-                onStartUpdate = viewModel::startUpdate,
-                onWebThemeChanged = viewModel::onWebThemeChanged,
-                paymentVerificationRecognitionId = paymentVerification,
-                onClosePaymentVerification = viewModel::closePaymentVerification,
-                pendingShares = pendingShares,
-                clipboardSyncPulse = clipboardSyncPulse,
-                openClipboardRequest = openClipboardRequest,
-                onDismissPendingShare = viewModel::dismissPendingShare,
-                onInstallUpdate = {
-                    viewModel.prepareInstall()?.let { intent ->
-                        runCatching { context.startActivity(intent) }
-                    }
-                },
-                onWebError = viewModel::setNotice,
-            )
+            is SessionState.Authenticated -> {
+                var displayLanguage by remember(current.account.id) { mutableStateOf<String?>(null) }
+                AccountLanguage(displayLanguage) {
+                    AuthenticatedShell(
+                        onDisplayLanguage = { displayLanguage = it },
+                        state = current,
+                        destination = destination,
+                        webRoute = webRoute,
+                        webEpoch = webEpoch,
+                        navigationEpoch = navigationEpoch,
+                        updateState = viewModel.updateState,
+                        featureState = features,
+                        onSelectChannel = viewModel::selectReleaseChannel,
+                        onDestination = viewModel::select,
+                        onOpenRoute = viewModel::openRoute,
+                        onWebRouteChanged = viewModel::onWebRouteChanged,
+                        onRefresh = viewModel::refreshSession,
+                        onLogout = viewModel::logout,
+                        onCheckUpdate = viewModel::checkForUpdate,
+                        onStartUpdate = viewModel::startUpdate,
+                        onWebThemeChanged = viewModel::onWebThemeChanged,
+                        paymentVerificationRecognitionId = paymentVerification,
+                        onClosePaymentVerification = viewModel::closePaymentVerification,
+                        pendingShares = pendingShares,
+                        clipboardSyncPulse = clipboardSyncPulse,
+                        openClipboardRequest = openClipboardRequest,
+                        onDismissPendingShare = viewModel::dismissPendingShare,
+                        onInstallUpdate = {
+                            viewModel.prepareInstall()?.let { intent ->
+                                runCatching { context.startActivity(intent) }
+                            }
+                        },
+                        onWebError = viewModel::setNotice,
+                    )
+                }
+            }
         }
         SnackbarHost(hostState = snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
 }
 
 /** A recipient needs only the public share route, even while session recovery runs. */
+// Keep the host Activity, remembered WebView and pending file chooser alive.
+// Only the signed-in composition follows the account language.
+@Composable
+private fun AccountLanguage(language: String?, content: @Composable () -> Unit) {
+    val context = LocalContext.current
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val localized = remember(configuration, language) {
+        android.content.res.Configuration(configuration).apply {
+            if (language != null) setLocale(java.util.Locale.forLanguageTag(language))
+        }
+    }
+    val resources = remember(context, localized) { context.createConfigurationContext(localized).resources }
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalConfiguration provides localized,
+        androidx.compose.ui.platform.LocalResources provides resources,
+        content = content,
+    )
+}
+
 @Composable
 private fun PublicTransferShell(
     route: String,
@@ -241,7 +267,7 @@ private fun LoadingScreen() {
             Spacer(Modifier.height(ThewyjSpacing.Md))
             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
             Spacer(Modifier.height(ThewyjSpacing.Md))
-            Text("正在安全恢复会话", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.restore_session), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -274,10 +300,10 @@ private fun AuthScreen(
             Spacer(Modifier.height(ThewyjSpacing.Lg))
             Text("Aeris", style = MaterialTheme.typography.displaySmall)
             if (BuildConfig.DEBUG) {
-                Text("测试环境：${Uri.parse(BuildConfig.THEWYJ_BASE_URL).host}", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.test_host, Uri.parse(BuildConfig.THEWYJ_BASE_URL).host.orEmpty()), style = MaterialTheme.typography.bodySmall)
             }
             Text(
-                "学习、工具、财务与分享，一个账户自然衔接。",
+                stringResource(R.string.auth_intro),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -285,12 +311,12 @@ private fun AuthScreen(
             ThewyjCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(ThewyjSpacing.Xl)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                        AuthModeButton("登录", !registerMode) { registerMode = false }
-                        AuthModeButton("注册", registerMode) { registerMode = true }
+                        AuthModeButton(stringResource(R.string.sign_in), !registerMode) { registerMode = false }
+                        AuthModeButton(stringResource(R.string.sign_up), registerMode) { registerMode = true }
                     }
                     Spacer(Modifier.height(ThewyjSpacing.Xl))
                     Text(
-                        if (registerMode) "创建 Aeris 账户" else "欢迎回来",
+                        if (registerMode) stringResource(R.string.create_account) else stringResource(R.string.welcome),
                         style = MaterialTheme.typography.titleLarge,
                     )
                     Spacer(Modifier.height(ThewyjSpacing.Lg))
@@ -298,7 +324,7 @@ private fun AuthScreen(
                         value = username,
                         onValueChange = { if (it.length <= 40) username = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("用户名") },
+                        label = { Text(stringResource(R.string.username)) },
                         singleLine = true,
                         shape = ThewyjRadius.Medium,
                     )
@@ -307,11 +333,11 @@ private fun AuthScreen(
                         value = secret,
                         onValueChange = { if (it.codePointCount(0,it.length) <= 128 && '\n' !in it && '\r' !in it) secret = it },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("登录密钥") },
-                        supportingText = { Text(if (registerMode) "新密码至少 9 位，包含大小写字母、数字和特殊符号" else "输入现有密钥，仅用于本次验证；旧密码继续有效") },
+                        label = { Text(stringResource(R.string.password)) },
+                        supportingText = { Text(if (registerMode) stringResource(R.string.password_hint, AuthInputPolicy.NEW_PASSWORD_MIN_LENGTH) else stringResource(R.string.existing_password)) },
                         singleLine = true,
                         visualTransformation = if (secretVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        trailingIcon = { TextButton(onClick = { secretVisible = !secretVisible }) { Text(if (secretVisible) "隐藏" else "显示") } },
+                        trailingIcon = { TextButton(onClick = { secretVisible = !secretVisible }) { Text(if (secretVisible) stringResource(R.string.hide) else stringResource(R.string.show)) } },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                         shape = ThewyjRadius.Medium,
                     )
@@ -321,23 +347,23 @@ private fun AuthScreen(
                     }
                     if (registerMode) {
                         AuthInputPolicy.requirements(secret).forEach { requirement ->
-                            Text("${if (requirement.satisfied) "✓" else "○"} ${requirement.label}", style = MaterialTheme.typography.bodySmall)
+                            Text("${if (requirement.satisfied) "✓" else "○"} ${stringResource(requirement.labelRes, AuthInputPolicy.NEW_PASSWORD_MIN_LENGTH)}", style = MaterialTheme.typography.bodySmall)
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = termsAccepted, onCheckedChange = { termsAccepted = it }, enabled = !busy)
-                            Text("我已阅读并同意《Aeris 使用条款》，并已获提供《Aeris 隐私政策》和《Aeris 安全与隐私说明》。", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.policy_consent), style = MaterialTheme.typography.bodySmall)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { uriHandler.openUri("${BuildConfig.THEWYJ_BASE_URL}/terms") }, modifier = Modifier.weight(1f)) { Text("使用条款") }
-                            TextButton(onClick = { uriHandler.openUri("${BuildConfig.THEWYJ_BASE_URL}/privacy") }, modifier = Modifier.weight(1f)) { Text("隐私政策") }
-                            TextButton(onClick = { uriHandler.openUri("${BuildConfig.THEWYJ_BASE_URL}/security-privacy") }, modifier = Modifier.weight(1f)) { Text("安全与隐私") }
+                            TextButton(onClick = { uriHandler.openUri("${BuildConfig.THEWYJ_BASE_URL}/terms") }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.terms)) }
+                            TextButton(onClick = { uriHandler.openUri("${BuildConfig.THEWYJ_BASE_URL}/privacy") }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.privacy)) }
+                            TextButton(onClick = { uriHandler.openUri("${BuildConfig.THEWYJ_BASE_URL}/security-privacy") }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.security)) }
                         }
                     } else {
-                        TextButton(onClick = { uriHandler.openUri("${BuildConfig.THEWYJ_BASE_URL}/forgot-password") }) { Text("忘记密码或无法使用验证器？") }
+                        TextButton(onClick = { uriHandler.openUri("${BuildConfig.THEWYJ_BASE_URL}/forgot-password") }) { Text(stringResource(R.string.forgot)) }
                     }
                     Spacer(Modifier.height(ThewyjSpacing.Xl))
                     ThewyjPrimaryButton(
-                        text = { Text(if (registerMode) "注册并登录" else "安全登录") },
+                        text = { Text(if (registerMode) stringResource(R.string.create_and_sign_in) else stringResource(R.string.secure_sign_in)) },
                         onClick = {
                             if (registerMode) onRegister(username, secret, termsAccepted) else onLogin(username, secret)
                             secret = ""
@@ -347,7 +373,7 @@ private fun AuthScreen(
                     )
                     Spacer(Modifier.height(ThewyjSpacing.Md))
                     Text(
-                        "长期会话由 Android Keystore 保护。网络变化或短暂离线不会清除登录。",
+                        stringResource(R.string.session_privacy),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodyMedium,
                     )
@@ -373,25 +399,25 @@ private fun AuthenticationVerificationScreen(
     BackHandler(enabled = !busy, onBack = onCancel)
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding().padding(24.dp), verticalArrangement = Arrangement.Center) {
-            Text(if (change) "设置新的登录密码" else "完成登录双重验证", style = MaterialTheme.typography.headlineSmall)
-            Text(if (change) "临时密码不提供业务访问权限。设置新密码后请重新登录。"
-                else if (state.challenge.method == "email") "请输入绑定邮箱收到的六位验证码。"
-                else "请输入当前 TOTP 验证码，或一个未使用的一次性恢复码。")
+            Text(if (change) stringResource(R.string.set_password) else stringResource(R.string.complete_mfa), style = MaterialTheme.typography.headlineSmall)
+            Text(if (change) stringResource(R.string.temporary_password)
+                else if (state.challenge.method == "email") stringResource(R.string.email_otp)
+                else stringResource(R.string.totp_or_recovery))
             Spacer(Modifier.height(16.dp))
             if (change) {
-                OutlinedTextField(value = password, onValueChange = { if (it.codePointCount(0,it.length) <= 128) password = it }, label = { Text("新密码（至少 9 位混合密码）") }, visualTransformation = if (newPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { newPasswordVisible = !newPasswordVisible }) { Text(if (newPasswordVisible) "隐藏" else "显示") } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                AuthInputPolicy.requirements(password).forEach { requirement -> Text("${if (requirement.satisfied) "✓" else "○"} ${requirement.label}", style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(value = confirmation, onValueChange = { if (it.codePointCount(0,it.length) <= 128) confirmation = it }, label = { Text("再次输入新密码") }, visualTransformation = if (newPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = password, onValueChange = { if (it.codePointCount(0,it.length) <= 128) password = it }, label = { Text(stringResource(R.string.new_password, AuthInputPolicy.NEW_PASSWORD_MIN_LENGTH)) }, visualTransformation = if (newPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(), trailingIcon = { TextButton(onClick = { newPasswordVisible = !newPasswordVisible }) { Text(if (newPasswordVisible) stringResource(R.string.hide) else stringResource(R.string.show)) } }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                AuthInputPolicy.requirements(password).forEach { requirement -> Text("${if (requirement.satisfied) "✓" else "○"} ${stringResource(requirement.labelRes, AuthInputPolicy.NEW_PASSWORD_MIN_LENGTH)}", style = MaterialTheme.typography.bodySmall) }
+                OutlinedTextField(value = confirmation, onValueChange = { if (it.codePointCount(0,it.length) <= 128) confirmation = it }, label = { Text(stringResource(R.string.confirm_password)) }, visualTransformation = if (newPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
             } else {
-                OutlinedTextField(value = code, onValueChange = { if (it.length <= 80) code = it }, label = { Text("验证码或恢复码") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = code, onValueChange = { if (it.length <= 80) code = it }, label = { Text(stringResource(R.string.verification_code)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             }
             if (state.message.isNotBlank()) StatusPanel(state.message, "error")
             Spacer(Modifier.height(16.dp))
-            ThewyjPrimaryButton(text = { Text(if (change) "设置密码" else "验证并登录") }, enabled = !busy && if (change) AuthInputPolicy.isNewSecretValid(password) && password == confirmation else code.isNotBlank(), onClick = {
+            ThewyjPrimaryButton(text = { Text(if (change) stringResource(R.string.save_password) else stringResource(R.string.verify_sign_in)) }, enabled = !busy && if (change) AuthInputPolicy.isNewSecretValid(password) && password == confirmation else code.isNotBlank(), onClick = {
                 if (change) { onChangePassword(password, confirmation); password = ""; confirmation = "" }
                 else { onVerify(code); code = "" }
             })
-            TextButton(onClick = onCancel, enabled = !busy) { Text("取消并重新登录") }
+            TextButton(onClick = onCancel, enabled = !busy) { Text(stringResource(R.string.cancel_sign_in)) }
         }
     }
 }
@@ -422,6 +448,7 @@ private fun AuthenticatedShell(
     onLogout: () -> Unit,
     onCheckUpdate: () -> Unit,
     onStartUpdate: () -> Unit,
+    onDisplayLanguage: (String) -> Unit = {},
     onWebThemeChanged: (Boolean) -> Unit = {},
     onInstallUpdate: () -> Unit,
     onWebError: (String) -> Unit,
@@ -436,6 +463,7 @@ private fun AuthenticatedShell(
     var backNavigationRequest by remember { mutableIntStateOf(0) }
     var overlays by remember { mutableStateOf(ShellOverlayState()) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     val paymentState = remember(state.account.id) {
         PaymentVerificationState(context, state.account.id)
@@ -476,6 +504,7 @@ private fun AuthenticatedShell(
                 onRouteChanged = onWebRouteChanged,
                 onCanGoBackChanged = {},
                 onMainFrameError = onWebError,
+                onDisplayLanguage = onDisplayLanguage,
                 onThemeChanged = onWebThemeChanged,
                 onOpenClipboard = { overlays = overlays.copy(clipboard = true) },
                 onVerifyPayment = { eventId ->
@@ -484,11 +513,11 @@ private fun AuthenticatedShell(
                             PaymentVerificationCenter(context).startVerificationForEvent(eventId)
                         }
                         if (ticket == null) {
-                            onWebError("这笔交易无法在本机核实；请在收到通知的设备上操作，或刷新待处理状态")
+                            onWebError(resources.getString(R.string.verify_on_source))
                         } else {
                             overlays = overlays.copy(paymentVerification = true)
                             if (!SourceAppLauncher.launch(context, ticket)) {
-                                onWebError("无法自动打开确切的来源应用或分身，请在 90 秒内手动打开同一笔交易的付款或收款页面")
+                                onWebError(resources.getString(R.string.open_source))
                             }
                         }
                     }
@@ -527,7 +556,7 @@ private fun AuthenticatedShell(
                 )
             } else if (state.mode != ConnectionMode.ONLINE) {
                 StatusPanel(
-                    text = state.message.ifBlank { "当前离线，本地功能仍可使用" },
+                    text = state.message.ifBlank { stringResource(R.string.offline_local) },
                     kind = "warning",
                     modifier = Modifier.fillMaxWidth().padding(ThewyjSpacing.Md),
                 )
@@ -609,7 +638,7 @@ private fun ThewyjBottomNavigation(destination: AppDestination, onSelect: (AppDe
                 modifier = Modifier.thewyjPressedFeedback(source, surfaceOnly = true),
                 interactionSource = source,
                 icon = { Icon(destinationIcon(item), contentDescription = null) },
-                label = { Text(item.label) },
+                label = { Text(stringResource(item.label), maxLines = 2) },
             )
         }
     }
@@ -641,22 +670,22 @@ private fun MyScreen(
             verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Lg),
         ) {
             Column {
-                Text("我的", style = MaterialTheme.typography.headlineMedium)
-                Text("同一个账户，连接 thewyj.uk 的全部服务", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.profile), style = MaterialTheme.typography.headlineMedium)
+                Text(stringResource(R.string.account_services), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             ThewyjCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(ThewyjSpacing.Lg)) {
                     Text(account.username, style = MaterialTheme.typography.titleLarge)
                     Text(
-                        account.membershipLabel.ifBlank { "普通用户" },
+                        account.membershipLabel.ifBlank { stringResource(R.string.standard_user) },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(ThewyjSpacing.Md))
                     StatusPanel(
                         text = when (mode) {
-                            ConnectionMode.ONLINE -> "账户与云端已连接"
-                            ConnectionMode.OFFLINE -> message.ifBlank { "离线模式，登录状态已保留" }
-                            ConnectionMode.RECOVERING -> "正在恢复连接"
+                            ConnectionMode.ONLINE -> stringResource(R.string.account_connected)
+                            ConnectionMode.OFFLINE -> message.ifBlank { stringResource(R.string.session_offline) }
+                            ConnectionMode.RECOVERING -> stringResource(R.string.reconnecting)
                         },
                         kind = if (mode == ConnectionMode.ONLINE) "success" else "warning",
                     )
@@ -664,12 +693,12 @@ private fun MyScreen(
             }
             ThewyjCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(ThewyjSpacing.Lg)) {
-                    SettingsAction("账户设置", "修改密钥、会话与账户资料") { onOpenRoute("/account") }
+                    SettingsAction(stringResource(R.string.account_settings), stringResource(R.string.manage_account)) { onOpenRoute("/account") }
                     HorizontalDivider()
-                    SettingsAction("会员与充值", "查看合并权益与服务端套餐") { onOpenRoute("/recharge") }
+                    SettingsAction(stringResource(R.string.membership), stringResource(R.string.plan_details)) { onOpenRoute("/recharge") }
                     if (account.isAdmin) {
                         HorizontalDivider()
-                        SettingsAction("管理后台", "角色、消息、订单与审计") { onOpenRoute("/admin") }
+                        SettingsAction(stringResource(R.string.admin), stringResource(R.string.admin_tools)) { onOpenRoute("/admin") }
                     }
                 }
             }
@@ -686,8 +715,8 @@ private fun MyScreen(
             if (featureState.available) {
                 ThewyjCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(ThewyjSpacing.Lg), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                        Text("体验通道", style = MaterialTheme.typography.titleMedium)
-                        Text("Beta 和 Experimental 可接收开放的预览功能。尚未发布的 APK 不会替换正式版本。")
+                        Text(stringResource(R.string.channel), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.channel_hint))
                         ReleaseChannel.entries.forEach { channel ->
                             OutlinedButton(
                                 onClick = { onSelectChannel(channel) },
@@ -698,11 +727,11 @@ private fun MyScreen(
                             ) {
                                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                                     Text(channel.label, modifier = Modifier.weight(1f), softWrap = true)
-                                    if (featureState.snapshot?.channel == channel) Text("已选", style = MaterialTheme.typography.labelLarge)
+                                    if (featureState.snapshot?.channel == channel) Text(stringResource(R.string.selected), style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
-                        if (featureState.enabled("aeris_experimental_badge")) Text("预览体验已开放")
+                        if (featureState.enabled("aeris_experimental_badge")) Text(stringResource(R.string.preview))
                         if (featureState.message.isNotBlank()) Text(featureState.message)
                     }
                 }
@@ -737,21 +766,21 @@ private fun AppUpdateCard(
         updateState is UpdateUiState.Verifying
     ThewyjCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(ThewyjSpacing.Xl), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-            Text("App 更新", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.update_title), style = MaterialTheme.typography.titleMedium)
             Text(
-                "当前 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                stringResource(R.string.current_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             val detail = when (updateState) {
-                is UpdateUiState.UpToDate -> "当前已是最新版。"
+                is UpdateUiState.UpToDate -> stringResource(R.string.up_to_date)
                 is UpdateUiState.Available ->
-                    "新版本 v${updateState.versionName} (${updateState.versionCode})" +
-                        if (updateState.notes.isNotBlank()) "\n更新说明：${updateState.notes}" else ""
+                    stringResource(R.string.new_version, updateState.versionName, updateState.versionCode) +
+                        if (updateState.notes.isNotBlank()) stringResource(R.string.release_notes, updateState.notes) else ""
                 is UpdateUiState.NeedsInstallPermission ->
-                    "请先允许 Aeris 安装应用；返回应用后继续更新流程。"
-                is UpdateUiState.ReadyToInstall -> "安装包已通过 SHA-256 校验，即将打开系统安装器。"
+                    stringResource(R.string.allow_install)
+                is UpdateUiState.ReadyToInstall -> stringResource(R.string.verified_installer)
                 is UpdateUiState.Failed -> updateState.message
-                else -> "更新使用官网正式地址，下载完成后由 Android 系统安装器确认安装。"
+                else -> stringResource(R.string.update_info)
             }
             Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
             when (updateState) {
@@ -764,19 +793,19 @@ private fun AppUpdateCard(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                 OutlinedButton(onClick = onCheckUpdate, shape = ThewyjRadius.Medium, enabled = !busy) {
-                    Text("检查更新")
+                    Text(stringResource(R.string.check_update))
                 }
                 when (updateState) {
                     is UpdateUiState.Available -> ThewyjPrimaryButton(
-                        text = { Text("下载并安装") },
+                        text = { Text(stringResource(R.string.download_install)) },
                         onClick = onStartUpdate,
                     )
                     is UpdateUiState.ReadyToInstall -> ThewyjPrimaryButton(
-                        text = { Text("打开系统安装器") },
+                        text = { Text(stringResource(R.string.installer)) },
                         onClick = onInstallUpdate,
                     )
                     is UpdateUiState.NeedsInstallPermission -> ThewyjPrimaryButton(
-                        text = { Text("去允许安装") },
+                        text = { Text(stringResource(R.string.permission_install)) },
                         onClick = onInstallUpdate,
                     )
                     else -> Unit
@@ -838,7 +867,7 @@ private fun MyCollapsibleSection(
                 }
             }
             Text(
-                if (expanded) "收起" else "展开",
+                if (expanded) stringResource(R.string.collapse) else stringResource(R.string.expand),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
@@ -860,6 +889,7 @@ private fun MyAndroidCapabilitySection(
     onOpenPermissions: () -> Unit,
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     var notificationAccess by remember { mutableStateOf(PermissionCenter.notificationListenerGranted(context)) }
     var accessibilityGranted by remember { mutableStateOf(PermissionCenter.accessibilityGranted(context)) }
     val accessibilityConnected by PaymentAccessibilityStatus.connection.collectAsStateWithLifecycle()
@@ -870,23 +900,23 @@ private fun MyAndroidCapabilitySection(
         onPauseOrDispose { }
     }
     val status = buildString {
-        append(if (notificationAccess) "通知访问已开启" else "通知访问未开启")
+        append(if (notificationAccess) resources.getString(R.string.access_on) else resources.getString(R.string.access_off))
         append(" · ")
         val phase = if (accessibilityGranted) {
             if (accessibilityConnected) accessibilityPhase else PaymentAccessibilityStatus.currentPhase(true)
         } else PaymentAccessibilityStatus.RecognitionPhase.UNGRANTED
-        append("无障碍：${PermissionDecisions.accessibilityRecognitionStatus(accessibilityGranted, phase)}")
+        append(resources.getString(R.string.accessibility_state, PermissionDecisions.accessibilityRecognitionStatus(accessibilityGranted, phase)))
     }
-    MyCollapsibleSection(title = "Android 能力", status = status, initiallyExpanded = true) {
+    MyCollapsibleSection(title = stringResource(R.string.native_features), status = status, initiallyExpanded = true) {
         ThewyjCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(ThewyjSpacing.Lg)) {
-                SettingsAction("通知保存", "通知权限、本机历史与自动记账候选") { onOpenNotifications() }
+                SettingsAction(stringResource(R.string.archive), stringResource(R.string.archive_details)) { onOpenNotifications() }
                 HorizontalDivider()
-                SettingsAction("云剪贴板", "读取本机剪贴板、接收系统分享与多设备历史") { onOpenClipboard() }
+                SettingsAction(stringResource(R.string.clipboard), stringResource(R.string.clipboard_details)) { onOpenClipboard() }
                 HorizontalDivider()
-                SettingsAction("文件传输", "SAF 大文件分片上传、续传与链接分享") { onOpenTransfer() }
+                SettingsAction(stringResource(R.string.transfer), stringResource(R.string.transfer_details)) { onOpenTransfer() }
                 HorizontalDivider()
-                SettingsAction("权限中心", "通知访问、无障碍、短信与安装权限的逐项说明") { onOpenPermissions() }
+                SettingsAction(stringResource(R.string.permissions), stringResource(R.string.permissions_details)) { onOpenPermissions() }
             }
         }
     }
@@ -902,8 +932,8 @@ private fun MyAdvancedSection(
     onLogout: () -> Unit,
 ) {
     MyCollapsibleSection(
-        title = "更新与高级",
-        status = "版本检查、会话同步与退出登录",
+        title = stringResource(R.string.advanced),
+        status = stringResource(R.string.session_settings),
         initiallyExpanded = false,
     ) {
         AppUpdateCard(
@@ -914,12 +944,12 @@ private fun MyAdvancedSection(
         )
         Spacer(Modifier.height(ThewyjSpacing.Md))
         Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-            OutlinedButton(onClick = onRefresh, shape = ThewyjRadius.Medium) { Text("立即同步会话") }
+            OutlinedButton(onClick = onRefresh, shape = ThewyjRadius.Medium) { Text(stringResource(R.string.sync_session)) }
             OutlinedButton(
                 onClick = onLogout,
                 shape = ThewyjRadius.Medium,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text("退出登录") }
+            ) { Text(stringResource(R.string.sign_out)) }
         }
     }
 }

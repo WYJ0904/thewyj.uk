@@ -17156,7 +17156,9 @@ html[data-p07-ui="enabled"] #authPanel .auth-recovery-link {
   margin-left: -12px;
   font-size: var(--ds-text-sm);
   color: var(--ds-text-secondary);
-  white-space: nowrap;
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .version-notice .version-notice-actions button,

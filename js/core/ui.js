@@ -1,4 +1,6 @@
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261212-aeris-owner-hotfix";
+import { displayLanguage, formatDateTime } from './locale.js?release=20261212-aeris-task45-local';
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261212-aeris-task45-local";
 
 export const $ = (id) => document.getElementById(id);
 
@@ -38,10 +40,13 @@ export async function writeClipboardText(value) {
   return copied;
 }
 
-export function formatLocalDateTime(value, fallback = "无") {
+export function formatLocalDateTime(value, fallback = t('common.none')) {
   if (!value) return fallback;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
+  if (displayLanguage() !== "zh-CN") return formatDateTime(date, {
+    timeZone: BUSINESS_TIME_ZONE, dateStyle: "medium", timeStyle: "medium", hourCycle: "h23",
+  });
   const parts = Object.fromEntries(new Intl.DateTimeFormat("zh-CN", {
     timeZone: BUSINESS_TIME_ZONE,
     year: "numeric",

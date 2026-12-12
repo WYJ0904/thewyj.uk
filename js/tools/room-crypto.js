@@ -1,6 +1,6 @@
 // RFC 9580 signed, multi-recipient OpenPGP messages. Never give the service
 // a decryption key. The invitation key is signing-only, scoped to one room.
-import * as pgp from "./openpgp-6.3.3.js?release=20261212-aeris-owner-hotfix";
+import * as pgp from "./openpgp-6.3.3.js?release=20261212-aeris-task45-local";
 
 const config = {
   v6Keys: true,

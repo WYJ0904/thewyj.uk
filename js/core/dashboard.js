@@ -1,14 +1,16 @@
-import { $, escapeHtml } from "./ui.js?release=20261212-aeris-owner-hotfix";
-import { reconcileKeyedRows } from "./keyed-list.js?release=20261212-aeris-owner-hotfix";
-import { createHomeWidgets } from "./home-widgets.js?release=20261212-aeris-owner-hotfix";
-import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261212-aeris-owner-hotfix";
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
+import { displayLanguage } from './locale.js?release=20261212-aeris-task45-local';
+import { $, escapeHtml } from "./ui.js?release=20261212-aeris-task45-local";
+import { reconcileKeyedRows } from "./keyed-list.js?release=20261212-aeris-task45-local";
+import { createHomeWidgets } from "./home-widgets.js?release=20261212-aeris-task45-local";
+import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261212-aeris-task45-local";
 import {
   HOME_SHORTCUT_CATALOG,
   defaultHomeShortcuts,
   sanitizeHomeShortcuts,
-} from "./home-widget-layout.js?release=20261212-aeris-owner-hotfix";
-import { createFloatingCards } from "./home-floating.js?release=20261212-aeris-owner-hotfix";
-import { createHomePreferences } from "./home-preferences.js?release=20261212-aeris-owner-hotfix";
+} from "./home-widget-layout.js?release=20261212-aeris-task45-local";
+import { createFloatingCards } from "./home-floating.js?release=20261212-aeris-task45-local";
+import { createHomePreferences } from "./home-preferences.js?release=20261212-aeris-task45-local";
 
 const SHORTCUT_ICONS = Object.freeze({
   bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-1.5-4V9a5.5 5.5 0 0 0-11 0v4zM10 20q2 2 4 0"/></svg>',
@@ -37,15 +39,15 @@ export function formatLocalTimeGreeting(account, now = new Date()) {
   const hour = typeof now?.getHours === "function" ? now.getHours() : new Date().getHours();
   if (hour >= 0 && hour <= 4) {
     return {
-      greeting: `这么晚不睡，${displayName}，请多注意身体。`,
+      greeting: t('home.late',{name:displayName}),
       prompt: "",
       isLateNight: true,
     };
   }
-  const period = hour <= 10 ? "早上好" : hour <= 13 ? "中午好" : hour <= 17 ? "下午好" : "晚上好";
+  const period = hour <= 10 ? 'morning' : hour <= 13 ? 'noon' : hour <= 17 ? 'afternoon' : 'evening';
   return {
-    greeting: `${displayName}，${period}。`,
-    prompt: "查找工具，或跳转到常用模块",
+    greeting: t('home.' + period,{name:displayName}),
+    prompt: t('home.prompt'),
     isLateNight: false,
   };
 }
@@ -222,6 +224,7 @@ export function createDashboardView(context) {
      render();
    },
    onStatus(state, text) {
+     $("workspaceSyncStatus").dataset.state = state;
      setText($("workspaceSyncStatus"), text);
      $("workspaceConflict").hidden = state !== "conflict";
      // A previously revealed layout can be masked on a second device.
@@ -362,7 +365,7 @@ export function createDashboardView(context) {
      status = "unavailable";
      scheduleExpiry();
      const partial = modules.some(name => data[name]?.status === "unavailable");
-     setText($("workspaceRefreshStatus"), partial ? "部分数据不可用" :
+     setText($("workspaceRefreshStatus"), partial ? t('home.partial') :
        "更新于 " + new Date(result.as_of).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}));
    }).catch(error => {
      if (!current()) return;
@@ -398,6 +401,10 @@ export function createDashboardView(context) {
    refresh();
  });
  window.addEventListener("online", refresh);
+ document.addEventListener('aeris-language-change', () => {
+   if ($('workspaceSyncStatus').dataset.state === 'local') setText($('workspaceSyncStatus'), t('home.localLayout'));
+   if (data && Object.values(data).some(item => item?.status === 'unavailable')) setText($('workspaceRefreshStatus'), t('home.partial'));
+ });
  document.addEventListener("visibilitychange", () => {
    if (document.hidden) hide();
    else render();
@@ -416,7 +423,7 @@ export function createDashboardView(context) {
    key: (item) => item.id,
    signature: (item) => {
     const locked = Boolean(item.entitlement && !isSuperAdmin(account) && !hasAccountEntitlement(item.entitlement, account));
-    return `${item.id}:${locked ? "locked" : "open"}`;
+    return `${displayLanguage()}:${item.id}:${locked ? "locked" : "open"}`;
    },
    render: (item) => {
     const locked = Boolean(item.entitlement && !isSuperAdmin(account) && !hasAccountEntitlement(item.entitlement, account));
@@ -513,7 +520,7 @@ export function createDashboardView(context) {
   reconcileKeyedRows(target,items.slice(0,5),{key:x=>x.tool_id,signature:x=>x.name||x.tool_id,render:x=>'<button type="button" class="dashboard-tool-link" data-dashboard-tool="'+escapeHtml(x.tool_id)+'">'+escapeHtml(x.name||x.tool_id)+'</button>',empty:'<p class="dashboard-empty">'+escapeHtml(emptyMessage)+'</p>'});
   if(!bound.has(target)){bound.add(target);target.addEventListener("click",e=>{const button=e.target.closest("[data-dashboard-tool]");if(button&&target.contains(button))context.openTool(button.dataset.dashboardTool);});}
  }
- function render() {
+ function render({ localeOnly = false } = {}) {
   prepare();
   const state=context.state(),financeController=context.finance(),transferController=context.transfer(),backendAvailable=context.online() && navigator.onLine !== false,aiAvailable=context.ai();
   if (!state.session || !state.account || $("publicHome")?.classList.contains("hidden") || document.hidden || document.documentElement.dataset.androidWebActive === "false") return;
@@ -525,9 +532,9 @@ export function createDashboardView(context) {
   }
   privacyButton.setAttribute("aria-pressed",String(masked));
   privacyButton.hidden = hidden.includes("finance");
-  setText(privacyButton, masked ? "显示金额" : "隐藏金额");
-  privacyButton.setAttribute("aria-label",masked ? "显示金额" : "隐藏金额");
-  requestSummary();
+  setText(privacyButton, masked ? t('home.reveal') : t('home.mask'));
+  privacyButton.setAttribute("aria-label",masked ? t('home.reveal') : t('home.mask'));
+  if (!localeOnly) requestSummary();
   const cards = projectDashboardCards({
     data, status, masked, queued, localChanges:financeController?.dashboardSummary?.().pending,
     time:formatLocalDateTime, money:formatFinanceMoney,
@@ -536,7 +543,8 @@ export function createDashboardView(context) {
   const access = member || (data?.access?.status === "ok" && data.access);
   const {id, username, display_name} = state.account;
   const account = {id, username, display_name, entitlements:access?.entitlements || []};
-  const summary = member?.membership_summary || {};
+  const plan = member?.membership_summary;
+  const summary = plan?.code === 'free' ? {...plan,name:t('home.standard')} : plan || {};
   const entitlements = member ? [...accountEntitlements(member)].map(entitlementLabel) : [];
 
   const records = [...state.studyRecords].sort((left, right) => Date.parse(right.finishedAt) - Date.parse(left.finishedAt));
@@ -552,7 +560,7 @@ export function createDashboardView(context) {
     promptEl.textContent = greetingModel.prompt;
     promptEl.hidden = !greetingModel.prompt;
   }
-  setText($("dashboardMembershipName"), member ? summary.name || "普通用户" : "");
+  setText($("dashboardMembershipName"), member ? summary.name || t('home.basic') : "");
   setText($("dashboardMembershipExpiry"), summary.permanent
     ? "永久有效"
     : summary.expires_at
@@ -585,7 +593,7 @@ export function createDashboardView(context) {
     ? "永久有效"
     : summary.expires_at
       ? `到期 ${formatLocalDateTime(summary.expires_at)}`
-      : "无有效会员到期时间";
+      : t('home.noExpiry');
   const snapshotPayload = projectHomeWidgets({
     records,
     wrongCount: Object.keys(state.historyWrongBook).length,
@@ -602,7 +610,7 @@ export function createDashboardView(context) {
       detail: !canShare
         ? "未开通文件分享权限 · 基础本地传输仍受账户边界保护"
         : !transfer.count
-          ? "暂无本机传输任务。"
+          ? t('home.noTransfer')
           : transfer.running
             ? "传输正在进行，打开查看进度。"
             : transfer.paused
@@ -610,16 +618,16 @@ export function createDashboardView(context) {
               : "打开传输页继续管理队列。",
     },
     membership: {
-      name: summary.name || "普通用户",
+      name: summary.name || t('home.basic'),
       expiry: memberExpiryCopy,
-      entitlements: entitlements.length ? entitlements.join("、") : "基础功能",
+      entitlements: entitlements.length ? entitlements.join("、") : t('home.available'),
     },
     account: { username: account.username },
     notifications: { pendingCount: pending?.known ? pending.count : null },
     online: backendAvailable,
     learningStatus: context.learningStatus(),
     money: formatFinanceMoney,
-    language: quizLanguageLabel,
+    language: lang => lang === 'english' ? t('nav.english') : lang === 'japanese' ? t('nav.japanese') : quizLanguageLabel(lang),
     time: formatLocalDateTime,
   });
   snapshotPayload.finance = cards.finance;
@@ -627,7 +635,7 @@ export function createDashboardView(context) {
   snapshotPayload.messages = cards.messages;
   if (!member) snapshotPayload.account = cards.account;
   if (!showTools) {
-    const label = access ? "无相应权限" : cards.account.value;
+    const label = access ? t('home.restricted') : cards.account.value;
     for (const mode of Object.values(snapshotPayload.tools.modes)) Object.assign(mode,{value:label,state:access ? "restricted":cards.account.state,status:label,detail:""});
     snapshotPayload.tools.extra = "";
   }
@@ -644,7 +652,7 @@ export function createDashboardView(context) {
   if ($("dashboardNotificationPending")) setText($("dashboardNotificationPending"), pending?.known ? `${pending.count} 项` : "未读取");
   if ($("dashboardNotificationStatus")) setText($("dashboardNotificationStatus"), pending?.known ? (pending.count ? "有识别交易等待核实。" : "已读取，没有待核实交易。") : "在账本中核实通知识别的交易。");
   if ($("dashboardTransferCount")) setText($("dashboardTransferCount"), `${transfer.count} 个任务`);
-  if ($("dashboardTransferStatus")) setText($("dashboardTransferStatus"), !transfer.count ? "暂无本机传输任务。" : transfer.running ? "传输正在进行，打开查看进度。" : transfer.paused ? `${transfer.paused} 个任务已暂停。` : "打开传输页继续管理队列。");
+  if ($("dashboardTransferStatus")) setText($("dashboardTransferStatus"), !transfer.count ? t('home.noTransfer') : transfer.running ? "传输正在进行，打开查看进度。" : transfer.paused ? `${transfer.paused} 个任务已暂停。` : "打开传输页继续管理队列。");
 
   const wrongTotal = Object.keys(state.historyWrongBook).length;
   const totalGoalTarget = englishGoal.goal + japaneseGoal.goal;
@@ -683,7 +691,7 @@ export function createDashboardView(context) {
   }
   renderLatestUpdate();
 
-  setDashboardService("dashboardAccountStatus", backendAvailable ? "在线" : "离线", backendAvailable ? "is-online" : "is-offline");
+  setDashboardService("dashboardAccountStatus", backendAvailable ? t('home.online') : t('home.disconnected'), backendAvailable ? "is-online" : "is-offline");
   renderLearningSyncDashboardStatus();
   setDashboardService(
     "dashboardAiStatus",
@@ -692,7 +700,7 @@ export function createDashboardView(context) {
   );
   setDashboardService(
     "dashboardShareStatus",
-    canShare ? (backendAvailable ? "可用" : "离线") : "未开通",
+    canShare ? (backendAvailable ? "可用" : t('home.disconnected')) : "未开通",
     canShare && backendAvailable ? "is-online" : canShare ? "is-offline" : "is-warning",
   );
 }

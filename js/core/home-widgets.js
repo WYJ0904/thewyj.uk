@@ -1,9 +1,10 @@
-import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261212-aeris-owner-hotfix";
+import { bindMessages, t } from './i18n.js?release=20261212-aeris-task45-local';
+import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261212-aeris-task45-local";
 import {
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261212-aeris-owner-hotfix";
+} from "./motion.js?release=20261212-aeris-task45-local";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -31,7 +32,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261212-aeris-owner-hotfix";
+} from "./home-widget-layout.js?release=20261212-aeris-task45-local";
 
 export {
   HOME_WIDGET_VERSION,
@@ -87,26 +88,41 @@ export function createHomeWidgets({
   const section = root?.querySelector("#authWorkspaceSection");
   const grid = root?.querySelector("#workspaceBentoGrid");
   const template = root?.querySelector("#workspaceCardTemplate");
+  const labels = [];
   if (template && grid && !grid.childElementCount) {
     const symbols = { learning:"book", finance:"wallet", account:"diamond", transfer:"upload", tools:"tool",
       messages:"bell", clipboard:"clipboard", activity:"activity" };
     for (const id of WORKSPACE_MODULE_IDS) {
-      const { title, route, cta } = WORKSPACE_MODULE_META[id];
+      const { route } = WORKSPACE_MODULE_META[id];
       const card = template.content.firstElementChild.cloneNode(true);
       card.dataset.workspaceCard = id;
       const heading = card.querySelector("h3");
       heading.innerHTML = icons[symbols[id]] || "";
-      heading.append(title);
+      const caption = grid.ownerDocument.createTextNode("");
+      heading.append(caption);
       card.querySelector("[data-ws-status]").dataset.wsStatus = id;
       const preview = card.querySelector("[data-workspace-preview]");
       preview.dataset.workspacePreview = id;
       preview.hidden = id === "messages" || id === "clipboard";
-      preview.setAttribute("aria-label", title + "详情");
+
       const link = card.querySelector("[data-workspace-route]");
       link.dataset.workspaceRoute = route;
-      link.textContent = cta + " →";
-      card.querySelector("[data-workspace-drag-handle]").setAttribute("aria-label", "移动" + title + "，可用方向键排序");
-      for (const button of card.querySelectorAll("[data-workspace-action]")) button.setAttribute("aria-label", button.textContent + title);
+      const updateLabels = bindMessages(card);
+      const localize = () => {
+        updateLabels();
+        const width = card.querySelector('[data-workspace-action="width"]');
+        width.textContent = t(card.dataset.wide === 'true' ? 'home.normalWidth' : 'home.wide');
+        const { title, cta } = WORKSPACE_MODULE_META[id];
+        caption.data = title;
+        preview.setAttribute('aria-label', t('home.previewLabel', { title }));
+        preview.textContent = t('common.details');
+        link.textContent = cta + ' →';
+        card.querySelector('[data-workspace-drag-handle]').setAttribute('aria-label', t('home.move', { title }));
+        for (const button of card.querySelectorAll('[data-workspace-action]')) button.setAttribute('aria-label', button.textContent + ' ' + title);
+        const extra = card.querySelector('[data-workspace-tool-continue]');
+        if (extra) extra.textContent = t('home.continue');
+      };
+      labels.push(localize);
       if (id === "activity") {
         const list = root.ownerDocument.createElement("ul");
         list.id = "workspaceActivityList";
@@ -119,6 +135,7 @@ export function createHomeWidgets({
         else extra.dataset.workspaceRoute = "/recharge";
         link.before(extra);
       }
+      localize();
       grid.append(card);
     }
   }
@@ -141,6 +158,7 @@ export function createHomeWidgets({
   const doc = root.ownerDocument;
   const abortController = new AbortController();
   const { signal } = abortController;
+  doc.addEventListener('aeris-language-change', () => labels.forEach(update => update()), { signal });
 
   const customizeBtn = root.querySelector("#workspaceCustomizeBtn");
   const densityBtn = root.querySelector("#workspaceDensityBtn");
@@ -357,7 +375,7 @@ export function createHomeWidgets({
       if (widthBtn) {
         widthBtn.hidden = config.density === "compact";
         widthBtn.setAttribute("aria-pressed", String(wide));
-        setText(widthBtn, wide ? "标准" : "加宽");
+        setText(widthBtn, t(wide ? 'home.normalWidth' : 'home.wide'));
         widthBtn.setAttribute("aria-label", widthBtn.textContent + WORKSPACE_MODULE_META[id].title);
       }
 
@@ -476,26 +494,26 @@ export function createHomeWidgets({
     const lLatest = docData.learning?.modes?.latest || {};
     const lStreak = docData.learning?.modes?.streak || {};
     const lWrong = docData.learning?.modes?.wrong || {};
-    paintCardTone("learning", lLatest.state || "empty", lLatest.status === "学习记录" ? "" : lLatest.status);
+    paintCardTone("learning", lLatest.state || "empty", lLatest.hideStatus ? "" : lLatest.status);
     const today = docData.learning?.modes?.today;
-    setText(cards.learning.querySelector("[data-ws-value]"), today ? "今日 " + today.value : "暂无记录");
-    setText(cards.learning.querySelector("[data-ws-detail]"), lLatest.state === "ready" ? "最近 · " + lLatest.value + " " + lLatest.detail : "暂无学习记录");
+    setText(cards.learning.querySelector("[data-ws-value]"), today ? t('home.today', {progress:today.value}) : t('home.noRecords'));
+    setText(cards.learning.querySelector("[data-ws-detail]"), lLatest.state === "ready" ? "最近 · " + lLatest.value + " " + lLatest.detail : t('home.noStudy'));
     setText(
       cards.learning.querySelector("[data-ws-extra]"),
-      `连续 ${lStreak.value || "0 天"} · 错题 ${lWrong.value || "0 个"}${docData.learning?.extra ? ` · ${docData.learning.extra}` : ""}`,
+      t('home.streak',{days:lStreak.value,wrong:lWrong.value}) + (docData.learning?.extra ? ' · ' + docData.learning.extra : ''),
     );
 
     // 2. Finance
     const fBal = docData.finance?.modes?.balance || {};
     paintCardTone("finance", fBal.state || "loading", fBal.value === fBal.status ? "" : fBal.status);
-    setText(cards.finance.querySelector("[data-ws-value]"), fBal.value || "尚未读取");
-    setText(cards.finance.querySelector("[data-ws-detail]"), fBal.detail === "本月结余" ? "" : fBal.detail);
+    setText(cards.finance.querySelector("[data-ws-value]"), fBal.value || t('home.unread'));
+    setText(cards.finance.querySelector("[data-ws-detail]"), fBal.hideDetail ? "" : fBal.detail);
     setText(cards.finance.querySelector("[data-ws-extra]"), docData.finance?.extra || "");
 
     // 3. Tools
     const tRecent = docData.tools?.modes?.recent || {};
-    paintCardTone("tools", tRecent.state || "empty", tRecent.status === "工具箱" || tRecent.value === tRecent.status ? "" : tRecent.status);
-    setText(cards.tools.querySelector("[data-ws-value]"), tRecent.value || "暂无最近工具");
+    paintCardTone("tools", tRecent.state || "empty", tRecent.hideStatus || tRecent.value === tRecent.status ? "" : tRecent.status);
+    setText(cards.tools.querySelector("[data-ws-value]"), tRecent.value || t('home.noRecent'));
     setText(cards.tools.querySelector("[data-ws-detail]"), tRecent.detail || "");
     setText(cards.tools.querySelector("[data-ws-extra]"), tRecent.state === "empty" ? "" : docData.tools?.extra);
     const continueBtn = cards.tools.querySelector("[data-workspace-tool-continue]");
@@ -507,7 +525,7 @@ export function createHomeWidgets({
     // 4. Transfer
     const tr = docData.transfer || {};
     paintCardTone("transfer", tr.state || "loading", tr.status === tr.value ? "" : tr.status);
-    setText(cards.transfer.querySelector("[data-ws-value]"), tr.value || "尚未读取");
+    setText(cards.transfer.querySelector("[data-ws-value]"), tr.value || t('home.unread'));
     setText(cards.transfer.querySelector("[data-ws-detail]"), tr.detail || "");
     setText(cards.transfer.querySelector("[data-ws-extra]"), "");
 
@@ -515,7 +533,7 @@ export function createHomeWidgets({
     const actList = cards.activity.querySelector("#workspaceActivityList");
     const items = Array.isArray(docData.activity) ? docData.activity : [];
     paintCardTone("activity", items.length ? "ready" : "empty", "");
-    setText(cards.activity.querySelector("[data-ws-value]"), items.length ? "" : "暂无近期活动");
+    setText(cards.activity.querySelector("[data-ws-value]"), items.length ? "" : t('home.noActivity'));
     if (actList) {
       const signature = JSON.stringify(items);
       if (signature !== activitySignature) {

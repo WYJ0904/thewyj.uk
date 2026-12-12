@@ -27,12 +27,24 @@ class AuthenticatorLauncherTest {
         assertNull(launched?.extras)
         assertNull(WebRoutePolicy("https://thewyj.uk").spaRoute(uri))
     }
-    @Test fun missingHandlerReturnsAVisibleManualSetupFallback() {
+    @Test @Config(qualifiers = "zh-rCN")
+    fun missingHandlerReturnsAVisibleManualSetupFallback() {
+        checkManualSetup("复制密钥")
+    }
+    @Test @Config(qualifiers = "en")
+    fun englishManualSetup() {
+        checkManualSetup("copy the key")
+    }
+    @Test @Config(qualifiers = "ja")
+    fun japaneseManualSetup() {
+        checkManualSetup("キーをコピー")
+    }
+    private fun checkManualSetup(instruction: String) {
         val context = object : ContextWrapper(RuntimeEnvironment.getApplication()) {
             override fun startActivity(intent: Intent) { throw ActivityNotFoundException("synthetic missing handler") }
         }
         assertFalse(AuthenticatorLauncher.open(context, uri))
-        assertTrue(ShadowToast.getTextOfLatestToast().contains("复制密钥"))
+        assertTrue(ShadowToast.getTextOfLatestToast().contains(instruction))
     }
     @Test fun unexpectedSchemesParametersAndIssuersNeverLaunch() {
         for (invalid in listOf(uri.replace("otpauth:","https:"), uri.replace("issuer=Aeris","issuer=Other"), uri.replace("period=30","period=60"), uri+"&secret=duplicate", uri+"#fragment", "intent://example", uri.replace("/Aeris:","/Other:"))) {

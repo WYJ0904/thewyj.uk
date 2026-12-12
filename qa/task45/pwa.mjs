@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createServer } from 'node:http';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { extname } from 'node:path';
+import { chromium } from 'playwright';
+import { isAllowedPagesFile } from '../../scripts/stage_pages_deploy.mjs';
+import { ASSET_RELEASE } from '../../js/core/config.js';
+
+const base = '8e5bbe64bcda45d3798d0413b3f90fabf419e252';
+const previous = '20261212-aeris-owner-hotfix';
+assert.notEqual(ASSET_RELEASE,previous);
+const names = execFileSync('git',['ls-tree','-r','--name-only',base,'--','index.html','manifest.webmanifest','js','assets','vendor','*.css','*.js','*.png','*.ico'],{encoding:'utf8'}).trim().split('\n');
+const files = execFileSync('git',['ls-tree','--name-only',base],{encoding:'utf8'}).trim().split('\n');
+const old = new Map();
+const targets=[...new Set([...names,...files])].filter(name=>isAllowedPagesFile(name)&&!name.startsWith('functions/'));
+const source=execFileSync('git',['cat-file','--batch'],{input:targets.map(f=>base+':'+f+'\n').join(''),maxBuffer:64*1024*1024});
+let pos=0;
+for(const name of targets){
+  const start=source.indexOf(10,pos)+1;
+  const size=Number(source.toString('ascii',pos,start).match(/ blob (\d+)\n$/)[1]);
+  old.set(name,source.subarray(start,start+size));
+  pos=start+size+1;
+}
+let mode='old';
+const failed=[];
+const server=createServer(async (req,res)=>{
+  const url=new URL(req.url,'http://localhost');
+  if(url.pathname.startsWith('/api/')){
+    res.writeHead(503,{'Content-Type':'application/json'}).end('{"ok":false,"code":"offline"}');return;
+  }
+  const f=extname(url.pathname)?url.pathname.slice(1):'index.html';
+  if(!isAllowedPagesFile(f)||f.startsWith('functions/'))return res.writeHead(404).end();
+  if(mode==='broken' && f==='js/core/messages.js')return res.writeHead(503).end();
+  const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.webmanifest':'application/manifest+json','.png':'image/png','.svg':'image/svg+xml','.txt':'text/plain'};
+  try{
+    const bytes=mode==='old'?old.get(f):await readFile(f);
+    assert.ok(bytes,f);
+    res.writeHead(200,{'Content-Type':mime[extname(f)]||'application/octet-stream','Cache-Control':'no-store'}).end(bytes);
+  }catch(e){failed.push(e.message);res.writeHead(404).end()}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+const origin='http://127.0.0.1:'+server.address().port;
+let browser;
+try{
+  browser=await chromium.launch({channel:'msedge'});
+  const ctx=await browser.newContext({locale:'zh-CN',viewport:{width:390,height:844}});
+  const p=await ctx.newPage();
+  p.setDefaultTimeout(25000);
+  p.on('pageerror',e=>failed.push(e.message));
+  await p.goto(origin+'/login');
+  const install=async release=>p.evaluate(async value=>{
+    const reg=await navigator.serviceWorker.register('/sw.js?release='+value);
+    const sw=reg.installing||reg.waiting||reg.active;
+    if(!['activated','redundant'].includes(sw.state))await new Promise(resolve=>{
+      sw.addEventListener('statechange',()=>{if(['activated','redundant'].includes(sw.state))resolve()});
+    });
+    return sw.state;
+  },release);
+  assert.equal(await install(previous),'activated');
+  const active=release=>p.waitForFunction(release=>navigator.serviceWorker.controller?.scriptURL.includes(release),release);
+  await active(previous);
+  mode='broken';
+  assert.equal(await install(ASSET_RELEASE),'redundant');
+  await active(previous);
+  mode='new';
+  assert.equal(await install(ASSET_RELEASE),'activated');
+  await active(ASSET_RELEASE);
+  await p.reload();
+  await p.waitForSelector('#navLanguage select');
+  await ctx.setOffline(true);
+  const results=[];
+  for(const code of ['ja','en','zh-CN']){
+    await p.selectOption('#navLanguage select',code);
+    const start=performance.now();
+    await p.reload({waitUntil:'domcontentloaded'});
+    await p.waitForSelector('#loginSubmitBtn');
+    const elapsed=performance.now()-start;
+    const info=await p.evaluate(()=>({
+      language:document.documentElement.lang,
+      button:document.querySelector('#loginSubmitBtn').textContent,
+      css:[...document.styleSheets].filter(s=>s.href).length,
+      worker:navigator.serviceWorker.controller.scriptURL.split('?')[1],
+    }));
+    assert.equal(info.language,code);
+    assert.equal(info.button,({ja:'ログイン',en:'Sign in','zh-CN':'登录'})[code]);
+    assert.ok(info.css>=6);
+    results.push({...info,elapsedMs:elapsed});
+  }
+  assert.deepEqual(failed,[]);
+  await mkdir('.wrangler/task45',{recursive:true});
+  await writeFile('.wrangler/task45/pwa.json',JSON.stringify({base,previous,candidate:ASSET_RELEASE,brokenInstall:'redundant',results},null,2));
+  console.log(results);
+}finally{
+  await browser?.close();
+  server.closeAllConnections();
+  await new Promise(resolve=>server.close(resolve));
+}

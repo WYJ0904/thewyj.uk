@@ -1,8 +1,10 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
+import { formatNumber } from './locale.js?release=20261212-aeris-task45-local';
 import {
   MOTION,
   createScrollProgressController,
   createTabSkeletonSwitcher,
-} from "./motion.js?release=20261212-aeris-owner-hotfix";
+} from "./motion.js?release=20261212-aeris-task45-local";
 
 /** P3 / I03 public window: real local interactions, no authenticated writes or timers. */
 export function publicTextMetrics(value) {
@@ -13,15 +15,15 @@ export function publicBudgetBalance(income,expense) {
   return (minor(income)-minor(expense))/100;
 }
 export function publicLearningResult(answer) {
-  return answer==='phone'?'正确，電話的意思是“电话”。':'再想一下：電話的意思是“电话”。';
+  return answer==='phone'?t('home.correct'):t('home.wrong');
 }
 /** Presentation of the existing membership owner's catalog; no pricing rules. */
 export function publicPlanCatalog(plans) {
   const result={modules:[],permanent:[]};
   for(const plan of Array.isArray(plans)?plans:[]){
     if(plan.purchasable!==true||!Number.isSafeInteger(plan.price_cents)||plan.price_cents<0||!/^\w{3}$/.test(plan.currency||''))continue;
-    let price;try{price=new Intl.NumberFormat('zh-CN',{style:'currency',currency:plan.currency}).format(plan.price_cents/100);}catch{continue;}
-    const term=plan.lifetime===true?'永久':Number(plan.duration_months)===1?'每月':Number(plan.duration_months)>0?`${plan.duration_months} 个月`:'';
+    let price;try{price=formatNumber(plan.price_cents/100,{style:'currency',currency:plan.currency});}catch{continue;}
+    const term=plan.lifetime===true?t('home.lifetime'):Number(plan.duration_months)===1?t('home.monthly'):Number(plan.duration_months)>0?t('home.months',{count:Number(plan.duration_months)}):'';
     const group=plan.lifetime===true||plan.entitlements?.includes('all_features_access')?'permanent':'modules';
     result[group].push({code:plan.code,name:plan.name,price,term,description:plan.description||''});
   }
@@ -33,9 +35,9 @@ export function renderPublicPlanCatalog(doc,plans,error='') {
     const list=doc.getElementById(id);if(!list)continue;
     list.removeAttribute('aria-busy');
     const nodes=catalog[group].map(plan=>{const item=doc.createElement('li');item.dataset.planCode=plan.code;const name=doc.createElement('span');name.textContent=plan.name;const price=doc.createElement('strong');price.textContent=`${plan.price} · ${plan.term}`;item.append(name,price);return item;});
-    if(!nodes.length){const item=doc.createElement('li');item.textContent=error?'目录暂不可用，请在账户页面查看。':'当前没有可购买的对应方案。';nodes.push(item);}list.replaceChildren(...nodes);
+    if(!nodes.length){const item=doc.createElement('li');item.textContent=error?t('home.catalogUnavailable'):t('home.noPlan');nodes.push(item);}list.replaceChildren(...nodes);
   }
-  const status=doc.getElementById('publicPlanStatus');if(status)status.textContent=error?'当前套餐目录读取失败，其他入口仍可使用。':'价格与权益来自当前套餐目录，具体开通规则以账户页面为准。';
+  const status=doc.getElementById('publicPlanStatus');if(status)status.textContent=error?t('home.catalogFailed'):t('home.catalogInfo');
   doc.getElementById('publicPlanRetryBtn')?.classList.toggle('hidden',!error);
 }
 export function initPublicExperience(doc=globalThis.document) {
@@ -131,7 +133,7 @@ export function initPublicExperience(doc=globalThis.document) {
 
   const answers=[...root.querySelectorAll('[data-public-answer]')];
   for(const button of answers)button.addEventListener('click',()=>{for(const answer of answers)answer.setAttribute('aria-pressed',String(answer===button));doc.getElementById('publicLearningResult').textContent=publicLearningResult(button.dataset.publicAnswer);});
-  doc.getElementById('publicLearningReset')?.addEventListener('click',()=>{for(const answer of answers)answer.setAttribute('aria-pressed','false');doc.getElementById('publicLearningResult').textContent='选择一个答案。';});
+  doc.getElementById('publicLearningReset')?.addEventListener('click',()=>{for(const answer of answers)answer.setAttribute('aria-pressed','false');doc.getElementById('publicLearningResult').textContent=t('home.answer');});
 
   const input=doc.getElementById('publicTextInput');
   const jsonStatus=doc.getElementById('publicJsonQuickStatus');
@@ -145,7 +147,7 @@ export function initPublicExperience(doc=globalThis.document) {
     if(!input)return;
     const raw=input.value.trim();
     if(!raw){
-      if(jsonStatus)jsonStatus.textContent='请先输入 JSON 或任意文本。';
+      if(jsonStatus)jsonStatus.textContent=t('home.checkJson');
       input.focus();
       return;
     }
@@ -153,18 +155,23 @@ export function initPublicExperience(doc=globalThis.document) {
       const formatted=JSON.stringify(JSON.parse(raw),null,2);
       input.value=formatted;
       textChanged();
-      if(jsonStatus)jsonStatus.textContent='JSON 格式合法，已格式化。';
+      if(jsonStatus)jsonStatus.textContent=t('home.validJson');
     }catch(error){
-      if(jsonStatus)jsonStatus.textContent=`JSON 解析失败：${error.message}`;
+      if(jsonStatus)jsonStatus.textContent=t('home.invalidJson',{reason:error.message});
     }
   });
   doc.getElementById('publicTextClear')?.addEventListener('click',()=>{input.value='';textChanged();if(jsonStatus)jsonStatus.textContent='';input.focus();});
 
-  const income=doc.getElementById('publicBudgetIncome'),expense=doc.getElementById('publicBudgetExpense');const budgetChanged=()=>{doc.getElementById('publicBudgetBalance').textContent=new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'}).format(publicBudgetBalance(income.value,expense.value));};
+  const income=doc.getElementById('publicBudgetIncome'),expense=doc.getElementById('publicBudgetExpense');const budgetChanged=()=>{doc.getElementById('publicBudgetBalance').textContent=formatNumber(publicBudgetBalance(income.value,expense.value),{style:'currency',currency:'CNY'});};
   income?.addEventListener('input',budgetChanged);expense?.addEventListener('input',budgetChanged);
   const files=doc.getElementById('publicFilesInput');doc.getElementById('publicFilesChoose')?.addEventListener('click',()=>files.click());
-  files?.addEventListener('change',()=>{const preview=doc.getElementById('publicFilesPreview');const list=[...files.files].slice(0,3);const nodes=list.map(file=>{const item=doc.createElement('li');item.textContent=`${file.name} · ${new Intl.NumberFormat('zh-CN',{maximumFractionDigits:1}).format(file.size/1024)} KB`;return item;});if(!nodes.length){const item=doc.createElement('li');item.textContent='尚未选择文件。';nodes.push(item);}if(files.files.length>3){const item=doc.createElement('li');item.textContent=`另有 ${files.files.length-3} 个文件`;nodes.push(item);}preview.replaceChildren(...nodes);});
+  files?.addEventListener('change',()=>{const preview=doc.getElementById('publicFilesPreview');const list=[...files.files].slice(0,3);const nodes=list.map(file=>{const item=doc.createElement('li');item.textContent=`${file.name} · ${formatNumber(file.size/1024,{maximumFractionDigits:1})} KB`;return item;});if(!nodes.length){const item=doc.createElement('li');item.textContent=t('home.noFiles');nodes.push(item);}if(files.files.length>3){const item=doc.createElement('li');item.textContent=`另有 ${files.files.length-3} 个文件`;nodes.push(item);}preview.replaceChildren(...nodes);});
 
+  doc.addEventListener?.('aeris-language-change',()=>{
+    const answer=answers.find(button=>button.getAttribute('aria-pressed')==='true');
+    if(answer)doc.getElementById('publicLearningResult').textContent=publicLearningResult(answer.dataset.publicAnswer);
+    if(income && expense)budgetChanged();
+  });
   if(tabs[0])select(tabs[0],{immediate:true});
 
   const plansSection = doc.getElementById('publicPlansSection');
@@ -174,7 +181,7 @@ export function initPublicExperience(doc=globalThis.document) {
       const next = plansSection.dataset.plansExpanded !== 'true';
       plansSection.dataset.plansExpanded = String(next);
       togglePlansBtn.setAttribute('aria-expanded', String(next));
-      togglePlansBtn.textContent = next ? '收起部分套餐' : '查看所有套餐';
+      togglePlansBtn.textContent = next ? '收起部分套餐' : t('home.allPlans');
     });
   }
 

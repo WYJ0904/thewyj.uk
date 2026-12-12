@@ -1,5 +1,6 @@
 package uk.thewyj.app.core.web
 
+import uk.thewyj.app.R
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -24,13 +25,13 @@ object ExternalBrowser {
         val target = when {
             chosen != null -> intents.first { it.`package` == chosen }
             intents.size == 1 -> intents.single()
-            intents.isNotEmpty() -> Intent.createChooser(intents.first(), "选择浏览器")
+            intents.isNotEmpty() -> Intent.createChooser(intents.first(), context.getString(R.string.browser_select))
                 .putExtra(Intent.EXTRA_INITIAL_INTENTS, intents.drop(1).toTypedArray())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             else -> null
         }
         if (target == null || runCatching { context.startActivity(target) }.isFailure) {
-            Toast.makeText(context, "没有可用浏览器，请安装或启用浏览器", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.no_browser), Toast.LENGTH_LONG).show()
         }
     }
 }

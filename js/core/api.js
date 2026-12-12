@@ -1,11 +1,24 @@
+import { displayLanguage, translate } from './locale.js?release=20261212-aeris-task45-local';
+import { messages } from './messages.js?release=20261212-aeris-task45-local';
 import {
   API_GET_TIMEOUT_MS,
   API_TIMEOUT_MS,
   BACKEND_NETWORK_MESSAGE,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
-} from "./config.js?release=20261212-aeris-owner-hotfix";
-import { accountSessionHeaders } from "./session.js?release=20261212-aeris-owner-hotfix";
+} from "./config.js?release=20261212-aeris-task45-local";
+import { accountSessionHeaders } from "./session.js?release=20261212-aeris-task45-local";
+
+export function userErrorKey(code, path) {
+  if (code === 'invalid_credentials' && path !== '/api/login') return 'error.verification';
+  const id = 'error.' + code;
+  return Object.hasOwn(messages, id) ? id : null;
+}
+
+function responseMessage(data, path) {
+  const key = userErrorKey(data.code, path);
+  return key && displayLanguage() !== 'zh-CN' ? translate(messages, key) : data.error;
+}
 
 export const CANONICAL_SESSION_ERROR_CODES = new Set([
   "authentication_required",
@@ -170,7 +183,7 @@ export function createApiClient({
       }
       if (authenticated && isCanonicalSessionFailure(data)) {
         handleSessionExpired({ replace: true, code: data.code });
-        const error = new Error(data.error || "登录已失效，请重新登录");
+        const error = new Error(responseMessage(data, path) || "登录已失效，请重新登录");
         error.code = data.code;
         error.status = response.status;
         throw error;
@@ -182,7 +195,7 @@ export function createApiClient({
       }
       const message = GET_RETRYABLE_STATUS.has(response.status)
         ? backendErrorMessage({ status: response.status })
-        : data.error || `请求失败（HTTP ${response.status}）`;
+        : responseMessage(data, path) || `请求失败（HTTP ${response.status}）`;
       const error = new Error(message);
       error.code = data.code || "request_failed";
       error.status = response.status;
@@ -223,12 +236,12 @@ export function createApiClient({
     if (!response.ok) {
       if (isCanonicalSessionFailure(data)) {
         handleSessionExpired({ code: data.code });
-        const error = new Error(data.error || "登录已失效，请重新登录");
+        const error = new Error(responseMessage(data, path) || "登录已失效，请重新登录");
         error.code = data.code;
         error.status = response.status;
         throw error;
       }
-      const error = new Error(data.error || "请求失败");
+      const error = new Error(responseMessage(data, path) || "请求失败");
       error.code = data.code || "request_failed";
       error.status = response.status;
       if (typeof data.retryable === "boolean") error.retryable = data.retryable;
@@ -270,7 +283,7 @@ export function createApiClient({
           return;
         }
         if (isCanonicalSessionFailure(data)) handleSessionExpired({ code: data.code });
-        const error = new Error(data.error || "请求失败");
+        const error = new Error(responseMessage(data, path) || "请求失败");
         error.code = data.code || "request_failed";
         error.status = xhr.status;
         if (error.code === "membership_required") handleMembershipRequired();
@@ -340,7 +353,7 @@ export function createApiClient({
           return;
         }
         if (isCanonicalSessionFailure(data)) handleSessionExpired({ code: data.code });
-        const error = new Error(data.error || "上传失败");
+        const error = new Error(responseMessage(data, path) || "上传失败");
         error.code = data.code || "request_failed";
         error.status = xhr.status;
         if (error.code === "membership_required") handleMembershipRequired();
@@ -390,7 +403,7 @@ export function createApiClient({
     const data = await response.json().catch(() => ({}));
     if (response.ok || response.status < 500) markBackendReachable(data);
     if (!response.ok) {
-      const error = new Error(data.error || "请求失败");
+      const error = new Error(responseMessage(data, path) || "请求失败");
       error.code = data.code || "request_failed";
       error.status = response.status;
       throw error;
