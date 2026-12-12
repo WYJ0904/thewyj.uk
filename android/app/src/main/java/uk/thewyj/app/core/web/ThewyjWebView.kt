@@ -122,7 +122,8 @@ fun ThewyjWebView(
     val pendingFileSelection = remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     // Speech runs fully off the navigation callback: handle() only enqueues and
     // reports failures through the same notice channel as page errors.
-    val speechBridge = remember { AndroidSpeechBridge(context) { message -> errorCallback.value(message) } }
+    val speechResources = rememberUpdatedState(resources)
+    val speechBridge = remember { AndroidSpeechBridge(context, { speechResources.value }) { message -> errorCallback.value(message) } }
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val callback = pendingFileSelection.value
         pendingFileSelection.value = null

@@ -1,4 +1,5 @@
-import { translate, formatDateTime } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { responseMessage } from '../core/api.js?release=20261212-aeris-task45-local';
 import { t as commonText } from '../core/i18n.js?release=20261212-aeris-task45-local';
 export const transferUICopy = {
   'paused': ["已暂停","Paused","一時停止中"],
@@ -146,6 +147,22 @@ export const transferUICopy = {
   'grants': ["已授权 {count} / {max} 次","Authorized: {count} / {max}","許可済み {count} / {max}回"],
   'requestError': ["请求失败（HTTP {status}）","Request failed (HTTP {status})","リクエスト失敗（HTTP {status}）"],
   'reselect': ["当前本机队列中有 {count} 个文件保留了已确认分片，回到「发送文件」重新选择同名原文件即可断点续传。","Files with saved parts on this device: {count}. In Send files, choose the original files with the same names to resume.","確認済みの分割データが端末内に{count}件あります。「ファイルを送信」で同名の元ファイルを選択すると再開できます。"],
+  'rejected': ["未加入传输队列的文件数：{count}。请先调整或清理后重试。","Files not added to the queue: {count}. Adjust your selection or free up space and try again.","転送キューに追加できなかったファイルは{count}件です。選択内容または空き容量を確認して、もう一度お試しください。"],
+  'moreRejected': ["其余 {count} 个文件同样超出当前限制","Additional files over the limit: {count}","ほか{count}件のファイルも制限を超えています"],
+  'batchCount': ["已达单批数量上限（最多 {count} 个文件）","File limit reached (up to {count} per batch)","1回の転送上限（{count}件）に達しました"],
+  'batchSize': ["超出单批总体积上限（{size}）","Batch size exceeds {size}","合計サイズが1回の転送上限（{size}）を超えています"],
+  'quotaLeft': ["超出当前可用存储配额（可用 {size}）","Not enough storage ({size} available)","保存容量が足りません（空き容量：{size}）"],
+  'rejectReason': ["未加入队列的文件数：{count}。{reason}","Files not queued: {count}. {reason}","キューに追加できなかったファイルは{count}件です。{reason}"],
+  'secure': ["安全下载","Secure download","安全にダウンロード"],
+  'revoking': ["撤销中…","Revoking…","取り消し中…"],
+  'listFailed': ["分享列表加载失败：{reason}","Couldn’t load shares: {reason}","共有一覧を読み込めませんでした：{reason}"],
+  'reservedSize': ["预留 {size}","{size} reserved","予約済み {size}"],
+  'uploadedSize': ["已上传 {size}","{size} uploaded","アップロード済み {size}"],
+  'createdAt': ["{time} 创建","Created {time}","作成日時：{time}"],
+  'currentQueue': ["当前队列","Current queue","現在のキュー"],
+  'sessionsFailed': ["未完成上传暂时无法读取：{reason}","Can’t load unfinished uploads: {reason}","未完了のアップロードを読み込めません：{reason}"],
+  'quotaFailed': ["配额刷新失败，保留上次结果：{reason}","Showing the last quota because the refresh failed: {reason}","容量を更新できないため、前回の値を表示しています：{reason}"],
+  'downloadingSize': ["正在下载 {received} / {size}","Downloading {received} / {size}","ダウンロード中 {received} / {size}"],
 };
 const ui = (id, params) => id.startsWith('transferUI.')
   ? translate(transferUICopy, id.slice(11), params) : commonText(id,params);
@@ -613,7 +630,7 @@ export function createTransferController({
   const putWaiters = [];
   const updates = createTransferUpdateScheduler({
     generation: () => ownerGeneration,
-    updateProgress: patchQueueProgress,
+    updateProgress: () => patchQueueProgress(),
     persist: writeQueue,
   });
 
@@ -733,7 +750,7 @@ export function createTransferController({
     const contentType = response.headers.get("Content-Type") || "";
     const payload = contentType.startsWith("application/json") ? await response.json().catch(() => ({})) : null;
     if (!response.ok) {
-      const error = new Error(payload?.error || ui('transferUI.requestError',{status:response.status}));
+      const error = new Error(responseMessage(payload,path) || ui('transferUI.requestError',{status:response.status}));
       error.code = payload?.code || "request_failed";
       error.status = response.status;
       throw error;
@@ -1088,24 +1105,24 @@ export function createTransferController({
     summary.textContent = parts.join(" · ");
   }
 
-  function renderQueue() {
-    renderConfigSummary();
+  function renderQueue(labelsOnly = false) {
+    renderConfigSummary(labelsOnly);
     const dropZone = element("transferDropZone");
     if (dropZone) dropZone.dataset.hasFiles = queue.length > 0 ? "true" : "false";
     const privacy = element('transferPrivate');
-    if (privacy) {
+    if (privacy && !labelsOnly) {
       privacy.disabled = !authenticated() || Boolean(activeSession?.id);
       if (activeSession?.accessScope) privacy.checked = activeSession.accessScope === 'private';
       setText('transferCompleteBtn',privacy.checked ? ui('transferUI.save') : ui('transfer.create'));
     }
-    updates.cancelProgress();
+    if (!labelsOnly) updates.cancelProgress();
     const list = element("transferQueue");
     if (!list) return;
     reconcileKeyedRows(list, queue, {
       key: item => item.id,
       // Numeric progress is patched by the existing rAF scheduler. A status
       // change in one file must not replace other uploading files or controls.
-      signature: item => JSON.stringify([item.name, item.relativePath, item.size, item.status,
+      signature: item => JSON.stringify([displayLanguage(), item.name, item.relativePath, item.size, item.status,
         item.error, item.needsFile, transferItemAction(item)]),
       empty: `<div class="transfer-empty">${escapeHtml(ui('transferUI.noFiles'))}</div>`,
       render: (item) => {
@@ -1129,7 +1146,7 @@ export function createTransferController({
               <span class="transfer-item-state" data-status="${escapeHtml(stateKey)}">${escapeHtml(transferItemStatusLabel(item))}</span>
               <span class="transfer-item-percent tabular-nums">${percent}%</span>
             </div>
-            <small>${escapeHtml(item.relativePath)} · ${formatBytes(liveBytes)} / ${formatBytes(item.size)}${item.speed ? ` · ${formatBytes(item.speed)}/s` : ""}${item.eta ? ` · 剩余 ${Math.ceil(item.eta)}s` : ""}${item.needsFile ? " " + escapeHtml(ui("transferUI.sameFile")) : ""}${phase}</small>
+            <small>${escapeHtml(item.relativePath)} · ${formatBytes(liveBytes)} / ${formatBytes(item.size)}${item.speed ? ` · ${formatBytes(item.speed)}/s` : ""}${item.eta ? ui('transferUI.remaining',{time:ui('share.seconds',{count:Math.ceil(item.eta)})}) : ""}${item.needsFile ? " " + escapeHtml(ui("transferUI.sameFile")) : ""}${phase}</small>
             <progress max="100" value="${percent}" aria-label="${escapeHtml(ui('transferUI.fileProgress',{name:item.name}))}"></progress>
           </div>
           <div class="transfer-item-actions">
@@ -1147,12 +1164,12 @@ export function createTransferController({
       });
     });
     const complete = queue.length > 0 && queue.every((item) => item.status === "done");
-    element("transferCompleteBtn").disabled = !complete;
-    patchQueueProgress();
+    if (!labelsOnly) element("transferCompleteBtn").disabled = !complete;
+    patchQueueProgress(labelsOnly);
     updateTabCounts();
   }
 
-  function patchQueueProgress() {
+  function patchQueueProgress(labelsOnly = false) {
     for (const item of queue) {
       if (item.status !== "uploading") continue;
       const nodes = progressNodes.get(item.id);
@@ -1161,12 +1178,12 @@ export function createTransferController({
       const percent = itemDisplayPercent(item);
       const text = `${item.relativePath} · ${formatBytes(liveBytes)} / ${formatBytes(item.size)}`
         + (item.speed ? ` · ${formatBytes(item.speed)}/s` : "")
-        + (item.eta ? ` · 剩余 ${Math.ceil(item.eta)}s` : "");
+        + (item.eta ? ui('transferUI.remaining',{time:ui('share.seconds',{count:Math.ceil(item.eta)})}) : "");
       if (nodes.detail && nodes.detail.textContent !== text) nodes.detail.textContent = text;
       if (nodes.progress && Number(nodes.progress.value) !== percent) nodes.progress.value = percent;
       if (nodes.percent && nodes.percent.textContent !== `${percent}%`) nodes.percent.textContent = `${percent}%`;
     }
-    renderQuota();
+    renderQuota(labelsOnly);
     updateOverallProgress();
   }
 
@@ -1186,10 +1203,10 @@ export function createTransferController({
       list.innerHTML = "";
       return;
     }
-    setText("transferValidationTitle", `${rejections.length} 个文件未加入传输队列（请先调整或清理后重试）`);
+    setText("transferValidationTitle", ui("transferUI.rejected",{count:rejections.length}));
     list.innerHTML = rejections.slice(0, 12).map((entry) => (
       `<li><strong>${escapeHtml(entry.name)}</strong>：${escapeHtml(entry.reason)}</li>`
-    )).join("") + (rejections.length > 12 ? `<li>其余 ${rejections.length - 12} 个文件同样超出当前限制</li>` : "");
+    )).join("") + (rejections.length > 12 ? `<li>${escapeHtml(ui('transferUI.moreRejected',{count:rejections.length-12}))}</li>` : "");
     banner.classList.remove("hidden");
   }
 
@@ -1225,15 +1242,15 @@ export function createTransferController({
         continue;
       }
       if (projectedCount + 1 > maxFiles) {
-        rejections.push({ name: relPath, reason: `已达单批数量上限（最多 ${maxFiles} 个文件）` });
+        rejections.push({ name: relPath, reason: ui('transferUI.batchCount',{count:maxFiles}) });
         continue;
       }
       if (projectedBytes + file.size > maxBatchBytes) {
-        rejections.push({ name: relPath, reason: `超出单批总体积上限（${formatBytes(maxBatchBytes)}）` });
+        rejections.push({ name: relPath, reason: ui('transferUI.batchSize',{size:formatBytes(maxBatchBytes)}) });
         continue;
       }
       if (quotaRemaining > 0 && projectedBytes + file.size > quotaRemaining) {
-        rejections.push({ name: relPath, reason: `超出当前可用存储配额（可用 ${formatBytes(quotaRemaining)}）` });
+        rejections.push({ name: relPath, reason: ui('transferUI.quotaLeft',{size:formatBytes(quotaRemaining)}) });
         continue;
       }
       projectedCount += 1;
@@ -1260,7 +1277,7 @@ export function createTransferController({
     if (accepted.length) queue.push(...accepted);
     showValidationErrors(rejections);
     if (rejections.length) {
-      setMessage(`${rejections.length} 个文件未加入队列：${rejections[0].reason}`, "warning");
+      setMessage(ui('transferUI.rejectReason',{count:rejections.length,reason:rejections[0].reason}), 'warning');
     } else if (reattached || accepted.length) {
       setMessage("");
     }
@@ -1910,23 +1927,7 @@ export function createTransferController({
     });
   }
 
-  function renderShare(share) {
-    currentShare = share;
-    clearRecipientError();
-    clearPreview();
-    clearInterval(expiryTimer);
-    if (recipientShareId() !== null) {
-      const update = () => {
-        const seconds = Math.ceil((Date.parse(share.expires_at)-Date.now())/1000);
-        if (seconds <= 0) return renderRecipientError({status:410});
-        setText("transferRecipientSubtext", (share.password_required ? ui('transferUI.verified') : ui('transferUI.authorized')) +
-          ui('transferUI.remaining',{time:seconds >= 60 ? ui('share.minutes',{count:Math.ceil(seconds/60)}) : ui('share.seconds',{count:seconds})}));
-      };
-      expiryTimer = setInterval(update,1000);
-      update();
-      if (!currentShare) return;
-    }
-    element("transferShareCard")?.classList.remove("hidden");
+  function renderShareLabels(share) {
     const privateFile = share.access_scope === 'private';
     const scopeBadge = element("transferShareScopeBadge");
     if (scopeBadge) {
@@ -1952,7 +1953,28 @@ export function createTransferController({
       if (share.password_required) chips.push(ui('transferUI.protected'));
       metaChips.innerHTML = chips.map((c) => `<span class="tf-meta-chip">${escapeHtml(c)}</span>`).join("");
     }
+    if (recipientShareId() !== null && share.files.some(canPreview)) setText('transferShareAccessHint', ui('transferUI.previewHint'));
+  }
 
+  function renderShare(share) {
+    currentShare = share;
+    clearRecipientError();
+    clearPreview();
+    clearInterval(expiryTimer);
+    if (recipientShareId() !== null) {
+      const update = () => {
+        const seconds = Math.ceil((Date.parse(share.expires_at)-Date.now())/1000);
+        if (seconds <= 0) return renderRecipientError({status:410});
+        setText("transferRecipientSubtext", (share.password_required ? ui('transferUI.verified') : ui('transferUI.authorized')) +
+          ui('transferUI.remaining',{time:seconds >= 60 ? ui('share.minutes',{count:Math.ceil(seconds/60)}) : ui('share.seconds',{count:seconds})}));
+      };
+      expiryTimer = setInterval(update,1000);
+      update();
+      if (!currentShare) return;
+    }
+    element("transferShareCard")?.classList.remove("hidden");
+    renderShareLabels(share);
+    const privateFile = share.access_scope === 'private';
     element('transferSharePublicBox')?.classList.toggle('hidden', privateFile);
     element('transferShareLink')?.parentElement?.classList.toggle('hidden', privateFile);
     element('transferQr')?.classList.toggle('hidden', privateFile);
@@ -1965,7 +1987,7 @@ export function createTransferController({
         <div class="tf-item-icon" aria-hidden="true">${fileTypeIconSvg(file.file_name)}</div>
         <div class="tf-share-file-copy">
           <strong title="${escapeHtml(file.relative_path || file.file_name)}">${escapeHtml(file.file_name)}</strong>
-          <small>${escapeHtml(file.relative_path === file.file_name ? file.mime_type : file.relative_path)} · ${formatBytes(file.size_bytes)} · ${file.integrity_status === 'full_sha256_verified' ? ui('transferUI.hash') : file.integrity_status === 'parts_verified' ? ui('transferUI.parts') : ui('transferUI.old')} · 安全下载</small>
+          <small>${escapeHtml(file.relative_path === file.file_name ? file.mime_type : file.relative_path)} · ${formatBytes(file.size_bytes)} · ${file.integrity_status === 'full_sha256_verified' ? ui('transferUI.hash') : file.integrity_status === 'parts_verified' ? ui('transferUI.parts') : ui('transferUI.old')} · <span data-secure-download>${escapeHtml(ui('transferUI.secure'))}</span></small>
         </div>
       </div>
       ${recipientShareId() !== null && canPreview(file) ? `<button type="button" class="button-secondary" data-transfer-preview="${escapeHtml(share.id)}|${escapeHtml(file.file_id)}">${escapeHtml(ui('transferUI.preview'))}</button>` : ""}
@@ -1973,7 +1995,6 @@ export function createTransferController({
     </div>`).join("");
     updateCurrentShareActions();
     if (recipientShareId() === null) void loadMyShares();
-    else if (share.files.some(canPreview)) setText("transferShareAccessHint", ui('transferUI.previewHint'));
   }
 
   async function downloadShareFile(shareId, fileId, passwordRequired = false, preview = false) {
@@ -2102,7 +2123,7 @@ export function createTransferController({
     }
     reconcileKeyedRows(list, filtered, {
       key: share => share.id,
-      signature: share => JSON.stringify(share),
+      signature: share => displayLanguage() + JSON.stringify(share),
       render: share => {
         const isPrivate = share.access_scope === "private";
         const tags = [
@@ -2110,21 +2131,21 @@ export function createTransferController({
           share.password_required ? `<span class="tf-meta-chip">${escapeHtml(ui('transfer.protected'))}</span>` : "",
           share.one_time ? `<span class="tf-meta-chip">${escapeHtml(ui('transfer.single'))}</span>` : "",
         ].filter(Boolean).join("");
-        const fileSummary = (share.files || []).map((file) => file.file_name).join("、") || ui('transferUI.noName');
+        const fileSummary = (share.files || []).map((file) => file.file_name).join(displayLanguage()==='en'?', ':'、') || ui('transferUI.noName');
         const dlCount = Number(share.download_count || 0);
         const dlSummary = share.one_time
-          ? `限 1 次（已下载 ${Math.min(1, dlCount)}/1）`
-          : `下载 ${dlCount}/${share.max_downloads}`;
+          ? ui('transferUI.singleUse',{count:Math.min(1,dlCount)})
+          : ui('transferUI.downloadCount',{count:dlCount,max:Number(share.max_downloads)});
         return `<article class="transfer-share-row">
         <div class="tf-share-row-info">
-          <div class="tf-share-row-head">${tags}<strong>${isPrivate ? '私有附件 · ' : ''}${escapeHtml(share.file_count)} 个文件 · ${formatBytes(share.total_bytes)}</strong></div>
+          <div class="tf-share-row-head">${tags}<strong>${isPrivate ? ui('transferUI.private') + ' · ' : ''}${escapeHtml(ui('home.filesCount',{count:Number(share.file_count)}))} · ${formatBytes(share.total_bytes)}</strong></div>
           <small>${escapeHtml(fileSummary)}</small>
-          <small>${new Date(share.expires_at).toLocaleString("zh-CN")} 到期 · ${escapeHtml(dlSummary)}</small>
+          <small>${escapeHtml(ui('transferUI.expires',{time:expiryTime(share.expires_at)}))} · ${escapeHtml(dlSummary)}</small>
         </div>
         <div class="transfer-share-actions">
           ${!isPrivate ? `<button class="button-ghost" type="button" data-transfer-copy-share="${escapeHtml(share.id)}">${escapeHtml(ui('transfer.copy'))}</button>` : ""}
           <button class="button-secondary" type="button" data-transfer-open="${escapeHtml(share.id)}">${escapeHtml(ui('transferUI.view'))}</button>
-          <button class="button-ghost danger-text" type="button" title="${escapeHtml(ui('transferUI.revocation'))}" data-transfer-revoke="${escapeHtml(share.id)}"><span data-pending-label="撤销中…">${escapeHtml(ui('ledger.undo'))}</span></button>
+          <button class="button-ghost danger-text" type="button" title="${escapeHtml(ui('transferUI.revocation'))}" data-transfer-revoke="${escapeHtml(share.id)}"><span data-pending-label="${escapeHtml(ui('transferUI.revoking'))}">${escapeHtml(ui('transfer.revoke'))}</span></button>
         </div>
       </article>`;
       },
@@ -2148,7 +2169,7 @@ export function createTransferController({
       renderFilteredShares();
     } catch (error) {
       if (generation !== sharesListGeneration || owner !== ownerGeneration) return;
-      list.innerHTML = `<div class="transfer-empty">分享列表加载失败：${escapeHtml(error.message || ui('transferUI.later'))}</div>`;
+      list.innerHTML = `<div class="transfer-empty">${escapeHtml(ui('transferUI.listFailed',{reason:error.message || ui('transferUI.later')}))}</div>`;
     }
   }
 
@@ -2342,8 +2363,8 @@ export function createTransferController({
           : `<span class="status-badge" data-tone="warning">${escapeHtml(ui('transferUI.reserved'))}</span>`;
       return `<article class="transfer-share-row">
       <div class="tf-share-row-info">
-        <div class="tf-share-row-head">${statusBadge}<strong>${Number(session.file_count)} 个文件 · 预留 ${formatBytes(session.total_bytes)}</strong></div>
-        <small>已上传 ${formatBytes(session.uploaded_bytes)} · ${escapeHtml(new Date(session.created_at).toLocaleString("zh-CN"))} 创建 · ${escapeHtml(new Date(session.expires_at).toLocaleString("zh-CN"))} 到期${isCurrent ? " · 当前队列" : ""}</small>
+        <div class="tf-share-row-head">${statusBadge}<strong>${escapeHtml(ui('home.filesCount',{count:Number(session.file_count)}))} · ${escapeHtml(ui('transferUI.reservedSize',{size:formatBytes(session.total_bytes)}))}</strong></div>
+        <small>${escapeHtml(ui('transferUI.uploadedSize',{size:formatBytes(session.uploaded_bytes)}))} · ${escapeHtml(ui('transferUI.createdAt',{time:expiryTime(session.created_at)}))} · ${escapeHtml(ui('transferUI.expires',{time:expiryTime(session.expires_at)}))}${isCurrent ? ' · ' + ui('transferUI.currentQueue') : ''}</small>
       </div>
       <div class="transfer-share-actions"><button class="button-ghost danger-text" type="button"
         data-transfer-release-session="${escapeHtml(session.id)}">${escapeHtml(ui('transferUI.release'))}</button></div>
@@ -2362,7 +2383,7 @@ export function createTransferController({
     } catch (error) {
       if(operationOwner!==currentOwner())return;
       const list = element("transferUnfinishedSessions");
-      if (list) list.innerHTML = `<div class="transfer-empty">未完成上传暂时无法读取：${escapeHtml(error.message || ui('transferUI.later'))}</div>`;
+      if (list) list.innerHTML = `<div class="transfer-empty">${escapeHtml(ui('transferUI.sessionsFailed',{reason:error.message || ui('transferUI.later')}))}</div>`;
     }
   }
 
@@ -2664,7 +2685,7 @@ export function createTransferController({
       renderQuota();
     } catch (error) {
       if (generation !== quotaGeneration || owner !== ownerGeneration) return;
-      setMessage(`配额刷新失败，保留上次结果：${error.message || ui('transferUI.later')}`, "error");
+      setMessage(ui('transferUI.quotaFailed',{reason:error.message || ui('transferUI.later')}), 'error');
     }
   }
 
@@ -2672,8 +2693,19 @@ export function createTransferController({
     if (initialized) return;
     initialized = true;
     document.addEventListener('aeris-language-change', () => {
-      if (element('transferPage')?.classList.contains('hidden') || recipientShareId()) return;
-      renderQuota(true);
+      if (!visible || element('transferPage')?.classList.contains('hidden')) return;
+      if (currentShare) {
+        renderShareLabels(currentShare);
+        const files = element('transferShareFiles');
+        for (const [selector,id] of [['[data-secure-download]','transferUI.secure'], ['[data-transfer-preview]','transferUI.preview'], ['[data-transfer-download]','transferUI.download']]) {
+          files?.querySelectorAll(selector).forEach(node => { node.textContent = ui(id); });
+        }
+      }
+      if (recipientShareId() !== null) return;
+      if (queue.length) renderQueue(true);
+      else renderQuota(true);
+      if (loadedShares.length) renderFilteredShares();
+      if (serverSessions.length) renderUnfinishedSessions();
     });
     document.addEventListener("thewyj:webview-active", (event) => {
       if (event.detail?.active && visible) {
@@ -2746,7 +2778,7 @@ export function createTransferController({
         closePasswordModal(null);
       }
     }, true);
-    element('transferPrivate')?.addEventListener('change',renderQueue);
+    element('transferPrivate')?.addEventListener('change', () => renderQueue());
     for (const id of ["transferExpiry", "transferPassword", "transferMaxDownloads", "transferOneTime"]) {
       element(id)?.addEventListener("input", renderConfigSummary);
       element(id)?.addEventListener("change", renderConfigSummary);
@@ -2768,7 +2800,7 @@ export function createTransferController({
     window.addEventListener("thewyj:transfer-download", (event) => {
       const detail = event.detail || {};
       if (detail.state === "progress") {
-        setMessage(`正在下载 ${formatBytes(detail.bytes)} / ${formatBytes(detail.total)}`, "info");
+        setMessage(ui('transferUI.downloadingSize',{received:formatBytes(detail.bytes),size:formatBytes(detail.total)}), 'info');
       } else if (detail.state === "completed") {
         setMessage(detail.message || ui('transferUI.complete'), "success");
       } else if (detail.state === "failed") {

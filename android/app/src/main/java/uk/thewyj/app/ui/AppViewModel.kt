@@ -212,11 +212,11 @@ class AppViewModel : ViewModel() {
         viewModelScope.launch { repository.logout() }
     }
 
-    fun refreshSession() {
+    fun refreshSession(restoredMessage: String) {
         if (refreshJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
             if (repository.refresh(forceWebReload = true) == RefreshWorkResult.SUCCESS) {
-                mutableNotice.value = "连接已恢复"
+                mutableNotice.value = restoredMessage
             }
         }
     }
@@ -310,7 +310,7 @@ class AppViewModel : ViewModel() {
                     mutableUpdateState.value = progress
                 }
                 if (!completed) {
-                    mutableUpdateState.value = UpdateFlow.downloadFailed("安装包下载失败，请检查网络后重试。")
+                    mutableUpdateState.value = UpdateFlow.downloadFailed("")
                     return@launch
                 }
                 mutableUpdateState.value = UpdateUiState.Verifying(config.latestVersionName)

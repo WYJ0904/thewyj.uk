@@ -1,5 +1,6 @@
 package uk.thewyj.app.core.session
 
+import uk.thewyj.app.R
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -71,7 +72,7 @@ class SessionRepository(
             now = now(),
         )) {
             StartupAction.SIGNED_OUT -> mutableState.value = SessionState.SignedOut()
-            StartupAction.REAUTHENTICATE -> terminate("登录有效期已结束，请重新登录")
+            StartupAction.REAUTHENTICATE -> terminate("登录有效期已结束，请重新登录", R.string.session_login_expired)
             StartupAction.REFRESH_ACCESS -> refreshLocked(credentials!!)
             StartupAction.VERIFY_ACCESS -> verifyLocked(credentials!!)
         }
@@ -92,7 +93,7 @@ class SessionRepository(
                 is ApiCall.Success -> activate(login.value)
                 is ApiCall.Failure -> acceptAuthenticationFailure(login)
             }
-            is ApiCall.Failure -> mutableState.value = SessionState.SignedOut(result.message)
+            is ApiCall.Failure -> mutableState.value = SessionState.SignedOut(result.message, sessionMessageResource(result.code))
         }
     } }
 
@@ -102,7 +103,7 @@ class SessionRepository(
             store.clearActive()
             webSession.clearAccountData()
             mutableState.value = SessionState.VerificationRequired(challenge)
-        } else mutableState.value = SessionState.SignedOut(result.message)
+        } else mutableState.value = SessionState.SignedOut(result.message, sessionMessageResource(result.code))
     }
 
     suspend fun verifyAuthentication(code: String) = guarded(Unit) { mutex.withLock {
@@ -111,7 +112,7 @@ class SessionRepository(
         when (val result = api.verifyLogin(current.challenge.token, code.trim(), deviceIdentity.getOrCreate())) {
             is ApiCall.Success -> activate(result.value)
             is ApiCall.Failure -> if (result.authenticationChallenge != null) acceptAuthenticationFailure(result)
-                else mutableState.value = current.copy(message = result.message)
+                else mutableState.value = current.copy(message = result.message, messageRes = sessionMessageResource(result.code, verifying = true))
         }
     } }
 
@@ -119,12 +120,12 @@ class SessionRepository(
         val current = mutableState.value as? SessionState.VerificationRequired ?: return@withLock
         if (!current.challenge.passwordChangeRequired) return@withLock
         when (val result = api.completeTemporaryPassword(current.challenge.token, secret, confirmation)) {
-            is ApiCall.Success -> terminate("密码已修改，请使用新密码重新登录")
-            is ApiCall.Failure -> mutableState.value = current.copy(message = result.message)
+            is ApiCall.Success -> terminate("密码已修改，请使用新密码重新登录", R.string.session_password_updated)
+            is ApiCall.Failure -> mutableState.value = current.copy(message = result.message, messageRes = sessionMessageResource(result.code, verifying = true))
         }
     } }
 
-    fun cancelAuthentication() { mutableState.value = SessionState.SignedOut("请重新登录") }
+    fun cancelAuthentication() { mutableState.value = SessionState.SignedOut("请重新登录", R.string.session_login_again) }
 
     suspend fun refresh(forceWebReload: Boolean = false): RefreshWorkResult = guarded(RefreshWorkResult.RETRY) { mutex.withLock {
         val credentials = store.loadActive()
@@ -155,10 +156,10 @@ class SessionRepository(
     private suspend fun <T> guarded(fallback: T, action: suspend () -> T): T = try {
         action()
     } catch (error: CredentialStorageException) {
-        mutableState.value = SessionState.StorageUnavailable(error.message.orEmpty())
+        mutableState.value = SessionState.StorageUnavailable(error.message.orEmpty(), R.string.session_secret_blocked)
         fallback
     } catch (error: WebSessionException) {
-        mutableState.value = SessionState.StorageUnavailable(error.message.orEmpty())
+        mutableState.value = SessionState.StorageUnavailable(error.message.orEmpty(), R.string.session_web_pending)
         fallback
     }
 
@@ -209,6 +210,7 @@ class SessionRepository(
                         credentials.account,
                         ConnectionMode.OFFLINE,
                         result.message,
+                        sessionMessageResource(result.code),
                     )
                     RefreshWorkResult.RETRY
                 }
@@ -218,6 +220,7 @@ class SessionRepository(
                         credentials.account,
                         ConnectionMode.RECOVERING,
                         result.message,
+                        sessionMessageResource(result.code),
                     )
                     RefreshWorkResult.RETRY
                 }
@@ -227,7 +230,7 @@ class SessionRepository(
 
     private suspend fun refreshLocked(original: DeviceCredentials, forceWebReload: Boolean = false): RefreshWorkResult {
         if (original.refreshExpiresAtEpochMs <= now()) {
-            terminate("登录有效期已结束，请重新登录")
+            terminate("登录有效期已结束，请重新登录", R.string.session_login_expired)
             return RefreshWorkResult.SIGNED_OUT
         }
         // A cold-start WebView must not request authentication before its cookie exists.
@@ -236,6 +239,7 @@ class SessionRepository(
                 original.account,
                 ConnectionMode.RECOVERING,
                 "正在恢复连接",
+                R.string.reconnecting,
             )
         }
         val rotationKey = original.pendingRotationKey.ifBlank { UUID.randomUUID().toString() }
@@ -252,11 +256,12 @@ class SessionRepository(
                         original.account,
                         ConnectionMode.OFFLINE,
                         result.message,
+                        sessionMessageResource(result.code),
                     )
                     RefreshWorkResult.RETRY
                 }
                 ApiFailureKind.AUTHENTICATION -> {
-                    terminate(result.message)
+                    terminate(result.message, sessionMessageResource(result.code))
                     RefreshWorkResult.SIGNED_OUT
                 }
             }
@@ -278,10 +283,10 @@ class SessionRepository(
         mutableState.value = SessionState.Authenticated(credentials.account, ConnectionMode.ONLINE)
     }
 
-    private suspend fun terminate(message: String) {
+    private suspend fun terminate(message: String, @androidx.annotation.StringRes messageRes: Int?) {
         store.clearActive()
         webSession.clearAccountData()
-        mutableState.value = SessionState.SignedOut(message)
+        mutableState.value = SessionState.SignedOut(message, messageRes)
     }
 
     private suspend fun flushPendingLogout() {

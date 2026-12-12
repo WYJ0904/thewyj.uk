@@ -56,6 +56,8 @@ await withLocalApp(async ({after,password,errors})=>{
       assert.equal(attempts,1);
       await choose('en');
       assert.equal(p.url(),before);
+      assert.equal(await p.locator('#transferQueue .transfer-item-state[data-status="uploading"]').textContent(),'Uploading');
+      assert.equal(await p.locator('#transferQueue progress').getAttribute('aria-label'),'Upload progress for '+filename);
       assert.ok((await p.locator('#transferPage').textContent()).includes(filename));
     }finally{clearTimeout(limit);resume.resolve()}
     await p.waitForSelector('#transferCompleteBtn:enabled');
@@ -64,9 +66,24 @@ await withLocalApp(async ({after,password,errors})=>{
     assert.equal((await created).ok(),true);
     await p.waitForFunction(()=>document.querySelector('#transferShareLink')?.value.includes('#share='));
     const link=await p.inputValue('#transferShareLink');
+    let transferRequests=0;
+    p.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/transfer/'))transferRequests++});
     await choose('ja');
     assert.equal(await p.inputValue('#transferShareLink'),link);
+    assert.equal(await p.textContent('#transferShareTitle'),'共有を作成しました');
+    assert.equal(await p.textContent('#transferShareFiles [data-secure-download]'),'安全にダウンロード');
+    assert.equal(await p.textContent('#transferShareFiles [data-transfer-download]'),'ダウンロード');
+    assert.equal(await p.textContent('#transferShareFiles strong'),filename);
     assert.equal(attempts,1);
+    assert.equal(transferRequests,0);
+    const guest=await browser.newPage({locale:'en',serviceWorkers:'block'});
+    guest.on('pageerror',e=>errors.push(e.message));
+    await guest.goto(link);
+    await guest.waitForSelector('#transferShareFiles [data-transfer-download]');
+    assert.equal(await guest.textContent('#transferShareTitle'),'File share received');
+    assert.equal(await guest.textContent('#transferShareFiles strong'),filename);
+    assert.equal(new URL(guest.url()).hash,new URL(link).hash);
+    await guest.close();
     console.log('PASS active multipart upload, original filename, unchanged fragment and no retry');
     assert.deepEqual(errors,[]);
   }finally{await browser.close()}

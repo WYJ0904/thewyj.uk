@@ -153,12 +153,12 @@ fun ThewyjApp(viewModel: AppViewModel) {
             SessionState.Initializing -> LoadingScreen()
             is SessionState.StorageUnavailable -> Surface(Modifier.fillMaxSize()) {
                 Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.Center) {
-                    Text(current.message)
+                    Text(current.messageRes?.let { stringResource(it) } ?: current.message)
                     ThewyjPrimaryButton(text = { Text(stringResource(R.string.retry_session)) }, onClick = viewModel::retryRestore)
                 }
             }
             is SessionState.SignedOut -> AuthScreen(
-                message = current.message,
+                message = current.messageRes?.let { stringResource(it) } ?: current.message,
                 busy = authBusy,
                 onLogin = viewModel::login,
                 onRegister = viewModel::register,
@@ -170,6 +170,7 @@ fun ThewyjApp(viewModel: AppViewModel) {
             is SessionState.Authenticated -> {
                 var displayLanguage by remember(current.account.id) { mutableStateOf<String?>(null) }
                 AccountLanguage(displayLanguage) {
+                    val restoredMessage = stringResource(R.string.connection_restored)
                     AuthenticatedShell(
                         onDisplayLanguage = { displayLanguage = it },
                         state = current,
@@ -183,7 +184,7 @@ fun ThewyjApp(viewModel: AppViewModel) {
                         onDestination = viewModel::select,
                         onOpenRoute = viewModel::openRoute,
                         onWebRouteChanged = viewModel::onWebRouteChanged,
-                        onRefresh = viewModel::refreshSession,
+                        onRefresh = { viewModel.refreshSession(restoredMessage) },
                         onLogout = viewModel::logout,
                         onCheckUpdate = viewModel::checkForUpdate,
                         onStartUpdate = viewModel::startUpdate,
@@ -411,7 +412,7 @@ private fun AuthenticationVerificationScreen(
             } else {
                 OutlinedTextField(value = code, onValueChange = { if (it.length <= 80) code = it }, label = { Text(stringResource(R.string.verification_code)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             }
-            if (state.message.isNotBlank()) StatusPanel(state.message, "error")
+            if (state.message.isNotBlank()) StatusPanel(state.messageRes?.let { stringResource(it) } ?: state.message, "error")
             Spacer(Modifier.height(16.dp))
             ThewyjPrimaryButton(text = { Text(if (change) stringResource(R.string.save_password) else stringResource(R.string.verify_sign_in)) }, enabled = !busy && if (change) AuthInputPolicy.isNewSecretValid(password) && password == confirmation else code.isNotBlank(), onClick = {
                 if (change) { onChangePassword(password, confirmation); password = ""; confirmation = "" }
@@ -531,7 +532,7 @@ private fun AuthenticatedShell(
                 MyScreen(
                     account = state.account,
                     mode = state.mode,
-                    message = state.message,
+                    message = state.messageRes?.let { stringResource(it) } ?: state.message,
                     updateStateFlow = updateState,
                     featureState = featureState,
                     onSelectChannel = onSelectChannel,
@@ -556,7 +557,7 @@ private fun AuthenticatedShell(
                 )
             } else if (state.mode != ConnectionMode.ONLINE) {
                 StatusPanel(
-                    text = state.message.ifBlank { stringResource(R.string.offline_local) },
+                    text = state.messageRes?.let { stringResource(it) } ?: state.message.ifBlank { stringResource(R.string.offline_local) },
                     kind = "warning",
                     modifier = Modifier.fillMaxWidth().padding(ThewyjSpacing.Md),
                 )
@@ -779,7 +780,7 @@ private fun AppUpdateCard(
                 is UpdateUiState.NeedsInstallPermission ->
                     stringResource(R.string.allow_install)
                 is UpdateUiState.ReadyToInstall -> stringResource(R.string.verified_installer)
-                is UpdateUiState.Failed -> updateState.message
+                is UpdateUiState.Failed -> updateState.messageRes?.let { stringResource(it) } ?: updateState.message
                 else -> stringResource(R.string.update_info)
             }
             Text(detail, color = MaterialTheme.colorScheme.onSurfaceVariant)

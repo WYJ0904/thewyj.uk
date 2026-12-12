@@ -24,7 +24,7 @@ sealed interface UpdateUiState {
     data class Verifying(val versionName: String) : UpdateUiState
     data class NeedsInstallPermission(val versionName: String) : UpdateUiState
     data class ReadyToInstall(val versionName: String) : UpdateUiState
-    data class Failed(val message: String) : UpdateUiState
+    data class Failed(val message: String, @androidx.annotation.StringRes val messageRes: Int? = null) : UpdateUiState
 }
 
 /**

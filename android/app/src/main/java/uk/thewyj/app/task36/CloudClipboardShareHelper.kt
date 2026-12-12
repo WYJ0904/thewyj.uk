@@ -1,5 +1,6 @@
 package uk.thewyj.app.task36
 
+import uk.thewyj.app.R
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentValues
@@ -43,7 +44,7 @@ object CloudClipboardPlatformBridge {
         true
     }.getOrDefault(false)
 
-    fun readImageFromUri(context: Context, uri: Uri): Result<StagedClipboardImage> = runCatching {
+    fun readImageFromUri(context: Context, uri: Uri, resources: android.content.res.Resources = context.resources): Result<StagedClipboardImage> = runCatching {
         val resolver = context.contentResolver
         val rawMime = resolver.getType(uri)?.lowercase()?.substringBefore(';')?.trim().orEmpty()
         val displayName = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
@@ -55,16 +56,16 @@ object CloudClipboardPlatformBridge {
             displayName.endsWith(".jpg", true) || displayName.endsWith(".jpeg", true) -> "image/jpeg"
             displayName.endsWith(".webp", true) -> "image/webp"
             displayName.endsWith(".gif", true) -> "image/gif"
-            else -> throw IllegalArgumentException("仅支持 PNG、JPEG、WebP 或 GIF 图片")
+            else -> throw IllegalArgumentException(resources.getString(R.string.clip_format))
         }
         val bytes = resolver.openInputStream(uri)?.use { input ->
             val buf = input.readBytes()
             if (buf.size > MAX_IMAGE_BYTES) {
-                throw IllegalArgumentException("图片大小不能超过 10 MB")
+                throw IllegalArgumentException(resources.getString(R.string.clip_size))
             }
             buf
-        } ?: throw IllegalStateException("无法读取所选图片，请重新授权或选择文件")
-        if (bytes.isEmpty()) throw IllegalArgumentException("图片文件为空")
+        } ?: throw IllegalStateException(resources.getString(R.string.clip_read))
+        if (bytes.isEmpty()) throw IllegalArgumentException(resources.getString(R.string.clip_image_empty))
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         val normalizedName = if (displayName.contains('.')) displayName else "$displayName.${mime.substringAfter('/')}"
@@ -99,7 +100,7 @@ object CloudClipboardPlatformBridge {
         true
     }.getOrDefault(false)
 
-    fun saveImageToDownloads(context: Context, bytes: ByteArray, fileName: String, mimeType: String): Result<String> = runCatching {
+    fun saveImageToDownloads(context: Context, bytes: ByteArray, fileName: String, mimeType: String, resources: android.content.res.Resources = context.resources): Result<String> = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
                 put(MediaStore.MediaColumns.DISPLAY_NAME, fileName.ifBlank { "aeris-clip-${System.currentTimeMillis()}.png" })
@@ -109,9 +110,9 @@ object CloudClipboardPlatformBridge {
             }
             val resolver = context.contentResolver
             val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                ?: throw IllegalStateException("无法创建相册保存位置")
+                ?: throw IllegalStateException(resources.getString(R.string.clip_destination))
             try {
-                resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: throw IllegalStateException("写入失败")
+                resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: throw IllegalStateException(resources.getString(R.string.clip_write))
                 values.clear()
                 values.put(MediaStore.MediaColumns.IS_PENDING, 0)
                 resolver.update(uri, values, null, null)
@@ -131,13 +132,13 @@ object CloudClipboardPlatformBridge {
         }
     }
 
-    fun launchSystemShareImage(context: Context, uri: Uri, mimeType: String): Boolean = runCatching {
+    fun launchSystemShareImage(context: Context, uri: Uri, mimeType: String, resources: android.content.res.Resources = context.resources): Boolean = runCatching {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType.ifBlank { "image/*" }
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val chooser = Intent.createChooser(intent, "分享云剪贴板图片").apply {
+        val chooser = Intent.createChooser(intent, resources.getString(R.string.clip_image_share)).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         context.startActivity(chooser)

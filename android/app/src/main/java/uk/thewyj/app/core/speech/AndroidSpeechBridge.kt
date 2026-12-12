@@ -1,5 +1,6 @@
 package uk.thewyj.app.core.speech
 
+import uk.thewyj.app.R
 import android.content.Context
 import android.net.Uri
 import android.os.Handler
@@ -79,6 +80,7 @@ object SpeechVoicePolicy {
  */
 class AndroidSpeechBridge(
     context: Context,
+    private val resources: () -> android.content.res.Resources = { context.resources },
     private val onError: (String) -> Unit = {},
 ) {
     private data class SpeechRequest(
@@ -114,7 +116,7 @@ class AndroidSpeechBridge(
             } else {
                 initFailed = true
                 Log.w(TAG, "tts-engine-init-failed status=$status")
-                onError("系统语音引擎初始化失败，请检查系统「文字转语音」设置。")
+                onError(resources().getString(R.string.speech_init))
             }
         }
     }
@@ -133,12 +135,12 @@ class AndroidSpeechBridge(
         @Deprecated("Deprecated in Java")
         override fun onError(utteranceId: String?) {
             Log.w(TAG, "tts-utterance-error")
-            onError("语音播放失败，请检查系统「文字转语音」设置。")
+            onError(resources().getString(R.string.speech_play))
         }
 
         override fun onError(utteranceId: String?, errorCode: Int) {
             Log.w(TAG, "tts-utterance-error code=$errorCode")
-            onError("语音播放失败，请检查系统「文字转语音」设置。")
+            onError(resources().getString(R.string.speech_play))
         }
     }
 
@@ -152,7 +154,7 @@ class AndroidSpeechBridge(
                 requestedAtMs = SystemClock.elapsedRealtime(),
             )
             if (request.text.isEmpty()) {
-                onError("没有可朗读的内容。")
+                onError(resources().getString(R.string.speech_empty))
             } else {
                 Log.i(TAG, "tts-request lang=${request.language} chars=${request.text.length} ready=$ready")
                 mainHandler.post { speakNow(request) }
@@ -163,14 +165,14 @@ class AndroidSpeechBridge(
             mainHandler.post { runCatching { engine?.stop() } }
             ""
         }
-        else -> "语音请求无效。"
+        else -> resources().getString(R.string.speech_invalid)
     }
 
     private fun speakNow(request: SpeechRequest) {
         val engine = engine ?: return
         if (!ready) {
             if (initFailed) {
-                onError("系统语音引擎不可用，请在系统设置中安装「文字转语音」引擎。")
+                onError(resources().getString(R.string.speech_missing))
             } else {
                 // Warm-up still running: keep the newest request and play it as
                 // soon as the engine reports ready.
@@ -202,14 +204,14 @@ class AndroidSpeechBridge(
         }
         engine.setLanguage(locale)
         if (availability == TextToSpeech.LANG_MISSING_DATA || availability == TextToSpeech.LANG_NOT_SUPPORTED) {
-            val label = if (plan.language.lowercase().startsWith("ja")) "日语" else "英语"
-            onError("系统语音引擎不支持${label}，请在系统设置中安装${label}语音数据后重试。")
+            val label = if (plan.language.lowercase().startsWith("ja")) resources().getString(R.string.speech_japanese) else resources().getString(R.string.speech_english)
+            onError(resources().getString(R.string.speech_data, label))
             return
         }
         engine.setSpeechRate(request.rate.coerceIn(0.4f, 2.0f))
         val queued = engine.speak(request.text, TextToSpeech.QUEUE_FLUSH, null, "thewyj-dictation")
         if (queued != TextToSpeech.SUCCESS) {
-            onError("语音播放失败，请检查系统「文字转语音」设置。")
+            onError(resources().getString(R.string.speech_play))
         }
     }
 

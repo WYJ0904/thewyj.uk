@@ -128,7 +128,7 @@ fun CloudClipboardScreen(
     val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             scope.launch {
-                val res = withContext(Dispatchers.IO) { CloudClipboardPlatformBridge.readImageFromUri(context, uri) }
+                val res = withContext(Dispatchers.IO) { CloudClipboardPlatformBridge.readImageFromUri(context, uri, resources) }
                 res.onSuccess {
                     stagedImage = it
                 }.onFailure { err ->
@@ -248,7 +248,7 @@ fun CloudClipboardScreen(
         val share = activeShareConfirm
         if (share != null && share.itemType == "image" && share.imageUriString.isNotBlank()) {
             val loaded = withContext(Dispatchers.IO) {
-                CloudClipboardPlatformBridge.readImageFromUri(context, Uri.parse(share.imageUriString))
+                CloudClipboardPlatformBridge.readImageFromUri(context, Uri.parse(share.imageUriString), resources)
             }
             loaded.onSuccess { activeShareStagedImage = it }
                 .onFailure { onNotify(it.message ?: resources.getString(R.string.shared_image_error)) }
@@ -803,7 +803,7 @@ fun CloudClipboardScreen(
                             }) { Text(resources.getString(R.string.copy_image)) }
                             TextButton(onClick = {
                                 CloudClipboardPlatformBridge.saveImageToDownloads(
-                                    context, rawBytes, activeItem.imageName, activeItem.imageMime,
+                                    context, rawBytes, activeItem.imageName, activeItem.imageMime, resources,
                                 ).onSuccess { path -> onNotify(resources.getString(R.string.saved_path, path)) }
                                     .onFailure { err -> onNotify(err.message ?: resources.getString(R.string.save_failed)) }
                             }) { Text(resources.getString(R.string.save)) }
@@ -811,7 +811,7 @@ fun CloudClipboardScreen(
                                 val uri = CloudClipboardPlatformBridge.writeCacheImageAndUri(
                                     context, rawBytes, activeItem.imageName, activeItem.imageMime,
                                 )
-                                if (uri != null) CloudClipboardPlatformBridge.launchSystemShareImage(context, uri, activeItem.imageMime)
+                                if (uri != null) CloudClipboardPlatformBridge.launchSystemShareImage(context, uri, activeItem.imageMime, resources)
                             }) { Text(resources.getString(R.string.share)) }
                         }
                     } else if (!activeItem.contentMasked || revealedTextMap[activeItem.id] != null) {

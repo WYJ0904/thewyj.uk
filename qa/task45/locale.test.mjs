@@ -210,6 +210,20 @@ test('Android resources share names, positional variables and format types',()=>
   for(const dir of ['values-en','values-ja'])assert.deepEqual(entries(dir),base);
 });
 
+test('shared native session codes match the web catalog in every locale',()=>{
+  const source=readFileSync('android/app/src/main/java/uk/thewyj/app/core/session/SessionMessages.kt','utf8');
+  const ids=new Set([...source.matchAll(/R\.string\.session_(\w+)/g)].map(m=>m[1]));
+  for(const code of ['invalid_credentials','verification','app_session_revoked','policy_consent_required'])assert.ok(ids.has(code));
+  for(const [index,dir] of ['values','values-en','values-ja'].entries()){
+    const xml=readFileSync('android/app/src/main/res/'+dir+'/strings.xml','utf8');
+    for(const code of ids){
+      if(['network_unavailable','invalid_server_response','policy_unavailable'].includes(code)) continue;
+      const text=messages['error.'+code][index];
+      assert.ok(xml.includes('<string name="session_'+code+'">'+text+'</string>'),code+' '+dir);
+    }
+  }
+});
+
 test('moderation keys have three text-only translations and matching tokens',async()=>{
   const {moderationCopy}=await import('../../js/admin/moderation.js');
   const module=readFileSync('js/admin/moderation.js','utf8');

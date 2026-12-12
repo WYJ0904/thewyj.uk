@@ -79,6 +79,18 @@ test('localized error paths preserve HTTP status, stable codes, legacy text and 
     ['/api/login','invalid_credentials',401,/password/,/パスワード/],
     ['/api/account','invalid_credentials',403,/Verification/,/認証/],
     ['/api/feedback','feedback_vote_unavailable',403,/Voting/,/投票/],
+    ['/api/account','policy_consent_required',428,/Terms of Use/,/利用規約/],
+    ['/api/admin/payments','payment_already_refunded',409,/refund is already/,/返金が記録/],
+    ['/api/temporary/download','temporary_download_limit_reached',410,/download limit/,/上限/],
+    ['/api/finance','finance_write_conflict',409,/another device/,/別の端末/],
+    ['/api/finance','payment_lifecycle_not_settled',409,/Preauthorizations/,/仮承認/],
+    ['/api/admin/messages','message_channel_mismatch',400,/individual inboxes/,/受信箱/],
+    ['/api/admin/mail','mail_preview_stale',409,/Preview/,/プレビュー/],
+    ['/api/learning','learning_ticket_expired',410,/won’t be deleted/,/削除されません/],
+    ['/api/privacy','erasure_cannot_cancel',409,/irreversible/,/キャンセルできません/],
+    ['/api/admin/budget','budget_limit_invalid',400,/100,000 USD/,/100,000 米ドル/],
+    ['/api/home','home_preferences_conflict',409,/layout/,/レイアウト/],
+    ['/api/temporary/room','owner_cannot_leave',409,/host/,/オーナー/],
     ['/api/unknown','unmapped',400,/原始错误/,/原始错误/],
   ]) {
     globalThis.fetch=async()=>Response.json({code,error:'原始错误'},{status});

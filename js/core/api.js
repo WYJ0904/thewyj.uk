@@ -14,7 +14,8 @@ export function userErrorKey(code, path) {
   return Object.hasOwn(messages, id) ? id : null;
 }
 
-function responseMessage(data, path) {
+export function responseMessage(data, path) {
+  if (!data) return undefined;
   const key = userErrorKey(data.code, path);
   return key && displayLanguage() !== 'zh-CN' ? translate(messages, key) : data.error;
 }
