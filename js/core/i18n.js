@@ -5,10 +5,10 @@ import { createLanguagePreference } from './language-preference.js?release=20261
 export const t = (id, params) => translate(messages, id, params);
 
 const liveText = new WeakMap();
-export function setMessageText(element, id) {
-  element.textContent = t(id);
+export function setMessageText(element, id, params) {
+  element.textContent = t(id,params?.());
   element.dataset.liveMsg = id;
-  liveText.set(element, element.firstChild);
+  liveText.set(element, {text:element.firstChild,params});
 }
 
 export function bindMessages(root, sections = {}) {
@@ -67,8 +67,8 @@ export function installLanguage({ hosts, api, apiGet, canSync }) {
         document.documentElement.lang = locale;
         updateLabels();
         for (const node of document.querySelectorAll('[data-live-msg]')) {
-          const text = liveText.get(node);
-          if (text && text === node.firstChild) text.data = t(node.dataset.liveMsg);
+          const {text,params} = liveText.get(node) || {};
+          if (text && text === node.firstChild) text.data = t(node.dataset.liveMsg,params?.());
         }
         document.dispatchEvent(new Event('aeris-language-change'));
       }

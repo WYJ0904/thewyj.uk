@@ -185,6 +185,7 @@ test('every resource has a caller or belongs to a checked dynamic family',()=>{
   const dynamic=new Set();
   for(const [group,names] of Object.entries({
     language:['local','saving','saved','pending','temporary','unavailable','conflict'],
+    planDescription:['trial_single_language','dual_language_monthly','japanese_lifetime','finance_monthly','tools_monthly','all_access_monthly','all_access_lifetime','notification_archive_access'],
     theme:['system','light','dark'], home:['morning','noon','afternoon','evening'],
     auth:['length','upper','lower','digit','symbol','maximum','control','common'],
   }))for(const name of names)dynamic.add(group+'.'+name);
@@ -345,5 +346,24 @@ test('diagnostic status vocabulary has unique IDs and trilingual, text-only entr
   }
   for(const lang of [0,1,2]){
     assert.equal(new Set(['open','acknowledged','muted','resolved'].map(id=>diagnosticCopy[id][lang])).size,4);
+  }
+});
+
+test('checkout labels track display language independently of payment codes and workflow status',async ctx=>{
+  const pay=await import('../../js/membership/recharge.js');
+  ctx.after(()=>{delete globalThis.document});
+  const methods=[{code:'wechat',name:'微信支付'},{code:'alipay',name:'支付宝'}];
+  const snapshot=structuredClone(methods);
+  for(const [lang,pending,paid] of [['zh-CN','等待付款','用户已确认付款'],['ja','支払い待ち','ユーザーから支払い連絡あり'],['en','Awaiting payment','User reported payment']]){
+    globalThis.document={documentElement:{lang}};
+    assert.equal(pay.normalizedPaymentMethod('wechat',methods),'wechat');
+    assert.equal(pay.normalizedPaymentMethod('WeChat Pay',methods),'');
+    assert.equal(pay.paymentMethodLabel('alipay',methods),lang==='zh-CN'?'支付宝':'Alipay');
+    assert.equal(pay.paymentMethodLabel('wechat',[{code:'wechat',name:'Customized'}]),'Customized');
+    assert.equal(pay.paymentStatusLabel('pending_payment'),pending);
+    assert.equal(pay.rechargeStatusLabel('user_paid'),paid);
+    assert.notEqual(pay.paymentStatusLabel('user_paid'),pay.paymentStatusLabel('approved'));
+    assert.notEqual(pay.rechargeStatusLabel('processing'),pay.rechargeStatusLabel('approved'));
+    assert.deepEqual(methods,snapshot);
   }
 });

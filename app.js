@@ -216,22 +216,22 @@ const TRIAL_BY_TOOL = new Map([
 const TRIAL_TOOL_IDS = new Set(["quiz", ...TRIAL_BY_TOOL.values()]);
 const CHANGELOG_SEEN_KEY = "wyjChangelogSeenVersion:v1";
 const FEEDBACK_TYPE_LABELS = Object.freeze({
-  feature_suggestion: "功能建议",
-  tool_error: "工具报错",
-  page_issue: "页面问题",
-  account_issue: "账户问题",
-  new_tool: "新工具建议",
-  other: "其他反馈",
-  bug:"Bug 报告", ux:"UI / UX 问题", performance:"性能问题", compatibility:"兼容性问题", security:"安全报告（非公开）",
+  get feature_suggestion(){return t('admin.suggestion')},
+  get tool_error(){return t('admin.toolError')},
+  get page_issue(){return t('admin.pageIssue')},
+  get account_issue(){return t('admin.accountIssue')},
+  get new_tool(){return t('admin.newTool')},
+  get other(){return t('admin.other')},
+  get bug(){return t('ideas.bug')}, get ux(){return t('ideas.ux')}, get performance(){return t('ideas.performance')}, get compatibility(){return t('ideas.compatibility')}, get security(){return t('ideas.private')},
 });
 const FEEDBACK_STATUS_LABELS = Object.freeze({
-  confirmed:"已确认", planned:"计划中", active:"开发中", testing:"待验证", fixed:"代码已修复", merged:"已合并",
-  released:"已发布", paused:"暂缓", duplicate:"重复反馈", closed:"已关闭", reopened:"重新打开", information:"待补充信息",
-  pending: "待处理",
-  viewed: "已查看",
-  accepted: "已采纳",
-  completed: "已完成",
-  rejected: "已拒绝",
+  get confirmed(){return t('exercise.confirmed')}, get planned(){return t('view.planned')}, get active(){return t('view.building')}, get testing(){return t('view.testing')}, get fixed(){return t('ideas.fixed')}, get merged(){return t('ideas.merged')},
+  get released(){return t('ideas.released')}, get paused(){return t('view.paused')}, get duplicate(){return t('ideas.duplicate')}, get closed(){return t('ideas.closed')}, get reopened(){return t('ideas.reopen')}, get information(){return t('ideas.more')},
+  get pending(){return t('admin.open')},
+  get viewed(){return t('admin.seen')},
+  get accepted(){return t('admin.accepted')},
+  get completed(){return t('admin.done')},
+  get rejected(){return t('admin.rejected')},
 });
 const SITE_MESSAGE_TYPE_LABELS = Object.freeze({
   get normal() { return t('recoveryUI.normal'); },
@@ -2239,7 +2239,7 @@ function renderAccountUi() {
   }
   refreshWorkspaceShell();
   if (!account) resetAdminKpis();
-  badge.textContent = account ? `${account.display_name || account.username}` : "未登录";
+  badge.textContent = account ? `${account.display_name || account.username}` : t('recoveryUI.signedOut');
   $("membershipBtn")?.classList.toggle("hidden", !account);
   $("feedbackBtn")?.classList.toggle("hidden", !account);
   $("accountBtn")?.classList.toggle("hidden", !account);
@@ -2326,35 +2326,35 @@ function renderAccountMembershipTab() {
   const memberships = Array.isArray(account.memberships) ? account.memberships : [];
   const entitlements = [...accountEntitlements(account)];
   const revoked = Array.isArray(account.revoked_entitlements) ? account.revoked_entitlements.filter(Boolean) : [];
-  const roleLabel = isSuperAdmin(account) ? "站点所有者" : isAdmin(account) ? "管理员" : "普通用户";
+  const roleLabel = isSuperAdmin(account) ? t('plans.siteOwner') : isAdmin(account) ? t('search.administrator') : t('home.basic');
   if (summaryBox) {
     const scopeHint = summary.active
       ? (entitlements.includes("finance_access")
-        ? "已启用云端权威权益 · 财务 AI 为可选脱敏参考"
-        : "已开通对应云端权益 · 不同业务域权限相互独立")
-      : "当前未开通付费会员方案";
+        ? t('checkout.cloud')
+        : t('checkout.access'))
+      : t('checkout.free');
     summaryBox.innerHTML = `<div class="account-membership-summary-row">
-      <div><strong>${escapeHtml(summary.active ? (summary.name || summary.label || "会员") : "免费基础版")}</strong><p class="meta-line">账户身份：${escapeHtml(roleLabel)} · ${escapeHtml(scopeHint)}</p></div>
-      <span class="status-badge" data-tone="${summary.active ? "ok" : "neutral"}">${escapeHtml(summary.active ? "已生效" : "基础版")}</span>
+      <div><strong>${escapeHtml(summary.active ? (summary.name || summary.label || t('checkout.member')) : t('checkout.basic'))}</strong><p class="meta-line">${escapeHtml(t('checkout.role'))}${escapeHtml(roleLabel)} · ${escapeHtml(scopeHint)}</p></div>
+      <span class="status-badge" data-tone="${summary.active ? "ok" : "neutral"}">${escapeHtml(summary.active ? t('checkout.effective') : t('checkout.tier'))}</span>
     </div>`;
   }
   if (stackedBox) {
     if (memberships.length) {
       stackedBox.innerHTML = memberships.map((item) => {
-        const expiry = item.is_lifetime ? "永久有效" : `有效期至 ${formatLocalDateTime(item.expires_at, "未知")}`;
-        const lang = item.trial_language ? ` · ${({ english: "英语", japanese: "日语" }[item.trial_language] || item.trial_language)}` : "";
-        return `<div class="account-membership-row"><strong>${escapeHtml(item.plan_name || membershipLabel(item.plan_code))}</strong><span>${escapeHtml(expiry)}${escapeHtml(lang)}</span></div>`;
+        const expiry = item.is_lifetime ? t('global.validForever') : t('checkout.expires',{time:formatLocalDateTime(item.expires_at,t('checkout.unknown'))});
+        const lang = item.trial_language ? ` · ${({ english: t('nav.english'), japanese: t('nav.japanese') }[item.trial_language] || item.trial_language)}` : "";
+        return `<div class="account-membership-row"><strong>${escapeHtml(planDisplayName(item.plan_code,item.plan_name))}</strong><span>${escapeHtml(expiry)}${escapeHtml(lang)}</span></div>`;
       }).join("");
     } else {
-      stackedBox.innerHTML = '<p class="meta-line">当前没有叠加中的付费会员方案。可前往会员与充值按需求开通。</p>';
+      stackedBox.innerHTML = `<p class="meta-line">${escapeHtml(t('checkout.empty'))}</p>`;
     }
   }
   if (chipsBox) {
     const activeChips = entitlements.length
       ? entitlements.map((code) => `<span class="account-entitlement-chip">${escapeHtml(entitlementLabel(code))}</span>`).join("")
-      : '<span class="account-entitlement-chip muted">仅基础公开与词表学习功能</span>';
+      : `<span class="account-entitlement-chip muted">${escapeHtml(t('checkout.only'))}</span>`;
     const revokedChips = revoked.length
-      ? `<div class="account-entitlement-revoked-row"><span class="meta-line">已限制/收回单项：</span>${revoked.map((code) => `<span class="account-entitlement-chip is-revoked">${escapeHtml(entitlementLabel(code))}</span>`).join("")}</div>`
+      ? `<div class="account-entitlement-revoked-row"><span class="meta-line">${escapeHtml(t('checkout.revoked'))}</span>${revoked.map((code) => `<span class="account-entitlement-chip is-revoked">${escapeHtml(entitlementLabel(code))}</span>`).join("")}</div>`
       : "";
     chipsBox.innerHTML = `${activeChips}${revokedChips}`;
   }
@@ -2362,15 +2362,15 @@ function renderAccountMembershipTab() {
     if (membershipOrderHistoryError) {
       ordersBox.innerHTML = `<p class="meta-line">${escapeHtml(membershipOrderHistoryError)}</p>`;
     } else if (!membershipOrderHistoryLoaded) {
-      ordersBox.innerHTML = '<p class="meta-line">正在读取最近充值订单…</p>';
+      ordersBox.innerHTML = `<p class="meta-line">${escapeHtml(t('checkout.loading'))}</p>`;
     } else if (!membershipOrderHistory.length) {
-      ordersBox.innerHTML = '<p class="meta-line">暂无充值订单记录。</p>';
+      ordersBox.innerHTML = `<p class="meta-line">${escapeHtml(t('checkout.noOrders'))}</p>`;
     } else {
-      ordersBox.innerHTML = `<h3 class="account-subsection-title">最近订单（${Math.min(membershipOrderHistory.length, 5)} 条）</h3>
+      ordersBox.innerHTML = `<h3 class="account-subsection-title">${escapeHtml(t('checkout.recent',{count:Math.min(membershipOrderHistory.length,5)}))}</h3>
         <div class="account-order-preview-list">${membershipOrderHistory.slice(0, 5).map((item) => {
           const amount = `${(Number(item.amount_cents || 0) / 100).toFixed(2)} ${item.currency || "CNY"}`;
           return `<div class="account-order-preview-row">
-            <div><strong>${escapeHtml(item.plan_name || membershipLabel(item.plan_code))}</strong><small>${escapeHtml(item.order_number || "-")} · ${escapeHtml(formatLocalDateTime(item.created_at, ""))}</small></div>
+            <div><strong>${escapeHtml(planDisplayName(item.plan_code,item.plan_name))}</strong><small>${escapeHtml(item.order_number || "-")} · ${escapeHtml(formatLocalDateTime(item.created_at, ""))}</small></div>
             <div class="account-order-preview-meta"><span>${escapeHtml(amount)}</span><span class="status-badge">${escapeHtml(paymentStatusLabel(item.status))}</span></div>
           </div>`;
         }).join("")}</div>`;
@@ -2386,7 +2386,7 @@ async function loadAccountMembershipOrders() {
     membershipOrderHistoryLoaded = true;
     membershipOrderHistoryError = "";
   } catch (error) {
-    membershipOrderHistoryError = error?.message || "订单记录加载失败";
+    membershipOrderHistoryError = error?.message || t('checkout.ordersError');
   }
   renderAccountMembershipTab();
 }
@@ -2399,8 +2399,8 @@ function renderAccountDetails() {
   const memberships = Array.isArray(account.memberships) ? account.memberships : [];
   const membershipText = memberships.length
     ? memberships.map((item) => {
-      const expiry = item.is_lifetime ? t('home.lifetime') : formatLocalDateTime(item.expires_at, "无到期时间");
-      return `${item.plan_name || membershipLabel(item.plan_code)}（${expiry}）`;
+      const expiry = item.is_lifetime ? t('home.lifetime') : formatLocalDateTime(item.expires_at, t('checkout.permanent'));
+      return `${planDisplayName(item.plan_code,item.plan_name)}（${expiry}）`;
     }).join("；")
     : t('common.none');
   const entitlementText = accountEntitlements(account).size
@@ -2408,7 +2408,7 @@ function renderAccountDetails() {
     : t('home.available');
   const roleLabel = isSuperAdmin(account) ? t('plans.siteOwner') : isAdmin(account) ? t('search.administrator') : t('home.basic');
   const membershipPlanLabel = summary.name || summary.label || t('home.standard');
-  const lastLoginText = formatLocalDateTime(account.last_login_at, "首次登录");
+  const lastLoginText = formatLocalDateTime(account.last_login_at, t('checkout.first'));
   const rows = [
     [t('auth.user'), account.username],
     [t('admin.id'), account.id],
@@ -2416,7 +2416,7 @@ function renderAccountDetails() {
     [t('nav.plans'), membershipPlanLabel],
     [t('global.subscribed'), membershipText],
     [t('global.entitlements'), entitlementText],
-    [t('global.registered'), formatLocalDateTime(account.registered_at, "未知")],
+    [t('global.registered'), formatLocalDateTime(account.registered_at, t('ideas.unknown'))],
     [t('global.lastLogin'), formatLocalDateTime(account.last_login_at, t('global.never'))],
   ];
   const roleName = isAdmin(account) && summary.active && !isSuperAdmin(account)
@@ -2425,26 +2425,26 @@ function renderAccountDetails() {
   if ($("accountProfileUsername")) $("accountProfileUsername").textContent = account.username || "-";
   if ($("accountProfileRoleBadge")) $("accountProfileRoleBadge").textContent = roleName;
   if ($("accountHeaderRolePill")) $("accountHeaderRolePill").textContent = roleLabel;
-  if ($("accountOverviewPlanBadge")) $("accountOverviewPlanBadge").textContent = summary.active ? membershipPlanLabel : "免费基础版";
+  if ($("accountOverviewPlanBadge")) $("accountOverviewPlanBadge").textContent = summary.active ? membershipPlanLabel : t('checkout.basic');
   if ($("accountProfileId")) $("accountProfileId").textContent = account.id || "-";
   if ($("copyAccountIdBtn")) $("copyAccountIdBtn").disabled = !account.id;
-  if ($("accountProfileRegistered")) $("accountProfileRegistered").textContent = formatLocalDateTime(account.registered_at, "未知");
+  if ($("accountProfileRegistered")) $("accountProfileRegistered").textContent = formatLocalDateTime(account.registered_at, t('ideas.unknown'));
   if ($("accountOverviewLastLogin")) $("accountOverviewLastLogin").textContent = lastLoginText;
   if ($("accountSyncBadge")) {
     $("accountSyncBadge").textContent = navigator.onLine === false
-      ? "离线模式"
-      : state.session ? (backendAvailable ? "已连接" : "重连中…") : "离线模式";
+      ? t('exercise.offlineMode')
+      : state.session ? (backendAvailable ? t('checkout.connected') : t('checkout.reconnect')) : t('exercise.offlineMode');
   }
   if ($("accountSyncStatus")) {
     $("accountSyncStatus").textContent = navigator.onLine === false
-      ? "网络离线，当前仅可使用本地数据"
-      : state.session ? (backendAvailable ? "已连接云端同步 (Cloudflare D1)" : "正在重连云端服务…") : "离线运行模式";
+      ? t('checkout.offline')
+      : state.session ? (backendAvailable ? t('checkout.online') : t('checkout.restore')) : t('checkout.local');
   }
   if ($("accountReducedMotionStatus")) {
     const reduced = prefersReducedMotion(window) || document.documentElement.dataset.androidReducedMotion === "true";
     $("accountReducedMotionStatus").textContent = reduced
-      ? "动态效果：已启用减弱动效（遵循系统 / Android 无障碍设置）"
-      : "动态效果：正常（遵循系统与 Android 减弱动效设置）";
+      ? t('checkout.reduced')
+      : t('account.motion');
   }
   reconcileKeyedRows(details, rows, {
     key: ([label]) => label,
@@ -2824,37 +2824,37 @@ async function showProductUpdates() {
 }
 
 function feedbackTimeline(item) {
-  return `<details class="receipt"><summary>处理记录 · ${escapeHtml(formatLocalDateTime(item.updated_at))}</summary>
+  return `<details class="receipt"><summary>${escapeHtml(t('ideas.history'))}${escapeHtml(formatLocalDateTime(item.updated_at))}</summary>
     ${item.roadmap ? `<a href="/changelog?view=roadmap">${escapeHtml(item.roadmap)}</a>` : ""}
     ${(item.timeline || []).map(entry => entry.stage === "supplement"
-      ? `<div class="plan-row"><small>提交者补充 · ${escapeHtml(formatLocalDateTime(entry.at))}</small><p>${escapeHtml(entry.reply)}</p></div>`
+      ? `<div class="plan-row"><small>${escapeHtml(t('ideas.details'))}${escapeHtml(formatLocalDateTime(entry.at))}</small><p>${escapeHtml(entry.reply)}</p></div>`
       : `<div class="plan-row"><small>${escapeHtml(formatLocalDateTime(entry.at))} · ${escapeHtml(feedbackStatusLabel(entry.stage))} ${escapeHtml(entry.version)}</small>
-      ${entry.reply ? `<p>管理员回复 · ${escapeHtml(entry.reply)}</p>` : ""}</div>`).join("")}
-    <small>提交 · ${escapeHtml(formatLocalDateTime(item.created_at))}</small></details>`;
+      ${entry.reply ? `<p>${escapeHtml(t('ideas.admin'))}${escapeHtml(entry.reply)}</p>` : ""}</div>`).join("")}
+    <small>${escapeHtml(t('ideas.submitted'))}${escapeHtml(formatLocalDateTime(item.created_at))}</small></details>`;
 }
 
 async function loadPlanEditor(selected = "", message = "") {
   const root = $("planEditor");
   const owner = state.account?.id;
-  root.textContent = "正在加载…";
+  root.textContent = t('view.loading');
   try {
     const { items, releases, history } = await apiGet("/api/admin/roadmap");
     if (!isAdmin(state.account) || state.account.id !== owner) return;
     const item = items.find(row => row.id === selected) || {};
-    root.innerHTML = `<label>条目<select id="planPick">${productOptions({"":"新建草稿",...Object.fromEntries(items.map(row=>[row.id,(row.published ? "公开 · " : "草稿 · ")+row.title]))},selected)}</select></label>
+    root.innerHTML = `<label>${escapeHtml(t('ideas.item'))}<select id="planPick">${productOptions({"":t('admin.draft'),...Object.fromEntries(items.map(row=>[row.id,(row.published ? t('ideas.public') : t('ideas.draft'))+row.title]))},selected)}</select></label>
       <form class="stack-form" id="editPlan">
-        <label>功能名称<input name="title" required maxlength="100"></label>
-        <label>公开说明<textarea name="description" required maxlength="600"></textarea></label>
-        <div class="product-controls"><label>模块<input name="module" required maxlength="40"></label>
-        <label>状态<select name="state">${productOptions(PLAN_STATES)}</select></label>
-        <label>已确认的预计阶段<input name="eta" maxlength="40"></label>
-        <label>上线版本<select name="release_key">${productOptions({"":"无",...Object.fromEntries(releases.map(r=>[r,r]))})}</select></label></div>
-        <label>内部说明（不公开）<textarea name="internal" maxlength="2000"></textarea></label>
-        <div class="product-controls"><button type="button" id="previewPlan">预览</button>
-        ${item.published ? '<button value="withdraw" formnovalidate>撤销公开</button>' : '<button value="draft">保存草稿</button>'}
-        ${item.id ? '<button type="submit" value="publish">确认公开</button>' : ""}</div>
+        <label>${escapeHtml(t('ideas.feature'))}<input name="title" required maxlength="100"></label>
+        <label>${escapeHtml(t('ideas.description'))}<textarea name="description" required maxlength="600"></textarea></label>
+        <div class="product-controls"><label>${escapeHtml(t('search.module'))}<input name="module" required maxlength="40"></label>
+        <label>${escapeHtml(t('ledger.status'))}<select name="state">${productOptions(PLAN_STATES)}</select></label>
+        <label>${escapeHtml(t('ideas.stage'))}<input name="eta" maxlength="40"></label>
+        <label>${escapeHtml(t('ideas.version'))}<select name="release_key">${productOptions({"":t('common.none'),...Object.fromEntries(releases.map(r=>[r,r]))})}</select></label></div>
+        <label>${escapeHtml(t('ideas.internal'))}<textarea name="internal" maxlength="2000"></textarea></label>
+        <div class="product-controls"><button type="button" id="previewPlan">${escapeHtml(t('ideas.preview'))}</button>
+        ${item.published ? `<button value="withdraw" formnovalidate>${escapeHtml(t('ideas.withdraw'))}</button>` : `<button value="draft">${escapeHtml(t('ideas.saveDraft'))}</button>`}
+        ${item.id ? `<button type="submit" value="publish">${escapeHtml(t('ideas.confirm'))}</button>` : ""}</div>
       </form><div id="planPreview"></div><p role="status" id="planStatusText"></p>
-      <details><summary>最近操作</summary>${history.filter(h=>h.target_id===selected).map(h=>`<p>${escapeHtml(formatLocalDateTime(h.created_at))} · ${escapeHtml(({roadmap_publish:"公开",roadmap_draft:"保存草稿",roadmap_withdraw:"撤销公开"})[h.action])}</p>`).join("")}</details>`;
+      <details><summary>${escapeHtml(t('ideas.activity'))}</summary>${history.filter(h=>h.target_id===selected).map(h=>`<p>${escapeHtml(formatLocalDateTime(h.created_at))} · ${escapeHtml(({roadmap_publish:t('ideas.publish'),roadmap_draft:t('ideas.saveDraft'),roadmap_withdraw:t('ideas.withdraw')})[h.action])}</p>`).join("")}</details>`;
     root.querySelector("#planStatusText").textContent = message;
     root.querySelector("#planPick").onchange = event => loadPlanEditor(event.target.value);
     const form = root.querySelector("#editPlan");
@@ -2870,13 +2870,13 @@ async function loadPlanEditor(selected = "", message = "") {
       const action = event.submitter?.value;
       if (!action) return;
       const data = preview();
-      if (action === "publish" && !window.confirm("以下内容将对所有人公开，请核对是否含敏感信息。\n"+PLAN_FIELDS.map(k=>data[k]).join("\n"))) return;
-      if (action === "withdraw" && !window.confirm("撤销公开？无法删除外部缓存、搜索引擎或已保存的副本。")) return;
+      if (action === "publish" && !window.confirm(t('ideas.publishHint')+'\n'+PLAN_FIELDS.map(k=>data[k]).join("\n"))) return;
+      if (action === "withdraw" && !window.confirm(t('ideas.undoHint'))) return;
       event.submitter.disabled = true;
-      root.querySelector("#planStatusText").textContent = "正在保存…";
+      root.querySelector("#planStatusText").textContent = t('ideas.saving');
       try {
         const result = await api("/api/admin/roadmap",{ ...data, id:item.id, revision:item.revision, action, confirm:action==="publish" });
-        await loadPlanEditor(result.id,"已保存");
+        await loadPlanEditor(result.id,t('ideas.saved'));
       } catch(error) { root.querySelector("#planStatusText").textContent = error.message; }
       finally { event.submitter.disabled = false; }
     };
@@ -2885,10 +2885,21 @@ async function loadPlanEditor(selected = "", message = "") {
 
 let mineOffset = 0, adminOffset = 0;
 function bindProductUpdates() {
+  document.addEventListener('aeris-language-change',()=>{
+    // Update labels in place. Keep the selected field IDs and any draft.
+    for(const id of ['feedbackType','adminFeedbackType','mineType','mineStage','adminFeedbackStatus']){
+      const type=id.endsWith('Type');
+      const labels=type?FEEDBACK_TYPE_LABELS:FEEDBACK_STATUS_LABELS;
+      for(const option of $(id).options){
+        if(!option.value) option.textContent=t(type?'ledger.allTypes':'ledger.allStates');
+        else if(Object.hasOwn(labels,option.value)) option.textContent=labels[option.value];
+      }
+    }
+  });
   for (const id of ["feedbackType","adminFeedbackType","mineType"]) {
-    $(id).innerHTML = productOptions(id === "feedbackType" ? FEEDBACK_TYPE_LABELS : {"":"全部类型",...FEEDBACK_TYPE_LABELS});
+    $(id).innerHTML = productOptions(id === "feedbackType" ? FEEDBACK_TYPE_LABELS : {"":t('ledger.allTypes'),...FEEDBACK_TYPE_LABELS});
   }
-  for (const id of ["mineStage","adminFeedbackStatus"]) $(id).innerHTML = productOptions({"":"全部状态",...FEEDBACK_STATUS_LABELS});
+  for (const id of ["mineStage","adminFeedbackStatus"]) $(id).innerHTML = productOptions({"":t('ledger.allStates'),...FEEDBACK_STATUS_LABELS});
   for (const id of ["mineType","mineStage","mineSince","mineQuery"]) $(id).onchange = () => { mineOffset=0; loadMyFeedback(); };
   for (const id of ["adminFeedbackSearch","adminFeedbackType","adminFeedbackStatus"]) $(id).oninput = () => { adminOffset=0; };
   $("minePrev").onclick = () => { mineOffset=Math.max(0,mineOffset-25); loadMyFeedback(); };
@@ -2899,19 +2910,19 @@ function bindProductUpdates() {
 }
 
 function feedbackTypeLabel(value) {
-  return FEEDBACK_TYPE_LABELS[value] || value || "其他反馈";
+  return FEEDBACK_TYPE_LABELS[value] || value || t('admin.other');
 }
 
 function feedbackStatusLabel(value) {
-  return FEEDBACK_STATUS_LABELS[value] || value || "待处理";
+  return FEEDBACK_STATUS_LABELS[value] || value || t('admin.open');
 }
 
 function feedbackMetadata(item) {
   return [
-    item.route ? `页面 ${item.route}` : "",
-    item.tool_id ? `工具 ${item.tool_id}` : "",
-    item.app_version ? `版本 ${item.app_version}` : "",
-    item.error_code ? `错误代码 ${item.error_code}` : "",
+    item.route ? t('ideas.page',{value:item.route}) : "",
+    item.tool_id ? t('ideas.tool',{value:item.tool_id}) : "",
+    item.app_version ? t('ideas.appVersion',{value:item.app_version}) : "",
+    item.error_code ? t('ideas.code',{value:item.error_code}) : "",
   ].filter(Boolean).join(" · ");
 }
 
@@ -2924,25 +2935,25 @@ function renderMyFeedback(items) {
     ${feedbackMetadata(item) ? `<p class="feedback-card-meta">${escapeHtml(feedbackMetadata(item))}</p>` : ""}
     ${item.release_key ? `<p>${escapeHtml(item.release_key)}</p>` : ""}
     ${feedbackTimeline(item)}
-    <details class="receipt"><summary>补充说明</summary>
+    <details class="receipt"><summary>${escapeHtml(t('ideas.add'))}</summary>
       <form class="stack-form" data-supplement="${escapeHtml(item.id)}">
-        <textarea required aria-label="补充说明" maxlength="2000" placeholder="仅提交者与管理员可见，请勿粘贴敏感信息"></textarea>
-        <button type="submit">提交补充</button>
+        <textarea required aria-label="${escapeHtml(t('ideas.add'))}" maxlength="2000" placeholder="${escapeHtml(t('ideas.help'))}"></textarea>
+        <button type="submit">${escapeHtml(t('ideas.update'))}</button>
       </form>
     </details>
-    <footer><time>${escapeHtml(formatLocalDateTime(item.created_at, "未知"))}</time>${item.merged_into_id ? `<span>已合并至 ${escapeHtml(item.merged_into_id)}</span>` : ""}${["feature_suggestion", "new_tool"].includes(item.type) ? `<span>${escapeHtml(item.vote_count)} 票</span>` : ""}</footer>
-  </article>`).join("") || '<p class="dashboard-empty">你还没有提交反馈。</p>';
+    <footer><time>${escapeHtml(formatLocalDateTime(item.created_at, t('ideas.unknown')))}</time>${item.merged_into_id ? `<span>${escapeHtml(t('ideas.mergedInto'))}${escapeHtml(item.merged_into_id)}</span>` : ""}${["feature_suggestion", "new_tool"].includes(item.type) ? `<span>${escapeHtml(t('ideas.votes',{count:item.vote_count}))}</span>` : ""}</footer>
+  </article>`).join("") || `<p class="dashboard-empty">${escapeHtml(t('ideas.empty'))}</p>`;
 }
 
 function renderFeatureVoting(items) {
   const list = $("featureVotingList");
   if (!list) return;
   list.innerHTML = (items || []).map((item) => `<article class="feedback-card feedback-vote-card" data-feedback-id="${escapeHtml(item.id)}">
-    <div><span class="feedback-type">${escapeHtml(feedbackTypeLabel(item.type))}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(feedbackStatusLabel(item.status))} · ${escapeHtml(item.vote_count)} 票</p>
+    <div><span class="feedback-type">${escapeHtml(feedbackTypeLabel(item.type))}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(feedbackStatusLabel(item.status))} · ${escapeHtml(t('ideas.votes',{count:item.vote_count}))}</p>
       ${item.roadmap ? `<a href="/changelog?view=roadmap">${escapeHtml(item.roadmap)}</a>` : ""}
       ${item.release_key ? `<a href="/changelog${item.release_key.startsWith("Android") ? "?view=android" : ""}">${escapeHtml(item.release_key)}</a>` : ""}</div>
-    <button class="${item.voted ? "button-secondary active" : "button-secondary"}" type="button" data-feedback-vote aria-pressed="${String(Boolean(item.voted))}">${item.voted ? "取消投票" : "投一票"}</button>
-  </article>`).join("") || '<p class="dashboard-empty">暂时没有开放投票的建议。建议需经管理员采纳后才会显示，提交者和反馈正文不会公开。</p>';
+    <button class="${item.voted ? "button-secondary active" : "button-secondary"}" type="button" data-feedback-vote aria-pressed="${String(Boolean(item.voted))}">${item.voted ? t('ideas.unvote') : t('ideas.vote')}</button>
+  </article>`).join("") || `<p class="dashboard-empty">${escapeHtml(t('ideas.noIdeas'))}</p>`;
   list.querySelectorAll("[data-feedback-vote]").forEach((button) => button.addEventListener("click", () => voteForFeature(button.closest("[data-feedback-id]").dataset.feedbackId, button.getAttribute("aria-pressed") !== "true")));
 }
 
@@ -2958,7 +2969,7 @@ function showFeedbackView(viewId) {
 async function loadMyFeedback(id = "") {
   const sequence = ++feedbackLoadSequence;
   $("myFeedbackList").setAttribute("aria-busy", "true");
-  $("myFeedbackList").innerHTML = '<p class="dashboard-empty">正在加载你的反馈…</p>';
+  $("myFeedbackList").innerHTML = `<p class="dashboard-empty">${escapeHtml(t('ideas.loading'))}</p>`;
   try {
     const params = new URLSearchParams();
     if (typeof id === "string" && id) params.set("id",id);
@@ -2976,7 +2987,7 @@ async function loadMyFeedback(id = "") {
     if (params.has("id")) {
       const receipt = $("myFeedbackList").querySelector("details");
       if (receipt) receipt.open = true;
-      else $("myFeedbackList").textContent = "此反馈已不可用。";
+      else $("myFeedbackList").textContent = t('ideas.gone');
     }
   } catch (error) {
     if (sequence !== feedbackLoadSequence) return;
@@ -2988,7 +2999,7 @@ async function loadMyFeedback(id = "") {
 
 async function loadFeatureVoting() {
   $("featureVotingList").setAttribute("aria-busy", "true");
-  $("featureVotingList").innerHTML = '<p class="dashboard-empty">正在加载功能建议…</p>';
+  $("featureVotingList").innerHTML = `<p class="dashboard-empty">${escapeHtml(t('ideas.ideas'))}</p>`;
   try {
     const data = await apiGet("/api/feedback/voting");
     renderFeatureVoting(data.suggestions || []);
@@ -3027,7 +3038,7 @@ function saveFeedbackDraft() {
   offlineDraftStore.set(owner, "feedback:submit", "feedback", {
     ...draft,
     attempt_key: feedbackSubmitAttemptKey,
-  }, { label: `反馈草稿：${draft.title.trim().slice(0, 24) || "未命名反馈"}` });
+  }, { label: t('ideas.draftTitle',{title:draft.title.trim().slice(0,24)||t('ideas.untitled')}) });
 }
 
 function restoreFeedbackDraft() {
@@ -3066,7 +3077,7 @@ function clearFeedbackDraft() {
 async function openFeedbackModal(id = "") {
   closeAccountMenu();
   if (!state.session || !state.account) {
-    showAuth("登录后才能提交和查看自己的反馈", { mode: "login", path: "/login" });
+    showAuth(t('ideas.login'), { mode: "login", path: "/login" });
     return;
   }
   $("feedbackMessage").textContent = "";
@@ -3103,11 +3114,11 @@ async function submitFeedback(event) {
       ownerId,
       kind: "feedback_submit",
       payload,
-      label: `提交反馈「${payload.title.slice(0, 24) || payload.type}」`,
+      label: t('ideas.submit',{title:payload.title.slice(0,24)||payload.type}),
       opId,
     });
     clearFeedbackDraft();
-    $("feedbackMessage").textContent = "当前离线，反馈已保存至本机待同步队列，联网后将自动提交。";
+    $("feedbackMessage").textContent = t('ideas.offline');
     void registerOfflineBackgroundSync();
     button.disabled = false;
     return;
@@ -3115,7 +3126,7 @@ async function submitFeedback(event) {
   try {
     await api("/api/feedback", payload, { headers: { "X-Idempotency-Key": opId } });
     clearFeedbackDraft();
-    $("feedbackMessage").textContent = "反馈已提交，管理员处理后会更新状态。";
+    $("feedbackMessage").textContent = t('ideas.received');
     await loadMyFeedback();
     showFeedbackView("feedbackMineView");
   } catch (error) {
@@ -3124,11 +3135,11 @@ async function submitFeedback(event) {
         ownerId,
         kind: "feedback_submit",
         payload,
-        label: `提交反馈「${payload.title.slice(0, 24) || payload.type}」`,
+        label: t('ideas.submit',{title:payload.title.slice(0,24)||payload.type}),
         opId,
       });
       clearFeedbackDraft();
-      $("feedbackMessage").textContent = "网络暂不可达，反馈已加入本机待同步队列，联网后自动提交。";
+      $("feedbackMessage").textContent = t('ideas.unavailable');
       void registerOfflineBackgroundSync();
     } else {
       $("feedbackMessage").textContent = error.message;
@@ -3150,10 +3161,10 @@ async function voteForFeature(feedbackId, voted) {
       ownerId,
       kind: "feedback_vote",
       payload,
-      label: voted ? "支持功能建议投票" : "取消功能建议投票",
+      label: voted ? t('ideas.upvote') : t('ideas.remove'),
       refKey: `feedback_vote:${feedbackId}`,
     });
-    $("feedbackMessage").textContent = "当前离线，投票操作已加入待同步队列，联网后自动提交。";
+    $("feedbackMessage").textContent = t('ideas.offlineVote');
     void registerOfflineBackgroundSync();
     if (button?.isConnected) button.disabled = false;
     return;
@@ -3162,19 +3173,19 @@ async function voteForFeature(feedbackId, voted) {
     const { suggestion } = await api("/api/feedback/vote", payload, { headers: { "X-Idempotency-Key": randomId() } });
     button.setAttribute("aria-pressed", String(suggestion.voted));
     button.classList.toggle("active", suggestion.voted);
-    button.textContent = suggestion.voted ? "取消投票" : "投一票";
-    card.querySelector("p").textContent = feedbackStatusLabel(suggestion.status) + " · " + suggestion.vote_count + " 票";
-    $("feedbackMessage").textContent = voted ? "投票已记录。" : "已取消投票。";
+    button.textContent = suggestion.voted ? t('ideas.unvote') : t('ideas.vote');
+    card.querySelector("p").textContent = feedbackStatusLabel(suggestion.status) + " · " + t('ideas.votes',{count:suggestion.vote_count});
+    $("feedbackMessage").textContent = voted ? t('ideas.recorded') : t('ideas.removed');
   } catch (error) {
     if (ownerId && isTransientNetworkError(error)) {
       await offlineOutbox.enqueue({
         ownerId,
         kind: "feedback_vote",
         payload,
-        label: voted ? "支持功能建议投票" : "取消功能建议投票",
+        label: voted ? t('ideas.upvote') : t('ideas.remove'),
         refKey: `feedback_vote:${feedbackId}`,
       });
-      $("feedbackMessage").textContent = "网络暂不可达，投票操作已加入待同步队列，联网后自动提交。";
+      $("feedbackMessage").textContent = t('ideas.queued');
       void registerOfflineBackgroundSync();
     } else {
       $("feedbackMessage").textContent = error.message;
@@ -3452,6 +3463,25 @@ async function logoutAccount() {
   showAuth(pendingAuthMessage, { path: "/login", replace: true });
 }
 
+const reviewedPlanNames = {
+  all_access_lifetime: 'userAdmin.lifetime',
+  all_access_monthly: 'userAdmin.all',
+  japanese_lifetime: 'userAdmin.lifetimeDual',
+  dual_language_monthly: 'userAdmin.dual',
+  tools_monthly: 'userAdmin.tools',
+  finance_monthly: 'userAdmin.finance',
+  notification_archive_access: 'userAdmin.notifications',
+  trial_single_language: 'userAdmin.single',
+};
+function planDisplayName(code, original) {
+  const key = Object.hasOwn(reviewedPlanNames,code) && reviewedPlanNames[code];
+  return key && messages[key][0]===original ? t(key) : original || membershipLabel(code);
+}
+function planDescription(item) {
+  const key = 'planDescription.'+item.code;
+  return Object.hasOwn(messages,key) && item.description===messages[key][0] ? t(key) : item.description || '';
+}
+
 function planDetails(plan) {
   return planDetailsModel(membershipPlans, plan);
 }
@@ -3490,18 +3520,18 @@ function updateMembershipPurchaseSummary() {
   const summary = $("purchaseSummary");
   if (!summary) return;
   if (!selectedRechargePlan) {
-    summary.innerHTML = '<div class="checkout-summary-total"><span>应付金额</span><strong>请先选择套餐</strong></div>';
+    summary.innerHTML = `<div class="checkout-summary-total"><span>${escapeHtml(t('billing.due'))}</span><strong>${escapeHtml(t('checkout.choosePlan'))}</strong></div>`;
     return;
   }
   const item = membershipPlans.find((candidate) => candidate.code === selectedRechargePlan);
   const [name, priceText] = planDetails(selectedRechargePlan);
   const priceDisplay = item ? `${Number(item.price).toFixed(2)} ${item.currency || "CNY"}` : priceText;
-  const periodLabel = item?.lifetime ? "永久买断（一次性付款）" : item?.duration_months ? `${item.duration_months} 个月` : "1 个月";
+  const periodLabel = item?.lifetime ? t('checkout.lifetime') : t('home.months',{count:Number(item?.duration_months||1)});
   const method = normalizedPaymentMethod(selectedPaymentMethod);
-  summary.innerHTML = `<div class="checkout-summary-line"><span>所选方案</span><span>${escapeHtml(name)}</span></div>
-    <div class="checkout-summary-line"><span>有效周期</span><span>${escapeHtml(periodLabel)}</span></div>
-    <div class="checkout-summary-line"><span>支付方式</span><span>${escapeHtml(method ? paymentMethodLabel(method) : "请选择微信支付或支付宝")}</span></div>
-    <div class="checkout-summary-total"><span>应付金额</span><strong>${escapeHtml(priceDisplay)}</strong></div>`;
+  summary.innerHTML = `<div class="checkout-summary-line"><span>${escapeHtml(t('checkout.chosen'))}</span><span>${escapeHtml(planDisplayName(selectedRechargePlan,name))}</span></div>
+    <div class="checkout-summary-line"><span>${escapeHtml(t('checkout.cycle'))}</span><span>${escapeHtml(periodLabel)}</span></div>
+    <div class="checkout-summary-line"><span>${escapeHtml(t('billing.payment'))}</span><span>${escapeHtml(method ? paymentMethodLabel(method) : t('checkout.payChoice'))}</span></div>
+    <div class="checkout-summary-total"><span>${escapeHtml(t('billing.due'))}</span><strong>${escapeHtml(priceDisplay)}</strong></div>`;
 }
 
 function normalizedPaymentMethod(value) {
@@ -3527,7 +3557,7 @@ function renderPaymentMethods() {
   selectedPaymentMethod = normalizedPaymentMethod(selectedPaymentMethod);
   list.innerHTML = methods.map((item) => `<label class="gpt-payment-method-card ${item.code === selectedPaymentMethod ? "selected" : ""}">
     <input type="radio" name="paymentMethod" value="${escapeHtml(item.code)}" ${item.code === selectedPaymentMethod ? "checked" : ""} />
-    <span class="gpt-payment-method-title">${escapeHtml(item.name)}</span>
+    <span class="gpt-payment-method-title">${escapeHtml(paymentMethodLabel(item.code))}</span>
   </label>`).join("");
   list.querySelectorAll('input[name="paymentMethod"]').forEach((input) => {
     input.addEventListener("change", () => {
@@ -3537,9 +3567,8 @@ function renderPaymentMethods() {
       });
       updateMembershipPurchaseSummary();
       syncRechargeSubmitState();
-      $("rechargeMessage").textContent = selectedPaymentMethod
-        ? `已选择${paymentMethodLabel(selectedPaymentMethod)}，同意《支付协议》后即可生成订单二维码。`
-        : "请先选择微信支付或支付宝。";
+      if (selectedPaymentMethod) setMessageText($('rechargeMessage'),'checkout.selected',()=>({method:paymentMethodLabel(selectedPaymentMethod)}));
+      else setMessageText($('rechargeMessage'),'checkout.choose');
     });
   });
 }
@@ -3695,25 +3724,25 @@ function renderSelectedCheckoutPlanCard() {
   if (!card) return;
   const item = membershipPlans.find((candidate) => candidate.code === selectedRechargePlan);
   if (!item) {
-    card.innerHTML = '<p class="meta-line">请先从会员套餐中选择需要开通的方案。</p>';
+    card.innerHTML = `<p class="meta-line">${escapeHtml(t('checkout.select'))}</p>`;
     return;
   }
   const activeMemberships = Array.isArray(state.account?.memberships) ? state.account.memberships : [];
   const ownedRecord = activeMemberships.find((m) => m.plan_code === item.code) || null;
   const owned = Boolean(ownedRecord);
-  const cycle = item.lifetime ? "永久买断（一次性付款）" : item.duration_months ? '/ ' + t('home.months',{count:Number(item.duration_months)}) : "/ 1 个月";
+  const cycle = item.lifetime ? t('checkout.lifetime') : item.duration_months ? '/ ' + t('home.months',{count:Number(item.duration_months)}) : t('checkout.oneMonth');
   const features = planConciseFeaturesFor(item);
   const checkSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
   card.innerHTML = `<div class="plan-card-header">
-    <div class="plan-option-head"><h2>${escapeHtml(item.name)}</h2>${owned ? `<span class="plan-option-badges"><em class="plan-badge-owned">${ownedRecord?.is_lifetime ? "当前已拥有 · 永久" : "当前已拥有"}</em></span>` : ""}</div>
-    <p class="plan-card-tagline">${escapeHtml(item.description || "")}</p>
+    <div class="plan-option-head"><h2>${escapeHtml(planDisplayName(item.code,item.name))}</h2>${owned ? `<span class="plan-option-badges"><em class="plan-badge-owned">${ownedRecord?.is_lifetime ? t('plans.ownedPermanent') : t('plans.owned')}</em></span>` : ""}</div>
+    <p class="plan-card-tagline">${escapeHtml(planDescription(item))}</p>
   </div>
   <div class="plan-price-row">
     <strong class="plan-price-value">${escapeHtml(item.price)} ${escapeHtml(item.currency)}</strong>
     <span class="plan-price-cycle">${escapeHtml(cycle)}</span>
   </div>
   <div class="gpt-checkout-features-block">
-    <p class="gpt-checkout-features-title">主要权益</p>
+    <p class="gpt-checkout-features-title">${escapeHtml(t('checkout.benefits'))}</p>
     <ul class="plan-features-list">${features.map((label) => `<li>${checkSvg}<span>${escapeHtml(label)}</span></li>`).join("")}</ul>
   </div>`;
 }
@@ -3748,7 +3777,7 @@ function setMembershipView(view) {
   if (tabOrders) {
     tabOrders.classList.toggle("active", target === MEMBERSHIP_VIEWS.ORDERS);
     tabOrders.setAttribute("aria-selected", String(target === MEMBERSHIP_VIEWS.ORDERS));
-    tabOrders.textContent = t('billing.orders');
+    setMessageText(tabOrders,'billing.orders');
   }
 
   const configurator = $("membershipCheckoutConfigurator");
@@ -3765,7 +3794,7 @@ function setMembershipView(view) {
     backBtn.hidden = hideBack;
   }
   if (stepLabel) {
-    stepLabel.textContent = hasPending ? "订单已锁定 · 请扫码付款并点击“我已付款”" : "确认套餐与支付方式";
+    setMessageText(stepLabel,hasPending?'checkout.locked':'billing.confirm');
   }
 
   const orderBox = $("paymentOrderBox");
@@ -3807,26 +3836,26 @@ function renderMembershipCurrentSummary() {
   const summary = accountMembershipSummary(account);
   const memberships = Array.isArray(account.memberships) ? account.memberships : [];
   const entitlements = [...accountEntitlements(account)];
-  const roleLabel = isSuperAdmin(account) ? "站点所有者" : isAdmin(account) ? "管理员" : "普通用户";
-  const planHeadline = summary.active ? (summary.name || summary.label || "有效会员") : "普通注册账户（未开通付费会员）";
+  const roleLabel = isSuperAdmin(account) ? t('plans.siteOwner') : isAdmin(account) ? t('search.administrator') : t('home.basic');
+  const planHeadline = summary.active ? (summary.name || summary.label || t('global.subscribed')) : t('checkout.standard');
   const stackedHtml = memberships.length
     ? memberships.map((item) => {
-      const expiry = item.is_lifetime ? "永久" : formatLocalDateTime(item.expires_at, "未知");
-      return `<span class="membership-summary-chip">${escapeHtml(item.plan_name || membershipLabel(item.plan_code))} · ${escapeHtml(expiry)}</span>`;
+      const expiry = item.is_lifetime ? t('home.lifetime') : formatLocalDateTime(item.expires_at, t('ideas.unknown'));
+      return `<span class="membership-summary-chip">${escapeHtml(planDisplayName(item.plan_code,item.plan_name))} · ${escapeHtml(expiry)}</span>`;
     }).join("")
-    : '<span class="membership-summary-chip muted">暂无付费方案</span>';
+    : `<span class="membership-summary-chip muted">${escapeHtml(t('checkout.noPaid'))}</span>`;
   const entitlementHtml = entitlements.length
     ? entitlements.map((code) => `<span class="membership-entitlement-tag">${escapeHtml(entitlementLabel(code))}</span>`).join("")
-    : '<span class="membership-entitlement-tag muted">仅基础公开与词表学习功能</span>';
+    : `<span class="membership-entitlement-tag muted">${escapeHtml(t('checkout.only'))}</span>`;
   let openAlertHtml = "";
   if (currentPaymentOrder?.status === "pending_payment") {
-    openAlertHtml = `<div class="membership-summary-order-alert"><span>你有 1 笔待付款订单（${escapeHtml(currentPaymentOrder.order_number || "-")}），请前往完成扫码付款。</span><button class="button-secondary" type="button" data-jump-membership-view="checkout">继续付款</button></div>`;
+    openAlertHtml = `<div class="membership-summary-order-alert"><span>${escapeHtml(t('checkout.pending',{id:currentPaymentOrder.order_number||'-'}))}</span><button class="button-secondary" type="button" data-jump-membership-view="checkout">${escapeHtml(t('checkout.continue'))}</button></div>`;
   } else if (["user_paid", "processing"].includes(currentPaymentOrder?.status)) {
-    openAlertHtml = `<div class="membership-summary-order-alert"><span>你有 1 笔等待人工核对的订单（${escapeHtml(currentPaymentOrder.order_number || "-")} · 会员尚未生效）。</span></div>`;
+    openAlertHtml = `<div class="membership-summary-order-alert"><span>${escapeHtml(t('checkout.review',{id:currentPaymentOrder.order_number||'-'}))}</span></div>`;
   }
   box.innerHTML = `<div class="membership-summary-top">
-    <div><strong>当前状态：${escapeHtml(planHeadline)}</strong><p class="meta-line">身份：${escapeHtml(roleLabel)} · 多方案权益自动叠加${summary.permanent ? " · 永久有效" : ""}</p></div>
-    <span class="status-badge">${escapeHtml(summary.permanent ? "永久会员" : summary.active ? "会员生效中" : "免费基础版")}</span>
+    <div><strong>${escapeHtml(t('checkout.status'))}${escapeHtml(planHeadline)}</strong><p class="meta-line">${escapeHtml(t('checkout.identity'))}${escapeHtml(roleLabel)}${escapeHtml(t('checkout.stacked'))}${summary.permanent ? t('checkout.forever') : ""}</p></div>
+    <span class="status-badge">${escapeHtml(summary.permanent ? t('checkout.permanentMember') : summary.active ? t('checkout.active') : t('checkout.basic'))}</span>
   </div>
   <div class="membership-summary-chips">${stackedHtml}</div>
   <div class="membership-entitlement-row">${entitlementHtml}</div>
@@ -3886,13 +3915,13 @@ function waitForImageReady(image, signal, timeoutMs = 4000) {
       else resolve();
     };
     const handleLoad = () => finish();
-    const handleError = () => finish(new Error("二维码图片无法解码"));
+    const handleError = () => finish(new Error(t('checkout.decode')));
     const handleAbort = () => {
       const error = new Error(t('connection.abort'));
       error.name = "AbortError";
       finish(error);
     };
-    const timer = window.setTimeout(() => finish(new Error("二维码图片加载超时")), timeoutMs);
+    const timer = window.setTimeout(() => finish(new Error(t('checkout.timeout'))), timeoutMs);
     image.addEventListener("load", handleLoad, { once: true });
     image.addEventListener("error", handleError, { once: true });
     signal?.addEventListener("abort", handleAbort, { once: true });
@@ -3912,7 +3941,7 @@ async function loadPaymentQr(record, modalSequence = membershipModalLoadSequence
   releasePaymentQr();
   if (!record?.id || record.status !== "pending_payment") return;
   if (!normalizedPaymentMethod(record.payment_method)) {
-    $("rechargeMessage").textContent = "该订单没有有效支付方式，不能加载二维码。请取消后重新创建订单。";
+    $("rechargeMessage").textContent = t('checkout.invalid');
     return;
   }
   if ($("membershipModal")?.classList.contains("hidden")) return;
@@ -3923,7 +3952,7 @@ async function loadPaymentQr(record, modalSequence = membershipModalLoadSequence
   wrap.dataset.qrState = "loading";
   image.classList.add("hidden");
   message.dataset.state = "loading";
-  message.textContent = "正在安全加载当前订单二维码…";
+  message.textContent = t('checkout.qrLoading');
   const controller = new AbortController();
   paymentQrController = controller;
   try {
@@ -3946,12 +3975,12 @@ async function loadPaymentQr(record, modalSequence = membershipModalLoadSequence
         showAuth(data.error || t('connection.expired'), { replace: true });
         return;
       }
-      throw new Error(data.error || "二维码暂时无法加载");
+      throw new Error(data.error || t('checkout.qrError'));
     }
     const contentType = response.headers.get("Content-Type") || "";
-    if (!contentType.startsWith("image/png")) throw new Error("二维码资源格式无效");
+    if (!contentType.startsWith("image/png")) throw new Error(t('checkout.format'));
     const blob = await response.blob();
-    if (!blob.size || blob.size > 3 * 1024 * 1024) throw new Error("二维码资源大小无效");
+    if (!blob.size || blob.size > 3 * 1024 * 1024) throw new Error(t('checkout.size'));
     if (currentPaymentOrder?.id !== record.id || controller.signal.aborted || modalSequence !== membershipModalLoadSequence) return;
     paymentQrObjectUrl = URL.createObjectURL(blob);
     image.src = paymentQrObjectUrl;
@@ -3960,12 +3989,12 @@ async function loadPaymentQr(record, modalSequence = membershipModalLoadSequence
     image.classList.remove("hidden");
     wrap.dataset.qrState = "ready";
     message.dataset.state = "ready";
-    message.textContent = "请核对金额、套餐与付款备注后扫码，切勿修改备注。";
+    message.textContent = t('checkout.beforePay');
   } catch (error) {
     if (error.name !== "AbortError" && modalSequence === membershipModalLoadSequence) {
       wrap.dataset.qrState = "error";
       message.dataset.state = "error";
-      message.textContent = `${error.message || "收款二维码不可用"}（预览或离线环境下不可扫码，切勿盲目转账，可取消订单或联系管理员。）`;
+      message.textContent = t('checkout.warning',{reason:error.message||t('checkout.noQr')});
     }
   } finally {
     if (paymentQrController === controller) paymentQrController = null;
@@ -3977,7 +4006,7 @@ function renderMembershipGoals() {
 }
 
 function resetRechargeOrderUi() {
-  $("submitRechargeBtn").textContent = "确认订单并获取付款二维码";
+  setMessageText($('submitRechargeBtn'),'billing.create');
   $("confirmPaymentBtn").classList.add("hidden");
   $("cancelPaymentOrderBtn").classList.add("hidden");
   $("paymentOrderBox").classList.add("hidden");
@@ -4374,7 +4403,7 @@ function showMembershipPlanRecovery(message) {
   if (!membershipPlans.length) {
     if ($("membershipRecommendedPlanList")) $("membershipRecommendedPlanList").innerHTML = "";
   }
-  $("membershipPlanError").textContent = message || "会员方案暂时无法加载。";
+  $("membershipPlanError").textContent = message || t('billing.error');
   $("membershipPlanRecovery").classList.remove("hidden");
 }
 
@@ -4387,7 +4416,7 @@ async function loadMembershipPlans(force = false, options = {}) {
   const list = $("membershipPlanList");
   const recommendedList = $("membershipRecommendedPlanList");
   list?.setAttribute("aria-busy", "true");
-  if (!membershipPlans.length && recommendedList) recommendedList.innerHTML = '<p class="plan-loading">正在加载会员方案…</p>';
+  if (!membershipPlans.length && recommendedList) recommendedList.innerHTML = `<p class="plan-loading">${escapeHtml(t('checkout.plans'))}</p>`;
   $("membershipPlanRecovery")?.classList.add("hidden");
 
   membershipPlansPromise = (async () => {
@@ -4395,7 +4424,7 @@ async function loadMembershipPlans(force = false, options = {}) {
       timeoutMs: STATUS_TIMEOUT_MS,
       controller: options.controller,
     });
-    if (!Array.isArray(data.plans) || !data.plans.length) throw new Error("服务器没有返回可购买的会员方案");
+    if (!Array.isArray(data.plans) || !data.plans.length) throw new Error(t('checkout.none'));
     paymentMethods = Array.isArray(data.payment_methods) ? data.payment_methods.filter((item) => ["wechat", "alipay"].includes(item.code)) : [];
     const rank = (code) => {
       const index = MEMBERSHIP_PLAN_ORDER.indexOf(code);
@@ -4406,7 +4435,7 @@ async function loadMembershipPlans(force = false, options = {}) {
     return membershipPlans;
   })().catch((error) => {
     if (error?.name !== "AbortError") {
-      showMembershipPlanRecovery(`${error.message} 请点击下方按钮重试。`);
+      showMembershipPlanRecovery(t('checkout.retry',{error:error.message}));
     }
     throw error;
   }).finally(() => {
@@ -4419,13 +4448,13 @@ async function loadMembershipPlans(force = false, options = {}) {
 async function reloadMembershipPlans() {
   const button = $("retryMembershipPlansBtn");
   button.disabled = true;
-  $("rechargeMessage").textContent = "正在重新连接并加载套餐…";
+  $("rechargeMessage").textContent = t('checkout.loadingPlans');
   try {
     await loadMembershipPlans(true);
     selectRechargePlan("");
     $("rechargeMessage").textContent = selectedMembershipGoal
-      ? "套餐已重新加载，请选择方案。"
-      : "套餐已重新加载。";
+      ? t('checkout.reloaded')
+      : t('checkout.refresh');
   } catch (error) {
     $("rechargeMessage").textContent = error.message;
   } finally {
@@ -4453,26 +4482,26 @@ function renderMembershipOrderHistory() {
     return;
   }
   if (!membershipOrderHistoryLoaded) {
-    list.innerHTML = '<p class="meta-line">正在读取历史订单…</p>';
+    list.innerHTML = `<p class="meta-line">${escapeHtml(t('checkout.orderHistory'))}</p>`;
     return;
   }
   if (!membershipOrderHistory.length) {
-    list.innerHTML = '<p class="meta-line">暂无历史订单记录。</p>';
+    list.innerHTML = `<p class="meta-line">${escapeHtml(t('checkout.historyEmpty'))}</p>`;
     return;
   }
   list.innerHTML = membershipOrderHistory.slice(0, 10).map((item) => {
     const amount = `${(Number(item.amount_cents || 0) / 100).toFixed(2)} ${item.currency || "CNY"}`;
     const method = paymentMethodLabel(item.payment_method) || item.payment_method || "-";
-    const planName = item.plan_name || membershipLabel(item.plan_code);
+    const planName = planDisplayName(item.plan_code,item.plan_name);
     const created = formatLocalDateTime(item.created_at, "-");
     const statusText = paymentStatusLabel(item.status);
     const actionBtn = item.status === "pending_payment"
-      ? '<button class="button-ghost" type="button" data-jump-membership-view="checkout">继续付款</button>'
+      ? `<button class="button-ghost" type="button" data-jump-membership-view="checkout">${escapeHtml(t('checkout.continue'))}</button>`
       : ["user_paid", "processing"].includes(item.status)
-        ? '<button class="button-ghost" type="button" data-jump-membership-view="orders">审核中</button>'
+        ? `<button class="button-ghost" type="button" data-jump-membership-view="orders">${escapeHtml(t('checkout.reviewing'))}</button>`
         : "";
     return `<div class="membership-history-row" data-order-status="${escapeHtml(item.status || "")}">
-      <div class="membership-history-main"><strong>${escapeHtml(planName)}</strong><span>订单号：${escapeHtml(item.order_number || "-")} · ${escapeHtml(method)} · ${escapeHtml(created)}</span></div>
+      <div class="membership-history-main"><strong>${escapeHtml(planName)}</strong><span>${escapeHtml(t('checkout.order'))}${escapeHtml(item.order_number || "-")} · ${escapeHtml(method)} · ${escapeHtml(created)}</span></div>
       <div class="membership-history-side"><strong>${escapeHtml(amount)}</strong><span class="status-badge">${escapeHtml(statusText)}</span>${actionBtn}</div>
     </div>`;
   }).join("");
@@ -4491,17 +4520,17 @@ function renderPaymentOrderTimeline(record) {
   const paidDone = ["user_paid", "processing", "approved"].includes(status);
   const reviewDone = status === "approved";
   const steps = [
-    { label: "创建并锁定订单", detail: formatLocalDateTime(record.created_at, "已生成"), state: createdDone ? "done" : "pending" },
-    { label: "扫码付款与提交确认", detail: paidDone ? "已提交付款通知" : terminalState ? paymentStatusLabel(status) : "请扫码后点击“我已付款”", state: paidDone ? "done" : status === "pending_payment" ? "active" : "cancelled" },
-    { label: "管理员核对", detail: status === "approved" ? "已确认到账" : status === "processing" ? "正在核对中" : status === "rejected" ? "已被拒绝" : status === "user_paid" ? "等待核对" : "待进入", state: reviewDone ? "done" : status === "rejected" ? "rejected" : ["user_paid", "processing"].includes(status) ? "active" : "pending" },
-    { label: "会员权益生效", detail: status === "approved" ? "权益已生效" : "核对完成后生效", state: reviewDone ? "done" : status === "rejected" ? "rejected" : "pending" },
+    { label: t('checkout.create'), detail: formatLocalDateTime(record.created_at, t('checkout.created')), state: createdDone ? "done" : "pending" },
+    { label: t('checkout.scan'), detail: paidDone ? t('checkout.informed') : terminalState ? paymentStatusLabel(status) : t('checkout.after'), state: paidDone ? "done" : status === "pending_payment" ? "active" : "cancelled" },
+    { label: t('checkout.admin'), detail: status === "approved" ? t('checkout.received') : status === "processing" ? t('checkout.processing') : status === "rejected" ? t('checkout.declined') : status === "user_paid" ? t('checkout.waiting') : t('checkout.later'), state: reviewDone ? "done" : status === "rejected" ? "rejected" : ["user_paid", "processing"].includes(status) ? "active" : "pending" },
+    { label: t('checkout.activation'), detail: status === "approved" ? t('checkout.enabled') : t('checkout.once'), state: reviewDone ? "done" : status === "rejected" ? "rejected" : "pending" },
   ];
   box.innerHTML = `<ol class="payment-timeline-list">${steps.map((step) => `<li class="payment-timeline-item is-${escapeHtml(step.state)}"><strong>${escapeHtml(step.label)}</strong><span>${escapeHtml(step.detail)}</span></li>`).join("")}</ol>`;
 }
 
 async function loadMembershipWorkspace(options = {}) {
   if (!state.session || !state.account) {
-    showAuth("请先登录后查看会员方案", { path: "/login" });
+    showAuth(t('checkout.login'), { path: "/login" });
     return;
   }
   membershipModalController?.abort();
@@ -4527,7 +4556,7 @@ async function loadMembershipWorkspace(options = {}) {
   renderMembershipGoals();
   renderMembershipPlans();
   renderMembershipOrderHistory();
-  $("rechargeMessage").textContent = "正在加载套餐与订单状态…";
+  $("rechargeMessage").textContent = t('checkout.loadingOrders');
   let openOrder = null;
   const loadErrors = [];
   const [plansResult, ordersResult] = await Promise.allSettled([
@@ -4536,7 +4565,7 @@ async function loadMembershipWorkspace(options = {}) {
   ]);
   if (sequence !== membershipModalLoadSequence) return membershipPlans;
   if (plansResult.status === "rejected" && plansResult.reason?.name !== "AbortError") {
-    loadErrors.push(plansResult.reason?.message || "会员方案加载失败");
+    loadErrors.push(plansResult.reason?.message || t('checkout.failed'));
   }
   if (ordersResult.status === "fulfilled") {
     membershipOrderHistory = Array.isArray(ordersResult.value.requests) ? ordersResult.value.requests : [];
@@ -4546,10 +4575,10 @@ async function loadMembershipWorkspace(options = {}) {
     if (restoredOrder && normalizedPaymentMethod(restoredOrder.payment_method)) {
       openOrder = restoredOrder;
     } else if (restoredOrder) {
-      loadErrors.push("未完成订单缺少有效支付方式，服务器将关闭该旧订单，请重新创建");
+      loadErrors.push(t('checkout.old'));
     }
   } else if (ordersResult.reason?.name !== "AbortError") {
-    membershipOrderHistoryError = ordersResult.reason?.message || "订单状态加载失败";
+    membershipOrderHistoryError = ordersResult.reason?.message || t('checkout.orderError');
     loadErrors.push(membershipOrderHistoryError);
   }
   renderMembershipOrderHistory();
@@ -4566,13 +4595,13 @@ async function loadMembershipWorkspace(options = {}) {
     renderPaymentOrder(openOrder, { preserveView: options.view !== "orders" && options.view !== "checkout" });
     $("rechargeMessage").textContent = options.view === "orders"
       ? ({
-        pending_payment: "你有 1 笔待付款订单，可前往完成扫码或取消重选。",
-        user_paid: "已通知管理员，正在等待人工核对付款。",
-        processing: "管理员正在核对付款，请稍候。",
+        pending_payment: t('checkout.payOrCancel'),
+        user_paid: t('checkout.notice'),
+        processing: t('checkout.check'),
       }[openOrder.status] || "")
       : "";
   } else if (loadErrors.length) {
-    $("rechargeMessage").textContent = `${[...new Set(loadErrors)].join("；")} 已加载的内容仍可使用。`;
+    $("rechargeMessage").textContent = t('checkout.partial',{errors:[...new Set(loadErrors)].join(displayLanguage()==='en'?' / ':'；')});
   } else {
     $("rechargeMessage").textContent = "";
   }
@@ -4585,10 +4614,10 @@ function selectRechargePlan(plan, options = {}) {
   if (planCode && currentPaymentOrder && ["pending_payment", "user_paid", "processing"].includes(currentPaymentOrder.status) && !options.preserveOrder) {
     if (currentPaymentOrder.status === "pending_payment") {
       renderPaymentOrder(currentPaymentOrder);
-      $("rechargeMessage").textContent = "你当前已有待付款订单，可扫码付款或先取消订单后再更换套餐。";
+      $("rechargeMessage").textContent = t('checkout.existing');
     } else {
       renderPaymentOrder(currentPaymentOrder, { preserveView: false });
-      $("rechargeMessage").textContent = "你当前已有等待审核的订单，请等待管理员核对完成后再新购或续费。";
+      $("rechargeMessage").textContent = t('checkout.pendingReview');
     }
     return;
   }
@@ -4627,7 +4656,7 @@ function renderPaymentOrder(record, options = {}) {
     resetRechargeOrderUi();
     renderMembershipPlans();
     setMembershipView(MEMBERSHIP_VIEWS.PLANS);
-    $("rechargeMessage").textContent = "该旧订单没有有效支付方式，不能恢复或确认付款。请重新创建订单。";
+    $("rechargeMessage").textContent = t('checkout.legacy');
     return;
   }
   currentPaymentOrder = record;
@@ -4643,8 +4672,8 @@ function renderPaymentOrder(record, options = {}) {
   setPaymentControlsLocked(isActiveOrder);
   const plan = membershipPlans.find((item) => item.code === record.plan_code);
   $("paymentUsername").textContent = record.username || state.account?.username || "-";
-  $("paymentPlan").textContent = record.plan_name || plan?.name || membershipLabel(record.plan_code);
-  const languageLabel = { english: "英语", japanese: "日语" }[record.trial_language] || "";
+  $("paymentPlan").textContent = planDisplayName(record.plan_code,record.plan_name || plan?.name);
+  const languageLabel = { english: t('nav.english'), japanese: t('nav.japanese') }[record.trial_language] || "";
   $("paymentLanguageTerm").classList.toggle("hidden", !languageLabel);
   $("paymentLanguage").classList.toggle("hidden", !languageLabel);
   $("paymentLanguage").textContent = languageLabel || "-";
@@ -4656,24 +4685,24 @@ function renderPaymentOrder(record, options = {}) {
   $("paymentStatus").textContent = paymentStatusLabel(record.status);
   if ($("paymentOrderExpiry")) {
     $("paymentOrderExpiry").textContent = record.expires_at
-      ? `${formatLocalDateTime(record.expires_at, "24 小时内有效")}${record.status === "expired" ? "（已失效）" : ""}`
-      : "未付款订单 24 小时后自动失效";
+      ? `${formatLocalDateTime(record.expires_at, t('checkout.valid'))}${record.status === "expired" ? t('checkout.expired') : ""}`
+      : t('checkout.deadline');
   }
   if ($("membershipReviewBadge")) $("membershipReviewBadge").textContent = paymentStatusLabel(record.status);
   if ($("membershipReviewHeading")) {
     $("membershipReviewHeading").textContent = record.status === "processing"
-      ? "管理员正在核对付款"
-      : "已提交付款通知，等待人工审核";
+      ? t('checkout.adminChecking')
+      : t('billing.submitted');
   }
   renderPaymentOrderTimeline(record);
-  $("paymentQrLabel").textContent = `请使用${paymentMethodLabel(orderPaymentMethod)}扫码付款`;
+  $("paymentQrLabel").textContent = t('checkout.use',{method:paymentMethodLabel(orderPaymentMethod)});
   $("confirmPaymentBtn").classList.toggle("hidden", record.status !== "pending_payment");
   $("cancelPaymentOrderBtn").classList.toggle("hidden", record.status !== "pending_payment");
-  $("submitRechargeBtn").textContent = {
-    pending_payment: "订单已锁定",
-    user_paid: "等待管理员确认",
-    processing: "管理员核对中",
-  }[record.status] || "确认订单并获取付款二维码";
+  setMessageText($('submitRechargeBtn'),{
+    pending_payment:'checkout.orderLocked',
+    user_paid:'billing.waiting',
+    processing:'checkout.reviewer',
+  }[record.status] || 'billing.create');
   $("submitRechargeBtn").disabled = isActiveOrder;
 
   if (options.preserveView && membershipViewState === MEMBERSHIP_VIEWS.PLANS) {
@@ -4714,7 +4743,7 @@ async function refreshOrderHistory() {
           } catch {}
           setPaymentControlsLocked(false);
           setMembershipView("orders");
-          $("rechargeMessage").textContent = "管理员已确认收款，对应会员权益已正式生效。";
+          $("rechargeMessage").textContent = t('checkout.granted');
         } else {
           renderPaymentOrder(updated);
         }
@@ -4724,7 +4753,7 @@ async function refreshOrderHistory() {
     renderMembershipCurrentSummary();
     renderAccountMembershipTab();
   } catch (error) {
-    membershipOrderHistoryError = error?.message || "订单记录刷新失败";
+    membershipOrderHistoryError = error?.message || t('checkout.reloadError');
     renderMembershipOrderHistory();
   } finally {
     if (button) button.disabled = false;
@@ -4738,7 +4767,7 @@ async function refreshPaymentOrder() {
   try {
     await refreshOrderHistory();
     if (currentPaymentOrder) {
-      $("rechargeMessage").textContent = `订单状态已刷新：${paymentStatusLabel(currentPaymentOrder.status)}`;
+      $("rechargeMessage").textContent = t('checkout.refreshed',{status:paymentStatusLabel(currentPaymentOrder.status)});
     }
   } finally {
     if (button) button.disabled = false;
@@ -4748,23 +4777,23 @@ async function refreshPaymentOrder() {
 async function submitRechargeRequest() {
   if (!state.account || !state.session) {
     closeModal("membershipModal", true);
-    showAuth("请先登录后再提交充值申请", { path: "/login", replace: true });
+    showAuth(t('checkout.signIn'), { path: "/login", replace: true });
     return;
   }
   const button = $("submitRechargeBtn");
   if (currentPaymentOrder && ["pending_payment", "user_paid", "processing"].includes(currentPaymentOrder.status)) return;
   if (!selectedRechargePlan) {
-    $("rechargeMessage").textContent = "请先选择会员套餐。";
+    $("rechargeMessage").textContent = t('checkout.choosePlan');
     return;
   }
   if (!$("paymentAgreementCheckbox")?.checked) {
-    $("rechargeMessage").textContent = "请先阅读并勾选同意《支付协议》。";
+    $("rechargeMessage").textContent = t('checkout.terms');
     $("paymentAgreementCheckbox")?.focus();
     return;
   }
   const paymentMethod = normalizedPaymentMethod(selectedPaymentMethod);
   if (!paymentMethod) {
-    $("rechargeMessage").textContent = "请先选择微信支付或支付宝。";
+    $("rechargeMessage").textContent = t('checkout.choose');
     $("paymentMethodField")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
     return;
   }
@@ -4776,13 +4805,13 @@ async function submitRechargeRequest() {
       trial_language: selectedRechargePlan === "trial_single_language" ? $("trialLanguageSelect").value : "",
     });
     if (normalizedPaymentMethod(data.request?.payment_method) !== paymentMethod) {
-      throw new Error("订单支付方式保存失败，请刷新订单状态后重试");
+      throw new Error(t('checkout.methodError'));
     }
     renderPaymentOrder(data.request);
     void refreshOrderHistory();
     $("rechargeMessage").textContent = data.created
-      ? "订单已生成并锁定。请核对二维码、金额与备注，付款后再点“我已付款”。"
-      : "你已有未完成订单，已为你显示原订单。";
+      ? t('checkout.qr')
+      : t('checkout.restored');
   } catch (error) {
     $("rechargeMessage").textContent = error.message;
   } finally {
@@ -4805,7 +4834,7 @@ async function cancelRechargeOrder() {
     selectedMembershipGoal = retainedGoal;
     selectRechargePlan(retainedPlan);
     void refreshOrderHistory();
-    $("rechargeMessage").textContent = "原订单已取消。现在可以更换支付方式或返回重选方案。";
+    $("rechargeMessage").textContent = t('checkout.cancelled');
   } catch (error) {
     $("rechargeMessage").textContent = error.message;
   } finally {
@@ -5185,7 +5214,7 @@ function renderAdminUsers(data = null, { append = false } = {}) {
     const roleTone = user.is_super_admin ? "owner" : user.is_admin ? "admin" : "user";
     const stateClass = user.banned ? "account-state-bad" : "account-state-good";
     const summary = accountMembershipSummary(user);
-    const memberships = (user.memberships || []).map((item) => `${item.plan_name || membershipLabel(item.plan_code)}${item.is_lifetime ? ' · '+t('home.lifetime') : item.expires_at ? ' · '+t('entitlement.until',{time:formatLocalDateTime(item.expires_at)}) : ""}`).join("；") || t('entitlement.noPlan');
+    const memberships = (user.memberships || []).map((item) => `${planDisplayName(item.plan_code,item.plan_name)}${item.is_lifetime ? ' · '+t('home.lifetime') : item.expires_at ? ' · '+t('entitlement.until',{time:formatLocalDateTime(item.expires_at)}) : ""}`).join("；") || t('entitlement.noPlan');
     const entitlements = adminEntitlementLabelList(user.entitlements).join(document.documentElement.lang==='en'?', ':'、') || t('home.available');
     const registeredAt = formatLocalDateTime(user.registered_at || user.created_at, "未知");
     return `<article class="admin-user-card" data-user-id="${escapeHtml(user.id)}" ${protectedUser ? "" : 'data-row-clickable="true"'}>
@@ -6059,46 +6088,46 @@ async function openAdminFeedbackDetail(feedbackId) {
       <div class="admin-detail-kv-head">
         <span class="feedback-type">${escapeHtml(feedbackTypeLabel(item.type))}</span>
         <span class="status-badge">${escapeHtml(feedbackStatusLabel(item.status))}</span>
-        <strong>${escapeHtml(item.vote_count || 0)} 票</strong>
+        <strong>${escapeHtml(t('ideas.votes',{count:item.vote_count||0}))}</strong>
       </div>
       <p class="admin-feedback-content">${escapeHtml(item.content)}</p>
       <dl class="admin-detail-dl">
-        <dt>反馈 ID</dt><dd><code>${escapeHtml(item.id)}</code></dd>
-        <dt>提交用户</dt><dd>${escapeHtml(item.username)}</dd>
-        <dt>提交时间</dt><dd>${escapeHtml(formatLocalDateTime(item.created_at, "未知"))}</dd>
-        ${feedbackMetadata(item) ? `<dt>关联信息</dt><dd>${escapeHtml(feedbackMetadata(item))}</dd>` : ""}
-        ${item.browser_info ? `<dt>客户端环境</dt><dd>${escapeHtml(item.browser_info)}</dd>` : ""}
-        ${item.merged_into_id ? `<dt>已合并至</dt><dd><code>${escapeHtml(item.merged_into_id)}</code></dd>` : ""}
+        <dt>${escapeHtml(t('ideas.id'))}</dt><dd><code>${escapeHtml(item.id)}</code></dd>
+        <dt>${escapeHtml(t('ideas.author'))}</dt><dd>${escapeHtml(item.username)}</dd>
+        <dt>${escapeHtml(t('ideas.date'))}</dt><dd>${escapeHtml(formatLocalDateTime(item.created_at, t('ideas.unknown')))}</dd>
+        ${feedbackMetadata(item) ? `<dt>${escapeHtml(t('ideas.related'))}</dt><dd>${escapeHtml(feedbackMetadata(item))}</dd>` : ""}
+        ${item.browser_info ? `<dt>${escapeHtml(t('ideas.environment'))}</dt><dd>${escapeHtml(item.browser_info)}</dd>` : ""}
+        ${item.merged_into_id ? `<dt>${escapeHtml(t('ideas.already'))}</dt><dd><code>${escapeHtml(item.merged_into_id)}</code></dd>` : ""}
       </dl>
     </section>
     <section class="admin-editor-section">
-      <h3>处理与状态</h3>
+      <h3>${escapeHtml(t('ideas.status'))}</h3>
       <div class="admin-feedback-drawer-form" data-drawer-feedback-id="${escapeHtml(item.id)}">
-        <label class="field-label"><span>处理状态</span><select data-feedback-admin-status>${adminFeedbackStatusOptions(item.status)}</select></label>
+        <label class="field-label"><span>${escapeHtml(t('ideas.progress'))}</span><select data-feedback-admin-status>${adminFeedbackStatusOptions(item.status)}</select></label>
         ${feedbackTimeline(item)}
-        <label class="field-label">回复提交者（用户可见）<textarea data-reply maxlength="1000"></textarea></label>
-        <label class="field-label">优先级<select data-priority>${productOptions({low:"低",normal:"普通",high:"高",urgent:"紧急"},item.priority)}</select></label>
-        <label class="field-label">关联路线图<select data-plan>${productOptions({"":"无",...Object.fromEntries(plans.items.map(p=>[p.id,(p.published?"":"草稿 · ")+p.title]))},item.roadmap_id)}</select></label>
-        <label class="field-label">正式版本<select data-release>${productOptions({"":"无",...Object.fromEntries(plans.releases.map(r=>[r,r]))},item.release_key)}</select></label>
-        <label class="field-label"><span>管理员备注</span><textarea data-feedback-admin-note maxlength="1000" placeholder="内部处理备注">${escapeHtml(item.admin_note || "")}</textarea></label>
-        <div class="action-row"><button class="primary" type="button" data-drawer-feedback-save>保存处理并发送回复</button></div>
+        <label class="field-label">${escapeHtml(t('ideas.reply'))}<textarea data-reply maxlength="1000"></textarea></label>
+        <label class="field-label">${escapeHtml(t('admin.priority'))}<select data-priority>${productOptions({low:t('ideas.low'),normal:t('recoveryUI.normal'),high:t('ideas.high'),urgent:t('admin.urgent')},item.priority)}</select></label>
+        <label class="field-label">${escapeHtml(t('ideas.link'))}<select data-plan>${productOptions({"":t('common.none'),...Object.fromEntries(plans.items.map(p=>[p.id,(p.published?"":t('ideas.draft'))+p.title]))},item.roadmap_id)}</select></label>
+        <label class="field-label">${escapeHtml(t('ideas.release'))}<select data-release>${productOptions({"":t('common.none'),...Object.fromEntries(plans.releases.map(r=>[r,r]))},item.release_key)}</select></label>
+        <label class="field-label"><span>${escapeHtml(t('ideas.notes'))}</span><textarea data-feedback-admin-note maxlength="1000" placeholder="${escapeHtml(t('ideas.internalNotes'))}">${escapeHtml(item.admin_note || "")}</textarea></label>
+        <div class="action-row"><button class="primary" type="button" data-drawer-feedback-save>${escapeHtml(t('ideas.saveSend'))}</button></div>
       </div>
     </section>
     <section class="admin-editor-section admin-danger-section">
-      <h3>合并与垃圾处理</h3>
-      <p class="meta-line">${canMerge ? "合并仅适用于「功能建议」与「新工具建议」，投票将去重后转移至目标建议。" : "当前反馈类型不支持合并（仅功能建议与新工具建议可合并）。"}</p>
+      <h3>${escapeHtml(t('ideas.mergeSpam'))}</h3>
+      <p class="meta-line">${canMerge ? t('ideas.mergeHint') : t('ideas.unsupported')}</p>
       <div class="admin-feedback-drawer-form" data-drawer-feedback-actions="${escapeHtml(item.id)}">
-        <label class="field-label"><span>合并到目标反馈 ID</span><input data-feedback-merge-target maxlength="64" placeholder="目标反馈 ID" ${canMerge ? "" : "disabled"} /></label>
+        <label class="field-label"><span>${escapeHtml(t('ideas.mergeId'))}</span><input data-feedback-merge-target maxlength="64" placeholder="${escapeHtml(t('ideas.target'))}" ${canMerge ? "" : "disabled"} /></label>
         <div class="action-row">
-          <button class="button-secondary" type="button" data-drawer-feedback-merge ${canMerge ? "" : "disabled"}>合并重复建议</button>
-          <button class="danger-button" type="button" data-drawer-feedback-delete>删除垃圾反馈</button>
+          <button class="button-secondary" type="button" data-drawer-feedback-merge ${canMerge ? "" : "disabled"}>${escapeHtml(t('ideas.merge'))}</button>
+          <button class="danger-button" type="button" data-drawer-feedback-delete>${escapeHtml(t('ideas.delete'))}</button>
         </div>
       </div>
     </section>
   `;
   openAdminDetailDrawer({
-    title: item.title || "反馈详情",
-    subtitle: `${item.username} · ${formatLocalDateTime(item.created_at, "未知")}`,
+    title: item.title || t('ideas.detail'),
+    subtitle: `${item.username} · ${formatLocalDateTime(item.created_at, t('ideas.unknown'))}`,
     bodyHtml,
     onBind: (drawer) => {
       const readPayload = (action) => ({
@@ -6110,22 +6139,22 @@ async function openAdminFeedbackDetail(feedbackId) {
         save.disabled = true;
         applyAdminFeedbackAction(readPayload("update"), "update")
           .finally(() => { save.disabled = false; })
-          .then(() => { drawer.querySelector("[data-reply]").value = ""; setInlineFeedback("adminDetailStatus", "success", "反馈状态与备注已保存"); })
+          .then(() => { drawer.querySelector("[data-reply]").value = ""; setInlineFeedback("adminDetailStatus", "success", t('ideas.updated')); })
           .catch((error) => setInlineFeedback("adminDetailStatus", "error", error.message));
       });
       drawer.querySelector("[data-drawer-feedback-merge]")?.addEventListener("click", () => {
         const target = drawer.querySelector("[data-feedback-merge-target]")?.value.trim();
         if (!target) {
-          setInlineFeedback("adminDetailStatus", "error", "请先填写要合并到的建议 ID。");
+          setInlineFeedback("adminDetailStatus", "error", t('ideas.required'));
           return;
         }
-        askConfirmation(`确认将反馈 ${item.id} 合并至 ${target}？投票将去重转移，原反馈状态置为已拒绝。`, async () => {
+        askConfirmation(t('ideas.mergeConfirm',{id:item.id,target}), async () => {
           await applyAdminFeedbackAction(readPayload("merge"), "merge");
           closeModal("adminDetailDrawer", true);
         }, { errorTarget: $("adminDetailStatus") });
       });
       drawer.querySelector("[data-drawer-feedback-delete]")?.addEventListener("click", () => {
-        askConfirmation(`确认永久删除垃圾反馈 ${item.id}（${item.title}）？此操作会记录审计且不可撤销。`, async () => {
+        askConfirmation(t('ideas.permanent',{id:item.id,title:item.title}), async () => {
           await applyAdminFeedbackAction(readPayload("delete_spam"), "delete_spam");
           closeModal("adminDetailDrawer", true);
         }, { errorTarget: $("adminDetailStatus") });
@@ -6139,7 +6168,7 @@ function renderAdminFeedback(items = null) {
   $("adminPrev").disabled = !adminOffset;
   $("adminNext").disabled = adminFeedback.length < 30;
   const countEl = $("adminFeedbackCount");
-  if (countEl) countEl.textContent = `本页 ${adminFeedback.length} 条反馈`;
+  if (countEl) countEl.textContent = t('ideas.count',{count:adminFeedback.length});
   const list = $("adminFeedbackList");
   if (!list) return;
   list.innerHTML = adminFeedback.map((item) => `<article class="admin-feedback-card" data-admin-feedback-id="${escapeHtml(item.id)}">
@@ -6149,30 +6178,30 @@ function renderAdminFeedback(items = null) {
         <h3>${escapeHtml(item.title)}</h3>
       </div>
       <div class="admin-feedback-summary">
-        <span class="admin-feedback-votes">${escapeHtml(item.vote_count)} 票</span>
+        <span class="admin-feedback-votes">${escapeHtml(t('ideas.votes',{count:item.vote_count}))}</span>
         <span class="status-badge">${escapeHtml(feedbackStatusLabel(item.status))}</span>
-        <button class="button-ghost admin-row-detail-btn" data-feedback-detail type="button">详情与合并</button>
+        <button class="button-ghost admin-row-detail-btn" data-feedback-detail type="button">${escapeHtml(t('ideas.open'))}</button>
       </div>
     </header>
-    <p class="admin-feedback-author">${escapeHtml(item.username)} · ${escapeHtml(formatLocalDateTime(item.created_at, "未知"))} · <code>${escapeHtml(item.id)}</code></p>
+    <p class="admin-feedback-author">${escapeHtml(item.username)} · ${escapeHtml(formatLocalDateTime(item.created_at, t('ideas.unknown')))} · <code>${escapeHtml(item.id)}</code></p>
     <p class="admin-feedback-content">${escapeHtml(item.content)}</p>
     ${feedbackMetadata(item) ? `<p class="admin-feedback-meta">${escapeHtml(feedbackMetadata(item))}</p>` : ""}
-    ${item.merged_into_id ? `<p class="admin-feedback-meta">已合并至：${escapeHtml(item.merged_into_id)}</p>` : ""}
+    ${item.merged_into_id ? `<p class="admin-feedback-meta">${escapeHtml(t('ideas.mergedInto'))}${escapeHtml(item.merged_into_id)}</p>` : ""}
     <div class="admin-feedback-controls">
-      <label><span>状态</span><select data-feedback-admin-status>${adminFeedbackStatusOptions(item.status)}</select></label>
-      <label class="admin-feedback-note"><span>管理员备注</span><textarea data-feedback-admin-note maxlength="1000" placeholder="内部处理备注">${escapeHtml(item.admin_note || "")}</textarea></label>
-      <button class="primary" data-feedback-admin-save type="button">保存状态与备注</button>
+      <label><span>${escapeHtml(t('ledger.status'))}</span><select data-feedback-admin-status>${adminFeedbackStatusOptions(item.status)}</select></label>
+      <label class="admin-feedback-note"><span>${escapeHtml(t('ideas.notes'))}</span><textarea data-feedback-admin-note maxlength="1000" placeholder="${escapeHtml(t('ideas.internalNotes'))}">${escapeHtml(item.admin_note || "")}</textarea></label>
+      <button class="primary" data-feedback-admin-save type="button">${escapeHtml(t('ideas.save'))}</button>
     </div>
     <details class="admin-feedback-advanced">
-      <summary>合并或删除操作${item.browser_info ? " · 查看客户端环境" : ""}</summary>
-      ${item.browser_info ? `<p class="admin-feedback-meta">浏览器：${escapeHtml(item.browser_info)}</p>` : ""}
+      <summary>${escapeHtml(t('ideas.actions'))}${item.browser_info ? t('ideas.inspect') : ""}</summary>
+      ${item.browser_info ? `<p class="admin-feedback-meta">${escapeHtml(t('ideas.browser'))}${escapeHtml(item.browser_info)}</p>` : ""}
       <div class="admin-feedback-merge">
-        <label><span>合并到建议 ID</span><input data-feedback-merge-target maxlength="64" placeholder="目标反馈 ID" ${["feature_suggestion", "new_tool"].includes(item.type) ? "" : "disabled"} /></label>
-        <button class="button-secondary" data-feedback-admin-merge type="button" ${["feature_suggestion", "new_tool"].includes(item.type) ? "" : "disabled"}>合并重复建议</button>
-        <button class="danger-button" data-feedback-admin-delete type="button">删除垃圾反馈</button>
+        <label><span>${escapeHtml(t('ideas.suggestionId'))}</span><input data-feedback-merge-target maxlength="64" placeholder="${escapeHtml(t('ideas.target'))}" ${["feature_suggestion", "new_tool"].includes(item.type) ? "" : "disabled"} /></label>
+        <button class="button-secondary" data-feedback-admin-merge type="button" ${["feature_suggestion", "new_tool"].includes(item.type) ? "" : "disabled"}>${escapeHtml(t('ideas.merge'))}</button>
+        <button class="danger-button" data-feedback-admin-delete type="button">${escapeHtml(t('ideas.delete'))}</button>
       </div>
     </details>
-  </article>`).join("") || '<p class="admin-empty-state">没有符合条件的反馈。</p>';
+  </article>`).join("") || `<p class="admin-empty-state">${escapeHtml(t('ideas.noMatch'))}</p>`;
   list.querySelectorAll("[data-feedback-detail]").forEach((button) => button.addEventListener("click", () => openAdminFeedbackDetail(button.closest("[data-admin-feedback-id]").dataset.adminFeedbackId)));
   list.querySelectorAll("[data-feedback-admin-save]").forEach((button) => button.addEventListener("click", () => adminFeedbackAction(button.closest("[data-admin-feedback-id]"), "update")));
   list.querySelectorAll("[data-feedback-admin-merge]").forEach((button) => button.addEventListener("click", () => adminFeedbackAction(button.closest("[data-admin-feedback-id]"), "merge")));
@@ -6211,8 +6240,8 @@ async function applyAdminFeedbackAction(card, action) {
   const current = adminFeedback.find(item => item.id === feedbackId);
   if (action === "update" && ["feature_suggestion","new_tool"].includes(current?.type)
       && ["accepted","completed"].includes(payload.status) && payload.status !== current.status
-      && !window.confirm("此操作将对所有登录用户展示建议标题并开放投票。已核对标题无敏感内容？")) {
-    throw new Error("已取消公开建议标题");
+      && !window.confirm(t('ideas.publicCheck'))) {
+    throw new Error(t('ideas.cancelled'));
   }
   await api("/api/admin/feedback/update", payload);
   const [feedbackResult, auditResult] = await Promise.allSettled([
@@ -6227,7 +6256,7 @@ async function applyAdminFeedbackAction(card, action) {
 function adminFeedbackAction(card, action) {
   const feedbackId = card.dataset.adminFeedbackId;
   if (action === "merge" && !card.querySelector("[data-feedback-merge-target]").value.trim()) {
-    $("adminError").textContent = "请先填写要合并到的建议 ID。";
+    $("adminError").textContent = t('ideas.required');
     return;
   }
   if (action === "update") {
@@ -6235,8 +6264,8 @@ function adminFeedbackAction(card, action) {
     return;
   }
   const message = action === "merge"
-    ? `确认合并反馈 ${feedbackId}？投票会去重后转移到目标建议。`
-    : `确认永久删除垃圾反馈 ${feedbackId}？此操作会记录审计。`;
+    ? t('ideas.mergeShort',{id:feedbackId})
+    : t('ideas.deleteShort',{id:feedbackId});
   askConfirmation(message, async () => {
     try {
       await applyAdminFeedbackAction(card, action);
@@ -6435,7 +6464,7 @@ function renderAdminCurrentMemberships(user) {
   target.innerHTML = memberships.map((item) => {
     const language = { english: "英语", japanese: "日语" }[item.metadata?.language] || "";
     const source = `来源：${item.source || "系统"}`;
-    return `<article><strong>${escapeHtml(item.plan_name || membershipLabel(item.plan_code))}</strong><span>${item.is_lifetime ? "永久有效" : `到期 ${escapeHtml(formatLocalDateTime(item.expires_at, "未知"))}`}</span><small>${escapeHtml([language, source].filter(Boolean).join(" · "))}</small></article>`;
+    return `<article><strong>${escapeHtml(planDisplayName(item.plan_code,item.plan_name))}</strong><span>${item.is_lifetime ? "永久有效" : `到期 ${escapeHtml(formatLocalDateTime(item.expires_at, "未知"))}`}</span><small>${escapeHtml([language, source].filter(Boolean).join(" · "))}</small></article>`;
   }).join("") || "<p>当前没有有效会员</p>";
   const entitlementsEl = $("adminEditEntitlements");
   if (entitlementsEl) {
@@ -11796,6 +11825,30 @@ document.addEventListener('aeris-language-change', () => {
     $('changelogTitle').textContent=t('home.recent');
     renderChangelog();
     refreshProductLabels?.();
+  }
+  if (location.pathname === '/recharge') {
+    for(const choice of document.querySelectorAll('.gpt-payment-method-card input[name="paymentMethod"]')){
+      const label=choice.parentElement.querySelector('.gpt-payment-method-title');
+      if (label) label.textContent=paymentMethodLabel(choice.value);
+    }
+    updateMembershipPurchaseSummary();
+    renderSelectedCheckoutPlanCard();
+    renderCheckoutVariants();
+    renderMembershipOrderHistory();
+    if (currentPaymentOrder) {
+      const method = paymentMethodLabel(currentPaymentOrder.payment_method);
+      $('paymentMethod').textContent=method;
+      $('paymentQrLabel').textContent=t('checkout.use',{method});
+      if (currentPaymentOrder.trial_language) $('paymentLanguage').textContent = studyLanguageName(currentPaymentOrder.trial_language);
+      $('membershipReviewBadge').textContent=paymentStatusLabel(currentPaymentOrder.status);
+      $('membershipReviewHeading').textContent=currentPaymentOrder.status==='processing'?t('checkout.adminChecking'):t('billing.submitted');
+      $('paymentOrderExpiry').textContent=currentPaymentOrder.expires_at
+        ? formatLocalDateTime(currentPaymentOrder.expires_at,t('checkout.valid')) + (currentPaymentOrder.status==='expired'?t('checkout.expired'):'')
+        : t('checkout.deadline');
+      $('paymentStatus').textContent=paymentStatusLabel(currentPaymentOrder.status);
+      renderPaymentOrderTimeline(currentPaymentOrder);
+    }
+    renderMembershipCurrentSummary();
   }
   if (state.account && !isAdmin(state.account) && accountMembershipSummary(state.account).code === 'free') $('sidebarAccountPlan').textContent = t('home.standard');
   refreshWorkspaceShell();
