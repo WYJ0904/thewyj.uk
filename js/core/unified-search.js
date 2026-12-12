@@ -1,6 +1,6 @@
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261212-aeris-owner-hotfix";
+} from "./motion.js?release=20261213-aeris-moderation44";
 
 const SCOPE_LABELS = Object.freeze({
   all: "全部",

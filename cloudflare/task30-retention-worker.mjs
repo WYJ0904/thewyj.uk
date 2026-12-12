@@ -1,3 +1,5 @@
+import {settleCases} from '../functions/_lib/task44-cases.mjs';
+import {alerts} from '../functions/_lib/task44-telegram.mjs';
 import { hasTask30, runPrivacyRetentionCleanup } from '../functions/_lib/task30-privacy-service.mjs';
 import { runAccountErasureOutbox } from '../functions/_lib/ds-account-erasure.mjs';
 import { maybeRunUnattendedMaintenance } from '../functions/_lib/task31-service.mjs';
@@ -65,6 +67,8 @@ import { runAutomations } from '../functions/_lib/task42-worker.mjs';
 
 export default {
   async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(settleCases(env).catch(()=>console.error('moderation_maintenance_failed')));
+    ctx.waitUntil(alerts(env).catch(()=>console.error('moderation_delivery_failed')));
     ctx.waitUntil(runAutomations(env).then(count => {
       if (count) console.log(JSON.stringify({event:'workflow_dispatch',count}));
     }).catch(error => console.error(JSON.stringify({event:'workflow_dispatch_failed',error_name:error.name}))));

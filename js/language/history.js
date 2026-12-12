@@ -1,4 +1,4 @@
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261212-aeris-owner-hotfix";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261213-aeris-moderation44";
 
 export const MAX_STUDY_RECORDS = 500;
 

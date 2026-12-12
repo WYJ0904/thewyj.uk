@@ -98,6 +98,7 @@ export function accountPayload(row) {
     id: String(row.id),
     username: String(row.username),
     role,
+    ...(Number(row.restriction_until)>Date.now()?{restricted_until:Number(row.restriction_until)}:{}),
     membership: superAdmin ? "lifetime" : "free",
     membership_start: "",
     membership_expires: "",

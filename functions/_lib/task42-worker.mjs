@@ -43,7 +43,8 @@ async function dispatch(env, run, deliver) {
   for (;;) {
     // Read the revision before resolving live Task13 overrides and payment snapshots.
     const actor=await db.prepare(`SELECT u.id,u.role,f.auth_revision FROM task42_flows f JOIN task12_users u ON u.id=f.user_id
-      WHERE f.id=? AND f.active=? AND f.grant_id=? AND u.deleted=0 AND u.banned=0 AND u.permanent_ban=0`)
+      WHERE f.id=? AND f.active=? AND f.grant_id=? AND u.deleted=0 AND u.banned=0 AND u.permanent_ban=0
+        AND NOT EXISTS (SELECT 1 FROM task12_metadata WHERE key='task44:'||u.id AND CAST(value AS INTEGER)>unixepoch('subsec')*1000)`)
       .bind(run.flow,run.version,run.grant_id).first();
     if (!actor) return finish('expired','rights');
     actor.is_super_admin=actor.role==='super_admin';
@@ -73,6 +74,7 @@ async function dispatch(env, run, deliver) {
       sql:`EXISTS (SELECT 1 FROM task42_runs r JOIN task42_flows f ON f.id=r.flow JOIN task12_users u ON u.id=f.user_id
         WHERE r.id=? AND r.attempts=? AND r.status='running' AND r.completed=? AND f.active=r.version
         AND f.grant_id=r.grant_id AND f.auth_revision=? AND u.role=? AND u.deleted=0 AND u.banned=0 AND u.permanent_ban=0
+        AND NOT EXISTS (SELECT 1 FROM task12_metadata WHERE key='task44:'||u.id AND CAST(value AS INTEGER)>unixepoch('subsec')*1000)
         AND strftime('%Y-%m-%dT%H:%M:%fZ','now')<? AND ${run.source==='inbox'
           ? "EXISTS(SELECT 1 FROM task27_notifications n WHERE n.id=r.record_id AND n.user_id=u.id AND n.deleted_at='')"
           : "EXISTS(SELECT 1 FROM task16_finance_transactions t WHERE t.id=r.record_id AND t.user_id=u.id AND t.revision=r.revision AND t.status='active' AND t.system_superseded_by='')"})`,
