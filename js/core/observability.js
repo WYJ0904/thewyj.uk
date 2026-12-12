@@ -1,6 +1,6 @@
-import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-room-files38a";
-import { fetchWithTimeout } from "./api.js?release=20261212-aeris-room-files38a";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-room-files38a";
+import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-launcher-plus-8";
+import { fetchWithTimeout } from "./api.js?release=20261212-aeris-launcher-plus-8";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-launcher-plus-8";
 
 const STATUS_META = Object.freeze({
   operational: { label: "运行正常", tone: "success" },
@@ -11,7 +11,7 @@ const STATUS_META = Object.freeze({
 });
 
 function badgeHtml(status) {
-  const meta = STATUS_META[status] || { label: String(status || "未知"), tone: "neutral" };
+  const meta = Object.hasOwn(STATUS_META, status) ? STATUS_META[status] : { label: "状态未知", tone: "neutral" };
   return `<span class="status-badge" data-tone="${escapeHtml(meta.tone)}">${escapeHtml(meta.label)}</span>`;
 }
 
@@ -142,14 +142,19 @@ export function createPublicStatusController({
   function renderSummary(data) {
     if (!root) return;
     root.setAttribute("aria-busy", "false");
-    const overall = data.overall_status || "operational";
-    const bannerTitle = overall === "operational"
+    const overall = data.overall_status || "unknown";
+    const bannerTitle = !["operational", "degraded", "outage"].includes(overall) ? "暂时无法确认服务状态" : overall === "operational"
       ? "Aeris 云端与同步核心服务运行正常"
       : overall === "degraded"
         ? "部分服务组件处于性能降级或维护观察中"
         : "检测到服务可用性异常，请查看下方组件状态";
     const slos = data.slos_1h || {};
     const components = Array.isArray(data.components) ? data.components : [];
+    // Policy-paused and unconfigured components are informational, not outages.
+    const attention = components.filter(component => !["operational", "paused", "unconfigured"].includes(component.status));
+    const impact = attention.map(component => (component.label || component.key || "未命名服务")
+      + "（" + (STATUS_META[component.status]?.label || "状态未知") + "）").join("、");
+    const percent = value => Number.isFinite(value) ? value + "%" : "暂无数据";
     const incidents = Array.isArray(data.active_incidents) ? data.active_incidents : [];
 
     root.innerHTML = `
@@ -159,11 +164,12 @@ export function createPublicStatusController({
           <small class="tabular-nums">最近检测：${escapeHtml(formatLocalDateTime(data.checked_at) || data.checked_at || "-")}</small>
         </div>
         <h2 class="status-banner-title">${escapeHtml(bannerTitle)}</h2>
+        ${impact ? `<p class="status-impact">${escapeHtml(impact)}</p>` : ""}
         <dl class="download-meta tabular-nums status-slo-grid">
-          <div><dt>API 可用率 (1h)</dt><dd>${escapeHtml(String(slos.api_availability_pct ?? 100))}%</dd></div>
-          <div><dt>财务同步成功率 (1h)</dt><dd>${escapeHtml(String(slos.finance_sync_success_pct ?? 100))}%</dd></div>
-          <div><dt>文件中转可用率 (1h)</dt><dd>${escapeHtml(String(slos.file_transfer_availability_pct ?? 100))}%</dd></div>
-          <div><dt>认证与 SSO 成功率 (1h)</dt><dd>${escapeHtml(String(slos.auth_sso_success_pct ?? 100))}%</dd></div>
+          <div><dt>API 可用率 (1h)</dt><dd>${percent(slos.api_availability_pct)}</dd></div>
+          <div><dt>财务同步成功率 (1h)</dt><dd>${percent(slos.finance_sync_success_pct)}</dd></div>
+          <div><dt>文件中转可用率 (1h)</dt><dd>${percent(slos.file_transfer_availability_pct)}</dd></div>
+          <div><dt>认证与 SSO 成功率 (1h)</dt><dd>${percent(slos.auth_sso_success_pct)}</dd></div>
         </dl>
       </div>
       <div class="status-components-grid">

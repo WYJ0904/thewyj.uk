@@ -16,9 +16,25 @@ test("I08 CSS layer, vector icon markup, Kill Switch warning, and SW invariants"
   assert.match(i08Layer, /html:not\(\[data-p07-ui="enabled"\]\)\s*:is\(\.v3-nav-icon/);
 
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  assert.equal((html.match(/class="v3-nav-icon"/g) || []).length, 10, "All 10 sidebar nav items must have SVG .v3-nav-icon");
-  assert.equal((html.match(/class="account-setting-chevron"/g) || []).length, 3, "All 3 account setting rows must have SVG chevron");
-  assert.equal((html.match(/class="home-quick-arrow"/g) || []).length, 4, "All 4 quick access links must have SVG arrow");
+  const sidebarNav = html.match(/<nav class="v3-sidebar-nav"[^>]*>(.*?)<\/nav>/s)?.[1];
+  assert.ok(sidebarNav);
+  const links = [...sidebarNav.matchAll(/<a [^>]*data-v3-nav="([^"]+)"[^>]*>(.*?)<\/a>/gs)];
+  assert.deepEqual(links.map(([, id]) => id), [
+    "home", "language", "trial", "finance", "tools", "workflows", "clipboard",
+    "transfer", "download", "changelog", "status", "recharge", "account", "admin",
+  ]);
+  for (const [, id, content] of links) {
+    assert.match(content, /<span class="v3-nav-icon" aria-hidden="true"><svg\b/, id);
+  }
+  assert.equal((html.match(/class="v3-nav-icon"/g) || []).length, 16, "14 destinations plus command and theme");
+  const settings = [...html.matchAll(/<button class="account-setting-row-btn"[^>]*data-account-jump="([^"]+)"[^>]*>(.*?)<\/button>/gs)];
+  assert.deepEqual(settings.map(([, id]) => id), ["security", "membership", "data", "preferences", "sync"]);
+  for (const [, id, row] of settings) {
+    assert.match(row, /class="account-setting-action">[^<]+<\/span>/, id + " has a visible action");
+    assert.ok(html.split("\n").some(line => line.includes('role="tab"') && line.includes('data-account-tab="' + id + '"')), id + " tab");
+  }
+  // Shortcuts now come from the user's layout. Their SVGs are checked by the browser suite.
+  assert.ok(html.includes('id="homeQuickShortcuts"') && html.includes('id="customizeShortcutsBtn"'));
   assert.ok(html.includes('id="featureFlagKillWarning"'), "Missing #featureFlagKillWarning");
   assert.equal(html.includes("登录密钥"), false, "R02: index.html must not expose '登录密钥'");
   assert.ok(html.includes("<span>登录密码</span>"), "R02: login form must label 登录密码");

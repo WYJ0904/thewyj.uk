@@ -4,8 +4,8 @@ import {
   BACKEND_NETWORK_MESSAGE,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
-} from "./config.js?release=20261212-aeris-room-files38a";
-import { accountSessionHeaders } from "./session.js?release=20261212-aeris-room-files38a";
+} from "./config.js?release=20261212-aeris-launcher-plus-8";
+import { accountSessionHeaders } from "./session.js?release=20261212-aeris-launcher-plus-8";
 
 export const CANONICAL_SESSION_ERROR_CODES = new Set([
   "authentication_required",

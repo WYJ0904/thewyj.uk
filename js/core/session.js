@@ -1,4 +1,4 @@
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261212-aeris-room-files38a";
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261212-aeris-launcher-plus-8";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
 export const ACCOUNT_CACHE_KEY = "wyjAccountCache";

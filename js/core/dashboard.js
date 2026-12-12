@@ -1,14 +1,14 @@
-import { $, escapeHtml } from "./ui.js?release=20261212-aeris-room-files38a";
-import { reconcileKeyedRows } from "./keyed-list.js?release=20261212-aeris-room-files38a";
-import { createHomeWidgets } from "./home-widgets.js?release=20261212-aeris-room-files38a";
-import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261212-aeris-room-files38a";
+import { $, escapeHtml } from "./ui.js?release=20261212-aeris-launcher-plus-8";
+import { reconcileKeyedRows } from "./keyed-list.js?release=20261212-aeris-launcher-plus-8";
+import { createHomeWidgets } from "./home-widgets.js?release=20261212-aeris-launcher-plus-8";
+import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261212-aeris-launcher-plus-8";
 import {
   HOME_SHORTCUT_CATALOG,
   defaultHomeShortcuts,
   sanitizeHomeShortcuts,
-} from "./home-widget-layout.js?release=20261212-aeris-room-files38a";
-import { createFloatingCards } from "./home-floating.js?release=20261212-aeris-room-files38a";
-import { createHomePreferences } from "./home-preferences.js?release=20261212-aeris-room-files38a";
+} from "./home-widget-layout.js?release=20261212-aeris-launcher-plus-8";
+import { createFloatingCards } from "./home-floating.js?release=20261212-aeris-launcher-plus-8";
+import { createHomePreferences } from "./home-preferences.js?release=20261212-aeris-launcher-plus-8";
 
 const SHORTCUT_ICONS = Object.freeze({
   bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-1.5-4V9a5.5 5.5 0 0 0-11 0v4zM10 20q2 2 4 0"/></svg>',
@@ -45,7 +45,7 @@ export function formatLocalTimeGreeting(account, now = new Date()) {
   const period = hour <= 10 ? "早上好" : hour <= 13 ? "中午好" : hour <= 17 ? "下午好" : "晚上好";
   return {
     greeting: `${displayName}，${period}。`,
-    prompt: "Aeris 有什么能帮你？",
+    prompt: "查找工具，或跳转到常用模块",
     isLateNight: false,
   };
 }
@@ -525,7 +525,7 @@ export function createDashboardView(context) {
   }
   privacyButton.setAttribute("aria-pressed",String(masked));
   privacyButton.hidden = hidden.includes("finance");
-  setText(privacyButton, masked ? "金额已隐藏" : "隐藏金额");
+  setText(privacyButton, masked ? "显示金额" : "隐藏金额");
   privacyButton.setAttribute("aria-label",masked ? "显示金额" : "隐藏金额");
   requestSummary();
   const cards = projectDashboardCards({

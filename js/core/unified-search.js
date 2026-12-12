@@ -1,6 +1,6 @@
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261212-aeris-room-files38a";
+} from "./motion.js?release=20261212-aeris-launcher-plus-8";
 
 const SCOPE_LABELS = Object.freeze({
   all: "全部",
@@ -590,19 +590,21 @@ export function createUnifiedSearchController(deps) {
           const isFav = favTools.has(tool.id);
           const isRecent = recentTools.has(tool.id) || recents.has(cmdId);
           const catText = catLabels[tool.category] || "工具";
-          const statusLabel = isFav ? `收藏 · ${catText}` : isRecent ? `最近 · ${catText}` : (hasTools ? catText : `${catText} · 需会员`);
+          const trial = !acc && cat.hasTrial?.(tool.id);
+          const statusLabel = !hasTools ? (trial ? "本机可试用" : "需工具箱会员")
+            : isFav ? `收藏 · ${catText}` : isRecent ? `最近 · ${catText}` : catText;
           const priorityScore = (cleanQ ? Math.max(40, 140 - idx * 4) : 10) + (isFav ? 35 : 0) + (isRecent ? 25 : 0) + (recents.has(cmdId) ? 35 : 0);
           items.push({
             id: cmdId,
             domain: "tool",
             kind: "tool",
             title: tool.name,
-            subtitle: tool.description || statusLabel,
+            subtitle: trial ? `完整工具需会员 · ${tool.description}` : tool.description || statusLabel,
             snippet: "",
             timestamp_ms: 0,
             date_label: "",
             badge: statusLabel,
-            hint: hasTools ? `/tools/${tool.id}` : "试用/会员",
+            hint: hasTools ? `/tools/${tool.id}` : trial ? "本机试用" : acc ? "会员方案" : "登录查看",
             score: priorityScore,
             match_tokens: tokens.map((t) => t.raw),
             recent: isRecent,
@@ -969,7 +971,7 @@ export function createUnifiedSearchController(deps) {
   function selectItem(item) {
     if (!item) return;
     deps.recordRecent?.(item.id);
-    closePalette();
+    closePalette({ navigatingToTool: item.domain === "tool" });
     if (typeof item.run === "function") {
       void item.run();
       return;
@@ -1001,14 +1003,15 @@ export function createUnifiedSearchController(deps) {
     });
   }
 
-  function closePalette() {
+  function closePalette({ navigatingToTool = false } = {}) {
     window.clearTimeout(debounceTimer);
     if (activeAbort) activeAbort.abort();
     searchSeq += 1;
     remoteLoading = false;
     setProgressVisible(false);
-    deps.closeModal("commandPaletteModal");
-    const target = openerEl;
+    // Release the inert shell synchronously before focusing the selected tool.
+    deps.closeModal("commandPaletteModal", navigatingToTool);
+    const target = navigatingToTool ? null : openerEl;
     openerEl = null;
     if (target && target.isConnected && typeof target.focus === "function") {
       window.requestAnimationFrame(() => target.focus({ preventScroll: true }));
@@ -1133,7 +1136,12 @@ export function createUnifiedSearchController(deps) {
     $("commandPaletteModal")?.querySelector("[data-close-modal='commandPaletteModal']")?.addEventListener("click", closePalette);
 
     ["v3CmdTrigger", "homeSearchBtn", "homeLauncherSearchBtn", "guestLauncherSearchBtn"].forEach((id) => {
-      $(id)?.addEventListener("click", () => openPalette());
+      $(id)?.addEventListener("click", event => {
+        // WebKit does not focus a button on pointer activation. Give the
+        // modal the same return target as a keyboard activation.
+        event.currentTarget.focus({ preventScroll: true });
+        openPalette();
+      });
     });
   }
 

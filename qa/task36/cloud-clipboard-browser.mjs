@@ -376,13 +376,18 @@ try {
   acceptance.checks.push("guest_route_guard_and_zero_clipboard_api");
 
   const dismissSiteNoticeIfShown = async () => {
+    // The account badge updates before the optional security advisory arrives.
+    // Wait outside the timed interaction, then dismiss the actual overlay.
+    await page.waitForFunction(() => !document.body.classList.contains("auth-transition-active"));
+    const btn = page.locator("#siteMessageModal:not(.hidden) #siteMessageCloseBtn");
     try {
-      const btn = page.locator("#siteMessageModal:not(.hidden) #siteMessageCloseBtn");
-      if (await btn.isVisible({ timeout: 1200 }).catch(() => false)) {
-        await btn.click();
-        await page.waitForSelector("#siteMessageModal.hidden", { state: "hidden", timeout: 5_000 });
-      }
-    } catch (_) {}
+      await btn.waitFor({ state: "visible", timeout: 3500 });
+    } catch (error) {
+      if (error.name === "TimeoutError") return;
+      throw error;
+    }
+    await btn.click();
+    await page.waitForFunction(() => document.getElementById("siteMessageModal").classList.contains("hidden"));
   };
 
   // 2. Login as t36usera -> open /clipboard via sidebar -> empty state light/dark
