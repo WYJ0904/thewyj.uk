@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from "./motion.js?release=20261212-aeris-temporary-chat38-r3";
+import { setControlFeedbackState } from "./motion.js?release=20261212-aeris-launcher-plus";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
 

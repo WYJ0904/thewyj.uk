@@ -23003,6 +23003,7 @@ html[data-android-reduced-motion="true"] dialog.chat-window * { transition-prope
   inset: 0;
   background: var(--ds-surface);
   color: var(--ds-text-secondary);
+}
 
 /* A+ • task-specific layouts share the existing theme and accessibility modes. */
 :root {
@@ -23246,7 +23247,8 @@ html[data-android-reduced-motion="true"] dialog.chat-window * { transition-prope
   #publicHome #guestHomeLauncher .gpt-guest-actions > * { width: 100%; min-height: 44px; }
   #publicHome #guestHomeLauncher .gpt-guest-actions > :is(#publicLoginBtn,#publicRegisterBtn) { grid-column: auto; }
   #publicHome #guestHomeLauncher #publicTrialBtn { grid-column: 1/-1; }
-  #toolsPanel .tools-header:has(+ #toolsDashboard[data-searching]) {
+  #toolsPanel .tools-header:has(+ #toolsDashboard[data-searching]),
+  #toolsPanel:has([data-json]) .tools-header {
     display: flex;
     flex-flow: row wrap;
     align-items: center;
@@ -23255,7 +23257,29 @@ html[data-android-reduced-motion="true"] dialog.chat-window * { transition-prope
     margin-bottom: 8px;
     padding-bottom: 6px;
   }
-  #toolsPanel .tools-header:has(+ #toolsDashboard[data-searching]) .tools-header-actions { width: auto; margin: 0; }
+  #toolsPanel:has([data-json]) .tools-header-actions,
+  #toolsPanel .tools-header:has(+ #toolsDashboard[data-searching]) .tools-header-actions,
+  #toolsPanel .tools-header:has(+ #toolsDashboard[data-searching]) .tools-header-copy,
+  #toolsPanel:has([data-json]) .tools-header-copy { width: auto; flex: 0 1 auto; margin: 0; }
+  #toolsPanel #toolWorkbench:has([data-json]) .tool-workbench-header {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+  #toolsPanel #toolWorkbench:has([data-json]) .tool-workbench-title-group { grid-column: 1/-1; grid-row: 2; }
+  #toolsPanel #toolWorkbench:has([data-json]) .tool-workbench-actions {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    width: auto;
+    gap: 4px;
+  }
+  #toolsPanel #toolWorkbench:has([data-json]) :is(.tool-workbench-actions button,#closeToolWorkbenchBtn) { padding-inline: 8px; width: auto; font-size: 13px; min-height: 44px; }
   #trialPage .trial-tool-tabs { display: flex; flex-flow: row wrap; gap: 2px; }
   #trialPage .trial-tool-tabs .trial-tool-tab { flex: 1 0 30%; padding-inline: 3px; min-height: 44px; font-size: 13px; }
   #trialPage #trialQuizSetup { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }

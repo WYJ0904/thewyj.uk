@@ -329,6 +329,9 @@ async function checkLaunch({ page }) {
     assert.match(await page.locator("#trialJsonMessage").innerText(), message);
     assert.equal(await input.inputValue(), raw);
   }
+  await input.evaluate(node => { node.value = "a".repeat(200001); });
+  await page.locator("#trialJsonValidateBtn").click();
+  assert.match(await page.locator("#trialJsonMessage").innerText(), /超过 200,000/);
   const value = '{"name":"<a href=test>","a":1}';
   await input.fill(value);
   assert.equal(await page.locator("#trialJsonMessage").innerText(), "");
@@ -373,6 +376,50 @@ async function checkCatalog({ page }) {
   assert.equal(await page.inputValue("#textToolInput"), '{"a":1}');
 }
 
+async function checkReceipts({ page }) {
+  const app = { latest_version_name: "3.8.1", latest_version_code: 38, apk_size_bytes: 8192,
+    download_url: "/api/app/download", apk_sha256: "b".repeat(64), apk_file_name: "test.apk" };
+  let fail;
+  await page.route("**/api/app/config", route => new Promise(resolve => {
+    fail = () => resolve(route.fulfill({ status: 503, json: {} }));
+  }));
+  await page.goto(base + "/download");
+  await page.waitForSelector("#downloadVersion");
+  assert.equal(await page.locator("#downloadVersion").textContent(), "正在核对…");
+  assert(await page.locator("#downloadCopyShaBtn").isDisabled());
+  await page.waitForRequest("**/api/app/config", { timeout: 500 }).catch(() => assert(fail));
+  await page.route("**/api/app/config", route => route.fulfill({ status: 503, json: {} }));
+  fail();
+  await page.waitForSelector("#downloadRetryBtn:visible");
+  assert(await page.locator("#downloadCopyShaBtn").isDisabled());
+  assert.equal(await page.locator("#downloadVersion").textContent(), "版本待核实");
+  await page.route("**/api/app/config", route => route.fulfill({ json: { ok: true, app } }));
+  await page.click("#downloadRetryBtn");
+  await page.waitForSelector("#downloadCopyShaBtn:enabled");
+  assert.equal(await page.locator("#downloadVersion").textContent(), "v3.8.1 (38)");
+  assert.equal(await page.locator("#downloadSha").textContent(), app.apk_sha256);
+
+  const states = ["operational", "degraded", "outage", "unknown"];
+  let payload = {};
+  await page.route("**/api/observability/public", route => route.fulfill({ json: payload }));
+  await page.goto(base + "/status");
+  await page.getByText("暂时无法确认服务状态").waitFor();
+  for (const count of [1, 2, 3, 4]) {
+    payload = { overall_status: states[count - 1], components: states.slice(0, count).map((status, i) => ({ label: "服务" + i, status })) };
+    await page.click("#statusRefreshBtn");
+    await page.locator(".status-component-card").nth(count - 1).waitFor();
+    if (count > 1) assert((await page.locator(".status-impact").innerText()).includes("服务" + (count - 1)));
+  }
+  await page.goto(base + "/changelog");
+  const links = page.locator("#changelogList [data-changelog-select]");
+  await links.first().waitFor();
+  assert(await links.count() >= 2);
+  assert.equal(await page.locator("#changelogList h2").filter({ hasText: /\bTask\s*\d+/i }).count(), 0);
+  await links.nth(1).click();
+  assert(new URL(page.url()).hash);
+  assert.equal(await links.count(), await page.locator("#changelogList [data-copy-version]").count());
+}
+
 const engines = { chrome: chromium, msedge: chromium, chromium, firefox, webkit };
 const name = process.argv[2] || "chromium";
 const engine = engines[name];
@@ -409,6 +456,7 @@ try {
     await run("A04 " + colorScheme, { ...options, path: "/trial" }, checkReconnect);
     await run("A17 " + colorScheme, { ...options, path: "/account", width: 1440, height: 900, account: signedIn }, checkSwitches);
   }
+  await run("A10 A13 A16", {}, checkReceipts);
   await run("session expiry", { path: "/trial", account: signedIn }, fixture => checkReconnect(fixture, true));
   await run("membership and identity", { width: 1440, path: "/login" }, checkAccess);
 } finally {

@@ -1,4 +1,4 @@
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261212-aeris-temporary-chat38-r3";
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261212-aeris-launcher-plus";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
 export const ACCOUNT_CACHE_KEY = "wyjAccountCache";

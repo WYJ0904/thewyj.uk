@@ -44,7 +44,7 @@ export function createAndroidDownloadController({
     const fileName = String(app?.apk_file_name || "暂不可用");
     const size = formatBytes(app?.apk_size_bytes);
     const date = formatDate(app?.release_date);
-    const ready = Boolean(sha && app?.apk_size_bytes > 0);
+    const ready = Boolean(version && code && sha && app?.apk_size_bytes > 0);
     const effectiveState = stateKind || (ready ? "available" : "pending");
 
     if (element("downloadVersion")) element("downloadVersion").textContent = version && code ? `v${version} (${code})` : "版本待核实";

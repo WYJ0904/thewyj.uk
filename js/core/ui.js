@@ -1,4 +1,4 @@
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261212-aeris-temporary-chat38-r3";
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261212-aeris-launcher-plus";
 
 export const $ = (id) => document.getElementById(id);
 
@@ -54,6 +54,7 @@ export function formatLocalDateTime(value, fallback = "无") {
   }).formatToParts(date).map((part) => [part.type, part.value]));
   return `${parts.year}/${parts.month}/${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
 }
+
 // Native parse remains authoritative. Report a location only when the engine supplies one.
 export function jsonDiagnostic(raw, error) {
   if (!(error instanceof SyntaxError)) return error.message;
@@ -68,22 +69,21 @@ export function jsonDiagnostic(raw, error) {
     location = '第 ' + row[1] + ' 行，第 ' + row[2] + ' 列。';
   }
   if (!raw.trim()) return "请先输入 JSON 内容。";
-  const structural = raw.slice(0, 200000).replace(/"(?:[^"\\]|\\.)*"/g, '""');
-  const suggestion = /,\s*[}\]]/.test(structural) ? "请删除结束括号前多余的逗号。"
-    : /end of|unterminated|end of data/i.test(message) || /[{\[,:]$/.test(raw.trim()) ? "内容未写完，请检查引号和括号是否成对。"
+  const nearError = position ? raw.slice(0, Number(position[1]) + 1) : raw;
+  const suggestion = /,\s*[}\]]\s*$/.test(nearError) ? "请删除结束括号前多余的逗号。"
+    : /end of|unterminated|end of data/i.test(message) || /[{\[,:]$/.test(raw.trim()) || Number(position?.[1]) === raw.length ? "内容未写完，请检查引号和括号是否成对。"
     : "请检查属性名的双引号、冒号和相邻项目之间的逗号。";
   return location + suggestion;
 }
 
 export function showJsonResult(target, text) {
   // Bound DOM size for large files. Use text nodes even for JSON containing HTML.
-  target.textContent = text;
-  if (text.length > 32000) return;
+  if (text.length > 32000) { target.textContent = text; return; }
   const tokens = /"(?:[^"\\]|\\.)*"(?=\s*:)|"(?:[^"\\]|\\.)*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/g;
   const fragment = document.createDocumentFragment();
   let end = 0;
   for (const token of text.matchAll(tokens)) {
-    if (fragment.childNodes.length > 3000) return;
+    if (fragment.childNodes.length > 3000) { target.textContent = text; return; }
     const span = document.createElement("span");
     span.className = token[0].startsWith('"')
       ? (text[token.index + token[0].length] === ":" ? "json-key" : "json-string") : "json-literal";
