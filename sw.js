@@ -104,14 +104,14 @@ const TASK26_INTEGRITY = Object.freeze({
   "/": "467ad0ddfd8d4850ea51f23bcccf285e3fd6ba5452915b0c8daf65a92e40de5a",
   "/index.html": "467ad0ddfd8d4850ea51f23bcccf285e3fd6ba5452915b0c8daf65a92e40de5a",
   "/styles.css?release=20261211-aeris-clipboard36-final": "2ff3d395eb27b4f61c1265008e234cea214d9747da637a42454ba7114d9f4910",
-  "/product-ui.css?release=20261211-aeris-clipboard36-final": "3b33cb722ff38e457176173c814263229ec6b9df34da0be4c1f7d633680a1814",
-  "/design-system.css?release=20261211-aeris-clipboard36-final": "1cdb62d8d4601c591713d04ebe9912fbbe0f4a1a975201f505dee007538b6142",
+  "/product-ui.css?release=20261211-aeris-clipboard36-final": "18e499448d1947d31b2e4169637ce02f77f0d3a80fbfc8216959acd3fb10fa37",
+  "/design-system.css?release=20261211-aeris-clipboard36-final": "c4758650a5c448e5b0ec798a480f2ebb3f49e0e7f4c82fb8728c60d71ec5b376",
   "/public-experience.css?release=20261211-aeris-clipboard36-final": "77e006b87f0895419687964c8123f8659fdeee98daabf05f13a72ed01d83e06d",
   "/workspace-experience.css?release=20261211-aeris-clipboard36-final": "713896d0d192154aadeee6278fd7fd216dfb1e46a96a4c84c580044f09e422ae",
-  "/spatial-experience.css?release=20261211-aeris-clipboard36-final": "62b70920a349d4d0a79a108890700e3ed0da2fe9a56b416845cf9c54240bfe58",
+  "/spatial-experience.css?release=20261211-aeris-clipboard36-final": "99638e686df734b5acacf7a6fe55b6db7e16cec64edca76f8ae351140eabbb95",
   "/changelog.js?release=20261211-aeris-clipboard36-final": "19d907886d2e50b44da1e5245a41b7909cb60eba1ac96d9ad3d82f68265a9d4d",
   "/learning-sync.js?release=20261211-aeris-clipboard36-final": "74ced24b8dab7c8ad16dc6b4b68ff81a89e968d18a607bbba6b066a8bee7727d",
-  "/app.js?release=20261211-aeris-clipboard36-final": "454222e7387409f51c47c4f27b8dfe694b4d5d171d57770605482b0314013799",
+  "/app.js?release=20261211-aeris-clipboard36-final": "178abb9a484d6dbc98e80b1fb5da31575e3d8103840a36c6b8c0e96eabcae71e",
   "/js/core/api.js?release=20261211-aeris-clipboard36-final": "855a8a4c9787ec0aef69feea241fcacb39c282a1564a4d3012c8fbb80089bd53",
   "/js/core/changelog.js?release=20261211-aeris-clipboard36-final": "0351a985ecc67f4d8d3ac0bbfeb76e37faa674a69eff31df974a5626cabe4217",
   "/js/core/capabilities.js?release=20261211-aeris-clipboard36-final": "01a07b545f76a18aa05b1c98589b093f0c4a30597d4acd5a7efc5c9ec1ef2b56",
@@ -120,7 +120,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/session.js?release=20261211-aeris-clipboard36-final": "366885fecaccf9c2713b96db3a118eb96c0e5a1c796e46643d71bf479ea5029b",
   "/js/core/storage.js?release=20261211-aeris-clipboard36-final": "08879c537e0308645e03264fae81fc842995e8fb0198d4c40529475d5dc0e1ba",
   "/js/core/ui.js?release=20261211-aeris-clipboard36-final": "ac0039052738cdacc89826c22b65187f59ea0334c273be4e99b40ab71730fc1c",
-  "/js/core/design-system.js?release=20261211-aeris-clipboard36-final": "a6406a195992cbf807fa0ebc283beddabc8406557722fa79784f9483da996855",
+  "/js/core/design-system.js?release=20261211-aeris-clipboard36-final": "4a0a00ef10d100e26cb93a3768589e72c0b78e1996df991a69cf0feb6f0ab7c8",
   "/js/core/public-ui-policy.js?release=20261211-aeris-clipboard36-final": "0ba84e2ad06a282b2805d8eb5886c6fb2779439adb95a2a4d79ea4027898f823",
   "/js/core/download.js?release=20261211-aeris-clipboard36-final": "74f6e124985edae142f0d636f07e25711e74ad2bd738a449ec5f20f82882c0fe",
   "/js/core/perf.js?release=20261211-aeris-clipboard36-final": "add801f4828b3de5510cab3aa278b388ebbfe63ab940afeeb7de0954b4d58779",
@@ -182,7 +182,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/account/password-policy.js?release=20261211-aeris-clipboard36-final": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
   "/js/account/password-fields.js?release=20261211-aeris-clipboard36-final": "2b6bdfc6be51a56fad4a439ebd7a4729e2168c43ca1fb48529828ae718598009"
 });
-const PUBLICATION_HASH = "3c99717677ef5e17d68edecfc2bdbbe5525bd894d5b1492d707c1b4bff10e24a";
+const PUBLICATION_HASH = "e535cdcdd4a5383185a513593d2a44a4a6dc9aded080add842a1f322f86dc3cb";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

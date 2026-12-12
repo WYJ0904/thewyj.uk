@@ -6122,12 +6122,16 @@ progress {
   line-height: 1.45;
 }
 .nc-pref-toggle {
+  --track-width: 44px;
+  --track-height: 26px;
+  --thumb-size: calc(var(--track-height) - 6px);
   appearance: none;
   -webkit-appearance: none;
   position: relative;
   flex: 0 0 auto;
-  width: 44px;
-  height: 26px;
+  width: var(--track-width);
+  height: var(--track-height);
+  padding: 0;
   margin: 0;
   border-radius: 999px;
   border: 1px solid var(--ds-border-strong, rgba(128, 128, 128, 0.35));
@@ -6140,8 +6144,8 @@ progress {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 20px;
-  height: 20px;
+  width: var(--thumb-size);
+  height: var(--thumb-size);
   border-radius: 999px;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
@@ -6152,7 +6156,7 @@ progress {
   border-color: var(--ds-brand, var(--ds-action-primary, #2563eb));
 }
 .nc-pref-toggle:checked::after {
-  transform: translateX(18px);
+  transform: translateX(calc(var(--track-width) - var(--track-height)));
 }
 .nc-pref-toggle:disabled {
   opacity: 0.55;

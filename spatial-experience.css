@@ -10199,7 +10199,9 @@ html[data-p07-ui="enabled"] .gpt-workbench-body .aeris-panel-copy .button-link {
   }
 
   html[data-p07-ui="enabled"] #v3Sidebar.v3-sidebar.mobile-drawer-open {
-    transition: transform 300ms var(--ds-ease-spring), visibility 0s;
+    /* A global reduced-motion duration can turn a 0s visibility transition
+       into a hidden frame in Firefox and WebKit. Only animate translation. */
+    transition: transform 300ms var(--ds-ease-spring);
   }
 
   html[data-p07-ui="enabled"] .v3-sidebar-backdrop {
@@ -10634,6 +10636,8 @@ html[data-p07-ui="enabled"] .v3-cmd-filters [data-cmd-filter]:active {
 
 @media (prefers-reduced-motion: reduce) {
   html[data-p07-ui="enabled"] .v3-app-frame,
+  html[data-p07-ui="enabled"] #v3Sidebar.v3-sidebar.mobile-drawer-open,
+  html[data-p07-ui="enabled"] #v3Sidebar.v3-sidebar .v3-sidebar-header,
   html[data-p07-ui="enabled"] #v3Sidebar.v3-sidebar,
   html[data-p07-ui="enabled"] .v3-sidebar-brand,
   html[data-p07-ui="enabled"] .v3-sidebar-collapse-btn svg,
@@ -10661,6 +10665,10 @@ html[data-p07-ui="enabled"] .v3-cmd-filters [data-cmd-filter]:active {
     transition: none;
     animation: none;
   }
+}
+
+html[data-android-reduced-motion="true"] #v3Sidebar .v3-sidebar-header {
+  transition-property: none;
 }
 
 /* ============================================================================
@@ -21051,9 +21059,13 @@ a.button-ghost {
     line-height: 1.35;
   }
 
+  html[data-p07-ui="enabled"] body[data-experience] #accountBar.site-nav {
+    padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+  }
+
   html[data-p07-ui="enabled"] #accountBar .site-nav-bar {
-    flex-wrap: nowrap;
-    padding-inline: 10px;
+    flex-wrap: wrap;
+    padding-inline: 0;
     gap: 4px;
   }
 
@@ -21076,13 +21088,26 @@ a.button-ghost {
 
   html[data-p07-ui="enabled"] #accountBar .site-nav-actions {
     gap: 4px;
-    flex-shrink: 0;
+    flex: 0 0 auto;
   }
 
   html[data-p07-ui="enabled"] #accountBar .site-nav-actions button {
     min-height: 44px;
     padding: 0 11px;
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 379px) {
+  /* Guests retain the same appearance control in the drawer. Keep search
+     available on every route, including those without a launcher. */
+  html[data-p07-ui="enabled"] body:not(.is-authenticated) #accountBar #themeToggleBtn {
+    display: none;
+  }
+
+  html[data-p07-ui="enabled"] #accountBar .site-nav-actions button {
+    min-width: 44px;
+    padding-inline: 7px;
   }
 }
 

@@ -199,7 +199,16 @@ const TRIAL_MAX_QUESTIONS = 10;
 const TRIAL_MAX_TEXT_CHARS = 200000;
 const TRIAL_MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const TRIAL_MAX_IMAGE_PIXELS = 20 * 1000 * 1000;
-const TRIAL_TOOL_IDS = new Set(["quiz", "text", "json", "image-compress", "image-format"]);
+// Only these catalog tools have local, public equivalents. All other catalog
+// entries still require an authenticated tools/access decision.
+const TRIAL_BY_TOOL = new Map([
+  ["text-stats", "text"],
+  ["json-format", "json"],
+  ["json-validate", "json"],
+  ["image-compress", "image-compress"],
+  ["image-format", "image-format"],
+]);
+const TRIAL_TOOL_IDS = new Set(["quiz", ...TRIAL_BY_TOOL.values()]);
 const CHANGELOG_SEEN_KEY = "wyjChangelogSeenVersion:v1";
 const FEEDBACK_TYPE_LABELS = Object.freeze({
   feature_suggestion: "功能建议",
@@ -1700,6 +1709,14 @@ async function renderOfflineRecoveryUI() {
     }
   }
 
+  if (trialViewport && !backendRecoveryTimer && !backendRefreshPromise) {
+    // The status pill can wrap the header. Let its ResizeObserver and the
+    // browser's scroll anchoring settle before measuring the result again.
+    const view = trialViewport;
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      if (trialViewport === view) restoreTrialViewport();
+    }));
+  }
   const accBadge = $("accountOfflineQueueBadge");
   const accSummary = $("accountOfflineQueueSummary");
   const accRetryBtn = $("accountRetryOfflineQueueBtn");
@@ -2802,6 +2819,14 @@ function focusWorkspaceFallback() {
   if (!target) return;
   if (!target.matches("button, a, input, select, textarea, [tabindex]")) target.setAttribute("tabindex", "-1");
   target.focus({ preventScroll: true });
+}
+
+function focusRouteHeading() {
+  const heading = [...$("v3MainCanvas").querySelectorAll("h1, h2")]
+    .find(el => el.getClientRects().length && !el.closest('[inert], [aria-hidden="true"]'));
+  if (!heading) return;
+  heading.setAttribute("tabindex", "-1");
+  heading.focus({ preventScroll: true });
 }
 
 function openModal(id) {
@@ -6964,6 +6989,36 @@ function showTrial(pushHistory = true, tool = "") {
   applyPublicRouteScroll(pushHistory);
 }
 
+// A pending UI policy hides the frame, which can collapse the scroll range and
+// blur the control. Keep only live DOM references and geometry for this event.
+let trialViewport = null;
+function captureTrialViewport() {
+  trialViewport = null;
+  if (currentRoutePath() !== "/trial" || !canPresentWorkspace(presentationState())) return;
+  const page = $("trialPage");
+  if (!page.getClientRects().length || page.closest("[inert]")) return;
+  const focus = page.contains(document.activeElement) ? document.activeElement : null;
+  const result = page.querySelector("[data-trial-panel]:not(.hidden) :is(.trial-json-output, .trial-image-result, .trial-stat-grid, .trial-summary):not(.hidden)");
+  const visible = element => {
+    const bounds = element?.getBoundingClientRect();
+    return bounds && bounds.bottom > 0 && bounds.top < window.innerHeight;
+  };
+  const anchor = visible(result) ? result : visible(focus) ? focus : page;
+  trialViewport = { generation: routeGeneration, tool: trialState.tool, owner: state.session,
+    accountId: state.account?.id, focus, anchor, top: anchor.getBoundingClientRect().top };
+}
+
+function restoreTrialViewport() {
+  const view = trialViewport;
+  if (!view || !canPresentWorkspace(presentationState())) return;
+  trialViewport = null;
+  if (view.owner !== state.session || view.accountId !== state.account?.id || view.tool !== trialState.tool
+      || view.generation !== routeGeneration || currentRoutePath() !== "/trial"
+      || !view.anchor.getClientRects().length || view.anchor.closest("[inert]")) return;
+  if (view.focus && document.activeElement === document.body) view.focus.focus({ preventScroll: true });
+  window.scrollBy({ top: view.anchor.getBoundingClientRect().top - view.top, behavior: "instant" });
+}
+
 function presentationState() {
   return { owner: state.session, sessionPresent: Boolean(state.session),
     accountId: String(state.account?.id || ''),
@@ -8408,10 +8463,18 @@ function applyInterfacePolicy() {
     $('retryInterfacePolicyBtn').classList.toggle('hidden', decision.status !== 'error');
   }
   for (const check of [...presentationListeners]) check();
+  if (trialViewport && decision.status !== "pending") scheduleOfflineRecoveryRender();
   const loginBtn = $("publicLoginBtn");
   if (loginBtn) {
     loginBtn.textContent = enabled ? (hasAuthenticatedAccount ? "账户设置" : "登录工作台") : "账户";
   }
+}
+// Register before either policy controller can hide the frame. A user gesture
+// during recovery always wins over restoring the previous viewport.
+window.addEventListener("offline", captureTrialViewport);
+window.addEventListener("online", captureTrialViewport);
+for (const type of ["pointerdown", "wheel", "keydown", "touchstart"]) {
+  window.addEventListener(type, () => { trialViewport = null; }, { capture: true, passive: true });
 }
 featureController = createFeatureController({ api, apiGet,
   getAccount: () => state.session && !sessionRestorePending ? state.account : null,
@@ -11185,6 +11248,7 @@ async function boot() {
     link.addEventListener("focus", () => prefetchNavTarget(target), { passive: true });
     link.addEventListener("click", async (event) => {
       event.preventDefault();
+      const fromDrawer = $("v3Sidebar").classList.contains("mobile-drawer-open");
       // Strategy C: explicit sidebar click opens destination in its default initial state.
       if (target === "tools" && $("toolSearchInput")) {
         $("toolSearchInput").value = "";
@@ -11218,6 +11282,9 @@ async function boot() {
           await showAdminPanel(true);
         }
       });
+      if (fromDrawer && (document.activeElement === document.body || document.activeElement === link)) {
+        focusRouteHeading();
+      }
     });
   });
   if (window.matchMedia?.("(pointer: coarse)")?.matches || window.innerWidth <= 980) {
@@ -11353,6 +11420,7 @@ async function boot() {
             apiGet: (url, opts) => accountApiGet(url, opts || {}),
             getToolsCatalog: () => ({
               tools: TOOLS,
+              hasTrial: id => TRIAL_BY_TOOL.has(id),
               categories: CATEGORY_DEFINITIONS,
               searchTools,
               aliases: TOOL_ENGLISH_ALIASES,
@@ -11385,8 +11453,21 @@ async function boot() {
               const target = item?.target || {};
               const authed = Boolean(state.session && state.account);
               if (item.domain === "tool") {
-                if (authed) void showTools(`/tools/${target.toolId}`, true);
-                else showTrial(true, target.category === "image" ? "image-compress" : "text");
+                const trial = TRIAL_BY_TOOL.get(target.toolId);
+                if (authed) {
+                  const path = `/tools/${target.toolId}`;
+                  await showTools(path, true);
+                  if (currentRoutePath() !== path) return;
+                  const input = $("textToolInput");
+                  if (input) input.focus();
+                  else focusRouteHeading();
+                } else if (trial) {
+                  showTrial(true, trial);
+                  $("trialPage").querySelector("[data-trial-panel]:not(.hidden) :is(textarea, input)")?.focus();
+                } else {
+                  showAuth(`「${item.title}」暂无本机试用，完整工具需工具箱会员。请登录后查看权益。`, { path: "/login" });
+                  $("usernameInput").focus();
+                }
                 return;
               }
               if (item.domain === "finance") {
@@ -11641,6 +11722,7 @@ async function boot() {
   }));
   let lastGChordAt = 0;
   document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented && (event.key === "Escape" || event.key === "Tab")) return;
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k") {
       event.preventDefault();
       const cmdModal = $("commandPaletteModal");
