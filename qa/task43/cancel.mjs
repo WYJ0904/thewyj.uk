@@ -28,6 +28,19 @@ try {
   await toggle.click({timeout:2000});
   assert.equal(await toggle.getAttribute("aria-expanded"),"true");
   await page.waitForTimeout(500);
+  for (const expanded of [false, true]) {
+    await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:"instant"}));
+    await page.waitForTimeout(400);
+    const point=await toggle.evaluate(el=>{
+      const rect=el.getBoundingClientRect(), x=rect.x+rect.width/2, y=rect.y+rect.height/2;
+      return {x,y,hit:el.contains(document.elementFromPoint(x,y))};
+    });
+    assert.ok(point.hit, JSON.stringify(point));
+    await page.mouse.click(point.x,point.y);
+    await page.waitForTimeout(480);
+    assert.equal(await toggle.getAttribute("aria-expanded"),String(expanded));
+    if(!expanded)await page.screenshot({path:"docs/task43/"+name+"-bottom.png"});
+  }
   await toggle.press("Enter");
   await page.reload();
   await page.waitForSelector('#sidebarCollapseBtn[aria-expanded="false"]');

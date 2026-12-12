@@ -266,7 +266,7 @@ html:not([data-p07-ui="enabled"]) .v3-nav-indicator {
     z-index: var(--ds-z-sidebar, 500);
     width: var(--ds-sidebar-width, 256px);
     min-width: 0;
-    height: calc(100dvh - var(--owner-preview-banner-height, 0px) - var(--site-nav-height, 56px) - var(--ds-hud-version-offset, 0px));
+    height: calc(100dvh - var(--owner-preview-banner-height, 0px) - var(--site-nav-height, 56px) - var(--ds-hud-version-offset, 0px) - var(--sidebar-bottom-inset, 0px));
     padding: 12px 10px;
     background: var(--ds-sidebar-bg);
     border-right: 1px solid var(--ds-border-subtle);
@@ -304,7 +304,7 @@ html:not([data-p07-ui="enabled"]) .v3-nav-indicator {
 
   html[data-p07-ui="enabled"] body.is-authenticated #v3Sidebar.v3-sidebar {
     top: calc(var(--owner-preview-banner-height, 0px) + var(--ds-hud-version-offset, 0px));
-    height: calc(100dvh - var(--owner-preview-banner-height, 0px) - var(--ds-hud-version-offset, 0px));
+    height: calc(100dvh - var(--owner-preview-banner-height, 0px) - var(--ds-hud-version-offset, 0px) - var(--sidebar-bottom-inset, 0px));
   }
 
   html[data-p07-ui="enabled"] #v3MainCanvas.v3-main-canvas {

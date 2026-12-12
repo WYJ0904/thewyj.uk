@@ -44,3 +44,7 @@
 ## 最终主线
 
 #218 通过 [第二次 Core CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48960949446)，普通合并到 3bb7ebf3。核实 Pages 24eb536a-fd29-47af-aec4-129f4ba19c8d 与正式域名 Web 2026.12.12.8 后才将该版本加入关联清单。Task43 候选 Web 2026.12.12.9。生产迁移、合并、正式域名回读和最终 main CI 的回执以 [#222](https://github.com/WYJ0904/thewyj.uk/pull/222) 的发布记录为准。回滚基准为上述 .8 部署，前提是期间没有其他后续发布。
+
+### 桌面滚动回归
+
+正式 .8 的更新日志滚到底部后，sticky 侧边栏受到工作区底边约束，按钮 y 从 126 降至 30.69，中心命中 versionNotice。自动化工具默认点击前会滚动，易遗漏。现用工作区实际可见高度收紧侧边栏，保留页脚布局。回归先检查 elementFromPoint，再以真实鼠标坐标点击，分别验证展开和折叠，禁止自动滚动代替命中检查。见[正式站复现](scroll-before.png)与[本地修复](scroll-after-bottom.png)。两项复现均无法代替本人实际验收。
