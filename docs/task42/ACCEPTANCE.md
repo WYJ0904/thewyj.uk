@@ -48,3 +48,7 @@ Task30 Worker 每轮最多认领 8 个任务，使用原 15 分钟周期。忙�
 - [第一轮 CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48945031036) 暴露冻结核心资源数错误，按独立分层修复，原 81 项指纹保留。安装 24 项与回退 2 项通过。单独检查旧 I08 断言失败，19380ae3 与当前页面均为 16 个侧栏图标，原断言要求 10，未改此断言。
 - [第二轮 CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48945641691) 暴露 Task30 目录从 99 增至 101 项后超过 [D1 单次查询 100 个绑定](https://developers.cloudflare.com/d1/platform/limits/) 上限。改为一次绑定 JSON，并让查询错误中止清理。重新构建后注销回调原用例与 Task30 十组隐私测试通过。
 - 单独停止后台可将现有保留 Worker 的 TASK42_AUTOMATIONS_ENABLED 设为 false 并仅发布该 Worker。中止在途执行还需撤销对应授权。恢复前核对未完成任务和回执，停机期间仍可能入队。前端回退采用当前 main 上撤回 Task42 改动的独立构建，保留 Task30 单绑定修复和并行功能。保留 0058、授权变更、历史与幂等记录，不回滚账本或重放已送达动作。只通过允许列表脚本生成 Pages 输入。
+
+### 补充的手机触控与精度验证
+
+本地 Chrome 390×844，触控仿真并请求减少动效。实际设置 HKD 大于 50.25 且为支出。已关闭页面后，Worker 对 50.25 走否则分支并送达一次，对 50.26 走执行分支并送达两次，状态待核对。两个数字都是合成样例。参见[金额输入](evidence/mobile-amount.png)、[分支](evidence/mobile-branches.png)、[授权](evidence/mobile-confirm.png)。可分别运行 qa/task42/mobile.mjs 和 qa/task42/performance.mjs 重建此检查和计量。
