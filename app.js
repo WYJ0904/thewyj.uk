@@ -1,6 +1,6 @@
-import { translate } from './js/core/locale.js?release=20261212-aeris-task45-local';
+import { translate, displayLanguage, formatNumber } from './js/core/locale.js?release=20261212-aeris-task45-local';
 import { messages } from './js/core/messages.js?release=20261212-aeris-task45-local';
-import { installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261212-aeris-task45-local';
+import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261212-aeris-task45-local';
 import { languageKey } from './js/core/language-preference.js?release=20261212-aeris-task45-local';
 import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261212-aeris-task45-local";
 import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261212-aeris-task45-local';
@@ -7779,8 +7779,8 @@ function showWorkspace() {
   $("authPanel").classList.add("hidden");
   $("workspace").classList.remove("hidden");
   $("statusDot").classList.toggle("online", backendAvailable);
-  if (!backendAvailable) $("modelLabel").textContent = "离线模式";
-  else if (!aiAvailable) $("modelLabel").textContent = "规则模式";
+  if (!backendAvailable) setMessageText($('modelLabel'), 'exercise.offlineMode');
+  else if (!aiAvailable) setMessageText($('modelLabel'), 'exercise.ruleMode');
   restoreProjectRuntime();
 }
 
@@ -8302,10 +8302,11 @@ function updateLanguageUi() {
   });
 
   const quizLabel = $("quizLanguageLabel");
-  if (quizLabel) quizLabel.textContent = quizLanguageLabel(language);
+  if (quizLabel) quizLabel.textContent = studyLanguageName(language);
   const projectLabel = $("projectNameLabel");
   if (projectLabel) {
-    projectLabel.textContent = language ? `${quizLanguageLabel(language)}测试` : "";
+    if (language) setMessageText(projectLabel, language === 'japanese' ? 'learning.japanese' : 'learning.english');
+    else projectLabel.textContent = '';
     projectLabel.setAttribute("aria-hidden", String(!language));
   }
   const input = $("wordInput");
@@ -8379,7 +8380,7 @@ function updatePracticeUi() {
   const select = $("practiceModeSelect");
   if (select) select.value = state.practiceMode;
   const label = $("practiceModeLabel");
-  if (label) label.textContent = practiceModeLabel(state.practiceMode);
+  if (label) label.textContent = exerciseModeName(state.practiceMode);
 }
 
 function setQuizLanguage(value) {
@@ -9103,7 +9104,8 @@ function applyBackendStatus(data) {
     featureConsole?.setAvailable(false);
   }
   aiAvailable = data.ai_ready !== false;
-  $("modelLabel").textContent = data.model || (aiAvailable ? "Workers AI" : "规则模式");
+  if (data.model || aiAvailable) $('modelLabel').textContent = data.model || 'Workers AI';
+  else setMessageText($('modelLabel'), 'exercise.ruleMode');
   $("statusDot").classList.toggle("online", true);
 }
 
@@ -9163,7 +9165,7 @@ async function ensureBackendConnection() {
     backendAvailable = false;
     aiAvailable = false;
     backendFailureMessage = backendErrorMessage(error);
-    $("modelLabel").textContent = "离线模式";
+    setMessageText($('modelLabel'), 'exercise.offlineMode');
     $("statusDot").classList.remove("online");
     return false;
   }
@@ -9942,29 +9944,29 @@ async function startQuiz(words, mode = "normal", options = {}) {
   saveProjectRuntime();
 }
 
-function showWord(options = {}) {
-  if (!state.roundActive) return;
-  const preserveTransition = Boolean(options.preserveTransition && state.pendingAdvance);
-  const word = state.words[state.index] || "-";
-  const reviewInfo=reviewEntryForWord(word);
-  if(reviewInfo?.rubric?.reading)rememberJapaneseReadings({[word]:reviewInfo.rubric.reading});
-  if(reviewInfo?.question_type==='dictation'&&reviewInfo.language==='japanese'){
-    const context=reviewDictationOptions(word,reviewInfo);rememberJapaneseVocabularyData(context.readings,context.writtenForms);
-  }
-  const dictation = isDictationMode();
-  const reading = !dictation && state.quizLanguage === "japanese" && hasJapaneseKanji(word)
-    ? japaneseReadingFor(word)
-    : "";
-  $("wordText").textContent = state.legacyQuestion?state.legacyQuestion.prompt:dictation ? "听写" : word;
+function studyLanguageName(language) {
+  return language==='japanese' ? t('nav.japanese') : language==='english' ? t('nav.english') : t('exercise.unknown');
+}
+function exerciseModeName(mode) {
+  return mode==='dictation' ? t('search.dictation') : t('search.meaning');
+}
+function quizPercent(points) {
+  return formatNumber(points / 100,{style:'percent',maximumFractionDigits:2});
+}
+
+function displayQuestionLabels(word,reviewInfo,dictation,reading) {
+  $("wordText").textContent = state.legacyQuestion?state.legacyQuestion.prompt:dictation ? t('search.dictation') : word;
+  $('wordText').lang = dictation || state.legacyQuestion ? displayLanguage() : state.quizLanguage==='japanese'?'ja':'en';
+  $('wordReading').lang = 'ja';
   $("wordReading").textContent = reading;
   $("wordReading").classList.toggle("hidden", !reading);
   $("wordReading").setAttribute("aria-hidden", String(!reading));
-  $("wordLabel").setAttribute("aria-label", reading ? `${word}，读音 ${reading}` : (dictation ? "听写" : word));
+  $("wordLabel").setAttribute("aria-label", reading ? t('exercise.reading',{word,reading}) : (dictation ? t('search.dictation') : word));
   $("wordLabel").classList.toggle("has-reading", Boolean(reading));
   $("wordLabel").classList.toggle("dictation-display", dictation);
   $("progressLabel").textContent = `${state.index + 1}/${state.words.length}`;
   $("progressLabel").setAttribute("role", "progressbar");
-  $("progressLabel").setAttribute("aria-label", "本轮学习进度");
+  $("progressLabel").setAttribute("aria-label", t('exercise.progress'));
   $("progressLabel").setAttribute("aria-valuemin", "0");
   $("progressLabel").setAttribute("aria-valuemax", String(state.words.length));
   $("progressLabel").setAttribute("aria-valuenow", String(state.index + 1));
@@ -9978,11 +9980,11 @@ function showWord(options = {}) {
     if (reviewInfo && wrongReviewController?.allowed()) {
       const entryKey = state.reviewKeys[state.index] || word;
       const review = wrongReviewView(reviewInfo, Date.now(), wrongReviewController.confirmed(entryKey, reviewInfo));
-      const statusLabel = review.mastered ? "已掌握" : review.due ? "待复习" : "已安排";
-      const nextLabel = review.mastered ? "持续巩固" : review.due ? "本次到期" : `下次 ${formatLocalDateTime(review.next_review_at)}`;
+      const statusLabel = review.mastered ? t('exercise.mastered') : review.due ? t('exercise.due') : t('exercise.scheduled');
+      const nextLabel = review.mastered ? t('exercise.practice') : review.due ? t('exercise.now') : t('exercise.next',{time:formatLocalDateTime(review.next_review_at)});
       reviewContextEl.innerHTML = `<span class="wrong-review-pill" data-review-status="${escapeHtml(review.status)}">${statusLabel}</span>` +
-        `<span>连对 <strong class="tabular-nums">${review.streak}/5</strong></span>` +
-        `<span>掌握度 <strong class="tabular-nums">${review.score}%</strong></span>` +
+        `<span>${escapeHtml(t('exercise.streak'))} <strong class="tabular-nums">${review.streak}/5</strong></span>` +
+        `<span>${escapeHtml(t('exercise.mastery'))} <strong class="tabular-nums">${quizPercent(review.score)}</strong></span>` +
         `<span>${escapeHtml(nextLabel)}</span>`;
       reviewContextEl.classList.remove("hidden");
     } else {
@@ -9990,21 +9992,37 @@ function showWord(options = {}) {
       reviewContextEl.classList.add("hidden");
     }
   }
-  $("scoreLabel").textContent = `得分 ${state.score}`;
-  $("quizLanguageLabel").textContent = quizLanguageLabel(state.quizLanguage);
+  $("scoreLabel").textContent = t('exercise.score',{score:state.score});
+  $("quizLanguageLabel").textContent = studyLanguageName(state.quizLanguage);
   $("practiceModeLabel").textContent = state.mode.startsWith("review-")
-    ? state.reviewFeedback==='all_mastered'?'错题复习 · 已掌握，主动巩固':state.reviewFeedback==='none_due'?'错题复习 · 暂无到期，主动巩固':'错题复习'
-    : practiceModeLabel(state.practiceMode);
-  $("answerInput").value = "";
-  if (!preserveTransition) lastSubmittedAnswer = "";
-  if(state.reviewAnswers[state.index])$('answerInput').value=state.reviewAnswers[state.index].answer;
+    ? state.reviewFeedback==='all_mastered'?t('exercise.allMastered'):state.reviewFeedback==='none_due'?t('exercise.noneDue'):t('exercise.review')
+    : exerciseModeName(state.practiceMode);
   $("answerInput").placeholder = state.legacyQuestion?state.legacyQuestion.instruction:dictation
     ? state.quizLanguage === "japanese"
       ? japaneseDictationRequiresBoth(word)
-        ? "输入汉字和假名，如 学校 / がっこう"
-        : "输入听到的假名"
-      : "输入听到的单词"
-    : "中文意思";
+        ? t('exercise.both')
+        : t('exercise.kana')
+      : t('exercise.word')
+    : t('study.meaning');
+}
+
+function showWord(options = {}) {
+  if (!state.roundActive) return;
+  const preserveTransition = Boolean(options.preserveTransition && state.pendingAdvance);
+  const word = state.words[state.index] || "-";
+  const reviewInfo=reviewEntryForWord(word);
+  if(reviewInfo?.rubric?.reading)rememberJapaneseReadings({[word]:reviewInfo.rubric.reading});
+  if(reviewInfo?.question_type==='dictation'&&reviewInfo.language==='japanese'){
+    const context=reviewDictationOptions(word,reviewInfo);rememberJapaneseVocabularyData(context.readings,context.writtenForms);
+  }
+  const dictation = isDictationMode();
+  const reading = !dictation && state.quizLanguage === "japanese" && hasJapaneseKanji(word)
+    ? japaneseReadingFor(word)
+    : "";
+  displayQuestionLabels(word, reviewInfo, dictation, reading);
+  $("answerInput").value = "";
+  if (!preserveTransition) lastSubmittedAnswer = "";
+  if(state.reviewAnswers[state.index])$('answerInput').value=state.reviewAnswers[state.index].answer;
   clearAnswerValidation();
   setAnswerLocked(preserveTransition);
   $("speakBtn").classList.toggle("hidden", !dictation);
@@ -10045,7 +10063,7 @@ function prepareReviewAttempt(answer, correct, kind='answer',feedback=null,rubri
 
 async function saveReviewEvent(scope,key,info,attempt) {
   const accountId=String(state.account?.id||''),profile=state.profile,roundId=state.roundId;
-  if(!accountId)throw new Error('请恢复原账户后继续复习');
+  if(!accountId)throw new Error(t('exercise.account'));
   attempt.source_info ||= structuredClone(info);
   attempt.reviewId=attempt.source_info.review_id;
   if(state.roundActive)saveProjectRuntime();
@@ -10053,7 +10071,7 @@ async function saveReviewEvent(scope,key,info,attempt) {
   await wrongReviewController.enqueue({event_id:attempt.event.id,attempt_id:attempt.attempt_id,
     profile,scope,language:source.language,record_id:learningSyncRecordId('wrong',profile,scope,key),review_id:source.review_id,
     source_digest:await wrongReviewDigest(source),kind:attempt.event.kind,answer:attempt.answer,...(attempt.event.corrects?{corrects:attempt.event.corrects,...(attempt.event.corrects_attempt_id?{corrects_attempt_id:attempt.event.corrects_attempt_id}:{})}:{})},accountId,wrongReviewSource(source),{localOnly:attempt.localOnly===true||(!(attempt.event.kind==='correction'?wrongReviewController.allowed():state.reviewSmartEnabled)&&!attempt.forceQueue)});
-  if(String(state.account?.id||'')!==accountId||state.profile!==profile||state.roundId!==roundId)throw new Error('账户或档案已切换；答题仍保存在原账户中。');
+  if(String(state.account?.id||'')!==accountId||state.profile!==profile||state.roundId!==roundId)throw new Error(t('exercise.profile'));
 }
 
 async function markWrong(word, answer, gloss, accepted, rubric = null) {
@@ -10061,11 +10079,11 @@ async function markWrong(word, answer, gloss, accepted, rubric = null) {
   const scope=state.mode==='review-history'?'history':'current';
   const selected=scope==='history'?state.historyWrongBook:state.currentWrongBook;
   const key=wrongEntryKey(word,state.quizLanguage,kind,selected);
-  if(state.mode.startsWith('review-')&&!selected[key])throw new Error('错题已删除，未重新加入复习队列。');
+  if(state.mode.startsWith('review-')&&!selected[key])throw new Error(t('exercise.removed'));
   const previous=selected[key]||findWrongEntry(state.historyWrongBook,word,state.quizLanguage,kind)?.info;
   const attempt=prepareReviewAttempt(answer,false,state.mode==='normal'?'mistake':'answer',
     {type:answer===SKIPPED_ANSWER?'skipped':'answer',correct:false,gloss,accepted,kind},rubric);
-  if(attempt.reviewId&&previous&&attempt.reviewId!==previous.review_id)throw new Error('原错题已删除或替换；保存的答题不会恢复旧词条。');
+  if(attempt.reviewId&&previous&&attempt.reviewId!==previous.review_id)throw new Error(t('exercise.replaced'));
   const context = {
     questionType: kind,
     language: state.quizLanguage,
@@ -10079,7 +10097,7 @@ async function markWrong(word, answer, gloss, accepted, rubric = null) {
   const info=updateWrongEntry(prepared,word,answer,gloss,accepted,context);
   await saveReviewEvent(scope,key,info,attempt);
   const liveSelected=scope==='history'?state.historyWrongBook:state.currentWrongBook;
-  if(previous&&!liveSelected[key]&&state.mode!=='normal')throw new Error('错题已由其他设备删除，原答题保留为待确认。');
+  if(previous&&!liveSelected[key]&&state.mode!=='normal')throw new Error(t('exercise.remote'));
   const targets=state.mode==='normal'?[state.currentWrongBook,state.historyWrongBook]:[liveSelected];
   const other=scope==='history'?state.currentWrongBook:state.historyWrongBook;
   if(state.mode!=='normal'&&findWrongEntry(other,word,state.quizLanguage,kind)?.info.review_id===info.review_id)targets.push(other);
@@ -10095,11 +10113,11 @@ async function markWrong(word, answer, gloss, accepted, rubric = null) {
 async function removeReviewedWord(word,answer,feedback=null) {
   if(!state.mode.startsWith('review-'))return;
   const info=reviewEntryForWord(word);
-  if(!info)throw new Error('错题已删除，未重新加入复习队列。');
+  if(!info)throw new Error(t('exercise.removed'));
   const scope=state.mode==='review-history'?'history':'current';
   const key=state.reviewKeys[state.index]||wrongEntryKey(word,info.language,info.question_type);
   const attempt=prepareReviewAttempt(answer,true,'answer',feedback);
-  if(attempt.reviewId&&attempt.reviewId!==info.review_id)throw new Error('原错题已删除或替换，答题仍保存在原记录中。');
+  if(attempt.reviewId&&attempt.reviewId!==info.review_id)throw new Error(t('exercise.kept'));
   await saveReviewEvent(scope,key,info,attempt);
   for(const book of [state.currentWrongBook,state.historyWrongBook]){
     const target=findWrongEntry(book,word,info.language,info.question_type);
@@ -10158,28 +10176,31 @@ function renderQuestionFeedback(feedback) {
     quizView.dataset.quizState = feedbackState;
   }
   $("resultTitle").className = result.recovery_notice?'result-title':`result-title ${result.correct ? "ok" : "bad"}`;
-  $("resultTitle").textContent = result.recovery_notice?'旧题恢复记录':result.type === "skipped" ? "已跳过" : result.correct ? "正确" : "错误";
-  const userAnswerNode = $("resultUserAnswer");
-  const submitted = lastSubmittedAnswer || state.reviewAnswers[state.index]?.answer || $("answerInput")?.value?.trim() || "";
-  if (userAnswerNode) {
-    if (submitted && result.type !== "skipped") {
-      userAnswerNode.textContent = `你的作答：${submitted}`;
-      userAnswerNode.classList.remove("hidden");
-    } else {
-      userAnswerNode.textContent = "";
-      userAnswerNode.classList.add("hidden");
-    }
-  }
-  const label = result.kind === "dictation" ? "正确答案" : "标准释义";
-  $("resultGloss").textContent = result.type === "skipped"
-    ? `${label}：${result.gloss}\n已加入错题本`
-    : `${label}：${result.gloss}`;
+  displayFeedbackLabels(result);
   $("acceptedChips").innerHTML = "";
   (result.accepted || []).slice(0, 12).forEach((item) => {
     const chip = document.createElement("span");
     chip.textContent = item;
     $("acceptedChips").appendChild(chip);
   });
+}
+
+function displayFeedbackLabels(result) {
+  $("resultTitle").textContent = result.recovery_notice?t('exercise.notice'):result.type === "skipped" ? t('exercise.skip') : result.correct ? t('study.correct') : t('study.incorrect');
+  const userAnswerNode = $("resultUserAnswer");
+  const submitted = lastSubmittedAnswer || state.reviewAnswers[state.index]?.answer || $("answerInput")?.value?.trim() || "";
+  if (userAnswerNode) {
+    if (submitted && result.type !== "skipped") {
+      userAnswerNode.textContent = t('exercise.submitted',{answer:submitted});
+      userAnswerNode.classList.remove("hidden");
+    } else {
+      userAnswerNode.textContent = "";
+      userAnswerNode.classList.add("hidden");
+    }
+  }
+  const label = result.kind === "dictation" ? t('exercise.standard') : t('exercise.definition');
+  const gloss=t('exercise.gloss',{label,value:result.gloss});
+  $('resultGloss').textContent = result.type === 'skipped' ? gloss+'\n'+t('exercise.added') : gloss;
 }
 
 function clearAnswerValidation() {
@@ -10202,12 +10223,12 @@ function showAnswerValidation(customMessage = "") {
   const dictation = isDictationMode();
   const currentWord = state.words[state.index];
   const text = customMessage || (!dictation
-    ? "请输入中文意思"
+    ? t('exercise.answer')
     : state.quizLanguage === "japanese"
       ? japaneseDictationRequiresBoth(currentWord)
-        ? "请输入汉字和假名，答案仍停留在本题"
-        : "请输入听到的假名，答案仍停留在本题"
-      : "请输入听到的英语单词");
+        ? t('exercise.requireBoth')
+        : t('exercise.requireKana')
+      : t('exercise.requireWord'));
   const input = $("answerInput");
   const message = $("answerValidation");
   clearNextTimer();
@@ -10288,22 +10309,27 @@ function finishRound() {
   return summary;
 }
 
-function showRoundSummary(summary) {
+function displayRoundSummary(summary) {
   if (!summary) return;
-  $("roundSummaryTitle").textContent = summary.correct === summary.total ? "本轮满分" : "本轮完成";
-  $("roundSummaryMessage").textContent = `${quizLanguageLabel(summary.language)} · ${summary.mode.startsWith("review-") ? "错题复习" : practiceModeLabel(summary.practiceMode)}`;
+  $("roundSummaryTitle").textContent = summary.correct === summary.total ? t('exercise.perfect') : t('exercise.complete');
+  $("roundSummaryMessage").textContent = `${studyLanguageName(summary.language)} · ${summary.mode.startsWith("review-") ? t('exercise.review') : exerciseModeName(summary.practiceMode)}`;
   const progress = studyData().languages[summary.language]?.current;
   if (progress?.scheduled && summary.total > summary.skipped) {
-    $("roundSummaryMessage").textContent += progress.complete ? " · 今日已达标" :
-      ` · 今天已作答 ${progress.total} / ${progress.plan.goal} 题`;
+    $("roundSummaryMessage").textContent += progress.complete ? ' · '+t('exercise.goal') :
+      ' · '+t('exercise.today',{total:progress.total,goal:progress.plan.goal});
   }
   $("roundTotalCount").textContent = summary.total;
   $("roundCorrectCount").textContent = summary.correct;
   $("roundWrongCount").textContent = summary.wrong;
   $("roundSkippedCount").textContent = summary.skipped;
   $("roundDuration").textContent = formatDuration(summary.durationSec);
-  $("roundAccuracy").textContent = `正确率 ${summary.accuracy}%`;
+  $("roundAccuracy").textContent = t('exercise.accuracy',{rate:quizPercent(summary.accuracy)});
   $("roundWrongBtn").disabled = summary.wrong + summary.skipped === 0;
+}
+
+function showRoundSummary(summary) {
+  if (!summary) return;
+  displayRoundSummary(summary);
   openModal("roundSummaryModal");
 }
 
@@ -10332,11 +10358,11 @@ async function resolveCurrentQuestionRubric(word) {
     state.quizSession=authorization.quiz_session;
   }
   if (!backendAvailable || !state.session || !state.quizSession) {
-    throw new Error("暂时无法取得这道题的标准释义，请恢复网络后重试");
+    throw new Error(t('exercise.offline'));
   }
   const data = await api("/api/rubric", { word, quiz_session: state.quizSession }, { timeoutMs: AI_TIMEOUT_MS });
   const rubric = sanitizeStoredRubric(data.rubric);
-  if (!rubric.gloss || rubric.gloss === "（未给出释义）") throw new Error("服务暂未返回可用的标准释义，请稍后重试");
+  if (!rubric.gloss || rubric.gloss === "（未给出释义）") throw new Error(t('exercise.noMeaning'));
   cacheRubric(word, rubric);
   saveState();
   return rubric;
@@ -10355,7 +10381,7 @@ async function requestMeaningJudgement({ word, answer, quizSession, rubric, grad
 
 async function skipWord() {
   if (state.busy || state.answerLocked || !state.roundActive) return;
-  if(state.legacyQuestion){showAnswerValidation('这是一道待恢复的旧题；原记录会保留，请作答后联网确认。');return;}
+  if(state.legacyQuestion){showAnswerValidation(t('exercise.old'));return;}
 
   const word = state.words[state.index];
   if (!word) return;
@@ -10387,7 +10413,7 @@ async function skipWord() {
       kind: isDictationMode() ? "dictation" : "meaning",
     });
   } catch (error) {
-    showAnswerValidation(`无法跳过：${error.message}`);
+    showAnswerValidation(t('exercise.cannotSkip',{error:error.message}));
   } finally {
     setBusy(false);
     if (state.pendingAdvance) setNextNowEnabled(true);
@@ -10408,7 +10434,7 @@ async function submitAnswer(event) {
     showAnswerValidation();
     return;
   }
-  if(state.reviewAnswers[state.index]&&state.reviewAnswers[state.index].answer!==answer){showAnswerValidation('这道题已有保存的答案，请先确认原答案；原记录不会被覆盖。');return;}
+  if(state.reviewAnswers[state.index]&&state.reviewAnswers[state.index].answer!==answer){showAnswerValidation(t('exercise.existing'));return;}
   clearAnswerValidation();
   lastSubmittedAnswer = answer;
   if(state.reviewAnswers[state.index]?.feedback){await resumeSavedAnswer(word,state.reviewAnswers[state.index]);return;}
@@ -10432,7 +10458,7 @@ async function submitAnswer(event) {
     const stored=reviewEntryForWord(word);
     if(stored&&state.quizLanguage==='japanese'){
       const reading=stored.rubric?.reading||japaneseReadingFor(word);
-      if(!reading)throw new Error('这条旧听写题没有保存读音，请从原词表补充读音后重试；本题尚未判错。');
+      if(!reading)throw new Error(t('exercise.missingReading'));
       stored.rubric={...stored.rubric,reading};
     }
     clearNextTimer();
@@ -10473,13 +10499,13 @@ async function submitAnswer(event) {
 
     try {
       let info = reviewEntryForWord(word);
-      if (!info) throw new Error("错题记录不存在，请重新进入错题复习");
+      if (!info) throw new Error(t('exercise.gone'));
 
       if (!hasUsableMeaning(info) && backendAvailable && aiAvailable && state.session) {
         $("resultPanel").classList.remove("hidden");
         $("resultTitle").className = "result-title";
-        $("resultTitle").textContent = "首次准备释义";
-        $("resultGloss").textContent = "正在获取标准释义，保存后可继续离线复习";
+        $("resultTitle").textContent = t('exercise.first');
+        $("resultGloss").textContent = t('exercise.fetch');
         const rubric = await resolveCurrentQuestionRubric(word);
         if(!answerIsCurrent())return;
         info.correct_answer = limitText(rubric.gloss) || info.correct_answer;
@@ -10491,7 +10517,7 @@ async function submitAnswer(event) {
 
       info = reviewEntryForWord(word);
       if (!hasUsableMeaning(info)) {
-        throw new Error("这条旧错题没有保存标准释义；请联网获取一次后再复习。");
+        throw new Error(t('exercise.initial'));
       }
 
       const result = localReviewResult(word, answer, info,{gradingMode:info.grading_mode});
@@ -10511,7 +10537,7 @@ async function submitAnswer(event) {
       $("quizView")?.classList.add("has-feedback");
       if ($("quizView")) $("quizView").dataset.quizState = "error";
       $("resultTitle").className = "result-title bad";
-      $("resultTitle").textContent = "错题复习暂不可用";
+      $("resultTitle").textContent = t('exercise.unavailable');
       $("resultGloss").textContent = error.message;
     } finally {
       setBusy(false);
@@ -10530,7 +10556,7 @@ async function submitAnswer(event) {
   $("quizView")?.classList.add("has-feedback");
   if ($("quizView")) $("quizView").dataset.quizState = "grading";
   $("resultTitle").className = "result-title";
-  $("resultTitle").textContent = "判卷中";
+  $("resultTitle").textContent = t('exercise.grading');
   $("resultGloss").textContent = "";
   $("acceptedChips").innerHTML = "";
   judgeController = new AbortController();
@@ -10569,7 +10595,7 @@ async function submitAnswer(event) {
       $("quizView")?.classList.add("has-feedback");
       if ($("quizView")) $("quizView").dataset.quizState = "error";
       $("resultTitle").className = "result-title bad";
-      $("resultTitle").textContent = "判卷失败";
+      $("resultTitle").textContent = t('exercise.failed');
       $("resultGloss").textContent = error.message;
     }
   } finally {
@@ -10709,7 +10735,7 @@ async function evaluateWrongRejudgeAnswer(word, answer, info) {
       };
     }
   }
-  if (!hasUsableMeaning(info)) throw new Error("这条旧错题没有可用于重新判定的标准释义");
+  if (!hasUsableMeaning(info)) throw new Error(t('exercise.noReference'));
   const result = localResult();
   return {
     correct: result.correct,
@@ -10729,7 +10755,7 @@ async function rejudgeWrongAnswer(entryKey, scope, answer, controls) {
   const cleanAnswer = limitText(answer, 240);
   if (!cleanAnswer) {
     controls.input.setAttribute("aria-invalid", "true");
-    controls.status.textContent = info.question_type === "dictation" ? "请输入听写答案" : "请输入中文意思";
+    controls.status.textContent = info.question_type === "dictation" ? t('exercise.dictation') : t('exercise.answer');
     controls.input.focus();
     return;
   }
@@ -10738,8 +10764,8 @@ async function rejudgeWrongAnswer(entryKey, scope, answer, controls) {
   controls.input.removeAttribute("aria-invalid");
   controls.submit.disabled = true;
   controls.cancel.disabled = true;
-  controls.submit.textContent = "判定中…";
-  controls.status.textContent = "正在按正式答题规则判定新答案…";
+  controls.submit.textContent = t('exercise.checking');
+  controls.status.textContent = t('exercise.rules');
   try {
     const result = await evaluateWrongRejudgeAnswer(word, cleanAnswer, info);
     if(String(state.account?.id||'')!==owner||state.profile!==profile||source[entryKey]?.review_id!==info.review_id)return;
@@ -10773,8 +10799,8 @@ async function rejudgeWrongAnswer(entryKey, scope, answer, controls) {
       void wrongReviewController.sync();
       renderWrongBook({ force: true });
       showRejudgeResultModal(
-        "重新判定正确",
-        `“${word}”重新判定正确，已纠正原错误${adjusted ? "并校正对应测试统计" : ""}；历史保留，尚不代表已掌握。`,
+        t('exercise.rechecked'),
+        t('exercise.fixed',{word,adjustment:adjusted?t('exercise.adjust'):''}),
         "success",
       );
     } else {
@@ -10792,8 +10818,8 @@ async function rejudgeWrongAnswer(entryKey, scope, answer, controls) {
       saveWrongBooks();
       renderWrongBook({ force: true });
       showRejudgeResultModal(
-        "重新判定仍不正确",
-        `“${word}”已保留在错题本；错误次数未增加。`,
+        t('exercise.incorrect'),
+        t('exercise.same',{word}),
         "warning",
       );
     }
@@ -10801,8 +10827,8 @@ async function rejudgeWrongAnswer(entryKey, scope, answer, controls) {
   } catch (error) {
     controls.status.textContent = idleStatus;
     showRejudgeResultModal(
-      "重新判定失败",
-      `“${word}”重新判定失败：${error.message || "请检查网络后重试"}`,
+      t('exercise.failure'),
+      t('exercise.reason',{word,error:error.message||t('exercise.connection')}),
       "error",
     );
   } finally {
@@ -10810,7 +10836,7 @@ async function rejudgeWrongAnswer(entryKey, scope, answer, controls) {
     if (controls.submit.isConnected) {
       controls.submit.disabled = false;
       controls.cancel.disabled = false;
-      controls.submit.textContent = "提交判定";
+      controls.submit.textContent = t('shell.judge');
     }
   }
 }
@@ -10831,7 +10857,7 @@ function renderWrongBook(options = {}) {
     const button = $(id);
     if (!button) return;
     button.disabled = count === 0;
-    button.title = count === 0 ? "暂无可操作的错题" : "";
+    button.title = count === 0 ? t('exercise.none') : "";
   });
   const scope = state.wrongScope;
   const book = activeWrongBook(scope);
@@ -10841,12 +10867,12 @@ function renderWrongBook(options = {}) {
     [word, info.last_answer, info.correct_answer, ...(info.accepted || [])]
       .some((value) => normalizeMeaning(value).includes(query))
   )) : allEntries;
-  $("wrongScopeLabel").textContent = `${state.profile} · ${scope === "history" ? "历史错题" : "本轮错题"} · ${allEntries.length} 个${query ? ` · 显示 ${entries.length} 个` : ""}`;
+  $('wrongScopeLabel').textContent = [state.profile, scope==='history'?t('exercise.history'):t('exercise.round'), t('exercise.total',{count:allEntries.length}),query?t('exercise.shown',{count:entries.length}):''].filter(Boolean).join(' · ');
 
   if (!entries.length) {
     const empty = document.createElement("p");
     empty.className = "error";
-    empty.textContent = query ? "没有匹配的错题" : scope === "history" ? "历史错题为空" : "本轮还没有错题";
+    empty.textContent = query ? t('exercise.noMatch') : scope === "history" ? t('exercise.noPast') : t('exercise.noCurrent');
     list.appendChild(empty);
     updateStats();
     return;
@@ -10856,12 +10882,13 @@ function renderWrongBook(options = {}) {
   entries.forEach(([entryKey, info], entryIndex) => {
     const word=wrongEntryWord(entryKey,info);
     const node = template.content.cloneNode(true);
+    bindMessages(node);
     node.querySelector(".wrong-item").dataset.word = word;
     node.querySelector("h3").textContent = word;
     node.querySelector("p").textContent = info.skipped
-      ? `已跳过 · 标准：${info.correct_answer || "（未给出）"}`
-      : `你答：${info.last_answer || ""} · 标准：${info.correct_answer || ""}`;
-    node.querySelector("strong").textContent = `历史 ${info.wrong_count || 0}次`;
+      ? t('exercise.skipped',{correct:info.correct_answer||t('exercise.notProvided')})
+      : t('exercise.reference',{answer:info.last_answer||'',correct:info.correct_answer||''});
+    node.querySelector("strong").textContent = t('exercise.prior',{count:info.wrong_count||0});
     const rejudgeStatus = node.querySelector(".wrong-rejudge-status");
     const review=wrongReviewView(info,Date.now(),wrongReviewController?.confirmed(entryKey,info));
     const wrongArticle = node.querySelector(".wrong-item");
@@ -10869,16 +10896,16 @@ function renderWrongBook(options = {}) {
     const pill = node.querySelector(".wrong-review-pill");
     if (pill) {
       if (wrongReviewController?.allowed()) {
-        const label = review.mastered ? "已掌握" : review.due ? "待复习" : "已安排";
-        pill.textContent = `${label} · ${review.score}%`;
+        const label = review.mastered ? t('exercise.mastered') : review.due ? t('exercise.due') : t('exercise.scheduled');
+        pill.textContent = `${label} · ${quizPercent(review.score)}`;
         pill.dataset.reviewStatus = review.status;
         pill.classList.remove("hidden");
       } else {
         pill.classList.add("hidden");
       }
     }
-    const progress=wrongReviewController?.allowed()?` · ${wrongReviewController.confirmed(entryKey,info)?'已确认':'本地'} · ${review.mastered?'已掌握':review.due?'待复习':`下次 ${formatLocalDateTime(review.next_review_at)}`}`:'';
-    const persistedStatus = `${info.question_type==='dictation'?'听写':'释义'}${progress}${info.rejudge_result==='correct'?' · 原错误已纠正':''}；可重新判定`;
+    const progress=wrongReviewController?.allowed()?` · ${wrongReviewController.confirmed(entryKey,info)?t('exercise.confirmed'):t('exercise.local')} · ${review.mastered?t('exercise.mastered'):review.due?t('exercise.due'):t('exercise.next',{time:formatLocalDateTime(review.next_review_at)})}`:'';
+    const persistedStatus = `${info.question_type==='dictation'?t('search.dictation'):t('search.meaning')}${progress}${info.rejudge_result==='correct'?' · '+t('exercise.corrected'):''}${displayLanguage()==='zh-CN'?'；':' · '}${t('exercise.recheck')}`;
     rejudgeStatus.textContent = persistedStatus;
     const openButton = node.querySelector(".wrong-rejudge-button");
     const form = node.querySelector(".wrong-rejudge-form");
@@ -10893,10 +10920,10 @@ function renderWrongBook(options = {}) {
     form.id = formId;
     openButton.setAttribute("aria-controls", formId);
     openButton.setAttribute("aria-expanded", "false");
-    input.placeholder = info.question_type === "dictation" ? "输入新的听写答案" : "输入新的中文意思";
+    input.placeholder = info.question_type === "dictation" ? t('exercise.retry') : t('exercise.meaning');
     if (savedRejudgeDraft?.data?.answer) {
       input.value = String(savedRejudgeDraft.data.answer);
-      rejudgeStatus.textContent = `${persistedStatus} · 已恢复本机未提交重判草稿`;
+      rejudgeStatus.textContent = `${persistedStatus} · ${t('exercise.draft')}`;
     }
     const guardOpeningInteraction = () => {
       activeWrongRejudgeKey = interactionKey;
@@ -10916,7 +10943,7 @@ function renderWrongBook(options = {}) {
       form.classList.toggle("hidden", !opening);
       activeWrongRejudgeKey = opening ? interactionKey : "";
       openButton.setAttribute("aria-expanded", String(opening));
-      rejudgeStatus.textContent = opening ? (input.value.trim() ? "已恢复本机草稿，可修改后提交判定" : "请输入新答案后提交判定") : persistedStatus;
+      rejudgeStatus.textContent = opening ? (input.value.trim() ? t('exercise.restored') : t('exercise.enter')) : persistedStatus;
       if (opening) input.focus();
     });
     input.addEventListener("input", () => {
@@ -10956,7 +10983,7 @@ function renderWrongBook(options = {}) {
       rejudgeWrongAnswer(entryKey, scope, input.value, { input, submit, cancel, status: rejudgeStatus });
     });
     node.querySelector(".wrong-remove-button").addEventListener("click", () => {
-      askConfirmation(`确认从${scope === "history" ? "历史" : "本轮"}错题中移除“${word}”？`, () => {
+      askConfirmation(t('exercise.remove',{scope:scope==='history'?t('exercise.past'):t('exercise.current'),word}), () => {
         const target = scope === "history" ? state.historyWrongBook : state.currentWrongBook;
         delete target[entryKey];
         saveState();
@@ -10979,10 +11006,10 @@ function renderWrongReviewStatus(){
   if (summary && state.quizLanguage) {
     const {wrong, due, mastered} = reviewSummary(state.quizLanguage);
     const button = $("planStartReview");
-    button.textContent = due ? `复习到期错题（${due}）` : "复习错题";
+    button.textContent = due ? t('exercise.startDue',{count:due}) : t('exercise.start');
     button.disabled = !wrong;
-    summary.textContent = due === null ? `历史错题 ${wrong} 个 · 智能复习暂未开放` :
-      `历史错题 ${wrong} 个 · 待复习 ${due} 个 · 已掌握 ${mastered} 个`;
+    summary.textContent = due === null ? t('exercise.notEnabled',{count:wrong}) :
+      t('exercise.summary',{count:wrong,due,mastered});
   }
 }
 
@@ -10995,7 +11022,7 @@ async function startWrongReview(scope) {
     return;
   }
   if(ordered.feedback==='none_due'||ordered.feedback==='all_mastered'){
-    showWrongActionMessage(ordered.feedback==='all_mastered'?'已有错题均已掌握；本轮为你主动选择的巩固复习。':'暂无到期错题；本轮复习已有错题，不加入新词。');
+    showWrongActionMessage(ordered.feedback==='all_mastered'?t('exercise.extra'):t('exercise.optional'));
   }
   state.wrongScope=scope;
   await startQuiz(ordered.entries.map(entry=>wrongEntryWord(entry.key,entry.info)),scope==='history'?'review-history':'review-current',{reviewEntries:ordered.entries,reviewFeedback:ordered.feedback});
@@ -11005,8 +11032,8 @@ async function exportWrongBook(scope = "current") {
   const book = activeWrongBook(scope);
   if (!Object.keys(book).length) {
     showWrongActionMessage(scope === "history"
-      ? "历史错题为空，暂无可导出的 PDF"
-      : "本轮错题为空，暂无可导出的 PDF", true);
+      ? t('exercise.noHistoryPdf')
+      : t('exercise.noPdf'), true);
     return;
   }
 
@@ -11014,7 +11041,7 @@ async function exportWrongBook(scope = "current") {
   const previousText = button ? button.textContent : "";
   if (button) {
     button.disabled = true;
-    button.textContent = "导出中...";
+    button.textContent = t('exercise.export');
   }
   showWrongActionMessage("");
 
@@ -11032,7 +11059,7 @@ async function exportWrongBook(scope = "current") {
     });
     const contentType = blob.type || "";
     const signature = await blob.slice(0, 4).text();
-    if (!contentType.includes("application/pdf") || signature !== "%PDF") throw new Error("浏览器没有生成有效 PDF");
+    if (!contentType.includes("application/pdf") || signature !== "%PDF") throw new Error(t('exercise.noFile'));
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -11040,9 +11067,9 @@ async function exportWrongBook(scope = "current") {
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     unlockAchievement("firstPdf");
-    showWrongActionMessage("PDF 已生成并开始下载。如果没有看到文件，请检查浏览器的下载权限。");
+    showWrongActionMessage(t('exercise.download'));
   } catch (error) {
-    showWrongActionMessage(`导出失败：${error.message || "请检查浏览器下载权限"}`, true);
+    showWrongActionMessage(t('exercise.exportError',{error:error.message||t('exercise.permissions')}), true);
   } finally {
     if (button) {
       button.disabled = false;
@@ -11325,7 +11352,8 @@ async function login(event) {
     clearSavedWordDrafts(data.account);
     pendingScreen = "workspace";
     pendingAuthMessage = "";
-    $("modelLabel").textContent = data.model || "Cloudflare 云端";
+    if (data.model) $('modelLabel').textContent = data.model;
+    else setMessageText($('modelLabel'), 'exercise.cloud');
     const prepared = (async () => {
       await waitForCurrentPresentation(owner, true);
       pushRoute('/', true);
@@ -11454,7 +11482,8 @@ async function performBackendRefresh() {
         sessionRestorePending = false;
         applyAccount(health.account);
         aiAvailable = health.ai_ready !== false;
-        $("modelLabel").textContent = health.model || data.model || (aiAvailable ? "Workers AI" : "规则模式");
+        if (health.model || data.model || aiAvailable) $('modelLabel').textContent = health.model || data.model || 'Workers AI';
+        else setMessageText($('modelLabel'), 'exercise.ruleMode');
         $("statusDot").classList.toggle("online", true);
         pendingScreen = "workspace";
         pendingAuthMessage = "";
@@ -11473,7 +11502,7 @@ async function performBackendRefresh() {
     backendFailureMessage = backendErrorMessage(error);
     pendingScreen = state.session && state.account ? "workspace" : "auth";
     pendingAuthMessage = state.session && state.account ? "" : backendFailureMessage;
-    $("modelLabel").textContent = "离线模式";
+    setMessageText($('modelLabel'), 'exercise.offlineMode');
     $("statusDot").classList.remove("online");
   }
   if (sessionRestorePending) {
@@ -11503,7 +11532,7 @@ function markBackendDisconnected(message = "设备当前没有网络连接，联
   backendAvailable = false;
   aiAvailable = false;
   backendFailureMessage = message;
-  if ($("modelLabel")) $("modelLabel").textContent = "离线模式";
+  if ($("modelLabel")) setMessageText($('modelLabel'), 'exercise.offlineMode');
   $("statusDot")?.classList.remove("online");
   renderDashboard();
   scheduleOfflineRecoveryRender();
@@ -11730,6 +11759,18 @@ document.addEventListener('aeris-language-change', () => {
   dashboardView?.render({localeOnly:true});
   $('loginSubmitBtn').textContent = t($('loginSubmitBtn').disabled ? 'auth.signingIn' : 'nav.login');
   $('registerSubmitBtn').textContent = t($('registerSubmitBtn').disabled ? 'auth.creating' : 'auth.create');
+  if (state.quizLanguage) {
+    $('quizLanguageLabel').textContent=studyLanguageName(state.quizLanguage);
+    $('practiceModeLabel').textContent=exerciseModeName(state.practiceMode);
+    renderWrongReviewStatus();
+  }
+  if (state.roundActive) {
+    const word=state.words[state.index] || '-';
+    displayQuestionLabels(word, reviewEntryForWord(word), isDictationMode(), $('wordReading').textContent);
+    if(state.pendingAdvance?.feedback) displayFeedbackLabels(state.pendingAdvance.feedback);
+  }
+  if (state.lastRound && !$('roundSummaryModal').classList.contains('hidden')) displayRoundSummary(state.lastRound);
+  if ($('wrongList').getClientRects().length) renderWrongBook();
   const quiz = trialState.quiz;
   if (quiz) {
     $('trialQuizScore').textContent = t('trial.score', {count:quiz.correct});
