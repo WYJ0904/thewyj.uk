@@ -92,11 +92,20 @@ function shortModelName(modelSlug) {
   return parts[parts.length - 1] || raw;
 }
 
+function alertBadge(status) {
+  const states = {
+    open: ["danger", "告警中"], acknowledged: ["brand", "已确认"],
+    muted: ["warn", "静默中"], resolved: ["ok", "已恢复"],
+  };
+  const [tone, label] = Object.hasOwn(states, status) ? states[status] : ["warn", "未知"];
+  return `<span class="status-badge" data-tone="${tone}">${label}</span>`;
+}
+
 function renderProgressBar(used, limit, tone = "brand") {
   const safeLimit = Math.max(1e-9, Number(limit || 1));
   const pct = Math.max(0, Math.min(100, (Math.max(0, Number(used || 0)) / safeLimit) * 100));
   return `<div class="admin-cost-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct.toFixed(0)}">
-    <span class="admin-cost-meter-fill" data-tone="${escapeHtml(tone)}" style="width:${pct.toFixed(1)}%"></span>
+    <span class="admin-cost-meter-fill" data-tone="${escapeHtml(tone)}" data-percent="${pct.toFixed(1)}"></span>
   </div>`;
 }
 
@@ -536,7 +545,7 @@ export function createAdminCostController({ root, apiGet, apiPost, onNotify }) {
                   <strong>${escapeHtml(a.title || a.rule_key)}</strong>
                   <p>${escapeHtml(a.summary || "")}</p>
                 </div>
-                <span class="status-badge" data-tone="${a.status === "open" ? "danger" : "ok"}">${a.status === "open" ? "告警中" : "已恢复"}</span>
+                ${alertBadge(a.status)}
               </div>`).join("") : `<p class="admin-cost-muted">暂无触发过成本预算告警。</p>`}
               ${auditLogs.length > 0 ? `<ul class="admin-cost-audit-list">
                 ${auditLogs.slice(0, 8).map((log) => {
@@ -557,6 +566,9 @@ export function createAdminCostController({ root, apiGet, apiPost, onNotify }) {
       </div>
     `;
 
+    for (const fill of root.querySelectorAll(".admin-cost-meter-fill")) {
+      fill.style.width = `${fill.dataset.percent}%`;
+    }
     root.querySelector("#t32DaysSelect")?.addEventListener("change", (event) => {
       currentDays = Number(event.target.value || 30);
       void load(currentDays);

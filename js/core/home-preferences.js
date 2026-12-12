@@ -1,8 +1,8 @@
 import {
   WIDGET_IDS, hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey,
   sanitizeHomeShortcuts, sanitizeHomeWidgets, sanitizeWorkspaceBento,
-} from "./home-widget-layout.js?release=20261213-aeris-moderation44";
-import { getSafeStorage, loadJson, safeStorageSet } from "./storage.js?release=20261213-aeris-moderation44";
+} from "./home-widget-layout.js?release=20261213-aeris-admin-console-v2";
+import { getSafeStorage, loadJson, safeStorageSet } from "./storage.js?release=20261213-aeris-admin-console-v2";
 
 const PATH = "/api/account/home-preferences";
 const STATUS = {

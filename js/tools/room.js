@@ -1,10 +1,10 @@
-import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261213-aeris-moderation44";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261213-aeris-moderation44";
-import { escapeHtml } from "../core/ui.js?release=20261213-aeris-moderation44";
-import { iconSvg } from "./catalog.js?release=20261213-aeris-moderation44";
-import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261213-aeris-moderation44";
-import { attachmentButton, mediaDialogs, fileBubble, mountRoomMedia } from "./room-media.js?release=20261213-aeris-moderation44";
-import { createRoomClient } from "./room-client.js?release=20261213-aeris-moderation44";
+import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261213-aeris-admin-console-v2";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261213-aeris-admin-console-v2";
+import { escapeHtml } from "../core/ui.js?release=20261213-aeris-admin-console-v2";
+import { iconSvg } from "./catalog.js?release=20261213-aeris-admin-console-v2";
+import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261213-aeris-admin-console-v2";
+import { attachmentButton, mediaDialogs, fileBubble, mountRoomMedia } from "./room-media.js?release=20261213-aeris-admin-console-v2";
+import { createRoomClient } from "./room-client.js?release=20261213-aeris-admin-console-v2";
 
 const encryptedId = /^r38_[0-9a-f]{32}$/;
 const statusText = { pending: "等待同步", sending: "正在发送", saved: "服务端已保存", failed: "发送失败" };
