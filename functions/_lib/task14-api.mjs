@@ -49,6 +49,12 @@ const ROUTES = new Map([
   ["POST /api/temporary/clipboard", { mode: "write", auth: "user", limit: 30, window: 60, body: 104 * 1024, legacy: true }],
   ["POST /api/temporary/room", { mode: "write", auth: "user", limit: 20, window: 60, body: 4 * 1024, legacy: true }],
   ["POST /api/temporary/room/clear", { mode: "write", auth: "user", limit: 30, window: 60, body: 2 * 1024, legacy: true }],
+  ["POST /api/temporary/room/create", { room: "create", mode: "write", auth: "user", limit: 20, window: 60, body: 12 * 1024, cloudOnly: true }],
+  ["POST /api/temporary/room/join", { room: "join", mode: "write", auth: "optional", limit: 30, window: 60, body: 16 * 1024, cloudOnly: true }],
+  ["POST /api/temporary/room/sync", { room: "sync", mode: "read", auth: "optional", limit: 120, window: 60, body: 2 * 1024, cloudOnly: true }],
+  ["POST /api/temporary/room/send", { room: "send", mode: "write", auth: "optional", limit: 60, window: 60, body: 128 * 1024, cloudOnly: true }],
+  ["POST /api/temporary/room/manage", { room: "manage", mode: "write", auth: "optional", limit: 30, window: 60, body: 2 * 1024, cloudOnly: true }],
+  ["POST /api/temporary/room/report", { room: "report", mode: "write", auth: "optional", limit: 10, window: 60, body: 2 * 1024, cloudOnly: true }],
   ["POST /api/temporary/file/init", { mode: "write", auth: "user", limit: 20, window: 60, body: 8 * 1024, cloudOnly: true }],
   ["PUT /api/temporary/file/upload", { mode: "write", auth: "user", limit: 30, window: 60, raw: true, cloudOnly: true }],
   ["POST /api/temporary/file/cancel", { mode: "write", auth: "user", limit: 30, window: 60, body: 2 * 1024, cloudOnly: true }],
@@ -63,16 +69,6 @@ const ROUTES = new Map([
   ["POST /api/admin/task14/import/rollback", { mode: "import", auth: "owner", limit: 5, window: 60, body: 4 * 1024, cloudOnly: true }],
   ["GET /api/admin/task14/import/status", { mode: "import", auth: "owner", limit: 30, window: 60, cloudOnly: true }],
 ]);
-
-for (const [op, limit, body] of [
-  ['create', 20, 12], ['join', 30, 16], ['sync', 120, 2], ['send', 60, 128],
-  ['manage', 30, 2], ['report', 10, 2],
-]) {
-  ROUTES.set(`POST /api/temporary/room/${op}`, {
-    room: op, mode: op === 'sync' ? 'read' : 'write', auth: op === 'create' ? 'user' : 'optional',
-    limit, window: 60, body: body * 1024, cloudOnly: true,
-  });
-}
 
 const METHODS_BY_PATH = new Map();
 for (const key of ROUTES.keys()) {

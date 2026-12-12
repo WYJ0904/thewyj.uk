@@ -3,6 +3,14 @@ import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?re
 
 const cryptoModule = () => import("./room-crypto.js?release=20261211-aeris-clipboard36-final");
 const protocol = "openpgp-v1";
+const routes = {
+  create: "/api/temporary/room/create",
+  join: "/api/temporary/room/join",
+  sync: "/api/temporary/room/sync",
+  send: "/api/temporary/room/send",
+  manage: "/api/temporary/room/manage",
+  report: "/api/temporary/room/report",
+};
 const ended = new Set(["member_removed", "member_invalid", "room_closed", "room_expired", "room_not_found"]);
 const openRooms = new Set();
 
@@ -16,11 +24,11 @@ export async function resumeRoomQueue(keys, api, isCurrent) {
       device = await loadDevice(key);
       if (!device?.queue.length || !isCurrent() || openRooms.has(key)) continue;
       const auth = { id: device.id, member_id: device.member_id, token: device.token, protocol };
-      const { room } = await api("/api/temporary/room/sync", { ...auth, epoch: device.queue[0].epoch, after: Number.MAX_SAFE_INTEGER });
+      const { room } = await api(routes.sync, { ...auth, epoch: device.queue[0].epoch, after: Number.MAX_SAFE_INTEGER });
       for (const entry of device.queue) {
         if (!isCurrent() || openRooms.has(key) || room.epoch !== entry.epoch) break;
         const { message_id, epoch, ciphertext } = entry;
-        const ack = await api("/api/temporary/room/send", { ...auth, message_id, epoch, ciphertext });
+        const ack = await api(routes.send, { ...auth, message_id, epoch, ciphertext });
         if (ack.ok && Number.isSafeInteger(ack.seq)) await updateQueue(device, message_id, null);
       }
     } catch (error) {
@@ -90,7 +98,7 @@ export function createRoomClient({ bridge, onChange }) {
     check(s);
     const { id, token, member_id, account } = s.device;
     const api = account === "guest" ? bridge.publicApi : bridge.api;
-    const data = await api("/api/temporary/room/" + operation, { protocol, id, token, member_id, ...fields },
+    const data = await api(routes[operation], { protocol, id, token, member_id, ...fields },
       { controller: s.controller, timeoutMs: 12000 });
     check(s);
     if (data.ok !== true) throw new Error("房间服务未确认，请稍后重试");
@@ -411,7 +419,7 @@ export function createRoomClient({ bridge, onChange }) {
     async closeLost(id) {
       if (!bridge.isAuthenticated()) throw new Error("请先使用房主账户登录");
       const key = account() + ":" + id;
-      await bridge.api("/api/temporary/room/manage", { protocol, id, action: "close" });
+      await bridge.api(routes.manage, { protocol, id, action: "close" });
       await eraseRoom(key);
     },
   };
