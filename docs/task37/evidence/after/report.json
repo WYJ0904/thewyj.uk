@@ -1,0 +1,475 @@
+{
+  "mode": "after",
+  "browser": "158.0.8127.109",
+  "samples": [
+    {
+      "width": 1440,
+      "run": 0,
+      "structure": 3568,
+      "firstUseful": 5676,
+      "exposed": 5676,
+      "firstShortcut": 3568,
+      "firstBento": 3568,
+      "lastApi": 5667,
+      "apiCount": 12,
+      "requestsIncludingDocument": 94,
+      "shift": 0.02206,
+      "api": [
+        {
+          "path": "/api/policies",
+          "end": 1597,
+          "duration": 1307
+        },
+        {
+          "path": "/api/policies",
+          "end": 1598,
+          "duration": 1308
+        },
+        {
+          "path": "/api/changelog",
+          "end": 1600,
+          "duration": 1290
+        },
+        {
+          "path": "/api/status",
+          "end": 1506,
+          "duration": 1197
+        },
+        {
+          "path": "/api/health",
+          "end": 2445,
+          "duration": 2135
+        },
+        {
+          "path": "/api/notifications",
+          "end": 3109,
+          "duration": 1510
+        },
+        {
+          "path": "/api/features",
+          "end": 3528,
+          "duration": 1073
+        },
+        {
+          "path": "/api/messages/pending",
+          "end": 4057,
+          "duration": 1593
+        },
+        {
+          "path": "/api/learning/sync",
+          "end": 3825,
+          "duration": 973
+        },
+        {
+          "path": "/api/account/home-preferences",
+          "end": 4990,
+          "duration": 1444
+        },
+        {
+          "path": "/api/dashboard",
+          "end": 5667,
+          "duration": 2121
+        },
+        {
+          "path": "/api/membership/plans",
+          "end": 4986,
+          "duration": 1439
+        }
+      ],
+      "scriptWait": 6281,
+      "shortcutsEdit": 29,
+      "shortcutTools": 101
+    },
+    {
+      "width": 1440,
+      "run": 1,
+      "structure": 3992,
+      "firstUseful": 6117,
+      "exposed": 6117,
+      "firstShortcut": 3992,
+      "firstBento": 3992,
+      "lastApi": 6110,
+      "apiCount": 12,
+      "requestsIncludingDocument": 94,
+      "shift": 0.02206,
+      "api": [
+        {
+          "path": "/api/policies",
+          "end": 2009,
+          "duration": 1286
+        },
+        {
+          "path": "/api/policies",
+          "end": 2010,
+          "duration": 1287
+        },
+        {
+          "path": "/api/changelog",
+          "end": 2011,
+          "duration": 1268
+        },
+        {
+          "path": "/api/status",
+          "end": 1935,
+          "duration": 1192
+        },
+        {
+          "path": "/api/health",
+          "end": 2862,
+          "duration": 2119
+        },
+        {
+          "path": "/api/notifications",
+          "end": 3507,
+          "duration": 1497
+        },
+        {
+          "path": "/api/features",
+          "end": 3957,
+          "duration": 1085
+        },
+        {
+          "path": "/api/messages/pending",
+          "end": 4506,
+          "duration": 1626
+        },
+        {
+          "path": "/api/learning/sync",
+          "end": 4272,
+          "duration": 1001
+        },
+        {
+          "path": "/api/account/home-preferences",
+          "end": 5491,
+          "duration": 1519
+        },
+        {
+          "path": "/api/dashboard",
+          "end": 6110,
+          "duration": 2137
+        },
+        {
+          "path": "/api/membership/plans",
+          "end": 5183,
+          "duration": 1209
+        }
+      ],
+      "scriptWait": 6773,
+      "shortcutsEdit": 25,
+      "shortcutTools": 65
+    },
+    {
+      "width": 1440,
+      "run": 2,
+      "structure": 4587,
+      "firstUseful": 6706,
+      "exposed": 6706,
+      "firstShortcut": 4587,
+      "firstBento": 4587,
+      "lastApi": 6695,
+      "apiCount": 12,
+      "requestsIncludingDocument": 94,
+      "shift": 0.02206,
+      "api": [
+        {
+          "path": "/api/policies",
+          "end": 2641,
+          "duration": 1313
+        },
+        {
+          "path": "/api/policies",
+          "end": 2642,
+          "duration": 1314
+        },
+        {
+          "path": "/api/changelog",
+          "end": 2643,
+          "duration": 1300
+        },
+        {
+          "path": "/api/status",
+          "end": 2550,
+          "duration": 1207
+        },
+        {
+          "path": "/api/health",
+          "end": 3445,
+          "duration": 2102
+        },
+        {
+          "path": "/api/notifications",
+          "end": 4114,
+          "duration": 1472
+        },
+        {
+          "path": "/api/features",
+          "end": 4549,
+          "duration": 1091
+        },
+        {
+          "path": "/api/messages/pending",
+          "end": 5106,
+          "duration": 1636
+        },
+        {
+          "path": "/api/learning/sync",
+          "end": 4854,
+          "duration": 992
+        },
+        {
+          "path": "/api/account/home-preferences",
+          "end": 6016,
+          "duration": 1450
+        },
+        {
+          "path": "/api/dashboard",
+          "end": 6695,
+          "duration": 2129
+        },
+        {
+          "path": "/api/membership/plans",
+          "end": 5739,
+          "duration": 1171
+        }
+      ],
+      "scriptWait": 7236,
+      "shortcutsEdit": 26,
+      "shortcutTools": 62
+    },
+    {
+      "width": 390,
+      "run": 0,
+      "structure": 4296,
+      "firstUseful": 6403,
+      "exposed": 6403,
+      "firstShortcut": 4296,
+      "firstBento": 4296,
+      "lastApi": 6388,
+      "apiCount": 12,
+      "requestsIncludingDocument": 94,
+      "shift": 0.0168,
+      "api": [
+        {
+          "path": "/api/policies",
+          "end": 2256,
+          "duration": 1306
+        },
+        {
+          "path": "/api/policies",
+          "end": 2256,
+          "duration": 1306
+        },
+        {
+          "path": "/api/changelog",
+          "end": 2257,
+          "duration": 1295
+        },
+        {
+          "path": "/api/status",
+          "end": 2181,
+          "duration": 1218
+        },
+        {
+          "path": "/api/health",
+          "end": 3128,
+          "duration": 2165
+        },
+        {
+          "path": "/api/notifications",
+          "end": 3750,
+          "duration": 1492
+        },
+        {
+          "path": "/api/features",
+          "end": 4246,
+          "duration": 1109
+        },
+        {
+          "path": "/api/messages/pending",
+          "end": 4789,
+          "duration": 1643
+        },
+        {
+          "path": "/api/learning/sync",
+          "end": 4556,
+          "duration": 1022
+        },
+        {
+          "path": "/api/account/home-preferences",
+          "end": 5688,
+          "duration": 1417
+        },
+        {
+          "path": "/api/dashboard",
+          "end": 6388,
+          "duration": 2117
+        },
+        {
+          "path": "/api/membership/plans",
+          "end": 5609,
+          "duration": 1334
+        }
+      ],
+      "scriptWait": 7295,
+      "shortcutsEdit": 33,
+      "shortcutTools": 78
+    },
+    {
+      "width": 390,
+      "run": 1,
+      "structure": 4251,
+      "firstUseful": 6397,
+      "exposed": 6397,
+      "firstShortcut": 4251,
+      "firstBento": 4251,
+      "lastApi": 6389,
+      "apiCount": 12,
+      "requestsIncludingDocument": 94,
+      "shift": 0.0168,
+      "api": [
+        {
+          "path": "/api/policies",
+          "end": 2327,
+          "duration": 1297
+        },
+        {
+          "path": "/api/policies",
+          "end": 2327,
+          "duration": 1297
+        },
+        {
+          "path": "/api/changelog",
+          "end": 2328,
+          "duration": 1281
+        },
+        {
+          "path": "/api/status",
+          "end": 2253,
+          "duration": 1206
+        },
+        {
+          "path": "/api/health",
+          "end": 3166,
+          "duration": 2119
+        },
+        {
+          "path": "/api/notifications",
+          "end": 3812,
+          "duration": 1483
+        },
+        {
+          "path": "/api/features",
+          "end": 4213,
+          "duration": 1040
+        },
+        {
+          "path": "/api/messages/pending",
+          "end": 4757,
+          "duration": 1576
+        },
+        {
+          "path": "/api/learning/sync",
+          "end": 4602,
+          "duration": 1031
+        },
+        {
+          "path": "/api/account/home-preferences",
+          "end": 5686,
+          "duration": 1457
+        },
+        {
+          "path": "/api/dashboard",
+          "end": 6389,
+          "duration": 2160
+        },
+        {
+          "path": "/api/membership/plans",
+          "end": 5375,
+          "duration": 1143
+        }
+      ],
+      "scriptWait": 6918,
+      "shortcutsEdit": 26,
+      "shortcutTools": 45
+    },
+    {
+      "width": 390,
+      "run": 2,
+      "structure": 4186,
+      "firstUseful": 6316,
+      "exposed": 6316,
+      "firstShortcut": 4186,
+      "firstBento": 4186,
+      "lastApi": 6308,
+      "apiCount": 12,
+      "requestsIncludingDocument": 94,
+      "shift": 0.0168,
+      "api": [
+        {
+          "path": "/api/policies",
+          "end": 2176,
+          "duration": 1301
+        },
+        {
+          "path": "/api/policies",
+          "end": 2177,
+          "duration": 1301
+        },
+        {
+          "path": "/api/changelog",
+          "end": 2177,
+          "duration": 1290
+        },
+        {
+          "path": "/api/status",
+          "end": 2102,
+          "duration": 1214
+        },
+        {
+          "path": "/api/health",
+          "end": 3031,
+          "duration": 2144
+        },
+        {
+          "path": "/api/notifications",
+          "end": 3695,
+          "duration": 1518
+        },
+        {
+          "path": "/api/features",
+          "end": 4144,
+          "duration": 1103
+        },
+        {
+          "path": "/api/messages/pending",
+          "end": 4686,
+          "duration": 1636
+        },
+        {
+          "path": "/api/learning/sync",
+          "end": 4532,
+          "duration": 1094
+        },
+        {
+          "path": "/api/account/home-preferences",
+          "end": 5610,
+          "duration": 1451
+        },
+        {
+          "path": "/api/dashboard",
+          "end": 6308,
+          "duration": 2149
+        },
+        {
+          "path": "/api/membership/plans",
+          "end": 5532,
+          "duration": 1370
+        }
+      ],
+      "scriptWait": 6834,
+      "shortcutsEdit": 24,
+      "shortcutTools": 65
+    }
+  ],
+  "errors": []
+}

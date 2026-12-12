@@ -1,7 +1,7 @@
-import { updateCopyrightYear } from './policy-page.js?release=20261211-aeris-clipboard36-final';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261211-aeris-clipboard36-final';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261211-aeris-clipboard36-final';
-import { prefersReducedMotion } from '../core/motion.js?release=20261211-aeris-clipboard36-final';
+import { updateCopyrightYear } from './policy-page.js?release=20261212-aeris-dashboard37';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261212-aeris-dashboard37';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261212-aeris-dashboard37';
+import { prefersReducedMotion } from '../core/motion.js?release=20261212-aeris-dashboard37';
 
 const esc=value=>String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>value?new Date(value).toLocaleString():'尚无记录';

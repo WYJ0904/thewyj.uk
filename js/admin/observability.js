@@ -1,4 +1,4 @@
-import { escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261211-aeris-clipboard36-final";
+import { escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261212-aeris-dashboard37";
 
 const STAGE_LABELS = Object.freeze({
   notification_capture: "1. 通知捕获",

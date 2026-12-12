@@ -135,7 +135,7 @@ export async function resolveCurrentDeviceIdentity(context, account) {
     db,
     "SELECT * FROM task36_device_preferences WHERE user_id = ?1 AND device_key = ?2",
     [account.id, deviceKey],
-  ).catch(() => null);
+  );
 
   return {
     device_key: deviceKey,
@@ -543,6 +543,23 @@ function startOfHktTodayIso(nowMs = Date.now()) {
   const shifted = new Date(nowMs + HKT_OFFSET_MS);
   const startMs = Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate()) - HKT_OFFSET_MS;
   return isoNow(new Date(startMs));
+}
+
+// Metadata only. Viewing the dashboard is neither a delivery receipt nor a sync.
+export async function clipboardOverview(context, account) {
+  const db = context.env.WYJ_DB;
+  await requireTask36Schema(db);
+  const device = await assertDeviceSyncEnabled(context, account);
+  const recent = await allRows(db, `SELECT i.item_type,i.source_platform,i.created_at,i.expires_at,
+      (i.source_device_id != ?3 AND r.item_id IS NULL) AS pending_receive
+    FROM task36_clipboard_items i
+    LEFT JOIN task36_clipboard_receipts r ON r.item_id=i.id AND r.user_id=i.user_id AND r.device_id=?3
+    WHERE i.user_id=?1 AND i.state='active' AND i.expires_at>?2 AND i.is_sensitive=0
+    ORDER BY i.created_at DESC,i.id DESC LIMIT 3`, [account.id, isoNow(), device.device_key]);
+  return {
+    last_sync_at: device.last_sync_at,
+    recent: recent.map(item => ({ ...item, pending_receive: Boolean(item.pending_receive) })),
+  };
 }
 
 export async function listClipboardItems(context, account, query) {

@@ -22345,3 +22345,175 @@ html .offline-draft-bar.hidden {
 
 
 
+
+/* Task37 extends the signed-in launcher. Only the main canvas scrolls. */
+body.is-authenticated[data-workspace-route="home"] #authHomeLauncher {
+  flex: none;
+  min-height: auto;
+  padding: clamp(24px, 5vh, 60px) clamp(12px, 3vw, 40px) 28px;
+  gap: clamp(24px, 4vh, 42px);
+}
+#authHomeLauncher::before, #authHomeLauncher::after { content: none; }
+html[data-p07-ui="enabled"] body.is-authenticated[data-workspace-route="home"] #publicHome[data-session-mode="authenticated"] {
+  flex: 1 0 auto;
+}
+#authHomeLauncher .gpt-launcher-inner { gap: 16px; }
+html:not([data-p07-ui="enabled"]) #authHomeLauncher .gpt-launcher-inner {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 24px;
+  max-width: 680px;
+}
+#authHomeLauncher .gpt-home-header { max-width: 100%; overflow-wrap: anywhere; }
+#authWorkspaceSection {
+  width: min(100%, 1020px);
+  min-width: 0;
+  container: personal / inline-size;
+  box-sizing: border-box;
+  text-align: start;
+  color: var(--ds-text);
+  padding-bottom: max(28px, env(safe-area-inset-bottom));
+}
+#publicHome #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[hidden],
+#publicHome #authHomeLauncher #authWorkspaceSection [hidden],
+#publicHome #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid [hidden] { display: none; }
+#authWorkspaceSection :is(.space-toolbar, .space-actions, .space-edit-tools, .space-links, .space-caption),
+#authWorkspaceSection #hiddenWidgetsBar, #authWorkspaceSection #hiddenWidgetsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+#authWorkspaceSection .space-toolbar { justify-content: space-between; gap: 10px; }
+#authWorkspaceSection #authWorkspaceTitle { margin: 0; font-size: 1.1rem; font-weight: 600; }
+#authWorkspaceSection :is(.space-toolbar, .space-links, .space-edit-tools, .workspace-card-controls, #hiddenWidgetsBar) button {
+  min-width: 0;
+  min-height: 36px;
+  padding: 5px 10px;
+  font-size: .8125rem;
+  font-weight: 500;
+  border-radius: var(--ds-radius-sm);
+}
+#authWorkspaceSection .space-caption {
+  color: var(--ds-text-secondary);
+  font-size: .75rem;
+  gap: 4px 14px;
+  margin: 3px 0 12px;
+  min-height: 1.25rem;
+}
+#authWorkspaceSection .space-caption span:empty, #authWorkspaceSection:not([data-editing=true]) .space-edit-tools { display: none; }
+#authWorkspaceSection .space-edit-tools, #authWorkspaceSection #hiddenWidgetsBar, #workspaceConflict { margin-bottom: 12px; }
+#authWorkspaceSection #hiddenWidgetsBar { font-size: .8125rem; }
+#authWorkspaceSection #workspaceRefreshBtn[aria-busy=true] { color: var(--ds-brand); }
+#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid.workspace-bento-grid {
+  gap: 12px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+  grid-template-columns: minmax(0,1.08fr) minmax(0,1fr);
+}
+#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid .workspace-bento-card {
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  gap: 10px;
+  padding: 16px 18px 10px;
+  border: 1px solid var(--ds-divider);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[data-density=comfortable] .workspace-bento-card:nth-child(2n) { border-right: 1px solid var(--ds-divider); }
+#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid .workspace-bento-card[data-wide=true],
+#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid .space-fill { grid-column: 1 / -1; }
+#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[data-editing=true] .workspace-bento-card { border: 1px dashed var(--ds-border-strong); }
+#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid .workspace-bento-card[data-dragging=true] {
+  background: var(--ds-surface-raised);
+  outline: 2px solid var(--ds-brand);
+  box-shadow: var(--ds-shadow-raised);
+}
+#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[data-drag-active=true] { background: var(--ds-surface-subtle); }
+#authWorkspaceSection .workspace-card-controls {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--ds-divider);
+}
+#authWorkspaceSection .workspace-card-controls button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  background: var(--ds-surface-subtle);
+  color: var(--ds-text);
+  border: 0;
+}
+#authWorkspaceSection .workspace-card-controls button:disabled { opacity: .42; }
+#authWorkspaceSection .workspace-card-controls [data-workspace-drag-handle] { touch-action: none; cursor: grab; }
+#authWorkspaceSection .workspace-card-controls [data-workspace-action=hide] { margin-left: auto; }
+#authWorkspaceSection .workspace-card-head, #authWorkspaceSection .workspace-card-head h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+#authWorkspaceSection .workspace-card-head { justify-content: space-between; }
+#authWorkspaceSection .workspace-card-head h3 { font-size: .875rem; font-weight: 550; }
+#authWorkspaceSection .workspace-card-head svg { color: var(--ds-text-secondary); }
+#authWorkspaceSection [data-ws-status] { font-size: .75rem; color: var(--ds-text-secondary); }
+#authWorkspaceSection .space-content { flex: 1; display: grid; align-content: start; gap: 5px; min-width: 0; }
+#authWorkspaceSection .space-content :empty { display: none; }
+#authWorkspaceSection .space-content strong { font-size: 1.0625rem; font-weight: 550; line-height: 1.4; }
+#authWorkspaceSection :is([data-workspace-card=learning],[data-workspace-card=finance]) .space-content strong {
+  font-size: clamp(1.25rem, 2.4cqi, 1.5rem);
+  letter-spacing: -.02em;
+}
+#authWorkspaceSection .space-content p { margin: 0; line-height: 1.55; color: var(--ds-text-secondary); white-space: pre-line; font-size: .8125rem; }
+#authWorkspaceSection .space-links { gap: 4px; justify-content: flex-end; margin: 0 -6px; }
+#authWorkspaceSection .space-links [data-workspace-preview] { margin-right: auto; color: var(--ds-text-secondary); }
+#authWorkspaceSection #workspaceActivityList { margin: 0; padding: 0; list-style: none; }
+#workspaceActivityList button {
+  width: 100%; min-height: 40px; display: flex; justify-content: space-between;
+  gap: 10px; align-items: center; text-align: start; padding: 5px 2px; border: none;
+  background: transparent; color: var(--ds-text); font-size: .8125rem;
+}
+#workspaceActivityList time { color: var(--ds-text-secondary); font-size: .75rem; }
+#authWorkspaceSection :is(.workspace-card-controls, #workspaceActivityList) button:hover:not(:disabled) { background: var(--ds-brand-soft); }
+#personalFloatingCards { margin: 16px 0; }
+#personalFloatingCards summary { cursor: pointer; padding: 12px 0; font-size: .875rem; }
+#publicHome #personalFloatingCards .public-hero-scene { display: block; height: 410px; }
+#publicHome[data-widget-layout=mobile] #personalFloatingCards .public-hero-scene { display: flex; height: auto; }
+#publicHome #personalFloatingCards .home-widget-edit { opacity: 1; }
+#publicHome #personalFloatingCards .home-widget-main :is(strong,span,small,i) {
+  max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+#personalFloatingCards .home-widget-editor { max-height: 90dvh; overflow: auto; }
+#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[data-density=compact] { grid-template-columns: 1fr; gap: 6px; }
+@container personal (min-width: 760px) {
+  #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[data-density=compact] .workspace-bento-card {
+    display: grid; grid-template-columns: minmax(130px, .8fr) minmax(0, 1.7fr) minmax(145px, auto);
+    align-items: center; padding: 12px 16px;
+  }
+  #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[data-density=compact] .workspace-card-head { flex-direction: column; align-items: flex-start; white-space: normal; }
+  #authWorkspaceSection .workspace-card-controls { grid-column: 1 / -1; }
+}
+@container personal (max-width: 680px) {
+  #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid.workspace-bento-grid { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid .workspace-bento-card { padding: 13px 14px 6px; gap: 7px; }
+  #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[data-density=compact] .workspace-bento-card { padding: 10px 12px 4px; gap: 4px; }
+  #authWorkspaceSection .space-toolbar { gap: 6px; }
+  #authWorkspaceSection .space-actions { gap: 2px; }
+  #authWorkspaceSection .workspace-card-controls [data-workspace-action=width] { display: none; }
+  #authWorkspaceSection :is(.space-toolbar,.space-links,.space-edit-tools,.workspace-card-controls,#hiddenWidgetsBar) button,
+  #authWorkspaceSection #workspaceActivityList button { min-height: 44px; padding-inline: 8px; }
+  #authWorkspaceSection .workspace-card-controls button { min-width: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-android-reduced-motion=true]) #authWorkspaceSection :is(.workspace-card-controls, .space-edit-tools, .workspace-bento-card:not([hidden])) {
+    animation: personal-appear var(--ds-duration-fast) var(--ds-ease-standard);
+  }
+}
+@keyframes personal-appear { from {opacity: .35;} to {opacity: 1;} }

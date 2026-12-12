@@ -1,0 +1,28 @@
+{
+  "site": "https://ec4e4c38.thewyj-uk.pages.dev",
+  "time": "2026-12-12T01:41:06.637Z",
+  "assets": {
+    "changelog.js": "9e06982b705bd60ad58229f5a4c37d053858e362df64bdd088b32977dbfaa2de",
+    "index.html": "7e2d08b16890e5de986e7bd1e34580ffcf3e2453e8aabd6b4d6156a1111c5617",
+    "sw.js": "380510e680604b828e96787f3c1088a44b528f5109aefb2c3d1a7f97005aa2cb",
+    "app.js": "c8a39099cb84591fef95540fb62432f122cb42ffe89836653717aa96ce0b88fd",
+    "js/core/home-widget-layout.js": "63839fac62806858e25a1457666379836701d513f33a5600f2dd11bb0ccb3eaf",
+    "js/core/home-widget-data.js": "b6a3bf14c3e585c76d07545d9fd7d320d05e68d69effe60f3ffdd51f5c9280e5",
+    "js/core/dashboard.js": "26bce39e8ffb2d5cb4cde3f3c8024ea9e73dca73b1cc07869fa49e85a8e00c71",
+    "js/core/home-widgets.js": "68954266c8acbdf5b1617b6038ebfc04d6032621a1c3aaa5168655e59337dc98",
+    "js/core/home-floating.js": "ed76ed57b0ce477b2313840a98db50b2d5022738a135c7726793a80f9a8806ee",
+    "js/core/home-preferences.js": "8c8d722e0347affe6a302924e6a7dc64897ca6aea42226cb8d812d407fd297d5",
+    "spatial-experience.css": "30330829354558860ce4031b711042772da7dba6339a598dd8a9e6c7f4a8bc49"
+  },
+  "release": "20261212-aeris-dashboard37",
+  "environment": "preview",
+  "status": "ok",
+  "request": "745f4606-4f8d-453f-8ad9-6fa4c3fae9cf",
+  "android": [
+    "1.3.45",
+    58,
+    "3e130e0112164f110783b1e6984765dac754ced6a11d006a43f4025157c9e19c"
+  ],
+  "/api/dashboard?modules=account": 401,
+  "/api/account/home-preferences": 401
+}
