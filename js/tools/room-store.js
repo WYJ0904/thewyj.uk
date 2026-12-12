@@ -1,3 +1,14 @@
+import { translate } from '../core/locale.js?release=20261212-aeris-task45-local';
+export const roomStorageCopy = {
+  'invite': ["请输入房主发来的完整邀请链接","Enter the full invitation link from the owner.","オーナーから届いた招待リンク全体を入力してください"],
+  'local': ["无法保护本机房间数据","Cannot protect room data on this device.","この端末のルームデータを保護できません"],
+  'confirm': ["确认加入状态","Check membership","参加状況を確認"],
+  'deleted': ["本机房间密钥已清除","Room key deleted from this device.","この端末からルーム鍵を削除しました"],
+  'expired': ["房间已过期，本机密钥已清除","Room expired. Local key deleted.","ルームの期限が切れたため、この端末の鍵を削除しました"],
+  'locked': ["无法解锁本机密钥，服务器不能恢复历史消息。请通过新邀请加入","Cannot unlock the local key. The server cannot recover earlier messages. Join with a new invitation.","この端末の鍵を解除できません。サーバーから履歴を復元することはできません。新しい招待で参加してください"],
+  'missing': ["房间密钥已清除或过期","Room key deleted or expired.","ルーム鍵は削除されたか期限切れです"],
+};
+const ui = id => translate(roomStorageCopy, id.slice(12));
 // Keep the invitation in memory only. Strip it before routing, analytics or redirects.
 let incoming;
 if (/^\/share\/room\/r38_[a-f0-9]{32}\/?$/.test(location.pathname) && location.hash) {
@@ -8,7 +19,7 @@ export function roomLink(input) {
   const url = input === incoming?.pathname.split("/")[3] ? incoming : new URL(input, location.origin);
   const match = /^\/share\/room\/(r38_[a-f0-9]{32})\/?$/.exec(url.pathname);
   if (url.origin !== location.origin || !match || !url.hash.startsWith("#invite=")) {
-    throw new Error("请输入房主发来的完整邀请链接");
+    throw new Error(ui('roomStorage.invite'));
   }
   return { id: match[1], fragment: url.hash.slice(8) };
 }
@@ -28,7 +39,7 @@ async function transaction(mode, operation) {
       const tx = db.transaction("rooms", mode);
       const request = operation(tx.objectStore("rooms"));
       tx.oncomplete = () => resolve(request?.result);
-      tx.onabort = () => reject(tx.error || new Error("无法保护本机房间数据"));
+      tx.onabort = () => reject(tx.error || new Error(ui('roomStorage.local')));
     });
   } finally {
     db.close();
@@ -54,7 +65,7 @@ export function pruneRooms(account, ownedOnly = false) {
 export async function recentRooms(account) {
   await pruneRooms();
   const rows = await transaction("readonly", store => store.getAll());
-  return rows.filter(row => row.account === account).map(({ id, title, expires_at }) => ({ id, title: title || "确认加入状态", expires_at }));
+  return rows.filter(row => row.account === account).map(({ id, title, expires_at }) => ({ id, title: title || ui('roomStorage.confirm'), expires_at }));
 }
 export async function pendingRoomKeys(account) {
   const rows = await transaction("readonly", store => store.getAll());
@@ -77,7 +88,7 @@ export async function saveDevice(record, initial = false) {
   const { key, id, account, title, expires_at, secret, token, fragment, public_key, fingerprint, ownerFingerprint, member_id } = record;
   // Invitation rotation updates the encrypted device record, not the device identity.
   const previous = initial ? null : await transaction("readonly", store => store.get(key));
-  if (!initial && !previous) throw new Error("本机房间密钥已清除");
+  if (!initial && !previous) throw new Error(ui('roomStorage.deleted'));
   const wrappingKey = previous?.wrappingKey ?? await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = codec.encode(JSON.stringify({ secret, token, fragment, public_key, fingerprint, ownerFingerprint, member_id }));
@@ -91,14 +102,14 @@ export async function loadDevice(key) {
   if (!row) return null;
   if (Date.parse(row.expires_at) <= Date.now()) {
     await eraseRoom(key, row.member_id);
-    throw new Error("房间已过期，本机密钥已清除");
+    throw new Error(ui('roomStorage.expired'));
   }
   try {
     const data = await crypto.subtle.decrypt({ name: "AES-GCM", iv: row.iv, additionalData: codec.encode(key) }, row.wrappingKey, row.vault);
     const { account, title, id, expires_at, queue, uploads = [] } = row;
     return { key, id, account, title, expires_at, queue, uploads, ...JSON.parse(new TextDecoder().decode(data)) };
   } catch {
-    throw Object.assign(new Error("无法解锁本机密钥，服务器不能恢复历史消息。请通过新邀请加入"), {
+    throw Object.assign(new Error(ui('roomStorage.locked')), {
       code: "room_key_lost", roomId: row.id, memberId: row.member_id,
     });
   }
@@ -116,7 +127,7 @@ async function changeRow(key, memberId, change) {
       updated = true;
     };
   });
-  if (!updated) throw new Error("房间密钥已清除或过期");
+  if (!updated) throw new Error(ui('roomStorage.missing'));
 }
 
 export function updateQueue({ key, member_id }, messageId, replacement) {

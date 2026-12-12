@@ -1,5 +1,5 @@
 import { bindMessages, t } from './js/core/i18n.js?release=20261212-aeris-task45-local';
-import { displayLanguage } from './js/core/locale.js?release=20261212-aeris-task45-local';
+import { displayLanguage, translate } from './js/core/locale.js?release=20261212-aeris-task45-local';
 import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-task45-local";
 import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-task45-local";
 import {
@@ -1875,7 +1875,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         setMessage(error.message, true);
       }
     });
-    window.WYJWorkflows?.init?.(context);
+    window.WYJWorkflows?.init?.({...context, translate});
   }
 
   // Only public catalogue metadata; permission checks remain in the route owner.

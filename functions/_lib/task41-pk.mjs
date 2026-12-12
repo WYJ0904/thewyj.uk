@@ -64,12 +64,16 @@ function view(row,g,questions,side,now) {
       progress:show?p.index+Number(!!p.answers[p.index]):undefined,done:p.index===g.count,score:show?p.score:undefined,
       answered:final?p.answers.filter(Boolean).length:undefined};
   });
+  const previous=me.answers[i-1];
+  const lastResult=g.mode==='live' && i>0 && !row.outcome
+    ? previous?.correct ? 'correct' : previous ? 'incorrect' : 'timeout'
+    : undefined;
   const q=questions[i], active=!row.outcome && me.start && (g.mode==='async'||g.guest.start);
   return {id:row.id,now,revision:row.revision,language:row.language,mode:g.mode,kind:g.kind,
     count:g.count,seconds:g.seconds,expires:row.expires,players,side,forfeit:g.forfeit,
     invite:!row.guest && !row.outcome && side==='host'?row.invite:undefined,
     result:row.outcome===side?'win':row.outcome===opposite(side)?'loss':row.outcome,
-    last:g.mode==='live' && i>0 && !row.outcome ? (me.answers[i-1]?.correct?'答对了 · +1':me.answers[i-1]?'上题答错':'上题超时'):undefined,
+    lastResult, last:lastResult ? {correct:'答对了 · +1',incorrect:'上题答错',timeout:'上题超时'}[lastResult] : undefined,
     index:i,deadline:active && q?deadline(g,me):null,
     question:active && q?{ticket:q.ticket,prompt:q.prompt,options:q.options,locked:!!me.answers[i]}:null,
     review:final?questions.map((x,n)=>({prompt:x.prompt,correct:x.options[x.key],

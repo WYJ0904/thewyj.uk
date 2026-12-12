@@ -216,15 +216,15 @@ export function createSecurityCenter({
         node.querySelector('[data-task27-close]').addEventListener('click',()=>closeModal(id,true));
       }
       document.body.append(node);
-      new MutationObserver(()=>{if(node.classList.contains('hidden')){if(id==='task27Prompt'&&pendingPrompt){pendingPrompt.reject(new Error('操作已取消'));pendingPrompt=null;}node.querySelectorAll('input[type=password],input[autocomplete=one-time-code]').forEach(input=>{input.value='';});if(id==='task29BackupModal'){backupPrecheckState=null;const fi=node.querySelector('#backupRestoreFileInput');if(fi)fi.value='';}if(id==='task27Secrets'||id==='task27Prompt')node.querySelector('[data-task27-body]').replaceChildren();}}).observe(node,{attributes:true,attributeFilter:['class']});
+      new MutationObserver(()=>{if(node.classList.contains('hidden')){if(id==='task27Prompt'&&pendingPrompt){pendingPrompt.reject(Object.assign(new Error(t('connection.cancel')),{code:'security_prompt_cancelled'}));pendingPrompt=null;}node.querySelectorAll('input[type=password],input[autocomplete=one-time-code]').forEach(input=>{input.value='';});if(id==='task29BackupModal'){backupPrecheckState=null;const fi=node.querySelector('#backupRestoreFileInput');if(fi)fi.value='';}if(id==='task27Secrets'||id==='task27Prompt')node.querySelector('[data-task27-body]').replaceChildren();}}).observe(node,{attributes:true,attributeFilter:['class']});
     }
     return node;
   }
   const body=node=>node.querySelector('[data-task27-body]');
   const status=(node,text,tone='error')=>{const box=node?.querySelector?.('[data-task27-status]');if(!box)return;box.textContent=text||'';box.dataset.tone=tone;box.className=tone==='info'?'task27-status is-info':'error task27-status is-error';box.hidden=!text;if(text){const panel=node.querySelector('.modal-panel');if(panel)panel.scrollTop=0;if(typeof box.scrollIntoView==='function')box.scrollIntoView({block:'nearest'});}};
-  function bind(node,selector,callback) {node.querySelectorAll(selector).forEach(button=>button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;status(node,'');try{await callback(button);}catch(error){const cancelled=error?.message==='操作已取消';status(node,cancelled?'已取消当前验证步骤，未保存任何更改（当前登录状态保持不变）。':(error?.message||'操作失败'),cancelled?'info':'error');}finally{if(button.isConnected)button.disabled=false;}}));}
+  function bind(node,selector,callback) {node.querySelectorAll(selector).forEach(button=>button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;status(node,'');try{await callback(button);}catch(error){const cancelled=error?.code === 'security_prompt_cancelled';status(node,cancelled?'已取消当前验证步骤，未保存任何更改（当前登录状态保持不变）。':(error?.message||'操作失败'),cancelled?'info':'error');}finally{if(button.isConnected)button.disabled=false;}}));}
   async function prompt(title,fields,{message='',content='',button='继续',onMount=null}={}) {
-    if(pendingPrompt){pendingPrompt.reject(new Error('操作已取消'));pendingPrompt=null;}
+    if(pendingPrompt){pendingPrompt.reject(Object.assign(new Error(t('connection.cancel')),{code:'security_prompt_cancelled'}));pendingPrompt=null;}
     const node=modal('task27Prompt',title);$('task27PromptTitle').textContent=title;status(node,'');
     body(node).innerHTML=`${message?`<p>${esc(message)}</p>`:''}${content}<form class="stack-form">${fields.map(field=>`<label class="field-label"><span>${esc(field.label)}</span><input name="${esc(field.name)}" type="${field.type || 'text'}" ${field.type==='checkbox'?'':'maxlength="256"'} ${field.autocomplete?`autocomplete="${esc(field.autocomplete)}"`:'autocomplete="off"'} ${field.required===false?'':'required'}></label>`).join('')}<button class="primary" type="submit">${esc(button)}</button></form>`;
     const promise=new Promise((resolve,reject)=>{pendingPrompt={resolve,reject};});
@@ -631,7 +631,7 @@ export function createSecurityCenter({
     button.disabled=true;status(node,'');
     try{await callback();}
     catch(error){
-      const cancelled=error?.message==='操作已取消';
+      const cancelled=error?.code === 'security_prompt_cancelled';
       status(node,cancelled?'已取消当前验证步骤，未保存任何更改（当前登录状态保持不变）。':(error?.message||'操作失败'),cancelled?'info':'error');
     }finally{if(button.isConnected)button.disabled=false;}
   }
@@ -1407,7 +1407,7 @@ export function createSecurityCenter({
         window.dispatchEvent(new CustomEvent('aeris:finance-data-restored',{detail:result}));
         status(node,result.idempotent_replay?'该备份已执行过相同恢复，本次为幂等重放，未生成重复账目或消耗额外配额。':'数据恢复成功！已保留原有记录并同步推进版本号。','info');
       } catch(error) {
-        status(node,error?.message==='操作已取消'?'已取消身份核验，未写入任何数据。':(error?.message||'恢复提交失败'));
+        status(node,error?.code === 'security_prompt_cancelled'?'已取消身份核验，未写入任何数据。':(error?.message||'恢复提交失败'));
         updateCommitEnabled();
       }
     });
@@ -1557,7 +1557,7 @@ export function createSecurityCenter({
         if(btn.disabled)return;
         btn.disabled=true;inlineStatus('');
         try{await fn(btn);}
-        catch(err){const cancelled=err?.message==='操作已取消';inlineStatus(cancelled?'已取消验证，安全设置未改变。':(err?.message||'操作失败'),cancelled?'info':'error');}
+        catch(err){const cancelled=err?.code === 'security_prompt_cancelled';inlineStatus(cancelled?'已取消验证，安全设置未改变。':(err?.message||'操作失败'),cancelled?'info':'error');}
         finally{if(btn.isConnected)btn.disabled=false;}
       }));
     };

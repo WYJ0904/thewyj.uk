@@ -17,7 +17,7 @@ const shot = (p, name) => p.screenshot({path:out+"/"+name+".png"});
 const arrived = (p, name) => p.locator("[data-open-file]").filter({hasText:name}).first().waitFor({timeout:45000});
 const file = (name,mimeType,bytes) => ({ name,mimeType,buffer:Buffer.from(bytes) });
 const page = async (width,height,colorScheme,record) => {
-  const context = await browser.newContext({ viewport:{width,height},hasTouch:width<600,colorScheme,serviceWorkers:"block",
+  const context = await browser.newContext({ locale:"zh-CN",viewport:{width,height},hasTouch:width<600,colorScheme,serviceWorkers:"block",
     recordVideo:record ? {dir:out,size:{width,height}} : undefined });
   const p = await context.newPage();
   p.setDefaultTimeout(20000);

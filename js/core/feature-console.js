@@ -293,7 +293,7 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
       message('设置已保存', 'success');
     } catch (error) {
       if (owner === ownerId()) {
-        const cancelled = error?.message === '操作已取消';
+        const cancelled = error?.code === 'security_prompt_cancelled';
         setControlFeedbackState(button, cancelled ? 'idle' : 'error');
         message(
           cancelled

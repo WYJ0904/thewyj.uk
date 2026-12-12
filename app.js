@@ -1543,7 +1543,7 @@ async function acknowledgeActiveSiteMessage() {
       void registerOfflineBackgroundSync();
       window.setTimeout(showNextSiteMessage, 0);
     } else if (owner === siteMessageOwner() && activeSiteMessage === message) {
-      const cancelled = error?.message === "操作已取消";
+      const cancelled = error?.code === 'security_prompt_cancelled';
       setControlFeedbackState(button, cancelled ? "idle" : "error");
       setInlineFeedback("siteMessageError", cancelled ? "info" : "error", cancelled ? "已取消确认，消息状态保持未读。" : `确认失败：${error.message}`);
     }
@@ -3834,7 +3834,7 @@ function waitForImageReady(image, signal, timeoutMs = 4000) {
     const handleLoad = () => finish();
     const handleError = () => finish(new Error("二维码图片无法解码"));
     const handleAbort = () => {
-      const error = new Error("请求已取消");
+      const error = new Error(t('connection.abort'));
       error.name = "AbortError";
       finish(error);
     };
@@ -3889,7 +3889,7 @@ async function loadPaymentQr(record, modalSequence = membershipModalLoadSequence
       if (isCanonicalSessionFailure(data)) {
         if (requestNativeSessionRefresh(data.code)) return;
         clearSession();
-        showAuth(data.error || "登录已失效，请重新登录", { replace: true });
+        showAuth(data.error || t('connection.expired'), { replace: true });
         return;
       }
       throw new Error(data.error || "二维码暂时无法加载");
@@ -4809,7 +4809,7 @@ async function changeOwnSecret(event) {
       showAuth("密码已修改，请重新登录");
     }, 700);
   } catch (error) {
-    const cancelled = error?.message === "操作已取消";
+    const cancelled = error?.code === 'security_prompt_cancelled';
     setControlFeedbackState(button, cancelled ? "idle" : "error");
     setInlineFeedback(
       message,
@@ -5901,7 +5901,7 @@ async function sendAdminMessage(event) {
       setInlineFeedback("adminMessageFormStatus", "success", "站内消息已发送");
       await loadAdminData();
     } catch (error) {
-      const cancelled = error?.message === "操作已取消";
+      const cancelled = error?.code === 'security_prompt_cancelled';
       setControlFeedbackState(button, cancelled ? "idle" : "error");
       setInlineFeedback("adminMessageFormStatus", cancelled ? "info" : "error", cancelled ? "已取消身份验证，站内消息未发送。" : error.message);
     } finally {
@@ -6468,7 +6468,7 @@ async function saveAdminMembership() {
       setInlineFeedback("adminEditMessage", "success", "会员设置已保存并立即生效");
     } catch (error) {
       if ($("adminEditUserId").value !== userId) return;
-      const cancelled = error?.message === "操作已取消";
+      const cancelled = error?.code === 'security_prompt_cancelled';
       setControlFeedbackState(button, cancelled ? "idle" : "error");
       setInlineFeedback("adminEditMessage", cancelled ? "info" : "error", cancelled ? "已取消身份验证，会员设置未变更。" : error.message);
     } finally {
@@ -6525,7 +6525,7 @@ async function saveAdminSecret() {
       setInlineFeedback("adminEditMessage", "success", supported ? "已生成随机 20 位临时密码，仅本次显示。旧会话已撤销，原 MFA 保留，用户须在首次登录时设置新密码。" : "密码已修改，旧密码和旧会话均已失效。请立即复制新密码。");
     } catch (error) {
       if ($("adminEditUserId").value !== userId) return;
-      const cancelled = error?.message === "操作已取消";
+      const cancelled = error?.code === 'security_prompt_cancelled';
       setControlFeedbackState(saveButton, cancelled ? "idle" : "error");
       setInlineFeedback("adminEditMessage", cancelled ? "info" : "error", cancelled ? "已取消身份验证，用户密码未重置。" : error.message);
     } finally {
@@ -6568,7 +6568,7 @@ async function runConfirmedAction() {
     closeModal("confirmModal");
     if (action) await action();
   } catch (error) {
-    const cancelled = error?.message === "操作已取消";
+    const cancelled = error?.code === 'security_prompt_cancelled';
     const resolvedTarget = target
       || ($("adminEditModal") && !$("adminEditModal").classList.contains("hidden") ? $("adminEditMessage") : $("adminError"));
     if (resolvedTarget) {
@@ -8766,18 +8766,17 @@ function confirmClearStudyRecords() {
 }
 
 function backendErrorMessage(error) {
-  const detail = String(error?.message || "");
-  if (navigator.onLine === false) return "设备当前没有网络连接，请联网后重试。";
-  if (error?.code === "request_timeout" || error?.name === "TimeoutError" || detail.includes("超时")) {
-    return "服务器响应超时，可保留当前页面稍后重试。";
+  if (navigator.onLine === false) return t('connection.offline');
+  if (error?.code === "request_timeout" || error?.name === "TimeoutError" || error?.code === "upload_timeout") {
+    return t('connection.slow');
   }
   if (Number(error?.status) === 530) {
-    return "Cloudflare 云端服务暂时无法处理请求，请稍后重试。";
+    return t('connection.cloud');
   }
   if ([502, 503, 504].includes(Number(error?.status))) {
-    return "云端服务正在恢复，请稍候几秒后重试。";
+    return t('connection.recover');
   }
-  return BACKEND_NETWORK_MESSAGE;
+  return t('connection.network');
 }
 
 const { api: accountApi, apiGet: accountApiGet, publicApi, requestJsonGet, uploadApi, uploadBinaryApi } = createApiClient({
@@ -8792,7 +8791,7 @@ const { api: accountApi, apiGet: accountApiGet, publicApi, requestJsonGet, uploa
   handleSessionExpired: (options = {}) => {
     if (requestNativeSessionRefresh(options.code)) return;
     clearSession();
-    showAuth("登录已失效，请重新登录", options);
+    showAuth(t('connection.expired'), options);
   },
   handleMembershipRequired: () => {
     if (location.pathname.startsWith("/finance")) {
@@ -11428,7 +11427,7 @@ async function performBackendRefresh() {
           } else {
             clearSession();
             pendingScreen = "auth";
-            pendingAuthMessage = health.error || "登录已失效，请重新登录";
+            pendingAuthMessage = health.error || t('connection.expired');
             showAuth(pendingAuthMessage, { path: "/login", replace: true });
           }
         } else {

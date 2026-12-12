@@ -235,11 +235,29 @@ test('the legacy capability path keeps local language and never calls a missing 
   assert.equal(calls,0);
 });
 
-test('clipboard and transfer translations cover exact variables without markup',async()=>{
+test('Module translations cover exact variables without markup',async ctx=>{
+  // The room invitation module consumes and strips URL fragments at import.
+  globalThis.location = new URL('https://isolated.example/');
+  ctx.after(()=>{delete globalThis.location});
   const {clipUICopy} = await import('../../js/clipboard/app.js');
   const {transferUICopy} = await import('../../js/transfer/app.js');
-  for(const [name,catalog,source] of [['clipUI',clipUICopy,'js/clipboard/app.js'],['transferUI',transferUICopy,'js/transfer/app.js']]){
+
+  const {battleCopy} = await import('../../js/language/pk.js');
+  const {ruleCopy} = await import('../../js/tools/workflow-rule.js');
+  const {automationCopy} = await import('../../js/tools/workflow-automation.js');
+  for(const [name,catalog,source] of [
+    ['room',(await import('../../js/tools/room.js')).roomCopy,'js/tools/room.js'],
+    ['media',(await import('../../js/tools/room-media.js')).mediaCopy,'js/tools/room-media.js'],
+    ['roomClient',(await import('../../js/tools/room-client.js')).roomClientCopy,'js/tools/room-client.js'],
+    ['roomStorage',(await import('../../js/tools/room-store.js')).roomStorageCopy,'js/tools/room-store.js'],
+    ['roomCrypto',(await import('../../js/tools/room-crypto.js')).roomCryptoCopy,'js/tools/room-crypto.js'],
+    ['battle', battleCopy,'js/language/pk.js'],
+    ['rule',ruleCopy,'js/tools/workflow-rule.js'],
+    ['automation',automationCopy,'js/tools/workflow-automation.js'],
+    ['clipUI',clipUICopy,'js/clipboard/app.js'],['transferUI',transferUICopy,'js/transfer/app.js']]){
     const code=readFileSync(source,'utf8');
+    const declared=code.split('export const '+name+'Copy = {')[1].split('\n};')[0];
+    assert.deepEqual([...declared.matchAll(/^  '([^']+)': /gm)].map(m=>m[1]),Object.keys(catalog));
     for(const [id,entry] of Object.entries(catalog)){
       assert.equal(entry.length,3,id);
       assert.ok(code.includes(name+'.'+id),id);

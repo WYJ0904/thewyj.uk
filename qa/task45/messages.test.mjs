@@ -5,7 +5,7 @@ import { EVENT_TEXT } from '../../functions/_lib/task27-store.mjs';
 import { eventCopy } from '../../js/account/event-copy.js';
 import { policyPage, POLICY_VERSIONS } from '../../functions/_lib/task27-policy.mjs';
 import { LANGUAGES } from '../../js/core/locale.js';
-import { userErrorKey } from '../../js/core/api.js';
+import { createApiClient, userErrorKey } from '../../js/core/api.js';
 
 test('verification templates keep OTP, time, warnings, escaping and sensitivity',()=>{
   for(const locale of LANGUAGES) for(const purpose of ['register','bind','recovery','step_up','login_mfa','mfa_enable']){
@@ -61,5 +61,32 @@ test('legal originals and versions stay accessible',async()=>{
     assert.ok(current.includes('policy.chinese'));
     assert.ok((await page('?version=2026-11-14-v1').text()).includes('policy.draft'));
     assert.equal(page('?version=unknown').status,404);
+  }
+});
+
+test('localized error paths preserve HTTP status, stable codes, legacy text and unknown errors',async ctx=>{
+  const original=globalThis.fetch;
+  ctx.after(()=>{globalThis.fetch=original;delete globalThis.document});
+  const client=createApiClient({markBackendReachable:()=>{}});
+  for(const [path,code,status,en,ja] of [
+    ['/api/temporary/room/join','room_expired',410,/expired/,/期限/],
+    ['/api/transfer/part','transfer_part_hash_mismatch',409,/SHA-256/,/SHA-256/],
+    ['/api/clipboard','clipboard_sensitive_confirmation_required',409,/password/,/パスワード/],
+    ['/api/workflows','workflow_limit_reached',409,/50/,/50/],
+    ['/api/login','invalid_credentials',401,/password/,/パスワード/],
+    ['/api/account','invalid_credentials',403,/Verification/,/認証/],
+    ['/api/feedback','feedback_vote_unavailable',403,/Voting/,/投票/],
+    ['/api/unknown','unmapped',400,/原始错误/,/原始错误/],
+  ]) {
+    globalThis.fetch=async()=>Response.json({code,error:'原始错误'},{status});
+    for(const [lang,expected] of [['en',en],['ja',ja],['zh-CN',/原始错误/]]){
+      globalThis.document={documentElement:{lang}};
+      await assert.rejects(client.publicApi(path),err=>{
+        assert.equal(err.status,status);
+        assert.equal(err.code,code);
+        assert.match(err.message,expected);
+        return true;
+      });
+    }
   }
 });

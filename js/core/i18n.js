@@ -11,21 +11,23 @@ export function setMessageText(element, id) {
   liveText.set(element, element.firstChild);
 }
 
-export function bindMessages(root) {
+export function bindMessages(root, sections = {}) {
   const bindings = [];
   for (const element of root.querySelectorAll('[data-msg]')) {
     if (element.closest('head') && (location.pathname.startsWith('/share/') || location.pathname === '/transfer')) continue;
     for (const part of element.dataset.msg.split(' ')) {
       const [name, key] = part.split('=');
       const id = key || name;
-      if (!Object.hasOwn(messages, id)) continue; // Keep the original HTML on version mismatch.
+      const [section, localId] = id.split('.');
+      const local = Object.hasOwn(sections, section) && sections[section];
+      if (!(local ? Object.hasOwn(local, localId) : Object.hasOwn(messages, id))) continue; // Keep the original HTML on version mismatch.
       const text = !key && element.firstChild;
       if (!key && (element.childNodes.length !== 1 || text.nodeType !== Node.TEXT_NODE)) continue;
       // An application controller may replace the placeholder after first paint.
       let last = key ? element.getAttribute(name) : text.data;
       bindings.push(() => {
         if (key ? element.getAttribute(name) !== last : text.parentNode !== element || text.data !== last) return;
-        const next = t(id);
+        const next = local ? translate(local, localId) : t(id);
         if (last === next) return;
         if (key) element.setAttribute(name, next);
         else text.data = next;

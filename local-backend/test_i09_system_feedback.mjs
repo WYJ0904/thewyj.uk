@@ -309,7 +309,7 @@ test("I09-04 createFeatureConsole preserves server kill switch warnings on unsav
   assert.equal(nodes.get("featureFlagStateCapsule").dataset.state, "kill");
 
   // Saving gets cancelled -> error message honest & warning preserved.
-  mutateError = new Error("操作已取消");
+  mutateError = Object.assign(new Error("Action cancelled."),{code:"security_prompt_cancelled"});
   nodes.get("featureFlagForm").dispatchEvent("submit", { preventDefault() {} });
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(nodes.get("featureConsoleStatus").dataset.feedbackState, "info");

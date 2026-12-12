@@ -84,7 +84,7 @@ async function inspectDraft(expected) {
 
 try {
   browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || "chrome" });
-  const owner = await browser.newPage({ serviceWorkers: "block", colorScheme: "dark", viewport: { width: 1366, height: 768 } });
+  const owner = await browser.newPage({ locale:"zh-CN", serviceWorkers: "block", colorScheme: "dark", viewport: { width: 1366, height: 768 } });
   observe(owner);
   await owner.goto(site.origin + "/login");
   await owner.fill("#usernameInput", "roomhost38");
@@ -127,7 +127,7 @@ try {
   assert.equal(await owner.locator("#roomQr img").count(), 0);
   checked("invitation and QR removed when panel closes");
 
-  const ctx = await browser.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 },
+  const ctx = await browser.newContext({ locale:"zh-CN", serviceWorkers: "block", viewport: { width: 390, height: 844 },
     hasTouch: true, colorScheme: "light", reducedMotion: "reduce",
     recordVideo: { dir: out, size: { width: 390, height: 844 } } });
   const guest = await ctx.newPage();
@@ -144,6 +144,22 @@ try {
 
   await owner.fill("#roomMessage", draft);
   await owner.waitForFunction(inspectDraft, draft);
+  // Simulate an in-session preference update while the modal blocks navigation.
+  for (const [language, send] of [['ja','送信'],['en','Send'],['zh-CN','发送']]) {
+    await owner.evaluate(lang=>{
+      const select = document.querySelector('#sidebarLanguage select');
+      select.value = lang;
+      select.dispatchEvent(new Event('change'));
+    },language);
+    await waitText(owner,'postRoomBtn',send);
+    assert(await owner.isVisible('#roomChat[open]'));
+    assert.equal(await owner.inputValue('#roomMessage'),draft);
+    assert.equal(await owner.innerText('#roomName'),host);
+    await click(owner,'roomInviteBtn');
+    assert((await owner.inputValue('#roomInviteLink'))===link);
+    await click(owner,'closeRoomInfoBtn');
+  }
+  checked('language switch preserves active room, encrypted draft, title and invitation');
   await click(owner, "roomInviteBtn");
   await click(owner, "revokeRoomBtn");
   await click(owner, "confirmRoomActionBtn");

@@ -1,3 +1,41 @@
+import { translate } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { t as commonText } from '../core/i18n.js?release=20261212-aeris-task45-local';
+export const mediaCopy = {
+  'add': ["添加附件","Attach","添付"],
+  'photos': ["图片与视频","Photos and videos","写真と動画"],
+  'files': ["普通文件","Files","ファイル"],
+  'title': ["发送附件","Send attachments","添付ファイルを送信"],
+  'addFile': ["添加文件","Add files","ファイルを追加"],
+  'caption': ["附件说明","Attachment caption","添付ファイルの説明"],
+  'optional': ["添加说明（可选）","Add an optional caption","説明を追加（任意）"],
+  'send': ["发送","Send","送信"],
+  'exit': ["退出查看","Close viewer","ビューアを閉じる"],
+  'save': ["保存","Save","保存"],
+  'prev': ["上一个","Previous","前へ"],
+  'next': ["下一个","Next","次へ"],
+  'zoom': ["放大","Zoom in","拡大"],
+  'invalid': ["文件头与扩展名不符","File header does not match the extension.","ファイルのヘッダーと拡張子が一致しません"],
+  'count': ["发送 {count} 个附件","Send attachments ({count})","添付ファイルを{count}件送信"],
+  'remove': ["移除 {name}","Remove {name}","{name}を削除"],
+  'limit': ["一次最多选择 10 个文件。","Select up to 10 files at once.","一度に選択できるファイルは10件までです。"],
+  'size': ["每个文件应为 1 字节至 128 MiB。","Each file must be between 1 byte and 128 MiB.","ファイルのサイズは1バイト以上128 MiB以下にしてください。"],
+  'hint': ["保留原文件 · 单个最多 128 MiB · 加密完成前刷新需重选","Original files · Up to 128 MiB each · Select again if you refresh before encryption finishes","元のファイルを維持・各128 MiBまで・暗号化の完了前に再読み込みした場合は再選択が必要です"],
+  'long': ["说明最多为 1024 字节","Captions can be up to 1024 bytes.","説明は1024バイトまでです"],
+  'cancel': ["取消上传","Cancel upload","アップロードをキャンセル"],
+  'reselect': [" · 刷新后需重选"," · Select again after reloading","・再読み込み後に再選択"],
+  'stop': ["取消下载","Cancel download","ダウンロードをキャンセル"],
+  'fetch': ["正在请求密文","Requesting encrypted data","暗号化データを取得中"],
+  'signed': [" · 已验签，未扫描文件内容。请仅打开可信文件。"," · Signature verified. File contents have not been scanned. Open only files you trust.","・署名は確認済みですが、ファイルの内容はスキャンしていません。信頼できるファイルのみ開いてください。"],
+  'noPreview': ["此设备无法预览，请保存后使用合适的应用打开。","Preview unavailable on this device. Save the file and open it in a compatible app.","この端末ではプレビューできません。保存して対応するアプリで開いてください。"],
+  'error': ["附件无法解密或验证","Could not decrypt or verify the attachment.","添付ファイルを復号または検証できません"],
+  'restore': ["还原","Reset zoom","元の大きさに戻す"],
+  'upgrade': ["请更新应用后保存","Update the app before saving.","アプリを更新してから保存してください"],
+  'failed': ["保存失败","Save failed","保存できませんでした"],
+  'saved': ["已保存","Saved","保存しました"],
+  'cancelled': ["已取消","Cancelled","キャンセルしました"],
+};
+const ui = (id, params) => id.startsWith('media.')
+  ? translate(mediaCopy, id.slice(6), params) : commonText(id,params);
 import { isThewyjAndroidApp } from "../core/session.js?release=20261212-aeris-task45-local";
 import { escapeHtml } from "../core/ui.js?release=20261212-aeris-task45-local";
 import { iconSvg } from "./catalog.js?release=20261212-aeris-task45-local";
@@ -14,39 +52,39 @@ const label = f => `<span class="room-label"><b dir="auto">${escapeHtml(f.name)}
 const preview = thumb => thumb ? `<img loading="lazy" decoding="async" alt="" src="data:image/jpeg;base64,${thumb}">` : sheet;
 const video = /\.(mp4|m4v|webm)$/i;
 
-export const attachmentButton = `<div class="room-attach">
-  <button id="roomAttach" class="button-ghost" type="button" aria-label="添加附件" aria-controls="roomAttachMenu" aria-expanded="false">${paperclip}</button>
+export const attachmentButton = () => `<div class="room-attach">
+  <button id="roomAttach" class="button-ghost" type="button" aria-label="${escapeHtml(ui('media.add'))}" data-msg="aria-label=media.add" aria-controls="roomAttachMenu" aria-expanded="false">${paperclip}</button>
   <div id="roomAttachMenu" hidden>
-    <button type="button" class="button-ghost" data-pick="roomPhotos">${iconSvg("image")}图片与视频</button>
-    <button type="button" class="button-ghost" data-pick="roomFiles">${sheet}普通文件</button>
+    <button type="button" class="button-ghost" data-pick="roomPhotos">${iconSvg("image")}<span data-msg="media.photos">${escapeHtml(ui('media.photos'))}</span></button>
+    <button type="button" class="button-ghost" data-pick="roomFiles">${sheet}<span data-msg="media.files">${escapeHtml(ui('media.files'))}</span></button>
   </div>
   <input type="file" id="roomPhotos" accept="image/*,video/*" multiple hidden>
   <input type="file" id="roomFiles" multiple hidden>
 </div>`;
 
-export const mediaDialogs = `
+export const mediaDialogs = () => `
 <dialog id="roomReview" class="chat-window" aria-labelledby="roomReviewTitle">
-  <header><h2 id="roomReviewTitle">发送附件</h2><button type="button" id="roomAdd" class="button-ghost">添加文件</button></header>
+  <header><h2 id="roomReviewTitle" data-msg="media.title">${escapeHtml(ui('media.title'))}</h2><button type="button" id="roomAdd" class="button-ghost" data-msg="media.addFile">${escapeHtml(ui('media.addFile'))}</button></header>
   <div id="roomSelection"></div>
   <input type="file" id="roomExtraFiles" multiple hidden>
   <div class="room-review-end">
-    <textarea id="roomCaption" aria-label="附件说明" rows="2" placeholder="添加说明（可选）" maxlength="1024"></textarea>
+    <textarea id="roomCaption" aria-label="${escapeHtml(ui('media.caption'))}" data-msg="aria-label=media.caption placeholder=media.optional" rows="2" placeholder="${escapeHtml(ui('media.optional'))}" maxlength="1024"></textarea>
     <small id="roomSelectionNotice" role="status"></small>
-    <div class="chat-actions"><button id="roomCancelFiles" type="button" class="button-secondary">取消</button>
-      <button id="roomSubmitFiles" type="button" class="primary">发送</button></div>
+    <div class="chat-actions"><button id="roomCancelFiles" type="button" class="button-secondary" data-msg="common.cancel">${escapeHtml(ui('common.cancel'))}</button>
+      <button id="roomSubmitFiles" type="button" class="primary" data-msg="media.send">${escapeHtml(ui('media.send'))}</button></div>
   </div>
 </dialog>
 <dialog id="roomViewer" class="chat-window" aria-labelledby="roomViewName">
-  <header><button id="roomExitMedia" class="button-ghost" aria-label="退出查看" type="button">${cross}</button>
+  <header><button id="roomExitMedia" class="button-ghost" aria-label="${escapeHtml(ui('media.exit'))}" data-msg="aria-label=media.exit" type="button">${cross}</button>
     <h2 id="roomViewName" dir="auto"></h2>
-    <button class="button-ghost" id="roomSave" type="button">${arrow}保存</button></header>
+    <button class="button-ghost" id="roomSave" type="button">${arrow}<span data-msg="media.save">${escapeHtml(ui('media.save'))}</span></button></header>
   <div id="roomStage"></div>
   <div class="room-view-controls">
-    <button class="button-ghost" id="roomPrev" aria-label="上一个" type="button">${icon("m15 5-7 7 7 7")}</button>
+    <button class="button-ghost" id="roomPrev" aria-label="${escapeHtml(ui('media.prev'))}" data-msg="aria-label=media.prev" type="button">${icon("m15 5-7 7 7 7")}</button>
     <span id="roomPosition"></span>
-    <button class="button-ghost" id="roomNext" aria-label="下一个" type="button">${icon("m9 5 7 7-7 7")}</button>
+    <button class="button-ghost" id="roomNext" aria-label="${escapeHtml(ui('media.next'))}" data-msg="aria-label=media.next" type="button">${icon("m9 5 7 7-7 7")}</button>
     <span role="status" id="roomSaveStatus"></span>
-    <button class="button-ghost" id="roomZoom" type="button">放大</button>
+    <button class="button-ghost" id="roomZoom" type="button" data-msg="media.zoom">${escapeHtml(ui('media.zoom'))}</button>
   </div>
 </dialog>`;
 
@@ -81,7 +119,7 @@ async function inspect(blob, file) {
   };
   if (!Object.hasOwn(rules, ext) || !file.name.includes(".")) return "";
   const [mime, valid] = rules[ext];
-  if (!valid) throw new Error("文件头与扩展名不符");
+  if (!valid) throw new Error(ui('media.invalid'));
   const type = file.type.split(";")[0].toLowerCase();
   if (type && type !== "application/octet-stream" && type !== mime && !(ext === "m4v" && type === "video/x-m4v")) return "";
   return mime;
@@ -150,9 +188,9 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
     find("roomSelectionNotice").textContent = "";
   }
   function renderSelection() {
-    find("roomReviewTitle").textContent = "发送 " + selected.length + " 个附件";
+    find("roomReviewTitle").textContent = ui('media.count',{count:selected.length});
     selection.innerHTML = selected.map(({file, thumb, error}, i) =>
-      `<div class="room-file-row">${preview(thumb)}${label(file)}<button type="button" class="button-ghost" data-remove="${i}" aria-label="移除 ${escapeHtml(file.name)}">${cross}</button>${error ? `<small>${escapeHtml(error)}</small>` : ""}</div>`).join("");
+      `<div class="room-file-row">${preview(thumb)}${label(file)}<button type="button" class="button-ghost" data-remove="${i}" aria-label="${escapeHtml(ui('media.remove',{name:file.name}))}">${cross}</button>${error ? `<small>${escapeHtml(error)}</small>` : ""}</div>`).join("");
     submit.disabled = !selected.length || selected.some(item => !item.checked || item.error);
   }
   let processing = Promise.resolve();
@@ -160,8 +198,8 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
     toggleMenu(false);
     if (!files.length || attach.disabled) return;
     const warning = message => review.open ? find("roomSelectionNotice").textContent = message : feedback(message, true);
-    if (selected.length + files.length > 10) return warning("一次最多选择 10 个文件。");
-    if (files.some(f => !f.size || f.size > 128 * 1048576)) return warning("每个文件应为 1 字节至 128 MiB。");
+    if (selected.length + files.length > 10) return warning(ui('media.limit'));
+    if (files.some(f => !f.size || f.size > 128 * 1048576)) return warning(ui('media.size'));
     const version = generation;
     for (const file of files) {
       const item = { file, thumb: "" };
@@ -174,7 +212,7 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
         if (version === generation) renderSelection();
       });
     }
-    find("roomSelectionNotice").textContent = "保留原文件 · 单个最多 128 MiB · 加密完成前刷新需重选";
+    find("roomSelectionNotice").textContent = ui('media.hint');
     renderSelection();
     if (!review.open) { review.showModal(); enter(review); }
   }
@@ -200,7 +238,7 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
   });
   click("roomSubmitFiles", () => {
     try {
-      if (new TextEncoder().encode(caption.value).length > 1024) throw new Error("说明最多为 1024 字节");
+      if (new TextEncoder().encode(caption.value).length > 1024) throw new Error(ui('media.long'));
       client().queueFiles(selected, caption.value.trim());
       closeReview();
     } catch (error) { find("roomSelectionNotice").textContent = error.message; }
@@ -227,13 +265,13 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
       key: j => j.id, signature: j => [j.name, j.retry, j.publishing].join(":"),
       render: j => `<div class="room-file-row"><span class="room-action">${ring}${iconSvg("transfer")}</span>
         <span class="room-label"><b dir="auto">${escapeHtml(j.name)}</b><small></small></span>
-        ${j.retry ? '<button type="button" class="button-ghost" data-retry>重试</button>' : ""}
-        <button type="button" class="button-ghost" data-cancel aria-label="取消上传" ${j.publishing ? "disabled" : ""}>${cross}</button></div>`,
+        ${j.retry ? `<button type="button" class="button-ghost" data-retry>${escapeHtml(ui('common.retry'))}</button>` : ""}
+        <button type="button" class="button-ghost" data-cancel aria-label="${escapeHtml(ui('media.cancel'))}" ${j.publishing ? "disabled" : ""}>${cross}</button></div>`,
     });
     rows.forEach((job, i) => {
       const el = jobs.children[i];
       el.querySelector("small").textContent = job.phase + (job.progress ? " " + Math.floor(job.progress * 100) + "%" : "") +
-        (job.temporary ? " · 刷新后需重选" : "");
+        (job.temporary ? ui('media.reselect') : "");
       el.querySelector("circle").setAttribute("stroke-dashoffset", 100 - (job.progress || 0) * 100);
     });
     jobs.hidden = !rows.length;
@@ -286,10 +324,10 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
     find("roomViewName").textContent = file.name;
     find("roomSave").disabled = true;
     find("roomZoom").hidden = true;
-    find("roomZoom").textContent = "放大";
+    find("roomZoom").textContent = ui('media.zoom');
     if (!viewer.open) { viewer.showModal(); enter(viewer); }
-    stage.innerHTML = `<div class="room-loading"><button class="button-ghost room-action" aria-label="取消下载" type="button">${ring}${cross}</button>
-      <p role="status">正在请求密文</p></div>`;
+    stage.innerHTML = `<div class="room-loading"><button class="button-ghost room-action" aria-label="${escapeHtml(ui('media.stop'))}" type="button">${ring}${cross}</button>
+      <p role="status">${escapeHtml(ui('media.fetch'))}</p></div>`;
     stage.querySelector("button").onclick = exitViewer;
     const progress = (phase, value) => {
       if (controller.signal.aborted) return;
@@ -303,13 +341,13 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
       active.blob = blob;
       find("roomSave").disabled = false;
       if (!mime) {
-        notice(humanSize(file.size) + " · 已验签，未扫描文件内容。请仅打开可信文件。");
+        notice(humanSize(file.size) + ui('media.signed'));
         return;
       }
       link = URL.createObjectURL(blob.slice(0, blob.size, mime));
       const image = mime.startsWith("image/");
       const el = document.createElement(image ? "img" : mime.startsWith("video/") ? "video" : "audio");
-      el.onerror = () => { if (!controller.signal.aborted) notice("此设备无法预览，请保存后使用合适的应用打开。"); };
+      el.onerror = () => { if (!controller.signal.aborted) notice(ui('media.noPreview')); };
       if (image) {
         el.alt = file.name;
         find("roomZoom").hidden = false;
@@ -325,17 +363,17 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
       stage.replaceChildren(el);
     } catch (error) {
       if (controller.signal.aborted) return;
-      notice(error.message || "附件无法解密或验证");
+      notice(error.message || ui('media.error'));
       const retry = document.createElement("button");
       retry.className = "button-secondary";
-      retry.textContent = "重试";
+      retry.textContent = ui('common.retry');
       retry.onclick = () => show(item);
       stage.append(retry);
     }
   }
   function zoom() {
     if (!stage.querySelector("img")) return;
-    find("roomZoom").textContent = stage.toggleAttribute("data-large") ? "还原" : "放大";
+    find("roomZoom").textContent = stage.toggleAttribute("data-large") ? ui('media.restore') : ui('media.zoom');
   }
   function next(direction) {
     const item = items[position() + direction];
@@ -352,7 +390,7 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
       const save = window.WYJRoomSave;
       const status = find("roomSaveStatus");
       if (!save) {
-        status.textContent = "请更新应用后保存";
+        status.textContent = ui('media.upgrade');
         return;
       }
       const current = active;
@@ -377,10 +415,10 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
           } catch {
             if (current !== active) return;
             save.postMessage("cancel");
-            done("保存失败");
+            done(ui('media.failed'));
           }
-        } else if (event.data === "saved" && offset === blob.size) done("已保存");
-        else done(event.data === "cancelled" ? "已取消" : "保存失败");
+        } else if (event.data === "saved" && offset === blob.size) done(ui('media.saved'));
+        else done(event.data === "cancelled" ? ui('media.cancelled') : ui('media.failed'));
       };
       save.postMessage(blob.size + ":" + file.name);
       return;

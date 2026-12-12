@@ -11,7 +11,7 @@ await withLocalApp(async ({env,after,password,errors})=>{
   env.TASK42_AUTOMATIONS_ENABLED='true';
   env.TASK16_CLOUD_READS_ENABLED='true';
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
-  const ctx=await browser.newContext({viewport:{width:1440,height:960},recordVideo:{dir,size:{width:1280,height:854}},serviceWorkers:'block'});
+  const ctx=await browser.newContext({locale:'zh-CN',viewport:{width:1440,height:960},recordVideo:{dir,size:{width:1280,height:854}},serviceWorkers:'block'});
   const page=await ctx.newPage();
   page.setDefaultTimeout(12000);
   const metrics={};
@@ -46,6 +46,17 @@ await withLocalApp(async ({env,after,password,errors})=>{
     await page.selectOption('#waValue','sync');
     await cmd('apply:new');
     await shot('canvas');
+    const originalName=await page.inputValue('#workflowNameInput');
+    for (const [lang,trigger] of [['en','In-app message received'],['ja','サイト内メッセージを受信'],['zh-CN','收到站内消息']]) {
+      await page.selectOption('#sidebarLanguage select',lang);
+      await page.waitForFunction(t=>document.querySelector('#waTrigger option:checked')?.textContent===t,trigger);
+      assert.equal(await page.inputValue('#workflowNameInput'),originalName);
+      assert.equal(await page.inputValue('#waTrigger'),'inbox');
+      await cmd('condition:0');
+      assert.equal(await page.inputValue('#waValue'),'sync');
+      await cmd('close');
+      await shot('canvas-'+lang);
+    }
     await cmd('test');
     await page.selectOption('#samplecategory','sync');
     await cmd('simulate');

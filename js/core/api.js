@@ -3,7 +3,6 @@ import { messages } from './messages.js?release=20261212-aeris-task45-local';
 import {
   API_GET_TIMEOUT_MS,
   API_TIMEOUT_MS,
-  BACKEND_NETWORK_MESSAGE,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
 } from "./config.js?release=20261212-aeris-task45-local";
@@ -91,7 +90,7 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = API_TIMEOU
     return await fetch(url, { ...requestOptions, signal: controller.signal });
   } catch (error) {
     if (error.name === "AbortError") {
-      const wrapped = new Error(timedOut ? "请求超时，请稍后重试" : "请求已取消");
+      const wrapped = new Error(timedOut ? translate(messages, 'connection.timeout') : translate(messages, 'connection.abort'));
       wrapped.name = timedOut ? "TimeoutError" : "AbortError";
       wrapped.code = timedOut ? "request_timeout" : "request_aborted";
       throw wrapped;
@@ -112,7 +111,7 @@ export function retryDelayWithJitter(baseMilliseconds) {
 export function waitForDelay(milliseconds, signal = null) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      const error = new Error("请求已取消");
+      const error = new Error(translate(messages, 'connection.abort'));
       error.name = "AbortError";
       reject(error);
       return;
@@ -123,7 +122,7 @@ export function waitForDelay(milliseconds, signal = null) {
     }, milliseconds);
     const abort = () => {
       window.clearTimeout(timer);
-      const error = new Error("请求已取消");
+      const error = new Error(translate(messages, 'connection.abort'));
       error.name = "AbortError";
       reject(error);
     };
@@ -142,7 +141,7 @@ export function createApiClient({
 }) {
   function assertSessionOwner(owner) {
     if (owner === getSession()) return;
-    const error = new Error("账户已切换，请重新打开当前页面");
+    const error = new Error(translate(messages, 'connection.owner'));
     error.name = "AbortError";
     error.code = "account_changed";
     throw error;
@@ -150,7 +149,7 @@ export function createApiClient({
   async function requestJsonGet(path, options = {}) {
     const authenticated = options.authenticated === true;
     const owner = authenticated ? getSession() : null;
-    let lastError = new Error(BACKEND_NETWORK_MESSAGE);
+    let lastError = new Error(translate(messages, 'connection.network'));
     for (let attempt = 0; attempt < STATUS_RETRY_BASE_DELAYS_MS.length; attempt += 1) {
       const delay = retryDelayWithJitter(STATUS_RETRY_BASE_DELAYS_MS[attempt]);
       if (delay) await waitForDelay(delay, options.controller?.signal);
@@ -183,19 +182,19 @@ export function createApiClient({
       }
       if (authenticated && isCanonicalSessionFailure(data)) {
         handleSessionExpired({ replace: true, code: data.code });
-        const error = new Error(responseMessage(data, path) || "登录已失效，请重新登录");
+        const error = new Error(responseMessage(data, path) || translate(messages, 'connection.expired'));
         error.code = data.code;
         error.status = response.status;
         throw error;
       }
       if (GET_RETRYABLE_STATUS.has(response.status) && attempt < STATUS_RETRY_BASE_DELAYS_MS.length - 1) {
-        lastError = new Error("服务器正在恢复，请稍候…");
+        lastError = new Error(translate(messages, 'connection.restoring'));
         lastError.status = response.status;
         continue;
       }
       const message = GET_RETRYABLE_STATUS.has(response.status)
         ? backendErrorMessage({ status: response.status })
-        : responseMessage(data, path) || `请求失败（HTTP ${response.status}）`;
+        : responseMessage(data, path) || translate(messages, 'connection.http', {status:response.status});
       const error = new Error(message);
       error.code = data.code || "request_failed";
       error.status = response.status;
@@ -236,12 +235,12 @@ export function createApiClient({
     if (!response.ok) {
       if (isCanonicalSessionFailure(data)) {
         handleSessionExpired({ code: data.code });
-        const error = new Error(responseMessage(data, path) || "登录已失效，请重新登录");
+        const error = new Error(responseMessage(data, path) || translate(messages, 'connection.expired'));
         error.code = data.code;
         error.status = response.status;
         throw error;
       }
-      const error = new Error(responseMessage(data, path) || "请求失败");
+      const error = new Error(responseMessage(data, path) || translate(messages, 'connection.failed'));
       error.code = data.code || "request_failed";
       error.status = response.status;
       if (typeof data.retryable === "boolean") error.retryable = data.retryable;
@@ -283,7 +282,7 @@ export function createApiClient({
           return;
         }
         if (isCanonicalSessionFailure(data)) handleSessionExpired({ code: data.code });
-        const error = new Error(responseMessage(data, path) || "请求失败");
+        const error = new Error(responseMessage(data, path) || translate(messages, 'connection.failed'));
         error.code = data.code || "request_failed";
         error.status = xhr.status;
         if (error.code === "membership_required") handleMembershipRequired();
@@ -297,12 +296,12 @@ export function createApiClient({
         reject(error);
       });
       xhr.ontimeout = () => finish(() => {
-        const error = new Error("上传超时，请检查网络后重试");
+        const error = new Error(translate(messages, 'connection.uploadTimeout'));
         error.code = "upload_timeout";
         reject(error);
       });
       xhr.onabort = () => finish(() => {
-        const error = new Error("上传已取消");
+        const error = new Error(translate(messages, 'connection.uploadCancelled'));
         error.name = "AbortError";
         error.code = "upload_cancelled";
         reject(error);
@@ -353,7 +352,7 @@ export function createApiClient({
           return;
         }
         if (isCanonicalSessionFailure(data)) handleSessionExpired({ code: data.code });
-        const error = new Error(responseMessage(data, path) || "上传失败");
+        const error = new Error(responseMessage(data, path) || translate(messages, 'connection.upload'));
         error.code = data.code || "request_failed";
         error.status = xhr.status;
         if (error.code === "membership_required") handleMembershipRequired();
@@ -367,12 +366,12 @@ export function createApiClient({
         reject(error);
       });
       xhr.ontimeout = () => finish(() => {
-        const error = new Error("上传超时，请检查网络后重试");
+        const error = new Error(translate(messages, 'connection.uploadTimeout'));
         error.code = "upload_timeout";
         reject(error);
       });
       xhr.onabort = () => finish(() => {
-        const error = new Error("上传已取消");
+        const error = new Error(translate(messages, 'connection.uploadCancelled'));
         error.name = "AbortError";
         error.code = "upload_cancelled";
         reject(error);
@@ -403,7 +402,7 @@ export function createApiClient({
     const data = await response.json().catch(() => ({}));
     if (response.ok || response.status < 500) markBackendReachable(data);
     if (!response.ok) {
-      const error = new Error(responseMessage(data, path) || "请求失败");
+      const error = new Error(responseMessage(data, path) || translate(messages, 'connection.failed'));
       error.code = data.code || "request_failed";
       error.status = response.status;
       throw error;

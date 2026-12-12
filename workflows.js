@@ -19,13 +19,83 @@
   const OFFLINE_ACCESS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
   const WORKFLOW_TOOL_ID = "workflow";
   const ID_PATTERN = /^(?:wf|step)_[a-z0-9][a-z0-9_-]{5,63}$/;
+  // This file also runs in the offline engine test VM, before the UI is attached.
+  let bridge = null;
+  const workflowCopy = {
+    'tools': ["支持批量与云端配置","Batch processing and cloud settings available","一括処理・クラウド設定に対応"],
+    'local': ["支持本地工作流","Local workflows available","端末でのワークフローに対応"],
+    'locked': ["无工作流权限","Workflow access required","ワークフローの利用権限が必要です"],
+    'offline': ["离线本地运行","Run locally offline","端末内でオフライン実行"],
+    'verify': ["需要联网验证","Connect to verify access","接続して権限を確認してください"],
+    'empty': ["还没有保存的工作流。可以从空白画布创建，或直接选用下方内置模板。","No workflows saved yet. Start from scratch or choose a template below.","保存したワークフローはありません。空のキャンバスから始めるか、下のテンプレートを選んでください。"],
+    'inputText': ["文本文件","Text file","テキストファイル"],
+    'image': ["单张图片","Single image","画像1枚"],
+    'images': ["批量图片","Image batch","複数の画像"],
+    'files': ["多文件","Multiple files","複数ファイル"],
+    'archive': ["ZIP 压缩包","ZIP archive","ZIP ファイル"],
+    'decode': ["读取文本编码","Decode text","文字コードを読み取る"],
+    'remove': ["删除空行","Remove blank lines","空行を削除"],
+    'duplicate': ["删除重复行","Remove duplicate lines","重複行を削除"],
+    'sort': ["文本排序","Sort lines","行を並べ替え"],
+    'csv': ["CSV 转 JSON","CSV to JSON","CSV から JSON へ"],
+    'json': ["JSON 转 CSV","JSON to CSV","JSON から CSV へ"],
+    'split': ["文本分割","Split text","テキストを分割"],
+    'resize': ["图片尺寸调整","Resize image","画像サイズ変更"],
+    'convert': ["图片格式转换","Convert image","画像形式を変換"],
+    'watermark': ["文本水印","Text watermark","文字の透かし"],
+    'exif': ["删除 EXIF","Remove EXIF","EXIF を削除"],
+    'zip': ["打包为 ZIP","Create ZIP","ZIP を作成"],
+    'publish': ["图片发布处理","Prepare an image for publishing","公開用の画像を作成"],
+    'publishSteps': ["调整尺寸 → WebP → 文字水印 → 删除 EXIF","Resize → WebP → Text watermark → Remove EXIF","サイズ変更 → WebP → 文字の透かし → EXIF 削除"],
+    'batch': ["图片批量发布","Prepare multiple images","複数の画像を公開用に処理"],
+    'batchSteps': ["批量调整尺寸 → WebP → 删除 EXIF → ZIP","Batch resize → WebP → Remove EXIF → ZIP","一括リサイズ → WebP → EXIF 削除 → ZIP"],
+    'clean': ["文本清理排序","Clean and sort text","テキストの整理と並べ替え"],
+    'cleanSteps': ["读取编码 → 删除空行 → 去重 → 排序","Decode → Remove blank lines → Remove duplicates → Sort","文字コード読み取り → 空行削除 → 重複削除 → 並べ替え"],
+    'normalize': ["CSV 规范转换","Normalize CSV","CSV の正規化"],
+    'normalizeSteps': ["读取 CSV → 结构化 JSON → 规范 CSV","Read CSV → Structured JSON → Normalized CSV","CSV 読み込み → 構造化 JSON → CSV 正規化"],
+    'running': ["运行中","Running","実行中"],
+    'skipped': ["已跳过","Skipped","スキップ済み"],
+    'cancelled': ["已取消","Cancelled","キャンセル済み"],
+    'none': ["无需额外参数","No extra parameters","追加パラメータなし"],
+    'missing': ["未配置","Not configured","未設定"],
+    'incompatible': ["不兼容","Incompatible","互換性なし"],
+    'locally': ["本地已保存，点击保存可同步云端","Saved locally. Select Save to sync.","端末に保存済みです。「保存」で同期できます"],
+    'resetFilter': ["清空筛选","Clear filters","絞り込みを解除"],
+    'edit': ["编辑","Edit","編集"],
+    'menu': ["工作流操作","Workflow actions","ワークフローの操作"],
+    'draft': ["本机草稿","Local draft","端末の下書き"],
+    'fromTemplate': ["已从模板创建，点击保存可同步云端","Created from template. Select Save to sync.","テンプレートから作成しました。「保存」で同期できます"],
+    'created': ["已新建空白工作流","Blank workflow created","空のワークフローを作成しました"],
+    'canConnect': ["可与当前流程衔接","Compatible with this workflow","このワークフローに接続できます"],
+    'cannotMove': ["无法调整节点顺序","Can’t reorder nodes","ノードの順序を変更できません"],
+    'insert': ["在此处插入节点","Insert node here","ここにノードを追加"],
+    'enable': ["启用此步骤","Enable step","このステップを有効にする"],
+    'nodeParams': ["节点参数","Node parameters","ノードのパラメータ"],
+    'params': ["参数配置","Parameters","パラメータの設定"],
+    'nodeOps': ["节点操作","Node actions","ノード操作"],
+    'nodes': ["节点管理","Manage nodes","ノードの管理"],
+    'earlier': ["前移一步","Move earlier","前に移動"],
+    'later': ["后移一步","Move later","後ろに移動"],
+    'clone': ["复制节点","Duplicate node","ノードを複製"],
+    'delete': ["删除节点","Delete node","ノードを削除"],
+    'noParams': ["此节点无需额外配置参数，将直接按当前顺序执行。","No additional settings. This node runs in the current order.","追加設定は不要です。現在の順序で実行します。"],
+    'rows': ["每份行数","Lines per part","分割ごとの行数"],
+    'format': ["输出格式","Output format","出力形式"],
+    'quality': ["质量（0.1 - 1）","Quality (0.1–1)","画質（0.1～1）"],
+    'offlineHint': ["离线时可运行手动流程，联网后再管理自动化与私人模板。","Manual workflows work offline. Reconnect to manage automations and private templates.","手動ワークフローはオフラインで実行できます。自動処理と非公開テンプレートの管理には接続が必要です。"],
+    'text': ["文本","Text","テキスト"],
+    'new': ["新建空白工作流","Start from scratch","空のワークフローを作成"],
+  };
+  function wfText(id) {
+    return bridge?.translate ? bridge.translate(workflowCopy, id) : workflowCopy[id][0];
+  }
   const STATUS_LABELS = {
     waiting: "等待",
-    running: "运行中",
+    get running(){ return wfText('running'); },
     success: "完成",
-    skipped: "已跳过",
+    get skipped(){ return wfText('skipped'); },
     failed: "失败",
-    cancelled: "已取消",
+    get cancelled(){ return wfText('cancelled'); },
   };
 
   const CONFIG_SCHEMAS = Object.freeze({
@@ -40,15 +110,15 @@
     "csv-json": {},
     "json-csv": {},
     "text-split": {
-      lines: { type: "integer", min: 1, max: 100000, default: 1000, label: "每份行数" },
+      lines: { type: "integer", min: 1, max: 100000, default: 1000, get label(){ return wfText('rows'); } },
     },
     "image-resize": {
       width: { type: "integer", min: 1, max: 4096, default: 1200, label: "宽度" },
       height: { type: "integer", min: 1, max: 4096, default: 1200, label: "高度" },
     },
     "image-format": {
-      format: { type: "enum", values: ["image/png", "image/jpeg", "image/webp"], default: "image/webp", label: "输出格式", labels: { "image/png": "PNG", "image/jpeg": "JPG", "image/webp": "WebP" } },
-      quality: { type: "number", min: 0.1, max: 1, default: 0.85, label: "质量（0.1 - 1）" },
+      format: { type: "enum", values: ["image/png", "image/jpeg", "image/webp"], default: "image/webp", get label(){ return wfText('format'); }, labels: { "image/png": "PNG", "image/jpeg": "JPG", "image/webp": "WebP" } },
+      quality: { type: "number", min: 0.1, max: 1, default: 0.85, get label(){ return wfText('quality'); } },
     },
     "text-watermark": {
       text: { type: "string", minLength: 1, maxLength: 100, default: "WYJ", label: "水印文字" },
@@ -59,25 +129,25 @@
   });
 
   const CAPABILITY_REGISTRY = Object.freeze({
-    "text-encoding": capability("读取文本编码", ["text-file"], ["text"], false),
-    "remove-empty-lines": capability("删除空行", ["text"], ["text"], false),
-    "dedupe-lines": capability("删除重复行", ["text"], ["text"], false),
-    "sort-lines": capability("文本排序", ["text"], ["text"], false),
-    "csv-json": capability("CSV 转 JSON", ["text"], ["json"], false),
-    "json-csv": capability("JSON 转 CSV", ["json"], ["text"], false),
-    "text-split": capability("文本分割", ["text"], ["archive"], false),
-    "image-resize": capability("图片尺寸调整", ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
-    "image-format": capability("图片格式转换", ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
-    "text-watermark": capability("文本水印", ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
-    "exif-remove": capability("删除 EXIF", ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
-    "files-zip": capability("打包为 ZIP", ["file-list", "image-list"], ["archive"], true),
+    "text-encoding": capability('decode', ["text-file"], ["text"], false),
+    "remove-empty-lines": capability('remove', ["text"], ["text"], false),
+    "dedupe-lines": capability('duplicate', ["text"], ["text"], false),
+    "sort-lines": capability('sort', ["text"], ["text"], false),
+    "csv-json": capability('csv', ["text"], ["json"], false),
+    "json-csv": capability('json', ["json"], ["text"], false),
+    "text-split": capability('split', ["text"], ["archive"], false),
+    "image-resize": capability('resize', ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
+    "image-format": capability('convert', ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
+    "text-watermark": capability('watermark', ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
+    "exif-remove": capability('exif', ["image", "image-list"], ["image", "image-list"], true, preserveCollectionType),
+    "files-zip": capability('zip', ["file-list", "image-list"], ["archive"], true),
   });
 
   const TEMPLATE_DEFINITIONS = Object.freeze([
     {
       id: "image-publish",
-      name: "图片发布处理",
-      description: "调整尺寸 → WebP → 文字水印 → 删除 EXIF",
+      get name() { return wfText('publish'); },
+      get description() { return wfText('publishSteps'); },
       steps: [
         ["image-resize", { width: 1200, height: 1200 }],
         ["image-format", { format: "image/webp", quality: 0.85 }],
@@ -87,8 +157,8 @@
     },
     {
       id: "image-batch",
-      name: "图片批量发布",
-      description: "批量调整尺寸 → WebP → 删除 EXIF → ZIP",
+      get name() { return wfText('batch'); },
+      get description() { return wfText('batchSteps'); },
       steps: [
         ["image-resize", { width: 1200, height: 1200 }],
         ["image-format", { format: "image/webp", quality: 0.85 }],
@@ -98,8 +168,8 @@
     },
     {
       id: "text-clean",
-      name: "文本清理排序",
-      description: "读取编码 → 删除空行 → 去重 → 排序",
+      get name() { return wfText('clean'); },
+      get description() { return wfText('cleanSteps'); },
       steps: [
         ["text-encoding", { encoding: "utf-8" }],
         ["remove-empty-lines", {}],
@@ -109,8 +179,8 @@
     },
     {
       id: "csv-roundtrip",
-      name: "CSV 规范转换",
-      description: "读取 CSV → 结构化 JSON → 规范 CSV",
+      get name() { return wfText('normalize'); },
+      get description() { return wfText('normalizeSteps'); },
       steps: [
         ["text-encoding", { encoding: "utf-8" }],
         ["csv-json", {}],
@@ -119,7 +189,7 @@
     },
   ]);
 
-  let bridge = null;
+
   let automation;
   async function loadAutomation() {
     const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261212-aeris-task45-local");
@@ -173,9 +243,9 @@
     return key ? workflowSessionStates.get(key)?.lastOutput || null : null;
   }
 
-  function capability(name, inputTypes, outputTypes, batch, outputResolver = null) {
+  function capability(nameId, inputTypes, outputTypes, batch, outputResolver = null) {
     return Object.freeze({
-      name,
+      get name() { return wfText(nameId); },
       input_types: Object.freeze([...inputTypes]),
       output_types: Object.freeze([...outputTypes]),
       batch: Boolean(batch),
@@ -1011,13 +1081,13 @@
   ]);
 
   const TYPE_LABELS = Object.freeze({
-    "text-file": "文本文件",
-    text: "文本",
+    get "text-file"(){ return wfText('inputText'); },
+    get text(){ return wfText('text'); },
     json: "JSON",
-    image: "单张图片",
-    "image-list": "批量图片",
-    "file-list": "多文件",
-    archive: "ZIP 压缩包",
+    get image(){ return wfText('image'); },
+    get "image-list"(){ return wfText('images'); },
+    get "file-list"(){ return wfText('files'); },
+    get archive(){ return wfText('archive'); },
   });
 
   const WF_ICON_PATHS = Object.freeze({
@@ -1128,18 +1198,18 @@
       const clipped = text.length > 12 ? `${text.slice(0, 12)}…` : text;
       return `“${clipped}” · ${cfg.color || "#ffffff"}`;
     }
-    return "无需额外参数";
+    return wfText('none');
   }
 
   function workflowFlowSummary(workflow) {
     const active = (workflow?.steps || []).filter((s) => s.enabled);
-    if (!active.length) return { inputLabel: "未配置", outputLabel: "未配置" };
+    if (!active.length) return { get inputLabel(){ return wfText('missing'); }, get outputLabel(){ return wfText('missing'); } };
     const inTypes = inputTypesFor(workflow);
     let outTypes = [];
     try { outTypes = sequenceOutputTypes(workflow); } catch (_) { outTypes = []; }
     return {
-      inputLabel: formatTypesLabel(inTypes) || "未配置",
-      outputLabel: formatTypesLabel(outTypes) || "不兼容",
+      inputLabel: formatTypesLabel(inTypes) || wfText('missing'),
+      outputLabel: formatTypesLabel(outTypes) || wfText('incompatible'),
     };
   }
 
@@ -1423,7 +1493,7 @@
     if (!workflow) return;
     workflow.updated_at = nowIso();
     persistLocalWorkflows();
-    setSaveMessage("本地已保存，点击保存可同步云端");
+    setSaveMessage(wfText('locally'));
   }
 
   function escapeHtml(value) {
@@ -1505,8 +1575,8 @@
     if (!workflows.length) {
       target.removeAttribute("role");
       target.innerHTML = `<div class="wf-empty-box">
-        <p class="workflow-empty">还没有保存的工作流。可以从空白画布创建，或直接选用下方内置模板。</p>
-        <button class="primary" type="button" data-wf-empty-create>新建空白工作流</button>
+        <p class="workflow-empty">${escapeHtml(wfText('empty'))}</p>
+        <button class="primary" type="button" data-wf-empty-create>${escapeHtml(wfText('new'))}</button>
       </div>`;
       target.querySelector("[data-wf-empty-create]")?.addEventListener("click", () => createAndOpenBlankWorkflow());
       return;
@@ -1516,7 +1586,7 @@
       target.removeAttribute("role");
       target.innerHTML = `<div class="wf-empty-box">
         <p class="workflow-empty">没有匹配“${escapeHtml(workflowSearchQuery)}”的工作流。</p>
-        <button class="button-secondary" type="button" data-wf-clear-search>清空筛选</button>
+        <button class="button-secondary" type="button" data-wf-clear-search>${escapeHtml(wfText('resetFilter'))}</button>
       </div>`;
       target.querySelector("[data-wf-clear-search]")?.addEventListener("click", () => {
         workflowSearchQuery = "";
@@ -1538,7 +1608,7 @@
         <button class="wf-row-main${isActive ? " active" : ""}" type="button" data-workflow-id="${workflow.id}">
           <div class="wf-row-head">
             <strong class="wf-row-title">${escapeHtml(workflow.name)}</strong>
-            ${isSynced ? '<span class="wf-sync-tag">已同步</span>' : '<span class="wf-local-tag">本机草稿</span>'}
+            ${isSynced ? '<span class="wf-sync-tag">已同步</span>' : `<span class="wf-local-tag">${escapeHtml(wfText('draft'))}</span>`}
           </div>
           <div class="wf-row-meta">
             <span>${workflow.steps.length} 个步骤</span>
@@ -1547,13 +1617,13 @@
           </div>
         </button>
         <div class="wf-row-actions">
-          <button class="button-secondary wf-row-btn" type="button" data-wf-edit="${workflow.id}">编辑</button>
+          <button class="button-secondary wf-row-btn" type="button" data-wf-edit="${workflow.id}">${escapeHtml(wfText('edit'))}</button>
           <button class="button-ghost wf-row-btn" type="button" data-wf-run="${workflow.id}">运行</button>
           <div class="wf-row-menu-wrap">
             <button class="button-ghost wf-icon-btn" type="button" data-wf-row-menu="${workflow.id}" aria-haspopup="menu" aria-expanded="${isMenuOpen}" aria-label="更多操作：${escapeHtml(workflow.name)}">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>
             </button>
-            <div class="wf-popover-menu${isMenuOpen ? "" : " hidden"}" role="menu" aria-label="工作流操作">
+            <div class="wf-popover-menu${isMenuOpen ? "" : " hidden"}" role="menu" aria-label="${escapeHtml(wfText('menu'))}">
               <button type="button" role="menuitem" data-wf-row-dup="${workflow.id}">复制流程</button>
               <button type="button" role="menuitem" data-wf-row-export="${workflow.id}">导出 JSON</button>
               <div class="wf-menu-divider" role="separator"></div>
@@ -1641,7 +1711,7 @@
       canvasViewport = { panX: 0, panY: 0, zoom: 1 };
       canvasNodeOffsets = {};
       persistLocalWorkflows();
-      setSaveMessage("已从模板创建，点击保存可同步云端");
+      setSaveMessage(wfText('fromTemplate'));
       setViewMode("editor", { fitView: true, closeRunner: true });
     }));
   }
@@ -1765,7 +1835,7 @@
     canvasViewport = { panX: 0, panY: 0, zoom: 1 };
     canvasNodeOffsets = {};
     persistLocalWorkflows();
-    setSaveMessage("已新建空白工作流");
+    setSaveMessage(wfText('created'));
     setViewMode("editor", { fitView: true, closeRunner: true });
   }
 
@@ -1818,7 +1888,7 @@
       }
     }
 
-    return { compatible: true, reason: "可与当前流程衔接" };
+    return { compatible: true, get reason(){ return wfText('canConnect'); } };
   }
 
   function addableCapabilities(workflow, insertIndex = -1) {
@@ -1885,7 +1955,7 @@
     scheduleEdgeSync(20);
   }
 
-  function tryCommitReorderedSteps(mutateCandidateFn, failurePrefix = "无法调整节点顺序") {
+  function tryCommitReorderedSteps(mutateCandidateFn, failurePrefix = wfText('cannotMove')) {
     const workflow = selectedWorkflow();
     if (!workflow) return false;
     const candidate = cloneJson(workflow.steps);
@@ -2176,7 +2246,7 @@
       btn.className = "wf-edge-insert-btn";
       btn.dataset.insertIndex = String(index);
       btn.setAttribute("aria-label", `在第 ${index} 与 ${index + 1} 步之间插入节点`);
-      btn.title = "在此处插入节点";
+      btn.title = wfText('insert');
       btn.innerHTML = uiIconSvg("plus", "wf-edge-plus-icon");
       btn.style.left = `${mx.toFixed(1)}px`;
       btn.style.top = `${my.toFixed(1)}px`;
@@ -2293,23 +2363,23 @@
       <div class="wf-insp-toggle-row">
         <label class="wf-switch-label" for="wfInspectorEnabled">
           <input id="wfInspectorEnabled" type="checkbox"${step.enabled ? " checked" : ""} data-inspector-enabled />
-          <span>启用此步骤</span>
+          <span>${escapeHtml(wfText('enable'))}</span>
         </label>
         <span class="wf-id-tag">${escapeHtml(step.tool_id)}</span>
       </div>
 
-      <section class="wf-insp-params" aria-label="节点参数">
-        <h3>参数配置</h3>
-        ${fieldsHtml || '<p class="workflow-step-no-config">此节点无需额外配置参数，将直接按当前顺序执行。</p>'}
+      <section class="wf-insp-params" aria-label="${escapeHtml(wfText('nodeParams'))}">
+        <h3>${escapeHtml(wfText('params'))}</h3>
+        ${fieldsHtml || `<p class="workflow-step-no-config">${escapeHtml(wfText('noParams'))}</p>`}
       </section>
 
-      <section class="wf-insp-actions" aria-label="节点操作">
-        <h3>节点管理</h3>
+      <section class="wf-insp-actions" aria-label="${escapeHtml(wfText('nodeOps'))}">
+        <h3>${escapeHtml(wfText('nodes'))}</h3>
         <div class="wf-insp-action-grid">
-          <button class="button-secondary" type="button" data-inspector-up${index === 0 ? " disabled" : ""}>前移一步</button>
-          <button class="button-secondary" type="button" data-inspector-down${index >= workflow.steps.length - 1 ? " disabled" : ""}>后移一步</button>
-          <button class="button-secondary" type="button" data-inspector-duplicate>复制节点</button>
-          <button class="button-ghost danger-text" type="button" data-inspector-delete>删除节点</button>
+          <button class="button-secondary" type="button" data-inspector-up${index === 0 ? " disabled" : ""}>${escapeHtml(wfText('earlier'))}</button>
+          <button class="button-secondary" type="button" data-inspector-down${index >= workflow.steps.length - 1 ? " disabled" : ""}>${escapeHtml(wfText('later'))}</button>
+          <button class="button-secondary" type="button" data-inspector-duplicate>${escapeHtml(wfText('clone'))}</button>
+          <button class="button-ghost danger-text" type="button" data-inspector-delete>${escapeHtml(wfText('delete'))}</button>
         </div>
       </section>
     `;
@@ -3974,8 +4044,8 @@
   function renderAccess() {
     const badge = byId("workflowAccessBadge");
     if (!badge) return;
-    if (accessOptions.offline) badge.textContent = permissionAvailable("tools_access") ? "离线本地运行" : "需要联网验证";
-    else badge.textContent = hasEntitlement("tools_batch_access") ? "支持批量与云端配置" : hasEntitlement("tools_access") ? "支持本地工作流" : "无工作流权限";
+    if (accessOptions.offline) badge.textContent = permissionAvailable("tools_access") ? wfText('offline') : wfText('verify');
+    else badge.textContent = hasEntitlement("tools_batch_access") ? wfText('tools') : hasEntitlement("tools_access") ? wfText('local') : wfText('locked');
   }
 
   function renderAll(options = {}) {
@@ -4010,7 +4080,7 @@
       const offline = accessOptions.offline || root.navigator?.onLine === false;
       byId("newAutomation").disabled = offline;
       if (offline) {
-        cloud.textContent = "离线时可运行手动流程，联网后再管理自动化与私人模板。";
+        cloud.textContent = wfText('offlineHint');
       } else {
         void loadAutomation().then(module => module.refresh()).catch(error => setListFeedback(error.message,true));
       }
@@ -4383,6 +4453,9 @@
     initialized = true;
     bridge = context;
 
+    root.document?.addEventListener?.('aeris-language-change', () => {
+      if (byId('workflowListView')?.getClientRects().length) renderTemplates();
+    });
     byId("closeWorkflowBtn")?.addEventListener("click", () => {
       hide({ cancel: true });
       byId("toolsDashboard")?.classList.remove("hidden");
