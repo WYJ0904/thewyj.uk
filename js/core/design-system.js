@@ -998,7 +998,11 @@ export function enhanceSelect(selectEl) {
     listbox.className = "ds-select-listbox";
     listbox.setAttribute("role", "listbox");
     popover.append(listbox);
-    doc.body.append(popover);
+    // A modal makes everything outside it inert, including body portals.
+    const dialog = selectEl.closest("dialog[open]");
+    if (dialog && popover.showPopover) popover.popover = "manual";
+    (dialog || doc.body).append(popover);
+    if (dialog) popover.showPopover?.();
 
     let filtered = options;
     let activeIndex = Math.max(0, options.findIndex((o) => o.value === selectEl.value));
@@ -1081,7 +1085,8 @@ export function enhanceSelect(selectEl) {
       const spaceBelow = vh - rect.bottom - 10;
       const spaceAbove = rect.top - 10;
       const openAbove = spaceBelow < 180 && spaceAbove > spaceBelow;
-      const maxHeight = Math.max(120, Math.min(300, openAbove ? spaceAbove : spaceBelow));
+      const maxHeight = Math.max(dialog ? 60 : 120, Math.min(300, openAbove ? spaceAbove : spaceBelow));
+      if (dialog) listbox.style.maxHeight = Math.max(40, maxHeight - 16 - (searchInput ? 48 : 0)) + "px";
       popover.style.width = `${finalWidth}px`;
       popover.style.maxHeight = `${maxHeight}px`;
       const left = Math.max(8, Math.min(vw - finalWidth - 8, Math.round(rect.left)));
@@ -1156,6 +1161,12 @@ export function enhanceSelect(selectEl) {
     doc.addEventListener("keydown", handleKeydown, true);
     window.addEventListener("resize", positionPopover, { passive: true });
     window.addEventListener("scroll", positionPopover, { passive: true, capture: true });
+    const handleCancel = event => {
+      event.preventDefault();
+      closeActiveSelectPopover({ restoreFocus: true, immediate: true });
+    };
+    dialog?.addEventListener("cancel", handleCancel);
+    dialog?.addEventListener("close", handleRouteClose);
     window.addEventListener("popstate", handleRouteClose);
 
     if (searchInput) {
@@ -1184,6 +1195,8 @@ export function enhanceSelect(selectEl) {
       doc.removeEventListener("keydown", handleKeydown, true);
       window.removeEventListener("resize", positionPopover);
       window.removeEventListener("scroll", positionPopover, true);
+      dialog?.removeEventListener("cancel", handleCancel);
+      dialog?.removeEventListener("close", handleRouteClose);
       window.removeEventListener("popstate", handleRouteClose);
       trigger.setAttribute("aria-expanded", "false");
       trigger.removeAttribute("aria-controls");
@@ -1192,7 +1205,7 @@ export function enhanceSelect(selectEl) {
         activeSelectCleanup = null;
       }
       const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
-      if (immediate || reduced) {
+      if (dialog || immediate || reduced) {
         popover.remove();
       } else {
         popover.dataset.open = "false";

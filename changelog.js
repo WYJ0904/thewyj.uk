@@ -1,6 +1,21 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.12.10",
+  "build": "2026-12-12-aeris-owner-hotfix",
+  "date": "2026-12-12",
+  "title": "Aeris V6.3 — 邀请扫码、单词 PK 与卡片拖动",
+  "features": [],
+  "improvements": [
+    "减少个人仪表盘拖动卡片时的布局计算。"
+  ],
+  "fixes": [
+    "修复旧版离线缓存可能阻止临时聊天邀请页加载样式和脚本的问题。",
+    "修复单词 PK 弹窗中的选项被遮挡、无法选择的问题。"
+  ],
+  "security": []
+},
+{
   "version": "2026.12.12.9",
   "build": "2026-12-12-aeris-feedback43",
   "date": "2026-12-12",

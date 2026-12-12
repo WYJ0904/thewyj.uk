@@ -419,23 +419,16 @@ export function createDragSortController(container, {
       onDragStateChange?.({ dragging: true, key: drag.key });
     }
 
-    const reduced = prefersReducedMotion(hostView);
-    if (drag.item.style) {
-      drag.item.style.transform = reduced
-        ? `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`
-        : `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(1.02)`;
-    }
-
-    // Check midpoint overlap with siblings using cached rects where possible.
-    const items = getItems().filter((node) => node !== drag.item && !node.hidden);
+    // Pointer-only frames use the last measured slots. Scroll and resize
+    // invalidate viewport coordinates, and a reorder changes grid geometry.
+    if (!drag.slots) drag.slots = measureSlots(drag.item);
     const pointerX = drag.latestX;
     const pointerY = drag.latestY;
     let targetSibling = null;
     let insertBefore = true;
 
-    for (const sibling of items) {
+    for (const [sibling, rect] of drag.slots) {
       if (sibling.hasAttribute?.("data-flip-moving")) continue;
-      const rect = sibling.getBoundingClientRect();
       if (
         pointerX >= rect.left && pointerX <= rect.right &&
         pointerY >= rect.top && pointerY <= rect.bottom
@@ -455,18 +448,13 @@ export function createDragSortController(container, {
       before.delete(drag.key);
       if (drag.item.style) drag.item.style.transform = "";
       const prevSlot = drag.item.getBoundingClientRect();
-      if (insertBefore) container.insertBefore(drag.item, targetSibling);
-      else container.insertBefore(drag.item, targetSibling.nextElementSibling);
+      const anchor = insertBefore ? targetSibling : targetSibling.nextElementSibling;
+      if (container.moveBefore) container.moveBefore(drag.item, anchor);
+      else container.insertBefore(drag.item, anchor);
       const nextSlot = drag.item.getBoundingClientRect();
       drag.startX += nextSlot.left - prevSlot.left;
       drag.startY += nextSlot.top - prevSlot.top;
-      const nextDx = drag.latestX - drag.startX;
-      const nextDy = drag.latestY - drag.startY;
-      if (drag.item.style) {
-        drag.item.style.transform = reduced
-          ? `translate3d(${nextDx.toFixed(1)}px, ${nextDy.toFixed(1)}px, 0)`
-          : `translate3d(${nextDx.toFixed(1)}px, ${nextDy.toFixed(1)}px, 0) scale(1.02)`;
-      }
+      drag.slots = measureSlots(drag.item);
       playFlipSnapshot(container, before, {
         selector: itemSelector,
         getKey,
@@ -476,6 +464,18 @@ export function createDragSortController(container, {
         view: hostView,
       });
     }
+    const x = (drag.latestX - drag.startX).toFixed(1);
+    const y = (drag.latestY - drag.startY).toFixed(1);
+    drag.item.style.transform = `translate3d(${x}px, ${y}px, 0)${drag.scale}`;
+  }
+
+  function measureSlots(item) {
+    return getItems().filter(node => node !== item && !node.hidden)
+      .map(node => [node, node.getBoundingClientRect()]);
+  }
+
+  function invalidateSlots() {
+    if (drag) drag.slots = null;
   }
 
   function onPointerDown(event) {
@@ -488,7 +488,7 @@ export function createDragSortController(container, {
     if (!handleSelector && event.target?.closest?.("button, a, input, select, textarea")) return;
     event.preventDefault();
     const initialOrder = getItems();
-    const rect = item.getBoundingClientRect();
+    cancelActiveFlip(item);
     drag = {
       item,
       handle,
@@ -498,8 +498,8 @@ export function createDragSortController(container, {
       startY: event.clientY,
       latestX: event.clientX,
       latestY: event.clientY,
-      lastVisualLeft: rect.left,
-      lastVisualTop: rect.top,
+      slots: measureSlots(item),
+      scale: prefersReducedMotion(hostView) ? "" : " scale(1.02)",
       moved: false,
       initialOrder,
     };
@@ -620,6 +620,8 @@ export function createDragSortController(container, {
     }
   }
 
+  hostView?.addEventListener?.("scroll", invalidateSlots, true);
+  hostView?.addEventListener?.("resize", invalidateSlots);
   container.addEventListener("pointerdown", onPointerDown);
   container.addEventListener("keydown", onContainerKeyDown);
   doc?.addEventListener?.("pointermove", onPointerMove);
@@ -631,6 +633,8 @@ export function createDragSortController(container, {
     cancel: () => cancelDrag(true),
     dispose() {
       cancelDrag(false);
+      hostView?.removeEventListener?.("scroll", invalidateSlots, true);
+      hostView?.removeEventListener?.("resize", invalidateSlots);
       container.removeEventListener("pointerdown", onPointerDown);
       container.removeEventListener("keydown", onContainerKeyDown);
       doc?.removeEventListener?.("pointermove", onPointerMove);

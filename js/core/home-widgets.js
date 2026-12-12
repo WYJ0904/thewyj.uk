@@ -1,9 +1,9 @@
-import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261212-aeris-feedback43";
+import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261212-aeris-owner-hotfix";
 import {
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261212-aeris-feedback43";
+} from "./motion.js?release=20261212-aeris-owner-hotfix";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -31,7 +31,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261212-aeris-feedback43";
+} from "./home-widget-layout.js?release=20261212-aeris-owner-hotfix";
 
 export {
   HOME_WIDGET_VERSION,

@@ -133,7 +133,7 @@ export function showTemporaryShare(type, rawId) {
         link.onclick = () => { message.textContent = '已请求下载，请查看浏览器下载列表。'; };
         extra.append(link);
       } else if (type === 'workflow') {
-        const {templateSummary} = await import('./workflow-automation.js?release=20261212-aeris-feedback43');
+        const {templateSummary} = await import('./workflow-automation.js?release=20261212-aeris-owner-hotfix');
         const data = JSON.parse(item.content);
         if (data.format !== 'aeris-template-1') return stop('无效的工作流模板');
         output.textContent = templateSummary(data.definition);
