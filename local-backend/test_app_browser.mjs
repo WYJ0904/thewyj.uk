@@ -418,7 +418,7 @@ async function main() {
     await evaluate(`(async () => {
       const element = document.querySelector(${JSON.stringify(selector)});
       if (!element) throw new Error('missing touch target ${selector}');
-      const animatedSurface = element.closest('#v3Sidebar') || element;
+      const animatedSurface = element.closest('#v3Sidebar, #trialPage') || element;
       const animations = animatedSurface.getAnimations({ subtree: true })
         .filter((animation) => animation.playState === 'running');
       await Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
@@ -1251,7 +1251,9 @@ async function main() {
       await waitFor("document.querySelector('[data-card-family=\"all\"] .plan-full-details')?.open === true", 3_000, "full details open in app matrix");
       await assertReadable(".plan-full-features-list li");
       await click('[data-card-family="all"] .plan-full-details summary');
-      await delay(240);
+      await waitFor(`!document.querySelector('#membershipModal').getAnimations({ subtree: true })
+        .some(a => a.playState === 'running' && Number.isFinite(a.effect.getTiming().iterations))`,
+        3_000, "membership transitions settled before contrast audit");
       assert.deepEqual(await auditVisibleTextContrast("#membershipModal"), []);
       assert.equal(await evaluate("document.querySelector('#paymentMethodField').classList.contains('hidden')"), true);
       await click('[data-card-variant="trial_single_language"]');
@@ -1310,6 +1312,7 @@ async function main() {
       await waitFor("location.pathname === '/recharge' && !document.querySelector('#membershipModal')?.classList.contains('hidden') && document.querySelector('#toolsPanel').classList.contains('hidden')", 12_000, "direct tools guard enters the sole membership workspace");
       // Direct access defaults to browsing Plans even while review order is pending
       await waitFor("document.querySelectorAll('#membershipRecommendedPlanList [data-plan]').length === 3", 8_000, "plans remain browsable with open review order");
+      await waitFor("currentPaymentOrder?.status === 'user_paid'", 12_000, "review order restored before selecting orders");
       await click("#membershipTabOrders");
       await waitFor("!document.querySelector('#paymentOrderBox')?.classList.contains('hidden')", 12_000, "open payment order restored in orders tab");
       assert.equal(await evaluate("document.querySelector('#paymentOrderBox').classList.contains('hidden')"), false);
@@ -1322,8 +1325,10 @@ async function main() {
       for (const method of ["wechat", "alipay"]) {
         const paymentUser = await createUser(`pay${method}`);
         await useSession(paymentUser.session, "/recharge");
-        await waitFor("!document.querySelector('#membershipModal')?.classList.contains('hidden')", 12_000, `${method} recharge modal`);
-        await click('[data-card-variant="notification_archive_access"]');
+        // The route is visible before the asynchronous plan catalog is ready.
+        const archiveVariant = '#membershipModal:not(.hidden) [data-card-variant="notification_archive_access"]:enabled';
+        await waitFor(`Boolean(document.querySelector(${JSON.stringify(archiveVariant)}))`, 12_000, `${method} notification archive option`);
+        await click(archiveVariant);
         await waitFor("document.querySelector('#membershipPlanList [data-plan=\"notification_archive_access\"]')", 8_000, `${method} notification archive plan`);
         await click('[data-plan="notification_archive_access"] [data-plan-buy]');
         assert.equal(await evaluate("selectedPaymentMethod"), "");
@@ -1524,6 +1529,9 @@ async function main() {
       })()`);
       await delay(240);
       assert.equal(await evaluate("document.querySelector('#rejudgeResultModal').classList.contains('hidden')"), false);
+      // Clearing the submitted draft removes a line and changes the maximum scroll offset.
+      await waitFor("!document.querySelector('#wrongList').innerText.includes('已恢复本机未提交重判草稿')",
+        5_000, "submitted rejudge draft cleared before measuring scroll");
       const rejudgeModalState = await evaluate(`(() => {
         const layer = document.querySelector('#rejudgeResultModal');
         const panel = document.querySelector('#rejudgeResultPanel');
@@ -1551,6 +1559,8 @@ async function main() {
       fs.writeFileSync(path.join(TEST_ROOT, `rejudge-result-modal-390-${RUN_ID}.png`), Buffer.from(rejudgeModalShot.data, "base64"));
       await tap("#rejudgeResultConfirmBtn");
       await waitFor("document.querySelector('#rejudgeResultModal')?.classList.contains('hidden')", 2_000, "correct rejudge modal close");
+      // closeRejudgeResultModal restores the viewport on the next two frames.
+      await evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
       assert.ok(Math.abs((await evaluate("scrollY")) - rejudgeModalState.scrollY) <= 1, `scroll changed after modal close: ${JSON.stringify(rejudgeModalState)}`);
       assert.equal(await evaluate("JSON.parse(localStorage.getItem(wrongRejudgeLogKey()) || '[]').length"), 1);
       assert.deepEqual(

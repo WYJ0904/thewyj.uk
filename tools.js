@@ -1,4 +1,5 @@
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-room-files38a";
+import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-launcher-plus-8";
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-launcher-plus-8";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -10,7 +11,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261212-aeris-room-files38a";
+} from "./js/tools/catalog.js?release=20261212-aeris-launcher-plus-8";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -26,9 +27,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261212-aeris-room-files38a";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-room-files38a";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-room-files38a";
+} from "./js/tools/random.js?release=20261212-aeris-launcher-plus-8";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-launcher-plus-8";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-launcher-plus-8";
 import {
   csvString,
   decodeLocalText,
@@ -37,18 +38,18 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261212-aeris-room-files38a";
+} from "./js/tools/file.js?release=20261212-aeris-launcher-plus-8";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261212-aeris-room-files38a";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-room-files38a";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-room-files38a";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-room-files38a";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-room-files38a";
+} from "./js/tools/image.js?release=20261212-aeris-launcher-plus-8";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-launcher-plus-8";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-launcher-plus-8";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-launcher-plus-8";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-launcher-plus-8";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();
@@ -377,10 +378,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     const hasQuery = Boolean((byId("toolSearchInput")?.value || "").trim());
     const tooltip = `${tool.name}：${tool.description}`;
     return `<article class="tool-card" data-tool-card="${tool.id}" data-tool-category-id="${tool.category}">
-      <button class="tool-open" type="button" data-open-tool="${tool.id}" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tool.name)}（${escapeHtml(category.shortName || category.name)}）">
+      <button class="tool-open" type="button" data-open-tool="${tool.id}" title="${escapeHtml(tooltip)}" ${hasQuery ? "" : `aria-label="${escapeHtml(tool.name)}（${escapeHtml(category.shortName || category.name)}）"`}>
         <span class="tool-tile-glyph" aria-hidden="true">${toolIconSvg(tool)}</span>
         <strong class="tool-tile-name">${escapeHtml(tool.name)}</strong>
-        ${hasQuery ? `<em class="tool-tile-cat">${escapeHtml(category.shortName || category.name)}</em>` : ""}
+        ${hasQuery ? `<span class="tool-result-description">${escapeHtml(tool.description)}</span><em class="tool-tile-cat">${escapeHtml(category.shortName || category.name)}</em>` : ""}
       </button>
       <button class="tool-card-favorite${favorite ? " active" : ""}" type="button" data-toggle-favorite="${tool.id}" aria-pressed="${Boolean(favorite)}" aria-label="${favorite ? "取消收藏" : "收藏"} ${escapeHtml(tool.name)}" title="${favorite ? "取消收藏" : "收藏"}">${iconSvg("bookmark", "ui-icon bookmark-icon")}</button>
     </article>`;
@@ -401,6 +402,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     if (byId("toolsPanel")?.classList.contains("hidden")) return;
     catalogRows.resume();
     const query = (byId("toolSearchInput")?.value || "").trim();
+    byId("toolsDashboard")?.toggleAttribute("data-searching", Boolean(query));
     byId("toolSearchClearBtn")?.classList.toggle("hidden", !query);
     const tools = visibleTools();
     const target = byId("toolCatalog");
@@ -679,9 +681,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
   }
 
   function renderTextTool(tool) {
+    const json = ["json-format", "json-minify", "json-validate"].includes(tool.id);
     const { optionHtml, parameterHtml, secondaryHtml } = textToolFields(tool.id);
     const hasOptions = Boolean(optionHtml || parameterHtml.includes("<label"));
-    byId("toolWorkbenchBody").innerHTML = `<div class="tool-form text-tool-form" data-workspace-kind="split-editor">
+    byId("toolWorkbenchBody").innerHTML = `<div class="tool-form text-tool-form" data-workspace-kind="split-editor"${json ? " data-json" : ""}>
       <div class="tool-editor-toolbar">
         ${hasOptions ? `<div class="tool-options tool-toolbar-options">${parameterHtml}${optionHtml}</div>` : `${parameterHtml}<div class="tool-toolbar-spacer"></div>`}
         <div class="tool-command-row">
@@ -689,6 +692,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           <button class="button-secondary" id="copyTextToolBtn" type="button">复制结果</button>
           <button class="button-ghost" id="downloadTextToolBtn" type="button">下载 TXT</button>
           <button class="button-ghost" id="clearTextToolBtn" type="button">清空</button>
+          ${json ? '<button class="button-ghost" id="undoJsonClear" type="button" hidden>撤销清空</button>' : ""}
         </div>
       </div>
       <div class="tool-split-pane">
@@ -698,6 +702,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           ${secondaryHtml}
         </div>
         <div class="tool-pane-output">
+          ${json ? '<pre class="json-result" id="jsonResult" tabindex="0" aria-label="结果" hidden></pre>' : ""}
           <div class="tool-pane-head"><span>结果</span><small id="textOutputMeta">0 字符 · 0 行</small></div>
           <label class="tool-wide tool-pane-field"><span class="visually-hidden">结果</span><textarea id="textToolOutput" readonly placeholder="处理结果将显示在这里…"></textarea></label>
         </div>
@@ -715,6 +720,28 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     const parameterEl = byId("textToolParameter");
     const optionEl = byId("textToolOption");
     const outputEl = byId("textToolOutput");
+    const result = byId("jsonResult");
+    const undo = byId("undoJsonClear");
+    let previousInput = "";
+    function resetJson() {
+      if (!json) return;
+      previousInput = "";
+      undo.hidden = result.hidden = true;
+      result.textContent = outputEl.value = "";
+      inputEl.removeAttribute("aria-invalid");
+      updateMeta(outputEl, byId("textOutputMeta"));
+      setMessage("");
+    }
+    if (json) {
+      inputEl.addEventListener("input", resetJson);
+      undo.addEventListener("click", () => {
+        if (!previousInput || inputEl.value) return;
+        inputEl.value = previousInput;
+        inputEl.dispatchEvent(new Event("input"));
+        inputEl.focus({ preventScroll: true });
+        setMessage("已恢复输入");
+      });
+    }
     const draftId = `tool:text:${tool.id}`;
     const saveTextDraft = () => {
       const payload = {
@@ -744,13 +771,19 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     parameterEl?.addEventListener("input", saveTextDraft);
     optionEl?.addEventListener("change", saveTextDraft);
     byId("clearTextToolBtn")?.addEventListener("click", () => {
+      if (json) {
+        if (!inputEl.value) return;
+        resetJson();
+        previousInput = inputEl.value;
+        undo.hidden = false;
+      }
       if (inputEl) inputEl.value = "";
       if (byId("textToolSecondary")) byId("textToolSecondary").value = "";
       if (outputEl) outputEl.value = "";
       clearToolDraft(draftId);
       updateMeta(inputEl, byId("textInputMeta"));
       updateMeta(outputEl, byId("textOutputMeta"));
-      setMessage("");
+      setMessage(json ? "已清空，可撤销" : "");
       inputEl?.focus({ preventScroll: true });
     });
     byId("runTextToolBtn").addEventListener("click", async (event) => {
@@ -763,10 +796,15 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         }
         const output = runTextOperation(tool.id, byId("textToolInput").value, byId("textToolSecondary").value, byId("textToolParameter").value, byId("textToolOption")?.value || "");
         byId("textToolOutput").value = output;
+        if (json && tool.id !== "json-validate") {
+          showJsonResult(result, output);
+          result.hidden = false;
+        }
         updateMeta(outputEl, byId("textOutputMeta"));
         setMessage(tool.id === "chinese-convert" && getOpenCcSource() !== "opencc" ? "官方词典不可用，已使用内置基础词典" : "处理完成");
       } catch (error) {
-        setMessage(`处理失败：${error.message}`, true);
+        if (json) inputEl.setAttribute("aria-invalid", "true");
+        setMessage("处理失败：" + (json ? jsonDiagnostic(inputEl.value, error) : error.message), true);
       } finally {
         button.disabled = false;
       }
@@ -1699,19 +1737,38 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     ensureAccountPreferences();
     bridge?.onPreferencesChanged?.();
     byId("toolCatalogMoreBtn")?.addEventListener("click", () => { catalogLimit += CATALOG_BATCH; renderCatalog(); });
+    let browse;
+    const applyQuery = () => {
+      window.clearTimeout(catalogSearchTimer);
+      catalogSearchTimer = 0;
+      const searching = Boolean(byId("toolSearchInput").value.trim());
+      if (searching && !browse) {
+        browse = { category: currentCategory, limit: catalogLimit, top: window.scrollY, left: byId("toolCategoryList").scrollLeft };
+      }
+      currentCategory = searching ? "all" : browse?.category || currentCategory;
+      if (!searching && browse) {
+        catalogFilter = currentCategory + ":";
+        catalogLimit = browse.limit;
+      }
+      renderCategories();
+      renderCatalog();
+      if (!searching && browse) {
+        byId("toolCategoryList").scrollLeft = browse.left;
+        window.scrollTo({ top: browse.top, behavior: "instant" });
+        browse = null;
+      }
+    };
     const queueSearch = (event) => {
       if (event.isComposing) return;
       window.clearTimeout(catalogSearchTimer);
       byId("toolCatalog")?.setAttribute("aria-busy", "true");
-      catalogSearchTimer = window.setTimeout(() => { currentCategory = "all"; renderCategories(); renderCatalog(); }, 120);
+      catalogSearchTimer = window.setTimeout(applyQuery, 80);
     };
     const clearSearch = () => {
       const input = byId("toolSearchInput");
       if (!input) return;
       input.value = "";
-      window.clearTimeout(catalogSearchTimer);
-      renderCategories();
-      renderCatalog();
+      applyQuery();
       input.focus({ preventScroll: true });
     };
     byId("toolSearchClearBtn")?.addEventListener("click", clearSearch);
@@ -1722,6 +1779,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     byId("toolSearchInput")?.addEventListener("compositionend", queueSearch);
     byId("toolSearchInput")?.addEventListener("keydown", (event) => {
       if (event.isComposing) return;
+      if (catalogSearchTimer && ["Enter", "ArrowUp", "ArrowDown"].includes(event.key)) applyQuery();
       if (event.key === "Escape" && byId("toolSearchInput")?.value) {
         event.preventDefault();
         clearSearch();

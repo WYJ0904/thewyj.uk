@@ -1,5 +1,5 @@
-import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261212-aeris-room-files38a";
-import { createSecurityCenter } from './js/account/security-center.js?release=20261212-aeris-room-files38a';
+import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261212-aeris-launcher-plus-8";
+import { createSecurityCenter } from './js/account/security-center.js?release=20261212-aeris-launcher-plus-8';
 let task27Ui = null;
 let unifiedSearchController = null;
 let unifiedSearchLoadPromise = null;
@@ -14,13 +14,13 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261212-aeris-room-files38a";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-room-files38a";
+} from "./js/core/config.js?release=20261212-aeris-launcher-plus-8";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-launcher-plus-8";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261212-aeris-room-files38a";
+} from "./js/core/capabilities.js?release=20261212-aeris-launcher-plus-8";
 import {
   classifyNetworkFailure,
   createApiClient,
@@ -29,14 +29,14 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261212-aeris-room-files38a";
+} from "./js/core/api.js?release=20261212-aeris-launcher-plus-8";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261212-aeris-room-files38a";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261212-aeris-room-files38a";
+} from "./js/core/changelog.js?release=20261212-aeris-launcher-plus-8";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261212-aeris-launcher-plus-8";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -52,7 +52,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261212-aeris-room-files38a";
+} from "./js/core/session.js?release=20261212-aeris-launcher-plus-8";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -60,33 +60,33 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261212-aeris-room-files38a";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261212-aeris-room-files38a";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261212-aeris-room-files38a";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261212-aeris-room-files38a";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261212-aeris-room-files38a";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261212-aeris-room-files38a";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261212-aeris-room-files38a";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261212-aeris-room-files38a";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261212-aeris-room-files38a";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261212-aeris-room-files38a";
-import { createMasteryController } from "./js/language/mastery.js?release=20261212-aeris-room-files38a";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261212-aeris-room-files38a';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261212-aeris-room-files38a';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261212-aeris-room-files38a';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261212-aeris-room-files38a";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261212-aeris-room-files38a";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261212-aeris-room-files38a";
+} from "./js/core/storage.js?release=20261212-aeris-launcher-plus-8";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-launcher-plus-8";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261212-aeris-launcher-plus-8";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261212-aeris-launcher-plus-8";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261212-aeris-launcher-plus-8";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261212-aeris-launcher-plus-8";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261212-aeris-launcher-plus-8";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261212-aeris-launcher-plus-8";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261212-aeris-launcher-plus-8";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261212-aeris-launcher-plus-8";
+import { createMasteryController } from "./js/language/mastery.js?release=20261212-aeris-launcher-plus-8";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261212-aeris-launcher-plus-8';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261212-aeris-launcher-plus-8';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261212-aeris-launcher-plus-8';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261212-aeris-launcher-plus-8";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261212-aeris-launcher-plus-8";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261212-aeris-launcher-plus-8";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261212-aeris-room-files38a";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261212-aeris-room-files38a";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261212-aeris-room-files38a";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261212-aeris-room-files38a";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261212-aeris-room-files38a";
-import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-room-files38a";
-import { readHomeRecord } from "./js/core/home-preferences.js?release=20261212-aeris-room-files38a";
+} from "./js/language/speech-rate.js?release=20261212-aeris-launcher-plus-8";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261212-aeris-launcher-plus-8";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261212-aeris-launcher-plus-8";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261212-aeris-launcher-plus-8";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261212-aeris-launcher-plus-8";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-launcher-plus-8";
+import { readHomeRecord } from "./js/core/home-preferences.js?release=20261212-aeris-launcher-plus-8";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -94,14 +94,14 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261212-aeris-room-files38a";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261212-aeris-room-files38a";
-import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261212-aeris-room-files38a";
-import { createPlannerView } from "./js/language/study-planner-view.js?release=20261212-aeris-room-files38a";
+} from "./js/core/perf.js?release=20261212-aeris-launcher-plus-8";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261212-aeris-launcher-plus-8";
+import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261212-aeris-launcher-plus-8";
+import { createPlannerView } from "./js/language/study-planner-view.js?release=20261212-aeris-launcher-plus-8";
 import {
   formatDuration,
   sanitizeStudyRecords,
-} from "./js/language/history.js?release=20261212-aeris-room-files38a";
+} from "./js/language/history.js?release=20261212-aeris-launcher-plus-8";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -138,16 +138,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261212-aeris-room-files38a";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261212-aeris-room-files38a";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261212-aeris-room-files38a";
+} from "./js/language/quiz.js?release=20261212-aeris-launcher-plus-8";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261212-aeris-launcher-plus-8";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261212-aeris-launcher-plus-8";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261212-aeris-room-files38a";
+} from "./js/language/wrong-book.js?release=20261212-aeris-launcher-plus-8";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -156,7 +156,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261212-aeris-room-files38a";
+} from "./js/membership/account.js?release=20261212-aeris-launcher-plus-8";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -164,22 +164,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261212-aeris-room-files38a";
+} from "./js/membership/plans.js?release=20261212-aeris-launcher-plus-8";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261212-aeris-room-files38a";
+} from "./js/membership/recharge.js?release=20261212-aeris-launcher-plus-8";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261212-aeris-room-files38a";
+} from "./js/admin/formatters.js?release=20261212-aeris-launcher-plus-8";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261212-aeris-room-files38a", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261212-aeris-launcher-plus-8", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -200,7 +200,16 @@ const TRIAL_MAX_QUESTIONS = 10;
 const TRIAL_MAX_TEXT_CHARS = 200000;
 const TRIAL_MAX_IMAGE_BYTES = 12 * 1024 * 1024;
 const TRIAL_MAX_IMAGE_PIXELS = 20 * 1000 * 1000;
-const TRIAL_TOOL_IDS = new Set(["quiz", "text", "json", "image-compress", "image-format"]);
+// Only these catalog tools have local, public equivalents. All other catalog
+// entries still require an authenticated tools/access decision.
+const TRIAL_BY_TOOL = new Map([
+  ["text-stats", "text"],
+  ["json-format", "json"],
+  ["json-validate", "json"],
+  ["image-compress", "image-compress"],
+  ["image-format", "image-format"],
+]);
+const TRIAL_TOOL_IDS = new Set(["quiz", ...TRIAL_BY_TOOL.values()]);
 const CHANGELOG_SEEN_KEY = "wyjChangelogSeenVersion:v1";
 const FEEDBACK_TYPE_LABELS = Object.freeze({
   feature_suggestion: "功能建议",
@@ -1736,6 +1745,14 @@ async function renderOfflineRecoveryUI() {
     }
   }
 
+  if (trialViewport && !backendRecoveryTimer && !backendRefreshPromise) {
+    // The status pill can wrap the header. Let its ResizeObserver and the
+    // browser's scroll anchoring settle before measuring the result again.
+    const view = trialViewport;
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+      if (trialViewport === view) restoreTrialViewport();
+    }));
+  }
   const accBadge = $("accountOfflineQueueBadge");
   const accSummary = $("accountOfflineQueueSummary");
   const accRetryBtn = $("accountRetryOfflineQueueBtn");
@@ -1862,7 +1879,7 @@ async function flushPendingRooms() {
   try {
     const keys = await pendingRoomKeys(account);
     if (!keys.length || !current()) return;
-    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261212-aeris-room-files38a");
+    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261212-aeris-launcher-plus-8");
     const retry = await resumeRoomQueue(keys, session ? accountApi : publicApi, current);
     if (retry && current()) roomRetryTimer = window.setTimeout(flushPendingRooms, 60000);
   } catch {
@@ -2528,6 +2545,10 @@ function changelogSectionMarkup(label, items) {
 
 let changelogError = "";
 
+function changelogHeadline(title) {
+  return title.replace(/\bTask\s*\d+[a-z]?\s*/gi, "").replace(/\s*—\s*—\s*/g, " — ").trim() || title;
+}
+
 function renderChangelog() {
   const list = $("changelogList");
   const entries = changelogEntries();
@@ -2535,14 +2556,18 @@ function renderChangelog() {
   const error = changelogError;
   list.setAttribute("aria-busy", "false");
   list.innerHTML = entries.map((entry) => `<article id="${escapeHtml(changelogArticleId(entry.build))}">
-    <header class="changelog-entry-header"><time datetime="${escapeHtml(entry.date)}">${escapeHtml(String(entry.date || "").replaceAll("-", "/"))}</time><a href="#${encodeURIComponent(changelogArticleId(entry.build))}" data-changelog-select="${escapeHtml(entry.build)}">v${escapeHtml(entry.version)}</a></header>
-    <div class="changelog-entry-content"><h2>${escapeHtml(entry.title)}</h2><div class="changelog-sections">
+    <header class="changelog-entry-header"><time datetime="${escapeHtml(entry.date)}">${escapeHtml(String(entry.date || "").replaceAll("-", "/"))}</time><a href="#${encodeURIComponent(changelogArticleId(entry.build))}" data-changelog-select="${escapeHtml(entry.build)}">v${escapeHtml(entry.version)}</a>
+      <button type="button" class="button-ghost" data-copy-version="${escapeHtml(entry.version)}">复制版本号</button></header>
+    <div class="changelog-entry-content"><h2>${escapeHtml(changelogHeadline(entry.title))}</h2><div class="changelog-sections">
       ${changelogSectionMarkup("新功能", entry.features)}
       ${changelogSectionMarkup("优化", entry.improvements)}
       ${changelogSectionMarkup("修复", entry.fixes)}
       ${changelogSectionMarkup("安全更新", entry.security)}
     </div></div>
   </article>`).join("") || `<p class="dashboard-empty">${escapeHtml(error ? `更新日志读取失败：${error}` : "暂无更新记录。")}</p>`;
+  list.querySelectorAll("[data-copy-version]").forEach((button) => button.addEventListener("click", async () => {
+    button.textContent = await writeClipboardText(button.dataset.copyVersion) ? "已复制" : "复制失败，请手动选择";
+  }));
   list.querySelectorAll("[data-changelog-select]").forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
     if (!changelogSelection.choose(link.dataset.changelogSelect, changelogEntries())) return;
@@ -2565,7 +2590,7 @@ function maybeShowVersionNotice() {
   const notice = $("versionNotice");
   if (!latest || !notice || localStorage.getItem(CHANGELOG_SEEN_KEY) === latest.build) return;
   $("versionNoticeTitle").textContent = `已更新至 v${latest.version}`;
-  $("versionNoticeMessage").textContent = latest.title;
+  $("versionNoticeMessage").textContent = changelogHeadline(latest.title).replace(/^Aeris V[\d.]+ — /i, "");
   notice.classList.remove("hidden");
   syncSystemNoticeLayout(document);
 }
@@ -3120,6 +3145,14 @@ function focusWorkspaceFallback() {
   if (!target) return;
   if (!target.matches("button, a, input, select, textarea, [tabindex]")) target.setAttribute("tabindex", "-1");
   target.focus({ preventScroll: true });
+}
+
+function focusRouteHeading() {
+  const heading = [...$("v3MainCanvas").querySelectorAll("h1, h2")]
+    .find(el => el.getClientRects().length && !el.closest('[inert], [aria-hidden="true"]'));
+  if (!heading) return;
+  heading.setAttribute("tabindex", "-1");
+  heading.focus({ preventScroll: true });
 }
 
 function openModal(id) {
@@ -6937,42 +6970,79 @@ function updateTrialTextStats() {
   $("trialTextReading").textContent = `${words ? Math.max(1, Math.ceil(words / 220)) : 0} 分钟`;
 }
 
-function parseTrialJson() {
-  const input = $("trialJsonInput").value.trim();
-  if (!input) throw new Error("请先输入 JSON 内容");
-  if (input.length > TRIAL_MAX_TEXT_CHARS) throw new Error("JSON 内容超过 200,000 个字符");
-  return JSON.parse(input);
-}
-
-function formatTrialJson() {
-  try {
-    const parsed = parseTrialJson();
-    $("trialJsonOutput").textContent = JSON.stringify(parsed, null, 2);
-    $("trialJsonOutput").classList.remove("hidden");
-    setTrialMessage("trialJsonMessage", "JSON 合法，已在本机完成格式化。", "success");
-  } catch (error) {
-    $("trialJsonOutput").classList.add("hidden");
-    setTrialMessage("trialJsonMessage", `JSON 无效：${error.message}`, "error");
-  }
-}
-
-function validateTrialJson() {
-  try {
-    parseTrialJson();
-    $("trialJsonOutput").classList.add("hidden");
-    setTrialMessage("trialJsonMessage", "JSON 格式合法。", "success");
-  } catch (error) {
-    $("trialJsonOutput").classList.add("hidden");
-    setTrialMessage("trialJsonMessage", `JSON 无效：${error.message}`, "error");
-  }
-}
-
-function clearTrialJson() {
-  $("trialJsonInput").value = "";
+function resetTrialJsonResult() {
   $("trialJsonOutput").textContent = "";
   $("trialJsonOutput").classList.add("hidden");
+  $("trialJsonCopy").hidden = true;
+  $("trialJsonInput").removeAttribute("aria-invalid");
   setTrialMessage("trialJsonMessage");
-  $("trialJsonInput").focus({ preventScroll: true });
+}
+
+function processTrialJson(format) {
+  const raw = $("trialJsonInput").value;
+  resetTrialJsonResult();
+  try {
+    if (!raw.trim()) throw new Error("请先输入 JSON 内容");
+    if (raw.trim().length > TRIAL_MAX_TEXT_CHARS) throw new Error("JSON 内容超过 200,000 个字符");
+    const parsed = JSON.parse(raw);
+    if (format) {
+      showJsonResult($("trialJsonOutput"), JSON.stringify(parsed, null, 2));
+      $("trialJsonOutput").classList.remove("hidden");
+      $("trialJsonCopy").hidden = false;
+    }
+    setTrialMessage("trialJsonMessage", format ? "JSON 合法，已在本机完成格式化。" : "JSON 格式合法。", "success");
+  } catch (error) {
+    $("trialJsonInput").setAttribute("aria-invalid", "true");
+    setTrialMessage("trialJsonMessage", "JSON 无效：" + jsonDiagnostic(raw, error), "error");
+  }
+}
+
+function bindTrialJson() {
+  const input = $("trialJsonInput");
+  const undo = $("trialJsonUndo");
+  let saved;
+  let expiry;
+  function forget() {
+    clearTimeout(expiry);
+    saved = undefined;
+    undo.hidden = true;
+  }
+  input.addEventListener("paste", event => {
+    const pasted = event.clipboardData?.getData("text/plain");
+    if (pasted && input.value.length - (input.selectionEnd - input.selectionStart) + pasted.length > TRIAL_MAX_TEXT_CHARS) {
+      event.preventDefault();
+      setTrialMessage("trialJsonMessage", "超过 200,000 个字符，未粘贴。请缩短后再试。", "error");
+    }
+  });
+  input.addEventListener("input", () => { forget(); resetTrialJsonResult(); });
+  $("trialJsonFormatBtn").addEventListener("click", () => processTrialJson(true));
+  $("trialJsonValidateBtn").addEventListener("click", () => processTrialJson(false));
+  $("trialJsonClearBtn").addEventListener("click", () => {
+    if (!input.value) return;
+    saved = { text: input.value, owner: state.account?.id, start: input.selectionStart, end: input.selectionEnd };
+    input.value = "";
+    resetTrialJsonResult();
+    undo.hidden = false;
+    expiry = setTimeout(forget, 10000);
+    setTrialMessage("trialJsonMessage", "已清空，10 秒内可撤销。");
+    input.focus({ preventScroll: true });
+  });
+  undo.addEventListener("click", () => {
+    if (!saved || saved.owner !== state.account?.id || input.value) return forget();
+    input.value = saved.text;
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(saved.start, saved.end);
+    forget();
+    setTrialMessage("trialJsonMessage", "已恢复输入。", "success");
+  });
+  $("trialJsonCopy").addEventListener("click", async () => {
+    const result = $("trialJsonOutput").textContent;
+    if (!result) return;
+    const copied = await writeClipboardText(result);
+    if (result === $("trialJsonOutput").textContent) {
+      setTrialMessage("trialJsonMessage", copied ? "已复制结果。" : "复制失败，请手动选择结果。", copied ? "success" : "error");
+    }
+  });
 }
 
 async function decodeTrialImage(file) {
@@ -7312,6 +7382,36 @@ function showTrial(pushHistory = true, tool = "") {
   if (pushHistory) pushRoute("/trial");
   renderAccountUi();
   applyPublicRouteScroll(pushHistory);
+}
+
+// A pending UI policy hides the frame, which can collapse the scroll range and
+// blur the control. Keep only live DOM references and geometry for this event.
+let trialViewport = null;
+function captureTrialViewport() {
+  trialViewport = null;
+  if (currentRoutePath() !== "/trial" || !canPresentWorkspace(presentationState())) return;
+  const page = $("trialPage");
+  if (!page.getClientRects().length || page.closest("[inert]")) return;
+  const focus = page.contains(document.activeElement) ? document.activeElement : null;
+  const result = page.querySelector("[data-trial-panel]:not(.hidden) :is(.trial-json-output, .trial-image-result, .trial-stat-grid, .trial-summary):not(.hidden)");
+  const visible = element => {
+    const bounds = element?.getBoundingClientRect();
+    return bounds && bounds.bottom > 0 && bounds.top < window.innerHeight;
+  };
+  const anchor = visible(result) ? result : visible(focus) ? focus : page;
+  trialViewport = { generation: routeGeneration, tool: trialState.tool, owner: state.session,
+    accountId: state.account?.id, focus, anchor, top: anchor.getBoundingClientRect().top };
+}
+
+function restoreTrialViewport() {
+  const view = trialViewport;
+  if (!view || !canPresentWorkspace(presentationState())) return;
+  trialViewport = null;
+  if (view.owner !== state.session || view.accountId !== state.account?.id || view.tool !== trialState.tool
+      || view.generation !== routeGeneration || currentRoutePath() !== "/trial"
+      || !view.anchor.getClientRects().length || view.anchor.closest("[inert]")) return;
+  if (view.focus && document.activeElement === document.body) view.focus.focus({ preventScroll: true });
+  window.scrollBy({ top: view.anchor.getBoundingClientRect().top - view.top, behavior: "instant" });
 }
 
 function presentationState() {
@@ -8698,7 +8798,7 @@ async function apiGet(path,options={}) {
   try{return await accountApiGet(path,options);}catch(error){if(error.code!=='policy_consent_required')throw error;await task27Ui.reaccept();return accountApiGet(path,options);}
 }
 
-const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261212-aeris-room-files38a", import.meta.url));
+const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261212-aeris-launcher-plus-8", import.meta.url));
 if (/^#pk=[A-F0-9]{16}$/.test(location.hash)) {
   sessionStorage.setItem('pkInvite', location.hash.slice(4));
   history.replaceState(history.state, '', location.pathname);
@@ -8714,15 +8814,15 @@ async function openPk() {
 document.getElementById('openPk')?.addEventListener('click', openPk);
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261212-aeris-room-files38a", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261212-aeris-room-files38a", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261212-aeris-launcher-plus-8", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261212-aeris-launcher-plus-8", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261212-aeris-room-files38a", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261212-aeris-room-files38a", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261212-aeris-room-files38a", import.meta.url));
-const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261212-aeris-room-files38a", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261212-aeris-launcher-plus-8", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261212-aeris-launcher-plus-8", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261212-aeris-launcher-plus-8", import.meta.url));
+const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261212-aeris-launcher-plus-8", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -8837,10 +8937,18 @@ function applyInterfacePolicy() {
     $('retryInterfacePolicyBtn').classList.toggle('hidden', decision.status !== 'error');
   }
   for (const check of [...presentationListeners]) check();
+  if (trialViewport && decision.status !== "pending") scheduleOfflineRecoveryRender();
   const loginBtn = $("publicLoginBtn");
   if (loginBtn) {
     loginBtn.textContent = enabled ? (hasAuthenticatedAccount ? "账户设置" : "登录工作台") : "账户";
   }
+}
+// Register before either policy controller can hide the frame. A user gesture
+// during recovery always wins over restoring the previous viewport.
+window.addEventListener("offline", captureTrialViewport);
+window.addEventListener("online", captureTrialViewport);
+for (const type of ["pointerdown", "wheel", "keydown", "touchstart"]) {
+  window.addEventListener(type, () => { trialViewport = null; }, { capture: true, passive: true });
 }
 featureController = createFeatureController({ api, apiGet,
   getAccount: () => state.session && !sessionRestorePending ? state.account : null,
@@ -11095,7 +11203,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261212-aeris-room-files38a" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261212-aeris-launcher-plus-8" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -11620,6 +11728,8 @@ async function boot() {
   updateNavHeight();
   const siteNavigationDestinations = new Set(["home", "changelog", "download", "status", "language", "trial", "tools", "finance", "transfer", "clipboard"]);
   document.querySelectorAll("[data-site-nav]:not([data-v3-nav])").forEach((link) => link.addEventListener("click", async (event) => {
+    // Let the browser handle modified links, including open in a new tab.
+    if (link.matches("a[href]") && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
     const destination = link.dataset.siteNav;
     if (!siteNavigationDestinations.has(destination)) return;
     event.preventDefault();
@@ -11647,6 +11757,7 @@ async function boot() {
     link.addEventListener("focus", () => prefetchNavTarget(target), { passive: true });
     link.addEventListener("click", async (event) => {
       event.preventDefault();
+      const fromDrawer = $("v3Sidebar").classList.contains("mobile-drawer-open");
       // Strategy C: explicit sidebar click opens destination in its default initial state.
       if (target === "tools" && $("toolSearchInput")) {
         $("toolSearchInput").value = "";
@@ -11680,10 +11791,12 @@ async function boot() {
           await showAdminPanel(true);
         }
       });
+      if (fromDrawer && (document.activeElement === document.body || document.activeElement === link)) {
+        focusRouteHeading();
+      }
     });
   });
   if (window.matchMedia?.("(pointer: coarse)")?.matches || window.innerWidth <= 980) {
-    $("v3CmdTrigger")?.setAttribute("aria-label", "打开全局命令面板");
     $("v3CmdTrigger")?.setAttribute("data-v3-tooltip", "搜索工具与命令");
     if ($("commandPaletteHint")) {
       $("commandPaletteHint").textContent = "输入中英文关键词筛选工具、模块与操作";
@@ -11799,7 +11912,7 @@ async function boot() {
     return results;
   }
   const importUnifiedSearch = createRetryableImport(
-    new URL("./js/core/unified-search.js?release=20261212-aeris-room-files38a", import.meta.url),
+    new URL("./js/core/unified-search.js?release=20261212-aeris-launcher-plus-8", import.meta.url),
   );
   async function ensureUnifiedSearchController() {
     if (unifiedSearchController) return unifiedSearchController;
@@ -11817,6 +11930,7 @@ async function boot() {
             apiGet: (url, opts) => accountApiGet(url, opts || {}),
             getToolsCatalog: () => ({
               tools: TOOLS,
+              hasTrial: id => TRIAL_BY_TOOL.has(id),
               categories: CATEGORY_DEFINITIONS,
               searchTools,
               aliases: TOOL_ENGLISH_ALIASES,
@@ -11849,8 +11963,21 @@ async function boot() {
               const target = item?.target || {};
               const authed = Boolean(state.session && state.account);
               if (item.domain === "tool") {
-                if (authed) void showTools(`/tools/${target.toolId}`, true);
-                else showTrial(true, target.category === "image" ? "image-compress" : "text");
+                const trial = TRIAL_BY_TOOL.get(target.toolId);
+                if (authed) {
+                  const path = `/tools/${target.toolId}`;
+                  await showTools(path, true);
+                  if (currentRoutePath() !== path) return;
+                  const input = $("toolWorkbenchBody").querySelector(".tool-pane-input textarea:not(:disabled)");
+                  if (input) input.focus();
+                  else focusRouteHeading();
+                } else if (trial) {
+                  showTrial(true, trial);
+                  $("trialPage").querySelector("[data-trial-panel]:not(.hidden) :is(textarea, input)")?.focus();
+                } else {
+                  showAuth(`「${item.title}」暂无本机试用，完整工具需工具箱会员。请登录后查看权益。`, { path: "/login" });
+                  $("usernameInput").focus();
+                }
                 return;
               }
               if (item.domain === "finance") {
@@ -11986,9 +12113,7 @@ async function boot() {
   $("trialQuizNextBtn")?.addEventListener("click", nextTrialQuestion);
   $("trialQuizRestartBtn")?.addEventListener("click", resetTrialQuiz);
   $("trialTextInput")?.addEventListener("input", updateTrialTextStats);
-  $("trialJsonFormatBtn")?.addEventListener("click", formatTrialJson);
-  $("trialJsonValidateBtn")?.addEventListener("click", validateTrialJson);
-  $("trialJsonClearBtn")?.addEventListener("click", clearTrialJson);
+  bindTrialJson();
   $("trialImageQuality")?.addEventListener("input", () => { $("trialImageQualityValue").textContent = `${$("trialImageQuality").value}%`; });
   $("trialImageInput")?.addEventListener("change", () => { releaseTrialImageOutput(); setTrialMessage("trialImageMessage"); });
   $("trialImageProcessBtn")?.addEventListener("click", processTrialImage);
@@ -12105,6 +12230,7 @@ async function boot() {
   }));
   let lastGChordAt = 0;
   document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented && (event.key === "Escape" || event.key === "Tab")) return;
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "k") {
       event.preventDefault();
       const cmdModal = $("commandPaletteModal");

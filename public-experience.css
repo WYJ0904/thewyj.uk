@@ -1596,18 +1596,27 @@ html[data-p07-ui="enabled"][data-large-text="true"] .home-layout-controls { flex
 /* One in-flow help landmark shared by public pages and every workspace. */
 /* Reveal with the page, so the splash cannot briefly place it at the top. */
 html:has(#entryScreen) .site-help-footer { display: none; }
+/* Mirror the browser's scrollbar gutter on the opposite edge, outside the app shell. */
 .site-help-footer {
-  width: 100%;
-  padding: 12px max(20px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  margin-inline-start: max(0px, var(--footer-viewport, 100vw) - 100%);
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 16px;
+  padding-block: 2px calc(max(16px, env(safe-area-inset-bottom)) + var(--ds-hud-save-offset, 0px));
+  padding-inline: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
   border-top: 1px solid var(--ds-border);
   background: var(--ds-surface);
   color: var(--ds-text-secondary);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   line-height: 1.65;
   text-align: center;
   overflow-wrap: anywhere;
 }
-.site-help-footer p { margin: 0; }
+.site-help-footer p, .site-help-footer .task27-footer-policies { margin: 0; }
 .site-help-footer a {
   display: inline-flex;
   align-items: center;

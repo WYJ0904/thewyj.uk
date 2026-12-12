@@ -76,7 +76,10 @@ export function syncSystemNoticeLayout(doc = globalThis.document) {
 function setupOverlayViewport() {
   // Keep every modal outside page stacking contexts and the inert main shell.
   document.querySelectorAll(".modal-layer").forEach((layer) => document.body.append(layer));
+  const footer = document.getElementById("siteHelpFooter");
   const update = () => {
+    // A stable scrollbar gutter can shrink 100vw. Keep the footer centered on the full window.
+    footer?.style.setProperty("--footer-viewport", `${window.innerWidth}px`);
     const viewport = window.visualViewport;
     const height = viewport?.height || window.innerHeight;
     const top = viewport?.offsetTop || 0;
@@ -352,11 +355,15 @@ function setupNavigation() {
     prevDesktopLayout = desktop;
     const effectiveCollapsed = desktop && desktopCollapsed;
     sidebar.dataset.collapsed = effectiveCollapsed ? "true" : "false";
+    sidebar.inert = !desktop && !drawerOpen;
     document.body.dataset.sidebarCollapsed = effectiveCollapsed ? "true" : "false";
     if (collapseBtn) {
-      collapseBtn.setAttribute("aria-expanded", String(!effectiveCollapsed));
-      collapseBtn.setAttribute("aria-label", effectiveCollapsed ? "展开侧边栏" : "折叠侧边栏");
-      collapseBtn.title = effectiveCollapsed ? "展开侧边栏" : "折叠侧边栏";
+      if (desktop) collapseBtn.setAttribute("aria-expanded", String(!effectiveCollapsed));
+      else collapseBtn.removeAttribute("aria-expanded");
+      const label = !desktop ? "关闭侧边栏" : effectiveCollapsed ? "展开侧边栏" : "折叠侧边栏";
+      collapseBtn.setAttribute("aria-label", label);
+      collapseBtn.title = label;
+      collapseBtn.dataset.v3Tooltip = label;
     }
     if (desktop && drawerOpen) {
       setDrawerOpen(false);
@@ -387,12 +394,32 @@ function setupNavigation() {
   });
 
   let drawerHideTimer = 0;
+  let drawerBackground = [];
   const setDrawerOpen = (open, { restoreFocus = false } = {}) => {
     const next = Boolean(open) && !isDesktopLayout();
+    if (next !== drawerOpen) {
+      // The frame contains both the drawer and the canvas. Never inert the
+      // frame itself, or release a lock already owned by another dialog.
+      if (next) {
+        drawerBackground = [...document.querySelectorAll(
+          "#skipToContent, #appShell > :not(#v3AppFrame), #v3MainCanvas, #siteHelpFooter, #siteMessageSaveStatus"
+        )].filter(el => !el.inert);
+        drawerBackground.forEach(el => { el.inert = true; });
+        sidebar.setAttribute("role", "dialog");
+        sidebar.setAttribute("aria-modal", "true");
+      } else {
+        drawerBackground.forEach(el => { el.inert = false; });
+        drawerBackground = [];
+        sidebar.removeAttribute("role");
+        sidebar.removeAttribute("aria-modal");
+      }
+    }
     drawerOpen = next;
+    sidebar.inert = !isDesktopLayout() && !next;
     window.clearTimeout(drawerHideTimer);
     sidebar.style.removeProperty("visibility");
     sidebar.style.removeProperty("transform");
+    sidebar.style.removeProperty("visibility");
     sidebar.style.removeProperty("transition");
     sidebar.classList.toggle("mobile-drawer-open", next);
     document.body.classList.toggle("v3-mobile-drawer-open", next);
@@ -420,7 +447,8 @@ function setupNavigation() {
       }
     }
     if (next && accountMenu?.open) closeAccountPopover({ immediate: true });
-    if (!next && restoreFocus) toggle?.focus();
+    if (next) collapseBtn?.focus({ preventScroll: true });
+    if (!next && restoreFocus) toggle?.focus({ preventScroll: true });
   };
 
   collapseBtn?.addEventListener("click", () => {
@@ -438,10 +466,13 @@ function setupNavigation() {
   backdrop?.addEventListener("click", () => setDrawerOpen(false, { restoreFocus: true }));
 
   sidebar.addEventListener("click", (event) => {
-    if (!isDesktopLayout() && event.target.closest("[data-v3-nav], [data-site-nav], #v3CmdTrigger")) {
+    if (drawerOpen && event.target.closest("[data-v3-nav], [data-site-nav]")) {
       setDrawerOpen(false);
     }
   });
+  sidebar.addEventListener("click", (event) => {
+    if (drawerOpen && event.target.closest("#v3CmdTrigger")) setDrawerOpen(false, { restoreFocus: true });
+  }, true);
 
   sidebar.addEventListener("pointerover", (event) => {
     const target = event.target.closest?.("[data-v3-tooltip]");
@@ -463,7 +494,7 @@ function setupNavigation() {
 
   document.addEventListener("pointerdown", (event) => {
     if (drawerOpen && !sidebar.contains(event.target) && !toggle?.contains(event.target)) {
-      setDrawerOpen(false);
+      setDrawerOpen(false, { restoreFocus: true });
     }
     if (accountMenu?.open && !accountMenu.contains(event.target)) {
       closeAccountPopover();
@@ -471,6 +502,17 @@ function setupNavigation() {
   });
 
   document.addEventListener("keydown", (event) => {
+    if (event.defaultPrevented || sidebar.closest("[inert]")) return;
+    if (drawerOpen && event.key === "Tab") {
+      event.preventDefault();
+      const targets = dialogFocusTargets(sidebar);
+      const index = targets.indexOf(document.activeElement);
+      const next = index < 0 ? 0 : (index + (event.shiftKey ? -1 : 1) + targets.length) % targets.length;
+      const target = targets[next];
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "nearest", behavior: "instant" });
+      return;
+    }
     if (event.key === "Escape") {
       hideTooltip();
       if (drawerOpen) {
