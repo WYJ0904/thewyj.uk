@@ -95,6 +95,7 @@ const conversation = `<dialog id="roomChat" aria-labelledby="roomName" class="ch
           <p id="roomCaptureStatus"></p>
           <small>保护无法阻止外部拍摄或收回对方已保存的内容。</small>
           <button class="button-secondary" id="roomSecureBtn" type="button"></button>
+          <small><a href="/vendor/openpgp-NOTICE.txt" target="_blank" rel="noopener noreferrer">OpenPGP.js 许可与源码</a></small>
         </div>
         <section id="roomPeople">
           <h3>成员</h3>

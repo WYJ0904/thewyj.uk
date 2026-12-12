@@ -16,7 +16,7 @@ Cloudflare API 只读查到 Pages 项目 thewyj-uk 的两个环境分别绑定 w
 | [libsodium](https://doc.libsodium.org/) 和 [浏览器实现](https://github.com/jedisct1/libsodium.js) | ISC 许可，提供 JS/WASM 及跨平台底层原语。需要另行定义签名、多接收方密钥分发和密文格式，故未采用。 |
 | [OpenPGP RFC 9580 §2](https://www.rfc-editor.org/rfc/rfc9580.html#section-2)、[OpenPGP.js v6.3.3](https://github.com/openpgpjs/openpgpjs/releases/tag/v6.3.3)、[安全审计记录](https://github.com/openpgpjs/openpgpjs/wiki/Cure53-security-audit)、[安全公告](https://github.com/openpgpjs/openpgpjs/security) | 直接复用多接收方加密包、签名和校验。每封消息独立产生会话密钥，每位在场设备各有一个公钥加密会话密钥包。消息开销随人数线性增加。这与短期文字房间、HTTP 异步投递和无独立常驻通信进程相容。 |
 
-唯一新增直接运行依赖为 npm openpgp 6.3.3，LGPL-3.0+。浏览器加载独立、可替换的原版 dist/openpgp.min.mjs，改文件名为 js/tools/openpgp-6.3.3.js，包内版权头与 [许可证](../../vendor/openpgp-LICENSE.txt) 保留。[同版本源代码和构建说明](https://github.com/openpgpjs/openpgpjs/tree/v6.3.3)可获得，锁文件固定完整性。用 qa/task38/crypto.mjs 比较实际分发字节和 npm 安装字节。npm audit --omit=dev 本次返回 0 项已知问题。历史审计没有覆盖本项目的成员授权与离线队列，当前集成未受独立密码学审计。
+唯一新增直接运行依赖为 npm openpgp 6.3.3，LGPL-3.0+。浏览器加载独立、可替换的原版 dist/openpgp.min.mjs，改文件名为 js/tools/openpgp-6.3.3.js，包内版权头保留。房间信息提供[许可与对应源码说明](../../vendor/openpgp-NOTICE.txt)，站点一并分发 [LGPL v3](../../vendor/openpgp-LICENSE.txt) 和 [GPL v3](../../vendor/openpgp-GPL.txt)。上游标签 v6.3.3 对应提交 `804cf464668fa088e20f7d3fe4501e39aa4cd4e1`，说明附源码归档、构建方法与应用源码入口。用 qa/task38/crypto.mjs 比较实际分发字节和 npm 安装字节。npm audit --omit=dev 本次返回 0 项已知问题。历史审计没有覆盖本项目的成员授权与离线队列，当前集成未受独立密码学审计。
 
 ## 哪些材料到达服务器
 

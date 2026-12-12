@@ -195,9 +195,9 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/tools/room-client.js?release=20261212-aeris-temp-chat38-rc1": "ca1a5269092c83ae633b9fa5bb6788738295e0eb68b8f39729c500a1fbbc8561",
   "/js/tools/room-crypto.js?release=20261212-aeris-temp-chat38-rc1": "9d826f3088b9afa71b66b61f75daf63acdcf6480f0e78916ea7dc3fe2c2cce14",
   "/js/tools/openpgp-6.3.3.js?release=20261212-aeris-temp-chat38-rc1": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7",
-  "/js/tools/room.js?release=20261212-aeris-temp-chat38-rc1": "82d0bcb74f178ea03a9504d06965ab0c83be62f74a3512a475a6e58b86fed651"
+  "/js/tools/room.js?release=20261212-aeris-temp-chat38-rc1": "69544ad41d4c16c0fe193a54b724565da4d9a506f6b392cdd25a65313244f169"
 });
-const PUBLICATION_HASH = "bf0b76c630278b28384a2d3c2b8e44cad45ab247c33ef7a55d9840c521a86431";
+const PUBLICATION_HASH = "a2799c1f374d19d2e42692ec624df74a5a91c2052b6efd29540fb4919222f6e0";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
