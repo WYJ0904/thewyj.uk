@@ -1191,8 +1191,7 @@ function clearClipboardCacheKeys(targetAccountId = "") {
 function clearSession() {
   window.dispatchEvent(new Event("aeris-room-logout"));
   forgetInvitation();
-  if (state.account?.id) void pruneRooms(accountStorageId()).catch(() =>
-    showToast({ tone: "error", message: "未能清除房间密钥，请清除本机网站数据" }, {}, document));
+  if (state.account?.id) void clearLocalRoomKeys();
   const prevAccountId = state.account?.id ? String(state.account.id).trim() : "";
   stopLearningDataSync();
   releasePaymentQr();
@@ -1223,6 +1222,14 @@ function clearSession() {
   resetLocalViewState();
   resetOfflineRecoveryRuntime();
   renderAccountUi();
+}
+
+async function clearLocalRoomKeys(ownedOnly = false) {
+  try {
+    await pruneRooms(accountStorageId(), ownedOnly);
+  } catch {
+    showToast({ tone: "error", message: "未能清除本机房间密钥，请清除本机网站数据" }, {}, document);
+  }
 }
 
 function adoptExternalAccountSession(nextSession) {
@@ -8293,7 +8300,7 @@ function handleNotificationActionRoute(route) {
 task27Ui=createSecurityCenter({api:accountApi,apiGet:accountApiGet,publicApi,getSession:()=>state.session,getAccount:()=>state.account,openModal,closeModal,
   onInvalidated:(message,{deferNative=false}={})=>{clearSession();if(!deferNative&&requestNativeLogout())return;showAuth(message,{path:'/login',replace:true});},
   onNativeLogout:()=>requestNativeLogout(),
-  onRoomsErased:ownedOnly=>pruneRooms(accountStorageId(),ownedOnly),
+  onRoomsErased:clearLocalRoomKeys,
   offlineOutbox,
   offlineDrafts: offlineDraftStore,
   getOfflineOwner:offlineRecoveryOwner,
