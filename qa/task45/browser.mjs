@@ -31,6 +31,16 @@ await withLocalApp(async ({after, db, password, errors}) => {
     await p.locator('#entryScreen').waitFor({state:'detached'});
     await p.screenshot({path:'.wrangler/task45/en.png'});
     assert.equal(await p.locator('html').getAttribute('lang'),'en');
+    for(const [code,label] of [['ja','パスワードを再設定'],['zh-CN','重置密码'],['en','Reset password']]){
+      await change(p,code);
+      await p.click('#forgotPasswordBtn');
+      const recovery=p.locator('#task27Recovery');
+      await recovery.waitFor();
+      assert.equal(await recovery.locator('[data-forgot-password]').innerText(),label);
+      assert(await recovery.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await recovery.locator('[data-task27-close]').first().click();
+      await recovery.waitFor({state:'hidden'});
+    }
     await p.fill('#usernameInput','draft');
     const measurements=[];
     for(const width of [320,360,390,412,768,1024,1440,1920,2560]) {
@@ -99,13 +109,28 @@ await withLocalApp(async ({after, db, password, errors}) => {
     await second.waitForSelector('#workspaceSyncStatus');
     await second.screenshot({path:'.wrangler/task45/account.png'});
     await second.goto(after+'/account');
+    const security=async (label,language)=>{
+      await second.click('#accountTabSecurity');
+      await second.locator('#accountSecurityInlineBody [data-inline-security-email]').waitFor();
+      assert.equal(await second.locator('[data-inline-security-email]').innerText(),label);
+      await second.screenshot({path:'.wrangler/task45/security-'+language+'.png'});
+    };
+    await security('Change email','en');
     await second.click('#accountTabPreferences');
+    await second.locator('[data-notif-pref]').first().waitFor();
+    const preferences=()=>second.locator('[data-notif-pref]').evaluateAll(inputs=>inputs.map(x=>[x.dataset.notifPref,x.checked]));
+    const before=await preferences();
+    assert.ok(before.length);
+    assert.match(await second.innerText('#accountNotificationPrefsBody'),/Essential account/);
     const update = second.waitForResponse(r=>r.url().endsWith('/api/account/display-language')&&r.request().method()==='POST');
     await second.selectOption('#accountLanguage select','ja');
     assert.equal((await update).status(),200);
     await second.waitForFunction(()=>document.documentElement.lang==='ja');
     assert.equal(new URL(second.url()).pathname,'/account');
     assert.equal(await second.getAttribute('#accountTabPreferences','aria-selected'),'true');
+    assert.deepEqual(await preferences(),before);
+    assert.match(await second.innerText('#accountNotificationPrefsBody'),/必須のアカウント/);
+    await security('メールアドレスを変更','ja');
     await second.goto(after+'/tools');
     await second.fill('#toolSearchInput','ファイル転送');
     await second.locator('[data-tool-card="file-transfer"]').waitFor();

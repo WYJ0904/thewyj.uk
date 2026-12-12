@@ -1,3 +1,302 @@
+import { translate } from '../core/locale.js?release=20261212-aeris-task45-local';
+export const securityCopy = {
+  'noRecord': ["尚无记录","No records yet","記録はありません"],
+  'off': ["未开启","Off","オフ"],
+  'email': ["邮箱验证码","Email code","メール認証コード"],
+  'totp': ["TOTP 验证器","Authenticator app (TOTP)","認証アプリ（TOTP）"],
+  'passwordChanged': ["登录密码已修改","Password changed","パスワードを変更しました"],
+  'passwordReset': ["管理员已重置密码","Password reset by an administrator","管理者がパスワードをリセットしました"],
+  'recovered': ["账户密码已恢复","Account password recovered","アカウントのパスワードを復旧しました"],
+  'emailChanged': ["绑定邮箱已变更","Linked email changed","登録メールアドレスを変更しました"],
+  'enabled': ["双重验证已开启","Two-factor authentication enabled","2要素認証を有効にしました"],
+  'disabled': ["双重验证已关闭","Two-factor authentication disabled","2要素認証を無効にしました"],
+  'methodChanged': ["双重验证方式已变更","Two-factor authentication method changed","2要素認証の方法を変更しました"],
+  'mfaRecovered': ["已通过独立程序恢复双重验证","Two-factor authentication restored through a separate recovery process","専用の復旧手続きで2要素認証を復元しました"],
+  'used': ["一次性恢复码已使用","Single-use recovery code used","使い捨てのリカバリーコードを使用しました"],
+  'regenerated': ["恢复码已重新生成","Recovery codes regenerated","リカバリーコードを再発行しました"],
+  'revoked': ["登录会话已撤销","Session revoked","セッションを取り消しました"],
+  'reuse': ["检测到刷新凭据重复使用","Refresh credential reuse detected","更新用の認証情報の再使用を検出しました"],
+  'draft': ["草稿","Draft","下書き"],
+  'sending': ["处理中，结果待核实","Processing · Unconfirmed","処理中・結果は未確認"],
+  'sent': ["已提交邮件服务","Submitted to email service","メールサービスに送信依頼済み"],
+  'partial': ["部分投递待处理","Some deliveries pending","一部の配信が保留中"],
+  'accepted': ["服务已接受","Accepted by service","サービスで受け付け済み"],
+  'queued': ["服务排队中","Queued by service","サービスで処理待ち"],
+  'delivered': ["收件服务器已接受","Accepted by recipient server","受信サーバーで受け付け済み"],
+  'failed': ["发送失败，可受控重试","Send failed · Restricted retry available","送信失敗・条件付きで再試行可能"],
+  'rejected': ["服务已拒绝","Rejected by service","サービスが拒否"],
+  'unknown': ["发送结果未知，需人工核实","Unknown result · Check manually","送信結果不明・手動確認が必要"],
+  'pending': ["待发送","Pending","送信待ち"],
+  'length': ["备份口令需在 10 到 256 个字符之间","Use 10–256 characters for the backup passphrase.","バックアップのパスフレーズは10～256文字で入力してください"],
+  'limit': ["备份体积超过 16 MiB 单包上限","Backup exceeds the 16 MiB limit per package.","バックアップが1ファイルあたりの上限16 MiBを超えています"],
+  'invalid': ["不是有效的 Aeris 加密备份容器","Invalid encrypted Aeris backup container.","Aerisの暗号化バックアップ形式が無効です"],
+  'version': ["不支持的加密容器版本：{version}","Unsupported encrypted container version: {version}","未対応の暗号化形式のバージョン：{version}"],
+  'passphrase': ["请输入至少 10 位解密口令","Enter a decryption passphrase of at least 10 characters.","復号用のパスフレーズを10文字以上で入力してください"],
+  'metadata': ["加密算法 metadata 无效","Invalid encryption metadata.","暗号化方式のメタデータが無効です"],
+  'kdf': ["KDF 迭代参数不在安全允许范围内","KDF iterations outside the permitted range.","鍵導出関数の反復回数が安全な範囲外です"],
+  'header': ["加密容器头部参数损坏","Encrypted container header is damaged.","暗号化ファイルのヘッダーが破損しています"],
+  'decrypt': ["本地解密验证失败：备份口令错误、密文或认证标签已损坏","Local decryption check failed. The passphrase is incorrect or the ciphertext or authentication tag is damaged.","端末で復号を確認できませんでした。パスフレーズが違うか、暗号文または認証タグが破損しています"],
+  'format': ["解密后的备份数据格式损坏","The decrypted backup format is damaged.","復号したバックアップの形式が破損しています"],
+  'digest': ["清单摘要与加密容器头签名不匹配","Manifest digest does not match the encrypted container header signature.","マニフェストのダイジェストが暗号化ファイルのヘッダー署名と一致しません"],
+  'owner': ["账户已切换，请重新打开账户安全中心","Account changed. Reopen account security.","アカウントが変わりました。アカウントのセキュリティを開き直してください"],
+  'cancelled': ["已取消当前验证步骤，未保存任何更改（当前登录状态保持不变）。","Verification cancelled. No changes were saved. You’re still signed in.","認証をキャンセルしました。変更は保存されず、ログイン状態も変わりません。"],
+  'failure': ["操作失败","Action failed","操作に失敗しました"],
+  'next': ["继续","Continue","続行"],
+  'verify': ["完成安全验证","Verify your identity","本人確認"],
+  'code': ["六位验证器验证码或一次性恢复码","Six-digit authenticator code or single-use recovery code","認証アプリの6桁のコードまたは使い捨てリカバリーコード"],
+  'mailCode': ["六位邮件验证码","Six-digit email code","メールに届いた6桁の認証コード"],
+  'check': ["验证码已交给邮件服务发送，请检查绑定邮箱。有效期约五分钟。","The code was submitted to the mail service. Check your linked inbox. It expires in about five minutes.","メールサービスに送信を依頼しました。登録済みの受信箱をご確認ください。有効期間は約5分です。"],
+  'codeHint': ["请输入验证器当前验证码；无法使用验证器时，可输入一个未使用的恢复码。","Enter the current authenticator code. If you cannot use the app, enter an unused recovery code.","認証アプリの現在のコードを入力してください。アプリを使えない場合は未使用のリカバリーコードを入力してください。"],
+  'stepUp': ["重新验证身份","Verify your identity again","本人確認をもう一度行う"],
+  'password': ["当前登录密码","Current password","現在のパスワード"],
+  'once': ["本次授权仅用于当前操作，约五分钟有效，只能使用一次。","This authorization is for this action only. It expires in about five minutes and can be used once.","この認証は今回の操作にのみ使用できます。有効期間は約5分で、1回限り有効です。"],
+  'restart': ["账户已切换，请重新开始","Account changed. Start again.","アカウントが変わりました。最初からやり直してください"],
+  'login': ["登录双重验证","Two-factor sign-in","ログイン時の2要素認証"],
+  'set': ["设置新的登录密码","Set a new password","新しいパスワードを設定"],
+  'newPassword': ["新密码（至少 8 位混合密码）","New password (at least 8 characters, mixed types)","新しいパスワード（複数の文字種を組み合わせて8文字以上）"],
+  'repeat': ["再次输入新密码","Confirm new password","新しいパスワードを再入力"],
+  'temporary': ["临时密码只能用于设置新密码。完成后请重新登录。","Use the temporary password only to set a new password. Sign in again afterwards.","仮パスワードは新しいパスワードの設定にのみ使用できます。完了後に再度ログインしてください。"],
+  'changed': ["密码已修改，请使用新密码重新登录","Password changed. Sign in again with your new password.","パスワードを変更しました。新しいパスワードで再度ログインしてください"],
+  'safe': ["妥善保存一次性恢复码","Keep your single-use recovery codes safe","使い捨てリカバリーコードの保管"],
+  'codesHint': ["恢复码只显示这一次。每个码只能使用一次；重新生成会撤销全部旧码。请保存到安全位置。","These codes are shown only once. Each can be used once. Regenerating them revokes all previous codes. Store them securely.","コードは今回のみ表示され、各コードは1回しか使えません。再発行すると以前のコードはすべて無効になります。安全な場所に保管してください。"],
+  'copy': ["复制恢复码","Copy recovery codes","リカバリーコードをコピー"],
+  'saved': ["我已安全保存恢复码","I’ve stored the recovery codes securely","リカバリーコードを安全に保管しました"],
+  'copied': ["已复制，请保存到安全位置。","Copied. Store them securely.","コピーしました。安全な場所に保管してください。"],
+  'manual': ["无法复制，请手动安全保存。","Could not copy. Save them securely by hand.","コピーできませんでした。手動で安全に保管してください。"],
+  'firstTest': ["步骤 1/3：请输入要绑定的邮箱。完成身份验证并输入 6 位邮箱验证码前，邮箱不会保存。（注意：当前测试环境启用了收件人白名单限制，仅授权测试邮箱可收信。）","Step 1 of 3. Enter an email address. It won’t be saved until you verify your identity and enter the six-digit email code. Only approved test addresses can receive mail in this environment.","ステップ1/3。登録するメールアドレスを入力してください。本人確認と6桁のメール認証コードの入力が完了するまでは保存されません。このテスト環境では許可されたアドレスにのみ送信できます。"],
+  'first': ["步骤 1/3：请输入要绑定的邮箱。完成身份验证并输入 6 位邮箱验证码前，邮箱不会保存。","Step 1 of 3. Enter an email address. It won’t be saved until you verify your identity and enter the six-digit email code.","ステップ1/3。登録するメールアドレスを入力してください。本人確認と6桁のメール認証コードの入力が完了するまでは保存されません。"],
+  'bind': ["绑定并验证邮箱","Link and verify email","メールアドレスを登録・確認"],
+  'address': ["新邮箱地址","New email address","新しいメールアドレス"],
+  'identity': ["下一步：验证身份","Next: verify identity","次へ（本人確認）"],
+  'sendingCode': ["步骤 2/3：已完成身份验证，正在向 {email} 请求发送 6 位验证码（当前尚未绑定邮箱），请稍候。","Step 2 of 3. Identity verified. Requesting a six-digit code for {email}. This address is not linked yet. Please wait.","ステップ2/3。本人確認が完了し、{email}宛てに6桁のコードの送信を依頼しています。メールアドレスはまだ未登録です。しばらくお待ちください。"],
+  'delivery': ["步骤 3/3：验证码已提交邮件服务（状态：{status}，尚未确认送达收件箱）。请输入发往 {email} 的 6 位数字验证码确认绑定；取消不会保存。","Step 3 of 3. Code submitted to the mail service ({status}). Inbox delivery is unconfirmed. Enter the six-digit code for {email} to link it. Cancelling saves nothing.","ステップ3/3。メールサービスに送信を依頼しました（{status}）。受信箱への到着は未確認です。{email}宛ての6桁のコードで登録を確定してください。キャンセルすると保存されません。"],
+  'confirmEmail': ["步骤 3/3：确认邮箱验证码","Step 3 of 3. Confirm email code","ステップ3/3。メール認証コードの確認"],
+  'bound': ["邮箱已验证并更新，旧会话已撤销，请重新登录","Email verified and updated. Previous sessions revoked. Sign in again.","メールアドレスを確認し更新しました。以前のセッションを取り消したため、再度ログインしてください"],
+  'require': ["无法切换为邮箱双重验证：请先点击“绑定并验证邮箱”。现有双重验证保持不变，请勿提前删除验证器。","Link and verify your email before switching to email authentication. Your current method is unchanged. Do not remove your authenticator yet.","先にメールアドレスを登録・確認してください。現在の2要素認証は変わりません。まだ認証アプリの登録を削除しないでください。"],
+  'sendEnable': ["步骤 2/3：已完成身份验证，正在向已验证邮箱 {email} 请求发送开启验证码（当前双重验证方式尚未变更），请稍候。","Step 2 of 3. Identity verified. Requesting an activation code for {email}. Your current method has not changed. Please wait.","ステップ2/3。本人確認が完了し、確認済みの{email}宛てに有効化コードの送信を依頼しています。現在の認証方法は変わっていません。しばらくお待ちください。"],
+  'badConfig': ["验证器配置无效，请重新开始","Invalid authenticator setup. Start again.","認証アプリの設定が無効です。最初からやり直してください"],
+  'setup': ["绑定 TOTP 验证器","Set up an authenticator app (TOTP)","認証アプリ（TOTP）を登録"],
+  'six': ["验证器当前六位验证码","Current six-digit authenticator code","認証アプリの現在の6桁のコード"],
+  'options': ["任选二维码、验证器链接或手动密钥添加账户。输入正确验证码后才会启用；取消不会改变现有登录保护。","Add your account by QR code, authenticator link or manual key. Enter a valid code to enable it. Cancelling keeps your current protection.","QRコード、認証アプリのリンク、手動設定キーのいずれかでアカウントを追加してください。正しいコードの入力後に有効になります。キャンセルしても現在の保護は変わりません。"],
+  'open': ["在验证器 App 中打开","Open in authenticator app","認証アプリで開く"],
+  'fallback': ["如未打开验证器或提示没有可处理的应用，请扫描二维码，或复制下面密钥手动添加。","If the app does not open or no compatible app is found, scan the QR code or copy the key below to set it up manually.","アプリが開かない場合や対応アプリがない場合は、QRコードをスキャンするか、以下のキーをコピーして手動で追加してください。"],
+  'issuer': ["账户标签：Aeris · ","Account label: Aeris · ","アカウント名：Aeris・"],
+  'parameters': ["参数：TOTP · SHA-1 · 6 位验证码 · 30 秒周期","TOTP · SHA-1 · 6 digits · 30-second period","TOTP・SHA-1・6桁・30秒間隔"],
+  'copySecret': ["复制设置密钥","Copy setup key","設定キーをコピー"],
+  'clock': ["若复制不可用，可选中密钥手动复制；添加后验证码仍不匹配时，请确认验证器时间自动同步并重新输入当前验证码。","If copying fails, select the key and copy manually. If codes still do not match, enable automatic time sync on the authenticator and enter the current code.","コピーできない場合はキーを選択して手動でコピーしてください。コードが一致しない場合は認証アプリの時刻の自動同期を確認し、現在のコードを入力し直してください。"],
+  'qr': ["Aeris 验证器绑定二维码","Aeris authenticator setup QR code","Aeris認証アプリ設定用QRコード"],
+  'qrError': ["二维码暂不可用，请使用验证器链接或手动密钥。","QR code unavailable. Use the app link or manual key.","QRコードを利用できません。リンクまたは手動設定キーを使用してください。"],
+  'requested': ["已请求系统打开验证器；如没有打开，请使用二维码或手动复制密钥。此步骤尚未启用双重验证。","Requested the authenticator app. If it doesn’t open, use the QR code or copy the key manually. Two-factor authentication is not enabled by this step.","認証アプリの起動を要求しました。開かない場合はQRコードか設定キーを使用してください。この段階ではまだ2要素認証は有効になりません。"],
+  'secretCopied': ["设置密钥已复制。请在验证器中手动添加 Aeris 账户，然后输入当前六位验证码。","Setup key copied. Add Aeris manually in your authenticator and enter the current six-digit code.","設定キーをコピーしました。認証アプリにAerisを手動で追加し、現在の6桁のコードを入力してください。"],
+  'selectKey': ["当前环境无法自动复制，请选中上方设置密钥手动复制。","Automatic copying is unavailable. Select the key above and copy manually.","自動コピーできません。上のキーを選択して手動でコピーしてください。"],
+  'switchCode': ["步骤 3/3：验证码已提交邮件服务（状态：{status}，尚未确认送达收件箱），请输入发往 {email} 的 6 位验证码确认切换；确认前原有双重验证不会改变。","Step 3 of 3. Code submitted to the mail service ({status}). Inbox delivery is unconfirmed. Enter the six-digit code for {email} to switch. Your current method remains in place until confirmed.","ステップ3/3。メールサービスに送信を依頼しました（{status}）。受信箱への到着は未確認です。{email}宛ての6桁のコードで変更を確定してください。確定までは現在の認証方法が維持されます。"],
+  'confirmEnable': ["步骤 3/3：确认开启邮箱双重验证","Step 3 of 3. Enable email two-factor authentication","ステップ3/3。メールでの2要素認証を有効化"],
+  'updated': ["双重验证已更新，请重新登录","Two-factor authentication updated. Sign in again.","2要素認証を更新しました。再度ログインしてください"],
+  'security': ["账户安全","Account security","アカウントのセキュリティ"],
+  'loading': ["正在读取安全状态…","Loading security status…","セキュリティ状態を読み込み中…"],
+  'secret': ["登录密码","Password","ログインパスワード"],
+  'advice': ["30 天提醒仅为个人安全建议，不强制修改。","The 30-day reminder is advice only. Password changes are optional.","30日ごとの通知は目安です。変更は必須ではありません。"],
+  'change': ["修改密码","Change password","パスワードを変更"],
+  'linked': ["绑定邮箱","Linked email","登録メールアドレス"],
+  'mfa': ["双重验证","Two-factor authentication","2要素認証"],
+  'method': ["当前方式：","Current method: ","現在の方法："],
+  'optional': ["普通用户自主开启，不影响会员权益。","Optional for regular users. Membership benefits are unaffected.","一般ユーザーは任意で設定できます。会員特典に影響はありません。"],
+  'codes': ["一次性恢复码","Single-use recovery codes","使い捨てリカバリーコード"],
+  'backup': ["数据导出与加密备份","Export and encrypted backup","データのエクスポートと暗号化バックアップ"],
+  'export': ["导出云端财务账目、审核候选与云端结构化通知（不含 Android 本地原始正文），支持加密恢复与只读预检。","Export cloud ledger entries, review candidates and structured cloud notifications. Original text on Android is excluded. Encrypted restore and read-only checks are available.","クラウドの家計簿、確認候補、構造化された通知をエクスポートします。Android端末内の原文は含みません。暗号化バックアップの復元と読み取り専用の事前確認に対応しています。"],
+  'backupCenter': ["打开数据备份中心","Open backups","バックアップを開く"],
+  'privacy': ["隐私与数据管理","Privacy and data controls","プライバシーとデータ管理"],
+  'privacyHelp': ["查看云端与设备端数据分类、撤回可选处理授权、发起不可逆安全删除并查看结果报告。","Review cloud and device data categories, withdraw optional processing consent, request permanent deletion and view reports.","クラウドと端末上のデータ分類の確認、任意の処理への同意の撤回、取り消せないデータ削除の申請、結果の確認ができます。"],
+  'privacyCenter': ["打开隐私控制中心","Open privacy controls","プライバシー設定を開く"],
+  'devices': ["登录设备与会话","Devices and sessions","ログイン中の端末とセッション"],
+  'models': ["Web 会话显示可确认的客户端类型，不推测具体设备型号。","Web sessions show the known client type. Device models are never inferred.","ウェブでは確認できたクライアントの種類を表示します。端末の機種は推測しません。"],
+  'others': ["退出其他设备","Sign out other devices","ほかの端末からログアウト"],
+  'all': ["退出全部设备","Sign out all devices","すべての端末からログアウト"],
+  'activity': ["最近安全活动","Recent security activity","最近のセキュリティ履歴"],
+  'last': ["最近修改：{time}","Last changed: {time}","最終変更：{time}"],
+  'unavailable': ["历史修改时间未知，从功能启用后开始计算提醒。","Last change unknown. Reminders start when this feature is enabled.","前回の変更時刻は不明です。機能の有効化後から日数を計算します。"],
+  'noEmail': ["尚未绑定已验证邮箱","No verified email linked","確認済みメールアドレスは未登録です"],
+  'test': ["测试环境仅允许向授权测试邮箱发送验证码。","In this environment only approved test addresses can receive codes.","テスト環境では許可されたアドレスにのみ認証コードを送信できます。"],
+  'changeEmail': ["更换邮箱","Change email","メールアドレスを変更"],
+  'need': ["需先完成“绑定并验证邮箱”，才能切换为邮箱双重验证。","Link and verify an email address before switching to email authentication.","メール認証に切り替える前に、メールアドレスを登録・確認してください。"],
+  'useEmail': ["使用邮箱","Use email","メールを使う"],
+  'useApp': ["使用验证器","Use authenticator app","認証アプリを使う"],
+  'notAvailable': ["新的验证方式设置尚未开放。","New authentication methods are not available yet.","新しい認証方法はまだ設定できません。"],
+  'disable': ["关闭双重验证","Turn off two-factor authentication","2要素認証をオフ"],
+  'remaining': ["剩余 {count} 个；已有恢复码无法再次查看。","Remaining: {count}. Existing codes cannot be viewed again.","残り{count}件。発行済みのコードは再表示できません。"],
+  'turnOn': ["开启 TOTP 后可获得恢复码。","Enable TOTP to get recovery codes.","TOTPを有効にするとリカバリーコードが発行されます。"],
+  'regenerate': ["重新生成恢复码","Regenerate recovery codes","リカバリーコードを再発行"],
+  'created': ["创建：","Created: ","作成："],
+  'seen': ["最近活动：","Last active: ","最終利用："],
+  'logout': ["退出此会话","Sign out this session","このセッションからログアウト"],
+  'browser': ["浏览器会话","Browser session","ブラウザセッション"],
+  'thisSession': [" · 当前会话"," · Current session","・現在のセッション"],
+  'noSessions': ["暂无有效会话。","No active sessions.","有効なセッションはありません。"],
+  'event': ["账户安全操作","Account security action","アカウントのセキュリティ操作"],
+  'noEvents': ["暂无记录","No records","記録はありません"],
+  'profile': ["账户资料","Profile","プロフィール"],
+  'rename': ["修改账号名","Change username","ユーザー名を変更"],
+  'newName': ["新账号名","New username","新しいユーザー名"],
+  'changedName': ["账号名已更新，下次登录请使用新账号名。","Username updated. Use it next time you sign in.","ユーザー名を変更しました。次回から新しいユーザー名でログインしてください。"],
+  'changePassword': ["修改登录密码","Change password","ログインパスワードを変更"],
+  'reauth': ["密码已修改，请重新登录","Password changed. Sign in again.","パスワードを変更しました。再度ログインしてください"],
+  'confirmDisable': ["确认关闭双重验证","Turn off two-factor authentication?","2要素認証をオフにしますか？"],
+  'agree': ["我确认关闭双重验证","I want to turn off two-factor authentication","2要素認証をオフにすることを確認しました"],
+  'continue': ["继续验证","Continue verification","認証を続ける"],
+  'disabledLogin': ["双重验证已关闭，请重新登录","Two-factor authentication turned off. Sign in again.","2要素認証をオフにしました。再度ログインしてください"],
+  'confirmLogout': ["确认退出登录会话","Confirm sign-out","ログアウトの確認"],
+  'logoutSelected': ["我确认退出所选设备","Sign me out on the selected devices","選択した端末からログアウトします"],
+  'signIn': ["会话已退出，请重新登录","Session ended. Sign in again.","セッションを終了しました。再度ログインしてください"],
+  'username': ["账号名","Username","ユーザー名"],
+  'passwordState': ["登录密码状态","Password status","パスワードの状態"],
+  'below': ["前往下方修改","Change below","下のフォームで変更"],
+  'verifyEmail': ["绑定邮箱与验证","Email and verification","メールアドレスの登録と確認"],
+  'twoFactor': ["双重验证（2FA）","Two-factor authentication (2FA)","2要素認証（2FA）"],
+  'active': ["登录设备与活跃会话","Signed-in devices and active sessions","ログイン中の端末と有効なセッション"],
+  'activeHint': ["仅显示可确认的客户端类型与活动时间，不推测未知设备型号。","Only confirmed client types and activity times are shown. Device models are never inferred.","確認できたクライアントの種類と利用時刻のみ表示します。端末の機種は推測しません。"],
+  'history': ["密码、邮箱、双重验证与会话撤销记录（仅展示本人账户）。","Password, email, two-factor and session revocation history for your account only.","自分のアカウントのパスワード、メール、2要素認証、セッションの取り消しの履歴のみ表示します。"],
+  'recovery': ["账户恢复入口","Account recovery","アカウントの復旧"],
+  'locked': ["当前不可自助修改","Self-service changes unavailable","現在ご自身での変更はできません"],
+  'strength': ["历史修改时间未知，建议定期检查强度（30 天提醒仅作参考）。","Last change unknown. Review password strength regularly. The 30-day reminder is optional guidance.","前回の変更時刻は不明です。定期的に強度を確認してください。30日ごとの通知は目安です。"],
+  'verified': ["（已验证）"," (verified)","（確認済み）"],
+  'restricted': [" · 当前环境仅允许授权测试收件邮箱"," · Approved test recipients only","・許可されたテストアドレスのみ"],
+  'emailFirst': [" · 开启邮箱验证需先绑定并验证邮箱"," · Link and verify an email address first","・先にメールアドレスの登録と確認が必要です"],
+  'setupApp': ["配置验证器","Set up authenticator app","認証アプリを設定"],
+  'emailVerify': ["使用邮箱验证","Verify by email","メールで認証"],
+  'notYet': ["暂未开放","Not available yet","現在利用できません"],
+  'unused': ["当前剩余 {count} 个未使用的恢复码；已有恢复码无法再次查看。","Unused recovery codes: {count}. Existing codes cannot be viewed again.","未使用のリカバリーコードは残り{count}件です。発行済みのコードは再表示できません。"],
+  'automatic': ["开启 TOTP 验证器后将自动生成一次性恢复码。","Enabling TOTP automatically generates single-use recovery codes.","TOTPを有効にすると使い捨てリカバリーコードが自動発行されます。"],
+  'newCodes': ["重新生成","Regenerate","再発行"],
+  'required': ["需先开启 TOTP","Enable TOTP first","先にTOTPを有効にしてください"],
+  'signedIn': ["登录：","Signed in: ","ログイン："],
+  'current': ["当前会话","Current session","現在のセッション"],
+  'android': ["Android 客户端","Android app","Androidアプリ"],
+  'web': ["Web 浏览器","Web browser","ウェブブラウザ"],
+  'noActive': ["暂无有效登录会话。","No active sign-in sessions.","有効なログインセッションはありません。"],
+  'empty': ["暂无安全事件记录","No security events","セキュリティ履歴はありません"],
+  'cancel': ["已取消验证，安全设置未改变。","Verification cancelled. Your security settings are unchanged.","認証をキャンセルしました。セキュリティ設定は変更されていません。"],
+  'signedOut': ["未登录","Signed out","未ログイン"],
+  'read': ["读取中…","Loading…","読み込み中…"],
+  'reading': ["正在读取账户安全状态…","Loading account security…","アカウントのセキュリティ状態を読み込み中…"],
+  'basic': ["基础模式","Basic mode","基本モード"],
+  'basicHint': ["当前运行环境仅启用基础密码管理，可使用下方表单修改密码。","Only basic password management is available here. Change your password using the form below.","この環境では基本的なパスワード管理のみ利用できます。下のフォームでパスワードを変更できます。"],
+  'readError': ["读取失败","Could not load","読み込みに失敗しました"],
+  'reload': ["重新加载安全状态","Reload security status","セキュリティ状態を再読み込み"],
+  'failedOverview': ["无法读取账户安全概览，请稍后重试。","Cannot load account security. Try again later.","アカウントのセキュリティ情報を読み込めません。しばらくしてからお試しください。"],
+  'policy': ["无法读取当前政策版本，请稍后重试","Cannot load current policies. Try again later.","現行のポリシーを読み込めません。しばらくしてからお試しください"],
+  'consent': ["请主动勾选同意使用条款","Select the checkbox to agree to the terms.","利用規約への同意にチェックを入れてください"],
+  'update': ["确认更新后的政策","Review updated policies","更新されたポリシーを確認"],
+  'ack': ["我已阅读并同意当前使用条款，并已获提供隐私政策及安全与隐私说明。","I have read and agree to the current terms of use and have been provided with the privacy policy and security and privacy information.","現行の利用規約を読み、同意します。プライバシーポリシーとセキュリティおよびプライバシーに関する説明の提供を受けました。"],
+  'forgot': ["找回密码与账户恢复","Password and account recovery","パスワードとアカウントの復旧"],
+  'forgotHelp': ["普通密码重置保留已有双重验证。若同时丢失所有恢复方式，请联系 support@thewyj.uk。","A normal password reset keeps two-factor authentication enabled. If you have lost all recovery methods, contact support@thewyj.uk.","通常のパスワード再設定では既存の2要素認証が維持されます。すべての復旧手段を失った場合は support@thewyj.uk までご連絡ください。"],
+  'reset': ["重置密码","Reset password","パスワードを再設定"],
+  'lost': ["丢失验证器：独立恢复","Lost authenticator? Recover separately","認証アプリを紛失した場合の復旧"],
+  'request': ["申请重置密码","Request password reset","パスワード再設定を申請"],
+  'verifiedAddress': ["绑定的已验证邮箱","Linked verified email","登録済みの確認済みメールアドレス"],
+  'choose': ["恢复方式","Recovery method","復旧方法"],
+  'byEmail': ["已验证邮箱","Verified email","確認済みのメールアドレス"],
+  'privacyHint': ["选择“已验证邮箱”时必须填写与该用户名绑定的邮箱；仅当信息完全匹配且满足发送条件时才会尝试发信，响应不泄露账户状态。","For email recovery, enter the address linked to this username. We only attempt delivery if all details match and sending is allowed. The response does not reveal account status.","メールで復旧する場合はこのユーザー名に登録したアドレスを入力してください。情報が完全に一致し、送信条件を満たす場合のみ送信を試みます。応答にアカウントの状態は含まれません。"],
+  'resetVerify': ["验证并设置新密码","Verify and set a new password","認証して新しいパスワードを設定"],
+  'digits': ["六位 TOTP 验证码","Six-digit TOTP code","6桁のTOTPコード"],
+  'new': ["新密码","New password","新しいパスワード"],
+  'resetDone': ["密码已重置，原双重验证保留。请关闭此窗口并重新登录。","Password reset. Your two-factor settings remain in place. Close this window and sign in again.","パスワードを再設定しました。2要素認証は維持されています。このウィンドウを閉じて再度ログインしてください。"],
+  'separate': ["独立恢复双重验证","Recover two-factor authentication separately","2要素認証の専用復旧手続き"],
+  'currentPassword': ["当前密码","Current password","現在のパスワード"],
+  'separateHint': ["此流程需要当前密码及一个未使用的恢复码，成功后关闭原验证器并撤销全部旧会话。","Enter your current password and one unused recovery code. Success disables the previous authenticator and revokes all previous sessions.","現在のパスワードと未使用のリカバリーコードが1件必要です。成功すると以前の認証アプリが無効になり、以前のセッションがすべて取り消されます。"],
+  'verifyCode': ["验证一次性恢复码","Verify single-use recovery code","使い捨てリカバリーコードを確認"],
+  'recoveryCode': ["恢复码","Recovery code","リカバリーコード"],
+  'restored': ["双重验证已通过独立程序恢复。请重新登录并重新配置。","Two-factor authentication recovered through the separate recovery process. Sign in and set it up again.","専用の手続きで2要素認証を復旧しました。再度ログインして設定し直してください。"],
+  'categories': ["全部类别","All categories","すべてのカテゴリ"],
+  'membership': ["会员权益","Membership benefits","会員特典"],
+  'sync': ["同步恢复","Sync and recovery","同期と復旧"],
+  'backups': ["备份隐私","Backups and privacy","バックアップとプライバシー"],
+  'system': ["系统公告","Announcements","システムのお知らせ"],
+  'admin': ["运营告警","Operational alerts","運用アラート"],
+  'today': ["今天","Today","今日"],
+  'yesterday': ["昨天","Yesterday","昨日"],
+  'earlier': ["更早","Earlier","それ以前"],
+  'expired': ["该通知操作已过期","This notification action has expired.","この通知の操作は期限切れです"],
+  'adminOnly': ["仅授权管理员可访问 DS 后台","Only authorized administrators can access DS administration.","DSの管理画面には許可された管理者のみアクセスできます"],
+  'snapshot': ["通知中心离线快照","Offline notification snapshot","通知のオフライン保存"],
+  'receipt': ["同步个人通知已读状态","Sync notification read status","通知の既読状態を同期"],
+  'inbox': ["消息与通知中心","Messages and notifications","メッセージと通知"],
+  'readAll': ["全部标记已读","Mark all as read","すべて既読にする"],
+  'total': ["全部已读 ({count})","Mark all read ({count})","すべて既読（{count}）"],
+  'preferences': ["通知偏好","Notification preferences","通知設定"],
+  'refresh': ["刷新通知","Refresh notifications","通知を更新"],
+  'filter': ["通知状态筛选","Filter by read status","既読状態で絞り込み"],
+  'category': ["业务分类筛选","Filter by category","カテゴリで絞り込み"],
+  'list': ["通知列表","Notifications","通知一覧"],
+  'previous': ["上一页","Previous page","前のページ"],
+  'page': ["第 {page} 页","Page {page}","{page}ページ"],
+  'nextPage': ["下一页","Next page","次のページ"],
+  'detail': ["通知详情","Notification details","通知の詳細"],
+  'any': ["全部","All","すべて"],
+  'unread': ["未读","Unread","未読"],
+  'readStatus': ["已读","Read","既読"],
+  'archived': ["已归档","Archived","アーカイブ済み"],
+  'acknowledge': ["明确确认消息","Acknowledge message","メッセージの確認"],
+  'acknowledged': ["我已阅读并明确确认这条消息","I have read and acknowledge this message","このメッセージを読み、内容を確認しました"],
+  'confirmRead': ["确认全部已读","Mark all as read?","すべて既読にしますか？"],
+  'markCount': ["将 {count} 条消息标记为已读","Mark as read: {count}","{count}件を既読にする"],
+  'readHint': ["此操作只更新普通阅读状态。需要明确确认的消息仍需逐条确认。","This updates read status only. Messages requiring acknowledgement must still be confirmed individually.","既読状態のみを更新します。確認が必要なメッセージは個別に確認してください。"],
+  'readButton': ["确认标记已读","Confirm and mark as read","確認して既読にする"],
+  'unreadTotal': ["{count} 条未读","Unread: {count}","未読{count}件"],
+  'allRead': ["已全部阅读","All caught up","すべて既読です"],
+  'countAll': ["全部标记已读 ({count})","Mark all as read ({count})","すべて既読にする（{count}）"],
+  'countUnread': ["未读 ({count})","Unread ({count})","未読（{count}）"],
+  'offline': ["当前处于离线或网络受限状态，正在展示本机最近缓存；标记已读将加入离线队列，联网后自动提交云端确认。","Your connection is offline or limited. Showing the latest local copy. Read receipts are queued and will sync when you reconnect.","オフラインまたは接続が制限されているため、端末に保存した最新の内容を表示します。既読状態は接続後に自動で同期します。"],
+  'pendingSync': ["有 {count} 条已读状态正在等待后台队列同步至云端。","Read receipts waiting to sync: {count}.","既読状態の同期を待っている通知が{count}件あります。"],
+  'pick': ["选择左侧一条通知，查看完整事件详情与快捷操作。","Select a notification to view details and actions.","通知を選択して詳細と操作を表示します。"],
+  'localRead': ["已读（待同步）","Read (sync pending)","既読（同期待ち）"],
+  'back': ["← 返回列表","← Back to list","← 一覧に戻る"],
+  'sentTime': ["发送时间：","Sent: ","送信日時："],
+  'urgent': ["紧急","Urgent","緊急"],
+  'high': ["重要","Important","重要"],
+  'expires': [" · 有效期至："," · Expires: ","・有効期限："],
+  'action': ["前往处理","Take action","対応する"],
+  'mark': ["标记已读","Mark as read","既読にする"],
+  'explicit': ["明确确认","Acknowledge","確認する"],
+  'restore': ["移出归档","Unarchive","アーカイブを解除"],
+  'archive': ["归档","Archive","アーカイブ"],
+  'emptyUnread': ["太好了，当前没有未读通知。","No unread notifications.","未読の通知はありません。"],
+  'emptyArchive': ["暂无已归档的历史通知。","No archived notifications.","アーカイブ済みの通知はありません。"],
+  'emptyCategory': ["「{category}」分类下暂无通知。","No notifications in “{category}”.","「{category}」の通知はありません。"],
+  'emptyAll': ["暂无个人系统通知。","No personal system notifications.","個人宛てのシステム通知はありません。"],
+  'notification': ["通知","Notification","通知"],
+  'wait': ["待联网同步","Waiting to reconnect","接続後に同期"],
+  'confirmed': ["已确认","Acknowledged","確認済み"],
+  'localOnly': ["已标记本地已读，联网后将同步云端","Marked as read locally. Will sync when connected.","端末で既読にしました。接続後に同期します"],
+  'readFailure': ["标记已读失败","Could not mark as read","既読にできませんでした"],
+  'retry': ["重试加载","Try again","読み込みを再試行"],
+  'syncFailure': ["无法同步通知列表，请检查网络连接。","Could not sync notifications. Check your connection.","通知を同期できません。接続を確認してください。"],
+  'loadingPrefs': ["正在读取通知偏好设置…","Loading notification preferences…","通知設定を読み込み中…"],
+  'prefsFailure': ["读取通知偏好失败","Could not load notification preferences","通知設定を読み込めませんでした"],
+  'boundTo': ["已绑定 {email}","Linked to {email}","登録済み：{email}"],
+  'unbound': ["未绑定已验证邮箱（可选邮件将不发送）","No verified address linked. Optional emails will not be sent.","確認済みのアドレスがないため、任意のメールは送信されません"],
+  'renew': ["会员到期与续费提醒","Membership expiration and renewal","会員期限と更新のリマインダー"],
+  'renewHint': ["在会员即将到期时于站内提醒；永久会员不受影响。","Receive an in-app reminder before expiry. Lifetime memberships are unaffected.","有効期限が近づくとサイト内でお知らせします。永久会員は対象外です。"],
+  'issues': ["同步异常与离线恢复提醒","Sync issues and offline recovery","同期エラーとオフラインからの復旧"],
+  'issuesHint': ["仅在持续同步积压或队列多次重试失败时提醒，不打扰正常自动同步。","Only receive alerts for persistent backlogs or repeated failures, never routine syncing.","同期が滞っている場合や再試行が続けて失敗した場合のみお知らせします。通常の自動同期では通知しません。"],
+  'results': ["数据导出与备份结果通知","Export and backup results","エクスポートとバックアップの結果"],
+  'resultsHint': ["包含加密备份导出与数据恢复完成通知；失败与回滚始终保留提醒。","Includes encrypted backup exports and completed restores. Failure and rollback alerts are always on.","暗号化バックアップのエクスポートと復元完了を通知します。失敗とロールバックの通知は常に有効です。"],
+  'announcements': ["系统公告与服务状态通知","Announcements and service status","システムのお知らせと稼働状況"],
+  'announcementHint': ["接收非强制性系统公告及服务恢复说明；重大政策或紧急事件仍按规范展示。","Receive optional announcements and service recovery updates. Critical policies and emergencies are still shown as required.","任意のお知らせやサービス復旧の案内を受け取ります。重要なポリシーや緊急のお知らせは引き続き表示されます。"],
+  'optionalEmail': ["通过已验证邮箱接收上述可选提醒","Send these optional alerts to my verified email","上記の任意の通知を確認済みのメールでも受け取る"],
+  'emailState': ["当前邮箱状态：{email}","Email status: {email}","メールの状態：{email}"],
+  'essential': ["账户与安全必要通知（始终开启）","Essential account and security notices (always on)","必須のアカウント・セキュリティ通知（常にオン）"],
+  'mandatory': ["新设备或新会话登录、密码变更、MFA 变更、会话撤销与隐私数据擦除通知不可退订。","You cannot disable alerts about new devices or sessions, password or MFA changes, revoked sessions or personal data erasure.","新しい端末やセッションでのログイン、パスワードや多要素認証の変更、セッションの取り消し、個人データの消去に関する通知は無効にできません。"],
+  'fixed': ["必要通知 · 不可关闭","Required · Cannot be disabled","必須・オフにできません"],
+  'channels': ["投递渠道说明：站内消息中心已启用；浏览器后台推送当前未启用且不强迫授权。","In-app notifications are on. Background browser push is off and permission is optional.","サイト内通知は有効です。ブラウザのバックグラウンド通知は無効で、許可は任意です。"],
+  'saving': ["正在保存通知偏好…","Saving notification preferences…","通知設定を保存中…"],
+  'savedPrefs': ["通知偏好已保存。","Notification preferences saved.","通知設定を保存しました。"],
+  'saveError': ["保存失败","Could not save","保存できませんでした"],
+  'notificationBadge': ["个人通知，{count} 条未读","Personal notifications, unread: {count}","個人宛ての通知、未読{count}件"],
+  'emailReceived': ["已受理恢复请求，这不表示验证码已发送或送达。仅当用户名与该账户已验证绑定邮箱完全一致且符合发送条件时，才会尝试发送验证码；未收到时请核对信息或改用 TOTP / 一次性恢复码。","Request accepted. This does not confirm that a code was sent or delivered. We only attempt delivery when the username and verified email match and sending is allowed. If nothing arrives, check your details or use TOTP or a single-use recovery code.","申請を受け付けました。送信や到着を確認したわけではありません。ユーザー名と登録済みの確認済みアドレスが一致し、送信条件を満たす場合のみ送信を試みます。届かない場合は入力内容を確認するか、TOTPまたは使い捨てリカバリーコードをご利用ください。"],
+  'recoveryReceived': ["已受理恢复请求。若账户存在且符合所选验证方式，请继续输入验证码并设置新密码。","Request accepted. If your account exists and supports this method, enter the code and set a new password.","申請を受け付けました。アカウントが存在し、選択した認証方法を利用できる場合はコードを入力し、新しいパスワードを設定してください。"],
+};
+const ui = (id, params) => id.startsWith('security.')
+  ? translate(securityCopy, id.slice(9), params) : t(id,params);
 import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 import { eventCopy } from './event-copy.js?release=20261212-aeris-task45-local';
 import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261212-aeris-task45-local';
@@ -12,10 +311,10 @@ import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.j
 import { prefersReducedMotion } from '../core/motion.js?release=20261212-aeris-task45-local';
 
 const esc=value=>String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const date=value=>value?new Date(value).toLocaleString():'尚无记录';
-const labels={none:'未开启',email:'邮箱验证码',totp:'TOTP 验证器'};
-const eventLabels={password_changed:'登录密码已修改',password_reset:'管理员已重置密码',password_recovered:'账户密码已恢复',email_changed:'绑定邮箱已变更',mfa_enabled:'双重验证已开启',mfa_disabled:'双重验证已关闭',mfa_changed:'双重验证方式已变更',mfa_recovered:'已通过独立程序恢复双重验证',recovery_used:'一次性恢复码已使用',recovery_regenerated:'恢复码已重新生成',session_revoked:'登录会话已撤销',refresh_reuse:'检测到刷新凭据重复使用'};
-const mailLabels={draft:'草稿',sending:'处理中，结果待核实',sent:'已提交邮件服务',partial:'部分投递待处理',accepted:'服务已接受',queued:'服务排队中',provider_delivered:'收件服务器已接受',failed:'发送失败，可受控重试',rejected:'服务已拒绝',unknown:'发送结果未知，需人工核实',pending:'待发送'};
+const date=value=>value && Number.isFinite(Date.parse(value)) ? formatDateTime(new Date(value),{dateStyle:'short',timeStyle:'medium'}) : ui('security.noRecord');
+const labels={get none(){return ui('security.off')},get email(){return ui('security.email')},get totp(){return ui('security.totp')}};
+const eventLabels={get password_changed(){return ui('security.passwordChanged')},get password_reset(){return ui('security.passwordReset')},get password_recovered(){return ui('security.recovered')},get email_changed(){return ui('security.emailChanged')},get mfa_enabled(){return ui('security.enabled')},get mfa_disabled(){return ui('security.disabled')},get mfa_changed(){return ui('security.methodChanged')},get mfa_recovered(){return ui('security.mfaRecovered')},get recovery_used(){return ui('security.used')},get recovery_regenerated(){return ui('security.regenerated')},get session_revoked(){return ui('security.revoked')},get refresh_reuse(){return ui('security.reuse')}};
+const mailLabels={get draft(){return ui('security.draft')},get sending(){return ui('security.sending')},get sent(){return ui('security.sent')},get partial(){return ui('security.partial')},get accepted(){return ui('security.accepted')},get queued(){return ui('security.queued')},get provider_delivered(){return ui('security.delivered')},get failed(){return ui('security.failed')},get rejected(){return ui('security.rejected')},get unknown(){return ui('security.unknown')},get pending(){return ui('security.pending')}};
 
 const BACKUP_FORMAT='aeris-encrypted-backup';
 const BACKUP_CONTAINER_VER=1;
@@ -77,7 +376,7 @@ async function deriveClientBackupKey(passphrase,salt,iterations,usages) {
   return crypto.subtle.importKey('raw',cur,{name:'AES-GCM',length:256},false,usages);
 }
 async function clientEncryptEnvelope(envelope,passphrase) {
-  if(typeof passphrase!=='string'||passphrase.length<10||passphrase.length>256)throw new Error('备份口令需在 10 到 256 个字符之间');
+  if(typeof passphrase!=='string'||passphrase.length<10||passphrase.length>256)throw new Error(ui('security.length'));
   const salt=crypto.getRandomValues(new Uint8Array(16));
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const iterations=100000;
@@ -92,7 +391,7 @@ async function clientEncryptEnvelope(envelope,passphrase) {
     manifest_sha256:String(envelope.manifest_sha256||''),
   };
   const plain=backupEnc.encode(JSON.stringify(envelope));
-  if(plain.byteLength>BACKUP_MAX_BYTES)throw new Error('备份体积超过 16 MiB 单包上限');
+  if(plain.byteLength>BACKUP_MAX_BYTES)throw new Error(ui('security.limit'));
   const cipherBuf=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:backupAad(header),tagLength:128},key,plain);
   return {
     format:BACKUP_FORMAT,
@@ -116,15 +415,15 @@ async function clientEncryptEnvelope(envelope,passphrase) {
   };
 }
 async function clientDecryptContainer(container,passphrase) {
-  if(!container||container.format!==BACKUP_FORMAT)throw new Error('不是有效的 Aeris 加密备份容器');
-  if(container.container_version!==BACKUP_CONTAINER_VER)throw new Error(`不支持的加密容器版本：${container.container_version}`);
-  if(typeof passphrase!=='string'||passphrase.length<10)throw new Error('请输入至少 10 位解密口令');
+  if(!container||container.format!==BACKUP_FORMAT)throw new Error(ui('security.invalid'));
+  if(container.container_version!==BACKUP_CONTAINER_VER)throw new Error(ui('security.version',{version:container.container_version}));
+  if(typeof passphrase!=='string'||passphrase.length<10)throw new Error(ui('security.passphrase'));
   const cm=container.crypto||{};
-  if(cm.cipher!=='AES-256-GCM'||cm.kdf!=='PBKDF2-HMAC-SHA256')throw new Error('加密算法 metadata 无效');
+  if(cm.cipher!=='AES-256-GCM'||cm.kdf!=='PBKDF2-HMAC-SHA256')throw new Error(ui('security.metadata'));
   const iterations=Number(cm.iterations);
-  if(!Number.isSafeInteger(iterations)||iterations<100000||iterations>600000)throw new Error('KDF 迭代参数不在安全允许范围内');
+  if(!Number.isSafeInteger(iterations)||iterations<100000||iterations>600000)throw new Error(ui('security.kdf'));
   const salt=backupB64ToBytes(cm.salt_b64),iv=backupB64ToBytes(cm.iv_b64),cipher=backupB64ToBytes(container.ciphertext_b64);
-  if(salt.byteLength!==16||iv.byteLength!==12||cipher.byteLength<16)throw new Error('加密容器头部参数损坏');
+  if(salt.byteLength!==16||iv.byteLength!==12||cipher.byteLength<16)throw new Error(ui('security.header'));
   const aad=backupAad({
     format:container.format,
     container_version:container.container_version,
@@ -137,12 +436,12 @@ async function clientDecryptContainer(container,passphrase) {
   const key=await deriveClientBackupKey(passphrase,salt,iterations,['decrypt']);
   let buf;
   try{buf=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:aad,tagLength:128},key,cipher);}
-  catch(_){throw new Error('本地解密验证失败：备份口令错误、密文或认证标签已损坏');}
+  catch(_){throw new Error(ui('security.decrypt'));}
   let env;
   try{env=JSON.parse(backupDec.decode(new Uint8Array(buf)));}
-  catch(_){throw new Error('解密后的备份数据格式损坏');}
+  catch(_){throw new Error(ui('security.format'));}
   const recomputedManifest=await backupSha256Hex(backupCanonicalJson(env.manifest));
-  if(recomputedManifest!==container.manifest_sha256)throw new Error('清单摘要与加密容器头签名不匹配');
+  if(recomputedManifest!==container.manifest_sha256)throw new Error(ui('security.digest'));
   return env;
 }
 function triggerBrowserDownload(filename,content,mime) {
@@ -155,7 +454,7 @@ function triggerBrowserDownload(filename,content,mime) {
 }
 
 export function ownerBoundRequest(request,getOwner) {
-  const changed=()=>{const error=new Error('账户已切换，请重新打开账户安全中心');error.code='account_changed';return error;};
+  const changed=()=>{const error=new Error(ui('security.owner'));error.code='account_changed';return error;};
   return async(...args)=>{const owner=getOwner();try{const result=await request(...args);if(owner!==getOwner())throw changed();return result;}catch(error){if(owner!==getOwner())throw changed();throw error;}};
 }
 
@@ -212,7 +511,7 @@ export function createSecurityCenter({
       if(id==='task27Inbox'){
         node.innerHTML=`<section class="${panelCls}" role="dialog" aria-modal="true" aria-labelledby="${id}Title"><div data-task27-body></div></section>`;
       }else{
-        node.innerHTML=`<section class="${panelCls}" role="dialog" aria-modal="true" aria-labelledby="${id}Title"><button class="modal-close" type="button" data-task27-close aria-label="关闭">×</button><h2 id="${id}Title">${esc(title)}</h2><p class="error task27-status" data-task27-status data-tone="error" role="status" aria-live="polite" hidden></p><div data-task27-body></div></section>`;
+        node.innerHTML=`<section class="${panelCls}" role="dialog" aria-modal="true" aria-labelledby="${id}Title"><button class="modal-close" type="button" data-task27-close aria-label="${esc(ui('common.close'))}">×</button><h2 id="${id}Title">${esc(title)}</h2><p class="error task27-status" data-task27-status data-tone="error" role="status" aria-live="polite" hidden></p><div data-task27-body></div></section>`;
         node.querySelector('[data-task27-close]').addEventListener('click',()=>closeModal(id,true));
       }
       document.body.append(node);
@@ -222,8 +521,8 @@ export function createSecurityCenter({
   }
   const body=node=>node.querySelector('[data-task27-body]');
   const status=(node,text,tone='error')=>{const box=node?.querySelector?.('[data-task27-status]');if(!box)return;box.textContent=text||'';box.dataset.tone=tone;box.className=tone==='info'?'task27-status is-info':'error task27-status is-error';box.hidden=!text;if(text){const panel=node.querySelector('.modal-panel');if(panel)panel.scrollTop=0;if(typeof box.scrollIntoView==='function')box.scrollIntoView({block:'nearest'});}};
-  function bind(node,selector,callback) {node.querySelectorAll(selector).forEach(button=>button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;status(node,'');try{await callback(button);}catch(error){const cancelled=error?.code === 'security_prompt_cancelled';status(node,cancelled?'已取消当前验证步骤，未保存任何更改（当前登录状态保持不变）。':(error?.message||'操作失败'),cancelled?'info':'error');}finally{if(button.isConnected)button.disabled=false;}}));}
-  async function prompt(title,fields,{message='',content='',button='继续',onMount=null}={}) {
+  function bind(node,selector,callback) {node.querySelectorAll(selector).forEach(button=>button.addEventListener('click',async()=>{if(button.disabled)return;button.disabled=true;status(node,'');try{await callback(button);}catch(error){const cancelled=error?.code === 'security_prompt_cancelled';status(node,cancelled?ui('security.cancelled'):(error?.message||ui('security.failure')),cancelled?'info':'error');}finally{if(button.isConnected)button.disabled=false;}}));}
+  async function prompt(title,fields,{message='',content='',button=ui('security.next'),onMount=null}={}) {
     if(pendingPrompt){pendingPrompt.reject(Object.assign(new Error(t('connection.cancel')),{code:'security_prompt_cancelled'}));pendingPrompt=null;}
     const node=modal('task27Prompt',title);$('task27PromptTitle').textContent=title;status(node,'');
     body(node).innerHTML=`${message?`<p>${esc(message)}</p>`:''}${content}<form class="stack-form">${fields.map(field=>`<label class="field-label"><span>${esc(field.label)}</span><input name="${esc(field.name)}" type="${field.type || 'text'}" ${field.type==='checkbox'?'':'maxlength="256"'} ${field.autocomplete?`autocomplete="${esc(field.autocomplete)}"`:'autocomplete="off"'} ${field.required===false?'':'required'}></label>`).join('')}<button class="primary" type="submit">${esc(button)}</button></form>`;
@@ -233,29 +532,29 @@ export function createSecurityCenter({
     if(typeof onMount==='function')onMount(body(node));
     openModal('task27Prompt');return promise;
   }
-  async function codePrompt(method,title='完成安全验证') {return (await prompt(title,[{name:'code',label:method==='totp'?'六位验证器验证码或一次性恢复码':'六位邮件验证码',autocomplete:'one-time-code'}],{message:method==='email'?'验证码已交给邮件服务发送，请检查绑定邮箱。有效期约五分钟。':'请输入验证器当前验证码；无法使用验证器时，可输入一个未使用的恢复码。'})).code.trim();}
+  async function codePrompt(method,title=ui('security.verify')) {return (await prompt(title,[{name:'code',label:method==='totp'?ui('security.code'):ui('security.mailCode'),autocomplete:'one-time-code'}],{message:method==='email'?ui('security.check'):ui('security.codeHint')})).code.trim();}
   async function stepup(scope,password) {
     const snapshot=key();
-    if(password===undefined)password=(await prompt('重新验证身份',[{name:'password',label:'当前登录密码',type:'password',autocomplete:'current-password'}],{message:'本次授权仅用于当前操作，约五分钟有效，只能使用一次。'})).password;
+    if(password===undefined)password=(await prompt(ui('security.stepUp'),[{name:'password',label:ui('security.password'),type:'password',autocomplete:'current-password'}],{message:ui('security.once')})).password;
     let result=await api('/api/security/stepup',{password,scope});password='';
     if(result.challenge)result=await api('/api/security/stepup/verify',{challenge:result.challenge,code:await codePrompt(result.method)});
-    if(snapshot!==key())throw new Error('账户已切换，请重新开始');
+    if(snapshot!==key())throw new Error(ui('security.restart'));
     return result.grant;
   }
   async function completeLogin(result) {
-    if(result.mfa_required)result=await publicApi('/api/security/login/verify',{challenge:result.challenge,code:await codePrompt(result.method,'登录双重验证')});
+    if(result.mfa_required)result=await publicApi('/api/security/login/verify',{challenge:result.challenge,code:await codePrompt(result.method,ui('security.login'))});
     if(result.password_change_required){
-      const values=await prompt('设置新的登录密码',[{name:'new_secret',label:'新密码（至少 8 位混合密码）',type:'password',autocomplete:'new-password'},{name:'confirm_secret',label:'再次输入新密码',type:'password',autocomplete:'new-password'}],{message:'临时密码只能用于设置新密码。完成后请重新登录。'});
+      const values=await prompt(ui('security.set'),[{name:'new_secret',label:ui('security.newPassword'),type:'password',autocomplete:'new-password'},{name:'confirm_secret',label:ui('security.repeat'),type:'password',autocomplete:'new-password'}],{message:ui('security.temporary')});
       await publicApi('/api/security/password/complete',{challenge:result.password_change_token,...values});
-      throw new Error('密码已修改，请使用新密码重新登录');
+      throw new Error(ui('security.changed'));
     }
     return result;
   }
   async function showCodes(codes) {
-    const node=modal('task27Secrets','妥善保存一次性恢复码');
-    body(node).innerHTML=`<p>恢复码只显示这一次。每个码只能使用一次；重新生成会撤销全部旧码。请保存到安全位置。</p><pre class="task27-codes" tabindex="0">${codes.map(esc).join('\n')}</pre><button type="button" data-copy-codes>复制恢复码</button><label class="admin-checkbox"><input type="checkbox" data-saved-codes>我已安全保存恢复码</label><button type="button" class="primary" data-finish-codes disabled>完成</button>`;
+    const node=modal('task27Secrets',ui('security.safe'));
+    body(node).innerHTML=`<p>${esc(ui('security.codesHint'))}</p><pre class="task27-codes" tabindex="0">${codes.map(esc).join('\n')}</pre><button type="button" data-copy-codes>${esc(ui('security.copy'))}</button><label class="admin-checkbox"><input type="checkbox" data-saved-codes>${esc(ui('security.saved'))}</label><button type="button" class="primary" data-finish-codes disabled>${esc(ui('clip.done'))}</button>`;
     status(node,'');
-    body(node).querySelector('[data-copy-codes]').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(codes.join('\n'));status(node,'已复制，请保存到安全位置。');}catch(_){status(node,'无法复制，请手动安全保存。');}});
+    body(node).querySelector('[data-copy-codes]').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(codes.join('\n'));status(node,ui('security.copied'));}catch(_){status(node,ui('security.manual'));}});
     const done=body(node).querySelector('[data-finish-codes]');body(node).querySelector('[data-saved-codes]').addEventListener('change',event=>{done.disabled=!event.target.checked;});
     const finished=new Promise(resolve=>{const observer=new MutationObserver(()=>{if(node.classList.contains('hidden')){observer.disconnect();resolve();}});observer.observe(node,{attributes:true,attributeFilter:['class']});done.addEventListener('click',()=>closeModal('task27Secrets',true));});
     openModal('task27Secrets');await finished;
@@ -267,48 +566,48 @@ export function createSecurityCenter({
     if(result.recovery_codes?.length){await showCodes(result.recovery_codes);onNativeLogout();}
   }
   async function handleEmailChangeFlow(data, statusTarget) {
-    const allowlistHint=data.email_test_allowlist_active?'步骤 1/3：请输入要绑定的邮箱。完成身份验证并输入 6 位邮箱验证码前，邮箱不会保存。（注意：当前测试环境启用了收件人白名单限制，仅授权测试邮箱可收信。）':'步骤 1/3：请输入要绑定的邮箱。完成身份验证并输入 6 位邮箱验证码前，邮箱不会保存。';
-    const email=(await prompt('绑定并验证邮箱',[{name:'email',label:'新邮箱地址',type:'email',autocomplete:'email'}],{message:allowlistHint,button:'下一步：验证身份'})).email;
+    const allowlistHint=data.email_test_allowlist_active?ui('security.firstTest'):ui('security.first');
+    const email=(await prompt(ui('security.bind'),[{name:'email',label:ui('security.address'),type:'email',autocomplete:'email'}],{message:allowlistHint,button:ui('security.identity')})).email;
     const grant=await stepup('email_change');
-    status(statusTarget,`步骤 2/3：已完成身份验证，正在向 ${email} 请求发送 6 位验证码（当前尚未绑定邮箱），请稍候。`,'info');
+    status(statusTarget,ui('security.sendingCode',{email}),'info');
     const start=await api('/api/security/email/start',{email,grant});
-    const sentHint=`步骤 3/3：验证码已提交邮件服务（状态：${start.delivery_status||'accepted'}，尚未确认送达收件箱）。请输入发往 ${email} 的 6 位数字验证码确认绑定；取消不会保存。`;
+    const sentHint=ui('security.delivery',{status:start.delivery_status||'accepted',email});
     status(statusTarget,sentHint,'info');
-    const result=await api('/api/security/email/confirm',{challenge:start.challenge,code:await codePrompt('email','步骤 3/3：确认邮箱验证码')});
-    await invalidate(result,'邮箱已验证并更新，旧会话已撤销，请重新登录');
+    const result=await api('/api/security/email/confirm',{challenge:start.challenge,code:await codePrompt('email',ui('security.confirmEmail'))});
+    await invalidate(result,ui('security.bound'));
   }
 
   async function handleMfaSetupFlow(data, method, statusTarget) {
-    if(method==='email'&&!data.email){status(statusTarget,'无法切换为邮箱双重验证：请先点击“绑定并验证邮箱”。现有双重验证保持不变，请勿提前删除验证器。','error');return;}
+    if(method==='email'&&!data.email){status(statusTarget,ui('security.require'),'error');return;}
     const grant=await stepup('mfa_change');
-    if(method==='email')status(statusTarget,`步骤 2/3：已完成身份验证，正在向已验证邮箱 ${data.email} 请求发送开启验证码（当前双重验证方式尚未变更），请稍候。`,'info');
+    if(method==='email')status(statusTarget,ui('security.sendEnable',{email:data.email}),'info');
     const start=await api('/api/security/mfa/start',{method,grant});
     let code;
     if(method==='totp') {
       const uri=new URL(start.otpauth_uri);
-      if(uri.protocol!=='otpauth:'||uri.hostname!=='totp'||uri.searchParams.get('secret')!==start.secret||uri.searchParams.get('issuer')!=='Aeris'||uri.searchParams.get('algorithm')!=='SHA1'||uri.searchParams.get('digits')!=='6'||uri.searchParams.get('period')!=='30')throw new Error('验证器配置无效，请重新开始');
-      const answer=prompt('绑定 TOTP 验证器',[{name:'code',label:'验证器当前六位验证码',autocomplete:'one-time-code'}],{message:'任选二维码、验证器链接或手动密钥添加账户。输入正确验证码后才会启用；取消不会改变现有登录保护。',content:`<div class="task27-qr" id="task27TotpQr"></div><p><a id="task27OpenAuthenticator" rel="noreferrer noopener" class="button-secondary">在验证器 App 中打开</a></p><p id="task27AuthenticatorFallback" role="status">如未打开验证器或提示没有可处理的应用，请扫描二维码，或复制下面密钥手动添加。</p><p>账户标签：Aeris · ${esc(getAccount()?.username || '')}<br>参数：TOTP · SHA-1 · 6 位验证码 · 30 秒周期</p><p class="task27-key" tabindex="0">${esc(start.secret)}</p><button type="button" id="task27CopyTotpSecret">复制设置密钥</button><p class="meta-line">若复制不可用，可选中密钥手动复制；添加后验证码仍不匹配时，请确认验证器时间自动同步并重新输入当前验证码。</p>`});
+      if(uri.protocol!=='otpauth:'||uri.hostname!=='totp'||uri.searchParams.get('secret')!==start.secret||uri.searchParams.get('issuer')!=='Aeris'||uri.searchParams.get('algorithm')!=='SHA1'||uri.searchParams.get('digits')!=='6'||uri.searchParams.get('period')!=='30')throw new Error(ui('security.badConfig'));
+      const answer=prompt(ui('security.setup'),[{name:'code',label:ui('security.six'),autocomplete:'one-time-code'}],{message:ui('security.options'),content:`<div class="task27-qr" id="task27TotpQr"></div><p><a id="task27OpenAuthenticator" rel="noreferrer noopener" class="button-secondary">${esc(ui('security.open'))}</a></p><p id="task27AuthenticatorFallback" role="status">${esc(ui('security.fallback'))}</p><p>${esc(ui('security.issuer'))}${esc(getAccount()?.username || '')}<br>${esc(ui('security.parameters'))}</p><p class="task27-key" tabindex="0">${esc(start.secret)}</p><button type="button" id="task27CopyTotpSecret">${esc(ui('security.copySecret'))}</button><p class="meta-line">${esc(ui('security.clock'))}</p>`});
       const target=$('task27TotpQr');
-      if(typeof window.qrcode==='function'){const qr=window.qrcode(0,'M');qr.addData(start.otpauth_uri);qr.make();target.innerHTML=qr.createSvgTag({cellSize:4,margin:16});target.setAttribute('role','img');target.setAttribute('aria-label','Aeris 验证器绑定二维码');}
-      else target.textContent='二维码暂不可用，请使用验证器链接或手动密钥。';
+      if(typeof window.qrcode==='function'){const qr=window.qrcode(0,'M');qr.addData(start.otpauth_uri);qr.make();target.innerHTML=qr.createSvgTag({cellSize:4,margin:16});target.setAttribute('role','img');target.setAttribute('aria-label',ui('security.qr'));}
+      else target.textContent=ui('security.qrError');
       $('task27OpenAuthenticator').href=start.otpauth_uri;
-      $('task27OpenAuthenticator').addEventListener('click',()=>{$('task27AuthenticatorFallback').textContent='已请求系统打开验证器；如没有打开，请使用二维码或手动复制密钥。此步骤尚未启用双重验证。';});
-      $('task27CopyTotpSecret').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(start.secret);$('task27AuthenticatorFallback').textContent='设置密钥已复制。请在验证器中手动添加 Aeris 账户，然后输入当前六位验证码。';}catch(_){$('task27AuthenticatorFallback').textContent='当前环境无法自动复制，请选中上方设置密钥手动复制。';}});
+      $('task27OpenAuthenticator').addEventListener('click',()=>{$('task27AuthenticatorFallback').textContent=ui('security.requested');});
+      $('task27CopyTotpSecret').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(start.secret);$('task27AuthenticatorFallback').textContent=ui('security.secretCopied');}catch(_){$('task27AuthenticatorFallback').textContent=ui('security.selectKey');}});
       code=(await answer).code;
     } else {
-      status(statusTarget,`步骤 3/3：验证码已提交邮件服务（状态：${start.delivery_status||'accepted'}，尚未确认送达收件箱），请输入发往 ${data.email} 的 6 位验证码确认切换；确认前原有双重验证不会改变。`,'info');
-      code=await codePrompt('email','步骤 3/3：确认开启邮箱双重验证');
+      status(statusTarget,ui('security.switchCode',{status:start.delivery_status||'accepted',email:data.email}),'info');
+      code=await codePrompt('email',ui('security.confirmEnable'));
     }
     const result=await api('/api/security/mfa/confirm',{challenge:start.challenge,code:code.trim()});
-    await invalidate(result,'双重验证已更新，请重新登录');
+    await invalidate(result,ui('security.updated'));
   }
 
   async function openSecurity() {
-    const snapshot=key(),node=modal('task27Security','账户安全');body(node).textContent='正在读取安全状态…';status(node,'');openModal('task27Security');
+    const snapshot=key(),node=modal('task27Security',ui('security.security'));body(node).textContent=ui('security.loading');status(node,'');openModal('task27Security');
     try {
       const data=await apiGet('/api/security/overview');if(snapshot!==key())return;
       const valid=data.sessions.filter(session=>session.valid);
-      body(node).innerHTML=`<div class="task27-security-summary"><article><h3>登录密码</h3><p>${data.password_changed_at?`最近修改：${esc(date(data.password_changed_at))}`:'历史修改时间未知，从功能启用后开始计算提醒。'}</p><p>30 天提醒仅为个人安全建议，不强制修改。</p><button type="button" data-security-password>修改密码</button></article><article><h3>绑定邮箱</h3><p>${esc(data.email || '尚未绑定已验证邮箱')}</p>${data.email_test_allowlist_active?'<p class="task27-note">测试环境仅允许向授权测试邮箱发送验证码。</p>':''}<button type="button" data-security-email>${data.email?'更换邮箱':'绑定并验证邮箱'}</button></article><article><h3>双重验证</h3><p>当前方式：${esc(labels[data.mfa_method])}</p><p>普通用户自主开启，不影响会员权益。</p>${data.enrollment_enabled&&!data.email?'<p class="task27-note">需先完成“绑定并验证邮箱”，才能切换为邮箱双重验证。</p>':''}<div class="action-row">${data.enrollment_enabled?'<button type="button" data-security-mfa="email">使用邮箱</button><button type="button" data-security-mfa="totp">使用验证器</button>':'<p>新的验证方式设置尚未开放。</p>'}${data.mfa_method!=='none'?'<button type="button" data-security-disable>关闭双重验证</button>':''}</div></article><article><h3>一次性恢复码</h3><p>${data.mfa_method==='totp'?`剩余 ${Number(data.recovery_codes_remaining)} 个；已有恢复码无法再次查看。`:'开启 TOTP 后可获得恢复码。'}</p>${data.mfa_method==='totp'?'<button type="button" data-security-recovery>重新生成恢复码</button>':''}</article><article><h3>数据导出与加密备份</h3><p>导出云端财务账目、审核候选与云端结构化通知（不含 Android 本地原始正文），支持加密恢复与只读预检。</p><button type="button" data-security-backup>打开数据备份中心</button></article><article><h3>隐私与数据管理</h3><p>查看云端与设备端数据分类、撤回可选处理授权、发起不可逆安全删除并查看结果报告。</p><button type="button" data-security-privacy>打开隐私控制中心</button></article></div><h3>登录设备与会话</h3><p>Web 会话显示可确认的客户端类型，不推测具体设备型号。</p><div class="task27-session-list">${valid.map(session=>`<article><div><strong>${esc(session.client || '浏览器会话')}${session.current?' · 当前会话':''}</strong><p>创建：${esc(date(session.created_at))}<br>最近活动：${esc(date(session.last_seen_at))}</p></div><button type="button" data-revoke-id="${esc(session.id)}" data-kind="${session.kind}">退出此会话</button></article>`).join('') || '<p>暂无有效会话。</p>'}</div><div class="action-row"><button type="button" data-revoke-mode="others">退出其他设备</button><button type="button" data-revoke-mode="all">退出全部设备</button></div><h3>最近安全活动</h3><ul>${data.events.map(event=>`<li>${esc(eventLabels[event.event_type] || '账户安全操作')} · ${esc(date(event.created_at))}</li>`).join('') || '<li>暂无记录</li>'}</ul>`;
+      body(node).innerHTML=`<div class="task27-security-summary"><article><h3>${esc(ui('security.secret'))}</h3><p>${data.password_changed_at?esc(ui('security.last',{time:date(data.password_changed_at)})):ui('security.unavailable')}</p><p>${esc(ui('security.advice'))}</p><button type="button" data-security-password>${esc(ui('security.change'))}</button></article><article><h3>${esc(ui('security.linked'))}</h3><p>${esc(data.email || ui('security.noEmail'))}</p>${data.email_test_allowlist_active?`<p class="task27-note">${esc(ui('security.test'))}</p>`:''}<button type="button" data-security-email>${data.email?ui('security.changeEmail'):ui('security.bind')}</button></article><article><h3>${esc(ui('security.mfa'))}</h3><p>${esc(ui('security.method'))}${esc(labels[data.mfa_method])}</p><p>${esc(ui('security.optional'))}</p>${data.enrollment_enabled&&!data.email?`<p class="task27-note">${esc(ui('security.need'))}</p>`:''}<div class="action-row">${data.enrollment_enabled?`<button type="button" data-security-mfa="email">${esc(ui('security.useEmail'))}</button><button type="button" data-security-mfa="totp">${esc(ui('security.useApp'))}</button>`:`<p>${esc(ui('security.notAvailable'))}</p>`}${data.mfa_method!=='none'?`<button type="button" data-security-disable>${esc(ui('security.disable'))}</button>`:''}</div></article><article><h3>${esc(ui('security.codes'))}</h3><p>${data.mfa_method==='totp'?esc(ui('security.remaining',{count:Number(data.recovery_codes_remaining)})):ui('security.turnOn')}</p>${data.mfa_method==='totp'?`<button type="button" data-security-recovery>${esc(ui('security.regenerate'))}</button>`:''}</article><article><h3>${esc(ui('security.backup'))}</h3><p>${esc(ui('security.export'))}</p><button type="button" data-security-backup>${esc(ui('security.backupCenter'))}</button></article><article><h3>${esc(ui('security.privacy'))}</h3><p>${esc(ui('security.privacyHelp'))}</p><button type="button" data-security-privacy>${esc(ui('security.privacyCenter'))}</button></article></div><h3>${esc(ui('security.devices'))}</h3><p>${esc(ui('security.models'))}</p><div class="task27-session-list">${valid.map(session=>`<article><div><strong>${esc(session.client || ui('security.browser'))}${session.current?ui('security.thisSession'):''}</strong><p>${esc(ui('security.created'))}${esc(date(session.created_at))}<br>${esc(ui('security.seen'))}${esc(date(session.last_seen_at))}</p></div><button type="button" data-revoke-id="${esc(session.id)}" data-kind="${session.kind}">${esc(ui('security.logout'))}</button></article>`).join('') || `<p>${esc(ui('security.noSessions'))}</p>`}</div><div class="action-row"><button type="button" data-revoke-mode="others">${esc(ui('security.others'))}</button><button type="button" data-revoke-mode="all">${esc(ui('security.all'))}</button></div><h3>${esc(ui('security.activity'))}</h3><ul>${data.events.map(event=>`<li>${esc(eventLabels[event.event_type] || ui('security.event'))} · ${esc(date(event.created_at))}</li>`).join('') || `<li>${esc(ui('security.noEvents'))}</li>`}</ul>`;
       const summary = body(node).querySelector('.task27-security-summary');
       void apiGet('/api/account/profile').then(profile => {
         if (!summary?.isConnected || snapshot !== key()) return;
@@ -316,48 +615,48 @@ export function createSecurityCenter({
         const heading = document.createElement('h3');
         const current = document.createElement('p');
         const edit = document.createElement('button');
-        heading.textContent = '账户资料';
+        heading.textContent = ui('security.profile');
         current.textContent = profile.username;
         edit.type = 'button';
-        edit.textContent = '修改账号名';
+        edit.textContent = ui('security.rename');
         edit.dataset.securityProfile = '';
         card.append(heading, current);
         if (profile.username_editable) card.append(edit);
         summary.prepend(card);
         bind(node, '[data-security-profile]', async () => {
           const latest = await apiGet('/api/account/profile');
-          const values = await prompt('修改账号名', [{name:'username',label:'新账号名',autocomplete:'username'}]);
+          const values = await prompt(ui('security.rename'), [{name:'username',label:ui('security.newName'),autocomplete:'username'}]);
           const grant = await stepup('profile_change');
           const saved = await api('/api/account/profile', { username: values.username, expected_revision: latest.revision, grant });
           if (snapshot === key()) current.textContent = saved.username;
-          status(node, '账号名已更新，下次登录请使用新账号名。');
+          status(node, ui('security.changedName'));
         });
       }).catch(() => {});
       bind(node,'[data-security-password]',async()=>{
         const grant=await stepup('password_change');
-        const values=await prompt('修改登录密码',[{name:'new_secret',label:'新密码（至少 8 位混合密码）',type:'password',autocomplete:'new-password'},{name:'confirm_secret',label:'再次输入新密码',type:'password',autocomplete:'new-password'}]);
-        await invalidate(await api('/api/account/secret',{grant,...values}),'密码已修改，请重新登录');
+        const values=await prompt(ui('security.changePassword'),[{name:'new_secret',label:ui('security.newPassword'),type:'password',autocomplete:'new-password'},{name:'confirm_secret',label:ui('security.repeat'),type:'password',autocomplete:'new-password'}]);
+        await invalidate(await api('/api/account/secret',{grant,...values}),ui('security.reauth'));
       });
       bind(node,'[data-security-email]',()=>handleEmailChangeFlow(data,node));
       bind(node,'[data-security-mfa]',button=>handleMfaSetupFlow(data,button.dataset.securityMfa,node));
-      bind(node,'[data-security-disable]',async()=>{await prompt('确认关闭双重验证',[{name:'confirm',label:'我确认关闭双重验证',type:'checkbox'}],{button:'继续验证'});await invalidate(await api('/api/security/mfa/disable',{grant:await stepup('mfa_change')}),'双重验证已关闭，请重新登录');});
+      bind(node,'[data-security-disable]',async()=>{await prompt(ui('security.confirmDisable'),[{name:'confirm',label:ui('security.agree'),type:'checkbox'}],{button:ui('security.continue')});await invalidate(await api('/api/security/mfa/disable',{grant:await stepup('mfa_change')}),ui('security.disabledLogin'));});
       bind(node,'[data-security-recovery]',async()=>{const result=await api('/api/security/recovery/regenerate',{grant:await stepup('recovery_regenerate')});await showCodes(result.recovery_codes);});
       bind(node,'[data-security-backup]',()=>{closeModal('task27Security',true);void openBackupCenter();});
       bind(node,'[data-security-privacy]',()=>{closeModal('task27Security',true);void openPrivacyCenter();});
-      const revoke=async payload=>{await prompt('确认退出登录会话',[{name:'confirm',label:'我确认退出所选设备',type:'checkbox'}]);const result=await api('/api/security/sessions/revoke',{...payload,grant:await stepup('sessions_revoke')});if(result.session_invalidated)await invalidate(result,'会话已退出，请重新登录');else await openSecurity();};
+      const revoke=async payload=>{await prompt(ui('security.confirmLogout'),[{name:'confirm',label:ui('security.logoutSelected'),type:'checkbox'}]);const result=await api('/api/security/sessions/revoke',{...payload,grant:await stepup('sessions_revoke')});if(result.session_invalidated)await invalidate(result,ui('security.signIn'));else await openSecurity();};
       bind(node,'[data-revoke-id]',button=>revoke({mode:'single',id:button.dataset.revokeId,kind:button.dataset.kind}));
       bind(node,'[data-revoke-mode]',button=>revoke({mode:button.dataset.revokeMode}));
     } catch(error){status(node,error.message);}
   }
   const NC_CATEGORIES = [
-    { key: '', label: '全部类别' },
-    { key: 'security', label: '账户安全' },
-    { key: 'membership', label: '会员权益' },
-    { key: 'sync', label: '同步恢复' },
-    { key: 'backup', label: '备份隐私' },
-    { key: 'system', label: '系统公告' },
+    { key: '', get label(){return ui('security.categories')} },
+    { key: 'security', get label(){return ui('security.security')} },
+    { key: 'membership', get label(){return ui('security.membership')} },
+    { key: 'sync', get label(){return ui('security.sync')} },
+    { key: 'backup', get label(){return ui('security.backups')} },
+    { key: 'system', get label(){return ui('security.system')} },
   ];
-  const NC_CAT_LABELS = { security: '账户安全', membership: '会员权益', sync: '同步恢复', backup: '备份隐私', system: '系统公告', admin: '运营告警' };
+  const NC_CAT_LABELS = { get security(){return ui('security.security')}, get membership(){return ui('security.membership')}, get sync(){return ui('security.sync')}, get backup(){return ui('security.backups')}, get system(){return ui('security.system')}, get admin(){return ui('security.admin')} };
   const NC_CAT_ICONS = {
     security: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>',
     membership: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2Z"/></svg>',
@@ -375,23 +674,23 @@ export function createSecurityCenter({
   }
   function dateGroupLabel(iso){
     const day=shanghaiDayKey(iso), today=shanghaiDayKey(new Date().toISOString()), yest=shanghaiDayKey(new Date(Date.now()-86400000).toISOString());
-    if(day===today)return '今天';
-    if(day===yest)return '昨天';
-    return '更早';
+    if(day===today)return ui('security.today');
+    if(day===yest)return ui('security.yesterday');
+    return ui('security.earlier');
   }
   function formatTimeShort(iso){
     if(!iso)return '';
     try{
-      return new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso));
+      return formatDateTime(new Date(iso),{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     }catch(_){return String(iso);}
   }
   function isActionUnavailable(msg){
     if(!msg?.action_route)return {disabled:true,reason:''};
     if(msg.expires_at&&Number.isFinite(Date.parse(msg.expires_at))&&Date.parse(msg.expires_at)<=Date.now()){
-      return {disabled:true,reason:'该通知操作已过期'};
+      return {disabled:true,reason:ui('security.expired')};
     }
     if(msg.action_route.startsWith('https://ds.thewyj.uk/')&&!getAccount()?.is_admin){
-      return {disabled:true,reason:'仅授权管理员可访问 DS 后台'};
+      return {disabled:true,reason:ui('security.adminOnly')};
     }
     return {disabled:false,reason:''};
   }
@@ -402,7 +701,7 @@ export function createSecurityCenter({
       offlineDrafts.set(offOwner,'notifications:inbox','notifications',{
         filter,category,page,unread_count:data.unread_count,unread_by_category:data.unread_by_category||{},
         total:data.total,messages:(data.messages||[]).slice(0,30),cached_at:new Date().toISOString(),
-      },{label:'通知中心离线快照'});
+      },{label:ui('security.snapshot')});
     }catch(_){}
   }
   function readCachedInboxSnapshot(){
@@ -425,7 +724,7 @@ export function createSecurityCenter({
       ownerId:offOwner,
       kind:'notification_read',
       payload:{source,id},
-      label:'同步个人通知已读状态',
+      label:ui('security.receipt'),
       refKey:`notif_read:${source}:${id}`,
       opId:crypto.randomUUID(),
     });
@@ -451,43 +750,43 @@ export function createSecurityCenter({
   function ensureInboxShell(node){
     const host=body(node);
     let root=host.querySelector('.nc-root');
-    if(root)return root;
-    const cats=[...NC_CATEGORIES,...(getAccount()?.is_admin?[{key:'admin',label:'运营告警'}]:[])];
+    if(root?.lang===displayLanguage())return root;
+    const cats=[...NC_CATEGORIES,...(getAccount()?.is_admin?[{key:'admin',label:ui('security.admin')}]:[])];
     host.innerHTML=`
-      <div class="nc-root">
+      <div class="nc-root" lang="${displayLanguage()}">
         <header class="nc-header">
           <div class="nc-header-title-wrap">
-            <h2 id="task27InboxTitle">消息与通知中心</h2>
+            <h2 id="task27InboxTitle">${esc(ui('security.inbox'))}</h2>
             <span class="nc-header-summary" data-nc-summary></span>
           </div>
           <div class="nc-header-actions">
-            <button type="button" class="button-ghost nc-header-action-btn" data-read-all disabled aria-label="全部标记已读" title="全部标记已读">${NC_CHECK_ALL_ICON}<span class="nc-btn-label">全部已读 (0)</span></button>
-            <button type="button" class="button-ghost nc-header-action-btn" data-inbox-prefs aria-label="通知偏好" title="通知偏好">${NC_PREFS_ICON}<span class="nc-btn-label">通知偏好</span></button>
-            <button type="button" class="button-ghost nc-icon-btn" data-inbox-refresh aria-label="刷新通知" title="刷新">${NC_REFRESH_ICON}</button>
-            <button type="button" class="modal-close nc-close-btn" data-task27-close aria-label="关闭">×</button>
+            <button type="button" class="button-ghost nc-header-action-btn" data-read-all disabled aria-label="${esc(ui('security.readAll'))}" title="${esc(ui('security.readAll'))}">${NC_CHECK_ALL_ICON}<span class="nc-btn-label">${esc(ui('security.total',{count:0}))}</span></button>
+            <button type="button" class="button-ghost nc-header-action-btn" data-inbox-prefs aria-label="${esc(ui('security.preferences'))}" title="${esc(ui('security.preferences'))}">${NC_PREFS_ICON}<span class="nc-btn-label">${esc(ui('security.preferences'))}</span></button>
+            <button type="button" class="button-ghost nc-icon-btn" data-inbox-refresh aria-label="${esc(ui('security.refresh'))}" title="${esc(ui('common.refresh'))}">${NC_REFRESH_ICON}</button>
+            <button type="button" class="modal-close nc-close-btn" data-task27-close aria-label="${esc(ui('common.close'))}">×</button>
           </div>
         </header>
         <div class="nc-progress-line" data-nc-progress hidden aria-hidden="true"></div>
         <p class="error task27-status" data-task27-status data-tone="error" role="status" aria-live="polite" hidden></p>
         <div class="nc-filter-bar" data-nc-filter-bar>
-          <div class="nc-status-tabs ds-segmented" role="tablist" aria-label="通知状态筛选" data-indicator-style="pill">
-            ${[['all','全部'],['unread','未读'],['read','已读'],['archived','已归档']].map(([v,lbl])=>`<button type="button" role="tab" aria-selected="${filter===v?'true':'false'}" class="nc-seg-btn${filter===v?' is-active':''}" data-nc-filter="${v}">${esc(lbl)}</button>`).join('')}
+          <div class="nc-status-tabs ds-segmented" role="tablist" aria-label="${esc(ui('security.filter'))}" data-indicator-style="pill">
+            ${[['all',ui('security.any')],['unread',ui('security.unread')],['read',ui('security.readStatus')],['archived',ui('security.archived')]].map(([v,lbl])=>`<button type="button" role="tab" aria-selected="${filter===v?'true':'false'}" class="nc-seg-btn${filter===v?' is-active':''}" data-nc-filter="${v}">${esc(lbl)}</button>`).join('')}
           </div>
-          <div class="nc-cat-bar" role="tablist" aria-label="业务分类筛选">
+          <div class="nc-cat-bar" role="tablist" aria-label="${esc(ui('security.category'))}">
             ${cats.map(c=>`<button type="button" role="tab" aria-selected="${category===c.key?'true':'false'}" class="nc-cat-chip${category===c.key?' is-active':''}" data-nc-cat="${esc(c.key)}">${esc(c.label)}</button>`).join('')}
           </div>
         </div>
         <div class="nc-banners" data-nc-banners hidden></div>
         <div class="nc-shell" data-nc-shell>
-          <section class="nc-list-col" aria-label="通知列表">
+          <section class="nc-list-col" aria-label="${esc(ui('security.list'))}">
             <div class="nc-list-pane" data-nc-list-pane tabindex="-1"></div>
             <div class="nc-pagination" data-nc-pagination hidden>
-              <button type="button" class="button-ghost" data-inbox-prev disabled>上一页</button>
-              <span class="meta-line" data-nc-page-label>第 1 页</span>
-              <button type="button" class="button-ghost" data-inbox-next disabled>下一页</button>
+              <button type="button" class="button-ghost" data-inbox-prev disabled>${esc(ui('security.previous'))}</button>
+              <span class="meta-line" data-nc-page-label>${esc(ui('security.page',{page:1}))}</span>
+              <button type="button" class="button-ghost" data-inbox-next disabled>${esc(ui('security.nextPage'))}</button>
             </div>
           </section>
-          <section class="nc-detail-pane" data-nc-detail-pane aria-label="通知详情"></section>
+          <section class="nc-detail-pane" data-nc-detail-pane aria-label="${esc(ui('security.detail'))}"></section>
         </div>
       </div>`;
     root=host.querySelector('.nc-root');
@@ -542,7 +841,7 @@ export function createSecurityCenter({
         const ackBtn=target.closest('[data-ack-id]');
         if(ackBtn&&!ackBtn.disabled){
           void runInboxButton(node,ackBtn,async()=>{
-            await prompt('明确确认消息',[{name:'confirm',label:'我已阅读并明确确认这条消息',type:'checkbox'}]);
+            await prompt(ui('security.acknowledge'),[{name:'confirm',label:ui('security.acknowledged'),type:'checkbox'}]);
             await api('/api/messages/receipt',{message_id:ackBtn.dataset.ackId,action:'acknowledge'});
             inboxCache.clear();broadcastNotifSync();await drawInbox({forceNetwork:true});
           });
@@ -575,7 +874,7 @@ export function createSecurityCenter({
           void runInboxButton(node,readAllBtn,async()=>{
             const preview=await api('/api/notifications/read-all/preview',{});
             if(!preview.count){inboxCache.clear();await drawInbox({forceNetwork:true});return;}
-            await prompt('确认全部已读',[{name:'confirm',label:`将 ${preview.count} 条消息标记为已读`,type:'checkbox'}],{message:'此操作只更新普通阅读状态。需要明确确认的消息仍需逐条确认。',button:'确认标记已读'});
+            await prompt(ui('security.confirmRead'),[{name:'confirm',label:ui('security.markCount',{count:preview.count}),type:'checkbox'}],{message:ui('security.readHint'),button:ui('security.readButton')});
             const res=await api('/api/notifications/read-all',{confirmation:preview.confirmation,confirm:true});
             inboxCache.clear();broadcastNotifSync(res.unread_count);await drawInbox({forceNetwork:true});
           });
@@ -632,7 +931,7 @@ export function createSecurityCenter({
     try{await callback();}
     catch(error){
       const cancelled=error?.code === 'security_prompt_cancelled';
-      status(node,cancelled?'已取消当前验证步骤，未保存任何更改（当前登录状态保持不变）。':(error?.message||'操作失败'),cancelled?'info':'error');
+      status(node,cancelled?ui('security.cancelled'):(error?.message||ui('security.failure')),cancelled?'info':'error');
     }finally{if(button.isConnected)button.disabled=false;}
   }
 
@@ -669,13 +968,13 @@ export function createSecurityCenter({
     const root=ensureInboxShell(node);
     const unreadTotal=Number(data?.unread_count||0);
     const summaryEl=root.querySelector('[data-nc-summary]');
-    if(summaryEl)summaryEl.textContent=unreadTotal?`${unreadTotal} 条未读`:'已全部阅读';
+    if(summaryEl)summaryEl.textContent=unreadTotal?ui('security.unreadTotal',{count:unreadTotal}):ui('security.allRead');
     const readAllBtn=root.querySelector('[data-read-all]');
     if(readAllBtn){
       const labelSpan=readAllBtn.querySelector('.nc-btn-label');
-      if(labelSpan)labelSpan.textContent=`全部已读 (${unreadTotal})`;
-      readAllBtn.setAttribute('aria-label',`全部标记已读 (${unreadTotal})`);
-      readAllBtn.title=`全部标记已读 (${unreadTotal})`;
+      if(labelSpan)labelSpan.textContent=ui('security.total',{count:unreadTotal});
+      readAllBtn.setAttribute('aria-label',ui('security.countAll',{count:unreadTotal}));
+      readAllBtn.title=ui('security.countAll',{count:unreadTotal});
       readAllBtn.disabled=!unreadTotal||offline;
     }
     const refreshBtn=root.querySelector('[data-inbox-refresh]');
@@ -684,9 +983,9 @@ export function createSecurityCenter({
       const v=btn.dataset.ncFilter||'all',active=filter===v;
       btn.classList.toggle('is-active',active);
       btn.setAttribute('aria-selected',active?'true':'false');
-      if(v==='unread')btn.textContent=unreadTotal?`未读 (${unreadTotal})`:'未读';
+      if(v==='unread')btn.textContent=unreadTotal?ui('security.countUnread',{count:unreadTotal}):ui('security.unread');
     });
-    const cats=[...NC_CATEGORIES,...(getAccount()?.is_admin?[{key:'admin',label:'运营告警'}]:[])];
+    const cats=[...NC_CATEGORIES,...(getAccount()?.is_admin?[{key:'admin',label:ui('security.admin')}]:[])];
     root.querySelectorAll('[data-nc-cat]').forEach(btn=>{
       const cKey=btn.dataset.ncCat||'',active=category===cKey;
       const meta=cats.find(c=>c.key===cKey);
@@ -698,8 +997,8 @@ export function createSecurityCenter({
     const bannerHost=root.querySelector('[data-nc-banners]');
     if(bannerHost){
       const lines=[];
-      if(offline)lines.push('<p class="task27-status is-info">当前处于离线或网络受限状态，正在展示本机最近缓存；标记已读将加入离线队列，联网后自动提交云端确认。</p>');
-      if(pendingCount&&!offline)lines.push(`<p class="task27-status is-info">有 ${pendingCount} 条已读状态正在等待后台队列同步至云端。</p>`);
+      if(offline)lines.push(`<p class="task27-status is-info">${esc(ui('security.offline'))}</p>`);
+      if(pendingCount&&!offline)lines.push(`<p class="task27-status is-info">${esc(ui('security.pendingSync',{count:pendingCount}))}</p>`);
       bannerHost.innerHTML=lines.join('');
       bannerHost.hidden=!lines.length;
     }
@@ -707,15 +1006,15 @@ export function createSecurityCenter({
 
   function renderDetailMarkup(selected,offline){
     if(!selected){
-      return '<div class="nc-detail-empty"><div class="nc-empty-ghost-rows" aria-hidden="true"><span></span><span></span><span></span></div><p>选择左侧一条通知，查看完整事件详情与快捷操作。</p></div>';
+      return `<div class="nc-detail-empty"><div class="nc-empty-ghost-rows" aria-hidden="true"><span></span><span></span><span></span></div><p>${esc(ui('security.pick'))}</p></div>`;
     }
     const cat=selected.category||'security',prio=selected.priority||'normal';
     const actionCheck=isActionUnavailable(selected);
     const isArchived=Boolean(selected.archived_at);
-    const readLabel=selected._pending_sync?'已读（待同步）':selected.read_at?'已读':'未读';
+    const readLabel=selected._pending_sync?ui('security.localRead'):selected.read_at?ui('security.readStatus'):ui('security.unread');
     return `
       <div class="nc-detail-topbar">
-        <button type="button" class="button-ghost" data-nc-back>← 返回列表</button>
+        <button type="button" class="button-ghost" data-nc-back>${esc(ui('security.back'))}</button>
         <span class="nc-detail-read-state">${esc(readLabel)}</span>
       </div>
       <div class="nc-detail-scroll">
@@ -723,20 +1022,20 @@ export function createSecurityCenter({
           <div class="nc-detail-head">
             <div class="nc-detail-badges">
               <span class="nc-detail-cat is-${esc(cat)}">${NC_CAT_ICONS[cat]||''}<span>${esc(NC_CAT_LABELS[cat]||selected.type)}</span></span>
-              ${prio==='urgent'?'<span class="nc-prio is-urgent">紧急</span>':prio==='high'?'<span class="nc-prio is-high">重要</span>':''}
+              ${prio==='urgent'?`<span class="nc-prio is-urgent">${esc(ui('security.urgent'))}</span>`:prio==='high'?`<span class="nc-prio is-high">${esc(ui('security.high'))}</span>`:''}
               <span class="nc-detail-read-state">${esc(readLabel)}</span>
-              ${isArchived?'<span class="status-badge">已归档</span>':''}
+              ${isArchived?`<span class="status-badge">${esc(ui('security.archived'))}</span>`:''}
             </div>
             <h3>${esc(inboxCopy(selected).title)}</h3>
-            <p class="nc-detail-meta">发送时间：${esc(date(selected.created_at))}${selected.expires_at?` · 有效期至：${esc(date(selected.expires_at))}`:''}</p>
+            <p class="nc-detail-meta">${esc(ui('security.sentTime'))}${esc(date(selected.created_at))}${selected.expires_at?`${esc(ui('security.expires'))}${esc(date(selected.expires_at))}`:''}</p>
           </div>
           <div class="task27-message-body nc-detail-body">${esc(inboxCopy(selected).body)}</div>
           <div class="nc-detail-actions">
-            ${selected.action_route?(actionCheck.disabled?`<span class="meta-line">${esc(actionCheck.reason)}</span>`:`<button type="button" class="primary" data-nc-action-route="${esc(selected.action_route)}">${esc(selected.action_label||'前往处理')}</button>`):''}
-            ${!selected.read_at&&!selected._pending_sync?`<button type="button" class="button-secondary" data-read-source="${esc(selected.source)}" data-read-id="${esc(selected.id)}">标记已读</button>`:''}
-            ${selected.requires_confirmation&&!selected.acknowledged_at?`<button type="button" class="primary" data-ack-id="${esc(selected.id)}">明确确认</button>`:''}
-            ${!offline?`<button type="button" class="button-ghost" data-archive-source="${esc(selected.source)}" data-archive-id="${esc(selected.id)}" data-archive-next="${isArchived?'false':'true'}">${isArchived?'移出归档':'归档'}</button>`:''}
-            ${!offline&&!(selected.requires_confirmation&&!selected.acknowledged_at)?`<button type="button" class="button-ghost danger-text" data-delete-source="${esc(selected.source)}" data-delete-id="${esc(selected.id)}">删除</button>`:''}
+            ${selected.action_route?(actionCheck.disabled?`<span class="meta-line">${esc(actionCheck.reason)}</span>`:`<button type="button" class="primary" data-nc-action-route="${esc(selected.action_route)}">${esc(selected.action_label||ui('security.action'))}</button>`):''}
+            ${!selected.read_at&&!selected._pending_sync?`<button type="button" class="button-secondary" data-read-source="${esc(selected.source)}" data-read-id="${esc(selected.id)}">${esc(ui('security.mark'))}</button>`:''}
+            ${selected.requires_confirmation&&!selected.acknowledged_at?`<button type="button" class="primary" data-ack-id="${esc(selected.id)}">${esc(ui('security.explicit'))}</button>`:''}
+            ${!offline?`<button type="button" class="button-ghost" data-archive-source="${esc(selected.source)}" data-archive-id="${esc(selected.id)}" data-archive-next="${isArchived?'false':'true'}">${isArchived?ui('security.restore'):ui('security.archive')}</button>`:''}
+            ${!offline&&!(selected.requires_confirmation&&!selected.acknowledged_at)?`<button type="button" class="button-ghost danger-text" data-delete-source="${esc(selected.source)}" data-delete-id="${esc(selected.id)}">${esc(ui('common.delete'))}</button>`:''}
           </div>
         </div>
       </div>`;
@@ -785,7 +1084,7 @@ export function createSecurityCenter({
       if(!g){g={label:lbl,items:[]};groups.push(g);}
       g.items.push(m);
     }
-    const emptyText=filter==='unread'?'太好了，当前没有未读通知。':filter==='archived'?'暂无已归档的历史通知。':category?`「${NC_CAT_LABELS[category]||category}」分类下暂无通知。`:'暂无个人系统通知。';
+    const emptyText=filter==='unread'?ui('security.emptyUnread'):filter==='archived'?ui('security.emptyArchive'):category?ui('security.emptyCategory',{category:NC_CAT_LABELS[category]||category}):ui('security.emptyAll');
     const listHtml=groups.length?groups.map(g=>`<div class="nc-date-group"><div class="nc-date-heading">${esc(g.label)}</div>${g.items.map(m=>{
       const k=msgKey(m),unread=!m.read_at&&!m._pending_sync,sel=selected&&msgKey(selected)===k;
       const cat=m.category||'security',prio=m.priority||'normal';
@@ -795,22 +1094,22 @@ export function createSecurityCenter({
           <span class="nc-item-icon-wrap"><span class="nc-item-icon is-${esc(cat)}">${NC_CAT_ICONS[cat]||NC_CAT_ICONS.security}</span></span>
           <span class="nc-item-main">
             <span class="nc-item-top">
-              <span class="nc-item-cat">${esc(NC_CAT_LABELS[cat]||m.type||'通知')}</span>
-              ${prio==='urgent'?'<span class="nc-prio is-urgent">紧急</span>':prio==='high'?'<span class="nc-prio is-high">重要</span>':''}
-              ${m._pending_sync?'<span class="nc-sync-pill">待联网同步</span>':''}
-              ${m.acknowledged_at?'<span class="nc-ack-tag">已确认</span>':''}
+              <span class="nc-item-cat">${esc(NC_CAT_LABELS[cat]||m.type||ui('security.notification'))}</span>
+              ${prio==='urgent'?`<span class="nc-prio is-urgent">${esc(ui('security.urgent'))}</span>`:prio==='high'?`<span class="nc-prio is-high">${esc(ui('security.high'))}</span>`:''}
+              ${m._pending_sync?`<span class="nc-sync-pill">${esc(ui('security.wait'))}</span>`:''}
+              ${m.acknowledged_at?`<span class="nc-ack-tag">${esc(ui('security.confirmed'))}</span>`:''}
               <time class="tabular-nums">${esc(formatTimeShort(m.created_at))}</time>
             </span>
             <span class="nc-item-title-row">
-              ${unread?'<span class="nc-unread-dot" aria-label="未读"></span>':''}
+              ${unread?`<span class="nc-unread-dot" aria-label="${esc(ui('security.unread'))}"></span>`:''}
               <strong class="nc-item-title">${esc(inboxCopy(m).title)}</strong>
             </span>
             <span class="nc-item-snippet">${esc(snippet)}</span>
           </span>
         </button>
         ${(unread||(m.requires_confirmation&&!m.acknowledged_at))?`<div class="nc-item-trailing">
-          ${unread?`<button type="button" class="button-ghost nc-quick-read-btn" data-read-source="${esc(m.source)}" data-read-id="${esc(m.id)}" aria-label="标记已读" title="标记已读">${NC_CHECK_ICON}</button>`:''}
-          ${m.requires_confirmation&&!m.acknowledged_at?`<button type="button" class="primary nc-quick-ack-btn" data-ack-id="${esc(m.id)}">确认</button>`:''}
+          ${unread?`<button type="button" class="button-ghost nc-quick-read-btn" data-read-source="${esc(m.source)}" data-read-id="${esc(m.id)}" aria-label="${esc(ui('security.mark'))}" title="${esc(ui('security.mark'))}">${NC_CHECK_ICON}</button>`:''}
+          ${m.requires_confirmation&&!m.acknowledged_at?`<button type="button" class="primary nc-quick-ack-btn" data-ack-id="${esc(m.id)}">${esc(ui('shell.confirm'))}</button>`:''}
         </div>`:''}
       </article>`;
     }).join('')}</div>`).join(''):`<div class="nc-empty"><div class="nc-empty-ghost-rows" aria-hidden="true"><span></span><span></span><span></span></div><div class="nc-empty-icon">${NC_CAT_ICONS[category||'system']||NC_CAT_ICONS.system}</div><p>${esc(emptyText)}</p></div>`;
@@ -832,7 +1131,7 @@ export function createSecurityCenter({
         const prevB=pagEl.querySelector('[data-inbox-prev]'),nextB=pagEl.querySelector('[data-inbox-next]'),lblEl=pagEl.querySelector('[data-nc-page-label]');
         if(prevB)prevB.disabled=page<=1||offline;
         if(nextB)nextB.disabled=messages.length<30||offline;
-        if(lblEl)lblEl.textContent=`第 ${page} 页`;
+        if(lblEl)lblEl.textContent=ui('security.page',{page});
       }
     }
     renderDetailPane(node,selected,offline,{animate:animateList});
@@ -873,7 +1172,7 @@ export function createSecurityCenter({
         const topEl=rowEl.querySelector('.nc-item-top');
         if(topEl&&!topEl.querySelector('.nc-sync-pill')){
           const pill=document.createElement('span');
-          pill.className='nc-sync-pill';pill.textContent='待联网同步';
+          pill.className='nc-sync-pill';pill.textContent=ui('security.wait');
           const timeEl=topEl.querySelector('time');
           if(timeEl)topEl.insertBefore(pill,timeEl);else topEl.append(pill);
         }
@@ -915,7 +1214,7 @@ export function createSecurityCenter({
           if(await queueOfflineReadReceipt(source,id)){
             inboxPendingReadKeys.add(`${source}:${id}`);
             applyLocalReadPatch(node,source,id,{pendingSync:true});
-            showToast('已标记本地已读，联网后将同步云端',{tone:'info'});
+            showToast(ui('security.localOnly'),{tone:'info'});
             if(selectedKey===`${source}:${id}`){
               const currentSelected=(inboxState?.messages||[]).find(m=>msgKey(m)===selectedKey);
               if(currentSelected)renderDetailPane(node,currentSelected,navigator.onLine===false||inboxOffline,{animate:false});
@@ -963,7 +1262,7 @@ export function createSecurityCenter({
     try{
       await persistReadReceipt(node,source,id);
     }catch(error){
-      status(node,error?.message||'标记已读失败');
+      status(node,error?.message||ui('security.readFailure'));
     }finally{
       if(button?.isConnected)button.disabled=false;
     }
@@ -996,7 +1295,7 @@ export function createSecurityCenter({
   }
 
   async function drawInbox({silent=false,animateList=false,preserveScroll=true,forceNetwork=false}={}) {
-    const seq=++inboxSeq,snapshot=key(),node=modal('task27Inbox','消息与通知中心');
+    const seq=++inboxSeq,snapshot=key(),node=modal('task27Inbox',ui('security.inbox'));
     ensureInboxShell(node);
     if(!silent)status(node,'');
     setInboxLoading(node,true);
@@ -1019,7 +1318,7 @@ export function createSecurityCenter({
       }
       if(!silent){
         const listPane=node.querySelector('[data-nc-list-pane]');
-        if(listPane)listPane.innerHTML=`<div class="nc-empty"><p>${esc(error?.message||'无法同步通知列表，请检查网络连接。')}</p><button type="button" class="button-secondary" data-inbox-retry>重试加载</button></div>`;
+        if(listPane)listPane.innerHTML=`<div class="nc-empty"><p>${esc(error?.message||ui('security.syncFailure'))}</p><button type="button" class="button-secondary" data-inbox-retry>${esc(ui('security.retry'))}</button></div>`;
       }
       throw error;
     }finally{
@@ -1031,7 +1330,7 @@ export function createSecurityCenter({
     if(initialFilter)filter=initialFilter;
     if(initialCategory!==undefined&&initialCategory!=='')category=initialCategory;
     if(selectId)selectedKey=`${selectSource||'inbox'}:${selectId}`;
-    const node=modal('task27Inbox','消息与通知中心');
+    const node=modal('task27Inbox',ui('security.inbox'));
     ensureInboxShell(node);
     const memCached=inboxCache.get(inboxCacheKey());
     const diskCached=!memCached&&filter==='all'&&!category&&page===1?readCachedInboxSnapshot():null;
@@ -1082,7 +1381,7 @@ export function createSecurityCenter({
     if(!supported)return null;
     if(!force&&prefsState&&snapshot===owner){renderNotificationPreferences(container,prefsState);return prefsState;}
     if(prefsPromise&&!force)return prefsPromise;
-    container.innerHTML='<p class="meta-line">正在读取通知偏好设置…</p>';
+    container.innerHTML=`<p class="meta-line">${esc(ui('security.loadingPrefs'))}</p>`;
     prefsPromise=(async()=>{
       const [prefs,sec]=await Promise.all([apiGet('/api/notifications/preferences'),apiGet('/api/security/overview').catch(()=>null)]);
       if(snapshot!==key())return null;
@@ -1090,53 +1389,53 @@ export function createSecurityCenter({
       renderNotificationPreferences(container,prefsState);
       return prefsState;
     })().catch(error=>{
-      if(snapshot===key())container.innerHTML=`<p class="error">${esc(error?.message||'读取通知偏好失败')}</p>`;
+      if(snapshot===key())container.innerHTML=`<p class="error">${esc(error?.message||ui('security.prefsFailure'))}</p>`;
       return null;
     }).finally(()=>{prefsPromise=null;});
     return prefsPromise;
   }
   function renderNotificationPreferences(container,prefs){
-    const emailLabel=prefs.verified_email?`已绑定 ${esc(prefs.verified_email)}`:'未绑定已验证邮箱（可选邮件将不发送）';
+    const emailLabel=prefs.verified_email?ui('security.boundTo',{email:prefs.verified_email}):ui('security.unbound');
     const items=[
-      ['membership_expiry','会员到期与续费提醒','在会员即将到期时于站内提醒；永久会员不受影响。'],
-      ['sync_alerts','同步异常与离线恢复提醒','仅在持续同步积压或队列多次重试失败时提醒，不打扰正常自动同步。'],
-      ['backup_notices','数据导出与备份结果通知','包含加密备份导出与数据恢复完成通知；失败与回滚始终保留提醒。'],
-      ['system_announcements','系统公告与服务状态通知','接收非强制性系统公告及服务恢复说明；重大政策或紧急事件仍按规范展示。'],
-      ['email_optional_enabled','通过已验证邮箱接收上述可选提醒',`当前邮箱状态：${emailLabel}`],
+      ['membership_expiry',ui('security.renew'),ui('security.renewHint')],
+      ['sync_alerts',ui('security.issues'),ui('security.issuesHint')],
+      ['backup_notices',ui('security.results'),ui('security.resultsHint')],
+      ['system_announcements',ui('security.announcements'),ui('security.announcementHint')],
+      ['email_optional_enabled',ui('security.optionalEmail'),ui('security.emailState',{email:emailLabel})],
     ];
     container.innerHTML=`
       <p class="task27-status is-info" id="accountNotifPrefStatus" hidden role="status" aria-live="polite"></p>
       <div class="nc-pref-list">
         <div class="nc-pref-row is-locked">
           <div class="account-setting-main">
-            <strong>账户与安全必要通知（始终开启）</strong>
-            <small>新设备或新会话登录、密码变更、MFA 变更、会话撤销与隐私数据擦除通知不可退订。</small>
+            <strong>${esc(ui('security.essential'))}</strong>
+            <small>${esc(ui('security.mandatory'))}</small>
           </div>
-          <span class="status-badge">必要通知 · 不可关闭</span>
+          <span class="status-badge">${esc(ui('security.fixed'))}</span>
         </div>
         ${items.map(([k,title,desc])=>`
           <label class="nc-pref-row">
             <span class="account-setting-main">
               <strong>${esc(title)}</strong>
-              <small>${desc}</small>
+              <small>${esc(desc)}</small>
             </span>
             <input type="checkbox" class="nc-pref-toggle" data-notif-pref="${esc(k)}" ${prefs[k]?'checked':''}>
           </label>`).join('')}
       </div>
-      <p class="meta-line">投递渠道说明：站内消息中心已启用；浏览器后台推送当前未启用且不强迫授权。</p>`;
+      <p class="meta-line">${esc(ui('security.channels'))}</p>`;
     const prefStatus=$('accountNotifPrefStatus');
     container.querySelectorAll('[data-notif-pref]').forEach(input=>input.addEventListener('change',async()=>{
       const field=input.dataset.notifPref,nextVal=input.checked,snapshot=key();
       input.disabled=true;
-      if(prefStatus){prefStatus.hidden=false;prefStatus.className='task27-status is-info';prefStatus.textContent='正在保存通知偏好…';}
+      if(prefStatus){prefStatus.hidden=false;prefStatus.className='task27-status is-info';prefStatus.textContent=ui('security.saving');}
       try{
         const updated=await api('/api/notifications/preferences',{[field]:nextVal});
         if(snapshot!==key())return;
         prefsState={...prefsState,...updated};
-        if(prefStatus){prefStatus.hidden=false;prefStatus.textContent='通知偏好已保存。';}
+        if(prefStatus){prefStatus.hidden=false;prefStatus.textContent=ui('security.savedPrefs');}
       }catch(err){
         input.checked=!nextVal;
-        if(prefStatus){prefStatus.hidden=false;prefStatus.className='error task27-status is-error';prefStatus.textContent=err?.message||'保存失败';}
+        if(prefStatus){prefStatus.hidden=false;prefStatus.className='error task27-status is-error';prefStatus.textContent=err?.message||ui('security.saveError');}
       }finally{
         if(input.isConnected)input.disabled=false;
       }
@@ -1428,13 +1727,15 @@ export function createSecurityCenter({
       }
     });
   }
+  let lastBadge=0;
   function setBadge(count){
+    lastBadge=count;
     const bell=$('notificationBellBtn'),badge=$('notificationUnreadCount'),menuBadge=$('menuNotificationBadge');
     const n=Math.max(0,Number(count)||0),text=n>99?'99+':String(n);
     const prev=badge?.textContent||'';
     if(bell&&badge){
       badge.textContent=text;badge.classList.toggle('hidden',!n);bell.classList.toggle('has-unread',n>0);
-      bell.setAttribute('aria-label',n?`个人通知，${n} 条未读`:'个人通知，无未读消息');
+      bell.setAttribute('aria-label',n?ui('security.notificationBadge',{count:n}):t('nav.noAlerts'));
       if(n>0&&prev!==text)animateElement(badge,[{transform:'scale(0.84)'},{transform:'scale(1.12)'},{transform:'scale(1)'}],180);
     }
     if(menuBadge){menuBadge.textContent=text;menuBadge.classList.toggle('hidden',!n);}
@@ -1463,6 +1764,18 @@ export function createSecurityCenter({
     box.className=tone==='info'?'task27-status is-info':'error task27-status is-error';
     box.hidden=!text;
   }
+  globalThis.document?.addEventListener?.('aeris-language-change',()=>{
+    setBadge(lastBadge);
+    if (!owner || owner!==key()) return;
+    const preferences=$('accountNotificationPrefsBody');
+    if (preferences && prefsState && !preferences.querySelector('[data-notif-pref]:disabled')) renderNotificationPreferences(preferences,prefsState);
+    const inbox=$('task27Inbox');
+    if (inboxState && inbox && !inbox.classList.contains('hidden')) void renderInboxState(inbox,inboxState,{offline:inboxOffline});
+    if (inlineSecurityData) {
+      setOverviewEmailLabel(inlineSecurityData.email?t('global.verified',{email:inlineSecurityData.email}):t('global.notBound'));
+      renderInlineSecurity(inlineSecurityData, inlineProfileData);
+    }
+  });
   function renderInlineSecurity(data,profile){
     const container=$('accountSecurityInlineBody');
     if(!container||!data)return;
@@ -1476,78 +1789,78 @@ export function createSecurityCenter({
       <div class="account-security-rows">
         <div class="account-setting-item">
           <div class="account-setting-main">
-            <strong>账号名</strong>
+            <strong>${esc(ui('security.username'))}</strong>
             <small id="accountInlineUsernameText">${esc(profile?.username || getAccount()?.username || '-')}</small>
           </div>
-          ${profile?.username_editable?'<button class="button-secondary" type="button" data-inline-security-profile>修改账号名</button>':'<span class="meta-line">当前不可自助修改</span>'}
+          ${profile?.username_editable?`<button class="button-secondary" type="button" data-inline-security-profile>${esc(ui('security.rename'))}</button>`:`<span class="meta-line">${esc(ui('security.locked'))}</span>`}
         </div>
         <div class="account-setting-item">
           <div class="account-setting-main">
-            <strong>登录密码状态</strong>
-            <small>${data.password_changed_at?`最近修改：${esc(date(data.password_changed_at))}`:'历史修改时间未知，建议定期检查强度（30 天提醒仅作参考）。'}</small>
+            <strong>${esc(ui('security.passwordState'))}</strong>
+            <small>${data.password_changed_at?esc(ui('security.last',{time:date(data.password_changed_at)})):ui('security.strength')}</small>
           </div>
-          <button class="button-ghost" type="button" data-inline-focus-password>前往下方修改</button>
+          <button class="button-ghost" type="button" data-inline-focus-password>${esc(ui('security.below'))}</button>
         </div>
         <div class="account-setting-item">
           <div class="account-setting-main">
-            <strong>绑定邮箱与验证</strong>
-            <small>${data.email?`${esc(data.email)}（已验证）`:'尚未绑定已验证邮箱'}${data.email_test_allowlist_active?' · 当前环境仅允许授权测试收件邮箱':''}</small>
+            <strong>${esc(ui('security.verifyEmail'))}</strong>
+            <small>${data.email?`${esc(data.email)}${esc(ui('security.verified'))}`:ui('security.noEmail')}${data.email_test_allowlist_active?ui('security.restricted'):''}</small>
           </div>
-          <button class="button-secondary" type="button" data-inline-security-email>${data.email?'更换邮箱':'绑定并验证邮箱'}</button>
+          <button class="button-secondary" type="button" data-inline-security-email>${data.email?ui('security.changeEmail'):ui('security.bind')}</button>
         </div>
         <div class="account-setting-item">
           <div class="account-setting-main">
-            <strong>双重验证（2FA）</strong>
-            <small>当前方式：${esc(labels[data.mfa_method] || '未开启')}${data.enrollment_enabled&&!data.email?' · 开启邮箱验证需先绑定并验证邮箱':''}</small>
+            <strong>${esc(ui('security.twoFactor'))}</strong>
+            <small>${esc(ui('security.method'))}${esc(labels[data.mfa_method] || ui('security.off'))}${data.enrollment_enabled&&!data.email?ui('security.emailFirst'):''}</small>
           </div>
           <div class="action-row compact">
-            ${data.enrollment_enabled?'<button class="button-secondary" type="button" data-inline-security-mfa="totp">配置验证器</button><button class="button-secondary" type="button" data-inline-security-mfa="email">使用邮箱验证</button>':'<span class="meta-line">暂未开放</span>'}
-            ${data.mfa_method!=='none'?'<button class="button-ghost danger-text" type="button" data-inline-security-disable>关闭双重验证</button>':''}
+            ${data.enrollment_enabled?`<button class="button-secondary" type="button" data-inline-security-mfa="totp">${esc(ui('security.setupApp'))}</button><button class="button-secondary" type="button" data-inline-security-mfa="email">${esc(ui('security.emailVerify'))}</button>`:`<span class="meta-line">${esc(ui('security.notYet'))}</span>`}
+            ${data.mfa_method!=='none'?`<button class="button-ghost danger-text" type="button" data-inline-security-disable>${esc(ui('security.disable'))}</button>`:''}
           </div>
         </div>
         <div class="account-setting-item">
           <div class="account-setting-main">
-            <strong>一次性恢复码</strong>
-            <small>${data.mfa_method==='totp'?`当前剩余 ${Number(data.recovery_codes_remaining)} 个未使用的恢复码；已有恢复码无法再次查看。`:'开启 TOTP 验证器后将自动生成一次性恢复码。'}</small>
+            <strong>${esc(ui('security.codes'))}</strong>
+            <small>${data.mfa_method==='totp'?esc(ui('security.unused',{count:Number(data.recovery_codes_remaining)})):ui('security.automatic')}</small>
           </div>
-          ${data.mfa_method==='totp'?'<button class="button-secondary" type="button" data-inline-security-recovery>重新生成</button>':'<span class="meta-line">需先开启 TOTP</span>'}
+          ${data.mfa_method==='totp'?`<button class="button-secondary" type="button" data-inline-security-recovery>${esc(ui('security.newCodes'))}</button>`:`<span class="meta-line">${esc(ui('security.required'))}</span>`}
         </div>
       </div>
       <div class="account-security-subsection">
         <div class="account-group-head">
           <div>
-            <h3>登录设备与活跃会话</h3>
-            <p class="meta-line">仅显示可确认的客户端类型与活动时间，不推测未知设备型号。</p>
+            <h3>${esc(ui('security.active'))}</h3>
+            <p class="meta-line">${esc(ui('security.activeHint'))}</p>
           </div>
           <div class="action-row compact">
-            <button class="button-secondary" type="button" data-inline-revoke-mode="others" ${otherSessions.length?'':'disabled'}>退出其他设备</button>
-            <button class="button-ghost danger-text" type="button" data-inline-revoke-mode="all" ${valid.length?'':'disabled'}>退出全部设备</button>
+            <button class="button-secondary" type="button" data-inline-revoke-mode="others" ${otherSessions.length?'':'disabled'}>${esc(ui('security.others'))}</button>
+            <button class="button-ghost danger-text" type="button" data-inline-revoke-mode="all" ${valid.length?'':'disabled'}>${esc(ui('security.all'))}</button>
           </div>
         </div>
         <div class="account-session-list">
           ${sortedSessions.map(session=>`<article class="account-session-row${session.current?' is-current':''}">
             <div class="account-session-meta">
               <div class="account-session-title">
-                <strong>${esc(session.client || '浏览器会话')}</strong>
-                ${session.current?'<span class="status-badge">当前会话</span>':''}
-                <span class="meta-line">${session.kind==='android'?'Android 客户端':'Web 浏览器'}</span>
+                <strong>${esc(session.client || ui('security.browser'))}</strong>
+                ${session.current?`<span class="status-badge">${esc(ui('security.current'))}</span>`:''}
+                <span class="meta-line">${session.kind==='android'?ui('security.android'):ui('security.web')}</span>
               </div>
-              <small>登录：${esc(date(session.created_at))} · 最近活动：${esc(date(session.last_seen_at))}</small>
+              <small>${esc(ui('security.signedIn'))}${esc(date(session.created_at))} · ${esc(ui('security.seen'))}${esc(date(session.last_seen_at))}</small>
             </div>
-            <button class="button-ghost" type="button" data-inline-revoke-id="${esc(session.id)}" data-kind="${esc(session.kind)}">退出此会话</button>
-          </article>`).join('') || '<p class="meta-line">暂无有效登录会话。</p>'}
+            <button class="button-ghost" type="button" data-inline-revoke-id="${esc(session.id)}" data-kind="${esc(session.kind)}">${esc(ui('security.logout'))}</button>
+          </article>`).join('') || `<p class="meta-line">${esc(ui('security.noActive'))}</p>`}
         </div>
       </div>
       <div class="account-security-subsection">
         <div class="account-group-head">
           <div>
-            <h3>最近安全活动</h3>
-            <p class="meta-line">密码、邮箱、双重验证与会话撤销记录（仅展示本人账户）。</p>
+            <h3>${esc(ui('security.activity'))}</h3>
+            <p class="meta-line">${esc(ui('security.history'))}</p>
           </div>
-          <button class="button-ghost" type="button" data-inline-forgot-password>账户恢复入口</button>
+          <button class="button-ghost" type="button" data-inline-forgot-password>${esc(ui('security.recovery'))}</button>
         </div>
         <ul class="account-security-events">
-          ${events.slice(0,12).map(event=>`<li><span>${esc(eventLabels[event.event_type] || '账户安全操作')}</span><time>${esc(date(event.created_at))}</time></li>`).join('') || '<li class="meta-line">暂无安全事件记录</li>'}
+          ${events.slice(0,12).map(event=>`<li><span>${esc(eventLabels[event.event_type] || ui('security.event'))}</span><time>${esc(date(event.created_at))}</time></li>`).join('') || `<li class="meta-line">${esc(ui('security.empty'))}</li>`}
         </ul>
       </div>
     `;
@@ -1557,7 +1870,7 @@ export function createSecurityCenter({
         if(btn.disabled)return;
         btn.disabled=true;inlineStatus('');
         try{await fn(btn);}
-        catch(err){const cancelled=err?.code === 'security_prompt_cancelled';inlineStatus(cancelled?'已取消验证，安全设置未改变。':(err?.message||'操作失败'),cancelled?'info':'error');}
+        catch(err){const cancelled=err?.code === 'security_prompt_cancelled';inlineStatus(cancelled?ui('security.cancel'):(err?.message||ui('security.failure')),cancelled?'info':'error');}
         finally{if(btn.isConnected)btn.disabled=false;}
       }));
     };
@@ -1570,21 +1883,21 @@ export function createSecurityCenter({
     bindInline('[data-inline-security-profile]',async()=>{
       const snapshot=key();
       const latest=await apiGet('/api/account/profile');
-      const values=await prompt('修改账号名',[{name:'username',label:'新账号名',autocomplete:'username'}]);
+      const values=await prompt(ui('security.rename'),[{name:'username',label:ui('security.newName'),autocomplete:'username'}]);
       const grant=await stepup('profile_change');
       const saved=await api('/api/account/profile',{username:values.username,expected_revision:latest.revision,grant});
       if(snapshot===key()){
         inlineProfileData=saved;
         const nameEl=$('accountInlineUsernameText');if(nameEl)nameEl.textContent=saved.username;
         const headerName=$('accountProfileUsername');if(headerName)headerName.textContent=saved.username;
-        inlineStatus('账号名已更新，下次登录请使用新账号名。','info');
+        inlineStatus(ui('security.changedName'),'info');
       }
     });
     bindInline('[data-inline-security-email]',()=>handleEmailChangeFlow(data,proxyHost));
     bindInline('[data-inline-security-mfa]',btn=>handleMfaSetupFlow(data,btn.dataset.inlineSecurityMfa,proxyHost));
     bindInline('[data-inline-security-disable]',async()=>{
-      await prompt('确认关闭双重验证',[{name:'confirm',label:'我确认关闭双重验证',type:'checkbox'}],{button:'继续验证'});
-      await invalidate(await api('/api/security/mfa/disable',{grant:await stepup('mfa_change')}),'双重验证已关闭，请重新登录');
+      await prompt(ui('security.confirmDisable'),[{name:'confirm',label:ui('security.agree'),type:'checkbox'}],{button:ui('security.continue')});
+      await invalidate(await api('/api/security/mfa/disable',{grant:await stepup('mfa_change')}),ui('security.disabledLogin'));
     });
     bindInline('[data-inline-security-recovery]',async()=>{
       const result=await api('/api/security/recovery/regenerate',{grant:await stepup('recovery_regenerate')});
@@ -1592,9 +1905,9 @@ export function createSecurityCenter({
       await loadInlineSecurity({force:true});
     });
     const revokeInline=async payload=>{
-      await prompt('确认退出登录会话',[{name:'confirm',label:'我确认退出所选设备',type:'checkbox'}]);
+      await prompt(ui('security.confirmLogout'),[{name:'confirm',label:ui('security.logoutSelected'),type:'checkbox'}]);
       const result=await api('/api/security/sessions/revoke',{...payload,grant:await stepup('sessions_revoke')});
-      if(result.session_invalidated)await invalidate(result,'会话已退出，请重新登录');
+      if(result.session_invalidated)await invalidate(result,ui('security.signIn'));
       else await loadInlineSecurity({force:true});
     };
     bindInline('[data-inline-revoke-id]',btn=>revokeInline({mode:'single',id:btn.dataset.inlineRevokeId,kind:btn.dataset.kind}));
@@ -1603,7 +1916,7 @@ export function createSecurityCenter({
   async function loadInlineSecurity({force=false}={}) {
     const container=$('accountSecurityInlineBody');
     if(!getSession()||!getAccount()){
-      setOverviewEmailLabel('未登录');
+      setOverviewEmailLabel(ui('security.signedOut'));
       if(container)container.innerHTML='';
       return null;
     }
@@ -1614,14 +1927,14 @@ export function createSecurityCenter({
       return inlineSecurityData;
     }
     if(inlineSecurityPromise && !force)return inlineSecurityPromise;
-    setOverviewEmailLabel('读取中…');
-    if(container && !inlineSecurityData)container.innerHTML='<p class="meta-line">正在读取账户安全状态…</p>';
+    setOverviewEmailLabel(ui('security.read'));
+    if(container && !inlineSecurityData)container.innerHTML=`<p class="meta-line">${esc(ui('security.reading'))}</p>`;
     inlineSecurityPromise=(async()=>{
       const supported=await isSupported();
       if(snapshot!==key())return null;
       if(!supported){
-        setOverviewEmailLabel('基础模式');
-        if(container)container.innerHTML='<p class="meta-line">当前运行环境仅启用基础密码管理，可使用下方表单修改密码。</p>';
+        setOverviewEmailLabel(ui('security.basic'));
+        if(container)container.innerHTML=`<p class="meta-line">${esc(ui('security.basicHint'))}</p>`;
         return null;
       }
       const [overviewRes,profileRes]=await Promise.allSettled([apiGet('/api/security/overview'),apiGet('/api/account/profile')]);
@@ -1634,25 +1947,25 @@ export function createSecurityCenter({
       return inlineSecurityData;
     })().catch(error=>{
       if(snapshot===key()){
-        setOverviewEmailLabel('读取失败');
-        if(container)container.innerHTML=`<p class="error">${esc(error?.message||'无法读取账户安全概览，请稍后重试。')}</p><button class="button-secondary" type="button" id="retryInlineSecurityBtn">重新加载安全状态</button>`;
+        setOverviewEmailLabel(ui('security.readError'));
+        if(container)container.innerHTML=`<p class="error">${esc(error?.message||ui('security.failedOverview'))}</p><button class="button-secondary" type="button" id="retryInlineSecurityBtn">${esc(ui('security.reload'))}</button>`;
         $('retryInlineSecurityBtn')?.addEventListener('click',()=>{void loadInlineSecurity({force:true});});
       }
       return null;
     }).finally(()=>{inlineSecurityPromise=null;});
     return inlineSecurityPromise;
   }
-  function updateAccount(){const current=key();if(current!==owner){owner=current;badgeAt=0;lastInboxSyncAt=0;selectedKey='';inboxState=null;inboxOffline=false;inboxCache.clear();inboxPendingReadKeys=new Set();prefsState=null;prefsPromise=null;mailState=null;backupPrecheckState=null;privacyState=null;privacyPreviewState=null;privacyRequestsState=null;inlineSecurityData=null;inlineProfileData=null;inlineSecurityPromise=null;setBadge(0);setOverviewEmailLabel(getSession()&&getAccount()?'读取中…':'未登录');for(const id of ['task27Security','task27Inbox','task27Mail','task27Prompt','task27Secrets','task29BackupModal','task30PrivacyModal'])if($(id))closeModal(id,true);}
+  function updateAccount(){const current=key();if(current!==owner){owner=current;badgeAt=0;lastInboxSyncAt=0;selectedKey='';inboxState=null;inboxOffline=false;inboxCache.clear();inboxPendingReadKeys=new Set();prefsState=null;prefsPromise=null;mailState=null;backupPrecheckState=null;privacyState=null;privacyPreviewState=null;privacyRequestsState=null;inlineSecurityData=null;inlineProfileData=null;inlineSecurityPromise=null;setBadge(0);setOverviewEmailLabel(getSession()&&getAccount()?ui('security.read'):ui('security.signedOut'));for(const id of ['task27Security','task27Inbox','task27Mail','task27Prompt','task27Secrets','task29BackupModal','task30PrivacyModal'])if($(id))closeModal(id,true);}
     void isSupported().then(supported=>{if(current!==key())return;const authenticated=Boolean(getSession()&&getAccount());$('notificationBellBtn')?.classList.toggle('hidden',!authenticated||!supported);$('securityCenterMenuBtn')?.classList.toggle('hidden',!authenticated||!supported);$('openSecurityCenterBtn')?.classList.toggle('hidden',!supported);$('accountBackupOpen')?.classList.toggle('hidden',!authenticated);$('accountPrivacyOpen')?.classList.toggle('hidden',!authenticated);$('finOpenBackupBtn')?.classList.toggle('hidden',!authenticated);$('task27MailOpenBtn')?.classList.toggle('hidden',!getAccount()?.is_admin||!supported||policyConfig?.mail_center_integrated===true);$('forgotPasswordBtn')?.classList.toggle('hidden',!supported);$('adminNewSecretInput')?.closest('.admin-secret-field')?.classList.toggle('hidden',supported);$('adminNewSecretInput')?.closest('.admin-secret-field')?.setAttribute('aria-hidden',String(supported));$('generateAdminSecretBtn')?.classList.toggle('hidden',supported);if($('generateAdminSecretBtn'))$('generateAdminSecretBtn').disabled=supported;if(authenticated&&supported)void refreshBadge();if(authenticated&&!$('accountModal')?.classList.contains('hidden'))void loadInlineSecurity();}).catch(()=>{});}
-  async function policies(){if(!policyConfig){const response=await fetch('/api/policies',{cache:'no-store'});if(response.status===404){policyConfig={legacy:true,versions:POLICY_VERSIONS,security_center_ready:false};return policyConfig;}if(!response.ok)throw new Error('无法读取当前政策版本，请稍后重试');policyConfig=await response.json();}return policyConfig;}
+  async function policies(){if(!policyConfig){const response=await fetch('/api/policies',{cache:'no-store'});if(response.status===404){policyConfig={legacy:true,versions:POLICY_VERSIONS,security_center_ready:false};return policyConfig;}if(!response.ok)throw new Error(ui('security.policy'));policyConfig=await response.json();}return policyConfig;}
   async function isSupported(){return (await policies()).security_center_ready===true;}
-  async function registrationConsent(){if(!$('registerTermsConsent')?.checked)throw new Error('请主动勾选同意使用条款');return {terms_accepted:true,policy_versions:(await policies()).versions};}
-  async function reaccept(){if(consentPromise)return consentPromise;consentPromise=(async()=>{const config=await policies();await prompt('确认更新后的政策',[{name:'terms_accepted',label:'我已阅读并同意当前使用条款，并已获提供隐私政策及安全与隐私说明。',type:'checkbox'}],{content:'<p><a href="/terms" target="_blank" rel="noopener">使用条款</a> · <a href="/privacy" target="_blank" rel="noopener">隐私政策</a> · <a href="/security-privacy" target="_blank" rel="noopener">安全与隐私</a></p>'});await api('/api/policies/accept',{terms_accepted:true,policy_versions:config.versions});})().finally(()=>{consentPromise=null;});return consentPromise;}
+  async function registrationConsent(){if(!$('registerTermsConsent')?.checked)throw new Error(ui('security.consent'));return {terms_accepted:true,policy_versions:(await policies()).versions};}
+  async function reaccept(){if(consentPromise)return consentPromise;consentPromise=(async()=>{const config=await policies();await prompt(ui('security.update'),[{name:'terms_accepted',label:ui('security.ack'),type:'checkbox'}],{content:`<p><a href="/terms" target="_blank" rel="noopener">${esc(ui('policy.terms'))}</a> · <a href="/privacy" target="_blank" rel="noopener">${esc(ui('policy.privacy'))}</a> · <a href="/security-privacy" target="_blank" rel="noopener">${esc(ui('policy.security'))}</a></p>`});await api('/api/policies/accept',{terms_accepted:true,policy_versions:config.versions});})().finally(()=>{consentPromise=null;});return consentPromise;}
   async function forgotPassword(){
-    const node=modal('task27Recovery','找回密码与账户恢复');body(node).innerHTML='<p>普通密码重置保留已有双重验证。若同时丢失所有恢复方式，请联系 support@thewyj.uk。</p><button type="button" data-forgot-password>重置密码</button><button type="button" data-lost-mfa>丢失验证器：独立恢复</button>';status(node,'');openModal('task27Recovery');
+    const node=modal('task27Recovery',ui('security.forgot'));body(node).innerHTML=`<p>${esc(ui('security.forgotHelp'))}</p><button type="button" data-forgot-password>${esc(ui('security.reset'))}</button><button type="button" data-lost-mfa>${esc(ui('security.lost'))}</button>`;status(node,'');openModal('task27Recovery');
     bind(node,'[data-forgot-password]',async()=>{
-      const values=await prompt('申请重置密码',[{name:'username',label:'用户名',autocomplete:'username'},{name:'email',label:'绑定的已验证邮箱',type:'email',autocomplete:'email'}],{
-        content:'<label>恢复方式 <select name="method" id="task27ResetMethod"><option value="email">已验证邮箱</option><option value="totp">TOTP 验证器</option><option value="recovery">一次性恢复码</option></select></label><p class="task27-note">选择“已验证邮箱”时必须填写与该用户名绑定的邮箱；仅当信息完全匹配且满足发送条件时才会尝试发信，响应不泄露账户状态。</p>',
+      const values=await prompt(ui('security.request'),[{name:'username',label:ui('auth.user'),autocomplete:'username'},{name:'email',label:ui('security.verifiedAddress'),type:'email',autocomplete:'email'}],{
+        content:`<label>${esc(ui('security.choose'))} <select name="method" id="task27ResetMethod"><option value="email">${esc(ui('security.byEmail'))}</option><option value="totp">${esc(ui('security.totp'))}</option><option value="recovery">${esc(ui('security.codes'))}</option></select></label><p class="task27-note">${esc(ui('security.privacyHint'))}</p>`,
         onMount:panel=>{
           const select=panel.querySelector('#task27ResetMethod'),emailInput=panel.querySelector('[name="email"]'),emailWrap=emailInput?.closest('label');
           const sync=()=>{const byEmail=(select?.value||'email')==='email';if(emailInput){emailInput.required=byEmail;if(!byEmail)emailInput.value='';}if(emailWrap)emailWrap.hidden=!byEmail;};
@@ -1661,10 +1974,10 @@ export function createSecurityCenter({
       });
       const method=values.method || 'email';
       const start=await publicApi('/api/security/password/request',{username:values.username,email:method==='email'?(values.email||''):'',method});
-      const result=await prompt('验证并设置新密码',[{name:'code',label:method==='email'?'六位邮件验证码':method==='totp'?'六位 TOTP 验证码':'一次性恢复码',autocomplete:'one-time-code'},{name:'new_secret',label:'新密码',type:'password',autocomplete:'new-password'},{name:'confirm_secret',label:'再次输入新密码',type:'password',autocomplete:'new-password'}],{message:start.message});
-      await publicApi('/api/security/password/reset',{challenge:start.challenge,...result});status(node,'密码已重置，原双重验证保留。请关闭此窗口并重新登录。','info');
+      const result=await prompt(ui('security.resetVerify'),[{name:'code',label:method==='email'?ui('security.mailCode'):method==='totp'?ui('security.digits'):ui('security.codes'),autocomplete:'one-time-code'},{name:'new_secret',label:ui('security.new'),type:'password',autocomplete:'new-password'},{name:'confirm_secret',label:ui('security.repeat'),type:'password',autocomplete:'new-password'}],{message:start.request_accepted===true ? (method==='email'?ui('security.emailReceived'):ui('security.recoveryReceived')):start.message});
+      await publicApi('/api/security/password/reset',{challenge:start.challenge,...result});status(node,ui('security.resetDone'),'info');
     });
-    bind(node,'[data-lost-mfa]',async()=>{const values=await prompt('独立恢复双重验证',[{name:'username',label:'用户名'},{name:'password',label:'当前密码',type:'password',autocomplete:'current-password'}],{message:'此流程需要当前密码及一个未使用的恢复码，成功后关闭原验证器并撤销全部旧会话。'});const start=await publicApi('/api/security/mfa/recover/request',values);const code=(await prompt('验证一次性恢复码',[{name:'code',label:'恢复码',autocomplete:'one-time-code'}])).code;await publicApi('/api/security/mfa/recover/confirm',{challenge:start.challenge,code});status(node,'双重验证已通过独立程序恢复。请重新登录并重新配置。');});
+    bind(node,'[data-lost-mfa]',async()=>{const values=await prompt(ui('security.separate'),[{name:'username',label:ui('auth.user')},{name:'password',label:ui('security.currentPassword'),type:'password',autocomplete:'current-password'}],{message:ui('security.separateHint')});const start=await publicApi('/api/security/mfa/recover/request',values);const code=(await prompt(ui('security.verifyCode'),[{name:'code',label:ui('security.recoveryCode'),autocomplete:'one-time-code'}])).code;await publicApi('/api/security/mfa/recover/confirm',{challenge:start.challenge,code});status(node,ui('security.restored'));});
   }
   async function openMail(){
     if((await policies()).mail_center_integrated){

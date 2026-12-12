@@ -44,6 +44,38 @@ const origin='http://127.0.0.1:'+server.address().port;
 let browser;
 try{
   browser=await chromium.launch({channel:'msedge'});
+  // Both cold runs use the same static allowlist, 503 API fixture and a fresh
+  // profile. No worker warm-up, external network or browser caches are shared.
+  const cold=[];
+  for(const version of ['old','current','current','old','old','current']){
+    mode=version;
+    const context=await browser.newContext({locale:'zh-CN',viewport:{width:390,height:844},serviceWorkers:'block'});
+    const page=await context.newPage();
+    try {
+      page.on('pageerror',e=>failed.push(e.message));
+      await page.addInitScript(()=>performance.setResourceTimingBufferSize(600));
+      await page.goto(origin+'/login',{waitUntil:'domcontentloaded'});
+      await page.waitForSelector('#loginSubmitBtn',{state:'visible'});
+      const row=await page.evaluate(async version=>{
+        const ready=performance.now();
+        const paint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        await paint();
+        const firstFramePair=performance.now();
+        const assets=performance.getEntriesByType('resource').filter(x=>new URL(x.name).pathname==='/js/core/messages.js');
+        const start=performance.now();
+        document.getElementById('showRegisterBtn').click();
+        await paint();
+        return {version,ready,firstFramePair,tabMs:performance.now()-start,
+          tabVisible:!!document.querySelector('#registerForm')?.getClientRects().length,
+          resources:assets.map(x=>({bytes:x.decodedBodySize,requestMs:x.duration})),
+          overflow:Math.max(0,document.documentElement.scrollWidth-innerWidth)};
+      },version);
+      assert.ok(row.tabVisible);
+      assert.equal(row.resources.length,version==='old'?0:1);
+      cold.push(row);
+    }finally{await context.close();}
+  }
+  mode='old';
   const ctx=await browser.newContext({locale:'zh-CN',viewport:{width:390,height:844}});
   const p=await ctx.newPage();
   p.setDefaultTimeout(25000);
@@ -89,7 +121,7 @@ try{
   }
   assert.deepEqual(failed,[]);
   await mkdir('.wrangler/task45',{recursive:true});
-  await writeFile('.wrangler/task45/pwa.json',JSON.stringify({base,previous,candidate:ASSET_RELEASE,brokenInstall:'redundant',results},null,2));
+  await writeFile('.wrangler/task45/pwa.json',JSON.stringify({base,previous,candidate:ASSET_RELEASE,brokenInstall:'redundant',cold,results},null,2));
   console.log(results);
 }finally{
   await browser?.close();

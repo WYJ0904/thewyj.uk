@@ -1,3 +1,4 @@
+import { translate } from './js/core/locale.js?release=20261212-aeris-task45-local';
 import { messages } from './js/core/messages.js?release=20261212-aeris-task45-local';
 import { installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261212-aeris-task45-local';
 import { languageKey } from './js/core/language-preference.js?release=20261212-aeris-task45-local';
@@ -2571,24 +2572,36 @@ function changelogHeadline(title) {
   return title.replace(/\bTask\s*\d+[a-z]?\s*/gi, "").replace(/\s*—\s*—\s*/g, " — ").trim() || title;
 }
 
+// Only translate reviewed release entries. Remote-only history and administrator text remain intact.
+function releaseNotes(entry) {
+  if (entry.build === '2026-12-13-aeris-moderation44') return {
+    ...entry, title:t('release.moderation'), features:[t('release.appeals'),t('release.review')],
+    improvements:[t('release.expiry')], security:[t('release.telegram')],
+  };
+  if (entry.build === '2026-12-12-aeris-owner-hotfix') return {
+    ...entry, title:t('release.hotfix'), improvements:[t('release.drag')], fixes:[t('release.invite'),t('release.battle')],
+  };
+  return entry;
+}
+
 function renderChangelog() {
   const list = $("changelogList");
   const entries = changelogEntries();
   if (!list) return;
   const error = changelogError;
   list.setAttribute("aria-busy", "false");
-  list.innerHTML = entries.map((entry) => `<article id="${escapeHtml(changelogArticleId(entry.build))}">
+  list.innerHTML = entries.map(releaseNotes).map((entry) => `<article id="${escapeHtml(changelogArticleId(entry.build))}">
     <header class="changelog-entry-header"><time datetime="${escapeHtml(entry.date)}">${escapeHtml(String(entry.date || "").replaceAll("-", "/"))}</time><a href="#${encodeURIComponent(changelogArticleId(entry.build))}" data-changelog-select="${escapeHtml(entry.build)}">v${escapeHtml(entry.version)}</a>
-      <button type="button" class="button-ghost" data-copy-version="${escapeHtml(entry.version)}">复制版本号</button></header>
+      <button type="button" class="button-ghost" data-copy-version="${escapeHtml(entry.version)}">${escapeHtml(t('entitlement.version'))}</button></header>
     <div class="changelog-entry-content"><h2>${escapeHtml(changelogHeadline(entry.title))}</h2><div class="changelog-sections">
-      ${changelogSectionMarkup("新功能", entry.features)}
-      ${changelogSectionMarkup("优化", entry.improvements)}
-      ${changelogSectionMarkup("修复", entry.fixes)}
-      ${changelogSectionMarkup("安全更新", entry.security)}
+      ${changelogSectionMarkup(t("release.features"), entry.features)}
+      ${changelogSectionMarkup(t("release.improvements"), entry.improvements)}
+      ${changelogSectionMarkup(t("release.fixes"), entry.fixes)}
+      ${changelogSectionMarkup(t("release.security"), entry.security)}
     </div></div>
-  </article>`).join("") || `<p class="dashboard-empty">${escapeHtml(error ? `更新日志读取失败：${error}` : "暂无更新记录。")}</p>`;
+  </article>`).join("") || `<p class="dashboard-empty">${escapeHtml(error ? t('release.failed',{error}) : t('release.empty'))}</p>`;
   list.querySelectorAll("[data-copy-version]").forEach((button) => button.addEventListener("click", async () => {
-    button.textContent = await writeClipboardText(button.dataset.copyVersion) ? "已复制" : "复制失败，请手动选择";
+    button.textContent = await writeClipboardText(button.dataset.copyVersion) ? t("share.copied") : t("release.copyError");
   }));
   list.querySelectorAll("[data-changelog-select]").forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
@@ -2612,7 +2625,7 @@ function maybeShowVersionNotice() {
   const notice = $("versionNotice");
   if (!latest || !notice || localStorage.getItem(CHANGELOG_SEEN_KEY) === latest.build) return;
   $("versionNoticeTitle").textContent = t('news.current',{version:latest.version});
-  $("versionNoticeMessage").textContent = changelogHeadline(latest.title).replace(/^Aeris V[\d.]+ — /i, "");
+  $("versionNoticeMessage").textContent = changelogHeadline(releaseNotes(latest).title).replace(/^Aeris V[\d.]+ — /i, "");
   notice.classList.remove("hidden");
   syncSystemNoticeLayout(document);
 }
@@ -4994,16 +5007,16 @@ function mergeAdminUserPage(users, append) {
 
 function adminEntitlementLabelList(entitlements) {
   return (entitlements || []).map((item) => ({
-    language_japanese_access: "日语",
-    language_english_access: "英语",
-    language_all_access: "全部语言",
-    tools_access: "工具箱",
-    tools_batch_access: "批量处理",
-    temporary_share_access: "临时分享",
-    save_tool_config: "配置保存",
-    finance_access: "财务账本",
-    notification_archive_access: "通知保存",
-    all_features_access: "全功能",
+    language_japanese_access: t('nav.japanese'),
+    language_english_access: t('nav.english'),
+    language_all_access: t('entitlement.allLanguages'),
+    tools_access: t('nav.tools'),
+    tools_batch_access: t('plans.batch'),
+    temporary_share_access: t('share.temporary'),
+    save_tool_config: t('entitlement.config'),
+    finance_access: t('nav.finance'),
+    notification_archive_access: t('userAdmin.notifications'),
+    all_features_access: t('entitlement.features'),
   }[item] || item));
 }
 
@@ -5131,8 +5144,8 @@ function renderAdminUsers(data = null, { append = false } = {}) {
     const roleTone = user.is_super_admin ? "owner" : user.is_admin ? "admin" : "user";
     const stateClass = user.banned ? "account-state-bad" : "account-state-good";
     const summary = accountMembershipSummary(user);
-    const memberships = (user.memberships || []).map((item) => `${item.plan_name || membershipLabel(item.plan_code)}${item.is_lifetime ? " · 永久" : item.expires_at ? ` · 至 ${formatLocalDateTime(item.expires_at)}` : ""}`).join("；") || "无有效会员";
-    const entitlements = adminEntitlementLabelList(user.entitlements).join("、") || t('home.available');
+    const memberships = (user.memberships || []).map((item) => `${item.plan_name || membershipLabel(item.plan_code)}${item.is_lifetime ? ' · '+t('home.lifetime') : item.expires_at ? ' · '+t('entitlement.until',{time:formatLocalDateTime(item.expires_at)}) : ""}`).join("；") || t('entitlement.noPlan');
+    const entitlements = adminEntitlementLabelList(user.entitlements).join(document.documentElement.lang==='en'?', ':'、') || t('home.available');
     const registeredAt = formatLocalDateTime(user.registered_at || user.created_at, "未知");
     return `<article class="admin-user-card" data-user-id="${escapeHtml(user.id)}" ${protectedUser ? "" : 'data-row-clickable="true"'}>
       <div class="admin-user-identity">
@@ -11703,7 +11716,11 @@ const languagePreference = installLanguage({
 document.addEventListener('aeris-language-change', () => {
   unifiedSearchController?.invalidateCache?.();
   const latest = latestChangelog();
-  if (latest) $('versionNoticeTitle').textContent = t('news.current',{version:latest.version});
+  if (latest) {
+    $('versionNoticeTitle').textContent = t('news.current',{version:latest.version});
+    $('versionNoticeMessage').textContent = changelogHeadline(releaseNotes(latest).title).replace(/^Aeris V[\d.]+ — /i, "");
+  }
+  if (location.pathname === '/changelog') renderChangelog();
   if (state.account && !isAdmin(state.account) && accountMembershipSummary(state.account).code === 'free') $('sidebarAccountPlan').textContent = t('home.standard');
   refreshWorkspaceShell();
   if (state.account && isSuperAdmin(state.account)) $("sidebarAccountPlan").textContent = t("plans.siteOwner");
@@ -12902,6 +12919,7 @@ async function boot() {
 
   if (window.WYJTools && !toolsInitialized) {
     window.WYJTools.init({
+      translate,
       api,
       apiGet,
       publicApi,

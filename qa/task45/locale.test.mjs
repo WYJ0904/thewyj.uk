@@ -238,7 +238,8 @@ test('the legacy capability path keeps local language and never calls a missing 
 test('Module translations cover exact variables without markup',async ctx=>{
   // The room invitation module consumes and strips URL fragments at import.
   globalThis.location = new URL('https://isolated.example/');
-  ctx.after(()=>{delete globalThis.location});
+  globalThis.document={querySelectorAll:()=>[]};
+  ctx.after(()=>{delete globalThis.location;delete globalThis.document});
   const {clipUICopy} = await import('../../js/clipboard/app.js');
   const {transferUICopy} = await import('../../js/transfer/app.js');
 
@@ -251,6 +252,7 @@ test('Module translations cover exact variables without markup',async ctx=>{
     ['roomClient',(await import('../../js/tools/room-client.js')).roomClientCopy,'js/tools/room-client.js'],
     ['roomStorage',(await import('../../js/tools/room-store.js')).roomStorageCopy,'js/tools/room-store.js'],
     ['roomCrypto',(await import('../../js/tools/room-crypto.js')).roomCryptoCopy,'js/tools/room-crypto.js'],
+    ['security',(await import('../../js/account/security-center.js')).securityCopy,'js/account/security-center.js'],
     ['battle', battleCopy,'js/language/pk.js'],
     ['rule',ruleCopy,'js/tools/workflow-rule.js'],
     ['automation',automationCopy,'js/tools/workflow-automation.js'],
@@ -268,4 +270,25 @@ test('Module translations cover exact variables without markup',async ctx=>{
       }
     }
   }
+});
+
+test('classic workflow resources have unique ids, callers and matching plain text parameters',()=>{
+  const code=readFileSync('workflows.js','utf8');
+  const section=code.slice(code.indexOf('const workflowCopy = {'),code.indexOf('function wfText'));
+  const uses=code.slice(code.indexOf('function wfText'));
+  const seen=new Set();
+  for(const line of section.trim().split('\n').slice(1,-1)){
+    const [,id,values]=line.match(/^\s*'([a-zA-Z0-9_]+)': (\[.*\]),\s*$/);
+    assert.ok(!seen.has(id),id);
+    seen.add(id);
+    assert.ok(uses.includes("'"+id+"'")||uses.includes('"'+id+'"'),id);
+    const texts=JSON.parse(values);
+    assert.equal(texts.length,3,id);
+    for(const value of texts){
+      assert.ok(value.trim(),id);
+      assert.doesNotMatch(value,/</);
+      assert.deepEqual((value.match(/\{\w+\}/g)||[]).sort(),(texts[0].match(/\{\w+\}/g)||[]).sort(),id);
+    }
+  }
+  assert.ok(seen.has('clean')&&seen.has('tools'));
 });

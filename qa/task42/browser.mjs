@@ -40,6 +40,9 @@ await withLocalApp(async ({env,after,password,errors})=>{
     });
     for(const selector of ['#siteMessageCloseBtn','#dismissVersionNoticeBtn']) if (await page.isVisible(selector)) await click(selector);
     await shot('list');
+    await page.selectOption('#sidebarLanguage select','en');
+    await page.locator('[data-workflow-template="text-clean"]').filter({hasText:'Clean and sort text'}).first().waitFor();
+    await page.selectOption('#sidebarLanguage select','zh-CN');
     await click('#newAutomation');
     await page.fill('#workflowNameInput','同步完成后提醒我');
     await cmd('condition:new');
