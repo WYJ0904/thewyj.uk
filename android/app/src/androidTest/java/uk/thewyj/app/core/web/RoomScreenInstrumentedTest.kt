@@ -3,7 +3,10 @@ package uk.thewyj.app.core.web
 import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.SystemClock
+import android.view.View
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
@@ -45,9 +48,12 @@ class RoomScreenInstrumentedTest {
             view = WebView(activity).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
-                settings.blockNetworkLoads = true
                 screen.install(this)
                 webViewClient = object : WebViewClient() {
+                    override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse {
+                        val html = """<body style="background:#12c8ad"><iframe srcdoc="<p>child</p>"></iframe></body>"""
+                        return WebResourceResponse("text/html", "UTF-8", html.byteInputStream())
+                    }
                     override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
                         screen.routeChanged(view, url.orEmpty())
                     }
@@ -55,13 +61,10 @@ class RoomScreenInstrumentedTest {
                 }
             }
             activity.setContentView(view)
-            view.loadDataWithBaseURL(
-                "$origin/tools/temporary-room",
-                """<body style="background:#12c8ad"><iframe srcdoc="<p>child</p>"></iframe></body>""",
-                "text/html", "UTF-8", null,
-            )
+            view.loadUrl("$origin/tools/temporary-room")
         }
         assertTrue(ready.await(20, TimeUnit.SECONDS))
+        scenario.onActivity { assertEquals("$origin/tools/temporary-room", view.url) }
         assertEquals("true", js("window.isSecureContext && !!window.crypto.subtle && !!window.WYJRoomScreen"))
         js("WYJRoomScreen.onmessage = e => window.receipt = e.data")
     }
@@ -70,7 +73,7 @@ class RoomScreenInstrumentedTest {
         if (::scenario.isInitialized) {
             scenario.onActivity {
                 screen.dispose()
-                it.setContentView(android.view.View(it))
+                it.setContentView(View(it))
                 view.destroy()
             }
             scenario.close()
@@ -88,10 +91,18 @@ class RoomScreenInstrumentedTest {
         scenario.moveToState(Lifecycle.State.CREATED)
         scenario.moveToState(Lifecycle.State.RESUMED)
         assertTrue(secure())
-        scenario.onActivity { screen.setActive(false) }
+        scenario.onActivity {
+            view.visibility = View.INVISIBLE
+            screen.setActive(false)
+        }
+        assertFalse("Protected surface still visible when switching to native content", markerVisible())
         assertFalse(secure())
-        scenario.onActivity { screen.setActive(true) }
+        scenario.onActivity {
+            screen.setActive(true)
+            view.visibility = View.VISIBLE
+        }
         assertTrue(secure())
+        assertFalse(markerVisible())
         request("release", "released")
         assertFalse(secure())
         waitFor { markerVisible() }

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
+import { channel } from "node:diagnostics_channel";
 import { mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -88,16 +89,32 @@ export async function exercise(api, tls) {
   const report = { api, passes: [] };
   const save = () => writeFileSync(path.join(base, "checks.json"), JSON.stringify(report, null, 2));
   const pass = label => { report.passes.push(label); console.log("PASS", api, label); save(); };
+  const completed = channel("http.server.response.finish");
+  function recordLogin({ request, response }) {
+    if (request.url === "/api/app/login") {
+      report.nativeLogin = response.statusCode;
+      console.log("Android login HTTP", response.statusCode);
+      save();
+    }
+  }
   const proc = spawn(path.join(sdk, "emulator/emulator.exe"),
-    ["-avd", name, "-port", serial.split("-")[1], "-no-window", "-no-snapshot", "-no-boot-anim", "-no-audio", "-gpu", "swiftshader_indirect", "-memory", "3072"], {
-      windowsHide: true, stdio: ["ignore", "ignore", "pipe"],
-      env: { ...process.env, ANDROID_AVD_HOME: avds, ANDROID_HOME: sdkHome, ANDROID_SDK_ROOT: sdkHome },
+    ["-avd", name, "-port", serial.split("-")[1], "-no-window", "-no-snapshot", "-no-boot-anim", "-no-audio",
+      "-no-metrics", "-gpu", "swiftshader", "-feature", "-Vulkan", "-camera-back", "none", "-memory", "3072"], {
+      windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
+      env: { ...process.env, ANDROID_AVD_HOME: avds, ANDROID_HOME: sdkHome, ANDROID_SDK_ROOT: sdkHome,
+        VK_LOADER_LAYERS_DISABLE: "~implicit~" },
     });
-  proc.stderr.on("data", data => process.stderr.write(data));
+  const diagnostic = data => {
+    for (const line of String(data).split(/\r?\n/)) {
+      if (/error|failed|panic|WHPX|boot completed|warning|invalid|unable|cannot|unknown option|crash/i.test(line) && !/token|password|cookie|key|secret/i.test(line)) console.log(line.slice(0, 200));
+    }
+  };
+  proc.stderr.on("data", diagnostic);
+  proc.stdout.on("data", diagnostic);
   let owned = false, installed = false, reverse = false, site, browser, web, forward;
   try {
     await until("boot", () => {
-      assert(proc.exitCode == null, "Emulator exited");
+      assert(proc.exitCode == null, "Emulator exited with " + proc.exitCode);
       try { return shell("getprop", "sys.boot_completed").trim() === "1"; } catch { return false; }
     }, 180000);
     assert.equal(adb("emu", "avd", "name").split(/\r?\n/)[0].trim(), name);
@@ -120,6 +137,7 @@ export async function exercise(api, tls) {
     if (/OK \(2 tests\)/.test(test)) pass("Native window, lifecycle, screenshot and IndexedDB instrumentation");
     else console.error(test.slice(-1500));
     site = await fixture({ port, tls });
+    completed.subscribe(recordLogin);
     assert.equal(site.origin, "https://127.0.0.1:" + port);
     adb("reverse", "tcp:" + port, "tcp:" + port);
     reverse = true;
@@ -134,10 +152,11 @@ export async function exercise(api, tls) {
       const [l,t,r,b] = bounds(node);
       tap((l+r)/2, (t+b)/2);
     };
-    const ime = () => /mInputShown=true|mIsInputViewShown=true/.test(shell("dumpsys", "input_method"));
+    const ime = () => /mInputShown=true|mIsInputViewShown=true|isInputViewShown=true/.test(shell("dumpsys", "input_method"));
     const back = () => shell("input", "keyevent", "4");
     const type = async value => {
       assert(/^[\w!-]+$/.test(value));
+      await wait(600);
       run(adbPath, ["-s", serial, "shell", "-T"], { input: "input text '" + value + "'\n" });
       if (ime()) back();
       await wait(500);
@@ -149,24 +168,37 @@ export async function exercise(api, tls) {
     });
     touch(login[0]);
     await type("roompeer38");
-    touch(nodes().filter(n => n.includes('class="android.widget.EditText"'))[1]);
+    const filled = nodes().filter(n => n.includes('class="android.widget.EditText"'));
+    assert(filled[0]?.includes("roompeer38"), "Username input did not reach the native field");
+    touch(filled[1]);
     await type(site.password);
-    touch(nodes().find(n => n.includes('text="安全登录"')));
-    await until("Signed-in WebView", () => nodes().some(n => n.includes("android.webkit.WebView")), 45000);
-    pass("Native login");
+    const form = nodes();
+    const submit = form.find(n => n.includes('text="安全登录"'));
+    assert(submit?.includes('enabled="true"'), "Native submit is not enabled");
+    touch(submit);
+    await until("Native login HTTP response", () => report.nativeLogin);
+    assert.equal(report.nativeLogin, 200);
     const pid = shell("pidof", app).trim();
     assert(/^\d+$/.test(pid));
     forward = adb("forward", "tcp:0", "localabstract:webview_devtools_remote_" + pid).trim();
+    let viewport;
     const connect = async () => {
       web?.close();
       const target = await until("Debug WebView page", async () => {
-        const pages = await (await fetch("http://127.0.0.1:" + forward + "/json/list")).json();
+        let pages;
+        try { pages = await (await fetch("http://127.0.0.1:" + forward + "/json/list")).json(); }
+        catch (error) {
+          if (error.cause?.code === "UND_ERR_SOCKET" || error.cause?.code === "ECONNRESET") return false;
+          throw error;
+        }
         return pages.find(p => p.type === "page" && p.url.startsWith(site.origin + "/"));
       });
+      viewport = JSON.parse(target.description || "{}");
       web = new WebSocket(target.webSocketDebuggerUrl);
       await new Promise((resolve, reject) => { web.onopen = resolve; web.onerror = reject; });
     };
     await connect();
+    pass("Native login and authenticated WebView");
     let id = 0;
     const cdp = (method, params = {}) => new Promise((resolve, reject) => {
       const seq = ++id;
@@ -233,7 +265,8 @@ export async function exercise(api, tls) {
     await has(msg);
     pass("Encrypted offline catch-up with Web owner offline");
     await offline(true);
-    const [left, top] = bounds(nodes().find(n => n.includes("android.webkit.WebView")));
+    const [left, top] = Number.isFinite(viewport.screenY) ? [viewport.screenX, viewport.screenY]
+      : bounds(nodes().find(n => n.includes("android.webkit.WebView")));
     const touchWeb = async selector => {
       const [x, y] = await js("(() => {const r=document.querySelector('" + selector + "').getBoundingClientRect();return [(r.x+r.width/2)*devicePixelRatio,(r.y+r.height/2)*devicePixelRatio]})()");
       tap(left+x, top+y);
@@ -264,8 +297,9 @@ export async function exercise(api, tls) {
       await wait(600);
       const frame = picture(label);
       const video = "/sdcard/" + label + "-task38.mp4";
+      const size = label === "landscape" ? "1140x540" : "540x1140";
       const recorder = spawn(adbPath, ["-s", serial, "shell", "screenrecord", "--time-limit", "5",
-        "--size", "540x1140", video], { windowsHide: true, stdio: "ignore" });
+        "--size", size, video], { windowsHide: true, stdio: "ignore" });
       const recorded = once(recorder, "exit");
       if (label !== "left") {
         await wait(1200);
@@ -343,6 +377,7 @@ export async function exercise(api, tls) {
     pass("Web owner closes room");
     assert.match(test, /OK \(2 tests\)/);
   } finally {
+    completed.unsubscribe(recordLogin);
     web?.close();
     await browser?.close();
     await site?.close();
