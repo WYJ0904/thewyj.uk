@@ -200,6 +200,88 @@
 
             <p class="module-access-message hidden" id="moduleAccessMessage" aria-live="polite"></p>
           </div>
+          <section id="authWorkspaceSection" aria-labelledby="authWorkspaceTitle">
+            <header class="space-toolbar">
+              <h2 id="authWorkspaceTitle">个人空间</h2>
+              <div class="space-actions">
+                <button type="button" id="workspacePrivacyBtn" class="button-ghost" aria-pressed="true">金额已隐藏</button>
+                <button type="button" id="workspaceRefreshBtn" class="button-ghost">刷新</button>
+                <button type="button" id="workspaceCustomizeBtn" class="button-secondary" aria-pressed="false">自定义布局</button>
+                <button type="button" id="workspaceDiscardBtn" class="button-ghost" hidden>取消</button>
+              </div>
+            </header>
+            <div class="space-caption" role="status">
+              <span id="workspaceRefreshStatus"></span>
+              <span id="workspaceSaveStatus"></span>
+              <span id="workspaceSyncStatus"></span>
+            </div>
+            <div class="space-actions" id="workspaceConflict" hidden>
+              <button type="button" class="button-secondary" data-resolve="cloud">使用云端布局</button>
+              <button type="button" class="button-secondary" data-resolve="local">保留本机布局</button>
+            </div>
+            <div class="space-edit-tools">
+              <button type="button" class="button-ghost" id="workspaceDensityBtn"></button>
+              <button type="button" class="button-ghost" id="workspaceResetBtn">恢复默认布局</button>
+              <span id="workspaceResetUndoBar" hidden><button type="button" class="button-ghost" id="workspaceUndoResetBtn">撤销重置</button></span>
+              <button type="button" class="button-secondary" id="workspaceSaveBtn" hidden>保存布局</button>
+            </div>
+            <div id="hiddenWidgetsBar" hidden>
+              <span>添加卡片</span>
+              <div id="hiddenWidgetsList"></div>
+              <button class="button-ghost" type="button" id="restoreAllWidgetsBarBtn">恢复全部</button>
+            </div>
+            <template id="workspaceCardTemplate">
+              <article class="workspace-bento-card">
+                <div class="workspace-card-controls" data-workspace-controls hidden>
+                  <button type="button" data-workspace-drag-handle title="拖动或用方向键排序"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="8" cy="19" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="16" cy="19" r="2"/></svg></button>
+                  <button type="button" data-workspace-action="up">上移</button>
+                  <button type="button" data-workspace-action="down">下移</button>
+                  <button type="button" data-workspace-action="width">加宽</button>
+                  <button type="button" data-workspace-action="hide">隐藏</button>
+                </div>
+                <header class="workspace-card-head">
+                  <h3></h3>
+                  <span data-ws-status></span>
+                </header>
+                <div class="space-content">
+                  <strong data-ws-value class="tabular-nums"></strong>
+                  <p data-ws-detail></p>
+                  <p data-ws-extra></p>
+                </div>
+                <div class="space-links">
+                  <button type="button" class="button-ghost" data-workspace-preview>详情</button>
+                  <button type="button" class="button-ghost" data-workspace-route></button>
+                </div>
+              </article>
+            </template>
+            <div id="workspaceBentoGrid" class="workspace-bento-grid"></div>
+            <div id="workspaceAllHiddenState" hidden>卡片已全部隐藏。<button type="button" id="restoreAllWidgetsBtn" class="button-secondary">恢复全部</button></div>
+            <div id="workspaceLiveRegion" class="sr-only" aria-live="polite"></div>
+            <details id="personalFloatingCards">
+              <summary>悬浮卡片</summary>
+              <template id="floatingCardTemplate">
+              <div class="public-hero-scene" role="group" aria-label="首页卡片">
+              <article class="hero-scene-card hero-scene-learning" data-widget-scene="learning" data-home-widget="learning" data-size="medium"><div class="home-widget-visual">
+                <button class="home-widget-main" type="button" data-home-widget-open="learning"><span class="home-widget-drag-hint" aria-hidden="true">⠿ 可拖动</span><span class="home-widget-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h7l1 2 1-2h7v15h-7l-1 2-1-2H4ZM12 6v15"/></svg></span><small id="homeSceneLearningLabel"></small><strong id="homeSceneLearningValue"></strong><span id="homeSceneLearningDetail"></span><i id="homeSceneLearningStatus"></i><span class="home-widget-affordance" aria-hidden="true">移动 / 缩放 / 旋转</span><span class="home-widget-extra" data-widget-extra></span></button></div>
+                <button class="home-widget-edit" type="button" data-widget-edit="learning" aria-label="设置学习记录">···</button><button class="home-widget-drag" type="button" data-widget-drag="learning" aria-label="移动学习记录；也可通过设置调整位置">⠿</button>
+              </article>
+              <article class="hero-scene-card hero-scene-finance" data-widget-scene="finance" data-home-widget="finance" data-size="medium"><div class="home-widget-visual">
+                <button class="home-widget-main" type="button" data-home-widget-open="finance"><span class="home-widget-drag-hint" aria-hidden="true">⠿ 可拖动</span><span class="home-widget-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4ZM4 6V3h13v3M16 11h4v4h-4Z"/></svg></span><small id="homeSceneFinanceLabel"></small><strong id="homeSceneFinanceValue"></strong><span id="homeSceneFinanceDetail"></span><i id="homeSceneFinanceStatus"></i><span class="home-widget-affordance" aria-hidden="true">移动 / 缩放 / 旋转</span><span class="home-widget-extra" data-widget-extra></span></button></div>
+                <button class="home-widget-edit" type="button" data-widget-edit="finance" aria-label="设置本月账本">···</button><button class="home-widget-drag" type="button" data-widget-drag="finance" aria-label="移动本月账本；也可通过设置调整位置">⠿</button>
+              </article>
+              <article class="hero-scene-card hero-scene-tools" data-widget-scene="tools" data-home-widget="tools" data-size="medium"><div class="home-widget-visual">
+                <button class="home-widget-main" type="button" data-home-widget-open="tools"><span class="home-widget-drag-hint" aria-hidden="true">⠿ 可拖动</span><span class="home-widget-glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 17h16M8 4v6M16 14v6"/></svg></span><small id="homeSceneToolsLabel"></small><strong id="homeSceneToolsValue"></strong><span id="homeSceneToolsDetail"></span><i id="homeSceneToolsStatus"></i><span class="home-widget-affordance" aria-hidden="true">移动 / 缩放 / 旋转</span><span class="home-widget-extra" data-widget-extra></span></button></div>
+                <button class="home-widget-edit" type="button" data-widget-edit="tools" aria-label="设置最近工具">···</button><button class="home-widget-drag" type="button" data-widget-drag="tools" aria-label="移动最近工具；也可通过设置调整位置">⠿</button><button class="home-widget-continue" type="button" data-widget-continue hidden>继续使用 →</button>
+              </article>
+            </div>
+            <div class="home-layout-controls"><button id="homeLayoutToggle" class="button-ghost" type="button" aria-pressed="false">调整布局</button><button id="homeLayoutReset" class="button-ghost" type="button">恢复默认位置</button></div>
+              <p id="homeWidgetMessage" class="home-widget-message" role="status"></p>
+              <dialog id="homeWidgetEditor" class="home-widget-editor" aria-labelledby="homeWidgetEditorTitle">
+          <form><h2 id="homeWidgetEditorTitle">卡片设置</h2><label>显示内容<select name="contentMode"></select></label><label>卡片尺寸<select name="size"><option value="small">小</option><option value="medium">中</option><option value="large">大</option></select></label><label>旋转角度 <output>2°</output><input name="rotation" type="range" min="-6" max="6" step="0.5" /></label><button class="button-ghost" type="button" data-widget-angle-reset>恢复默认角度</button><fieldset data-widget-position-fields><legend>桌面位置</legend><label>水平位置<input name="x" type="range" min="0" max="100" step="1" /></label><label>垂直位置<input name="y" type="range" min="0" max="100" step="1" /></label></fieldset><div class="home-widget-editor-actions"><button class="button-ghost" type="button" data-widget-reset>恢复默认</button><button class="button-secondary" type="button" data-widget-cancel>取消</button><button class="primary" type="submit">保存</button></div></form>
+        </dialog>
+              </template>
+            </details>
+          </section>
         </section>
 
         <section class="gpt-guest-launcher" id="guestHomeLauncher" data-home-guest aria-labelledby="publicHomeTitle">

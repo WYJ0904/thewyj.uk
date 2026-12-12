@@ -84,7 +84,8 @@ import { formatFinanceMoney } from "./js/finance/format.js?release=20261212-aeri
 import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261212-aeris-study-planner40";
 import { createDashboardView } from "./js/core/dashboard.js?release=20261212-aeris-study-planner40";
 import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261212-aeris-study-planner40";
-import { homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-study-planner40";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-study-planner40";
+import { readHomeRecord } from "./js/core/home-preferences.js?release=20261212-aeris-study-planner40";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -1834,6 +1835,7 @@ async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
     return null;
   }
   if (offlineFlushInFlight) return offlineFlushInFlight;
+  void dashboardView?.recoverPreferences?.(ownerId);
 
   const flushTask = (async () => {
     window.clearTimeout(offlineSyncRetryTimer);
@@ -1872,6 +1874,7 @@ async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
           }
         } else if (item.kind === "clipboard_send" || item.kind === "clipboard_receipt") {
           clipboardController?.onOutboxSynced?.(item, result);
+          dashboardView?.refreshClipboard();
         }
       },
     });
@@ -1944,6 +1947,11 @@ function openOfflineRecoveryModal() {
 function applyAccount(account) {
   const previousAccountId = String(state.account?.id || "");
   const nextAccountId = String(account?.id || "");
+  if (previousAccountId && (previousAccountId !== nextAccountId ||
+      ["entitlements","revoked_entitlements","membership_summary","membership_state_unavailable","role"].some(
+        key => JSON.stringify(state.account[key]) !== JSON.stringify(account?.[key])))) {
+    dashboardView?.hide();
+  }
   if (previousAccountId !== nextAccountId) {
     financeController?.resetAccount();
     financeCandidatesController?.hide?.();
@@ -2033,6 +2041,8 @@ function renderAccountUi() {
   void wrongReviewController?.update();
   featureConsole?.setAvailable(featureInfrastructureAvailable);
   const account = state.session && state.account && !sessionRestorePending ? state.account : null;
+  const rights = $("dashboardEntitlements");
+  if (rights) rights.textContent = account ? [...accountEntitlements(account)].map(entitlementLabel).join("、") || "基础功能" : "";
   const badge = $("accountBadge");
   if (!badge) return;
   const summary = accountMembershipSummary(account);
@@ -6312,6 +6322,8 @@ function clearAccountLocalData(account = state.account) {
     `accountLocalDataMigrated:v${ACCOUNT_DATA_VERSION}:${accountId}`,
     `wyjLearningSync:v1:${encodeURIComponent(String(account.id))}`,
     masteryStorageKey(String(account.id)),
+    homeWidgetStorageKey(account.id),
+    legacyHomeWidgetStorageKey(account.id),
     `aerisOfflineDrafts:v1:${accountId}`,
     `aerisOfflineOutbox:v1:${accountId}`,
     `aerisCloudClipboardCache:v1:${accountId}`,
@@ -8575,11 +8587,30 @@ wrongReviewController = createWrongReviewController({api,apiGet,features:feature
 });
 
 dashboardView = createDashboardView({
-  state: () => state, finance: () => financeController, pending: () => financeCandidatesController,
+  api, apiGet,
+  pendingClipboard: async id => (await offlineOutbox.list(id)).filter(row =>
+    row.kind === "clipboard_send" && ["queued", "syncing"].includes(row.state) && !row.payload?.is_sensitive).length,
+  state: () => sessionRestorePending || !state.session ? {account:null} : state,
+  async reconcileMembership(snapshot) {
+    // The dashboard can detect changed rights. Only /api/me can update the
+    // full account, including revocations, role, service access and navigation.
+    const account = state.account;
+    if (!account || sessionRestorePending) return;
+    const summary = accountMembershipSummary(account);
+    const samePlan = !snapshot.membership_summary ||
+      ["code","expires_at","permanent"].every(key => summary[key] === snapshot.membership_summary[key]);
+    const rights = accountEntitlements(account);
+    if (samePlan && rights.size === snapshot.entitlements.length && snapshot.entitlements.every(code => rights.has(code))) return;
+    const me = await apiGet("/api/me");
+    if (state.account === account && me.account?.id === account.id && !sessionRestorePending) applyAccount(me.account);
+  },
+  finance: () => financeController,
   transfer: () => transferController, online: () => backendAvailable, ai: () => aiAvailable,
   openTool: id => showTools(`/tools/${encodeURIComponent(id)}`, true),
   openHomeModule: target => {
-    dashboardView?.hide();
+    if (target === "/messages") return $("notificationInboxMenuBtn")?.click();
+    if (target === "/search") return $("homeLauncherSearchBtn")?.click();
+    if (target === "/account") return showAccount(true);
     const normalized = String(target || "").replace(/^\/+/, "");
     if (normalized.startsWith("tools/")) return showTools(`/${normalized}`, true);
     if (normalized === "recharge") return showMembership(true);
@@ -11414,8 +11445,8 @@ async function boot() {
     const accountId = state.account?.id || "guest";
     try {
       const key = homeWidgetStorageKey(accountId);
-      const raw = localStorage.getItem(key);
-      const parsed = raw && typeof JSON.parse(raw) === "object" ? JSON.parse(raw) : { version: 2 };
+      const parsed = readHomeRecord(accountId);
+      if (hasFutureWorkspaceSchema(parsed)) return;
       const existing = Array.isArray(parsed?.recentCommands) ? parsed.recentCommands : [];
       const next = [cmdId, ...existing.filter((id) => id !== cmdId)].slice(0, 8);
       localStorage.setItem(key, JSON.stringify({ ...parsed, recentCommands: next }));

@@ -724,25 +724,28 @@ export async function listNotificationHints(db, account, input = {}) {
  * list. The response contains the exact canonical review identity plus safe
  * structured display fields; no notification title/body is accepted or returned.
  */
-export async function notificationPendingSummary(db, account, input = {}) {
+export async function notificationPendingSummary(db, account, input = {}, { countOnly = false } = {}) {
   requireFinanceRecognitionAccess(account);
-  const decisions = await hasCurrencyDecisions(db);
+  const decisions = !countOnly && await hasCurrencyDecisions(db);
   const hintDecision = decisions ? [`COALESCE(et.currency_review_required,bt.currency_review_required,ht.currency_review_required,h.currency_review_required)`, `COALESCE(et.currency_decision_source,bt.currency_decision_source,ht.currency_decision_source,h.currency_decision_source)`] : ['0', "''"];
   const candidateDecision = decisions ? `COALESCE(ct.currency_review_required,et.currency_review_required,cbt.currency_review_required,ht.currency_review_required,e.currency_review_required,0), COALESCE(ct.currency_decision_source,et.currency_decision_source,cbt.currency_decision_source,ht.currency_decision_source,e.currency_decision_source,'')` : `0, ''`;
   const bookingDecision = decisions ? `txn.currency_review_required,txn.currency_decision_source` : `0, ''`;
   // A refresh is also the bounded repair point for candidates created solely
   // by the former confidence gate. Each booking retains its source event id.
-  await reconcileLegacyCompleteCandidates(db, account);
-  const aliasedPending = (await db.prepare(`SELECT DISTINCT h.* FROM task21_notification_pending_hints h
-    JOIN task21_notification_review_aliases a ON a.user_id = h.user_id AND a.hint_id = h.id
-    WHERE h.user_id = ?1 AND h.state = 'pending'`).bind(account.id).all()).results || [];
-  for (const hint of aliasedPending) await reconcilePendingHint(db, account, hint);
+  // Dashboard reads may count the same pending identities but must not repair or book them.
+  if (!countOnly) {
+    await reconcileLegacyCompleteCandidates(db, account);
+    const aliasedPending = (await db.prepare(`SELECT DISTINCT h.* FROM task21_notification_pending_hints h
+      JOIN task21_notification_review_aliases a ON a.user_id = h.user_id AND a.hint_id = h.id
+      WHERE h.user_id = ?1 AND h.state = 'pending'`).bind(account.id).all()).results || [];
+    for (const hint of aliasedPending) await reconcilePendingHint(db, account, hint);
+  }
   const requested = String(input.event_ids || "").split(",").filter(Boolean);
   if (requested.length > 200) throw new Task21Error("一次查询事件过多", 413, "too_many_events");
   const eventIds = [...new Set(requested.map((id) => cleanId(id, "事件标识")))];
   // One SQLite statement observes identities, terminal outcomes and counts
   // after the legacy reconciliation above.
-  const result = await db.prepare(`WITH booking AS (
+  const reviewQuery = `WITH booking AS (
     SELECT raw.user_id, raw.source_event_id, MIN(link.transaction_id) AS transaction_id
     FROM task16_finance_raw_events raw
     JOIN task16_finance_transaction_events link
@@ -839,7 +842,12 @@ export async function notificationPendingSummary(db, account, input = {}) {
         WHERE h.user_id = raw.user_id AND h.source_event_id = raw.source_event_id)
       AND NOT EXISTS (SELECT 1 FROM task21_notification_candidates c
         WHERE c.user_id = raw.user_id AND c.event_id = raw.source_event_id)
-  ), visible AS (
+  )`;
+  if (countOnly) {
+    return db.prepare(`${reviewQuery} SELECT COUNT(*) AS total_count FROM review WHERE state='pending'`)
+      .bind(account.id, "[]").first();
+  }
+  const result = await db.prepare(`${reviewQuery}, visible AS (
     SELECT * FROM review WHERE state = 'pending' OR EXISTS (
       SELECT 1 FROM json_each(review.event_ids) ids WHERE ids.value IN (SELECT value FROM json_each(?2))
     )

@@ -1,0 +1,349 @@
+{
+  "preview": "https://0378c78d.thewyj-uk.pages.dev",
+  "started_at": "2026-12-12T01:36:30.293Z",
+  "finished_at": "2026-12-12T01:38:25.219Z",
+  "environment": "preview",
+  "result": "PASS",
+  "checks": [
+    "Preview environment and guest rejection",
+    "Two synthetic accounts, independent A sessions, member and finance access boundaries",
+    "Preference creation, replay, cross-session synchronization, conflicts and A/B isolation",
+    "Clipboard metadata only, sensitive filtering, 14-day deadline, remote receipt and recall"
+  ],
+  "requests": [
+    {
+      "label": "environment guard",
+      "method": "GET",
+      "status": 200,
+      "ray": "a688ffa27d63ae22-SLC",
+      "request_id": "63ed577e-32be-4969-900a-698e60bc8235",
+      "duration_ms": 1403
+    },
+    {
+      "label": "guest dashboard",
+      "method": "GET",
+      "status": 401,
+      "ray": "a688ffa62c50ae22-SLC",
+      "request_id": "d7869c0c-e2fc-419e-b6a6-b05de1db3eaa",
+      "code": "authentication_required",
+      "duration_ms": 203
+    },
+    {
+      "label": "guest preferences",
+      "method": "GET",
+      "status": 401,
+      "ray": "a688ffab5e8d0337-SLC",
+      "request_id": "040c6648-effa-4ae9-a6e3-3b19914da097",
+      "code": "authentication_required",
+      "duration_ms": 2228
+    },
+    {
+      "label": "registration policy versions",
+      "method": "GET",
+      "status": 200,
+      "ray": "a688ffb54a21ae22-SLC",
+      "request_id": "08d22dac-63b6-4ead-b613-7a392232c68e",
+      "duration_ms": 513
+    },
+    {
+      "label": "A register",
+      "method": "POST",
+      "status": 201,
+      "ray": "a688ffb8882eae22-SLC",
+      "request_id": "cd35a904-11da-416e-a784-76ae3ae81a42",
+      "duration_ms": 1440
+    },
+    {
+      "label": "A sign in primary",
+      "method": "POST",
+      "status": 200,
+      "ray": "a688ffc198b5ae22-SLC",
+      "request_id": "ff860f9e-42a6-44d1-b6f5-644dc9af6470",
+      "duration_ms": 4491
+    },
+    {
+      "label": "A sign in secondary",
+      "method": "POST",
+      "status": 200,
+      "ray": "a688ffdd9aafae22-SLC",
+      "request_id": "9e27919f-7167-4bbe-9c7f-b62117cb431f",
+      "duration_ms": 5113
+    },
+    {
+      "label": "B register",
+      "method": "POST",
+      "status": 201,
+      "ray": "a688fffd8adaae22-SLC",
+      "request_id": "fb6246b3-485d-4f5a-a7e0-830d154f7a55",
+      "duration_ms": 1647
+    },
+    {
+      "label": "B sign in primary",
+      "method": "POST",
+      "status": 200,
+      "ray": "a6890007ed4eae22-SLC",
+      "request_id": "652f4c87-90d1-4047-86ec-e5779f230af5",
+      "duration_ms": 4497
+    },
+    {
+      "label": "A dashboard",
+      "method": "GET",
+      "status": 200,
+      "ray": "a6890023fb74ae22-SLC",
+      "request_id": "bebd3e27-4164-4f81-adbf-cb738cddaedc",
+      "duration_ms": 1359
+    },
+    {
+      "label": "A access without account card",
+      "method": "GET",
+      "status": 200,
+      "ray": "a689002c8b11ae22-SLC",
+      "request_id": "2a3fff7e-3ab8-4115-98ad-ced765cc8a0a",
+      "duration_ms": 896
+    },
+    {
+      "label": "A empty preferences",
+      "method": "GET",
+      "status": 200,
+      "ray": "a68900321ec7ae22-SLC",
+      "request_id": "5a0588f3-f456-43bb-b546-a39266700472",
+      "duration_ms": 880
+    },
+    {
+      "label": "A save",
+      "method": "POST",
+      "status": 200,
+      "ray": "a689003799a7ae22-SLC",
+      "request_id": "afc60931-de34-40c2-8c66-a092703ba588",
+      "duration_ms": 906
+    },
+    {
+      "label": "A idempotent replay",
+      "method": "POST",
+      "status": 200,
+      "ray": "a689003d3c0aae22-SLC",
+      "request_id": "295169c5-efcf-4a58-b6d6-04a16110e728",
+      "duration_ms": 1039
+    },
+    {
+      "label": "A peer reads layout",
+      "method": "GET",
+      "status": 200,
+      "ray": "a6890043cfdcae22-SLC",
+      "request_id": "e0e64ef6-142c-43fb-8583-7e4934508beb",
+      "duration_ms": 1267
+    },
+    {
+      "label": "A peer save",
+      "method": "POST",
+      "status": 200,
+      "ray": "a689004bbe7aae22-SLC",
+      "request_id": "30de7773-a27b-4385-a823-b0b037f6e21b",
+      "duration_ms": 922
+    },
+    {
+      "label": "A stale save",
+      "method": "POST",
+      "status": 409,
+      "ray": "a689005169b5ae22-SLC",
+      "request_id": "80669134-22f3-4f3d-b4b3-fc868107c510",
+      "code": "home_preferences_conflict",
+      "duration_ms": 1029
+    },
+    {
+      "label": "B wrong owner save",
+      "method": "POST",
+      "status": 409,
+      "ray": "a689006408bb4d8e-SLC",
+      "request_id": "a3f239d0-460d-47c9-afbe-1fca85a1f088",
+      "code": "account_changed",
+      "duration_ms": 3381
+    },
+    {
+      "label": "B isolation",
+      "method": "GET",
+      "status": 200,
+      "ray": "a689006cf9cdae22-SLC",
+      "request_id": "f19a61b7-5c50-4856-be08-194b357ee938",
+      "duration_ms": 1685
+    },
+    {
+      "label": "A latest preserved",
+      "method": "GET",
+      "status": 200,
+      "ray": "a68900778d7dae22-SLC",
+      "request_id": "956de6e4-d073-4647-9195-b7af43d821b5",
+      "duration_ms": 1099
+    },
+    {
+      "label": "A send",
+      "method": "POST",
+      "status": 201,
+      "ray": "a689007e69a2ae22-SLC",
+      "request_id": "73729e4b-0e62-48fa-923e-3f7e27562be2",
+      "duration_ms": 3178
+    },
+    {
+      "label": "A sensitive send",
+      "method": "POST",
+      "status": 201,
+      "ray": "a689009b8ecda42a-SLC",
+      "request_id": "4b09b6ba-45af-46bd-8328-e763655532a8",
+      "duration_ms": 5237
+    },
+    {
+      "label": "A peer metadata",
+      "method": "GET",
+      "status": 200,
+      "ray": "a68900c10bc714fe-SLC",
+      "request_id": "15bd77c4-6cdf-44ff-99b7-706ee9068ac0",
+      "duration_ms": 3611
+    },
+    {
+      "label": "B dashboard",
+      "method": "GET",
+      "status": 200,
+      "ray": "a68900c99d2c14fe-SLC",
+      "request_id": "159c8796-3324-442a-bfa4-d8e00a021ea4",
+      "duration_ms": 1374
+    },
+    {
+      "label": "B cannot access A item",
+      "method": "GET",
+      "status": 404,
+      "ray": "a68900d22cb614fe-SLC",
+      "request_id": "fd2ef871-2f89-446b-8054-c98a6297473b",
+      "code": "clipboard_item_not_found",
+      "duration_ms": 1829
+    },
+    {
+      "label": "A peer received",
+      "method": "POST",
+      "status": 200,
+      "ray": "a68900dda99b14fe-SLC",
+      "request_id": "e7e4b490-bc72-4900-80ec-3d62aa3fbfc0",
+      "duration_ms": 1771
+    },
+    {
+      "label": "A peer receipt",
+      "method": "GET",
+      "status": 200,
+      "ray": "a68900e8ac1614fe-SLC",
+      "request_id": "da9b9159-fe99-40d8-82c2-7ffe3f469cb9",
+      "duration_ms": 1790
+    },
+    {
+      "label": "A recall",
+      "method": "POST",
+      "status": 200,
+      "ray": "a68900f3e91c14fe-SLC",
+      "request_id": "1236f14b-e00d-47a1-adf7-edeab3a964a4",
+      "duration_ms": 1765
+    },
+    {
+      "label": "post-recall metadata",
+      "method": "GET",
+      "status": 200,
+      "ray": "a68900feece614fe-SLC",
+      "request_id": "f1bb05db-b5f7-498e-af1c-9a35ba5b9fbb",
+      "duration_ms": 1582
+    },
+    {
+      "label": "recalled detail",
+      "method": "GET",
+      "status": 404,
+      "ray": "a6890108cd9314fe-SLC",
+      "request_id": "8ec4d4bb-0ded-46bb-8f70-01f85c38d8b3",
+      "code": "clipboard_item_not_found",
+      "duration_ms": 1367
+    },
+    {
+      "label": "A verify cleanup owner",
+      "method": "GET",
+      "status": 200,
+      "ray": "a68901116c6914fe-SLC",
+      "request_id": "bda81678-a959-454d-a453-8c6e1f8d2821",
+      "duration_ms": 1370
+    },
+    {
+      "label": "A step-up",
+      "method": "POST",
+      "status": 200,
+      "ray": "a6890119fb0d14fe-SLC",
+      "request_id": "8a774118-aaac-4ec1-bbf8-fe4a6df0d394",
+      "duration_ms": 2876
+    },
+    {
+      "label": "A self-erasure",
+      "method": "POST",
+      "status": 200,
+      "ray": "a689012bd8b414fe-SLC",
+      "request_id": "cf5230c4-2af8-4985-b093-83519c04c8e8",
+      "duration_ms": 22493
+    },
+    {
+      "label": "A closed session",
+      "method": "GET",
+      "status": 403,
+      "ray": "a68901b89e9b14fe-SLC",
+      "request_id": "e130777d-1796-4e81-97d8-336613d056f4",
+      "code": "account_deleted",
+      "duration_ms": 993
+    },
+    {
+      "label": "A closed session",
+      "method": "GET",
+      "status": 403,
+      "ray": "a68901beaa1a14fe-SLC",
+      "request_id": "7fe3e1a2-45ea-40aa-833b-50c74b80d0c2",
+      "code": "account_deleted",
+      "duration_ms": 786
+    },
+    {
+      "label": "B verify cleanup owner",
+      "method": "GET",
+      "status": 200,
+      "ray": "a68901c39b1914fe-SLC",
+      "request_id": "a67c088c-63a7-4415-8b03-680d97f3a95e",
+      "duration_ms": 1364
+    },
+    {
+      "label": "B step-up",
+      "method": "POST",
+      "status": 200,
+      "ray": "a68901cc2cdd14fe-SLC",
+      "request_id": "658bbfaf-396c-4aa2-b498-e2a72fe3ba5c",
+      "duration_ms": 2877
+    },
+    {
+      "label": "B self-erasure",
+      "method": "POST",
+      "status": 200,
+      "ray": "a68901de2cd714fe-SLC",
+      "request_id": "f83e1a47-1839-4e0d-9538-38fecfd9e605",
+      "duration_ms": 22090
+    },
+    {
+      "label": "B closed session",
+      "method": "GET",
+      "status": 403,
+      "ray": "a68902682e2c14fe-SLC",
+      "request_id": "907e8c95-eea9-4c89-8bc2-e5edc823741f",
+      "code": "account_deleted",
+      "duration_ms": 566
+    }
+  ],
+  "functional": "PASS",
+  "cleanup": [
+    {
+      "tag": "A",
+      "status": "PASS",
+      "account_deleted": true
+    },
+    {
+      "tag": "B",
+      "status": "PASS",
+      "account_deleted": true
+    }
+  ]
+}

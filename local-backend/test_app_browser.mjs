@@ -169,6 +169,7 @@ async function main() {
   const { client, browserContextId, send, targetId } = browser;
   const runtimeErrors = [];
   const networkHttpErrors = [];
+  const cloudHomePaths = ["/api/dashboard", "/api/account/home-preferences"];
   const networkRequests = [];
   const networkRequestChecks = new Map();
   const networkRequestsInFlight = new Map();
@@ -955,6 +956,15 @@ async function main() {
       assert.match(await evaluate("document.querySelector('#dashboardAccountStatus').textContent"), /在线|离线/);
       await assertReadable("#dashboardGreeting");
       await assertReadable("#dashboardMembershipName");
+      // The Python fixture has neither Cloudflare dashboard endpoint. Verify the
+      // actual fallback, including the absence of misleading financial zeroes.
+      await waitFor(`document.querySelector('[data-workspace-card="finance"] [data-ws-value]').textContent === '数据不可用'
+        && document.querySelector('#workspaceSyncStatus').textContent === '暂时无法同步布局'`,
+      10_000, "legacy dashboard and preference fallback");
+      for (const path of cloudHomePaths) {
+        assert.ok(networkHttpErrors.some(item => item.status === 404 && new URL(item.url).pathname === path),
+          `expected legacy fixture 404 for ${path}`);
+      }
       assert.equal(await evaluate("document.documentElement.dataset.themePreference"), "light");
       await click("#accountMenu summary");
       await click("#sidebarThemeMenuBtn");
@@ -972,7 +982,8 @@ async function main() {
         viewport: innerWidth,
         scrollWidth: document.documentElement.scrollWidth,
         shortcuts: document.querySelectorAll('#homeQuickShortcuts .gpt-shortcut-chip').length,
-        heroHeight: document.querySelector('#authHomeLauncher').getBoundingClientRect().height,
+        heroHeight: document.querySelector('#authWorkspaceSection').getBoundingClientRect().top
+          - document.querySelector('#authHomeLauncher').getBoundingClientRect().top,
         headingVisible: document.querySelector('#dashboardGreeting').getBoundingClientRect().height > 0,
       })`);
       assert.ok(mobileHome.scrollWidth <= mobileHome.viewport + 1, JSON.stringify(mobileHome));
@@ -981,6 +992,23 @@ async function main() {
       assert.equal(mobileHome.headingVisible, true);
       const mobileShot = await send("Page.captureScreenshot", { format: "png", fromSurface: true, captureBeyondViewport: false });
       fs.writeFileSync(path.join(TEST_ROOT, `authenticated-home-390-${RUN_ID}.png`), Buffer.from(mobileShot.data, "base64"));
+      const reachable = await evaluate(`(async () => {
+        const reached = [];
+        for (const card of document.querySelectorAll('#workspaceBentoGrid > [data-workspace-card]')) {
+          const link = card.querySelector('[data-workspace-route]:not([hidden])');
+          link.scrollIntoView({ block: 'center', behavior: 'instant' });
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const rect = link.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          if (link.checkVisibility({ checkOpacity: true }) && rect.width > 0 && rect.height > 0
+              && rect.top >= 0 && rect.bottom <= innerHeight && link.contains(hit)) {
+            reached.push(card.dataset.workspaceCard);
+          }
+        }
+        document.querySelector('#authHomeLauncher').scrollIntoView({ block: 'start', behavior: 'instant' });
+        return reached.sort();
+      })()`);
+      assert.deepEqual(reachable, ["account", "activity", "clipboard", "finance", "learning", "messages", "tools", "transfer"]);
       await send("Emulation.setDeviceMetricsOverride", { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
       const desktopHome = await evaluate(`({
         shortcuts: [...document.querySelectorAll('#homeQuickShortcuts .gpt-shortcut-chip')].map(e=>{const r=e.getBoundingClientRect();return {width:r.width,height:r.height};}),
@@ -2664,6 +2692,7 @@ async function main() {
 
     const expectedDeniedPaths = new Set(["/api/tools/access", "/api/quiz/start"]);
     const expectedCloudOnlyPaths = new Set([
+      ...cloudHomePaths,
       "/api/ui/features",
       // The legacy Python fixture has no Task27 capability endpoint. Its
       // explicit 404 selects the legacy account UI exercised by this matrix.

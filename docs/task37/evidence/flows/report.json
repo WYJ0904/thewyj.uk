@@ -1,0 +1,150 @@
+{
+  "mode": "flows",
+  "browser": "158.0.8127.109",
+  "samples": [],
+  "errors": [],
+  "flows": {
+    "timings": {
+      "edit": 13,
+      "hide": 18,
+      "restore": 22,
+      "drag": 5
+    },
+    "viewports": [
+      {
+        "width": 320,
+        "columns": 1,
+        "cardCount": 8,
+        "buttons": 24,
+        "overlaps": false,
+        "overflow": [],
+        "height": 568,
+        "colorScheme": "light",
+        "scrollDistance": 1855
+      },
+      {
+        "width": 360,
+        "columns": 1,
+        "cardCount": 8,
+        "buttons": 24,
+        "overlaps": false,
+        "overflow": [],
+        "height": 844,
+        "colorScheme": "dark",
+        "scrollDistance": 1583
+      },
+      {
+        "width": 384,
+        "columns": 1,
+        "cardCount": 8,
+        "buttons": 24,
+        "overlaps": false,
+        "overflow": [],
+        "height": 844,
+        "colorScheme": "light",
+        "scrollDistance": 1578
+      },
+      {
+        "width": 390,
+        "columns": 1,
+        "cardCount": 8,
+        "buttons": 24,
+        "overlaps": false,
+        "overflow": [],
+        "height": 844,
+        "colorScheme": "light",
+        "scrollDistance": 1458
+      },
+      {
+        "width": 412,
+        "columns": 1,
+        "cardCount": 8,
+        "buttons": 24,
+        "overlaps": false,
+        "overflow": [],
+        "height": 844,
+        "colorScheme": "dark",
+        "scrollDistance": 1575
+      },
+      {
+        "width": 768,
+        "columns": 2,
+        "cardCount": 8,
+        "buttons": 24,
+        "overlaps": false,
+        "overflow": [],
+        "height": 844,
+        "colorScheme": "light",
+        "scrollDistance": 942
+      },
+      {
+        "width": 1024,
+        "columns": 1,
+        "cardCount": 8,
+        "buttons": 27,
+        "overlaps": false,
+        "overflow": [],
+        "height": 640,
+        "colorScheme": "light",
+        "scrollDistance": 1469
+      },
+      {
+        "width": 1280,
+        "columns": 2,
+        "cardCount": 8,
+        "buttons": 27,
+        "overlaps": false,
+        "overflow": [],
+        "height": 900,
+        "colorScheme": "dark",
+        "scrollDistance": 0
+      },
+      {
+        "width": 1440,
+        "columns": 2,
+        "cardCount": 8,
+        "buttons": 27,
+        "overlaps": false,
+        "overflow": [],
+        "height": 900,
+        "colorScheme": "light",
+        "scrollDistance": 0
+      },
+      {
+        "width": 1920,
+        "columns": 2,
+        "cardCount": 8,
+        "buttons": 27,
+        "overlaps": false,
+        "overflow": [],
+        "height": 900,
+        "colorScheme": "dark",
+        "scrollDistance": 0
+      },
+      {
+        "width": 2560,
+        "columns": 2,
+        "cardCount": 8,
+        "buttons": 27,
+        "overlaps": false,
+        "overflow": [],
+        "height": 900,
+        "colorScheme": "light",
+        "scrollDistance": 0
+      }
+    ],
+    "checks": [
+      "authenticated summaries and masked API + DOM",
+      "drag, keyboard, resize, discard, recover draft without write, save",
+      "hidden data skipped, mobile reorder, offline save + reconnect, device and tab sync, restore defaults",
+      "floating cards and independent geometry",
+      "accurate money, privacy, messages, search, tools, recent activity links",
+      "11 viewports, light/dark, sidebar, short screens, reduced motion, scrolling and tap",
+      "recorded drag, hide, restore, save, privacy, refresh and clipboard link",
+      "revoked permissions, recalled clipboard, logout and distinct user"
+    ],
+    "hideRestoreRequests": [
+      "finance"
+    ]
+  }
+}
