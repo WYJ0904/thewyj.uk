@@ -103,10 +103,11 @@ export async function dispatch(env,binding,key,transport=fetch){
   if(actor){
     try{
       const res=await transport('https://api.telegram.org/bot'+env.TASK44_TELEGRAM_BOT_TOKEN+'/sendMessage',{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+        method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
         headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:actor.chat,text:item.body,
           protect_content:true,link_preview_options:{is_disabled:true}})});
-      const data=await res.json();
+      // workerd supports manual redirects. Never follow one or trust its body.
+      const data=res.status>=300&&res.status<400?{}:await res.json();
       if(res.ok&&data.ok===true)state='sent';
       else{
         code='telegram_'+res.status;
