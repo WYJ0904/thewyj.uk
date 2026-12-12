@@ -11466,6 +11466,13 @@ function closeAccountMenu() {
 }
 
 function dismissTopOverlay() {
+  const pk = document.getElementById("pkDialog");
+  if (pk?.open) {
+    if (pk.querySelector(".ds-select-popover[data-open=true]")) {
+      closeActiveSelectPopover({ restoreFocus: true, immediate: true });
+    } else pk.close();
+    return true;
+  }
   if (window.WYJTools?.backRoom?.()) return true;
   const homeWidgetEditor = document.getElementById("homeWidgetEditor");
   if (homeWidgetEditor?.open) { homeWidgetEditor.close(); return true; }

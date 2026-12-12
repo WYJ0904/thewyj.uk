@@ -18,7 +18,7 @@ async function run(width,height,rate,pk){
  await p.fill('#secretInput',site.password);
  await p.click('#loginSubmitBtn');
  await p.locator('#dashboardGreeting').filter({hasText:'aeris37a'}).waitFor();
- if(pk)await p.goto(site.origin+'/language/english');
+ if(pk)await p.goto(site.origin+'/language/english?native-navigation=1');
  await p.waitForTimeout(650);
  await p.addLocatorHandler(p.locator('#siteMessageCloseBtn'),()=>p.click('#siteMessageCloseBtn'));
  if(pk && await p.locator('#dismissVersionNoticeBtn').isVisible())await p.click('#dismissVersionNoticeBtn');
@@ -39,6 +39,10 @@ async function run(width,height,rate,pk){
   assert(await dialog.isVisible());
   await trigger.click();
   await dialog.evaluate(el=>el.requestClose());
+  assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+  assert(await dialog.isVisible());
+  await trigger.click();
+  assert.equal(await p.evaluate(()=>window.WYJAndroidNavigation.back()),true);
   assert.equal(await trigger.getAttribute('aria-expanded'),'false');
   assert(await dialog.isVisible());
   await trigger.press('ArrowDown');await p.keyboard.press('End');await p.keyboard.press('Enter');
@@ -64,6 +68,9 @@ async function run(width,height,rate,pk){
   await dialog.locator('[data-op=create]').click();
   const {language,mode,kind,count,seconds}=(await creating).postDataJSON();
   assert.deepEqual([language,mode,kind,count,seconds],['japanese','async','reading',15,30]);
+  await dialog.locator('code').waitFor();
+  assert.equal(await p.evaluate(()=>window.WYJAndroidNavigation.back()),true);
+  assert(!await dialog.isVisible());
   console.log(name,'all options');
   return;
  }
