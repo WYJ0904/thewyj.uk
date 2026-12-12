@@ -59,6 +59,8 @@ await withLocalApp(async ({after,password,db,errors})=>{
       await page.setViewportSize({width:390,height:844});
       await page.waitForTimeout(250);
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await mail.evaluate(el=>el.scrollIntoView({block:'start'}));
+      await page.waitForTimeout(300);
       await page.screenshot({path:dir+'/mail-'+lang+'.png'});
       await ctx.close();
     }

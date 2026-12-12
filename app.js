@@ -234,10 +234,10 @@ const FEEDBACK_STATUS_LABELS = Object.freeze({
   rejected: "已拒绝",
 });
 const SITE_MESSAGE_TYPE_LABELS = Object.freeze({
-  normal: "普通",
-  important: "重要",
-  maintenance: "维护",
-  account: "账户",
+  get normal() { return t('recoveryUI.normal'); },
+  get important() { return t('recoveryUI.important'); },
+  get maintenance() { return t('recoveryUI.maintenance'); },
+  get account() { return t('recoveryUI.account'); },
 });
 const TRIAL_QUESTION_BANKS = {
   english: [
@@ -1338,19 +1338,24 @@ function showNextSiteMessage() {
   pendingSiteMessages = pendingSiteMessages.filter((message) => message.id !== next?.id);
   if (!next) return;
   activeSiteMessage = next;
-  $("siteMessageTitle").textContent = next.title || "站内消息";
-  $("siteMessageBody").textContent = next.body || "";
+  displaySiteMessage(next);
+  $("siteMessageError").textContent = "";
+  openModal("siteMessageModal");
+}
+
+function displaySiteMessage(next) {
+  const advice = next.id === 'task27-mfa-advice-v1' && next.purpose === 'mfa_advice';
+  $("siteMessageTitle").textContent = advice ? t('recoveryUI.mfaTitle') : next.title || t('recoveryUI.message');
+  $("siteMessageBody").textContent = advice ? t("recoveryUI.mfaBody") : next.body || "";
   $("siteMessageType").textContent = siteMessageTypeLabel(next.type);
   $("siteMessageType").dataset.messageType = next.type || "normal";
   $("siteMessageMeta").textContent = [
     formatLocalDateTime(next.created_at, ""),
-    next.expires_at ? `有效期至 ${formatLocalDateTime(next.expires_at)}` : "",
-    next.requires_confirmation ? "需要明确确认" : next.purpose === 'mfa_advice' ? '自主安全建议，约 30 天内不再提示' : "关闭后不再提示",
+    next.expires_at ? t('recoveryUI.expires',{time:formatLocalDateTime(next.expires_at)}) : "",
+    next.requires_confirmation ? t('recoveryUI.ack') : next.purpose === 'mfa_advice' ? t('recoveryUI.advice') : t('recoveryUI.once'),
   ].filter(Boolean).join(" · ");
   $("siteMessageAcknowledgeBtn").classList.toggle("hidden", !next.requires_confirmation);
-  $('siteMessageCloseBtn').textContent = next.requires_confirmation ? '稍后确认' : '关闭';
-  $("siteMessageError").textContent = "";
-  openModal("siteMessageModal");
+  $('siteMessageCloseBtn').textContent = next.requires_confirmation ? t('recoveryUI.later') : t('common.close');
 }
 
 async function loadPendingSiteMessages(options = {}) {
@@ -1408,10 +1413,10 @@ function renderSiteMessageSaveStatus() {
     notice.dataset.feedbackState = failures.length ? 'error' : (saving || queued.length) ? 'pending' : 'idle';
   }
   $('siteMessageSaveText').textContent = failures.length
-    ? `通知已在本页收起，但 ${failures.length} 条关闭状态未保存，刷新后可能再次显示。${failures[0].error}`
+    ? t('recoveryUI.failedDismiss',{count:failures.length,error:failures[0].error})
     : queued.length
-      ? `通知已在本页收起，${queued.length} 条关闭状态将在联网后自动同步。`
-      : '通知已收起，正在保存关闭状态…';
+      ? t('recoveryUI.pendingDismiss',{count:queued.length})
+      : t('recoveryUI.saving');
   const retryBtn = $('siteMessageRetryBtn');
   retryBtn.classList.toggle('hidden', !failures.length && !queued.length);
   retryBtn.disabled = saving;
@@ -1430,7 +1435,7 @@ async function saveSiteMessageDismissal(messageId, owner = siteMessageOwner()) {
       ownerId: owner,
       kind: 'message_receipt',
       payload,
-      label: '同步站内通知已读状态',
+      label: t('recoveryUI.syncRead'),
       refKey: `msg_receipt:${messageId}`,
       opId,
     });
@@ -1450,7 +1455,7 @@ async function saveSiteMessageDismissal(messageId, owner = siteMessageOwner()) {
         ownerId: owner,
         kind: 'message_receipt',
         payload,
-        label: '同步站内通知已读状态',
+        label: t('recoveryUI.syncRead'),
         refKey: `msg_receipt:${messageId}`,
         opId,
       });
@@ -1498,7 +1503,7 @@ async function acknowledgeActiveSiteMessage() {
       ownerId: owner,
       kind: "message_receipt",
       payload,
-      label: `确认通知「${String(message.title || "").slice(0, 24) || message.id}」`,
+      label: t('recoveryUI.confirm',{title:String(message.title||'').slice(0,24)||message.id}),
       refKey: `msg_receipt:${message.id}`,
       opId,
     });
@@ -1508,7 +1513,7 @@ async function acknowledgeActiveSiteMessage() {
       activeSiteMessage = null;
       closeModal("siteMessageModal", true);
     }
-    showAchievementToast("当前离线，确认状态已加入待同步队列，联网后自动同步", { tone: "info" });
+    showAchievementToast(t('recoveryUI.offlineAck'), { tone: "info" });
     void registerOfflineBackgroundSync();
     window.setTimeout(showNextSiteMessage, 0);
     button.disabled = false;
@@ -1530,7 +1535,7 @@ async function acknowledgeActiveSiteMessage() {
         ownerId: owner,
         kind: "message_receipt",
         payload,
-        label: `确认通知「${String(message.title || "").slice(0, 24) || message.id}」`,
+        label: t('recoveryUI.confirm',{title:String(message.title||'').slice(0,24)||message.id}),
         refKey: `msg_receipt:${message.id}`,
         opId,
       });
@@ -1540,13 +1545,13 @@ async function acknowledgeActiveSiteMessage() {
         activeSiteMessage = null;
         closeModal("siteMessageModal", true);
       }
-      showAchievementToast("网络暂不可达，确认状态已加入待同步队列，联网后自动同步", { tone: "info" });
+      showAchievementToast(t('recoveryUI.pendingAck'), { tone: "info" });
       void registerOfflineBackgroundSync();
       window.setTimeout(showNextSiteMessage, 0);
     } else if (owner === siteMessageOwner() && activeSiteMessage === message) {
       const cancelled = error?.code === 'security_prompt_cancelled';
       setControlFeedbackState(button, cancelled ? "idle" : "error");
-      setInlineFeedback("siteMessageError", cancelled ? "info" : "error", cancelled ? "已取消确认，消息状态保持未读。" : `确认失败：${error.message}`);
+      setInlineFeedback("siteMessageError", cancelled ? "info" : "error", cancelled ? t('recoveryUI.cancel') : t('recoveryUI.failedAck',{error:error.message}));
     }
   } finally {
     button.disabled = false;
@@ -1565,15 +1570,15 @@ let lastOfflineSyncSuccessAt = 0;
 let feedbackSubmitAttemptKey = "";
 
 const OFFLINE_OP_KIND_LABELS = Object.freeze({
-  feedback_submit: "提交产品反馈",
-  feedback_vote: "功能投票",
-  message_receipt: "站内通知已读回执",
-  notification_read: "个人通知已读回执",
-  tool_favorite: "工具收藏状态",
-  tool_recent: "最近使用工具记录",
-  tool_history_clear: "清空云端使用历史",
-  tool_config_save: "保存云端预设/工作流",
-  tool_config_delete: "删除云端预设/工作流",
+  get feedback_submit() { return t('recoveryUI.feedback'); },
+  get feedback_vote() { return t('recoveryUI.vote'); },
+  get message_receipt() { return t('recoveryUI.receipt'); },
+  get notification_read() { return t('recoveryUI.notification'); },
+  get tool_favorite() { return t('recoveryUI.favorite'); },
+  get tool_recent() { return t('recoveryUI.recent'); },
+  get tool_history_clear() { return t('recoveryUI.clear'); },
+  get tool_config_save() { return t('recoveryUI.save'); },
+  get tool_config_delete() { return t('recoveryUI.delete'); },
 });
 
 function offlineRecoveryOwner() {
@@ -1675,36 +1680,37 @@ async function computeOfflineRecoverySnapshot() {
 }
 
 function offlineOpStatusLabel(item) {
-  if (item.state === "syncing") return { text: "正在同步", tone: "info" };
-  if (item.state === "failed") return { text: "需要你处理", tone: "error" };
-  if (item.state === "queued" && Number(item.attempts || 0) > 0) return { text: `待重试 (${item.attempts})`, tone: "warning" };
-  if (item.state === "synced") return { text: "已确认保存云端", tone: "success" };
-  return { text: isNetworkOfflineOrDegraded() ? "等待联网" : "待同步", tone: "warning" };
+  if (item.state === "syncing") return { text: t('recoveryUI.syncing'), tone: "info" };
+  if (item.state === "failed") return { text: t('recoveryUI.attention'), tone: "error" };
+  if (item.state === "queued" && Number(item.attempts || 0) > 0) return { text: t('recoveryUI.retry',{count:item.attempts}), tone: "warning" };
+  if (item.state === "synced") return { text: t('recoveryUI.confirmed'), tone: "success" };
+  return { text: isNetworkOfflineOrDegraded() ? t('recoveryUI.wait') : t('recoveryUI.pending'), tone: "warning" };
 }
 
 function offlineSpecializedModuleCards() {
   const financeSummary = financeController?.dashboardSummary?.() || {};
   const transferSummary = transferController?.dashboardSummary?.() || {};
   const learningStatus = !state.account
-    ? "未登录"
+    ? t('recoveryUI.signedOut')
     : learningSyncStatus.label
       ? `${learningSyncStatus.label}${learningSyncStatus.pending > 0 ? ` (${learningSyncStatus.pending})` : ""}`
-      : "本地优先已就绪";
-  const wrongStatus = wrongReviewController?.status?.() || "本地复习可用";
+      : t('recoveryUI.ready');
+  const wrongStatus = wrongReviewController?.status?.() || t('recoveryUI.review');
   const financeText = financeSummary.available
-    ? (financeSummary.pending > 0 ? `${financeSummary.pending} 笔待同步` : "权威账本已同步")
-    : "按模块就绪";
-  const transferText = transferSummary.active ? "正在传输任务" : "断点传输按需可用";
+    ? (financeSummary.pending > 0 ? t('recoveryUI.ledgerPending',{count:financeSummary.pending}) : t('recoveryUI.ledger'))
+    : t('recoveryUI.module');
+  const transferText = transferSummary.active ? t('recoveryUI.transferring') : t('recoveryUI.resume');
   return [
-    { name: "学习与日语进度", value: learningStatus },
-    { name: "错题复习记录", value: wrongStatus },
-    { name: "个人财务账本", value: financeText },
-    { name: "文件临时传输", value: transferText },
+    { name: t('recoveryUI.learning'), value: learningStatus },
+    { name: t('recoveryUI.mistakes'), value: wrongStatus },
+    { name: t('recoveryUI.finance'), value: financeText },
+    { name: t('recoveryUI.transfer'), value: transferText },
   ];
 }
 
 async function renderOfflineRecoveryUI() {
   const snapshot = await computeOfflineRecoverySnapshot();
+  if (snapshot.owner !== offlineRecoveryOwner()) return;
   const pill = $("offlineSyncStatusPill");
   const pillLabel = $("offlineSyncStatusLabel");
   if (pill && pillLabel) {
@@ -1713,29 +1719,29 @@ async function renderOfflineRecoveryUI() {
     let label = "";
     let tone = "info";
     if (snapshot.attentionCount > 0) {
-      label = `${snapshot.attentionCount} 项需处理`;
+      label = t('recoveryUI.actions',{count:snapshot.attentionCount});
       tone = "error";
     } else if (snapshot.syncingCount > 0) {
-      label = `正在同步 ${snapshot.syncingCount + snapshot.pendingCount} 项`;
+      label = t('recoveryUI.syncCount',{count:snapshot.syncingCount + snapshot.pendingCount});
       tone = "info";
     } else if (snapshot.browserOffline) {
       label = activeOutstanding > 0
-        ? `离线 · ${activeOutstanding} 项待同步`
+        ? t('recoveryUI.offlinePending',{count:activeOutstanding})
         : snapshot.draftCount > 0
-          ? `离线 · ${snapshot.draftCount} 项已存本机`
-          : "离线 · 本机可用";
+          ? t('recoveryUI.localCount',{count:snapshot.draftCount})
+          : t('recoveryUI.local');
       tone = "warning";
     } else if (!snapshot.online && state.session) {
-      label = activeOutstanding > 0 ? `待恢复 · ${activeOutstanding} 项` : "服务重连中";
+      label = activeOutstanding > 0 ? t('recoveryUI.restore',{count:activeOutstanding}) : t('recoveryUI.reconnecting');
       tone = "warning";
     } else if (activeOutstanding > 0) {
-      label = `待同步 ${activeOutstanding} 项`;
+      label = t('recoveryUI.queued',{count:activeOutstanding});
       tone = "warning";
     } else if (recentlySynced) {
-      label = "已同步至云端";
+      label = t('recoveryUI.synced');
       tone = "success";
     } else if (snapshot.draftCount > 0 && state.session) {
-      label = `${snapshot.draftCount} 项草稿已存本机`;
+      label = t('recoveryUI.draftCount',{count:snapshot.draftCount});
       tone = "info";
     }
 
@@ -1768,18 +1774,18 @@ async function renderOfflineRecoveryUI() {
   if (accBadge && accSummary) {
     const pendingTotal = snapshot.pendingCount + snapshot.syncingCount + snapshot.failedCount;
     if (snapshot.attentionCount > 0) {
-      accBadge.textContent = `${snapshot.attentionCount} 项需处理`;
+      accBadge.textContent = t('recoveryUI.actions',{count:snapshot.attentionCount});
       accBadge.dataset.tone = "error";
     } else if (pendingTotal > 0) {
-      accBadge.textContent = `${pendingTotal} 项待同步`;
+      accBadge.textContent = t('recoveryUI.outstanding',{count:pendingTotal});
       accBadge.dataset.tone = "warning";
     } else {
-      accBadge.textContent = snapshot.draftCount > 0 ? `${snapshot.draftCount} 项本机草稿` : "0 项待同步";
+      accBadge.textContent = snapshot.draftCount > 0 ? t('recoveryUI.drafts',{count:snapshot.draftCount}) : t('recoveryUI.empty');
       accBadge.dataset.tone = "success";
     }
     accSummary.textContent = snapshot.attentionCount > 0
-      ? `共有 ${snapshot.attentionCount} 项需确认后处理，${pendingTotal} 项待同步，${snapshot.draftCount} 项未提交草稿保存在本机。`
-      : `当前有 ${pendingTotal} 项已提交操作等待同步，${snapshot.draftCount} 项未提交草稿仅保存在本机。`;
+      ? t('recoveryUI.reviewNeeded',{attention:snapshot.attentionCount,pending:pendingTotal,drafts:snapshot.draftCount})
+      : t('recoveryUI.summary',{pending:pendingTotal,drafts:snapshot.draftCount});
     if (accRetryBtn) {
       accRetryBtn.disabled = !snapshot.owner || (pendingTotal + snapshot.attentionCount === 0);
     }
@@ -1792,20 +1798,20 @@ async function renderOfflineRecoveryUI() {
   const subtitle = $("offlineRecoverySubtitle");
   if (netBadge) {
     if (snapshot.browserOffline) {
-      netBadge.textContent = "离线（本机保存可用）";
+      netBadge.textContent = t('recoveryUI.offline');
       netBadge.dataset.tone = "warning";
     } else if (!snapshot.online && state.session) {
-      netBadge.textContent = "服务暂不可达";
+      netBadge.textContent = t('recoveryUI.unavailable');
       netBadge.dataset.tone = "warning";
     } else {
-      netBadge.textContent = "在线 · 云端已连接";
+      netBadge.textContent = t('recoveryUI.online');
       netBadge.dataset.tone = "success";
     }
   }
   if (subtitle) {
     subtitle.textContent = snapshot.owner
-      ? "未提交草稿仅保存在本机；已明确提交的安全操作会在网络恢复且身份有效时自动同步。"
-      : "当前未登录；登录后可查看并恢复所属账号的待提交队列。";
+      ? t('recoveryUI.explain')
+      : t('recoveryUI.login');
   }
 
   const retryAllBtn = $("offlineSyncRetryAllBtn");
@@ -1815,12 +1821,12 @@ async function renderOfflineRecoveryUI() {
   if (clearDoneBtn) clearDoneBtn.disabled = !snapshot.owner || snapshot.syncedCount === 0;
 
   const outboxMeta = $("offlineOutboxCountMeta");
-  if (outboxMeta) outboxMeta.textContent = `${snapshot.queue.length} 项记录`;
+  if (outboxMeta) outboxMeta.textContent = t('recoveryUI.records',{count:snapshot.queue.length});
 
   const outboxList = $("offlineOutboxList");
   if (outboxList) {
     if (!snapshot.queue.length) {
-      outboxList.innerHTML = '<p class="dashboard-empty">当前没有待提交或已记录的离线操作。</p>';
+      outboxList.innerHTML = `<p class="dashboard-empty">${escapeHtml(t('recoveryUI.noQueue'))}</p>`;
     } else {
       outboxList.innerHTML = snapshot.queue.slice().reverse().map((item) => {
         const meta = offlineOpStatusLabel(item);
@@ -1833,12 +1839,12 @@ async function renderOfflineRecoveryUI() {
               <strong>${escapeHtml(title)}</strong>
               <span class="offline-state-pill" data-tone="${escapeHtml(meta.tone)}">${escapeHtml(meta.text)}</span>
             </div>
-            <p class="offline-op-meta">更新于 ${escapeHtml(formatLocalDateTime(new Date(item.updated_at).toISOString()))}${item.state === "synced" && item.synced_at ? ` · 云端已确认` : ""}</p>
+            <p class="offline-op-meta">${escapeHtml(t('recoveryUI.updated'))}${escapeHtml(formatLocalDateTime(new Date(item.updated_at).toISOString()))}${item.state === "synced" && item.synced_at ? t('recoveryUI.cloud') : ""}</p>
             ${item.last_error_message ? `<p class="offline-op-error">${escapeHtml(item.last_error_message)}</p>` : ""}
           </div>
           <div class="offline-op-actions">
-            ${canRetry ? `<button class="button-secondary" type="button" data-offline-retry="${escapeHtml(item.op_id)}">重试</button>` : ""}
-            ${canDiscard ? `<button class="button-ghost" type="button" data-offline-discard="${escapeHtml(item.op_id)}">${item.state === "synced" ? "移除" : "放弃"}</button>` : ""}
+            ${canRetry ? `<button class="button-secondary" type="button" data-offline-retry="${escapeHtml(item.op_id)}">${escapeHtml(t('common.retry'))}</button>` : ""}
+            ${canDiscard ? `<button class="button-ghost" type="button" data-offline-discard="${escapeHtml(item.op_id)}">${item.state === "synced" ? t('clip.remove') : t('recoveryUI.discard')}</button>` : ""}
           </div>
         </article>`;
       }).join("");
@@ -1855,20 +1861,20 @@ async function renderOfflineRecoveryUI() {
   const draftsList = $("offlineDraftsList");
   if (draftsList) {
     if (!snapshot.drafts.length) {
-      draftsList.innerHTML = '<p class="dashboard-empty">当前没有未提交草稿。</p>';
+      draftsList.innerHTML = `<p class="dashboard-empty">${escapeHtml(t('recoveryUI.noDrafts'))}</p>`;
     } else {
       draftsList.innerHTML = snapshot.drafts.map((draft) => `<article class="offline-op-row" data-offline-draft-id="${escapeHtml(draft.id)}">
         <div class="offline-op-main">
           <div class="offline-op-title-row">
-            <strong>${escapeHtml(draft.label || draft.kind || "未提交草稿")}</strong>
-            <span class="offline-state-pill" data-tone="warning">仅保存本机 · 未提交</span>
+            <strong>${escapeHtml(draft.label || draft.kind || t('recoveryUI.draft'))}</strong>
+            <span class="offline-state-pill" data-tone="warning">${escapeHtml(t('recoveryUI.notSent'))}</span>
           </div>
-          <p class="offline-op-meta">保存于 ${escapeHtml(formatLocalDateTime(new Date(draft.updated_at).toISOString()))}</p>
+          <p class="offline-op-meta">${escapeHtml(t('recoveryUI.saved'))}${escapeHtml(formatLocalDateTime(new Date(draft.updated_at).toISOString()))}</p>
         </div>
         <div class="offline-op-actions">
           ${draft.kind === "temporary_room" && typeof draft.data?.message === "string" ?
-            `<button class="button-ghost" type="button" data-copy-old-room-draft="${escapeHtml(draft.id)}">复制旧版留言草稿</button>` : ""}
-          <button class="button-ghost" type="button" data-offline-draft-discard="${escapeHtml(draft.id)}">清除草稿</button>
+            `<button class="button-ghost" type="button" data-copy-old-room-draft="${escapeHtml(draft.id)}">${escapeHtml(t('recoveryUI.copy'))}</button>` : ""}
+          <button class="button-ghost" type="button" data-offline-draft-discard="${escapeHtml(draft.id)}">${escapeHtml(t('recoveryUI.clearDraft'))}</button>
         </div>
       </article>`).join("");
     }
@@ -1920,7 +1926,7 @@ async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
       isActiveOwner: () => offlineRecoveryOwner() === ownerId,
       execute: (path, payload, options) => {
         if (offlineRecoveryOwner() !== ownerId) {
-          const err = new Error("当前登录账号已变更，已暂停同步旧账号任务");
+          const err = new Error(t('recoveryUI.switched'));
           err.code = "account_changed";
           throw err;
         }
@@ -1976,7 +1982,7 @@ async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
           void api("/api/notifications/sync-event", {
             status: "failed",
             ref_key: String(firstFailed.ref_key || firstFailed.kind || "outbox").slice(0, 80),
-            label: String(firstFailed.label || OFFLINE_OP_KIND_LABELS[firstFailed.kind] || "离线队列操作").slice(0, 80),
+            label: String(firstFailed.label || OFFLINE_OP_KIND_LABELS[firstFailed.kind] || t('recoveryUI.operation')).slice(0, 80),
             error_code: String(firstFailed.last_error_code || "").slice(0, 64),
           }).catch(() => {});
         }
@@ -5720,7 +5726,7 @@ function renderAdminToolStats(tools = null) {
 }
 
 function siteMessageTypeLabel(type) {
-  return SITE_MESSAGE_TYPE_LABELS[type] || "普通";
+  return SITE_MESSAGE_TYPE_LABELS[type] || t('recoveryUI.normal');
 }
 
 function updateAdminMessageLivePreview() {
@@ -11744,6 +11750,8 @@ const languagePreference = installLanguage({
 });
 document.addEventListener('aeris-language-change', () => {
   unifiedSearchController?.invalidateCache?.();
+  if (activeSiteMessage) displaySiteMessage(activeSiteMessage);
+  void renderOfflineRecoveryUI();
   const latest = latestChangelog();
   if (latest) {
     $('versionNoticeTitle').textContent = t('news.current',{version:latest.version});

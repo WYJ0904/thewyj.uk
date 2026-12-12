@@ -107,6 +107,7 @@ export function createHomeWidgets({
 
       const link = card.querySelector("[data-workspace-route]");
       link.dataset.workspaceRoute = route;
+      let extra;
       const updateLabels = bindMessages(card);
       const localize = () => {
         updateLabels();
@@ -119,8 +120,7 @@ export function createHomeWidgets({
         link.textContent = cta + ' →';
         card.querySelector('[data-workspace-drag-handle]').setAttribute('aria-label', t('home.move', { title }));
         for (const button of card.querySelectorAll('[data-workspace-action]')) button.setAttribute('aria-label', button.textContent + ' ' + title);
-        const extra = card.querySelector('[data-workspace-tool-continue]');
-        if (extra) extra.textContent = t('home.continue');
+        if (extra) extra.textContent = t(id === 'tools' ? 'home.continue' : 'nav.plans');
       };
       labels.push(localize);
       if (id === "activity") {
@@ -129,8 +129,7 @@ export function createHomeWidgets({
         card.querySelector(".space-content").append(list);
       }
       if (id === "tools" || id === "account") {
-        const extra = link.cloneNode();
-        extra.textContent = t(id === 'tools' ? 'home.continue' : 'nav.plans');
+        extra = link.cloneNode();
         if (id === "tools") extra.dataset.workspaceToolContinue = "";
         else extra.dataset.workspaceRoute = "/recharge";
         link.before(extra);

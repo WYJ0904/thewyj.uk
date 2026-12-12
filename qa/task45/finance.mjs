@@ -62,6 +62,37 @@ await withLocalApp(async ({after,password,db,errors})=>{
       const amount=await page.textContent('#financeExpenseTotal');
       assert.equal(amount,new Intl.NumberFormat(lang,{style:'currency',currency:'CNY'}).format('1234.56'));
     }
+    // Isolate the candidate display from external notification collection. The
+    // ledger above is real local D1. These two pending rows are response fixtures.
+    const candidate={kind:'candidate',state:'pending',amount_minor:1234,currency:'USD',amount_exponent:2,direction:'expense',
+      occurred_at_ms:timestamp,merchant:'Store <b>原文</b>',currency_review_required:true};
+    await page.route('**/api/notification/pending-summary',route=>route.fulfill({json:{ok:true,total_count:2,records:[
+      {...candidate,id:'fx45',event_id:'review45'},
+      {...candidate,id:'hold45',event_id:'preauth45',financial_phase:'AUTHORIZED',currency_review_required:false},
+    ]}}));
+    await page.reload({waitUntil:'domcontentloaded'});
+    await page.waitForSelector('[data-finance-candidate-edit="fx45"]',{state:'attached'});
+    await page.click('#financeTabLedger');
+    const section=page.locator('#financeCandidatesSection');
+    if(!await section.evaluate(el=>el.open))await section.locator('summary').first().click();
+    await page.click('[data-finance-candidate-edit="fx45"]');
+    const editor=page.locator('[data-finance-candidate-editor="fx45"]');
+    await editor.locator('[name="amount"]').fill('56.78');
+    await editor.locator('[name="direction"]').selectOption('refund');
+    await editor.locator('[name="merchant"]').fill('店 A <b>text</b>');
+    for (const [lang,action] of [['zh-CN','核实币种并确认'],['en','Verify currency and confirm'],['ja','通貨を確認して確定']]){
+      await choose(lang);
+      assert.equal(await page.innerText('[data-finance-candidate-confirm="fx45"]'),action);
+      assert(await editor.isVisible());
+      assert.equal(await editor.locator('[name="currency"]').inputValue(),'USD');
+      assert.equal(await editor.locator('[name="amount"]').inputValue(),'56.78');
+      assert.equal(await editor.locator('[name="direction"]').inputValue(),'refund');
+      assert.equal(await editor.locator('[name="merchant"]').inputValue(),'店 A <b>text</b>');
+      assert.equal(await page.locator('[data-finance-candidate-confirm="hold45"]').count(),0);
+      assert(await page.locator('[data-finance-candidate-save="hold45"]').isDisabled());
+      assert.deepEqual(await rows(),actual);
+    }
+    console.log('PASS pending review retains draft, original currency, preauthorization block and unchanged ledger');
     assert.deepEqual(errors,[]);
     console.log('PASS synthetic ledger: malformed input rejected, open draft retained, grouped amount stored once and unchanged across languages');
   }finally{await browser.close()}

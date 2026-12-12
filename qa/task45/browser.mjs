@@ -107,6 +107,8 @@ await withLocalApp(async ({after, db, password, errors}) => {
     await login(second);
     await second.waitForFunction(()=>document.documentElement.lang==='en');
     await second.waitForSelector('#workspaceSyncStatus');
+    const plans = second.locator('[data-workspace-card="account"] [data-workspace-route="/recharge"]');
+    assert.equal(await plans.textContent(),'Membership plans');
     await second.screenshot({path:'.wrangler/task45/account.png'});
     await second.goto(after+'/account');
     const security=async (label,language)=>{
