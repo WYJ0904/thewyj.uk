@@ -62,15 +62,15 @@ export function openBattle(dialog,api,owns) {
   function render() {
     const r=room,q=r.question,mine=Number(r.side==='guest'),me=r.players[mine];
     const link=location.origin+'/share/pk/invite#pk='+r.invite;
-    const title=r.result?label[r.result]:q?'第 '+(r.index+1)+' / '+r.count+' 题':me.done?'等待对方完成':'准备大厅';
+    const title=r.result?label[r.result]:q?'第 '+(r.index+1)+' / '+r.count+' 题':me.done?'等待对方完成':me.ready?'等待对方准备':'准备大厅';
     const players=r.players.map((p,i)=>{
       const rank=r.review?(p.score===r.players[1-i].score?'并列第 1':p.score>r.players[1-i].score?'第 1':'第 2'):'';
-      return `<div><strong>${p.name}${i===mine?' · 我':''}</strong> ${r.forfeit?'':rank}<br>${!p.present?'待加入':p.done?'已完成':p.ready?'已准备':'未准备'}
+      return `<div><strong>${p.name}${i===mine?' · 我':''}</strong> ${r.forfeit?'':rank}<br>${!p.present?'待加入':p.done?'已完成':p.ready?(q && p.progress!=null?'进度 <span>'+p.progress+'</span>/'+r.count:'已准备'):'未准备'}
         ${p.score==null?'':` · ${p.score} 分`}${r.review?`<br>答 ${p.answered} 题 · ${percent(p.score,r.count)}`:''}</div>`;
     }).join('');
     paint(`<p>${label[r.mode]} · ${label[r.language]} · ${label[r.kind]} · ${r.count} 题 × ${r.seconds} 秒</p>
       <div class="pk-row"><h2>${title}</h2>${q?'<time></time>':''}</div>
-      <div class="pk-grid pk-players">${players}</div>
+      <div aria-live="polite" class="pk-grid pk-players">${players}</div>
       ${q?`<h2 lang="${r.language==='japanese'?'ja':'en'}">${esc(q.prompt)}</h2>
         ${q.locked?'<p>已锁定，等待对方或本题截止</p>':'<div class="pk-grid">'+q.options.map((x,i)=>button('answer',esc(x),i)).join('')+'</div>'}`:
         r.result?'':`<p>截至 ${date(r.expires)} · 开始后计时不停，超时计零分。到期未完成不计战绩。双方开始后退出对战判负。</p>
@@ -103,16 +103,29 @@ export function openBattle(dialog,api,owns) {
     const seq=++generation;
     clearTimeout(timer);
     pending=op;
-    if(op!=='sync') status.textContent=op==='answer'?'正在提交，等待确认…':'正在同步…';
+    if(op!=='sync' || !room) status.textContent=op==='answer'?'正在提交，等待确认…':'正在同步…';
     try {
-      const data=await api('/api/learning/pk',{op,...(room?{id:room.id}:{}),...params},{timeoutMs:7000});
+      const started=performance.now();
+      const data=await api('/api/learning/pk',{op,...(room?{id:room.id}:{}),...params},{timeoutMs:10000});
       if(!owns() || !dialog.open || generation!==seq) return;
       delay=0;
       status.textContent='已连接';
       if(data.reported) {status.textContent='已收到举报';return;}
       if(data.rooms) return history(data);
-      offset=data.now-Date.now();
-      if(!data.unchanged) {room=data;render();}
+      offset=data.now-Date.now()+Math.min(500,(performance.now()-started)/2);
+      if(!data.unchanged) {
+        const old=room;
+        room=data;
+        if(old && data.mode==='live' && old.revision!==-1 && old.question && data.question && old.index===data.index &&
+          old.question.locked===data.question.locked && old.players.every((p,i)=>p.present===data.players[i].present)) {
+          data.players.forEach((p,i)=>{
+            if(p.progress!==old.players[i].progress) {
+              body.querySelectorAll('.pk-players span')[i].textContent=p.progress;
+            }
+          });
+        } else render();
+        if(data.last && old?.index!==data.index) status.textContent='已连接 · '+data.last;
+      }
     } catch(error) {
       if(seq!==generation) return;
       status.textContent=error.status?error.message:(room?'连接中断，正在恢复…':'网络不可用，请重试');
@@ -153,7 +166,8 @@ export function openBattle(dialog,api,owns) {
     request(op);
   });
   listen(document,'visibilitychange',schedule);
-  listen(window,'online',()=>{delay=0;schedule();});
+  listen(window,'offline',()=>{status.textContent='连接中断，计时继续';});
+  listen(window,'online',()=>{delay=0;if(room && !room.result) request('sync');});
   const clock=setInterval(tick,200);
   listen(dialog,'close',()=>{generation++;life.abort();clearTimeout(timer);clearInterval(clock);dialog.replaceChildren();});
   home();

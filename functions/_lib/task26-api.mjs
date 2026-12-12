@@ -1,6 +1,6 @@
 import { apiError, classifyCloudError, enforceD1RateLimit, featureFlags, jsonResponse } from './cloudflare-foundation.mjs';
 import { resolveTask12Account } from './task12-auth.mjs';
-import { enrichAccountWithTask13 } from './task13-service.mjs';
+import { enrichAccountWithTask13, enrichAccountsWithTask13 } from './task13-service.mjs';
 import { hasLanguageEntitlement } from './task15-model.mjs';
 import { runStructuredAi } from './task15-ai.mjs';
 import { readFeatureSnapshot, ensureTask25Schema } from './task25-service.mjs';
@@ -88,14 +88,18 @@ export async function handleTask26Request(context){
   if(!flags.task12CloudAccounts||(route!=='legacy_recovery'&&!flags.task25FeatureFlags)||!flags.task11CloudReads||(method==='POST'&&!flags.task11CloudWrites))reject('学习依赖服务暂不可用',503,'learning_dependency_unavailable');
   const auth=await resolveTask12Account(context,{touch:false});
   if(!auth.authenticated)return apiError(auth.code,'请使用有效账户登录',auth.status,id);
-  const db=context.env.WYJ_DB,actor=await enrichAccountWithTask13(db,auth.account);
+  const db=context.env.WYJ_DB;
   if(route==='pk'){
    const input=await body(context.request);
    const scope=input?.op==='join'?'join':input?.op==='sync'?'sync':'action';
-   const rate=await enforceD1RateLimit(context,{enabled:true,limit:scope==='join'?12:90,windowSeconds:60,scope:'task41:'+scope,subject:actor.id});
+   const [rate,[actor]]=await Promise.all([
+    enforceD1RateLimit(context,{enabled:true,limit:scope==='join'?12:90,windowSeconds:60,scope:'task41:'+scope,subject:auth.account.id}),
+    enrichAccountsWithTask13(db,[auth.account],{readOnly:true})
+   ]);
    if(!rate.allowed)return apiError('pk_rate','操作过于频繁，请稍后重试',429,id);
    return jsonResponse({ok:true,...await pk(context,actor,input)},200,id,{'Cache-Control':'private, no-store'});
   }
+  const actor=await enrichAccountWithTask13(db,auth.account);
   if(route==='admin'&&!actor.is_admin)reject('无管理员权限',403,'forbidden');
   if(!await ensureTask25Schema(db)||!await ensureLearningSchema(db))reject('自适应学习数据尚未就绪，普通测验仍可使用',503,'learning_schema_not_ready');
   const snapshot=await readFeatureSnapshot(db,actor.id);

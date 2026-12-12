@@ -5,7 +5,21 @@ import assert from 'node:assert/strict';
 
 const out='.wrangler/task41';
 await mkdir(out,{recursive:true});
-const metrics=[],screens=[];
+const metrics=[],screens=[],database=[];
+function requestEnv(request,env){
+ if(!request.url.endsWith('/pk'))return env;
+ const record={reads:0,writes:0};
+ database.push(record);
+ request.clone().json().then(body=>record.op=body.op);
+ const db=env.WYJ_DB;
+ return {...env,WYJ_DB:{
+  prepare(sql){
+   if(/^\s*SELECT/i.test(sql))record.reads++;else record.writes++;
+   return db.prepare(sql);
+  },
+  batch:queries=>db.batch(queries)
+ }};
+}
 const click=(p,op)=>p.locator('#pkDialog [data-op="'+op+'"]').first().click();
 const wait=(p,op)=>p.locator('#pkDialog [data-op="'+op+'"]').first().waitFor();
 await withLocalApp(async ({after,password,db,errors})=>{
@@ -16,6 +30,19 @@ await withLocalApp(async ({after,password,db,errors})=>{
   const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,recordVideo:process.env.VIDEO?{dir:out}:undefined});
   await ctx.addInitScript(()=>{
     window.pkFeedback=[];
+    window.pkChanges=[];
+    let last='';
+    new MutationObserver(()=>{
+      const dialog=document.querySelector('#pkDialog');
+      if(!dialog?.open)return;
+      const title=dialog.querySelector('h2')?.textContent;
+      const score=dialog.querySelector('.pk-players')?.textContent;
+      const key=title+score;
+      if(!score || key===last)return;
+      last=key;
+      const entry=performance.getEntriesByType('resource').filter(e=>e.name.endsWith('/pk')).at(-1);
+      if(entry)window.pkChanges.push({title,elapsed:performance.now()-entry.responseEnd});
+    }).observe(document,{childList:true,subtree:true});
     document.addEventListener('click',event=>{
       const target=event.target.closest('[data-op="answer"]');
       if(!target)return;
@@ -45,6 +72,7 @@ await withLocalApp(async ({after,password,db,errors})=>{
   await wait(p,'create');
  }
  const [a,b]=pages;
+ let beforeReload;
  const shot=async name=>{await a.waitForTimeout(220);await a.screenshot({path:out+'/'+name+'.png'});};
  for(const theme of ['light','dark']) for(const width of [320,360,390,412,768,1024,1280,1440,1920,2560]){
   await a.setViewportSize({width,height:width===768?360:width<390?568:844});
@@ -64,13 +92,29 @@ await withLocalApp(async ({after,password,db,errors})=>{
   await shot(mode+'-lobby');
   const join=async()=>{await b.fill('#pkDialog input',invite);await click(b,'join');await wait(b,'ready');};
   if(mode==='live')await join();
+  if(mode==='async') {
+    beforeReload=await a.evaluate(()=>({feedback:window.pkFeedback,changes:window.pkChanges}));
+    await a.reload();
+    await a.click('#openPk');
+    await click(a,'history');await click(a,'resume');
+    await wait(a,'ready');
+    assert.equal(await a.locator('#pkDialog code').innerText(),invite);
+  }
   await click(a,'ready');
   if(mode==='live')await click(b,'ready');
   async function play(ps){
    for(let i=1;i<=5;i++){
     await Promise.all(ps.map(async p=>{
       await p.getByText('第 '+i+' / 5 题',{exact:true}).waitFor();
-      if(i===1 && p===a)await shot(mode+'-question');
+      if(i===1 && p===a) {
+        await shot(mode+'-question');
+        if(mode==='async'){
+          await p.context().setOffline(true);
+          await p.getByText('连接中断，计时继续',{exact:true}).waitFor();
+          await p.context().setOffline(false);
+          await p.locator('#pkDialog [role=status]').filter({hasText:'已连接'}).waitFor();
+        }
+      }
       if(mode==='live' && i===2 && p===a) {
         await p.route('**/api/learning/pk',async route=>{
           if(route.request().postDataJSON().op!=='answer')return route.continue();
@@ -94,9 +138,12 @@ await withLocalApp(async ({after,password,db,errors})=>{
  assert.equal((await db.prepare("SELECT count(*) n FROM task41_matches WHERE outcome='draw'").first()).n,2);
  console.log(await db.prepare("SELECT count(*) n FROM task27_notifications WHERE source_event='vocabulary_pk'").first());
  assert.deepEqual(errors,[]);
+ const changes=await Promise.all(pages.map(p=>p.evaluate(()=>window.pkChanges)));
  const feedback=await Promise.all(pages.map(p=>p.evaluate(()=>window.pkFeedback)));
+ feedback[0].unshift(...beforeReload.feedback);
+ changes[0].unshift(...beforeReload.changes);
  assert.ok(feedback.every(f=>f.length===10));
- await writeFile(out+'/browser.json',JSON.stringify({metrics,screens,feedback},null,2));
+ await writeFile(out+'/browser.json',JSON.stringify({metrics,screens,feedback,database,changes},null,2));
  } catch(e){for(const p of pages)console.log(p.url(),(await p.locator('body').innerText()).slice(-450));console.log(errors);throw e;}
  finally {for(const p of pages)await p.context().close();await browser.close();}
-},{compareBaseline:false});
+},{compareBaseline:false,requestEnv});

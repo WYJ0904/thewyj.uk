@@ -1,0 +1,709 @@
+{
+  "metrics": [
+    {
+      "op": "create",
+      "ms": 398.588
+    },
+    {
+      "op": "join",
+      "ms": 441.563
+    },
+    {
+      "op": "ready",
+      "ms": 421.733
+    },
+    {
+      "op": "ready",
+      "ms": 450.405
+    },
+    {
+      "op": "answer",
+      "ms": 433.563
+    },
+    {
+      "op": "sync",
+      "ms": 365.829
+    },
+    {
+      "op": "sync",
+      "ms": 364.988
+    },
+    {
+      "op": "answer",
+      "ms": 433.414
+    },
+    {
+      "op": "sync",
+      "ms": 432.206
+    },
+    {
+      "op": "sync",
+      "ms": 475.335
+    },
+    {
+      "op": "answer",
+      "ms": 680.677
+    },
+    {
+      "op": "answer",
+      "ms": 447.239
+    },
+    {
+      "op": "sync",
+      "ms": 349.092
+    },
+    {
+      "op": "answer",
+      "ms": 409.544
+    },
+    {
+      "op": "answer",
+      "ms": 818.297
+    },
+    {
+      "op": "sync",
+      "ms": 818.87
+    },
+    {
+      "op": "answer",
+      "ms": 447.601
+    },
+    {
+      "op": "answer",
+      "ms": 435.194
+    },
+    {
+      "op": "sync",
+      "ms": 365.602
+    },
+    {
+      "op": "answer",
+      "ms": 1391.845
+    },
+    {
+      "op": "sync",
+      "ms": 601.932
+    },
+    {
+      "op": "create",
+      "ms": 367.734
+    },
+    {
+      "op": "history",
+      "ms": 933.213
+    },
+    {
+      "op": "sync",
+      "ms": 352.934
+    },
+    {
+      "op": "ready",
+      "ms": 424.974
+    },
+    {
+      "op": "sync",
+      "ms": 2348.651
+    },
+    {
+      "op": "answer",
+      "ms": 782.322
+    },
+    {
+      "op": "answer",
+      "ms": 424.292
+    },
+    {
+      "op": "answer",
+      "ms": 438.666
+    },
+    {
+      "op": "answer",
+      "ms": 426.25
+    },
+    {
+      "op": "answer",
+      "ms": 425.788
+    },
+    {
+      "op": "join",
+      "ms": 406.706
+    },
+    {
+      "op": "ready",
+      "ms": 723.755
+    },
+    {
+      "op": "answer",
+      "ms": 420.334
+    },
+    {
+      "op": "answer",
+      "ms": 411.529
+    },
+    {
+      "op": "answer",
+      "ms": 446.766
+    },
+    {
+      "op": "answer",
+      "ms": 423.32
+    },
+    {
+      "op": "answer",
+      "ms": 1374.481
+    },
+    {
+      "op": "sync",
+      "ms": 361.404
+    },
+    {
+      "op": "history",
+      "ms": 376.681
+    }
+  ],
+  "screens": [
+    {
+      "theme": "light",
+      "width": 320,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 360,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 390,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 412,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 1024,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 1280,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 1920,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "light",
+      "width": 2560,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 320,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 360,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 390,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 412,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 1024,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 1280,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 1920,
+      "size": [
+        0,
+        46
+      ]
+    },
+    {
+      "theme": "dark",
+      "width": 2560,
+      "size": [
+        0,
+        46
+      ]
+    }
+  ],
+  "feedback": [
+    [
+      0.09999999776482582,
+      0,
+      0,
+      0,
+      0.10000000149011612,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0.10000000149011612,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.09999999776482582
+    ]
+  ],
+  "database": [
+    {
+      "reads": 3,
+      "writes": 2,
+      "op": "create"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "join"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "ready"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "ready"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 12,
+      "writes": 6,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 3,
+      "writes": 2,
+      "op": "create"
+    },
+    {
+      "reads": 5,
+      "writes": 1,
+      "op": "history"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "ready"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "join"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "ready"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 2,
+      "op": "answer"
+    },
+    {
+      "reads": 12,
+      "writes": 6,
+      "op": "answer"
+    },
+    {
+      "reads": 4,
+      "writes": 1,
+      "op": "sync"
+    },
+    {
+      "reads": 5,
+      "writes": 1,
+      "op": "history"
+    }
+  ],
+  "changes": [
+    [
+      {
+        "title": "准备大厅",
+        "elapsed": 88.80000000074506
+      },
+      {
+        "title": "等待对方准备",
+        "elapsed": 20.199999999254942
+      },
+      {
+        "title": "第 1 / 5 题",
+        "elapsed": 44.599999997764826
+      },
+      {
+        "title": "第 2 / 5 题",
+        "elapsed": 40.19999999925494
+      },
+      {
+        "title": "第 2 / 5 题",
+        "elapsed": 15.699999999254942
+      },
+      {
+        "title": "第 3 / 5 题",
+        "elapsed": 15.099999997764826
+      },
+      {
+        "title": "第 4 / 5 题",
+        "elapsed": 41.5
+      },
+      {
+        "title": "第 4 / 5 题",
+        "elapsed": 16.600000001490116
+      },
+      {
+        "title": "第 5 / 5 题",
+        "elapsed": 15.099999997764826
+      },
+      {
+        "title": "平局",
+        "elapsed": 17
+      },
+      {
+        "title": "准备大厅",
+        "elapsed": 33.30000000074506
+      },
+      {
+        "title": "准备大厅",
+        "elapsed": 26
+      },
+      {
+        "title": "第 1 / 5 题",
+        "elapsed": 52.19999999925494
+      },
+      {
+        "title": "第 2 / 5 题",
+        "elapsed": 52.5
+      },
+      {
+        "title": "第 3 / 5 题",
+        "elapsed": 46.400000002235174
+      },
+      {
+        "title": "第 4 / 5 题",
+        "elapsed": 42
+      },
+      {
+        "title": "第 5 / 5 题",
+        "elapsed": 47
+      },
+      {
+        "title": "等待对方完成",
+        "elapsed": 44.600000001490116
+      },
+      {
+        "title": "平局",
+        "elapsed": 11.800000000745058
+      }
+    ],
+    [
+      {
+        "title": "准备大厅",
+        "elapsed": 26.5
+      },
+      {
+        "title": "第 1 / 5 题",
+        "elapsed": 67.69999999925494
+      },
+      {
+        "title": "第 1 / 5 题",
+        "elapsed": 12.399999998509884
+      },
+      {
+        "title": "第 2 / 5 题",
+        "elapsed": 16.600000001490116
+      },
+      {
+        "title": "第 3 / 5 题",
+        "elapsed": 17.699999999254942
+      },
+      {
+        "title": "第 3 / 5 题",
+        "elapsed": 13.800000000745058
+      },
+      {
+        "title": "第 4 / 5 题",
+        "elapsed": 15.600000001490116
+      },
+      {
+        "title": "第 5 / 5 题",
+        "elapsed": 50.79999999701977
+      },
+      {
+        "title": "第 5 / 5 题",
+        "elapsed": 13.899999998509884
+      },
+      {
+        "title": "平局",
+        "elapsed": 16.799999997019768
+      },
+      {
+        "title": "准备大厅",
+        "elapsed": 19.800000000745058
+      },
+      {
+        "title": "第 1 / 5 题",
+        "elapsed": 46.600000001490116
+      },
+      {
+        "title": "第 2 / 5 题",
+        "elapsed": 41.80000000074506
+      },
+      {
+        "title": "第 3 / 5 题",
+        "elapsed": 50.400000002235174
+      },
+      {
+        "title": "第 4 / 5 题",
+        "elapsed": 44.69999999925494
+      },
+      {
+        "title": "第 5 / 5 题",
+        "elapsed": 42
+      },
+      {
+        "title": "平局",
+        "elapsed": 18.900000002235174
+      }
+    ]
+  ]
+}
