@@ -22,7 +22,8 @@ let redirect=false;
 const mf=new Miniflare({
   modules:true,cf:false,compatibilityDate:'2026-08-06',script:outputFiles[0].text,
   outboundService:async req=>{
-    requests.push([req.method,new URL(req.url).hostname]);
+    const url=new URL(req.url);
+    requests.push([req.method,url.hostname,url.pathname]);
     return redirect?new Response(null,{status:307,headers:{Location:'https://other.invalid/redirect'}})
       :Response.json({ok:true});
   },
@@ -32,7 +33,6 @@ try{
   assert.deepEqual(await send(),{state:'sent',code:''});
   redirect=true;
   assert.deepEqual(await send(),{state:'failed',code:'telegram_307'});
-  assert.deepEqual(requests,[['POST','api.telegram.org'],['POST','api.telegram.org']]);
+  assert.deepEqual(requests,[['POST','api.telegram.org','/botfixture/sendMessage'],['POST','api.telegram.org','/botfixture/sendMessage']]);
   console.log('PASS workerd delivered a normal response and rejected a redirect without following it');
 }finally{await mf.dispose()}
-
