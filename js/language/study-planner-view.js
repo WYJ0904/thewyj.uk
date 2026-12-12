@@ -1,5 +1,5 @@
-import { shiftDay, weekday } from "./study-plan.js?release=20261212-aeris-launcher-plus-r3";
-import { motionDuration } from "../core/motion.js?release=20261212-aeris-launcher-plus-r3";
+import { shiftDay, weekday } from "./study-plan.js?release=20261212-aeris-launcher-plus-r4";
+import { motionDuration } from "../core/motion.js?release=20261212-aeris-launcher-plus-r4";
 
 const byId = id => document.getElementById(id);
 const names = ["一", "二", "三", "四", "五", "六", "日"];

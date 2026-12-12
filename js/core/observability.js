@@ -1,6 +1,6 @@
-import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-launcher-plus-r3";
-import { fetchWithTimeout } from "./api.js?release=20261212-aeris-launcher-plus-r3";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-launcher-plus-r3";
+import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-launcher-plus-r4";
+import { fetchWithTimeout } from "./api.js?release=20261212-aeris-launcher-plus-r4";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-launcher-plus-r4";
 
 const STATUS_META = Object.freeze({
   operational: { label: "运行正常", tone: "success" },
@@ -150,7 +150,8 @@ export function createPublicStatusController({
         : "检测到服务可用性异常，请查看下方组件状态";
     const slos = data.slos_1h || {};
     const components = Array.isArray(data.components) ? data.components : [];
-    const attention = components.filter(component => component.status !== "operational");
+    // Policy-paused and unconfigured components are informational, not outages.
+    const attention = components.filter(component => !["operational", "paused", "unconfigured"].includes(component.status));
     const impact = attention.map(component => (component.label || component.key || "未命名服务")
       + "（" + (STATUS_META[component.status]?.label || "状态未知") + "）").join("、");
     const percent = value => Number.isFinite(value) ? value + "%" : "暂无数据";
@@ -162,7 +163,7 @@ export function createPublicStatusController({
           ${badgeHtml(overall)}
           <small class="tabular-nums">最近检测：${escapeHtml(formatLocalDateTime(data.checked_at) || data.checked_at || "-")}</small>
         </div>
-        <h2 class="status-banner-title">${escapeHtml(attention.length ? "需关注的服务" : bannerTitle)}</h2>
+        <h2 class="status-banner-title">${escapeHtml(bannerTitle)}</h2>
         ${impact ? `<p class="status-impact">${escapeHtml(impact)}</p>` : ""}
         <dl class="download-meta tabular-nums status-slo-grid">
           <div><dt>API 可用率 (1h)</dt><dd>${percent(slos.api_availability_pct)}</dd></div>

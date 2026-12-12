@@ -410,6 +410,11 @@ async function checkReceipts({ page }) {
     await page.locator(".status-component-card").nth(count - 1).waitFor();
     if (count > 1) assert((await page.locator(".status-impact").innerText()).includes("服务" + (count - 1)));
   }
+  payload = { overall_status: "operational", components: [{ label: "财务 AI 辅助", status: "paused" }] };
+  await page.click("#statusRefreshBtn");
+  await page.getByText("按策略暂停", { exact: true }).waitFor();
+  assert.match(await page.locator(".status-banner-title").innerText(), /核心服务运行正常/);
+  assert.equal(await page.locator(".status-impact").count(), 0);
   await page.goto(base + "/changelog");
   const links = page.locator("#changelogList [data-changelog-select]");
   await links.first().waitFor();
