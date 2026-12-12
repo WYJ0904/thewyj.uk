@@ -562,6 +562,14 @@ export function createUnifiedSearchController(deps) {
       const cat = deps.getToolsCatalog?.();
       if (cat?.tools?.length) {
         const hasTools = Boolean(acc && deps.hasEntitlement?.("tools_access", acc));
+        if (hasTools && cleanQ && deps.hasEntitlement?.("save_tool_config",acc)) {
+          for (const flow of window.WYJWorkflows?.automationNames?.() || []) {
+            const {score,matchTokens}=matchLocalFields([{text:flow.name,weight:2}],[],[],tokens);
+            if (score>0) items.push({id:"workflow:"+flow.id,domain:"tool",kind:"tool",title:flow.name,
+              subtitle:"工作流与私人模板",snippet:"",timestamp_ms:0,date_label:"",badge:"工作流",score,
+              match_tokens:matchTokens,target:{route:"/tools/workflows",toolId:"workflows"}});
+          }
+        }
         const catLabels = Object.fromEntries((cat.categories || []).map((c) => [c.id, c.shortName || c.name]));
         const summary = cat.summary || { favorites: [], recent: [] };
         const favTools = new Set((summary.favorites || []).map((t) => t.tool_id));

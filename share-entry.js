@@ -11,7 +11,9 @@ const roomModules = encrypted && Promise.all([
   import('./js/tools/share-viewer.js?release=20261212-aeris-room-files38a'),
 ]);
 const guestRoom = encrypted && !await (await roomModules)[1].restoreDurableAccountSession();
-if ((route === 'transfer' && !transfer) || (type === 'room' && !guestRoom)) {
+if (route === 'share' && type === 'pk') {
+  location.replace('/language' + (/^#pk=[A-F0-9]{16}$/.test(location.hash) ? location.hash : ''));
+} else if ((route === 'transfer' && !transfer) || (type === 'room' && !guestRoom)) {
   await import('./app.js?release=20261212-aeris-room-files38a');
 } else {
   const get = id => document.getElementById(id);

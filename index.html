@@ -1295,6 +1295,7 @@
                 </div>
 
                 <div class="language-setup-sidebar">
+                  <button id="openPk" type="button">单词PK</button>
                   <div class="settings-grid">
                     <label class="field-label">
                       <span>使用者</span>
@@ -1632,15 +1633,16 @@
                     <h1 id="workflowTitle">工作流</h1>
                     <span class="status-badge" id="workflowAccessBadge">正在验证权限</span>
                   </div>
-                  <p>按顺序在当前浏览器本地处理文本、数据与图片，原始文件不上传服务器。</p>
+                  <p>手动流程在本机处理文件。授权后的自动化在云端定时运行。</p>
                 </div>
               </div>
               <div class="wf-list-header-actions">
+                <button class="button-secondary" id="newAutomation" type="button">新建自动化</button>
                 <button class="button-secondary" id="importWorkflowBtn" type="button">导入 JSON</button>
                 <input class="visually-hidden" id="workflowImportInput" aria-labelledby="importWorkflowBtn" type="file" accept="application/json,.json" />
                 <button class="primary" id="createWorkflowBtn" type="button">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                  <span>新建工作流</span>
+                  <span>新建手动流程</span>
                 </button>
               </div>
             </header>
@@ -1648,7 +1650,7 @@
             <section class="wf-my-section" aria-labelledby="wfMyListTitle">
               <div class="wf-section-bar">
                 <div class="wf-section-title-group">
-                  <h2 id="wfMyListTitle">我的工作流</h2>
+                  <h2 id="wfMyListTitle">手动工作流</h2>
                   <span class="wf-count-pill" id="workflowCountBadge">0</span>
                 </div>
                 <label class="wf-search-field" for="workflowSearchInput">
@@ -1661,6 +1663,7 @@
               <div class="workflow-list wf-list-rows" id="workflowList" role="list"></div>
             </section>
 
+            <section class="wf-my-section" id="workflowCloud" aria-label="自动化与私人模板"></section>
             <section class="wf-templates-section" aria-labelledby="wfTemplatesTitle">
               <div class="wf-section-bar">
                 <div class="wf-section-title-group">
@@ -1697,6 +1700,7 @@
                 </div>
 
                 <div class="wf-topbar-right">
+                  <div id="automationActions" class="wa-actions"></div>
                   <button class="button-secondary" id="saveWorkflowBtn" type="button">保存</button>
                   <button class="button-secondary" id="toggleWorkflowRunnerBtn" type="button" aria-expanded="false" aria-controls="workflowRunnerPanel">输入与运行</button>
                   <button class="primary" id="runWorkflowBtn" type="button">运行</button>
@@ -1707,6 +1711,7 @@
                     </button>
                     <div class="wf-popover-menu hidden" id="workflowEditorMoreMenu" role="menu" aria-label="工作流管理操作">
                       <button type="button" role="menuitem" id="duplicateWorkflowBtn">复制流程</button>
+                      <button type="button" role="menuitem" id="manualTemplate">存为私人模板</button>
                       <button type="button" role="menuitem" id="exportWorkflowBtn">导出 JSON</button>
                       <div class="wf-menu-divider" role="separator"></div>
                       <button type="button" role="menuitem" class="danger-text" id="deleteWorkflowBtn">删除工作流</button>
@@ -1742,6 +1747,7 @@
                   <div class="wf-canvas-viewport" id="workflowCanvasViewport" tabindex="0" aria-label="工作流节点画布，可拖动画布平移、滚轮缩放或点击节点配置">
                     <div class="wf-canvas-grid" id="workflowCanvasGrid" aria-hidden="true"></div>
                     <div class="wf-canvas-stage" id="workflowCanvasStage">
+                      <div id="automationGraph"></div>
                       <svg class="wf-edges-layer" id="workflowCanvasEdges" width="0" height="0" fill="none" aria-hidden="true"></svg>
                       <div class="wf-edge-inserts" id="workflowEdgeInserts"></div>
                       <ol class="wf-node-layer" id="workflowStepList" aria-label="工作流处理节点"></ol>
@@ -2884,5 +2890,6 @@
     <script src="/changelog.js?release=20261212-aeris-room-files38a"></script>
     <script src="/learning-sync.js?release=20261212-aeris-room-files38a"></script>
     <script type="module" src="/app.js?release=20261212-aeris-room-files38a"></script>
+    <dialog id="pkDialog" aria-label="单词PK"></dialog>
   </body>
 </html>

@@ -1202,6 +1202,7 @@ function clearClipboardCacheKeys(targetAccountId = "") {
 }
 
 function clearSession() {
+  document.getElementById('pkDialog')?.close();
   window.dispatchEvent(new Event("aeris-room-logout"));
   forgetInvitation();
   if (state.account?.id) void clearLocalRoomKeys();
@@ -1246,6 +1247,7 @@ async function clearLocalRoomKeys(ownedOnly = false) {
 }
 
 function adoptExternalAccountSession(nextSession) {
+  document.getElementById('pkDialog')?.close();
   window.dispatchEvent(new Event("aeris-room-switch"));
   forgetInvitation();
   sessionRestorePending = true;
@@ -2001,6 +2003,8 @@ function applyAccount(account) {
     resetSiteMessageQueue();
   }
   state.account = account || null;
+  if (previousAccountId !== nextAccountId) document.getElementById('pkDialog')?.close();
+  if (account?.id && sessionStorage.getItem('pkInvite')) setTimeout(openPk, 100);
   if (previousAccountId !== nextAccountId) transferController?.accountUpdated?.();
   if (previousAccountId !== nextAccountId) clipboardController?.accountUpdated?.();
   financeController?.accountUpdated?.();
@@ -8474,6 +8478,21 @@ async function apiGet(path,options={}) {
   try{return await accountApiGet(path,options);}catch(error){if(error.code!=='policy_consent_required')throw error;await task27Ui.reaccept();return accountApiGet(path,options);}
 }
 
+const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261212-aeris-room-files38a", import.meta.url));
+if (/^#pk=[A-F0-9]{16}$/.test(location.hash)) {
+  sessionStorage.setItem('pkInvite', location.hash.slice(4));
+  history.replaceState(history.state, '', location.pathname);
+}
+async function openPk() {
+  const dialog = document.getElementById('pkDialog');
+  const owner = state.account?.id;
+  if (!owner || dialog.open) return;
+  const { openBattle } = await loadPk();
+  if (owner !== state.account?.id || dialog.open) return;
+  openBattle(dialog, api, () => state.account?.id === owner);
+}
+document.getElementById('openPk')?.addEventListener('click', openPk);
+
 installLazyTools({
   loadTools: createRetryableImport(new URL("./tools.js?release=20261212-aeris-room-files38a", import.meta.url)),
   loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261212-aeris-room-files38a", import.meta.url)),
@@ -12435,6 +12454,7 @@ async function boot() {
       // Canonical File Transfer handover for the toolbox (Task 24.1): the same
       // showTransfer() path the 文件传输 button and 我的 entry already use.
       openTransfer: () => { void showTransfer(true); },
+      openWorkflowRecord: recordId => showFinance(true, routeGeneration, {subView:'ledger',focusTarget:{recordId}}),
       account: () => state.account,
       accountId: () => accountStorageId(),
       isAuthenticated: () => Boolean(state.session && state.account?.id),

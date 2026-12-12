@@ -120,6 +120,31 @@
   ]);
 
   let bridge = null;
+  let automation;
+  async function loadAutomation() {
+    const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261212-aeris-room-files38a");
+    const {parseMoney}=await import("./js/finance/money.js?release=20261212-aeris-room-files38a");
+    const {showQrCode}=await import("./js/tools/share-viewer.js?release=20261212-aeris-room-files38a");
+    automation ??= mountAutomation({parseMoney,showQrCode,
+      accountId, byId, escapeHtml, setSaveMessage, setListFeedback, setViewMode,
+      api: payload => {
+        if (accessOptions.offline || root.navigator?.onLine === false) throw new Error("请联网后管理自动化与私人模板");
+        return bridge.api("/api/workflows", payload);
+      },
+      openRecord: id => bridge.openWorkflowRecord(id),
+      feedback: withFeedback, selectedWorkflow, closeEditorMoreMenu,
+      importManual: steps => importWorkflowFile(new Blob([JSON.stringify({
+        ...blankWorkflow("导入的手动模板"), steps: steps.map(step => ({ ...step, id:randomId("step") })),
+      })])),
+      fit() {
+        const viewport=byId("workflowCanvasViewport"), graph=byId("automationGraph");
+        const zoom=isMobileCanvas()?1:Math.min(1,(viewport.clientWidth-48)/graph.offsetWidth,(viewport.clientHeight-48)/graph.offsetHeight);
+        canvasViewport={zoom,panX:Math.round((viewport.clientWidth-graph.offsetWidth*zoom)/2),panY:Math.round((viewport.clientHeight-graph.offsetHeight*zoom)/2)};
+        applyCanvasTransform({animate:true});
+      },
+    });
+    return automation;
+  }
   let initialized = false;
   let workflows = [];
   let selectedWorkflowId = "";
@@ -1171,6 +1196,7 @@
   }
 
   function persistCanvasViewport() {
+    if (automation?.active()) return;
     const workflow = selectedWorkflow();
     if (!workflow) return;
     canvasNodeOffsets = sanitizeNodeOffsets(canvasNodeOffsets, workflow);
@@ -1261,6 +1287,7 @@
   }
 
   function fitCanvasToView({ animate = true } = {}) {
+    if (automation?.active()) return automation.fit();
     const viewport = byId("workflowCanvasViewport");
     const stage = byId("workflowCanvasStage");
     if (!viewport || !stage) return;
@@ -1404,6 +1431,7 @@
   }
 
   function setViewMode(nextMode, options = {}) {
+    if (nextMode === "list") automation?.leave();
     viewMode = nextMode === "editor" ? "editor" : "list";
     const workspace = byId("workflowWorkspace");
     if (workspace) workspace.dataset.wfView = viewMode;
@@ -2902,6 +2930,7 @@
   }
 
   function renderEditor(options = {}) {
+    if (automation?.active()) return automation.render();
     const workflow = selectedWorkflow();
     byId("workflowEmptyState")?.classList.toggle("hidden", Boolean(workflow));
     byId("workflowEditorBody")?.classList.toggle("hidden", !workflow);
@@ -3922,6 +3951,7 @@
     if (!file) return;
     if (file.size > MAX_WORKFLOW_BYTES) throw new Error(`工作流 JSON 不能超过 ${Math.round(MAX_WORKFLOW_BYTES / 1024)} KB`);
     const raw = JSON.parse(await file.text());
+    if (raw?.format === "aeris-template-1") return (await loadAutomation()).fromFile(raw.definition);
     let workflow = validateWorkflow(raw);
     if (workflows.some((item) => item.id === workflow.id)) {
       workflow = { ...workflow, id: randomId("wf"), name: `${workflow.name} 导入副本`.slice(0, 80), updated_at: nowIso(), steps: workflow.steps.map((step) => ({ ...step, id: randomId("step") })) };
@@ -3975,6 +4005,16 @@
     canvasNodeOffsets = ui.nodeOffsets;
     const beforeSnapshot = JSON.stringify(workflows);
     renderAll({ fitView: false });
+    const cloud = byId("workflowCloud");
+    if (cloud) {
+      const offline = accessOptions.offline || root.navigator?.onLine === false;
+      byId("newAutomation").disabled = offline;
+      if (offline) {
+        cloud.textContent = "离线时可运行手动流程，联网后再管理自动化与私人模板。";
+      } else {
+        void loadAutomation().then(module => module.refresh()).catch(error => setListFeedback(error.message,true));
+      }
+    }
     void loadCloudWorkflows().then(() => {
       if (!byId("workflowWorkspace")?.classList.contains("hidden") && !pointerDragState && JSON.stringify(workflows) !== beforeSnapshot) {
         // Preserve active editor/inspector/typing/drag state unless cloud sync changed workflow data.
@@ -3984,6 +4024,7 @@
   }
 
   function hide(options = {}) {
+    automation?.reset();
     if (options.cancel) {
       for (const run of activeRunsBySession.values()) run.controller.abort();
       activeRunsBySession.clear();
@@ -4469,6 +4510,7 @@
     }
 
     byId("workflowNameInput")?.addEventListener("input", () => {
+      if (automation?.active()) return automation.rename();
       const workflow = selectedWorkflow();
       if (!workflow) return;
       workflow.name = byId("workflowNameInput").value.slice(0, 80);
@@ -4476,6 +4518,8 @@
       renderWorkflowList();
     });
 
+    byId("newAutomation")?.addEventListener("click", () => loadAutomation().then(module=>module.create()).catch(error=>setListFeedback(error.message,true)));
+    byId("manualTemplate")?.addEventListener("click", () => loadAutomation().then(module=>module.manual()).catch(error=>setSaveMessage(error.message,true)));
     byId("saveWorkflowBtn")?.addEventListener("click", () => saveCurrentWorkflow().catch((error) => setSaveMessage(error.message, true)));
     byId("duplicateWorkflowBtn")?.addEventListener("click", () => { closeEditorMoreMenu(); duplicateCurrentWorkflow(); });
     byId("deleteWorkflowBtn")?.addEventListener("click", () => { closeEditorMoreMenu(); void deleteCurrentWorkflow(); });
@@ -4617,6 +4661,10 @@
         persistCloudConfigIds();
       }
     },
+    automationNames: () => [
+      ...(automation?.names() || []),
+      ...(lastSeenAccountId === accountId() ? workflows.map(({id,name})=>({id,name})) : []),
+    ],
     schemaVersion: SCHEMA_VERSION,
     registry: Object.freeze(Object.fromEntries(Object.entries(CAPABILITY_REGISTRY).map(([id, item]) => [id, Object.freeze({ ...item, config_schema: CONFIG_SCHEMAS[id] })]))),
     templates: TEMPLATE_DEFINITIONS,

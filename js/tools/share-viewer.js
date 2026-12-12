@@ -54,7 +54,7 @@ export function showTemporaryShare(type, rawId) {
   const message = get('shareViewerMessage');
   const meta = get('shareViewerMeta');
   const field = get('sharePasswordField');
-  const titles = { text:'临时文本', clipboard:'临时剪贴板', qr:'二维码分享', file:'临时文件' };
+  const titles = { workflow:'工作流模板', text:'临时文本', clipboard:'临时剪贴板', qr:'二维码分享', file:'临时文件' };
   const controller = new AbortController();
   const { signal } = controller;
   let timer;
@@ -82,7 +82,7 @@ export function showTemporaryShare(type, rawId) {
   viewer.setAttribute('aria-hidden','false');
   get('shareViewerTitle').textContent = titles[type] || '临时分享';
   meta.textContent = type === 'file' ? '验证后获取文件信息。打开会占用一次下载授权。' : '打开会计入读取次数，内容可能在本次读取后销毁。';
-  field.classList.toggle('hidden', type === 'clipboard');
+  field.classList.toggle('hidden', type === 'clipboard' || type === 'workflow');
   open.hidden = false;
   open.disabled = false;
   open.textContent = type === 'file' ? '获取文件' : '打开内容';
@@ -132,6 +132,16 @@ export function showTemporaryShare(type, rawId) {
         link.textContent = '下载文件';
         link.onclick = () => { message.textContent = '已请求下载，请查看浏览器下载列表。'; };
         extra.append(link);
+      } else if (type === 'workflow') {
+        const {templateSummary} = await import('./workflow-automation.js?release=20261212-aeris-room-files38a');
+        const data = JSON.parse(item.content);
+        if (data.format !== 'aeris-template-1') return stop('无效的工作流模板');
+        output.textContent = templateSummary(data.definition);
+        const link=document.createElement('a');
+        link.href='/tools/workflows#template='+encodeURIComponent(id);
+        link.textContent='在工作流中导入草稿';
+        extra.append(link);
+        message.textContent='登录后按自己的权限配置。也可以在工作流中输入分享码。';
       } else {
         output.textContent = item.content;
         if (type === 'qr') {

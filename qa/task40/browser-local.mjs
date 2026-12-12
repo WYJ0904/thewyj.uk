@@ -47,7 +47,7 @@ async function seed(db, password, pepper) {
 }
 
 // Fresh in-memory bindings only. Identical local API for both sets of static assets.
-export async function withLocalApp(run) {
+export async function withLocalApp(run, { compareBaseline = true, requestEnv = (_, env) => env } = {}) {
   const config = JSON.parse(await readFile(path.join(root, "wrangler.jsonc"), "utf8"));
   const mf = new Miniflare({
     modules: true, script: "export default { fetch() { return new Response('local'); } }",
@@ -83,7 +83,7 @@ export async function withLocalApp(run) {
             });
             const tasks = [];
             const handler = url.pathname === "/api/status" ? status : onRequest;
-            const response = await handler({ request, env, data: { requestId: randomUUID() }, waitUntil(p) { tasks.push(p); } });
+            const response = await handler({ request, env: requestEnv(request, env), data: { requestId: randomUUID() }, waitUntil(p) { tasks.push(p); } });
             const bytes = Buffer.from(await response.arrayBuffer());
             await Promise.all(tasks);
             // Drop exactly one completed learning response at the transport boundary, after the real D1 commit.
@@ -115,8 +115,8 @@ export async function withLocalApp(run) {
       return origin;
     }
     const baseline = path.join(runDir, "baseline");
-    await readFile(path.join(baseline, "index.html"));
-    await run({ db, password, errors, planReceipt, before: await serve(baseline), after: await serve(root) });
+    if (compareBaseline) await readFile(path.join(baseline, "index.html"));
+    await run({ db, env, password, errors, planReceipt, before: compareBaseline ? await serve(baseline) : null, after: await serve(root) });
   } finally {
     for (const server of servers) {
       server.closeAllConnections();

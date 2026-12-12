@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {withLocalApp} from '../task40/browser-local.mjs';
+import {pk} from '../../functions/_lib/task41-pk.mjs';
+
+await withLocalApp(async ({db})=>{
+ const tasks=[];
+ const ctx={env:{WYJ_DB:db},waitUntil:promise=>tasks.push(promise)};
+ const call=(id,op,input={})=>pk(ctx,{id,role:'super_admin'},{op,...input});
+ const a='t40learner',b='t40other',c='t40base';
+ const config={mode:'live',language:'english',count:5,kind:'spelling',seconds:10};
+ const create=()=>call(a,'create',config);
+ const {id,invite}=await create();
+ const run=(user,op,body)=>call(user,op,{id,...body});
+ await assert.rejects(pk(ctx,{id:c},{op:'join',invite}),{status:403});
+ await assert.rejects(call(a,'join',{invite}),{status:409});
+ await assert.rejects(run(c,'sync'),{status:404});
+ await assert.rejects(run(b,'leave'),{status:404});
+ assert.equal((await run(a,'ready')).question,null);
+ await call(b,'join',{invite});
+ await call(b,'join',{invite});
+ await assert.rejects(call(c,'join',{invite}),{status:409});
+ await run(b,'ready');
+ const deck=JSON.parse((await db.prepare('SELECT snapshot FROM task41_matches WHERE id=?').bind(id).first()).snapshot);
+ for(const [i,q] of deck.entries()){
+  const current=await run(a,'sync');
+  assert.equal(current.index,i);
+  assert.deepEqual(Object.keys(current.question).sort(),['locked','options','prompt','ticket']);
+  assert.equal(current.review,undefined);
+  const answer={ticket:q.ticket,choice:q.key};
+  await assert.rejects(run(a,'answer',{...answer,score:99}),{status:400});
+  await assert.rejects(run(a,'answer',{...answer,ticket:'invalid'}),{status:409});
+  await Promise.all([run(a,'answer',answer),run(a,'answer',answer),run(b,'answer',{ticket:q.ticket,choice:(q.key+1)%4})]);
+  await assert.rejects(run(a,'answer',{ticket:q.ticket,choice:(q.key+1)%4}),{status:409});
+ }
+ const result=await run(a,'sync');
+ assert.equal(result.result,'win');
+ assert.equal((await run(b,'sync')).result,'loss');
+ assert.deepEqual(result.players.map(p=>p.score),[5,0]);
+ assert.equal((await call(a,'history')).stats[0].total,1);
+ for(let i=0;i<2;i++)await run(b,'report',{reason:'异常答题'});
+ assert.equal((await db.prepare('SELECT count(*) n FROM task41_reports').first()).n,1);
+ await Promise.all(tasks);
+ assert.equal((await db.prepare("SELECT count(*) n FROM task27_notifications WHERE source_event='vocabulary_pk'").first()).n,2);
+ const revoked=await create();
+ await call(a,'leave',{id:revoked.id});
+ await assert.rejects(call(b,'join',{invite:revoked.invite}),{status:409});
+ const expired=await create();
+ await db.prepare('UPDATE task41_matches SET expires=0 WHERE id=?').bind(expired.id).run();
+ await assert.rejects(call(b,'join',{invite:expired.invite}),{status:409});
+ assert.equal((await call(a,'sync',{id:expired.id})).result,'expired');
+ const slow=await create();
+ await call(b,'join',{invite:slow.invite});
+ await call(a,'ready',{id:slow.id});
+ const start=await call(b,'ready',{id:slow.id});
+ const t=Date.now()-10500;
+ await db.prepare("UPDATE task41_matches SET game=json_set(game,'$.host.start',?1,'$.guest.start',?1) WHERE id=?2").bind(t,slow.id).run();
+ await assert.rejects(call(b,'answer',{id:slow.id,ticket:start.question.ticket,choice:1}),{status:409});
+ assert.equal((await call(a,'sync',{id:slow.id})).index,1);
+ assert.equal((await call(a,'leave',{id:slow.id})).result,'loss');
+ await Promise.all(tasks);
+ for(const table of ['task11_learning_sync_records','task26_learning_events','task26_mastery_states'])
+  assert.equal((await db.prepare('SELECT count(*) n FROM '+table).first()).n,0);
+ console.log('PASS: concurrent scoring, settlement, isolation, invitation, expiry, timeout, forfeit, reports, notifications and learning separation');
+},{compareBaseline:false});
