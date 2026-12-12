@@ -1,4 +1,4 @@
-import { motionDuration } from '../core/motion.js?release=20261212-aeris-room-files38a';
+import { motionDuration } from '../core/motion.js?release=20261212-aeris-launcher-plus-8';
 
 const label={english:'英语',japanese:'日语',meaning:'选释义',reading:'选读音',spelling:'选单词',
   live:'实时',async:'异步',win:'胜利',loss:'惜败',draw:'平局',cancelled:'已取消',expired:'已过期'};

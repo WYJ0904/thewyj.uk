@@ -457,11 +457,13 @@ async function checkFooter({ page }) {
         content.selectNodeContents(node);
         const text = content.getBoundingClientRect();
         return { center: (rect.left + rect.right) / 2, text: (text.left + text.right) / 2,
-          overflow: document.documentElement.scrollWidth - innerWidth, collapsed: document.body.dataset.sidebarCollapsed };
+          height: rect.height, overflow: document.documentElement.scrollWidth - innerWidth,
+          collapsed: document.body.dataset.sidebarCollapsed };
       });
       assert.ok(Math.abs(position.center - width / 2) <= 1 && Math.abs(position.text - width / 2) <= 1,
         width + "px " + JSON.stringify(position));
       assert.ok(position.overflow <= 1);
+      assert.ok(position.height <= (width >= 981 ? 68 : 160), "compact footer " + JSON.stringify(position));
     }
   }
 }

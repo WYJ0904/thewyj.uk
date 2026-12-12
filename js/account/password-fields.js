@@ -1,4 +1,4 @@
-import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261212-aeris-room-files38a';
+import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261212-aeris-launcher-plus-8';
 let fieldSerial=0;
 
 export function wirePasswordVisibility(input) {

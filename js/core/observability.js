@@ -1,6 +1,6 @@
-import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-room-files38a";
-import { fetchWithTimeout } from "./api.js?release=20261212-aeris-room-files38a";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-room-files38a";
+import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-launcher-plus-8";
+import { fetchWithTimeout } from "./api.js?release=20261212-aeris-launcher-plus-8";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-launcher-plus-8";
 
 const STATUS_META = Object.freeze({
   operational: { label: "运行正常", tone: "success" },

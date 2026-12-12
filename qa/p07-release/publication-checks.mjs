@@ -4,12 +4,13 @@ import {ready} from './owned-browser.mjs';
 export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
-   title:'Aeris V6.3 — 临时聊天加密附件',
-   version:'v2026.12.12.7',
+   title:'Aeris V6.3 — 启动台与工具体验',
+   version:'v2026.12.12.8',
    date:'2026-12-12',
-   build:'changelog-2026-12-12-aeris-room-files38a',
+   build:'changelog-2026-12-12-aeris-launcher-plus',
  };
  const history=[
+   "changelog-2026-12-12-aeris-room-files38a",
    "changelog-2026-12-12-aeris-workflow42",
    "changelog-2026-12-12-aeris-pk41",
    "changelog-2026-12-12-aeris-share39",
@@ -49,7 +50,8 @@ export async function verifyPublication(p,origin,routes){
    }
   }
   await p.evaluate("document.getElementById('siteHelpFooter').scrollIntoView({block:'end',behavior:'instant'})");await p.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))');
-  const row=await p.evaluate(`(()=>{const f=document.getElementById('siteHelpFooter'),e=document.getElementById('siteHelpEmail'),m=document.getElementById('appShell'),r=f.getBoundingClientRect(),link=e.getBoundingClientRect(),s=getComputedStyle(f);return{route:location.pathname,text:f.textContent.replace(/\\s+/g,' ').trim(),href:e.getAttribute('href'),top:r.top,bottom:r.bottom,width:r.width,center:(r.left+r.right)/2,viewport:{width:innerWidth,height:innerHeight},mainBottom:m.getBoundingClientRect().bottom,linkHeight:link.height,paddingBottom:parseFloat(s.paddingBottom),nestedInMain:!!f.closest('main'),position:s.position,visible:f.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})}})()`);
+  const row=await p.evaluate(`(()=>{const f=document.getElementById('siteHelpFooter'),e=document.getElementById('siteHelpEmail'),m=document.getElementById('appShell'),r=f.getBoundingClientRect(),link=e.getBoundingClientRect(),s=getComputedStyle(f);return{route:location.pathname,text:f.textContent.replace(/\\s+/g,' ').trim(),href:e.getAttribute('href'),top:r.top,bottom:r.bottom,width:r.width,height:r.height,center:(r.left+r.right)/2,viewport:{width:innerWidth,height:innerHeight},mainBottom:m.getBoundingClientRect().bottom,linkHeight:link.height,paddingBottom:parseFloat(s.paddingBottom),nestedInMain:!!f.closest('main'),position:s.position,visible:f.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})}})()`);
+  if (row.viewport.width >= 981) assert.ok(row.height <= 68, "compact desktop footer " + route);
   assert.ok(Math.abs(row.center - row.viewport.width / 2) <= 1, "footer is centered on the viewport " + route);
   assert.equal(row.href,'mailto:support@thewyj.uk');assert.ok(row.text.includes('遇到问题？请联系 support@thewyj.uk'));assert.ok(row.text.includes('回复邮件可能使用其他邮箱地址。'));assert.equal(row.nestedInMain,false);assert.equal(row.position,'static');assert.ok(row.visible&&row.linkHeight>=44);assert.ok(row.paddingBottom>=16);assert.ok(row.top>=row.mainBottom-2,'footer overlaps main content');assert.ok(row.bottom<=row.viewport.height+2,'footer is not reachable at document end');assert.ok(row.width<=row.viewport.width+1,'footer overflows mobile width');results.push(row);
  }
