@@ -22517,3 +22517,107 @@ html:not([data-p07-ui="enabled"]) #authHomeLauncher .gpt-launcher-inner {
   }
 }
 @keyframes personal-appear { from {opacity: .35;} to {opacity: 1;} }
+
+/* Study planner shares the language workspace's surfaces and motion settings. */
+#studyView .study-panel { container-type: inline-size; min-width: 0; font-variant-numeric: tabular-nums; }
+#studyView :is(.plan-header, .plan-week-header, .plan-calendar-heading, .plan-tools) {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+#studyView :is(.plan-header, .plan-week-header) { justify-content: space-between; }
+#studyView :is(h2,h3,p) { margin: 0; }
+#studyView h3 { font-size: 17px; }
+#studyView .plan-note, #planDetails p { font-size: 13px; line-height: 1.65; color: var(--ds-text-secondary,var(--muted)); overflow-wrap: anywhere; }
+#studyView .plan-columns {
+  display:grid; grid-template-columns: minmax(0,1fr) minmax(320px, .95fr);
+  gap: clamp(20px, 4cqi, 52px); padding-block: 22px;
+  border-block: 1px solid var(--ds-divider,var(--line)); align-items: start;
+}
+#studyView :is(.plan-current,.plan-dates,#planForm) { min-width: 0; display:grid; gap:14px; }
+#studyView .plan-current .study-heading { flex-flow: row wrap; align-items: center; gap: 8px; }
+#studyView #planToday { font-size: clamp(19px, 3cqi, 24px); letter-spacing:-.02em; }
+#studyView #planDate { display:block; margin-top:4px; }
+#studyView .study-goal-field { display:flex; align-items:center; gap:6px; }
+#studyView #studyGoalInput { min-width:0; width:70px; padding:6px; height:40px; text-align:center; }
+#studyView .plan-week-header { margin-top:6px; padding-top:18px; border-top:1px solid var(--ds-divider,var(--line)); }
+#studyView .plan-week-header strong { font-size:14px; }
+#studyView #planTasks, #studyView #planWeeklySummary, #studyView #planStreak { font-size:14px; line-height:1.55; }
+#studyView #planStreak { font-weight:600; }
+#studyView #planStatus { color:var(--ds-text-secondary,var(--muted)); }
+#studyView #planFeedback:not(:empty) { font-size:14px; color:var(--ds-text-secondary,var(--muted)); }
+#studyView #planContinue, #studyView #planSave { background:var(--ds-action-primary,var(--ink)); color:var(--ds-on-action-primary,var(--panel)); }
+#studyView .study-progress progress::-webkit-progress-value { background:var(--ds-success,var(--ok)); }
+#studyView .study-progress progress::-webkit-progress-bar { background:var(--ds-surface-muted,var(--line)); }
+#studyView #planHeaderStatus { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+#studyView #planStatus { margin-inline-start:auto; }
+#studyView .study-goal-field { white-space:nowrap; }
+#studyView #planFeedback:empty, #studyView #planForm[hidden], #studyView #planForm [hidden], #studyView [hidden] { display:none; }
+#studyView .plan-tools button { min-height:44px; padding-inline:16px; }
+#studyView .plan-current .plan-tools button { flex: 1 0 auto; }
+#studyView :is(#planForm,#planDetails) {
+  background:var(--ds-surface-subtle,var(--bg)); border-radius:14px; padding:18px; overflow-wrap:anywhere;
+}
+#studyView .plan-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:12px; }
+#studyView .plan-fields label { display:grid; gap:6px; min-width:0; font-size:14px; }
+#studyView .plan-fields :is(input,select) { min-width:0; width:100%; min-height:44px; font-size:16px; }
+#studyView #planForm fieldset { border:0; padding:0; margin:0; min-width:0; }
+#studyView #planForm legend { margin-bottom:6px; font-size:14px; }
+#studyView :is(#planWeek,#planCalendar,#planDays) {
+  display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:clamp(3px,.65cqi,7px); min-width:0;
+}
+#studyView #planDays label { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:3px;
+  cursor:pointer; min-height:44px; padding:4px; background:var(--ds-surface,var(--panel)); border-radius:8px; font-size:14px; }
+#studyView #planDays input { width:16px; height:16px; min-height:0; margin:0; accent-color:var(--ds-text); }
+#studyView #planDays label:has(:checked) { background:var(--ds-brand-soft); }
+#studyView .plan-calendar-heading { gap:4px; justify-content:space-between; }
+#studyView .plan-calendar-heading :is(button,h3) { white-space:nowrap; }
+#studyView .plan-calendar-heading button { min-height:42px; padding:0 8px; min-width:36px; }
+#studyView .plan-calendar-heading :is(#planMonthPrev,#planMonthNext) { font-size:23px; line-height:1; }
+#studyView #planMonth { text-align:center; font-size:16px; }
+#studyView #planCalendar > span { font-size:13px; text-align:center; padding-bottom:6px; color:var(--ds-text-secondary,var(--muted)); }
+html body #studyView :is(#planWeek,#planCalendar) button {
+  display:grid; position:relative; place-items:center; align-content:center; gap:3px;
+  border:1px solid transparent; border-radius:9px; min-width:0; width:100%; min-height:44px; padding:4px 0;
+  font-size:14px; font-weight:500; line-height:1.3; background:var(--ds-surface-subtle,var(--bg));
+  color:var(--ds-text,var(--ink)); box-shadow:none; touch-action:manipulation;
+  transition:background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
+}
+html body #studyView #planWeek button { min-height:58px; }
+html body #studyView :is(#planWeek,#planCalendar) button[data-heat="1"] { background:color-mix(in srgb,var(--ds-success) 16%,var(--ds-surface)); }
+html body #studyView :is(#planWeek,#planCalendar) button[data-heat="2"] { background:color-mix(in srgb,var(--ds-success) 34%,var(--ds-surface)); }
+html body #studyView :is(#planWeek,#planCalendar) button[data-heat="3"] { background:var(--ds-success); color:var(--ds-surface); }
+html body #studyView :is(#planWeek,#planCalendar) button[data-future] { background:transparent; color:var(--ds-text-secondary); }
+html body #studyView :is(#planWeek,#planCalendar) button[aria-current="date"] { text-decoration:underline; text-underline-offset:4px; font-weight:700; }
+html body #studyView :is(#planWeek,#planCalendar) button[aria-pressed="true"] { outline:2px solid var(--ds-text,var(--ink)); outline-offset:-2px; }
+html body #studyView :is(#planWeek,#planCalendar) button:focus-visible { outline:2px dashed var(--ds-text,var(--ink)); outline-offset:1px; }
+html body #studyView :is(#planWeek,#planCalendar) button:hover { border-color:currentColor; }
+html body #studyView :is(#planWeek,#planCalendar) button:active { transform:scale(.95); }
+#studyView #planCalendar button[data-complete]::after { content:"✓"; position:absolute; top:1px; right:3px; font-size:10px; }
+#studyView #planCalendar.plan-annual { grid-template-columns:repeat(3,minmax(0,1fr)); }
+html body #studyView #planCalendar.plan-annual button { min-height:62px; }
+#studyView #planDetails p { margin-top:6px; }
+@container (max-width: 690px) {
+  #studyView .plan-columns { grid-template-columns:minmax(0,1fr); }
+  #studyView .plan-dates { border-top:1px solid var(--ds-divider,var(--line)); padding-top:16px; }
+}
+@container (max-width: 350px) {
+  #studyView :is(#planForm,#planDetails) { padding:12px; }
+  #studyView .plan-calendar-heading { gap:1px; }
+  #studyView .plan-calendar-heading button { min-width:29px; padding-inline:4px; font-size:13px; }
+  #studyView #planMonth { font-size:14px; }
+  #studyView .plan-tools button { padding-inline:10px; }
+  #studyView #planDays label { flex-direction:column; }
+  #studyView .plan-header h2 { font-size:19px; }
+  #studyView #planCalendar button[data-complete]::after { right:1px; }
+}
+@media (max-width:480px) {
+  #workspace > .tabs, html[data-p07-ui="enabled"] body[data-workspace-route] #workspace > .tabs {
+    display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:2px;
+  }
+  #workspace > .tabs button, html[data-p07-ui="enabled"] body[data-workspace-route] #workspace > .tabs button {
+    min-width:0; min-height:44px; padding-inline:1px; grid-column:auto;
+  }
+  html[data-p07-ui="enabled"] body[data-workspace-route] #studyView .study-panel, #studyView .study-panel { padding:12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html body #studyView :is(#planWeek,#planCalendar) button { transition:none; transform:none; }
+}

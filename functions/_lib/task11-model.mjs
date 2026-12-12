@@ -422,7 +422,47 @@ function incomingIsNewer(existing, incoming) {
       incoming.base_server_version >= Number(existing.server_version || 0));
 }
 
+// An invalid planner edit or round must not block other records in this batch.
+// An absent row is acknowledged locally, without writing a synthetic tombstone.
+export function rejectLearningEdit(existing, incoming, issue) {
+  const canonical = existing ? learningRecordPayload(existing) : {
+    data_type: incoming.data_type, record_id: incoming.record_id, payload: {},
+    deleted: true, updated_at: incoming.updated_at, server_version: 0,
+  };
+  return { canonical, changed: false, merged: true, issue };
+}
+
+function validStudyRound(existing, incoming) {
+  if (incoming.deleted) return true;
+  if (Number(existing?.deleted)) return false;
+  const next = incoming.payload;
+  const prior = safeJsonObject(existing?.payload_json);
+  const at = next.finishedAt ?? next.finished_at;
+  const before = prior.finishedAt ?? prior.finished_at;
+  // Legacy score-only rows are still synchronizable but never count as rounds.
+  if (at === undefined && before === undefined) return true;
+  if (typeof next.id !== "string" || !next.id || next.id.length > 100 ||
+      !["english", "japanese"].includes(next.language) || !Number.isInteger(next.total) || next.total < 1 || next.total > 500) return false;
+  const { correct = 0, skipped = 0, mode = "normal" } = next;
+  if (!Number.isInteger(correct) || !Number.isInteger(skipped) || skipped < 0 || correct < 0 ||
+      correct + skipped > next.total || !["normal", "review-current", "review-history"].includes(mode)) return false;
+  const [, , profile, round, extra] = incoming.record_id.split("|");
+  const encodedId = btoa(String.fromCharCode(...encoder.encode(next.id))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  if (!/^[A-Za-z0-9_-]+$/.test(profile || "") || round !== encodedId || extra !== undefined) return false;
+  // updated_at has already passed Task11's device clock skew check.
+  if (typeof at !== "string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{3})?Z$/.test(at)) return false;
+  const time = Date.parse(at);
+  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== at.slice(0, 10) ||
+      time > Date.parse(incoming.updated_at)) return false;
+  if (!existing) return time === Date.parse(incoming.updated_at);
+  // A regrade can change the verdict, never the original session or date.
+  return time === Date.parse(before) && prior.id === next.id && prior.language === next.language &&
+    prior.total === next.total && (prior.mode || "normal") === (next.mode || "normal");
+}
+
 export function mergeLearningRecord(existing, incoming) {
+  if (incoming.data_type === "test_history" && incoming.record_id.startsWith("v1|history|") &&
+      !validStudyRound(existing, incoming)) return rejectLearningEdit(existing, incoming, "history_invalid");
   if (!existing) return { canonical: { ...incoming }, changed: true, merged: false };
   const existingPayload = safeJsonObject(existing.payload_json);
   const existingOutput = learningRecordPayload(existing);

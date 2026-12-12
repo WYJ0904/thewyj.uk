@@ -1,14 +1,14 @@
-import { $, escapeHtml } from "./ui.js?release=20261212-aeris-dashboard37";
-import { reconcileKeyedRows } from "./keyed-list.js?release=20261212-aeris-dashboard37";
-import { createHomeWidgets } from "./home-widgets.js?release=20261212-aeris-dashboard37";
-import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261212-aeris-dashboard37";
+import { $, escapeHtml } from "./ui.js?release=20261212-aeris-study-planner40";
+import { reconcileKeyedRows } from "./keyed-list.js?release=20261212-aeris-study-planner40";
+import { createHomeWidgets } from "./home-widgets.js?release=20261212-aeris-study-planner40";
+import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261212-aeris-study-planner40";
 import {
   HOME_SHORTCUT_CATALOG,
   defaultHomeShortcuts,
   sanitizeHomeShortcuts,
-} from "./home-widget-layout.js?release=20261212-aeris-dashboard37";
-import { createFloatingCards } from "./home-floating.js?release=20261212-aeris-dashboard37";
-import { createHomePreferences } from "./home-preferences.js?release=20261212-aeris-dashboard37";
+} from "./home-widget-layout.js?release=20261212-aeris-study-planner40";
+import { createFloatingCards } from "./home-floating.js?release=20261212-aeris-study-planner40";
+import { createHomePreferences } from "./home-preferences.js?release=20261212-aeris-study-planner40";
 
 const SHORTCUT_ICONS = Object.freeze({
   bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-1.5-4V9a5.5 5.5 0 0 0-11 0v4zM10 20q2 2 4 0"/></svg>',
@@ -560,8 +560,10 @@ export function createDashboardView(context) {
       : "");
   setText($("dashboardStreak"), String(calculateStudyStreak(records)));
   setText($("dashboardWrongCount"), String(Object.keys(state.historyWrongBook).length));
-  setText($("dashboardEnglishGoal"), `${englishGoal.completed} / ${englishGoal.goal} 题`);
-  setText($("dashboardJapaneseGoal"), `${japaneseGoal.completed} / ${japaneseGoal.goal} 题`);
+  const labelGoal = item => item.configured === false ? "未设目标" : item.scheduled === false ? "休息日" : `${item.completed} / ${item.goal} 题`;
+  setText($("dashboardEnglishGoal"), labelGoal(englishGoal));
+  setText($("dashboardJapaneseGoal"), labelGoal(japaneseGoal));
+
   setText($("dashboardLatestResult"), latest
     ? `最近一次：${quizLanguageLabel(latest.language)} ${practiceModeLabel(latest.practiceMode)}，${latest.total} 题，正确率 ${latest.accuracy}%`
     : "完成第一轮测试后显示结果。");
@@ -645,17 +647,17 @@ export function createDashboardView(context) {
   if ($("dashboardTransferStatus")) setText($("dashboardTransferStatus"), !transfer.count ? "暂无本机传输任务。" : transfer.running ? "传输正在进行，打开查看进度。" : transfer.paused ? `${transfer.paused} 个任务已暂停。` : "打开传输页继续管理队列。");
 
   const wrongTotal = Object.keys(state.historyWrongBook).length;
-  const totalGoalTarget = Math.max(1, englishGoal.goal + japaneseGoal.goal);
+  const totalGoalTarget = englishGoal.goal + japaneseGoal.goal;
   const totalGoalDone = englishGoal.completed + japaneseGoal.completed;
-  if (wrongTotal > 0) {
-    setText($("v3SummaryLearningText"), `错题待复习 ${wrongTotal} 题 · 今日已完成 ${totalGoalDone} 题`);
-    setSummaryBar("v3SummaryLearningBar", Math.max(24, (totalGoalDone / totalGoalTarget) * 100));
-  } else if (records.length > 0) {
-    setText($("v3SummaryLearningText"), `已完成 ${records.length} 轮练习 · 当前无待复习错题`);
-    setSummaryBar("v3SummaryLearningBar", Math.max(30, (totalGoalDone / totalGoalTarget) * 100));
+  const goalDone = englishGoal.credited + japaneseGoal.credited;
+  const due = [englishGoal,japaneseGoal].reduce((count, goal) => count + (goal.due || 0), 0);
+  if (wrongTotal || records.length || totalGoalTarget) {
+    const reviews = due ? `到期错题 ${due} 题` : `历史错题 ${wrongTotal} 题`;
+    setText($("v3SummaryLearningText"), `${reviews} · 今日已作答 ${totalGoalDone} 题`);
+    setSummaryBar("v3SummaryLearningBar", totalGoalTarget ? goalDone / totalGoalTarget * 100 : 0);
   } else {
     setText($("v3SummaryLearningText"), "暂无错题与学习记录 · 点击开始练习");
-    setSummaryBar("v3SummaryLearningBar", 10);
+    setSummaryBar("v3SummaryLearningBar", 0);
   }
   if (financeKnown) {
     setText($("v3SummaryFinanceText"), financeBalance);

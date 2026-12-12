@@ -11,14 +11,19 @@ test('rollback build can only restrict P07 presentation, never enable an OFF pol
  const saved=globalThis.document;let legacy=false;globalThis.document={documentElement:{dataset:{}},querySelector:()=>legacy?{content:'legacy'}:null};
  try{const m=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));assert.equal(m.setInterfaceEnhancementsEnabled(true),true);assert.equal(document.documentElement.dataset.p07Ui,'enabled');legacy=true;assert.equal(m.setInterfaceEnhancementsEnabled(true),false);assert.equal(document.documentElement.dataset.p07Ui,'disabled');assert.equal(m.setInterfaceEnhancementsEnabled(false),false);legacy=false;assert.equal(m.setInterfaceEnhancementsEnabled(false),false);assert.equal(m.setInterfaceEnhancementsEnabled('true'),false);}finally{globalThis.document=saved;}
 });
-test('derived rollback preserves all 81 RC5 identities and rebinds every required Task26 byte',async()=>{
+test('derived rollback preserves all 81 RC5 identities and rebinds required imports through Task40',async()=>{
  const sha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8',windowsHide:true}).trim();
  const root=path.resolve('.wrangler/task26-v63-rollback-unit',`${Date.now()}-${process.pid}`);
  const proof=await buildRollback(sha,root),worker=fs.readFileSync(path.join(root,'sw.js'),'utf8');
  const context={self:{addEventListener(){}}};
- vm.runInNewContext(worker+';globalThis.meta={core:CORE_SHELL,layer:TASK26_SHELL,integrity:TASK26_INTEGRITY,hash:PUBLICATION_HASH};',context);
+ vm.runInNewContext(worker+';globalThis.meta={core:CORE_SHELL,layer:TASK26_SHELL,dashboard:TASK37_SHELL,planner:TASK40_SHELL,required:REQUIRED_SHELL,integrity:TASK26_INTEGRITY,hash:PUBLICATION_HASH};',context);
  const meta=JSON.parse(JSON.stringify(context.meta));
  assert.equal(meta.core.length,81);assert.equal(meta.layer.length,2);
+ assert.deepEqual(meta.planner,['study-plan','study-planner-view'].map(name=>`/js/language/${name}.js?release=${proof.rollback_release}`));
+ assert.deepEqual(meta.dashboard,["home-preferences","home-floating"].map(name=>`/js/core/${name}.js?release=${proof.rollback_release}`));
+ assert.equal(meta.required.length,93);
+ assert.equal(Object.keys(meta.integrity).length,84);
+ for(const url of [...meta.dashboard,...meta.planner])assert.ok(meta.required.includes(url)&&meta.integrity[url]);
  assert.equal(createHash('sha256').update(JSON.stringify(meta.core.map(s=>s.replace(/\d{8}-aeris-[a-z0-9-]+/g,'RELEASE')))).digest('hex'),'a33d01c43f6f20a6963ab1384fb2305ee3b2447e0e68dc8c1f3015f1a2a6deae');
  for(const[url,expected]of Object.entries(meta.integrity)){
   const p=new URL(url,'https://isolated.example').pathname;

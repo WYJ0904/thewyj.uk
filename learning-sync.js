@@ -9,6 +9,7 @@
   const BACKUP_TYPE = "wyj-learning-data-backup";
   const STORE_PREFIX = "wyjLearningSync:v1:";
   const CLIENT_ID_KEY = "wyjLearningSyncClient:v1";
+  const STUDY_PLAN_ID = "v1|config|c3R1ZHktcGxhbm5lcg";
   const MAX_RECORDS = 8220;
   const MAX_CHANGE_COUNT = 200;
   const MAX_RECORD_BYTES = 384 * 1024;
@@ -195,6 +196,14 @@
 
   function stableStringify(value) {
     return JSON.stringify(stableValue(value));
+  }
+
+  async function planAttemptDigest(owner, client, base, record) {
+    const bytes = new TextEncoder().encode(stableStringify([
+      owner, client, base, Date.parse(record.updated_at), record.payload,
+    ]));
+    const hash = await root.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
   }
 
   function clone(value) {
@@ -423,6 +432,9 @@
         try {
           const originalId = String(raw?.record_id || raw?.recordId || raw?.id || recordIdFromStorageKey(storageKey) || "").trim();
           const record = normalizeRecord(raw, { storageKeyHint: storageKey });
+          if (record.record_id === STUDY_PLAN_ID && record.dirty && Array.isArray(raw.plan_attempts)) {
+            record.plan_attempts = raw.plan_attempts.filter(digest => /^[a-f0-9]{64}$/.test(digest)).slice(-8);
+          }
           if (record.record_id !== originalId || raw?.data_type === undefined || raw?.record_id === undefined) {
             record.dirty = true;
             record.revision = Math.max(1, record.revision || 0);
@@ -580,6 +592,15 @@
       return clone(this.state);
     }
 
+    getRecord(dataType, recordId) {
+      return clone(this.state?.records[recordKey(dataType, recordId)] || null);
+    }
+
+    recordsFor(dataType, groupPrefix) {
+      return clone(Object.values(this.state?.records || {}).filter(record =>
+        record.data_type === dataType && record.record_id.startsWith(groupPrefix)));
+    }
+
     persist() {
       if (!this.state) return false;
       try {
@@ -643,6 +664,7 @@
         : new Date(Math.max(Date.now(), (Date.parse(existing?.updated_at || "") || 0) + 1)).toISOString();
       const next = {
         ...record,
+        ...(existing?.plan_attempts ? { plan_attempts: existing.plan_attempts } : {}),
         updated_at: nextUpdatedAt,
         server_version: existing?.server_version || 0,
         dirty: true,
@@ -650,10 +672,24 @@
         restore_revision: record.deleted?0:existing?.deleted?existing.revision:existing?.restore_revision||0,
       };
       this.state.records[key] = next;
-      this.persist();
-      this.emitStatus("pending");
+      if (!options.batch && this.persist()) this.emitStatus("pending");
       if (options.schedule !== false) this.schedule(900);
       return next;
+    }
+
+    removeHistory(recordIds) {
+      if (!this.state) return;
+      let changed = false;
+      for (const id of recordIds) {
+        const record = this.state.records[recordKey("test_history", id)];
+        if (!record || record.deleted) continue;
+        this.upsert({ data_type: "test_history", record_id: id, payload: {}, deleted: true },
+          { batch: true, schedule: false });
+        changed = true;
+      }
+      if (!changed) return;
+      if (this.persist()) this.emitStatus("pending");
+      this.schedule(900);
     }
 
     replaceGroup(dataType, groupPrefix, records) {
@@ -712,7 +748,7 @@
       return selected;
     }
 
-    applyServerRecord(raw, submittedRevisions = new Map()) {
+    applyServerRecord(raw, submittedRevisions = new Map(), issue = "") {
       const remote = normalizeRecord(raw, { clientId: this.clientId, clientVersion: this.clientVersion });
       const key = recordKey(remote.data_type, remote.record_id);
       const local = this.state.records[key];
@@ -720,6 +756,11 @@
       let next = { ...remote, dirty: false, revision: (local?.revision || 0) + 1 };
       const changedDuringRequest = local?.dirty && submittedRevision !== undefined && local.revision !== submittedRevision;
       const unsentLocal = local?.dirty && submittedRevision === undefined;
+      const plan = remote.data_type === "learning_config" && remote.record_id === STUDY_PLAN_ID;
+      // A pull page can predate a write receipt, or arrive while our edit is
+      // waiting for the next batch. Never grant a stale edit a newer base.
+      if (!issue && (plan || remote.data_type === "test_history") && local && remote.server_version < local.server_version) return local;
+      if (plan && unsentLocal) return local;
       const unseenRemoteDeletion = local
         && !local.deleted
         && remote.deleted
@@ -746,7 +787,9 @@
         }
       }
       const deliberateRestore = local?.restore_revision > 0 && local.restore_revision === submittedRevision;
-      if (retryOwnDelete) {
+      if (issue) {
+        if (!remote.server_version && local) this.quarantine(local, new Error("学习配置或记录未通过校验"), "local");
+      } else if (retryOwnDelete) {
         next = { ...local, server_version: remote.server_version, dirty: true };
       } else if (local && changedDuringRequest && (!unseenRemoteDeletion || deliberateRestore)) {
         const mergeable = remote.data_type === "wrong_book" || remote.data_type === "achievement";
@@ -786,7 +829,7 @@
         }
       }
       this.state.records[key] = next;
-      this.applyRecord(clone(next));
+      this.applyRecord(issue ? { ...clone(next), [issue]: true } : clone(next));
       return next;
     }
 
@@ -804,6 +847,7 @@
         this.emitStatus("syncing");
         let mergedCount = 0;
         let ignoredTombstones = 0;
+        const issues = new Set();
         let loops = 0;
         do {
           if (this.onlineSource?.navigator?.onLine === false) {
@@ -812,6 +856,19 @@
           }
           const batch = this.requestBatch();
           const submitted = new Map(batch.map((item) => [item.key, item.revision]));
+          const planKey = recordKey("learning_config", STUDY_PLAN_ID);
+          const planned = batch.find(item => item.key === planKey)?.change;
+          if (planned && root.crypto?.subtle) {
+            // Remember exactly what left this device, even if it goes offline
+            // before receiving the write receipt. No copy of the plan is kept.
+            const digest = await planAttemptDigest(this.accountId, this.clientId, planned.base_server_version, planned);
+            if (syncGeneration !== this.generation) return { ok: false, cancelled: true };
+            const local = this.state.records[planKey];
+            if (!local.plan_attempts?.includes(digest)) {
+              local.plan_attempts = [...(local.plan_attempts || []), digest].slice(-8);
+              this.persist();
+            }
+          }
           const response = await this.transport({
             schema_version: SCHEMA_VERSION,
             client_id: this.clientId,
@@ -826,6 +883,16 @@
           }
           if (!response || response.schema_version !== SCHEMA_VERSION) throw new Error("服务器同步响应版本无效");
           const remoteByKey = new Map();
+          const issueByKey = new Map();
+          let planReceipt;
+          for (const result of response.results || []) {
+            if (result?.record_id === STUDY_PLAN_ID) planReceipt = result;
+            const issue = ["plan_conflict", "plan_invalid", "history_invalid"].find(name => result?.[name] === true);
+            if (issue) {
+              issues.add(issue);
+              issueByKey.set(recordKey(result.data_type, result.record_id), issue);
+            }
+          }
           let compatibleCount = 0;
           [...(response.results || []), ...(response.changes || [])].forEach((record) => {
             let normalized;
@@ -847,9 +914,30 @@
               remoteByKey.set(key, normalized);
             }
           });
-          [...remoteByKey.values()]
-            .sort((left, right) => Number(left.server_version) - Number(right.server_version))
-            .forEach((record) => this.applyServerRecord(record, submitted));
+          // Another device may write between our accepted edit and the pull
+          // inside the same response. Never rebase an in-flight draft over it.
+          if (planReceipt && remoteByKey.get(planKey)?.server_version > planReceipt.server_version) {
+            issues.add("plan_conflict");
+            issueByKey.set(planKey, "plan_conflict");
+          } else if (planReceipt?.plan_conflict && planned && root.crypto?.subtle &&
+              planReceipt.client_id === this.clientId && !planReceipt.deleted &&
+              planReceipt.server_version > planned.base_server_version &&
+              Date.parse(planReceipt.updated_at) < Date.parse(planned.updated_at)) {
+            const digest = await planAttemptDigest(this.accountId, this.clientId, planned.base_server_version, planReceipt);
+            if (syncGeneration !== this.generation) return { ok: false, cancelled: true };
+            const local = this.state.records[planKey];
+            if (local.plan_attempts?.includes(digest)) {
+              // Only our own unacknowledged predecessor is safe to retry.
+              // The next request still has to pass the server's version check.
+              local.server_version = planReceipt.server_version;
+              delete local.plan_attempts;
+              remoteByKey.delete(planKey);
+              issues.delete("plan_conflict");
+            }
+          }
+          [...remoteByKey.entries()]
+            .sort(([, left], [, right]) => left.server_version - right.server_version)
+            .forEach(([key, record]) => this.applyServerRecord(record, submitted, issueByKey.get(key)));
           this.state.server_version = Math.max(0, Number.parseInt(response.next_since_version, 10) || 0);
           mergedCount += Number.parseInt(response.merged_count, 10) || 0;
           mergedCount += compatibleCount;
@@ -861,6 +949,9 @@
         const pending = this.dirtyRecords().length;
         const isolated = Number(this.state.migration_stats?.isolated || 0);
         const detail = [
+          issues.has("plan_conflict") ? "其他设备已更新学习计划，已加载最新计划，请确认后重新修改" : "",
+          issues.has("plan_invalid") ? "学习计划未通过校验，请检查设置后重新保存" : "",
+          issues.has("history_invalid") ? "部分学习记录已删除或未通过校验，未重复计入" : "",
           mergedCount ? `已合并或兼容 ${mergedCount} 项设备变更` : "",
           isolated ? `${isolated} 项无法识别的旧记录已隔离，其余记录已同步` : "",
         ].filter(Boolean).join("；");
@@ -872,6 +963,8 @@
           pending,
           isolated_count: isolated,
           ignored_tombstones: ignoredTombstones,
+          plan_conflict: issues.has("plan_conflict"),
+          plan_invalid: issues.has("plan_invalid"),
         };
       })().catch((error) => {
         if (syncGeneration !== this.generation || !this.state || !this.accountId) {
@@ -924,6 +1017,11 @@
       records.forEach((backupRecord) => {
         const key = recordKey(backupRecord.data_type, backupRecord.record_id);
         const local = this.state.records[key];
+        if (local && backupRecord.record_id === STUDY_PLAN_ID &&
+            (local.dirty || backupRecord.server_version <= local.server_version)) {
+          ignored += 1;
+          return;
+        }
         if (local?.deleted && !backupRecord.deleted && (local.server_version || 0) >= (backupRecord.server_version || 0)) {
           ignored += 1;
           return;

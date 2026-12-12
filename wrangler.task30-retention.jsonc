@@ -15,6 +15,10 @@
       "name": "thewyj-task30-retention-preview",
       "vars": {
         "WYJ_ENVIRONMENT": "preview",
+        "TASK26_ADAPTIVE_LEARNING_ENABLED": "true",
+        "TASK25_FEATURE_FLAGS_ENABLED": "true",
+        "TASK11_CLOUD_READS_ENABLED": "true",
+        "TASK12_CLOUD_ACCOUNTS_ENABLED": "true",
         "AERIS_DS_SSO_ISSUER": "https://codex-aeris-ds-sso-integrati.thewyj-uk.pages.dev",
         "AERIS_DS_SSO_ORIGIN": "https://codex-ds-task05-aeris-sso.ds-thewyj-uk.pages.dev",
         "AERIS_DS_SSO_CLIENT_ID": "ds-task05-preview"
@@ -40,6 +44,10 @@
       "name": "thewyj-task30-retention-production",
       "vars": {
         "WYJ_ENVIRONMENT": "production",
+        "TASK26_ADAPTIVE_LEARNING_ENABLED": "true",
+        "TASK25_FEATURE_FLAGS_ENABLED": "true",
+        "TASK11_CLOUD_READS_ENABLED": "true",
+        "TASK12_CLOUD_ACCOUNTS_ENABLED": "true",
         "AERIS_DS_SSO_ISSUER": "https://thewyj.uk",
         "AERIS_DS_SSO_ORIGIN": "https://ds.thewyj.uk",
         "AERIS_DS_SSO_CLIENT_ID": "ds-production-v1"
