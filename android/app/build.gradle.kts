@@ -32,8 +32,8 @@ android {
         minSdk = 30
         targetSdk = 36
         // P4 workspace presentation; preserve package, data and signing identity.
-        versionCode = 58
-        versionName = "1.3.45"
+        versionCode = 59
+        versionName = "1.3.46"
         // Candidate overrides do not advance committed Stable metadata or pointers.
         val candidateCode = providers.gradleProperty("THEWYJ_CANDIDATE_VERSION_CODE").orNull
         val candidateName = providers.gradleProperty("THEWYJ_CANDIDATE_VERSION_NAME").orNull
