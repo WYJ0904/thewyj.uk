@@ -13,6 +13,7 @@ import { extractIdempotencyKey } from "./task33-idempotency.mjs";
 import { importTask11Batch, task11ImportCounts } from "./task11-import.mjs";
 import {
   createFeedback,
+  supplementFeedback,
   ensureTask11Schema,
   listAdminFeedback,
   listChangelog,
@@ -34,6 +35,7 @@ const ROUTES = new Map([
   ["POST /api/feedback", { mode: "write", auth: "user", limit: 5, window: 600, body: 32 * 1024 }],
   ["GET /api/feedback/mine", { mode: "read", auth: "user", limit: 120, window: 60 }],
   ["GET /api/feedback/voting", { mode: "read", auth: "user", limit: 120, window: 60 }],
+  ["POST /api/feedback/supplement", { mode:"write", auth:"user", limit:5, window:600, body: 16384 }],
   ["POST /api/feedback/vote", { mode: "write", auth: "user", limit: 30, window: 60, body: 4 * 1024 }],
   ["GET /api/admin/feedback", { mode: "read", auth: "admin", limit: 120, window: 60 }],
   ["POST /api/admin/feedback/update", { mode: "write", auth: "admin", limit: 120, window: 60, body: 16 * 1024 }],
@@ -182,6 +184,10 @@ async function executeRoute(context, descriptor, account) {
   if (path === "/api/feedback") {
     const result = await createFeedback(db, account, payload, { idempotencyKey });
     return noStoreJson({ ok: true, feedback: result.feedback, ...(result.replayed ? { idempotent_replay: true } : {}) }, result.status, context);
+  }
+  if (path === "/api/feedback/supplement") {
+    await supplementFeedback(db, account, payload);
+    return noStoreJson({ ok:true }, 200, context);
   }
   if (path === "/api/feedback/vote") {
     return noStoreJson({ ok: true, suggestion: await setFeatureVote(db, account, payload) }, 200, context);

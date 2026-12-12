@@ -1144,7 +1144,7 @@ async function main() {
       assert.ok(created, JSON.stringify(mine));
       browserFeedbackId = created.id;
       assert.equal(created.route, "/");
-      assert.equal(created.app_version, await evaluate("APP_VERSION"));
+      assert.equal(created.app_version, await evaluate("window.WYJ_CHANGELOG[0].version"));
       const shot = await send("Page.captureScreenshot", { format: "png", fromSurface: true, captureBeyondViewport: false });
       fs.writeFileSync(path.join(TEST_ROOT, `feedback-390-${RUN_ID}.png`), Buffer.from(shot.data, "base64"));
       await click('[data-close-modal="feedbackModal"]');

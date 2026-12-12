@@ -145,6 +145,23 @@ export async function createFeedback(db, account, payload, { idempotencyKey = ""
   return { feedback, status: result.status, replayed: result.replayed };
 }
 
+export async function supplementFeedback(db, account, input) {
+  if (typeof input?.feedback_id !== "string" || typeof input.content !== "string" ||
+      Object.keys(input).some(key => !["feedback_id","content"].includes(key))) {
+    throw new Task11Error("补充内容格式无效",400,"feedback_invalid");
+  }
+  const { content } = validateFeedbackInput({ type:"other", title:"补充", content:input.content });
+  const now = nowIso();
+  const [result] = await db.batch([
+    db.prepare(`INSERT INTO task43_events(feedback_id,stage,reply,release_key,created_at)
+      SELECT id,'supplement',?,'',? FROM task11_feedback_items WHERE id=? AND user_id=?`)
+      .bind(content,now,input.feedback_id,account.id),
+    db.prepare("UPDATE task11_feedback_items SET updated_at=? WHERE id=? AND user_id=?")
+      .bind(now,input.feedback_id,account.id),
+  ]);
+  if (!result.meta.changes) throw new Task11Error("反馈不存在",404,"feedback_not_found");
+}
+
 const receiptFields = `
   (SELECT title FROM task43_roadmap WHERE id=item.roadmap_id AND published=1) AS plan_title,
   (SELECT json_group_array(json_object('stage',stage,'reply',reply,'version',release_key,'at',created_at))

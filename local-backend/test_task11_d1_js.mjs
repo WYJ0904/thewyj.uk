@@ -248,10 +248,15 @@ try {
   for (let n=0; n<2; n++) assert.equal((await post(updatePath,change)).response.status,200);
   const mine = async (token="task11-user-one") => (await task11Request(db,"/api/feedback/mine?id="+feedbackId,{token})).payload.feedback;
   assert.deepEqual(await mine("task11-user-two"),[]);
+  const supplement = {feedback_id:feedbackId,content:"Additional information"};
+  assert.equal((await post("/api/feedback/supplement",supplement,"task11-user-two")).response.status,404);
+  assert.equal((await post("/api/feedback/supplement",{...supplement,status:"closed"},"task11-user-one")).response.status,400);
   const [receipt] = await mine();
   assert.equal(receipt.timeline[0].reply,change.reply);
   assert.equal(receipt.roadmap,draft.title);
   assert.ok(!JSON.stringify(receipt).includes("secret-note"));
+  assert.equal((await post("/api/feedback/supplement",supplement,"task11-user-one")).response.status,200);
+  assert.equal((await mine())[0].timeline[0].stage,"supplement");
   const messages = await db.prepare("SELECT user_id FROM task27_notifications WHERE action_route=?").bind("/feedback/"+feedbackId).all();
   assert.deepEqual(messages.results.map(row=>row.user_id),["task11-user-1","task11-user-1"]);
   assert.equal((await post(planPath,{id,revision:2,action:"withdraw"})).response.status,200);

@@ -2668,13 +2668,13 @@ async function showProductUpdates() {
   root.textContent = "正在加载…";
   try {
     if (android) {
-      const { app } = await apiGet("/api/app/config");
+      const { app } = await requestJsonGet("/api/app/config");
       root.innerHTML = `<article class="plan-row"><small>Android · Stable · ${escapeHtml(app.release_date)}</small>
         <h2>${escapeHtml(app.latest_version_name)} (${escapeHtml(app.latest_version_code)})</h2>
         <p>${escapeHtml(app.release_notes)}</p><a href="/download">查看下载</a></article>`;
       return;
     }
-    const { items } = await apiGet("/api/roadmap");
+    const { items } = await requestJsonGet("/api/roadmap");
     if (!plans) {
       for (const entry of changelogEntries()) {
         const linked = items.filter(item => item.release_key === "Web " + entry.version);
@@ -2708,7 +2708,9 @@ async function showProductUpdates() {
 function feedbackTimeline(item) {
   return `<details class="receipt"><summary>处理记录 · ${escapeHtml(formatLocalDateTime(item.updated_at))}</summary>
     ${item.roadmap ? `<a href="/changelog?view=roadmap">${escapeHtml(item.roadmap)}</a>` : ""}
-    ${(item.timeline || []).map(entry => `<div class="plan-row"><small>${escapeHtml(formatLocalDateTime(entry.at))} · ${escapeHtml(feedbackStatusLabel(entry.stage))} ${escapeHtml(entry.version)}</small>
+    ${(item.timeline || []).map(entry => entry.stage === "supplement"
+      ? `<div class="plan-row"><small>提交者补充 · ${escapeHtml(formatLocalDateTime(entry.at))}</small><p>${escapeHtml(entry.reply)}</p></div>`
+      : `<div class="plan-row"><small>${escapeHtml(formatLocalDateTime(entry.at))} · ${escapeHtml(feedbackStatusLabel(entry.stage))} ${escapeHtml(entry.version)}</small>
       ${entry.reply ? `<p>管理员回复 · ${escapeHtml(entry.reply)}</p>` : ""}</div>`).join("")}
     <small>提交 · ${escapeHtml(formatLocalDateTime(item.created_at))}</small></details>`;
 }
@@ -2735,16 +2737,16 @@ async function loadPlanEditor(selected = "", message = "") {
         ${item.id ? '<button type="submit" value="publish">确认公开</button>' : ""}</div>
       </form><div id="planPreview"></div><p role="status" id="planStatusText"></p>
       <details><summary>最近操作</summary>${history.filter(h=>h.target_id===selected).map(h=>`<p>${escapeHtml(formatLocalDateTime(h.created_at))} · ${escapeHtml(({roadmap_publish:"公开",roadmap_draft:"保存草稿",roadmap_withdraw:"撤销公开"})[h.action])}</p>`).join("")}</details>`;
-    $("planStatusText").textContent = message;
-    $("planPick").onchange = event => loadPlanEditor(event.target.value);
-    const form = $("editPlan");
+    root.querySelector("#planStatusText").textContent = message;
+    root.querySelector("#planPick").onchange = event => loadPlanEditor(event.target.value);
+    const form = root.querySelector("#editPlan");
     for (const key of [...PLAN_FIELDS,"internal"]) if (item[key]) form.elements.namedItem(key).value = item[key];
     const preview = () => {
       const data = Object.fromEntries(new FormData(form));
-      $("planPreview").innerHTML = planMarkup(data);
+      root.querySelector("#planPreview").innerHTML = planMarkup(data);
       return data;
     };
-    $("previewPlan").onclick = preview;
+    root.querySelector("#previewPlan").onclick = preview;
     form.onsubmit = async event => {
       event.preventDefault();
       const action = event.submitter?.value;
@@ -2753,11 +2755,11 @@ async function loadPlanEditor(selected = "", message = "") {
       if (action === "publish" && !window.confirm("以下内容将对所有人公开，请核对是否含敏感信息。\n"+PLAN_FIELDS.map(k=>data[k]).join("\n"))) return;
       if (action === "withdraw" && !window.confirm("撤销公开？无法删除外部缓存、搜索引擎或已保存的副本。")) return;
       event.submitter.disabled = true;
-      $("planStatusText").textContent = "正在保存…";
+      root.querySelector("#planStatusText").textContent = "正在保存…";
       try {
         const result = await api("/api/admin/roadmap",{ ...data, id:item.id, revision:item.revision, action, confirm:action==="publish" });
         await loadPlanEditor(result.id,"已保存");
-      } catch(error) { $("planStatusText").textContent = error.message; }
+      } catch(error) { root.querySelector("#planStatusText").textContent = error.message; }
       finally { event.submitter.disabled = false; }
     };
   } catch(error) { root.textContent = error.message; }
@@ -2804,6 +2806,12 @@ function renderMyFeedback(items) {
     ${feedbackMetadata(item) ? `<p class="feedback-card-meta">${escapeHtml(feedbackMetadata(item))}</p>` : ""}
     ${item.release_key ? `<p>${escapeHtml(item.release_key)}</p>` : ""}
     ${feedbackTimeline(item)}
+    <details class="receipt"><summary>补充说明</summary>
+      <form class="stack-form" data-supplement="${escapeHtml(item.id)}">
+        <textarea required aria-label="补充说明" maxlength="2000" placeholder="仅提交者与管理员可见，请勿粘贴敏感信息"></textarea>
+        <button type="submit">提交补充</button>
+      </form>
+    </details>
     <footer><time>${escapeHtml(formatLocalDateTime(item.created_at, "未知"))}</time>${item.merged_into_id ? `<span>已合并至 ${escapeHtml(item.merged_into_id)}</span>` : ""}${["feature_suggestion", "new_tool"].includes(item.type) ? `<span>${escapeHtml(item.vote_count)} 票</span>` : ""}</footer>
   </article>`).join("") || '<p class="dashboard-empty">你还没有提交反馈。</p>';
 }
@@ -2967,7 +2975,7 @@ async function submitFeedback(event) {
     content: $("feedbackContent").value.trim(),
     route: $("feedbackIncludeRoute").checked ? location.pathname : "",
     tool_id: $("feedbackToolId").value.trim().toLowerCase(),
-    app_version: $("feedbackIncludeVersion").checked ? (latestChangelog()?.version || APP_VERSION) : "",
+    app_version: $("feedbackIncludeVersion").checked ? (staticChangelogEntries(window)[0]?.version || APP_VERSION) : "",
     browser_info: $("feedbackIncludeBrowser").checked ? navigator.userAgent.slice(0, 240) : "",
     error_code: $("feedbackErrorCode").value.trim(),
   };
@@ -12166,6 +12174,19 @@ async function boot() {
   $("feedbackForm").addEventListener("submit", submitFeedback);
   document.querySelectorAll("[data-feedback-view]").forEach((button) => button.addEventListener("click", () => showFeedbackView(button.dataset.feedbackView)));
   bindProductUpdates();
+  $("myFeedbackList").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.target;
+    const id = form.dataset.supplement;
+    const button = form.querySelector("button");
+    button.disabled = true;
+    try {
+      await api("/api/feedback/supplement", { feedback_id:id, content:form.querySelector("textarea").value });
+      await loadMyFeedback(id);
+      $("feedbackMessage").textContent = "已添加补充说明。";
+    } catch(error) { $("feedbackMessage").textContent = error.message; }
+    finally { button.disabled = false; }
+  });
   $("refreshMyFeedbackBtn").addEventListener("click", loadMyFeedback);
   $("refreshVotingBtn").addEventListener("click", loadFeatureVoting);
   $("refreshAdminBtn").addEventListener("click", () => loadAdminData({ priorityOnly: false }));
