@@ -1,3 +1,116 @@
+import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { t as commonText } from '../core/i18n.js?release=20261212-aeris-task45-local';
+export const clipUICopy = {
+  'earlier': ["更早","Earlier","以前"],
+  'yesterday': ["昨天","Yesterday","昨日"],
+  'now': ["刚刚","Just now","たった今"],
+  'png': ["PNG 转换失败","Couldn’t convert to PNG.","PNG への変換に失敗しました"],
+  'receipt': ["已在 {count} 台接收设备复制","Copied on {count} receiving devices","受信した{count}台でコピー済み"],
+  'draft': ["云剪贴板草稿","Clipboard draft","クリップボードの下書き"],
+  'localImage': ["待发送的本机图片","Local image ready to send","送信待ちの端末内画像"],
+  'localDraft': ["本机草稿","Local draft","端末内の下書き"],
+  'selected': ["图片 {name} ({size})","Image: {name} ({size})","画像：{name}（{size}）"],
+  'size': ["{count} 字 · {size} / 100 KB","Characters: {count} · {size} / 100 KB","{count}文字・{size} / 100 KB"],
+  'private_key': ["私钥内容","private key","秘密鍵"],
+  'api_key': ["API Key / 访问令牌","API key or access token","API キー・アクセストークン"],
+  'bearer_token': ["Bearer 凭据","bearer token","Bearer トークン"],
+  'credential': ["密码或凭据字段","password or credentials","パスワードや認証情報"],
+  'recovery_code': ["一次性恢复码","one-time recovery code","使い捨てリカバリーコード"],
+  'otp_code': ["短信或双重验证验证码","SMS or two-factor code","SMS・2要素認証コード"],
+  'sensitive': ["检测到疑似{type}，已暂停自动预览与默认上传。若确认需要跨设备同步，请点击下方「确认仍要发送」。","Possible {type} detected. Automatic preview and default upload paused. To sync across devices, choose Send anyway below.","{type}の可能性があるため、自動プレビューとアップロードを一時停止しました。端末間で同期する場合は「このまま送信」を選んでください。"],
+  'hide': ["隐藏输入","Hide input","入力を隠す"],
+  'types': ["仅支持 PNG、JPEG、WebP 或 GIF 图片格式。","Only PNG, JPEG, WebP and GIF are supported.","PNG、JPEG、WebP、GIF の画像のみ利用できます。"],
+  'maxSize': ["图片大小需在 1 B 到 10 MB 之间。","Choose an image from 1 B to 10 MB.","1 B～10 MB の画像を選択してください。"],
+  'pinned': ["已收藏置顶","Pinned in favorites","お気に入りに固定済み"],
+  'waiting': ["等待上传","Waiting to upload","アップロード待ち"],
+  'syncing': ["正在同步","Syncing","同期中"],
+  'synced': ["已同步至云端","Synced to cloud","クラウドに同期済み"],
+  'mask': ["••••••••（敏感内容已隐藏）","•••••••• (sensitive content hidden)","••••••••（機密情報は非表示）"],
+  'imageItem': ["图片记录","Image item","画像の履歴"],
+  'authorization': ["无法获取图片下载授权","Couldn’t authorize image download.","画像ダウンロードの許可を取得できません"],
+  'loadError': ["图片读取失败 ({status})","Couldn’t load image ({status})","画像を読み込めません（{status}）"],
+  'masked': [" · 敏感已隐藏"," · Sensitive content hidden","・機密情報は非表示"],
+  'warning': ["该记录包含疑似敏感内容（{reason}），默认隐藏以防旁窥或误泄露。","This item may contain sensitive information ({reason}). It is hidden by default to prevent accidental disclosure.","機密情報（{reason}）が含まれる可能性があるため、のぞき見や誤った開示を防ぐ目的で非表示にしています。"],
+  'reveal': ["显示原内容","Show original","原文を表示"],
+  'loading': ["正在通过 Task28 私有通道加载图片预览…","Loading the image through private access…","非公開の経路で画像プレビューを読み込み中…"],
+  'imageAlt': ["云剪贴板图片","Cloud clipboard image","クラウドクリップボードの画像"],
+  'imageFailed': ["图片加载失败，可稍后重试。","Couldn’t load the image. Try again later.","画像を読み込めませんでした。しばらくしてからお試しください。"],
+  'linkHint': ["Aeris 不会自动访问您保存的链接，仅在您主动点击「打开链接」时跳转。","Aeris visits saved links only when you select Open link.","保存したリンクには「リンクを開く」を選んだときだけアクセスします。"],
+  'external': ["外部链接","External link","外部リンク"],
+  'received': ["已收到","Received","受信済み"],
+  'noReceipts': ["暂无其他设备确认回执（仅在目标设备实际获取或复制时更新）","No receipts from other devices. Receipts update only when a device fetches or copies the item.","他の端末の受信確認はありません。実際に取得またはコピーされたときだけ更新されます"],
+  'source': ["来源设备","Source device","送信元端末"],
+  'unknown': ["未知设备","Unknown device","不明な端末"],
+  'status': ["同步状态","Sync status","同期状態"],
+  'offline': ["等待上传（本地离线队列）","Waiting to upload (offline queue)","アップロード待ち（端末のオフラインキュー）"],
+  'retry': ["同步失败，可在恢复中心重试","Sync failed. Retry in the recovery center.","同期できません。復旧画面から再試行してください"],
+  'receipts': ["设备回执","Device receipts","端末の受信確認"],
+  'contentSize': ["内容规模","Content size","データ量"],
+  'characters': ["{count} 字符 · {size}","Characters: {count} · {size}","{count}文字・{size}"],
+  'expires': ["有效期至","Expires","有効期限"],
+  'longLife': ["90 天内有效","Valid for 90 days","90日間有効"],
+  'shortLife': ["14 天内有效","Valid for 14 days","14日間有効"],
+  'noSensitive': ["无法读取敏感内容","Can’t read sensitive content.","機密情報を読み取れません"],
+  'localDevice': ["本机（等待联网）","This device (offline)","この端末（接続待ち）"],
+  'devices': ["已同步 · {count} 台已授权设备","Synced · Authorized devices: {count}","同期済み・許可済み端末{count}台"],
+  'cached': ["离线模式 · 仅展示本机缓存","Offline · Showing only cached items","オフライン・端末のキャッシュのみ表示"],
+  'progress': ["正在同步…","Syncing…","同期中…"],
+  'disabled': ["当前设备剪贴板同步已关闭","Clipboard sync is off for this device","この端末のクリップボード同期はオフです"],
+  'unavailable': ["云端暂不可达 · 已显示本机缓存","Cloud unavailable · Showing cached items","クラウドに接続できないためキャッシュを表示しています"],
+  'initError': ["图片上传会话初始化失败","Couldn’t start the image upload.","画像のアップロードを開始できませんでした"],
+  'uploadError': ["图片上传失败 ({status})","Upload failed ({status})","画像のアップロードに失敗しました（{status}）"],
+  'offlineImage': ["离线状态下暂不支持上传图片，请联网后重试；纯文本或链接可加入离线发送队列。","Reconnect to upload images. Text and links can be queued offline.","画像はオンラインでアップロードしてください。テキストとリンクはオフラインでも送信待ちに追加できます。"],
+  'confirmHint': ["检测到疑似{type}，请点击上方「确认仍要发送」按钮后再上传。","Possible {type} detected. Choose Send anyway before uploading.","{type}の可能性があります。「このまま送信」を選んでからアップロードしてください。"],
+  'uploading': ["正在上传图片至私有存储…","Uploading image to private storage…","非公開ストレージに画像をアップロード中…"],
+  'uploaded': ["图片已安全同步至云剪贴板","Image securely synced to cloud clipboard","画像をクラウドクリップボードに安全に同期しました"],
+  'queued': ["当前离线：内容已加入安全发送队列，恢复联网后自动同步。","Offline. Queued securely for automatic sync when you reconnect.","オフラインです。安全な送信キューに追加し、再接続時に自動で同期します。"],
+  'wait': ["等待联网上传","Waiting for a connection to upload","接続後にアップロード"],
+  'sent': ["已发送至云剪贴板","Sent to cloud clipboard","クラウドクリップボードに送信しました"],
+  'serverWarning': ["服务端检测到疑似敏感凭据，请在上方明确确认后再发送。","The server detected possible credentials. Confirm above before sending.","サーバーが認証情報の可能性を検出しました。上で確認してから送信してください。"],
+  'queueFallback': ["网络暂不可达：已暂存到待提交队列，恢复后自动上传。","Network unavailable. Queued for automatic upload when you reconnect.","接続できません。送信待ちに保存し、復旧後に自動でアップロードします。"],
+  'sendError': ["发送失败，请稍后重试。","Couldn’t send. Try again later.","送信に失敗しました。しばらくしてから再試行してください。"],
+  'nativeHint': ["提示：在 Android App 中也可点击「打开原生读取/分享」直接读取剪贴板或从其他应用分享。","On Android, open the native clipboard panel to read the clipboard or share from another app.","Android アプリでは専用パネルからクリップボードを読み取るか、他のアプリから共有できます。"],
+  'unsupported': ["当前浏览器上下文不支持 Clipboard API 读取，请直接在输入框粘贴（Ctrl+V / 长按粘贴）或选择图片上传。","This browser can’t read the clipboard here. Paste with Ctrl+V or a long press, or choose an image.","ここではクリップボードを読み取れません。Ctrl+V や長押しで貼り付けるか、画像を選択してください。"],
+  'readImage': ["已读取剪贴板图片，预览确认后点击「发送到云剪贴板」。","Clipboard image loaded. Check the preview and select Send to cloud clipboard.","画像を読み込みました。プレビューを確認して「クラウドクリップボードに送信」を選択してください。"],
+  'readText': ["已读取本机剪贴板文本，请检查后发送。","Clipboard text loaded. Review before sending.","端末のテキストを読み取りました。送信前に確認してください。"],
+  'empty': ["本机剪贴板为空，或仅包含当前浏览器不可读取的格式。","The clipboard is empty or contains only unsupported formats.","クリップボードが空か、このブラウザで読めない形式です。"],
+  'paste': ["当前浏览器不支持读取剪贴板，请直接粘贴（Ctrl+V）或上传图片。","This browser can’t read the clipboard. Paste with Ctrl+V or upload an image.","クリップボードを読み取れません。Ctrl+V で貼り付けるか画像をアップロードしてください。"],
+  'denied': ["浏览器未授权读取剪贴板（例如权限被拒或嵌入式浏览器限制），请直接在下方输入框粘贴或选择图片。","Clipboard access is blocked by permissions or browser restrictions. Paste below or choose an image.","権限やブラウザの制限により読み取れません。下に貼り付けるか、画像を選んでください。"],
+  'copied': ["已复制到本机剪贴板","Copied to this device","端末のクリップボードにコピーしました"],
+  'deniedWrite': ["浏览器拒绝写入剪贴板，请手动选中文本复制","Browser blocked copying. Select the text and copy manually.","ブラウザがコピーを拒否しました。手動で選択してコピーしてください"],
+  'copiedImage': ["图片已复制","Image copied","画像をコピーしました"],
+  'copiedLocalImage': ["图片已复制到本机剪贴板","Image copied to this device","端末のクリップボードに画像をコピーしました"],
+  'saveImage': ["当前浏览器不支持复制图片，请点击「下载图片」保存","Image copying isn’t supported. Download the image to save it.","画像をコピーできません。ダウンロードして保存してください"],
+  'downloadError': ["下载图片失败","Couldn’t download image","画像のダウンロードに失敗しました"],
+  'extended': ["已收藏并延长保留期限","Added to favorites and retention extended","お気に入りに追加し、保存期間を延長しました"],
+  'removed': ["已取消收藏","Removed from favorites","お気に入りから削除しました"],
+  'favoriteError': ["收藏操作失败","Couldn’t update favorites","お気に入りを更新できませんでした"],
+  'unqueued': ["已移出离线待发送队列","Removed from offline queue","オフラインの送信待ちから削除しました"],
+  'recall': ["撤回云剪贴板记录","Recall clipboard item","クリップボードの項目を取り消す"],
+  'delete': ["删除云剪贴板记录","Delete clipboard item","クリップボードの項目を削除"],
+  'recallWarning': ["撤回后，其他设备将无法再从 Aeris 获取此记录及图片附件；但若其他设备已手动复制或下载到本机，无法远程删除其本机副本。","After recall, other devices can’t retrieve this item or its images from Aeris. Copies already saved or downloaded on other devices can’t be deleted remotely.","取り消すと他の端末からこの項目や画像を取得できなくなります。すでにコピー・ダウンロードされた内容は遠隔削除できません。"],
+  'deleteWarning': ["确认删除该记录？删除后将写入防复活墓碑并清理关联图片存储。","Delete this item? A deletion marker will prevent it from returning and associated images will be removed.","この項目を削除しますか？復活を防ぐ削除マーカーを記録し、関連画像を削除します。"],
+  'recalled': ["已撤回记录并清理云端内容","Item recalled and cloud content removed","取り消してクラウドの内容を削除しました"],
+  'deleted': ["已删除记录","Item deleted","削除しました"],
+  'failed': ["操作失败","Action failed","操作に失敗しました"],
+  'clear': ["清空普通剪贴板历史","Clear non-favorite history","お気に入り以外の履歴を消去"],
+  'clearHint': ["将删除所有未收藏的云剪贴板记录并清理关联图片，收藏置顶记录将保留。此操作不可撤销。","Delete all cloud clipboard items and images except favorites. Pinned favorites stay. This can’t be undone.","お気に入り以外の履歴と関連画像をすべて削除し、固定したお気に入りは保持します。元に戻せません。"],
+  'cleared': ["已清空 {count} 条普通剪贴板记录","Items cleared: {count}","通常の履歴を{count}件消去しました"],
+  'clearFailed': ["清空历史失败","Couldn’t clear history","履歴を消去できませんでした"],
+  'noDevices': ["暂无已登录设备信息。","No signed-in device information.","ログイン端末の情報はありません。"],
+  'allow': ["允许同步","Allow sync","同期を許可"],
+  'quick': ["允许快速写入","Allow quick writes","クイック書き込みを許可"],
+  'current': ["当前设备","This device","この端末"],
+  'enabled': ["同步已开启","Sync on","同期オン"],
+  'paused': ["已暂停","Paused","一時停止中"],
+  'session': ["当前会话","Current session","現在のセッション"],
+  'enabledDevice': ["已开启该设备的剪贴板同步","Clipboard sync enabled on this device","この端末の同期を有効にしました"],
+  'pausedDevice': ["已暂停该设备的剪贴板同步","Clipboard sync paused on this device","この端末の同期を一時停止しました"],
+  'updateError': ["更新设备权限失败","Couldn’t update device permissions","端末の権限を更新できませんでした"],
+  'writeError': ["更新设备写入设置失败","Couldn’t update write settings","書き込み設定を更新できませんでした"],
+};
+const ui = (id, params) => id.startsWith('clipUI.')
+  ? translate(clipUICopy, id.slice(7), params) : commonText(id,params);
 import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261212-aeris-task45-local";
 import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261212-aeris-task45-local";
 import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-task45-local";
@@ -15,14 +128,14 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const DRAFT_ID = "clipboard:compose";
 
 const SENSITIVE_PATTERNS = Object.freeze([
-  { reason: "private_key", label: "私钥内容", pattern: /-----BEGIN\s+(?:RSA\s+|EC\s+|DSA\s+|OPENSSH\s+|PGP\s+)?PRIVATE\s+KEY-----/i },
-  { reason: "api_key", label: "API Key / 访问令牌", pattern: /\b(?:sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{24,}|github_pat_[A-Za-z0-9_]{24,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[bpoa]-[A-Za-z0-9-]{16,})\b/ },
-  { reason: "bearer_token", label: "Bearer 凭据", pattern: /\bBearer\s+[A-Za-z0-9._~+/-]{20,}=*/i },
-  { reason: "credential_pair", label: "密码或凭据字段", pattern: /(?:^|[\s;,])(?:[A-Za-z0-9_.-]{0,24}[_-])?(?:password|passwd|passphrase|api[_-]?key|secret[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|cookie|authorization)\s*[:=]\s*\S{6,}/i },
-  { reason: "recovery_code", label: "一次性恢复码", pattern: /(?:[A-Z2-7]{4,8}-[A-Z2-7]{4,8}(?:\s+|\n|$)){3,}/ },
+  { reason: "private_key", get label() { return ui('clipUI.private_key'); }, pattern: /-----BEGIN\s+(?:RSA\s+|EC\s+|DSA\s+|OPENSSH\s+|PGP\s+)?PRIVATE\s+KEY-----/i },
+  { reason: "api_key", get label() { return ui('clipUI.api_key'); }, pattern: /\b(?:sk-(?:proj-|live-|test-)?[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9_]{24,}|github_pat_[A-Za-z0-9_]{24,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|xox[bpoa]-[A-Za-z0-9-]{16,})\b/ },
+  { reason: "bearer_token", get label() { return ui('clipUI.bearer_token'); }, pattern: /\bBearer\s+[A-Za-z0-9._~+/-]{20,}=*/i },
+  { reason: "credential_pair", get label() { return ui('clipUI.credential'); }, pattern: /(?:^|[\s;,])(?:[A-Za-z0-9_.-]{0,24}[_-])?(?:password|passwd|passphrase|api[_-]?key|secret[_-]?key|access[_-]?token|refresh[_-]?token|session[_-]?token|cookie|authorization)\s*[:=]\s*\S{6,}/i },
+  { reason: "recovery_code", get label() { return ui('clipUI.recovery_code'); }, pattern: /(?:[A-Z2-7]{4,8}-[A-Z2-7]{4,8}(?:\s+|\n|$)){3,}/ },
   {
     reason: "otp_code",
-    label: "短信或双重验证验证码",
+    get label() { return ui('clipUI.otp_code'); },
     pattern: /(?:验证码|校验码|动态码|安全码|一次性密码|verification\s*code|one[-\s]?time\s*(?:code|password|pin)|passcode|2fa|mfa|otp)[^\n]{0,40}?\b\d{4,8}\b|\b\d{4,8}\b[^\n]{0,24}?(?:验证码|校验码|动态码|verification\s*code|one[-\s]?time|passcode|2fa|otp)/i,
   },
 ]);
@@ -48,15 +161,15 @@ function formatBytes(bytes) {
 
 function formatRelativeDayGroup(iso) {
   const ms = Date.parse(String(iso || ""));
-  if (!Number.isFinite(ms)) return "更早";
+  if (!Number.isFinite(ms)) return ui('clipUI.earlier');
   const fmt = (d) => new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Hong_Kong", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
   const now = new Date();
   const today = fmt(now);
   const yesterday = fmt(new Date(now.getTime() - 86400_000));
   const target = fmt(new Date(ms));
-  if (target === today) return "今天";
-  if (target === yesterday) return "昨天";
-  return "更早";
+  if (target === today) return ui('search.today');
+  if (target === yesterday) return ui('clipUI.yesterday');
+  return ui('clipUI.earlier');
 }
 
 function formatShortTime(iso) {
@@ -64,20 +177,20 @@ function formatShortTime(iso) {
   if (!Number.isFinite(ms)) return "";
   const d = new Date(ms);
   const diff = Date.now() - ms;
-  if (diff >= 0 && diff < 60_000) return "刚刚";
-  if (diff >= 0 && diff < 3600_000) return `${Math.floor(diff / 60_000)} 分钟前`;
-  return new Intl.DateTimeFormat("zh-CN", {
+  if (diff >= 0 && diff < 60_000) return ui('clipUI.now');
+  if (diff >= 0 && diff < 3600_000) return formatRelative(-Math.floor(diff / 60_000), 'minute');
+  return formatDateTime(d, {
     timeZone: "Asia/Hong_Kong",
     month: "2-digit",
     day: "2-digit",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).format(d);
+  });
 }
 
 function typeLabel(type) {
-  return type === "image" ? "图片" : type === "link" ? "链接" : "文本";
+  return type === "image" ? ui('search.image') : type === "link" ? ui('search.link') : ui('search.text');
 }
 
 function typeIconSvg(type) {
@@ -110,7 +223,7 @@ async function convertBlobToPng(blob) {
     const ctx = canvas.getContext("2d");
     ctx.drawImage(bitmap, 0, 0);
     return await new Promise((resolve, reject) => {
-      canvas.toBlob((out) => (out ? resolve(out) : reject(new Error("PNG 转换失败"))), "image/png");
+      canvas.toBlob((out) => (out ? resolve(out) : reject(new Error(ui('clipUI.png')))), "image/png");
     });
   } finally {
     bitmap.close?.();
@@ -238,7 +351,7 @@ export function createCloudClipboardController({
       item.delivered_device_count = recipients.length;
       item.copied_device_count = copied;
       item.sync_status = "copied_on_target";
-      item.sync_label = `已在 ${copied} 台接收设备复制`;
+      item.sync_label = ui('clipUI.receipt',{count:copied});
     }
     saveLocalCache();
     renderList();
@@ -278,7 +391,9 @@ export function createCloudClipboardController({
     renderComposerAttachment();
   }
 
-  function setStatus(text, tone = "info") {
+  let showingDeviceCount = false;
+  function setStatus(text, tone = "info", deviceCount = false) {
+    showingDeviceCount = deviceCount;
     const pill = $("clipboardStatusPill");
     if (pill) {
       pill.textContent = text;
@@ -303,7 +418,7 @@ export function createCloudClipboardController({
     const sensitive = detectSensitiveInput(text);
     // Never store raw sensitive strings (passwords/OTP/keys) inside localStorage draft store.
     if (sensitive.sensitive) return;
-    offlineDrafts.set(ownerId, DRAFT_ID, "clipboard_compose", { content_text: String(text || "") }, { label: "云剪贴板草稿" });
+    offlineDrafts.set(ownerId, DRAFT_ID, "clipboard_compose", { content_text: String(text || "") }, { label: ui('clipUI.draft') });
   }
 
   function restoreComposerDraft() {
@@ -324,11 +439,11 @@ export function createCloudClipboardController({
     const bytes = new TextEncoder().encode(text).byteLength;
     const detected = detectSensitiveInput(text);
     const origin = $("clipboardDraftOrigin");
-    if (origin) origin.textContent = pendingImageFile ? "待发送的本机图片" : text ? "本机草稿" : "本机编辑";
+    if (origin) origin.textContent = pendingImageFile ? ui('clipUI.localImage') : text ? ui('clipUI.localDraft') : ui('clip.edit');
     if (counter) {
       counter.textContent = pendingImageFile
-        ? `图片 ${pendingImageFile.name} (${formatBytes(pendingImageFile.size)})`
-        : `${[...text].length} 字 · ${formatBytes(bytes)} / 100 KB`;
+        ? ui('clipUI.selected',{name:pendingImageFile.name,size:formatBytes(pendingImageFile.size)})
+        : ui('clipUI.size',{count:[...text].length,size:formatBytes(bytes)});
     }
     const sensBox = $("clipboardSensitiveGuard");
     const sensText = $("clipboardSensitiveReason");
@@ -337,7 +452,7 @@ export function createCloudClipboardController({
       sensBox.classList.toggle("hidden", !showSens);
       sensBox.hidden = !showSens;
       if (showSens && sensText) {
-        sensText.textContent = `检测到疑似${detected.label}，已暂停自动预览与默认上传。若确认需要跨设备同步，请点击下方「确认仍要发送」。`;
+        sensText.textContent = ui('clipUI.sensitive',{type:detected.label});
       }
       if (!showSens) {
         pendingSensitiveConfirm = false;
@@ -347,7 +462,7 @@ export function createCloudClipboardController({
         input.classList.toggle("is-sensitive-masked", showSens && !sensitiveMaskRevealedInComposer);
       }
       const revealBtn = $("clipboardRevealComposerBtn");
-      if (revealBtn) revealBtn.textContent = sensitiveMaskRevealedInComposer ? "隐藏输入" : "显示输入";
+      if (revealBtn) revealBtn.textContent = sensitiveMaskRevealedInComposer ? ui('clipUI.hide') : ui('clip.reveal');
     }
     if (sendBtn) {
       const hasPayload = Boolean(pendingImageFile || text.trim());
@@ -379,11 +494,11 @@ export function createCloudClipboardController({
     if (!file) return;
     const mime = String(file.type || "").toLowerCase().split(";", 1)[0];
     if (!ALLOWED_IMAGE_MIMES.has(mime)) {
-      setComposerHint("仅支持 PNG、JPEG、WebP 或 GIF 图片格式。", "error");
+      setComposerHint(ui('clipUI.types'), "error");
       return;
     }
     if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
-      setComposerHint("图片大小需在 1 B 到 10 MB 之间。", "error");
+      setComposerHint(ui('clipUI.maxSize'), "error");
       return;
     }
     clearPendingImage();
@@ -455,7 +570,7 @@ export function createCloudClipboardController({
           seen.set(item.source_device_id, item.source_device_label || item.source_device_id);
         }
       }
-      const options = ['<option value="">全部设备</option>'];
+      const options = [`<option value="">${escapeHtml(ui('clip.all'))}</option>`];
       for (const [k, label] of seen.entries()) {
         options.push(`<option value="${escapeHtml(k)}">${escapeHtml(label)}</option>`);
       }
@@ -504,7 +619,7 @@ export function createCloudClipboardController({
     const pinned = visible.filter((i) => i.is_favorite);
     const regular = visible.filter((i) => !i.is_favorite);
     const groups = [];
-    if (pinned.length) groups.push({ title: "已收藏置顶", rows: pinned });
+    if (pinned.length) groups.push({ title: ui('clipUI.pinned'), rows: pinned });
     const byDay = new Map();
     for (const row of regular) {
       const g = formatRelativeDayGroup(row.created_at);
@@ -534,12 +649,12 @@ export function createCloudClipboardController({
         const it = entry.item;
         const activeRow = it.id === selectedId ? "1" : "0";
         const syncBadge = it._localState === "queued"
-          ? "等待上传"
+          ? ui('clipUI.waiting')
           : it._localState === "syncing"
-            ? "正在同步"
+            ? ui('clipUI.syncing')
             : it._localState === "failed"
-              ? "同步失败"
-              : it.sync_label || "已同步至云端";
+              ? ui('ledger.syncError')
+              : it.sync_label || ui('clipUI.synced');
         return `${activeRow}:${Number(Boolean(it.is_favorite))}:${syncBadge}:${it.content_masked ? "m" : "o"}:${formatShortTime(it.created_at)}`;
       },
       render: (entry) => {
@@ -549,24 +664,24 @@ export function createCloudClipboardController({
         const item = entry.item;
         const activeRow = item.id === selectedId;
         const titleText = item.is_sensitive
-          ? "••••••••（敏感内容已隐藏）"
+          ? ui('clipUI.mask')
           : item.item_type === "image"
-            ? (item.image_name || "图片记录")
+            ? (item.image_name || ui('clipUI.imageItem'))
             : (item.content_preview || item.content_text || "").slice(0, 120);
         const syncBadge = item._localState === "queued"
-          ? "等待上传"
+          ? ui('clipUI.waiting')
           : item._localState === "syncing"
-            ? "正在同步"
+            ? ui('clipUI.syncing')
             : item._localState === "failed"
-              ? "同步失败"
-              : item.sync_label || "已同步至云端";
+              ? ui('ledger.syncError')
+              : item.sync_label || ui('clipUI.synced');
         return `
           <button type="button" class="clip-list-row${activeRow ? " active" : ""}" data-clip-id="${escapeHtml(item.id)}" role="option" aria-selected="${activeRow}">
             <span class="clip-row-icon" data-type="${escapeHtml(item.item_type)}" aria-hidden="true">${typeIconSvg(item.item_type)}</span>
             <span class="clip-row-main">
               <span class="clip-row-title-line">
                 <span class="clip-row-title">${escapeHtml(titleText)}</span>
-                ${item.is_favorite ? '<span class="clip-row-pin" aria-label="已收藏">★</span>' : ""}
+                ${item.is_favorite ? `<span class="clip-row-pin" aria-label="${escapeHtml(ui('search.bookmarked'))}">★</span>` : ""}
               </span>
               <span class="clip-row-meta-line">
                 <span>${escapeHtml(item.source_device_label || typeLabel(item.item_type))}</span>
@@ -604,13 +719,13 @@ export function createCloudClipboardController({
     const promise = (async () => {
       const authRes = await api(`/api/clipboard/images/${encodeURIComponent(fileId)}/authorize`, {});
       const downloadUrl = authRes?.download?.url;
-      if (!downloadUrl) throw new Error("无法获取图片下载授权");
+      if (!downloadUrl) throw new Error(ui('clipUI.authorization'));
       const session = getSession?.();
       const resp = await fetch(downloadUrl, {
         credentials: "same-origin",
         headers: session ? accountSessionHeaders(session) : {},
       });
-      if (!resp.ok) throw new Error(`图片读取失败 (${resp.status})`);
+      if (!resp.ok) throw new Error(ui('clipUI.loadError',{status:resp.status}));
       const blob = await resp.blob();
       const objectUrl = URL.createObjectURL(blob);
       const entry = { objectUrl, blob, mime: blob.type || item.image_mime || "image/png", downloadUrl };
@@ -657,13 +772,13 @@ export function createCloudClipboardController({
     const deleteBtn = $("clipboardDetailDeleteBtn");
 
     if (typeBadge) {
-      typeBadge.textContent = typeLabel(item.item_type) + (item.is_sensitive ? " · 敏感已隐藏" : "");
+      typeBadge.textContent = typeLabel(item.item_type) + (item.is_sensitive ? ui('clipUI.masked') : "");
     }
     if (timeEl) {
       timeEl.textContent = formatLocalDateTime(item.created_at);
     }
     if (favBtn) {
-      favBtn.textContent = item.is_favorite ? "取消收藏" : "收藏置顶";
+      favBtn.textContent = item.is_favorite ? ui('tool.unstar') : ui('clip.pin');
       favBtn.setAttribute("aria-pressed", String(Boolean(item.is_favorite)));
       favBtn.disabled = Boolean(item._localOnly);
     }
@@ -682,7 +797,7 @@ export function createCloudClipboardController({
       copyImgBtn.classList.toggle("hidden", !canCopyImg);
       if (copyImgBtn.dataset.feedbackItemId !== item.id) {
         setControlFeedbackState(copyImgBtn, "idle");
-        copyImgBtn.textContent = copyImgBtn.dataset.copyLabel || "复制图片";
+        copyImgBtn.textContent = copyImgBtn.dataset.copyLabel || ui('clip.copyImage');
         copyImgBtn.dataset.feedbackItemId = item.id;
       }
     }
@@ -698,7 +813,7 @@ export function createCloudClipboardController({
       copyBtn.disabled = Boolean(item.content_masked);
       if (copyBtn.dataset.feedbackItemId !== item.id) {
         setControlFeedbackState(copyBtn, "idle");
-        copyBtn.textContent = copyBtn.dataset.copyLabel || "复制内容";
+        copyBtn.textContent = copyBtn.dataset.copyLabel || ui('clip.copy');
         delete copyBtn.dataset.lastCopyPerfMs;
         copyBtn.dataset.feedbackItemId = item.id;
       }
@@ -710,8 +825,8 @@ export function createCloudClipboardController({
         const box = document.createElement("div");
         box.className = "clip-sensitive-detail-box";
         box.innerHTML = `
-          <p>该记录包含疑似敏感内容（${escapeHtml(item.sensitive_reason || "sensitive")}），默认隐藏以防旁窥或误泄露。</p>
-          <button type="button" class="button-secondary" id="clipboardDetailRevealBtn">显示原内容</button>
+          <p>${escapeHtml(ui('clipUI.warning',{reason:item.sensitive_reason || 'sensitive'}))}</p>
+          <button type="button" class="button-secondary" id="clipboardDetailRevealBtn">${escapeHtml(ui('clipUI.reveal'))}</button>
         `;
         box.querySelector("#clipboardDetailRevealBtn")?.addEventListener("click", () => {
           void revealSensitiveItem(item.id);
@@ -722,7 +837,7 @@ export function createCloudClipboardController({
         fig.className = "clip-image-stage";
         const statusMsg = document.createElement("p");
         statusMsg.className = "meta-line";
-        statusMsg.textContent = "正在通过 Task28 私有通道加载图片预览…";
+        statusMsg.textContent = ui('clipUI.loading');
         fig.append(statusMsg);
         stageEl.append(fig);
         void ensureImagePreviewLoaded(item)
@@ -731,21 +846,21 @@ export function createCloudClipboardController({
             fig.replaceChildren();
             const img = document.createElement("img");
             img.src = entry.objectUrl;
-            img.alt = item.image_name || "云剪贴板图片";
+            img.alt = item.image_name || ui('clipUI.imageAlt');
             img.className = "clip-preview-image";
             fig.append(img);
           })
           .catch((err) => {
             if (selectedId !== item.id) return;
-            statusMsg.textContent = err?.message || "图片加载失败，可稍后重试。";
+            statusMsg.textContent = err?.message || ui('clipUI.imageFailed');
           });
       } else if (item.item_type === "link") {
         const card = document.createElement("div");
         card.className = "clip-link-stage";
         card.innerHTML = `
-          <span class="clip-link-host">${escapeHtml(item.link_host || "外部链接")}</span>
+          <span class="clip-link-host">${escapeHtml(item.link_host || ui('clipUI.external'))}</span>
           <p class="clip-link-url">${escapeHtml(item.normalized_url || item.content_text)}</p>
-          <p class="meta-line">Aeris 不会自动访问您保存的链接，仅在您主动点击「打开链接」时跳转。</p>
+          <p class="meta-line">${escapeHtml(ui('clipUI.linkHint'))}</p>
         `;
         stageEl.append(card);
       } else {
@@ -759,15 +874,15 @@ export function createCloudClipboardController({
     if (metaGrid) {
       const receipts = Array.isArray(item.receipts) ? item.receipts : [];
       const receiptText = receipts.length
-        ? receipts.map((r) => `${r.device_label || r.device_id}（${r.copied_at ? "已复制" : "已收到"} · ${formatShortTime(r.copied_at || r.received_at)}）`).join("；")
-        : "暂无其他设备确认回执（仅在目标设备实际获取或复制时更新）";
+        ? receipts.map((r) => `${r.device_label || r.device_id}（${r.copied_at ? ui('share.copied') : ui('clipUI.received')} · ${formatShortTime(r.copied_at || r.received_at)}）`).join("；")
+        : ui('clipUI.noReceipts');
 
       const rows = [
-        ["来源设备", `${item.source_device_label || "未知设备"} (${item.source_platform || "web"})`],
-        ["同步状态", item._localState === "queued" ? "等待上传（本地离线队列）" : item._localState === "failed" ? "同步失败，可在恢复中心重试" : item.sync_label || "已同步至云端"],
-        ["设备回执", receiptText],
-        ["内容规模", item.item_type === "image" ? `${formatBytes(item.byte_size)}${item.image_width ? ` · ${item.image_width}×${item.image_height}` : ""}` : `${item.char_count || 0} 字符 · ${formatBytes(item.byte_size)}`],
-        ["有效期至", item.expires_at ? formatLocalDateTime(item.expires_at) : (item.is_favorite ? "90 天内有效" : "14 天内有效")],
+        [ui('clipUI.source'), `${item.source_device_label || ui('clipUI.unknown')} (${item.source_platform || "web"})`],
+        [ui('clipUI.status'), item._localState === "queued" ? ui('clipUI.offline') : item._localState === "failed" ? ui('clipUI.retry') : item.sync_label || ui('clipUI.synced')],
+        [ui('clipUI.receipts'), receiptText],
+        [ui('clipUI.contentSize'), item.item_type === "image" ? `${formatBytes(item.byte_size)}${item.image_width ? ` · ${item.image_width}×${item.image_height}` : ""}` : ui('clipUI.characters',{count:item.char_count || 0,size:formatBytes(item.byte_size)})],
+        [ui('clipUI.expires'), item.expires_at ? formatLocalDateTime(item.expires_at) : (item.is_favorite ? ui('clipUI.longLife') : ui('clipUI.shortLife'))],
       ];
       metaGrid.innerHTML = rows.map(([k, v]) => `
         <div class="clip-meta-row">
@@ -787,7 +902,7 @@ export function createCloudClipboardController({
         renderDetail();
       }
     } catch (err) {
-      showToast(err?.message || "无法读取敏感内容", { tone: "error" });
+      showToast(err?.message || ui('clipUI.noSensitive'), { tone: "error" });
     }
   }
 
@@ -820,7 +935,7 @@ export function createCloudClipboardController({
       is_sensitive: Boolean(r.payload?.is_sensitive),
       is_favorite: false,
       source_device_id: currentDevice?.device_key || "local",
-      source_device_label: currentDevice?.device_label || "本机（等待联网）",
+      source_device_label: currentDevice?.device_label || ui('clipUI.localDevice'),
       source_platform: currentDevice?.platform || "web",
       char_count: [...String(r.payload?.content_text || "")].length,
       byte_size: new TextEncoder().encode(String(r.payload?.content_text || "")).byteLength,
@@ -829,7 +944,7 @@ export function createCloudClipboardController({
       updated_at: new Date(r.updated_at || Date.now()).toISOString(),
       expires_at: "",
       sync_status: r.state === "failed" ? "failed" : "queued",
-      sync_label: r.state === "failed" ? "同步失败" : "等待上传",
+      sync_label: r.state === "failed" ? ui('ledger.syncError') : ui('clipUI.waiting'),
       receipts: [],
       _localOnly: true,
       _localState: r.state,
@@ -838,13 +953,13 @@ export function createCloudClipboardController({
   }
 
   function syncedStatus() {
-    return `已同步 · ${devices.filter((device) => device.sync_enabled !== false).length || 1} 台已授权设备`;
+    return ui('clipUI.devices',{count:devices.filter(device => device.sync_enabled !== false).length || 1});
   }
 
   async function refreshFromServer({ incremental = false, offset = 0, append = false, silent = false, refreshDevices = false } = {}) {
     if (!ownerId) return;
     if (navigator.onLine === false) {
-      setStatus("离线模式 · 仅展示本机缓存", "warning");
+      setStatus(ui('clipUI.cached'), "warning");
       await mergeQueuedLocalItems();
       renderList();
       return;
@@ -852,7 +967,7 @@ export function createCloudClipboardController({
     loading = true;
     const fetchSeq = ++listFetchSeq;
     const fetchOwner = ownerId;
-    if (!silent) setStatus("正在同步…", "info");
+    if (!silent) setStatus(ui('clipUI.progress'), "info");
     try {
       const params = new URLSearchParams({ limit: "40", offset: String(offset) });
       if (incremental && syncCursor && !append && !currentQuery) {
@@ -901,21 +1016,21 @@ export function createCloudClipboardController({
       if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
       saveLocalCache();
       renderList();
-      setStatus(capabilitiesLoaded ? syncedStatus() : "已同步", "success");
+      setStatus(capabilitiesLoaded ? syncedStatus() : ui('nav.synced'), "success",capabilitiesLoaded);
       const hintEl = $("clipboardComposerHint");
       if (hintEl && hintEl.dataset.tone === "warning") setComposerHint("");
       void capabilities.then(() => {
         if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
-        if (needCapabilities && capabilitiesLoaded) setStatus(syncedStatus(), "success");
+        if (needCapabilities && capabilitiesLoaded) setStatus(syncedStatus(), "success",true);
         void ackReceivedItems(serverItems);
       });
     } catch (err) {
       if (fetchSeq !== listFetchSeq || fetchOwner !== ownerId) return;
       if (err?.code === "clipboard_device_disabled") {
-        setStatus("当前设备剪贴板同步已关闭", "error");
+        setStatus(ui('clipUI.disabled'), "error");
         setComposerHint(err.message, "error");
       } else {
-        setStatus("云端暂不可达 · 已显示本机缓存", "warning");
+        setStatus(ui('clipUI.unavailable'), "warning");
       }
       await mergeQueuedLocalItems();
       renderList();
@@ -935,7 +1050,7 @@ export function createCloudClipboardController({
       idempotency_key: idemp,
     });
     const upload = initRes?.upload;
-    if (!upload?.file_id || !upload?.part_url) throw new Error("图片上传会话初始化失败");
+    if (!upload?.file_id || !upload?.part_url) throw new Error(ui('clipUI.initError'));
     const partUrl = upload.part_url.replace("{part_number}", "1");
     const bytes = new Uint8Array(await fileObj.file.arrayBuffer());
     const hash = await sha256HexBytes(bytes);
@@ -952,7 +1067,7 @@ export function createCloudClipboardController({
     });
     if (!putResp.ok) {
       const errJson = await putResp.json().catch(() => null);
-      throw new Error(errJson?.error?.message || errJson?.message || `图片上传失败 (${putResp.status})`);
+      throw new Error(errJson?.error?.message || errJson?.message || ui('clipUI.uploadError',{status:putResp.status}));
     }
     await api(`/api/clipboard/images/${encodeURIComponent(upload.file_id)}/complete`, {});
     return upload.file_id;
@@ -966,13 +1081,13 @@ export function createCloudClipboardController({
     if (!hasImage && !rawText.trim()) return;
 
     if (hasImage && navigator.onLine === false) {
-      setComposerHint("离线状态下暂不支持上传图片，请联网后重试；纯文本或链接可加入离线发送队列。", "warning");
+      setComposerHint(ui('clipUI.offlineImage'), "warning");
       return;
     }
 
     const detected = hasImage ? { sensitive: false } : detectSensitiveInput(rawText);
     if (detected.sensitive && !confirmSensitive && !pendingSensitiveConfirm) {
-      setComposerHint(`检测到疑似${detected.label}，请点击上方「确认仍要发送」按钮后再上传。`, "warning");
+      setComposerHint(ui('clipUI.confirmHint',{type:detected.label}), "warning");
       return;
     }
 
@@ -984,7 +1099,7 @@ export function createCloudClipboardController({
 
     try {
       if (hasImage) {
-        setStatus("正在上传图片至私有存储…", "info");
+        setStatus(ui('clipUI.uploading'), "info");
         const fileId = await uploadClipboardImage(pendingImageFile);
         const created = await api("/api/clipboard/items", {
           item_type: "image",
@@ -1007,7 +1122,7 @@ export function createCloudClipboardController({
         saveLocalCache();
         renderList();
         setControlFeedbackState(sendBtn, "success", { duration: 1200 });
-        showToast("图片已安全同步至云剪贴板", { tone: "success" });
+        showToast(ui('clipUI.uploaded'), { tone: "success" });
         broadcastChange();
         return;
       }
@@ -1034,8 +1149,8 @@ export function createCloudClipboardController({
         offlineDrafts?.remove?.(ownerId, DRAFT_ID);
         await mergeQueuedLocalItems();
         renderList();
-        setComposerHint("当前离线：内容已加入安全发送队列，恢复联网后自动同步。", "warning");
-        setStatus("等待联网上传", "warning");
+        setComposerHint(ui('clipUI.queued'), "warning");
+        setStatus(ui('clipUI.wait'), "warning");
         return;
       }
 
@@ -1054,12 +1169,12 @@ export function createCloudClipboardController({
       renderList();
       setComposerHint("");
       setControlFeedbackState(sendBtn, "success", { duration: 1200 });
-      showToast("已发送至云剪贴板", { tone: "success" });
+      showToast(ui('clipUI.sent'), { tone: "success" });
       broadcastChange();
     } catch (err) {
       if (err?.code === "clipboard_sensitive_confirmation_required") {
         pendingSensitiveConfirm = false;
-        setComposerHint("服务端检测到疑似敏感凭据，请在上方明确确认后再发送。", "warning");
+        setComposerHint(ui('clipUI.serverWarning'), "warning");
       } else if (offlineOutbox && !hasImage && !detected.sensitive && (!err?.status || err.status >= 500)) {
         await offlineOutbox.enqueue({
           ownerId,
@@ -1079,10 +1194,10 @@ export function createCloudClipboardController({
         offlineDrafts?.remove?.(ownerId, DRAFT_ID);
         await mergeQueuedLocalItems();
         renderList();
-        setComposerHint("网络暂不可达：已暂存到待提交队列，恢复后自动上传。", "warning");
+        setComposerHint(ui('clipUI.queueFallback'), "warning");
       } else {
         setControlFeedbackState(sendBtn, "error", { duration: 1200 });
-        setComposerHint(err?.message || "发送失败，请稍后重试。", "error");
+        setComposerHint(err?.message || ui('clipUI.sendError'), "error");
       }
     } finally {
       syncInFlight = false;
@@ -1092,10 +1207,10 @@ export function createCloudClipboardController({
 
   async function readSystemClipboardIntoComposer() {
     if (isThewyjAndroidApp()) {
-      setComposerHint("提示：在 Android App 中也可点击「打开原生读取/分享」直接读取剪贴板或从其他应用分享。", "info");
+      setComposerHint(ui('clipUI.nativeHint'), "info");
     }
     if (!globalThis.isSecureContext || !navigator.clipboard) {
-      setComposerHint("当前浏览器上下文不支持 Clipboard API 读取，请直接在输入框粘贴（Ctrl+V / 长按粘贴）或选择图片上传。", "warning");
+      setComposerHint(ui('clipUI.unsupported'), "warning");
       $("clipboardComposerInput")?.focus();
       return;
     }
@@ -1109,7 +1224,7 @@ export function createCloudClipboardController({
             const ext = imgType.split("/")[1] || "png";
             const file = new File([blob], `clipboard-${Date.now()}.${ext}`, { type: imgType });
             await stageImageFile(file);
-            setComposerHint("已读取剪贴板图片，预览确认后点击「发送到云剪贴板」。", "info");
+            setComposerHint(ui('clipUI.readImage'), "info");
             return;
           }
           if (clipItem.types.includes("text/plain")) {
@@ -1122,7 +1237,7 @@ export function createCloudClipboardController({
                 saveComposerDraft(text);
                 updateComposerMetrics();
               }
-              setComposerHint("已读取本机剪贴板文本，请检查后发送。", "info");
+              setComposerHint(ui('clipUI.readText'), "info");
               return;
             }
           }
@@ -1137,16 +1252,16 @@ export function createCloudClipboardController({
             saveComposerDraft(text);
             updateComposerMetrics();
           }
-          setComposerHint("已读取本机剪贴板文本，请检查后发送。", "info");
+          setComposerHint(ui('clipUI.readText'), "info");
           return;
         }
-        setComposerHint("本机剪贴板为空，或仅包含当前浏览器不可读取的格式。", "warning");
+        setComposerHint(ui('clipUI.empty'), "warning");
         return;
       }
-      setComposerHint("当前浏览器不支持读取剪贴板，请直接粘贴（Ctrl+V）或上传图片。", "warning");
+      setComposerHint(ui('clipUI.paste'), "warning");
       $("clipboardComposerInput")?.focus();
     } catch (_) {
-      setComposerHint("浏览器未授权读取剪贴板（例如权限被拒或嵌入式浏览器限制），请直接在下方输入框粘贴或选择图片。", "warning");
+      setComposerHint(ui('clipUI.denied'), "warning");
       $("clipboardComposerInput")?.focus();
     }
   }
@@ -1176,14 +1291,14 @@ export function createCloudClipboardController({
     if (copyOwner !== ownerId) return;
     const btn = $("clipboardDetailCopyBtn");
     if (btn && selectedId === item.id) {
-      showCopyFeedback(btn, item.id, ok, "已复制");
+      showCopyFeedback(btn, item.id, ok, ui('share.copied'));
       if (ok) btn.dataset.lastCopyPerfMs = String(Math.max(1, Math.round(performance.now() - startedAt)));
     }
     if (ok) {
-      showToast("已复制到本机剪贴板", { tone: "success" });
+      showToast(ui('clipUI.copied'), { tone: "success" });
       void recordLocalCopy(item);
     } else {
-      showToast("浏览器拒绝写入剪贴板，请手动选中文本复制", { tone: "warning" });
+      showToast(ui('clipUI.deniedWrite'), { tone: "warning" });
     }
   }
 
@@ -1198,13 +1313,13 @@ export function createCloudClipboardController({
       if (copyOwner !== ownerId) return;
       await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
       if (copyOwner !== ownerId) return;
-      showCopyFeedback(btn, item.id, true, "图片已复制");
-      showToast("图片已复制到本机剪贴板", { tone: "success" });
+      showCopyFeedback(btn, item.id, true, ui('clipUI.copiedImage'));
+      showToast(ui('clipUI.copiedLocalImage'), { tone: "success" });
       void recordLocalCopy(item);
     } catch (_) {
       if (copyOwner !== ownerId) return;
       showCopyFeedback(btn, item.id, false);
-      showToast("当前浏览器不支持复制图片，请点击「下载图片」保存", { tone: "warning" });
+      showToast(ui('clipUI.saveImage'), { tone: "warning" });
     }
   }
 
@@ -1222,7 +1337,7 @@ export function createCloudClipboardController({
       a.remove();
       api(`/api/clipboard/items/${encodeURIComponent(item.id)}/receipt`, { event: "copied" }).catch(() => {});
     } catch (err) {
-      showToast(err?.message || "下载图片失败", { tone: "error" });
+      showToast(err?.message || ui('clipUI.downloadError'), { tone: "error" });
     }
   }
 
@@ -1242,11 +1357,11 @@ export function createCloudClipboardController({
         items = items.map((i) => (i.id === item.id ? res.item : i));
         saveLocalCache();
         renderList();
-        showToast(res.item.is_favorite ? "已收藏并延长保留期限" : "已取消收藏", { tone: "success" });
+        showToast(res.item.is_favorite ? ui('clipUI.extended') : ui('clipUI.removed'), { tone: "success" });
         broadcastChange();
       }
     } catch (err) {
-      showToast(err?.message || "收藏操作失败", { tone: "error" });
+      showToast(err?.message || ui('clipUI.favoriteError'), { tone: "error" });
     }
   }
 
@@ -1258,15 +1373,15 @@ export function createCloudClipboardController({
       items = items.filter((i) => i.id !== item.id);
       selectedId = "";
       renderList();
-      showToast("已移出离线待发送队列", { tone: "info" });
+      showToast(ui('clipUI.unqueued'), { tone: "info" });
       return;
     }
     const isRecall = mode === "recall";
     const confirmed = await confirmAction?.(
-      isRecall ? "撤回云剪贴板记录" : "删除云剪贴板记录",
+      isRecall ? ui('clipUI.recall') : ui('clipUI.delete'),
       isRecall
-        ? "撤回后，其他设备将无法再从 Aeris 获取此记录及图片附件；但若其他设备已手动复制或下载到本机，无法远程删除其本机副本。"
-        : "确认删除该记录？删除后将写入防复活墓碑并清理关联图片存储。",
+        ? ui('clipUI.recallWarning')
+        : ui('clipUI.deleteWarning'),
     );
     if (!confirmed) return;
     try {
@@ -1279,17 +1394,17 @@ export function createCloudClipboardController({
       openMobileDetail(false);
       saveLocalCache();
       renderList();
-      showToast(isRecall ? "已撤回记录并清理云端内容" : "已删除记录", { tone: "success" });
+      showToast(isRecall ? ui('clipUI.recalled') : ui('clipUI.deleted'), { tone: "success" });
       broadcastChange();
     } catch (err) {
-      showToast(err?.message || "操作失败", { tone: "error" });
+      showToast(err?.message || ui('clipUI.failed'), { tone: "error" });
     }
   }
 
   async function clearHistoryPrompt() {
     const confirmed = await confirmAction?.(
-      "清空普通剪贴板历史",
-      "将删除所有未收藏的云剪贴板记录并清理关联图片，收藏置顶记录将保留。此操作不可撤销。",
+      ui('clipUI.clear'),
+      ui('clipUI.clearHint'),
     );
     if (!confirmed) return;
     try {
@@ -1300,11 +1415,11 @@ export function createCloudClipboardController({
       selectedId = items[0]?.id || "";
       saveLocalCache();
       renderList();
-      showToast(`已清空 ${Number(res?.cleared_count || 0)} 条普通剪贴板记录`, { tone: "success" });
+      showToast(ui('clipUI.cleared',{count:Number(res?.cleared_count || 0)}), { tone: "success" });
       broadcastChange();
       await refreshFromServer({ silent: true });
     } catch (err) {
-      showToast(err?.message || "清空历史失败", { tone: "error" });
+      showToast(err?.message || ui('clipUI.clearFailed'), { tone: "error" });
     }
   }
 
@@ -1312,7 +1427,7 @@ export function createCloudClipboardController({
     const listEl = $("clipboardDevicesList");
     if (!listEl) return;
     if (!devices.length) {
-      listEl.innerHTML = '<p class="meta-line">暂无已登录设备信息。</p>';
+      listEl.innerHTML = `<p class="meta-line">${escapeHtml(ui('clipUI.noDevices'))}</p>`;
       return;
     }
     listEl.innerHTML = devices.map((dev) => `
@@ -1320,19 +1435,19 @@ export function createCloudClipboardController({
         <div class="clip-device-info">
           <div class="clip-device-title-row">
             <strong>${escapeHtml(dev.device_label || dev.device_key)}</strong>
-            ${dev.current ? '<span class="offline-state-pill" data-tone="info">当前设备</span>' : ""}
-            <span class="offline-state-pill" data-tone="${dev.sync_enabled ? "success" : "warning"}">${dev.sync_enabled ? "同步已开启" : "已暂停"}</span>
+            ${dev.current ? `<span class="offline-state-pill" data-tone="info">${escapeHtml(ui('clipUI.current'))}</span>` : ""}
+            <span class="offline-state-pill" data-tone="${dev.sync_enabled ? "success" : "warning"}">${dev.sync_enabled ? ui('clipUI.enabled') : ui('clipUI.paused')}</span>
           </div>
-          <p class="meta-line">平台：${escapeHtml(dev.platform || "web")} · 最近活跃：${escapeHtml(dev.last_seen_at ? formatLocalDateTime(dev.last_seen_at) : "当前会话")}</p>
+          <p class="meta-line">平台：${escapeHtml(dev.platform || "web")} · 最近活跃：${escapeHtml(dev.last_seen_at ? formatLocalDateTime(dev.last_seen_at) : ui('clipUI.session'))}</p>
         </div>
         <div class="clip-device-controls">
           <label class="clip-device-switch">
             <input type="checkbox" class="clip-dev-sync-toggle" data-device-key="${escapeHtml(dev.device_key)}" ${dev.sync_enabled ? "checked" : ""} />
-            <span>允许同步</span>
+            <span>${escapeHtml(ui('clipUI.allow'))}</span>
           </label>
           <label class="clip-device-switch">
             <input type="checkbox" class="clip-dev-autowrite-toggle" data-device-key="${escapeHtml(dev.device_key)}" ${dev.auto_write_clipboard ? "checked" : ""} />
-            <span>允许快速写入</span>
+            <span>${escapeHtml(ui('clipUI.quick'))}</span>
           </label>
         </div>
       </div>
@@ -1346,11 +1461,11 @@ export function createCloudClipboardController({
           const res = await api("/api/clipboard/devices/preferences", { device_key: key, sync_enabled: checked });
           devices = devices.map((d) => (d.device_key === key ? { ...d, ...res.device } : d));
           renderDevicesModal();
-          showToast(checked ? "已开启该设备的剪贴板同步" : "已暂停该设备的剪贴板同步", { tone: "info" });
+          showToast(checked ? ui('clipUI.enabledDevice') : ui('clipUI.pausedDevice'), { tone: "info" });
           await refreshFromServer({ incremental: false, silent: true });
         } catch (err) {
           input.checked = !checked;
-          showToast(err?.message || "更新设备权限失败", { tone: "error" });
+          showToast(err?.message || ui('clipUI.updateError'), { tone: "error" });
         }
       });
     });
@@ -1365,7 +1480,7 @@ export function createCloudClipboardController({
           renderDevicesModal();
         } catch (err) {
           input.checked = !checked;
-          showToast(err?.message || "更新设备写入设置失败", { tone: "error" });
+          showToast(err?.message || ui('clipUI.writeError'), { tone: "error" });
         }
       });
     });
@@ -1454,6 +1569,12 @@ export function createCloudClipboardController({
       }
     });
 
+    document.addEventListener('aeris-language-change', () => {
+      if (!ownerId || $('clipboardPage').classList.contains('hidden')) return;
+      if (showingDeviceCount) setStatus(syncedStatus(), 'success', true);
+      updateComposerMetrics();
+      renderFilterCounts();
+    });
     document.querySelectorAll("#clipboardTypeFilters [data-clip-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const next = btn.dataset.clipFilter || "all";
@@ -1522,7 +1643,7 @@ export function createCloudClipboardController({
       if (active && ownerId) void refreshFromServer({ incremental: true, silent: true });
     });
     window.addEventListener("offline", () => {
-      if (active) setStatus("离线模式 · 仅展示本机缓存", "warning");
+      if (active) setStatus(ui('clipUI.cached'), "warning");
     });
   }
 
@@ -1629,7 +1750,7 @@ export function createCloudClipboardController({
       if (selectedId === outboxItem.op_id) selectedId = serverItem.id;
       saveLocalCache();
       renderList();
-      if (active && navigator.onLine !== false) setStatus(capabilitiesLoaded ? syncedStatus() : "已同步", "success");
+      if (active && navigator.onLine !== false) setStatus(capabilitiesLoaded ? syncedStatus() : ui('nav.synced'), "success");
       broadcastChange();
     } else if (outboxItem.kind === "clipboard_receipt" && result?.receipt && outboxItem.payload?.item_id) {
       mergeConfirmedCopyReceipt(outboxItem.payload.item_id, result.receipt);

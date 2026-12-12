@@ -79,8 +79,8 @@ export function projectDashboardCards({ data, status, masked, queued, localChang
     modes[key] = { ...model, hideDetail:valid && key === "balance" && !readable, label:"本月" + label };
   }
   const recent = valid ? f.recent?.[0] : null;
-  const review = valid ? [f.count + " 笔", f.review_count ? f.review_count + " 笔币种待核实，未计入" : "",
-      f.pending_count == null ? "待核实数量未知" : "待核实 " + f.pending_count + " 项"].filter(Boolean).join(" · ") : "";
+  const review = valid ? [t('finance.entries',{count:f.count}), f.review_count ? t('view.excluded',{count:f.review_count}) : "",
+      f.pending_count == null ? t('view.unknown') : t('view.review',{count:f.pending_count})].filter(Boolean).join(" · ") : "";
   const transaction = recent && !masked && Number.isSafeInteger(recent.amount_minor)
     ? "最近" + ({income:"收入",expense:"支出",refund:"退款"}[recent.direction] || "交易") + " " +
       amount(recent,"amount") + " · " + time(recent.occurred_at_ms) : "";
@@ -88,9 +88,9 @@ export function projectDashboardCards({ data, status, masked, queued, localChang
   const m = data?.messages;
   const messages = m?.status === "ok" ? {
     state:m.unread_count ? "ready" : "empty", status:t('home.countOnly'),
-    value:m.unread_count ? m.unread_count + " 条未读" : t('home.noUnread'),
-    detail:[m.important_count && ("重要 " + m.important_count),m.security_count && ("安全 " + m.security_count),
-      m.sync_count && ("同步 " + m.sync_count)].filter(Boolean).join(" · "),
+    value:m.unread_count ? t('view.unread',{count:m.unread_count}) : t('home.noUnread'),
+    detail:[m.important_count && t('view.important',{count:m.important_count}),m.security_count && t('view.security',{count:m.security_count}),
+      m.sync_count && t('view.sync',{count:m.sync_count})].filter(Boolean).join(" · "),
   } : missing("messages");
   const c = data?.clipboard;
   const clips = c?.status === "ok" ? c.recent.filter(entry => Date.parse(entry.expires_at) > now) : [];

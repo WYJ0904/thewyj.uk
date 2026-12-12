@@ -133,6 +133,9 @@ async function main() {
       send("Log.enable"),
       send("Network.enable"),
     ]);
+    // Registration success and the original labels below are Chinese UI contracts.
+    const {userAgent} = await client.send("Browser.getVersion");
+    await send("Network.setUserAgentOverride", {userAgent,acceptLanguage:"zh-CN"});
     await send("Page.addScriptToEvaluateOnNewDocument", {
       source: "Object.defineProperty(globalThis, '__WYJ_TEST_MODE__', { configurable: true, value: true });",
     });
@@ -227,6 +230,7 @@ async function main() {
     await check("register and canonical D1 login", async () => {
       await navigate(`/register?task15=${RUN_ID}`);
       await waitFor("location.pathname === '/register' && !document.querySelector('#registerForm')?.classList.contains('hidden')", 12_000, "register form");
+      assert.equal(await evaluate('document.documentElement.lang'), 'zh-CN');
       await setFields({
         "#registerUsernameInput": USERNAME,
         "#registerSecretInput": USER_SECRET,

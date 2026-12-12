@@ -330,8 +330,7 @@ export function createDashboardView(context) {
    if (data && !needed.length) {
      status = "unavailable";
      refreshButton.setAttribute("aria-busy","false");
-     setText($("workspaceRefreshStatus"), modules.length ? "更新于 " +
-       new Date(data.as_of).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}) : "");
+     setText($("workspaceRefreshStatus"), modules.length ? t('view.updated',{time:new Date(data.as_of).toLocaleTimeString(displayLanguage(),{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}) : "");
      return;
    }
    params.set("modules", needed.join(","));
@@ -366,7 +365,7 @@ export function createDashboardView(context) {
      scheduleExpiry();
      const partial = modules.some(name => data[name]?.status === "unavailable");
      setText($("workspaceRefreshStatus"), partial ? t('home.partial') :
-       "更新于 " + new Date(result.as_of).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}));
+       t('view.updated',{time:new Date(result.as_of).toLocaleTimeString(displayLanguage(),{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}));
    }).catch(error => {
      if (!current()) return;
      status = navigator.onLine === false ? "offline" : error.status === 403 ? "restricted" : "unavailable";

@@ -2102,7 +2102,7 @@ function updateAdminLastUpdated(timestamp = new Date()) {
   const el = $("adminLastUpdated");
   if (!el) return;
   adminLastUpdatedAt = formatLocalDateTime(timestamp, "");
-  el.textContent = adminLastUpdatedAt ? `最近同步：${adminLastUpdatedAt}` : "尚未同步服务端数据";
+  el.textContent = adminLastUpdatedAt ? t('ledger.lastSync',{time:adminLastUpdatedAt}) : t('admin.noSync');
 }
 
 function renderAccountUi() {
@@ -2694,7 +2694,7 @@ function renderDashboard() {
   scheduleOfflineRecoveryRender();
 }
 
-const PLAN_STATES = { planned:"计划中", active:"开发中", testing:"待验证", live:"已上线", paused:"暂缓" };
+const PLAN_STATES = { get planned(){return t('view.planned')}, get active(){return t('view.building')}, get testing(){return t('view.testing')}, get live(){return t('view.live')}, get paused(){return t('view.paused')} };
 const PLAN_FIELDS = ["title","description","module","state","eta","release_key"];
 function productOptions(labels, selected) {
   return Object.entries(labels).map(([value,label]) => `<option value="${escapeHtml(value)}" ${selected === value ? "selected" : ""}>${escapeHtml(label)}</option>`).join("");
@@ -2702,7 +2702,7 @@ function productOptions(labels, selected) {
 function planMarkup(item) {
   return `<article class="plan-row"><small>${escapeHtml(item.module)} · ${escapeHtml(PLAN_STATES[item.state])}</small>
     <h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.description)}</p>
-    <small>${escapeHtml([item.eta && "预计 "+item.eta, item.release_key, item.updated_at && "更新于 "+formatLocalDateTime(item.updated_at)].filter(Boolean).join(" · "))}</small></article>`;
+    <small>${escapeHtml([item.eta && t('view.eta',{time:item.eta}), item.release_key, item.updated_at && t('view.updated',{time:formatLocalDateTime(item.updated_at)})].filter(Boolean).join(" · "))}</small></article>`;
 }
 
 let publicReleasePlans = [];
@@ -2725,18 +2725,18 @@ async function showProductUpdates() {
   const plans = view === "roadmap", android = view === "android";
   root.classList.toggle("hidden", !plans && !android);
   $("changelogList").classList.toggle("hidden", plans || android);
-  $("changelogTitle").textContent = plans ? "公开路线图" : android ? "Android 更新" : "近期改进";
+  $("changelogTitle").textContent = plans ? t('news.roadmap') : android ? t('view.android') : t('home.recent');
   $("changelogTitle").nextElementSibling.classList.toggle("hidden", plans || android);
-  root.textContent = "正在加载…";
+  root.textContent = t('view.loading');
   try {
     if (android) {
       const { app } = await requestJsonGet("/api/app/config");
       root.innerHTML = window.WYJ_ANDROID_RELEASES.map(entry => {
         const current = app.latest_version_name === entry.versionName && app.latest_version_code === entry.versionCode
           && app.apk_sha256 === entry.apkSha256;
-        return `<article class="plan-row"><small>Android · ${current ? "当前 Stable" : "历史 Stable"} · ${escapeHtml(entry.releaseDate)}</small>
+        return `<article class="plan-row"><small>Android · ${current ? t('view.stable') : t('view.older')} · ${escapeHtml(entry.releaseDate)}</small>
           <h2>${escapeHtml(entry.versionName)} (${entry.versionCode})</h2>
-          <p>${escapeHtml(entry.releaseNotes)}</p>${current ? '<a href="/download">查看下载</a>' : ""}</article>`;
+          <p>${escapeHtml(entry.releaseNotes)}</p>${current ? `<a href="/download">${escapeHtml(t('view.go'))}</a>` : ""}</article>`;
       }).join("");
       return;
     }
@@ -2753,16 +2753,16 @@ async function showProductUpdates() {
     }
     const modules = [...new Set(items.map(item => item.module))];
     root.innerHTML = `<div class="product-controls">
-      <select aria-label="路线图状态">${productOptions({"":"全部状态",...PLAN_STATES})}</select>
-      <select aria-label="产品模块">${productOptions({"":"全部模块",...Object.fromEntries(modules.map(m=>[m,m]))})}</select>
-      <select aria-label="排序"><option>最近更新</option><option>按状态</option></select>
-      </div><div class="plan-list"></div><p class="meta-line">预计阶段可能调整。当前服务可用性请查看服务状态。</p>`;
+      <select aria-label="${escapeHtml(t('view.stage'))}">${productOptions({"":t('ledger.allStates'),...PLAN_STATES})}</select>
+      <select aria-label="${escapeHtml(t('view.module'))}">${productOptions({"":t('view.all'),...Object.fromEntries(modules.map(m=>[m,m]))})}</select>
+      <select aria-label="${escapeHtml(t('view.sort'))}"><option>${escapeHtml(t('view.latest'))}</option><option>${escapeHtml(t('view.byStatus'))}</option></select>
+      </div><div class="plan-list"></div><p class="meta-line">${escapeHtml(t('view.note'))}</p>`;
     const [stage,module,order] = root.querySelectorAll("select");
     const render = () => {
       const list = items.filter(item => (!stage.value || item.state === stage.value) && (!module.value || item.module === module.value));
       const states = Object.keys(PLAN_STATES);
       if (order.selectedIndex) list.sort((a,b)=>states.indexOf(a.state)-states.indexOf(b.state));
-      root.querySelector(".plan-list").innerHTML = list.map(planMarkup).join("") || "暂无匹配条目。";
+      root.querySelector(".plan-list").innerHTML = list.map(planMarkup).join("") || t('view.empty');
     };
     root.onchange = render;
     render();
@@ -5117,7 +5117,7 @@ function renderAdminUsers(data = null, { append = false } = {}) {
   if (count) {
     const baseText = adminUserPage.query
       ? `找到 ${adminUserPage.total} 个用户，已加载 ${adminUsers.length} 个`
-      : `共 ${adminUserPage.total} 个用户，已加载 ${adminUsers.length} 个`;
+      : t('view.loaded',{total:adminUserPage.total,loaded:adminUsers.length});
     count.textContent = localFilter === "all" ? baseText : `${baseText}（当前页筛选 ${visibleUsers.length} 个）`;
   }
   if (!adminUserPage.query) setAdminKpi("adminKpiUsers", adminUserPage.total);
@@ -6306,7 +6306,7 @@ async function showAdminPanel(pushHistory = true, generation = routeGeneration) 
   renderAccountUi();
   const reapplyPopScroll = applyWorkspaceRouteScroll(pushHistory);
   if ($("adminRoleContext")) {
-    $("adminRoleContext").textContent = `当前身份：${isSuperAdmin() ? "站点所有者" : "委派管理员"}`;
+    $("adminRoleContext").textContent = t('view.who',{role:t(isSuperAdmin()?'plans.siteOwner':'global.adminDelegate')});
   }
   await loadAdminData({ priorityOnly: true });
   if (!isRouteGenerationCurrent(generation)) return;
@@ -6807,7 +6807,7 @@ function restoreProjectRuntime() {
     }
     if ($("progressLabel")) $("progressLabel").textContent = "0/0";
     if ($("scoreLabel")) $("scoreLabel").textContent = "得分 0";
-    if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = currentProject === "japanese" ? "日语" : "英语";
+    if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = currentProject === "japanese" ? t('nav.japanese') : t('nav.english');
     if ($("answerInput")) $("answerInput").value = "";
     if ($("resultPanel")) $("resultPanel").classList.add("hidden");
     setView("setupView");
@@ -6843,7 +6843,7 @@ function restoreProjectRuntime() {
     }
     if ($("progressLabel")) $("progressLabel").textContent = "0/0";
     if ($("scoreLabel")) $("scoreLabel").textContent = "得分 0";
-    if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = currentProject === "japanese" ? "日语" : "英语";
+    if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = currentProject === "japanese" ? t('nav.japanese') : t('nav.english');
     if ($("answerInput")) $("answerInput").value = "";
     if ($("resultPanel")) $("resultPanel").classList.add("hidden");
   }
@@ -7702,7 +7702,7 @@ function enterProject(value, pushHistory = true) {
     }
     if ($("progressLabel")) $("progressLabel").textContent = "0/0";
     if ($("scoreLabel")) $("scoreLabel").textContent = "得分 0";
-    if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = language === "japanese" ? "日语" : "英语";
+    if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = language === "japanese" ? t('nav.japanese') : t('nav.english');
     if ($("answerInput")) $("answerInput").value = "";
     if ($("resultPanel")) $("resultPanel").classList.add("hidden");
   }
@@ -8336,7 +8336,10 @@ function updateAiSuggestionControls() {
   VOCABULARY_LEVEL_OPTIONS[language].forEach(([value, label]) => {
     const option = document.createElement("option");
     option.value = value;
-    option.textContent = label;
+    const [stage,n] = value.split('_');
+    const group = {primary:'view.primary',middle:'view.middle',high:'view.high'}[stage];
+    option.textContent = document.documentElement.lang === 'zh-CN' ? label :
+      group ? t(group,{n}) : value === 'cet_4' ? t('view.grade4') : value === 'cet_6' ? t('view.grade6') : label;
     levelSelect.append(option);
   });
   const savedLevel = String(saved?.level || "");
@@ -8346,7 +8349,7 @@ function updateAiSuggestionControls() {
     levelSelect.value = savedLevel;
   }
   levelSelect.dataset.language = language;
-  $("aiSuggestLanguage").textContent = quizLanguageLabel(language);
+  $("aiSuggestLanguage").textContent = t(language === "japanese" ? "nav.japanese" : "nav.english");
   const accountLimit = accountWordLimit(language);
   const maxCount = Number.isFinite(accountLimit) ? accountLimit : 200;
   countInput.max = String(maxCount);
@@ -9225,7 +9228,7 @@ function updateStats() {
   const quizTab = document.querySelector('[data-view="quizView"]');
   if (quizTab) {
     quizTab.disabled = !state.roundActive;
-    quizTab.title = state.roundActive ? "继续当前测试" : "尚未开始测试";
+    quizTab.title = state.roundActive ? t('view.resume') : t('study.notStarted');
   }
   updateSetupActionState();
   const promptKey = `${state.quizLanguage}:${eligibleWords.length}`;
@@ -11695,6 +11698,7 @@ function auditRuntimeCapabilities() {
 }
 
 const languagePreference = installLanguage({
+  canSync: () => task27Ui.isSupported(),
   hosts: [$('navLanguage'), $('sidebarLanguage'), $('accountLanguage')], api: accountApi, apiGet: accountApiGet,
 });
 document.addEventListener('aeris-language-change', () => {

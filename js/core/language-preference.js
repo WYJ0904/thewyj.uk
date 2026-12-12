@@ -4,7 +4,7 @@ import { matchLanguage, supportedLanguage } from './locale.js?release=20261212-a
 const path = '/api/account/display-language';
 export const languageKey = owner => 'aerisDisplayLanguage:v1:' + (owner ? 'account:' + encodeURIComponent(owner) : 'guest');
 
-export function createLanguagePreference({ storage = getSafeStorage(), languages, api, apiGet, render }) {
+export function createLanguagePreference({ storage = getSafeStorage(), languages, api, apiGet, canSync, render }) {
   const guestKey = languageKey('');
   const previous = storage.getItem(guestKey);
   const returning = ['vocabAppVersion', 'wyj_theme_preference_v1', 'wyjAccountCache', 'wyjAccountSession']
@@ -25,6 +25,16 @@ export function createLanguagePreference({ storage = getSafeStorage(), languages
     record.busy = true;
     let refreshConflict = false;
     try {
+      // The legacy local server has no Task27 account preference routes.
+      if (canSync) {
+        const supported = await canSync();
+        if (record !== current) return;
+        if (!supported) {
+          if (record.pending) save(record, 'local');
+          else render(record.locale, 'local');
+          return;
+        }
+      }
       if (!record.pending || record.revision === null || record.conflict) {
         const remote = await apiGet(path, { controller: record.controller });
         if (record !== current || remote.owner_id !== record.owner) return;

@@ -38,7 +38,7 @@ export function bindMessages(root) {
   return apply;
 }
 
-export function installLanguage({ hosts, api, apiGet }) {
+export function installLanguage({ hosts, api, apiGet, canSync }) {
   const updateLabels = bindMessages(document);
   const controls = [];
   for (const host of hosts.filter(Boolean)) {
@@ -59,7 +59,7 @@ export function installLanguage({ hosts, api, apiGet }) {
   const retry = document.getElementById('languageRetry');
   let reportedLanguage;
   const preference = createLanguagePreference({
-    languages: navigator.languages || [navigator.language], api, apiGet,
+    languages: navigator.languages || [navigator.language], api, apiGet, canSync,
     render(locale, state) {
       if (displayLanguage() !== locale) {
         document.documentElement.lang = locale;

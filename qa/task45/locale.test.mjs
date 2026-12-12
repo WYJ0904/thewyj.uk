@@ -184,7 +184,7 @@ test('every resource has a caller or belongs to a checked dynamic family',()=>{
   const source=files.map(f=>readFileSync(f,'utf8')).join('\n');
   const dynamic=new Set();
   for(const [group,names] of Object.entries({
-    language:['saving','saved','pending','temporary','unavailable','conflict'],
+    language:['local','saving','saved','pending','temporary','unavailable','conflict'],
     theme:['system','light','dark'], home:['morning','noon','afternoon','evening'],
     auth:['length','upper','lower','digit','symbol','maximum','control','common'],
   }))for(const name of names)dynamic.add(group+'.'+name);
@@ -219,6 +219,35 @@ test('moderation keys have three text-only translations and matching tokens',asy
       assert.ok(value.trim(),key);
       assert.doesNotMatch(value,/[<>]/,key);
       assert.deepEqual(value.match(/\{\w+\}/g),values[0].match(/\{\w+\}/g),key);
+    }
+  }
+});
+
+test('the legacy capability path keeps local language and never calls a missing route',async()=>{
+  let calls=0;
+  const d=device({canSync:async()=>false,apiGet:()=>calls++,api:()=>calls++});
+  await d.client.account('a');
+  await d.client.choose('ja');
+  await d.client.account('b');
+  assert.equal(d.renders.at(-1)[0],'zh-CN');
+  await d.client.account('a');
+  assert.deepEqual(d.renders.at(-1),['ja','local']);
+  assert.equal(calls,0);
+});
+
+test('clipboard and transfer translations cover exact variables without markup',async()=>{
+  const {clipUICopy} = await import('../../js/clipboard/app.js');
+  const {transferUICopy} = await import('../../js/transfer/app.js');
+  for(const [name,catalog,source] of [['clipUI',clipUICopy,'js/clipboard/app.js'],['transferUI',transferUICopy,'js/transfer/app.js']]){
+    const code=readFileSync(source,'utf8');
+    for(const [id,entry] of Object.entries(catalog)){
+      assert.equal(entry.length,3,id);
+      assert.ok(code.includes(name+'.'+id),id);
+      for(const value of entry){
+        assert.ok(value.trim(),id);
+        assert.doesNotMatch(value,/</);
+        assert.deepEqual((value.match(/\{\w+\}/g)||[]).sort(),(entry[0].match(/\{\w+\}/g)||[]).sort(),id);
+      }
     }
   }
 });

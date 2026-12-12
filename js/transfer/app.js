@@ -1,3 +1,154 @@
+import { translate, formatDateTime } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { t as commonText } from '../core/i18n.js?release=20261212-aeris-task45-local';
+export const transferUICopy = {
+  'paused': ["已暂停","Paused","一時停止中"],
+  'waiting': ["等待上传","Waiting to upload","アップロード待ち"],
+  'uploading': ["上传中","Uploading","アップロード中"],
+  'confirming': ["服务端确认中","Awaiting server confirmation","サーバー確認中"],
+  'uploaded': ["上传完成","Uploaded","アップロード完了"],
+  'failed': ["上传失败","Upload failed","アップロード失敗"],
+  'cancelled': ["已取消","Cancelled","キャンセル済み"],
+  'stopped': ["上传已暂停或取消。","Upload paused or cancelled.","アップロードを一時停止またはキャンセルしました。"],
+  'loading': ["正在获取可用传输限额与存储配额…","Checking transfer limits and storage…","転送上限と空き容量を確認中…"],
+  'guest': ["当前为游客模式：单次分享有效期上限 1 天；登录后可选 3 天 / 7 天并保存私有附件。","Guest shares last up to one day. Sign in for 3 or 7 days and private attachments.","ゲストの共有期限は最長1日です。ログインすると3日間または7日間を選択でき、非公開の添付ファイルも保存できます。"],
+  'verify': ["正在校验完整性并生成分享…","Verifying integrity and creating share…","整合性を確認して共有を作成中…"],
+  'ready': ["分片与完整性已确认，可创建分享","Parts verified. You can create a share.","分割データの整合性を確認しました。共有を作成できます"],
+  'confirm': ["分片已发完，正在等待服务端确认…","All parts sent. Waiting for the server…","すべての分割データを送信しました。サーバーの確認待ちです…"],
+  'prepare': ["正在分配文件并校验分片…","Preparing files and checking parts…","ファイルの割り当てと分割データの検証中…"],
+  'session': ["正在创建安全上传会话…","Starting secure upload…","安全なアップロードセッションを作成中…"],
+  'someFailed': ["部分文件上传失败，可点击重试继续","Some uploads failed. Select Retry to continue.","一部のアップロードに失敗しました。再試行で続行できます"],
+  'restored': ["已恢复上传进度，请重新选择原文件继续","Progress restored. Select the original file again to resume.","進捗を復元しました。元のファイルを選び直して再開してください"],
+  'pausedHint': ["上传已暂停，进度与已确认分片已保留","Upload paused. Progress and confirmed parts are saved.","一時停止中です。進捗と確認済みの分割データは保持されます"],
+  'locked': ["会话已创建 · 本批参数已锁定","Session started · Settings locked for this batch","セッション開始済み・この一括処理の設定は固定されています"],
+  'single': ["阅后即焚（限 1 次）","One download only","1回限り"],
+  'needsPassword': ["需密码","Password required","パスワードが必要"],
+  'private': ["私有附件","Private attachment","非公開の添付ファイル"],
+  'save': ["保存私有附件","Save private attachment","非公開で保存"],
+  'noFiles': ["还没有选择文件。拖入文件、选择文件夹或按 Ctrl+V 粘贴文件。","No files yet. Drop files, choose a folder or paste with Ctrl+V.","ファイルをドロップするか、フォルダを選択するか、Ctrl+V で貼り付けてください。"],
+  'starting': ["· 正在创建安全上传任务","· Starting secure upload","・安全なアップロードを開始中"],
+  'resume': ["开始/继续","Start / resume","開始・再開"],
+  'pause': ["暂停","Pause","一時停止"],
+  'preparing': ["准备中…","Preparing…","準備中…"],
+  'sameFile': ["· 已恢复，请重新选择同一文件继续","· Select the same file to resume","・同じファイルを再選択して再開"],
+  'emptyFile': ["文件大小为 0 B，不支持空文件","Empty files (0 B) can’t be uploaded.","空のファイル（0 B）はアップロードできません"],
+  'reservation': ["旧上传任务尚未释放，请联网后重试。","Previous upload is still reserved. Reconnect and retry.","以前のアップロード予約が残っています。接続後に再試行してください。"],
+  'noQueue': ["当前上传队列为空。","The upload queue is empty.","アップロードキューは空です。"],
+  'changed': ["上传列表在创建任务时变化，已释放旧任务；请继续上传。","The file list changed during setup. The previous session was released. Continue uploading.","準備中にファイル一覧が変更されたため、以前のセッションを解放しました。アップロードを続けてください。"],
+  'recreated': ["已按当前文件列表重新创建上传任务，正在重新上传。","Restarting the upload with the current file list.","現在のファイル一覧でアップロードを開始し直しています。"],
+  'released': ["旧上传任务已释放；可继续上传保留的文件。","Previous session released. Continue uploading the remaining files.","以前のセッションを解放しました。残りのファイルを続けてアップロードできます。"],
+  'expiredSession': ["旧上传任务已失效，正在创建新任务继续上传。","Previous session expired. Creating a new one to resume.","以前のセッションが失効しました。新しいセッションで再開します。"],
+  'prepareError': ["上传任务准备失败，请重试。","Couldn’t prepare upload. Try again.","アップロードの準備に失敗しました。再試行してください。"],
+  'rebuilt': ["上传任务状态已失效，已安全重建；请继续上传。","The session expired and was safely rebuilt. Resume uploading.","セッションが無効になったため安全に再作成しました。アップロードを続けてください。"],
+  'readyShare': ["全部文件已上传，可以创建分享链接。","All files uploaded. Create your share link.","すべてアップロードしました。共有リンクを作成できます。"],
+  'sessionFailed': ["上传会话创建失败，请重试。","Couldn’t start an upload session. Try again.","アップロードセッションを作成できません。再試行してください。"],
+  'unfinished': ["还有文件没有上传完成。","Some files are still uploading.","アップロードが完了していないファイルがあります。"],
+  'changedAgain': ["文件列表已变化，正在重新上传后再创建分享…","File list changed. Uploading again before sharing…","ファイル一覧が変更されました。再アップロード後に共有します…"],
+  'restartFailed': ["重新上传任务创建失败，请重试。","Couldn’t restart upload. Try again.","再アップロードを開始できませんでした。再試行してください。"],
+  'waitShare': ["已按当前文件列表重新上传，请稍候再创建分享。","Uploading the current file list again. Wait before creating a share.","現在の一覧で再アップロードしています。共有作成までお待ちください。"],
+  'creating': ["正在创建分享…","Creating share…","共有を作成中…"],
+  'privateSaved': ["私有附件已保存，仅当前账户可获取下载授权。","Private attachment saved. Only this account can authorize downloads.","非公開の添付ファイルを保存しました。ダウンロードできるのはこのアカウントのみです。"],
+  'created': ["分享已创建。","Share created.","共有を作成しました。"],
+  'createError': ["创建分享失败。","Couldn’t create share.","共有を作成できませんでした。"],
+  'network': ["无法连接服务，请检查网络后重试。","Can’t connect. Check your network and try again.","接続できません。ネットワークを確認して再試行してください。"],
+  'passwordRequired': ["需要访问密码才能查看文件。","Enter the password to view the files.","ファイルを見るにはパスワードが必要です。"],
+  'access': ["授权已失效或当前账户无权访问，请重新验证。","Authorization expired or this account doesn’t have access. Verify again.","許可が失効したか、アカウントに権限がありません。再度認証してください。"],
+  'receiveError': ["无法接收文件","Can’t receive files","ファイルを受信できません"],
+  'revokedBySender': ["分享已被创建者撤销","Sender revoked this share","送信者が共有を取り消しました"],
+  'cannotRead': ["该分享已失效，无法继续查看或下载文件。","These files can no longer be viewed or downloaded.","ファイルの閲覧とダウンロードはできなくなりました。"],
+  'limitReached': ["已达最大下载次数","Download limit reached","ダウンロード上限に達しました"],
+  'exhausted': ["该分享的可用下载配额已用尽，或已触发阅后即焚销毁。","No downloads remain or the one-time share has been destroyed.","ダウンロード可能な回数を使い切ったか、1回限りの共有が削除されました。"],
+  'expiredShare': ["分享已过期","Share expired","共有の期限切れ"],
+  'expiredHint': ["该分享超过了设定的有效期，服务端已关闭授权。","This share expired. The server has ended access.","期限を過ぎたため、サーバーがアクセスを終了しました。"],
+  'unavailable': ["分享已失效或无权访问","Share unavailable or access denied","共有が無効か、権限がありません"],
+  'unavailableHint': ["链接可能已过期、撤销或删除。请联系分享者，私有附件需使用原账户访问。","The link may have expired or been revoked or deleted. Contact the sender. Private attachments require the original account.","期限切れ、取り消し、削除の可能性があります。共有者にご連絡ください。非公開の添付ファイルには元のアカウントが必要です。"],
+  'passwordNeeded': ["需要访问密码","Password required","パスワードが必要です"],
+  'verifyPassword': ["验证密码","Verify password","パスワードを確認"],
+  'verified': ["密码已验证","Password verified","パスワード確認済み"],
+  'authorized': ["访问已授权","Access granted","アクセス許可済み"],
+  'protected': ["密码保护","Password-protected","パスワード保護"],
+  'link': ["链接分享","Shared link","リンク共有"],
+  'attachment': ["私有附件已保存","Private attachment saved","非公開で保存しました"],
+  'received': ["收到文件分享","File share received","ファイル共有を受信しました"],
+  'revokeAttachment': ["撤销这个附件","Revoke attachment","添付ファイルを取り消す"],
+  'replace': ["附件内容不能就地更改；撤销后可以重新选择文件保存新附件。","Attachments can’t be modified in place. Revoke and reselect files to save a new attachment.","添付ファイルは直接変更できません。取り消してからファイルを選び直し、新たに保存してください。"],
+  'download': ["下载","Download","ダウンロード"],
+  'hash': ["完整文件 SHA-256 已校验","File SHA-256 verified","ファイル全体の SHA-256 確認済み"],
+  'parts': ["分片 SHA-256 已校验","Part SHA-256 verified","分割データの SHA-256 確認済み"],
+  'old': ["历史文件","Legacy file","旧形式のファイル"],
+  'preview': ["预览","Preview","プレビュー"],
+  'previewHint': ["预览会占用下载次数。授权有效期内，下载同一文件可复用授权。","Previewing uses one download. The same file can reuse the authorization while it’s valid.","プレビューでダウンロード1回分を消費します。有効期間内は同じファイルのダウンロードに許可を再利用できます。"],
+  'loadingPreview': ["正在获取预览…","Loading preview…","プレビューを取得中…"],
+  'requesting': ["正在请求下载…","Requesting download…","ダウンロードをリクエスト中…"],
+  'downloadCancelled': ["已取消下载。","Download cancelled.","ダウンロードをキャンセルしました。"],
+  'noPreview': ["文件预览不可用","Preview unavailable","プレビューを表示できません"],
+  'incomplete': ["文件不完整","Incomplete file","ファイルが不完全です"],
+  'closePreview': ["关闭预览","Close preview","プレビューを閉じる"],
+  'fallback': ["图片无法显示，请下载原文件。","Image unavailable. Download the original file.","画像を表示できません。元のファイルをダウンロードしてください。"],
+  'opened': ["预览已打开。","Preview open.","プレビューを開きました。"],
+  'android': ["正在交给 Android 下载，请等待完整性校验。","Sending to Android. Wait for integrity verification.","Android にダウンロードを引き継いでいます。整合性の確認をお待ちください。"],
+  'started': ["下载已开始，请查看浏览器下载列表。","Download started. Check your browser’s downloads.","ダウンロードを開始しました。ブラウザのダウンロード一覧をご確認ください。"],
+  'cancelledHint': ["下载已取消，需要时可再次点击下载。","Download cancelled. Select Download to try again.","ダウンロードをキャンセルしました。再度ダウンロードできます。"],
+  'wrong': ["访问密码不正确，请点击下载重新输入。","Wrong password. Select Download to try again.","パスワードが違います。ダウンロードを選んで再入力してください。"],
+  'ended': ["分享已失效或达到下载上限。","Share expired or download limit reached.","共有の有効期限が切れたか、ダウンロード回数の上限に達しました。"],
+  'downloadError': ["下载失败。","Download failed.","ダウンロードに失敗しました。"],
+  'none': ["还没有创建过文件分享或私有附件。","No file shares or private attachments yet.","ファイル共有や非公開の添付ファイルはまだありません。"],
+  'noMatch': ["当前筛选条件下没有匹配的分享记录。","No shares match your filters.","条件に一致する共有はありません。"],
+  'noName': ["文件名暂不可用","File name unavailable","ファイル名を取得できません"],
+  'view': ["查看","View","表示"],
+  'revocation': ["撤销后分享链接立即失效","Revoking immediately disables the link","取り消すとリンクは直ちに無効になります"],
+  'later': ["请稍后重试","Try again later","しばらくしてから再試行してください"],
+  'removed': ["已清理失效的旧上传任务，请重新选择原文件继续。","Old session removed. Select the original file again.","古いセッションを削除しました。元のファイルを選び直してください。"],
+  'selectAgain': ["旧上传任务已过期，请重新选择原文件继续。","Upload expired. Select the original file again.","アップロードの期限が切れました。元のファイルを選び直してください。"],
+  'viewList': ["该分享受访问密码保护，请输入访问密码以查看文件列表。","This share requires a password to view the file list.","ファイル一覧を見るには共有パスワードを入力してください。"],
+  'passwordError': ["需要输入正确的访问密码才能查看此分享。","Enter the correct password to open this share.","正しいパスワードを入力してください。"],
+  'cancelPassword': ["已取消输入分享密码。","Password entry cancelled.","パスワードの入力をキャンセルしました。"],
+  'wrongPassword': ["访问密码不正确，请重试。","Incorrect password. Try again.","パスワードが違います。再試行してください。"],
+  'notFound': ["分享不存在或已过期。","Share not found or expired.","共有が見つからないか、期限切れです。"],
+  'revoked': ["分享已撤销。","Share revoked.","共有を取り消しました。"],
+  'revokeError': ["撤销失败。","Couldn’t revoke share.","共有を取り消せませんでした。"],
+  'noPending': ["没有未完成的云端上传任务。","No unfinished cloud uploads.","未完了のクラウドアップロードはありません。"],
+  'current': ["当前活跃队列","Active queue","現在のキュー"],
+  'expired': ["已过期","Expired","期限切れ"],
+  'reserved': ["云端预留中","Reserved in cloud","クラウドで予約中"],
+  'release': ["释放预留","Release reservation","予約を解放"],
+  'freed': ["云端上传预留已释放；本机文件仍可重新选择继续。","Upload space released. Select your local files again to continue.","クラウドの予約容量を解放しました。端末のファイルを再選択すると続行できます。"],
+  'laterRelease': ["释放请求暂未成功，已保留并将在联网后重试。","Couldn’t release space yet. Request saved for retry when online.","容量を解放できませんでした。リクエストを保存し、再接続後に再試行します。"],
+  'cancelRelease': ["取消已保存，云端预留释放失败；联网后会重试，剩余文件暂不上传。","Cancellation saved. Couldn’t release cloud storage. We’ll retry when online. Remaining files won’t upload yet.","キャンセルを保存しました。予約容量の解放に失敗したため、オンラインで再試行します。残りのアップロードは保留します。"],
+  'copiedShare': ["分享链接已复制。","Share link copied.","共有リンクをコピーしました。"],
+  'copyHint': ["复制失败，请点击查看后复制。","Copy failed. Open the share to copy the link.","コピーできませんでした。共有を開いてコピーしてください。"],
+  'failure': ["失败","Failed","失敗"],
+  'copiedLink': ["链接已复制。","Link copied.","リンクをコピーしました。"],
+  'copyManually': ["复制失败，请手动复制。","Copy failed. Copy the link manually.","コピーできません。手動でコピーしてください。"],
+  'copyFailed': ["复制失败","Copy failed","コピー失敗"],
+  'badQuota': ["配额响应不完整","Incomplete quota response","容量情報が不完全です"],
+  'enterPassword': ["请输入访问密码","Enter access password","アクセス用パスワードを入力"],
+  'verifying': ["正在验证密码…","Checking password…","パスワードを確認中…"],
+  'complete': ["下载完成。","Download complete.","ダウンロードが完了しました。"],
+  'retryDownload': ["下载未完成，请重试。","Download incomplete. Try again.","ダウンロードが完了していません。再試行してください。"],
+  'downloading': ["正在下载。","Downloading.","ダウンロード中です。"],
+  'invalid': ["分享链接格式无效或已损坏。","Invalid or damaged share link.","共有リンクが無効または破損しています。"],
+  'invalidLink': ["分享链接无效。","Invalid share link.","共有リンクが無効です。"],
+  'loadingShares': ["正在加载当前账户的分享与附件…","Loading this account’s shares and attachments…","このアカウントの共有と添付ファイルを読み込み中…"],
+  'loadingTasks': ["正在加载当前账户的上传任务…","Loading this account’s uploads…","このアカウントのアップロードを読み込み中…"],
+  'limits': ["单次最多 {count} 个文件 · 单批上限 {max} · 当前可用配额 {left} · 分片 {part}","Up to {count} files · {max} per batch · {left} available · {part} per part","最大{count}ファイル・1回の上限 {max}・空き容量 {left}・分割サイズ {part}"],
+  'quota': ["已存储 {stored} · 上传预留 {reserved} · 总计 {used} / {limit}","Stored {stored} · Reserved for uploads {reserved} · Total {used} / {limit}","保存済み {stored}・アップロード予約 {reserved}・合計 {used} / {limit}"],
+  'usage': ["已用 {used} / {limit}","Used {used} / {limit}","使用済み {used} / {limit}"],
+  'maxDownloads': ["最多 {count} 次","Up to {count} downloads","最大{count}回"],
+  'progress': ["正在分片上传（{active}/{total} 个文件进行中）","Uploading parts ({active}/{total} files in progress)","分割アップロード中（{total}件中{active}件を転送中）"],
+  'pending': ["已就绪 {count} 个文件，准备开始上传","Ready to upload: {count}","{count}件のアップロードを開始します"],
+  'eta': ["预计剩余 {seconds}s","About {seconds}s left","残り約{seconds}秒"],
+  'fileProgress': ["{name} 上传进度","Upload progress for {name}","{name} のアップロード進捗"],
+  'remaining': [" · 剩余 {time}"," · {time} left","・残り{time}"],
+  'privateUntil': ["仅当前账户可访问，{time} 到期。","Only this account can access the attachment. Expires {time}.","このアカウントだけがアクセスできます。有効期限：{time}"],
+  'expires': ["{time} 到期","Expires {time}","期限：{time}"],
+  'singleUse': ["阅后即焚（限 1 次 · 已下载 {count}/1 次）","Single use · Downloads {count}/1","1回限り・ダウンロード {count}/1回"],
+  'downloadCount': ["下载 {count} / {max} 次","Downloads: {count} / {max}","ダウンロード {count} / {max}回"],
+  'grants': ["已授权 {count} / {max} 次","Authorized: {count} / {max}","許可済み {count} / {max}回"],
+  'requestError': ["请求失败（HTTP {status}）","Request failed (HTTP {status})","リクエスト失敗（HTTP {status}）"],
+  'reselect': ["当前本机队列中有 {count} 个文件保留了已确认分片，回到「发送文件」重新选择同名原文件即可断点续传。","Files with saved parts on this device: {count}. In Send files, choose the original files with the same names to resume.","確認済みの分割データが端末内に{count}件あります。「ファイルを送信」で同名の元ファイルを選択すると再開できます。"],
+};
+const ui = (id, params) => id.startsWith('transferUI.')
+  ? translate(transferUICopy, id.slice(11), params) : commonText(id,params);
 import { randomId } from "../core/capabilities.js?release=20261212-aeris-task45-local";
 import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261212-aeris-task45-local";
 import { getSafeStorage } from "../core/storage.js?release=20261212-aeris-task45-local";
@@ -352,8 +503,8 @@ export function transferItemAction(item) {
 
 /** Pause is an intent flag even after interrupted PUTs settle to pending. */
 export function transferItemStatusLabel(item) {
-  if (item?.paused && !["done", "cancelled"].includes(item.status)) return "已暂停";
-  return { pending: "等待上传", uploading: "上传中", confirming: "服务端确认中", paused: "已暂停", done: "上传完成", error: "上传失败", cancelled: "已取消" }[item?.status] || "准备中";
+  if (item?.paused && !["done", "cancelled"].includes(item.status)) return ui('transferUI.paused');
+  return { pending: ui('transferUI.waiting'), uploading: ui('transferUI.uploading'), confirming: ui('transferUI.confirming'), paused: ui('transferUI.paused'), done: ui('transferUI.uploaded'), error: ui('transferUI.failed'), cancelled: ui('transferUI.cancelled') }[item?.status] || ui('ledger.preparing');
 }
 
 /** Ids of the queue items a session was opened for. */
@@ -467,7 +618,7 @@ export function createTransferController({
   });
 
   async function acquirePutSlot(signal) {
-    if (signal?.aborted) throw Object.assign(new Error("上传已暂停或取消。"), { name: "AbortError", code: "request_aborted" });
+    if (signal?.aborted) throw Object.assign(new Error(ui('transferUI.stopped')), { name: "AbortError", code: "request_aborted" });
     if (activePutSlots < MAX_ACTIVE_PUTS) {
       activePutSlots += 1;
       return;
@@ -482,7 +633,7 @@ export function createTransferController({
       const onAbort = () => {
         const idx = putWaiters.indexOf(entry);
         if (idx >= 0) putWaiters.splice(idx, 1);
-        reject(Object.assign(new Error("上传已暂停或取消。"), { name: "AbortError", code: "request_aborted" }));
+        reject(Object.assign(new Error(ui('transferUI.stopped')), { name: "AbortError", code: "request_aborted" }));
       };
       signal?.addEventListener("abort", onAbort, { once: true });
       putWaiters.push(entry);
@@ -582,7 +733,7 @@ export function createTransferController({
     const contentType = response.headers.get("Content-Type") || "";
     const payload = contentType.startsWith("application/json") ? await response.json().catch(() => ({})) : null;
     if (!response.ok) {
-      const error = new Error(payload?.error || `请求失败（HTTP ${response.status}）`);
+      const error = new Error(payload?.error || ui('transferUI.requestError',{status:response.status}));
       error.code = payload?.code || "request_failed";
       error.status = response.status;
       throw error;
@@ -724,22 +875,26 @@ export function createTransferController({
     setBadge("transferTabUnfinishedCount", unfinishedCount);
   }
 
-  function renderLimits() {
+  function expiryTime(value) {
+    return formatDateTime(new Date(value), {dateStyle:'medium',timeStyle:'long',hourCycle:'h23'});
+  }
+
+  function renderLimits(labelsOnly = false) {
     const partSize = Number(capabilities.part_size_bytes || PART_SIZE_HINT);
     const limit = Number(capabilities.storage_limit_bytes || 0);
     if (!limit && capabilities.ok === undefined) {
-      setText("transferLimitsLine", "正在获取可用传输限额与存储配额…");
+      setText("transferLimitsLine", ui('transferUI.loading'));
     } else {
       const remaining = effectiveRemainingQuota();
       setText(
         "transferLimitsLine",
-        `单次最多 ${maxFilesLimit()} 个文件 · 单批上限 ${formatBytes(maxShareBytesLimit())} · 当前可用配额 ${formatBytes(remaining)} · 分片 ${formatBytes(partSize)}`,
+        ui('transferUI.limits',{count:maxFilesLimit(),max:formatBytes(maxShareBytesLimit()),left:formatBytes(remaining),part:formatBytes(partSize)}),
       );
     }
     const expiry = element("transferExpiry");
     const guestHint = element("transferGuestExpiryHint");
     const isGuest = !authenticated();
-    if (expiry) {
+    if (expiry && !labelsOnly) {
       for (const option of [...expiry.options]) {
         const mins = Number(option.value || 0);
         option.disabled = isGuest && mins > DEFAULT_EXPIRY_MINUTES;
@@ -749,10 +904,10 @@ export function createTransferController({
       }
     }
     if (guestHint) {
-      guestHint.textContent = isGuest ? "当前为游客模式：单次分享有效期上限 1 天；登录后可选 3 天 / 7 天并保存私有附件。" : "";
+      guestHint.textContent = isGuest ? ui('transferUI.guest') : "";
       guestHint.classList.toggle("hidden", !isGuest);
     }
-    renderConfigSummary();
+    renderConfigSummary(labelsOnly);
   }
 
   function updateOverallProgress() {
@@ -765,7 +920,7 @@ export function createTransferController({
     const percent = allDone ? 100 : (totalBytes > 0 ? Math.min(99, Math.round((uploadedBytes / totalBytes) * 100)) : 0);
 
     let tone = "waiting";
-    let stageTitle = "等待选择文件";
+    let stageTitle = ui('transfer.waiting');
     let activeStage = "";
     const doneStages = new Set();
     const errorStages = new Set();
@@ -779,23 +934,23 @@ export function createTransferController({
 
     if (publishingShare) {
       tone = "active";
-      stageTitle = "正在校验完整性并生成分享…";
+      stageTitle = ui('transferUI.verify');
       ["prepare", "session", "upload", "confirm"].forEach((s) => doneStages.add(s));
       activeStage = "share";
     } else if (allDone) {
       tone = "complete";
-      stageTitle = "分片与完整性已确认，可创建分享";
+      stageTitle = ui('transferUI.ready');
       ["prepare", "session", "upload", "confirm"].forEach((s) => doneStages.add(s));
       activeStage = "share";
     } else if (anyConfirming) {
       tone = "active";
-      stageTitle = "分片已发完，正在等待服务端确认…";
+      stageTitle = ui('transferUI.confirm');
       ["prepare", "session", "upload"].forEach((s) => doneStages.add(s));
       activeStage = "confirm";
     } else if (anyUploading) {
       tone = "active";
       const uploadingCount = activeItems.filter((i) => i.status === "uploading" && !i.paused).length;
-      stageTitle = `正在分片上传（${uploadingCount}/${activeItems.length} 个文件进行中）`;
+      stageTitle = ui('transferUI.progress',{active:uploadingCount,total:activeItems.length});
       ["prepare", "session"].forEach((s) => doneStages.add(s));
       activeStage = "upload";
     } else if (anyPreparing || sessionOpening) {
@@ -803,32 +958,32 @@ export function createTransferController({
       if (activeSession?.id) {
         doneStages.add("prepare");
         activeStage = "session";
-        stageTitle = "正在分配文件并校验分片…";
+        stageTitle = ui('transferUI.prepare');
       } else {
         activeStage = "prepare";
-        stageTitle = "正在创建安全上传会话…";
+        stageTitle = ui('transferUI.session');
       }
     } else if (anyError) {
       tone = "error";
-      stageTitle = "部分文件上传失败，可点击重试继续";
+      stageTitle = ui('transferUI.someFailed');
       errorStages.add("upload");
     } else if (anyNeedsFile) {
       tone = "paused";
-      stageTitle = "已恢复上传进度，请重新选择原文件继续";
+      stageTitle = ui('transferUI.restored');
       if (activeSession?.id) {
         doneStages.add("prepare");
         doneStages.add("session");
       }
     } else if (anyPaused) {
       tone = "paused";
-      stageTitle = "上传已暂停，进度与已确认分片已保留";
+      stageTitle = ui('transferUI.pausedHint');
       if (activeSession?.id) {
         doneStages.add("prepare");
         doneStages.add("session");
       }
     } else if (activeItems.length > 0) {
       tone = "waiting";
-      stageTitle = `已就绪 ${activeItems.length} 个文件，准备开始上传`;
+      stageTitle = ui('transferUI.pending',{count:activeItems.length});
       activeStage = "prepare";
     }
 
@@ -838,9 +993,9 @@ export function createTransferController({
     const remainingBytes = Math.max(0, totalBytes - uploadedBytes);
     const reliableEta = totalSpeed > 0 && remainingBytes > 0 ? Math.ceil(remainingBytes / totalSpeed) : 0;
     const telemetryParts = [];
-    if (activeItems.length > 0) telemetryParts.push(`${activeItems.length} 个文件`);
+    if (activeItems.length > 0) telemetryParts.push(ui('home.filesCount',{count:activeItems.length}));
     if (totalSpeed > 0) telemetryParts.push(`${formatBytes(totalSpeed)}/s`);
-    if (reliableEta > 0) telemetryParts.push(`预计剩余 ${reliableEta}s`);
+    if (reliableEta > 0) telemetryParts.push(ui('transferUI.eta',{seconds:reliableEta}));
 
     panel.dataset.tone = tone;
     setText("transferStageTitle", stageTitle);
@@ -865,7 +1020,7 @@ export function createTransferController({
     }
   }
 
-  function renderQuota() {
+  function renderQuota(labelsOnly = false) {
     const hasBreakdown = capabilities.stored_bytes !== undefined &&
       capabilities.reserved_bytes !== undefined;
     const stored = Number(capabilities.stored_bytes || 0);
@@ -873,17 +1028,17 @@ export function createTransferController({
     const used = Number(capabilities.used_bytes ?? (stored + reserved));
     const limit = Number(capabilities.storage_limit_bytes || 0);
     const text = (!limit && capabilities.ok === undefined)
-      ? "配额加载中"
+      ? ui('transfer.quota')
       : (hasBreakdown
-        ? `已存储 ${formatQuotaBytes(stored)} · 上传预留 ${formatQuotaBytes(reserved)} · 总计 ${formatQuotaBytes(used)} / ${formatQuotaBytes(limit)}`
-        : `已用 ${formatQuotaBytes(used)} / ${formatQuotaBytes(limit)}`);
+        ? ui('transferUI.quota',{stored:formatQuotaBytes(stored),reserved:formatQuotaBytes(reserved),used:formatQuotaBytes(used),limit:formatQuotaBytes(limit)})
+        : ui('transferUI.usage',{used:formatQuotaBytes(used),limit:formatQuotaBytes(limit)}));
     setText("transferQuotaText", text);
     const progress = element("transferQuotaBar");
     if (progress && Number(progress.max) !== Math.max(1, limit)) progress.max = Math.max(1, limit);
     if (progress && Number(progress.value) !== Math.min(limit, used)) progress.value = Math.min(limit, used);
     setText("transferUploadedBytes", formatBytes(queue.reduce((sum, item) => sum + (item.uploaded || 0), 0)));
     setText("transferTotalBytes", formatBytes(queue.reduce((sum, item) => sum + item.size, 0)));
-    renderLimits();
+    renderLimits(labelsOnly);
     updateOverallProgress();
     updateTabCounts();
   }
@@ -897,18 +1052,18 @@ export function createTransferController({
     return queue.find((item) => item.id === id);
   }
 
-  function renderConfigSummary() {
+  function renderConfigSummary(labelsOnly = false) {
     const summary = element("transferConfigSummary");
     const locked = Boolean(activeSession?.id);
     const lockBadge = element("transferConfigLockBadge");
     if (lockBadge) {
       lockBadge.dataset.locked = locked ? "true" : "false";
-      lockBadge.textContent = locked ? "会话已创建 · 本批参数已锁定" : "创建会话前可调整";
+      lockBadge.textContent = locked ? ui('transferUI.locked') : ui('transfer.before');
     }
     const isGuest = !authenticated();
     const oneTimeChecked = Boolean(element("transferOneTime")?.checked);
     const maxDlField = element("transferMaxDownloads");
-    if (maxDlField) {
+    if (maxDlField && labelsOnly !== true) {
       if (oneTimeChecked) {
         if (!maxDlField.dataset.prevMaxDownloads && maxDlField.value && maxDlField.value !== "1") {
           maxDlField.dataset.prevMaxDownloads = maxDlField.value;
@@ -925,11 +1080,11 @@ export function createTransferController({
     }
     if (!summary) return;
     const expiryEl = element("transferExpiry");
-    const expiryLabel = expiryEl?.selectedOptions?.[0]?.textContent?.trim() || "1 天";
+    const expiryLabel = expiryEl?.selectedOptions?.[0]?.textContent?.trim() || ui('transfer.day');
     const maxDl = oneTimeChecked ? 1 : Number(maxDlField?.value || 5);
-    const parts = [expiryLabel, oneTimeChecked ? "阅后即焚（限 1 次）" : `最多 ${maxDl} 次`];
-    if (element("transferPassword")?.value?.trim()) parts.push("需密码");
-    if (element("transferPrivate")?.checked && !isGuest) parts.push("私有附件");
+    const parts = [expiryLabel, oneTimeChecked ? ui('transferUI.single') : ui('transferUI.maxDownloads',{count:maxDl})];
+    if (element("transferPassword")?.value?.trim()) parts.push(ui('transferUI.needsPassword'));
+    if (element("transferPrivate")?.checked && !isGuest) parts.push(ui('transferUI.private'));
     summary.textContent = parts.join(" · ");
   }
 
@@ -941,7 +1096,7 @@ export function createTransferController({
     if (privacy) {
       privacy.disabled = !authenticated() || Boolean(activeSession?.id);
       if (activeSession?.accessScope) privacy.checked = activeSession.accessScope === 'private';
-      setText('transferCompleteBtn',privacy.checked ? '保存私有附件' : '创建分享链接');
+      setText('transferCompleteBtn',privacy.checked ? ui('transferUI.save') : ui('transfer.create'));
     }
     updates.cancelProgress();
     const list = element("transferQueue");
@@ -952,19 +1107,19 @@ export function createTransferController({
       // change in one file must not replace other uploading files or controls.
       signature: item => JSON.stringify([item.name, item.relativePath, item.size, item.status,
         item.error, item.needsFile, transferItemAction(item)]),
-      empty: '<div class="transfer-empty">还没有选择文件。拖入文件、选择文件夹或按 Ctrl+V 粘贴文件。</div>',
+      empty: `<div class="transfer-empty">${escapeHtml(ui('transferUI.noFiles'))}</div>`,
       render: (item) => {
         const liveBytes = itemLiveUploadedBytes(item);
         const percent = itemDisplayPercent(item);
         const action = transferItemAction(item);
         const stateKey = item.paused && !["done", "cancelled"].includes(item.status) ? "paused" : (item.status || "pending");
-        const phase = action === "preparing" ? " · 正在创建安全上传任务" : item.error ? ` · ${escapeHtml(item.error)}` : "";
+        const phase = action === "preparing" ? " " + escapeHtml(ui("transferUI.starting")) : item.error ? ` · ${escapeHtml(item.error)}` : "";
         const primaryAction = action === "resume"
-          ? `<button class="button-secondary" type="button" data-transfer-resume="${escapeHtml(item.id)}">开始/继续</button>`
+          ? `<button class="button-secondary" type="button" data-transfer-resume="${escapeHtml(item.id)}">${escapeHtml(ui('transferUI.resume'))}</button>`
           : action === "pause"
-            ? `<button class="button-secondary" type="button" data-transfer-pause="${escapeHtml(item.id)}">暂停</button>`
+            ? `<button class="button-secondary" type="button" data-transfer-pause="${escapeHtml(item.id)}">${escapeHtml(ui('transferUI.pause'))}</button>`
             : action === "preparing"
-              ? '<span class="transfer-item-state" data-status="preparing" role="status">准备中…</span>'
+              ? `<span class="transfer-item-state" data-status="preparing" role="status">${escapeHtml(ui('transferUI.preparing'))}</span>`
               : "";
         return `<article class="transfer-item" data-transfer-item="${escapeHtml(item.id)}" data-state="${escapeHtml(stateKey)}">
           <div class="tf-item-icon" aria-hidden="true">${fileTypeIconSvg(item.name)}</div>
@@ -974,13 +1129,13 @@ export function createTransferController({
               <span class="transfer-item-state" data-status="${escapeHtml(stateKey)}">${escapeHtml(transferItemStatusLabel(item))}</span>
               <span class="transfer-item-percent tabular-nums">${percent}%</span>
             </div>
-            <small>${escapeHtml(item.relativePath)} · ${formatBytes(liveBytes)} / ${formatBytes(item.size)}${item.speed ? ` · ${formatBytes(item.speed)}/s` : ""}${item.eta ? ` · 剩余 ${Math.ceil(item.eta)}s` : ""}${item.needsFile ? " · 已恢复，请重新选择同一文件继续" : ""}${phase}</small>
-            <progress max="100" value="${percent}" aria-label="${escapeHtml(item.name)} 上传进度"></progress>
+            <small>${escapeHtml(item.relativePath)} · ${formatBytes(liveBytes)} / ${formatBytes(item.size)}${item.speed ? ` · ${formatBytes(item.speed)}/s` : ""}${item.eta ? ` · 剩余 ${Math.ceil(item.eta)}s` : ""}${item.needsFile ? " " + escapeHtml(ui("transferUI.sameFile")) : ""}${phase}</small>
+            <progress max="100" value="${percent}" aria-label="${escapeHtml(ui('transferUI.fileProgress',{name:item.name}))}"></progress>
           </div>
           <div class="transfer-item-actions">
             ${primaryAction}
-            ${action === "retry" ? `<button class="button-secondary" type="button" data-transfer-retry="${escapeHtml(item.id)}">重试</button>` : ""}
-            <button class="button-ghost danger-text" type="button" data-transfer-cancel="${escapeHtml(item.id)}">取消</button>
+            ${action === "retry" ? `<button class="button-secondary" type="button" data-transfer-retry="${escapeHtml(item.id)}">${escapeHtml(ui('common.retry'))}</button>` : ""}
+            <button class="button-ghost danger-text" type="button" data-transfer-cancel="${escapeHtml(item.id)}">${escapeHtml(ui('common.cancel'))}</button>
           </div>
         </article>`;
       },
@@ -1057,7 +1212,7 @@ export function createTransferController({
       const fileName = String(file.name || "unnamed");
       const relPath = safeFileRelativePath(file);
       if (!Number.isFinite(file.size) || file.size <= 0) {
-        rejections.push({ name: fileName, reason: "文件大小为 0 B，不支持空文件" });
+        rejections.push({ name: fileName, reason: ui('transferUI.emptyFile') });
         continue;
       }
       const existing = queue.find((item) => item.needsFile && item.relativePath === relPath && item.size === file.size)
@@ -1148,7 +1303,7 @@ export function createTransferController({
     sessionOpening = (async () => {
       if (previous?.id) {
         if (!await abortSession(previous.id)) {
-          throw new Error("旧上传任务尚未释放，请联网后重试。");
+          throw new Error(ui('transferUI.reservation'));
         }
         resetQueueForStaleSession(queue, previous.id);
         if (activeSession?.id === previous.id) activeSession = null;
@@ -1156,7 +1311,7 @@ export function createTransferController({
         renderQueue();
       }
       openedPlan = sessionPlan(queue, null);
-      if (!openedPlan.fileCount) throw new Error("当前上传队列为空。");
+      if (!openedPlan.fileCount) throw new Error(ui('transferUI.noQueue'));
       openingIds = sessionBatchIds(queue);
       const body = {
         minutes: Number(element("transferExpiry")?.value || DEFAULT_EXPIRY_MINUTES),
@@ -1180,7 +1335,7 @@ export function createTransferController({
     const batchIds = sessionBatchIds(queue);
     if (batchIds.length !== openingIds.length || batchIds.some((id, index) => id !== openingIds[index])) {
       await abortSession(payload.upload.id);
-      throw new Error("上传列表在创建任务时变化，已释放旧任务；请继续上传。");
+      throw new Error(ui('transferUI.changed'));
     }
     activeSession = {
       id: payload.upload.id,
@@ -1211,7 +1366,7 @@ export function createTransferController({
     renderQueue();
     void Promise.all([loadCapabilities(), loadUnfinishedSessions()]);
     if (plan.reason === "file-count-grew" || plan.reason === "size-changed") {
-      setMessage("已按当前文件列表重新创建上传任务，正在重新上传。");
+      setMessage(ui('transferUI.recreated'));
     }
     return activeSession;
   }
@@ -1252,7 +1407,7 @@ export function createTransferController({
           for (const item of affected) item.paused = true;
           persistQueue();
           renderQueue();
-          setMessage("旧上传任务已释放；可继续上传保留的文件。", "success");
+          setMessage(ui('transferUI.released'), "success");
         }
       }
       await loadCapabilities();
@@ -1351,11 +1506,11 @@ export function createTransferController({
           if (activeSession?.id === staleSessionId) activeSession = null;
           persistQueue();
           renderQueue();
-          setMessage("旧上传任务已失效，正在创建新任务继续上传。", "info");
+          setMessage(ui('transferUI.expiredSession'), "info");
           continue;
         }
         item.status = "error";
-        item.error = error?.message || "上传任务准备失败，请重试。";
+        item.error = error?.message || ui('transferUI.prepareError');
         item.controller = null;
         item.activeUploads = 0;
         persistQueue();
@@ -1467,7 +1622,7 @@ export function createTransferController({
         item.activeUploads = 0;
         persistQueue();
         renderQueue();
-        setMessage("上传任务状态已失效，已安全重建；请继续上传。", "warning");
+        setMessage(ui('transferUI.rebuilt'), "warning");
         return;
       }
       item.status = "error";
@@ -1486,7 +1641,7 @@ export function createTransferController({
     item.activeUploads = 0;
     persistQueue();
     renderQueue();
-    if (queue.every((entry) => entry.status === "done")) setMessage("全部文件已上传，可以创建分享链接。");
+    if (queue.every((entry) => entry.status === "done")) setMessage(ui('transferUI.readyShare'));
   }
 
   async function run() {
@@ -1513,7 +1668,7 @@ export function createTransferController({
         try {
           await ensureSession();
         } catch (error) {
-          setMessage(error?.message || "上传会话创建失败，请重试。", "error");
+          setMessage(error?.message || ui('transferUI.sessionFailed'), "error");
           break;
         }
         const attempted = new Set();
@@ -1560,7 +1715,7 @@ export function createTransferController({
   async function complete() {
     const operationOwner=currentOwner();
     if (!queue.length || queue.some((item) => item.status !== "done")) {
-      setMessage("还有文件没有上传完成。", "error");
+      setMessage(ui('transferUI.unfinished'), "error");
       return;
     }
     if (!activeSession) {
@@ -1571,7 +1726,7 @@ export function createTransferController({
       if (restoredSessionId) activeSession = { id: restoredSessionId, expiresAt: "" };
     }
     if (!activeSession) {
-      setMessage("还有文件没有上传完成。", "error");
+      setMessage(ui('transferUI.unfinished'), "error");
       return;
     }
     // The queue may have grown after the upload finished (a file added while the
@@ -1579,20 +1734,20 @@ export function createTransferController({
     // sessions, so this re-opens the batch when the plan no longer matches.
     const plan = sessionPlan(queue, activeSession);
     if (!plan.reuse) {
-      setMessage("文件列表已变化，正在重新上传后再创建分享…");
+      setMessage(ui('transferUI.changedAgain'));
       try {
         await ensureSession();
       } catch (error) {
         if(operationOwner!==currentOwner())return;
-        setMessage(error.message || "重新上传任务创建失败，请重试。", "error");
+        setMessage(error.message || ui('transferUI.restartFailed'), "error");
         return;
       }
       if(operationOwner!==currentOwner())return;
       void run();
-      setMessage("已按当前文件列表重新上传，请稍候再创建分享。", "info");
+      setMessage(ui('transferUI.waitShare'), "info");
       return;
     }
-    setMessage("正在创建分享…");
+    setMessage(ui('transferUI.creating'));
     publishingShare = true;
     updateOverallProgress();
     try {
@@ -1610,12 +1765,12 @@ export function createTransferController({
       setMessage("", "info");
       const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
       element("transferShareCard")?.scrollIntoView({ block: "start", behavior: reducedMotion ? "auto" : "smooth" });
-      setMessage(payload.share.access_scope === 'private' ? '私有附件已保存，仅当前账户可获取下载授权。' : "分享已创建。", "success");
+      setMessage(payload.share.access_scope === 'private' ? ui('transferUI.privateSaved') : ui('transferUI.created'), "success");
       // Publication moves the reservation into stored usage; renderShare() already refreshes my-shares.
       void Promise.all([loadCapabilities(), loadUnfinishedSessions()]);
     } catch (error) {
       if(operationOwner!==currentOwner())return;
-      setMessage(error.message || "创建分享失败。", "error");
+      setMessage(error.message || ui('transferUI.createError'), "error");
     } finally {
       publishingShare = false;
       updateOverallProgress();
@@ -1673,24 +1828,24 @@ export function createTransferController({
     element("transferShareCard")?.classList.add("hidden");
     const code = String(error?.code || "");
     const status = Number(error?.status || 0);
-    let title = "无法打开此分享";
-    let body = status === 429 ? "访问频繁，请稍后重试。" : status >= 500 ? "服务暂时不可用，请稍后重试。" : "无法连接服务，请检查网络后重试。";
-    if (code === "share_password_required") body = "需要访问密码才能查看文件。";
-    else if (status === 401 || status === 403) body = "授权已失效或当前账户无权访问，请重新验证。";
-    setText("transferRecipientSubtext", "无法接收文件");
+    let title = ui('transfer.error');
+    let body = status === 429 ? ui('share.limit') : status >= 500 ? ui('share.down') : ui('transferUI.network');
+    if (code === "share_password_required") body = ui('transferUI.passwordRequired');
+    else if (status === 401 || status === 403) body = ui('transferUI.access');
+    setText("transferRecipientSubtext", ui('transferUI.receiveError'));
     element("transferRecipientRetryBtn").hidden = [404,410].includes(status);
     if (code === "share_revoked") {
-      title = "分享已被创建者撤销";
-      body = "该分享已失效，无法继续查看或下载文件。";
-    } else if (code === "transfer_download_limit_reached" || (status === 410 && body.includes("次数"))) {
-      title = "已达最大下载次数";
-      body = "该分享的可用下载配额已用尽，或已触发阅后即焚销毁。";
+      title = ui('transferUI.revokedBySender');
+      body = ui('transferUI.cannotRead');
+    } else if (code === "transfer_download_limit_reached") {
+      title = ui('transferUI.limitReached');
+      body = ui('transferUI.exhausted');
     } else if (status === 410 || code.includes("expired")) {
-      title = "分享已过期";
-      body = "该分享超过了设定的有效期，服务端已关闭授权。";
+      title = ui('transferUI.expiredShare');
+      body = ui('transferUI.expiredHint');
     } else if (status === 404) {
-      title = "分享已失效或无权访问";
-      body = "链接可能已过期、撤销或删除。请联系分享者，私有附件需使用原账户访问。";
+      title = ui('transferUI.unavailable');
+      body = ui('transferUI.unavailableHint');
     }
     setText("transferRecipientErrorTitle", title);
     setText("transferRecipientErrorBody", body);
@@ -1713,7 +1868,7 @@ export function createTransferController({
     }
     const reveal = element("transferSharePasswordReveal");
     if (reveal) {
-      reveal.textContent = "显示";
+      reveal.textContent = ui('auth.show');
       reveal.setAttribute("aria-pressed", "false");
     }
     if (err) {
@@ -1731,15 +1886,16 @@ export function createTransferController({
     if (resolver) resolver(result);
   }
 
-  function promptSharePassword(description = "该分享受访问密码保护，请输入密码以获取本次安全下载授权。", initialError = "") {
+  function promptSharePassword(forFileList = false, initialError = '') {
+    const description = forFileList ? ui('transferUI.viewList') : ui('transfer.passwordInfo');
     const modal = element("transferPasswordModal");
     const input = element("transferSharePasswordInput");
     if (!modal || !input) return Promise.resolve("");
     if (activePasswordResolver) closePasswordModal(null);
     passwordLastTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    if (recipientShareId() !== null) setText("transferRecipientSubtext","需要访问密码");
+    if (recipientShareId() !== null) setText("transferRecipientSubtext",ui('transferUI.passwordNeeded'));
     setText("transferPasswordModalDesc", description);
-    setText("transferPasswordSubmitBtn", description.includes("文件列表") ? "验证密码" : "验证并下载");
+    setText("transferPasswordSubmitBtn", forFileList ? ui('transferUI.verifyPassword') : ui('transfer.download'));
     modal.classList.remove("hidden");
     modal.setAttribute("aria-hidden", "false");
     const err = element("transferPasswordModalError");
@@ -1763,8 +1919,8 @@ export function createTransferController({
       const update = () => {
         const seconds = Math.ceil((Date.parse(share.expires_at)-Date.now())/1000);
         if (seconds <= 0) return renderRecipientError({status:410});
-        setText("transferRecipientSubtext", (share.password_required ? "密码已验证" : "访问已授权") +
-          " · 剩余 " + (seconds >= 60 ? Math.ceil(seconds/60)+" 分钟" : seconds+" 秒"));
+        setText("transferRecipientSubtext", (share.password_required ? ui('transferUI.verified') : ui('transferUI.authorized')) +
+          ui('transferUI.remaining',{time:seconds >= 60 ? ui('share.minutes',{count:Math.ceil(seconds/60)}) : ui('share.seconds',{count:seconds})}));
       };
       expiryTimer = setInterval(update,1000);
       update();
@@ -1774,26 +1930,26 @@ export function createTransferController({
     const privateFile = share.access_scope === 'private';
     const scopeBadge = element("transferShareScopeBadge");
     if (scopeBadge) {
-      scopeBadge.textContent = privateFile ? "私有附件" : share.password_required ? "密码保护" : "链接分享";
+      scopeBadge.textContent = privateFile ? ui('transferUI.private') : share.password_required ? ui('transferUI.protected') : ui('transferUI.link');
       scopeBadge.dataset.tone = privateFile ? "info" : "success";
     }
-    setText('transferShareTitle', privateFile ? '私有附件已保存' : (recipientShareId() !== null ? '收到文件分享' : '分享已创建'));
-    setText('transferShareAccessHint', privateFile ? `仅当前账户可访问，${new Date(share.expires_at).toLocaleString('zh-CN')} 到期。` : '复制链接或扫码，下载次数与有效期由服务端强制执行。');
-    setText('transferCurrentRevokeLabel',privateFile ? '撤销这个附件' : '撤销这个分享');
-    setText('transferShareOwnerNote',privateFile ? '附件内容不能就地更改；撤销后可以重新选择文件保存新附件。' : '已发布文件不能就地更改；撤销后可以重新选择文件创建新分享。');
+    setText('transferShareTitle', privateFile ? ui('transferUI.attachment') : (recipientShareId() !== null ? ui('transferUI.received') : ui('transfer.created')));
+    setText('transferShareAccessHint', privateFile ? ui('transferUI.privateUntil',{time:expiryTime(share.expires_at)}) : ui('transfer.copyHint'));
+    setText('transferCurrentRevokeLabel',privateFile ? ui('transferUI.revokeAttachment') : ui('transfer.revoke'));
+    setText('transferShareOwnerNote',privateFile ? ui('transferUI.replace') : ui('transfer.replace'));
 
     const metaChips = element("transferShareMetaChips");
     if (metaChips) {
       const dlCount = Number(share.download_count || 0);
       const chips = [
-        `${Number(share.file_count || share.files?.length || 0)} 个文件`,
+        ui('home.filesCount',{count:Number(share.file_count || share.files?.length || 0)}),
         formatBytes(share.total_bytes || 0),
         share.one_time
-          ? `阅后即焚（限 1 次 · 已下载 ${Math.min(1, dlCount)}/1 次）`
-          : `下载 ${dlCount} / ${Number(share.max_downloads || 0)} 次`,
-        `${new Date(share.expires_at).toLocaleString("zh-CN")} 到期`,
+          ? ui('transferUI.singleUse',{count:Math.min(1,dlCount)})
+          : ui('transferUI.downloadCount',{count:dlCount,max:Number(share.max_downloads||0)}),
+        ui('transferUI.expires',{time:expiryTime(share.expires_at)}),
       ];
-      if (share.password_required) chips.push("密码保护");
+      if (share.password_required) chips.push(ui('transferUI.protected'));
       metaChips.innerHTML = chips.map((c) => `<span class="tf-meta-chip">${escapeHtml(c)}</span>`).join("");
     }
 
@@ -1809,20 +1965,20 @@ export function createTransferController({
         <div class="tf-item-icon" aria-hidden="true">${fileTypeIconSvg(file.file_name)}</div>
         <div class="tf-share-file-copy">
           <strong title="${escapeHtml(file.relative_path || file.file_name)}">${escapeHtml(file.file_name)}</strong>
-          <small>${escapeHtml(file.relative_path === file.file_name ? file.mime_type : file.relative_path)} · ${formatBytes(file.size_bytes)} · ${file.integrity_status === 'full_sha256_verified' ? '完整文件 SHA-256 已校验' : file.integrity_status === 'parts_verified' ? '分片 SHA-256 已校验' : '历史文件'} · 安全下载</small>
+          <small>${escapeHtml(file.relative_path === file.file_name ? file.mime_type : file.relative_path)} · ${formatBytes(file.size_bytes)} · ${file.integrity_status === 'full_sha256_verified' ? ui('transferUI.hash') : file.integrity_status === 'parts_verified' ? ui('transferUI.parts') : ui('transferUI.old')} · 安全下载</small>
         </div>
       </div>
-      ${recipientShareId() !== null && canPreview(file) ? `<button type="button" class="button-secondary" data-transfer-preview="${escapeHtml(share.id)}|${escapeHtml(file.file_id)}">预览</button>` : ""}
-      <button class="button-secondary" type="button" data-transfer-download="${escapeHtml(share.id)}|${escapeHtml(file.file_id)}">下载</button>
+      ${recipientShareId() !== null && canPreview(file) ? `<button type="button" class="button-secondary" data-transfer-preview="${escapeHtml(share.id)}|${escapeHtml(file.file_id)}">${escapeHtml(ui('transferUI.preview'))}</button>` : ""}
+      <button class="button-secondary" type="button" data-transfer-download="${escapeHtml(share.id)}|${escapeHtml(file.file_id)}">${escapeHtml(ui('transferUI.download'))}</button>
     </div>`).join("");
     updateCurrentShareActions();
     if (recipientShareId() === null) void loadMyShares();
-    else if (share.files.some(canPreview)) setText("transferShareAccessHint", "预览会占用下载次数。授权有效期内，下载同一文件可复用授权。");
+    else if (share.files.some(canPreview)) setText("transferShareAccessHint", ui('transferUI.previewHint'));
   }
 
   async function downloadShareFile(shareId, fileId, passwordRequired = false, preview = false) {
     const generation = shareRequestGeneration;
-    setMessage(preview ? "正在获取预览…" : "正在请求下载…", "info");
+    setMessage(preview ? ui('transferUI.loadingPreview') : ui('transferUI.requesting'), "info");
     const operationOwner=currentOwner();
     // Only a share that really carries a password may open a modal prompt: an
     // unconditional prompt blocked the renderer (and every headless
@@ -1836,7 +1992,7 @@ export function createTransferController({
       ? (unlockedSharePasswords.get(shareId) ?? await promptSharePassword())
       : "";
     if (password === null) {
-      setMessage("已取消下载。", "info");
+      setMessage(ui('transferUI.downloadCancelled'), "info");
       return;
     }
     try {
@@ -1849,7 +2005,7 @@ export function createTransferController({
       if (!reusable && recipientShareId() !== null) {
         const usage = element("transferShareMetaChips")?.children[2];
         const {download_count, max_downloads} = payload.download.share;
-        if (usage) usage.textContent = `已授权 ${download_count} / ${max_downloads} 次`;
+        if (usage) usage.textContent = ui('transferUI.grants',{count:download_count,max:max_downloads});
       }
       const token = payload.download.token;
       const meta = payload.download.share.files.find((file) => file.file_id === fileId);
@@ -1859,17 +2015,17 @@ export function createTransferController({
         const response = await fetch(downloadUrl, { cache:"no-store", redirect:"error" });
         if (!response.ok) {
           const error = await response.json().catch(() => ({}));
-          throw Object.assign(new Error("文件预览不可用"), {status:response.status,code:error.code});
+          throw Object.assign(new Error(ui('transferUI.noPreview')), {status:response.status,code:error.code});
         }
         const blob = await response.blob();
         if (generation !== shareRequestGeneration || operationOwner !== currentOwner()) return;
-        if (blob.size !== meta.size_bytes) throw new Error("文件不完整");
+        if (blob.size !== meta.size_bytes) throw new Error(ui('transferUI.incomplete'));
         clearPreview();
         const box = document.createElement("section");
         box.id = "transferPreview";
         box.className = "share-preview";
         const close = document.createElement("button");
-        close.textContent = "关闭预览";
+        close.textContent = ui('transferUI.closePreview');
         close.onclick = clearPreview;
         box.append(close);
         if (/\.(png|jpe?g|webp)$/i.test(meta.file_name)) {
@@ -1877,7 +2033,7 @@ export function createTransferController({
           image.alt = meta.file_name;
           previewUrl = URL.createObjectURL(blob.slice(0,blob.size,meta.mime_type));
           image.src = previewUrl;
-          image.onerror = () => image.replaceWith("图片无法显示，请下载原文件。");
+          image.onerror = () => image.replaceWith(ui('transferUI.fallback'));
           box.append(image);
         } else {
           const text = document.createElement("pre");
@@ -1887,7 +2043,7 @@ export function createTransferController({
         }
         element("transferShareFiles").after(box);
         close.focus();
-        setMessage("预览已打开。", "success");
+        setMessage(ui('transferUI.opened'), "success");
         return;
       }
       const nativeDownload = isThewyjAndroidApp();
@@ -1902,7 +2058,7 @@ export function createTransferController({
       document.body.appendChild(anchor);
       anchor.click();
       anchor.remove();
-      setMessage(nativeDownload ? "正在交给 Android 下载，请等待完整性校验。" : "下载已开始，请查看浏览器下载列表。",
+      setMessage(nativeDownload ? ui('transferUI.android') : ui('transferUI.started'),
         nativeDownload ? "info" : "success");
     } catch (error) {
       if(operationOwner!==currentOwner() || generation !== shareRequestGeneration)return;
@@ -1911,15 +2067,15 @@ export function createTransferController({
         setMessage("", "info");
         return;
       }
-      if (error?.name === "AbortError") setMessage("下载已取消，需要时可再次点击下载。", "info");
+      if (error?.name === "AbortError") setMessage(ui('transferUI.cancelledHint'), "info");
       else if (error?.status === 403 || error?.code === "share_password_invalid") {
         unlockedSharePasswords.delete(shareId);
-        setMessage("访问密码不正确，请点击下载重新输入。", "error");
+        setMessage(ui('transferUI.wrong'), "error");
       }
       else if (error?.status === 410 || error?.code === "share_revoked" || error?.code === "transfer_download_limit_reached") {
-        setMessage(error.message || "分享已失效或达到下载上限。", "error");
+        setMessage(error.message || ui('transferUI.ended'), "error");
         if (recipientShareId() === shareId) renderRecipientError(error);
-      } else setMessage(error.message || "下载失败。", "error");
+      } else setMessage(error.message || ui('transferUI.downloadError'), "error");
     }
   }
 
@@ -1927,7 +2083,7 @@ export function createTransferController({
     const list = element("transferMyShares");
     if (!list) return;
     if (!loadedShares.length) {
-      list.innerHTML = '<div class="transfer-empty">还没有创建过文件分享或私有附件。</div>';
+      list.innerHTML = `<div class="transfer-empty">${escapeHtml(ui('transferUI.none'))}</div>`;
       return;
     }
     const query = sharesSearchQuery.trim().toLowerCase();
@@ -1941,7 +2097,7 @@ export function createTransferController({
       return names.includes(query) || String(share.id || "").toLowerCase().includes(query);
     });
     if (!filtered.length) {
-      list.innerHTML = '<div class="transfer-empty">当前筛选条件下没有匹配的分享记录。</div>';
+      list.innerHTML = `<div class="transfer-empty">${escapeHtml(ui('transferUI.noMatch'))}</div>`;
       return;
     }
     reconcileKeyedRows(list, filtered, {
@@ -1950,11 +2106,11 @@ export function createTransferController({
       render: share => {
         const isPrivate = share.access_scope === "private";
         const tags = [
-          `<span class="status-badge" data-tone="${isPrivate ? "info" : "success"}">${isPrivate ? "私有附件" : "公开分享"}</span>`,
-          share.password_required ? '<span class="tf-meta-chip">有密码</span>' : "",
-          share.one_time ? '<span class="tf-meta-chip">阅后即焚</span>' : "",
+          `<span class="status-badge" data-tone="${isPrivate ? "info" : "success"}">${isPrivate ? ui('transferUI.private') : ui('transfer.public')}</span>`,
+          share.password_required ? `<span class="tf-meta-chip">${escapeHtml(ui('transfer.protected'))}</span>` : "",
+          share.one_time ? `<span class="tf-meta-chip">${escapeHtml(ui('transfer.single'))}</span>` : "",
         ].filter(Boolean).join("");
-        const fileSummary = (share.files || []).map((file) => file.file_name).join("、") || "文件名暂不可用";
+        const fileSummary = (share.files || []).map((file) => file.file_name).join("、") || ui('transferUI.noName');
         const dlCount = Number(share.download_count || 0);
         const dlSummary = share.one_time
           ? `限 1 次（已下载 ${Math.min(1, dlCount)}/1）`
@@ -1966,9 +2122,9 @@ export function createTransferController({
           <small>${new Date(share.expires_at).toLocaleString("zh-CN")} 到期 · ${escapeHtml(dlSummary)}</small>
         </div>
         <div class="transfer-share-actions">
-          ${!isPrivate ? `<button class="button-ghost" type="button" data-transfer-copy-share="${escapeHtml(share.id)}">复制链接</button>` : ""}
-          <button class="button-secondary" type="button" data-transfer-open="${escapeHtml(share.id)}">查看</button>
-          <button class="button-ghost danger-text" type="button" title="撤销后分享链接立即失效" data-transfer-revoke="${escapeHtml(share.id)}"><span data-pending-label="撤销中…">撤销</span></button>
+          ${!isPrivate ? `<button class="button-ghost" type="button" data-transfer-copy-share="${escapeHtml(share.id)}">${escapeHtml(ui('transfer.copy'))}</button>` : ""}
+          <button class="button-secondary" type="button" data-transfer-open="${escapeHtml(share.id)}">${escapeHtml(ui('transferUI.view'))}</button>
+          <button class="button-ghost danger-text" type="button" title="${escapeHtml(ui('transferUI.revocation'))}" data-transfer-revoke="${escapeHtml(share.id)}"><span data-pending-label="撤销中…">${escapeHtml(ui('ledger.undo'))}</span></button>
         </div>
       </article>`;
       },
@@ -1992,7 +2148,7 @@ export function createTransferController({
       renderFilteredShares();
     } catch (error) {
       if (generation !== sharesListGeneration || owner !== ownerGeneration) return;
-      list.innerHTML = `<div class="transfer-empty">分享列表加载失败：${escapeHtml(error.message || "请稍后重试")}</div>`;
+      list.innerHTML = `<div class="transfer-empty">分享列表加载失败：${escapeHtml(error.message || ui('transferUI.later'))}</div>`;
     }
   }
 
@@ -2008,7 +2164,7 @@ export function createTransferController({
           const staleSessionId = item.sessionId;
           resetQueueForStaleSession(queue, staleSessionId);
           if (activeSession?.id === staleSessionId) activeSession = null;
-          setMessage("已清理失效的旧上传任务，请重新选择原文件继续。", "warning");
+          setMessage(ui('transferUI.removed'), "warning");
           continue;
         }
         const file = payload.files?.find((entry) => entry.file_id === item.fileId);
@@ -2036,7 +2192,7 @@ export function createTransferController({
           const staleSessionId = item.sessionId;
           resetQueueForStaleSession(queue, staleSessionId);
           if (activeSession?.id === staleSessionId) activeSession = null;
-          setMessage("旧上传任务已过期，请重新选择原文件继续。", "warning");
+          setMessage(ui('transferUI.selectAgain'), "warning");
         }
       }
     }
@@ -2062,13 +2218,13 @@ export function createTransferController({
         let hint = "";
         while (generation === shareRequestGeneration) {
           const entered = await promptSharePassword(
-            "该分享受访问密码保护，请输入访问密码以查看文件列表。",
+            true,
             hint,
           );
           if (generation !== shareRequestGeneration) return;
           if (entered === null) {
-            renderRecipientError({ status: 403, code: "share_password_required", message: "需要输入正确的访问密码才能查看此分享。" });
-            setMessage("已取消输入分享密码。", "info");
+            renderRecipientError({ status: 403, code: "share_password_required", message: ui('transferUI.passwordError') });
+            setMessage(ui('transferUI.cancelPassword'), "info");
             return;
           }
           try {
@@ -2078,7 +2234,7 @@ export function createTransferController({
             break;
           } catch (retryErr) {
             if (retryErr?.code === "share_password_invalid") {
-              hint = "访问密码不正确，请重试。";
+              hint = ui('transferUI.wrongPassword');
               continue;
             }
             throw retryErr;
@@ -2103,7 +2259,7 @@ export function createTransferController({
         renderRecipientError(error);
         setMessage("", "info");
       } else {
-        setMessage(error.message || "分享不存在或已过期。", "error");
+        setMessage(error.message || ui('transferUI.notFound'), "error");
       }
     }
   }
@@ -2123,7 +2279,7 @@ export function createTransferController({
     clearPreview();
     if (currentShare) unlockedSharePasswords.delete(currentShare.id);
     downloadGrants.clear();
-    setText("transferRecipientSubtext","验证权限后可接收文件。");
+    setText("transferRecipientSubtext",ui('transfer.check'));
     shareRequestGeneration += 1;
     currentShare = null;
     clearRecipientError();
@@ -2147,10 +2303,10 @@ export function createTransferController({
       await request(`/api/transfer/shares/${shareId}/revoke`, { method: "POST", body });
       ownedShareIds.delete(shareId);
       if (currentShare?.id === shareId) clearShare();
-      setMessage("分享已撤销。", "success");
+      setMessage(ui('transferUI.revoked'), "success");
       await Promise.all([loadMyShares(), loadCapabilities()]);
     } catch (error) {
-      setMessage(error.message || "撤销失败。", "error");
+      setMessage(error.message || ui('transferUI.revokeError'), "error");
       throw error;
     } finally {
       revokingShares.delete(shareId);
@@ -2163,7 +2319,7 @@ export function createTransferController({
     const reselectItems = queue.filter((i) => i.needsFile && i.status !== "cancelled");
     if (localBanner) {
       if (reselectItems.length) {
-        localBanner.textContent = `当前本机队列中有 ${reselectItems.length} 个文件保留了已确认分片，回到「发送文件」重新选择同名原文件即可断点续传。`;
+        localBanner.textContent = ui('transferUI.reselect',{count:reselectItems.length});
         localBanner.classList.remove("hidden");
       } else {
         localBanner.textContent = "";
@@ -2173,24 +2329,24 @@ export function createTransferController({
     updateTabCounts();
     if (!list) return;
     if (!serverSessions.length) {
-      list.innerHTML = '<div class="transfer-empty">没有未完成的云端上传任务。</div>';
+      list.innerHTML = `<div class="transfer-empty">${escapeHtml(ui('transferUI.noPending'))}</div>`;
       return;
     }
     list.innerHTML = serverSessions.map((session) => {
       const isCurrent = session.id === activeSession?.id;
       const expired = Date.parse(session.expires_at) <= Date.now();
       const statusBadge = isCurrent
-        ? '<span class="status-badge" data-tone="info">当前活跃队列</span>'
+        ? `<span class="status-badge" data-tone="info">${escapeHtml(ui('transferUI.current'))}</span>`
         : expired
-          ? '<span class="status-badge" data-tone="error">已过期</span>'
-          : '<span class="status-badge" data-tone="warning">云端预留中</span>';
+          ? `<span class="status-badge" data-tone="error">${escapeHtml(ui('transferUI.expired'))}</span>`
+          : `<span class="status-badge" data-tone="warning">${escapeHtml(ui('transferUI.reserved'))}</span>`;
       return `<article class="transfer-share-row">
       <div class="tf-share-row-info">
         <div class="tf-share-row-head">${statusBadge}<strong>${Number(session.file_count)} 个文件 · 预留 ${formatBytes(session.total_bytes)}</strong></div>
         <small>已上传 ${formatBytes(session.uploaded_bytes)} · ${escapeHtml(new Date(session.created_at).toLocaleString("zh-CN"))} 创建 · ${escapeHtml(new Date(session.expires_at).toLocaleString("zh-CN"))} 到期${isCurrent ? " · 当前队列" : ""}</small>
       </div>
       <div class="transfer-share-actions"><button class="button-ghost danger-text" type="button"
-        data-transfer-release-session="${escapeHtml(session.id)}">释放预留</button></div>
+        data-transfer-release-session="${escapeHtml(session.id)}">${escapeHtml(ui('transferUI.release'))}</button></div>
     </article>`;
     }).join("");
   }
@@ -2206,7 +2362,7 @@ export function createTransferController({
     } catch (error) {
       if(operationOwner!==currentOwner())return;
       const list = element("transferUnfinishedSessions");
-      if (list) list.innerHTML = `<div class="transfer-empty">未完成上传暂时无法读取：${escapeHtml(error.message || "请稍后重试")}</div>`;
+      if (list) list.innerHTML = `<div class="transfer-empty">未完成上传暂时无法读取：${escapeHtml(error.message || ui('transferUI.later'))}</div>`;
     }
   }
 
@@ -2223,9 +2379,9 @@ export function createTransferController({
       if (activeSession?.id === sessionId) activeSession = null;
       persistQueue();
       renderQueue();
-      setMessage("云端上传预留已释放；本机文件仍可重新选择继续。", "success");
+      setMessage(ui('transferUI.freed'), "success");
     } else {
-      setMessage("释放请求暂未成功，已保留并将在联网后重试。", "warning");
+      setMessage(ui('transferUI.laterRelease'), "warning");
     }
     await Promise.all([loadCapabilities(), loadUnfinishedSessions()]);
   }
@@ -2249,7 +2405,7 @@ export function createTransferController({
     renderQueue();
     if (sessionId) {
       if (!await abortSession(sessionId)) {
-        setMessage("取消已保存，云端预留释放失败；联网后会重试，剩余文件暂不上传。", "warning");
+        setMessage(ui('transferUI.cancelRelease'), "warning");
         await Promise.all([loadCapabilities(), loadUnfinishedSessions()]);
         return;
       }
@@ -2316,7 +2472,7 @@ export function createTransferController({
       if (!input) return;
       const reveal = input.type === "password";
       input.type = reveal ? "text" : "password";
-      button.textContent = reveal ? "隐藏" : "显示";
+      button.textContent = reveal ? ui('common.hide') : ui('auth.show');
       button.setAttribute("aria-pressed", reveal ? "true" : "false");
       return;
     }
@@ -2340,10 +2496,10 @@ export function createTransferController({
     if (button.dataset.transferCopyShare) {
       const shareUrl = `${location.origin}/transfer#share=${encodeURIComponent(button.dataset.transferCopyShare)}`;
       const applyRowCopy = (ok) => {
-        setMessage(ok ? "分享链接已复制。" : "复制失败，请点击查看后复制。", ok ? "success" : "error");
+        setMessage(ok ? ui('transferUI.copiedShare') : ui('transferUI.copyHint'), ok ? "success" : "error");
         const prev = button.dataset.origLabel || button.textContent;
         button.dataset.origLabel = prev;
-        button.textContent = ok ? "已复制" : "失败";
+        button.textContent = ok ? ui('share.copied') : ui('transferUI.failure');
         window.setTimeout(() => { if (button.isConnected) button.textContent = prev; }, 1200);
       };
       if (navigator.clipboard?.writeText) {
@@ -2365,11 +2521,11 @@ export function createTransferController({
       const value = link?.value || "";
       link?.select();
       const applyCopyUi = (copied) => {
-        setMessage(copied ? "链接已复制。" : "复制失败，请手动复制。", copied ? "success" : "error");
+        setMessage(copied ? ui('transferUI.copiedLink') : ui('transferUI.copyManually'), copied ? "success" : "error");
         if (!button.dataset.originalLabel) button.dataset.originalLabel = button.textContent;
         const prevTimer = Number(button.dataset.copyTimer || 0);
         if (prevTimer) window.clearTimeout(prevTimer);
-        button.textContent = copied ? "已复制" : "复制失败";
+        button.textContent = copied ? ui('share.copied') : ui('transferUI.copyFailed');
         button.dataset.copyTimer = String(window.setTimeout(() => {
           delete button.dataset.copyTimer;
           if (button.isConnected && button.dataset.originalLabel) button.textContent = button.dataset.originalLabel;
@@ -2500,7 +2656,7 @@ export function createTransferController({
       const payload = await request(`/api/transfer/capabilities${query}`);
       if (generation !== quotaGeneration || owner !== ownerGeneration) return;
       if (!payload || typeof payload.storage_limit_bytes !== "number") {
-        throw new Error("配额响应不完整");
+        throw new Error(ui('transferUI.badQuota'));
       }
       capabilities = payload;
       const privacy = element('transferPrivate');
@@ -2508,13 +2664,17 @@ export function createTransferController({
       renderQuota();
     } catch (error) {
       if (generation !== quotaGeneration || owner !== ownerGeneration) return;
-      setMessage(`配额刷新失败，保留上次结果：${error.message || "请稍后重试"}`, "error");
+      setMessage(`配额刷新失败，保留上次结果：${error.message || ui('transferUI.later')}`, "error");
     }
   }
 
   function initialize() {
     if (initialized) return;
     initialized = true;
+    document.addEventListener('aeris-language-change', () => {
+      if (element('transferPage')?.classList.contains('hidden') || recipientShareId()) return;
+      renderQuota(true);
+    });
     document.addEventListener("thewyj:webview-active", (event) => {
       if (event.detail?.active && visible) {
         renderQueue();
@@ -2557,11 +2717,11 @@ export function createTransferController({
       const val = String(input?.value || "");
       if (!val.trim()) {
         const err = element("transferPasswordModalError");
-        if (err) { err.textContent = "请输入访问密码"; err.classList.remove("hidden"); }
+        if (err) { err.textContent = ui('transferUI.enterPassword'); err.classList.remove("hidden"); }
         input?.focus();
         return;
       }
-      setMessage("正在验证密码…", "info");
+      setMessage(ui('transferUI.verifying'), "info");
       closePasswordModal(val);
     });
     element("transferPasswordCancelBtn")?.addEventListener("click", () => closePasswordModal(null));
@@ -2572,7 +2732,7 @@ export function createTransferController({
       if (!input) return;
       const showPw = input.type === "password";
       input.type = showPw ? "text" : "password";
-      btn.textContent = showPw ? "隐藏" : "显示";
+      btn.textContent = showPw ? ui('common.hide') : ui('auth.show');
       btn.setAttribute("aria-pressed", showPw ? "true" : "false");
     });
     pwModal?.addEventListener("click", (event) => {
@@ -2610,11 +2770,11 @@ export function createTransferController({
       if (detail.state === "progress") {
         setMessage(`正在下载 ${formatBytes(detail.bytes)} / ${formatBytes(detail.total)}`, "info");
       } else if (detail.state === "completed") {
-        setMessage(detail.message || "下载完成。", "success");
+        setMessage(detail.message || ui('transferUI.complete'), "success");
       } else if (detail.state === "failed") {
-        setMessage(detail.message || "下载未完成，请重试。", "error");
+        setMessage(detail.message || ui('transferUI.retryDownload'), "error");
       } else if (detail.state === "started") {
-        setMessage(detail.message || "正在下载。", "info");
+        setMessage(detail.message || ui('transferUI.downloading'), "info");
       }
     });
     window.addEventListener("online", () => {
@@ -2654,8 +2814,8 @@ export function createTransferController({
     if (recipient !== null) {
       if (currentShare?.id !== recipient) clearShare();
       if (!recipient) {
-        renderRecipientError({ status: 404, message: "分享链接格式无效或已损坏。" });
-        setMessage("分享链接无效。", "error");
+        renderRecipientError({ status: 404, message: ui('transferUI.invalid') });
+        setMessage(ui('transferUI.invalidLink'), "error");
         return true;
       }
       await openShare(recipient);
@@ -2687,10 +2847,10 @@ export function createTransferController({
       capabilities={storage_limit_bytes:0,stored_bytes:0,reserved_bytes:0,used_bytes:0,
         max_share_bytes:5*1024*1024*1024,max_files_per_share:500,part_size_bytes:PART_SIZE_HINT};
       if(element('transferPrivate'))element('transferPrivate').checked=false;
-      if(element('transferMyShares'))element('transferMyShares').innerHTML='<div class="transfer-empty">正在加载当前账户的分享与附件…</div>';
+      if(element('transferMyShares'))element('transferMyShares').innerHTML=`<div class="transfer-empty">${escapeHtml(ui('transferUI.loadingShares'))}</div>`;
       if(element('transferQueue'))element('transferQueue').innerHTML='';progressNodes=new Map();
-      if(element('transferUnfinishedSessions'))element('transferUnfinishedSessions').innerHTML='<div class="transfer-empty">正在加载当前账户的上传任务…</div>';
-      setText('transferQuotaText','配额加载中');
+      if(element('transferUnfinishedSessions'))element('transferUnfinishedSessions').innerHTML=`<div class="transfer-empty">${escapeHtml(ui('transferUI.loadingTasks'))}</div>`;
+      setText('transferQuotaText',ui('transfer.quota'));
       const quotaBar=element('transferQuotaBar');if(quotaBar){quotaBar.value=0;quotaBar.max=1;}
       showValidationErrors([]);
       setMessage('');

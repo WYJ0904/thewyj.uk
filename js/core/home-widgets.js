@@ -130,7 +130,7 @@ export function createHomeWidgets({
       }
       if (id === "tools" || id === "account") {
         const extra = link.cloneNode();
-        extra.textContent = id === "tools" ? "继续使用" : "会员方案";
+        extra.textContent = t(id === 'tools' ? 'home.continue' : 'nav.plans');
         if (id === "tools") extra.dataset.workspaceToolContinue = "";
         else extra.dataset.workspaceRoute = "/recharge";
         link.before(extra);
@@ -270,7 +270,7 @@ export function createHomeWidgets({
 
     if (customizeBtn) {
       customizeBtn.setAttribute("aria-pressed", String(editing));
-      setText(customizeBtn, editing ? "完成编辑" : "自定义布局");
+      setText(customizeBtn, t(editing?'view.finish':'home.layout'));
     }
     if (densityBtn) {
       const isCompact = current.density === "compact";
