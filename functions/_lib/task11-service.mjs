@@ -352,7 +352,7 @@ export async function updateAdminFeedback(db, actor, payload) {
       ? "viewed" : mapped || stage;
     const plan = input.roadmap_id ?? row.roadmap_id;
     const release = input.release_key ?? row.release_key;
-    requireRelease(release, stage === "released");
+    await requireRelease(db, release, stage === "released");
     if (plan && !await first(db, "SELECT id FROM task43_roadmap WHERE id=?", [plan])) {
       throw new Task11Error("路线图条目不存在",400,"roadmap_invalid");
     }

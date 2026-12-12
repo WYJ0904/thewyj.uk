@@ -31,4 +31,12 @@
 - 布局与触控见[表单](mobile-form.png)、[回执](mobile-reply.png)、[用户补充](mobile-supplement.png)、[投票](mobile-vote.png)。手机深色 390×844 真实 Edge 触摸仿真，通过通知中心进入本人反馈，实际补充、投票、取消投票并重开抽屉。对比首轮，三个反馈标签改为同一行，筛选默认折叠，采纳状态使用明暗主题的语义色。移动端不要求横向拖动。
 - 视觉专项以截图核查可读性、状态文本、字段分离和滚动。桌面[Web](web.png)、[Android](android.png)、[路线图](plans.png)、[管理员处理](review.png)、[发布预览](editor.png)，平板[路线图](plans-768.png)，手机[路线图](plans-390.png)。未登记本人视觉通过。
 - 交互与动效见[隔离 Preview 侧边栏录屏](sidebar-preview.webm)和[恢复截图](cancel-preview.png)。同一手势中断后，1280px 宽度的展开按钮 x=201，折叠后 x=10、宽 44。键盘折叠、刷新、跨页面恢复、六次命中与点击、再切手机暗色减少动效后三次触控均验证。未把桌面浏览器当成 Android 实机。
-- 性能按[自动化总耗时](timings.json)与[点击到下一次 requestAnimationFrame](mobile-frames.json)分别记录。初轮本地录屏包含全页导航、网络与自动化等待，日志 2656 ms、路线图 1729 ms、筛选 215 ms、反馈 826 ms、管理员保存 2406 ms。后续手机 14 次点击至下一帧回调均值 15.4 ms，最高 51.9 ms。回调不证明最终像素已呈现或网络请求在 100 ms 内完成。
+- 性能按[自动化总耗时](timings.json)与[点击到下一次 requestAnimationFrame](mobile-frames.json)分别记录。合并候选本地录屏包含全页导航、网络与自动化等待，日志 1674 ms、路线图 1630 ms、筛选 250 ms、反馈 789 ms、管理员保存 2356 ms。后续手机 14 次点击至下一帧回调均值 15.4 ms，最高 51.9 ms。回调不证明最终像素已呈现或网络请求在 100 ms 内完成。
+
+## 发布协调与复测
+
+1. #223 合并到 c4fa3527，生产 Pages fcd40124 与 [main CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48960855847) 已核对。正式 /api/app/config 及下载的 1.3.47 / 60 APK 对应 SHA-256 209b0393b704323cea6f9208248603ac59217f01266367602650fd23fea2fdbd。历史 1.3.46 / 59 保留。仅与正式版本名、版本号、文件摘要同时匹配的条目标记当前 Stable。
+2. 本地 Android 36 独立 AVD 安装原 Stable 60，核实系统 WebView 133 与应用版本。只到达原生登录页。自动审批拒绝了 ADB 打开公开网页的操作，未给出具体理由。因此 Android 原生 WebView 侧边栏和实体手机均为 NOT_TESTED。已关停并删除独立模拟器和临时 APK。
+3. 343614f7 的浏览器回归发现旧 Python 服务没有公开路线图接口。已在无 D1 的旧服务返回明确的本地模式和空条目，保留原 HTTP 错误断言。[ab103f45 Core CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48960406762) 通过。Windows 本地静态 31 项、Task11 模型 7 项、接口 10 项、D1 11 组、Task30 删除恢复 10 组和 Task33 离线 7 组通过。
+4. 与 #218 c220a0ad 本地合并时只需重新生成 sw.js 的完整性清单，保留 104 项安装资源。4b2288ed 隔离 [Preview 访问记录](combined-preview.json) 与[录屏](sidebar-combined.webm)对应 442dc3d9。六次切换的页脚高度 63px，中心偏差 0px。[布局检查](layout.json) 在 390、768、1440px 共 39 个样本，Web、Android 与路线图明暗主题均无横向溢出，三档页脚偏差均 0px，高度依次为 146.59、107、63px。使用真实 Edge，无远程用户内容。
+5. 正式版本登记沿用 task11_metadata。只在确认生产 Pages 与域名版本或正式 APK 后登记 task43.release. 前缀和可读版本，值为公开 build 标识。管理员只能关联已登记版本。未发布的预览构建不写入清单。撤销公开不撤销已经发生的发布。管理历史显示最近 100 条审计中的对应操作。

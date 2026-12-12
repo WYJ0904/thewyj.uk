@@ -21,3 +21,9 @@ CREATE INDEX task43_public ON task43_roadmap(published, updated_at DESC);
 INSERT INTO task43_roadmap(id,title,description,module,state,release_key,published,updated_at) VALUES
 ('room-files','临时聊天加密附件','在临时房间发送原图、音视频和文件。','临时聊天','live','Web 2026.12.12.7',1,strftime('%Y-%m-%dT%H:%M:%fZ','now')),
 ('workflow','事件自动化与私人模板','设置站内消息和记账触发条件，查看运行记录。','工作流','live','Web 2026.12.12.6',1,strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+
+INSERT INTO task11_metadata(key,value) VALUES
+('task43.release.Web 2026.12.12.6','2026-12-12-aeris-workflow42'),
+('task43.release.Web 2026.12.12.7','2026-12-12-aeris-room-files38a'),
+('task43.release.Android 1.3.46','2026-12-12-aeris-task38-android-1.3.46'),
+('task43.release.Android 1.3.47','2026-12-12-aeris-task38a-android-1.3.47');
