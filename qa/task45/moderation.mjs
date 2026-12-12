@@ -44,6 +44,22 @@ await withLocalApp(async ({after,password,db,errors})=>{
           await page.screenshot({path:dir+'/'+lang+'.png'});
         }
       }
+      await page.setViewportSize({width:1440,height:900});
+      await page.click('#adminEmailTab');
+      const mail=page.locator('#adminEmailCenterRoot');
+      const compose=mail.locator('[data-email-subtab="compose"]');
+      await compose.waitFor();
+      assert.equal(await compose.innerText(),({'zh-CN':'新建邮件',en:'Compose',ja:'新規作成'})[lang]);
+      assert.equal(await mail.locator('[data-email-subtab]').count(),5);
+      await compose.click();
+      await mail.locator('#adminEmailBodyInput').waitFor();
+      assert.equal(await mail.locator('#adminEmailBodyInput').getAttribute('placeholder'),
+        ({'zh-CN':'请输入发送给用户的通知内容...',en:'Enter the notification text…',ja:'通知の内容を入力…'})[lang]);
+      assert.equal(await mail.locator('#adminEmailCenterError').textContent(),'');
+      await page.setViewportSize({width:390,height:844});
+      await page.waitForTimeout(250);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.screenshot({path:dir+'/mail-'+lang+'.png'});
       await ctx.close();
     }
     assert.deepEqual(errors,[]);

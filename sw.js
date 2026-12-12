@@ -178,7 +178,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/membership/account.js?release=20261212-aeris-task45-local": "cdfb981f6ad6ad63f560770170515514a8c1dd9c5d66d7f2147ab1f0f5a228d2",
   "/js/membership/plans.js?release=20261212-aeris-task45-local": "3636e0bb273f9fb0443c97d0cac48d04d96d1252140cd174cf7661b6e2a5337a",
   "/js/membership/recharge.js?release=20261212-aeris-task45-local": "b2e04cb1a4fdd788f3f5157a5924479389bb93ce4d382c05d525052448508c57",
-  "/js/admin/formatters.js?release=20261212-aeris-task45-local": "a9f836b1649a721af2df7d8d9100e10ebfc3cd5563d8de967db8178eca4f5ca9",
+  "/js/admin/formatters.js?release=20261212-aeris-task45-local": "4c72b95fbd695e2fff6befc06fb4922acbcd20046a22b90bd8218ec823ac0ccf",
   "/tools.js?release=20261212-aeris-task45-local": "7aa731ba75ae6506693b8e2da97c3cdbf68bb9a5de0b6b8aba0118116792bae7",
   "/js/tools/catalog.js?release=20261212-aeris-task45-local": "35fc118c9b4401f4a95037441c4f19aa6cb7296a7fc31619dea7559aa33e5a5f",
   "/js/tools/file.js?release=20261212-aeris-task45-local": "34fddee9a9258534744411172108f8b1a828b3ce5a5fe9be78cf74e011224fe1",
@@ -234,7 +234,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/language-preference.js?release=20261212-aeris-task45-local": "e7d763faca376d81feb091c65cf446a3313d8948da6695ccbce012f47f8766cd",
   "/js/core/i18n.js?release=20261212-aeris-task45-local": "8128733a4b68ce3a8c2b652f61cdb2eef745b57b45c7d2438e5b08904a6b6eb3"
 });
-const PUBLICATION_HASH = "248b3b87968ff19aaeaee95ba17a7a7faee454a4950716db7fe7ef8a4f6038fe";
+const PUBLICATION_HASH = "fa4e36fe5f9cd1064e4d1f3a859c22c8d3a721b5682f2aa2ba89cebd80f18961";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

@@ -253,6 +253,7 @@ test('Module translations cover exact variables without markup',async ctx=>{
     ['roomStorage',(await import('../../js/tools/room-store.js')).roomStorageCopy,'js/tools/room-store.js'],
     ['roomCrypto',(await import('../../js/tools/room-crypto.js')).roomCryptoCopy,'js/tools/room-crypto.js'],
     ['security',(await import('../../js/account/security-center.js')).securityCopy,'js/account/security-center.js'],
+    ['mail',(await import('../../js/admin/formatters.js')).mailCopy,'js/admin/formatters.js'],
     ['battle', battleCopy,'js/language/pk.js'],
     ['rule',ruleCopy,'js/tools/workflow-rule.js'],
     ['automation',automationCopy,'js/tools/workflow-automation.js'],
