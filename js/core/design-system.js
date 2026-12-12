@@ -79,7 +79,7 @@ function setupOverlayViewport() {
   const footer = document.getElementById("siteHelpFooter");
   const update = () => {
     // A stable scrollbar gutter can shrink 100vw. Keep the footer centered on the full window.
-    if (footer) footer.style.width = `${window.innerWidth}px`;
+    footer?.style.setProperty("--footer-viewport", `${window.innerWidth}px`);
     const viewport = window.visualViewport;
     const height = viewport?.height || window.innerHeight;
     const top = viewport?.offsetTop || 0;
