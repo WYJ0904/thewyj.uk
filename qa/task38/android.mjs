@@ -1,0 +1,328 @@
+/** Local, synthetic emulator acceptance only. Run from the repo root, on a free Resource Guard slot. */
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
+import { chromium } from "playwright";
+import { fixture } from "./fixture.mjs";
+
+const sdk = process.env.ANDROID_HOME;
+const dir = path.resolve("android/build/task38");
+const avds = path.join(dir, "avd");
+const out = path.join(dir, "run-" + Date.now());
+const apk = path.resolve("android/app/build/outputs/apk");
+const app = "uk.thewyj.app.qa.task38.debug";
+const port = 19338;
+const run = (file, args, opts) => execFileSync(file, args, {
+  encoding: "utf8", stdio: "pipe", windowsHide: true, timeout: 30000, ...opts,
+});
+const until = async (name, condition, timeout = 30000) => {
+  const end = Date.now() + timeout;
+  do {
+    const value = await condition();
+    if (value) return value;
+    await wait(200);
+  } while (Date.now() < end);
+  throw new Error("Timeout: " + name);
+};
+
+// Trust a temporary loopback certificate only in this debug build. The private
+// key travels over an anonymous pipe and is never stored on disk.
+export function loopback() {
+  const pem = run("pwsh.exe", ["-NoProfile", "-NonInteractive", "-Command", [
+    "$ErrorActionPreference='Stop'",
+    "$rsa=[Security.Cryptography.RSA]::Create(2048)",
+    "$req=[Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=Aeris QA', $rsa, 'SHA256', [Security.Cryptography.RSASignaturePadding]::Pkcs1)",
+    "$san=[Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new()",
+    "$san.AddIpAddress([Net.IPAddress]::Loopback)",
+    "$req.CertificateExtensions.Add($san.Build())",
+    "$req.CertificateExtensions.Add([Security.Cryptography.X509Certificates.X509BasicConstraintsExtension]::new($true,$false,0,$true))",
+    "$cert=$req.CreateSelfSigned([DateTimeOffset]::Now.AddMinutes(-30),[DateTimeOffset]::Now.AddDays(1))",
+    "$cert.ExportCertificatePem()",
+    "$rsa.ExportPkcs8PrivateKeyPem()",
+  ].join(";")]);
+  const start = pem.indexOf("-----BEGIN PRIVATE");
+  assert(start > 0);
+  return { cert: pem.slice(0, start), key: pem.slice(start) };
+}
+
+export function build() {
+  const { key, cert } = loopback();
+  mkdirSync(path.join(out, "res/raw"), { recursive: true });
+  mkdirSync(path.join(out, "res/xml"), { recursive: true });
+  writeFileSync(path.join(out, "res/raw/aeris_qa_ca.pem"), cert);
+  copyFileSync("qa/aeris/d01/host/res/xml/aeris_qa_network_security.xml", path.join(out, "res/xml/network_security_config.xml"));
+  const init = path.join(out, "debug.init.gradle");
+  writeFileSync(init, [
+    "allprojects { p -> if (p.path == ':app') { p.plugins.withId('com.android.application') {",
+    "  p.androidComponents.finalizeDsl { dsl ->",
+    "    dsl.buildTypes.getByName('debug').applicationIdSuffix = '.qa.task38.debug'",
+    "    dsl.sourceSets.getByName('debug').res.srcDir(new File(System.getProperty('room.qa'), 'res'))",
+    "  }",
+    "} } }",
+  ].join("\n"));
+  console.log("Debug build", out);
+  run("cmd.exe", ["/d", "/c", "gradlew.bat", "--no-daemon", "--no-parallel", "--max-workers=2",
+    "-I", init, "-Droom.qa=" + out, "-PTHEWYJ_BASE_URL=https://127.0.0.1:" + port,
+    ":app:assembleDebug", ":app:assembleDebugAndroidTest"],
+  { cwd: "android", stdio: "inherit", timeout: 600000 });
+  return { key, cert };
+}
+
+export async function exercise(api, tls) {
+  assert([30, 36].includes(api));
+  const name = "aeris-task38-api" + api;
+  const sdkHome = api === 30 && existsSync(path.join(dir, "sdk30/system-images/android-30")) ? path.join(dir, "sdk30") : sdk;
+  const serial = "emulator-" + (api === 30 ? 5582 : 5578);
+  const adbPath = path.join(sdk, "platform-tools/adb.exe");
+  const adb = (...args) => run(adbPath, ["-s", serial, ...args]);
+  const shell = (...args) => adb("shell", ...args);
+  assert(existsSync(path.join(avds, name + ".ini")), "Create this task's dedicated AVD first");
+  assert(!run(adbPath, ["devices"]).includes(serial), "Emulator port is in use");
+  const base = path.join(out, "api" + api);
+  mkdirSync(base, { recursive: true });
+  const report = { api, passes: [] };
+  const save = () => writeFileSync(path.join(base, "checks.json"), JSON.stringify(report, null, 2));
+  const pass = label => { report.passes.push(label); console.log("PASS", api, label); save(); };
+  const proc = spawn(path.join(sdk, "emulator/emulator.exe"),
+    ["-avd", name, "-port", serial.split("-")[1], "-no-window", "-no-snapshot", "-no-boot-anim", "-no-audio", "-gpu", "swiftshader_indirect", "-memory", "3072"], {
+      windowsHide: true, stdio: ["ignore", "ignore", "pipe"],
+      env: { ...process.env, ANDROID_AVD_HOME: avds, ANDROID_HOME: sdkHome, ANDROID_SDK_ROOT: sdkHome },
+    });
+  proc.stderr.on("data", data => process.stderr.write(data));
+  let owned = false, installed = false, reverse = false, site, browser, web, forward;
+  try {
+    await until("boot", () => {
+      assert(proc.exitCode == null, "Emulator exited");
+      try { return shell("getprop", "sys.boot_completed").trim() === "1"; } catch { return false; }
+    }, 180000);
+    assert.equal(adb("emu", "avd", "name").split(/\r?\n/)[0].trim(), name);
+    assert.equal(shell("getprop", "ro.kernel.qemu").trim(), "1");
+    assert.equal(Number(shell("getprop", "ro.build.version.sdk")), api);
+    owned = true;
+    shell("wm", "size", "720x1520");
+    shell("wm", "density", "300");
+    shell("input", "keyevent", "KEYCODE_WAKEUP");
+    shell("wm", "dismiss-keyguard");
+    report.webView = shell("dumpsys", "webviewupdate").match(/Current WebView package[^\n]+/)?.[0];
+    for (const file of ["debug/app-debug.apk", "androidTest/debug/app-debug-androidTest.apk"]) {
+      assert.match(run(adbPath, ["-s", serial, "install", "-r", path.join(apk, file)], { timeout: 120000 }), /Success/);
+    }
+    installed = true;
+    pass("Dedicated AVD and debug packages");
+    const test = run(adbPath, ["-s", serial, "shell", "am", "instrument", "-w", "-e", "class",
+      "uk.thewyj.app.core.web.RoomScreenInstrumentedTest", app + ".test/androidx.test.runner.AndroidJUnitRunner"], { timeout: 160000 });
+    writeFileSync(path.join(base, "instrumentation.log"), test);
+    if (/OK \(2 tests\)/.test(test)) pass("Native window, lifecycle, screenshot and IndexedDB instrumentation");
+    else console.error(test.slice(-1500));
+    site = await fixture({ port, tls });
+    assert.equal(site.origin, "https://127.0.0.1:" + port);
+    adb("reverse", "tcp:" + port, "tcp:" + port);
+    reverse = true;
+    const launch = () => shell("am", "start", "-W", "-n", app + "/uk.thewyj.app.MainActivity");
+    const nodes = () => [...adb("exec-out", "uiautomator", "dump", "/dev/tty").matchAll(/<node [^>]+>/g)].map(m => m[0]);
+    function bounds(node) {
+      assert(node, "Missing native UI node");
+      return node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/).slice(1).map(Number);
+    }
+    const tap = (x, y) => shell("input", "tap", String(Math.floor(x)), String(Math.floor(y)));
+    const touch = node => {
+      const [l,t,r,b] = bounds(node);
+      tap((l+r)/2, (t+b)/2);
+    };
+    const ime = () => /mInputShown=true|mIsInputViewShown=true/.test(shell("dumpsys", "input_method"));
+    const back = () => shell("input", "keyevent", "4");
+    const type = async value => {
+      assert(/^[\w!-]+$/.test(value));
+      run(adbPath, ["-s", serial, "shell", "-T"], { input: "input text '" + value + "'\n" });
+      if (ime()) back();
+      await wait(500);
+    };
+    launch();
+    const login = await until("Android sign-in screen", () => {
+      const fields = nodes().filter(n => n.includes('class="android.widget.EditText"'));
+      if (fields.length === 2) return fields;
+    });
+    touch(login[0]);
+    await type("roompeer38");
+    touch(nodes().filter(n => n.includes('class="android.widget.EditText"'))[1]);
+    await type(site.password);
+    touch(nodes().find(n => n.includes('text="安全登录"')));
+    await until("Signed-in WebView", () => nodes().some(n => n.includes("android.webkit.WebView")), 45000);
+    pass("Native login");
+    const pid = shell("pidof", app).trim();
+    assert(/^\d+$/.test(pid));
+    forward = adb("forward", "tcp:0", "localabstract:webview_devtools_remote_" + pid).trim();
+    const connect = async () => {
+      web?.close();
+      const target = await until("Debug WebView page", async () => {
+        const pages = await (await fetch("http://127.0.0.1:" + forward + "/json/list")).json();
+        return pages.find(p => p.type === "page" && p.url.startsWith(site.origin + "/"));
+      });
+      web = new WebSocket(target.webSocketDebuggerUrl);
+      await new Promise((resolve, reject) => { web.onopen = resolve; web.onerror = reject; });
+    };
+    await connect();
+    let id = 0;
+    const cdp = (method, params = {}) => new Promise((resolve, reject) => {
+      const seq = ++id;
+      const timer = setTimeout(() => reject(Error(method + " timeout")), 10000);
+      const socket = web;
+      function receive(event) {
+        const data = JSON.parse(event.data);
+        if (data.id !== seq) return;
+        socket.removeEventListener("message", receive);
+        clearTimeout(timer);
+        if (data.error) reject(Error(method + " failed"));
+        else resolve(data.result);
+      }
+      socket.addEventListener("message", receive);
+      socket.send(JSON.stringify({ id: seq, method, params }));
+    });
+    const js = async expression => {
+      const data = await cdp("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
+      if (data.exceptionDetails) throw Error("WebView evaluation failed at step " + id);
+      return data.result.value;
+    };
+    const shown = selector => until(selector, () => js("!!document.querySelector('" + selector + "')?.getClientRects().length"));
+    const click = selector => js("document.querySelector('" + selector + "').click()");
+    const has = text => until("Android message", () => js("document.querySelector('#roomMessages')?.textContent.includes(" + JSON.stringify(text) + ")"));
+    const picture = name => {
+      const file = path.join(base, name + ".png");
+      writeFileSync(file, run(adbPath, ["-s", serial, "exec-out", "screencap", "-p"], { encoding: null, maxBuffer: 6400000 }));
+      return file;
+    };
+    await until("SPA ready", () => js("!!window.WYJAndroidNavigation"));
+    await js("WYJAndroidNavigation.navigate('/tools/temporary-room')");
+    await shown("#roomId");
+    pass("Android tools route");
+    browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || "chrome" });
+    const owner = await browser.newPage({ ignoreHTTPSErrors: true, serviceWorkers: "block" });
+    await owner.goto(site.origin + "/login");
+    await owner.fill("#usernameInput", "roomhost38");
+    await owner.fill("#secretInput", site.password);
+    await owner.click("#loginSubmitBtn");
+    await owner.waitForFunction(() => document.querySelector("#accountBadge")?.textContent.includes("roomhost38"));
+    await owner.goto(site.origin + "/tools/temporary-room");
+    await owner.fill("#roomTitle", "周末行程");
+    await owner.fill("#roomAuthor", "小禾");
+    await owner.click("#createTempBtn");
+    await owner.locator("#roomChat[open]").waitFor();
+    await owner.click("#roomInviteBtn");
+    const invite = await owner.inputValue("#roomInviteLink");
+    assert(invite.includes("#invite="));
+    await owner.click("#closeRoomInfoBtn");
+    await js("document.querySelector('#roomId').value=" + JSON.stringify(invite) + ";document.querySelector('#joinRoomAuthor').value='阿言';true");
+    await click("#openRoomBtn");
+    await shown("#roomChat[open]");
+    await owner.waitForFunction(() => document.querySelector("#roomInfoBtn span").textContent === "2");
+    pass("Web owner and Android invite join");
+    const offline = async offline => cdp("Network.emulateNetworkConditions", { offline, latency: 0, uploadThroughput: -1, downloadThroughput: -1 });
+    await cdp("Network.enable");
+    await offline(true);
+    const msg = "周六早上九点，植物园南门见。";
+    await owner.fill("#roomMessage", msg);
+    await owner.click("#postRoomBtn");
+    await owner.locator('#roomMessages article[data-status="saved"]').filter({ hasText: msg }).waitFor();
+    await owner.context().setOffline(true);
+    await offline(false);
+    await has(msg);
+    pass("Encrypted offline catch-up with Web owner offline");
+    await offline(true);
+    const [left, top] = bounds(nodes().find(n => n.includes("android.webkit.WebView")));
+    const touchWeb = async selector => {
+      const [x, y] = await js("(() => {const r=document.querySelector('" + selector + "').getBoundingClientRect();return [(r.x+r.width/2)*devicePixelRatio,(r.y+r.height/2)*devicePixelRatio]})()");
+      tap(left+x, top+y);
+    };
+    const imeAt = Date.now();
+    await touchWeb("#roomMessage");
+    await until("System keyboard", ime);
+    report.keyboardObservationMs = Date.now() - imeAt;
+    await wait(650);
+    assert(await js("['#postRoomBtn','#roomMessage'].every(id=>{const r=document.querySelector(id).getBoundingClientRect();return r.top>=0 && r.bottom<=visualViewport.height+1})"));
+    const reply = "See you there";
+    await cdp("Input.insertText", { text: reply });
+    picture("keyboard");
+    await touchWeb("#postRoomBtn");
+    await has(reply);
+    await until("Offline queue", () => js("!!document.querySelector('#roomMessages article[data-status=pending]')"));
+    if (ime()) back();
+    await offline(false);
+    await until("Android stored", () => js("!!Array.from(document.querySelectorAll('#roomMessages article[data-status=saved]')).find(m=>m.textContent.includes('See you there'))"));
+    await owner.context().setOffline(false);
+    await owner.locator("#roomMessages article").filter({ hasText: reply }).waitFor();
+    const rows = (await site.db.prepare("SELECT * FROM task38_messages").all()).results;
+    assert.equal(rows.length, 2);
+    assert(![msg,reply].some(t => JSON.stringify(rows).includes(t)));
+    pass("System IME, offline Android queue, Web decrypt and D1 ciphertext");
+    await owner.click("#roomInfoBtn");
+    const capture = async (label, protectedRoom) => {
+      await wait(600);
+      const frame = picture(label);
+      const video = "/sdcard/" + label + "-task38.mp4";
+      shell("screenrecord", "--time-limit", "4", "--size", "540x1140", video);
+      const clip = path.join(base, label + ".mp4");
+      adb("pull", video, clip);
+      const gray = file => {
+        const bytes = run("ffmpeg", ["-v","error","-i",file,"-vf","crop=iw*0.8:ih*0.6,scale=8:8","-frames:v","1","-pix_fmt","gray","-f","rawvideo","-"], { encoding:null });
+        assert.equal(bytes.length,64);
+        return Math.max(...bytes);
+      };
+      report[label] = { screenshot: gray(frame), recording: gray(clip) };
+      save();
+      for (const n of Object.values(report[label])) assert(protectedRoom ? n < 12 : n > 60, "Unexpected screen content: " + label);
+      pass("OS screenshot and recording " + label);
+    };
+    await capture("before", false);
+    await owner.click("#roomSecureBtn");
+    const protectedNow = () => until("Android protected", () => js("document.querySelector('#roomProtection')?.textContent.includes('已开启')"));
+    await protectedNow();
+    await capture("secure", true);
+    shell("input", "keyevent", "187");
+    await wait(1700);
+    picture("overview");
+    launch();
+    await protectedNow();
+    await owner.click("#roomSecureBtn");
+    await until("Protection off", () => js("document.querySelector('#roomProtection')?.textContent.includes('未请求')"));
+    await capture("unprotected", false);
+    await owner.click("#roomSecureBtn");
+    await protectedNow();
+    back();
+    await until("Native back", () => js("!document.querySelector('#roomChat[open]')"));
+    await capture("left", false);
+    await shown("[data-room-resume]");
+    await click("[data-room-resume]");
+    await protectedNow();
+    await has(msg);
+    pass("Back, reopening and resumed protection");
+    await owner.click("#closeRoomBtn");
+    await owner.click("#confirmRoomActionBtn");
+    await until("Closed", () => js("!document.querySelector('#roomChat[open]')"));
+    pass("Web owner closes room");
+    assert.match(test, /OK \(2 tests\)/);
+  } finally {
+    web?.close();
+    await browser?.close();
+    await site?.close();
+    save();
+    if (owned) {
+      try {
+        if (forward) adb("forward", "--remove", "tcp:" + forward);
+        if (reverse) adb("reverse", "--remove", "tcp:" + port);
+        if (installed) assert.match(shell("pm", "clear", app), /Success/);
+      } finally {
+        adb("emu", "kill");
+        await until("Emulator exit", () => proc.exitCode != null, 30000);
+      }
+    } else if (proc.exitCode == null) proc.kill();
+  }
+}
+
+if (process.argv[1] === import.meta.filename) {
+  const targets = process.argv.slice(2).map(Number);
+  assert(targets.length > 0 && targets.every(n => [30,36].includes(n)));
+  const tls = build();
+  for (const api of targets) await exercise(api, tls);
+}

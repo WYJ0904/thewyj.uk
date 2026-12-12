@@ -97,7 +97,14 @@ const TASK26_SHELL = [
 const FINANCE_SHELL = ["/js/finance/money.js?release=20261211-aeris-clipboard36-final"];
 const TASK27_SHELL = ["/js/account/security-center.js?release=20261211-aeris-clipboard36-final", "/js/account/policy-page.js?release=20261211-aeris-clipboard36-final", "/js/account/policy-version.js?release=20261211-aeris-clipboard36-final", "/js/account/password-policy.js?release=20261211-aeris-clipboard36-final", "/js/account/password-fields.js?release=20261211-aeris-clipboard36-final"];
 
-const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL];
+const TASK38_SHELL = [
+  "/js/tools/room-store.js?release=20261211-aeris-clipboard36-final",
+  "/js/tools/room-client.js?release=20261211-aeris-clipboard36-final",
+  "/js/tools/room-crypto.js?release=20261211-aeris-clipboard36-final",
+  "/js/tools/openpgp-6.3.3.js?release=20261211-aeris-clipboard36-final",
+  "/js/tools/room.js?release=20261211-aeris-clipboard36-final",
+];
+const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK38_SHELL];
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind the current S0 shell plus Task27 additions.
 const TASK26_INTEGRITY = Object.freeze({
@@ -108,10 +115,10 @@ const TASK26_INTEGRITY = Object.freeze({
   "/design-system.css?release=20261211-aeris-clipboard36-final": "1cdb62d8d4601c591713d04ebe9912fbbe0f4a1a975201f505dee007538b6142",
   "/public-experience.css?release=20261211-aeris-clipboard36-final": "77e006b87f0895419687964c8123f8659fdeee98daabf05f13a72ed01d83e06d",
   "/workspace-experience.css?release=20261211-aeris-clipboard36-final": "713896d0d192154aadeee6278fd7fd216dfb1e46a96a4c84c580044f09e422ae",
-  "/spatial-experience.css?release=20261211-aeris-clipboard36-final": "62b70920a349d4d0a79a108890700e3ed0da2fe9a56b416845cf9c54240bfe58",
+  "/spatial-experience.css?release=20261211-aeris-clipboard36-final": "8cdace4fc30e143880fdbc1f19c712c328ca5c93f8c4667d1409efb487db719d",
   "/changelog.js?release=20261211-aeris-clipboard36-final": "19d907886d2e50b44da1e5245a41b7909cb60eba1ac96d9ad3d82f68265a9d4d",
   "/learning-sync.js?release=20261211-aeris-clipboard36-final": "74ced24b8dab7c8ad16dc6b4b68ff81a89e968d18a607bbba6b066a8bee7727d",
-  "/app.js?release=20261211-aeris-clipboard36-final": "454222e7387409f51c47c4f27b8dfe694b4d5d171d57770605482b0314013799",
+  "/app.js?release=20261211-aeris-clipboard36-final": "79b21cb8be16b1728f1de42be6f0c28b7b904664b882861d3d76a383eaf1e73f",
   "/js/core/api.js?release=20261211-aeris-clipboard36-final": "855a8a4c9787ec0aef69feea241fcacb39c282a1564a4d3012c8fbb80089bd53",
   "/js/core/changelog.js?release=20261211-aeris-clipboard36-final": "0351a985ecc67f4d8d3ac0bbfeb76e37faa674a69eff31df974a5626cabe4217",
   "/js/core/capabilities.js?release=20261211-aeris-clipboard36-final": "01a07b545f76a18aa05b1c98589b093f0c4a30597d4acd5a7efc5c9ec1ef2b56",
@@ -148,8 +155,8 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/membership/plans.js?release=20261211-aeris-clipboard36-final": "3636e0bb273f9fb0443c97d0cac48d04d96d1252140cd174cf7661b6e2a5337a",
   "/js/membership/recharge.js?release=20261211-aeris-clipboard36-final": "b2e04cb1a4fdd788f3f5157a5924479389bb93ce4d382c05d525052448508c57",
   "/js/admin/formatters.js?release=20261211-aeris-clipboard36-final": "a9f836b1649a721af2df7d8d9100e10ebfc3cd5563d8de967db8178eca4f5ca9",
-  "/tools.js?release=20261211-aeris-clipboard36-final": "130cac14d23c21702f06af17e5f7497d1b107be9d6a668d40d963b242e6fecc1",
-  "/js/tools/catalog.js?release=20261211-aeris-clipboard36-final": "0bd0445f4cf9f8bee49e84c887d484d6a23287eba47ed0d26829ea133b8f65f7",
+  "/tools.js?release=20261211-aeris-clipboard36-final": "4bc3793569e29165212375a372dce8dacd831c4535e342f148ff387d1bfcce7c",
+  "/js/tools/catalog.js?release=20261211-aeris-clipboard36-final": "7e25892a12662e167c89cc44e951739fcb69ae982813d335d106522caeef6381",
   "/js/tools/file.js?release=20261211-aeris-clipboard36-final": "562d6b43649834a98de7aee3b960d638c93d7237ee09099d7be545e9893ca30f",
   "/js/tools/image.js?release=20261211-aeris-clipboard36-final": "d6a8c12144ab04479b403ccc1697ae25348afad1177da52347c6dc02dc472e33",
   "/js/tools/random.js?release=20261211-aeris-clipboard36-final": "5e3ab30d9a0d1bcf84879f8518b40304f960da5a20c7352ebac27a74cb5e1439",
@@ -176,13 +183,18 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/language/wrong-review.js?release=20261211-aeris-clipboard36-final": "d77ec0816756cf4a65a7c4f804ea80d6c17aee4757524bcee7ba2aca558c3a25",
   "/js/language/wrong-review-sync.js?release=20261211-aeris-clipboard36-final": "9b1c551190609071d4547ef7c5dcfa089890b2fb263a7860d840db2287537695",
   "/js/finance/money.js?release=20261211-aeris-clipboard36-final": "f1172d6c74835784bd1a6629d48c1884f46c14d9825f9f8308a07d3542214277",
-  "/js/account/security-center.js?release=20261211-aeris-clipboard36-final": "9a54e809f14b3bad0ec47b3eebe7d2c1439d376f48318030233d85a4ead1c68b",
+  "/js/account/security-center.js?release=20261211-aeris-clipboard36-final": "c1f064c3a2eeb68ef320744983e45e800fc1286cf9cd56e34ae2d9f0d5592800",
   "/js/account/policy-page.js?release=20261211-aeris-clipboard36-final": "7d54511a956995afc6065f27ccac275dfb6657b3040f51d51ea4d8b8334562da",
   "/js/account/policy-version.js?release=20261211-aeris-clipboard36-final": "601fb007c886c38a71c45afc216e79a9923c86ccd7883c26316e638767c8323e",
   "/js/account/password-policy.js?release=20261211-aeris-clipboard36-final": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
-  "/js/account/password-fields.js?release=20261211-aeris-clipboard36-final": "2b6bdfc6be51a56fad4a439ebd7a4729e2168c43ca1fb48529828ae718598009"
+  "/js/account/password-fields.js?release=20261211-aeris-clipboard36-final": "2b6bdfc6be51a56fad4a439ebd7a4729e2168c43ca1fb48529828ae718598009",
+  "/js/tools/room-store.js?release=20261211-aeris-clipboard36-final": "f22031adcba10236d8ce17b1d2686736385709f2d062e62bb135a4ed7f7b5c4a",
+  "/js/tools/room-client.js?release=20261211-aeris-clipboard36-final": "9c7596d6b669371bb2abbd54ca8b81e2a18481d6469cf41ab9057e4b748d2dc3",
+  "/js/tools/room-crypto.js?release=20261211-aeris-clipboard36-final": "36a89f2411eddfabc4b91d78ec5c54e73d7b1e7b7138aaad0c7a8e4190f1f524",
+  "/js/tools/openpgp-6.3.3.js?release=20261211-aeris-clipboard36-final": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7",
+  "/js/tools/room.js?release=20261211-aeris-clipboard36-final": "b5313301a7eafd0f66d72877afbc6c1baeda927447445f5239cb68180e7d8e54"
 });
-const PUBLICATION_HASH = "3c99717677ef5e17d68edecfc2bdbbe5525bd894d5b1492d707c1b4bff10e24a";
+const PUBLICATION_HASH = "ad36f40a68d501622cdefe3edfb37cb41c3cf49332505162597b4b3523fd69a1";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

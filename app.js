@@ -1,3 +1,4 @@
+import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261211-aeris-clipboard36-final";
 import { createSecurityCenter } from './js/account/security-center.js?release=20261211-aeris-clipboard36-final';
 let task27Ui = null;
 let unifiedSearchController = null;
@@ -1188,6 +1189,10 @@ function clearClipboardCacheKeys(targetAccountId = "") {
 }
 
 function clearSession() {
+  window.dispatchEvent(new Event("aeris-room-logout"));
+  forgetInvitation();
+  if (state.account?.id) void pruneRooms(accountStorageId()).catch(() =>
+    showToast({ tone: "error", message: "未能清除房间密钥，请清除本机网站数据" }, {}, document));
   const prevAccountId = state.account?.id ? String(state.account.id).trim() : "";
   stopLearningDataSync();
   releasePaymentQr();
@@ -1221,6 +1226,8 @@ function clearSession() {
 }
 
 function adoptExternalAccountSession(nextSession) {
+  window.dispatchEvent(new Event("aeris-room-switch"));
+  forgetInvitation();
   sessionRestorePending = true;
   stopLearningDataSync();
   releasePaymentQr();
@@ -1812,6 +1819,16 @@ async function renderOfflineRecoveryUI() {
 }
 
 async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
+  if (navigator.onLine && !document.hidden && !sessionRestorePending && !offlineFlushInFlight) {
+    const account = accountStorageId();
+    const session = state.session;
+    void pendingRoomKeys(account).then(async keys => {
+      if (!keys.length) return;
+      const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261211-aeris-clipboard36-final");
+      await resumeRoomQueue(keys, session ? accountApi : publicApi,
+        () => session === state.session && account === accountStorageId() && !sessionRestorePending);
+    }).catch(() => console.warn("房间待发队列暂不可用"));
+  }
   const ownerId = offlineRecoveryOwner();
   if (!ownerId) {
     scheduleOfflineRecoveryRender();
@@ -1933,6 +1950,8 @@ function applyAccount(account) {
   const previousAccountId = String(state.account?.id || "");
   const nextAccountId = String(account?.id || "");
   if (previousAccountId !== nextAccountId) {
+    window.dispatchEvent(new Event("aeris-room-switch"));
+    if (previousAccountId) forgetInvitation();
     financeController?.resetAccount();
     financeCandidatesController?.hide?.();
     if (previousAccountId) clearClipboardCacheKeys(previousAccountId);
@@ -8258,6 +8277,7 @@ function handleNotificationActionRoute(route) {
 task27Ui=createSecurityCenter({api:accountApi,apiGet:accountApiGet,publicApi,getSession:()=>state.session,getAccount:()=>state.account,openModal,closeModal,
   onInvalidated:(message,{deferNative=false}={})=>{clearSession();if(!deferNative&&requestNativeLogout())return;showAuth(message,{path:'/login',replace:true});},
   onNativeLogout:()=>requestNativeLogout(),
+  onRoomsErased:ownedOnly=>pruneRooms(accountStorageId(),ownedOnly),
   offlineOutbox,
   offlineDrafts: offlineDraftStore,
   getOfflineOwner:offlineRecoveryOwner,
@@ -10897,6 +10917,7 @@ function closeAccountMenu() {
 }
 
 function dismissTopOverlay() {
+  if (window.WYJTools?.backRoom?.()) return true;
   const homeWidgetEditor = document.getElementById("homeWidgetEditor");
   if (homeWidgetEditor?.open) { homeWidgetEditor.close(); return true; }
   const modal = [...document.querySelectorAll(".modal-layer:not(.hidden)")].at(-1);
@@ -12413,7 +12434,8 @@ async function boot() {
     }
     showPublicHome(true);
   });
-  const backendPromise = !state.session && (initialPath.startsWith("/share/") || initialPath === "/transfer")
+  const roomInvitation = /^\/share\/room\/r38_[a-f0-9]{32}$/.test(initialPath);
+  const backendPromise = !state.session && !roomInvitation && (initialPath.startsWith("/share/") || initialPath === "/transfer")
     ? Promise.resolve() : refreshBackendState();
   if (!state.session && initialPath === "/transfer" && !isThewyjAndroidApp()) {
     void restoreDurableAccountSession().then((recovered) => {
@@ -12467,6 +12489,7 @@ async function boot() {
   }, whenContentReady);
 }
 
+if ("indexedDB" in window) void pruneRooms().catch(() => console.warn("房间密钥清理暂不可用"));
 boot().catch(() => {
   // Use the existing recovery surface; never leave a failed cosmetic startup
   // over the application or turn a failed boot into an authenticated page.

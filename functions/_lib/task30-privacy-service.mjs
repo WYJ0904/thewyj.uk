@@ -3,6 +3,7 @@ import { accountErasureWalletGuards, accountErasureWalletLink, accountErasureWal
   prepareAccountErasureWallet } from './ds-account-erasure.mjs';
 import { opaque } from './ds-native-crypto.mjs';
 import { cleanupExpiredShares } from './task14-service.mjs';
+import { eraseEncryptedRooms } from './task38-room-service.mjs';
 import { cleanupExpiredTransfers } from './task22-service.mjs';
 import { cleanupStorageBudget, retryMultipartAborts } from './secure-file-cleanup.mjs';
 import { isCanonicalObjectKey } from './secure-file-policy.mjs';
@@ -384,9 +385,10 @@ async function gatherCategorySummary(db, userId, tables) {
     upload22Count,
     grant22Count,
     share14Count,
+    clipboard36Count,
     roomMsg14Count,
     grant14Count,
-    clipboard36Count,
+    encryptedRooms,
     export29Count,
     restoreJob29Count,
     feedbackCount,
@@ -441,6 +443,15 @@ async function gatherCategorySummary(db, userId, tables) {
           [userId],
         ).then((r) => Number(r?.cnt || 0))
       : 0,
+    tables.has('task38_rooms')
+      ? first(db, `SELECT
+          (SELECT COUNT(*) FROM task38_rooms WHERE owner_user_id=?1 AND expires_at>strftime('%Y-%m-%dT%H:%M:%SZ','now')) AS rooms,
+          (SELECT COUNT(*) FROM task38_members m JOIN task38_rooms r ON r.id=m.room_id
+            WHERE m.user_id=?1 AND r.owner_user_id<>?1) AS memberships,
+          (SELECT COUNT(*) FROM task38_messages msg JOIN task38_rooms r ON r.id=msg.room_id
+            JOIN task38_members m ON m.room_id=r.id AND m.member_id=msg.member_id
+            WHERE msg.ciphertext<>'' AND (r.owner_user_id=?1 OR m.user_id=?1)) AS messages`, [userId])
+      : { rooms: 0, memberships: 0, messages: 0 },
     countWhere(db, tables, 'task29_backup_exports', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task29_restore_jobs', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task11_feedback_items', 'user_id = ?1', [userId]),
@@ -496,11 +507,13 @@ async function gatherCategorySummary(db, userId, tables) {
       total_items: share22Count + upload22Count,
     },
     temporary: {
-      active_shares: share14Count,
-      room_messages: roomMsg14Count,
+      active_shares: share14Count + encryptedRooms.rooms,
+      encrypted_memberships: encryptedRooms.memberships,
+      room_messages: roomMsg14Count + encryptedRooms.messages,
       active_download_grants: grant14Count,
       clipboard_items: clipboard36Count,
-      total_items: share14Count + roomMsg14Count + clipboard36Count,
+      total_items: share14Count + roomMsg14Count + clipboard36Count
+        + encryptedRooms.rooms + encryptedRooms.memberships + encryptedRooms.messages,
     },
     backups: {
       export_records: export29Count,
@@ -551,6 +564,7 @@ const ALL_MANAGED_TABLES = [
   'task14_room_messages',
   'task14_download_grants',
   'task14_usage_daily',
+  'task38_rooms',
   'task11_feedback_items',
   'task11_feedback_votes',
   'task11_learning_sync_records',
@@ -662,6 +676,7 @@ export async function getPrivacyConsents(context, account) {
     'finance_ai_consents',
     'task14_shares',
     'task14_download_grants',
+    'task38_rooms',
     'task22_shares',
     'task22_upload_sessions',
     'task22_download_grants',
@@ -679,12 +694,13 @@ export async function getPrivacyConsents(context, account) {
     ]);
   }
 
-  const [activeTempShares, activeFileShares, activeUploadSessions] = await Promise.all([
+  const [activeTempShares, activeFileShares, activeUploadSessions, activeRooms] = await Promise.all([
     countWhere(db, tables, 'task14_shares', "owner_user_id = ?1 AND state IN ('uploading', 'active')", [account.id]),
     countWhere(db, tables, 'task22_shares', "owner_kind = 'user' AND owner_ref = ?1 AND state = 'active'", [account.id]),
     countWhere(db, tables, 'task22_upload_sessions', "owner_kind = 'user' AND owner_ref = ?1 AND state = 'active'", [
       account.id,
     ]),
+    countWhere(db, tables, 'task38_rooms', "owner_user_id=?1 AND closed_at='' AND expires_at>?2", [account.id, nowIso().slice(0, 19) + 'Z']),
   ]);
 
   const consents = CONSENT_DEFINITIONS.map((def) => {
@@ -708,10 +724,10 @@ export async function getPrivacyConsents(context, account) {
 
     const extra = {};
     if (def.key === 'active_shares_and_grants') {
-      extra.active_temporary_shares = activeTempShares;
+      extra.active_temporary_shares = activeTempShares + activeRooms;
       extra.active_file_shares = activeFileShares;
       extra.active_upload_sessions = activeUploadSessions;
-      extra.total_active_grants = activeTempShares + activeFileShares + activeUploadSessions;
+      extra.total_active_grants = activeTempShares + activeRooms + activeFileShares + activeUploadSessions;
       if (stored && Number(stored.granted) === 0 && extra.total_active_grants === 0) {
         status = 'revoked';
         granted = false;
@@ -797,7 +813,8 @@ export async function updatePrivacyConsent(context, account, payload) {
   }
 
   if (consentKey === 'active_shares_and_grants' && !granted) {
-    let revokedTempShares = 0;
+    let revokedTempShares = tables.has('task38_rooms')
+      ? (await eraseEncryptedRooms(db, account.id, { ownedOnly: true })).rooms : 0;
     let revokedFileShares = 0;
     let abortedUploads = 0;
     let deletedR2 = 0;
@@ -1555,6 +1572,11 @@ async function revokeAndQueueTemporaryCategory(db, userId, tables, reqId, now) {
       );
       msgCount = Number(mRes?.meta?.changes || 0);
     }
+  }
+  if (tables.has('task38_rooms')) {
+    const erased = await eraseEncryptedRooms(db, userId);
+    shareCount += erased.rooms;
+    msgCount += erased.messages;
   }
   if (tables.has('task36_clipboard_items')) {
     const clipRows = await all(
@@ -2858,6 +2880,19 @@ export async function runPrivacyRetentionCleanup(context, options = {}) {
     failed_erasure_requests: 0,
     errors: [],
   };
+
+  // Scheduled retention deliberately skips the legacy R2 sweep.
+  if (tables.has('task38_rooms')) {
+    try {
+      // D1 meta.changes includes cascaded member/message deletes.
+      const expired = await all(db, `DELETE FROM task38_rooms WHERE id IN
+        (SELECT id FROM task38_rooms WHERE expires_at<=?1 ORDER BY expires_at LIMIT ?2) RETURNING id`,
+        [now.slice(0, 19) + 'Z', limit]);
+      summary.encrypted_rooms_expired = expired.length;
+    } catch {
+      summary.errors.push('task38:cleanup_failed');
+    }
+  }
 
   if (includeLegacyShareSweep && storage) {
     const budget = cleanupStorageBudget(storage, 40);

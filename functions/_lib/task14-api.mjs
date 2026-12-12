@@ -9,6 +9,8 @@ import {
 import { SecureFileError, readFileJson } from './secure-file-policy.mjs';
 import { authorizeFileMaintenance } from './secure-file-maintenance.mjs';
 import { resolveTask12Account } from "./task12-auth.mjs";
+import { task20TokenFromRequest } from "./task20-model.mjs";
+import { handleEncryptedRoom } from "./task38-room-service.mjs";
 import { extractIdempotencyKey } from "./task33-idempotency.mjs";
 import { recordMeteredUsage } from "./task32-service.mjs";
 import { importTask14Batch, rollbackTask14Import, task14ImportStatus } from "./task14-import.mjs";
@@ -62,6 +64,16 @@ const ROUTES = new Map([
   ["GET /api/admin/task14/import/status", { mode: "import", auth: "owner", limit: 30, window: 60, cloudOnly: true }],
 ]);
 
+for (const [op, limit, body] of [
+  ['create', 20, 12], ['join', 30, 16], ['sync', 120, 2], ['send', 60, 128],
+  ['manage', 30, 2], ['report', 10, 2],
+]) {
+  ROUTES.set(`POST /api/temporary/room/${op}`, {
+    room: op, mode: op === 'sync' ? 'read' : 'write', auth: op === 'create' ? 'user' : 'optional',
+    limit, window: 60, body: body * 1024, cloudOnly: true,
+  });
+}
+
 const METHODS_BY_PATH = new Map();
 for (const key of ROUTES.keys()) {
   const splitAt = key.indexOf(" ");
@@ -93,7 +105,7 @@ function authenticationError(result, context) {
 }
 
 async function authenticate(context, requirement) {
-  if (requirement === "public") return null;
+  if (requirement === "public" || (requirement === 'optional' && !task20TokenFromRequest(context.request))) return null;
   const result = await resolveTask12Account(context);
   if (!result.authenticated) return authenticationError(result, context);
   if (requirement === "owner" && !result.account.is_super_admin) {
@@ -176,7 +188,16 @@ async function executeRoute(context, descriptor, account, flags) {
     }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
     return response({ ok: true, file }, 201, context);
   }
+  if (descriptor.room) {
+    const input = await readJson(context.request, descriptor.body);
+    const result = await handleEncryptedRoom(db, env, account, descriptor.room, input);
+    return response({ ok: true, ...result }, descriptor.room === 'create' ? 201 : 200, context);
+  }
   const payload = await readJson(context.request, descriptor.body);
+  if ((path === '/api/share/room/read' || path === '/api/temporary/room/clear')
+      && typeof payload.id === 'string' && /^r38_[0-9a-f]{32}$/.test(payload.id)) {
+    throw new Task14Error('此房间使用端到端加密，请更新应用后打开', 426, 'room_upgrade_required');
+  }
   const idempotencyKey = extractIdempotencyKey(
     context.request,
     (message, status, code, retryable) => new Task14Error(message, status, code, retryable),
@@ -294,7 +315,18 @@ export async function handleTask14Request(context) {
   }
   try {
     if (!sameOriginResult(context.request).allowed) throw new Task14Error('只接受同源请求',403,'cross_origin_rejected');
-    if (descriptor.mode !== "capability" && !await ensureTask14Schema(context.env.WYJ_DB)) {
+    if (descriptor.room || url.pathname === '/api/temporary/room' || url.pathname === '/api/share/room/post') {
+      const row = await context.env.WYJ_DB.prepare(`SELECT value,
+        (SELECT value FROM task14_metadata WHERE key='encrypted_room_protocol') AS protocol
+        FROM task14_metadata WHERE key='schema_version'`).first();
+      if (!descriptor.room && row?.protocol) {
+        throw new Task14Error('旧房间仅供查看和清空，请更新应用并创建加密房间', 426, 'room_upgrade_required');
+      }
+      if (descriptor.room && url.search) throw new Task14Error('房间凭据不能放入查询参数', 400, 'room_input_invalid');
+      if (row?.value !== TASK14_SCHEMA_VERSION || (descriptor.room && row.protocol !== 'openpgp-v1')) {
+        throw new Task14Error('房间服务尚未就绪', 503, 'room_schema_not_ready', true);
+      }
+    } else if (descriptor.mode !== "capability" && !await ensureTask14Schema(context.env.WYJ_DB)) {
       throw new Task14Error("云端临时分享数据结构尚未就绪", 503, "task14_schema_not_ready", true);
     }
     const account = await authenticate(context, descriptor.auth);

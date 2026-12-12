@@ -161,6 +161,7 @@ export function createSecurityCenter({
   closeModal,
   onInvalidated,
   onNativeLogout=()=>{},
+  onRoomsErased=()=>{},
   offlineOutbox=null,
   offlineDrafts=null,
   getOfflineOwner=()=>'',
@@ -1810,6 +1811,7 @@ export function createSecurityCenter({
       const consentKey=b.dataset.privacyConsent,nextGranted=b.dataset.nextGranted==='true';
       if(!nextGranted){await prompt('确认撤回可选授权',[{name:'confirm',label:'我理解撤回后将立即停止对应云端处理或废除有效分享链接',type:'checkbox'}],{button:'确认撤回'});}
       await api('/api/privacy/v1/consents',{consent_key:consentKey,granted:nextGranted});
+      if(consentKey==='active_shares_and_grants'&&!nextGranted) await onRoomsErased(true);
       await loadPrivacyData();
       renderPrivacyCenter(node);
       status(node,nextGranted?'已重新开启可选授权。':'授权已撤回并在服务端立即生效（若涉及 Android 系统权限请在手机设置中确认）。','info');
@@ -1852,6 +1854,7 @@ export function createSecurityCenter({
         idempotency_key:`ui-${crypto.randomUUID()}`,
         grant,
       });
+      if(!res.account_deleted&&privacyPreviewState.categories?.includes('temporary')) await onRoomsErased(false);
       privacyPreviewState=null;
       if(res.account_deleted){
         await invalidate(res,'账户已安全注销并撤销所有登录会话，关联数据清理已启动。');

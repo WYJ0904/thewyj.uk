@@ -79,6 +79,11 @@ class WebRoutePolicy(baseUrl: String) {
     internal fun allowsClipboardBridge(sourceUrl: String, isMainFrame: Boolean): Boolean =
         isMainFrame && decide(sourceUrl) == NavigationDecision.Internal
 
+    internal fun isRoomPage(url: String): Boolean {
+        val route = spaRoute(url)?.substringBefore('?')?.substringBefore('#') ?: return false
+        return route == "/tools/temporary-room" || route.startsWith("/share/room/")
+    }
+
     fun spaRoute(rawUrl: String): String? {
         if (decide(rawUrl) != NavigationDecision.Internal) return null
         val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return null

@@ -121,7 +121,7 @@ function safeContentDisposition(fileName) {
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
-async function requireTemporaryEntitlement(db, account) {
+export async function requireTemporaryEntitlement(db, account) {
   const membership = await accountMembershipState(db, account);
   if (!hasAccountEntitlement({ ...account, ...membership }, "temporary_share_access")) {
     throw new Task14Error("当前会员不包含临时分享", 403, "membership_required");
@@ -129,7 +129,7 @@ async function requireTemporaryEntitlement(db, account) {
   return membership;
 }
 
-async function consumeCreateQuota(db, userId, sizeBytes = 0) {
+export async function consumeCreateQuota(db, userId, sizeBytes = 0) {
   const today = isoNow().slice(0, 10);
   const now = isoNow();
   const quota = await first(db, `INSERT INTO task14_usage_daily (user_id, usage_date, create_count, updated_at)
@@ -393,9 +393,11 @@ export async function postRoomMessage(db, storage, env, input, { idempotencyKey 
         ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?2
       )`).bind(room.id, Number(room.max_messages)),
     ]);
-    return await readRoom(db, storage, env, input);
   };
-  if (!idempotencyKey) return await execute();
+  if (!idempotencyKey) {
+    await execute();
+    return await readRoom(db, storage, env, input);
+  }
   const result = await executeIdempotent({
     db: requireDatabase(db),
     scope: "share_room_post",
@@ -404,9 +406,13 @@ export async function postRoomMessage(db, storage, env, input, { idempotencyKey 
     payload: { room_id: room.id, author, message },
     createError: (msg, status, code, retryable) => new Task14Error(msg, status, code, retryable),
     statusCode: 201,
-    run: execute,
+    run: async () => {
+      await execute();
+      return { id: room.id };
+    },
   });
-  return result.replayed ? { ...(await readRoom(db, storage, env, input)), idempotent_replay: true } : result.body;
+  const current = await readRoom(db, storage, env, input);
+  return result.replayed ? { ...current, idempotent_replay: true } : current;
 }
 
 export async function clearRoom(db, account, input) {

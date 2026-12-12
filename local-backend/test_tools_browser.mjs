@@ -1317,26 +1317,68 @@ async function main() {
 
     await record("temporary", "temporary-room", async () => {
       await openTool("temporary-room");
+      await setFields({ "#roomAuthor": "Matrix" });
       await click("#createTempBtn");
-      await waitFor("document.querySelector('#roomId')?.value", 10_000, "temporary room creation");
-      await setFields({ "#roomAuthor": "Matrix", "#roomMessage": "hello room" });
+      await waitFor("document.querySelector('#roomId')?.value && document.querySelector('#roomChat[open]')", 10_000, "temporary room creation");
+      await setFields({ "#roomMessage": "hello room" });
       await click("#postRoomBtn");
-      await waitFor("document.querySelector('#roomMessages')?.textContent.includes('hello room')", 10_000, "room post");
+      await waitFor("document.querySelector('#roomMessages [data-status=saved]')?.textContent.includes('hello room')", 10_000, "encrypted room post");
+      await setFields({ "#roomMessage": "unsent protected draft" });
+      await click("#roomBackBtn");
       await click("#openRoomBtn");
-      await waitFor("document.querySelector('#toolWorkbenchMessage')?.textContent.includes('自动同步')", 10_000, "room auto-sync open");
-      const credentials = await evaluate("({ id: document.querySelector('#roomId').value, password: document.querySelector('#roomPassword').value })");
-      await api("/api/share/room/post", { ...credentials, author: "Second", message: "hello from second client" }, "", [201]);
+      await waitFor("document.querySelector('#roomChat[open] #roomSyncStatus')?.textContent === '已连接' && document.querySelector('#roomMessages')?.textContent.includes('hello room')", 10_000, "room auto-sync open");
+      await waitFor("document.querySelector('#roomMessage')?.value === 'unsent protected draft'", 10_000, "protected room draft");
+      assert.equal(await evaluate("JSON.stringify(localStorage).includes('unsent protected draft')"), false);
+      assert.equal(await evaluate("document.querySelector('#roomMessages').textContent.includes('unsent protected draft')"), false);
+      await setFields({ "#roomMessage": "" });
+      await click("#roomInviteBtn");
+      const invitation = await evaluate("document.querySelector('#roomInviteLink').value");
+      assert.ok(invitation.startsWith(BASE_URL + "/share/room/r38_") && invitation.includes("#invite="), "expected private invitation");
+      await click("#closeRoomInfoBtn");
+
+      // A different browser context must use the public invitation and its own keys.
+      const guest = await connectBrowser();
+      try {
+        const guestEvaluate = async expression => {
+          const result = await guest.send("Runtime.evaluate", { expression, returnByValue: true, userGesture: true });
+          assert.ok(!result.exceptionDetails, "guest room script failed");
+          return result.result.value;
+        };
+        const guestWait = async (condition, label) => {
+          const deadline = Date.now() + 10_000;
+          while (Date.now() < deadline) {
+            if (await guestEvaluate(`Boolean(${condition})`)) return;
+            await delay(80);
+          }
+          assert.fail(label);
+        };
+        await guest.send("Page.navigate", { url: invitation });
+        await guestWait("document.querySelector('#openRoomBtn') && !location.hash", "guest invitation page");
+        await guestEvaluate("document.querySelector('#joinRoomAuthor').value = 'Second'; document.querySelector('#openRoomBtn').click()");
+        await guestWait("document.querySelector('#roomChat[open] #roomSyncStatus')?.textContent === '已连接'", "guest join");
+        assert.equal(await guestEvaluate("document.querySelector('#roomMessages').textContent.includes('hello room')"), false);
+        await guestEvaluate("document.querySelector('#roomMessage').value = 'hello from second client'; document.querySelector('#postRoomBtn').click()");
+        await guestWait("document.querySelector('#roomMessages [data-status=saved]')?.textContent.includes('hello from second client')", "guest encrypted post");
+      } finally {
+        await guest.client.send("Target.disposeBrowserContext", { browserContextId: guest.browserContextId });
+        guest.client.close();
+        await send("Page.bringToFront");
+      }
       await waitFor("document.querySelector('#roomMessages')?.textContent.includes('hello from second client')", 12_000, "second client polling update");
-      await delay(4_500);
+      await delay(5_500);
       const roomSnapshot = await evaluate(`({
         ids: [...document.querySelectorAll('#roomMessages article')].map((item) => item.dataset.messageId),
         secondCount: (document.querySelector('#roomMessages')?.textContent.match(/hello from second client/g) || []).length,
       })`);
       assert.equal(roomSnapshot.secondCount, 1);
       assert.equal(new Set(roomSnapshot.ids).size, roomSnapshot.ids.length);
+      await click("#roomInfoBtn");
       await click("#clearRoomBtn");
-      await waitFor("document.querySelector('#toolWorkbenchMessage')?.textContent === '房间已清空'", 10_000, "room clear");
+      await click("#confirmRoomActionBtn");
+      await waitFor("document.querySelector('#roomInfoFeedback')?.textContent.includes('已清空')", 10_000, "room clear");
       assert.equal(await evaluate("document.querySelectorAll('#roomMessages article').length"), 0);
+      await click("#closeRoomInfoBtn");
+      await click("#roomBackBtn");
     });
 
     await openTool("json-format");

@@ -21,6 +21,7 @@ import android.webkit.WebViewClient
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.LocalActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -78,6 +79,8 @@ fun ThewyjWebView(
     val scope = rememberCoroutineScope()
     val paymentPublications = remember { PaymentPublicationGate() }
     val policy = remember { WebRoutePolicy(BuildConfig.THEWYJ_BASE_URL) }
+    val activity = LocalActivity.current
+    val roomScreen = remember(activity) { activity?.let { RoomScreenProtection(it, policy) } }
     val loads = remember { WebLoadPolicy(sessionEpoch) }
     val mainFrameFailed = remember { mutableStateOf(false) }
     val initialBackRequest = remember { backNavigationRequest }
@@ -117,6 +120,7 @@ fun ThewyjWebView(
         createWebView(
             context = context,
             policy = policy,
+            roomScreen = roomScreen,
             onRefreshSession = { refreshCallback.value() },
             onLogout = { logoutCallback.value() },
             onRouteChanged = { routeCallback.value(it) },
@@ -149,7 +153,11 @@ fun ThewyjWebView(
     }
 
     AndroidView(factory = { webView }, modifier = modifier.fillMaxSize(), update = {
+        // Native overlays hide the WebView, but pausing the activity must keep
+        // a protected room secure while Android takes its recents snapshot.
+        if (active) roomScreen?.setActive(true)
         it.visibility = if (effectiveActive) View.VISIBLE else View.INVISIBLE
+        if (!active) roomScreen?.setActive(false)
     })
     LaunchedEffect(webView, reducedMotion) {
         webView.evaluateJavascript(webReducedMotionScript(reducedMotion), null)
@@ -207,6 +215,7 @@ fun ThewyjWebView(
             pendingFileSelection.value?.onReceiveValue(null)
             pendingFileSelection.value = null
             webView.stopLoading()
+            roomScreen?.dispose()
             speechBridge.shutdown()
             webView.removeAllViews()
             webView.destroy()
@@ -252,6 +261,7 @@ private fun WebView.syncPageActivity(active: Boolean) {
 private fun createWebView(
     context: Context,
     policy: WebRoutePolicy,
+    roomScreen: RoomScreenProtection?,
     onRefreshSession: () -> Unit,
     onLogout: () -> Unit,
     onRouteChanged: (String) -> Unit,
@@ -267,6 +277,7 @@ private fun createWebView(
     // WRAP_CONTENT lets Chromium compute a zero CSS viewport inside AndroidView.
     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+    roomScreen?.install(this)
     if (BuildConfig.DEBUG && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
         // Only fixed state markers; never page text, URLs, identities or credentials.
         WebViewCompat.addDocumentStartJavaScript(this, """
@@ -363,6 +374,14 @@ private fun createWebView(
         }
     }
     webViewClient = object : WebViewClient() {
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            roomScreen?.documentStarted()
+        }
+
+        override fun onPageCommitVisible(view: WebView, url: String?) {
+            roomScreen?.documentVisible(view)
+        }
+
         /**
          * The web page is the single theme source of truth. It reports later
          * changes with `thewyj://theme/...`, but the theme it resolved during
@@ -430,6 +449,7 @@ private fun createWebView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             super.doUpdateVisitedHistory(view, url, isReload)
+            roomScreen?.routeChanged(view, url.orEmpty())
             url?.takeIf { policy.decide(it) == NavigationDecision.Internal }?.let(onRouteChanged)
             onCanGoBackChanged(view.canGoBack())
         }
