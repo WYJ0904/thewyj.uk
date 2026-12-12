@@ -1,9 +1,9 @@
-import { createOfflineDraftStore, getSafeStorage, safeStorageSet } from "./storage.js?release=20261211-aeris-clipboard36-final";
+import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261212-aeris-dashboard37";
 import {
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261211-aeris-clipboard36-final";
+} from "./motion.js?release=20261212-aeris-dashboard37";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -31,7 +31,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261211-aeris-clipboard36-final";
+} from "./home-widget-layout.js?release=20261212-aeris-dashboard37";
 
 export {
   HOME_WIDGET_VERSION,
@@ -80,9 +80,48 @@ export function createHomeWidgets({
   storage = getSafeStorage(),
   view = globalThis.window,
   onOpenPreview = null,
+  preferences,
+  onLayoutChange,
+  icons = {},
 } = {}) {
   const section = root?.querySelector("#authWorkspaceSection");
   const grid = root?.querySelector("#workspaceBentoGrid");
+  const template = root?.querySelector("#workspaceCardTemplate");
+  if (template && grid && !grid.childElementCount) {
+    const symbols = { learning:"book", finance:"wallet", account:"diamond", transfer:"upload", tools:"tool",
+      messages:"bell", clipboard:"clipboard", activity:"activity" };
+    for (const id of WORKSPACE_MODULE_IDS) {
+      const { title, route, cta } = WORKSPACE_MODULE_META[id];
+      const card = template.content.firstElementChild.cloneNode(true);
+      card.dataset.workspaceCard = id;
+      const heading = card.querySelector("h3");
+      heading.innerHTML = icons[symbols[id]] || "";
+      heading.append(title);
+      card.querySelector("[data-ws-status]").dataset.wsStatus = id;
+      const preview = card.querySelector("[data-workspace-preview]");
+      preview.dataset.workspacePreview = id;
+      preview.hidden = id === "messages" || id === "clipboard";
+      preview.setAttribute("aria-label", title + "详情");
+      const link = card.querySelector("[data-workspace-route]");
+      link.dataset.workspaceRoute = route;
+      link.textContent = cta + " →";
+      card.querySelector("[data-workspace-drag-handle]").setAttribute("aria-label", "移动" + title + "，可用方向键排序");
+      for (const button of card.querySelectorAll("[data-workspace-action]")) button.setAttribute("aria-label", button.textContent + title);
+      if (id === "activity") {
+        const list = root.ownerDocument.createElement("ul");
+        list.id = "workspaceActivityList";
+        card.querySelector(".space-content").append(list);
+      }
+      if (id === "tools" || id === "account") {
+        const extra = link.cloneNode();
+        extra.textContent = id === "tools" ? "继续使用" : "会员方案";
+        if (id === "tools") extra.dataset.workspaceToolContinue = "";
+        else extra.dataset.workspaceRoute = "/recharge";
+        link.before(extra);
+      }
+      grid.append(card);
+    }
+  }
   const cards = grid
     ? Object.fromEntries(
         WORKSPACE_MODULE_IDS.map((id) => [id, grid.querySelector(`[data-workspace-card="${id}"]`)]),
@@ -126,10 +165,11 @@ export function createHomeWidgets({
   let draftConfig = null;
   let undoResetSnapshot = null;
   let editing = false;
-  let futureSchema = false;
+  let editBase = null;
   let persistState = "saved";
   let lastPersistMessage = "";
   let lastSnapshot = null;
+  let activitySignature = "";
   let activeFlip = null;
   let isDragging = false;
   let liveAnnouncementSeq = 0;
@@ -139,7 +179,7 @@ export function createHomeWidgets({
   function persistWorkspaceDraft(config) {
     if (!owner) return;
     if (diffWorkspaceDraftFields(savedConfig, config).length > 0) {
-      workspaceDrafts.set(owner, BENTO_DRAFT_ID, "workspace_bento", config, { label: "首页工作台布局草稿" });
+      workspaceDrafts.set(owner, BENTO_DRAFT_ID, "workspace_bento", { ...config, baseWorkspace: editBase?.workspace }, { label: "首页工作台布局草稿" });
     } else {
       workspaceDrafts.remove(owner, BENTO_DRAFT_ID);
     }
@@ -183,55 +223,24 @@ export function createHomeWidgets({
     activeFlip = null;
   }
 
-  function readAccountStorage(accountKey) {
-    let parsed = null;
-    if (accountKey) {
-      try {
-        const raw = storage?.getItem?.(homeWidgetStorageKey(accountKey)) ?? storage?.getItem?.(legacyHomeWidgetStorageKey(accountKey));
-        if (raw && raw.length <= 16384) {
-          parsed = JSON.parse(raw);
-        }
-      } catch (_) {
-        parsed = null;
-      }
-    }
-    futureSchema = hasFutureWorkspaceSchema(parsed);
-    savedRecord = sanitizeHomeWidgets(parsed);
-    savedConfig = sanitizeWorkspaceBento(parsed);
-    if (parsed && parsed.workspace) savedRecord.workspace = savedConfig;
+  function receive(record) {
+    savedRecord = record;
+    savedConfig = sanitizeWorkspaceBento(record);
+    if (!editing) applyDomOrderAndControls(savedConfig);
   }
 
   function tryPersist(nextWorkspace) {
-    if (!owner) {
-      persistState = "dirty";
-      lastPersistMessage = "游客/未绑定账户状态不写入个人偏好";
-      return false;
-    }
-    if (futureSchema) {
+    if (!owner || owner !== String(accountId() || "") || !preferences.save({workspace:nextWorkspace}, editBase)) {
       persistState = "failed";
-      lastPersistMessage = "检测到较新版本的布局配置，已保留原配置（未覆盖）";
+      lastPersistMessage = "未保存，请检查同步状态";
       return false;
     }
-    const merged = mergeHomeWidgetsRecord(savedRecord, nextWorkspace);
-    let ok = false;
-    try {
-      const serialized = JSON.stringify(merged);
-      ok = safeStorageSet(storage, homeWidgetStorageKey(owner), serialized);
-    } catch (_) {
-      ok = false;
-    }
-    if (ok) {
-      savedRecord = merged;
-      savedConfig = sanitizeWorkspaceBento(nextWorkspace);
-      draftConfig = editing ? sanitizeWorkspaceBento(savedConfig) : null;
-      clearWorkspaceDraft(owner);
-      persistState = "saved";
-      lastPersistMessage = "已保存（按账户本地隔离）";
-      return true;
-    }
-    persistState = "failed";
-    lastPersistMessage = "保存失败：浏览器存储受限，已保留上次已保存布局";
-    return false;
+    savedRecord = editBase = preferences.read();
+    savedConfig = savedRecord.workspace;
+    draftConfig = editing ? sanitizeWorkspaceBento(savedConfig) : null;
+    clearWorkspaceDraft();
+    persistState = "saved";
+    return true;
   }
 
   function syncToolbarAndStatus() {
@@ -256,10 +265,10 @@ export function createHomeWidgets({
       setText(saveBtn, persistState === "failed" ? "重试保存" : "保存布局");
     }
     if (discardBtn) {
-      discardBtn.hidden = !(editing && hasUnsaved);
+      discardBtn.hidden = !editing;
     }
     if (resetBtn) {
-      resetBtn.hidden = !(editing || current.customized || hidden.length > 0);
+      resetBtn.hidden = !editing;
     }
     if (undoBarEl) {
       undoBarEl.hidden = !undoResetSnapshot;
@@ -267,19 +276,13 @@ export function createHomeWidgets({
 
     if (saveStatusEl) {
       let tone = "neutral";
-      let statusText = "标准视图";
+      let statusText = editing ? "拖动手柄或用方向键排序" : "";
       if (persistState === "failed") {
         tone = "error";
         statusText = lastPersistMessage || "保存失败：已保留上次已保存布局";
       } else if (hasUnsaved) {
         tone = "warning";
         statusText = `未保存草稿：${dirtyFields.join("、")}`;
-      } else if (persistState === "reset") {
-        tone = "info";
-        statusText = "已恢复默认布局（支持撤销）";
-      } else if (savedConfig.customized) {
-        tone = "success";
-        statusText = "已保存";
       }
       saveStatusEl.dataset.tone = tone;
       saveStatusEl.dataset.saveState = persistState === "failed" ? "failed" : hasUnsaved ? "dirty" : persistState;
@@ -287,7 +290,7 @@ export function createHomeWidgets({
     }
 
     if (hiddenBarEl && hiddenListEl) {
-      const showBar = hidden.length > 0;
+      const showBar = editing && hidden.length > 0;
       hiddenBarEl.hidden = !showBar;
       if (showBar) {
         const chips = hidden.map((id) => {
@@ -334,12 +337,29 @@ export function createHomeWidgets({
     section.dataset.editing = String(editing);
 
     // Move existing persistent DOM nodes without recreating or calling innerHTML.
+    let unpaired = null;
     for (const id of config.order) {
       const card = cards[id];
       const isHidden = hiddenSet.has(id);
       card.hidden = isHidden;
       card.dataset.visibleIndex = isHidden ? "-1" : String(visible.indexOf(id));
-      grid.appendChild(card);
+      const index = config.order.indexOf(id);
+      if (grid.children[index] !== card) grid.insertBefore(card, grid.children[index] || null);
+      const wide = config.wide.includes(id);
+      card.dataset.wide = String(wide);
+      // Preserve the visual reading order before full-width cards.
+      card.classList.remove("space-fill");
+      if (!isHidden) {
+        if (wide) unpaired?.classList.add("space-fill");
+        unpaired = unpaired || wide ? null : card;
+      }
+      const widthBtn = card.querySelector('[data-workspace-action="width"]');
+      if (widthBtn) {
+        widthBtn.hidden = config.density === "compact";
+        widthBtn.setAttribute("aria-pressed", String(wide));
+        setText(widthBtn, wide ? "标准" : "加宽");
+        widthBtn.setAttribute("aria-label", widthBtn.textContent + WORKSPACE_MODULE_META[id].title);
+      }
 
       const controls = card.querySelector("[data-workspace-controls]");
       if (controls) controls.hidden = !editing;
@@ -361,6 +381,7 @@ export function createHomeWidgets({
       }
     }
 
+    unpaired?.classList.add("space-fill");
     if (focusPreserve && doc) {
       const { cardId, preferAction } = focusPreserve;
       const targetCard = cards[cardId];
@@ -379,6 +400,7 @@ export function createHomeWidgets({
     }
 
     syncToolbarAndStatus();
+    onLayoutChange?.(config);
 
     if (flipBefore) {
       cancelActiveFlip();
@@ -413,6 +435,7 @@ export function createHomeWidgets({
         tryPersist(draftConfig);
       } else {
         persistState = dirtyFields.length ? "dirty" : "saved";
+        persistWorkspaceDraft(next);
       }
     } else if (autoPersist) {
       const ok = tryPersist(next);
@@ -432,6 +455,7 @@ export function createHomeWidgets({
       focusPreserve,
     });
     if (announceText) announce(announceText);
+    if (focusPreserve) cards[focusPreserve.cardId]?.scrollIntoView({ block:"nearest", behavior:"instant" });
   }
 
   function paintCardTone(id, tone, statusText) {
@@ -452,9 +476,10 @@ export function createHomeWidgets({
     const lLatest = docData.learning?.modes?.latest || {};
     const lStreak = docData.learning?.modes?.streak || {};
     const lWrong = docData.learning?.modes?.wrong || {};
-    paintCardTone("learning", lLatest.state || "empty", lLatest.status || "学习记录");
-    setText(cards.learning.querySelector("[data-ws-value]"), lLatest.value || "暂无记录");
-    setText(cards.learning.querySelector("[data-ws-detail]"), lLatest.detail || "完成测试后显示进度");
+    paintCardTone("learning", lLatest.state || "empty", lLatest.status === "学习记录" ? "" : lLatest.status);
+    const today = docData.learning?.modes?.today;
+    setText(cards.learning.querySelector("[data-ws-value]"), today ? "今日 " + today.value : "暂无记录");
+    setText(cards.learning.querySelector("[data-ws-detail]"), lLatest.state === "ready" ? "最近 · " + lLatest.value + " " + lLatest.detail : "暂无学习记录");
     setText(
       cards.learning.querySelector("[data-ws-extra]"),
       `${lStreak.value || "0 天"} 连续 · 错题 ${lWrong.value || "0 个"}${docData.learning?.extra ? ` · ${docData.learning.extra}` : ""}`,
@@ -462,17 +487,17 @@ export function createHomeWidgets({
 
     // 2. Finance
     const fBal = docData.finance?.modes?.balance || {};
-    paintCardTone("finance", fBal.state || "loading", fBal.status || "账户账本");
+    paintCardTone("finance", fBal.state || "loading", fBal.value === fBal.status ? "" : fBal.status);
     setText(cards.finance.querySelector("[data-ws-value]"), fBal.value || "尚未读取");
-    setText(cards.finance.querySelector("[data-ws-detail]"), fBal.detail || "本月收支余额");
-    setText(cards.finance.querySelector("[data-ws-extra]"), docData.finance?.extra || "打开账本查看真实收支。");
+    setText(cards.finance.querySelector("[data-ws-detail]"), fBal.detail || "");
+    setText(cards.finance.querySelector("[data-ws-extra]"), docData.finance?.extra || "");
 
     // 3. Tools
     const tRecent = docData.tools?.modes?.recent || {};
-    paintCardTone("tools", tRecent.state || "empty", tRecent.status || "工具箱");
+    paintCardTone("tools", tRecent.state || "empty", tRecent.status === "工具箱" || tRecent.value === tRecent.status ? "" : tRecent.status);
     setText(cards.tools.querySelector("[data-ws-value]"), tRecent.value || "暂无最近工具");
-    setText(cards.tools.querySelector("[data-ws-detail]"), tRecent.detail || "本机实用工具即开即用");
-    setText(cards.tools.querySelector("[data-ws-extra]"), docData.tools?.extra || "0 项收藏 · 0 项最近使用");
+    setText(cards.tools.querySelector("[data-ws-detail]"), tRecent.detail || "");
+    setText(cards.tools.querySelector("[data-ws-extra]"), docData.tools?.extra || "");
     const continueBtn = cards.tools.querySelector("[data-workspace-tool-continue]");
     if (continueBtn) {
       continueBtn.hidden = !docData.tools?.continuePath;
@@ -481,43 +506,59 @@ export function createHomeWidgets({
 
     // 4. Transfer
     const tr = docData.transfer || {};
-    paintCardTone("transfer", tr.state || "loading", tr.status || "文件传输");
+    paintCardTone("transfer", tr.state || "loading", tr.status === tr.value ? "" : tr.status);
     setText(cards.transfer.querySelector("[data-ws-value]"), tr.value || "尚未读取");
-    setText(cards.transfer.querySelector("[data-ws-detail]"), tr.detail || "仅展示当前账户传输与分享");
-    setText(cards.transfer.querySelector("[data-ws-extra]"), tr.state === "restricted" ? "受权限约束 · 升级后可用" : "传输文件须经本人显式确认后上传");
+    setText(cards.transfer.querySelector("[data-ws-detail]"), tr.detail || "");
+    setText(cards.transfer.querySelector("[data-ws-extra]"), "");
 
     // 5. Activity
     const actList = cards.activity.querySelector("#workspaceActivityList");
     const items = Array.isArray(docData.activity) ? docData.activity : [];
-    const pendingNotes = docData.account?.pendingNotifications;
-    paintCardTone(
-      "activity",
-      items.length ? "ready" : "empty",
-      pendingNotes !== null && pendingNotes !== undefined ? `待核实通知 ${pendingNotes}` : "动态与通知",
-    );
-    setText(
-      cards.activity.querySelector("[data-ws-value]"),
-      items.length ? `${items.length} 条近期记录` : "暂无近期活动",
-    );
-    setText(
-      cards.activity.querySelector("[data-ws-detail]"),
-      items.length ? items[0].label : "完成学习或使用工具后自动汇总",
-    );
+    paintCardTone("activity", items.length ? "ready" : "empty", "");
+    setText(cards.activity.querySelector("[data-ws-value]"), items.length ? "" : "暂无近期活动");
     if (actList) {
-      const rendered = (items.length ? items.slice(0, 3) : [{ label: "暂无近期学习或工具动态。" }]).map((entry) => {
-        const li = doc.createElement("li");
-        li.textContent = entry.label;
-        return li;
-      });
-      actList.replaceChildren(...rendered);
+      const signature = JSON.stringify(items);
+      if (signature !== activitySignature) {
+        activitySignature = signature;
+        actList.replaceChildren(...items.map(entry => {
+          const li = doc.createElement("li");
+          const button = doc.createElement("button");
+          button.type = "button";
+          button.dataset.workspaceRoute = entry.path;
+          const caption = doc.createElement("span");
+          caption.textContent = entry.label;
+          const timestamp = doc.createElement("time");
+          timestamp.textContent = entry.timestamp;
+          button.append(caption,timestamp);
+          li.append(button);
+          return li;
+        }));
+      }
+    }
+
+    for (const id of ["messages","clipboard"]) {
+      const model = docData[id] || {};
+      paintCardTone(id, model.state, model.status === model.value ? "" : model.status);
+      setText(cards[id].querySelector("[data-ws-value]"), model.value);
+      setText(cards[id].querySelector("[data-ws-detail]"), model.detail);
+      setText(cards[id].querySelector("[data-ws-extra]"), model.extra);
     }
 
     // 6. Account & Services
     const acc = docData.account || {};
-    paintCardTone("account", acc.state || "ready", acc.status || "在线");
-    setText(cards.account.querySelector("[data-ws-value]"), acc.memberName || "基础账户");
-    setText(cards.account.querySelector("[data-ws-detail]"), acc.memberExpiry || "账户会员与权益状态");
-    setText(cards.account.querySelector("[data-ws-extra]"), acc.entitlementsSummary || "查看账户安全、备份与隐私控制");
+    paintCardTone("account", acc.state || "ready", acc.status === acc.value ? "" : acc.status);
+    setText(cards.account.querySelector("[data-ws-value]"), acc.memberName || acc.value);
+    setText(cards.account.querySelector("[data-ws-detail]"), acc.memberExpiry || "");
+    setText(cards.account.querySelector("[data-ws-extra]"), acc.entitlementsSummary || "");
+  }
+
+  function clear() {
+    lastSnapshot = null;
+    activitySignature = "";
+    for (const card of Object.values(cards)) {
+      for (const node of card.querySelectorAll("[data-ws-value],[data-ws-detail],[data-ws-extra],[data-ws-status],ul")) node.replaceChildren();
+    }
+    cards.tools.querySelector("[data-workspace-tool-continue]")?.removeAttribute("data-workspace-route");
   }
 
   function setAccount() {
@@ -531,11 +572,15 @@ export function createHomeWidgets({
     owner = next;
     persistState = "saved";
     lastPersistMessage = "";
-    readAccountStorage(owner);
+    lastSnapshot = null;
+    savedRecord = preferences?.read() || defaultHomeWidgets();
+    savedConfig = sanitizeWorkspaceBento(savedRecord);
+    editBase = null;
     const savedDraft = owner ? workspaceDrafts.get(owner, BENTO_DRAFT_ID) : null;
     if (savedDraft?.data) {
       const restored = sanitizeWorkspaceBento(savedDraft.data);
       if (diffWorkspaceDraftFields(savedConfig, restored).length > 0) {
+        editBase = { ...savedRecord, workspace: savedDraft.data.baseWorkspace || savedConfig };
         draftConfig = restored;
         editing = true;
         persistState = "dirty";
@@ -569,37 +614,23 @@ export function createHomeWidgets({
       return;
     }
     editing = true;
+    editBase = preferences.read();
     draftConfig = sanitizeWorkspaceBento(activeConfig());
     applyDomOrderAndControls(draftConfig);
     announce("已进入自定义布局模式，可拖动、使用箭头按钮、键盘方向键排序或隐藏模块。");
   }
 
   function handleReset() {
-    const beforeSnapshot = sanitizeWorkspaceBento(activeConfig());
-    const defaults = defaultWorkspaceBento();
-    const flipBefore = captureFlipSnapshot(grid, { selector: ".workspace-bento-card:not([hidden])", getKey: cardKey });
-    const didPersist = tryPersist(defaults);
-    if (didPersist) {
-      persistState = "reset";
-      undoResetSnapshot = beforeSnapshot.customized ? beforeSnapshot : null;
-      draftConfig = editing ? sanitizeWorkspaceBento(defaults) : null;
-    } else {
-      undoResetSnapshot = beforeSnapshot;
-      draftConfig = defaults;
-    }
-    applyDomOrderAndControls(activeConfig(), { flipBefore, duration: 320, scale: false });
-    announce("工作台已恢复默认布局，可随时撤销。");
+    const previous = sanitizeWorkspaceBento(activeConfig());
+    mutateWorkspace(defaultWorkspaceBento, { announceText: "已恢复默认布局草稿" });
+    undoResetSnapshot = previous;
+    syncToolbarAndStatus();
   }
 
   function handleUndoReset() {
     if (!undoResetSnapshot) return;
-    const restored = sanitizeWorkspaceBento(undoResetSnapshot);
-    undoResetSnapshot = null;
-    const flipBefore = captureFlipSnapshot(grid, { selector: ".workspace-bento-card:not([hidden])", getKey: cardKey });
-    const didPersist = tryPersist(restored);
-    if (!didPersist) draftConfig = restored;
-    applyDomOrderAndControls(activeConfig(), { flipBefore, duration: 300 });
-    announce("已撤销重置，恢复自定义布局。");
+    const previous = undoResetSnapshot;
+    mutateWorkspace(() => previous, { announceText: "已撤销重置" });
   }
 
   const dragSort = createDragSortController(grid, {
@@ -659,7 +690,8 @@ export function createHomeWidgets({
 
     if (target.closest("#workspaceDiscardBtn")) {
       const before = captureFlipSnapshot(grid, { selector: ".workspace-bento-card:not([hidden])", getKey: cardKey });
-      draftConfig = sanitizeWorkspaceBento(savedConfig);
+      editing = false;
+      draftConfig = null;
       clearWorkspaceDraft(owner);
       persistState = "saved";
       undoResetSnapshot = null;
@@ -740,6 +772,11 @@ export function createHomeWidgets({
             announceText: `${WORKSPACE_MODULE_META[id]?.title || id}${action === "up" ? "上移" : "下移"}`,
           },
         );
+      } else if (action === "width") {
+        mutateWorkspace(cfg => ({
+          ...cfg, customized:true,
+          wide:cfg.wide.includes(id) ? cfg.wide.filter(item => item !== id) : [...cfg.wide, id],
+        }), { flipScale:true, focusPreserve:{cardId:id, preferAction:action}, announceText:"已调整卡片宽度" });
       } else if (action === "hide") {
         mutateWorkspace(
           (cfg) => setWorkspaceModuleHidden(cfg, id, true),
@@ -761,8 +798,8 @@ export function createHomeWidgets({
       return;
     }
 
-    const routeBtn = target.closest("[data-workspace-route]");
-    if (routeBtn) {
+    const routeBtn = target.closest("button[data-workspace-route], a[data-workspace-route]");
+    if (routeBtn && grid.contains(routeBtn)) {
       if (routeBtn.tagName === "A") event.preventDefault();
       navigate?.(routeBtn.dataset.workspaceRoute || routeBtn.getAttribute("href"));
     }
@@ -772,6 +809,8 @@ export function createHomeWidgets({
 
   return Object.freeze({
     render,
+    clear,
+    receive,
     setAccount,
     snapshot: () => sanitizeHomeWidgets(savedRecord),
     getWorkspaceState: () => ({

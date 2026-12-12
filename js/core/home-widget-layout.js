@@ -1,14 +1,16 @@
 /** UI preferences only. Content is shared; viewport geometry is never shared. */
 export const HOME_WIDGET_VERSION = 2;
 export const WORKSPACE_SCHEMA_VERSION = 1;
-export const WORKSPACE_MODULE_IDS = Object.freeze(['learning', 'finance', 'tools', 'transfer', 'activity', 'account']);
+export const WORKSPACE_MODULE_IDS = Object.freeze(['learning', 'finance', 'tools', 'transfer', 'activity', 'account', 'messages', 'clipboard']);
 export const WORKSPACE_DENSITIES = Object.freeze(['comfortable', 'compact']);
 export const WORKSPACE_MODULE_META = Object.freeze({
   learning: Object.freeze({ id: 'learning', title: '语言学习', kicker: 'LEARNING', route: '/language', cta: '进入学习' }),
   finance: Object.freeze({ id: 'finance', title: '本月账本', kicker: 'FINANCE', route: '/finance', cta: '打开账本' }),
   tools: Object.freeze({ id: 'tools', title: '实用工具箱', kicker: 'TOOLS', route: '/tools', cta: '打开工具箱' }),
   transfer: Object.freeze({ id: 'transfer', title: '文件传输', kicker: 'TRANSFER', route: '/transfer', cta: '文件传输' }),
-  activity: Object.freeze({ id: 'activity', title: '最近活动', kicker: 'ACTIVITY', route: '/select#homeRecentActivity', cta: '查看通知' }),
+  activity: Object.freeze({ id: 'activity', title: '最近活动', kicker: 'ACTIVITY', route: '/messages', cta: '查看消息' }),
+  messages: Object.freeze({ id: 'messages', title: '消息中心', route: '/messages', cta: '查看消息' }),
+  clipboard: Object.freeze({ id: 'clipboard', title: '云剪贴板', route: '/clipboard', cta: '收发与复制' }),
   account: Object.freeze({ id: 'account', title: '会员与数据服务', kicker: 'ACCOUNT', route: '/account', cta: '账户与会员' }),
 });
 export const WIDGET_IDS = Object.freeze(['learning', 'finance', 'tools']);
@@ -94,6 +96,7 @@ export function defaultWorkspaceBento() {
     schemaVersion: WORKSPACE_SCHEMA_VERSION,
     order: [...WORKSPACE_MODULE_IDS],
     hidden: [],
+    wide: [],
     density: 'comfortable',
     customized: false,
   };
@@ -135,9 +138,10 @@ export function sanitizeWorkspaceBento(raw) {
     }
   }
   const density = WORKSPACE_DENSITIES.includes(source.density) ? source.density : defaults.density;
+  const wide = WORKSPACE_MODULE_IDS.filter(id => Array.isArray(source.wide) && source.wide.includes(id));
   const orderChanged = order.some((id, idx) => id !== defaults.order[idx]);
-  const customized = Boolean(source.customized) || orderChanged || hidden.length > 0 || density !== defaults.density;
-  return { schemaVersion: WORKSPACE_SCHEMA_VERSION, order, hidden, density, customized };
+  const customized = Boolean(source.customized) || orderChanged || wide.length > 0 || hidden.length > 0 || density !== defaults.density;
+  return { schemaVersion: WORKSPACE_SCHEMA_VERSION, order, hidden, wide, density, customized };
 }
 
 export function hasFutureWorkspaceSchema(raw) {
@@ -211,6 +215,8 @@ export const HOME_SHORTCUT_CATALOG = Object.freeze([
   Object.freeze({ id: 'workflows', label: '自动化工作流', target: '/tools/workflows', kind: 'route', entitlement: 'tools_access', icon: 'workflow' }),
   Object.freeze({ id: 'transfer', label: '文件传输', target: '/transfer', kind: 'route', icon: 'upload' }),
   Object.freeze({ id: 'clipboard', label: '云剪贴板', target: '/clipboard', kind: 'route', icon: 'clipboard' }),
+  Object.freeze({ id: 'messages', label: '消息中心', target: '/messages', kind: 'route', icon: 'bell' }),
+  Object.freeze({ id: 'search', label: '统一搜索', target: '/search', kind: 'route', icon: 'search' }),
   Object.freeze({ id: 'tool:json-format', label: 'JSON 格式化', target: 'json-format', kind: 'tool', entitlement: 'tools_access', icon: 'code' }),
   Object.freeze({ id: 'tool:text-stats', label: '文本统计', target: 'text-stats', kind: 'tool', entitlement: 'tools_access', icon: 'file' }),
   Object.freeze({ id: 'tool:image-compress', label: '图片压缩', target: 'image-compress', kind: 'tool', entitlement: 'tools_access', icon: 'image' }),
@@ -255,6 +261,7 @@ export function diffWorkspaceDraftFields(saved, draft) {
   const hiddenA = [...a.hidden].sort().join(',');
   const hiddenB = [...b.hidden].sort().join(',');
   if (hiddenA !== hiddenB) fields.push('隐藏/显示模块');
+  if (a.wide.join(',') !== b.wide.join(',')) fields.push('卡片宽度');
   if (a.density !== b.density) fields.push('布局密度');
   return fields;
 }

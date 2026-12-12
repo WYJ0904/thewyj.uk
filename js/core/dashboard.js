@@ -1,17 +1,19 @@
-import { $, escapeHtml } from "./ui.js?release=20261211-aeris-clipboard36-final";
-import { reconcileKeyedRows } from "./keyed-list.js?release=20261211-aeris-clipboard36-final";
-import { createHomeWidgets } from "./home-widgets.js?release=20261211-aeris-clipboard36-final";
-import { projectHomeWidgets } from "./home-widget-data.js?release=20261211-aeris-clipboard36-final";
+import { $, escapeHtml } from "./ui.js?release=20261212-aeris-dashboard37";
+import { reconcileKeyedRows } from "./keyed-list.js?release=20261212-aeris-dashboard37";
+import { createHomeWidgets } from "./home-widgets.js?release=20261212-aeris-dashboard37";
+import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261212-aeris-dashboard37";
 import {
   HOME_SHORTCUT_CATALOG,
   defaultHomeShortcuts,
-  homeWidgetStorageKey,
-  mergeHomeShortcutsRecord,
   sanitizeHomeShortcuts,
-} from "./home-widget-layout.js?release=20261211-aeris-clipboard36-final";
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261211-aeris-clipboard36-final";
+} from "./home-widget-layout.js?release=20261212-aeris-dashboard37";
+import { createFloatingCards } from "./home-floating.js?release=20261212-aeris-dashboard37";
+import { createHomePreferences } from "./home-preferences.js?release=20261212-aeris-dashboard37";
 
 const SHORTCUT_ICONS = Object.freeze({
+  bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-1.5-4V9a5.5 5.5 0 0 0-11 0v4zM10 20q2 2 4 0"/></svg>',
+  search: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>',
+  activity: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></svg>',
   book: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5h-6a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z"/></svg>',
   wallet: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg>',
   tool: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a1.5 1.5 0 0 0 2.1 2.1l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.2 2.2-2.1-2.1z"/></svg>',
@@ -125,9 +127,9 @@ export function createDashboardView(context) {
    setText(kickerEl, "FINANCE · 财务账本");
    setText(titleEl, "本月账本与收支摘要");
    const f = data.snapshot.finance?.modes || {};
-   lead.textContent = data.financeKnown ? (data.snapshot.finance?.extra || "仅展示当前账户真实收支。") : "当前尚未拉取完整账本记录，点击下方可进入账本页实时读取。";
+   lead.textContent = data.snapshot.finance?.extra || f.balance?.status || "数据不可用";
    facts.append(
-    makeFactRow(doc, "本月余额", f.balance?.value || "尚未读取"),
+    makeFactRow(doc, "本月结余", f.balance?.value || "尚未读取"),
     makeFactRow(doc, "本月收入", f.income?.value || "尚未读取"),
     makeFactRow(doc, "本月支出", f.expense?.value || "尚未读取"),
     makeFactRow(doc, "同步状态", f.balance?.status || "尚未读取"),
@@ -181,7 +183,7 @@ export function createDashboardView(context) {
    }
    actionsEl.append(
     makeModalActionButton(doc, "核实通知与账单", "primary", () => goRoute("/finance")),
-    makeModalActionButton(doc, "打开安全与通知中心", "button-secondary", () => { context.closeModal?.("workspaceDetailModal", true); $("dashboardNotificationsBtn")?.click(); }),
+    makeModalActionButton(doc, "打开安全与通知中心", "button-secondary", () => { context.closeModal?.("workspaceDetailModal", true); $("notificationInboxMenuBtn")?.click(); }),
    );
   } else {
    setText(kickerEl, "ACCOUNT · 账户与权益");
@@ -189,8 +191,8 @@ export function createDashboardView(context) {
    lead.textContent = "会员身份、服务连通性与本地隔离状态真实反映当前会话。";
    facts.append(
     makeFactRow(doc, "当前账户", data.account?.username || "未登录"),
-    makeFactRow(doc, "会员套餐", data.snapshot.account?.memberName || "普通用户"),
-    makeFactRow(doc, "到期说明", data.snapshot.account?.memberExpiry || "无有效会员到期时间"),
+    makeFactRow(doc, "会员套餐", data.snapshot.account?.memberName || data.snapshot.account?.value),
+    makeFactRow(doc, "到期说明", data.snapshot.account?.memberExpiry || "—"),
     makeFactRow(doc, "服务端连接", data.backendAvailable ? "在线" : "离线"),
    );
    bodyEl.append(lead, facts);
@@ -203,31 +205,202 @@ export function createDashboardView(context) {
 
   context.openModal("workspaceDetailModal");
  }
- const widgets=createHomeWidgets({root:$("publicHome"),accountId:()=>context.state().account?.id,navigate:context.openHomeModule,onOpenPreview:(id,triggerEl)=>openWorkspaceDetailModal(id,triggerEl)});
- const recentRoot=$("homeRecentActivity");
- const summaryGrid=$("homeV3SummaryGrid");
- const shortcutsRoot=$("homeQuickShortcuts");
- const storage = getSafeStorage();
- recentRoot?.addEventListener('click',event=>{const button=event.target.closest('[data-home-activity]');if(button)context.openHomeModule(button.dataset.homeActivity);});
- summaryGrid?.addEventListener('click',event=>{const card=event.target.closest('[data-v3-summary]');if(card)context.openHomeModule(card.dataset.v3Summary);});
- const readRawAccountWidgetRecord = (accountId) => {
-  if (!accountId || !storage) return null;
-  try {
-    const raw = storage.getItem(homeWidgetStorageKey(accountId));
-    return raw ? JSON.parse(raw) : null;
-  } catch (_) { return null; }
- };
- const readAccountShortcuts = () => {
-  const accountId = context.state().account?.id;
-  const parsed = readRawAccountWidgetRecord(accountId);
-  return sanitizeHomeShortcuts(parsed?.quickShortcuts);
- };
- const saveAccountShortcuts = (list) => {
-  const accountId = context.state().account?.id;
-  if (!accountId || !storage) return;
-  const next = mergeHomeShortcutsRecord(readRawAccountWidgetRecord(accountId), list);
-  safeStorageSet(storage, homeWidgetStorageKey(accountId), JSON.stringify(next));
- };
+ const accountId = () => String(context.state().account?.id || "");
+ const shortcutsRoot = $("homeQuickShortcuts");
+ const privacyButton = $("workspacePrivacyBtn");
+ const refreshButton = $("workspaceRefreshBtn");
+ const root = $("publicHome");
+ let owner = "", active = false, request = null, expiryTimer = 0, queued = null;
+ let data = null, status = "loading", signature = "", hidden = [], masked = true;
+ let revealConfirmed = false;
+ const preferences = createHomePreferences({
+   accountId, api:context.api, apiGet:context.apiGet,
+   onChange(record) {
+     if (!active || owner !== record.ownerId) return;
+     masked = record.privacy || (!revealConfirmed && record.pending);
+     widgets.receive(record);
+     render();
+   },
+   onStatus(state, text) {
+     setText($("workspaceSyncStatus"), text);
+     $("workspaceConflict").hidden = state !== "conflict";
+     // A previously revealed layout can be masked on a second device.
+     if (active && state === "conflict" && !masked) {
+       masked = true;
+       render();
+     }
+     if (active && state === "synced" && !revealConfirmed) {
+       revealConfirmed = true;
+       masked = preferences.read().privacy;
+       if (!masked) render();
+     }
+   },
+ });
+ const floatingPanel = $("personalFloatingCards");
+ let floating;
+ floatingPanel.addEventListener("toggle", () => {
+   if (!active || !floatingPanel.open || floating) return;
+   floatingPanel.append($("floatingCardTemplate").content.cloneNode(true));
+   floating = createFloatingCards({root, preferences, navigate:context.openHomeModule});
+   render();
+ });
+ const widgets = createHomeWidgets({
+   root, accountId, preferences, icons:SHORTCUT_ICONS, navigate:context.openHomeModule,
+   onOpenPreview:openWorkspaceDetailModal,
+   onLayoutChange(config) {
+     const changed = config.hidden.join() !== hidden.join();
+     hidden = config.hidden;
+     if (active && changed) render();
+   },
+ });
+ function closeDetails() {
+   if (!$("workspaceDetailModal")?.classList.contains("hidden")) context.closeModal?.("workspaceDetailModal", true);
+   $("workspaceDetailBody")?.replaceChildren();
+   $("workspaceDetailActions")?.replaceChildren();
+   lastDetailModel = null;
+ }
+ function hide() {
+   active = false;
+   request?.abort();
+   request = null;
+   clearTimeout(expiryTimer);
+   signature = "";
+   data = queued = null;
+   revealConfirmed = false;
+   preferences.hide();
+   widgets.hide();
+   widgets.clear();
+   floating?.hide();
+   floatingPanel.open = false;
+   floating?.render({}, preferences.read(), ["finance","learning","tools"]);
+   closeDetails();
+   for (const id of ["dashboardMembershipName","dashboardMembershipExpiry","workspaceRefreshStatus","workspaceSyncStatus"]) setText($(id),"");
+   $("workspaceConflict").hidden = true;
+ }
+ function scheduleExpiry() {
+   clearTimeout(expiryTimer);
+   if (!data) return;
+   const now = Date.now();
+   const deadlines = [data.account?.membership_summary?.expires_at, ...(data.clipboard?.recent || []).map(x => x.expires_at)]
+     .map(Date.parse).filter(at => at > now);
+   if (deadlines.length) expiryTimer = setTimeout(() => refresh(), Math.min(2147483647,Math.min(...deadlines) - now + 1));
+ }
+ function requestSummary() {
+   const modules = ["account","finance","clipboard","messages"].filter(id => !hidden.includes(id));
+   if (hidden.includes("account")) {
+     const shortcuts = readAccountShortcuts();
+     if (!hidden.includes("tools") || !hidden.includes("transfer") ||
+         HOME_SHORTCUT_CATALOG.some(item => item.entitlement && shortcuts.includes(item.id))) modules.push("access");
+   }
+   const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+   const params = new URLSearchParams({ modules:modules.join(",") });
+   if (modules.includes("finance")) {
+     params.set("from", new Date(y,m,1).getTime());
+     params.set("to", new Date(y,m+1,1).getTime());
+     if (!masked) params.set("amounts","1");
+   }
+   const url = "/api/dashboard?" + params;
+   const key = navigator.onLine === false ? "offline" : url;
+   if (key === signature) return;
+   const keep = Boolean(signature && data && navigator.onLine !== false);
+   if (keep && data.finance && new URL(signature, location.href).searchParams.get("from") !== params.get("from")) {
+     delete data.finance;
+   }
+   signature = key;
+   request?.abort();
+   request = null;
+   clearTimeout(expiryTimer);
+   closeDetails();
+   if (keep) {
+     // Removing a card or masking a value should never reload its neighbours.
+     for (const name of ["account","access","finance","messages","clipboard"]) {
+       if (!modules.includes(name)) delete data[name];
+     }
+     if (masked && data.finance?.by_currency) {
+       delete data.finance.by_currency;
+       data.finance.recent = [];
+     }
+     if (!masked && data.finance?.status === "ok" && !data.finance.by_currency) delete data.finance;
+     scheduleExpiry();
+   } else data = null;
+   const needed = modules.filter(name => !data?.[name]);
+   if (data && !needed.length) {
+     status = "unavailable";
+     refreshButton.setAttribute("aria-busy","false");
+     setText($("workspaceRefreshStatus"), modules.length ? "更新于 " +
+       new Date(data.as_of).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}) : "");
+     return;
+   }
+   params.set("modules", needed.join(","));
+   if (!needed.includes("finance")) {
+     for (const name of ["from", "to", "amounts"]) params.delete(name);
+   }
+   const id = owner;
+   const controller = request = new AbortController();
+   const current = () => active && request === controller && id === accountId();
+   status = key === "offline" ? "offline" : "loading";
+   if (!data?.clipboard) queued = null;
+   if (needed.includes("clipboard")) {
+     context.pendingClipboard(id).then(count => {
+       if (current() && count) { queued = count; render(); }
+     }).catch(() => { if (current()) setText($("workspaceRefreshStatus"), "本机发送队列不可用"); });
+   }
+   const loading = status === "loading" && modules.length > 0;
+   refreshButton.setAttribute("aria-busy",String(loading));
+   setText($("workspaceRefreshStatus"), !modules.length ? "" : loading ? "正在更新" : "当前离线");
+   if (!loading) return;
+   context.apiGet("/api/dashboard?" + params, {financeMoneyVersion:2, controller}).then(result => {
+     if (!current()) return;
+     if (!result.ok || result.user_id !== id) throw new Error("dashboard_account_changed");
+     data = {...data, ...result};
+     status = "unavailable";
+     scheduleExpiry();
+     const partial = modules.some(name => data[name]?.status === "unavailable");
+     setText($("workspaceRefreshStatus"), partial ? "部分数据不可用" :
+       "更新于 " + new Date(result.as_of).toLocaleTimeString("zh-CN",{hour:"2-digit",minute:"2-digit"}));
+   }).catch(error => {
+     if (!current()) return;
+     status = navigator.onLine === false ? "offline" : error.status === 403 ? "restricted" : "unavailable";
+     setText($("workspaceRefreshStatus"), status === "offline" ? "当前离线" : "更新失败，可重试");
+   }).finally(() => {
+     if (!current()) return;
+     refreshButton.setAttribute("aria-busy","false");
+     render();
+   });
+ }
+ function refresh() {
+   if (!active) return;
+   signature = "";
+   void preferences.sync();
+   render();
+ }
+ refreshButton.addEventListener("click", refresh);
+ privacyButton.addEventListener("click", () => {
+   const next = !masked;
+   if (!preferences.save({privacy:next}) && !next) return;
+   masked = next;
+   revealConfirmed = true;
+   render();
+ });
+ $("workspaceConflict").addEventListener("click", event => {
+   const choice = event.target.closest("[data-resolve]")?.dataset.resolve;
+   if (choice) preferences.resolve(choice);
+ });
+ window.addEventListener("offline", () => {
+   masked = true;
+   revealConfirmed = false;
+   refresh();
+ });
+ window.addEventListener("online", refresh);
+ document.addEventListener("visibilitychange", () => {
+   if (document.hidden) hide();
+   else render();
+ });
+ window.addEventListener("pagehide", hide);
+ window.addEventListener("pageshow", event => { if (event.persisted) render(); });
+ const readAccountShortcuts = () => preferences.read().quickShortcuts;
+ let shortcutBase;
+ const saveAccountShortcuts = list => preferences.save({quickShortcuts:sanitizeHomeShortcuts(list)},shortcutBase);
  const renderQuickShortcuts = (account) => {
   if (!shortcutsRoot || !account) return;
   const ids = readAccountShortcuts();
@@ -263,7 +436,8 @@ export function createDashboardView(context) {
  const shortcutsOptionsRoot = $("homeShortcutsOptions");
  const populateShortcutsModal = () => {
   if (!shortcutsOptionsRoot) return;
-  const selected = new Set(readAccountShortcuts());
+  shortcutBase = preferences.read();
+  const selected = new Set(shortcutBase.quickShortcuts);
   const doc = shortcutsOptionsRoot.ownerDocument;
   shortcutsOptionsRoot.replaceChildren();
   HOME_SHORTCUT_CATALOG.forEach((item) => {
@@ -290,7 +464,7 @@ export function createDashboardView(context) {
  $("saveHomeShortcutsBtn")?.addEventListener("click", () => {
   if (!shortcutsOptionsRoot) return;
   const picked = [...shortcutsOptionsRoot.querySelectorAll("input:checked")].map((i) => i.value);
-  saveAccountShortcuts(picked);
+  if (!saveAccountShortcuts(picked)) return;
   if (context.state().account) renderQuickShortcuts(context.state().account);
   context.closeModal?.("homeShortcutsModal", true);
  });
@@ -312,26 +486,21 @@ export function createDashboardView(context) {
   setText($("v3SummaryToolsText"), "文本、JSON、图片本机即开即用");
   setSummaryBar("v3SummaryToolsBar", 48);
  }
- function present(snapshot) {
-  widgets.render(snapshot);
-  if (recentRoot) {
-   reconcileKeyedRows(recentRoot,snapshot.activity,{key:x=>x.id,signature:x=>JSON.stringify(x),render:x=>`<li><button type="button" data-home-activity="${escapeHtml(x.path)}">${escapeHtml(x.label)}<small>${escapeHtml(context.formatLocalDateTime(x.at))}</small></button></li>`,empty:'<li>'+(snapshot.demo?'登录后显示自己的学习与工具记录。':'暂无最近活动。完成学习或使用工具后会显示在这里。')+'</li>'});
-  }
- }
  function prepare() {
-  widgets.setAccount();
-  if (!context.state().account) {
-    setText($("dashboardGreeting"), "");
-    const promptEl = $("dashboardGreetingPrompt");
-    if (promptEl) {
-      promptEl.textContent = "";
-      promptEl.hidden = true;
-    }
-    renderGuestV3Summary();
-    present(projectHomeWidgets({ demo: true }));
-  }
-}
- const { accountMembershipSummary, accountEntitlements, entitlementLabel, calculateStudyStreak, dashboardGoal, formatLocalDateTime, quizLanguageLabel, practiceModeLabel, formatFinanceMoney, loadProjectRuntime, renderLatestUpdate, renderLearningSyncDashboardStatus, isSuperAdmin, hasAccountEntitlement }=context;
+   const next = accountId();
+   if (owner === next) return;
+   hide();
+   owner = next;
+   widgets.setAccount();
+   shortcutsRoot.replaceChildren();
+   if (!$("homeShortcutsModal").classList.contains("hidden")) context.closeModal?.("homeShortcutsModal", true);
+   shortcutBase = null;
+   shortcutsOptionsRoot.replaceChildren();
+   setText($("dashboardGreeting"), "");
+   setText($("dashboardGreetingPrompt"), "");
+   if (!owner) renderGuestV3Summary();
+ }
+ const { accountEntitlements, entitlementLabel, calculateStudyStreak, dashboardGoal, formatLocalDateTime, quizLanguageLabel, practiceModeLabel, formatFinanceMoney, loadProjectRuntime, renderLatestUpdate, renderLearningSyncDashboardStatus, isSuperAdmin, hasAccountEntitlement }=context;
  function setDashboardService(id,label,status) { const node=$(id);if(!node)return;setText(node,label);const wanted="dashboard-service "+status;if(node.dataset.serviceTone===status)return;node.classList.remove("is-online","is-offline","is-warning");node.classList.add(status);node.dataset.serviceTone=status; }
  function renderDashboardToolShelf(id,items,emptyMessage) {
   const target=$(id);if(!target)return;
@@ -340,11 +509,30 @@ export function createDashboardView(context) {
  }
  function render() {
   prepare();
-  const state=context.state(),financeController=context.finance(),financeCandidatesController=context.pending(),transferController=context.transfer(),backendAvailable=context.online(),aiAvailable=context.ai();
+  const state=context.state(),financeController=context.finance(),transferController=context.transfer(),backendAvailable=context.online() && navigator.onLine !== false,aiAvailable=context.ai();
   if (!state.session || !state.account || $("publicHome")?.classList.contains("hidden") || document.hidden || document.documentElement.dataset.androidWebActive === "false") return;
-  const account = state.account;
-  const summary = accountMembershipSummary(account);
-  const entitlements = [...accountEntitlements(account)].map(entitlementLabel);
+  if (!active) {
+    widgets.receive(preferences.read());
+    active = true;
+    masked = true;
+    void preferences.sync();
+  }
+  privacyButton.setAttribute("aria-pressed",String(masked));
+  privacyButton.hidden = hidden.includes("finance");
+  setText(privacyButton, masked ? "金额已隐藏" : "隐藏金额");
+  privacyButton.setAttribute("aria-label",masked ? "显示金额" : "隐藏金额");
+  requestSummary();
+  const cards = projectDashboardCards({
+    data, status, masked, queued, localChanges:financeController?.dashboardSummary?.().pending,
+    time:formatLocalDateTime, money:formatFinanceMoney,
+  });
+  const member = data?.account?.status === "ok" ? data.account : null;
+  const access = member || (data?.access?.status === "ok" && data.access);
+  const {id, username, display_name} = state.account;
+  const account = {id, username, display_name, entitlements:access?.entitlements || []};
+  const summary = member?.membership_summary || {};
+  const entitlements = member ? [...accountEntitlements(member)].map(entitlementLabel) : [];
+
   const records = [...state.studyRecords].sort((left, right) => Date.parse(right.finishedAt) - Date.parse(left.finishedAt));
   const latest = records[0];
   const englishGoal = dashboardGoal("english");
@@ -358,13 +546,12 @@ export function createDashboardView(context) {
     promptEl.textContent = greetingModel.prompt;
     promptEl.hidden = !greetingModel.prompt;
   }
-  setText($("dashboardMembershipName"), summary.name || "普通用户");
+  setText($("dashboardMembershipName"), member ? summary.name || "普通用户" : "");
   setText($("dashboardMembershipExpiry"), summary.permanent
     ? "永久有效"
     : summary.expires_at
       ? `到期 ${formatLocalDateTime(summary.expires_at)}`
       : "");
-  setText($("dashboardEntitlements"), entitlements.length ? entitlements.join("、") : "基础功能");
   setText($("dashboardStreak"), String(calculateStudyStreak(records)));
   setText($("dashboardWrongCount"), String(Object.keys(state.historyWrongBook).length));
   setText($("dashboardEnglishGoal"), `${englishGoal.completed} / ${englishGoal.goal} 题`);
@@ -373,33 +560,19 @@ export function createDashboardView(context) {
     ? `最近一次：${quizLanguageLabel(latest.language)} ${practiceModeLabel(latest.practiceMode)}，${latest.total} 题，正确率 ${latest.accuracy}%`
     : "完成第一轮测试后显示结果。");
 
-  const finance = financeController?.dashboardSummary?.() || { balance_minor: 0, pending: 0, available: false };
-  const financeKnown = finance.available && Number.isFinite(finance.balance_minor) && Boolean(finance.last_sync_at || finance.pending);
-  const financeBalance = financeKnown ? formatFinanceMoney(finance.balance_minor, finance.display_currency || 'CNY') + (finance.unconverted?.length ? ' · 部分未换算' : '') : "尚未读取";
-  if ($("dashboardFinanceBalance")) setText($("dashboardFinanceBalance"), financeBalance);
-  document.querySelectorAll("[data-dashboard-balance-copy]").forEach((element) => { setText(element, financeBalance); });
-  if ($("dashboardFinanceSync")) {
-    const financeStatus = financeKnown
-      ? finance.pending
-        ? `${finance.pending} 项本机修改等待同步`
-        : finance.last_sync_at
-          ? `最近同步 ${formatLocalDateTime(finance.last_sync_at)}`
-          : "打开财务账本后开始同步"
-      : "打开账本读取账户数据。";
-    setText($("dashboardFinanceSync"), financeStatus);
-    document.querySelectorAll("[data-dashboard-finance-copy]").forEach((element) => { setText(element, financeStatus); });
-  }
-
+  const financeKnown = data?.finance?.status === "ok";
+  const pending = {known:financeKnown && data.finance.pending_count != null, count:data?.finance?.pending_count};
+  const financeBalance = cards.finance.modes.balance.value;
   const resumable = ["english", "japanese"].filter((language) => Boolean(loadProjectRuntime(language)?.roundActive));
   $("dashboardResumeSection").classList.toggle("hidden", !resumable.length);
   [["dashboardResumeEnglish", "english"], ["dashboardResumeJapanese", "japanese"]].forEach(([id, language]) => {
     $(id).classList.toggle("hidden", !resumable.includes(language));
   });
 
-  const toolSummary = window.WYJTools?.getSummary?.() || { favorites: [], recent: [] };
-  const pending = financeCandidatesController?.dashboardSummary?.();
+  const showTools = !hidden.includes("tools") && access && hasAccountEntitlement("tools_access", account);
+  const toolSummary = showTools && window.WYJTools?.getSummary?.() || { favorites: [], recent: [] };
   const transfer = transferController?.dashboardSummary?.() || { count: 0, paused: 0, running: false };
-  const canShare = isSuperAdmin(account) || hasAccountEntitlement("temporary_share_access", account);
+  const canShare = Boolean(access && (isSuperAdmin(account) || hasAccountEntitlement("temporary_share_access", account)));
   const memberExpiryCopy = summary.permanent
     ? "永久有效"
     : summary.expires_at
@@ -410,11 +583,10 @@ export function createDashboardView(context) {
     wrongCount: Object.keys(state.historyWrongBook).length,
     streak: calculateStudyStreak(records),
     goals: [{ language: 'english', ...englishGoal }, { language: 'japanese', ...japaneseGoal }],
-    finance,
-    financeKnown,
+
     tools: toolSummary,
     toolsReady: window.WYJTools?.isReady?.() || false,
-    workflow: window.WYJWorkflows?.getSummary?.() || {},
+    workflow: showTools && window.WYJWorkflows?.getSummary?.() || {},
     transfer: {
       count: transfer.count,
       known: Boolean(transferController),
@@ -442,8 +614,23 @@ export function createDashboardView(context) {
     language: quizLanguageLabel,
     time: formatLocalDateTime,
   });
+  snapshotPayload.finance = cards.finance;
+  snapshotPayload.clipboard = cards.clipboard;
+  snapshotPayload.messages = cards.messages;
+  if (!member) snapshotPayload.account = cards.account;
+  if (!showTools) {
+    const label = access ? "无相应权限" : cards.account.value;
+    for (const mode of Object.values(snapshotPayload.tools.modes)) Object.assign(mode,{value:label,state:access ? "restricted":cards.account.state,status:label,detail:""});
+    snapshotPayload.tools.extra = "";
+  }
+  if (!access) snapshotPayload.transfer = cards.account;
+  snapshotPayload.activity = snapshotPayload.activity
+    .filter(item => !hidden.includes(item.id.startsWith("learning:") ? "learning" : "tools"))
+    .map(item => ({ ...item, timestamp:formatLocalDateTime(item.at) }));
   lastDetailModel = { snapshot: snapshotPayload, summary, entitlements, account, resumable, pending, transfer, financeKnown, toolSummary, backendAvailable };
-  present(snapshotPayload);
+  widgets.render(snapshotPayload);
+  floatingPanel.hidden = ["learning","finance","tools"].every(id => hidden.includes(id));
+  floating?.render(snapshotPayload, preferences.read(), hidden);
   renderDashboardToolShelf("dashboardFavoriteTools", toolSummary.favorites || [], "还没有收藏工具。");
   renderDashboardToolShelf("dashboardRecentTools", toolSummary.recent || [], "还没有使用记录。");
   if ($("dashboardNotificationPending")) setText($("dashboardNotificationPending"), pending?.known ? `${pending.count} 项` : "未读取");
@@ -465,8 +652,7 @@ export function createDashboardView(context) {
     setSummaryBar("v3SummaryLearningBar", 10);
   }
   if (financeKnown) {
-    setText($("v3SummaryFinanceText"), `本月结余 ${financeBalance} · ${finance.pending ? `${finance.pending} 项待同步` : "真实数据已同步"}`);
-    setSummaryBar("v3SummaryFinanceBar", 68);
+    setText($("v3SummaryFinanceText"), financeBalance);
   } else {
     setText($("v3SummaryFinanceText"), "尚未读取本月收支 · 打开账本同步数据");
     setSummaryBar("v3SummaryFinanceBar", 12);
@@ -503,5 +689,7 @@ export function createDashboardView(context) {
   );
 }
 
- return Object.freeze({render,prepare,hide:()=>{widgets.hide();context.closeModal?.("workspaceDetailModal",true);},setService: setDashboardService});
+ return Object.freeze({render, prepare, hide, setService:setDashboardService, recoverPreferences:preferences.recover,
+   refreshClipboard:() => { if (active && !hidden.includes("clipboard")) refresh(); },
+ });
 }

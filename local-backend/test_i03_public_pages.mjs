@@ -15,9 +15,11 @@ import {
 const root = path.resolve(import.meta.dirname, "..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 
-test("I03/V6.3 index.html removes legacy tilted cards & bento wall while shipping clean guest/auth home and public surfaces", () => {
-  assert.equal((html.match(/class="hero-scene-card/g) || []).length, 0);
-  assert.equal(html.includes('id="homeWidgetEditor"'), false);
+test("I03/V6.3 index.html keeps floating widgets inside the authenticated launcher only while shipping clean guest/auth home and public surfaces", () => {
+  const personal = html.slice(html.indexOf('id="authHomeLauncher"'), html.indexOf('id="guestHomeLauncher"'));
+  assert.equal((personal.match(/class="hero-scene-card/g) || []).length, 3);
+  assert.equal((html.replace(personal, "").match(/class="hero-scene-card/g) || []).length, 0);
+  assert.equal(personal.includes('id="homeWidgetEditor"'), true);
   assert.equal(html.includes('id="publicBentoWall"'), false);
   assert.equal((html.match(/class="bento-tile/g) || []).length, 0);
   assert.ok(html.includes('id="authHomeLauncher"'));

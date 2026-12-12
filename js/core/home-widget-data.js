@@ -12,11 +12,13 @@ export function projectHomeWidgets({ demo=false, records=[], wrongCount=0, strea
   const today=sorted.filter(x=>new Date(x.finishedAt).toDateString()===new Date(now).toDateString()).reduce((n,x)=>n+Number(x.total||0),0);
   const learnState=latest?'ready':learningStatus.status==='failed'?'error':learningStatus.status==='syncing'?'loading':'empty';
   const learnStatus=learningStatus.status==='failed'?'同步未完成 · 本机记录保留':learningStatus.status==='syncing'?'同步中':online?'学习记录':'离线 · 本机记录';
-  const goalText=goals.map(x=>`${language(x.language)} ${x.completed} / ${x.goal} 题`).join(' · ');
+  const goalText=goals.map(x=>language(x.language)+" "+x.completed+(x.configured === false ? " 题（目标未设置）" : " / "+x.goal+" 题")).join(' · ');
   const finState=financeKnown?'ready':online?'loading':'error',finValue=value=>financeKnown?money(value):online?'尚未读取':'暂时不可用';
   const finStatus=financeKnown?(online?'账户账本摘要':'离线 · 缓存摘要'):(online?'打开账本读取':'联网后打开账本重试');
   const recent=tools.recent||[],favorites=tools.favorites||[],toolState=toolsReady?'empty':online?'loading':'error';
-  const activity=[...sorted.slice(0,3).map(x=>({id:'learning:'+x.id,at:x.finishedAt,label:`完成了 ${x.total} 道${language(x.language)}练习题`,path:'learning'})),...recent.slice(0,3).filter(x=>Number.isFinite(Date.parse(x.used_at))).map(x=>({id:'tool:'+x.tool_id,at:x.used_at,label:`使用了${x.name||x.tool_id}`,path:'/tools/'+encodeURIComponent(x.tool_id)}))].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,4);
+  const edits = (workflow.recent || []).filter(x => Number.isFinite(Date.parse(x.updated_at))).slice(0,3)
+    .map(x => ({id:"workflow:"+x.id, at:x.updated_at, label:"编辑工作流 · "+x.name, path:"/tools/workflows"}));
+  const activity=[...edits,...sorted.slice(0,3).map(x=>({id:'learning:'+x.id,at:x.finishedAt,label:`完成了 ${x.total} 道${language(x.language)}练习题`,path:'learning'})),...recent.slice(0,3).filter(x=>Number.isFinite(Date.parse(x.used_at))).map(x=>({id:'tool:'+x.tool_id,at:x.used_at,label:`使用了${x.name||x.tool_id}`,path:'/tools/'+encodeURIComponent(x.tool_id)}))].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,4);
   const latestWorkflow=workflow.recent?.[0];
   const transferCount=Number.isFinite(Number(transfer.count))?Number(transfer.count):null;
   const transferKnown=Boolean(transfer.known)&&transferCount!==null;
@@ -36,4 +38,63 @@ export function projectHomeWidgets({ demo=false, records=[], wrongCount=0, strea
     account:{memberName,memberExpiry,entitlementsSummary:membership.entitlements||'基础账户能力',status:online?'在线':'离线',state:online?'ready':'error',username:account.username||'',pendingNotifications:pendingNotifications??null},
     activity,
   };
+}
+
+// Only the authenticated, read-only projection can supply monetary values.
+// Currency totals are separate, even when two currencies use the same symbol.
+export function projectDashboardCards({ data, status, masked, queued, localChanges, time, money, now = Date.now() }) {
+  const labels = { loading:"正在加载", offline:"当前离线", unavailable:"数据不可用", restricted:"无相应权限", hidden:"" };
+  const missing = id => {
+    const reason = data?.[id]?.status || status;
+    return { state:reason === "loading" || reason === "restricted" ? reason : "error",
+      status:labels[reason] ?? labels.unavailable, value:labels[reason] ?? labels.unavailable, detail:"", extra:"" };
+  };
+  const f = data?.finance;
+  const modes = {};
+  const fields = {balance:"结余",income:"收入",expense:"支出"};
+  const valid = f?.status === "ok" && Number.isSafeInteger(f.count) && f.count >= 0;
+  const rows = valid && !masked ? f.by_currency : null;
+  const readable = rows?.length && rows.every(row => ["balance","income","expense","refund"].every(k => Number.isSafeInteger(row[k+"_minor"])));
+  const amount = (row,key) => row.currency + " " + money(row[key+"_minor"],row.currency);
+  for (const [key,label] of Object.entries(fields)) {
+    const model = missing("finance");
+    if (valid) {
+      model.state = f.count ? "ready" : "empty";
+      model.status = localChanges ? localChanges + " 项本机修改待同步" : "云端账本";
+      model.value = !f.count ? "本月暂无记录" : masked ? "金额已隐藏" :
+        readable ? rows.map(row => amount(row,key)).join(" · ") :
+        f.review_count === f.count ? "金额待核实" : "数据不可用";
+      model.detail = key === "balance" && readable ? rows.map(row =>
+        row.currency + "  收入 " + money(row.income_minor,row.currency) + " · 支出 " + money(row.expense_minor,row.currency) +
+        (row.refund_minor ? " · 退款 " + money(row.refund_minor,row.currency) : "")).join("\n") : "本月" + label;
+    }
+    modes[key] = { ...model, label:"本月" + label };
+  }
+  const recent = valid ? f.recent?.[0] : null;
+  const review = valid ? [f.count + " 笔", f.review_count ? f.review_count + " 笔币种待核实，未计入" : "",
+      f.pending_count == null ? "待核实数量未知" : "待核实 " + f.pending_count + " 项"].filter(Boolean).join(" · ") : "";
+  const transaction = recent && !masked && Number.isSafeInteger(recent.amount_minor)
+    ? "最近" + ({income:"收入",expense:"支出",refund:"退款"}[recent.direction] || "交易") + " " +
+      amount(recent,"amount") + " · " + time(recent.occurred_at_ms) : "";
+  const finance = { modes, extra:[review, transaction].filter(Boolean).join("\n") };
+  const m = data?.messages;
+  const messages = m?.status === "ok" ? {
+    state:m.unread_count ? "ready" : "empty", status:"仅显示数量",
+    value:m.unread_count ? m.unread_count + " 条未读" : "暂无未读消息",
+    detail:[m.important_count && ("重要 " + m.important_count),m.security_count && ("安全 " + m.security_count),
+      m.sync_count && ("同步 " + m.sync_count)].filter(Boolean).join(" · "),
+  } : missing("messages");
+  const c = data?.clipboard;
+  const clips = c?.status === "ok" ? c.recent.filter(entry => Date.parse(entry.expires_at) > now) : [];
+  const head = clips[0];
+  const type = { text:"文本", link:"链接", image:"图片" };
+  const platform = { web:"网页", pwa:"PWA", android_app:"Android", android:"Android" };
+  const clipboard = c?.status === "ok" ? {
+    state:head ? "ready" : "empty", status:"内容已隐藏",
+    value:head ? (type[head.item_type] || "剪贴板记录") + " · " + (platform[head.source_platform] || "其他设备") : "暂无可显示记录",
+    detail:head ? time(head.created_at) + (head.pending_receive ? " · 待接收" : "") : "",
+    extra:c.last_sync_at ? "上次同步 " + time(c.last_sync_at) : "本设备暂无同步记录",
+  } : missing("clipboard");
+  if (queued && (c?.status === "ok" || status === "offline")) clipboard.extra = queued + " 项待发送";
+  return { finance, messages, clipboard, account:missing("account") };
 }
