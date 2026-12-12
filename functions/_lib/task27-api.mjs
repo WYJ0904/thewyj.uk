@@ -19,6 +19,7 @@ import { task20DeviceDigest } from './task20-crypto.mjs';
 import { sessionStorageKey } from './task12-crypto.mjs';
 import { EmailServiceError } from './email-service.mjs';
 import { accountProfile, changeAccountProfile } from './account-profile.mjs';
+import { getHomePreferences, saveHomePreferences } from './task37-home-preferences.mjs';
 import { publicPolicyConfig, validateConsent, consentStatement } from './task27-policy.mjs';
 import { atomic, fail, hasTask27, nowIso } from './task27-store.mjs';
 import { beginStepup, challengeRow, createChallenge, requestPasswordReset, securityRate, task27EnrollmentEnabled, verifyChallenge, verifyStepup } from './task27-auth.mjs';
@@ -41,6 +42,8 @@ const ROUTES=new Map([
   ['GET /api/security/overview',route('user',[],overview)],
   ['GET /api/account/profile',route('user',[],accountProfile)],
   ['POST /api/account/profile',route('user',['username','expected_revision','grant'],changeAccountProfile)],
+  ['GET /api/account/home-preferences',route('user',[],getHomePreferences)],
+  ['POST /api/account/home-preferences',route('user',['owner_id','base_revision','preferences'],saveHomePreferences)],
   ['POST /api/security/stepup',route('user',['password','scope'],async(c,a,p)=>beginStepup(c,a,p,await sessionStorageKey(task20TokenFromRequest(c.request))))],
   ['POST /api/security/stepup/verify',route('user',['challenge','code'],async(c,a,p)=>verifyStepup(c,p,await sessionStorageKey(task20TokenFromRequest(c.request))))],
   ['POST /api/security/login/verify',route('public',['challenge','code'],completeLogin)],
@@ -96,6 +99,8 @@ function checkTypes(payload) {
   for (const [key,value] of Object.entries(payload)) {
     if (['confirm','retry','terms_accepted','archived','membership_expiry','sync_alerts','backup_notices','system_announcements','email_optional_enabled'].includes(key)) { if(typeof value!=='boolean')fail('field_type_invalid','字段类型无效'); }
     else if (key==='revision') {if(!Number.isSafeInteger(value)||value<1)fail('field_type_invalid','版本号无效');}
+    else if (key==='base_revision') {if(!Number.isSafeInteger(value)||value<0)fail('field_type_invalid','版本号无效');}
+    else if (key==='preferences') {if(!value||typeof value!=='object'||Array.isArray(value))fail('field_type_invalid','首页偏好无效');}
     else if (key==='recipient_ids') {if(!Array.isArray(value))fail('field_type_invalid','收件用户无效');}
     else if (key==='policy_versions') {if(!value||typeof value!=='object'||Array.isArray(value))fail('field_type_invalid','政策版本无效');}
     else if (typeof value!=='string' || value.length>8000) fail('field_type_invalid','字段类型或长度无效');

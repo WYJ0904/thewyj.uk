@@ -1,4 +1,4 @@
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261211-aeris-clipboard36-final";
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261212-aeris-temp-chat38-rc1";
 
 export const $ = (id) => document.getElementById(id);
 

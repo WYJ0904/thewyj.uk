@@ -2,7 +2,7 @@ import {
   MOTION,
   createScrollProgressController,
   createTabSkeletonSwitcher,
-} from "./motion.js?release=20261211-aeris-clipboard36-final";
+} from "./motion.js?release=20261212-aeris-temp-chat38-rc1";
 
 /** P3 / I03 public window: real local interactions, no authenticated writes or timers. */
 export function publicTextMetrics(value) {

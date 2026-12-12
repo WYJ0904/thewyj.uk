@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from "./motion.js?release=20261211-aeris-clipboard36-final";
+import { setControlFeedbackState } from "./motion.js?release=20261212-aeris-temp-chat38-rc1";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
 

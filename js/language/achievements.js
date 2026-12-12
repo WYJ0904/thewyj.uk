@@ -1,4 +1,4 @@
-import { calculateLongestStudyStreak, localDayKey } from "./history.js?release=20261211-aeris-clipboard36-final";
+import { calculateLongestStudyStreak, localDayKey } from "./history.js?release=20261212-aeris-temp-chat38-rc1";
 
 export const ACHIEVEMENT_TIERS = Object.freeze({
   bronze: { label: "初阶", points: 10 },

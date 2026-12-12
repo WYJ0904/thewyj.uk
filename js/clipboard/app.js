@@ -1,12 +1,12 @@
-import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261211-aeris-clipboard36-final";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261211-aeris-clipboard36-final";
-import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261211-aeris-clipboard36-final";
+import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261212-aeris-temp-chat38-rc1";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261212-aeris-temp-chat38-rc1";
+import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-temp-chat38-rc1";
 import {
   prefersReducedMotion,
   setControlFeedbackState,
   showToast,
-} from "../core/motion.js?release=20261211-aeris-clipboard36-final";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261211-aeris-clipboard36-final";
+} from "../core/motion.js?release=20261212-aeris-temp-chat38-rc1";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-temp-chat38-rc1";
 
 export const CLIPBOARD_CACHE_PREFIX = "aerisCloudClipboardCache:v1:";
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);

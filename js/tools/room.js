@@ -1,9 +1,9 @@
-import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261211-aeris-clipboard36-final";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261211-aeris-clipboard36-final";
-import { escapeHtml } from "../core/ui.js?release=20261211-aeris-clipboard36-final";
-import { iconSvg } from "./catalog.js?release=20261211-aeris-clipboard36-final";
-import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261211-aeris-clipboard36-final";
-import { createRoomClient } from "./room-client.js?release=20261211-aeris-clipboard36-final";
+import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261212-aeris-temp-chat38-rc1";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-temp-chat38-rc1";
+import { escapeHtml } from "../core/ui.js?release=20261212-aeris-temp-chat38-rc1";
+import { iconSvg } from "./catalog.js?release=20261212-aeris-temp-chat38-rc1";
+import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261212-aeris-temp-chat38-rc1";
+import { createRoomClient } from "./room-client.js?release=20261212-aeris-temp-chat38-rc1";
 
 const encryptedId = /^r38_[0-9a-f]{32}$/;
 const statusText = { pending: "等待同步", sending: "正在发送", saved: "服务端已保存", failed: "发送失败" };
