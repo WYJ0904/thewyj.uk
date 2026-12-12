@@ -1,0 +1,52 @@
+{
+  "phase": "early local integration",
+  "evidence": "synthetic Chrome and isolated Miniflare D1",
+  "stats": {
+    "openMs": 1779.6646,
+    "first": {
+      "dom": 8.100000000093132,
+      "frame": 13.299999999813735
+    },
+    "local": {
+      "dom": 10.200000000186265,
+      "frame": 21.700000000186265
+    },
+    "catchupMs": 542.1916999999994,
+    "offlineLocal": {
+      "dom": 7.100000000093132,
+      "frame": 10.900000000372529
+    }
+  },
+  "roomsApi": [
+    {
+      "path": "/api/temporary/room/create",
+      "calls": 1
+    },
+    {
+      "path": "/api/temporary/room/join",
+      "calls": 1
+    },
+    {
+      "path": "/api/temporary/room/manage",
+      "calls": 2
+    },
+    {
+      "path": "/api/temporary/room/send",
+      "calls": 7
+    },
+    {
+      "path": "/api/temporary/room/sync",
+      "calls": 20
+    }
+  ],
+  "sendMs": [
+    348,
+    316,
+    264,
+    262,
+    439,
+    330,
+    330
+  ],
+  "errors": []
+}

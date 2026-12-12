@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261212-aeris-study-planner40";
+import { fetchWithTimeout } from "./api.js?release=20261212-aeris-share39";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 

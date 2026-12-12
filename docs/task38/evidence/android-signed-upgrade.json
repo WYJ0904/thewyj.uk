@@ -1,0 +1,28 @@
+{
+  "device": "Dedicated Android API 36 emulator",
+  "app": "uk.thewyj.app",
+  "baselineApkSha256": "3e130e0112164f110783b1e6984765dac754ced6a11d006a43f4025157c9e19c",
+  "candidateApkSha256": "5d2ce2cba7c09735bb0508fd8ff6591b65adea0922900575e8cf10a10b2caa5d",
+  "before": {
+    "versionCode": 58,
+    "versionName": "1.3.45",
+    "uid": 10218,
+    "firstInstallTime": "2026-12-12 03:37:35"
+  },
+  "beforeColdLaunch": {
+    "started": true,
+    "activityLaunchMs": 2778
+  },
+  "after": {
+    "versionCode": 59,
+    "versionName": "1.3.46",
+    "uid": 10218,
+    "firstInstallTime": "2026-12-12 03:37:35"
+  },
+  "afterColdLaunch": {
+    "started": true,
+    "activityLaunchMs": 3365
+  },
+  "result": "PASS",
+  "testInstallRemoved": true
+}

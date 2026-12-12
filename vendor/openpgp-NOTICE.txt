@@ -1,0 +1,18 @@
+Aeris 临时房间使用 OpenPGP.js 6.3.3。该库及其在本站的使用受 GNU Lesser General Public License 第 3 版或更新版本许可。
+
+LGPL v3
+/vendor/openpgp-LICENSE.txt
+
+GPL v3
+/vendor/openpgp-GPL.txt
+
+与本站原样分发的浏览器模块对应的源码和构建说明
+https://github.com/openpgpjs/openpgpjs/tree/804cf464668fa088e20f7d3fe4501e39aa4cd4e1
+
+同一源码归档
+https://github.com/openpgpjs/openpgpjs/archive/804cf464668fa088e20f7d3fe4501e39aa4cd4e1.tar.gz
+
+Aeris 的客户端代码
+https://github.com/WYJ0904/thewyj.uk
+
+本站使用 OpenPGP.js 的独立 ES 模块。可在 Aeris 客户端源码的副本中用接口兼容的版本替换该模块，并使用同位置的构建说明运行和调试。本站不限制用户为调试对该库的修改而进行逆向工程。

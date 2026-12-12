@@ -1,6 +1,6 @@
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261212-aeris-study-planner40";
+} from "./motion.js?release=20261212-aeris-share39";
 
 const SCOPE_LABELS = Object.freeze({
   all: "全部",

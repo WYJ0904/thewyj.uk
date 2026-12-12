@@ -1,0 +1,128 @@
+{
+  "origin": "https://6bdf669c.thewyj-task38-rooms.pages.dev",
+  "commit": "5ce4fbc644ef7b8c5fa39cffa3f658294fe5660f",
+  "assets": [
+    {
+      "path": "app.js",
+      "hash": "a2dbeef4ba31828c06d2407c659c7baa3518415a534bc98077255d6438dba5c1"
+    },
+    {
+      "path": "tools.js",
+      "hash": "6e620ff6c50dc09584e1a27642c5f26b4d6dad3aef63da28313c09c7f982fa47"
+    },
+    {
+      "path": "js/tools/room.js",
+      "hash": "82d0bcb74f178ea03a9504d06965ab0c83be62f74a3512a475a6e58b86fed651"
+    },
+    {
+      "path": "js/tools/room-client.js",
+      "hash": "ca1a5269092c83ae633b9fa5bb6788738295e0eb68b8f39729c500a1fbbc8561"
+    },
+    {
+      "path": "js/tools/room-store.js",
+      "hash": "f22031adcba10236d8ce17b1d2686736385709f2d062e62bb135a4ed7f7b5c4a"
+    },
+    {
+      "path": "js/tools/room-crypto.js",
+      "hash": "9d826f3088b9afa71b66b61f75daf63acdcf6480f0e78916ea7dc3fe2c2cce14"
+    },
+    {
+      "path": "js/tools/openpgp-6.3.3.js",
+      "hash": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7"
+    },
+    {
+      "path": "sw.js",
+      "hash": "9d8eb94757b06a493bffe01840cd863bb4f52f7fd2ac0ce1f9ae1d794c272ce0"
+    }
+  ],
+  "calls": [
+    {
+      "op": "create",
+      "status": 201,
+      "duration": 624
+    },
+    {
+      "op": "join",
+      "status": 200,
+      "duration": 1171
+    },
+    {
+      "op": "sync",
+      "status": 403,
+      "code": "member_invalid",
+      "duration": 330
+    },
+    {
+      "op": "manage",
+      "status": 403,
+      "code": "room_owner_required",
+      "duration": 728
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "duration": 1174
+    },
+    {
+      "op": "send",
+      "status": 200,
+      "duration": 383
+    },
+    {
+      "op": "send",
+      "status": 200,
+      "duration": 373
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "duration": 339
+    },
+    {
+      "op": "report",
+      "status": 200,
+      "duration": 349
+    },
+    {
+      "op": "manage",
+      "status": 200,
+      "duration": 434
+    },
+    {
+      "op": "sync",
+      "status": 403,
+      "code": "member_removed",
+      "duration": 315
+    },
+    {
+      "op": "join",
+      "status": 403,
+      "code": "invite_revoked",
+      "duration": 320
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "duration": 381
+    },
+    {
+      "op": "send",
+      "status": 200,
+      "duration": 378
+    },
+    {
+      "op": "manage",
+      "status": 200,
+      "duration": 394
+    },
+    {
+      "op": "sync",
+      "status": 410,
+      "code": "room_closed",
+      "duration": 359
+    }
+  ],
+  "sameCiphertext": true,
+  "result": "PASS",
+  "remainingFixtures": 0
+}

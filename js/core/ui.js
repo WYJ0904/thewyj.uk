@@ -1,4 +1,4 @@
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261212-aeris-study-planner40";
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261212-aeris-share39";
 
 export const $ = (id) => document.getElementById(id);
 

@@ -1,4 +1,5 @@
-import { createSecurityCenter } from './js/account/security-center.js?release=20261212-aeris-study-planner40';
+import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261212-aeris-share39";
+import { createSecurityCenter } from './js/account/security-center.js?release=20261212-aeris-share39';
 let task27Ui = null;
 let unifiedSearchController = null;
 let unifiedSearchLoadPromise = null;
@@ -13,13 +14,13 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261212-aeris-study-planner40";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-study-planner40";
+} from "./js/core/config.js?release=20261212-aeris-share39";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-share39";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261212-aeris-study-planner40";
+} from "./js/core/capabilities.js?release=20261212-aeris-share39";
 import {
   classifyNetworkFailure,
   createApiClient,
@@ -28,14 +29,14 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261212-aeris-study-planner40";
+} from "./js/core/api.js?release=20261212-aeris-share39";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261212-aeris-study-planner40";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261212-aeris-study-planner40";
+} from "./js/core/changelog.js?release=20261212-aeris-share39";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261212-aeris-share39";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -51,7 +52,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261212-aeris-study-planner40";
+} from "./js/core/session.js?release=20261212-aeris-share39";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -59,33 +60,33 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261212-aeris-study-planner40";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261212-aeris-study-planner40";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261212-aeris-study-planner40";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261212-aeris-study-planner40";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261212-aeris-study-planner40";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261212-aeris-study-planner40";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261212-aeris-study-planner40";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261212-aeris-study-planner40";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261212-aeris-study-planner40";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261212-aeris-study-planner40";
-import { createMasteryController } from "./js/language/mastery.js?release=20261212-aeris-study-planner40";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261212-aeris-study-planner40';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261212-aeris-study-planner40';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261212-aeris-study-planner40';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261212-aeris-study-planner40";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261212-aeris-study-planner40";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261212-aeris-study-planner40";
+} from "./js/core/storage.js?release=20261212-aeris-share39";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261212-aeris-share39";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261212-aeris-share39";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261212-aeris-share39";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261212-aeris-share39";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261212-aeris-share39";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261212-aeris-share39";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261212-aeris-share39";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261212-aeris-share39";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261212-aeris-share39";
+import { createMasteryController } from "./js/language/mastery.js?release=20261212-aeris-share39";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261212-aeris-share39';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261212-aeris-share39';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261212-aeris-share39';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261212-aeris-share39";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261212-aeris-share39";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261212-aeris-share39";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261212-aeris-study-planner40";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261212-aeris-study-planner40";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261212-aeris-study-planner40";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261212-aeris-study-planner40";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261212-aeris-study-planner40";
-import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-study-planner40";
-import { readHomeRecord } from "./js/core/home-preferences.js?release=20261212-aeris-study-planner40";
+} from "./js/language/speech-rate.js?release=20261212-aeris-share39";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261212-aeris-share39";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261212-aeris-share39";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261212-aeris-share39";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261212-aeris-share39";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-share39";
+import { readHomeRecord } from "./js/core/home-preferences.js?release=20261212-aeris-share39";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -93,14 +94,14 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261212-aeris-study-planner40";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261212-aeris-study-planner40";
-import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261212-aeris-study-planner40";
-import { createPlannerView } from "./js/language/study-planner-view.js?release=20261212-aeris-study-planner40";
+} from "./js/core/perf.js?release=20261212-aeris-share39";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261212-aeris-share39";
+import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261212-aeris-share39";
+import { createPlannerView } from "./js/language/study-planner-view.js?release=20261212-aeris-share39";
 import {
   formatDuration,
   sanitizeStudyRecords,
-} from "./js/language/history.js?release=20261212-aeris-study-planner40";
+} from "./js/language/history.js?release=20261212-aeris-share39";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -137,16 +138,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261212-aeris-study-planner40";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261212-aeris-study-planner40";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261212-aeris-study-planner40";
+} from "./js/language/quiz.js?release=20261212-aeris-share39";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261212-aeris-share39";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261212-aeris-share39";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261212-aeris-study-planner40";
+} from "./js/language/wrong-book.js?release=20261212-aeris-share39";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -155,7 +156,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261212-aeris-study-planner40";
+} from "./js/membership/account.js?release=20261212-aeris-share39";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -163,22 +164,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261212-aeris-study-planner40";
+} from "./js/membership/plans.js?release=20261212-aeris-share39";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261212-aeris-study-planner40";
+} from "./js/membership/recharge.js?release=20261212-aeris-share39";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261212-aeris-study-planner40";
+} from "./js/admin/formatters.js?release=20261212-aeris-share39";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261212-aeris-study-planner40", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261212-aeris-share39", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -1201,6 +1202,9 @@ function clearClipboardCacheKeys(targetAccountId = "") {
 }
 
 function clearSession() {
+  window.dispatchEvent(new Event("aeris-room-logout"));
+  forgetInvitation();
+  if (state.account?.id) void clearLocalRoomKeys();
   const prevAccountId = state.account?.id ? String(state.account.id).trim() : "";
   stopLearningDataSync();
   releasePaymentQr();
@@ -1233,7 +1237,17 @@ function clearSession() {
   renderAccountUi();
 }
 
+async function clearLocalRoomKeys(ownedOnly = false) {
+  try {
+    await pruneRooms(accountStorageId(), ownedOnly);
+  } catch {
+    showToast({ tone: "error", message: "未能清除本机房间密钥，请清除本机网站数据" }, {}, document);
+  }
+}
+
 function adoptExternalAccountSession(nextSession) {
+  window.dispatchEvent(new Event("aeris-room-switch"));
+  forgetInvitation();
   sessionRestorePending = true;
   stopLearningDataSync();
   releasePaymentQr();
@@ -1817,6 +1831,8 @@ async function renderOfflineRecoveryUI() {
           <p class="offline-op-meta">保存于 ${escapeHtml(formatLocalDateTime(new Date(draft.updated_at).toISOString()))}</p>
         </div>
         <div class="offline-op-actions">
+          ${draft.kind === "temporary_room" && typeof draft.data?.message === "string" ?
+            `<button class="button-ghost" type="button" data-copy-old-room-draft="${escapeHtml(draft.id)}">复制旧版留言草稿</button>` : ""}
           <button class="button-ghost" type="button" data-offline-draft-discard="${escapeHtml(draft.id)}">清除草稿</button>
         </div>
       </article>`).join("");
@@ -1824,7 +1840,31 @@ async function renderOfflineRecoveryUI() {
   }
 }
 
+let roomRecoveryBusy = false;
+let roomRetryTimer;
+async function flushPendingRooms() {
+  if (roomRecoveryBusy || !navigator.onLine || document.hidden || sessionRestorePending || !window.indexedDB) return;
+  const account = accountStorageId();
+  const session = state.session;
+  if (Boolean(session) !== Boolean(state.account?.id)) return;
+  const current = () => session === state.session && account === accountStorageId() && !sessionRestorePending;
+  roomRecoveryBusy = true;
+  window.clearTimeout(roomRetryTimer);
+  try {
+    const keys = await pendingRoomKeys(account);
+    if (!keys.length || !current()) return;
+    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261212-aeris-share39");
+    const retry = await resumeRoomQueue(keys, session ? accountApi : publicApi, current);
+    if (retry && current()) roomRetryTimer = window.setTimeout(flushPendingRooms, 60000);
+  } catch {
+    console.warn("房间待发队列暂不可用");
+  } finally {
+    roomRecoveryBusy = false;
+  }
+}
+
 async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
+  void flushPendingRooms();
   const ownerId = offlineRecoveryOwner();
   if (!ownerId) {
     scheduleOfflineRecoveryRender();
@@ -1953,6 +1993,8 @@ function applyAccount(account) {
     dashboardView?.hide();
   }
   if (previousAccountId !== nextAccountId) {
+    window.dispatchEvent(new Event("aeris-room-switch"));
+    if (previousAccountId) forgetInvitation();
     financeController?.resetAccount();
     financeCandidatesController?.hide?.();
     if (previousAccountId) clearClipboardCacheKeys(previousAccountId);
@@ -8404,6 +8446,7 @@ function handleNotificationActionRoute(route) {
 task27Ui=createSecurityCenter({api:accountApi,apiGet:accountApiGet,publicApi,getSession:()=>state.session,getAccount:()=>state.account,openModal,closeModal,
   onInvalidated:(message,{deferNative=false}={})=>{clearSession();if(!deferNative&&requestNativeLogout())return;showAuth(message,{path:'/login',replace:true});},
   onNativeLogout:()=>requestNativeLogout(),
+  onRoomsErased:clearLocalRoomKeys,
   offlineOutbox,
   offlineDrafts: offlineDraftStore,
   getOfflineOwner:offlineRecoveryOwner,
@@ -8431,15 +8474,15 @@ async function apiGet(path,options={}) {
 }
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261212-aeris-study-planner40", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261212-aeris-study-planner40", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261212-aeris-share39", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261212-aeris-share39", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261212-aeris-study-planner40", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261212-aeris-study-planner40", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261212-aeris-study-planner40", import.meta.url));
-const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261212-aeris-study-planner40", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261212-aeris-share39", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261212-aeris-share39", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261212-aeris-share39", import.meta.url));
+const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261212-aeris-share39", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -10812,7 +10855,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261212-aeris-study-planner40" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261212-aeris-share39" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -11075,6 +11118,7 @@ function closeAccountMenu() {
 }
 
 function dismissTopOverlay() {
+  if (window.WYJTools?.backRoom?.()) return true;
   const homeWidgetEditor = document.getElementById("homeWidgetEditor");
   if (homeWidgetEditor?.open) { homeWidgetEditor.close(); return true; }
   const modal = [...document.querySelectorAll(".modal-layer:not(.hidden)")].at(-1);
@@ -11513,7 +11557,7 @@ async function boot() {
     return results;
   }
   const importUnifiedSearch = createRetryableImport(
-    new URL("./js/core/unified-search.js?release=20261212-aeris-study-planner40", import.meta.url),
+    new URL("./js/core/unified-search.js?release=20261212-aeris-share39", import.meta.url),
   );
   async function ensureUnifiedSearchController() {
     if (unifiedSearchController) return unifiedSearchController;
@@ -12188,9 +12232,16 @@ async function boot() {
     }
   });
   $("offlineDraftsList")?.addEventListener("click", async (event) => {
+    const draftOwnerId = offlineRecoveryOwner() || "guest";
+    const copy = event.target?.closest?.("[data-copy-old-room-draft]");
+    if (copy) {
+      const draft = offlineDraftStore.get(draftOwnerId, copy.dataset.copyOldRoomDraft);
+      if (draft?.kind !== "temporary_room" || typeof draft.data?.message !== "string") return renderOfflineRecoveryUI();
+      await copyTextWithFeedback(draft.data.message, copy);
+      return;
+    }
     const discardBtn = event.target?.closest?.("[data-offline-draft-discard]");
     if (!discardBtn) return;
-    const draftOwnerId = offlineRecoveryOwner() || "guest";
     offlineDraftStore.remove(draftOwnerId, discardBtn.dataset.offlineDraftDiscard);
     await renderOfflineRecoveryUI();
   });
@@ -12603,6 +12654,16 @@ async function boot() {
     }
     showPublicHome(true);
   });
+  const roomInvitation = /^\/share\/room\/r38_[a-f0-9]{32}$/.test(initialPath);
+  if (roomInvitation && !state.session && !isThewyjAndroidApp()) {
+    // Restore an existing local identity before selecting its room vault.
+    // Public invitations without a session still bypass all backend probes.
+    const restored = await restoreDurableAccountSession();
+    if (restored && !state.session) {
+      state.session = restored;
+      sessionRestorePending = true;
+    }
+  }
   const backendPromise = !state.session && (initialPath.startsWith("/share/") || initialPath === "/transfer")
     ? Promise.resolve() : refreshBackendState();
   if (!state.session && initialPath === "/transfer" && !isThewyjAndroidApp()) {
@@ -12618,6 +12679,7 @@ async function boot() {
   const whenContentReady = async () => {
     await backendPromise;
     await mountVerifiedCurrentRoute();
+    if (!state.session) void flushPendingRooms();
     startupMounted = true;
     scheduleSwBootRegistration();
     if (startupRevealed) document.documentElement.dataset.bootState = 'ready';
@@ -12657,6 +12719,7 @@ async function boot() {
   }, whenContentReady);
 }
 
+if ("indexedDB" in window) void pruneRooms().catch(() => console.warn("房间密钥清理暂不可用"));
 boot().catch(() => {
   // Use the existing recovery surface; never leave a failed cosmetic startup
   // over the application or turn a failed boot into an authenticated page.

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 const source=fs.readFileSync(new URL('../../sw.js',import.meta.url),'utf8'),origin='https://isolated.example';
-function metadata(s){const c={self:{addEventListener(){}}};vm.runInNewContext(s+';globalThis.meta={core:CORE_SHELL,cache:CACHE,release:RELEASE,publication:PUBLICATION_CACHE,layer:TASK26_SHELL,finance:FINANCE_SHELL,security:TASK27_SHELL,dashboard:TASK37_SHELL,planner:TASK40_SHELL,sharing:TASK39_SHELL,required:REQUIRED_SHELL,integrity:TASK26_INTEGRITY,fingerprint:PUBLICATION_HASH};',c);return JSON.parse(JSON.stringify(c.meta));}
+function metadata(s){const c={self:{addEventListener(){}}};vm.runInNewContext(s+';globalThis.meta={core:CORE_SHELL,cache:CACHE,release:RELEASE,publication:PUBLICATION_CACHE,layer:TASK26_SHELL,finance:FINANCE_SHELL,security:TASK27_SHELL,dashboard:TASK37_SHELL,rooms:TASK38_SHELL,planner:TASK40_SHELL,sharing:TASK39_SHELL,required:REQUIRED_SHELL,integrity:TASK26_INTEGRITY,fingerprint:PUBLICATION_HASH};',c);return JSON.parse(JSON.stringify(c.meta));}
 const meta=metadata(source),normalize=s=>s.replace(/\d{8}-aeris-[a-z0-9-]+/g,'RELEASE');
 function worker(network,{stores=new Map(),activeScriptURL,scriptURL}={}){
  const handlers=new Map(),timers=new Map();let timerId=0,skipped=0;
@@ -70,13 +70,13 @@ test('a failed Task26 import cannot publish or overwrite a legacy shell',async()
 });
 
 test('finance money is required without replacing any of the 81 RC5 or two Task26 assets',()=>{
- assert.equal(meta.finance.length,1);assert.equal(meta.core.length+meta.layer.length+meta.finance.length,84);assert.equal(meta.required.length,95);
+ assert.equal(meta.finance.length,1);assert.equal(meta.core.length+meta.layer.length+meta.finance.length,84);assert.equal(meta.required.length,100);
  assert.ok(meta.finance[0].startsWith('/js/finance/money.js?'));
  assert.ok(!meta.core.includes(meta.finance[0])&&!meta.layer.includes(meta.finance[0]));
  assert.ok(meta.integrity[meta.finance[0]]);
 });
 test('all five Task27 imports are mandatory and independently fingerprinted',async()=>{
- assert.equal(meta.security.length,5);assert.equal(new Set(meta.required).size,95);
+ assert.equal(meta.security.length,5);assert.equal(new Set(meta.required).size,100);
  for(const asset of meta.security){
   assert.ok(meta.required.includes(asset));assert.ok(meta.integrity[asset]);
   const w=worker(async candidate=>candidate===asset?new Response('missing security module',{status:503}):response(candidate));
@@ -86,14 +86,23 @@ test('all five Task27 imports are mandatory and independently fingerprinted',asy
  }
 });
 
+test('Task38 code and crypto library must all pass integrity before publication',async()=>{
+ assert.deepEqual(meta.rooms,['room-store','room-client','room-crypto','openpgp-6.3.3','room'].map(name=>'/js/tools/'+name+'.js?release='+meta.release));
+ for(const asset of meta.rooms){
+  assert.ok(meta.required.includes(asset));assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
+  const w=worker(async candidate=>candidate===asset?new Response('stale room code'):response(candidate));
+  await assert.rejects(w.install());assert.equal(w.stores.has(meta.publication),false);
+ }
+});
+
 test('Task37 and Task40 extend the exact prior 89-resource graph with four verified imports',async()=>{
  const prior=[...meta.core,...meta.layer,...meta.finance,...meta.security];
  assert.equal(prior.length,89);
  assert.equal(createHash('sha256').update(JSON.stringify(prior.map(normalize))).digest('hex'),'605f1bf9cc180d9681d7f57ecf2eb9ef59033a132f7282d82bc86c7d8fa512f6');
  assert.deepEqual(meta.planner,['study-plan','study-planner-view'].map(name=>`/js/language/${name}.js?release=${meta.release}`));
- assert.deepEqual(meta.required,[...prior,...meta.dashboard,...meta.planner,...meta.sharing]);
+ assert.deepEqual(meta.required,[...prior,...meta.dashboard,...meta.rooms,...meta.planner,...meta.sharing]);
  assert.deepEqual(meta.sharing,['js/tools/share-viewer','share-entry'].map(name=>`/${name}.js?release=${meta.release}`));
-assert.equal(Object.keys(meta.integrity).length,86);
+assert.equal(Object.keys(meta.integrity).length,91);
  const w=worker(async asset=>response(asset));await w.install();
  for(const asset of [...meta.planner,...meta.sharing]){
   assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);

@@ -34,6 +34,9 @@ const ASSET_FILES = new Set([
   "assets/brand/favicon-64.png", "assets/brand/source-original.png",
 ]);
 const VENDOR_FILES = new Set([
+  "vendor/openpgp-LICENSE.txt",
+  "vendor/openpgp-GPL.txt",
+  "vendor/openpgp-NOTICE.txt",
   "vendor/opencc-LICENSE.txt",
   "vendor/opencc-st-characters.txt",
   "vendor/opencc-ts-characters.txt",

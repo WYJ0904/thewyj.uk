@@ -961,7 +961,7 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn("message.dataset.tone = 'success'", viewer)
         self.assertIn("message.dataset.tone = 'error'", viewer)
         self.assertIn("message.textContent = '打开成功'", viewer)
-        self.assertIn('setShareViewerMessage(error.message, "error")', self.tools)
+        self.assertIn('feedback(error.message, true)', self.tool_modules["room"])
         self.assertIn('#shareViewerMessage[data-tone="success"]', self.workspace_styles)
         self.assertIn('#shareViewerMessage[data-tone="error"]', self.workspace_styles)
 

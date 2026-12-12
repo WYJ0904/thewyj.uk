@@ -59,5 +59,8 @@
     "miniflare": "5.20260730.0-alpha",
     "playwright": "^1.65.2",
     "wrangler": "4.118.0"
+  },
+  "dependencies": {
+    "openpgp": "6.3.3"
   }
 }

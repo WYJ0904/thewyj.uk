@@ -1,0 +1,20 @@
+{
+  "signal": {
+    "url": "https://signal.org/",
+    "title": "Signal >> 主页",
+    "status": 200,
+    "image": "signal.png"
+  },
+  "samsung": {
+    "url": "https://design.samsung.com/global/contents/one-ui/",
+    "title": "One Thought, One UI",
+    "status": 200,
+    "image": "samsung.png"
+  },
+  "element": {
+    "url": "https://docs.element.io/latest/element-support/device-verification/how-to-verify-devices/",
+    "title": "How to Verify Devices - element docs.",
+    "status": 200,
+    "image": "element.png"
+  }
+}

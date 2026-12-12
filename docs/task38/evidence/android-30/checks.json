@@ -1,0 +1,86 @@
+{
+  "api": 30,
+  "passes": [
+    "Dedicated AVD and debug packages",
+    "Native window, lifecycle, screenshot and IndexedDB instrumentation",
+    "Native login and authenticated WebView",
+    "Android tools route",
+    "Web owner and Android invite join",
+    "Encrypted offline catch-up with Web owner offline",
+    "System IME, offline Android queue, Web decrypt and D1 ciphertext",
+    "OS screenshot and recording before",
+    "OS screenshot and recording secure",
+    "OS screenshot and recording unprotected",
+    "OS screenshot and recording left",
+    "Back, reopening and resumed protection",
+    "OS screenshot and recording landscape",
+    "Protected landscape room after rotation",
+    "Web owner closes room"
+  ],
+  "webView": "Current WebView package (name, version): (com.google.android.webview, 133.0.6943.137)",
+  "nativeLogin": 200,
+  "beforeKeyboard": 653.3333129882812,
+  "keyboardObservationMs": 1131,
+  "withKeyboard": 404.26666259765625,
+  "before": {
+    "screenshot": {
+      "frames": 1,
+      "peak": 255
+    },
+    "recording": {
+      "frames": 5,
+      "peak": 255
+    }
+  },
+  "refusals": {
+    "secure": {
+      "status": 1,
+      "bytes": 0,
+      "event": "12-12 11:16:19.885   378   378 W SurfaceFlinger: FB is protected: PERMISSION_DENIED"
+    },
+    "landscape": {
+      "status": 1,
+      "bytes": 0,
+      "event": "12-12 11:17:17.574   378   378 W SurfaceFlinger: FB is protected: PERMISSION_DENIED"
+    }
+  },
+  "secure": {
+    "screenshot": {
+      "denied": true
+    },
+    "recording": {
+      "frames": 3,
+      "peak": 0
+    }
+  },
+  "unprotected": {
+    "screenshot": {
+      "frames": 1,
+      "peak": 255
+    },
+    "recording": {
+      "frames": 3,
+      "peak": 255
+    }
+  },
+  "left": {
+    "screenshot": {
+      "frames": 1,
+      "peak": 255
+    },
+    "recording": {
+      "frames": 40,
+      "peak": 255
+    }
+  },
+  "landscape": {
+    "screenshot": {
+      "denied": true
+    },
+    "recording": {
+      "frames": 3,
+      "peak": 0
+    }
+  },
+  "clearedTestPackage": true
+}

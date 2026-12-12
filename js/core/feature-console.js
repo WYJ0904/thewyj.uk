@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from './motion.js?release=20261212-aeris-study-planner40';
+import { setControlFeedbackState } from './motion.js?release=20261212-aeris-share39';
 
 export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures, document = globalThis.document }) {
   const node = id => document.getElementById(id);
