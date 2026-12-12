@@ -544,7 +544,8 @@ export function createDashboardView(context) {
   const {id, username, display_name} = state.account;
   const account = {id, username, display_name, entitlements:access?.entitlements || []};
   const plan = member?.membership_summary;
-  const summary = plan?.code === 'free' ? {...plan,name:t('home.standard')} : plan || {};
+  const summary = plan?.code === 'free' ? {...plan,name:t('home.standard')} :
+    plan?.code === 'super_admin' ? {...plan,name:t('plans.owner')} : plan || {};
   const entitlements = member ? [...accountEntitlements(member)].map(entitlementLabel) : [];
 
   const records = [...state.studyRecords].sort((left, right) => Date.parse(right.finishedAt) - Date.parse(left.finishedAt));
@@ -562,7 +563,7 @@ export function createDashboardView(context) {
   }
   setText($("dashboardMembershipName"), member ? summary.name || t('home.basic') : "");
   setText($("dashboardMembershipExpiry"), summary.permanent
-    ? "永久有效"
+    ? t('global.validForever')
     : summary.expires_at
       ? `到期 ${formatLocalDateTime(summary.expires_at)}`
       : "");
@@ -590,7 +591,7 @@ export function createDashboardView(context) {
   const transfer = transferController?.dashboardSummary?.() || { count: 0, paused: 0, running: false };
   const canShare = Boolean(access && (isSuperAdmin(account) || hasAccountEntitlement("temporary_share_access", account)));
   const memberExpiryCopy = summary.permanent
-    ? "永久有效"
+    ? t('global.validForever')
     : summary.expires_at
       ? `到期 ${formatLocalDateTime(summary.expires_at)}`
       : t('home.noExpiry');

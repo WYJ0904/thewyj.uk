@@ -62,7 +62,7 @@
             <span class="site-brand-copy"><strong>Aeris</strong><small class="sr-only" id="siteVersionLabel"></small></span>
           </a>
           <div class="site-nav-spacer" aria-hidden="true"></div>
-          <a id="restrictionLink" href="/account" hidden>受限 · 申诉</a>
+          <a id="restrictionLink" data-msg="moderation.link" href="/account" hidden>受限 · 申诉</a>
           <div class="language-control" id="navLanguage"></div>
           <button class="offline-sync-pill button-ghost hidden" id="offlineSyncStatusPill" type="button" hidden aria-label="查看离线与同步状态" title="离线与待同步状态" data-msg="aria-label=nav.offline title=nav.queue">
             <span class="offline-sync-dot" aria-hidden="true"></span>
@@ -1954,7 +1954,7 @@
             <span class="admin-tab-group-label" aria-hidden="true" data-msg="admin.security">安全与管理</span>
             <button id="adminAuditTab" data-admin-view="adminAuditView" data-tab-label="审计日志" type="button" role="tab" aria-controls="adminAuditView" aria-selected="false" data-msg="data-tab-label=admin.audit"><span class="admin-tab-label" data-msg="admin.audit">审计日志</span></button>
             <button id="adminLoginTab" data-admin-view="adminLoginView" data-tab-label="登录记录" type="button" role="tab" aria-controls="adminLoginView" aria-selected="false" data-msg="data-tab-label=admin.logins"><span class="admin-tab-label" data-msg="admin.logins">登录记录</span></button>
-            <button id="adminModerationTab" data-admin-view="adminModerationView" data-tab-label="限制与复核" type="button" role="tab" aria-controls="adminModerationView" aria-selected="false"><span class="admin-tab-label">限制与复核</span></button>
+            <button id="adminModerationTab" data-admin-view="adminModerationView" data-tab-label="限制与复核" data-msg="data-tab-label=moderation.title" type="button" role="tab" aria-controls="adminModerationView" aria-selected="false"><span class="admin-tab-label" data-msg="moderation.title">限制与复核</span></button>
             <button id="adminObservabilityTab" data-admin-view="adminObservabilityView" data-tab-label="可观测诊断" type="button" role="tab" aria-controls="adminObservabilityView" aria-selected="false" data-msg="data-tab-label=admin.diagnostics"><span class="admin-tab-label" data-msg="admin.diagnostics">可观测诊断</span></button>
             <button class="hidden" id="adminRolesTab" data-admin-view="adminRolesView" data-tab-label="管理员角色" type="button" role="tab" aria-controls="adminRolesView" aria-selected="false" data-msg="data-tab-label=admin.roles"><span class="admin-tab-label" data-msg="admin.roles">管理员角色</span></button>
             <button class="hidden" id="adminFeatureFlagsTab" data-admin-view="adminFeatureFlagsView" data-tab-label="功能发布" type="button" role="tab" aria-controls="adminFeatureFlagsView" aria-selected="false" data-msg="data-tab-label=admin.features"><span class="admin-tab-label" data-msg="admin.features">功能发布</span></button>
@@ -2336,7 +2336,7 @@
 
         <section class="account-tabpanel" id="accountPanelOverview" role="tabpanel" aria-labelledby="accountTabOverview">
           <details class="m44" id="restrictionPanel">
-            <summary>账户限制与私人申诉</summary>
+            <summary data-msg="moderation.personal">账户限制与私人申诉</summary>
             <div id="restrictionList"></div>
           </details>
           <div class="account-overview-banner">

@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 export function randomUnit() {
   const values = new Uint32Array(1);
   crypto.getRandomValues(values);
@@ -368,7 +369,7 @@ export function renderWheelSvg(activeSectors, winnerIndex = -1) {
     </g>`;
   }).join("");
 
-  return `<svg class="wheel-svg" viewBox="0 0 320 320" role="img" aria-label="交互式权重转盘">
+  return `<svg class="wheel-svg" viewBox="0 0 320 320" role="img" aria-label="${escapeSvgText(t('toolsUI.wheel'))}">
     <circle cx="${cx}" cy="${cy}" r="${r + 4}" class="wheel-outer-rim" />
     ${sliceMarkup}
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(15,23,42,0.16)" stroke-width="2" />
@@ -404,7 +405,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
   </defs>`;
 
   if (toolId === "dice-d4") {
-    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="tetrahedron" role="img" aria-label="正四面体骰子">
+    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="tetrahedron" role="img" aria-label="${escapeSvgText(t('global.dieFour'))}">
       ${commonDefs}
       <polygon points="100,18 182,158 18,158" fill="url(#polyFaceCenter-${toolId})" stroke="#5e6b7c" stroke-width="2.2" stroke-linejoin="round" />
       <polygon points="100,18 18,158 100,118" fill="url(#polyFaceLeft-${toolId})" opacity="0.82" />
@@ -420,7 +421,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
   }
 
   if (toolId === "dice-d8") {
-    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="octahedron" role="img" aria-label="正八面体骰子">
+    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="octahedron" role="img" aria-label="${escapeSvgText(t('global.dieEight'))}">
       ${commonDefs}
       <polygon points="100,14 176,58 176,142 100,186 24,142 24,58" fill="url(#polyFaceLeft-${toolId})" stroke="#5e6b7c" stroke-width="2.2" stroke-linejoin="round" />
       <polygon points="100,14 176,58 148,100" fill="url(#polyFaceTop-${toolId})" stroke="#748396" stroke-width="1.3" />
@@ -436,7 +437,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
   }
 
   if (toolId === "dice-d10") {
-    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="pentagonal-trapezohedron" role="img" aria-label="十面体骰子">
+    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="pentagonal-trapezohedron" role="img" aria-label="${escapeSvgText(t('global.dieTen'))}">
       ${commonDefs}
       <polygon points="100,14 172,72 178,120 100,186 22,120 28,72" fill="url(#polyFaceLeft-${toolId})" stroke="#5e6b7c" stroke-width="2.2" stroke-linejoin="round" />
       <polygon points="100,14 172,72 144,108" fill="url(#polyFaceTop-${toolId})" stroke="#748396" stroke-width="1.3" />
@@ -452,7 +453,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
   }
 
   if (toolId === "dice-d12") {
-    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="dodecahedron" role="img" aria-label="正十二面体骰子">
+    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="dodecahedron" role="img" aria-label="${escapeSvgText(t('global.dieTwelve'))}">
       ${commonDefs}
       <polygon points="100,14 148,28 180,68 182,118 156,162 100,186 44,162 18,118 20,68 52,28" fill="url(#polyFaceLeft-${toolId})" stroke="#5e6b7c" stroke-width="2.2" stroke-linejoin="round" />
       <polygon points="100,48 148,84 130,142 70,142 52,84" fill="url(#polyFaceCenter-${toolId})" stroke="#64748b" stroke-width="1.9" stroke-linejoin="round" />
@@ -467,7 +468,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
   }
 
   if (toolId === "dice-d20") {
-    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="icosahedron" role="img" aria-label="正二十面体骰子">
+    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="icosahedron" role="img" aria-label="${escapeSvgText(t('global.dieTwenty'))}">
       ${commonDefs}
       <polygon points="100,14 176,57 176,143 100,186 24,143 24,57" fill="url(#polyFaceLeft-${toolId})" stroke="#5e6b7c" stroke-width="2.2" stroke-linejoin="round" />
       <polygon points="100,14 146,66 54,66" fill="url(#polyFaceTop-${toolId})" stroke="#748396" stroke-width="1.35" />
@@ -494,7 +495,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
     const y2 = (100 + 84 * Math.sin(a)).toFixed(1);
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8391a4" stroke-width="1.4" stroke-linecap="round" />`;
   }).join("");
-  return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="custom-medallion" role="img" aria-label="自定义 ${safeSides} 面随机骰子">
+  return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="custom-medallion" role="img" aria-label="${escapeSvgText(t('global.dieCustom',{count:safeSides}))}">
     ${commonDefs}
     <circle cx="100" cy="100" r="88" fill="url(#polyFaceLeft-${toolId})" stroke="#5e6b7c" stroke-width="2.2" />
     ${ticks}
@@ -555,7 +556,7 @@ export function renderRmbOneYuanCoinSvg(side = "正面") {
   }).join("");
 
   if (isObverse) {
-    return `<svg class="coin-face-svg" viewBox="0 0 200 200" role="img" aria-label="2019版人民币1元硬币正面">
+    return `<svg class="coin-face-svg" viewBox="0 0 200 200" role="img" aria-label="${escapeSvgText(t('global.coinFront'))}">
       <defs>
         <radialGradient id="rmbMetal-${uid}" cx="36%" cy="30%" r="72%">
           <stop offset="0%" stop-color="#f5f7fa" />
@@ -595,7 +596,7 @@ export function renderRmbOneYuanCoinSvg(side = "正面") {
     return `<ellipse cx="100" cy="83" rx="4.2" ry="13.5" transform="rotate(${angle} 100 100)" fill="#f7f9fb" stroke="#7c8694" stroke-width="1" />`;
   }).join("");
 
-  return `<svg class="coin-face-svg" viewBox="0 0 200 200" role="img" aria-label="2019版人民币1元硬币反面菊花">
+  return `<svg class="coin-face-svg" viewBox="0 0 200 200" role="img" aria-label="${escapeSvgText(t('global.coinBack'))}">
     <defs>
       <radialGradient id="rmbMetal-${uid}" cx="36%" cy="30%" r="72%">
         <stop offset="0%" stop-color="#f5f7fa" />

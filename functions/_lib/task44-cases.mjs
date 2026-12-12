@@ -1,3 +1,5 @@
+import { messages } from '../../js/core/messages.js';
+import { translate } from '../../js/core/locale.js';
 import {assertion, atomic, DAY, fail, first, rows, run, stmt} from './task27-store.mjs';
 import {emitSystemNotification} from './task34-notifications.mjs';
 import {requireAllowedFields} from './task12-model.mjs';
@@ -208,11 +210,12 @@ export async function moderate(context,actor,p){
 
 export async function deliverNotices(env){
   const db=env.WYJ_DB;
-  const notices=await rows(db,"SELECT seq,notify,result FROM task44_log WHERE notify<>'' AND attempts<5 ORDER BY seq LIMIT 12");
+  const notices=await rows(db,"SELECT seq,notify,result,(SELECT locale FROM task45_display_language WHERE user_id=notify) AS locale FROM task44_log WHERE notify<>'' AND attempts<5 ORDER BY seq LIMIT 12");
   for(const n of notices){
-    const title={active:'账户临时限制已更新',released:'一项账户限制已解除',expired:'一项账户限制已到期',replied:'申诉已有回复'}[n.result];
+    const template={active:'moderation.updated',released:'moderation.lifted',expired:'moderation.ended',replied:'moderation.responseReady'}[n.result];
+    const title=translate(messages,template,{},n.locale);
     const sent=await emitSystemNotification(env,{userId:n.notify,sourceEvent:'moderation',eventKey:'moderation:'+n.seq,
-      category:'security',mandatory:true,title,body:'请到「账户与安全」查看详情和申诉处理进度。',actionRoute:'/account',actionLabel:'查看详情'});
+      category:'security',mandatory:true,title,body:translate(messages,'moderation.body',{},n.locale),actionRoute:'/account',actionLabel:translate(messages,'common.more',{},n.locale)});
     await run(db,"UPDATE task44_log SET notify=CASE WHEN ? THEN '' ELSE notify END,attempts=attempts+1 WHERE seq=?",[Number(sent.ok),n.seq]);
   }
 }

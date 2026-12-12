@@ -1,5 +1,6 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 import { eventCopy } from './event-copy.js?release=20261212-aeris-task45-local';
-import { displayLanguage } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261212-aeris-task45-local';
 
 function inboxCopy(message) {
   if (message.source !== 'security' || message.type !== 'security') return message;
@@ -1608,7 +1609,7 @@ export function createSecurityCenter({
     }
     const snapshot=key();
     if(!force && inlineSecurityData && snapshot===owner){
-      setOverviewEmailLabel(inlineSecurityData.email?`${inlineSecurityData.email}（已验证）`:'未绑定邮箱');
+      setOverviewEmailLabel(inlineSecurityData.email?t('global.verified',{email:inlineSecurityData.email}):t('global.notBound'));
       renderInlineSecurity(inlineSecurityData,inlineProfileData);
       return inlineSecurityData;
     }
@@ -1628,7 +1629,7 @@ export function createSecurityCenter({
       if(overviewRes.status==='rejected')throw overviewRes.reason;
       inlineSecurityData=overviewRes.value;
       inlineProfileData=profileRes.status==='fulfilled'?profileRes.value:null;
-      setOverviewEmailLabel(inlineSecurityData.email?`${inlineSecurityData.email}（已验证）`:'未绑定邮箱');
+      setOverviewEmailLabel(inlineSecurityData.email?t('global.verified',{email:inlineSecurityData.email}):t('global.notBound'));
       renderInlineSecurity(inlineSecurityData,inlineProfileData);
       return inlineSecurityData;
     })().catch(error=>{
@@ -1902,29 +1903,29 @@ export function createSecurityCenter({
 
 // Private moderation receipts stay in the account security surface.
 const restrictionEndpoint='/api/account/restrictions';
-const restrictionTime=value=>new Date(value).toLocaleString('zh-CN',{hour12:false});
+const restrictionTime=value=>formatDateTime(new Date(value), {dateStyle:'medium',timeStyle:'long',hourCycle:'h23'});
 
 export async function loadRestrictions({root,api,apiGet,escapeHtml:e,valid}){
-  root.textContent='正在读取限制记录…';
+  root.textContent=t('moderation.reading');
   try{
     const {cases}=await apiGet(restrictionEndpoint);
     if(!valid())return;
     root.innerHTML=cases.map((c,i)=>{
       const active=c.state==='active'&&c.until_ms>Date.now();
-      const label=active?'临时受限':c.state==='released'?'已解除':'已到期';
+      const label=t(active?'moderation.limited':c.state==='released'?'moderation.released':'moderation.expired');
       return `<article><strong>${label} · ${e(c.reason)}</strong>
         <p>${restrictionTime(c.starts)} — ${restrictionTime(c.until_ms)}</p>
-        ${c.appeal?'<p>申诉 · '+e(c.appeal)+'</p><p>'+(c.reply?'处理回复 · '+e(c.reply):'等待管理员复核')+'</p>':
-        `<form data-case="${i}"><label>私人申诉<textarea name="message" maxlength="800" rows="3" required></textarea></label>
-          <button type="submit">提交申诉</button><p role="status"></p></form>`}</article>`;
-    }).join('')||'<p>暂无账户限制记录。</p>';
+        ${c.appeal?'<p>'+e(t('moderation.appeal'))+' · '+e(c.appeal)+'</p><p>'+(c.reply?e(t('moderation.response'))+' · '+e(c.reply):e(t('moderation.waiting')))+'</p>':
+        `<form data-case="${i}"><label>${e(t('moderation.private'))}<textarea name="message" maxlength="800" rows="3" required></textarea></label>
+          <button type="submit">${e(t('moderation.send'))}</button><p role="status"></p></form>`}</article>`;
+    }).join('')||'<p>'+e(t('moderation.empty'))+'</p>';
     for(const form of root.querySelectorAll('form'))form.addEventListener('submit',async event=>{
       event.preventDefault();
       const {id,revision}=cases[Number(form.dataset.case)];
       const status=form.querySelector('[role=status]'),button=form.querySelector('button');
       if(!valid()||button.disabled)return;
       button.disabled=true;
-      status.textContent='正在提交…';
+      status.textContent=t('moderation.sending');
       try{
         await api(restrictionEndpoint,{op:'appeal',id,revision,message:form.elements.message.value.trim()});
         if(valid())await loadRestrictions({root,api,apiGet,escapeHtml:e,valid});

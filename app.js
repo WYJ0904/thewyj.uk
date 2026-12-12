@@ -309,44 +309,44 @@ const MEMBERSHIP_CARD_FAMILIES = Object.freeze([
   {
     id: "single",
     section: "recommended",
-    title: "单功能套餐",
-    subtitle: "按月灵活开通单个独立模块",
+    get title() { return t('plans.single'); },
+    get subtitle() { return t('plans.singleHint'); },
     defaultPlan: "trial_single_language",
     variants: [
-      { label: "单语言", planCode: "trial_single_language" },
-      { label: "通知保存", planCode: "notification_archive_access" },
-      { label: "财务", planCode: "finance_monthly" },
+      { get label() { return t('plans.one'); }, planCode: "trial_single_language" },
+      { get label() { return t('userAdmin.notifications'); }, planCode: "notification_archive_access" },
+      { get label() { return t('search.finance'); }, planCode: "finance_monthly" },
     ],
   },
   {
     id: "tools",
     section: "recommended",
-    title: "工具箱套餐",
-    subtitle: "解锁全站 104 款在线工具与文件传输",
+    get title() { return t('plans.tools'); },
+    get subtitle() { return t('plans.toolsHint'); },
     defaultPlan: "tools_monthly",
     variants: [],
   },
   {
     id: "bilingual",
     section: "extra",
-    title: "双语言套餐",
-    subtitle: "同时开通英语与日语完整测验",
+    get title() { return t('plans.dual'); },
+    get subtitle() { return t('plans.dualHint'); },
     defaultPlan: "dual_language_monthly",
     variants: [
-      { label: "包月", planCode: "dual_language_monthly" },
-      { label: "永久", planCode: "japanese_lifetime" },
+      { get label() { return t('plans.monthly'); }, planCode: "dual_language_monthly" },
+      { get label() { return t('home.lifetime'); }, planCode: "japanese_lifetime" },
     ],
   },
   {
     id: "all",
     section: "recommended",
-    title: "全功能套餐",
-    subtitle: "一站解锁语言、工具箱与财务账本",
+    get title() { return t('plans.full'); },
+    get subtitle() { return t('plans.fullHint'); },
     defaultPlan: "all_access_lifetime",
     recommended: true,
     variants: [
-      { label: "包月", planCode: "all_access_monthly" },
-      { label: "永久", planCode: "all_access_lifetime" },
+      { get label() { return t('plans.monthly'); }, planCode: "all_access_monthly" },
+      { get label() { return t('home.lifetime'); }, planCode: "all_access_lifetime" },
     ],
   },
 ]);
@@ -1302,7 +1302,10 @@ function hasAccountEntitlement(code, account = state.account) {
 }
 
 function accountMembershipSummary(account = state.account) {
-  return accountMembershipSummaryModel(account);
+  const summary = accountMembershipSummaryModel(account);
+  if (document.documentElement.lang === 'zh-CN' || !account) return summary;
+  const name = membershipLabel(summary.code, summary.name);
+  return {...summary,name};
 }
 
 function isSuperAdmin(account = state.account) {
@@ -2211,7 +2214,7 @@ function renderAccountUi() {
   if ($("sidebarAccountPlan")) {
     const membershipLabelText = summary.code === 'free' ? t('home.standard') : summary.name || summary.label || t('home.standard');
     if (!account) $("sidebarAccountPlan").textContent = "未登录";
-    else if (isSuperAdmin(account)) $("sidebarAccountPlan").textContent = "站点所有者";
+    else if (isSuperAdmin(account)) $("sidebarAccountPlan").textContent = t('plans.siteOwner');
     else if (isAdmin(account)) $("sidebarAccountPlan").textContent = summary.active ? `管理员 · ${membershipLabelText}` : "管理员";
     else $("sidebarAccountPlan").textContent = membershipLabelText;
   }
@@ -2245,11 +2248,11 @@ function renderHomeSessionUi(account) {
   home.querySelectorAll("[data-home-personal]").forEach((node) => { node.hidden = !account; });
   home.querySelectorAll("[data-home-guest]").forEach((node) => { node.hidden = Boolean(account); });
   const guestBtnLogin = $("publicLoginBtn");
-  if (guestBtnLogin) guestBtnLogin.textContent = account ? "账户设置" : "登录继续";
+  if (guestBtnLogin) guestBtnLogin.textContent = account ? t('nav.account') : t('home.login');
   const guestBtnReg = $("publicRegisterBtn");
-  if (guestBtnReg) guestBtnReg.textContent = account ? "继续学习" : "创建账户";
+  if (guestBtnReg) guestBtnReg.textContent = account ? t('study.continue') : t('auth.create');
   const plansBtn = $("publicPlansBtn");
-  if (plansBtn) plansBtn.textContent = account ? "管理套餐与权益" : "开通或续费";
+  if (plansBtn) plansBtn.textContent = account ? t('global.managePlans') : t('home.renew');
   dashboardView?.prepare();
 }
 
@@ -2384,25 +2387,25 @@ function renderAccountDetails() {
   const memberships = Array.isArray(account.memberships) ? account.memberships : [];
   const membershipText = memberships.length
     ? memberships.map((item) => {
-      const expiry = item.is_lifetime ? "永久" : formatLocalDateTime(item.expires_at, "无到期时间");
+      const expiry = item.is_lifetime ? t('home.lifetime') : formatLocalDateTime(item.expires_at, "无到期时间");
       return `${item.plan_name || membershipLabel(item.plan_code)}（${expiry}）`;
     }).join("；")
-    : "无";
+    : t('common.none');
   const entitlementText = accountEntitlements(account).size
     ? [...accountEntitlements(account)].map(entitlementLabel).join("、")
-    : "基础功能";
-  const roleLabel = isSuperAdmin(account) ? "站点所有者" : isAdmin(account) ? "管理员" : "普通用户";
-  const membershipPlanLabel = summary.name || summary.label || "普通注册用户";
+    : t('home.available');
+  const roleLabel = isSuperAdmin(account) ? t('plans.siteOwner') : isAdmin(account) ? t('search.administrator') : t('home.basic');
+  const membershipPlanLabel = summary.name || summary.label || t('home.standard');
   const lastLoginText = formatLocalDateTime(account.last_login_at, "首次登录");
   const rows = [
-    ["用户名", account.username],
-    ["用户 ID", account.id],
-    ["账户角色", roleLabel],
-    ["会员方案", membershipPlanLabel],
-    ["有效会员", membershipText],
-    ["当前权益", entitlementText],
-    ["注册时间", formatLocalDateTime(account.registered_at, "未知")],
-    ["最后登录", formatLocalDateTime(account.last_login_at, "从未")],
+    [t('auth.user'), account.username],
+    [t('admin.id'), account.id],
+    [t('global.userRole'), roleLabel],
+    [t('nav.plans'), membershipPlanLabel],
+    [t('global.subscribed'), membershipText],
+    [t('global.entitlements'), entitlementText],
+    [t('global.registered'), formatLocalDateTime(account.registered_at, "未知")],
+    [t('global.lastLogin'), formatLocalDateTime(account.last_login_at, t('global.never'))],
   ];
   const roleName = isAdmin(account) && summary.active && !isSuperAdmin(account)
     ? `${roleLabel} · ${membershipPlanLabel}`
@@ -3503,44 +3506,44 @@ function planConciseFeaturesFor(item) {
   if (!item) return [];
   const summaryMap = {
     trial_single_language: [
-      "任选英语或日语单语言学习与测验",
-      "支持词表练习、错题本与本地复习",
-      "有效期 1 个月，不含工具箱或财务",
+      t('plans.singleCourse'),
+      t('plans.study'),
+      t('plans.singleLimit'),
     ],
     notification_archive_access: [
-      "Android 端本机通知历史归档与检索",
-      "按来源筛选与查看本机消息快照",
-      "仅限 Android 端使用，Web 端不采集",
+      t('plans.archive'),
+      t('plans.snapshots'),
+      t('plans.androidOnly'),
     ],
     finance_monthly: [
-      "Web 与 Android 共享个人财务账本",
-      "收支流水分类、对账统计与加密导出",
-      "按月授权，不含语言测验或在线工具箱",
+      t('plans.ledger'),
+      t('plans.reports'),
+      t('plans.financeLimit'),
     ],
     tools_monthly: [
-      "解锁全部 104 款在线工具与批处理流",
-      "支持临时文件传输与保存工具预设配置",
-      "Web 全端即用，不含语言或财务账本",
+      t('plans.toolAccess'),
+      t('plans.presets'),
+      t('plans.toolLimit'),
     ],
     dual_language_monthly: [
-      "同时解锁英语与日语完整学习与测验",
-      "包含词表复习、错题巩固与云端同步",
-      "按月授权，不含工具箱或财务账本",
+      t('plans.dualStudy'),
+      t('plans.dualReview'),
+      t('plans.dualLimit'),
     ],
     japanese_lifetime: [
-      "一次购买，永久持有英语与日语双语言权益",
-      "长期可用词表学习、错题记录与云同步",
-      "不含在线工具箱或财务账本",
+      t('plans.dualLifetime'),
+      t('plans.dualHistory'),
+      t('plans.dualExcluded'),
     ],
     all_access_monthly: [
-      "解锁英语/日语全套学习、错题巩固与同步",
-      "解锁 104 款在线工具、批处理与临时传输",
-      "含财务账本与 Android 通知保存全部权益",
+      t('plans.allStudy'),
+      t('plans.allTools'),
+      t('plans.allFinance'),
     ],
     all_access_lifetime: [
-      "一次购买，永久解锁双语言、工具箱与财务",
-      "包含 Android 通知保存与全部核心权益",
-      "后续同源已开放核心模块持续可用",
+      t('plans.lifetime'),
+      t('plans.lifetimeArchive'),
+      t('plans.lifetimeFuture'),
     ],
   };
   if (summaryMap[item.code]) return summaryMap[item.code];
@@ -3552,44 +3555,44 @@ function planFullEntitlementsFor(item) {
   if (!item) return [];
   const curatedFullMap = {
     trial_single_language: [
-      "可在英语或日语中任选 1 门语言使用词表练习、测验、错题本与同步",
-      "所选体验语言有效期 1 个月，不含另一门语言",
-      "不包含在线工具箱、个人财务账本与 Android 通知保存",
+      t('plans.chooseOne'),
+      t('plans.oneMonth'),
+      t('plans.excluded'),
     ],
     notification_archive_access: [
-      "解锁 Android 客户端本机通知历史归档、来源筛选与本地检索",
-      "有效期 1 个月，所有记录保存在本机授权范围内",
-      "仅限 Android 端使用，Web 端不采集或解锁通知保存，不含语言或财务",
+      t('plans.archiveDetails'),
+      t('plans.archiveMonth'),
+      t('plans.archiveLimit'),
     ],
     finance_monthly: [
-      "Web 与 Android 共享个人财务记账、分类统计与对账视图",
-      "支持预算管理与加密备份导出，有效期 1 个月",
-      "不包含语言学习、在线工具箱与 Android 通知保存",
+      t('plans.financeDetails'),
+      t('plans.budget'),
+      t('plans.financeExcluded'),
     ],
     tools_monthly: [
-      "解锁全部 104 款在线实用工具与 12 套自动化批处理工作流",
-      "支持临时文件分享、文本互传与常用工具参数预设",
-      "有效期 1 个月，Web 全端可用；不含语言学习、财务账本与通知保存",
+      t('plans.toolDetails'),
+      t('plans.transfer'),
+      t('plans.toolsExcluded'),
     ],
     dual_language_monthly: [
-      "同时解锁英语与日语完整学习、词表导入导出及听写测验",
-      "包含错题巩固、智能判定复习与多端学习进度云端同步",
-      "有效期 1 个月，不含在线工具箱、个人财务账本与 Android 通知保存",
+      t('plans.dualDetails'),
+      t('plans.smartReview'),
+      t('plans.dualExcludedMonth'),
     ],
     japanese_lifetime: [
-      "一次购买，永久解锁英语与日语双语言完整学习、测验与错题同步",
-      "永久权益不设到期时间，无到期续费提醒",
-      "不包含在线工具箱、个人财务账本与 Android 通知保存",
+      t('plans.dualForever'),
+      t('plans.renewal'),
+      t('plans.excluded'),
     ],
     all_access_monthly: [
-      "同时解锁英语/日语双语言学习、104 款在线工具箱及自动化工作流",
-      "包含 Web 与 Android 个人财务账本及临时文件传输服务",
-      "包含 Android 端通知保存功能，全核心模块有效期 1 个月",
+      t('plans.combo'),
+      t('plans.files'),
+      t('plans.comboMonth'),
     ],
     all_access_lifetime: [
-      "一次购买，永久解锁双语言学习、104 款在线工具箱与工作流",
-      "永久包含 Web/Android 个人财务账本、临时文件传输与 Android 通知保存",
-      "后续同源已开放核心模块持续可用，无到期时间或续费提醒",
+      t('plans.comboLife'),
+      t('plans.comboArchive'),
+      t('plans.future'),
     ],
   };
   if (curatedFullMap[item.code]) return curatedFullMap[item.code];
@@ -3644,7 +3647,7 @@ function renderSelectedCheckoutPlanCard() {
   const activeMemberships = Array.isArray(state.account?.memberships) ? state.account.memberships : [];
   const ownedRecord = activeMemberships.find((m) => m.plan_code === item.code) || null;
   const owned = Boolean(ownedRecord);
-  const cycle = item.lifetime ? "永久买断（一次性付款）" : item.duration_months ? `/ ${item.duration_months} 个月` : "/ 1 个月";
+  const cycle = item.lifetime ? "永久买断（一次性付款）" : item.duration_months ? '/ ' + t('home.months',{count:Number(item.duration_months)}) : "/ 1 个月";
   const features = planConciseFeaturesFor(item);
   const checkSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
   card.innerHTML = `<div class="plan-card-header">
@@ -3691,7 +3694,7 @@ function setMembershipView(view) {
   if (tabOrders) {
     tabOrders.classList.toggle("active", target === MEMBERSHIP_VIEWS.ORDERS);
     tabOrders.setAttribute("aria-selected", String(target === MEMBERSHIP_VIEWS.ORDERS));
-    tabOrders.textContent = "订单管理";
+    tabOrders.textContent = t('billing.orders');
   }
 
   const configurator = $("membershipCheckoutConfigurator");
@@ -4016,19 +4019,19 @@ function renderCardDynamicBody(card, family, item, activeMemberships, options = 
   const owned = Boolean(ownedRecord);
   const checkSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
   const chevronSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';
-  const cycleLabel = item.lifetime ? "一次性付款 · 永久" : item.duration_months ? `/ ${item.duration_months} 个月` : "/ 1 个月";
+  const cycleLabel = item.lifetime ? t('plans.permanentPayment') : item.duration_months ? '/ ' + t('home.months',{count:Number(item.duration_months)}) : t('global.monthly');
   const taglineMap = {
-    trial_single_language: "任选英语或日语按月体验学习与测验",
-    notification_archive_access: "Android 端本机通知历史归档与检索",
-    finance_monthly: "Web 与 Android 共用个人财务记账对账",
-    tools_monthly: "解锁全部 104 款在线工具与临时传输",
-    dual_language_monthly: "英语与日语完整学习、测验与错题巩固",
-    japanese_lifetime: "一次购买，永久解锁英语与日语双语言",
-    all_access_monthly: "语言学习、在线工具箱与财务账本全包含",
-    all_access_lifetime: "一次购买，全站核心模块永久可用",
+    trial_single_language: t('plans.monthlyTrial'),
+    notification_archive_access: t('plans.archive'),
+    finance_monthly: t('plans.financeShared'),
+    tools_monthly: t('plans.toolsShare'),
+    dual_language_monthly: t('plans.dualPractice'),
+    japanese_lifetime: t('plans.dualOnce'),
+    all_access_monthly: t('plans.allFeatures'),
+    all_access_lifetime: t('plans.forever'),
   };
   const tagline = taglineMap[item.code] || family.subtitle;
-  const ctaText = owned ? (item.lifetime ? "当前永久方案" : "续费此套餐") : "选择此套餐";
+  const ctaText = owned ? (item.lifetime ? t('plans.current') : t('plans.renew')) : t('plans.choose');
   const features = planConciseFeaturesFor(item);
   const fullEntitlements = planFullEntitlementsFor(item);
   const selectedLang = $("trialLanguageSelect")?.value === "japanese" ? "japanese" : "english";
@@ -4043,9 +4046,9 @@ function renderCardDynamicBody(card, family, item, activeMemberships, options = 
   const badgeSlot = card.querySelector("[data-plan-badges]");
   if (badgeSlot) {
     const badges = [
-      owned ? `<em class="plan-badge-owned">${ownedRecord?.is_lifetime ? "当前已拥有 · 永久" : "当前已拥有"}</em>` : "",
-      family.recommended && !owned ? '<em class="plan-badge-recommended">推荐</em>' : "",
-      item.code === "notification_archive_access" ? '<em class="plan-badge-platform">仅 Android</em>' : "",
+      owned ? `<em class="plan-badge-owned">${ownedRecord?.is_lifetime ? t('plans.ownedPermanent') : t('plans.owned')}</em>` : "",
+      family.recommended && !owned ? `<em class="plan-badge-recommended">${escapeHtml(t('plans.recommended'))}</em>` : "",
+      item.code === "notification_archive_access" ? `<em class="plan-badge-platform">${escapeHtml(t('plans.native'))}</em>` : "",
     ].filter(Boolean).join("");
     badgeSlot.innerHTML = badges;
   }
@@ -4053,12 +4056,12 @@ function renderCardDynamicBody(card, family, item, activeMemberships, options = 
   const bodyEl = card.querySelector("[data-plan-body]");
   if (!bodyEl) return;
   const langPickerHtml = item.code === "trial_single_language"
-    ? `<div class="plan-card-lang-row" role="group" aria-label="选择体验语言">
-        <span class="plan-card-lang-label">体验语言</span>
+    ? `<div class="plan-card-lang-row" role="group" aria-label="${escapeHtml(t('plans.pick'))}">
+        <span class="plan-card-lang-label">${escapeHtml(t('userAdmin.language'))}</span>
         <div class="plan-card-lang-pills" data-lang-index="${selectedLang === "japanese" ? "1" : "0"}">
           <span class="plan-lang-thumb" aria-hidden="true"></span>
-          <button type="button" class="plan-lang-chip ${selectedLang === "english" ? "active" : ""}" data-card-lang="english" aria-pressed="${selectedLang === "english"}">英语</button>
-          <button type="button" class="plan-lang-chip ${selectedLang === "japanese" ? "active" : ""}" data-card-lang="japanese" aria-pressed="${selectedLang === "japanese"}">日语</button>
+          <button type="button" class="plan-lang-chip ${selectedLang === "english" ? "active" : ""}" data-card-lang="english" aria-pressed="${selectedLang === "english"}">${escapeHtml(t('nav.english'))}</button>
+          <button type="button" class="plan-lang-chip ${selectedLang === "japanese" ? "active" : ""}" data-card-lang="japanese" aria-pressed="${selectedLang === "japanese"}">${escapeHtml(t('nav.japanese'))}</button>
         </div>
       </div>`
     : "";
@@ -4073,7 +4076,7 @@ function renderCardDynamicBody(card, family, item, activeMemberships, options = 
       ${langPickerHtml}
       <ul class="plan-features-list">${features.map((label) => `<li>${checkSvg}<span>${escapeHtml(label)}</span></li>`).join("")}</ul>
       <details class="plan-full-details" data-details-family="${escapeHtml(family.id)}" ${detailsWasOpen ? "open" : ""}>
-        <summary><span>查看完整权益</span>${chevronSvg}</summary>
+        <summary><span>${escapeHtml(t('plans.details'))}</span>${chevronSvg}</summary>
         <div class="plan-full-details-body">
           ${fullEntitlements.length ? `<ul class="plan-features-list plan-full-features-list">${fullEntitlements.map((label) => `<li>${checkSvg}<span>${escapeHtml(label)}</span></li>`).join("")}</ul>` : ""}
         </div>
@@ -4137,11 +4140,11 @@ function buildMembershipFamilyCard(family, plansByCode, activeMemberships) {
   article.dataset.flipKey = family.id;
 
   const switcherHtml = availableVariants.length > 1
-    ? `<div class="plan-variant-switch" role="group" aria-label="${escapeHtml(family.title)}套餐切换" data-variant-count="${availableVariants.length}" data-variant-index="${activeIdx}">
+    ? `<div class="plan-variant-switch" role="group" aria-label="${escapeHtml(t('plans.variant',{title:family.title}))}" data-variant-count="${availableVariants.length}" data-variant-index="${activeIdx}">
         <span class="plan-variant-thumb" aria-hidden="true"></span>
         ${availableVariants.map((variant) => `<button class="plan-variant-btn ${variant.planCode === item.code ? "active" : ""}" type="button" data-card-variant="${escapeHtml(variant.planCode)}" aria-pressed="${variant.planCode === item.code}">${escapeHtml(variant.label)}</button>`).join("")}
       </div>`
-    : `<span class="plan-single-mode-pill">${escapeHtml(availableVariants[0]?.label || "月付方案")}</span>`;
+    : `<span class="plan-single-mode-pill">${escapeHtml(availableVariants[0]?.label || t('plans.month'))}</span>`;
 
   article.innerHTML = `<div class="plan-card-top">
       <div class="plan-card-title-wrap">
@@ -4190,7 +4193,7 @@ function renderMembershipPlans(options = {}) {
   const showAllBtn = $("membershipShowAllPlansBtn");
   if (showAllBtn) {
     showAllBtn.setAttribute("aria-expanded", String(showingAll));
-    showAllBtn.textContent = showingAll ? "收起部分套餐" : "查看所有套餐";
+    showAllBtn.textContent = showingAll ? t('global.less') : t('home.allPlans');
   }
 
   if (gridEl) {
@@ -5056,7 +5059,7 @@ async function showModeration() {
   try {
     const { loadModeration } = await import(`./js/admin/moderation.js?release=${encodeURIComponent(ASSET_RELEASE)}`);
     if (valid()) await loadModeration({ root, api, apiGet, stepup: task27Ui.stepup, escapeHtml, valid });
-  } catch { if (valid()) root.textContent = "加载失败，请重新打开限制与复核。"; }
+  } catch { if (valid()) root.textContent = t('moderation.failed'); }
 }
 
 function switchAdminView(viewId) {
@@ -5124,36 +5127,36 @@ function renderAdminUsers(data = null, { append = false } = {}) {
     empty: `<p class="admin-empty-state">${adminUserPage.query || localFilter !== "all" ? "当前筛选条件下没有匹配用户" : "暂无用户"}</p>`,
     render: (user) => {
     const protectedUser = user.is_super_admin || user.id === state.account?.id;
-    const roleLabel = user.is_super_admin ? "站点所有者" : user.is_admin ? "委派管理员" : "普通用户";
+    const roleLabel = user.is_super_admin ? t('plans.siteOwner') : user.is_admin ? t('global.adminDelegate') : t('home.basic');
     const roleTone = user.is_super_admin ? "owner" : user.is_admin ? "admin" : "user";
     const stateClass = user.banned ? "account-state-bad" : "account-state-good";
     const summary = accountMembershipSummary(user);
     const memberships = (user.memberships || []).map((item) => `${item.plan_name || membershipLabel(item.plan_code)}${item.is_lifetime ? " · 永久" : item.expires_at ? ` · 至 ${formatLocalDateTime(item.expires_at)}` : ""}`).join("；") || "无有效会员";
-    const entitlements = adminEntitlementLabelList(user.entitlements).join("、") || "基础功能";
+    const entitlements = adminEntitlementLabelList(user.entitlements).join("、") || t('home.available');
     const registeredAt = formatLocalDateTime(user.registered_at || user.created_at, "未知");
     return `<article class="admin-user-card" data-user-id="${escapeHtml(user.id)}" ${protectedUser ? "" : 'data-row-clickable="true"'}>
       <div class="admin-user-identity">
         <div class="admin-user-head-line">
           <h2>${escapeHtml(user.username)}</h2>
           <span class="status-badge admin-role-badge" data-role-tone="${roleTone}">${escapeHtml(roleLabel)}</span>
-          <span class="admin-status-inline ${stateClass}">${user.banned ? "已永久封禁" : "正常"}</span>
+          <span class="admin-status-inline ${stateClass}">${user.banned ? "已永久封禁" : t('global.ok')}</span>
         </div>
         <div class="admin-user-id-row">
           <code class="admin-user-id">${escapeHtml(user.id)}</code>
-          <button class="button-ghost admin-copy-btn" type="button" data-copy-user-id="${escapeHtml(user.id)}" data-copy-label="复制 ID">复制 ID</button>
+          <button class="button-ghost admin-copy-btn" type="button" data-copy-user-id="${escapeHtml(user.id)}" data-copy-label="复制 ID">${escapeHtml(t('global.copyId'))}</button>
         </div>
       </div>
       <div class="admin-user-facts">
-        <p><span>方案</span><strong>${escapeHtml(summary.name)}</strong></p>
-        <p><span>权益</span><span class="admin-fact-value">${escapeHtml(memberships)} · ${escapeHtml(entitlements)}</span></p>
+        <p><span>${escapeHtml(t('global.plan'))}</span><strong>${escapeHtml(summary.name)}</strong></p>
+        <p><span>${escapeHtml(t('global.access'))}</span><span class="admin-fact-value">${escapeHtml(memberships)} · ${escapeHtml(entitlements)}</span></p>
       </div>
       <div class="admin-user-security">
-        <p><span class="admin-field-name">注册时间</span><time class="admin-last-login">${escapeHtml(registeredAt)}</time></p>
-        <p><span class="admin-field-name">最近登录</span><time class="admin-last-login">${escapeHtml(formatLocalDateTime(user.last_login_at, "从未"))}</time></p>
+        <p><span class="admin-field-name">${escapeHtml(t('global.registered'))}</span><time class="admin-last-login">${escapeHtml(registeredAt)}</time></p>
+        <p><span class="admin-field-name">${escapeHtml(t('global.last'))}</span><time class="admin-last-login">${escapeHtml(formatLocalDateTime(user.last_login_at, t('global.never')))}</time></p>
       </div>
       <div class="action-row compact admin-user-actions">
-        <button class="button-secondary" data-admin-user-audit type="button">权益来源</button>
-        <button class="button-secondary" data-admin-edit type="button" ${protectedUser ? 'disabled title="当前账户或站点所有者受保护"' : ""}>${protectedUser ? "受保护" : "管理"}</button>
+        <button class="button-secondary" data-admin-user-audit type="button">${escapeHtml(t('global.source'))}</button>
+        <button class="button-secondary" data-admin-edit type="button" ${protectedUser ? `disabled title="${escapeHtml(t('global.protectedAccount'))}"` : ""}>${protectedUser ? t('global.protected') : t('global.manage')}</button>
       </div>
     </article>`;
     },
@@ -7618,7 +7621,7 @@ function updateProjectPickerMeta() {
     const historyCount = Object.keys(filterWrongBookByLanguage(state.historyWrongBook, language)).length;
     if (historyCount > 0) parts.push(`历史错题 ${historyCount}`);
     const limit = accountWordLimit(language);
-    parts.push(Number.isFinite(limit) ? `单轮上限 ${limit} 词` : "单轮不限词数");
+    parts.push(Number.isFinite(limit) ? `单轮上限 ${limit} 词` : t('global.unlimited'));
     target.textContent = parts.join(" · ");
   });
 }
@@ -7930,7 +7933,7 @@ $("restrictionPanel").addEventListener("toggle", async () => {
   if (!valid()) return;
   try {
     if (valid()) await loadRestrictions({ root, api, apiGet, escapeHtml, valid });
-  } catch { if (valid()) root.textContent = "无法加载，请重新打开。"; }
+  } catch { if (valid()) root.textContent = t('moderation.retry'); }
 });
 
 function showAccount(pushHistory = true) {
@@ -8294,12 +8297,12 @@ function updateLanguageUi() {
   }
   const input = $("wordInput");
   if (input) input.placeholder = language === "japanese"
-    ? "输入日语词表，每行一个词；汉字或假名都可以"
-    : "输入英语词表，每行一个词";
+    ? t('global.japaneseList')
+    : t('global.englishList');
   updateAiSuggestionControls();
   const searchInput = $("aiSearchInput");
   if (searchInput) {
-    searchInput.placeholder = language === "japanese" ? "输入日语词或假名前缀" : "输入英语单词或前缀";
+    searchInput.placeholder = language === "japanese" ? t('global.japaneseInput') : t('global.englishInput');
     if (searchInput.value.trim()) scheduleVocabularySearch();
   }
 }
@@ -9206,7 +9209,7 @@ function updateStats() {
   if ($("wordLimitHint")) {
     $("wordLimitHint").textContent = Number.isFinite(limit)
       ? `当前账户每次最多测试 ${limit} 个单词${exceeded ? "，请开通会员后继续" : ""}`
-      : "当前语言不限单次测试数量";
+      : t('global.perQuiz');
   }
   if ($("wordQualityHint")) {
     const ignored = [];
@@ -11700,6 +11703,10 @@ document.addEventListener('aeris-language-change', () => {
   if (latest) $('versionNoticeTitle').textContent = t('news.current',{version:latest.version});
   if (state.account && !isAdmin(state.account) && accountMembershipSummary(state.account).code === 'free') $('sidebarAccountPlan').textContent = t('home.standard');
   refreshWorkspaceShell();
+  if (state.account && isSuperAdmin(state.account)) $("sidebarAccountPlan").textContent = t("plans.siteOwner");
+  renderHomeSessionUi(state.session && !sessionRestorePending ? state.account : null);
+  if (membershipPlans.length && !$("guestHomeLauncher").hidden) renderPublicPlanCatalog(document,membershipPlans);
+  if (location.pathname === "/recharge" && membershipViewState === MEMBERSHIP_VIEWS.PLANS && membershipPlans.length) renderMembershipPlans();
   dashboardView?.render({localeOnly:true});
   $('loginSubmitBtn').textContent = t($('loginSubmitBtn').disabled ? 'auth.signingIn' : 'nav.login');
   $('registerSubmitBtn').textContent = t($('registerSubmitBtn').disabled ? 'auth.creating' : 'auth.create');

@@ -1551,7 +1551,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         ${strings ? `<label><span data-msg="toolsUI.length">${escapeHtml(t('toolsUI.length'))}</span><input data-config="length" id="randomLength" type="number" min="1" max="4096" value="${tool.id === "random-password" ? 20 : 16}" /></label>` : ""}
         ${tool.id === "random-string" ? `<label class="tool-wide"><span data-msg="toolsUI.charset">${escapeHtml(t('toolsUI.charset'))}</span><input data-config="alphabet" id="randomAlphabet" value="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" /></label>` : ""}
         ${tool.id === "random-password" ? `<label class="admin-checkbox"><input data-config="passwordUpper" id="passwordUpper" type="checkbox" checked /> ${escapeHtml(t('toolsUI.upperLetters'))}</label><label class="admin-checkbox"><input data-config="passwordLower" id="passwordLower" type="checkbox" checked /> ${escapeHtml(t('toolsUI.lowerLetters'))}</label><label class="admin-checkbox"><input data-config="passwordDigits" id="passwordDigits" type="checkbox" checked /> ${escapeHtml(t('toolsUI.digits'))}</label><label class="admin-checkbox"><input data-config="passwordSymbols" id="passwordSymbols" type="checkbox" checked /> ${escapeHtml(t('toolsUI.symbols'))}</label>` : ""}
-        ${tool.id === "random-date" ? `<label><span data-msg="userAdmin.start">${escapeHtml(t('userAdmin.start'))}</span><input data-config="startDate" id="randomStartDate" type="date" value="2000-01-01" /></label><label><span>结束日期</span><input data-config="endDate" id="randomEndDate" type="date" /></label>` : ""}
+        ${tool.id === "random-date" ? `<label><span data-msg="userAdmin.start">${escapeHtml(t('userAdmin.start'))}</span><input data-config="startDate" id="randomStartDate" type="date" value="2000-01-01" /></label><label><span data-msg="global.endDate">${escapeHtml(t('global.endDate'))}</span><input data-config="endDate" id="randomEndDate" type="date" /></label>` : ""}
       </div>
       ${renderConfigControls(tool.id)}
     </div>`;
@@ -2671,7 +2671,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     byId("toolWorkbenchBody").innerHTML = `<div class="tool-form temporary-tool-form" data-workspace-kind="temporary-qr">
       <div class="tool-studio-grid">
         <div class="tool-studio-controls">
-          <label><span data-msg="toolsUI.qrType">${escapeHtml(t('toolsUI.qrType'))}</span><select id="qrKind" data-config="kind"><option value="text">文本</option><option value="url">URL</option><option value="wifi">Wi-Fi</option><option value="contact">联系信息</option></select></label>
+          <label><span data-msg="toolsUI.qrType">${escapeHtml(t('toolsUI.qrType'))}</span><select id="qrKind" data-config="kind"><option value="text" data-msg="search.text">${escapeHtml(t('search.text'))}</option><option value="url">URL</option><option value="wifi">Wi-Fi</option><option value="contact">联系信息</option></select></label>
           <div class="tool-wide" id="qrStructuredFields"></div>
           <label class="admin-checkbox"><input id="qrDynamic" data-config="dynamic" type="checkbox" /> ${escapeHtml(t('toolsUI.linkTemporary'))}</label>
           <div class="tool-wide hidden" id="qrDynamicOptions">${temporaryCommonFields(60)}

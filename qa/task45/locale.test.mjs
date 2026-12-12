@@ -180,7 +180,7 @@ test('tool IDs, labels, help, retired IDs and multilingual aliases remain consis
 
 test('every resource has a caller or belongs to a checked dynamic family',()=>{
   const modules = readdirSync('js',{recursive:true}).filter(f=>f.endsWith('.js')&&!f.endsWith('messages.js')&&!f.includes('openpgp')).map(f=>'js/'+f);
-  const files=['app.js','tools.js','workflows.js','share-entry.js','index.html','functions/_lib/task27-policy.mjs',...modules];
+  const files=['app.js','tools.js','workflows.js','share-entry.js','index.html','functions/_lib/task27-policy.mjs','functions/_lib/task44-cases.mjs',...modules];
   const source=files.map(f=>readFileSync(f,'utf8')).join('\n');
   const dynamic=new Set();
   for(const [group,names] of Object.entries({
@@ -207,4 +207,18 @@ test('Android resources share names, positional variables and format types',()=>
   const base=entries('values');
   assert.equal(base.length,new Set(base.map(([name])=>name)).size);
   for(const dir of ['values-en','values-ja'])assert.deepEqual(entries(dir),base);
+});
+
+test('moderation keys have three text-only translations and matching tokens',async()=>{
+  const {moderationCopy}=await import('../../js/admin/moderation.js');
+  const module=readFileSync('js/admin/moderation.js','utf8');
+  for(const [key,values] of Object.entries(moderationCopy)){
+    assert.equal(values.length,3,key);
+    assert.ok(module.includes("m('"+key+"')")||key==='pairing'||['abuse','cheating','other'].includes(key),key);
+    for(const value of values){
+      assert.ok(value.trim(),key);
+      assert.doesNotMatch(value,/[<>]/,key);
+      assert.deepEqual(value.match(/\{\w+\}/g),values[0].match(/\{\w+\}/g),key);
+    }
+  }
 });

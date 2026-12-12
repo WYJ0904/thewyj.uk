@@ -76,6 +76,7 @@ export function installLanguage({ hosts, api, apiGet }) {
       }
       for (const select of controls) {
         select.value = locale;
+        select.parentElement.dataset.language = {'zh-CN':'中文', en:'EN', ja:'日本語'}[locale];
         select.setAttribute('aria-label', t('language.label'));
       }
       if (status) status.textContent = state ? t('language.' + state) : '';

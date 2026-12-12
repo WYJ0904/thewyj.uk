@@ -1,5 +1,5 @@
 import { t } from './i18n.js?release=20261212-aeris-task45-local';
-import { formatNumber } from './locale.js?release=20261212-aeris-task45-local';
+import { displayLanguage, formatNumber } from './locale.js?release=20261212-aeris-task45-local';
 import {
   MOTION,
   createScrollProgressController,
@@ -18,6 +18,12 @@ export function publicLearningResult(answer) {
   return answer==='phone'?t('home.correct'):t('home.wrong');
 }
 /** Presentation of the existing membership owner's catalog; no pricing rules. */
+const planKeys = {
+  trial_single_language: 'userAdmin.single', dual_language_monthly: 'userAdmin.dual',
+  japanese_lifetime: 'userAdmin.lifetimeDual', tools_monthly: 'userAdmin.tools',
+  finance_monthly:'userAdmin.finance', notification_archive_access:'userAdmin.notifications',
+  all_access_monthly:'userAdmin.all', all_access_lifetime:'userAdmin.lifetime',
+};
 export function publicPlanCatalog(plans) {
   const result={modules:[],permanent:[]};
   for(const plan of Array.isArray(plans)?plans:[]){
@@ -25,7 +31,8 @@ export function publicPlanCatalog(plans) {
     let price;try{price=formatNumber(plan.price_cents/100,{style:'currency',currency:plan.currency});}catch{continue;}
     const term=plan.lifetime===true?t('home.lifetime'):Number(plan.duration_months)===1?t('home.monthly'):Number(plan.duration_months)>0?t('home.months',{count:Number(plan.duration_months)}):'';
     const group=plan.lifetime===true||plan.entitlements?.includes('all_features_access')?'permanent':'modules';
-    result[group].push({code:plan.code,name:plan.name,price,term,description:plan.description||''});
+    const name=displayLanguage() !== 'zh-CN' && Object.hasOwn(planKeys,plan.code) ? t(planKeys[plan.code]) : plan.name;
+    result[group].push({code:plan.code,name,price,term,description:plan.description||''});
   }
   return result;
 }

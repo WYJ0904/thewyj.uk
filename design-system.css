@@ -2264,9 +2264,20 @@ dialog .ds-select-popover[popover] {
 html:lang(zh-CN) .policy-language-notice, #languageSyncStatus:empty { display: none; }
 
 html:not(:lang(zh-CN)) .v3-nav-label { white-space: normal; overflow-wrap: anywhere; }
-@media (max-width: 480px) {
-  #navLanguage .display-language { max-width: 5.5rem; }
-  #accountBar .site-nav-bar { flex-wrap: wrap; }
+@media (max-width: 620px) {
+  #navLanguage { position: relative; flex: 0 0 44px; }
+  html:lang(ja) #navLanguage { flex-basis: 58px; }
+  html:lang(ja) #navLanguage .display-language { width: 58px; }
+  #navLanguage::before {
+    content: attr(data-language); white-space: nowrap; pointer-events: none; position: absolute; inset: 0;
+    display: grid; place-items: center; color: var(--ds-text-primary); font-weight: 600;
+  }
+  #navLanguage .display-language {
+    appearance: none; background: transparent; color: transparent; width: 44px; height: 44px;
+    padding: 0; cursor: pointer; border-color: var(--ds-border);
+  }
+  #navLanguage option { color: CanvasText; background: Canvas; }
+  #navLanguage:focus-within { outline: 2px solid var(--ds-focus); outline-offset: 2px; }
 }
 #sidebarLanguage:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 8px; }
 #sidebarLanguage select { flex: 0 0 auto; padding-inline: 6px; }
