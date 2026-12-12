@@ -184,6 +184,7 @@ test('every resource has a caller or belongs to a checked dynamic family',()=>{
   const source=files.map(f=>readFileSync(f,'utf8')).join('\n');
   const dynamic=new Set();
   for(const [group,names] of Object.entries({
+    reportField:['title','content','route','tool_id','app_version','browser_info','error_code','feedback_id','admin_note','reply','merged_into_id','query'],
     language:['local','saving','saved','pending','temporary','unavailable','conflict'],
     planDescription:['trial_single_language','dual_language_monthly','japanese_lifetime','finance_monthly','tools_monthly','all_access_monthly','all_access_lifetime','notification_archive_access'],
     theme:['system','light','dark'], home:['morning','noon','afternoon','evening'],

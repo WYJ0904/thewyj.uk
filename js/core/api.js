@@ -44,6 +44,44 @@ function parameterizedError(code, args) {
       if (args.media === 'file') return translate(messages,'limits.file',{mb:args.mb});
       if (args.media === 'video') return translate(messages,'limits.video',{mb:args.mb});
       break;
+    case 'workflow_step_fields_invalid':
+    case 'workflow_step_id_invalid':
+    case 'workflow_tool_invalid':
+    case 'workflow_type_mismatch':
+    case 'workflow_config_invalid': {
+      const messagesByError = {
+        workflow_step_fields_invalid:'limits.wfFields', workflow_step_id_invalid:'limits.wfId',
+        workflow_tool_invalid:'limits.wfTool', workflow_type_mismatch:'limits.wfType',
+      };
+      const bySetting = {
+        general:'limits.wfConfig', encoding:'limits.wfEncoding', sort:'limits.wfSort',
+        lines:'limits.wfLines', size:'limits.wfSize', format:'limits.wfFormat', watermark:'limits.wfWatermark',
+      };
+      if (!positive(args.step)) break;
+      const id = code === 'workflow_config_invalid'
+        ? Object.hasOwn(bySetting,args.setting) && bySetting[args.setting] : messagesByError[code];
+      if (id) return translate(messages,id,{step:args.step});
+      break;
+    }
+    case 'feedback_field_required':
+    case 'feedback_field_too_long':
+    case 'feedback_field_invalid': {
+      const id = 'reportField.' + args.field;
+      if (!Object.hasOwn(messages,id)) break;
+      const field = translate(messages,id);
+      if (code === 'feedback_field_required') return translate(messages,'limits.fieldRequired',{field});
+      if (code === 'feedback_field_invalid') return translate(messages,'limits.fieldInvalid',{field});
+      if (positive(args.limit)) return translate(messages,'limits.fieldLength',{field,limit:args.limit});
+      break;
+    }
+    case 'clipboard_text_too_large':
+      if (positive(args.kb)) return translate(messages,'limits.clipboard',{kb:args.kb});
+      break;
+    case 'privacy_confirmation_mismatch':
+      if (typeof args.phrase === 'string' && /^DELETE [A-Z_0-9 ]{1,80}$/.test(args.phrase)) {
+        return translate(messages,'limits.confirmation',{phrase:args.phrase});
+      }
+      break;
     case 'tts_text_too_long':
       if (positive(args.limit)) return translate(messages,'limits.speech',{limit:args.limit});
   }

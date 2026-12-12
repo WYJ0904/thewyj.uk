@@ -95,8 +95,11 @@ fun CloudClipboardScreen(
 ) {
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
+    var maxTextBytes by remember(account.id) { androidx.compose.runtime.mutableIntStateOf(0) }
     fun ApiCall.Failure.explanation(@androidx.annotation.StringRes network: Int = R.string.clip_connection_lost): String = when (code) {
         "network_unavailable" -> resources.getString(network)
+        "clipboard_text_too_large" -> if (maxTextBytes > 0 && maxTextBytes % 1024 == 0)
+            resources.getString(R.string.clip_text_limit, maxTextBytes / 1024) else message
         "invalid_server_response" -> resources.getString(R.string.clip_response)
         "invalid_upload_init" -> resources.getString(R.string.clip_upload_init)
         "missing_download_url" -> resources.getString(R.string.clip_download_url)
@@ -194,6 +197,7 @@ fun CloudClipboardScreen(
                 Pair(capsDeferred?.await(), listDeferred.await())
             }
             if (capsRes is ApiCall.Success) {
+                maxTextBytes = capsRes.value.maxTextBytes
                 currentDevice = capsRes.value.currentDevice
                 devices = capsRes.value.devices
             }

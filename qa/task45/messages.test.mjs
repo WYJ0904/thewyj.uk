@@ -211,3 +211,100 @@ test('parameterized failures preserve legacy explanations, limits and entitlemen
     assert.equal(responseMessage({code,message_params,error:'original'},'/api/test'),'original');
   }
 });
+
+test('backup and workflow failures keep sensitive content out of structured parameters',async ctx=>{
+  const {responseMessage}=await import('../../js/core/api.js');
+  const {validateWorkflowConfig}=await import('../../functions/_lib/task15-tools.mjs');
+  const {validateFeedbackInput}=await import('../../functions/_lib/task11-model.mjs');
+  const {validateBackupPassphrase,MIN_PASSPHRASE_LENGTH,MAX_PASSPHRASE_LENGTH}=await import('../../functions/_lib/task29-backup-crypto.mjs');
+  const {cleanClipboardText}=await import('../../functions/_lib/task36-clipboard-model.mjs');
+  ctx.after(()=>{delete globalThis.document});
+  const time=new Date().toISOString();
+  const config={schema_version:1,id:'wf_abcdef',name:'QA',created_at:time,updated_at:time,
+    steps:[{id:'step_abcdef',enabled:true,tool_id:'dedupe-lines',config:{}},
+      {id:'step_ghijkl',enabled:true,tool_id:'sort-lines',config:{order:'not-an-order'}}]};
+  const privateText='QA draft value';
+  for(const [call,expectedCode,expectedStatus,params,en,ja] of [
+    [()=>validateWorkflowConfig(config,'QA'),'workflow_config_invalid',400,{step:2,setting:'sort'},/sort order in step 2/,/ステップ2.*並べ替え/],
+    [()=>validateFeedbackInput({type:'other',title:'',content:privateText}),'feedback_field_required',400,{field:'title'},/Title is required/,/タイトルは必須/],
+    [()=>validateFeedbackInput({type:'other',title:privateText,content:privateText.repeat(200)}),'feedback_field_too_long',400,{field:'content',limit:2000},/Feedback.*2,000/,/フィードバック.*2,000/],
+    [()=>cleanClipboardText('A'.repeat(102401)),'clipboard_text_too_large',413,{kb:100},/100 KB/,/100 KB/],
+    [()=>validateBackupPassphrase('A'.repeat(MIN_PASSPHRASE_LENGTH-1)),'BACKUP_PASSPHRASE_TOO_SHORT',400,undefined,new RegExp(MIN_PASSPHRASE_LENGTH+' characters'),new RegExp(MIN_PASSPHRASE_LENGTH+'文字')],
+    [()=>validateBackupPassphrase('A'.repeat(MAX_PASSPHRASE_LENGTH+1)),'BACKUP_PASSPHRASE_TOO_LONG',400,undefined,new RegExp(MAX_PASSPHRASE_LENGTH+' characters'),new RegExp(MAX_PASSPHRASE_LENGTH+'文字')],
+  ]){
+    assert.throws(call,err=>{
+      assert.equal(err.code,expectedCode);
+      assert.equal(err.status,expectedStatus);
+      const payload={code:err.code,error:err.message,message_params:err.messageParams||err.details?.message_params};
+      assert.deepEqual(payload.message_params,params);
+      assert.ok(!JSON.stringify(payload).includes(privateText));
+      for(const [lang,match] of [['zh-CN',null],['en',en],['ja',ja]]){
+        globalThis.document={documentElement:{lang}};
+        const message=responseMessage(payload,'/api/test');
+        if(match)assert.match(message,match);else assert.equal(message,err.message);
+      }
+      return true;
+    });
+  }
+  for(const lang of ['en','ja']){
+    globalThis.document={documentElement:{lang}};
+    const raw={code:'privacy_confirmation_mismatch',error:'legacy'};
+    for(const phrase of ['DELETE ACCOUNT','DELETE SELECTED DATA','DELETE LEARNING_PROGRESS']){
+      const message=responseMessage({...raw,message_params:{phrase}},'/api/privacy/v1/erasure/commit');
+      assert.ok(message.endsWith(phrase));
+    }
+    assert.equal(responseMessage({...raw,message_params:{phrase:'<span>unsafe</span>'}},'/api/privacy/v1/erasure/commit'),'legacy');
+  }
+});
+
+test('system notification templates render structured values once and preserve the business timezone',async()=>{
+  const {systemNotificationText,systemTemplates}=await import('../../functions/_lib/task45-notice.mjs');
+  const source=readFileSync('functions/_lib/task45-notice.mjs','utf8').split('export const systemTemplates = {')[1].split('\n};')[0];
+  assert.deepEqual([...source.matchAll(/^  ([a-z_]+): /gm)].map(m=>m[1]),Object.keys(systemTemplates));
+  const callers=['task12-api','task13-api','task13-service','task29-backup-service','task34-notifications']
+    .map(name=>readFileSync('functions/_lib/'+name+'.mjs','utf8')).join('\n');
+  const at='2026-02-28T17:06:00Z';
+  for(const [id,locales] of Object.entries(systemTemplates)){
+    assert.ok(callers.includes("'"+id+"'"),id);
+    assert.equal(locales.length,2);
+    const vars=text=>[...text.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
+    const template={id,plan:'Plan {time}',operation:'QA name',order:'R-1',feature:'tools',error:'code',agent:'Agent 1',count:1234,
+      skipped:2,job:'job-1',format:'JSON',area:'r2_storage_errors',code:'test',action:'extend'};
+    assert.equal(systemNotificationText(template,'zh-CN',at),null);
+    assert.equal(systemNotificationText(template,'xx',at),null);
+    for(const part of [0,1]){
+      assert.deepEqual(vars(locales[0][part]),vars(locales[1][part]),id);
+      for(const locale of locales){
+        assert.ok(locale[part].trim(),id);
+        assert.doesNotMatch(locale[part],/[<>]/,id);
+      }
+    }
+    for(const locale of ['en','ja']){
+      const {title,body}=systemNotificationText(template,locale,at);
+      assert.ok(title && body,id);
+      if(locales[0][1].includes('{time}')){
+        const expected = new Intl.DateTimeFormat(locale,{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'shortOffset'});
+        const parts=Object.fromEntries(expected.formatToParts(new Date(at)).map(p=>[p.type,p.value]));
+        assert.deepEqual([parts.month,parts.day,parts.hour,parts.minute,parts.second],['03','01','01','06','00']);
+        assert.ok(body.includes(expected.format(new Date(at))),id);
+      }
+      if(locales[0][1].includes('{plan}'))assert.ok(body.includes('Plan {time}'),id);
+    }
+  }
+  assert.equal(systemNotificationText({id:'activated'},'en',at),null);
+  assert.equal(systemNotificationText({id:'__proto__'},'ja',at),null);
+});
+
+test('only explicit billing templates localize, without changing order references or manual mail',()=>{
+  for(const [locale,label] of [['en','Refund recorded'],['ja','返金の記録'],['zh-CN','退款登记']]){
+    const options={kind:'order_status_notice',username:'QA',locale,orderId:'A-45',
+      statusLabel:'退款登记',detail:'原系统文案',billingTemplate:{id:'refund_mail',order:'A-45'}};
+    const mail=renderTransactionalEmail(options);
+    assert.ok(mail.text.includes(label),locale);
+    assert.ok(mail.text.includes('A-45'),locale);
+    assert.equal(mail.text.includes('原系统文案'),locale==='zh-CN');
+    const custom=renderTransactionalEmail({...options,billingTemplate:undefined,detail:'原文 <b>test</b>'});
+    assert.ok(custom.text.includes('原文 <b>test</b>'));
+    assert.ok(!custom.html.includes('<b>test</b>'));
+  }
+});

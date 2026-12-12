@@ -717,4 +717,8 @@
     <string name="service_clipboard_image_mime_invalid">PNG、JPEG、WebP、GIF 形式の画像のみ対応しています。</string>
     <string name="service_clipboard_image_too_large">クリップボードの画像は1バイト以上、10 MB 以下にしてください。</string>
     <string name="service_clipboard_item_not_found">クリップボードの項目が存在しないか、取り消し済みまたは期限切れです。</string>
+    <string name="service_transfer_incomplete_upload">アップロードが完了していません。ファイル数、サイズ、分割データの不足を確認してください。</string>
+    <string name="service_transfer_file_missing">ファイルのデータを取得できないか、内容が不足しているか、サイズの検証に失敗しました。</string>
+    <string name="session_app_device_mismatch">ログインリクエストまたはセッションがこの端末と一致しません。</string>
+    <string name="clip_text_limit">クリップボードのテキストは %1$d KB 以下にしてください。</string>
 </resources>

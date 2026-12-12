@@ -263,6 +263,7 @@ export async function handleTask30Request(context) {
     if (error?.name === 'PrivacyError' || (error?.code && typeof error?.status === 'number')) {
       return apiError(error.code, error.message, error.status, requestId, {
         retryable: Boolean(error.retryable),
+        details: error.code === "privacy_confirmation_mismatch" ? { message_params: { phrase: error.details.phrase } } : undefined,
       });
     }
     console.error(

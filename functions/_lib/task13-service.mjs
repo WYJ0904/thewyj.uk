@@ -214,6 +214,7 @@ async function expireMemberships(db, userId = "", now = isoNow()) {
         {
           userId: item.user_id,
           sourceEvent: "membership_expired",
+          template: { id:'expired', plan:item.plan_name, at:item.expires_at || now },
           eventKey: `membership-expired:${item.id}:${expireDay}`,
           title: `会员已到期：${item.plan_name}`,
           body: `您的「${item.plan_name}」会员已于 ${formatEventTimeLabel(item.expires_at || now)} 到期，对应云端付费权益已停止；现有本地记录保持安全保留。`,

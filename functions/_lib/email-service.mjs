@@ -1,3 +1,4 @@
+import { systemNotificationText } from './task45-notice.mjs';
 import { eventCopy } from '../../js/account/event-copy.js';
 import { LANGUAGES, supportedLanguage } from '../../js/core/locale.js';
 export const EMAIL_BUILD = "task27-email-center-v6.3";
@@ -454,8 +455,11 @@ export function renderTransactionalEmail(options = {}) {
   const username = options.username ? cleanSingleLineText(String(options.username), { maxLength: 80, field: "username" }) : copy("用户","there","ご利用者");
   const greeting = copy(`您好 ${username}，`, `Hello ${username},`, `${username}様`);
   const expiresMinutes = Math.max(1, Math.min(60, Number(options.expiresMinutes || options.expires_minutes || 10) || 10));
-  const detailText = options.detail
-    ? cleanBodyText(String(options.detail), { maxLength: 2000, field: "detail" })
+  const billing = options.billingTemplate && (kind === 'order_status_notice' || kind === 'membership_change_notice')
+    ? systemNotificationText(options.billingTemplate, locale, new Date().toISOString()) : null;
+  const detail = billing?.body ?? options.detail;
+  const detailText = detail
+    ? cleanBodyText(String(detail), { maxLength: 2000, field: "detail" })
     : options.eventSummary
       ? cleanBodyText(String(options.eventSummary), { maxLength: 2000, field: "eventSummary" })
       : "";
@@ -557,7 +561,8 @@ export function renderTransactionalEmail(options = {}) {
     eyebrow = "Aeris Account & Billing";
     title = kind === "order_status_notice" ? copy("订单状态更新通知", "Order status updated", "注文状況が更新されました") : copy("会员权益状态更新", "Membership benefits updated", "会員特典が更新されました");
     const orderInfo = options.orderId ? copy("订单编号：", "Order number: ", "注文番号：") + `${cleanSingleLineText(String(options.orderId), { maxLength: 80, field: "orderId" })}` : "";
-    const statusInfo = options.statusLabel ? copy("处理结果：", "Status: ", "処理結果：") + `${cleanSingleLineText(String(options.statusLabel), { maxLength: 120, field: "statusLabel" })}` : "";
+    const statusLabel = billing?.title ?? options.statusLabel;
+    const statusInfo = statusLabel ? copy("处理结果：", "Status: ", "処理結果：") + `${cleanSingleLineText(String(statusLabel), { maxLength: 120, field: "statusLabel" })}` : "";
     textLines = [
       greeting,
       orderInfo,

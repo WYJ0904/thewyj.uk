@@ -717,4 +717,8 @@
     <string name="service_clipboard_image_mime_invalid">仅支持 PNG / JPEG / WebP / GIF 图片</string>
     <string name="service_clipboard_image_too_large">剪贴板图片大小不能超过 10 MB</string>
     <string name="service_clipboard_item_not_found">剪贴板记录不存在、已撤回或已过期</string>
+    <string name="service_transfer_incomplete_upload">上传文件数量、大小或分片与任务不一致</string>
+    <string name="service_transfer_file_missing">文件内容不可用或完整性校验失败</string>
+    <string name="session_app_device_mismatch">登录请求或会话与当前设备不匹配</string>
+    <string name="clip_text_limit">剪贴板文本不能超过 %1$d KB</string>
 </resources>

@@ -717,4 +717,8 @@
     <string name="service_clipboard_image_mime_invalid">Only PNG, JPEG, WebP and GIF images are supported.</string>
     <string name="service_clipboard_image_too_large">Clipboard images must be between 1 byte and 10 MB.</string>
     <string name="service_clipboard_item_not_found">The clipboard item is missing, withdrawn or expired.</string>
+    <string name="service_transfer_incomplete_upload">The upload is incomplete. Check file counts, sizes and missing parts.</string>
+    <string name="service_transfer_file_missing">File data is unavailable, incomplete or failed size verification.</string>
+    <string name="session_app_device_mismatch">The sign-in request or session doesn’t match this device.</string>
+    <string name="clip_text_limit">Clipboard text can’t exceed %1$d KB.</string>
 </resources>

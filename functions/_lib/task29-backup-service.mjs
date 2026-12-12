@@ -463,6 +463,7 @@ export async function exportAccountData(context, account, input = {}) {
         await emitSystemNotification(context, {
           userId: account.id,
           sourceEvent: "backup_export_created",
+          template: { id:'exported', at:createdAt, format:format.toUpperCase(), count:manifest.total_records },
           eventKey: `backup-export:${exportId}`,
           title: "已生成账户数据导出与加密备份",
           body: `您已于 ${formatEventTimeLabel(createdAt)} 导出 ${format.toUpperCase()} 格式数据（共 ${manifest.total_records} 条记录），请妥善保存备份文件及口令。`,
@@ -1706,6 +1707,7 @@ export async function commitRestoreJob(context, account, jobId, input = {}) {
           await emitSystemNotification(context, {
             userId: account.id,
             sourceEvent: "backup_restore_completed",
+            template: { id:'restored', at:doneNow, job:job.id, count:insertedCounts.total, skipped:resultSummary.skipped_identical },
             eventKey: `backup-restore-ok:${job.id}`,
             title: "账户数据备份恢复已完成",
             body: `备份恢复作业 ${job.id} 已于 ${formatEventTimeLabel(doneNow)} 完成（新增 ${insertedCounts.total} 条，跳过一致 ${resultSummary.skipped_identical} 条）。`,
@@ -1756,6 +1758,7 @@ export async function commitRestoreJob(context, account, jobId, input = {}) {
           await emitSystemNotification(context, {
             userId: account.id,
             sourceEvent: "backup_restore_rolled_back",
+            template: { id:'rollback', at:rolledNow, job:job.id, error:errCode },
             eventKey: `backup-restore-rb:${job.id}`,
             title: "备份恢复失败并已安全回滚",
             body: `备份恢复作业 ${job.id} 于 ${formatEventTimeLabel(rolledNow)} 检测到异常并已安全回滚本次新建记录（错误码：${errCode}），已有账目未被破坏。`,

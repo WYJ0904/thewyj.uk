@@ -53,6 +53,12 @@ assert.equal(MEMBERSHIP_GOALS.english.plans.includes("trial_single_language"), t
 const plans = [{ code: "tools_monthly", name: "工具箱包月会员", price: "20", currency: "CNY", description: "工具权益" }];
 assert.deepEqual(planDetails(plans, "tools_monthly"), ["工具箱包月会员", "20 CNY", "工具权益"]);
 assert.deepEqual(planDetails(plans, "missing"), ["请选择套餐", "", ""]);
+for (const [lang, prompt] of [['en','Choose a plan'],['ja','プランを選択してください']]) {
+  globalThis.document = { documentElement: { lang } };
+  assert.deepEqual(planDetails(plans, 'missing'), [prompt, '', '']);
+  assert.deepEqual(planDetails(plans, 'tools_monthly'), ['工具箱包月会员', '20 CNY', '工具权益']);
+}
+delete globalThis.document;
 
 const member = { membership: "monthly", entitlements: ["tools_access"] };
 assert.deepEqual([...accountEntitlements(member)], ["tools_access"]);

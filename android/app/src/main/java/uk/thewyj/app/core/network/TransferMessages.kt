@@ -65,5 +65,7 @@ internal fun Resources.transferError(code: String, original: String): String = w
     "clipboard_image_mime_invalid" -> getString(R.string.service_clipboard_image_mime_invalid)
     "clipboard_image_too_large" -> getString(R.string.service_clipboard_image_too_large)
     "clipboard_item_not_found" -> getString(R.string.service_clipboard_item_not_found)
+    "transfer_incomplete_upload" -> getString(R.string.service_transfer_incomplete_upload)
+    "transfer_file_missing" -> getString(R.string.service_transfer_file_missing)
     else -> original
 }

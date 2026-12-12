@@ -216,6 +216,7 @@ async function executeRoute(context, descriptor, account) {
           await emitSystemNotification(context, {
             userId: orderRow.user_id,
             sourceEvent: isRenewal ? "membership_renewed" : "membership_activated",
+            template: { id:isRenewal?'renewed':'activated', order:orderLabel, plan:planLabel },
             eventKey: `payment-approved:${orderRow.id}`,
             title: isRenewal ? `会员续费成功：${planLabel}` : `会员开通成功：${planLabel}`,
             body: `您的订单 ${orderLabel}（${planLabel}）已于 ${formatEventTimeLabel()} 核对通过，对应会员权益已即时生效。`,
@@ -224,6 +225,7 @@ async function executeRoute(context, descriptor, account) {
           await emitSystemNotification(context, {
             userId: orderRow.user_id,
             sourceEvent: "payment_order_rejected",
+            template: { id:'rejected', order:orderLabel, plan:planLabel },
             eventKey: `payment-rejected:${orderRow.id}`,
             title: `充值订单未通过核对：${orderLabel}`,
             body: `您的订单 ${orderLabel}（${planLabel}）未能通过付款核对（${formatEventTimeLabel()}）。如有疑问请查看订单状态或联系客服。`,
@@ -233,9 +235,12 @@ async function executeRoute(context, descriptor, account) {
         await fireTask13AutoEmail(context, {
           kind: "order_status_notice",
           userId: orderRow.user_id,
-          username: uRow?.username || "用户",
+          username: uRow?.username,
           actorUserId: account.id,
           triggerSource: "admin_recharge_process",
+          billingTemplate: status === "approved" || status === "rejected" ? {
+            id:status === "approved" ? 'processed' : 'rejected', order:orderLabel, plan:orderRow.plan_code || planLabel,
+          } : null,
           orderId: orderRow.order_number || orderRow.id,
           statusLabel: String(status || payload.action || "updated"),
           detail: `您的订单 ${orderRow.order_number || orderRow.id}（${orderRow.plan_code || "会员方案"}）已处理，当前状态：${status || payload.action}。`,
@@ -253,6 +258,7 @@ async function executeRoute(context, descriptor, account) {
       await emitSystemNotification(context, {
         userId: result.user.id,
         sourceEvent: "membership_refunded",
+        template: { id:'refunded', order:result.order?.order_number || payload.request_id },
         eventKey: `payment-refund:${result.refund_id}`,
         title: `订单已登记退款：${result.order?.order_number || payload.request_id}`,
         body: `您的订单 ${result.order?.order_number || payload.request_id} 已于 ${formatEventTimeLabel()} 完成退款登记并收回对应会员权益。`,
@@ -263,6 +269,7 @@ async function executeRoute(context, descriptor, account) {
         username: result.user.username,
         actorUserId: account.id,
         triggerSource: "admin_recharge_refund",
+        billingTemplate: { id:'refund_mail', order:result.order?.order_number || payload.request_id },
         orderId: result.order?.order_number || payload.request_id,
         statusLabel: "已退款并收回对应会员权益",
         detail: `您的订单 ${result.order?.order_number || payload.request_id} 已登记退款并收回对应会员时长，如有疑问请联系管理员。`,
@@ -284,6 +291,7 @@ async function executeRoute(context, descriptor, account) {
     await emitSystemNotification(context, {
       userId: updatedUser.id,
       sourceEvent: isCancel ? "membership_revoked" : isExtend ? "membership_renewed" : "membership_activated",
+      template: { id:'membership', action:act, plan:updatedUser.membership_summary?.label || updatedUser.membership },
       eventKey: `admin-membership:${updatedUser.id}:${act}:${requestId(context) || crypto.randomUUID()}`,
       title: isCancel ? "会员权益已变更或取消" : isExtend ? "会员有效期已延长" : "管理员已为您开通会员权益",
       body: `您的会员状态已于 ${formatEventTimeLabel()} 更新（操作：${act}，当前方案：${updatedUser.membership_summary?.label || updatedUser.membership || "已更新"}）。`,
@@ -294,6 +302,7 @@ async function executeRoute(context, descriptor, account) {
       username: updatedUser.username,
       actorUserId: account.id,
       triggerSource: "admin_membership_manage",
+      billingTemplate: { id:"membership", action:act, plan:updatedUser.membership_summary?.label || updatedUser.membership },
       statusLabel: updatedUser.membership?.label || payload.action || "updated",
       detail: `您的会员权益已由管理员更新（操作：${payload.action || "manage"}，当前方案：${updatedUser.membership?.label || "已更新"}）。`,
     });
@@ -308,6 +317,7 @@ async function executeRoute(context, descriptor, account) {
     await emitSystemNotification(context, {
       userId: updatedUser.id,
       sourceEvent: isCancel ? "membership_revoked" : "membership_activated",
+      template: { id:isCancel?'cancelled':'level', plan:updatedUser.membership_summary?.label || payload.membership },
       eventKey: `admin-membership-legacy:${updatedUser.id}:${payload.membership}:${requestId(context) || crypto.randomUUID()}`,
       title: isCancel ? "会员权益已取消" : "会员等级已更新",
       body: `您的会员状态已于 ${formatEventTimeLabel()} 更新为「${updatedUser.membership_summary?.label || payload.membership}」。`,
@@ -318,6 +328,7 @@ async function executeRoute(context, descriptor, account) {
       username: updatedUser.username,
       actorUserId: account.id,
       triggerSource: "admin_membership_legacy",
+      billingTemplate: { id:isCancel?"cancelled":"level", plan:updatedUser.membership_summary?.label || payload.membership },
       statusLabel: updatedUser.membership?.label || payload.membership || "updated",
       detail: `您的会员等级与有效期已更新（当前状态：${updatedUser.membership?.label || payload.membership}）。`,
     });
@@ -332,6 +343,7 @@ async function executeRoute(context, descriptor, account) {
     await emitSystemNotification(context, {
       userId: updatedUser.id,
       sourceEvent: "entitlement_updated",
+      template: { id:'rights', feature:payload.entitlement, allowed:payload.allowed },
       eventKey: `entitlement-override:${updatedUser.id}:${payload.entitlement}:${requestId(context) || crypto.randomUUID()}`,
       title: payload.allowed === false ? "部分功能权益已收回" : "功能权益配置已更新",
       body: `您的功能权益「${payload.entitlement}」已于 ${formatEventTimeLabel()} 调整为「${payload.allowed === false ? "已禁用" : payload.allowed === true ? "已授权" : "恢复方案默认"}」。`,

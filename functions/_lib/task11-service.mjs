@@ -244,8 +244,8 @@ export async function setFeatureVote(db, account, payload) {
 
 function safeSearch(value) {
   const text = String(value || "").trim().replace(/\s+/g, " ");
-  if (text.length > 80) throw new Task11Error("搜索内容最多 80 个字符", 400, "feedback_field_too_long");
-  if (/[\x00-\x1f\x7f]/.test(text)) throw new Task11Error("搜索内容无效", 400, "feedback_field_invalid");
+  if (text.length > 80) throw new Task11Error("搜索内容最多 80 个字符", 400, "feedback_field_too_long", false, {field:"query", limit:80});
+  if (/[\x00-\x1f\x7f]/.test(text)) throw new Task11Error("搜索内容无效", 400, "feedback_field_invalid", false, {field:"query"});
   return text;
 }
 

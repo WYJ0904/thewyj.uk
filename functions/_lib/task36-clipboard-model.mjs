@@ -104,6 +104,8 @@ export function cleanClipboardText(value) {
       `剪贴板文本不能超过 ${Math.floor(MAX_CLIPBOARD_TEXT_BYTES / 1024)} KB`,
       413,
       "clipboard_text_too_large",
+      false,
+      { message_params: { kb: MAX_CLIPBOARD_TEXT_BYTES / 1024 } },
     );
   }
   return { text: raw, byteLength, charCount: [...raw].length };

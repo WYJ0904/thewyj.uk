@@ -86,45 +86,45 @@ export function validateWorkflowConfig(config, name) {
   let possibleTypes = null;
   const steps = config.steps.map((step, index) => {
     if (!sameKeys(step, ["config", "enabled", "id", "tool_id"])) {
-      throw new Task15Error(`第 ${index + 1} 步字段无效`, 400, "workflow_step_fields_invalid");
+      throw new Task15Error(`第 ${index + 1} 步字段无效`, 400, "workflow_step_fields_invalid", false, { step: index + 1 });
     }
     const id = String(step.id || "");
     const toolId = String(step.tool_id || "");
     const capability = Object.hasOwn(WORKFLOW_CAPABILITIES,toolId) && WORKFLOW_CAPABILITIES[toolId];
     if (!WORKFLOW_ID_PATTERN.test(id) || !id.startsWith("step_") || seen.has(id)) {
-      throw new Task15Error(`第 ${index + 1} 步 ID 无效或重复`, 400, "workflow_step_id_invalid");
+      throw new Task15Error(`第 ${index + 1} 步 ID 无效或重复`, 400, "workflow_step_id_invalid", false, { step: index + 1 });
     }
     seen.add(id);
-    if (!capability) throw new Task15Error(`第 ${index + 1} 步工具未注册`, 400, "workflow_tool_invalid");
+    if (!capability) throw new Task15Error(`第 ${index + 1} 步工具未注册`, 400, "workflow_tool_invalid", false, { step: index + 1 });
     if (typeof step.enabled !== "boolean" || !sameKeys(step.config, capability.keys)) {
-      throw new Task15Error(`第 ${index + 1} 步参数无效`, 400, "workflow_config_invalid");
+      throw new Task15Error(`第 ${index + 1} 步参数无效`, 400, "workflow_config_invalid", false, { step: index + 1, setting: "general" });
     }
     const clean = structuredClone(step.config);
     if (toolId === "text-encoding" && !["utf-8", "gbk", "big5", "shift_jis"].includes(clean.encoding)) {
-      throw new Task15Error("文本编码参数无效", 400, "workflow_config_invalid");
+      throw new Task15Error("文本编码参数无效", 400, "workflow_config_invalid", false, { step: index + 1, setting: "encoding" });
     }
     if (toolId === "sort-lines" && !["asc", "desc"].includes(clean.order)) {
-      throw new Task15Error("排序参数无效", 400, "workflow_config_invalid");
+      throw new Task15Error("排序参数无效", 400, "workflow_config_invalid", false, { step: index + 1, setting: "sort" });
     }
     if (toolId === "text-split" && (!Number.isInteger(clean.lines) || clean.lines < 1 || clean.lines > 100000)) {
-      throw new Task15Error("文本分割行数无效", 400, "workflow_config_invalid");
+      throw new Task15Error("文本分割行数无效", 400, "workflow_config_invalid", false, { step: index + 1, setting: "lines" });
     }
     if (toolId === "image-resize" && [clean.width, clean.height].some((item) => !Number.isInteger(item) || item < 1 || item > 4096)) {
-      throw new Task15Error("图片尺寸参数无效", 400, "workflow_config_invalid");
+      throw new Task15Error("图片尺寸参数无效", 400, "workflow_config_invalid", false, { step: index + 1, setting: "size" });
     }
     if (toolId === "image-format" && (
       !["image/png", "image/jpeg", "image/webp"].includes(clean.format)
       || typeof clean.quality !== "number" || clean.quality < 0.1 || clean.quality > 1
-    )) throw new Task15Error("图片格式参数无效", 400, "workflow_config_invalid");
+    )) throw new Task15Error("图片格式参数无效", 400, "workflow_config_invalid", false, { step: index + 1, setting: "format" });
     if (toolId === "text-watermark" && (
       typeof clean.text !== "string" || clean.text.length < 1 || clean.text.length > 100
       || !/^#[0-9a-f]{6}$/iu.test(String(clean.color || ""))
-    )) throw new Task15Error("水印参数无效", 400, "workflow_config_invalid");
+    )) throw new Task15Error("水印参数无效", 400, "workflow_config_invalid", false, { step: index + 1, setting: "watermark" });
     if (step.enabled) {
       const compatible = possibleTypes === null
         ? new Set(capability.input)
         : new Set(capability.input.filter((item) => possibleTypes.has(item)));
-      if (!compatible.size) throw new Task15Error(`第 ${index + 1} 步与上一步类型不兼容`, 400, "workflow_type_mismatch");
+      if (!compatible.size) throw new Task15Error(`第 ${index + 1} 步与上一步类型不兼容`, 400, "workflow_type_mismatch", false, { step: index + 1 });
       possibleTypes = capability.preserve
         ? new Set([...compatible].map((item) => item === "image-list" ? "image-list" : "image"))
         : new Set(capability.output);

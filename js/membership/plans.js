@@ -74,5 +74,5 @@ export function planDetails(plans, planCode) {
   const item = plans.find((candidate) => candidate.code === planCode);
   return item
     ? [item.name, `${item.price} ${item.currency}`, item.description]
-    : [t('checkout.choosePlan'), '', ''];
+    : [t('checkout.placeholder'), '', ''];
 }
