@@ -115,7 +115,14 @@ await withLocalApp(async ({db,env,password})=>{
     const response=await onRequest({env,request,data:{},waitUntil:t=>tasks.push(t)});
     const data=await response.json();
     await Promise.all(tasks.splice(0));
-    assert.equal(response.status,expected,data.code);return data;
+    assert.equal(response.status,typeof expected==='string'?200:expected,data.code);
+    if(typeof expected==='string'){
+      assert.equal(data.ok,false);
+      assert.equal(data.code,expected);
+      assert.equal(data.retryable,false);
+      assert(!data.accepted);
+    }
+    return data;
   }
   globalThis.fetch=transport;
   const clock=Date.now,windowTime=Date.now();
@@ -129,18 +136,20 @@ await withLocalApp(async ({db,env,password})=>{
     await invalid(JSON.stringify({update_id:1,callback_query:{data:'approve:modified'}}),403);
     await invalid('{',400);await invalid('a'.repeat(8193),413);
     await message('/help',403,{},'wrong');
-    await message('/help',403,{chat:{type:'group',id:2}});
-    await message('/help',403,{from:{id:2,is_bot:false}});
-    await message('/help',403,{date:1});
-    await message('/help',403);
+    await message('/help','telegram_denied',{chat:{type:'group',id:2}});
+    await message('/help','telegram_denied',{from:{id:2,is_bot:false}});
+    await message('/help','telegram_denied',{date:1});
+    await message('/bind','telegram_denied');
+    assert.equal(out.length,0);
+    assert.equal((await first(db,"SELECT count(*) n FROM task44_operators WHERE proof=''")).n,0);
     await message('/bind '+operator.pairing);
     assert((await message('/bind '+operator.pairing,200,{},env.TASK44_WEBHOOK_SECRET,update-1)).duplicate);
-    await message('/bind '+operator.pairing,403);
-    await message('/ban all',403);
-    await message('please /status',403);
+    await message('/bind '+operator.pairing,'telegram_denied');
+    await message('/ban all','telegram_denied');
+    await message('please /status','telegram_denied');
     await message('/rules');
     for(const cmd of ['/alerts','/health','/status','/help','/reviews','/operations'])await message(cmd);
-    await message('/help',429);
+    await message('/help','task27_rate_limited');
     Date.now=clock;
     assert.equal(out.length,8);
     console.log('PASS private challenge, wrong secret, stale, identity, groups, dedup, unknown, rate and 7 commands');
@@ -159,16 +168,16 @@ await withLocalApp(async ({db,env,password})=>{
     await run(db,'UPDATE task44_delivery SET due=0 WHERE key=?',[failed.key]);
     await dispatch(env,failed.binding,failed.key,transport);
     assert(out.at(-1).includes('已恢复'));assert(!/sensitive|private|私密复核/.test(out.join('')));
-    await setting('webhook',false);await message('/help',403);
+    await setting('webhook',false);await message('/help','telegram_denied');
     await run(db,"DELETE FROM task18_admin_roles WHERE user_id='t40other'");
     await api(admin,other,null,'',403);
     await setting('webhook',true);
-    await message('/help',403);
+    await message('/help','telegram_denied');
     assert.equal((await snap()).operators.length,0);
     await run(db,'DELETE FROM cloud_rate_limit_windows');
     const expired=await act({op:'bind',target:'t40owner',telegram,chat:telegram});
     await run(db,'UPDATE task44_operators SET proof_until=0');
-    await message('/bind '+expired.pairing,403);
+    await message('/bind '+expired.pairing,'telegram_denied');
     await act({op:'unbind',target:'t40owner',telegram});
     assert.equal((await snap()).operators.length,0);
     console.log('PASS recovery, minimization, retry, network errors, disable and unbind');
