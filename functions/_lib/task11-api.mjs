@@ -7,11 +7,13 @@ import {
 } from "./cloudflare-foundation.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
 import { Task12Error } from "./task12-model.mjs";
+import { roadmap, saveRoadmap } from "./task43-roadmap.mjs";
 import { Task11Error } from "./task11-model.mjs";
 import { extractIdempotencyKey } from "./task33-idempotency.mjs";
 import { importTask11Batch, task11ImportCounts } from "./task11-import.mjs";
 import {
   createFeedback,
+  supplementFeedback,
   ensureTask11Schema,
   listAdminFeedback,
   listChangelog,
@@ -25,11 +27,15 @@ import {
 } from "./task11-service.mjs";
 
 const ROUTES = new Map([
+  ["GET /api/roadmap", { mode: "read", auth: "public", legacy: false, limit: 120, window: 60 }],
+  ["GET /api/admin/roadmap", { mode: "read", auth: "admin", limit: 120, window: 60 }],
+  ["POST /api/admin/roadmap", { mode: "write", auth: "admin", limit: 60, window: 60, body: 16384 }],
   ["GET /api/changelog", { mode: "read", auth: "public", legacy: false, limit: 120, window: 60 }],
   ["HEAD /api/changelog", { mode: "read", auth: "public", legacy: false, limit: 120, window: 60 }],
   ["POST /api/feedback", { mode: "write", auth: "user", limit: 5, window: 600, body: 32 * 1024 }],
   ["GET /api/feedback/mine", { mode: "read", auth: "user", limit: 120, window: 60 }],
   ["GET /api/feedback/voting", { mode: "read", auth: "user", limit: 120, window: 60 }],
+  ["POST /api/feedback/supplement", { mode:"write", auth:"user", limit:5, window:600, body: 16384 }],
   ["POST /api/feedback/vote", { mode: "write", auth: "user", limit: 30, window: 60, body: 4 * 1024 }],
   ["GET /api/admin/feedback", { mode: "read", auth: "admin", limit: 120, window: 60 }],
   ["POST /api/admin/feedback/update", { mode: "write", auth: "admin", limit: 120, window: 60, body: 16 * 1024 }],
@@ -143,12 +149,15 @@ async function executeRoute(context, descriptor, account) {
   const method = context.request.method.toUpperCase();
   const db = context.env.WYJ_DB;
   if (method === "GET" || method === "HEAD") {
+    if (path === "/api/roadmap" || path === "/api/admin/roadmap") {
+      return noStoreJson({ ok: true, ...await roadmap(db, descriptor.auth === "admin") }, 200, context);
+    }
     if (path === "/api/changelog") {
       const response = publicChangelogResponse({ ok: true, entries: await listChangelog(db) }, context);
       return method === "HEAD" ? new Response(null, { status: response.status, headers: response.headers }) : response;
     }
     if (path === "/api/feedback/mine") {
-      return noStoreJson({ ok: true, feedback: await listOwnFeedback(db, account) }, 200, context);
+      return noStoreJson({ ok: true, feedback: await listOwnFeedback(db, account, url.searchParams) }, 200, context);
     }
     if (path === "/api/feedback/voting") {
       return noStoreJson({ ok: true, suggestions: await listFeatureVotes(db, account) }, 200, context);
@@ -169,9 +178,16 @@ async function executeRoute(context, descriptor, account) {
     context.request,
     (message, status, code, retryable) => new Task11Error(message, status, code, retryable),
   );
+  if (path === "/api/admin/roadmap") {
+    return noStoreJson({ ok:true, ...await saveRoadmap(db, account, payload) }, 200, context);
+  }
   if (path === "/api/feedback") {
     const result = await createFeedback(db, account, payload, { idempotencyKey });
     return noStoreJson({ ok: true, feedback: result.feedback, ...(result.replayed ? { idempotent_replay: true } : {}) }, result.status, context);
+  }
+  if (path === "/api/feedback/supplement") {
+    await supplementFeedback(db, account, payload);
+    return noStoreJson({ ok:true }, 200, context);
   }
   if (path === "/api/feedback/vote") {
     return noStoreJson({ ok: true, suggestion: await setFeatureVote(db, account, payload) }, 200, context);

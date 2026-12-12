@@ -266,7 +266,7 @@ html:not([data-p07-ui="enabled"]) .v3-nav-indicator {
     z-index: var(--ds-z-sidebar, 500);
     width: var(--ds-sidebar-width, 256px);
     min-width: 0;
-    height: calc(100dvh - var(--owner-preview-banner-height, 0px) - var(--site-nav-height, 56px) - var(--ds-hud-version-offset, 0px));
+    height: calc(100dvh - var(--owner-preview-banner-height, 0px) - var(--site-nav-height, 56px) - var(--ds-hud-version-offset, 0px) - var(--sidebar-bottom-inset, 0px));
     padding: 12px 10px;
     background: var(--ds-sidebar-bg);
     border-right: 1px solid var(--ds-border-subtle);
@@ -304,7 +304,7 @@ html:not([data-p07-ui="enabled"]) .v3-nav-indicator {
 
   html[data-p07-ui="enabled"] body.is-authenticated #v3Sidebar.v3-sidebar {
     top: calc(var(--owner-preview-banner-height, 0px) + var(--ds-hud-version-offset, 0px));
-    height: calc(100dvh - var(--owner-preview-banner-height, 0px) - var(--ds-hud-version-offset, 0px));
+    height: calc(100dvh - var(--owner-preview-banner-height, 0px) - var(--ds-hud-version-offset, 0px) - var(--sidebar-bottom-inset, 0px));
   }
 
   html[data-p07-ui="enabled"] #v3MainCanvas.v3-main-canvas {
@@ -23504,3 +23504,66 @@ body[data-share-page="room"] .chat-join > h3 { font-size:16px; color:var(--ds-te
   .chat-composer, .room-file-row { gap: 5px; }
   #roomChat .room-file { width: 75vw; }
 }
+
+/* Product updates use the existing page, modal and admin drawer. */
+.product-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-block: 12px;
+}
+.product-controls > *, #planEditor :is(input,select,textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+.product-controls a, #planManager summary, .receipt summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.product-controls :is(select,input), #planEditor :is(select,input,textarea) {
+  min-height: 44px;
+  color: inherit;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--ds-radius-md);
+  padding: 6px 10px;
+}
+#planEditor label { display: grid; gap: 4px; min-width: 0; }
+#planManager { margin-block: 12px; }
+#planEditor, #productUpdates { max-width: 52rem; margin-inline: auto; }
+.plan-row {
+  padding-block: 16px;
+  border-top: 1px solid var(--ds-border-subtle);
+  overflow-wrap: anywhere;
+}
+.plan-row :is(h3,p) { margin: 6px 0; white-space: pre-wrap; }
+.plan-row small, .receipt { font-size: var(--ds-text-sm); }
+
+html[data-p07-ui="enabled"] .product-controls > .ds-select-host { flex: 1 1 9rem; width: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .plan-list .plan-row, .receipt[open] .plan-row { animation: personal-appear var(--ds-duration-fast) var(--ds-ease-standard); }
+}
+
+#feedbackModal .feedback-status:is([data-status="accepted"],[data-status="completed"],[data-status="released"]) {
+  color: var(--color-success);
+  background: var(--color-success-soft);
+}
+#feedbackModal .feedback-status[data-status="rejected"] { color: var(--color-error); }
+#feedbackModal .feedback-view-heading, #myFeedbackList .feedback-card header {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+#feedbackModal .feedback-view-heading button { width: auto; }
+#feedbackModal .feedback-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+}
+#feedbackModal .feedback-tabs button { min-width: 0; padding-inline: 2px; font-size: var(--ds-text-sm); }
+#myFeedbackList .feedback-card { overflow-wrap: anywhere; }
+#myFeedbackList .feedback-card > .receipt { display: block; }

@@ -1,6 +1,26 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.12.9",
+  "build": "2026-12-12-aeris-feedback43",
+  "date": "2026-12-12",
+  "title": "Aeris V6.3 — 产品反馈与公开路线图",
+  "features": [
+    "在「我的反馈」查看处理进度、管理员回复和关联版本，也能补充说明。",
+    "更新日志新增公开路线图和 Android 正式版本记录。"
+  ],
+  "improvements": [
+    "从消息中心返回对应反馈。投票时只更新当前建议。"
+  ],
+  "fixes": [
+    "修复边缘滑动中断后切换窗口宽度，侧边栏展开按钮可能移出屏幕的问题。",
+    "滚动到页脚时，顶部通知不再遮挡侧边栏展开按钮。"
+  ],
+  "security": [
+    "安全报告走非公开渠道，内部备注不会出现在用户回执中。删除反馈时同时清除离线重试记录中的反馈正文。"
+  ]
+},
+{
   "version": "2026.12.12.8",
   "build": "2026-12-12-aeris-launcher-plus",
   "date": "2026-12-12",
@@ -1467,3 +1487,21 @@
     security: Object.freeze([...entry.security]),
   })));
 })();
+
+// Prior Stable pointers verified against production, separate from Web builds.
+globalThis.WYJ_ANDROID_RELEASES = [
+  {
+    "versionName": "1.3.47",
+    "versionCode": 60,
+    "releaseDate": "2026-12-12",
+    "releaseNotes": "- 临时聊天支持端到端加密附件，可多选原图、视频和文件，发送前可添加说明。\n- 支持查看和保存已验证的原件。上传中断后，可在保留完整密文的设备上续传。",
+    "apkSha256": "209b0393b704323cea6f9208248603ac59217f01266367602650fd23fea2fdbd"
+  },
+  {
+    "versionName": "1.3.46",
+    "versionCode": 59,
+    "releaseDate": "2026-12-12",
+    "releaseNotes": "- 临时房间支持端到端加密、离线待发和重新联网后补收。\n- 房主启用截图与录屏保护时，Android 应用使用系统安全窗口。",
+    "apkSha256": "5d2ce2cba7c09735bb0508fd8ff6591b65adea0922900575e8cf10a10b2caa5d"
+  }
+];

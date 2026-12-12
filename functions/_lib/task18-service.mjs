@@ -64,7 +64,7 @@ function actorRole(actor) {
   return role === "super_admin" ? role : "admin";
 }
 
-function auditStatement(db, actor, input = {}) {
+export function auditStatement(db, actor, input = {}) {
   return db.prepare(`INSERT INTO task18_admin_action_audit (
     id, actor_user_id, actor_username, actor_role, target_type, target_id,
     target_label, action, success, before_json, after_json, error_code,

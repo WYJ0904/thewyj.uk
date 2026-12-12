@@ -77,8 +77,21 @@ function setupOverlayViewport() {
   // Keep every modal outside page stacking contexts and the inert main shell.
   document.querySelectorAll(".modal-layer").forEach((layer) => document.body.append(layer));
   const footer = document.getElementById("siteHelpFooter");
+  const appFrame = document.getElementById("v3AppFrame");
+  const sidebar = document.getElementById("v3Sidebar");
+  // Sticky elements stop at their containing block. Keep the header below
+  // the notices when the bottom of the workspace enters the viewport.
+  const fitSidebar = () => {
+    if (!sidebar || !appFrame || !window.matchMedia("(min-width: 981px)").matches) return;
+    const bottom = appFrame.getBoundingClientRect().bottom;
+    const inset = bottom > 0 ? Math.max(0, window.innerHeight - bottom) : 0;
+    if (inset) sidebar.style.setProperty("--sidebar-bottom-inset", inset + "px");
+    else sidebar.style.removeProperty("--sidebar-bottom-inset");
+  };
+  window.addEventListener("scroll", fitSidebar, { passive: true });
   const update = () => {
     // A stable scrollbar gutter can shrink 100vw. Keep the footer centered on the full window.
+    fitSidebar();
     footer?.style.setProperty("--footer-viewport", `${window.innerWidth}px`);
     const viewport = window.visualViewport;
     const height = viewport?.height || window.innerHeight;
@@ -104,6 +117,7 @@ function setupOverlayViewport() {
   const navigation = document.getElementById("accountBar");
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : null;
   if (navigation && resizeObserver) resizeObserver.observe(navigation);
+  if (appFrame && resizeObserver) new ResizeObserver(fitSidebar).observe(appFrame);
   const verEl = document.getElementById("versionNotice");
   const saveEl = document.getElementById("siteMessageSaveStatus");
   if (resizeObserver) {
@@ -417,6 +431,7 @@ function setupNavigation() {
     drawerOpen = next;
     sidebar.inert = !isDesktopLayout() && !next;
     window.clearTimeout(drawerHideTimer);
+    sidebar.style.removeProperty("visibility");
     sidebar.style.removeProperty("transform");
     sidebar.style.removeProperty("visibility");
     sidebar.style.removeProperty("transition");
@@ -549,9 +564,14 @@ function setupNavigation() {
     }
     return false;
   };
-  document.addEventListener("touchstart", (event) => {
+  const cancelDrawerGesture = () => {
+    if (swipeDragging) setDrawerOpen(drawerOpen);
     swipeTracking = false;
     swipeDragging = false;
+  };
+  document.addEventListener("touchcancel", cancelDrawerGesture, { passive: true });
+  document.addEventListener("touchstart", (event) => {
+    cancelDrawerGesture();
     lastDx = 0;
     if (isDesktopLayout() || event.touches.length !== 1) return;
     if (document.querySelector(".modal-layer:not(.hidden)")) return;
@@ -611,6 +631,7 @@ function setupNavigation() {
   }, { passive: true });
 
   window.addEventListener("resize", () => {
+    cancelDrawerGesture();
     applySidebarState();
     positionAccountPopover();
   }, { passive: true });

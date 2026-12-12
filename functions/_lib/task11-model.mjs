@@ -23,6 +23,12 @@ export const LEARNING_SYNC_MAX_PAYLOAD_BYTES = 384 * 1024;
 export const LEARNING_SYNC_MAX_TOTAL_RECORDS = Object.values(LEARNING_SYNC_TYPE_LIMITS)
   .reduce((total, value) => total + value, 0);
 
+export const EXTRA_TYPES = new Set(["bug", "ux", "performance", "compatibility", "security"]);
+export const STAGES = new Map([
+  ["confirmed","viewed"], ["planned","accepted"], ["active","accepted"], ["testing","accepted"],
+  ["fixed","completed"], ["merged","completed"], ["released","completed"], ["paused","viewed"],
+  ["duplicate","rejected"], ["closed","rejected"], ["reopened","pending"], ["information","viewed"],
+]);
 const FEEDBACK_TYPES = new Set([
   "feature_suggestion", "tool_error", "page_issue",
   "account_issue", "new_tool", "other",
@@ -82,9 +88,10 @@ export function validateFeedbackInput(payload) {
     reject("反馈包含不允许提交的字段", 400, "feedback_fields_forbidden");
   }
   const type = String(payload.type || "").trim();
-  if (!FEEDBACK_TYPES.has(type)) reject("反馈类型无效", 400, "feedback_type_invalid");
+  if (!FEEDBACK_TYPES.has(type) && !EXTRA_TYPES.has(type)) reject("反馈类型无效", 400, "feedback_type_invalid");
   const result = {
-    feedback_type: type,
+    feedback_type: EXTRA_TYPES.has(type) ? "other" : type,
+    ...(EXTRA_TYPES.has(type) ? { category: type } : {}),
     title: feedbackField(payload.title, "标题", 120, { required: true, singleLine: true }),
     content: feedbackField(payload.content, "反馈内容", 2000, { required: true }),
     route: feedbackField(payload.route, "当前页面", 180, { singleLine: true }),
@@ -113,7 +120,7 @@ export function validateFeedbackInput(payload) {
 }
 
 export function validateAdminFeedbackInput(payload) {
-  const allowed = new Set(["feedback_id", "action", "status", "admin_note", "merged_into_id"]);
+  const allowed = new Set(["feedback_id", "action", "status", "admin_note", "merged_into_id", "reply", "priority", "roadmap_id", "release_key"]);
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     reject("反馈操作格式无效", 400, "feedback_admin_invalid");
   }
@@ -126,13 +133,19 @@ export function validateAdminFeedbackInput(payload) {
     reject("反馈操作无效", 400, "feedback_action_invalid");
   }
   const status = String(payload.status || "").trim();
-  if (status && !FEEDBACK_STATUSES.has(status)) reject("反馈状态无效", 400, "feedback_status_invalid");
+  if (status && !FEEDBACK_STATUSES.has(status) && !STAGES.has(status)) reject("反馈状态无效", 400, "feedback_status_invalid");
   const adminNote = feedbackField(payload.admin_note, "管理员备注", 1000);
-  if (FEEDBACK_SENSITIVE_PATTERN.test(adminNote)) {
+  const reply = feedbackField(payload.reply, "用户可见回复", 1000);
+  if (payload.roadmap_id !== undefined && (typeof payload.roadmap_id !== "string" || payload.roadmap_id.length > 64)) {
+    reject("路线图编号无效",400,"roadmap_invalid");
+  }
+  if (payload.priority !== undefined && !["low","normal","high","urgent"].includes(payload.priority)) reject("优先级无效",400,"priority_invalid");
+  if (FEEDBACK_SENSITIVE_PATTERN.test(reply + " " + adminNote)) {
     reject("管理员备注不能包含密钥、令牌或本机路径", 400, "feedback_sensitive_data");
   }
   return {
     feedback_id: feedbackId,
+    reply, priority: payload.priority, roadmap_id: payload.roadmap_id, release_key: payload.release_key,
     action,
     status,
     admin_note: adminNote,
@@ -143,17 +156,20 @@ export function validateAdminFeedbackInput(payload) {
 export function feedbackPayload(row, { includeContent = true, includeAdmin = false, ownVote = null } = {}) {
   const payload = {
     id: String(row?.id || ""),
-    type: String(row?.feedback_type || ""),
+    type: String(row?.category || row?.feedback_type || ""),
     title: String(row?.title || ""),
-    status: String(row?.status || "pending"),
+    status: String(row?.stage || row?.status || "pending"),
     merged_into_id: String(row?.merged_into_id || ""),
     vote_count: Number(row?.vote_count || 0),
     voted: Boolean(ownVote === null ? row?.own_vote : ownVote),
     created_at: String(row?.created_at || ""),
     updated_at: String(row?.updated_at || ""),
   };
+  if (row.release_key) payload.release_key = row.release_key;
+  if (row.plan_title !== undefined) payload.roadmap = row.plan_title || "";
   if (includeContent) {
     Object.assign(payload, {
+      timeline: JSON.parse(row.timeline || "[]"),
       content: String(row?.content || ""),
       route: String(row?.route || ""),
       tool_id: String(row?.tool_id || ""),
@@ -166,6 +182,8 @@ export function feedbackPayload(row, { includeContent = true, includeAdmin = fal
     Object.assign(payload, {
       user_id: String(row?.user_id || ""),
       username: String(row?.username || ""),
+      priority: row.priority || "normal",
+      roadmap_id: row.roadmap_id || "",
       admin_note: String(row?.admin_note || ""),
     });
   }

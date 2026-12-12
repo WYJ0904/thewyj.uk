@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
@@ -108,10 +108,7 @@ let completed = 0;
 
 try {
   const db = await mf.getD1Database("WYJ_DB");
-  for (const filename of [
-    "0001_foundation.sql", "0002_low_risk_cloud_services.sql", "0003_accounts_sessions.sql",
-    "0004_session_limit_trigger.sql", "0005_session_limit_ordering.sql",
-  ]) {
+  for (const filename of (await readdir(path.join(ROOT, "cloudflare", "migrations"))).filter(name => /^\d{4}_.+\.sql$/.test(name)).sort()) {
     const sql = await readFile(path.join(ROOT, "cloudflare", "migrations", filename), "utf8");
     // D1Database.exec treats physical lines as separate queries; migration files are formatted SQL.
     await db.exec(sql.replace(/\r?\n/g, " "));
@@ -224,6 +221,56 @@ try {
     body: { feedback_id: feedbackId, voted: false },
   });
   assert.equal(unvoted.payload.suggestion.vote_count, 0);
+  completed += 1;
+
+  const post = (route, body, token = "task11-admin") => task11Request(db, route, { token, method:"POST", body });
+  const planPath = "/api/admin/roadmap";
+  const publicPlans = async () => {
+    const { response, payload } = await task11Request(db, "/api/roadmap");
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    assert.ok(!JSON.stringify(payload).includes("secret-note"));
+    return payload.items;
+  };
+  const draft = { action:"draft", title:"reviewed", description:"Example", internal:"secret-note", module:"QA", state:"planned" };
+  assert.equal((await post(planPath, draft, "task11-user-two")).response.status, 403);
+  const saved = await post(planPath, draft);
+  assert.equal(saved.response.status, 200, JSON.stringify(saved.payload));
+  const id = saved.payload.id;
+  assert.ok(!(await publicPlans()).some(item => item.id === id));
+  const publish = { ...draft, id, revision:1, action:"publish" };
+  assert.equal((await post(planPath, publish)).response.status, 400);
+  assert.equal((await post(planPath, { ...publish, confirm:true })).response.status, 200);
+  assert.ok((await publicPlans()).some(item => item.id === id));
+  const updatePath = "/api/admin/feedback/update";
+  const change = { feedback_id:feedbackId, action:"update", status:"released", reply:"<b>reply</b>", priority:"high", roadmap_id:id, release_key:"Web 2026.12.12.7", admin_note:"secret-note" };
+  assert.equal((await post(updatePath, change, "task11-user-one")).response.status, 403);
+  assert.equal((await post(updatePath, {...change,release_key:"Android 9.9.99-preview"})).response.status, 400);
+  for (let n=0; n<2; n++) assert.equal((await post(updatePath,change)).response.status,200);
+  const mine = async (token="task11-user-one") => (await task11Request(db,"/api/feedback/mine?id="+feedbackId,{token})).payload.feedback;
+  assert.deepEqual(await mine("task11-user-two"),[]);
+  const supplement = {feedback_id:feedbackId,content:"Additional information"};
+  assert.equal((await post("/api/feedback/supplement",supplement,"task11-user-two")).response.status,404);
+  assert.equal((await post("/api/feedback/supplement",{...supplement,status:"closed"},"task11-user-one")).response.status,400);
+  const [receipt] = await mine();
+  assert.equal(receipt.timeline[0].reply,change.reply);
+  assert.equal(receipt.roadmap,draft.title);
+  assert.ok(!JSON.stringify(receipt).includes("secret-note"));
+  assert.equal((await post("/api/feedback/supplement",supplement,"task11-user-one")).response.status,200);
+  assert.equal((await mine())[0].timeline[0].stage,"supplement");
+  const messages = await db.prepare("SELECT user_id FROM task27_notifications WHERE action_route=?").bind("/feedback/"+feedbackId).all();
+  assert.deepEqual(messages.results.map(row=>row.user_id),["task11-user-1","task11-user-1"]);
+  assert.equal((await post(planPath,{id,revision:2,action:"withdraw"})).response.status,200);
+  assert.equal((await mine())[0].roadmap,"");
+  assert.ok(!(await publicPlans()).some(item => item.id === id));
+  const adminPlans = (await task11Request(db,planPath,{token:"task11-admin"})).payload;
+  assert.equal(adminPlans.history.length,3);
+  assert.ok(adminPlans.releases.includes("Android 1.3.47"));
+  for(const status of ["duplicate","closed","reopened"]) {
+    assert.equal((await post(updatePath,{...change,status,reply:""})).response.status,200);
+    assert.equal((await mine())[0].status,status);
+  }
+  await db.prepare("DELETE FROM task11_feedback_items WHERE id=?").bind(feedbackId).run();
+  assert.equal(await db.prepare("SELECT count(*) FROM task43_events WHERE feedback_id=?").bind(feedbackId).first("count(*)"),0);
   completed += 1;
 
   const firstTime = new Date(Date.now() - 60_000).toISOString();

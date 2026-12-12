@@ -1810,6 +1810,10 @@ async function eraseSupportCategory(db, userId, tables) {
       deleted += Number(res?.meta?.changes || 0);
     }
   }
+  if (tables.has('task33_idempotency_records')) {
+    // Retain the replay guard so a delayed outbox retry cannot recreate erased text.
+    await runSql(db, "UPDATE task33_idempotency_records SET response_json = '{}' WHERE scope = 'feedback_submit' AND owner_key = ?1", [userId]);
+  }
   const [inboundThreads, inboundMessages, emailDeliveries, paymentOrders] = await Promise.all([
     countWhere(db, tables, 'email_center_inbound_threads', 'matched_user_id = ?1', [userId]),
     countWhere(db, tables, 'email_center_inbound_messages', 'matched_user_id = ?1', [userId]),
@@ -2232,7 +2236,7 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
     await runSql(db, 'DELETE FROM task36_tombstones WHERE user_id = ?1', [userId]);
   }
   if (tables.has('task33_idempotency_records')) {
-    await runSql(db, "DELETE FROM task33_idempotency_records WHERE scope = 'task36_clipboard_create' AND owner_key = ?1", [userId]);
+    await runSql(db, "DELETE FROM task33_idempotency_records WHERE scope IN ('task36_clipboard_create','feedback_submit') AND owner_key = ?1", [userId]);
   }
   if (tables.has('task25_release_preferences')) {
     await runSql(db, 'DELETE FROM task25_release_preferences WHERE user_id = ?1', [userId]);

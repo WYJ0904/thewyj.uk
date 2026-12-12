@@ -1,0 +1,58 @@
+[
+  {
+    "name": "loginSubmitBtn",
+    "ms": 8.6
+  },
+  {
+    "name": "notificationBellBtn",
+    "ms": 51.9
+  },
+  {
+    "name": "nc-item-hit",
+    "ms": 9.9
+  },
+  {
+    "name": "primary",
+    "ms": 37.2
+  },
+  {
+    "name": "",
+    "ms": 4.6
+  },
+  {
+    "name": "",
+    "ms": 9.9
+  },
+  {
+    "name": "feedbackVotingTab",
+    "ms": 4
+  },
+  {
+    "name": "button-secondary",
+    "ms": 5.2
+  },
+  {
+    "name": "button-secondary active",
+    "ms": 5.9
+  },
+  {
+    "name": "feedbackSubmitTab",
+    "ms": 12.3
+  },
+  {
+    "name": "modal-close",
+    "ms": 12.6
+  },
+  {
+    "name": "siteMessageCloseBtn",
+    "ms": 28.5
+  },
+  {
+    "name": "siteNavToggle",
+    "ms": 10.7
+  },
+  {
+    "name": "sidebarCollapseBtn",
+    "ms": 14.4
+  }
+]

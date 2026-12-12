@@ -196,7 +196,7 @@ try {
     "0002_low_risk_cloud_services.sql",
     "0003_accounts_sessions.sql",
     "0004_session_limit_trigger.sql",
-    "0005_session_limit_ordering.sql",
+    "0005_session_limit_ordering.sql", "0059_task43_feedback.sql",
     '0014_admin_roles_messages.sql',
     '0015_android_device_sessions.sql',
     '0035_task27_security_center.sql',

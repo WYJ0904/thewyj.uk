@@ -2249,6 +2249,11 @@ class VocabHandler(BaseHTTPRequestHandler):
             )
             return
 
+        if path == "/api/roadmap":
+            # The offline server has no D1 publication source or admin publication route.
+            json_response(self, HTTPStatus.OK, {"ok": True, "legacy_only": True, "items": []})
+            return
+
         if path == "/api/membership/plans":
             json_response(
                 self,
