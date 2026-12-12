@@ -209,8 +209,11 @@ const FEEDBACK_TYPE_LABELS = Object.freeze({
   account_issue: "账户问题",
   new_tool: "新工具建议",
   other: "其他反馈",
+  bug:"Bug 报告", ux:"UI / UX 问题", performance:"性能问题", compatibility:"兼容性问题", security:"安全报告（非公开）",
 });
 const FEEDBACK_STATUS_LABELS = Object.freeze({
+  confirmed:"已确认", planned:"计划中", active:"开发中", testing:"待验证", fixed:"代码已修复", merged:"已合并",
+  released:"已发布", paused:"暂缓", duplicate:"重复反馈", closed:"已关闭", reopened:"重新打开", information:"待补充信息",
   pending: "待处理",
   viewed: "已查看",
   accepted: "已采纳",
@@ -1202,6 +1205,10 @@ function clearClipboardCacheKeys(targetAccountId = "") {
 }
 
 function clearSession() {
+  feedbackLoadSequence++;
+  adminFeedback = [];
+  if ($("planManager")) $("planManager").open = false;
+  for (const id of ["myFeedbackList","adminFeedbackList","planEditor"]) $(id)?.replaceChildren();
   document.getElementById('pkDialog')?.close();
   window.dispatchEvent(new Event("aeris-room-logout"));
   forgetInvitation();
@@ -2639,6 +2646,138 @@ function renderDashboard() {
   scheduleOfflineRecoveryRender();
 }
 
+const PLAN_STATES = { planned:"计划中", active:"开发中", testing:"待验证", live:"已上线", paused:"暂缓" };
+const PLAN_FIELDS = ["title","description","module","state","eta","release_key"];
+function productOptions(labels, selected) {
+  return Object.entries(labels).map(([value,label]) => `<option value="${escapeHtml(value)}" ${selected === value ? "selected" : ""}>${escapeHtml(label)}</option>`).join("");
+}
+function planMarkup(item) {
+  return `<article class="plan-row"><small>${escapeHtml(item.module)} · ${escapeHtml(PLAN_STATES[item.state])}</small>
+    <h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.description)}</p>
+    <small>${escapeHtml([item.eta && "预计 "+item.eta, item.release_key, item.updated_at && "更新于 "+formatLocalDateTime(item.updated_at)].filter(Boolean).join(" · "))}</small></article>`;
+}
+
+async function showProductUpdates() {
+  const root = $("productUpdates");
+  const view = new URLSearchParams(location.search).get("view");
+  const plans = view === "roadmap", android = view === "android";
+  root.classList.toggle("hidden", !plans && !android);
+  $("changelogList").classList.toggle("hidden", plans || android);
+  $("changelogTitle").textContent = plans ? "公开路线图" : android ? "Android 更新" : "近期改进";
+  $("changelogTitle").nextElementSibling.classList.toggle("hidden", plans || android);
+  root.textContent = "正在加载…";
+  try {
+    if (android) {
+      const { app } = await apiGet("/api/app/config");
+      root.innerHTML = `<article class="plan-row"><small>Android · Stable · ${escapeHtml(app.release_date)}</small>
+        <h2>${escapeHtml(app.latest_version_name)} (${escapeHtml(app.latest_version_code)})</h2>
+        <p>${escapeHtml(app.release_notes)}</p><a href="/download">查看下载</a></article>`;
+      return;
+    }
+    const { items } = await apiGet("/api/roadmap");
+    if (!plans) {
+      for (const entry of changelogEntries()) {
+        const linked = items.filter(item => item.release_key === "Web " + entry.version);
+        const article = document.getElementById(changelogArticleId(entry.build));
+        if (!linked.length || !article) continue;
+        const a = document.createElement("a");
+        a.href = "/changelog?view=roadmap";
+        a.textContent = "路线图 · " + linked.map(item => item.title).join("、");
+        article.querySelector(".changelog-entry-content").append(a);
+      }
+      return;
+    }
+    const modules = [...new Set(items.map(item => item.module))];
+    root.innerHTML = `<div class="product-controls">
+      <select aria-label="路线图状态">${productOptions({"":"全部状态",...PLAN_STATES})}</select>
+      <select aria-label="产品模块">${productOptions({"":"全部模块",...Object.fromEntries(modules.map(m=>[m,m]))})}</select>
+      <select aria-label="排序"><option>最近更新</option><option>按状态</option></select>
+      </div><div class="plan-list"></div><p class="meta-line">预计阶段可能调整。当前服务可用性请查看服务状态。</p>`;
+    const [stage,module,order] = root.querySelectorAll("select");
+    const render = () => {
+      const list = items.filter(item => (!stage.value || item.state === stage.value) && (!module.value || item.module === module.value));
+      const states = Object.keys(PLAN_STATES);
+      if (order.selectedIndex) list.sort((a,b)=>states.indexOf(a.state)-states.indexOf(b.state));
+      root.querySelector(".plan-list").innerHTML = list.map(planMarkup).join("") || "暂无匹配条目。";
+    };
+    root.onchange = render;
+    render();
+  } catch (error) { root.textContent = error.message; }
+}
+
+function feedbackTimeline(item) {
+  return `<details class="receipt"><summary>处理记录 · ${escapeHtml(formatLocalDateTime(item.updated_at))}</summary>
+    ${item.roadmap ? `<a href="/changelog?view=roadmap">${escapeHtml(item.roadmap)}</a>` : ""}
+    ${(item.timeline || []).map(entry => `<div class="plan-row"><small>${escapeHtml(formatLocalDateTime(entry.at))} · ${escapeHtml(feedbackStatusLabel(entry.stage))} ${escapeHtml(entry.version)}</small>
+      ${entry.reply ? `<p>管理员回复 · ${escapeHtml(entry.reply)}</p>` : ""}</div>`).join("")}
+    <small>提交 · ${escapeHtml(formatLocalDateTime(item.created_at))}</small></details>`;
+}
+
+async function loadPlanEditor(selected = "", message = "") {
+  const root = $("planEditor");
+  const owner = state.account?.id;
+  root.textContent = "正在加载…";
+  try {
+    const { items, releases, history } = await apiGet("/api/admin/roadmap");
+    if (!isAdmin(state.account) || state.account.id !== owner) return;
+    const item = items.find(row => row.id === selected) || {};
+    root.innerHTML = `<label>条目<select id="planPick">${productOptions({"":"新建草稿",...Object.fromEntries(items.map(row=>[row.id,(row.published ? "公开 · " : "草稿 · ")+row.title]))},selected)}</select></label>
+      <form class="stack-form" id="editPlan">
+        <label>功能名称<input name="title" required maxlength="100"></label>
+        <label>公开说明<textarea name="description" required maxlength="600"></textarea></label>
+        <div class="product-controls"><label>模块<input name="module" required maxlength="40"></label>
+        <label>状态<select name="state">${productOptions(PLAN_STATES)}</select></label>
+        <label>已确认的预计阶段<input name="eta" maxlength="40"></label>
+        <label>上线版本<select name="release_key">${productOptions({"":"无",...Object.fromEntries(releases.map(r=>[r,r]))})}</select></label></div>
+        <label>内部说明（不公开）<textarea name="internal" maxlength="2000"></textarea></label>
+        <div class="product-controls"><button type="button" id="previewPlan">预览</button>
+        ${item.published ? '<button value="withdraw" formnovalidate>撤销公开</button>' : '<button value="draft">保存草稿</button>'}
+        ${item.id ? '<button type="submit" value="publish">确认公开</button>' : ""}</div>
+      </form><div id="planPreview"></div><p role="status" id="planStatusText"></p>
+      <details><summary>最近操作</summary>${history.filter(h=>h.target_id===selected).map(h=>`<p>${escapeHtml(formatLocalDateTime(h.created_at))} · ${escapeHtml(({roadmap_publish:"公开",roadmap_draft:"保存草稿",roadmap_withdraw:"撤销公开"})[h.action])}</p>`).join("")}</details>`;
+    $("planStatusText").textContent = message;
+    $("planPick").onchange = event => loadPlanEditor(event.target.value);
+    const form = $("editPlan");
+    for (const key of [...PLAN_FIELDS,"internal"]) if (item[key]) form.elements.namedItem(key).value = item[key];
+    const preview = () => {
+      const data = Object.fromEntries(new FormData(form));
+      $("planPreview").innerHTML = planMarkup(data);
+      return data;
+    };
+    $("previewPlan").onclick = preview;
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const action = event.submitter?.value;
+      if (!action) return;
+      const data = preview();
+      if (action === "publish" && !window.confirm("以下内容将对所有人公开，请核对是否含敏感信息。\n"+PLAN_FIELDS.map(k=>data[k]).join("\n"))) return;
+      if (action === "withdraw" && !window.confirm("撤销公开？无法删除外部缓存、搜索引擎或已保存的副本。")) return;
+      event.submitter.disabled = true;
+      $("planStatusText").textContent = "正在保存…";
+      try {
+        const result = await api("/api/admin/roadmap",{ ...data, id:item.id, revision:item.revision, action, confirm:action==="publish" });
+        await loadPlanEditor(result.id,"已保存");
+      } catch(error) { $("planStatusText").textContent = error.message; }
+      finally { event.submitter.disabled = false; }
+    };
+  } catch(error) { root.textContent = error.message; }
+}
+
+let mineOffset = 0, adminOffset = 0;
+function bindProductUpdates() {
+  for (const id of ["feedbackType","adminFeedbackType","mineType"]) {
+    $(id).innerHTML = productOptions(id === "feedbackType" ? FEEDBACK_TYPE_LABELS : {"":"全部类型",...FEEDBACK_TYPE_LABELS});
+  }
+  for (const id of ["mineStage","adminFeedbackStatus"]) $(id).innerHTML = productOptions({"":"全部状态",...FEEDBACK_STATUS_LABELS});
+  for (const id of ["mineType","mineStage","mineSince","mineQuery"]) $(id).onchange = () => { mineOffset=0; loadMyFeedback(); };
+  for (const id of ["adminFeedbackSearch","adminFeedbackType","adminFeedbackStatus"]) $(id).oninput = () => { adminOffset=0; };
+  $("minePrev").onclick = () => { mineOffset=Math.max(0,mineOffset-25); loadMyFeedback(); };
+  $("mineNext").onclick = () => { mineOffset+=25; loadMyFeedback(); };
+  $("adminPrev").onclick = () => { adminOffset=Math.max(0,adminOffset-30); loadAdminFeedback(); };
+  $("adminNext").onclick = () => { adminOffset+=30; loadAdminFeedback(); };
+  $("planManager").ontoggle = () => { if ($("planManager").open) loadPlanEditor(); };
+}
+
 function feedbackTypeLabel(value) {
   return FEEDBACK_TYPE_LABELS[value] || value || "其他反馈";
 }
@@ -2663,6 +2802,8 @@ function renderMyFeedback(items) {
     <header><div><span class="feedback-type">${escapeHtml(feedbackTypeLabel(item.type))}</span><h3>${escapeHtml(item.title)}</h3></div><span class="status-badge feedback-status" data-status="${escapeHtml(item.status)}">${escapeHtml(feedbackStatusLabel(item.status))}</span></header>
     <p class="feedback-card-content">${escapeHtml(item.content)}</p>
     ${feedbackMetadata(item) ? `<p class="feedback-card-meta">${escapeHtml(feedbackMetadata(item))}</p>` : ""}
+    ${item.release_key ? `<p>${escapeHtml(item.release_key)}</p>` : ""}
+    ${feedbackTimeline(item)}
     <footer><time>${escapeHtml(formatLocalDateTime(item.created_at, "未知"))}</time>${item.merged_into_id ? `<span>已合并至 ${escapeHtml(item.merged_into_id)}</span>` : ""}${["feature_suggestion", "new_tool"].includes(item.type) ? `<span>${escapeHtml(item.vote_count)} 票</span>` : ""}</footer>
   </article>`).join("") || '<p class="dashboard-empty">你还没有提交反馈。</p>';
 }
@@ -2671,7 +2812,9 @@ function renderFeatureVoting(items) {
   const list = $("featureVotingList");
   if (!list) return;
   list.innerHTML = (items || []).map((item) => `<article class="feedback-card feedback-vote-card" data-feedback-id="${escapeHtml(item.id)}">
-    <div><span class="feedback-type">${escapeHtml(feedbackTypeLabel(item.type))}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(feedbackStatusLabel(item.status))} · ${escapeHtml(item.vote_count)} 票</p></div>
+    <div><span class="feedback-type">${escapeHtml(feedbackTypeLabel(item.type))}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(feedbackStatusLabel(item.status))} · ${escapeHtml(item.vote_count)} 票</p>
+      ${item.roadmap ? `<a href="/changelog?view=roadmap">${escapeHtml(item.roadmap)}</a>` : ""}
+      ${item.release_key ? `<a href="/changelog${item.release_key.startsWith("Android") ? "?view=android" : ""}">${escapeHtml(item.release_key)}</a>` : ""}</div>
     <button class="${item.voted ? "button-secondary active" : "button-secondary"}" type="button" data-feedback-vote aria-pressed="${String(Boolean(item.voted))}">${item.voted ? "取消投票" : "投一票"}</button>
   </article>`).join("") || '<p class="dashboard-empty">暂时没有开放投票的建议。建议需经管理员采纳后才会显示，提交者和反馈正文不会公开。</p>';
   list.querySelectorAll("[data-feedback-vote]").forEach((button) => button.addEventListener("click", () => voteForFeature(button.closest("[data-feedback-id]").dataset.feedbackId, button.getAttribute("aria-pressed") !== "true")));
@@ -2686,14 +2829,29 @@ function showFeedbackView(viewId) {
   document.querySelectorAll(".feedback-view").forEach((view) => view.classList.toggle("active", view.id === viewId));
 }
 
-async function loadMyFeedback() {
+async function loadMyFeedback(id = "") {
   const sequence = ++feedbackLoadSequence;
   $("myFeedbackList").setAttribute("aria-busy", "true");
   $("myFeedbackList").innerHTML = '<p class="dashboard-empty">正在加载你的反馈…</p>';
   try {
-    const data = await apiGet("/api/feedback/mine");
+    const params = new URLSearchParams();
+    if (typeof id === "string" && id) params.set("id",id);
+    else {
+      for(const [key,control] of Object.entries({q:"mineQuery",type:"mineType",status:"mineStage",since:"mineSince"})) {
+        if ($(control).value) params.set(key,$(control).value);
+      }
+      if (mineOffset) params.set("offset",mineOffset);
+    }
+    const data = params.size ? await apiGet("/api/feedback/mine?"+params) : await apiGet("/api/feedback/mine");
     if (sequence !== feedbackLoadSequence) return;
     renderMyFeedback(data.feedback || []);
+    $("minePrev").disabled = !mineOffset;
+    $("mineNext").disabled = data.feedback.length < 25;
+    if (params.has("id")) {
+      const receipt = $("myFeedbackList").querySelector("details");
+      if (receipt) receipt.open = true;
+      else $("myFeedbackList").textContent = "此反馈已不可用。";
+    }
   } catch (error) {
     if (sequence !== feedbackLoadSequence) return;
     $("myFeedbackList").innerHTML = `<p class="dashboard-empty">${escapeHtml(error.message)}</p>`;
@@ -2779,7 +2937,7 @@ function clearFeedbackDraft() {
   $("feedbackDraftBar")?.classList.add("hidden");
 }
 
-async function openFeedbackModal() {
+async function openFeedbackModal(id = "") {
   closeAccountMenu();
   if (!state.session || !state.account) {
     showAuth("登录后才能提交和查看自己的反馈", { mode: "login", path: "/login" });
@@ -2787,9 +2945,12 @@ async function openFeedbackModal() {
   }
   $("feedbackMessage").textContent = "";
   restoreFeedbackDraft();
-  showFeedbackView("feedbackSubmitView");
+  mineOffset=0;
+  for(const control of ["mineQuery","mineType","mineStage","mineSince"]) $(control).value="";
+  const detail = typeof id === "string" && id;
+  showFeedbackView(detail ? "feedbackMineView" : "feedbackSubmitView");
   openModal("feedbackModal");
-  await Promise.allSettled([loadMyFeedback(), loadFeatureVoting()]);
+  await Promise.allSettled([loadMyFeedback(detail), loadFeatureVoting()]);
 }
 
 async function submitFeedback(event) {
@@ -2806,7 +2967,7 @@ async function submitFeedback(event) {
     content: $("feedbackContent").value.trim(),
     route: $("feedbackIncludeRoute").checked ? location.pathname : "",
     tool_id: $("feedbackToolId").value.trim().toLowerCase(),
-    app_version: $("feedbackIncludeVersion").checked ? APP_VERSION : "",
+    app_version: $("feedbackIncludeVersion").checked ? (latestChangelog()?.version || APP_VERSION) : "",
     browser_info: $("feedbackIncludeBrowser").checked ? navigator.userAgent.slice(0, 240) : "",
     error_code: $("feedbackErrorCode").value.trim(),
   };
@@ -2872,8 +3033,11 @@ async function voteForFeature(feedbackId, voted) {
     return;
   }
   try {
-    await api("/api/feedback/vote", payload, { headers: { "X-Idempotency-Key": randomId() } });
-    await Promise.allSettled([loadFeatureVoting(), loadMyFeedback()]);
+    const { suggestion } = await api("/api/feedback/vote", payload, { headers: { "X-Idempotency-Key": randomId() } });
+    button.setAttribute("aria-pressed", String(suggestion.voted));
+    button.classList.toggle("active", suggestion.voted);
+    button.textContent = suggestion.voted ? "取消投票" : "投一票";
+    card.querySelector("p").textContent = feedbackStatusLabel(suggestion.status) + " · " + suggestion.vote_count + " 票";
     $("feedbackMessage").textContent = voted ? "投票已记录。" : "已取消投票。";
   } catch (error) {
     if (ownerId && isTransientNetworkError(error)) {
@@ -5720,6 +5884,7 @@ function grantSelectedAdminRole() {
 
 function adminFeedbackQueryPath() {
   const params = new URLSearchParams();
+  if (adminOffset) params.set("offset",adminOffset);
   const query = $("adminFeedbackSearch")?.value.trim() || "";
   const type = $("adminFeedbackType")?.value || "";
   const status = $("adminFeedbackStatus")?.value || "";
@@ -5734,9 +5899,13 @@ function adminFeedbackStatusOptions(selected) {
   return Object.entries(FEEDBACK_STATUS_LABELS).map(([value, label]) => `<option value="${value}" ${value === selected ? "selected" : ""}>${escapeHtml(label)}</option>`).join("");
 }
 
-function openAdminFeedbackDetail(feedbackId) {
+async function openAdminFeedbackDetail(feedbackId) {
   const item = adminFeedback.find((entry) => entry.id === feedbackId);
   if (!item) return;
+  let plans;
+  try { plans = await apiGet("/api/admin/roadmap"); }
+  catch(error) { $("adminError").textContent = error.message; return; }
+  if (!isAdmin()) return;
   const canMerge = ["feature_suggestion", "new_tool"].includes(item.type);
   const bodyHtml = `
     <section class="admin-editor-section">
@@ -5759,8 +5928,13 @@ function openAdminFeedbackDetail(feedbackId) {
       <h3>处理与状态</h3>
       <div class="admin-feedback-drawer-form" data-drawer-feedback-id="${escapeHtml(item.id)}">
         <label class="field-label"><span>处理状态</span><select data-feedback-admin-status>${adminFeedbackStatusOptions(item.status)}</select></label>
+        ${feedbackTimeline(item)}
+        <label class="field-label">回复提交者（用户可见）<textarea data-reply maxlength="1000"></textarea></label>
+        <label class="field-label">优先级<select data-priority>${productOptions({low:"低",normal:"普通",high:"高",urgent:"紧急"},item.priority)}</select></label>
+        <label class="field-label">关联路线图<select data-plan>${productOptions({"":"无",...Object.fromEntries(plans.items.map(p=>[p.id,(p.published?"":"草稿 · ")+p.title]))},item.roadmap_id)}</select></label>
+        <label class="field-label">正式版本<select data-release>${productOptions({"":"无",...Object.fromEntries(plans.releases.map(r=>[r,r]))},item.release_key)}</select></label>
         <label class="field-label"><span>管理员备注</span><textarea data-feedback-admin-note maxlength="1000" placeholder="内部处理备注">${escapeHtml(item.admin_note || "")}</textarea></label>
-        <div class="action-row"><button class="primary" type="button" data-drawer-feedback-save>保存状态与备注</button></div>
+        <div class="action-row"><button class="primary" type="button" data-drawer-feedback-save>保存处理并发送回复</button></div>
       </div>
     </section>
     <section class="admin-editor-section admin-danger-section">
@@ -5785,8 +5959,11 @@ function openAdminFeedbackDetail(feedbackId) {
         querySelector: (sel) => drawer.querySelector(sel),
       });
       drawer.querySelector("[data-drawer-feedback-save]")?.addEventListener("click", () => {
+        const save = drawer.querySelector("[data-drawer-feedback-save]");
+        save.disabled = true;
         applyAdminFeedbackAction(readPayload("update"), "update")
-          .then(() => { setInlineFeedback("adminDetailStatus", "success", "反馈状态与备注已保存"); })
+          .finally(() => { save.disabled = false; })
+          .then(() => { drawer.querySelector("[data-reply]").value = ""; setInlineFeedback("adminDetailStatus", "success", "反馈状态与备注已保存"); })
           .catch((error) => setInlineFeedback("adminDetailStatus", "error", error.message));
       });
       drawer.querySelector("[data-drawer-feedback-merge]")?.addEventListener("click", () => {
@@ -5812,8 +5989,10 @@ function openAdminFeedbackDetail(feedbackId) {
 
 function renderAdminFeedback(items = null) {
   if (Array.isArray(items)) adminFeedback = items;
+  $("adminPrev").disabled = !adminOffset;
+  $("adminNext").disabled = adminFeedback.length < 30;
   const countEl = $("adminFeedbackCount");
-  if (countEl) countEl.textContent = `当前筛选共 ${adminFeedback.length} 条反馈`;
+  if (countEl) countEl.textContent = `本页 ${adminFeedback.length} 条反馈`;
   const list = $("adminFeedbackList");
   if (!list) return;
   list.innerHTML = adminFeedback.map((item) => `<article class="admin-feedback-card" data-admin-feedback-id="${escapeHtml(item.id)}">
@@ -5873,11 +6052,21 @@ async function applyAdminFeedbackAction(card, action) {
   const feedbackId = card.dataset.adminFeedbackId;
   const payload = {
     feedback_id: feedbackId,
+    reply:card.querySelector("[data-reply]")?.value.trim(),
+    priority:card.querySelector("[data-priority]")?.value,
+    roadmap_id:card.querySelector("[data-plan]")?.value,
+    release_key:card.querySelector("[data-release]")?.value,
     action,
     status: card.querySelector("[data-feedback-admin-status]").value,
     admin_note: card.querySelector("[data-feedback-admin-note]").value.trim(),
     merged_into_id: card.querySelector("[data-feedback-merge-target]")?.value.trim() || "",
   };
+  const current = adminFeedback.find(item => item.id === feedbackId);
+  if (action === "update" && ["feature_suggestion","new_tool"].includes(current?.type)
+      && ["accepted","completed"].includes(payload.status) && payload.status !== current.status
+      && !window.confirm("此操作将对所有登录用户展示建议标题并开放投票。已核对标题无敏感内容？")) {
+    throw new Error("已取消公开建议标题");
+  }
   await api("/api/admin/feedback/update", payload);
   const [feedbackResult, auditResult] = await Promise.allSettled([
     apiGet(adminFeedbackQueryPath()),
@@ -7028,7 +7217,11 @@ function showChangelog(pushHistory = true) {
   animateRouteViewEntrance($("changelogPage"));
   document.body.classList.remove("project-picker-active");
   renderChangelog();
-  if (pushHistory) pushRoute("/changelog");
+  if (pushHistory) {
+    pushRoute("/changelog");
+    if (location.search) history.replaceState(history.state, "", "/changelog");
+  }
+  void showProductUpdates();
   if (!changelogSelection.current(changelogEntries()) && location.hash) {
     history.replaceState(history.state, "", location.pathname + location.search);
   }
@@ -8442,6 +8635,7 @@ function handleNotificationActionRoute(route) {
   if (value === "/recharge") { void showMembership(true); return; }
   if (value === "/finance") { void showFinance(true); return; }
   if (value === "/status") { void showStatus(true); return; }
+  if (/^\/feedback\/[a-zA-Z0-9_-]{1,64}$/.test(value)) { void openFeedbackModal(value.slice(10)); return; }
   if (value === "/changelog") { void showChangelog(true); return; }
   if (value === "/tools") { void showTools("/tools", true); return; }
   if (value === "/language") { navigateFromSiteNav("language"); return; }
@@ -11530,6 +11724,7 @@ async function boot() {
       { id: "clipboard", category: "module", label: "云剪贴板", badge: "模块", hint: "/clipboard", keywords: "clipboard sync copy paste 云剪贴板 复制 粘贴 跨设备", run: () => navigateFromSiteNav("clipboard") },
       { id: "transfer", category: "module", label: "文件传输与分享", badge: "模块", hint: "G S", keywords: "transfer share file airdrop 文件 传输 分享", run: () => navigateFromSiteNav("transfer") },
       { id: "download", category: "module", label: "下载 Android 客户端", badge: "资源", hint: "/download", keywords: "download android apk 下载 安卓", run: () => navigateFromSiteNav("download") },
+      { id:"roadmap", category:"module", label:"公开路线图", badge:"资源", hint:"产品计划", keywords:"roadmap 计划 发布", run:()=>location.assign("/changelog?view=roadmap") },
       { id: "changelog", category: "module", label: "查看更新日志", badge: "资源", hint: "/changelog", keywords: "changelog updates release 版本 更新日志", run: () => navigateFromSiteNav("changelog") },
       { id: "status", category: "module", label: "系统运行状态", badge: "资源", hint: "/status", keywords: "status health observability 状态 监控 健康", run: () => navigateFromSiteNav("status") },
     ];
@@ -11539,6 +11734,7 @@ async function boot() {
           { id: "security", category: "action", label: "账户安全中心", badge: "操作", hint: "Security", keywords: "security 2fa passkey email 安全 双重验证", run: () => $("securityCenterMenuBtn")?.click() },
           { id: "account", category: "action", label: "账户设置与学习同步", badge: "操作", hint: "G A", keywords: "account profile settings sync 账户 设置 同步", run: () => $("accountBtn")?.click() },
           { id: "membership", category: "action", label: "会员方案与充值", badge: "操作", hint: "G M", keywords: "membership recharge plan vip 会员 充值 套餐", run: () => $("membershipBtn")?.click() },
+          { id:"my-feedback", category:"action", label:"我的反馈", badge:"操作", hint:"查看处理记录", keywords:"回复 反馈", run:()=>{ void openFeedbackModal(); showFeedbackView("feedbackMineView"); } },
           { id: "feedback", category: "action", label: "反馈与功能投票", badge: "操作", hint: "Feedback", keywords: "feedback vote bug 反馈 投票", run: () => $("feedbackBtn")?.click() },
         ]
       : [
@@ -11969,6 +12165,7 @@ async function boot() {
   $("deleteAccountForm").addEventListener("submit", deleteOwnAccount);
   $("feedbackForm").addEventListener("submit", submitFeedback);
   document.querySelectorAll("[data-feedback-view]").forEach((button) => button.addEventListener("click", () => showFeedbackView(button.dataset.feedbackView)));
+  bindProductUpdates();
   $("refreshMyFeedbackBtn").addEventListener("click", loadMyFeedback);
   $("refreshVotingBtn").addEventListener("click", loadFeatureVoting);
   $("refreshAdminBtn").addEventListener("click", () => loadAdminData({ priorityOnly: false }));

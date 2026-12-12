@@ -279,6 +279,7 @@ export const PRIVACY_DATA_CATALOG = Object.freeze({
       'D1: email_center_deliveries',
       'D1: task11_feedback_items',
       'D1: task11_feedback_votes',
+      'D1: task43_events',
       'D1: task13_user_memberships',
       'D1: task13_payment_orders',
     ],

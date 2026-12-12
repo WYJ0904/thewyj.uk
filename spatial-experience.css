@@ -23182,3 +23182,47 @@ body[data-share-page="room"] .chat-join > h3 { font-size:16px; color:var(--ds-te
   .chat-composer, .room-file-row { gap: 5px; }
   #roomChat .room-file { width: 75vw; }
 }
+
+/* Product updates use the existing page, modal and admin drawer. */
+.product-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-block: 12px;
+}
+.product-controls > *, #planEditor :is(input,select,textarea) {
+  max-width: 100%;
+  min-width: 0;
+}
+.product-controls a, #planManager summary, .receipt summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.product-controls :is(select,input), #planEditor :is(select,input,textarea) {
+  min-height: 44px;
+  color: inherit;
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border-subtle);
+  border-radius: var(--ds-radius-md);
+  padding: 6px 10px;
+}
+#planEditor label { display: grid; gap: 4px; min-width: 0; }
+#planManager { margin-block: 12px; }
+#planEditor, #productUpdates { max-width: 52rem; margin-inline: auto; }
+.plan-row {
+  padding-block: 16px;
+  border-top: 1px solid var(--ds-border-subtle);
+  overflow-wrap: anywhere;
+}
+.plan-row :is(h3,p) { margin: 6px 0; white-space: pre-wrap; }
+.plan-row small, .receipt { font-size: var(--ds-text-sm); }
+
+html[data-p07-ui="enabled"] .product-controls > .ds-select-host { flex: 1 1 9rem; width: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .plan-list .plan-row, .receipt[open] .plan-row { animation: personal-appear var(--ds-duration-fast) var(--ds-ease-standard); }
+}

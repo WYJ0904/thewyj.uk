@@ -227,7 +227,7 @@ try {
     .filter((n) => /^\d{4}_.+\.sql$/.test(n))
     .sort()) {
     const sql = (await readFile(path.join(ROOT, "cloudflare/migrations", name), "utf8")).replace(/\r?\n/g, " ");
-    if (roomUpgrade.length || name.endsWith("_task38_encrypted_rooms.sql")) roomUpgrade.push(sql);
+    if (name !== "0059_task43_feedback.sql" && (roomUpgrade.length || name.endsWith("_task38_encrypted_rooms.sql"))) roomUpgrade.push(sql);
     else await db.exec(sql);
   }
 

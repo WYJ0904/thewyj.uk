@@ -1,3 +1,6 @@
+import { emitSystemNotification } from "./task34-notifications.mjs";
+import { requireRelease } from "./task43-roadmap.mjs";
+import { EXTRA_TYPES, STAGES } from "./task11-model.mjs";
 import { PLAN_ID, dayKey, validPlan } from "../../js/language/study-plan.js";
 import {
   FEEDBACK_PUBLIC_TYPES,
@@ -108,8 +111,8 @@ export async function createFeedback(db, account, payload, { idempotencyKey = ""
       INSERT INTO task11_feedback_items (
         id, user_id, username, feedback_type, title, content,
         route, tool_id, app_version, browser_info, error_code,
-        status, created_at, updated_at
-      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'pending', ?12, ?12)
+        status, created_at, updated_at, category
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, 'pending', ?12, ?12, ?13)
     `).bind(
       id,
       String(account.id),
@@ -122,7 +125,7 @@ export async function createFeedback(db, account, payload, { idempotencyKey = ""
       values.app_version,
       values.browser_info,
       values.error_code,
-      now,
+      now, values.category || "",
     ).run();
     return feedbackPayload(await feedbackRow(db, id, String(account.id)));
   };
@@ -142,20 +145,32 @@ export async function createFeedback(db, account, payload, { idempotencyKey = ""
   return { feedback, status: result.status, replayed: result.replayed };
 }
 
-export async function listOwnFeedback(db, account, limit = 100) {
-  const safeLimit = Math.max(1, Math.min(Number.parseInt(limit, 10) || 100, 200));
-  const userId = String(account.id);
+const receiptFields = `
+  (SELECT title FROM task43_roadmap WHERE id=item.roadmap_id AND published=1) AS plan_title,
+  (SELECT json_group_array(json_object('stage',stage,'reply',reply,'version',release_key,'at',created_at))
+    FROM (SELECT * FROM task43_events WHERE feedback_id=item.id ORDER BY id DESC LIMIT 50)) AS timeline`;
+
+export async function listOwnFeedback(db, account, params = new URLSearchParams()) {
+  const filters = ["item.user_id = ?1"];
+  const args = [String(account.id)];
+  for (const [key, expr] of [
+    ["type","coalesce(nullif(item.category,''),item.feedback_type) = ?"],
+    ["status","coalesce(nullif(item.stage,''),item.status) = ?"],
+    ["since","item.created_at >= ?"], ["id","item.id = ?"], ["q","instr(lower(item.title),lower(?)) > 0"],
+  ]) {
+    if (params.get(key)) { filters.push(expr); args.push(safeSearch(params.get(key))); }
+  }
   const rows = await all(requireDatabase(db), `
-    SELECT item.*,
+    SELECT item.*, ${receiptFields},
            (SELECT COUNT(*) FROM task11_feedback_votes AS vote
             WHERE vote.feedback_id = item.id) AS vote_count,
            EXISTS(SELECT 1 FROM task11_feedback_votes AS own
                   WHERE own.feedback_id = item.id AND own.user_id = ?1) AS own_vote
     FROM task11_feedback_items AS item
-    WHERE item.user_id = ?1
+    WHERE ${filters.join(" AND ")}
     ORDER BY item.created_at DESC, item.id DESC
-    LIMIT ?2
-  `, [userId, safeLimit]);
+    LIMIT 25 OFFSET ?
+  `, [...args, Math.max(0, parseInt(params.get("offset"),10) || 0)]);
   return rows.map((row) => feedbackPayload(row));
 }
 
@@ -163,7 +178,7 @@ export async function listFeatureVotes(db, account, limit = 100) {
   const safeLimit = Math.max(1, Math.min(Number.parseInt(limit, 10) || 100, 200));
   const userId = String(account.id);
   const rows = await all(requireDatabase(db), `
-    SELECT item.*,
+    SELECT item.*, (SELECT title FROM task43_roadmap WHERE id=item.roadmap_id AND published=1) AS plan_title,
            (SELECT COUNT(*) FROM task11_feedback_votes AS vote
             WHERE vote.feedback_id = item.id) AS vote_count,
            EXISTS(SELECT 1 FROM task11_feedback_votes AS own
@@ -225,10 +240,10 @@ export async function listAdminFeedback(db, searchParams) {
   const query = safeSearch(searchParams.get("query"));
   const status = String(searchParams.get("status") || "").trim();
   const type = String(searchParams.get("type") || "").trim();
-  if (status && !FEEDBACK_STATUSES.has(status)) {
+  if (status && !FEEDBACK_STATUSES.has(status) && !STAGES.has(status)) {
     throw new Task11Error("反馈状态无效", 400, "feedback_status_invalid");
   }
-  if (type && !FEEDBACK_TYPES.has(type)) {
+  if (type && !FEEDBACK_TYPES.has(type) && !EXTRA_TYPES.has(type)) {
     throw new Task11Error("反馈类型无效", 400, "feedback_type_invalid");
   }
   const clauses = [];
@@ -239,24 +254,24 @@ export async function listAdminFeedback(db, searchParams) {
     bindings.push(pattern, pattern, pattern);
   }
   if (status) {
-    clauses.push("item.status = ?");
+    clauses.push("coalesce(nullif(item.stage,''),item.status) = ?");
     bindings.push(status);
   }
   if (type) {
-    clauses.push("item.feedback_type = ?");
+    clauses.push("coalesce(nullif(item.category,''),item.feedback_type) = ?");
     bindings.push(type);
   }
-  bindings.push(500);
+  bindings.push(30, Math.max(0, parseInt(searchParams.get("offset"),10) || 0));
   const where = clauses.length ? `WHERE ${clauses.join(" AND ")}` : "";
   const rows = await all(requireDatabase(db), `
-    SELECT item.*,
+    SELECT item.*, ${receiptFields},
            (SELECT COUNT(*) FROM task11_feedback_votes AS vote
             WHERE vote.feedback_id = item.id) AS vote_count,
            0 AS own_vote
     FROM task11_feedback_items AS item
     ${where}
     ORDER BY item.updated_at DESC, item.id DESC
-    LIMIT ?
+    LIMIT ? OFFSET ?
   `, bindings);
   const audit = await readFeedbackAudit(db);
   return {
@@ -311,21 +326,37 @@ export async function updateAdminFeedback(db, actor, payload) {
   const before = feedbackAuditSnapshot(row);
   const now = nowIso();
   const statements = [];
+  let notify = false;
   if (input.action === "update") {
-    const status = input.status || row.status;
+    const stage = input.status || row.stage || row.status;
+    // New workflow stages must not opt a private title into the legacy voting list.
+    const mapped = STAGES.get(stage);
+    const status = mapped && ["accepted","completed"].includes(mapped) && !["accepted","completed"].includes(row.status)
+      ? "viewed" : mapped || stage;
+    const plan = input.roadmap_id ?? row.roadmap_id;
+    const release = input.release_key ?? row.release_key;
+    requireRelease(release, stage === "released");
+    if (plan && !await first(db, "SELECT id FROM task43_roadmap WHERE id=?", [plan])) {
+      throw new Task11Error("路线图条目不存在",400,"roadmap_invalid");
+    }
+    const changed = stage !== (row.stage || row.status) || release !== row.release_key;
+    const latest = input.reply && await first(db, "SELECT reply FROM task43_events WHERE feedback_id=? ORDER BY id DESC LIMIT 1", [row.id]);
+    notify = changed || Boolean(input.reply && latest?.reply !== input.reply);
+    if (notify) statements.push(db.prepare("INSERT INTO task43_events(feedback_id,stage,reply,release_key,created_at) VALUES(?,?,?,?,?)")
+      .bind(row.id, stage, input.reply, release, now));
     statements.push(db.prepare(`
       UPDATE task11_feedback_items
-      SET status = ?1, admin_note = ?2, updated_at = ?3
+      SET status = ?1, admin_note = ?2, updated_at = ?3, stage=?5, priority=?6, roadmap_id=?7, release_key=?8
       WHERE id = ?4
-    `).bind(status, input.admin_note, now, input.feedback_id));
+    `).bind(status, input.admin_note, now, input.feedback_id, stage, input.priority || row.priority, plan, release));
     await insertFeedbackAudit(
       db,
       actor,
       "feedback_update",
       row,
       before,
-      { ...before, status, admin_note: input.admin_note },
-      `状态：${status}`,
+      { ...before, status, stage, plan, release, replied: Boolean(input.reply), admin_note: input.admin_note },
+      `状态：${stage} ${release}`,
       statements,
     );
   } else if (input.action === "merge") {
@@ -345,7 +376,7 @@ export async function updateAdminFeedback(db, actor, payload) {
     statements.push(db.prepare("DELETE FROM task11_feedback_votes WHERE feedback_id = ?1").bind(input.feedback_id));
     statements.push(db.prepare(`
       UPDATE task11_feedback_items
-      SET status = 'rejected', admin_note = ?1, merged_into_id = ?2, updated_at = ?3
+      SET status = 'rejected', stage='duplicate', admin_note = ?1, merged_into_id = ?2, updated_at = ?3
       WHERE id = ?4
     `).bind(input.admin_note, input.merged_into_id, now, input.feedback_id));
     await insertFeedbackAudit(
@@ -372,7 +403,18 @@ export async function updateAdminFeedback(db, actor, payload) {
       statements,
     );
   }
+  if (input.action === "merge") {
+    notify = true;
+    statements.push(db.prepare("INSERT INTO task43_events(feedback_id,stage,reply,release_key,created_at) VALUES(?,'duplicate','','',?)").bind(row.id, now));
+  }
   await db.batch(statements);
+  if (notify) await emitSystemNotification({ WYJ_DB: db }, {
+    userId: row.user_id, sourceEvent: "feedback_progress", eventKey: `feedback:${row.id}:${now}`,
+    title: input.reply ? "管理员已回复你的反馈" : "反馈处理进度已更新",
+    body: "打开对应反馈查看处理记录和后续安排。", messageType: "normal",
+    actionRoute: "/feedback/" + row.id, actionLabel: "查看反馈",
+    mandatory: false, prefKey: "system_announcements",
+  });
   if (input.action === "delete_spam") return { id: input.feedback_id, deleted: true };
   return feedbackPayload(await feedbackRow(db, input.feedback_id), { includeAdmin: true });
 }

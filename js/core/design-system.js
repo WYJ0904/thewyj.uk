@@ -391,6 +391,7 @@ function setupNavigation() {
     const next = Boolean(open) && !isDesktopLayout();
     drawerOpen = next;
     window.clearTimeout(drawerHideTimer);
+    sidebar.style.removeProperty("visibility");
     sidebar.style.removeProperty("transform");
     sidebar.style.removeProperty("transition");
     sidebar.classList.toggle("mobile-drawer-open", next);
@@ -507,9 +508,14 @@ function setupNavigation() {
     }
     return false;
   };
-  document.addEventListener("touchstart", (event) => {
+  const cancelDrawerGesture = () => {
+    if (swipeDragging) setDrawerOpen(drawerOpen);
     swipeTracking = false;
     swipeDragging = false;
+  };
+  document.addEventListener("touchcancel", cancelDrawerGesture, { passive: true });
+  document.addEventListener("touchstart", (event) => {
+    cancelDrawerGesture();
     lastDx = 0;
     if (isDesktopLayout() || event.touches.length !== 1) return;
     if (document.querySelector(".modal-layer:not(.hidden)")) return;
@@ -569,6 +575,7 @@ function setupNavigation() {
   }, { passive: true });
 
   window.addEventListener("resize", () => {
+    cancelDrawerGesture();
     applySidebarState();
     positionAccountPopover();
   }, { passive: true });

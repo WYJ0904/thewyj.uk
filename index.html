@@ -437,6 +437,11 @@
 
       <section class="public-page hidden" id="changelogPage" aria-labelledby="changelogTitle" aria-hidden="true">
         <header class="public-page-header changelog-header"><h1 id="changelogTitle">近期改进</h1><p>按版本记录新功能、优化、修复和安全更新。当前版本：<strong class="tabular-nums" id="changelogCurrentVersion">v2026.11.09.1</strong></p></header>
+        <nav class="product-controls" aria-label="产品动态">
+          <a href="/changelog">Web 更新</a><a href="/changelog?view=android">Android Stable</a>
+          <a href="/changelog?view=roadmap">公开路线图</a><a href="/status">服务状态</a>
+        </nav>
+        <section id="productUpdates" class="hidden" aria-live="polite"></section>
         <div class="changelog-list" id="changelogList" aria-live="polite"></div>
         <div class="public-actions"><button class="primary" id="changelogTrialBtn" type="button">免费试用</button><a class="button-link button-secondary" href="https://github.com/WYJ0904/thewyj.uk/commits/main/" target="_blank" rel="noopener noreferrer">完整提交记录</a></div>
       </section>
@@ -2058,6 +2063,7 @@
           <div class="admin-user-list" id="adminToolStatsList"></div>
         </section>
         <section class="admin-view" id="adminFeedbackView" role="tabpanel" aria-labelledby="adminFeedbackTab">
+          <details id="planManager"><summary>管理公开路线图</summary><div id="planEditor"></div></details>
           <div class="admin-toolbar admin-feedback-toolbar">
             <label class="admin-search" for="adminFeedbackSearch"><span>搜索反馈</span><input id="adminFeedbackSearch" type="search" maxlength="80" autocomplete="off" placeholder="标题、用户名或反馈 ID" /></label>
             <label><span>类型</span><select id="adminFeedbackType"><option value="">全部类型</option><option value="feature_suggestion">功能建议</option><option value="tool_error">工具报错</option><option value="page_issue">页面问题</option><option value="account_issue">账户问题</option><option value="new_tool">新工具建议</option><option value="other">其他反馈</option></select></label>
@@ -2065,6 +2071,7 @@
             <p class="admin-toolbar-count" id="adminFeedbackCount" aria-live="polite">反馈尚未加载</p>
           </div>
           <div class="admin-user-list" id="adminFeedbackList"></div>
+          <div class="product-controls"><button type="button" id="adminPrev">上一页</button><button type="button" id="adminNext">下一页</button></div>
         </section>
         <section class="admin-view" id="adminMessagesView" role="tabpanel" aria-labelledby="adminMessagesTab">
           <div class="admin-messages-layout">
@@ -2853,11 +2860,16 @@
             <label class="field-label"><span>详细说明</span><textarea id="feedbackContent" maxlength="2000" required placeholder="请说明期望、复现步骤或看到的现象，不要粘贴密码、令牌、支付信息、文件内容或完整调用栈。"></textarea></label>
             <label class="field-label"><span>客户端错误代码（可选）</span><input id="feedbackErrorCode" maxlength="80" pattern="[A-Za-z0-9][A-Za-z0-9._:-]{0,79}" placeholder="例如 request_timeout" /></label>
             <fieldset class="feedback-context-options"><legend>可选附带信息</legend><label><input id="feedbackIncludeRoute" type="checkbox" checked /> 当前站内路由</label><label><input id="feedbackIncludeVersion" type="checkbox" checked /> 应用版本</label><label><input id="feedbackIncludeBrowser" type="checkbox" /> 浏览器基本信息</label></fieldset>
-            <p class="feedback-privacy-note">不会上传你在工具中处理的原始文本、图片或文件，也不会收集密码、会话令牌、支付信息、完整调用栈或本机路径。</p>
+            <p class="feedback-privacy-note">安全问题请选择「安全报告」，仅提交者和管理员可见。功能及新工具建议获采纳后，标题对登录用户可见。不会上传你在工具中处理的原始文本、图片或文件，也不会收集密码、会话令牌、支付信息、完整调用栈或本机路径。</p>
             <button class="primary" id="submitFeedbackBtn" type="submit">提交反馈</button>
           </form>
         </section>
-        <section class="feedback-view" id="feedbackMineView" role="tabpanel" aria-labelledby="feedbackMineTab"><div class="feedback-view-heading"><h3>我的反馈</h3><button id="refreshMyFeedbackBtn" type="button">刷新</button></div><div class="feedback-list" id="myFeedbackList" role="status" aria-live="polite" aria-relevant="additions text"><p class="dashboard-empty">尚未加载。</p></div></section>
+        <section class="feedback-view" id="feedbackMineView" role="tabpanel" aria-labelledby="feedbackMineTab"><div class="feedback-view-heading"><h3>我的反馈</h3><button id="refreshMyFeedbackBtn" type="button">刷新</button></div><div class="product-controls">
+            <input id="mineQuery" type="search" maxlength="80" aria-label="搜索我的反馈" placeholder="搜索反馈标题" />
+            <select id="mineType" aria-label="反馈类型"></select><select id="mineStage" aria-label="处理状态"></select>
+            <label>提交起始日 <input id="mineSince" type="date" /></label>
+          </div><div class="feedback-list" id="myFeedbackList" role="status" aria-live="polite" aria-relevant="additions text"><p class="dashboard-empty">尚未加载。</p></div>
+          <div class="product-controls"><button id="minePrev" type="button">上一页</button><button id="mineNext" type="button">下一页</button></div></section>
         <section class="feedback-view" id="feedbackVotingView" role="tabpanel" aria-labelledby="feedbackVotingTab"><div class="feedback-view-heading"><div><h3>功能投票</h3><p>这里只显示管理员已采纳的建议标题；每人每项一票，可以取消。反馈正文和提交者不会公开。</p></div><button id="refreshVotingBtn" type="button">刷新</button></div><div class="feedback-list" id="featureVotingList" role="status" aria-live="polite" aria-relevant="additions text"><p class="dashboard-empty">尚未加载。</p></div></section>
         <p class="meta-line" id="feedbackMessage" aria-live="polite"></p>
       </section>
