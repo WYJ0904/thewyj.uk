@@ -40,3 +40,7 @@
 3. 343614f7 的浏览器回归发现旧 Python 服务没有公开路线图接口。已在无 D1 的旧服务返回明确的本地模式和空条目，保留原 HTTP 错误断言。[ab103f45 Core CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48960406762) 通过。Windows 本地静态 31 项、Task11 模型 7 项、接口 10 项、D1 11 组、Task30 删除恢复 10 组和 Task33 离线 7 组通过。
 4. 与 #218 c220a0ad 本地合并时只需重新生成 sw.js 的完整性清单，保留 104 项安装资源。4b2288ed 隔离 [Preview 访问记录](combined-preview.json) 与[录屏](sidebar-combined.webm)对应 442dc3d9。六次切换的页脚高度 63px，中心偏差 0px。[布局检查](layout.json) 在 390、768、1440px 共 39 个样本，Web、Android 与路线图明暗主题均无横向溢出，三档页脚偏差均 0px，高度依次为 146.59、107、63px。使用真实 Edge，无远程用户内容。
 5. 正式版本登记沿用 task11_metadata。只在确认生产 Pages 与域名版本或正式 APK 后登记 task43.release. 前缀和可读版本，值为公开 build 标识。管理员只能关联已登记版本。未发布的预览构建不写入清单。撤销公开不撤销已经发生的发布。管理历史显示最近 100 条审计中的对应操作。
+
+## 最终主线
+
+#218 通过 [第二次 Core CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48960949446)，普通合并到 3bb7ebf3。核实 Pages 24eb536a-fd29-47af-aec4-129f4ba19c8d 与正式域名 Web 2026.12.12.8 后才将该版本加入关联清单。Task43 候选 Web 2026.12.12.9。生产迁移、合并、正式域名回读和最终 main CI 的回执以 [#222](https://github.com/WYJ0904/thewyj.uk/pull/222) 的发布记录为准。回滚基准为上述 .8 部署，前提是期间没有其他后续发布。
