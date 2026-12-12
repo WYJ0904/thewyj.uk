@@ -1,4 +1,4 @@
-import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261211-aeris-clipboard36-final';
+import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261212-aeris-study-planner40';
 let fieldSerial=0;
 
 export function wirePasswordVisibility(input) {

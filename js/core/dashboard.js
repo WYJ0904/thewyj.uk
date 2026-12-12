@@ -1,15 +1,15 @@
-import { $, escapeHtml } from "./ui.js?release=20261211-aeris-clipboard36-final";
-import { reconcileKeyedRows } from "./keyed-list.js?release=20261211-aeris-clipboard36-final";
-import { createHomeWidgets } from "./home-widgets.js?release=20261211-aeris-clipboard36-final";
-import { projectHomeWidgets } from "./home-widget-data.js?release=20261211-aeris-clipboard36-final";
+import { $, escapeHtml } from "./ui.js?release=20261212-aeris-study-planner40";
+import { reconcileKeyedRows } from "./keyed-list.js?release=20261212-aeris-study-planner40";
+import { createHomeWidgets } from "./home-widgets.js?release=20261212-aeris-study-planner40";
+import { projectHomeWidgets } from "./home-widget-data.js?release=20261212-aeris-study-planner40";
 import {
   HOME_SHORTCUT_CATALOG,
   defaultHomeShortcuts,
   homeWidgetStorageKey,
   mergeHomeShortcutsRecord,
   sanitizeHomeShortcuts,
-} from "./home-widget-layout.js?release=20261211-aeris-clipboard36-final";
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261211-aeris-clipboard36-final";
+} from "./home-widget-layout.js?release=20261212-aeris-study-planner40";
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261212-aeris-study-planner40";
 
 const SHORTCUT_ICONS = Object.freeze({
   book: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5h-6a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z"/></svg>',
@@ -367,8 +367,10 @@ export function createDashboardView(context) {
   setText($("dashboardEntitlements"), entitlements.length ? entitlements.join("、") : "基础功能");
   setText($("dashboardStreak"), String(calculateStudyStreak(records)));
   setText($("dashboardWrongCount"), String(Object.keys(state.historyWrongBook).length));
-  setText($("dashboardEnglishGoal"), `${englishGoal.completed} / ${englishGoal.goal} 题`);
-  setText($("dashboardJapaneseGoal"), `${japaneseGoal.completed} / ${japaneseGoal.goal} 题`);
+  const labelGoal = item => item.configured === false ? "未设目标" : item.scheduled === false ? "休息日" : `${item.completed} / ${item.goal} 题`;
+  setText($("dashboardEnglishGoal"), labelGoal(englishGoal));
+  setText($("dashboardJapaneseGoal"), labelGoal(japaneseGoal));
+
   setText($("dashboardLatestResult"), latest
     ? `最近一次：${quizLanguageLabel(latest.language)} ${practiceModeLabel(latest.practiceMode)}，${latest.total} 题，正确率 ${latest.accuracy}%`
     : "完成第一轮测试后显示结果。");
@@ -452,17 +454,17 @@ export function createDashboardView(context) {
   if ($("dashboardTransferStatus")) setText($("dashboardTransferStatus"), !transfer.count ? "暂无本机传输任务。" : transfer.running ? "传输正在进行，打开查看进度。" : transfer.paused ? `${transfer.paused} 个任务已暂停。` : "打开传输页继续管理队列。");
 
   const wrongTotal = Object.keys(state.historyWrongBook).length;
-  const totalGoalTarget = Math.max(1, englishGoal.goal + japaneseGoal.goal);
+  const totalGoalTarget = englishGoal.goal + japaneseGoal.goal;
   const totalGoalDone = englishGoal.completed + japaneseGoal.completed;
-  if (wrongTotal > 0) {
-    setText($("v3SummaryLearningText"), `错题待复习 ${wrongTotal} 题 · 今日已完成 ${totalGoalDone} 题`);
-    setSummaryBar("v3SummaryLearningBar", Math.max(24, (totalGoalDone / totalGoalTarget) * 100));
-  } else if (records.length > 0) {
-    setText($("v3SummaryLearningText"), `已完成 ${records.length} 轮练习 · 当前无待复习错题`);
-    setSummaryBar("v3SummaryLearningBar", Math.max(30, (totalGoalDone / totalGoalTarget) * 100));
+  const goalDone = englishGoal.credited + japaneseGoal.credited;
+  const due = [englishGoal,japaneseGoal].reduce((count, goal) => count + (goal.due || 0), 0);
+  if (wrongTotal || records.length || totalGoalTarget) {
+    const reviews = due ? `到期错题 ${due} 题` : `历史错题 ${wrongTotal} 题`;
+    setText($("v3SummaryLearningText"), `${reviews} · 今日已作答 ${totalGoalDone} 题`);
+    setSummaryBar("v3SummaryLearningBar", totalGoalTarget ? goalDone / totalGoalTarget * 100 : 0);
   } else {
     setText($("v3SummaryLearningText"), "暂无错题与学习记录 · 点击开始练习");
-    setSummaryBar("v3SummaryLearningBar", 10);
+    setSummaryBar("v3SummaryLearningBar", 0);
   }
   if (financeKnown) {
     setText($("v3SummaryFinanceText"), `本月结余 ${financeBalance} · ${finance.pending ? `${finance.pending} 项待同步` : "真实数据已同步"}`);

@@ -7,7 +7,7 @@ const baseUrl=process.env.WYJ_TEST_BASE||'http://127.0.0.1:8938';assert.equal(ne
 const expectedCacheName=fs.readFileSync('sw.js','utf8').match(/^const CACHE = "([^"]+)";/m)?.[1];
 assert.ok(expectedCacheName?.startsWith('wyj-shell-'),'Service Worker must name its release cache');
 const metadata={self:{addEventListener(){}}};
-vm.runInNewContext(fs.readFileSync('sw.js','utf8')+';globalThis.releaseMeta={publication:PUBLICATION_CACHE,marker:PUBLICATION_MARKER,hash:PUBLICATION_HASH,core:CORE_SHELL,task26:TASK26_SHELL,finance:FINANCE_SHELL,task27:TASK27_SHELL,required:REQUIRED_SHELL,integrity:TASK26_INTEGRITY,optional:OPTIONAL_BRAND_ASSETS};',metadata);
+vm.runInNewContext(fs.readFileSync('sw.js','utf8')+';globalThis.releaseMeta={publication:PUBLICATION_CACHE,marker:PUBLICATION_MARKER,hash:PUBLICATION_HASH,core:CORE_SHELL,task26:TASK26_SHELL,finance:FINANCE_SHELL,task27:TASK27_SHELL,task40:TASK40_SHELL,required:REQUIRED_SHELL,integrity:TASK26_INTEGRITY,optional:OPTIONAL_BRAND_ASSETS};',metadata);
 const publication=JSON.parse(JSON.stringify(metadata.releaseMeta));
 assert.equal(publication.core.length,81);
 assert.equal(createHash('sha256').update(JSON.stringify(publication.core.map(u=>u.replace(/\d{8}-aeris-[a-z0-9-]+/g,'RELEASE')))).digest('hex'),'a33d01c43f6f20a6963ab1384fb2305ee3b2447e0e68dc8c1f3015f1a2a6deae');
@@ -15,9 +15,12 @@ assert.deepEqual(publication.task26,[`/js/language/wrong-review.js?release=${ASS
 assert.deepEqual(publication.finance,[`/js/finance/money.js?release=${ASSET_RELEASE}`]);
 assert.deepEqual(publication.task27,['security-center','policy-page','policy-version','password-policy','password-fields'].map(name=>`/js/account/${name}.js?release=${ASSET_RELEASE}`));
 assert.equal(publication.core.length+publication.task26.length+publication.finance.length,84);
-assert.deepEqual(publication.required,[...publication.core,...publication.task26,...publication.finance,...publication.task27]);
-assert.equal(publication.required.length,89);
-for(const asset of publication.task27)assert.match(publication.integrity[asset] || '',/^[a-f0-9]{64}$/u);
+const prior=[...publication.core,...publication.task26,...publication.finance,...publication.task27];
+assert.equal(prior.length,89);
+assert.deepEqual(publication.task40,['study-plan','study-planner-view'].map(name=>`/js/language/${name}.js?release=${ASSET_RELEASE}`));
+assert.deepEqual(publication.required,[...prior,...publication.task40]);
+assert.equal(publication.required.length,91);
+for(const asset of [...publication.task27,...publication.task40])assert.match(publication.integrity[asset] || '',/^[a-f0-9]{64}$/u);
 assert.ok(publication.integrity[publication.finance[0]]);
 assert.notEqual(publication.publication,expectedCacheName);
 const oldCache='wyj-shell-20261001-aeris-p5-retained-fixture-es-modules',userCache='p5-user-fixture';

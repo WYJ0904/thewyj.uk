@@ -1,4 +1,4 @@
-import { joinBytes } from "./file.js?release=20261211-aeris-clipboard36-final";
+import { joinBytes } from "./file.js?release=20261212-aeris-study-planner40";
 
 function colorRgb(hex) {
   const normalized = String(hex || "").trim().replace(/^#/, "");
