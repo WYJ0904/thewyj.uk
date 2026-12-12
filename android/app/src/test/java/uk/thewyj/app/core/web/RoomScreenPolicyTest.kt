@@ -7,6 +7,14 @@ import org.junit.Test
 class RoomScreenPolicyTest {
     private val policy = WebRoutePolicy("https://preview.example:444")
 
+    @Test fun onlyKnownPreLogicalAssignmentProvidersRequireTheUpdateNotice() {
+        assertTrue(WebRoutePolicy.cannotParseBootstrap("83.0.4103.106"))
+        assertTrue(WebRoutePolicy.cannotParseBootstrap("84"))
+        assertFalse(WebRoutePolicy.cannotParseBootstrap("85"))
+        assertFalse(WebRoutePolicy.cannotParseBootstrap("133.0.6943.137"))
+        assertFalse(WebRoutePolicy.cannotParseBootstrap(null))
+    }
+
     @Test fun exactRoomPagesAllowQueryAndFragment() {
         assertTrue(policy.isRoomPage("https://preview.example:444/tools/temporary-room?from=tool"))
         assertTrue(policy.isRoomPage("https://preview.example:444/share/room/A_z-7#invitation"))

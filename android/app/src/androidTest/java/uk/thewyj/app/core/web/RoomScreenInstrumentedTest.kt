@@ -3,6 +3,7 @@ package uk.thewyj.app.core.web
 import android.annotation.SuppressLint
 import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.View
@@ -74,7 +75,7 @@ class RoomScreenInstrumentedTest {
     @After fun close() {
         if (::scenario.isInitialized) {
             scenario.onActivity {
-                screen.dispose()
+                screen.dispose(view)
                 it.setContentView(View(it))
                 view.destroy()
             }
@@ -93,12 +94,29 @@ class RoomScreenInstrumentedTest {
         scenario.moveToState(Lifecycle.State.CREATED)
         scenario.moveToState(Lifecycle.State.RESUMED)
         assertTrue(secure())
+        val returned = CountDownLatch(1)
+        scenario.onActivity {
+            view.visibility = View.INVISIBLE
+            screen.setActive(false)
+            screen.setActive(true)
+            view.visibility = View.VISIBLE
+            view.postOnAnimation { view.postOnAnimation { view.postOnAnimation { returned.countDown() } } }
+        }
+        assertTrue(returned.await(5, TimeUnit.SECONDS))
+        assertTrue("A stale release cleared the resumed room", secure())
+        assertFalse(markerVisible())
         scenario.onActivity {
             view.visibility = View.INVISIBLE
             screen.setActive(false)
         }
         assertFalse("Protected surface still visible when switching to native content", markerVisible())
-        assertFalse(secure())
+        // The compositor may still deny the first capture after clearFlags.
+        // Require an actual unprotected frame and reject any old room pixels.
+        waitFor {
+            val capture = capture()
+            assertFalse(capture == Capture.MARKER)
+            !secure() && capture == Capture.OTHER
+        }
         scenario.onActivity {
             screen.setActive(true)
             view.visibility = View.VISIBLE
@@ -115,7 +133,7 @@ class RoomScreenInstrumentedTest {
         assertFalse(secure())
         js("history.pushState(null, '', '/share/room/test')")
         request("protect", "protected")
-        scenario.onActivity { screen.dispose() }
+        scenario.onActivity { screen.dispose(view) }
         scenario.recreate()
         open()
         request("protect", "protected")
@@ -157,17 +175,30 @@ class RoomScreenInstrumentedTest {
         return value
     }
 
-    private fun markerVisible(): Boolean {
-        // Android 11 can deny UiAutomation capture of a FLAG_SECURE window.
-        // Still require a real screenshot via the system screencap path.
+    private enum class Capture { MARKER, OTHER, REFUSED }
+
+    private fun markerVisible() = capture() == Capture.MARKER
+
+    private fun capture(): Capture {
+        // Android 11 may deny capture entirely instead of returning black
+        // pixels. Require a secure window and the system's explicit refusal.
         val image = instrumentation.uiAutomation.takeScreenshot() ?: run {
-            check(secure()) { "No screenshot from an unprotected window" }
             val pipe = instrumentation.uiAutomation.executeShellCommand("screencap -p")
-            ParcelFileDescriptor.AutoCloseInputStream(pipe).use { checkNotNull(BitmapFactory.decodeStream(it)) }
+            val bytes = ParcelFileDescriptor.AutoCloseInputStream(pipe).use { it.readBytes() }
+            if (bytes.isEmpty() && Build.VERSION.SDK_INT == 30) {
+                val events = instrumentation.uiAutomation.executeShellCommand("logcat -b all -d -s SurfaceFlinger:W")
+                val refused = ParcelFileDescriptor.AutoCloseInputStream(events).bufferedReader().useLines { lines ->
+                    lines.any { "FB is protected: PERMISSION_DENIED" in it }
+                }
+                check(refused) { "Capture produced no pixels without a SurfaceFlinger refusal" }
+                return Capture.REFUSED
+            }
+            checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
         }
         val pixel = image.getPixel(image.width / 2, image.height / 2)
         image.recycle()
-        return Color.red(pixel) < 40 && Color.green(pixel) > 180 && Color.blue(pixel) in 150..195
+        val marker = Color.red(pixel) < 40 && Color.green(pixel) > 180 && Color.blue(pixel) in 150..195
+        return if (marker) Capture.MARKER else Capture.OTHER
     }
 
     private fun js(script: String): String {

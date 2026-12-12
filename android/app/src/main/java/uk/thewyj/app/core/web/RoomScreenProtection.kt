@@ -2,11 +2,13 @@ package uk.thewyj.app.core.web
 
 import android.app.Activity
 import android.os.Build
+import android.view.View
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
 import android.webkit.WebView
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import uk.thewyj.app.R
 
 /** One WebView and its host window. No room identifiers, text or keys cross this bridge. */
 internal class RoomScreenProtection(
@@ -15,7 +17,8 @@ internal class RoomScreenProtection(
 ) {
     private var active = true
     private var requested = false
-    private var applied = false
+    private val owner = Any()
+    private var windowRevision = 0L
     private var disposed = false
     private var replacingDocument = false
     private var revision = 0L
@@ -42,6 +45,7 @@ internal class RoomScreenProtection(
     }
 
     fun setActive(value: Boolean) {
+        if (disposed || value == active) return
         active = value
         updateWindow()
     }
@@ -69,15 +73,15 @@ internal class RoomScreenProtection(
                 view.postOnAnimation {
                     if (requestId == revision) {
                         requested = false
-                        updateWindow()
-                        done()
+                        updateWindow(done)
                     }
                 }
             }
         })
     }
 
-    fun dispose() {
+    fun dispose(view: WebView) {
+        view.visibility = View.INVISIBLE
         disposed = true
         revision++
         requested = false
@@ -86,16 +90,38 @@ internal class RoomScreenProtection(
 
     private fun isSecure() = activity.window.attributes.flags and FLAG_SECURE != 0
 
-    private fun updateWindow() {
+    private fun updateWindow(done: () -> Unit = {}) {
+        val window = activity.window
+        val decor = window.decorView
+        val current = decor.getTag(R.id.room_screen_owner)
+        val ticket = ++windowRevision
         if (requested && active) {
+            // An unrelated owner may have secured the window before us.
+            if (isSecure() && current == null) return
+            decor.setTag(R.id.room_screen_owner, owner)
             if (isSecure()) return
-            activity.window.addFlags(FLAG_SECURE)
+            window.addFlags(FLAG_SECURE)
             if (Build.VERSION.SDK_INT >= 33) activity.setRecentsScreenshotEnabled(false)
-            applied = true
-        } else if (applied) {
-            activity.window.clearFlags(FLAG_SECURE)
-            if (Build.VERSION.SDK_INT >= 33) activity.setRecentsScreenshotEnabled(true)
-            applied = false
+            return
         }
+        if (current !== owner) return done()
+
+        // INVISIBLE only requests a new frame. Releasing in that same callback
+        // can expose the previous surface on Android 11. Wait for the host's
+        // frame, even when the hidden WebView itself is no longer drawing.
+        val release = Runnable {
+            if (ticket == windowRevision && decor.getTag(R.id.room_screen_owner) === owner) {
+                decor.setTag(R.id.room_screen_owner, null)
+                window.clearFlags(FLAG_SECURE)
+                if (Build.VERSION.SDK_INT >= 33) activity.setRecentsScreenshotEnabled(true)
+                done()
+            }
+        }
+        if (decor.isHardwareAccelerated) {
+            decor.viewTreeObserver.registerFrameCommitCallback { decor.postOnAnimation(release) }
+        } else {
+            decor.postOnAnimation { decor.postOnAnimation(release) }
+        }
+        decor.postInvalidateOnAnimation()
     }
 }

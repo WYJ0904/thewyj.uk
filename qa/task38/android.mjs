@@ -1,9 +1,10 @@
 /** Local, synthetic emulator acceptance only. Run from the repo root, on a free Resource Guard slot. */
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { channel } from "node:diagnostics_channel";
-import { mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
+import { mkdirSync, writeFileSync, copyFileSync, existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "playwright";
@@ -77,7 +78,7 @@ export function build() {
 
 export async function exercise(api, tls) {
   assert([30, 36].includes(api));
-  const name = "aeris-task38-api" + api;
+  const name = "aeris-task38-api" + api + (api === 30 && process.argv.includes("--stock") ? "-stock" : "");
   const sdkHome = api === 30 && existsSync(path.join(dir, "sdk30/system-images/android-30")) ? path.join(dir, "sdk30") : sdk;
   const serial = "emulator-" + (api === 30 ? 5582 : 5578);
   const adbPath = path.join(sdk, "platform-tools/adb.exe");
@@ -127,11 +128,35 @@ export async function exercise(api, tls) {
     shell("input", "keyevent", "KEYCODE_WAKEUP");
     shell("wm", "dismiss-keyguard");
     shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1");
-    report.webView = shell("dumpsys", "webviewupdate").match(/Current WebView package[^\n]+/)?.[0];
+    const provider = () => shell("dumpsys", "webviewupdate").match(/Current WebView package[^\n]+/)?.[0].trim();
+    report.webView = provider();
+    // Only on this dedicated emulator, and only the exact signed packages
+    // extracted and verified from Google's API 36 r7 image. See ANDROID.md.
+    const webViewDir = path.join(dir, "official-webview");
+    if (api === 30 && !process.argv.includes("--stock") && report.webView?.includes("83.0.4103.106") && existsSync(webViewDir)) {
+      report.previousWebView = report.webView;
+      for (const [file, hash] of [
+        ["library-TrichromeLibrary.apk", "2a58eda6dd7239f1fcff7efeb8835f973d52539c237fc5c65aacfa833259069d"],
+        ["data-WebViewGoogle.apk", "f369ca9e7dabe828e2c3a1419d4e1bc165bf75ea98093f8e790e1949818409ce"],
+      ]) {
+        const target = path.join(webViewDir, file);
+        assert.equal(createHash("sha256").update(readFileSync(target)).digest("hex"), hash);
+        if (file.startsWith("library-") && shell("dumpsys", "package", "libraries").includes("com.google.android.trichromelibrary version=694313738")) continue;
+        assert.match(run(adbPath, ["-s", serial, "install", "-r", "--no-incremental", target], { timeout: 120000 }), /Success/);
+        shell("sync");
+      }
+      report.webView = await until("Updated system WebView", () => {
+        const current = provider();
+        return current?.includes("133.0.6943.137") && current;
+      });
+      pass("Signed WebView package update");
+    }
+    console.log(report.webView);
     for (const file of ["debug/app-debug.apk", "androidTest/debug/app-debug-androidTest.apk"]) {
       assert.match(run(adbPath, ["-s", serial, "install", "-r", path.join(apk, file)], { timeout: 120000 }), /Success/);
     }
     installed = true;
+    assert.match(shell("pm", "clear", app), /Success/);
     pass("Dedicated AVD and debug packages");
     const test = run(adbPath, ["-s", serial, "shell", "am", "instrument", "-w", "-e", "class",
       "uk.thewyj.app.core.web.RoomScreenInstrumentedTest", app + ".test/androidx.test.runner.AndroidJUnitRunner"], { timeout: 160000 });
@@ -180,6 +205,17 @@ export async function exercise(api, tls) {
     touch(submit);
     await until("Native login HTTP response", () => report.nativeLogin);
     assert.equal(report.nativeLogin, 200);
+    if (process.argv.includes("--stock")) {
+      assert.match(report.webView, /83\.0\.4103\.106/);
+      await until("Native WebView upgrade message", () => nodes().some(n => n.includes("更新 Android System WebView")));
+      await wait(4500);
+      assert(nodes().some(n => n.includes("更新 Android System WebView")));
+      writeFileSync(path.join(base, "upgrade-hint.png"), run(adbPath, ["-s", serial, "exec-out", "screencap", "-p"],
+        { encoding: null, maxBuffer: 6400000 }));
+      pass("Unsupported WebView upgrade message remains visible");
+      assert.match(test, /OK \(2 tests\)/);
+      return;
+    }
     const pid = shell("pidof", app).trim();
     assert(/^\d+$/.test(pid));
     forward = adb("forward", "tcp:0", "localabstract:webview_devtools_remote_" + pid).trim();
@@ -225,9 +261,26 @@ export async function exercise(api, tls) {
     const shown = selector => until(selector, () => js("!!document.querySelector('" + selector + "')?.getClientRects().length"));
     const click = selector => js("document.querySelector('" + selector + "').click()");
     const has = text => until("Android message", () => js("document.querySelector('#roomMessages')?.textContent.includes(" + JSON.stringify(text) + ")"));
-    const picture = name => {
+    const picture = (name, protectedRoom = false) => {
       const file = path.join(base, name + ".png");
-      writeFileSync(file, run(adbPath, ["-s", serial, "exec-out", "screencap", "-p"], { encoding: null, maxBuffer: 6400000 }));
+      const refusals = () => shell("logcat", "-b", "all", "-d", "-s", "SurfaceFlinger:W")
+        .split(/\r?\n/).filter(line => line.includes("FB is protected: PERMISSION_DENIED"));
+      const deniedBefore = api === 30 && protectedRoom ? refusals().at(-1) : null;
+      const result = spawnSync(adbPath, ["-s", serial, "exec-out", "screencap", "-p"],
+        { windowsHide: true, timeout: 20000, maxBuffer: 6400000 });
+      if (api === 30 && protectedRoom && !result.stdout.length) {
+        const check = spawnSync(adbPath, ["-s", serial, "shell", "-T", "screencap", "-p"], { windowsHide: true, timeout: 20000 });
+        assert.equal(check.status, 1);
+        assert.equal(check.stdout.length, 0);
+        const deniedAfter = refusals().at(-1);
+        assert(deniedAfter && deniedAfter !== deniedBefore, "Missing new compositor refusal");
+        report.refusals ??= {};
+        report.refusals[name] = { status: check.status, bytes: result.stdout.length, event: deniedAfter };
+        return null;
+      }
+      assert.equal(result.status, 0);
+      assert.equal(result.stdout.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
+      writeFileSync(file, result.stdout);
       return file;
     };
     try {
@@ -249,6 +302,10 @@ export async function exercise(api, tls) {
           probe.errors.push({ type: ex.exception?.className, file: ex.url?.split("?")[0].split("/").pop(),
             line: ex.lineNumber + 1, column: ex.columnNumber + 1,
             syntax: ex.exception?.description?.match(/^SyntaxError: Unexpected token [^\n]{1,10}/)?.[0] });
+          if (!probe.reference && ex.exception?.className === "SyntaxError" && ex.url?.startsWith(site.origin + "/app.js")) {
+            await wait(900);
+            picture("upgrade-hint");
+          }
         }
         if (method !== "Fetch.requestPaused") return;
         const { request, requestId, resourceType } = params;
@@ -339,6 +396,7 @@ export async function exercise(api, tls) {
     await wait(650);
     report.withKeyboard = await js("visualViewport.height");
     save();
+    picture("keyboard-open");
     assert(await js("['#postRoomBtn','#roomMessage'].every(id=>{const r=document.querySelector(id).getBoundingClientRect();return r.top>=0 && r.bottom<=visualViewport.height+1})"));
     const reply = "See you there";
     shell("input", "text", "See%syou%sthere");
@@ -360,7 +418,7 @@ export async function exercise(api, tls) {
     await owner.click("#roomInfoBtn");
     const capture = async (label, protectedRoom) => {
       await wait(600);
-      const frame = picture(label);
+      const frame = picture(label, protectedRoom);
       const video = "/sdcard/" + label + "-task38.mp4";
       const size = label === "landscape" ? "1140x540" : "540x1140";
       const recorder = spawn(adbPath, ["-s", serial, "shell", "screenrecord", "--time-limit", "5",
@@ -386,9 +444,11 @@ export async function exercise(api, tls) {
         assert(bytes.length >= 64 && bytes.length % 64 === 0);
         return { frames: bytes.length / 64, peak: bytes.reduce((a, b) => Math.max(a, b), 0) };
       };
-      report[label] = { screenshot: gray(frame), recording: gray(clip) };
+      report[label] = { screenshot: frame ? gray(frame) : { denied: true }, recording: gray(clip) };
       save();
-      for (const { peak } of Object.values(report[label])) assert(protectedRoom ? peak < 12 : peak > 60, "Unexpected screen content: " + label);
+      for (const { peak, denied } of Object.values(report[label])) {
+        assert(protectedRoom ? denied || peak < 12 : peak > 60, "Unexpected screen content: " + label);
+      }
       pass("OS screenshot and recording " + label);
     };
     await capture("before", false);
@@ -445,6 +505,9 @@ export async function exercise(api, tls) {
     await until("Closed", () => js("!document.querySelector('#roomChat[open]')"));
     pass("Web owner closes room");
     assert.match(test, /OK \(2 tests\)/);
+  } catch (error) {
+    console.error("QA failed at", error.stack?.split("\n").slice(1, 4).join("\n"));
+    throw error;
   } finally {
     completed.unsubscribe(recordLogin);
     web?.close();
@@ -453,9 +516,12 @@ export async function exercise(api, tls) {
     save();
     if (owned) {
       try {
+        if (installed) {
+          shell("am", "force-stop", app);
+          assert.match(shell("pm", "clear", app), /Success/);
+        }
         if (forward) adb("forward", "--remove", "tcp:" + forward);
         if (reverse) adb("reverse", "--remove", "tcp:" + port);
-        if (installed) assert.match(shell("pm", "clear", app), /Success/);
       } finally {
         adb("emu", "kill");
         await until("Emulator exit", () => proc.exitCode != null, 30000);
@@ -465,7 +531,7 @@ export async function exercise(api, tls) {
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const targets = process.argv.slice(2).map(Number);
+  const targets = process.argv.slice(2).filter(arg => arg !== "--stock").map(Number);
   assert(targets.length > 0 && targets.every(n => [30,36].includes(n)));
   const tls = build();
   for (const api of targets) await exercise(api, tls);

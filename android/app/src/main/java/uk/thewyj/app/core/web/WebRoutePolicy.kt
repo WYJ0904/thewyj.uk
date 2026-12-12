@@ -101,4 +101,13 @@ class WebRoutePolicy(baseUrl: String) {
         uri.scheme.equals("https", true) -> 443
         else -> -1
     }
+
+    companion object {
+        // The shared bootstrap has used logical assignment (||=) since before Task38.
+        // Chromium WebView added support for that syntax in version 85.
+        internal fun cannotParseBootstrap(providerVersion: String?): Boolean {
+            val major = providerVersion?.substringBefore('.')?.toIntOrNull() ?: return false
+            return major in 1 until 85
+        }
+    }
 }

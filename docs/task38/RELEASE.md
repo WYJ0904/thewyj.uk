@@ -7,13 +7,17 @@
 | 本地 D1，提交 `61cdf263` | 六组通过。覆盖旧回执清除、原房间读及清空、匿名加入、权限和口令、错时解密、4096 字节、错密钥、篡改、并发、防重复、容量清理、当前成员校验、分页、账号清除及过期。 |
 | 本地 Chromium，开发阶段 | 隔离用户端双向加密，错时及离线发送、缓存读回、丢失回执后只有一条消息、移除后拒绝、实际关闭与清除。桌面、平板、移动和横屏均有操作截图。此运行早于后续存储竞态修复。 |
 | 本地 Android | 40 项定向 JVM 测试通过，Debug 与 AndroidTest 组装成功。API 36 全链路 15 项、原生仪器 2 项通过。保护截图、录屏、最近任务预览、输入法、旋转、双向错时收发分别有实测。见 [API 36 回执](evidence/android-36/checks.json)。 |
-| 独立 Hosted Preview，提交 `5ce4fbc6` | [合并 Task37 后的隔离部署](https://6bdf669c.thewyj-task38-rooms.pages.dev)。回读 8 个资源 SHA-256，16 次 API 响应符合预期，D1 密文等于实际提交，测试账号、会话及房间清零。见 [API 验收回执](evidence/preview-5ce4fbc6.json)及[首轮验收](evidence/preview-b9f397fe.json)。 |
-| 独立留存 Worker | 版本 `aee27e7c-f8cb-4a77-b66f-1caf982cd540`，每 15 分钟，D1 和 R2 绑定仅为 `aeris-task38-rooms`。[健康检查](https://thewyj-task38-rooms-retention-preview.wyj20090904.workers.dev/health) 返回 Preview、schema_ready。房间到期后实际读写返回 410，三条房间、成员和密文记录在 10:00 的 cron 后为零。合成账号和会话清理已独立验证。[留存回执](evidence/preview-expiry-cron.json) |
+| 独立 Hosted Preview，提交 `2b27e7a7` | [合并 Task40 后的隔离部署](https://fb5eafcb.thewyj-task38-rooms.pages.dev)。回读 8 个运行文件及 3 份许可文件的 SHA-256，16 次 API 响应符合预期，D1 密文等于实际提交，测试账号、会话及房间清零。见 [API 验收回执](evidence/preview-2b27e7a7.json)、[合并 Task37 的验收](evidence/preview-5ce4fbc6.json)及[首轮验收](evidence/preview-b9f397fe.json)。 |
+| 独立留存 Worker | 首轮版本 `aee27e7c-f8cb-4a77-b66f-1caf982cd540`，合并后版本 `fba6b910-36b7-4621-b856-7e4d1ef5f4f6`。每 15 分钟运行，D1 和 R2 绑定仅为 `aeris-task38-rooms`。[健康检查](https://thewyj-task38-rooms-retention-preview.wyj20090904.workers.dev/health) 返回 Preview、schema_ready。两轮均实测房间到期读写返回 410，其三条房间、成员和密文记录分别在 10:00、11:00 的 cron 后归零。[首轮](evidence/preview-expiry-cron.json) · [合并后](evidence/preview-expiry-2b27e7a7.json) |
 | Production | 仍受 Task37 发布顺序及 Task38 工程验收门禁约束。 |
 
 [日志抽查](evidence/preview-log-probe.json)捕获独立 Pages Preview 的两次负例调用及状态。日志样本中没有合成正文标记和合成设备令牌。已读回正式 Android 1.3.45 / 58，完整 48,489,128 字节和配置公布的 SHA-256 相符，APK v2 签名验证成功，原证书指纹一致。此后仍需复查发布时的 Stable。
 
 Task37 已通过 #212 合并至 `dd8f352381edac0b882167219f2c9ddb3628d48c`。通过 Cloudflare 复核正式 Pages 部署 `9d19108e-2bd2-4d1d-9d2a-737800e26b7b` 已对应这个提交，Production 记录最新迁移 0054。Task38 保留两项 Task37 安装文件和原有安装图，共 96 项。其独立 Preview 保留原 0055 记录并补入互不依赖的 0054，最终生产顺序为 0054 后应用 0055。参见 [Task37 主线 CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48918368207) 和 [Task38 合并后分支 CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48918681328)。
+
+Task40 随 #214 合并至 `642aad24ef367bccc5157bbcb80212884140bcda`，Cloudflare 正式部署为 `5e66b9c0-0b59-4b68-9870-7c0013177331`。Task38 最终 Web 候选取版本 v2026.12.12.3，PWA 98 项。已保留 Task40 学习计划、提醒与留存 Worker 的合并改动。隔离留存 Worker 对应新版 `fba6b910-36b7-4621-b856-7e4d1ef5f4f6`。生产主线工作时段在 [Task40 main Core CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48920865018) 完成后移交。
+
+候选 `2b27e7a7` 的现有大文件回归已核对两个完整文件及哈希，随后读取下载计数时 Wrangler 本地代理断连，响应无法按 JSON 解析。保留这轮失败和[脱敏定位](evidence/ci-2b27e7a7-transfer-failure.json)，没有减去文件回归断言。截图窗口修复提交重新执行完整 Core CI。
 
 ## 测量口径
 
