@@ -1,12 +1,12 @@
-import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261212-aeris-pk41";
-import { queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-pk41";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261212-aeris-pk41";
-import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261212-aeris-pk41";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-pk41";
-import { formatFinanceMoney } from "./format.js?release=20261212-aeris-pk41";
-import { createParkedRows } from "../core/parked-rows.js?release=20261212-aeris-pk41";
-import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261212-aeris-pk41";
-export { formatFinanceMoney } from "./format.js?release=20261212-aeris-pk41";
+import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261212-aeris-workflow42";
+import { queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-workflow42";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261212-aeris-workflow42";
+import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261212-aeris-workflow42";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-workflow42";
+import { formatFinanceMoney } from "./format.js?release=20261212-aeris-workflow42";
+import { createParkedRows } from "../core/parked-rows.js?release=20261212-aeris-workflow42";
+import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261212-aeris-workflow42";
+export { formatFinanceMoney } from "./format.js?release=20261212-aeris-workflow42";
 // Authorization holds/releases are lifecycle controls, never real spending.
 const AUTHORIZATION_CONTROL_STATES = new Set(["pending_authorization", "authorization_release", "authorization_expired"]);
 const AUTHORIZATION_CONTROL_DIRECTIONS = new Set(["authorization_release", "authorization_expired"]);

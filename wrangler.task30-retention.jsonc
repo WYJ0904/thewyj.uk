@@ -15,6 +15,7 @@
       "name": "thewyj-task30-retention-preview",
       "vars": {
         "WYJ_ENVIRONMENT": "preview",
+        "TASK42_AUTOMATIONS_ENABLED": "true",
         "TASK26_ADAPTIVE_LEARNING_ENABLED": "true",
         "TASK25_FEATURE_FLAGS_ENABLED": "true",
         "TASK11_CLOUD_READS_ENABLED": "true",
@@ -44,6 +45,7 @@
       "name": "thewyj-task30-retention-production",
       "vars": {
         "WYJ_ENVIRONMENT": "production",
+        "TASK42_AUTOMATIONS_ENABLED": "true",
         "TASK26_ADAPTIVE_LEARNING_ENABLED": "true",
         "TASK25_FEATURE_FLAGS_ENABLED": "true",
         "TASK11_CLOUD_READS_ENABLED": "true",

@@ -65,7 +65,7 @@ function serialized(value, maximum = MAX_CONFIG_BYTES) {
   return text;
 }
 
-function validateWorkflowConfig(config, name) {
+export function validateWorkflowConfig(config, name) {
   const fields = ["created_at", "id", "name", "schema_version", "steps", "updated_at"];
   if (!sameKeys(config, fields) || config.schema_version !== 1) {
     throw new Task15Error("工作流字段不完整或版本不受支持", 400, "workflow_fields_invalid");
@@ -90,7 +90,7 @@ function validateWorkflowConfig(config, name) {
     }
     const id = String(step.id || "");
     const toolId = String(step.tool_id || "");
-    const capability = WORKFLOW_CAPABILITIES[toolId];
+    const capability = Object.hasOwn(WORKFLOW_CAPABILITIES,toolId) && WORKFLOW_CAPABILITIES[toolId];
     if (!WORKFLOW_ID_PATTERN.test(id) || !id.startsWith("step_") || seen.has(id)) {
       throw new Task15Error(`第 ${index + 1} 步 ID 无效或重复`, 400, "workflow_step_id_invalid");
     }
