@@ -617,6 +617,7 @@ const ALL_MANAGED_TABLES = [
   'task28_multipart_cleanup',
   'task25_release_preferences',
   'task25_user_flag_overrides',
+  'task41_matches',
   'task26_learning_events',
   'task26_question_tickets',
   'task26_mastery_states',
@@ -1762,6 +1763,10 @@ async function eraseBackupsCategory(db, userId, tables) {
 
 async function eraseLearningCategory(db, userId, tables) {
   let deleted = 0;
+  if (tables.has('task41_matches')) {
+    const result = await runSql(db, 'DELETE FROM task41_matches WHERE host=?1 OR guest=?1', [userId]);
+    deleted += Number(result.meta.changes);
+  }
   /* Delete task26_learning_events BEFORE task26_question_tickets (FK without ON DELETE CASCADE) and NEVER UPDATE immutable events */
   for (const tbl of [
     'task26_learning_events',

@@ -3464,3 +3464,33 @@ textarea::placeholder {
 #accountModal .account-tabpanel.hidden, #accountModal .account-tabpanel[hidden] { display: none; }
 #accountModal .account-theme-switcher { display: flex; flex-wrap: wrap; gap: 8px; }
 .admin-list-head { display: none; }
+
+#pkDialog {
+  width: min(520px, 96vw);
+  max-width: 96vw;
+  max-height: 94dvh;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(14px, 4vw, 26px);
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+  font-variant-numeric: tabular-nums;
+}
+#pkDialog::backdrop { background: rgba(12,22,36,.46); }
+#pkDialog :is(header,.pk-row) { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; }
+#pkDialog section { display:grid; gap:12px; grid-template-columns:minmax(0,1fr); }
+#pkDialog :is(h2,p) { margin:0; line-height:1.55; }
+#pkDialog p { font-size:14px; }
+#pkDialog [role=status] { color:var(--accent); min-height:26px; }
+#pkDialog time { color:var(--accent); font-weight:700; font-size:22px; }
+#pkDialog .pk-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+#pkDialog .pk-players { padding-block:10px; border-block:1px solid var(--line); font-size:14px; line-height:1.7; }
+#pkDialog :is(button,input,select,summary) { min-width:0; min-height:46px; height:auto; padding:10px; font-size:16px; white-space:normal; cursor:pointer; }
+#pkDialog :is(input,select) { width:100%; }
+#pkDialog input { flex:1; }
+#pkDialog [data-op=answer] { min-height:62px; }
+#pkDialog [aria-pressed=true] { outline:2px solid var(--accent); opacity:1; }
+#pkDialog canvas { display:block; max-width:100%; margin:auto; }
+#pkDialog details p { padding-block:6px; border-top:1px solid var(--line); }
