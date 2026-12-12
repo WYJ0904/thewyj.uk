@@ -4,12 +4,13 @@ import {ready} from './owned-browser.mjs';
 export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
-   title:'Aeris V6.3 — 产品反馈与公开路线图',
-   version:'v2026.12.12.9',
+   title:'Aeris V6.3 — 邀请扫码、单词 PK 与卡片拖动',
+   version:'v2026.12.12.10',
    date:'2026-12-12',
-   build:'changelog-2026-12-12-aeris-feedback43',
+   build:'changelog-2026-12-12-aeris-owner-hotfix',
  };
  const history=[
+   "changelog-2026-12-12-aeris-feedback43",
    "changelog-2026-12-12-aeris-launcher-plus",
    "changelog-2026-12-12-aeris-room-files38a",
    "changelog-2026-12-12-aeris-workflow42",

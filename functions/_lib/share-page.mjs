@@ -24,6 +24,9 @@ export function shareResponse(response, path) {
       el.append(`<meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><meta name="twitter:image" content="${image}">`, {html:true});
     }})
     .on('script[src^="/app.js?"]', {element(el) {
+      // Installed workers discover a newer publication from /app.js in a
+      // src suffix. Keep that metadata without loading the authenticated app.
+      el.setAttribute('data-shell-src', el.getAttribute('src'));
       el.setAttribute('src', el.getAttribute('src').replace('/app.js', '/share-entry.js'));
     }});
   if (type !== 'pk' && type !== 'transfer' && type !== 'room') {

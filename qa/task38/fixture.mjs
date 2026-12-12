@@ -12,7 +12,7 @@ import { isAllowedPagesFile } from "../../scripts/stage_pages_deploy.mjs";
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png",
   ".ico": "image/x-icon", ".json": "application/json", ".webmanifest": "application/manifest+json", ".txt": "text/plain" };
 
-export async function fixture({ before = false, port = 0, tls } = {}) {
+export async function fixture({ before = false, port = 0, tls, staticAsset } = {}) {
   const config = JSON.parse(await readFile("wrangler.jsonc", "utf8"));
   const mf = new Miniflare({ modules: true, script: "export default { fetch(){ return new Response('local'); } }",
     compatibilityDate: config.compatibility_date, d1Databases: ["WYJ_DB"], r2Buckets: ["WYJ_STORAGE"] });
@@ -57,6 +57,7 @@ export async function fixture({ before = false, port = 0, tls } = {}) {
       const file = !path.extname(url.pathname) ? "index.html" : url.pathname.slice(1);
       if (!isAllowedPagesFile(file) || file.startsWith("functions/")) { res.writeHead(404).end(); return; }
       const old = before && ["app.js","tools.js","spatial-experience.css","js/tools/catalog.js","sw.js","index.html"].includes(file);
+      if (staticAsset && await staticAsset(url, file, res, types, csp)) return;
       const data = old ? execFileSync("git", ["show", "0e6ad204:" + file], { maxBuffer: 5e6 }) : await readFile(file);
       res.writeHead(200, { "Content-Security-Policy": csp, "Referrer-Policy": "no-referrer",
         "Content-Type": types[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });

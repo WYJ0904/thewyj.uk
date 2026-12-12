@@ -2162,6 +2162,12 @@ input.ds-sr-only,
     transform 180ms var(--ds-ease-spring);
 }
 
+dialog .ds-select-popover[popover] {
+  inset: auto;
+  margin: 0;
+  color: var(--ds-text);
+}
+
 .ds-select-popover[data-open="true"] {
   opacity: 1;
   transform: translateY(0) scale(1);
