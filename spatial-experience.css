@@ -22629,7 +22629,7 @@ body[data-share-page="transfer"] #appShell #transferPage {
 }
 body[data-share-page="transfer"] #transferPage #transferShareCard { display:flex; flex-direction:column; gap:16px; min-width:0; }
 body[data-share-page="transfer"] #transferPage #transferShareCard.hidden,
-body[data-share-page="transfer"] #transferPage [hidden] { display:none!important; }
+body[data-share-page="transfer"] #transferPage [hidden] { display:none; }
 body[data-share-page="transfer"] #transferPage #transferRecipientBar { background:transparent; border:0; padding:0; }
 body[data-share-page="transfer"] #transferPage #transferRecipientBar strong { display:flex; align-items:center; gap:8px; font-size:18px; }
 body[data-share-page="transfer"] #transferPage #transferShareFiles :is(strong,small) {

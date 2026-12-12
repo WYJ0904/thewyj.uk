@@ -131,7 +131,7 @@ export function showTemporaryShare(type, rawId) {
         output.textContent = item.content;
         if (type === 'qr') {
           showQrCode(extra,item.content);
-          message.textContent = '二维码包含下方原文。保存或转发后，接收者无需访问密码即可扫码读取。';
+          message.textContent = '二维码包含上方原文。保存或转发后，接收者无需访问密码即可扫码读取。';
         }
         const copy = document.createElement('button');
         copy.textContent = '复制文本';

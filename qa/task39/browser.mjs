@@ -218,6 +218,24 @@ try {
     await page.waitForSelector('#transferSendPanel');
     assert.equal(await page.locator('#transferPage').getAttribute('data-transfer-mode'),'sender');
     console.log('PASS recipient access, file grant reuse and revocation, legacy file, clipboard, QR, expiry, sender');
+    await page.evaluate(async()=>{
+      const version = new URL(document.querySelector('script[src*="share-entry.js"]').src).searchParams.get('release');
+      await navigator.serviceWorker.register('/sw.js?v='+version);
+      await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('SW install timeout')),45000))]);
+    });
+    await page.goto(base+routes.qr);
+    assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
+    await page.click('#openShareBtn');
+    await page.waitForFunction(()=>document.querySelector('#openShareBtn').hidden);
+    assert.equal(await page.textContent('#shareViewerOutput'),'');
+    const cached=await page.evaluate(async()=>{
+      const names=await caches.keys();
+      const urls=(await Promise.all(names.map(async n=>(await(await caches.open(n)).keys()).map(r=>new URL(r.url).pathname)))).flat();
+      return {count:urls.length,private:urls.filter(path=>/^\/(share|api)\//.test(path))};
+    });
+    assert.ok(cached.count>0);
+    assert.deepEqual(cached.private,[]);
+    console.log('PASS controlled SW expired link and cache isolation',cached.count);
     // Actual layout, including scroll containers, short screens and both colour schemes.
 
 
@@ -240,6 +258,8 @@ try {
     await page.waitForSelector('#shareViewerOutput');
     await layout('text');
     await writeFile(out+'/matrix.json',JSON.stringify(matrix,null,2));
+    assert.equal(matrix.length,40);
+    console.log('PASS 40 viewport checks');
   }
   await context.close();
 } finally {

@@ -2210,12 +2210,12 @@ body[data-share-page="temporary"] #appShell {
   padding: max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));
   grid-template-columns: minmax(0,1fr);
 }
-body[data-share-page="temporary"] .hidden, #shareViewer [hidden] { display:none !important; }
+body[data-share-page="temporary"] .hidden, #shareViewer[data-share-type] :is(#openShareBtn[hidden],#sharePasswordField.hidden,#shareViewerOutput.hidden) { display:none; }
 .share-brand {
   display: inline-flex; align-items: center; gap: 10px; color: var(--ds-text);
   text-decoration: none; font: 650 20px/1.3 var(--ds-font-sans);
 }
-.share-brand img { border-radius: var(--ds-radius-md); background:var(--ds-logo-badge-bg); }
+.share-brand img { border-radius: var(--ds-radius-md); background:var(--ds-qr-surface); }
 #shareViewer[data-share-type] {
   width: min(100%, 440px); margin: auto; box-sizing: border-box;
   animation: share-enter var(--ds-motion-page);
@@ -2241,7 +2241,7 @@ body[data-share-page="temporary"] .hidden, #shareViewer [hidden] { display:none 
   background:var(--ds-surface-muted); color:var(--ds-text); cursor:pointer;
   transition:background var(--ds-motion-page),transform var(--ds-motion-page);
 }
-#shareViewer[data-share-type] .action-row #openShareBtn.primary, #shareViewer[data-open] #shareViewerExtra button {
+#shareViewer[data-share-type] .action-row #openShareBtn.primary:not([hidden]), #shareViewer[data-open] #shareViewerExtra button {
   flex:1; background:var(--ds-action-primary); color:var(--ds-on-action-primary);
 }
 #shareViewer[data-share-type] button:active { transform:scale(.98); }
@@ -2262,5 +2262,5 @@ body[data-share-page="temporary"] .hidden, #shareViewer [hidden] { display:none 
 .share-preview { min-width:0; margin:16px 0; animation: share-enter var(--ds-motion-page); }
 @keyframes share-enter { from { opacity:0; transform:translateY(6px); } }
 @media (prefers-reduced-motion:reduce) {
-  #shareViewer[data-share-type], #shareViewer[data-share-type] *, .share-preview { animation:none!important; transition:none!important; transform:none!important; }
+  #shareViewer[data-share-type], #shareViewer[data-share-type] *, .share-preview { animation:none; transition:none; transform:none; }
 }
