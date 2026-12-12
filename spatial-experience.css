@@ -22374,7 +22374,9 @@ html:not([data-p07-ui="enabled"]) #authHomeLauncher .gpt-launcher-inner {
   color: var(--ds-text);
   padding-bottom: max(28px, env(safe-area-inset-bottom));
 }
-#authWorkspaceSection [hidden], #publicHome #personalFloatingCards [hidden] { display: none !important; }
+#publicHome #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[hidden],
+#publicHome #authHomeLauncher #authWorkspaceSection [hidden],
+#publicHome #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid [hidden] { display: none; }
 #authWorkspaceSection :is(.space-toolbar, .space-actions, .space-edit-tools, .space-links, .space-caption),
 #authWorkspaceSection #hiddenWidgetsBar, #authWorkspaceSection #hiddenWidgetsList {
   display: flex;

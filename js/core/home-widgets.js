@@ -482,14 +482,14 @@ export function createHomeWidgets({
     setText(cards.learning.querySelector("[data-ws-detail]"), lLatest.state === "ready" ? "最近 · " + lLatest.value + " " + lLatest.detail : "暂无学习记录");
     setText(
       cards.learning.querySelector("[data-ws-extra]"),
-      `${lStreak.value || "0 天"} 连续 · 错题 ${lWrong.value || "0 个"}${docData.learning?.extra ? ` · ${docData.learning.extra}` : ""}`,
+      `连续 ${lStreak.value || "0 天"} · 错题 ${lWrong.value || "0 个"}${docData.learning?.extra ? ` · ${docData.learning.extra}` : ""}`,
     );
 
     // 2. Finance
     const fBal = docData.finance?.modes?.balance || {};
     paintCardTone("finance", fBal.state || "loading", fBal.value === fBal.status ? "" : fBal.status);
     setText(cards.finance.querySelector("[data-ws-value]"), fBal.value || "尚未读取");
-    setText(cards.finance.querySelector("[data-ws-detail]"), fBal.detail || "");
+    setText(cards.finance.querySelector("[data-ws-detail]"), fBal.detail === "本月结余" ? "" : fBal.detail);
     setText(cards.finance.querySelector("[data-ws-extra]"), docData.finance?.extra || "");
 
     // 3. Tools
@@ -497,7 +497,7 @@ export function createHomeWidgets({
     paintCardTone("tools", tRecent.state || "empty", tRecent.status === "工具箱" || tRecent.value === tRecent.status ? "" : tRecent.status);
     setText(cards.tools.querySelector("[data-ws-value]"), tRecent.value || "暂无最近工具");
     setText(cards.tools.querySelector("[data-ws-detail]"), tRecent.detail || "");
-    setText(cards.tools.querySelector("[data-ws-extra]"), docData.tools?.extra || "");
+    setText(cards.tools.querySelector("[data-ws-extra]"), tRecent.state === "empty" ? "" : docData.tools?.extra);
     const continueBtn = cards.tools.querySelector("[data-workspace-tool-continue]");
     if (continueBtn) {
       continueBtn.hidden = !docData.tools?.continuePath;

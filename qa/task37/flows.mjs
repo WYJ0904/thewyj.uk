@@ -62,7 +62,7 @@ async function drag(p, shot) {
   });
   await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await p.mouse.down();
-  await p.mouse.move(b.x + b.width * 0.4, b.y + 40, { steps: 15 });
+  await p.mouse.move(b.x + b.width * 0.1, b.y + 40, { steps: 15 });
   await p.waitForSelector("#workspaceBentoGrid[data-drag-active=true]");
   await shot("drag");
   await p.mouse.up();
@@ -168,6 +168,7 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
     await mobile.setOffline(true);
     await m.tap(press);
     await text(m, "#workspaceSyncStatus", "等待同步");
+    await text(m, card("finance"), "当前离线");
     await shot("offline", m);
     assert.equal((await pref()).revision, 1);
     await mobile.setOffline(false);
@@ -188,6 +189,9 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
 
     await p.click("#personalFloatingCards summary");
     await p.click("#homeLayoutToggle");
+    await p.waitForSelector("#personalFloatingCards[open] #homeLayoutToggle[aria-pressed=true]");
+    await p.locator("#personalFloatingCards .public-hero-scene").scrollIntoViewIfNeeded();
+    await shot("floating-layout");
     await p.click("[data-widget-edit=learning]");
     await p.selectOption("#homeWidgetEditor select[name=size]", "small");
     await p.selectOption("#homeWidgetEditor select[name=contentMode]", "wrong");
@@ -219,6 +223,7 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
     await p.waitForSelector("#commandPaletteInput");
     await p.keyboard.press("Escape");
     await p.click('[data-home-shortcut-id=tools]');
+    await p.fill("#toolSearchInput", "JSON 格式化");
     await p.click('#toolCatalog [data-open-tool="json-format"]');
     await p.waitForURL("**/tools/json-format");
     await p.click('#v3Sidebar [data-v3-nav=home]');
@@ -231,7 +236,7 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
 
     await m.bringToFront();
     await m.tap("#workspaceRefreshBtn");
-    await m.waitForSelector(card("messages"));
+    await text(m, card("messages"), /条未读|暂无未读消息/);
     await masked(m);
     for (const width of [320, 360, 384, 390, 412, 768, 1024, 1280, 1440, 1920, 2560]) {
       const small = width < 1024;

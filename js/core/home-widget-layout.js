@@ -70,7 +70,7 @@ export function layoutHomeWidgets(config,stage,sizes,priority='') {
     const roomX=Math.max(0,stage.width-box.width-padding*2),roomY=Math.max(0,stage.height-box.height-padding*2);
     const wanted={x:padding+item.x*roomX,y:padding+item.y*roomY,...box},candidates=[wanted];
     for(let y=0;y<=6;y++)for(let x=0;x<=4;x++)candidates.push({x:padding+roomX*x/4,y:padding+roomY*y/6,...box});
-    const penalty=c=>Object.values(placed).reduce((sum,p)=>sum+Math.max(0,overlap(c,p.box)/Math.min(box.width*box.height,p.box.width*p.box.height)-.54),0);
+    const penalty=c=>Object.values(placed).reduce((sum,p)=>sum+overlap(c,p.box)/Math.min(box.width*box.height,p.box.width*p.box.height),0);
     candidates.sort((a,b)=>(penalty(a)-penalty(b))*100000+Math.hypot(a.x-wanted.x,a.y-wanted.y)-Math.hypot(b.x-wanted.x,b.y-wanted.y));
     const best=candidates[0];
     placed[id]={x:best.x+(box.width-size.width)/2,y:best.y+(box.height-size.height)/2,box:best,normalizedX:roomX?(best.x-padding)/roomX:0,normalizedY:roomY?(best.y-padding)/roomY:0};
