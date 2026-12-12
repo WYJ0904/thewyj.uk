@@ -7,7 +7,22 @@ import {
 import { projectHomeWidgets } from '../../js/core/home-widget-data.js';
 import { mergeLearningRecord } from '../../functions/_lib/task11-model.mjs';
 import { mergeStudyPlan } from '../../functions/_lib/task11-service.mjs';
+import { createLearningSyncAdapter } from '../../js/language/sync-adapter.js';
 import '../../learning-sync.js';
+
+test('legacy labels retain their text and cannot become future Instants on another device', () => {
+  const sync = createLearningSyncAdapter(() => globalThis.WYJLearningSync);
+  const old = '12/12/2026, 9:43:00 AM';
+  const utc = '2026-12-12T01:43:00.000Z';
+  const achievement = sync.record('achievement', 'achievement', ['我', 'firstQuiz'], {unlocked_at:old}, old);
+  assert.equal(achievement.updated_at, new Date(0).toISOString());
+  assert.equal(achievement.payload.unlocked_at, old);
+  const dated = sync.record('achievement', 'achievement', ['我', 'firstQuiz'], {unlocked_at:utc}, utc);
+  assert.equal(dated.updated_at, utc);
+  const wrong = sync.record('wrong_book','wrong',['我','history','apple'],{last_time:old},old);
+  assert.equal(wrong.updated_at, new Date(0).toISOString());
+  assert.equal(wrong.payload.last_time, old);
+});
 
 const zone = 'Asia/Hong_Kong', language = 'japanese', profile = '春';
 const now = Date.parse('2026-01-04T04:00:00Z');

@@ -10488,12 +10488,14 @@ function renderWrongReviewStatus(){
   if(status)status.textContent=[wrongReviewController?.status(),masteryController?.status()].filter(Boolean).join(' ');
   const recovery=$('legacyRecoveryBtn');
   if(recovery)recovery.classList.toggle('hidden',!masteryController?.pendingQuestion()&&!unassignedLegacyRuntime());
-  const summary=$('studyWrongReviewSummary');
-  if(summary){
-    const entries=Object.entries(activeWrongBook('history'));
-    if(!wrongReviewController?.allowed()){summary.textContent=`历史错题 ${entries.length} 个 · 智能复习暂未开放`;return;}
-    const views=entries.map(([key,info])=>wrongReviewView(info,Date.now(),wrongReviewController?.confirmed(key,info)));
-    summary.textContent=`历史错题 ${entries.length} 个 · 待复习 ${views.filter(view=>view.due).length} 个 · 已掌握 ${views.filter(view=>view.mastered).length} 个`;
+  const summary = $("studyWrongReviewSummary");
+  if (summary && state.quizLanguage) {
+    const {wrong, due, mastered} = reviewSummary(state.quizLanguage);
+    const button = $("planStartReview");
+    button.textContent = due ? `复习到期错题（${due}）` : "复习错题";
+    button.disabled = !wrong;
+    summary.textContent = due === null ? `历史错题 ${wrong} 个 · 智能复习暂未开放` :
+      `历史错题 ${wrong} 个 · 待复习 ${due} 个 · 已掌握 ${mastered} 个`;
   }
 }
 

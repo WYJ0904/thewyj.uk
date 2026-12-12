@@ -158,6 +158,34 @@ export async function exerciseReminders(db) {
   await run(at + 15 * 60000);
   assert.equal((await notices('wrong')).length, 1);
 
+  // Multi-device sync can retain more than one browser's 250 wrong-book items.
+  // These first 250 have a local review but no server projection, so only the
+  // shared reducer can decide that each is still scheduled for tomorrow.
+  await plan('longbook', [due]);
+  await write(`INSERT INTO task13_user_entitlement_overrides(user_id, entitlement_code, allowed, updated_at)
+    VALUES ('longbook','language_japanese_access',1,?1)`, date);
+  const prefix = `v1|wrong|${encoded(entry.profile)}|${encoded('history')}|`;
+  const book = Array.from({ length: 251 }, (_, i) => {
+    const word = '語' + i;
+    return { id: prefix + encoded(word), payload: {
+      language: 'japanese', word, review_id: `v1:japanese:meaning:${word.length}:${word}:legacy`,
+      review: { version: 1, algorithm: 'wrong-review-v1',
+        events: [{ id: 'answer-' + i, kind: 'answer', correct: true, at: '2026-12-12T11:59:00Z' }] },
+    } };
+  }).sort((a, b) => a.id < b.id ? -1 : 1);
+  await write(`INSERT INTO task11_learning_sync_records(user_id,data_type,record_id,payload_json,updated_at,
+      deleted,client_id,client_version,server_version,created_at,server_updated_at)
+    SELECT 'longbook','wrong_book',json_extract(value,'$.id'),json_extract(value,'$.payload'),?2,
+      0,'task40-test','v1',1,?2,?2 FROM json_each(?1)`, JSON.stringify(book), date);
+  await run();
+  assert.equal((await notices('longbook')).length, 0);
+  const last = book.at(-1);
+  await put('longbook', 'wrong_book', last.id, { ...last.payload, review: { ...last.payload.review, events: [] } });
+  await run();
+  assert.equal((await notices('longbook')).length, 1, 'The only due item is record 251 in primary-key order');
+  await run();
+  assert.equal((await notices('longbook')).length, 1);
+
   await plan('legacy');
   await history('legacy', { finishedAt: undefined, finished_at: '2026-12-12T01:00:00Z' });
   await plan('bad');

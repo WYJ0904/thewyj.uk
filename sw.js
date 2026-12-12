@@ -116,7 +116,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/spatial-experience.css?release=20261212-aeris-study-planner40": "3a6445f0ffb54f8de60d678f8dd937327e5593d9e2ac580a253222830a3409c0",
   "/changelog.js?release=20261212-aeris-study-planner40": "9080b4a91c12ca5d847a5aba71b5d804c561321647779a2dd9b21ea5b162da74",
   "/learning-sync.js?release=20261212-aeris-study-planner40": "bfb8f0fb10e2d390f53eb6a092e7b7edd90081f2416fb52c0a5c8addcca4be24",
-  "/app.js?release=20261212-aeris-study-planner40": "e71708b5b51039671c837adf18fdb50e4af1bcbca5f064866153130e403d2676",
+  "/app.js?release=20261212-aeris-study-planner40": "ed9f3e4e01e3d8cfdff1ceed7df267579b9f2376335c76556ba471c547140785",
   "/js/core/api.js?release=20261212-aeris-study-planner40": "337bce870e9b8c118462f08476f84afab27b827f6246cf9524a33f2fae1de40a",
   "/js/core/changelog.js?release=20261212-aeris-study-planner40": "3b4160dd8b46955cb8b6d551a3eb589f7e51b6d25852c9e32f735aef169cbb69",
   "/js/core/capabilities.js?release=20261212-aeris-study-planner40": "01a07b545f76a18aa05b1c98589b093f0c4a30597d4acd5a7efc5c9ec1ef2b56",
@@ -187,9 +187,9 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/account/password-policy.js?release=20261212-aeris-study-planner40": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
   "/js/account/password-fields.js?release=20261212-aeris-study-planner40": "5aab01d564504404edf34e717fa65af0619b1e389e9d95e44d5741c0ba9787ee",
   "/js/language/study-plan.js?release=20261212-aeris-study-planner40": "52bd8771f8008ef036ca9655af1c585f66812e57b1ef2fed5aec6826ac0338a7",
-  "/js/language/study-planner-view.js?release=20261212-aeris-study-planner40": "d5f644f4c882b6003150a1826e1d2b796038c6289e4b9e3815165b3da380b5e6"
+  "/js/language/study-planner-view.js?release=20261212-aeris-study-planner40": "e250d74affb914a2fca7dc512512621989cf66983a0647f27946d07c79c33ad5"
 });
-const PUBLICATION_HASH = "ad0aaa01ea9cc68601a03643c7d56c7f4ee8e1e45551925b62ab96d0107b01ac";
+const PUBLICATION_HASH = "8068e798601d5f13369d29a7cd97df6739174ef6f9cbf3ac41037da9fbc17de8";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

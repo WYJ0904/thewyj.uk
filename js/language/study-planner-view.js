@@ -246,8 +246,6 @@ export function createPlannerView({ save, resume, review, sync }) {
       (plan.review ? ` · 错题 ${current.review} / ${plan.review} 题` : "") +
       (current.reviewRemaining ? `，还差 ${current.reviewRemaining} 题` : "");
     byId("planContinue").textContent = model.roundActive ? "继续本轮" : "继续学习";
-    byId("planStartReview").disabled = !model.wrong;
-    byId("planStartReview").textContent = model.due ? `复习到期错题（${model.due}）` : "复习错题";
     byId("planWeek").replaceChildren(...week.days.map(day => dayButton(day,today,selected,true)));
     byId("planWeekProgress").textContent = week.scheduled ? `达标 ${week.complete} / ${week.scheduled} 天` : "未安排学习日";
     byId("planWeeklySummary").textContent = `已学习 ${week.active} 天，完成 ${week.rounds} 轮` +

@@ -72,26 +72,40 @@ async function reviewAccess(env, user) {
 }
 
 async function dueReview(db, owner, entry, now) {
-  const records = await rows(db, `SELECT json_extract(r.payload_json,'$.review_id') AS review_id,
+  const prefix = wrongRecordPrefix(entry.profile, 'history');
+  // Task11 IDs are printable ASCII. An explicit upper bound lets SQLite seek
+  // past the cursor instead of restarting a prefix GLOB on every page.
+  const end = prefix + '\x7f';
+  const pageSize = 64;
+  const instant = new Date(now).toISOString();
+  // A synced book can exceed the local display limit. Skip only confirmed
+  // future/mastered projections in SQL and replay unprojected rows as usual.
+  const query = `SELECT r.record_id, json_extract(r.payload_json,'$.review_id') AS review_id,
       json_extract(r.payload_json,'$.review') AS review_json, s.state_json, s.last_event_seq,
       (SELECT MAX(e.seq) FROM task26_wrong_review_events e WHERE e.user_id=r.user_id
        AND e.profile=?3 AND e.language=?4 AND e.review_id=json_extract(r.payload_json,'$.review_id')) AS latest
     FROM task11_learning_sync_records r LEFT JOIN task26_wrong_review_states s ON s.user_id=r.user_id
       AND s.profile=?3 AND s.language=?4 AND s.review_id=json_extract(r.payload_json,'$.review_id')
-    WHERE r.user_id=?1 AND r.data_type='wrong_book' AND r.deleted=0 AND r.record_id GLOB ?2
+    WHERE r.user_id=?1 AND r.data_type='wrong_book' AND r.deleted=0 AND r.record_id>?2 AND r.record_id<?5
       AND json_valid(r.payload_json) AND json_extract(r.payload_json,'$.language')=?4
-    ORDER BY r.record_id LIMIT 250`,
-    [owner, wrongRecordPrefix(entry.profile, 'history') + '*', entry.profile, entry.language]);
-  for (const row of records) {
-    // Never nudge from a projection waiting for a newly accepted answer or correction.
-    if (row.latest > (row.last_event_seq || 0)) continue;
-    const review = JSON.parse(row.review_json || 'null');
-    const state = JSON.parse(row.state_json || 'null');
-    if (wrongReviewView({ review }, now, state).due) {
-      return { profile: entry.profile, language: entry.language, id: row.review_id, seq: row.latest || 0 };
+      AND json_extract(s.state_json,'$.mastered') IS NOT 1
+      AND COALESCE(julianday(json_extract(s.state_json,'$.next_review_at')),0)<=julianday(?6)
+    ORDER BY r.record_id LIMIT ?7`;
+  let cursor = prefix;
+  for (;;) {
+    const records = await rows(db, query, [owner, cursor, entry.profile, entry.language, end, instant, pageSize]);
+    for (const row of records) {
+      // Never nudge from a projection waiting for a newly accepted answer or correction.
+      if (row.latest > (row.last_event_seq || 0)) continue;
+      const review = JSON.parse(row.review_json || 'null');
+      const state = JSON.parse(row.state_json || 'null');
+      if (wrongReviewView({ review }, now, state).due) {
+        return { profile: entry.profile, language: entry.language, id: row.review_id, seq: row.latest || 0 };
+      }
     }
+    if (records.length < pageSize) return null;
+    cursor = records.at(-1).record_id;
   }
-  return null;
 }
 
 // Both the plan and all learning mutations are checked in the same transaction
