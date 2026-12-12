@@ -1,3 +1,4 @@
+import {Task12Error} from './task12-model.mjs';
 import {sha256Hex} from './cloudflare-foundation.mjs';
 import {readJsonBounded} from './task27-api.mjs';
 import {securityRate} from './task27-auth.mjs';
@@ -42,15 +43,29 @@ async function summary(env,cmd){
 }
 
 export async function webhook(context){
-  const {request,env}=context,db=env.WYJ_DB,now=Date.now();
+  const {request,env}=context;
   const url=new URL(request.url);
   if(request.method!=='POST'||url.protocol!=='https:'||url.search)deny();
   const ready=configured(env);
   if(!ready.secret||!ready.token||!equalText(request.headers.get('X-Telegram-Bot-Api-Secret-Token')||'',env.TASK44_WEBHOOK_SECRET))deny();
   const update=await readJsonBounded(request,8192);
   const {update_id:id,message:m}=update;
-  if(!Number.isSafeInteger(id)||id<0||Object.keys(update).some(k=>!['message','update_id'].includes(k))||
-    !Number.isSafeInteger(m?.from?.id)||m.from.id<=0||m.from.is_bot!==false||m.chat?.type!=='private'||m.chat.id!==m.from.id||
+  if(!Number.isSafeInteger(id)||id<0||!m||Object.keys(update).some(k=>!['message','update_id'].includes(k)))deny();
+  // Telegram retries non-2xx deliveries. A permanent authorization denial
+  // must not keep a malformed /bind in front of a subsequent valid command.
+  try{
+    return await handleMessage(context,id,m);
+  }catch(error){
+    if(error instanceof Task12Error && ['telegram_denied','task27_rate_limited'].includes(error.code)){
+      return {ok:false,code:error.code,retryable:false};
+    }
+    throw error;
+  }
+}
+
+async function handleMessage(context,id,m){
+  const {env}=context,db=env.WYJ_DB,now=Date.now();
+  if(!Number.isSafeInteger(m?.from?.id)||m.from.id<=0||m.from.is_bot!==false||m.chat?.type!=='private'||m.chat.id!==m.from.id||
     !Number.isSafeInteger(m.message_id)||!Number.isSafeInteger(m.date)||Math.abs(now-m.date*1000)>300000||
     m.forward_origin||m.via_bot||typeof m.text!=='string'||m.text.length>80)deny();
   const telegram=String(m.from.id);
@@ -103,10 +118,11 @@ export async function dispatch(env,binding,key,transport=fetch){
   if(actor){
     try{
       const res=await transport('https://api.telegram.org/bot'+env.TASK44_TELEGRAM_BOT_TOKEN+'/sendMessage',{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(8000),
+        method:'POST',redirect:'manual',signal:AbortSignal.timeout(8000),
         headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:actor.chat,text:item.body,
           protect_content:true,link_preview_options:{is_disabled:true}})});
-      const data=await res.json();
+      // workerd supports manual redirects. Never follow one or trust its body.
+      const data=res.status>=300&&res.status<400?{}:await res.json();
       if(res.ok&&data.ok===true)state='sent';
       else{
         code='telegram_'+res.status;
