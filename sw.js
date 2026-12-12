@@ -106,7 +106,6 @@ const TASK38_SHELL = [
   "/js/tools/room.js?release=20261212-aeris-pk41",
 ];
 const TASK40_SHELL = [
-  "/js/language/pk.js?release=20261212-aeris-pk41",
   "/js/language/study-plan.js?release=20261212-aeris-pk41",
   "/js/language/study-planner-view.js?release=20261212-aeris-pk41",
 ];
@@ -115,7 +114,8 @@ const TASK39_SHELL = [
   "/js/tools/share-viewer.js?release=20261212-aeris-pk41",
   "/share-entry.js?release=20261212-aeris-pk41",
 ];
-const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL];
+const TASK41_SHELL = ["/js/language/pk.js?release=20261212-aeris-pk41"];
+const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL, ...TASK41_SHELL];
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
@@ -206,13 +206,13 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/tools/room-crypto.js?release=20261212-aeris-pk41": "948f841bcb6d960edbb293c9ce01ba491ec624bb18c104f8b7272b75ff594a5f",
   "/js/tools/openpgp-6.3.3.js?release=20261212-aeris-pk41": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7",
   "/js/tools/room.js?release=20261212-aeris-pk41": "c777b069a7a89f71469caec9b23d40a62dc5958859466a267059a88432e094ab",
-  "/js/language/pk.js?release=20261212-aeris-pk41": "1adfa2482bb3274e77efcb7046d79462631551a05730701b629a51fce3e88137",
   "/js/language/study-plan.js?release=20261212-aeris-pk41": "52bd8771f8008ef036ca9655af1c585f66812e57b1ef2fed5aec6826ac0338a7",
   "/js/language/study-planner-view.js?release=20261212-aeris-pk41": "626445e44a1a2622992b64a9e375051aa06e9247d516d3ca62f7e72c8fd88cb0",
   "/js/tools/share-viewer.js?release=20261212-aeris-pk41": "66511400dba9ebc6869b12a5ce7391de0fc1ae39d2184849c0d4b43548e0a335",
-  "/share-entry.js?release=20261212-aeris-pk41": "df42e9168e708538f9a5ec852e71578e811a845bc4f7dec06e898d41f3ec6b08"
+  "/share-entry.js?release=20261212-aeris-pk41": "df42e9168e708538f9a5ec852e71578e811a845bc4f7dec06e898d41f3ec6b08",
+  "/js/language/pk.js?release=20261212-aeris-pk41": "1adfa2482bb3274e77efcb7046d79462631551a05730701b629a51fce3e88137"
 });
-const PUBLICATION_HASH = "626688e3c7f5d296786aa84d95559f8adb923edb774f12650e025e308e5b69e3";
+const PUBLICATION_HASH = "1f4367b42c3f525d2ad43073935d178713b22775191a335367c005db906e52e1";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
