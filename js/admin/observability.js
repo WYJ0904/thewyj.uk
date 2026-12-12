@@ -1,4 +1,4 @@
-import { escapeHtml as esc, formatLocalDateTime } from "../core/ui.js?release=20261213-aeris-admin-console";
+import { escapeHtml as esc, formatLocalDateTime } from "../core/ui.js?release=20261213-aeris-admin-console-v2";
 
 // Same locale order as Task45. Values from the API always remain the filter/action keys.
 const messages = {

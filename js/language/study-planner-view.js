@@ -1,5 +1,5 @@
-import { shiftDay, weekday } from "./study-plan.js?release=20261213-aeris-admin-console";
-import { motionDuration } from "../core/motion.js?release=20261213-aeris-admin-console";
+import { shiftDay, weekday } from "./study-plan.js?release=20261213-aeris-admin-console-v2";
+import { motionDuration } from "../core/motion.js?release=20261213-aeris-admin-console-v2";
 
 const byId = id => document.getElementById(id);
 const names = ["一", "二", "三", "四", "五", "六", "日"];

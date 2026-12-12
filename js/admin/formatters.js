@@ -536,7 +536,7 @@ export function createAdminEmailCenter({ root, apiGet, apiPost, getAccount }) {
               <dt>预览有效收件对象</dt><dd>${(state.preview.recipients_preview || []).map((r) => `${escapeHtml(r.username)} (${escapeHtml(r.email_masked)})`).join("、") || "-"}</dd>
               <dt>邮件主题</dt><dd>${escapeHtml(state.preview.subject)}</dd>
             </dl>
-            <div class="admin-email-body-preview" style="white-space: pre-wrap;">${escapeHtml(state.preview.body).replace(/\n/g, "<br>")}</div>
+            <div class="admin-email-body-preview">${escapeHtml(state.preview.body).replace(/\n/g, "<br>")}</div>
             ${state.preview.excluded_recipients?.length ? `<p class="meta-line">已过滤收件人原因：${state.preview.excluded_recipients.map((e) => `${escapeHtml(e.username || e.user_id)}:${escapeHtml(e.reason)}`).join(", ")}</p>` : ""}
             <label class="admin-checkbox"><input id="adminEmailConfirmCheckbox" type="checkbox" /> 我已核对发件身份、有效人数与邮件内容，确认立即发送</label>
             ${state.preview.high_risk_all_verified ? `

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { withLocalApp } from "../task40/browser-local.mjs";
 import { FINANCE_SYNC_STAGES } from "../../functions/_lib/task31-model.mjs";
@@ -53,6 +53,7 @@ await withLocalApp(async ({ after, password, errors }) => {
   }, session);
   const p = await ctx.newPage();
   p.setDefaultTimeout(9000);
+  p.on("console", m => { if (/Content Security Policy/i.test(m.text())) errors.push("CSP"); });
   p.on("pageerror", e => errors.push(e.message));
   await p.addLocatorHandler(p.locator("#siteMessageCloseBtn"), () => p.click("#siteMessageCloseBtn"));
   let mode = "normal";
@@ -69,6 +70,11 @@ await withLocalApp(async ({ after, password, errors }) => {
     if (mode === "empty") data.samples_1h = { web_api: 0, finance_sync: 0 };
     if (mode === "slow") await new Promise(resolve => setTimeout(resolve, 600));
     await route.fulfill({ json: data });
+  });
+  const csp = (await readFile("_headers", "utf8")).match(/Content-Security-Policy: (.+)/)[1];
+  await p.route(after + "/admin", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), "content-security-policy": csp } });
   });
   const root = p.locator("#adminObservabilityRoot");
   async function shot(name, selector = root) {
@@ -229,6 +235,26 @@ await withLocalApp(async ({ after, password, errors }) => {
       }
       await p.setViewportSize({ width: 1440, height: 960 });
       await p.evaluate(() => { document.documentElement.lang = "zh-CN"; document.documentElement.dataset.theme = "light"; });
+      await p.route("**/api/admin/email/preview", route => route.fulfill({ json: { ok: true, subject: "Test", body: "First\nSecond" } }));
+      await p.click("#adminEmailTab");
+      await p.click("[data-email-subtab=compose]");
+      await p.click("#adminEmailPreviewBtn");
+      const email = p.locator(".admin-email-body-preview");
+      assert.equal(await email.evaluate(el => getComputedStyle(el).whiteSpace), "pre-wrap");
+      assert.equal(await email.innerText(), "First\nSecond");
+      await p.route("**/api/admin/cost/overview?*", route => route.fulfill({ json: {
+        ok: true, metrics: { ai: { neurons_today: 1200 }, r2: { storage_gb: 5, storage_bytes: 5368709120, object_count: 500 }, d1: { storage_gb: 0, rows_read: null } },
+        alerts: ["open", "acknowledged", "muted", "resolved"].map(status => ({ status, title: "Budget" })),
+      } }));
+      await p.click("#adminCostTab");
+      const bars = p.locator(".admin-cost-meter-fill");
+      await bars.first().waitFor({ state: "attached" });
+      await shot("cost-meters", p.locator("#adminCostRoot"));
+      const widths = await bars.evaluateAll(nodes => nodes.map(el => Math.round(100 * el.offsetWidth / el.parentElement.offsetWidth)));
+      const labels = await p.locator(".admin-cost-timeline-item .status-badge").allTextContents();
+      console.log({ widths, labels });
+      assert.deepEqual(widths, [12, 50, 0]);
+      assert.deepEqual(labels, ["告警中", "已确认", "静默中", "已恢复"]);
       for (const name of ["Users","Recharge","ToolStats","Feedback","Messages","Email","Cost","Audit","Login","Roles","FeatureFlags","Moderation"]) {
         await p.click("#admin" + name + "Tab");
         await shot(name, p.locator("#admin" + name + "View"));

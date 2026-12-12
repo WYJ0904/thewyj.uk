@@ -1,5 +1,5 @@
-import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261213-aeris-admin-console";
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261213-aeris-admin-console";
+import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261213-aeris-admin-console-v2";
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261213-aeris-admin-console-v2";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -11,7 +11,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261213-aeris-admin-console";
+} from "./js/tools/catalog.js?release=20261213-aeris-admin-console-v2";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -27,9 +27,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261213-aeris-admin-console";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261213-aeris-admin-console";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261213-aeris-admin-console";
+} from "./js/tools/random.js?release=20261213-aeris-admin-console-v2";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261213-aeris-admin-console-v2";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261213-aeris-admin-console-v2";
 import {
   csvString,
   decodeLocalText,
@@ -38,18 +38,18 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261213-aeris-admin-console";
+} from "./js/tools/file.js?release=20261213-aeris-admin-console-v2";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261213-aeris-admin-console";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261213-aeris-admin-console";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261213-aeris-admin-console";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261213-aeris-admin-console";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeris-admin-console";
+} from "./js/tools/image.js?release=20261213-aeris-admin-console-v2";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261213-aeris-admin-console-v2";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261213-aeris-admin-console-v2";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261213-aeris-admin-console-v2";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeris-admin-console-v2";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();

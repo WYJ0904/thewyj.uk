@@ -1,11 +1,11 @@
 [
   {
     "selector": "[data-incident] button",
-    "clickToNextRAF": 35.900000002235174
+    "clickToNextRAF": 19.199999999254942
   },
   {
     "selector": "[data-sort=max_latency_ms]",
-    "clickToNextRAF": 12.799999997019768
+    "clickToNextRAF": 5
   },
   {
     "width": 1920,
