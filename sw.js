@@ -103,18 +103,22 @@ const TASK40_SHELL = [
   "/js/language/study-planner-view.js?release=20261212-aeris-study-planner40",
 ];
 
-const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK40_SHELL];
+const TASK39_SHELL = [
+  "/js/tools/share-viewer.js?release=20261212-aeris-study-planner40",
+  "/js/tools/share-entry.js?release=20261212-aeris-study-planner40",
+];
+const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK40_SHELL, ...TASK39_SHELL];
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
-  "/": "92e0c580738c852a34526586851206327a8a28483b3e158b355a23d248f98d18",
-  "/index.html": "92e0c580738c852a34526586851206327a8a28483b3e158b355a23d248f98d18",
+  "/": "8bd377177c4424774a278bc11fa53f7bed58c769d0c6e7ce1f64ba211e739d31",
+  "/index.html": "8bd377177c4424774a278bc11fa53f7bed58c769d0c6e7ce1f64ba211e739d31",
   "/styles.css?release=20261212-aeris-study-planner40": "2ff3d395eb27b4f61c1265008e234cea214d9747da637a42454ba7114d9f4910",
   "/product-ui.css?release=20261212-aeris-study-planner40": "3b33cb722ff38e457176173c814263229ec6b9df34da0be4c1f7d633680a1814",
   "/design-system.css?release=20261212-aeris-study-planner40": "1cdb62d8d4601c591713d04ebe9912fbbe0f4a1a975201f505dee007538b6142",
-  "/public-experience.css?release=20261212-aeris-study-planner40": "77e006b87f0895419687964c8123f8659fdeee98daabf05f13a72ed01d83e06d",
+  "/public-experience.css?release=20261212-aeris-study-planner40": "52133af9f68c6de89cbc3b5f957c5c382ee8386735240c88ccace9d9223a615d",
   "/workspace-experience.css?release=20261212-aeris-study-planner40": "713896d0d192154aadeee6278fd7fd216dfb1e46a96a4c84c580044f09e422ae",
-  "/spatial-experience.css?release=20261212-aeris-study-planner40": "2bdbfcf0b3a7ceaeddf68700af469d5e5d25a47c66a8851671aa539c1a4d8422",
+  "/spatial-experience.css?release=20261212-aeris-study-planner40": "b5ae5d1987c039a9b8601863fcbe2ba1ade826b3d2951bb2b91f6eacb6fd57d1",
   "/changelog.js?release=20261212-aeris-study-planner40": "a2afae935322c1c293c317f69ba84b8b86023ff0ee536f33d3f71145766ebc56",
   "/learning-sync.js?release=20261212-aeris-study-planner40": "bfb8f0fb10e2d390f53eb6a092e7b7edd90081f2416fb52c0a5c8addcca4be24",
   "/app.js?release=20261212-aeris-study-planner40": "eff2e63fe7f27af8ba0a826fe3ca8486f70f256fcce0b83f2f547784965c215e",
@@ -137,7 +141,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/finance/candidates.js?release=20261212-aeris-study-planner40": "f5b3e62334f7c4f9ec1418f40d2530d1ff4ef943717c1d25f2808c6bbb3ad115",
   "/js/finance/disclosure.js?release=20261212-aeris-study-planner40": "b4032c25e57ec04b72d4d5141e5a857dd6e96e34e9cb5edc1526f3e5640a2c62",
   "/js/finance/notification-ledger.js?release=20261212-aeris-study-planner40": "9c25fec579c578af82b5d996679c5ee6f1ecf83902e5346e9963c995d22aacd5",
-  "/js/transfer/app.js?release=20261212-aeris-study-planner40": "05bdae41047b1ea3b67aa0c145ec723f8639db7b535bd0bf3363f9863f7bd81e",
+  "/js/transfer/app.js?release=20261212-aeris-study-planner40": "56c73d08a9ae28981daf8d8e1a39fdb09f633e0f5f171017557ff4bfaa8a5fbf",
   "/js/transfer/updates.js?release=20261212-aeris-study-planner40": "cc1dd699f5587366f72fa0e3dbc49d308685a3e44f69f5bd4f9a9bf8b863167a",
   "/js/language/achievements.js?release=20261212-aeris-study-planner40": "c982ed80812dd6d809b6ccc293205bc282dcfab1c15d9cebb1f59837a125f516",
   "/js/language/history.js?release=20261212-aeris-study-planner40": "f914ef5801dee303762a997efd184d2f781c5895d665b67199469aceaa9f5816",
@@ -154,7 +158,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/membership/plans.js?release=20261212-aeris-study-planner40": "3636e0bb273f9fb0443c97d0cac48d04d96d1252140cd174cf7661b6e2a5337a",
   "/js/membership/recharge.js?release=20261212-aeris-study-planner40": "b2e04cb1a4fdd788f3f5157a5924479389bb93ce4d382c05d525052448508c57",
   "/js/admin/formatters.js?release=20261212-aeris-study-planner40": "a9f836b1649a721af2df7d8d9100e10ebfc3cd5563d8de967db8178eca4f5ca9",
-  "/tools.js?release=20261212-aeris-study-planner40": "76db9110a6827af433604337d54edb9d8e2107b854c83c904f35c098a7fcada7",
+  "/tools.js?release=20261212-aeris-study-planner40": "e504a96c50773fe927e8cc563f6b8aaedbea49001d62ac5085bf5a600028948d",
   "/js/tools/catalog.js?release=20261212-aeris-study-planner40": "0bd0445f4cf9f8bee49e84c887d484d6a23287eba47ed0d26829ea133b8f65f7",
   "/js/tools/file.js?release=20261212-aeris-study-planner40": "000a121571e80c3ec4be54f8802dd181bb0a3ac64cf881b28f31ec6f519460a1",
   "/js/tools/image.js?release=20261212-aeris-study-planner40": "0a7d5d68f2e313d15f91958fe523476a85919e35c20a50eba33cc874d91f5e0f",
@@ -190,9 +194,11 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/home-preferences.js?release=20261212-aeris-study-planner40": "4af74d7870a41e8f54ea83f59f21c9105b509f3d89f41690858e8d476d415354",
   "/js/core/home-floating.js?release=20261212-aeris-study-planner40": "4298a73d4c2127b0b1eebb0523aa10ff8ef19fab44fdf2d3f672b2827543bd62",
   "/js/language/study-plan.js?release=20261212-aeris-study-planner40": "52bd8771f8008ef036ca9655af1c585f66812e57b1ef2fed5aec6826ac0338a7",
-  "/js/language/study-planner-view.js?release=20261212-aeris-study-planner40": "e250d74affb914a2fca7dc512512621989cf66983a0647f27946d07c79c33ad5"
+  "/js/language/study-planner-view.js?release=20261212-aeris-study-planner40": "e250d74affb914a2fca7dc512512621989cf66983a0647f27946d07c79c33ad5",
+  "/js/tools/share-viewer.js?release=20261212-aeris-study-planner40": "30affde119b7ba4f87df5659a0bc0075dddeab1bee71d5e5837d7d9635ecb37b",
+  "/js/tools/share-entry.js?release=20261212-aeris-study-planner40": "6d28f6ae0e516b44ac07ccacc382a9c8f7352f8ecc405a847da4b3f88eb3987d"
 });
-const PUBLICATION_HASH = "bfdab803f4ce54648128cd77b6b92326bf4cc2066508fdb47419fb067ecb8b6c";
+const PUBLICATION_HASH = "8291257b59c077b8c97aa9c0d5c684c1ca6f599dc5a66b26d16bbf925eeaf148";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

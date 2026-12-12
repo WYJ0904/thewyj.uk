@@ -1,3 +1,4 @@
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-study-planner40";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -2384,48 +2385,6 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     return temporaryCapabilitiesPromise;
   }
 
-  function qrPngDataUrl(qr, cellSize = 8, quietModules = 4) {
-    const moduleCount = qr.getModuleCount();
-    const pixels = (moduleCount + quietModules * 2) * cellSize;
-    const canvas = document.createElement("canvas");
-    canvas.width = pixels;
-    canvas.height = pixels;
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("当前浏览器无法绘制二维码");
-    context.imageSmoothingEnabled = false;
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, pixels, pixels);
-    context.fillStyle = "#000000";
-    for (let row = 0; row < moduleCount; row += 1) {
-      for (let column = 0; column < moduleCount; column += 1) {
-        if (!qr.isDark(row, column)) continue;
-        context.fillRect(
-          (column + quietModules) * cellSize,
-          (row + quietModules) * cellSize,
-          cellSize,
-          cellSize,
-        );
-      }
-    }
-    return canvas.toDataURL("image/png");
-  }
-
-  function showQrCode(target, value) {
-    target.innerHTML = "";
-    if (typeof window.qrcode !== "function") {
-      const fallback = document.createElement("p"); fallback.textContent = "二维码组件未加载，请复制链接"; target.appendChild(fallback); return;
-    }
-    try {
-      const utf8Encoder = window.qrcode.stringToBytesFuncs?.["UTF-8"];
-      if (utf8Encoder) window.qrcode.stringToBytes = utf8Encoder;
-      const qr = window.qrcode(0, "M"); qr.addData(String(value)); qr.make();
-      const image = document.createElement("img"); image.src = qrPngDataUrl(qr); image.alt = "分享二维码"; target.appendChild(image);
-      const download = document.createElement("a"); download.href = image.src; download.download = `qr-${Date.now()}.png`; download.textContent = "下载二维码"; target.appendChild(download);
-    } catch (error) {
-      const fallback = document.createElement("p"); fallback.textContent = `内容过长，无法生成二维码：${error.message}`; target.appendChild(fallback);
-    }
-  }
-
   function temporaryCommonFields(defaultMinutes = 60) {
     return `<div class="tool-options">
       <label><span>有效分钟</span><input id="tempMinutes" data-config="minutes" type="number" min="1" max="10080" value="${defaultMinutes}" /></label>
@@ -2948,6 +2907,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     const match = path.match(/^\/share\/(text|file|clipboard|qr|room)\/([^/?#]+)/);
     if (!match) return false;
     const [, type, rawId] = match;
+    if (type !== "room") return showTemporaryShare(type, rawId);
     const id = decodeURIComponent(rawId);
     const titleMap = { text: "\u4e34\u65f6\u6587\u672c", file: "\u4e34\u65f6\u6587\u4ef6", clipboard: "\u4e34\u65f6\u526a\u8d34\u677f", qr: "\u4e34\u65f6\u4e8c\u7ef4\u7801", room: "\u4e34\u65f6\u7559\u8a00\u623f\u95f4" };
     byId("shareViewerTitle").textContent = titleMap[type];
@@ -2977,45 +2937,11 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     byId("openShareBtn").onclick = async () => {
       setShareViewerMessage("\u6b63\u5728\u6253\u5f00\u2026", "info");
       try {
-        if (type === "clipboard") {
-          const data = await bridge.publicApi("/api/share/clipboard/read", { code: id });
-          output.textContent = data.clipboard.content;
-        } else if (type === "file") {
-          const capabilities = await temporaryCapabilities(true);
-          if (!capabilities.available) throw new Error("暂时无法确认临时分享服务状态，请检查网络后重试");
-          if (!capabilities.cloud_reads) throw new Error("云端临时文件下载暂不可用，请稍后重试");
-          const data = await bridge.publicApi("/api/share/file/authorize", {
-            id, password: byId("sharePasswordInput").value,
-          }, { timeoutMs: 30000 });
-          const link = document.createElement("a");
-          link.href = data.download.url;
-          link.download = data.download.file.file_name;
-          link.rel = "noopener";
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          const fileName = data.download.file.file_name;
-          output.textContent = `\u6587\u4ef6 ${fileName} \u5df2\u5f00\u59cb\u4e0b\u8f7d`;
-        } else if (type === "room") {
-          const password = byId("sharePasswordInput").value;
-          const data = await bridge.publicApi("/api/share/room/read", { id, password }, { timeoutMs: 12000 });
-          renderShareRoomMessages(data.room);
-          startRoomPolling({ id, password, onRoom: renderShareRoomMessages, onStatus: roomStatus });
-          setShareViewerMessage("\u623f\u95f4\u5df2\u6253\u5f00\uff0c\u6b63\u5728\u81ea\u52a8\u540c\u6b65", "success");
-          return;
-        } else {
-          const data = await bridge.publicApi("/api/share/text/read", { id, password: byId("sharePasswordInput").value });
-          output.textContent = data.share.content;
-          if (type === "qr") {
-            const qr = document.createElement("div");
-            qr.className = "temporary-qr-output";
-            byId("shareViewerExtra").innerHTML = "";
-            byId("shareViewerExtra").appendChild(qr);
-            showQrCode(qr, data.share.content);
-          }
-        }
-        output.classList.remove("hidden");
-        setShareViewerMessage("\u6253\u5f00\u6210\u529f", "success");
+        const password = byId("sharePasswordInput").value;
+        const data = await bridge.publicApi("/api/share/room/read", { id, password }, { timeoutMs: 12000 });
+        renderShareRoomMessages(data.room);
+        startRoomPolling({ id, password, onRoom: renderShareRoomMessages, onStatus: roomStatus });
+        setShareViewerMessage("\u623f\u95f4\u5df2\u6253\u5f00\uff0c\u6b63\u5728\u81ea\u52a8\u540c\u6b65", "success");
       } catch (error) {
         roomStatus(error.message, true);
         setShareViewerMessage(error.message, "error");

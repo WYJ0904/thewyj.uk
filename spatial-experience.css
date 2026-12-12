@@ -22621,3 +22621,34 @@ html body #studyView #planCalendar.plan-annual button { min-height:62px; }
 @media (prefers-reduced-motion: reduce) {
   html body #studyView :is(#planWeek,#planCalendar) button { transition:none; transform:none; }
 }
+
+/* Keep the receive action ahead of forwarding and preserve full filenames. */
+body[data-share-page="transfer"] #appShell { display:block; padding:0; min-height:100svh; }
+body[data-share-page="transfer"] #appShell #transferPage {
+  width:min(800px,100% - 32px); margin:clamp(16px,6vh,64px) auto; overflow:visible;
+}
+body[data-share-page="transfer"] #transferPage #transferShareCard { display:flex; flex-direction:column; gap:16px; min-width:0; }
+body[data-share-page="transfer"] #transferPage #transferShareCard.hidden,
+body[data-share-page="transfer"] #transferPage [hidden] { display:none!important; }
+body[data-share-page="transfer"] #transferPage #transferRecipientBar { background:transparent; border:0; padding:0; }
+body[data-share-page="transfer"] #transferPage #transferRecipientBar strong { display:flex; align-items:center; gap:8px; font-size:18px; }
+body[data-share-page="transfer"] #transferPage #transferShareFiles :is(strong,small) {
+  white-space:normal; overflow-wrap:anywhere; overflow:visible; line-height:1.5;
+}
+body[data-share-page="transfer"] #transferPage #transferShareFiles button { min-height:44px; flex-shrink:0; }
+body[data-share-page="transfer"] #transferPage #transferShareFiles [data-transfer-download] {
+  background:var(--ds-action-primary); color:var(--ds-on-action-primary);
+}
+body[data-share-page="transfer"] #transferPage #transferSharePublicBox { margin-top:8px; }
+body[data-share-page="transfer"] #transferPasswordModal .modal-panel { max-height:90dvh; overflow:auto; }
+@media (max-width:600px) {
+  body[data-share-page="transfer"] #transferPage #transferShareFiles .transfer-share-file { flex-flow:row wrap; }
+  body[data-share-page="transfer"] #transferPage #transferShareFiles .tf-share-file-meta { flex-basis:100%; }
+  body[data-share-page="transfer"] #transferPage #transferShareFiles button { flex:1; }
+}
+
+body[data-share-page="transfer"] #transferPage #transferMessage:empty,
+body[data-share-page="transfer"] #transferPage #transferRecipientHomeBtn { display:none; }
+body[data-share-page="transfer"] #transferPage #transferMessage:not(:empty) {
+  color:var(--ds-text); background:var(--ds-surface-subtle); padding:8px 12px; border-radius:var(--ds-radius-md);
+}

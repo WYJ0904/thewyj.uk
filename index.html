@@ -827,8 +827,8 @@
 
         <div class="tf-recipient-bar hidden" id="transferRecipientBar">
           <div class="tf-recipient-bar-copy">
-            <strong>接收文件分享</strong>
-            <span id="transferRecipientSubtext">仅触发安全下载，不执行页面脚本预览或自动运行。</span>
+            <strong class="share-brand"><img src="/assets/brand/aeris-monogram.png" width="32" height="32" alt="" />Aeris · 文件分享</strong>
+            <span id="transferRecipientSubtext">验证权限后可接收文件。</span>
           </div>
           <button class="button-secondary" id="transferGoSendBtn" type="button">发送我的文件</button>
         </div>
@@ -954,7 +954,7 @@
             </div>
             <div class="tf-qr-wrap">
               <canvas id="transferQr" class="transfer-qr" width="0" height="0" aria-label="分享二维码"></canvas>
-              <span class="tf-qr-caption">扫码在手机或另一台设备打开下载</span>
+              <span class="tf-qr-caption">二维码包含分享链接，不含密码</span>
             </div>
           </div>
           <div class="transfer-share-files" id="transferShareFiles"></div>
@@ -1870,7 +1870,7 @@
 
       <section class="share-viewer hidden" id="shareViewer" aria-hidden="true">
         <div class="share-viewer-panel">
-          <p class="section-kicker">临时分享</p><h1 id="shareViewerTitle">打开临时分享</h1>
+          <a class="share-brand" href="/"><img src="/assets/brand/aeris-monogram.png" width="32" height="32" alt="" />Aeris</a><h1 id="shareViewerTitle">打开临时分享</h1>
           <p id="shareViewerMeta"></p>
           <label class="field-label" id="sharePasswordField"><span>访问密码（如有）</span><input id="sharePasswordInput" type="password" autocomplete="off" maxlength="128" /></label>
           <div id="shareViewerExtra"></div>

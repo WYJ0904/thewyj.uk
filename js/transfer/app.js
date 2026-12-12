@@ -412,6 +412,12 @@ function fileTypeIconSvg(fileName) {
   return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
 }
 
+function canPreview(file) {
+  if (file.preview_policy !== "preview" || !["header_verified","content_verified"].includes(file.validation_status)) return false;
+  return (file.size_bytes <= 256 * 1024 && /\.(txt|md|csv|json|log)$/i.test(file.file_name)) ||
+    (file.size_bytes <= 4 * 1024 * 1024 && /\.(png|jpe?g|webp)$/i.test(file.file_name) && /^image\/(png|jpeg|webp)$/.test(file.mime_type));
+}
+
 export function createTransferController({
   storage = getSafeStorage("localStorage"),
   account = () => null,
@@ -1601,6 +1607,7 @@ export function createTransferController({
       ownedShareIds.add(payload.share.id);
       renderQueue();
       renderShare(payload.share);
+      setMessage("", "info");
       const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
       element("transferShareCard")?.scrollIntoView({ block: "start", behavior: reducedMotion ? "auto" : "smooth" });
       setMessage(payload.share.access_scope === 'private' ? '私有附件已保存，仅当前账户可获取下载授权。' : "分享已创建。", "success");
@@ -1651,14 +1658,27 @@ export function createTransferController({
     }
   }
 
+  let expiryTimer;
+  let previewUrl;
+  function clearPreview() {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    element("transferPreview")?.remove();
+  }
+
   function renderRecipientError(error) {
+    clearShare();
     const card = element("transferRecipientError");
     if (!card) return;
     element("transferShareCard")?.classList.add("hidden");
     const code = String(error?.code || "");
     const status = Number(error?.status || 0);
     let title = "无法打开此分享";
-    let body = error?.message || "分享链接不存在、已过期或网络暂时不可用。";
+    let body = status === 429 ? "访问频繁，请稍后重试。" : status >= 500 ? "服务暂时不可用，请稍后重试。" : "无法连接服务，请检查网络后重试。";
+    if (code === "share_password_required") body = "需要访问密码才能查看文件。";
+    else if (status === 401 || status === 403) body = "授权已失效或当前账户无权访问，请重新验证。";
+    setText("transferRecipientSubtext", "无法接收文件");
+    element("transferRecipientRetryBtn").hidden = [404,410].includes(status);
     if (code === "share_revoked") {
       title = "分享已被创建者撤销";
       body = "该分享已失效，无法继续查看或下载文件。";
@@ -1669,8 +1689,8 @@ export function createTransferController({
       title = "分享已过期";
       body = "该分享超过了设定的有效期，服务端已关闭授权。";
     } else if (status === 404) {
-      title = "未找到分享或私有附件无权访问";
-      body = "请核对链接是否完整；如果这是其他账户保存的私有附件，请先登录对应账户再访问。";
+      title = "分享已失效或无权访问";
+      body = "链接可能已过期、撤销或删除。请联系分享者，私有附件需使用原账户访问。";
     }
     setText("transferRecipientErrorTitle", title);
     setText("transferRecipientErrorBody", body);
@@ -1717,7 +1737,9 @@ export function createTransferController({
     if (!modal || !input) return Promise.resolve("");
     if (activePasswordResolver) closePasswordModal(null);
     passwordLastTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (recipientShareId() !== null) setText("transferRecipientSubtext","需要访问密码");
     setText("transferPasswordModalDesc", description);
+    setText("transferPasswordSubmitBtn", description.includes("文件列表") ? "验证密码" : "验证并下载");
     modal.classList.remove("hidden");
     modal.setAttribute("aria-hidden", "false");
     const err = element("transferPasswordModalError");
@@ -1735,11 +1757,24 @@ export function createTransferController({
   function renderShare(share) {
     currentShare = share;
     clearRecipientError();
+    clearPreview();
+    clearInterval(expiryTimer);
+    if (recipientShareId() !== null) {
+      const update = () => {
+        const seconds = Math.ceil((Date.parse(share.expires_at)-Date.now())/1000);
+        if (seconds <= 0) return renderRecipientError({status:410});
+        setText("transferRecipientSubtext", (share.password_required ? "密码已验证" : "访问已授权") +
+          " · 剩余 " + (seconds >= 60 ? Math.ceil(seconds/60)+" 分钟" : seconds+" 秒"));
+      };
+      expiryTimer = setInterval(update,1000);
+      update();
+      if (!currentShare) return;
+    }
     element("transferShareCard")?.classList.remove("hidden");
     const privateFile = share.access_scope === 'private';
     const scopeBadge = element("transferShareScopeBadge");
     if (scopeBadge) {
-      scopeBadge.textContent = privateFile ? "私有附件" : "公开分享";
+      scopeBadge.textContent = privateFile ? "私有附件" : share.password_required ? "密码保护" : "链接分享";
       scopeBadge.dataset.tone = privateFile ? "info" : "success";
     }
     setText('transferShareTitle', privateFile ? '私有附件已保存' : (recipientShareId() !== null ? '收到文件分享' : '分享已创建'));
@@ -1774,16 +1809,20 @@ export function createTransferController({
         <div class="tf-item-icon" aria-hidden="true">${fileTypeIconSvg(file.file_name)}</div>
         <div class="tf-share-file-copy">
           <strong title="${escapeHtml(file.relative_path || file.file_name)}">${escapeHtml(file.file_name)}</strong>
-          <small>${escapeHtml(file.relative_path)} · ${formatBytes(file.size_bytes)} · ${file.integrity_status === 'full_sha256_verified' ? '完整文件 SHA-256 已校验' : file.integrity_status === 'parts_verified' ? '分片 SHA-256 已校验' : '历史文件'} · 安全下载</small>
+          <small>${escapeHtml(file.relative_path === file.file_name ? file.mime_type : file.relative_path)} · ${formatBytes(file.size_bytes)} · ${file.integrity_status === 'full_sha256_verified' ? '完整文件 SHA-256 已校验' : file.integrity_status === 'parts_verified' ? '分片 SHA-256 已校验' : '历史文件'} · 安全下载</small>
         </div>
       </div>
+      ${recipientShareId() !== null && canPreview(file) ? `<button type="button" class="button-secondary" data-transfer-preview="${escapeHtml(share.id)}|${escapeHtml(file.file_id)}">预览</button>` : ""}
       <button class="button-secondary" type="button" data-transfer-download="${escapeHtml(share.id)}|${escapeHtml(file.file_id)}">下载</button>
     </div>`).join("");
     updateCurrentShareActions();
-    void loadMyShares();
+    if (recipientShareId() === null) void loadMyShares();
+    else if (share.files.some(canPreview)) setText("transferShareAccessHint", "预览会占用下载次数。授权有效期内，下载同一文件可复用授权。");
   }
 
-  async function downloadShareFile(shareId, fileId, passwordRequired = false) {
+  async function downloadShareFile(shareId, fileId, passwordRequired = false, preview = false) {
+    const generation = shareRequestGeneration;
+    setMessage(preview ? "正在获取预览…" : "正在请求下载…", "info");
     const operationOwner=currentOwner();
     // Only a share that really carries a password may open a modal prompt: an
     // unconditional prompt blocked the renderer (and every headless
@@ -1803,13 +1842,54 @@ export function createTransferController({
     try {
       const payload = reusable ? cached.payload
         : await request(`/api/transfer/shares/${shareId}/authorize`, { method: "POST", body: { password, ...(privateFile ? {file_id:fileId} : {}) } });
-      if(operationOwner!==currentOwner())return;
+      if(operationOwner!==currentOwner() || generation !== shareRequestGeneration)return;
       if (!reusable) downloadGrants.set(grantKey, {
         payload, expiresAt: Date.parse(payload.download.expires_at) || 0,
       });
+      if (!reusable && recipientShareId() !== null) {
+        const usage = element("transferShareMetaChips")?.children[2];
+        const {download_count, max_downloads} = payload.download.share;
+        if (usage) usage.textContent = `已授权 ${download_count} / ${max_downloads} 次`;
+      }
       const token = payload.download.token;
       const meta = payload.download.share.files.find((file) => file.file_id === fileId);
       const downloadUrl = `/api/transfer/shares/${shareId}/download?file=${encodeURIComponent(fileId)}&grant=${encodeURIComponent(token)}`;
+      if (preview) {
+        if (!canPreview(meta)) return;
+        const response = await fetch(downloadUrl, { cache:"no-store", redirect:"error" });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw Object.assign(new Error("文件预览不可用"), {status:response.status,code:error.code});
+        }
+        const blob = await response.blob();
+        if (generation !== shareRequestGeneration || operationOwner !== currentOwner()) return;
+        if (blob.size !== meta.size_bytes) throw new Error("文件不完整");
+        clearPreview();
+        const box = document.createElement("section");
+        box.id = "transferPreview";
+        box.className = "share-preview";
+        const close = document.createElement("button");
+        close.textContent = "关闭预览";
+        close.onclick = clearPreview;
+        box.append(close);
+        if (/\.(png|jpe?g|webp)$/i.test(meta.file_name)) {
+          const image = new Image();
+          image.alt = meta.file_name;
+          previewUrl = URL.createObjectURL(blob.slice(0,blob.size,meta.mime_type));
+          image.src = previewUrl;
+          image.onerror = () => image.replaceWith("图片无法显示，请下载原文件。");
+          box.append(image);
+        } else {
+          const text = document.createElement("pre");
+          text.textContent = await blob.text();
+          if (generation !== shareRequestGeneration) return;
+          box.append(text);
+        }
+        element("transferShareFiles").after(box);
+        close.focus();
+        setMessage("预览已打开。", "success");
+        return;
+      }
       const nativeDownload = isThewyjAndroidApp();
       // The authorized endpoint streams an attachment. Browser download and
       // Android's existing DownloadListener handle the bytes, resume and disk
@@ -1825,7 +1905,12 @@ export function createTransferController({
       setMessage(nativeDownload ? "正在交给 Android 下载，请等待完整性校验。" : "下载已开始，请查看浏览器下载列表。",
         nativeDownload ? "info" : "success");
     } catch (error) {
-      if(operationOwner!==currentOwner())return;
+      if(operationOwner!==currentOwner() || generation !== shareRequestGeneration)return;
+      if (recipientShareId() !== null && [401,403,404,410].includes(error.status)) {
+        renderRecipientError(error);
+        setMessage("", "info");
+        return;
+      }
       if (error?.name === "AbortError") setMessage("下载已取消，需要时可再次点击下载。", "info");
       else if (error?.status === 403 || error?.code === "share_password_invalid") {
         unlockedSharePasswords.delete(shareId);
@@ -1964,13 +2049,15 @@ export function createTransferController({
     clearRecipientError();
     try {
       const savedPw = unlockedSharePasswords.get(shareId) || "";
-      const suffix = savedPw ? `?password=${encodeURIComponent(savedPw)}` : "";
+      const metadata = password => request(`/api/transfer/shares/${shareId}`, {
+        headers: password ? {"X-Aeris-Share-Password":encodeURIComponent(password)} : {},
+      });
       let payload;
       try {
-        payload = await request(`/api/transfer/shares/${shareId}${suffix}`);
+        payload = await metadata(savedPw);
       } catch (firstErr) {
         if (generation !== shareRequestGeneration) return;
-        if (firstErr?.status !== 403 && firstErr?.code !== "share_password_invalid") throw firstErr;
+        if (firstErr?.code !== "share_password_invalid") throw firstErr;
         unlockedSharePasswords.delete(shareId);
         let hint = "";
         while (generation === shareRequestGeneration) {
@@ -1985,12 +2072,12 @@ export function createTransferController({
             return;
           }
           try {
-            payload = await request(`/api/transfer/shares/${shareId}?password=${encodeURIComponent(entered)}`);
+            payload = await metadata(entered);
             if (generation !== shareRequestGeneration) return;
             unlockedSharePasswords.set(shareId, entered);
             break;
           } catch (retryErr) {
-            if (retryErr?.status === 403 || retryErr?.code === "share_password_invalid") {
+            if (retryErr?.code === "share_password_invalid") {
               hint = "访问密码不正确，请重试。";
               continue;
             }
@@ -1999,6 +2086,10 @@ export function createTransferController({
         }
       }
       if (generation !== shareRequestGeneration || !payload) return;
+      if (recipientShareId() !== null && payload.share.can_authorize === false) {
+        renderRecipientError({status:410,code:"transfer_download_limit_reached"});
+        return;
+      }
       currentShare = payload.share;
       if (recipientShareId() === null && activeTab !== "send") {
         setActiveTab("send");
@@ -2028,6 +2119,11 @@ export function createTransferController({
   }
 
   function clearShare() {
+    clearInterval(expiryTimer);
+    clearPreview();
+    if (currentShare) unlockedSharePasswords.delete(currentShare.id);
+    downloadGrants.clear();
+    setText("transferRecipientSubtext","验证权限后可接收文件。");
     shareRequestGeneration += 1;
     currentShare = null;
     clearRecipientError();
@@ -2300,12 +2396,12 @@ export function createTransferController({
       void withInteractionFeedback(button, "transfer-release-session",
         () => releaseServerSession(button.dataset.transferReleaseSession)).catch(() => undefined);
     }
-    else if (button.dataset.transferDownload) {
-      const [shareId, fileId] = button.dataset.transferDownload.split("|");
+    else if (button.dataset.transferDownload || button.dataset.transferPreview) {
+      const [shareId, fileId] = (button.dataset.transferDownload || button.dataset.transferPreview).split("|");
       void withInteractionFeedback(
         button,
         "transfer-download",
-        () => downloadShareFile(shareId, fileId, Boolean(currentShare?.password_required)),
+        () => downloadShareFile(shareId, fileId, Boolean(currentShare?.password_required), Boolean(button.dataset.transferPreview)),
       ).catch(() => undefined);
     }
     else if (button.dataset.transferOpen) void openShare(button.dataset.transferOpen);
@@ -2465,6 +2561,7 @@ export function createTransferController({
         input?.focus();
         return;
       }
+      setMessage("正在验证密码…", "info");
       closePasswordModal(val);
     });
     element("transferPasswordCancelBtn")?.addEventListener("click", () => closePasswordModal(null));
@@ -2543,10 +2640,12 @@ export function createTransferController({
   async function show() {
     visible = true;
     initialize();
-    restoreQueue();
-    restoreCleanupQueue();
-    void retryCleanupPending();
     const recipient = recipientShareId();
+    if (recipient === null) {
+      restoreQueue();
+      restoreCleanupQueue();
+      void retryCleanupPending();
+    }
     if (recipient === null && ["send", "shares", "unfinished"].includes(history.state?.aerisTransferTab)) {
       activeTab = history.state.aerisTransferTab;
     }
@@ -2570,6 +2669,7 @@ export function createTransferController({
   function hide() {
     // Pausing is safe: queue state persists and resumes on the next visit.
     visible = false;
+    if (recipientShareId() !== null) clearShare();
     unlockedSharePasswords.clear();
     if (activePasswordResolver) closePasswordModal(null);
     updates.flushPending();
