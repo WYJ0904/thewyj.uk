@@ -501,6 +501,11 @@ class AccountApiTests(unittest.TestCase):
         self.assertEqual(created["request"]["amount_cents"], 800)
         self.assertEqual(created["request"]["trial_language"], "english")
 
+    def test_legacy_roadmap_has_no_published_cloud_items(self):
+        status, data = self.request("GET", "/api/roadmap")
+        self.assertEqual(status, 200, data)
+        self.assertEqual(data, {"ok": True, "legacy_only": True, "items": []})
+
     def test_legacy_temporary_capabilities_selects_non_cloud_transport(self):
         status, data = self.request("GET", "/api/temporary/capabilities")
         self.assertEqual(status, 200, data)

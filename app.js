@@ -2689,7 +2689,11 @@ async function showProductUpdates() {
         <p>${escapeHtml(app.release_notes)}</p><a href="/download">查看下载</a></article>`;
       return;
     }
-    const { items } = await requestJsonGet("/api/roadmap");
+    const { items, legacy_only } = await requestJsonGet("/api/roadmap");
+    if (legacy_only) {
+      root.textContent = "本地模式没有已公开的路线图条目。";
+      return;
+    }
     if (currentRoutePath() !== "/changelog" || new URLSearchParams(location.search).get("view") !== view) return;
     if (!plans) {
       publicReleasePlans = items;
