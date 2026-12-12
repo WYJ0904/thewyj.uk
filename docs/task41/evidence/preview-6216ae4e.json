@@ -1,0 +1,384 @@
+{
+  "origin": "https://5f79d513.thewyj-uk.pages.dev",
+  "rows": [
+    {
+      "outcome": "draw",
+      "language": "japanese",
+      "revision": 14
+    },
+    {
+      "outcome": "draw",
+      "language": "english",
+      "revision": 14
+    }
+  ],
+  "metrics": [
+    {
+      "op": "create",
+      "ms": 2649.172,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 729.784,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 756.547,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 746.647,
+      "status": 200
+    },
+    {
+      "op": "join",
+      "ms": 1385.172,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 723.441,
+      "status": 200
+    },
+    {
+      "op": "ready",
+      "ms": 930.127,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 725.808,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 932.939,
+      "status": 200
+    },
+    {
+      "op": "ready",
+      "ms": 5589.022,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1419.732,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 738.388,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 928.039,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 911.142,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 733.214,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 6163.69,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 744.628,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 1360.351,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 765.231,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1298.441,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 914.448,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1282.314,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1774.994,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 714.696,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 724.478,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1745.962,
+      "status": 200
+    },
+    {
+      "op": "create",
+      "ms": 767.133,
+      "status": 200
+    },
+    {
+      "op": "ready",
+      "ms": 1351.431,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1372.975,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 923.026,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 924.104,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 905.206,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 920.078,
+      "status": 200
+    },
+    {
+      "op": "join",
+      "ms": 1333.418,
+      "status": 200
+    },
+    {
+      "op": "ready",
+      "ms": 921.952,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 1278.741,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 917.669,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 912.125,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 928.949,
+      "status": 200
+    },
+    {
+      "op": "answer",
+      "ms": 915.757,
+      "status": 200
+    },
+    {
+      "op": "sync",
+      "ms": 739.615,
+      "status": 200
+    }
+  ],
+  "layouts": [
+    {
+      "width": 320,
+      "theme": "light",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "20 秒"
+    },
+    {
+      "width": 360,
+      "theme": "light",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "20 秒"
+    },
+    {
+      "width": 390,
+      "theme": "light",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "20 秒"
+    },
+    {
+      "width": 412,
+      "theme": "light",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "20 秒"
+    },
+    {
+      "width": 768,
+      "theme": "light",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "20 秒"
+    },
+    {
+      "width": 1024,
+      "theme": "light",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "20 秒"
+    },
+    {
+      "width": 1280,
+      "theme": "light",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "20 秒"
+    },
+    {
+      "width": 1440,
+      "theme": "light",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "20 秒"
+    },
+    {
+      "width": 1920,
+      "theme": "light",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "20 秒"
+    },
+    {
+      "width": 2560,
+      "theme": "light",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    },
+    {
+      "width": 320,
+      "theme": "dark",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    },
+    {
+      "width": 360,
+      "theme": "dark",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    },
+    {
+      "width": 390,
+      "theme": "dark",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    },
+    {
+      "width": 412,
+      "theme": "dark",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    },
+    {
+      "width": 768,
+      "theme": "dark",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    },
+    {
+      "width": 1024,
+      "theme": "dark",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    },
+    {
+      "width": 1280,
+      "theme": "dark",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    },
+    {
+      "width": 1440,
+      "theme": "dark",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    },
+    {
+      "width": 1920,
+      "theme": "dark",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    },
+    {
+      "width": 2560,
+      "theme": "dark",
+      "overflow": 0,
+      "minHeight": 62,
+      "choices": 4,
+      "clock": "19 秒"
+    }
+  ]
+}

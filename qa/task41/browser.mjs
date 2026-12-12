@@ -137,6 +137,14 @@ await withLocalApp(async ({after,password,db,errors})=>{
  await click(a,'history');await wait(a,'resume');await shot('history');
  assert.equal((await db.prepare("SELECT count(*) n FROM task41_matches WHERE outcome='draw'").first()).n,2);
  console.log(await db.prepare("SELECT count(*) n FROM task27_notifications WHERE source_event='vocabulary_pk'").first());
+ // While offline the replacement session cannot be verified. Hide the old data immediately.
+ const otherTab=await a.context().newPage();
+ await otherTab.goto(after+'/favicon.ico');
+ await a.context().setOffline(true);
+ await otherTab.evaluate(()=>localStorage.setItem('wyjAccountSession',crypto.randomUUID()));
+ await a.locator('#pkDialog').waitFor({state:'hidden'});
+ await a.waitForFunction(()=>!document.querySelector('#pkDialog').textContent);
+ await otherTab.close();
  assert.deepEqual(errors,[]);
  const changes=await Promise.all(pages.map(p=>p.evaluate(()=>window.pkChanges)));
  const feedback=await Promise.all(pages.map(p=>p.evaluate(()=>window.pkFeedback)));

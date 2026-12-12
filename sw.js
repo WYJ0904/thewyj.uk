@@ -129,7 +129,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/spatial-experience.css?release=20261212-aeris-pk41": "975712806cf6961145273bbb51e55e9d636f765ed659dad438e68f6be5033179",
   "/changelog.js?release=20261212-aeris-pk41": "47b74fa3b0514fc8e207935b5c7d0bc43357f17f86c1aedb6aee7057c9f1a0ef",
   "/learning-sync.js?release=20261212-aeris-pk41": "bfb8f0fb10e2d390f53eb6a092e7b7edd90081f2416fb52c0a5c8addcca4be24",
-  "/app.js?release=20261212-aeris-pk41": "c22c2c9e523dd5e24169af14b57d844ffb5c97460e37cf33824fbf179da39b1e",
+  "/app.js?release=20261212-aeris-pk41": "81025a8dd6cbfd47404851cd22007de27811050a31aaf1c5ecca1287147f4333",
   "/js/core/api.js?release=20261212-aeris-pk41": "cb494c8818c0bfd79b9589256340061b803a033e98e1e83568cfbf91c44e6a17",
   "/js/core/changelog.js?release=20261212-aeris-pk41": "9ed24108e01e4a746224ba4a5cb9fc3186bff04f23ea94dabd51e81774ec7aff",
   "/js/core/capabilities.js?release=20261212-aeris-pk41": "01a07b545f76a18aa05b1c98589b093f0c4a30597d4acd5a7efc5c9ec1ef2b56",
@@ -210,9 +210,9 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/language/study-planner-view.js?release=20261212-aeris-pk41": "626445e44a1a2622992b64a9e375051aa06e9247d516d3ca62f7e72c8fd88cb0",
   "/js/tools/share-viewer.js?release=20261212-aeris-pk41": "66511400dba9ebc6869b12a5ce7391de0fc1ae39d2184849c0d4b43548e0a335",
   "/share-entry.js?release=20261212-aeris-pk41": "df42e9168e708538f9a5ec852e71578e811a845bc4f7dec06e898d41f3ec6b08",
-  "/js/language/pk.js?release=20261212-aeris-pk41": "a14f2845cd2546f29e20682d1af9b57a4d0ea2d500f653ef75f9d117d943d9a5"
+  "/js/language/pk.js?release=20261212-aeris-pk41": "7f3ec7a8b0e1193ca2cc0ba69157b106cb55f1f85bd6eee7e2703c54759257af"
 });
-const PUBLICATION_HASH = "6ba706d1211f02199710f1dfb8f5f1ae4d676d0d5e52897cd1f207859bba6e38";
+const PUBLICATION_HASH = "cc1d786c254a6cd2c71a7faa8a6e36403e9fab344615c0f57106b58bd2d95658";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

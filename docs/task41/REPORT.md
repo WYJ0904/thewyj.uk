@@ -48,4 +48,4 @@ D1 单行版本条件更新原子写入锁定答案、比分与唯一结算。�
 
 ## 集成记录
 
-[PR #219](https://github.com/WYJ0904/thewyj.uk/pull/219)。首轮 CI 发现 PK 误入 Task40 资源组，拆为独立层，保持旧层断言，离线安装 24/24。[26e5158b Preview](https://09a40a77.thewyj-uk.pages.dev) 只增量应用 0057，两个独立 Chrome 会话完成链接加入、英语实时和日语异步。每场 revision 14，四条通知，清理后账户、对战、会话、通知合计为零。[原始网络时间](evidence/preview-26e5158b.json)含 6354ms 长尾。同步 #216 后 main 19380ae3，Stable 实测 1.3.46 / 59。最终发布凭据另见交付记录。
+[PR #219](https://github.com/WYJ0904/thewyj.uk/pull/219)。首轮 CI 发现 PK 误入 Task40 资源组，拆为独立层，保持旧层断言，离线安装 24/24。[26e5158b Preview](https://09a40a77.thewyj-uk.pages.dev) 只增量应用 0057，两个独立 Chrome 会话完成链接加入、英语实时和日语异步。每场 revision 14，四条通知，清理后账户、对战、会话、通知合计为零。[原始网络时间](evidence/preview-26e5158b.json)含 6354ms 长尾。同步 #216 后 main 19380ae3，Stable 实测 1.3.46 / 59。[6216ae4e Preview](https://5f79d513.thewyj-uk.pages.dev) 复验两场双人流程、邀请链接和 Chromium IME 合成输入，四条通知，清理计数为零。[答题页 20 组布局及网络记录](evidence/preview-6216ae4e.json)显示按钮最低 62px、最大横溢出 0px。触控用真实浏览器 tap。该轮答题 905–6164ms，有长尾。复查发现跨标签会话切换尚待验证时应立即清空弹窗，已加入离线切换测试并通过。最终发布凭据另见交付记录。

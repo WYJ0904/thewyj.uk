@@ -1247,6 +1247,7 @@ async function clearLocalRoomKeys(ownedOnly = false) {
 }
 
 function adoptExternalAccountSession(nextSession) {
+  document.getElementById('pkDialog')?.close();
   window.dispatchEvent(new Event("aeris-room-switch"));
   forgetInvitation();
   sessionRestorePending = true;

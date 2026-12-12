@@ -99,6 +99,7 @@ export function openBattle(dialog,api,owns) {
     timer=setTimeout(()=>request('sync',{revision:room.revision}),delay||interval);
   }
   async function request(op,params={}) {
+    if(!owns() || !dialog.open) return;
     if(pending && pending!=='sync') return;
     const seq=++generation;
     clearTimeout(timer);
