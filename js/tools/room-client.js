@@ -25,7 +25,7 @@ export async function resumeRoomQueue(keys, api, isCurrent) {
       }
     } catch (error) {
       if (device && ended.has(error.code)) await eraseRoom(key, device.member_id);
-      else if (isTransientNetworkError(error)) return;
+      else if (error.code !== "room_key_lost" && isTransientNetworkError(error)) return true;
       // Keep unconfirmed entries for review when the room is opened.
     }
   }

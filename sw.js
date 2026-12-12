@@ -118,7 +118,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/spatial-experience.css?release=20261211-aeris-clipboard36-final": "8cdace4fc30e143880fdbc1f19c712c328ca5c93f8c4667d1409efb487db719d",
   "/changelog.js?release=20261211-aeris-clipboard36-final": "19d907886d2e50b44da1e5245a41b7909cb60eba1ac96d9ad3d82f68265a9d4d",
   "/learning-sync.js?release=20261211-aeris-clipboard36-final": "74ced24b8dab7c8ad16dc6b4b68ff81a89e968d18a607bbba6b066a8bee7727d",
-  "/app.js?release=20261211-aeris-clipboard36-final": "79b21cb8be16b1728f1de42be6f0c28b7b904664b882861d3d76a383eaf1e73f",
+  "/app.js?release=20261211-aeris-clipboard36-final": "e1a5f78d374775239913bb544fce7a1229a9c79d9fc5708881a8e051cc6eeb4e",
   "/js/core/api.js?release=20261211-aeris-clipboard36-final": "855a8a4c9787ec0aef69feea241fcacb39c282a1564a4d3012c8fbb80089bd53",
   "/js/core/changelog.js?release=20261211-aeris-clipboard36-final": "0351a985ecc67f4d8d3ac0bbfeb76e37faa674a69eff31df974a5626cabe4217",
   "/js/core/capabilities.js?release=20261211-aeris-clipboard36-final": "01a07b545f76a18aa05b1c98589b093f0c4a30597d4acd5a7efc5c9ec1ef2b56",
@@ -189,12 +189,12 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/account/password-policy.js?release=20261211-aeris-clipboard36-final": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
   "/js/account/password-fields.js?release=20261211-aeris-clipboard36-final": "2b6bdfc6be51a56fad4a439ebd7a4729e2168c43ca1fb48529828ae718598009",
   "/js/tools/room-store.js?release=20261211-aeris-clipboard36-final": "f22031adcba10236d8ce17b1d2686736385709f2d062e62bb135a4ed7f7b5c4a",
-  "/js/tools/room-client.js?release=20261211-aeris-clipboard36-final": "9c7596d6b669371bb2abbd54ca8b81e2a18481d6469cf41ab9057e4b748d2dc3",
+  "/js/tools/room-client.js?release=20261211-aeris-clipboard36-final": "6e3cffd1c0e5f8a5bf4a4cbf1ad73e55de43eeffd71ee82f7276ef98a541e1aa",
   "/js/tools/room-crypto.js?release=20261211-aeris-clipboard36-final": "36a89f2411eddfabc4b91d78ec5c54e73d7b1e7b7138aaad0c7a8e4190f1f524",
   "/js/tools/openpgp-6.3.3.js?release=20261211-aeris-clipboard36-final": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7",
-  "/js/tools/room.js?release=20261211-aeris-clipboard36-final": "b5313301a7eafd0f66d72877afbc6c1baeda927447445f5239cb68180e7d8e54"
+  "/js/tools/room.js?release=20261211-aeris-clipboard36-final": "8b3ce042fc98d6ef9163b808fcbf84f4ae643e53ba93111841b2f5cfb6ef17e7"
 });
-const PUBLICATION_HASH = "ad36f40a68d501622cdefe3edfb37cb41c3cf49332505162597b4b3523fd69a1";
+const PUBLICATION_HASH = "c55e0c35edbecc85e9574acc1219525275c08197e5ca40e451d325f5a9cc4196";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

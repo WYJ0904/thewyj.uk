@@ -41,6 +41,7 @@ function setupView(shareId) {
       <button class="button-secondary" type="button" id="openRoomBtn">${legacy ? "查看留言" : "加入或重新打开"}</button>
       <button id="discardLostRoomBtn" type="button" class="button-secondary" hidden>清除本机损坏的房间密钥</button>
       <button id="closeLostRoomBtn" type="button" class="button-ghost" hidden>房主丢失密钥，关闭房间</button>
+      ${legacy ? '<button class="button-ghost" type="button" id="copyOldRoomDraftBtn" hidden>复制本机未提交的旧版草稿</button>' : ""}
       <div id="roomRecent" hidden><h4>本机最近加入</h4><div></div></div>
     </section>
   </div>
@@ -490,6 +491,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
     } catch (error) {
       if (session !== current) return;
       feedback(error.message, true);
+      if (mode === "create" || mode === "join") void listRecent();
       if (error.code === "room_key_lost" && encryptedId.test(error.roomId)) {
         discard.dataset.id = error.roomId;
         discard.hidden = false;
@@ -505,6 +507,22 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
       open.disabled = false;
       if (create) create.disabled = false;
     }
+  }
+
+  const copyOldDraft = find("copyOldRoomDraftBtn");
+  if (copyOldDraft && !bridge.isAuthenticated()) {
+    const localDraft = () => {
+      if (bridge.isAuthenticated()) return;
+      const entry = bridge.offlineDrafts.get("guest", "room:share:" + shareId);
+      if (entry?.kind === "temporary_room" && typeof entry.data?.message === "string") return entry.data.message;
+    };
+    copyOldDraft.hidden = !localDraft();
+    scope.listen(copyOldDraft, "click", async () => {
+      const text = localDraft();
+      if (!text) { copyOldDraft.hidden = true; return; }
+      const copied = await bridge.copyText(text);
+      if (!scope.disposed) feedback(copied ? "旧版草稿已复制。" : "复制失败，请重试。", !copied);
+    });
   }
 
   scope.listen(create, "click", () => void connect("create"));

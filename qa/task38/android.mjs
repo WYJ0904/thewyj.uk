@@ -1,6 +1,7 @@
 /** Local, synthetic emulator acceptance only. Run from the repo root, on a free Resource Guard slot. */
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdirSync, writeFileSync, copyFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -51,14 +52,16 @@ export function build() {
   const { key, cert } = loopback();
   mkdirSync(path.join(out, "res/raw"), { recursive: true });
   mkdirSync(path.join(out, "res/xml"), { recursive: true });
+  mkdirSync(path.join(out, "res/values"), { recursive: true });
   writeFileSync(path.join(out, "res/raw/aeris_qa_ca.pem"), cert);
+  copyFileSync("android/app/src/debug/res/values/strings.xml", path.join(out, "res/values/strings.xml"));
   copyFileSync("qa/aeris/d01/host/res/xml/aeris_qa_network_security.xml", path.join(out, "res/xml/network_security_config.xml"));
   const init = path.join(out, "debug.init.gradle");
   writeFileSync(init, [
     "allprojects { p -> if (p.path == ':app') { p.plugins.withId('com.android.application') {",
     "  p.androidComponents.finalizeDsl { dsl ->",
     "    dsl.buildTypes.getByName('debug').applicationIdSuffix = '.qa.task38.debug'",
-    "    dsl.sourceSets.getByName('debug').res.srcDir(new File(System.getProperty('room.qa'), 'res'))",
+    "    dsl.sourceSets.getByName('debug').res.setSrcDirs([new File(System.getProperty('room.qa'), 'res')])",
     "  }",
     "} } }",
   ].join("\n"));
@@ -261,17 +264,28 @@ export async function exercise(api, tls) {
       await wait(600);
       const frame = picture(label);
       const video = "/sdcard/" + label + "-task38.mp4";
-      shell("screenrecord", "--time-limit", "4", "--size", "540x1140", video);
+      const recorder = spawn(adbPath, ["-s", serial, "shell", "screenrecord", "--time-limit", "5",
+        "--size", "540x1140", video], { windowsHide: true, stdio: "ignore" });
+      const recorded = once(recorder, "exit");
+      if (label !== "left") {
+        await wait(1200);
+        await click("#roomInfoBtn");
+        await shown("#roomInfo[open]");
+        await wait(1300);
+        await click("#closeRoomInfoBtn");
+      }
+      assert.equal((await recorded)[0], 0);
       const clip = path.join(base, label + ".mp4");
       adb("pull", video, clip);
       const gray = file => {
-        const bytes = run("ffmpeg", ["-v","error","-i",file,"-vf","crop=iw*0.8:ih*0.6,scale=8:8","-frames:v","1","-pix_fmt","gray","-f","rawvideo","-"], { encoding:null });
-        assert.equal(bytes.length,64);
-        return Math.max(...bytes);
+        const bytes = run("ffmpeg", ["-v","error","-i",file,"-vf","crop=iw*0.8:ih*0.6,scale=8:8",
+          "-fps_mode","passthrough","-pix_fmt","gray","-f","rawvideo","-"], { encoding:null });
+        assert(bytes.length >= 64 && bytes.length % 64 === 0);
+        return { frames: bytes.length / 64, peak: bytes.reduce((a, b) => Math.max(a, b), 0) };
       };
       report[label] = { screenshot: gray(frame), recording: gray(clip) };
       save();
-      for (const n of Object.values(report[label])) assert(protectedRoom ? n < 12 : n > 60, "Unexpected screen content: " + label);
+      for (const { peak } of Object.values(report[label])) assert(protectedRoom ? peak < 12 : peak > 60, "Unexpected screen content: " + label);
       pass("OS screenshot and recording " + label);
     };
     await capture("before", false);

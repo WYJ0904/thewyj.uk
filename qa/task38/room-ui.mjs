@@ -91,11 +91,32 @@ try {
   await owner.fill("#secretInput", site.password);
   await click(owner, "loginSubmitBtn");
   await waitText(owner, "accountBadge", "roomhost38");
+  await owner.evaluate(() => {
+    const entry = { id: "room:workbench:default", kind: "temporary_room", updated_at: Date.now(),
+      label: "留言房间草稿", data: { message: "Legacy local draft" } };
+    localStorage.setItem("aerisOfflineDrafts:v1:roomhost38", JSON.stringify({ schema_version: 1,
+      owner_id: "roomhost38", drafts: { [entry.id]: entry } }));
+  });
   await owner.goto(site.origin + "/tools/temporary-room");
+  await visible(owner, "roomAuthor");
+  await owner.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true,
+      value: { writeText: async text => { window.copiedLegacyDraft = text === "Legacy local draft"; } } });
+  });
+  await click(owner, "offlineSyncStatusPill");
+  const draftButton = owner.locator("[data-copy-old-room-draft]");
+  await draftButton.waitFor();
+  assert(!await owner.evaluate(() => window.copiedLegacyDraft || document.body.textContent.includes("Legacy local draft")));
+  await draftButton.click();
+  assert(await owner.evaluate(() => window.copiedLegacyDraft));
+  await owner.evaluate(() => { delete navigator.clipboard; });
+  await owner.locator("#offlineRecoveryModal .modal-close").click();
+  checked("legacy draft only copied on request (isolated clipboard stub)");
   await owner.fill("#roomTitle", host);
   await owner.fill("#roomAuthor", "小陆");
   await click(owner, "createTempBtn");
   await visible(owner, "roomChat[open]");
+  assert.equal(await owner.inputValue("#roomMessage"), "");
   await click(owner, "roomInviteBtn");
   const link = await owner.inputValue("#roomInviteLink");
   assert(link.includes("#invite="));

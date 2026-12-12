@@ -1811,6 +1811,8 @@ async function renderOfflineRecoveryUI() {
           <p class="offline-op-meta">保存于 ${escapeHtml(formatLocalDateTime(new Date(draft.updated_at).toISOString()))}</p>
         </div>
         <div class="offline-op-actions">
+          ${draft.kind === "temporary_room" && typeof draft.data?.message === "string" ?
+            `<button class="button-ghost" type="button" data-copy-old-room-draft="${escapeHtml(draft.id)}">复制旧版留言草稿</button>` : ""}
           <button class="button-ghost" type="button" data-offline-draft-discard="${escapeHtml(draft.id)}">清除草稿</button>
         </div>
       </article>`).join("");
@@ -1818,17 +1820,31 @@ async function renderOfflineRecoveryUI() {
   }
 }
 
-async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
-  if (navigator.onLine && !document.hidden && !sessionRestorePending && !offlineFlushInFlight) {
-    const account = accountStorageId();
-    const session = state.session;
-    void pendingRoomKeys(account).then(async keys => {
-      if (!keys.length) return;
-      const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261211-aeris-clipboard36-final");
-      await resumeRoomQueue(keys, session ? accountApi : publicApi,
-        () => session === state.session && account === accountStorageId() && !sessionRestorePending);
-    }).catch(() => console.warn("房间待发队列暂不可用"));
+let roomRecoveryBusy = false;
+let roomRetryTimer;
+async function flushPendingRooms() {
+  if (roomRecoveryBusy || !navigator.onLine || document.hidden || sessionRestorePending || !window.indexedDB) return;
+  const account = accountStorageId();
+  const session = state.session;
+  if (Boolean(session) !== Boolean(state.account?.id)) return;
+  const current = () => session === state.session && account === accountStorageId() && !sessionRestorePending;
+  roomRecoveryBusy = true;
+  window.clearTimeout(roomRetryTimer);
+  try {
+    const keys = await pendingRoomKeys(account);
+    if (!keys.length || !current()) return;
+    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261211-aeris-clipboard36-final");
+    const retry = await resumeRoomQueue(keys, session ? accountApi : publicApi, current);
+    if (retry && current()) roomRetryTimer = window.setTimeout(flushPendingRooms, 60000);
+  } catch {
+    console.warn("房间待发队列暂不可用");
+  } finally {
+    roomRecoveryBusy = false;
   }
+}
+
+async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
+  void flushPendingRooms();
   const ownerId = offlineRecoveryOwner();
   if (!ownerId) {
     scheduleOfflineRecoveryRender();
@@ -12031,9 +12047,16 @@ async function boot() {
     }
   });
   $("offlineDraftsList")?.addEventListener("click", async (event) => {
+    const draftOwnerId = offlineRecoveryOwner() || "guest";
+    const copy = event.target?.closest?.("[data-copy-old-room-draft]");
+    if (copy) {
+      const draft = offlineDraftStore.get(draftOwnerId, copy.dataset.copyOldRoomDraft);
+      if (draft?.kind !== "temporary_room" || typeof draft.data?.message !== "string") return renderOfflineRecoveryUI();
+      await copyTextWithFeedback(draft.data.message, copy);
+      return;
+    }
     const discardBtn = event.target?.closest?.("[data-offline-draft-discard]");
     if (!discardBtn) return;
-    const draftOwnerId = offlineRecoveryOwner() || "guest";
     offlineDraftStore.remove(draftOwnerId, discardBtn.dataset.offlineDraftDiscard);
     await renderOfflineRecoveryUI();
   });
@@ -12435,7 +12458,16 @@ async function boot() {
     showPublicHome(true);
   });
   const roomInvitation = /^\/share\/room\/r38_[a-f0-9]{32}$/.test(initialPath);
-  const backendPromise = !state.session && !roomInvitation && (initialPath.startsWith("/share/") || initialPath === "/transfer")
+  if (roomInvitation && !state.session && !isThewyjAndroidApp()) {
+    // Restore an existing local identity before selecting its room vault.
+    // Public invitations without a session still bypass all backend probes.
+    const restored = await restoreDurableAccountSession();
+    if (restored && !state.session) {
+      state.session = restored;
+      sessionRestorePending = true;
+    }
+  }
+  const backendPromise = !state.session && (initialPath.startsWith("/share/") || initialPath === "/transfer")
     ? Promise.resolve() : refreshBackendState();
   if (!state.session && initialPath === "/transfer" && !isThewyjAndroidApp()) {
     void restoreDurableAccountSession().then((recovered) => {
@@ -12450,6 +12482,7 @@ async function boot() {
   const whenContentReady = async () => {
     await backendPromise;
     await mountVerifiedCurrentRoute();
+    if (!state.session) void flushPendingRooms();
     startupMounted = true;
     scheduleSwBootRegistration();
     if (startupRevealed) document.documentElement.dataset.bootState = 'ready';
