@@ -254,6 +254,9 @@ test('Module translations cover exact variables without markup',async ctx=>{
     ['roomStorage',(await import('../../js/tools/room-store.js')).roomStorageCopy,'js/tools/room-store.js'],
     ['roomCrypto',(await import('../../js/tools/room-crypto.js')).roomCryptoCopy,'js/tools/room-crypto.js'],
     ['security',(await import('../../js/account/security-center.js')).securityCopy,'js/account/security-center.js'],
+    ['flag',(await import('../../js/core/feature-console.js')).flagCopy,'js/core/feature-console.js'],
+    ['service',(await import('../../js/core/observability.js')).serviceCopy,'js/core/observability.js'],
+    ['cost',(await import('../../js/admin/cost-control.js')).costCopy,'js/admin/cost-control.js'],
     ['mail',(await import('../../js/admin/formatters.js')).mailCopy,'js/admin/formatters.js'],
     ['moneyUI',(await import('../../js/finance/app.js')).moneyUICopy,'js/finance/app.js'],
     ['candidate',(await import('../../js/finance/candidates.js')).candidateCopy,'js/finance/candidates.js'],
@@ -266,7 +269,10 @@ test('Module translations cover exact variables without markup',async ctx=>{
     assert.deepEqual([...declared.matchAll(/^  '([^']+)': /gm)].map(m=>m[1]),Object.keys(catalog));
     for(const [id,entry] of Object.entries(catalog)){
       assert.equal(entry.length,3,id);
-      assert.ok(code.includes(name+'.'+id),id);
+      if (name==='service' && ['web_api','d1_storage','r2_storage','finance_sync','file_transfer','auth_sso','finance_ai'].includes(id)){
+        const service=readFileSync('functions/_lib/task31-service.mjs','utf8');
+        assert.ok(service.includes('key: "'+id+'", label: "'+entry[0]+'"'),id);
+      }else assert.ok(code.includes(name+'.'+id),id);
       for(const value of entry){
         assert.ok(value.trim(),id);
         assert.doesNotMatch(value,/</);

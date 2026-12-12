@@ -1,3 +1,4 @@
+import { escapeHtml } from '../core/ui.js?release=20261212-aeris-task45-local';
 import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 export function randomUnit() {
   const values = new Uint32Array(1);
@@ -8,9 +9,9 @@ export function randomUnit() {
 export function secureInt(minimum, maximum) {
   const min = Math.ceil(Number(minimum));
   const max = Math.floor(Number(maximum));
-  if (!Number.isFinite(min) || !Number.isFinite(max) || max < min) throw new Error("数值范围无效");
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max < min) throw new Error(t('toolRun.invalidRange'));
   const range = max - min + 1;
-  if (range <= 0 || range > 0x100000000) throw new Error("数值范围过大");
+  if (range <= 0 || range > 0x100000000) throw new Error(t('toolRun.range'));
   const limit = Math.floor(0x100000000 / range) * range;
   const values = new Uint32Array(1);
   do {
@@ -51,7 +52,7 @@ export function randomToolResult(toolId, values) {
   if (toolId === "random-decimal") return Array.from({ length: count }, () => (minimum + randomUnit() * (maximum - minimum)).toFixed(Math.max(0, Math.min(12, Number(values.precision || 2))))).join("\n");
   if (toolId === "random-string") {
     const alphabet = [...new Set(String(values.alphabet || "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"))].join("");
-    if (!alphabet) throw new Error("字符集不能为空");
+    if (!alphabet) throw new Error(t('toolRun.charset'));
     const length = Math.max(1, Math.min(4096, Number(values.length || 16)));
     return Array.from({ length }, () => alphabet[secureInt(0, alphabet.length - 1)]).join("");
   }
@@ -62,7 +63,7 @@ export function randomToolResult(toolId, values) {
       values.passwordDigits !== false && "23456789",
       values.passwordSymbols !== false && "!@#$%^&*_-+=",
     ].filter(Boolean);
-    if (!sets.length) throw new Error("请至少选择一种密码字符");
+    if (!sets.length) throw new Error(t('toolRun.passwordChars'));
     const length = Math.max(sets.length, Math.min(4096, Number(values.length || 20)));
     const alphabet = sets.join("");
     const characters = sets.map((set) => set[secureInt(0, set.length - 1)]);
@@ -71,7 +72,7 @@ export function randomToolResult(toolId, values) {
   }
   if (toolId === "random-uuid") return Array.from({ length: count }, secureUuid).join("\n");
   if (["random-draw", "random-wheel", "random-decision"].includes(toolId)) {
-    if (!entries.length) throw new Error("请至少输入一个选项");
+    if (!entries.length) throw new Error(t('toolsUI.atLeast'));
     return entries[secureInt(0, entries.length - 1)];
   }
   if (toolId === "weighted-wheel") {
@@ -80,20 +81,20 @@ export function randomToolResult(toolId, values) {
       return { name: name.trim(), weight: Math.max(0, Number(rawWeight || 1)) };
     }).filter((item) => item.name && item.weight > 0);
     const total = weighted.reduce((sum, item) => sum + item.weight, 0);
-    if (!total) throw new Error("请按“选项|权重”输入至少一项");
+    if (!total) throw new Error(t('toolRun.pipe'));
     let target = randomUnit() * total;
     return weighted.find((item) => (target -= item.weight) <= 0)?.name || weighted[weighted.length - 1].name;
   }
   if (toolId === "random-groups") {
-    if (!entries.length) throw new Error("请输入分组成员");
+    if (!entries.length) throw new Error(t('toolRun.groupMembers'));
     const groups = Array.from({ length: Math.max(1, Math.min(entries.length, Number(values.groups || 2))) }, () => []);
     shuffled(entries).forEach((entry, index) => groups[index % groups.length].push(entry));
-    return groups.map((group, index) => `第 ${index + 1} 组\n${group.join("\n")}`).join("\n\n");
+    return groups.map((group, index) => t('toolRun.group',{a:index+1,b:group.join('\n')})).join("\n\n");
   }
   if (toolId === "random-date") {
     const start = new Date(values.startDate || "2000-01-01").getTime();
     const end = new Date(values.endDate || new Date().toISOString().slice(0, 10)).getTime();
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) throw new Error("日期范围无效");
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) throw new Error(t('toolRun.dateRange'));
     return new Date(start + Math.floor(randomUnit() * (end - start + 86400000))).toISOString().slice(0, 10);
   }
   if (toolId === "random-time") return `${String(secureInt(0, 23)).padStart(2, "0")}:${String(secureInt(0, 59)).padStart(2, "0")}:${String(secureInt(0, 59)).padStart(2, "0")}`;
@@ -223,7 +224,7 @@ export function computeWeightedSectors(items) {
     const exactWeight = hasAnyExact ? effectiveItemWeight(item, true) : undefined;
     return {
       index: idx,
-      name: String(item?.name || "").trim() || `选项 ${idx + 1}`,
+      name: String(item?.name || "").trim() || t('toolRun.numbered',{a:idx + 1}),
       halfUnits,
       ...(hasAnyExact ? { exactWeight } : {}),
     };
@@ -272,7 +273,7 @@ export function computeWeightedSectors(items) {
 export function drawWeightedSector(items, rng = randomUnit) {
   const model = computeWeightedSectors(items);
   if (!model.totalDrawWeight || !model.activeSectors.length) {
-    throw new Error("所有选项权重均为 0%，请至少将一个选项调至大于 0%");
+    throw new Error(t('toolRun.positive'));
   }
   const drawValue = Math.max(0, Math.min(0.999999999999, Number(rng()))) * model.totalDrawWeight;
   let acc = 0;
@@ -332,9 +333,9 @@ export function renderWheelSvg(activeSectors, winnerIndex = -1) {
   const cy = 160;
   const r = 138;
   if (!activeSectors.length) {
-    return `<svg class="wheel-svg" viewBox="0 0 320 320" role="img" aria-label="空转盘">
+    return `<svg class="wheel-svg" viewBox="0 0 320 320" role="img" aria-label="${escapeHtml(t('toolRun.empty'))}">
       <circle cx="${cx}" cy="${cy}" r="${r}" class="wheel-empty-ring" />
-      <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" class="wheel-empty-text">请设置大于 0% 的选项</text>
+      <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" class="wheel-empty-text">${escapeHtml(t('toolRun.nonzero'))}</text>
     </svg>`;
   }
   const sliceMarkup = activeSectors.map((sector) => {

@@ -1,8 +1,9 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 import { joinBytes } from "./file.js?release=20261212-aeris-task45-local";
 
 function colorRgb(hex) {
   const normalized = String(hex || "").trim().replace(/^#/, "");
-  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(normalized)) throw new Error("请输入有效的 HEX 颜色");
+  if (!/^[0-9a-f]{3}([0-9a-f]{3})?$/i.test(normalized)) throw new Error(t('toolRun.hex'));
   const full = normalized.length === 3 ? [...normalized].map((char) => char + char).join("") : normalized;
   return [0, 2, 4].map((index) => parseInt(full.slice(index, index + 2), 16));
 }
@@ -29,7 +30,7 @@ export function parseColorValue(value) {
   }
   const hsl = input.match(/^hsla?\(\s*([-\d.]+)(?:deg)?\s*[, ]\s*([\d.]+)%\s*[, ]\s*([\d.]+)%(?:\s*[,/]\s*[\d.]+%?)?\s*\)$/i);
   if (hsl) return hslToRgb(hsl[1], hsl[2], hsl[3]);
-  throw new Error("请输入 HEX、RGB 或 HSL 颜色，例如 #246da8、rgb(36,109,168) 或 hsl(204,65%,40%)");
+  throw new Error(t('toolRun.colorFormat'));
 }
 
 export function rgbToHex(red, green, blue) {
@@ -79,7 +80,7 @@ function parseExifIfd(bytes, view, tiffStart, relativeOffset, littleEndian) {
 }
 
 export function exifSummary(bytes) {
-  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return "不是 JPEG 文件；当前查看器只解析 JPEG EXIF，图片仍然只在本机读取。";
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return t('toolRun.jpeg');
   let offset = 2;
   let app1 = 0;
   let fields = new Map();
@@ -109,17 +110,17 @@ export function exifSummary(bytes) {
     }
     offset = segmentEnd;
   }
-  const orientationNames = { 1: "正常", 2: "水平镜像", 3: "旋转 180°", 4: "垂直镜像", 5: "镜像并旋转 90°", 6: "旋转 90°", 7: "镜像并旋转 270°", 8: "旋转 270°" };
+  const orientationNames = { 1: t('global.ok'), 2: t('toolRun.horizontal'), 3: t('toolRun.half'), 4: t('toolRun.vertical'), 5: t('toolRun.mirror90'), 6: t('toolRun.rotate90'), 7: t('toolRun.mirror270'), 8: t('toolRun.rotate270') };
   return [
-    `JPEG APP1 区块：${app1}`,
-    `相机厂商：${fields.get(0x010f) || "未记录"}`,
-    `相机型号：${fields.get(0x0110) || "未记录"}`,
-    `拍摄时间：${exifFields.get(0x9003) || fields.get(0x0132) || "未记录"}`,
-    `镜头型号：${exifFields.get(0xa434) || "未记录"}`,
-    `方向：${orientationNames[fields.get(0x0112)] || fields.get(0x0112) || "未记录"}`,
-    `图像尺寸：${exifFields.get(0xa002) && exifFields.get(0xa003) ? `${exifFields.get(0xa002)} × ${exifFields.get(0xa003)}` : "未记录"}`,
-    `GPS 标签：${fields.has(0x8825) ? "检测到，分享前建议移除" : "未检测到"}`,
-    "说明：仅在浏览器本地读取，不显示具体定位坐标。",
+    t('toolRun.block',{a:app1}),
+    t('toolRun.maker',{a:fields.get(0x010f) || t('toolRun.notSet')}),
+    t('toolRun.model',{a:fields.get(0x0110) || t('toolRun.notSet')}),
+    t('toolRun.shot',{a:exifFields.get(0x9003) || fields.get(0x0132) || t('toolRun.notSet')}),
+    t('toolRun.lens',{a:exifFields.get(0xa434) || t('toolRun.notSet')}),
+    t('toolRun.orientation',{a:orientationNames[fields.get(0x0112)] || fields.get(0x0112) || t('toolRun.notSet')}),
+    t('toolRun.dimensions',{a:exifFields.get(0xa002) && exifFields.get(0xa003) ? `${exifFields.get(0xa002)} × ${exifFields.get(0xa003)}` : t('toolRun.notSet')}),
+    t('toolRun.gps',{a:fields.has(0x8825) ? t('toolRun.detected') : t('toolRun.notFound')}),
+    t('toolRun.privacy'),
   ].join("\n");
 }
 

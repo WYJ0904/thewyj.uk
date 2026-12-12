@@ -1,24 +1,25 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 function escapeWifiValue(value) {
   return String(value ?? "").replace(/([\\;,:"])/g, "\\$1");
 }
 
 export function buildWifiPayload({ name, security = "WPA", password = "", hidden = false } = {}) {
   const ssid = String(name ?? "");
-  if (!ssid.trim()) throw new Error("请输入 Wi-Fi 网络名称");
-  if (/[\r\n\0]/.test(ssid)) throw new Error("Wi-Fi 网络名称不能包含换行或空字符");
-  if (new TextEncoder().encode(ssid).length > 32) throw new Error("Wi-Fi 网络名称不能超过 32 字节");
+  if (!ssid.trim()) throw new Error(t('toolRun.network'));
+  if (/[\r\n\0]/.test(ssid)) throw new Error(t('toolRun.ssidLine'));
+  if (new TextEncoder().encode(ssid).length > 32) throw new Error(t('toolRun.ssidSize'));
   const type = String(security || "WPA");
-  if (!["WPA", "WEP", "nopass"].includes(type)) throw new Error("Wi-Fi 安全类型无效");
+  if (!["WPA", "WEP", "nopass"].includes(type)) throw new Error(t('toolRun.wifiType'));
   let secret = String(password ?? "");
-  if (/[\r\n\0]/.test(secret)) throw new Error("Wi-Fi 密码不能包含换行或空字符");
+  if (/[\r\n\0]/.test(secret)) throw new Error(t('toolRun.passwordLine'));
   if (type === "nopass") secret = "";
   if (type === "WPA" && !(/^([0-9a-fA-F]{64})$/.test(secret) || (Array.from(secret).length >= 8 && Array.from(secret).length <= 63))) {
-    throw new Error("WPA 密码需为 8–63 个字符，或 64 位十六进制密钥");
+    throw new Error(t('toolRun.wpa'));
   }
   if (type === "WEP") {
     const bytes = new TextEncoder().encode(secret).length;
     if (!([5, 13].includes(bytes) || /^(?:[0-9a-fA-F]{10}|[0-9a-fA-F]{26})$/.test(secret))) {
-      throw new Error("WEP 密码需为 5 或 13 字节，或 10 或 26 位十六进制密钥");
+      throw new Error(t('toolRun.wep'));
     }
   }
   return `WIFI:T:${type};S:${escapeWifiValue(ssid)};P:${escapeWifiValue(secret)};H:${hidden ? "true" : "false"};;`;
@@ -43,16 +44,16 @@ export function buildVcardPayload(values = {}) {
   const country = String(values.country || "").trim();
   const website = String(values.website || "").trim();
   const note = String(values.note || "").trim();
-  if (![family, given, display, phone, email, organization, title, street, city, region, postal, country, website, note].some(Boolean)) throw new Error("请至少填写一项联系人信息");
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("联系人邮箱格式不正确");
+  if (![family, given, display, phone, email, organization, title, street, city, region, postal, country, website, note].some(Boolean)) throw new Error(t('toolRun.contactRequired'));
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error(t('toolRun.invalidEmail'));
   if (website) {
     let parsed;
     try {
       parsed = new URL(website);
     } catch (_) {
-      throw new Error("联系人网址格式不正确");
+      throw new Error(t('toolRun.invalidUrl'));
     }
-    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error("联系人网址只支持 http 或 https");
+    if (!["http:", "https:"].includes(parsed.protocol)) throw new Error(t('toolRun.contactProtocol'));
   }
   const fullName = display || (family + given) || organization || phone || email;
   const addressPresent = [street, city, region, postal, country].some(Boolean);

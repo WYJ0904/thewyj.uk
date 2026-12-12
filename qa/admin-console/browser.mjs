@@ -255,6 +255,7 @@ await withLocalApp(async ({ after, password, errors }) => {
       assert.equal(await email.innerText(), "First\nSecond");
       await p.route("**/api/admin/cost/overview?*", route => route.fulfill({ json: {
         ok: true, metrics: { ai: { neurons_today: 1200 }, r2: { storage_gb: 5, storage_bytes: 5368709120, object_count: 500 }, d1: { storage_gb: 0, rows_read: null } },
+        budgets: [{ budget_key:'aeris_total_monthly', monthly_limit_usd:100, enabled:1, overage_policy:'alert_only', warn_pct:80, critical_pct:100 }],
         alerts: ["open", "acknowledged", "muted", "resolved"].map(status => ({ status, title: "Budget" })),
       } }));
       await p.click("#adminCostTab");
@@ -266,6 +267,18 @@ await withLocalApp(async ({ after, password, errors }) => {
       console.log({ widths, labels });
       assert.deepEqual(widths, [12, 50, 0]);
       assert.deepEqual(labels, ["告警中", "已确认", "静默中", "已恢复"]);
+      const budget=p.locator('form[data-budget-key="aeris_total_monthly"]');
+      await budget.locator('[name=monthly_limit_usd]').fill('82.55');
+      await budget.locator('[name=notes]').fill('Draft <b>仅自己</b>');
+      await budget.locator('[name=enabled]').uncheck();
+      for(const [lang,expected] of [['en',['Alert active','Acknowledged','Muted','Resolved']],['ja',['アラート発生中','確認済み','ミュート中','復旧済み']],['zh-CN',labels]]){
+        await p.selectOption('#sidebarLanguage select',lang);
+        assert.deepEqual(await p.locator(".admin-cost-timeline-item .status-badge").allTextContents(),expected);
+        assert.equal(await budget.locator('[name=monthly_limit_usd]').inputValue(),'82.55');
+        assert.equal(await budget.locator('[name=notes]').inputValue(),'Draft <b>仅自己</b>');
+        assert.equal(await budget.locator('[name=enabled]').isChecked(),false);
+        assert.equal(await budget.locator('[name=overage_policy]').inputValue(),'alert_only');
+      }
       for (const name of ["Users","Recharge","ToolStats","Feedback","Messages","Email","Cost","Audit","Login","Roles","FeatureFlags","Moderation"]) {
         await p.click("#admin" + name + "Tab");
         await shot(name, p.locator("#admin" + name + "View"));

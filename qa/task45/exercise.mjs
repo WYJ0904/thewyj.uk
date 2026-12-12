@@ -15,6 +15,22 @@ await withLocalApp(async({after,password,errors})=>{
     await page.click('#loginSubmitBtn');
     await page.locator('#dashboardGreeting').filter({hasText:'t40learner'}).waitFor();
     await page.goto(after+'/language/english');
+    await page.click('#achievementsViewTab');
+    const scores=()=>page.evaluate(()=>({
+      unlocked:document.querySelector('#achievementUnlockedCount').textContent,
+      points:document.querySelector('#achievementPoints').textContent.match(/^[0-9,]+/)[0],
+      progress:[...document.querySelectorAll('#achievementList progress')].map(el=>[el.max,el.value]),
+    }));
+    const before=await scores();
+    for(const [code,title] of [['en','First quiz'],['ja','初めてのテスト'],['zh-CN','开测']]){
+      const saved=page.waitForResponse(r=>r.url()===after+'/api/account/display-language'&&r.request().method()==='POST');
+      await page.selectOption('#sidebarLanguage select',code);
+      assert.equal((await saved).status(),200);
+      assert((await page.innerText('#achievementList')).includes(title));
+      assert.equal(await page.locator('#achievementList .achievement-item').count(),25);
+      assert.deepEqual(await scores(),before);
+    }
+    console.log('PASS achievements keep the same scores, unlocked count and progress across languages');
     await page.click('#studyViewTab');
     await page.click('#planEdit');
     await page.fill('#planGoal','37');

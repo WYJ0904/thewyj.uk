@@ -8478,7 +8478,7 @@ function unlockAchievement(id) {
   if (!item || state.achievements[id]) return;
   state.achievements[id] = new Date().toISOString();
   saveAchievements();
-  showAchievementToast(`解锁成就：${item.title}`);
+  showAchievementToast(t('awards.new',{title:item.title}));
   renderAchievements();
 }
 
@@ -8542,24 +8542,24 @@ function evaluateAchievements(notify = false) {
     saveAchievements();
     if (notify) {
       showAchievementToast(unlockedNow.length === 1
-        ? `解锁成就：${unlockedNow[0].title}`
-        : `一次解锁 ${unlockedNow.length} 个成就`);
+        ? t('awards.new',{title:unlockedNow[0].title})
+        : t('awards.many',{count:unlockedNow.length}));
     }
   }
   return metrics;
 }
 
-function renderAchievements() {
+function renderAchievements(localeOnly = false) {
   const list = $("achievementList");
   if (!list) return;
   list.innerHTML = "";
-  const metrics = evaluateAchievements(false);
+  const metrics = localeOnly ? achievementMetrics() : evaluateAchievements(false);
   const unlockedCount = ACHIEVEMENTS.filter((item) => state.achievements[item.id]).length;
   const points = ACHIEVEMENTS.reduce((sum, item) => (
     state.achievements[item.id] ? sum + (ACHIEVEMENT_TIERS[item.tier]?.points || 0) : sum
   ), 0);
-  $("achievementSummary").textContent = `${state.profile} · ${ACHIEVEMENTS.length} 个挑战`;
-  $("achievementPoints").textContent = `${points} 点`;
+  $("achievementSummary").textContent = t('awards.summary',{profile:state.profile,count:ACHIEVEMENTS.length});
+  $("achievementPoints").textContent = t('awards.points',{count:points});
   $("achievementUnlockedCount").textContent = unlockedCount;
   $("achievementInProgressCount").textContent = ACHIEVEMENTS.length - unlockedCount;
   $("achievementCompletion").textContent = `${Math.round((unlockedCount / ACHIEVEMENTS.length) * 100)}%`;
@@ -8606,9 +8606,9 @@ function renderAchievements() {
     bar.value = unlockedAt ? goal : Math.min(current, goal);
     const detail = document.createElement("div");
     const count = document.createElement("span");
-    count.textContent = item.metric ? `${Math.min(current, goal)} / ${goal}` : unlockedAt ? "已完成" : "等待触发";
+    count.textContent = item.metric ? `${Math.min(current, goal)} / ${goal}` : unlockedAt ? t('admin.done') : t('awards.waiting');
     const reward = document.createElement("span");
-    reward.textContent = `${tier.points} 点`;
+    reward.textContent = t('awards.points',{count:tier.points});
     detail.append(count, reward);
     progress.append(bar, detail);
     node.appendChild(progress);
@@ -8616,14 +8616,14 @@ function renderAchievements() {
     const status = document.createElement("p");
     status.className = "achievement-status";
     const displayTime = /^\d{4}-\d\d-\d\dT.*Z$/.test(unlockedAt) ? formatLocalDateTime(unlockedAt) : unlockedAt;
-    status.textContent = unlockedAt ? `已获得 · ${displayTime}` : "尚未完成";
+    status.textContent = unlockedAt ? t('awards.earned',{time:displayTime}) : t('awards.pending');
     node.appendChild(status);
     list.appendChild(node);
   });
   if (!visibleItems.length) {
     const empty = document.createElement("p");
     empty.className = "achievement-empty";
-    empty.textContent = achievementFilter === "unlocked" ? "还没有已获得的成就" : "所有成就都已完成";
+    empty.textContent = achievementFilter === "unlocked" ? t('awards.empty') : t('awards.all');
     list.appendChild(empty);
   }
 }
@@ -11872,6 +11872,7 @@ document.addEventListener('aeris-language-change', () => {
   if (state.lastRound && !$('roundSummaryModal').classList.contains('hidden')) displayRoundSummary(state.lastRound);
   if ($('wrongList').getClientRects().length) renderWrongBook();
   if ($('studyView').classList.contains('active')) renderStudyDashboard(true);
+  if ($('achievementsView').classList.contains('active')) renderAchievements(true);
   const quiz = trialState.quiz;
   if (quiz) {
     $('trialQuizScore').textContent = t('trial.score', {count:quiz.correct});
@@ -12735,6 +12736,7 @@ async function boot() {
         const mod = await import(`./js/admin/cost-control.js?release=${encodeURIComponent(ASSET_RELEASE)}`);
         adminCostController = mod.createAdminCostController({
           root: $("adminCostRoot"),
+          getOwner: () => isAdmin() ? state.account?.id : null,
           apiGet: (path) => apiGet(path),
           apiPost: (path, body) => api(path, body),
           onNotify: (message, isError = false) => showAchievementToast(message, isError ? "warn" : "info"),

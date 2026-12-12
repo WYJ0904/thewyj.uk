@@ -1,5 +1,5 @@
 import { bindMessages, t } from './js/core/i18n.js?release=20261212-aeris-task45-local';
-import { displayLanguage } from './js/core/locale.js?release=20261212-aeris-task45-local';
+import { displayLanguage, formatDateTime } from './js/core/locale.js?release=20261212-aeris-task45-local';
 import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-task45-local";
 import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-task45-local";
 import {
@@ -290,7 +290,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
             kind: "tool_recent",
             path: "/api/tools/recent",
             payload: { tool_id: latest },
-            label: `记录最近使用工具：${TOOL_MAP.get(latest)?.name || latest}`,
+            label: t('toolRun.recent',{a:TOOL_MAP.get(latest)?.name || latest}),
             refKey: `tool_recent:${latest}`,
           }).catch(() => {});
         }
@@ -342,7 +342,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     if (!button.dataset.originalLabel) button.dataset.originalLabel = button.textContent;
     const prevTimer = Number(button.dataset.copyTimer || 0);
     if (prevTimer) window.clearTimeout(prevTimer);
-    button.textContent = copied ? "已复制" : "复制失败";
+    button.textContent = copied ? t('share.copied') : t('toolRun.failed');
     button.dataset.copyTimer = String(window.setTimeout(() => {
       delete button.dataset.copyTimer;
       if (button.isConnected && button.dataset.originalLabel) button.textContent = button.dataset.originalLabel;
@@ -459,7 +459,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       reconcileKeyedRows(byId("favoriteToolsList"), favoriteTools, {
         key: (tool) => tool.id,
         signature: (tool) => `${tool.id}:${Boolean(favoriteFor(tool.id)?.pinned)}`,
-        render: (tool) => `<button class="tool-shelf-chip" type="button" data-open-tool="${tool.id}" title="${escapeHtml(tool.description)}"><span class="tool-shelf-chip-icon" aria-hidden="true">${toolIconSvg(tool, "ui-icon")}</span><span>${favoriteFor(tool.id)?.pinned ? "已固定 · " : ""}${escapeHtml(tool.name)}</span></button>`,
+        render: (tool) => `<button class="tool-shelf-chip" type="button" data-open-tool="${tool.id}" title="${escapeHtml(tool.description)}"><span class="tool-shelf-chip-icon" aria-hidden="true">${toolIconSvg(tool, "ui-icon")}</span><span>${favoriteFor(tool.id)?.pinned ? t('toolRun.pinned')+' ' : ""}${escapeHtml(tool.name)}</span></button>`,
       });
       bindToolButtons(byId("favoriteToolsList"));
     }
@@ -533,13 +533,13 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         kind: "tool_favorite",
         path: "/api/tools/favorite",
         payload: { tool_id: toolId, favorite, pinned },
-        label: `${favorite ? "收藏" : "取消收藏"}工具：${toolName}`,
+        label: t('toolRun.favoriteAction',{a:favorite ? t('tool.star') : t('tool.unstar'),b:toolName}),
         refKey: `tool_favorite:${toolId}`,
         applyOptimistic: undefined,
         onOptimistic: applyOptimisticFavorite,
       });
       if (res.queued) {
-        setMessage("已保存本机收藏状态，联网后自动同步云端");
+        setMessage(t('toolRun.queuedFavorites'));
         return;
       }
       await loadPreferences({ force: true });
@@ -553,16 +553,16 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     if (!currentTool) return;
     const favorite = favoriteFor(currentTool.id);
     byId("favoriteToolBtn").textContent = t(favorite ? 'tool.unstar' : 'tool.star');
-    byId("pinToolBtn").textContent = favorite?.pinned ? "取消固定" : t('tool.pin');
+    byId("pinToolBtn").textContent = favorite?.pinned ? t('toolRun.unpin') : t('tool.pin');
   }
 
   function renderConfigControls(toolId) {
     const configs = configsFor(toolId);
     return `<details class="tool-config-box"${configs.length ? " open" : ""}>
-      <summary class="tool-config-summary"><span data-msg="toolsUI.presets">${escapeHtml(t('toolsUI.presets'))}</span><small>${configs.length ? `${configs.length} 个已保存` : t('toolsUI.saveHint')}</small></summary>
+      <summary class="tool-config-summary"><span data-msg="toolsUI.presets">${escapeHtml(t('toolsUI.presets'))}</span><small>${configs.length ? t('toolRun.savedCount',{a:configs.length}) : t('toolsUI.saveHint')}</small></summary>
       <div class="tool-config-inner">
         <div class="tool-config-save-row"><input id="toolConfigName" maxlength="80" placeholder="${escapeHtml(t('toolsUI.presetName'))}" /><button class="button-secondary" id="saveToolConfigBtn" type="button" data-msg="toolsUI.saveParams">${escapeHtml(t('toolsUI.saveParams'))}</button></div>
-        <div class="saved-config-list" id="savedToolConfigList">${configs.map((item) => `<span class="saved-config-chip"><button class="button-ghost" type="button" data-load-config="${item.id}">${escapeHtml(item.name)}</button><button class="button-ghost danger-text" type="button" data-delete-config="${item.id}" aria-label="删除配置">${iconSvg("delete")}</button></span>`).join("") || `<small data-msg="toolsUI.noPresets">${escapeHtml(t('toolsUI.noPresets'))}</small>`}</div>
+        <div class="saved-config-list" id="savedToolConfigList">${configs.map((item) => `<span class="saved-config-chip"><button class="button-ghost" type="button" data-load-config="${item.id}">${escapeHtml(item.name)}</button><button class="button-ghost danger-text" type="button" data-delete-config="${item.id}" aria-label="${escapeHtml(t('toolRun.deleteConfig'))}">${iconSvg("delete")}</button></span>`).join("") || `<small data-msg="toolsUI.noPresets">${escapeHtml(t('toolsUI.noPresets'))}</small>`}</div>
       </div>
     </details>`;
   }
@@ -599,7 +599,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           kind: "tool_config_save",
           path: "/api/tools/config/save",
           payload: { tool_id: targetToolId, name, config },
-          label: `保存参数预设：${name}`,
+          label: t('toolRun.savePreset',{a:name}),
           refKey: `tool_config:${targetToolId}:${name}`,
           onOptimistic: (opId) => {
             preferences.configs = [
@@ -611,18 +611,18 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         });
         if (res.queued) {
           renderCurrentTool();
-          setMessage("预设已保存本机并加入待同步队列，联网后自动保存至云端");
+          setMessage(t('toolRun.queued'));
           return;
         }
         await loadPreferences({ force: true });
         renderCurrentTool();
-        setMessage("配置已保存");
+        setMessage(t('toolRun.saved'));
       } catch (error) { setMessage(error.message, true); }
     });
     byId("savedToolConfigList")?.querySelectorAll("[data-load-config]").forEach((button) => button.addEventListener("click", () => {
       const item = preferences.configs.find((config) => config.id === button.dataset.loadConfig);
       applyConfig(item?.config || {});
-      setMessage("配置已载入");
+      setMessage(t('toolRun.loaded'));
     }));
     byId("savedToolConfigList")?.querySelectorAll("[data-delete-config]").forEach((button) => button.addEventListener("click", async () => {
       const configId = button.dataset.deleteConfig;
@@ -634,14 +634,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           preferences.configs = preferences.configs.filter((item) => item.id !== configId);
           persistPreferences();
           renderCurrentTool();
-          setMessage("已撤销未上传的本地预设");
+          setMessage(t('toolRun.reverted'));
           return;
         }
         const res = await submitOrQueueToolOp({
           kind: "tool_config_delete",
           path: "/api/tools/config/delete",
           payload: { id: configId },
-          label: "删除工具参数预设",
+          label: t('toolRun.removePreset'),
           refKey: `tool_config_id:${configId}`,
           onOptimistic: () => {
             preferences.configs = preferences.configs.filter((item) => item.id !== configId);
@@ -650,12 +650,12 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         });
         if (res.queued) {
           renderCurrentTool();
-          setMessage("已从本机移除预设，联网后同步删除云端配置");
+          setMessage(t('toolRun.deletedLocal'));
           return;
         }
         await loadPreferences({ force: true });
         renderCurrentTool();
-        setMessage("配置已删除");
+        setMessage(t('toolRun.deleted'));
       } catch (error) {
         setMessage(error.message, true);
       }
@@ -741,7 +741,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         inputEl.value = previousInput;
         inputEl.dispatchEvent(new Event("input"));
         inputEl.focus({ preventScroll: true });
-        setMessage("已恢复输入");
+        setMessage(t('toolRun.restored'));
       });
     }
     const draftId = `tool:text:${tool.id}`;
@@ -753,7 +753,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         option: optionEl?.value || "",
       };
       if (payload.input || payload.secondary || payload.parameter) {
-        saveToolDraft(draftId, "tool_text", payload, `${tool.name}草稿`);
+        saveToolDraft(draftId, "tool_text", payload, t('toolRun.draft',{a:tool.name}));
       } else {
         clearToolDraft(draftId);
       }
@@ -785,7 +785,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       clearToolDraft(draftId);
       updateMeta(inputEl, byId("textInputMeta"));
       updateMeta(outputEl, byId("textOutputMeta"));
-      setMessage(json ? "已清空，可撤销" : "");
+      setMessage(json ? t('toolRun.cleared') : "");
       inputEl?.focus({ preventScroll: true });
     });
     byId("runTextToolBtn").addEventListener("click", async (event) => {
@@ -793,7 +793,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       button.disabled = true;
       try {
         if (tool.id === "chinese-convert") {
-          setMessage("正在加载本地简繁词典…");
+          setMessage(t('toolRun.dictionary'));
           await loadOpenCcMaps(fetchStaticText);
         }
         const output = runTextOperation(tool.id, byId("textToolInput").value, byId("textToolSecondary").value, byId("textToolParameter").value, byId("textToolOption")?.value || "");
@@ -803,10 +803,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           result.hidden = false;
         }
         updateMeta(outputEl, byId("textOutputMeta"));
-        setMessage(tool.id === "chinese-convert" && getOpenCcSource() !== "opencc" ? "官方词典不可用，已使用内置基础词典" : "处理完成");
+        setMessage(tool.id === "chinese-convert" && getOpenCcSource() !== "opencc" ? t('toolRun.fallback') : t('toolRun.done'));
       } catch (error) {
         if (json) inputEl.setAttribute("aria-invalid", "true");
-        setMessage("处理失败：" + (json ? jsonDiagnostic(inputEl.value, error) : error.message), true);
+        setMessage(t('toolRun.error') + (json ? jsonDiagnostic(inputEl.value, error) : error.message), true);
       } finally {
         button.disabled = false;
       }
@@ -844,9 +844,9 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       if (!legacyNoticeEl) return;
       let text = "";
       if (legacyMeta.precisionPreserved) {
-        text = "已保留原有精确权重比例；未手动调整滑杆前，抽取与转盘扇区均按精确原权重计算。";
+        text = t('toolRun.precise');
       } else if (legacyMeta.convertedFromLegacy) {
-        text = "已将旧版大权重配置按比例无损映射为 0%–100% 滑杆权重。";
+        text = t('toolRun.normalized');
       }
       legacyNoticeEl.textContent = text;
       legacyNoticeEl.classList.toggle("hidden", !text);
@@ -1045,10 +1045,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         } else {
           summaryEl.classList.remove("is-warning");
           summaryEl.textContent = model.precisionPreserved
-            ? `${model.activeSectors.length} 项精确比例`
+            ? t('toolRun.weights',{a:model.activeSectors.length})
             : model.totalWeightPercent === 100
               ? t('toolsUI.totalWeight')
-              : `权重合计 ${formatWeightPercent(model.totalHalfUnits)} · 已自动归一化`;
+              : t('toolRun.weightTotal',{a:formatWeightPercent(model.totalHalfUnits)});
         }
       }
       const blocked = !validCount || (isWeighted && model.totalDrawWeight === 0);
@@ -1131,7 +1131,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
             resultEl.classList.add("is-fresh");
           }
           setRandomState(workspaceEl, "settled", resultEl);
-          setMessage(`抽中：${draw.winner}（概率 ${draw.sector.probabilityPercent.toFixed(1)}%）`);
+          setMessage(t('toolRun.winner',{a:draw.winner,b:draw.sector.probabilityPercent.toFixed(1)}));
         });
       } catch (error) {
         spinning = false;
@@ -1279,7 +1279,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
             resultEl.classList.add("is-fresh");
           }
           setRandomState(workspaceEl, "settled", resultEl);
-          setMessage(`投掷结果：${result} 点`);
+          setMessage(t('toolRun.rolled',{a:result}));
         });
       } catch (error) {
         rolling = false;
@@ -1343,7 +1343,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         flipping = true;
         flipBtn.disabled = true;
         setRandomState(workspaceEl, "running", resultEl);
-        setMessage("硬币翻转中…");
+        setMessage(t('toolRun.flipping'));
         const reduced = isReducedMotion();
         const durationMs = reduced ? 60 : 1350;
         arenaEl?.classList.remove("is-flipping");
@@ -1359,13 +1359,13 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           flipBtn.disabled = false;
           arenaEl?.classList.remove("is-flipping");
           if (resultEl) {
-            resultEl.textContent = target.side;
+            resultEl.textContent = target.side==='正面' ? t('toolRun.heads') : t('toolRun.tails');
             resultEl.classList.remove("is-fresh");
             void resultEl.offsetWidth;
             resultEl.classList.add("is-fresh");
           }
           setRandomState(workspaceEl, "settled", resultEl);
-          setMessage(`结果：${target.side}（${target.side === "正面" ? "1 元面" : "菊花面"}）`);
+          setMessage(t('toolRun.coin',{a:target.side==='正面'?t('toolRun.heads'):t('toolRun.tails'),b:target.side==='正面'?t('toolRun.yuan'):t('toolRun.flower')}));
         });
       } catch (error) {
         flipping = false;
@@ -1395,7 +1395,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     if (!colors.length) {
       const empty = document.createElement("p");
       empty.className = "color-swatch-empty";
-      empty.textContent = "点击“生成”预览色块并点击复制 HEX";
+      empty.textContent = t('toolRun.hexHint');
       container.appendChild(empty);
       return;
     }
@@ -1485,7 +1485,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           void outEl.offsetWidth;
           outEl.classList.add("is-fresh");
           setRandomState(workspaceEl, "settled", outEl);
-          setMessage("生成完成");
+          setMessage(t('toolRun.generated'));
         } catch (error) {
           setRandomState(workspaceEl, "idle", outEl);
           setMessage(error.message, true);
@@ -1506,7 +1506,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
             </div>
             ${tool.id === "random-palette" ? `<div class="tool-options"><label class="tool-wide"><span data-msg="toolsUI.paletteSize">${escapeHtml(t('toolsUI.paletteSize'))}</span><input data-config="count" id="randomCount" type="number" min="2" max="20" value="5" /></label></div>` : ""}
             <div class="tool-command-row"><button class="primary" id="runRandomToolBtn" type="button" data-msg="toolsUI.generate">${escapeHtml(t('toolsUI.generate'))}</button><button class="button-secondary" id="copyRandomResultBtn" type="button" data-msg="workflow.copyOutput">${escapeHtml(t('workflow.copyOutput'))}</button></div>
-            <output class="random-result" id="randomResult" data-random-state="idle">点击“生成”获取色值</output>
+            <output class="random-result" id="randomResult" data-random-state="idle">${escapeHtml(t('toolRun.color'))}</output>
           </div>
           <div class="color-stage-card">
             <div class="color-swatch-grid" id="colorPreviewGrid" aria-live="polite"></div>
@@ -1531,7 +1531,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           outEl.classList.remove("is-fresh");
           void outEl.offsetWidth;
           outEl.classList.add("is-fresh");
-          setMessage("生成完成");
+          setMessage(t('toolRun.generated'));
         } catch (error) { setMessage(error.message, true); }
       });
       byId("copyRandomResultBtn").addEventListener("click", (event) => copyText(outEl?.textContent || "", event.currentTarget));
@@ -1574,7 +1574,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         void outEl.offsetWidth;
         outEl.classList.add("is-fresh");
         setRandomState(workspaceEl, "settled", outEl);
-        setMessage(tool.id === "random-password" ? "密码只在本机生成，未上传服务器" : "生成完成");
+        setMessage(tool.id === "random-password" ? t('toolRun.password') : t('toolRun.generated'));
       } catch (error) {
         setRandomState(workspaceEl, "idle", byId("randomResult"));
         setMessage(error.message, true);
@@ -1677,10 +1677,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       const targetAccount = resolvedAccount || bridge.account?.() || {};
       const summary = targetAccount.membership_summary || {};
       const membershipText = summary.code === 'free' ? t('home.standard') : summary.permanent
-        ? `${summary.name} · 永久有效`
-        : `${summary.name || "工具箱会员"}${summary.expires_at ? ` · 到期 ${bridge.formatDate(summary.expires_at)}` : ""}`;
+        ? t('toolRun.lifetime',{a:summary.name})
+        : `${summary.name || t('toolRun.plan')}${summary.expires_at ? t('toolRun.expiry',{a:bridge.formatDate(summary.expires_at)}) : ""}`;
       const statusEl = byId("toolsMembershipStatus");
-      if (statusEl) statusEl.textContent = options.offline ? `${membershipText} · 离线本地模式` : membershipText;
+      if (statusEl) statusEl.textContent = options.offline ? t('toolRun.offline',{a:membershipText}) : membershipText;
     };
     applyMembershipStatus(access?.account || cachedAccount);
     if (shouldVerifyBackground) {
@@ -1857,7 +1857,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           kind: "tool_history_clear",
           path: "/api/tools/history/clear",
           payload: {},
-          label: "清除最近工具记录",
+          label: t('toolRun.clearRecent'),
           refKey: "tool_history_clear",
           onOptimistic: () => {
             preferences.recent = [];
@@ -1866,11 +1866,11 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           },
         });
         if (res.queued) {
-          setMessage("已清除本机最近使用记录，联网后自动同步");
+          setMessage(t('toolRun.clearedLocal'));
           return;
         }
         await loadPreferences({ force: true });
-        setMessage("最近使用记录已清除");
+        setMessage(t('toolRun.recentCleared'));
       } catch (error) {
         setMessage(error.message, true);
       }
@@ -1951,16 +1951,16 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0);
     releaseBitmap(bitmap);
-    const blob = await new Promise((resolve, reject) => canvas.toBlob((result) => result ? resolve(result) : reject(new Error("图片转换失败")), "image/jpeg", 0.9));
+    const blob = await new Promise((resolve, reject) => canvas.toBlob((result) => result ? resolve(result) : reject(new Error(t('toolRun.conversion'))), "image/jpeg", 0.9));
     return { width: canvas.width, height: canvas.height, bytes: new Uint8Array(await blob.arrayBuffer()) };
   }
 
   async function readLocalFiles(input, maximumFiles = 50, maximumBytes = 50 * 1024 * 1024) {
     const files = [...(input.files || [])];
-    if (!files.length) throw new Error("请选择文件");
-    if (files.length > maximumFiles) throw new Error(`每次最多处理 ${maximumFiles} 个文件`);
+    if (!files.length) throw new Error(t('toolRun.selectFile'));
+    if (files.length > maximumFiles) throw new Error(t('toolRun.limit',{a:maximumFiles}));
     const total = files.reduce((sum, file) => sum + file.size, 0);
-    if (total > maximumBytes) throw new Error(`文件总大小不能超过 ${formatBytes(maximumBytes)}`);
+    if (total > maximumBytes) throw new Error(t('toolRun.size',{a:formatBytes(maximumBytes)}));
     return files;
   }
 
@@ -1969,14 +1969,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       const algorithm = { "file-md5": "MD5", "file-sha1": "SHA-1", "file-sha256": "SHA-256", "file-sha512": "SHA-512" }[tool.id];
       return { text: (await Promise.all(files.map(async (file) => `${await digestFile(file, algorithm)}  ${file.name}`))).join("\n") };
     }
-    if (tool.id === "file-info") return { text: files.map((file) => `${file.name}\n类型：${file.type || "未知"}\n大小：${formatBytes(file.size)}\n最后修改：${new Date(file.lastModified).toLocaleString("zh-CN")}`).join("\n\n") };
+    if (tool.id === "file-info") return { text: files.map((file) => t('toolRun.fileInfo',{a:file.name,b:file.type||t('ideas.unknown'),c:formatBytes(file.size),d:formatDateTime(new Date(file.lastModified),{dateStyle:'short',timeStyle:'medium'})})).join("\n\n") };
     if (tool.id === "images-pdf") {
       const images = await Promise.all(files.map(fileToJpeg));
-      return { blob: new Blob([pdfBytesFromJpegs(images)], { type: "application/pdf" }), name: `images-${Date.now()}.pdf`, text: `已生成 ${images.length} 页 PDF` };
+      return { blob: new Blob([pdfBytesFromJpegs(images)], { type: "application/pdf" }), name: `images-${Date.now()}.pdf`, text: t('toolRun.pdf',{a:images.length}) };
     }
     if (["files-zip", "batch-zip"].includes(tool.id)) {
       const entries = await Promise.all(files.map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) })));
-      return { blob: zipBlob(entries), name: `files-${Date.now()}.zip`, text: `已打包 ${files.length} 个文件` };
+      return { blob: zipBlob(entries), name: `files-${Date.now()}.zip`, text: t('toolRun.packaged',{a:files.length}) };
     }
     if (tool.id === "rename-preview") {
       const prefix = parameter || "file";
@@ -1995,12 +1995,12 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         const tables = texts.map((text, index) => validateCsvTable(parseCsv(text), files[index].name));
         const header = tables[0][0].map((cell) => String(cell).trim());
         const mismatch = tables.findIndex((table) => table[0].length !== header.length || table[0].some((cell, index) => String(cell).trim() !== header[index]));
-        if (mismatch >= 0) throw new Error(`${files[mismatch].name} 的表头与第一个 CSV 文件不一致`);
+        if (mismatch >= 0) throw new Error(t('toolRun.columns',{a:files[mismatch].name}));
         const merged = [tables[0][0], ...tables.flatMap((table) => table.slice(1))];
         const output = csvString(merged);
         return { text: output, blob: new Blob(["\ufeff", output], { type: "text/csv;charset=utf-8" }), name: `merged-${Date.now()}.csv` };
       }
-      const output = JSON.stringify(texts.flatMap((text) => { const value = JSON.parse(text); if (!Array.isArray(value)) throw new Error("每个 JSON 文件根节点必须是数组"); return value; }), null, 2);
+      const output = JSON.stringify(texts.flatMap((text) => { const value = JSON.parse(text); if (!Array.isArray(value)) throw new Error(t('toolRun.arrays')); return value; }), null, 2);
       return { text: output, blob: new Blob([output], { type: "application/json" }), name: `merged-${Date.now()}.json` };
     }
     const file = files[0];
@@ -2008,15 +2008,15 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     if (tool.id === "csv-json") {
       const rows = validateCsvTable(parseCsv(text), file.name); const headers = rows.shift() || [];
       const names = headers.map((header, index) => String(header).trim() || `column_${index + 1}`);
-      if (new Set(names).size !== names.length) throw new Error("CSV 表头存在重复字段，请先重命名后再转换");
+      if (new Set(names).size !== names.length) throw new Error(t('toolRun.duplicate'));
       const output = JSON.stringify(rows.map((row) => Object.fromEntries(names.map((header, index) => [header, row[index] ?? ""]))), null, 2);
       return { text: output, blob: new Blob([output], { type: "application/json" }), name: `${file.name.replace(/\.[^.]+$/, "")}.json` };
     }
     if (tool.id === "json-csv") {
-      const parsed = JSON.parse(text); if (!Array.isArray(parsed)) throw new Error("JSON 根节点必须是数组");
-      if (parsed.some((item) => !item || typeof item !== "object" || Array.isArray(item))) throw new Error("JSON 数组中的每一项都必须是对象");
+      const parsed = JSON.parse(text); if (!Array.isArray(parsed)) throw new Error(t('toolRun.array'));
+      if (parsed.some((item) => !item || typeof item !== "object" || Array.isArray(item))) throw new Error(t('toolRun.object'));
       const headers = [...new Set(parsed.flatMap((item) => Object.keys(item)))];
-      if (parsed.length && !headers.length) throw new Error("JSON 对象没有可转换的字段");
+      if (parsed.length && !headers.length) throw new Error(t('toolRun.noFields'));
       const output = csvString([headers, ...parsed.map((item) => headers.map((header) => item?.[header] ?? ""))]);
       return { text: output, blob: new Blob(["\ufeff", output], { type: "text/csv;charset=utf-8" }), name: `${file.name.replace(/\.[^.]+$/, "")}.csv` };
     }
@@ -2038,10 +2038,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           entries.push({ name: `part-${String(entries.length + 1).padStart(3, "0")}.txt`, data: new TextEncoder().encode(lines.slice(index, index + size).join("\n")) });
         }
       }
-      if (!entries.length) throw new Error("没有可拆分的数据行");
-      return { text: `已拆分为 ${entries.length} 个文件`, blob: zipBlob(entries), name: `split-${Date.now()}.zip` };
+      if (!entries.length) throw new Error(t('toolRun.noRows'));
+      return { text: t('toolRun.split',{a:entries.length}), blob: zipBlob(entries), name: `split-${Date.now()}.zip` };
     }
-    throw new Error("暂不支持该文件操作");
+    throw new Error(t('toolRun.unsupported'));
   }
 
   function aerisDropzoneMarkup({ id, inputId, title, hint, buttonText = t('workflow.files'), accept = "", multiple = false }) {
@@ -2054,7 +2054,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     </label>`;
   }
 
-  function bindAerisDropzone({ dropzoneId, inputId, manifestId, emptyLabel = "文件", maxPreview = 8 }) {
+  function bindAerisDropzone({ dropzoneId, inputId, manifestId, emptyLabel = t('toolRun.file'), maxPreview = 8 }) {
     const dropzone = byId(dropzoneId);
     const input = byId(inputId);
     const manifest = manifestId ? byId(manifestId) : null;
@@ -2068,13 +2068,13 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       if (!list.length) { manifest.innerHTML = ""; return; }
       const total = list.reduce((sum, f) => sum + f.size, 0);
       manifest.innerHTML = `<div class="tool-file-manifest-head">
-        <strong>已选 ${list.length} 个${escapeHtml(emptyLabel)} · ${formatBytes(total)}</strong>
+        <strong>${escapeHtml(t('toolRun.selected',{a:list.length,b:emptyLabel,c:formatBytes(total)}))}</strong>
         <span class="tool-file-manifest-actions">
-          <button class="button-ghost" type="button" data-file-reselect>重新选择</button>
+          <button class="button-ghost" type="button" data-file-reselect>${escapeHtml(t('toolRun.selectAgain'))}</button>
           <button class="button-ghost danger-text" type="button" data-file-clear data-msg="common.clear">${escapeHtml(t('common.clear'))}</button>
         </span>
       </div>
-      <ul>${list.slice(0, maxPreview).map((f) => `<li><span title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span><small>${formatBytes(f.size)}</small></li>`).join("")}${list.length > maxPreview ? `<li><span>其余 ${list.length - maxPreview} 个${escapeHtml(emptyLabel)}…</span></li>` : ""}</ul>`;
+      <ul>${list.slice(0, maxPreview).map((f) => `<li><span title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span><small>${formatBytes(f.size)}</small></li>`).join("")}${list.length > maxPreview ? `<li><span>${escapeHtml(t('toolRun.more',{a:list.length-maxPreview,b:emptyLabel}))}</span></li>` : ""}</ul>`;
     };
 
     manifest?.addEventListener("click", (event) => {
@@ -2103,7 +2103,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
   function renderFileTool(tool) {
     const multiple = !["csv-json", "json-csv", "text-encoding", "text-split", "csv-split"].includes(tool.id);
     const acceptsImages = tool.id === "images-pdf";
-    const parameterLabel = ["text-split", "csv-split"].includes(tool.id) ? t('toolsUI.rows') : tool.id === "rename-preview" ? t('toolsUI.rename') : "参数";
+    const parameterLabel = ["text-split", "csv-split"].includes(tool.id) ? t('toolsUI.rows') : tool.id === "rename-preview" ? t('toolsUI.rename') : t('toolRun.parameter');
     const hasParam = ["text-split", "csv-split", "rename-preview"].includes(tool.id);
     const hasEnc = ["csv-json", "json-csv", "text-encoding", "text-split", "csv-split", "txt-merge", "csv-merge", "json-array-merge"].includes(tool.id);
     byId("toolWorkbenchBody").innerHTML = `<div class="tool-form file-tool-form" data-workspace-kind="file-pipeline">
@@ -2133,7 +2133,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       ${renderConfigControls(tool.id)}
     </div>`;
     currentDownload = null;
-    bindAerisDropzone({ dropzoneId: "fileToolDropzone", inputId: "fileToolInput", manifestId: "fileToolManifest", emptyLabel: "文件", maxPreview: 8 });
+    bindAerisDropzone({ dropzoneId: "fileToolDropzone", inputId: "fileToolInput", manifestId: "fileToolManifest", emptyLabel: t('toolRun.file'), maxPreview: 8 });
     byId("fileToolInput")?.addEventListener("change", () => {
       byId("fileToolResult")?.classList.remove("is-error");
     });
@@ -2142,14 +2142,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       const outEl = byId("fileToolResult");
       button.disabled = true;
       outEl?.classList.remove("is-error");
-      setMessage("正在处理…");
+      setMessage(t('toolRun.busy'));
       try {
         const files = await readLocalFiles(byId("fileToolInput"));
         const result = await processFileTool(tool, files, byId("fileToolParameter").value, byId("fileToolEncoding").value);
-        if (outEl) outEl.textContent = result.text || "处理完成";
+        if (outEl) outEl.textContent = result.text || t('toolRun.done');
         currentDownload = result.blob ? { blob: result.blob, name: result.name } : null;
         byId("downloadFileToolBtn").disabled = !currentDownload;
-        setMessage("本地处理完成");
+        setMessage(t('toolRun.localDone'));
       } catch (error) {
         if (outEl) {
           outEl.textContent = error.message;
@@ -2164,7 +2164,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
   }
 
   function canvasBlob(canvas, type = "image/png", quality = 0.88) {
-    return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("浏览器无法生成该图片格式")), type, quality));
+    return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t('toolRun.format'))), type, quality));
   }
 
   function releaseBitmap(bitmap) {
@@ -2172,7 +2172,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
   }
 
   async function bitmapFromFile(file) {
-    if (!file.type.startsWith("image/")) throw new Error(`${file.name} 不是受支持的图片`);
+    if (!file.type.startsWith("image/")) throw new Error(t('toolRun.invalidImage',{a:file.name}));
     if (typeof createImageBitmap === "function") {
       try { return await createImageBitmap(file); } catch (_error) { /* Use the image element fallback below. */ }
     }
@@ -2180,7 +2180,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       const source = URL.createObjectURL(file);
       const image = new Image();
       image.onload = () => { URL.revokeObjectURL(source); resolve(image); };
-      image.onerror = () => { URL.revokeObjectURL(source); reject(new Error(`${file.name} 无法解码`)); };
+      image.onerror = () => { URL.revokeObjectURL(source); reject(new Error(t('toolRun.decode',{a:file.name}))); };
       image.src = source;
     });
   }
@@ -2325,10 +2325,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       if (tool.id === "gradient-css") return { text: code, canvas };
       return { text: code, canvas, blob: await canvasBlob(canvas), name: `${tool.id}-${Date.now()}.png` };
     }
-    if (!files.length) throw new Error("请选择图片");
+    if (!files.length) throw new Error(t('toolRun.selectImage'));
     if (tool.id === "image-pdf") {
       const images = await Promise.all(files.map(fileToJpeg));
-      return { text: `已生成 ${images.length} 页 PDF`, blob: new Blob([pdfBytesFromJpegs(images)], { type: "application/pdf" }), name: `image-${Date.now()}.pdf` };
+      return { text: t('toolRun.pdf',{a:images.length}), blob: new Blob([pdfBytesFromJpegs(images)], { type: "application/pdf" }), name: `image-${Date.now()}.pdf` };
     }
     if (["exif-view", "gps-warning"].includes(tool.id)) return { text: exifSummary(new Uint8Array(await files[0].arrayBuffer())) };
     const batch = ["image-batch-compress"].includes(tool.id);
@@ -2359,7 +2359,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           entries.push({ name: `icon-${size}.png`, data: new Uint8Array(await (await canvasBlob(icon)).arrayBuffer()) });
         }
         releaseBitmap(bitmap); releaseBitmap(overlay);
-        return { text: "已生成 7 种尺寸图标", canvas, blob: zipBlob(entries), name: `icons-${Date.now()}.zip` };
+        return { text: t('toolRun.icons'), canvas, blob: zipBlob(entries), name: `icons-${Date.now()}.zip` };
       }
       const format = tool.id === "image-format" || tool.id.includes("compress")
         ? values.format
@@ -2370,8 +2370,8 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       releaseBitmap(bitmap);
     }
     releaseBitmap(overlay);
-    if (outputs.length > 1) return { text: `已处理 ${outputs.length} 张图片`, canvas: previewCanvas, blob: zipBlob(outputs), name: `images-${Date.now()}.zip` };
-    return { text: `输出大小：${formatBytes(outputs[0].blob.size)}`, canvas: previewCanvas, blob: outputs[0].blob, name: outputs[0].name };
+    if (outputs.length > 1) return { text: t('toolRun.images',{a:outputs.length}), canvas: previewCanvas, blob: zipBlob(outputs), name: `images-${Date.now()}.zip` };
+    return { text: t('toolRun.output',{a:formatBytes(outputs[0].blob.size)}), canvas: previewCanvas, blob: outputs[0].blob, name: outputs[0].name };
   }
 
   function renderImageTool(tool) {
@@ -2415,20 +2415,20 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       bindAerisDropzone({ dropzoneId: "imageToolDropzone", inputId: "imageToolInput", manifestId: "imageToolManifest", emptyLabel: t('search.image'), maxPreview: 4 });
     }
     if (tool.id === "image-watermark") {
-      bindAerisDropzone({ dropzoneId: "imageOverlayDropzone", inputId: "imageOverlayInput", manifestId: "imageOverlayManifest", emptyLabel: "水印图", maxPreview: 1 });
+      bindAerisDropzone({ dropzoneId: "imageOverlayDropzone", inputId: "imageOverlayInput", manifestId: "imageOverlayManifest", emptyLabel: t('toolRun.watermark'), maxPreview: 1 });
     }
     byId("runImageToolBtn").addEventListener("click", async () => {
-      const button = byId("runImageToolBtn"); button.disabled = true; setMessage("正在本地处理…");
+      const button = byId("runImageToolBtn"); button.disabled = true; setMessage(t('toolRun.processing'));
       try {
         const files = standalone ? [] : await readLocalFiles(byId("imageToolInput"), 20, 50 * 1024 * 1024);
         const result = await processImageTool(tool, files, byId("imageOverlayInput")?.files?.[0]);
-        byId("imageToolResult").textContent = result.text || "处理完成";
+        byId("imageToolResult").textContent = result.text || t('toolRun.done');
         const preview = byId("imageToolPreview"); preview.innerHTML = "";
         if (result.canvas) { const shown = document.createElement("canvas"); const scale = Math.min(1, 720 / result.canvas.width, 460 / result.canvas.height); shown.width = Math.max(1, Math.round(result.canvas.width * scale)); shown.height = Math.max(1, Math.round(result.canvas.height * scale)); shown.getContext("2d").drawImage(result.canvas, 0, 0, shown.width, shown.height); preview.appendChild(shown); }
-        else { preview.innerHTML = '<span class="image-preview-placeholder">该工具输出文本/文档结果，请查看下方信息或下载文件</span>'; }
+        else { preview.innerHTML = `<span class="image-preview-placeholder">${escapeHtml(t('toolRun.document'))}</span>`; }
         currentDownload = result.blob ? { blob: result.blob, name: result.name } : null;
         byId("downloadImageToolBtn").disabled = !currentDownload;
-        setMessage("本地处理完成");
+        setMessage(t('toolRun.localDone'));
       } catch (error) { setMessage(error.message, true); }
       finally { button.disabled = false; }
     });
@@ -2502,7 +2502,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         minutes: byId("tempMinutes")?.value || "60",
         maxViews: byId("tempMaxViews")?.value || "10",
         destroy: Boolean(byId("tempDestroy")?.checked),
-      }, "临时文本分享草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+      }, t('toolRun.textDraft'), { ttlMs: 24 * 60 * 60 * 1000 });
     };
     const savedTempDraft = readToolDraft(tempDraftId)?.data;
     if (savedTempDraft) {
@@ -2510,7 +2510,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       if (savedTempDraft.minutes) byId("tempMinutes").value = String(savedTempDraft.minutes);
       if (savedTempDraft.maxViews) byId("tempMaxViews").value = String(savedTempDraft.maxViews);
       if (typeof savedTempDraft.destroy === "boolean") byId("tempDestroy").checked = savedTempDraft.destroy;
-      setMessage("已恢复未发送的本机临时文本草稿");
+      setMessage(t('toolRun.restoredText'));
     }
     ["tempContent", "tempMinutes", "tempMaxViews", "tempDestroy"].forEach((fid) => {
       byId(fid)?.addEventListener(fid === "tempDestroy" ? "change" : "input", () => {
@@ -2518,7 +2518,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         saveTempTextDraft();
       });
     });
-    byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "生成中…", async () => {
+    byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, t('toolRun.working'), async () => {
       try {
         const data = await bridge.api("/api/temporary/text", {
           content: byId("tempContent").value, password: byId("tempPassword").value,
@@ -2527,8 +2527,8 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         }, { headers: { "X-Idempotency-Key": attempt.current() } });
         attempt.reset();
         clearToolDraft(tempDraftId);
-        const url = shareUrl("text", data.share.id); renderTemporaryResult(byId("temporaryResult"), t('transfer.url'), url, url); setMessage(`有效至 ${bridge.formatDate(data.share.expires_at)}`);
-      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? "（本机草稿已保留）" : ""}`, true); }
+        const url = shareUrl("text", data.share.id); renderTemporaryResult(byId("temporaryResult"), t('transfer.url'), url, url); setMessage(t('toolRun.valid',{a:bridge.formatDate(data.share.expires_at)}));
+      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? t('toolRun.kept') : ""}`, true); }
     }));
     bindConfigControls();
   }
@@ -2538,7 +2538,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     activeUploadController.silentCancel = !showMessage;
     activeUploadController.abort();
     activeUploadController = null;
-    if (showMessage) setMessage("已取消上传");
+    if (showMessage) setMessage(t('toolRun.cancelled'));
   }
 
   function renderTemporaryClipboard(tool) {
@@ -2571,14 +2571,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         content,
         minutes: byId("tempMinutes")?.value || "10",
         destroy: Boolean(byId("tempDestroy")?.checked),
-      }, "临时剪贴板草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+      }, t('toolRun.clipboardDraft'), { ttlMs: 24 * 60 * 60 * 1000 });
     };
     const savedClipDraft = readToolDraft(clipDraftId)?.data;
     if (savedClipDraft) {
       if (typeof savedClipDraft.content === "string") byId("tempContent").value = savedClipDraft.content;
       if (savedClipDraft.minutes) byId("tempMinutes").value = String(savedClipDraft.minutes);
       if (typeof savedClipDraft.destroy === "boolean") byId("tempDestroy").checked = savedClipDraft.destroy;
-      setMessage("已恢复本机临时剪贴板草稿");
+      setMessage(t('toolRun.restoredClip'));
     }
     ["tempContent", "tempMinutes", "tempDestroy"].forEach((fid) => {
       byId(fid)?.addEventListener(fid === "tempDestroy" ? "change" : "input", () => {
@@ -2586,7 +2586,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         saveClipDraft();
       });
     });
-    byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "生成中…", async () => {
+    byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, t('toolRun.working'), async () => {
       try {
         const data = await bridge.api("/api/temporary/clipboard", {
           content: byId("tempContent").value,
@@ -2595,39 +2595,39 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
         }, { headers: { "X-Idempotency-Key": clipAttempt.current() } });
         clipAttempt.reset();
         clearToolDraft(clipDraftId);
-        const url = shareUrl("clipboard", data.clipboard.code); renderTemporaryResult(byId("temporaryResult"), "六位连接码", data.clipboard.code, url); setMessage(`有效至 ${bridge.formatDate(data.clipboard.expires_at)}`);
-      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? "（本机草稿已保留）" : ""}`, true); }
+        const url = shareUrl("clipboard", data.clipboard.code); renderTemporaryResult(byId("temporaryResult"), t('toolRun.connection'), data.clipboard.code, url); setMessage(t('toolRun.valid',{a:bridge.formatDate(data.clipboard.expires_at)}));
+      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? t('toolRun.kept') : ""}`, true); }
     }));
     byId("readClipboardBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, t('account.fetch'), async () => {
-      try { const data = await bridge.publicApi("/api/share/clipboard/read", { code: byId("clipboardReadCode").value }); byId("clipboardReadOutput").textContent = data.clipboard.content; setMessage(data.clipboard.destroyed ? "已读取并销毁" : "读取成功"); }
+      try { const data = await bridge.publicApi("/api/share/clipboard/read", { code: byId("clipboardReadCode").value }); byId("clipboardReadOutput").textContent = data.clipboard.content; setMessage(data.clipboard.destroyed ? t('toolRun.destroyed') : t('toolRun.read')); }
       catch (error) { setMessage(error.message, true); }
     }));
     bindConfigControls();
   }
 
   function qrStructuredFields(kind) {
-    if (kind === "url") return '<label class="tool-wide"><span>网址</span><input id="qrUrl" data-config="url" inputmode="url" placeholder="https://example.com" /></label>';
+    if (kind === "url") return `<label class="tool-wide"><span>${escapeHtml(t('toolRun.url'))}</span><input id="qrUrl" data-config="url" inputmode="url" placeholder="https://example.com" /></label>`;
     if (kind === "wifi") return `<div class="tool-options tool-wide">
-      <label><span>网络名称（SSID）</span><input id="qrWifiName" data-config="wifiName" maxlength="128" /></label>
-      <label><span>安全类型</span><select id="qrWifiSecurity" data-config="wifiSecurity"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">无密码</option></select></label>
-      <label id="qrWifiPasswordField"><span>Wi-Fi 密码</span><input id="qrWifiPassword" data-config="wifiPassword" type="password" maxlength="128" autocomplete="new-password" /></label>
-      <label class="admin-checkbox"><input id="qrWifiHidden" data-config="wifiHidden" type="checkbox" /> 隐藏网络</label>
+      <label><span>${escapeHtml(t('toolRun.ssid'))}</span><input id="qrWifiName" data-config="wifiName" maxlength="128" /></label>
+      <label><span>${escapeHtml(t('toolRun.security'))}</span><select id="qrWifiSecurity" data-config="wifiSecurity"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">${escapeHtml(t('toolRun.none'))}</option></select></label>
+      <label id="qrWifiPasswordField"><span>${escapeHtml(t('toolRun.wifi'))}</span><input id="qrWifiPassword" data-config="wifiPassword" type="password" maxlength="128" autocomplete="new-password" /></label>
+      <label class="admin-checkbox"><input id="qrWifiHidden" data-config="wifiHidden" type="checkbox" /> ${escapeHtml(t('toolRun.hidden'))}</label>
     </div>`;
     if (kind === "contact") return `<div class="tool-options tool-wide">
-      <label><span>姓</span><input id="qrContactFamily" data-config="contactFamily" maxlength="80" /></label>
-      <label><span>名</span><input id="qrContactGiven" data-config="contactGiven" maxlength="80" /></label>
-      <label><span>显示姓名（可空）</span><input id="qrContactDisplay" data-config="contactDisplay" maxlength="160" /></label>
-      <label><span>手机</span><input id="qrContactPhone" data-config="contactPhone" inputmode="tel" maxlength="50" /></label>
-      <label><span>邮箱</span><input id="qrContactEmail" data-config="contactEmail" inputmode="email" maxlength="254" /></label>
-      <label><span>组织</span><input id="qrContactOrg" data-config="contactOrg" maxlength="100" /></label>
-      <label><span>职务</span><input id="qrContactTitle" data-config="contactTitle" maxlength="100" /></label>
-      <label><span>街道地址</span><input id="qrContactStreet" data-config="contactStreet" maxlength="180" /></label>
-      <label><span>城市</span><input id="qrContactCity" data-config="contactCity" maxlength="80" /></label>
-      <label><span>省或州</span><input id="qrContactRegion" data-config="contactRegion" maxlength="80" /></label>
-      <label><span>邮政编码</span><input id="qrContactPostal" data-config="contactPostal" maxlength="30" /></label>
-      <label><span>国家或地区</span><input id="qrContactCountry" data-config="contactCountry" maxlength="80" /></label>
-      <label class="tool-wide"><span>网址（可空）</span><input id="qrContactUrl" data-config="contactUrl" inputmode="url" maxlength="500" /></label>
-      <label class="tool-wide"><span>备注（可空）</span><textarea id="qrContactNote" data-config="contactNote" maxlength="500"></textarea></label>
+      <label><span>${escapeHtml(t('toolRun.family'))}</span><input id="qrContactFamily" data-config="contactFamily" maxlength="80" /></label>
+      <label><span>${escapeHtml(t('toolRun.given'))}</span><input id="qrContactGiven" data-config="contactGiven" maxlength="80" /></label>
+      <label><span>${escapeHtml(t('toolRun.display'))}</span><input id="qrContactDisplay" data-config="contactDisplay" maxlength="160" /></label>
+      <label><span>${escapeHtml(t('panel.phone'))}</span><input id="qrContactPhone" data-config="contactPhone" inputmode="tel" maxlength="50" /></label>
+      <label><span>${escapeHtml(t('toolRun.email'))}</span><input id="qrContactEmail" data-config="contactEmail" inputmode="email" maxlength="254" /></label>
+      <label><span>${escapeHtml(t('toolRun.company'))}</span><input id="qrContactOrg" data-config="contactOrg" maxlength="100" /></label>
+      <label><span>${escapeHtml(t('toolRun.job'))}</span><input id="qrContactTitle" data-config="contactTitle" maxlength="100" /></label>
+      <label><span>${escapeHtml(t('toolRun.street'))}</span><input id="qrContactStreet" data-config="contactStreet" maxlength="180" /></label>
+      <label><span>${escapeHtml(t('toolRun.city'))}</span><input id="qrContactCity" data-config="contactCity" maxlength="80" /></label>
+      <label><span>${escapeHtml(t('toolRun.state'))}</span><input id="qrContactRegion" data-config="contactRegion" maxlength="80" /></label>
+      <label><span>${escapeHtml(t('toolRun.postal'))}</span><input id="qrContactPostal" data-config="contactPostal" maxlength="30" /></label>
+      <label><span>${escapeHtml(t('toolRun.country'))}</span><input id="qrContactCountry" data-config="contactCountry" maxlength="80" /></label>
+      <label class="tool-wide"><span>${escapeHtml(t('toolRun.site'))}</span><input id="qrContactUrl" data-config="contactUrl" inputmode="url" maxlength="500" /></label>
+      <label class="tool-wide"><span>${escapeHtml(t('toolRun.note'))}</span><textarea id="qrContactNote" data-config="contactNote" maxlength="500"></textarea></label>
     </div>`;
     return `<label class="tool-wide"><span data-msg="trial.content">${escapeHtml(t('trial.content'))}</span><textarea id="qrText" data-config="text" maxlength="3000"></textarea></label>`;
   }
@@ -2636,8 +2636,8 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     if (kind === "url") {
       const value = byId("qrUrl").value.trim();
       let url;
-      try { url = new URL(value); } catch (_error) { throw new Error("请输入完整网址，例如 https://example.com"); }
-      if (!["http:", "https:"].includes(url.protocol)) throw new Error("网址只支持 http 或 https");
+      try { url = new URL(value); } catch (_error) { throw new Error(t('toolRun.fullUrl')); }
+      if (!["http:", "https:"].includes(url.protocol)) throw new Error(t('toolRun.protocol'));
       return url.href;
     }
     if (kind === "wifi") return buildWifiPayload({
@@ -2663,7 +2663,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       note: byId("qrContactNote").value,
     });
     const value = byId("qrText").value.trim();
-    if (!value) throw new Error("请输入二维码文本");
+    if (!value) throw new Error(t('toolRun.qrContent'));
     return value;
   }
 
@@ -2671,7 +2671,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     byId("toolWorkbenchBody").innerHTML = `<div class="tool-form temporary-tool-form" data-workspace-kind="temporary-qr">
       <div class="tool-studio-grid">
         <div class="tool-studio-controls">
-          <label><span data-msg="toolsUI.qrType">${escapeHtml(t('toolsUI.qrType'))}</span><select id="qrKind" data-config="kind"><option value="text" data-msg="search.text">${escapeHtml(t('search.text'))}</option><option value="url">URL</option><option value="wifi">Wi-Fi</option><option value="contact">联系信息</option></select></label>
+          <label><span data-msg="toolsUI.qrType">${escapeHtml(t('toolsUI.qrType'))}</span><select id="qrKind" data-config="kind"><option value="text" data-msg="search.text">${escapeHtml(t('search.text'))}</option><option value="url">URL</option><option value="wifi">Wi-Fi</option><option value="contact">${escapeHtml(t('toolRun.contact'))}</option></select></label>
           <div class="tool-wide" id="qrStructuredFields"></div>
           <label class="admin-checkbox"><input id="qrDynamic" data-config="dynamic" type="checkbox" /> ${escapeHtml(t('toolsUI.linkTemporary'))}</label>
           <div class="tool-wide hidden" id="qrDynamicOptions">${temporaryCommonFields(60)}
@@ -2697,7 +2697,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
       });
       const hasContent = Boolean(fields.url || fields.text || fields.wifiName || fields.contactFamily || fields.contactGiven || fields.contactDisplay || fields.contactPhone || fields.contactEmail);
       if (!hasContent) { clearToolDraft(qrDraftId); return; }
-      saveToolDraft(qrDraftId, "temporary_qr", fields, "二维码工具草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+      saveToolDraft(qrDraftId, "temporary_qr", fields, t('toolRun.qrDraft'), { ttlMs: 24 * 60 * 60 * 1000 });
     };
     const bindQrFieldDrafts = () => {
       byId("qrStructuredFields")?.querySelectorAll("input, textarea, select").forEach((el) => {
@@ -2732,7 +2732,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     if (savedQrDraft) {
       if (typeof savedQrDraft.dynamic === "boolean") byId("qrDynamic").checked = savedQrDraft.dynamic;
       applyConfig(savedQrDraft);
-      setMessage("已恢复二维码工具本机草稿");
+      setMessage(t('toolRun.restoredQr'));
     }
     updateDynamic();
     byId("createTempBtn").addEventListener("click", async () => {
@@ -2743,9 +2743,9 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
           const data = await bridge.api("/api/temporary/qr", { content, kind, password: byId("tempPassword").value, minutes: byId("tempMinutes").value, max_views: byId("tempMaxViews").value, destroy_after_read: byId("tempDestroy").checked }, { headers: { "X-Idempotency-Key": qrAttempt.current() } });
           qrAttempt.reset();
           clearToolDraft(qrDraftId);
-          const url = shareUrl("qr", data.share.id); renderTemporaryResult(byId("temporaryResult"), "动态二维码链接", url, url); setMessage(`动态内容有效至 ${bridge.formatDate(data.share.expires_at)}`);
+          const url = shareUrl("qr", data.share.id); renderTemporaryResult(byId("temporaryResult"), t('toolRun.dynamic'), url, url); setMessage(t('toolRun.expires',{a:bridge.formatDate(data.share.expires_at)}));
         } else {
-          renderTemporaryResult(byId("temporaryResult"), "二维码内容", content, content); setMessage("静态二维码只在本机生成");
+          renderTemporaryResult(byId("temporaryResult"), t('toolRun.qr'), content, content); setMessage(t('toolRun.static'));
         }
       } catch (error) { setMessage(error.message, true); }
     });
@@ -2783,7 +2783,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     viewer.removeAttribute("data-open");
     viewer.classList.remove("hidden");
     viewer.setAttribute("aria-hidden", "false");
-    byId("shareViewerTitle").textContent = "临时聊天邀请";
+    byId("shareViewerTitle").textContent = t('toolRun.invitation');
     byId("shareViewerMeta").textContent = "";
     byId("shareViewerMessage").textContent = "";
     byId("sharePasswordField").classList.add("hidden");
@@ -2797,7 +2797,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     let id;
     try { id = decodeURIComponent(rawId); } catch { id = ""; }
     if (!/^[a-zA-Z0-9_-]{16,80}$/.test(id)) {
-      byId("shareViewerMessage").textContent = "邀请链接不完整，请向房主索取新链接。";
+      byId("shareViewerMessage").textContent = t('toolRun.incomplete');
       return true;
     }
     activeRoom = mountTemporaryRoom({ root, bridge, showQrCode, shareId: id });
