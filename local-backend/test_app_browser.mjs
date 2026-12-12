@@ -1396,7 +1396,9 @@ async function main() {
       const limitMessage = await evaluate("document.querySelector('#rechargeMessage')?.textContent || ''");
       assert.match(limitMessage, /15|上限|会员/, `unexpected limit message: ${limitMessage}`);
       await click('[data-close-modal="membershipModal"]');
-      assert.equal(await evaluate("document.querySelector('#setupView').classList.contains('active')"), true);
+      // A residual active tab is also present in the hidden workspace while the
+      // membership view is closing. Wait for the same project a user can click.
+      await waitFor("location.pathname === '/language/english' && currentProject === 'english' && !state.busy && document.querySelector('#membershipModal').classList.contains('hidden') && document.querySelector('#setupView.active')?.getClientRects().length > 0", 8_000, "English project restored after closing the limit message");
       await setFields({ "#wordInput": "hello\nworld", "#practiceModeSelect": "meaning", "#gradingModeSelect": "normal" });
       await click("#startBtn");
       await waitFor("document.querySelector('#quizView').classList.contains('active') && document.querySelector('#progressLabel').textContent === '1/2'", 20_000, "quiz start");
