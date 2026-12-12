@@ -1,0 +1,83 @@
+[
+  {
+    "name": "drag1440-1",
+    "feedback": 9.5,
+    "moves": 54,
+    "frameP95": 4.300000000001091,
+    "maxFrame": 8.400000000001455,
+    "lagP95": 0.000012207403784711239,
+    "reorders": 1,
+    "contentChanges": 0,
+    "counts": {
+      "UpdateLayoutTree": 145,
+      "Layout": 11,
+      "Paint": 169
+    },
+    "during": [],
+    "requests": [
+      [
+        "POST",
+        "/api/account/home-preferences"
+      ]
+    ],
+    "saved": 564.2999999998137,
+    "syncStyles": 57,
+    "dragCallbacksOver50ms": [],
+    "maxCallback": 8.891
+  },
+  {
+    "name": "drag390-1",
+    "feedback": 31.700000000186265,
+    "moves": 54,
+    "frameP95": 4.300000000001091,
+    "maxFrame": 16.69999999999891,
+    "lagP95": 0.000006151014522727609,
+    "reorders": 1,
+    "contentChanges": 0,
+    "counts": {
+      "UpdateLayoutTree": 93,
+      "Layout": 7,
+      "Paint": 40
+    },
+    "during": [],
+    "requests": [
+      [
+        "POST",
+        "/api/account/home-preferences"
+      ]
+    ],
+    "saved": 522.4000000003725,
+    "syncStyles": 56,
+    "dragCallbacksOver50ms": [],
+    "maxCallback": 14.469
+  },
+  {
+    "name": "drag390-4",
+    "feedback": 115,
+    "moves": 54,
+    "frameP95": 12.5,
+    "maxFrame": 112.5,
+    "lagP95": 0.000006151014522727609,
+    "reorders": 1,
+    "contentChanges": 0,
+    "counts": {
+      "UpdateLayoutTree": 83,
+      "Layout": 6,
+      "Paint": 13
+    },
+    "during": [],
+    "requests": [
+      [
+        "POST",
+        "/api/account/home-preferences"
+      ]
+    ],
+    "saved": 715.6000000005588,
+    "syncStyles": 56,
+    "dragCallbacksOver50ms": [
+      77.083,
+      94.434
+    ],
+    "maxCallback": 94.434
+  }
+]
