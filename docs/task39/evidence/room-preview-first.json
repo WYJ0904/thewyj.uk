@@ -1,0 +1,94 @@
+{
+  "origin": "https://01e8eb3c.thewyj-task38-rooms.pages.dev",
+  "commit": "ab983687b7ce1675ab552508c3930fdd9dcbe71a",
+  "assets": [
+    {
+      "path": "share-entry.js",
+      "hash": "7f55e1eb0fb6a9c10a15eac85678d29d181dc20ba364df2c73ebc4044baf1d6f"
+    },
+    {
+      "path": "js/tools/share-viewer.js",
+      "hash": "66511400dba9ebc6869b12a5ce7391de0fc1ae39d2184849c0d4b43548e0a335"
+    },
+    {
+      "path": "app.js",
+      "hash": "2c084a7f4ef392f3e0f89c02b3bedc94d271ecff4e82c7d9078b2030736ed25a"
+    },
+    {
+      "path": "tools.js",
+      "hash": "8622a5c71265099d4042bf513ce2363c8f71ca5d692bea070443dc4876c8e647"
+    },
+    {
+      "path": "js/tools/room.js",
+      "hash": "f21a99a6ddac850f66d57b57dc1c742753cc3d13c149f03d5b9ec7a5190f79ce"
+    },
+    {
+      "path": "js/tools/room-client.js",
+      "hash": "57a4ced6fe5ae74652c0ffef3ce566f6fcdabd4b13a1bae3372f88e502b8d3e4"
+    },
+    {
+      "path": "js/tools/room-store.js",
+      "hash": "977d029e018c7071294938b4e11e1be5cfcaa2ace0d870b772c3c5ac4528efbc"
+    },
+    {
+      "path": "js/tools/room-crypto.js",
+      "hash": "91a40f2829de82f5a33ce664787a1c45ed362a290b49f1b5d620af3af37a97c5"
+    },
+    {
+      "path": "js/tools/openpgp-6.3.3.js",
+      "hash": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7"
+    },
+    {
+      "path": "sw.js",
+      "hash": "d79d96a98f08353e6d50f2bc25f0792e4417cf8c6f4d7d859422e97ca7dd405d"
+    }
+  ],
+  "calls": [
+    {
+      "op": "create",
+      "status": 201,
+      "duration": 556
+    },
+    {
+      "op": "sync",
+      "status": 200,
+      "duration": 916
+    },
+    {
+      "op": "send",
+      "status": 200,
+      "duration": 358
+    },
+    {
+      "op": "manage",
+      "status": 200,
+      "duration": 2238
+    },
+    {
+      "op": "manage",
+      "status": 200,
+      "duration": 1527
+    }
+  ],
+  "valid": {
+    "status": 200,
+    "loadMs": 9673
+  },
+  "invite_revoked": {
+    "status": 403,
+    "code": "invite_revoked",
+    "loadMs": 9378
+  },
+  "room_expired": {
+    "status": 410,
+    "code": "room_expired",
+    "loadMs": 12868
+  },
+  "room_closed": {
+    "status": 410,
+    "code": "room_closed",
+    "loadMs": 20434
+  },
+  "result": "PASS",
+  "remainingFixtures": 0
+}

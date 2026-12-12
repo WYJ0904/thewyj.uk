@@ -1,0 +1,23 @@
+{
+  "text": {
+    "times": {
+      "openShareBtnVisible": 290.5,
+      "shareViewerOutputVisible": 290.59999999962747,
+      "transferSharePasswordInputVisible": 290.7000000011176,
+      "openShareBtn": 1696.4000000003725
+    },
+    "requests": 82,
+    "bytes": 870924,
+    "firstPaint": 1196
+  },
+  "transfer": {
+    "times": {
+      "transferSharePasswordInputVisible": 760.5,
+      "transferPasswordSubmitBtn": 3072.300000000745,
+      "transferShareFilesVisible": 3320.9000000003725
+    },
+    "requests": 83,
+    "bytes": 3430688,
+    "firstPaint": 1012
+  }
+}

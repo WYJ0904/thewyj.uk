@@ -110,6 +110,11 @@ function featureEnabled(descriptor, flags) {
   return descriptor.mode === "read" ? flags.task22TransferReads : flags.task22TransferWrites;
 }
 
+function decodeSharePassword(value) {
+  try { return decodeURIComponent(value); }
+  catch { throw new Task22Error("访问密码格式无效", 400, "share_password_invalid"); }
+}
+
 async function execute(context, account, descriptor) {
   const url = new URL(context.request.url);
   const path = url.pathname;
@@ -219,7 +224,9 @@ async function execute(context, account, descriptor) {
   if (metadataMatch) {
     const share = await shareMetadata(db, storage, context.env, {
       id: metadataMatch[1],
-      password: url.searchParams.get("password") || "",
+      password: context.request.headers.has("X-Aeris-Share-Password")
+        ? decodeSharePassword(context.request.headers.get("X-Aeris-Share-Password"))
+        : url.searchParams.get("password") || "",
     },account);
     return response({ ok: true, share, build: TASK22_BUILD }, 200, context, { "Cache-Control": "no-store" });
   }
