@@ -2684,9 +2684,13 @@ async function showProductUpdates() {
   try {
     if (android) {
       const { app } = await requestJsonGet("/api/app/config");
-      root.innerHTML = `<article class="plan-row"><small>Android · Stable · ${escapeHtml(app.release_date)}</small>
-        <h2>${escapeHtml(app.latest_version_name)} (${escapeHtml(app.latest_version_code)})</h2>
-        <p>${escapeHtml(app.release_notes)}</p><a href="/download">查看下载</a></article>`;
+      root.innerHTML = window.WYJ_ANDROID_RELEASES.map(entry => {
+        const current = app.latest_version_name === entry.versionName && app.latest_version_code === entry.versionCode
+          && app.apk_sha256 === entry.apkSha256;
+        return `<article class="plan-row"><small>Android · ${current ? "当前 Stable" : "历史 Stable"} · ${escapeHtml(entry.releaseDate)}</small>
+          <h2>${escapeHtml(entry.versionName)} (${entry.versionCode})</h2>
+          <p>${escapeHtml(entry.releaseNotes)}</p>${current ? '<a href="/download">查看下载</a>' : ""}</article>`;
+      }).join("");
       return;
     }
     const { items, legacy_only } = await requestJsonGet("/api/roadmap");

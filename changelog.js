@@ -1450,3 +1450,21 @@
     security: Object.freeze([...entry.security]),
   })));
 })();
+
+// Prior Stable pointers verified against production, separate from Web builds.
+globalThis.WYJ_ANDROID_RELEASES = [
+  {
+    "versionName": "1.3.47",
+    "versionCode": 60,
+    "releaseDate": "2026-12-12",
+    "releaseNotes": "- 临时聊天支持端到端加密附件，可多选原图、视频和文件，发送前可添加说明。\n- 支持查看和保存已验证的原件。上传中断后，可在保留完整密文的设备上续传。",
+    "apkSha256": "209b0393b704323cea6f9208248603ac59217f01266367602650fd23fea2fdbd"
+  },
+  {
+    "versionName": "1.3.46",
+    "versionCode": 59,
+    "releaseDate": "2026-12-12",
+    "releaseNotes": "- 临时房间支持端到端加密、离线待发和重新联网后补收。\n- 房主启用截图与录屏保护时，Android 应用使用系统安全窗口。",
+    "apkSha256": "5d2ce2cba7c09735bb0508fd8ff6591b65adea0922900575e8cf10a10b2caa5d"
+  }
+];

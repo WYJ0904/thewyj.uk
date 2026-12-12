@@ -2,7 +2,7 @@ import { Task11Error } from "./task11-model.mjs";
 import { auditStatement } from "./task18-service.mjs";
 
 // Only add versions after checking Production Pages or the Stable download.
-const releases = ["Web 2026.12.12.7", "Web 2026.12.12.6", "Android 1.3.46"];
+const releases = ["Web 2026.12.12.7", "Web 2026.12.12.6", "Android 1.3.47", "Android 1.3.46"];
 export function requireRelease(key, required) {
   if ((required || key) && !releases.includes(key)) throw new Task11Error("请选择已核实的正式版本", 400, "release_invalid");
 }

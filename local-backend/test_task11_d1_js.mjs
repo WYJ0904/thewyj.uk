@@ -244,7 +244,7 @@ try {
   const updatePath = "/api/admin/feedback/update";
   const change = { feedback_id:feedbackId, action:"update", status:"released", reply:"<b>reply</b>", priority:"high", roadmap_id:id, release_key:"Web 2026.12.12.7", admin_note:"secret-note" };
   assert.equal((await post(updatePath, change, "task11-user-one")).response.status, 403);
-  assert.equal((await post(updatePath, {...change,release_key:"Android 1.3.47"})).response.status, 400);
+  assert.equal((await post(updatePath, {...change,release_key:"Android 9.9.99-preview"})).response.status, 400);
   for (let n=0; n<2; n++) assert.equal((await post(updatePath,change)).response.status,200);
   const mine = async (token="task11-user-one") => (await task11Request(db,"/api/feedback/mine?id="+feedbackId,{token})).payload.feedback;
   assert.deepEqual(await mine("task11-user-two"),[]);
@@ -262,7 +262,9 @@ try {
   assert.equal((await post(planPath,{id,revision:2,action:"withdraw"})).response.status,200);
   assert.equal((await mine())[0].roadmap,"");
   assert.ok(!(await publicPlans()).some(item => item.id === id));
-  assert.equal((await task11Request(db,planPath,{token:"task11-admin"})).payload.history.length,3);
+  const adminPlans = (await task11Request(db,planPath,{token:"task11-admin"})).payload;
+  assert.equal(adminPlans.history.length,3);
+  assert.ok(adminPlans.releases.includes("Android 1.3.47"));
   for(const status of ["duplicate","closed","reopened"]) {
     assert.equal((await post(updatePath,{...change,status,reply:""})).response.status,200);
     assert.equal((await mine())[0].status,status);
