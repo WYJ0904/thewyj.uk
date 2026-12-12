@@ -96,9 +96,10 @@ export function showTemporaryShare(type, rawId) {
     open.disabled = true;
     message.dataset.tone = 'info';
     message.textContent = '正在验证访问权限…';
-    const endpoint = type === 'file' ? 'file/authorize' : type === 'clipboard' ? 'clipboard/read' : 'text/read';
+    const endpoint = type === 'file' ? '/api/share/file/authorize'
+      : type === 'clipboard' ? '/api/share/clipboard/read' : '/api/share/text/read';
     try {
-      const response = await fetch('/api/share/'+endpoint, {
+      const response = await fetch(endpoint, {
         method:'POST', cache:'no-store', signal:AbortSignal.any([signal,AbortSignal.timeout(30000)]),
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify(type === 'clipboard' ? {code:id} : {id,password:input.value}),
