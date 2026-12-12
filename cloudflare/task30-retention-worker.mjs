@@ -3,6 +3,7 @@ import { runAccountErasureOutbox } from '../functions/_lib/ds-account-erasure.mj
 import { maybeRunUnattendedMaintenance } from '../functions/_lib/task31-service.mjs';
 import { cleanupExpiredTask34Notifications, retryPendingNotificationDeliveries } from '../functions/_lib/task34-notifications.mjs';
 import { cleanupExpiredClipboardItems } from '../functions/_lib/task36-clipboard-service.mjs';
+import { runStudyReminders } from '../functions/_lib/task40-reminders.mjs';
 
 async function runRetention(env) {
   const environment = String(env?.WYJ_ENVIRONMENT || 'development');
@@ -62,6 +63,11 @@ async function runRetention(env) {
 
 export default {
   async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runStudyReminders(env).then(({ checked, delivered, failed }) => {
+      if (delivered || failed) console.log(JSON.stringify({ event: 'study_reminders', checked, delivered, failed }));
+    }).catch(error => {
+      console.error(JSON.stringify({ event: 'study_reminders_failed', error_name: error.name }));
+    }));
     ctx.waitUntil(runAccountErasureOutbox(env).then(({ status, acknowledged, pending }) => {
       if (status === 'schema_not_ready' || pending > 0 || acknowledged > 0) {
         console.log(JSON.stringify({ event: 'ds_account_erasure_delivery', status, acknowledged, pending }));

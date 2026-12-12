@@ -9,7 +9,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261212-aeris-dashboard37";
+} from "./js/tools/catalog.js?release=20261212-aeris-study-planner40";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -25,9 +25,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261212-aeris-dashboard37";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-dashboard37";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-dashboard37";
+} from "./js/tools/random.js?release=20261212-aeris-study-planner40";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-study-planner40";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-study-planner40";
 import {
   csvString,
   decodeLocalText,
@@ -36,17 +36,17 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261212-aeris-dashboard37";
+} from "./js/tools/file.js?release=20261212-aeris-study-planner40";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261212-aeris-dashboard37";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-dashboard37";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-dashboard37";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-dashboard37";
+} from "./js/tools/image.js?release=20261212-aeris-study-planner40";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-study-planner40";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-study-planner40";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-study-planner40";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();

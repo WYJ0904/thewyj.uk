@@ -140,7 +140,9 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
       }]));
     });
     await p.reload();
-    await text(p, card("learning"), "13 / 20");
+    // One of the thirteen questions was skipped. Only twelve were answered.
+    await text(p, card("learning"), "12 / 20");
+    assert.doesNotMatch(await p.locator(card("learning")).innerText(), /13 \/ 20/);
     await p.waitForSelector(restore("clipboard"));
     assert.equal((await order(p))[0], "finance");
     assert.equal(await pref(), null);

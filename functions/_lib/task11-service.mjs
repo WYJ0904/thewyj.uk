@@ -1,7 +1,9 @@
+import { PLAN_ID, dayKey, validPlan } from "../../js/language/study-plan.js";
 import {
   FEEDBACK_PUBLIC_TYPES,
   FEEDBACK_STATUSES,
   LEARNING_SYNC_MAX_TOTAL_RECORDS,
+  LEARNING_SYNC_MAX_PAYLOAD_BYTES,
   LEARNING_SYNC_PULL_LIMIT,
   LEARNING_SYNC_SCHEMA_VERSION,
   LEARNING_SYNC_TYPE_LIMITS,
@@ -11,6 +13,8 @@ import {
   feedbackPayload,
   learningRecordPayload,
   mergeLearningRecord,
+  rejectLearningEdit,
+  safeJsonObject,
   parseStringArray,
   stableStringify,
   validateAdminFeedbackInput,
@@ -525,6 +529,44 @@ async function enforceLearningRecordLimits(db, userId, dataType, existing, canon
   }
 }
 
+function latestPlans(entries) {
+  const latest = new Map();
+  for (const entry of entries) {
+    const key = JSON.stringify([entry.profile, entry.language]);
+    if (!latest.has(key) || latest.get(key).from < entry.from) latest.set(key, entry);
+  }
+  return latest;
+}
+
+export function mergeStudyPlan(existing, incoming, now = Date.now()) {
+  const invalid = () => rejectLearningEdit(existing, incoming, "plan_invalid");
+  const proposed = incoming.payload;
+  if (incoming.deleted || !validPlan(proposed)) return invalid();
+  const saved = existing ? safeJsonObject(existing.payload_json) : { zone: proposed.zone, entries: [] };
+  if (existing && (!validPlan(saved) || saved.zone !== proposed.zone)) return invalid();
+  const today = dayKey(now, saved.zone);
+  const previous = latestPlans(saved.entries);
+  const changes = new Map();
+  // On reconnect only the last intent per profile/language takes effect.
+  // Earlier effective dates always come from the server's version.
+  for (const [key, entry] of latestPlans(proposed.entries)) {
+    if (entry.from > today) return invalid();
+    const current = previous.get(key);
+    if (current && stableStringify(current) === stableStringify({ ...entry, from: current.from })) continue;
+    changes.set(key, { ...entry, from: today });
+  }
+  if (!changes.size && existing) return { canonical: learningRecordPayload(existing), changed: false, merged: false };
+  if (incoming.base_server_version !== Number(existing?.server_version || 0)) {
+    return rejectLearningEdit(existing, incoming, "plan_conflict");
+  }
+  const entries = saved.entries.filter(entry =>
+    entry.from !== today || !changes.has(JSON.stringify([entry.profile, entry.language])));
+  entries.push(...changes.values());
+  const payload = { zone: saved.zone, entries };
+  if (!validPlan(payload) || new TextEncoder().encode(stableStringify(payload)).length > LEARNING_SYNC_MAX_PAYLOAD_BYTES) return invalid();
+  return { canonical: { ...incoming, payload }, changed: true, merged: false };
+}
+
 export async function syncLearningData(db, account, payload) {
   requireDatabase(db);
   const request = validateLearningSyncRequest(payload);
@@ -538,6 +580,7 @@ export async function syncLearningData(db, account, payload) {
     let canonical;
     let changed;
     let merged;
+    let issue;
     let row;
     for (let attempt = 0; attempt < 4; attempt += 1) {
       const [current, head] = await Promise.all([
@@ -548,7 +591,8 @@ export async function syncLearningData(db, account, payload) {
         first(db, "SELECT version FROM task11_learning_sync_heads WHERE user_id = ?1", [userId]),
       ]);
       existing = current;
-      ({ canonical, changed, merged } = mergeLearningRecord(existing, incoming));
+      ({ canonical, changed, merged, issue } = incoming.data_type === "learning_config" && incoming.record_id === PLAN_ID
+        ? mergeStudyPlan(existing, incoming) : mergeLearningRecord(existing, incoming));
       if (!changed) {
         row = existing;
         break;
@@ -568,7 +612,8 @@ export async function syncLearningData(db, account, payload) {
       }
     }
     if (changed) acceptedCount += 1;
-    if (row) results.push(learningRecordPayload(row));
+    if (issue) results.push({ ...canonical, [issue]: true });
+    else if (row) results.push(learningRecordPayload(row));
     if (merged) mergedCount += 1;
   }
 

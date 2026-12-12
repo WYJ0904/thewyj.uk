@@ -591,6 +591,9 @@ export async function emitSystemNotification(
     prefKey = undefined,
     createdAt = "",
   } = {},
+  // Internal SQL predicate with bound arguments for reminders whose eligibility
+  // can change during dispatch. Their scheduler must re-evaluate on retry.
+  deliveryCondition = null,
 ) {
   const env = contextOrEnv?.env || contextOrEnv || {};
   const db = env?.WYJ_DB;
@@ -625,6 +628,7 @@ export async function emitSystemNotification(
   const dedupKey = String(eventKey || `${sourceEvent}:${crypto.randomUUID()}`).slice(0, 180);
   const effectiveMessageType = String(messageType || effectiveCategory || "security").slice(0, 48);
   const task34Ready = await hasTask34(db);
+  if (deliveryCondition && !task34Ready) return { ok: false, delivered: false, reason: "schema_not_ready" };
 
   try {
     const userRow = await first(
@@ -661,7 +665,8 @@ export async function emitSystemNotification(
           `INSERT INTO task27_notifications (
             id, user_id, message_type, title, body, event_key, created_at,
             category, priority, source_event, action_route, action_label, expires_at, updated_at
-          ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?7)
+          ) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?7
+          WHERE ${deliveryCondition?.sql ?? "1"}
           ON CONFLICT(user_id, event_key) DO NOTHING`,
           [
             notificationId,
@@ -677,6 +682,7 @@ export async function emitSystemNotification(
             effectiveRoute,
             effectiveActionLabel,
             effectiveExpiresAt,
+            ...(deliveryCondition?.args ?? []),
           ],
         ),
         stmt(
@@ -684,12 +690,13 @@ export async function emitSystemNotification(
           `INSERT INTO task34_notification_deliveries (
             id, user_id, event_key, category, source_event, payload_json,
             status, attempts, last_error, next_retry_at, delivered_at, created_at, updated_at
-          ) VALUES (?1, ?2, ?3, ?4, ?5, '{}', 'delivered', 1, '', '', ?6, ?6, ?6)
+          ) SELECT ?1, ?2, ?3, ?4, ?5, '{}', 'delivered', 1, '', '', ?6, ?6, ?6
+          WHERE ${deliveryCondition ? "EXISTS (SELECT 1 FROM task27_notifications WHERE id=?7)" : "1"}
           ON CONFLICT(user_id, event_key) DO UPDATE SET
             status = 'delivered',
             delivered_at = CASE WHEN delivered_at = '' THEN excluded.delivered_at ELSE delivered_at END,
             updated_at = excluded.updated_at`,
-          [crypto.randomUUID(), String(userId), dedupKey, effectiveCategory, sourceEvent, when],
+          [crypto.randomUUID(), String(userId), dedupKey, effectiveCategory, sourceEvent, when, ...(deliveryCondition ? [notificationId] : [])],
         ),
       ]);
       inserted = Number(results?.[0]?.meta?.changes || 0) > 0;
@@ -706,6 +713,7 @@ export async function emitSystemNotification(
     }
     return { ok: true, delivered: inserted, deduplicated: !inserted, event_key: dedupKey };
   } catch (error) {
+    if (deliveryCondition) throw error;
     const errorCode = String(error?.code || error?.name || "dispatch_failed").slice(0, 120);
     if (task34Ready) {
       const retryPayload = JSON.stringify({

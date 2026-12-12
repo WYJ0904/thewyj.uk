@@ -1,6 +1,6 @@
-import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-dashboard37";
-import { fetchWithTimeout } from "./api.js?release=20261212-aeris-dashboard37";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-dashboard37";
+import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-study-planner40";
+import { fetchWithTimeout } from "./api.js?release=20261212-aeris-study-planner40";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-study-planner40";
 
 const STATUS_META = Object.freeze({
   operational: { label: "运行正常", tone: "success" },

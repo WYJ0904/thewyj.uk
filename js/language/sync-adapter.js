@@ -1,4 +1,4 @@
-import { sanitizeProfile } from "./quiz.js?release=20261212-aeris-dashboard37";
+import { sanitizeProfile } from "./quiz.js?release=20261212-aeris-study-planner40";
 
 export function createLearningSyncAdapter(getApi) {
   const api = () => getApi() || null;
@@ -19,7 +19,10 @@ export function createLearningSyncAdapter(getApi) {
         data_type: dataType,
         record_id: recordId(kind, ...components),
         payload,
-        updated_at: this.timestamp(updatedAt),
+        // Older localized achievement and wrong-book labels lack an offset.
+        // Keep their display value, never reinterpret it using another device's zone.
+        updated_at: this.timestamp(["achievement", "wrong_book"].includes(dataType) &&
+          updatedAt && !/(?:Z|[+-]\d\d:\d\d)$/i.test(updatedAt) ? new Date(0).toISOString() : updatedAt),
         deleted: false,
       };
     },

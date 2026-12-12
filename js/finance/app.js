@@ -1,12 +1,12 @@
-import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261212-aeris-dashboard37";
-import { queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-dashboard37";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261212-aeris-dashboard37";
-import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261212-aeris-dashboard37";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-dashboard37";
-import { formatFinanceMoney } from "./format.js?release=20261212-aeris-dashboard37";
-import { createParkedRows } from "../core/parked-rows.js?release=20261212-aeris-dashboard37";
-import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261212-aeris-dashboard37";
-export { formatFinanceMoney } from "./format.js?release=20261212-aeris-dashboard37";
+import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261212-aeris-study-planner40";
+import { queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-study-planner40";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261212-aeris-study-planner40";
+import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261212-aeris-study-planner40";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-study-planner40";
+import { formatFinanceMoney } from "./format.js?release=20261212-aeris-study-planner40";
+import { createParkedRows } from "../core/parked-rows.js?release=20261212-aeris-study-planner40";
+import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261212-aeris-study-planner40";
+export { formatFinanceMoney } from "./format.js?release=20261212-aeris-study-planner40";
 // Authorization holds/releases are lifecycle controls, never real spending.
 const AUTHORIZATION_CONTROL_STATES = new Set(["pending_authorization", "authorization_release", "authorization_expired"]);
 const AUTHORIZATION_CONTROL_DIRECTIONS = new Set(["authorization_release", "authorization_expired"]);

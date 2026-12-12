@@ -1,4 +1,4 @@
-import { createSecurityCenter } from './js/account/security-center.js?release=20261212-aeris-dashboard37';
+import { createSecurityCenter } from './js/account/security-center.js?release=20261212-aeris-study-planner40';
 let task27Ui = null;
 let unifiedSearchController = null;
 let unifiedSearchLoadPromise = null;
@@ -13,13 +13,13 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261212-aeris-dashboard37";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-dashboard37";
+} from "./js/core/config.js?release=20261212-aeris-study-planner40";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-study-planner40";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261212-aeris-dashboard37";
+} from "./js/core/capabilities.js?release=20261212-aeris-study-planner40";
 import {
   classifyNetworkFailure,
   createApiClient,
@@ -28,14 +28,14 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261212-aeris-dashboard37";
+} from "./js/core/api.js?release=20261212-aeris-study-planner40";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261212-aeris-dashboard37";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261212-aeris-dashboard37";
+} from "./js/core/changelog.js?release=20261212-aeris-study-planner40";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261212-aeris-study-planner40";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -51,7 +51,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261212-aeris-dashboard37";
+} from "./js/core/session.js?release=20261212-aeris-study-planner40";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -59,33 +59,33 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261212-aeris-dashboard37";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261212-aeris-dashboard37";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261212-aeris-dashboard37";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261212-aeris-dashboard37";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261212-aeris-dashboard37";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261212-aeris-dashboard37";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261212-aeris-dashboard37";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261212-aeris-dashboard37";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261212-aeris-dashboard37";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261212-aeris-dashboard37";
-import { createMasteryController } from "./js/language/mastery.js?release=20261212-aeris-dashboard37";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261212-aeris-dashboard37';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261212-aeris-dashboard37';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261212-aeris-dashboard37';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261212-aeris-dashboard37";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261212-aeris-dashboard37";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261212-aeris-dashboard37";
+} from "./js/core/storage.js?release=20261212-aeris-study-planner40";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261212-aeris-study-planner40";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261212-aeris-study-planner40";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261212-aeris-study-planner40";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261212-aeris-study-planner40";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261212-aeris-study-planner40";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261212-aeris-study-planner40";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261212-aeris-study-planner40";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261212-aeris-study-planner40";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261212-aeris-study-planner40";
+import { createMasteryController } from "./js/language/mastery.js?release=20261212-aeris-study-planner40";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261212-aeris-study-planner40';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261212-aeris-study-planner40';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261212-aeris-study-planner40';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261212-aeris-study-planner40";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261212-aeris-study-planner40";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261212-aeris-study-planner40";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261212-aeris-dashboard37";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261212-aeris-dashboard37";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261212-aeris-dashboard37";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261212-aeris-dashboard37";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261212-aeris-dashboard37";
-import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-dashboard37";
-import { readHomeRecord } from "./js/core/home-preferences.js?release=20261212-aeris-dashboard37";
+} from "./js/language/speech-rate.js?release=20261212-aeris-study-planner40";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261212-aeris-study-planner40";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261212-aeris-study-planner40";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261212-aeris-study-planner40";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261212-aeris-study-planner40";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-study-planner40";
+import { readHomeRecord } from "./js/core/home-preferences.js?release=20261212-aeris-study-planner40";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -93,15 +93,14 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261212-aeris-dashboard37";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261212-aeris-dashboard37";
+} from "./js/core/perf.js?release=20261212-aeris-study-planner40";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261212-aeris-study-planner40";
+import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261212-aeris-study-planner40";
+import { createPlannerView } from "./js/language/study-planner-view.js?release=20261212-aeris-study-planner40";
 import {
-  calculateStudyStreak,
   formatDuration,
-  localDayKey,
   sanitizeStudyRecords,
-  studyDaySeries,
-} from "./js/language/history.js?release=20261212-aeris-dashboard37";
+} from "./js/language/history.js?release=20261212-aeris-study-planner40";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -138,16 +137,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261212-aeris-dashboard37";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261212-aeris-dashboard37";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261212-aeris-dashboard37";
+} from "./js/language/quiz.js?release=20261212-aeris-study-planner40";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261212-aeris-study-planner40";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261212-aeris-study-planner40";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261212-aeris-dashboard37";
+} from "./js/language/wrong-book.js?release=20261212-aeris-study-planner40";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -156,7 +155,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261212-aeris-dashboard37";
+} from "./js/membership/account.js?release=20261212-aeris-study-planner40";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -164,22 +163,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261212-aeris-dashboard37";
+} from "./js/membership/plans.js?release=20261212-aeris-study-planner40";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261212-aeris-dashboard37";
+} from "./js/membership/recharge.js?release=20261212-aeris-study-planner40";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261212-aeris-dashboard37";
+} from "./js/admin/formatters.js?release=20261212-aeris-study-planner40";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261212-aeris-dashboard37", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261212-aeris-study-planner40", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -377,6 +376,8 @@ let featureController = null;
 let publicUiPolicyController = null;
 let masteryController = null;
 let wrongReviewController = null;
+let plannerView, studyCache, studyMidnightTimer;
+let masterySummary = null;
 let featureConsole = null;
 let featureInfrastructureAvailable = false;
 let routeRender = Promise.resolve();
@@ -744,6 +745,10 @@ function applyLearningSyncRecord(record) {
   const parsed = learningSyncApi()?.parseRecordId(record.record_id);
   if (!parsed) return;
   const [first, second, third] = parsed.components;
+  if (record.record_id === PLAN_ID || record.data_type === "test_history" || record.data_type === "daily_goal") studyCache = null;
+  if (record.plan_conflict) plannerView?.message("其他设备已更新计划，已载入新版。请核对后重新修改。");
+  if (record.plan_invalid) plannerView?.message("计划未通过校验，请检查设置后重新保存。");
+  if (record.history_invalid) plannerView?.message("部分记录已删除或未通过校验，未重复计入。");
   applyingLearningSync = true;
   try {
     if (record.data_type === "wrong_book" && parsed.kind === "wrong" && first && ["current", "history"].includes(second) && third) {
@@ -762,7 +767,7 @@ function applyLearningSyncRecord(record) {
     } else if (record.data_type === "achievement" && parsed.kind === "achievement" && first && second && !record.deleted) {
       const key = achievementKey(state.account, first);
       const achievements = loadJson(key, {});
-      if (!achievements[second]) achievements[second] = String(record.payload.unlocked_at || new Date().toLocaleString());
+      if (!achievements[second]) achievements[second] = String(record.payload.unlocked_at || record.updated_at);
       safeStorageSet(localStorage, key, JSON.stringify(achievements));
       if (first === state.profile) state.achievements = achievements;
     } else if (record.data_type === "test_history" && parsed.kind === "history" && first && second) {
@@ -818,6 +823,7 @@ function applyLearningSyncRecord(record) {
 
 function updateLearningSyncStatus(status) {
   learningSyncStatus = { ...learningSyncStatus, ...status };
+  plannerView?.status(learningSyncStatus);
   const button = $("learningSyncNowBtn");
   if (button) button.disabled = status.status === "syncing";
   const detail = $("learningSyncDetail");
@@ -866,6 +872,7 @@ function startLearningDataSync() {
   try {
     const manager = ensureLearningSyncManager();
     if (!manager) return;
+    studyCache = null;
     learningSyncAccountId = accountId;
     manager.start({
       accountId,
@@ -879,6 +886,10 @@ function startLearningDataSync() {
 }
 
 function stopLearningDataSync() {
+  studyCache = masterySummary = null;
+  clearTimeout(studyMidnightTimer?.id);
+  studyMidnightTimer = null;
+  plannerView?.reset();
   learningSyncAccountId = "";
   learningSyncManager?.stop();
   learningSyncStatus = { status: "synced", label: "已同步", detail: "", pending: 0, server_version: 0 };
@@ -915,6 +926,7 @@ function queueAchievementsForSync() {
   if (!canQueueLearningSync()) return;
   Object.entries(state.achievements).forEach(([achievementId, unlockedAt]) => {
     if (!achievementId || !unlockedAt) return;
+    if (learningSyncManager.getRecord("achievement", learningSyncRecordId("achievement", state.profile, achievementId))) return;
     learningSyncManager.upsert(learningSyncRecord(
       "achievement",
       "achievement",
@@ -925,20 +937,18 @@ function queueAchievementsForSync() {
   });
 }
 
-function queueStudyRecordsForSync() {
+function queueStudyRecordsForSync(changed, removed) {
   if (!canQueueLearningSync()) return;
-  const records = sanitizeStudyRecords(state.studyRecords).map((record) => learningSyncRecord(
-    "test_history",
-    "history",
-    [state.profile, record.id],
-    record,
-    record.finishedAt,
-  ));
-  learningSyncManager.replaceGroup(
-    "test_history",
-    learningSyncGroupPrefix("history", state.profile),
-    records,
-  );
+  if (changed) {
+    const id = learningSyncRecordId("history", state.profile, changed.id);
+    const saved = learningSyncManager.getRecord("test_history", id);
+    if (!saved?.deleted) learningSyncManager.upsert(learningSyncRecord(
+      "test_history", "history", [state.profile, changed.id], changed, saved?.server_version ? "" : changed.finishedAt,
+    ));
+  }
+  // Evicting older rows from the 500-item view is never a cloud deletion.
+  if (removed.length) learningSyncManager.removeHistory(removed.map(row =>
+    learningSyncRecordId("history", state.profile, row.id)));
 }
 
 function queueStudyGoalForSync(language = state.quizLanguage, profile = state.profile) {
@@ -997,6 +1007,7 @@ async function importLearningSyncBackup(event) {
 }
 
 function loadStudyRecords() {
+  studyCache = null;
   if (!state.account?.id) {
     state.studyRecords = [];
     return;
@@ -1004,11 +1015,12 @@ function loadStudyRecords() {
   state.studyRecords = sanitizeStudyRecords(loadJson(studyHistoryKey(), []));
 }
 
-function saveStudyRecords() {
+function saveStudyRecords(changedId, removed = []) {
+  studyCache = null;
   if (!state.account?.id) return;
   state.studyRecords = sanitizeStudyRecords(state.studyRecords);
   safeStorageSet(localStorage, studyHistoryKey(), JSON.stringify(state.studyRecords));
-  queueStudyRecordsForSync();
+  queueStudyRecordsForSync(changedId && state.studyRecords.find(r => r.id === changedId), removed);
   renderDashboard();
 }
 
@@ -2356,14 +2368,74 @@ function renderAccountDetails() {
   renderAccountMembershipTab();
 }
 
+function refreshStudyDate() {
+  if (!state.account) return;
+  renderDashboard();
+  if ($("studyView")?.classList.contains("active")) renderStudyDashboard();
+}
+
+function studyData() {
+  const owner = String(state.account?.id || "");
+  const manager = owner && owner === learningSyncAccountId ? learningSyncManager : null;
+  const now = Date.now();
+  if (studyCache && studyCache.owner === owner && studyCache.profile === state.profile &&
+      studyCache.manager === manager && studyCache.today === dayKey(now, studyCache.zone)) return studyCache;
+  const record = manager?.getRecord("learning_config", PLAN_ID);
+  const payload = !record?.deleted && validPlan(record?.payload) ? record.payload : null;
+  const zone = payload?.zone || DEFAULT_ZONE;
+  const today = dayKey(now, zone);
+  if (owner && (studyMidnightTimer?.zone !== zone || studyMidnightTimer.today !== today)) {
+    clearTimeout(studyMidnightTimer?.id);
+    studyMidnightTimer = { zone, today, id:setTimeout(refreshStudyDate, nextDayStart(now, zone) - now + 50) };
+  }
+  const history = new Map(state.studyRecords.map(r => [r.id, r]));
+  const prefix = learningSyncGroupPrefix("history", state.profile);
+  for (const item of manager?.recordsFor("test_history", prefix) || []) {
+    const id = learningSyncApi().parseRecordId(item.record_id)?.components[1];
+    if (item.deleted) history.delete(id);
+    else if (id && item.payload?.id === id) {
+      const [row] = sanitizeStudyRecords([item.payload]);
+      if (row) history.set(id, row);
+    }
+  }
+  const records = [...history.values()].sort((a,b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt));
+  const languages = {};
+  const activity = new Map();
+  for (const language of Object.keys(LANGUAGE_LABELS)) {
+    const days = countStudyDays(records, language, zone, now);
+    for (const key of days.keys()) activity.set(key, true);
+    const saved = Number(localStorage.getItem(studyGoalKey(language)));
+    const legacy = Number.isInteger(saved) && saved >= 1 && saved <= 500
+      ? { goal:saved, review:0, weekly:0, days:[1,2,3,4,5,6,7], time:"20:00", reminder:"off" } : null;
+    const getDay = key => dayState(planAt(payload, state.profile, language, key) ||
+      (key >= today ? legacy : null), days.get(key), key, today);
+    const current = getDay(today);
+    languages[language] = { days, getDay, current, week:studyWeek(today, getDay),
+      streak:activityStreak(days, today), plan:current.plan };
+  }
+  studyCache = { owner, profile:state.profile, manager, records, zone, today, payload, languages,
+    version:payload ? learningSyncApi().stableStringify(payload) : "", streak:activityStreak(activity,today) };
+  return studyCache;
+}
+
+function reviewSummary(language) {
+  const book = filterWrongBookByLanguage(state.historyWrongBook, language);
+  const entries = Object.entries(book);
+  const available = language === state.quizLanguage ? wrongReviewController?.allowed() :
+    ["adaptive_learning","mastery_score","adaptive_review"].every(k => featureController?.enabled(k)) &&
+    ["all_features_access","language_all_access",`language_${language}_access`].some(key => state.account?.entitlements?.includes(key));
+  if (!available) return { wrong:entries.length, due:null, mastered:null };
+  const views = entries.map(([key,info]) => wrongReviewView(info, Date.now(),
+    language === state.quizLanguage ? wrongReviewController.confirmed(key,info) : null));
+  return { wrong:views.length, due:views.filter(v => v.due).length, mastered:views.filter(v => v.mastered).length };
+}
+
 function dashboardGoal(language) {
-  const stored = Number.parseInt(localStorage.getItem(studyGoalKey(language)), 10);
-  const goal = Number.isInteger(stored) && stored >= 1 && stored <= 500 ? stored : 20;
-  const today = localDayKey(new Date());
-  const completed = state.studyRecords
-    .filter((record) => record.language === language && localDayKey(record.finishedAt) === today)
-    .reduce((sum, record) => sum + record.total, 0);
-  return { completed, goal, configured: Number.isInteger(stored) && stored >= 1 && stored <= 500 };
+  const {current, plan} = studyData().languages[language];
+  return { completed:current.total, goal:current.scheduled ? plan.goal : 0, configured:Boolean(plan?.goal),
+    scheduled:current.scheduled, complete:current.complete, reviewCompleted:current.review,
+    reviewGoal:plan?.review || 0, due:reviewSummary(language).due,
+    credited:current.scheduled ? Math.max(0, plan.goal - Math.max(current.remaining, current.reviewRemaining)) : 0 };
 }
 
 function setDashboardService(id, label, status) { dashboardView?.setService(id, label, status); }
@@ -7956,7 +8028,7 @@ function ensureQuizLanguage() {
 function unlockAchievement(id) {
   const item = ACHIEVEMENTS.find((achievement) => achievement.id === id);
   if (!item || state.achievements[id]) return;
-  state.achievements[id] = new Date().toLocaleString();
+  state.achievements[id] = new Date().toISOString();
   saveAchievements();
   showAchievementToast(`解锁成就：${item.title}`);
   renderAchievements();
@@ -7993,10 +8065,20 @@ function showAchievementToast(message, options = {}) {
 }
 
 function achievementMetrics() {
-  return calculateAchievementMetrics(state.studyRecords, state.historyWrongBook, (language) => {
+  const metrics = calculateAchievementMetrics(state.studyRecords, state.historyWrongBook, (language) => {
     const storedGoal = Number.parseInt(localStorage.getItem(studyGoalKey(language)), 10);
     return Number.isInteger(storedGoal) && storedGoal >= 1 && storedGoal <= 500 ? storedGoal : 20;
   });
+  const data = studyData();
+  metrics.longestStreak = data.streak.longest;
+  if (data.payload) {
+    const achieved = new Set();
+    for (const lang of Object.values(data.languages)) {
+      for (const day of lang.days.keys()) if (lang.getDay(day).complete) achieved.add(day);
+    }
+    metrics.goalDays = achieved.size;
+  }
+  return metrics;
 }
 
 function evaluateAchievements(notify = false) {
@@ -8005,7 +8087,7 @@ function evaluateAchievements(notify = false) {
   ACHIEVEMENTS.forEach((item) => {
     if (!item.metric || state.achievements[item.id]) return;
     if ((metrics[item.metric] || 0) < item.goal) return;
-    state.achievements[item.id] = new Date().toLocaleString();
+    state.achievements[item.id] = new Date().toISOString();
     unlockedNow.push(item);
   });
   if (unlockedNow.length) {
@@ -8085,7 +8167,8 @@ function renderAchievements() {
 
     const status = document.createElement("p");
     status.className = "achievement-status";
-    status.textContent = unlockedAt ? `已获得 · ${unlockedAt}` : "尚未完成";
+    const displayTime = /^\d{4}-\d\d-\d\dT.*Z$/.test(unlockedAt) ? formatLocalDateTime(unlockedAt) : unlockedAt;
+    status.textContent = unlockedAt ? `已获得 · ${displayTime}` : "尚未完成";
     node.appendChild(status);
     list.appendChild(node);
   });
@@ -8098,31 +8181,53 @@ function renderAchievements() {
 }
 
 function currentStudyRecords() {
-  return state.studyRecords
-    .filter((record) => record.language === state.quizLanguage)
-    .sort((left, right) => Date.parse(right.finishedAt) - Date.parse(left.finishedAt));
+  return studyData().records.filter(record => record.language === state.quizLanguage);
 }
 
 function studyGoalValue() {
-  const stored = Number.parseInt(localStorage.getItem(studyGoalKey()), 10);
-  return Number.isInteger(stored) && stored >= 1 && stored <= 500 ? stored : 20;
+  return studyData().languages[state.quizLanguage]?.plan?.goal || 20;
+}
+
+function savePlan(change, zone) {
+  const data = studyData();
+  if (!canQueueLearningSync() || !state.quizLanguage) {
+    plannerView.message("学习同步尚未就绪，请稍后重试。");
+    return false;
+  }
+  const from = dayKey(Date.now(), zone);
+  const payload = editPlan(data.payload, zone, { ...change, from, profile:state.profile, language:state.quizLanguage });
+  if (!validPlan(payload)) {
+    plannerView.message("请检查目标、学习日和提醒时间。");
+    return false;
+  }
+  try {
+    learningSyncManager.upsert({ data_type:"learning_config", record_id:PLAN_ID, payload, deleted:false });
+  } catch (error) {
+    plannerView.message(error.message);
+    return false;
+  }
+  studyCache = null;
+  renderStudyDashboard();
+  renderDashboard();
+  plannerView.message(learningSyncStatus.status === "failed" ? "计划暂存于当前页面，请检查存储空间并重试。" :
+    (change.goal ? "计划已保存" : "计划已取消，学习记录保留") + (navigator.onLine === false ? "。联网同步成功前，原站内提醒仍可能送达。" : "。"));
+  return true;
 }
 
 function saveStudyGoal() {
   const input = $("studyGoalInput");
-  if (!input || !state.account?.id || !state.quizLanguage) return;
-  const goal = Math.max(1, Math.min(500, Number.parseInt(input.value, 10) || 20));
-  input.value = String(goal);
-  safeStorageSet(localStorage, studyGoalKey(), String(goal));
-  queueStudyGoalForSync();
-  renderStudyDashboard();
-  renderDashboard();
+  if (!input?.reportValidity() || !state.account?.id || !state.quizLanguage) return;
+  const data = studyData();
+  const {plan} = data.languages[state.quizLanguage];
+  const settings = plan?.goal ? plan : { review:0, weekly:0, days:[1,2,3,4,5,6,7], time:"20:00", reminder:"off" };
+  savePlan({ ...settings, goal:input.valueAsNumber }, data.zone);
 }
 
 function recordStudyRound(summary) {
   if (!state.account?.id || !summary?.total || !normalizeQuizLanguage(summary.language)) return;
+  if (summary.roundId && (studyData().records.some(r => r.id === summary.roundId) ||
+      studyData().manager?.getRecord("test_history", learningSyncRecordId("history", state.profile, summary.roundId))?.deleted)) return;
   const finishedAt = new Date().toISOString();
-  state.studyRecords=state.studyRecords.filter(record=>record.id!==summary.roundId);
   state.studyRecords.push({
     id: limitText(summary.roundId, 100) || `${Date.now()}-${summary.language}-${state.studyRecords.length}`,
     finishedAt,
@@ -8136,50 +8241,75 @@ function recordStudyRound(summary) {
     accuracy: summary.accuracy,
     durationSec: summary.durationSec,
   });
-  saveStudyRecords();
+  saveStudyRecords(state.studyRecords.at(-1).id);
   evaluateAchievements(true);
   if ($("studyView")?.classList.contains("active")) renderStudyDashboard();
+}
+
+async function renderCourseSummary() {
+  const el = $("planMastery");
+  const owner = state.account?.id, language = state.quizLanguage;
+  el.hidden = true;
+  if (!owner || !language || !featureController.enabled("mastery_score") ||
+      !["all_features_access","language_all_access",`language_${language}_access`].some(key => state.account.entitlements?.includes(key))) return;
+  if (masterySummary?.owner !== owner || masterySummary.language !== language || Date.now() - masterySummary.at > 300000) {
+    const ticket = { owner, language, at:Date.now(), text:"正在读取课程掌握度…" };
+    masterySummary = ticket;
+    el.hidden = false;
+    el.textContent = ticket.text;
+    try {
+      const result = await apiGet(`/api/learning/mastery/summary?language=${language}`);
+      if (masterySummary !== ticket || state.account?.id !== owner || state.quizLanguage !== language) return;
+      const s = result.summary;
+      ticket.text = result.projection_pending ? "课程掌握度更新中" : s.studied_count ?
+        `账户课程记录：已掌握 ${s.mastered_count} / ${s.studied_count} 个知识点，平均掌握度 ${s.average_mastery}%。` : "";
+    } catch {
+      if (masterySummary !== ticket) return;
+      ticket.text = "暂时无法读取课程掌握度，学习记录已保留。";
+    }
+  }
+  el.textContent = masterySummary.text;
+  el.hidden = !masterySummary.text;
 }
 
 function renderStudyDashboard() {
   const history = $("studyHistory");
   const chart = $("studyWeekChart");
-  if (!history || !chart) return;
+  if (!history || !chart || !plannerView) return;
   renderWrongReviewStatus();
+  void renderCourseSummary();
   const records = currentStudyRecords();
-  const days = studyDaySeries(7);
-  const dayByKey = new Map(days.map((day) => [day.key, day]));
-  records.forEach((record) => {
-    const day = dayByKey.get(localDayKey(record.finishedAt));
-    if (!day) return;
-    day.total += record.total;
-    day.correct += record.correct;
-    day.rounds += 1;
+  const data = studyData();
+  const language = state.quizLanguage;
+  const slice = data.languages[language];
+  if (!slice) return;
+  const {today, zone} = data;
+  plannerView.render({ ...slice, zone, today, version:data.version, zoneLocked:Boolean(data.payload), profile:state.profile,
+    scope:JSON.stringify([data.owner,state.profile,language]), languageLabel:quizLanguageLabel(language),
+    roundActive:state.roundActive, ...reviewSummary(language),
+    languageTotals:Object.entries(data.languages).map(([lang,s]) => `${quizLanguageLabel(lang)}今天 ${s.current.total} 题`).join(" · ") });
+  plannerView.status(learningSyncStatus);
+  $("studyGoalBar").setAttribute("aria-valuetext", $("studyGoalProgress").textContent +
+    (slice.current.scheduled ? `，其中错题练习 ${slice.current.review} 题，${slice.current.label}` : ""));
+  const days = Array.from({length:7}, (_,i) => {
+    const key = shiftDay(today, i-6);
+    return { date:new Date(key + "T12:00:00Z"), total:0, correct:0, ...slice.days.get(key) };
   });
-
   const totalWords = records.reduce((sum, record) => sum + record.total, 0);
   const answeredWords = records.reduce((sum,record)=>sum+record.total-record.skipped,0);
   const weekWords = days.reduce((sum, day) => sum + day.total, 0);
   const weekCorrect = days.reduce((sum, day) => sum + day.correct, 0);
-  const today = days[days.length - 1];
-  const goal = studyGoalValue();
   const recent = records[0];
 
-  $("studyGoalInput").value = String(goal);
-  $("studyGoalProgress").textContent = `${today.total} / ${goal}`;
-  $("studyGoalBar").max = goal;
-  $("studyGoalBar").value = Math.min(today.total, goal);
-  $("studyGoalBar").textContent = `${today.total} / ${goal}`;
-  $("studyGoalBar").setAttribute("aria-valuetext", `${today.total} / ${goal} 题`);
   $("studyTotalRounds").textContent = records.length;
   $("studyTotalWords").textContent = answeredWords;
   $("studyTotalWords").title = `完成轮次共 ${totalWords} 题，其中跳过 ${totalWords-answeredWords} 题；实际作答 ${answeredWords} 题。`;
   $("studyWeekAccuracy").textContent = weekWords ? `${Math.round((weekCorrect / weekWords) * 100)}%` : "--";
-  $("studyStreak").textContent = calculateStudyStreak(records);
+  $("studyStreak").textContent = slice.streak.current;
   $("studyWeekTotal").textContent = `${weekWords} 题`;
   $("studyRecordCount").textContent = `${records.length} 条`;
   $("studySummary").textContent = recent
-    ? `${state.profile} · ${quizLanguageLabel(state.quizLanguage)} · 最近学习 ${new Date(recent.finishedAt).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
+    ? `${state.profile} · ${quizLanguageLabel(state.quizLanguage)} · 最近学习 ${new Date(recent.finishedAt).toLocaleString("zh-CN", { timeZone:zone, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
     : `${state.profile} · ${quizLanguageLabel(state.quizLanguage)} · 暂无完成记录`;
 
   chart.innerHTML = "";
@@ -8187,7 +8317,7 @@ function renderStudyDashboard() {
   days.forEach((day) => {
     const item = document.createElement("div");
     item.className = `study-day${day.total ? "" : " is-empty"}`;
-    item.title = `${day.date.toLocaleDateString("zh-CN")} · ${day.total} 题${day.total ? ` · 正确率 ${Math.round((day.correct / day.total) * 100)}%` : ""}`;
+    item.title = `${day.date.toLocaleDateString("zh-CN", { timeZone:"UTC" })} · ${day.total} 题${day.total ? ` · 正确率 ${Math.round((day.correct / day.total) * 100)}%` : ""}`;
     const count = document.createElement("span");
     count.className = "study-day-count";
     count.textContent = String(day.total);
@@ -8199,7 +8329,7 @@ function renderStudyDashboard() {
     track.appendChild(bar);
     const label = document.createElement("span");
     label.className = "study-day-label";
-    label.textContent = day.date.toLocaleDateString("zh-CN", { weekday: "short" });
+    label.textContent = day.date.toLocaleDateString("zh-CN", { timeZone:"UTC", weekday: "short" });
     item.append(count, track, label);
     chart.appendChild(item);
   });
@@ -8211,7 +8341,7 @@ function renderStudyDashboard() {
     row.className = "study-history-row";
     const time = document.createElement("strong");
     time.textContent = new Date(record.finishedAt).toLocaleString("zh-CN", {
-      month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+      timeZone:zone, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
     });
     const mode = document.createElement("span");
     mode.textContent = record.mode.startsWith("review-") ? "错题复习" : practiceModeLabel(record.practiceMode);
@@ -8260,9 +8390,13 @@ function exportStudyRecords() {
 function confirmClearStudyRecords() {
   const records = currentStudyRecords();
   if (!records.length) return;
+  const { session, account, profile, quizLanguage } = state;
+  const ids = new Set(records.map(r => r.id));
   askConfirmation(`确认清除${quizLanguageLabel(state.quizLanguage)}的 ${records.length} 条学习统计？错题和成就不会被删除。`, () => {
-    state.studyRecords = state.studyRecords.filter((record) => record.language !== state.quizLanguage);
-    saveStudyRecords();
+    if (session !== state.session || account?.id !== state.account?.id ||
+        profile !== state.profile || quizLanguage !== state.quizLanguage) return;
+    state.studyRecords = state.studyRecords.filter(record => !ids.has(record.id));
+    saveStudyRecords(null, records);
     renderStudyDashboard();
   });
 }
@@ -8352,15 +8486,15 @@ async function apiGet(path,options={}) {
 }
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261212-aeris-dashboard37", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261212-aeris-dashboard37", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261212-aeris-study-planner40", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261212-aeris-study-planner40", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261212-aeris-dashboard37", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261212-aeris-dashboard37", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261212-aeris-dashboard37", import.meta.url));
-const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261212-aeris-dashboard37", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261212-aeris-study-planner40", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261212-aeris-study-planner40", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261212-aeris-study-planner40", import.meta.url));
+const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261212-aeris-study-planner40", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -8551,7 +8685,7 @@ dashboardView = createDashboardView({
   accountMembershipSummary,
   accountEntitlements,
   entitlementLabel,
-  calculateStudyStreak,
+  calculateStudyStreak: () => studyData().streak.current,
   dashboardGoal,
   formatLocalDateTime,
   quizLanguageLabel,
@@ -9765,6 +9899,11 @@ function showRoundSummary(summary) {
   if (!summary) return;
   $("roundSummaryTitle").textContent = summary.correct === summary.total ? "本轮满分" : "本轮完成";
   $("roundSummaryMessage").textContent = `${quizLanguageLabel(summary.language)} · ${summary.mode.startsWith("review-") ? "错题复习" : practiceModeLabel(summary.practiceMode)}`;
+  const progress = studyData().languages[summary.language]?.current;
+  if (progress?.scheduled && summary.total > summary.skipped) {
+    $("roundSummaryMessage").textContent += progress.complete ? " · 今日已达标" :
+      ` · 今天已作答 ${progress.total} / ${progress.plan.goal} 题`;
+  }
   $("roundTotalCount").textContent = summary.total;
   $("roundCorrectCount").textContent = summary.correct;
   $("roundWrongCount").textContent = summary.wrong;
@@ -10087,14 +10226,20 @@ function showWrongActionMessage(message, isError = false) {
 
 function adjustStudyRecordAfterRejudge(info) {
   if (!info?.round_id) return false;
-  const record = state.studyRecords.find((item) => item.id === info.round_id);
+  const recent = state.studyRecords.find(item => item.id === info.round_id);
+  const record = recent || studyData().records.find(item => item.id === info.round_id);
   if (!record) return false;
   if (info.skipped && record.skipped > 0) record.skipped -= 1;
   else if (!info.skipped && record.wrong > 0) record.wrong -= 1;
   else return false;
   record.correct = Math.min(record.total, record.correct + 1);
   record.accuracy = Math.round((record.correct / record.total) * 100);
-  saveStudyRecords();
+  if (recent) saveStudyRecords(record.id);
+  else {
+    studyCache = null;
+    queueStudyRecordsForSync(record, []);
+    renderDashboard();
+  }
   return true;
 }
 
@@ -10437,12 +10582,14 @@ function renderWrongReviewStatus(){
   if(status)status.textContent=[wrongReviewController?.status(),masteryController?.status()].filter(Boolean).join(' ');
   const recovery=$('legacyRecoveryBtn');
   if(recovery)recovery.classList.toggle('hidden',!masteryController?.pendingQuestion()&&!unassignedLegacyRuntime());
-  const summary=$('studyWrongReviewSummary');
-  if(summary){
-    const entries=Object.entries(activeWrongBook('history'));
-    if(!wrongReviewController?.allowed()){summary.textContent=`历史错题 ${entries.length} 个 · 智能复习统计暂未开放`;return;}
-    const views=entries.map(([key,info])=>wrongReviewView(info,Date.now(),wrongReviewController?.confirmed(key,info)));
-    summary.textContent=`历史错题 ${entries.length} 个 · 待复习 ${views.filter(view=>view.due).length} 个 · 已掌握 ${views.filter(view=>view.mastered).length} 个（复习状态，不叠加答题总数）`;
+  const summary = $("studyWrongReviewSummary");
+  if (summary && state.quizLanguage) {
+    const {wrong, due, mastered} = reviewSummary(state.quizLanguage);
+    const button = $("planStartReview");
+    button.textContent = due ? `复习到期错题（${due}）` : "复习错题";
+    button.disabled = !wrong;
+    summary.textContent = due === null ? `历史错题 ${wrong} 个 · 智能复习暂未开放` :
+      `历史错题 ${wrong} 个 · 待复习 ${due} 个 · 已掌握 ${mastered} 个`;
   }
 }
 
@@ -10728,7 +10875,7 @@ function showAuthTransition(message = "正在验证身份与权限…") {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261212-aeris-dashboard37" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261212-aeris-study-planner40" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -11433,7 +11580,7 @@ async function boot() {
     return results;
   }
   const importUnifiedSearch = createRetryableImport(
-    new URL("./js/core/unified-search.js?release=20261212-aeris-dashboard37", import.meta.url),
+    new URL("./js/core/unified-search.js?release=20261212-aeris-study-planner40", import.meta.url),
   );
   async function ensureUnifiedSearchController() {
     if (unifiedSearchController) return unifiedSearchController;
@@ -12197,6 +12344,18 @@ async function boot() {
     withInteractionFeedback($("importWrongDataBtn") || event.currentTarget, "wrong-data-import", () => importWrongData(event)));
   $("clearWrongBtn").addEventListener("click", () => confirmClearWrongBook("current"));
   $("clearHistoryBtn").addEventListener("click", () => confirmClearWrongBook("history"));
+  plannerView = createPlannerView({
+    save:savePlan,
+    resume:() => setView(state.roundActive ? "quizView" : "setupView"),
+    review:() => withInteractionFeedback($("planStartReview"), "plan-review", () => startWrongReview("history")),
+    sync:() => withInteractionFeedback($("planSync"), "plan-sync", async () => {
+      await syncLearningDataNow();
+      if (state.account && $("studyView").classList.contains("active")) {
+        masterySummary = null;
+        renderStudyDashboard();
+      }
+    }),
+  });
   $("studyGoalInput").addEventListener("change", saveStudyGoal);
   $("exportStudyBtn").addEventListener("click", exportStudyRecords);
   $("clearStudyBtn").addEventListener("click", confirmClearStudyRecords);
@@ -12472,7 +12631,7 @@ async function boot() {
     adoptExternalAccountSession(nextSession);
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") renderDashboard();
+    if (document.visibilityState === "visible") refreshStudyDate();
     if (shouldProbeCloudBackend() && document.visibilityState === "visible" && (state.session || !backendAvailable)) {
       scheduleBackendRecovery(150);
     }
