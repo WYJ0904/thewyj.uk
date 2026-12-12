@@ -1,6 +1,6 @@
-import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-temp-chat38-rc1";
-import { fetchWithTimeout } from "./api.js?release=20261212-aeris-temp-chat38-rc1";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-temp-chat38-rc1";
+import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-temporary-chat38";
+import { fetchWithTimeout } from "./api.js?release=20261212-aeris-temporary-chat38";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-temporary-chat38";
 
 const STATUS_META = Object.freeze({
   operational: { label: "运行正常", tone: "success" },

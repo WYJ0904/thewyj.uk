@@ -1,4 +1,4 @@
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261212-aeris-temp-chat38-rc1";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261212-aeris-temporary-chat38";
 
 export const MAX_STUDY_RECORDS = 500;
 

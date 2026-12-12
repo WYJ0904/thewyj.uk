@@ -1,6 +1,6 @@
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261212-aeris-temp-chat38-rc1";
+} from "./motion.js?release=20261212-aeris-temporary-chat38";
 
 const SCOPE_LABELS = Object.freeze({
   all: "全部",

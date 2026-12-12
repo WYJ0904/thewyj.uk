@@ -1,4 +1,4 @@
-import { escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261212-aeris-temp-chat38-rc1";
+import { escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261212-aeris-temporary-chat38";
 
 const STAGE_LABELS = Object.freeze({
   notification_capture: "1. 通知捕获",
