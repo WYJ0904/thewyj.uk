@@ -177,7 +177,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/tools/runner.js?release=20261212-aeris-workflow42": "b0f0370cbb72b57b082016dc67802688652e08816a8c7a134538db2bdd123220",
   "/js/tools/temporary.js?release=20261212-aeris-workflow42": "00d807346ed025da0618c1da40c1973b613782660d888c6c12286a48ea310fa2",
   "/js/tools/text.js?release=20261212-aeris-workflow42": "f83bdc13854973f021150831ba2134d85aa8c0504fa0b7926a4e2e25a7f51096",
-  "/workflows.js?release=20261212-aeris-workflow42": "bc099d1631be09dc703a16d69427db913b3a5c3e7982af33ccb73a725e2bca72",
+  "/workflows.js?release=20261212-aeris-workflow42": "4c4f7c51325f6e88f149ba99eea38e2246e95c677be5be6dcefbe97b05115c4b",
   "/vendor/qrcode.js?v=2.0.4": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
   "/vendor/opencc-st-characters.txt": "81c27e6364fd164181276197b9215cf95f7f12a050aa207375248a5badf8d6fc",
   "/vendor/opencc-ts-characters.txt": "737c21c66f55a419dd6956cb3089476cdefc5a36877452631617696df1e5d925",
@@ -216,7 +216,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/tools/workflow-rule.js?release=20261212-aeris-workflow42": "d07ed449085de3e468e4b1ee7873c40fde8b126204472e79b3102fb98221830f",
   "/js/tools/workflow-automation.js?release=20261212-aeris-workflow42": "68eaacaec9744898e5d0982005522bef468cb1445d02846df42642f3f490bede"
 });
-const PUBLICATION_HASH = "427bd0fe11502a5088b17c77a75c0dd0b1453eab43afd41dd01da4cf95851302";
+const PUBLICATION_HASH = "26442e54254412ea1575860ed51fef3a0a127dc971749aa23e86dbe400ff1428";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

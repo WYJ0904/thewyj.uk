@@ -127,7 +127,10 @@
     const {showQrCode}=await import("./js/tools/share-viewer.js?release=20261212-aeris-workflow42");
     automation ??= mountAutomation({parseMoney,showQrCode,
       accountId, byId, escapeHtml, setSaveMessage, setListFeedback, setViewMode,
-      api: payload => bridge.api("/api/workflows", payload),
+      api: payload => {
+        if (accessOptions.offline || root.navigator?.onLine === false) throw new Error("请联网后管理自动化与私人模板");
+        return bridge.api("/api/workflows", payload);
+      },
       openRecord: id => bridge.openWorkflowRecord(id),
       feedback: withFeedback, selectedWorkflow, closeEditorMoreMenu,
       importManual: steps => importWorkflowFile(new Blob([JSON.stringify({
@@ -4002,8 +4005,15 @@
     canvasNodeOffsets = ui.nodeOffsets;
     const beforeSnapshot = JSON.stringify(workflows);
     renderAll({ fitView: false });
-    if (root.document?.getElementById?.("workflowCloud")) {
-      void loadAutomation().then(module => module.refresh()).catch(error => setListFeedback(error.message,true));
+    const cloud = byId("workflowCloud");
+    if (cloud) {
+      const offline = accessOptions.offline || root.navigator?.onLine === false;
+      byId("newAutomation").disabled = offline;
+      if (offline) {
+        cloud.textContent = "离线时可运行手动流程，联网后再管理自动化与私人模板。";
+      } else {
+        void loadAutomation().then(module => module.refresh()).catch(error => setListFeedback(error.message,true));
+      }
     }
     void loadCloudWorkflows().then(() => {
       if (!byId("workflowWorkspace")?.classList.contains("hidden") && !pointerDragState && JSON.stringify(workflows) !== beforeSnapshot) {
