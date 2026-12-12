@@ -1,8 +1,14 @@
 // RFC 9580 signed, multi-recipient OpenPGP messages. Never give the service
 // a decryption key. The invitation key is signing-only, scoped to one room.
-import * as pgp from "./openpgp-6.3.3.js?release=20261212-aeris-temporary-chat38-r2";
+import * as pgp from "./openpgp-6.3.3.js?release=20261212-aeris-temporary-chat38-r3";
 
-const config = { v6Keys: true, aeadProtect: true, allowUnauthenticatedMessages: false };
+const config = {
+  v6Keys: true,
+  aeadProtect: true,
+  allowUnauthenticatedMessages: false,
+  // Bound incoming compressed packets to the same 32 KiB envelope as Task14.
+  maxDecompressedMessageSize: 32 * 1024,
+};
 const options = { type: "curve25519", userIDs: [{ name: "Aeris" }], format: "object", config };
 const bytes = new TextEncoder();
 const hex = data => Array.from(data, b => b.toString(16).padStart(2, "0")).join("");
@@ -119,7 +125,7 @@ export async function seal(record, key, roster, message_id, text) {
 export async function open(record, key, roster, row) {
   const sender = roster.get(row.member_id);
   if (!sender?.key) throw new Error("缺少发送设备密钥");
-  const message = await pgp.readMessage({ binaryMessage: binary(row.ciphertext) });
+  const message = await pgp.readMessage({ binaryMessage: binary(row.ciphertext), config });
   const encrypted = message.packets.at(-1);
   if (encrypted.constructor.tag !== 18 || encrypted.version !== 2) throw new Error("不支持的密文版本");
   const result = await pgp.decrypt({

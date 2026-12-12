@@ -1,4 +1,4 @@
-import { setControlFeedbackState } from './motion.js?release=20261212-aeris-temporary-chat38-r2';
+import { setControlFeedbackState } from './motion.js?release=20261212-aeris-temporary-chat38-r3';
 
 export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures, document = globalThis.document }) {
   const node = id => document.getElementById(id);

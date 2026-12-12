@@ -52,6 +52,16 @@ a.epoch = 3;
 const long = await encrypt(all, "x".repeat(4096));
 assert.equal(encryptedRecipients(long.ciphertext).size, 3);
 assert.equal((await room.open(c, keyC, all, long)).length, 4096);
+const compressed = await pgp.encrypt({
+  message: await pgp.createMessage({ text: "x".repeat(33 * 1024) }),
+  signingKeys: keyA,
+  encryptionKeys: keyC.toPublic(),
+  format: "binary",
+  config: { aeadProtect: true, preferredCompressionAlgorithm: pgp.enums.compression.zlib },
+});
+assert(compressed.length < 32768);
+await assert.rejects(room.open(c, keyC, all, { ...long, ciphertext: Buffer.from(compressed).toString("base64") }),
+  /Maximum decompressed message size exceeded/);
 a.epoch = 4;
 const after = await room.verifyRoster(a, directory([a, { ...b, removed: true }, c], 4), all);
 const future = await encrypt(after, "future");

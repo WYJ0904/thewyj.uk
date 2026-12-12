@@ -189,6 +189,24 @@ try {
   }));
   assert.deepEqual(restored, { hidden: false, open: true, mask: false, visibility: "visible" });
   await visible(guest, "roomMessages");
+  const immediate = await owner.evaluate(() => {
+    const root = document.documentElement;
+    const original = root.getAttribute("data-android-reduced-motion");
+    const messages = document.getElementById("roomMessages");
+    const observed = [];
+    try {
+      root.setAttribute("data-android-reduced-motion", "true");
+      for (const event of ["pagehide", "pageshow"]) {
+        dispatchEvent(new PageTransitionEvent(event));
+        observed.push(getComputedStyle(messages).visibility);
+      }
+      return observed;
+    } finally {
+      if (original === null) root.removeAttribute("data-android-reduced-motion");
+      else root.setAttribute("data-android-reduced-motion", original);
+    }
+  });
+  assert.deepEqual(immediate, ["hidden", "visible"]);
   checked("protection broadcast, honest browser capability and synthetic pagehide veil");
 
   await guest.tap("#roomInfoBtn");

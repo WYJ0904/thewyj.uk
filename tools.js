@@ -9,7 +9,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261212-aeris-temporary-chat38-r2";
+} from "./js/tools/catalog.js?release=20261212-aeris-temporary-chat38-r3";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -25,9 +25,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261212-aeris-temporary-chat38-r2";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-temporary-chat38-r2";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-temporary-chat38-r2";
+} from "./js/tools/random.js?release=20261212-aeris-temporary-chat38-r3";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-temporary-chat38-r3";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-temporary-chat38-r3";
 import {
   csvString,
   decodeLocalText,
@@ -36,18 +36,18 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261212-aeris-temporary-chat38-r2";
+} from "./js/tools/file.js?release=20261212-aeris-temporary-chat38-r3";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261212-aeris-temporary-chat38-r2";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-temporary-chat38-r2";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-temporary-chat38-r2";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-temporary-chat38-r2";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-temporary-chat38-r2";
+} from "./js/tools/image.js?release=20261212-aeris-temporary-chat38-r3";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-temporary-chat38-r3";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-temporary-chat38-r3";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-temporary-chat38-r3";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-temporary-chat38-r3";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();

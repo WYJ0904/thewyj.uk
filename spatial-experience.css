@@ -22963,6 +22963,12 @@ dialog.chat-window[open] { display: flex; flex-direction: column; }
 #roomChat[data-short] #roomMessage { max-height: 44px; }
 
 /* A background veil is visual privacy only. Web pages cannot block OS captures. */
+/* The global reduced-motion duration also applies to the default "all".
+   Never animate inherited visibility when masking or revealing a room. */
+@media (prefers-reduced-motion: reduce) {
+  dialog.chat-window * { transition-property: none; }
+}
+html[data-android-reduced-motion="true"] dialog.chat-window * { transition-property: none; }
 .chat-window[data-room-masked] > * { visibility: hidden; }
 .chat-window[data-room-masked]::after {
   content: "房间内容已隐藏";
