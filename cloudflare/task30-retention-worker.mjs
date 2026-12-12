@@ -61,8 +61,13 @@ async function runRetention(env) {
   return { ok: true, cleanup, observability, notifications_maintenance: notificationsMaintenance };
 }
 
+import { runAutomations } from '../functions/_lib/task42-worker.mjs';
+
 export default {
   async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runAutomations(env).then(count => {
+      if (count) console.log(JSON.stringify({event:'workflow_dispatch',count}));
+    }).catch(error => console.error(JSON.stringify({event:'workflow_dispatch_failed',error_name:error.name}))));
     ctx.waitUntil(runStudyReminders(env).then(({ checked, delivered, failed }) => {
       if (delivered || failed) console.log(JSON.stringify({ event: 'study_reminders', checked, delivered, failed }));
     }).catch(error => {

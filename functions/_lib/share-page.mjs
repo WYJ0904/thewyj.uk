@@ -1,5 +1,5 @@
 const titles = new Map([
-  ['text', '临时文本'], ['file', '临时文件'], ['qr', '二维码分享'],
+  ['workflow', '工作流模板'], ['text', '临时文本'], ['file', '临时文件'], ['qr', '二维码分享'],
   ['clipboard', '临时剪贴板'], ['room', '临时聊天邀请'], ['transfer', '文件分享'],
 ]);
 

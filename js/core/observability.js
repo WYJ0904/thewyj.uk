@@ -1,6 +1,6 @@
-import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-share39";
-import { fetchWithTimeout } from "./api.js?release=20261212-aeris-share39";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-share39";
+import { ASSET_RELEASE } from "./config.js?release=20261212-aeris-workflow42";
+import { fetchWithTimeout } from "./api.js?release=20261212-aeris-workflow42";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261212-aeris-workflow42";
 
 const STATUS_META = Object.freeze({
   operational: { label: "运行正常", tone: "success" },

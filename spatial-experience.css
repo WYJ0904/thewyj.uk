@@ -23023,3 +23023,84 @@ body[data-share-page="room"] #appShell { display:grid; align-items:safe center; 
 body[data-share-page="room"] #shareViewer { margin:auto; width:100%; padding:0; }
 body[data-share-page="room"] .chat-join label { scroll-margin:80px; }
 body[data-share-page="room"] .chat-join > h3 { font-size:16px; color:var(--ds-text-secondary); }
+
+/* Cloud branches share the Task8 canvas, viewport and top bar. */
+#workflowWorkspace:not([data-automation]) :is(#automationActions,#automationGraph),
+#workflowWorkspace[data-automation] :is(#workflowCanvasStage > :not(#automationGraph),#workflowCanvasEmpty,#openNodePickerBtn,.wf-topbar-right > :not(#automationActions),#workflowRunnerPanel,#workflowInspectorPanel) {
+  display: none !important;
+}
+#workflowWorkspace[data-automation] .wf-canvas-stage {
+  padding: 0;
+  min-width: 0;
+  min-height: 0;
+}
+#workflowWorkspace[data-automation] .wf-editor-topbar,
+#workflowWorkspace[data-automation] .wf-topbar-right,
+#workflowWorkspace :is(.wa-actions,.wa-step,.wa-row,.wa-dialog header,.wa-dialog footer) {
+  display:flex; gap:8px; align-items:center; flex-wrap:wrap; min-width:0;
+}
+#workflowWorkspace #automationGraph {
+  display:flex; align-items:center; gap:40px; cursor:default;
+}
+#workflowWorkspace :is(.wa-node,.wa-branches,.wa-dialog label,.wa-content,#waParams) {
+  display:grid; min-width:0; gap:12px;
+}
+#workflowWorkspace .wa-node {
+  position:relative; width:260px; padding:16px; background:var(--ds-surface);
+  border:1px solid var(--ds-border); border-radius:14px; box-shadow:var(--ds-shadow-card);
+}
+#workflowWorkspace :is(.wa-row,.wa-node,.wa-dialog) { overflow-wrap:anywhere; color:var(--ds-text); }
+#workflowWorkspace .wa-node > strong {color:var(--ds-accent);font-size:16px}
+#workflowWorkspace .wa-node:not(:first-child)::before,
+#workflowWorkspace .wa-branches .wa-node::before {
+  content:""; position:absolute; right:100%; top:50%; width:40px; border-top:2px solid var(--ds-border-strong);
+}
+#workflowWorkspace .wa-branches:has(:nth-child(2):is(.wa-node)) .wa-node::before {
+  width:20px; height:calc(50% + 6px); border-left:2px solid var(--ds-border-strong);
+}
+#workflowWorkspace .wa-branches .wa-node:nth-child(2)::before {
+  top:auto; bottom:50%; border-top:0; border-bottom:2px solid var(--ds-border-strong);
+}
+#workflowWorkspace .wa-branches:has(.wa-node:nth-child(2)) {position:relative}
+#workflowWorkspace .wa-branches:has(.wa-node:nth-child(2))::before {
+  content:"";position:absolute;top:50%;right:calc(100% + 20px);width:20px;border-top:2px solid var(--ds-border-strong);
+}
+#workflowWorkspace :is(.wa-node,.wa-dialog) :is(input,select) {
+  display:block; width:100%; min-width:0; padding:9px 12px; border-radius:9px; font:inherit;
+  background:var(--ds-surface); color:inherit; border:1px solid var(--ds-border-strong);
+}
+#workflowWorkspace :is(.wa-node,.wa-dialog) label { display:grid; gap:6px; font-size:14px; }
+#workflowWorkspace :is(.wa-row,.wa-step,.wa-dialog header) {justify-content:space-between}
+#workflowWorkspace .wa-row>div:first-child {flex:1 1 200px;min-width:0}
+#workflowWorkspace :is(.wa-row,.wa-dialog details) {padding:12px 0;border-bottom:1px solid var(--ds-border)}
+#workflowWorkspace :is(.wa-node,.wa-row) small {display:block;color:var(--ds-text-secondary);margin-top:4px;}
+#workflowWorkspace #workflowCloud .wf-section-bar:not(:first-child) {margin-top:24px}
+#workflowWorkspace .wa-dialog {
+  margin:auto;width:min(480px,94vw);max-height:86dvh;padding:22px;overscroll-behavior:contain;
+  background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:18px;
+  box-shadow:var(--ds-shadow-dialog);line-height:1.65; text-align:left;
+}
+#workflowWorkspace .wa-dialog::backdrop {background:rgb(10 16 24 / .4)}
+#workflowWorkspace .wa-dialog :is(h2,h3,p) {margin:0;white-space:pre-line}
+#workflowWorkspace .wa-dialog h2 {font-size:18px}
+#workflowWorkspace .wa-dialog header {margin-bottom:16px}
+#workflowWorkspace .wa-dialog footer {margin-top:18px;justify-content:flex-end}
+#workflowWorkspace .wa-dialog summary {cursor:pointer}
+#workflowWorkspace .wa-qr img {display:block;width:min(100%,230px);margin:auto}
+#workflowWorkspace button[data-wa] {white-space:normal;height:auto;min-height:36px;overflow-wrap:anywhere}
+@media(max-width:768px) {
+  #workflowWorkspace[data-automation] .wf-canvas-stage {width:100%;padding:14px}
+  #workflowWorkspace #automationGraph {display:grid;gap:24px;width:100%}
+  #workflowWorkspace #automationGraph .wa-node {width:100%}
+  #workflowWorkspace #automationGraph :is(.wa-branches,.wa-node)::before {display:none}
+  #workflowWorkspace #automationGraph > .wa-node::after {
+    content:"↓";position:absolute;top:100%;left:50%;line-height:24px;
+  }
+  #workflowWorkspace button[data-wa] {min-height:42px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  html:not([data-android-reduced-motion="true"]) #workflowWorkspace :is(.wa-dialog[open],.wa-node,.wa-step) {
+    animation:wa-enter 160ms ease-out;
+  }
+}
+@keyframes wa-enter {from {opacity:.5;transform:translateY(4px)}}

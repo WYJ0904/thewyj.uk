@@ -1,0 +1,102 @@
+import {chromium} from 'playwright';
+import {mkdir,writeFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {withLocalApp} from '../task40/browser-local.mjs';
+import {emitSystemNotification} from '../../functions/_lib/task34-notifications.mjs';
+import {runAutomations} from '../../functions/_lib/task42-worker.mjs';
+
+const dir='.wrangler/task42';
+await mkdir(dir,{recursive:true});
+await withLocalApp(async ({env,after,password,errors})=>{
+  env.TASK42_AUTOMATIONS_ENABLED='true';
+  env.TASK16_CLOUD_READS_ENABLED='true';
+  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+  const ctx=await browser.newContext({viewport:{width:1440,height:960},recordVideo:{dir,size:{width:1280,height:854}},serviceWorkers:'block'});
+  const page=await ctx.newPage();
+  page.setDefaultTimeout(12000);
+  const metrics={};
+  const click=selector=>page.locator(selector).first().click();
+  const cmd=name=>click('[data-wa="'+name+'"]');
+  const shot=async name=>{
+    await page.waitForTimeout(300);
+    await page.screenshot({path:dir+'/'+name+'.png'});
+  };
+  const time=async (name,fn)=>{
+    const start=performance.now();await fn();metrics[name]=Math.round(performance.now()-start);
+  };
+  page.on('pageerror',e=>console.error(e.message));
+  page.on('response',async r=>{
+    if (r.url().endsWith('/api/workflows')&&!r.ok()) console.error(r.status(),(await r.json()).code);
+  });
+  try {
+    await page.goto(after+'/login');
+    await page.fill('#usernameInput','t40learner');
+    await page.fill('#secretInput',password);
+    await click('#loginSubmitBtn');
+    await page.waitForFunction(()=>document.querySelector('#accountBadge')?.textContent.includes('t40learner'));
+    await time('open',async()=>{
+      await page.goto(after+'/tools/workflows',{waitUntil:'domcontentloaded'});
+      await page.waitForSelector('[data-wa="code"]',{timeout:30000});
+    });
+    for(const selector of ['#siteMessageCloseBtn','#dismissVersionNoticeBtn']) if (await page.isVisible(selector)) await click(selector);
+    await shot('list');
+    await click('#newAutomation');
+    await page.fill('#workflowNameInput','同步完成后提醒我');
+    await cmd('condition:new');
+    await page.selectOption('#waValue','sync');
+    await cmd('apply:new');
+    await shot('canvas');
+    await cmd('test');
+    await page.selectOption('#samplecategory','sync');
+    await cmd('simulate');
+    assert.match(await page.innerText('#waMessage'),/执行/);
+    await cmd('close');
+    await time('save',async()=>{await cmd('save');await page.waitForSelector('[data-wa="consent"]');});
+    await cmd('consent');await shot('consent');
+    await time('enable',async()=>{await cmd('enable');await page.waitForSelector('[data-wa="pause"]');});
+    const event=key=>emitSystemNotification(env,{userId:'t40learner',sourceEvent:'sync_alert',eventKey:key,title:'测试同步',body:'隔离测试',category:'sync'});
+    await event('cancel');
+    await cmd('history');await click('dialog summary');
+    await click('[data-wa^="cancel:"]');await page.locator('dialog').getByText(/已取消/).first().waitFor();
+    await cmd('close');
+    await event('fail');await runAutomations(env,async()=>{throw Error('isolated');});
+    await cmd('history');await click('dialog summary');await click('[data-wa^="retry:"]');
+    await page.locator('dialog').getByText(/等待执行/).first().waitFor();
+    await cmd('close');
+    await runAutomations(env);
+    await time('history',async()=>{await cmd('history');await click('dialog summary');});
+    await page.locator('dialog').getByText(/已送达/).first().waitFor();await shot('timeline');await cmd('close');
+    await cmd('pause');await page.waitForSelector('[data-wa="consent"]');
+    await cmd('store');await cmd('template');await page.waitForSelector('dialog',{state:'hidden'});
+    await click('#workflowBackToListBtn');
+    await cmd('view:0');await cmd('share:0');
+    const code=await page.locator('#waCode').inputValue();
+    await cmd('close');await cmd('code');await page.fill('#waCode',code);await cmd('import');await cmd('accept');
+    assert.equal(await page.isVisible('[data-wa="enable"]'),false);
+    for(const [width,height,theme] of [[390,844,'light'],[820,1080,'dark'],[1440,960,'dark'],[390,844,'dark'],[820,1080,'light']]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+      await page.waitForTimeout(400);
+      const visible=await page.locator('#automationGraph').evaluate(el=>{
+        const viewport=document.querySelector('#workflowCanvasViewport').getBoundingClientRect(),box=el.getBoundingClientRect();
+        return box.left>=viewport.left-1 && box.right<=viewport.right+1 && (innerWidth<769 || box.bottom<=viewport.bottom+1);
+      });
+      assert(visible,'graph outside '+width);
+      await shot('canvas-'+width+'-'+theme);
+    }
+    await click('#workflowBackToListBtn');
+    await click('[data-workflow-template="text-clean"]');
+    await shot('manual');
+    await time('picker',async()=>{await click('#openNodePickerBtn');await page.waitForSelector('#workflowNodePicker');});
+    await page.keyboard.press('Escape');
+    assert.deepEqual(errors,[]);
+    console.log(metrics);
+    await writeFile(dir+'/browser.json',JSON.stringify(metrics));
+  } catch(e) {
+    console.error((await page.locator('body').innerText()).slice(-590));
+    await shot('error');throw e;
+  } finally {
+    await ctx.close();await browser.close();
+    console.log(await page.video().path());
+  }
+},{compare:false});
