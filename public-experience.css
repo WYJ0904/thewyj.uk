@@ -1596,9 +1596,12 @@ html[data-p07-ui="enabled"][data-large-text="true"] .home-layout-controls { flex
 /* One in-flow help landmark shared by public pages and every workspace. */
 /* Reveal with the page, so the splash cannot briefly place it at the top. */
 html:has(#entryScreen) .site-help-footer { display: none; }
+/* The footer is a sibling of the app shell, independent of the sidebar and scroll gutter. */
 .site-help-footer {
-  width: 100%;
-  padding: 12px max(20px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  box-sizing: border-box;
+  width: 100vw;
+  padding-block: 12px calc(16px + env(safe-area-inset-bottom));
+  padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
   border-top: 1px solid var(--ds-border);
   background: var(--ds-surface);
   color: var(--ds-text-secondary);

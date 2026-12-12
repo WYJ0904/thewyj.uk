@@ -437,6 +437,35 @@ async function checkReceipts({ page }) {
   assert.equal(await links.count(), await page.locator("#changelogList [data-copy-version]").count());
 }
 
+async function checkFooter({ page }) {
+  const footer = page.locator("#siteHelpFooter");
+  await footer.waitFor();
+  const shortcuts = page.locator("#homeQuickShortcuts [data-home-shortcut-id]");
+  await shortcuts.first().waitFor();
+  assert.deepEqual(await shortcuts.evaluateAll(items => items.map(item => item.dataset.homeShortcutId)),
+    ["language", "finance", "tools", "transfer"]);
+  assert.equal(await shortcuts.locator(".gpt-shortcut-icon svg").count(), 4);
+  for (const width of [320, 390, 768, 980, 981, 1024, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (let step = 0; step < (width > 980 ? 2 : 1); step++) {
+      if (step) await page.locator("#sidebarCollapseBtn").click();
+      await settle(page, "#v3Sidebar");
+      const position = await footer.evaluate(node => {
+        node.scrollIntoView({ block: "end", behavior: "instant" });
+        const rect = node.getBoundingClientRect();
+        const content = document.createRange();
+        content.selectNodeContents(node);
+        const text = content.getBoundingClientRect();
+        return { center: (rect.left + rect.right) / 2, text: (text.left + text.right) / 2,
+          overflow: document.documentElement.scrollWidth - innerWidth, collapsed: document.body.dataset.sidebarCollapsed };
+      });
+      assert.ok(Math.abs(position.center - width / 2) <= 1 && Math.abs(position.text - width / 2) <= 1,
+        width + "px " + JSON.stringify(position));
+      assert.ok(position.overflow <= 1);
+    }
+  }
+}
+
 const engines = { chrome: chromium, msedge: chromium, chromium, firefox, webkit };
 const name = process.argv[2] || "chromium";
 const engine = engines[name];
@@ -467,6 +496,7 @@ try {
     const options = { colorScheme, reducedMotion };
     await run("A05 A07 A08 A09 " + colorScheme, options, checkLaunch);
     await run("A06 JSON " + colorScheme, { ...options, account: signedIn, path: "/tools" }, checkCatalog);
+    await run("footer " + colorScheme, { ...options, width: 1440, height: 900, account: signedIn }, checkFooter);
     await run("A03 " + colorScheme, options, checkHeader);
     await run("A02 " + reducedMotion, options, fixture => checkDrawer(fixture, colorScheme === "dark" ? 480 : 844));
     await run("A01 " + colorScheme, options, checkSearch);

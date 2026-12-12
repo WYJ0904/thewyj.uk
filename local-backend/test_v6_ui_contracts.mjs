@@ -43,12 +43,15 @@ test("V6 global shell, command palette, privacy toggle, and zero-!important cont
   assert.ok(mainEnd > 0 && cmdStart > mainEnd, "#commandPaletteModal must live outside <main> so modal inert never blocks it");
   assert.ok(html.includes('class="tools-search-bar"'), "Tools search bar must span outside the narrow left category rail");
   assert.ok(html.includes('class="finance-register-head"'), "Finance ledger must include Actual-style column register header");
-  assert.ok(html.includes('class="workflow-runner-grid"'), "Workflow runner must preserve split Input/Output inspector panes");
+  const runner = html.slice(html.indexOf('id="workflowRunnerPanel"'), html.indexOf('id="workflowTypedOutput"'));
+  assert.match(runner, /class="workflow-runner-grid wf-runner-grid">\s*<section class="workflow-runner-pane workflow-runner-input"/);
+  assert.match(runner, /id="workflowTextInput"[\s\S]*<section class="workflow-runner-pane workflow-runner-output"/,
+    "Workflow runner must preserve split Input/Output inspector panes");
 
   const css = fs.readFileSync(path.join(root, "spatial-experience.css"), "utf8");
   const v6Idx = css.indexOf("V6.3 Phase 1B:");
   assert.ok(v6Idx > 0);
-  const v6Slice = css.slice(v6Idx);
+  const v6Slice = css.slice(v6Idx).replace(/\/\*[\s\S]*?\*\//g, "");
   assert.equal(v6Slice.includes("!important"), false, "V6 CSS layer must contain zero !important overrides");
 });
 
