@@ -303,6 +303,76 @@ async function checkSwitches({ page, api }) {
   }
 }
 
+async function checkLaunch({ page }) {
+  for (const width of [320, 360, 375, 390, 412]) {
+    await page.setViewportSize({ width, height: width <= 375 ? 700 : 844 });
+    await settle(page, "#guestHomeLauncher");
+    const last = page.locator("[data-public-answer]").last();
+    const r = await last.boundingBox();
+    assert(r && r.y + r.height <= page.viewportSize().height, "First question " + width);
+    assert.equal(await page.locator("#publicLanguageTrialBtn").getAttribute("href"), "/trial");
+  }
+  await page.locator('[data-public-answer="phone"]').tap();
+  await page.waitForSelector('[data-public-answer="phone"][aria-pressed="true"]');
+  await page.locator("#publicLanguageTrialBtn").tap();
+  await page.waitForSelector("#trialQuizStartBtn");
+  assert.equal(new URL(page.url()).pathname, "/trial");
+  await settle(page, "#trialPage");
+  assert.equal(await page.locator("[data-trial-tool]:visible").count(), 5);
+  const start = await page.locator("#trialQuizStartBtn").boundingBox();
+  assert(start.y + start.height <= 844);
+  await page.locator('[data-trial-tool="json"]').tap();
+  const input = page.locator("#trialJsonInput");
+  for (const [raw, message] of [["", /请先输入/], ['{"a": 1,}', /删除.*逗号/], ['{"a":', /未写完/]]) {
+    await input.fill(raw);
+    await page.locator("#trialJsonValidateBtn").click();
+    assert.match(await page.locator("#trialJsonMessage").innerText(), message);
+    assert.equal(await input.inputValue(), raw);
+  }
+  const value = '{"name":"<a href=test>","a":1}';
+  await input.fill(value);
+  assert.equal(await page.locator("#trialJsonMessage").innerText(), "");
+  await page.locator("#trialJsonFormatBtn").click();
+  assert.equal(await page.locator("#trialJsonOutput a").count(), 0);
+  assert.equal(await page.locator("#trialJsonOutput").textContent(), JSON.stringify(JSON.parse(value), null, 2));
+  await page.locator("#trialJsonClearBtn").click();
+  await page.locator("#trialJsonUndo").click();
+  assert.equal(await input.inputValue(), value);
+}
+
+async function checkCatalog({ page }) {
+  const input = page.locator("#toolSearchInput");
+  await input.waitFor();
+  await page.waitForFunction(() => document.querySelector("#toolResultCount").textContent.includes("103"));
+  await page.locator('[data-tool-category="text"]').click();
+  await input.fill("JSON");
+  await page.waitForFunction(() => document.querySelectorAll("#toolCatalog .tool-card").length === 6);
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await settle(page, "#toolsPanel");
+    const rows = await page.locator("#toolCatalog .tool-card").evaluateAll(cards =>
+      cards.map(card => {
+        const r = card.getBoundingClientRect();
+        const main = card.querySelector(".tool-open").getBoundingClientRect();
+        const favorite = card.querySelector(".tool-card-favorite").getBoundingClientRect();
+        return { y: r.y, bottom: r.bottom, separated: main.right <= favorite.left + 1 && favorite.width >= 44 };
+      }));
+    assert(rows.every(row => row.separated));
+    assert(rows.filter(row => row.y >= 0 && row.bottom <= 844).length >= (width === 390 ? 4 : 6), JSON.stringify(rows));
+  }
+  await input.press("Escape");
+  await page.waitForSelector('[data-tool-category="text"][aria-pressed="true"]');
+  await input.fill("JSON 格式化");
+  await input.press("Enter");
+  await page.waitForSelector("#textToolInput");
+  await page.fill("#textToolInput", '{"a":1}');
+  await page.click("#runTextToolBtn");
+  assert.equal(await page.locator("#jsonResult").textContent(), '{\n  "a": 1\n}');
+  await page.click("#clearTextToolBtn");
+  await page.click("#undoJsonClear");
+  assert.equal(await page.inputValue("#textToolInput"), '{"a":1}');
+}
+
 const engines = { chrome: chromium, msedge: chromium, chromium, firefox, webkit };
 const name = process.argv[2] || "chromium";
 const engine = engines[name];
@@ -331,6 +401,8 @@ try {
   for (const colorScheme of ["light", "dark"]) {
     const reducedMotion = colorScheme === "dark" ? "reduce" : "no-preference";
     const options = { colorScheme, reducedMotion };
+    await run("A05 A07 A08 A09 " + colorScheme, options, checkLaunch);
+    await run("A06 JSON " + colorScheme, { ...options, account: signedIn, path: "/tools" }, checkCatalog);
     await run("A03 " + colorScheme, options, checkHeader);
     await run("A02 " + reducedMotion, options, fixture => checkDrawer(fixture, colorScheme === "dark" ? 480 : 844));
     await run("A01 " + colorScheme, options, checkSearch);

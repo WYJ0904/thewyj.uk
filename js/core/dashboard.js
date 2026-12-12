@@ -45,7 +45,7 @@ export function formatLocalTimeGreeting(account, now = new Date()) {
   const period = hour <= 10 ? "早上好" : hour <= 13 ? "中午好" : hour <= 17 ? "下午好" : "晚上好";
   return {
     greeting: `${displayName}，${period}。`,
-    prompt: "Aeris 有什么能帮你？",
+    prompt: "查找工具，或跳转到常用模块",
     isLateNight: false,
   };
 }

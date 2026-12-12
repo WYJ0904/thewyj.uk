@@ -142,14 +142,18 @@ export function createPublicStatusController({
   function renderSummary(data) {
     if (!root) return;
     root.setAttribute("aria-busy", "false");
-    const overall = data.overall_status || "operational";
-    const bannerTitle = overall === "operational"
+    const overall = data.overall_status || "unknown";
+    const bannerTitle = !STATUS_META[overall] ? "暂时无法确认服务状态" : overall === "operational"
       ? "Aeris 云端与同步核心服务运行正常"
       : overall === "degraded"
         ? "部分服务组件处于性能降级或维护观察中"
         : "检测到服务可用性异常，请查看下方组件状态";
     const slos = data.slos_1h || {};
     const components = Array.isArray(data.components) ? data.components : [];
+    const attention = components.filter(component => component.status !== "operational");
+    const impact = attention.map(component => (component.label || component.key || "未命名服务")
+      + "（" + (STATUS_META[component.status]?.label || "状态未知") + "）").join("、");
+    const percent = value => Number.isFinite(value) ? value + "%" : "暂无数据";
     const incidents = Array.isArray(data.active_incidents) ? data.active_incidents : [];
 
     root.innerHTML = `
@@ -158,12 +162,13 @@ export function createPublicStatusController({
           ${badgeHtml(overall)}
           <small class="tabular-nums">最近检测：${escapeHtml(formatLocalDateTime(data.checked_at) || data.checked_at || "-")}</small>
         </div>
-        <h2 class="status-banner-title">${escapeHtml(bannerTitle)}</h2>
+        <h2 class="status-banner-title">${escapeHtml(attention.length ? "需关注的服务" : bannerTitle)}</h2>
+        ${impact ? `<p class="status-impact">${escapeHtml(impact)}</p>` : ""}
         <dl class="download-meta tabular-nums status-slo-grid">
-          <div><dt>API 可用率 (1h)</dt><dd>${escapeHtml(String(slos.api_availability_pct ?? 100))}%</dd></div>
-          <div><dt>财务同步成功率 (1h)</dt><dd>${escapeHtml(String(slos.finance_sync_success_pct ?? 100))}%</dd></div>
-          <div><dt>文件中转可用率 (1h)</dt><dd>${escapeHtml(String(slos.file_transfer_availability_pct ?? 100))}%</dd></div>
-          <div><dt>认证与 SSO 成功率 (1h)</dt><dd>${escapeHtml(String(slos.auth_sso_success_pct ?? 100))}%</dd></div>
+          <div><dt>API 可用率 (1h)</dt><dd>${percent(slos.api_availability_pct)}</dd></div>
+          <div><dt>财务同步成功率 (1h)</dt><dd>${percent(slos.finance_sync_success_pct)}</dd></div>
+          <div><dt>文件中转可用率 (1h)</dt><dd>${percent(slos.file_transfer_availability_pct)}</dd></div>
+          <div><dt>认证与 SSO 成功率 (1h)</dt><dd>${percent(slos.auth_sso_success_pct)}</dd></div>
         </dl>
       </div>
       <div class="status-components-grid">

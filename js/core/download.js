@@ -12,6 +12,7 @@ export function createAndroidDownloadController({
 } = {}) {
   let bound = false;
   let release = null;
+  let request = 0;
 
   const element = (id) => doc.getElementById(id);
 
@@ -36,17 +37,17 @@ export function createAndroidDownloadController({
 
   function render(app, stateKind = null) {
     release = app || null;
-    const version = String(app?.latest_version_name || "1.0.0");
-    const code = Number(app?.latest_version_code || 1);
+    const version = String(app?.latest_version_name || "");
+    const code = Number(app?.latest_version_code || 0);
     const url = String(app?.download_url || "/api/app/download");
-    const sha = String(app?.apk_sha256 || "").toLowerCase();
-    const fileName = String(app?.apk_file_name || "thewyj-android.apk");
+    const sha = /^[a-f0-9]{64}$/i.test(app?.apk_sha256 || "") ? app.apk_sha256.toLowerCase() : "";
+    const fileName = String(app?.apk_file_name || "暂不可用");
     const size = formatBytes(app?.apk_size_bytes);
     const date = formatDate(app?.release_date);
     const ready = Boolean(sha && app?.apk_size_bytes > 0);
     const effectiveState = stateKind || (ready ? "available" : "pending");
 
-    if (element("downloadVersion")) element("downloadVersion").textContent = `v${version} (${code})`;
+    if (element("downloadVersion")) element("downloadVersion").textContent = version && code ? `v${version} (${code})` : "版本待核实";
     if (element("downloadReleaseDate")) element("downloadReleaseDate").textContent = date;
     if (element("downloadApkSize")) element("downloadApkSize").textContent = size;
     if (element("downloadApkName")) element("downloadApkName").textContent = fileName;
@@ -64,6 +65,7 @@ export function createAndroidDownloadController({
     }
     const copyBtn = element("downloadCopyShaBtn");
     if (copyBtn) copyBtn.disabled = !sha;
+    if (element("downloadRetryBtn")) element("downloadRetryBtn").hidden = effectiveState === "available";
     if (element("downloadNotice")) {
       element("downloadNotice").textContent = effectiveState === "error"
         ? "暂时无法读取最新版本号与校验值，仍可直接下载当前备用包。"
@@ -74,6 +76,12 @@ export function createAndroidDownloadController({
   }
 
   async function reload() {
+    const current = ++request;
+    render(null);
+    for (const id of ["downloadVersion", "downloadApkName", "downloadReleaseDate", "downloadApkSize", "downloadSha"]) {
+      if (element(id)) element(id).textContent = "正在核对…";
+    }
+    if (element("downloadRetryBtn")) element("downloadRetryBtn").hidden = true;
     const badge = element("downloadStatusBadge");
     if (badge) {
       badge.dataset.tone = "info";
@@ -81,26 +89,28 @@ export function createAndroidDownloadController({
     }
     try {
       const payload = await apiGet("/api/app/config");
-      render(payload?.app || {});
+      if (request === current) render(payload?.app || {});
     } catch (error) {
       // Graceful fallback: keep the static page and the stable download link so
       // users can still install the app when the metadata call fails.
-      render(release || {}, "error");
+      if (request !== current) return;
+      render(null, "error");
       onMessage("无法获取最新版本信息，仍可直接下载正式安装包。");
     }
   }
 
   function handleClick(event) {
+    if (event.target.closest("#downloadRetryBtn")) return reload();
     const copyButton = event.target.closest("#downloadCopyShaBtn");
     if (copyButton) {
       const sha = String(release?.apk_sha256 || "");
-      if (!sha) {
+      if (!/^[a-f0-9]{64}$/i.test(sha)) {
         onMessage("校验值暂不可用。");
         return;
       }
-      const write = navigator.clipboard?.writeText?.(sha);
-      if (write?.then) write.then(() => onMessage("SHA-256 已复制。")).catch(() => onMessage(sha));
-      else onMessage(sha);
+      Promise.resolve().then(() => navigator.clipboard.writeText(sha)).then(
+        () => onMessage("SHA-256 已复制。"), () => onMessage("复制失败，请手动选择校验值。"));
+
     }
   }
 

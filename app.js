@@ -60,7 +60,7 @@ import {
   loadJson,
   safeStorageSet,
 } from "./js/core/storage.js?release=20261212-aeris-study-planner40";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261212-aeris-study-planner40";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-study-planner40";
 import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261212-aeris-study-planner40";
 import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261212-aeris-study-planner40";
 import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261212-aeris-study-planner40";
@@ -2492,6 +2492,10 @@ function changelogSectionMarkup(label, items) {
 
 let changelogError = "";
 
+function changelogHeadline(title) {
+  return title.replace(/\bTask\s*\d+[a-z]?\s*/gi, "").replace(/\s*—\s*—\s*/g, " — ").trim() || title;
+}
+
 function renderChangelog() {
   const list = $("changelogList");
   const entries = changelogEntries();
@@ -2499,14 +2503,18 @@ function renderChangelog() {
   const error = changelogError;
   list.setAttribute("aria-busy", "false");
   list.innerHTML = entries.map((entry) => `<article id="${escapeHtml(changelogArticleId(entry.build))}">
-    <header class="changelog-entry-header"><time datetime="${escapeHtml(entry.date)}">${escapeHtml(String(entry.date || "").replaceAll("-", "/"))}</time><a href="#${encodeURIComponent(changelogArticleId(entry.build))}" data-changelog-select="${escapeHtml(entry.build)}">v${escapeHtml(entry.version)}</a></header>
-    <div class="changelog-entry-content"><h2>${escapeHtml(entry.title)}</h2><div class="changelog-sections">
+    <header class="changelog-entry-header"><time datetime="${escapeHtml(entry.date)}">${escapeHtml(String(entry.date || "").replaceAll("-", "/"))}</time><a href="#${encodeURIComponent(changelogArticleId(entry.build))}" data-changelog-select="${escapeHtml(entry.build)}">v${escapeHtml(entry.version)}</a>
+      <button type="button" class="button-ghost" data-copy-version="${escapeHtml(entry.version)}">复制版本号</button></header>
+    <div class="changelog-entry-content"><h2>${escapeHtml(changelogHeadline(entry.title))}</h2><div class="changelog-sections">
       ${changelogSectionMarkup("新功能", entry.features)}
       ${changelogSectionMarkup("优化", entry.improvements)}
       ${changelogSectionMarkup("修复", entry.fixes)}
       ${changelogSectionMarkup("安全更新", entry.security)}
     </div></div>
   </article>`).join("") || `<p class="dashboard-empty">${escapeHtml(error ? `更新日志读取失败：${error}` : "暂无更新记录。")}</p>`;
+  list.querySelectorAll("[data-copy-version]").forEach((button) => button.addEventListener("click", async () => {
+    button.textContent = await writeClipboardText(button.dataset.copyVersion) ? "已复制" : "复制失败，请手动选择";
+  }));
   list.querySelectorAll("[data-changelog-select]").forEach((link) => link.addEventListener("click", (event) => {
     event.preventDefault();
     if (!changelogSelection.choose(link.dataset.changelogSelect, changelogEntries())) return;
@@ -6701,42 +6709,72 @@ function updateTrialTextStats() {
   $("trialTextReading").textContent = `${words ? Math.max(1, Math.ceil(words / 220)) : 0} 分钟`;
 }
 
-function parseTrialJson() {
-  const input = $("trialJsonInput").value.trim();
-  if (!input) throw new Error("请先输入 JSON 内容");
-  if (input.length > TRIAL_MAX_TEXT_CHARS) throw new Error("JSON 内容超过 200,000 个字符");
-  return JSON.parse(input);
-}
-
-function formatTrialJson() {
-  try {
-    const parsed = parseTrialJson();
-    $("trialJsonOutput").textContent = JSON.stringify(parsed, null, 2);
-    $("trialJsonOutput").classList.remove("hidden");
-    setTrialMessage("trialJsonMessage", "JSON 合法，已在本机完成格式化。", "success");
-  } catch (error) {
-    $("trialJsonOutput").classList.add("hidden");
-    setTrialMessage("trialJsonMessage", `JSON 无效：${error.message}`, "error");
-  }
-}
-
-function validateTrialJson() {
-  try {
-    parseTrialJson();
-    $("trialJsonOutput").classList.add("hidden");
-    setTrialMessage("trialJsonMessage", "JSON 格式合法。", "success");
-  } catch (error) {
-    $("trialJsonOutput").classList.add("hidden");
-    setTrialMessage("trialJsonMessage", `JSON 无效：${error.message}`, "error");
-  }
-}
-
-function clearTrialJson() {
-  $("trialJsonInput").value = "";
+function resetTrialJsonResult() {
   $("trialJsonOutput").textContent = "";
   $("trialJsonOutput").classList.add("hidden");
+  $("trialJsonCopy").hidden = true;
+  $("trialJsonInput").removeAttribute("aria-invalid");
   setTrialMessage("trialJsonMessage");
-  $("trialJsonInput").focus({ preventScroll: true });
+}
+
+function processTrialJson(format) {
+  const raw = $("trialJsonInput").value;
+  resetTrialJsonResult();
+  try {
+    if (!raw.trim()) throw new Error("请先输入 JSON 内容");
+    if (raw.trim().length > TRIAL_MAX_TEXT_CHARS) throw new Error("JSON 内容超过 200,000 个字符");
+    const parsed = JSON.parse(raw);
+    if (format) {
+      showJsonResult($("trialJsonOutput"), JSON.stringify(parsed, null, 2));
+      $("trialJsonOutput").classList.remove("hidden");
+      $("trialJsonCopy").hidden = false;
+    }
+    setTrialMessage("trialJsonMessage", format ? "JSON 合法，已在本机完成格式化。" : "JSON 格式合法。", "success");
+  } catch (error) {
+    $("trialJsonInput").setAttribute("aria-invalid", "true");
+    setTrialMessage("trialJsonMessage", "JSON 无效：" + jsonDiagnostic(raw, error), "error");
+  }
+}
+
+function bindTrialJson() {
+  const input = $("trialJsonInput");
+  const undo = $("trialJsonUndo");
+  let saved;
+  let expiry;
+  function forget() {
+    clearTimeout(expiry);
+    saved = undefined;
+    undo.hidden = true;
+  }
+  input.addEventListener("input", () => { forget(); resetTrialJsonResult(); });
+  $("trialJsonFormatBtn").addEventListener("click", () => processTrialJson(true));
+  $("trialJsonValidateBtn").addEventListener("click", () => processTrialJson(false));
+  $("trialJsonClearBtn").addEventListener("click", () => {
+    if (!input.value) return;
+    saved = { text: input.value, owner: state.account?.id, start: input.selectionStart, end: input.selectionEnd };
+    input.value = "";
+    resetTrialJsonResult();
+    undo.hidden = false;
+    expiry = setTimeout(forget, 10000);
+    setTrialMessage("trialJsonMessage", "已清空，10 秒内可撤销。");
+    input.focus({ preventScroll: true });
+  });
+  undo.addEventListener("click", () => {
+    if (!saved || saved.owner !== state.account?.id || input.value) return forget();
+    input.value = saved.text;
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(saved.start, saved.end);
+    forget();
+    setTrialMessage("trialJsonMessage", "已恢复输入。", "success");
+  });
+  $("trialJsonCopy").addEventListener("click", async () => {
+    const result = $("trialJsonOutput").textContent;
+    if (!result) return;
+    const copied = await writeClipboardText(result);
+    if (result === $("trialJsonOutput").textContent) {
+      setTrialMessage("trialJsonMessage", copied ? "已复制结果。" : "复制失败，请手动选择结果。", copied ? "success" : "error");
+    }
+  });
 }
 
 async function decodeTrialImage(file) {
@@ -11466,7 +11504,7 @@ async function boot() {
     });
   });
   if (window.matchMedia?.("(pointer: coarse)")?.matches || window.innerWidth <= 980) {
-    $("v3CmdTrigger")?.setAttribute("aria-label", "打开全局命令面板");
+    $("v3CmdTrigger")?.setAttribute("aria-label", "搜索或命令…");
     $("v3CmdTrigger")?.setAttribute("data-v3-tooltip", "搜索工具与命令");
     if ($("commandPaletteHint")) {
       $("commandPaletteHint").textContent = "输入中英文关键词筛选工具、模块与操作";
@@ -11781,9 +11819,7 @@ async function boot() {
   $("trialQuizNextBtn")?.addEventListener("click", nextTrialQuestion);
   $("trialQuizRestartBtn")?.addEventListener("click", resetTrialQuiz);
   $("trialTextInput")?.addEventListener("input", updateTrialTextStats);
-  $("trialJsonFormatBtn")?.addEventListener("click", formatTrialJson);
-  $("trialJsonValidateBtn")?.addEventListener("click", validateTrialJson);
-  $("trialJsonClearBtn")?.addEventListener("click", clearTrialJson);
+  bindTrialJson();
   $("trialImageQuality")?.addEventListener("input", () => { $("trialImageQualityValue").textContent = `${$("trialImageQuality").value}%`; });
   $("trialImageInput")?.addEventListener("change", () => { releaseTrialImageOutput(); setTrialMessage("trialImageMessage"); });
   $("trialImageProcessBtn")?.addEventListener("click", processTrialImage);

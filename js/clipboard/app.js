@@ -323,6 +323,8 @@ export function createCloudClipboardController({
     const text = input?.value || "";
     const bytes = new TextEncoder().encode(text).byteLength;
     const detected = detectSensitiveInput(text);
+    const origin = $("clipboardDraftOrigin");
+    if (origin) origin.textContent = pendingImageFile ? "待发送的本机图片" : text ? "本机草稿" : "本机编辑";
     if (counter) {
       counter.textContent = pendingImageFile
         ? `图片 ${pendingImageFile.name} (${formatBytes(pendingImageFile.size)})`
@@ -1107,7 +1109,7 @@ export function createCloudClipboardController({
             const ext = imgType.split("/")[1] || "png";
             const file = new File([blob], `clipboard-${Date.now()}.${ext}`, { type: imgType });
             await stageImageFile(file);
-            setComposerHint("已读取剪贴板图片，预览确认后点击「发送至云端」。", "info");
+            setComposerHint("已读取剪贴板图片，预览确认后点击「发送到云剪贴板」。", "info");
             return;
           }
           if (clipItem.types.includes("text/plain")) {
