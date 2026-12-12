@@ -495,6 +495,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
       job.wait = !navigator.onLine;
       job.retry = !job.wait;
       job.phase = job.wait ? "等待联网" : error.message || "发送失败";
+      if (!job.saved && !job.wait) job.phase += " · 刷新后需重选";
       transfers(s);
     }).finally(() => {
       s.uploading = false;

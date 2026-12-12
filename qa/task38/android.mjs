@@ -492,13 +492,28 @@ export async function exercise(api, tls) {
       await capture("media", true);
       await click("#roomExitMedia");
       pass("Protected inline media viewer");
+      const extra = "second-" + Date.now() + ".txt";
+      shell("cp", "/sdcard/Download/" + saveName, "/sdcard/Download/" + extra);
+      shell("am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE","-d","file:///sdcard/Download/"+extra);
       await touchWeb("#roomAttach");
       await wait(400);
       await touchWeb("[data-pick=roomFiles]");
       await wait(1800);
       const document = await until("Choose saved document", () => nodes().find(n => n.includes(saveName)), 16000);
-      touch(document);
+      const [l,t,r,b] = bounds(document);
+      const x = String(Math.floor((l+r)/2)), y = String(Math.floor((t+b)/2));
+      shell("input","swipe",x,y,x,y,"950");
+      const second = await until("Second document", () => nodes().find(n => n.includes(extra)));
+      touch(second);
+      await wait(500);
+      const confirm = await until("Confirm multiple documents", () => nodes().find(n =>
+        /text="(OPEN|Open|打开|SELECT|Select|选择)"|resource-id="android:id\/button1"/.test(n)));
+      picture("picker");
+      touch(confirm);
       await shown("#roomReview[open]");
+      assert.equal(await js("document.querySelectorAll('#roomSelection [data-remove]').length"), 2);
+      await click("#roomSelection [data-remove]");
+      await shown("#roomSubmitFiles:enabled");
       await js("document.querySelector('#roomCaption').value='Android file';true");
       await click("#roomSubmitFiles");
       const backToWeb = owner.locator("#roomMessages article").filter({hasText:"Android file"});
@@ -509,7 +524,7 @@ export async function exercise(api, tls) {
       assert(readFileSync(await download.path()).equals(payload));
       await owner.click("#roomExitMedia");
       pass("System picker, Android to Web, same bytes");
-      shell("rm", "/sdcard/Download/" + saveName);
+      shell("rm", "/sdcard/Download/" + saveName, "/sdcard/Download/" + extra);
     }
     shell("input", "keyevent", "187");
     await wait(1700);

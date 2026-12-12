@@ -53,6 +53,18 @@ try {
   await click(guest,"openRoomBtn");
   await guest.locator("#roomChat[open]").waitFor();
   await owner.waitForFunction(()=>document.querySelector("#roomInfoBtn span").textContent==="2");
+  // Real pre-attachment view and decryption on the previous Task39 client.
+  const legacy=await page(390,844,"dark");
+  await legacy.route(/\/(js\/tools\/room(-crypto|-client|-store)?\.js|spatial-experience\.css)(\?|$)/,route=>{
+    const path=new URL(route.request().url()).pathname.slice(1);
+    const source=execFileSync("git",["show","27f9a47c:"+path],{windowsHide:true});
+    return route.fulfill({contentType:path.endsWith(".css")?"text/css":"text/javascript",body:source});
+  });
+  await legacy.goto(link);
+  await legacy.fill("#joinRoomAuthor","旧版访客");
+  await click(legacy,"openRoomBtn");
+  await legacy.locator("#roomChat[open]").waitFor();
+  await owner.waitForFunction(()=>document.querySelector("#roomInfoBtn span").textContent==="3");
   const pics=await owner.evaluate(()=>["东岸步道","周日集合点"].map((text,i)=>{
     const canvas=document.createElement("canvas");canvas.width=600;canvas.height=360;
     const ctx=canvas.getContext("2d");ctx.fillStyle=i?"#d8e7d3":"#d2e6f2";ctx.fillRect(0,0,600,360);
@@ -65,6 +77,9 @@ try {
   await owner.fill("#roomMessage","我做了两张路线卡片，看看在哪儿碰面。");
   await click(owner,"postRoomBtn");
   await guest.locator("#roomMessages .chat-content").first().waitFor();
+  await legacy.locator("#roomMessages .chat-content").first().waitFor();
+  assert.equal(await legacy.locator("#roomAttach").count(),0);
+  await shot(legacy,"before");
   results.menu = await guest.evaluate(()=>new Promise(resolve=>{
     const t=performance.now();document.querySelector("#roomAttach").click();const dom=performance.now()-t;
     requestAnimationFrame(()=>resolve({dom,frame:performance.now()-t}));
@@ -75,13 +90,19 @@ try {
   await shot(owner,"menu-desktop");
   const [chooser] = await Promise.all([owner.waitForEvent("filechooser"),owner.locator("[data-pick=roomPhotos]").click()]);
   assert(chooser.isMultiple());
-  await chooser.setFiles(images);
+  await chooser.setFiles(images[0]);
+  const [more]=await Promise.all([owner.waitForEvent("filechooser"),click(owner,"roomAdd")]);
+  await more.setFiles(images[1]);
   await owner.fill("#roomCaption","周末出发");
   await owner.locator("#roomSubmitFiles:enabled").waitFor();
   await shot(owner,"review");
   await click(owner,"roomSubmitFiles");
   await arrived(guest,"集合点.png");
   await shot(guest,"images");
+  await legacy.locator("#roomMessages .chat-content").filter({hasText:"请更新 Aeris"}).nth(1).waitFor();
+  await shot(legacy,"fallback");
+  await legacy.context().close();
+  results.previousClient="authenticated fallback";
   await owner.context().setOffline(true);
   await guest.locator("[data-open-file]").first().tap();
   await guest.locator("#roomStage img").waitFor();
@@ -152,6 +173,22 @@ try {
   await owner.locator("#roomSave:enabled").waitFor();
   assert.equal(await owner.locator("#roomStage img,#roomStage svg,#roomStage iframe").count(),0);
   await click(owner,"roomExitMedia");
+  const gif=file("动图.gif","image/gif",Buffer.from("R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==","base64"));
+  const audio=out+"/sample.wav";
+  execFileSync("ffmpeg",["-loglevel","error","-f","lavfi","-i","sine=frequency=440:duration=1",audio],{windowsHide:true});
+  await submit(owner,[gif,file("音频.wav","audio/wav",await readFile(audio))]);
+  await arrived(owner,"音频.wav");
+  await owner.locator("[data-open-file]").filter({hasText:gif.name}).click();
+  await owner.locator("#roomStage img").waitFor();
+  await click(owner,"roomNext");
+  await owner.locator("#roomStage audio").waitFor();
+  await owner.locator("#roomStage audio").evaluate(a=>a.play());
+  await click(owner,"roomExitMedia");
+  await owner.context().setOffline(true);
+  await submit(owner,[file("网络恢复.txt","text/plain","offline upload")]);
+  await owner.locator("#roomTransfers").filter({hasText:"等待联网"}).waitFor();
+  await owner.context().setOffline(false);
+  await arrived(owner,"网络恢复.txt");
   const large=out+"/百兆样本.bin";
   const mib=128;
   await writeFile(large,Buffer.alloc(mib*1048576,88));
@@ -169,13 +206,25 @@ try {
   const sampler=setInterval(async()=>{try{const m=await memory();peak=Math.max(peak,m.usedSize);external=Math.max(external,m.backingStorageSize);}catch{}},120);
   sampler.unref();
   await owner.setInputFiles("#roomFiles",large);
+  await owner.locator("#roomSubmitFiles:enabled").waitFor();
+  await owner.evaluate(()=>{
+    const root=document.querySelector("#roomTransfers");
+    window.filePhases=[];
+    const start=performance.now();
+    const observe=new MutationObserver(()=>{
+      const phase=root.querySelector("small")?.textContent;
+      if(phase&&phase!==window.filePhases.at(-1)?.phase)window.filePhases.push({phase,ms:performance.now()-start});
+    });
+    observe.observe(root,{childList:true,subtree:true,characterData:true});
+    document.querySelector("#roomSubmitFiles").click();
+  });
   const start=performance.now();
-  await click(owner,"roomSubmitFiles");
   await owner.fill("#roomMessage","大文件发送时仍能打字");
   await click(owner,"postRoomBtn");
   await owner.locator("article[data-status=saved]").filter({hasText:"仍能打字"}).waitFor();
   await owner.locator("#roomTransfers [data-retry]").waitFor({timeout:90000});
   results.interruptedMs=performance.now()-start;
+  results.uploadPhases=await owner.evaluate(()=>window.filePhases);
   await shot(owner,"retry");
   await owner.reload();
   await owner.locator("#roomRecent button").first().click();
@@ -187,10 +236,20 @@ try {
   await arrived(owner,"百兆样本.bin");
   results.resumedMs=performance.now()-t;
   assert.equal(parts,18);
+  await owner.evaluate(()=>{
+    const root=document.querySelector("#roomStage");
+    window.downloadPhases=[];
+    const start=performance.now();
+    new MutationObserver(()=>{
+      const phase=root.textContent?.trim().split(" ")[0];
+      if (phase&&phase!==window.downloadPhases.at(-1)?.phase)window.downloadPhases.push({phase,ms:performance.now()-start});
+    }).observe(root,{childList:true,subtree:true,characterData:true});
+  });
   const dl=performance.now();
   await owner.locator("[data-open-file]").last().click();
   await owner.locator("#roomSave:enabled").waitFor({timeout:90000});
   results.receivedMs=performance.now()-dl;
+  results.downloadPhases=await owner.evaluate(()=>window.downloadPhases);
   const [largeDownload]=await Promise.all([owner.waitForEvent("download"),click(owner,"roomSave")]);
   assert((await readFile(await largeDownload.path())).equals(await readFile(large)));
   await click(owner,"roomExitMedia");

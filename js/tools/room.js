@@ -95,6 +95,7 @@ const conversation = `<dialog id="roomChat" aria-labelledby="roomName" class="ch
       </div>
       <div id="roomDetails">
         <p id="roomCapacity"></p><small id="roomCode"></small>
+        <small id="roomFileLimit" hidden>每批最多 10 个附件，房间内最多 500 MiB 密文。访客上传也会使用房主的文件额度和每日次数。</small>
         <div id="roomCapture">
           <p id="roomCaptureStatus"></p>
           <small>保护无法阻止外部拍摄或收回对方已保存的内容。</small>
@@ -428,6 +429,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
     if (!state) return;
     find("roomName").textContent = state.title || "临时聊天";
     find("roomInviteBtn").hidden = !state.owner;
+    find("roomFileLimit").hidden = !state.files;
     const people = state.members.filter(m => !m.removed);
     find("roomInfoBtn").querySelector("span").textContent = state.legacy ? "信息" : people.length;
     find("roomInfoBtn").setAttribute("aria-label", state.legacy ? "房间信息" : "房间信息与管理，共 " + people.length + " 名成员");

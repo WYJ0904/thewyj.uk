@@ -28,6 +28,7 @@ export const mediaDialogs = `
 <dialog id="roomReview" class="chat-window" aria-labelledby="roomReviewTitle">
   <header><h2 id="roomReviewTitle">发送附件</h2><button type="button" id="roomAdd" class="button-ghost">添加文件</button></header>
   <div id="roomSelection"></div>
+  <input type="file" id="roomExtraFiles" multiple hidden>
   <div class="room-review-end">
     <textarea id="roomCaption" aria-label="附件说明" rows="2" placeholder="添加说明（可选）" maxlength="1024"></textarea>
     <small id="roomSelectionNotice" role="status"></small>
@@ -173,7 +174,7 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
         if (version === generation) renderSelection();
       });
     }
-    find("roomSelectionNotice").textContent = "保留原文件 · 单个最多 128 MiB";
+    find("roomSelectionNotice").textContent = "保留原文件 · 单个最多 128 MiB · 加密完成前刷新需重选";
     renderSelection();
     if (!review.open) { review.showModal(); enter(review); }
   }
@@ -183,11 +184,11 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
     const id = event.target.closest("[data-pick]")?.dataset.pick;
     if (id) { toggleMenu(false); find(id).click(); }
   });
-  for (const id of ["roomPhotos","roomFiles"]) scope.listen(find(id), "change", event => {
+  for (const id of ["roomPhotos","roomFiles","roomExtraFiles"]) scope.listen(find(id), "change", event => {
     add(Array.from(event.target.files));
     event.target.value = "";
   });
-  click("roomAdd", () => find("roomFiles").click());
+  click("roomAdd", () => find("roomExtraFiles").click());
   click("roomCancelFiles", closeReview);
   scope.listen(review, "cancel", e => { e.preventDefault(); closeReview(); });
   scope.listen(selection, "click", event => {
