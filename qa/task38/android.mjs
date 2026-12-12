@@ -8,6 +8,7 @@ import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { chromium } from "playwright";
 import { fixture } from "./fixture.mjs";
+import { isAllowedPagesFile } from "../../scripts/stage_pages_deploy.mjs";
 
 const sdk = process.env.ANDROID_HOME;
 const dir = path.resolve("android/build/task38");
@@ -97,7 +98,7 @@ export async function exercise(api, tls) {
       save();
     }
   }
-  const proc = spawn(path.join(sdk, "emulator/emulator.exe"),
+  const proc = spawn(path.join(sdkHome, "emulator/emulator.exe"),
     ["-avd", name, "-port", serial.split("-")[1], "-no-window", "-no-snapshot", "-no-boot-anim", "-no-audio",
       "-no-metrics", "-gpu", "swiftshader", "-feature", "-Vulkan", "-camera-back", "none", "-memory", "3072"], {
       windowsHide: true, stdio: ["ignore", "pipe", "pipe"],
@@ -125,6 +126,7 @@ export async function exercise(api, tls) {
     shell("wm", "density", "300");
     shell("input", "keyevent", "KEYCODE_WAKEUP");
     shell("wm", "dismiss-keyguard");
+    shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1");
     report.webView = shell("dumpsys", "webviewupdate").match(/Current WebView package[^\n]+/)?.[0];
     for (const file of ["debug/app-debug.apk", "androidTest/debug/app-debug-androidTest.apk"]) {
       assert.match(run(adbPath, ["-s", serial, "install", "-r", path.join(apk, file)], { timeout: 120000 }), /Success/);
@@ -152,7 +154,7 @@ export async function exercise(api, tls) {
       const [l,t,r,b] = bounds(node);
       tap((l+r)/2, (t+b)/2);
     };
-    const ime = () => /mInputShown=true|mIsInputViewShown=true|isInputViewShown=true/.test(shell("dumpsys", "input_method"));
+    const ime = () => /mInputShown=true/.test(shell("dumpsys", "input_method"));
     const back = () => shell("input", "keyevent", "4");
     const type = async value => {
       assert(/^[\w!-]+$/.test(value));
@@ -228,7 +230,63 @@ export async function exercise(api, tls) {
       writeFileSync(file, run(adbPath, ["-s", serial, "exec-out", "screencap", "-p"], { encoding: null, maxBuffer: 6400000 }));
       return file;
     };
-    await until("SPA ready", () => js("!!window.WYJAndroidNavigation"));
+    try {
+      await until("SPA ready", () => js("!!window.WYJAndroidNavigation"));
+    } catch (startupError) {
+      if (api !== 30 || !report.webView?.includes("83.0.4103.106")) throw startupError;
+      // Compare the same signed-in emulator and HTTPS origin. Replay only
+      // public Pages assets. All API requests stay on the isolated fixture.
+      const probes = report.startup = [];
+      await cdp("Network.enable");
+      await cdp("Network.setBypassServiceWorker", { bypass: true });
+      await cdp("Page.enable");
+      await cdp("Runtime.enable");
+      let probe;
+      web.addEventListener("message", async event => {
+        const { method, params } = JSON.parse(event.data);
+        if (method === "Runtime.exceptionThrown" && probe) {
+          const ex = params.exceptionDetails;
+          probe.errors.push({ type: ex.exception?.className, file: ex.url?.split("?")[0].split("/").pop(),
+            line: ex.lineNumber + 1, column: ex.columnNumber + 1,
+            syntax: ex.exception?.description?.match(/^SyntaxError: Unexpected token [^\n]{1,10}/)?.[0] });
+        }
+        if (method !== "Fetch.requestPaused") return;
+        const { request, requestId, resourceType } = params;
+        const file = resourceType === "Document" ? "index.html" : new URL(request.url).pathname.slice(1);
+        if (!probe?.reference || !isAllowedPagesFile(file) || !/\.(html|js)$/.test(file)) {
+          return cdp("Fetch.continueRequest", { requestId });
+        }
+        let body;
+        try {
+          body = run("git", ["show", probe.reference + ":" + file], { encoding: null, maxBuffer: 6000000 });
+        } catch {
+          probe.errors.push({ missing: file });
+          return cdp("Fetch.failRequest", { requestId, errorReason: "Failed" });
+        }
+        if (file === "app.js") probe.entryLoaded = true;
+        const responseHeaders = [{ name: "Content-Type", value: file.endsWith(".js") ? "text/javascript" : "text/html" }];
+        if (file === "index.html") {
+          const headers = run("git", ["show", probe.reference + ":_headers"]);
+          const csp = headers.match(/Content-Security-Policy: (.+)/)?.[1].trim();
+          if (csp) responseHeaders.push({ name: "Content-Security-Policy", value: csp });
+        }
+        await cdp("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders, body: body.toString("base64") });
+      });
+      await cdp("Fetch.enable", { patterns: ["Document", "Script"].map(resourceType => ({ urlPattern: site.origin + "/*", resourceType })) });
+      for (const reference of [null, "dd8f352", "0e6ad204"]) {
+        probe = { reference, errors: [] };
+        probes.push(probe);
+        await cdp("Page.reload", { ignoreCache: true });
+        await wait(3500);
+        await until("Document complete", () => js("document.readyState === 'complete'"));
+        probe.ready = await js("!!window.WYJAndroidNavigation");
+        probe.replaceAll = await js("typeof String.prototype.replaceAll === 'function'");
+        console.log("Startup", probe);
+        save();
+      }
+      await cdp("Fetch.disable");
+      throw startupError;
+    }
     await js("WYJAndroidNavigation.navigate('/tools/temporary-room')");
     await shown("#roomId");
     pass("Android tools route");
@@ -265,25 +323,32 @@ export async function exercise(api, tls) {
     await has(msg);
     pass("Encrypted offline catch-up with Web owner offline");
     await offline(true);
-    const [left, top] = Number.isFinite(viewport.screenY) ? [viewport.screenX, viewport.screenY]
-      : bounds(nodes().find(n => n.includes("android.webkit.WebView")));
+    const webNode = nodes().find(n => n.includes('class="android.webkit.WebView"'));
+    const [left, top] = webNode ? bounds(webNode) : [viewport.screenX, viewport.screenY];
+    assert(Number.isFinite(left) && Number.isFinite(top));
     const touchWeb = async selector => {
       const [x, y] = await js("(() => {const r=document.querySelector('" + selector + "').getBoundingClientRect();return [(r.x+r.width/2)*devicePixelRatio,(r.y+r.height/2)*devicePixelRatio]})()");
+      console.log("Native tap", selector, Math.round(left+x), Math.round(top+y));
       tap(left+x, top+y);
     };
+    report.beforeKeyboard = await js("visualViewport.height");
     const imeAt = Date.now();
     await touchWeb("#roomMessage");
-    await until("System keyboard", ime);
+    await until("System keyboard", async () => ime() && (await js("visualViewport.height")) < report.beforeKeyboard);
     report.keyboardObservationMs = Date.now() - imeAt;
     await wait(650);
+    report.withKeyboard = await js("visualViewport.height");
+    save();
     assert(await js("['#postRoomBtn','#roomMessage'].every(id=>{const r=document.querySelector(id).getBoundingClientRect();return r.top>=0 && r.bottom<=visualViewport.height+1})"));
     const reply = "See you there";
-    await cdp("Input.insertText", { text: reply });
+    shell("input", "text", "See%syou%sthere");
+    await until("Native typing", () => js("document.querySelector('#roomMessage').value === 'See you there'"));
     picture("keyboard");
     await touchWeb("#postRoomBtn");
     await has(reply);
     await until("Offline queue", () => js("!!document.querySelector('#roomMessages article[data-status=pending]')"));
     if (ime()) back();
+    await until("IME dismissed", async () => !ime() && (await js("visualViewport.height")) >= report.beforeKeyboard - 1);
     await offline(false);
     await until("Android stored", () => js("!!Array.from(document.querySelectorAll('#roomMessages article[data-status=saved]')).find(m=>m.textContent.includes('See you there'))"));
     await owner.context().setOffline(false);
@@ -307,6 +372,10 @@ export async function exercise(api, tls) {
         await shown("#roomInfo[open]");
         await wait(1300);
         await click("#closeRoomInfoBtn");
+      } else {
+        // Static emulator surfaces can otherwise yield just one encoded frame.
+        await wait(1200);
+        shell("input", "swipe", "550", "1080", "550", "760", "650");
       }
       assert.equal((await recorded)[0], 0);
       const clip = path.join(base, label + ".mp4");

@@ -1,7 +1,9 @@
 package uk.thewyj.app.core.web
 
 import android.annotation.SuppressLint
+import android.graphics.BitmapFactory
 import android.graphics.Color
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.View
 import android.view.WindowManager.LayoutParams.FLAG_SECURE
@@ -156,7 +158,13 @@ class RoomScreenInstrumentedTest {
     }
 
     private fun markerVisible(): Boolean {
-        val image = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        // Android 11 can deny UiAutomation capture of a FLAG_SECURE window.
+        // Still require a real screenshot via the system screencap path.
+        val image = instrumentation.uiAutomation.takeScreenshot() ?: run {
+            check(secure()) { "No screenshot from an unprotected window" }
+            val pipe = instrumentation.uiAutomation.executeShellCommand("screencap -p")
+            ParcelFileDescriptor.AutoCloseInputStream(pipe).use { checkNotNull(BitmapFactory.decodeStream(it)) }
+        }
         val pixel = image.getPixel(image.width / 2, image.height / 2)
         image.recycle()
         return Color.red(pixel) < 40 && Color.green(pixel) > 180 && Color.blue(pixel) in 150..195
