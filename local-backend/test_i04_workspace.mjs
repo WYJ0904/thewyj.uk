@@ -38,7 +38,7 @@ test("I04 layout model sanitizes corrupt inputs, duplicates, future schemas, and
       density: "compact",
     },
   });
-  assert.deepEqual(sanitized.order, ["tools", "finance", "learning", "transfer", "activity", "account"]);
+  assert.deepEqual(sanitized.order, ["tools", "finance", "learning", "transfer", "activity", "account", "messages", "clipboard"]);
   assert.deepEqual(sanitized.hidden, ["finance"]);
   assert.equal(sanitized.density, "compact");
   assert.equal(sanitized.customized, true);
@@ -60,19 +60,19 @@ test("I04 layout reducers move across hidden slots, preserve relative order on r
   let state = defaultWorkspaceBento();
   // Hide finance so visible order skips index 1.
   state = setWorkspaceModuleHidden(state, "finance", true);
-  assert.deepEqual(visibleWorkspaceOrder(state), ["learning", "tools", "transfer", "activity", "account"]);
+  assert.deepEqual(visibleWorkspaceOrder(state), ["learning", "tools", "transfer", "activity", "account", "messages", "clipboard"]);
 
   // Move 'tools' UP by 1 visible step -> swaps cleanly with 'learning' over hidden 'finance'.
   state = moveWorkspaceVisibleModule(state, "tools", -1);
-  assert.deepEqual(visibleWorkspaceOrder(state), ["tools", "learning", "transfer", "activity", "account"]);
+  assert.deepEqual(visibleWorkspaceOrder(state), ["tools", "learning", "transfer", "activity", "account", "messages", "clipboard"]);
 
   // Move 'learning' DOWN by 1 visible step -> skips forward accurately.
   state = moveWorkspaceVisibleModule(state, "learning", 1);
-  assert.deepEqual(visibleWorkspaceOrder(state), ["tools", "transfer", "learning", "activity", "account"]);
+  assert.deepEqual(visibleWorkspaceOrder(state), ["tools", "transfer", "learning", "activity", "account", "messages", "clipboard"]);
 
   // Apply arbitrary pointer/keyboard visible reorder while keeping hidden slot anchored safely.
   state = applyWorkspaceVisibleOrder(state, ["account", "tools", "learning", "transfer", "activity"]);
-  assert.deepEqual(visibleWorkspaceOrder(state), ["account", "tools", "learning", "transfer", "activity"]);
+  assert.deepEqual(visibleWorkspaceOrder(state), ["account", "tools", "learning", "transfer", "activity", "messages", "clipboard"]);
   assert.ok(state.order.includes("finance"));
 
   const diff = diffWorkspaceDraftFields(defaultWorkspaceBento(), { ...state, density: "compact" });

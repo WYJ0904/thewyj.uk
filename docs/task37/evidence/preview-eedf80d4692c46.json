@@ -1,0 +1,125 @@
+{
+  "preview": "https://ec4e4c38.thewyj-uk.pages.dev",
+  "started_at": "2026-12-12T01:43:43.424Z",
+  "finished_at": "2026-12-12T01:44:44.602Z",
+  "environment": "preview",
+  "result": "PASS",
+  "checks": [
+    "Preview environment and guest rejection",
+    "Hosted Chromium login, restricted card, save, API readback and session reload"
+  ],
+  "requests": [
+    {
+      "label": "environment guard",
+      "method": "GET",
+      "status": 200,
+      "ray": "a6890a342a6af421-SLC",
+      "request_id": "d0b585fa-b6be-48e5-b716-df00b9be1942",
+      "duration_ms": 1154
+    },
+    {
+      "label": "guest dashboard",
+      "method": "GET",
+      "status": 401,
+      "ray": "a6890a379ca2f421-SLC",
+      "request_id": "e5e8942d-9f50-4d75-83d8-656e2b0509a5",
+      "code": "authentication_required",
+      "duration_ms": 183
+    },
+    {
+      "label": "guest preferences",
+      "method": "GET",
+      "status": 401,
+      "ray": "a6890a3c2abc924f-SLC",
+      "request_id": "2d378f14-3c89-4603-bdaf-b992b7cac51e",
+      "code": "authentication_required",
+      "duration_ms": 891
+    },
+    {
+      "label": "registration policy versions",
+      "method": "GET",
+      "status": 200,
+      "ray": "a6890a3e6c4ff421-SLC",
+      "request_id": "86f9954c-864a-49e8-a70c-277d62b49d1f",
+      "duration_ms": 956
+    },
+    {
+      "label": "B register",
+      "method": "POST",
+      "status": 201,
+      "ray": "a6890a446ae5f421-SLC",
+      "request_id": "f5d58e8c-e58e-4cc0-9176-437590ccc04a",
+      "duration_ms": 1438
+    },
+    {
+      "label": "B sign in primary",
+      "method": "POST",
+      "status": 200,
+      "ray": "a6890a4d58b8f421-SLC",
+      "request_id": "98ad0b37-1486-4974-a18b-7d98fccc26ec",
+      "duration_ms": 4482
+    },
+    {
+      "label": "browser preference read back",
+      "method": "GET",
+      "status": 200,
+      "ray": "a6890acc49eba03e-SLC",
+      "request_id": "2133720f-6f37-4838-909b-064ff6bf5326",
+      "duration_ms": 1654
+    },
+    {
+      "label": "B verify cleanup owner",
+      "method": "GET",
+      "status": 200,
+      "ray": "a6890b003dc54a4a-SLC",
+      "request_id": "f68988b1-00fc-42e9-afb3-0d4c0bdba6ad",
+      "duration_ms": 3607
+    },
+    {
+      "label": "B step-up",
+      "method": "POST",
+      "status": 200,
+      "ray": "a6890b0e8ff24a4a-SLC",
+      "request_id": "0ae26fd8-ac02-42c0-b4f2-9286225f133b",
+      "duration_ms": 2882
+    },
+    {
+      "label": "B self-erasure",
+      "method": "POST",
+      "status": 200,
+      "ray": "a6890b208f904a4a-SLC",
+      "request_id": "50663ea3-ae89-42eb-9b43-7e4f6dacc4d9",
+      "duration_ms": 22194
+    },
+    {
+      "label": "B closed session",
+      "method": "GET",
+      "status": 403,
+      "ray": "a6890bab49ec4a4a-SLC",
+      "request_id": "0af87f85-8b11-4a53-be4e-20bf03e1672e",
+      "code": "account_deleted",
+      "duration_ms": 588
+    }
+  ],
+  "browser": {
+    "version": "158.0.8127.109",
+    "timings": [
+      [
+        "/api/account/home-preferences",
+        982
+      ],
+      [
+        "/api/dashboard",
+        1355
+      ]
+    ]
+  },
+  "functional": "PASS",
+  "cleanup": [
+    {
+      "tag": "B",
+      "status": "PASS",
+      "account_deleted": true
+    }
+  ]
+}

@@ -99,6 +99,17 @@ function decorateInboxRow(row) {
   };
 }
 
+// Apply the same recipient, role, lifecycle and expiry filters as the inbox.
+// The dashboard never needs message bodies, titles, IDs or action URLs.
+export async function unreadInboxCounts(db, account) {
+  return first(db, `SELECT COUNT(*) AS unread_count,
+      COUNT(CASE WHEN priority IN ('high','urgent') OR requires_confirmation=1 THEN 1 END) AS important_count,
+      COUNT(CASE WHEN category='security' THEN 1 END) AS security_count,
+      COUNT(CASE WHEN category='sync' THEN 1 END) AS sync_count
+    FROM (${UNIFIED_INBOX_SELECT})
+    WHERE archived_at='' AND read_at=''`, [account.id, nowIso(), account.is_admin ? 1 : 0]);
+}
+
 export async function inbox(db, account, query) {
   if (query.get('summary') !== '1') {
     await maybePasswordAdvice(db, account.id);
