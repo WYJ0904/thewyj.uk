@@ -56,7 +56,7 @@ export class CdpClient {
 }
 
 /** Opens one page in its own browser context and returns the page helpers. */
-export async function openPage({ cdpUrl, baseUrl, width = 412, height = 915, mobile = true }) {
+export async function openPage({ cdpUrl, baseUrl, width = 412, height = 915, mobile = true, locale = "zh-CN" }) {
   const version = await fetch(`${cdpUrl}/json/version`).then((response) => response.json());
   const client = new CdpClient(version.webSocketDebuggerUrl);
   await client.connect();
@@ -100,6 +100,10 @@ export async function openPage({ cdpUrl, baseUrl, width = 412, height = 915, mob
     send("Network.enable"),
     send("ServiceWorker.enable"),
   ]);
+  // Existing copy and registration assertions target Simplified Chinese.
+  // Express the test locale in the browser, leaving app storage untouched.
+  const { userAgent } = await client.send("Browser.getVersion");
+  await send("Network.setUserAgentOverride", { userAgent, acceptLanguage: locale });
   // The app registers a service worker with a release-scoped Cache Storage.
   // Without clearing it (and the HTTP cache) a test run can execute yesterday's
   // bundle, which is how a wired handler can look dead in the browser.

@@ -194,6 +194,8 @@ async function connectBrowser() {
     send("Log.enable"),
     send("Network.enable"),
   ]);
+  const { userAgent } = await client.send("Browser.getVersion");
+  await send("Network.setUserAgentOverride", { userAgent, acceptLanguage:"zh-CN" });
   await send("Network.setCacheDisabled", { cacheDisabled: true });
   await send("Storage.clearDataForOrigin", { origin: BASE_URL, storageTypes: "all" });
   await client.send("Browser.setDownloadBehavior", {

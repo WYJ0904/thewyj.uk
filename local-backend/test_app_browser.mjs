@@ -148,6 +148,10 @@ async function connectBrowser() {
   const sessionId = attached.sessionId;
   const send = (method, params = {}) => client.send(method, params, sessionId);
   await Promise.all([send("Page.enable"), send("DOM.enable"), send("Runtime.enable"), send("Log.enable"), send("Network.enable")]);
+  // This suite asserts the original Chinese copy. Keep a clean profile and
+  // express that preference through Chromium, without writing app storage.
+  const { userAgent } = await client.send("Browser.getVersion");
+  await send("Network.setUserAgentOverride", { userAgent, acceptLanguage: "zh-CN" });
   await send("Page.addScriptToEvaluateOnNewDocument", {
     source: "Object.defineProperty(globalThis, '__WYJ_TEST_MODE__', { configurable: true, value: true });",
   });
@@ -685,6 +689,8 @@ async function main() {
       assert.equal(await evaluate("document.querySelector('#accountMenu').classList.contains('hidden')"), true);
       assert.equal(await evaluate("document.querySelector('#publicHomeTitle').textContent.trim()"), "Aeris");
       assert.equal(await evaluate("document.querySelectorAll('#publicCapabilityGallery [data-capability-panel]').length"), 4);
+      assert.equal(await evaluate("navigator.languages[0]"), "zh-CN");
+      assert.equal(await evaluate("document.documentElement.lang"), "zh-CN");
       assert.equal(await evaluate("document.querySelector('#publicHome').textContent.includes('留在本机')"), true);
       assert.equal(await evaluate("document.querySelector('#publicSplitFlap')"), null);
       assert.equal(await evaluate("document.querySelectorAll('#publicCapabilityGallery [role=tab]').length"), 4);
