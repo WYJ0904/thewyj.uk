@@ -45,6 +45,12 @@ await withLocalApp(async ({db,env})=>{
   await assert.rejects(api('enable',{id,rule,version:1,active:0}));
   await assert.rejects(api('enable',{id,rule,version:1,active:0,consent:true},other));
   await measure('enable',()=>enable(id,rule));
+  await assert.rejects(enable(id,rule));
+  assert.equal((await api('save',{id,base:1,rule,name:'仅改名称'})).version,1);
+  assert.equal((await api('list')).flows[0].active,1);
+  await assert.rejects(api('enable',{id,active:0,version:1,rule:{...rule,no:['notice']},consent:true}));
+  assert.equal(evaluate({...rule,mode:'any'},{direction:'income',currency:'CNY',amount:401},parseMoney),'no');
+  assert.equal(evaluate({...rule,mode:'any'},{direction:'income',currency:'CNY',amount:402},parseMoney),'yes');
   await insert(402,'pending');
   await insert(402,'confirmed',other);
   assert.equal((await history()).length,0);
@@ -59,6 +65,18 @@ await withLocalApp(async ({db,env})=>{
   assert.equal(first.version,1);
   assert.equal(first.status,'confirmation');
   assert.equal(first.receipts.length,2);
+  const {recordId}=await api('record',{id:first.id});
+  assert(recordId);
+  await assert.rejects(api('record',{id:first.id},other));
+  const before=await query('SELECT * FROM task16_finance_transactions WHERE id=?',recordId).first();
+  const flow2=randomUUID(),onReview={...rule,trigger:'review',conditions:[],yes:['notice']};
+  await add(flow2,onReview);await enable(flow2,onReview);
+  await insert(300,'review');
+  assert.equal((await latest(flow2)).status,'waiting');
+  await api('cancel',{id:(await latest(flow2)).id});
+  await dispatch();
+  assert.equal((await latest(flow2)).status,'cancelled');
+  assert.deepEqual(await query('SELECT * FROM task16_finance_transactions WHERE id=?',recordId).first(),before);
   assert.equal(await count(),2);
   const inbox={schema_version:2,trigger:'inbox',mode:'any',conditions:[
     {field:'category',op:'eq',value:'security'},{field:'title',op:'contains',value:'同步'}],yes:['notice'],no:[]};
@@ -101,7 +119,9 @@ await withLocalApp(async ({db,env})=>{
   assert.deepEqual(copy.definition,def);
   assert.equal((await api('list',{},other)).flows.length,0);
   await assert.rejects(api('revoke',{id:code},other));
+  await api('available',{id:code},other);
   await api('revoke',{id:code});
+  await assert.rejects(api('available',{id:code},other));
   await assert.rejects(api('import',{id:code},other));
   const expired=await share();
   await query("UPDATE task14_shares SET expires_at='2020-01-01T00:00:00.000Z' WHERE id=?",expired).run();
@@ -111,5 +131,12 @@ await withLocalApp(async ({db,env})=>{
   assert(!JSON.stringify(v1).includes('PRIVATE'));
   assert.throws(()=>verifyPortable({...v1,steps:[{...v1.steps[0],tool_id:'__proto__'}]}));
   assert(!JSON.stringify(await history()).includes('PRIVATE'));
+  const clone=await api('template',{name:'副本',definition:def,copy:true},other);
+  const edit=await api('template',{id:clone.id,name:'重命名',description:'仅自己可见',definition:def,copy:true},other);
+  assert.equal(edit.id,clone.id);
+  await api('removeTemplate',{id:clone.id},other);
+  assert.equal((await api('list',{},other)).templates.length,0);
+  await api('delete',{id});
+  assert.equal(await query("SELECT count(*) AS n FROM task42_runs WHERE flow=?",id).first('n'),0);
   console.log('PASS automation, grants, stopped dispatch, concurrency, redaction, revocation');
 },{compare:false});
