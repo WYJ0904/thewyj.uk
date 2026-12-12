@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261212-aeris-launcher-plus-r2";
+import { fetchWithTimeout } from "./api.js?release=20261212-aeris-launcher-plus-r3";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 

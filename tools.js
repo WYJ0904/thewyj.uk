@@ -1,5 +1,5 @@
-import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-launcher-plus-r2";
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-launcher-plus-r2";
+import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-launcher-plus-r3";
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-launcher-plus-r3";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -11,7 +11,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261212-aeris-launcher-plus-r2";
+} from "./js/tools/catalog.js?release=20261212-aeris-launcher-plus-r3";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -27,9 +27,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261212-aeris-launcher-plus-r2";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-launcher-plus-r2";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-launcher-plus-r2";
+} from "./js/tools/random.js?release=20261212-aeris-launcher-plus-r3";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-launcher-plus-r3";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-launcher-plus-r3";
 import {
   csvString,
   decodeLocalText,
@@ -38,18 +38,18 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261212-aeris-launcher-plus-r2";
+} from "./js/tools/file.js?release=20261212-aeris-launcher-plus-r3";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261212-aeris-launcher-plus-r2";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-launcher-plus-r2";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-launcher-plus-r2";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-launcher-plus-r2";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-launcher-plus-r2";
+} from "./js/tools/image.js?release=20261212-aeris-launcher-plus-r3";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-launcher-plus-r3";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-launcher-plus-r3";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-launcher-plus-r3";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-launcher-plus-r3";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();
@@ -378,7 +378,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeri
     const hasQuery = Boolean((byId("toolSearchInput")?.value || "").trim());
     const tooltip = `${tool.name}：${tool.description}`;
     return `<article class="tool-card" data-tool-card="${tool.id}" data-tool-category-id="${tool.category}">
-      <button class="tool-open" type="button" data-open-tool="${tool.id}" title="${escapeHtml(tooltip)}" aria-label="${escapeHtml(tool.name)}（${escapeHtml(category.shortName || category.name)}）">
+      <button class="tool-open" type="button" data-open-tool="${tool.id}" title="${escapeHtml(tooltip)}" ${hasQuery ? "" : `aria-label="${escapeHtml(tool.name)}（${escapeHtml(category.shortName || category.name)}）"`}>
         <span class="tool-tile-glyph" aria-hidden="true">${toolIconSvg(tool)}</span>
         <strong class="tool-tile-name">${escapeHtml(tool.name)}</strong>
         ${hasQuery ? `<span class="tool-result-description">${escapeHtml(tool.description)}</span><em class="tool-tile-cat">${escapeHtml(category.shortName || category.name)}</em>` : ""}

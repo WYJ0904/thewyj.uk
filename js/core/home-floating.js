@@ -1,6 +1,6 @@
 // Task3 gestures restored from the pre-I04 controller. The shared preference
 // owner persists content modes, keeping desktop and mobile coordinates local.
-import { WIDGET_IDS, WIDGET_MODES, defaultHomeWidgets, sanitizeHomeWidgets, isHomeWidgetDesktop, rotatedWidgetBox, layoutHomeWidgets, layoutMobileWidgets, widgetGeometry, widgetProfile, clampWidgetValue } from "./home-widget-layout.js?release=20261212-aeris-launcher-plus-r2";
+import { WIDGET_IDS, WIDGET_MODES, defaultHomeWidgets, sanitizeHomeWidgets, isHomeWidgetDesktop, rotatedWidgetBox, layoutHomeWidgets, layoutMobileWidgets, widgetGeometry, widgetProfile, clampWidgetValue } from "./home-widget-layout.js?release=20261212-aeris-launcher-plus-r3";
 const clamp = clampWidgetValue;
 export function createFloatingCards({root, preferences, navigate, view=window}) {
   const panel = root.querySelector("#personalFloatingCards");
