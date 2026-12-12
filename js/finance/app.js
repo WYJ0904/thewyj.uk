@@ -1,3 +1,78 @@
+import { translate } from '../core/locale.js?release=20261212-aeris-task45-local';
+export const moneyUICopy = {
+  'missing': ["缺少交易日历史汇率","No rate for the transaction date","取引日の為替レートがありません"],
+  'expired': ["历史汇率已过期","Historical rate expired","過去の為替レートが期限切れです"],
+  'jpy': ["日元金额单位待复核","Check the JPY unit","日本円の金額単位を確認してください"],
+  'unsupported': ["币种不受支持","Unsupported currency","未対応の通貨です"],
+  'overflow': ["金额超出精确范围","Amount outside exact range","金額が正確に扱える範囲を超えています"],
+  'snapshot': ["汇率快照与账目不一致","Rate snapshot differs from the ledger entry","保存済みレートが記帳内容と一致しません"],
+  'date': ["汇率日期与交易日期不符","Rate and transaction dates differ","レートの日付と取引日が一致しません"],
+  'pair': ["汇率币种对无效","Invalid currency pair","通貨ペアが無効です"],
+  'amount': ["金额","Amount","金額"],
+  'budget': ["预算金额","Budget amount","予算額"],
+  'currency': ["请选择支持的{label}币种","{label}: choose a supported currency.","{label}に対応する通貨を選択してください"],
+  'required': ["请输入{label}","{label} is required.","{label}を入力してください"],
+  'numeric': ["请输入纯数字的有效{label}","{label}: enter a valid number.","{label}を正しい数値で入力してください"],
+  'noDecimals': ["{label}日元不支持小数位","{label}: use whole yen only.","{label}は日本円のため小数を入力できません"],
+  'digits': ["{label}最多支持两位小数","{label}: use at most two decimal places.","{label}は小数第2位まで入力できます"],
+  'maximum': ["{label}超出系统最大上限（最高支持 1000 亿{unit}）","{label} exceeds the system limit of 100 billion{unit}.","{label}が上限の1,000億{unit}を超えています"],
+  'positive': ["请输入大于 0 的有效{label}","{label} must be greater than zero.","{label}は0より大きい値で入力してください"],
+  'changed': ["财务页面已切换","Ledger view changed.","家計簿の画面が切り替わりました"],
+  'prefsError': ["币种设置暂时无法读取：{error}","Could not load currency settings: {error}","通貨設定を読み込めません：{error}"],
+  'retry': ["请稍后重试","Try again later.","しばらくしてからお試しください"],
+  'saving': ["正在保存币种设置…","Saving currency settings…","通貨設定を保存中…"],
+  'wait': ["币种设置尚未从云端读取","Currency settings have not loaded from the cloud yet.","クラウドからの通貨設定の取得がまだ完了していません"],
+  'savedDefault': ["已保存。未标明币种的通知将暂按 {currency} 记录，并保留“默认币种待复核”标记。","Saved. Notifications without an explicit currency will temporarily use {currency} and remain flagged for currency review.","保存しました。通貨の記載がない通知は一時的に{currency}で記録し、既定通貨の要確認マークを残します。"],
+  'saved': ["币种设置已保存。","Currency settings saved.","通貨設定を保存しました。"],
+  'conflict': ["币种设置已在另一设备更新，已重新读取最新设置，请确认后再修改。","Currency settings changed on another device. Review the refreshed settings before editing.","別の端末で通貨設定が変更されました。最新の設定を読み込んだので、確認してから編集してください。"],
+  'saveError': ["币种设置保存失败：{error}","Could not save currency settings: {error}","通貨設定を保存できません：{error}"],
+  'rates': ["参考汇率暂时无法读取，外币账目保持原币显示：{error}","Reference rates unavailable. Entries remain in their original currencies. {error}","参考レートを取得できないため、元の通貨で表示します。{error}"],
+  'part': ["{reason} {count} 笔","{reason}: {count}","{reason} {count}件"],
+  'excluded': ["{count} 笔未计入合计（{reasons}），原币金额保持不变。","Entries excluded from totals: {count} ({reasons}). Original amounts are unchanged.","合計から{count}件を除外しました（{reasons}）。元の通貨の金額に変更はありません。"],
+  'range': ["超出精确显示范围","Outside exact display range","正確に表示できる範囲外です"],
+  'minor': ["{currency} {value} 最小单位（超出精确显示范围）","{currency} {value} in minor units (outside exact display range)","{currency} {value} 最小通貨単位（正確に表示できる範囲外）"],
+  'scope': ["{scope} · 全部 {count} 笔","{scope} · Total entries: {count}","{scope}・全{count}件"],
+  'showAll': ["已显示全部月份账目；收支与分类统计仍按 {month} 计算，预算沿用其设置周期。","Showing all months. Income, expenses and categories still use {month}. Budgets follow their own periods.","全月の記録を表示しています。収支とカテゴリの集計は{month}が対象です。予算は設定した期間を使用します。"],
+  'oneMonth': ["当前只显示 {month}，全部月份共 {count} 笔；可在下面查看历史。","Showing {month}. Total entries across all months: {count}. View history below.","{month}のみ表示しています。全期間で{count}件あります。下で履歴を確認できます。"],
+  'history': ["全部月份 / 历史账目（{count}）","All months / History ({count})","全期間の履歴（{count}件）"],
+  'month': ["按 {month} 查看","View {month}","{month}を表示"],
+  'choose': ["选择历史月份","Choose a past month","過去の月を選択"],
+  'count': ["{count} 笔","Entries: {count}","{count}件"],
+  'byCurrency': ["{code}：收入 {income} · 支出 {expense} · 退款 {refund}","{code}: Income {income} · Expenses {expense} · Refunds {refund}","{code}：収入 {income}・支出 {expense}・返金 {refund}"],
+  'original': ["原币分组 · {rows}","By original currency · {rows}","元の通貨別・{rows}"],
+  'note': ["走势图按 {currency} 历史参考汇率折算，另有 {count} 笔缺少汇率快照的记录未计入曲线。","The chart uses historical reference rates in {currency}. Entries excluded due to missing rate snapshots: {count}.","グラフは過去の参考レートで{currency}に換算しています。レートの記録がない{count}件は含まれていません。"],
+  'over': ["超出 {value}","Over by {value}","{value}超過"],
+  'remaining': ["剩余 {value}","{value} left","残り{value}"],
+  'spent': ["已用 {value}","Used: {value}","使用済み {value}"],
+  'percent': ["已使用 {rate}","{rate} used","{rate}使用済み"],
+  'retained': ["本账户仍保留 {count} 笔有效历史账目，未做任何删除。","This account still has {count} active entries. Nothing was deleted.","このアカウントには有効な記録が{count}件あります。削除された項目はありません。"],
+  'empty': ["{month} 暂无账目，其他月份共有 {count} 笔历史记录","No entries for {month}. Entries in other months: {count}.","{month}の記録はありません。ほかの月に{count}件あります。"],
+  'other': ["查看全部月份（{count}）","View all months ({count})","全期間を表示（{count}件）"],
+  'hold': [" · 预授权"," · Preauthorization","・仮承認"],
+  'review': [" · 待复核币种"," · Currency unverified","・通貨の確認が必要"],
+  'android': [" · Android 自动识别"," · Detected on Android","・Androidで自動認識"],
+  'sync': [" · 等待同步"," · Pending sync","・同期待ち"],
+  'deleted': [" · 已删除"," · Deleted","・削除済み"],
+  'restore': ["恢复","Restore","復元"],
+  'edit': ["编辑","Edit","編集"],
+  'membership': ["需要财务会员","Ledger membership required","家計簿プランが必要です"],
+  'retainedData': ["财务数据仍保留，重新开通后可继续使用。 ","Your data is preserved. Renew to continue.","データは保持されます。再加入すると利用を再開できます。"],
+  'localData': ["财务数据仍保留在本机和云端，重新开通后可继续使用。 ","Your data is preserved on this device and in the cloud. Renew to continue.","データは端末とクラウドに保持されます。再加入すると利用を再開できます。"],
+  'queue': ["本机待同步操作过多，请先联网完成同步","Too many local actions are pending. Reconnect to finish syncing.","同期待ちの操作が多すぎます。接続して同期を完了してください"],
+  'expiredPlan': ["当前会员不包含财务账本或权益已到期","Your plan does not include the ledger or access has expired.","現在のプランに家計簿が含まれていないか、期限が切れています"],
+  'otherDevice': ["另一台设备已修改相关数据","Related data changed on another device.","別の端末で関連データが変更されました"],
+  'failed': ["同步失败，请稍后重试","Sync failed. Try again later.","同期できませんでした。しばらくしてからお試しください"],
+  'editWait': ["已记账，正在等待云端同步；同步完成后可编辑。","Entry saved. You can edit it once cloud sync finishes.","記帳済みです。クラウド同期の完了後に編集できます。"],
+  'deleteWait': ["已记账，正在等待云端同步；同步完成后可删除。","Entry saved. You can delete it once cloud sync finishes.","記帳済みです。クラウド同期の完了後に削除できます。"],
+  'name': ["请输入分类名称","Enter a category name.","カテゴリ名を入力してください"],
+  'duplicate': ["已有同名分类","A category with that name already exists.","同名のカテゴリがあります"],
+  'both': ["收入和支出","Income and expenses","収入と支出"],
+  'noCategories': ["还没有自定义分类。","No custom categories yet.","カスタムカテゴリはまだありません。"],
+  'period': [" 至 "," to "," 〜 "],
+  'plan': ["财务会员 8 CNY/月；全功能会员已自动包含。 ","Ledger membership costs 8 CNY per month and is included with all-access membership.","家計簿プランは月額8 CNYです。全機能プランには含まれています。"],
+};
+const fxText = (id, params) => id.startsWith('moneyUI.')
+  ? translate(moneyUICopy, id.slice(8), params) : t(id,params);
 import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261212-aeris-task45-local';
 import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261212-aeris-task45-local";
@@ -17,14 +92,14 @@ export function isAuthorizationControl(item) {
 }
 const MAX_SAFE_MINOR = BigInt(Number.MAX_SAFE_INTEGER);
 const UNCONVERTED_LABELS = Object.freeze({
-  missing_historical_rate: "缺少交易日历史汇率",
-  fx_rate_expired: "历史汇率已过期",
-  currency_unit_review_required: "日元金额单位待复核",
-  currency_unsupported: "币种不受支持",
-  amount_overflow: "金额超出精确范围",
-  fx_snapshot_mismatch: "汇率快照与账目不一致",
-  fx_date_mismatch: "汇率日期与交易日期不符",
-  fx_pair_invalid: "汇率币种对无效",
+  get missing_historical_rate(){return fxText('moneyUI.missing')},
+  get fx_rate_expired(){return fxText('moneyUI.expired')},
+  get currency_unit_review_required(){return fxText('moneyUI.jpy')},
+  get currency_unsupported(){return fxText('moneyUI.unsupported')},
+  get amount_overflow(){return fxText('moneyUI.overflow')},
+  get fx_snapshot_mismatch(){return fxText('moneyUI.snapshot')},
+  get fx_date_mismatch(){return fxText('moneyUI.date')},
+  get fx_pair_invalid(){return fxText('moneyUI.pair')},
 });
 function supportedCurrency(value) {
   return SUPPORTED_CURRENCIES.includes(value);
@@ -111,34 +186,34 @@ function monthBounds(value) {
   return { startMs: start.getTime(), endMs: end.getTime(), startDate: `${match[1]}-${match[2]}-01`, endDate };
 }
 
-export function validateAmountText(value, label = "金额", currency = "CNY") {
+export function validateAmountText(value, label = fxText('moneyUI.amount'), currency = "CNY") {
   let digits;
   try { digits = currencyDigits(currency); }
-  catch (_) { return { valid: false, message: `请选择支持的${label}币种`, amountMinor: 0 }; }
+  catch (_) { return { valid: false, message: fxText('moneyUI.currency',{label}), amountMinor: 0 }; }
   const input = String(value || "").trim();
   // All three supported display languages use comma grouping and a decimal point.
   const text = /^[1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?$/.test(input) ? input.replaceAll(",", "") : input;
   if (!text) {
-    return { valid: false, message: `请输入${label}`, amountMinor: 0 };
+    return { valid: false, message: fxText('moneyUI.required',{label}), amountMinor: 0 };
   }
   if (!/^[0-9]+(?:\.[0-9]+)?$/.test(text)) {
-    return { valid: false, message: `请输入纯数字的有效${label}`, amountMinor: 0 };
+    return { valid: false, message: fxText('moneyUI.numeric',{label}), amountMinor: 0 };
   }
   const [whole, fraction = ""] = text.split(".");
   if (digits === 0 && fraction.length) {
-    return { valid: false, message: `${label}日元不支持小数位`, amountMinor: 0 };
+    return { valid: false, message: fxText('moneyUI.noDecimals',{label}), amountMinor: 0 };
   }
   if (fraction.length > digits) {
-    return { valid: false, message: `${label}最多支持两位小数`, amountMinor: 0 };
+    return { valid: false, message: fxText('moneyUI.digits',{label}), amountMinor: 0 };
   }
-  const limitMessage = `${label}超出系统最大上限（最高支持 1000 亿${currency === "CNY" ? "元" : ` ${currency}`}）`;
+  const limitMessage = fxText('moneyUI.maximum',{label,unit:displayLanguage()==='zh-CN' && currency==='CNY'?'元':' '+currency});
   if (whole.replace(/^0+(?=\d)/, "").length > 11) {
     return { valid: false, message: limitMessage, amountMinor: 0 };
   }
   const factor = 10n ** BigInt(digits);
   const exact = BigInt(whole) * factor + BigInt(fraction.padEnd(digits, "0") || "0");
   if (exact <= 0n) {
-    return { valid: false, message: `请输入大于 0 的有效${label}`, amountMinor: 0 };
+    return { valid: false, message: fxText('moneyUI.positive',{label}), amountMinor: 0 };
   }
   if (exact > 100_000_000_000n * factor) {
     return { valid: false, message: limitMessage, amountMinor: 0 };
@@ -147,7 +222,7 @@ export function validateAmountText(value, label = "金额", currency = "CNY") {
 }
 
 export function amountTextToMinor(value, currency = "CNY") {
-  const res = validateAmountText(value, "金额", currency);
+  const res = validateAmountText(value, fxText('moneyUI.amount'), currency);
   return res.valid ? res.amountMinor : 0;
 }
 
@@ -537,7 +612,7 @@ export function createFinanceController({
   }
 
   function requireOwner(owner) {
-    if (!ownerCurrent(owner)) throw Object.assign(new Error("财务页面已切换"), { name: "AbortError" });
+    if (!ownerCurrent(owner)) throw Object.assign(new Error(fxText('moneyUI.changed')), { name: "AbortError" });
   }
 
   async function readForOwner(path, owner) {
@@ -640,7 +715,7 @@ export function createFinanceController({
         return true;
       } catch (error) {
         if (ownerCurrent(owner) && error?.name !== "AbortError") {
-          setCurrencyMessage(`币种设置暂时无法读取：${safeText(error?.message || "请稍后重试", 120)}`, "warning");
+          setCurrencyMessage(fxText('moneyUI.prefsError',{error:safeText(error?.message || fxText('moneyUI.retry'),120)}), "warning");
         }
         return false;
       } finally {
@@ -661,14 +736,14 @@ export function createFinanceController({
     const token = {};
     currencySaving = token;
     const owner = readOwner(new AbortController());
-    setCurrencyMessage("正在保存币种设置…", "info");
+    setCurrencyMessage(fxText('moneyUI.saving'), "info");
     renderCurrencyControls();
     renderSummary();
     try {
       if (!currencyPrefs?.observed || currencyPrefs.account_id !== owner.accountId) {
         await fetchCurrencyPreferences();
         requireOwner(owner);
-        if (!currencyPrefs?.observed) throw Object.assign(new Error("币种设置尚未从云端读取"), { code: "currency_preferences_unavailable" });
+        if (!currencyPrefs?.observed) throw Object.assign(new Error(fxText('moneyUI.wait')), { code: "currency_preferences_unavailable" });
       }
       if (currencyPrefs[field] === value) { setCurrencyMessage(); return; }
       const data = await api("/api/finance/currencies", { revision: currencyPrefs.revision, [field]: value }, { controller: owner.controller });
@@ -676,17 +751,17 @@ export function createFinanceController({
       applyCurrencyPrefs(data?.preferences, owner.accountId);
       queueNativeBridgeNavigation("thewyj://payment/currency-updated");
       setCurrencyMessage(field === "default_currency" && value
-        ? `已保存。未标明币种的通知将暂按 ${value} 记录，并保留“默认币种待复核”标记。`
-        : "币种设置已保存。", "success");
+        ? fxText('moneyUI.savedDefault',{currency:value})
+        : fxText('moneyUI.saved'), "success");
     } catch (error) {
       if (!ownerCurrent(owner) || error?.name === "AbortError") return;
       if (error?.code === "currency_preferences_conflict") {
-        setCurrencyMessage("币种设置已在另一设备更新，已重新读取最新设置，请确认后再修改。", "warning");
+        setCurrencyMessage(fxText('moneyUI.conflict'), "warning");
         if (currencyPrefs) currencyPrefs = { ...currencyPrefs, observed: false };
         currencyFetch = null;
         void fetchCurrencyPreferences();
       } else {
-        setCurrencyMessage(`币种设置保存失败：${safeText(error?.message || "请稍后重试", 120)}`, "error");
+        setCurrencyMessage(fxText('moneyUI.saveError',{error:safeText(error?.message || fxText('moneyUI.retry'),120)}), "error");
       }
     } finally {
       if (currencySaving === token) currencySaving = null;
@@ -757,7 +832,7 @@ export function createFinanceController({
         } while (state.again && ownerCurrent(owner));
       } catch (error) {
         if (ownerCurrent(owner) && error?.name !== "AbortError") {
-          setCurrencyMessage(`参考汇率暂时无法读取，外币账目保持原币显示：${safeText(error?.message || "请稍后重试", 100)}`, "warning");
+          setCurrencyMessage(fxText('moneyUI.rates',{error:safeText(error?.message || fxText('moneyUI.retry'),100)}), "warning");
           changed = true;
         }
       } finally {
@@ -774,13 +849,13 @@ export function createFinanceController({
     if (!unconverted?.length) return "";
     const counts = new Map();
     for (const row of unconverted) counts.set(row.reason, (counts.get(row.reason) || 0) + 1);
-    const parts = [...counts].map(([reason, count]) => `${UNCONVERTED_LABELS[reason] || reason} ${count} 笔`);
-    return `${unconverted.length} 笔未计入合计（${parts.join("、")}），原币金额保持不变。`;
+    const parts = [...counts].map(([reason, count]) => fxText('moneyUI.part',{reason:UNCONVERTED_LABELS[reason] || reason,count}));
+    return fxText('moneyUI.excluded',{count:unconverted.length,reasons:parts.join(displayLanguage()==='en'?', ':'、')});
   }
 
   function formatSummaryMoney(value, currency) {
-    if (value === null || value === undefined) return "超出精确显示范围";
-    if (typeof value === "string") return `${currency} ${value} 最小单位（超出精确显示范围）`;
+    if (value === null || value === undefined) return fxText('moneyUI.range');
+    if (typeof value === "string") return fxText('moneyUI.minor',{currency,value});
     return formatFinanceMoney(value, currency);
   }
 
@@ -898,18 +973,18 @@ export function createFinanceController({
     const periods = financeLedgerMonths(Object.values(store.transactions), element("financeStatusFilter")?.value || "active");
     const total = periods.reduce((sum, row) => sum + row.count, 0);
     const scope = ledgerAllMonths ? t('finance.allMonths') : currentMonth();
-    if (element("financeRecordedScope")) element("financeRecordedScope").textContent = `${scope} · 全部 ${total} 笔`;
+    if (element("financeRecordedScope")) element("financeRecordedScope").textContent = fxText('moneyUI.scope',{scope,count:total});
     if (element("financeHistoryNotice")) element("financeHistoryNotice").textContent = ledgerAllMonths
-      ? `已显示全部月份账目；收支与分类统计仍按 ${currentMonth()} 计算，预算沿用其设置周期。`
-      : `当前只显示 ${currentMonth()}，全部月份共 ${total} 笔；可在下面查看历史。`;
+      ? fxText('moneyUI.showAll',{month:currentMonth()})
+      : fxText('moneyUI.oneMonth',{month:currentMonth(),count:total});
     const all = element("financeAllMonthsBtn");
-    if (all) { all.textContent = `全部月份 / 历史账目（${total}）`; all.setAttribute("aria-pressed", String(ledgerAllMonths)); }
+    if (all) { all.textContent = fxText('moneyUI.history',{count:total}); all.setAttribute("aria-pressed", String(ledgerAllMonths)); }
     const selected = element("financeSelectedMonthBtn");
-    if (selected) { selected.textContent = `按 ${currentMonth()} 查看`; selected.disabled = !ledgerAllMonths; }
+    if (selected) { selected.textContent = fxText('moneyUI.month',{month:currentMonth()}); selected.disabled = !ledgerAllMonths; }
     const select = element("financeHistoryMonthSelect");
     if (select) {
-      const html = '<option value="">选择历史月份</option>' + periods.map(row =>
-        `<option value="${row.month}">${row.month} · ${row.count} 笔</option>`).join("");
+      const html = `<option value="">${escapeHtml(fxText('moneyUI.choose'))}</option>` + periods.map(row =>
+        `<option value="${row.month}">${row.month} · ${escapeHtml(fxText('moneyUI.count',{count:row.count}))}</option>`).join("");
       if (select.innerHTML !== html) select.innerHTML = html;
       select.value = !ledgerAllMonths && periods.some(row => row.month === currentMonth()) ? currentMonth() : "";
     }
@@ -945,8 +1020,8 @@ export function createFinanceController({
     const groups = element("financeCurrencyGroups");
     if (groups) {
       const rows = summary.by_currency ? Object.entries(summary.by_currency).map(([code, bucket]) =>
-        `${code}：收入 ${formatSummaryMoney(bucket.income_minor, code)} · 支出 ${formatSummaryMoney(bucket.expense_minor, code)} · 退款 ${formatSummaryMoney(bucket.refund_minor, code)}`) : [];
-      const text = rows.length ? `原币分组 · ${rows.join("；")}` : "";
+        fxText('moneyUI.byCurrency',{code,income:formatSummaryMoney(bucket.income_minor,code),expense:formatSummaryMoney(bucket.expense_minor,code),refund:formatSummaryMoney(bucket.refund_minor,code)})) : [];
+      const text = rows.length ? fxText('moneyUI.original',{rows:rows.join(displayLanguage()==='en'?' / ':'；')}) : "";
       if (groups.textContent !== text) groups.textContent = text;
       groups.hidden = !text;
     }
@@ -1199,7 +1274,7 @@ export function createFinanceController({
     }).join("");
 
     const unconvertedBanner = trendUnconverted > 0
-      ? `<p class="finance-currency-note">走势图按 ${escapeHtml(primaryCurrency)} 历史参考汇率折算，另有 ${trendUnconverted} 笔缺少汇率快照的记录未计入曲线。</p>`
+      ? `<p class="finance-currency-note">${escapeHtml(fxText('moneyUI.note',{currency:primaryCurrency,count:trendUnconverted}))}</p>`
       : "";
 
     wrap.innerHTML = `
@@ -1252,7 +1327,7 @@ export function createFinanceController({
       const net = p.val - p.exp;
       const netSign = net > 0 ? "+" : "";
       tooltip.innerHTML = `
-        <strong>${escapeHtml(p.fullLabel)} <small>${p.count} 笔</small></strong>
+        <strong>${escapeHtml(p.fullLabel)} <small>${escapeHtml(fxText('moneyUI.count',{count:p.count}))}</small></strong>
         <div class="finance-tooltip-row"><span class="is-income">${escapeHtml(t('search.income'))}</span><b>${escapeHtml(formatMoney(p.val))}</b></div>
         <div class="finance-tooltip-row"><span class="is-expense">${escapeHtml(t('search.expense'))}</span><b>${escapeHtml(formatMoney(p.exp))}</b></div>
         <div class="finance-tooltip-row"><span>${escapeHtml(t('finance.delta'))}</span><b>${netSign}${escapeHtml(formatMoney(net))}</b></div>`;
@@ -1313,7 +1388,7 @@ export function createFinanceController({
           const title = item.merchant || item.counterparty || categoryName(item.category_id);
           const sign = item.direction === "expense" ? "-" : "+";
           const dirLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[item.direction] || "";
-          const dateShort = new Date(item.occurred_at_ms).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" });
+          const dateShort = formatDateTime(new Date(item.occurred_at_ms), { month: "numeric", day: "numeric" });
           return `<button type="button" class="finance-overview-tx-row" data-finance-edit="${escapeHtml(item.id)}">
             <span class="finance-overview-tx-main"><span class="finance-direction is-${escapeHtml(item.direction)}">${dirLabel}</span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(categoryName(item.category_id))} · ${escapeHtml(dateShort)}</small></span>
             <strong class="finance-overview-tx-amt is-${escapeHtml(item.direction)}">${sign}${escapeHtml(formatFinanceMoney(item.amount_minor, item.currency))}</strong>
@@ -1333,7 +1408,7 @@ export function createFinanceController({
           const spent = categoryExpense(item.category_id, item);
           const remaining = item.amount_minor - spent;
           const percent = Math.min(100, Math.round((spent / Math.max(1, item.amount_minor)) * 100));
-          return `<article class="finance-budget-status${remaining < 0 ? " is-over" : ""}"><div><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : t('finance.monthlyTotal'))}</strong><span>${remaining < 0 ? `超出 ${formatFinanceMoney(-remaining, currency)}` : `剩余 ${formatFinanceMoney(remaining, currency)}`}</span></div><progress class="finance-progress" max="100" value="${percent}"></progress><small>已用 ${percent}% · ${formatFinanceMoney(spent, currency)} / ${formatFinanceMoney(item.amount_minor, currency)}</small></article>`;
+          return `<article class="finance-budget-status${remaining < 0 ? " is-over" : ""}"><div><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : t('finance.monthlyTotal'))}</strong><span>${remaining < 0 ? fxText('moneyUI.over',{value:formatFinanceMoney(-remaining,currency)}) : fxText('moneyUI.remaining',{value:formatFinanceMoney(remaining,currency)})}</span></div><progress class="finance-progress" max="100" value="${percent}"></progress><small>${escapeHtml(fxText('moneyUI.spent',{value:formatNumber(percent/100,{style:'percent',maximumFractionDigits:2})}))} · ${formatFinanceMoney(spent, currency)} / ${formatFinanceMoney(item.amount_minor, currency)}</small></article>`;
         }).join("");
       }
     }
@@ -1372,7 +1447,7 @@ export function createFinanceController({
       <div class="finance-analytics-thead"><span>${escapeHtml(t('ledger.budgetMonth'))}</span><span>${escapeHtml(t('search.income'))}</span><span>${escapeHtml(t('search.expense'))}</span><span>${escapeHtml(t('finance.delta'))}</span><span>${escapeHtml(t('finance.entriesCount'))}</span></div>
       ${activeMonths.map((m) => {
         const net = m.income - m.expense;
-        return `<div class="finance-analytics-trow"><strong>${escapeHtml(m.fullLabel)}</strong><span class="is-income">${escapeHtml(fmt(m.income))}</span><span class="is-expense">${escapeHtml(fmt(m.expense))}</span><span class="${net >= 0 ? "is-income" : "is-expense"}">${net > 0 ? "+" : ""}${escapeHtml(fmt(net))}</span><small>${m.count} 笔</small></div>`;
+        return `<div class="finance-analytics-trow"><strong>${escapeHtml(m.fullLabel)}</strong><span class="is-income">${escapeHtml(fmt(m.income))}</span><span class="is-expense">${escapeHtml(fmt(m.expense))}</span><span class="${net >= 0 ? "is-income" : "is-expense"}">${net > 0 ? "+" : ""}${escapeHtml(fmt(net))}</span><small>${escapeHtml(fxText('moneyUI.count',{count:m.count}))}</small></div>`;
       }).join("")}
     </div>`;
   }
@@ -1416,9 +1491,9 @@ export function createFinanceController({
     } else if (!store.last_sync_at && Object.keys(store.transactions).length === 0) {
       emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(t('finance.notLoaded'))}</strong><p>${escapeHtml(t('finance.syncHint'))}</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="sync">${escapeHtml(t('ledger.sync'))}</button><button class="button-ghost" type="button" data-finance-action="add">${escapeHtml(t('ledger.add'))}</button></div></div>`;
     } else if (hasSearchOrTypeFilter && totalAllStatusMatches > 0) {
-      emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(t('finance.noMatch'))}</strong><p>本账户仍保留 ${totalAllMonthsActive} 笔有效历史账目，未做任何删除。</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="clear-filters">${escapeHtml(t('finance.reset'))}</button></div></div>`;
+      emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(t('finance.noMatch'))}</strong><p>${escapeHtml(fxText('moneyUI.retained',{count:totalAllMonthsActive}))}</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="clear-filters">${escapeHtml(t('finance.reset'))}</button></div></div>`;
     } else if (!ledgerAllMonths && totalAllMonthsActive > 0) {
-      emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(currentMonth())} 暂无账目，其他月份共有 ${totalAllMonthsActive} 笔历史记录</strong><p>${escapeHtml(t('finance.otherMonths'))}</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="all-months">查看全部月份（${totalAllMonthsActive}）</button><button class="button-ghost" type="button" data-finance-action="add">${escapeHtml(t('ledger.add'))}</button></div></div>`;
+      emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(fxText('moneyUI.empty',{month:currentMonth(),count:totalAllMonthsActive}))}</strong><p>${escapeHtml(t('finance.otherMonths'))}</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="all-months">${escapeHtml(fxText('moneyUI.other',{count:totalAllMonthsActive}))}</button><button class="button-ghost" type="button" data-finance-action="add">${escapeHtml(t('ledger.add'))}</button></div></div>`;
     } else {
       emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(t('finance.emptyLedger'))}</strong><p>${escapeHtml(t('finance.emptyHint'))}</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="add">${escapeHtml(t('ledger.add'))}</button></div></div>`;
     }
@@ -1426,7 +1501,7 @@ export function createFinanceController({
     const visible = filtered.slice(0, ledgerLimit);
     reconcileKeyedRows(list, visible, {
       key: item => item.id,
-      signature: item => JSON.stringify([item, categoryName(item.category_id)]),
+      signature: item => JSON.stringify([displayLanguage(), item, categoryName(item.category_id)]),
       empty: emptyHtml,
       render: (item) => {
       const title = item.merchant || item.counterparty || (item.source_kind === "automatic" ? t('finance.unknownMerchant') : categoryName(item.category_id));
@@ -1434,9 +1509,9 @@ export function createFinanceController({
       const directionLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[item.direction];
       return `<article class="finance-transaction${item.status === "deleted" ? " is-deleted" : ""}" data-finance-transaction="${escapeHtml(item.id)}">
         <div class="finance-transaction-main"><span class="finance-direction is-${escapeHtml(item.direction)}">${directionLabel}</span><div class="finance-transaction-title-col"><strong title="${escapeHtml(title)}">${escapeHtml(title)}</strong>${item.note ? `<p title="${escapeHtml(item.note)}">${escapeHtml(item.note)}</p>` : ""}</div></div>
-        <div class="finance-transaction-cat">${escapeHtml(categoryName(item.category_id))}${isAuthorizationControl(item) ? " · 预授权" : ""}${item.currency_review_required ? " · 待复核币种" : ""}</div>
-        <div class="finance-transaction-time">${escapeHtml(new Date(item.occurred_at_ms).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }))}${item.source_kind === "automatic" ? " · Android 自动识别" : ""}${item.native_notification_pending ? " · 等待同步" : ""}${item.status === "deleted" ? " · 已删除" : ""}</div>
-        <div class="finance-transaction-side"><strong class="is-${escapeHtml(item.direction)}">${sign}${escapeHtml(formatFinanceMoney(item.amount_minor, item.currency))}</strong><div class="finance-row-actions">${item.status === "deleted" ? `<button class="button-ghost" type="button" data-finance-restore="${escapeHtml(item.id)}">恢复</button>` : `<button class="button-ghost" type="button" data-finance-edit="${escapeHtml(item.id)}">编辑</button><button class="button-ghost danger-text" type="button" data-finance-delete="${escapeHtml(item.id)}">${escapeHtml(t('common.delete'))}</button>`}</div></div>
+        <div class="finance-transaction-cat">${escapeHtml(categoryName(item.category_id))}${isAuthorizationControl(item) ? fxText('moneyUI.hold') : ""}${item.currency_review_required ? fxText('moneyUI.review') : ""}</div>
+        <div class="finance-transaction-time">${escapeHtml(formatDateTime(new Date(item.occurred_at_ms), { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }))}${item.source_kind === "automatic" ? fxText('moneyUI.android') : ""}${item.native_notification_pending ? fxText('moneyUI.sync') : ""}${item.status === "deleted" ? fxText('moneyUI.deleted') : ""}</div>
+        <div class="finance-transaction-side"><strong class="is-${escapeHtml(item.direction)}">${sign}${escapeHtml(formatFinanceMoney(item.amount_minor, item.currency))}</strong><div class="finance-row-actions">${item.status === "deleted" ? `<button class="button-ghost" type="button" data-finance-restore="${escapeHtml(item.id)}">${escapeHtml(fxText('moneyUI.restore'))}</button>` : `<button class="button-ghost" type="button" data-finance-edit="${escapeHtml(item.id)}">${escapeHtml(fxText('moneyUI.edit'))}</button><button class="button-ghost danger-text" type="button" data-finance-delete="${escapeHtml(item.id)}">${escapeHtml(t('common.delete'))}</button>`}</div></div>
       </article>`;
       },
     });
@@ -1469,7 +1544,7 @@ export function createFinanceController({
       const spent = categoryExpense(item.category_id, item);
       const remaining = item.amount_minor - spent;
       const percent = Math.min(100, Math.round(spent / item.amount_minor * 100));
-      return `<article class="finance-budget-status${remaining < 0 ? " is-over" : ""}"><div><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : t('finance.monthlyTotal'))}${currency !== "CNY" ? `（${currency}）` : ""}</strong><span>${remaining < 0 ? `超出 ${formatFinanceMoney(-remaining, currency)}` : `剩余 ${formatFinanceMoney(remaining, currency)}`}</span></div><progress class="finance-progress" max="100" value="${percent}" aria-label="已使用 ${percent}%"></progress><small>已用 ${formatFinanceMoney(spent, currency)} / ${formatFinanceMoney(item.amount_minor, currency)}</small></article>`;
+      return `<article class="finance-budget-status${remaining < 0 ? " is-over" : ""}"><div><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : t('finance.monthlyTotal'))}${currency !== "CNY" ? `（${currency}）` : ""}</strong><span>${remaining < 0 ? fxText('moneyUI.over',{value:formatFinanceMoney(-remaining,currency)}) : fxText('moneyUI.remaining',{value:formatFinanceMoney(remaining,currency)})}</span></div><progress class="finance-progress" max="100" value="${percent}" aria-label="${escapeHtml(fxText('moneyUI.percent',{rate:formatNumber(percent/100,{style:'percent',maximumFractionDigits:2})}))}"></progress><small>${escapeHtml(fxText('moneyUI.spent',{value:formatFinanceMoney(spent,currency)}))} / ${formatFinanceMoney(item.amount_minor, currency)}</small></article>`;
     }).join("");
   }
 
@@ -1509,7 +1584,7 @@ export function createFinanceController({
   }
 
   function scheduleInsights() {
-    const signature = JSON.stringify([currentAccountId, currentMonth(), store.categories, store.budgets,
+    const signature = JSON.stringify([displayLanguage(), currentAccountId, currentMonth(), store.categories, store.budgets,
       Object.values(store.transactions).map(item => [item.id, item.status, item.direction, item.amount_minor, item.category_id, item.occurred_at_ms])]);
     if (signature === insightsSignature) return;
     window.clearTimeout(insightsTimer);
@@ -1540,7 +1615,7 @@ export function createFinanceController({
   function renderAll() {
     if (!store) return;
     if (!hasAccess()) {
-      setSyncState("需要财务会员", "warning", "财务数据仍保留，重新开通后可继续使用。 ");
+      setSyncState(fxText('moneyUI.membership'), "warning", fxText('moneyUI.retainedData'));
       return;
     }
     renderCategoryOptions();
@@ -1567,7 +1642,7 @@ export function createFinanceController({
   function queueOperation(type, entity, payload = null) {
     ensureStore();
     const kind = type.split(".")[0];
-    if (store.pending.length >= MAX_PENDING_OPERATIONS) throw new Error("本机待同步操作过多，请先联网完成同步");
+    if (store.pending.length >= MAX_PENDING_OPERATIONS) throw new Error(fxText('moneyUI.queue'));
     const baseRevision = Math.max(0, Number(entity.revision) || 0);
     const operation = {
       operation_id: randomId("op"),
@@ -1730,16 +1805,16 @@ export function createFinanceController({
         serverDeniedAccess = true;
         element("financeLocked")?.classList.remove("hidden");
         element("financeWorkspace")?.classList.add("hidden");
-        store.last_error = "当前会员不包含财务账本或权益已到期";
-        setSyncState("需要财务会员", "warning", "财务数据仍保留在本机和云端，重新开通后可继续使用。 ");
+        store.last_error = fxText('moneyUI.expiredPlan');
+        setSyncState(fxText('moneyUI.membership'), "warning", fxText('moneyUI.localData'));
         persist();
         return false;
       }
       if (["finance_write_conflict", "transaction_conflict", "finance_record_conflict", "sync_version_conflict"].includes(error?.code)) {
         conflictPending = true;
-        store.last_error = "另一台设备已修改相关数据";
+        store.last_error = fxText('moneyUI.otherDevice');
       } else {
-        store.last_error = safeText(error?.message || "同步失败，请稍后重试", 240);
+        store.last_error = safeText(error?.message || fxText('moneyUI.failed'), 240);
       }
       persist();
       return false;
@@ -1845,7 +1920,7 @@ export function createFinanceController({
   function openTransactionEditor(id = "") {
     ensureStore();
     const item = id ? store.transactions[id] : null;
-    if (item?.native_notification_pending) { setMessage("已记账，正在等待云端同步；同步完成后可编辑。", "info"); return; }
+    if (item?.native_notification_pending) { setMessage(fxText('moneyUI.editWait'), "info"); return; }
     const currency = item?.currency || accountCurrency();
     element("financeTransactionId").value = item?.id || "";
     element("financeTransactionDirection").value = item?.direction || "expense";
@@ -1884,7 +1959,7 @@ export function createFinanceController({
     event.preventDefault();
     ensureStore();
     const currency = element("financeTransactionCurrency")?.value || "CNY";
-    const amountValidation = validateAmountText(element("financeTransactionAmount").value, "金额", currency);
+    const amountValidation = validateAmountText(element("financeTransactionAmount").value, fxText('moneyUI.amount'), currency);
     if (!amountValidation.valid) return invalidField(element("financeTransactionAmount"), amountValidation.message);
     const amountMinor = amountValidation.amountMinor;
     const occurredAt = new Date(element("financeTransactionTime").value).getTime();
@@ -1923,7 +1998,7 @@ export function createFinanceController({
 
   function deleteTransaction(id) {
     const item = store.transactions[id];
-    if (item?.native_notification_pending) { setMessage("已记账，正在等待云端同步；同步完成后可删除。", "info"); return; }
+    if (item?.native_notification_pending) { setMessage(fxText('moneyUI.deleteWait'), "info"); return; }
     if (!item || item.status === "deleted") return;
     store.transactions[id] = { ...item, status: "deleted", deleted_at: timestamp(), updated_at: timestamp() };
     undoTransactionId = id;
@@ -1944,7 +2019,7 @@ export function createFinanceController({
     const list = element("financeCategoryManagerList");
     if (!list) return;
     const categories = activeValues("categories").sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
-    list.innerHTML = categories.length ? categories.map((item) => `<div class="finance-manager-row"><span><input class="finance-color-chip" type="color" value="${escapeHtml(item.color)}" disabled tabindex="-1" aria-hidden="true" /><strong>${escapeHtml(item.name)}</strong><small>${{ income: t('ledger.incomeOnly'), expense: t('ledger.expenseOnly'), both: "收入和支出" }[item.applies_to]}</small></span><span><button type="button" data-finance-category-edit="${escapeHtml(item.id)}">编辑</button><button class="danger-text" type="button" data-finance-category-delete="${escapeHtml(item.id)}">${escapeHtml(t('common.delete'))}</button></span></div>`).join("") : '<p class="finance-empty-inline">还没有自定义分类。</p>';
+    list.innerHTML = categories.length ? categories.map((item) => `<div class="finance-manager-row"><span><input class="finance-color-chip" type="color" value="${escapeHtml(item.color)}" disabled tabindex="-1" aria-hidden="true" /><strong>${escapeHtml(item.name)}</strong><small>${{ income: t('ledger.incomeOnly'), expense: t('ledger.expenseOnly'), both: fxText('moneyUI.both') }[item.applies_to]}</small></span><span><button type="button" data-finance-category-edit="${escapeHtml(item.id)}">${escapeHtml(fxText('moneyUI.edit'))}</button><button class="danger-text" type="button" data-finance-category-delete="${escapeHtml(item.id)}">${escapeHtml(t('common.delete'))}</button></span></div>`).join("") : `<p class="finance-empty-inline">${escapeHtml(fxText('moneyUI.noCategories'))}</p>`;
   }
 
   function openCategoryManager() {
@@ -1970,10 +2045,10 @@ export function createFinanceController({
     event.preventDefault();
     const nameInput = element("financeCategoryName");
     const normalizedName = safeText(nameInput.value, 80);
-    if (!normalizedName) return invalidField(nameInput, "请输入分类名称");
+    if (!normalizedName) return invalidField(nameInput, fxText('moneyUI.name'));
     const id = element("financeCategoryId").value || randomId("cat");
     if (activeValues("categories").some((item) => item.id !== id && item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase())) {
-      return invalidField(nameInput, "已有同名分类");
+      return invalidField(nameInput, fxText('moneyUI.duplicate'));
     }
     const current = store.categories[id];
     const item = normalizeCategory({
@@ -2013,7 +2088,7 @@ export function createFinanceController({
     const budgets = activeValues("budgets");
     list.innerHTML = budgets.length ? budgets.map((item) => {
       const currency = item.currency || "CNY";
-      return `<div class="finance-manager-row"><span><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : t('finance.monthlyTotal'))}${currency !== "CNY" ? `（${currency}）` : ""}</strong><small>${escapeHtml(item.starts_on)} 至 ${escapeHtml(item.ends_on)} · ${escapeHtml(formatFinanceMoney(item.amount_minor, currency))}</small></span><span><button type="button" data-finance-budget-edit="${escapeHtml(item.id)}">编辑</button><button class="danger-text" type="button" data-finance-budget-delete="${escapeHtml(item.id)}">${escapeHtml(t('common.delete'))}</button></span></div>`;
+      return `<div class="finance-manager-row"><span><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : t('finance.monthlyTotal'))}${currency !== "CNY" ? `（${currency}）` : ""}</strong><small>${escapeHtml(item.starts_on)}${fxText('moneyUI.period')}${escapeHtml(item.ends_on)} · ${escapeHtml(formatFinanceMoney(item.amount_minor, currency))}</small></span><span><button type="button" data-finance-budget-edit="${escapeHtml(item.id)}">${escapeHtml(fxText('moneyUI.edit'))}</button><button class="danger-text" type="button" data-finance-budget-delete="${escapeHtml(item.id)}">${escapeHtml(t('common.delete'))}</button></span></div>`;
     }).join("") : `<p class="finance-empty-inline">${escapeHtml(t('finance.budgetsEmpty'))}</p>`;
   }
 
@@ -2043,7 +2118,7 @@ export function createFinanceController({
     event.preventDefault();
     const bounds = monthBounds(element("financeBudgetMonth").value);
     const currency = element("financeBudgetCurrency")?.value || "CNY";
-    const amountValidation = validateAmountText(element("financeBudgetAmount").value, "预算金额", currency);
+    const amountValidation = validateAmountText(element("financeBudgetAmount").value, fxText('moneyUI.budget'), currency);
     if (!bounds) return invalidField(element("financeBudgetMonth"), t('finance.invalidMonth'));
     if (!amountValidation.valid) return invalidField(element("financeBudgetAmount"), amountValidation.message);
     const amountMinor = amountValidation.amountMinor;
@@ -2173,6 +2248,8 @@ export function createFinanceController({
       renderSummary();
       renderTransactions();
       renderOverviewPanels();
+      scheduleInsights();
+      renderUndo();
     });
     element("financePage")?.addEventListener("click", handlePageClick);
     for (const id of ["financeTransactionModal", "financeCategoryModal", "financeBudgetModal"]) element(id)?.addEventListener("click", handlePageClick);
@@ -2215,7 +2292,7 @@ export function createFinanceController({
     element("financeLocked")?.classList.toggle("hidden", allowed);
     element("financeWorkspace")?.classList.toggle("hidden", !allowed);
     if (!allowed) {
-      setSyncState("需要财务会员", "warning", "财务会员 8 CNY/月；全功能会员已自动包含。 ");
+      setSyncState(fxText('moneyUI.membership'), "warning", fxText('moneyUI.plan'));
       return false;
     }
     if (options?.subView) setSubView(options.subView, { syncHistory: false });

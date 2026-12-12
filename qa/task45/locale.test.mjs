@@ -7,7 +7,7 @@ import { createLanguagePreference } from '../../js/core/language-preference.js';
 import { SUPPORTED_CURRENCIES, currencyDigits, parseMoney, moneyText } from '../../js/finance/money.js';
 import { validateAmountText } from '../../js/finance/app.js';
 import { formatFinanceMoney } from '../../js/finance/format.js';
-import { dayKey, nextDayStart } from '../../js/language/study-plan.js';
+import { dayKey, dayState, nextDayStart } from '../../js/language/study-plan.js';
 
 test('locale negotiation skips malformed and unsupported choices', () => {
   for (const [choices, want] of [[['EN-us'],'en'],[['de','JA-JP'],'ja'],[['zh-Hant','en'],'zh-CN'],
@@ -254,6 +254,7 @@ test('Module translations cover exact variables without markup',async ctx=>{
     ['roomCrypto',(await import('../../js/tools/room-crypto.js')).roomCryptoCopy,'js/tools/room-crypto.js'],
     ['security',(await import('../../js/account/security-center.js')).securityCopy,'js/account/security-center.js'],
     ['mail',(await import('../../js/admin/formatters.js')).mailCopy,'js/admin/formatters.js'],
+    ['moneyUI',(await import('../../js/finance/app.js')).moneyUICopy,'js/finance/app.js'],
     ['candidate',(await import('../../js/finance/candidates.js')).candidateCopy,'js/finance/candidates.js'],
     ['battle', battleCopy,'js/language/pk.js'],
     ['rule',ruleCopy,'js/tools/workflow-rule.js'],
@@ -293,4 +294,39 @@ test('classic workflow resources have unique ids, callers and matching plain tex
     }
   }
   assert.ok(seen.has('clean')&&seen.has('tools'));
+});
+
+test('localized amount validation keeps minor units, rejection and decimal limits identical',ctx=>{
+  ctx.after(()=>{delete globalThis.document});
+  for (const [lang,pattern] of [['zh-CN',/日元/],['en',/whole yen/],['ja',/日本円/]]){
+    globalThis.document={documentElement:{lang}};
+    const invalid=validateAmountText('1.10',undefined,'JPY');
+    assert.equal(invalid.valid,false);
+    assert.match(invalid.message,pattern);
+    for (const currency of SUPPORTED_CURRENCIES){
+      const unit=currencyDigits(currency);
+      const value=validateAmountText(unit?'1,234.56':'1,234',undefined,currency);
+      assert.equal(value.amountMinor,unit?123456:1234);
+      assert.equal(value.currency,currency);
+      assert.equal(validateAmountText('12,34.56',undefined,currency).valid,false);
+      assert.equal(validateAmountText('-1',undefined,currency).valid,false);
+    }
+  }
+});
+
+test('cached study days follow the display language without shifting the calendar or counts',ctx=>{
+  const today='2026-12-13';
+  const plan={goal:3,review:0,days:[1,2,3,4,5,6,7]};
+  const current=dayState(plan,{total:3,review:1,rounds:2},today,today);
+  ctx.after(()=>{delete globalThis.document});
+  for(const [lang,label] of [['ja','目標達成'],['en','Goal reached'],['zh-CN','已达标']]){
+    globalThis.document={documentElement:{lang}};
+    assert.equal(current.label,label);
+    assert.equal(current.day,today);
+    assert.equal(current.complete,true);
+    assert.equal(current.total,3);
+    assert.equal(current.review,1);
+    assert.equal(current.rounds,2);
+    assert.equal(current.plan,plan);
+  }
 });

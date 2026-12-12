@@ -1,4 +1,4 @@
-import { translate, displayLanguage, formatNumber } from './js/core/locale.js?release=20261212-aeris-task45-local';
+import { translate, displayLanguage, formatDateTime, formatNumber } from './js/core/locale.js?release=20261212-aeris-task45-local';
 import { messages } from './js/core/messages.js?release=20261212-aeris-task45-local';
 import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261212-aeris-task45-local';
 import { languageKey } from './js/core/language-preference.js?release=20261212-aeris-task45-local';
@@ -754,9 +754,9 @@ function applyLearningSyncRecord(record) {
   if (!parsed) return;
   const [first, second, third] = parsed.components;
   if (record.record_id === PLAN_ID || record.data_type === "test_history" || record.data_type === "daily_goal") studyCache = null;
-  if (record.plan_conflict) plannerView?.message("其他设备已更新计划，已载入新版。请核对后重新修改。");
-  if (record.plan_invalid) plannerView?.message("计划未通过校验，请检查设置后重新保存。");
-  if (record.history_invalid) plannerView?.message("部分记录已删除或未通过校验，未重复计入。");
+  if (record.plan_conflict) plannerView?.message(t('planner.remote'));
+  if (record.plan_invalid) plannerView?.message(t('planner.invalid'));
+  if (record.history_invalid) plannerView?.message(t('planner.omitted'));
   applyingLearningSync = true;
   try {
     if (record.data_type === "wrong_book" && parsed.kind === "wrong" && first && ["current", "history"].includes(second) && third) {
@@ -1345,8 +1345,13 @@ function showNextSiteMessage() {
 
 function displaySiteMessage(next) {
   const advice = next.id === 'task27-mfa-advice-v1' && next.purpose === 'mfa_advice';
-  $("siteMessageTitle").textContent = advice ? t('recoveryUI.mfaTitle') : next.title || t('recoveryUI.message');
-  $("siteMessageBody").textContent = advice ? t("recoveryUI.mfaBody") : next.body || "";
+  if (advice) {
+    $("siteMessageTitle").textContent = t('recoveryUI.mfaTitle');
+    $("siteMessageBody").textContent = t('recoveryUI.mfaBody');
+  } else {
+    $("siteMessageTitle").textContent = next.title || t('recoveryUI.message');
+    $("siteMessageBody").textContent = next.body || "";
+  }
   $("siteMessageType").textContent = siteMessageTypeLabel(next.type);
   $("siteMessageType").dataset.messageType = next.type || "normal";
   $("siteMessageMeta").textContent = [
@@ -2718,6 +2723,14 @@ const PLAN_FIELDS = ["title","description","module","state","eta","release_key"]
 function productOptions(labels, selected) {
   return Object.entries(labels).map(([value,label]) => `<option value="${escapeHtml(value)}" ${selected === value ? "selected" : ""}>${escapeHtml(label)}</option>`).join("");
 }
+// Translate only the two reviewed seed records, never edited roadmap text.
+function publicPlanCopy(item) {
+  const seed = item.id === 'room-files' ? ['toolsUI.roomTitle','releasePlan.roomTitle','releasePlan.roomBody']
+    : item.id === 'workflow' ? ['nav.workflows','releasePlan.workflowTitle','releasePlan.workflowBody'] : null;
+  if (!seed || item.module !== messages[seed[0]][0] || item.title !== messages[seed[1]][0] || item.description !== messages[seed[2]][0]) return item;
+  return {...item,module:t(seed[0]),title:t(seed[1]),description:t(seed[2])};
+}
+
 function planMarkup(item) {
   return `<article class="plan-row"><small>${escapeHtml(item.module)} · ${escapeHtml(PLAN_STATES[item.state])}</small>
     <h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.description)}</p>
@@ -2732,12 +2745,14 @@ function renderReleaseLinks() {
     if (!linked.length || !article) continue;
     const a = document.createElement("a");
     a.href = "/changelog?view=roadmap";
-    a.textContent = "路线图 · " + linked.map(item => item.title).join("、");
+    a.textContent = t('releasePlan.roadmap')+' · '+linked.map(item => publicPlanCopy(item).title).join(displayLanguage()==='en'?', ':'、');
     article.querySelector(".changelog-entry-content").append(a);
   }
 }
 
+let refreshProductLabels;
 async function showProductUpdates() {
+  refreshProductLabels=null;
   const root = $("productUpdates");
   root.onchange = null;
   const view = new URLSearchParams(location.search).get("view");
@@ -2750,18 +2765,23 @@ async function showProductUpdates() {
   try {
     if (android) {
       const { app } = await requestJsonGet("/api/app/config");
-      root.innerHTML = window.WYJ_ANDROID_RELEASES.map(entry => {
-        const current = app.latest_version_name === entry.versionName && app.latest_version_code === entry.versionCode
-          && app.apk_sha256 === entry.apkSha256;
-        return `<article class="plan-row"><small>Android · ${current ? t('view.stable') : t('view.older')} · ${escapeHtml(entry.releaseDate)}</small>
-          <h2>${escapeHtml(entry.versionName)} (${entry.versionCode})</h2>
-          <p>${escapeHtml(entry.releaseNotes)}</p>${current ? `<a href="/download">${escapeHtml(t('view.go'))}</a>` : ""}</article>`;
-      }).join("");
+      if (new URLSearchParams(location.search).get('view')!==view) return;
+      refreshProductLabels=()=>{
+        $('changelogTitle').textContent=t('view.android');
+        root.innerHTML = window.WYJ_ANDROID_RELEASES.map(entry => {
+          const current = app.latest_version_name === entry.versionName && app.latest_version_code === entry.versionCode
+            && app.apk_sha256 === entry.apkSha256;
+          return `<article class="plan-row"><small>Android · ${current ? t('view.stable') : t('view.older')} · ${escapeHtml(entry.releaseDate)}</small>
+            <h2>${escapeHtml(entry.versionName)} (${entry.versionCode})</h2>
+            <p>${escapeHtml(entry.releaseNotes)}</p>${current ? `<a href="/download">${escapeHtml(t('view.go'))}</a>` : ""}</article>`;
+        }).join("");
+      };
+      refreshProductLabels();
       return;
     }
     const { items, legacy_only } = await requestJsonGet("/api/roadmap");
     if (legacy_only) {
-      root.textContent = "本地模式没有已公开的路线图条目。";
+      root.textContent = t('releasePlan.legacy');
       return;
     }
     if (currentRoutePath() !== "/changelog" || new URLSearchParams(location.search).get("view") !== view) return;
@@ -2771,9 +2791,13 @@ async function showProductUpdates() {
       return;
     }
     const modules = [...new Set(items.map(item => item.module))];
+    const moduleLabel = name => {
+      const same=items.filter(item=>item.module===name);
+      return same.every(item=>publicPlanCopy(item)!==item) ? publicPlanCopy(same[0]).module : name;
+    };
     root.innerHTML = `<div class="product-controls">
       <select aria-label="${escapeHtml(t('view.stage'))}">${productOptions({"":t('ledger.allStates'),...PLAN_STATES})}</select>
-      <select aria-label="${escapeHtml(t('view.module'))}">${productOptions({"":t('view.all'),...Object.fromEntries(modules.map(m=>[m,m]))})}</select>
+      <select aria-label="${escapeHtml(t('view.module'))}">${productOptions({"":t('view.all'),...Object.fromEntries(modules.map(m=>[m,moduleLabel(m)]))})}</select>
       <select aria-label="${escapeHtml(t('view.sort'))}"><option>${escapeHtml(t('view.latest'))}</option><option>${escapeHtml(t('view.byStatus'))}</option></select>
       </div><div class="plan-list"></div><p class="meta-line">${escapeHtml(t('view.note'))}</p>`;
     const [stage,module,order] = root.querySelectorAll("select");
@@ -2781,9 +2805,20 @@ async function showProductUpdates() {
       const list = items.filter(item => (!stage.value || item.state === stage.value) && (!module.value || item.module === module.value));
       const states = Object.keys(PLAN_STATES);
       if (order.selectedIndex) list.sort((a,b)=>states.indexOf(a.state)-states.indexOf(b.state));
-      root.querySelector(".plan-list").innerHTML = list.map(planMarkup).join("") || t('view.empty');
+      root.querySelector(".plan-list").innerHTML = list.map(item=>planMarkup(publicPlanCopy(item))).join("") || t('view.empty');
     };
     root.onchange = render;
+    refreshProductLabels=()=>{
+      $('changelogTitle').textContent=t('news.roadmap');
+      stage.setAttribute('aria-label',t('view.stage'));
+      module.setAttribute('aria-label',t('view.module'));
+      order.setAttribute('aria-label',t('view.sort'));
+      for(const option of stage.options) option.textContent=PLAN_STATES[option.value]||t('ledger.allStates');
+      for(const option of module.options) option.textContent=option.value ? moduleLabel(option.value) : t('view.all');
+      order.options[0].textContent=t('view.latest');
+      order.options[1].textContent=t('view.byStatus');
+      render();
+    };
     render();
   } catch (error) { root.textContent = error.message; }
 }
@@ -8575,13 +8610,13 @@ function studyGoalValue() {
 function savePlan(change, zone) {
   const data = studyData();
   if (!canQueueLearningSync() || !state.quizLanguage) {
-    plannerView.message("学习同步尚未就绪，请稍后重试。");
+    plannerView.message(t('planner.wait'));
     return false;
   }
   const from = dayKey(Date.now(), zone);
   const payload = editPlan(data.payload, zone, { ...change, from, profile:state.profile, language:state.quizLanguage });
   if (!validPlan(payload)) {
-    plannerView.message("请检查目标、学习日和提醒时间。");
+    plannerView.message(t('planner.check'));
     return false;
   }
   try {
@@ -8593,8 +8628,8 @@ function savePlan(change, zone) {
   studyCache = null;
   renderStudyDashboard();
   renderDashboard();
-  plannerView.message(learningSyncStatus.status === "failed" ? "计划暂存于当前页面，请检查存储空间并重试。" :
-    (change.goal ? "计划已保存" : "计划已取消，学习记录保留") + (navigator.onLine === false ? "。联网同步成功前，原站内提醒仍可能送达。" : "。"));
+  plannerView.message(learningSyncStatus.status === "failed" ? t('planner.temporary') :
+    (change.goal ? t('planner.savedPlan') : t('planner.cancelled')) + (navigator.onLine === false ? t('planner.delayed') : ''));
   return true;
 }
 
@@ -8656,12 +8691,12 @@ async function renderCourseSummary() {
   el.hidden = !masterySummary.text;
 }
 
-function renderStudyDashboard() {
+function renderStudyDashboard(localeOnly = false) {
   const history = $("studyHistory");
   const chart = $("studyWeekChart");
   if (!history || !chart || !plannerView) return;
   renderWrongReviewStatus();
-  void renderCourseSummary();
+  if (!localeOnly) void renderCourseSummary();
   const records = currentStudyRecords();
   const data = studyData();
   const language = state.quizLanguage;
@@ -8669,12 +8704,12 @@ function renderStudyDashboard() {
   if (!slice) return;
   const {today, zone} = data;
   plannerView.render({ ...slice, zone, today, version:data.version, zoneLocked:Boolean(data.payload), profile:state.profile,
-    scope:JSON.stringify([data.owner,state.profile,language]), languageLabel:quizLanguageLabel(language),
+    scope:JSON.stringify([data.owner,state.profile,language]), languageLabel:studyLanguageName(language),
     roundActive:state.roundActive, ...reviewSummary(language),
-    languageTotals:Object.entries(data.languages).map(([lang,s]) => `${quizLanguageLabel(lang)}今天 ${s.current.total} 题`).join(" · ") });
+    languageTotals:Object.entries(data.languages).map(([lang,s]) => t('planner.perLanguage',{language:studyLanguageName(lang),count:s.current.total})).join(' · ') },localeOnly);
   plannerView.status(learningSyncStatus);
   $("studyGoalBar").setAttribute("aria-valuetext", $("studyGoalProgress").textContent +
-    (slice.current.scheduled ? `，其中错题练习 ${slice.current.review} 题，${slice.current.label}` : ""));
+    (slice.current.scheduled ? t('planner.reviewLabel',{count:slice.current.review,state:slice.current.label}) : ""));
   const days = Array.from({length:7}, (_,i) => {
     const key = shiftDay(today, i-6);
     return { date:new Date(key + "T12:00:00Z"), total:0, correct:0, ...slice.days.get(key) };
@@ -8685,26 +8720,26 @@ function renderStudyDashboard() {
   const weekCorrect = days.reduce((sum, day) => sum + day.correct, 0);
   const recent = records[0];
 
-  $("studyTotalRounds").textContent = records.length;
-  $("studyTotalWords").textContent = answeredWords;
-  $("studyTotalWords").title = `完成轮次共 ${totalWords} 题，其中跳过 ${totalWords-answeredWords} 题；实际作答 ${answeredWords} 题。`;
-  $("studyWeekAccuracy").textContent = weekWords ? `${Math.round((weekCorrect / weekWords) * 100)}%` : "--";
-  $("studyStreak").textContent = slice.streak.current;
-  $("studyWeekTotal").textContent = `${weekWords} 题`;
-  $("studyRecordCount").textContent = `${records.length} 条`;
-  $("studySummary").textContent = recent
-    ? `${state.profile} · ${quizLanguageLabel(state.quizLanguage)} · 最近学习 ${new Date(recent.finishedAt).toLocaleString("zh-CN", { timeZone:zone, month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
-    : `${state.profile} · ${quizLanguageLabel(state.quizLanguage)} · 暂无完成记录`;
+  $("studyTotalRounds").textContent = formatNumber(records.length);
+  $("studyTotalWords").textContent = formatNumber(answeredWords);
+  $("studyTotalWords").title = t('planner.stats',{total:totalWords,skipped:totalWords-answeredWords,answered:answeredWords});
+  $("studyWeekAccuracy").textContent = weekWords ? quizPercent(Math.round((weekCorrect / weekWords) * 100)) : "--";
+  $("studyStreak").textContent = formatNumber(slice.streak.current);
+  $("studyWeekTotal").textContent = t('planner.questions',{count:weekWords});
+  $("studyRecordCount").textContent = t('planner.records',{count:records.length});
+  $("studySummary").textContent = [state.profile,studyLanguageName(language),recent
+    ? t('planner.recent',{time:formatDateTime(new Date(recent.finishedAt),{timeZone:zone,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})})
+    : t('planner.empty')].join(' · ');
 
   chart.innerHTML = "";
   const maxTotal = Math.max(1, ...days.map((day) => day.total));
   days.forEach((day) => {
     const item = document.createElement("div");
     item.className = `study-day${day.total ? "" : " is-empty"}`;
-    item.title = `${day.date.toLocaleDateString("zh-CN", { timeZone:"UTC" })} · ${day.total} 题${day.total ? ` · 正确率 ${Math.round((day.correct / day.total) * 100)}%` : ""}`;
+    item.title = [formatDateTime(day.date,{timeZone:'UTC'}),t('planner.questions',{count:day.total}),day.total ? t('exercise.accuracy',{rate:quizPercent(Math.round(day.correct/day.total*100))}) : ''].filter(Boolean).join(' · ');
     const count = document.createElement("span");
     count.className = "study-day-count";
-    count.textContent = String(day.total);
+    count.textContent = formatNumber(day.total);
     const track = document.createElement("div");
     track.className = "study-day-track";
     const bar = document.createElement("i");
@@ -8713,27 +8748,27 @@ function renderStudyDashboard() {
     track.appendChild(bar);
     const label = document.createElement("span");
     label.className = "study-day-label";
-    label.textContent = day.date.toLocaleDateString("zh-CN", { timeZone:"UTC", weekday: "short" });
+    label.textContent = formatDateTime(day.date, { timeZone:"UTC", weekday: "short" });
     item.append(count, track, label);
     chart.appendChild(item);
   });
-  chart.setAttribute("aria-label", `最近七天共完成 ${weekWords} 题`);
+  chart.setAttribute("aria-label", t('planner.seven',{count:weekWords}));
 
   history.innerHTML = "";
   records.slice(0, 20).forEach((record) => {
     const row = document.createElement("article");
     row.className = "study-history-row";
     const time = document.createElement("strong");
-    time.textContent = new Date(record.finishedAt).toLocaleString("zh-CN", {
+    time.textContent = formatDateTime(new Date(record.finishedAt), {
       timeZone:zone, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
     });
     const mode = document.createElement("span");
-    mode.textContent = record.mode.startsWith("review-") ? "错题复习" : practiceModeLabel(record.practiceMode);
+    mode.textContent = record.mode.startsWith("review-") ? t('exercise.review') : exerciseModeName(record.practiceMode);
     const total = document.createElement("span");
-    total.textContent = `${record.total} 题`;
+    total.textContent = t('planner.questions',{count:record.total});
     const accuracy = document.createElement("span");
     accuracy.className = "study-history-accuracy";
-    accuracy.textContent = `${record.accuracy}%`;
+    accuracy.textContent = quizPercent(record.accuracy);
     const duration = document.createElement("span");
     duration.textContent = formatDuration(record.durationSec);
     const main = document.createElement("div");
@@ -8748,7 +8783,7 @@ function renderStudyDashboard() {
   if (!records.length) {
     const empty = document.createElement("p");
     empty.className = "study-empty";
-    empty.textContent = "完成一轮测试或错题复习后，这里会显示学习趋势。";
+    empty.textContent = t('planner.history');
     history.appendChild(empty);
   }
   $("exportStudyBtn").disabled = !records.length;
@@ -11757,7 +11792,11 @@ document.addEventListener('aeris-language-change', () => {
     $('versionNoticeTitle').textContent = t('news.current',{version:latest.version});
     $('versionNoticeMessage').textContent = changelogHeadline(releaseNotes(latest).title).replace(/^Aeris V[\d.]+ — /i, "");
   }
-  if (location.pathname === '/changelog') renderChangelog();
+  if (location.pathname === '/changelog') {
+    $('changelogTitle').textContent=t('home.recent');
+    renderChangelog();
+    refreshProductLabels?.();
+  }
   if (state.account && !isAdmin(state.account) && accountMembershipSummary(state.account).code === 'free') $('sidebarAccountPlan').textContent = t('home.standard');
   refreshWorkspaceShell();
   if (state.account && isSuperAdmin(state.account)) $("sidebarAccountPlan").textContent = t("plans.siteOwner");
@@ -11779,6 +11818,7 @@ document.addEventListener('aeris-language-change', () => {
   }
   if (state.lastRound && !$('roundSummaryModal').classList.contains('hidden')) displayRoundSummary(state.lastRound);
   if ($('wrongList').getClientRects().length) renderWrongBook();
+  if ($('studyView').classList.contains('active')) renderStudyDashboard(true);
   const quiz = trialState.quiz;
   if (quiz) {
     $('trialQuizScore').textContent = t('trial.score', {count:quiz.correct});

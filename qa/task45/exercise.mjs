@@ -15,6 +15,28 @@ await withLocalApp(async({after,password,errors})=>{
     await page.click('#loginSubmitBtn');
     await page.locator('#dashboardGreeting').filter({hasText:'t40learner'}).waitFor();
     await page.goto(after+'/language/english');
+    await page.click('#studyViewTab');
+    await page.click('#planEdit');
+    await page.fill('#planGoal','37');
+    await page.locator('#planDays input[value="3"]').uncheck();
+    const planSnapshot=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll('#planForm input,#planForm select')].map(el=>[el.id||el.value,el.type==='checkbox'?el.checked:el.value])));
+    const plan=await planSnapshot();
+    assert.equal(plan.planGoal,'37');
+    assert.equal(plan['3'],false);
+    for(const [lang,label] of [['en','Wednesday'],['ja','水曜日'],['zh-CN','星期三']]){
+      const saved=page.waitForResponse(r=>r.url()===after+'/api/account/display-language'&&r.request().method()==='POST');
+      await page.selectOption('#sidebarLanguage select',lang);
+      assert.equal((await saved).status(),200);
+      assert.equal(await page.getAttribute('#planDays input[value="3"]','aria-label'),label);
+      assert.equal(await page.textContent('#planReminder option[value=off]'),({'zh-CN':'关闭',en:'Off',ja:'オフ'})[lang]);
+      assert.deepEqual(await planSnapshot(),plan);
+      assert(await page.isVisible('#planForm'));
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.screenshot({path:'.wrangler/task45/planner-'+lang+'.png'});
+    }
+    await page.click('#planClose');
+    await page.click('#setupViewTab');
+    console.log('PASS open study plan retains goals, weekday selection and time zone');
     await page.fill('#wordInput','apple\nbanana\norange');
     await page.selectOption('#practiceModeSelect','meaning');
     await page.click('#startBtn');

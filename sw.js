@@ -132,8 +132,8 @@ const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TAS
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
-  "/": "1bcb9b814fa716148dee617c2b989cb311dc7a535cd57256c6cc44c022ac6a8f",
-  "/index.html": "1bcb9b814fa716148dee617c2b989cb311dc7a535cd57256c6cc44c022ac6a8f",
+  "/": "0d264fd2e25245a0fbeaba3e8395ac8deab9a956815f722416fbf8e3a5160ed3",
+  "/index.html": "0d264fd2e25245a0fbeaba3e8395ac8deab9a956815f722416fbf8e3a5160ed3",
   "/styles.css?release=20261212-aeris-task45-local": "27759429a0f7710ab372c9a00c2dc7a767e887f907761bf92dcf52d75150eab5",
   "/product-ui.css?release=20261212-aeris-task45-local": "18e499448d1947d31b2e4169637ce02f77f0d3a80fbfc8216959acd3fb10fa37",
   "/design-system.css?release=20261212-aeris-task45-local": "e9751c95e136b361b0c5e4315a983d6338dc43ff973037a93f62cad3e99059ae",
@@ -142,7 +142,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/spatial-experience.css?release=20261212-aeris-task45-local": "6224315f50c61b83467ed28d3a3e9d8c7237f03b74b0b5713709c7042113ae6d",
   "/changelog.js?release=20261212-aeris-task45-local": "e010614b3888d1df52864a56aeba54aa645a01197cec6a3a5500d842e72da66d",
   "/learning-sync.js?release=20261212-aeris-task45-local": "bfb8f0fb10e2d390f53eb6a092e7b7edd90081f2416fb52c0a5c8addcca4be24",
-  "/app.js?release=20261212-aeris-task45-local": "6763b27e7df3fd67428a5908832a4b7f0d6b3b580dcd3eff571ef7270822461e",
+  "/app.js?release=20261212-aeris-task45-local": "c49287b6426ba8d401aa8b980fa2dbe7d7903cfa8b8a95076d20301c9bebf3ff",
   "/js/core/api.js?release=20261212-aeris-task45-local": "03bff06138ccab6da2badfc91888843ae69782324382fc71c5b4bc36dbf0a2a6",
   "/js/core/changelog.js?release=20261212-aeris-task45-local": "1f5b559df7bda0e7b5e0ff4dedb2ee9c5655063e5be8799276aef83bc4cb92b0",
   "/js/core/capabilities.js?release=20261212-aeris-task45-local": "01a07b545f76a18aa05b1c98589b093f0c4a30597d4acd5a7efc5c9ec1ef2b56",
@@ -158,7 +158,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/motion.js?release=20261212-aeris-task45-local": "1bfa4f0c0444b3d907571ce7141302de31e3522690ec12fb5ae0d6371df1c2fd",
   "/js/core/keyed-list.js?release=20261212-aeris-task45-local": "dfa2fb113ca261216c61e074b96ac31ec65600e8b6e156cdfdca08bb5729f86d",
   "/js/core/public-experience.js?release=20261212-aeris-task45-local": "e0d8eb904ab12454fb17dc52aa51a5813d1d4fac61c9ac76935bea33fa097ef5",
-  "/js/finance/app.js?release=20261212-aeris-task45-local": "aa735a899f292a874900e6d79b2684508dc91fc526feab2ca9fddf5fda929176",
+  "/js/finance/app.js?release=20261212-aeris-task45-local": "07dae77923ed804e53f8dc138a6358ec3e389c85d59981385fa8f78eefaf7493",
   "/js/finance/candidates.js?release=20261212-aeris-task45-local": "a93b4db2a3fd287026183e09f3a0b21dc99cee664d9a81a4b670e290a25e82ea",
   "/js/finance/disclosure.js?release=20261212-aeris-task45-local": "b4032c25e57ec04b72d4d5141e5a857dd6e96e34e9cb5edc1526f3e5640a2c62",
   "/js/finance/notification-ledger.js?release=20261212-aeris-task45-local": "9c25fec579c578af82b5d996679c5ee6f1ecf83902e5346e9963c995d22aacd5",
@@ -220,8 +220,8 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/tools/room-media.js?release=20261212-aeris-task45-local": "1cdc1018962882552867c9e3d7922af5b43e7cab31e2f366bc9fa4cb25cd8dbc",
   "/js/tools/openpgp-6.3.3.js?release=20261212-aeris-task45-local": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7",
   "/js/tools/room.js?release=20261212-aeris-task45-local": "a3fcda1143d484122c77f54eaa118a1f668c220c1643d2f67eec4b81d6410037",
-  "/js/language/study-plan.js?release=20261212-aeris-task45-local": "52bd8771f8008ef036ca9655af1c585f66812e57b1ef2fed5aec6826ac0338a7",
-  "/js/language/study-planner-view.js?release=20261212-aeris-task45-local": "2fafc790b02c41bbde1fb2cb5b8b07882e414cfa08b994841918a12582cfeac1",
+  "/js/language/study-plan.js?release=20261212-aeris-task45-local": "7a8da8b380f2b15417a9e3631e0ab491fc45a5fb3d4c2985ebdb7f28d7272836",
+  "/js/language/study-planner-view.js?release=20261212-aeris-task45-local": "98f0bfd9909814d43bd63544fbd616a0f29059dfa5bf63c0d7885db41281637c",
   "/js/tools/share-viewer.js?release=20261212-aeris-task45-local": "97b08718c25590ac3ac413785c207e908e8d3f61dbc1dec5b3d9de119eaaced0",
   "/share-entry.js?release=20261212-aeris-task45-local": "e16bed5ce65a212104383a7bf715e84ac5d533282d8f21db65a89941322f3373",
   "/js/language/pk.js?release=20261212-aeris-task45-local": "7d13bde52583bd37c76f64a9f4e488c5a2463e79fbd12dc3c5837fe0388c4717",
@@ -230,11 +230,11 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/account/event-copy.js?release=20261212-aeris-task45-local": "0f5b028adb8679b2e9d2ef5661840b29fba13d79200a98d28c1cc456da3f9113",
   "/js/tools/catalog-locales.js?release=20261212-aeris-task45-local": "ac542447807b161524898b8330ec38b9c97d24e03d46b2b7156333da21c47567",
   "/js/core/locale.js?release=20261212-aeris-task45-local": "04acf6668035557d9071b6392af6f46ee1760d3e2d72aeb72744ffc00c868ab3",
-  "/js/core/messages.js?release=20261212-aeris-task45-local": "03653c1d46a69b8a3ba7d8d8c93eafa8b6da3df15e39a0e42f0ab920dd4c6dbf",
+  "/js/core/messages.js?release=20261212-aeris-task45-local": "ba3680d455c4897dfe95819b970b798997c34a2b9d9f6de22a740fce5318cac9",
   "/js/core/language-preference.js?release=20261212-aeris-task45-local": "e7d763faca376d81feb091c65cf446a3313d8948da6695ccbce012f47f8766cd",
   "/js/core/i18n.js?release=20261212-aeris-task45-local": "8128733a4b68ce3a8c2b652f61cdb2eef745b57b45c7d2438e5b08904a6b6eb3"
 });
-const PUBLICATION_HASH = "af9e4347773cec96ff6fd3993fa09536fddcc1f2452a2ca311e40edbe377232c";
+const PUBLICATION_HASH = "647c13ac79b48fd770410ebb89a19a03fe6a3197f8b1548e664f489acbf43f6f";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
@@ -244,6 +244,23 @@ async function matchesPublicationAsset(asset, response) {
   const text = (await response.clone().text()).replace(/\r\n?/g, "\n");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("") === expected;
+}
+
+// This runs only if even the cached document is unavailable. A worker
+// cannot read the account's localStorage, so use the device preferences.
+function offlineNavigation() {
+  const languages = self.navigator?.languages || [self.navigator?.language];
+  const tag = languages.find(value => /^(zh|ja|en)(-|$)/i.test(value));
+  const language = tag ? tag.slice(0,2).toLowerCase() : 'zh';
+  const message = {
+    zh:'网络暂时不可用，请联网后刷新。',
+    en:'You’re offline. Reconnect and refresh this page.',
+    ja:'ネットワークに接続してから、このページを再読み込みしてください。',
+  }[language];
+  return new Response(message, {status:503,headers:{
+    'Content-Type':'text/plain; charset=utf-8',
+    'Content-Language': language==='zh'?'zh-CN':language,
+  }});
 }
 
 async function publicationCache() {
@@ -431,10 +448,7 @@ self.addEventListener("fetch", (event) => {
           if (cached?.redirected) return new Response(cached.body, {
             status: cached.status, statusText: cached.statusText, headers: cached.headers,
           });
-          return cached || new Response("网络暂时不可用，请联网后刷新。", {
-            status: 503,
-            headers: { "Content-Type": "text/plain; charset=utf-8" },
-          });
+          return cached || offlineNavigation();
         }
       })(),
     );

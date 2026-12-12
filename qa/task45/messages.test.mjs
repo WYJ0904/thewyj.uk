@@ -1,3 +1,5 @@
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderTransactionalEmail } from '../../functions/_lib/email-service.mjs';
@@ -88,5 +90,21 @@ test('localized error paths preserve HTTP status, stable codes, legacy text and 
         return true;
       });
     }
+  }
+});
+
+test('worker without a cached shell returns a localized 503 without loading the application',async()=>{
+  const source=readFileSync('sw.js','utf8');
+  const worker=new vm.Script(source.slice(source.indexOf('function offlineNavigation()'),source.indexOf('async function publicationCache()'))+'\nofflineNavigation()');
+  for(const [languages,expected,pattern] of [
+    [['fr','ja-JP'],'ja',/再読み込み/],
+    [['en-GB','ja'],'en',/Reconnect/],
+    [['zh-Hant','en'],'zh-CN',/联网/],
+    [['de'],'zh-CN',/联网/],
+  ]){
+    const response=worker.runInNewContext({Response,self:{navigator:{languages}}});
+    assert.equal(response.status,503);
+    assert.equal(response.headers.get('Content-Language'),expected);
+    assert.match(await response.text(),pattern);
   }
 });

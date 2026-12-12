@@ -55,9 +55,15 @@ await withLocalApp(async ({after,password,db,errors})=>{
     assert.equal(entry.amount_minor,123456);
     assert.equal(entry.occurred_at_ms,timestamp);
     assert.equal(entry.note,'fixture 日本語 <b>test</b>');
+    await page.click('#financeTabLedger');
+    const record=page.locator('#financeTransactionList [data-finance-edit]').first();
+    await record.waitFor({state:'attached'});
     for(const lang of ['en','zh-CN','ja']){
       await choose(lang);
       assert.deepEqual(await rows(),actual);
+      assert.equal(await record.textContent(),({'zh-CN':'编辑',en:'Edit',ja:'編集'})[lang]);
+      const when=await page.locator('#financeTransactionList .finance-transaction-time').first().textContent();
+      assert.equal(when,new Intl.DateTimeFormat(lang,{timeZone:'Asia/Hong_Kong',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(timestamp));
       assert.equal(new URL(page.url()).pathname,'/finance');
       const amount=await page.textContent('#financeExpenseTotal');
       assert.equal(amount,new Intl.NumberFormat(lang,{style:'currency',currency:'CNY'}).format('1234.56'));

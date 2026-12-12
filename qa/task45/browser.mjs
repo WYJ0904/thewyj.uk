@@ -41,6 +41,29 @@ await withLocalApp(async ({after, db, password, errors}) => {
       await recovery.locator('[data-task27-close]').first().click();
       await recovery.waitFor({state:'hidden'});
     }
+    // Use the reviewed seed first, then simulate a subsequent administrator revision.
+    const plan=await open('en-US',1440);
+    await plan.goto(after+'/changelog?view=roadmap');
+    const list=plan.locator('#productUpdates .plan-list');
+    await list.getByText('Encrypted attachments in temporary chat',{exact:true}).waitFor();
+    const filter=plan.locator('#productUpdates select').nth(1);
+    await filter.selectOption('临时聊天');
+    await change(plan,'ja');
+    assert.equal(await filter.inputValue(),'临时聊天');
+    assert.equal(await list.locator('.plan-row').count(),1);
+    assert.equal(await list.locator('h3').innerText(),'一時チャットの暗号化添付ファイル');
+    await plan.route('**/api/roadmap',async route=>{
+      const response=await route.fetch();
+      const data=await response.json();
+      data.items.find(item=>item.id==='room-files').title='管理者 <em>手写</em>';
+      await route.fulfill({response,json:data});
+    });
+    await plan.reload({waitUntil:'domcontentloaded'});
+    await list.getByText('管理者 <em>手写</em>',{exact:true}).waitFor();
+    await change(plan,'en');
+    assert.equal(await list.locator('em').count(),0);
+    assert.equal(await list.getByText('管理者 <em>手写</em>',{exact:true}).count(),1);
+    await plan.context().close();
     await p.fill('#usernameInput','draft');
     const measurements=[];
     for(const width of [320,360,390,412,768,1024,1440,1920,2560]) {
