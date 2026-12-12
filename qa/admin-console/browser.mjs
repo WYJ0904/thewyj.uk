@@ -104,6 +104,17 @@ await withLocalApp(async ({ after, password, errors }) => {
       await p.click("[data-incident='0'] button");
       await pause();
       await p.keyboard.press("Escape");
+      await rows.first().locator("button").click();
+      const selectedRange = await p.inputValue("#t31WindowSelect");
+      const initialPosts = posts.length;
+      for (const [lang,title] of [["ja","サービス監視とアラート"],["en","Service health and alerts"],["zh-CN","全链路可观测性与告警诊断"]]) {
+        await p.selectOption("#sidebarLanguage select",lang);
+        assert.equal(await root.locator("h2").first().innerText(),title);
+        assert.equal(await p.inputValue("#t31WindowSelect"),selectedRange);
+        assert.match(await p.innerText("#t31Details"), /finance_backlog_stalled/);
+        assert.equal(posts.length, initialPosts);
+      }
+      await rows.first().locator("button").click();
       await p.selectOption("#t31State", "resolved");
       await pause();
       await p.selectOption("#t31Domain", "finance_sync");

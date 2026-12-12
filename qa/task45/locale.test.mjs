@@ -330,3 +330,20 @@ test('cached study days follow the display language without shifting the calenda
     assert.equal(current.plan,plan);
   }
 });
+
+test('diagnostic status vocabulary has unique IDs and trilingual, text-only entries',async()=>{
+  const {diagnosticCopy}=await import('../../js/admin/observability.js');
+  const block=readFileSync('js/admin/observability.js','utf8').split('const diagnosticCopy = {')[1].split('\n};')[0];
+  const ids=[...block.matchAll(/^  (\w+): \[/gm)].map(m=>m[1]);
+  assert.deepEqual(ids.sort(),Object.keys(diagnosticCopy).sort());
+  for(const [id,values] of Object.entries(diagnosticCopy)){
+    assert.equal(values.length,3,id);
+    for(const text of values){
+      assert.ok(text.trim(),id);
+      assert.doesNotMatch(text,/</,id);
+    }
+  }
+  for(const lang of [0,1,2]){
+    assert.equal(new Set(['open','acknowledged','muted','resolved'].map(id=>diagnosticCopy[id][lang])).size,4);
+  }
+});

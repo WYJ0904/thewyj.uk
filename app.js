@@ -12664,6 +12664,7 @@ async function boot() {
         const mod = await import(`./js/admin/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`);
         adminObservabilityController = mod.createAdminObservabilityController({
           root: $("adminObservabilityRoot"),
+          getOwner: () => isAdmin() ? state.account?.id : null,
           apiGet: (path) => apiGet(path),
           apiPost: (path, body) => api(path, body),
           onNotify: (message, isError = false) => showAchievementToast(message, isError ? "warn" : "info"),
