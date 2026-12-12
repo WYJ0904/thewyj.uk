@@ -145,10 +145,10 @@ export function parseWeightedEntries(rawText, { defaultHalfUnits = 50 } = {}) {
   if (!lines.length) {
     return {
       items: [
-        { name: "方案 A", halfUnits: 80 },
-        { name: "方案 B", halfUnits: 60 },
-        { name: "方案 C", halfUnits: 40 },
-        { name: "方案 D", halfUnits: 20 },
+        { name: t('toolsUI.planA'), halfUnits: 80 },
+        { name: t('toolsUI.planB'), halfUnits: 60 },
+        { name: t('toolsUI.planC'), halfUnits: 40 },
+        { name: t('toolsUI.planD'), halfUnits: 20 },
       ],
       convertedFromLegacy: false,
       precisionPreserved: false,

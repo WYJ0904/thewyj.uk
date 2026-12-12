@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 export const MEMBERSHIP_PLAN_ORDER = Object.freeze([
   "trial_single_language",
   "finance_monthly",
@@ -73,5 +74,5 @@ export function planDetails(plans, planCode) {
   const item = plans.find((candidate) => candidate.code === planCode);
   return item
     ? [item.name, `${item.price} ${item.currency}`, item.description]
-    : ["请选择套餐", "", ""];
+    : [t('checkout.choosePlan'), '', ''];
 }

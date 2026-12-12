@@ -138,17 +138,17 @@ const SYNCED_RETENTION_MS = 10 * 60 * 1000;
 export const MAX_AUTO_RETRY_ATTEMPTS = 8;
 
 export const ALLOWED_OUTBOX_KINDS = Object.freeze({
-  feedback_submit: Object.freeze({ path: "/api/feedback", label: "提交产品反馈", idempotentHeader: true }),
-  feedback_vote: Object.freeze({ path: "/api/feedback/vote", label: "功能建议投票", idempotentHeader: false }),
-  message_receipt: Object.freeze({ path: "/api/messages/receipt", label: "站内消息回执", idempotentHeader: false }),
-  notification_read: Object.freeze({ path: "/api/notifications/read", label: "个人通知已读回执", idempotentHeader: false }),
-  tool_favorite: Object.freeze({ path: "/api/tools/favorite", label: "工具收藏设置", idempotentHeader: false }),
-  tool_recent: Object.freeze({ path: "/api/tools/recent", label: "最近工具记录", idempotentHeader: true }),
-  tool_history_clear: Object.freeze({ path: "/api/tools/history/clear", label: "清除工具历史", idempotentHeader: false }),
-  tool_config_save: Object.freeze({ path: "/api/tools/config/save", label: "保存工具与工作流配置", idempotentHeader: true }),
-  tool_config_delete: Object.freeze({ path: "/api/tools/config/delete", label: "删除工具与工作流配置", idempotentHeader: false }),
-  clipboard_send: Object.freeze({ path: "/api/clipboard/items", label: "发送云剪贴板条目", idempotentHeader: true }),
-  clipboard_receipt: Object.freeze({ path: "/api/clipboard/receipts/ack", label: "同步云剪贴板接收回执", idempotentHeader: false }),
+  feedback_submit: Object.freeze({ path: "/api/feedback", get label() { return t('recoveryUI.feedback'); }, idempotentHeader: true }),
+  feedback_vote: Object.freeze({ path: "/api/feedback/vote", get label() { return t('recoveryUI.vote'); }, idempotentHeader: false }),
+  message_receipt: Object.freeze({ path: "/api/messages/receipt", get label() { return t('recoveryUI.receipt'); }, idempotentHeader: false }),
+  notification_read: Object.freeze({ path: "/api/notifications/read", get label() { return t('recoveryUI.notification'); }, idempotentHeader: false }),
+  tool_favorite: Object.freeze({ path: "/api/tools/favorite", get label() { return t('recoveryUI.favorite'); }, idempotentHeader: false }),
+  tool_recent: Object.freeze({ path: "/api/tools/recent", get label() { return t('recoveryUI.recent'); }, idempotentHeader: true }),
+  tool_history_clear: Object.freeze({ path: "/api/tools/history/clear", get label() { return t('recoveryUI.clear'); }, idempotentHeader: false }),
+  tool_config_save: Object.freeze({ path: "/api/tools/config/save", get label() { return t('recoveryUI.save'); }, idempotentHeader: true }),
+  tool_config_delete: Object.freeze({ path: "/api/tools/config/delete", get label() { return t('recoveryUI.delete'); }, idempotentHeader: false }),
+  clipboard_send: Object.freeze({ path: "/api/clipboard/items", get label() { return t('recoveryUI.clipSend'); }, idempotentHeader: true }),
+  clipboard_receipt: Object.freeze({ path: "/api/clipboard/receipts/ack", get label() { return t('recoveryUI.clipReceipt'); }, idempotentHeader: false }),
 });
 
 function sanitizeOfflineData(value, depth = 0) {

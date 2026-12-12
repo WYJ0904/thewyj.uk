@@ -155,7 +155,7 @@ export async function digestFile(file, algorithm) {
         return await new Promise((resolve, reject) => {
           const timer = setTimeout(() => { worker.terminate(); reject(new Error(t('toolRun.hashTimeout'))); }, 30_000);
           const finish = action => { clearTimeout(timer); action(); };
-          worker.onmessage = event => finish(() => event.data.error ? reject(new Error(event.data.error)) : resolve(event.data.hash));
+          worker.onmessage = event => finish(() => event.data.error ? reject(new Error(t('toolRun.hashFailed'))) : resolve(event.data.hash));
           worker.onerror = () => finish(() => reject(new Error(t('toolRun.hashFailed'))));
           worker.postMessage({ buffer: bytes.buffer }, [bytes.buffer]);
         });

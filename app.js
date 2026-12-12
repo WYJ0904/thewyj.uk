@@ -59,6 +59,7 @@ import {
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
+  ALLOWED_OUTBOX_KINDS,
   getSafeStorage,
   hasStorageWriteFailure,
   loadJson,
@@ -1580,20 +1581,6 @@ let offlineSyncTelemetryReporter = null;
 let lastOfflineSyncSuccessAt = 0;
 let feedbackSubmitAttemptKey = "";
 
-const OFFLINE_OP_KIND_LABELS = Object.freeze({
-  get clipboard_send() { return t('recoveryUI.clipSend'); },
-  get clipboard_receipt() { return t('recoveryUI.clipReceipt'); },
-  get feedback_submit() { return t('recoveryUI.feedback'); },
-  get feedback_vote() { return t('recoveryUI.vote'); },
-  get message_receipt() { return t('recoveryUI.receipt'); },
-  get notification_read() { return t('recoveryUI.notification'); },
-  get tool_favorite() { return t('recoveryUI.favorite'); },
-  get tool_recent() { return t('recoveryUI.recent'); },
-  get tool_history_clear() { return t('recoveryUI.clear'); },
-  get tool_config_save() { return t('recoveryUI.save'); },
-  get tool_config_delete() { return t('recoveryUI.delete'); },
-});
-
 function offlineRecoveryOwner() {
   return state.session && state.account?.id ? String(state.account.id) : "";
 }
@@ -1843,7 +1830,7 @@ async function renderOfflineRecoveryUI() {
     } else {
       outboxList.innerHTML = snapshot.queue.slice().reverse().map((item) => {
         const meta = offlineOpStatusLabel(item);
-        const title = item.label || OFFLINE_OP_KIND_LABELS[item.kind] || item.kind;
+        const title = item.label || ALLOWED_OUTBOX_KINDS[item.kind]?.label || item.kind;
         const canRetry = item.state === "failed" || item.state === "queued";
         const canDiscard = item.state !== "syncing";
         return `<article class="offline-op-row" data-offline-op-id="${escapeHtml(item.op_id)}">
@@ -1995,7 +1982,7 @@ async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
           void api("/api/notifications/sync-event", {
             status: "failed",
             ref_key: String(firstFailed.ref_key || firstFailed.kind || "outbox").slice(0, 80),
-            label: String(firstFailed.label || OFFLINE_OP_KIND_LABELS[firstFailed.kind] || t('recoveryUI.operation')).slice(0, 80),
+            label: String(firstFailed.label || ALLOWED_OUTBOX_KINDS[firstFailed.kind]?.label || t('recoveryUI.operation')).slice(0, 80),
             error_code: String(firstFailed.last_error_code || "").slice(0, 64),
           }).catch(() => {});
         }

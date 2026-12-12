@@ -65,7 +65,7 @@ export function hasAccountEntitlement(code, account) {
 }
 
 export function accountMembershipSummary(account) {
-  if (!account) return { code: "free", name: "未登录", permanent: false, expires_at: "", tools_access: false };
+  if (!account) return { code: "free", name: t('recoveryUI.signedOut'), permanent: false, expires_at: "", tools_access: false };
   return account.membership_summary || {
     code: account.membership || "free",
     name: membershipLabel(account.membership),
