@@ -38,6 +38,13 @@ function packets(bytes) {
       offset += size;
       return bytes.subarray(chunked ? start + 1 : offset - size, offset);
     },
+    encryptedHeader() {
+      if (bytes[offset++] !== 0xd2) invalid();
+      const length = bytes[offset++];
+      offset += length === 255 ? 4 : (length >= 192 && length < 224 ? 1 : 0);
+      const [version, cipher, aead, chunk] = bytes.subarray(offset, offset + 4);
+      if (version !== 2 || cipher !== 9 || aead !== 3 || chunk !== 10) invalid();
+    },
     tag() { return bytes[offset] & 63; },
     end() { if (offset !== bytes.length) invalid(); },
   };
@@ -95,6 +102,23 @@ export function encryptedRecipients(value) {
   if (typeof value !== 'string' || !value.length || value.length % 4
     || !/^[A-Za-z0-9+/]+={0,2}$/.test(value)) invalid();
   const stream = packets(Uint8Array.from(atob(value), c => c.charCodeAt(0)));
+  const recipients = recipientSet(stream);
+  const data = stream.next(18);
+  if (data[0] !== 2 || data[1] !== 9 || data[2] !== 3 || data.length < 120 || data.length > 32768) invalid();
+  stream.end();
+  return recipients;
+}
+
+// Only inspect the first transport part. Full integrity and the signer
+// are verified by the recipient after consuming the entire OpenPGP stream.
+export function fileRecipients(bytes) {
+  const stream = packets(bytes);
+  const recipients = recipientSet(stream);
+  stream.encryptedHeader();
+  return recipients;
+}
+
+function recipientSet(stream) {
   const recipients = new Set();
   while (stream.tag() === 1) {
     const key = stream.next(1);
@@ -103,8 +127,6 @@ export function encryptedRecipients(value) {
     if (recipients.has(id)) invalid();
     recipients.add(id);
   }
-  const data = stream.next(18);
-  if (!recipients.size || data[0] !== 2 || data[1] !== 9 || data[2] !== 3 || data.length < 120 || data.length > 32768) invalid();
-  stream.end();
+  if (!recipients.size) invalid();
   return recipients;
 }

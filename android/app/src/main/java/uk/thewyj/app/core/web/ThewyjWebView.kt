@@ -137,11 +137,17 @@ fun ThewyjWebView(
         } else null
         callback?.onReceiveValue(selected)
     }
+    val roomSave = remember { RoomFileSave(policy, context.contentResolver, scope) }
+    val destination = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) {
+        roomSave.selected(it)
+    }
     val webView = remember {
         createWebView(
             context = context,
             policy = policy,
             roomScreen = roomScreen,
+            roomSave = roomSave,
+            chooseDestination = { destination.launch(it) },
             onRefreshSession = { refreshCallback.value() },
             onLogout = { logoutCallback.value() },
             onRouteChanged = { routeCallback.value(it) },
@@ -163,7 +169,15 @@ fun ThewyjWebView(
             onChooseFiles = { callback, params ->
                 pendingFileSelection.value?.onReceiveValue(null)
                 pendingFileSelection.value = callback
-                runCatching { filePicker.launch(params.createIntent()) }.onFailure {
+                val intent = params.createIntent()
+                if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) {
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+                    if (params.acceptTypes.size > 1) {
+                        intent.type = "*/*"
+                        intent.putExtra(Intent.EXTRA_MIME_TYPES, params.acceptTypes)
+                    }
+                }
+                runCatching { filePicker.launch(intent) }.onFailure {
                     pendingFileSelection.value = null
                     callback.onReceiveValue(null)
                     errorCallback.value("无法打开文件选择器，请检查系统文件应用")
@@ -236,6 +250,7 @@ fun ThewyjWebView(
             pendingFileSelection.value?.onReceiveValue(null)
             pendingFileSelection.value = null
             webView.stopLoading()
+            roomSave.cancel()
             roomScreen?.dispose(webView)
             speechBridge.shutdown()
             webView.removeAllViews()
@@ -283,6 +298,8 @@ private fun createWebView(
     context: Context,
     policy: WebRoutePolicy,
     roomScreen: RoomScreenProtection?,
+    roomSave: RoomFileSave,
+    chooseDestination: (String) -> Unit,
     onRefreshSession: () -> Unit,
     onLogout: () -> Unit,
     onRouteChanged: (String) -> Unit,
@@ -299,6 +316,7 @@ private fun createWebView(
     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
     roomScreen?.install(this)
+    roomSave.install(this, chooseDestination)
     if (BuildConfig.DEBUG && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
         // Only fixed state markers; never page text, URLs, identities or credentials.
         WebViewCompat.addDocumentStartJavaScript(this, """
@@ -396,6 +414,7 @@ private fun createWebView(
     }
     webViewClient = object : WebViewClient() {
         override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            roomSave.cancel()
             roomScreen?.documentStarted()
         }
 
@@ -470,6 +489,7 @@ private fun createWebView(
 
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             super.doUpdateVisitedHistory(view, url, isReload)
+            if (!policy.isRoomPage(url.orEmpty())) roomSave.cancel()
             roomScreen?.routeChanged(view, url.orEmpty())
             url?.takeIf { policy.decide(it) == NavigationDecision.Internal }?.let(onRouteChanged)
             onCanGoBackChanged(view.canGoBack())

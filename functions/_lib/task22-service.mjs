@@ -119,13 +119,35 @@ function liveShareSql(alias, now) {
         AND quota_grant.state IN ('active','completed') AND quota_grant.expires_at > ${now})))`;
 }
 
+// Room guests reserve against the sponsor's existing quota. Old databases
+// have no room table until the additive migration has landed.
+export function roomBytesSql(ref, now) {
+  return `COALESCE((SELECT SUM(size_bytes) FROM task38_files WHERE owner_ref=${ref}
+    AND expires_at>${now} AND (state='published' OR
+    (state IN ('allocating','uploading','ready') AND upload_until>${now}))),0)`;
+}
+
+async function roomQuota(db, owner, ref, now) {
+  if (owner.kind !== 'user') return '0';
+  const enabled = await first(db, "SELECT 1 FROM sqlite_master WHERE type='table' AND name='task38_files'");
+  return enabled ? roomBytesSql(ref, now) : '0';
+}
+
+export function transferBytesSql(kind, ref, now) {
+  return `COALESCE((SELECT SUM(total_bytes) FROM task22_upload_sessions
+    WHERE owner_kind=${kind} AND owner_ref=${ref} AND state='active' AND expires_at>${now}),0)
+    + COALESCE((SELECT SUM(f.size_bytes) FROM task22_share_files f JOIN task22_shares s ON s.id=f.share_id
+      WHERE s.owner_kind=${kind} AND s.owner_ref=${ref} AND ${liveShareSql('s', now)}),0)`;
+}
+
 async function quotaBytes(db, owner) {
+  const roomBytes = await roomQuota(db, owner, '?2', '?3');
   const now = isoNow();
   const [sessions, shares] = await Promise.all([
     first(db, `SELECT COALESCE(SUM(total_bytes), 0) AS bytes FROM task22_upload_sessions
       WHERE owner_kind = ?1 AND owner_ref = ?2 AND state = 'active' AND expires_at > ?3`,
     [owner.kind, owner.ref, now]),
-    first(db, `SELECT COALESCE(SUM(file.size_bytes), 0) AS bytes FROM task22_share_files file
+    first(db, `SELECT COALESCE(SUM(file.size_bytes), 0) + ${roomBytes} AS bytes FROM task22_share_files file
       JOIN task22_shares share ON share.id = file.share_id
       WHERE share.owner_kind = ?1 AND share.owner_ref = ?2 AND ${liveShareSql("share", "?3")}`,
     [owner.kind, owner.ref, now]),
@@ -253,17 +275,14 @@ export async function createUploadSession(db, account, env, input) {
     minutes * 60 * 1000,
   )));
   // One SQLite statement serializes the reservation with its quota predicate.
-  // The existing session/share rows remain the only quota authority.
+  const roomBytes = await roomQuota(db, owner, '?3', '?10');
   const dailyLimit=owner.kind==='guest'?GUEST_DAILY_CREATE_LIMIT:USER_DAILY_CREATE_LIMIT;
   let result;
   try {result=await db.batch([db.prepare(`INSERT INTO task22_upload_sessions (
       id, owner_kind, owner_ref, state, file_count, total_bytes, password_hash,
       minutes, max_downloads, one_time, created_at, updated_at, expires_at, access_scope, idempotency_key
     ) SELECT ?1, ?2, ?3, 'active', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11, ?13,?14
-    WHERE ?5 + COALESCE((SELECT SUM(total_bytes) FROM task22_upload_sessions
-      WHERE owner_kind=?2 AND owner_ref=?3 AND state='active' AND expires_at>?10),0)
-      + COALESCE((SELECT SUM(f.size_bytes) FROM task22_share_files f JOIN task22_shares s ON s.id=f.share_id
-        WHERE s.owner_kind=?2 AND s.owner_ref=?3 AND ${liveShareSql('s', '?10')}),0) <= ?12
+    WHERE ?5 + ${transferBytesSql('?2', '?3', '?10')} + ${roomBytes} <= ?12
       AND COALESCE((SELECT create_count FROM task22_usage_daily WHERE owner_ref=?3 AND usage_date=substr(?10,1,10)),0)<?15
     RETURNING *`).bind(
     id, owner.kind, owner.ref, fileCount, totalBytes,

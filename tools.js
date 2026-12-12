@@ -1,4 +1,4 @@
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-share39";
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-room-files38a";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -10,7 +10,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261212-aeris-share39";
+} from "./js/tools/catalog.js?release=20261212-aeris-room-files38a";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -26,9 +26,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261212-aeris-share39";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-share39";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-share39";
+} from "./js/tools/random.js?release=20261212-aeris-room-files38a";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-room-files38a";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-room-files38a";
 import {
   csvString,
   decodeLocalText,
@@ -37,18 +37,18 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261212-aeris-share39";
+} from "./js/tools/file.js?release=20261212-aeris-room-files38a";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261212-aeris-share39";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-share39";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-share39";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-share39";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-share39";
+} from "./js/tools/image.js?release=20261212-aeris-room-files38a";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-room-files38a";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-room-files38a";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-room-files38a";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-room-files38a";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();

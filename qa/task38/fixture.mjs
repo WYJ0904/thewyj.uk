@@ -40,7 +40,7 @@ export async function fixture({ before = false, port = 0, tls } = {}) {
           request, env, data: { requestId: crypto.randomUUID() }, waitUntil: task => tasks.push(task),
         });
         const bytes = Buffer.from(await response.arrayBuffer());
-        if (url.pathname.includes("/room")) {
+        if (url.pathname.includes("/room") && !/\/(part|download)$/.test(url.pathname)) {
           const data = JSON.parse(bytes);
           const fields = JSON.parse(body);
           calls.push({ path: url.pathname, status: response.status, code: data.code,
@@ -86,7 +86,7 @@ export async function fixture({ before = false, port = 0, tls } = {}) {
     }
     await new Promise((resolve, reject) => server.on("error", reject).listen(port, "127.0.0.1", resolve));
     origin = (tls ? "https" : "http") + "://127.0.0.1:" + server.address().port;
-    return { db, origin, calls, close, password };
+    return { db, env, origin, calls, close, password };
   } catch (error) {
     await close();
     throw error;

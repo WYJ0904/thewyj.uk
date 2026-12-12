@@ -1,7 +1,7 @@
-import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice, updateQueue } from "./room-store.js?release=20261212-aeris-share39";
-import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?release=20261212-aeris-share39";
+import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice, saveRoomUpload, updateQueue } from "./room-store.js?release=20261212-aeris-room-files38a";
+import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?release=20261212-aeris-room-files38a";
 
-const cryptoModule = () => import("./room-crypto.js?release=20261212-aeris-share39");
+const cryptoModule = () => import("./room-crypto.js?release=20261212-aeris-room-files38a");
 const protocol = "openpgp-v1";
 const routes = {
   create: "/api/temporary/room/create",
@@ -10,6 +10,10 @@ const routes = {
   send: "/api/temporary/room/send",
   manage: "/api/temporary/room/manage",
   report: "/api/temporary/room/report",
+  file: "/api/temporary/room/file",
+  part: "/api/temporary/room/part",
+  download: "/api/temporary/room/download",
+  publish: "/api/temporary/room/publish",
 };
 const ended = new Set(["member_removed", "member_invalid", "room_closed", "room_expired", "room_not_found"]);
 const openRooms = new Set();
@@ -54,7 +58,7 @@ function requestSecureScreen() {
   });
 }
 
-export function createRoomClient({ bridge, onChange }) {
+export function createRoomClient({ bridge, onChange, onTransfers }) {
   const account = () => bridge.isAuthenticated() ? bridge.accountId() : "guest";
   let current;
   let disposed = false;
@@ -71,7 +75,7 @@ export function createRoomClient({ bridge, onChange }) {
     const members = Array.from(s.roster.values(), ({ member_id, name, fingerprint, last_seen, removed, key }) =>
       ({ member_id, name, fingerprint, last_seen, removed, verified: Boolean(key) }));
     onChange({ id, title, expires_at, max_messages, secure, owner, owner_id, member_id, inviteLink, members,
-      protected: s.protected, connection: s.connection, notice: s.notice,
+      files: s.room.files, protected: s.protected, connection: s.connection, notice: s.notice,
       messages: Array.from(s.view.values()).sort(byTime).map(m => ({ ...m })) });
   }
 
@@ -81,6 +85,8 @@ export function createRoomClient({ bridge, onChange }) {
     openRooms.delete(s.device.key);
     current = null;
     s.controller.abort();
+    for (const job of s.jobs.values()) job.controller?.abort();
+    s.jobs.clear();
     clearTimeout(s.timer);
     clearTimeout(s.expiry);
     s.view.clear();
@@ -94,12 +100,12 @@ export function createRoomClient({ bridge, onChange }) {
     if (current === s) stopCurrent();
     if (erase) return eraseRoom(s.device.key, s.device.member_id);
   }
-  async function post(s, operation, fields) {
+  async function post(s, operation, fields, controller = s.controller) {
     check(s);
     const { id, token, member_id, account } = s.device;
     const api = account === "guest" ? bridge.publicApi : bridge.api;
     const data = await api(routes[operation], { protocol, id, token, member_id, ...fields },
-      { controller: s.controller, timeoutMs: 12000 });
+      { controller, timeoutMs: 12000 });
     check(s);
     if (data.ok !== true) throw new Error("房间服务未确认，请稍后重试");
     return data;
@@ -109,7 +115,7 @@ export function createRoomClient({ bridge, onChange }) {
     if (disposed || device.account !== account()) throw new DOMException("已离开房间", "AbortError");
     stopCurrent();
     openRooms.add(device.key);
-    const s = current = { device, pgp, controller: new AbortController(), view: new Map(), roster: new Map(),
+    const s = current = { device, pgp, jobs: new Map(), controller: new AbortController(), view: new Map(), roster: new Map(),
       after: 0, protected: false, connection: "connecting", notice: "", delay: 0, serial: Promise.resolve() };
     const options = { signal: s.controller.signal };
     window.addEventListener("aeris-room-switch", () => { finish(s, "账户已切换，请重新进入", false); }, options);
@@ -183,9 +189,11 @@ export function createRoomClient({ bridge, onChange }) {
         if (row.seq <= s.after) continue;
         const { member_id, message_id, created_at, seq } = row;
         const name = s.roster.get(member_id)?.name || "访客";
-        let text, status;
+        let text, status, file;
         try {
-          text = await s.pgp.open(device, s.key, s.roster, row);
+          const opened = await s.pgp.open(device, s.key, s.roster, row);
+          file = typeof opened === "object" ? opened : null;
+          text = file ? file.caption : opened;
           status = "saved";
         } catch {
           text = "消息无法验证或解密";
@@ -196,7 +204,8 @@ export function createRoomClient({ bridge, onChange }) {
           await updateQueue(device, message_id, null);
           s.pending.delete(message_id);
         }
-        s.view.set(message_id, { member_id, message_id, created_at, name, text, status, seq });
+        s.view.set(message_id, { member_id, message_id, created_at, name, text, file, status, seq });
+        if (file && member_id === device.member_id && s.jobs.has(message_id)) await forgetUpload(s, message_id);
         s.after = seq;
       }
       more = room.more && rows.length;
@@ -246,6 +255,7 @@ export function createRoomClient({ bridge, onChange }) {
         s.notice = "";
         s.untrusted = [...s.roster.values()].some(m => !m.removed && !m.key);
         if (s.untrusted) s.notice = "成员签名无效，已暂停发送。请房主移除未通过验证的设备";
+        if (s.room.files && !s.untrusted) pump(s);
         await deliver(s);
         publish(s);
       } catch (error) {
@@ -300,6 +310,25 @@ export function createRoomClient({ bridge, onChange }) {
       await cycle(s);
       if (!active(s)) return;
       forgetInvitation();
+      for (const { row, blob } of device.uploads || []) {
+        check(s);
+        if (s.view.has(row.message_id)) {
+          await saveRoomUpload(device, row.message_id, null);
+          continue;
+        }
+        try {
+          const info = await pgp.open(device, s.key, s.roster, { ...row, member_id: device.member_id });
+          if (!info.hashes || blob.size !== info.encrypted) throw new Error("附件密文不完整");
+          s.jobs.set(row.message_id, { id: row.message_id, epoch: row.epoch, info, row, blob,
+            name: info.name, saved: true, phase: "等待确认续传", retry: true });
+        } catch {
+          await saveRoomUpload(device, row.message_id, null);
+          s.notice = "本机附件不完整，请重新选择";
+          publish(s);
+        }
+      }
+      delete device.uploads;
+      transfers(s);
     } catch (error) {
       if (current === s) stopCurrent();
       throw error;
@@ -372,6 +401,165 @@ export function createRoomClient({ bridge, onChange }) {
     return write.catch(() => { throw new Error("未能加密或保存到本机，请重试"); });
   }
 
+  function transfers(s) {
+    if (active(s)) onTransfers?.(Array.from(s.jobs.values(), job => ({
+      id: job.id, name: job.name, phase: job.phase, progress: job.progress, retry: job.retry,
+      temporary: job.saved === false, publishing: job.publishing,
+    })));
+  }
+
+  async function forgetUpload(s, id) {
+    s.jobs.delete(id);
+    transfers(s);
+    await saveRoomUpload(s.device, id, null);
+  }
+
+  function checkJob(s, job) {
+    check(s);
+    job.controller.signal.throwIfAborted();
+    if (s.device.epoch !== job.epoch || s.untrusted) throw new Error("成员已变化，请取消后重新选择并核对");
+  }
+
+  async function upload(s, job) {
+    const { id, controller } = job;
+    const phase = (value, progress = 0) => {
+      job.phase = value;
+      job.progress = progress;
+      transfers(s);
+    };
+    checkJob(s, job);
+    if (!job.blob) {
+      phase("正在加密");
+      const sealed = await s.pgp.sealFile({ ...s.device }, s.key, s.roster, id, job.file, job.caption,
+        job.thumb, controller.signal);
+      checkJob(s, job);
+      Object.assign(job, sealed);
+      delete job.file;
+      try {
+        await saveRoomUpload(s.device, id, { row: job.row, blob: job.blob });
+        job.saved = true;
+      } catch (error) {
+        if (!["QuotaExceededError","UnknownError","DataCloneError"].includes(error.name)) throw error;
+        job.saved = false;
+      }
+    }
+    checkJob(s, job);
+    if (!navigator.onLine) { job.wait = true; phase("等待联网"); return; }
+    phase("核对分片");
+    const { blob, info, row } = job;
+    const start = await post(s, "file", {
+      action: "start", message_id: id, epoch: row.epoch, hashes: info.hashes, size: blob.size,
+    }, controller);
+    checkJob(s, job);
+    if (start.state === "uploading") {
+      const size = s.pgp.filePartSize;
+      const { token, member_id } = s.device;
+      let done = start.parts.reduce((n, part) => n + Math.min(size, blob.size - (part - 1) * size), 0);
+      for (let part = 1; part <= info.hashes.length; part++) {
+        if (start.parts.includes(part)) continue;
+        checkJob(s, job);
+        phase("上传中", done / blob.size);
+        const bytes = blob.slice((part - 1) * size, part * size);
+        const ack = await bridge.uploadBinaryApi(routes.part, bytes, {
+          controller, roomPart: { protocol, id: s.device.id, token, member_id, message_id: id, part },
+          onProgress: (_, loaded) => phase("上传中", (done + loaded) / blob.size),
+        });
+        if (!ack.ok || ack.part !== part) throw new Error("分片尚未确认");
+        done += bytes.size;
+      }
+      checkJob(s, job);
+      phase("确认存储", 1);
+      const ack = await post(s, "file", { action: "complete", message_id: id }, controller);
+      if (!["ready", "published"].includes(ack.state)) throw new Error("存储尚未确认");
+    }
+    checkJob(s, job);
+    job.publishing = true;
+    phase("正在发送", 1);
+    const sent = await post(s, "publish", row, controller);
+    if (!Number.isSafeInteger(sent.seq)) throw new Error("发送尚未确认");
+    await forgetUpload(s, id);
+    schedule(s, 0);
+  }
+
+  // One file at a time, independent of the text outbox and sync cursor.
+  function pump(s) {
+    if (s.uploading || !active(s) || s.untrusted || !s.room.files) return;
+    const job = [...s.jobs.values()].find(j => !j.retry && (!j.wait || navigator.onLine));
+    if (!job) return;
+    s.uploading = true;
+    job.wait = false;
+    job.controller = new AbortController();
+    upload(s, job).catch(error => {
+      if (!active(s) || job.controller.signal.aborted || !s.jobs.has(job.id)) return;
+      job.publishing = false;
+      job.wait = !navigator.onLine;
+      job.retry = !job.wait;
+      job.phase = job.wait ? "等待联网" : error.message || "发送失败";
+      transfers(s);
+    }).finally(() => {
+      s.uploading = false;
+      pump(s);
+    });
+  }
+
+  function queueFiles(files, caption) {
+    const s = current;
+    check(s);
+    if (!s.room.files || s.untrusted) throw new Error("请先核对房间权限及成员");
+    if (!files.length || files.length + s.jobs.size > 10) throw new Error("最多同时排队 10 个文件");
+    for (const { file, thumb } of files) {
+      const id = s.pgp.randomHex(16);
+      s.jobs.set(id, { id, epoch: s.device.epoch, file, thumb, name: file.name, caption, phase: "排队中" });
+    }
+    transfers(s);
+    pump(s);
+  }
+
+  async function controlUpload(id, cancel) {
+    const s = current;
+    check(s);
+    const job = s.jobs.get(id);
+    if (!job || job.publishing) return;
+    if (cancel) {
+      job.controller?.abort();
+      await forgetUpload(s, id);
+      if (job.blob && active(s)) await post(s, "file", { action: "cancel", message_id: id });
+    } else {
+      job.retry = false;
+      job.phase = "排队中";
+      transfers(s);
+      pump(s);
+    }
+  }
+
+  async function downloadFile(id, controller, progress) {
+    const s = current;
+    check(s);
+    const item = s.view.get(id);
+    const info = item?.file;
+    if (!info || !s.room.files) throw new Error("附件不可用");
+    const abort = () => controller.abort();
+    s.controller.signal.addEventListener("abort", abort, { once: true });
+    try {
+      const { member_id, token } = s.device;
+      const response = await fetch(routes.download, {
+        method: "POST", cache: "no-store", redirect: "error", signal: controller.signal,
+        headers: { "Content-Type": "application/json", ...bridge.roomHeaders?.() },
+        body: JSON.stringify({ protocol, id: s.device.id, member_id, token, message_id: id }),
+      });
+      if (!response.ok) throw new Error("下载失败，请检查网络和房间权限");
+      const blob = await s.pgp.receiveFile(response, info, controller.signal, n => progress("下载中", n / info.encrypted));
+      check(s);
+      progress("正在解密并验签", 1);
+      const data = await s.pgp.openFile(s.key, s.roster.get(item.member_id)?.key, info, blob, controller.signal);
+      check(s);
+      if (!s.view.has(id)) throw new Error("附件已移除");
+      return data;
+    } finally {
+      s.controller.signal.removeEventListener("abort", abort);
+    }
+  }
+
   async function manage(action, value) {
     const s = current;
     check(s);
@@ -396,7 +584,7 @@ export function createRoomClient({ bridge, onChange }) {
   }
 
   return {
-    create, join, resume, manage,
+    create, join, resume, manage, queueFiles, controlUpload, downloadFile,
     dispose() { disposed = true; stopCurrent(); },
     recent: () => recentRooms(account()),
     send: async text => send(text),

@@ -1,12 +1,12 @@
-import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261212-aeris-share39";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261212-aeris-share39";
-import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-share39";
+import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261212-aeris-room-files38a";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261212-aeris-room-files38a";
+import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-room-files38a";
 import {
   prefersReducedMotion,
   setControlFeedbackState,
   showToast,
-} from "../core/motion.js?release=20261212-aeris-share39";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-share39";
+} from "../core/motion.js?release=20261212-aeris-room-files38a";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-room-files38a";
 
 export const CLIPBOARD_CACHE_PREFIX = "aerisCloudClipboardCache:v1:";
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);

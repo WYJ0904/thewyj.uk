@@ -20,11 +20,11 @@ const prior=[...publication.core,...publication.task26,...publication.finance,..
 assert.equal(prior.length,89);
 assert.deepEqual(publication.task40,['study-plan','study-planner-view'].map(name=>`/js/language/${name}.js?release=${ASSET_RELEASE}`));
 assert.deepEqual(publication.required,[...prior,...publication.dashboard,...publication.rooms,...publication.task40,...publication.sharing]);
-assert.equal(publication.required.length,100);
-assert.deepEqual(publication.rooms,["room-store","room-client","room-crypto","openpgp-6.3.3","room"].map(name=>"/js/tools/"+name+".js?release="+ASSET_RELEASE));
+assert.equal(publication.required.length,101);
+assert.deepEqual(publication.rooms,["room-store","room-client","room-crypto","room-media","openpgp-6.3.3","room"].map(name=>"/js/tools/"+name+".js?release="+ASSET_RELEASE));
 for(const asset of [...publication.task27,...publication.dashboard,...publication.rooms,...publication.task40,...publication.sharing])assert.match(publication.integrity[asset] || '',/^[a-f0-9]{64}$/u);
 assert.deepEqual(publication.sharing,['js/tools/share-viewer','share-entry'].map(name=>`/${name}.js?release=${ASSET_RELEASE}`));
-assert.equal(Object.keys(publication.integrity).length,91);
+assert.equal(Object.keys(publication.integrity).length,92);
 assert.ok(publication.integrity[publication.finance[0]]);
 assert.notEqual(publication.publication,expectedCacheName);
 const oldCache='wyj-shell-20261001-aeris-p5-retained-fixture-es-modules',userCache='p5-user-fixture';

@@ -425,7 +425,12 @@ export async function exercise(api, tls) {
       const recorder = spawn(adbPath, ["-s", serial, "shell", "screenrecord", "--time-limit", "5",
         "--size", size, video], { windowsHide: true, stdio: "ignore" });
       const recorded = once(recorder, "exit");
-      if (label !== "left") {
+      if (label === "media") {
+        await wait(1200);
+        await click("#roomZoom");
+        await wait(1300);
+        await click("#roomZoom");
+      } else if (label !== "left") {
         await wait(1200);
         await click("#roomInfoBtn");
         await shown("#roomInfo[open]");
@@ -457,6 +462,55 @@ export async function exercise(api, tls) {
     const protectedNow = () => until("Android protected", () => js("document.querySelector('#roomProtection')?.textContent.includes('已开启')"));
     await protectedNow();
     await capture("secure", true);
+    if (api === 36) {
+      const payload = Buffer.alloc(800000, 65);
+      const saveName = "aeris-" + Date.now() + ".txt";
+      await owner.setInputFiles("#roomFiles", { name: saveName, mimeType:"text/plain", buffer:payload });
+      await owner.click("#roomSubmitFiles");
+      await has(saveName);
+      await click("[data-open-file]");
+      await shown("#roomViewer[open] #roomSave:enabled");
+      assert.equal(await js("typeof window.WYJRoomSave"), "object");
+      await touchWeb("#roomSave");
+      await wait(1800);
+      const saveButton = await until("SAF save", () => nodes().find(n =>
+        /resource-id="android:id\/button1"|text="(SAVE|Save|保存)"/.test(n)), 16000);
+      touch(saveButton);
+      await until("SAF saved", () => js("document.querySelector('#roomSaveStatus')?.textContent==='已保存'"));
+      const savedBytes = run(adbPath, ["-s", serial, "exec-out", "cat", "/sdcard/Download/" + saveName], { encoding: null });
+      assert(savedBytes.equals(payload));
+      pass("Web to Android, multi-buffer SAF save, exact bytes");
+      await click("#roomExitMedia");
+      const imageName = "aeris-" + Date.now() + ".png";
+      const image = readFileSync("icon-192.png");
+      await owner.setInputFiles("#roomPhotos", { name:imageName, mimeType:"image/png", buffer:image });
+      await owner.click("#roomSubmitFiles");
+      await has(imageName);
+      await click("#roomMessages article:last-child [data-open-file]");
+      await shown("#roomStage img");
+      await until("Decoded PNG", () => js("document.querySelector('#roomStage img').naturalWidth===192"));
+      await capture("media", true);
+      await click("#roomExitMedia");
+      pass("Protected inline media viewer");
+      await touchWeb("#roomAttach");
+      await wait(400);
+      await touchWeb("[data-pick=roomFiles]");
+      await wait(1800);
+      const document = await until("Choose saved document", () => nodes().find(n => n.includes(saveName)), 16000);
+      touch(document);
+      await shown("#roomReview[open]");
+      await js("document.querySelector('#roomCaption').value='Android file';true");
+      await click("#roomSubmitFiles");
+      const backToWeb = owner.locator("#roomMessages article").filter({hasText:"Android file"});
+      await backToWeb.waitFor({timeout:50000});
+      await backToWeb.locator("[data-open-file]").click();
+      await owner.locator("#roomSave:enabled").waitFor();
+      const [download] = await Promise.all([owner.waitForEvent("download"), owner.click("#roomSave")]);
+      assert(readFileSync(await download.path()).equals(payload));
+      await owner.click("#roomExitMedia");
+      pass("System picker, Android to Web, same bytes");
+      shell("rm", "/sdcard/Download/" + saveName);
+    }
     shell("input", "keyevent", "187");
     await wait(1700);
     picture("overview");
@@ -508,6 +562,12 @@ export async function exercise(api, tls) {
     pass("Web owner closes room");
     assert.match(test, /OK \(2 tests\)/);
   } catch (error) {
+    if (owned) pictureOnError();
+    function pictureOnError() {
+      const frame = spawnSync(adbPath, ["-s", serial, "exec-out", "screencap", "-p"],
+        { windowsHide:true, timeout:10000, maxBuffer:6400000 });
+      if (frame.stdout?.length) writeFileSync(path.join(base, "error.png"), frame.stdout);
+    }
     console.error("QA failed at", error.stack?.split("\n").slice(1, 4).join("\n"));
     throw error;
   } finally {
