@@ -1,5 +1,5 @@
 import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261213-aeris-moderation44";
-import { createSecurityCenter } from './js/account/security-center.js?release=20261213-aeris-moderation44';
+import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261213-aeris-moderation44';
 let task27Ui = null;
 let unifiedSearchController = null;
 let unifiedSearchLoadPromise = null;
@@ -7918,7 +7918,6 @@ $("restrictionPanel").addEventListener("toggle", async () => {
   const valid = () => Boolean(session && session === state.session && panel.open);
   if (!valid()) return;
   try {
-    const { loadRestrictions } = await import("./js/account/restrictions.js?release=20261213-aeris-moderation44");
     if (valid()) await loadRestrictions({ root, api, apiGet, escapeHtml, valid });
   } catch { if (valid()) root.textContent = "无法加载，请重新打开。"; }
 });
