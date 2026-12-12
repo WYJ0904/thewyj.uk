@@ -1,6 +1,6 @@
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261212-aeris-launcher-plus";
+} from "./motion.js?release=20261212-aeris-launcher-plus-r2";
 
 const SCOPE_LABELS = Object.freeze({
   all: "全部",

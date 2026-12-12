@@ -1,3 +1,4 @@
+import { shareResponse } from './share-page.mjs';
 import { passwordPepperConfigured } from "./task12-crypto.mjs";
 import { temporarySecretConfigured } from "./task14-crypto.mjs";
 import { TASK15_AI_MODEL, TASK15_BUILD } from "./task15-model.mjs";
@@ -534,12 +535,12 @@ export async function cloudMiddleware(context) {
   }
 
   try {
-    return withSecurityHeaders(await context.next(), requestId, isApi);
+    return shareResponse(withSecurityHeaders(await context.next(), requestId, isApi), url.pathname);
   } catch (error) {
     console.error(JSON.stringify({
       event: "pages_function_error",
       request_id: requestId,
-      route: url.pathname,
+      route: url.pathname.startsWith('/share/') ? '/share/' : url.pathname,
       error_name: String(error?.name || "Error"),
     }));
     return withSecurityHeaders(

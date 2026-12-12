@@ -4,12 +4,13 @@ import {ready} from './owned-browser.mjs';
 export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
-   title:'Aeris V6.3 — 临时房间的加密与离线投递',
-   version:'v2026.12.12.3',
+   title:'Aeris V6.3 — 分享与安全预览',
+   version:'v2026.12.12.4',
    date:'2026-12-12',
-   build:'changelog-2026-12-12-aeris-temporary-chat38',
+   build:'changelog-2026-12-12-aeris-share39',
  };
  const history=[
+   "changelog-2026-12-12-aeris-temporary-chat38",
    "changelog-2026-12-12-aeris-study-planner40",
    "changelog-2026-12-12-aeris-task37-dashboard",
    "changelog-2026-12-11-aeris-task36-finalization",

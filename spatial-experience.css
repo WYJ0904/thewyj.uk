@@ -23044,6 +23044,7 @@ html[data-android-reduced-motion="true"] dialog.chat-window * { transition-prope
 #publicHome #guestHomeLauncher { gap: 18px; padding-block-start: 12px; }
 #publicHome #homeQuickShortcuts { gap: 8px; }
 #publicHome #homeQuickShortcuts > button { border-radius: 10px; font-weight: 500; padding-inline: 14px; }
+#authWorkspaceSection .space-caption #dashboardMembershipName:not(:empty) { background: none; padding: 0; color: var(--launch-ink); font-weight: 550; }
 #publicHome #workspaceBentoGrid { gap: 12px 18px; }
 #workspaceBentoGrid .workspace-bento-card { color: var(--launch-ink); border-radius: 8px; box-shadow: none; }
 #workspaceBentoGrid [data-workspace-card="finance"] [data-ws-value] { font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
@@ -23324,3 +23325,48 @@ html[data-android-reduced-motion="true"] dialog.chat-window * { transition-prope
   html:not([data-android-reduced-motion="true"]) :is(#trialJsonMessage,#toolWorkbenchMessage).is-success { animation: result-ink 160ms var(--launch-ease); }
   @keyframes result-ink { from { color: var(--launch-muted); } to { color: var(--launch-ok); } }
 }
+
+
+/* Keep the receive action ahead of forwarding and preserve full filenames. */
+body[data-share-page="transfer"] #appShell { display:block; padding:0; min-height:100svh; }
+body[data-share-page="transfer"] #appShell #transferPage {
+  width:min(800px,100% - 32px); margin:clamp(16px,6vh,64px) auto; overflow:visible;
+}
+body[data-share-page="transfer"] #transferPage #transferShareCard { display:flex; flex-direction:column; gap:16px; min-width:0; }
+body[data-share-page="transfer"] #transferPage #transferShareCard.hidden,
+body[data-share-page="transfer"] #transferPage [hidden] { display:none; }
+body[data-share-page="transfer"] #transferPage #transferRecipientBar { background:transparent; border:0; padding:0; }
+body[data-share-page="transfer"] #transferPage #transferRecipientBar strong { display:flex; align-items:center; gap:8px; font-size:18px; }
+body[data-share-page="transfer"] #transferPage #transferShareFiles :is(strong,small) {
+  white-space:normal; overflow-wrap:anywhere; overflow:visible; line-height:1.5;
+}
+body[data-share-page="transfer"] #transferPage #transferShareFiles button { min-height:44px; flex-shrink:0; }
+body[data-share-page="transfer"] #transferPage #transferShareFiles [data-transfer-download] {
+  background:var(--ds-action-primary); color:var(--ds-on-action-primary);
+}
+body[data-share-page="transfer"] #transferPage #transferSharePublicBox { margin-top:8px; }
+body[data-share-page="transfer"] #transferPasswordModal .modal-panel { max-height:90dvh; overflow:auto; }
+@media (max-width:600px) {
+  body[data-share-page="transfer"] #transferPage #transferShareFiles .transfer-share-file { flex-flow:row wrap; }
+  body[data-share-page="transfer"] #transferPage #transferShareFiles .tf-share-file-meta { flex-basis:100%; }
+  body[data-share-page="transfer"] #transferPage #transferShareFiles button { flex:1; }
+}
+
+body[data-share-page="transfer"] #transferPage #transferMessage:empty,
+body[data-share-page="transfer"] #transferPage #transferRecipientHomeBtn { display:none; }
+body[data-share-page="transfer"] #transferPage #transferMessage:not(:empty) {
+  color:var(--ds-text); background:var(--ds-surface-subtle); padding:8px 12px; border-radius:var(--ds-radius-md);
+}
+
+#shareViewer:has(.chat-join) .share-viewer-panel { max-width:540px; margin:auto; }
+#shareViewer:has(.chat-join) .share-brand { margin-bottom:20px; }
+#shareViewer .chat-join[hidden] { display:none; }
+#shareViewer .chat-join h3 { font-size:var(--ds-text-lg); margin:0; }
+#shareViewer .chat-join .room-invite-note { margin:0; color:var(--ds-text-secondary); line-height:1.6; }
+#shareViewer .chat-join :is(button,input) { min-height:44px; font-size:16px; }
+#shareViewer:has(.chat-join) .action-row { margin-top:12px; }
+
+body[data-share-page="room"] #appShell { display:grid; align-items:safe center; min-height:100svh; padding:16px; }
+body[data-share-page="room"] #shareViewer { margin:auto; width:100%; padding:0; }
+body[data-share-page="room"] .chat-join label { scroll-margin:80px; }
+body[data-share-page="room"] .chat-join > h3 { font-size:16px; color:var(--ds-text-secondary); }

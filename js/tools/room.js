@@ -1,9 +1,9 @@
-import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261212-aeris-launcher-plus";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-launcher-plus";
-import { escapeHtml } from "../core/ui.js?release=20261212-aeris-launcher-plus";
-import { iconSvg } from "./catalog.js?release=20261212-aeris-launcher-plus";
-import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261212-aeris-launcher-plus";
-import { createRoomClient } from "./room-client.js?release=20261212-aeris-launcher-plus";
+import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261212-aeris-launcher-plus-r2";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-launcher-plus-r2";
+import { escapeHtml } from "../core/ui.js?release=20261212-aeris-launcher-plus-r2";
+import { iconSvg } from "./catalog.js?release=20261212-aeris-launcher-plus-r2";
+import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261212-aeris-launcher-plus-r2";
+import { createRoomClient } from "./room-client.js?release=20261212-aeris-launcher-plus-r2";
 
 const encryptedId = /^r38_[0-9a-f]{32}$/;
 const statusText = { pending: "等待同步", sending: "正在发送", saved: "服务端已保存", failed: "发送失败" };
@@ -33,12 +33,13 @@ function setupView(shareId) {
       <button class="primary" id="createTempBtn" type="button">创建加密房间</button>
     </section>`}
     <section class="${shareId ? "chat-join" : "temporary-card"}">
-      <h3>${legacy ? "打开旧版留言" : "加入房间"}</h3>
+      <h3>${legacy ? "打开旧版留言" : shareId ? "加入端到端加密房间" : "加入房间"}</h3>
+      ${shareId && !legacy ? '<p class="room-invite-note">加入时验证邀请，进入后显示剩余时间。浏览器无法阻止系统截图或录屏。</p>' : ""}
       ${shareId ? "" : `<label>邀请链接或房间 ID<input id="roomId" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="粘贴完整邀请链接，或输入已加入的房间 ID" /></label>`}
       ${legacy ? "" : `<label>你的显示名称<input id="joinRoomAuthor" maxlength="30" autocomplete="off" placeholder="访客" /></label>`}
       <label>访问密码（如有）<input id="roomPassword" type="password" autocomplete="off" maxlength="128" /></label>
       <small>${legacy ? "旧版留言未端到端加密，仅支持读取和房主清空。" : "新成员只能查看加入后的消息。退出登录、换设备或丢失密钥后，需重新受邀，无法恢复之前的消息。请通过可信渠道核对成员的密钥指纹。"}</small>
-      <button class="button-secondary" type="button" id="openRoomBtn">${legacy ? "查看留言" : "加入或重新打开"}</button>
+      <button class="${shareId ? "primary" : "button-secondary"}" type="button" id="openRoomBtn">${legacy ? "查看留言" : "加入或重新打开"}</button>
       <button id="discardLostRoomBtn" type="button" class="button-secondary" hidden>清除本机损坏的房间密钥</button>
       <button id="closeLostRoomBtn" type="button" class="button-ghost" hidden>房主丢失密钥，关闭房间</button>
       ${legacy ? '<button class="button-ghost" type="button" id="copyOldRoomDraftBtn" hidden>复制本机未提交的旧版草稿</button>' : ""}
@@ -491,7 +492,11 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
       if (current === session) find("roomSetupStatus").textContent = "";
     } catch (error) {
       if (session !== current) return;
-      feedback(error.message, true);
+      if (shareId && ["invite_invalid","invite_revoked","room_closed","room_expired","room_not_found"].includes(error.code)) {
+        find("roomPassword").value = "";
+        open.closest(".chat-join").hidden = true;
+        feedback(error.code === "invite_revoked" ? error.message : error.message + "。请联系房主。", true);
+      } else feedback(error.message, true);
       if (mode === "create" || mode === "join") void listRecent();
       if (error.code === "room_key_lost" && encryptedId.test(error.roomId)) {
         discard.dataset.id = error.roomId;
@@ -633,7 +638,10 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
   scope.listen(find("roomQr"), "toggle", event => {
     const target = event.currentTarget.querySelector("div");
     target.replaceChildren();
-    if (event.currentTarget.open && state?.inviteLink) showQrCode(target, state.inviteLink);
+    if (event.currentTarget.open && state?.inviteLink) {
+      showQrCode(target, state.inviteLink);
+      target.append("二维码包含完整邀请链接，请仅发给受邀人。");
+    }
   });
   scope.listen(find("roomSecureBtn"), "click", event => {
     void execute(event.currentTarget, () => current.manage("secure", !state.secure), "已更新截图保护设置。");
