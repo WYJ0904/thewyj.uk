@@ -30,16 +30,16 @@ test("I08 CSS layer, vector icon markup, Kill Switch warning, and SW invariants"
   const settings = [...html.matchAll(/<button class="account-setting-row-btn"[^>]*data-account-jump="([^"]+)"[^>]*>(.*?)<\/button>/gs)];
   assert.deepEqual(settings.map(([, id]) => id), ["security", "membership", "data", "preferences", "sync"]);
   for (const [, id, row] of settings) {
-    assert.match(row, /class="account-setting-action">[^<]+<\/span>/, id + " has a visible action");
+    assert.match(row, /class="account-setting-action" data-msg="account\.[a-zA-Z]+">[^<]+<\/span>/, id + " has a visible action");
     assert.ok(html.split("\n").some(line => line.includes('role="tab"') && line.includes('data-account-tab="' + id + '"')), id + " tab");
   }
   // Shortcuts now come from the user's layout. Their SVGs are checked by the browser suite.
   assert.ok(html.includes('id="homeQuickShortcuts"') && html.includes('id="customizeShortcutsBtn"'));
   assert.ok(html.includes('id="featureFlagKillWarning"'), "Missing #featureFlagKillWarning");
   assert.equal(html.includes("登录密钥"), false, "R02: index.html must not expose '登录密钥'");
-  assert.ok(html.includes("<span>登录密码</span>"), "R02: login form must label 登录密码");
-  assert.ok(html.includes('for="currentSecretInput">当前密码</label>'), "R02: account form must label 当前密码");
-  assert.ok(html.includes('for="newSecretConfirmInput">再次输入新密码</label>'), "R02: account form must label 再次输入新密码");
+  assert.ok(html.includes('<span data-msg="auth.password">登录密码</span>'), "R02: login form must label 登录密码");
+  assert.ok(html.includes('for="currentSecretInput" data-msg="account.current">当前密码</label>'), "R02: account form must label 当前密码");
+  assert.ok(html.includes('for="newSecretConfirmInput" data-msg="account.repeat">再次输入新密码</label>'), "R02: account form must label 再次输入新密码");
 
   const appJs = fs.readFileSync(path.join(ROOT, "app.js"), "utf8");
   assert.match(appJs, /function syncShellInteractivity\(/);
@@ -63,6 +63,6 @@ test("I08 CSS layer, vector icon markup, Kill Switch warning, and SW invariants"
   };
   vm.runInNewContext(`${swSource}\n;globalThis.__I08_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
   assert.equal(context.__I08_SHELL.core, 81);
-  assert.equal(context.__I08_SHELL.required, 104);
-  assert.equal(context.__I08_SHELL.install, 104);
+  assert.equal(context.__I08_SHELL.required, 110);
+  assert.equal(context.__I08_SHELL.install, 110);
 });

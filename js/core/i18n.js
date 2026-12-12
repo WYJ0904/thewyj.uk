@@ -14,6 +14,7 @@ export function setMessageText(element, id) {
 export function bindMessages(root) {
   const bindings = [];
   for (const element of root.querySelectorAll('[data-msg]')) {
+    if (element.closest('head') && (location.pathname.startsWith('/share/') || location.pathname === '/transfer')) continue;
     for (const part of element.dataset.msg.split(' ')) {
       const [name, key] = part.split('=');
       const id = key || name;

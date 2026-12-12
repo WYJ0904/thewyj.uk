@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261212-aeris-task45-local";
 import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-task45-local";
 import { escapeHtml } from "../core/ui.js?release=20261212-aeris-task45-local";
@@ -21,26 +22,26 @@ function setupView(shareId) {
   const legacy = shareId && !encryptedId.test(shareId);
   return `<div class="chat-start">
     ${shareId ? "" : `<section class="temporary-card">
-      <h3>创建房间</h3>
-      <label>房间名称<input id="roomTitle" maxlength="60" autocomplete="off" placeholder="临时聊天" /></label>
-      <label>你的显示名称<input id="roomAuthor" maxlength="30" autocomplete="off" placeholder="访客" /></label>
+      <h3 data-msg="toolsUI.roomCreate">${escapeHtml(t('toolsUI.roomCreate'))}</h3>
+      <label>${escapeHtml(t('toolsUI.roomName'))}<input id="roomTitle" maxlength="60" autocomplete="off" placeholder="${escapeHtml(t('toolsUI.roomTitle'))}" /></label>
+      <label>${escapeHtml(t('toolsUI.author'))}<input id="roomAuthor" maxlength="30" autocomplete="off" placeholder="${escapeHtml(t('toolsUI.guest'))}" /></label>
       <div class="chat-pair">
-        <label>有效期（分钟）<input id="tempMinutes" data-config="minutes" type="number" min="1" max="10080" value="60" required /></label>
-        <label>保留消息数<input id="roomMaxMessages" data-config="maxMessages" type="number" min="1" max="200" value="50" required /></label>
+        <label>${escapeHtml(t('toolsUI.validity'))}<input id="tempMinutes" data-config="minutes" type="number" min="1" max="10080" value="60" required /></label>
+        <label>${escapeHtml(t('toolsUI.retention'))}<input id="roomMaxMessages" data-config="maxMessages" type="number" min="1" max="200" value="50" required /></label>
       </div>
-      <label>访问密码（选填）<input id="tempPassword" type="password" maxlength="128" autocomplete="new-password" /></label>
-      <label class="chat-option"><input id="roomSecure" type="checkbox" data-config="secure" /> 请求系统截图与录屏保护</label>
-      <small>仅支持此功能的 Android 应用可执行保护。消息随房间到期，超出容量时先删除最早的消息。</small>
-      <button class="primary" id="createTempBtn" type="button">创建加密房间</button>
+      <label>${escapeHtml(t('toolsUI.password'))}<input id="tempPassword" type="password" maxlength="128" autocomplete="new-password" /></label>
+      <label class="chat-option"><input id="roomSecure" type="checkbox" data-config="secure" /> ${escapeHtml(t('toolsUI.screen'))}</label>
+      <small data-msg="toolsUI.screenHint">${escapeHtml(t('toolsUI.screenHint'))}</small>
+      <button class="primary" id="createTempBtn" type="button" data-msg="toolsUI.encrypt">${escapeHtml(t('toolsUI.encrypt'))}</button>
     </section>`}
     <section class="${shareId ? "chat-join" : "temporary-card"}">
-      <h3>${legacy ? "打开旧版留言" : shareId ? "加入端到端加密房间" : "加入房间"}</h3>
+      <h3>${legacy ? "打开旧版留言" : shareId ? "加入端到端加密房间" : t('toolsUI.join')}</h3>
       ${shareId && !legacy ? '<p class="room-invite-note">加入时验证邀请，进入后显示剩余时间。浏览器无法阻止系统截图或录屏。</p>' : ""}
-      ${shareId ? "" : `<label>邀请链接或房间 ID<input id="roomId" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="粘贴完整邀请链接，或输入已加入的房间 ID" /></label>`}
-      ${legacy ? "" : `<label>你的显示名称<input id="joinRoomAuthor" maxlength="30" autocomplete="off" placeholder="访客" /></label>`}
-      <label>访问密码（如有）<input id="roomPassword" type="password" autocomplete="off" maxlength="128" /></label>
-      <small>${legacy ? "旧版留言未端到端加密，仅支持读取和房主清空。" : "新成员只能查看加入后的消息。退出登录、换设备或丢失密钥后，需重新受邀，无法恢复之前的消息。请通过可信渠道核对成员的密钥指纹。"}</small>
-      <button class="${shareId ? "primary" : "button-secondary"}" type="button" id="openRoomBtn">${legacy ? "查看留言" : "加入或重新打开"}</button>
+      ${shareId ? "" : `<label>${escapeHtml(t('toolsUI.invite'))}<input id="roomId" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="${escapeHtml(t('toolsUI.inviteHint'))}" /></label>`}
+      ${legacy ? "" : `<label>${escapeHtml(t('toolsUI.author'))}<input id="joinRoomAuthor" maxlength="30" autocomplete="off" placeholder="${escapeHtml(t('toolsUI.guest'))}" /></label>`}
+      <label>${escapeHtml(t('share.password'))}<input id="roomPassword" type="password" autocomplete="off" maxlength="128" /></label>
+      <small>${legacy ? "旧版留言未端到端加密，仅支持读取和房主清空。" : t('toolsUI.joinHint')}</small>
+      <button class="${shareId ? "primary" : "button-secondary"}" type="button" id="openRoomBtn">${legacy ? "查看留言" : t('toolsUI.reopen')}</button>
       <button id="discardLostRoomBtn" type="button" class="button-secondary" hidden>清除本机损坏的房间密钥</button>
       <button id="closeLostRoomBtn" type="button" class="button-ghost" hidden>房主丢失密钥，关闭房间</button>
       ${legacy ? '<button class="button-ghost" type="button" id="copyOldRoomDraftBtn" hidden>复制本机未提交的旧版草稿</button>' : ""}
@@ -52,7 +53,7 @@ function setupView(shareId) {
 
 const conversation = `<dialog id="roomChat" aria-labelledby="roomName" class="chat-window">
   <header>
-    <button id="roomBackBtn" class="button-ghost" type="button" aria-label="返回，保留房间">返回</button>
+    <button id="roomBackBtn" class="button-ghost" type="button" aria-label="返回，保留房间" data-msg="common.back">${escapeHtml(t('common.back'))}</button>
     <div class="chat-heading">
       <h2 id="roomName"></h2>
       <div><span id="roomExpires"></span> · <span id="roomSyncStatus" role="status"></span></div>

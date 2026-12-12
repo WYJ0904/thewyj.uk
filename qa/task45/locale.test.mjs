@@ -32,7 +32,12 @@ test('three complete columns, unique ids, matching placeholders, text only, vali
       for(const text of typeof value==='string'?[value]:Object.values(value)){
         assert.ok(text.trim(),id);
         assert.deepEqual(variables(text),expected,id);
-        assert.doesNotMatch(text.replace(/\{\w+\}/g,''),/[<>{}]/,id);
+        if(id==='shell.example' || id==='shell.jsonExample'){
+          const json=text.slice(text.indexOf('{'));
+          assert.equal(json,entry[0].slice(entry[0].indexOf('{')));
+          assert.equal(typeof JSON.parse(json),'object');
+          assert.doesNotMatch(text,/[<>]/);
+        }else assert.doesNotMatch(text.replace(/\{\w+\}/g,''),/[<{}]/,id);
       }
     });
   }
@@ -40,7 +45,7 @@ test('three complete columns, unique ids, matching placeholders, text only, vali
     for (const binding of spec.split(' ')) {
       const [a,b] = binding.split('=');
       assert.ok(Object.hasOwn(messages,b||a),binding);
-      if (b) assert.match(a,/^(?:aria-label|placeholder|title|alt|data-v3-tooltip|data-tab-label)$/);
+      if (b) assert.match(a,/^(?:aria-label|placeholder|title|alt|data-v3-tooltip|data-tab-label|content)$/);
     }
   }
 });

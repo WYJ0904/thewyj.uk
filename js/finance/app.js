@@ -1,3 +1,5 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261212-aeris-task45-local';
 import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261212-aeris-task45-local";
 import { queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-task45-local";
 import { createFinanceDisclosure } from "./disclosure.js?release=20261212-aeris-task45-local";
@@ -792,13 +794,14 @@ export function createFinanceController({
     return Object.values(store?.[kind] || {}).filter((item) => item.status !== "deleted");
   }
 
-  function setMessage(message = "", tone = "", { autoDismissMs = 0 } = {}) {
+  function setMessage(message = "", tone = "", { autoDismissMs = 0, awaitingSync = false } = {}) {
     window.clearTimeout(messageTimer);
     messageTimer = 0;
     const target = element("financeMessage");
     if (!target) return;
     target.textContent = message;
     target.dataset.tone = tone;
+    target.dataset.awaitingSync = String(awaitingSync);
     target.hidden = !message;
     if (message && autoDismissMs > 0) {
       messageTimer = window.setTimeout(() => {
@@ -857,7 +860,7 @@ export function createFinanceController({
     input.addEventListener("input", () => input.setCustomValidity(""), { once: true });
   }
 
-  function setSyncState(label, tone = "", detail = "") {
+  function setSyncState(label, tone = "", detail = "", syncing = false) {
     const badge = element("financeSyncStatus");
     if (badge) {
       badge.textContent = label;
@@ -866,11 +869,11 @@ export function createFinanceController({
     const detailElement = element("financeSyncDetail");
     if (detailElement) detailElement.textContent = detail || label;
     const syncButton = element("financeSyncBtn");
-    if (syncButton) syncButton.disabled = label === "同步中";
+    if (syncButton) syncButton.disabled = syncing;
   }
 
   function categoryName(id) {
-    return store?.categories?.[id]?.name || "未分类";
+    return store?.categories?.[id]?.name || t('search.uncategorized');
   }
 
   function renderCategoryOptions() {
@@ -880,7 +883,7 @@ export function createFinanceController({
       const select = element(id);
       if (!select) continue;
       const current = select.value;
-      const first = id === "financeCategoryFilter" ? "全部分类" : id === "financeBudgetCategory" ? "总预算（不限定分类）" : "未分类";
+      const first = id === "financeCategoryFilter" ? t('ledger.allCategories') : id === "financeBudgetCategory" ? t('ledger.totalBudget') : t('search.uncategorized');
       const html = `<option value="">${first}</option>${options}`;
       if (select.innerHTML !== html) select.innerHTML = html;
       if ([...select.options].some((item) => item.value === current)) select.value = current;
@@ -894,7 +897,7 @@ export function createFinanceController({
   function renderHistoryNavigation() {
     const periods = financeLedgerMonths(Object.values(store.transactions), element("financeStatusFilter")?.value || "active");
     const total = periods.reduce((sum, row) => sum + row.count, 0);
-    const scope = ledgerAllMonths ? "全部月份" : currentMonth();
+    const scope = ledgerAllMonths ? t('finance.allMonths') : currentMonth();
     if (element("financeRecordedScope")) element("financeRecordedScope").textContent = `${scope} · 全部 ${total} 笔`;
     if (element("financeHistoryNotice")) element("financeHistoryNotice").textContent = ledgerAllMonths
       ? `已显示全部月份账目；收支与分类统计仍按 ${currentMonth()} 计算，预算沿用其设置周期。`
@@ -921,20 +924,20 @@ export function createFinanceController({
     if (element("financeExpenseTotal")) element("financeExpenseTotal").textContent = formatSummaryMoney(summary.expense_minor, currency);
     if (element("financeRefundTotal")) element("financeRefundTotal").textContent = formatSummaryMoney(summary.refund_minor, currency);
     if (element("financeBalanceTotal")) element("financeBalanceTotal").textContent = formatSummaryMoney(summary.balance_minor, currency);
-    if (element("financeSummaryPeriod")) element("financeSummaryPeriod").textContent = `${currentMonth().replace("-", " 年 ")} 月`;
-    if (element("financeOverviewCurrencyChip")) element("financeOverviewCurrencyChip").textContent = `展示币种：${currency}`;
-    if (element("financeAnalyticsPeriodNote")) {
-      element("financeAnalyticsPeriodNote").textContent = `${currentMonth().replace("-", " 年 ")} 月 · 按 ${currency} 展示分类支出与预算执行`;
-    }
+    const month = displayLanguage() === 'zh-CN' ? currentMonth().replace('-', ' 年 ') + ' 月' :
+      formatDateTime(new Date(currentMonth() + '-01T00:00:00Z'), {month:'long', year:'numeric', timeZone:'UTC'});
+    if (element('financeSummaryPeriod')) element('financeSummaryPeriod').textContent = month;
+    if (element('financeOverviewCurrencyChip')) element('financeOverviewCurrencyChip').textContent = t('ledger.displaying', {currency});
+    if (element('financeAnalyticsPeriodNote')) element('financeAnalyticsPeriodNote').textContent = t('ledger.reportPeriod', {month, currency});
     renderCurrencyControls();
     const status = element("financeCurrencyStatus");
     if (status) {
       const notes = [currencyMessage.text];
-      if (summary.has_overflow) notes.push("合计金额超出可精确显示的范围，未做近似处理。");
-      if (summary.reference_only) notes.push(`合计按 ${currency} 参考折算，仅使用交易日历史汇率快照，不改变原币账目。`);
+      if (summary.has_overflow) notes.push(t('ledger.overflow'));
+      if (summary.reference_only) notes.push(t('ledger.reference',{currency}));
       notes.push(unconvertedNote(summary.unconverted));
       const reviewCount = Object.values(store.transactions).filter((item) => item.status === "active" && item.currency_review_required === true).length;
-      if (reviewCount) notes.push(`${reviewCount} 笔账目按默认币种暂记，需要逐笔复核币种。`);
+      if (reviewCount) notes.push(t('ledger.estimated',{count:reviewCount}));
       const text = notes.filter(Boolean).join(" ");
       if (status.textContent !== text) status.textContent = text;
       status.dataset.tone = summary.has_overflow || summary.unconverted?.length ? "warning" : currencyMessage.tone;
@@ -975,7 +978,7 @@ export function createFinanceController({
     const button = element("toggleFinanceTrendBtn");
     if (wrap) wrap.classList.toggle("collapsed", !open);
     if (button) {
-      button.textContent = open ? "收起走势图" : "展开走势图";
+      button.textContent = open ? t('ledger.collapse') : t('finance.chartExpand');
       button.setAttribute("aria-expanded", String(open));
     }
   }
@@ -1017,8 +1020,9 @@ export function createFinanceController({
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const mKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const shortYear = d.getFullYear() !== now.getFullYear() ? `${String(d.getFullYear()).slice(2)}/` : "";
-      const label = `${shortYear}${d.getMonth() + 1}月`;
-      months.push({ key: mKey, label, fullLabel: `${d.getFullYear()}年${d.getMonth() + 1}月`, income: 0, expense: 0, incomeMinor: 0n, expenseMinor: 0n, count: 0, hasData: false });
+      const label = displayLanguage() === "zh-CN" ? `${shortYear}${d.getMonth() + 1}月` :
+        formatDateTime(d, {month:"short", ...(shortYear ? {year:"2-digit"} : {})});
+      months.push({ key: mKey, label, fullLabel: formatDateTime(d, {year:"numeric",month:"long"}), income: 0, expense: 0, incomeMinor: 0n, expenseMinor: 0n, count: 0, hasData: false });
     }
     const allTx = Object.values(store?.transactions || {}).filter((item) => item && item.status !== "deleted" && !isAuthorizationControl(item));
     let trendUnconverted = 0;
@@ -1046,7 +1050,7 @@ export function createFinanceController({
     if (!wrap || !store) return;
 
     const periodEl = element("financeTrendPeriod");
-    if (periodEl) periodEl.textContent = `近 ${trendRangeMonths} 个月收支对比趋势`;
+    if (periodEl) periodEl.textContent = t('finance.trend',{count:trendRangeMonths});
     document.querySelectorAll?.("#financeTrendSection [data-finance-trend-range]")?.forEach?.((btn) => {
       const active = Number(btn.dataset.financeTrendRange) === trendRangeMonths;
       btn.classList.toggle("active", active);
@@ -1059,7 +1063,7 @@ export function createFinanceController({
       wrap.innerHTML = `
         <div class="finance-chart-state finance-chart-loading" role="status" aria-live="polite">
           <div class="finance-chart-skeleton-bars" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
-          <p class="finance-chart-empty-title">正在同步云端账目与走势数据…</p>
+          <p class="finance-chart-empty-title">${escapeHtml(t('finance.loading'))}</p>
         </div>`;
       restoreTrendState();
       return;
@@ -1068,9 +1072,9 @@ export function createFinanceController({
     if (!store.last_sync_at && store.last_error && totalTx === 0) {
       wrap.innerHTML = `
         <div class="finance-chart-state finance-chart-error" role="alert">
-          <p class="finance-chart-empty-title">收支走势加载失败</p>
-          <p class="finance-chart-empty-hint">${escapeHtml(safeText(store.last_error, 140) || "无法读取云端账目，未将缺失数据伪装为零。")}</p>
-          <button class="button-secondary" type="button" data-finance-action="sync">重试同步</button>
+          <p class="finance-chart-empty-title">${escapeHtml(t('finance.error'))}</p>
+          <p class="finance-chart-empty-hint">${escapeHtml(safeText(store.last_error, 140) || t('finance.nodata'))}</p>
+          <button class="button-secondary" type="button" data-finance-action="sync">${escapeHtml(t('finance.retry'))}</button>
         </div>`;
       restoreTrendState();
       return;
@@ -1080,9 +1084,9 @@ export function createFinanceController({
       wrap.innerHTML = `
         <div class="finance-chart-empty">
           <svg class="finance-chart-empty-icon" viewBox="0 0 24 24" width="40" height="40" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
-          <p class="finance-chart-empty-title">暂无月度收支走势数据</p>
-          <p class="finance-chart-empty-hint">记入你的第一笔收支或从手机端同步账本后，这里会自动展示完整的月度趋势。</p>
-          <button class="button-secondary" type="button" data-finance-action="add">新增第一笔账目</button>
+          <p class="finance-chart-empty-title">${escapeHtml(t('finance.empty'))}</p>
+          <p class="finance-chart-empty-hint">${escapeHtml(t('finance.firstHint'))}</p>
+          <button class="button-secondary" type="button" data-finance-action="add">${escapeHtml(t('finance.first'))}</button>
         </div>`;
       restoreTrendState();
       return;
@@ -1099,6 +1103,9 @@ export function createFinanceController({
 
     const formatYVal = (v) => {
       if (v === 0) return formatFinanceMoney(0, primaryCurrency).replace(/\.00$/, "");
+      if (displayLanguage() !== 'zh-CN') {
+        return formatNumber(v, {style:'currency',currency:primaryCurrency,notation:'compact',maximumFractionDigits:1});
+      }
       if (primaryCurrency === "CNY") {
         if (v >= 100_000_000) return `¥${(v / 100_000_000).toFixed(1)}亿`;
         if (v >= 10_000) return `¥${(v / 10_000).toFixed(v % 10_000 === 0 ? 0 : 1)}万`;
@@ -1170,7 +1177,7 @@ export function createFinanceController({
       const bandRight = Math.min(svgWidth - padding.right, p.x + colW / 2);
       const bandW = Math.max(16, bandRight - bandX);
       const net = p.val - p.exp;
-      const aria = `${p.fullLabel}，收入 ${formatMoney(p.val)}，支出 ${formatMoney(p.exp)}，结余 ${formatMoney(net)}，共 ${p.count} 笔`;
+      const aria = t('finance.valueLabel',{month:p.fullLabel, income:formatMoney(p.val), expense:formatMoney(p.exp), balance:formatMoney(net), count:p.count});
       return `<g class="finance-chart-band" data-trend-idx="${idx}" tabindex="0" role="graphics-symbol" aria-label="${escapeHtml(aria)}">
         <line class="finance-chart-crosshair" x1="${p.x.toFixed(1)}" y1="${padding.top}" x2="${p.x.toFixed(1)}" y2="${baseY}" stroke="var(--ds-border-strong)" stroke-width="1" stroke-dasharray="3 3" opacity="0" />
         <circle class="finance-dot-inc" cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${compact ? 3.5 : 4.5}" fill="var(--ds-success)" stroke="var(--ds-surface)" stroke-width="2" />
@@ -1183,7 +1190,7 @@ export function createFinanceController({
       const net = m.income - m.expense;
       const netSign = net > 0 ? "+" : "";
       const netClass = net >= 0 ? "is-income" : "is-expense";
-      return `<button type="button" class="trend-month-card" data-trend-month="${m.key}" data-trend-idx="${idx}" title="查看 ${escapeHtml(m.fullLabel)} 账目">
+      return `<button type="button" class="trend-month-card" data-trend-month="${m.key}" data-trend-idx="${idx}" title="${escapeHtml(t('finance.openMonth',{month:m.fullLabel}))}">
         <span class="trend-month-name">${escapeHtml(m.label)}</span>
         <span class="trend-month-inc">${escapeHtml(formatMoney(m.income))}</span>
         <span class="trend-month-exp">${escapeHtml(formatMoney(m.expense))}</span>
@@ -1198,7 +1205,7 @@ export function createFinanceController({
     wrap.innerHTML = `
       <div class="finance-chart-stage">
         <div class="finance-chart-tooltip hidden" id="financeChartTooltip" role="status" aria-live="polite"></div>
-        <svg class="finance-chart-svg" viewBox="0 0 ${svgWidth} ${svgHeight}" width="${svgWidth}" height="${svgHeight}" role="img" aria-label="近 ${trendRangeMonths} 个月收支走势折线图">
+        <svg class="finance-chart-svg" viewBox="0 0 ${svgWidth} ${svgHeight}" width="${svgWidth}" height="${svgHeight}" role="img" aria-label="${escapeHtml(t('finance.chartAria',{count:trendRangeMonths}))}">
           <defs>
             <linearGradient id="finIncomeGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stop-color="var(--ds-success)" stop-opacity="0.16" />
@@ -1215,9 +1222,9 @@ export function createFinanceController({
       </div>
       ${unconvertedBanner}
       <div class="finance-trend-month-table">
-        <div class="finance-trend-month-head" aria-hidden="true"><span>月份</span><span>收入</span><span>支出</span><span>收支差额</span></div>
-        <div class="finance-trend-month-grid" id="financeTrendMonthList" aria-label="月度收支明细">${monthRows}</div>
-        <p class="finance-currency-note">走势与月度收支差额按「收入 − 支出」统计（不含退款）；总览本月结余按「收入 + 退款 − 支出」计算。</p>
+        <div class="finance-trend-month-head" aria-hidden="true"><span>${escapeHtml(t('ledger.budgetMonth'))}</span><span>${escapeHtml(t('search.income'))}</span><span>${escapeHtml(t('search.expense'))}</span><span>${escapeHtml(t('finance.delta'))}</span></div>
+        <div class="finance-trend-month-grid" id="financeTrendMonthList" aria-label="${escapeHtml(t('finance.monthly'))}">${monthRows}</div>
+        <p class="finance-currency-note">${escapeHtml(t('finance.formula'))}</p>
       </div>`;
 
     const stage = wrap.querySelector(".finance-chart-stage");
@@ -1246,9 +1253,9 @@ export function createFinanceController({
       const netSign = net > 0 ? "+" : "";
       tooltip.innerHTML = `
         <strong>${escapeHtml(p.fullLabel)} <small>${p.count} 笔</small></strong>
-        <div class="finance-tooltip-row"><span class="is-income">收入</span><b>${escapeHtml(formatMoney(p.val))}</b></div>
-        <div class="finance-tooltip-row"><span class="is-expense">支出</span><b>${escapeHtml(formatMoney(p.exp))}</b></div>
-        <div class="finance-tooltip-row"><span>收支差额</span><b>${netSign}${escapeHtml(formatMoney(net))}</b></div>`;
+        <div class="finance-tooltip-row"><span class="is-income">${escapeHtml(t('search.income'))}</span><b>${escapeHtml(formatMoney(p.val))}</b></div>
+        <div class="finance-tooltip-row"><span class="is-expense">${escapeHtml(t('search.expense'))}</span><b>${escapeHtml(formatMoney(p.exp))}</b></div>
+        <div class="finance-tooltip-row"><span>${escapeHtml(t('finance.delta'))}</span><b>${netSign}${escapeHtml(formatMoney(net))}</b></div>`;
       tooltip.classList.remove("hidden");
       const stageW = stage?.clientWidth || svgWidth;
       const tipW = tooltip.offsetWidth || 156;
@@ -1300,12 +1307,12 @@ export function createFinanceController({
         .sort((a, b) => Number(b.occurred_at_ms || 0) - Number(a.occurred_at_ms || 0))
         .slice(0, 5);
       if (!recent.length) {
-        recentHost.innerHTML = '<p class="finance-empty-inline">暂无最近账目记录。</p>';
+        recentHost.innerHTML = `<p class="finance-empty-inline">${escapeHtml(t('finance.recentEmpty'))}</p>`;
       } else {
         recentHost.innerHTML = recent.map((item) => {
           const title = item.merchant || item.counterparty || categoryName(item.category_id);
           const sign = item.direction === "expense" ? "-" : "+";
-          const dirLabel = { income: "收入", expense: "支出", refund: "退款" }[item.direction] || "";
+          const dirLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[item.direction] || "";
           const dateShort = new Date(item.occurred_at_ms).toLocaleDateString("zh-CN", { month: "numeric", day: "numeric" });
           return `<button type="button" class="finance-overview-tx-row" data-finance-edit="${escapeHtml(item.id)}">
             <span class="finance-overview-tx-main"><span class="finance-direction is-${escapeHtml(item.direction)}">${dirLabel}</span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(categoryName(item.category_id))} · ${escapeHtml(dateShort)}</small></span>
@@ -1319,14 +1326,14 @@ export function createFinanceController({
       const today = localDateKey();
       const budgets = activeValues("budgets").filter((item) => (!item.starts_on || item.starts_on <= today) && (!item.ends_on || item.ends_on >= today));
       if (!budgets.length) {
-        budgetsHost.innerHTML = '<div class="finance-empty-inline"><p>尚未设置本月预算。</p><button type="button" class="button-secondary" data-finance-action="budgets">设置月度预算</button></div>';
+        budgetsHost.innerHTML = `<div class="finance-empty-inline"><p>${escapeHtml(t('finance.noBudget'))}</p><button type="button" class="button-secondary" data-finance-action="budgets">${escapeHtml(t('finance.setBudget'))}</button></div>`;
       } else {
         budgetsHost.innerHTML = budgets.slice(0, 4).map((item) => {
           const currency = item.currency || "CNY";
           const spent = categoryExpense(item.category_id, item);
           const remaining = item.amount_minor - spent;
           const percent = Math.min(100, Math.round((spent / Math.max(1, item.amount_minor)) * 100));
-          return `<article class="finance-budget-status${remaining < 0 ? " is-over" : ""}"><div><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : "月度总预算")}</strong><span>${remaining < 0 ? `超出 ${formatFinanceMoney(-remaining, currency)}` : `剩余 ${formatFinanceMoney(remaining, currency)}`}</span></div><progress class="finance-progress" max="100" value="${percent}"></progress><small>已用 ${percent}% · ${formatFinanceMoney(spent, currency)} / ${formatFinanceMoney(item.amount_minor, currency)}</small></article>`;
+          return `<article class="finance-budget-status${remaining < 0 ? " is-over" : ""}"><div><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : t('finance.monthlyTotal'))}</strong><span>${remaining < 0 ? `超出 ${formatFinanceMoney(-remaining, currency)}` : `剩余 ${formatFinanceMoney(remaining, currency)}`}</span></div><progress class="finance-progress" max="100" value="${percent}"></progress><small>已用 ${percent}% · ${formatFinanceMoney(spent, currency)} / ${formatFinanceMoney(item.amount_minor, currency)}</small></article>`;
         }).join("");
       }
     }
@@ -1347,7 +1354,7 @@ export function createFinanceController({
     const textEl = element("financeOverviewPendingText");
     if (banner && textEl) {
       banner.classList.toggle("hidden", totalPending <= 0);
-      if (totalPending > 0) textEl.textContent = `有 ${totalPending} 条待核实或本机恢复记录`;
+      if (totalPending > 0) textEl.textContent = t('finance.reviewCount',{count:totalPending});
     }
   }
 
@@ -1357,12 +1364,12 @@ export function createFinanceController({
     const { months, primaryCurrency, unit } = buildMonthlySeries(12);
     const activeMonths = months.filter((m) => m.hasData).reverse();
     if (!activeMonths.length) {
-      host.innerHTML = '<p class="finance-empty-inline">近 12 个月暂无可对比账目。</p>';
+      host.innerHTML = `<p class="finance-empty-inline">${escapeHtml(t('finance.emptyCompare'))}</p>`;
       return;
     }
     const fmt = (v) => formatFinanceMoney(Math.round(v * unit), primaryCurrency);
     host.innerHTML = `<div class="finance-analytics-table">
-      <div class="finance-analytics-thead"><span>月份</span><span>收入</span><span>支出</span><span>收支差额</span><span>笔数</span></div>
+      <div class="finance-analytics-thead"><span>${escapeHtml(t('ledger.budgetMonth'))}</span><span>${escapeHtml(t('search.income'))}</span><span>${escapeHtml(t('search.expense'))}</span><span>${escapeHtml(t('finance.delta'))}</span><span>${escapeHtml(t('finance.entriesCount'))}</span></div>
       ${activeMonths.map((m) => {
         const net = m.income - m.expense;
         return `<div class="finance-analytics-trow"><strong>${escapeHtml(m.fullLabel)}</strong><span class="is-income">${escapeHtml(fmt(m.income))}</span><span class="is-expense">${escapeHtml(fmt(m.expense))}</span><span class="${net >= 0 ? "is-income" : "is-expense"}">${net > 0 ? "+" : ""}${escapeHtml(fmt(net))}</span><small>${m.count} 笔</small></div>`;
@@ -1384,16 +1391,16 @@ export function createFinanceController({
     if (ledgerFilter !== filter) { ledgerFilter = filter; ledgerLimit = CLIENT_PAGE_SIZE; }
     const filtered = filterFinanceTransactions(Object.values(store.transactions), filters);
     renderHistoryNavigation();
-    if (element("financeTransactionCount")) element("financeTransactionCount").textContent = `${filtered.length} 笔`;
+    if (element("financeTransactionCount")) element("financeTransactionCount").textContent = t('finance.entries',{count:filtered.length});
     if (element("financeRecordedCount")) element("financeRecordedCount").textContent = String(filtered.length);
     recordedDisclosure?.restore();
     // Collapsed on phones: the summary line has to state the current filter so
     // the list is never silently filtered by hidden controls.
     const filterSummary = element("financeFilterSummary");
     if (filterSummary) {
-      const month = ledgerAllMonths ? "全部月份" : currentMonth();
-      const direction = { income: "收入", expense: "支出", refund: "退款" }[element("financeDirectionFilter")?.value || ""] || "全部类型";
-      const status = { deleted: "已删除", all: "全部状态" }[element("financeStatusFilter")?.value || "active"] || "当前账目";
+      const month = ledgerAllMonths ? t('finance.allMonths') : currentMonth();
+      const direction = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[element("financeDirectionFilter")?.value || ""] || t('ledger.allTypes');
+      const status = { deleted: t('ledger.deleted'), all: t('ledger.allStates') }[element("financeStatusFilter")?.value || "active"] || t('ledger.current');
       const query = safeText(element("financeSearchInput")?.value, 24);
       filterSummary.textContent = [month, direction, status, query ? `“${query}”` : ""].filter(Boolean).join(" · ");
     }
@@ -1405,15 +1412,15 @@ export function createFinanceController({
     const hasSearchOrTypeFilter = Boolean(filters.query || filters.direction || filters.category_id);
     let emptyHtml;
     if (!store.last_sync_at && !store.pending?.length && store.last_error) {
-      emptyHtml = `<div class="finance-empty"><strong>云端账目读取失败</strong><p>${escapeHtml(safeText(store.last_error, 120) || "请检查网络或服务状态后重试。")}</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="sync">重试读取</button><button class="button-ghost" type="button" data-finance-action="add">新增账目</button></div></div>`;
+      emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(t('finance.unavailable'))}</strong><p>${escapeHtml(safeText(store.last_error, 120) || t('finance.checkNetwork'))}</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="sync">${escapeHtml(t('finance.retryRead'))}</button><button class="button-ghost" type="button" data-finance-action="add">${escapeHtml(t('ledger.add'))}</button></div></div>`;
     } else if (!store.last_sync_at && Object.keys(store.transactions).length === 0) {
-      emptyHtml = '<div class="finance-empty"><strong>尚未从云端读取账目</strong><p>点击“立即同步”拉取账户历史记录，或直接记一笔新账。</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="sync">立即同步</button><button class="button-ghost" type="button" data-finance-action="add">新增账目</button></div></div>';
+      emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(t('finance.notLoaded'))}</strong><p>${escapeHtml(t('finance.syncHint'))}</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="sync">${escapeHtml(t('ledger.sync'))}</button><button class="button-ghost" type="button" data-finance-action="add">${escapeHtml(t('ledger.add'))}</button></div></div>`;
     } else if (hasSearchOrTypeFilter && totalAllStatusMatches > 0) {
-      emptyHtml = `<div class="finance-empty"><strong>当前筛选条件下无匹配账目</strong><p>本账户仍保留 ${totalAllMonthsActive} 笔有效历史账目，未做任何删除。</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="clear-filters">清空筛选条件</button></div></div>`;
+      emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(t('finance.noMatch'))}</strong><p>本账户仍保留 ${totalAllMonthsActive} 笔有效历史账目，未做任何删除。</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="clear-filters">${escapeHtml(t('finance.reset'))}</button></div></div>`;
     } else if (!ledgerAllMonths && totalAllMonthsActive > 0) {
-      emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(currentMonth())} 暂无账目，其他月份共有 ${totalAllMonthsActive} 笔历史记录</strong><p>切换至全部月份或选择历史月份即可查看。</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="all-months">查看全部月份（${totalAllMonthsActive}）</button><button class="button-ghost" type="button" data-finance-action="add">新增账目</button></div></div>`;
+      emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(currentMonth())} 暂无账目，其他月份共有 ${totalAllMonthsActive} 笔历史记录</strong><p>${escapeHtml(t('finance.otherMonths'))}</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="all-months">查看全部月份（${totalAllMonthsActive}）</button><button class="button-ghost" type="button" data-finance-action="add">${escapeHtml(t('ledger.add'))}</button></div></div>`;
     } else {
-      emptyHtml = '<div class="finance-empty"><strong>当前账户暂无账目记录</strong><p>点击“新增账目”记一笔，或从导出与加密备份导入已有数据。</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="add">新增账目</button></div></div>';
+      emptyHtml = `<div class="finance-empty"><strong>${escapeHtml(t('finance.emptyLedger'))}</strong><p>${escapeHtml(t('finance.emptyHint'))}</p><div class="action-row compact"><button class="button-secondary" type="button" data-finance-action="add">${escapeHtml(t('ledger.add'))}</button></div></div>`;
     }
 
     const visible = filtered.slice(0, ledgerLimit);
@@ -1422,19 +1429,19 @@ export function createFinanceController({
       signature: item => JSON.stringify([item, categoryName(item.category_id)]),
       empty: emptyHtml,
       render: (item) => {
-      const title = item.merchant || item.counterparty || (item.source_kind === "automatic" ? "未识别商户" : categoryName(item.category_id));
+      const title = item.merchant || item.counterparty || (item.source_kind === "automatic" ? t('finance.unknownMerchant') : categoryName(item.category_id));
       const sign = item.direction === "expense" ? "-" : "+";
-      const directionLabel = { income: "收入", expense: "支出", refund: "退款" }[item.direction];
+      const directionLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[item.direction];
       return `<article class="finance-transaction${item.status === "deleted" ? " is-deleted" : ""}" data-finance-transaction="${escapeHtml(item.id)}">
         <div class="finance-transaction-main"><span class="finance-direction is-${escapeHtml(item.direction)}">${directionLabel}</span><div class="finance-transaction-title-col"><strong title="${escapeHtml(title)}">${escapeHtml(title)}</strong>${item.note ? `<p title="${escapeHtml(item.note)}">${escapeHtml(item.note)}</p>` : ""}</div></div>
         <div class="finance-transaction-cat">${escapeHtml(categoryName(item.category_id))}${isAuthorizationControl(item) ? " · 预授权" : ""}${item.currency_review_required ? " · 待复核币种" : ""}</div>
         <div class="finance-transaction-time">${escapeHtml(new Date(item.occurred_at_ms).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }))}${item.source_kind === "automatic" ? " · Android 自动识别" : ""}${item.native_notification_pending ? " · 等待同步" : ""}${item.status === "deleted" ? " · 已删除" : ""}</div>
-        <div class="finance-transaction-side"><strong class="is-${escapeHtml(item.direction)}">${sign}${escapeHtml(formatFinanceMoney(item.amount_minor, item.currency))}</strong><div class="finance-row-actions">${item.status === "deleted" ? `<button class="button-ghost" type="button" data-finance-restore="${escapeHtml(item.id)}">恢复</button>` : `<button class="button-ghost" type="button" data-finance-edit="${escapeHtml(item.id)}">编辑</button><button class="button-ghost danger-text" type="button" data-finance-delete="${escapeHtml(item.id)}">删除</button>`}</div></div>
+        <div class="finance-transaction-side"><strong class="is-${escapeHtml(item.direction)}">${sign}${escapeHtml(formatFinanceMoney(item.amount_minor, item.currency))}</strong><div class="finance-row-actions">${item.status === "deleted" ? `<button class="button-ghost" type="button" data-finance-restore="${escapeHtml(item.id)}">恢复</button>` : `<button class="button-ghost" type="button" data-finance-edit="${escapeHtml(item.id)}">编辑</button><button class="button-ghost danger-text" type="button" data-finance-delete="${escapeHtml(item.id)}">${escapeHtml(t('common.delete'))}</button>`}</div></div>
       </article>`;
       },
     });
     const more = element("financeLedgerMoreBtn");
-    if (more) { more.hidden = visible.length >= filtered.length; more.textContent = `加载更多账目（已显示 ${visible.length} / ${filtered.length}）`; }
+    if (more) { more.hidden = visible.length >= filtered.length; more.textContent = t('finance.more',{shown:visible.length,total:filtered.length}); }
     list.setAttribute("aria-busy", "false");
   }
 
@@ -1454,7 +1461,7 @@ export function createFinanceController({
     const today = localDateKey();
     const budgets = activeValues("budgets").filter((item) => (!item.starts_on || item.starts_on <= today) && (!item.ends_on || item.ends_on >= today));
     if (!budgets.length) {
-      list.innerHTML = '<p class="finance-empty-inline">尚未设置当前预算。</p>';
+      list.innerHTML = `<p class="finance-empty-inline">${escapeHtml(t('finance.noCurrentBudget'))}</p>`;
       return;
     }
     list.innerHTML = budgets.map((item) => {
@@ -1462,7 +1469,7 @@ export function createFinanceController({
       const spent = categoryExpense(item.category_id, item);
       const remaining = item.amount_minor - spent;
       const percent = Math.min(100, Math.round(spent / item.amount_minor * 100));
-      return `<article class="finance-budget-status${remaining < 0 ? " is-over" : ""}"><div><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : "月度总预算")}${currency !== "CNY" ? `（${currency}）` : ""}</strong><span>${remaining < 0 ? `超出 ${formatFinanceMoney(-remaining, currency)}` : `剩余 ${formatFinanceMoney(remaining, currency)}`}</span></div><progress class="finance-progress" max="100" value="${percent}" aria-label="已使用 ${percent}%"></progress><small>已用 ${formatFinanceMoney(spent, currency)} / ${formatFinanceMoney(item.amount_minor, currency)}</small></article>`;
+      return `<article class="finance-budget-status${remaining < 0 ? " is-over" : ""}"><div><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : t('finance.monthlyTotal'))}${currency !== "CNY" ? `（${currency}）` : ""}</strong><span>${remaining < 0 ? `超出 ${formatFinanceMoney(-remaining, currency)}` : `剩余 ${formatFinanceMoney(remaining, currency)}`}</span></div><progress class="finance-progress" max="100" value="${percent}" aria-label="已使用 ${percent}%"></progress><small>已用 ${formatFinanceMoney(spent, currency)} / ${formatFinanceMoney(item.amount_minor, currency)}</small></article>`;
     }).join("");
   }
 
@@ -1484,11 +1491,11 @@ export function createFinanceController({
     const totalSpent = entries.reduce((sum, [, amt]) => sum + amt, 0) || 1;
     const maximum = entries[0]?.[1] || 1;
     list.innerHTML = entries.length ? entries.slice(0, 8).map(([id, amount], idx) => {
-      const label = id === "uncategorized" ? "未分类" : categoryName(id);
+      const label = id === "uncategorized" ? t('search.uncategorized') : categoryName(id);
       const pct = Math.max(1, Math.round((amount / totalSpent) * 100));
       const catColor = store.categories?.[id]?.color || `var(--ds-fin-chart-cat-${(idx % 6) + 1}, var(--ds-action-primary))`;
       return `<div class="finance-category-stat"><span class="finance-cat-label"><i class="finance-cat-dot" data-dot-color="${escapeHtml(catColor)}" aria-hidden="true"></i>${escapeHtml(label)} <small>${pct}%</small></span><progress max="${maximum}" value="${amount}" aria-label="${escapeHtml(label)} ${escapeHtml(formatFinanceMoney(amount, quote))}"></progress><strong>${escapeHtml(formatFinanceMoney(amount, quote))}</strong></div>`;
-    }).join("") : '<p class="finance-empty-inline">本月还没有支出分类数据。</p>';
+    }).join("") : `<p class="finance-empty-inline">${escapeHtml(t('finance.noExpenses'))}</p>`;
     list.querySelectorAll?.("[data-dot-color]")?.forEach?.((dot) => {
       dot.style.backgroundColor = dot.dataset.dotColor || "";
     });
@@ -1544,15 +1551,15 @@ export function createFinanceController({
     renderUndo();
     const pending = store.pending.length + Object.values(store.transactions).filter(item => item.native_notification_pending).length;
     element("financeResolveConflictBtn")?.classList.toggle("hidden", !conflictPending);
-    if (conflictPending) setSyncState("需要处理冲突", "warning", `${pending} 项本地修改等待确认后重试。`);
-    else if (syncPromise) setSyncState("同步中", "info", `${pending} 项本地修改正在同步。`);
-    else if (store.last_error) setSyncState("同步失败", "error", `${store.last_error}${pending ? `；${pending} 项修改已安全保存在本机。` : ""}`);
-    else if (pending) setSyncState(navigator.onLine === false ? "等待联网" : "等待同步", "warning", `${pending} 项本地修改尚未上传。`);
+    if (conflictPending) setSyncState(t('ledger.conflict'), 'warning', t('ledger.confirmCount', {count:pending}));
+    else if (syncPromise) setSyncState(t('ledger.syncing'), 'info', t('ledger.syncCount', {count:pending}), true);
+    else if (store.last_error) setSyncState(t('ledger.syncError'), 'error', store.last_error + (pending ? t('ledger.localCount',{count:pending}) : ''));
+    else if (pending) setSyncState(t(navigator.onLine === false ? 'ledger.connect' : 'ledger.wait'), 'warning', t('ledger.pendingCount',{count:pending}));
     else {
-      setSyncState("已同步", "success", store.last_sync_at ? `最近同步：${new Date(store.last_sync_at).toLocaleString("zh-CN")}` : "云端数据已就绪。 ");
+      setSyncState(t('nav.synced'), 'success', store.last_sync_at ? t('ledger.lastSync',{time:new Date(store.last_sync_at).toLocaleString(displayLanguage())}) : t('ledger.cloudReady'));
       const msgEl = element("financeMessage");
-      if (msgEl && msgEl.textContent.includes("正在同步")) {
-        setMessage("已保存并同步至云端。", "success", { autoDismissMs: 2800 });
+      if (msgEl?.dataset.awaitingSync === 'true') {
+        setMessage(t('ledger.saved'), "success", { autoDismissMs: 2800 });
       }
     }
   }
@@ -1851,13 +1858,13 @@ export function createFinanceController({
     const date = item ? new Date(item.occurred_at_ms) : new Date();
     const offset = date.getTimezoneOffset() * 60000;
     element("financeTransactionTime").value = new Date(date.getTime() - offset).toISOString().slice(0, 16);
-    element("financeTransactionModalTitle").textContent = item ? "编辑账目" : "新增账目";
+    element("financeTransactionModalTitle").textContent = item ? t('finance.edit') : t('ledger.add');
     const metaBox = element("financeTransactionDrawerMeta");
     if (metaBox) {
       if (item) {
-        const dirLabel = { income: "收入", expense: "支出", refund: "退款" }[item.direction] || item.direction;
-        const sourceLabel = item.source_kind === "automatic" ? "Android 自动识别" : "手动记账";
-        const syncLabel = item.native_notification_pending ? "待同步" : "已同步";
+        const dirLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[item.direction] || item.direction;
+        const sourceLabel = item.source_kind === "automatic" ? t('finance.automatic') : t('finance.manual');
+        const syncLabel = item.native_notification_pending ? t('finance.notSynced') : t('nav.synced');
         metaBox.innerHTML = `<span class="finance-direction is-${escapeHtml(item.direction)}">${dirLabel}</span><span>${sourceLabel}</span><span>${syncLabel} · v${Number(item.revision || 0)}</span>`;
         metaBox.classList.remove("hidden");
       } else {
@@ -1881,7 +1888,7 @@ export function createFinanceController({
     if (!amountValidation.valid) return invalidField(element("financeTransactionAmount"), amountValidation.message);
     const amountMinor = amountValidation.amountMinor;
     const occurredAt = new Date(element("financeTransactionTime").value).getTime();
-    if (!Number.isSafeInteger(occurredAt) || occurredAt <= 0) return invalidField(element("financeTransactionTime"), "请选择有效的交易时间");
+    if (!Number.isSafeInteger(occurredAt) || occurredAt <= 0) return invalidField(element("financeTransactionTime"), t('finance.invalidTime'));
     const id = element("financeTransactionId").value || randomId("txn");
     const current = store.transactions[id];
     const item = normalizeTransaction({
@@ -1905,13 +1912,13 @@ export function createFinanceController({
       deleted_at: "",
       ...(current?.currency_review_required ? { currency_review_required: false, currency_decision_source: "user_confirmed" } : {}),
     });
-    if (!item) return setMessage("账目内容无效，请检查后重试。", "error");
+    if (!item) return setMessage(t('finance.badEntry'), "error");
     store.transactions[id] = item;
     queueOperation("transaction.upsert", item, transactionPayload(item, {
       currency_review_acknowledged: Boolean(current?.currency_review_required),
     }));
     closeLayer("financeTransactionModal");
-    setMessage(current ? "账目已在本机更新，正在同步。" : "账目已在本机保存，正在同步。", "success");
+    setMessage(t(current ? 'ledger.updateLocal' : 'ledger.saveLocal'), 'success', {awaitingSync:true});
   }
 
   function deleteTransaction(id) {
@@ -1921,7 +1928,7 @@ export function createFinanceController({
     store.transactions[id] = { ...item, status: "deleted", deleted_at: timestamp(), updated_at: timestamp() };
     undoTransactionId = id;
     queueOperation("transaction.delete", item);
-    setMessage("账目已删除，可立即撤销。", "success");
+    setMessage(t('finance.deleted'), "success");
   }
 
   function restoreTransaction(id) {
@@ -1930,14 +1937,14 @@ export function createFinanceController({
     store.transactions[id] = { ...item, status: "active", deleted_at: "", updated_at: timestamp() };
     undoTransactionId = "";
     queueOperation("transaction.restore", item);
-    setMessage("账目已恢复。", "success");
+    setMessage(t('finance.restored'), "success");
   }
 
   function renderCategoryManager() {
     const list = element("financeCategoryManagerList");
     if (!list) return;
     const categories = activeValues("categories").sort((a, b) => a.name.localeCompare(b.name, "zh-CN"));
-    list.innerHTML = categories.length ? categories.map((item) => `<div class="finance-manager-row"><span><input class="finance-color-chip" type="color" value="${escapeHtml(item.color)}" disabled tabindex="-1" aria-hidden="true" /><strong>${escapeHtml(item.name)}</strong><small>${{ income: "仅收入", expense: "仅支出", both: "收入和支出" }[item.applies_to]}</small></span><span><button type="button" data-finance-category-edit="${escapeHtml(item.id)}">编辑</button><button class="danger-text" type="button" data-finance-category-delete="${escapeHtml(item.id)}">删除</button></span></div>`).join("") : '<p class="finance-empty-inline">还没有自定义分类。</p>';
+    list.innerHTML = categories.length ? categories.map((item) => `<div class="finance-manager-row"><span><input class="finance-color-chip" type="color" value="${escapeHtml(item.color)}" disabled tabindex="-1" aria-hidden="true" /><strong>${escapeHtml(item.name)}</strong><small>${{ income: t('ledger.incomeOnly'), expense: t('ledger.expenseOnly'), both: "收入和支出" }[item.applies_to]}</small></span><span><button type="button" data-finance-category-edit="${escapeHtml(item.id)}">编辑</button><button class="danger-text" type="button" data-finance-category-delete="${escapeHtml(item.id)}">${escapeHtml(t('common.delete'))}</button></span></div>`).join("") : '<p class="finance-empty-inline">还没有自定义分类。</p>';
   }
 
   function openCategoryManager() {
@@ -1979,7 +1986,7 @@ export function createFinanceController({
       sync_version: current?.sync_version || 0,
       updated_at: timestamp(),
     });
-    if (!item) return setMessage("分类名称不能为空。", "error");
+    if (!item) return setMessage(t('finance.requiredName'), "error");
     store.categories[id] = item;
     queueOperation("category.upsert", item, categoryPayload(item));
     element("financeCategoryId").value = "";
@@ -1990,7 +1997,7 @@ export function createFinanceController({
   function deleteCategory(id) {
     if (Object.values(store.transactions).some((item) => item.status === "active" && item.category_id === id)
         || Object.values(store.budgets).some((item) => item.status === "active" && item.category_id === id)) {
-      setMessage("该分类仍被账目或预算使用，请先调整相关记录。", "error");
+      setMessage(t('finance.inUse'), "error");
       return;
     }
     const item = store.categories[id];
@@ -2006,8 +2013,8 @@ export function createFinanceController({
     const budgets = activeValues("budgets");
     list.innerHTML = budgets.length ? budgets.map((item) => {
       const currency = item.currency || "CNY";
-      return `<div class="finance-manager-row"><span><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : "月度总预算")}${currency !== "CNY" ? `（${currency}）` : ""}</strong><small>${escapeHtml(item.starts_on)} 至 ${escapeHtml(item.ends_on)} · ${escapeHtml(formatFinanceMoney(item.amount_minor, currency))}</small></span><span><button type="button" data-finance-budget-edit="${escapeHtml(item.id)}">编辑</button><button class="danger-text" type="button" data-finance-budget-delete="${escapeHtml(item.id)}">删除</button></span></div>`;
-    }).join("") : '<p class="finance-empty-inline">还没有预算。</p>';
+      return `<div class="finance-manager-row"><span><strong>${escapeHtml(item.category_id ? categoryName(item.category_id) : t('finance.monthlyTotal'))}${currency !== "CNY" ? `（${currency}）` : ""}</strong><small>${escapeHtml(item.starts_on)} 至 ${escapeHtml(item.ends_on)} · ${escapeHtml(formatFinanceMoney(item.amount_minor, currency))}</small></span><span><button type="button" data-finance-budget-edit="${escapeHtml(item.id)}">编辑</button><button class="danger-text" type="button" data-finance-budget-delete="${escapeHtml(item.id)}">${escapeHtml(t('common.delete'))}</button></span></div>`;
+    }).join("") : `<p class="finance-empty-inline">${escapeHtml(t('finance.budgetsEmpty'))}</p>`;
   }
 
   function openBudgetManager() {
@@ -2037,7 +2044,7 @@ export function createFinanceController({
     const bounds = monthBounds(element("financeBudgetMonth").value);
     const currency = element("financeBudgetCurrency")?.value || "CNY";
     const amountValidation = validateAmountText(element("financeBudgetAmount").value, "预算金额", currency);
-    if (!bounds) return invalidField(element("financeBudgetMonth"), "请选择有效月份");
+    if (!bounds) return invalidField(element("financeBudgetMonth"), t('finance.invalidMonth'));
     if (!amountValidation.valid) return invalidField(element("financeBudgetAmount"), amountValidation.message);
     const amountMinor = amountValidation.amountMinor;
     const categoryId = element("financeBudgetCategory").value;
@@ -2060,7 +2067,7 @@ export function createFinanceController({
       sync_version: current?.sync_version || 0,
       updated_at: timestamp(),
     });
-    if (!item) return setMessage("预算内容无效。", "error");
+    if (!item) return setMessage(t('finance.badBudget'), "error");
     store.budgets[id] = item;
     queueOperation("budget.upsert", item, budgetPayload(item));
     element("financeBudgetId").value = "";
@@ -2122,7 +2129,7 @@ export function createFinanceController({
         finPage.dataset.privacyMask = String(next);
         if (headerPrivacy) {
           headerPrivacy.setAttribute("aria-pressed", String(next));
-          headerPrivacy.textContent = next ? "显示金额" : "隐藏金额";
+          headerPrivacy.textContent = next ? t('home.reveal') : t('home.mask');
         }
       }
     }
@@ -2161,6 +2168,12 @@ export function createFinanceController({
       accountId: () => account()?.id, section: "recorded", defaultOpen: true });
     recordedDisclosure.restore();
     restoreTrendState();
+    document.addEventListener('aeris-language-change', () => {
+      if (suspended || !store || !hasAccess()) return;
+      renderSummary();
+      renderTransactions();
+      renderOverviewPanels();
+    });
     element("financePage")?.addEventListener("click", handlePageClick);
     for (const id of ["financeTransactionModal", "financeCategoryModal", "financeBudgetModal"]) element(id)?.addEventListener("click", handlePageClick);
     element("financeTransactionForm")?.addEventListener("submit", submitTransaction);
