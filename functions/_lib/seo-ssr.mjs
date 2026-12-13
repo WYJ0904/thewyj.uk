@@ -364,7 +364,7 @@ function rewriteNoindexHtml(response, route, url, env) {
   if (route.ssrRoute === "not-found") {
     rewriter = rewriter.on("title", {
       element(el) {
-        el.setInnerContent("404 · Aeris");
+        el.setInnerContent("Aeris · 404");
       },
     });
   } else if (route.ssrRoute === "status") {
@@ -376,7 +376,7 @@ function rewriteNoindexHtml(response, route, url, env) {
       })
       .on("title", {
         element(el) {
-          el.setInnerContent(localizedMessage("seo.statusTitle", "zh-CN") || "系统运行状态 · Aeris");
+          el.setInnerContent(localizedMessage("seo.statusTitle", "zh-CN") || "Aeris · 系统运行状态");
         },
       })
       .on("#statusPage", {
@@ -429,7 +429,7 @@ function notFoundHtmlResponse(method) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="robots" content="${NOINDEX_DIRECTIVE}" />
-  <title>404 · Aeris</title>
+  <title>Aeris · 404</title>
   <link rel="icon" href="/favicon.ico" />
   <link rel="stylesheet" href="/styles.css" />
   <link rel="stylesheet" href="/design-system.css" />

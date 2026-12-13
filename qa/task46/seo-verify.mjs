@@ -211,6 +211,7 @@ async function runWorkerChecks() {
       const enTitle = pageHtmlByLoc.get(enUrl).match(/<title\b[^>]*>([^<]+)<\/title>/i)?.[1];
       const jaTitle = pageHtmlByLoc.get(jaUrl).match(/<title\b[^>]*>([^<]+)<\/title>/i)?.[1];
       assert.equal(new Set([zhTitle, enTitle, jaTitle]).size, 3, `Distinct titles required for ${zhUrl}`);
+      assert.ok(zhTitle.startsWith("Aeris") && enTitle.startsWith("Aeris") && jaTitle.startsWith("Aeris"), `All titles must start with Aeris for ${zhUrl}`);
       assert.doesNotMatch(enTitle, /\p{Script=Han}/u, `English title must not contain Han: ${enTitle}`);
       assert.match(jaTitle, /[\p{Script=Hiragana}\p{Script=Katakana}]/u, `Japanese title must contain Kana: ${jaTitle}`);
     }
