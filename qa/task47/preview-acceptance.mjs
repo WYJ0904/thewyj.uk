@@ -63,6 +63,9 @@ const pageErrors = [];
 try {
   // 1. Register synthetic accounts A and B via live Preview API
   await check("Register synthetic Preview accounts A and B", async () => {
+    const pol = await httpJson(`${origin}/api/policies`);
+    assert.equal(pol.status, 200);
+    const policyVersions = pol.json.versions;
     for (const [username, secret] of [[userA, pwA], [userB, pwB]]) {
       const reg = await httpJson(`${origin}/api/register`, {
         method: "POST",
@@ -70,8 +73,9 @@ try {
         body: JSON.stringify({
           username,
           secret,
-          accept_policies: true,
-          policy_versions: { terms: "2026-11-16-v1", privacy: "2026-11-16-v1", security: "2026-11-16-v1" },
+          confirm_secret: secret,
+          terms_accepted: true,
+          policy_versions: policyVersions,
         }),
       });
       assert.equal(reg.status, 201, `Register ${username} failed: ${reg.text}`);
@@ -268,9 +272,11 @@ try {
     // Existing authenticated APIs remain healthy with session token
     const meB = await httpJson(`${origin}/api/me`, { headers: { "X-Session-Token": sessB } });
     assert.equal(meB.status, 200);
-    assert.equal(meB.json.user?.username, userB);
+    assert.equal(meB.json.account?.username, userB);
     const prefsB = await httpJson(`${origin}/api/tools/preferences`, { headers: { "X-Session-Token": sessB } });
     assert.equal(prefsB.status, 200);
+    const healthB = await httpJson(`${origin}/api/health`, { headers: { "X-Session-Token": sessB } });
+    assert.equal(healthB.status, 200);
 
     // Cross-account revoke denied
     const crossRev = await httpJson(`${origin}/api/developer/tokens/revoke`, {
@@ -308,8 +314,8 @@ try {
     assert.equal(backOn.status, 200);
   });
 
-  await check("Existing public pages (zh-CN/en/ja), status/health APIs, and PWA assets have no regression", async () => {
-    for (const p of ["/", "/en", "/ja", "/changelog", "/status", "/manifest.webmanifest", "/sw.js", "/api/status", "/api/health"]) {
+  await check("Existing public pages (zh-CN/en/ja), status/policies APIs, and PWA assets have no regression", async () => {
+    for (const p of ["/", "/en", "/ja", "/changelog", "/status", "/manifest.webmanifest", "/sw.js", "/api/status", "/api/policies"]) {
       const res = await fetch(`${origin}${p}`);
       assert.equal(res.status, 200, `Expected 200 on ${p}, got ${res.status}`);
     }
