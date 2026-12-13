@@ -59,6 +59,9 @@ async function copyAllowlistedDir(srcDir, relBase) {
 }
 await copyAllowlistedDir(path.join(ROOT, "functions"), "functions");
 await copyAllowlistedDir(path.join(ROOT, "js"), "js");
+if (isAllowedPagesFile("changelog.js")) {
+  await fs.copyFile(path.join(ROOT, "changelog.js"), path.join(deployCtx, "changelog.js"));
+}
 
 const isolatedWrangler = {
   name: provision.project,
