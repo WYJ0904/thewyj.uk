@@ -548,6 +548,11 @@ jobs:
           set -euo pipefail
           node local-backend/test_task36_clipboard_js.mjs 2>&1 | tee artifacts/task36-cloud-clipboard.log
 
+      - name: Test Task 45 trilingual localization and CRLF/LF compatibility
+        run: |
+          set -euo pipefail
+          node --test qa/task45/locale.test.mjs 2>&1 | tee artifacts/task45-locale.log
+
       - name: Test Task 47 read-only developer API and personal access tokens
         run: |
           set -euo pipefail
@@ -706,7 +711,7 @@ jobs:
 
   task25-android-instrumentation:
     name: Task 25 Android runtime contract
-    if: github.ref == 'refs/heads/main' || startsWith(github.head_ref, 'codex/task25-') || startsWith(github.head_ref, 'codex/task26-') || startsWith(github.head_ref, 'codex/task36-') || github.head_ref == 'codex/aeris-unified-repair-release-b' || github.head_ref == 'codex/aeris-ci-release-guards' || github.head_ref == 'codex/android-accessibility-accounting-hotfix' || github.head_ref == 'hydrogen/s0-p0-integration'
+    if: github.ref == 'refs/heads/main' || startsWith(github.head_ref, 'antigravity/task45-') || startsWith(github.head_ref, 'codex/task25-') || startsWith(github.head_ref, 'codex/task26-') || startsWith(github.head_ref, 'codex/task36-') || github.head_ref == 'codex/aeris-unified-repair-release-b' || github.head_ref == 'codex/aeris-ci-release-guards' || github.head_ref == 'codex/android-accessibility-accounting-hotfix' || github.head_ref == 'hydrogen/s0-p0-integration'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

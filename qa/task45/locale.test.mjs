@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync as rawReadFileSync, readdirSync } from 'node:fs';
+const readFileSync = (file, encoding) => rawReadFileSync(file, encoding).replace(/\r\n?/g, '\n');
 import { translate, LANGUAGES, matchLanguage, formatNumber, formatRelative } from '../../js/core/locale.js';
 import { messages } from '../../js/core/messages.js';
 import { createLanguagePreference } from '../../js/core/language-preference.js';
