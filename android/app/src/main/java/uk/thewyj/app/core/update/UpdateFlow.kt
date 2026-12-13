@@ -1,5 +1,6 @@
 package uk.thewyj.app.core.update
 
+import uk.thewyj.app.R
 import uk.thewyj.app.core.network.AppConfig
 import uk.thewyj.app.core.network.AppUpdatePolicy
 
@@ -40,10 +41,11 @@ object UpdateFlow {
     }
 
     fun downloadFailed(message: String): UpdateUiState =
-        UpdateUiState.Failed(message.ifBlank { "安装包下载失败，请检查网络后重试。" })
+        if (message.isBlank()) UpdateUiState.Failed("安装包下载失败，请检查网络后重试。", R.string.apk_download_failed)
+        else UpdateUiState.Failed(message)
 
     fun afterDownload(versionName: String, canInstallPackages: Boolean, verified: Boolean): UpdateUiState = when {
-        !verified -> UpdateUiState.Failed("安装包校验失败（SHA-256 不一致），已停止安装。请重新下载。")
+        !verified -> UpdateUiState.Failed("安装包校验失败（SHA-256 不一致），已停止安装。请重新下载。", R.string.apk_digest_failed)
         !canInstallPackages -> UpdateUiState.NeedsInstallPermission(versionName)
         else -> UpdateUiState.ReadyToInstall(versionName)
     }

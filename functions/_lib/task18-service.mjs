@@ -201,7 +201,7 @@ function canonicalMessageInput(input, now = new Date()) {
     throw new Task18Error("单用户消息必须且只能选择一个用户", 400, "message_single_target_required");
   }
   if (scope === "multiple" && (targetIds.length < 2 || targetIds.length > MAX_MESSAGE_RECIPIENTS)) {
-    throw new Task18Error(`多用户消息需选择 2 至 ${MAX_MESSAGE_RECIPIENTS} 个用户`, 400, "message_multiple_targets_invalid");
+    throw new Task18Error(`多用户消息需选择 2 至 ${MAX_MESSAGE_RECIPIENTS} 个用户`, 400, "message_multiple_targets_invalid", false, {limit: MAX_MESSAGE_RECIPIENTS});
   }
   if (scope === "all" && targetIds.length) {
     throw new Task18Error("全站消息不能附带指定用户", 400, "message_all_targets_forbidden");

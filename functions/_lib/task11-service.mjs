@@ -244,8 +244,8 @@ export async function setFeatureVote(db, account, payload) {
 
 function safeSearch(value) {
   const text = String(value || "").trim().replace(/\s+/g, " ");
-  if (text.length > 80) throw new Task11Error("搜索内容最多 80 个字符", 400, "feedback_field_too_long");
-  if (/[\x00-\x1f\x7f]/.test(text)) throw new Task11Error("搜索内容无效", 400, "feedback_field_invalid");
+  if (text.length > 80) throw new Task11Error("搜索内容最多 80 个字符", 400, "feedback_field_too_long", false, {field:"query", limit:80});
+  if (/[\x00-\x1f\x7f]/.test(text)) throw new Task11Error("搜索内容无效", 400, "feedback_field_invalid", false, {field:"query"});
   return text;
 }
 
@@ -427,6 +427,7 @@ export async function updateAdminFeedback(db, actor, payload) {
   await db.batch(statements);
   if (notify) await emitSystemNotification({ WYJ_DB: db }, {
     userId: row.user_id, sourceEvent: "feedback_progress", eventKey: `feedback:${row.id}:${now}`,
+    template: { id: input.reply ? "feedback_replied" : "feedback_updated" },
     title: input.reply ? "管理员已回复你的反馈" : "反馈处理进度已更新",
     body: "打开对应反馈查看处理记录和后续安排。", messageType: "normal",
     actionRoute: "/feedback/" + row.id, actionLabel: "查看反馈",

@@ -1,37 +1,38 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 const MEMBERSHIP_LABELS = Object.freeze({
-  free: "普通用户",
-  trial_single_language: "单语言包月体验会员",
-  monthly: "历史双语言包月会员",
-  lifetime: "历史双语言永久会员",
-  legacy_all_monthly: "历史双语言包月会员",
-  legacy_all_lifetime: "历史双语言永久会员",
-  japanese_lifetime: "双语言双项永久会员",
-  tools_monthly: "工具箱包月会员",
-  dual_language_monthly: "双语言包月",
-  dual_language_lifetime: "双语言双项永久会员",
-  finance_monthly: "财务会员",
-  notification_archive_monthly: "通知保存会员",
-  notification_archive_access: "通知保存",
-  all_access_monthly: "全功能包月会员",
-  all_access_lifetime: "全功能永久会员",
-  super_admin: "超级管理员",
+  get free() { return t('home.basic'); },
+  get trial_single_language() { return t('userAdmin.single'); },
+  get monthly() { return t('plans.monthlyLegacy'); },
+  get lifetime() { return t('plans.lifetimeLegacy'); },
+  get legacy_all_monthly() { return t('plans.monthlyLegacy'); },
+  get legacy_all_lifetime() { return t('plans.lifetimeLegacy'); },
+  get japanese_lifetime() { return t('userAdmin.lifetimeDual'); },
+  get tools_monthly() { return t('userAdmin.tools'); },
+  get dual_language_monthly() { return t('userAdmin.dual'); },
+  get dual_language_lifetime() { return t('userAdmin.lifetimeDual'); },
+  get finance_monthly() { return t('userAdmin.finance'); },
+  get notification_archive_monthly() { return t('plans.notifications'); },
+  get notification_archive_access() { return t('userAdmin.notifications'); },
+  get all_access_monthly() { return t('userAdmin.all'); },
+  get all_access_lifetime() { return t('userAdmin.lifetime'); },
+  get super_admin() { return t('plans.owner'); },
 });
 
 const ENTITLEMENT_LABELS = Object.freeze({
-  language_japanese_access: "日语会员功能",
-  language_english_access: "英语会员功能",
-  language_all_access: "全部语言会员功能",
-  tools_access: "在线工具箱",
-  tools_batch_access: "批量处理",
-  temporary_share_access: "临时分享",
-  save_tool_config: "保存工具配置",
-  finance_access: "财务账本",
-  notification_archive_access: "通知保存",
-  all_features_access: "全部高级功能",
+  get language_japanese_access() { return t('plans.japanese'); },
+  get language_english_access() { return t('plans.english'); },
+  get language_all_access() { return t('plans.allLanguages'); },
+  get tools_access() { return t('nav.onlineTools'); },
+  get tools_batch_access() { return t('plans.batch'); },
+  get temporary_share_access() { return t('share.temporary'); },
+  get save_tool_config() { return t('plans.save'); },
+  get finance_access() { return t('nav.finance'); },
+  get notification_archive_access() { return t('userAdmin.notifications'); },
+  get all_features_access() { return t('plans.advanced'); },
 });
 
-export function membershipLabel(value) {
-  return MEMBERSHIP_LABELS[value] || "普通用户";
+export function membershipLabel(value, fallback = t('home.basic')) {
+  return Object.hasOwn(MEMBERSHIP_LABELS,value) ? MEMBERSHIP_LABELS[value] : fallback;
 }
 
 export function entitlementLabel(code) {
@@ -64,7 +65,7 @@ export function hasAccountEntitlement(code, account) {
 }
 
 export function accountMembershipSummary(account) {
-  if (!account) return { code: "free", name: "未登录", permanent: false, expires_at: "", tools_access: false };
+  if (!account) return { code: "free", name: t('recoveryUI.signedOut'), permanent: false, expires_at: "", tools_access: false };
   return account.membership_summary || {
     code: account.membership || "free",
     name: membershipLabel(account.membership),

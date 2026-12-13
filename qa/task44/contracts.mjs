@@ -147,8 +147,12 @@ await withLocalApp(async ({db,env,password})=>{
     await message('/bind '+operator.pairing,'telegram_denied');
     await message('/ban all','telegram_denied');
     await message('please /status','telegram_denied');
+    await run(db,"INSERT INTO task45_display_language(user_id,locale,revision) VALUES ('t40other','ja',1)");
     await message('/rules');
+    assert.match(out.at(-1),/有効なルール/);
+    await run(db,"UPDATE task45_display_language SET locale='en',revision=2 WHERE user_id='t40other'");
     for(const cmd of ['/alerts','/health','/status','/help','/reviews','/operations'])await message(cmd);
+    assert(out.some(line=>line.includes('Read-only commands.')));
     await message('/help','task27_rate_limited');
     Date.now=clock;
     assert.equal(out.length,8);
@@ -157,6 +161,8 @@ await withLocalApp(async ({db,env,password})=>{
     await run(db,`INSERT INTO task31_alert_incidents(id,rule_key,status,severity,title,summary,opened_at,last_triggered_at,cooldown_until,updated_at)
       VALUES('qa','finance_backlog_stalled','open','warn','private','sensitive',?,?,'',?)`,[iso,iso,iso]);
     await alerts(env,transport);
+    assert(out.some(line=>line.includes('Sync backlog')));
+    await run(db,"UPDATE task45_display_language SET locale='zh-CN',revision=3 WHERE user_id='t40other'");
     const n=out.length;
     await alerts(env,transport);assert.equal(out.length,n);
     await run(db,"UPDATE task31_alert_incidents SET status='resolved',resolved_at=?,updated_at=? WHERE id='qa'",[iso,iso]);

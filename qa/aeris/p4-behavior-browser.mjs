@@ -63,7 +63,25 @@ for(const width of [390,1366,1920]) {
     failed=true;await page.click('#financeSyncBtn');await page.waitFor("document.querySelector('#financeSyncStatus').textContent==='同步失败'",30000);
     assert.equal(await page.evaluate("window.__p4StableLedger.every(n=>n.isConnected)"),true,'Offline/error state retains existing rows');
     failed=false;
-    await page.navigate('/tools');await page.waitFor("!document.getElementById('entryScreen') && document.querySelectorAll('[data-tool-card]').length>20");
+    await page.navigate('/tools');
+    try {
+      await page.waitFor("!document.getElementById('entryScreen') && document.querySelectorAll('[data-tool-card]').length>20");
+    } catch (error) {
+      const view = await page.evaluate(`({
+        toolsPath:location.pathname==='/tools',loginPath:location.pathname==='/login',
+        entry:Boolean(document.getElementById('entryScreen')),
+        boot:document.documentElement.dataset.bootState,
+        recovery:Boolean(document.getElementById('sessionRecovery')?.getClientRects().length),
+        toolsModule:typeof window.WYJTools?.show,
+        cards:document.querySelectorAll('[data-tool-card]').length,
+        requests:performance.getEntriesByType('resource').flatMap(r=>{
+          const path=new URL(r.name).pathname;
+          return ['/api/tools/access','/api/status','/api/features','/api/account/display-language','/tools.js','/app.js'].includes(path)?[[path,r.responseStatus]]:[];
+        }),
+      })`).catch(()=>({unavailable:true}));
+      console.error('P4 tools navigation failed',JSON.stringify({width,errors:page.runtimeErrors.length,view}));
+      throw error;
+    }
     // Catalog paints before remote preferences. Measure the user toggle after
     // that initial hydration, rather than conflating it with saved favorites.
     await page.evaluate("window.WYJTools.show('/tools').then(()=>true)");

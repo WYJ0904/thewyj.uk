@@ -1,3 +1,6 @@
+import { systemNotificationText } from './task45-notice.mjs';
+import { eventCopy } from '../../js/account/event-copy.js';
+import { LANGUAGES, supportedLanguage } from '../../js/core/locale.js';
 export const EMAIL_BUILD = "task27-email-center-v6.3";
 
 export const DEFAULT_FROM_EMAIL = "noreply@thewyj.uk";
@@ -390,7 +393,7 @@ export function validateCustomHeaders(rawHeaders) {
   return cleaned;
 }
 
-export function renderHtmlEnvelope({ title, eyebrow = "Aeris Mail", subject, paragraphs = [], footer = "" }) {
+export function renderHtmlEnvelope({ locale, title, eyebrow = "Aeris Mail", subject, paragraphs = [], footer = "" }) {
   const safeTitle = escapeHtml(title || subject || "Aeris 通知");
   const safeEyebrow = escapeHtml(eyebrow);
   const bodyHtml = paragraphs
@@ -406,7 +409,7 @@ export function renderHtmlEnvelope({ title, eyebrow = "Aeris Mail", subject, par
     : "";
   return [
     "<!doctype html>",
-    '<html lang="zh-CN">',
+    `<html lang="${supportedLanguage(locale) ? locale : "zh-CN"}">`,
     '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>',
     '<body style="margin:0;padding:24px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif;">',
     '<div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;padding:28px 26px;">',
@@ -420,17 +423,24 @@ export function renderHtmlEnvelope({ title, eyebrow = "Aeris Mail", subject, par
   ].join("\n");
 }
 
-function purposeText(purpose = "security") {
-  const raw = String(purpose || "").trim();
-  const key = raw.toLowerCase();
-  if (!raw || key === "security") return "身份安全校验";
-  if (key === "bind" || key === "email_bind" || key === "register") return "邮箱绑定与注册确认";
-  if (key === "change_bind" || key === "rebind") return "更换绑定邮箱";
-  if (key === "login_mfa" || key === "login") return "登录二次认证（MFA）";
-  if (key === "mfa_enable" || key === "mfa") return "双因素认证配置";
-  if (key === "step_up") return "敏感操作身份校验";
-  if (key === "recovery" || key === "password_reset" || key === "reset") return "账户安全恢复";
-  return cleanSingleLineText(raw, { maxLength: 60, field: "purpose" });
+const purposes = {
+  security: ['身份安全校验','identity verification','本人確認'],
+  bind: ['邮箱绑定与注册确认','email linking and registration','メール連携と登録確認'],
+  change_bind: ['更换绑定邮箱','changing your linked email','登録メールアドレスの変更'],
+  login_mfa: ['登录二次认证（MFA）','two-factor sign-in','ログイン時の多要素認証'],
+  mfa_enable: ['双因素认证配置','setting up two-factor authentication','2要素認証の設定'],
+  step_up: ['敏感操作身份校验','confirming a sensitive action','重要な操作の本人確認'],
+  recovery: ['账户安全恢复','account recovery','アカウントの復旧'],
+};
+const aliases = { email_bind:'bind', register:'bind', rebind:'change_bind', login:'login_mfa', mfa:'mfa_enable', password_reset:'recovery', reset:'recovery' };
+
+function purposeText(purpose, language) {
+  const raw = String(purpose || '').trim();
+  const key = raw.toLowerCase() || 'security';
+  const purposeId = Object.hasOwn(aliases,key) ? aliases[key] : key;
+  return Object.hasOwn(purposes,purposeId)
+    ? purposes[purposeId][language]
+    : cleanSingleLineText(raw, { maxLength:60, field:'purpose' });
 }
 
 export function renderTransactionalEmail(options = {}) {
@@ -439,10 +449,17 @@ export function renderTransactionalEmail(options = {}) {
     throw new EmailServiceError("email_invalid_kind", `不支持的邮件类型: ${kind}`, 400);
   }
 
-  const username = options.username ? cleanSingleLineText(String(options.username), { maxLength: 80, field: "username" }) : "用户";
+  const locale = supportedLanguage(options.locale) ? options.locale : 'zh-CN';
+  const language = LANGUAGES.indexOf(locale);
+  const copy = (zh, en, ja) => [zh, en, ja][language];
+  const username = options.username ? cleanSingleLineText(String(options.username), { maxLength: 80, field: "username" }) : copy("用户","there","ご利用者");
+  const greeting = copy(`您好 ${username}，`, `Hello ${username},`, `${username}様`);
   const expiresMinutes = Math.max(1, Math.min(60, Number(options.expiresMinutes || options.expires_minutes || 10) || 10));
-  const detailText = options.detail
-    ? cleanBodyText(String(options.detail), { maxLength: 2000, field: "detail" })
+  const billing = options.billingTemplate && (kind === 'order_status_notice' || kind === 'membership_change_notice')
+    ? systemNotificationText(options.billingTemplate, locale, new Date().toISOString()) : null;
+  const detail = billing?.body ?? options.detail;
+  const detailText = detail
+    ? cleanBodyText(String(detail), { maxLength: 2000, field: "detail" })
     : options.eventSummary
       ? cleanBodyText(String(options.eventSummary), { maxLength: 2000, field: "eventSummary" })
       : "";
@@ -468,88 +485,94 @@ export function renderTransactionalEmail(options = {}) {
         ? options.purpose || "bind"
         : kind === "login_mfa_code"
           ? options.purpose || "login_mfa"
-          : options.purpose || "security"
+          : options.purpose || "security", language
     );
     subject = options.subject
       ? cleanSingleLineText(String(options.subject), { maxLength: 180, field: "subject" })
-      : `Aeris ${label}验证码`;
+      : copy(`Aeris ${label}验证码`, `Aeris verification code for ${label}`, `Aeris ${label}の認証コード`);
     eyebrow = "Aeris Security Verification";
-    title = `${label}验证码`;
+    title = copy(`${label}验证码`, `Verification code for ${label}`, `${label}の認証コード`);
     textLines = [
-      `您好 ${username}，`,
-      `您正在进行 Aeris「${label}」操作，请使用以下 6 位或安全验证码完成确认：`,
-      `验证码：${rawCode}`,
-      `有效时间：${expiresMinutes} 分钟内有效，请勿向任何人转发或泄露此验证码。`,
-      `如非本人发起此次操作，请立即修改登录密码并检查安全中心会话。`,
+      greeting,
+      copy(`您正在进行 Aeris「${label}」操作，请使用以下 6 位或安全验证码完成确认：`,
+        `Use this code to complete ${label} on Aeris.`, `Aeris の${label}には、次のコードをお使いください。`),
+      copy(`验证码：${rawCode}`, `Verification code: ${rawCode}`, `認証コード：${rawCode}`),
+      copy(`有效时间：${expiresMinutes} 分钟内有效，请勿向任何人转发或泄露此验证码。`,
+        `Valid for ${expiresMinutes} ${expiresMinutes === 1 ? 'minute' : 'minutes'}. Never forward or share this code with anyone.`,
+        `有効期限は${expiresMinutes}分です。このコードは誰にも転送したり教えたりしないでください。`),
+      copy('如非本人发起此次操作，请立即修改登录密码并检查安全中心会话。',
+        'If you didn’t request this, change your password immediately and review your sessions in the security center.',
+        '心当たりがない場合は、直ちにパスワードを変更し、セキュリティセンターでセッションを確認してください。'),
     ];
   } else if (kind === "password_reset_notice") {
     subject = options.subject
       ? cleanSingleLineText(String(options.subject), { maxLength: 180, field: "subject" })
-      : "Aeris 安全通知：您的账户密码已重置";
+      : copy("Aeris 安全通知：您的账户密码已重置", "Aeris security: Password reset", "Aeris セキュリティ通知：パスワードのリセット");
     eyebrow = "Aeris Account Recovery";
-    title = "账户密码已重置";
+    title = copy("账户密码已重置", "Account password reset", "パスワードがリセットされました");
     textLines = [
-      `您好 ${username}，`,
-      detailText || "您的 Aeris 账户密码刚刚已完成重置或由授权管理员协助恢复，原有登录会话已失效。",
-      `请使用新凭据重新登录；如非本人或未曾申请密码重置，请立即联系 ${SUPPORT_FROM_EMAIL}。`,
+      greeting,
+      detailText || copy("您的 Aeris 账户密码刚刚已完成重置或由授权管理员协助恢复，原有登录会话已失效。", "Your Aeris password was reset or recovered with help from an authorized administrator. Previous sessions are no longer valid.", "Aeris のパスワードがリセットされたか、権限を持つ管理者により復旧されました。以前のセッションは無効です。"),
+      copy(`请使用新凭据重新登录；如非本人或未曾申请密码重置，请立即联系 ${SUPPORT_FROM_EMAIL}。`, `Sign in again with your new credentials. If you didn’t request this reset, contact us immediately at ${SUPPORT_FROM_EMAIL}.`, `新しい認証情報で再度ログインしてください。リセットを依頼していない場合は、直ちに次の窓口にご連絡ください：${SUPPORT_FROM_EMAIL}。`),
     ];
   } else if (kind === "password_changed_notice") {
     subject = options.subject
       ? cleanSingleLineText(String(options.subject), { maxLength: 180, field: "subject" })
-      : "Aeris 安全提醒：登录密码已修改";
+      : copy("Aeris 安全提醒：登录密码已修改", "Aeris security: Password changed", "Aeris セキュリティ通知：パスワードの変更");
     eyebrow = "Aeris Security Alert";
-    title = "登录密码已成功修改";
+    title = copy("登录密码已成功修改", "Password changed", "パスワードが変更されました");
     textLines = [
-      `您好 ${username}，`,
-      detailText || "您的 Aeris 登录密码刚刚修改成功，系统已注销此前所有设备会话。",
-      `如非本人操作，请立即联系 ${SUPPORT_FROM_EMAIL} 协助冻结账户。`,
+      greeting,
+      detailText || copy("您的 Aeris 登录密码刚刚修改成功，系统已注销此前所有设备会话。", "Your Aeris password changed. All previous device sessions were signed out.", "Aeris のパスワードが変更され、すべての端末で以前のセッションが無効になりました。"),
+      copy(`如非本人操作，请立即联系 ${SUPPORT_FROM_EMAIL} 协助冻结账户。`, `If you didn’t make this change, immediately request an account freeze at ${SUPPORT_FROM_EMAIL}.`, `心当たりがない場合は、直ちに次の窓口にアカウントの凍結をご依頼ください：${SUPPORT_FROM_EMAIL}。`),
     ];
   } else if (kind === "mfa_changed_notice") {
     subject = options.subject
       ? cleanSingleLineText(String(options.subject), { maxLength: 180, field: "subject" })
-      : "Aeris 安全通知：双因素认证（MFA）设置已变更";
+      : copy("Aeris 安全通知：双因素认证（MFA）设置已变更", "Aeris security: Multi-factor authentication settings changed", "Aeris セキュリティ通知：多要素認証の設定変更");
     eyebrow = "Aeris MFA Security";
-    title = "双因素认证设置已更新";
+    title = copy("双因素认证设置已更新", "Two-factor authentication settings updated", "2要素認証の設定が更新されました");
     textLines = [
-      `您好 ${username}，`,
-      detailText || "您的账户双因素认证（MFA / TOTP / 恢复码）配置刚刚发生变更。",
-      `如非本人操作，请立即登录账户安全中心核查并联系 ${SUPPORT_FROM_EMAIL}。`,
+      greeting,
+      detailText || copy("您的账户双因素认证（MFA / TOTP / 恢复码）配置刚刚发生变更。", "Your account’s authentication settings (MFA, TOTP or recovery codes) changed.", "アカウントの認証設定（MFA、TOTP、リカバリーコード）が変更されました。"),
+      copy(`如非本人操作，请立即登录账户安全中心核查并联系 ${SUPPORT_FROM_EMAIL}。`, `If you didn’t do this, immediately check the security center and contact ${SUPPORT_FROM_EMAIL}.`, `心当たりがない場合は、直ちにセキュリティセンターを確認し、次の窓口にご連絡ください：${SUPPORT_FROM_EMAIL}。`),
     ];
   } else if (kind === "session_security_notice" || kind === "security_notice" || kind === "account_security_notice") {
     const occurredAtText = options.occurredAt
-      ? `发生时间：${cleanSingleLineText(String(options.occurredAt), { maxLength: 64, field: "occurredAt" })}`
+      ? copy("发生时间：", "Time: ", "発生日時：") + `${cleanSingleLineText(String(options.occurredAt), { maxLength: 64, field: "occurredAt" })}`
       : "";
     subject = options.subject
       ? cleanSingleLineText(String(options.subject), { maxLength: 180, field: "subject" })
-      : "Aeris 安全通知：登录与设备会话状态提醒";
+      : copy("Aeris 安全通知：登录与设备会话状态提醒", "Aeris security: Sign-in and device sessions", "Aeris セキュリティ通知：ログインと端末セッション");
     eyebrow = "Aeris Session Security";
-    title = "账户安全与会话状态通知";
+    title = copy("账户安全与会话状态通知", "Account security and sessions", "アカウントのセキュリティとセッション");
     textLines = [
-      `您好 ${username}，`,
-      detailText || cleanBodyText(String(options.body || options.text || "系统检测到与您账户相关的安全事件或全设备会话注销操作，请确认是否为您本人操作。"), { maxLength: 8000, field: "body" }),
+      greeting,
+      detailText || cleanBodyText(String(options.body || options.text || copy("系统检测到与您账户相关的安全事件或全设备会话注销操作，请确认是否为您本人操作。", "We detected a security event or a sign-out from all devices. Check that you initiated this action.", "セキュリティに関する操作または全端末からのログアウトを検出しました。ご自身の操作かどうかをご確認ください。")), { maxLength: 8000, field: "body" }),
       occurredAtText,
-      `如确认非本人操作，请立即前往账户安全中心修改密码并检查绑定方式，或联系 ${SUPPORT_FROM_EMAIL}。`,
+      copy(`如确认非本人操作，请立即前往账户安全中心修改密码并检查绑定方式，或联系 ${SUPPORT_FROM_EMAIL}。`, `If this wasn’t you, immediately change your password and check linked methods in the security center, or contact ${SUPPORT_FROM_EMAIL}.`, `ご自身の操作でない場合は直ちにセキュリティセンターでパスワードを変更し連携方法を確認するか、次の窓口にご連絡ください：${SUPPORT_FROM_EMAIL}。`),
     ].filter(Boolean);
   } else if (kind === "order_status_notice" || kind === "membership_change_notice") {
     subject = options.subject
       ? cleanSingleLineText(String(options.subject), { maxLength: 180, field: "subject" })
       : kind === "order_status_notice"
-        ? "Aeris 订单与开通状态通知"
-        : "Aeris 会员权益变更通知";
+        ? copy("Aeris 订单与开通状态通知", "Aeris order and activation status", "Aeris 注文と利用開始のお知らせ")
+        : copy("Aeris 会员权益变更通知", "Aeris membership update", "Aeris 会員特典の変更");
     eyebrow = "Aeris Account & Billing";
-    title = kind === "order_status_notice" ? "订单状态更新通知" : "会员权益状态更新";
-    const orderInfo = options.orderId ? `订单编号：${cleanSingleLineText(String(options.orderId), { maxLength: 80, field: "orderId" })}` : "";
-    const statusInfo = options.statusLabel ? `处理结果：${cleanSingleLineText(String(options.statusLabel), { maxLength: 120, field: "statusLabel" })}` : "";
+    title = kind === "order_status_notice" ? copy("订单状态更新通知", "Order status updated", "注文状況が更新されました") : copy("会员权益状态更新", "Membership benefits updated", "会員特典が更新されました");
+    const orderInfo = options.orderId ? copy("订单编号：", "Order number: ", "注文番号：") + `${cleanSingleLineText(String(options.orderId), { maxLength: 80, field: "orderId" })}` : "";
+    const statusLabel = billing?.title ?? options.statusLabel;
+    const statusInfo = statusLabel ? copy("处理结果：", "Status: ", "処理結果：") + `${cleanSingleLineText(String(statusLabel), { maxLength: 120, field: "statusLabel" })}` : "";
     textLines = [
-      `您好 ${username}，`,
+      greeting,
       orderInfo,
       statusInfo,
-      detailText || (options.body ? cleanBodyText(String(options.body), { maxLength: 8000, field: "body" }) : "您的会员或订单状态已完成处理，可登录 Aeris 查看最新权益有效期。"),
+      detailText || (options.body ? cleanBodyText(String(options.body), { maxLength: 8000, field: "body" }) : copy("您的会员或订单状态已完成处理，可登录 Aeris 查看最新权益有效期。", "Your membership or order has been processed. Sign in to Aeris to check when your benefits expire.", "会員情報または注文の処理が完了しました。Aeris にログインして最新の特典の有効期限をご確認ください。")),
     ].filter(Boolean);
   } else if (kind === "support_reply") {
     const baseSubject = options.subject
       ? cleanSingleLineText(String(options.subject), { maxLength: 180, field: "subject" })
-      : "Aeris 客服回复";
+      : copy("Aeris 客服回复", "Aeris support reply", "Aeris サポートからの返信");
     subject = /^re:/i.test(baseSubject) ? baseSubject : `Re: ${baseSubject}`;
     eyebrow = "Aeris Support Reply";
     title = subject;
@@ -563,27 +586,27 @@ export function renderTransactionalEmail(options = {}) {
         { unresolved_variables: unresolved }
       );
     }
-    const threadNote = options.threadId ? `会话参考号：${cleanSingleLineText(String(options.threadId), { maxLength: 80, field: "threadId" })}` : "";
-    const closingNote = `如需继续沟通，请直接回复本邮件至 ${SUPPORT_FROM_EMAIL}。`;
+    const threadNote = options.threadId ? copy("会话参考号：", "Conversation ID: ", "会話番号：") + `${cleanSingleLineText(String(options.threadId), { maxLength: 80, field: "threadId" })}` : "";
+    const closingNote = copy(`如需继续沟通，请直接回复本邮件至 ${SUPPORT_FROM_EMAIL}。`, `To follow up, reply directly to ${SUPPORT_FROM_EMAIL}.`, `引き続きご相談の場合は、このメールに返信してください。宛先：${SUPPORT_FROM_EMAIL}。`);
     textLines = [
-      "您好，",
+      copy("您好，", "Hello,", "お問い合わせありがとうございます。"),
       ...bodyText.split("\n"),
       ...(threadNote ? ["", threadNote] : []),
       closingNote,
     ];
-    plainTextOverride = ["您好，", bodyText, threadNote, closingNote].filter(Boolean).join("\n\n");
+    plainTextOverride = [copy("您好，", "Hello,", "お問い合わせありがとうございます。"), bodyText, threadNote, closingNote].filter(Boolean).join("\n\n");
   } else if (kind === "support_auto_ack") {
     const baseSubject = options.subject
       ? cleanSingleLineText(String(options.subject), { maxLength: 180, field: "subject" })
-      : "您的支持请求";
+      : copy("您的支持请求", "Your support request", "お問い合わせ");
     subject = /^re:/i.test(baseSubject) ? baseSubject : `Re: ${baseSubject}`;
     eyebrow = "Aeris Support Auto-Acknowledgement";
-    title = "已收到您的客服来信";
+    title = copy("已收到您的客服来信", "We received your support request", "お問い合わせを受け付けました");
     textLines = [
-      "您好，",
-      "我们已收到您发送至 support@thewyj.uk 的来信并完成受理登记，运营与技术支持团队将尽快人工审阅并回复。",
-      options.threadId ? `工单会话编号：${cleanSingleLineText(String(options.threadId), { maxLength: 80, field: "threadId" })}` : "",
-      "本邮件为系统自动确认回执，无需重复来信。",
+      copy("您好，", "Hello,", "お問い合わせありがとうございます。"),
+      copy("我们已收到您发送至 support@thewyj.uk 的来信并完成受理登记，运营与技术支持团队将尽快人工审阅并回复。", "We’ve logged your email to support@thewyj.uk. Our operations and technical support team will review and respond as soon as possible.", "support@thewyj.uk 宛てのお問い合わせを受け付けました。運営・技術サポート担当者が内容を確認し、できるだけ早く返信いたします。"),
+      options.threadId ? copy("工单会话编号：", "Ticket ID: ", "受付番号：") + `${cleanSingleLineText(String(options.threadId), { maxLength: 80, field: "threadId" })}` : "",
+      copy("本邮件为系统自动确认回执，无需重复来信。", "This is an automatic confirmation. You don’t need to send another email.", "このメールは自動返信です。再送の必要はありません。"),
     ].filter(Boolean);
   } else {
     // admin_service_notice, system_maintenance_notice, test_email, owner_ops_test
@@ -613,12 +636,12 @@ export function renderTransactionalEmail(options = {}) {
 
   const text = plainTextOverride !== null ? plainTextOverride : textLines.join("\n\n");
   const footer = kind === "support_reply"
-    ? `Aeris 客服支持 · ${SUPPORT_FROM_EMAIL}`
-    : `此邮件由 Aeris 系统发出；如需联系人工客服，请致信 ${SUPPORT_FROM_EMAIL}。`;
+    ? copy(`Aeris 客服支持 · ${SUPPORT_FROM_EMAIL}`, `Aeris support · ${SUPPORT_FROM_EMAIL}.`, `Aeris サポート・${SUPPORT_FROM_EMAIL}。`)
+    : copy(`此邮件由 Aeris 系统发出；如需联系人工客服，请致信 ${SUPPORT_FROM_EMAIL}。`,
+      `Sent by Aeris. For help, email ${SUPPORT_FROM_EMAIL}.`,
+      `Aeris からの自動送信メールです。お問い合わせは ${SUPPORT_FROM_EMAIL} までお願いします。`);
   const html = renderHtmlEnvelope({
-    title,
-    eyebrow,
-    subject,
+    locale, title, eyebrow, subject,
     paragraphs: textLines,
     footer,
   });
@@ -1649,7 +1672,21 @@ export async function sendTransactionalEmail(env, options = {}) {
     ? cleanSingleLineText(String(options.idempotencyKey), { maxLength: 140, field: "idempotencyKey" })
     : null;
 
-  const message = buildEmailMessage({ ...options, deliveryId }, env);
+  // Render only system templates. Keep administrator drafts and prepared envelopes intact.
+  const owner = options.userId || options.targetUserId;
+  let locale = options.locale;
+  if (owner && db?.prepare && !locale && options.channel === 'transactional' && !options.html) {
+    try {
+      locale = (await db.prepare('SELECT locale FROM task45_display_language WHERE user_id=?1').bind(owner).first())?.locale;
+    } catch (error) {
+      // Recovery and security notices must still work during a schema rollback.
+      console.warn(JSON.stringify({event:'mail_locale_unavailable', error_name:error.name}));
+    }
+  }
+  const event = options.kind === 'account_security_notice' && eventCopy(options.securityEvent,locale);
+  const message = buildEmailMessage({ ...options, deliveryId, locale,
+    eventSummary: event?.body ?? options.eventSummary,
+  }, env);
 
   if (options.requireVerifiedEmail === true && db) {
     const uid = options.userId || options.targetUserId;

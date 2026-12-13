@@ -1,5 +1,5 @@
-const CACHE = "wyj-shell-20261213-aeris-admin-console-v2-es-modules";
-const RELEASE = "20261213-aeris-admin-console-v2";
+const CACHE = "wyj-shell-20261212-aeris-task45-local-es-modules";
+const RELEASE = "20261212-aeris-task45-local";
 const OWNED_PREFIX = "wyj-shell-";
 const observedShellReleases = new Set();
 const NAVIGATION_TIMEOUT_MS = 5000;
@@ -9,218 +9,232 @@ const INSTALL_CONCURRENCY = 6;
 const CORE_SHELL = [
   "/",
   "/index.html",
-  "/styles.css?release=20261213-aeris-admin-console-v2",
-  "/product-ui.css?release=20261213-aeris-admin-console-v2",
-  "/design-system.css?release=20261213-aeris-admin-console-v2",
-  "/public-experience.css?release=20261213-aeris-admin-console-v2",
-  "/workspace-experience.css?release=20261213-aeris-admin-console-v2",
-  "/spatial-experience.css?release=20261213-aeris-admin-console-v2",
-  "/changelog.js?release=20261213-aeris-admin-console-v2",
-  "/learning-sync.js?release=20261213-aeris-admin-console-v2",
-  "/app.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/api.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/changelog.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/capabilities.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/config.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/router.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/session.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/storage.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/ui.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/design-system.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/public-ui-policy.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/download.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/perf.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/motion.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/keyed-list.js?release=20261213-aeris-admin-console-v2",
-  "/js/core/public-experience.js?release=20261213-aeris-admin-console-v2",
-  "/favicon.ico?release=20261213-aeris-admin-console-v2",
-  "/assets/brand/favicon-32.png?release=20261213-aeris-admin-console-v2",
-  "/assets/brand/apple-touch-icon.png?release=20261213-aeris-admin-console-v2",
-  "/assets/brand/aeris-maskable-512.png?release=20261213-aeris-admin-console-v2",
-  "/assets/brand/aeris-lockup.png?release=20261213-aeris-admin-console-v2",
-  "/icon-192.png?release=20261213-aeris-admin-console-v2",
-  "/icon-512.png?release=20261213-aeris-admin-console-v2",
-  "/js/finance/app.js?release=20261213-aeris-admin-console-v2",
-  "/js/finance/candidates.js?release=20261213-aeris-admin-console-v2",
-  "/js/finance/disclosure.js?release=20261213-aeris-admin-console-v2",
-  "/js/finance/notification-ledger.js?release=20261213-aeris-admin-console-v2",
-  "/js/transfer/app.js?release=20261213-aeris-admin-console-v2",
-  "/js/transfer/updates.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/achievements.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/history.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/pdf.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/mastery.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/mastery-state.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/mastery-journal.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/quiz.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/speech.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/speech-rate.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/sync-adapter.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/wrong-book.js?release=20261213-aeris-admin-console-v2",
-  "/js/membership/account.js?release=20261213-aeris-admin-console-v2",
-  "/js/membership/plans.js?release=20261213-aeris-admin-console-v2",
-  "/js/membership/recharge.js?release=20261213-aeris-admin-console-v2",
-  "/js/admin/formatters.js?release=20261213-aeris-admin-console-v2",
-  "/tools.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/catalog.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/file.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/image.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/random.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/runner.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/temporary.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/text.js?release=20261213-aeris-admin-console-v2",
-  "/workflows.js?release=20261213-aeris-admin-console-v2",
+  "/styles.css?release=20261212-aeris-task45-local",
+  "/product-ui.css?release=20261212-aeris-task45-local",
+  "/design-system.css?release=20261212-aeris-task45-local",
+  "/public-experience.css?release=20261212-aeris-task45-local",
+  "/workspace-experience.css?release=20261212-aeris-task45-local",
+  "/spatial-experience.css?release=20261212-aeris-task45-local",
+  "/changelog.js?release=20261212-aeris-task45-local",
+  "/learning-sync.js?release=20261212-aeris-task45-local",
+  "/app.js?release=20261212-aeris-task45-local",
+  "/js/core/api.js?release=20261212-aeris-task45-local",
+  "/js/core/changelog.js?release=20261212-aeris-task45-local",
+  "/js/core/capabilities.js?release=20261212-aeris-task45-local",
+  "/js/core/config.js?release=20261212-aeris-task45-local",
+  "/js/core/router.js?release=20261212-aeris-task45-local",
+  "/js/core/session.js?release=20261212-aeris-task45-local",
+  "/js/core/storage.js?release=20261212-aeris-task45-local",
+  "/js/core/ui.js?release=20261212-aeris-task45-local",
+  "/js/core/design-system.js?release=20261212-aeris-task45-local",
+  "/js/core/public-ui-policy.js?release=20261212-aeris-task45-local",
+  "/js/core/download.js?release=20261212-aeris-task45-local",
+  "/js/core/perf.js?release=20261212-aeris-task45-local",
+  "/js/core/motion.js?release=20261212-aeris-task45-local",
+  "/js/core/keyed-list.js?release=20261212-aeris-task45-local",
+  "/js/core/public-experience.js?release=20261212-aeris-task45-local",
+  "/favicon.ico?release=20261212-aeris-task45-local",
+  "/assets/brand/favicon-32.png?release=20261212-aeris-task45-local",
+  "/assets/brand/apple-touch-icon.png?release=20261212-aeris-task45-local",
+  "/assets/brand/aeris-maskable-512.png?release=20261212-aeris-task45-local",
+  "/assets/brand/aeris-lockup.png?release=20261212-aeris-task45-local",
+  "/icon-192.png?release=20261212-aeris-task45-local",
+  "/icon-512.png?release=20261212-aeris-task45-local",
+  "/js/finance/app.js?release=20261212-aeris-task45-local",
+  "/js/finance/candidates.js?release=20261212-aeris-task45-local",
+  "/js/finance/disclosure.js?release=20261212-aeris-task45-local",
+  "/js/finance/notification-ledger.js?release=20261212-aeris-task45-local",
+  "/js/transfer/app.js?release=20261212-aeris-task45-local",
+  "/js/transfer/updates.js?release=20261212-aeris-task45-local",
+  "/js/language/achievements.js?release=20261212-aeris-task45-local",
+  "/js/language/history.js?release=20261212-aeris-task45-local",
+  "/js/language/pdf.js?release=20261212-aeris-task45-local",
+  "/js/language/mastery.js?release=20261212-aeris-task45-local",
+  "/js/language/mastery-state.js?release=20261212-aeris-task45-local",
+  "/js/language/mastery-journal.js?release=20261212-aeris-task45-local",
+  "/js/language/quiz.js?release=20261212-aeris-task45-local",
+  "/js/language/speech.js?release=20261212-aeris-task45-local",
+  "/js/language/speech-rate.js?release=20261212-aeris-task45-local",
+  "/js/language/sync-adapter.js?release=20261212-aeris-task45-local",
+  "/js/language/wrong-book.js?release=20261212-aeris-task45-local",
+  "/js/membership/account.js?release=20261212-aeris-task45-local",
+  "/js/membership/plans.js?release=20261212-aeris-task45-local",
+  "/js/membership/recharge.js?release=20261212-aeris-task45-local",
+  "/js/admin/formatters.js?release=20261212-aeris-task45-local",
+  "/tools.js?release=20261212-aeris-task45-local",
+  "/js/tools/catalog.js?release=20261212-aeris-task45-local",
+  "/js/tools/file.js?release=20261212-aeris-task45-local",
+  "/js/tools/image.js?release=20261212-aeris-task45-local",
+  "/js/tools/random.js?release=20261212-aeris-task45-local",
+  "/js/tools/runner.js?release=20261212-aeris-task45-local",
+  "/js/tools/temporary.js?release=20261212-aeris-task45-local",
+  "/js/tools/text.js?release=20261212-aeris-task45-local",
+  "/workflows.js?release=20261212-aeris-task45-local",
   "/vendor/qrcode.js?v=2.0.4",
   "/vendor/opencc-st-characters.txt",
   "/vendor/opencc-ts-characters.txt",
-  "/manifest.webmanifest?release=20261213-aeris-admin-console-v2",
+  "/manifest.webmanifest?release=20261212-aeris-task45-local",
   "/icon-192.png",
   "/icon-512.png"
 ];
-CORE_SHELL.push("/js/core/feature-flags.js?release=20261213-aeris-admin-console-v2", "/js/core/feature-console.js?release=20261213-aeris-admin-console-v2");
+CORE_SHELL.push("/js/core/feature-flags.js?release=20261212-aeris-task45-local", "/js/core/feature-console.js?release=20261212-aeris-task45-local");
 const OPTIONAL_BRAND_ASSETS = ["/assets/logo.png"];
 
-CORE_SHELL.push("/js/core/startup.js?release=20261213-aeris-admin-console-v2");
-CORE_SHELL.push("/js/core/home-widget-layout.js?release=20261213-aeris-admin-console-v2");
-CORE_SHELL.push("/js/core/home-widgets.js?release=20261213-aeris-admin-console-v2", "/js/core/home-widget-data.js?release=20261213-aeris-admin-console-v2");
-CORE_SHELL.push("/js/transfer/upload-part.js?release=20261213-aeris-admin-console-v2");
-CORE_SHELL.push("/js/core/lazy-controller.js?release=20261213-aeris-admin-console-v2", "/js/core/parked-rows.js?release=20261213-aeris-admin-console-v2", "/js/core/dashboard.js?release=20261213-aeris-admin-console-v2", "/js/finance/format.js?release=20261213-aeris-admin-console-v2", "/js/tools/digest-worker.js?release=20261213-aeris-admin-console-v2");
+CORE_SHELL.push("/js/core/startup.js?release=20261212-aeris-task45-local");
+CORE_SHELL.push("/js/core/home-widget-layout.js?release=20261212-aeris-task45-local");
+CORE_SHELL.push("/js/core/home-widgets.js?release=20261212-aeris-task45-local", "/js/core/home-widget-data.js?release=20261212-aeris-task45-local");
+CORE_SHELL.push("/js/transfer/upload-part.js?release=20261212-aeris-task45-local");
+CORE_SHELL.push("/js/core/lazy-controller.js?release=20261212-aeris-task45-local", "/js/core/parked-rows.js?release=20261212-aeris-task45-local", "/js/core/dashboard.js?release=20261212-aeris-task45-local", "/js/finance/format.js?release=20261212-aeris-task45-local", "/js/tools/digest-worker.js?release=20261212-aeris-task45-local");
 
 // Keep the independently fingerprinted 81-resource RC5 shell intact. Task26
 // extends its required graph; these imports are never best-effort artwork.
 const TASK26_SHELL = [
-  "/js/language/wrong-review.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/wrong-review-sync.js?release=20261213-aeris-admin-console-v2",
+  "/js/language/wrong-review.js?release=20261212-aeris-task45-local",
+  "/js/language/wrong-review-sync.js?release=20261212-aeris-task45-local",
 ];
 // Finance formatting statically imports money.js. A fresh installation must
 // include it before publishing HTML, while retaining the original RC5 layer.
-const FINANCE_SHELL = ["/js/finance/money.js?release=20261213-aeris-admin-console-v2"];
-const TASK27_SHELL = ["/js/account/security-center.js?release=20261213-aeris-admin-console-v2", "/js/account/policy-page.js?release=20261213-aeris-admin-console-v2", "/js/account/policy-version.js?release=20261213-aeris-admin-console-v2", "/js/account/password-policy.js?release=20261213-aeris-admin-console-v2", "/js/account/password-fields.js?release=20261213-aeris-admin-console-v2"];
+const FINANCE_SHELL = ["/js/finance/money.js?release=20261212-aeris-task45-local"];
+const TASK27_SHELL = ["/js/account/security-center.js?release=20261212-aeris-task45-local", "/js/account/policy-page.js?release=20261212-aeris-task45-local", "/js/account/policy-version.js?release=20261212-aeris-task45-local", "/js/account/password-policy.js?release=20261212-aeris-task45-local", "/js/account/password-fields.js?release=20261212-aeris-task45-local"];
 
-const TASK37_SHELL = ["/js/core/home-preferences.js?release=20261213-aeris-admin-console-v2", "/js/core/home-floating.js?release=20261213-aeris-admin-console-v2"];
+const TASK37_SHELL = ["/js/core/home-preferences.js?release=20261212-aeris-task45-local", "/js/core/home-floating.js?release=20261212-aeris-task45-local"];
 const TASK38_SHELL = [
-  "/js/tools/room-store.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/room-client.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/room-crypto.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/room-media.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/openpgp-6.3.3.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/room.js?release=20261213-aeris-admin-console-v2",
+  "/js/tools/room-store.js?release=20261212-aeris-task45-local",
+  "/js/tools/room-client.js?release=20261212-aeris-task45-local",
+  "/js/tools/room-crypto.js?release=20261212-aeris-task45-local",
+  "/js/tools/room-media.js?release=20261212-aeris-task45-local",
+  "/js/tools/openpgp-6.3.3.js?release=20261212-aeris-task45-local",
+  "/js/tools/room.js?release=20261212-aeris-task45-local",
 ];
 const TASK40_SHELL = [
-  "/js/language/study-plan.js?release=20261213-aeris-admin-console-v2",
-  "/js/language/study-planner-view.js?release=20261213-aeris-admin-console-v2",
+  "/js/language/study-plan.js?release=20261212-aeris-task45-local",
+  "/js/language/study-planner-view.js?release=20261212-aeris-task45-local",
 ];
 
 const TASK39_SHELL = [
-  "/js/tools/share-viewer.js?release=20261213-aeris-admin-console-v2",
-  "/share-entry.js?release=20261213-aeris-admin-console-v2",
+  "/js/tools/share-viewer.js?release=20261212-aeris-task45-local",
+  "/share-entry.js?release=20261212-aeris-task45-local",
 ];
-const TASK41_SHELL = ["/js/language/pk.js?release=20261213-aeris-admin-console-v2"];
+const TASK41_SHELL = ["/js/language/pk.js?release=20261212-aeris-task45-local"];
 const TASK42_SHELL = [
-  "/js/tools/workflow-rule.js?release=20261213-aeris-admin-console-v2",
-  "/js/tools/workflow-automation.js?release=20261213-aeris-admin-console-v2",
+  "/js/tools/workflow-rule.js?release=20261212-aeris-task45-local",
+  "/js/tools/workflow-automation.js?release=20261212-aeris-task45-local",
 ];
-const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL, ...TASK41_SHELL, ...TASK42_SHELL];
+const TASK45_SHELL = [
+  "/js/account/event-copy.js?release=20261212-aeris-task45-local",
+  "/js/tools/catalog-locales.js?release=20261212-aeris-task45-local",
+  "/js/core/locale.js?release=20261212-aeris-task45-local",
+  "/js/core/messages.js?release=20261212-aeris-task45-local",
+  "/js/core/language-preference.js?release=20261212-aeris-task45-local",
+  "/js/core/i18n.js?release=20261212-aeris-task45-local",
+];
+const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL, ...TASK41_SHELL, ...TASK42_SHELL, ...TASK45_SHELL];
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
-  "/": "fbc24c81f8f3599472370d2fdb5a2867337bee0a3ba3657d809b1ad25c6c8c90",
-  "/index.html": "fbc24c81f8f3599472370d2fdb5a2867337bee0a3ba3657d809b1ad25c6c8c90",
-  "/styles.css?release=20261213-aeris-admin-console-v2": "27759429a0f7710ab372c9a00c2dc7a767e887f907761bf92dcf52d75150eab5",
-  "/product-ui.css?release=20261213-aeris-admin-console-v2": "18e499448d1947d31b2e4169637ce02f77f0d3a80fbfc8216959acd3fb10fa37",
-  "/design-system.css?release=20261213-aeris-admin-console-v2": "9631b62c791866c2933fcef9fdd3c7cc24b000bd33fb04a3ef6361b2b517c46f",
-  "/public-experience.css?release=20261213-aeris-admin-console-v2": "b7c0781ccd1155ee293e6c151c4b68dfbfecf117f5b35a5e64dd1891d8118095",
-  "/workspace-experience.css?release=20261213-aeris-admin-console-v2": "713896d0d192154aadeee6278fd7fd216dfb1e46a96a4c84c580044f09e422ae",
-  "/spatial-experience.css?release=20261213-aeris-admin-console-v2": "ad9b1574cf1609e9372d408fcf51d6e69d2f3f792a7b1ee11d6c34e3c6064aa5",
-  "/changelog.js?release=20261213-aeris-admin-console-v2": "e010614b3888d1df52864a56aeba54aa645a01197cec6a3a5500d842e72da66d",
-  "/learning-sync.js?release=20261213-aeris-admin-console-v2": "bfb8f0fb10e2d390f53eb6a092e7b7edd90081f2416fb52c0a5c8addcca4be24",
-  "/app.js?release=20261213-aeris-admin-console-v2": "ef0a756fe15ee1e6cd8321a6a4626dee4d196394660d0474da0444beef429d33",
-  "/js/core/api.js?release=20261213-aeris-admin-console-v2": "e010d2b8598ee324ce62962e439665be7d1ae08fe19c8f7a84932fa9a5822278",
-  "/js/core/changelog.js?release=20261213-aeris-admin-console-v2": "26121146747d380232bed7e5f099a7bf6da1a396e0e84798fa5ec0047d9ee902",
-  "/js/core/capabilities.js?release=20261213-aeris-admin-console-v2": "01a07b545f76a18aa05b1c98589b093f0c4a30597d4acd5a7efc5c9ec1ef2b56",
-  "/js/core/config.js?release=20261213-aeris-admin-console-v2": "94984bf6250b87452384ef5bd80b3a53bb6b9e533f1cd4eb0421382617f328a4",
-  "/js/core/router.js?release=20261213-aeris-admin-console-v2": "f4c1e36bb1b2d55df597553491ea718f64b03e86babda3d0f442624dda11ca3d",
-  "/js/core/session.js?release=20261213-aeris-admin-console-v2": "d23eee21591e2d8c5f2735ed624a44ba466d6f643c9f8b0392713acc4b1052e7",
-  "/js/core/storage.js?release=20261213-aeris-admin-console-v2": "08879c537e0308645e03264fae81fc842995e8fb0198d4c40529475d5dc0e1ba",
-  "/js/core/ui.js?release=20261213-aeris-admin-console-v2": "6a0427d5bd49ffddb91cc2febb87cce03229759e3b66de379cace0b35ad2b1da",
-  "/js/core/design-system.js?release=20261213-aeris-admin-console-v2": "d0409ad55d178e25f49483434c3b63805dd6a6449cf272de96402ebce09c7cce",
-  "/js/core/public-ui-policy.js?release=20261213-aeris-admin-console-v2": "0ba84e2ad06a282b2805d8eb5886c6fb2779439adb95a2a4d79ea4027898f823",
-  "/js/core/download.js?release=20261213-aeris-admin-console-v2": "a6d13a9613c56ea2aefbbb2a6cbceb88ef5d3bfd2eccf2af72dbf8121002b7da",
-  "/js/core/perf.js?release=20261213-aeris-admin-console-v2": "add801f4828b3de5510cab3aa278b388ebbfe63ab940afeeb7de0954b4d58779",
-  "/js/core/motion.js?release=20261213-aeris-admin-console-v2": "1bfa4f0c0444b3d907571ce7141302de31e3522690ec12fb5ae0d6371df1c2fd",
-  "/js/core/keyed-list.js?release=20261213-aeris-admin-console-v2": "b83adbb584332db69ed6b5d4c4b991bbad1ee8208e85c23c4783cc438a8cdea7",
-  "/js/core/public-experience.js?release=20261213-aeris-admin-console-v2": "cd2a8035d0f497523b5a4cddc7cb272c18b2b807c784b3a53db364475edd6f72",
-  "/js/finance/app.js?release=20261213-aeris-admin-console-v2": "5714892ca6775f9edd62092af3d1f42f18840290f20993bed851664a6ac294b1",
-  "/js/finance/candidates.js?release=20261213-aeris-admin-console-v2": "c5e8b895d97e362898ab7e9b181c38d8f1f3a9b28a4c04d63539a317ea6e168d",
-  "/js/finance/disclosure.js?release=20261213-aeris-admin-console-v2": "b4032c25e57ec04b72d4d5141e5a857dd6e96e34e9cb5edc1526f3e5640a2c62",
-  "/js/finance/notification-ledger.js?release=20261213-aeris-admin-console-v2": "9c25fec579c578af82b5d996679c5ee6f1ecf83902e5346e9963c995d22aacd5",
-  "/js/transfer/app.js?release=20261213-aeris-admin-console-v2": "3d80bfc51ea2a04beee9f43736850384b944e54ebe9eae7c91071e821007d352",
-  "/js/transfer/updates.js?release=20261213-aeris-admin-console-v2": "cc1dd699f5587366f72fa0e3dbc49d308685a3e44f69f5bd4f9a9bf8b863167a",
-  "/js/language/achievements.js?release=20261213-aeris-admin-console-v2": "9c9d92980029b25f88cd9912d0e04574c3ec747180af8acd42a06ca7c9dc43cc",
-  "/js/language/history.js?release=20261213-aeris-admin-console-v2": "33a94df42af41c328f7686eecef93595757e01834cc96436a93014b401c3933d",
-  "/js/language/pdf.js?release=20261213-aeris-admin-console-v2": "59662916aade5334b395563d903780e757d714c36bc6dd0a48a3bb24fb5a17eb",
-  "/js/language/mastery.js?release=20261213-aeris-admin-console-v2": "ad576981602210f217b6267700368cf0192d43a759b75d9ffa6cea67cbf32e04",
-  "/js/language/mastery-state.js?release=20261213-aeris-admin-console-v2": "94dc4e4c9253a9d0fa8aed57ec81b3029926dd8642eec7b3edbbc5808edca478",
-  "/js/language/mastery-journal.js?release=20261213-aeris-admin-console-v2": "0b39776d3c7f0d170d14ba0a90d3ac39ceefc38677ec0dad01626974f169aac3",
-  "/js/language/quiz.js?release=20261213-aeris-admin-console-v2": "cd4546dc7e48876bac503c49e259267bde99b79ab0cf5565cb917c1ed031e3b0",
-  "/js/language/speech.js?release=20261213-aeris-admin-console-v2": "a6c7ab6b03d7e8499abef932670e18e013f0e65cb1a4cf6192e67fe50541bf6c",
-  "/js/language/speech-rate.js?release=20261213-aeris-admin-console-v2": "375d7100787d437854bfae0496783ecabbc65781c351cbe70f1edf272021cf48",
-  "/js/language/sync-adapter.js?release=20261213-aeris-admin-console-v2": "5ce9cef50fac664ac92625da51097f8a6769e6243fea19bb26597d797eb3b3bd",
-  "/js/language/wrong-book.js?release=20261213-aeris-admin-console-v2": "55a92d0f713f721cbcc6413425fa2f711dd115c2e68bb33679af93c8e4b68913",
-  "/js/membership/account.js?release=20261213-aeris-admin-console-v2": "1de5cf231066ad8f8b34607656357699f1ee30b53f7f81e697dc84547b2d3d8c",
-  "/js/membership/plans.js?release=20261213-aeris-admin-console-v2": "3636e0bb273f9fb0443c97d0cac48d04d96d1252140cd174cf7661b6e2a5337a",
-  "/js/membership/recharge.js?release=20261213-aeris-admin-console-v2": "b2e04cb1a4fdd788f3f5157a5924479389bb93ce4d382c05d525052448508c57",
-  "/js/admin/formatters.js?release=20261213-aeris-admin-console-v2": "1a800a362c1cbf02485f1aecad9b199693674e044e4a6244952e4b0e2ce70481",
-  "/tools.js?release=20261213-aeris-admin-console-v2": "5dcab25a105875ac44c3700d9551870d7d9bd5f05b6940d17eea966d732da606",
-  "/js/tools/catalog.js?release=20261213-aeris-admin-console-v2": "7e25892a12662e167c89cc44e951739fcb69ae982813d335d106522caeef6381",
-  "/js/tools/file.js?release=20261213-aeris-admin-console-v2": "7bb480296632f3335e1c8b643c8d1c9c98aff5ed884194c2021fa06b73e92009",
-  "/js/tools/image.js?release=20261213-aeris-admin-console-v2": "52ab50ff923b3917a3b0bd299175f8b91711536176ac8cd9c35cc4195d676720",
-  "/js/tools/random.js?release=20261213-aeris-admin-console-v2": "5e3ab30d9a0d1bcf84879f8518b40304f960da5a20c7352ebac27a74cb5e1439",
-  "/js/tools/runner.js?release=20261213-aeris-admin-console-v2": "b0f0370cbb72b57b082016dc67802688652e08816a8c7a134538db2bdd123220",
-  "/js/tools/temporary.js?release=20261213-aeris-admin-console-v2": "00d807346ed025da0618c1da40c1973b613782660d888c6c12286a48ea310fa2",
-  "/js/tools/text.js?release=20261213-aeris-admin-console-v2": "da840b09111c896c7be937c93e8818742bc376fc1c6120a420bba4687576605e",
-  "/workflows.js?release=20261213-aeris-admin-console-v2": "6130b6ba804b6ed31acca5bd3b5a70520c347627d5f536b100db72f7d55e2137",
+  "/": "0d264fd2e25245a0fbeaba3e8395ac8deab9a956815f722416fbf8e3a5160ed3",
+  "/index.html": "0d264fd2e25245a0fbeaba3e8395ac8deab9a956815f722416fbf8e3a5160ed3",
+  "/styles.css?release=20261212-aeris-task45-local": "27759429a0f7710ab372c9a00c2dc7a767e887f907761bf92dcf52d75150eab5",
+  "/product-ui.css?release=20261212-aeris-task45-local": "76c7c2432e58b73d93ff645527aec90090956eb3bf2e0ef7adfc4af5decf30d3",
+  "/design-system.css?release=20261212-aeris-task45-local": "e9751c95e136b361b0c5e4315a983d6338dc43ff973037a93f62cad3e99059ae",
+  "/public-experience.css?release=20261212-aeris-task45-local": "798bf7be66a120bcb7ecad568b85bf390acdb381f25684af9ed00a17dbd3c9ee",
+  "/workspace-experience.css?release=20261212-aeris-task45-local": "713896d0d192154aadeee6278fd7fd216dfb1e46a96a4c84c580044f09e422ae",
+  "/spatial-experience.css?release=20261212-aeris-task45-local": "4d9009a81d6dc54bcacc56ce98cd021907284d062089fb5c40a8a4f784c1a1dd",
+  "/changelog.js?release=20261212-aeris-task45-local": "e010614b3888d1df52864a56aeba54aa645a01197cec6a3a5500d842e72da66d",
+  "/learning-sync.js?release=20261212-aeris-task45-local": "c2469b558b8f830d6b17c6a9f6963fa65894161b02d4bea7a4f862faa547ea71",
+  "/app.js?release=20261212-aeris-task45-local": "b9f3e432c28ee5aa1838e74614191ada465b2efd1d7480a535ac276135be1693",
+  "/js/core/api.js?release=20261212-aeris-task45-local": "2a1e8c01aab7bea7f4e907147ede876607823dfdf83510ae264831a221128fc4",
+  "/js/core/changelog.js?release=20261212-aeris-task45-local": "1f5b559df7bda0e7b5e0ff4dedb2ee9c5655063e5be8799276aef83bc4cb92b0",
+  "/js/core/capabilities.js?release=20261212-aeris-task45-local": "9ce9c8e675cb9e985f608e1a86766438df975e539abe52c9468a71900931c606",
+  "/js/core/config.js?release=20261212-aeris-task45-local": "2fd02c91c30963906480f0b6d13465d59f2e170037c969e829f5a445cca05a68",
+  "/js/core/router.js?release=20261212-aeris-task45-local": "f4c1e36bb1b2d55df597553491ea718f64b03e86babda3d0f442624dda11ca3d",
+  "/js/core/session.js?release=20261212-aeris-task45-local": "ca419927a39a281b0c6e3f7b969ce27ad21b93edebc811b9ea61db50171eb837",
+  "/js/core/storage.js?release=20261212-aeris-task45-local": "3527751b6199d222880bc8af1628af4a808242fc67203be84da80070c336ea12",
+  "/js/core/ui.js?release=20261212-aeris-task45-local": "8e0c20a1af8cf69b26427d12f78f5e0503ebae368cf90dca838bf4d7079bc388",
+  "/js/core/design-system.js?release=20261212-aeris-task45-local": "fb92549752205ce4e6169d8502e9eb321a55015514d9cc7d78570b8cb1c6ff95",
+  "/js/core/public-ui-policy.js?release=20261212-aeris-task45-local": "94638dd1b0cabe1f109c32c991ad6a533fd11cdae14f460c29e6a90e67c50c41",
+  "/js/core/download.js?release=20261212-aeris-task45-local": "4bb62cc763bb29d2201d0313d3a5268c95dc40939dea5ee6af3baf3c3e78dd04",
+  "/js/core/perf.js?release=20261212-aeris-task45-local": "e1e57999a2cd63b3e96bfeb299c2b179a2b9faeb0b9a6d07fd74e7b98e0adabb",
+  "/js/core/motion.js?release=20261212-aeris-task45-local": "eba2aff087e3e1465dd871455626db5c9976da3d49a7f3611a075c36ec71d215",
+  "/js/core/keyed-list.js?release=20261212-aeris-task45-local": "dfa2fb113ca261216c61e074b96ac31ec65600e8b6e156cdfdca08bb5729f86d",
+  "/js/core/public-experience.js?release=20261212-aeris-task45-local": "f21932e03c1f354be7c8108fe65165a30fe5587dd231cc7fce3e06d6aa8a417a",
+  "/js/finance/app.js?release=20261212-aeris-task45-local": "07dae77923ed804e53f8dc138a6358ec3e389c85d59981385fa8f78eefaf7493",
+  "/js/finance/candidates.js?release=20261212-aeris-task45-local": "a93b4db2a3fd287026183e09f3a0b21dc99cee664d9a81a4b670e290a25e82ea",
+  "/js/finance/disclosure.js?release=20261212-aeris-task45-local": "b4032c25e57ec04b72d4d5141e5a857dd6e96e34e9cb5edc1526f3e5640a2c62",
+  "/js/finance/notification-ledger.js?release=20261212-aeris-task45-local": "9c25fec579c578af82b5d996679c5ee6f1ecf83902e5346e9963c995d22aacd5",
+  "/js/transfer/app.js?release=20261212-aeris-task45-local": "06adb606b52540a0062b6f2dcd871a5d7563ad08f029574d1305799e4f1cb01f",
+  "/js/transfer/updates.js?release=20261212-aeris-task45-local": "cc1dd699f5587366f72fa0e3dbc49d308685a3e44f69f5bd4f9a9bf8b863167a",
+  "/js/language/achievements.js?release=20261212-aeris-task45-local": "0bacaea66e746c29460a5526a3fc19637f8d086e1e17e2783da0d56ccbf9f04e",
+  "/js/language/history.js?release=20261212-aeris-task45-local": "4eef40d4474b7e4440fabaac4e73711b8f1960874ce45fb268f594d28c1b629e",
+  "/js/language/pdf.js?release=20261212-aeris-task45-local": "2d589cb39b8b15f49da58c079b1060c5311680b947e797c58bffb15cdc023dcc",
+  "/js/language/mastery.js?release=20261212-aeris-task45-local": "981836d3ac3acaed5fbe692a2a06e13fb28b1efd7bcc1bc15e186696ce3fa8d6",
+  "/js/language/mastery-state.js?release=20261212-aeris-task45-local": "18853d96dc436a0007a53713edd6fd187c4473ba76219dce2cb988450b4e33af",
+  "/js/language/mastery-journal.js?release=20261212-aeris-task45-local": "17ff79ebe1ce964f0052eae800d7304578a464a6a3d4fd4c28b969eeed713b19",
+  "/js/language/quiz.js?release=20261212-aeris-task45-local": "b9e520637cbc43e6f73e1f93b401df222ce78da393ca848bed8ab79bae33ff20",
+  "/js/language/speech.js?release=20261212-aeris-task45-local": "5b5462f8ad91dfe6007112fb2b2938171abb2950480e244df18984973699d064",
+  "/js/language/speech-rate.js?release=20261212-aeris-task45-local": "375d7100787d437854bfae0496783ecabbc65781c351cbe70f1edf272021cf48",
+  "/js/language/sync-adapter.js?release=20261212-aeris-task45-local": "a23bcf60e990b671809f49db1e329b852d7480dce8f16f3a28629189a2f8757b",
+  "/js/language/wrong-book.js?release=20261212-aeris-task45-local": "8793a910f808809e911e4713d49212c695a9b773aeba14cb88134ecdcaba6383",
+  "/js/membership/account.js?release=20261212-aeris-task45-local": "e6039351a54220623faad6fe9729f15b5dedfef09b5e5464efe1f023beee14b7",
+  "/js/membership/plans.js?release=20261212-aeris-task45-local": "b1d70bd76d56772228b2cd6671878922bd02d200dc4980def05d79faf664638f",
+  "/js/membership/recharge.js?release=20261212-aeris-task45-local": "b4d9001c2034c8072812a383d3fdaf52d92ed18d4d090ee789733de1704e8995",
+  "/js/admin/formatters.js?release=20261212-aeris-task45-local": "4a16d99053e26dd4a1510b15979c3275247934b7cf47358a665d7a376b06c661",
+  "/tools.js?release=20261212-aeris-task45-local": "e8cc469b3b97d98fd3e68f9a4426ca86465c252ece31f02f8ff65682238ec310",
+  "/js/tools/catalog.js?release=20261212-aeris-task45-local": "35fc118c9b4401f4a95037441c4f19aa6cb7296a7fc31619dea7559aa33e5a5f",
+  "/js/tools/file.js?release=20261212-aeris-task45-local": "f092a58fb33cbea3b57c400f7a9be8968f998bda6c951d31e33508f39b685faa",
+  "/js/tools/image.js?release=20261212-aeris-task45-local": "2bf5aef3355c85b7fced8e4b7ac2fe95e6f78277cc19da3df40959f6fadc65bf",
+  "/js/tools/random.js?release=20261212-aeris-task45-local": "105903bc827d66ba4eae63eb4b7b836390f4080d5fde904b0288da7b8e23f0dc",
+  "/js/tools/runner.js?release=20261212-aeris-task45-local": "b0f0370cbb72b57b082016dc67802688652e08816a8c7a134538db2bdd123220",
+  "/js/tools/temporary.js?release=20261212-aeris-task45-local": "40afecf7e52bdf6bdbf3040621fe7b3e5c7585bd30933716ca5f72dcdc00ba40",
+  "/js/tools/text.js?release=20261212-aeris-task45-local": "367e4a3964c6420bf7483de6671f86224b7f9f812302466913039d76107a52ff",
+  "/workflows.js?release=20261212-aeris-task45-local": "d46e41706b500c3140fbeff766606ba61fda5c55b9401ba947c585c40a5f2586",
   "/vendor/qrcode.js?v=2.0.4": "79ec86f82856005b1c887905cfccfcfbec3821ca61c7fd5a952faa5f778f791c",
   "/vendor/opencc-st-characters.txt": "81c27e6364fd164181276197b9215cf95f7f12a050aa207375248a5badf8d6fc",
   "/vendor/opencc-ts-characters.txt": "737c21c66f55a419dd6956cb3089476cdefc5a36877452631617696df1e5d925",
-  "/manifest.webmanifest?release=20261213-aeris-admin-console-v2": "27bf1b56cc0927aa3a62940127a29cefd0a861e01a9810eb7bf8d58c2e73ce5f",
-  "/js/core/feature-flags.js?release=20261213-aeris-admin-console-v2": "da32115f649ac35698c43d309203cb47140589a7196e4e51a8e97c47e14393ab",
-  "/js/core/feature-console.js?release=20261213-aeris-admin-console-v2": "6258a3b15a5141859f3ee7482362af28e7b26c042b10e22de4ed99e2ff097001",
-  "/js/core/startup.js?release=20261213-aeris-admin-console-v2": "3b3fe2af83847cc6eb6357f29e5fa613b27936eca9c68d4630c4fcb99ceceb42",
-  "/js/core/home-widget-layout.js?release=20261213-aeris-admin-console-v2": "63839fac62806858e25a1457666379836701d513f33a5600f2dd11bb0ccb3eaf",
-  "/js/core/home-widgets.js?release=20261213-aeris-admin-console-v2": "793b03ff432855aeae3c0288756c74c14e747eac0a817350567e12eabe33b0bc",
-  "/js/core/home-widget-data.js?release=20261213-aeris-admin-console-v2": "26d7dec47ff09fb418da86bcc97498fc9c0ace9ab03905fcd24687be1886707a",
-  "/js/transfer/upload-part.js?release=20261213-aeris-admin-console-v2": "82fd99b7b2afa44d2d6f768dae44eb0c445e87583789d49ab12322c4b137b7a4",
-  "/js/core/lazy-controller.js?release=20261213-aeris-admin-console-v2": "5baddd29157f65e032a333f4192abd20ccb4512df713d4afe948b281df387637",
-  "/js/core/parked-rows.js?release=20261213-aeris-admin-console-v2": "dba6e9fe3ee28d55727cc3bb80edeb6b9ba421021efbc4aaa03995f75d3b2c10",
-  "/js/core/dashboard.js?release=20261213-aeris-admin-console-v2": "b13ca2ef30c0456091da655c0c975a8d3c1d578416c77cc9ffe22bc2beeb735b",
-  "/js/finance/format.js?release=20261213-aeris-admin-console-v2": "6cf63970575947b482d9a0fb4d48dd11c9a2e549c3d5582659107c8b8aed3a64",
-  "/js/tools/digest-worker.js?release=20261213-aeris-admin-console-v2": "e8c496f5158baa25466f3d96a89876759195a59a05553e310bfab6d9cd31e9f8",
-  "/js/language/wrong-review.js?release=20261213-aeris-admin-console-v2": "d77ec0816756cf4a65a7c4f804ea80d6c17aee4757524bcee7ba2aca558c3a25",
-  "/js/language/wrong-review-sync.js?release=20261213-aeris-admin-console-v2": "1b79539d2a67842fd250df5215a73af2127cac10b4a4f441592e04898573461f",
-  "/js/finance/money.js?release=20261213-aeris-admin-console-v2": "f1172d6c74835784bd1a6629d48c1884f46c14d9825f9f8308a07d3542214277",
-  "/js/account/security-center.js?release=20261213-aeris-admin-console-v2": "2c900be4c40cbb5ed9f93586b95d368306b0e0a3c2435d3a929be03554bf112b",
-  "/js/account/policy-page.js?release=20261213-aeris-admin-console-v2": "7d54511a956995afc6065f27ccac275dfb6657b3040f51d51ea4d8b8334562da",
-  "/js/account/policy-version.js?release=20261213-aeris-admin-console-v2": "601fb007c886c38a71c45afc216e79a9923c86ccd7883c26316e638767c8323e",
-  "/js/account/password-policy.js?release=20261213-aeris-admin-console-v2": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
-  "/js/account/password-fields.js?release=20261213-aeris-admin-console-v2": "e3ef4181bd5d306324d44c6b8b34e1f850ae86d2b2797860d09980aad2cefc13",
-  "/js/core/home-preferences.js?release=20261213-aeris-admin-console-v2": "4f6478ae215f63215fb2f64a2abfe8169f80ac572f83ae8d5af3e39f6bd3ba19",
-  "/js/core/home-floating.js?release=20261213-aeris-admin-console-v2": "80bf2c147f89d4e4a3b21b4abb328437ed368231915d700018d5a5804e4bb098",
-  "/js/tools/room-store.js?release=20261213-aeris-admin-console-v2": "2715b04aa668705b5ee0878e1cc3c8f0b0932f2a9fe2be1d20184a8e98c45801",
-  "/js/tools/room-client.js?release=20261213-aeris-admin-console-v2": "33d8b443aebc29556e7935bb5671639147271e121ab6a2bcf9850b13c7859438",
-  "/js/tools/room-crypto.js?release=20261213-aeris-admin-console-v2": "eae3c33e3b117511eeadbf7bff8a8e3467c270bac93e916549b54690e31c77f8",
-  "/js/tools/room-media.js?release=20261213-aeris-admin-console-v2": "fc14d0b2e4f15d9297ef9b69008be2bf976b34ca607f2ae71ea04511c4ad03ae",
-  "/js/tools/openpgp-6.3.3.js?release=20261213-aeris-admin-console-v2": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7",
-  "/js/tools/room.js?release=20261213-aeris-admin-console-v2": "3cdb426af8a8ad272e5cd6205856d6a3166aa6a56114200f994540ea7bfcd0d1",
-  "/js/language/study-plan.js?release=20261213-aeris-admin-console-v2": "52bd8771f8008ef036ca9655af1c585f66812e57b1ef2fed5aec6826ac0338a7",
-  "/js/language/study-planner-view.js?release=20261213-aeris-admin-console-v2": "df8b138bd0c4ad8f9398ae9b1a33335444aaf9fa7a9e9c256a890b26e1669542",
-  "/js/tools/share-viewer.js?release=20261213-aeris-admin-console-v2": "f031946c44c63ba2e5e02592d29830cdd18ed9a713fa6a5a2400951d8730c4b1",
-  "/share-entry.js?release=20261213-aeris-admin-console-v2": "46ea6fb69109081a97c540312dc4834fc9b0840e9f4178e1aaa1568de2d16aaa",
-  "/js/language/pk.js?release=20261213-aeris-admin-console-v2": "f2fce0e9b4c3b6dada5d0323b2894780dd15e134b3b73e239c2dc969d157fe35",
-  "/js/tools/workflow-rule.js?release=20261213-aeris-admin-console-v2": "d07ed449085de3e468e4b1ee7873c40fde8b126204472e79b3102fb98221830f",
-  "/js/tools/workflow-automation.js?release=20261213-aeris-admin-console-v2": "7ce233d521a937c962dd2f307324c26fba78df3662c8301a307ca2b0e1ebdaae"
+  "/manifest.webmanifest?release=20261212-aeris-task45-local": "27bf1b56cc0927aa3a62940127a29cefd0a861e01a9810eb7bf8d58c2e73ce5f",
+  "/js/core/feature-flags.js?release=20261212-aeris-task45-local": "c9b801eb06a3568b437bcc95f6fc5c22573be10b5d2cf1323876794614dec66c",
+  "/js/core/feature-console.js?release=20261212-aeris-task45-local": "323a391e4e34e2e1560ed2abee9cbd981ae8255961afbdd224b28d99815fe401",
+  "/js/core/startup.js?release=20261212-aeris-task45-local": "509650607677c91c32ca016b7a10763e067d028c2689603260ff4be300e9aa52",
+  "/js/core/home-widget-layout.js?release=20261212-aeris-task45-local": "efe87cc0e909ed0da63272ba2a705dc870201c77f12d687b71b34f319b2a8935",
+  "/js/core/home-widgets.js?release=20261212-aeris-task45-local": "c1e03a0f48b5b9e280da83e87762b884fa7aee444a1358865589ff7c85af4875",
+  "/js/core/home-widget-data.js?release=20261212-aeris-task45-local": "7a40d574d2cf47f4becafc441095b4ab9ef09ae4f1fa7b21e47898fcd333bad2",
+  "/js/transfer/upload-part.js?release=20261212-aeris-task45-local": "95eb32b323ae1d344c47fd88b3e84b3130bccd7506ffd0f5639bbdaff01774b1",
+  "/js/core/lazy-controller.js?release=20261212-aeris-task45-local": "5baddd29157f65e032a333f4192abd20ccb4512df713d4afe948b281df387637",
+  "/js/core/parked-rows.js?release=20261212-aeris-task45-local": "dba6e9fe3ee28d55727cc3bb80edeb6b9ba421021efbc4aaa03995f75d3b2c10",
+  "/js/core/dashboard.js?release=20261212-aeris-task45-local": "3994b71041a627becb1358cbaea4883ec8c44e2a3814b889f8af1828711af287",
+  "/js/finance/format.js?release=20261212-aeris-task45-local": "d3e767d3da6568611d30fe16bc574e456f9c939c583abab2195aa7e8625d143e",
+  "/js/tools/digest-worker.js?release=20261212-aeris-task45-local": "81987e633a528a9d118791af68d810ba314d78a6c7b12b8ec5772579c4b3718c",
+  "/js/language/wrong-review.js?release=20261212-aeris-task45-local": "d77ec0816756cf4a65a7c4f804ea80d6c17aee4757524bcee7ba2aca558c3a25",
+  "/js/language/wrong-review-sync.js?release=20261212-aeris-task45-local": "642a5db6791cd704dc702478a69307f655d096e4723217fdc035a61ebb49c1aa",
+  "/js/finance/money.js?release=20261212-aeris-task45-local": "f1172d6c74835784bd1a6629d48c1884f46c14d9825f9f8308a07d3542214277",
+  "/js/account/security-center.js?release=20261212-aeris-task45-local": "96102a842de24ee52504a00d5afd0ec2698916df40665c0b17b7d86a0e2717c3",
+  "/js/account/policy-page.js?release=20261212-aeris-task45-local": "334cb0235b2ef28fe4075844ee52ee33996dc576de311945223bf9d65a6a8d59",
+  "/js/account/policy-version.js?release=20261212-aeris-task45-local": "601fb007c886c38a71c45afc216e79a9923c86ccd7883c26316e638767c8323e",
+  "/js/account/password-policy.js?release=20261212-aeris-task45-local": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
+  "/js/account/password-fields.js?release=20261212-aeris-task45-local": "2084283ae6641d7820a524bcacf83958e4bde67fe307401baad387db07f2227f",
+  "/js/core/home-preferences.js?release=20261212-aeris-task45-local": "588c89faa2178f7d28fc3025bc2666bfcb44bc1128c5f4f5194e86235823d519",
+  "/js/core/home-floating.js?release=20261212-aeris-task45-local": "0b4d88d55414eadfe620eb6d550ee133af75386b4d17bbd5837c3cba6e240b6c",
+  "/js/tools/room-store.js?release=20261212-aeris-task45-local": "b837367ecf1812a110ce4ba0289c7cd1a8d8a9e971baf43dcf3a482e767f2fb2",
+  "/js/tools/room-client.js?release=20261212-aeris-task45-local": "d118733c1e0de042ccf6a947c30bb5d59ac2f81e8ff0dd4307baff73b94f1818",
+  "/js/tools/room-crypto.js?release=20261212-aeris-task45-local": "eb14b650439f0d78e8726a6529dfff1ca1554eef9a82cbcabc28c008f98d3d33",
+  "/js/tools/room-media.js?release=20261212-aeris-task45-local": "1cdc1018962882552867c9e3d7922af5b43e7cab31e2f366bc9fa4cb25cd8dbc",
+  "/js/tools/openpgp-6.3.3.js?release=20261212-aeris-task45-local": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7",
+  "/js/tools/room.js?release=20261212-aeris-task45-local": "a3fcda1143d484122c77f54eaa118a1f668c220c1643d2f67eec4b81d6410037",
+  "/js/language/study-plan.js?release=20261212-aeris-task45-local": "7a8da8b380f2b15417a9e3631e0ab491fc45a5fb3d4c2985ebdb7f28d7272836",
+  "/js/language/study-planner-view.js?release=20261212-aeris-task45-local": "98f0bfd9909814d43bd63544fbd616a0f29059dfa5bf63c0d7885db41281637c",
+  "/js/tools/share-viewer.js?release=20261212-aeris-task45-local": "c9c18adbad7ec9b45df032dc5770933e7ede35302016fa11bccb7dd676f8593d",
+  "/share-entry.js?release=20261212-aeris-task45-local": "8a84818ca471dad6f475e8874e73baa3368e297c0baaa19fe5f64764bb37a94c",
+  "/js/language/pk.js?release=20261212-aeris-task45-local": "7d13bde52583bd37c76f64a9f4e488c5a2463e79fbd12dc3c5837fe0388c4717",
+  "/js/tools/workflow-rule.js?release=20261212-aeris-task45-local": "8c62bab297b47f14c4e3cbb91a54cc8bf20ec8ff9396e47555ec22f8dee4741e",
+  "/js/tools/workflow-automation.js?release=20261212-aeris-task45-local": "74cd57842c6bc385cc159746a50fc1ad318bd0fec211459c3be867144a04b7ac",
+  "/js/account/event-copy.js?release=20261212-aeris-task45-local": "9d80499981de0e76f35bf740c7590ce010b8ba5a78d23ec70d07561b0aa9ad1b",
+  "/js/tools/catalog-locales.js?release=20261212-aeris-task45-local": "ac542447807b161524898b8330ec38b9c97d24e03d46b2b7156333da21c47567",
+  "/js/core/locale.js?release=20261212-aeris-task45-local": "04acf6668035557d9071b6392af6f46ee1760d3e2d72aeb72744ffc00c868ab3",
+  "/js/core/messages.js?release=20261212-aeris-task45-local": "2797cdb131ac55b41b86aa2be5dd315a8a1cf03d20d51ba376eac2760b8c98e4",
+  "/js/core/language-preference.js?release=20261212-aeris-task45-local": "e7d763faca376d81feb091c65cf446a3313d8948da6695ccbce012f47f8766cd",
+  "/js/core/i18n.js?release=20261212-aeris-task45-local": "3659e5fb798e00a79859f46d996620b148903effe586613d920737ae86206af2"
 });
-const PUBLICATION_HASH = "92fc68efafe82c3ce62a9dcf66bd818cb1c3f3677c1197e97c6fb9863bf05147";
+const PUBLICATION_HASH = "2e68728d6f6f8cabfb783ed4806f45f04049afb3f85c12eaddac1cb46e59b553";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
@@ -230,6 +244,23 @@ async function matchesPublicationAsset(asset, response) {
   const text = (await response.clone().text()).replace(/\r\n?/g, "\n");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("") === expected;
+}
+
+// This runs only if even the cached document is unavailable. A worker
+// cannot read the account's localStorage, so use the device preferences.
+function offlineNavigation() {
+  const languages = self.navigator?.languages || [self.navigator?.language];
+  const tag = languages.find(value => /^(zh|ja|en)(-|$)/i.test(value));
+  const language = tag ? tag.slice(0,2).toLowerCase() : 'zh';
+  const message = {
+    zh:'网络暂时不可用，请联网后刷新。',
+    en:'You’re offline. Reconnect and refresh this page.',
+    ja:'ネットワークに接続してから、このページを再読み込みしてください。',
+  }[language];
+  return new Response(message, {status:503,headers:{
+    'Content-Type':'text/plain; charset=utf-8',
+    'Content-Language': language==='zh'?'zh-CN':language,
+  }});
 }
 
 async function publicationCache() {
@@ -417,10 +448,7 @@ self.addEventListener("fetch", (event) => {
           if (cached?.redirected) return new Response(cached.body, {
             status: cached.status, statusText: cached.statusText, headers: cached.headers,
           });
-          return cached || new Response("网络暂时不可用，请联网后刷新。", {
-            status: 503,
-            headers: { "Content-Type": "text/plain; charset=utf-8" },
-          });
+          return cached || offlineNavigation();
         }
       })(),
     );

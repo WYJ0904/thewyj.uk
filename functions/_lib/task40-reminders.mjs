@@ -1,3 +1,4 @@
+import { translate } from '../../js/core/locale.js';
 import { PLAN_ID, validPlan, dayKey, shiftDay, planAt, weekday, progressFor, countStudyDays } from '../../js/language/study-plan.js';
 import { wrongReviewView } from '../../js/language/wrong-review.js';
 import { featureFlags } from './cloudflare-foundation.mjs';
@@ -8,6 +9,22 @@ import { wrongRecordPrefix } from './task26-wrong-review.mjs';
 import { base64url } from './task27-crypto.mjs';
 import { first, rows } from './task27-store.mjs';
 import { emitSystemNotification } from './task34-notifications.mjs';
+
+const reminderCopy = {
+  english: ['英语','English','英語'],
+  japanese: ['日语','Japanese','日本語'],
+  goal: ['{languages}的学习目标尚未完成。','Study goal still pending for {languages}.','{languages}の学習目標がまだ達成されていません。'],
+  due: ['{languages}有到期错题可以复习。','Mistakes are due for review in {languages}.','{languages}の復習予定の問題があります。'],
+};
+
+function reminderBody(day, goals, due, locale) {
+  const text=(id,params)=>translate(reminderCopy,id,params,locale);
+  const list=languages=>[...languages].map(language=>text(language)).join(locale==='en'?' and ':'、');
+  const parts=[];
+  if (goals.size) parts.push(text('goal',{languages:list(goals)}));
+  if (due.size) parts.push(text('due',{languages:list(due)}));
+  return day+' · '+parts.join(locale==='en'?' ':'');
+}
 
 const component = value => base64url(new TextEncoder().encode(value));
 const reviewFeatures = ['adaptive_learning', 'mastery_score', 'adaptive_review'];
@@ -135,27 +152,26 @@ async function remindAccount(env, user, now) {
     if (await first(db, 'SELECT 1 FROM task27_notifications WHERE user_id=?1 AND event_key=?2', [user.user_id, eventKey])) continue;
     const goals = new Set(), due = new Set(), reviews = [];
     for (const entry of entries) {
-      const label = entry.language === 'english' ? '英语' : '日语';
-      if (entry.reminder === 'goal' && !goals.has(label)) {
-        if (await unfinished(db, user.user_id, entry, day, plan.zone, now)) goals.add(label);
-      } else if (entry.reminder === 'due' && !due.has(label)) {
+      const {language}=entry;
+      if (entry.reminder === 'goal' && !goals.has(language)) {
+        if (await unfinished(db, user.user_id, entry, day, plan.zone, now)) goals.add(language);
+      } else if (entry.reminder === 'due' && !due.has(language)) {
         if (access === undefined) access = await reviewAccess(env, user);
         if (!hasLanguageEntitlement(access, entry.language)) continue;
         const review = await dueReview(db, user.user_id, entry, now);
         if (review) {
-          due.add(label);
+          due.add(language);
           reviews.push(review);
         }
       }
     }
     if (!goals.size && !due.size) continue;
-    const messages = [];
-    if (goals.size) messages.push(`${[...goals].join('、')}的学习目标尚未完成。`);
-    if (due.size) messages.push(`${[...due].join('、')}有到期错题可以复习。`);
+    // Keep the canonical title for existing workflow conditions. Only the
+    // generated body uses the recipient preference at delivery time.
     const result = await emitSystemNotification(env, {
       userId: user.user_id, sourceEvent: 'study_reminder', eventKey,
       messageType: 'study_reminder', category: 'system', mandatory: false,
-      title: '学习提醒', body: `${day} · ${messages.join('')}`,
+      title: '学习提醒', body: reminderBody(day,goals,due,user.locale),
       actionRoute: '/language', actionLabel: '继续学习',
       createdAt: new Date(now).toISOString(), expiresAt: new Date(now + 86400000).toISOString(),
     }, stillCurrent(user, reviews));
@@ -175,7 +191,8 @@ export async function runStudyReminders(env, now = Date.now()) {
   const pageSize = 32;
   let cursor = '';
   for (;;) {
-    const candidates = await rows(env.WYJ_DB, `SELECT h.user_id, h.version, p.server_version, p.payload_json, u.role
+    const candidates = await rows(env.WYJ_DB, `SELECT h.user_id, h.version, p.server_version, p.payload_json, u.role,
+        (SELECT locale FROM task45_display_language WHERE user_id=h.user_id) AS locale
       FROM task11_learning_sync_heads h CROSS JOIN task11_learning_sync_records p CROSS JOIN task12_users u
       WHERE h.user_id>?1 AND p.user_id=h.user_id AND p.data_type='learning_config' AND p.record_id=?2
         AND p.deleted=0 AND u.id=h.user_id AND u.deleted=0 AND u.banned=0

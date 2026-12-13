@@ -1,3 +1,37 @@
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261212-aeris-task45-local';
+
+export const pdfCopy = {
+  'pages': ["PDF 至少需要一页","A PDF needs at least one page.","PDF には 1 ページ以上必要です。"],
+  'invalid': ["PDF 页面图片无效","Invalid PDF page image.","PDF のページ画像が無効です。"],
+  'missing': ["PDF 对象 {id} 缺失","Missing PDF object {id}.","PDF オブジェクト {id} がありません。"],
+  'generate': ["浏览器无法生成 PDF 页面","Your browser couldn’t generate a PDF page.","ブラウザーで PDF ページを作成できませんでした。"],
+  'read': ["浏览器无法读取 PDF 页面","Your browser couldn’t read a PDF page.","ブラウザーで PDF ページを読み込めませんでした。"],
+  'canvas': ["浏览器不支持本地 PDF 画布","Your browser can’t draw PDF pages locally.","このブラウザーでは端末上で PDF ページを描画できません。"],
+  'environment': ["当前环境不支持浏览器本地 PDF","Local PDF creation isn’t supported here.","この環境では端末上で PDF を作成できません。"],
+  'empty': ["错题本为空","No mistakes to export.","書き出せる問題がありません。"],
+  'title': ["WYJ的网站错题本","Aeris · Mistake notebook","Aeris・間違いノート"],
+  'workbook': ["错题练习册","Review workbook","復習ドリル"],
+  'date': ["导出时间：{value}","Exported: {value}","書き出し日時：{value}"],
+  'local': ["生成方式：浏览器本地处理","Created locally in your browser","ブラウザー内で作成"],
+  'profile': ["使用者：{value}","Profile: {value}","プロフィール：{value}"],
+  'scope': ["范围：{value}","Scope: {value}","範囲：{value}"],
+  'language': ["语言：{value}","Language: {value}","言語：{value}"],
+  'mode': ["练习：{value}","Practice: {value}","練習：{value}"],
+  'grading': ["判卷模式：{value}","Grading: {value}","採点モード：{value}"],
+  'totals': ["错题数：{count} 个；累计错误：{total} 次","Questions to review: {count} · Total mistakes: {total}","復習する問題：{count}問・間違えた回数：計{total}回"],
+  'hint': ["复习建议：先遮住标准答案，完成订正后再核对。","Cover the answer, make your correction, then check it.","正解を隠して解き直し、最後に答え合わせをしましょう。"],
+  'skipped': ["已跳过","Skipped","スキップ済み"],
+  'mistakes': ["错 {count} 次","Mistakes: {count}","間違い {count}回"],
+  'mySkip': ["我的答案：已跳过","My answer: Skipped","自分の解答：スキップ"],
+  'answer': ["我的答案：{value}","My answer: {value}","自分の解答：{value}"],
+  'none': ["（未作答）","(No answer)","（未解答）"],
+  'correct': ["正确答案：{value}","Correct answer: {value}","正解：{value}"],
+  'unsaved': ["（未保存）","(Not saved)","（未保存）"],
+  'accepted': ["可接受答案：{value}","Accepted answers: {value}","正解とする解答：{value}"],
+  'fix': ["订正：________________________________________","Correction: ________________________________________","解き直し：________________________________________"],
+  'schedule': ["复习：□ 今天  □ 3天后  □ 7天后","Review: □ Today  □ In 3 days  □ In 7 days","復習：□ 今日  □ 3日後  □ 7日後"],
+  'time': ["记录时间：{value}","Recorded: {value}","記録日時：{value}"],
+};
 const PAGE_WIDTH = 1000;
 const PAGE_HEIGHT = 1414;
 const PAGE_MARGIN = 72;
@@ -17,7 +51,7 @@ function joinBytes(parts) {
 }
 
 export function pdfBytesFromJpegs(images) {
-  if (!Array.isArray(images) || !images.length) throw new TypeError("PDF 至少需要一页");
+  if (!Array.isArray(images) || !images.length) throw new TypeError(translate(pdfCopy,'pages'));
   const encoder = new TextEncoder();
   const objectCount = 2 + images.length * 3;
   const pageIds = images.map((_, index) => 3 + index * 3);
@@ -25,7 +59,7 @@ export function pdfBytesFromJpegs(images) {
   objects.set(1, encoder.encode("<< /Type /Catalog /Pages 2 0 R >>"));
   objects.set(2, encoder.encode(`<< /Type /Pages /Count ${images.length} /Kids [${pageIds.map((id) => `${id} 0 R`).join(" ")}] >>`));
   images.forEach((image, index) => {
-    if (!image?.bytes?.length || image.width < 1 || image.height < 1) throw new TypeError("PDF 页面图片无效");
+    if (!image?.bytes?.length || image.width < 1 || image.height < 1) throw new TypeError(translate(pdfCopy,'invalid'));
     const pageId = 3 + index * 3;
     const imageId = pageId + 1;
     const contentId = pageId + 2;
@@ -56,7 +90,7 @@ export function pdfBytesFromJpegs(images) {
   for (let id = 1; id <= objectCount; id += 1) {
     offsets[id] = offset;
     const object = objects.get(id);
-    if (!object) throw new TypeError(`PDF 对象 ${id} 缺失`);
+    if (!object) throw new TypeError(translate(pdfCopy,'missing',{id:String(id)}));
     const part = joinBytes([encoder.encode(`${id} 0 obj\n`), object, encoder.encode("\nendobj\n")]);
     parts.push(part);
     offset += part.length;
@@ -97,13 +131,13 @@ function canvasToJpeg(canvas) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(async (blob) => {
       if (!blob) {
-        reject(new Error("浏览器无法生成 PDF 页面"));
+        reject(new Error(translate(pdfCopy,'generate')));
         return;
       }
       try {
         resolve({ width: canvas.width, height: canvas.height, bytes: new Uint8Array(await blob.arrayBuffer()) });
       } catch (_) {
-        reject(new Error("浏览器无法读取 PDF 页面"));
+        reject(new Error(translate(pdfCopy,'read')));
       }
     }, "image/jpeg", 0.9);
   });
@@ -114,7 +148,7 @@ function createPageCanvas(documentRef) {
   canvas.width = PAGE_WIDTH;
   canvas.height = PAGE_HEIGHT;
   const context = canvas.getContext("2d", { alpha: false });
-  if (!context) throw new Error("浏览器不支持本地 PDF 画布");
+  if (!context) throw new Error(translate(pdfCopy,'canvas'));
   context.fillStyle = "#ffffff";
   context.fillRect(0, 0, PAGE_WIDTH, PAGE_HEIGHT);
   context.textBaseline = "top";
@@ -129,9 +163,11 @@ function normalizedEntries(wrongBook) {
 }
 
 export async function createWrongBookPdf(wrongBook, options = {}, documentRef = globalThis.document) {
-  if (!documentRef?.createElement) throw new Error("当前环境不支持浏览器本地 PDF");
+  const language = displayLanguage();
+  const text = (id, params) => translate(pdfCopy, id, params, language);
+  if (!documentRef?.createElement) throw new Error(text('environment'));
   const entries = normalizedEntries(wrongBook);
-  if (!entries.length) throw new Error("错题本为空");
+  if (!entries.length) throw new Error(text('empty'));
   const pages = [];
   let page = createPageCanvas(documentRef);
 
@@ -162,18 +198,18 @@ export async function createWrongBookPdf(wrongBook, options = {}, documentRef = 
     page.y += Number(style.after || 0);
   };
 
-  const title = safeText(options.title || "WYJ的网站错题本", 80);
+  const title = safeText(options.title || text('title'), 80);
   await drawText(title, { size: 38, lineHeight: 52, weight: 700, color: "#0f172a", after: 10 });
-  await drawText("错题练习册", { size: 25, lineHeight: 36, weight: 600, color: "#2563eb", after: 14 });
+  await drawText(text('workbook'), { size: 25, lineHeight: 36, weight: 600, color: "#2563eb", after: 14 });
   const meta = options.meta && typeof options.meta === "object" ? options.meta : {};
   const metaLines = [
-    `导出时间：${new Date().toLocaleString("zh-CN")}`,
-    `生成方式：浏览器本地处理`,
-    meta.profile ? `使用者：${safeText(meta.profile, 80)}` : "",
-    meta.scope ? `范围：${safeText(meta.scope, 40)}` : "",
-    meta.language ? `语言：${safeText(meta.language, 40)}` : "",
-    meta.practice_mode ? `练习：${safeText(meta.practice_mode, 40)}` : "",
-    meta.grading_mode ? `判卷模式：${safeText(meta.grading_mode, 40)}` : "",
+    text('date',{value:formatDateTime(new Date(),{dateStyle:'medium',timeStyle:'medium'},language)}),
+    text('local'),
+    meta.profile ? text('profile',{value:safeText(meta.profile, 80)}) : "",
+    meta.scope ? text('scope',{value:safeText(meta.scope, 40)}) : "",
+    meta.language ? text('language',{value:safeText(meta.language, 40)}) : "",
+    meta.practice_mode ? text('mode',{value:safeText(meta.practice_mode, 40)}) : "",
+    meta.grading_mode ? text('grading',{value:safeText(meta.grading_mode, 40)}) : "",
   ].filter(Boolean);
   for (const line of metaLines) await drawText(line, { size: 19, lineHeight: 29, color: "#475569" });
   const totalWrong = entries.reduce((total, [, info]) => {
@@ -181,8 +217,8 @@ export async function createWrongBookPdf(wrongBook, options = {}, documentRef = 
     return total + (Number.isFinite(count) ? Math.max(0, count) : 0);
   }, 0);
   page.y += 12;
-  await drawText(`错题数：${entries.length} 个；累计错误：${totalWrong} 次`, { size: 21, lineHeight: 32, weight: 600, after: 8 });
-  await drawText("复习建议：先遮住标准答案，完成订正后再核对。", { size: 19, lineHeight: 29, color: "#475569", after: 18 });
+  await drawText(text('totals',{count:entries.length,total:totalWrong}), { size: 21, lineHeight: 32, weight: 600, after: 8 });
+  await drawText(text('hint'), { size: 19, lineHeight: 29, color: "#475569", after: 18 });
 
   for (const [index, [word, info]] of entries.entries()) {
     const accepted = Array.isArray(info.accepted) ? info.accepted.map((item) => safeText(item, 120)).filter(Boolean).slice(0, 12) : [];
@@ -196,13 +232,13 @@ export async function createWrongBookPdf(wrongBook, options = {}, documentRef = 
     page.context.stroke();
     page.y += 18;
     const wrongCount = Number(info.wrong_count || 0);
-    await drawText(`${index + 1}. ${safeText(word, 240)}  [${skipped ? "已跳过" : `错 ${Number.isFinite(wrongCount) ? Math.max(0, wrongCount) : 0} 次`}]`, { size: 27, lineHeight: 38, weight: 700, color: "#0f172a", after: 5 });
-    await drawText(skipped ? "我的答案：已跳过" : `我的答案：${safeText(info.last_answer, 240) || "（未作答）"}`, { size: 20, lineHeight: 30, indent: 18 });
-    await drawText(`正确答案：${safeText(info.correct_answer, 240) || "（未保存）"}`, { size: 20, lineHeight: 30, indent: 18, weight: 600 });
-    if (accepted.length) await drawText(`可接受答案：${safeText(accepted.join("、"), 600)}`, { size: 18, lineHeight: 28, indent: 18, color: "#475569" });
-    await drawText("订正：________________________________________", { size: 18, lineHeight: 28, indent: 18, color: "#64748b" });
-    await drawText("复习：□ 今天  □ 3天后  □ 7天后", { size: 18, lineHeight: 28, indent: 18, color: "#64748b" });
-    if (info.last_time) await drawText(`记录时间：${safeText(info.last_time, 80)}`, { size: 16, lineHeight: 25, indent: 18, color: "#64748b", after: 14 });
+    await drawText(`${index + 1}. ${safeText(word, 240)}  [${skipped ? text('skipped') : text('mistakes',{count:Number.isFinite(wrongCount) ? Math.max(0, wrongCount) : 0})}]`, { size: 27, lineHeight: 38, weight: 700, color: "#0f172a", after: 5 });
+    await drawText(skipped ? text('mySkip') : text('answer',{value:safeText(info.last_answer, 240) || text('none')}), { size: 20, lineHeight: 30, indent: 18 });
+    await drawText(text('correct',{value:safeText(info.correct_answer, 240) || text('unsaved')}), { size: 20, lineHeight: 30, indent: 18, weight: 600 });
+    if (accepted.length) await drawText(text('accepted',{value:safeText(accepted.join(language === 'en' ? ', ' : '、'), 600)}), { size: 18, lineHeight: 28, indent: 18, color: "#475569" });
+    await drawText(text('fix'), { size: 18, lineHeight: 28, indent: 18, color: "#64748b" });
+    await drawText(text('schedule'), { size: 18, lineHeight: 28, indent: 18, color: "#64748b" });
+    if (info.last_time) await drawText(text('time',{value:safeText(info.last_time, 80)}), { size: 16, lineHeight: 25, indent: 18, color: "#64748b", after: 14 });
   }
   await finishPage();
   return new Blob([pdfBytesFromJpegs(pages)], { type: "application/pdf" });

@@ -184,6 +184,9 @@ try {
   const deniedTools = await learningRequest(db, "/api/tools/access", { token });
   assert.equal(deniedTools.response.status, 403);
   assert.equal(deniedTools.payload.code, "membership_required");
+  assert.deepEqual(deniedTools.payload.message_params, {feature:"tools"});
+  assert.equal(deniedTools.payload.error, "在线工具箱需要对应会员权限");
+  assert.equal(deniedTools.payload.retryable, false);
   await assertSessionActive(db, token);
   const now = new Date().toISOString();
   await db.prepare(`INSERT INTO task13_user_memberships (

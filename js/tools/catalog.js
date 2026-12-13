@@ -1,10 +1,23 @@
+import { displayLanguage } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261212-aeris-task45-local';
+
+function localized(row, index, original) {
+  const locale = displayLanguage();
+  if (locale === 'zh-CN') return original;
+  return row?.[index + (locale === 'ja' ? 1 : 0)] || original;
+}
 export const CATEGORY_DEFINITIONS = [
   { id: "text", name: "文本处理工具箱", shortName: "文本处理", description: "清理、转换、提取、编码与 JSON 处理" },
   { id: "file", name: "文件处理中心", shortName: "文件处理", description: "哈希、转换、拆分、合并、PDF 与 ZIP" },
   { id: "image", name: "图片与设计工具", shortName: "图片设计", description: "压缩、格式、尺寸、裁剪、水印与配色" },
   { id: "random", name: "随机生成器中心", shortName: "随机生成", description: "安全密码、抽签、分组、颜色、日期与骰子" },
   { id: "temporary", name: "临时工具", shortName: "临时工具", description: "临时文本、文件、剪贴板、二维码与留言房间" },
-];
+].map(({id, name, shortName, description}) => ({
+  id,
+  get name() { return localized(categoryCopy[id], 0, name); },
+  get shortName() { return localized(categoryCopy[id], 2, shortName); },
+  get description() { return localized(categoryCopy[id], 4, description); },
+}));
 
 export const ICON_PATHS = {
   text: '<path d="M4 6h16M4 12h11M4 18h14"/>',
@@ -303,7 +316,10 @@ export const toolRows = {
 };
 
 export const TOOLS = Object.entries(toolRows).flatMap(([category, rows]) => rows.map(([id, name, description, aliases = ""]) => ({
-  id, name, description, aliases, category,
+  id, aliases, category,
+  get name() { return localized(toolCopy[id], 0, name); },
+  get description() { return localized(toolCopy[id], 2, description); },
+  searchTerms: [name, description, aliases, id, ...(toolCopy[id] || [])].map(normalizeSearch).filter(Boolean),
 })));
 export const TOOL_MAP = new Map(TOOLS.map((tool) => [tool.id, tool]));
 export const CATEGORY_MAP = new Map(CATEGORY_DEFINITIONS.map((category) => [category.id, category]));
@@ -374,9 +390,7 @@ function isAdjacentTransposition(left, right) {
 
 TOOLS.forEach((tool) => {
   const category = CATEGORY_MAP.get(tool.category);
-  tool.searchTerms = [tool.name, tool.description, tool.aliases, tool.id, category?.name || ""]
-    .map(normalizeSearch)
-    .filter(Boolean);
+  tool.searchTerms.push(normalizeSearch(category?.name));
   tool.searchText = tool.searchTerms.join(" ");
 });
 
@@ -430,6 +444,6 @@ export function searchTools(query = "", category = "all", options = {}) {
   return candidates
     .map((tool) => ({ tool, score: fuzzyToolScore(tool, query) }))
     .filter((item) => item.score > 0)
-    .sort((left, right) => right.score - left.score || left.tool.name.localeCompare(right.tool.name, "zh-CN"))
+    .sort((left, right) => right.score - left.score || left.tool.name.localeCompare(right.tool.name, displayLanguage()))
     .map((item) => item.tool);
 }

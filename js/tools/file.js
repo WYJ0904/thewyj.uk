@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 function uint32(value) {
   return new Uint8Array([value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255]);
 }
@@ -94,17 +95,17 @@ export async function decodeLocalText(file, encoding = "utf-8") {
   try {
     return new TextDecoder(encoding || "utf-8", { fatal: true }).decode(bytes);
   } catch (error) {
-    if (error instanceof RangeError) throw new Error(`当前浏览器不支持 ${encoding} 编码`);
-    throw new Error(`${file.name} 不是有效的 ${String(encoding || "utf-8").toUpperCase()} 文本，请选择正确的源编码`);
+    if (error instanceof RangeError) throw new Error(t('toolRun.unsupportedEncoding',{a:encoding}));
+    throw new Error(t('toolRun.invalidText',{a:file.name,b:String(encoding || "utf-8").toUpperCase()}));
   }
 }
 
-export function validateCsvTable(rows, fileName = "CSV 文件") {
-  if (!rows.length || (rows.length === 1 && rows[0].every((cell) => !cell))) throw new Error(`${fileName} 没有可处理的数据`);
+export function validateCsvTable(rows, fileName = t('toolRun.csvFile')) {
+  if (!rows.length || (rows.length === 1 && rows[0].every((cell) => !cell))) throw new Error(t('toolRun.noData',{a:fileName}));
   const width = rows[0].length;
-  if (!width || rows[0].every((cell) => !String(cell).trim())) throw new Error(`${fileName} 缺少表头`);
+  if (!width || rows[0].every((cell) => !String(cell).trim())) throw new Error(t('toolRun.header',{a:fileName}));
   const invalidRow = rows.findIndex((row) => row.length !== width);
-  if (invalidRow >= 0) throw new Error(`${fileName} 第 ${invalidRow + 1} 行列数与表头不一致`);
+  if (invalidRow >= 0) throw new Error(t('toolRun.row',{a:fileName,b:invalidRow + 1}));
   return rows;
 }
 
@@ -149,13 +150,13 @@ export async function digestFile(file, algorithm) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (algorithm === "MD5") {
     if (bytes.length >= 256 * 1024 && typeof Worker === "function") {
-      const worker = new Worker(new URL("./digest-worker.js?release=20261213-aeris-admin-console-v2", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./digest-worker.js?release=20261212-aeris-task45-local", import.meta.url), { type: "module" });
       try {
         return await new Promise((resolve, reject) => {
-          const timer = setTimeout(() => { worker.terminate(); reject(new Error("文件哈希计算超时，请重试")); }, 30_000);
+          const timer = setTimeout(() => { worker.terminate(); reject(new Error(t('toolRun.hashTimeout'))); }, 30_000);
           const finish = action => { clearTimeout(timer); action(); };
-          worker.onmessage = event => finish(() => event.data.error ? reject(new Error(event.data.error)) : resolve(event.data.hash));
-          worker.onerror = () => finish(() => reject(new Error("文件哈希计算失败，请重试")));
+          worker.onmessage = event => finish(() => event.data.error ? reject(new Error(t('toolRun.hashFailed'))) : resolve(event.data.hash));
+          worker.onerror = () => finish(() => reject(new Error(t('toolRun.hashFailed'))));
           worker.postMessage({ buffer: bytes.buffer }, [bytes.buffer]);
         });
       } finally { worker.terminate(); }

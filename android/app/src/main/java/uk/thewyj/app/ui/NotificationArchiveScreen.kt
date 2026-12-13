@@ -1,5 +1,7 @@
 package uk.thewyj.app.ui
 
+import uk.thewyj.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,6 +67,7 @@ import java.util.Locale
 @Composable
 fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var refreshKey by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
@@ -100,12 +103,12 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
 
     fun flushMessage(result: NotificationCaptureCoordinator.FlushResult): String {
         return when {
-            result.authenticationRequired -> "登录会话需要恢复，${result.pending} 项仍安全保留在本机。"
-            result.retryableFailures > 0 -> "同步暂时失败，${result.pending} 项等待下次重试。"
-            result.pending > 0 -> "${result.pending} 项等待同步。"
-            result.discardedInvalid > 0 -> "同步完成；${result.discardedInvalid} 条无效请求已隔离。"
-            result.uploaded > 0 -> "已同步 ${result.uploaded} 项。"
-            else -> "已同步，没有待处理项目。"
+            result.authenticationRequired -> resources.getString(R.string.archive_session, result.pending)
+            result.retryableFailures > 0 -> resources.getString(R.string.archive_retry, result.pending)
+            result.pending > 0 -> resources.getString(R.string.archive_pending, result.pending)
+            result.discardedInvalid > 0 -> resources.getString(R.string.archive_invalid, result.discardedInvalid)
+            result.uploaded > 0 -> resources.getString(R.string.archive_synced, result.uploaded)
+            else -> resources.getString(R.string.synced)
         }
     }
 
@@ -115,7 +118,7 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
         scope.launch {
             if (sessionProvider.currentAccount() == null) {
                 pendingQueueCount = withContext(Dispatchers.IO) { queue.pendingCount() }
-                queueMessage = "登录会话需要恢复，$pendingQueueCount 项仍安全保留在本机。"
+                queueMessage = resources.getString(R.string.archive_session, pendingQueueCount)
                 queueRetrying = false
                 return@launch
             }
@@ -152,7 +155,7 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
             }.onFailure {
                 records = withContext(Dispatchers.IO) { archive.listRecent(500) }
                 pendingQueueCount = withContext(Dispatchers.IO) { queue.pendingCount() }
-                loadError = "本机记录已删除；云端结构化状态暂未同步，请点击立即重试。"
+                loadError = resources.getString(R.string.archive_deleted)
             }
         }
     }
@@ -171,7 +174,7 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
         }.onFailure {
             records = emptyList()
             pendingQueueCount = 0
-            loadError = "无法读取本地通知历史，异常记录已自动跳过。"
+            loadError = resources.getString(R.string.archive_read_failed)
         }
         permissionState = gateway.state(CaptureCapability.NOTIFICATION_ACCESS)
         val captureAccount = sessionProvider.currentAccount()
@@ -193,10 +196,10 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
                         eventMap[item.optString("event_id")] = item
                     }
                 }.onFailure {
-                    loadError = "云端通知状态格式无效，本地历史仍可使用。"
+                    loadError = resources.getString(R.string.notification_invalid)
                 }
             } else {
-                loadError = "云端通知状态暂时不可用，本地历史仍可使用。"
+                loadError = resources.getString(R.string.notification_unavailable)
             }
             serverEvents = eventMap
             if (results.second.ok) {
@@ -209,14 +212,14 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
                         }
                     }
                 }.onSuccess { candidates = it }.onFailure {
-                    loadError = "云端候选格式无效，本地历史仍可使用。"
+                    loadError = resources.getString(R.string.candidate_invalid)
                 }
             } else if (loadError.isBlank()) {
-                loadError = "待确认候选暂时无法加载，本地历史仍可使用。"
+                loadError = resources.getString(R.string.candidate_unavailable)
             }
             candidatesLoading = false
         } else if (entitled) {
-            loadError = "正在等待设备会话恢复；本地历史仍可使用。"
+            loadError = resources.getString(R.string.archive_waiting)
         }
         loading = false
     }
@@ -242,7 +245,7 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
                 )
             }
             busyCandidateIds = busyCandidateIds - candidateId
-            if (!result.ok) loadError = "${if (confirm) "确认" else "拒绝"}失败（${result.status}），请稍后重试。"
+            if (!result.ok) loadError = resources.getString(if (confirm) R.string.confirm_failed else R.string.reject_failed, result.status)
             reload()
         }
     }
@@ -256,12 +259,12 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = onBack, shape = ThewyjRadius.Medium) { Text("返回") }
+                    OutlinedButton(onClick = onBack, shape = ThewyjRadius.Medium) { Text(resources.getString(R.string.back)) }
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("通知保存", style = MaterialTheme.typography.headlineMedium)
+                        Text(resources.getString(R.string.archive), style = MaterialTheme.typography.headlineMedium)
                         Text(
-                            "完整通知原文只保存在本机，云端仅接收解析后的结构化字段。",
+                            resources.getString(R.string.archive_privacy),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -271,25 +274,25 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
             item {
                 ThewyjCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(ThewyjSpacing.Xl), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                        Text("权限与权益", style = MaterialTheme.typography.titleMedium)
+                        Text(resources.getString(R.string.access_plan), style = MaterialTheme.typography.titleMedium)
                         Text(
                             when (permissionState) {
-                                CapabilityState.GRANTED -> "通知使用权已开启，系统会在本机归档新通知。"
-                                CapabilityState.NOT_GRANTED -> "尚未开启通知使用权，暂时无法采集新通知。"
-                                CapabilityState.NOT_IMPLEMENTED -> "该能力在当前系统不可用。"
+                                CapabilityState.GRANTED -> resources.getString(R.string.archive_on)
+                                CapabilityState.NOT_GRANTED -> resources.getString(R.string.archive_off)
+                                CapabilityState.NOT_IMPLEMENTED -> resources.getString(R.string.unsupported)
                             },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Text(
-                            if (entitled) "当前账户包含通知保存权益，采集与云端同步可用。" else "当前账户未开通通知保存，采集与上传保持关闭。",
+                            if (entitled) resources.getString(R.string.archive_allowed) else resources.getString(R.string.archive_blocked),
                             color = if (entitled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                             OutlinedButton(
                                 onClick = { gateway.openSystemSettings(CaptureCapability.NOTIFICATION_ACCESS) },
                                 shape = ThewyjRadius.Medium,
-                            ) { Text("开启权限") }
-                            OutlinedButton(onClick = { reload() }, shape = ThewyjRadius.Medium) { Text("刷新状态") }
+                            ) { Text(resources.getString(R.string.grant)) }
+                            OutlinedButton(onClick = { reload() }, shape = ThewyjRadius.Medium) { Text(resources.getString(R.string.refresh_status)) }
                         }
                     }
                 }
@@ -298,10 +301,10 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
             item {
                 ThewyjCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(ThewyjSpacing.Xl), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                        Text("同步队列", style = MaterialTheme.typography.titleMedium)
+                        Text(resources.getString(R.string.queue), style = MaterialTheme.typography.titleMedium)
                         Text(
-                            if (pendingQueueCount > 0) "$pendingQueueCount 项结构化操作等待同步。"
-                            else "已同步，没有待处理项目。",
+                            if (pendingQueueCount > 0) resources.getString(R.string.queue_count, pendingQueueCount)
+                            else resources.getString(R.string.synced),
                             color = if (pendingQueueCount > 0) MaterialTheme.colorScheme.tertiary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -312,7 +315,7 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
                             onClick = { retryQueue() },
                             enabled = entitled && !queueRetrying,
                             shape = ThewyjRadius.Medium,
-                        ) { Text(if (queueRetrying) "正在同步…" else "立即重试") }
+                        ) { Text(if (queueRetrying) resources.getString(R.string.syncing) else resources.getString(R.string.retry_now)) }
                     }
                 }
             }
@@ -321,11 +324,11 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
                 item {
                     ThewyjCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(ThewyjSpacing.Xl), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Md)) {
-                            Text("待确认记账候选", style = MaterialTheme.typography.titleMedium)
+                            Text(resources.getString(R.string.review_entries), style = MaterialTheme.typography.titleMedium)
                             if (candidatesLoading) {
                                 CircularProgressIndicator(Modifier.height(24.dp))
                             } else if (candidates.isEmpty()) {
-                                Text("暂无待确认候选。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(resources.getString(R.string.no_pending), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else {
                                 candidates.forEach { candidate ->
                                     val candidateId = candidate.optString("id")
@@ -337,16 +340,16 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
                                     val busy = candidateId in busyCandidateIds
                                     Column(Modifier.fillMaxWidth()) {
                                         Text(
-                                            "${directionLabel(direction)} · ${money(amountMinor, currency)} · ${merchant.ifBlank { "未知来源" }}",
+                                            "${directionLabel(direction)} · ${money(amountMinor, currency)} · ${merchant.ifBlank { stringResource(R.string.unknown_source) }}",
                                             style = MaterialTheme.typography.bodyLarge,
                                         )
                                         Text(
-                                            "识别置信度 ${confidence}/1000",
+                                            resources.getString(R.string.confidence, confidence),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                         Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                                             ThewyjPrimaryButton(
-                                                text = { Text(if (busy) "处理中…" else "确认记账") },
+                                                text = { Text(if (busy) resources.getString(R.string.processing) else resources.getString(R.string.record_entry)) },
                                                 enabled = !busy,
                                                 onClick = { decideCandidate(candidateId, confirm = true) },
                                             )
@@ -354,7 +357,7 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
                                                 onClick = { decideCandidate(candidateId, confirm = false) },
                                                 shape = ThewyjRadius.Medium,
                                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                            ) { Text(if (busy) "处理中…" else "拒绝") }
+                                            ) { Text(if (busy) resources.getString(R.string.processing) else resources.getString(R.string.reject)) }
                                         }
                                         HorizontalDivider(Modifier.padding(vertical = ThewyjSpacing.Sm))
                                     }
@@ -374,8 +377,8 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column {
-                                Text("本地通知历史", style = MaterialTheme.typography.titleMedium)
-                                Text("仅保存在这台设备", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(resources.getString(R.string.local_notifications), style = MaterialTheme.typography.titleMedium)
+                                Text(resources.getString(R.string.only_local), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             OutlinedButton(
                                 onClick = {
@@ -386,7 +389,7 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
                                 },
                                 shape = ThewyjRadius.Medium,
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                            ) { Text("清空历史") }
+                            ) { Text(resources.getString(R.string.clear_history)) }
                         }
                         if (loadError.isNotBlank()) {
                             Text(loadError, color = MaterialTheme.colorScheme.error)
@@ -394,7 +397,7 @@ fun NotificationArchiveScreen(account: AccountSnapshot, onBack: () -> Unit) {
                         when {
                             loading -> CircularProgressIndicator(Modifier.height(24.dp))
                             records.isEmpty() -> Text(
-                                "还没有保存的通知。开启权限后，收款与支付通知会出现在这里。",
+                                resources.getString(R.string.no_notifications),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -421,11 +424,11 @@ private fun NotificationHistoryRow(
     onDelete: () -> Unit,
 ) {
     val statusText = when {
-        server != null && server.optString("finance_transaction_id").isNotBlank() -> "已自动记账"
-        server != null && server.optString("candidate_id").isNotBlank() -> "候选待确认"
-        record.parseStatus == ParseStatus.PARSED -> "解析成功"
-        record.parseStatus == ParseStatus.CANDIDATE -> "待确认"
-        else -> "未识别"
+        server != null && server.optString("finance_transaction_id").isNotBlank() -> stringResource(R.string.auto_recorded)
+        server != null && server.optString("candidate_id").isNotBlank() -> stringResource(R.string.candidate_pending)
+        record.parseStatus == ParseStatus.PARSED -> stringResource(R.string.parsed)
+        record.parseStatus == ParseStatus.CANDIDATE -> stringResource(R.string.unconfirmed)
+        else -> stringResource(R.string.unrecognized)
     }
     Surface(
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -434,14 +437,14 @@ private fun NotificationHistoryRow(
     ) {
         Column(Modifier.padding(ThewyjSpacing.Lg), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Xs)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(record.sourcePackage.ifBlank { "未知来源应用" }, style = MaterialTheme.typography.labelLarge)
+                Text(record.sourcePackage.ifBlank { stringResource(R.string.unknown_app) }, style = MaterialTheme.typography.labelLarge)
                 Text(
                     SimpleDateFormat("MM-dd HH:mm", Locale.CHINA).format(Date(record.receivedAtMs)),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(record.title.ifBlank { "（无标题）" }, style = MaterialTheme.typography.titleSmall)
-            Text(record.text.ifBlank { record.bigText }.ifBlank { record.subText }.ifBlank { "（无正文）" })
+            Text(record.title.ifBlank { stringResource(R.string.no_title) }, style = MaterialTheme.typography.titleSmall)
+            Text(record.text.ifBlank { record.bigText }.ifBlank { record.subText }.ifBlank { stringResource(R.string.no_body) })
             Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm), verticalAlignment = Alignment.CenterVertically) {
                 Text(statusText, color = MaterialTheme.colorScheme.primary)
                 if (record.direction != FinanceDirection.UNKNOWN && record.amountMinor > 0) {
@@ -458,17 +461,18 @@ private fun NotificationHistoryRow(
                     onClick = onDelete,
                     shape = ThewyjRadius.Small,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text("删除") }
+                ) { Text(stringResource(R.string.delete)) }
             }
         }
     }
 }
 
+@Composable
 private fun directionLabel(direction: String): String = when (direction) {
-    "income" -> "收入"
-    "expense" -> "支出"
-    "refund" -> "退款"
-    else -> "未识别"
+    "income" -> stringResource(R.string.income)
+    "expense" -> stringResource(R.string.expense)
+    "refund" -> stringResource(R.string.refund)
+    else -> stringResource(R.string.unrecognized)
 }
 
 private fun money(minor: Long, currency: String): String =

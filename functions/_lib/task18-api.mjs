@@ -225,7 +225,10 @@ export async function handleTask18Request(context) {
       }).catch(() => undefined);
     }
     if (error instanceof Task18Error) {
-      return apiError(error.code, error.message, error.status, requestId(context), { retryable: error.retryable });
+      return apiError(error.code, error.message, error.status, requestId(context), {
+        retryable: error.retryable,
+        details: error.messageParams && { message_params: error.messageParams },
+      });
     }
     console.error(JSON.stringify({
       event: "task18_cloud_error",

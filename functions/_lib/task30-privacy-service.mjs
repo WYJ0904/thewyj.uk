@@ -2509,6 +2509,7 @@ export async function commitPrivacyErasure(context, account, payload) {
       'privacy_confirmation_mismatch',
       `确认口令不匹配，请准确输入：${requiredConfirmation}`,
       400,
+      { details: { phrase: requiredConfirmation } },
     );
   }
 

@@ -1,3 +1,4 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 const PUBLIC_MODE = "public";
 const WORKSPACE_MODE = "workspace";
 const THEME_STORAGE_KEY = "wyj_theme_preference_v1";
@@ -174,23 +175,29 @@ function setupTheme() {
     }
   };
 
+  const updateLabels = () => {
+    const visibleLabel = t('theme.' + preference);
+    const description = t('theme.description', {theme:visibleLabel});
+    const action = t('theme.switch', {theme:visibleLabel});
+    if (label) label.textContent = visibleLabel;
+    if (menuLabel) menuLabel.textContent = action;
+    if (guestLabel) guestLabel.textContent = description;
+    [button, menuButton, guestButton].forEach((node) => {
+      if (!node) return;
+      node.dataset.themePreference = preference;
+      node.setAttribute("aria-label", action);
+      if (node === button) node.title = action;
+    });
+  };
+  document.addEventListener('aeris-language-change', updateLabels);
+
   const apply = () => {
     const resolved = preference === "system" ? (colorScheme?.matches ? "dark" : "light") : preference;
     const root = document.documentElement;
     root.dataset.themeSwitching = "true";
     root.dataset.theme = resolved;
     root.dataset.themePreference = preference;
-    const visibleLabel = { system: "系统", light: "浅色", dark: "深色" }[preference];
-    const description = `外观：${visibleLabel}`;
-    if (label) label.textContent = visibleLabel;
-    if (menuLabel) menuLabel.textContent = `外观：${visibleLabel}（点击切换）`;
-    if (guestLabel) guestLabel.textContent = description;
-    [button, menuButton, guestButton].forEach((node) => {
-      if (!node) return;
-      node.dataset.themePreference = preference;
-      node.setAttribute("aria-label", `${description}，点击切换`);
-      if (node === button) node.title = `${description}，点击切换`;
-    });
+    updateLabels();
     document.querySelectorAll("[data-account-theme]").forEach((node) => {
       const active = node.dataset.accountTheme === preference;
       node.setAttribute("aria-pressed", String(active));
@@ -374,7 +381,7 @@ function setupNavigation() {
     if (collapseBtn) {
       if (desktop) collapseBtn.setAttribute("aria-expanded", String(!effectiveCollapsed));
       else collapseBtn.removeAttribute("aria-expanded");
-      const label = !desktop ? "关闭侧边栏" : effectiveCollapsed ? "展开侧边栏" : "折叠侧边栏";
+      const label = !desktop ? t('nav.closePanel') : effectiveCollapsed ? t('nav.expand') : t('nav.collapse');
       collapseBtn.setAttribute("aria-label", label);
       collapseBtn.title = label;
       collapseBtn.dataset.v3Tooltip = label;
@@ -440,7 +447,7 @@ function setupNavigation() {
     if (navigation) navigation.classList.toggle("nav-open", next);
     if (toggle) {
       toggle.setAttribute("aria-expanded", String(next));
-      toggle.setAttribute("aria-label", next ? "关闭侧边栏导航" : "打开侧边栏导航");
+      toggle.setAttribute("aria-label", next ? t('nav.closeSidebar') : t('nav.openSidebar'));
     }
     if (backdrop) {
       const wasVisible = !backdrop.hidden || backdrop.dataset.open === "true";
@@ -637,6 +644,7 @@ function setupNavigation() {
   }, { passive: true });
 
   setDrawerOpen(false);
+  document.addEventListener('aeris-language-change', applySidebarState);
   applySidebarState();
 
   const summary = accountMenu?.querySelector("summary");
@@ -822,19 +830,19 @@ export function closeAccountPopover(options = {}) {
 export function workspaceRouteMeta(pathname, { authenticated = false, toolTitle = "", adminSection = "", languageSection = "" } = {}) {
   if (!authenticated) return null;
   const path = String(pathname || "/").replace(/\/+$/, "") || "/";
-  if (path === "/" || path === "/select") return { id: "home", trail: ["个人工作台"] };
-  if (path === "/language") return { id: "language", trail: ["语言学习", languageSection].filter(Boolean) };
-  if (path === "/language/english") return { id: "language", trail: ["语言学习", "英语", languageSection].filter(Boolean) };
-  if (path === "/language/japanese") return { id: "language", trail: ["语言学习", "日语", languageSection].filter(Boolean) };
-  if (path === "/tools") return { id: "tools", trail: ["工具箱"] };
-  if (path === "/tools/workflows") return { id: "tools", trail: ["工具箱", "工作流"] };
-  if (path.startsWith("/tools/")) return { id: "tools", trail: ["工具箱", toolTitle || "工具"] };
-  if (path === "/finance") return { id: "finance", trail: ["财务账本"] };
-  if (path === "/transfer") return { id: "transfer", trail: ["文件传输"] };
-  if (path === "/clipboard") return { id: "clipboard", trail: ["云剪贴板"] };
-  if (path === "/account") return { id: "account", trail: ["账户与安全"] };
-  if (path === "/admin") return { id: "admin", trail: ["管理后台", adminSection].filter(Boolean) };
-  if (path === "/recharge") return { id: "recharge", trail: ["会员与充值"] };
+  if (path === "/" || path === "/select") return { id: "home", trail: [t('nav.desktop')] };
+  if (path === "/language") return { id: "language", trail: [t('nav.learn'), languageSection].filter(Boolean) };
+  if (path === "/language/english") return { id: "language", trail: [t('nav.learn'), t('nav.english'), languageSection].filter(Boolean) };
+  if (path === "/language/japanese") return { id: "language", trail: [t('nav.learn'), t('nav.japanese'), languageSection].filter(Boolean) };
+  if (path === "/tools") return { id: "tools", trail: [t('nav.tools')] };
+  if (path === "/tools/workflows") return { id: "tools", trail: [t('nav.tools'), t('nav.workflows')] };
+  if (path.startsWith("/tools/")) return { id: "tools", trail: [t('nav.tools'), toolTitle || t('nav.tool')] };
+  if (path === "/finance") return { id: "finance", trail: [t('nav.finance')] };
+  if (path === "/transfer") return { id: "transfer", trail: [t('nav.transfer')] };
+  if (path === "/clipboard") return { id: "clipboard", trail: [t('nav.clipboard')] };
+  if (path === "/account") return { id: "account", trail: [t('nav.secureAccount')] };
+  if (path === "/admin") return { id: "admin", trail: [t('nav.admin'), adminSection].filter(Boolean) };
+  if (path === "/recharge") return { id: "recharge", trail: [t('nav.billing')] };
   return null;
 }
 
@@ -955,7 +963,7 @@ export function enhanceSelect(selectEl) {
   const getOptions = () => [...selectEl.options].filter((opt) => !opt.hidden);
   const sync = () => {
     const selected = selectEl.selectedOptions?.[0] || getOptions()[0];
-    triggerText.textContent = selected ? selected.textContent.trim() : "请选择";
+    triggerText.textContent = selected ? selected.textContent.trim() : t('study.choose');
     trigger.disabled = Boolean(selectEl.disabled);
     const labelledBy = selectEl.getAttribute("aria-labelledby");
     const labelText = selectEl.getAttribute("aria-label") || selectEl.closest("label")?.querySelector("span")?.textContent?.trim();
@@ -987,8 +995,8 @@ export function enhanceSelect(selectEl) {
       searchInput = doc.createElement("input");
       searchInput.type = "search";
       searchInput.className = "ds-select-search";
-      searchInput.placeholder = "搜索选项…";
-      searchInput.setAttribute("aria-label", "搜索选项");
+      searchInput.placeholder = t('feedbackUI.searching');
+      searchInput.setAttribute("aria-label", t('feedbackUI.search'));
       searchInput.autocomplete = "off";
       searchWrap.append(searchInput);
       popover.append(searchWrap);
@@ -1019,7 +1027,7 @@ export function enhanceSelect(selectEl) {
       if (!filtered.length) {
         const empty = doc.createElement("div");
         empty.className = "ds-select-empty";
-        empty.textContent = "无匹配选项";
+        empty.textContent = t('feedbackUI.empty');
         listbox.append(empty);
         return;
       }
@@ -1241,7 +1249,7 @@ export function enhanceSelect(selectEl) {
       activeSelectPopover.refreshOptions?.();
     }
   });
-  observer.observe(selectEl, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
+  observer.observe(selectEl, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
 
   sync();
   const api = Object.freeze({ sync, open: openPopover, close: () => closeActiveSelectPopover({ restoreFocus: false }) });

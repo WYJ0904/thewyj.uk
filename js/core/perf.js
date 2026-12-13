@@ -1,3 +1,4 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 /**
  * Task 24 reopen #7 - interaction feedback and the click-to-render timeline.
  *
@@ -154,7 +155,7 @@ export function attachInteractionFeedback(element) {
   const label = element.querySelector?.("[data-pending-label]");
   if (label && !label.dataset.originalLabel) {
     label.dataset.originalLabel = label.textContent || "";
-    label.textContent = label.dataset.pendingLabel || "处理中…";
+    label.textContent = label.dataset.pendingLabel || t('trial.busy');
   }
 
   let released = false;

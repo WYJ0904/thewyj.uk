@@ -1,4 +1,6 @@
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261213-aeris-admin-console-v2";
+import { displayLanguage, formatDateTime } from './locale.js?release=20261212-aeris-task45-local';
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261212-aeris-task45-local";
 
 export const $ = (id) => document.getElementById(id);
 
@@ -38,10 +40,13 @@ export async function writeClipboardText(value) {
   return copied;
 }
 
-export function formatLocalDateTime(value, fallback = "无") {
+export function formatLocalDateTime(value, fallback = t('common.none')) {
   if (!value) return fallback;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
+  if (displayLanguage() !== "zh-CN") return formatDateTime(date, {
+    timeZone: BUSINESS_TIME_ZONE, dateStyle: "medium", timeStyle: "medium", hourCycle: "h23",
+  });
   const parts = Object.fromEntries(new Intl.DateTimeFormat("zh-CN", {
     timeZone: BUSINESS_TIME_ZONE,
     year: "numeric",
@@ -64,15 +69,15 @@ export function jsonDiagnostic(raw, error) {
   let location = "";
   if (position) {
     const before = raw.slice(0, Number(position[1])).split(/\r\n?|\n/);
-    location = '第 ' + before.length + ' 行，第 ' + (before.at(-1).length + 1) + ' 列。';
+    location = t('feedbackUI.location',{row:before.length,column:before.at(-1).length+1});
   } else if (row) {
-    location = '第 ' + row[1] + ' 行，第 ' + row[2] + ' 列。';
+    location = t('feedbackUI.location',{row:row[1],column:row[2]});
   }
-  if (!raw.trim()) return "请先输入 JSON 内容。";
+  if (!raw.trim()) return t('feedbackUI.json');
   const nearError = position ? raw.slice(0, Number(position[1]) + 1) : raw;
-  const suggestion = /,\s*[}\]]\s*$/.test(nearError) ? "请删除结束括号前多余的逗号。"
-    : /end of|unterminated|end of data/i.test(message) || /[{\[,:]$/.test(raw.trim()) || Number(position?.[1]) === raw.length ? "内容未写完，请检查引号和括号是否成对。"
-    : "请检查属性名的双引号、冒号和相邻项目之间的逗号。";
+  const suggestion = /,\s*[}\]]\s*$/.test(nearError) ? t('feedbackUI.comma')
+    : /end of|unterminated|end of data/i.test(message) || /[{\[,:]$/.test(raw.trim()) || Number(position?.[1]) === raw.length ? t('feedbackUI.incomplete')
+    : t('feedbackUI.format');
   return location + suggestion;
 }
 

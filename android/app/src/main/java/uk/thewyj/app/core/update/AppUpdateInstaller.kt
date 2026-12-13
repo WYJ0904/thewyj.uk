@@ -1,5 +1,6 @@
 package uk.thewyj.app.core.update
 
+import uk.thewyj.app.R
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
@@ -23,7 +24,7 @@ sealed interface UpdateUiState {
     data class Verifying(val versionName: String) : UpdateUiState
     data class NeedsInstallPermission(val versionName: String) : UpdateUiState
     data class ReadyToInstall(val versionName: String) : UpdateUiState
-    data class Failed(val message: String) : UpdateUiState
+    data class Failed(val message: String, @androidx.annotation.StringRes val messageRes: Int? = null) : UpdateUiState
 }
 
 /**
@@ -58,7 +59,7 @@ class AppUpdateInstaller(private val context: Context) {
         val request = DownloadManager.Request(Uri.parse(config.downloadUrl))
             .setMimeType("application/vnd.android.package-archive")
             .setTitle("Aeris ${config.latestVersionName}")
-            .setDescription("正在下载官方安装包")
+            .setDescription(context.getString(R.string.downloading_apk))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "updates/$fileName")
             .setAllowedOverMetered(true)

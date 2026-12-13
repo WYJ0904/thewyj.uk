@@ -1,5 +1,7 @@
 package uk.thewyj.app.ui
 
+import uk.thewyj.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -93,12 +95,12 @@ fun PaymentVerificationScreen(
             verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Md),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onBack, shape = ThewyjRadius.Medium) { Text("返回") }
+                OutlinedButton(onClick = onBack, shape = ThewyjRadius.Medium) { Text(stringResource(R.string.back)) }
                 Spacer(Modifier.width(ThewyjSpacing.Md))
-                Text("待核实 / 待确认交易", style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.review_title), style = MaterialTheme.typography.titleLarge)
             }
             Text(
-                "缺金额或方向时，可在 90 秒内打开来源应用核实；金额和方向完整后会自动记账。",
+                stringResource(R.string.review_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -123,25 +125,25 @@ fun PaymentVerificationScreen(
                 }
             }
             if (!state.canonicalCurrent && state.observationAtMs > 0) {
-                Text("显示上次云端核对结果（${java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.CHINA).format(java.util.Date(state.observationAtMs))}）；本机证据另行标注。",
+                Text(stringResource(R.string.review_last, reviewTime(state.observationAtMs)),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                TextButton(onClick = { scope.launch { state.refresh(); state.reconcile() } }) { Text("刷新") }
-                TextButton(onClick = { scope.launch { state.flush() } }) { Text("同步记账") }
-                TextButton(onClick = onOpenFinance) { Text("打开财务") }
+                TextButton(onClick = { scope.launch { state.refresh(); state.reconcile() } }) { Text(stringResource(R.string.refresh)) }
+                TextButton(onClick = { scope.launch { state.flush() } }) { Text(stringResource(R.string.ledger_sync)) }
+                TextButton(onClick = onOpenFinance) { Text(stringResource(R.string.open_finance)) }
             }
             if (state.loading && state.items.isEmpty()) {
-                Text("正在读取待确认交易…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.review_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (!state.canonicalObserved) {
-                Text(if (state.reconciling) "正在核对云端待处理交易…" else "云端待处理状态尚未核对，请刷新重试",
+                Text(if (state.reconciling) stringResource(R.string.review_cloud) else stringResource(R.string.review_refresh),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (state.items.isEmpty()) {
                 ThewyjCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(ThewyjSpacing.Lg), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Xs)) {
-                        Text("云端暂无待核实交易", fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.review_empty), fontWeight = FontWeight.SemiBold)
                         Text(
-                            if (state.canonicalCurrent) "本次云端核对没有待处理交易。" else "这是上次核对结果，正在更新云端状态。",
+                            if (state.canonicalCurrent) stringResource(R.string.review_none) else stringResource(R.string.review_previous),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -150,7 +152,7 @@ fun PaymentVerificationScreen(
             }
             val canonicalCount = state.items.count { !it.recoveryOnly }
             if (canonicalCount > 0) {
-                Text("云端待确认 · $canonicalCount", style = MaterialTheme.typography.titleMedium,
+                Text(stringResource(R.string.review_count, canonicalCount), style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold)
             }
             state.items.forEachIndexed { index, item ->
@@ -158,7 +160,7 @@ fun PaymentVerificationScreen(
                 val ticketActive = item.ticketActive && remainingMs > 0
                 if (item.recoveryOnly && (index == 0 || !state.items[index - 1].recoveryOnly)) {
                     Text(
-                        "本机恢复 / 未同步（不计入云端待确认）",
+                        stringResource(R.string.review_unsynced),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
@@ -186,35 +188,35 @@ fun PaymentVerificationScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (item.canonicalIdentity.isNotBlank()) {
-                            Text("核实标识：${item.canonicalIdentity}",
+                            Text(stringResource(R.string.review_id, item.canonicalIdentity),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (item.ocrSuggested) {
                             Text(
-                                "OCR 金额仅供参考，请对照这笔付款或收款页面核实后手动确认；不会自动记账。",
+                                stringResource(R.string.review_ocr),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                             )
                         }
                         if (item.evidenceConflict) {
-                            Text("本机与云端金额或方向不一致，请核对后编辑确认。" +
-                                (item.localAmountMinor?.let { " 本机金额 ${uk.thewyj.app.finance.CurrencyMoney.format(it, item.localCurrency)}" } ?: ""),
+                            Text(stringResource(R.string.review_conflict) +
+                                (item.localAmountMinor?.let { stringResource(R.string.local_amount, uk.thewyj.app.finance.CurrencyMoney.format(it, item.localCurrency)) } ?: ""),
                                 color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         } else if (item.localEvidencePending) {
-                            Text("本机已识别，等待同步；云端尚未确认。", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.review_local), style = MaterialTheme.typography.bodySmall)
                         }
                         if (ticketActive) {
                             Text(
-                                "核实中：请打开「${item.appLabel}」中这笔转账、付款或收款页面并停留（剩余 ${(remainingMs / 1000).coerceAtLeast(0)} 秒）",
+                                stringResource(R.string.review_wait, item.appLabel, (remainingMs / 1000).coerceAtLeast(0)),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         }
-                        if (item.ticketActive && !ticketActive) Text("核实窗口已到期，可重新开始核实。", style = MaterialTheme.typography.bodySmall)
+                        if (item.ticketActive && !ticketActive) Text(stringResource(R.string.review_expired), style = MaterialTheme.typography.bodySmall)
                         if (item.authority == PaymentVerificationCenter.Authority.NEEDS_AMOUNT && !ticketActive) {
                             Text(
-                                "请停留在这笔交易的付款或收款页面；聊天中有多笔收款时不会选择其中一笔记账。",
+                                stringResource(R.string.review_stay),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -223,26 +225,26 @@ fun PaymentVerificationScreen(
                             Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (!item.hasEdits && !item.remoteOnly) {
-                            Text("页面引用、币种或状态无法逐项核对时，请重新核实或手工确认；不会根据相似字符关联交易。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.review_no_match), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (item.remoteOnly) {
                             Text(
-                                "这笔云端待核实交易在本机没有对应识别记录，请在财务页处理。",
+                                stringResource(R.string.review_remote),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            ThewyjPrimaryButton(text = { Text("在财务中处理") }, onClick = onOpenFinance)
+                            ThewyjPrimaryButton(text = { Text(stringResource(R.string.review_in_finance)) }, onClick = onOpenFinance)
                         } else if (state.editingRecognitionId == item.recognitionId) {
                             OutlinedTextField(
                                 value = state.amountText,
                                 onValueChange = { state.amountText = it.take(12) },
-                                label = { Text("金额（${state.currency.ifBlank { "币种待核实" }}）") },
+                                label = { Text(stringResource(R.string.amount_unit, state.currency.ifBlank { stringResource(R.string.currency_pending) })) },
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                 shape = ThewyjRadius.Medium,
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            Text("原币币种：${state.currency.ifBlank { "待核实" }}")
+                            Text(stringResource(R.string.currency_original, state.currency.ifBlank { stringResource(R.string.pending) }))
                             if (item.currency !in uk.thewyj.app.finance.CurrencyMoney.digits) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Xs)) {
                                     uk.thewyj.app.finance.CurrencyMoney.digits.keys.forEach { code ->
@@ -251,50 +253,50 @@ fun PaymentVerificationScreen(
                                 }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                                DirectionChoice("支出", state.direction == "EXPENSE") { state.direction = "EXPENSE" }
-                                DirectionChoice("收入", state.direction == "INCOME") { state.direction = "INCOME" }
-                                DirectionChoice("退款", state.direction == "REFUND") { state.direction = "REFUND" }
+                                DirectionChoice(stringResource(R.string.expense), state.direction == "EXPENSE") { state.direction = "EXPENSE" }
+                                DirectionChoice(stringResource(R.string.income), state.direction == "INCOME") { state.direction = "INCOME" }
+                                DirectionChoice(stringResource(R.string.refund), state.direction == "REFUND") { state.direction = "REFUND" }
                             }
                             OutlinedTextField(
                                 value = state.merchantText,
                                 onValueChange = { state.merchantText = it.take(60) },
-                                label = { Text("商户 / 对方") },
+                                label = { Text(stringResource(R.string.merchant)) },
                                 singleLine = true,
                                 shape = ThewyjRadius.Medium,
                                 modifier = Modifier.fillMaxWidth(),
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                                 ThewyjPrimaryButton(
-                                    text = { Text("保存并记账") },
+                                    text = { Text(stringResource(R.string.record_and_save)) },
                                     onClick = { scope.launch { state.saveAndConfirm(item, confirm = true) } },
                                 )
-                                TextButton(onClick = { state.cancelEdit() }) { Text("取消") }
+                                TextButton(onClick = { state.cancelEdit() }) { Text(stringResource(R.string.cancel)) }
                             }
                         } else {
                             Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                                 if (item.ocrSuggested || item.evidenceConflict) {
                                     ThewyjPrimaryButton(
-                                        text = { Text("核对金额并确认") },
+                                        text = { Text(stringResource(R.string.confirm_amount)) },
                                         onClick = { state.beginEdit(item) },
                                     )
                                 } else if (item.needsVerification) {
                                     ThewyjPrimaryButton(
-                                        text = { Text(if (ticketActive) "重新核实" else "核实交易") },
+                                        text = { Text(if (ticketActive) stringResource(R.string.verify_again) else stringResource(R.string.verify_transaction)) },
                                         onClick = { scope.launch { state.startVerification(item) } },
                                     )
                                 } else if (item.deviceBooks) {
                                     ThewyjPrimaryButton(
-                                        text = { Text("确认记账") },
+                                        text = { Text(stringResource(R.string.record_entry)) },
                                         onClick = { scope.launch { state.confirm(item) } },
                                     )
                                 } else {
                                     // Amount-known captures were uploaded: the
                                     // Finance page owns confirmation, so this
                                     // never books a second transaction.
-                                    ThewyjPrimaryButton(text = { Text("在财务中确认") }, onClick = onOpenFinance)
+                                    ThewyjPrimaryButton(text = { Text(stringResource(R.string.confirm_finance)) }, onClick = onOpenFinance)
                                 }
                                 TextButton(onClick = { state.beginEdit(item) }) {
-                                    Text(if (item.needsAmount) "填写金额" else "修改")
+                                    Text(if (item.needsAmount) stringResource(R.string.enter_amount) else stringResource(R.string.edit))
                                 }
                                 if (ticketActive) {
                                     TextButton(
@@ -305,7 +307,7 @@ fun PaymentVerificationScreen(
                                                 state.reportOpenAppFailure(item.appLabel)
                                             }
                                         } },
-                                    ) { Text("打开应用") }
+                                    ) { Text(stringResource(R.string.open_app)) }
                                 }
                             }
                             val ignoring = state.isBusy(item, "ignore")
@@ -313,7 +315,7 @@ fun PaymentVerificationScreen(
                                 onClick = { scope.launch { state.ignore(item) } },
                                 enabled = !ignoring,
                             ) {
-                                Text(if (ignoring) "正在忽略…" else "忽略这笔")
+                                Text(if (ignoring) stringResource(R.string.ignoring) else stringResource(R.string.ignore_transaction))
                             }
                         }
                     }
@@ -333,59 +335,69 @@ private fun DirectionChoice(label: String, selected: Boolean, onClick: () -> Uni
     }
 }
 
+@Composable
 private fun stateLabel(item: PaymentVerificationCenter.Item): String = when {
-    item.evidenceConflict -> "金额或方向待核对"
-    item.localEvidencePending -> "本机已识别 · 待同步"
-    item.canonicalIdentity.isNotBlank() && item.needsAmount -> "金额待核实"
-    item.canonicalIdentity.isNotBlank() && item.direction == uk.thewyj.app.task21.FinanceDirection.UNKNOWN -> "方向待核实"
-    item.canonicalIdentity.isNotBlank() -> "云端待确认"
-    item.syncState == PaymentVerificationCenter.SyncState.SYNCED -> "已记录到财务"
-    item.syncState == PaymentVerificationCenter.SyncState.UNRESOLVED_REMOTE -> "云端关联待核对"
-    item.ocrSuggested -> "OCR 建议金额待核对"
-    item.direction == uk.thewyj.app.task21.FinanceDirection.UNKNOWN && !item.needsAmount -> "方向待核实"
-    item.needsAmount -> "金额待核实"
-    item.syncState == PaymentVerificationCenter.SyncState.LOCAL_ONLY -> "仅本机待核对"
-    item.authority == PaymentVerificationCenter.Authority.SERVER -> "等待在财务中确认"
-    item.state == "ENRICHMENT_EXPIRED" -> "金额待核实"
-    item.state == "ENRICHMENT_VERIFIED" -> "已核实金额"
-    item.state == "VERIFICATION_FAILED" -> "核实失败"
-    else -> "等待确认记账"
+    item.evidenceConflict -> stringResource(R.string.check_details)
+    item.localEvidencePending -> stringResource(R.string.local_sync_pending)
+    item.canonicalIdentity.isNotBlank() && item.needsAmount -> stringResource(R.string.check_amount)
+    item.canonicalIdentity.isNotBlank() && item.direction == uk.thewyj.app.task21.FinanceDirection.UNKNOWN -> stringResource(R.string.check_direction)
+    item.canonicalIdentity.isNotBlank() -> stringResource(R.string.cloud_unconfirmed)
+    item.syncState == PaymentVerificationCenter.SyncState.SYNCED -> stringResource(R.string.recorded)
+    item.syncState == PaymentVerificationCenter.SyncState.UNRESOLVED_REMOTE -> stringResource(R.string.check_link)
+    item.ocrSuggested -> stringResource(R.string.check_suggestion)
+    item.direction == uk.thewyj.app.task21.FinanceDirection.UNKNOWN && !item.needsAmount -> stringResource(R.string.check_direction)
+    item.needsAmount -> stringResource(R.string.check_amount)
+    item.syncState == PaymentVerificationCenter.SyncState.LOCAL_ONLY -> stringResource(R.string.check_local)
+    item.authority == PaymentVerificationCenter.Authority.SERVER -> stringResource(R.string.waiting_finance)
+    item.state == "ENRICHMENT_EXPIRED" -> stringResource(R.string.check_amount)
+    item.state == "ENRICHMENT_VERIFIED" -> stringResource(R.string.verified_amount)
+    item.state == "VERIFICATION_FAILED" -> stringResource(R.string.verification_failed)
+    else -> stringResource(R.string.await_confirmation)
 }
 
+@Composable
 private fun amountLine(item: PaymentVerificationCenter.Item): String {
-    if (item.moneyUnitReview) return item.observedAmountDecimal?.let { "候选金额 $it · 币种与单位待确认" } ?: "原币金额单位待核实，请重新填写"
+    if (item.moneyUnitReview) return item.observedAmountDecimal?.let { stringResource(R.string.candidate_amount, it) } ?: stringResource(R.string.check_units)
     val amount = item.displayAmountMinor
-    if (amount == null || amount <= 0) return item.observedAmountDecimal?.let { "候选金额 $it · 币种与单位待确认" } ?: "暂未识别到金额"
+    if (amount == null || amount <= 0) return item.observedAmountDecimal?.let { stringResource(R.string.candidate_amount, it) } ?: stringResource(R.string.no_amount)
     val direction = when (item.displayDirection.name) {
-        "INCOME" -> "收入"
-        "REFUND" -> "退款"
-        "EXPENSE" -> "支出"
+        "INCOME" -> stringResource(R.string.income)
+        "REFUND" -> stringResource(R.string.refund)
+        "EXPENSE" -> stringResource(R.string.expense)
         else -> ""
     }
     return "$direction ${uk.thewyj.app.finance.CurrencyMoney.format(amount, item.displayCurrency)}".trim() +
-        if (item.currencyReviewRequired) " · 默认币种待核实" else ""
+        if (item.currencyReviewRequired) stringResource(R.string.check_default) else ""
 }
 
+@Composable
 private fun sourceLine(item: PaymentVerificationCenter.Item): String {
-    val time = if (item.occurredAtMs > 0L) java.text.SimpleDateFormat("MM-dd HH:mm:ss", java.util.Locale.CHINA)
-        .format(java.util.Date(item.occurredAtMs)) else "时间待核对"
-    val merchant = item.merchant.ifBlank { "未识别商户" }
-    val edited = if (item.hasEdits) " · 已人工修正" else ""
+    val time = if (item.occurredAtMs > 0L) reviewTime(item.occurredAtMs) else stringResource(R.string.time_pending)
+    val merchant = item.merchant.ifBlank { stringResource(R.string.no_merchant) }
+    val edited = if (item.hasEdits) stringResource(R.string.edited) else ""
     return "$time · $merchant$edited"
 }
 
+@Composable
 private fun syncLine(item: PaymentVerificationCenter.Item): String? = when {
-    item.canonicalIdentity.isNotBlank() && item.localEvidencePending -> "待核实 · 已保存至本机，等待同步"
-    item.canonicalIdentity.isNotBlank() -> "待核实 · 已同步至云端"
+    item.canonicalIdentity.isNotBlank() && item.localEvidencePending -> stringResource(R.string.pending_local)
+    item.canonicalIdentity.isNotBlank() -> stringResource(R.string.pending_synced)
     item.syncState == PaymentVerificationCenter.SyncState.SYNCED ->
-        if (item.financeTransactionId.isNotBlank()) "已入账 · 已同步至云端（流水 ${item.financeTransactionId.take(18)}…）" else "已入账 · 已同步至云端"
-    item.syncState == PaymentVerificationCenter.SyncState.PENDING_SYNC -> "已保存至本机，等待同步"
-    item.syncState == PaymentVerificationCenter.SyncState.SYNC_FAILED -> "同步失败，等待重试（已安全保留在本机）"
+        if (item.financeTransactionId.isNotBlank()) stringResource(R.string.synced_id, item.financeTransactionId.take(18)) else stringResource(R.string.recorded_synced)
+    item.syncState == PaymentVerificationCenter.SyncState.PENDING_SYNC -> stringResource(R.string.local_pending)
+    item.syncState == PaymentVerificationCenter.SyncState.SYNC_FAILED -> stringResource(R.string.sync_retry)
     item.syncState == PaymentVerificationCenter.SyncState.SYNC_REJECTED ->
-        "云端拒绝这笔记账${if (item.notice.isNotBlank()) "（${item.notice}）" else ""}，同步失败，等待重试"
+        stringResource(R.string.reject_cloud, if (item.notice.isNotBlank()) "（${item.notice}）" else "")
     item.syncState == PaymentVerificationCenter.SyncState.UNRESOLVED_REMOTE ->
-        "待核实 · 已保存至本机，等待与云端对账"
+        stringResource(R.string.pending_reconcile)
     item.syncState == PaymentVerificationCenter.SyncState.LOCAL_ONLY ->
-        "待核实 · 已保存至本机，等待同步"
+        stringResource(R.string.pending_local)
     else -> null
+}
+
+@Composable
+private fun reviewTime(epochMs: Long): String {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMddHHmmss")
+    return java.text.SimpleDateFormat(pattern, locale).format(java.util.Date(epochMs))
 }

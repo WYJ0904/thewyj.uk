@@ -1,3 +1,4 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 /**
  * Aeris V6.3 I07 Shared Motion & Interaction Engine.
  * Presentation only. Business locks, routing and durable state remain in their owners.
@@ -656,10 +657,10 @@ const DEFAULT_DURATIONS = Object.freeze({
 });
 
 const TONE_LABELS = Object.freeze({
-  info: "提示",
-  success: "完成",
-  warning: "注意",
-  error: "错误",
+  get info() { return t('feedbackUI.info'); },
+  get success() { return t('feedbackUI.done'); },
+  get warning() { return t('feedbackUI.warning'); },
+  get error() { return t('feedbackUI.error'); },
 });
 
 const VALID_TONES = new Set(["info", "success", "warning", "error"]);
@@ -705,7 +706,7 @@ export function createToastManager({
     region = doc.createElement("aside");
     region.className = "ds-toast-region";
     region.setAttribute("role", "region");
-    region.setAttribute("aria-label", "系统状态通知");
+    region.setAttribute("aria-label", t('feedbackUI.region'));
 
     listNode = doc.createElement("div");
     listNode.className = "ds-toast-stack";
@@ -741,7 +742,7 @@ export function createToastManager({
     const target = tone === "error" ? assertiveLive : politeLive;
     if (!target) return;
     target.textContent = "";
-    const text = `${TONE_LABELS[tone] || "提示"}：${message}`;
+    const text = `${TONE_LABELS[tone] || t('feedbackUI.info')}：${message}`;
     if (typeof view?.queueMicrotask === "function") {
       view.queueMicrotask(() => { if (!disposed && target) target.textContent = text; });
     } else {
@@ -782,11 +783,11 @@ export function createToastManager({
     item.dataset.toastId = entry.id;
     item.dataset.tone = entry.tone;
     item.setAttribute("role", "group");
-    item.setAttribute("aria-label", TONE_LABELS[entry.tone] || "提示");
+    item.setAttribute("aria-label", TONE_LABELS[entry.tone] || t('feedbackUI.info'));
 
     const badge = doc.createElement("span");
     badge.className = "ds-toast-tone";
-    badge.textContent = TONE_LABELS[entry.tone] || "提示";
+    badge.textContent = TONE_LABELS[entry.tone] || t('feedbackUI.info');
 
     const body = doc.createElement("div");
     body.className = "ds-toast-body";
@@ -815,8 +816,8 @@ export function createToastManager({
     const closeBtn = doc.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "ds-toast-close";
-    closeBtn.setAttribute("aria-label", `关闭${TONE_LABELS[entry.tone] || ""}通知：${entry.message}`.slice(0, 80));
-    closeBtn.textContent = "关闭";
+    closeBtn.setAttribute("aria-label", t('feedbackUI.dismiss',{a:TONE_LABELS[entry.tone] || '',b:entry.message}).slice(0, 80));
+    closeBtn.textContent = t('feedbackUI.close');
     closeBtn.addEventListener("click", () => dismiss(entry.id, { restoreSiblingFocus: true }));
 
     item.addEventListener("pointerenter", () => pauseTimer(entry));
@@ -889,7 +890,7 @@ export function createToastManager({
         existingOverflow.count += 1;
         existingOverflow.sticky = true;
         existingOverflow.remainingMs = Infinity;
-        existingOverflow.message = `另有 ${existingOverflow.count} 条错误待处理（最新：${entry.message}）`;
+        existingOverflow.message = t('feedbackUI.overflow',{a:existingOverflow.count,b:entry.message});
         return existingOverflow.id;
       }
       const displaced = queue.pop();
@@ -897,7 +898,7 @@ export function createToastManager({
       const summaryEntry = {
         id: displaced?.id || entry.id,
         tone: "error",
-        message: `另有 ${summaryCount} 条错误待处理（最新：${entry.message}）`,
+        message: t('feedbackUI.overflow',{a:summaryCount,b:entry.message}),
         dedupeKey: overflowKey,
         sticky: true,
         remainingMs: Infinity,
@@ -2048,7 +2049,7 @@ export function attachFileDropFeedback(zone, {
         const check = validate(files);
         if (check && check.ok === false) {
           setState("error");
-          showToast({ tone: "error", message: check.message || "文件校验未通过，请重新选择。" }, {}, doc);
+          showToast({ tone: "error", message: check.message || t('feedbackUI.verify') }, {}, doc);
           return;
         }
       }
@@ -2064,7 +2065,7 @@ export function attachFileDropFeedback(zone, {
       const check = validate(files);
       if (check && check.ok === false) {
         setState("error");
-        showToast({ tone: "error", message: check.message || "文件校验未通过，请重新选择。" }, {}, doc);
+        showToast({ tone: "error", message: check.message || t('feedbackUI.verify') }, {}, doc);
         return;
       }
     }

@@ -1,3 +1,12 @@
+import { translate } from '../core/locale.js?release=20261212-aeris-task45-local';
+const dayLabels = {
+  unset: ["未设目标","No goal","目標未設定"],
+  rest: ["休息日","Rest day","休み"],
+  planned: ["计划学习","Study planned","学習予定"],
+  met: ["已达标","Goal reached","目標達成"],
+  notMet: ["未达标","Below goal","目標未達"],
+  none: ["未学习","No study","学習なし"],
+};
 // One Task11 config, shared across devices. Keep civil dates separate from instants.
 export const PLAN_ID = "v1|config|c3R1ZHktcGxhbm5lcg";
 export const DEFAULT_ZONE = "Asia/Hong_Kong";
@@ -116,9 +125,9 @@ export function activityStreak(days, today) {
 
 export function dayState(plan, counts, day, today) {
   const { scheduled, complete, remaining, reviewRemaining } = progressFor(plan, counts, day);
-  const label = !plan?.goal ? "未设目标" : !scheduled ? "休息日" : day > today ? "计划学习" :
-    complete ? "已达标" : counts?.total ? "未达标" : "未学习";
-  return { day, plan, label, scheduled, complete, remaining, reviewRemaining,
+  const status = !plan?.goal ? 'unset' : !scheduled ? 'rest' : day > today ? 'planned' :
+    complete ? 'met' : counts?.total ? 'notMet' : 'none';
+  return { day, plan, get label() { return translate(dayLabels,status); }, scheduled, complete, remaining, reviewRemaining,
     total: counts?.total || 0, review: counts?.review || 0, rounds: counts?.rounds || 0 };
 }
 

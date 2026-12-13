@@ -1,5 +1,7 @@
-import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261213-aeris-admin-console-v2";
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261213-aeris-admin-console-v2";
+import { bindMessages, t } from './js/core/i18n.js?release=20261212-aeris-task45-local';
+import { displayLanguage, formatDateTime } from './js/core/locale.js?release=20261212-aeris-task45-local';
+import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-task45-local";
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261212-aeris-task45-local";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -11,7 +13,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261213-aeris-admin-console-v2";
+} from "./js/tools/catalog.js?release=20261212-aeris-task45-local";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -27,9 +29,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261213-aeris-admin-console-v2";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261213-aeris-admin-console-v2";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261213-aeris-admin-console-v2";
+} from "./js/tools/random.js?release=20261212-aeris-task45-local";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261212-aeris-task45-local";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261212-aeris-task45-local";
 import {
   csvString,
   decodeLocalText,
@@ -38,18 +40,18 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261213-aeris-admin-console-v2";
+} from "./js/tools/file.js?release=20261212-aeris-task45-local";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261213-aeris-admin-console-v2";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261213-aeris-admin-console-v2";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261213-aeris-admin-console-v2";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261213-aeris-admin-console-v2";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeris-admin-console-v2";
+} from "./js/tools/image.js?release=20261212-aeris-task45-local";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261212-aeris-task45-local";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261212-aeris-task45-local";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-task45-local";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261212-aeris-task45-local";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();
@@ -288,7 +290,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
             kind: "tool_recent",
             path: "/api/tools/recent",
             payload: { tool_id: latest },
-            label: `记录最近使用工具：${TOOL_MAP.get(latest)?.name || latest}`,
+            label: t('toolRun.recent',{a:TOOL_MAP.get(latest)?.name || latest}),
             refKey: `tool_recent:${latest}`,
           }).catch(() => {});
         }
@@ -340,7 +342,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     if (!button.dataset.originalLabel) button.dataset.originalLabel = button.textContent;
     const prevTimer = Number(button.dataset.copyTimer || 0);
     if (prevTimer) window.clearTimeout(prevTimer);
-    button.textContent = copied ? "已复制" : "复制失败";
+    button.textContent = copied ? t('share.copied') : t('toolRun.failed');
     button.dataset.copyTimer = String(window.setTimeout(() => {
       delete button.dataset.copyTimer;
       if (button.isConnected && button.dataset.originalLabel) button.textContent = button.dataset.originalLabel;
@@ -351,7 +353,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     const target = byId("toolCategoryList");
     if (!target) return;
     const items = [
-      { id: "all", name: "全部工具", shortName: "全部", count: CATALOG_TOOLS.length },
+      { id: "all", name: t('tool.all'), shortName: t('search.all'), count: CATALOG_TOOLS.length },
       ...CATEGORY_DEFINITIONS.map((category) => ({
         ...category,
         count: CATALOG_TOOLS.filter((tool) => tool.category === category.id).length,
@@ -359,7 +361,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     ];
     reconcileKeyedRows(target, items, {
       key: (category) => category.id,
-      signature: (category) => `${category.id}:${currentCategory === category.id}:${category.count}`,
+      signature: (category) => `${displayLanguage()}:${category.id}:${currentCategory === category.id}:${category.count}`,
       render: (category) => `<button class="tool-category-pill${currentCategory === category.id ? " active" : ""}" type="button" data-tool-category="${category.id}" aria-pressed="${currentCategory === category.id}">
         <span class="tool-category-pill-name">${category.shortName || category.name}</span>
         <span class="tool-category-pill-count">${category.count}</span>
@@ -383,7 +385,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         <strong class="tool-tile-name">${escapeHtml(tool.name)}</strong>
         ${hasQuery ? `<span class="tool-result-description">${escapeHtml(tool.description)}</span><em class="tool-tile-cat">${escapeHtml(category.shortName || category.name)}</em>` : ""}
       </button>
-      <button class="tool-card-favorite${favorite ? " active" : ""}" type="button" data-toggle-favorite="${tool.id}" aria-pressed="${Boolean(favorite)}" aria-label="${favorite ? "取消收藏" : "收藏"} ${escapeHtml(tool.name)}" title="${favorite ? "取消收藏" : "收藏"}">${iconSvg("bookmark", "ui-icon bookmark-icon")}</button>
+      <button class="tool-card-favorite${favorite ? " active" : ""}" type="button" data-toggle-favorite="${tool.id}" aria-pressed="${Boolean(favorite)}" aria-label="${t(favorite ? 'tool.unstar' : 'tool.star')} ${escapeHtml(tool.name)}" title="${t(favorite ? 'tool.unstar' : 'tool.star')}">${iconSvg("bookmark", "ui-icon bookmark-icon")}</button>
     </article>`;
   }
 
@@ -408,20 +410,20 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     const target = byId("toolCatalog");
     if (!target) return;
     byId("toolCatalogTitle").textContent = query
-      ? `搜索结果`
-      : (currentCategory === "all" ? "全部工具" : (CATEGORY_MAP.get(currentCategory)?.name || "全部工具"));
-    byId("toolResultCount").textContent = `${tools.length} 项`;
+      ? t('tool.results')
+      : (currentCategory === "all" ? t('tool.all') : (CATEGORY_MAP.get(currentCategory)?.name || t('tool.all')));
+    byId("toolResultCount").textContent = t('tool.count',{count:tools.length});
     const filter = `${currentCategory}:${query}`;
     if (filter !== catalogFilter) { catalogFilter = filter; catalogLimit = CATALOG_BATCH; }
     reconcileKeyedRows(target, tools.slice(0, catalogLimit), {
       key: (tool) => tool.id,
-      signature: (tool) => `${tool.id}:${Boolean(favoriteFor(tool.id))}:${Boolean(query)}`,
+      signature: (tool) => `${displayLanguage()}:${tool.id}:${Boolean(favoriteFor(tool.id))}:${Boolean(query)}`,
       render: toolCard,
-      empty: '<div class="tool-empty"><p>没有找到匹配的工具，可以试试 JSON、压图、密码或二维码。</p><button class="button-secondary" type="button" data-clear-tool-search>清空搜索</button></div>',
+      empty: `<div class="tool-empty"><p data-msg="tool.empty">${escapeHtml(t('tool.empty'))}</p><button class="button-secondary" type="button" data-clear-tool-search data-msg="tool.clear">${escapeHtml(t('tool.clear'))}</button></div>`,
     });
     target.setAttribute("aria-busy", "false");
     const more = byId("toolCatalogMoreBtn");
-    if (more) { more.hidden = tools.length <= catalogLimit; more.textContent = `显示更多（剩余 ${Math.max(0, tools.length - catalogLimit)} 项）`; }
+    if (more) { more.hidden = tools.length <= catalogLimit; more.textContent = t('tool.remaining',{count:Math.max(0, tools.length - catalogLimit)}); }
     bindToolButtons(target);
     syncToolKeyboardHighlight(query ? 0 : -1);
   }
@@ -457,7 +459,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       reconcileKeyedRows(byId("favoriteToolsList"), favoriteTools, {
         key: (tool) => tool.id,
         signature: (tool) => `${tool.id}:${Boolean(favoriteFor(tool.id)?.pinned)}`,
-        render: (tool) => `<button class="tool-shelf-chip" type="button" data-open-tool="${tool.id}" title="${escapeHtml(tool.description)}"><span class="tool-shelf-chip-icon" aria-hidden="true">${toolIconSvg(tool, "ui-icon")}</span><span>${favoriteFor(tool.id)?.pinned ? "已固定 · " : ""}${escapeHtml(tool.name)}</span></button>`,
+        render: (tool) => `<button class="tool-shelf-chip" type="button" data-open-tool="${tool.id}" title="${escapeHtml(tool.description)}"><span class="tool-shelf-chip-icon" aria-hidden="true">${toolIconSvg(tool, "ui-icon")}</span><span>${favoriteFor(tool.id)?.pinned ? t('toolRun.pinned')+' ' : ""}${escapeHtml(tool.name)}</span></button>`,
       });
       bindToolButtons(byId("favoriteToolsList"));
     }
@@ -531,13 +533,13 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         kind: "tool_favorite",
         path: "/api/tools/favorite",
         payload: { tool_id: toolId, favorite, pinned },
-        label: `${favorite ? "收藏" : "取消收藏"}工具：${toolName}`,
+        label: t('toolRun.favoriteAction',{a:favorite ? t('tool.star') : t('tool.unstar'),b:toolName}),
         refKey: `tool_favorite:${toolId}`,
         applyOptimistic: undefined,
         onOptimistic: applyOptimisticFavorite,
       });
       if (res.queued) {
-        setMessage("已保存本机收藏状态，联网后自动同步云端");
+        setMessage(t('toolRun.queuedFavorites'));
         return;
       }
       await loadPreferences({ force: true });
@@ -550,17 +552,17 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
   function updateWorkbenchActions() {
     if (!currentTool) return;
     const favorite = favoriteFor(currentTool.id);
-    byId("favoriteToolBtn").textContent = favorite ? "取消收藏" : "收藏";
-    byId("pinToolBtn").textContent = favorite?.pinned ? "取消固定" : "固定";
+    byId("favoriteToolBtn").textContent = t(favorite ? 'tool.unstar' : 'tool.star');
+    byId("pinToolBtn").textContent = favorite?.pinned ? t('toolRun.unpin') : t('tool.pin');
   }
 
   function renderConfigControls(toolId) {
     const configs = configsFor(toolId);
     return `<details class="tool-config-box"${configs.length ? " open" : ""}>
-      <summary class="tool-config-summary"><span>参数预设</span><small>${configs.length ? `${configs.length} 个已保存` : "可保存常用参数"}</small></summary>
+      <summary class="tool-config-summary"><span data-msg="toolsUI.presets">${escapeHtml(t('toolsUI.presets'))}</span><small>${configs.length ? t('toolRun.savedCount',{a:configs.length}) : t('toolsUI.saveHint')}</small></summary>
       <div class="tool-config-inner">
-        <div class="tool-config-save-row"><input id="toolConfigName" maxlength="80" placeholder="配置名称" /><button class="button-secondary" id="saveToolConfigBtn" type="button">保存当前参数</button></div>
-        <div class="saved-config-list" id="savedToolConfigList">${configs.map((item) => `<span class="saved-config-chip"><button class="button-ghost" type="button" data-load-config="${item.id}">${escapeHtml(item.name)}</button><button class="button-ghost danger-text" type="button" data-delete-config="${item.id}" aria-label="删除配置">${iconSvg("delete")}</button></span>`).join("") || "<small>暂无已保存配置</small>"}</div>
+        <div class="tool-config-save-row"><input id="toolConfigName" maxlength="80" placeholder="${escapeHtml(t('toolsUI.presetName'))}" /><button class="button-secondary" id="saveToolConfigBtn" type="button" data-msg="toolsUI.saveParams">${escapeHtml(t('toolsUI.saveParams'))}</button></div>
+        <div class="saved-config-list" id="savedToolConfigList">${configs.map((item) => `<span class="saved-config-chip"><button class="button-ghost" type="button" data-load-config="${item.id}">${escapeHtml(item.name)}</button><button class="button-ghost danger-text" type="button" data-delete-config="${item.id}" aria-label="${escapeHtml(t('toolRun.deleteConfig'))}">${iconSvg("delete")}</button></span>`).join("") || `<small data-msg="toolsUI.noPresets">${escapeHtml(t('toolsUI.noPresets'))}</small>`}</div>
       </div>
     </details>`;
   }
@@ -589,7 +591,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
   function bindConfigControls() {
     byId("saveToolConfigBtn")?.addEventListener("click", async () => {
       const name = byId("toolConfigName").value.trim();
-      if (!name) return setMessage("请输入配置名称", true);
+      if (!name) return setMessage(t('toolsUI.configRequired'), true);
       const config = collectConfig();
       const targetToolId = currentTool.id;
       try {
@@ -597,7 +599,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           kind: "tool_config_save",
           path: "/api/tools/config/save",
           payload: { tool_id: targetToolId, name, config },
-          label: `保存参数预设：${name}`,
+          label: t('toolRun.savePreset',{a:name}),
           refKey: `tool_config:${targetToolId}:${name}`,
           onOptimistic: (opId) => {
             preferences.configs = [
@@ -609,18 +611,18 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         });
         if (res.queued) {
           renderCurrentTool();
-          setMessage("预设已保存本机并加入待同步队列，联网后自动保存至云端");
+          setMessage(t('toolRun.queued'));
           return;
         }
         await loadPreferences({ force: true });
         renderCurrentTool();
-        setMessage("配置已保存");
+        setMessage(t('toolRun.saved'));
       } catch (error) { setMessage(error.message, true); }
     });
     byId("savedToolConfigList")?.querySelectorAll("[data-load-config]").forEach((button) => button.addEventListener("click", () => {
       const item = preferences.configs.find((config) => config.id === button.dataset.loadConfig);
       applyConfig(item?.config || {});
-      setMessage("配置已载入");
+      setMessage(t('toolRun.loaded'));
     }));
     byId("savedToolConfigList")?.querySelectorAll("[data-delete-config]").forEach((button) => button.addEventListener("click", async () => {
       const configId = button.dataset.deleteConfig;
@@ -632,14 +634,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           preferences.configs = preferences.configs.filter((item) => item.id !== configId);
           persistPreferences();
           renderCurrentTool();
-          setMessage("已撤销未上传的本地预设");
+          setMessage(t('toolRun.reverted'));
           return;
         }
         const res = await submitOrQueueToolOp({
           kind: "tool_config_delete",
           path: "/api/tools/config/delete",
           payload: { id: configId },
-          label: "删除工具参数预设",
+          label: t('toolRun.removePreset'),
           refKey: `tool_config_id:${configId}`,
           onOptimistic: () => {
             preferences.configs = preferences.configs.filter((item) => item.id !== configId);
@@ -648,12 +650,12 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         });
         if (res.queued) {
           renderCurrentTool();
-          setMessage("已从本机移除预设，联网后同步删除云端配置");
+          setMessage(t('toolRun.deletedLocal'));
           return;
         }
         await loadPreferences({ force: true });
         renderCurrentTool();
-        setMessage("配置已删除");
+        setMessage(t('toolRun.deleted'));
       } catch (error) {
         setMessage(error.message, true);
       }
@@ -663,20 +665,20 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
   function textToolFields(toolId) {
     const secondaryTools = new Set(["find-replace", "regex-replace", "text-diff"]);
     const parameterLabels = {
-      "line-prefix": "前缀", "line-suffix": "后缀", "line-numbers": "编号分隔符",
-      "find-replace": "查找内容", "regex-replace": "正则表达式",
+      "line-prefix": t('toolsUI.prefix'), "line-suffix": t('toolsUI.suffix'), "line-numbers": t('toolsUI.separator'),
+      "find-replace": t('toolsUI.find'), "regex-replace": t('toolsUI.regex'),
     };
     const options = {
-      "letter-case": [["upper", "大写"], ["lower", "小写"], ["title", "标题格式"]],
-      "regex-replace": [["g", "全局"], ["gi", "全局且忽略大小写"], ["gm", "全局多行"]],
-      "sort-lines": [["asc", "升序"], ["desc", "降序"]],
-      base64: [["encode", "编码"], ["decode", "解码"]], "url-code": [["encode", "编码"], ["decode", "解码"]],
-      "html-entities": [["encode", "编码"], ["decode", "解码"]], "unicode-code": [["encode", "转义"], ["decode", "还原"]],
-      "chinese-convert": [["traditional", "简体转繁体"], ["simple", "繁体转简体"]],
+      "letter-case": [["upper", t('toolsUI.upper')], ["lower", t('toolsUI.lower')], ["title", t('toolsUI.title')]],
+      "regex-replace": [["g", t('toolsUI.global')], ["gi", t('toolsUI.ignoreCase')], ["gm", t('toolsUI.multiline')]],
+      "sort-lines": [["asc", t('toolsUI.asc')], ["desc", t('toolsUI.desc')]],
+      base64: [["encode", t('toolsUI.encode')], ["decode", t('toolsUI.decode')]], "url-code": [["encode", t('toolsUI.encode')], ["decode", t('toolsUI.decode')]],
+      "html-entities": [["encode", t('toolsUI.encode')], ["decode", t('toolsUI.decode')]], "unicode-code": [["encode", t('toolsUI.escape')], ["decode", t('toolsUI.unescape')]],
+      "chinese-convert": [["traditional", t('toolsUI.traditional')], ["simple", t('toolsUI.simplified')]],
     };
-    const optionHtml = options[toolId] ? `<label><span>模式</span><select id="textToolOption" data-config="option">${options[toolId].map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>` : "";
+    const optionHtml = options[toolId] ? `<label><span data-msg="toolsUI.mode">${escapeHtml(t('toolsUI.mode'))}</span><select id="textToolOption" data-config="option">${options[toolId].map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>` : "";
     const parameterHtml = parameterLabels[toolId] ? `<label><span>${parameterLabels[toolId]}</span><input id="textToolParameter" data-config="parameter" /></label>` : '<input id="textToolParameter" type="hidden" />';
-    const secondaryHtml = secondaryTools.has(toolId) ? `<label class="tool-wide"><span>${toolId === "text-diff" ? "对比文本" : "替换为"}</span><textarea id="textToolSecondary" ${toolId === "text-diff" ? "" : "data-config=\"replacement\""}></textarea></label>` : '<textarea id="textToolSecondary" class="hidden"></textarea>';
+    const secondaryHtml = secondaryTools.has(toolId) ? `<label class="tool-wide"><span>${toolId === "text-diff" ? t('toolsUI.compare') : t('toolsUI.replace')}</span><textarea id="textToolSecondary" ${toolId === "text-diff" ? "" : "data-config=\"replacement\""}></textarea></label>` : '<textarea id="textToolSecondary" class="hidden"></textarea>';
     return { optionHtml, parameterHtml, secondaryHtml };
   }
 
@@ -688,23 +690,23 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       <div class="tool-editor-toolbar">
         ${hasOptions ? `<div class="tool-options tool-toolbar-options">${parameterHtml}${optionHtml}</div>` : `${parameterHtml}<div class="tool-toolbar-spacer"></div>`}
         <div class="tool-command-row">
-          <button class="primary" id="runTextToolBtn" type="button">处理</button>
-          <button class="button-secondary" id="copyTextToolBtn" type="button">复制结果</button>
-          <button class="button-ghost" id="downloadTextToolBtn" type="button">下载 TXT</button>
-          <button class="button-ghost" id="clearTextToolBtn" type="button">清空</button>
-          ${json ? '<button class="button-ghost" id="undoJsonClear" type="button" hidden>撤销清空</button>' : ""}
+          <button class="primary" id="runTextToolBtn" type="button" data-msg="toolsUI.process">${escapeHtml(t('toolsUI.process'))}</button>
+          <button class="button-secondary" id="copyTextToolBtn" type="button" data-msg="workflow.copyOutput">${escapeHtml(t('workflow.copyOutput'))}</button>
+          <button class="button-ghost" id="downloadTextToolBtn" type="button" data-msg="toolsUI.txt">${escapeHtml(t('toolsUI.txt'))}</button>
+          <button class="button-ghost" id="clearTextToolBtn" type="button" data-msg="common.clear">${escapeHtml(t('common.clear'))}</button>
+          ${json ? `<button class="button-ghost" id="undoJsonClear" type="button" hidden data-msg="trial.undo">${escapeHtml(t('trial.undo'))}</button>` : ""}
         </div>
       </div>
       <div class="tool-split-pane">
         <div class="tool-pane-input">
-          <div class="tool-pane-head"><span>输入</span><small id="textInputMeta">0 字符 · 0 行</small></div>
-          <label class="tool-wide tool-pane-field"><span class="visually-hidden">输入文本</span><textarea id="textToolInput" spellcheck="false" placeholder="在此粘贴或输入文本内容…"></textarea></label>
+          <div class="tool-pane-head"><span data-msg="workflow.input">${escapeHtml(t('workflow.input'))}</span><small id="textInputMeta" data-msg="toolsUI.zero">${escapeHtml(t('toolsUI.zero'))}</small></div>
+          <label class="tool-wide tool-pane-field"><span class="visually-hidden" data-msg="workflow.inputText">${escapeHtml(t('workflow.inputText'))}</span><textarea id="textToolInput" spellcheck="false" placeholder="${escapeHtml(t('toolsUI.inputHint'))}"></textarea></label>
           ${secondaryHtml}
         </div>
         <div class="tool-pane-output">
-          ${json ? '<pre class="json-result" id="jsonResult" tabindex="0" aria-label="结果" hidden></pre>' : ""}
-          <div class="tool-pane-head"><span>结果</span><small id="textOutputMeta">0 字符 · 0 行</small></div>
-          <label class="tool-wide tool-pane-field"><span class="visually-hidden">结果</span><textarea id="textToolOutput" readonly placeholder="处理结果将显示在这里…"></textarea></label>
+          ${json ? `<pre class="json-result" id="jsonResult" tabindex="0" aria-label="${escapeHtml(t('search.result'))}" hidden></pre>` : ""}
+          <div class="tool-pane-head"><span data-msg="search.result">${escapeHtml(t('search.result'))}</span><small id="textOutputMeta" data-msg="toolsUI.zero">${escapeHtml(t('toolsUI.zero'))}</small></div>
+          <label class="tool-wide tool-pane-field"><span class="visually-hidden" data-msg="search.result">${escapeHtml(t('search.result'))}</span><textarea id="textToolOutput" readonly placeholder="${escapeHtml(t('toolsUI.resultHint'))}"></textarea></label>
         </div>
       </div>
       ${renderConfigControls(tool.id)}
@@ -713,7 +715,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       if (!textarea || !metaEl) return;
       const val = textarea.value || "";
       const lines = val ? val.split(/\r?\n/).length : 0;
-      metaEl.textContent = `${val.length} 字符 · ${lines} 行`;
+      metaEl.textContent = t('toolsUI.stats',{characters:val.length,lines});
     };
     const inputEl = byId("textToolInput");
     const secondaryEl = byId("textToolSecondary");
@@ -739,7 +741,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         inputEl.value = previousInput;
         inputEl.dispatchEvent(new Event("input"));
         inputEl.focus({ preventScroll: true });
-        setMessage("已恢复输入");
+        setMessage(t('toolRun.restored'));
       });
     }
     const draftId = `tool:text:${tool.id}`;
@@ -751,7 +753,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         option: optionEl?.value || "",
       };
       if (payload.input || payload.secondary || payload.parameter) {
-        saveToolDraft(draftId, "tool_text", payload, `${tool.name}草稿`);
+        saveToolDraft(draftId, "tool_text", payload, t('toolRun.draft',{a:tool.name}));
       } else {
         clearToolDraft(draftId);
       }
@@ -783,7 +785,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       clearToolDraft(draftId);
       updateMeta(inputEl, byId("textInputMeta"));
       updateMeta(outputEl, byId("textOutputMeta"));
-      setMessage(json ? "已清空，可撤销" : "");
+      setMessage(json ? t('toolRun.cleared') : "");
       inputEl?.focus({ preventScroll: true });
     });
     byId("runTextToolBtn").addEventListener("click", async (event) => {
@@ -791,7 +793,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       button.disabled = true;
       try {
         if (tool.id === "chinese-convert") {
-          setMessage("正在加载本地简繁词典…");
+          setMessage(t('toolRun.dictionary'));
           await loadOpenCcMaps(fetchStaticText);
         }
         const output = runTextOperation(tool.id, byId("textToolInput").value, byId("textToolSecondary").value, byId("textToolParameter").value, byId("textToolOption")?.value || "");
@@ -801,10 +803,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           result.hidden = false;
         }
         updateMeta(outputEl, byId("textOutputMeta"));
-        setMessage(tool.id === "chinese-convert" && getOpenCcSource() !== "opencc" ? "官方词典不可用，已使用内置基础词典" : "处理完成");
+        setMessage(tool.id === "chinese-convert" && getOpenCcSource() !== "opencc" ? t('toolRun.fallback') : t('toolRun.done'));
       } catch (error) {
         if (json) inputEl.setAttribute("aria-invalid", "true");
-        setMessage("处理失败：" + (json ? jsonDiagnostic(inputEl.value, error) : error.message), true);
+        setMessage(t('toolRun.error') + (json ? jsonDiagnostic(inputEl.value, error) : error.message), true);
       } finally {
         button.disabled = false;
       }
@@ -830,8 +832,8 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     legacyNoticeEl,
     isWeighted = false,
     defaultItems = [],
-    itemPlaceholder = "选项名称",
-    addLabelPrefix = "选项",
+    itemPlaceholder = t('toolsUI.name'),
+    addLabelPrefix = t('toolsUI.option'),
     onRowsChange = () => {},
   }) {
     let rows = defaultItems.map((item) => ({ ...item }));
@@ -842,9 +844,9 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       if (!legacyNoticeEl) return;
       let text = "";
       if (legacyMeta.precisionPreserved) {
-        text = "已保留原有精确权重比例；未手动调整滑杆前，抽取与转盘扇区均按精确原权重计算。";
+        text = t('toolRun.precise');
       } else if (legacyMeta.convertedFromLegacy) {
-        text = "已将旧版大权重配置按比例无损映射为 0%–100% 滑杆权重。";
+        text = t('toolRun.normalized');
       }
       legacyNoticeEl.textContent = text;
       legacyNoticeEl.classList.toggle("hidden", !text);
@@ -870,15 +872,15 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         <div class="weight-option-row${item.excluded ? " is-zero-weight" : ""}" data-weight-row="${idx}" role="listitem">
           <div class="weight-option-top">
             <span class="weight-option-swatch" data-swatch-index="${idx % 8}" aria-hidden="true"></span>
-            <input class="weight-option-name" type="text" maxlength="60" value="${escapeHtml(rows[idx].name)}" placeholder="${escapeHtml(itemPlaceholder)}" aria-label="${escapeHtml(addLabelPrefix)} ${idx + 1} 名称" data-option-name="${idx}" />
-            <button class="button-ghost weight-option-delete" type="button" data-option-delete="${idx}" aria-label="删除 ${escapeHtml(rows[idx].name || `${addLabelPrefix} ${idx + 1}`)}" ${rows.length <= 1 ? "disabled" : ""}>${iconSvg("delete")}</button>
+            <input class="weight-option-name" type="text" maxlength="60" value="${escapeHtml(rows[idx].name)}" placeholder="${escapeHtml(itemPlaceholder)}" aria-label="${escapeHtml(t('toolsUI.itemName',{kind:addLabelPrefix,index:idx+1}))}" data-option-name="${idx}" />
+            <button class="button-ghost weight-option-delete" type="button" data-option-delete="${idx}" aria-label="${escapeHtml(t('toolsUI.itemDelete',{name:rows[idx].name || `${addLabelPrefix} ${idx + 1}`}))}" ${rows.length <= 1 ? "disabled" : ""}>${iconSvg("delete")}</button>
           </div>
           ${isWeighted ? `
           <div class="weight-option-slider-bar">
-            <input class="aeris-weight-slider" type="range" min="0" max="${HALF_PERCENT_MAX}" step="1" value="${item.halfUnits}" aria-label="${escapeHtml(rows[idx].name || `${addLabelPrefix} ${idx + 1}`)} 权重" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${item.weightPercent}" aria-valuetext="${formatWeightPercent(item.halfUnits)}" data-option-slider="${idx}" />
+            <input class="aeris-weight-slider" type="range" min="0" max="${HALF_PERCENT_MAX}" step="1" value="${item.halfUnits}" aria-label="${escapeHtml(t('toolsUI.weight',{name:rows[idx].name || `${addLabelPrefix} ${idx + 1}`}))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${item.weightPercent}" aria-valuetext="${formatWeightPercent(item.halfUnits)}" data-option-slider="${idx}" />
             <div class="weight-option-metrics">
               <strong class="weight-metric-value" data-weight-display>${typeof rows[idx].exactWeight === "number" ? `${rows[idx].exactWeight}` : formatWeightPercent(item.halfUnits)}</strong>
-              <small class="weight-metric-prob${item.excluded ? " is-excluded" : ""}" data-prob-display>${item.excluded ? "不参与抽取" : `概率 ${item.probabilityPercent.toFixed(1)}%`}</small>
+              <small class="weight-metric-prob${item.excluded ? " is-excluded" : ""}" data-prob-display>${item.excluded ? t('toolsUI.excluded') : t('toolsUI.prob',{p:item.probabilityPercent.toFixed(1)})}</small>
             </div>
           </div>` : ""}
         </div>`).join("");
@@ -970,16 +972,16 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     const isWeighted = tool.id === "weighted-wheel";
     const defaultItems = isWeighted
       ? [
-        { name: "方案 A", halfUnits: 80 },
-        { name: "方案 B", halfUnits: 60 },
-        { name: "方案 C", halfUnits: 40 },
-        { name: "方案 D", halfUnits: 20 },
+        { name: t('toolsUI.planA'), halfUnits: 80 },
+        { name: t('toolsUI.planB'), halfUnits: 60 },
+        { name: t('toolsUI.planC'), halfUnits: 40 },
+        { name: t('toolsUI.planD'), halfUnits: 20 },
       ]
       : [
-        { name: "选项 A", halfUnits: 50 },
-        { name: "选项 B", halfUnits: 50 },
-        { name: "选项 C", halfUnits: 50 },
-        { name: "选项 D", halfUnits: 50 },
+        { name: t('toolsUI.optionA'), halfUnits: 50 },
+        { name: t('toolsUI.optionB'), halfUnits: 50 },
+        { name: t('toolsUI.optionC'), halfUnits: 50 },
+        { name: t('toolsUI.optionD'), halfUnits: 50 },
       ];
     let currentRotation = 0;
     let spinning = false;
@@ -989,20 +991,20 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       <div class="wheel-workspace-grid">
         <div class="wheel-controls-card">
           <div class="wheel-controls-head">
-            <h3>${isWeighted ? "选项与权重" : "转盘选项"}</h3>
+            <h3>${isWeighted ? t('toolsUI.weights') : t('toolsUI.wheelOptions')}</h3>
             <span class="wheel-weight-summary" id="wheelWeightSummary"></span>
           </div>
           <p class="wheel-legacy-notice hidden" id="wheelLegacyNotice" role="status"></p>
           <div class="weight-slider-list" id="weightSliderList" role="list"></div>
           <div class="wheel-controls-actions">
-            <button class="button-secondary" id="addWeightOptionBtn" type="button">+ 添加选项</button>
+            <button class="button-secondary" id="addWeightOptionBtn" type="button" data-msg="toolsUI.addOption">${escapeHtml(t('toolsUI.addOption'))}</button>
           </div>
           <textarea class="hidden" data-config="entries" id="randomEntries"></textarea>
           <div class="wheel-stage-footer">
-            <output class="random-result wheel-result-banner" id="randomResult" data-random-state="idle">点击“开始旋转”抽取结果</output>
+            <output class="random-result wheel-result-banner" id="randomResult" data-random-state="idle" data-msg="toolsUI.spinHint">${escapeHtml(t('toolsUI.spinHint'))}</output>
             <div class="tool-command-row">
-              <button class="primary" id="runRandomToolBtn" type="button">开始旋转</button>
-              <button class="button-secondary" id="copyRandomResultBtn" type="button">复制结果</button>
+              <button class="primary" id="runRandomToolBtn" type="button" data-msg="toolsUI.startSpin">${escapeHtml(t('toolsUI.startSpin'))}</button>
+              <button class="button-secondary" id="copyRandomResultBtn" type="button" data-msg="workflow.copyOutput">${escapeHtml(t('workflow.copyOutput'))}</button>
             </div>
           </div>
         </div>
@@ -1010,9 +1012,9 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           <div class="wheel-stage-shell">
             <div class="wheel-rotor" id="wheelRotor"></div>
             ${renderWheelPointerSvg()}
-            <button class="wheel-center-trigger" id="wheelCenterSpinBtn" type="button" aria-label="开始旋转转盘">旋转</button>
+            <button class="wheel-center-trigger" id="wheelCenterSpinBtn" type="button" aria-label="${escapeHtml(t('toolsUI.spinWheel'))}" data-msg="toolsUI.spin">${escapeHtml(t('toolsUI.spin'))}</button>
           </div>
-          <p class="wheel-stage-caption">上方指针锁定 12 点钟方向 · 扇区实时联动</p>
+          <p class="wheel-stage-caption" data-msg="toolsUI.pointer">${escapeHtml(t('toolsUI.pointer'))}</p>
         </div>
       </div>
       ${renderConfigControls(tool.id)}
@@ -1036,17 +1038,17 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       if (summaryEl) {
         if (!isWeighted) {
           summaryEl.classList.remove("is-warning");
-          summaryEl.textContent = `${validCount} 项均等概率`;
+          summaryEl.textContent = t('toolsUI.equal',{count:validCount});
         } else if (model.totalDrawWeight === 0 || !validCount) {
-          summaryEl.textContent = "权重合计 0% · 请调高至少一项";
+          summaryEl.textContent = t('toolsUI.weightZero');
           summaryEl.classList.add("is-warning");
         } else {
           summaryEl.classList.remove("is-warning");
           summaryEl.textContent = model.precisionPreserved
-            ? `${model.activeSectors.length} 项精确比例`
+            ? t('toolRun.weights',{a:model.activeSectors.length})
             : model.totalWeightPercent === 100
-              ? "权重合计 100%"
-              : `权重合计 ${formatWeightPercent(model.totalHalfUnits)} · 已自动归一化`;
+              ? t('toolsUI.totalWeight')
+              : t('toolRun.weightTotal',{a:formatWeightPercent(model.totalHalfUnits)});
         }
       }
       const blocked = !validCount || (isWeighted && model.totalDrawWeight === 0);
@@ -1066,13 +1068,13 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
             : formatWeightPercent(info.halfUnits);
         }
         if (probOut) {
-          probOut.textContent = info.excluded ? "不参与抽取" : `概率 ${info.probabilityPercent.toFixed(1)}%`;
+          probOut.textContent = info.excluded ? t('toolsUI.excluded') : t('toolsUI.prob',{p:info.probabilityPercent.toFixed(1)});
           probOut.classList.toggle("is-excluded", info.excluded);
         }
         if (rangeInput) {
           const pct = info.weightPercent;
           rangeInput.setAttribute("aria-valuenow", String(pct));
-          rangeInput.setAttribute("aria-valuetext", `${formatWeightPercent(info.halfUnits)}（抽中概率 ${info.probabilityPercent.toFixed(1)}%）`);
+          rangeInput.setAttribute("aria-valuetext", t('toolsUI.value',{weight:formatWeightPercent(info.halfUnits),p:info.probabilityPercent.toFixed(1)}));
           rangeInput.style.setProperty("--slider-fill", `${(info.halfUnits / HALF_PERCENT_MAX) * 100}%`);
         }
         rowNode.classList.toggle("is-zero-weight", info.excluded);
@@ -1097,7 +1099,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       try {
         const rows = optionController.getRows();
         const namedRows = rows.filter((r) => String(r.name || "").trim());
-        if (!namedRows.length) throw new Error("请至少输入一个选项");
+        if (!namedRows.length) throw new Error(t('toolsUI.atLeast'));
         const effectiveRows = isWeighted ? namedRows : namedRows.map((r) => ({ name: r.name, halfUnits: 50 }));
         const draw = drawWeightedSector(effectiveRows);
         spinning = true;
@@ -1106,7 +1108,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         updateWheelVisual(rows);
         if (spinBtn) spinBtn.disabled = true;
         if (centerSpinBtn) centerSpinBtn.disabled = true;
-        setMessage("转盘旋转中…");
+        setMessage(t('toolsUI.spinBusy'));
         const nextRotation = computeWheelNextRotation(currentRotation, draw.pointerAlignedMod, 6);
         currentRotation = nextRotation;
         const reduced = isReducedMotion();
@@ -1129,7 +1131,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
             resultEl.classList.add("is-fresh");
           }
           setRandomState(workspaceEl, "settled", resultEl);
-          setMessage(`抽中：${draw.winner}（概率 ${draw.sector.probabilityPercent.toFixed(1)}%）`);
+          setMessage(t('toolRun.winner',{a:draw.winner,b:draw.sector.probabilityPercent.toFixed(1)}));
         });
       } catch (error) {
         spinning = false;
@@ -1162,7 +1164,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
   function renderDiceRandomTool(tool) {
     const isD6 = tool.id === "dice-d6";
     const isCustom = tool.id === "custom-dice";
-    const sidesLabel = isCustom ? "自定义多面骰" : `${tool.id.slice(5).toUpperCase()} 立体骰子`;
+    const sidesLabel = isCustom ? t('toolsUI.die') : t('toolsUI.dice',{type:tool.id.slice(5).toUpperCase()});
     let rx = 0;
     let ry = 0;
     let rz = 0;
@@ -1173,14 +1175,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         <div class="random-controls-card">
           <div class="random-controls-head">
             <h3>${escapeHtml(sidesLabel)}</h3>
-            <span class="random-mode-pill">${isD6 ? "正六面体点阵" : isCustom ? "精确数值抽取" : "几何多面体"}</span>
+            <span class="random-mode-pill">${isD6 ? t('toolsUI.cube') : isCustom ? t('toolsUI.exact') : t('toolsUI.geometry')}</span>
           </div>
-          ${isCustom ? '<div class="tool-options"><label class="tool-wide"><span>骰子面数 (2 - 1,000,000)</span><input data-config="sides" id="randomSides" type="number" min="2" max="1000000" value="6" /></label></div>' : ""}
+          ${isCustom ? `<div class="tool-options"><label class="tool-wide"><span data-msg="toolsUI.faces">${escapeHtml(t('toolsUI.faces'))}</span><input data-config="sides" id="randomSides" type="number" min="2" max="1000000" value="6" /></label></div>` : ""}
           <div class="dice-stage-footer">
-            <output class="random-result" id="randomResult" data-random-state="idle">点击“投掷骰子”开始</output>
+            <output class="random-result" id="randomResult" data-random-state="idle" data-msg="toolsUI.diceHint">${escapeHtml(t('toolsUI.diceHint'))}</output>
             <div class="tool-command-row">
-              <button class="primary" id="runRandomToolBtn" type="button">投掷骰子</button>
-              <button class="button-secondary" id="copyRandomResultBtn" type="button">复制结果</button>
+              <button class="primary" id="runRandomToolBtn" type="button" data-msg="toolsUI.roll">${escapeHtml(t('toolsUI.roll'))}</button>
+              <button class="button-secondary" id="copyRandomResultBtn" type="button" data-msg="workflow.copyOutput">${escapeHtml(t('workflow.copyOutput'))}</button>
             </div>
           </div>
         </div>
@@ -1234,7 +1236,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         rolling = true;
         rollBtn.disabled = true;
         setRandomState(workspaceEl, "running", resultEl);
-        setMessage("骰子滚动中…");
+        setMessage(t('toolsUI.rolling'));
         const reduced = isReducedMotion();
         const durationMs = reduced ? 60 : 1150;
         arenaEl?.classList.remove("is-tossing");
@@ -1277,7 +1279,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
             resultEl.classList.add("is-fresh");
           }
           setRandomState(workspaceEl, "settled", resultEl);
-          setMessage(`投掷结果：${result} 点`);
+          setMessage(t('toolRun.rolled',{a:result}));
         });
       } catch (error) {
         rolling = false;
@@ -1299,14 +1301,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       <div class="random-stage-grid random-stage-grid-40-60">
         <div class="random-controls-card">
           <div class="coin-meta-bar">
-            <span class="coin-currency-tag">人民币 1 元（2019 版第五套人民币）</span>
-            <small>正面：中国人民银行 1 元 · 反面：菊花</small>
+            <span class="coin-currency-tag" data-msg="toolsUI.rmb">${escapeHtml(t('toolsUI.rmb'))}</span>
+            <small data-msg="toolsUI.sides">${escapeHtml(t('toolsUI.sides'))}</small>
           </div>
           <div class="coin-stage-footer">
-            <output class="random-result" id="randomResult" data-random-state="idle">点击“抛硬币”开始</output>
+            <output class="random-result" id="randomResult" data-random-state="idle" data-msg="toolsUI.coinHint">${escapeHtml(t('toolsUI.coinHint'))}</output>
             <div class="tool-command-row">
-              <button class="primary" id="runRandomToolBtn" type="button">抛硬币</button>
-              <button class="button-secondary" id="copyRandomResultBtn" type="button">复制结果</button>
+              <button class="primary" id="runRandomToolBtn" type="button" data-msg="toolsUI.coin">${escapeHtml(t('toolsUI.coin'))}</button>
+              <button class="button-secondary" id="copyRandomResultBtn" type="button" data-msg="workflow.copyOutput">${escapeHtml(t('workflow.copyOutput'))}</button>
             </div>
           </div>
         </div>
@@ -1341,7 +1343,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         flipping = true;
         flipBtn.disabled = true;
         setRandomState(workspaceEl, "running", resultEl);
-        setMessage("硬币翻转中…");
+        setMessage(t('toolRun.flipping'));
         const reduced = isReducedMotion();
         const durationMs = reduced ? 60 : 1350;
         arenaEl?.classList.remove("is-flipping");
@@ -1357,13 +1359,13 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           flipBtn.disabled = false;
           arenaEl?.classList.remove("is-flipping");
           if (resultEl) {
-            resultEl.textContent = target.side;
+            resultEl.textContent = target.side==='正面' ? t('toolRun.heads') : t('toolRun.tails');
             resultEl.classList.remove("is-fresh");
             void resultEl.offsetWidth;
             resultEl.classList.add("is-fresh");
           }
           setRandomState(workspaceEl, "settled", resultEl);
-          setMessage(`结果：${target.side}（${target.side === "正面" ? "1 元面" : "菊花面"}）`);
+          setMessage(t('toolRun.coin',{a:target.side==='正面'?t('toolRun.heads'):t('toolRun.tails'),b:target.side==='正面'?t('toolRun.yuan'):t('toolRun.flower')}));
         });
       } catch (error) {
         flipping = false;
@@ -1393,7 +1395,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     if (!colors.length) {
       const empty = document.createElement("p");
       empty.className = "color-swatch-empty";
-      empty.textContent = "点击“生成”预览色块并点击复制 HEX";
+      empty.textContent = t('toolRun.hexHint');
       container.appendChild(empty);
       return;
     }
@@ -1403,7 +1405,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       card.className = "color-swatch-card";
       card.style.backgroundColor = hex;
       card.style.color = hexLuminance(hex) > 0.42 ? "#111827" : "#ffffff";
-      card.setAttribute("aria-label", `复制颜色 ${hex.toUpperCase()}`);
+      card.setAttribute("aria-label", t('toolsUI.colorCopy',{hex:hex.toUpperCase()}));
       const label = document.createElement("span");
       label.className = "color-swatch-code";
       label.textContent = hex.toUpperCase();
@@ -1433,25 +1435,25 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
 
     if (needsEntries) {
       const isGroups = tool.id === "random-groups";
-      const prefix = isGroups ? "成员" : "选项";
+      const prefix = t(isGroups ? 'toolsUI.member' : 'toolsUI.option');
       const defaultItems = [1, 2, 3, 4].map((n) => ({ name: `${prefix} ${n}`, halfUnits: 50 }));
       byId("toolWorkbenchBody").innerHTML = `<div class="tool-form random-tool-form" data-workspace-kind="random-multi-option" data-random-state="idle">
         <div class="random-stage-grid random-stage-grid-40-60">
           <div class="random-controls-card">
             <div class="wheel-controls-head">
-              <h3>${isGroups ? "参与分组的成员" : "候选选项"}</h3>
+              <h3>${isGroups ? t('toolsUI.participants') : t('toolsUI.candidates')}</h3>
               <span class="wheel-weight-summary" id="multiOptionSummary"></span>
             </div>
-            ${isGroups ? '<div class="tool-options"><label class="tool-wide"><span>组数</span><input data-config="groups" id="randomGroups" type="number" min="1" value="2" /></label></div>' : ""}
+            ${isGroups ? `<div class="tool-options"><label class="tool-wide"><span data-msg="toolsUI.groups">${escapeHtml(t('toolsUI.groups'))}</span><input data-config="groups" id="randomGroups" type="number" min="1" value="2" /></label></div>` : ""}
             <div class="weight-slider-list" id="multiOptionList" role="list"></div>
             <div class="wheel-controls-actions">
-              <button class="button-secondary" id="addMultiOptionBtn" type="button">+ 添加${prefix}</button>
+              <button class="button-secondary" id="addMultiOptionBtn" type="button">${escapeHtml(t(isGroups ? 'toolsUI.addMember' : 'toolsUI.addOption'))}</button>
             </div>
             <textarea class="hidden" data-config="entries" id="randomEntries"></textarea>
           </div>
           <div class="tool-random-stage">
-            <div class="tool-random-stage-head"><span>抽取结果</span><div class="tool-command-row"><button class="primary" id="runRandomToolBtn" type="button">${isGroups ? "开始分组" : "开始抽取"}</button><button class="button-secondary" id="copyRandomResultBtn" type="button">复制结果</button></div></div>
-            <output class="random-result" id="randomResult" data-random-state="idle">点击按钮获取结果</output>
+            <div class="tool-random-stage-head"><span data-msg="toolsUI.draw">${escapeHtml(t('toolsUI.draw'))}</span><div class="tool-command-row"><button class="primary" id="runRandomToolBtn" type="button">${isGroups ? t('toolsUI.group') : t('toolsUI.startDraw')}</button><button class="button-secondary" id="copyRandomResultBtn" type="button" data-msg="workflow.copyOutput">${escapeHtml(t('workflow.copyOutput'))}</button></div></div>
+            <output class="random-result" id="randomResult" data-random-state="idle" data-msg="toolsUI.buttonHint">${escapeHtml(t('toolsUI.buttonHint'))}</output>
           </div>
         </div>
         ${renderConfigControls(tool.id)}
@@ -1464,12 +1466,12 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         listEl: byId("multiOptionList"),
         addBtn: byId("addMultiOptionBtn"),
         hiddenEntriesEl: byId("randomEntries"),
-        itemPlaceholder: `${prefix}名称`,
+        itemPlaceholder: t(isGroups ? 'toolsUI.memberName' : 'toolsUI.name'),
         addLabelPrefix: prefix,
         defaultItems,
         onRowsChange: (rows) => {
           const valid = rows.filter((r) => String(r.name || "").trim()).length;
-          if (summaryEl) summaryEl.textContent = `${valid} 个有效${prefix}`;
+          if (summaryEl) summaryEl.textContent = t('toolsUI.valid',{count:valid,kind:prefix});
         },
       });
       byId("runRandomToolBtn").addEventListener("click", () => {
@@ -1483,7 +1485,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           void outEl.offsetWidth;
           outEl.classList.add("is-fresh");
           setRandomState(workspaceEl, "settled", outEl);
-          setMessage("生成完成");
+          setMessage(t('toolRun.generated'));
         } catch (error) {
           setRandomState(workspaceEl, "idle", outEl);
           setMessage(error.message, true);
@@ -1499,12 +1501,12 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         <div class="random-stage-grid random-stage-grid-40-60">
           <div class="random-controls-card">
             <div class="random-controls-head">
-              <h3>${tool.id === "random-palette" ? "调色板参数" : "颜色生成参数"}</h3>
-              <span class="random-mode-pill">HEX 实时预览</span>
+              <h3>${tool.id === "random-palette" ? t('toolsUI.palette') : t('toolsUI.parameters')}</h3>
+              <span class="random-mode-pill" data-msg="toolsUI.previewHex">${escapeHtml(t('toolsUI.previewHex'))}</span>
             </div>
-            ${tool.id === "random-palette" ? '<div class="tool-options"><label class="tool-wide"><span>色板数量 (2 - 20)</span><input data-config="count" id="randomCount" type="number" min="2" max="20" value="5" /></label></div>' : ""}
-            <div class="tool-command-row"><button class="primary" id="runRandomToolBtn" type="button">生成</button><button class="button-secondary" id="copyRandomResultBtn" type="button">复制结果</button></div>
-            <output class="random-result" id="randomResult" data-random-state="idle">点击“生成”获取色值</output>
+            ${tool.id === "random-palette" ? `<div class="tool-options"><label class="tool-wide"><span data-msg="toolsUI.paletteSize">${escapeHtml(t('toolsUI.paletteSize'))}</span><input data-config="count" id="randomCount" type="number" min="2" max="20" value="5" /></label></div>` : ""}
+            <div class="tool-command-row"><button class="primary" id="runRandomToolBtn" type="button" data-msg="toolsUI.generate">${escapeHtml(t('toolsUI.generate'))}</button><button class="button-secondary" id="copyRandomResultBtn" type="button" data-msg="workflow.copyOutput">${escapeHtml(t('workflow.copyOutput'))}</button></div>
+            <output class="random-result" id="randomResult" data-random-state="idle">${escapeHtml(t('toolRun.color'))}</output>
           </div>
           <div class="color-stage-card">
             <div class="color-swatch-grid" id="colorPreviewGrid" aria-live="polite"></div>
@@ -1529,7 +1531,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           outEl.classList.remove("is-fresh");
           void outEl.offsetWidth;
           outEl.classList.add("is-fresh");
-          setMessage("生成完成");
+          setMessage(t('toolRun.generated'));
         } catch (error) { setMessage(error.message, true); }
       });
       byId("copyRandomResultBtn").addEventListener("click", (event) => copyText(outEl?.textContent || "", event.currentTarget));
@@ -1539,17 +1541,17 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
 
     byId("toolWorkbenchBody").innerHTML = `<div class="tool-form random-tool-form" data-workspace-kind="compact-generator" data-random-state="idle">
       <div class="tool-random-stage">
-        <div class="tool-random-stage-head"><span>生成结果</span><div class="tool-command-row"><button class="primary" id="runRandomToolBtn" type="button">生成</button><button class="button-secondary" id="copyRandomResultBtn" type="button">复制结果</button></div></div>
-        <output class="random-result" id="randomResult" data-random-state="idle">点击“生成”获取结果</output>
+        <div class="tool-random-stage-head"><span data-msg="toolsUI.generated">${escapeHtml(t('toolsUI.generated'))}</span><div class="tool-command-row"><button class="primary" id="runRandomToolBtn" type="button" data-msg="toolsUI.generate">${escapeHtml(t('toolsUI.generate'))}</button><button class="button-secondary" id="copyRandomResultBtn" type="button" data-msg="workflow.copyOutput">${escapeHtml(t('workflow.copyOutput'))}</button></div></div>
+        <output class="random-result" id="randomResult" data-random-state="idle" data-msg="toolsUI.click">${escapeHtml(t('toolsUI.click'))}</output>
       </div>
       <div class="tool-options">
-        ${numeric ? '<label><span>最小值</span><input data-config="minimum" id="randomMinimum" type="number" value="0" /></label><label><span>最大值</span><input data-config="maximum" id="randomMaximum" type="number" value="100" /></label>' : ""}
-        ${tool.id === "random-decimal" ? '<label><span>小数位</span><input data-config="precision" id="randomPrecision" type="number" min="0" max="12" value="2" /></label>' : ""}
-        ${numeric || tool.id === "random-uuid" ? '<label><span>数量</span><input data-config="count" id="randomCount" type="number" min="1" max="1000" value="1" /></label>' : ""}
-        ${strings ? `<label><span>长度</span><input data-config="length" id="randomLength" type="number" min="1" max="4096" value="${tool.id === "random-password" ? 20 : 16}" /></label>` : ""}
-        ${tool.id === "random-string" ? '<label class="tool-wide"><span>字符集</span><input data-config="alphabet" id="randomAlphabet" value="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" /></label>' : ""}
-        ${tool.id === "random-password" ? '<label class="admin-checkbox"><input data-config="passwordUpper" id="passwordUpper" type="checkbox" checked /> 大写字母</label><label class="admin-checkbox"><input data-config="passwordLower" id="passwordLower" type="checkbox" checked /> 小写字母</label><label class="admin-checkbox"><input data-config="passwordDigits" id="passwordDigits" type="checkbox" checked /> 数字</label><label class="admin-checkbox"><input data-config="passwordSymbols" id="passwordSymbols" type="checkbox" checked /> 符号</label>' : ""}
-        ${tool.id === "random-date" ? '<label><span>开始日期</span><input data-config="startDate" id="randomStartDate" type="date" value="2000-01-01" /></label><label><span>结束日期</span><input data-config="endDate" id="randomEndDate" type="date" /></label>' : ""}
+        ${numeric ? `<label><span data-msg="toolsUI.minimum">${escapeHtml(t('toolsUI.minimum'))}</span><input data-config="minimum" id="randomMinimum" type="number" value="0" /></label><label><span data-msg="toolsUI.maximum">${escapeHtml(t('toolsUI.maximum'))}</span><input data-config="maximum" id="randomMaximum" type="number" value="100" /></label>` : ""}
+        ${tool.id === "random-decimal" ? `<label><span data-msg="toolsUI.decimals">${escapeHtml(t('toolsUI.decimals'))}</span><input data-config="precision" id="randomPrecision" type="number" min="0" max="12" value="2" /></label>` : ""}
+        ${numeric || tool.id === "random-uuid" ? `<label><span data-msg="toolsUI.quantity">${escapeHtml(t('toolsUI.quantity'))}</span><input data-config="count" id="randomCount" type="number" min="1" max="1000" value="1" /></label>` : ""}
+        ${strings ? `<label><span data-msg="toolsUI.length">${escapeHtml(t('toolsUI.length'))}</span><input data-config="length" id="randomLength" type="number" min="1" max="4096" value="${tool.id === "random-password" ? 20 : 16}" /></label>` : ""}
+        ${tool.id === "random-string" ? `<label class="tool-wide"><span data-msg="toolsUI.charset">${escapeHtml(t('toolsUI.charset'))}</span><input data-config="alphabet" id="randomAlphabet" value="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789" /></label>` : ""}
+        ${tool.id === "random-password" ? `<label class="admin-checkbox"><input data-config="passwordUpper" id="passwordUpper" type="checkbox" checked /> ${escapeHtml(t('toolsUI.upperLetters'))}</label><label class="admin-checkbox"><input data-config="passwordLower" id="passwordLower" type="checkbox" checked /> ${escapeHtml(t('toolsUI.lowerLetters'))}</label><label class="admin-checkbox"><input data-config="passwordDigits" id="passwordDigits" type="checkbox" checked /> ${escapeHtml(t('toolsUI.digits'))}</label><label class="admin-checkbox"><input data-config="passwordSymbols" id="passwordSymbols" type="checkbox" checked /> ${escapeHtml(t('toolsUI.symbols'))}</label>` : ""}
+        ${tool.id === "random-date" ? `<label><span data-msg="userAdmin.start">${escapeHtml(t('userAdmin.start'))}</span><input data-config="startDate" id="randomStartDate" type="date" value="2000-01-01" /></label><label><span data-msg="global.endDate">${escapeHtml(t('global.endDate'))}</span><input data-config="endDate" id="randomEndDate" type="date" /></label>` : ""}
       </div>
       ${renderConfigControls(tool.id)}
     </div>`;
@@ -1572,7 +1574,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         void outEl.offsetWidth;
         outEl.classList.add("is-fresh");
         setRandomState(workspaceEl, "settled", outEl);
-        setMessage(tool.id === "random-password" ? "密码只在本机生成，未上传服务器" : "生成完成");
+        setMessage(tool.id === "random-password" ? t('toolRun.password') : t('toolRun.generated'));
       } catch (error) {
         setRandomState(workspaceEl, "idle", byId("randomResult"));
         setMessage(error.message, true);
@@ -1582,7 +1584,9 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     bindConfigControls();
   }
 
+  let updateWorkbenchLabels;
   function renderCurrentTool() {
+    updateWorkbenchLabels = null;
     disposeRoom();
     cancelActiveUpload(false);
     stopRandomAnimation();
@@ -1600,6 +1604,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       image: renderImageTool,
       temporary: renderTemporaryTool,
     });
+    updateWorkbenchLabels = bindMessages(workbench);
     updateWorkbenchActions();
   }
 
@@ -1671,11 +1676,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     const applyMembershipStatus = (resolvedAccount) => {
       const targetAccount = resolvedAccount || bridge.account?.() || {};
       const summary = targetAccount.membership_summary || {};
-      const membershipText = summary.permanent
-        ? `${summary.name} · 永久有效`
-        : `${summary.name || "工具箱会员"}${summary.expires_at ? ` · 到期 ${bridge.formatDate(summary.expires_at)}` : ""}`;
+      const membershipText = summary.code === 'free' ? t('home.standard') : summary.permanent
+        ? t('toolRun.lifetime',{a:summary.name})
+        : `${summary.name || t('toolRun.plan')}${summary.expires_at ? t('toolRun.expiry',{a:bridge.formatDate(summary.expires_at)}) : ""}`;
       const statusEl = byId("toolsMembershipStatus");
-      if (statusEl) statusEl.textContent = options.offline ? `${membershipText} · 离线本地模式` : membershipText;
+      if (statusEl) {
+        statusEl.dataset.offline = String(Boolean(options.offline));
+        statusEl.textContent = options.offline ? t('toolRun.offline',{a:membershipText}) : membershipText;
+      }
     };
     applyMembershipStatus(access?.account || cachedAccount);
     if (shouldVerifyBackground) {
@@ -1771,6 +1779,16 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       applyQuery();
       input.focus({ preventScroll: true });
     };
+    document.addEventListener('aeris-language-change', () => {
+      renderCategories();
+      renderCatalog();
+      if (currentTool) {
+        updateWorkbenchLabels?.();
+        byId('toolWorkbenchCategory').textContent = categoryFor(currentTool).shortName;
+        byId('toolWorkbenchTitle').textContent = currentTool.name;
+        byId('toolWorkbenchDescription').textContent = currentTool.description;
+      }
+    });
     byId("toolSearchClearBtn")?.addEventListener("click", clearSearch);
     byId("toolCatalog")?.addEventListener("click", (event) => {
       if (event.target.closest("[data-clear-tool-search]")) clearSearch();
@@ -1842,7 +1860,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           kind: "tool_history_clear",
           path: "/api/tools/history/clear",
           payload: {},
-          label: "清除最近工具记录",
+          label: t('toolRun.clearRecent'),
           refKey: "tool_history_clear",
           onOptimistic: () => {
             preferences.recent = [];
@@ -1851,11 +1869,11 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           },
         });
         if (res.queued) {
-          setMessage("已清除本机最近使用记录，联网后自动同步");
+          setMessage(t('toolRun.clearedLocal'));
           return;
         }
         await loadPreferences({ force: true });
-        setMessage("最近使用记录已清除");
+        setMessage(t('toolRun.recentCleared'));
       } catch (error) {
         setMessage(error.message, true);
       }
@@ -1936,16 +1954,16 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0);
     releaseBitmap(bitmap);
-    const blob = await new Promise((resolve, reject) => canvas.toBlob((result) => result ? resolve(result) : reject(new Error("图片转换失败")), "image/jpeg", 0.9));
+    const blob = await new Promise((resolve, reject) => canvas.toBlob((result) => result ? resolve(result) : reject(new Error(t('toolRun.conversion'))), "image/jpeg", 0.9));
     return { width: canvas.width, height: canvas.height, bytes: new Uint8Array(await blob.arrayBuffer()) };
   }
 
   async function readLocalFiles(input, maximumFiles = 50, maximumBytes = 50 * 1024 * 1024) {
     const files = [...(input.files || [])];
-    if (!files.length) throw new Error("请选择文件");
-    if (files.length > maximumFiles) throw new Error(`每次最多处理 ${maximumFiles} 个文件`);
+    if (!files.length) throw new Error(t('toolRun.selectFile'));
+    if (files.length > maximumFiles) throw new Error(t('toolRun.limit',{a:maximumFiles}));
     const total = files.reduce((sum, file) => sum + file.size, 0);
-    if (total > maximumBytes) throw new Error(`文件总大小不能超过 ${formatBytes(maximumBytes)}`);
+    if (total > maximumBytes) throw new Error(t('toolRun.size',{a:formatBytes(maximumBytes)}));
     return files;
   }
 
@@ -1954,14 +1972,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       const algorithm = { "file-md5": "MD5", "file-sha1": "SHA-1", "file-sha256": "SHA-256", "file-sha512": "SHA-512" }[tool.id];
       return { text: (await Promise.all(files.map(async (file) => `${await digestFile(file, algorithm)}  ${file.name}`))).join("\n") };
     }
-    if (tool.id === "file-info") return { text: files.map((file) => `${file.name}\n类型：${file.type || "未知"}\n大小：${formatBytes(file.size)}\n最后修改：${new Date(file.lastModified).toLocaleString("zh-CN")}`).join("\n\n") };
+    if (tool.id === "file-info") return { text: files.map((file) => t('toolRun.fileInfo',{a:file.name,b:file.type||t('ideas.unknown'),c:formatBytes(file.size),d:formatDateTime(new Date(file.lastModified),{dateStyle:'short',timeStyle:'medium'})})).join("\n\n") };
     if (tool.id === "images-pdf") {
       const images = await Promise.all(files.map(fileToJpeg));
-      return { blob: new Blob([pdfBytesFromJpegs(images)], { type: "application/pdf" }), name: `images-${Date.now()}.pdf`, text: `已生成 ${images.length} 页 PDF` };
+      return { blob: new Blob([pdfBytesFromJpegs(images)], { type: "application/pdf" }), name: `images-${Date.now()}.pdf`, text: t('toolRun.pdf',{a:images.length}) };
     }
     if (["files-zip", "batch-zip"].includes(tool.id)) {
       const entries = await Promise.all(files.map(async (file) => ({ name: file.name, data: new Uint8Array(await file.arrayBuffer()) })));
-      return { blob: zipBlob(entries), name: `files-${Date.now()}.zip`, text: `已打包 ${files.length} 个文件` };
+      return { blob: zipBlob(entries), name: `files-${Date.now()}.zip`, text: t('toolRun.packaged',{a:files.length}) };
     }
     if (tool.id === "rename-preview") {
       const prefix = parameter || "file";
@@ -1980,12 +1998,12 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         const tables = texts.map((text, index) => validateCsvTable(parseCsv(text), files[index].name));
         const header = tables[0][0].map((cell) => String(cell).trim());
         const mismatch = tables.findIndex((table) => table[0].length !== header.length || table[0].some((cell, index) => String(cell).trim() !== header[index]));
-        if (mismatch >= 0) throw new Error(`${files[mismatch].name} 的表头与第一个 CSV 文件不一致`);
+        if (mismatch >= 0) throw new Error(t('toolRun.columns',{a:files[mismatch].name}));
         const merged = [tables[0][0], ...tables.flatMap((table) => table.slice(1))];
         const output = csvString(merged);
         return { text: output, blob: new Blob(["\ufeff", output], { type: "text/csv;charset=utf-8" }), name: `merged-${Date.now()}.csv` };
       }
-      const output = JSON.stringify(texts.flatMap((text) => { const value = JSON.parse(text); if (!Array.isArray(value)) throw new Error("每个 JSON 文件根节点必须是数组"); return value; }), null, 2);
+      const output = JSON.stringify(texts.flatMap((text) => { const value = JSON.parse(text); if (!Array.isArray(value)) throw new Error(t('toolRun.arrays')); return value; }), null, 2);
       return { text: output, blob: new Blob([output], { type: "application/json" }), name: `merged-${Date.now()}.json` };
     }
     const file = files[0];
@@ -1993,15 +2011,15 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     if (tool.id === "csv-json") {
       const rows = validateCsvTable(parseCsv(text), file.name); const headers = rows.shift() || [];
       const names = headers.map((header, index) => String(header).trim() || `column_${index + 1}`);
-      if (new Set(names).size !== names.length) throw new Error("CSV 表头存在重复字段，请先重命名后再转换");
+      if (new Set(names).size !== names.length) throw new Error(t('toolRun.duplicate'));
       const output = JSON.stringify(rows.map((row) => Object.fromEntries(names.map((header, index) => [header, row[index] ?? ""]))), null, 2);
       return { text: output, blob: new Blob([output], { type: "application/json" }), name: `${file.name.replace(/\.[^.]+$/, "")}.json` };
     }
     if (tool.id === "json-csv") {
-      const parsed = JSON.parse(text); if (!Array.isArray(parsed)) throw new Error("JSON 根节点必须是数组");
-      if (parsed.some((item) => !item || typeof item !== "object" || Array.isArray(item))) throw new Error("JSON 数组中的每一项都必须是对象");
+      const parsed = JSON.parse(text); if (!Array.isArray(parsed)) throw new Error(t('toolRun.array'));
+      if (parsed.some((item) => !item || typeof item !== "object" || Array.isArray(item))) throw new Error(t('toolRun.object'));
       const headers = [...new Set(parsed.flatMap((item) => Object.keys(item)))];
-      if (parsed.length && !headers.length) throw new Error("JSON 对象没有可转换的字段");
+      if (parsed.length && !headers.length) throw new Error(t('toolRun.noFields'));
       const output = csvString([headers, ...parsed.map((item) => headers.map((header) => item?.[header] ?? ""))]);
       return { text: output, blob: new Blob(["\ufeff", output], { type: "text/csv;charset=utf-8" }), name: `${file.name.replace(/\.[^.]+$/, "")}.csv` };
     }
@@ -2023,23 +2041,23 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           entries.push({ name: `part-${String(entries.length + 1).padStart(3, "0")}.txt`, data: new TextEncoder().encode(lines.slice(index, index + size).join("\n")) });
         }
       }
-      if (!entries.length) throw new Error("没有可拆分的数据行");
-      return { text: `已拆分为 ${entries.length} 个文件`, blob: zipBlob(entries), name: `split-${Date.now()}.zip` };
+      if (!entries.length) throw new Error(t('toolRun.noRows'));
+      return { text: t('toolRun.split',{a:entries.length}), blob: zipBlob(entries), name: `split-${Date.now()}.zip` };
     }
-    throw new Error("暂不支持该文件操作");
+    throw new Error(t('toolRun.unsupported'));
   }
 
-  function aerisDropzoneMarkup({ id, inputId, title, hint, buttonText = "选择文件", accept = "", multiple = false }) {
+  function aerisDropzoneMarkup({ id, inputId, title, hint, buttonText = t('workflow.files'), accept = "", multiple = false }) {
     return `<label class="file-drop aeris-file-drop" id="${id}" for="${inputId}">
       <span class="aeris-file-drop-icon" aria-hidden="true">${iconSvg("transfer", "ui-icon")}</span>
       <span class="file-drop-title">${escapeHtml(title)}</span>
-      <span class="aeris-file-drop-action"><span class="button-secondary aeris-file-trigger-pill">${escapeHtml(buttonText)}</span><span class="aeris-file-drop-sub">或拖拽文件到此处</span></span>
+      <span class="aeris-file-drop-action"><span class="button-secondary aeris-file-trigger-pill">${escapeHtml(buttonText)}</span><span class="aeris-file-drop-sub" data-msg="toolsUI.dropZone">${escapeHtml(t('toolsUI.dropZone'))}</span></span>
       ${hint ? `<small class="file-drop-hint">${escapeHtml(hint)}</small>` : ""}
       <input class="visually-hidden aeris-file-native" id="${inputId}" type="file" ${multiple ? "multiple" : ""} ${accept ? `accept="${escapeHtml(accept)}"` : ""} />
     </label>`;
   }
 
-  function bindAerisDropzone({ dropzoneId, inputId, manifestId, emptyLabel = "文件", maxPreview = 8 }) {
+  function bindAerisDropzone({ dropzoneId, inputId, manifestId, emptyLabel = t('toolRun.file'), maxPreview = 8 }) {
     const dropzone = byId(dropzoneId);
     const input = byId(inputId);
     const manifest = manifestId ? byId(manifestId) : null;
@@ -2053,13 +2071,13 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       if (!list.length) { manifest.innerHTML = ""; return; }
       const total = list.reduce((sum, f) => sum + f.size, 0);
       manifest.innerHTML = `<div class="tool-file-manifest-head">
-        <strong>已选 ${list.length} 个${escapeHtml(emptyLabel)} · ${formatBytes(total)}</strong>
+        <strong>${escapeHtml(t('toolRun.selected',{a:list.length,b:emptyLabel,c:formatBytes(total)}))}</strong>
         <span class="tool-file-manifest-actions">
-          <button class="button-ghost" type="button" data-file-reselect>重新选择</button>
-          <button class="button-ghost danger-text" type="button" data-file-clear>清空</button>
+          <button class="button-ghost" type="button" data-file-reselect>${escapeHtml(t('toolRun.selectAgain'))}</button>
+          <button class="button-ghost danger-text" type="button" data-file-clear data-msg="common.clear">${escapeHtml(t('common.clear'))}</button>
         </span>
       </div>
-      <ul>${list.slice(0, maxPreview).map((f) => `<li><span title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span><small>${formatBytes(f.size)}</small></li>`).join("")}${list.length > maxPreview ? `<li><span>其余 ${list.length - maxPreview} 个${escapeHtml(emptyLabel)}…</span></li>` : ""}</ul>`;
+      <ul>${list.slice(0, maxPreview).map((f) => `<li><span title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</span><small>${formatBytes(f.size)}</small></li>`).join("")}${list.length > maxPreview ? `<li><span>${escapeHtml(t('toolRun.more',{a:list.length-maxPreview,b:emptyLabel}))}</span></li>` : ""}</ul>`;
     };
 
     manifest?.addEventListener("click", (event) => {
@@ -2088,7 +2106,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
   function renderFileTool(tool) {
     const multiple = !["csv-json", "json-csv", "text-encoding", "text-split", "csv-split"].includes(tool.id);
     const acceptsImages = tool.id === "images-pdf";
-    const parameterLabel = ["text-split", "csv-split"].includes(tool.id) ? "每份数据行数" : tool.id === "rename-preview" ? "新文件名前缀" : "参数";
+    const parameterLabel = ["text-split", "csv-split"].includes(tool.id) ? t('toolsUI.rows') : tool.id === "rename-preview" ? t('toolsUI.rename') : t('toolRun.parameter');
     const hasParam = ["text-split", "csv-split", "rename-preview"].includes(tool.id);
     const hasEnc = ["csv-json", "json-csv", "text-encoding", "text-split", "csv-split", "txt-merge", "csv-merge", "json-array-merge"].includes(tool.id);
     byId("toolWorkbenchBody").innerHTML = `<div class="tool-form file-tool-form" data-workspace-kind="file-pipeline">
@@ -2097,28 +2115,28 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           ${aerisDropzoneMarkup({
             id: "fileToolDropzone",
             inputId: "fileToolInput",
-            title: `选择或拖放${multiple ? "一个或多个" : "一个"}文件`,
-            hint: "仅在当前浏览器本地处理 · 最多 50 个文件、总计 50 MB",
-            buttonText: multiple ? "选择文件（可多选）" : "选择文件",
+            title: t(multiple ? 'toolsUI.dropFiles' : 'toolsUI.dropFile'),
+            hint: t('toolsUI.limits'),
+            buttonText: multiple ? t('toolsUI.chooseMany') : t('workflow.files'),
             accept: acceptsImages ? "image/*" : "",
             multiple,
           })}
           <div class="tool-file-manifest hidden" id="fileToolManifest" aria-live="polite"></div>
           <div class="tool-options${hasParam || hasEnc ? "" : " hidden"}">
             ${hasParam ? `<label><span>${parameterLabel}</span><input id="fileToolParameter" data-config="parameter" value="${tool.id === "rename-preview" ? "file" : "1000"}" /></label>` : '<input id="fileToolParameter" type="hidden" />'}
-            ${hasEnc ? '<label><span>源文本编码</span><select id="fileToolEncoding" data-config="encoding"><option value="utf-8">UTF-8</option><option value="gbk">GBK</option><option value="big5">Big5</option><option value="shift_jis">Shift-JIS</option></select></label>' : '<select id="fileToolEncoding" class="hidden"><option value="utf-8"></option></select>'}
+            ${hasEnc ? `<label><span data-msg="toolsUI.encoding">${escapeHtml(t('toolsUI.encoding'))}</span><select id="fileToolEncoding" data-config="encoding"><option value="utf-8">UTF-8</option><option value="gbk">GBK</option><option value="big5">Big5</option><option value="shift_jis">Shift-JIS</option></select></label>` : '<select id="fileToolEncoding" class="hidden"><option value="utf-8"></option></select>'}
           </div>
-          <div class="tool-command-row"><button class="primary" id="runFileToolBtn" type="button">开始处理</button><button class="button-secondary" id="downloadFileToolBtn" type="button" disabled>下载结果</button><button class="button-ghost" id="copyFileToolBtn" type="button">复制文本结果</button></div>
+          <div class="tool-command-row"><button class="primary" id="runFileToolBtn" type="button" data-msg="toolsUI.start">${escapeHtml(t('toolsUI.start'))}</button><button class="button-secondary" id="downloadFileToolBtn" type="button" disabled data-msg="workflow.download">${escapeHtml(t('workflow.download'))}</button><button class="button-ghost" id="copyFileToolBtn" type="button" data-msg="toolsUI.copyText">${escapeHtml(t('toolsUI.copyText'))}</button></div>
         </div>
         <div class="tool-file-output-col">
-          <div class="tool-pane-head"><span>处理结果</span><small>本地计算</small></div>
-          <pre class="file-result" id="fileToolResult">等待选择文件并开始处理</pre>
+          <div class="tool-pane-head"><span data-msg="toolsUI.result">${escapeHtml(t('toolsUI.result'))}</span><small data-msg="toolsUI.local">${escapeHtml(t('toolsUI.local'))}</small></div>
+          <pre class="file-result" id="fileToolResult" data-msg="toolsUI.waitFile">${escapeHtml(t('toolsUI.waitFile'))}</pre>
         </div>
       </div>
       ${renderConfigControls(tool.id)}
     </div>`;
     currentDownload = null;
-    bindAerisDropzone({ dropzoneId: "fileToolDropzone", inputId: "fileToolInput", manifestId: "fileToolManifest", emptyLabel: "文件", maxPreview: 8 });
+    bindAerisDropzone({ dropzoneId: "fileToolDropzone", inputId: "fileToolInput", manifestId: "fileToolManifest", emptyLabel: t('toolRun.file'), maxPreview: 8 });
     byId("fileToolInput")?.addEventListener("change", () => {
       byId("fileToolResult")?.classList.remove("is-error");
     });
@@ -2127,14 +2145,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       const outEl = byId("fileToolResult");
       button.disabled = true;
       outEl?.classList.remove("is-error");
-      setMessage("正在处理…");
+      setMessage(t('toolRun.busy'));
       try {
         const files = await readLocalFiles(byId("fileToolInput"));
         const result = await processFileTool(tool, files, byId("fileToolParameter").value, byId("fileToolEncoding").value);
-        if (outEl) outEl.textContent = result.text || "处理完成";
+        if (outEl) outEl.textContent = result.text || t('toolRun.done');
         currentDownload = result.blob ? { blob: result.blob, name: result.name } : null;
         byId("downloadFileToolBtn").disabled = !currentDownload;
-        setMessage("本地处理完成");
+        setMessage(t('toolRun.localDone'));
       } catch (error) {
         if (outEl) {
           outEl.textContent = error.message;
@@ -2149,7 +2167,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
   }
 
   function canvasBlob(canvas, type = "image/png", quality = 0.88) {
-    return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("浏览器无法生成该图片格式")), type, quality));
+    return new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t('toolRun.format'))), type, quality));
   }
 
   function releaseBitmap(bitmap) {
@@ -2157,7 +2175,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
   }
 
   async function bitmapFromFile(file) {
-    if (!file.type.startsWith("image/")) throw new Error(`${file.name} 不是受支持的图片`);
+    if (!file.type.startsWith("image/")) throw new Error(t('toolRun.invalidImage',{a:file.name}));
     if (typeof createImageBitmap === "function") {
       try { return await createImageBitmap(file); } catch (_error) { /* Use the image element fallback below. */ }
     }
@@ -2165,7 +2183,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       const source = URL.createObjectURL(file);
       const image = new Image();
       image.onload = () => { URL.revokeObjectURL(source); resolve(image); };
-      image.onerror = () => { URL.revokeObjectURL(source); reject(new Error(`${file.name} 无法解码`)); };
+      image.onerror = () => { URL.revokeObjectURL(source); reject(new Error(t('toolRun.decode',{a:file.name}))); };
       image.src = source;
     });
   }
@@ -2271,19 +2289,19 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
 
   function imageFields(toolId) {
     const fields = [];
-    if (toolId === "image-resize") fields.push('<label><span>宽度</span><input id="imageWidth" data-config="width" type="number" min="1" value="1200" /></label><label><span>高度</span><input id="imageHeight" data-config="height" type="number" min="1" value="800" /></label>');
-    if (toolId === "image-scale") fields.push('<label><span>缩放百分比</span><input id="imageScale" data-config="scale" type="number" min="1" max="1000" value="50" /></label>');
-    if (["image-compress", "image-batch-compress", "image-format"].includes(toolId)) fields.push('<label><span>格式</span><select id="imageFormat" data-config="format"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label><label><span>质量</span><input id="imageQuality" data-config="quality" type="number" min="10" max="100" value="85" /></label>');
-    if (toolId === "image-rotate") fields.push('<label><span>旋转角度</span><select id="imageAngle" data-config="angle"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>');
-    if (toolId === "image-flip") fields.push('<label><span>翻转方向</span><select id="imageFlip" data-config="flip"><option value="horizontal">水平翻转</option><option value="vertical">垂直翻转</option><option value="both">水平并垂直</option></select></label>');
-    if (toolId === "image-rounded") fields.push('<label><span>圆角半径</span><input id="imageRadius" data-config="radius" type="number" min="0" value="32" /></label>');
-    if (["text-watermark", "tile-watermark"].includes(toolId)) fields.push('<label><span>水印文字</span><input id="imageWatermarkText" data-config="text" value="WYJ" /></label><label><span>水印颜色</span><input id="imageColor" data-config="color" type="color" value="#7ed8ff" /></label>');
-    if (["image-crop", "image-mosaic", "image-redact"].includes(toolId)) fields.push('<label><span>左侧 %</span><input id="imageRegionX" data-config="x" type="number" min="0" max="100" value="25" /></label><label><span>顶部 %</span><input id="imageRegionY" data-config="y" type="number" min="0" max="100" value="25" /></label><label><span>宽度 %</span><input id="imageRegionWidth" data-config="regionWidth" type="number" min="1" max="100" value="50" /></label><label><span>高度 %</span><input id="imageRegionHeight" data-config="regionHeight" type="number" min="1" max="100" value="30" /></label>');
-    if (toolId === "image-blur") fields.push('<label><span>模糊半径</span><input id="imageBlur" data-config="blur" type="number" min="0" max="40" value="8" /></label>');
-    if (["gradient-generator", "gradient-css"].includes(toolId)) fields.push('<label><span>起始色</span><input id="imageColor" data-config="color" type="color" value="#07111f" /></label><label><span>结束色</span><input id="imageGradientEnd" data-config="gradientEnd" type="color" value="#246da8" /></label><label><span>角度</span><input id="imageGradientAngle" data-config="gradientAngle" type="number" value="135" /></label>');
-    if (toolId === "color-convert") fields.push('<label class="tool-wide"><span>HEX、RGB 或 HSL</span><input id="imageColorText" data-config="color" value="#246da8" placeholder="#246da8 / rgb(36,109,168) / hsl(204,65%,40%)" /></label>');
-    if (toolId === "solid-image") fields.push('<label><span>颜色</span><input id="imageColor" data-config="color" type="color" value="#246da8" /></label>');
-    if (["solid-image", "gradient-generator"].includes(toolId)) fields.push('<label><span>宽度</span><input id="imageWidth" data-config="width" type="number" min="1" value="1200" /></label><label><span>高度</span><input id="imageHeight" data-config="height" type="number" min="1" value="630" /></label>');
+    if (toolId === "image-resize") fields.push(`<label><span data-msg="toolsUI.width">${escapeHtml(t('toolsUI.width'))}</span><input id="imageWidth" data-config="width" type="number" min="1" value="1200" /></label><label><span data-msg="toolsUI.height">${escapeHtml(t('toolsUI.height'))}</span><input id="imageHeight" data-config="height" type="number" min="1" value="800" /></label>`);
+    if (toolId === "image-scale") fields.push(`<label><span data-msg="toolsUI.scale">${escapeHtml(t('toolsUI.scale'))}</span><input id="imageScale" data-config="scale" type="number" min="1" max="1000" value="50" /></label>`);
+    if (["image-compress", "image-batch-compress", "image-format"].includes(toolId)) fields.push(`<label><span data-msg="toolsUI.format">${escapeHtml(t('toolsUI.format'))}</span><select id="imageFormat" data-config="format"><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select></label><label><span data-msg="toolsUI.quality">${escapeHtml(t('toolsUI.quality'))}</span><input id="imageQuality" data-config="quality" type="number" min="10" max="100" value="85" /></label>`);
+    if (toolId === "image-rotate") fields.push(`<label><span data-msg="home.rotation">${escapeHtml(t('home.rotation'))}</span><select id="imageAngle" data-config="angle"><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>`);
+    if (toolId === "image-flip") fields.push(`<label><span data-msg="toolsUI.flip">${escapeHtml(t('toolsUI.flip'))}</span><select id="imageFlip" data-config="flip"><option value="horizontal" data-msg="toolsUI.horizontal">${escapeHtml(t('toolsUI.horizontal'))}</option><option value="vertical" data-msg="toolsUI.vertical">${escapeHtml(t('toolsUI.vertical'))}</option><option value="both" data-msg="toolsUI.both">${escapeHtml(t('toolsUI.both'))}</option></select></label>`);
+    if (toolId === "image-rounded") fields.push(`<label><span data-msg="toolsUI.radius">${escapeHtml(t('toolsUI.radius'))}</span><input id="imageRadius" data-config="radius" type="number" min="0" value="32" /></label>`);
+    if (["text-watermark", "tile-watermark"].includes(toolId)) fields.push(`<label><span data-msg="toolsUI.watermark">${escapeHtml(t('toolsUI.watermark'))}</span><input id="imageWatermarkText" data-config="text" value="WYJ" /></label><label><span data-msg="toolsUI.watermarkColor">${escapeHtml(t('toolsUI.watermarkColor'))}</span><input id="imageColor" data-config="color" type="color" value="#7ed8ff" /></label>`);
+    if (["image-crop", "image-mosaic", "image-redact"].includes(toolId)) fields.push(`<label><span data-msg="toolsUI.left">${escapeHtml(t('toolsUI.left'))}</span><input id="imageRegionX" data-config="x" type="number" min="0" max="100" value="25" /></label><label><span data-msg="toolsUI.top">${escapeHtml(t('toolsUI.top'))}</span><input id="imageRegionY" data-config="y" type="number" min="0" max="100" value="25" /></label><label><span data-msg="toolsUI.widthPct">${escapeHtml(t('toolsUI.widthPct'))}</span><input id="imageRegionWidth" data-config="regionWidth" type="number" min="1" max="100" value="50" /></label><label><span data-msg="toolsUI.heightPct">${escapeHtml(t('toolsUI.heightPct'))}</span><input id="imageRegionHeight" data-config="regionHeight" type="number" min="1" max="100" value="30" /></label>`);
+    if (toolId === "image-blur") fields.push(`<label><span data-msg="toolsUI.blur">${escapeHtml(t('toolsUI.blur'))}</span><input id="imageBlur" data-config="blur" type="number" min="0" max="40" value="8" /></label>`);
+    if (["gradient-generator", "gradient-css"].includes(toolId)) fields.push(`<label><span data-msg="toolsUI.startColor">${escapeHtml(t('toolsUI.startColor'))}</span><input id="imageColor" data-config="color" type="color" value="#07111f" /></label><label><span data-msg="toolsUI.endColor">${escapeHtml(t('toolsUI.endColor'))}</span><input id="imageGradientEnd" data-config="gradientEnd" type="color" value="#246da8" /></label><label><span data-msg="toolsUI.angle">${escapeHtml(t('toolsUI.angle'))}</span><input id="imageGradientAngle" data-config="gradientAngle" type="number" value="135" /></label>`);
+    if (toolId === "color-convert") fields.push(`<label class="tool-wide"><span data-msg="toolsUI.hex">${escapeHtml(t('toolsUI.hex'))}</span><input id="imageColorText" data-config="color" value="#246da8" placeholder="#246da8 / rgb(36,109,168) / hsl(204,65%,40%)" /></label>`);
+    if (toolId === "solid-image") fields.push(`<label><span data-msg="toolsUI.color">${escapeHtml(t('toolsUI.color'))}</span><input id="imageColor" data-config="color" type="color" value="#246da8" /></label>`);
+    if (["solid-image", "gradient-generator"].includes(toolId)) fields.push(`<label><span data-msg="toolsUI.width">${escapeHtml(t('toolsUI.width'))}</span><input id="imageWidth" data-config="width" type="number" min="1" value="1200" /></label><label><span data-msg="toolsUI.height">${escapeHtml(t('toolsUI.height'))}</span><input id="imageHeight" data-config="height" type="number" min="1" value="630" /></label>`);
     return fields.join("");
   }
 
@@ -2310,10 +2328,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       if (tool.id === "gradient-css") return { text: code, canvas };
       return { text: code, canvas, blob: await canvasBlob(canvas), name: `${tool.id}-${Date.now()}.png` };
     }
-    if (!files.length) throw new Error("请选择图片");
+    if (!files.length) throw new Error(t('toolRun.selectImage'));
     if (tool.id === "image-pdf") {
       const images = await Promise.all(files.map(fileToJpeg));
-      return { text: `已生成 ${images.length} 页 PDF`, blob: new Blob([pdfBytesFromJpegs(images)], { type: "application/pdf" }), name: `image-${Date.now()}.pdf` };
+      return { text: t('toolRun.pdf',{a:images.length}), blob: new Blob([pdfBytesFromJpegs(images)], { type: "application/pdf" }), name: `image-${Date.now()}.pdf` };
     }
     if (["exif-view", "gps-warning"].includes(tool.id)) return { text: exifSummary(new Uint8Array(await files[0].arrayBuffer())) };
     const batch = ["image-batch-compress"].includes(tool.id);
@@ -2344,7 +2362,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           entries.push({ name: `icon-${size}.png`, data: new Uint8Array(await (await canvasBlob(icon)).arrayBuffer()) });
         }
         releaseBitmap(bitmap); releaseBitmap(overlay);
-        return { text: "已生成 7 种尺寸图标", canvas, blob: zipBlob(entries), name: `icons-${Date.now()}.zip` };
+        return { text: t('toolRun.icons'), canvas, blob: zipBlob(entries), name: `icons-${Date.now()}.zip` };
       }
       const format = tool.id === "image-format" || tool.id.includes("compress")
         ? values.format
@@ -2355,8 +2373,8 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       releaseBitmap(bitmap);
     }
     releaseBitmap(overlay);
-    if (outputs.length > 1) return { text: `已处理 ${outputs.length} 张图片`, canvas: previewCanvas, blob: zipBlob(outputs), name: `images-${Date.now()}.zip` };
-    return { text: `输出大小：${formatBytes(outputs[0].blob.size)}`, canvas: previewCanvas, blob: outputs[0].blob, name: outputs[0].name };
+    if (outputs.length > 1) return { text: t('toolRun.images',{a:outputs.length}), canvas: previewCanvas, blob: zipBlob(outputs), name: `images-${Date.now()}.zip` };
+    return { text: t('toolRun.output',{a:formatBytes(outputs[0].blob.size)}), canvas: previewCanvas, blob: outputs[0].blob, name: outputs[0].name };
   }
 
   function renderImageTool(tool) {
@@ -2369,51 +2387,51 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           ${standalone ? "" : `${aerisDropzoneMarkup({
             id: "imageToolDropzone",
             inputId: "imageToolInput",
-            title: `选择或拖放${multiple ? "一组" : "一张"}图片`,
-            hint: "本地浏览器处理 · 最多 20 张、总计 50 MB",
-            buttonText: multiple ? "选择图片（可多选）" : "选择图片",
+            title: t(multiple ? 'toolsUI.images' : 'toolsUI.image'),
+            hint: t('toolsUI.imageLimits'),
+            buttonText: multiple ? t('toolsUI.imagesMulti') : t('trial.pick'),
             accept: "image/png,image/jpeg,image/webp,image/gif",
             multiple,
           })}<div class="tool-file-manifest hidden" id="imageToolManifest" aria-live="polite"></div>`}
           ${tool.id === "image-watermark" ? `${aerisDropzoneMarkup({
             id: "imageOverlayDropzone",
             inputId: "imageOverlayInput",
-            title: "选择水印图片",
-            hint: "支持 PNG / WebP 透明图",
-            buttonText: "选择水印图",
+            title: t('toolsUI.watermarkImage'),
+            hint: t('toolsUI.transparent'),
+            buttonText: t('toolsUI.pickWatermark'),
             accept: "image/*",
             multiple: false,
           })}<div class="tool-file-manifest hidden" id="imageOverlayManifest" aria-live="polite"></div>` : ""}
           ${fieldsMarkup ? `<div class="tool-options">${fieldsMarkup}</div>` : ""}
-          <div class="tool-command-row"><button class="primary" id="runImageToolBtn" type="button">开始处理</button><button class="button-secondary" id="downloadImageToolBtn" type="button" disabled>下载结果</button><button class="button-ghost" id="copyImageTextBtn" type="button">复制信息</button></div>
+          <div class="tool-command-row"><button class="primary" id="runImageToolBtn" type="button" data-msg="toolsUI.start">${escapeHtml(t('toolsUI.start'))}</button><button class="button-secondary" id="downloadImageToolBtn" type="button" disabled data-msg="workflow.download">${escapeHtml(t('workflow.download'))}</button><button class="button-ghost" id="copyImageTextBtn" type="button" data-msg="toolsUI.copyInfo">${escapeHtml(t('toolsUI.copyInfo'))}</button></div>
         </div>
         <div class="tool-studio-stage">
-          <div class="tool-pane-head"><span>预览与结果</span><small>原始图片与输出区分</small></div>
-          <div class="image-preview" id="imageToolPreview"><span class="image-preview-placeholder">处理完成后将在此显示真实结果预览</span></div>
-          <pre class="file-result" id="imageToolResult">等待处理</pre>
+          <div class="tool-pane-head"><span data-msg="toolsUI.preview">${escapeHtml(t('toolsUI.preview'))}</span><small data-msg="toolsUI.compareImage">${escapeHtml(t('toolsUI.compareImage'))}</small></div>
+          <div class="image-preview" id="imageToolPreview"><span class="image-preview-placeholder" data-msg="toolsUI.processed">${escapeHtml(t('toolsUI.processed'))}</span></div>
+          <pre class="file-result" id="imageToolResult" data-msg="toolsUI.waiting">${escapeHtml(t('toolsUI.waiting'))}</pre>
         </div>
       </div>
       ${renderConfigControls(tool.id)}
     </div>`;
     currentDownload = null;
     if (!standalone) {
-      bindAerisDropzone({ dropzoneId: "imageToolDropzone", inputId: "imageToolInput", manifestId: "imageToolManifest", emptyLabel: "图片", maxPreview: 4 });
+      bindAerisDropzone({ dropzoneId: "imageToolDropzone", inputId: "imageToolInput", manifestId: "imageToolManifest", emptyLabel: t('search.image'), maxPreview: 4 });
     }
     if (tool.id === "image-watermark") {
-      bindAerisDropzone({ dropzoneId: "imageOverlayDropzone", inputId: "imageOverlayInput", manifestId: "imageOverlayManifest", emptyLabel: "水印图", maxPreview: 1 });
+      bindAerisDropzone({ dropzoneId: "imageOverlayDropzone", inputId: "imageOverlayInput", manifestId: "imageOverlayManifest", emptyLabel: t('toolRun.watermark'), maxPreview: 1 });
     }
     byId("runImageToolBtn").addEventListener("click", async () => {
-      const button = byId("runImageToolBtn"); button.disabled = true; setMessage("正在本地处理…");
+      const button = byId("runImageToolBtn"); button.disabled = true; setMessage(t('toolRun.processing'));
       try {
         const files = standalone ? [] : await readLocalFiles(byId("imageToolInput"), 20, 50 * 1024 * 1024);
         const result = await processImageTool(tool, files, byId("imageOverlayInput")?.files?.[0]);
-        byId("imageToolResult").textContent = result.text || "处理完成";
+        byId("imageToolResult").textContent = result.text || t('toolRun.done');
         const preview = byId("imageToolPreview"); preview.innerHTML = "";
         if (result.canvas) { const shown = document.createElement("canvas"); const scale = Math.min(1, 720 / result.canvas.width, 460 / result.canvas.height); shown.width = Math.max(1, Math.round(result.canvas.width * scale)); shown.height = Math.max(1, Math.round(result.canvas.height * scale)); shown.getContext("2d").drawImage(result.canvas, 0, 0, shown.width, shown.height); preview.appendChild(shown); }
-        else { preview.innerHTML = '<span class="image-preview-placeholder">该工具输出文本/文档结果，请查看下方信息或下载文件</span>'; }
+        else { preview.innerHTML = `<span class="image-preview-placeholder">${escapeHtml(t('toolRun.document'))}</span>`; }
         currentDownload = result.blob ? { blob: result.blob, name: result.name } : null;
         byId("downloadImageToolBtn").disabled = !currentDownload;
-        setMessage("本地处理完成");
+        setMessage(t('toolRun.localDone'));
       } catch (error) { setMessage(error.message, true); }
       finally { button.disabled = false; }
     });
@@ -2445,9 +2463,9 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
 
   function temporaryCommonFields(defaultMinutes = 60) {
     return `<div class="tool-options">
-      <label><span>有效分钟</span><input id="tempMinutes" data-config="minutes" type="number" min="1" max="10080" value="${defaultMinutes}" /></label>
-      <label><span>访问密码（可空）</span><input id="tempPassword" type="password" maxlength="128" autocomplete="new-password" /></label>
-      <label class="admin-checkbox"><input id="tempDestroy" data-config="destroy" type="checkbox" /> 首次读取后销毁</label>
+      <label><span data-msg="toolsUI.duration">${escapeHtml(t('toolsUI.duration'))}</span><input id="tempMinutes" data-config="minutes" type="number" min="1" max="10080" value="${defaultMinutes}" /></label>
+      <label><span data-msg="toolsUI.pass">${escapeHtml(t('toolsUI.pass'))}</span><input id="tempPassword" type="password" maxlength="128" autocomplete="new-password" /></label>
+      <label class="admin-checkbox"><input id="tempDestroy" data-config="destroy" type="checkbox" /> ${escapeHtml(t('toolsUI.destroy'))}</label>
     </div>`;
   }
 
@@ -2455,7 +2473,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     container.innerHTML = "";
     const title = document.createElement("strong"); title.textContent = label;
     const code = document.createElement("code"); code.textContent = value;
-    const copy = document.createElement("button"); copy.type = "button"; copy.textContent = "复制"; copy.addEventListener("click", () => copyText(value, copy));
+    const copy = document.createElement("button"); copy.type = "button"; copy.textContent = t('common.copy'); copy.addEventListener("click", () => copyText(value, copy));
     container.append(title, code, copy);
     if (qrValue) { const qr = document.createElement("div"); qr.className = "temporary-qr-output"; container.appendChild(qr); showQrCode(qr, qrValue); }
   }
@@ -2464,15 +2482,15 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     byId("toolWorkbenchBody").innerHTML = `<div class="tool-form temporary-tool-form" data-workspace-kind="temporary-text">
       <div class="temporary-split-grid">
         <div class="temporary-card temporary-input-card">
-          <div class="tool-pane-head"><span>写入与到期配置</span><small>最多 100 KB</small></div>
-          <label class="tool-wide"><span>临时文本</span><textarea id="tempContent" maxlength="102400"></textarea></label>
+          <div class="tool-pane-head"><span data-msg="toolsUI.expiry">${escapeHtml(t('toolsUI.expiry'))}</span><small data-msg="toolsUI.limit">${escapeHtml(t('toolsUI.limit'))}</small></div>
+          <label class="tool-wide"><span data-msg="share.text">${escapeHtml(t('share.text'))}</span><textarea id="tempContent" maxlength="102400"></textarea></label>
           ${temporaryCommonFields(60)}
-          <label><span>最大访问次数</span><input id="tempMaxViews" data-config="maxViews" type="number" min="1" max="1000" value="10" /></label>
-          <div class="tool-command-row"><button class="primary" id="createTempBtn" type="button">生成分享链接</button></div>
+          <label><span data-msg="toolsUI.views">${escapeHtml(t('toolsUI.views'))}</span><input id="tempMaxViews" data-config="maxViews" type="number" min="1" max="1000" value="10" /></label>
+          <div class="tool-command-row"><button class="primary" id="createTempBtn" type="button" data-msg="toolsUI.create">${escapeHtml(t('toolsUI.create'))}</button></div>
         </div>
         <div class="temporary-card temporary-output-card">
-          <div class="tool-pane-head"><span>分享结果与二维码</span><small>自动销毁</small></div>
-          <div class="temporary-result" id="temporaryResult"><span class="temporary-result-empty">填写左侧内容后生成分享链接</span></div>
+          <div class="tool-pane-head"><span data-msg="toolsUI.link">${escapeHtml(t('toolsUI.link'))}</span><small data-msg="toolsUI.expire">${escapeHtml(t('toolsUI.expire'))}</small></div>
+          <div class="temporary-result" id="temporaryResult"><span class="temporary-result-empty" data-msg="toolsUI.linkHint">${escapeHtml(t('toolsUI.linkHint'))}</span></div>
         </div>
       </div>
       ${renderConfigControls(tool.id)}
@@ -2487,7 +2505,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         minutes: byId("tempMinutes")?.value || "60",
         maxViews: byId("tempMaxViews")?.value || "10",
         destroy: Boolean(byId("tempDestroy")?.checked),
-      }, "临时文本分享草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+      }, t('toolRun.textDraft'), { ttlMs: 24 * 60 * 60 * 1000 });
     };
     const savedTempDraft = readToolDraft(tempDraftId)?.data;
     if (savedTempDraft) {
@@ -2495,7 +2513,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       if (savedTempDraft.minutes) byId("tempMinutes").value = String(savedTempDraft.minutes);
       if (savedTempDraft.maxViews) byId("tempMaxViews").value = String(savedTempDraft.maxViews);
       if (typeof savedTempDraft.destroy === "boolean") byId("tempDestroy").checked = savedTempDraft.destroy;
-      setMessage("已恢复未发送的本机临时文本草稿");
+      setMessage(t('toolRun.restoredText'));
     }
     ["tempContent", "tempMinutes", "tempMaxViews", "tempDestroy"].forEach((fid) => {
       byId(fid)?.addEventListener(fid === "tempDestroy" ? "change" : "input", () => {
@@ -2503,7 +2521,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         saveTempTextDraft();
       });
     });
-    byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "生成中…", async () => {
+    byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, t('toolRun.working'), async () => {
       try {
         const data = await bridge.api("/api/temporary/text", {
           content: byId("tempContent").value, password: byId("tempPassword").value,
@@ -2512,8 +2530,8 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         }, { headers: { "X-Idempotency-Key": attempt.current() } });
         attempt.reset();
         clearToolDraft(tempDraftId);
-        const url = shareUrl("text", data.share.id); renderTemporaryResult(byId("temporaryResult"), "分享链接", url, url); setMessage(`有效至 ${bridge.formatDate(data.share.expires_at)}`);
-      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? "（本机草稿已保留）" : ""}`, true); }
+        const url = shareUrl("text", data.share.id); renderTemporaryResult(byId("temporaryResult"), t('transfer.url'), url, url); setMessage(t('toolRun.valid',{a:bridge.formatDate(data.share.expires_at)}));
+      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? t('toolRun.kept') : ""}`, true); }
     }));
     bindConfigControls();
   }
@@ -2523,26 +2541,26 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     activeUploadController.silentCancel = !showMessage;
     activeUploadController.abort();
     activeUploadController = null;
-    if (showMessage) setMessage("已取消上传");
+    if (showMessage) setMessage(t('toolRun.cancelled'));
   }
 
   function renderTemporaryClipboard(tool) {
     byId("toolWorkbenchBody").innerHTML = `<div class="tool-form temporary-tool-form" data-workspace-kind="temporary-clipboard">
       <div class="temporary-split-grid">
-        <section class="temporary-card temporary-send-card" aria-label="发送文本">
-          <div class="tool-pane-head"><span>发送端 · 生成连接码</span><small>6 位数字口令</small></div>
-          <label class="tool-wide"><span>要发送的文本</span><textarea id="tempContent" maxlength="102400"></textarea></label>
-          <div class="tool-options"><label><span>有效分钟</span><input id="tempMinutes" data-config="minutes" type="number" min="1" max="10080" value="10" /></label><label class="admin-checkbox"><input id="tempDestroy" data-config="destroy" type="checkbox" checked /> 首次读取后销毁</label></div>
-          <div class="tool-command-row"><button class="primary" id="createTempBtn" type="button">生成六位连接码</button></div>
-          <div class="temporary-result" id="temporaryResult"><span class="temporary-result-empty">生成后的六位连接码与二维码将显示在此处</span></div>
+        <section class="temporary-card temporary-send-card" aria-label="${escapeHtml(t('toolsUI.send'))}">
+          <div class="tool-pane-head"><span data-msg="toolsUI.sender">${escapeHtml(t('toolsUI.sender'))}</span><small data-msg="toolsUI.six">${escapeHtml(t('toolsUI.six'))}</small></div>
+          <label class="tool-wide"><span data-msg="toolsUI.toSend">${escapeHtml(t('toolsUI.toSend'))}</span><textarea id="tempContent" maxlength="102400"></textarea></label>
+          <div class="tool-options"><label><span data-msg="toolsUI.duration">${escapeHtml(t('toolsUI.duration'))}</span><input id="tempMinutes" data-config="minutes" type="number" min="1" max="10080" value="10" /></label><label class="admin-checkbox"><input id="tempDestroy" data-config="destroy" type="checkbox" checked /> ${escapeHtml(t('toolsUI.destroy'))}</label></div>
+          <div class="tool-command-row"><button class="primary" id="createTempBtn" type="button" data-msg="toolsUI.generateCode">${escapeHtml(t('toolsUI.generateCode'))}</button></div>
+          <div class="temporary-result" id="temporaryResult"><span class="temporary-result-empty" data-msg="toolsUI.generatedHint">${escapeHtml(t('toolsUI.generatedHint'))}</span></div>
         </section>
-        <section class="temporary-card temporary-read-card" aria-label="读取剪贴板">
-          <div class="tool-pane-head"><span>接收端 · 读取文本</span><small>跨设备同步</small></div>
+        <section class="temporary-card temporary-read-card" aria-label="${escapeHtml(t('toolsUI.clipboard'))}">
+          <div class="tool-pane-head"><span data-msg="toolsUI.recipient">${escapeHtml(t('toolsUI.recipient'))}</span><small data-msg="toolsUI.cross">${escapeHtml(t('toolsUI.cross'))}</small></div>
           <div class="temporary-inline-action">
-            <label><span>读取连接码</span><input id="clipboardReadCode" inputmode="numeric" maxlength="6" placeholder="输入 6 位数字码" /></label>
-            <button class="primary" id="readClipboardBtn" type="button">读取</button>
+            <label><span data-msg="toolsUI.code">${escapeHtml(t('toolsUI.code'))}</span><input id="clipboardReadCode" inputmode="numeric" maxlength="6" placeholder="${escapeHtml(t('toolsUI.sixHint'))}" /></label>
+            <button class="primary" id="readClipboardBtn" type="button" data-msg="toolsUI.read">${escapeHtml(t('toolsUI.read'))}</button>
           </div>
-          <pre class="share-output" id="clipboardReadOutput">等待输入连接码后读取内容</pre>
+          <pre class="share-output" id="clipboardReadOutput" data-msg="toolsUI.codeHint">${escapeHtml(t('toolsUI.codeHint'))}</pre>
         </section>
       </div>
       ${renderConfigControls(tool.id)}
@@ -2556,14 +2574,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         content,
         minutes: byId("tempMinutes")?.value || "10",
         destroy: Boolean(byId("tempDestroy")?.checked),
-      }, "临时剪贴板草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+      }, t('toolRun.clipboardDraft'), { ttlMs: 24 * 60 * 60 * 1000 });
     };
     const savedClipDraft = readToolDraft(clipDraftId)?.data;
     if (savedClipDraft) {
       if (typeof savedClipDraft.content === "string") byId("tempContent").value = savedClipDraft.content;
       if (savedClipDraft.minutes) byId("tempMinutes").value = String(savedClipDraft.minutes);
       if (typeof savedClipDraft.destroy === "boolean") byId("tempDestroy").checked = savedClipDraft.destroy;
-      setMessage("已恢复本机临时剪贴板草稿");
+      setMessage(t('toolRun.restoredClip'));
     }
     ["tempContent", "tempMinutes", "tempDestroy"].forEach((fid) => {
       byId(fid)?.addEventListener(fid === "tempDestroy" ? "change" : "input", () => {
@@ -2571,7 +2589,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         saveClipDraft();
       });
     });
-    byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "生成中…", async () => {
+    byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, t('toolRun.working'), async () => {
       try {
         const data = await bridge.api("/api/temporary/clipboard", {
           content: byId("tempContent").value,
@@ -2580,49 +2598,49 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
         }, { headers: { "X-Idempotency-Key": clipAttempt.current() } });
         clipAttempt.reset();
         clearToolDraft(clipDraftId);
-        const url = shareUrl("clipboard", data.clipboard.code); renderTemporaryResult(byId("temporaryResult"), "六位连接码", data.clipboard.code, url); setMessage(`有效至 ${bridge.formatDate(data.clipboard.expires_at)}`);
-      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? "（本机草稿已保留）" : ""}`, true); }
+        const url = shareUrl("clipboard", data.clipboard.code); renderTemporaryResult(byId("temporaryResult"), t('toolRun.connection'), data.clipboard.code, url); setMessage(t('toolRun.valid',{a:bridge.formatDate(data.clipboard.expires_at)}));
+      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? t('toolRun.kept') : ""}`, true); }
     }));
-    byId("readClipboardBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, "读取中…", async () => {
-      try { const data = await bridge.publicApi("/api/share/clipboard/read", { code: byId("clipboardReadCode").value }); byId("clipboardReadOutput").textContent = data.clipboard.content; setMessage(data.clipboard.destroyed ? "已读取并销毁" : "读取成功"); }
+    byId("readClipboardBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, t('account.fetch'), async () => {
+      try { const data = await bridge.publicApi("/api/share/clipboard/read", { code: byId("clipboardReadCode").value }); byId("clipboardReadOutput").textContent = data.clipboard.content; setMessage(data.clipboard.destroyed ? t('toolRun.destroyed') : t('toolRun.read')); }
       catch (error) { setMessage(error.message, true); }
     }));
     bindConfigControls();
   }
 
   function qrStructuredFields(kind) {
-    if (kind === "url") return '<label class="tool-wide"><span>网址</span><input id="qrUrl" data-config="url" inputmode="url" placeholder="https://example.com" /></label>';
+    if (kind === "url") return `<label class="tool-wide"><span>${escapeHtml(t('toolRun.url'))}</span><input id="qrUrl" data-config="url" inputmode="url" placeholder="https://example.com" /></label>`;
     if (kind === "wifi") return `<div class="tool-options tool-wide">
-      <label><span>网络名称（SSID）</span><input id="qrWifiName" data-config="wifiName" maxlength="128" /></label>
-      <label><span>安全类型</span><select id="qrWifiSecurity" data-config="wifiSecurity"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">无密码</option></select></label>
-      <label id="qrWifiPasswordField"><span>Wi-Fi 密码</span><input id="qrWifiPassword" data-config="wifiPassword" type="password" maxlength="128" autocomplete="new-password" /></label>
-      <label class="admin-checkbox"><input id="qrWifiHidden" data-config="wifiHidden" type="checkbox" /> 隐藏网络</label>
+      <label><span>${escapeHtml(t('toolRun.ssid'))}</span><input id="qrWifiName" data-config="wifiName" maxlength="128" /></label>
+      <label><span>${escapeHtml(t('toolRun.security'))}</span><select id="qrWifiSecurity" data-config="wifiSecurity"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">${escapeHtml(t('toolRun.none'))}</option></select></label>
+      <label id="qrWifiPasswordField"><span>${escapeHtml(t('toolRun.wifi'))}</span><input id="qrWifiPassword" data-config="wifiPassword" type="password" maxlength="128" autocomplete="new-password" /></label>
+      <label class="admin-checkbox"><input id="qrWifiHidden" data-config="wifiHidden" type="checkbox" /> ${escapeHtml(t('toolRun.hidden'))}</label>
     </div>`;
     if (kind === "contact") return `<div class="tool-options tool-wide">
-      <label><span>姓</span><input id="qrContactFamily" data-config="contactFamily" maxlength="80" /></label>
-      <label><span>名</span><input id="qrContactGiven" data-config="contactGiven" maxlength="80" /></label>
-      <label><span>显示姓名（可空）</span><input id="qrContactDisplay" data-config="contactDisplay" maxlength="160" /></label>
-      <label><span>手机</span><input id="qrContactPhone" data-config="contactPhone" inputmode="tel" maxlength="50" /></label>
-      <label><span>邮箱</span><input id="qrContactEmail" data-config="contactEmail" inputmode="email" maxlength="254" /></label>
-      <label><span>组织</span><input id="qrContactOrg" data-config="contactOrg" maxlength="100" /></label>
-      <label><span>职务</span><input id="qrContactTitle" data-config="contactTitle" maxlength="100" /></label>
-      <label><span>街道地址</span><input id="qrContactStreet" data-config="contactStreet" maxlength="180" /></label>
-      <label><span>城市</span><input id="qrContactCity" data-config="contactCity" maxlength="80" /></label>
-      <label><span>省或州</span><input id="qrContactRegion" data-config="contactRegion" maxlength="80" /></label>
-      <label><span>邮政编码</span><input id="qrContactPostal" data-config="contactPostal" maxlength="30" /></label>
-      <label><span>国家或地区</span><input id="qrContactCountry" data-config="contactCountry" maxlength="80" /></label>
-      <label class="tool-wide"><span>网址（可空）</span><input id="qrContactUrl" data-config="contactUrl" inputmode="url" maxlength="500" /></label>
-      <label class="tool-wide"><span>备注（可空）</span><textarea id="qrContactNote" data-config="contactNote" maxlength="500"></textarea></label>
+      <label><span>${escapeHtml(t('toolRun.family'))}</span><input id="qrContactFamily" data-config="contactFamily" maxlength="80" /></label>
+      <label><span>${escapeHtml(t('toolRun.given'))}</span><input id="qrContactGiven" data-config="contactGiven" maxlength="80" /></label>
+      <label><span>${escapeHtml(t('toolRun.display'))}</span><input id="qrContactDisplay" data-config="contactDisplay" maxlength="160" /></label>
+      <label><span>${escapeHtml(t('panel.phone'))}</span><input id="qrContactPhone" data-config="contactPhone" inputmode="tel" maxlength="50" /></label>
+      <label><span>${escapeHtml(t('toolRun.email'))}</span><input id="qrContactEmail" data-config="contactEmail" inputmode="email" maxlength="254" /></label>
+      <label><span>${escapeHtml(t('toolRun.company'))}</span><input id="qrContactOrg" data-config="contactOrg" maxlength="100" /></label>
+      <label><span>${escapeHtml(t('toolRun.job'))}</span><input id="qrContactTitle" data-config="contactTitle" maxlength="100" /></label>
+      <label><span>${escapeHtml(t('toolRun.street'))}</span><input id="qrContactStreet" data-config="contactStreet" maxlength="180" /></label>
+      <label><span>${escapeHtml(t('toolRun.city'))}</span><input id="qrContactCity" data-config="contactCity" maxlength="80" /></label>
+      <label><span>${escapeHtml(t('toolRun.state'))}</span><input id="qrContactRegion" data-config="contactRegion" maxlength="80" /></label>
+      <label><span>${escapeHtml(t('toolRun.postal'))}</span><input id="qrContactPostal" data-config="contactPostal" maxlength="30" /></label>
+      <label><span>${escapeHtml(t('toolRun.country'))}</span><input id="qrContactCountry" data-config="contactCountry" maxlength="80" /></label>
+      <label class="tool-wide"><span>${escapeHtml(t('toolRun.site'))}</span><input id="qrContactUrl" data-config="contactUrl" inputmode="url" maxlength="500" /></label>
+      <label class="tool-wide"><span>${escapeHtml(t('toolRun.note'))}</span><textarea id="qrContactNote" data-config="contactNote" maxlength="500"></textarea></label>
     </div>`;
-    return '<label class="tool-wide"><span>文本内容</span><textarea id="qrText" data-config="text" maxlength="3000"></textarea></label>';
+    return `<label class="tool-wide"><span data-msg="trial.content">${escapeHtml(t('trial.content'))}</span><textarea id="qrText" data-config="text" maxlength="3000"></textarea></label>`;
   }
 
   function temporaryQrContent(kind) {
     if (kind === "url") {
       const value = byId("qrUrl").value.trim();
       let url;
-      try { url = new URL(value); } catch (_error) { throw new Error("请输入完整网址，例如 https://example.com"); }
-      if (!["http:", "https:"].includes(url.protocol)) throw new Error("网址只支持 http 或 https");
+      try { url = new URL(value); } catch (_error) { throw new Error(t('toolRun.fullUrl')); }
+      if (!["http:", "https:"].includes(url.protocol)) throw new Error(t('toolRun.protocol'));
       return url.href;
     }
     if (kind === "wifi") return buildWifiPayload({
@@ -2648,7 +2666,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       note: byId("qrContactNote").value,
     });
     const value = byId("qrText").value.trim();
-    if (!value) throw new Error("请输入二维码文本");
+    if (!value) throw new Error(t('toolRun.qrContent'));
     return value;
   }
 
@@ -2656,17 +2674,17 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     byId("toolWorkbenchBody").innerHTML = `<div class="tool-form temporary-tool-form" data-workspace-kind="temporary-qr">
       <div class="tool-studio-grid">
         <div class="tool-studio-controls">
-          <label><span>二维码类型</span><select id="qrKind" data-config="kind"><option value="text">文本</option><option value="url">URL</option><option value="wifi">Wi-Fi</option><option value="contact">联系信息</option></select></label>
+          <label><span data-msg="toolsUI.qrType">${escapeHtml(t('toolsUI.qrType'))}</span><select id="qrKind" data-config="kind"><option value="text" data-msg="search.text">${escapeHtml(t('search.text'))}</option><option value="url">URL</option><option value="wifi">Wi-Fi</option><option value="contact">${escapeHtml(t('toolRun.contact'))}</option></select></label>
           <div class="tool-wide" id="qrStructuredFields"></div>
-          <label class="admin-checkbox"><input id="qrDynamic" data-config="dynamic" type="checkbox" /> 生成会自动失效的临时链接</label>
+          <label class="admin-checkbox"><input id="qrDynamic" data-config="dynamic" type="checkbox" /> ${escapeHtml(t('toolsUI.linkTemporary'))}</label>
           <div class="tool-wide hidden" id="qrDynamicOptions">${temporaryCommonFields(60)}
-            <label><span>最大访问次数</span><input id="tempMaxViews" data-config="maxViews" type="number" min="1" max="1000" value="10" /></label>
+            <label><span data-msg="toolsUI.views">${escapeHtml(t('toolsUI.views'))}</span><input id="tempMaxViews" data-config="maxViews" type="number" min="1" max="1000" value="10" /></label>
           </div>
-          <div class="tool-command-row"><button class="primary" id="createTempBtn" type="button">生成二维码</button></div>
+          <div class="tool-command-row"><button class="primary" id="createTempBtn" type="button" data-msg="toolsUI.qr">${escapeHtml(t('toolsUI.qr'))}</button></div>
         </div>
         <div class="tool-studio-stage">
-          <div class="tool-pane-head"><span>二维码预览</span><small>静态二维码仅在本地生成</small></div>
-          <div class="temporary-result tool-qr-stage" id="temporaryResult"><span class="image-preview-placeholder">填写内容后点击“生成二维码”</span></div>
+          <div class="tool-pane-head"><span data-msg="toolsUI.qrPreview">${escapeHtml(t('toolsUI.qrPreview'))}</span><small data-msg="toolsUI.qrLocal">${escapeHtml(t('toolsUI.qrLocal'))}</small></div>
+          <div class="temporary-result tool-qr-stage" id="temporaryResult"><span class="image-preview-placeholder" data-msg="toolsUI.qrHint">${escapeHtml(t('toolsUI.qrHint'))}</span></div>
         </div>
       </div>
       ${renderConfigControls(tool.id)}
@@ -2682,7 +2700,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
       });
       const hasContent = Boolean(fields.url || fields.text || fields.wifiName || fields.contactFamily || fields.contactGiven || fields.contactDisplay || fields.contactPhone || fields.contactEmail);
       if (!hasContent) { clearToolDraft(qrDraftId); return; }
-      saveToolDraft(qrDraftId, "temporary_qr", fields, "二维码工具草稿", { ttlMs: 24 * 60 * 60 * 1000 });
+      saveToolDraft(qrDraftId, "temporary_qr", fields, t('toolRun.qrDraft'), { ttlMs: 24 * 60 * 60 * 1000 });
     };
     const bindQrFieldDrafts = () => {
       byId("qrStructuredFields")?.querySelectorAll("input, textarea, select").forEach((el) => {
@@ -2717,7 +2735,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     if (savedQrDraft) {
       if (typeof savedQrDraft.dynamic === "boolean") byId("qrDynamic").checked = savedQrDraft.dynamic;
       applyConfig(savedQrDraft);
-      setMessage("已恢复二维码工具本机草稿");
+      setMessage(t('toolRun.restoredQr'));
     }
     updateDynamic();
     byId("createTempBtn").addEventListener("click", async () => {
@@ -2728,9 +2746,9 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
           const data = await bridge.api("/api/temporary/qr", { content, kind, password: byId("tempPassword").value, minutes: byId("tempMinutes").value, max_views: byId("tempMaxViews").value, destroy_after_read: byId("tempDestroy").checked }, { headers: { "X-Idempotency-Key": qrAttempt.current() } });
           qrAttempt.reset();
           clearToolDraft(qrDraftId);
-          const url = shareUrl("qr", data.share.id); renderTemporaryResult(byId("temporaryResult"), "动态二维码链接", url, url); setMessage(`动态内容有效至 ${bridge.formatDate(data.share.expires_at)}`);
+          const url = shareUrl("qr", data.share.id); renderTemporaryResult(byId("temporaryResult"), t('toolRun.dynamic'), url, url); setMessage(t('toolRun.expires',{a:bridge.formatDate(data.share.expires_at)}));
         } else {
-          renderTemporaryResult(byId("temporaryResult"), "二维码内容", content, content); setMessage("静态二维码只在本机生成");
+          renderTemporaryResult(byId("temporaryResult"), t('toolRun.qr'), content, content); setMessage(t('toolRun.static'));
         }
       } catch (error) { setMessage(error.message, true); }
     });
@@ -2768,7 +2786,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     viewer.removeAttribute("data-open");
     viewer.classList.remove("hidden");
     viewer.setAttribute("aria-hidden", "false");
-    byId("shareViewerTitle").textContent = "临时聊天邀请";
+    byId("shareViewerTitle").textContent = t('toolRun.invitation');
     byId("shareViewerMeta").textContent = "";
     byId("shareViewerMessage").textContent = "";
     byId("sharePasswordField").classList.add("hidden");
@@ -2782,7 +2800,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeri
     let id;
     try { id = decodeURIComponent(rawId); } catch { id = ""; }
     if (!/^[a-zA-Z0-9_-]{16,80}$/.test(id)) {
-      byId("shareViewerMessage").textContent = "邀请链接不完整，请向房主索取新链接。";
+      byId("shareViewerMessage").textContent = t('toolRun.incomplete');
       return true;
     }
     activeRoom = mountTemporaryRoom({ root, bridge, showQrCode, shareId: id });

@@ -1,3 +1,4 @@
+import { formatNumber, formatDateTime } from '../../js/core/locale.js';
 import { moneyText, SUPPORTED_CURRENCIES } from "../../js/finance/money.js";
 import { hasAccountEntitlement } from "./task13-model.mjs";
 import { ensureTask16Schema, listFinanceTransactions } from "./task16-service.mjs";
@@ -309,6 +310,8 @@ async function queryFinanceItems(db, actor, range, nowMs) {
     const date = hktDateInfo(ts);
     const reviewHint = tx.money_unit_status === "review_required" ? " · 单位待复核" : "";
     items.push({
+      _display: { direction:tx.direction, amount:tx.amount_minor, currency:tx.currency, category:categoryMap.get(tx.category_id),
+        name:tx.merchant || tx.counterparty, counterparty:tx.counterparty, note:tx.note, review:tx.money_unit_status === "review_required" },
       id: `fin_tx:${tx.id}`,
       domain: "finance",
       kind: "transaction",
@@ -353,6 +356,7 @@ async function queryFinanceItems(db, actor, range, nowMs) {
         const title = cand.merchant || cand.counterparty || "待核实入账通知";
         const date = hktDateInfo(ts);
         items.push({
+          _display: { direction:cand.direction, amount:cand.amount_minor, currency:cand.currency, name:cand.merchant || cand.counterparty, reason:cand.identity_review_reason },
           id: `fin_cand:${cand.id}`,
           domain: "finance",
           kind: "candidate",
@@ -416,6 +420,7 @@ async function queryNotificationItems(db, actor, range, nowMs) {
       items.push({
         id: `notif:${row.id}`,
         domain: "notification",
+        _display: { read, hasTitle:Boolean(row.title) },
         kind: archived ? "archived" : "inbox",
         title: String(row.title || "系统消息"),
         subtitle: `${categoryLabel}${archived ? " · 已归档" : read ? " · 已读" : " · 未读"} · ${date.ymd || ""}`,
@@ -454,6 +459,7 @@ async function queryNotificationItems(db, actor, range, nowMs) {
       items.push({
         id: `notif:${row.id}`,
         domain: "notification",
+        _display: { read:Boolean(row.read_at), hasTitle:Boolean(row.title) },
         kind: "inbox",
         title: String(row.title || "系统消息"),
         subtitle: `系统消息${row.read_at ? " · 已读" : " · 未读"} · ${date.ymd || ""}`,
@@ -520,6 +526,7 @@ async function queryLearningItems(db, actor, range, nowMs) {
     ].filter(Boolean);
 
     items.push({
+      _display: { count:wrongCount, answer:answerText, last:payload.last_answer, corrected:payload.rejudge_result === "correct" },
       id: `wrong:${row.record_id}`,
       domain: "learning",
       kind: "wrong_book",
@@ -579,6 +586,8 @@ async function queryClipboardItems(db, actor, range, nowMs) {
       ? String(row.normalized_url || row.content_text || "").slice(0, 140)
       : String(row.content_preview || row.content_text || "").slice(0, 140);
     items.push({
+      _display: { favorite:Boolean(row.is_favorite), device:row.source_device_label,
+        hasTitle:Boolean(row.item_type==="image"?row.image_name:row.item_type==="link"?row.link_host||row.normalized_url||row.content_preview:row.content_preview||row.content_text) },
       id: `clip:${row.id}`,
       domain: "clipboard",
       kind: String(row.item_type || "text"),
@@ -606,12 +615,83 @@ async function queryClipboardItems(db, actor, range, nowMs) {
   return { items, enabled: true };
 }
 
+
+// Only format a selected result. Matching, scores and target parameters always use
+// the original data. The API never serializes this presentation context.
+function presentSearchItem(item, view, locale) {
+  const ja = locale === 'ja';
+  const label = (en, japanese) => ja ? japanese : en;
+  const at = item.timestamp_ms;
+  const date = at > 0 && Number.isFinite(new Date(at).getTime()) ? new Date(at) : null;
+  const day = date ? formatDateTime(date,{timeZone:'Asia/Hong_Kong',dateStyle:'short'},locale) : '';
+  const date_label = date ? formatDateTime(date,{timeZone:'Asia/Hong_Kong',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'},locale) : '';
+  const row = {...item,date_label};
+  const join = (...parts) => parts.filter(Boolean).join(' · ');
+  switch (item.domain) {
+    case 'finance': {
+      const pending = item.kind === 'candidate';
+      const review = label('Needs review','要確認');
+      const direction = ({income:label('Income','収入'),expense:label('Expense','支出'),refund:label('Refund','返金'),unknown:review})[view.direction] || (pending ? review : label('Entry','明細'));
+      let amount=label('Amount pending review','金額の確認が必要です');
+      if ((!pending || view.amount > 0) && SUPPORTED_CURRENCIES.includes(view.currency) && Number.isSafeInteger(view.amount)) {
+        const value=moneyText(view.amount,view.currency);
+        amount=formatNumber(value,{style:'currency',currency:view.currency,currencyDisplay:'code'},locale);
+      }
+      if (pending) {
+        row.title=view.name || label('Transaction awaiting review','確認待ちの取引');
+        row.subtitle=join(review,['income','expense','refund'].includes(view.direction)?direction:'',amount,day);
+        row.snippet=view.reason ? label('Review status: ','確認状態：')+view.reason :
+          label('From the review queue. Open to confirm or edit.','確認待ちの項目です。開いて確定または編集してください。');
+        row.badge=review;
+      } else {
+        const category=view.category || label('Uncategorized','未分類');
+        row.title=view.name || category;
+        row.subtitle=join(direction+' '+amount,category,day,view.review && label('Verify the amount unit','金額単位の確認が必要です'));
+        row.snippet=join(view.counterparty && view.counterparty!==row.title && label('Counterparty: ','取引先：')+view.counterparty,
+          view.note && label('Note: ','メモ：')+view.note);
+        row.badge=label('Finance','家計簿');
+      }
+      break;
+    }
+    case 'notification': {
+      const category={
+        account:label('Account','アカウント'),security:label('Security','セキュリティ'),membership:label('Membership','会員プラン'),
+        sync:label('Sync','同期'),backup:label('Backup','バックアップ'),system:label('Announcements','お知らせ'),
+      }[item.target.category] || label('System messages','システムメッセージ');
+      if (!view.hasTitle) row.title=label('System message','システムメッセージ');
+      row.subtitle=join(category,item.kind==='archived'?label('Archived','アーカイブ済み'):view.read?label('Read','既読'):label('Unread','未読'),day);
+      row.badge=label('Notifications','通知');
+      break;
+    }
+    case 'learning': {
+      const count=formatNumber(view.count,{},locale);
+      row.subtitle=join(item.target.language==='japanese'?label('Japanese','日本語'):label('English','英語'),
+        item.target.questionType==='dictation'?label('Dictation','書き取り'):label('Meaning','意味'),
+        item.target.scope==='history'?label('Past mistakes','過去の間違い'):label('This round','今回'),
+        label('Mistakes: '+count,'間違い '+count+'回'),item.target.profile);
+      row.snippet=join(view.answer && label('Answer: ','正解：')+view.answer,
+        view.last && label('Last answer: ','前回の解答：')+view.last,view.corrected && label('Corrected on review','再採点で正解'));
+      row.badge=label('Mistakes','間違えた問題');
+      break;
+    }
+    case 'clipboard': {
+      const kind=item.kind==='image'?label('Image','画像'):item.kind==='link'?label('Link','リンク'):label('Text','テキスト');
+      if (!view.hasTitle) row.title=kind;
+      row.subtitle=join(kind,view.favorite && label('Favorite','お気に入り'),view.device || label('Cloud clipboard','クラウドクリップボード'),day);
+      row.badge=join(label('Clipboard','クリップボード'),kind);
+      break;
+    }
+  }
+  return row;
+}
+
 export async function searchUserBusinessData(db, actor, {
   q = "",
   type = "all",
   range = "all",
   sort = "relevance",
   limit = 24,
+  locale = "zh-CN",
   nowMs = Date.now(),
 } = {}) {
   if (!SEARCH_TYPES.includes(type)) throw new Task35SearchError("搜索类型无效", 400, "search_type_invalid");
@@ -652,19 +732,14 @@ export async function searchUserBusinessData(db, actor, {
     const { score, matchTokens } = scoreEntry(item, semantics);
     if (score <= 0) continue;
     counts[item.domain] = (counts[item.domain] || 0) + 1;
-    const { _fields, _dateForms, _moneyTerms, ...publicItem } = item;
-    scored.push({
-      ...publicItem,
-      score,
-      match_tokens: matchTokens,
-    });
+    scored.push({ item, score, matchTokens });
   }
 
   scored.sort((a, b) => {
     if (sort === "recent") {
-      return (b.timestamp_ms || 0) - (a.timestamp_ms || 0) || (b.score || 0) - (a.score || 0);
+      return (b.item.timestamp_ms || 0) - (a.item.timestamp_ms || 0) || (b.score || 0) - (a.score || 0);
     }
-    return (b.score || 0) - (a.score || 0) || (b.timestamp_ms || 0) - (a.timestamp_ms || 0);
+    return (b.score || 0) - (a.score || 0) || (b.item.timestamp_ms || 0) - (a.item.timestamp_ms || 0);
   });
 
   return {
@@ -682,6 +757,10 @@ export async function searchUserBusinessData(db, actor, {
       learning: learningRes.enabled,
       clipboard: clipboardRes.enabled,
     },
-    results: scored.slice(0, safeLimit),
+    results: scored.slice(0, safeLimit).map(({item,score,matchTokens})=>{
+      const { _fields, _dateForms, _moneyTerms, _display, ...result } = item;
+      const hit = locale === "en" || locale === "ja" ? presentSearchItem(result, _display, locale) : result;
+      return { ...hit, score, match_tokens: matchTokens };
+    }),
   };
 }

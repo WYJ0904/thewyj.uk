@@ -16,12 +16,13 @@ export const AI_GLOBAL_DAILY_LIMIT = 3000;
 export const AI_CACHE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 export class Task15Error extends Error {
-  constructor(message, status = 400, code = "task15_invalid_request", retryable = false) {
+  constructor(message, status = 400, code = "task15_invalid_request", retryable = false, messageParams = null) {
     super(message);
     this.name = "Task15Error";
     this.status = status;
     this.code = code;
     this.retryable = retryable;
+    if (messageParams) this.messageParams = messageParams;
   }
 }
 

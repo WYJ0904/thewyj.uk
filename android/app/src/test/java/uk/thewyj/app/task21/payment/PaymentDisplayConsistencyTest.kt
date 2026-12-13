@@ -19,7 +19,7 @@ import uk.thewyj.app.task21.store.*
 import uk.thewyj.app.ui.PaymentVerificationState
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "zh-rCN", application = android.app.Application::class)
 class PaymentDisplayConsistencyTest {
     private val account = "display-account"
     private lateinit var db: NotificationDatabase
@@ -77,6 +77,32 @@ class PaymentDisplayConsistencyTest {
         state.confirm(item)
         assertTrue(state.message.contains("不一致"))
         assertTrue(store.localBookings(account).isEmpty())
+    }
+
+    @Test fun switchingDisplayLanguageKeepsTheConflictBlockedAndTheDraftIntact() = runBlocking {
+        store.saveRecognition(record())
+        val c = center()
+        val item = c.reconciledItems(account, observation(remote(amount = 999))).single()
+        val app = RuntimeEnvironment.getApplication()
+        var current = app.resources
+        val state = PaymentVerificationState(app, account, c, resources = { current })
+        state.amountText = "1.23"
+        state.currency = "USD"
+        for ((lang, conflict) in listOf("en" to "differs", "ja" to "一致しません", "zh-CN" to "不一致")) {
+            val config = android.content.res.Configuration(app.resources.configuration).apply {
+                setLocale(java.util.Locale.forLanguageTag(lang))
+            }
+            current = app.createConfigurationContext(config).resources
+            state.confirm(item)
+            assertTrue(state.message.contains(conflict))
+            assertEquals("1.23", state.amountText)
+            assertEquals("USD", state.currency)
+            assertEquals(999L, item.amountMinor)
+            assertEquals(123L, item.localAmountMinor)
+            assertTrue(store.localBookings(account).isEmpty())
+            state.reportOpenAppFailure("App %1")
+            assertTrue(state.error.contains("App %1"))
+        }
     }
 
     @Test fun trustedSourcePackageWinsOverContradictoryNativeLabel() {

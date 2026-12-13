@@ -1,3 +1,5 @@
+import { escapeHtml } from '../core/ui.js?release=20261212-aeris-task45-local';
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 export function randomUnit() {
   const values = new Uint32Array(1);
   crypto.getRandomValues(values);
@@ -7,9 +9,9 @@ export function randomUnit() {
 export function secureInt(minimum, maximum) {
   const min = Math.ceil(Number(minimum));
   const max = Math.floor(Number(maximum));
-  if (!Number.isFinite(min) || !Number.isFinite(max) || max < min) throw new Error("数值范围无效");
+  if (!Number.isFinite(min) || !Number.isFinite(max) || max < min) throw new Error(t('toolRun.invalidRange'));
   const range = max - min + 1;
-  if (range <= 0 || range > 0x100000000) throw new Error("数值范围过大");
+  if (range <= 0 || range > 0x100000000) throw new Error(t('toolRun.range'));
   const limit = Math.floor(0x100000000 / range) * range;
   const values = new Uint32Array(1);
   do {
@@ -50,7 +52,7 @@ export function randomToolResult(toolId, values) {
   if (toolId === "random-decimal") return Array.from({ length: count }, () => (minimum + randomUnit() * (maximum - minimum)).toFixed(Math.max(0, Math.min(12, Number(values.precision || 2))))).join("\n");
   if (toolId === "random-string") {
     const alphabet = [...new Set(String(values.alphabet || "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"))].join("");
-    if (!alphabet) throw new Error("字符集不能为空");
+    if (!alphabet) throw new Error(t('toolRun.charset'));
     const length = Math.max(1, Math.min(4096, Number(values.length || 16)));
     return Array.from({ length }, () => alphabet[secureInt(0, alphabet.length - 1)]).join("");
   }
@@ -61,7 +63,7 @@ export function randomToolResult(toolId, values) {
       values.passwordDigits !== false && "23456789",
       values.passwordSymbols !== false && "!@#$%^&*_-+=",
     ].filter(Boolean);
-    if (!sets.length) throw new Error("请至少选择一种密码字符");
+    if (!sets.length) throw new Error(t('toolRun.passwordChars'));
     const length = Math.max(sets.length, Math.min(4096, Number(values.length || 20)));
     const alphabet = sets.join("");
     const characters = sets.map((set) => set[secureInt(0, set.length - 1)]);
@@ -70,7 +72,7 @@ export function randomToolResult(toolId, values) {
   }
   if (toolId === "random-uuid") return Array.from({ length: count }, secureUuid).join("\n");
   if (["random-draw", "random-wheel", "random-decision"].includes(toolId)) {
-    if (!entries.length) throw new Error("请至少输入一个选项");
+    if (!entries.length) throw new Error(t('toolsUI.atLeast'));
     return entries[secureInt(0, entries.length - 1)];
   }
   if (toolId === "weighted-wheel") {
@@ -79,20 +81,20 @@ export function randomToolResult(toolId, values) {
       return { name: name.trim(), weight: Math.max(0, Number(rawWeight || 1)) };
     }).filter((item) => item.name && item.weight > 0);
     const total = weighted.reduce((sum, item) => sum + item.weight, 0);
-    if (!total) throw new Error("请按“选项|权重”输入至少一项");
+    if (!total) throw new Error(t('toolRun.pipe'));
     let target = randomUnit() * total;
     return weighted.find((item) => (target -= item.weight) <= 0)?.name || weighted[weighted.length - 1].name;
   }
   if (toolId === "random-groups") {
-    if (!entries.length) throw new Error("请输入分组成员");
+    if (!entries.length) throw new Error(t('toolRun.groupMembers'));
     const groups = Array.from({ length: Math.max(1, Math.min(entries.length, Number(values.groups || 2))) }, () => []);
     shuffled(entries).forEach((entry, index) => groups[index % groups.length].push(entry));
-    return groups.map((group, index) => `第 ${index + 1} 组\n${group.join("\n")}`).join("\n\n");
+    return groups.map((group, index) => t('toolRun.group',{a:index+1,b:group.join('\n')})).join("\n\n");
   }
   if (toolId === "random-date") {
     const start = new Date(values.startDate || "2000-01-01").getTime();
     const end = new Date(values.endDate || new Date().toISOString().slice(0, 10)).getTime();
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) throw new Error("日期范围无效");
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) throw new Error(t('toolRun.dateRange'));
     return new Date(start + Math.floor(randomUnit() * (end - start + 86400000))).toISOString().slice(0, 10);
   }
   if (toolId === "random-time") return `${String(secureInt(0, 23)).padStart(2, "0")}:${String(secureInt(0, 59)).padStart(2, "0")}:${String(secureInt(0, 59)).padStart(2, "0")}`;
@@ -143,10 +145,10 @@ export function parseWeightedEntries(rawText, { defaultHalfUnits = 50 } = {}) {
   if (!lines.length) {
     return {
       items: [
-        { name: "方案 A", halfUnits: 80 },
-        { name: "方案 B", halfUnits: 60 },
-        { name: "方案 C", halfUnits: 40 },
-        { name: "方案 D", halfUnits: 20 },
+        { name: t('toolsUI.planA'), halfUnits: 80 },
+        { name: t('toolsUI.planB'), halfUnits: 60 },
+        { name: t('toolsUI.planC'), halfUnits: 40 },
+        { name: t('toolsUI.planD'), halfUnits: 20 },
       ],
       convertedFromLegacy: false,
       precisionPreserved: false,
@@ -222,7 +224,7 @@ export function computeWeightedSectors(items) {
     const exactWeight = hasAnyExact ? effectiveItemWeight(item, true) : undefined;
     return {
       index: idx,
-      name: String(item?.name || "").trim() || `选项 ${idx + 1}`,
+      name: String(item?.name || "").trim() || t('toolRun.numbered',{a:idx + 1}),
       halfUnits,
       ...(hasAnyExact ? { exactWeight } : {}),
     };
@@ -271,7 +273,7 @@ export function computeWeightedSectors(items) {
 export function drawWeightedSector(items, rng = randomUnit) {
   const model = computeWeightedSectors(items);
   if (!model.totalDrawWeight || !model.activeSectors.length) {
-    throw new Error("所有选项权重均为 0%，请至少将一个选项调至大于 0%");
+    throw new Error(t('toolRun.positive'));
   }
   const drawValue = Math.max(0, Math.min(0.999999999999, Number(rng()))) * model.totalDrawWeight;
   let acc = 0;
@@ -331,9 +333,9 @@ export function renderWheelSvg(activeSectors, winnerIndex = -1) {
   const cy = 160;
   const r = 138;
   if (!activeSectors.length) {
-    return `<svg class="wheel-svg" viewBox="0 0 320 320" role="img" aria-label="空转盘">
+    return `<svg class="wheel-svg" viewBox="0 0 320 320" role="img" aria-label="${escapeHtml(t('toolRun.empty'))}">
       <circle cx="${cx}" cy="${cy}" r="${r}" class="wheel-empty-ring" />
-      <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" class="wheel-empty-text">请设置大于 0% 的选项</text>
+      <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" class="wheel-empty-text">${escapeHtml(t('toolRun.nonzero'))}</text>
     </svg>`;
   }
   const sliceMarkup = activeSectors.map((sector) => {
@@ -368,7 +370,7 @@ export function renderWheelSvg(activeSectors, winnerIndex = -1) {
     </g>`;
   }).join("");
 
-  return `<svg class="wheel-svg" viewBox="0 0 320 320" role="img" aria-label="交互式权重转盘">
+  return `<svg class="wheel-svg" viewBox="0 0 320 320" role="img" aria-label="${escapeSvgText(t('toolsUI.wheel'))}">
     <circle cx="${cx}" cy="${cy}" r="${r + 4}" class="wheel-outer-rim" />
     ${sliceMarkup}
     <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(15,23,42,0.16)" stroke-width="2" />
@@ -404,7 +406,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
   </defs>`;
 
   if (toolId === "dice-d4") {
-    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="tetrahedron" role="img" aria-label="正四面体骰子">
+    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="tetrahedron" role="img" aria-label="${escapeSvgText(t('global.dieFour'))}">
       ${commonDefs}
       <polygon points="100,18 182,158 18,158" fill="url(#polyFaceCenter-${toolId})" stroke="#5e6b7c" stroke-width="2.2" stroke-linejoin="round" />
       <polygon points="100,18 18,158 100,118" fill="url(#polyFaceLeft-${toolId})" opacity="0.82" />
@@ -420,7 +422,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
   }
 
   if (toolId === "dice-d8") {
-    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="octahedron" role="img" aria-label="正八面体骰子">
+    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="octahedron" role="img" aria-label="${escapeSvgText(t('global.dieEight'))}">
       ${commonDefs}
       <polygon points="100,14 176,58 176,142 100,186 24,142 24,58" fill="url(#polyFaceLeft-${toolId})" stroke="#5e6b7c" stroke-width="2.2" stroke-linejoin="round" />
       <polygon points="100,14 176,58 148,100" fill="url(#polyFaceTop-${toolId})" stroke="#748396" stroke-width="1.3" />
@@ -436,7 +438,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
   }
 
   if (toolId === "dice-d10") {
-    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="pentagonal-trapezohedron" role="img" aria-label="十面体骰子">
+    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="pentagonal-trapezohedron" role="img" aria-label="${escapeSvgText(t('global.dieTen'))}">
       ${commonDefs}
       <polygon points="100,14 172,72 178,120 100,186 22,120 28,72" fill="url(#polyFaceLeft-${toolId})" stroke="#5e6b7c" stroke-width="2.2" stroke-linejoin="round" />
       <polygon points="100,14 172,72 144,108" fill="url(#polyFaceTop-${toolId})" stroke="#748396" stroke-width="1.3" />
@@ -452,7 +454,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
   }
 
   if (toolId === "dice-d12") {
-    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="dodecahedron" role="img" aria-label="正十二面体骰子">
+    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="dodecahedron" role="img" aria-label="${escapeSvgText(t('global.dieTwelve'))}">
       ${commonDefs}
       <polygon points="100,14 148,28 180,68 182,118 156,162 100,186 44,162 18,118 20,68 52,28" fill="url(#polyFaceLeft-${toolId})" stroke="#5e6b7c" stroke-width="2.2" stroke-linejoin="round" />
       <polygon points="100,48 148,84 130,142 70,142 52,84" fill="url(#polyFaceCenter-${toolId})" stroke="#64748b" stroke-width="1.9" stroke-linejoin="round" />
@@ -467,7 +469,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
   }
 
   if (toolId === "dice-d20") {
-    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="icosahedron" role="img" aria-label="正二十面体骰子">
+    return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="icosahedron" role="img" aria-label="${escapeSvgText(t('global.dieTwenty'))}">
       ${commonDefs}
       <polygon points="100,14 176,57 176,143 100,186 24,143 24,57" fill="url(#polyFaceLeft-${toolId})" stroke="#5e6b7c" stroke-width="2.2" stroke-linejoin="round" />
       <polygon points="100,14 146,66 54,66" fill="url(#polyFaceTop-${toolId})" stroke="#748396" stroke-width="1.35" />
@@ -494,7 +496,7 @@ export function renderDicePolyhedronSvg(toolId, value = 1, customSides = 6) {
     const y2 = (100 + 84 * Math.sin(a)).toFixed(1);
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8391a4" stroke-width="1.4" stroke-linecap="round" />`;
   }).join("");
-  return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="custom-medallion" role="img" aria-label="自定义 ${safeSides} 面随机骰子">
+  return `<svg class="dice-poly-svg" viewBox="0 0 200 200" data-poly-shape="custom-medallion" role="img" aria-label="${escapeSvgText(t('global.dieCustom',{count:safeSides}))}">
     ${commonDefs}
     <circle cx="100" cy="100" r="88" fill="url(#polyFaceLeft-${toolId})" stroke="#5e6b7c" stroke-width="2.2" />
     ${ticks}
@@ -555,7 +557,7 @@ export function renderRmbOneYuanCoinSvg(side = "正面") {
   }).join("");
 
   if (isObverse) {
-    return `<svg class="coin-face-svg" viewBox="0 0 200 200" role="img" aria-label="2019版人民币1元硬币正面">
+    return `<svg class="coin-face-svg" viewBox="0 0 200 200" role="img" aria-label="${escapeSvgText(t('global.coinFront'))}">
       <defs>
         <radialGradient id="rmbMetal-${uid}" cx="36%" cy="30%" r="72%">
           <stop offset="0%" stop-color="#f5f7fa" />
@@ -595,7 +597,7 @@ export function renderRmbOneYuanCoinSvg(side = "正面") {
     return `<ellipse cx="100" cy="83" rx="4.2" ry="13.5" transform="rotate(${angle} 100 100)" fill="#f7f9fb" stroke="#7c8694" stroke-width="1" />`;
   }).join("");
 
-  return `<svg class="coin-face-svg" viewBox="0 0 200 200" role="img" aria-label="2019版人民币1元硬币反面菊花">
+  return `<svg class="coin-face-svg" viewBox="0 0 200 200" role="img" aria-label="${escapeSvgText(t('global.coinBack'))}">
     <defs>
       <radialGradient id="rmbMetal-${uid}" cx="36%" cy="30%" r="72%">
         <stop offset="0%" stop-color="#f5f7fa" />

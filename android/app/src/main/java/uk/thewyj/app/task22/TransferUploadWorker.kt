@@ -43,15 +43,15 @@ class TransferUploadWorker(
             manager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
-                    "文件传输",
+                    applicationContext.getString(R.string.transfer),
                     NotificationManager.IMPORTANCE_LOW,
                 ),
             )
         }
         return NotificationCompat.Builder(applicationContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_aeris)
-            .setContentTitle("正在上传文件")
-            .setContentText("文件传输进行中")
+            .setContentTitle(applicationContext.getString(R.string.upload_foreground))
+            .setContentText(applicationContext.getString(R.string.upload_progress_notice))
             .setOngoing(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
@@ -215,7 +215,7 @@ class TransferUploadWorker(
                             RefreshWorkResult.SUCCESS -> return runTransfer(staleRecoveryBudget, authRecoveryBudget - 1)
                             RefreshWorkResult.RETRY -> return Result.retry()
                             RefreshWorkResult.SIGNED_OUT -> {
-                                store.update(item.localId) { it.copy(status = TransferItemStatus.ERROR, errorMessage = "登录会话需要恢复") }
+                                store.update(item.localId) { it.copy(status = TransferItemStatus.ERROR, errorMessage = applicationContext.getString(R.string.upload_session)) }
                                 return Result.failure()
                             }
                         }
@@ -223,17 +223,17 @@ class TransferUploadWorker(
                     error.status == 401 || error.status == 403 -> {
                         cleanup.add(listOf(sessionId))
                         store.resetStaleSessionBatch()
-                        store.update(item.localId) { it.copy(status = TransferItemStatus.ERROR, errorMessage = error.message ?: "上传失败") }
+                        store.update(item.localId) { it.copy(status = TransferItemStatus.ERROR, errorMessage = error.message ?: applicationContext.getString(R.string.upload_failed)) }
                         return Result.retry()
                     }
                     error.status in 400..499 -> {
                         cleanup.add(listOf(sessionId))
                         store.resetStaleSessionBatch()
-                        store.update(item.localId) { it.copy(status = TransferItemStatus.ERROR, errorMessage = error.message ?: "上传失败") }
+                        store.update(item.localId) { it.copy(status = TransferItemStatus.ERROR, errorMessage = error.message ?: applicationContext.getString(R.string.upload_failed)) }
                         return Result.retry()
                     }
                     else -> {
-                        store.update(item.localId) { it.copy(status = TransferItemStatus.PENDING, errorMessage = error.message ?: "网络暂时不可用，正在重试") }
+                        store.update(item.localId) { it.copy(status = TransferItemStatus.PENDING, errorMessage = error.message ?: applicationContext.getString(R.string.upload_retry)) }
                         if (!retried) {
                             retried = true
                             return Result.retry()
@@ -243,7 +243,7 @@ class TransferUploadWorker(
             } catch (error: Throwable) {
                 if (store.generation() != generation) { cleanup.add(listOf(sessionId)); return Result.retry() }
                 Log.e("T22WORKER", "unexpected failure", error)
-                store.update(item.localId) { it.copy(status = TransferItemStatus.PENDING, errorMessage = error.message ?: "网络暂时不可用，正在重试") }
+                store.update(item.localId) { it.copy(status = TransferItemStatus.PENDING, errorMessage = error.message ?: applicationContext.getString(R.string.upload_retry)) }
                 if (!retried && runAttemptCount < 3) return Result.retry()
             }
         }
@@ -269,7 +269,7 @@ class TransferUploadWorker(
                         uploadedParts = emptySet(),
                         uploadedBytes = 0,
                         status = TransferItemStatus.ERROR,
-                        errorMessage = "无法读取所选文件，请重新选择",
+                        errorMessage = applicationContext.getString(R.string.upload_reselect),
                     ),
                 )
             }
@@ -278,7 +278,7 @@ class TransferUploadWorker(
 
     private fun openPart(context: Context, uriValue: String, offset: Long): InputStream {
         val input = context.contentResolver.openInputStream(Uri.parse(uriValue))
-            ?: throw TransferApiException("无法读取所选文件", 400, "file_unreadable")
+            ?: throw TransferApiException(applicationContext.getString(R.string.upload_unreadable), 400, "file_unreadable")
         val buffered = if (input is java.io.BufferedInputStream) input else java.io.BufferedInputStream(input, 64 * 1024)
         var skipped = 0L
         while (skipped < offset) {

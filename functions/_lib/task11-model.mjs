@@ -50,12 +50,13 @@ const TELEMETRY_ERROR_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/;
 const encoder = new TextEncoder();
 
 export class Task11Error extends Error {
-  constructor(message, status = 400, code = "task11_invalid", retryable = false) {
+  constructor(message, status = 400, code = "task11_invalid", retryable = false, messageParams = null) {
     super(message);
     this.name = "Task11Error";
     this.status = status;
     this.code = code;
     this.retryable = retryable;
+    if (messageParams) this.messageParams = messageParams;
   }
 }
 
@@ -71,11 +72,11 @@ export function stableStringify(value) {
   return JSON.stringify(value);
 }
 
-function feedbackField(value, field, maximum, { required = false, singleLine = false } = {}) {
+function feedbackField(value, id, field, maximum, { required = false, singleLine = false } = {}) {
   let text = String(value || "").trim();
-  if (required && !text) reject(`${field}不能为空`, 400, "feedback_field_required");
-  if (text.length > maximum) reject(`${field}最多 ${maximum} 个字符`, 400, "feedback_field_too_long");
-  if (CONTROL_CHARACTER_PATTERN.test(text)) reject(`${field}包含无效控制字符`, 400, "feedback_field_invalid");
+  if (required && !text) throw new Task11Error(`${field}不能为空`, 400, "feedback_field_required", false, { field: id });
+  if (text.length > maximum) throw new Task11Error(`${field}最多 ${maximum} 个字符`, 400, "feedback_field_too_long", false, { field: id, limit: maximum });
+  if (CONTROL_CHARACTER_PATTERN.test(text)) throw new Task11Error(`${field}包含无效控制字符`, 400, "feedback_field_invalid", false, { field: id });
   if (singleLine) text = text.replace(/\s+/g, " ");
   return text;
 }
@@ -92,13 +93,13 @@ export function validateFeedbackInput(payload) {
   const result = {
     feedback_type: EXTRA_TYPES.has(type) ? "other" : type,
     ...(EXTRA_TYPES.has(type) ? { category: type } : {}),
-    title: feedbackField(payload.title, "标题", 120, { required: true, singleLine: true }),
-    content: feedbackField(payload.content, "反馈内容", 2000, { required: true }),
-    route: feedbackField(payload.route, "当前页面", 180, { singleLine: true }),
-    tool_id: feedbackField(payload.tool_id, "工具 ID", 80, { singleLine: true }),
-    app_version: feedbackField(payload.app_version, "应用版本", 80, { singleLine: true }),
-    browser_info: feedbackField(payload.browser_info, "浏览器信息", 240, { singleLine: true }),
-    error_code: feedbackField(payload.error_code, "错误代码", 80, { singleLine: true }),
+    title: feedbackField(payload.title, "title", "标题", 120, { required: true, singleLine: true }),
+    content: feedbackField(payload.content, "content", "反馈内容", 2000, { required: true }),
+    route: feedbackField(payload.route, "route", "当前页面", 180, { singleLine: true }),
+    tool_id: feedbackField(payload.tool_id, "tool_id", "工具 ID", 80, { singleLine: true }),
+    app_version: feedbackField(payload.app_version, "app_version", "应用版本", 80, { singleLine: true }),
+    browser_info: feedbackField(payload.browser_info, "browser_info", "浏览器信息", 240, { singleLine: true }),
+    error_code: feedbackField(payload.error_code, "error_code", "错误代码", 80, { singleLine: true }),
   };
   if (result.route && (!result.route.startsWith("/") || result.route.includes("://"))) {
     reject("当前页面必须是站内路径", 400, "feedback_route_invalid");
@@ -127,15 +128,15 @@ export function validateAdminFeedbackInput(payload) {
   if (Object.keys(payload).some((key) => !allowed.has(key))) {
     reject("反馈操作包含不允许的字段", 400, "feedback_admin_fields_forbidden");
   }
-  const feedbackId = feedbackField(payload.feedback_id, "反馈 ID", 64, { required: true, singleLine: true });
+  const feedbackId = feedbackField(payload.feedback_id, "feedback_id", "反馈 ID", 64, { required: true, singleLine: true });
   const action = String(payload.action || "update").trim();
   if (!["update", "merge", "delete_spam"].includes(action)) {
     reject("反馈操作无效", 400, "feedback_action_invalid");
   }
   const status = String(payload.status || "").trim();
   if (status && !FEEDBACK_STATUSES.has(status) && !STAGES.has(status)) reject("反馈状态无效", 400, "feedback_status_invalid");
-  const adminNote = feedbackField(payload.admin_note, "管理员备注", 1000);
-  const reply = feedbackField(payload.reply, "用户可见回复", 1000);
+  const adminNote = feedbackField(payload.admin_note, "admin_note", "管理员备注", 1000);
+  const reply = feedbackField(payload.reply, "reply", "用户可见回复", 1000);
   if (payload.roadmap_id !== undefined && (typeof payload.roadmap_id !== "string" || payload.roadmap_id.length > 64)) {
     reject("路线图编号无效",400,"roadmap_invalid");
   }
@@ -149,7 +150,7 @@ export function validateAdminFeedbackInput(payload) {
     action,
     status,
     admin_note: adminNote,
-    merged_into_id: feedbackField(payload.merged_into_id, "合并目标", 64, { singleLine: true }),
+    merged_into_id: feedbackField(payload.merged_into_id, "merged_into_id", "合并目标", 64, { singleLine: true }),
   };
 }
 

@@ -1,5 +1,6 @@
 package uk.thewyj.app.ui
 
+import uk.thewyj.app.R
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,7 @@ class PaymentVerificationState(
     context: Context,
     val accountId: String,
     private val center: PaymentVerificationCenter = PaymentVerificationCenter(context.applicationContext),
+    private val resources: () -> android.content.res.Resources = { context.applicationContext.resources },
     private val reconcileOverride: (suspend (String) -> PaymentHintSync.Result?)? = null,
 ) {
     private var editBaseline: List<String>? = null
@@ -92,7 +94,7 @@ class PaymentVerificationState(
             // normal lifecycle cancellation, never a user-facing error.
             throw cancellation
         } catch (failure: Throwable) {
-            if (generation == refreshGeneration && current(lifecycle)) error = failure.message ?: "读取待确认交易失败"
+            if (generation == refreshGeneration && current(lifecycle)) error = failure.message ?: resources().getString(R.string.check_read_failed)
         } finally {
             if (generation == refreshGeneration && current(lifecycle)) loading = false
         }
@@ -131,7 +133,7 @@ class PaymentVerificationState(
                         } else reconciliationRequested = true
                     } else {
                         canonicalCurrent = false
-                        error = "暂未取得完整云端待处理列表，请刷新重试"
+                        error = resources().getString(R.string.check_list_partial)
                     }
                     attempt += 1
                 } while (reconciliationRequested && attempt < 2)
@@ -140,7 +142,7 @@ class PaymentVerificationState(
             } catch (_: Throwable) {
                 if (current(lifecycle)) {
                     canonicalCurrent = false
-                    error = "云端待处理状态暂时无法核对，请刷新重试"
+                    error = resources().getString(R.string.check_state_failed)
                 }
                 // Keep the already rendered local Room result when cloud is slow,
                 // unauthorized or unavailable. The next explicit/bounded pull retries.
@@ -154,9 +156,9 @@ class PaymentVerificationState(
     suspend fun startVerification(item: PaymentVerificationCenter.Item) {
         val ticket = withContext(Dispatchers.IO) { center.startVerification(item.recognitionId) }
         message = if (ticket == null) {
-            "无法开始核实，请确认账户权益与登录状态后重试"
+            resources().getString(R.string.check_start_failed)
         } else {
-            "已在 90 秒内监听「${item.appLabel}」，请打开这笔转账、付款或收款页面并停留"
+            resources().getString(R.string.check_monitor, item.appLabel)
         }
         refresh()
     }
@@ -165,9 +167,9 @@ class PaymentVerificationState(
         val outcome = withContext(Dispatchers.IO) { center.flush() }
         message = when {
             outcome.rejected.isNotEmpty() ->
-                "有 ${outcome.rejected.size} 笔记账被云端拒绝（${outcome.rejected.first()}），已保留在本机"
-            outcome.uploaded > 0 -> "已同步 ${outcome.uploaded} 条记账结果"
-            else -> "没有需要同步的记账结果"
+                resources().getString(R.string.check_rejected, outcome.rejected.size, outcome.rejected.first())
+            outcome.uploaded > 0 -> resources().getString(R.string.check_uploaded, outcome.uploaded)
+            else -> resources().getString(R.string.check_no_uploads)
         }
         refresh()
     }
@@ -187,14 +189,14 @@ class PaymentVerificationState(
 
     /** Saves the user's values and, when they are complete, books the payment. */
     suspend fun saveAndConfirm(item: PaymentVerificationCenter.Item, confirm: Boolean) {
-        if (currency !in uk.thewyj.app.finance.CurrencyMoney.digits) { message = "请先核实并选择原币币种"; return }
+        if (currency !in uk.thewyj.app.finance.CurrencyMoney.digits) { message = resources().getString(R.string.check_currency_first); return }
         val amount = parseMinor(amountText, currency)
         if (confirm && (amount == null || amount <= 0)) {
-            message = "请输入正确的金额"
+            message = resources().getString(R.string.check_valid_amount)
             return
         }
         if (confirm && direction == "UNKNOWN") {
-            message = "请先选择收入、支出或退款方向"
+            message = resources().getString(R.string.check_direction_first)
             return
         }
         val saved = withContext(Dispatchers.IO) {
@@ -209,12 +211,12 @@ class PaymentVerificationState(
             )
         }
         if (!saved) {
-            message = "修改没有保存，请重试"
+            message = resources().getString(R.string.check_not_saved)
             return
         }
         editingRecognitionId = ""
         if (!confirm) {
-            message = "已保存修改，确认后会写入财务账本"
+            message = resources().getString(R.string.check_edited)
             refresh()
             return
         }
@@ -224,7 +226,7 @@ class PaymentVerificationState(
     }
 
     suspend fun confirm(item: PaymentVerificationCenter.Item) {
-        if (item.evidenceConflict) { message = "本机与云端证据不一致，请核对并编辑后确认"; return }
+        if (item.evidenceConflict) { message = resources().getString(R.string.check_conflict); return }
         canonicalMutation += 1
         displayGeneration += 1
         val result = withContext(Dispatchers.IO) { center.confirmAndBook(accountId, item.recognitionId) }
@@ -242,7 +244,7 @@ class PaymentVerificationState(
         displayGeneration += 1
         busyAction = "ignore"
         error = ""
-        message = "正在同步忽略状态…"
+        message = resources().getString(R.string.check_ignoring)
         try {
             val result = withContext(Dispatchers.IO) {
                 center.ignore(accountId, item.candidateId, item.recognitionId)
@@ -264,7 +266,7 @@ class PaymentVerificationState(
             throw cancellation
         } catch (failure: Throwable) {
             message = ""
-            error = failure.message ?: "忽略这笔交易失败，请重试"
+            error = failure.message ?: resources().getString(R.string.check_ignore_failed)
         } finally {
             busyRecognitionId = ""
             busyAction = ""
@@ -273,7 +275,7 @@ class PaymentVerificationState(
 
     fun reportOpenAppFailure(appLabel: String) {
         message = ""
-        error = "无法打开「$appLabel」。请确认应用已安装且未被系统停用。"
+        error = resources().getString(R.string.check_app_failed, appLabel)
     }
 
     fun reportOpenAppStarted() {

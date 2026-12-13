@@ -17156,7 +17156,9 @@ html[data-p07-ui="enabled"] #authPanel .auth-recovery-link {
   margin-left: -12px;
   font-size: var(--ds-text-sm);
   color: var(--ds-text-secondary);
-  white-space: nowrap;
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .version-notice .version-notice-actions button,
@@ -23567,6 +23569,13 @@ html[data-p07-ui="enabled"] .product-controls > .ds-select-host { flex: 1 1 9rem
 #feedbackModal .feedback-tabs button { min-width: 0; padding-inline: 2px; font-size: var(--ds-text-sm); }
 #myFeedbackList .feedback-card { overflow-wrap: anywhere; }
 #myFeedbackList .feedback-card > .receipt { display: block; }
+
+html:lang(en)[data-p07-ui='enabled'] .transfer-config::before { content: 'Sharing options'; }
+html:lang(ja)[data-p07-ui='enabled'] .transfer-config::before { content: '共有オプション'; }
+html:lang(en) .chat-window[data-room-masked]::after { content: 'Room content hidden'; }
+html:lang(ja) .chat-window[data-room-masked]::after { content: 'ルームの内容は非表示です'; }
+html:lang(en) .chat-window[data-dropping]::before { content: 'Drop to attach'; }
+html:lang(ja) .chat-window[data-dropping]::before { content: 'ドロップして添付'; }
 
 /* Private review and account receipts, scoped to the two existing workspaces. */
 .m44 { max-width: 840px; min-width: 0; margin-inline: auto; overflow-wrap: anywhere; color: var(--ds-text); }

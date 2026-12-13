@@ -1,4 +1,5 @@
-import { secureInt } from "./random.js?release=20261213-aeris-admin-console-v2";
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import { secureInt } from "./random.js?release=20261212-aeris-task45-local";
 
 const TRADITIONAL_PAIRS = [
   ["后", "後"], ["发", "發"], ["里", "裡"], ["云", "雲"], ["台", "臺"], ["万", "萬"], ["与", "與"], ["专", "專"], ["业", "業"], ["东", "東"],
@@ -64,7 +65,7 @@ async function fetchOpenCcMaps(fetchStaticText) {
     simple: parseOpenCcCharacterDictionary(traditionalToSimplified),
     source: "opencc",
   };
-  if (maps.traditional.size < 3000 || maps.simple.size < 3000) throw new Error("OpenCC 字符词典不完整");
+  if (maps.traditional.size < 3000 || maps.simple.size < 3000) throw new Error(t('textReport.opencc'));
   return maps;
 }
 
@@ -117,7 +118,10 @@ export function runTextOperation(toolId, input, secondary, parameter, option, do
     const latinWords = textWords(input).filter((word) => !/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(word)).length;
     const paragraphs = input.trim() ? input.trim().split(/\n\s*\n/).filter(Boolean).length : 0;
     const readingMinutes = input.trim() ? Math.max(1, Math.ceil(latinWords / 220 + cjkCharacters / 400)) : 0;
-    return `字符（含空格）：${[...input].length}\n字符（不含空格）：${[...input.replace(/\s/g, "")].length}\n单词/连续词组：${words}\n中日韩字符：${cjkCharacters}\n行：${input ? lines.length : 0}\n段落：${paragraphs}\n预计阅读：${readingMinutes} 分钟`;
+    return t('textReport.report', {
+      all:[...input].length, compact:[...input.replace(/\s/g, '')].length, words, cjk:cjkCharacters,
+      lines:input ? lines.length : 0, paragraphs, minutes:readingMinutes,
+    });
   }
   if (toolId === "dedupe-lines") return [...new Set(lines)].join("\n");
   if (toolId === "remove-empty-lines") return lines.filter((line) => line.trim()).join("\n");
@@ -143,7 +147,7 @@ export function runTextOperation(toolId, input, secondary, parameter, option, do
   if (toolId === "text-diff") {
     const right = secondary.replace(/\r\n?/g, "\n").split("\n");
     const cells = (lines.length + 1) * (right.length + 1);
-    if (cells > 1_000_000) throw new Error("对比文本过长，请将两侧文本控制在约 1000 行以内");
+    if (cells > 1_000_000) throw new Error(t('textReport.limit'));
     const width = right.length + 1;
     const matrix = new Uint16Array(cells);
     for (let leftIndex = lines.length - 1; leftIndex >= 0; leftIndex -= 1) {
@@ -187,7 +191,7 @@ export function runTextOperation(toolId, input, secondary, parameter, option, do
   }
   if (toolId.startsWith("json-")) {
     const parsed = JSON.parse(input);
-    if (toolId === "json-validate") return "JSON 合法\n根类型：" + (Array.isArray(parsed) ? "数组" : typeof parsed);
+    if (toolId === 'json-validate') return t('textReport.valid',{type:Array.isArray(parsed) ? t('textReport.array') : typeof parsed});
     return JSON.stringify(parsed, null, toolId === "json-format" ? 2 : 0);
   }
   if (toolId === "chinese-convert") {

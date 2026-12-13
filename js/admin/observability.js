@@ -1,7 +1,8 @@
-import { escapeHtml as esc, formatLocalDateTime } from "../core/ui.js?release=20261213-aeris-admin-console-v2";
+import { translate } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { escapeHtml as esc, formatLocalDateTime } from "../core/ui.js?release=20261212-aeris-task45-local";
 
 // Same locale order as Task45. Values from the API always remain the filter/action keys.
-const messages = {
+export const diagnosticCopy = {
   title: ["全链路可观测性与告警诊断", "Service health and alerts", "サービス監視とアラート"],
   refreshed: ["最近刷新", "Updated", "最終更新"],
   range: ["统计窗口", "Reporting window", "集計期間"],
@@ -106,8 +107,7 @@ const messages = {
 };
 
 function t(key) {
-  const lang = document.documentElement.lang;
-  return Object.hasOwn(messages, key) ? messages[key][lang === "en" ? 1 : lang === "ja" ? 2 : 0] : esc(key);
+  return Object.hasOwn(diagnosticCopy,key) ? translate(diagnosticCopy,key) : esc(key);
 }
 
 function badge(key) {
@@ -226,7 +226,7 @@ function select(id, label, keys, selected) {
     `<option value="${esc(key)}" ${key === selected ? "selected" : ""}>${t(key)}</option>`).join("")}</select>`;
 }
 
-export function createAdminObservabilityController({ root, apiGet, apiPost, onNotify = () => {} }) {
+export function createAdminObservabilityController({ root, apiGet, apiPost, getOwner, onNotify = () => {} }) {
   const find = selector => root.querySelector(selector);
   let hours = 24, sort = "stage", direction = 1, selected = null, busy = false;
   let incidents = [], rules = new Map(), stages = [];
@@ -243,6 +243,15 @@ export function createAdminObservabilityController({ root, apiGet, apiPost, onNo
       <tbody>${visible.map(i => incidentRow(i, rules.get(i.rule_key), incidents.indexOf(i), selected === i.id)).join("")}</tbody>
     </table>` : t(incidents.length ? "noMatch" : "empty");
   }
+
+  // Relabel only the visible view for the same signed-in administrator.
+  // Filters, the selected incident and the sort order stay in this controller.
+  let overviewData, overviewOwner;
+  root.ownerDocument?.addEventListener("aeris-language-change", () => {
+    if (!busy && overviewOwner && overviewOwner === getOwner() && root.getClientRects().length && find('#t31WindowSelect')) {
+      render(overviewData);
+    }
+  });
 
   function render(data) {
     stages = data.finance_stages || [];
@@ -298,7 +307,11 @@ export function createAdminObservabilityController({ root, apiGet, apiPost, onNo
           return;
         }
       }
+      const owner = getOwner?.();
       const data = await apiGet(`/api/admin/observability/overview?hours=${hours}`);
+      if (owner !== getOwner?.()) return;
+      overviewData = data;
+      overviewOwner = owner;
       render(data);
       if (focus && document.activeElement === document.body) {
         const target = focus.id ? find("#" + focus.id) : find("[data-incident][aria-expanded=true] button");
@@ -308,6 +321,7 @@ export function createAdminObservabilityController({ root, apiGet, apiPost, onNo
         }
       }
     } catch (error) {
+      overviewData = overviewOwner = null;
       selected = null;
       root.innerHTML = `<p role="alert">${esc(error.message || t("failed"))}</p>
         <button type="button" id="t31RefreshBtn">${t("refresh")}</button>`;

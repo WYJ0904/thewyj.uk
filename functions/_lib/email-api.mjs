@@ -309,7 +309,7 @@ async function resolvePreviewRecipients(db, account, targetMode, rawUserIds) {
       throw new EmailServiceError(
         "email_batch_limit_exceeded",
         `单次全站投递上限为 ${MAX_ALL_VERIFIED_RECIPIENTS} 名有效收件人，超出限制已拦截`,
-        400
+        400, { message_params: { scope:"site", limit:MAX_ALL_VERIFIED_RECIPIENTS } }
       );
     }
 
@@ -366,7 +366,7 @@ async function resolvePreviewRecipients(db, account, targetMode, rawUserIds) {
     throw new EmailServiceError(
       "email_batch_limit_exceeded",
       `单次多选发送最多支持 ${MAX_SELECTED_RECIPIENTS} 名收件人`,
-      400
+      400, { message_params: { scope:"selected", limit:MAX_SELECTED_RECIPIENTS } }
     );
   }
 
@@ -469,7 +469,7 @@ async function enforceAdminRateLimits(db, account, targetMode, count, env) {
       "email_admin_rate_limited",
       `10 分钟内管理员手动发信上限为 ${ADMIN_SEND_MAX_RECIPIENTS} 封（当前已发送 ${recentCount} 封），请稍后再试`,
       429,
-      { retryable: true }
+      { retryable: true, message_params: { limit:ADMIN_SEND_MAX_RECIPIENTS, sent:recentCount } }
     );
   }
 
@@ -488,7 +488,7 @@ async function enforceAdminRateLimits(db, account, targetMode, count, env) {
         "email_bulk_cooldown_active",
         `全站已验证用户批量投递触发冷却保护（每 ${Math.round(cooldownSeconds / 60)} 分钟限 1 次），请稍后再试`,
         429,
-        { retryable: true }
+        { retryable: true, message_params: { minutes:Math.round(cooldownSeconds / 60) } }
       );
     }
   }
@@ -1019,7 +1019,7 @@ export async function handleEmailRequest(context) {
           throw new EmailServiceError(
             "email_confirm_phrase_invalid",
             `请输入界面显示的固定「全站群发二次确认短语」 ${ALL_VERIFIED_CONFIRM_PHRASE}（非登录密码或密钥）`,
-            400
+            400, { message_params: { phrase:ALL_VERIFIED_CONFIRM_PHRASE } }
           );
         }
         await verifySuperAdminPassword(db, account, payload.admin_password || payload.password, env);
@@ -1240,7 +1240,7 @@ export async function handleEmailRequest(context) {
       const nextRetryCount = Number(original.retry_count || 0) + 1;
       const maxRetries = Number(original.max_retries || 3);
       if (nextRetryCount > maxRetries) {
-        throw new EmailServiceError("email_retry_limit_reached", `已达到最大重试次数（${maxRetries} 次）`, 429);
+        throw new EmailServiceError("email_retry_limit_reached", `已达到最大重试次数（${maxRetries} 次）`, 429, {message_params: {limit:maxRetries}});
       }
 
       const retryUpdate = await db
@@ -1670,6 +1670,7 @@ export async function handleEmailRequest(context) {
           ...(safeDetails.provider_status !== undefined ? { provider_status: safeDetails.provider_status } : {}),
           ...(safeDetails.provider_code ? { provider_code: safeDetails.provider_code } : {}),
           ...(safeDetails.retry_after ? { retry_after: safeDetails.retry_after } : {}),
+          ...(safeDetails.message_params ? {message_params:safeDetails.message_params} : {}),
           details: error.details,
         },
       });

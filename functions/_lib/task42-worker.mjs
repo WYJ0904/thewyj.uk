@@ -36,7 +36,8 @@ async function dispatch(env, run, deliver) {
     if (status==='expired') await db.prepare(`UPDATE task42_flows SET active=0,grant_id='',updated_at=?
       WHERE id=? AND grant_id=?`).bind(new Date().toISOString(),run.flow,run.grant_id).run();
     await emitSystemNotification(env,{userId:run.user_id,sourceEvent:'workflow_status',
-      eventKey:'workflow-status:'+run.id,title:status==='expired'?'自动化授权已失效':'自动化未完成',
+      eventKey:'workflow-status:'+run.id,template:{id:status==='expired'?'workflow_expired':'workflow_unfinished'},
+      title:status==='expired'?'自动化授权已失效':'自动化未完成',
       body:'请在工作流运行记录里查看原因。',actionRoute:'/tools/workflows',actionLabel:'查看工作流'});
   };
   const rule=validateRule(JSON.parse(run.rule),false,parseMoney);
@@ -67,6 +68,7 @@ async function dispatch(env, run, deliver) {
     // and permission changes invalidate the INSERT itself, including in-flight calls.
     const receipt=await deliver(env,{
       userId:run.user_id,sourceEvent:'workflow_action',eventKey:'w42:'+run.id+':'+run.completed,
+      template:{id:advice?'workflow_check':action==='done'?'workflow_matched':'workflow_reminder'},
       title:advice?'有一笔记录建议核对':action==='done'?'工作流已匹配':'工作流提醒',
       body:advice?'请打开工作流的运行记录核对来源。建议不会修改账本。':'已满足你设置的自动化分支，请查看运行记录。',
       actionRoute:'/tools/workflows',actionLabel:'查看工作流',
@@ -110,6 +112,7 @@ export async function runAutomations(env, deliver=emitSystemNotification) {
         .bind(new Date().toISOString(),id,run.attempts).run();
       if (failure.meta.changes) {
         await emitSystemNotification(env,{userId:run.user_id,sourceEvent:'workflow_status',eventKey:'workflow-status:'+run.id,
+          template:{id:'workflow_interrupted'},
           title:'自动化投递中断',body:'请在工作流运行记录中检查未完成的步骤。',actionRoute:'/tools/workflows',actionLabel:'查看工作流'});
       }
     }

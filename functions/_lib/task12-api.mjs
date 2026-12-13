@@ -260,6 +260,7 @@ async function executeRoute(context, descriptor, account, flags) {
             await emitSystemNotification(context, {
               userId: targetRow.id,
               sourceEvent: "login_rate_limited",
+              template: { id:'login_limit' },
               eventKey: `login-rl:${targetRow.id}:${bucket}`,
               title: "检测到多次登录失败触发安全限流",
               body: `您的账户在 ${formatEventTimeLabel()} 因连续登录失败触发了安全限流保护。如非本人操作，请及时修改密码并核查安全设置。`,
@@ -323,6 +324,7 @@ async function executeRoute(context, descriptor, account, flags) {
       await emitSystemNotification(context, {
         userId: account.id,
         sourceEvent: "logout_all",
+        template: { id:'logout' },
         eventKey: `logout-all:${account.id}:${requestId(context) || crypto.randomUUID()}`,
         title: "已退出全部设备登录会话",
         body: `您已于 ${formatEventTimeLabel()} 执行“退出全部设备”操作，名下所有已登录设备会话均已立即注销。`,
@@ -353,6 +355,7 @@ async function executeRoute(context, descriptor, account, flags) {
       await emitSystemNotification(context, {
         userId: account.id,
         sourceEvent: "password_changed",
+        template: { id:'changed' },
         eventKey: `pw-change:${account.id}:${requestId(context) || crypto.randomUUID()}`,
         title: "登录密码已修改",
         body: `您的登录密码已于 ${formatEventTimeLabel()} 修改成功，原有登录会话已撤销。如非本人操作，请立即联系支持。`,
@@ -393,6 +396,7 @@ async function executeRoute(context, descriptor, account, flags) {
       await emitSystemNotification(context, {
         userId,
         sourceEvent: "password_reset",
+        template: { id:'reset' },
         eventKey: `admin-reset:${userId}:${requestId(context) || crypto.randomUUID()}`,
         title: "登录密码已由管理员重置",
         body: `授权管理员已于 ${formatEventTimeLabel()} 为您重置登录密码并注销旧会话，请使用新凭据重新登录。`,
@@ -420,6 +424,7 @@ async function executeRoute(context, descriptor, account, flags) {
       await emitSystemNotification(context, {
         userId,
         sourceEvent: "admin_ban_changed",
+        template: { id:'unblocked' },
         eventKey: `admin-unban:${userId}:${requestId(context) || crypto.randomUUID()}`,
         title: "账户限制状态已解除",
         body: `您的账户封禁限制已于 ${formatEventTimeLabel()} 解除，现可正常恢复使用。`,
@@ -434,6 +439,7 @@ async function executeRoute(context, descriptor, account, flags) {
       await emitSystemNotification(context, {
         userId,
         sourceEvent: "admin_force_logout",
+        template: { id:'forced' },
         eventKey: `admin-force-logout:${userId}:${requestId(context) || crypto.randomUUID()}`,
         title: "管理员已执行全端强制下线",
         body: `管理员已于 ${formatEventTimeLabel()} 对您的账户执行强制全端下线，原有设备会话均已失效，请重新登录确认账户安全。`,
@@ -517,7 +523,10 @@ export async function handleTask12Request(context) {
     return await executeRoute(context, descriptor, account, flags);
   } catch (error) {
     if (error instanceof Task12Error) {
-      return apiError(error.code, error.message, error.status, requestId(context), { retryable: error.retryable });
+      return apiError(error.code, error.message, error.status, requestId(context), {
+        retryable: error.retryable,
+        details: error.messageParams && { message_params: error.messageParams },
+      });
     }
     if (error instanceof EmailServiceError) {
       const status = Number(error.status || 503);

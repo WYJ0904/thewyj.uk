@@ -105,3 +105,18 @@ for (const expected of [
 ]) assert.ok(drawOutput.includes(expected) || compactDrawOutput.includes(expected), `rendered PDF content is missing: ${expected}`);
 
 console.log(`Task 15 browser-local PDF checks passed: ${artifact.count} pages, ${artifact.size - 1} objects.`);
+
+const beforeExport=JSON.stringify(wrongBook);
+for (const [lang, expected] of [
+  ['en', ['Created locally in your browser','My answer: Skipped','Correct answer: 标准答案-2','Accepted answers: 释义-2, 同义-2']],
+  ['ja', ['ブラウザー内で作成','自分の解答:スキップ','正解:标准答案-2','正解とする解答:释义-2、同义-2']],
+]){
+  renderedText.length=0;
+  globalThis.document={documentElement:{lang}};
+  const file=await createWrongBookPdf(wrongBook,{meta:{profile:'個人 profile'}},testDocument());
+  assert.ok(parsePdf(new Uint8Array(await file.arrayBuffer())).count>1);
+  const text=renderedText.join('');
+  for(const part of ['個人 profile','词条-2',...expected])assert.ok(text.includes(part),lang+' '+part);
+  assert.equal(JSON.stringify(wrongBook),beforeExport);
+}
+delete globalThis.document;

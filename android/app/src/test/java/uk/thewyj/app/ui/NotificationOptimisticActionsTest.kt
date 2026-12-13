@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 import uk.thewyj.app.task21.store.NotificationHistoryItem
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "zh-rCN", application = android.app.Application::class)
 class NotificationOptimisticActionsTest {
     private fun row(id: String) = NotificationHistoryItem(
         instanceId = "instance-$id", sourcePackage = "test.app", postTime = 1L,
@@ -36,6 +36,24 @@ class NotificationOptimisticActionsTest {
         assertEquals(listOf("a", "b", "c"), state.items.map { it.revisionId })
         assertTrue(state.selected.contains("b")); assertSame(original[1], state.items[1])
         assertTrue(state.actionMessage.contains("失败"))
+    }
+
+    @Test fun notificationRollbackUsesTheCurrentLanguageAndPreservesTheRecord() = runBlocking {
+        val app = RuntimeEnvironment.getApplication()
+        var current = app.resources
+        val original = row("same-id")
+        val state = NotificationHubState(app, "rollback-language",
+            resources = { current }, deleteWriter = { error("fixture") }, historyReader = { listOf(original) })
+        state.refresh()
+        for ((language, expected) in listOf("en" to "restored", "ja" to "元に戻しました", "zh-CN" to "已恢复通知")) {
+            val config = android.content.res.Configuration(app.resources.configuration).apply {
+                setLocale(java.util.Locale.forLanguageTag(language))
+            }
+            current = app.createConfigurationContext(config).resources
+            assertEquals(0, state.deleteOne("same-id"))
+            assertTrue(state.actionMessage.contains(expected))
+            assertSame(original, state.items.single())
+        }
     }
 
     @Test fun deletionRollbackDoesNotInsertRowsFromAnOldQuery() = runBlocking {

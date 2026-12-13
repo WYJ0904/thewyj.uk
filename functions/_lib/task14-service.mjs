@@ -124,7 +124,7 @@ function safeContentDisposition(fileName) {
 export async function requireTemporaryEntitlement(db, account) {
   const membership = await accountMembershipState(db, account);
   if (!hasAccountEntitlement({ ...account, ...membership }, "temporary_share_access")) {
-    throw new Task14Error("当前会员不包含临时分享", 403, "membership_required");
+    throw new Task14Error("当前会员不包含临时分享", 403, "membership_required", false, { feature: "temporary" });
   }
   return membership;
 }

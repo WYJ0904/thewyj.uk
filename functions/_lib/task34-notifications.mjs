@@ -1,3 +1,4 @@
+import { systemActionLabel, systemNotificationText } from './task45-notice.mjs';
 import {
   atomic,
   changed,
@@ -573,12 +574,26 @@ export async function isOptionalEmailAllowed(db, userId) {
   return prefs.email_optional_enabled !== false;
 }
 
+async function notificationRecipient(db, owner, template) {
+  const scope = "FROM task12_users WHERE id = ?1 AND deleted = 0 AND banned = 0";
+  if (template) {
+    try {
+      return await first(db, "SELECT id, (SELECT locale FROM task45_display_language WHERE user_id = ?1) AS locale " + scope, [owner]);
+    } catch (error) {
+      // During a rolling migration, keep existing Chinese notifications deliverable.
+      if (!/no such table: (?:main\.)?task45_display_language/i.test(error.message)) throw error;
+    }
+  }
+  return first(db, "SELECT id " + scope, [owner]);
+}
+
 export async function emitSystemNotification(
   contextOrEnv,
   {
     userId,
     sourceEvent,
     eventKey = "",
+    template = null,
     title,
     body,
     messageType = "",
@@ -614,9 +629,9 @@ export async function emitSystemNotification(
   const effectiveMandatory = mandatory === undefined ? Boolean(meta.mandatory) : Boolean(mandatory);
   const effectivePrefKey = prefKey === undefined ? meta.pref_key || "" : String(prefKey || "");
   const effectiveRoute = String(actionRoute || meta.action_route || "").slice(0, 200);
-  const effectiveActionLabel = String(actionLabel || meta.action_label || "").slice(0, 60);
-  const cleanTitle = sanitizeNotificationText(title, 120);
-  const cleanBody = sanitizeNotificationText(body, 4000);
+  let effectiveActionLabel = String(actionLabel || meta.action_label || "").slice(0, 60);
+  let cleanTitle = sanitizeNotificationText(title, 120);
+  let cleanBody = sanitizeNotificationText(body, 4000);
   if (!cleanTitle || !cleanBody) {
     return { ok: false, delivered: false, reason: "empty_content" };
   }
@@ -631,11 +646,7 @@ export async function emitSystemNotification(
   if (deliveryCondition && !task34Ready) return { ok: false, delivered: false, reason: "schema_not_ready" };
 
   try {
-    const userRow = await first(
-      db,
-      "SELECT id FROM task12_users WHERE id = ?1 AND deleted = 0 AND banned = 0",
-      [String(userId)],
-    );
+    const userRow = await notificationRecipient(db, String(userId), template);
     if (!userRow) {
       return { ok: false, delivered: false, reason: "user_unavailable" };
     }
@@ -656,6 +667,15 @@ export async function emitSystemNotification(
       }
     }
 
+    if (template && userRow.locale) {
+      const localized = systemNotificationText(template, userRow.locale, when);
+      if (localized) {
+        cleanTitle = sanitizeNotificationText(localized.title, 120);
+        cleanBody = sanitizeNotificationText(localized.body, 4000);
+        const localizedAction = systemActionLabel(effectiveActionLabel, userRow.locale);
+        if (localizedAction) effectiveActionLabel = sanitizeNotificationText(localizedAction, 60);
+      }
+    }
     const notificationId = crypto.randomUUID();
     let inserted = false;
     if (task34Ready) {
@@ -908,6 +928,7 @@ export async function emitNewSessionLoginIfDistinct(
     return await emitSystemNotification(env, {
       userId,
       sourceEvent: "new_session_login",
+      template: { id:'session', at:now, android:clientKind === 'android_app', agent:sanitizeNotificationText(cleanUa,100) },
       eventKey: `new-login:${userId}:${clientKind}:${hourBucket}`,
       title: `检测到新的${clientKind === "android_app" ? "设备" : "会话"}登录`,
       body: `您的账户在 ${formatEventTimeLabel(now)} 完成了新的 ${clientLabel} 登录。${uaHint}\n如非本人操作，请立即前往安全中心修改密码并退出其他会话。`,
@@ -957,6 +978,7 @@ export async function evaluateMembershipExpiryNotices(db, account) {
         {
           userId: account.id,
           sourceEvent: "membership_expiring",
+          template: { id:'expiring', plan:item.plan_name, at:item.expires_at },
           eventKey: `membership-expiring:${item.id}:${expireDay}`,
           title: `会员即将到期：${item.plan_name}`,
           body: `您的「${item.plan_name}」会员将于 ${formatEventTimeLabel(item.expires_at)} 到期。到期后对应云端权益将自动停止，现有本地数据不会被删除。`,
@@ -991,6 +1013,7 @@ export async function evaluateUserSyncAndServiceNotices(db, account) {
           {
             userId: account.id,
             sourceEvent: "sync_stalled_hints",
+            template: { id:'pending', count:stalledCount, at:now },
             eventKey: `sync-stalled-hints:${account.id}:${dayKey}`,
             title: `有 ${stalledCount} 条待核实记账记录长期未处理`,
             body: `您在 ${formatEventTimeLabel(now)} 仍有 ${stalledCount} 条超过 24 小时未核实的待确认记账线索。请前往财务记账页面核对确认或忽略。`,
@@ -1018,6 +1041,7 @@ export async function evaluateUserSyncAndServiceNotices(db, account) {
               {
                 userId: account.id,
                 sourceEvent: "sync_recovered",
+                template: { id:'caught_up', at:now },
                 eventKey: `sync-recovered:${account.id}:${recentStall.id}`,
                 title: "待处理同步记录已恢复正常",
                 body: `您在 ${formatEventTimeLabel(now)} 已完成此前的待核实同步积压，当前云端同步状态正常。`,
@@ -1061,6 +1085,7 @@ export async function evaluateUserSyncAndServiceNotices(db, account) {
           {
             userId: account.id,
             sourceEvent: "service_incident",
+            template: { id:'incident', area:inc.rule_key, at:inc.opened_at },
             eventKey: `service-inc:${inc.id}`,
             title: `服务状态提醒：${areaLabel}出现波动`,
             body: `监测到${areaLabel}自 ${formatEventTimeLabel(inc.opened_at)} 起存在访问波动或延迟升高。本地离线草稿与队列不受影响，您可在服务状态页查看最新进展。`,
@@ -1081,6 +1106,7 @@ export async function evaluateUserSyncAndServiceNotices(db, account) {
             {
               userId: account.id,
               sourceEvent: "service_recovered",
+              template: { id:'recovered', area:inc.rule_key, at:inc.resolved_at },
               eventKey: `service-rec:${inc.id}`,
               title: `服务已恢复：${areaLabel}恢复正常`,
               body: `此前受影响的${areaLabel}已于 ${formatEventTimeLabel(inc.resolved_at)} 恢复正常运行，离线期间队列将自动同步。`,
@@ -1115,6 +1141,7 @@ export async function reportClientSyncNotification(db, account, payload) {
       {
         userId: account.id,
         sourceEvent: "sync_outbox_failed",
+        template: { id:'queue_failed', operation:opLabel, code:errorCode, at:now },
         eventKey: `outbox-failed:${account.id}:${refKey}:${dayKey}`,
         title: `离线队列同步需要处理：${opLabel}`,
         body: `操作「${opLabel}」在多次尝试后仍未能同步到云端（时间：${formatEventTimeLabel(now)}${errorCode ? `，代码：${errorCode}` : ""}）。请打开离线恢复队列查看并选择重试或放弃。`,
@@ -1126,6 +1153,7 @@ export async function reportClientSyncNotification(db, account, payload) {
     {
       userId: account.id,
       sourceEvent: "sync_recovered",
+      template: { id:'queue_done', operation:opLabel, at:now },
       eventKey: `outbox-recovered:${account.id}:${refKey}:${now.slice(0, 13)}`,
       title: `离线队列已恢复同步：${opLabel}`,
       body: `此前待处理的「${opLabel}」已于 ${formatEventTimeLabel(now)} 成功提交至云端。`,

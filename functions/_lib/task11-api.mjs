@@ -310,7 +310,10 @@ export async function handleTask11Request(context) {
     return await executeRoute(context, descriptor, account);
   } catch (error) {
     if (error instanceof Task11Error) {
-      return apiError(error.code, error.message, error.status, requestId(context), { retryable: error.retryable });
+      return apiError(error.code, error.message, error.status, requestId(context), {
+        retryable: error.retryable,
+        details: error.messageParams && { message_params: error.messageParams },
+      });
     }
     console.error(JSON.stringify({
       event: "task11_cloud_error",

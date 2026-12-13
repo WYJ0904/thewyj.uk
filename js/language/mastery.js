@@ -1,7 +1,8 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 // Retirement adapter for previously issued tickets; no new course questions or UI.
-import { getSafeStorage, safeStorageSet } from '../core/storage.js?release=20261213-aeris-admin-console-v2';
-import { parseLearningStore, masteryStorageKey, parseAnswerReceipt, enqueueAnswer, acknowledgeAnswer } from './mastery-state.js?release=20261213-aeris-admin-console-v2';
-import { createMasteryJournal } from './mastery-journal.js?release=20261213-aeris-admin-console-v2';
+import { getSafeStorage, safeStorageSet } from '../core/storage.js?release=20261212-aeris-task45-local';
+import { parseLearningStore, masteryStorageKey, parseAnswerReceipt, enqueueAnswer, acknowledgeAnswer } from './mastery-state.js?release=20261212-aeris-task45-local';
+import { createMasteryJournal } from './mastery-journal.js?release=20261212-aeris-task45-local';
 
 export function createMasteryController({getAccount,getLanguage,api,onChange=()=>{},storage=getSafeStorage(),
   locks=globalThis.navigator?.locks,journal=createMasteryJournal()}) {
@@ -10,7 +11,7 @@ export function createMasteryController({getAccount,getLanguage,api,onChange=()=
   const live=ticket=>ticket===generation&&owner===currentOwner()&&language===getLanguage();
   const load=account=>parseLearningStore(JSON.parse(storage.getItem(masteryStorageKey(account))||'null'),account);
   function archive(value,entry,question,closed=false){
-    if(value.conflicts!==undefined&&!Array.isArray(value.conflicts))throw new Error('旧恢复记录格式不兼容，原数据已保留，请先备份。');
+    if(value.conflicts!==undefined&&!Array.isArray(value.conflicts))throw new Error(t('learningState.backup'));
     value.conflicts ||= [];
     if(!value.conflicts.some(row=>row?.entry?.input?.event_id===entry.input.event_id))value.conflicts.push({entry:structuredClone(entry),question:structuredClone(question),closed});
     value.outbox=value.outbox.filter(row=>row.input.event_id!==entry.input.event_id);
@@ -20,12 +21,12 @@ export function createMasteryController({getAccount,getLanguage,api,onChange=()=
   async function persist(change){
     const account=owner,ticket=generation;
     const work=()=>{
-      if(!live(ticket))throw new Error('账户或语言已切换，旧答题仍保留在原账户。');
+      if(!live(ticket))throw new Error(t('learningState.switched'));
       const next=change(load(account));
-      if(!safeStorageSet(storage,masteryStorageKey(account),JSON.stringify(next)))throw new Error('旧答题尚未完成保存，原记录已保留。');
+      if(!safeStorageSet(storage,masteryStorageKey(account),JSON.stringify(next)))throw new Error(t('learningState.oldSave'));
       store=next;
     };
-    if(!locks?.request)throw new Error('浏览器缺少安全恢复能力，旧记录已保留。');
+    if(!locks?.request)throw new Error(t('learningState.oldBrowser'));
     await locks.request('aeris-mastery:'+account,work);onChange();
   }
   async function sync(){
@@ -45,12 +46,12 @@ export function createMasteryController({getAccount,getLanguage,api,onChange=()=
         }
         if(!live(ticket))return;
         const parsed=parseAnswerReceipt(response,entry.input,account,entry.language);
-        if(!parsed)throw new Error('旧答题确认响应无效');
+        if(!parsed)throw new Error(t('learningState.receipt'));
         await persist(value=>acknowledgeAnswer(value,entry,parsed));if(!live(ticket))return;
         await journal.remove(account,entry.input.event_id);if(!live(ticket))return;
       }
       message='';
-    }catch(error){if(live(ticket))message=(error.message||'旧答题同步失败')+'；旧记录已保存，可稍后恢复。';}
+    }catch(error){if(live(ticket))message=(error.message||t('learningState.failed'))+t('learningState.recover');}
     finally{if(live(ticket)){syncing=false;onChange();}}
   }
   async function update(){
@@ -85,13 +86,13 @@ export function createMasteryController({getAccount,getLanguage,api,onChange=()=
   }
   function resultFor(question){
     const saved=store?.results[question?.language];
-    if(saved?.ticket_id===question?.ticket_id&&saved.recovery_closed)return {correct:false,recovery_notice:'这道旧题已在其他窗口完成；当前草稿已保存在本机恢复备份中。',correct_answer:''};
+    if(saved?.ticket_id===question?.ticket_id&&saved.recovery_closed)return {correct:false,recovery_notice:t('learningState.other'),correct_answer:''};
     const receipt=saved?.ticket_id===question?.ticket_id ? parseAnswerReceipt(saved.receipt,saved.input,owner,question.language) : null;
     return receipt&&(store.conflicts||[]).some(row=>row?.entry?.input?.ticket_id===question.ticket_id)
-      ?{...receipt,recovery_notice:'旧题已有确认结果；另一份草稿已保存在本机恢复备份中。'}:receipt;
+      ?{...receipt,recovery_notice:t('learningState.known')}:receipt;
   }
   async function submit(question,answer){
-    if(question.ticket_id!==pendingQuestion()?.ticket_id)throw new Error('旧题已由其他窗口更新，请重新恢复。');
+    if(question.ticket_id!==pendingQuestion()?.ticket_id)throw new Error(t('learningState.changed'));
     const saved=resultFor(question);if(saved)return saved;
     let entry=store.outbox.find(event=>event.input.ticket_id===question.ticket_id);
     if(!entry){
@@ -101,11 +102,11 @@ export function createMasteryController({getAccount,getLanguage,api,onChange=()=
       await persist(value=>enqueueAnswer(value,entry));
     }
     await sync();const receipt=resultFor(question);
-    if(!receipt)throw new Error(message||'旧答题已可靠保存，联网确认后可继续。');
+    if(!receipt)throw new Error(message||t('learningState.safe'));
     return receipt;
   }
   async function complete(question){await persist(value=>{if(value.questions[question.language]?.question.ticket_id===question.ticket_id)value.questions[question.language].completed=true;return value;});}
-  function status(){return message||(store?.outbox.length?store.outbox.length+' 条旧答题待确认，原记录已保留。':pendingQuestion()?'有一题旧版练习可恢复。':store?.conflicts?.length?'旧题冲突草稿已保留；可随错题数据一起导出备份。':'');}
+  function status(){return message||(store?.outbox.length?t('learningState.waiting',{a:store.outbox.length}):pendingQuestion()?t('learningState.available'):store?.conflicts?.length?t('learningState.draft'):'');}
   globalThis.addEventListener?.('online',()=>void sync());
   globalThis.addEventListener?.('storage',event=>{if(owner&&event.key===masteryStorageKey(owner)){try{store=load(owner);onChange();}catch(error){message=error.message;onChange();}}});
   function backup(){if(!store||owner!==currentOwner()||language!==getLanguage()||store.conflicts!==undefined&&!Array.isArray(store.conflicts))return null;return {schema_version:1,account_id:owner,language,

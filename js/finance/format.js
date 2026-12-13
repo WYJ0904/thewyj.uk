@@ -1,18 +1,18 @@
-import { currencyDigits, moneyText, SUPPORTED_CURRENCIES } from './money.js?release=20261213-aeris-admin-console-v2';
-const moneyFormatters = new Map();
+import { formatNumber } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import { currencyDigits, moneyText, SUPPORTED_CURRENCIES } from './money.js?release=20261212-aeris-task45-local';
+
 export function formatFinanceMoney(minor, currency) {
   try {
     const effectiveCurrency = arguments.length < 2 ? 'CNY' : currency;
     if (!effectiveCurrency || !SUPPORTED_CURRENCIES.includes(effectiveCurrency)) {
-      return `${effectiveCurrency || '未知币种'} · 金额单位待核实`;
+      return t('finance.review', { currency: effectiveCurrency || t('finance.unknown') });
     }
     const digits = currencyDigits(effectiveCurrency);
     const amount = moneyText(minor ?? 0, effectiveCurrency);
-    let formatter = moneyFormatters.get(effectiveCurrency);
-    if (!formatter) {
-      formatter = new Intl.NumberFormat('zh-CN', { style: 'currency', currency: effectiveCurrency, minimumFractionDigits: digits, maximumFractionDigits: digits });
-      moneyFormatters.set(effectiveCurrency, formatter);
-    }
-    return formatter.format(amount);
-  } catch (_) { return `${currency || '未知币种'} · 金额单位待核实`; }
+    return formatNumber(amount, {
+      style: 'currency', currency: effectiveCurrency,
+      minimumFractionDigits: digits, maximumFractionDigits: digits,
+    });
+  } catch (_) { return t('finance.review', { currency: currency || t('finance.unknown') }); }
 }

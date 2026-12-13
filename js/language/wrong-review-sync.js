@@ -1,15 +1,16 @@
-import { WRONG_REVIEW_ALGORITHM, initialWrongReview } from './wrong-review.js?release=20261213-aeris-admin-console-v2';
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import { WRONG_REVIEW_ALGORITHM, initialWrongReview } from './wrong-review.js?release=20261212-aeris-task45-local';
 
 export const WRONG_REVIEW_DB = 'aeris-wrong-review-outbox-v1';
 export function createWrongReviewJournal(indexedDB=globalThis.indexedDB) {
   let opened;
   async function database(){
-    if(!indexedDB)throw new Error('本机无法可靠保存复习记录，请恢复浏览器存储后重试。');
+    if(!indexedDB)throw new Error(t('learningState.reviewStorage'));
     if(!opened)opened=new Promise((resolve,reject)=>{
       const request=indexedDB.open(WRONG_REVIEW_DB,1);
       request.onupgradeneeded=()=>{const store=request.result.createObjectStore('events',{keyPath:['account_id','event_id']});store.createIndex('account','account_id');};
       request.onsuccess=()=>{request.result.onversionchange=()=>{request.result.close();opened=null;};resolve(request.result);};
-      request.onerror=request.onblocked=()=>{opened=null;reject(new Error('复习记录存储不可用，现有记录已保留。'));};
+      request.onerror=request.onblocked=()=>{opened=null;reject(new Error(t('learningState.reviewStore')));};
     });
     return opened;
   }
@@ -21,7 +22,7 @@ export function createWrongReviewJournal(indexedDB=globalThis.indexedDB) {
       const request=action(tx.objectStore('events'));
       if(request)request.onsuccess=()=>{result=request.result;};
       tx.oncomplete=()=>resolve(result);
-      tx.onabort=tx.onerror=()=>reject(new Error('复习记录未完成持久保存，请重试。'));
+      tx.onabort=tx.onerror=()=>reject(new Error(t('learningState.reviewSave')));
     });
   }
   return Object.freeze({
@@ -82,14 +83,14 @@ export function createWrongReviewController({api,apiGet,getContext,features,befo
       const response=await apiGet(`/api/learning/wrong-review?${new URLSearchParams({language:current.language,profile:current.profile,scope})}`,{controller});
       if(!live(ticket,owner))return;
       if(response.account_id!==owner||response.profile!==current.profile||response.language!==current.language||response.scope!==scope
-        ||response.algorithm!==WRONG_REVIEW_ALGORITHM||!Array.isArray(response.states)||response.states.length>250)throw new Error('复习进度响应无效');
+        ||response.algorithm!==WRONG_REVIEW_ALGORITHM||!Array.isArray(response.states)||response.states.length>250)throw new Error(t('learningState.reviewResponse'));
       for(const item of response.states){
         const state=parseWrongReviewState(item.state);
-        if(!state||typeof item.review_id!=='string'||!Number.isSafeInteger(item.last_event_seq))throw new Error('复习进度响应无效');
+        if(!state||typeof item.review_id!=='string'||!Number.isSafeInteger(item.last_event_seq))throw new Error(t('learningState.reviewResponse'));
         if((cache.get(item.review_id)?.last_event_seq||0)<=item.last_event_seq)cache.set(item.review_id,{state,last_event_seq:item.last_event_seq});
       }
       onlineConfirmed=true;if(!pending)message='';
-    }catch(error){if(live(ticket,owner)){onlineConfirmed=false;message='服务端暂不可用，使用已保存错题本地复习；本地进度尚未确认。';}}
+    }catch(error){if(live(ticket,owner)){onlineConfirmed=false;message=t('learningState.reviewOffline');}}
     if(live(ticket,owner))changed();
   }
   async function sync(){
@@ -112,7 +113,7 @@ export function createWrongReviewController({api,apiGet,getContext,features,befo
             }
             const response=await api('/api/learning/wrong-review',row.input,{controller});if(!live(ticket,owner))return;
             const parsed=parseWrongReviewReceipt(response,row.input,owner);
-            if(!parsed)throw new Error('复习确认响应无效，原记录已保留');
+            if(!parsed)throw new Error(t('learningState.reviewReceipt'));
             const state=parsed.state;
             await journal.put({...row,receipt:response});if(!live(ticket,owner))return;
             if(row.input.profile===current.profile&&row.input.language===current.language){
@@ -126,14 +127,14 @@ export function createWrongReviewController({api,apiGet,getContext,features,befo
               await journal.put({...row,cancelled:true});pending--;pendingIds.delete(row.event_id);continue;
             }
             if(error.code==='wrong_review_idempotency_conflict'){
-              message='有答题与另一窗口提交的答案冲突，原答案已保留；其他复习记录继续同步。';onlineConfirmed=false;continue;
+              message=t('learningState.reviewConflict');onlineConfirmed=false;continue;
             }
-            message=`${error.message||'复习同步失败'}；待确认记录已保存，本地复习可继续。`;onlineConfirmed=false;break;
+            message=t('learningState.reviewKept',{a:error.message||t('learningState.reviewFailed')});onlineConfirmed=false;break;
           }
         }
       };
       if(locks?.request)await locks.request(`aeris-wrong-review:${owner}`,work);else await work();
-    }catch(error){if(live(ticket,owner)){message=`${error.message||'同步失败'}；本地复习可继续。`;onlineConfirmed=false;}}
+    }catch(error){if(live(ticket,owner)){message=t('learningState.reviewContinue',{a:error.message||t('ledger.syncError')});onlineConfirmed=false;}}
     finally{if(live(ticket,owner)){syncing=false;if(!pending)message='';changed();}}
   }
   async function enqueue(input,accountId,source=null,{localOnly=false}={}){
@@ -159,7 +160,7 @@ export function createWrongReviewController({api,apiGet,getContext,features,befo
       changed();if(allowed()){await sync();if(live(ticket,owner))await refresh();}
     }catch(error){if(live(ticket,owner)){message=error.message;changed();}}
   }
-  function status(){return message||(pending?`${pending} 条复习待服务端确认，已保存在本机。`:!allowed()?'按原有错题规则复习；智能排序暂未开放。':onlineConfirmed&&online()?'服务端连接正常；未确认的复习状态标为本地。':'本地复习可用；掌握度尚未完成服务端确认。');}
+  function status(){return message||(pending?t('learningState.reviewPending',{a:pending}):!allowed()?t('learningState.reviewStandard'):onlineConfirmed&&online()?t('learningState.reviewOnline'):t('learningState.reviewLocal'));}
   globalThis.addEventListener?.('online',()=>{void sync();void refresh();});
   globalThis.addEventListener?.('offline',()=>{onlineConfirmed=false;changed();});
   return Object.freeze({update,enqueue,sync,refresh,confirmed,status,allowed,

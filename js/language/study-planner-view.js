@@ -1,8 +1,13 @@
-import { shiftDay, weekday } from "./study-plan.js?release=20261213-aeris-admin-console-v2";
-import { motionDuration } from "../core/motion.js?release=20261213-aeris-admin-console-v2";
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { shiftDay, weekday } from "./study-plan.js?release=20261212-aeris-task45-local";
+import { motionDuration } from "../core/motion.js?release=20261212-aeris-task45-local";
 
 const byId = id => document.getElementById(id);
-const names = ["一", "二", "三", "四", "五", "六", "日"];
+// Keys are already assigned in the plan time zone. Use UTC solely to
+// format their calendar fields without moving them to another day.
+const dateLabel = (key,options) => formatDateTime(new Date(key+'T12:00:00Z'),{...options,timeZone:'UTC'});
+const weekdays = long => Array.from({length:7}, (_,i) => dateLabel('2024-01-0'+(1+i),{weekday:long?'long':displayLanguage()==='en'?'short':'narrow'}));
 
 function reveal(element) {
   const duration = motionDuration("fast");
@@ -20,8 +25,8 @@ function calendarButton(label, text, pressed) {
 }
 
 function dayButton(day, today, selected, compact) {
-  const text = compact ? names[weekday(day.day) - 1] : Number(day.day.slice(-2));
-  const button = calendarButton(`${day.day}，${day.total} 题，${day.label}`, text, selected === day.day);
+  const text = compact ? dateLabel(day.day,{weekday:displayLanguage()==='en'?'short':'narrow'}) : Number(day.day.slice(-2));
+  const button = calendarButton(t('planner.day',{date:day.day,count:day.total,status:day.label}), text, selected === day.day);
   button.dataset.day = day.day;
   button.dataset.heat = day.total >= 20 ? "3" : day.total >= 5 ? "2" : day.total ? "1" : "0";
   if (day.complete) button.dataset.complete = "true";
@@ -29,7 +34,7 @@ function dayButton(day, today, selected, compact) {
   if (day.day > today) button.dataset.future = "true";
   if (compact) {
     const count = document.createElement("span");
-    count.textContent = day.complete ? "✓" : !day.scheduled && day.plan?.goal && !day.total ? "休" :
+    count.textContent = day.complete ? "✓" : !day.scheduled && day.plan?.goal && !day.total ? t('planner.shortRest') :
       day.day > today ? "–" : String(day.total);
     button.append(count);
   }
@@ -51,23 +56,22 @@ export function createPlannerView({ save, resume, review, sync }) {
   function showDetails() {
     const row = model.getDay(selected);
     const heading = document.createElement("strong");
-    heading.textContent = `${Number(selected.slice(5,7))} 月 ${Number(selected.slice(-2))} 日 · ${model.languageLabel} · ${row.label}`;
+    heading.textContent = `${dateLabel(selected,{month:'long',day:'numeric'})} · ${model.languageLabel} · ${row.label}`;
     const activity = document.createElement("p");
-    activity.textContent = selected > model.today ? "尚未到这一天" : row.total
-      ? `${row.rounds} 轮实答 ${row.total} 题，普通练习 ${row.total - row.review} 题，错题复习 ${row.review} 题。`
-      : "当天没有有效作答。";
-    if (row.scheduled) activity.textContent += ` 当日目标 ${row.plan.goal} 题` + (row.plan.review ? `，其中错题 ${row.plan.review} 题。` : "。");
+    activity.textContent = selected > model.today ? t('planner.future') : row.total
+      ? t('planner.totals',{rounds:row.rounds,total:row.total,normal:row.total-row.review,review:row.review})
+      : t('planner.noAnswers');
+    if (row.scheduled) activity.textContent += t('planner.goal',{count:row.plan.goal}) + (row.plan.review ? t('planner.reviewGoal',{count:row.plan.review}) : displayLanguage()==='en'?'':'。');
     details.replaceChildren(heading, activity);
   }
 
   function drawCalendar() {
     const year = selected.slice(0, 4), month = selected.slice(0, 7);
     const start = month + "-01";
-    byId("planMonth").textContent = annual ? year + " 年" : `${year} 年 ${Number(month.slice(-2))} 月`;
-    byId("planYearToggle").textContent = annual ? "月历" : "全年";
-    for (const [id, direction] of [["planMonthPrev","上"], ["planMonthNext","下"]]) {
-      byId(id).setAttribute("aria-label", direction + (annual ? "一年" : "个月"));
-    }
+    byId("planMonth").textContent = dateLabel(start,annual?{year:'numeric'}:{year:'numeric',month:'long'});
+    byId("planYearToggle").textContent = annual ? t('planner.month') : t('planner.year');
+    byId('planMonthPrev').setAttribute('aria-label',annual?t('planner.prevYear'):t('planner.prevMonth'));
+    byId('planMonthNext').setAttribute('aria-label',annual?t('planner.nextYear'):t('planner.nextMonth'));
     byId("planMonthPrev").disabled = Number(year) <= 1;
     byId("planMonthNext").disabled = (annual ? year >= model.today.slice(0,4) : month >= model.today.slice(0,7));
     const fragment = document.createDocumentFragment();
@@ -77,18 +81,19 @@ export function createPlannerView({ save, resume, review, sync }) {
       for (const day of model.days.keys()) if (day.startsWith(year + "-")) counts[Number(day.slice(5,7)) - 1]++;
       counts.forEach((n, i) => {
         const key = year + "-" + String(i + 1).padStart(2, "0");
-        const button = calendarButton(`${i + 1} 月，学习 ${n} 天`, `${i + 1} 月`, key === month);
+        const monthName=dateLabel(key+'-01',{month:'short'});
+        const button = calendarButton(t('planner.monthly',{month:monthName,count:n}), monthName, key === month);
         const count = document.createElement("span");
-        count.textContent = key > model.today.slice(0,7) ? "–" : `${n} 天`;
+        count.textContent = key > model.today.slice(0,7) ? "–" : t('planner.days',{count:n});
         button.append(count);
         button.dataset.month = key;
         button.disabled = key > model.today.slice(0,7);
         button.dataset.heat = n >= 20 ? "3" : n >= 5 ? "2" : n ? "1" : "0";
         fragment.append(button);
       });
-      byId("planLegend").textContent = `全年已学习 ${counts.reduce((a,b) => a+b,0)} 天，选择月份查看日历。`;
+      byId("planLegend").textContent = t('planner.yearSummary',{count:counts.reduce((a,b)=>a+b,0)});
     } else {
-      names.forEach(name => {
+      weekdays(false).forEach(name => {
         const label = document.createElement("span");
         label.textContent = name;
         fragment.append(label);
@@ -97,7 +102,7 @@ export function createPlannerView({ save, resume, review, sync }) {
       for (let day = start; day.startsWith(month); day = shiftDay(day, 1)) {
         fragment.append(dayButton(model.getDay(day), model.today, selected, false));
       }
-      byId("planLegend").textContent = "色块由浅到深表示 1–4、5–19、20 题以上。✓ 表示达标，底线标记今天。";
+      byId("planLegend").textContent = t('planner.legend');
       showDetails();
     }
     details.hidden = annual;
@@ -146,21 +151,23 @@ export function createPlannerView({ save, resume, review, sync }) {
   byId("planGoToday").onclick = () => select(model.today, false);
   byId("planYearToggle").onclick = () => select(selected, !annual);
 
-  names.forEach((name, i) => {
+  let dayLanguage=displayLanguage();
+  const fullNames=weekdays(true);
+  weekdays(false).forEach((name, i) => {
     const label = document.createElement("label");
     const input = document.createElement("input");
     input.type = "checkbox";
     input.value = String(i + 1);
-    input.setAttribute("aria-label", "星期" + name);
+    input.setAttribute("aria-label", fullNames[i]);
     label.append(input, name);
     byId("planDays").append(label);
   });
   function updateReminder() {
     const value = byId("planReminder").value;
     byId("planTimeField").hidden = byId("planTime").disabled = value === "off";
-    byId("planReminderNote").textContent = value === "off" ? "站内提醒已关闭。" :
-      "仅在学习日发送站内消息，通常在设定时间后 15 分钟内处理。离线修改需同步后生效。" +
-      (value === "due" && model.due === null ? "智能复习未开放，暂时无法发送到期提醒。" : "");
+    byId("planReminderNote").textContent = value === "off" ? t('planner.disabled') :
+      t('planner.reminder') +
+      (value === "due" && model.due === null ? t('planner.due') : "");
   }
   byId("planReminder").onchange = updateReminder;
   function close() {
@@ -173,7 +180,7 @@ export function createPlannerView({ save, resume, review, sync }) {
     if (!form.hidden) return close();
     const { plan, zone, languageLabel, profile, version } = model;
     editVersion = version;
-    byId("planFormTitle").textContent = `${profile}的${languageLabel}计划`;
+    byId("planFormTitle").textContent = t('planner.title',{profile,language:languageLabel});
     byId("planGoal").value = plan?.goal || 20;
     byId("planReview").value = plan?.review || 0;
     byId("planWeekly").value = plan?.weekly || 0;
@@ -194,9 +201,9 @@ export function createPlannerView({ save, resume, review, sync }) {
     byId("planGoal").focus({preventScroll:true});
   };
   function commit(cancel = false) {
-    if (editVersion !== model.version) return message("计划已在其他设备更新，请重新打开设置核对。");
+    if (editVersion !== model.version) return message(t('planner.conflict'));
     const days = Array.from(byId("planDays").querySelectorAll("input:checked"), box => Number(box.value));
-    if (!cancel && !days.length) return message("请至少选择一个学习日。");
+    if (!cancel && !days.length) return message(t('planner.choose'));
     const change = cancel ? { goal:0, review:0, weekly:0, days:[1,2,3,4,5,6,7], reminder:"off", time:"20:00" } : {
       goal: byId("planGoal").valueAsNumber, review: byId("planReview").valueAsNumber,
       weekly: byId("planWeekly").valueAsNumber, days,
@@ -214,12 +221,12 @@ export function createPlannerView({ save, resume, review, sync }) {
   byId("planSync").onclick = sync;
 
   function status(info) {
-    byId("planStatus").textContent = info.status === "failed" ? "同步失败，本机记录保留。请重新同步。" :
-      (navigator.onLine === false ? "当前离线" : info.label || "本机记录") +
-      (info.pending ? ` · ${info.pending} 项待同步` : "");
+    byId("planStatus").textContent = info.status === "failed" ? t('planner.failed') :
+      (navigator.onLine === false ? t('planner.offline') : info.status==='synced'?t('planner.saved'):info.status==='syncing'?t('planner.inProgress'):info.label||t('planner.local')) +
+      (info.pending ? t('planner.pending',{count:info.pending}) : "");
     byId("planSync").disabled = info.status === "syncing";
   }
-  function render(next) {
+  function render(next, localeOnly = false) {
     const previous = model;
     model = next;
     const { plan, today, week, streak, current, languageLabel, zone } = model;
@@ -230,27 +237,39 @@ export function createPlannerView({ save, resume, review, sync }) {
       annual = false;
     } else if (selected === previous.today) selected = today;
     byId("planDate").textContent = `${languageLabel} · ${today} · ${zone}`;
-    byId("planToday").textContent = current.complete ? "今日已达标" :
-      current.total ? "今天已学习" : current.scheduled ? "今日任务" : current.label;
-    byId("planEdit").textContent = plan?.goal ? "调整计划" : "设置计划";
-    if (document.activeElement !== byId("studyGoalInput")) byId("studyGoalInput").value = plan?.goal || "";
-    const goalText = current.scheduled ? `${current.total} / ${plan.goal} 题` : `${current.total} 题`;
+    byId("planToday").textContent = current.complete ? t('planner.metToday') :
+      current.total ? t('planner.studied') : current.scheduled ? t('planner.today') : current.label;
+    byId("planEdit").textContent = plan?.goal ? t('planner.edit') : t('planner.create');
+    if(dayLanguage!==displayLanguage()) {
+      dayLanguage=displayLanguage();
+      const short=weekdays(false),long=weekdays(true);
+      byId('planDays').querySelectorAll('input').forEach((box,i)=>{
+        box.setAttribute('aria-label',long[i]);
+        box.nextSibling.data=short[i];
+      });
+      if(!form.hidden){
+        byId("planFormTitle").textContent=t('planner.title',{profile:model.profile,language:languageLabel});
+        updateReminder();
+      }
+    }
+    if (!localeOnly && document.activeElement !== byId("studyGoalInput")) byId("studyGoalInput").value = plan?.goal || "";
+    const goalText = current.scheduled ? t('planner.ratio',{total:current.total,goal:plan.goal}) : t('planner.questions',{count:current.total});
     byId("studyGoalProgress").textContent = goalText;
     const bar = byId("studyGoalBar");
     bar.hidden = !current.scheduled;
     bar.max = plan?.goal || 20;
     bar.value = Math.min(current.total, bar.max);
-    byId("planTasks").textContent = !plan?.goal ? "设置每日目标，完成练习后自动记录。" :
-      !current.scheduled ? "今天休息，练习照常记录。" :
-      (current.remaining ? `还需作答 ${current.remaining} 题` : "作答目标已完成") +
-      (plan.review ? ` · 错题 ${current.review} / ${plan.review} 题` : "") +
-      (current.reviewRemaining ? `，还差 ${current.reviewRemaining} 题` : "");
-    byId("planContinue").textContent = model.roundActive ? "继续本轮" : "继续学习";
+    byId("planTasks").textContent = !plan?.goal ? t('planner.setup') :
+      !current.scheduled ? t('planner.restToday') :
+      (current.remaining ? t('planner.remaining',{count:current.remaining}) : t('planner.done')) +
+      (plan.review ? t('planner.review',{total:current.review,goal:plan.review}) : "") +
+      (current.reviewRemaining ? t('planner.left',{count:current.reviewRemaining}) : "");
+    byId("planContinue").textContent = model.roundActive ? t('planner.resume') : t('planner.continue');
     byId("planWeek").replaceChildren(...week.days.map(day => dayButton(day,today,selected,true)));
-    byId("planWeekProgress").textContent = week.scheduled ? `达标 ${week.complete} / ${week.scheduled} 天` : "未安排学习日";
-    byId("planWeeklySummary").textContent = `已学习 ${week.active} 天，完成 ${week.rounds} 轮` +
-      (week.weekly ? ` / ${week.weekly} 轮，${week.remaining ? "还差 " + week.remaining + " 轮" : "已达周目标"}` : "");
-    byId("planStreak").textContent = `连续学习 ${streak.current} 天，最长 ${streak.longest} 天`;
+    byId("planWeekProgress").textContent = week.scheduled ? t('planner.week',{complete:week.complete,scheduled:week.scheduled}) : t('planner.noDays');
+    byId("planWeeklySummary").textContent = t('planner.activity',{days:week.active,rounds:week.rounds}) +
+      (week.weekly ? t('planner.weekly',{goal:week.weekly,state:week.remaining?t('planner.rounds',{count:week.remaining}):t('planner.achievement')}) : "");
+    byId("planStreak").textContent = t('planner.streak',{current:streak.current,longest:streak.longest});
     byId("planLanguages").textContent = model.languageTotals;
     if (previous?.scope === model.scope && (!previous.current.complete && current.complete || previous.streak.current !== streak.current)) reveal(byId("planToday"));
     const focusDay = calendar.contains(document.activeElement) ? document.activeElement.dataset.day : "";

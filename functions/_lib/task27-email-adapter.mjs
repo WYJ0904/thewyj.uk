@@ -51,6 +51,6 @@ export async function sendTask27SecurityNotice(env,{to,userId,eventSummary,event
   await requireMailSchema(env);
   if(!previouslyVerified)await requireAuthoritativeBinding(env,userId,to);
   const idempotencyKey='t27-event:'+await sha256Hex(`${userId}\0${event}\0${requestId || crypto.randomUUID()}`);
-  const result=await mail.sendAccountSecurityNotice(env,{to,userId,eventSummary,occurredAt,requestId,idempotencyKey,requireVerifiedEmail:!previouslyVerified,emailVerified:true});
+  const result=await mail.sendAccountSecurityNotice(env,{to,userId,eventSummary,securityEvent:event,occurredAt,requestId,idempotencyKey,requireVerifiedEmail:!previouslyVerified,emailVerified:true});
   return requireAccepted(result);
 }

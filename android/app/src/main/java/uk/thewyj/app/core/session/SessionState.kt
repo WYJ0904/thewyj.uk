@@ -7,13 +7,14 @@ enum class ConnectionMode { ONLINE, OFFLINE, RECOVERING }
 
 sealed interface SessionState {
     data object Initializing : SessionState
-    data class StorageUnavailable(val message: String) : SessionState
-    data class SignedOut(val message: String = "") : SessionState
-    data class VerificationRequired(val challenge: AuthenticationChallenge, val message: String = "") : SessionState
+    data class StorageUnavailable(val message: String, @androidx.annotation.StringRes val messageRes: Int? = null) : SessionState
+    data class SignedOut(val message: String = "", @androidx.annotation.StringRes val messageRes: Int? = null) : SessionState
+    data class VerificationRequired(val challenge: AuthenticationChallenge, val message: String = "", @androidx.annotation.StringRes val messageRes: Int? = null) : SessionState
     data class Authenticated(
         val account: AccountSnapshot,
         val mode: ConnectionMode,
         val message: String = "",
+        @androidx.annotation.StringRes val messageRes: Int? = null,
     ) : SessionState
 }
 

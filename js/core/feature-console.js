@@ -1,4 +1,49 @@
-import { setControlFeedbackState } from './motion.js?release=20261213-aeris-admin-console-v2';
+import { translate, formatNumber } from './locale.js?release=20261212-aeris-task45-local';
+export const flagCopy = {
+  'blocked': ["紧急关闭拦截","Blocked by emergency shutoff","緊急停止によりブロック"],
+  'off': ["全局开关已关闭","Globally disabled","全体で無効"],
+  'channel': ["当前通道未开放","Unavailable in this channel","このチャンネルでは利用不可"],
+  'override': ["命中用户强制覆盖","User override applied","ユーザー別の上書きを適用"],
+  'bucket': ["按放量比例分桶评估","Evaluated by rollout percentage","段階公開率による判定"],
+  'active': ["紧急关闭 · 已生效","Emergency shutoff · Active","緊急停止・適用中"],
+  'pending': ["紧急关闭 · 未保存","Emergency shutoff · Unsaved","緊急停止・未保存"],
+  'unchanged': ["紧急关闭生效中 · 待保存","Emergency shutoff active · Unsaved change","緊急停止中・変更は未保存"],
+  'draft': ["新建草稿","New draft","新規下書き"],
+  'onDraft': ["全局 ON · 未保存","Global ON · Unsaved","全体オン・未保存"],
+  'on': ["全局 ON","Global ON","全体オン"],
+  'offDraft': ["全局 OFF · 未保存","Global OFF · Unsaved","全体オフ・未保存"],
+  'disabled': ["全局 OFF","Global OFF","全体オフ"],
+  'rollout': ["放量 {rate}","Rollout {rate}","公開率 {rate}"],
+  'none': ["未允许任何通道","No channels allowed","許可されたチャンネルなし"],
+  'warning': ["紧急关闭已在服务端生效：当前已强制关闭此功能，优先于放量与用户覆盖。","Emergency shutoff is active on the server. It disables this feature regardless of rollout or user overrides.","サーバーで緊急停止が有効です。段階公開やユーザー別の設定にかかわらず、この機能は強制停止中です。"],
+  'enabling': ["紧急关闭已勾选（未保存）：保存生效前尚不会阻断请求；保存后将立即覆盖放量与用户覆盖，强制关闭此功能。","Emergency shutoff selected but unsaved. Requests are not blocked yet. Saving immediately disables this feature regardless of rollout and user overrides.","緊急停止を選択しましたが未保存です。保存前はリクエストをブロックしません。保存すると段階公開やユーザー別の設定に優先して、直ちに強制停止します。"],
+  'clearing': ["服务端紧急关闭仍在生效（本地已取消勾选，尚未保存）：在保存生效前，此功能仍处于强制关闭状态。","Server shutoff remains active. You cleared the checkbox locally, but the feature stays disabled until the change is saved.","サーバーの緊急停止は有効なままです。チェックを外しても、保存が完了するまでこの機能は強制停止中です。"],
+  'visible': ["{shown} / {count} 项","{shown} of {count}","{count}件中{shown}件"],
+  'total': ["共 {count} 项","Total: {count}","全{count}件"],
+  'noMatch': ["没有匹配的功能标识","No matching feature keys","一致する機能キーがありません"],
+  'empty': ["暂无功能开关","No feature flags","機能フラグはありません"],
+  'kill': ["紧急关闭","Emergency shutoff","緊急停止"],
+  'loading': ["正在读取最新配置…","Loading current settings…","最新の設定を読み込み中…"],
+  'noChanges': ["暂无修改记录","No changes","変更履歴はありません"],
+  'target': ["对象 {id}","Target {id}","対象 {id}"],
+  'actor': ["操作者 {id}","By {id}","操作したユーザー {id}"],
+  'kept': ["已刷新服务端配置（保留了当前未保存编辑）","Server settings refreshed. Unsaved edits preserved.","サーバー設定を更新しました。未保存の編集内容は保持されています"],
+  'updated': ["已读取最新配置","Latest settings loaded","最新の設定を読み込みました"],
+  'error': ["刷新失败：{error}","Refresh failed: {error}","更新できませんでした：{error}"],
+  'retry': ["请稍后重试","Try again later.","しばらくしてからお試しください"],
+  'waiting': ["待读取","Not loaded","未取得"],
+  'saving': ["正在保存配置…","Saving settings…","設定を保存中…"],
+  'saved': ["设置已保存","Settings saved","設定を保存しました"],
+  'cancel': ["已取消身份验证，未保存任何更改（当前表单与警示保持不变）。","Verification cancelled. Nothing saved. The form and warnings are unchanged.","本人確認をキャンセルしました。変更は保存されていません。フォームと警告はそのままです。"],
+  'retained': ["{error}（服务端配置未改变，已保留你的修改，可重试）","{error} Server settings are unchanged. Your edits were retained. Try again.","{error} サーバーの設定は変わっていません。編集内容は保持されています。再試行できます。"],
+  'failed': ["保存失败","Save failed","保存に失敗しました"],
+  'reading': ["正在读取…","Loading…","読み込み中…"],
+  'algorithm': ["算法 {version}","Algorithm {version}","アルゴリズム {version}"],
+  'progress': ["待恢复进度 {count}","Recovery pending: {count}","復元待ちの進捗 {count}"],
+  'score': ["掌握度 {min}–{max}: {count}","Mastery {min}–{max}: {count}","習得度 {min}～{max}：{count}"],
+};
+const ui = (id, params) => translate(flagCopy, id.slice(5), params);
+import { setControlFeedbackState } from './motion.js?release=20261212-aeris-task45-local';
 
 export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures, document = globalThis.document }) {
   const node = id => document.getElementById(id);
@@ -7,11 +52,11 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
   const ownerId = () => String(getAccount()?.id || '');
   const current = () => flags.find(flag => flag.flag_key === node('featureFlagSelect')?.value);
   const evalReasonLabels = Object.freeze({
-    kill_switch: '紧急关闭拦截',
-    global_off: '全局开关已关闭',
-    channel_excluded: '当前通道未开放',
-    user_override: '命中用户强制覆盖',
-    percentage_rollout: '按放量比例分桶评估',
+    get kill_switch(){ return ui('flag.blocked'); },
+    get global_off(){ return ui('flag.off'); },
+    get channel_excluded(){ return ui('flag.channel'); },
+    get user_override(){ return ui('flag.override'); },
+    get percentage_rollout(){ return ui('flag.bucket'); },
   });
   const message = (text, tone = 'idle') => {
     const el = node('featureConsoleStatus');
@@ -70,25 +115,25 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
     if (dirtyEl) dirtyEl.classList.toggle('hidden', !dirty);
     if (stateEl) {
       if (killSwitch) {
-        stateEl.textContent = serverKillActive ? '紧急关闭 · 已生效' : '紧急关闭 · 未保存';
+        stateEl.textContent = serverKillActive ? ui('flag.active') : ui('flag.pending');
         stateEl.dataset.state = 'kill';
       } else if (serverKillActive) {
-        stateEl.textContent = '紧急关闭生效中 · 待保存';
+        stateEl.textContent = ui('flag.unchanged');
         stateEl.dataset.state = 'kill';
       } else if (!key && rev === 0) {
-        stateEl.textContent = '新建草稿';
+        stateEl.textContent = ui('flag.draft');
         stateEl.dataset.state = 'new';
       } else if (enabled) {
-        stateEl.textContent = dirty ? '全局 ON · 未保存' : '全局 ON';
+        stateEl.textContent = dirty ? ui('flag.onDraft') : ui('flag.on');
         stateEl.dataset.state = 'on';
       } else {
-        stateEl.textContent = dirty ? '全局 OFF · 未保存' : '全局 OFF';
+        stateEl.textContent = dirty ? ui('flag.offDraft') : ui('flag.disabled');
         stateEl.dataset.state = 'off';
       }
       if (stateEl.dataset) stateEl.dataset.dirty = dirty ? 'true' : 'false';
     }
-    if (rolloutEl) rolloutEl.textContent = `放量 ${pct}%`;
-    if (channelsEl) channelsEl.textContent = channels.length ? channels.join(' · ') : '未允许任何通道';
+    if (rolloutEl) rolloutEl.textContent = ui('flag.rollout',{rate:formatNumber(Number(pct)/100,{style:'percent',maximumFractionDigits:2})});
+    if (channelsEl) channelsEl.textContent = channels.length ? channels.join(' · ') : ui('flag.none');
     if (revEl) revEl.textContent = `v${rev}`;
     const formEl = node('featureFlagForm');
     if (formEl) {
@@ -102,13 +147,13 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
       if (showWarn && warnEl.dataset) {
         if (serverKillActive && killSwitch) {
           warnEl.dataset.killMode = 'active';
-          warnEl.textContent = '紧急关闭已在服务端生效：当前已强制关闭此功能，优先于放量与用户覆盖。';
+          warnEl.textContent = ui('flag.warning');
         } else if (!serverKillActive && killSwitch) {
           warnEl.dataset.killMode = 'pending-enable';
-          warnEl.textContent = '紧急关闭已勾选（未保存）：保存生效前尚不会阻断请求；保存后将立即覆盖放量与用户覆盖，强制关闭此功能。';
+          warnEl.textContent = ui('flag.enabling');
         } else {
           warnEl.dataset.killMode = 'pending-clear';
-          warnEl.textContent = '服务端紧急关闭仍在生效（本地已取消勾选，尚未保存）：在保存生效前，此功能仍处于强制关闭状态。';
+          warnEl.textContent = ui('flag.clearing');
         }
       }
     }
@@ -136,13 +181,13 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
         || String(flag.description || '').toLowerCase().includes(needle))
       : flags;
     if (countEl) {
-      countEl.textContent = needle ? `${visibleFlags.length} / ${flags.length} 项` : `共 ${flags.length} 项`;
+      countEl.textContent = needle ? ui('flag.visible',{shown:visibleFlags.length,count:flags.length}) : ui('flag.total',{count:flags.length});
     }
     if (!summaryList) return;
     if (!visibleFlags.length) {
       const empty = document.createElement('li');
       empty.className = 'feature-directory-empty';
-      empty.textContent = needle ? '没有匹配的功能标识' : '暂无功能开关';
+      empty.textContent = needle ? ui('flag.noMatch') : ui('flag.empty');
       summaryList.replaceChildren(empty);
       return;
     }
@@ -154,7 +199,7 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
       item.className = 'feature-directory-item';
       item.dataset.flagKey = flag.flag_key;
       const state = flag.kill_switch ? 'kill' : flag.enabled ? 'on' : 'off';
-      const stateLabel = flag.kill_switch ? '紧急关闭' : flag.enabled ? 'ON' : 'OFF';
+      const stateLabel = flag.kill_switch ? ui('flag.kill') : flag.enabled ? 'ON' : 'OFF';
       const keySpan = document.createElement('code');
       keySpan.textContent = flag.flag_key;
       const metaSpan = document.createElement('span');
@@ -178,7 +223,7 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
     const selected = node('featureFlagSelect').value;
     node('featureFlagSelect').replaceChildren(...flags.map(flag => {
       const option = document.createElement('option'); option.value = flag.flag_key;
-      option.textContent = `${flag.flag_key} · ${flag.kill_switch ? '紧急关闭' : flag.enabled ? 'ON' : 'OFF'} · v${flag.revision}`;
+      option.textContent = `${flag.flag_key} · ${flag.kill_switch ? ui('flag.kill') : flag.enabled ? 'ON' : 'OFF'} · v${flag.revision}`;
       return option;
     }));
     if (flags.some(flag => flag.flag_key === selected)) node('featureFlagSelect').value = selected;
@@ -191,7 +236,7 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
     const priorPersisted = persistedForForm();
     const hadDirtyDraft = !resetDraft && isDraftDirty(priorPersisted);
     if (refreshButton) setControlFeedbackState(refreshButton, 'pending');
-    message('正在读取最新配置…', 'pending');
+    message(ui('flag.loading'), 'pending');
     try {
       const response = await apiGet('/api/admin/feature-flags');
       if (ticket !== generation || owner !== ownerId() || !isAdmin()) return false;
@@ -200,13 +245,13 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
       else syncCapsules();
       const rows = response.audit || [];
       node('featureFlagAudit').textContent = rows.map(row =>
-        `${row.created_at} · ${row.action} · ${row.flag_key}${row.target_user_id ? ` · ${row.target_user_id}` : ''} · ${row.actor_user_id}`).join('\n') || '暂无修改记录';
+        `${row.created_at} · ${row.action} · ${row.flag_key}${row.target_user_id ? ` · ${row.target_user_id}` : ''} · ${row.actor_user_id}`).join('\n') || ui('flag.noChanges');
       const timeline = node('featureFlagAuditTimeline');
       if (timeline) {
         if (!rows.length) {
           const empty = document.createElement('li');
           empty.className = 'feature-audit-empty';
-          empty.textContent = '暂无修改记录';
+          empty.textContent = ui('flag.noChanges');
           timeline.replaceChildren(empty);
         } else {
           timeline.replaceChildren(...rows.map(row => {
@@ -227,18 +272,18 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
             head.append(actionBadge, keyCode, timeEl);
             const detail = document.createElement('div');
             detail.className = 'feature-audit-detail';
-            detail.textContent = [row.target_user_id ? `对象 ${row.target_user_id}` : '', row.actor_user_id ? `操作者 ${row.actor_user_id}` : ''].filter(Boolean).join(' · ');
+            detail.textContent = [row.target_user_id ? ui('flag.target',{id:row.target_user_id}) : '', row.actor_user_id ? ui('flag.actor',{id:row.actor_user_id}) : ''].filter(Boolean).join(' · ');
             li.append(dot, head, detail);
             return li;
           }));
         }
       }
-      message(hadDirtyDraft ? '已刷新服务端配置（保留了当前未保存编辑）' : '已读取最新配置', hadDirtyDraft ? 'info' : 'idle');
+      message(hadDirtyDraft ? ui('flag.kept') : ui('flag.updated'), hadDirtyDraft ? 'info' : 'idle');
       if (refreshButton) setControlFeedbackState(refreshButton, 'success');
       return true;
     } catch (error) {
       if (ticket === generation && owner === ownerId()) {
-        message(`刷新失败：${error.message || '请稍后重试'}`, 'error');
+        message(ui('flag.error',{error:error.message||ui('flag.retry')}), 'error');
         syncCapsules();
       }
       if (refreshButton) setControlFeedbackState(refreshButton, 'error');
@@ -255,7 +300,7 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
       node('featureEvaluationResult')?.replaceChildren();
       node('featureEvaluationPretty')?.replaceChildren();
       node('featureEvaluationPretty')?.classList.add('hidden');
-      if (node('featureDirectoryCount')) node('featureDirectoryCount').textContent = '待读取';
+      if (node('featureDirectoryCount')) node('featureDirectoryCount').textContent = ui('flag.waiting');
       if (node('featureFlagSearch')) node('featureFlagSearch').value = '';
       directoryQuery = '';
       edit(); message('', 'idle');
@@ -284,21 +329,21 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
     if (!available || !isAdmin() || button.disabled) return;
     const owner = ownerId(); button.disabled = true;
     setControlFeedbackState(button, 'pending');
-    message('正在保存配置…', 'pending');
+    message(ui('flag.saving'), 'pending');
     try {
       await api(path, payload);
       if (owner !== ownerId() || !available || !isAdmin()) return;
       await load({ resetDraft: true }); await refreshFeatures();
       setControlFeedbackState(button, 'success');
-      message('设置已保存', 'success');
+      message(ui('flag.saved'), 'success');
     } catch (error) {
       if (owner === ownerId()) {
-        const cancelled = error?.message === '操作已取消';
+        const cancelled = error?.code === 'security_prompt_cancelled';
         setControlFeedbackState(button, cancelled ? 'idle' : 'error');
         message(
           cancelled
-            ? '已取消身份验证，未保存任何更改（当前表单与警示保持不变）。'
-            : `${error.message || '保存失败'}（服务端配置未改变，已保留你的修改，可重试）`,
+            ? ui('flag.cancel')
+            : ui('flag.retained',{error:error.message||ui('flag.failed')}),
           cancelled ? 'info' : 'error',
         );
         syncCapsules();
@@ -318,13 +363,13 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
   node('refreshLearningMetricsBtn')?.addEventListener('click', async () => {
     if (!available || !isAdmin()) return;
     const ticket = generation, owner = ownerId(), button = node('refreshLearningMetricsBtn'); button.disabled = true;
-    node('learningMetrics').textContent = '正在读取…';
+    node('learningMetrics').textContent = ui('flag.reading');
     try {
       const value = await apiGet('/api/admin/learning/metrics');
       if (ticket !== generation || owner !== ownerId() || !isAdmin()) return;
-      node('learningMetrics').textContent = `算法 ${value.algorithm_version}\n待恢复进度 ${value.pending_projections}\n` +
+      node('learningMetrics').textContent = ui('flag.algorithm',{version:value.algorithm_version})+'\n'+ui('flag.progress',{count:value.pending_projections})+'\n' +
         (value.event_counts || []).map(row => `${row.kind}: ${row.count}`).join('\n') + '\n' +
-        (value.score_distribution || []).map(row => `掌握度 ${row.score_band}–${Math.min(100, row.score_band + 19)}: ${row.count}`).join('\n');
+        (value.score_distribution || []).map(row => ui('flag.score',{min:row.score_band,max:Math.min(100,row.score_band+19),count:row.count})).join('\n');
     } catch (error) { if (ticket === generation && owner === ownerId()) node('learningMetrics').textContent = error.message; }
     finally { button.disabled = false; }
   });
@@ -376,6 +421,9 @@ export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures,
       }
     } catch (error) { if (owner === ownerId()) message(error.message); }
     finally { button.disabled = false; }
+  });
+  document?.addEventListener?.('aeris-language-change',()=>{
+    if (available && isAdmin() && ownerId()===accountId) { syncCapsules(); renderDirectory(); }
   });
   return Object.freeze({ load, setAvailable });
 }

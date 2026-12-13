@@ -25,13 +25,13 @@ import uk.thewyj.app.core.features.FeatureRepository
 import uk.thewyj.app.core.features.ReleaseChannel
 import uk.thewyj.app.task36.PendingSharePayload
 
-enum class AppDestination(val label: String, val route: String?) {
-    HOME("主页", "/select"),
-    LEARNING("学习", "/language"),
-    TOOLS("工具", "/tools"),
-    FINANCE("财务", "/finance"),
-    NOTIFICATIONS("通知", null),
-    MY("我的", null),
+enum class AppDestination(@param:androidx.annotation.StringRes val label: Int, val route: String?) {
+    HOME(uk.thewyj.app.R.string.tab_home, "/select"),
+    LEARNING(uk.thewyj.app.R.string.tab_learning, "/language"),
+    TOOLS(uk.thewyj.app.R.string.tab_tools, "/tools"),
+    FINANCE(uk.thewyj.app.R.string.tab_finance, "/finance"),
+    NOTIFICATIONS(uk.thewyj.app.R.string.tab_notifications, null),
+    MY(uk.thewyj.app.R.string.tab_my, null),
 }
 
 fun destinationForRoute(route: String): AppDestination = when {
@@ -212,11 +212,11 @@ class AppViewModel : ViewModel() {
         viewModelScope.launch { repository.logout() }
     }
 
-    fun refreshSession() {
+    fun refreshSession(restoredMessage: String) {
         if (refreshJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
             if (repository.refresh(forceWebReload = true) == RefreshWorkResult.SUCCESS) {
-                mutableNotice.value = "连接已恢复"
+                mutableNotice.value = restoredMessage
             }
         }
     }
@@ -310,7 +310,7 @@ class AppViewModel : ViewModel() {
                     mutableUpdateState.value = progress
                 }
                 if (!completed) {
-                    mutableUpdateState.value = UpdateFlow.downloadFailed("安装包下载失败，请检查网络后重试。")
+                    mutableUpdateState.value = UpdateFlow.downloadFailed("")
                     return@launch
                 }
                 mutableUpdateState.value = UpdateUiState.Verifying(config.latestVersionName)

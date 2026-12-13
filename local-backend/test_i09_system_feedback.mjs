@@ -170,8 +170,8 @@ test("I09 HUD DOM placement, CSS layer zero !important, and SW invariants", () =
   };
   vm.runInNewContext(`${swSource}\n;globalThis.__I09_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
   assert.equal(context.__I09_SHELL.core, 81);
-  assert.equal(context.__I09_SHELL.required, 104);
-  assert.equal(context.__I09_SHELL.install, 104);
+  assert.equal(context.__I09_SHELL.required, 110);
+  assert.equal(context.__I09_SHELL.install, 110);
 });
 
 test("I09-02 createToastManager single live-region announcement, stale route token drop, focus protection & Escape", () => {
@@ -309,7 +309,7 @@ test("I09-04 createFeatureConsole preserves server kill switch warnings on unsav
   assert.equal(nodes.get("featureFlagStateCapsule").dataset.state, "kill");
 
   // Saving gets cancelled -> error message honest & warning preserved.
-  mutateError = new Error("操作已取消");
+  mutateError = Object.assign(new Error("Action cancelled."),{code:"security_prompt_cancelled"});
   nodes.get("featureFlagForm").dispatchEvent("submit", { preventDefault() {} });
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(nodes.get("featureConsoleStatus").dataset.feedbackState, "info");
@@ -359,10 +359,12 @@ test("I09-03 createFeatureController retains valid snapshot & selection for retr
   const doc = {
     hidden: false,
     getElementById: (id) => nodes.get(id) || null,
-    addEventListener() {},
+    addEventListener(type, listener) { if (type === "aeris-language-change") relabel = listener; },
   };
+  let relabel, saves = 0, changes = 0;
   let shouldFailSave = true;
   const ctrl = createFeatureController({
+    onChange: () => { changes++; },
     document: doc,
     getAccount: () => ({ id: "u1" }),
     apiGet: async () => ({
@@ -377,6 +379,7 @@ test("I09-03 createFeatureController retains valid snapshot & selection for retr
       },
     }),
     api: async (_path, body) => {
+      saves++;
       if (shouldFailSave) throw new Error("网络超时，请重试");
       return {
         snapshot: {
@@ -410,4 +413,22 @@ test("I09-03 createFeatureController retains valid snapshot & selection for retr
   await new Promise((r) => setTimeout(r, 15));
   assert.equal(nodes.get("releaseChannelStatus").dataset.feedbackState, "success");
   assert.equal(ctrl.channel(), "beta");
+  const before = changes;
+  const originalDocument = globalThis.document;
+  try {
+    for (const [lang, text] of [["en", "Release channel saved"], ["ja", "配信チャンネルを保存しました"], ["zh-CN", "体验通道已保存"]]) {
+      globalThis.document = {documentElement:{lang}};
+      relabel();
+      assert.equal(nodes.get("releaseChannelStatus").textContent, text);
+      assert.equal(nodes.get("releaseChannelStatus").dataset.feedbackState, "success");
+      assert.equal(nodes.get("releaseChannelSelect").value, "beta");
+      assert.equal(ctrl.channel(), "beta");
+      assert.equal(saves, 2);
+      assert.equal(changes, before);
+    }
+  } finally {
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+    ctrl.setAvailable(false);
+  }
 });

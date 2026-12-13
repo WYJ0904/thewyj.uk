@@ -1,3 +1,4 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
 export const MASTERY_ALGORITHM='mastery-v1';
 export const MAX_PENDING_ANSWERS=40;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -34,23 +35,23 @@ export function parseAnswerReceipt(value,input,accountId,language){
 export function parseLearningStore(value,accountId){
  if(value===null||value===undefined)return emptyLearningStore(accountId);
  if(value.schema_version!==1||value.account_id!==accountId||!Array.isArray(value.outbox)||value.outbox.length>MAX_PENDING_ANSWERS
-  ||!value.questions||!value.cache||!value.results)throw new Error('本机学习数据版本无效，已保留原记录；请先恢复数据后继续。');
+  ||!value.questions||!value.cache||!value.results)throw new Error(t('learningState.version'));
  const store=structuredClone(value),seen=new Set();
  for(const e of store.outbox){
   if(!['english','japanese'].includes(e.language)||!UUID.test(e.input?.event_id||'')||!UUID.test(e.input?.ticket_id||'')||seen.has(e.input.event_id)
    ||e.input.kind!=='answer_submitted'||typeof e.input.answer!=='string'||!e.input.answer.trim()||e.input.answer.length>240
-   ||!Number.isSafeInteger(e.input.response_ms)||e.input.response_ms<0||e.input.response_ms>600000)throw new Error('待同步学习记录格式无效，原记录已保留。');
+   ||!Number.isSafeInteger(e.input.response_ms)||e.input.response_ms<0||e.input.response_ms>600000)throw new Error(t('learningState.pending'));
   seen.add(e.input.event_id);
  }
  for(const lang of ['english','japanese']){
-  if(store.questions[lang]&&!parseIssuedQuestion(store.questions[lang].question,lang))throw new Error('本机题目数据格式无效，原记录已保留。');
+  if(store.questions[lang]&&!parseIssuedQuestion(store.questions[lang].question,lang))throw new Error(t('learningState.local'));
   if(store.cache[lang]&&!parseMasterySummary(store.cache[lang],accountId,lang))delete store.cache[lang];
  }
  return store;
 }
 export function enqueueAnswer(store,entry){
- if(store.outbox.some(e=>e.input.ticket_id===entry.input.ticket_id))throw new Error('这道题已有待同步答题，请先重试同步。');
- if(store.outbox.length>=MAX_PENDING_ANSWERS)throw new Error('待同步答题已达上限，请联网同步后继续；现有记录会保留。');
+ if(store.outbox.some(e=>e.input.ticket_id===entry.input.ticket_id))throw new Error(t('learningState.syncFirst'));
+ if(store.outbox.length>=MAX_PENDING_ANSWERS)throw new Error(t('learningState.limit'));
  const next=structuredClone(store);next.outbox.push(structuredClone(entry));return next;
 }
 export function acknowledgeAnswer(store,entry,receipt){

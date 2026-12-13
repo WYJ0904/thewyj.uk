@@ -1,20 +1,21 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 import {
   WIDGET_IDS, hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey,
   sanitizeHomeShortcuts, sanitizeHomeWidgets, sanitizeWorkspaceBento,
-} from "./home-widget-layout.js?release=20261213-aeris-admin-console-v2";
-import { getSafeStorage, loadJson, safeStorageSet } from "./storage.js?release=20261213-aeris-admin-console-v2";
+} from "./home-widget-layout.js?release=20261212-aeris-task45-local";
+import { getSafeStorage, loadJson, safeStorageSet } from "./storage.js?release=20261212-aeris-task45-local";
 
 const PATH = "/api/account/home-preferences";
 const STATUS = {
-  local: "使用本机布局",
-  syncing: "正在同步布局",
-  synced: "布局已同步",
-  pending: "已保存在本机，等待同步",
-  unavailable: "暂时无法同步布局",
-  conflict: "其他设备也修改了首页，请选择要保留的布局",
-  failed: "无法保存布局，请检查浏览器存储",
-  stale: "编辑期间布局已更新，请取消后重新编辑",
-  newer: "请更新至新版后编辑，原布局已保留",
+  get local() { return t('home.localLayout'); },
+  get syncing() { return t('feedbackUI.syncing'); },
+  get synced() { return t('feedbackUI.synced'); },
+  get pending() { return t('language.pending'); },
+  get unavailable() { return t('feedbackUI.unavailable'); },
+  get conflict() { return t('feedbackUI.conflict'); },
+  get failed() { return t('feedbackUI.storage'); },
+  get stale() { return t('feedbackUI.stale'); },
+  get newer() { return t('feedbackUI.newer'); },
 };
 const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 

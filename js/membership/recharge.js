@@ -1,6 +1,8 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import { messages } from '../core/messages.js?release=20261212-aeris-task45-local';
 export const DEFAULT_PAYMENT_METHODS = Object.freeze([
-  Object.freeze({ code: "wechat", name: "微信支付" }),
-  Object.freeze({ code: "alipay", name: "支付宝" }),
+  Object.freeze({ code: "wechat", name: messages['checkout.wechat'][0] }),
+  Object.freeze({ code: "alipay", name: messages['checkout.alipay'][0] }),
 ]);
 
 export function normalizedPaymentMethod(value, methods = DEFAULT_PAYMENT_METHODS) {
@@ -11,33 +13,36 @@ export function normalizedPaymentMethod(value, methods = DEFAULT_PAYMENT_METHODS
 
 export function paymentMethodLabel(value, methods = DEFAULT_PAYMENT_METHODS) {
   const method = normalizedPaymentMethod(value, methods);
-  return methods.find((item) => item.code === method)?.name
+  const entry = methods.find(item => item.code===method);
+  const label = method==='wechat'?'checkout.wechat':method==='alipay'?'checkout.alipay':'';
+  if (label && (!entry?.name || entry.name===messages[label][0])) return t(label);
+  return entry?.name
     || DEFAULT_PAYMENT_METHODS.find((item) => item.code === method)?.name
-    || "未选择";
+    || t('checkout.unselected');
 }
 
 export function paymentStatusLabel(status) {
   return {
-    pending_payment: "等待付款",
-    user_paid: "已通知管理员，等待确认",
-    processing: "管理员核对中",
-    approved: "已开通",
-    rejected: "已拒绝",
-    expired: "订单已过期",
-    cancelled: "已取消",
-  }[status] || status || "未知";
+    pending_payment: t('checkout.unpaid'),
+    user_paid: t('checkout.notified'),
+    processing: t('checkout.reviewer'),
+    approved: t('checkout.opened'),
+    rejected: t('admin.rejected'),
+    expired: t('checkout.expiredOrder'),
+    cancelled: t('checkout.closed'),
+  }[status] || status || t('ideas.unknown');
 }
 
 export function rechargeStatusLabel(status) {
   return {
-    pending: "待处理",
-    pending_payment: "等待用户付款",
-    user_paid: "用户已确认付款",
-    processing: "核对处理中",
-    activated: "已开通",
-    approved: "已开通",
-    rejected: "已拒绝",
-    expired: "已过期",
-    cancelled: "用户已取消",
-  }[status] || status || "未知";
+    pending: t('admin.open'),
+    pending_payment: t('checkout.userPayment'),
+    user_paid: t('checkout.reported'),
+    processing: t('checkout.verifying'),
+    activated: t('checkout.opened'),
+    approved: t('checkout.opened'),
+    rejected: t('admin.rejected'),
+    expired: t('checkout.ended'),
+    cancelled: t('checkout.userCancelled'),
+  }[status] || status || t('ideas.unknown');
 }

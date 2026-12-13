@@ -1,5 +1,6 @@
 package uk.thewyj.app.core.update
 
+import uk.thewyj.app.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -59,8 +60,13 @@ class UpdateFlowTest {
         assertTrue(UpdateFlow.afterDownload("1.2.0", false, true) is UpdateUiState.NeedsInstallPermission)
         val failed = UpdateFlow.afterDownload("1.2.0", true, verified = false) as UpdateUiState.Failed
         assertTrue(failed.message.contains("SHA-256"))
+        assertEquals(R.string.apk_digest_failed, failed.messageRes)
         val emptyMessage = UpdateFlow.downloadFailed("") as UpdateUiState.Failed
         assertTrue(emptyMessage.message.isNotBlank())
+        assertEquals(R.string.apk_download_failed, emptyMessage.messageRes)
+        val custom = UpdateFlow.downloadFailed("Custom failure") as UpdateUiState.Failed
+        assertEquals("Custom failure", custom.message)
+        assertEquals(null, custom.messageRes)
     }
 
     @Test fun downloadProgressIsShownAsPercent() {

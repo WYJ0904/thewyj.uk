@@ -19,9 +19,10 @@ async function loadMigrations(db) {
   }
 }
 
-async function apiReq(env, method, route, { token = "" } = {}) {
+async function apiReq(env, method, route, { token = "", lang } = {}) {
   const headers = { Origin: "http://127.0.0.1:8788" };
   if (token) headers["X-Session-Token"] = token;
+  if (lang) headers["X-Aeris-Display-Language"] = lang;
   const req = new Request(`http://127.0.0.1:8788${route}`, { method, headers });
   const res = await onRequest({
     request: req,
@@ -257,6 +258,41 @@ try {
 
   const sUserBOwn = await apiReq(env, "GET", `/api/search?q=UserBPrivateNotice`, { token: "tok-t35-b" });
   assert.equal(sUserBOwn.json.results.length, 1);
+
+  const query='/api/search?type=all&limit=40';
+  const rawResult=await apiReq(env,'GET',query,{token:'tok-t35-a'});
+  assert.equal(rawResult.status,200);
+  const identity=r=>[r.id,r.timestamp_ms,r.score,r.match_tokens,r.target];
+  for (const lang of ['en','ja','zh-CN','xx-unknown']) {
+    const localized=await apiReq(env,'GET',query,{token:'tok-t35-a',lang});
+    assert.equal(localized.status,200);
+    const hits=localized.json.results;
+    assert.deepEqual(hits.map(identity),rawResult.json.results.map(identity));
+    assert.deepEqual(localized.json.counts,rawResult.json.counts);
+    for(const hit of hits){
+      assert.equal(Object.keys(hit).some(key=>key.startsWith('_')),false);
+      assert.doesNotMatch(JSON.stringify(hit),/UserBPrivateNotice|OtherUserSecretWord|INTERNAL_OPS_SECRET_ALERT/);
+    }
+    if(lang==='zh-CN'||lang==='xx-unknown'){
+      assert.deepEqual(hits,rawResult.json.results);
+      continue;
+    }
+    const wrong=hits.find(r=>r.target.word==='ありがとう');
+    assert.ok(wrong.subtitle.includes(lang==='en'?'Dictation':'書き取り'));
+    assert.ok(wrong.subtitle.includes('日语冲刺'));
+    assert.ok(wrong.snippet.includes('谢谢')&&wrong.snippet.includes('すみません'));
+    const notice=hits.find(r=>r.id==='notif:notif_t35_a_arch');
+    assert.equal(notice.title,rawResult.json.results.find(r=>r.id===notice.id).title);
+    assert.ok(notice.subtitle.includes(lang==='en'?'Archived':'アーカイブ済み'));
+    for(const [id,cur,number] of [['starbucks','CNY','38.50'],['jpy_train','JPY','3,200'],['usd_cloud','USD','42.00']]){
+      const finance=hits.find(r=>r.id==='fin_tx:tx_t35_'+id);
+      assert.equal(finance.badge,lang==='en'?'Finance':'家計簿');
+      assert.ok(finance.subtitle.includes(cur)&&finance.subtitle.includes(number),cur);
+    }
+    const isolated=await apiReq(env,'GET',query,{token:'tok-t35-b',lang});
+    assert.equal(isolated.json.capabilities.finance,false);
+    assert.equal(isolated.json.results.some(r=>r.domain==='finance'||r.target.word==='ありがとう'),false);
+  }
 
   assert.equal(normalizeSearchText("ＡＢＣ　１２３￥"), "abc 123 ¥");
   console.log("Task35 Unified Business Search D1 & API tests PASSED (all assertions green).");

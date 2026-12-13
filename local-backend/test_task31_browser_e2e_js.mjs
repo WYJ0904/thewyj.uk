@@ -208,7 +208,7 @@ try {
 
   // 1. Desktop public /status + zero runtime errors + PII safety
   {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const context = await browser.newContext({ locale: "zh-CN", viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
@@ -220,6 +220,16 @@ try {
     assert.ok(text.includes("对象存储 (R2)"));
     assert.ok(text.includes("财务 AI 辅助"));
     assert.equal(text.includes("t31pwadmin"), false);
+    for (const [locale, title, d1, r2, finance] of [
+      ["en", "Aeris cloud and sync services are operational", "Cloud database (D1)", "Object storage (R2)", "Ledger AI assistance"],
+      ["ja", "Aerisのクラウドと同期サービスは正常に稼働しています", "クラウドデータベース（D1）", "オブジェクトストレージ（R2）", "家計簿AIサポート"],
+    ]) {
+      await page.selectOption("#navLanguage select", locale);
+      assert.equal(await page.getAttribute("html", "lang"), locale);
+      const localized = await page.locator("#statusPage").innerText();
+      for (const expected of [title, d1, r2, finance]) assert.ok(localized.includes(expected), expected);
+      assert.equal(localized.includes("t31pwadmin"), false);
+    }
     assert.equal(errors.length, 0, errors.join("; "));
     await context.close();
     console.log("[t31-playwright] PASS 1. Desktop public /status page & zero PII");

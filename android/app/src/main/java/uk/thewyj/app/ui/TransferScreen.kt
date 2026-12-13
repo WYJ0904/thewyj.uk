@@ -1,5 +1,7 @@
 package uk.thewyj.app.ui
 
+import uk.thewyj.app.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import android.util.Log
@@ -79,10 +81,12 @@ import java.util.UUID
 @Composable
 fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val queueStore = remember(context, account.id) { TransferQueueStore.inDirectory(context.filesDir, account.id) }
     val configStore = remember(context, account.id) { TransferConfigStore.inDirectory(context.filesDir, account.id) }
-    val api = remember(context) { TransferApiClient(context) }
+    val currentResources = androidx.compose.runtime.rememberUpdatedState(resources)
+    val api = remember(context) { TransferApiClient(context) { currentResources.value } }
     val cleanupStore = remember(account.id) { TransferCleanupStore.inDirectory(context.filesDir, account.id) }
     var queue by remember(account.id) { mutableStateOf<List<QueuedTransfer>>(emptyList()) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -109,7 +113,7 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
     val shares = ownerState.snapshot?.shares.orEmpty()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }
-    val quota = ownerState.snapshot?.usage?.label ?: if (ownerState.failed) "配额暂时不可用" else "配额加载中"
+    val quota = ownerState.snapshot?.usage?.label(resources) ?: if (ownerState.failed) resources.getString(R.string.quota_error) else resources.getString(R.string.quota_loading)
     var minutes by remember(account.id) { mutableIntStateOf(1440) }
     var maxDownloads by remember(account.id) { mutableIntStateOf(5) }
     var oneTime by remember(account.id) { mutableStateOf(false) }
@@ -147,7 +151,7 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                 runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                 SafTransferPicker.documentSource(context, uri)
             }.filter { it.sizeBytes > 0 } }
-            if (sources.isEmpty()) { message = "未添加文件：空文件或无法读取的文件不支持上传"; return@launch }
+            if (sources.isEmpty()) { message = resources.getString(R.string.invalid_file); return@launch }
             queue = withContext(Dispatchers.IO) {
                 val existing = queueStore.load()
                 cleanupStore.add(existing.map { it.sessionId }.filter(String::isNotBlank))
@@ -169,7 +173,7 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                 runCatching { SafTransferPicker.persistAccess(context, tree) }
                 SafTransferPicker.treeSources(context, tree).filter { it.sizeBytes > 0 }
             }
-            if (sources.isEmpty()) { message = "文件夹中没有可上传的非空文件"; return@launch }
+            if (sources.isEmpty()) { message = resources.getString(R.string.empty_folder); return@launch }
             queue = withContext(Dispatchers.IO) {
                 val existing = queueStore.load()
                 cleanupStore.add(existing.map { it.sessionId }.filter(String::isNotBlank))
@@ -217,7 +221,7 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
         val pending = queue.filter { it.status == TransferItemStatus.DONE }
         Log.i("T22UI", "completeTransfer invoked; pending=${pending.size} queue=${queue.map { it.status }}")
         if (pending.isEmpty()) {
-            message = "还没有上传完成的文件。"
+            message = resources.getString(R.string.no_uploads)
             return
         }
         busy = true
@@ -229,7 +233,7 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
             result.onSuccess { share ->
                 Log.i("T22UI", "complete ok share=${share.id}")
                 shareLink = TransferLinks.shareLink(BuildConfig.THEWYJ_BASE_URL, share.id)
-                message = "分享已创建。"
+                message = resources.getString(R.string.share_success)
                 withContext(Dispatchers.IO) {
                     // Remove only the completed batch; preserve concurrent worker updates.
                     pending.forEach { queueStore.remove(it.localId) }
@@ -245,9 +249,11 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                     }
                     refreshQueue()
                     TransferUploadWorker.enqueue(context)
-                    message = "上传任务状态已失效，正在重新上传。"
+                    message = resources.getString(R.string.retry_upload)
                 } else {
-                    message = error.message ?: "创建分享失败。"
+                    message = if (error is TransferApiException && error.code == "transfer_completion_identity_mismatch")
+                        resources.getString(R.string.transfer_receipt_error)
+                    else error.message ?: resources.getString(R.string.share_error)
                 }
             }
             busy = false
@@ -261,34 +267,34 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = onBack, shape = ThewyjRadius.Medium) { Text("返回") }
+                    OutlinedButton(onClick = onBack, shape = ThewyjRadius.Medium) { Text(resources.getString(R.string.back)) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("文件传输", style = MaterialTheme.typography.headlineMedium)
+                        Text(resources.getString(R.string.transfer), style = MaterialTheme.typography.headlineMedium)
                         Text(quota, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         OutlinedButton(onClick = { scope.launch { owner.refresh() } }, enabled = !ownerState.refreshing) {
-                            Text(if (ownerState.refreshing) "正在刷新…" else "刷新分享与配额")
+                            Text(if (ownerState.refreshing) resources.getString(R.string.refreshing) else resources.getString(R.string.refresh_shares))
                         }
                     }
                 }
             }
-            if (ownerState.message.isNotBlank()) {
-                item { Text(ownerState.message, color = if (ownerState.failed) MaterialTheme.colorScheme.error
+            if (ownerState.notice != null) {
+                item { Text(ownerState.message(resources), color = if (ownerState.failed) MaterialTheme.colorScheme.error
                     else MaterialTheme.colorScheme.primary) }
             }
             item {
                 ThewyjCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(ThewyjSpacing.Xl), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Md)) {
-                        Text("分享设置", style = MaterialTheme.typography.titleMedium)
+                        Text(resources.getString(R.string.share_settings), style = MaterialTheme.typography.titleMedium)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Md)) {
-                            OutlinedButton(onClick = { filesLauncher.launch(arrayOf("*/*")) }, enabled = !busy, shape = ThewyjRadius.Medium) { Text("选择文件") }
-                            OutlinedButton(onClick = { folderLauncher.launch(null) }, enabled = !busy, shape = ThewyjRadius.Medium) { Text("选择文件夹") }
+                            OutlinedButton(onClick = { filesLauncher.launch(arrayOf("*/*")) }, enabled = !busy, shape = ThewyjRadius.Medium) { Text(resources.getString(R.string.choose_files)) }
+                            OutlinedButton(onClick = { folderLauncher.launch(null) }, enabled = !busy, shape = ThewyjRadius.Medium) { Text(resources.getString(R.string.choose_folder)) }
                         }
                         HorizontalDivider()
                         Column(verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Xs)) {
-                            Text("有效期", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(resources.getString(R.string.validity), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                                listOf(60 to "1小时", 1440 to "1天", 4320 to "3天", 10080 to "7天").forEach { (value, label) ->
+                                listOf(60 to resources.getString(R.string.one_hour), 1440 to resources.getString(R.string.one_day), 4320 to resources.getString(R.string.three_days), 10080 to resources.getString(R.string.seven_days)).forEach { (value, label) ->
                                     OutlinedButton(
                                         onClick = { minutes = value; persistConfig() },
                                         shape = ThewyjRadius.Small,
@@ -299,7 +305,7 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("最大下载次数", Modifier.width(96.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(resources.getString(R.string.max_downloads), Modifier.width(96.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                             OutlinedTextField(
                                 value = maxDownloads.toString(),
                                 onValueChange = { value -> value.toIntOrNull()?.takeIf { it in 1..100 }?.let { maxDownloads = it; persistConfig() } },
@@ -308,13 +314,13 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = oneTime, onCheckedChange = { oneTime = it; persistConfig() })
-                            Text("阅后即焚（下载一次后销毁）")
+                            Text(resources.getString(R.string.single_use))
                         }
                         OutlinedTextField(
                             value = password,
                             onValueChange = { password = it.take(120); persistConfig() },
                             modifier = Modifier.fillMaxWidth(),
-                            label = { Text("访问密码（可选）") },
+                            label = { Text(resources.getString(R.string.share_password)) },
                         )
                     }
                 }
@@ -327,15 +333,15 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("上传队列", style = MaterialTheme.typography.titleMedium)
+                            Text(resources.getString(R.string.upload_queue), style = MaterialTheme.typography.titleMedium)
                             ThewyjPrimaryButton(
-                                text = { Text(if (busy) "处理中…" else "创建分享链接") },
+                                text = { Text(if (busy) resources.getString(R.string.processing) else resources.getString(R.string.create_share)) },
                                 enabled = !busy && queue.any { it.status == TransferItemStatus.DONE },
                                 onClick = { completeTransfer() },
                             )
                         }
                         if (queue.isEmpty()) {
-                            Text("还没有文件。选择文件或文件夹后自动开始分片上传。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(resources.getString(R.string.upload_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
@@ -375,8 +381,8 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                             val release = runCatching { withContext(Dispatchers.IO) {
                                 sessions.forEach { id -> api.releaseSession(id); cleanupStore.complete(id) }
                             } }
-                            message = if (release.isSuccess) "已取消，上传预留已释放" else
-                                "文件已取消；云端释放暂时失败，将后台重试：${release.exceptionOrNull()?.message.orEmpty()}"
+                            message = if (release.isSuccess) resources.getString(R.string.released) else
+                                resources.getString(R.string.release_pending, release.exceptionOrNull()?.message.orEmpty())
                             owner.refresh()
                             TransferUploadWorker.enqueue(context)
                         }
@@ -387,12 +393,12 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                 item {
                     ThewyjCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(ThewyjSpacing.Xl), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                            Text("分享已创建", style = MaterialTheme.typography.titleMedium)
+                            Text(resources.getString(R.string.share_created), style = MaterialTheme.typography.titleMedium)
                             Text(shareLink)
                             OutlinedButton(
                                 onClick = { ExternalBrowser.open(context, shareLink) },
                                 shape = ThewyjRadius.Medium,
-                            ) { Text("在浏览器打开") }
+                            ) { Text(resources.getString(R.string.open_browser)) }
                         }
                     }
                 }
@@ -401,7 +407,7 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                 item {
                     ThewyjCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(ThewyjSpacing.Xl), verticalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
-                            Text("我的分享", style = MaterialTheme.typography.titleMedium)
+                            Text(resources.getString(R.string.my_shares), style = MaterialTheme.typography.titleMedium)
                             shares.forEach { share ->
                                 Row(
                                     Modifier.fillMaxWidth(),
@@ -409,9 +415,9 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Column(Modifier.weight(1f)) {
-                                        Text("${share.fileCount} 个文件 · ${formatBytes(share.totalBytes)}")
-                                        Text("下载 ${share.downloadCount}/${share.maxDownloads}", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        ownerState.errors[share.id]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                                        Text(resources.getString(R.string.share_total, share.fileCount, formatBytes(share.totalBytes)))
+                                        Text(resources.getString(R.string.download_count, share.downloadCount, share.maxDownloads), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        ownerState.errors[share.id]?.let { Text(ownerState.revokeError(resources, it), color = MaterialTheme.colorScheme.error) }
                                     }
                                     Spacer(Modifier.width(12.dp))
                                     OutlinedButton(
@@ -421,14 +427,14 @@ fun TransferScreen(account: AccountSnapshot, onBack: () -> Unit) {
                                                     if (shareLink == TransferLinks.shareLink(BuildConfig.THEWYJ_BASE_URL, share.id)) {
                                                         shareLink = ""
                                                     }
-                                                    message = "分享已撤销。"
+                                                    message = resources.getString(R.string.revoked)
                                                 }
                                             }
                                         },
                                         enabled = share.id !in ownerState.revoking,
                                         shape = ThewyjRadius.Small,
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                    ) { Text(if (share.id in ownerState.revoking) "撤销中…" else "撤销") }
+                                    ) { Text(if (share.id in ownerState.revoking) resources.getString(R.string.revoking) else resources.getString(R.string.revoke)) }
                                 }
                             }
                         }
@@ -460,28 +466,28 @@ private fun TransferItemRow(
             Text(item.source.relativePath, style = MaterialTheme.typography.titleSmall)
             Text(
                 "${formatBytes(item.uploadedBytes)} / ${formatBytes(item.source.sizeBytes)} · ${when (item.status) {
-                    TransferItemStatus.PENDING -> "等待上传"
-                    TransferItemStatus.UPLOADING -> "上传中"
-                    TransferItemStatus.PAUSED -> "已暂停"
-                    TransferItemStatus.DONE -> "上传完成"
-                    TransferItemStatus.ERROR -> "上传失败"
-                    TransferItemStatus.CANCELLED -> "已取消"
+                    TransferItemStatus.PENDING -> stringResource(R.string.waiting_upload)
+                    TransferItemStatus.UPLOADING -> stringResource(R.string.uploading)
+                    TransferItemStatus.PAUSED -> stringResource(R.string.paused)
+                    TransferItemStatus.DONE -> stringResource(R.string.uploaded)
+                    TransferItemStatus.ERROR -> stringResource(R.string.upload_failed)
+                    TransferItemStatus.CANCELLED -> stringResource(R.string.cancelled)
                 }}${if (item.errorMessage.isNotBlank()) " · ${item.errorMessage}" else ""}",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             LinearProgressIndicator(progress = { percent / 100f }, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(ThewyjSpacing.Sm)) {
                 if (item.status == TransferItemStatus.PAUSED || item.status == TransferItemStatus.ERROR || item.status == TransferItemStatus.PENDING) {
-                    OutlinedButton(onClick = onResume, enabled = enabled, shape = ThewyjRadius.Small) { Text(if (item.status == TransferItemStatus.ERROR) "重试" else "继续") }
+                    OutlinedButton(onClick = onResume, enabled = enabled, shape = ThewyjRadius.Small) { Text(if (item.status == TransferItemStatus.ERROR) stringResource(R.string.retry) else stringResource(R.string.resume)) }
                 } else if (item.status == TransferItemStatus.UPLOADING) {
-                    OutlinedButton(onClick = onPause, enabled = enabled, shape = ThewyjRadius.Small) { Text("暂停") }
+                    OutlinedButton(onClick = onPause, enabled = enabled, shape = ThewyjRadius.Small) { Text(stringResource(R.string.pause)) }
                 }
                 OutlinedButton(
                     onClick = onCancel,
                     enabled = enabled,
                     shape = ThewyjRadius.Small,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text("取消") }
+                ) { Text(stringResource(R.string.cancel)) }
             }
         }
     }

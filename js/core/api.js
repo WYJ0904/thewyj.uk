@@ -1,11 +1,151 @@
+import { displayLanguage, translate } from './locale.js?release=20261212-aeris-task45-local';
+import { messages } from './messages.js?release=20261212-aeris-task45-local';
 import {
   API_GET_TIMEOUT_MS,
   API_TIMEOUT_MS,
-  BACKEND_NETWORK_MESSAGE,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
-} from "./config.js?release=20261213-aeris-admin-console-v2";
-import { accountSessionHeaders } from "./session.js?release=20261213-aeris-admin-console-v2";
+} from "./config.js?release=20261212-aeris-task45-local";
+import { accountSessionHeaders } from "./session.js?release=20261212-aeris-task45-local";
+
+export function userErrorKey(code, path) {
+  if (code === 'invalid_credentials' && path !== '/api/login') return 'error.verification';
+  const id = 'error.' + code;
+  return Object.hasOwn(messages, id) ? id : null;
+}
+
+const passwordRules = new Set(['length','upper','lower','digit','symbol','maximum','control','common']);
+
+function parameterizedError(code, args) {
+  const positive = value => Number.isSafeInteger(value) && value > 0;
+  switch (code) {
+    case 'secret_too_short':
+      if (positive(args.min)) return translate(messages,'limits.short',{min:args.min});
+      break;
+    case 'secret_invalid':
+      if (args.reason === 'text') return translate(messages,'limits.text');
+      if (args.reason === 'line') return translate(messages,'limits.line');
+      break;
+    case 'secret_policy_failed': {
+      if (!positive(args.min) || !Array.isArray(args.rules) || !args.rules.length ||
+          args.rules.length > passwordRules.size || !args.rules.every(rule=>passwordRules.has(rule))) break;
+      const rules = args.rules.map(rule=>translate(messages,'auth.'+rule,{min:args.min}));
+      return translate(messages,'limits.requirements',{rules:rules.join(displayLanguage()==='ja'?'、':' · ')});
+    }
+    case 'membership_required':
+      if (args.feature === 'quiz' && positive(args.limit)) return translate(messages,'limits.quiz',{limit:args.limit});
+      if (args.feature === 'restart') return translate(messages,'limits.restart');
+      if (args.feature === 'tools') return translate(messages,'limits.tools');
+      if (args.feature === 'config') return translate(messages,'limits.config');
+      if (args.feature === 'temporary') return translate(messages,'limits.temporary');
+      break;
+    case 'file_too_large':
+      if (!positive(args.mb)) break;
+      if (args.media === 'file') return translate(messages,'limits.file',{mb:args.mb});
+      if (args.media === 'video') return translate(messages,'limits.video',{mb:args.mb});
+      break;
+    case 'workflow_step_fields_invalid':
+    case 'workflow_step_id_invalid':
+    case 'workflow_tool_invalid':
+    case 'workflow_type_mismatch':
+    case 'workflow_config_invalid': {
+      const messagesByError = {
+        workflow_step_fields_invalid:'limits.wfFields', workflow_step_id_invalid:'limits.wfId',
+        workflow_tool_invalid:'limits.wfTool', workflow_type_mismatch:'limits.wfType',
+      };
+      const bySetting = {
+        general:'limits.wfConfig', encoding:'limits.wfEncoding', sort:'limits.wfSort',
+        lines:'limits.wfLines', size:'limits.wfSize', format:'limits.wfFormat', watermark:'limits.wfWatermark',
+      };
+      if (!positive(args.step)) break;
+      const id = code === 'workflow_config_invalid'
+        ? Object.hasOwn(bySetting,args.setting) && bySetting[args.setting] : messagesByError[code];
+      if (id) return translate(messages,id,{step:args.step});
+      break;
+    }
+    case 'feedback_field_required':
+    case 'feedback_field_too_long':
+    case 'feedback_field_invalid': {
+      const id = 'reportField.' + args.field;
+      if (!Object.hasOwn(messages,id)) break;
+      const field = translate(messages,id);
+      if (code === 'feedback_field_required') return translate(messages,'limits.fieldRequired',{field});
+      if (code === 'feedback_field_invalid') return translate(messages,'limits.fieldInvalid',{field});
+      if (positive(args.limit)) return translate(messages,'limits.fieldLength',{field,limit:args.limit});
+      break;
+    }
+    case 'clipboard_text_too_large':
+      if (positive(args.kb)) return translate(messages,'limits.clipboard',{kb:args.kb});
+      break;
+    case 'privacy_confirmation_mismatch':
+      if (typeof args.phrase === 'string' && /^DELETE [A-Z_0-9 ]{1,80}$/.test(args.phrase)) {
+        return translate(messages,'limits.confirmation',{phrase:args.phrase});
+      }
+      break;
+    case 'email_batch_limit_exceeded':
+      if (!positive(args.limit)) break;
+      if (args.scope === 'site') return translate(messages,'limits.siteMail',{limit:args.limit});
+      if (args.scope === 'selected') return translate(messages,'limits.selectedMail',{limit:args.limit});
+      break;
+    case 'email_admin_rate_limited':
+      if (positive(args.limit) && Number.isSafeInteger(args.sent) && args.sent >= 0) {
+        return translate(messages,'limits.mailRate',{limit:args.limit,sent:args.sent});
+      }
+      break;
+    case 'email_bulk_cooldown_active':
+      if (positive(args.minutes)) return translate(messages,'limits.mailCool',{minutes:args.minutes});
+      break;
+    case 'email_confirm_phrase_invalid':
+      if (args.phrase === 'CONFIRM-ALL-VERIFIED') return translate(messages,'limits.mailConfirm',{phrase:args.phrase});
+      break;
+    case 'email_retry_limit_reached':
+      if (positive(args.limit)) return translate(messages,'limits.mailRetry',{limit:args.limit});
+      break;
+    case 'message_multiple_targets_invalid':
+      if (positive(args.limit)) return translate(messages,'limits.recipientCount',{limit:args.limit});
+      break;
+    case 'temporary_content_too_large':
+      if (positive(args.limit)) return translate(messages,'limits.temporarySize',{limit:args.limit});
+      break;
+    case 'temporary_number_invalid':
+    case 'transfer_number_invalid':
+      if (Number.isSafeInteger(args.min) && Number.isSafeInteger(args.max) && args.min <= args.max) {
+        return translate(messages,'limits.range',{min:args.min,max:args.max});
+      }
+      break;
+    case 'payment_status_invalid':
+      if (args.reason === 'no_confirmation') return translate(messages,'limits.paymentClosed');
+      if (args.reason === 'confirmed') return translate(messages,'limits.paymentConfirmed');
+      if (args.reason === 'changed') return translate(messages,'limits.paymentStale');
+      break;
+    case 'payment_user_invalid':
+      if (args.reason === 'admin') return translate(messages,'limits.adminPurchase');
+      if (args.reason === 'owner') return translate(messages,'limits.ownerPurchase');
+      if (args.reason === 'missing') return translate(messages,'limits.payerMissing');
+      break;
+    case 'request_already_processed':
+      if (args.reason === 'not_confirmed') return translate(messages,'limits.ownerPayment');
+      if (args.reason === 'processed') return translate(messages,'limits.donePayment');
+      if (args.reason === 'completed') return translate(messages,'limits.committed');
+      break;
+    case 'payment_processing_failed':
+      if (args.reason === 'failed') return translate(messages,'limits.noChange');
+      break;
+    case 'tts_text_too_long':
+      if (positive(args.limit)) return translate(messages,'limits.speech',{limit:args.limit});
+  }
+  return null;
+}
+
+export function responseMessage(data, path) {
+  if (!data || displayLanguage() === 'zh-CN') return data?.error;
+  if (data.message_params) {
+    const text = parameterizedError(data.code, data.message_params);
+    if (text) return text;
+  }
+  const key = userErrorKey(data.code, path);
+  return key ? translate(messages, key) : data.error;
+}
 
 export const CANONICAL_SESSION_ERROR_CODES = new Set([
   "authentication_required",
@@ -78,7 +218,7 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = API_TIMEOU
     return await fetch(url, { ...requestOptions, signal: controller.signal });
   } catch (error) {
     if (error.name === "AbortError") {
-      const wrapped = new Error(timedOut ? "请求超时，请稍后重试" : "请求已取消");
+      const wrapped = new Error(timedOut ? translate(messages, 'connection.timeout') : translate(messages, 'connection.abort'));
       wrapped.name = timedOut ? "TimeoutError" : "AbortError";
       wrapped.code = timedOut ? "request_timeout" : "request_aborted";
       throw wrapped;
@@ -99,7 +239,7 @@ export function retryDelayWithJitter(baseMilliseconds) {
 export function waitForDelay(milliseconds, signal = null) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
-      const error = new Error("请求已取消");
+      const error = new Error(translate(messages, 'connection.abort'));
       error.name = "AbortError";
       reject(error);
       return;
@@ -110,7 +250,7 @@ export function waitForDelay(milliseconds, signal = null) {
     }, milliseconds);
     const abort = () => {
       window.clearTimeout(timer);
-      const error = new Error("请求已取消");
+      const error = new Error(translate(messages, 'connection.abort'));
       error.name = "AbortError";
       reject(error);
     };
@@ -129,7 +269,7 @@ export function createApiClient({
 }) {
   function assertSessionOwner(owner) {
     if (owner === getSession()) return;
-    const error = new Error("账户已切换，请重新打开当前页面");
+    const error = new Error(translate(messages, 'connection.owner'));
     error.name = "AbortError";
     error.code = "account_changed";
     throw error;
@@ -137,7 +277,7 @@ export function createApiClient({
   async function requestJsonGet(path, options = {}) {
     const authenticated = options.authenticated === true;
     const owner = authenticated ? getSession() : null;
-    let lastError = new Error(BACKEND_NETWORK_MESSAGE);
+    let lastError = new Error(translate(messages, 'connection.network'));
     for (let attempt = 0; attempt < STATUS_RETRY_BASE_DELAYS_MS.length; attempt += 1) {
       const delay = retryDelayWithJitter(STATUS_RETRY_BASE_DELAYS_MS[attempt]);
       if (delay) await waitForDelay(delay, options.controller?.signal);
@@ -149,6 +289,7 @@ export function createApiClient({
           cache: "no-store",
           credentials: "same-origin",
           headers: { ...(authenticated ? accountSessionHeaders(owner) : {}),
+            ...(authenticated && path.startsWith("/api/search?") ? { "X-Aeris-Display-Language": displayLanguage() } : {}),
             ...(authenticated && (options.financeMoneyVersion === 2 || /^\/api\/(finance|notification)\//.test(path)) ? { 'X-Finance-Money-Version': '3' } : {}) },
           controller: options.controller,
         }, options.timeoutMs || API_GET_TIMEOUT_MS);
@@ -170,19 +311,19 @@ export function createApiClient({
       }
       if (authenticated && isCanonicalSessionFailure(data)) {
         handleSessionExpired({ replace: true, code: data.code });
-        const error = new Error(data.error || "登录已失效，请重新登录");
+        const error = new Error(responseMessage(data, path) || translate(messages, 'connection.expired'));
         error.code = data.code;
         error.status = response.status;
         throw error;
       }
       if (GET_RETRYABLE_STATUS.has(response.status) && attempt < STATUS_RETRY_BASE_DELAYS_MS.length - 1) {
-        lastError = new Error("服务器正在恢复，请稍候…");
+        lastError = new Error(translate(messages, 'connection.restoring'));
         lastError.status = response.status;
         continue;
       }
       const message = GET_RETRYABLE_STATUS.has(response.status)
         ? backendErrorMessage({ status: response.status })
-        : data.error || `请求失败（HTTP ${response.status}）`;
+        : responseMessage(data, path) || translate(messages, 'connection.http', {status:response.status});
       const error = new Error(message);
       error.code = data.code || "request_failed";
       error.status = response.status;
@@ -223,12 +364,12 @@ export function createApiClient({
     if (!response.ok) {
       if (isCanonicalSessionFailure(data)) {
         handleSessionExpired({ code: data.code });
-        const error = new Error(data.error || "登录已失效，请重新登录");
+        const error = new Error(responseMessage(data, path) || translate(messages, 'connection.expired'));
         error.code = data.code;
         error.status = response.status;
         throw error;
       }
-      const error = new Error(data.error || "请求失败");
+      const error = new Error(responseMessage(data, path) || translate(messages, 'connection.failed'));
       error.code = data.code || "request_failed";
       error.status = response.status;
       if (typeof data.retryable === "boolean") error.retryable = data.retryable;
@@ -270,7 +411,7 @@ export function createApiClient({
           return;
         }
         if (isCanonicalSessionFailure(data)) handleSessionExpired({ code: data.code });
-        const error = new Error(data.error || "请求失败");
+        const error = new Error(responseMessage(data, path) || translate(messages, 'connection.failed'));
         error.code = data.code || "request_failed";
         error.status = xhr.status;
         if (error.code === "membership_required") handleMembershipRequired();
@@ -284,12 +425,12 @@ export function createApiClient({
         reject(error);
       });
       xhr.ontimeout = () => finish(() => {
-        const error = new Error("上传超时，请检查网络后重试");
+        const error = new Error(translate(messages, 'connection.uploadTimeout'));
         error.code = "upload_timeout";
         reject(error);
       });
       xhr.onabort = () => finish(() => {
-        const error = new Error("上传已取消");
+        const error = new Error(translate(messages, 'connection.uploadCancelled'));
         error.name = "AbortError";
         error.code = "upload_cancelled";
         reject(error);
@@ -340,7 +481,7 @@ export function createApiClient({
           return;
         }
         if (isCanonicalSessionFailure(data)) handleSessionExpired({ code: data.code });
-        const error = new Error(data.error || "上传失败");
+        const error = new Error(responseMessage(data, path) || translate(messages, 'connection.upload'));
         error.code = data.code || "request_failed";
         error.status = xhr.status;
         if (error.code === "membership_required") handleMembershipRequired();
@@ -354,12 +495,12 @@ export function createApiClient({
         reject(error);
       });
       xhr.ontimeout = () => finish(() => {
-        const error = new Error("上传超时，请检查网络后重试");
+        const error = new Error(translate(messages, 'connection.uploadTimeout'));
         error.code = "upload_timeout";
         reject(error);
       });
       xhr.onabort = () => finish(() => {
-        const error = new Error("上传已取消");
+        const error = new Error(translate(messages, 'connection.uploadCancelled'));
         error.name = "AbortError";
         error.code = "upload_cancelled";
         reject(error);
@@ -390,7 +531,7 @@ export function createApiClient({
     const data = await response.json().catch(() => ({}));
     if (response.ok || response.status < 500) markBackendReachable(data);
     if (!response.ok) {
-      const error = new Error(data.error || "请求失败");
+      const error = new Error(responseMessage(data, path) || translate(messages, 'connection.failed'));
       error.code = data.code || "request_failed";
       error.status = response.status;
       throw error;

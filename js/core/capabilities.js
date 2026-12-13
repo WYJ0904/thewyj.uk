@@ -1,3 +1,4 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
 /**
  * Runtime capability audit (Task 24.2 compatibility).
  *
@@ -27,16 +28,16 @@ export const CAPABILITY = Object.freeze({
 });
 
 export const CAPABILITY_MESSAGE = Object.freeze({
-  cryptoRandomUUID: "当前浏览器版本过旧：缺少 crypto.randomUUID，已使用兼容 ID 生成器。",
-  cryptoSubtle: "当前浏览器的 WebCrypto 不可用，文件校验与分片上传无法进行；请升级浏览器或改用 Aeris Android 应用。",
-  localStorage: "当前浏览器禁用了本地存储，词表与设置无法保存；请关闭无痕模式或允许站点数据。",
-  sessionStorage: "当前浏览器禁用了会话存储，登录状态可能无法在标签页间保持。",
-  fileApi: "当前浏览器不支持 File/Blob/ArrayBuffer，文件与图片工具不可用。",
-  textCodec: "当前浏览器缺少 TextEncoder/TextDecoder，文本与文件工具不可用。",
-  audio: "当前浏览器无法播放音频，听写朗读不可用（云端语音仍然可用，只是无法播放）。",
-  serviceWorker: "当前浏览器不支持 Service Worker，离线缓存不可用，联网功能不受影响。",
-  clipboard: "当前浏览器不允许脚本写入剪贴板，请手动复制。",
-  download: "当前浏览器不支持文件下载，请改用其他浏览器或 Android 应用。",
+  get cryptoRandomUUID() { return t('feedbackUI.uuid'); },
+  get cryptoSubtle() { return t('feedbackUI.crypto'); },
+  get localStorage() { return t('feedbackUI.local'); },
+  get sessionStorage() { return t('feedbackUI.session'); },
+  get fileApi() { return t('feedbackUI.file'); },
+  get textCodec() { return t('feedbackUI.codec'); },
+  get audio() { return t('feedbackUI.audio'); },
+  get serviceWorker() { return t('feedbackUI.worker'); },
+  get clipboard() { return t('feedbackUI.copy'); },
+  get download() { return t('feedbackUI.download'); },
 });
 
 export function hasWorkingStorage(globalObject, key) {
@@ -142,10 +143,10 @@ export function randomId(globalObject = globalThis) {
 /** Thrown by `requireCapability` so callers can show a real reason. */
 export class CapabilityError extends Error {
   constructor(key) {
-    super(CAPABILITY_MESSAGE[key] || `当前环境缺少必要能力：${key}`);
+    super(CAPABILITY_MESSAGE[key] || t('feedbackUI.requires',{a:key}));
     this.name = "CapabilityError";
     this.capability = key;
-    this.userMessage = CAPABILITY_MESSAGE[key] || `当前环境缺少必要能力：${key}`;
+    this.userMessage = CAPABILITY_MESSAGE[key] || t('feedbackUI.requires',{a:key});
   }
 }
 

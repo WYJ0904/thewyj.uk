@@ -1,10 +1,13 @@
+import { responseMessage } from '../core/api.js?release=20261212-aeris-task45-local';
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+
 /** One immutable multipart PUT; surfaces wire progress while preserving IO watchdog & bounded retries. */
 export async function putPartWithRecovery({
   url, body, headers, signal, createRequest = () => new XMLHttpRequest(),
   idleTimeoutMs = 30000, acknowledgementTimeoutMs = 30000, attempts = 3, retryDelayMs = 250,
   onProgress = null, onAttemptReset = null,
 }) {
-  const aborted = () => Object.assign(new Error("上传已暂停或取消。"), { name: "AbortError", code: "request_aborted" });
+  const aborted = () => Object.assign(new Error(t('part.paused')), { name: "AbortError", code: "request_aborted" });
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     if (signal?.aborted) throw aborted();
     if (attempt > 0) onAttemptReset?.();
@@ -21,7 +24,7 @@ export async function putPartWithRecovery({
         const touch = () => {
           if (settled) return;
           clearTimeout(timer);timer = setTimeout(() => {
-            finish(Object.assign(new Error("分片连接长时间没有响应，请继续上传。"), { code: "part_idle_timeout", retryable: true }));
+            finish(Object.assign(new Error(t('part.idle')), { code: "part_idle_timeout", retryable: true }));
             xhr.abort();
           }, idleTimeoutMs);
         };
@@ -46,18 +49,18 @@ export async function putPartWithRecovery({
           // Slow but progressing uploads retain the idle policy. Once the body
           // is sent, response events cannot extend the acknowledgement budget.
           acknowledgementTimer = setTimeout(() => {
-            finish(Object.assign(new Error("分片已发送，但服务器尚未确认，请继续上传。"), {code:"part_ack_timeout",retryable:true}));
+            finish(Object.assign(new Error(t('part.pending')), {code:"part_ack_timeout",retryable:true}));
             xhr.abort();
           }, acknowledgementTimeoutMs);
         };
         xhr.onload = () => {
           if (xhr.status >= 200 && xhr.status < 300) return finish(null,{status:xhr.status,text:xhr.responseText});
           let data={};try{data=JSON.parse(xhr.responseText||'{}');}catch{}
-          finish(Object.assign(new Error(data.error || `分片上传失败（HTTP ${xhr.status}）`), {
+          finish(Object.assign(new Error(responseMessage(data,url) || t('part.http',{status:String(xhr.status)})), {
             status:xhr.status,code:data.code||"part_failed",retryable:[408,502,503,504].includes(xhr.status),
           }));
         };
-        xhr.onerror = () => finish(Object.assign(new Error("分片网络连接中断，请继续上传。"),{code:"part_network_error",retryable:true}));
+        xhr.onerror = () => finish(Object.assign(new Error(t('part.network')),{code:"part_network_error",retryable:true}));
         xhr.onabort = () => finish(aborted());
         signal?.addEventListener("abort",cancel,{once:true});
         if(signal?.aborted)return cancel();touch();

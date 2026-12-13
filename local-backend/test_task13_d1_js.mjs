@@ -299,6 +299,8 @@ try {
   assert.equal(duplicateToolsApproval.response.status, 409);
   assert.equal(duplicateToolsApproval.payload.code, "request_already_processed");
   assert.equal(duplicateToolsApproval.payload.committed, true);
+  assert.deepEqual(duplicateToolsApproval.payload.message_params, {reason:'completed'});
+  assert.equal(duplicateToolsApproval.payload.retryable,false);
   assert.equal(await tableCount(db, "task13_payment_fulfillments", "WHERE payment_order_id = ?1", [toolsId]), 1);
   completed += 1;
 

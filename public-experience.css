@@ -2211,11 +2211,12 @@ select {
 
 /* Public share surfaces use the same P07 type, colour and motion tokens. */
 body[data-share-page="temporary"] {
+  display: flex; flex-direction: column; min-height: 100svh;
   margin: 0; background: var(--ds-bg-subtle); color: var(--ds-text);
   font: 1rem/1.6 var(--ds-font-sans); overflow: auto;
 }
 body[data-share-page="temporary"] #appShell {
-  display: grid; min-height: 100svh; box-sizing: border-box; align-items: safe center;
+  display: grid; flex: 1 0 auto; min-height: 0; box-sizing: border-box; align-items: safe center;
   padding: max(24px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));
   grid-template-columns: minmax(0,1fr);
 }
@@ -2276,3 +2277,10 @@ body[data-share-page="temporary"] .hidden, #shareViewer[data-share-type] :is(#op
 
 #shareViewer[data-share-type] #shareViewerMessage[data-tone="error"]:not(:empty) { color:var(--ds-error); }
 #shareViewer[data-share-type] #shareViewerMessage[data-tone="success"]:not(:empty) { color:var(--ds-success); }
+
+@media (max-width: 480px) {
+  .site-help-footer .task27-footer-policies { flex-wrap: nowrap; column-gap: 10px; }
+  .site-help-footer .task27-footer-policies a { min-width: 0; overflow-wrap: anywhere; }
+  html:lang(en) .site-help-footer .task27-footer-policies a { overflow-wrap: normal; }
+}
+html:lang(en) .task27-policy-consent a { margin-inline: .25em; }

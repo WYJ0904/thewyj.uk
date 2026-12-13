@@ -1,3 +1,6 @@
+import { responseMessage } from '../core/api.js?release=20261212-aeris-task45-local';
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+
 /** Shared Web/Android WebView cloud audio player. Device TTS is never used. */
 export const CLOUD_TTS_PATH = "/api/tts";
 export const CLOUD_TTS_VOICE = "default";
@@ -59,7 +62,7 @@ function playCloud(globalObject, { text, language, speed }) {
   };
   const fail = (result) => { finish(result); release(); };
   function onPlaying() { finish({ ok: true, engine: "cloud", fallback: false, message: "" }); }
-  function onError() { fail(failure("tts_playback_failed", "云端语音音频播放失败，请点击朗读重试。")); }
+  function onError() { fail(failure("tts_playback_failed", t('speech.play'))); }
   const playback = {
     cancel() {
       finish({ ok: false, engine: "cloud", fallback: false, cancelled: true, code: "tts_cancelled", message: "" });
@@ -67,7 +70,7 @@ function playCloud(globalObject, { text, language, speed }) {
     },
   };
   globalObject.__wyjCloudPlayback = playback;
-  const timer = setTimeout(() => fail(failure("tts_timeout", "云端语音服务响应超时，请稍后重试。")), CLOUD_TTS_TIMEOUT_MS);
+  const timer = setTimeout(() => fail(failure("tts_timeout", t('error.tts_timeout'))), CLOUD_TTS_TIMEOUT_MS);
 
   // Read the existing API's error envelope before starting audio so auth,
   // throttling and service errors remain visible on Web and Android alike.
@@ -80,19 +83,19 @@ function playCloud(globalObject, { text, language, speed }) {
       if (!response.ok) {
         const payload = await response.json().catch(() => ({}));
         if (!current()) return;
-        fail(failure(payload.code || "tts_unavailable", payload.error || "云端语音服务暂时不可用，请稍后重试。", {
+        fail(failure(payload.code || "tts_unavailable", responseMessage(payload, '/api/tts') || t('speech.unavailable'), {
           httpStatus: response.status, retryable: payload.retryable === true,
           retryAfter: response.headers.get("Retry-After"),
         }));
         return;
       }
       if (!/^audio\/(?:mpeg|wav|ogg)(?:;|$)/i.test(response.headers.get("Content-Type") || "")) {
-        fail(failure("tts_invalid_audio", "云端语音返回了无效音频，请稍后重试。"));
+        fail(failure("tts_invalid_audio", t('speech.audio')));
         return;
       }
       const blob = await response.blob();
       if (!current()) return;
-      if (!blob.size) { fail(failure("tts_empty_audio", "云端语音没有返回音频，请稍后重试。")); return; }
+      if (!blob.size) { fail(failure("tts_empty_audio", t('error.tts_empty_audio'))); return; }
       blobUrl = urls.createObjectURL(blob);
       audio.preload = "auto";
       audio.addEventListener?.("playing", onPlaying, { once: true });
@@ -103,7 +106,7 @@ function playCloud(globalObject, { text, language, speed }) {
       const playing = audio.play();
       playing?.catch?.(() => { if (current()) onError(); });
     } catch (_) {
-      if (current()) fail(failure("tts_unavailable", "无法连接云端语音服务，请检查网络后重试。"));
+      if (current()) fail(failure("tts_unavailable", t('speech.network')));
     }
   })();
   return pending;
@@ -112,16 +115,16 @@ function playCloud(globalObject, { text, language, speed }) {
 // Keep the result/pending contract used by app.js and the Android WebView.
 export function speakText(globalObject, { text, lang, rate } = {}) {
   const value = String(text || "").trim();
-  if (!value) return { ok: false, engine: "none", message: "没有可朗读的内容。" };
+  if (!value) return { ok: false, engine: "none", message: t('speech.empty') };
   if (chooseSpeechEngine(globalObject) === "none") {
-    return { ok: false, engine: "none", code: "tts_unavailable", message: "当前环境无法播放云端语音，请使用支持音频的浏览器后重试。" };
+    return { ok: false, engine: "none", code: "tts_unavailable", message: t('speech.browser') };
   }
   try {
     return { ok: true, engine: "cloud", message: "", pending: playCloud(globalObject, {
       text: value, language: normalizeSpeechLanguage(lang),
       speed: Number.isFinite(Number(rate)) && Number(rate) > 0 ? Number(rate) : 1,
     }) };
-  } catch (_) { return failure("tts_playback_failed", "无法启动云端语音播放器，请稍后重试。"); }
+  } catch (_) { return failure("tts_playback_failed", t('speech.start')); }
 }
 
 export function stopSpeech(globalObject = {}) {

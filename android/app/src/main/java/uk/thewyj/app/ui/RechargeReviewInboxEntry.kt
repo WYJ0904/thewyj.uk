@@ -1,5 +1,7 @@
 package uk.thewyj.app.ui
 
+import uk.thewyj.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +46,7 @@ internal fun RechargeReviewInboxEntry(accountId: String) {
     var refresh by remember(accountId) { mutableIntStateOf(0) }
     var expanded by remember(accountId) { mutableStateOf(false) }
     var loading by remember(accountId) { mutableStateOf(false) }
-    var error by remember(accountId) { mutableStateOf("") }
+    var error by remember(accountId) { mutableIntStateOf(0) }
     var marking by remember(accountId) { mutableStateOf(false) }
 
     LifecycleResumeEffect(accountId) {
@@ -53,14 +55,14 @@ internal fun RechargeReviewInboxEntry(accountId: String) {
     }
     LaunchedEffect(accountId, page, refresh) {
         loading = true
-        error = ""
+        error = 0
         when (val result = repository.rechargeReviewInbox(accountId, page)) {
             is ApiCall.Success -> inbox = result.value
             is ApiCall.Failure -> {
                 if (result.kind == ApiFailureKind.AUTHENTICATION) {
                     inbox = null
                     expanded = false
-                } else error = "暂时无法读取审核通知。"
+                } else error = R.string.review_notice_failed
             }
         }
         loading = false
@@ -70,8 +72,8 @@ internal fun RechargeReviewInboxEntry(accountId: String) {
     if (current.total == 0) return
     ThewyjCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("DS 充值审核", fontWeight = FontWeight.SemiBold)
-            ThewyjOutlinedButton(onClick = { expanded = true }) { Text("查看审核通知") }
+            Text(stringResource(R.string.review_notice_title), fontWeight = FontWeight.SemiBold)
+            ThewyjOutlinedButton(onClick = { expanded = true }) { Text(stringResource(R.string.review_notice_view)) }
         }
     }
     if (!expanded) return
@@ -81,11 +83,11 @@ internal fun RechargeReviewInboxEntry(accountId: String) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Text("DS 充值审核", style = MaterialTheme.typography.titleLarge)
-                if (loading) Text("正在读取通知…")
-                if (error.isNotEmpty()) {
-                    Text(error, color = MaterialTheme.colorScheme.error)
-                    ThewyjTextButton(onClick = { refresh += 1 }, enabled = !loading) { Text("重试") }
+                Text(stringResource(R.string.review_notice_title), style = MaterialTheme.typography.titleLarge)
+                if (loading) Text(stringResource(R.string.review_notice_loading))
+                if (error != 0) {
+                    Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+                    ThewyjTextButton(onClick = { refresh += 1 }, enabled = !loading) { Text(stringResource(R.string.retry)) }
                 }
             }
             items(current.notices, key = { it.id }) { notice ->
@@ -96,8 +98,8 @@ internal fun RechargeReviewInboxEntry(accountId: String) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             notice.reviewUrl?.let { url ->
                                 ThewyjTextButton(onClick = {
-                                    if (runCatching { links.openUri(url) }.isFailure) error = "暂时无法打开 DS 后台。"
-                                }) { Text("打开 DS 后台") }
+                                    if (runCatching { links.openUri(url) }.isFailure) error = R.string.review_notice_link_failed
+                                }) { Text(stringResource(R.string.review_notice_link)) }
                             }
                             if (!notice.read) ThewyjTextButton(
                                 enabled = !marking,
@@ -110,13 +112,13 @@ internal fun RechargeReviewInboxEntry(accountId: String) {
                                                 if (result.kind == ApiFailureKind.AUTHENTICATION) {
                                                     inbox = null
                                                     expanded = false
-                                                } else error = "暂时无法标记已读。"
+                                                } else error = R.string.review_notice_read_failed
                                             }
                                         }
                                         marking = false
                                     }
                                 },
-                            ) { Text("标记已读") }
+                            ) { Text(stringResource(R.string.review_notice_read)) }
                         }
                     }
                 }
@@ -124,10 +126,10 @@ internal fun RechargeReviewInboxEntry(accountId: String) {
             if (current.page > 1 || current.hasNextPage) item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThewyjTextButton(onClick = { page = current.page - 1 }, enabled = !loading && current.page > 1) {
-                        Text("上一页")
+                        Text(stringResource(R.string.previous_page))
                     }
                     ThewyjTextButton(onClick = { page = current.page + 1 }, enabled = !loading && current.hasNextPage) {
-                        Text("下一页")
+                        Text(stringResource(R.string.next_page))
                     }
                 }
             }

@@ -19,6 +19,7 @@ import { task20DeviceDigest } from './task20-crypto.mjs';
 import { sessionStorageKey } from './task12-crypto.mjs';
 import { EmailServiceError } from './email-service.mjs';
 import { accountProfile, changeAccountProfile } from './account-profile.mjs';
+import { getDisplayLanguage, saveDisplayLanguage } from './task45-language.mjs';
 import { getHomePreferences, saveHomePreferences } from './task37-home-preferences.mjs';
 import { publicPolicyConfig, validateConsent, consentStatement } from './task27-policy.mjs';
 import { atomic, fail, hasTask27, nowIso } from './task27-store.mjs';
@@ -42,6 +43,8 @@ const ROUTES=new Map([
   ['GET /api/security/overview',route('user',[],overview)],
   ['GET /api/account/profile',route('user',[],accountProfile)],
   ['POST /api/account/profile',route('user',['username','expected_revision','grant'],changeAccountProfile)],
+  ['GET /api/account/display-language',route('user',[],getDisplayLanguage)],
+  ['POST /api/account/display-language',route('user',['owner_id','base_revision','locale'],saveDisplayLanguage)],
   ['GET /api/account/home-preferences',route('user',[],getHomePreferences)],
   ['POST /api/account/home-preferences',route('user',['owner_id','base_revision','preferences'],saveHomePreferences)],
   ['POST /api/security/stepup',route('user',['password','scope'],async(c,a,p)=>beginStepup(c,a,p,await sessionStorageKey(task20TokenFromRequest(c.request))))],

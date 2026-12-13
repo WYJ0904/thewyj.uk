@@ -1,3 +1,5 @@
+import { t } from './i18n.js?release=20261212-aeris-task45-local';
+import { displayLanguage, formatDateTime } from './locale.js?release=20261212-aeris-task45-local';
 /**
  * Official Android download page controller.
  *
@@ -18,7 +20,7 @@ export function createAndroidDownloadController({
 
   function formatBytes(value) {
     const bytes = Number(value) || 0;
-    if (bytes <= 0) return "未知大小";
+    if (bytes <= 0) return t('download.unknown');
     const units = ["B", "KB", "MB", "GB"];
     let size = bytes;
     let unit = 0;
@@ -31,64 +33,66 @@ export function createAndroidDownloadController({
 
   function formatDate(value) {
     const text = String(value || "").trim();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return "待发布";
-    return text;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return t('download.pending');
+    return displayLanguage() === 'zh-CN' ? text : formatDateTime(new Date(text + 'T00:00:00Z'), {dateStyle:'medium',timeZone:'UTC'});
   }
 
+  let lastState;
   function render(app, stateKind = null) {
+    lastState = stateKind;
     release = app || null;
     const version = String(app?.latest_version_name || "").trim();
     const code = Number(app?.latest_version_code || 0);
     const url = String(app?.download_url || "/api/app/download");
     const digest = app?.apk_sha256;
     const sha = typeof digest === "string" && /^[a-f0-9]{64}$/i.test(digest) ? digest.toLowerCase() : "";
-    const fileName = String(app?.apk_file_name || "暂不可用");
+    const fileName = String(app?.apk_file_name || t('download.unavailable'));
     const size = formatBytes(app?.apk_size_bytes);
     const date = formatDate(app?.release_date);
     const knownVersion = version && Number.isSafeInteger(code) && code > 0;
     const ready = Boolean(knownVersion && sha && app?.apk_size_bytes > 0);
     const effectiveState = stateKind || (ready ? "available" : "pending");
 
-    if (element("downloadVersion")) element("downloadVersion").textContent = knownVersion ? `v${version} (${code})` : "版本待核实";
+    if (element("downloadVersion")) element("downloadVersion").textContent = knownVersion ? `v${version} (${code})` : t('download.unverified');
     if (element("downloadReleaseDate")) element("downloadReleaseDate").textContent = date;
     if (element("downloadApkSize")) element("downloadApkSize").textContent = size;
     if (element("downloadApkName")) element("downloadApkName").textContent = fileName;
-    if (element("downloadSha")) element("downloadSha").textContent = sha || "待校验值";
+    if (element("downloadSha")) element("downloadSha").textContent = sha || t('download.hash');
     if (element("downloadMainBtn")) element("downloadMainBtn").setAttribute("href", url);
     if (element("downloadSecondaryBtn")) element("downloadSecondaryBtn").setAttribute("href", url);
     const badge = element("downloadStatusBadge");
     if (badge) {
       badge.dataset.tone = effectiveState === "available" ? "success" : effectiveState === "error" ? "error" : "warning";
       badge.textContent = effectiveState === "available"
-        ? "正式版可下载"
+        ? t('download.ready')
         : effectiveState === "error"
-          ? "暂时无法核对版本"
-          : "版本信息尚不完整";
+          ? t('download.failed')
+          : t('download.incomplete');
     }
     const copyBtn = element("downloadCopyShaBtn");
     if (copyBtn) copyBtn.disabled = !sha;
     if (element("downloadRetryBtn")) element("downloadRetryBtn").hidden = effectiveState === "available";
     if (element("downloadNotice")) {
       element("downloadNotice").textContent = effectiveState === "error"
-        ? "暂时无法读取最新版本号与校验值，仍可直接下载当前备用包。"
+        ? t('download.hintFailed')
         : sha
-          ? "下载后可用下方 SHA-256 核对安装包完整性。"
-          : "安装包校验值将在正式发布后显示。";
+          ? t('download.verify')
+          : t('download.future');
     }
   }
 
   async function reload() {
     const current = ++request;
     render(null);
-    if (element("downloadNotice")) element("downloadNotice").textContent = "正在核对当前安装包与校验值。";
+    if (element("downloadNotice")) element("downloadNotice").textContent = t('download.checkFile');
     for (const id of ["downloadVersion", "downloadApkName", "downloadReleaseDate", "downloadApkSize", "downloadSha"]) {
-      if (element(id)) element(id).textContent = "正在核对…";
+      if (element(id)) element(id).textContent = t('download.check');
     }
     if (element("downloadRetryBtn")) element("downloadRetryBtn").hidden = true;
     const badge = element("downloadStatusBadge");
     if (badge) {
       badge.dataset.tone = "info";
-      badge.textContent = "正在核对版本信息…";
+      badge.textContent = t('download.checking');
     }
     try {
       const payload = await apiGet("/api/app/config");
@@ -98,7 +102,7 @@ export function createAndroidDownloadController({
       // users can still install the app when the metadata call fails.
       if (request !== current) return;
       render(null, "error");
-      onMessage("无法获取最新版本信息，仍可直接下载正式安装包。");
+      onMessage(t('download.versionError'));
     }
   }
 
@@ -108,17 +112,18 @@ export function createAndroidDownloadController({
     if (copyButton) {
       const sha = String(release?.apk_sha256 || "");
       if (!/^[a-f0-9]{64}$/i.test(sha)) {
-        onMessage("校验值暂不可用。");
+        onMessage(t('download.noHash'));
         return;
       }
       Promise.resolve().then(() => navigator.clipboard.writeText(sha)).then(
-        () => onMessage("SHA-256 已复制。"), () => onMessage("复制失败，请手动选择校验值。"));
+        () => onMessage(t('download.copied')), () => onMessage(t('download.manual')));
     }
   }
 
   function show() {
     if (!bound) {
       bound = true;
+      globalThis.document?.addEventListener?.('aeris-language-change', () => render(release,lastState));
       element("downloadPage")?.addEventListener("click", handleClick);
     }
     return reload();

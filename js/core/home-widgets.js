@@ -1,9 +1,10 @@
-import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261213-aeris-admin-console-v2";
+import { bindMessages, t } from './i18n.js?release=20261212-aeris-task45-local';
+import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261212-aeris-task45-local";
 import {
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261213-aeris-admin-console-v2";
+} from "./motion.js?release=20261212-aeris-task45-local";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -31,7 +32,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261213-aeris-admin-console-v2";
+} from "./home-widget-layout.js?release=20261212-aeris-task45-local";
 
 export {
   HOME_WIDGET_VERSION,
@@ -87,38 +88,53 @@ export function createHomeWidgets({
   const section = root?.querySelector("#authWorkspaceSection");
   const grid = root?.querySelector("#workspaceBentoGrid");
   const template = root?.querySelector("#workspaceCardTemplate");
+  const labels = [];
   if (template && grid && !grid.childElementCount) {
     const symbols = { learning:"book", finance:"wallet", account:"diamond", transfer:"upload", tools:"tool",
       messages:"bell", clipboard:"clipboard", activity:"activity" };
     for (const id of WORKSPACE_MODULE_IDS) {
-      const { title, route, cta } = WORKSPACE_MODULE_META[id];
+      const { route } = WORKSPACE_MODULE_META[id];
       const card = template.content.firstElementChild.cloneNode(true);
       card.dataset.workspaceCard = id;
       const heading = card.querySelector("h3");
       heading.innerHTML = icons[symbols[id]] || "";
-      heading.append(title);
+      const caption = grid.ownerDocument.createTextNode("");
+      heading.append(caption);
       card.querySelector("[data-ws-status]").dataset.wsStatus = id;
       const preview = card.querySelector("[data-workspace-preview]");
       preview.dataset.workspacePreview = id;
       preview.hidden = id === "messages" || id === "clipboard";
-      preview.setAttribute("aria-label", title + "详情");
+
       const link = card.querySelector("[data-workspace-route]");
       link.dataset.workspaceRoute = route;
-      link.textContent = cta + " →";
-      card.querySelector("[data-workspace-drag-handle]").setAttribute("aria-label", "移动" + title + "，可用方向键排序");
-      for (const button of card.querySelectorAll("[data-workspace-action]")) button.setAttribute("aria-label", button.textContent + title);
+      let extra;
+      const updateLabels = bindMessages(card);
+      const localize = () => {
+        updateLabels();
+        const width = card.querySelector('[data-workspace-action="width"]');
+        width.textContent = t(card.dataset.wide === 'true' ? 'home.normalWidth' : 'home.wide');
+        const { title, cta } = WORKSPACE_MODULE_META[id];
+        caption.data = title;
+        preview.setAttribute('aria-label', t('home.previewLabel', { title }));
+        preview.textContent = t('common.details');
+        link.textContent = cta + ' →';
+        card.querySelector('[data-workspace-drag-handle]').setAttribute('aria-label', t('home.move', { title }));
+        for (const button of card.querySelectorAll('[data-workspace-action]')) button.setAttribute('aria-label', button.textContent + ' ' + title);
+        if (extra) extra.textContent = t(id === 'tools' ? 'home.continue' : 'nav.plans');
+      };
+      labels.push(localize);
       if (id === "activity") {
         const list = root.ownerDocument.createElement("ul");
         list.id = "workspaceActivityList";
         card.querySelector(".space-content").append(list);
       }
       if (id === "tools" || id === "account") {
-        const extra = link.cloneNode();
-        extra.textContent = id === "tools" ? "继续使用" : "会员方案";
+        extra = link.cloneNode();
         if (id === "tools") extra.dataset.workspaceToolContinue = "";
         else extra.dataset.workspaceRoute = "/recharge";
         link.before(extra);
       }
+      localize();
       grid.append(card);
     }
   }
@@ -141,6 +157,7 @@ export function createHomeWidgets({
   const doc = root.ownerDocument;
   const abortController = new AbortController();
   const { signal } = abortController;
+  doc.addEventListener('aeris-language-change', () => labels.forEach(update => update()), { signal });
 
   const customizeBtn = root.querySelector("#workspaceCustomizeBtn");
   const densityBtn = root.querySelector("#workspaceDensityBtn");
@@ -179,7 +196,7 @@ export function createHomeWidgets({
   function persistWorkspaceDraft(config) {
     if (!owner) return;
     if (diffWorkspaceDraftFields(savedConfig, config).length > 0) {
-      workspaceDrafts.set(owner, BENTO_DRAFT_ID, "workspace_bento", { ...config, baseWorkspace: editBase?.workspace }, { label: "首页工作台布局草稿" });
+      workspaceDrafts.set(owner, BENTO_DRAFT_ID, "workspace_bento", { ...config, baseWorkspace: editBase?.workspace }, { label: t('panel.layoutDraft') });
     } else {
       workspaceDrafts.remove(owner, BENTO_DRAFT_ID);
     }
@@ -232,7 +249,7 @@ export function createHomeWidgets({
   function tryPersist(nextWorkspace) {
     if (!owner || owner !== String(accountId() || "") || !preferences.save({workspace:nextWorkspace}, editBase)) {
       persistState = "failed";
-      lastPersistMessage = "未保存，请检查同步状态";
+      lastPersistMessage = t('panel.notSaved');
       return false;
     }
     savedRecord = editBase = preferences.read();
@@ -252,17 +269,17 @@ export function createHomeWidgets({
 
     if (customizeBtn) {
       customizeBtn.setAttribute("aria-pressed", String(editing));
-      setText(customizeBtn, editing ? "完成编辑" : "自定义布局");
+      setText(customizeBtn, t(editing?'view.finish':'home.layout'));
     }
     if (densityBtn) {
       const isCompact = current.density === "compact";
       densityBtn.setAttribute("aria-pressed", String(isCompact));
-      setText(densityBtn, isCompact ? "密度：紧凑单列" : "密度：舒适双列");
+      setText(densityBtn, isCompact ? t('panel.compact') : t('panel.comfortable'));
     }
     if (saveBtn) {
       saveBtn.hidden = !(editing || hasUnsaved || persistState === "failed");
       saveBtn.disabled = !hasUnsaved && persistState !== "failed";
-      setText(saveBtn, persistState === "failed" ? "重试保存" : "保存布局");
+      setText(saveBtn, persistState === "failed" ? t('panel.retrySave') : t('home.save'));
     }
     if (discardBtn) {
       discardBtn.hidden = !editing;
@@ -276,13 +293,13 @@ export function createHomeWidgets({
 
     if (saveStatusEl) {
       let tone = "neutral";
-      let statusText = editing ? "拖动手柄或用方向键排序" : "";
+      let statusText = editing ? t('panel.reorder') : "";
       if (persistState === "failed") {
         tone = "error";
-        statusText = lastPersistMessage || "保存失败：已保留上次已保存布局";
+        statusText = lastPersistMessage || t('panel.previous');
       } else if (hasUnsaved) {
         tone = "warning";
-        statusText = `未保存草稿：${dirtyFields.join("、")}`;
+        statusText = t('panel.unsaved',{fields:dirtyFields.join(doc.documentElement?.lang==='en'?', ':'、')});
       }
       saveStatusEl.dataset.tone = tone;
       saveStatusEl.dataset.saveState = persistState === "failed" ? "failed" : hasUnsaved ? "dirty" : persistState;
@@ -298,8 +315,8 @@ export function createHomeWidgets({
           btn.type = "button";
           btn.className = "workspace-restore-chip";
           btn.dataset.workspaceRestore = id;
-          btn.setAttribute("aria-label", `恢复${WORKSPACE_MODULE_META[id]?.title || id}模块`);
-          btn.textContent = `+ 恢复${WORKSPACE_MODULE_META[id]?.title || id}`;
+          btn.setAttribute("aria-label", t('panel.restoreCard',{title:WORKSPACE_MODULE_META[id]?.title||id}));
+          btn.textContent = t('panel.addCard',{title:WORKSPACE_MODULE_META[id]?.title||id});
           return btn;
         });
         hiddenListEl.replaceChildren(...chips);
@@ -319,7 +336,7 @@ export function createHomeWidgets({
           btn.type = "button";
           btn.className = "button-secondary workspace-restore-chip";
           btn.dataset.workspaceRestore = id;
-          btn.textContent = `恢复${WORKSPACE_MODULE_META[id]?.title || id}`;
+          btn.textContent = t('panel.restore',{title:WORKSPACE_MODULE_META[id]?.title||id});
           return btn;
         });
         emptyRestoreListEl.replaceChildren(...emptyBtns);
@@ -357,7 +374,7 @@ export function createHomeWidgets({
       if (widthBtn) {
         widthBtn.hidden = config.density === "compact";
         widthBtn.setAttribute("aria-pressed", String(wide));
-        setText(widthBtn, wide ? "标准" : "加宽");
+        setText(widthBtn, t(wide ? 'home.normalWidth' : 'home.wide'));
         widthBtn.setAttribute("aria-label", widthBtn.textContent + WORKSPACE_MODULE_META[id].title);
       }
 
@@ -476,26 +493,26 @@ export function createHomeWidgets({
     const lLatest = docData.learning?.modes?.latest || {};
     const lStreak = docData.learning?.modes?.streak || {};
     const lWrong = docData.learning?.modes?.wrong || {};
-    paintCardTone("learning", lLatest.state || "empty", lLatest.status === "学习记录" ? "" : lLatest.status);
+    paintCardTone("learning", lLatest.state || "empty", lLatest.hideStatus ? "" : lLatest.status);
     const today = docData.learning?.modes?.today;
-    setText(cards.learning.querySelector("[data-ws-value]"), today ? "今日 " + today.value : "暂无记录");
-    setText(cards.learning.querySelector("[data-ws-detail]"), lLatest.state === "ready" ? "最近 · " + lLatest.value + " " + lLatest.detail : "暂无学习记录");
+    setText(cards.learning.querySelector("[data-ws-value]"), today ? t('home.today', {progress:today.value}) : t('home.noRecords'));
+    setText(cards.learning.querySelector("[data-ws-detail]"), lLatest.state === "ready" ? t('panel.recentPrefix') + lLatest.value + " " + lLatest.detail : t('home.noStudy'));
     setText(
       cards.learning.querySelector("[data-ws-extra]"),
-      `连续 ${lStreak.value || "0 天"} · 错题 ${lWrong.value || "0 个"}${docData.learning?.extra ? ` · ${docData.learning.extra}` : ""}`,
+      t('home.streak',{days:lStreak.value,wrong:lWrong.value}) + (docData.learning?.extra ? ' · ' + docData.learning.extra : ''),
     );
 
     // 2. Finance
     const fBal = docData.finance?.modes?.balance || {};
     paintCardTone("finance", fBal.state || "loading", fBal.value === fBal.status ? "" : fBal.status);
-    setText(cards.finance.querySelector("[data-ws-value]"), fBal.value || "尚未读取");
-    setText(cards.finance.querySelector("[data-ws-detail]"), fBal.detail === "本月结余" ? "" : fBal.detail);
+    setText(cards.finance.querySelector("[data-ws-value]"), fBal.value || t('home.unread'));
+    setText(cards.finance.querySelector("[data-ws-detail]"), fBal.hideDetail ? "" : fBal.detail);
     setText(cards.finance.querySelector("[data-ws-extra]"), docData.finance?.extra || "");
 
     // 3. Tools
     const tRecent = docData.tools?.modes?.recent || {};
-    paintCardTone("tools", tRecent.state || "empty", tRecent.status === "工具箱" || tRecent.value === tRecent.status ? "" : tRecent.status);
-    setText(cards.tools.querySelector("[data-ws-value]"), tRecent.value || "暂无最近工具");
+    paintCardTone("tools", tRecent.state || "empty", tRecent.hideStatus || tRecent.value === tRecent.status ? "" : tRecent.status);
+    setText(cards.tools.querySelector("[data-ws-value]"), tRecent.value || t('home.noRecent'));
     setText(cards.tools.querySelector("[data-ws-detail]"), tRecent.detail || "");
     setText(cards.tools.querySelector("[data-ws-extra]"), tRecent.state === "empty" ? "" : docData.tools?.extra);
     const continueBtn = cards.tools.querySelector("[data-workspace-tool-continue]");
@@ -507,7 +524,7 @@ export function createHomeWidgets({
     // 4. Transfer
     const tr = docData.transfer || {};
     paintCardTone("transfer", tr.state || "loading", tr.status === tr.value ? "" : tr.status);
-    setText(cards.transfer.querySelector("[data-ws-value]"), tr.value || "尚未读取");
+    setText(cards.transfer.querySelector("[data-ws-value]"), tr.value || t('home.unread'));
     setText(cards.transfer.querySelector("[data-ws-detail]"), tr.detail || "");
     setText(cards.transfer.querySelector("[data-ws-extra]"), "");
 
@@ -515,7 +532,7 @@ export function createHomeWidgets({
     const actList = cards.activity.querySelector("#workspaceActivityList");
     const items = Array.isArray(docData.activity) ? docData.activity : [];
     paintCardTone("activity", items.length ? "ready" : "empty", "");
-    setText(cards.activity.querySelector("[data-ws-value]"), items.length ? "" : "暂无近期活动");
+    setText(cards.activity.querySelector("[data-ws-value]"), items.length ? "" : t('home.noActivity'));
     if (actList) {
       const signature = JSON.stringify(items);
       if (signature !== activitySignature) {
@@ -603,26 +620,26 @@ export function createHomeWidgets({
         const ok = tryPersist(draftConfig || savedConfig);
         if (!ok) {
           applyDomOrderAndControls(activeConfig());
-          announce("保存失败，仍处于编辑模式。");
+          announce(t('panel.retryEditing'));
           return;
         }
       }
       editing = false;
       draftConfig = null;
       applyDomOrderAndControls(savedConfig);
-      announce("已退出自定义布局模式。");
+      announce(t('panel.exit'));
       return;
     }
     editing = true;
     editBase = preferences.read();
     draftConfig = sanitizeWorkspaceBento(activeConfig());
     applyDomOrderAndControls(draftConfig);
-    announce("已进入自定义布局模式，可拖动、使用箭头按钮、键盘方向键排序或隐藏模块。");
+    announce(t('panel.editing'));
   }
 
   function handleReset() {
     const previous = sanitizeWorkspaceBento(activeConfig());
-    mutateWorkspace(defaultWorkspaceBento, { announceText: "已恢复默认布局草稿" });
+    mutateWorkspace(defaultWorkspaceBento, { announceText: t('panel.default') });
     undoResetSnapshot = previous;
     syncToolbarAndStatus();
   }
@@ -630,7 +647,7 @@ export function createHomeWidgets({
   function handleUndoReset() {
     if (!undoResetSnapshot) return;
     const previous = undoResetSnapshot;
-    mutateWorkspace(() => previous, { announceText: "已撤销重置" });
+    mutateWorkspace(() => previous, { announceText: t('panel.undo') });
   }
 
   const dragSort = createDragSortController(grid, {
@@ -644,10 +661,10 @@ export function createHomeWidgets({
       isDragging = dragging;
       if (cancelled) {
         const cardTitle = WORKSPACE_MODULE_META[key]?.title || key;
-        announce(`已取消拖动${cardTitle}，恢复原位置。`);
+        announce(t('panel.cancel',{title:cardTitle}));
       } else if (dragging) {
         const cardTitle = WORKSPACE_MODULE_META[key]?.title || key;
-        announce(`正在移动${cardTitle}。`);
+        announce(t('panel.moving',{title:cardTitle}));
       } else if (!committed && !dragging) {
         grid.removeAttribute("data-drag-active");
       }
@@ -655,14 +672,14 @@ export function createHomeWidgets({
     onOrderChange: (visibleKeys, info = {}) => {
       if (!editing) return;
       const activeCardId = info.movedKey || info.key || "";
-      const movedTitle = WORKSPACE_MODULE_META[activeCardId]?.title || "模块";
+      const movedTitle = WORKSPACE_MODULE_META[activeCardId]?.title || t('search.module');
       mutateWorkspace(
         (cfg) => applyWorkspaceVisibleOrder(cfg, visibleKeys),
         {
           flip: false,
           autoPersist: false,
           focusPreserve: info.trigger === "keyboard" && activeCardId ? { cardId: activeCardId, preferAction: "drag-handle" } : null,
-          announceText: info.trigger === "keyboard" ? `${movedTitle}已移动到第 ${(info.index ?? 0) + 1} 位` : `${movedTitle}位置已更新`,
+          announceText: info.trigger === "keyboard" ? t('panel.position',{title:movedTitle,index:(info.index??0)+1}) : t('panel.moved',{title:movedTitle}),
         },
       );
     },
@@ -684,7 +701,7 @@ export function createHomeWidgets({
     if (target.closest("#workspaceSaveBtn")) {
       const ok = tryPersist(activeConfig());
       applyDomOrderAndControls(activeConfig());
-      announce(ok ? "工作台布局已保存。" : "工作台布局保存失败，已保留原配置。");
+      announce(ok ? t('panel.savedLayout') : t('panel.failedLayout'));
       return;
     }
 
@@ -696,7 +713,7 @@ export function createHomeWidgets({
       persistState = "saved";
       undoResetSnapshot = null;
       applyDomOrderAndControls(savedConfig, { flipBefore: before, duration: 280 });
-      announce("已放弃未保存的布局草稿。");
+      announce(t('panel.discarded'));
       return;
     }
 
@@ -709,7 +726,7 @@ export function createHomeWidgets({
           flipDuration: 240,
           flipScale: false,
           autoPersist: !editing,
-          announceText: nextDensity === "compact" ? "已切换为紧凑单列视图" : "已切换为舒适双列视图",
+          announceText: nextDensity === "compact" ? t('panel.one') : t('panel.two'),
         },
       );
       return;
@@ -733,7 +750,7 @@ export function createHomeWidgets({
           flip: true,
           flipDuration: 300,
           autoPersist: !editing,
-          announceText: "已恢复全部工作台模块",
+          announceText: t('panel.restoredAll'),
         },
       );
       return;
@@ -748,7 +765,7 @@ export function createHomeWidgets({
           flip: true,
           flipDuration: 300,
           autoPersist: !editing,
-          announceText: `已恢复${WORKSPACE_MODULE_META[id]?.title || id}模块`,
+          announceText: t('panel.restored',{title:WORKSPACE_MODULE_META[id]?.title||id}),
         },
       );
       return;
@@ -769,14 +786,14 @@ export function createHomeWidgets({
             flipDuration: 300,
             autoPersist: false,
             focusPreserve: { cardId: id, preferAction: action },
-            announceText: `${WORKSPACE_MODULE_META[id]?.title || id}${action === "up" ? "上移" : "下移"}`,
+            announceText: `${WORKSPACE_MODULE_META[id]?.title || id}${action === "up" ? t('home.up') : t('home.down')}`,
           },
         );
       } else if (action === "width") {
         mutateWorkspace(cfg => ({
           ...cfg, customized:true,
           wide:cfg.wide.includes(id) ? cfg.wide.filter(item => item !== id) : [...cfg.wide, id],
-        }), { flipScale:true, focusPreserve:{cardId:id, preferAction:action}, announceText:"已调整卡片宽度" });
+        }), { flipScale:true, focusPreserve:{cardId:id, preferAction:action}, announceText:t('panel.resized') });
       } else if (action === "hide") {
         mutateWorkspace(
           (cfg) => setWorkspaceModuleHidden(cfg, id, true),
@@ -784,7 +801,7 @@ export function createHomeWidgets({
             flip: true,
             flipDuration: 280,
             autoPersist: false,
-            announceText: `已隐藏${WORKSPACE_MODULE_META[id]?.title || id}，可在上方栏恢复`,
+            announceText: t('panel.hidden',{title:WORKSPACE_MODULE_META[id]?.title||id}),
           },
         );
       }

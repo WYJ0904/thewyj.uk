@@ -1,3 +1,7 @@
+import { translate } from './locale.js?release=20261212-aeris-task45-local';
+import { messages } from './messages.js?release=20261212-aeris-task45-local';
+const t = (id, params) => translate(messages, id, params);
+
 let writeFailed = false;
 let lastWriteFailure = null;
 const storageFacades = new Map();
@@ -134,17 +138,17 @@ const SYNCED_RETENTION_MS = 10 * 60 * 1000;
 export const MAX_AUTO_RETRY_ATTEMPTS = 8;
 
 export const ALLOWED_OUTBOX_KINDS = Object.freeze({
-  feedback_submit: Object.freeze({ path: "/api/feedback", label: "提交产品反馈", idempotentHeader: true }),
-  feedback_vote: Object.freeze({ path: "/api/feedback/vote", label: "功能建议投票", idempotentHeader: false }),
-  message_receipt: Object.freeze({ path: "/api/messages/receipt", label: "站内消息回执", idempotentHeader: false }),
-  notification_read: Object.freeze({ path: "/api/notifications/read", label: "个人通知已读回执", idempotentHeader: false }),
-  tool_favorite: Object.freeze({ path: "/api/tools/favorite", label: "工具收藏设置", idempotentHeader: false }),
-  tool_recent: Object.freeze({ path: "/api/tools/recent", label: "最近工具记录", idempotentHeader: true }),
-  tool_history_clear: Object.freeze({ path: "/api/tools/history/clear", label: "清除工具历史", idempotentHeader: false }),
-  tool_config_save: Object.freeze({ path: "/api/tools/config/save", label: "保存工具与工作流配置", idempotentHeader: true }),
-  tool_config_delete: Object.freeze({ path: "/api/tools/config/delete", label: "删除工具与工作流配置", idempotentHeader: false }),
-  clipboard_send: Object.freeze({ path: "/api/clipboard/items", label: "发送云剪贴板条目", idempotentHeader: true }),
-  clipboard_receipt: Object.freeze({ path: "/api/clipboard/receipts/ack", label: "同步云剪贴板接收回执", idempotentHeader: false }),
+  feedback_submit: Object.freeze({ path: "/api/feedback", get label() { return t('recoveryUI.feedback'); }, idempotentHeader: true }),
+  feedback_vote: Object.freeze({ path: "/api/feedback/vote", get label() { return t('recoveryUI.vote'); }, idempotentHeader: false }),
+  message_receipt: Object.freeze({ path: "/api/messages/receipt", get label() { return t('recoveryUI.receipt'); }, idempotentHeader: false }),
+  notification_read: Object.freeze({ path: "/api/notifications/read", get label() { return t('recoveryUI.notification'); }, idempotentHeader: false }),
+  tool_favorite: Object.freeze({ path: "/api/tools/favorite", get label() { return t('recoveryUI.favorite'); }, idempotentHeader: false }),
+  tool_recent: Object.freeze({ path: "/api/tools/recent", get label() { return t('recoveryUI.recent'); }, idempotentHeader: true }),
+  tool_history_clear: Object.freeze({ path: "/api/tools/history/clear", get label() { return t('recoveryUI.clear'); }, idempotentHeader: false }),
+  tool_config_save: Object.freeze({ path: "/api/tools/config/save", get label() { return t('recoveryUI.save'); }, idempotentHeader: true }),
+  tool_config_delete: Object.freeze({ path: "/api/tools/config/delete", get label() { return t('recoveryUI.delete'); }, idempotentHeader: false }),
+  clipboard_send: Object.freeze({ path: "/api/clipboard/items", get label() { return t('recoveryUI.clipSend'); }, idempotentHeader: true }),
+  clipboard_receipt: Object.freeze({ path: "/api/clipboard/receipts/ack", get label() { return t('recoveryUI.clipReceipt'); }, idempotentHeader: false }),
 });
 
 function sanitizeOfflineData(value, depth = 0) {
@@ -462,14 +466,14 @@ export function createOfflineOutbox({
   async function enqueue({ ownerId, kind, payload = {}, label = "", refKey = "", dependsOn = "", opId = "" }) {
     const cleanOwner = String(ownerId || "").trim();
     const spec = ALLOWED_OUTBOX_KINDS[kind];
-    if (!cleanOwner) throw new Error("未登录账户不能加入待提交队列");
-    if (!spec) throw new Error(`不支持的离线队列操作类型：${kind}`);
+    if (!cleanOwner) throw new Error(t('feedbackUI.noOwner'));
+    if (!spec) throw new Error(t('feedbackUI.kind',{a:kind}));
     const sanitizedPayload = sanitizeOfflineData(payload) || {};
     return await withLock(cleanOwner, async () => {
       const existingRows = await listRaw(cleanOwner);
       const activeCount = existingRows.filter((r) => r.state !== "synced").length;
       if (activeCount >= MAX_OUTBOX_ITEMS_PER_OWNER) {
-        throw new Error("待提交操作已达上限，请联网同步或清理失败项后再试");
+        throw new Error(t('feedbackUI.full'));
       }
       const cleanRef = String(refKey || "").trim().slice(0, 120);
       // Coalesce recent tool usage or duplicate favorite updates while queued.
@@ -651,7 +655,7 @@ export function createOfflineOutbox({
             if (dep.state === "failed") {
               row.state = "failed";
               row.last_error_code = "dependency_failed";
-              row.last_error_message = "前置操作未完成，请先处理或重试前置项";
+              row.last_error_message = t('feedbackUI.dependency');
               row.updated_at = Date.now();
               await putRow(row);
               failed += 1;
@@ -669,7 +673,7 @@ export function createOfflineOutbox({
         if (!spec) {
           row.state = "failed";
           row.last_error_code = "unsupported_kind";
-          row.last_error_message = "不支持的同步操作类型";
+          row.last_error_message = t('feedbackUI.unsupported');
           row.updated_at = Date.now();
           await putRow(row);
           failed += 1;
@@ -718,7 +722,7 @@ export function createOfflineOutbox({
           }
           if (kind === "business_rejected" || kind === "entitlement_denied") {
             row.state = "failed";
-            row.last_error_message = String(error?.message || "操作被服务端拒绝，请核对后重试").slice(0, 160);
+            row.last_error_message = String(error?.message || t('feedbackUI.denied')).slice(0, 160);
             await putRow(row);
             failed += 1;
             notify(cleanOwner);
@@ -727,7 +731,7 @@ export function createOfflineOutbox({
           row.attempts = Number(row.attempts || 0) + 1;
           if (row.attempts >= MAX_AUTO_RETRY_ATTEMPTS) {
             row.state = "failed";
-            row.last_error_message = String(error?.message || "多次重试仍未连接成功，请联网后手动重试").slice(0, 160);
+            row.last_error_message = String(error?.message || t('feedbackUI.manual')).slice(0, 160);
             await putRow(row);
             failed += 1;
             notify(cleanOwner);
@@ -736,7 +740,7 @@ export function createOfflineOutbox({
             const baseDelay = Math.min(120_000, 1500 * (2 ** Math.min(row.attempts - 1, 6)));
             const jitter = Math.floor(Math.random() * 400);
             row.next_retry_at = Date.now() + baseDelay + jitter;
-            row.last_error_message = String(error?.message || "等待网络恢复后重试").slice(0, 160);
+            row.last_error_message = String(error?.message || t('feedbackUI.later')).slice(0, 160);
             await putRow(row);
             deferred += 1;
             notify(cleanOwner);
