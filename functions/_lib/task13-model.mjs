@@ -44,13 +44,14 @@ const ORDER_PATTERN = /^[A-Za-z0-9._:-]{1,80}$/;
 const PNG_SIGNATURE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 export class Task13Error extends Error {
-  constructor(message, status = 400, code = "task13_error", retryable = false, committed = false) {
+  constructor(message, status = 400, code = "task13_error", retryable = false, committed = false, reason = null) {
     super(message);
     this.name = "Task13Error";
     this.status = status;
     this.code = code;
     this.retryable = retryable;
     this.committed = committed;
+    if (reason) this.messageParams = { reason };
   }
 }
 

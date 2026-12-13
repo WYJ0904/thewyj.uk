@@ -89,7 +89,7 @@ export function cleanTextContent(value, maximumBytes = MAX_TEMP_TEXT_BYTES, labe
   const normalized = text.replace(/\0/g, "");
   if (!normalized.trim()) throw new Task14Error(`${label}不能为空`, 400, "temporary_content_required");
   if (new TextEncoder().encode(normalized).byteLength > maximumBytes) {
-    throw new Task14Error(`${label}不能超过 ${Math.floor(maximumBytes / 1024)} KB`, 413, "temporary_content_too_large");
+    throw new Task14Error(`${label}不能超过 ${Math.floor(maximumBytes / 1024)} KB`, 413, "temporary_content_too_large", false, {limit:Math.floor(maximumBytes / 1024)});
   }
   return normalized;
 }
@@ -97,7 +97,7 @@ export function cleanTextContent(value, maximumBytes = MAX_TEMP_TEXT_BYTES, labe
 export function safeInteger(value, minimum, maximum, fallback, label = "数值") {
   const result = value===undefined || value===null || value==='' ? fallback : Number(value);
   if (!Number.isSafeInteger(result) || result < minimum || result > maximum) {
-    throw new Task14Error(`${label}必须在 ${minimum} 到 ${maximum} 之间`, 400, "temporary_number_invalid");
+    throw new Task14Error(`${label}必须在 ${minimum} 到 ${maximum} 之间`, 400, "temporary_number_invalid", false, {min:minimum,max:maximum});
   }
   return result;
 }

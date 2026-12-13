@@ -261,11 +261,11 @@ test('system notification templates render structured values once and preserve t
   const {systemNotificationText,systemTemplates}=await import('../../functions/_lib/task45-notice.mjs');
   const source=readFileSync('functions/_lib/task45-notice.mjs','utf8').split('export const systemTemplates = {')[1].split('\n};')[0];
   assert.deepEqual([...source.matchAll(/^  ([a-z_]+): /gm)].map(m=>m[1]),Object.keys(systemTemplates));
-  const callers=['task12-api','task13-api','task13-service','task29-backup-service','task34-notifications']
+  const callers=['task11-service','task12-api','task13-api','task13-service','task29-backup-service','task34-notifications','task36-clipboard-service','task41-pk','task42-worker']
     .map(name=>readFileSync('functions/_lib/'+name+'.mjs','utf8')).join('\n');
   const at='2026-02-28T17:06:00Z';
   for(const [id,locales] of Object.entries(systemTemplates)){
-    assert.ok(callers.includes("'"+id+"'"),id);
+    assert.ok(callers.includes("'"+id+"'")||callers.includes('"'+id+'"'),id);
     assert.equal(locales.length,2);
     const vars=text=>[...text.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
     const template={id,plan:'Plan {time}',operation:'QA name',order:'R-1',feature:'tools',error:'code',agent:'Agent 1',count:1234,
@@ -326,4 +326,70 @@ test('search language is scoped to account result presentation and not added to 
   }
   await client.apiGet('/api/status');
   assert.deepEqual(calls.at(-1),['/api/status',null]);
+});
+
+test('payment, email and range failures show exact limits without retrying or modifying the receipt',async ctx=>{
+  const {responseMessage}=await import('../../js/core/api.js');
+  const {__testing:mail}=await import('../../functions/_lib/email-api.mjs');
+  const {safeInteger}=await import('../../functions/_lib/task22-model.mjs');
+  const {MAX_MESSAGE_RECIPIENTS}=await import('../../functions/_lib/task18-model.mjs');
+  ctx.after(()=>{delete globalThis.document});
+  assert.throws(()=>safeInteger(151,1,100,1,'数量'),error=>{
+    assert.equal(error.code,'transfer_number_invalid');
+    assert.deepEqual(error.details.message_params,{min:1,max:100});
+    return true;
+  });
+  for(const [code,message_params,en,ja] of [
+    ['payment_status_invalid',{reason:'confirmed'},/can’t cancel/,/キャンセル.*できません/],
+    ['payment_processing_failed',{reason:'failed'},/hasn’t changed/,/変更はありません/],
+    ['request_already_processed',{reason:'completed'},/Top-up complete/,/完了しています/],
+    ['email_confirm_phrase_invalid',{phrase:mail.ALL_VERIFIED_CONFIRM_PHRASE},/CONFIRM-ALL-VERIFIED/,/CONFIRM-ALL-VERIFIED/],
+    ['email_batch_limit_exceeded',{scope:'selected',limit:mail.MAX_SELECTED_RECIPIENTS},/20 recipients/,/20人/],
+    ['message_multiple_targets_invalid',{limit:MAX_MESSAGE_RECIPIENTS},/2 to 100/,/2〜100/],
+    ['transfer_number_invalid',{min:0,max:2048},/0 to 2,048/,/0から2,048/],
+    ['email_delivery_status_unknown',undefined,/Automatic retries are blocked/,/自動再送は行いません/],
+  ]){
+    const original=Object.freeze({code,error:'旧版提示',message_params,retryable:false});
+    for(const [lang,want] of [['en',en],['ja',ja],['zh-CN',/旧版提示/]]){
+      globalThis.document={documentElement:{lang}};
+      assert.match(responseMessage(original,'/api/test'),want);
+    }
+  }
+});
+
+test('system action labels, dictation guidance and route/schema errors localize in all locales',async ctx=>{
+  const {systemActionLabel,systemNotificationText}=await import('../../functions/_lib/task45-notice.mjs');
+  const {evaluateDictation}=await import('../../js/language/quiz.js');
+  const {responseMessage}=await import('../../js/core/api.js');
+  ctx.after(()=>{delete globalThis.document});
+  assert.equal(systemActionLabel('查看反馈','en'),'View feedback');
+  assert.equal(systemActionLabel('查看反馈','ja'),'フィードバックを表示');
+  assert.equal(systemActionLabel('查看反馈','zh-CN'),null);
+  assert.equal(systemActionLabel('未知按钮','en'),null);
+  const clip=systemNotificationText({id:'clipboard_sync',code:'sync_outbox_failed'},'ja','2026-02-28T17:06:00Z');
+  assert.match(clip.body,/sync_outbox_failed/);
+  const workflow=systemNotificationText({id:'workflow_matched'},'en','2026-02-28T17:06:00Z');
+  assert.match(workflow.title,/Workflow conditions met/);
+  assert.match(workflow.body,/automation matched/i);
+  for(const [lang,guidance] of [['zh-CN',/同时填写汉字/],['en',/Enter both kanji/],['ja',/の両方を入力してください/]]){
+    globalThis.document={documentElement:{lang}};
+    const res=evaluateDictation('学生','がくせい',{language:'japanese',readings:{'学生':'がくせい'},writtenForms:{'学生':'学生'}});
+    assert.equal(res.correct,false);
+    assert.match(res.guidance,guidance);
+    assert.ok(evaluateDictation('学生','がくせい',{language:'japanese'}).guidance);
+  }
+  for(const [code,en,ja] of [
+    ['account_changed',/Reopen Home/,/ホームを開き直してください/],
+    ['clipboard_id_invalid',/Invalid clipboard record ID/,/クリップボードの記録IDが無効/],
+    ['task16_schema_not_ready',/Cloud finance storage/,/クラウド家計簿用のデータベース/],
+    ['task22_route_not_found',/File transfer endpoint/,/ファイル転送のエンドポイント/],
+  ]){
+    const payload={code,error:'中文兜底'};
+    globalThis.document={documentElement:{lang:'en'}};
+    assert.match(responseMessage(payload,'/api/test'),en);
+    globalThis.document={documentElement:{lang:'ja'}};
+    assert.match(responseMessage(payload,'/api/test'),ja);
+    globalThis.document={documentElement:{lang:'zh-CN'}};
+    assert.equal(responseMessage(payload,'/api/test'),'中文兜底');
+  }
 });

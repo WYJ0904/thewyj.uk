@@ -38,12 +38,13 @@ export const ADMIN_ROLE_POLICY = Object.freeze({
 });
 
 export class Task18Error extends Error {
-  constructor(message, status = 400, code = "task18_invalid_request", retryable = false) {
+  constructor(message, status = 400, code = "task18_invalid_request", retryable = false, messageParams = null) {
     super(message);
     this.name = "Task18Error";
     this.status = status;
     this.code = code;
     this.retryable = retryable;
+    if (messageParams) this.messageParams = messageParams;
   }
 }
 

@@ -82,6 +82,55 @@ function parameterizedError(code, args) {
         return translate(messages,'limits.confirmation',{phrase:args.phrase});
       }
       break;
+    case 'email_batch_limit_exceeded':
+      if (!positive(args.limit)) break;
+      if (args.scope === 'site') return translate(messages,'limits.siteMail',{limit:args.limit});
+      if (args.scope === 'selected') return translate(messages,'limits.selectedMail',{limit:args.limit});
+      break;
+    case 'email_admin_rate_limited':
+      if (positive(args.limit) && Number.isSafeInteger(args.sent) && args.sent >= 0) {
+        return translate(messages,'limits.mailRate',{limit:args.limit,sent:args.sent});
+      }
+      break;
+    case 'email_bulk_cooldown_active':
+      if (positive(args.minutes)) return translate(messages,'limits.mailCool',{minutes:args.minutes});
+      break;
+    case 'email_confirm_phrase_invalid':
+      if (args.phrase === 'CONFIRM-ALL-VERIFIED') return translate(messages,'limits.mailConfirm',{phrase:args.phrase});
+      break;
+    case 'email_retry_limit_reached':
+      if (positive(args.limit)) return translate(messages,'limits.mailRetry',{limit:args.limit});
+      break;
+    case 'message_multiple_targets_invalid':
+      if (positive(args.limit)) return translate(messages,'limits.recipientCount',{limit:args.limit});
+      break;
+    case 'temporary_content_too_large':
+      if (positive(args.limit)) return translate(messages,'limits.temporarySize',{limit:args.limit});
+      break;
+    case 'temporary_number_invalid':
+    case 'transfer_number_invalid':
+      if (Number.isSafeInteger(args.min) && Number.isSafeInteger(args.max) && args.min <= args.max) {
+        return translate(messages,'limits.range',{min:args.min,max:args.max});
+      }
+      break;
+    case 'payment_status_invalid':
+      if (args.reason === 'no_confirmation') return translate(messages,'limits.paymentClosed');
+      if (args.reason === 'confirmed') return translate(messages,'limits.paymentConfirmed');
+      if (args.reason === 'changed') return translate(messages,'limits.paymentStale');
+      break;
+    case 'payment_user_invalid':
+      if (args.reason === 'admin') return translate(messages,'limits.adminPurchase');
+      if (args.reason === 'owner') return translate(messages,'limits.ownerPurchase');
+      if (args.reason === 'missing') return translate(messages,'limits.payerMissing');
+      break;
+    case 'request_already_processed':
+      if (args.reason === 'not_confirmed') return translate(messages,'limits.ownerPayment');
+      if (args.reason === 'processed') return translate(messages,'limits.donePayment');
+      if (args.reason === 'completed') return translate(messages,'limits.committed');
+      break;
+    case 'payment_processing_failed':
+      if (args.reason === 'failed') return translate(messages,'limits.noChange');
+      break;
     case 'tts_text_too_long':
       if (positive(args.limit)) return translate(messages,'limits.speech',{limit:args.limit});
   }

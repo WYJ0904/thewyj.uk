@@ -468,7 +468,7 @@ function validateStoredPaymentMethod(row) {
 
 export async function createPaymentOrder(db, account, input) {
   if (!account || account.deleted || account.banned) throw new Task13Error("账户不可用", 403, "account_unavailable");
-  if (account.is_super_admin) throw new Task13Error("管理员账户不能购买会员", 409, "payment_user_invalid");
+  if (account.is_super_admin) throw new Task13Error("管理员账户不能购买会员", 409, "payment_user_invalid", false, false, "admin");
   const plan = await planRow(db, input.plan, { purchasable: true });
   const method = normalizePaymentMethod(input.payment_method);
   const trialLanguage = validateTrialLanguage(plan.code, input.trial_language);
@@ -543,7 +543,7 @@ export async function confirmPaymentOrder(db, account, orderId) {
   if (!row) throw new Task13Error("充值订单不存在", 404, "payment_not_found");
   validateStoredPaymentMethod(row);
   if (row.status === "user_paid") return paymentOrderPayload(row);
-  if (row.status !== "pending_payment") throw new Task13Error("该订单不能再确认付款", 409, "payment_status_invalid");
+  if (row.status !== "pending_payment") throw new Task13Error("该订单不能再确认付款", 409, "payment_status_invalid", false, false, "no_confirmation");
   const now = isoNow();
   const results = await db.batch([
     db.prepare(`UPDATE task13_payment_orders SET status = 'user_paid', user_confirmed_at = ?2,
@@ -559,7 +559,7 @@ export async function confirmPaymentOrder(db, account, orderId) {
   ]);
   row = await paymentOrderById(db, row.id, account.id);
   if (!resultChanges(results[0]) && row?.status !== "user_paid") {
-    throw new Task13Error("订单状态已变化，请刷新后重试", 409, "payment_status_invalid");
+    throw new Task13Error("订单状态已变化，请刷新后重试", 409, "payment_status_invalid", false, false, "changed");
   }
   return paymentOrderPayload(row);
 }
@@ -570,7 +570,7 @@ export async function cancelPaymentOrder(db, account, orderId) {
   if (!row) throw new Task13Error("充值订单不存在", 404, "payment_not_found");
   if (row.status === "cancelled") return paymentOrderPayload(row);
   if (row.status !== "pending_payment") {
-    throw new Task13Error("该订单已确认付款，不能取消或更换支付方式", 409, "payment_status_invalid");
+    throw new Task13Error("该订单已确认付款，不能取消或更换支付方式", 409, "payment_status_invalid", false, false, "confirmed");
   }
   const now = isoNow();
   const results = await db.batch([
@@ -587,7 +587,7 @@ export async function cancelPaymentOrder(db, account, orderId) {
   ]);
   row = await paymentOrderById(db, row.id, account.id);
   if (!resultChanges(results[0]) && row?.status !== "cancelled") {
-    throw new Task13Error("订单状态已变化，请刷新后重试", 409, "payment_status_invalid");
+    throw new Task13Error("订单状态已变化，请刷新后重试", 409, "payment_status_invalid", false, false, "changed");
   }
   return paymentOrderPayload(row);
 }
@@ -738,11 +738,11 @@ export async function processPaymentOrder(db, actor, orderId, actionValue, noteV
     const committed = row.status === "approved" && Boolean(await first(
       db, "SELECT id FROM task13_payment_fulfillments WHERE payment_order_id = ?1", [row.id],
     ));
-    throw new Task13Error("只有用户已确认付款的订单可以处理", 409, "request_already_processed", false, committed);
+    throw new Task13Error("只有用户已确认付款的订单可以处理", 409, "request_already_processed", false, committed, committed ? "completed" : "not_confirmed");
   }
   const target = await userById(db, row.user_id);
-  if (!target || target.deleted || target.banned) throw new Task13Error("订单用户不存在或账户不可用", 409, "payment_user_invalid");
-  if (isOwnerAccount(target)) throw new Task13Error("站点所有者账户不能购买会员", 409, "payment_user_invalid");
+  if (!target || target.deleted || target.banned) throw new Task13Error("订单用户不存在或账户不可用", 409, "payment_user_invalid", false, false, "missing");
+  if (isOwnerAccount(target)) throw new Task13Error("站点所有者账户不能购买会员", 409, "payment_user_invalid", false, false, "owner");
   if (!isOwnerAccount(actor) && isAdminAccount(target)) {
     throw new Task13Error("普通管理员不能处理其他管理员的订单", 403, "admin_target_protected");
   }
@@ -844,7 +844,7 @@ export async function processPaymentOrder(db, actor, orderId, actionValue, noteV
       const committed = current?.status === "approved" && Boolean(await first(
         db, "SELECT id FROM task13_payment_fulfillments WHERE payment_order_id = ?1", [row.id],
       ));
-      throw new Task13Error("充值申请已处理", 409, "request_already_processed", false, committed);
+      throw new Task13Error("充值申请已处理", 409, "request_already_processed", false, committed, "processed");
     }
   } catch (error) {
     if (error instanceof Task13Error) throw error;
@@ -858,6 +858,7 @@ export async function processPaymentOrder(db, actor, orderId, actionValue, noteV
       committed ? "request_already_processed" : "payment_processing_failed",
       !committed,
       committed,
+      committed ? "completed" : "failed",
     );
   }
   return finalStatus;

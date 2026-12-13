@@ -67,5 +67,7 @@ internal fun Resources.transferError(code: String, original: String): String = w
     "clipboard_item_not_found" -> getString(R.string.service_clipboard_item_not_found)
     "transfer_incomplete_upload" -> getString(R.string.service_transfer_incomplete_upload)
     "transfer_file_missing" -> getString(R.string.service_transfer_file_missing)
+    "clipboard_id_invalid" -> getString(R.string.service_clipboard_id_invalid)
+    "transfer_identifier_invalid" -> getString(R.string.service_transfer_identifier_invalid)
     else -> original
 }

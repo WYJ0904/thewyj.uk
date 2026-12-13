@@ -425,7 +425,10 @@ export async function handleTask13Request(context) {
     if (error instanceof Task13Error) {
       return apiError(error.code, error.message, error.status, requestId(context), {
         retryable: error.retryable,
-        details: error.committed ? { committed: true } : undefined,
+        details: {
+          ...(error.committed ? { committed: true } : {}),
+          ...(error.messageParams ? { message_params: error.messageParams } : {}),
+        },
       });
     }
     console.error(JSON.stringify({

@@ -10774,7 +10774,7 @@ async function evaluateWrongRejudgeAnswer(word, answer, info) {
       correct: evaluation.correct,
       gloss: evaluation.expected,
       accepted: evaluation.guidance ? [evaluation.guidance] : [],
-      reason: evaluation.correct ? "按当前听写规则判定正确" : evaluation.guidance || "按当前听写规则仍不正确",
+      reason: evaluation.correct ? t('exercise.dictationRuleOk') : evaluation.guidance || t('exercise.dictationRuleWrong'),
     };
   }
 
@@ -10795,7 +10795,7 @@ async function evaluateWrongRejudgeAnswer(word, answer, info) {
         correct: Boolean(result.correct),
         gloss: result.gloss || storedRubric.gloss,
         accepted: result.accepted || storedRubric.accepted,
-        reason: result.correct ? "按当前服务端判卷规则判定正确" : "按当前服务端判卷规则仍不正确",
+        reason: result.correct ? t('exercise.serverRuleOk') : t('exercise.serverRuleWrong'),
       };
     } catch (error) {
       if (!hasUsableMeaning(info)) throw error;
@@ -10804,7 +10804,7 @@ async function evaluateWrongRejudgeAnswer(word, answer, info) {
         correct: result.correct,
         gloss: result.gloss,
         accepted: result.accepted,
-        reason: `${result.correct ? "本地规则判定正确" : "本地规则仍判为错误"}（服务端暂不可用）`,
+        reason: t(result.correct ? 'exercise.localFallbackOk' : 'exercise.localFallbackWrong'),
       };
     }
   }
@@ -10814,7 +10814,7 @@ async function evaluateWrongRejudgeAnswer(word, answer, info) {
     correct: result.correct,
     gloss: result.gloss,
     accepted: result.accepted,
-    reason: result.correct ? "按当前本地判卷规则判定正确" : "按当前本地判卷规则仍不正确",
+    reason: result.correct ? t('exercise.localRuleOk') : t('exercise.localRuleWrong'),
   };
 }
 

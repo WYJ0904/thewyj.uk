@@ -1,3 +1,5 @@
+import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+
 export const MAX_ACCEPTED_ANSWERS = 14;
 export const MAX_RUBRIC_CACHE_ITEMS = 500;
 export const MAX_JAPANESE_READING_CACHE_ITEMS = 2000;
@@ -283,7 +285,7 @@ export function evaluateDictation(word, answer, options = {}) {
   const written = japaneseWrittenFormFor(word, writtenForms);
   const reading = japaneseReadingFor(word, readings);
   if (!reading || !written) {
-    return { correct: false, expected: word, guidance: "未能取得该词的完整写法，请返回词表后重试" };
+    return { correct: false, expected: word, guidance: t('exercise.dictationMissing') };
   }
 
   const compact = student.replace(/[\/、，,；;：:|｜=＝·・]/g, "");
@@ -300,8 +302,8 @@ export function evaluateDictation(word, answer, options = {}) {
   const guidance = correct
     ? ""
     : requiresBoth
-      ? `请同时填写汉字“${written}”和假名“${reading}”`
-      : `正确写法是“${written || reading || word}”`;
+      ? t('exercise.dictationNeedBoth', { written, reading })
+      : t('exercise.dictationExpected', { expected: written || reading || word });
   return {
     correct,
     expected: formatJapaneseDictationAnswer(word, readings, writtenForms),

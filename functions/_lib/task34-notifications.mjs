@@ -1,4 +1,4 @@
-import { systemNotificationText } from './task45-notice.mjs';
+import { systemActionLabel, systemNotificationText } from './task45-notice.mjs';
 import {
   atomic,
   changed,
@@ -629,7 +629,7 @@ export async function emitSystemNotification(
   const effectiveMandatory = mandatory === undefined ? Boolean(meta.mandatory) : Boolean(mandatory);
   const effectivePrefKey = prefKey === undefined ? meta.pref_key || "" : String(prefKey || "");
   const effectiveRoute = String(actionRoute || meta.action_route || "").slice(0, 200);
-  const effectiveActionLabel = String(actionLabel || meta.action_label || "").slice(0, 60);
+  let effectiveActionLabel = String(actionLabel || meta.action_label || "").slice(0, 60);
   let cleanTitle = sanitizeNotificationText(title, 120);
   let cleanBody = sanitizeNotificationText(body, 4000);
   if (!cleanTitle || !cleanBody) {
@@ -672,6 +672,8 @@ export async function emitSystemNotification(
       if (localized) {
         cleanTitle = sanitizeNotificationText(localized.title, 120);
         cleanBody = sanitizeNotificationText(localized.body, 4000);
+        const localizedAction = systemActionLabel(effectiveActionLabel, userRow.locale);
+        if (localizedAction) effectiveActionLabel = sanitizeNotificationText(localizedAction, 60);
       }
     }
     const notificationId = crypto.randomUUID();

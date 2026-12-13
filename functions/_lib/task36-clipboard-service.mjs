@@ -1055,6 +1055,7 @@ export async function reportClipboardSyncIssueNotification(db, account, { label 
       category: "sync",
       priority: "normal",
       sourceEvent: "sync_outbox_failed",
+      template: { id: "clipboard_sync", label: String(label || "云剪贴板同步异常").slice(0, 60), code: String(errorCode || "sync_failed").slice(0, 40) },
       title: "云剪贴板同步需要处理",
       body: `${String(label).slice(0, 60)}（${String(errorCode).slice(0, 40)}），请打开云剪贴板检查离线队列或设备权限。`,
       eventKey: `clipboard-sync-issue:${account.id}:${new Date().toISOString().slice(0, 13)}`,

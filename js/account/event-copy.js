@@ -136,6 +136,7 @@ export const actionCopy = {
   'workflow': ["查看工作流","View workflows","ワークフローを表示"],
   'language': ["查看学习","View learning","学習画面を表示"],
   'continue': ["继续学习","Continue studying","学習を続ける"],
+  'clipboard': ["打开云剪贴板","Open cloud clipboard","クラウドクリップボードを開く"],
 };
 export const noticeCopy = {
   'advice': ["密码安全建议","Password security advice","パスワードの安全性について"],
@@ -238,6 +239,7 @@ export function inboxCopy(message, locale=displayLanguage()) {
     const id=eventActions[event];
     if (action_label===actionCopy[id][0]) action_label=translate(actionCopy,id,{},locale);
     else if (event==='password_advice' && action_label===actionCopy.open[0]) action_label=translate(actionCopy,'open',{},locale);
+    else if (event==='sync_outbox_failed' && action_label===actionCopy.clipboard[0]) action_label=translate(actionCopy,'clipboard',{},locale);
   }
   return {title,body,action_label};
 }

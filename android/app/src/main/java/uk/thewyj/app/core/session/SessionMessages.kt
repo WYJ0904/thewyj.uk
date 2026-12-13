@@ -40,5 +40,6 @@ internal fun sessionMessageResource(code: String, verifying: Boolean = false): I
     "invalid_server_response" -> R.string.session_invalid_server_response
     "policy_unavailable" -> R.string.session_policy_unavailable
     "app_device_mismatch" -> R.string.session_app_device_mismatch
+    "authentication_required" -> R.string.session_authentication_required
     else -> null
 }

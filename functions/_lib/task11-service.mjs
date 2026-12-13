@@ -427,6 +427,7 @@ export async function updateAdminFeedback(db, actor, payload) {
   await db.batch(statements);
   if (notify) await emitSystemNotification({ WYJ_DB: db }, {
     userId: row.user_id, sourceEvent: "feedback_progress", eventKey: `feedback:${row.id}:${now}`,
+    template: { id: input.reply ? "feedback_replied" : "feedback_updated" },
     title: input.reply ? "管理员已回复你的反馈" : "反馈处理进度已更新",
     body: "打开对应反馈查看处理记录和后续安排。", messageType: "normal",
     actionRoute: "/feedback/" + row.id, actionLabel: "查看反馈",

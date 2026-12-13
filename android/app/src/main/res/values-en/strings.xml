@@ -719,6 +719,9 @@
     <string name="service_clipboard_item_not_found">The clipboard item is missing, withdrawn or expired.</string>
     <string name="service_transfer_incomplete_upload">The upload is incomplete. Check file counts, sizes and missing parts.</string>
     <string name="service_transfer_file_missing">File data is unavailable, incomplete or failed size verification.</string>
+    <string name="service_clipboard_id_invalid">Invalid clipboard record ID.</string>
+    <string name="service_transfer_identifier_invalid">Invalid transfer ID.</string>
     <string name="session_app_device_mismatch">The sign-in request or session doesn’t match this device.</string>
+    <string name="session_authentication_required">Sign in first.</string>
     <string name="clip_text_limit">Clipboard text can’t exceed %1$d KB.</string>
 </resources>

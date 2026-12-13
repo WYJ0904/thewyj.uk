@@ -177,6 +177,7 @@ export async function pk(context,actor,input) {
     if (row.guest && ['host','guest','draw'].includes(row.outcome)) {
       context.waitUntil(Promise.all(sides.map(s=>emitSystemNotification(context,{
         userId:row[s],sourceEvent:'vocabulary_pk',eventKey:'pk:'+row.id+':'+s,
+        template:{id:'pk_settled'},
         title:'单词PK 已结算',body:'可在语言学习的单词PK中查看本场战绩和错题。',mandatory:false,prefKey:'system_announcements',
         actionRoute:'/language/'+row.language,actionLabel:'查看学习'
       }))));

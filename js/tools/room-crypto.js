@@ -24,6 +24,7 @@ export const roomCryptoCopy = {
   'format': ["附件加密格式无效","Invalid attachment encryption format","添付ファイルの暗号化形式が無効です"],
   'failed': ["附件验证失败","Attachment verification failed","添付ファイルの検証に失敗しました"],
   'length': ["密文长度不符","Ciphertext length mismatch","暗号文の長さが一致しません"],
+  'invalidSig': ["签名无效","Invalid signature","署名が無効です"],
 };
 const ui = id => translate(roomCryptoCopy, id.slice(11));
 // RFC 9580 signed, multi-recipient OpenPGP messages. Never give the service
@@ -131,7 +132,7 @@ export async function verifyRoster(record, room, previous) {
     } catch {
       if (member === owner || id === record.member_id) throw new Error(ui('roomCrypto.identity'));
       // Preserve the management entry so the owner can remove an invalid device.
-      keys.set(id, { ...member, fingerprint: "签名无效", key: null });
+      keys.set(id, { ...member, fingerprint: ui('roomCrypto.invalidSig'), key: null });
     }
   }
   const self = keys.get(record.member_id);

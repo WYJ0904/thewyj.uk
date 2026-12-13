@@ -169,7 +169,7 @@ export function safeContentDisposition(fileName) {
 export function safeInteger(value, minimum, maximum, fallback, label = "数值") {
   const result = value === undefined || value === null || value === '' ? fallback : Number(value);
   if (!Number.isSafeInteger(result) || result < minimum || result > maximum) {
-    throw new Task22Error(`${label}必须在 ${minimum} 到 ${maximum} 之间`, 400, "transfer_number_invalid");
+    throw new Task22Error(`${label}必须在 ${minimum} 到 ${maximum} 之间`, 400, "transfer_number_invalid", false, {message_params:{min:minimum,max:maximum}});
   }
   return result;
 }

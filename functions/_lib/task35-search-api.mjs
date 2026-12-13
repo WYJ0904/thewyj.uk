@@ -15,6 +15,7 @@ import {
   searchUserBusinessData,
 } from "./task35-search.mjs";
 
+const SEARCH_ROUTE = "GET /api/search";
 const ALLOWED_PARAMS = new Set(["q", "type", "range", "sort", "limit"]);
 
 function parseSearchParams(url) {
@@ -40,7 +41,7 @@ function parseSearchParams(url) {
 
 export async function handleTask35SearchRequest(context) {
   const url = new URL(context.request.url);
-  if (url.pathname !== "/api/search") return null;
+  if (url.pathname !== SEARCH_ROUTE.slice(4)) return null;
   const requestId = context.data?.requestId || "";
   const method = context.request.method.toUpperCase();
   if (method !== "GET" && method !== "HEAD") {
