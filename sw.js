@@ -96,7 +96,6 @@ const TASK26_SHELL = [
 // include it before publishing HTML, while retaining the original RC5 layer.
 const FINANCE_SHELL = ["/js/finance/money.js?release=20261214-aeris-task47-devapi"];
 const TASK27_SHELL = ["/js/account/security-center.js?release=20261214-aeris-task47-devapi", "/js/account/policy-page.js?release=20261214-aeris-task47-devapi", "/js/account/policy-version.js?release=20261214-aeris-task47-devapi", "/js/account/password-policy.js?release=20261214-aeris-task47-devapi", "/js/account/password-fields.js?release=20261214-aeris-task47-devapi"];
-const TASK47_SHELL = ["/js/account/api-tokens.js?release=20261214-aeris-task47-devapi"];
 
 const TASK37_SHELL = ["/js/core/home-preferences.js?release=20261214-aeris-task47-devapi", "/js/core/home-floating.js?release=20261214-aeris-task47-devapi"];
 const TASK38_SHELL = [
@@ -328,7 +327,7 @@ self.addEventListener("install", (event) => {
             }
           }));
         if (results.some(result => result.status === 'rejected')) throw new Error('Release shell is incomplete');
-        await Promise.allSettled([...OPTIONAL_BRAND_ASSETS, ...TASK47_SHELL].map(asset => cacheAssetSafely(staging, asset)));
+        await Promise.allSettled(OPTIONAL_BRAND_ASSETS.map(asset => cacheAssetSafely(staging, asset)));
         // Never rewrite an existing legacy release. A fresh profile gets a
         // complete compatibility snapshot, including both Task26 imports, so
         // a legacy-worker rollback cannot strand a half-populated graph.
