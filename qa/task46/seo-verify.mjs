@@ -51,9 +51,12 @@ async function createMiniflare(envMode) {
         const url = new URL(request.url);
         let rel = url.pathname === "/" ? "index.html" : url.pathname.replace(/^\/+/, "");
         if (!rel || !path.extname(rel)) rel = "index.html";
+        if (request.headers.get("if-none-match") === '"seo-verify-etag"' && rel !== "index.html") {
+          return new Response(null, { status: 304, headers: { ETag: '"seo-verify-etag"' } });
+        }
         try {
           const data = await readFile(path.join(STAGE, rel));
-          return new Response(data, { status: 200, headers: { "Content-Type": mimeFor(rel) } });
+          return new Response(data, { status: 200, headers: { "Content-Type": mimeFor(rel), ETag: '"seo-verify-etag"' } });
         } catch (_) {
           // Mimic Cloudflare Pages SPA fallback when 404.html is absent.
           const html = await readFile(path.join(STAGE, "index.html"));
@@ -223,6 +226,10 @@ async function runWorkerChecks() {
       assert.equal(res.status, 404, `Expected 404 for ${badPath}, got ${res.status}`);
       assert.match(res.headers.get("X-Robots-Tag") || "", /noindex/);
     }
+    const cachedAsset304 = await prodMf.dispatchFetch(`${PRODUCTION_ORIGIN}/styles.css?release=test`, {
+      headers: { "If-None-Match": '"seo-verify-etag"' },
+    });
+    assert.equal(cachedAsset304.status, 304, "304 cached static assets must pass through without 404 HTML rewrite");
 
     // 5. Public-noindex and private/auth-required routes must all emit noindex & never canonicalize to /.
     for (const noindexPath of [

@@ -492,6 +492,18 @@ export async function handleSeoRequest(context) {
   return null;
 }
 
+function withNoindexHeaderIfNeeded(response, prod) {
+  if (prod || response.headers.has("X-Robots-Tag")) return response;
+  const headers = new Headers(response.headers);
+  headers.set("X-Robots-Tag", NOINDEX_DIRECTIVE);
+  const nullBodyStatus = response.status === 204 || response.status === 205 || response.status === 304;
+  return new Response(nullBodyStatus ? null : response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
+
 export async function applySeoResponse(context, response) {
   const request = context.request;
   const method = request.method.toUpperCase();
@@ -515,31 +527,16 @@ export async function applySeoResponse(context, response) {
   const contentType = String(response.headers.get("Content-Type") || "").toLowerCase();
 
   if (route.kind === "system") {
-    if (!prod && !response.headers.has("X-Robots-Tag")) {
-      const headers = new Headers(response.headers);
-      headers.set("X-Robots-Tag", NOINDEX_DIRECTIVE);
-      return new Response(response.body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers,
-      });
-    }
-    return response;
+    return withNoindexHeaderIfNeeded(response, prod);
   }
 
   if (route.kind === "not-found") {
-    if (response.ok && !contentType.includes("text/html")) {
-      // Static asset (CSS/JS/PNG/ICO/TXT/webmanifest) served directly by Pages.
-      if (!prod) {
-        const headers = new Headers(response.headers);
-        headers.set("X-Robots-Tag", NOINDEX_DIRECTIVE);
-        return new Response(response.body, {
-          status: response.status,
-          statusText: response.statusText,
-          headers,
-        });
-      }
-      return response;
+    const isStaticAssetPath = /\.(?:css|m?js|png|jpe?g|gif|webp|svg|ico|woff2?|json|webmanifest|txt|xml|map|apk)$/i.test(
+      url.pathname,
+    );
+    if ((response.ok && !contentType.includes("text/html")) || ((response.status === 304 || response.status === 206) && isStaticAssetPath)) {
+      // Static asset (CSS/JS/PNG/ICO/TXT/webmanifest, including 304/206 cache validations) served directly by Pages.
+      return withNoindexHeaderIfNeeded(response, prod);
     }
     let notFoundShell = response;
     if (!notFoundShell.ok || !contentType.includes("text/html")) {
@@ -563,16 +560,7 @@ export async function applySeoResponse(context, response) {
 
   // Root / and /index.html must keep exact static bytes to preserve sw.js Task26 publication integrity.
   if (url.pathname === "/" || route.kind === "root-alias") {
-    if (!prod) {
-      const headers = new Headers(response.headers);
-      headers.set("X-Robots-Tag", NOINDEX_DIRECTIVE);
-      return new Response(response.body, {
-        status: response.status,
-        statusText: response.statusText,
-        headers,
-      });
-    }
-    return response;
+    return withNoindexHeaderIfNeeded(response, prod);
   }
 
   if (["/terms", "/privacy", "/security-privacy"].includes(url.pathname)) {
@@ -593,16 +581,7 @@ export async function applySeoResponse(context, response) {
 
   const htmlContentType = String(htmlResponse.headers.get("Content-Type") || "").toLowerCase();
   if (!htmlResponse.ok || !htmlContentType.includes("text/html")) {
-    if (!prod && !htmlResponse.headers.has("X-Robots-Tag")) {
-      const headers = new Headers(htmlResponse.headers);
-      headers.set("X-Robots-Tag", NOINDEX_DIRECTIVE);
-      return new Response(htmlResponse.body, {
-        status: htmlResponse.status,
-        statusText: htmlResponse.statusText,
-        headers,
-      });
-    }
-    return htmlResponse;
+    return withNoindexHeaderIfNeeded(htmlResponse, prod);
   }
 
   if (route.kind === "indexable") {
