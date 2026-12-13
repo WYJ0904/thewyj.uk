@@ -132,6 +132,11 @@
       "access": "authenticated"
     },
     {
+      "id": "developer",
+      "path": "/developer",
+      "access": "authenticated"
+    },
+    {
       "id": "recharge",
       "path": "/recharge",
       "access": "authenticated"

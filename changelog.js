@@ -1,6 +1,24 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.14.1",
+  "build": "2026-12-14-aeris-developer-api",
+  "date": "2026-12-14",
+  "title": "Aeris V6.3 — 开发者中心与只读开放接口（v1）",
+  "features": [
+    "账户设置新增「开发者 API」入口（/account#developer 与 /developer）：支持创建只读个人访问凭据、限定最小权限 Scope（tools:read、favorites:read）、设置有效期、查看配额与近期脱敏调用日志，以及即时吊销。",
+    "开放首批低敏只读接口 GET /api/v1/tools（公开工具目录）与 GET /api/v1/favorites（本人收藏与置顶工具标识，需 tools_access 权益），并配套 OpenAPI 3.1 文档（/api/v1/openapi.json）、curl 示例与纯合成数据沙箱。"
+  ],
+  "improvements": [
+    "支持中英日三语界面、凭据创建时一次性明文展示与复制反馈、吊销二次确认，以及按账户与凭据双层限流和日配额提示（HTTP 429 与 Retry-After）。"
+  ],
+  "fixes": [],
+  "security": [
+    "只读接口仅接受 Authorization: Bearer 凭据，拒绝 Cookie 与 URL 查询参数传递凭据；服务端仅保存不可逆哈希校验值与脱敏前缀，每次请求实时校验作用域、账户状态与权益，吊销立即生效。",
+    "调用日志仅保留时间、接口路径、脱敏前缀、状态码与耗时（保留 14 天），不保存凭据明文或请求响应正文；暂不开放写入接口、OAuth 或其他敏感业务数据。"
+  ]
+},
+{
   "version": "2026.12.13.2",
   "build": "2026-12-13-aeris-public-seo-i18n",
   "date": "2026-12-13",

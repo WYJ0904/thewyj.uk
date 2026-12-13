@@ -1,6 +1,6 @@
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261213-aeris-task46-seo';
-import { responseMessage } from '../core/api.js?release=20261213-aeris-task46-seo';
-import { t as commonText } from '../core/i18n.js?release=20261213-aeris-task46-seo';
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261214-aeris-task47-devapi';
+import { responseMessage } from '../core/api.js?release=20261214-aeris-task47-devapi';
+import { t as commonText } from '../core/i18n.js?release=20261214-aeris-task47-devapi';
 export const transferUICopy = {
   'paused': ["已暂停","Paused","一時停止中"],
   'waiting': ["等待上传","Waiting to upload","アップロード待ち"],
@@ -166,14 +166,14 @@ export const transferUICopy = {
 };
 const ui = (id, params) => id.startsWith('transferUI.')
   ? translate(transferUICopy, id.slice(11), params) : commonText(id,params);
-import { randomId } from "../core/capabilities.js?release=20261213-aeris-task46-seo";
-import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261213-aeris-task46-seo";
-import { getSafeStorage } from "../core/storage.js?release=20261213-aeris-task46-seo";
-import { withInteractionFeedback } from "../core/perf.js?release=20261213-aeris-task46-seo";
-import { createTransferUpdateScheduler } from "./updates.js?release=20261213-aeris-task46-seo";
-import { putPartWithRecovery } from "./upload-part.js?release=20261213-aeris-task46-seo";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261213-aeris-task46-seo";
-import { attachFileDropFeedback } from "../core/motion.js?release=20261213-aeris-task46-seo";
+import { randomId } from "../core/capabilities.js?release=20261214-aeris-task47-devapi";
+import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261214-aeris-task47-devapi";
+import { getSafeStorage } from "../core/storage.js?release=20261214-aeris-task47-devapi";
+import { withInteractionFeedback } from "../core/perf.js?release=20261214-aeris-task47-devapi";
+import { createTransferUpdateScheduler } from "./updates.js?release=20261214-aeris-task47-devapi";
+import { putPartWithRecovery } from "./upload-part.js?release=20261214-aeris-task47-devapi";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261214-aeris-task47-devapi";
+import { attachFileDropFeedback } from "../core/motion.js?release=20261214-aeris-task47-devapi";
 
 const QUEUE_STORAGE_KEY = "wyjTransferQueue:v1";
 const GUEST_ID_KEY = "wyjTransferGuest:v1";

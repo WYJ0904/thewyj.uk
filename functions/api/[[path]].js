@@ -32,6 +32,8 @@ import { handleTask35SearchRequest } from "../_lib/task35-search-api.mjs";
 import { handleTask36ClipboardRequest } from "../_lib/task36-clipboard-api.mjs";
 import { handleWorkflows } from "../_lib/task42-api.mjs";
 import { handleDashboardRequest } from "../_lib/task37-dashboard.mjs";
+import { handleTask47PortalRequest } from "../_lib/task47-portal-api.mjs";
+import { handleTask47V1Request } from "../_lib/task47-v1-api.mjs";
 
 const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/secret": ["password_reset", "user", "user_id"],
@@ -104,6 +106,12 @@ export async function onRequest(context) {
   const requestedContext = context.request.headers.get(WEB_SESSION_CONTEXT_HEADER);
   const requestId = context.data?.requestId || "";
   const route = `${context.request.method} ${pathname}`;
+  if (pathname === "/api/v1" || pathname.startsWith("/api/v1/")) {
+    const startedAtMs = Date.now();
+    const v1Response = await handleTask47V1Request(context);
+    await recordApiRequestTelemetry(context, pathname, v1Response, Date.now() - startedAtMs);
+    return v1Response;
+  }
   if (route === "GET /api/auth/session") {
     const token = requestedContext === "restore" && !url.search && cookieOnlyWebSession(context.request);
     if (!token) return apiError("authentication_required", "请先登录", 401, requestId);
@@ -138,6 +146,7 @@ export async function onRequest(context) {
     || await handleTask36ClipboardRequest(context)
     || await handleWorkflows(context)
     || await handleDashboardRequest(context)
+    || await handleTask47PortalRequest(context)
     || await handleDsNativeRequest(context)
     || await handleTask27EmailRequest(context,handleEmailRequest)
     || await handleTask27Request(context)

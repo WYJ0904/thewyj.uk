@@ -1,7 +1,7 @@
-import { bindMessages, t } from './js/core/i18n.js?release=20261213-aeris-task46-seo';
-import { displayLanguage, formatDateTime } from './js/core/locale.js?release=20261213-aeris-task46-seo';
-import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261213-aeris-task46-seo";
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261213-aeris-task46-seo";
+import { bindMessages, t } from './js/core/i18n.js?release=20261214-aeris-task47-devapi';
+import { displayLanguage, formatDateTime } from './js/core/locale.js?release=20261214-aeris-task47-devapi';
+import { jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261214-aeris-task47-devapi";
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261214-aeris-task47-devapi";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -13,7 +13,7 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261213-aeris-task46-seo";
+} from "./js/tools/catalog.js?release=20261214-aeris-task47-devapi";
 import {
   HALF_PERCENT_MAX,
   computeCoinTargetAngle,
@@ -29,9 +29,9 @@ import {
   renderWheelPointerSvg,
   renderWheelSvg,
   serializeWeightedEntries,
-} from "./js/tools/random.js?release=20261213-aeris-task46-seo";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261213-aeris-task46-seo";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261213-aeris-task46-seo";
+} from "./js/tools/random.js?release=20261214-aeris-task47-devapi";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261214-aeris-task47-devapi";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./js/tools/text.js?release=20261214-aeris-task47-devapi";
 import {
   csvString,
   decodeLocalText,
@@ -40,18 +40,18 @@ import {
   parseCsv,
   validateCsvTable,
   zipBlob,
-} from "./js/tools/file.js?release=20261213-aeris-task46-seo";
+} from "./js/tools/file.js?release=20261214-aeris-task47-devapi";
 import {
   exifSummary,
   parseColorValue,
   rgbToHex,
   rgbToHsl,
   stripJpegMetadata,
-} from "./js/tools/image.js?release=20261213-aeris-task46-seo";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261213-aeris-task46-seo";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261213-aeris-task46-seo";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261213-aeris-task46-seo";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261213-aeris-task46-seo";
+} from "./js/tools/image.js?release=20261214-aeris-task47-devapi";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261214-aeris-task47-devapi";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261214-aeris-task47-devapi";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261214-aeris-task47-devapi";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261214-aeris-task47-devapi";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();

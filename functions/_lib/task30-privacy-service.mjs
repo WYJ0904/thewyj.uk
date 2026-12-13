@@ -554,6 +554,11 @@ const ALL_MANAGED_TABLES = [
   'task34_notification_preferences',
   'task33_idempotency_records',
   'task34_notification_deliveries',
+  'task25_user_flag_overrides',
+  'task47_api_tokens',
+  'task47_api_call_logs',
+  'task47_api_usage_daily',
+  'task47_api_token_usage_daily',
   'task36_clipboard_items',
   'task36_clipboard_receipts',
   'task36_device_preferences',
@@ -2223,6 +2228,22 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
   if (tables.has('task25_user_flag_overrides')) {
     await runSql(db, 'DELETE FROM task25_user_flag_overrides WHERE user_id = ?1', [userId]);
   }
+  if (tables.has('task47_api_tokens')) {
+    await runSql(
+      db,
+      "UPDATE task47_api_tokens SET status = 'revoked', revoked_at = COALESCE(revoked_at, ?2), revoke_reason = CASE WHEN revoke_reason = '' THEN 'account_erased' ELSE revoke_reason END, updated_at = ?2 WHERE user_id = ?1 AND status = 'active'",
+      [userId, now],
+    );
+  }
+  if (tables.has('task47_api_call_logs')) {
+    await runSql(db, 'DELETE FROM task47_api_call_logs WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task47_api_token_usage_daily')) {
+    await runSql(db, 'DELETE FROM task47_api_token_usage_daily WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task47_api_usage_daily')) {
+    await runSql(db, 'DELETE FROM task47_api_usage_daily WHERE user_id = ?1', [userId]);
+  }
   if (tables.has('task36_clipboard_receipts')) {
     await runSql(db, 'DELETE FROM task36_clipboard_receipts WHERE user_id = ?1', [userId]);
   }
@@ -2896,6 +2917,8 @@ export async function runPrivacyRetentionCleanup(context, options = {}) {
     task15_expired_sessions_deleted: 0,
     task15_expired_ai_cache_deleted: 0,
     email_inbound_expired_deleted: 0,
+    task47_expired_logs_deleted: 0,
+    task47_expired_usage_deleted: 0,
     tombstones_expired_deleted: 0,
     pending_erasure_requests_retried: 0,
     interrupted_account_erasures_resumed: 0,
@@ -3018,6 +3041,21 @@ export async function runPrivacyRetentionCleanup(context, options = {}) {
   if (tables.has('email_center_inbound_threads')) {
     const res = await runSql(db, 'DELETE FROM email_center_inbound_threads WHERE retention_expires_at < ?1', [now]);
     summary.email_inbound_expired_deleted = Number(res?.meta?.changes || 0);
+  }
+  if (tables.has('task47_api_call_logs')) {
+    const logsCutoff = new Date(Date.now() - 14 * 86_400_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const res = await runSql(db, 'DELETE FROM task47_api_call_logs WHERE created_at < ?1', [logsCutoff]);
+    summary.task47_expired_logs_deleted = Number(res?.meta?.changes || 0);
+  }
+  if (tables.has('task47_api_usage_daily')) {
+    const usageCutoff = new Date(Date.now() - 35 * 86_400_000).toISOString().slice(0, 10);
+    const res = await runSql(db, 'DELETE FROM task47_api_usage_daily WHERE usage_date < ?1', [usageCutoff]);
+    summary.task47_expired_usage_deleted += Number(res?.meta?.changes || 0);
+  }
+  if (tables.has('task47_api_token_usage_daily')) {
+    const usageCutoff = new Date(Date.now() - 35 * 86_400_000).toISOString().slice(0, 10);
+    const res = await runSql(db, 'DELETE FROM task47_api_token_usage_daily WHERE usage_date < ?1', [usageCutoff]);
+    summary.task47_expired_usage_deleted += Number(res?.meta?.changes || 0);
   }
   if (tables.has('task30_erasure_tombstones')) {
     const res = await runSql(
