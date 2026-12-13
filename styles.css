@@ -3463,6 +3463,35 @@ textarea::placeholder {
 #accountModal .account-tabpanel { display: grid; gap: 12px; }
 #accountModal .account-tabpanel.hidden, #accountModal .account-tabpanel[hidden] { display: none; }
 #accountModal .account-theme-switcher { display: flex; flex-wrap: wrap; gap: 8px; }
+.dev-banner { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-subtle, rgba(127, 127, 127, 0.08)); font-size: 0.92rem; }
+.dev-banner[data-tone="success"] { border-color: color-mix(in srgb, var(--ok, #16a34a) 45%, var(--line)); }
+.dev-banner[data-tone="warn"] { border-color: color-mix(in srgb, var(--warn, #d97706) 50%, var(--line)); }
+.dev-banner[data-tone="error"] { border-color: color-mix(in srgb, var(--danger, #dc2626) 55%, var(--line)); color: var(--danger, #dc2626); }
+.dev-quota-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-block: 10px; }
+.dev-quota-card { display: grid; gap: 4px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); }
+.dev-quota-bar { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin-block: 2px; }
+.dev-quota-bar > span { display: block; height: 100%; background: var(--accent, #2563eb); border-radius: 999px; }
+.dev-onetime-alert { display: grid; gap: 8px; padding: 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warn, #d97706) 60%, var(--line)); background: color-mix(in srgb, var(--warn, #d97706) 10%, var(--panel)); }
+.dev-onetime-alert.hidden, .dev-onetime-alert[hidden] { display: none; }
+.dev-token-reveal-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.dev-token-reveal-row code { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg, #fff); word-break: break-all; font-size: 0.9rem; }
+.dev-scope-fieldset { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin: 0; }
+.dev-scope-option { display: flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.dev-tokens-list { display: grid; gap: 10px; }
+.dev-token-card { display: grid; gap: 8px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); }
+.dev-token-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.dev-token-prefix { margin-left: 8px; font-size: 0.85rem; opacity: 0.85; }
+.dev-token-scopes { display: flex; flex-wrap: wrap; gap: 6px; }
+.dev-token-meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin: 0; font-size: 0.86rem; }
+.dev-token-meta dt { opacity: 0.72; }
+.dev-token-meta dd { margin: 2px 0 0; }
+.dev-logs-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.dev-logs-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; text-align: left; }
+.dev-logs-table th, .dev-logs-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.dev-logs-table tr:last-child td { border-bottom: 0; }
+.dev-sandbox-box, .dev-curl-box { display: grid; gap: 8px; margin-top: 10px; }
+.dev-code-block { margin: 0; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-subtle, rgba(127, 127, 127, 0.08)); overflow: auto; max-height: 260px; font-size: 0.84rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dev-empty-state { padding: 14px; border-radius: 10px; border: 1px dashed var(--line); }
 .admin-list-head { display: none; }
 
 #pkDialog {

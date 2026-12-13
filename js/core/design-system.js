@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261213-aeris-task46-seo';
+import { t } from './i18n.js?release=20261214-aeris-task47-devapi';
 const PUBLIC_MODE = "public";
 const WORKSPACE_MODE = "workspace";
 const THEME_STORAGE_KEY = "wyj_theme_preference_v1";
@@ -841,6 +841,7 @@ export function workspaceRouteMeta(pathname, { authenticated = false, toolTitle 
   if (path === "/transfer") return { id: "transfer", trail: [t('nav.transfer')] };
   if (path === "/clipboard") return { id: "clipboard", trail: [t('nav.clipboard')] };
   if (path === "/account") return { id: "account", trail: [t('nav.secureAccount')] };
+  if (path === "/developer") return { id: "account", trail: [t('nav.secureAccount'), t('dev.tab')] };
   if (path === "/admin") return { id: "admin", trail: [t('nav.admin'), adminSection].filter(Boolean) };
   if (path === "/recharge") return { id: "recharge", trail: [t('nav.billing')] };
   return null;

@@ -2,7 +2,7 @@ export const APP_ROUTE_MANIFEST = Object.freeze([
   "/", "/en", "/ja", "/login", "/register", "/forgot-password", "/terms", "/privacy", "/security-privacy",
   "/trial", "/en/trial", "/ja/trial", "/changelog", "/download", "/en/download", "/ja/download", "/status",
   "/select", "/language", "/language/english", "/language/japanese", "/tools", "/tools/:tool_id", "/tools/workflows",
-  "/finance", "/account", "/recharge", "/admin", "/share/text/:id", "/share/file/:id",
+  "/finance", "/account", "/developer", "/recharge", "/admin", "/share/text/:id", "/share/file/:id",
   "/share/clipboard/:code", "/share/qr/:id", "/share/room/:id", "/transfer", "/clipboard",
 ]);
 

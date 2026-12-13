@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261213-aeris-task46-seo';
+import { t } from './i18n.js?release=20261214-aeris-task47-devapi';
 /**
  * Runtime capability audit (Task 24.2 compatibility).
  *

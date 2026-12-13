@@ -56,6 +56,7 @@
     "TASK26_ADAPTIVE_LEARNING_ENABLED": "true",
     "TASK29_BACKUP_ENABLED": "true",
     "TASK30_PRIVACY_ENABLED": "true",
+    "TASK47_DEVELOPER_API_ENABLED": "true",
     "EMAIL_SENDING_ENABLED": "false"
   },
   "env": {
@@ -128,6 +129,7 @@
         "TASK27_SECURITY_ENABLED": "true",
         "TASK29_BACKUP_ENABLED": "true",
         "TASK30_PRIVACY_ENABLED": "true",
+        "TASK47_DEVELOPER_API_ENABLED": "true",
         "AZURE_SPEECH_REGION": "eastasia",
         "EMAIL_SENDING_ENABLED": "true",
         "EMAIL_SUPPORT_SENDER_AUTHORIZED": "true",
@@ -217,6 +219,7 @@
         "TASK27_SECURITY_ENABLED": "true",
         "TASK29_BACKUP_ENABLED": "true",
         "TASK30_PRIVACY_ENABLED": "true",
+        "TASK47_DEVELOPER_API_ENABLED": "false",
         "AZURE_SPEECH_REGION": "eastasia",
         "EMAIL_SENDING_ENABLED": "true",
         "EMAIL_SUPPORT_SENDER_AUTHORIZED": "true",

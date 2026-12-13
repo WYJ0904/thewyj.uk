@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261213-aeris-task46-seo";
+import { fetchWithTimeout } from "./api.js?release=20261214-aeris-task47-devapi";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 

@@ -1,5 +1,5 @@
-import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261213-aeris-task46-seo';
-import { t as commonText } from '../core/i18n.js?release=20261213-aeris-task46-seo';
+import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261214-aeris-task47-devapi';
+import { t as commonText } from '../core/i18n.js?release=20261214-aeris-task47-devapi';
 export const costCopy = {
   'calls': ["AI 调用","AI calls","AI呼び出し"],
   'unit': ["次","calls","回"],

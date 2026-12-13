@@ -1,4 +1,4 @@
-import { translate } from '../core/locale.js?release=20261213-aeris-task46-seo';
+import { translate } from '../core/locale.js?release=20261214-aeris-task47-devapi';
 export const ruleCopy = {
   'inbox': ["收到站内消息","In-app message received","サイト内メッセージを受信"],
   'saved': ["新增记账记录","Ledger entry added","家計簿に記録を追加"],

@@ -121,6 +121,7 @@ export const AUTH_REQUIRED_PATHS = Object.freeze(new Set([
   "/tools/workflows",
   "/finance",
   "/account",
+  "/developer",
   "/recharge",
   "/admin",
   "/clipboard",
