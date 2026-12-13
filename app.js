@@ -1,9 +1,9 @@
-import { translate, displayLanguage, formatDateTime, formatNumber } from './js/core/locale.js?release=20261212-aeris-task45-local';
-import { messages } from './js/core/messages.js?release=20261212-aeris-task45-local';
-import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261212-aeris-task45-local';
-import { languageKey } from './js/core/language-preference.js?release=20261212-aeris-task45-local';
-import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261212-aeris-task45-local";
-import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261212-aeris-task45-local';
+import { translate, displayLanguage, formatDateTime, formatNumber } from './js/core/locale.js?release=20261213-aeris-task46-seo';
+import { messages } from './js/core/messages.js?release=20261213-aeris-task46-seo';
+import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261213-aeris-task46-seo';
+import { languageKey } from './js/core/language-preference.js?release=20261213-aeris-task46-seo';
+import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261213-aeris-task46-seo";
+import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261213-aeris-task46-seo';
 let task27Ui = null;
 let unifiedSearchController = null;
 let unifiedSearchLoadPromise = null;
@@ -17,13 +17,13 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261212-aeris-task45-local";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261212-aeris-task45-local";
+} from "./js/core/config.js?release=20261213-aeris-task46-seo";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261213-aeris-task46-seo";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261212-aeris-task45-local";
+} from "./js/core/capabilities.js?release=20261213-aeris-task46-seo";
 import {
   classifyNetworkFailure,
   createApiClient, userErrorKey, responseMessage,
@@ -32,14 +32,14 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261212-aeris-task45-local";
+} from "./js/core/api.js?release=20261213-aeris-task46-seo";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261212-aeris-task45-local";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261212-aeris-task45-local";
+} from "./js/core/changelog.js?release=20261213-aeris-task46-seo";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261213-aeris-task46-seo";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -55,7 +55,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261212-aeris-task45-local";
+} from "./js/core/session.js?release=20261213-aeris-task46-seo";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -64,33 +64,33 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261212-aeris-task45-local";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261212-aeris-task45-local";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261212-aeris-task45-local";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261212-aeris-task45-local";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261212-aeris-task45-local";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261212-aeris-task45-local";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261212-aeris-task45-local";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261212-aeris-task45-local";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261212-aeris-task45-local";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261212-aeris-task45-local";
-import { createMasteryController } from "./js/language/mastery.js?release=20261212-aeris-task45-local";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261212-aeris-task45-local';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261212-aeris-task45-local';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261212-aeris-task45-local';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261212-aeris-task45-local";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261212-aeris-task45-local";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261212-aeris-task45-local";
+} from "./js/core/storage.js?release=20261213-aeris-task46-seo";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261213-aeris-task46-seo";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261213-aeris-task46-seo";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261213-aeris-task46-seo";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261213-aeris-task46-seo";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261213-aeris-task46-seo";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261213-aeris-task46-seo";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261213-aeris-task46-seo";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261213-aeris-task46-seo";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261213-aeris-task46-seo";
+import { createMasteryController } from "./js/language/mastery.js?release=20261213-aeris-task46-seo";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261213-aeris-task46-seo';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261213-aeris-task46-seo';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261213-aeris-task46-seo';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261213-aeris-task46-seo";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261213-aeris-task46-seo";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261213-aeris-task46-seo";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261212-aeris-task45-local";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261212-aeris-task45-local";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261212-aeris-task45-local";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261212-aeris-task45-local";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261212-aeris-task45-local";
-import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261212-aeris-task45-local";
-import { readHomeRecord } from "./js/core/home-preferences.js?release=20261212-aeris-task45-local";
+} from "./js/language/speech-rate.js?release=20261213-aeris-task46-seo";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261213-aeris-task46-seo";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261213-aeris-task46-seo";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261213-aeris-task46-seo";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261213-aeris-task46-seo";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261213-aeris-task46-seo";
+import { readHomeRecord } from "./js/core/home-preferences.js?release=20261213-aeris-task46-seo";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -98,14 +98,14 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261212-aeris-task45-local";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261212-aeris-task45-local";
-import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261212-aeris-task45-local";
-import { createPlannerView } from "./js/language/study-planner-view.js?release=20261212-aeris-task45-local";
+} from "./js/core/perf.js?release=20261213-aeris-task46-seo";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261213-aeris-task46-seo";
+import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261213-aeris-task46-seo";
+import { createPlannerView } from "./js/language/study-planner-view.js?release=20261213-aeris-task46-seo";
 import {
   formatDuration,
   sanitizeStudyRecords,
-} from "./js/language/history.js?release=20261212-aeris-task45-local";
+} from "./js/language/history.js?release=20261213-aeris-task46-seo";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -142,16 +142,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261212-aeris-task45-local";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261212-aeris-task45-local";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261212-aeris-task45-local";
+} from "./js/language/quiz.js?release=20261213-aeris-task46-seo";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261213-aeris-task46-seo";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261213-aeris-task46-seo";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261212-aeris-task45-local";
+} from "./js/language/wrong-book.js?release=20261213-aeris-task46-seo";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -160,7 +160,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261212-aeris-task45-local";
+} from "./js/membership/account.js?release=20261213-aeris-task46-seo";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -168,22 +168,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261212-aeris-task45-local";
+} from "./js/membership/plans.js?release=20261213-aeris-task46-seo";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261212-aeris-task45-local";
+} from "./js/membership/recharge.js?release=20261213-aeris-task46-seo";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261212-aeris-task45-local";
+} from "./js/admin/formatters.js?release=20261213-aeris-task46-seo";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261212-aeris-task45-local", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261213-aeris-task46-seo", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -1894,7 +1894,7 @@ async function flushPendingRooms() {
   try {
     const keys = await pendingRoomKeys(account);
     if (!keys.length || !current()) return;
-    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261212-aeris-task45-local");
+    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261213-aeris-task46-seo");
     const retry = await resumeRoomQueue(keys, session ? accountApi : publicApi, current);
     if (retry && current()) roomRetryTimer = window.setTimeout(flushPendingRooms, 60000);
   } catch {
@@ -2149,21 +2149,22 @@ function renderAccountUi() {
   if (!account && (state.session || isThewyjAndroidApp())) $("navGuestActions")?.classList.add("hidden");
   $("accountMenu")?.classList.toggle("hidden", !account);
   if (!account && $("accountMenu")) $("accountMenu").open = false;
-  const activeNavigation = location.pathname.startsWith("/language")
+  const routePath = baseRoutePath(location.pathname);
+  const activeNavigation = routePath.startsWith("/language")
     ? "language"
-    : location.pathname.startsWith("/tools")
+    : routePath.startsWith("/tools")
       ? "tools"
-      : location.pathname.startsWith("/finance")
+      : routePath.startsWith("/finance")
         ? "finance"
-      : location.pathname.startsWith("/transfer")
+      : routePath.startsWith("/transfer")
         ? "transfer"
-      : location.pathname === "/trial"
+      : routePath === "/trial"
         ? (trialState.tool === "quiz" ? "language" : "tools")
-        : location.pathname === "/changelog"
+        : routePath === "/changelog"
           ? "changelog"
-          : location.pathname === "/status"
+          : routePath === "/status"
             ? "status"
-            : ["/", "/select", "/login", "/register"].includes(location.pathname)
+            : ["/", "/select", "/login", "/register"].includes(routePath)
             ? "home"
             : "";
   document.querySelectorAll(".site-nav-links [data-site-nav], .home-inline-nav [data-site-nav], .site-release-actions [data-site-nav]").forEach((link) => {
@@ -2172,29 +2173,29 @@ function renderAccountUi() {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  const v3ActiveNav = location.pathname.startsWith("/tools/workflows")
+  const v3ActiveNav = routePath.startsWith("/tools/workflows")
     ? "workflows"
-    : location.pathname.startsWith("/tools")
+    : routePath.startsWith("/tools")
       ? "tools"
-      : location.pathname.startsWith("/language")
+      : routePath.startsWith("/language")
         ? "language"
-        : location.pathname === "/trial"
+        : routePath === "/trial"
           ? "trial"
-          : location.pathname.startsWith("/finance")
+          : routePath.startsWith("/finance")
             ? "finance"
-            : location.pathname.startsWith("/transfer")
+            : routePath.startsWith("/transfer")
               ? "transfer"
-              : location.pathname.startsWith("/clipboard")
+              : routePath.startsWith("/clipboard")
                 ? "clipboard"
-                : location.pathname === "/recharge"
+                : routePath === "/recharge"
                 ? "recharge"
-                : location.pathname === "/account"
+                : routePath === "/account"
                   ? "account"
-                  : location.pathname === "/admin"
+                  : routePath === "/admin"
                     ? "admin"
-                    : location.pathname === "/status"
+                    : routePath === "/status"
                       ? "status"
-                      : ["/", "/select"].includes(location.pathname)
+                      : ["/", "/select"].includes(routePath)
                       ? "home"
                       : "";
   document.querySelectorAll("#v3Sidebar [data-v3-nav]").forEach((link) => {
@@ -2240,7 +2241,7 @@ function renderAccountUi() {
   $("accountBtn")?.classList.toggle("hidden", !account);
   $("logoutBtn")?.classList.toggle("hidden", !account);
   $("adminBtn")?.classList.toggle("hidden", !isAdmin(account));
-  $("homeBtn")?.classList.toggle("hidden", !account || ["/", "/select"].includes(location.pathname));
+  $("homeBtn")?.classList.toggle("hidden", !account || ["/", "/select"].includes(routePath));
   renderAccountDetails();
   renderHomeSessionUi(account);
   maybeShowMembershipExpiryNotice();
@@ -7396,7 +7397,8 @@ function showPublicHome(pushHistory = true) {
     animateRouteViewEntrance($("publicHome"));
   }
   document.body.classList.remove("project-picker-active");
-  if (pushHistory) pushRoute("/");
+  if (pushHistory) pushRoute(localizedPublicRoute("/"));
+  syncDocumentSeoMeta("/");
   const homeGen = routeGeneration;
   renderAccountUi();
   const reapplyPopScroll = applyPublicRouteScroll(pushHistory);
@@ -7442,6 +7444,7 @@ function showChangelog(pushHistory = true) {
     pushRoute("/changelog");
     if (location.search) history.replaceState(history.state, "", "/changelog");
   }
+  syncDocumentSeoMeta("/changelog");
   void showProductUpdates();
   if (!changelogSelection.current(changelogEntries()) && location.hash) {
     history.replaceState(history.state, "", location.pathname + location.search);
@@ -7462,7 +7465,8 @@ function showDownload(pushHistory = true) {
   $("downloadPage").setAttribute("aria-hidden", "false");
   document.body.classList.remove("project-picker-active");
   androidDownloadController?.show();
-  if (pushHistory) pushRoute("/download");
+  if (pushHistory) pushRoute(localizedPublicRoute("/download"));
+  syncDocumentSeoMeta("/download");
   renderAccountUi();
   applyPublicRouteScroll(pushHistory);
 }
@@ -7479,6 +7483,7 @@ async function showStatus(pushHistory = true) {
   $("statusPage")?.setAttribute("aria-hidden", "false");
   document.body.classList.remove("project-picker-active");
   if (pushHistory) pushRoute("/status");
+  syncDocumentSeoMeta("/status");
   renderAccountUi();
   applyPublicRouteScroll(pushHistory);
   if (!publicStatusController && $("publicStatusRoot")) {
@@ -7504,7 +7509,8 @@ function showTrial(pushHistory = true, tool = "") {
   animateRouteViewEntrance($("trialPage"));
   document.body.classList.remove("project-picker-active");
   setTrialTool(tool || trialState.tool);
-  if (pushHistory) pushRoute("/trial");
+  if (pushHistory) pushRoute(localizedPublicRoute("/trial"));
+  syncDocumentSeoMeta("/trial");
   renderAccountUi();
   applyPublicRouteScroll(pushHistory);
 }
@@ -7514,7 +7520,7 @@ function showTrial(pushHistory = true, tool = "") {
 let trialViewport = null;
 function captureTrialViewport() {
   trialViewport = null;
-  if (currentRoutePath() !== "/trial" || !canPresentWorkspace(presentationState())) return;
+  if (baseRoutePath(currentRoutePath()) !== "/trial" || !canPresentWorkspace(presentationState())) return;
   const page = $("trialPage");
   if (!page.getClientRects().length || page.closest("[inert]")) return;
   const focus = page.contains(document.activeElement) ? document.activeElement : null;
@@ -7533,7 +7539,7 @@ function restoreTrialViewport() {
   if (!view || !canPresentWorkspace(presentationState())) return;
   trialViewport = null;
   if (view.owner !== state.session || view.accountId !== state.account?.id || view.tool !== trialState.tool
-      || view.generation !== routeGeneration || currentRoutePath() !== "/trial"
+      || view.generation !== routeGeneration || baseRoutePath(currentRoutePath()) !== "/trial"
       || !view.anchor.getClientRects().length || view.anchor.closest("[inert]")) return;
   if (view.focus && document.activeElement === document.body) view.focus.focus({ preventScroll: true });
   window.scrollBy({ top: view.anchor.getBoundingClientRect().top - view.top, behavior: "instant" });
@@ -8180,6 +8186,51 @@ function currentRoutePath() {
   return location.pathname.replace(/\/+$/, "") || "/";
 }
 
+function pathLanguage(pathname = location.pathname) {
+  const clean = String(pathname || "/").replace(/\/+$/, "") || "/";
+  if (clean === "/en" || clean.startsWith("/en/")) return "en";
+  if (clean === "/ja" || clean.startsWith("/ja/")) return "ja";
+  return "";
+}
+
+function baseRoutePath(pathname = location.pathname) {
+  const clean = String(pathname || "/").replace(/\/+$/, "") || "/";
+  if (clean === "/en" || clean === "/ja") return "/";
+  if (clean.startsWith("/en/") || clean.startsWith("/ja/")) return clean.slice(3) || "/";
+  return clean;
+}
+
+function localizedPublicRoute(basePath, lang = pathLanguage(location.pathname)) {
+  const clean = baseRoutePath(basePath);
+  if ((lang === "en" || lang === "ja") && (clean === "/" || clean === "/trial" || clean === "/download")) {
+    return clean === "/" ? `/${lang}` : `/${lang}${clean}`;
+  }
+  return clean;
+}
+
+function syncDocumentSeoMeta(routeOverride = "") {
+  const route = routeOverride || baseRoutePath(location.pathname);
+  const metaByRoute = {
+    "/": ["shell.title", "shell.description"],
+    "/trial": ["seo.trialTitle", "seo.trialDescription"],
+    "/download": ["seo.downloadTitle", "seo.downloadDescription"],
+    "/changelog": ["seo.changelogTitle", "seo.changelogDescription"],
+    "/status": ["seo.statusTitle", ""],
+  };
+  const pair = metaByRoute[route];
+  if (pair) {
+    document.title = t(pair[0]);
+    const desc = pair[1] ? t(pair[1]) : "";
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc && desc) metaDesc.setAttribute("content", desc);
+  }
+  const activeLang = pathLanguage(location.pathname) || displayLanguage();
+  document.querySelectorAll("[data-seo-locale-nav] a[data-seo-lang]").forEach((link) => {
+    if (link.dataset.seoLang === activeLang) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
+
 function isRouteGenerationCurrent(generation) {
   return generation === routeGeneration;
 }
@@ -8260,17 +8311,19 @@ function routeCurrent() {
 
 async function renderCurrentRoute(path, generation = routeGeneration) {
     if (!isRouteGenerationCurrent(generation)) return;
-    if (path === '/forgot-password') { showAuth('', { path:'/forgot-password' }); await task27Ui.forgotPassword(); return; }
+    languagePreference.setRouteLanguage?.(pathLanguage(path));
+    const route = baseRoutePath(path);
+    if (route === '/forgot-password') { showAuth('', { path:'/forgot-password' }); await task27Ui.forgotPassword(); return; }
     if (state.session && (sessionRestorePending || !state.account)) {
       showSessionRecovery(pendingAuthMessage || t('journey.verify'), { isError: !backendAvailable });
       return;
     }
-    if (path.startsWith("/share/")) {
-      if (!(await showShareRoute(path, generation)) && isRouteGenerationCurrent(generation)) pushRoute(state.session && state.account ? "/select" : "/login", true);
+    if (route.startsWith("/share/")) {
+      if (!(await showShareRoute(route, generation)) && isRouteGenerationCurrent(generation)) pushRoute(state.session && state.account ? "/select" : "/login", true);
       return;
     }
     if (!state.session || !state.account) {
-      if (path === "/transfer") {
+      if (route === "/transfer") {
         await showTransfer(false, generation);
         return;
       }
@@ -8278,87 +8331,87 @@ async function renderCurrentRoute(path, generation = routeGeneration) {
         showSessionRecovery(pendingAuthMessage || t('journey.device'), { isError: true });
         return;
       }
-      if (path === "/") {
+      if (route === "/") {
         showPublicHome(false);
         return;
       }
-      if (path === "/trial") {
+      if (route === "/trial") {
         showTrial(false);
         return;
       }
-      if (path === "/changelog") {
+      if (route === "/changelog") {
         showChangelog(false);
         return;
       }
-      if (path === "/download") {
+      if (route === "/download") {
         showDownload(false);
         return;
       }
-      if (path === "/status") {
+      if (route === "/status") {
         showStatus(false);
         return;
       }
       const register = path === "/register";
-      showAuth(pendingAuthMessage, { mode: register ? "register" : "login", path: register ? "/register" : "/login", replace: !["/login", "/register"].includes(path) });
+      showAuth(pendingAuthMessage, { mode: register ? "register" : "login", path: register ? "/register" : "/login", replace: !["/login", "/register"].includes(route) });
       return;
     }
-    if (path === "/changelog") {
+    if (route === "/changelog") {
       showChangelog(false);
       return;
     }
-    if (path === "/download") {
+    if (route === "/download") {
       showDownload(false);
       return;
     }
-    if (path === "/status") {
+    if (route === "/status") {
       showStatus(false);
       return;
     }
-    if (path === "/trial") {
+    if (route === "/trial") {
       showTrial(false);
       return;
     }
-    if (["/", "/login", "/register", "/select"].includes(path)) {
+    if (["/", "/login", "/register", "/select"].includes(route)) {
       showPublicHome(false);
-      // Preserve /select deep-link route identity while /login & /register normalize back to root when already signed in.
-      if (path === "/login" || path === "/register") pushRoute("/" + location.search, true);
+      // Preserve /select deep-link route identity while /login, /register and guest locale roots normalize back to / when already signed in.
+      if (route === "/login" || route === "/register" || pathLanguage(path)) pushRoute("/" + location.search, true);
       return;
     }
-    if (path === "/language") {
+    if (route === "/language") {
       showProjectPicker(false);
       return;
     }
-    const languageMatch = path.match(/^\/language\/(english|japanese)$/);
+    const languageMatch = route.match(/^\/language\/(english|japanese)$/);
     if (languageMatch) {
       pendingScreen = "workspace";
       enterProject(languageMatch[1], false);
       return;
     }
-    if (path === "/tools" || path.startsWith("/tools/")) {
-      await showTools(path, false, generation);
+    if (route === "/tools" || route.startsWith("/tools/")) {
+      await showTools(route, false, generation);
       return;
     }
-    if (path === "/finance") {
+    if (route === "/finance") {
       await showFinance(false, generation);
       return;
     }
-    if (path === "/transfer") {
+    if (route === "/transfer") {
       await showTransfer(false, generation);
       return;
     }
-    if (path === "/clipboard") {
+    if (route === "/clipboard") {
       await showClipboard(false, generation);
       return;
     }
-    if (path === "/admin") {
+    if (route === "/admin") {
       await showAdminPanel(false);
       return;
     }
-    if (path === "/account") {
+    if (route === "/account") {
       showAccount(false);
       return;
     }
-    if (path === "/recharge") {
+    if (route === "/recharge") {
       await showMembership(false);
       return;
     }
@@ -8937,7 +8990,7 @@ async function apiGet(path,options={}) {
   try{return await accountApiGet(path,options);}catch(error){if(error.code!=='policy_consent_required')throw error;await task27Ui.reaccept();return accountApiGet(path,options);}
 }
 
-const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261212-aeris-task45-local", import.meta.url));
+const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261213-aeris-task46-seo", import.meta.url));
 if (/^#pk=[A-F0-9]{16}$/.test(location.hash)) {
   sessionStorage.setItem('pkInvite', location.hash.slice(4));
   history.replaceState(history.state, '', location.pathname);
@@ -8953,15 +9006,15 @@ async function openPk() {
 document.getElementById('openPk')?.addEventListener('click', openPk);
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261212-aeris-task45-local", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261212-aeris-task45-local", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261213-aeris-task46-seo", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261213-aeris-task46-seo", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261212-aeris-task45-local", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261212-aeris-task45-local", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261212-aeris-task45-local", import.meta.url));
-const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261212-aeris-task45-local", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261213-aeris-task46-seo", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261213-aeris-task46-seo", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261213-aeris-task46-seo", import.meta.url));
+const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261213-aeris-task46-seo", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -11368,7 +11421,7 @@ function showAuthTransition(message = t('auth.checking')) {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261212-aeris-task45-local" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261213-aeris-task46-seo" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -11813,9 +11866,11 @@ function auditRuntimeCapabilities() {
 
 const languagePreference = installLanguage({
   canSync: () => task27Ui.isSupported(),
+  initialLanguage: pathLanguage(location.pathname),
   hosts: [$('navLanguage'), $('sidebarLanguage'), $('accountLanguage')], api: accountApi, apiGet: accountApiGet,
 });
 document.addEventListener('aeris-language-change', () => {
+  syncDocumentSeoMeta();
   unifiedSearchController?.invalidateCache?.();
   if (learningSyncManager?.state) learningSyncManager.refreshStatusText?.();
   if (activeSiteMessage) displaySiteMessage(activeSiteMessage);
@@ -12171,7 +12226,7 @@ async function boot() {
     return results;
   }
   const importUnifiedSearch = createRetryableImport(
-    new URL("./js/core/unified-search.js?release=20261212-aeris-task45-local", import.meta.url),
+    new URL("./js/core/unified-search.js?release=20261213-aeris-task46-seo", import.meta.url),
   );
   async function ensureUnifiedSearchController() {
     if (unifiedSearchController) return unifiedSearchController;

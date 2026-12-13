@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import { t } from '../core/i18n.js?release=20261213-aeris-task46-seo';
 const MEMBERSHIP_LABELS = Object.freeze({
   get free() { return t('home.basic'); },
   get trial_single_language() { return t('userAdmin.single'); },

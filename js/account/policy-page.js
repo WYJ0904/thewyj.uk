@@ -1,4 +1,4 @@
-import { installLanguage, t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import { installLanguage, t } from '../core/i18n.js?release=20261213-aeris-task46-seo';
 export function updateCopyrightYear(root = document, date = new Date()) {
   const year = String(Math.max(2025,date.getFullYear()));
   root.querySelectorAll('[data-copyright-year]').forEach(node=>{ node.textContent=year; });

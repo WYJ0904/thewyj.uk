@@ -1,6 +1,6 @@
-import { translate, LANGUAGES, displayLanguage } from './locale.js?release=20261212-aeris-task45-local';
-import { messages } from './messages.js?release=20261212-aeris-task45-local';
-import { createLanguagePreference } from './language-preference.js?release=20261212-aeris-task45-local';
+import { translate, LANGUAGES, displayLanguage } from './locale.js?release=20261213-aeris-task46-seo';
+import { messages } from './messages.js?release=20261213-aeris-task46-seo';
+import { createLanguagePreference } from './language-preference.js?release=20261213-aeris-task46-seo';
 
 export const t = (id, params) => translate(messages, id, params);
 
@@ -46,7 +46,7 @@ export function bindMessages(root, sections = {}) {
   return apply;
 }
 
-export function installLanguage({ hosts, api, apiGet, canSync }) {
+export function installLanguage({ hosts, initialLanguage = '', api, apiGet, canSync }) {
   const updateLabels = bindMessages(document);
   const controls = [];
   for (const host of hosts.filter(Boolean)) {
@@ -67,7 +67,7 @@ export function installLanguage({ hosts, api, apiGet, canSync }) {
   const retry = document.getElementById('languageRetry');
   let reportedLanguage;
   const preference = createLanguagePreference({
-    languages: navigator.languages || [navigator.language], api, apiGet, canSync,
+    languages: navigator.languages || [navigator.language], initialLanguage, api, apiGet, canSync,
     render(locale, state) {
       if (displayLanguage() !== locale) {
         document.documentElement.lang = locale;

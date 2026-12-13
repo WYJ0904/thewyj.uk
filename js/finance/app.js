@@ -1,4 +1,4 @@
-import { translate } from '../core/locale.js?release=20261212-aeris-task45-local';
+import { translate } from '../core/locale.js?release=20261213-aeris-task46-seo';
 export const moneyUICopy = {
   'missing': ["缺少交易日历史汇率","No rate for the transaction date","取引日の為替レートがありません"],
   'expired': ["历史汇率已过期","Historical rate expired","過去の為替レートが期限切れです"],
@@ -73,17 +73,17 @@ export const moneyUICopy = {
 };
 const fxText = (id, params) => id.startsWith('moneyUI.')
   ? translate(moneyUICopy, id.slice(8), params) : t(id,params);
-import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
-import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261212-aeris-task45-local';
-import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261212-aeris-task45-local";
-import { queueNativeBridgeNavigation } from "../core/session.js?release=20261212-aeris-task45-local";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261212-aeris-task45-local";
-import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261212-aeris-task45-local";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261212-aeris-task45-local";
-import { formatFinanceMoney } from "./format.js?release=20261212-aeris-task45-local";
-import { createParkedRows } from "../core/parked-rows.js?release=20261212-aeris-task45-local";
-import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261212-aeris-task45-local";
-export { formatFinanceMoney } from "./format.js?release=20261212-aeris-task45-local";
+import { t } from '../core/i18n.js?release=20261213-aeris-task46-seo';
+import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261213-aeris-task46-seo';
+import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261213-aeris-task46-seo";
+import { queueNativeBridgeNavigation } from "../core/session.js?release=20261213-aeris-task46-seo";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261213-aeris-task46-seo";
+import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261213-aeris-task46-seo";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261213-aeris-task46-seo";
+import { formatFinanceMoney } from "./format.js?release=20261213-aeris-task46-seo";
+import { createParkedRows } from "../core/parked-rows.js?release=20261213-aeris-task46-seo";
+import { moneyText, referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261213-aeris-task46-seo";
+export { formatFinanceMoney } from "./format.js?release=20261213-aeris-task46-seo";
 // Authorization holds/releases are lifecycle controls, never real spending.
 const AUTHORIZATION_CONTROL_STATES = new Set(["pending_authorization", "authorization_release", "authorization_expired"]);
 const AUTHORIZATION_CONTROL_DIRECTIONS = new Set(["authorization_release", "authorization_expired"]);

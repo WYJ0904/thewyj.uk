@@ -1,4 +1,5 @@
 import { shareResponse } from './share-page.mjs';
+import { applySeoResponse, handleSeoRequest } from "./seo-ssr.mjs";
 import { passwordPepperConfigured } from "./task12-crypto.mjs";
 import { temporarySecretConfigured } from "./task14-crypto.mjs";
 import { TASK15_AI_MODEL, TASK15_BUILD } from "./task15-model.mjs";
@@ -160,6 +161,7 @@ export function withSecurityHeaders(response, requestId, isApi = false) {
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
   headers.set("X-Request-ID", requestId);
   if (isApi && !headers.has("Cache-Control")) headers.set("Cache-Control", "no-store");
+  if (isApi && !headers.has("X-Robots-Tag")) headers.set("X-Robots-Tag", "noindex, nofollow, noarchive, nosnippet");
   const contentType = String(headers.get("Content-Type") || "").toLowerCase();
   if (!isApi && contentType.includes("text/html")) {
     const cacheControl = String(headers.get("Cache-Control") || "public, max-age=0, must-revalidate");
@@ -535,7 +537,10 @@ export async function cloudMiddleware(context) {
   }
 
   try {
-    return shareResponse(withSecurityHeaders(await context.next(), requestId, isApi), url.pathname);
+    const seoRedirect = await handleSeoRequest(context);
+    if (seoRedirect) return withSecurityHeaders(seoRedirect, requestId, isApi);
+    const response = shareResponse(withSecurityHeaders(await context.next(), requestId, isApi), url.pathname);
+    return await applySeoResponse(context, response);
   } catch (error) {
     console.error(JSON.stringify({
       event: "pages_function_error",

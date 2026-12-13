@@ -1,16 +1,16 @@
-import { t } from './i18n.js?release=20261212-aeris-task45-local';
-import { displayLanguage, formatNumber } from './locale.js?release=20261212-aeris-task45-local';
-import { $, escapeHtml } from "./ui.js?release=20261212-aeris-task45-local";
-import { reconcileKeyedRows } from "./keyed-list.js?release=20261212-aeris-task45-local";
-import { createHomeWidgets } from "./home-widgets.js?release=20261212-aeris-task45-local";
-import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261212-aeris-task45-local";
+import { t } from './i18n.js?release=20261213-aeris-task46-seo';
+import { displayLanguage, formatNumber } from './locale.js?release=20261213-aeris-task46-seo';
+import { $, escapeHtml } from "./ui.js?release=20261213-aeris-task46-seo";
+import { reconcileKeyedRows } from "./keyed-list.js?release=20261213-aeris-task46-seo";
+import { createHomeWidgets } from "./home-widgets.js?release=20261213-aeris-task46-seo";
+import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261213-aeris-task46-seo";
 import {
   HOME_SHORTCUT_CATALOG,
   defaultHomeShortcuts,
   sanitizeHomeShortcuts,
-} from "./home-widget-layout.js?release=20261212-aeris-task45-local";
-import { createFloatingCards } from "./home-floating.js?release=20261212-aeris-task45-local";
-import { createHomePreferences } from "./home-preferences.js?release=20261212-aeris-task45-local";
+} from "./home-widget-layout.js?release=20261213-aeris-task46-seo";
+import { createFloatingCards } from "./home-floating.js?release=20261213-aeris-task46-seo";
+import { createHomePreferences } from "./home-preferences.js?release=20261213-aeris-task46-seo";
 
 const SHORTCUT_ICONS = Object.freeze({
   bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-1.5-4V9a5.5 5.5 0 0 0-11 0v4zM10 20q2 2 4 0"/></svg>',
