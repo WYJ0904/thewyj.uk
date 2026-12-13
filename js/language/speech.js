@@ -1,5 +1,5 @@
-import { responseMessage } from '../core/api.js?release=20261212-aeris-task45-local';
-import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import { responseMessage } from '../core/api.js?release=20261213-aeris-task46-seo';
+import { t } from '../core/i18n.js?release=20261213-aeris-task46-seo';
 
 /** Shared Web/Android WebView cloud audio player. Device TTS is never used. */
 export const CLOUD_TTS_PATH = "/api/tts";

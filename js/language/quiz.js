@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261212-aeris-task45-local';
+import { t } from '../core/i18n.js?release=20261213-aeris-task46-seo';
 
 export const MAX_ACCEPTED_ANSWERS = 14;
 export const MAX_RUBRIC_CACHE_ITEMS = 500;

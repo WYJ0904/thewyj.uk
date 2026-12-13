@@ -1,16 +1,17 @@
-import { getSafeStorage, loadJson, safeStorageSet } from './storage.js?release=20261212-aeris-task45-local';
-import { matchLanguage, supportedLanguage } from './locale.js?release=20261212-aeris-task45-local';
+import { getSafeStorage, loadJson, safeStorageSet } from './storage.js?release=20261213-aeris-task46-seo';
+import { matchLanguage, supportedLanguage } from './locale.js?release=20261213-aeris-task46-seo';
 
 const path = '/api/account/display-language';
 export const languageKey = owner => 'aerisDisplayLanguage:v1:' + (owner ? 'account:' + encodeURIComponent(owner) : 'guest');
 
-export function createLanguagePreference({ storage = getSafeStorage(), languages, api, apiGet, canSync, render }) {
+export function createLanguagePreference({ storage = getSafeStorage(), languages, initialLanguage = '', api, apiGet, canSync, render }) {
   const guestKey = languageKey('');
   const previous = storage.getItem(guestKey);
   const returning = ['vocabAppVersion', 'wyj_theme_preference_v1', 'wyjAccountCache', 'wyjAccountSession']
     .some(key => storage.getItem(key) != null);
   let guest = supportedLanguage(previous) ? previous : returning ? 'zh-CN' : matchLanguage(languages);
   if (previous !== guest) safeStorageSet(storage, guestKey, guest);
+  let urlGuestLanguage = supportedLanguage(initialLanguage) ? initialLanguage : '';
   let current;
 
   function save(record, status) {
@@ -86,7 +87,7 @@ export function createLanguagePreference({ storage = getSafeStorage(), languages
     const valid = supportedLanguage(stored?.locale);
     current = {
       owner, controller: new AbortController(),
-      locale: owner ? valid ? stored.locale : 'zh-CN' : guest,
+      locale: owner ? valid ? stored.locale : 'zh-CN' : (urlGuestLanguage || guest),
       revision: valid && Number.isSafeInteger(stored.revision) && stored.revision >= 0 ? stored.revision : null,
       pending: valid && stored.pending === true,
       conflict: valid && stored.pending === true && stored.conflict === true,
@@ -99,6 +100,11 @@ export function createLanguagePreference({ storage = getSafeStorage(), languages
     if (!supportedLanguage(locale)) return;
     current.locale = locale;
     if (!current.owner) {
+      if (urlGuestLanguage) {
+        urlGuestLanguage = locale;
+        render(locale, '');
+        return;
+      }
       guest = locale;
       render(locale, safeStorageSet(storage, guestKey, guest) ? '' : 'temporary');
       return;
@@ -109,7 +115,17 @@ export function createLanguagePreference({ storage = getSafeStorage(), languages
     return sync();
   }
 
-  return { account, choose, sync, useRemote: () => {
+  function setRouteLanguage(locale = '') {
+    urlGuestLanguage = supportedLanguage(locale) ? locale : '';
+    if (!current || current.owner) return;
+    const next = urlGuestLanguage || guest;
+    if (current.locale !== next) {
+      current.locale = next;
+      render(next, '');
+    }
+  }
+
+  return { account, choose, sync, setRouteLanguage, useRemote: () => {
     if (current.conflict && current.remote) {
       current.locale = current.remote;
       current.conflict = current.pending = false;

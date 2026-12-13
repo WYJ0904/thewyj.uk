@@ -20,6 +20,7 @@ export function shareResponse(response, path) {
     .on('meta[property="og:description"],meta[name="twitter:description"],meta[name="description"]', meta(description))
     .on('meta[property="og:url"]', meta(type === 'transfer' ? 'https://thewyj.uk/transfer' : 'https://thewyj.uk/'))
     .on('meta[property="og:image"]', meta(image))
+    .on('link[rel="canonical"],link[rel="alternate"][hreflang],script[type="application/ld+json"],meta[name="robots"],meta[property="og:locale:alternate"]', {element(el) { el.remove(); }})
     .on('head', {element(el) {
       el.append(`<meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><meta name="twitter:image" content="${image}">`, {html:true});
     }})

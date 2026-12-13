@@ -2284,3 +2284,63 @@ body[data-share-page="temporary"] .hidden, #shareViewer[data-share-type] :is(#op
   html:lang(en) .site-help-footer .task27-footer-policies a { overflow-wrap: normal; }
 }
 html:lang(en) .task27-policy-consent a { margin-inline: .25em; }
+
+.seo-locale-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  margin-top: 20px;
+  font-size: 0.875rem;
+}
+.seo-locale-links a {
+  color: var(--ds-text-secondary, #595959);
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: var(--ds-radius-md, 8px);
+}
+.seo-locale-links a:hover,
+.seo-locale-links a:focus-visible {
+  color: var(--ds-text, #242424);
+  background: var(--ds-surface-subtle, rgba(127, 127, 127, 0.1));
+}
+.seo-locale-links a[aria-current="page"] {
+  color: var(--ds-text, #242424);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (scripting: none) {
+  #entryScreen,
+  #interfacePolicyState {
+    display: none !important;
+  }
+  html:root:has(#entryScreen) #appShell.app-shell-pending,
+  html:root #appShell.app-shell-pending {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+  }
+  html:root[data-interface-policy="pending"] #v3AppFrame,
+  html:root[data-workspace-mount="pending"] #v3AppFrame,
+  html:root[data-session-verification="pending"] #v3AppFrame {
+    display: block !important;
+  }
+  @media (min-width: 981px) {
+    html:root[data-interface-policy="pending"] #v3AppFrame,
+    html:root[data-workspace-mount="pending"] #v3AppFrame,
+    html:root[data-session-verification="pending"] #v3AppFrame {
+      display: grid !important;
+    }
+  }
+  html:not([data-ssr-route]) #publicHome.hidden,
+  html[data-ssr-route="home"] #publicHome.hidden,
+  html[data-ssr-route="trial"] #trialPage.hidden,
+  html[data-ssr-route="download"] #downloadPage.hidden,
+  html[data-ssr-route="changelog"] #changelogPage.hidden,
+  html[data-ssr-route="status"] #statusPage.hidden {
+    display: block !important;
+  }
+}

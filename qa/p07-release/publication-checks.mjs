@@ -4,12 +4,13 @@ import {ready} from './owned-browser.mjs';
 export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
-   title:'Aeris V6.3 — 账户限制、复核与私人申诉',
-   version:'v2026.12.13.1',
+   title:'Aeris V6.3 — 公开页面多语言与可读性优化',
+   version:'v2026.12.13.2',
    date:'2026-12-13',
-   build:'changelog-2026-12-13-aeris-moderation44',
+   build:'changelog-2026-12-13-aeris-public-seo-i18n',
  };
  const history=[
+   "changelog-2026-12-13-aeris-moderation44",
    "changelog-2026-12-12-aeris-owner-hotfix",
    "changelog-2026-12-12-aeris-feedback43",
    "changelog-2026-12-12-aeris-launcher-plus",

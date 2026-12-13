@@ -7,6 +7,16 @@
       "access": "public"
     },
     {
+      "id": "public-home-en",
+      "path": "/en",
+      "access": "public"
+    },
+    {
+      "id": "public-home-ja",
+      "path": "/ja",
+      "access": "public"
+    },
+    {
       "id": "login",
       "path": "/login",
       "access": "public"
@@ -42,6 +52,16 @@
       "access": "public-limited"
     },
     {
+      "id": "trial-en",
+      "path": "/en/trial",
+      "access": "public-limited"
+    },
+    {
+      "id": "trial-ja",
+      "path": "/ja/trial",
+      "access": "public-limited"
+    },
+    {
       "id": "changelog",
       "path": "/changelog",
       "access": "public"
@@ -49,6 +69,16 @@
     {
       "id": "download",
       "path": "/download",
+      "access": "public"
+    },
+    {
+      "id": "download-en",
+      "path": "/en/download",
+      "access": "public"
+    },
+    {
+      "id": "download-ja",
+      "path": "/ja/download",
       "access": "public"
     },
     {

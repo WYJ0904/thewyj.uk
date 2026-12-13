@@ -1,6 +1,6 @@
-import { displayLanguage, formatDateTime } from './locale.js?release=20261212-aeris-task45-local';
-import { t } from './i18n.js?release=20261212-aeris-task45-local';
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261212-aeris-task45-local";
+import { displayLanguage, formatDateTime } from './locale.js?release=20261213-aeris-task46-seo';
+import { t } from './i18n.js?release=20261213-aeris-task46-seo';
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261213-aeris-task46-seo";
 
 export const $ = (id) => document.getElementById(id);
 

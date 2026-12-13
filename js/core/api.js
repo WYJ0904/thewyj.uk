@@ -1,12 +1,12 @@
-import { displayLanguage, translate } from './locale.js?release=20261212-aeris-task45-local';
-import { messages } from './messages.js?release=20261212-aeris-task45-local';
+import { displayLanguage, translate } from './locale.js?release=20261213-aeris-task46-seo';
+import { messages } from './messages.js?release=20261213-aeris-task46-seo';
 import {
   API_GET_TIMEOUT_MS,
   API_TIMEOUT_MS,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
-} from "./config.js?release=20261212-aeris-task45-local";
-import { accountSessionHeaders } from "./session.js?release=20261212-aeris-task45-local";
+} from "./config.js?release=20261213-aeris-task46-seo";
+import { accountSessionHeaders } from "./session.js?release=20261213-aeris-task46-seo";
 
 export function userErrorKey(code, path) {
   if (code === 'invalid_credentials' && path !== '/api/login') return 'error.verification';
