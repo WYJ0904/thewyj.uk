@@ -18,15 +18,10 @@ Phase 1 exposes **two low-sensitivity, read-only endpoints** under `/api/v1/`:
    - **Entitlement**: Active non-deleted, non-banned, non-restricted account.
 
 2. **`GET /api/v1/favorites`** (Scope: `favorites:read`)
-   - **Purpose**: Read the token owner's pinned and favorited tool slugs mapped to public catalog metadata.
-   - **Whitelisted Fields**:
-     - `tool_id`
+   - **Purpose**: Read the token owner's active pinned and favorited tool IDs (excluding retired tools).
+   - **Whitelisted Fields** (strictly two fields per item; `tool_name`, `category`, `web_path`, `favorited_at`, and `updated_at` are intentionally omitted):
+     - `tool_id` (string)
      - `pinned` (boolean)
-     - `tool_name`
-     - `category`
-     - `web_path`
-     - `favorited_at`
-     - `updated_at`
    - **Query Parameters**: `lang` (`zh-CN` | `en` | `ja`), `pinned_only` (`true` | `false`).
    - **Entitlement**: Requires `tools_access` entitlement (evaluated live from Task 13 memberships/overrides on every request).
 

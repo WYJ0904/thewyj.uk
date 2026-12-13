@@ -176,17 +176,32 @@ try {
     });
     assert.equal(favRes.status, 200);
     assert.equal(favRes.json.total, 1);
-    assert.equal(favRes.json.favorites[0].tool_id, "json-format");
+    assert.deepEqual(favRes.json.favorites, [{ tool_id: "json-format", pinned: true }]);
+    assert.deepEqual(Object.keys(favRes.json.favorites[0]).sort(), ["pinned", "tool_id"]);
     assert.ok(!favRes.text.includes(idA));
     assert.ok(!favRes.text.includes("qa-a"));
 
     const openApi = await httpJson(`${origin}/api/v1/openapi.json`);
     assert.equal(openApi.status, 200);
     assert.equal(openApi.json.openapi, "3.1.0");
+    assert.deepEqual(
+      Object.keys(openApi.json.components.schemas.FavoriteEntry.properties).sort(),
+      ["pinned", "tool_id"],
+    );
+
+    await pageA.selectOption("#devSandboxEndpoint", "favorites");
+    await pageA.click("#devRunSandboxBtn");
+    await pageA.locator("#devSandboxOutput").filter({ hasText: '"synthetic_only": true' }).waitFor({ timeout: 10_000 });
+    const sandboxFavoritesJson = JSON.parse((await pageA.locator("#devSandboxOutput").textContent()).trim());
+    assert.equal(sandboxFavoritesJson.synthetic_only, true);
+    assert.equal(sandboxFavoritesJson.favorites.length, 2);
+    for (const entry of sandboxFavoritesJson.favorites) {
+      assert.deepEqual(Object.keys(entry).sort(), ["pinned", "tool_id"]);
+    }
 
     await pageA.selectOption("#devSandboxEndpoint", "tools");
     await pageA.click("#devRunSandboxBtn");
-    await pageA.locator("#devSandboxOutput").filter({ hasText: '"synthetic_only": true' }).waitFor({ timeout: 10_000 });
+    await pageA.locator("#devSandboxOutput").filter({ hasText: '"tools": [' }).waitFor({ timeout: 10_000 });
   });
 
   await check("Missing, malformed, cookie-only, query-param, scope-mismatch, and version errors", async () => {
@@ -267,7 +282,8 @@ try {
     const allowedFavB = await httpJson(`${origin}/api/v1/favorites?lang=en`, { headers: { Authorization: `Bearer ${patB1}` } });
     assert.equal(allowedFavB.status, 200);
     assert.equal(allowedFavB.json.total, 1);
-    assert.equal(allowedFavB.json.favorites[0].tool_id, "text-diff");
+    assert.deepEqual(allowedFavB.json.favorites, [{ tool_id: "text-diff", pinned: true }]);
+    assert.deepEqual(Object.keys(allowedFavB.json.favorites[0]).sort(), ["pinned", "tool_id"]);
 
     // Existing authenticated APIs remain healthy with session token
     const meB = await httpJson(`${origin}/api/me`, { headers: { "X-Session-Token": sessB } });

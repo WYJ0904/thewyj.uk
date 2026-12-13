@@ -100,12 +100,12 @@ async function queryPersonalFavorites(db, account, searchParams) {
   let rows = [];
   try {
     const sql = pinnedOnly
-      ? `SELECT tool_id, pinned, created_at, updated_at
+      ? `SELECT tool_id, pinned
          FROM task15_tool_favorites
          WHERE user_id = ?1 AND pinned = 1
          ORDER BY updated_at DESC
          LIMIT 200`
-      : `SELECT tool_id, pinned, created_at, updated_at
+      : `SELECT tool_id, pinned
          FROM task15_tool_favorites
          WHERE user_id = ?1
          ORDER BY pinned DESC, updated_at DESC
@@ -125,15 +125,9 @@ async function queryPersonalFavorites(db, account, searchParams) {
     const toolId = String(row.tool_id || "").trim();
     const base = PUBLIC_TOOL_MAP.get(toolId);
     if (!base) continue;
-    const serialized = serializePublicTool(base, lang);
     favorites.push({
-      tool_id: serialized.id,
+      tool_id: base.id,
       pinned: Boolean(row.pinned),
-      tool_name: serialized.name,
-      category: serialized.category,
-      web_path: serialized.web_path,
-      favorited_at: String(row.created_at || ""),
-      updated_at: String(row.updated_at || ""),
     });
   }
 

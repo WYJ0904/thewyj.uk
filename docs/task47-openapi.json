@@ -151,7 +151,7 @@
       "get": {
         "operationId": "listPersonalFavorites",
         "summary": "List your favorited tools",
-        "description": "Returns the authenticated account's favorited and pinned tool IDs mapped to public catalog metadata. Requires scope favorites:read and active tools_access entitlement. Never exposes user_id, saved tool configs, or recent history.",
+        "description": "Returns the authenticated account's active favorited and pinned tool IDs (strictly tool_id and pinned). Requires scope favorites:read and active tools_access entitlement. Never exposes user_id, names, categories, paths, timestamps, saved tool configs, or recent history.",
         "security": [
           {
             "BearerAuth": []
@@ -216,12 +216,7 @@
                   "favorites": [
                     {
                       "tool_id": "json-format",
-                      "pinned": true,
-                      "tool_name": "JSON formatter",
-                      "category": "text",
-                      "web_path": "/tools/json-format",
-                      "favorited_at": "2026-12-13T10:00:00Z",
-                      "updated_at": "2026-12-13T10:00:00Z"
+                      "pinned": true
                     }
                   ]
                 }
@@ -394,14 +389,10 @@
       },
       "FavoriteEntry": {
         "type": "object",
+        "additionalProperties": false,
         "required": [
           "tool_id",
-          "pinned",
-          "tool_name",
-          "category",
-          "web_path",
-          "favorited_at",
-          "updated_at"
+          "pinned"
         ],
         "properties": {
           "tool_id": {
@@ -409,23 +400,6 @@
           },
           "pinned": {
             "type": "boolean"
-          },
-          "tool_name": {
-            "type": "string"
-          },
-          "category": {
-            "type": "string"
-          },
-          "web_path": {
-            "type": "string"
-          },
-          "favorited_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
           }
         }
       },

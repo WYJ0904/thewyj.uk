@@ -73,6 +73,15 @@ const staticOpenApi = JSON.parse(await fs.readFile(path.join(ROOT, "docs", "task
 assert.equal(staticOpenApi.openapi, "3.1.0");
 assert.ok(staticOpenApi.paths["/api/v1/tools"]);
 assert.ok(staticOpenApi.paths["/api/v1/favorites"]);
+assert.deepEqual(
+  Object.keys(staticOpenApi.components.schemas.FavoriteEntry.properties).sort(),
+  ["pinned", "tool_id"],
+);
+assert.deepEqual(
+  staticOpenApi.components.schemas.FavoriteEntry.required.slice().sort(),
+  ["pinned", "tool_id"],
+);
+assert.equal(staticOpenApi.components.schemas.FavoriteEntry.additionalProperties, false);
 
 const mf = new Miniflare({
   modules: true,
@@ -158,13 +167,21 @@ try {
   const sandboxFavs = await callApi(baseEnv, "GET", "/api/developer/sandbox?endpoint=favorites&lang=ja", { sessionToken: bobSession });
   assert.equal(sandboxFavs.status, 200);
   assert.equal(sandboxFavs.json.synthetic_only, true);
+  assert.equal(sandboxFavs.json.favorites.length, 2);
+  for (const entry of sandboxFavs.json.favorites) {
+    assert.deepEqual(Object.keys(entry).sort(), ["pinned", "tool_id"]);
+  }
   assert.ok(!sandboxFavs.text.includes("PRIVATE_ALICE_TEXT"));
 
-  // OpenAPI endpoint works publicly without auth
+  // OpenAPI endpoint works publicly without auth and matches docs/task47-openapi.json
   const openApiRes = await callApi(baseEnv, "GET", "/api/v1/openapi.json");
   assert.equal(openApiRes.status, 200);
   assert.equal(openApiRes.json.openapi, "3.1.0");
   assert.equal(openApiRes.headers.get("X-API-Version"), "1");
+  assert.deepEqual(
+    { ...openApiRes.json, servers: staticOpenApi.servers },
+    staticOpenApi,
+  );
 
   // Portal rejects Bearer token (must use in-app session!)
   const createToolsToken = await callApi(baseEnv, "POST", "/api/developer/tokens", {
@@ -242,16 +259,33 @@ try {
   assert.equal(scopeDenied.status, 403);
   assert.equal(scopeDenied.json.code, "api_scope_denied");
 
-  // Valid favorites read for Alice (excludes retired 'temporary-file', excludes user_id/source_ref/saved_configs)
+  // Valid favorites read for Alice (excludes retired 'temporary-file', strictly tool_id + pinned only)
+  await db.prepare(
+    `INSERT INTO task15_tool_favorites (user_id, tool_id, pinned, created_at, updated_at, source, source_ref)
+     VALUES ('u_alice', 'base64', 0, '2026-12-11T00:00:00Z', '2026-12-11T00:00:00Z', 'cloud', 'internal-ref-alice-2')`,
+  ).run();
   const favAlice = await callApi(baseEnv, "GET", "/api/v1/favorites?lang=ja", { bearer: aliceFullPat });
   assert.equal(favAlice.status, 200);
-  assert.equal(favAlice.json.total, 1);
-  assert.equal(favAlice.json.favorites[0].tool_id, "json-format");
-  assert.equal(favAlice.json.favorites[0].pinned, true);
+  assert.equal(favAlice.json.lang, "ja");
+  assert.equal(favAlice.json.total, 2);
+  assert.deepEqual(favAlice.json.favorites, [
+    { tool_id: "json-format", pinned: true },
+    { tool_id: "base64", pinned: false },
+  ]);
+  for (const entry of favAlice.json.favorites) {
+    assert.deepEqual(Object.keys(entry).sort(), ["pinned", "tool_id"]);
+  }
+  const favAlicePinned = await callApi(baseEnv, "GET", "/api/v1/favorites?lang=en&pinned_only=true", { bearer: aliceFullPat });
+  assert.equal(favAlicePinned.status, 200);
+  assert.equal(favAlicePinned.json.total, 1);
+  assert.deepEqual(favAlicePinned.json.favorites, [{ tool_id: "json-format", pinned: true }]);
   assert.ok(!favAlice.text.includes("u_alice"));
   assert.ok(!favAlice.text.includes("internal-ref-alice"));
   assert.ok(!favAlice.text.includes("PRIVATE_ALICE_TEXT"));
   assert.ok(!favAlice.text.includes("text-diff"));
+  assert.ok(!favAlice.text.includes("tool_name"));
+  assert.ok(!favAlice.text.includes("favorited_at"));
+  assert.ok(!favAlice.text.includes("updated_at"));
 
   // Account isolation & entitlement enforcement for Bob
   const bobTokenRes = await callApi(baseEnv, "POST", "/api/developer/tokens", {
@@ -282,7 +316,8 @@ try {
   const bobFavAllowed = await callApi(baseEnv, "GET", "/api/v1/favorites?lang=en", { bearer: bobPat });
   assert.equal(bobFavAllowed.status, 200);
   assert.equal(bobFavAllowed.json.total, 1);
-  assert.equal(bobFavAllowed.json.favorites[0].tool_id, "text-diff");
+  assert.deepEqual(bobFavAllowed.json.favorites, [{ tool_id: "text-diff", pinned: true }]);
+  assert.deepEqual(Object.keys(bobFavAllowed.json.favorites[0]).sort(), ["pinned", "tool_id"]);
 
   // Concurrency / shared account cap test:
   // Alice already used:

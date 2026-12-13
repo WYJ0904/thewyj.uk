@@ -106,7 +106,7 @@ export function buildTask47OpenApiSpec(origin = "https://thewyj.uk") {
           operationId: "listPersonalFavorites",
           summary: "List your favorited tools",
           description:
-            "Returns the authenticated account's favorited and pinned tool IDs mapped to public catalog metadata. Requires scope favorites:read and active tools_access entitlement. Never exposes user_id, saved tool configs, or recent history.",
+            "Returns the authenticated account's active favorited and pinned tool IDs (strictly tool_id and pinned). Requires scope favorites:read and active tools_access entitlement. Never exposes user_id, names, categories, paths, timestamps, saved tool configs, or recent history.",
           security: [{ BearerAuth: [] }],
           "x-required-scope": TASK47_SCOPES["favorites:read"].scope,
           parameters: [
@@ -144,11 +144,6 @@ export function buildTask47OpenApiSpec(origin = "https://thewyj.uk") {
                       {
                         tool_id: "json-format",
                         pinned: true,
-                        tool_name: "JSON formatter",
-                        category: "text",
-                        web_path: "/tools/json-format",
-                        favorited_at: "2026-12-13T10:00:00Z",
-                        updated_at: "2026-12-13T10:00:00Z",
                       },
                     ],
                   },
@@ -238,15 +233,11 @@ export function buildTask47OpenApiSpec(origin = "https://thewyj.uk") {
         },
         FavoriteEntry: {
           type: "object",
-          required: ["tool_id", "pinned", "tool_name", "category", "web_path", "favorited_at", "updated_at"],
+          additionalProperties: false,
+          required: ["tool_id", "pinned"],
           properties: {
             tool_id: { type: "string" },
             pinned: { type: "boolean" },
-            tool_name: { type: "string" },
-            category: { type: "string" },
-            web_path: { type: "string" },
-            favorited_at: { type: "string", format: "date-time" },
-            updated_at: { type: "string", format: "date-time" },
           },
         },
         FavoritesResponse: {
@@ -280,11 +271,6 @@ export function buildTask47OpenApiSpec(origin = "https://thewyj.uk") {
 export function buildSyntheticSandboxPayload(endpoint = "tools", lang = "zh-CN") {
   const safeLang = ["zh-CN", "en", "ja"].includes(lang) ? lang : "zh-CN";
   if (endpoint === "favorites") {
-    const names = {
-      "zh-CN": { tool: "JSON 格式化", tool2: "文本差异对比" },
-      en: { tool: "JSON formatter", tool2: "Compare text" },
-      ja: { tool: "JSON 整形", tool2: "テキストの差分" },
-    }[safeLang];
     return {
       ok: true,
       sandbox: true,
@@ -296,20 +282,10 @@ export function buildSyntheticSandboxPayload(endpoint = "tools", lang = "zh-CN")
         {
           tool_id: "json-format",
           pinned: true,
-          tool_name: names.tool,
-          category: "text",
-          web_path: "/tools/json-format",
-          favorited_at: "2026-12-13T08:00:00Z",
-          updated_at: "2026-12-13T08:05:00Z",
         },
         {
           tool_id: "text-diff",
           pinned: false,
-          tool_name: names.tool2,
-          category: "text",
-          web_path: "/tools/text-diff",
-          favorited_at: "2026-12-12T12:00:00Z",
-          updated_at: "2026-12-12T12:00:00Z",
         },
       ],
     };

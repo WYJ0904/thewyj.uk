@@ -79,7 +79,8 @@ await withLocalApp(async ({ after, db, password, errors }) => {
     assert.equal(favRes.status, 200);
     const favJson = await favRes.json();
     assert.equal(favJson.total, 1);
-    assert.equal(favJson.favorites[0].tool_id, "json-format");
+    assert.deepEqual(favJson.favorites, [{ tool_id: "json-format", pinned: true }]);
+    assert.deepEqual(Object.keys(favJson.favorites[0]).sort(), ["pinned", "tool_id"]);
 
     // Refresh logs in browser and verify redacted log appears without raw token
     await pageA.click("#devRefreshLogsBtn");
@@ -94,6 +95,11 @@ await withLocalApp(async ({ after, db, password, errors }) => {
     await pageA.selectOption("#devSandboxLang", "en");
     await pageA.click("#devRunSandboxBtn");
     await pageA.locator("#devSandboxOutput").filter({ hasText: '"synthetic_only": true' }).waitFor({ timeout: 10_000 });
+    const sandboxFavs = JSON.parse((await pageA.locator("#devSandboxOutput").textContent()).trim());
+    assert.equal(sandboxFavs.favorites.length, 2);
+    for (const entry of sandboxFavs.favorites) {
+      assert.deepEqual(Object.keys(entry).sort(), ["pinned", "tool_id"]);
+    }
 
     // Switch to English and check zero stray Han characters inside #accountPanelDeveloper
     await pageA.selectOption("#sidebarLanguage select", "en");
@@ -159,7 +165,8 @@ await withLocalApp(async ({ after, db, password, errors }) => {
     assert.equal(favResB.status, 200);
     const favJsonB = await favResB.json();
     assert.equal(favJsonB.total, 1);
-    assert.equal(favJsonB.favorites[0].tool_id, "text-diff");
+    assert.deepEqual(favJsonB.favorites, [{ tool_id: "text-diff", pinned: true }]);
+    assert.deepEqual(Object.keys(favJsonB.favorites[0]).sort(), ["pinned", "tool_id"]);
     await ctxB.close();
 
     assert.deepEqual(pageErrors, [], `Unexpected page errors: ${pageErrors.join("; ")}`);
