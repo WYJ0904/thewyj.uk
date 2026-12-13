@@ -181,8 +181,8 @@ async function runWorkerChecks() {
       const alternates = parseLinkTags(html, "alternate").filter((a) => a.hreflang);
       if (entry.loc.endsWith("/changelog")) {
         assert.equal(alternates.length, 0, "Monolingual changelog must not declare en/ja hreflang");
-        assert.ok(html.includes("changelog-2026-12-13-aeris-moderation44"), "Changelog SSR must include real entries");
-        assert.ok(html.includes("v2026.12.13.1"), "Changelog SSR must include latest version");
+        assert.ok(html.includes("changelog-2026-12-13-aeris-public-seo-i18n"), "Changelog SSR must include newest Web release entry");
+        assert.ok(html.includes("v2026.12.13.2"), "Changelog SSR must include latest version");
       } else {
         assert.equal(alternates.length, 4, `Expected 4 hreflang links on ${entry.loc}`);
         assert.deepEqual(
