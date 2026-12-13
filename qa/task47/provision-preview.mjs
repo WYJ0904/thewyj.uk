@@ -142,7 +142,13 @@ const mergedPlainVars = {
 
 const envVarsPayload = {};
 for (const [k, v] of Object.entries(mergedPlainVars)) {
-  assert.ok(k === "ANDROID_APK_KEY" || !/TOKEN|SECRET|PASSWORD|PEPPER|API_KEY|PRIVATE_KEY/i.test(k), `Unexpected secret-like plain var: ${k}`);
+  assert.ok(
+    k === "ANDROID_APK_KEY"
+      || k === "TASK47_API_TOKEN_RATE_LIMIT"
+      || k === "TASK47_API_TOKEN_DAILY_QUOTA"
+      || !/TOKEN|SECRET|PASSWORD|PEPPER|API_KEY|PRIVATE_KEY/i.test(k),
+    `Unexpected secret-like plain var: ${k}`,
+  );
   envVarsPayload[k] = { type: "plain_text", value: String(v) };
 }
 const secretNames = [
