@@ -6,6 +6,8 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -14,7 +16,10 @@ import android.provider.MediaStore
 import android.security.NetworkSecurityPolicy
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -47,6 +52,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import uk.thewyj.app.MainActivity
+import uk.thewyj.app.R
 import uk.thewyj.app.core.auth.AccountSnapshot
 import uk.thewyj.app.core.web.NavigationDecision
 import uk.thewyj.app.core.web.WebRoutePolicy
@@ -60,6 +66,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.SocketException
+import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
@@ -259,6 +266,117 @@ class CloudClipboardInstrumentedTest {
         scrollTo(offlineText).assertIsDisplayed()
     }
 
+    @Test fun trilingualClipboardAuthorizationReceiveCopyAndShareFlow() {
+        data class LocaleFlow(
+            val tag: String,
+            val expectedSynced: String,
+            val expectedReadBtn: String,
+            val expectedSendBtn: String,
+            val expectedSentNotice: String,
+            val expectedRefreshBtn: String,
+            val expectedCopyBtn: String,
+            val expectedCopiedNotice: String,
+            val expectedCloseBtn: String,
+            val expectedShareHeader: String,
+            val expectedShareConfirmBtn: String,
+        )
+        val flows = listOf(
+            LocaleFlow(
+                tag = "zh-CN",
+                expectedSynced = "已同步 · 1 台授权设备",
+                expectedReadBtn = "读取系统剪贴板",
+                expectedSendBtn = "发送到云端",
+                expectedSentNotice = "已发送至云剪贴板",
+                expectedRefreshBtn = "刷新",
+                expectedCopyBtn = "复制",
+                expectedCopiedNotice = "已复制到系统剪贴板",
+                expectedCloseBtn = "关闭",
+                expectedShareHeader = "收到系统分享 · 请确认后再同步",
+                expectedShareConfirmBtn = "确认发送至云剪贴板",
+            ),
+            LocaleFlow(
+                tag = "en",
+                expectedSynced = "Synced · Authorized devices: 1",
+                expectedReadBtn = "Read clipboard",
+                expectedSendBtn = "Send to cloud",
+                expectedSentNotice = "Sent to cloud clipboard",
+                expectedRefreshBtn = "Refresh",
+                expectedCopyBtn = "Copy",
+                expectedCopiedNotice = "Copied to clipboard",
+                expectedCloseBtn = "Close",
+                expectedShareHeader = "Shared content received. Confirm to sync.",
+                expectedShareConfirmBtn = "Send to cloud clipboard",
+            ),
+            LocaleFlow(
+                tag = "ja",
+                expectedSynced = "同期済み・許可済み端末1台",
+                expectedReadBtn = "クリップボードを読み取る",
+                expectedSendBtn = "クラウドに送信",
+                expectedSentNotice = "クラウドクリップボードに送信しました",
+                expectedRefreshBtn = "更新",
+                expectedCopyBtn = "コピー",
+                expectedCopiedNotice = "クリップボードにコピーしました",
+                expectedCloseBtn = "閉じる",
+                expectedShareHeader = "共有された内容を受け取りました。同期する前に確認してください。",
+                expectedShareConfirmBtn = "クラウドクリップボードに送信",
+            ),
+        )
+        for (flow in flows) {
+            val res = localizedResources(flow.tag)
+            // Verify resolved locale and resource strings before asserting UI nodes.
+            assertEquals(Locale.forLanguageTag(flow.tag).language, res.configuration.locales[0].language)
+            assertEquals(flow.expectedSynced, res.getString(R.string.clipboard_synced, 1))
+            assertEquals(flow.expectedReadBtn, res.getString(R.string.read_clipboard))
+            assertEquals(flow.expectedShareConfirmBtn, res.getString(R.string.confirm_send))
+
+            val server = openScreen(flow.tag, flow.expectedSynced)
+            try {
+                scrollTo(res.getString(R.string.devices_permissions)).performClick()
+                waitForText(res.getString(R.string.devices_title))
+                composeRule.onNodeWithText(res.getString(R.string.done)).performClick()
+
+                val clipText = "Trilingual-${flow.tag}-${UUID.randomUUID()}"
+                installSystemClip(clipText)
+                scrollTo(flow.expectedReadBtn).performClick()
+                scrollTo(flow.expectedSendBtn).performClick()
+                composeRule.waitUntil(10_000) { flow.expectedSentNotice in notices }
+
+                val peerText = "Peer-${flow.tag}-${UUID.randomUUID()}"
+                server.addWebText("web-${flow.tag}", peerText)
+                scrollTo(flow.expectedRefreshBtn).performClick()
+                composeRule.waitUntil(10_000) { "web-${flow.tag}:received" in server.receipts }
+                scrollTo(peerText).assertIsDisplayed().performClick()
+                composeRule.onNode(hasText(flow.expectedCopyBtn) and hasAnyAncestor(isDialog())).performClick()
+                composeRule.waitUntil(10_000) { flow.expectedCopiedNotice in notices }
+                assertEquals(peerText, readSystemClip())
+                composeRule.onNodeWithText(flow.expectedCloseBtn).performClick()
+
+                val sharedText = "Share-${flow.tag}-${UUID.randomUUID()}"
+                composeRule.runOnIdle {
+                    pendingShares.value = listOf(
+                        PendingSharePayload(
+                            id = "share-${flow.tag}",
+                            itemType = "text",
+                            text = sharedText,
+                            sourceApp = "android_share",
+                        ),
+                    )
+                }
+                scrollTo(flow.expectedShareHeader).assertIsDisplayed()
+                scrollTo(flow.expectedShareConfirmBtn).performClick()
+                composeRule.waitUntil(10_000) { server.items.any { it.optString("content_text") == sharedText } }
+            } finally {
+                composeRule.runOnIdle { pendingShares.value = emptyList() }
+                notices.clear()
+                screen?.close()
+                screen = null
+                peer?.close()
+                peer = null
+                store.clearAccountData(account.id)
+            }
+        }
+    }
+
     @Test fun clipboardWebViewRouteUsesTrustedMainFrameAndExposesOnlyOpen() {
         val policy = WebRoutePolicy("https://thewyj.uk")
         assertEquals("/clipboard", policy.spaRoute("https://thewyj.uk/clipboard"))
@@ -271,22 +389,44 @@ class CloudClipboardInstrumentedTest {
         assertFalse(policy.allowsClipboardBridge("https://thewyj.uk:444/clipboard", isMainFrame = true))
     }
 
-    private fun openScreen(): ClipboardPeer {
+    private fun localizedConfiguration(languageTag: String): Configuration =
+        Configuration(context.resources.configuration).apply {
+            setLocale(Locale.forLanguageTag(languageTag))
+        }
+
+    private fun localizedResources(languageTag: String): Resources =
+        context.createConfigurationContext(localizedConfiguration(languageTag)).resources
+
+    private fun openScreen(
+        languageTag: String = "zh-CN",
+        expectedSyncedText: String = "已同步 · 1 台授权设备",
+    ): ClipboardPeer {
+        val localizedConfig = localizedConfiguration(languageTag)
+        val localizedRes = context.createConfigurationContext(localizedConfig).resources
+        // Verify active fixture locale before launching Compose UI assertions.
+        assertEquals(Locale.forLanguageTag(languageTag).language, localizedRes.configuration.locales[0].language)
+        assertEquals(expectedSyncedText, localizedRes.getString(R.string.clipboard_synced, 1))
+
         val server = ClipboardPeer().also { peer = it }
         assertTrue(NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("127.0.0.1"))
         val api = CloudClipboardApiClient(baseUrl = server.baseUrl, tokenProvider = { TEST_SESSION })
         screen = ActivityScenario.launch(ComponentActivity::class.java).also { scenario ->
             scenario.onActivity { activity ->
                 activity.setContent {
-                    CloudClipboardScreen(
-                        account = account,
-                        pendingShares = pendingShares.value,
-                        syncPulse = syncPulse.value,
-                        onDismissShare = { id -> pendingShares.value = pendingShares.value.filterNot { it.id == id } },
-                        onNotify = { notices.add(it) },
-                        onBack = {},
-                        apiClient = api,
-                    )
+                    CompositionLocalProvider(
+                        LocalConfiguration provides localizedConfig,
+                        LocalResources provides localizedRes,
+                    ) {
+                        CloudClipboardScreen(
+                            account = account,
+                            pendingShares = pendingShares.value,
+                            syncPulse = syncPulse.value,
+                            onDismissShare = { id -> pendingShares.value = pendingShares.value.filterNot { it.id == id } },
+                            onNotify = { notices.add(it) },
+                            onBack = {},
+                            apiClient = api,
+                        )
+                    }
                 }
             }
         }
@@ -294,7 +434,7 @@ class CloudClipboardInstrumentedTest {
         composeRule.waitUntil(35_000) {
             server.syncReads.containsAll(listOf("GET /api/clipboard/capabilities", "GET /api/clipboard/items"))
         }
-        waitForText("已同步 · 1 台授权设备")
+        waitForText(expectedSyncedText)
         return server
     }
 
