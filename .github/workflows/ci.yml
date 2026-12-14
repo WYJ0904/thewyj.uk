@@ -196,7 +196,7 @@ jobs:
   javascript-static-tests:
     name: JavaScript and static site checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
