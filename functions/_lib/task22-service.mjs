@@ -133,23 +133,47 @@ async function roomQuota(db, owner, ref, now) {
   return enabled ? roomBytesSql(ref, now) : '0';
 }
 
-export function transferBytesSql(kind, ref, now) {
+async function hasTask48IsolationTables(db) {
+  try {
+    const res = await db.prepare(
+      "SELECT COUNT(*) AS cnt FROM sqlite_master WHERE type = 'table' AND name IN ('task48_knowledge_documents', 'task48_knowledge_upload_reservations')",
+    ).first();
+    return Number(res?.cnt || 0) >= 2;
+  } catch {
+    return false;
+  }
+}
+
+export function transferBytesSql(kind, ref, now, { excludeKnowledge = false } = {}) {
+  const resExclude = excludeKnowledge
+    ? "AND NOT EXISTS (SELECT 1 FROM task48_knowledge_upload_reservations ku WHERE ku.session_id = task22_upload_sessions.id)"
+    : "";
+  const docExclude = excludeKnowledge
+    ? "AND NOT EXISTS (SELECT 1 FROM task48_knowledge_documents kd WHERE kd.share_id = s.id)"
+    : "";
   return `COALESCE((SELECT SUM(total_bytes) FROM task22_upload_sessions
-    WHERE owner_kind=${kind} AND owner_ref=${ref} AND state='active' AND expires_at>${now}),0)
+    WHERE owner_kind=${kind} AND owner_ref=${ref} AND state='active' AND expires_at>${now} ${resExclude}),0)
     + COALESCE((SELECT SUM(f.size_bytes) FROM task22_share_files f JOIN task22_shares s ON s.id=f.share_id
-      WHERE s.owner_kind=${kind} AND s.owner_ref=${ref} AND ${liveShareSql('s', now)}),0)`;
+      WHERE s.owner_kind=${kind} AND s.owner_ref=${ref} AND ${liveShareSql('s', now)} ${docExclude}),0)`;
 }
 
 async function quotaBytes(db, owner) {
   const roomBytes = await roomQuota(db, owner, '?2', '?3');
+  const excludeKnowledge = await hasTask48IsolationTables(db);
+  const resExclude = excludeKnowledge
+    ? "AND NOT EXISTS (SELECT 1 FROM task48_knowledge_upload_reservations ku WHERE ku.session_id = task22_upload_sessions.id)"
+    : "";
+  const docExclude = excludeKnowledge
+    ? "AND NOT EXISTS (SELECT 1 FROM task48_knowledge_documents kd WHERE kd.share_id = share.id)"
+    : "";
   const now = isoNow();
   const [sessions, shares] = await Promise.all([
     first(db, `SELECT COALESCE(SUM(total_bytes), 0) AS bytes FROM task22_upload_sessions
-      WHERE owner_kind = ?1 AND owner_ref = ?2 AND state = 'active' AND expires_at > ?3`,
+      WHERE owner_kind = ?1 AND owner_ref = ?2 AND state = 'active' AND expires_at > ?3 ${resExclude}`,
     [owner.kind, owner.ref, now]),
     first(db, `SELECT COALESCE(SUM(file.size_bytes), 0) + ${roomBytes} AS bytes FROM task22_share_files file
       JOIN task22_shares share ON share.id = file.share_id
-      WHERE share.owner_kind = ?1 AND share.owner_ref = ?2 AND ${liveShareSql("share", "?3")}`,
+      WHERE share.owner_kind = ?1 AND share.owner_ref = ?2 AND ${liveShareSql("share", "?3")} ${docExclude}`,
     [owner.kind, owner.ref, now]),
   ]);
   const reservedBytes = Number(sessions?.bytes || 0);
@@ -235,7 +259,7 @@ export async function transferCapabilities(db, account, input = {}) {
   };
 }
 
-export async function createUploadSession(db, account, env, input) {
+export async function createUploadSession(db, account, env, input, internalOptions = null) {
   requireAllowedFields(input, new Set([
     "guest_id", "password", "minutes", "max_downloads", "one_time", "file_count", "total_bytes", "access_scope", "idempotency_key",
   ]));
@@ -264,8 +288,10 @@ export async function createUploadSession(db, account, env, input) {
     return existing;
   };
   const previous=await replay();if(previous)return previous;
-  const limit = await storageLimitBytes(db, account, input.guest_id);
-  if (totalBytes + await activeBytes(db, owner) > limit) {
+  const bypassTransferQuota = Boolean(internalOptions?.internalQuotaBypass && accessScope === "private" && owner.kind === "user");
+  const excludeKnowledge = await hasTask48IsolationTables(db);
+  const limit = bypassTransferQuota ? Number.MAX_SAFE_INTEGER : await storageLimitBytes(db, account, input.guest_id);
+  if (!bypassTransferQuota && totalBytes + await activeBytes(db, owner) > limit) {
     throw new Task22Error("当前账户的文件存储配额不足", 413, "transfer_storage_quota_exceeded");
   }
   const id = randomToken(24);
@@ -275,14 +301,29 @@ export async function createUploadSession(db, account, env, input) {
     minutes * 60 * 1000,
   )));
   // One SQLite statement serializes the reservation with its quota predicate.
-  const roomBytes = await roomQuota(db, owner, '?3', '?10');
+  const roomBytes = bypassTransferQuota ? '0' : await roomQuota(db, owner, '?3', '?10');
   const dailyLimit=owner.kind==='guest'?GUEST_DAILY_CREATE_LIMIT:USER_DAILY_CREATE_LIMIT;
   let result;
-  try {result=await db.batch([db.prepare(`INSERT INTO task22_upload_sessions (
+  try {
+    if (bypassTransferQuota) {
+      result = await db.batch([
+        db.prepare(`INSERT INTO task22_upload_sessions (
+          id, owner_kind, owner_ref, state, file_count, total_bytes, password_hash,
+          minutes, max_downloads, one_time, created_at, updated_at, expires_at, access_scope, idempotency_key
+        ) VALUES (?1, ?2, ?3, 'active', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11, ?12, ?13)
+        RETURNING *`).bind(
+          id, owner.kind, owner.ref, fileCount, totalBytes,
+          await passwordHash(input.password, env), minutes, maxDownloads, oneTime ? 1 : 0,
+          now, expiresAt, accessScope, idempotencyKey,
+        ),
+        fileAuditStatement(db, owner.ref, id, 'upload_initialized', 'ok', 'task22_upload_sessions'),
+      ]);
+    } else {
+      result = await db.batch([db.prepare(`INSERT INTO task22_upload_sessions (
       id, owner_kind, owner_ref, state, file_count, total_bytes, password_hash,
       minutes, max_downloads, one_time, created_at, updated_at, expires_at, access_scope, idempotency_key
     ) SELECT ?1, ?2, ?3, 'active', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11, ?13,?14
-    WHERE ?5 + ${transferBytesSql('?2', '?3', '?10')} + ${roomBytes} <= ?12
+    WHERE ?5 + ${transferBytesSql('?2', '?3', '?10', { excludeKnowledge })} + ${roomBytes} <= ?12
       AND COALESCE((SELECT create_count FROM task22_usage_daily WHERE owner_ref=?3 AND usage_date=substr(?10,1,10)),0)<?15
     RETURNING *`).bind(
     id, owner.kind, owner.ref, fileCount, totalBytes,
@@ -291,7 +332,9 @@ export async function createUploadSession(db, account, env, input) {
   ),db.prepare(`INSERT INTO task22_usage_daily(owner_ref,usage_date,create_count,updated_at)
     SELECT ?1,substr(?2,1,10),1,?2 WHERE EXISTS(SELECT 1 FROM task22_upload_sessions WHERE id=?3)
     ON CONFLICT(owner_ref,usage_date) DO UPDATE SET create_count=create_count+1,updated_at=excluded.updated_at`).bind(owner.ref,now,id),
-    fileAuditStatement(db,owner.ref,id,'upload_initialized','ok','task22_upload_sessions')]);}
+    fileAuditStatement(db,owner.ref,id,'upload_initialized','ok','task22_upload_sessions')]);
+    }
+  }
   catch(error){const winner=await replay();if(winner)return winner;throw error;}
   const created=result[0]?.results?.[0];
   if (!created) {
@@ -302,7 +345,7 @@ export async function createUploadSession(db, account, env, input) {
   return created;
 }
 
-export async function allocateUploadFile(db, account, env, input) {
+export async function allocateUploadFile(db, account, env, input, internalOptions = null) {
   const storage = env.WYJ_STORAGE;
   requireAllowedFields(input, new Set([
     "session_id", "guest_id", "file_id", "relative_path", "file_name", "mime_type", "size_bytes",
@@ -345,13 +388,16 @@ export async function allocateUploadFile(db, account, env, input) {
   if (sessionBytes + sizeBytes > Number(session.total_bytes)) {
     throw new Task22Error("任务总大小与声明不一致", 413, "transfer_session_size_exceeded");
   }
-  const limit = await storageLimitBytes(db, account, input.guest_id);
-  // The active session's declared bytes were already charged at creation;
-  // only newly allocated bytes beyond that declaration need the limit check.
-  const accountedBySession = Number(session.total_bytes || 0);
-  const outsideBytes = await activeBytes(db, owner) - accountedBySession;
-  if (sizeBytes + Math.max(0, outsideBytes) > limit) {
-    throw new Task22Error("当前账户的文件存储配额不足", 413, "transfer_storage_quota_exceeded");
+  const bypassTransferQuota = Boolean(internalOptions?.internalQuotaBypass && session.access_scope === "private" && owner.kind === "user");
+  if (!bypassTransferQuota) {
+    const limit = await storageLimitBytes(db, account, input.guest_id);
+    // The active session's declared bytes were already charged at creation;
+    // only newly allocated bytes beyond that declaration need the limit check.
+    const accountedBySession = Number(session.total_bytes || 0);
+    const outsideBytes = await activeBytes(db, owner) - accountedBySession;
+    if (sizeBytes + Math.max(0, outsideBytes) > limit) {
+      throw new Task22Error("当前账户的文件存储配额不足", 413, "transfer_storage_quota_exceeded");
+    }
   }
   const now = isoNow();
   // Parts are uploaded straight into one R2 object so downloads can stream it

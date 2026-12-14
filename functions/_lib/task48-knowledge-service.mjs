@@ -1,13 +1,18 @@
 import { hasAccountEntitlement } from "./task13-model.mjs";
 import { Task22Error } from "./task22-model.mjs";
+import { abortUploadSession } from "./task22-service.mjs";
 import { secureFilesV1 } from "./secure-file-service.mjs";
 import { SecureFileError } from "./secure-file-policy.mjs";
 import { recordMeteredUsage } from "./task32-service.mjs";
 import {
   buildFtsMatchQuery,
   buildHighlightedParts,
-  parseKnowledgeDocument,
+  initPdfRangeCatalogFromStorage,
+  parsePdfPageBatchFromStorage,
+  parseTxtMdRangeBatchFromStorage,
   resolveKnowledgeDocType,
+  TASK48_DEFAULT_BATCH_BYTES,
+  TASK48_DEFAULT_BATCH_PAGES,
   TASK48_DEFAULT_MAX_CHARS,
   TASK48_DEFAULT_MAX_CHUNKS,
   TASK48_DEFAULT_MAX_FILE_BYTES,
@@ -26,10 +31,29 @@ import {
   vectorIdForChunk,
 } from "./task48-rag-service.mjs";
 
-const FREE_MAX_DOCS = 20;
-const MEMBER_MAX_DOCS = 100;
-const FREE_MAX_TOTAL_BYTES = 30 * 1024 * 1024;
-const MEMBER_MAX_TOTAL_BYTES = 200 * 1024 * 1024;
+export const TASK48_TIER_DEFAULTS = Object.freeze({
+  free: Object.freeze({
+    tier: "free",
+    maxTotalBytes: 500 * 1024 * 1024,
+    maxDocs: 100,
+    maxFileBytes: 50 * 1024 * 1024,
+    maxPdfPages: 500,
+  }),
+  member_full: Object.freeze({
+    tier: "member_full",
+    maxTotalBytes: 5 * 1024 * 1024 * 1024,
+    maxDocs: 1000,
+    maxFileBytes: 100 * 1024 * 1024,
+    maxPdfPages: 1000,
+  }),
+  admin: Object.freeze({
+    tier: "admin",
+    maxTotalBytes: 20 * 1024 * 1024 * 1024,
+    maxDocs: 5000,
+    maxFileBytes: 200 * 1024 * 1024,
+    maxPdfPages: 2000,
+  }),
+});
 const CLEANUP_BATCH_LIMIT = 50;
 
 function nowIso(now = new Date()) {
@@ -74,28 +98,154 @@ async function runSql(db, sql, params = []) {
   return stmt.run();
 }
 
-export function knowledgeLimitsForAccount(env, account) {
-  const privileged = Boolean(
-    account && (
-      ["admin", "super_admin"].includes(String(account.role || "").toLowerCase())
-      || hasAccountEntitlement(account, "tools_access")
-    ),
-  );
+export function resolveAccountQuotaTier(account) {
+  if (!account) return "free";
+  if (Boolean(account.is_super_admin) || ["admin", "super_admin"].includes(String(account.role || "").toLowerCase())) {
+    return "admin";
+  }
+  const hasFullOrLifetime =
+    hasAccountEntitlement(account, "all_features_access")
+    || account.membership === "lifetime"
+    || Boolean(account.membership_summary?.permanent)
+    || Boolean(account.membership_summary?.lifetime)
+    || (Array.isArray(account.memberships) && account.memberships.some((m) => (
+      m?.status === "active"
+      && (Boolean(m?.is_lifetime) || ["all_access_monthly", "all_access_lifetime", "legacy_all_monthly", "legacy_all_lifetime"].includes(String(m?.plan_code || "")))
+    )));
+  return hasFullOrLifetime ? "member_full" : "free";
+}
+
+function tierEnvOverrides(env, tier) {
+  const prefix = tier === "admin" ? "TASK48_ADMIN" : (tier === "member_full" ? "TASK48_MEMBER" : "TASK48_FREE");
   return {
-    maxFileBytes: positiveIntOr(env?.TASK48_MAX_FILE_BYTES, TASK48_DEFAULT_MAX_FILE_BYTES, 1024, 25 * 1024 * 1024),
-    maxPdfPages: positiveIntOr(env?.TASK48_MAX_PDF_PAGES, TASK48_DEFAULT_MAX_PDF_PAGES, 1, 500),
-    maxChars: positiveIntOr(env?.TASK48_MAX_CHARS, TASK48_DEFAULT_MAX_CHARS, 1000, 2_000_000),
-    maxChunks: positiveIntOr(env?.TASK48_MAX_CHUNKS, TASK48_DEFAULT_MAX_CHUNKS, 10, 1200),
-    parseTimeoutMs: positiveIntOr(env?.TASK48_PARSE_TIMEOUT_MS, TASK48_DEFAULT_PARSE_TIMEOUT_MS, 50, 30_000),
-    maxDocs: positiveIntOr(env?.TASK48_MAX_DOCS_PER_USER, privileged ? MEMBER_MAX_DOCS : FREE_MAX_DOCS, 1, 1000),
-    maxTotalBytes: positiveIntOr(
-      env?.TASK48_MAX_BYTES_PER_USER,
-      privileged ? MEMBER_MAX_TOTAL_BYTES : FREE_MAX_TOTAL_BYTES,
-      1024,
-      2 * 1024 * 1024 * 1024,
-    ),
-    tier: privileged ? "member" : "standard",
+    maxTotalBytes: env?.[`${prefix}_MAX_BYTES_PER_USER`] ?? env?.TASK48_MAX_BYTES_PER_USER,
+    maxDocs: env?.[`${prefix}_MAX_DOCS_PER_USER`] ?? env?.TASK48_MAX_DOCS_PER_USER,
+    maxFileBytes: env?.[`${prefix}_MAX_FILE_BYTES`] ?? env?.TASK48_MAX_FILE_BYTES,
+    maxPdfPages: env?.[`${prefix}_MAX_PDF_PAGES`] ?? env?.TASK48_MAX_PDF_PAGES,
   };
+}
+
+function resolveTierLimitsObject(tier, row = null, env = {}) {
+  const base = TASK48_TIER_DEFAULTS[tier] || TASK48_TIER_DEFAULTS.free;
+  const ov = tierEnvOverrides(env, tier);
+  const nonNegIntOr = (raw, fallback, min, max) => {
+    if (raw === undefined || raw === null || raw === "") return fallback;
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < 0) return fallback;
+    return Math.max(min, Math.min(max, Math.floor(num)));
+  };
+  return {
+    tier: base.tier,
+    maxFileBytes: positiveIntOr(ov.maxFileBytes, positiveIntOr(row?.max_file_bytes, base.maxFileBytes, 1024, 500 * 1024 * 1024), 1024, 500 * 1024 * 1024),
+    maxPdfPages: positiveIntOr(ov.maxPdfPages, positiveIntOr(row?.max_pdf_pages, base.maxPdfPages, 1, 10_000), 1, 10_000),
+    maxDocs: positiveIntOr(ov.maxDocs, positiveIntOr(row?.max_docs, base.maxDocs, 1, 50_000), 1, 50_000),
+    maxTotalBytes: positiveIntOr(ov.maxTotalBytes, positiveIntOr(row?.max_total_bytes, base.maxTotalBytes, 1024, 100 * 1024 * 1024 * 1024), 1024, 100 * 1024 * 1024 * 1024),
+    maxChars: nonNegIntOr(env?.TASK48_MAX_CHARS, TASK48_DEFAULT_MAX_CHARS, 0, 100_000_000),
+    maxChunks: nonNegIntOr(env?.TASK48_MAX_CHUNKS, TASK48_DEFAULT_MAX_CHUNKS, 0, 500_000),
+    parseTimeoutMs: positiveIntOr(env?.TASK48_PARSE_TIMEOUT_MS, TASK48_DEFAULT_PARSE_TIMEOUT_MS, 50, 45_000),
+    batchBytes: positiveIntOr(env?.TASK48_PARSE_BATCH_BYTES, TASK48_DEFAULT_BATCH_BYTES, 16_384, 4 * 1024 * 1024),
+    batchPages: positiveIntOr(env?.TASK48_PARSE_BATCH_PAGES, TASK48_DEFAULT_BATCH_PAGES, 1, 200),
+  };
+}
+
+export function knowledgeLimitsForAccount(env, account) {
+  return resolveTierLimitsObject(resolveAccountQuotaTier(account), null, env);
+}
+
+export async function hasTask48CapacitySchema(db) {
+  if (!db) return false;
+  try {
+    const row = await firstRow(
+      db,
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'task48_quota_config'",
+    );
+    return Boolean(row?.name);
+  } catch {
+    return false;
+  }
+}
+
+export async function resolveKnowledgeQuotas(db, env, account) {
+  const tier = resolveAccountQuotaTier(account);
+  let row = null;
+  if (await hasTask48CapacitySchema(db)) {
+    row = await firstRow(db, "SELECT * FROM task48_quota_config WHERE tier = ?1", [tier]);
+  }
+  return resolveTierLimitsObject(tier, row, env);
+}
+
+export async function getKnowledgeQuotaConfigsAdmin(context, account) {
+  if (!account || (!account.is_super_admin && !["admin", "super_admin"].includes(String(account.role || "").toLowerCase()))) {
+    throw new Task48Error("仅管理员可查看和修改知识库配额配置", 403, "knowledge_admin_required");
+  }
+  const db = context.env.WYJ_DB;
+  await requireTask48Schema(db);
+  const rows = (await hasTask48CapacitySchema(db))
+    ? await allRows(db, "SELECT * FROM task48_quota_config ORDER BY tier ASC")
+    : [];
+  const byTier = new Map(rows.map((r) => [r.tier, r]));
+  const tiers = ["free", "member_full", "admin"].map((t) => {
+    const r = byTier.get(t) || null;
+    const eff = resolveTierLimitsObject(t, r, context.env);
+    return {
+      tier: t,
+      max_total_bytes: eff.maxTotalBytes,
+      max_docs: eff.maxDocs,
+      max_file_bytes: eff.maxFileBytes,
+      max_pdf_pages: eff.maxPdfPages,
+      updated_at: r?.updated_at || null,
+      updated_by: r?.updated_by || "default",
+    };
+  });
+  return { tiers };
+}
+
+export async function updateKnowledgeQuotaConfigAdmin(context, account, input = {}) {
+  if (!account || (!account.is_super_admin && !["admin", "super_admin"].includes(String(account.role || "").toLowerCase()))) {
+    throw new Task48Error("仅管理员可修改知识库配额配置", 403, "knowledge_admin_required");
+  }
+  const db = context.env.WYJ_DB;
+  await requireTask48Schema(db);
+  if (!(await hasTask48CapacitySchema(db))) {
+    throw new Task48Error("配额配置数据表尚未完成迁移（需要 0065）", 503, "knowledge_capacity_schema_not_ready", true);
+  }
+  const tier = String(input.tier || "").trim();
+  if (!["free", "member_full", "admin"].includes(tier)) {
+    throw new Task48Error("配额档位无效（仅支持 free、member_full、admin）", 400, "knowledge_quota_tier_invalid");
+  }
+  const currentRow = await firstRow(db, "SELECT * FROM task48_quota_config WHERE tier = ?1", [tier]);
+  const current = resolveTierLimitsObject(tier, currentRow, {});
+  const parseBounded = (raw, fallback, min, max, label) => {
+    if (raw === undefined || raw === null) return fallback;
+    const num = Number(raw);
+    if (!Number.isSafeInteger(num) || num < min || num > max) {
+      throw new Task48Error(`${label}超出允许范围（${min} – ${max}）`, 400, "knowledge_quota_value_invalid");
+    }
+    return num;
+  };
+  const nextTotalBytes = parseBounded(input.max_total_bytes, current.maxTotalBytes, 1024 * 1024, 100 * 1024 * 1024 * 1024, "总存储容量");
+  const nextMaxDocs = parseBounded(input.max_docs, current.maxDocs, 1, 50_000, "最大文档数量");
+  const nextFileBytes = parseBounded(input.max_file_bytes, current.maxFileBytes, 1024, 500 * 1024 * 1024, "单文件上限");
+  const nextPdfPages = parseBounded(input.max_pdf_pages, current.maxPdfPages, 1, 10_000, "单 PDF 最大页数");
+  if (nextFileBytes > nextTotalBytes) {
+    throw new Task48Error("单文件大小上限不能超过该档位的总存储容量", 400, "knowledge_quota_value_invalid");
+  }
+  const now = nowIso();
+  await runSql(
+    db,
+    `INSERT INTO task48_quota_config (
+      tier, max_total_bytes, max_docs, max_file_bytes, max_pdf_pages, updated_at, updated_by
+    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+    ON CONFLICT(tier) DO UPDATE SET
+      max_total_bytes = excluded.max_total_bytes,
+      max_docs = excluded.max_docs,
+      max_file_bytes = excluded.max_file_bytes,
+      max_pdf_pages = excluded.max_pdf_pages,
+      updated_at = excluded.updated_at,
+      updated_by = excluded.updated_by`,
+    [tier, nextTotalBytes, nextMaxDocs, nextFileBytes, nextPdfPages, now, String(account.id)],
+  );
+  return await getKnowledgeQuotaConfigsAdmin(context, account);
 }
 
 export async function hasTask48Schema(db) {
@@ -111,6 +261,16 @@ export async function hasTask48Schema(db) {
 export async function requireTask48Schema(db) {
   if (!(await hasTask48Schema(db))) {
     throw new Task48Error("个人知识库数据库尚未完成迁移", 503, "knowledge_schema_not_ready", true);
+  }
+}
+
+function safeJsonObject(raw) {
+  if (!raw || typeof raw !== "string") return {};
+  try {
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
   }
 }
 
@@ -134,6 +294,8 @@ export function serializeKnowledgeDocument(row) {
     error_message: row.error_message || "",
     attempt_count: Number(row.attempt_count || 0),
     last_job_id: row.last_job_id || "",
+    indexed_batches: Number(row.indexed_batches || 0),
+    parse_progress: safeJsonObject(row.parse_progress_json),
     vector_status: row.vector_status || "pending",
     embed_model: row.embed_model || "",
     embed_version: row.embed_version || "",
@@ -154,12 +316,22 @@ export function serializeKnowledgeJob(row) {
     doc_id: row.doc_id,
     action: row.action,
     status: row.status,
+    processed_chunks: Number(row.processed_chunks || 0),
     error_code: row.error_code || "",
     error_message: row.error_message || "",
     duration_ms: Number(row.duration_ms || 0),
     started_at: row.started_at,
     finished_at: row.finished_at || null,
   };
+}
+
+async function expireStaleUploadReservations(db, userId, now) {
+  if (!(await hasTask48CapacitySchema(db))) return;
+  await runSql(
+    db,
+    "UPDATE task48_knowledge_upload_reservations SET status = 'expired', updated_at = ?2 WHERE user_id = ?1 AND status = 'active' AND expires_at <= ?2",
+    [userId, now],
+  ).catch(() => {});
 }
 
 async function getUserQuotaUsage(db, userId) {
@@ -176,12 +348,28 @@ async function getUserQuotaUsage(db, userId) {
      WHERE user_id = ?1 AND deleted_at IS NULL`,
     [userId],
   );
+  let reservedDocs = 0;
+  let reservedBytes = 0;
+  if (await hasTask48CapacitySchema(db)) {
+    const now = nowIso();
+    const resRow = await firstRow(
+      db,
+      `SELECT COUNT(*) AS cnt, COALESCE(SUM(size_bytes), 0) AS bytes
+       FROM task48_knowledge_upload_reservations
+       WHERE user_id = ?1 AND status = 'active' AND expires_at > ?2`,
+      [userId, now],
+    );
+    reservedDocs = Number(resRow?.cnt || 0);
+    reservedBytes = Number(resRow?.bytes || 0);
+  }
   return {
     total_docs: Number(row?.total_docs || 0),
     indexed_docs: Number(row?.indexed_docs || 0),
     failed_docs: Number(row?.failed_docs || 0),
     pending_docs: Number(row?.pending_docs || 0),
     used_bytes: Number(row?.used_bytes || 0),
+    reserved_docs: reservedDocs,
+    reserved_bytes: reservedBytes,
     total_chunks: Number(row?.total_chunks || 0),
   };
 }
@@ -206,7 +394,7 @@ function mapUploadOrParseError(error) {
 export async function getKnowledgeOverview(context, account) {
   const db = context.env.WYJ_DB;
   await requireTask48Schema(db);
-  const limits = knowledgeLimitsForAccount(context.env, account);
+  const limits = await resolveKnowledgeQuotas(db, context.env, account);
   const usage = await getUserQuotaUsage(db, account.id);
   const cleanupRow = await firstRow(
     db,
@@ -229,6 +417,9 @@ export async function getKnowledgeOverview(context, account) {
      LIMIT 30`,
     [account.id],
   );
+  const remainingDocs = Math.max(0, limits.maxDocs - usage.total_docs);
+  const remainingBytes = Math.max(0, limits.maxTotalBytes - usage.used_bytes);
+  const overQuota = usage.total_docs > limits.maxDocs || usage.used_bytes > limits.maxTotalBytes;
   return {
     quota: {
       tier: limits.tier,
@@ -238,7 +429,12 @@ export async function getKnowledgeOverview(context, account) {
       max_pdf_pages: limits.maxPdfPages,
       parse_timeout_ms: limits.parseTimeoutMs,
       used_docs: usage.total_docs,
+      remaining_docs: remainingDocs,
       used_bytes: usage.used_bytes,
+      remaining_bytes: remainingBytes,
+      reserved_docs: usage.reserved_docs,
+      reserved_bytes: usage.reserved_bytes,
+      over_quota: overQuota,
       indexed_docs: usage.indexed_docs,
       failed_docs: usage.failed_docs,
       pending_docs: usage.pending_docs,
@@ -281,10 +477,17 @@ export async function listKnowledgeDocuments(context, account, { status = "", do
   };
 }
 
+function formatMbLabel(bytes) {
+  const mib = Number(bytes || 0) / (1024 * 1024);
+  return mib >= 1024 ? `${(mib / 1024).toFixed(mib % 1024 === 0 ? 0 : 1)} GiB` : `${Math.round(mib)} MiB`;
+}
+
 export async function initKnowledgeUpload(context, account, input = {}) {
   const db = context.env.WYJ_DB;
   await requireTask48Schema(db);
-  const limits = knowledgeLimitsForAccount(context.env, account);
+  const now = nowIso();
+  await expireStaleUploadReservations(db, account.id, now);
+  const limits = await resolveKnowledgeQuotas(db, context.env, account);
   const fileName = String(input.file_name || "").trim();
   if (!fileName || fileName.length > 180) {
     throw new Task48Error("文件名不能为空且不能超过 180 个字符", 400, "knowledge_filename_invalid");
@@ -292,45 +495,104 @@ export async function initKnowledgeUpload(context, account, input = {}) {
   const resolved = resolveKnowledgeDocType(fileName, input.mime_type || "");
   const sizeBytes = Number(input.size_bytes || 0);
   if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1) {
-    throw new Task48Error("文件不能为空（必须至少 1 字节）", 400, "knowledge_file_empty");
+    throw new Task48Error("文件不能为空（必须至少 1 字节）", 422, "knowledge_file_empty");
   }
   if (sizeBytes > limits.maxFileBytes) {
     throw new Task48Error(
-      `单文件大小超出限制（最大 ${Math.round(limits.maxFileBytes / (1024 * 1024))} MB）`,
+      `单文件大小超出限制（最大 ${formatMbLabel(limits.maxFileBytes)}）`,
       413,
       "knowledge_file_too_large",
     );
   }
 
   const usage = await getUserQuotaUsage(db, account.id);
-  if (usage.total_docs >= limits.maxDocs) {
+  const effectiveDocs = usage.total_docs + usage.reserved_docs;
+  const effectiveBytes = usage.used_bytes + usage.reserved_bytes;
+  if (usage.total_docs > limits.maxDocs || usage.used_bytes > limits.maxTotalBytes) {
     throw new Task48Error(
-      `资料库文档数量已达上限（${usage.total_docs} / ${limits.maxDocs}），请删除旧资料后重试`,
+      `当前已存资料（${usage.total_docs} 份 / ${formatMbLabel(usage.used_bytes)}）超出当前权益配额上限（${limits.maxDocs} 份 / ${formatMbLabel(limits.maxTotalBytes)}）。已有资料可继续阅读、下载与删除，清理至配额以内或恢复会员后可继续上传。`,
+      403,
+      "knowledge_quota_exceeded_downgraded",
+      false,
+      { over_quota: true, tier: limits.tier, used_docs: usage.total_docs, max_docs: limits.maxDocs, used_bytes: usage.used_bytes, max_total_bytes: limits.maxTotalBytes },
+    );
+  }
+  if (effectiveDocs >= limits.maxDocs) {
+    throw new Task48Error(
+      `资料库文档数量已达上限（${effectiveDocs} / ${limits.maxDocs}），请删除旧资料或取消未完成上传后重试`,
       403,
       "knowledge_doc_quota_exceeded",
     );
   }
-  if (usage.used_bytes + sizeBytes > limits.maxTotalBytes) {
+  if (effectiveBytes + sizeBytes > limits.maxTotalBytes) {
     throw new Task48Error(
-      `个人知识库存储配额不足，请删除部分资料后重试`,
+      `个人知识库存储配额不足（已用 ${formatMbLabel(effectiveBytes)} / 上限 ${formatMbLabel(limits.maxTotalBytes)}），请删除部分资料后重试`,
       403,
       "knowledge_storage_quota_exceeded",
     );
   }
 
-  const upload = await secureFilesV1.initializeAttachment(context, account, {
-    file_name: fileName.slice(0, 140),
-    mime_type: resolved.mimeType,
-    size_bytes: sizeBytes,
-    minutes: 10080,
-    max_downloads: 100,
-    ...(input.idempotency_key ? { idempotency_key: String(input.idempotency_key) } : {}),
-  });
+  const upload = await secureFilesV1.initializeAttachment(
+    context,
+    account,
+    {
+      file_name: fileName.slice(0, 140),
+      mime_type: resolved.mimeType,
+      size_bytes: sizeBytes,
+      minutes: 10080,
+      max_downloads: 100,
+      ...(input.idempotency_key ? { idempotency_key: String(input.idempotency_key) } : {}),
+    },
+    { internalQuotaBypass: true },
+  );
+
+  if (await hasTask48CapacitySchema(db)) {
+    const existingRes = await firstRow(
+      db,
+      "SELECT session_id, status FROM task48_knowledge_upload_reservations WHERE session_id = ?1 AND user_id = ?2",
+      [upload.session_id, account.id],
+    );
+    if (!existingRes) {
+      const reserveRes = await db.prepare(
+        `INSERT INTO task48_knowledge_upload_reservations (
+          session_id, user_id, file_id, size_bytes, status, expires_at, created_at, updated_at
+        ) SELECT ?1, ?2, ?3, ?4, 'active', ?5, ?6, ?6
+        WHERE (
+          (SELECT COUNT(*) FROM task48_knowledge_documents WHERE user_id = ?2 AND deleted_at IS NULL)
+          + (SELECT COUNT(*) FROM task48_knowledge_upload_reservations WHERE user_id = ?2 AND status = 'active' AND expires_at > ?6)
+          + 1
+        ) <= ?7
+        AND (
+          COALESCE((SELECT SUM(size_bytes) FROM task48_knowledge_documents WHERE user_id = ?2 AND deleted_at IS NULL), 0)
+          + COALESCE((SELECT SUM(size_bytes) FROM task48_knowledge_upload_reservations WHERE user_id = ?2 AND status = 'active' AND expires_at > ?6), 0)
+          + ?4
+        ) <= ?8`,
+      ).bind(
+        upload.session_id,
+        account.id,
+        upload.file_id,
+        sizeBytes,
+        String(upload.expires_at || nowIso(new Date(Date.now() + 86_400_000))),
+        now,
+        limits.maxDocs,
+        limits.maxTotalBytes,
+      ).run();
+      if (Number(reserveRes?.meta?.changes || 0) === 0) {
+        await abortUploadSession(db, context.env.WYJ_STORAGE, account, { session_id: upload.session_id }).catch(() => {});
+        const latestUsage = await getUserQuotaUsage(db, account.id);
+        const code = (latestUsage.total_docs + latestUsage.reserved_docs) >= limits.maxDocs
+          ? "knowledge_doc_quota_exceeded"
+          : "knowledge_storage_quota_exceeded";
+        throw new Task48Error("并发上传后个人知识库配额已满，已自动取消本次超出配额的上传申请", 403, code);
+      }
+    }
+  }
 
   return {
     upload,
     doc_type: resolved.docType,
     limits: {
+      tier: limits.tier,
       max_file_bytes: limits.maxFileBytes,
       max_pdf_pages: limits.maxPdfPages,
       max_docs: limits.maxDocs,
@@ -339,10 +601,27 @@ export async function initKnowledgeUpload(context, account, input = {}) {
   };
 }
 
+export async function abortKnowledgeUpload(context, account, sessionIdRaw) {
+  const db = context.env.WYJ_DB;
+  await requireTask48Schema(db);
+  const sessionId = cleanId(sessionIdRaw, "上传会话标识");
+  if (await hasTask48CapacitySchema(db)) {
+    await runSql(
+      db,
+      "UPDATE task48_knowledge_upload_reservations SET status = 'aborted', updated_at = ?3 WHERE session_id = ?1 AND user_id = ?2 AND status = 'active'",
+      [sessionId, account.id, nowIso()],
+    );
+  }
+  await abortUploadSession(db, context.env.WYJ_STORAGE, account, { session_id: sessionId }).catch(() => {});
+  return { aborted: true, session_id: sessionId };
+}
+
 export async function completeAndCreateKnowledgeDocument(context, account, input = {}) {
   const db = context.env.WYJ_DB;
   await requireTask48Schema(db);
-  const limits = knowledgeLimitsForAccount(context.env, account);
+  const now = nowIso();
+  await expireStaleUploadReservations(db, account.id, now);
+  const limits = await resolveKnowledgeQuotas(db, context.env, account);
   const sessionId = cleanId(input.session_id || input.file_id, "上传会话标识");
   const fileId = cleanId(input.file_id || input.session_id, "文件标识");
 
@@ -375,9 +654,12 @@ export async function completeAndCreateKnowledgeDocument(context, account, input
   const resolved = resolveKnowledgeDocType(completedFile.file_name, completedFile.mime_type);
 
   if (sizeBytes < 1 || sizeBytes > limits.maxFileBytes) {
+    if (await hasTask48CapacitySchema(db)) {
+      await runSql(db, "UPDATE task48_knowledge_upload_reservations SET status = 'aborted', updated_at = ?3 WHERE session_id = ?1 AND user_id = ?2", [sessionId, account.id, now]).catch(() => {});
+    }
     await secureFilesV1.revoke(context, account, { source: "transfer", file_id: fileId }).catch(() => {});
     throw new Task48Error(
-      `单文件大小超出限制（最大 ${Math.round(limits.maxFileBytes / (1024 * 1024))} MB）`,
+      `单文件大小超出限制（最大 ${formatMbLabel(limits.maxFileBytes)}）`,
       413,
       "knowledge_file_too_large",
     );
@@ -385,8 +667,18 @@ export async function completeAndCreateKnowledgeDocument(context, account, input
 
   const usage = await getUserQuotaUsage(db, account.id);
   if (usage.total_docs >= limits.maxDocs || usage.used_bytes + sizeBytes > limits.maxTotalBytes) {
+    if (await hasTask48CapacitySchema(db)) {
+      await runSql(db, "UPDATE task48_knowledge_upload_reservations SET status = 'aborted', updated_at = ?3 WHERE session_id = ?1 AND user_id = ?2", [sessionId, account.id, now]).catch(() => {});
+    }
     await secureFilesV1.revoke(context, account, { source: "transfer", file_id: fileId }).catch(() => {});
-    throw new Task48Error("个人知识库配额已满，请删除旧资料后重试", 403, "knowledge_doc_quota_exceeded");
+    const isDowngraded = usage.total_docs > limits.maxDocs || usage.used_bytes > limits.maxTotalBytes;
+    throw new Task48Error(
+      isDowngraded
+        ? "当前账户权益已变更且已存资料超出配额上限，新文件不可提交；已有资料均已保留。"
+        : "个人知识库配额已满，请删除旧资料后重试",
+      403,
+      isDowngraded ? "knowledge_quota_exceeded_downgraded" : (usage.total_docs >= limits.maxDocs ? "knowledge_doc_quota_exceeded" : "knowledge_storage_quota_exceeded"),
+    );
   }
 
   // Keep active knowledge base source downloads available beyond Task 22's 7-day transfer sweep
@@ -404,19 +696,19 @@ export async function completeAndCreateKnowledgeDocument(context, account, input
     bytesTotal: sizeBytes,
   }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
 
-  const now = nowIso();
+  const createTime = nowIso();
   const docId = `kbdoc_${crypto.randomUUID().replace(/-/g, "")}`;
   const rawTitle = cleanText(input.title, 140)
     || cleanText(String(completedFile.file_name || "").replace(/\.[a-z0-9]{1,16}$/i, ""), 140)
     || cleanText(completedFile.file_name, 140);
 
-  await runSql(
-    db,
-    `INSERT INTO task48_knowledge_documents (
-      id, user_id, file_id, share_id, title, file_name, doc_type, mime_type,
-      size_bytes, sha256_hex, status, created_at, updated_at
-    ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'uploaded', ?11, ?11)`,
-    [
+  const commitStatements = [
+    db.prepare(
+      `INSERT INTO task48_knowledge_documents (
+        id, user_id, file_id, share_id, title, file_name, doc_type, mime_type,
+        size_bytes, sha256_hex, status, created_at, updated_at
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 'uploaded', ?11, ?11)`,
+    ).bind(
       docId,
       account.id,
       fileId,
@@ -427,9 +719,17 @@ export async function completeAndCreateKnowledgeDocument(context, account, input
       resolved.mimeType,
       sizeBytes,
       String(completedFile.sha256_hex || ""),
-      now,
-    ],
-  );
+      createTime,
+    ),
+  ];
+  if (await hasTask48CapacitySchema(db)) {
+    commitStatements.push(
+      db.prepare(
+        "UPDATE task48_knowledge_upload_reservations SET status = 'completed', updated_at = ?3 WHERE session_id = ?1 AND user_id = ?2 AND status = 'active'",
+      ).bind(sessionId, account.id, createTime),
+    );
+  }
+  await db.batch(commitStatements);
 
   if (input.auto_index === false) {
     const row = await getActiveDocumentRow(db, account.id, docId);
@@ -437,6 +737,7 @@ export async function completeAndCreateKnowledgeDocument(context, account, input
       created: true,
       document: serializeKnowledgeDocument(row),
       job: null,
+      has_more: false,
     };
   }
 
@@ -446,6 +747,8 @@ export async function completeAndCreateKnowledgeDocument(context, account, input
       created: true,
       document: indexed.document,
       job: indexed.job,
+      has_more: Boolean(indexed.has_more),
+      progress: indexed.progress || null,
     };
   } catch (error) {
     const row = await getActiveDocumentRow(db, account.id, docId);
@@ -457,6 +760,7 @@ export async function completeAndCreateKnowledgeDocument(context, account, input
         created: true,
         document: serializeKnowledgeDocument(row),
         job: serializeKnowledgeJob(jobRow),
+        has_more: false,
         parse_error: {
           code: error.code || "knowledge_parse_failed",
           message: error.message,
@@ -468,9 +772,377 @@ export async function completeAndCreateKnowledgeDocument(context, account, input
   }
 }
 
-export async function indexKnowledgeDocument(context, account, docIdRaw, { action = "index" } = {}) {
+async function insertParsedChunksBatch(db, account, existing, batchChunks, startChunkIndex, titleTokens, ragSchemaReady, timestamp) {
+  const docId = existing.id;
+  // Pack multiple rows per SQL INSERT while respecting D1's 100-bound-parameter ceiling.
+  const CHUNK_PACK = ragSchemaReady ? 7 : 8; // 7*13=91 or 8*11=88 params
+  const FTS_PACK = 16; // 16*5=80 params
+  const prepped = [];
+  for (let i = 0; i < batchChunks.length; i += 1) {
+    const chunk = batchChunks[i];
+    const chunkIndex = startChunkIndex + i;
+    const chunkId = `${docId}_c${String(chunkIndex).padStart(4, "0")}`;
+    const contentText = String(chunk.contentText || "");
+    const contentTokens = tokenizeForFts(contentText);
+    const hash = ragSchemaReady ? await sha256HexText(contentText) : "";
+    prepped.push({ chunk, chunkIndex, chunkId, contentText, contentTokens, hash });
+  }
+
+  const stmts = [];
+  for (let off = 0; off < prepped.length; off += CHUNK_PACK) {
+    const group = prepped.slice(off, off + CHUNK_PACK);
+    const params = [];
+    const valuesSql = [];
+    if (ragSchemaReady) {
+      for (const item of group) {
+        const base = params.length;
+        valuesSql.push(`(?${base + 1}, ?${base + 2}, ?${base + 3}, ?${base + 4}, ?${base + 5}, ?${base + 6}, ?${base + 7}, ?${base + 8}, ?${base + 9}, ?${base + 10}, ?${base + 11}, ?${base + 12}, 'pending', ?${base + 13})`);
+        params.push(
+          item.chunkId,
+          docId,
+          account.id,
+          item.chunkIndex,
+          Number(item.chunk.pageNumber || 1),
+          Number(item.chunk.paragraphIndex || 1),
+          String(item.chunk.sectionTitle || "").slice(0, 120),
+          Number(item.chunk.lineStart || 1),
+          Number(item.chunk.lineEnd || 1),
+          item.contentText,
+          vectorIdForChunk(docId, item.chunkIndex),
+          item.hash,
+          timestamp,
+        );
+      }
+      stmts.push(
+        db.prepare(
+          `INSERT INTO task48_knowledge_chunks (
+            id, doc_id, user_id, chunk_index, page_number, paragraph_index,
+            section_title, line_start, line_end, content_text,
+            vector_id, text_sha256, vector_status, created_at
+          ) VALUES ${valuesSql.join(", ")}`,
+        ).bind(...params),
+      );
+    } else {
+      for (const item of group) {
+        const base = params.length;
+        valuesSql.push(`(?${base + 1}, ?${base + 2}, ?${base + 3}, ?${base + 4}, ?${base + 5}, ?${base + 6}, ?${base + 7}, ?${base + 8}, ?${base + 9}, ?${base + 10}, ?${base + 11})`);
+        params.push(
+          item.chunkId,
+          docId,
+          account.id,
+          item.chunkIndex,
+          Number(item.chunk.pageNumber || 1),
+          Number(item.chunk.paragraphIndex || 1),
+          String(item.chunk.sectionTitle || "").slice(0, 120),
+          Number(item.chunk.lineStart || 1),
+          Number(item.chunk.lineEnd || 1),
+          item.contentText,
+          timestamp,
+        );
+      }
+      stmts.push(
+        db.prepare(
+          `INSERT INTO task48_knowledge_chunks (
+            id, doc_id, user_id, chunk_index, page_number, paragraph_index,
+            section_title, line_start, line_end, content_text, created_at
+          ) VALUES ${valuesSql.join(", ")}`,
+        ).bind(...params),
+      );
+    }
+  }
+  for (let off = 0; off < prepped.length; off += FTS_PACK) {
+    const group = prepped.slice(off, off + FTS_PACK);
+    const params = [];
+    const valuesSql = [];
+    for (const item of group) {
+      const base = params.length;
+      valuesSql.push(`(?${base + 1}, ?${base + 2}, ?${base + 3}, ?${base + 4}, ?${base + 5})`);
+      params.push(item.chunkId, docId, account.id, item.chunkIndex === 0 ? titleTokens : "", item.contentTokens);
+    }
+    stmts.push(
+      db.prepare(
+        `INSERT INTO task48_knowledge_fts (
+          chunk_id, doc_id, user_id, title_tokens, content_tokens
+        ) VALUES ${valuesSql.join(", ")}`,
+      ).bind(...params),
+    );
+  }
+  const DB_BATCH_SIZE = 24;
+  for (let off = 0; off < stmts.length; off += DB_BATCH_SIZE) {
+    await db.batch(stmts.slice(off, off + DB_BATCH_SIZE));
+  }
+}
+
+async function resolveDocumentStorageObject(db, storage, account, existing) {
+  const fileRow = await firstRow(
+    db,
+    `SELECT f.file_id, f.object_key, f.size_bytes
+     FROM task22_share_files f
+     JOIN task22_shares s ON s.id = f.share_id
+     WHERE f.file_id = ?1 AND s.owner_kind = 'user' AND s.owner_ref = ?2 AND s.state != 'revoked'`,
+    [existing.file_id, account.id],
+  );
+  if (!fileRow?.object_key) {
+    throw new Task48Error("私有存储中的原始文件已不可访问，请删除后重新上传", 404, "knowledge_source_missing", false);
+  }
+  const head = await storage?.head?.(fileRow.object_key);
+  if (!head) {
+    const probe = await storage?.get?.(fileRow.object_key, { range: { offset: 0, length: 1 } });
+    if (!probe) {
+      throw new Task48Error("私有存储中的原始文件已丢失，请删除后重新上传", 404, "knowledge_source_missing", false);
+    }
+  }
+  const fileSize = Number(head?.size ?? fileRow.size_bytes ?? existing.size_bytes ?? 0);
+  return { objectKey: fileRow.object_key, fileSize };
+}
+
+async function runKnowledgeBatchExecution(context, account, existing, jobId, cleanAction, cursor, startedAtMs) {
   const db = context.env.WYJ_DB;
   const storage = context.env.WYJ_STORAGE;
+  const docId = existing.id;
+  const limits = await resolveKnowledgeQuotas(db, context.env, account);
+  const ragCfg = knowledgeRagConfig(context.env, account);
+  const ragSchemaReady = await hasTask48RagSchema(db);
+  const capacitySchemaReady = await hasTask48CapacitySchema(db);
+  const deadline = Date.now() + limits.parseTimeoutMs;
+
+  const { objectKey, fileSize } = await resolveDocumentStorageObject(db, storage, account, existing);
+  if (fileSize > limits.maxFileBytes) {
+    throw new Task48Error(
+      `单文件大小超出限制（最大 ${formatMbLabel(limits.maxFileBytes)}）`,
+      413,
+      "knowledge_file_too_large",
+      false,
+    );
+  }
+
+  let activeCursor = cursor;
+  let batchResult;
+  if (existing.doc_type === "pdf") {
+    if (!activeCursor || activeCursor.mode !== "pdf_range") {
+      const catalog = await initPdfRangeCatalogFromStorage(storage, objectKey, fileSize, {
+        maxPdfPages: limits.maxPdfPages,
+        deadline,
+      });
+      activeCursor = {
+        ...catalog,
+        staleVectorIds: Array.isArray(cursor?.staleVectorIds) ? cursor.staleVectorIds : [],
+        batchNumber: Number(cursor?.batchNumber || 0),
+      };
+    }
+    batchResult = await parsePdfPageBatchFromStorage(storage, objectKey, activeCursor, {
+      batchPages: limits.batchPages,
+      chunkSize: ragCfg.chunkSize,
+      chunkOverlap: ragCfg.chunkOverlap,
+      maxChars: limits.maxChars,
+      maxChunks: limits.maxChunks,
+      deadline,
+    });
+  } else if (existing.doc_type === "txt" || existing.doc_type === "md") {
+    batchResult = await parseTxtMdRangeBatchFromStorage(storage, objectKey, fileSize, existing.doc_type, activeCursor, {
+      batchBytes: limits.batchBytes,
+      chunkSize: ragCfg.chunkSize,
+      chunkOverlap: ragCfg.chunkOverlap,
+      maxChars: limits.maxChars,
+      maxChunks: limits.maxChunks,
+      deadline,
+    });
+  } else {
+    throw new Task48Error("不支持的文档类型", 400, "knowledge_unsupported_format");
+  }
+
+  await recordMeteredUsage(db, {
+    serviceKey: "r2_ops",
+    modelOrOp: "class_b_get",
+    callCount: 1,
+    bytesTotal: existing.doc_type === "pdf"
+      ? Math.min(fileSize, limits.batchPages * 16_384)
+      : Math.min(fileSize, limits.batchBytes),
+  }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
+
+  const latestBeforeWrite = await getActiveDocumentRow(db, account.id, docId);
+  if (!latestBeforeWrite) {
+    throw new Task48Error("文档在解析期间已被删除", 404, "knowledge_document_not_found", false);
+  }
+
+  const prevChunksCount = Number(cursor?.writtenChunks || 0);
+  const titleTokens = tokenizeForFts(`${existing.title} ${existing.file_name}`);
+  const stepTime = nowIso();
+  if (batchResult.chunks.length > 0) {
+    await insertParsedChunksBatch(db, account, existing, batchResult.chunks, prevChunksCount, titleTokens, ragSchemaReady, stepTime);
+  }
+
+  const totalWrittenChunks = prevChunksCount + batchResult.chunks.length;
+  const batchNumber = Number(cursor?.batchNumber || 0) + 1;
+  const totalPages = existing.doc_type === "pdf" ? Number(batchResult.totalPages || activeCursor?.pageObjNums?.length || 1) : 1;
+  const processedPages = existing.doc_type === "pdf" ? Number(batchResult.processedPages || 1) : 1;
+  const totalCharsSoFar = Number(batchResult.nextCursor?.totalChars || 0);
+  const processedBytes = existing.doc_type === "pdf" ? fileSize : Number(batchResult.processedBytes || 0);
+
+  const postWriteDoc = await getActiveDocumentRow(db, account.id, docId);
+  if (!postWriteDoc) {
+    await db.batch([
+      db.prepare("DELETE FROM task48_knowledge_fts WHERE doc_id = ?1 AND user_id = ?2").bind(docId, account.id),
+      db.prepare("DELETE FROM task48_knowledge_chunks WHERE doc_id = ?1 AND user_id = ?2").bind(docId, account.id),
+    ]);
+    throw new Task48Error("文档在解析期间已被删除", 404, "knowledge_document_not_found", false);
+  }
+
+  const nextCursorPayload = {
+    ...batchResult.nextCursor,
+    staleVectorIds: Array.isArray(cursor?.staleVectorIds) ? cursor.staleVectorIds : [],
+    writtenChunks: totalWrittenChunks,
+    batchNumber,
+  };
+  const progressPayload = {
+    stage: batchResult.done ? "completed" : "parsing",
+    processed_pages: processedPages,
+    total_pages: totalPages,
+    processed_bytes: processedBytes,
+    total_bytes: fileSize,
+    chunks_indexed: totalWrittenChunks,
+    batch_number: batchNumber,
+    percent: existing.doc_type === "pdf"
+      ? Math.min(100, Math.round((processedPages / Math.max(1, totalPages)) * 100))
+      : Math.min(100, Math.round((processedBytes / Math.max(1, fileSize)) * 100)),
+  };
+
+  let vectorIndex = null;
+  if (ragSchemaReady && batchResult.chunks.length > 0) {
+    try {
+      vectorIndex = await embedDocumentChunks(context, account, docId, {
+        forceRebuild: cleanAction === "rebuild",
+        chunkIndexFrom: prevChunksCount,
+        chunkIndexTo: totalWrittenChunks,
+        allowQuotaDeferral: true,
+        finalizeDocument: batchResult.done,
+      });
+    } catch (vecErr) {
+      if (vecErr?.code === "knowledge_document_not_found") throw vecErr;
+      vectorIndex = {
+        skipped: false,
+        failed: true,
+        error_code: vecErr?.code || "knowledge_vector_embed_failed",
+        error_message: cleanText(vecErr?.message || "向量索引失败", 240),
+      };
+    }
+  } else if (ragSchemaReady && batchResult.done && totalWrittenChunks === 0) {
+    vectorIndex = { skipped: true, reason: "no_chunks", embedded_chunks: 0, total_chunks: 0 };
+  }
+
+  const finishedAt = nowIso();
+  const durationMs = Math.max(0, Date.now() - startedAtMs);
+
+  if (batchResult.done) {
+    const staleIds = (nextCursorPayload.staleVectorIds || []).filter((id) => {
+      const m = /:(\d+)$/.exec(id);
+      return m ? Number.parseInt(m[1], 10) >= totalWrittenChunks : false;
+    });
+    if (staleIds.length && context.env?.KNOWLEDGE_VECTORIZE?.deleteByIds) {
+      for (let off = 0; off < staleIds.length; off += 100) {
+        await context.env.KNOWLEDGE_VECTORIZE.deleteByIds(staleIds.slice(off, off + 100)).catch(() => {});
+      }
+    }
+    const finalDocStmt = capacitySchemaReady
+      ? db.prepare(
+          `UPDATE task48_knowledge_documents
+           SET status = 'indexed', error_code = '', error_message = '',
+               page_count = ?3, chunk_count = ?4, char_count = ?5,
+               parse_progress_json = ?6, indexed_batches = ?7,
+               last_job_id = ?8, indexed_at = ?9, updated_at = ?9
+           WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
+        ).bind(docId, account.id, totalPages, totalWrittenChunks, totalCharsSoFar, JSON.stringify(progressPayload), batchNumber, jobId, finishedAt)
+      : db.prepare(
+          `UPDATE task48_knowledge_documents
+           SET status = 'indexed', error_code = '', error_message = '',
+               page_count = ?3, chunk_count = ?4, char_count = ?5,
+               last_job_id = ?6, indexed_at = ?7, updated_at = ?7
+           WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
+        ).bind(docId, account.id, totalPages, totalWrittenChunks, totalCharsSoFar, jobId, finishedAt);
+    const finalJobStmt = capacitySchemaReady
+      ? db.prepare(
+          `UPDATE task48_knowledge_jobs
+           SET status = 'succeeded', error_code = '', error_message = '',
+               cursor_json = '{}', processed_chunks = ?2, duration_ms = ?3, finished_at = ?4
+           WHERE id = ?1`,
+        ).bind(jobId, totalWrittenChunks, durationMs, finishedAt)
+      : db.prepare(
+          `UPDATE task48_knowledge_jobs
+           SET status = 'succeeded', error_code = '', error_message = '', duration_ms = ?2, finished_at = ?3
+           WHERE id = ?1`,
+        ).bind(jobId, durationMs, finishedAt);
+    await db.batch([finalDocStmt, finalJobStmt]);
+  } else {
+    if (!capacitySchemaReady) {
+      throw new Task48Error("大型文档分批索引需要完成数据库迁移（0065）", 503, "knowledge_capacity_schema_not_ready", true);
+    }
+    await db.batch([
+      db.prepare(
+        `UPDATE task48_knowledge_documents
+         SET status = 'parsing', page_count = ?3, chunk_count = ?4, char_count = ?5,
+             parse_progress_json = ?6, indexed_batches = ?7, updated_at = ?8
+         WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
+      ).bind(docId, account.id, totalPages, totalWrittenChunks, totalCharsSoFar, JSON.stringify(progressPayload), batchNumber, finishedAt),
+      db.prepare(
+        `UPDATE task48_knowledge_jobs
+         SET cursor_json = ?2, processed_chunks = ?3, duration_ms = ?4
+         WHERE id = ?1`,
+      ).bind(jobId, JSON.stringify(nextCursorPayload), totalWrittenChunks, durationMs),
+    ]);
+  }
+
+  const updatedDoc = await getActiveDocumentRow(db, account.id, docId);
+  const updatedJob = await firstRow(db, "SELECT * FROM task48_knowledge_jobs WHERE id = ?1", [jobId]);
+  return {
+    document: serializeKnowledgeDocument(updatedDoc),
+    job: serializeKnowledgeJob(updatedJob),
+    vector_index: vectorIndex,
+    has_more: !batchResult.done,
+    progress: progressPayload,
+  };
+}
+
+async function failKnowledgeJob(db, accountId, docId, jobId, startedAtMs, rawError, capacitySchemaReady) {
+  const err = mapUploadOrParseError(rawError);
+  const finishedAt = nowIso();
+  const durationMs = Math.max(0, Date.now() - startedAtMs);
+  const docStmt = capacitySchemaReady
+    ? db.prepare(
+        `UPDATE task48_knowledge_documents
+         SET status = 'failed', error_code = ?3, error_message = ?4,
+             page_count = 0, chunk_count = 0, char_count = 0,
+             parse_progress_json = '{}', indexed_batches = 0,
+             last_job_id = ?5, updated_at = ?6
+         WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
+      ).bind(docId, accountId, err.code, cleanText(err.message, 320), jobId, finishedAt)
+    : db.prepare(
+        `UPDATE task48_knowledge_documents
+         SET status = 'failed', error_code = ?3, error_message = ?4,
+             page_count = 0, chunk_count = 0, char_count = 0,
+             last_job_id = ?5, updated_at = ?6
+         WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
+      ).bind(docId, accountId, err.code, cleanText(err.message, 320), jobId, finishedAt);
+  await db.batch([
+    db.prepare("DELETE FROM task48_knowledge_fts WHERE doc_id = ?1 AND user_id = ?2").bind(docId, accountId),
+    db.prepare("DELETE FROM task48_knowledge_chunks WHERE doc_id = ?1 AND user_id = ?2").bind(docId, accountId),
+    docStmt,
+    db.prepare(
+      `UPDATE task48_knowledge_jobs
+       SET status = 'failed', error_code = ?2, error_message = ?3, duration_ms = ?4, finished_at = ?5
+       WHERE id = ?1`,
+    ).bind(jobId, err.code, cleanText(err.message, 320), durationMs, finishedAt),
+  ]);
+  const failedDoc = await getActiveDocumentRow(db, accountId, docId);
+  const failedJob = await firstRow(db, "SELECT * FROM task48_knowledge_jobs WHERE id = ?1", [jobId]);
+  err.details = {
+    document: serializeKnowledgeDocument(failedDoc),
+    job: serializeKnowledgeJob(failedJob),
+  };
+  throw err;
+}
+
+export async function indexKnowledgeDocument(context, account, docIdRaw, { action = "index" } = {}) {
+  const db = context.env.WYJ_DB;
   await requireTask48Schema(db);
   const docId = cleanId(docIdRaw, "文档标识");
   const cleanAction = ["index", "retry", "rebuild"].includes(action) ? action : "index";
@@ -507,59 +1179,9 @@ export async function indexKnowledgeDocument(context, account, docIdRaw, { actio
     [docId, account.id, jobId],
   );
 
+  const capacitySchemaReady = await hasTask48CapacitySchema(db);
   try {
-    const fileRow = await firstRow(
-      db,
-      `SELECT f.file_id, f.object_key, f.size_bytes
-       FROM task22_share_files f
-       JOIN task22_shares s ON s.id = f.share_id
-       WHERE f.file_id = ?1 AND s.owner_kind = 'user' AND s.owner_ref = ?2 AND s.state != 'revoked'`,
-      [existing.file_id, account.id],
-    );
-    if (!fileRow?.object_key) {
-      throw new Task48Error("私有存储中的原始文件已不可访问，请删除后重新上传", 404, "knowledge_source_missing", false);
-    }
-    const obj = await storage?.get?.(fileRow.object_key);
-    if (!obj) {
-      throw new Task48Error("私有存储中的原始文件已丢失，请删除后重新上传", 404, "knowledge_source_missing", false);
-    }
-    const bytes = new Uint8Array(await obj.arrayBuffer());
-    await recordMeteredUsage(db, {
-      serviceKey: "r2_ops",
-      modelOrOp: "class_b_get",
-      callCount: 1,
-      bytesTotal: bytes.byteLength,
-    }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
-
-    const limits = knowledgeLimitsForAccount(context.env, account);
-    if (bytes.byteLength > limits.maxFileBytes) {
-      throw new Task48Error(
-        `单文件大小超出限制（最大 ${Math.round(limits.maxFileBytes / (1024 * 1024))} MB）`,
-        413,
-        "knowledge_file_too_large",
-        false,
-      );
-    }
-
-    const ragCfg = knowledgeRagConfig(context.env, account);
     const ragSchemaReady = await hasTask48RagSchema(db);
-    const parsed = await parseKnowledgeDocument({
-      docType: existing.doc_type,
-      bytes,
-      maxPdfPages: limits.maxPdfPages,
-      maxChars: limits.maxChars,
-      maxChunks: limits.maxChunks,
-      chunkSize: ragCfg.chunkSize,
-      chunkOverlap: ragCfg.chunkOverlap,
-      timeoutMs: limits.parseTimeoutMs,
-    });
-
-    const latestBeforeWrite = await getActiveDocumentRow(db, account.id, docId);
-    if (!latestBeforeWrite) {
-      throw new Task48Error("文档在解析期间已被删除", 404, "knowledge_document_not_found", false);
-    }
-
-    // Snapshot existing vector IDs / count so trailing vectors are deleted when rebuild shrinks chunks.
     const priorVectorIds = [];
     if (ragSchemaReady) {
       const oldChunkRows = await allRows(
@@ -576,161 +1198,65 @@ export async function indexKnowledgeDocument(context, account, docIdRaw, { actio
       }
     }
 
-    const titleTokens = tokenizeForFts(`${existing.title} ${existing.file_name}`);
-    const finishedAt = nowIso();
-    const durationMs = Math.max(0, Date.now() - startedAtMs);
-
     // Clear existing chunks/FTS rows first so retry/rebuild never duplicates entries.
     await db.batch([
       db.prepare("DELETE FROM task48_knowledge_fts WHERE doc_id = ?1 AND user_id = ?2").bind(docId, account.id),
       db.prepare("DELETE FROM task48_knowledge_chunks WHERE doc_id = ?1 AND user_id = ?2").bind(docId, account.id),
     ]);
 
-    const chunkSliceSize = 40;
-    for (let offset = 0; offset < parsed.chunks.length; offset += chunkSliceSize) {
-      const slice = parsed.chunks.slice(offset, offset + chunkSliceSize);
-      const stmts = [];
-      for (let i = 0; i < slice.length; i += 1) {
-        const chunk = slice[i];
-        const chunkIndex = Number.isInteger(chunk.chunkIndex) ? chunk.chunkIndex : offset + i;
-        const chunkId = `${docId}_c${String(chunkIndex).padStart(4, "0")}`;
-        const contentText = String(chunk.contentText || "");
-        const contentTokens = tokenizeForFts(contentText);
-        if (ragSchemaReady) {
-          const hash = await sha256HexText(contentText);
-          stmts.push(
-            db.prepare(
-              `INSERT INTO task48_knowledge_chunks (
-                id, doc_id, user_id, chunk_index, page_number, paragraph_index,
-                section_title, line_start, line_end, content_text,
-                vector_id, text_sha256, vector_status, created_at
-              ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'pending', ?13)`,
-            ).bind(
-              chunkId,
-              docId,
-              account.id,
-              chunkIndex,
-              Number(chunk.pageNumber || 1),
-              Number(chunk.paragraphIndex || 1),
-              String(chunk.sectionTitle || "").slice(0, 120),
-              Number(chunk.lineStart || 1),
-              Number(chunk.lineEnd || 1),
-              contentText,
-              vectorIdForChunk(docId, chunkIndex),
-              hash,
-              finishedAt,
-            ),
-          );
-        } else {
-          stmts.push(
-            db.prepare(
-              `INSERT INTO task48_knowledge_chunks (
-                id, doc_id, user_id, chunk_index, page_number, paragraph_index,
-                section_title, line_start, line_end, content_text, created_at
-              ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
-            ).bind(
-              chunkId,
-              docId,
-              account.id,
-              chunkIndex,
-              Number(chunk.pageNumber || 1),
-              Number(chunk.paragraphIndex || 1),
-              String(chunk.sectionTitle || "").slice(0, 120),
-              Number(chunk.lineStart || 1),
-              Number(chunk.lineEnd || 1),
-              contentText,
-              finishedAt,
-            ),
-          );
-        }
-        stmts.push(
-          db.prepare(
-            `INSERT INTO task48_knowledge_fts (
-              chunk_id, doc_id, user_id, title_tokens, content_tokens
-            ) VALUES (?1, ?2, ?3, ?4, ?5)`,
-          ).bind(chunkId, docId, account.id, chunkIndex === 0 ? titleTokens : "", contentTokens),
-        );
-      }
-      await db.batch(stmts);
-    }
-
-    // Double check document was not deleted while writing chunks; roll back if deleted.
-    const postWriteDoc = await getActiveDocumentRow(db, account.id, docId);
-    if (!postWriteDoc) {
-      await db.batch([
-        db.prepare("DELETE FROM task48_knowledge_fts WHERE doc_id = ?1 AND user_id = ?2").bind(docId, account.id),
-        db.prepare("DELETE FROM task48_knowledge_chunks WHERE doc_id = ?1 AND user_id = ?2").bind(docId, account.id),
-      ]);
-      throw new Task48Error("文档在解析期间已被删除", 404, "knowledge_document_not_found", false);
-    }
-
-    await db.batch([
-      db.prepare(
-        `UPDATE task48_knowledge_documents
-         SET status = 'indexed', error_code = '', error_message = '',
-             page_count = ?3, chunk_count = ?4, char_count = ?5,
-             last_job_id = ?6, indexed_at = ?7, updated_at = ?7
-         WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
-      ).bind(docId, account.id, parsed.pageCount, parsed.chunks.length, parsed.charCount, jobId, finishedAt),
-      db.prepare(
-        `UPDATE task48_knowledge_jobs
-         SET status = 'succeeded', error_code = '', error_message = '', duration_ms = ?2, finished_at = ?3
-         WHERE id = ?1`,
-      ).bind(jobId, durationMs, finishedAt),
-    ]);
-
-    let vectorIndex = null;
-    if (ragSchemaReady) {
-      try {
-        vectorIndex = await embedDocumentChunks(context, account, docId, {
-          forceRebuild: cleanAction === "rebuild",
-          staleVectorIds: priorVectorIds,
-        });
-      } catch (vecErr) {
-        if (vecErr?.code === "knowledge_document_not_found") throw vecErr;
-        vectorIndex = {
-          skipped: false,
-          failed: true,
-          error_code: vecErr?.code || "knowledge_vector_embed_failed",
-          error_message: cleanText(vecErr?.message || "向量索引失败", 240),
-        };
-      }
-    }
-
-    const updatedDoc = await getActiveDocumentRow(db, account.id, docId);
-    const updatedJob = await firstRow(db, "SELECT * FROM task48_knowledge_jobs WHERE id = ?1", [jobId]);
-    return {
-      document: serializeKnowledgeDocument(updatedDoc),
-      job: serializeKnowledgeJob(updatedJob),
-      vector_index: vectorIndex,
-    };
+    return await runKnowledgeBatchExecution(
+      context,
+      account,
+      existing,
+      jobId,
+      cleanAction,
+      { staleVectorIds: [...new Set(priorVectorIds)], writtenChunks: 0, batchNumber: 0 },
+      startedAtMs,
+    );
   } catch (rawError) {
-    const err = mapUploadOrParseError(rawError);
-    const finishedAt = nowIso();
-    const durationMs = Math.max(0, Date.now() - startedAtMs);
-    await db.batch([
-      db.prepare("DELETE FROM task48_knowledge_fts WHERE doc_id = ?1 AND user_id = ?2").bind(docId, account.id),
-      db.prepare("DELETE FROM task48_knowledge_chunks WHERE doc_id = ?1 AND user_id = ?2").bind(docId, account.id),
-      db.prepare(
-        `UPDATE task48_knowledge_documents
-         SET status = 'failed', error_code = ?3, error_message = ?4,
-             page_count = 0, chunk_count = 0, char_count = 0,
-             last_job_id = ?5, updated_at = ?6
-         WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
-      ).bind(docId, account.id, err.code, cleanText(err.message, 320), jobId, finishedAt),
-      db.prepare(
-        `UPDATE task48_knowledge_jobs
-         SET status = 'failed', error_code = ?2, error_message = ?3, duration_ms = ?4, finished_at = ?5
-         WHERE id = ?1`,
-      ).bind(jobId, err.code, cleanText(err.message, 320), durationMs, finishedAt),
-    ]);
-    const failedDoc = await getActiveDocumentRow(db, account.id, docId);
-    const failedJob = await firstRow(db, "SELECT * FROM task48_knowledge_jobs WHERE id = ?1", [jobId]);
-    err.details = {
-      document: serializeKnowledgeDocument(failedDoc),
-      job: serializeKnowledgeJob(failedJob),
+    await failKnowledgeJob(db, account.id, docId, jobId, startedAtMs, rawError, capacitySchemaReady);
+  }
+}
+
+export async function stepKnowledgeIndexJob(context, account, docIdRaw) {
+  const db = context.env.WYJ_DB;
+  await requireTask48Schema(db);
+  const docId = cleanId(docIdRaw, "文档标识");
+  const existing = await getActiveDocumentRow(db, account.id, docId);
+  if (!existing) {
+    throw new Task48Error("文档不存在或已删除", 404, "knowledge_document_not_found");
+  }
+  if (existing.status === "indexed") {
+    return {
+      document: serializeKnowledgeDocument(existing),
+      job: existing.last_job_id
+        ? serializeKnowledgeJob(await firstRow(db, "SELECT * FROM task48_knowledge_jobs WHERE id = ?1", [existing.last_job_id]))
+        : null,
+      has_more: false,
+      progress: { stage: "completed", chunks_indexed: Number(existing.chunk_count || 0), percent: 100 },
     };
-    throw err;
+  }
+  if (existing.status === "uploaded") {
+    return await indexKnowledgeDocument(context, account, docId, { action: "index" });
+  }
+  if (existing.status !== "parsing" || !existing.last_job_id) {
+    throw new Task48Error("当前文档不在可继续索引状态", 409, "knowledge_index_not_active", false);
+  }
+  const capacitySchemaReady = await hasTask48CapacitySchema(db);
+  const job = await firstRow(
+    db,
+    "SELECT * FROM task48_knowledge_jobs WHERE id = ?1 AND doc_id = ?2 AND user_id = ?3",
+    [existing.last_job_id, docId, account.id],
+  );
+  if (!job || job.status !== "running") {
+    throw new Task48Error("索引任务状态已变更，请重试", 409, "knowledge_index_not_active", true);
+  }
+  const cursor = safeJsonObject(job.cursor_json);
+  const startedAtMs = Date.now();
+  try {
+    return await runKnowledgeBatchExecution(context, account, existing, job.id, job.action, cursor, startedAtMs);
+  } catch (rawError) {
+    await failKnowledgeJob(db, account.id, docId, job.id, startedAtMs, rawError, capacitySchemaReady);
   }
 }
 

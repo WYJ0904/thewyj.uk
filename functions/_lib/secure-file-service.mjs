@@ -27,15 +27,16 @@ async function ownedTransfer(db,account,fileId) {
  * shares/guests continue to use their original password/capability contracts. */
 export const secureFilesV1=Object.freeze({
   version:1,
-  async initializeAttachment(context,account,input) {
+  async initializeAttachment(context,account,input,options={}) {
     requireUser(account);
     requireAllowedFields(input,new Set(['file_name','mime_type','size_bytes','minutes','max_downloads','idempotency_key']));
     const fileName=cleanFileName(input.file_name),mimeType=normalizeMime(input.mime_type);
     const sizeBytes=safeInteger(input.size_bytes,1,MAX_SHARE_BYTES,undefined,'文件大小');
     const db=context.env.WYJ_DB,storage=context.env.WYJ_STORAGE;
+    const internalOpts = options?.internalQuotaBypass ? { internalQuotaBypass: true } : null;
     const session=await createUploadSession(db,account,context.env,{
       total_bytes:sizeBytes,file_count:1,access_scope:'private',minutes:input.minutes,max_downloads:input.max_downloads,idempotency_key:input.idempotency_key,
-    });
+    }, internalOpts);
     try {
       const previous=await db.prepare('SELECT id,file_name,mime_type,size_bytes FROM task22_upload_files WHERE session_id=?1').bind(session.id).first();
       if(previous && (previous.file_name!==fileName || previous.mime_type!==mimeType || Number(previous.size_bytes)!==sizeBytes)) {
@@ -44,7 +45,7 @@ export const secureFilesV1=Object.freeze({
       const file=previous?await db.prepare('SELECT * FROM task22_upload_files WHERE id=?1').bind(previous.id).first():await allocateUploadFile(db,account,context.env,{
         session_id:session.id,file_id:session.id,file_name:fileName,
         relative_path:fileName,mime_type:mimeType,size_bytes:sizeBytes,
-      });
+      }, internalOpts);
       return {version:1,source:'transfer',session_id:session.id,file_id:file.id,
         part_size:Number(file.part_size),part_count:Number(file.part_count),expires_at:session.expires_at,
         status_url:`/api/transfer/uploads/${session.id}`,complete_url:`/api/transfer/uploads/${session.id}/complete`,

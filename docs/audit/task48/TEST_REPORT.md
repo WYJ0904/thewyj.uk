@@ -1,62 +1,52 @@
 # Task 48 Verification & Performance Test Report
 
-## 1. Local Codebase & Static Gates (Latest Worktree State)
+## 1. Local Codebase & Static Gates (Latest Capacity + Batching State)
 
-Executed serially after final code/test edits on branch `antigravity/task48-semantic-rag`:
+Executed serially on `antigravity/task48-semantic-rag` after all code, migration (`0065`), frontend (`js/knowledge/app.js`), and changelog updates:
 
 | Check / Command | Scope | Result | Measured Details / Output |
 | --- | --- | --- | --- |
-| `npm run task27:publication` | Service Worker manifest & integrity hash | **PASS** | `publication_hash: 3cb8456d3f1269a1104dcce252c1ec24f3cc1e38aaa34aac3ec5b26a96436b13`, `integrity_entries: 101`, `install_shell_total: 110`, `prior_core_shell_preserved: true` |
+| `npm run task27:publication` | Service Worker manifest & integrity hash | **PASS** | `publication_hash: f915de52f405682d7948a6a57f4277bff022939f1ec88b41411c2271d8c9ced7`, `integrity_entries: 101`, `install_shell_total: 110`, `prior_core_shell_preserved: true` |
 | `npm run cf:check` | Wrangler Pages Worker bundle compilation | **PASS** | Compiled Worker successfully (`wrangler 4.118.0`) |
-| `npm run build` | Staging allowlisted production artifact | **PASS** | `.wrangler/pages-output` staged cleanly |
-| `node scripts/check_task15_cloud_only.mjs` | Static route & cloud-only manifest check | **PASS** | `165 Production modules, 270 Cloudflare routes, 172 frontend routes` |
-| `py -3 scripts/functional_audit_gate.py` | Full application flow audit gate | **PASS** | `37 routes, 24 app flows, 104 tools, 51 tool modes, 7 checkbox controls, 12 workflow capabilities and 27 workflow flows` |
-| `py -3 -m unittest test_static.py -v` | HTML IDs, PWA/SW, dark-mode contrast, changelog, security contracts | **PASS** | `Ran 31 tests in 1.844s - OK` (0 skipped, 0 failed) |
+| `npm run build` | Allowlisted Pages staging build | **PASS** | `.wrangler/pages-output` staged cleanly |
+| `node scripts/check_task15_cloud_only.mjs` | Static route & cloud-only manifest check | **PASS** | `165 Production modules, 273 Cloudflare routes, 172 frontend routes` |
+| `py -3 scripts/functional_audit_gate.py` | Application flow coverage gate | **PASS** | `37 routes, 24 app flows, 104 tools, 51 tool modes, 7 checkbox controls, 12 workflow capabilities and 27 workflow flows` |
+| `py -3 -m unittest test_static.py -v` | HTML IDs, PWA/SW, dark contrast, changelog, security contracts | **PASS** | `Ran 31 tests in 0.390s - OK` (0 skipped, 0 failed) |
 
-## 2. Miniflare D1, Vectorize, Recovery, Privacy & Cost Integration Suites (Serial Execution)
+## 2. Miniflare Capacity, Streaming, D1/Vectorize, Privacy & Cost Suites (Serial Execution)
 
 | Command | Scope | Result | Measured Details |
 | --- | --- | --- | --- |
-| `node local-backend/test_task48_d1_js.mjs` | Phase 1 Upload, PDF/TXT/MD parse, FTS5 search, page 2 jump, download grants, two-account isolation, corrupt/encrypted/no-text/over-page PDFs, quota `403`, immediate delete + Task 30 cleanup | **PASS** | `Task 48 D1/R2/FTS5 integration suite PASSED.` (0 failures) |
-| `node local-backend/test_task48_rag_d1_js.mjs` | Phase 2/3 Incremental/version-bump re-embed, synonym semantic & hybrid RRF search, multi-turn & multi-doc RAG QA, prompt-injection block, fabricated-citation rejection, budget enforcement, delete purge | **PASS** | `Task 48 Phase 2 & Phase 3 RAG D1/Vectorize integration tests PASSED.` (0 failures) |
-| `node qa/task48/recovery-drill.mjs` | D1 ordinary-table restore + empty FTS5 check + `/rebuild` idempotent restoration + missing R2 object restore drill | **PASS** | `Task 48 recovery drill PASSED (D1 ordinary-table restore + FTS5 rebuild + separate R2 restore for 1 object(s)).` |
-| `node local-backend/test_task32_cost_and_membership_js.mjs` | Task 32 AI cost catalog, Workers AI fallback telemetry (`task48_knowledge_ai_budgets`), billing integrity | **PASS** | `Task 32 Miniflare/D1/R2 checks passed: 9` |
-| `node local-backend/test_task35_unified_search_js.mjs` | Unified search isolation & regression guard (ensures private knowledge never leaks to `/api/search`) | **PASS** | `Task35 Unified Business Search D1 & API tests PASSED (all assertions green).` |
-| `node qa/task30/privacy-erasure.mjs` | Full Task 30 account closure, cleanup retries, consent revocation, R2 fault injection | **PASS** | `{"status":"PASS","checks":10}` |
-| `node qa/task48/security-and-benchmark.mjs` | CSRF 403, XSS/SQLi/FTS injection safety, 40ms/200ms delete-during-embed race (0 orphan vectors), 2KB/12KB/32KB multi-scale benchmarks, Task 30 erasure + `post_erasure` cleanup | **PASS** | `Task 48 security & multi-scale benchmark PASSED` (duration `84s` Miniflare local) |
+| `node local-backend/test_task48_capacity_and_batch_js.mjs` | Tier quotas (`500 MiB`/`5 GiB`/`20 GiB` across Free, Finance, Notification, Full, Lifetime, Admin), client field tampering `400`, `50/100/200 MiB` upload init & boundary `413`, `501`-page PDF reject, admin dynamic quota update, `17 MiB` 2-part R2 streaming upload + Transfer quota isolation, `>850 KB` 5-batch TXT (`1,800` chunks, zero truncation, final token searchable), `60`-page 4-batch PDF (Page 60 searchable), concurrent `3 x 450 KiB` race inside `1 MiB`, membership downgrade preservation & lockout | **PASS** | Executed `2m50s` cleanly (0 failures) |
+| `node qa/task28/secure-files.mjs` | Task 28 `0038` backward-compatible migration, multipart security & concurrent quota locks | **PASS** | `{"status":"PASS","checks":31}` |
+| `node local-backend/test_task22_d1_js.mjs` | Task 22 File Transfer quotas, multipart resume, grants & compatibility | **PASS** | `Task 22 file transfer checks passed` |
+| `node local-backend/test_task48_d1_js.mjs` | Phase 1 upload, PDF/TXT/MD parse, FTS5 search, page 2 jump, two-account isolation, error PDFs, Task 30 cleanup | **PASS** | `Task 48 D1/R2/FTS5 integration suite PASSED.` |
+| `node local-backend/test_task48_rag_d1_js.mjs` | Phase 2/3 incremental/version-bump re-embed, synonym semantic/hybrid search, multi-turn & multi-doc RAG QA, injection & citation guards, delete purge | **PASS** | `Task 48 Phase 2 & Phase 3 RAG D1/Vectorize integration tests PASSED.` |
+| `node qa/task48/recovery-drill.mjs` | D1 ordinary-table restore + empty FTS5 check + `/rebuild` idempotent restoration + R2 object restore | **PASS** | `Task 48 recovery drill PASSED (D1 ordinary-table restore + FTS5 rebuild + separate R2 restore for 1 object(s)).` |
+| `node qa/task48/security-and-benchmark.mjs` | CSRF `403`, XSS/SQLi/FTSi, concurrent delete-during-embed race (`0` orphan vectors), `2KB/12KB/32KB` benchmarks, Task 30 erasure + `post_erasure` cleanup | **PASS** | `Task 48 security & multi-scale benchmark PASSED` |
+| `node local-backend/test_task32_cost_and_membership_js.mjs` | Task 32 AI cost catalog & knowledge fallback budget metrics | **PASS** | `Task 32 Miniflare/D1/R2 checks passed: 9` |
+| `node qa/task30/privacy-erasure.mjs` | Full Task 30 erasure, retry queue & R2 fault injection | **PASS** | `{"status":"PASS","checks":10}` |
 
-### Local Miniflare Multi-Scale Synthetic Benchmarks (`qa/task48/security-and-benchmark.mjs`)
+### Local Miniflare Multi-Scale Synthetic Benchmarks (`qa/task48/security-and-benchmark.mjs`, Latest Run)
 
-- **Environment**: Local Windows Miniflare D1/R2 + deterministic 1024-dim vector harness.
-- **Note**: Exact local latencies reflect Miniflare local SQLite serialization overhead on Windows and synchronous mock embedding callbacks; live cloud Cloudflare Workers latencies appear separately below.
+- **Environment**: Local Windows Miniflare D1/R2 + synchronous mock 1024-dim embedding callback.
 
 | Sample Label | UTF-8 Size | Chunks Generated | Create + Parse + Embed | Keyword Search (`benchmark`) | Hybrid Search (`性能测试样本`) |
 | --- | --- | --- | --- | --- | --- |
-| `2KB` (6 paragraphs) | `1,258 B` | `6` | `4,500 ms` | `797 ms` | `1,141 ms` |
-| `12KB` (32 paragraphs) | `6,762 B` | `32` | `8,219 ms` | `778 ms` | `1,141 ms` |
-| `32KB` (80 paragraphs) | `16,938 B` | `80` | `15,373 ms` | `786 ms` | `1,177 ms` |
+| `2KB` (6 paragraphs) | `1,258 B` | `6` | `4,971 ms` | `820 ms` | `1,154 ms` |
+| `12KB` (32 paragraphs) | `6,762 B` | `32` | `6,484 ms` | `814 ms` | `1,157 ms` |
+| `32KB` (80 paragraphs) | `16,938 B` | `80` | `9,623 ms` | `790 ms` | `1,191 ms` |
 
-## 3. Browser E2E & Live Cloud Preview Acceptance (Real Workers AI + Vectorize)
+## 3. Browser E2E & Live Isolated Cloud Preview Acceptance (`4e9b48ea.thewyj-task48-preview.pages.dev`)
 
 | Suite | Target Environment | Result | Evidence / Measured Latencies |
 | --- | --- | --- | --- |
-| `node qa/task48/rag-browser.mjs` | Local Playwright Chromium + Miniflare (`withLocalApp`) | **PASS** | Real sidebar click navigation (no URL bypass), EN/JA/ZH switching, mobile master-detail toggle, RAG ask/copy/clear, `PASS Task 48 RAG browser E2E & visual regression capture` |
-| `node qa/task48/preview-rag-acceptance.mjs` | Isolated Preview (`https://50bb8129.thewyj-task48-preview.pages.dev`) vs Prod (`https://thewyj.uk`) with live **Workers AI (`@cf/baai/bge-m3`, `@cf/mistralai/mistral-small-3.1-24b-instruct`) + Vectorize (`aeris-task48-preview-vectors`)** | **PASS (4/4)** | `pageErrors: []`; Account A & Account B synthetic accounts; real cross-language semantic & hybrid recall; real Mistral Q&A with clickable PDF page 2 `[C1]` jump; strict Account B 0-hit / 404 isolation; unanswerable question refusal (`2029 年火星基地钢筋采购报价`) |
+| `node qa/task48/rag-browser.mjs` | Local Playwright Chromium + Miniflare (`withLocalApp`) | **PASS** | `PASS Task 48 RAG browser E2E & visual regression capture` (duration `1m7s`) |
+| `node qa/task48/preview-rag-acceptance.mjs` | Isolated Preview (`https://4e9b48ea.thewyj-task48-preview.pages.dev`, `65` D1 migrations) vs Prod (`https://thewyj.uk`) with live **Workers AI + Vectorize** | **PASS (4/4)** | `upload_parse_embed_md_ms: 6,488 ms`; `real_semantic_search_ms: 887 ms`; `real_hybrid_search_ms: 880 ms`; `real_rag_answer_ms: 3,197 ms`; Account A vs B strict isolation `PASS`; screenshots inspected via `read_file` |
 
-### Live Cloudflare Workers AI + Vectorize Measured Latencies (`50bb8129.thewyj-task48-preview.pages.dev`)
+## 4. CI History & Final Production Rollout Status
 
-1. End-to-end Playwright run (`acceptance-summary.json`, network round-trip from Windows client to Cloudflare Edge):
-   - **Upload + Parse + BGE-M3 Embed + Vectorize Upsert (Markdown doc)**: `9,050 ms`
-   - **Real Semantic Search (`mode=semantic`)**: `1,381 ms`
-   - **Real Hybrid Search (`mode=hybrid`)**: `1,376 ms`
-   - **Real RAG Q&A Answer (`@cf/mistralai/mistral-small-3.1-24b-instruct`)**: `4,229 ms`
-2. Server-side D1 Aggregate Telemetry across 8 real RAG QA messages on `aeris-task48-preview` (`task48_knowledge_qa_messages`):
-   - **Average Server Search Latency (`avg_search_ms`)**: `510.6 ms`
-   - **Average Server Generation Latency (`avg_gen_ms`)**: `942.6 ms`
-   - **Total Prompt Tokens**: `2,811` | **Total Completion Tokens**: `356`
-
-## 4. CI Runs & Final Production Verification Status
-
-- **Phase 1 Production PR #233 (`99e013517d4a2789b49916e352e5903fcc856543`)**: Core CI Run `49259715547` -> All 8 applicable web/D1/static/browser jobs **PASS** (`success`), 2 conditional Task 25 Android jobs **SKIPPED** (web-only change). Merged to `main` (`ff4c88b7`).
-- **Phase 1 Production Flag-ON PR #234 (`76ce5a33c2f23b16fb67fe6218405096287a8865`)**: Core CI Run `49265429474` -> All 8 applicable jobs **PASS**, 2 Android jobs **SKIPPED**. Merged to `main` (`ecffbf0a`). Live Production P1 synthetic smoke (`p1smk_*`) **PASS**.
-- **Final Task 48 Full Stack (Phase 1 + Phase 2 + Phase 3 + Audit)**: Final PR Core CI Run ID and Live Production Phase 2+3 RAG Smoke will be appended immediately upon PR #235 CI completion and Production rollout (see `DEPLOYMENT_REPORT.md`).
+- **PR #233** (`99e013517d4a2789b49916e352e5903fcc856543`): Core CI `49259715547` -> 8/8 applicable jobs **PASS**, 2 conditional Task 25 Android jobs skipped. Merged (`ff4c88b7`).
+- **PR #234** (`76ce5a33c2f23b16fb67fe6218405096287a8865`): Core CI `49265429474` -> 8/8 applicable jobs **PASS**, 2 Android jobs skipped. Merged (`ecffbf0a`).
+- **PR #235** (`349de549ef24584052bbbf9ab235e15259f0e259`): Core CI `49274257787` -> 8/8 applicable jobs **PASS**, 2 Android jobs skipped. Merged (`8c8375d3`, Prod Deployment `16b5c8ff`, `0064` applied to `wyj-cloud-production`). Live Prod authenticated `GET /api/knowledge/overview` (`semantic_enabled: true`, `rag_enabled: true`) & live PDF/MD BGE-M3 indexing verified prior to capacity supplement (`task-2082`).
+- **Final Capacity & Batch Indexing PR**: Executing next with `test_task48_capacity_and_batch_js.mjs` included in `.github/workflows/ci.yml`; will apply `0065` to Production and record final Core CI Run ID, Production Deployment ID, and live end-to-end Production RAG + capacity smoke results.

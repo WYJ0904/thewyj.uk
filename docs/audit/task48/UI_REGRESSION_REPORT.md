@@ -31,7 +31,7 @@ Verified via `git diff --stat origin/main -- index.html spatial-experience.css` 
 
 ## 4. Visual Inspection & Cross-Surface Coverage
 
-Every screenshot listed below was directly inspected via `read_file` in Playwright runs (`qa/task48/preview-rag-acceptance.mjs` against `https://50bb8129.thewyj-task48-preview.pages.dev` vs `https://thewyj.uk`, and `qa/task48/rag-browser.mjs` locally):
+Every screenshot listed below was directly inspected via `read_file` in Playwright runs (`qa/task48/preview-rag-acceptance.mjs` against isolated Preview `4e9b48ea.thewyj-task48-preview.pages.dev` & `50bb8129` vs `https://thewyj.uk`, and `qa/task48/rag-browser.mjs` locally):
 
 | Surface / Scenario | Viewport / Theme / Locale | Artifacts Inspected | Verification Finding |
 | --- | --- | --- | --- |
