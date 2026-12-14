@@ -4,7 +4,7 @@ import {ready} from './owned-browser.mjs';
 export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
-   title:'Aeris V6.4 — Task 49 系统化语言课程 & Task 48 批量上传与 Word 文档支持',
+   title:'Aeris V6.3 — 系统化语言课程与授权内容包（个人知识库批量上传及 Word 支持）',
    version:'v2026.12.14.4',
    date:'2026-12-14',
    build:'changelog-2026-12-14-aeris-curriculum-word',
