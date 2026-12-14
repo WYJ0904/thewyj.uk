@@ -65,6 +65,7 @@ async function loginViaUi(page, username, secret) {
   await page.fill("#secretInput", secret);
   await page.click("#loginSubmitBtn");
   await page.locator("#dashboardGreeting").filter({ hasText: username }).waitFor({ timeout: 25_000 });
+  await page.waitForTimeout(1200);
   await dismissAnnouncement(page);
 }
 
@@ -170,6 +171,7 @@ try {
     await pageA.locator('#v3Sidebar [data-v3-nav="curriculum"]').click();
     await pageA.locator("#curriculumPage").waitFor({ state: "visible", timeout: 15_000 });
     await pageA.locator(".cur-course-card").filter({ hasText: "日语零基础系统入门课程" }).waitFor({ timeout: 20_000 });
+    await dismissAnnouncement(pageA);
     assert.equal(await pageA.locator("#curriculumOpenAdminBtn").isVisible(), false);
     await pageA.screenshot({ path: path.join(EVIDENCE_DIR, "curriculum-catalog.png"), fullPage: true });
 
@@ -325,6 +327,7 @@ try {
     await loginViaUi(pageB, userB, pwB);
 
     await pageB.goto(`${origin}/curriculum`, { waitUntil: "domcontentloaded" });
+    await pageB.waitForTimeout(800);
     await dismissAnnouncement(pageB);
     await pageB.locator("#curriculumOverviewCard").filter({ hasText: "0 / 0" }).waitFor({ timeout: 15_000 });
     const adminApiStatus = await pageB.evaluate(async () => {
