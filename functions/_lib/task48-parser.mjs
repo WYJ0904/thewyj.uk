@@ -1665,6 +1665,21 @@ function extractBlocksFromWordXml(xmlText, { rels = new Map(), numbering = new M
   let inCell = false;
   let rowCells = [];
   let cellParagraphs = [];
+  let tableHeaderLine = "";
+  let tableBufferLines = [];
+  let tableBufferChars = 0;
+
+  const flushTableBuffer = () => {
+    if (!tableBufferLines.length) return;
+    blocks.push({
+      pageNumber,
+      sectionTitle: currentHeading,
+      text: tableBufferLines.join("\n"),
+      isHeading: false,
+    });
+    tableBufferLines = [];
+    tableBufferChars = 0;
+  };
   let inParagraph = false;
   let paraText = "";
   let paraStyle = "";
@@ -1700,8 +1715,13 @@ function extractBlocksFromWordXml(xmlText, { rels = new Map(), numbering = new M
     if (name === "w:tbl") {
       if (!isClose && !isSelfClose) {
         inTable = true;
+        tableHeaderLine = "";
+        tableBufferLines = [];
+        tableBufferChars = 0;
       } else if (isClose) {
+        flushTableBuffer();
         inTable = false;
+        tableHeaderLine = "";
       }
       continue;
     }
@@ -1712,7 +1732,16 @@ function extractBlocksFromWordXml(xmlText, { rels = new Map(), numbering = new M
       } else if (isClose) {
         const line = rowCells.filter(Boolean).join(" | ").trim();
         if (line) {
-          blocks.push({ pageNumber, sectionTitle: currentHeading, text: line, isHeading: false });
+          if (!tableHeaderLine) tableHeaderLine = line;
+          if (tableBufferLines.length >= 12 || (tableBufferLines.length && tableBufferChars + line.length > 620)) {
+            flushTableBuffer();
+            if (tableHeaderLine && line !== tableHeaderLine) {
+              tableBufferLines.push(tableHeaderLine);
+              tableBufferChars += tableHeaderLine.length + 1;
+            }
+          }
+          tableBufferLines.push(line);
+          tableBufferChars += line.length + 1;
         }
         inRow = false;
         rowCells = [];

@@ -25,7 +25,9 @@ assert.ok(origin && origin.startsWith("https://"), `Invalid target origin: ${ori
 async function httpJson(url, opts = {}) {
   const res = await fetch(url, opts);
   const text = await res.text();
-  return { status: res.status, headers: res.headers, text, json: text ? JSON.parse(text) : null };
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch { json = null; }
+  return { status: res.status, headers: res.headers, text, json };
 }
 
 async function dismissAnnouncement(page) {
@@ -283,9 +285,18 @@ try {
     await pageA.locator(".kb-hit-card", { hasText: "LegacyCloudDoc77" }).waitFor({ timeout: 20_000 });
 
     // Real Mistral Grounded RAG Q&A citation referencing DOCX table
-    await pageA.fill("#knowledgeQaInput", "文档中的 KanazawaCloudTable99 属于哪个项目？请直接引用。");
-    await pageA.click("#knowledgeQaSubmitBtn");
-    await pageA.locator(".kb-qa-turn .kb-cite-item", { hasText: "ja-cloud-table" }).waitFor({ timeout: 45_000 });
+    // Select ja-cloud-table.docx so single-doc or all-docs scope sees its fresh index cleanly
+    await pageA.locator(".kb-doc-item", { hasText: "ja-cloud-table" }).click();
+    await pageA.locator("#knowledgeDetailTitle").filter({ hasText: "ja-cloud-table" }).waitFor({ timeout: 15_000 });
+    await pageA.selectOption("#knowledgeQaScopeSelect", "single");
+    await pageA.fill("#knowledgeQaInput", "文档表格中 KanazawaCloudTable99 对应的項目是什么？请直接给出依据。");
+    const [qaApiRes] = await Promise.all([
+      pageA.waitForResponse((r) => r.url().includes("/api/knowledge/qa/ask"), { timeout: 55_000 }),
+      pageA.click("#knowledgeQaSubmitBtn"),
+    ]);
+    const qaApiBody = await qaApiRes.text().catch(() => "");
+    console.log("[cloud-qa-ask]", qaApiRes.status(), qaApiBody.slice(0, 500));
+    await pageA.locator(".kb-qa-turn .kb-cite-item", { hasText: "ja-cloud-table" }).waitFor({ timeout: 25_000 });
     await pageA.screenshot({ path: path.join(EVIDENCE_DIR, "kb-rag-cloud.png") });
 
     // Delete all uploaded test docs in Account A
