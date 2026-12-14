@@ -128,9 +128,7 @@ const TASK45_SHELL = [
   "/js/core/language-preference.js?release=20261214-aeris-task47-devapi",
   "/js/core/i18n.js?release=20261214-aeris-task47-devapi",
 ];
-const TASK48_SHELL = ["/js/knowledge/app.js?release=20261214-aeris-task47-devapi"];
-const TASK49_SHELL = ["/js/curriculum/app.js?release=20261214-aeris-task47-devapi"];
-const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL, ...TASK41_SHELL, ...TASK42_SHELL, ...TASK45_SHELL, ...TASK48_SHELL, ...TASK49_SHELL];
+const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL, ...TASK41_SHELL, ...TASK42_SHELL, ...TASK45_SHELL];
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
@@ -234,11 +232,9 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/locale.js?release=20261214-aeris-task47-devapi": "04acf6668035557d9071b6392af6f46ee1760d3e2d72aeb72744ffc00c868ab3",
   "/js/core/messages.js?release=20261214-aeris-task47-devapi": "64a968b9386f787ccfc79052a9a10d58309d6983eaaaf298060270500206bab6",
   "/js/core/language-preference.js?release=20261214-aeris-task47-devapi": "8b41f164c00dc711f7cda8aa627133dee143a7097b613d74b20c149e884ecb92",
-  "/js/core/i18n.js?release=20261214-aeris-task47-devapi": "ecfb7ec7fb7a7371fb608014f26b8336a3bf1fcbb8caacbd23837cb8546e34a6",
-  "/js/knowledge/app.js?release=20261214-aeris-task47-devapi": "fbd31797bd56a6dc16f7b91afd1b6ddd0683a071d80bdde080f56ee0ad101ab0",
-  "/js/curriculum/app.js?release=20261214-aeris-task47-devapi": "bd7ec06407f01c242c23fb3a06951055421562767f165a4858542822d7701fe9"
+  "/js/core/i18n.js?release=20261214-aeris-task47-devapi": "ecfb7ec7fb7a7371fb608014f26b8336a3bf1fcbb8caacbd23837cb8546e34a6"
 });
-const PUBLICATION_HASH = "716ea5c6f43c96f04c2e39a2e3bd124267d875abc7606ca94cc55c7abf4dfb78";
+const PUBLICATION_HASH = "dfd696c3b03e379ad0346401a6e8558b7f6f4d182bfb46f032f0a8df41a44658";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
