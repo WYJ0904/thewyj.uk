@@ -12,14 +12,18 @@ import { Task22Error, requireAllowedFields } from "./task22-model.mjs";
 import { readFileJson, SecureFileError } from "./secure-file-policy.mjs";
 import { Task48Error } from "./task48-parser.mjs";
 import {
+  abortKnowledgeUpload,
   authorizeKnowledgeDownload,
   completeAndCreateKnowledgeDocument,
   deleteKnowledgeDocument,
   getKnowledgeDocumentDetail,
   getKnowledgeOverview,
+  getKnowledgeQuotaConfigsAdmin,
   indexKnowledgeDocument,
   initKnowledgeUpload,
   listKnowledgeDocuments,
+  stepKnowledgeIndexJob,
+  updateKnowledgeQuotaConfigAdmin,
 } from "./task48-knowledge-service.mjs";
 import {
   askKnowledgeQuestion,
@@ -40,6 +44,7 @@ const PRIVATE_NO_STORE_HEADERS = Object.freeze({
 export const KNOWLEDGE_API_ROUTES = Object.freeze(new Set([
   "GET /api/knowledge/overview",
   "POST /api/knowledge/uploads/init",
+  "POST /api/knowledge/uploads/:id/abort",
   "GET /api/knowledge/documents",
   "POST /api/knowledge/documents",
   "GET /api/knowledge/search",
@@ -53,11 +58,14 @@ export const KNOWLEDGE_API_ROUTES = Object.freeze(new Set([
   "DELETE /api/knowledge/documents/:id",
   "GET /api/knowledge/documents/:id/chunks",
   "POST /api/knowledge/documents/:id/index",
+  "POST /api/knowledge/documents/:id/index-step",
   "POST /api/knowledge/documents/:id/retry",
   "POST /api/knowledge/documents/:id/rebuild",
   "POST /api/knowledge/documents/:id/vectors/rebuild",
   "POST /api/knowledge/documents/:id/download",
   "POST /api/knowledge/documents/:id/delete",
+  "GET /api/admin/knowledge/quotas",
+  "POST /api/admin/knowledge/quotas",
 ]));
 
 function withPrivateHeaders(extra = {}) {
@@ -95,7 +103,7 @@ function handleError(error, requestId) {
 export async function handleTask48KnowledgeRequest(context) {
   const url = new URL(context.request.url);
   const pathname = url.pathname;
-  if (pathname !== "/api/knowledge" && !pathname.startsWith("/api/knowledge/")) return null;
+  if (pathname !== "/api/knowledge" && !pathname.startsWith("/api/knowledge/") && pathname !== "/api/admin/knowledge/quotas") return null;
 
   const method = context.request.method.toUpperCase();
   const requestId = context.data?.requestId || "";
@@ -136,7 +144,7 @@ export async function handleTask48KnowledgeRequest(context) {
     const write = method !== "GET";
     const rate = await enforceD1RateLimit(context, {
       enabled: flags.d1RateLimit,
-      limit: write ? 40 : 120,
+      limit: write ? 120 : 240,
       windowSeconds: 60,
       scope: `task48_knowledge:${method}`,
       subject: account.id,
@@ -146,6 +154,20 @@ export async function handleTask48KnowledgeRequest(context) {
         retryable: true,
         headers: withPrivateHeaders({ "Retry-After": String(rate.retryAfter || 60) }),
       });
+    }
+
+    if (pathname === "/api/admin/knowledge/quotas") {
+      if (method === "GET") {
+        const data = await getKnowledgeQuotaConfigsAdmin(context, account);
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      if (method === "POST") {
+        const payload = await readFileJson(context.request, 4096);
+        requireAllowedFields(payload, new Set(["tier", "max_total_bytes", "max_docs", "max_file_bytes", "max_pdf_pages"]));
+        const data = await updateKnowledgeQuotaConfigAdmin(context, account, payload);
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET, POST" }) });
     }
 
     if (pathname === "/api/knowledge/overview") {
@@ -164,6 +186,17 @@ export async function handleTask48KnowledgeRequest(context) {
       requireAllowedFields(payload, new Set(["file_name", "mime_type", "size_bytes", "idempotency_key"]));
       const data = await initKnowledgeUpload(context, account, payload);
       return jsonResponse({ ok: true, ...data }, 201, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+
+    const abortMatch = /^\/api\/knowledge\/uploads\/([A-Za-z0-9_:-]{8,96})\/abort$/.exec(pathname);
+    if (abortMatch) {
+      if (method !== "POST") {
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "POST" }) });
+      }
+      const payload = await readFileJson(context.request, 1024);
+      requireAllowedFields(payload, new Set());
+      const data = await abortKnowledgeUpload(context, account, abortMatch[1]);
+      return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }
 
     if (pathname === "/api/knowledge/documents") {
@@ -262,7 +295,7 @@ export async function handleTask48KnowledgeRequest(context) {
       return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: qaAction ? "POST" : "GET, DELETE" }) });
     }
 
-    const docMatch = /^\/api\/knowledge\/documents\/([A-Za-z0-9_:-]{8,96})(?:\/(index|retry|rebuild|vectors\/rebuild|chunks|download|delete))?$/.exec(pathname);
+    const docMatch = /^\/api\/knowledge\/documents\/([A-Za-z0-9_:-]{8,96})(?:\/(index-step|index|retry|rebuild|vectors\/rebuild|chunks|download|delete))?$/.exec(pathname);
     if (!docMatch) {
       return apiError("knowledge_route_not_found", "知识库接口不存在", 404, requestId, {
         headers: PRIVATE_NO_STORE_HEADERS,
@@ -310,6 +343,16 @@ export async function handleTask48KnowledgeRequest(context) {
       requireAllowedFields(payload, new Set(["force"]));
       const vectorRes = await embedDocumentChunks(context, account, docId, { forceRebuild: payload.force !== false });
       return jsonResponse({ ok: true, vector_index: vectorRes }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+
+    if (subAction === "index-step") {
+      if (method !== "POST") {
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "POST" }) });
+      }
+      const payload = await readFileJson(context.request, 1024);
+      requireAllowedFields(payload, new Set());
+      const data = await stepKnowledgeIndexJob(context, account, docId);
+      return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }
 
     if (["index", "retry", "rebuild"].includes(subAction)) {

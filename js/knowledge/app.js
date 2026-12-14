@@ -9,17 +9,20 @@ export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],
   "statusDisabled": ["功能开关未启用", "Feature disabled", "機能フラグ無効"],
   "statusLoading": ["正在加载私有资料库…", "Loading private library…", "非公開ライブラリを読み込み中…"],
-  "quotaSummary": ["已存 {usedDocs} / {maxDocs} 份资料 · 已用 {usedSize} / {maxSize} · 已索引 {chunks} 个片段", "Documents {usedDocs} / {maxDocs} · Storage {usedSize} / {maxSize} · Indexed chunks {chunks}", "資料 {usedDocs} / {maxDocs} 件・容量 {usedSize} / {maxSize}・索引チャンク {chunks} 件"],
+  "quotaSummary": ["已存 {usedDocs} / {maxDocs} 份资料 · 已用 {usedSize} / {maxSize}（剩余 {remSize}）· 已索引 {chunks} 段", "Documents {usedDocs} / {maxDocs} · Used {usedSize} / {maxSize} (Remaining {remSize}) · Indexed chunks {chunks}", "資料 {usedDocs} / {maxDocs} 件・使用済み {usedSize} / {maxSize}（残り {remSize}）・索引 {chunks} 件"],
+  "quotaOverWarning": ["当前权益配额上限为 {maxDocs} 份 / {maxSize}，已存资料（{usedDocs} 份 / {usedSize}）将全部保留并支持阅读、检索、下载与删除；清理至配额以内或升级权益后可恢复上传。", "Current plan quota is {maxDocs} docs / {maxSize}. Your existing {usedDocs} docs ({usedSize}) remain readable, searchable, downloadable, and deletable; free space or renew plan to upload more.", "現在のプラン上限は {maxDocs} 件・{maxSize} です。既存の {usedDocs} 件（{usedSize}）は閲覧・検索・ダウンロード・削除が可能ですが、新規アップロードには整理またはプラン更新が必要です。"],
   "limitsHint": ["支持 TXT、Markdown（.md/.markdown）与可提取文字的 PDF · 单文件 ≤ {maxFile} · PDF ≤ {maxPages} 页", "Supports TXT, Markdown (.md/.markdown), and text-extractable PDF · Max {maxFile} · Max {maxPages} PDF pages", "TXT・Markdown（.md/.markdown）・テキスト抽出可能な PDF に対応 · 上限 {maxFile} · PDF 最大 {maxPages} ページ"],
   "selectedFile": ["已选择：{name}（{size}）", "Selected: {name} ({size})", "選択中: {name}（{size}）"],
   "noFile": ["尚未选择文件", "No file selected", "ファイル未選択"],
   "pickRequired": ["请先选择 TXT、Markdown 或 PDF 文件。", "Choose a TXT, Markdown, or PDF file first.", "先に TXT・Markdown・PDF ファイルを選択してください。"],
-  "badExtension": ["第一阶段仅支持 TXT、Markdown（.md/.markdown）和可提取文字的 PDF 文件。", "Only TXT, Markdown (.md/.markdown), and text-extractable PDF files are supported in Phase 1.", "第1段階では TXT・Markdown（.md/.markdown）・テキスト抽出可能な PDF のみ対応しています。"],
+  "badExtension": ["仅支持 TXT、Markdown（.md/.markdown）和可提取文字的 PDF 文件。", "Only TXT, Markdown (.md/.markdown), and text-extractable PDF files are supported.", "TXT・Markdown（.md/.markdown）・テキスト抽出可能な PDF のみ対応しています。"],
   "fileEmpty": ["所选文件为空（0 字节），无法上传建立索引。", "The selected file is empty (0 bytes).", "選択したファイルは空（0 バイト）のため登録できません。"],
   "fileTooLarge": ["文件体积超出单文件上限（最大 {maxFile}）。", "File exceeds the maximum single-file size ({maxFile}).", "ファイルサイズが単体上限（最大 {maxFile}）を超えています。"],
   "stepInit": ["正在向 Task 28 申请私有上传通道…", "Initializing private upload channel…", "非公開アップロード経路を初期化中…"],
   "stepUploading": ["正在上传原始文件至私有存储…", "Uploading original file to private storage…", "原本ファイルを非公開ストレージにアップロード中…"],
-  "stepIndexing": ["正在解析文档并建立全文索引…", "Parsing document and building full-text index…", "文書を解析して全文検索インデックスを作成中…"],
+  "stepUploadingPart": ["正在分片上传原件（第 {part} / {total} 片）…", "Uploading part {part} of {total} to private storage…", "原本を分割アップロード中（{part} / {total}）…"],
+  "stepIndexing": ["正在解析文档并建立全文与向量索引…", "Parsing document and building search & vector indexes…", "文書を解析して検索・ベクトル索引を作成中…"],
+  "stepIndexingProgress": ["正在分批解析与建立索引（{percent}% · 已处理 {chunks} 段）…", "Batch indexing in progress ({percent}% · {chunks} chunks)…", "バッチ索引を作成中（{percent}% · {chunks} 件）…"],
   "uploadIndexed": ["「{title}」已完成解析并加入全文索引（{pages} 页，{chunks} 段）。", "“{title}” parsed and indexed ({pages} pages, {chunks} passages).", "「{title}」の解析と全文インデックス作成が完了しました（{pages} ページ・{chunks} 段落）。"],
   "uploadParseFailed": ["文件已上传，但解析失败：{reason}", "File uploaded, but parsing failed: {reason}", "ファイルは保存されましたが解析に失敗しました: {reason}"],
   "retrying": ["正在重试解析与建立索引…", "Retrying parsing and indexing…", "解析とインデックス再作成を実行中…"],
@@ -86,15 +89,20 @@ export const kbUICopy = {
 
 const ui = (id, params) => (id.startsWith("kbUI.") ? translate(kbUICopy, id.slice(5), params) : commonText(id, params));
 const ALLOWED_EXT_RE = /\.(txt|md|markdown|pdf)$/i;
-const DEFAULT_MAX_FILE_BYTES = 5 * 1024 * 1024;
-const DEFAULT_MAX_PDF_PAGES = 120;
+const DEFAULT_MAX_FILE_BYTES = 50 * 1024 * 1024;
+const DEFAULT_MAX_PDF_PAGES = 500;
 
 function formatBytes(bytes) {
   const n = Number(bytes || 0);
   if (!Number.isFinite(n) || n <= 0) return "0 B";
   if (n < 1024) return `${n} B`;
-  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
-  return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KiB`;
+  if (n < 1024 * 1024 * 1024) {
+    const mib = n / (1024 * 1024);
+    return `${mib >= 100 && Number.isInteger(mib) ? mib.toFixed(0) : mib.toFixed(mib % 1 === 0 ? 0 : 2)} MiB`;
+  }
+  const gib = n / (1024 * 1024 * 1024);
+  return `${gib.toFixed(gib % 1 === 0 ? 0 : 2)} GiB`;
 }
 
 async function sha256HexBytes(bytes) {
@@ -147,12 +155,16 @@ export function createKnowledgeController({
   let ownerId = "";
   let featureDisabled = false;
   let quota = {
-    max_docs: 20,
-    max_total_bytes: 30 * 1024 * 1024,
+    tier: "free",
+    max_docs: 100,
+    max_total_bytes: 500 * 1024 * 1024,
     max_file_bytes: DEFAULT_MAX_FILE_BYTES,
     max_pdf_pages: DEFAULT_MAX_PDF_PAGES,
     used_docs: 0,
+    remaining_docs: 100,
     used_bytes: 0,
+    remaining_bytes: 500 * 1024 * 1024,
+    over_quota: false,
     total_chunks: 0,
   };
   let documents = [];
@@ -228,12 +240,19 @@ export function createKnowledgeController({
     const limitsEl = $("knowledgeLimitsHint");
     const disabledBanner = $("knowledgeDisabledBanner");
     if (disabledBanner) disabledBanner.classList.toggle("hidden", !featureDisabled);
+    const maxDocs = Number(quota.max_docs ?? 100);
+    const maxBytes = Number(quota.max_total_bytes ?? 500 * 1024 * 1024);
+    const usedDocs = Number(quota.used_docs ?? documents.length);
+    const usedBytes = Number(quota.used_bytes ?? 0);
+    const remBytes = Number(quota.remaining_bytes ?? Math.max(0, maxBytes - usedBytes));
+    const overQuota = Boolean(quota.over_quota || usedDocs > maxDocs || usedBytes > maxBytes);
     if (quotaEl) {
       quotaEl.textContent = ui("kbUI.quotaSummary", {
-        usedDocs: quota.used_docs ?? documents.length,
-        maxDocs: quota.max_docs ?? 20,
-        usedSize: formatBytes(quota.used_bytes ?? 0),
-        maxSize: formatBytes(quota.max_total_bytes ?? 30 * 1024 * 1024),
+        usedDocs,
+        maxDocs,
+        usedSize: formatBytes(usedBytes),
+        maxSize: formatBytes(maxBytes),
+        remSize: formatBytes(remBytes),
         chunks: quota.total_chunks ?? 0,
       });
     }
@@ -242,6 +261,22 @@ export function createKnowledgeController({
         maxFile: formatBytes(quota.max_file_bytes ?? DEFAULT_MAX_FILE_BYTES),
         maxPages: quota.max_pdf_pages ?? DEFAULT_MAX_PDF_PAGES,
       });
+    }
+    if (!uploadInFlight) {
+      const uploadStatusEl = $("knowledgeUploadStatus");
+      if (overQuota && uploadStatusEl && (!uploadStatusEl.textContent || uploadStatusEl.dataset.tone === "warning")) {
+        setUploadFeedback(
+          ui("kbUI.quotaOverWarning", {
+            usedDocs,
+            maxDocs,
+            usedSize: formatBytes(usedBytes),
+            maxSize: formatBytes(maxBytes),
+          }),
+          "warning",
+        );
+      } else if (!overQuota && uploadStatusEl?.dataset?.tone === "warning") {
+        setUploadFeedback("", "info");
+      }
     }
     const aiEl = $("knowledgeAiQuotaSummary");
     if (aiEl) {
@@ -268,7 +303,8 @@ export function createKnowledgeController({
         : ui("kbUI.noFile");
     }
     if (uploadBtn) {
-      uploadBtn.disabled = uploadInFlight || !pendingFile || featureDisabled;
+      const overQuota = Boolean(quota.over_quota || Number(quota.used_docs || 0) > Number(quota.max_docs || 100) || Number(quota.used_bytes || 0) > Number(quota.max_total_bytes || 500 * 1024 * 1024));
+      uploadBtn.disabled = uploadInFlight || !pendingFile || featureDisabled || overQuota;
     }
   }
 
@@ -752,6 +788,15 @@ export function createKnowledgeController({
     renderPendingFileState();
   }
 
+  async function advanceBatchedIndexing(initialRes, onProgress) {
+    let current = initialRes;
+    while (current?.document?.id && current?.document?.status === "parsing" && current?.has_more) {
+      if (typeof onProgress === "function") onProgress(current);
+      current = await api(`/api/knowledge/documents/${encodeURIComponent(current.document.id)}/index-step`, {});
+    }
+    return current;
+  }
+
   async function handleUploadAndIndex() {
     if (uploadInFlight) return;
     const check = validateClientFile(pendingFile);
@@ -763,6 +808,8 @@ export function createKnowledgeController({
     uploadInFlight = true;
     renderPendingFileState();
     setControlFeedbackState(uploadBtn, "busy");
+    let activeSessionId = "";
+    let committedDoc = false;
     try {
       setUploadFeedback(ui("kbUI.stepInit"), "info");
       const initRes = await api("/api/knowledge/uploads/init", {
@@ -774,33 +821,56 @@ export function createKnowledgeController({
       if (!upload?.file_id || !upload?.part_url) {
         throw new Error(ui("kbUI.stepInit"));
       }
-      setUploadFeedback(ui("kbUI.stepUploading"), "info");
-      const bytes = new Uint8Array(await pendingFile.arrayBuffer());
-      const shaHex = await sha256HexBytes(bytes);
+      activeSessionId = String(upload.session_id || upload.file_id);
+      const partSize = Math.max(1, Number(upload.part_size || pendingFile.size));
+      const partCount = Math.max(1, Number(upload.part_count || 1));
       const session = getSession?.();
-      const partUrl = upload.part_url.replace("{part_number}", "1");
-      const putResp = await fetch(partUrl, {
-        method: "PUT",
-        credentials: "same-origin",
-        headers: {
-          "Content-Type": "application/octet-stream",
-          ...(shaHex ? { "X-Part-Sha256": shaHex } : {}),
-          ...(session ? accountSessionHeaders(session) : {}),
-        },
-        body: bytes,
-      });
-      if (!putResp.ok) {
-        const errJson = await putResp.json().catch(() => null);
-        throw new Error(errJson?.error?.message || errJson?.message || `HTTP ${putResp.status}`);
+      for (let partNumber = 1; partNumber <= partCount; partNumber += 1) {
+        setUploadFeedback(
+          partCount > 1
+            ? ui("kbUI.stepUploadingPart", { part: partNumber, total: partCount })
+            : ui("kbUI.stepUploading"),
+          "info",
+        );
+        const start = (partNumber - 1) * partSize;
+        const end = Math.min(pendingFile.size, start + partSize);
+        const sliceBytes = new Uint8Array(await pendingFile.slice(start, end).arrayBuffer());
+        const shaHex = await sha256HexBytes(sliceBytes);
+        const partUrl = upload.part_url.replace("{part_number}", String(partNumber));
+        const putResp = await fetch(partUrl, {
+          method: "PUT",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/octet-stream",
+            ...(shaHex ? { "X-Part-Sha256": shaHex } : {}),
+            ...(session ? accountSessionHeaders(session) : {}),
+          },
+          body: sliceBytes,
+        });
+        if (!putResp.ok) {
+          const errJson = await putResp.json().catch(() => null);
+          throw new Error(errJson?.error?.message || errJson?.message || `HTTP ${putResp.status}`);
+        }
       }
 
       setUploadFeedback(ui("kbUI.stepIndexing"), "info");
       const customTitle = $("knowledgeTitleInput")?.value?.trim() || "";
-      const createRes = await api("/api/knowledge/documents", {
-        session_id: upload.session_id || upload.file_id,
+      let createRes = await api("/api/knowledge/documents", {
+        session_id: activeSessionId,
         file_id: upload.file_id,
         ...(customTitle ? { title: customTitle } : {}),
         auto_index: true,
+      });
+      committedDoc = true;
+      createRes = await advanceBatchedIndexing(createRes, (stepRes) => {
+        const prog = stepRes?.progress || stepRes?.document?.parse_progress || {};
+        setUploadFeedback(
+          ui("kbUI.stepIndexingProgress", {
+            percent: prog.percent ?? 0,
+            chunks: prog.chunks_indexed ?? stepRes?.document?.chunk_count ?? 0,
+          }),
+          "info",
+        );
       });
       const doc = createRes?.document;
       pendingFile = null;
@@ -831,6 +901,9 @@ export function createKnowledgeController({
         await runSearch(searchQuery);
       }
     } catch (error) {
+      if (activeSessionId && !committedDoc) {
+        await api(`/api/knowledge/uploads/${encodeURIComponent(activeSessionId)}/abort`, {}).catch(() => {});
+      }
       setUploadFeedback(error?.message || ui("kbUI.uploadParseFailed", { reason: "unknown" }), "error");
       setControlFeedbackState(uploadBtn, "error");
     } finally {
@@ -889,7 +962,17 @@ export function createKnowledgeController({
       const endpoint = isRetry
         ? `/api/knowledge/documents/${encodeURIComponent(selectedDocId)}/retry`
         : `/api/knowledge/documents/${encodeURIComponent(selectedDocId)}/rebuild`;
-      const res = await api(endpoint, {});
+      let res = await api(endpoint, {});
+      res = await advanceBatchedIndexing(res, (stepRes) => {
+        const prog = stepRes?.progress || stepRes?.document?.parse_progress || {};
+        setStatusPill(
+          ui("kbUI.stepIndexingProgress", {
+            percent: prog.percent ?? 0,
+            chunks: prog.chunks_indexed ?? stepRes?.document?.chunk_count ?? 0,
+          }),
+          "info",
+        );
+      });
       targetChunkId = "";
       currentOffset = 0;
       await loadOverview({ preserveSelection: true });

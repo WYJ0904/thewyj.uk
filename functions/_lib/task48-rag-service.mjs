@@ -420,7 +420,14 @@ async function generateEmbeddings(context, texts, cfg) {
   return { vectors, inputTokens };
 }
 
-export async function embedDocumentChunks(context, account, docIdRaw, { forceRebuild = false, staleVectorIds = [] } = {}) {
+export async function embedDocumentChunks(context, account, docIdRaw, {
+  forceRebuild = false,
+  staleVectorIds = [],
+  chunkIndexFrom = null,
+  chunkIndexTo = null,
+  allowQuotaDeferral = false,
+  finalizeDocument = true,
+} = {}) {
   const db = context.env.WYJ_DB;
   const docId = cleanId(docIdRaw, "文档标识");
   const cfg = knowledgeRagConfig(context.env, account);
@@ -437,6 +444,7 @@ export async function embedDocumentChunks(context, account, docIdRaw, { forceReb
     throw new Task48Error("文档不存在或已删除", 404, "knowledge_document_not_found");
   }
 
+  const incrementalRange = Number.isInteger(chunkIndexFrom) && Number.isInteger(chunkIndexTo);
   const allOldVectorIds = [...new Set(staleVectorIds.filter(Boolean))];
   if (!cfg.semanticReady) {
     await runSql(
@@ -449,8 +457,40 @@ export async function embedDocumentChunks(context, account, docIdRaw, { forceReb
     return { skipped: true, reason: cfg.killSwitch ? "kill_switch" : "vector_unavailable", embedded_chunks: 0, total_chunks: Number(doc.chunk_count || 0) };
   }
 
+  const markSliceDeferred = async (errCode, errMsg) => {
+    const countsRow = await firstRow(
+      db,
+      `SELECT
+         SUM(CASE WHEN vector_status = 'indexed' THEN 1 ELSE 0 END) AS idx_cnt,
+         COUNT(*) AS all_cnt
+       FROM task48_knowledge_chunks
+       WHERE doc_id = ?1 AND user_id = ?2`,
+      [docId, account.id],
+    );
+    const idxCnt = Number(countsRow?.idx_cnt || 0);
+    const statusLabel = idxCnt > 0 ? "partial" : "deferred";
+    await runSql(
+      db,
+      `UPDATE task48_knowledge_documents
+       SET vector_status = ?3, vector_count = ?4, vector_error_code = ?5, vector_error_message = ?6
+       WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
+      [docId, account.id, statusLabel, idxCnt, cleanText(errCode || "knowledge_embed_deferred", 80), cleanText(errMsg || "今日向量化配额已满，全文关键词索引仍完整可用", 240)],
+    );
+    return {
+      skipped: true,
+      deferred: true,
+      reason: errCode || "knowledge_embed_deferred",
+      message: cleanText(errMsg || "今日向量化配额已满，全文关键词索引仍完整可用", 240),
+      embedded_chunks: 0,
+      total_chunks: Number(countsRow?.all_cnt || doc.chunk_count || 0),
+    };
+  };
+
   const policy = await checkAiCostPolicy(context.env, { serviceKey: "workers_ai_knowledge_embed" });
   if (!policy.allowed) {
+    if (allowQuotaDeferral) {
+      return await markSliceDeferred("knowledge_ai_budget_throttled", policy.reason || "AI 成本策略已暂停向量生成");
+    }
     await runSql(
       db,
       `UPDATE task48_knowledge_documents
@@ -461,23 +501,34 @@ export async function embedDocumentChunks(context, account, docIdRaw, { forceReb
     throw new Task48Error(policy.reason || "AI 成本策略已暂停向量生成", 429, "knowledge_ai_budget_throttled", true);
   }
 
-  const chunkRows = await allRows(
-    db,
-    `SELECT id, chunk_index, page_number, paragraph_index, content_text, vector_id, embed_model, embed_version, text_sha256, vector_status
-     FROM task48_knowledge_chunks
-     WHERE doc_id = ?1 AND user_id = ?2
-     ORDER BY chunk_index ASC`,
-    [docId, account.id],
-  );
+  const chunkRows = incrementalRange
+    ? await allRows(
+        db,
+        `SELECT id, chunk_index, page_number, paragraph_index, content_text, vector_id, embed_model, embed_version, text_sha256, vector_status
+         FROM task48_knowledge_chunks
+         WHERE doc_id = ?1 AND user_id = ?2 AND chunk_index >= ?3 AND chunk_index < ?4
+         ORDER BY chunk_index ASC`,
+        [docId, account.id, chunkIndexFrom, chunkIndexTo],
+      )
+    : await allRows(
+        db,
+        `SELECT id, chunk_index, page_number, paragraph_index, content_text, vector_id, embed_model, embed_version, text_sha256, vector_status
+         FROM task48_knowledge_chunks
+         WHERE doc_id = ?1 AND user_id = ?2
+         ORDER BY chunk_index ASC`,
+        [docId, account.id],
+      );
   if (!chunkRows.length) {
-    if (allOldVectorIds.length) {
-      await context.env.KNOWLEDGE_VECTORIZE.deleteByIds(allOldVectorIds).catch(() => {});
+    if (!incrementalRange) {
+      if (allOldVectorIds.length) {
+        await context.env.KNOWLEDGE_VECTORIZE.deleteByIds(allOldVectorIds).catch(() => {});
+      }
+      await runSql(
+        db,
+        "UPDATE task48_knowledge_documents SET vector_status = 'pending', vector_count = 0 WHERE id = ?1 AND user_id = ?2",
+        [docId, account.id],
+      );
     }
-    await runSql(
-      db,
-      "UPDATE task48_knowledge_documents SET vector_status = 'pending', vector_count = 0 WHERE id = ?1 AND user_id = ?2",
-      [docId, account.id],
-    );
     return { skipped: true, reason: "no_chunks", embedded_chunks: 0, total_chunks: 0 };
   }
 
@@ -501,14 +552,23 @@ export async function embedDocumentChunks(context, account, docIdRaw, { forceReb
     if (!alreadyUpToDate) toEmbed.push(item);
   }
 
-  // Delete any vectors from previous versions/rebuilds that exceed or changed from current IDs.
-  const obsoleteIds = allOldVectorIds.filter((id) => !nextVectorIdSet.has(id));
-  for (let off = 0; off < obsoleteIds.length; off += 100) {
-    await context.env.KNOWLEDGE_VECTORIZE.deleteByIds(obsoleteIds.slice(off, off + 100)).catch(() => {});
+  // Delete any vectors from previous versions/rebuilds that exceed or changed from current IDs (full-doc mode only).
+  if (!incrementalRange) {
+    const obsoleteIds = allOldVectorIds.filter((id) => !nextVectorIdSet.has(id));
+    for (let off = 0; off < obsoleteIds.length; off += 100) {
+      await context.env.KNOWLEDGE_VECTORIZE.deleteByIds(obsoleteIds.slice(off, off + 100)).catch(() => {});
+    }
   }
 
   if (toEmbed.length > 0) {
-    await reserveKnowledgeBudget(db, account.id, "embed", toEmbed.length, cfg);
+    try {
+      await reserveKnowledgeBudget(db, account.id, "embed", toEmbed.length, cfg);
+    } catch (budgetErr) {
+      if (allowQuotaDeferral && (budgetErr?.status === 429 || String(budgetErr?.code || "").includes("quota"))) {
+        return await markSliceDeferred(budgetErr.code, budgetErr.message);
+      }
+      throw budgetErr;
+    }
     const batchSize = 16;
     const upsertedIds = [];
     let totalInTok = 0;
@@ -600,22 +660,44 @@ export async function embedDocumentChunks(context, account, docIdRaw, { forceReb
   }
 
   const finishedAt = nowIso();
-  await runSql(
+  const countsRow = await firstRow(
     db,
-    `UPDATE task48_knowledge_documents
-     SET vector_status = 'indexed', embed_model = ?3, embed_version = ?4,
-         vector_count = ?5, vector_error_code = '', vector_error_message = '',
-         last_embedded_at = ?6, updated_at = ?6
-     WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
-    [docId, account.id, cfg.embedModel, cfg.embedVersion, enriched.length, finishedAt],
+    `SELECT
+       SUM(CASE WHEN vector_status = 'indexed' THEN 1 ELSE 0 END) AS idx_cnt,
+       COUNT(*) AS all_cnt
+     FROM task48_knowledge_chunks
+     WHERE doc_id = ?1 AND user_id = ?2`,
+    [docId, account.id],
   );
+  const indexedTotal = Number(countsRow?.idx_cnt || enriched.length);
+  const allTotal = Number(countsRow?.all_cnt || enriched.length);
+  if (finalizeDocument) {
+    const finalVecStatus = indexedTotal >= allTotal ? "indexed" : (indexedTotal > 0 ? "partial" : "pending");
+    await runSql(
+      db,
+      `UPDATE task48_knowledge_documents
+       SET vector_status = ?3, embed_model = ?4, embed_version = ?5,
+           vector_count = ?6, vector_error_code = '', vector_error_message = '',
+           last_embedded_at = ?7, updated_at = ?7
+       WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
+      [docId, account.id, finalVecStatus, cfg.embedModel, cfg.embedVersion, indexedTotal, finishedAt],
+    );
+  } else {
+    await runSql(
+      db,
+      `UPDATE task48_knowledge_documents
+       SET vector_count = ?3, embed_model = ?4, embed_version = ?5, last_embedded_at = ?6, updated_at = ?6
+       WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
+      [docId, account.id, indexedTotal, cfg.embedModel, cfg.embedVersion, finishedAt],
+    );
+  }
 
   return {
     skipped: false,
     doc_id: docId,
     embedded_chunks: toEmbed.length,
     reused_chunks: enriched.length - toEmbed.length,
-    total_chunks: enriched.length,
+    total_chunks: allTotal,
     embed_model: cfg.embedModel,
     embed_version: cfg.embedVersion,
   };

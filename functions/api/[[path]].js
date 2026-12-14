@@ -68,6 +68,7 @@ const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/observability/alerts/evaluate": ["observability_alert_evaluate", "alert_rule", "mode"],
   "/api/admin/observability/retention/cleanup": ["observability_retention_cleanup", "operation", "mode"],
   "/api/admin/cost/budget": ["cost_budget_update", "budget", "budget_key"],
+  "/api/admin/knowledge/quotas": ["knowledge_quotas_update", "quota", "tier"],
 });
 
 async function auditSensitiveAdminRequest(context, response, bodyRequest, descriptor) {

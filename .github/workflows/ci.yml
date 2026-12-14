@@ -571,6 +571,7 @@ jobs:
           node local-backend/test_task48_rag_d1_js.mjs 2>&1 | tee artifacts/task48-knowledge-rag.log
           node qa/task48/recovery-drill.mjs 2>&1 | tee artifacts/task48-recovery-drill.log
           node qa/task48/security-and-benchmark.mjs 2>&1 | tee artifacts/task48-security-benchmark.log
+          node local-backend/test_task48_capacity_and_batch_js.mjs 2>&1 | tee artifacts/task48-capacity-batch.log
 
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |
