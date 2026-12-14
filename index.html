@@ -134,6 +134,7 @@
               <p class="v3-sidebar-group-title" data-msg="nav.devices">跨设备与资源</p>
               <a href="/clipboard" data-v3-nav="clipboard" data-v3-tooltip="云剪贴板" data-msg="data-v3-tooltip=nav.clipboard"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="v3-nav-label" data-msg="nav.clipboard">云剪贴板</span></a>
               <a href="/transfer" data-v3-nav="transfer" data-v3-tooltip="文件传输" data-msg="data-v3-tooltip=nav.transfer"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 15V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span><span class="v3-nav-label" data-msg="nav.transfer">文件传输</span></a>
+              <a href="/knowledge" data-v3-nav="knowledge" data-v3-tooltip="个人知识库" data-msg="data-v3-tooltip=nav.knowledge"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h6M9 11h6"/></svg></span><span class="v3-nav-label" data-msg="nav.knowledge">个人知识库</span></a>
               <a href="/download" data-v3-nav="download" data-site-nav="download" data-v3-tooltip="下载 Android" data-msg="data-v3-tooltip=nav.android"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></span><span class="v3-nav-label" data-msg="nav.android">下载 Android</span></a>
               <a href="/changelog" data-v3-nav="changelog" data-site-nav="changelog" data-v3-tooltip="更新日志" data-msg="data-v3-tooltip=nav.changelog"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7M12 7v5l3 2"/></svg></span><span class="v3-nav-label" data-msg="nav.changelog">更新日志</span></a>
               <a href="/status" data-v3-nav="status" data-site-nav="status" data-v3-tooltip="系统状态" data-msg="data-v3-tooltip=nav.status"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></span><span class="v3-nav-label" data-msg="nav.status">系统状态</span></a>
@@ -1155,6 +1156,108 @@
               </div>
               <div class="clip-detail-stage" id="clipboardDetailStage"></div>
               <dl class="clip-detail-meta-grid" id="clipboardDetailMetaGrid"></dl>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="knowledge-page hidden" id="knowledgePage" aria-labelledby="knowledgeTitle" aria-hidden="true">
+        <header class="kb-header">
+          <div class="kb-header-title">
+            <h1 id="knowledgeTitle" data-msg="kb.title">个人知识资料库</h1>
+            <p class="meta-line" data-msg="kb.subtitle">私有上传 TXT、Markdown 与可提取文字的 PDF，建立本人隔离的全文检索索引并精准定位原文页码与段落。</p>
+          </div>
+          <div class="kb-header-actions">
+            <span class="offline-state-pill" id="knowledgeStatusPill" data-tone="info" role="status" aria-live="polite" data-msg="kb.ready">准备就绪</span>
+            <button class="button-secondary" id="knowledgeRefreshBtn" type="button" data-msg="common.refresh">刷新</button>
+            <button class="button-ghost" id="knowledgeBackBtn" type="button" data-msg="common.back">返回</button>
+          </div>
+        </header>
+
+        <div class="kb-disabled-banner hidden" id="knowledgeDisabledBanner" role="status">
+          <strong data-msg="kb.disabledTitle">个人知识库当前未开放</strong>
+          <p class="meta-line" data-msg="kb.disabledBody">当前环境通过功能开关关闭了 Task 48 个人知识资料库接口；启用后可上传、索引并检索本人资料。</p>
+        </div>
+
+        <section class="kb-card kb-upload-card" id="knowledgeUploadDropZone" aria-label="上传并建立全文索引" data-msg="aria-label=kb.uploadSection">
+          <div class="kb-quota-strip">
+            <span class="meta-line tabular-nums" id="knowledgeQuotaSummary"></span>
+            <span class="meta-line" id="knowledgeLimitsHint"></span>
+          </div>
+          <div class="kb-upload-row">
+            <input id="knowledgeFileInput" class="sr-only" type="file" accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf" />
+            <button class="button-secondary" id="knowledgeChooseFileBtn" type="button" data-msg="kb.chooseFile">选择文件</button>
+            <span class="meta-line kb-selected-name" id="knowledgeSelectedFileName"></span>
+            <input id="knowledgeTitleInput" class="kb-title-input" type="text" maxlength="140" placeholder="资料标题（可选）" aria-label="资料标题（可选）" data-msg="placeholder=kb.titlePlaceholder aria-label=kb.titleLabel" />
+            <button class="primary" id="knowledgeUploadBtn" type="button" disabled data-msg="kb.uploadBtn">上传并建立索引</button>
+          </div>
+          <p class="meta-line" data-msg="kb.dropHint">拖放 TXT、Markdown 或 PDF 到此处，或点击下方按钮选择文件</p>
+          <p class="kb-upload-status hidden" id="knowledgeUploadStatus" aria-live="polite"></p>
+        </section>
+
+        <section class="kb-card kb-search-card" aria-label="全文检索与片段定位" data-msg="aria-label=kb.searchSection">
+          <form class="kb-search-form" id="knowledgeSearchForm">
+            <input id="knowledgeSearchInput" class="kb-search-input" type="search" maxlength="120" placeholder="输入中文、日文、英文或数字关键词检索私有资料…" aria-label="全文检索与片段定位" data-msg="placeholder=kb.searchPlaceholder aria-label=kb.searchSection" />
+            <select id="knowledgeTypeFilter" class="clip-select" aria-label="全部格式" data-msg="aria-label=kb.filterAllTypes">
+              <option value="" data-msg="kb.filterAllTypes">全部格式</option>
+              <option value="txt">TXT</option>
+              <option value="md">Markdown</option>
+              <option value="pdf">PDF</option>
+            </select>
+            <select id="knowledgeStatusFilter" class="clip-select" aria-label="全部状态" data-msg="aria-label=kb.filterAllStatus">
+              <option value="" data-msg="kb.filterAllStatus">全部状态</option>
+              <option value="indexed" data-msg="kb.statusIndexed">已索引</option>
+              <option value="failed" data-msg="kb.statusFailed">解析失败</option>
+              <option value="uploaded" data-msg="kb.statusUploaded">待索引</option>
+            </select>
+            <button class="primary" id="knowledgeSearchBtn" type="submit" data-msg="kb.searchBtn">搜索片段</button>
+            <button class="button-ghost" id="knowledgeSearchClearBtn" type="button" data-msg="kb.clearSearch">清除结果</button>
+          </form>
+          <div class="kb-search-results-section hidden" id="knowledgeSearchResultsSection">
+            <p class="meta-line" id="knowledgeSearchSummary" aria-live="polite"></p>
+            <div class="kb-search-results" id="knowledgeSearchResults" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <div class="kb-workspace" id="knowledgeWorkspace" data-mobile-detail="closed">
+          <div class="kb-master-pane">
+            <div class="kb-doc-list" id="knowledgeDocumentList" role="listbox" aria-label="个人资料列表" data-msg="aria-label=kb.docListLabel"></div>
+            <div class="kb-empty-state hidden" id="knowledgeEmptyState">
+              <p class="meta-line" data-msg="kb.emptyList">暂无个人资料，请先在上方上传 TXT、Markdown 或可提取文字的 PDF。</p>
+            </div>
+          </div>
+
+          <div class="kb-detail-pane" id="knowledgeDetailPane">
+            <div class="kb-detail-empty" id="knowledgeDetailEmpty">
+              <p data-msg="kb.chooseDoc">选择左侧资料查看结构化片段或错误信息</p>
+            </div>
+            <div class="kb-detail-body hidden" id="knowledgeDetailBody" hidden>
+              <div class="kb-detail-topbar">
+                <button class="button-ghost kb-detail-back-btn" id="knowledgeDetailBackMobileBtn" type="button" data-msg="kb.backList">← 返回列表</button>
+                <div class="kb-detail-heading">
+                  <h2 id="knowledgeDetailTitle"></h2>
+                  <span class="status-badge kb-status-badge" id="knowledgeDetailStatusBadge" data-tone="info"></span>
+                </div>
+                <div class="kb-detail-actions">
+                  <button class="button-secondary" id="knowledgeDownloadBtn" type="button" data-msg="kb.downloadBtn">下载原件</button>
+                  <button class="button-secondary" id="knowledgeRebuildBtn" type="button" data-msg="kb.rebuildBtn">重建索引</button>
+                  <button class="button-ghost danger-text" id="knowledgeDeleteBtn" type="button" data-msg="common.delete">删除</button>
+                </div>
+              </div>
+              <dl class="kb-detail-meta-grid" id="knowledgeDetailMetaGrid"></dl>
+              <div class="kb-error-banner hidden" id="knowledgeDetailErrorBox" hidden role="alert">
+                <strong data-msg="kb.errorHeading">解析失败详情</strong>
+                <p id="knowledgeDetailErrorText"></p>
+                <code id="knowledgeDetailErrorCode"></code>
+              </div>
+              <div class="kb-reader-toolbar">
+                <span class="meta-line" id="knowledgeReaderRange"></span>
+                <div class="kb-reader-pager">
+                  <button class="button-ghost" id="knowledgeChunksPrevBtn" type="button" data-msg="kb.prevChunks">上一页片段</button>
+                  <button class="button-ghost" id="knowledgeChunksNextBtn" type="button" data-msg="kb.nextChunks">下一页片段</button>
+                </div>
+              </div>
+              <div class="kb-reader-list" id="knowledgeReaderList" aria-live="polite"></div>
             </div>
           </div>
         </div>

@@ -34,6 +34,7 @@ import { handleWorkflows } from "../_lib/task42-api.mjs";
 import { handleDashboardRequest } from "../_lib/task37-dashboard.mjs";
 import { handleTask47PortalRequest } from "../_lib/task47-portal-api.mjs";
 import { handleTask47V1Request } from "../_lib/task47-v1-api.mjs";
+import { handleTask48KnowledgeRequest } from "../_lib/task48-knowledge-api.mjs";
 
 const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/secret": ["password_reset", "user", "user_id"],
@@ -160,6 +161,7 @@ export async function onRequest(context) {
     || await handleTask26Request(context)
     || await handleTask21Request(context)
     || await handleSecureFileRequest(context)
+    || await handleTask48KnowledgeRequest(context)
     || await handleTask22Request(context)
     || await handleTtsRequest(context)
     || await handleEmailRequest(context)

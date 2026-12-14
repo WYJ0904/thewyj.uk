@@ -6,6 +6,7 @@ import { cleanupExpiredShares } from './task14-service.mjs';
 import { cleanupRoomFiles } from './task38-files.mjs';
 import { eraseEncryptedRooms } from './task38-room-service.mjs';
 import { cleanupExpiredTransfers } from './task22-service.mjs';
+import { cleanupTask48DeletedDocuments } from './task48-knowledge-service.mjs';
 import { cleanupStorageBudget, retryMultipartAborts } from './secure-file-cleanup.mjs';
 import { isCanonicalObjectKey } from './secure-file-policy.mjs';
 import { assertion, atomic, eventStatements, securityState, stmt } from './task27-store.mjs';
@@ -559,6 +560,11 @@ const ALL_MANAGED_TABLES = [
   'task47_api_call_logs',
   'task47_api_usage_daily',
   'task47_api_token_usage_daily',
+  'task48_knowledge_documents',
+  'task48_knowledge_chunks',
+  'task48_knowledge_fts',
+  'task48_knowledge_jobs',
+  'task48_knowledge_cleanup',
   'task36_clipboard_items',
   'task36_clipboard_receipts',
   'task36_device_preferences',
@@ -2244,6 +2250,32 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
   if (tables.has('task47_api_usage_daily')) {
     await runSql(db, 'DELETE FROM task47_api_usage_daily WHERE user_id = ?1', [userId]);
   }
+  if (tables.has('task48_knowledge_fts')) {
+    await runSql(db, 'DELETE FROM task48_knowledge_fts WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task48_knowledge_chunks')) {
+    await runSql(db, 'DELETE FROM task48_knowledge_chunks WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task48_knowledge_jobs')) {
+    await runSql(db, 'DELETE FROM task48_knowledge_jobs WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task48_knowledge_documents') && tables.has('task48_knowledge_cleanup')) {
+    await runSql(
+      db,
+      `INSERT OR IGNORE INTO task48_knowledge_cleanup (doc_id, user_id, file_id, share_id, status, attempts, last_error, deleted_at)
+       SELECT id, user_id, file_id, share_id, 'pending', 0, '', ?2
+       FROM task48_knowledge_documents
+       WHERE user_id = ?1`,
+      [userId, now],
+    );
+  }
+  if (tables.has('task48_knowledge_documents')) {
+    await runSql(
+      db,
+      "UPDATE task48_knowledge_documents SET status = 'deleted', chunk_count = 0, deleted_at = COALESCE(deleted_at, ?2), updated_at = ?2 WHERE user_id = ?1",
+      [userId, now],
+    );
+  }
   if (tables.has('task36_clipboard_receipts')) {
     await runSql(db, 'DELETE FROM task36_clipboard_receipts WHERE user_id = ?1', [userId]);
   }
@@ -3056,6 +3088,9 @@ export async function runPrivacyRetentionCleanup(context, options = {}) {
     const usageCutoff = new Date(Date.now() - 35 * 86_400_000).toISOString().slice(0, 10);
     const res = await runSql(db, 'DELETE FROM task47_api_token_usage_daily WHERE usage_date < ?1', [usageCutoff]);
     summary.task47_expired_usage_deleted += Number(res?.meta?.changes || 0);
+  }
+  if (tables.has('task48_knowledge_cleanup')) {
+    summary.task48_knowledge_cleanup = await cleanupTask48DeletedDocuments(db, storage, { limit: 100 });
   }
   if (tables.has('task30_erasure_tombstones')) {
     const res = await runSql(

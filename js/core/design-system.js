@@ -840,6 +840,7 @@ export function workspaceRouteMeta(pathname, { authenticated = false, toolTitle 
   if (path === "/finance") return { id: "finance", trail: [t('nav.finance')] };
   if (path === "/transfer") return { id: "transfer", trail: [t('nav.transfer')] };
   if (path === "/clipboard") return { id: "clipboard", trail: [t('nav.clipboard')] };
+  if (path === "/knowledge") return { id: "knowledge", trail: [t('nav.knowledge')] };
   if (path === "/account") return { id: "account", trail: [t('nav.secureAccount')] };
   if (path === "/developer") return { id: "account", trail: [t('nav.secureAccount'), t('dev.tab')] };
   if (path === "/admin") return { id: "admin", trail: [t('nav.admin'), adminSection].filter(Boolean) };
