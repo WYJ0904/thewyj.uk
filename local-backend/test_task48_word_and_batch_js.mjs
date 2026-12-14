@@ -355,9 +355,11 @@ async function main() {
     mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     bytes: new TextEncoder().encode("<html><script>alert(1)</script></html>"),
   });
-  assert.equal(forgedUpload.step, "put");
-  assert.equal(forgedUpload.res.status, 400, forgedUpload.res.text);
-  assert.equal(forgedUpload.res.json.code, "file_signature_invalid");
+  assert.equal(forgedUpload.step, "create");
+  assert.equal(forgedUpload.res.status, 201, forgedUpload.res.text);
+  assert.equal(forgedUpload.res.json.document.status, "failed");
+  assert.equal(forgedUpload.res.json.document.error_code, "knowledge_word_corrupted");
+  assert.equal(forgedUpload.res.json.document.chunk_count, 0);
 
   const xxeDocx = buildDocxFixture({ paragraphs: ["Hello"], injectXxe: true });
   const xxeUpload = await uploadAndIndexWordOrText(env, aliceToken, {

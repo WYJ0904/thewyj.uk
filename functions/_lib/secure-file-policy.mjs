@@ -93,8 +93,6 @@ const KNOWN = Object.freeze({
   '.gif': ['image/gif', b => ['GIF87a','GIF89a'].includes(ascii(b,0,6))],
   '.webp': ['image/webp', b => ascii(b,0,4) === 'RIFF' && ascii(b,8,12) === 'WEBP'],
   '.pdf': ['application/pdf', b => ascii(b,0,5) === '%PDF-'],
-  '.docx': ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', b => signature(b,[80,75,3,4]) || signature(b,[80,75,5,6])],
-  '.doc': ['application/msword', b => signature(b,[0xd0,0xcf,0x11,0xe0,0xa1,0xb1,0x1a,0xe1])],
   '.zip': ['application/zip', b => signature(b,[80,75,3,4]) || signature(b,[80,75,5,6]) || signature(b,[80,75,7,8])],
   '.mp4': ['video/mp4', b => b.length >= 12 && ascii(b,4,8) === 'ftyp'],
   '.m4v': ['video/mp4', b => b.length >= 12 && ascii(b,4,8) === 'ftyp'],
@@ -106,8 +104,6 @@ const KNOWN = Object.freeze({
 const TEXT = new Set(['.txt','.md','.csv','.json','.log']);
 const ALIASES = Object.freeze({
   '.zip': ['application/x-zip-compressed'],
-  '.docx': ['application/zip', 'application/x-zip-compressed'],
-  '.doc': ['application/vnd.ms-word', 'application/x-msword'],
   '.m4v': ['video/x-m4v'],
   '.wav': ['audio/x-wav', 'audio/wave'],
 });
@@ -123,7 +119,7 @@ export function inspectFileBytes(fileName, declaredMime, bytes, { complete = fal
     if (!known[1](bytes) || (mime !== known[0] && mime!=='application/octet-stream' && !ALIASES[ext]?.includes(mime))) {
       throw new SecureFileError('file_signature_invalid', '文件头、文件名与声明类型不一致');
     }
-    return { validation_status: 'header_verified', detected_mime: known[0], preview_policy: ['.zip', '.docx', '.doc'].includes(ext) ? 'download_only' : 'preview' };
+    return { validation_status: 'header_verified', detected_mime: known[0], preview_policy: ext === '.zip' ? 'download_only' : 'preview' };
   }
   if (TEXT.has(ext)) {
     const expected = ext === '.json' ? ['application/json','text/json','text/plain']
