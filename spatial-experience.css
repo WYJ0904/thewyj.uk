@@ -200,12 +200,17 @@ html[data-p07-ui="enabled"] .account-menu-popover {
     z-index: 8998;
     transform: translateX(0);
     visibility: visible;
-    overflow-y: auto;
+    overflow: hidden;
   }
 
   #v3Sidebar.v3-sidebar.mobile-drawer-open .v3-sidebar-nav {
+    flex: 1 1 0%;
+    min-height: 0;
     display: grid;
+    align-content: start;
     gap: 4px;
+    overflow-y: auto;
+    overflow-x: hidden;
   }
 
   #v3Sidebar.v3-sidebar.mobile-drawer-open .v3-sidebar-nav a {
