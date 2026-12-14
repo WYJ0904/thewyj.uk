@@ -16,6 +16,15 @@ import {
   Task48Error,
   tokenizeForFts,
 } from "./task48-parser.mjs";
+import {
+  deleteDocumentVectors,
+  embedDocumentChunks,
+  getUserAiUsageSummary,
+  hasTask48RagSchema,
+  knowledgeRagConfig,
+  sha256HexText,
+  vectorIdForChunk,
+} from "./task48-rag-service.mjs";
 
 const FREE_MAX_DOCS = 20;
 const MEMBER_MAX_DOCS = 100;
@@ -125,6 +134,13 @@ export function serializeKnowledgeDocument(row) {
     error_message: row.error_message || "",
     attempt_count: Number(row.attempt_count || 0),
     last_job_id: row.last_job_id || "",
+    vector_status: row.vector_status || "pending",
+    embed_model: row.embed_model || "",
+    embed_version: row.embed_version || "",
+    vector_count: Number(row.vector_count || 0),
+    vector_error_code: row.vector_error_code || "",
+    vector_error_message: row.vector_error_message || "",
+    last_embedded_at: row.last_embedded_at || null,
     created_at: row.created_at,
     updated_at: row.updated_at,
     indexed_at: row.indexed_at || null,
@@ -229,6 +245,7 @@ export async function getKnowledgeOverview(context, account) {
       total_chunks: usage.total_chunks,
       cleanup_pending: Number(cleanupRow?.count || 0),
     },
+    ai: await getUserAiUsageSummary(context, account),
     documents: docs.map(serializeKnowledgeDocument),
     jobs: recentJobs.map(serializeKnowledgeJob),
   };
@@ -524,18 +541,39 @@ export async function indexKnowledgeDocument(context, account, docIdRaw, { actio
       );
     }
 
+    const ragCfg = knowledgeRagConfig(context.env, account);
+    const ragSchemaReady = await hasTask48RagSchema(db);
     const parsed = await parseKnowledgeDocument({
       docType: existing.doc_type,
       bytes,
       maxPdfPages: limits.maxPdfPages,
       maxChars: limits.maxChars,
       maxChunks: limits.maxChunks,
+      chunkSize: ragCfg.chunkSize,
+      chunkOverlap: ragCfg.chunkOverlap,
       timeoutMs: limits.parseTimeoutMs,
     });
 
     const latestBeforeWrite = await getActiveDocumentRow(db, account.id, docId);
     if (!latestBeforeWrite) {
       throw new Task48Error("文档在解析期间已被删除", 404, "knowledge_document_not_found", false);
+    }
+
+    // Snapshot existing vector IDs / count so trailing vectors are deleted when rebuild shrinks chunks.
+    const priorVectorIds = [];
+    if (ragSchemaReady) {
+      const oldChunkRows = await allRows(
+        db,
+        "SELECT chunk_index, vector_id FROM task48_knowledge_chunks WHERE doc_id = ?1 AND user_id = ?2",
+        [docId, account.id],
+      );
+      for (const r of oldChunkRows) {
+        priorVectorIds.push(r.vector_id || vectorIdForChunk(docId, r.chunk_index));
+      }
+      const maxOldVec = Math.max(Number(existing.vector_count || 0), Number(existing.chunk_count || 0));
+      for (let i = 0; i < maxOldVec; i += 1) {
+        priorVectorIds.push(vectorIdForChunk(docId, i));
+      }
     }
 
     const titleTokens = tokenizeForFts(`${existing.title} ${existing.file_name}`);
@@ -556,27 +594,55 @@ export async function indexKnowledgeDocument(context, account, docIdRaw, { actio
         const chunk = slice[i];
         const chunkIndex = Number.isInteger(chunk.chunkIndex) ? chunk.chunkIndex : offset + i;
         const chunkId = `${docId}_c${String(chunkIndex).padStart(4, "0")}`;
-        const contentTokens = tokenizeForFts(chunk.contentText);
-        stmts.push(
-          db.prepare(
-            `INSERT INTO task48_knowledge_chunks (
-              id, doc_id, user_id, chunk_index, page_number, paragraph_index,
-              section_title, line_start, line_end, content_text, created_at
-            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
-          ).bind(
-            chunkId,
-            docId,
-            account.id,
-            chunkIndex,
-            Number(chunk.pageNumber || 1),
-            Number(chunk.paragraphIndex || 1),
-            String(chunk.sectionTitle || "").slice(0, 120),
-            Number(chunk.lineStart || 1),
-            Number(chunk.lineEnd || 1),
-            String(chunk.contentText || ""),
-            finishedAt,
-          ),
-        );
+        const contentText = String(chunk.contentText || "");
+        const contentTokens = tokenizeForFts(contentText);
+        if (ragSchemaReady) {
+          const hash = await sha256HexText(contentText);
+          stmts.push(
+            db.prepare(
+              `INSERT INTO task48_knowledge_chunks (
+                id, doc_id, user_id, chunk_index, page_number, paragraph_index,
+                section_title, line_start, line_end, content_text,
+                vector_id, text_sha256, vector_status, created_at
+              ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'pending', ?13)`,
+            ).bind(
+              chunkId,
+              docId,
+              account.id,
+              chunkIndex,
+              Number(chunk.pageNumber || 1),
+              Number(chunk.paragraphIndex || 1),
+              String(chunk.sectionTitle || "").slice(0, 120),
+              Number(chunk.lineStart || 1),
+              Number(chunk.lineEnd || 1),
+              contentText,
+              vectorIdForChunk(docId, chunkIndex),
+              hash,
+              finishedAt,
+            ),
+          );
+        } else {
+          stmts.push(
+            db.prepare(
+              `INSERT INTO task48_knowledge_chunks (
+                id, doc_id, user_id, chunk_index, page_number, paragraph_index,
+                section_title, line_start, line_end, content_text, created_at
+              ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
+            ).bind(
+              chunkId,
+              docId,
+              account.id,
+              chunkIndex,
+              Number(chunk.pageNumber || 1),
+              Number(chunk.paragraphIndex || 1),
+              String(chunk.sectionTitle || "").slice(0, 120),
+              Number(chunk.lineStart || 1),
+              Number(chunk.lineEnd || 1),
+              contentText,
+              finishedAt,
+            ),
+          );
+        }
         stmts.push(
           db.prepare(
             `INSERT INTO task48_knowledge_fts (
@@ -613,11 +679,30 @@ export async function indexKnowledgeDocument(context, account, docIdRaw, { actio
       ).bind(jobId, durationMs, finishedAt),
     ]);
 
+    let vectorIndex = null;
+    if (ragSchemaReady) {
+      try {
+        vectorIndex = await embedDocumentChunks(context, account, docId, {
+          forceRebuild: cleanAction === "rebuild",
+          staleVectorIds: priorVectorIds,
+        });
+      } catch (vecErr) {
+        if (vecErr?.code === "knowledge_document_not_found") throw vecErr;
+        vectorIndex = {
+          skipped: false,
+          failed: true,
+          error_code: vecErr?.code || "knowledge_vector_embed_failed",
+          error_message: cleanText(vecErr?.message || "向量索引失败", 240),
+        };
+      }
+    }
+
     const updatedDoc = await getActiveDocumentRow(db, account.id, docId);
     const updatedJob = await firstRow(db, "SELECT * FROM task48_knowledge_jobs WHERE id = ?1", [jobId]);
     return {
       document: serializeKnowledgeDocument(updatedDoc),
       job: serializeKnowledgeJob(updatedJob),
+      vector_index: vectorIndex,
     };
   } catch (rawError) {
     const err = mapUploadOrParseError(rawError);
@@ -720,10 +805,14 @@ export async function getKnowledgeDocumentDetail(context, account, docIdRaw, { c
   };
 }
 
-export async function searchKnowledgeDocuments(context, account, { query = "", docId = "", docType = "", limit = 20, offset = 0 } = {}) {
+export async function searchKnowledgeDocuments(
+  context,
+  account,
+  { query = "", docId = "", docType = "", limit = 20, offset = 0, operator = "AND", filterStopwords = false } = {},
+) {
   const db = context.env.WYJ_DB;
   await requireTask48Schema(db);
-  const ftsQuery = buildFtsMatchQuery(query);
+  const ftsQuery = buildFtsMatchQuery(query, { operator, filterStopwords });
   const safeLimit = Math.max(1, Math.min(50, Number(limit || 20)));
   const safeOffset = Math.max(0, Number(offset || 0));
 
@@ -830,13 +919,30 @@ export async function authorizeKnowledgeDownload(context, account, docIdRaw) {
   };
 }
 
-async function cleanupSingleDeletedDocument(db, storage, row) {
+async function cleanupSingleDeletedDocument(db, storage, row, { vectorize = null } = {}) {
   const docId = String(row.doc_id);
   const userId = String(row.user_id);
   const fileId = String(row.file_id || "");
   const shareId = String(row.share_id || "");
   const now = nowIso();
   try {
+    if (vectorize) {
+      let explicitIds = [];
+      try {
+        explicitIds = JSON.parse(row.vector_ids_json || "[]");
+      } catch {
+        explicitIds = [];
+      }
+      await deleteDocumentVectors(
+        { KNOWLEDGE_VECTORIZE: vectorize },
+        userId,
+        {
+          docId,
+          chunkCount: Number(row.vector_count || 0),
+          explicitVectorIds: Array.isArray(explicitIds) ? explicitIds : [],
+        },
+      );
+    }
     if (fileId) {
       await secureFilesV1.revoke(
         { env: { WYJ_DB: db, WYJ_STORAGE: storage } },
@@ -888,34 +994,70 @@ async function cleanupSingleDeletedDocument(db, storage, row) {
 export async function deleteKnowledgeDocument(context, account, docIdRaw) {
   const db = context.env.WYJ_DB;
   const storage = context.env.WYJ_STORAGE;
+  const vectorize = context.env.KNOWLEDGE_VECTORIZE || null;
   await requireTask48Schema(db);
+  const ragSchemaReady = await hasTask48RagSchema(db);
   const docId = cleanId(docIdRaw, "文档标识");
   const doc = await getActiveDocumentRow(db, account.id, docId);
   if (!doc) {
     throw new Task48Error("文档不存在或已删除", 404, "knowledge_document_not_found");
   }
   const now = nowIso();
+  const explicitVectorIds = [];
+  const vectorCount = Math.max(Number(doc.chunk_count || 0), Number(doc.vector_count || 0));
+  if (ragSchemaReady) {
+    const chunkVecRows = await allRows(
+      db,
+      "SELECT chunk_index, vector_id FROM task48_knowledge_chunks WHERE doc_id = ?1 AND user_id = ?2",
+      [docId, account.id],
+    );
+    for (const r of chunkVecRows) {
+      explicitVectorIds.push(r.vector_id || vectorIdForChunk(docId, r.chunk_index));
+    }
+  }
+  const cleanupStmt = ragSchemaReady
+    ? db.prepare(
+        `INSERT OR REPLACE INTO task48_knowledge_cleanup (
+          doc_id, user_id, file_id, share_id, vector_ids_json, vector_count, status, attempts, last_error, deleted_at, cleaned_at
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'pending', 0, '', ?7, NULL)`,
+      ).bind(docId, account.id, doc.file_id, doc.share_id, JSON.stringify([...new Set(explicitVectorIds)]), vectorCount, now)
+    : db.prepare(
+        `INSERT OR REPLACE INTO task48_knowledge_cleanup (
+          doc_id, user_id, file_id, share_id, status, attempts, last_error, deleted_at, cleaned_at
+        ) VALUES (?1, ?2, ?3, ?4, 'pending', 0, '', ?5, NULL)`,
+      ).bind(docId, account.id, doc.file_id, doc.share_id, now);
+  const docUpdateStmt = ragSchemaReady
+    ? db.prepare(
+        `UPDATE task48_knowledge_documents
+         SET status = 'deleted', vector_status = 'deleted', chunk_count = 0, vector_count = 0, deleted_at = ?3, updated_at = ?3
+         WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
+      ).bind(docId, account.id, now)
+    : db.prepare(
+        `UPDATE task48_knowledge_documents
+         SET status = 'deleted', chunk_count = 0, deleted_at = ?3, updated_at = ?3
+         WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
+      ).bind(docId, account.id, now);
+
   await db.batch([
     db.prepare("DELETE FROM task48_knowledge_fts WHERE doc_id = ?1 AND user_id = ?2").bind(docId, account.id),
     db.prepare("DELETE FROM task48_knowledge_chunks WHERE doc_id = ?1 AND user_id = ?2").bind(docId, account.id),
-    db.prepare(
-      `UPDATE task48_knowledge_documents
-       SET status = 'deleted', chunk_count = 0, deleted_at = ?3, updated_at = ?3
-       WHERE id = ?1 AND user_id = ?2 AND deleted_at IS NULL`,
-    ).bind(docId, account.id, now),
-    db.prepare(
-      `INSERT OR REPLACE INTO task48_knowledge_cleanup (
-        doc_id, user_id, file_id, share_id, status, attempts, last_error, deleted_at, cleaned_at
-      ) VALUES (?1, ?2, ?3, ?4, 'pending', 0, '', ?5, NULL)`,
-    ).bind(docId, account.id, doc.file_id, doc.share_id, now),
+    docUpdateStmt,
+    cleanupStmt,
   ]);
 
-  const cleanupResult = await cleanupSingleDeletedDocument(db, storage, {
-    doc_id: docId,
-    user_id: account.id,
-    file_id: doc.file_id,
-    share_id: doc.share_id,
-  });
+  const cleanupResult = await cleanupSingleDeletedDocument(
+    db,
+    storage,
+    {
+      doc_id: docId,
+      user_id: account.id,
+      file_id: doc.file_id,
+      share_id: doc.share_id,
+      vector_ids_json: JSON.stringify([...new Set(explicitVectorIds)]),
+      vector_count: vectorCount,
+    },
+    { vectorize },
+  );
 
   return {
     deleted: true,
@@ -924,23 +1066,30 @@ export async function deleteKnowledgeDocument(context, account, docIdRaw) {
   };
 }
 
-export async function cleanupTask48DeletedDocuments(db, storage, { limit = CLEANUP_BATCH_LIMIT } = {}) {
+export async function cleanupTask48DeletedDocuments(db, storage, { limit = CLEANUP_BATCH_LIMIT, vectorize = null } = {}) {
   if (!(await hasTask48Schema(db))) {
     return { ok: false, reason: "schema_not_ready", cleaned: 0, retry_pending: 0 };
   }
+  const ragSchemaReady = await hasTask48RagSchema(db);
   const rows = await allRows(
     db,
-    `SELECT doc_id, user_id, file_id, share_id
-     FROM task48_knowledge_cleanup
-     WHERE status IN ('pending', 'retry_pending')
-     ORDER BY deleted_at ASC
-     LIMIT ?1`,
+    ragSchemaReady
+      ? `SELECT doc_id, user_id, file_id, share_id, vector_ids_json, vector_count
+         FROM task48_knowledge_cleanup
+         WHERE status IN ('pending', 'retry_pending')
+         ORDER BY deleted_at ASC
+         LIMIT ?1`
+      : `SELECT doc_id, user_id, file_id, share_id
+         FROM task48_knowledge_cleanup
+         WHERE status IN ('pending', 'retry_pending')
+         ORDER BY deleted_at ASC
+         LIMIT ?1`,
     [Math.max(1, Math.min(200, Number(limit || CLEANUP_BATCH_LIMIT)))],
   );
   let cleaned = 0;
   let retryPending = 0;
   for (const row of rows) {
-    const res = await cleanupSingleDeletedDocument(db, storage, row);
+    const res = await cleanupSingleDeletedDocument(db, storage, row, { vectorize });
     if (res.ok) cleaned += 1;
     else retryPending += 1;
   }

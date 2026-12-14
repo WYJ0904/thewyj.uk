@@ -20,8 +20,16 @@ import {
   indexKnowledgeDocument,
   initKnowledgeUpload,
   listKnowledgeDocuments,
-  searchKnowledgeDocuments,
 } from "./task48-knowledge-service.mjs";
+import {
+  askKnowledgeQuestion,
+  clearKnowledgeQaSession,
+  embedDocumentChunks,
+  getKnowledgeQaSession,
+  knowledgeRagConfig,
+  listKnowledgeQaSessions,
+  searchKnowledgeUnified,
+} from "./task48-rag-service.mjs";
 
 const PRIVATE_NO_STORE_HEADERS = Object.freeze({
   "Cache-Control": "private, no-store, no-transform",
@@ -35,12 +43,19 @@ export const KNOWLEDGE_API_ROUTES = Object.freeze(new Set([
   "GET /api/knowledge/documents",
   "POST /api/knowledge/documents",
   "GET /api/knowledge/search",
+  "POST /api/knowledge/vectors/rebuild",
+  "GET /api/knowledge/qa/sessions",
+  "POST /api/knowledge/qa/ask",
+  "GET /api/knowledge/qa/sessions/:id",
+  "DELETE /api/knowledge/qa/sessions/:id",
+  "POST /api/knowledge/qa/sessions/:id/delete",
   "GET /api/knowledge/documents/:id",
   "DELETE /api/knowledge/documents/:id",
   "GET /api/knowledge/documents/:id/chunks",
   "POST /api/knowledge/documents/:id/index",
   "POST /api/knowledge/documents/:id/retry",
   "POST /api/knowledge/documents/:id/rebuild",
+  "POST /api/knowledge/documents/:id/vectors/rebuild",
   "POST /api/knowledge/documents/:id/download",
   "POST /api/knowledge/documents/:id/delete",
 ]));
@@ -174,17 +189,80 @@ export async function handleTask48KnowledgeRequest(context) {
       if (method !== "GET") {
         return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
       }
-      const data = await searchKnowledgeDocuments(context, account, {
+      const rawDocIds = String(url.searchParams.get("doc_ids") || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const data = await searchKnowledgeUnified(context, account, {
         query: url.searchParams.get("q") || "",
         docId: url.searchParams.get("doc_id") || "",
+        docIds: rawDocIds,
         docType: url.searchParams.get("doc_type") || "",
+        mode: url.searchParams.get("mode") || "hybrid",
         limit: url.searchParams.get("limit"),
         offset: url.searchParams.get("offset"),
       });
       return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }
 
-    const docMatch = /^\/api\/knowledge\/documents\/([A-Za-z0-9_:-]{8,96})(?:\/(index|retry|rebuild|chunks|download|delete))?$/.exec(pathname);
+    if (pathname === "/api/knowledge/vectors/rebuild") {
+      if (method !== "POST") {
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "POST" }) });
+      }
+      const payload = await readFileJson(context.request, 2048);
+      requireAllowedFields(payload, new Set(["force"]));
+      const cfg = knowledgeRagConfig(context.env, account);
+      const docs = await listKnowledgeDocuments(context, account, { status: "indexed", limit: 120, offset: 0 });
+      const forceRebuild = Boolean(payload.force);
+      const rebuilt = [];
+      for (const d of docs.documents || []) {
+        if (!forceRebuild && d.vector_status === "indexed" && d.embed_model === cfg.embedModel && d.embed_version === cfg.embedVersion) {
+          continue;
+        }
+        const res = await embedDocumentChunks(context, account, d.id, { forceRebuild });
+        rebuilt.push(res);
+      }
+      return jsonResponse({ ok: true, rebuilt_count: rebuilt.length, results: rebuilt }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+
+    if (pathname === "/api/knowledge/qa/sessions") {
+      if (method !== "GET") {
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
+      }
+      const data = await listKnowledgeQaSessions(context, account, { limit: url.searchParams.get("limit") });
+      return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+
+    if (pathname === "/api/knowledge/qa/ask") {
+      if (method !== "POST") {
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "POST" }) });
+      }
+      const payload = await readFileJson(context.request, 16_384);
+      requireAllowedFields(payload, new Set(["question", "session_id", "scope_mode", "doc_id", "doc_ids", "locale"]));
+      const data = await askKnowledgeQuestion(context, account, payload, { signal: context.request.signal });
+      return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+
+    const qaMatch = /^\/api\/knowledge\/qa\/sessions\/([A-Za-z0-9_:-]{6,96})(?:\/(delete))?$/.exec(pathname);
+    if (qaMatch) {
+      const qaSessId = qaMatch[1];
+      const qaAction = qaMatch[2] || "";
+      if (!qaAction && method === "GET") {
+        const data = await getKnowledgeQaSession(context, account, qaSessId);
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      if ((!qaAction && method === "DELETE") || (qaAction === "delete" && method === "POST")) {
+        if (method === "POST") {
+          const payload = await readFileJson(context.request, 1024);
+          requireAllowedFields(payload, new Set());
+        }
+        const data = await clearKnowledgeQaSession(context, account, qaSessId);
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: qaAction ? "POST" : "GET, DELETE" }) });
+    }
+
+    const docMatch = /^\/api\/knowledge\/documents\/([A-Za-z0-9_:-]{8,96})(?:\/(index|retry|rebuild|vectors\/rebuild|chunks|download|delete))?$/.exec(pathname);
     if (!docMatch) {
       return apiError("knowledge_route_not_found", "知识库接口不存在", 404, requestId, {
         headers: PRIVATE_NO_STORE_HEADERS,
@@ -222,6 +300,16 @@ export async function handleTask48KnowledgeRequest(context) {
         offset: url.searchParams.get("offset"),
       });
       return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+
+    if (subAction === "vectors/rebuild") {
+      if (method !== "POST") {
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "POST" }) });
+      }
+      const payload = await readFileJson(context.request, 2048);
+      requireAllowedFields(payload, new Set(["force"]));
+      const vectorRes = await embedDocumentChunks(context, account, docId, { forceRebuild: payload.force !== false });
+      return jsonResponse({ ok: true, vector_index: vectorRes }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }
 
     if (["index", "retry", "rebuild"].includes(subAction)) {

@@ -36,6 +36,9 @@ const plainVars = {};
 for (const [k, v] of Object.entries(previewCfg.env_vars || {})) {
   if (v?.type === "plain_text") plainVars[k] = String(v.value ?? "");
 }
+plainVars.WORKERS_AI_ENABLED = "true";
+plainVars.TASK48_KNOWLEDGE_ENABLED = "true";
+const vectorIndexName = provision.vectorize_index || "aeris-task48-preview-vectors";
 
 const { output: stagedOutput } = await stagePages({ root: ROOT });
 const baseWrangler = JSON.parse(await fs.readFile(path.join(ROOT, "wrangler.jsonc"), "utf8"));
@@ -81,6 +84,13 @@ const isolatedWrangler = {
     bucket_name: provision.r2_name,
     preview_bucket_name: provision.r2_name,
   }],
+  ai: {
+    binding: "AI",
+  },
+  vectorize: [{
+    binding: "KNOWLEDGE_VECTORIZE",
+    index_name: vectorIndexName,
+  }],
 };
 await fs.writeFile(path.join(deployCtx, "package.json"), JSON.stringify({ name: "aeris-task48-isolated-deploy", private: true, type: "module" }) + "\n");
 await fs.writeFile(path.join(deployCtx, "wrangler.jsonc"), JSON.stringify(isolatedWrangler, null, 2) + "\n");
@@ -108,7 +118,7 @@ const postJson = await postRes.json();
 const postCfg = postJson.result.deployment_configs?.preview || {};
 assert.equal(postCfg.d1_databases?.WYJ_DB?.id, provision.d1_id);
 assert.equal(postCfg.r2_buckets?.WYJ_STORAGE?.name, provision.r2_name);
-assert.equal(Object.keys(postCfg.ai_bindings || {}).length, 0);
+assert.ok(postCfg.ai_bindings?.AI, "Preview Pages config must retain AI binding");
 
 const urlMatch = deployRes.stdout.match(/https:\/\/[a-z0-9-]+\.thewyj-task48-preview\.pages\.dev/i);
 if (urlMatch) {

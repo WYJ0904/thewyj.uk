@@ -387,6 +387,8 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
     latestTask15Row,
     latestFinanceRow,
     latestEmailRow,
+    knowledgeBudgetRows,
+    knowledgeRagRows,
     d1Bytes,
     localR2,
     cfAnalytics,
@@ -410,6 +412,14 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
     first(db, `SELECT MAX(usage_date) AS latest FROM task15_ai_usage_daily WHERE scope_key = 'global'`).catch(() => null),
     first(db, `SELECT MAX(substr(updated_at, 1, 10)) AS latest FROM finance_ai_decisions WHERE COALESCE(provider_calls, 0) > 0`).catch(() => null),
     first(db, `SELECT MAX(substr(COALESCE(sent_at, created_at), 1, 10)) AS latest FROM email_center_deliveries WHERE status = 'sent'`).catch(() => null),
+    all(db, `SELECT period_key AS usage_date, embed_calls, embed_chunks, input_tokens, output_tokens
+      FROM task48_knowledge_ai_budgets
+      WHERE scope_key = 'global:all' AND period_key >= ?1 AND embed_calls > 0`, [sinceDate]).catch(() => []),
+    all(db, `SELECT substr(created_at, 1, 10) AS usage_date, model_used AS model,
+        COUNT(*) AS rag_calls, SUM(prompt_tokens) AS input_tokens, SUM(completion_tokens) AS output_tokens
+      FROM task48_knowledge_qa_messages
+      WHERE model_used != '' AND substr(created_at, 1, 10) >= ?1
+      GROUP BY usage_date, model_used`, [sinceDate]).catch(() => []),
     measureLocalD1Size(db),
     measureLocalR2Footprint(env, db),
     fetchAerisCloudflareAnalytics(env, { days: safeDays }),
@@ -457,7 +467,10 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
     const neurons = Number(row.neurons || 0);
     const day = ensureDay(date);
 
-    if (service === "workers_ai_finance" || service === "workers_ai_task15") {
+    if (
+      service === "workers_ai_finance"
+      || service === "workers_ai_task15"
+    ) {
       const model = String(row.model_or_op || "unknown");
       const est = estimateWorkersAiGrossUsd({
         model,
@@ -582,6 +595,79 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
     prev.neurons = Number((prev.neurons + est.neurons).toFixed(2));
     prev.estimated_gross_usd = roundUsd(prev.estimated_gross_usd + est.gross_usd);
     byModel.set(model, prev);
+  }
+
+  for (const row of knowledgeBudgetRows) {
+    const calls = Math.max(0, Number(row.embed_calls || 0));
+    const embedTokens = Math.max(0, Number(row.input_tokens || 0) - Number(row.output_tokens || 0) > 0
+      ? Number(row.embed_chunks || 0) * 180
+      : 0);
+    if (calls <= 0) continue;
+    const model = String(env?.TASK48_EMBED_MODEL || "@cf/baai/bge-m3");
+    const est = estimateWorkersAiGrossUsd({ model, inputTokens: embedTokens, calls });
+    const day = ensureDay(row.usage_date);
+    day.ai_calls += calls;
+    day.ai_neurons += est.neurons;
+    day.ai_gross_usd = roundUsd(day.ai_gross_usd + est.gross_usd);
+    if (row.usage_date === today) aiTodayNeurons += est.neurons;
+    if (String(row.usage_date || "").startsWith(monthPrefix)) {
+      aiMonthCalls += calls;
+      aiMonthNeurons += est.neurons;
+      aiMonthInputTokens += embedTokens;
+      aiMonthGrossUsd = roundUsd(aiMonthGrossUsd + est.gross_usd);
+    }
+    const key = `workers_ai_knowledge_embed:${model}`;
+    const prev = byModel.get(key) || {
+      model,
+      service: "workers_ai_knowledge_embed",
+      calls: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      neurons: 0,
+      estimated_gross_usd: 0,
+    };
+    prev.calls += calls;
+    prev.input_tokens += embedTokens;
+    prev.neurons = Number((prev.neurons + est.neurons).toFixed(2));
+    prev.estimated_gross_usd = roundUsd(prev.estimated_gross_usd + est.gross_usd);
+    byModel.set(key, prev);
+  }
+
+  for (const row of knowledgeRagRows) {
+    const calls = Math.max(0, Number(row.rag_calls || 0));
+    const inTok = Math.max(0, Number(row.input_tokens || 0));
+    const outTok = Math.max(0, Number(row.output_tokens || 0));
+    if (calls <= 0) continue;
+    const model = String(row.model || env?.TASK48_RAG_MODEL || "@cf/mistralai/mistral-small-3.1-24b-instruct");
+    const est = estimateWorkersAiGrossUsd({ model, inputTokens: inTok, outputTokens: outTok, calls });
+    const day = ensureDay(row.usage_date);
+    day.ai_calls += calls;
+    day.ai_neurons += est.neurons;
+    day.ai_gross_usd = roundUsd(day.ai_gross_usd + est.gross_usd);
+    if (row.usage_date === today) aiTodayNeurons += est.neurons;
+    if (String(row.usage_date || "").startsWith(monthPrefix)) {
+      aiMonthCalls += calls;
+      aiMonthNeurons += est.neurons;
+      aiMonthInputTokens += inTok;
+      aiMonthOutputTokens += outTok;
+      aiMonthGrossUsd = roundUsd(aiMonthGrossUsd + est.gross_usd);
+    }
+    const key = `workers_ai_knowledge_rag:${model}`;
+    const prev = byModel.get(key) || {
+      model,
+      service: "workers_ai_knowledge_rag",
+      calls: 0,
+      input_tokens: 0,
+      output_tokens: 0,
+      neurons: 0,
+      estimated_gross_usd: 0,
+    };
+    prev.calls += calls;
+    prev.input_tokens += inTok;
+    prev.output_tokens += outTok;
+    prev.neurons = Number((prev.neurons + est.neurons).toFixed(2));
+    prev.estimated_gross_usd = roundUsd(prev.estimated_gross_usd + est.gross_usd);
+    byModel.set(key, prev);
   }
 
   const meteredEmailDates = new Set(

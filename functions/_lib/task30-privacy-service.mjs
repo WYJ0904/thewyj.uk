@@ -565,6 +565,8 @@ const ALL_MANAGED_TABLES = [
   'task48_knowledge_fts',
   'task48_knowledge_jobs',
   'task48_knowledge_cleanup',
+  'task48_knowledge_qa_sessions',
+  'task48_knowledge_qa_messages',
   'task36_clipboard_items',
   'task36_clipboard_receipts',
   'task36_device_preferences',
@@ -2250,6 +2252,12 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
   if (tables.has('task47_api_usage_daily')) {
     await runSql(db, 'DELETE FROM task47_api_usage_daily WHERE user_id = ?1', [userId]);
   }
+  if (tables.has('task48_knowledge_qa_messages')) {
+    await runSql(db, 'DELETE FROM task48_knowledge_qa_messages WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task48_knowledge_qa_sessions')) {
+    await runSql(db, 'DELETE FROM task48_knowledge_qa_sessions WHERE user_id = ?1', [userId]);
+  }
   if (tables.has('task48_knowledge_fts')) {
     await runSql(db, 'DELETE FROM task48_knowledge_fts WHERE user_id = ?1', [userId]);
   }
@@ -2260,12 +2268,18 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
     await runSql(db, 'DELETE FROM task48_knowledge_jobs WHERE user_id = ?1', [userId]);
   }
   if (tables.has('task48_knowledge_documents') && tables.has('task48_knowledge_cleanup')) {
+    const hasRagCols = tables.has('task48_knowledge_qa_sessions');
     await runSql(
       db,
-      `INSERT OR IGNORE INTO task48_knowledge_cleanup (doc_id, user_id, file_id, share_id, status, attempts, last_error, deleted_at)
-       SELECT id, user_id, file_id, share_id, 'pending', 0, '', ?2
-       FROM task48_knowledge_documents
-       WHERE user_id = ?1`,
+      hasRagCols
+        ? `INSERT OR IGNORE INTO task48_knowledge_cleanup (doc_id, user_id, file_id, share_id, vector_ids_json, vector_count, status, attempts, last_error, deleted_at)
+           SELECT id, user_id, file_id, share_id, '[]', CASE WHEN vector_count > chunk_count THEN vector_count ELSE chunk_count END, 'pending', 0, '', ?2
+           FROM task48_knowledge_documents
+           WHERE user_id = ?1`
+        : `INSERT OR IGNORE INTO task48_knowledge_cleanup (doc_id, user_id, file_id, share_id, status, attempts, last_error, deleted_at)
+           SELECT id, user_id, file_id, share_id, 'pending', 0, '', ?2
+           FROM task48_knowledge_documents
+           WHERE user_id = ?1`,
       [userId, now],
     );
   }
@@ -3090,7 +3104,10 @@ export async function runPrivacyRetentionCleanup(context, options = {}) {
     summary.task47_expired_usage_deleted += Number(res?.meta?.changes || 0);
   }
   if (tables.has('task48_knowledge_cleanup')) {
-    summary.task48_knowledge_cleanup = await cleanupTask48DeletedDocuments(db, storage, { limit: 100 });
+    summary.task48_knowledge_cleanup = await cleanupTask48DeletedDocuments(db, storage, {
+      limit: 100,
+      vectorize: context.env?.KNOWLEDGE_VECTORIZE || null,
+    });
   }
   if (tables.has('task30_erasure_tombstones')) {
     const res = await runSql(

@@ -155,7 +155,13 @@
       ],
       "ai": {
         "binding": "AI"
-      }
+      },
+      "vectorize": [
+        {
+          "binding": "KNOWLEDGE_VECTORIZE",
+          "index_name": "aeris-task48-preview-vectors"
+        }
+      ]
     },
     "production": {
       "vars": {
@@ -247,7 +253,13 @@
       ],
       "ai": {
         "binding": "AI"
-      }
+      },
+      "vectorize": [
+        {
+          "binding": "KNOWLEDGE_VECTORIZE",
+          "index_name": "aeris-task48-prod-vectors"
+        }
+      ]
     }
   }
 }

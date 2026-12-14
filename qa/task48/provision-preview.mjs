@@ -95,10 +95,11 @@ if (!projectObj) {
 
 const existingEnv = projectObj?.deployment_configs?.preview?.env_vars || {};
 const baseWrangler = JSON.parse(await fs.readFile(path.join(ROOT, "wrangler.jsonc"), "utf8"));
+const VECTORIZE_INDEX = "aeris-task48-preview-vectors";
 const mergedPlainVars = {
   ...(baseWrangler.env?.preview?.vars || {}),
   WYJ_ENVIRONMENT: "preview",
-  WORKERS_AI_ENABLED: "false",
+  WORKERS_AI_ENABLED: "true",
   FINANCE_AI_ENABLED: "false",
   TTS_MODE: "cache-only",
   EMAIL_SENDING_ENABLED: "false",
@@ -159,13 +160,12 @@ for (const secretKey of secretNames) {
   }
 }
 
-const existingAiBindings = projectObj?.deployment_configs?.preview?.ai_bindings || {};
-const clearAiBindings = Object.fromEntries(Object.keys(existingAiBindings).map((k) => [k, null]));
 const deployCfgPatch = {
   compatibility_date: baseWrangler.compatibility_date,
   d1_databases: { WYJ_DB: { id: d1Id } },
   r2_buckets: { WYJ_STORAGE: { name: R2_NAME } },
-  ...(Object.keys(clearAiBindings).length ? { ai_bindings: clearAiBindings } : {}),
+  ai_bindings: { AI: {} },
+  vectorize_bindings: { KNOWLEDGE_VECTORIZE: { index_name: VECTORIZE_INDEX } },
   env_vars: envVarsPayload,
 };
 
@@ -228,6 +228,7 @@ const provision = {
   d1_name: D1_NAME,
   d1_id: d1Id,
   r2_name: R2_NAME,
+  vectorize_index: VECTORIZE_INDEX,
   branch: PREVIEW_BRANCH,
   production_branch: PRODUCTION_BRANCH,
   migrations_applied: appliedNames.length,
