@@ -564,10 +564,11 @@ jobs:
           set -euo pipefail
           node local-backend/test_task47_d1_js.mjs 2>&1 | tee artifacts/task47-developer-api.log
 
-      - name: Test Task 48 personal knowledge base full-text search and isolation
+      - name: Test Task 48 personal knowledge base full-text, semantic RAG and isolation
         run: |
           set -euo pipefail
           node local-backend/test_task48_d1_js.mjs 2>&1 | tee artifacts/task48-knowledge-base.log
+          node local-backend/test_task48_rag_d1_js.mjs 2>&1 | tee artifacts/task48-knowledge-rag.log
           node qa/task48/recovery-drill.mjs 2>&1 | tee artifacts/task48-recovery-drill.log
 
       - name: Test file transfer integrity (SHA-256 round trip per file type)

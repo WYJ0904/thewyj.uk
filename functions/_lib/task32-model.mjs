@@ -51,6 +51,13 @@ export const WORKERS_AI_MODEL_RATES = Object.freeze({
     effective_date: "2026-12-03",
     source: "Cloudflare Workers AI Model Pricing",
   },
+  "@cf/baai/bge-m3": {
+    input_per_million_usd: 0.012,
+    output_per_million_usd: 0.0,
+    est_neurons_per_call: 2.5,
+    effective_date: "2026-12-14",
+    source: "Cloudflare Workers AI Embedding Model Pricing (BGE-M3 1024-dim)",
+  },
 });
 
 export const PRICING_CATALOG = Object.freeze({

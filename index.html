@@ -1197,7 +1197,12 @@
 
         <section class="kb-card kb-search-card" aria-label="全文检索与片段定位" data-msg="aria-label=kb.searchSection">
           <form class="kb-search-form" id="knowledgeSearchForm">
-            <input id="knowledgeSearchInput" class="kb-search-input" type="search" maxlength="120" placeholder="输入中文、日文、英文或数字关键词检索私有资料…" aria-label="全文检索与片段定位" data-msg="placeholder=kb.searchPlaceholder aria-label=kb.searchSection" />
+            <input id="knowledgeSearchInput" class="kb-search-input" type="search" maxlength="120" placeholder="输入中文、日文、英文或数字关键词或语义描述检索私有资料…" aria-label="全文检索与语义定位" data-msg="placeholder=kb.searchPlaceholder aria-label=kb.searchSection" />
+            <select id="knowledgeSearchModeSelect" class="clip-select" aria-label="检索模式" data-msg="aria-label=kb.searchModeLabel">
+              <option value="hybrid" data-msg="kb.modeHybrid">混合检索（全文+语义）</option>
+              <option value="semantic" data-msg="kb.modeSemantic">仅语义向量</option>
+              <option value="keyword" data-msg="kb.modeKeyword">仅关键词全文</option>
+            </select>
             <select id="knowledgeTypeFilter" class="clip-select" aria-label="全部格式" data-msg="aria-label=kb.filterAllTypes">
               <option value="" data-msg="kb.filterAllTypes">全部格式</option>
               <option value="txt">TXT</option>
@@ -1261,6 +1266,32 @@
             </div>
           </div>
         </div>
+
+        <section class="kb-card kb-qa-card" id="knowledgeQaSection" aria-label="个人资料智能问答" data-msg="aria-label=kb.qaSection">
+          <header class="kb-qa-header">
+            <div>
+              <h2 data-msg="kb.qaTitle">资料智能问答（带可验证来源）</h2>
+              <p class="meta-line" id="knowledgeAiQuotaSummary"></p>
+            </div>
+            <div class="kb-qa-header-controls">
+              <select id="knowledgeQaScopeSelect" class="clip-select" aria-label="问答范围" data-msg="aria-label=kb.qaScopeLabel">
+                <option value="all" data-msg="kb.scopeAll">全部已索引资料</option>
+                <option value="single" data-msg="kb.scopeSingle">仅当前选中资料</option>
+                <option value="selected" data-msg="kb.scopeSelected">多选资料范围</option>
+              </select>
+              <button class="button-ghost" id="knowledgeQaClearBtn" type="button" data-msg="kb.qaClear">清空对话</button>
+            </div>
+          </header>
+          <div class="kb-qa-selected-docs hidden" id="knowledgeQaSelectedDocs" aria-label="选择参与问答的文档" data-msg="aria-label=kb.scopeSelectedDocsLabel"></div>
+          <div class="kb-qa-messages" id="knowledgeQaMessages" aria-live="polite"></div>
+          <form class="kb-qa-form" id="knowledgeQaForm">
+            <input id="knowledgeQaInput" class="kb-qa-input" type="text" maxlength="800" placeholder="基于个人知识库提问（支持中/英/日），回答将附带原文出处…" aria-label="资料智能问答输入" data-msg="placeholder=kb.qaPlaceholder aria-label=kb.qaInputLabel" />
+            <button class="primary" id="knowledgeQaSubmitBtn" type="submit" data-msg="kb.qaAskBtn">提问</button>
+            <button class="button-secondary hidden" id="knowledgeQaCancelBtn" type="button" data-msg="kb.qaCancelBtn">取消</button>
+            <button class="button-ghost hidden" id="knowledgeQaRetryBtn" type="button" data-msg="kb.qaRetryBtn">重试</button>
+          </form>
+          <p class="meta-line kb-qa-status hidden" id="knowledgeQaStatus" aria-live="polite"></p>
+        </section>
       </section>
 
       <div class="modal-layer hidden" id="transferPasswordModal" aria-hidden="true">

@@ -155,7 +155,13 @@
       ],
       "ai": {
         "binding": "AI"
-      }
+      },
+      "vectorize": [
+        {
+          "binding": "KNOWLEDGE_VECTORIZE",
+          "index_name": "aeris-task48-preview-vectors"
+        }
+      ]
     },
     "production": {
       "vars": {
@@ -222,7 +228,7 @@
         "TASK29_BACKUP_ENABLED": "true",
         "TASK30_PRIVACY_ENABLED": "true",
         "TASK47_DEVELOPER_API_ENABLED": "true",
-        "TASK48_KNOWLEDGE_ENABLED": "false",
+        "TASK48_KNOWLEDGE_ENABLED": "true",
         "AZURE_SPEECH_REGION": "eastasia",
         "EMAIL_SENDING_ENABLED": "true",
         "EMAIL_SUPPORT_SENDER_AUTHORIZED": "true",
@@ -247,7 +253,13 @@
       ],
       "ai": {
         "binding": "AI"
-      }
+      },
+      "vectorize": [
+        {
+          "binding": "KNOWLEDGE_VECTORIZE",
+          "index_name": "aeris-task48-prod-vectors"
+        }
+      ]
     }
   }
 }

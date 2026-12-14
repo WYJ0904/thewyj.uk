@@ -55,6 +55,30 @@ export const kbUICopy = {
   "metaUpdated": ["更新时间", "Updated", "更新日時"],
   "metaFileName": ["文件名", "File name", "ファイル名"],
   "metaSha256": ["SHA-256", "SHA-256", "SHA-256"],
+  "metaVector": ["向量索引", "Vector index", "ベクトル索引"],
+  "vectorReady": ["已向量化 ({count})", "Embedded ({count})", "ベクトル済み ({count})"],
+  "vectorPending": ["待向量化", "Vector pending", "ベクトル待ち"],
+  "vectorFailed": ["向量失败：{reason}", "Vector failed: {reason}", "ベクトル失敗: {reason}"],
+  "vectorDisabled": ["仅关键词模式", "Keyword-only", "キーワードのみ"],
+  "aiQuotaReady": ["向量引擎：{embedModel} · 今日向量 {embedUsed}/{embedLimit} · 问答 {ragUsed}/{ragLimit}", "Vectors: {embedModel} · Daily embed {embedUsed}/{embedLimit} · Q&A {ragUsed}/{ragLimit}", "ベクトル: {embedModel} · 本日の埋込 {embedUsed}/{embedLimit} · Q&A {ragUsed}/{ragLimit}"],
+  "aiQuotaDisabled": ["当前环境仅开启关键词全文检索（Workers AI / Vectorize 未启用）", "Keyword-only mode active (Workers AI / Vectorize unavailable in this environment).", "キーワード全文検索モード（Workers AI / Vectorize 無効）。"],
+  "sourceKeyword": ["关键词", "Keyword", "キーワード"],
+  "sourceSemantic": ["语义 {score}", "Semantic {score}", "意味 {score}"],
+  "sourceHybrid": ["混合 {score}", "Hybrid {score}", "統合 {score}"],
+  "qaEmpty": ["选择资料范围并输入问题，系统将基于混合检索结果生成带可点击来源引用的回答。", "Choose a scope and ask a question to receive a grounded answer with clickable source citations.", "対象範囲を選択して質問すると、出典リンク付きの根拠ある回答を生成します。"],
+  "qaLoading": ["正在混合检索私有资料并生成带引用回答…", "Retrieving private passages and generating cited answer…", "関連箇所を検索し出典付き回答を生成中…"],
+  "qaNeedQuestion": ["请输入问题内容。", "Please enter a question.", "質問を入力してください。"],
+  "qaNeedSingleDoc": ["请先在上方列表中选择一份已索引资料。", "Select an indexed document first.", "先に索引済みの資料を1件選択してください。"],
+  "qaNeedSelectedDocs": ["请勾选至少一份已索引资料作为问答范围。", "Select at least one indexed document for Q&A scope.", "Q&A の対象とする索引済み資料を1件以上チェックしてください。"],
+  "qaCancelled": ["已取消本次问答生成。", "Generation cancelled.", "回答生成をキャンセルしました。"],
+  "qaCopied": ["已复制回答内容与来源摘要", "Answer copied to clipboard", "回答をコピーしました"],
+  "qaCopyBtn": ["复制回答", "Copy answer", "回答をコピー"],
+  "qaCitationsTitle": ["已核验原文来源（点击跳转原文）", "Verified sources (click to jump)", "検証済み出典（クリックで移動）"],
+  "qaNoCitations": ["当前资料中无足够可核验依据，未引用来源。", "No verifiable source citations support an answer here.", "十分な検証済み根拠がないため出典はありません。"],
+  "qaStatusDone": ["生成完成 · {ms} ms", "Answered · {ms} ms", "完了 · {ms} ms"],
+  "qaStatusInsuff": ["依据不足（未编造回答）", "Insufficient evidence", "根拠不足"],
+  "qaStatusRefused": ["已拦截不安全指令", "Blocked unsafe prompt", "不正プロンプトを拒否"],
+  "qaCleared": ["已清空当前问答会话", "Conversation cleared", "会話をクリアしました"],
   "emptyChunksFailed": ["该文档当前未能提取可检索文本：{reason}。请检查原文件是否为加密、损坏或无文字层的扫描 PDF 后重试或删除。", "No searchable passages were extracted: {reason}. Check whether the file is encrypted, corrupted, or scanned without a text layer, then retry or delete.", "検索可能なテキストを抽出できませんでした: {reason}。暗号化・破損・テキスト層なしのスキャン PDF でないか確認し、再試行または削除してください。"],
   "emptyChunksNone": ["当前范围内暂无文本片段。", "No passages in this range.", "この範囲にテキストチャンクはありません。"],
   "readerRange": ["显示第 {from}–{to} 段（共 {total} 段）", "Showing passages {from}–{to} of {total}", "{from}–{to} 段落を表示中（全 {total} 段落）"],
@@ -142,6 +166,15 @@ export function createKnowledgeController({
   let searchHits = [];
   let searchTotal = 0;
   let searchSequence = 0;
+  let searchMode = "hybrid";
+  let aiSummary = null;
+  let qaScopeMode = "all";
+  let qaSelectedDocIds = new Set();
+  let qaSessionId = "";
+  let qaMessages = [];
+  let qaInFlight = false;
+  let qaAbortController = null;
+  let lastQaQuestion = "";
   let statusFilter = "";
   let typeFilter = "";
   let dragDepth = 0;
@@ -171,6 +204,16 @@ export function createKnowledgeController({
     searchQuery = "";
     searchHits = [];
     searchTotal = 0;
+    searchMode = "hybrid";
+    aiSummary = null;
+    qaScopeMode = "all";
+    qaSelectedDocIds = new Set();
+    qaSessionId = "";
+    qaMessages = [];
+    qaAbortController?.abort?.();
+    qaAbortController = null;
+    qaInFlight = false;
+    lastQaQuestion = "";
     pendingFile = null;
     featureDisabled = false;
   }
@@ -199,6 +242,20 @@ export function createKnowledgeController({
         maxFile: formatBytes(quota.max_file_bytes ?? DEFAULT_MAX_FILE_BYTES),
         maxPages: quota.max_pdf_pages ?? DEFAULT_MAX_PDF_PAGES,
       });
+    }
+    const aiEl = $("knowledgeAiQuotaSummary");
+    if (aiEl) {
+      if (aiSummary && (aiSummary.semantic_enabled || aiSummary.rag_enabled)) {
+        aiEl.textContent = ui("kbUI.aiQuotaReady", {
+          embedModel: aiSummary.embed_model || "@cf/baai/bge-m3",
+          embedUsed: aiSummary.daily_embed_chunks_used ?? 0,
+          embedLimit: aiSummary.daily_embed_chunks_limit ?? 400,
+          ragUsed: aiSummary.daily_rag_calls_used ?? 0,
+          ragLimit: aiSummary.daily_rag_calls_limit ?? 30,
+        });
+      } else {
+        aiEl.textContent = ui("kbUI.aiQuotaDisabled");
+      }
     }
   }
 
@@ -303,9 +360,16 @@ export function createKnowledgeController({
       return `
         <article class="kb-hit-card" data-doc-id="${escapeHtml(hit.doc_id)}" data-chunk-id="${escapeHtml(hit.chunk_id)}">
           <div class="kb-hit-head">
-            <div class="kb-hit-title-row">
+              <div class="kb-hit-title-row">
               <strong>${escapeHtml(hit.doc_title || hit.file_name)}</strong>
               <span class="kb-location-chip">${escapeHtml(String(hit.doc_type || "").toUpperCase())}</span>
+              <span class="kb-location-chip">${escapeHtml(
+                hit.retrieval_source === "hybrid"
+                  ? ui("kbUI.sourceHybrid", { score: hit.semantic_score != null ? Number(hit.semantic_score).toFixed(2) : "RRF" })
+                  : (hit.retrieval_source === "semantic"
+                      ? ui("kbUI.sourceSemantic", { score: hit.semantic_score != null ? Number(hit.semantic_score).toFixed(2) : "vec" })
+                      : ui("kbUI.sourceKeyword")),
+              )}</span>
               <span class="kb-location-chip">${escapeHtml(ui("kbUI.pageBadge", { page: hit.page_number }))}</span>
               <span class="kb-location-chip">${escapeHtml(ui("kbUI.paraBadge", { para: hit.paragraph_index }))}</span>
               <span class="kb-location-chip">${escapeHtml(ui("kbUI.lineBadge", { start: hit.line_start, end: hit.line_end }))}</span>
@@ -355,12 +419,18 @@ export function createKnowledgeController({
       rebuildBtn.disabled = doc.status === "parsing";
     }
     if (metaGrid) {
+      const vecText = doc.vector_status === "indexed"
+        ? ui("kbUI.vectorReady", { count: doc.vector_count || doc.chunk_count || 0 })
+        : (doc.vector_status === "failed"
+            ? ui("kbUI.vectorFailed", { reason: doc.vector_error_message || doc.vector_error_code || "error" })
+            : (doc.vector_status === "disabled" ? ui("kbUI.vectorDisabled") : ui("kbUI.vectorPending")));
       metaGrid.innerHTML = [
         [ui("kbUI.metaFileName"), doc.file_name],
         [ui("kbUI.metaType"), String(doc.doc_type || "").toUpperCase()],
         [ui("kbUI.metaSize"), formatBytes(doc.size_bytes)],
         [ui("kbUI.metaPages"), String(doc.page_count || 0)],
         [ui("kbUI.metaChunks"), String(doc.chunk_count || 0)],
+        [ui("kbUI.metaVector"), vecText],
         [ui("kbUI.metaAttempts"), String(doc.attempt_count || 0)],
         [ui("kbUI.metaUpdated"), formatTime(doc.updated_at)],
         [ui("kbUI.metaSha256"), doc.sha256_hex ? `${doc.sha256_hex.slice(0, 16)}…` : "—"],
@@ -416,7 +486,167 @@ export function createKnowledgeController({
     }
   }
 
-  async function loadOverview({ preserveSelection = true } = {}) {
+  function setQaFeedback(text, tone = "info") {
+    const el = $("knowledgeQaStatus");
+    if (!el) return;
+    el.textContent = text || "";
+    el.dataset.tone = tone;
+    el.classList.toggle("hidden", !text);
+  }
+
+  function renderQaScopeDocs() {
+    const box = $("knowledgeQaSelectedDocs");
+    const select = $("knowledgeQaScopeSelect");
+    if (select && select.value !== qaScopeMode) select.value = qaScopeMode;
+    if (!box) return;
+    if (qaScopeMode !== "selected") {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    const indexedDocs = documents.filter((d) => d.status === "indexed");
+    box.classList.remove("hidden");
+    box.innerHTML = indexedDocs.length
+      ? indexedDocs.map((doc) => {
+        const checked = qaSelectedDocIds.has(doc.id);
+        return `
+          <label class="kb-qa-doc-check">
+            <input type="checkbox" data-kb-qa-doc-check="${escapeHtml(doc.id)}" ${checked ? "checked" : ""} />
+            <span>${escapeHtml(doc.title || doc.file_name)}</span>
+          </label>
+        `;
+      }).join("")
+      : `<span class="meta-line">${escapeHtml(ui("kbUI.qaNeedSelectedDocs"))}</span>`;
+  }
+
+  function renderQaPanel() {
+    renderQaScopeDocs();
+    const msgList = $("knowledgeQaMessages");
+    const submitBtn = $("knowledgeQaSubmitBtn");
+    const cancelBtn = $("knowledgeQaCancelBtn");
+    const retryBtn = $("knowledgeQaRetryBtn");
+    if (submitBtn) submitBtn.disabled = qaInFlight || featureDisabled;
+    if (cancelBtn) cancelBtn.classList.toggle("hidden", !qaInFlight);
+    if (retryBtn) retryBtn.classList.toggle("hidden", qaInFlight || !lastQaQuestion);
+    if (!msgList) return;
+    if (!qaMessages.length) {
+      msgList.innerHTML = `<p class="meta-line kb-qa-empty">${escapeHtml(ui("kbUI.qaEmpty"))}</p>`;
+      return;
+    }
+    msgList.innerHTML = qaMessages.map((msg, idx) => {
+      const insuff = Boolean(msg.insufficient_evidence || msg.status === "insufficient_evidence" || msg.status === "refused_injection");
+      const statusBadge = msg.status === "refused_injection"
+        ? ui("kbUI.qaStatusRefused")
+        : (insuff
+            ? ui("kbUI.qaStatusInsuff")
+            : ui("kbUI.qaStatusDone", { ms: Number(msg.search_latency_ms || 0) + Number(msg.generation_latency_ms || 0) }));
+      const cites = Array.isArray(msg.citations) ? msg.citations : [];
+      const citeHtml = cites.length
+        ? `
+          <div class="kb-qa-citations">
+            <span class="meta-line">${escapeHtml(ui("kbUI.qaCitationsTitle"))}</span>
+            ${cites.map((c) => `
+              <button class="kb-cite-item" type="button" data-kb-cite-doc="${escapeHtml(c.doc_id)}" data-kb-cite-chunk="${escapeHtml(c.chunk_id)}">
+                <span class="kb-cite-head">
+                  <span>[${escapeHtml(c.source_ref || "ref")}]</span>
+                  <span>${escapeHtml(c.doc_title || c.file_name)}</span>
+                  <span class="kb-location-chip">${escapeHtml(ui("kbUI.pageBadge", { page: c.page_number }))}</span>
+                  <span class="kb-location-chip">${escapeHtml(ui("kbUI.paraBadge", { para: c.paragraph_index }))}</span>
+                </span>
+                ${c.quote ? `<span class="kb-cite-quote">“${escapeHtml(c.quote)}”</span>` : ""}
+              </button>
+            `).join("")}
+          </div>
+        `
+        : `<p class="meta-line">${escapeHtml(ui("kbUI.qaNoCitations"))}</p>`;
+      return `
+        <article class="kb-qa-turn" data-qa-msg-index="${idx}" data-qa-status="${escapeHtml(msg.status || "completed")}">
+          <div class="kb-qa-question">Q: ${escapeHtml(msg.question_text || "")}</div>
+          <p class="kb-qa-answer${insuff ? " is-insufficient" : ""}">${escapeHtml(msg.answer_text || "")}</p>
+          <div class="kb-qa-meta-row">
+            <span class="meta-line">${escapeHtml(statusBadge)}${msg.model_used ? ` · ${escapeHtml(msg.model_used)}` : ""}</span>
+            <button class="button-ghost kb-qa-copy-btn" type="button" data-kb-copy-index="${idx}">${escapeHtml(ui("kbUI.qaCopyBtn"))}</button>
+          </div>
+          ${citeHtml}
+        </article>
+      `;
+    }).join("");
+  }
+
+  async function submitQaQuestion(explicitQuestion = null) {
+    if (qaInFlight) return;
+    const input = $("knowledgeQaInput");
+    const question = (explicitQuestion !== null ? String(explicitQuestion) : String(input?.value || "")).trim();
+    if (!question) {
+      setQaFeedback(ui("kbUI.qaNeedQuestion"), "warning");
+      return;
+    }
+    const body = {
+      question,
+      scope_mode: qaScopeMode,
+      locale: document.documentElement?.lang || "zh-CN",
+      ...(qaSessionId ? { session_id: qaSessionId } : {}),
+    };
+    if (qaScopeMode === "single") {
+      if (!selectedDocId) {
+        setQaFeedback(ui("kbUI.qaNeedSingleDoc"), "warning");
+        return;
+      }
+      body.doc_id = selectedDocId;
+    } else if (qaScopeMode === "selected") {
+      const activeIds = documents.filter((d) => d.status === "indexed" && qaSelectedDocIds.has(d.id)).map((d) => d.id);
+      if (!activeIds.length) {
+        setQaFeedback(ui("kbUI.qaNeedSelectedDocs"), "warning");
+        return;
+      }
+      body.doc_ids = activeIds;
+    }
+
+    lastQaQuestion = question;
+    qaInFlight = true;
+    qaAbortController = new AbortController();
+    const submitBtn = $("knowledgeQaSubmitBtn");
+    setControlFeedbackState(submitBtn, "busy");
+    setQaFeedback(ui("kbUI.qaLoading"), "info");
+    renderQaPanel();
+    try {
+      const res = await api("/api/knowledge/qa/ask", body, { signal: qaAbortController.signal });
+      if (res?.session_id) qaSessionId = res.session_id;
+      if (res?.message) qaMessages = [...qaMessages, res.message];
+      if (input && explicitQuestion === null) input.value = "";
+      qaInFlight = false;
+      qaAbortController = null;
+      setQaFeedback("", "info");
+      setControlFeedbackState(submitBtn, "success");
+      renderQaPanel();
+      await loadOverview({ preserveSelection: true, skipSessionReload: true }).catch(() => {});
+    } catch (error) {
+      if (error?.name === "AbortError") {
+        setQaFeedback(ui("kbUI.qaCancelled"), "warning");
+      } else {
+        setQaFeedback(error?.message || "Q&A failed", "error");
+      }
+      setControlFeedbackState(submitBtn, "error");
+    } finally {
+      qaInFlight = false;
+      qaAbortController = null;
+      renderQaPanel();
+    }
+  }
+
+  async function handleClearQaSession() {
+    if (qaInFlight) return;
+    if (qaSessionId) {
+      await api(`/api/knowledge/qa/sessions/${encodeURIComponent(qaSessionId)}/delete`, {}).catch(() => {});
+    }
+    qaSessionId = "";
+    qaMessages = [];
+    lastQaQuestion = "";
+    setQaFeedback(ui("kbUI.qaCleared"), "success");
+    renderQaPanel();
+  }
+
+  async function loadOverview({ preserveSelection = true, skipSessionReload = false } = {}) {
     const account = getAccount?.();
     if (!account) return;
     ownerId = String(account.id);
@@ -425,15 +655,30 @@ export function createKnowledgeController({
       const data = await apiGet("/api/knowledge/overview");
       featureDisabled = false;
       quota = data?.quota || quota;
+      aiSummary = data?.ai || null;
       documents = Array.isArray(data?.documents) ? data.documents : [];
+      const activeIds = new Set(documents.map((d) => d.id));
+      qaSelectedDocIds = new Set([...qaSelectedDocIds].filter((id) => activeIds.has(id)));
       if (!preserveSelection || !documents.some((d) => d.id === selectedDocId)) {
         selectedDocId = "";
         selectedDetail = null;
         setMobileDetailOpen(false);
       }
+      if (!skipSessionReload && !qaSessionId && aiSummary?.rag_enabled) {
+        const sessList = await apiGet("/api/knowledge/qa/sessions?limit=1").catch(() => null);
+        const latest = sessList?.sessions?.[0];
+        if (latest?.id) {
+          const detail = await apiGet(`/api/knowledge/qa/sessions/${encodeURIComponent(latest.id)}`).catch(() => null);
+          if (detail?.session?.id) {
+            qaSessionId = detail.session.id;
+            qaMessages = Array.isArray(detail.messages) ? detail.messages : [];
+          }
+        }
+      }
       renderQuotaAndLimits();
       renderPendingFileState();
       renderDocumentList();
+      renderQaPanel();
       if (selectedDocId) {
         await openDocumentDetail(selectedDocId, { chunkId: targetChunkId, offset: currentOffset, openMobile: false });
       } else {
@@ -446,6 +691,7 @@ export function createKnowledgeController({
         setStatusPill(ui("kbUI.statusDisabled"), "warning");
         renderQuotaAndLimits();
         renderPendingFileState();
+        renderQaPanel();
       } else {
         setStatusPill(error?.message || commonText("journey.knowledgeFailed"), "error");
       }
@@ -617,7 +863,7 @@ export function createKnowledgeController({
       list.innerHTML = "";
     }
     try {
-      const qs = new URLSearchParams({ q, limit: "25" });
+      const qs = new URLSearchParams({ q, limit: "25", mode: searchMode || "hybrid" });
       if (typeFilter) qs.set("doc_type", typeFilter);
       const data = await apiGet(`/api/knowledge/search?${qs.toString()}`);
       if (seq !== searchSequence) return;
@@ -697,11 +943,16 @@ export function createKnowledgeController({
     try {
       await api(`/api/knowledge/documents/${encodeURIComponent(doc.id)}/delete`, {});
       searchHits = searchHits.filter((h) => h.doc_id !== doc.id);
+      qaSelectedDocIds.delete(doc.id);
+      qaMessages = qaMessages.map((m) => ({
+        ...m,
+        citations: (m.citations || []).filter((c) => c.doc_id !== doc.id),
+      }));
       selectedDocId = "";
       selectedDetail = null;
       targetChunkId = "";
       setMobileDetailOpen(false);
-      await loadOverview({ preserveSelection: false });
+      await loadOverview({ preserveSelection: false, skipSessionReload: true });
       if (searchQuery) await runSearch(searchQuery);
       setStatusPill(ui("kbUI.deletedDone"), "success");
       showToast(ui("kbUI.deletedDone"), { tone: "success" });
@@ -727,6 +978,7 @@ export function createKnowledgeController({
         renderDocumentList();
         renderSearchResults();
         renderDetailPane();
+        renderQaPanel();
         setStatusPill(featureDisabled ? ui("kbUI.statusDisabled") : ui("kbUI.statusReady"), featureDisabled ? "warning" : "success");
       });
       langObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
@@ -779,6 +1031,51 @@ export function createKnowledgeController({
       typeFilter = String(event.target?.value || "");
       renderDocumentList();
       if (searchQuery) void runSearch(searchQuery);
+    });
+    $("knowledgeSearchModeSelect")?.addEventListener("change", (event) => {
+      const next = String(event.target?.value || "hybrid");
+      searchMode = ["hybrid", "semantic", "keyword"].includes(next) ? next : "hybrid";
+      if (searchQuery) void runSearch(searchQuery);
+    });
+    $("knowledgeQaScopeSelect")?.addEventListener("change", (event) => {
+      const next = String(event.target?.value || "all");
+      qaScopeMode = ["all", "single", "selected"].includes(next) ? next : "all";
+      renderQaScopeDocs();
+    });
+    $("knowledgeQaSelectedDocs")?.addEventListener("change", (event) => {
+      const cb = event.target?.closest?.("[data-kb-qa-doc-check]");
+      const docId = cb?.dataset?.kbQaDocCheck;
+      if (!docId) return;
+      if (cb.checked) qaSelectedDocIds.add(docId);
+      else qaSelectedDocIds.delete(docId);
+    });
+    $("knowledgeQaForm")?.addEventListener("submit", (event) => {
+      event.preventDefault();
+      void submitQaQuestion();
+    });
+    $("knowledgeQaCancelBtn")?.addEventListener("click", () => {
+      qaAbortController?.abort?.();
+    });
+    $("knowledgeQaRetryBtn")?.addEventListener("click", () => {
+      if (lastQaQuestion) void submitQaQuestion(lastQaQuestion);
+    });
+    $("knowledgeQaClearBtn")?.addEventListener("click", () => {
+      void handleClearQaSession();
+    });
+    $("knowledgeQaMessages")?.addEventListener("click", async (event) => {
+      const citeBtn = event.target?.closest?.("[data-kb-cite-doc]");
+      if (citeBtn?.dataset?.kbCiteDoc && citeBtn?.dataset?.kbCiteChunk) {
+        await openDocumentDetail(citeBtn.dataset.kbCiteDoc, { chunkId: citeBtn.dataset.kbCiteChunk, openMobile: true });
+        return;
+      }
+      const copyBtn = event.target?.closest?.("[data-kb-copy-index]");
+      if (copyBtn) {
+        const msg = qaMessages[Number(copyBtn.dataset.kbCopyIndex)];
+        if (msg?.answer_text && navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(msg.answer_text).catch(() => {});
+          showToast(ui("kbUI.qaCopied"), { tone: "success" });
+        }
+      }
     });
     $("knowledgeStatusFilter")?.addEventListener("change", (event) => {
       statusFilter = String(event.target?.value || "");
@@ -862,6 +1159,7 @@ export function createKnowledgeController({
       renderDocumentList();
       renderSearchResults();
       renderDetailPane();
+      renderQaPanel();
     },
     clearAccountCache,
   };

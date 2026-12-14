@@ -3,6 +3,8 @@ export const TASK48_DEFAULT_MAX_PDF_PAGES = 120;
 export const TASK48_DEFAULT_MAX_CHARS = 800_000;
 export const TASK48_DEFAULT_MAX_CHUNKS = 400;
 export const TASK48_DEFAULT_PARSE_TIMEOUT_MS = 8_000;
+export const TASK48_DEFAULT_CHUNK_SIZE = 550;
+export const TASK48_DEFAULT_CHUNK_OVERLAP = 90;
 export const TASK48_ALLOWED_EXTENSIONS = Object.freeze([".txt", ".md", ".markdown", ".pdf"]);
 
 const CJK_RUN_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu;
@@ -75,32 +77,42 @@ export function tokenizeForFts(value) {
   return tokens.join(" ");
 }
 
-export function buildFtsMatchQuery(rawQuery) {
-  const clean = String(rawQuery || "").trim().slice(0, 120);
+const NATURAL_QUESTION_STOP_RE = /(请问|请问一下|请说明|是什么|是多少|有哪些|怎么样|如何|为什么|属于|哪个文件|第几页|资料库中|是否包含|可以吗|吗|呢|的|了|与|和|或)/gu;
+const NATURAL_EN_STOPWORDS = new Set(["what", "which", "where", "when", "who", "how", "is", "are", "was", "were", "the", "a", "an", "of", "in", "on", "to", "for", "and", "or", "does", "do", "please", "tell", "me", "about"]);
+
+export function buildFtsMatchQuery(rawQuery, { operator = "AND", filterStopwords = false } = {}) {
+  const clean = String(rawQuery || "").trim().slice(0, 160);
   if (!clean) {
     throw new Task48Error("请输入搜索关键词", 400, "knowledge_query_empty");
   }
-  const normalized = clean.normalize("NFKC").toLocaleLowerCase();
+  const sourceText = filterStopwords
+    ? clean.replace(NATURAL_QUESTION_STOP_RE, " ")
+    : clean;
+  const normalized = sourceText.normalize("NFKC").toLocaleLowerCase();
   const terms = [];
   for (const m of normalized.matchAll(LATIN_TOKEN_RE)) {
     const token = m[0].replace(/[^a-z0-9_]/g, "");
-    if (token) terms.push(`"${token}"`);
+    if (!token) continue;
+    if (filterStopwords && NATURAL_EN_STOPWORDS.has(token)) continue;
+    terms.push(`"${token}"`);
   }
   for (const m of normalized.matchAll(CJK_RUN_RE)) {
     const chars = [...m[0]];
     if (chars.length === 1) {
-      terms.push(`"${chars[0]}"`);
+      if (!filterStopwords) terms.push(`"${chars[0]}"`);
     } else {
       for (let i = 0; i + 1 < chars.length; i += 1) {
         terms.push(`"${chars[i] + chars[i + 1]}"`);
       }
     }
   }
-  const unique = [...new Set(terms)].slice(0, 16);
+  const unique = [...new Set(terms)].slice(0, operator === "OR" ? 24 : 16);
   if (!unique.length) {
+    if (filterStopwords) return buildFtsMatchQuery(clean, { operator, filterStopwords: false });
     throw new Task48Error("请输入有效的检索关键词（支持中文、日文、英文或数字）", 400, "knowledge_query_invalid");
   }
-  return unique.join(" AND ");
+  const joinOp = operator === "OR" ? " OR " : " AND ";
+  return unique.join(joinOp);
 }
 
 export function buildHighlightedParts(contentText, rawQuery, maxLength = 220) {
@@ -186,7 +198,63 @@ function decodeUtf8Text(bytes) {
   return text.replace(/\r\n?/g, "\n");
 }
 
-function splitParagraphBlocks(lines, { isMarkdown = false, maxChunkChars = 900, maxChunks = TASK48_DEFAULT_MAX_CHUNKS, deadline }) {
+function normalizeChunkingConfig(chunkSize, chunkOverlap) {
+  const safeSize = Math.max(180, Math.min(1200, Math.floor(Number(chunkSize || TASK48_DEFAULT_CHUNK_SIZE))));
+  const maxOverlap = Math.min(300, Math.floor(safeSize * 0.45));
+  const rawOverlap = Number(chunkOverlap);
+  const safeOverlap = Number.isFinite(rawOverlap) && rawOverlap >= 0
+    ? Math.min(maxOverlap, Math.floor(rawOverlap))
+    : Math.min(maxOverlap, TASK48_DEFAULT_CHUNK_OVERLAP);
+  return { chunkSize: safeSize, chunkOverlap: safeOverlap };
+}
+
+export function splitTextWithOverlap(rawText, {
+  chunkSize = TASK48_DEFAULT_CHUNK_SIZE,
+  chunkOverlap = TASK48_DEFAULT_CHUNK_OVERLAP,
+  deadline = Date.now() + TASK48_DEFAULT_PARSE_TIMEOUT_MS,
+} = {}) {
+  const clean = String(rawText || "").trim();
+  if (!clean) return [];
+  const cfg = normalizeChunkingConfig(chunkSize, chunkOverlap);
+  if (clean.length <= cfg.chunkSize) return [clean];
+
+  const slices = [];
+  let start = 0;
+  while (start < clean.length) {
+    checkDeadline(deadline);
+    let end = Math.min(clean.length, start + cfg.chunkSize);
+    if (end < clean.length) {
+      const windowSlice = clean.slice(start, end);
+      const minBreak = Math.floor(cfg.chunkSize * 0.45);
+      let breakAt = -1;
+      for (let i = windowSlice.length - 1; i >= minBreak; i -= 1) {
+        if (/[。！？.!?\n;；]/.test(windowSlice[i])) {
+          breakAt = i + 1;
+          break;
+        }
+        if (breakAt < 0 && /\s/.test(windowSlice[i])) {
+          breakAt = i + 1;
+        }
+      }
+      if (breakAt >= minBreak) end = start + breakAt;
+    }
+    const piece = clean.slice(start, end).trim();
+    if (piece) slices.push(piece);
+    if (end >= clean.length) break;
+    const nextStart = Math.max(start + 1, end - cfg.chunkOverlap);
+    if (nextStart <= start) break;
+    start = nextStart;
+  }
+  return slices;
+}
+
+function splitParagraphBlocks(lines, {
+  isMarkdown = false,
+  chunkSize = TASK48_DEFAULT_CHUNK_SIZE,
+  chunkOverlap = TASK48_DEFAULT_CHUNK_OVERLAP,
+  maxChunks = TASK48_DEFAULT_MAX_CHUNKS,
+  deadline,
+}) {
   const chunks = [];
   let paragraphIndex = 0;
   let currentHeading = "";
@@ -197,8 +265,9 @@ function splitParagraphBlocks(lines, { isMarkdown = false, maxChunkChars = 900, 
     checkDeadline(deadline);
     const raw = buffer.join("\n").trim();
     buffer = [];
-    if (!raw) return;
-    if (raw.length <= maxChunkChars) {
+    if (!raw || chunks.length >= maxChunks) return;
+    const slices = splitTextWithOverlap(raw, { chunkSize, chunkOverlap, deadline });
+    for (const slice of slices) {
       paragraphIndex += 1;
       chunks.push({
         pageNumber: 1,
@@ -206,24 +275,9 @@ function splitParagraphBlocks(lines, { isMarkdown = false, maxChunkChars = 900, 
         sectionTitle: currentHeading,
         lineStart: blockStart,
         lineEnd,
-        contentText: raw,
+        contentText: slice,
       });
-    } else {
-      for (let offset = 0; offset < raw.length; offset += maxChunkChars) {
-        checkDeadline(deadline);
-        const slice = raw.slice(offset, offset + maxChunkChars).trim();
-        if (!slice) continue;
-        paragraphIndex += 1;
-        chunks.push({
-          pageNumber: 1,
-          paragraphIndex,
-          sectionTitle: currentHeading,
-          lineStart: blockStart,
-          lineEnd,
-          contentText: slice,
-        });
-        if (chunks.length >= maxChunks) break;
-      }
+      if (chunks.length >= maxChunks) break;
     }
   };
 
@@ -635,7 +689,7 @@ function extractTextFromPdfContentStream(streamText, fontCmaps) {
   return lines.join("\n");
 }
 
-async function parsePdfDocument(bytes, { maxPdfPages, maxChars, maxChunks, deadline }) {
+async function parsePdfDocument(bytes, { maxPdfPages, maxChars, maxChunks, chunkSize, chunkOverlap, deadline }) {
   const { objects, trailerText } = parsePdfObjects(bytes, deadline);
   const pages = collectPdfPageObjects(objects, trailerText, deadline);
   if (pages.length > maxPdfPages) {
@@ -707,16 +761,20 @@ async function parsePdfDocument(bytes, { maxPdfPages, maxChars, maxChunks, deadl
     let paragraphIndex = 0;
     for (const para of paragraphs) {
       if (totalChars + para.length > maxChars || chunks.length >= maxChunks) break;
-      paragraphIndex += 1;
-      totalChars += para.length;
-      chunks.push({
-        pageNumber,
-        paragraphIndex,
-        sectionTitle: "",
-        lineStart: 1,
-        lineEnd: 1,
-        contentText: para.slice(0, 1200),
-      });
+      const slices = splitTextWithOverlap(para, { chunkSize, chunkOverlap, deadline });
+      for (const slice of slices) {
+        if (chunks.length >= maxChunks) break;
+        paragraphIndex += 1;
+        totalChars += slice.length;
+        chunks.push({
+          pageNumber,
+          paragraphIndex,
+          sectionTitle: "",
+          lineStart: 1,
+          lineEnd: 1,
+          contentText: slice.slice(0, 1200),
+        });
+      }
     }
   }
 
@@ -742,12 +800,14 @@ export async function parseKnowledgeDocument({
   maxPdfPages = TASK48_DEFAULT_MAX_PDF_PAGES,
   maxChars = TASK48_DEFAULT_MAX_CHARS,
   maxChunks = TASK48_DEFAULT_MAX_CHUNKS,
+  chunkSize = TASK48_DEFAULT_CHUNK_SIZE,
+  chunkOverlap = TASK48_DEFAULT_CHUNK_OVERLAP,
   timeoutMs = TASK48_DEFAULT_PARSE_TIMEOUT_MS,
 } = {}) {
   const resolvedTimeout = timeoutMs === undefined || timeoutMs === null ? TASK48_DEFAULT_PARSE_TIMEOUT_MS : Number(timeoutMs);
   const deadline = Date.now() + (Number.isFinite(resolvedTimeout) ? resolvedTimeout : TASK48_DEFAULT_PARSE_TIMEOUT_MS);
   if (docType === "pdf") {
-    return await parsePdfDocument(bytes, { maxPdfPages, maxChars, maxChunks, deadline });
+    return await parsePdfDocument(bytes, { maxPdfPages, maxChars, maxChunks, chunkSize, chunkOverlap, deadline });
   }
   if (docType === "txt" || docType === "md") {
     const text = decodeUtf8Text(bytes);
@@ -762,6 +822,8 @@ export async function parseKnowledgeDocument({
     const lines = text.split("\n");
     const chunks = splitParagraphBlocks(lines, {
       isMarkdown: docType === "md",
+      chunkSize,
+      chunkOverlap,
       maxChunks,
       deadline,
     });
