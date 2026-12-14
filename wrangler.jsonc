@@ -58,6 +58,7 @@
     "TASK30_PRIVACY_ENABLED": "true",
     "TASK47_DEVELOPER_API_ENABLED": "true",
     "TASK48_KNOWLEDGE_ENABLED": "true",
+    "TASK49_CURRICULUM_ENABLED": "true",
     "EMAIL_SENDING_ENABLED": "false"
   },
   "env": {
@@ -132,6 +133,7 @@
         "TASK30_PRIVACY_ENABLED": "true",
         "TASK47_DEVELOPER_API_ENABLED": "true",
         "TASK48_KNOWLEDGE_ENABLED": "true",
+        "TASK49_CURRICULUM_ENABLED": "true",
         "AZURE_SPEECH_REGION": "eastasia",
         "EMAIL_SENDING_ENABLED": "true",
         "EMAIL_SUPPORT_SENDER_AUTHORIZED": "true",
@@ -229,6 +231,7 @@
         "TASK30_PRIVACY_ENABLED": "true",
         "TASK47_DEVELOPER_API_ENABLED": "true",
         "TASK48_KNOWLEDGE_ENABLED": "true",
+        "TASK49_CURRICULUM_ENABLED": "true",
         "AZURE_SPEECH_REGION": "eastasia",
         "EMAIL_SENDING_ENABLED": "true",
         "EMAIL_SUPPORT_SENDER_AUTHORIZED": "true",

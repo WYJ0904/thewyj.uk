@@ -102,7 +102,11 @@ const KNOWN = Object.freeze({
   '.ogg': ['audio/ogg', b => ascii(b,0,4) === 'OggS'],
 });
 const TEXT = new Set(['.txt','.md','.csv','.json','.log']);
-const ALIASES = Object.freeze({'.zip':['application/x-zip-compressed'],'.m4v':['video/x-m4v'],'.wav':['audio/x-wav','audio/wave']});
+const ALIASES = Object.freeze({
+  '.zip': ['application/x-zip-compressed'],
+  '.m4v': ['video/x-m4v'],
+  '.wav': ['audio/x-wav', 'audio/wave'],
+});
 
 export function inspectFileBytes(fileName, declaredMime, bytes, { complete = false } = {}) {
   const ext = String(fileName).toLowerCase().match(/\.[a-z0-9]{1,16}$/)?.[0] || '';

@@ -567,6 +567,9 @@ const ALL_MANAGED_TABLES = [
   'task48_knowledge_cleanup',
   'task48_knowledge_qa_sessions',
   'task48_knowledge_qa_messages',
+  'task49_user_exercise_attempts',
+  'task49_user_lesson_progress',
+  'task49_user_enrollments',
   'task36_clipboard_items',
   'task36_clipboard_receipts',
   'task36_device_preferences',
@@ -1609,7 +1612,16 @@ async function revokeAndQueueTemporaryCategory(db, userId, tables, reqId, now) {
       [userId],
     );
     clipboardCount = clipRows.length;
-    if (tables.has('task36_clipboard_receipts')) {
+    if (tables.has('task49_user_exercise_attempts')) {
+    await runSql(db, 'DELETE FROM task49_user_exercise_attempts WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task49_user_lesson_progress')) {
+    await runSql(db, 'DELETE FROM task49_user_lesson_progress WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task49_user_enrollments')) {
+    await runSql(db, 'DELETE FROM task49_user_enrollments WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task36_clipboard_receipts')) {
       await runSql(db, 'DELETE FROM task36_clipboard_receipts WHERE user_id = ?1', [userId]);
     }
     for (const c of clipRows) {
@@ -2289,6 +2301,15 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
       "UPDATE task48_knowledge_documents SET status = 'deleted', chunk_count = 0, deleted_at = COALESCE(deleted_at, ?2), updated_at = ?2 WHERE user_id = ?1",
       [userId, now],
     );
+  }
+  if (tables.has('task49_user_exercise_attempts')) {
+    await runSql(db, 'DELETE FROM task49_user_exercise_attempts WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task49_user_lesson_progress')) {
+    await runSql(db, 'DELETE FROM task49_user_lesson_progress WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task49_user_enrollments')) {
+    await runSql(db, 'DELETE FROM task49_user_enrollments WHERE user_id = ?1', [userId]);
   }
   if (tables.has('task36_clipboard_receipts')) {
     await runSql(db, 'DELETE FROM task36_clipboard_receipts WHERE user_id = ?1', [userId]);

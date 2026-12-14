@@ -1,5 +1,5 @@
 import { hasAccountEntitlement } from "./task13-model.mjs";
-import { Task48Error, tokenizeForFts } from "./task48-parser.mjs";
+import { TASK48_ALLOWED_DOC_TYPES, Task48Error, tokenizeForFts } from "./task48-parser.mjs";
 import { searchKnowledgeDocuments } from "./task48-knowledge-service.mjs";
 import {
   checkAiCostPolicy,
@@ -737,7 +737,7 @@ function normalizeScopeDocIds(docId = "", docIds = []) {
 async function resolvePermittedDocIds(db, userId, requestedIds, docType = "") {
   const clauses = ["user_id = ?1", "deleted_at IS NULL", "status = 'indexed'"];
   const params = [userId];
-  if (docType && ["txt", "md", "pdf"].includes(docType)) {
+  if (docType && TASK48_ALLOWED_DOC_TYPES.includes(docType)) {
     params.push(docType);
     clauses.push(`doc_type = ?${params.length}`);
   }
@@ -1007,7 +1007,7 @@ export async function searchKnowledgeUnified(
           return `?${recentParams.length}`;
         });
         recentScopeClauses.push(`d.id IN (${ph.join(", ")})`);
-      } else if (docType && ["txt", "md", "pdf"].includes(docType)) {
+      } else if (docType && TASK48_ALLOWED_DOC_TYPES.includes(docType)) {
         recentParams.push(docType);
         recentScopeClauses.push(`d.doc_type = ?${recentParams.length}`);
       }

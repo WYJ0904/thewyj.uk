@@ -10,7 +10,9 @@ import {
   initPdfRangeCatalogFromStorage,
   parsePdfPageBatchFromStorage,
   parseTxtMdRangeBatchFromStorage,
+  parseWordBatchFromStorage,
   resolveKnowledgeDocType,
+  TASK48_ALLOWED_DOC_TYPES,
   TASK48_DEFAULT_BATCH_BYTES,
   TASK48_DEFAULT_BATCH_PAGES,
   TASK48_DEFAULT_MAX_CHARS,
@@ -458,7 +460,7 @@ export async function listKnowledgeDocuments(context, account, { status = "", do
     params.push(status);
     clauses.push(`status = ?${params.length}`);
   }
-  if (docType && ["txt", "md", "pdf"].includes(docType)) {
+  if (docType && TASK48_ALLOWED_DOC_TYPES.includes(docType)) {
     params.push(docType);
     clauses.push(`doc_type = ?${params.length}`);
   }
@@ -947,6 +949,14 @@ async function runKnowledgeBatchExecution(context, account, existing, jobId, cle
       maxChunks: limits.maxChunks,
       deadline,
     });
+  } else if (existing.doc_type === "docx" || existing.doc_type === "doc") {
+    batchResult = await parseWordBatchFromStorage(storage, objectKey, fileSize, existing.doc_type, activeCursor, {
+      chunkSize: ragCfg.chunkSize,
+      chunkOverlap: ragCfg.chunkOverlap,
+      maxChars: limits.maxChars,
+      maxChunks: limits.maxChunks,
+      deadline,
+    });
   } else {
     throw new Task48Error("不支持的文档类型", 400, "knowledge_unsupported_format");
   }
@@ -974,8 +984,9 @@ async function runKnowledgeBatchExecution(context, account, existing, jobId, cle
 
   const totalWrittenChunks = prevChunksCount + batchResult.chunks.length;
   const batchNumber = Number(cursor?.batchNumber || 0) + 1;
-  const totalPages = existing.doc_type === "pdf" ? Number(batchResult.totalPages || activeCursor?.pageObjNums?.length || 1) : 1;
-  const processedPages = existing.doc_type === "pdf" ? Number(batchResult.processedPages || 1) : 1;
+  const isPaged = existing.doc_type === "pdf" || existing.doc_type === "docx" || existing.doc_type === "doc";
+  const totalPages = isPaged ? Number(batchResult.totalPages || activeCursor?.pageObjNums?.length || 1) : 1;
+  const processedPages = isPaged ? Number(batchResult.processedPages || 1) : 1;
   const totalCharsSoFar = Number(batchResult.nextCursor?.totalChars || 0);
   const processedBytes = existing.doc_type === "pdf" ? fileSize : Number(batchResult.processedBytes || 0);
 
@@ -1354,7 +1365,7 @@ export async function searchKnowledgeDocuments(
     params.push(cleanId(docId, "文档标识"));
     clauses.push(`d.id = ?${params.length}`);
   }
-  if (docType && ["txt", "md", "pdf"].includes(docType)) {
+  if (docType && TASK48_ALLOWED_DOC_TYPES.includes(docType)) {
     params.push(docType);
     clauses.push(`d.doc_type = ?${params.length}`);
   }

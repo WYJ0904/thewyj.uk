@@ -388,6 +388,7 @@ let financeCandidatesController = null;
 let transferController = null;
 let clipboardController = null;
 let knowledgeController = null;
+let curriculumController = null;
 let dashboardView = null;
 let featureController = null;
 let publicUiPolicyController = null;
@@ -1226,6 +1227,7 @@ function clearClipboardCacheKeys(targetAccountId = "") {
   } catch (_) {}
   clipboardController?.clearAccountCache?.(cleanId);
   knowledgeController?.clearAccountCache?.();
+  curriculumController?.clearAccountCache?.();
 }
 
 function clearSession() {
@@ -2053,6 +2055,7 @@ function applyAccount(account) {
   if (previousAccountId !== nextAccountId) transferController?.accountUpdated?.();
   if (previousAccountId !== nextAccountId) clipboardController?.accountUpdated?.();
   if (previousAccountId !== nextAccountId) knowledgeController?.accountUpdated?.();
+  if (previousAccountId !== nextAccountId) curriculumController?.accountUpdated?.();
   financeController?.accountUpdated?.();
   financeCandidatesController?.accountUpdated?.();
   if (state.account) safeStorageSet(localStorage, "wyjAccountCache", JSON.stringify(state.account));
@@ -2156,7 +2159,9 @@ function renderAccountUi() {
   $("accountMenu")?.classList.toggle("hidden", !account);
   if (!account && $("accountMenu")) $("accountMenu").open = false;
   const routePath = baseRoutePath(location.pathname);
-  const activeNavigation = routePath.startsWith("/language")
+  const activeNavigation = routePath.startsWith("/curriculum")
+    ? "curriculum"
+    : routePath.startsWith("/language")
     ? "language"
     : routePath.startsWith("/tools")
       ? "tools"
@@ -2183,8 +2188,10 @@ function renderAccountUi() {
     ? "workflows"
     : routePath.startsWith("/tools")
       ? "tools"
-      : routePath.startsWith("/language")
-        ? "language"
+      : routePath.startsWith("/curriculum")
+        ? "curriculum"
+        : routePath.startsWith("/language")
+          ? "language"
         : routePath === "/trial"
           ? "trial"
           : routePath.startsWith("/finance")
@@ -6752,6 +6759,8 @@ function clearAccountLocalData(account = state.account) {
     `aerisOfflineDrafts:v1:${accountId}`,
     `aerisOfflineOutbox:v1:${accountId}`,
     `aerisCloudClipboardCache:v1:${accountId}`,
+    `aerisCurriculumOutbox:v1:${accountId}`,
+    `aerisCurriculumSnapshot:v1:${accountId}`,
   ];
   const localKeys = [];
   for (let index = 0; index < localStorage.length; index += 1) {
@@ -6763,6 +6772,7 @@ function clearAccountLocalData(account = state.account) {
   clearSavedWordDrafts(account);
   if (typeof clipboardController !== "undefined") clipboardController?.clearAccountCache?.(String(account.id));
   if (typeof knowledgeController !== "undefined") knowledgeController?.clearAccountCache?.();
+  if (typeof curriculumController !== "undefined") curriculumController?.clearAccountCache?.();
   if (typeof offlineDraftStore !== "undefined") offlineDraftStore?.clearOwner?.(String(account.id));
   if (typeof offlineOutbox !== "undefined") void offlineOutbox?.clearOwner?.(String(account.id));
 }
@@ -7610,7 +7620,7 @@ function showStartupRecovery(reason) {
   const anyPrimaryVisible = [
     'publicHome', 'changelogPage', 'downloadPage', 'statusPage', 'trialPage',
     'modulePicker', 'projectPicker', 'projectApp', 'toolsPanel',
-    'financePage', 'transferPage', 'clipboardPage', 'knowledgePage', 'shareViewer', 'adminPanel', 'authPanel',
+    'financePage', 'transferPage', 'clipboardPage', 'knowledgePage', 'curriculumPage', 'shareViewer', 'adminPanel', 'authPanel',
   ].some((id) => {
     const el = $(id);
     return Boolean(el && !el.classList.contains('hidden'));
@@ -7649,7 +7659,7 @@ function hidePrimaryScreens() {
   dashboardView?.hide();
   setExperienceMode("workspace");
   const leavingTrial = Boolean($("trialPage") && !$("trialPage").classList.contains("hidden"));
-  ["sessionRecovery", "publicHome", "changelogPage", "downloadPage", "statusPage", "trialPage", "modulePicker", "projectPicker", "projectApp", "toolsPanel", "financePage", "transferPage", "clipboardPage", "knowledgePage", "shareViewer", "adminPanel", "membershipModal", "accountModal"].forEach((id) => {
+  ["sessionRecovery", "publicHome", "changelogPage", "downloadPage", "statusPage", "trialPage", "modulePicker", "projectPicker", "projectApp", "toolsPanel", "financePage", "transferPage", "clipboardPage", "knowledgePage", "curriculumPage", "shareViewer", "adminPanel", "membershipModal", "accountModal"].forEach((id) => {
     // The staged route owns its pages; presentation owns recovery until initial
     // startup mounts cleanly, including when recovery appeared before mounting began.
     if (id === 'sessionRecovery' && !startupMounted && document.documentElement.dataset.workspaceMount === 'pending') return;
@@ -8219,6 +8229,35 @@ async function showKnowledge(pushHistory = true, generation = routeGeneration, o
   }
 }
 
+async function showCurriculum(pushHistory = true, generation = routeGeneration, options = {}) {
+  stopProjectActivity();
+  currentProject = "";
+  state.quizLanguage = "";
+  if (!state.session || !state.account) {
+    showAuth(t('journey.quizLogin'), { mode: "login", path: "/login" });
+    return;
+  }
+  hidePrimaryScreens();
+  $("curriculumPage")?.classList.remove("hidden");
+  $("curriculumPage")?.setAttribute("aria-hidden", "false");
+  animateRouteViewEntrance($("curriculumPage"));
+  document.body.classList.remove("project-picker-active");
+  if (pushHistory) { pushRoute("/curriculum"); generation = routeGeneration; }
+  renderAccountUi();
+  const reapplyPopScroll = applyWorkspaceRouteScroll(pushHistory);
+  try {
+    await curriculumController?.show?.(options || {});
+    if (isRouteGenerationCurrent(generation)) reapplyPopScroll();
+  } catch (error) {
+    if (!isRouteGenerationCurrent(generation)) return;
+    const pill = $("curriculumStatusPill");
+    if (pill) {
+      pill.textContent = error?.message || "课程加载失败";
+      pill.dataset.tone = "error";
+    }
+  }
+}
+
 async function showShareRoute(path, generation = routeGeneration) {
   stopProjectActivity();
   currentProject = "";
@@ -8454,6 +8493,10 @@ async function renderCurrentRoute(path, generation = routeGeneration) {
     }
     if (route === "/knowledge") {
       await showKnowledge(false, generation);
+      return;
+    }
+    if (route === "/curriculum") {
+      await showCurriculum(false, generation);
       return;
     }
     if (route === "/admin") {
@@ -9103,6 +9146,7 @@ const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidat
 const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
 const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
 const loadKnowledgeModule = createRetryableImport(new URL("./js/knowledge/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
+const loadCurriculumModule = createRetryableImport(new URL("./js/curriculum/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -9202,6 +9246,34 @@ knowledgeController = createLazyController({
     getAccount: () => state.account,
     getSession: () => state.session,
     confirmAction: askConfirmationAsync,
+    navigate: (path) => {
+      if (path === "/select") showModulePicker(true);
+      else pushRoute(path);
+    },
+  }),
+});
+
+curriculumController = createLazyController({
+  loadForSummary: false,
+  methods: ["openCourse", "openLesson", "clearAccountCache"],
+  summary: () => ({ count: 0 }),
+  onReady: () => { curriculumController?.accountUpdated?.(); },
+  load: async () => (await loadCurriculumModule()).createCurriculumController({
+    api,
+    apiGet,
+    getAccount: () => state.account,
+    getSession: () => state.session,
+    speakText,
+    stopSpeech,
+    openWrongBook: async () => {
+      pushRoute("/language/japanese");
+      enterProject("japanese", false);
+      setWrongScope("history");
+      await learningSyncManager?.syncNow?.().catch?.(() => {});
+      loadWrongBooks();
+      setView("wrongView");
+      renderWrongBook({ force: true });
+    },
     navigate: (path) => {
       if (path === "/select") showModulePicker(true);
       else pushRoute(path);
@@ -11222,6 +11294,24 @@ function renderWrongBook(options = {}) {
         renderWrongBook({ force: true });
       });
     });
+    if (info.curriculum?.lesson_id) {
+      const actionsRow = node.querySelector(".wrong-item-actions");
+      if (actionsRow) {
+        const jumpBtn = document.createElement("button");
+        jumpBtn.type = "button";
+        jumpBtn.className = "button-ghost wrong-curriculum-button";
+        jumpBtn.textContent = info.curriculum.lesson_title
+          ? `回到章节：${String(info.curriculum.lesson_title).slice(0, 22)}`
+          : "回到原课程章节";
+        jumpBtn.addEventListener("click", () => {
+          void showCurriculum(true, ++routeGeneration, {
+            courseId: info.curriculum.course_id || "",
+            lessonId: info.curriculum.lesson_id,
+          });
+        });
+        actionsRow.appendChild(jumpBtn);
+      }
+    }
     list.appendChild(node);
   });
   updateStats();
@@ -11917,6 +12007,10 @@ async function navigateFromSiteNav(destination) {
     await showKnowledge(true);
     return;
   }
+  if (destination === "curriculum") {
+    await showCurriculum(true);
+    return;
+  }
   closeAccountMenu();
   closeActiveSelectPopover({ restoreFocus: false, immediate: true });
   if (destination === "home") {
@@ -12145,7 +12239,7 @@ async function boot() {
   if (typeof ResizeObserver === "function") new ResizeObserver(updateNavHeight).observe(nav);
   else window.addEventListener("resize", updateNavHeight, { passive: true });
   updateNavHeight();
-  const siteNavigationDestinations = new Set(["home", "changelog", "download", "status", "language", "trial", "tools", "finance", "transfer", "clipboard", "knowledge"]);
+  const siteNavigationDestinations = new Set(["home", "changelog", "download", "status", "language", "curriculum", "trial", "tools", "finance", "transfer", "clipboard", "knowledge"]);
   document.querySelectorAll("[data-site-nav]:not([data-v3-nav])").forEach((link) => link.addEventListener("click", async (event) => {
     // Let the browser handle modified links, including open in a new tab.
     if (link.matches("a[href]") && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
@@ -12170,6 +12264,8 @@ async function boot() {
       clipboardController?.prepare?.().catch?.(() => {});
     } else if (target === "knowledge" && state.session && state.account) {
       knowledgeController?.prepare?.().catch?.(() => {});
+    } else if (target === "curriculum" && state.session && state.account) {
+      curriculumController?.prepare?.().catch?.(() => {});
     }
   };
   document.querySelectorAll("#v3Sidebar [data-v3-nav]").forEach((link) => {
@@ -13156,6 +13252,9 @@ async function boot() {
   });
   document.querySelectorAll("[data-project]").forEach((button) => {
     button.addEventListener("click", () => enterProject(button.dataset.project));
+  });
+  $("openCurriculumPickerBtn")?.addEventListener("click", () => {
+    void showCurriculum(true);
   });
   document.querySelectorAll("[data-dashboard-project], [data-dashboard-resume]").forEach((button) => {
     button.addEventListener("click", () => enterProject(button.dataset.dashboardProject || button.dataset.dashboardResume));

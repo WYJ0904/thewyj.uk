@@ -7,7 +7,10 @@ export const TASK48_DEFAULT_CHUNK_SIZE = 550;
 export const TASK48_DEFAULT_CHUNK_OVERLAP = 90;
 export const TASK48_DEFAULT_BATCH_BYTES = 192 * 1024;
 export const TASK48_DEFAULT_BATCH_PAGES = 25;
-export const TASK48_ALLOWED_EXTENSIONS = Object.freeze([".txt", ".md", ".markdown", ".pdf"]);
+export const TASK48_DEFAULT_WORD_BATCH_CHUNKS = 140;
+export const TASK48_MAX_BINARY_DOC_BYTES = 32 * 1024 * 1024;
+export const TASK48_ALLOWED_EXTENSIONS = Object.freeze([".txt", ".md", ".markdown", ".pdf", ".docx", ".doc"]);
+export const TASK48_ALLOWED_DOC_TYPES = Object.freeze(["txt", "md", "pdf", "docx", "doc"]);
 
 const CJK_RUN_RE = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]+/gu;
 const LATIN_TOKEN_RE = /[a-z0-9_.-]+/g;
@@ -50,8 +53,30 @@ export function resolveKnowledgeDocType(fileName, mimeType = "") {
     }
     return { docType: "pdf", mimeType: "application/pdf", ext };
   }
+  if (ext === ".docx") {
+    if (mime && ![
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "application/zip",
+      "application/x-zip-compressed",
+      "application/octet-stream",
+      "",
+    ].includes(mime)) {
+      throw new Task48Error("DOCX 文件类型声明不匹配，仅支持标准 .docx 文档", 400, "knowledge_unsupported_format");
+    }
+    return {
+      docType: "docx",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      ext,
+    };
+  }
+  if (ext === ".doc") {
+    if (mime && !["application/msword", "application/vnd.ms-word", "application/x-msword", "application/octet-stream", ""].includes(mime)) {
+      throw new Task48Error("DOC 文件类型声明不匹配，仅支持标准 .doc 文档", 400, "knowledge_unsupported_format");
+    }
+    return { docType: "doc", mimeType: "application/msword", ext };
+  }
   throw new Task48Error(
-    "仅支持 TXT、Markdown（.md/.markdown）和可提取文字的 PDF 文件",
+    "仅支持 TXT、Markdown（.md/.markdown）、PDF 与 Word（.docx/.doc）文件",
     400,
     "knowledge_unsupported_format",
   );
@@ -93,10 +118,12 @@ export function buildFtsMatchQuery(rawQuery, { operator = "AND", filterStopwords
   const normalized = sourceText.normalize("NFKC").toLocaleLowerCase();
   const terms = [];
   for (const m of normalized.matchAll(LATIN_TOKEN_RE)) {
-    const token = m[0].replace(/[^a-z0-9_]/g, "");
-    if (!token) continue;
-    if (filterStopwords && NATURAL_EN_STOPWORDS.has(token)) continue;
-    terms.push(`"${token}"`);
+    for (const part of m[0].split(/[.-]+/)) {
+      const token = part.replace(/[^a-z0-9_]/g, "");
+      if (!token) continue;
+      if (filterStopwords && NATURAL_EN_STOPWORDS.has(token)) continue;
+      terms.push(`"${token}"`);
+    }
   }
   for (const m of normalized.matchAll(CJK_RUN_RE)) {
     const chars = [...m[0]];
@@ -837,6 +864,12 @@ export async function parseKnowledgeDocument({
   if (docType === "pdf") {
     return await parsePdfDocument(bytes, { maxPdfPages, maxChars, maxChunks, chunkSize, chunkOverlap, deadline });
   }
+  if (docType === "docx") {
+    return await parseDocxBytes(bytes, { maxChars, maxChunks, chunkSize, chunkOverlap, deadline });
+  }
+  if (docType === "doc") {
+    return await parseDocBinaryBytes(bytes, { maxChars, maxChunks, chunkSize, chunkOverlap, deadline });
+  }
   if (docType === "txt" || docType === "md") {
     const text = decodeUtf8Text(bytes);
     const charCap = Number(maxChars || 0);
@@ -1363,6 +1396,980 @@ export async function parsePdfPageBatchFromStorage(storage, objectKey, cursor, {
       pageIndex: endIdx,
       totalChars,
       totalChunks,
+    },
+  };
+}
+
+// --- Pure-JS Word (.docx OOXML & .doc Word 97-2003 OLE2) extractors with strict security bounds ---
+
+const WORD_MAX_ZIP_ENTRIES = 4096;
+const WORD_MAX_ENTRY_UNCOMPRESSED = 24 * 1024 * 1024;
+const WORD_MAX_TOTAL_UNCOMPRESSED = 80 * 1024 * 1024;
+const WORD_MAX_COMPRESSION_RATIO = 120;
+
+function readUint16LE(bytes, offset) {
+  return bytes[offset] | (bytes[offset + 1] << 8);
+}
+
+function readUint32LE(bytes, offset) {
+  return (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0;
+}
+
+function readInt32LE(bytes, offset) {
+  return bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24);
+}
+
+function decodeXmlEntities(raw) {
+  return String(raw || "")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => {
+      const cp = Number.parseInt(hex, 16);
+      return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
+    })
+    .replace(/&#([0-9]+);/g, (_, dec) => {
+      const cp = Number.parseInt(dec, 10);
+      return Number.isFinite(cp) && cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : "";
+    })
+    .replace(/&(lt|gt|amp|quot|apos);/g, (_, name) => ({
+      lt: "<",
+      gt: ">",
+      amp: "&",
+      quot: '"',
+      apos: "'",
+    }[name] || ""));
+}
+
+function assertSafeXmlPayload(xmlText) {
+  if (/<!(?:DOCTYPE|ENTITY)\b/i.test(xmlText)) {
+    throw new Task48Error(
+      "检测到 Word XML 包含不安全的 DOCTYPE / ENTITY 声明，已拒绝解析",
+      422,
+      "knowledge_word_unsafe_xml",
+      false,
+    );
+  }
+}
+
+async function inflateRawBounded(compressedBytes, maxOutBytes, deadline) {
+  const ds = new DecompressionStream("deflate-raw");
+  const writer = ds.writable.getWriter();
+  const writePromise = writer.write(compressedBytes).then(() => writer.close());
+  writePromise.catch(() => undefined);
+  const reader = ds.readable.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      checkDeadline(deadline);
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxOutBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new Task48Error(
+          "检测到异常压缩膨胀（疑似压缩炸弹），已中止解析",
+          422,
+          "knowledge_word_zip_bomb",
+          false,
+        );
+      }
+      chunks.push(value);
+    }
+    await writePromise;
+  } catch (error) {
+    if (error instanceof Task48Error) throw error;
+    throw new Task48Error("DOCX 压缩内容已损坏或无法解压", 422, "knowledge_word_corrupted", true);
+  } finally {
+    reader.releaseLock();
+  }
+  const out = new Uint8Array(total);
+  let pos = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, pos);
+    pos += chunk.byteLength;
+  }
+  return out;
+}
+
+async function readZipCentralDirectory(readRange, fileSize, deadline) {
+  if (!Number.isFinite(fileSize) || fileSize < 22) {
+    throw new Task48Error("DOCX 文件为空或结构不完整", 422, "knowledge_word_corrupted", true);
+  }
+  const head = await readRange(0, Math.min(4, fileSize));
+  const isZipSig = head.byteLength >= 4
+    && head[0] === 0x50
+    && head[1] === 0x4b
+    && ((head[2] === 0x03 && head[3] === 0x04) || (head[2] === 0x05 && head[3] === 0x06));
+  if (!isZipSig) {
+    throw new Task48Error("DOCX 文件头无效（非合法 OOXML/ZIP 归档）", 422, "knowledge_word_corrupted", true);
+  }
+
+  const tailLen = Math.min(fileSize, 65557);
+  const tailStart = fileSize - tailLen;
+  const tail = await readRange(tailStart, tailLen);
+  let eocdRel = -1;
+  for (let i = tail.byteLength - 22; i >= 0; i -= 1) {
+    if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 0x05 && tail[i + 3] === 0x06) {
+      const commentLen = readUint16LE(tail, i + 20);
+      if (i + 22 + commentLen === tail.byteLength) {
+        eocdRel = i;
+        break;
+      }
+    }
+  }
+  if (eocdRel < 0) {
+    throw new Task48Error("DOCX 缺少合法的 ZIP 中央目录结尾标记", 422, "knowledge_word_corrupted", true);
+  }
+  const diskNum = readUint16LE(tail, eocdRel + 4);
+  const cdDisk = readUint16LE(tail, eocdRel + 6);
+  const entryCount = readUint16LE(tail, eocdRel + 10);
+  const cdSize = readUint32LE(tail, eocdRel + 12);
+  const cdOffset = readUint32LE(tail, eocdRel + 16);
+  if (diskNum !== 0 || cdDisk !== 0 || entryCount === 0xffff || cdSize === 0xffffffff || cdOffset === 0xffffffff) {
+    throw new Task48Error("不支持分卷或 Zip64 超大型 DOCX 归档", 422, "knowledge_word_corrupted", false);
+  }
+  if (entryCount > WORD_MAX_ZIP_ENTRIES || cdSize > 16 * 1024 * 1024 || cdOffset + cdSize > fileSize) {
+    throw new Task48Error("DOCX 归档目录异常或超出安全上限", 422, "knowledge_word_zip_bomb", false);
+  }
+
+  const cdBytes = await readRange(cdOffset, cdSize);
+  const entries = new Map();
+  let pos = 0;
+  for (let idx = 0; idx < entryCount; idx += 1) {
+    if (idx % 64 === 0) checkDeadline(deadline);
+    if (pos + 46 > cdBytes.byteLength || readUint32LE(cdBytes, pos) !== 0x02014b50) {
+      throw new Task48Error("DOCX 中央目录记录已损坏", 422, "knowledge_word_corrupted", true);
+    }
+    const flags = readUint16LE(cdBytes, pos + 8);
+    const method = readUint16LE(cdBytes, pos + 10);
+    const compressedSize = readUint32LE(cdBytes, pos + 20);
+    const uncompressedSize = readUint32LE(cdBytes, pos + 24);
+    const nameLen = readUint16LE(cdBytes, pos + 28);
+    const extraLen = readUint16LE(cdBytes, pos + 30);
+    const commentLen = readUint16LE(cdBytes, pos + 32);
+    const localHeaderOffset = readUint32LE(cdBytes, pos + 42);
+    const headerEnd = pos + 46 + nameLen + extraLen + commentLen;
+    if (headerEnd > cdBytes.byteLength) {
+      throw new Task48Error("DOCX 中央目录项越界", 422, "knowledge_word_corrupted", true);
+    }
+    const name = new TextDecoder("utf-8", { fatal: false }).decode(cdBytes.subarray(pos + 46, pos + 46 + nameLen));
+    pos = headerEnd;
+    if (!name || name.includes("\0") || name.startsWith("/") || name.includes("\\") || name.split("/").includes("..")) {
+      throw new Task48Error("DOCX 包含不安全的路径名称，已拒绝解析", 422, "knowledge_word_unsafe_path", false);
+    }
+    entries.set(name, {
+      name,
+      flags,
+      method,
+      compressedSize,
+      uncompressedSize,
+      localHeaderOffset,
+    });
+  }
+  return entries;
+}
+
+async function readZipEntryText(readRange, fileSize, entry, totalState, deadline) {
+  checkDeadline(deadline);
+  if ((entry.flags & 0x01) !== 0) {
+    throw new Task48Error("检测到加密或受密码保护的 Word 文档，请先解密后再上传", 422, "knowledge_word_encrypted", true);
+  }
+  if (entry.method !== 0 && entry.method !== 8) {
+    throw new Task48Error("DOCX 使用了不受支持的压缩算法", 422, "knowledge_word_corrupted", false);
+  }
+  if (entry.uncompressedSize > WORD_MAX_ENTRY_UNCOMPRESSED || totalState.bytes + entry.uncompressedSize > WORD_MAX_TOTAL_UNCOMPRESSED) {
+    throw new Task48Error("DOCX 解压后体积超出安全上限（疑似压缩炸弹）", 422, "knowledge_word_zip_bomb", false);
+  }
+  if (entry.compressedSize > 0 && entry.uncompressedSize > 512 * 1024 && (entry.uncompressedSize / entry.compressedSize) > WORD_MAX_COMPRESSION_RATIO) {
+    throw new Task48Error("DOCX 压缩比异常（疑似压缩炸弹），已拒绝解析", 422, "knowledge_word_zip_bomb", false);
+  }
+  if (entry.localHeaderOffset + 30 > fileSize) {
+    throw new Task48Error("DOCX 文件条目偏移越界", 422, "knowledge_word_corrupted", true);
+  }
+  const lfh = await readRange(entry.localHeaderOffset, 30);
+  if (lfh.byteLength < 30 || readUint32LE(lfh, 0) !== 0x04034b50) {
+    throw new Task48Error("DOCX 本地文件头损坏", 422, "knowledge_word_corrupted", true);
+  }
+  const nameLen = readUint16LE(lfh, 26);
+  const extraLen = readUint16LE(lfh, 28);
+  const dataOffset = entry.localHeaderOffset + 30 + nameLen + extraLen;
+  if (dataOffset + entry.compressedSize > fileSize) {
+    throw new Task48Error("DOCX 条目数据区越界或文件被截断", 422, "knowledge_word_corrupted", true);
+  }
+  const payload = await readRange(dataOffset, entry.compressedSize);
+  let rawBytes;
+  if (entry.method === 0) {
+    rawBytes = payload;
+  } else {
+    const maxOut = Math.min(WORD_MAX_ENTRY_UNCOMPRESSED, Math.max(entry.uncompressedSize * 2 + 4096, 262_144));
+    rawBytes = await inflateRawBounded(payload, maxOut, deadline);
+  }
+  totalState.bytes += rawBytes.byteLength;
+  if (totalState.bytes > WORD_MAX_TOTAL_UNCOMPRESSED) {
+    throw new Task48Error("DOCX 解压总量超出安全上限", 422, "knowledge_word_zip_bomb", false);
+  }
+  return new TextDecoder("utf-8", { fatal: false }).decode(rawBytes);
+}
+
+function parseDocxRelationships(relsXml) {
+  assertSafeXmlPayload(relsXml);
+  const map = new Map();
+  const relRe = /<Relationship\b([^>]*?)\/?\s*>/gi;
+  let m;
+  while ((m = relRe.exec(relsXml))) {
+    const attrs = m[1];
+    const idM = /\bId\s*=\s*"([^"]+)"/i.exec(attrs);
+    const targetM = /\bTarget\s*=\s*"([^"]+)"/i.exec(attrs);
+    const modeM = /\bTargetMode\s*=\s*"([^"]+)"/i.exec(attrs);
+    if (!idM || !targetM) continue;
+    const target = decodeXmlEntities(targetM[1]).trim();
+    const isExternal = (modeM?.[1] || "").toLowerCase() === "external";
+    if (isExternal && /^https?:\/\//i.test(target)) {
+      map.set(idM[1], target);
+    }
+  }
+  return map;
+}
+
+function parseDocxNumbering(numberingXml) {
+  assertSafeXmlPayload(numberingXml);
+  const abstractFmts = new Map();
+  const numFormats = new Map();
+  const absRe = /<w:abstractNum\b[^>]*w:abstractNumId="([^"]+)"[^>]*>([\s\S]*?)<\/w:abstractNum>/gi;
+  let m;
+  while ((m = absRe.exec(numberingXml))) {
+    const fmtM = /<w:numFmt\b[^>]*w:val="([^"]+)"/i.exec(m[2]);
+    if (fmtM) abstractFmts.set(m[1], fmtM[1].toLowerCase());
+  }
+  const numRe = /<w:num\b[^>]*w:numId="([^"]+)"[^>]*>([\s\S]*?)<\/w:num>/gi;
+  while ((m = numRe.exec(numberingXml))) {
+    const absRef = /<w:abstractNumId\b[^>]*w:val="([^"]+)"/i.exec(m[2]);
+    if (absRef && abstractFmts.has(absRef[1])) {
+      numFormats.set(m[1], abstractFmts.get(absRef[1]));
+    }
+  }
+  return numFormats;
+}
+
+function isHeadingStyle(styleVal) {
+  const s = String(styleVal || "").trim().toLowerCase();
+  return /^(?:heading\s*[1-6]|[1-6]|title|subtitle|toc\s*heading)$/.test(s) || /^标题\s*[1-6]?$/.test(s);
+}
+
+function extractBlocksFromWordXml(xmlText, { rels = new Map(), numbering = new Map(), initialPage = 1, deadline } = {}) {
+  assertSafeXmlPayload(xmlText);
+  const blocks = [];
+  let pageNumber = initialPage;
+  let currentHeading = "";
+  let inTable = false;
+  let inRow = false;
+  let inCell = false;
+  let rowCells = [];
+  let cellParagraphs = [];
+  let tableHeaderLine = "";
+  let tableBufferLines = [];
+  let tableBufferChars = 0;
+
+  const flushTableBuffer = () => {
+    if (!tableBufferLines.length) return;
+    blocks.push({
+      pageNumber,
+      sectionTitle: currentHeading,
+      text: tableBufferLines.join("\n"),
+      isHeading: false,
+    });
+    tableBufferLines = [];
+    tableBufferChars = 0;
+  };
+  let inParagraph = false;
+  let paraText = "";
+  let paraStyle = "";
+  let paraNumId = "";
+  let paraIlvl = 0;
+  let inInstr = false;
+  let inDel = false;
+  let hyperlinkUrl = "";
+  let hyperlinkText = "";
+  let inHyperlink = false;
+  const listCounters = new Map();
+
+  const tagOrTextRe = /(<[^>]+>)|([^<]+)/g;
+  let match;
+  let step = 0;
+  while ((match = tagOrTextRe.exec(xmlText))) {
+    if ((step += 1) % 1500 === 0) checkDeadline(deadline);
+    if (match[2]) {
+      if (inParagraph && !inInstr && !inDel) {
+        const decoded = decodeXmlEntities(match[2]);
+        if (inHyperlink) hyperlinkText += decoded;
+        else paraText += decoded;
+      }
+      continue;
+    }
+    const tag = match[1];
+    if (tag.startsWith("<?") || tag.startsWith("<!--")) continue;
+    const isClose = tag.startsWith("</");
+    const isSelfClose = tag.endsWith("/>");
+    const nameMatch = /^<\/?\s*([A-Za-z0-9:_-]+)/.exec(tag);
+    const name = nameMatch ? nameMatch[1].toLowerCase() : "";
+
+    if (name === "w:tbl") {
+      if (!isClose && !isSelfClose) {
+        inTable = true;
+        tableHeaderLine = "";
+        tableBufferLines = [];
+        tableBufferChars = 0;
+      } else if (isClose) {
+        flushTableBuffer();
+        inTable = false;
+        tableHeaderLine = "";
+      }
+      continue;
+    }
+    if (name === "w:tr" && inTable) {
+      if (!isClose && !isSelfClose) {
+        inRow = true;
+        rowCells = [];
+      } else if (isClose) {
+        const line = rowCells.filter(Boolean).join(" | ").trim();
+        if (line) {
+          if (!tableHeaderLine) tableHeaderLine = line;
+          if (tableBufferLines.length >= 12 || (tableBufferLines.length && tableBufferChars + line.length > 620)) {
+            flushTableBuffer();
+            if (tableHeaderLine && line !== tableHeaderLine) {
+              tableBufferLines.push(tableHeaderLine);
+              tableBufferChars += tableHeaderLine.length + 1;
+            }
+          }
+          tableBufferLines.push(line);
+          tableBufferChars += line.length + 1;
+        }
+        inRow = false;
+        rowCells = [];
+      }
+      continue;
+    }
+    if (name === "w:tc" && inRow) {
+      if (!isClose && !isSelfClose) {
+        inCell = true;
+        cellParagraphs = [];
+      } else if (isClose) {
+        rowCells.push(cellParagraphs.join(" / ").replace(/\s+/g, " ").trim());
+        inCell = false;
+        cellParagraphs = [];
+      }
+      continue;
+    }
+    if (name === "w:del") {
+      inDel = !isClose && !isSelfClose;
+      continue;
+    }
+    if (name === "w:instrtext") {
+      inInstr = !isClose && !isSelfClose;
+      continue;
+    }
+    if (name === "w:hyperlink") {
+      if (!isClose && !isSelfClose) {
+        inHyperlink = true;
+        hyperlinkText = "";
+        const ridM = /\br:id\s*=\s*"([^"]+)"/i.exec(tag);
+        hyperlinkUrl = ridM ? (rels.get(ridM[1]) || "") : "";
+      } else if (isClose) {
+        const cleanLabel = hyperlinkText.trim();
+        if (cleanLabel) {
+          paraText += hyperlinkUrl && !cleanLabel.includes(hyperlinkUrl)
+            ? `${cleanLabel} (${hyperlinkUrl})`
+            : cleanLabel;
+        }
+        inHyperlink = false;
+        hyperlinkText = "";
+        hyperlinkUrl = "";
+      }
+      continue;
+    }
+    if (name === "w:p") {
+      if (!isClose && !isSelfClose) {
+        inParagraph = true;
+        paraText = "";
+        paraStyle = "";
+        paraNumId = "";
+        paraIlvl = 0;
+      } else if (isClose && inParagraph) {
+        let cleaned = paraText.replace(/[ \t\u00a0]+/g, " ").replace(/\n{2,}/g, "\n").trim();
+        if (cleaned) {
+          if (paraNumId && !inCell) {
+            const fmt = numbering.get(paraNumId) || "bullet";
+            const indent = "  ".repeat(Math.min(4, paraIlvl));
+            if (fmt === "bullet" || fmt === "none") {
+              cleaned = `${indent}• ${cleaned}`;
+            } else {
+              const counterKey = `${paraNumId}:${paraIlvl}`;
+              const nextNum = (listCounters.get(counterKey) || 0) + 1;
+              listCounters.set(counterKey, nextNum);
+              cleaned = `${indent}${nextNum}. ${cleaned}`;
+            }
+          }
+          if (inCell) {
+            cellParagraphs.push(cleaned);
+          } else {
+            const heading = isHeadingStyle(paraStyle);
+            if (heading) {
+              currentHeading = cleaned.slice(0, 140);
+            }
+            blocks.push({ pageNumber, sectionTitle: currentHeading, text: cleaned, isHeading: heading });
+          }
+        }
+        inParagraph = false;
+        paraText = "";
+      }
+      continue;
+    }
+    if (!inParagraph) continue;
+    if (name === "w:pstyle") {
+      const valM = /\bw:val\s*=\s*"([^"]+)"/i.exec(tag);
+      if (valM) paraStyle = valM[1];
+    } else if (name === "w:numid") {
+      const valM = /\bw:val\s*=\s*"([^"]+)"/i.exec(tag);
+      if (valM && valM[1] !== "0") paraNumId = valM[1];
+    } else if (name === "w:ilvl") {
+      const valM = /\bw:val\s*=\s*"(\d+)"/i.exec(tag);
+      if (valM) paraIlvl = Number.parseInt(valM[1], 10);
+    } else if (name === "w:tab") {
+      if (inHyperlink) hyperlinkText += " ";
+      else paraText += " ";
+    } else if (name === "w:br" || name === "w:cr") {
+      if (/\bw:type\s*=\s*"page"/i.test(tag)) {
+        pageNumber += 1;
+      } else if (inHyperlink) {
+        hyperlinkText += "\n";
+      } else {
+        paraText += "\n";
+      }
+    } else if (name === "w:lastrenderedpagebreak") {
+      pageNumber += 1;
+    }
+  }
+  return { blocks, pageCount: Math.max(initialPage, pageNumber) };
+}
+
+function chunksFromStructuredBlocks(blocks, {
+  chunkSize = TASK48_DEFAULT_CHUNK_SIZE,
+  chunkOverlap = TASK48_DEFAULT_CHUNK_OVERLAP,
+  maxChars = TASK48_DEFAULT_MAX_CHARS,
+  maxChunks = TASK48_DEFAULT_MAX_CHUNKS,
+  deadline = Date.now() + TASK48_DEFAULT_PARSE_TIMEOUT_MS,
+} = {}) {
+  const charCap = Number(maxChars || 0);
+  const chunkCap = Number(maxChunks || 0);
+  const chunks = [];
+  let totalChars = 0;
+  let paragraphIndex = 0;
+  let lineCursor = 1;
+
+  for (const block of blocks) {
+    checkDeadline(deadline);
+    const text = String(block.text || "").trim();
+    if (!text) continue;
+    if (charCap > 0 && totalChars + text.length > charCap) {
+      throw new Task48Error(
+        `文本字符数超出单文档安全上限（>${charCap} 字符），禁止截断索引`,
+        422,
+        "knowledge_text_too_large",
+        false,
+      );
+    }
+    const lineCount = Math.max(1, text.split("\n").length);
+    const slices = splitTextWithOverlap(text, { chunkSize, chunkOverlap, deadline });
+    for (const slice of slices) {
+      if (chunkCap > 0 && chunks.length >= chunkCap) {
+        throw new Task48Error(
+          `Word 文档切片数量超出单文档安全上限（>${chunkCap} 段），禁止截断索引`,
+          422,
+          "knowledge_too_many_chunks",
+          false,
+        );
+      }
+      paragraphIndex += 1;
+      totalChars += slice.length;
+      chunks.push({
+        pageNumber: Number(block.pageNumber || 1),
+        paragraphIndex,
+        sectionTitle: String(block.sectionTitle || "").slice(0, 120),
+        lineStart: lineCursor,
+        lineEnd: lineCursor + lineCount - 1,
+        contentText: slice.slice(0, 1200),
+      });
+    }
+    lineCursor += lineCount;
+  }
+
+  return { chunks, charCount: totalChars };
+}
+
+async function parseDocxWithReader(readRange, fileSize, options = {}) {
+  const deadline = options.deadline || Date.now() + TASK48_DEFAULT_PARSE_TIMEOUT_MS;
+  const entries = await readZipCentralDirectory(readRange, fileSize, deadline);
+  if (entries.has("EncryptedPackage") || entries.has("EncryptionInfo")) {
+    throw new Task48Error("检测到加密或受密码保护的 DOCX 文档，请先解密后再上传", 422, "knowledge_word_encrypted", true);
+  }
+  const docEntry = entries.get("word/document.xml");
+  if (!docEntry) {
+    throw new Task48Error("DOCX 缺少 word/document.xml 正文部分，文件可能已损坏或格式无效", 422, "knowledge_word_corrupted", true);
+  }
+  const totalState = { bytes: 0 };
+  const relsEntry = entries.get("word/_rels/document.xml.rels");
+  const rels = relsEntry
+    ? parseDocxRelationships(await readZipEntryText(readRange, fileSize, relsEntry, totalState, deadline))
+    : new Map();
+  const numEntry = entries.get("word/numbering.xml");
+  const numbering = numEntry
+    ? parseDocxNumbering(await readZipEntryText(readRange, fileSize, numEntry, totalState, deadline))
+    : new Map();
+
+  const partOrder = [];
+  const headerNames = [...entries.keys()].filter((n) => /^word\/header\d*\.xml$/i.test(n)).sort();
+  const footerNames = [...entries.keys()].filter((n) => /^word\/footer\d*\.xml$/i.test(n)).sort();
+  for (const h of headerNames) partOrder.push(h);
+  partOrder.push("word/document.xml");
+  for (const note of ["word/footnotes.xml", "word/endnotes.xml"]) {
+    if (entries.has(note)) partOrder.push(note);
+  }
+  for (const f of footerNames) partOrder.push(f);
+
+  const allBlocks = [];
+  let pageCount = 1;
+  for (const partName of partOrder) {
+    const entry = entries.get(partName);
+    if (!entry) continue;
+    const xmlText = await readZipEntryText(readRange, fileSize, entry, totalState, deadline);
+    const extracted = extractBlocksFromWordXml(xmlText, {
+      rels,
+      numbering,
+      initialPage: partName === "word/document.xml" ? 1 : pageCount,
+      deadline,
+    });
+    if (partName === "word/document.xml") {
+      pageCount = extracted.pageCount;
+    }
+    allBlocks.push(...extracted.blocks);
+  }
+
+  const { chunks, charCount } = chunksFromStructuredBlocks(allBlocks, options);
+  if (!chunks.length) {
+    throw new Task48Error("DOCX 文档未包含可提取的文本内容", 422, "knowledge_empty_or_invalid_text", true);
+  }
+  return {
+    pageCount: Math.max(1, pageCount),
+    charCount,
+    chunks,
+  };
+}
+
+export async function parseDocxBytes(bytes, options = {}) {
+  const buf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+  const readRange = async (start, len) => {
+    const s = Math.max(0, Math.min(buf.byteLength, start));
+    const e = Math.max(s, Math.min(buf.byteLength, s + len));
+    return buf.subarray(s, e);
+  };
+  return parseDocxWithReader(readRange, buf.byteLength, options);
+}
+
+const CP1252_EXTRA = Object.freeze({
+  0x80: 0x20ac, 0x82: 0x201a, 0x83: 0x0192, 0x84: 0x201e, 0x85: 0x2026,
+  0x86: 0x2020, 0x87: 0x2021, 0x88: 0x02c6, 0x89: 0x2030, 0x8a: 0x0160,
+  0x8b: 0x2039, 0x8c: 0x0152, 0x8e: 0x017d, 0x91: 0x2018, 0x92: 0x2019,
+  0x93: 0x201c, 0x94: 0x201d, 0x95: 0x2022, 0x96: 0x2013, 0x97: 0x2014,
+  0x98: 0x02dc, 0x99: 0x2122, 0x9a: 0x0161, 0x9b: 0x203a, 0x9c: 0x0153,
+  0x9e: 0x017e, 0x9f: 0x0178,
+});
+
+function decodeCp1252(bytes) {
+  let out = "";
+  for (let i = 0; i < bytes.byteLength; i += 1) {
+    const b = bytes[i];
+    out += String.fromCharCode(b >= 0x80 && b <= 0x9f ? (CP1252_EXTRA[b] || b) : b);
+  }
+  return out;
+}
+
+function parseOle2CompoundStreams(bytes, deadline) {
+  if (!bytes || bytes.byteLength < 512) {
+    throw new Task48Error("DOC 文件头无效或文件不完整", 422, "knowledge_word_corrupted", true);
+  }
+  const magic = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+  for (let i = 0; i < 8; i += 1) {
+    if (bytes[i] !== magic[i]) {
+      throw new Task48Error("DOC 文件头无效（非合法 OLE2 二进制文档）", 422, "knowledge_word_corrupted", true);
+    }
+  }
+  const majorVersion = readUint16LE(bytes, 26);
+  const sectorShift = readUint16LE(bytes, 30);
+  const miniSectorShift = readUint16LE(bytes, 32);
+  if ((majorVersion !== 3 && majorVersion !== 4) || (sectorShift !== 9 && sectorShift !== 12) || miniSectorShift !== 6) {
+    throw new Task48Error("DOC 复合文档扇区格式无效或已损坏", 422, "knowledge_word_corrupted", true);
+  }
+  const sectorSize = 1 << sectorShift;
+  const miniSectorSize = 1 << miniSectorShift;
+  const totalSectors = Math.floor((bytes.byteLength - 512) / sectorSize);
+  const numFatSectors = readUint32LE(bytes, 44);
+  const firstDirSector = readInt32LE(bytes, 48);
+  const miniStreamCutoff = readUint32LE(bytes, 56) || 4096;
+  const firstMiniFatSector = readInt32LE(bytes, 60);
+  const numMiniFatSectors = readUint32LE(bytes, 64);
+  let firstDifatSector = readInt32LE(bytes, 68);
+  const numDifatSectors = readUint32LE(bytes, 72);
+
+  const sectorOffset = (secId) => 512 + secId * sectorSize;
+  const readSector = (secId) => {
+    if (secId < 0 || secId >= totalSectors) {
+      throw new Task48Error("DOC 扇区索引越界，文件可能已损坏", 422, "knowledge_word_corrupted", true);
+    }
+    const off = sectorOffset(secId);
+    return bytes.subarray(off, off + sectorSize);
+  };
+
+  const fatSectorIds = [];
+  for (let i = 0; i < 109 && fatSectorIds.length < numFatSectors; i += 1) {
+    const id = readInt32LE(bytes, 76 + i * 4);
+    if (id >= 0) fatSectorIds.push(id);
+  }
+  const difatVisited = new Set();
+  for (let d = 0; d < numDifatSectors && firstDifatSector >= 0 && fatSectorIds.length < numFatSectors; d += 1) {
+    if (difatVisited.has(firstDifatSector)) {
+      throw new Task48Error("DOC DIFAT 链存在循环引用，已拒绝解析", 422, "knowledge_word_corrupted", false);
+    }
+    difatVisited.add(firstDifatSector);
+    const sec = readSector(firstDifatSector);
+    const entriesPerSec = (sectorSize / 4) - 1;
+    for (let j = 0; j < entriesPerSec && fatSectorIds.length < numFatSectors; j += 1) {
+      const id = readInt32LE(sec, j * 4);
+      if (id >= 0) fatSectorIds.push(id);
+    }
+    firstDifatSector = readInt32LE(sec, sectorSize - 4);
+  }
+
+  const fat = [];
+  for (const fatSecId of fatSectorIds) {
+    checkDeadline(deadline);
+    const sec = readSector(fatSecId);
+    for (let j = 0; j < sectorSize; j += 4) {
+      fat.push(readInt32LE(sec, j));
+    }
+  }
+
+  const readChain = (startSector, maxBytes) => {
+    if (startSector < 0) return new Uint8Array(0);
+    const chunks = [];
+    const visited = new Set();
+    let cur = startSector;
+    let total = 0;
+    const limit = Math.min(fat.length + 2, totalSectors + 2);
+    for (let steps = 0; cur >= 0 && steps < limit; steps += 1) {
+      if (steps % 128 === 0) checkDeadline(deadline);
+      if (visited.has(cur)) {
+        throw new Task48Error("DOC 扇区链存在循环引用，已拒绝解析", 422, "knowledge_word_corrupted", false);
+      }
+      visited.add(cur);
+      const sec = readSector(cur);
+      chunks.push(sec);
+      total += sec.byteLength;
+      if (maxBytes && total >= maxBytes) break;
+      cur = cur < fat.length ? fat[cur] : -2;
+    }
+    const merged = new Uint8Array(maxBytes ? Math.min(total, maxBytes) : total);
+    let pos = 0;
+    for (const c of chunks) {
+      const take = Math.min(c.byteLength, merged.byteLength - pos);
+      if (take <= 0) break;
+      merged.set(c.subarray(0, take), pos);
+      pos += take;
+    }
+    return merged;
+  };
+
+  const dirBytes = readChain(firstDirSector, 2 * 1024 * 1024);
+  const entries = new Map();
+  let rootEntry = null;
+  for (let off = 0; off + 128 <= dirBytes.byteLength; off += 128) {
+    const type = dirBytes[off + 66];
+    if (type === 0) continue;
+    const nameByteLen = Math.min(64, readUint16LE(dirBytes, off + 64));
+    if (nameByteLen < 2) continue;
+    const name = new TextDecoder("utf-16le").decode(dirBytes.subarray(off, off + nameByteLen - 2));
+    const startSector = readInt32LE(dirBytes, off + 116);
+    const streamSize = readUint32LE(dirBytes, off + 120);
+    const entry = { name, type, startSector, streamSize };
+    if (type === 5) rootEntry = entry;
+    else if (type === 2 && !entries.has(name)) entries.set(name, entry);
+  }
+
+  let miniFat = [];
+  let miniStreamBytes = new Uint8Array(0);
+  if (rootEntry && rootEntry.startSector >= 0 && rootEntry.streamSize > 0 && numMiniFatSectors > 0) {
+    const miniFatBytes = readChain(firstMiniFatSector, 512 * 1024);
+    for (let j = 0; j + 4 <= miniFatBytes.byteLength; j += 4) {
+      miniFat.push(readInt32LE(miniFatBytes, j));
+    }
+    miniStreamBytes = readChain(rootEntry.startSector, Math.min(rootEntry.streamSize, 8 * 1024 * 1024));
+  }
+
+  const readEntryStream = (entry) => {
+    if (!entry || entry.streamSize <= 0) return new Uint8Array(0);
+    if (entry.streamSize < miniStreamCutoff && miniStreamBytes.byteLength > 0 && miniFat.length > 0) {
+      const out = new Uint8Array(entry.streamSize);
+      const visited = new Set();
+      let cur = entry.startSector;
+      let pos = 0;
+      for (let steps = 0; cur >= 0 && pos < entry.streamSize && steps <= miniFat.length + 2; steps += 1) {
+        if (visited.has(cur)) {
+          throw new Task48Error("DOC MiniFAT 链存在循环引用，已拒绝解析", 422, "knowledge_word_corrupted", false);
+        }
+        visited.add(cur);
+        const start = cur * miniSectorSize;
+        if (start >= miniStreamBytes.byteLength) break;
+        const take = Math.min(miniSectorSize, entry.streamSize - pos, miniStreamBytes.byteLength - start);
+        out.set(miniStreamBytes.subarray(start, start + take), pos);
+        pos += take;
+        cur = cur < miniFat.length ? miniFat[cur] : -2;
+      }
+      return out;
+    }
+    return readChain(entry.startSector, entry.streamSize);
+  };
+
+  return { entries, readEntryStream };
+}
+
+function cleanWordBinaryText(raw) {
+  let out = "";
+  let fieldDepth = 0;
+  let inFieldResult = false;
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw[i];
+    const code = ch.charCodeAt(0);
+    if (code === 0x13) {
+      fieldDepth += 1;
+      inFieldResult = false;
+      continue;
+    }
+    if (code === 0x14 && fieldDepth > 0) {
+      inFieldResult = true;
+      continue;
+    }
+    if (code === 0x15 && fieldDepth > 0) {
+      fieldDepth -= 1;
+      inFieldResult = fieldDepth > 0;
+      continue;
+    }
+    if (fieldDepth > 0 && !inFieldResult) continue;
+    if (code === 0x07) {
+      out += raw.charCodeAt(i + 1) === 0x07 ? "\n" : " | ";
+      continue;
+    }
+    if (code === 0x0d || code === 0x0b) {
+      out += "\n";
+      continue;
+    }
+    if (code === 0x0c) {
+      out += "\f";
+      continue;
+    }
+    if (code === 0x09) {
+      out += " ";
+      continue;
+    }
+    if (code >= 0x20) {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+export async function parseDocBinaryBytes(bytes, options = {}) {
+  const deadline = options.deadline || Date.now() + TASK48_DEFAULT_PARSE_TIMEOUT_MS;
+  const buf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes || 0);
+  if (buf.byteLength > TASK48_MAX_BINARY_DOC_BYTES) {
+    throw new Task48Error(
+      "旧版二进制 .doc 文件超出安全解析上限（32 MiB），请另存为 .docx 后上传",
+      413,
+      "knowledge_doc_too_large_for_binary",
+      false,
+    );
+  }
+  const { entries, readEntryStream } = parseOle2CompoundStreams(buf, deadline);
+  if (entries.has("EncryptedPackage") && !entries.has("WordDocument")) {
+    throw new Task48Error("检测到加密或受密码保护的 Word 文档，请先解密后再上传", 422, "knowledge_word_encrypted", true);
+  }
+  const wordEntry = entries.get("WordDocument");
+  if (!wordEntry) {
+    throw new Task48Error("DOC 文件缺少 WordDocument 正文流，文件可能已损坏", 422, "knowledge_word_corrupted", true);
+  }
+  const wordBytes = readEntryStream(wordEntry);
+  if (wordBytes.byteLength < 0x1aa) {
+    throw new Task48Error("DOC FIB 文件头不完整", 422, "knowledge_word_corrupted", true);
+  }
+  const wIdent = readUint16LE(wordBytes, 0);
+  if (wIdent !== 0xa5ec) {
+    throw new Task48Error("DOC 文件标识无效（非标准 Word 二进制文档）", 422, "knowledge_word_corrupted", true);
+  }
+  const nFib = readUint16LE(wordBytes, 2);
+  if (nFib < 0x00c1) {
+    throw new Task48Error(
+      "暂不支持 Word 95 及更早旧版二进制 .doc 格式，请使用 Word 97-2003 或另存为 .docx/.pdf 后上传",
+      422,
+      "knowledge_doc_legacy_version_unsupported",
+      false,
+    );
+  }
+  const flags = readUint16LE(wordBytes, 10);
+  if ((flags & 0x0100) !== 0 || (flags & 0x8000) !== 0) {
+    throw new Task48Error("检测到加密或受密码保护的 .doc 文档，请先解密后再上传", 422, "knowledge_word_encrypted", true);
+  }
+  const tableStreamName = (flags & 0x0200) !== 0 ? "1Table" : "0Table";
+  const tableEntry = entries.get(tableStreamName);
+  if (!tableEntry) {
+    throw new Task48Error(`DOC 缺少 ${tableStreamName} 结构流`, 422, "knowledge_word_corrupted", true);
+  }
+  const tableBytes = readEntryStream(tableEntry);
+  const fcClx = readUint32LE(wordBytes, 0x01a2);
+  const lcbClx = readUint32LE(wordBytes, 0x01a6);
+  if (!lcbClx || fcClx + lcbClx > tableBytes.byteLength) {
+    throw new Task48Error("DOC 文本片表（Clx）越界或缺失", 422, "knowledge_word_corrupted", true);
+  }
+  const clx = tableBytes.subarray(fcClx, fcClx + lcbClx);
+  let pos = 0;
+  while (pos < clx.byteLength && clx[pos] === 0x01) {
+    if (pos + 3 > clx.byteLength) break;
+    const cbGrpprl = readUint16LE(clx, pos + 1);
+    pos += 3 + cbGrpprl;
+  }
+  if (pos + 5 > clx.byteLength || clx[pos] !== 0x02) {
+    throw new Task48Error("DOC 缺少有效文本片表（Pcdt）", 422, "knowledge_word_corrupted", true);
+  }
+  const pcdtSize = readUint32LE(clx, pos + 1);
+  pos += 5;
+  if (pcdtSize < 4 || pos + pcdtSize > clx.byteLength) {
+    throw new Task48Error("DOC Pcdt 长度无效", 422, "knowledge_word_corrupted", true);
+  }
+  const pieceCount = Math.floor((pcdtSize - 4) / 12);
+  const cpBase = pos;
+  const pcdBase = pos + (pieceCount + 1) * 4;
+  let assembled = "";
+  const utf16Decoder = new TextDecoder("utf-16le", { fatal: false });
+  for (let i = 0; i < pieceCount; i += 1) {
+    if (i % 64 === 0) checkDeadline(deadline);
+    const cpStart = readUint32LE(clx, cpBase + i * 4);
+    const cpEnd = readUint32LE(clx, cpBase + (i + 1) * 4);
+    if (cpEnd <= cpStart) continue;
+    const charCount = cpEnd - cpStart;
+    const fcRaw = readUint32LE(clx, pcdBase + i * 8 + 2);
+    const fCompressed = (fcRaw & 0x40000000) !== 0;
+    const fcOffset = fcRaw & 0x3fffffff;
+    if (fCompressed) {
+      const startByte = Math.floor(fcOffset / 2);
+      const endByte = Math.min(wordBytes.byteLength, startByte + charCount);
+      if (startByte < wordBytes.byteLength) {
+        assembled += decodeCp1252(wordBytes.subarray(startByte, endByte));
+      }
+    } else {
+      const endByte = Math.min(wordBytes.byteLength, fcOffset + charCount * 2);
+      if (fcOffset < wordBytes.byteLength) {
+        assembled += utf16Decoder.decode(wordBytes.subarray(fcOffset, endByte));
+      }
+    }
+  }
+
+  const ccpText = readUint32LE(wordBytes, 0x004c);
+  const mainBodyRaw = ccpText > 0 && ccpText <= assembled.length ? assembled.slice(0, ccpText) : assembled;
+  const cleaned = cleanWordBinaryText(mainBodyRaw);
+  const pages = cleaned.split("\f");
+  const blocks = [];
+  for (let pIdx = 0; pIdx < pages.length; pIdx += 1) {
+    const lines = pages[pIdx].split("\n");
+    for (const rawLine of lines) {
+      const line = rawLine.replace(/\s+/g, " ").trim();
+      if (line) {
+        blocks.push({ pageNumber: pIdx + 1, sectionTitle: "", text: line, isHeading: false });
+      }
+    }
+  }
+
+  const { chunks, charCount } = chunksFromStructuredBlocks(blocks, options);
+  if (!chunks.length) {
+    throw new Task48Error("DOC 文档未包含可提取的文本内容", 422, "knowledge_empty_or_invalid_text", true);
+  }
+  return {
+    pageCount: Math.max(1, pages.length),
+    charCount,
+    chunks,
+  };
+}
+
+export async function parseWordBatchFromStorage(storage, objectKey, fileSize, docType, cursor = null, {
+  batchChunks = TASK48_DEFAULT_WORD_BATCH_CHUNKS,
+  chunkSize = TASK48_DEFAULT_CHUNK_SIZE,
+  chunkOverlap = TASK48_DEFAULT_CHUNK_OVERLAP,
+  maxChars = TASK48_DEFAULT_MAX_CHARS,
+  maxChunks = TASK48_DEFAULT_MAX_CHUNKS,
+  deadline = Date.now() + TASK48_DEFAULT_PARSE_TIMEOUT_MS,
+} = {}) {
+  let parsed;
+  if (docType === "docx") {
+    const readRange = async (start, len) => readStorageRangeBytes(storage, objectKey, start, len);
+    parsed = await parseDocxWithReader(readRange, fileSize, {
+      chunkSize,
+      chunkOverlap,
+      maxChars,
+      maxChunks,
+      deadline,
+    });
+  } else if (docType === "doc") {
+    if (fileSize > TASK48_MAX_BINARY_DOC_BYTES) {
+      throw new Task48Error(
+        "旧版二进制 .doc 文件超出安全解析上限（32 MiB），请另存为 .docx 后上传",
+        413,
+        "knowledge_doc_too_large_for_binary",
+        false,
+      );
+    }
+    const obj = await storage?.get?.(objectKey);
+    if (!obj) {
+      throw new Task48Error("私有存储中的原始文件已丢失，请删除后重新上传", 404, "knowledge_source_missing", false);
+    }
+    const bytes = new Uint8Array(await obj.arrayBuffer());
+    parsed = await parseDocBinaryBytes(bytes, {
+      chunkSize,
+      chunkOverlap,
+      maxChars,
+      maxChunks,
+      deadline,
+    });
+  } else {
+    throw new Task48Error("不支持的 Word 文档类型", 400, "knowledge_unsupported_format");
+  }
+
+  const allChunks = parsed.chunks || [];
+  const startOffset = Math.max(0, Number(cursor?.chunkOffset || 0));
+  const step = Math.max(1, Number(batchChunks || TASK48_DEFAULT_WORD_BATCH_CHUNKS));
+  const slice = allChunks.slice(startOffset, startOffset + step);
+  const nextOffset = startOffset + slice.length;
+  const done = nextOffset >= allChunks.length;
+  const charDelta = slice.reduce((sum, item) => sum + String(item.contentText || "").length, 0);
+  const totalChars = Number(cursor?.totalChars || 0) + charDelta;
+
+  return {
+    chunks: slice,
+    done,
+    processedPages: parsed.pageCount,
+    totalPages: parsed.pageCount,
+    processedBytes: done ? fileSize : Math.floor((fileSize * nextOffset) / Math.max(1, allChunks.length)),
+    totalBytes: fileSize,
+    charDelta,
+    nextCursor: {
+      mode: "word_batch",
+      chunkOffset: nextOffset,
+      totalChunks: nextOffset,
+      totalChars,
     },
   };
 }

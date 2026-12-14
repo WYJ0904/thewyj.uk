@@ -122,6 +122,7 @@
               <p class="v3-sidebar-group-title" data-msg="nav.workspace">个人空间</p>
               <a href="/" data-v3-nav="home" data-v3-tooltip="首页" aria-current="page" data-msg="data-v3-tooltip=nav.home"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="v3-nav-label" data-msg="nav.home">首页</span></a>
               <a href="/language" data-v3-nav="language" data-site-nav="language" data-v3-tooltip="语言学习" data-msg="data-v3-tooltip=nav.learn"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5h6a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5h-6a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z"/></svg></span><span class="v3-nav-label" data-msg="nav.learn">语言学习</span></a>
+              <a href="/curriculum" data-v3-nav="curriculum" data-site-nav="curriculum" data-v3-tooltip="系统课程" data-msg="data-v3-tooltip=nav.curriculum"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 17.5V20h16"/><path d="M9 8h7M9 12h5"/></svg></span><span class="v3-nav-label" data-msg="nav.curriculum">系统课程</span></a>
               <a href="/trial" data-v3-nav="trial" data-site-nav="trial" data-v3-tooltip="免费试用" data-msg="data-v3-tooltip=nav.trial"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polygon points="6 4 20 12 6 20 6 4"/></svg></span><span class="v3-nav-label" data-msg="nav.trial">免费试用</span></a>
               <a href="/finance" data-v3-nav="finance" data-v3-tooltip="财务账本" data-msg="data-v3-tooltip=nav.finance"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg></span><span class="v3-nav-label" data-msg="nav.finance">财务账本</span><span class="v3-nav-lock" id="sidebarFinanceLock" hidden aria-label="需要财务会员" title="需要财务会员" data-msg="aria-label=nav.financeLock title=nav.financeLock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></a>
             </div>
@@ -1165,7 +1166,7 @@
         <header class="kb-header">
           <div class="kb-header-title">
             <h1 id="knowledgeTitle" data-msg="kb.title">个人知识资料库</h1>
-            <p class="meta-line" data-msg="kb.subtitle">私有上传 TXT、Markdown 与可提取文字的 PDF，建立本人隔离的全文检索索引并精准定位原文页码与段落。</p>
+            <p class="meta-line" data-msg="kb.subtitle">私有上传 TXT、Markdown、Word（.docx/.doc）与可提取文字的 PDF，支持批量上传并建立本人隔离的全文、语义向量混合检索与问答。</p>
           </div>
           <div class="kb-header-actions">
             <span class="offline-state-pill" id="knowledgeStatusPill" data-tone="info" role="status" aria-live="polite" data-msg="kb.ready">准备就绪</span>
@@ -1185,14 +1186,25 @@
             <span class="meta-line" id="knowledgeLimitsHint"></span>
           </div>
           <div class="kb-upload-row">
-            <input id="knowledgeFileInput" class="sr-only" type="file" accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf" />
-            <button class="button-secondary" id="knowledgeChooseFileBtn" type="button" data-msg="kb.chooseFile">选择文件</button>
+            <input id="knowledgeFileInput" class="sr-only" type="file" multiple accept=".txt,.md,.markdown,.pdf,.docx,.doc,text/plain,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword" />
+            <button class="button-secondary" id="knowledgeChooseFileBtn" type="button" data-msg="kb.chooseFile">选择文件（可多选）</button>
             <span class="meta-line kb-selected-name" id="knowledgeSelectedFileName"></span>
-            <input id="knowledgeTitleInput" class="kb-title-input" type="text" maxlength="140" placeholder="资料标题（可选）" aria-label="资料标题（可选）" data-msg="placeholder=kb.titlePlaceholder aria-label=kb.titleLabel" />
-            <button class="primary" id="knowledgeUploadBtn" type="button" disabled data-msg="kb.uploadBtn">上传并建立索引</button>
+            <input id="knowledgeTitleInput" class="kb-title-input" type="text" maxlength="140" placeholder="资料标题（可选，单文件时生效）" aria-label="资料标题（可选）" data-msg="placeholder=kb.titlePlaceholder aria-label=kb.titleLabel" />
+            <button class="primary" id="knowledgeUploadBtn" type="button" disabled data-msg="kb.uploadBtn">开始上传并建立索引</button>
           </div>
-          <p class="meta-line" data-msg="kb.dropHint">拖放 TXT、Markdown 或 PDF 到此处，或点击下方按钮选择文件</p>
+          <p class="meta-line" data-msg="kb.dropHint">拖放单个或多个 TXT、Markdown、Word（.docx/.doc）或 PDF 到此处，或点击下方按钮多选文件</p>
           <p class="kb-upload-status hidden" id="knowledgeUploadStatus" aria-live="polite"></p>
+          <div class="kb-batch-queue hidden" id="knowledgeBatchQueuePanel" hidden>
+            <div class="kb-batch-head">
+              <span class="meta-line tabular-nums" id="knowledgeBatchSummary" aria-live="polite"></span>
+              <div class="kb-batch-actions">
+                <button class="button-ghost hidden" id="knowledgeBatchRetryFailedBtn" type="button" data-msg="kb.retryFailed">重试失败项</button>
+                <button class="button-ghost" id="knowledgeBatchClearBtn" type="button" data-msg="kb.clearQueue">清空队列</button>
+              </div>
+            </div>
+            <progress class="kb-batch-progress" id="knowledgeBatchProgress" max="100" value="0"></progress>
+            <div class="kb-batch-list" id="knowledgeBatchQueueList" aria-live="polite"></div>
+          </div>
         </section>
 
         <section class="kb-card kb-search-card" aria-label="全文检索与片段定位" data-msg="aria-label=kb.searchSection">
@@ -1208,6 +1220,8 @@
               <option value="txt">TXT</option>
               <option value="md">Markdown</option>
               <option value="pdf">PDF</option>
+              <option value="docx">DOCX</option>
+              <option value="doc">DOC</option>
             </select>
             <select id="knowledgeStatusFilter" class="clip-select" aria-label="全部状态" data-msg="aria-label=kb.filterAllStatus">
               <option value="" data-msg="kb.filterAllStatus">全部状态</option>
@@ -1228,7 +1242,7 @@
           <div class="kb-master-pane">
             <div class="kb-doc-list" id="knowledgeDocumentList" role="listbox" aria-label="个人资料列表" data-msg="aria-label=kb.docListLabel"></div>
             <div class="kb-empty-state hidden" id="knowledgeEmptyState">
-              <p class="meta-line" data-msg="kb.emptyList">暂无个人资料，请先在上方上传 TXT、Markdown 或可提取文字的 PDF。</p>
+              <p class="meta-line" data-msg="kb.emptyList">暂无个人资料，请先在上方上传 TXT、Markdown、Word（.docx/.doc）或可提取文字的 PDF。</p>
             </div>
           </div>
 
@@ -1291,6 +1305,131 @@
             <button class="button-ghost hidden" id="knowledgeQaRetryBtn" type="button" data-msg="kb.qaRetryBtn">重试</button>
           </form>
           <p class="meta-line kb-qa-status hidden" id="knowledgeQaStatus" aria-live="polite"></p>
+        </section>
+      </section>
+
+      <section class="curriculum-page hidden" id="curriculumPage" aria-labelledby="curriculumTitle" aria-hidden="true">
+        <header class="cur-header">
+          <div class="cur-header-title">
+            <h1 id="curriculumTitle" data-msg="cur.title">系统化语言课程</h1>
+            <p class="meta-line" data-msg="cur.subtitle">按课程、单元与章节递进学习，练习结果实时同步至 Task 26 掌握度、错题本与间隔复习。</p>
+          </div>
+          <div class="cur-header-actions">
+            <span class="offline-state-pill" id="curriculumSyncPill" data-tone="info" role="status" aria-live="polite" data-msg="cur.syncReady">云端已同步</span>
+            <span class="offline-state-pill" id="curriculumStatusPill" data-tone="info" role="status" aria-live="polite" data-msg="cur.ready">准备就绪</span>
+            <button class="button-secondary hidden" id="curriculumOpenAdminBtn" type="button" hidden data-msg="cur.adminBtn">内容包管理</button>
+            <button class="button-secondary" id="curriculumRefreshBtn" type="button" data-msg="common.refresh">刷新</button>
+            <button class="button-ghost" id="curriculumBackBtn" type="button" data-msg="common.back">返回</button>
+          </div>
+        </header>
+
+        <div class="cur-disabled-banner hidden" id="curriculumDisabledBanner" role="status">
+          <strong data-msg="cur.disabledTitle">系统化语言课程当前未开放</strong>
+          <p class="meta-line" data-msg="cur.disabledBody">当前环境通过功能开关关闭了 Task 49 课程系统；开启后可浏览课程目录、完成章节练习并同步学习进度。</p>
+        </div>
+
+        <section class="cur-card cur-overview-card" id="curriculumOverviewCard" aria-label="学习总览与建议" data-msg="aria-label=cur.overviewAria">
+          <div class="cur-metrics-grid" id="curriculumMetricsGrid"></div>
+          <div class="cur-plan-strip" id="curriculumStudyPlanList"></div>
+        </section>
+
+        <section class="cur-view" id="curriculumCatalogView" aria-label="课程目录" data-msg="aria-label=cur.catalogAria">
+          <div class="cur-card cur-filter-bar">
+            <div class="cur-filter-controls">
+              <label class="cur-filter-field">
+                <span class="meta-line" data-msg="cur.filterLanguage">语言分类</span>
+                <select id="curriculumLanguageFilter" class="clip-select" aria-label="语言分类" data-msg="aria-label=cur.filterLanguage">
+                  <option value="" data-msg="cur.allLanguages">全部语言</option>
+                  <option value="japanese">日语 (Japanese)</option>
+                  <option value="english">英语 (English)</option>
+                </select>
+              </label>
+              <label class="cur-filter-field">
+                <span class="meta-line" data-msg="cur.filterLevel">难度水平</span>
+                <select id="curriculumLevelFilter" class="clip-select" aria-label="难度水平" data-msg="aria-label=cur.filterLevel">
+                  <option value="" data-msg="cur.allLevels">全部难度</option>
+                </select>
+              </label>
+              <button class="button-secondary" id="curriculumFlushSyncBtn" type="button" hidden data-msg="cur.flushOfflineBtn">同步离线记录</button>
+            </div>
+            <p class="meta-line" id="curriculumCatalogSummary" aria-live="polite"></p>
+          </div>
+          <div class="cur-course-grid" id="curriculumCourseList" role="list"></div>
+          <div class="cur-empty-state hidden" id="curriculumEmptyState">
+            <p class="meta-line" data-msg="cur.emptyCatalog">当前筛选条件下暂无已启用的课程内容包。</p>
+          </div>
+        </section>
+
+        <section class="cur-view hidden" id="curriculumDetailView" aria-label="课程详情与路线" hidden data-msg="aria-label=cur.detailAria">
+          <div class="cur-subbar">
+            <button class="button-ghost" id="curriculumDetailBackBtn" type="button" data-msg="cur.backCatalog">← 返回课程目录</button>
+            <div class="cur-subbar-actions">
+              <button class="button-secondary hidden" id="curriculumDetailWrongBookBtn" type="button" hidden data-msg="cur.openWrongBook">查看课程错题本</button>
+              <button class="primary" id="curriculumContinueBtn" type="button" data-msg="cur.continueBtn">继续学习</button>
+            </div>
+          </div>
+          <article class="cur-card cur-detail-hero" id="curriculumDetailHero"></article>
+          <article class="cur-card cur-license-card" id="curriculumLicenseCard"></article>
+          <div class="cur-unit-list" id="curriculumUnitList"></div>
+        </section>
+
+        <section class="cur-view hidden" id="curriculumLessonView" aria-label="章节学习与练习" hidden data-msg="aria-label=cur.lessonAria">
+          <div class="cur-subbar">
+            <button class="button-ghost" id="curriculumLessonBackBtn" type="button" data-msg="cur.backCourse">← 返回课程路线</button>
+            <div class="cur-subbar-actions">
+              <button class="button-secondary" id="curriculumPrevLessonBtn" type="button" disabled data-msg="cur.prevLesson">上一节</button>
+              <button class="button-secondary" id="curriculumNextLessonBtn" type="button" disabled data-msg="cur.nextLesson">下一节</button>
+            </div>
+          </div>
+          <article class="cur-card cur-lesson-head" id="curriculumLessonHead"></article>
+          <div class="cur-prereq-banner hidden" id="curriculumPrereqBanner" role="status"></div>
+          <div class="cur-content-stack" id="curriculumLessonContent"></div>
+          <div class="cur-card cur-study-ack">
+            <p class="meta-line" id="curriculumStudyAckHint"></p>
+            <div class="cur-study-ack-actions">
+              <button class="button-secondary" id="curriculumMarkStudiedBtn" type="button" data-msg="cur.markStudied">记录章节学习进度</button>
+              <button class="button-ghost" id="curriculumLessonWrongBookBtn" type="button" data-msg="cur.openWrongBook">前往错题本复习</button>
+            </div>
+          </div>
+          <section class="cur-exercise-section" id="curriculumExerciseSection" aria-label="分级练习" data-msg="aria-label=cur.exerciseAria">
+            <div class="cur-exercise-header">
+              <h2 data-msg="cur.practiceHeading">章节分级练习</h2>
+              <span class="meta-line tabular-nums" id="curriculumExerciseScoreSummary"></span>
+            </div>
+            <div class="cur-exercise-list" id="curriculumExerciseList"></div>
+          </section>
+          <section class="cur-card cur-lesson-summary" id="curriculumLessonSummaryCard">
+            <div class="cur-review-tasks" id="curriculumLessonReviewTasks"></div>
+            <div class="cur-complete-row">
+              <p class="meta-line" id="curriculumCompleteStatusText"></p>
+              <button class="primary" id="curriculumCompleteLessonBtn" type="button" data-msg="cur.completeLessonBtn">完成本节学习</button>
+            </div>
+            <p class="cur-inline-error hidden" id="curriculumLessonActionError" role="alert"></p>
+          </section>
+        </section>
+
+        <section class="cur-view hidden" id="curriculumAdminView" aria-label="课程内容包管理" hidden data-msg="aria-label=cur.adminAria">
+          <div class="cur-subbar">
+            <button class="button-ghost" id="curriculumAdminBackBtn" type="button" data-msg="cur.backCatalog">← 返回课程目录</button>
+            <button class="button-secondary" id="curriculumAdminRefreshBtn" type="button" data-msg="common.refresh">刷新内容包列表</button>
+          </div>
+          <div class="cur-card">
+            <h2 data-msg="cur.adminImportTitle">导入或版本化更新内容包（JSON）</h2>
+            <p class="meta-line" data-msg="cur.adminImportHint">系统将严格校验内容包标识、版本递增、题型结构、授权声明与安全脚本过滤；更新或回滚版本不会删除用户已有的学习进度、掌握度或错题记录。</p>
+            <textarea id="curriculumAdminPackJson" class="cur-admin-textarea" rows="8" placeholder='粘贴符合 Task 49 规范的课程内容包 JSON（含 schema_version, id, pack_key, version, version_num, license_type, courses...）'></textarea>
+            <div class="cur-subbar-actions">
+              <button class="primary" id="curriculumAdminImportBtn" type="button" data-msg="cur.adminImportBtn">校验并导入内容包</button>
+              <span class="meta-line" id="curriculumAdminStatus" aria-live="polite"></span>
+            </div>
+          </div>
+          <div class="cur-card">
+            <h2 data-msg="cur.adminPacksTitle">已注册内容包与版本</h2>
+            <div class="cur-admin-pack-list" id="curriculumAdminPackList"></div>
+          </div>
+          <div class="cur-card">
+            <h2 data-msg="cur.adminAuditTitle">最近变更审计日志</h2>
+            <div class="cur-admin-audit-list" id="curriculumAdminAuditList"></div>
+          </div>
         </section>
       </section>
 
@@ -1368,6 +1507,13 @@
             <span class="project-card-body">
               <strong data-msg="learning.japanese">日语测试</strong>
               <span class="project-card-meta" id="projectStatusJapanese" data-msg="learning.startJapanese">点击进入日语练习</span>
+            </span>
+          </button>
+          <button class="project-card" type="button" id="openCurriculumPickerBtn">
+            <span class="project-mark" aria-hidden="true">课</span>
+            <span class="project-card-body">
+              <strong data-msg="cur.pickerTitle">系统化课程</strong>
+              <span class="project-card-meta" id="projectStatusCurriculum" data-msg="cur.pickerDesc">日语入门系统课程 · 单元章节与分级练习</span>
             </span>
           </button>
         </div>

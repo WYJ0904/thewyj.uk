@@ -57,7 +57,12 @@ export async function reconcileLearning(db,actor,language){
 }
 export async function readMastery(db,actor,language){
  const records=await rows(db,'SELECT * FROM task26_mastery_states WHERE user_id=?1 AND language=?2 ORDER BY knowledge_id LIMIT 256',actor.id,language);
- const now=Date.now(),points=records.map(r=>{const p=POINTS_BY_ID.get(r.knowledge_id);return {knowledge_id:r.knowledge_id,label:p?.label||r.knowledge_id,kind:p?.kind||'vocabulary',...masteryView(storedState(r),now)};});
+ const curriculumLabels=new Map();
+ try{
+  const exLabels=await rows(db,"SELECT DISTINCT knowledge_id,knowledge_label FROM task49_exercises WHERE status='active'");
+  for(const row of exLabels)if(row?.knowledge_id&&row?.knowledge_label)curriculumLabels.set(row.knowledge_id,row.knowledge_label);
+ }catch{}
+ const now=Date.now(),points=records.map(r=>{const p=POINTS_BY_ID.get(r.knowledge_id);return {knowledge_id:r.knowledge_id,label:p?.label||curriculumLabels.get(r.knowledge_id)||r.knowledge_id,kind:p?.kind||'curriculum',...masteryView(storedState(r),now)};});
  const pending=await db.prepare(`SELECT COUNT(*) AS count FROM (SELECT e.knowledge_id,MAX(e.seq) AS seq FROM task26_learning_events e WHERE e.user_id=?1 AND e.language=?2 AND e.kind='answer_submitted' GROUP BY e.knowledge_id) e
   LEFT JOIN task26_mastery_states s ON s.user_id=?1 AND s.language=?2 AND s.knowledge_id=e.knowledge_id WHERE e.seq>COALESCE(s.last_event_seq,0)`).bind(actor.id,language).first();
  const mistakes=await rows(db,"SELECT event_id,knowledge_id,question_id,mistake_code,accepted_at FROM task26_learning_events WHERE user_id=?1 AND language=?2 AND kind='answer_submitted' AND correct=0 ORDER BY seq DESC LIMIT 12",actor.id,language);
