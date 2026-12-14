@@ -107,6 +107,11 @@
       "access": "authenticated"
     },
     {
+      "id": "curriculum",
+      "path": "/curriculum",
+      "access": "authenticated"
+    },
+    {
       "id": "toolbox",
       "path": "/tools",
       "access": "tools-entitlement"

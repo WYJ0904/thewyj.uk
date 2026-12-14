@@ -242,9 +242,18 @@ jobs:
             node --check functions/_lib/task48-parser.mjs
             node --check functions/_lib/task48-knowledge-service.mjs
             node --check functions/_lib/task48-knowledge-api.mjs
+            node --check functions/_lib/task49-curriculum-pack.mjs
+            node --check functions/_lib/task49-curriculum-service.mjs
+            node --check functions/_lib/task49-curriculum-api.mjs
             node --check js/knowledge/app.js
+            node --check js/curriculum/app.js
             node --check qa/task48/pdf-fixtures.mjs
+            node --check qa/task48/word-fixtures.mjs
             node --check qa/task48/recovery-drill.mjs
+            node --check qa/task49/browser-e2e.mjs
+            node --check qa/task49/preview-acceptance.mjs
+            node --check local-backend/test_task48_word_and_batch_js.mjs
+            node --check local-backend/test_task49_curriculum_js.mjs
             node --check "functions/api/[[path]].js"
             node --check functions/api/status.js
             node --check local-backend/test_tools_js.mjs
@@ -572,6 +581,12 @@ jobs:
           node qa/task48/recovery-drill.mjs 2>&1 | tee artifacts/task48-recovery-drill.log
           node qa/task48/security-and-benchmark.mjs 2>&1 | tee artifacts/task48-security-benchmark.log
           node local-backend/test_task48_capacity_and_batch_js.mjs 2>&1 | tee artifacts/task48-capacity-batch.log
+          node local-backend/test_task48_word_and_batch_js.mjs 2>&1 | tee artifacts/task48-word-batch.log
+
+      - name: Test Task 49 systematic language curriculum and Task 26 integration
+        run: |
+          set -euo pipefail
+          node local-backend/test_task49_curriculum_js.mjs 2>&1 | tee artifacts/task49-curriculum.log
 
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |

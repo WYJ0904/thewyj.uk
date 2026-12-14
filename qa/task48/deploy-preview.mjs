@@ -38,6 +38,7 @@ for (const [k, v] of Object.entries(previewCfg.env_vars || {})) {
 }
 plainVars.WORKERS_AI_ENABLED = "true";
 plainVars.TASK48_KNOWLEDGE_ENABLED = "true";
+plainVars.TASK49_CURRICULUM_ENABLED = "true";
 const vectorIndexName = provision.vectorize_index || "aeris-task48-preview-vectors";
 
 const { output: stagedOutput } = await stagePages({ root: ROOT });

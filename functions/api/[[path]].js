@@ -35,6 +35,7 @@ import { handleDashboardRequest } from "../_lib/task37-dashboard.mjs";
 import { handleTask47PortalRequest } from "../_lib/task47-portal-api.mjs";
 import { handleTask47V1Request } from "../_lib/task47-v1-api.mjs";
 import { handleTask48KnowledgeRequest } from "../_lib/task48-knowledge-api.mjs";
+import { handleTask49CurriculumRequest } from "../_lib/task49-curriculum-api.mjs";
 
 const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/secret": ["password_reset", "user", "user_id"],
@@ -69,6 +70,7 @@ const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/observability/retention/cleanup": ["observability_retention_cleanup", "operation", "mode"],
   "/api/admin/cost/budget": ["cost_budget_update", "budget", "budget_key"],
   "/api/admin/knowledge/quotas": ["knowledge_quotas_update", "quota", "tier"],
+  "/api/admin/curriculum/packs/import": ["curriculum_pack_import", "curriculum_pack", "id"],
 });
 
 async function auditSensitiveAdminRequest(context, response, bodyRequest, descriptor) {
@@ -163,6 +165,7 @@ export async function onRequest(context) {
     || await handleTask21Request(context)
     || await handleSecureFileRequest(context)
     || await handleTask48KnowledgeRequest(context)
+    || await handleTask49CurriculumRequest(context)
     || await handleTask22Request(context)
     || await handleTtsRequest(context)
     || await handleEmailRequest(context)

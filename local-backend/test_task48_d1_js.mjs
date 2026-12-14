@@ -203,7 +203,7 @@ try {
   // 2. Reject unsupported formats & oversized payloads
   const badExtRes = await callApi(baseEnv, "POST", "/api/knowledge/uploads/init", {
     sessionToken: aliceSession,
-    body: { file_name: "archive.docx", mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size_bytes: 120 },
+    body: { file_name: "spreadsheet.xlsx", mime_type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", size_bytes: 120 },
   });
   assert.equal(badExtRes.status, 400);
   assert.equal(badExtRes.json.code, "knowledge_unsupported_format");

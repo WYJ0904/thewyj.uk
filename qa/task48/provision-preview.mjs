@@ -136,6 +136,7 @@ const mergedPlainVars = {
   TASK30_PRIVACY_ENABLED: "true",
   TASK47_DEVELOPER_API_ENABLED: "true",
   TASK48_KNOWLEDGE_ENABLED: "true",
+  TASK49_CURRICULUM_ENABLED: "true",
 };
 
 const envVarsPayload = {};

@@ -69,6 +69,19 @@ export function sanitizeWrongBook(value) {
         rejudged_at: limitText(info.rejudged_at, 80),
         rejudge_result: ["correct", "incorrect"].includes(info.rejudge_result) ? info.rejudge_result : "",
         rejudge_reason: limitText(info.rejudge_reason),
+        ...(info.curriculum && typeof info.curriculum === "object" && !Array.isArray(info.curriculum)
+          ? {
+              curriculum: {
+                course_id: limitText(info.curriculum.course_id, 80),
+                course_title: limitText(info.curriculum.course_title, 140),
+                unit_id: limitText(info.curriculum.unit_id, 80),
+                lesson_id: limitText(info.curriculum.lesson_id, 80),
+                lesson_title: limitText(info.curriculum.lesson_title, 140),
+                exercise_id: limitText(info.curriculum.exercise_id, 80),
+                knowledge_id: limitText(info.curriculum.knowledge_id, 120),
+              },
+            }
+          : {}),
       };
     });
   return cleaned;
@@ -95,7 +108,7 @@ export function mergeWrongBooks(current, incoming) {
 
 export function filterWrongBookByLanguage(book, language) {
   if (!language) return {};
-  return Object.fromEntries(Object.entries(book || {}).filter(([key,info]) => info.language === language && wordMatchesLanguage(wrongEntryWord(key,info), language)));
+  return Object.fromEntries(Object.entries(book || {}).filter(([key,info]) => info.language === language && (Boolean(info.curriculum?.lesson_id) || wordMatchesLanguage(wrongEntryWord(key,info), language))));
 }
 
 export function removeLanguageFromWrongBook(book, language) {

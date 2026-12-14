@@ -11,11 +11,12 @@ export const kbUICopy = {
   "statusLoading": ["正在加载私有资料库…", "Loading private library…", "非公開ライブラリを読み込み中…"],
   "quotaSummary": ["已存 {usedDocs} / {maxDocs} 份资料 · 已用 {usedSize} / {maxSize}（剩余 {remSize}）· 已索引 {chunks} 段", "Documents {usedDocs} / {maxDocs} · Used {usedSize} / {maxSize} (Remaining {remSize}) · Indexed chunks {chunks}", "資料 {usedDocs} / {maxDocs} 件・使用済み {usedSize} / {maxSize}（残り {remSize}）・索引 {chunks} 件"],
   "quotaOverWarning": ["当前权益配额上限为 {maxDocs} 份 / {maxSize}，已存资料（{usedDocs} 份 / {usedSize}）将全部保留并支持阅读、检索、下载与删除；清理至配额以内或升级权益后可恢复上传。", "Current plan quota is {maxDocs} docs / {maxSize}. Your existing {usedDocs} docs ({usedSize}) remain readable, searchable, downloadable, and deletable; free space or renew plan to upload more.", "現在のプラン上限は {maxDocs} 件・{maxSize} です。既存の {usedDocs} 件（{usedSize}）は閲覧・検索・ダウンロード・削除が可能ですが、新規アップロードには整理またはプラン更新が必要です。"],
-  "limitsHint": ["支持 TXT、Markdown（.md/.markdown）与可提取文字的 PDF · 单文件 ≤ {maxFile} · PDF ≤ {maxPages} 页", "Supports TXT, Markdown (.md/.markdown), and text-extractable PDF · Max {maxFile} · Max {maxPages} PDF pages", "TXT・Markdown（.md/.markdown）・テキスト抽出可能な PDF に対応 · 上限 {maxFile} · PDF 最大 {maxPages} ページ"],
+  "limitsHint": ["支持 TXT、Markdown（.md/.markdown）、Word（.docx/.doc）与可提取文字的 PDF · 支持批量上传 · 单文件 ≤ {maxFile} · PDF ≤ {maxPages} 页", "Supports TXT, Markdown (.md/.markdown), Word (.docx/.doc), and text-extractable PDF · Batch upload · Max {maxFile} · Max {maxPages} PDF pages", "TXT・Markdown（.md/.markdown）・Word（.docx/.doc）・テキスト抽出可能な PDF に対応（一括アップロード対応）· 上限 {maxFile} · PDF 最大 {maxPages} ページ"],
   "selectedFile": ["已选择：{name}（{size}）", "Selected: {name} ({size})", "選択中: {name}（{size}）"],
+  "selectedMulti": ["待传队列已加入 {count} 个文件（{waiting} 个待上传）", "{count} files in queue ({waiting} waiting)", "キューに {count} 件（待機 {waiting} 件）"],
   "noFile": ["尚未选择文件", "No file selected", "ファイル未選択"],
-  "pickRequired": ["请先选择 TXT、Markdown 或 PDF 文件。", "Choose a TXT, Markdown, or PDF file first.", "先に TXT・Markdown・PDF ファイルを選択してください。"],
-  "badExtension": ["仅支持 TXT、Markdown（.md/.markdown）和可提取文字的 PDF 文件。", "Only TXT, Markdown (.md/.markdown), and text-extractable PDF files are supported.", "TXT・Markdown（.md/.markdown）・テキスト抽出可能な PDF のみ対応しています。"],
+  "pickRequired": ["请先选择 TXT、Markdown、Word（.docx/.doc）或 PDF 文件。", "Choose TXT, Markdown, Word (.docx/.doc), or PDF files first.", "先に TXT・Markdown・Word（.docx/.doc）・PDF ファイルを選択してください。"],
+  "badExtension": ["仅支持 TXT、Markdown（.md/.markdown）、Word（.docx/.doc）和可提取文字的 PDF 文件。", "Only TXT, Markdown (.md/.markdown), Word (.docx/.doc), and text-extractable PDF files are supported.", "TXT・Markdown（.md/.markdown）・Word（.docx/.doc）・テキスト抽出可能な PDF のみ対応しています。"],
   "fileEmpty": ["所选文件为空（0 字节），无法上传建立索引。", "The selected file is empty (0 bytes).", "選択したファイルは空（0 バイト）のため登録できません。"],
   "fileTooLarge": ["文件体积超出单文件上限（最大 {maxFile}）。", "File exceeds the maximum single-file size ({maxFile}).", "ファイルサイズが単体上限（最大 {maxFile}）を超えています。"],
   "stepInit": ["正在向 Task 28 申请私有上传通道…", "Initializing private upload channel…", "非公開アップロード経路を初期化中…"],
@@ -85,10 +86,22 @@ export const kbUICopy = {
   "emptyChunksFailed": ["该文档当前未能提取可检索文本：{reason}。请检查原文件是否为加密、损坏或无文字层的扫描 PDF 后重试或删除。", "No searchable passages were extracted: {reason}. Check whether the file is encrypted, corrupted, or scanned without a text layer, then retry or delete.", "検索可能なテキストを抽出できませんでした: {reason}。暗号化・破損・テキスト層なしのスキャン PDF でないか確認し、再試行または削除してください。"],
   "emptyChunksNone": ["当前范围内暂无文本片段。", "No passages in this range.", "この範囲にテキストチャンクはありません。"],
   "readerRange": ["显示第 {from}–{to} 段（共 {total} 段）", "Showing passages {from}–{to} of {total}", "{from}–{to} 段落を表示中（全 {total} 段落）"],
+  "queueWaiting": ["等待上传", "Waiting", "アップロード待ち"],
+  "queueUploading": ["正在上传 {percent}%", "Uploading {percent}%", "アップロード中 {percent}%"],
+  "queueParsing": ["正在解析与建立索引 {percent}%", "Parsing & indexing {percent}%", "解析・索引作成中 {percent}%"],
+  "queueIndexed": ["处理完成（{chunks} 段）", "Indexed ({chunks} passages)", "完了（{chunks} 段落）"],
+  "queueFailed": ["处理失败", "Failed", "失敗"],
+  "queueCancelled": ["已取消", "Cancelled", "キャンセル済み"],
+  "queueRemove": ["移除", "Remove", "削除"],
+  "queueCancel": ["取消", "Cancel", "キャンセル"],
+  "queueRetry": ["重试", "Retry", "再試行"],
+  "batchSummary": ["共 {total} 个文件 · 已完成 {done} · 失败 {failed} · 待处理 {pending}（总进度 {percent}%）", "{total} files · {done} indexed · {failed} failed · {pending} pending ({percent}%)", "全 {total} 件・完了 {done}・失敗 {failed}・待機/処理中 {pending}（{percent}%）"],
+  "batchDone": ["批量处理结束：成功 {done} 个，失败 {failed} 个。", "Batch finished: {done} indexed, {failed} failed.", "一括処理完了: 成功 {done} 件・失敗 {failed} 件。"],
 };
 
 const ui = (id, params) => (id.startsWith("kbUI.") ? translate(kbUICopy, id.slice(5), params) : commonText(id, params));
-const ALLOWED_EXT_RE = /\.(txt|md|markdown|pdf)$/i;
+const ALLOWED_EXT_RE = /\.(txt|md|markdown|pdf|docx|doc)$/i;
+const MAX_BATCH_CONCURRENCY = 2;
 const DEFAULT_MAX_FILE_BYTES = 50 * 1024 * 1024;
 const DEFAULT_MAX_PDF_PAGES = 500;
 
@@ -173,6 +186,7 @@ export function createKnowledgeController({
   let targetChunkId = "";
   let currentOffset = 0;
   let pendingFile = null;
+  let uploadQueue = [];
   let uploadInFlight = false;
   let searchQuery = "";
   let searchHits = [];
@@ -227,6 +241,11 @@ export function createKnowledgeController({
     qaInFlight = false;
     lastQaQuestion = "";
     pendingFile = null;
+    for (const item of uploadQueue) {
+      item.abortController?.abort?.();
+    }
+    uploadQueue = [];
+    uploadInFlight = false;
     featureDisabled = false;
   }
 
@@ -294,18 +313,105 @@ export function createKnowledgeController({
     }
   }
 
+  function queueFormatLabel(name) {
+    const m = /\.([a-z0-9]{1,16})$/i.exec(String(name || ""));
+    return m ? m[1].toUpperCase() : "FILE";
+  }
+
+  function queueItemStatusLabel(item) {
+    if (item.status === "uploading") return ui("kbUI.queueUploading", { percent: item.progressPercent || 0 });
+    if (item.status === "parsing") return ui("kbUI.queueParsing", { percent: item.progressPercent || 0 });
+    if (item.status === "indexed") return ui("kbUI.queueIndexed", { chunks: item.chunkCount || 0 });
+    if (item.status === "failed") return ui("kbUI.queueFailed");
+    if (item.status === "cancelled") return ui("kbUI.queueCancelled");
+    return ui("kbUI.queueWaiting");
+  }
+
+  function queueItemTone(status) {
+    if (status === "indexed") return "success";
+    if (status === "failed") return "error";
+    if (status === "uploading" || status === "parsing") return "warning";
+    return "info";
+  }
+
+  function renderBatchQueue() {
+    const panel = $("knowledgeBatchQueuePanel");
+    const summaryEl = $("knowledgeBatchSummary");
+    const progressEl = $("knowledgeBatchProgress");
+    const listEl = $("knowledgeBatchQueueList");
+    const retryFailedBtn = $("knowledgeBatchRetryFailedBtn");
+    if (!panel || !summaryEl || !progressEl || !listEl) return;
+    if (!uploadQueue.length) {
+      panel.classList.add("hidden");
+      panel.hidden = true;
+      listEl.innerHTML = "";
+      summaryEl.textContent = "";
+      progressEl.value = 0;
+      if (retryFailedBtn) retryFailedBtn.classList.add("hidden");
+      return;
+    }
+    panel.classList.remove("hidden");
+    panel.hidden = false;
+    const total = uploadQueue.length;
+    const done = uploadQueue.filter((i) => i.status === "indexed").length;
+    const failed = uploadQueue.filter((i) => i.status === "failed").length;
+    const pending = uploadQueue.filter((i) => ["queued", "uploading", "parsing"].includes(i.status)).length;
+    const sumPercent = uploadQueue.reduce((acc, item) => {
+      if (item.status === "indexed" || item.status === "failed" || item.status === "cancelled") return acc + 100;
+      if (item.status === "uploading") return acc + Math.round((item.progressPercent || 0) * 0.5);
+      if (item.status === "parsing") return acc + 50 + Math.round((item.progressPercent || 0) * 0.5);
+      return acc;
+    }, 0);
+    const overallPercent = Math.min(100, Math.round(sumPercent / Math.max(1, total)));
+    summaryEl.textContent = ui("kbUI.batchSummary", { total, done, failed, pending, percent: overallPercent });
+    progressEl.value = overallPercent;
+    if (retryFailedBtn) retryFailedBtn.classList.toggle("hidden", failed === 0 || uploadInFlight);
+
+    listEl.innerHTML = uploadQueue.map((item) => {
+      const canCancel = ["queued", "uploading", "parsing"].includes(item.status);
+      const canRetry = (item.status === "failed" || item.status === "cancelled") && Boolean(item.file);
+      const canRemove = !["uploading", "parsing"].includes(item.status);
+      return `
+        <div class="kb-batch-item" data-kb-queue-id="${escapeHtml(item.queueId)}" data-kb-queue-status="${escapeHtml(item.status)}">
+          <div class="kb-batch-item-main">
+            <div class="kb-batch-item-title">
+              <span class="kb-location-chip">${escapeHtml(queueFormatLabel(item.name))}</span>
+              <span class="kb-batch-item-name">${escapeHtml(item.name)}</span>
+              <span class="meta-line tabular-nums">${escapeHtml(formatBytes(item.size))}</span>
+              <span class="status-badge kb-status-badge" data-tone="${queueItemTone(item.status)}">${escapeHtml(queueItemStatusLabel(item))}</span>
+            </div>
+            ${item.errorMessage ? `<p class="kb-batch-item-error">${escapeHtml(item.errorMessage)}</p>` : ""}
+          </div>
+          <div class="kb-batch-item-controls">
+            ${canRetry ? `<button class="button-secondary" type="button" data-kb-queue-retry="${escapeHtml(item.queueId)}">${escapeHtml(ui("kbUI.queueRetry"))}</button>` : ""}
+            ${canCancel ? `<button class="button-ghost" type="button" data-kb-queue-cancel="${escapeHtml(item.queueId)}">${escapeHtml(ui("kbUI.queueCancel"))}</button>` : ""}
+            ${canRemove ? `<button class="button-ghost" type="button" data-kb-queue-remove="${escapeHtml(item.queueId)}">${escapeHtml(ui("kbUI.queueRemove"))}</button>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
   function renderPendingFileState() {
     const infoEl = $("knowledgeSelectedFileName");
     const uploadBtn = $("knowledgeUploadBtn");
+    const waitingCount = uploadQueue.filter((i) => i.status === "queued").length;
     if (infoEl) {
-      infoEl.textContent = pendingFile
-        ? ui("kbUI.selectedFile", { name: pendingFile.name, size: formatBytes(pendingFile.size) })
-        : ui("kbUI.noFile");
+      if (uploadQueue.length > 1) {
+        infoEl.textContent = ui("kbUI.selectedMulti", { count: uploadQueue.length, waiting: waitingCount });
+      } else if (uploadQueue.length === 1) {
+        infoEl.textContent = ui("kbUI.selectedFile", { name: uploadQueue[0].name, size: formatBytes(uploadQueue[0].size) });
+      } else if (pendingFile) {
+        infoEl.textContent = ui("kbUI.selectedFile", { name: pendingFile.name, size: formatBytes(pendingFile.size) });
+      } else {
+        infoEl.textContent = ui("kbUI.noFile");
+      }
     }
     if (uploadBtn) {
       const overQuota = Boolean(quota.over_quota || Number(quota.used_docs || 0) > Number(quota.max_docs || 100) || Number(quota.used_bytes || 0) > Number(quota.max_total_bytes || 500 * 1024 * 1024));
-      uploadBtn.disabled = uploadInFlight || !pendingFile || featureDisabled || overQuota;
+      uploadBtn.disabled = uploadInFlight || (waitingCount === 0 && !pendingFile) || featureDisabled || overQuota;
     }
+    renderBatchQueue();
   }
 
   function filteredDocuments() {
@@ -770,76 +876,145 @@ export function createKnowledgeController({
     return { ok: true };
   }
 
-  function pickFile(file) {
-    if (!file) return;
-    const check = validateClientFile(file);
-    if (!check.ok) {
+  function addFilesToQueue(fileList) {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (!files.length) return;
+    let firstValid = null;
+    for (const file of files) {
+      const duplicateActive = uploadQueue.some(
+        (item) => item.name === file.name && item.size === file.size && item.lastModified === (file.lastModified || 0) && ["queued", "uploading", "parsing"].includes(item.status),
+      );
+      if (duplicateActive) continue;
+      const check = validateClientFile(file);
+      const queueId = `kbq_${crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
+      uploadQueue.push({
+        queueId,
+        file,
+        name: String(file.name || "untitled"),
+        size: Number(file.size || 0),
+        lastModified: Number(file.lastModified || 0),
+        status: check.ok ? "queued" : "failed",
+        progressPercent: 0,
+        chunkCount: 0,
+        errorMessage: check.ok ? "" : check.message,
+        docId: "",
+        sessionId: "",
+        committedDoc: false,
+        abortController: null,
+        idempotencyKey: `kb_${crypto.randomUUID()}`,
+      });
+      if (check.ok && !firstValid) firstValid = file;
+    }
+    if (files.length === 1 && firstValid) {
+      pendingFile = firstValid;
+      const titleInput = $("knowledgeTitleInput");
+      if (titleInput && !titleInput.value.trim()) {
+        titleInput.value = String(firstValid.name || "").replace(/\.[a-z0-9]{1,16}$/i, "");
+      }
+    } else {
       pendingFile = null;
-      renderPendingFileState();
-      setUploadFeedback(check.message, "error");
-      return;
+      if ($("knowledgeTitleInput")) $("knowledgeTitleInput").value = "";
     }
-    pendingFile = file;
-    const titleInput = $("knowledgeTitleInput");
-    if (titleInput && !titleInput.value.trim()) {
-      titleInput.value = String(file.name || "").replace(/\.[a-z0-9]{1,16}$/i, "");
-    }
+    if ($("knowledgeFileInput")) $("knowledgeFileInput").value = "";
     setUploadFeedback("", "info");
     renderPendingFileState();
   }
 
-  async function advanceBatchedIndexing(initialRes, onProgress) {
+  async function advanceBatchedIndexing(initialRes, onProgress, abortSignal = null) {
     let current = initialRes;
     while (current?.document?.id && current?.document?.status === "parsing" && current?.has_more) {
+      if (abortSignal?.aborted) {
+        const err = new Error("cancelled");
+        err.name = "AbortError";
+        throw err;
+      }
       if (typeof onProgress === "function") onProgress(current);
-      current = await api(`/api/knowledge/documents/${encodeURIComponent(current.document.id)}/index-step`, {});
+      current = await api(`/api/knowledge/documents/${encodeURIComponent(current.document.id)}/index-step`, {}, { signal: abortSignal });
     }
     return current;
   }
 
-  async function handleUploadAndIndex() {
-    if (uploadInFlight) return;
-    const check = validateClientFile(pendingFile);
-    if (!check.ok) {
-      setUploadFeedback(check.message, "error");
+  async function processSingleQueueItem(item, customTitle = "") {
+    if (!item || item.status !== "queued") return;
+    const validation = validateClientFile(item.file);
+    if (!validation.ok) {
+      item.status = "failed";
+      item.errorMessage = validation.message;
+      renderBatchQueue();
       return;
     }
-    const uploadBtn = $("knowledgeUploadBtn");
-    uploadInFlight = true;
-    renderPendingFileState();
-    setControlFeedbackState(uploadBtn, "busy");
-    let activeSessionId = "";
-    let committedDoc = false;
+    item.abortController = new AbortController();
+    item.errorMessage = "";
+    item.progressPercent = 0;
+    const signal = item.abortController.signal;
+
+    // If document was already uploaded in an earlier attempt and only parsing/indexing failed, retry indexing directly!
+    if (item.committedDoc && item.docId) {
+      item.status = "parsing";
+      renderBatchQueue();
+      try {
+        let res = await api(`/api/knowledge/documents/${encodeURIComponent(item.docId)}/retry`, {}, { signal });
+        res = await advanceBatchedIndexing(res, (stepRes) => {
+          const prog = stepRes?.progress || stepRes?.document?.parse_progress || {};
+          item.progressPercent = Number(prog.percent ?? 0);
+          item.chunkCount = Number(prog.chunks_indexed ?? stepRes?.document?.chunk_count ?? 0);
+          renderBatchQueue();
+        }, signal);
+        const doc = res?.document;
+        if (doc?.status === "indexed") {
+          item.status = "indexed";
+          item.progressPercent = 100;
+          item.chunkCount = Number(doc.chunk_count || 0);
+          selectedDocId = doc.id;
+        } else {
+          item.status = "failed";
+          item.errorMessage = res?.parse_error?.message || doc?.error_message || doc?.error_code || ui("kbUI.queueFailed");
+        }
+      } catch (error) {
+        item.status = error?.name === "AbortError" ? "cancelled" : "failed";
+        item.errorMessage = error?.name === "AbortError" ? "" : (error?.message || ui("kbUI.queueFailed"));
+      } finally {
+        item.abortController = null;
+        renderBatchQueue();
+      }
+      return;
+    }
+
+    item.status = "uploading";
+    item.sessionId = "";
+    item.committedDoc = false;
+    renderBatchQueue();
     try {
-      setUploadFeedback(ui("kbUI.stepInit"), "info");
       const initRes = await api("/api/knowledge/uploads/init", {
-        file_name: pendingFile.name,
-        mime_type: pendingFile.type || "application/octet-stream",
-        size_bytes: pendingFile.size,
-      });
+        file_name: item.name,
+        mime_type: item.file.type || "application/octet-stream",
+        size_bytes: item.size,
+        idempotency_key: item.idempotencyKey,
+      }, { signal });
       const upload = initRes?.upload;
       if (!upload?.file_id || !upload?.part_url) {
         throw new Error(ui("kbUI.stepInit"));
       }
-      activeSessionId = String(upload.session_id || upload.file_id);
-      const partSize = Math.max(1, Number(upload.part_size || pendingFile.size));
+      item.sessionId = String(upload.session_id || upload.file_id);
+      const partSize = Math.max(1, Number(upload.part_size || item.size));
       const partCount = Math.max(1, Number(upload.part_count || 1));
       const session = getSession?.();
+
       for (let partNumber = 1; partNumber <= partCount; partNumber += 1) {
-        setUploadFeedback(
-          partCount > 1
-            ? ui("kbUI.stepUploadingPart", { part: partNumber, total: partCount })
-            : ui("kbUI.stepUploading"),
-          "info",
-        );
+        if (signal.aborted) {
+          const err = new Error("cancelled");
+          err.name = "AbortError";
+          throw err;
+        }
         const start = (partNumber - 1) * partSize;
-        const end = Math.min(pendingFile.size, start + partSize);
-        const sliceBytes = new Uint8Array(await pendingFile.slice(start, end).arrayBuffer());
+        const end = Math.min(item.size, start + partSize);
+        const sliceBytes = new Uint8Array(await item.file.slice(start, end).arrayBuffer());
         const shaHex = await sha256HexBytes(sliceBytes);
         const partUrl = upload.part_url.replace("{part_number}", String(partNumber));
         const putResp = await fetch(partUrl, {
           method: "PUT",
           credentials: "same-origin",
+          signal,
           headers: {
             "Content-Type": "application/octet-stream",
             ...(shaHex ? { "X-Part-Sha256": shaHex } : {}),
@@ -851,61 +1026,144 @@ export function createKnowledgeController({
           const errJson = await putResp.json().catch(() => null);
           throw new Error(errJson?.error?.message || errJson?.message || `HTTP ${putResp.status}`);
         }
+        item.progressPercent = Math.round((partNumber / partCount) * 100);
+        renderBatchQueue();
       }
 
-      setUploadFeedback(ui("kbUI.stepIndexing"), "info");
-      const customTitle = $("knowledgeTitleInput")?.value?.trim() || "";
+      item.status = "parsing";
+      item.progressPercent = 0;
+      renderBatchQueue();
+
       let createRes = await api("/api/knowledge/documents", {
-        session_id: activeSessionId,
+        session_id: item.sessionId,
         file_id: upload.file_id,
         ...(customTitle ? { title: customTitle } : {}),
         auto_index: true,
-      });
-      committedDoc = true;
+      }, { signal });
+      item.committedDoc = true;
+      if (createRes?.document?.id) item.docId = createRes.document.id;
+
       createRes = await advanceBatchedIndexing(createRes, (stepRes) => {
         const prog = stepRes?.progress || stepRes?.document?.parse_progress || {};
-        setUploadFeedback(
-          ui("kbUI.stepIndexingProgress", {
-            percent: prog.percent ?? 0,
-            chunks: prog.chunks_indexed ?? stepRes?.document?.chunk_count ?? 0,
-          }),
-          "info",
-        );
-      });
-      const doc = createRes?.document;
-      pendingFile = null;
-      if ($("knowledgeFileInput")) $("knowledgeFileInput").value = "";
-      if ($("knowledgeTitleInput")) $("knowledgeTitleInput").value = "";
-      renderPendingFileState();
+        item.progressPercent = Number(prog.percent ?? 0);
+        item.chunkCount = Number(prog.chunks_indexed ?? stepRes?.document?.chunk_count ?? 0);
+        renderBatchQueue();
+      }, signal);
 
-      if (doc) {
+      const doc = createRes?.document;
+      if (doc?.id) {
+        item.docId = doc.id;
         selectedDocId = doc.id;
         targetChunkId = "";
         currentOffset = 0;
       }
-      await loadOverview({ preserveSelection: true });
       if (doc?.status === "indexed") {
-        setUploadFeedback(
-          ui("kbUI.uploadIndexed", { title: doc.title, pages: doc.page_count, chunks: doc.chunk_count }),
-          "success",
-        );
-        setControlFeedbackState(uploadBtn, "success");
+        item.status = "indexed";
+        item.progressPercent = 100;
+        item.chunkCount = Number(doc.chunk_count || 0);
       } else if (doc?.status === "failed") {
+        item.status = "failed";
+        item.errorMessage = createRes?.parse_error?.message || doc.error_message || doc.error_code || ui("kbUI.queueFailed");
+      } else {
+        item.status = "failed";
+        item.errorMessage = createRes?.parse_error?.message || ui("kbUI.queueFailed");
+      }
+    } catch (error) {
+      if (item.sessionId && !item.committedDoc) {
+        await api(`/api/knowledge/uploads/${encodeURIComponent(item.sessionId)}/abort`, {}).catch(() => {});
+        item.sessionId = "";
+        item.idempotencyKey = `kb_${crypto.randomUUID()}`;
+      }
+      if (error?.name === "AbortError" || item.status === "cancelled") {
+        item.status = "cancelled";
+        item.errorMessage = "";
+      } else {
+        item.status = "failed";
+        item.errorMessage = error?.message || ui("kbUI.queueFailed");
+      }
+    } finally {
+      item.abortController = null;
+      renderBatchQueue();
+    }
+  }
+
+  async function handleUploadAndIndex() {
+    if (uploadInFlight) return;
+    if (!uploadQueue.some((i) => i.status === "queued")) {
+      if (pendingFile) {
+        addFilesToQueue([pendingFile]);
+      } else {
+        setUploadFeedback(ui("kbUI.pickRequired"), "error");
+        return;
+      }
+    }
+    const queuedItems = uploadQueue.filter((i) => i.status === "queued");
+    if (!queuedItems.length) {
+      setUploadFeedback(ui("kbUI.pickRequired"), "error");
+      return;
+    }
+
+    const uploadBtn = $("knowledgeUploadBtn");
+    const useCustomTitle = uploadQueue.length === 1 ? ($("knowledgeTitleInput")?.value?.trim() || "") : "";
+    uploadInFlight = true;
+    renderPendingFileState();
+    setControlFeedbackState(uploadBtn, "busy");
+    setUploadFeedback(
+      queuedItems.length === 1 ? ui("kbUI.stepInit") : ui("kbUI.selectedMulti", { count: uploadQueue.length, waiting: queuedItems.length }),
+      "info",
+    );
+
+    try {
+      for (;;) {
+        const queuedNow = uploadQueue.filter((i) => i.status === "queued");
+        if (!queuedNow.length) break;
+        const nextQueued = () => uploadQueue.find((i) => i.status === "queued");
+        const workerCount = Math.min(MAX_BATCH_CONCURRENCY, queuedNow.length);
+        const workers = Array.from({ length: workerCount }, async () => {
+          for (;;) {
+            const item = nextQueued();
+            if (!item) break;
+            await processSingleQueueItem(item, uploadQueue.length === 1 ? useCustomTitle : "");
+          }
+        });
+        await Promise.all(workers);
+      }
+
+      pendingFile = null;
+      if ($("knowledgeTitleInput")) $("knowledgeTitleInput").value = "";
+
+      const doneCount = uploadQueue.filter((i) => i.status === "indexed").length;
+      const failCount = uploadQueue.filter((i) => i.status === "failed").length;
+      if (uploadQueue.length === 1 && doneCount === 1) {
+        setControlFeedbackState(uploadBtn, "success");
+      } else if (uploadQueue.length === 1 && failCount === 1) {
         setUploadFeedback(
-          ui("kbUI.uploadParseFailed", { reason: createRes?.parse_error?.message || doc.error_message || doc.error_code }),
+          ui("kbUI.uploadParseFailed", { reason: uploadQueue[0].errorMessage || "error" }),
           "error",
         );
         setControlFeedbackState(uploadBtn, "error");
+      } else {
+        setUploadFeedback(
+          ui("kbUI.batchDone", { done: doneCount, failed: failCount }),
+          failCount > 0 && doneCount === 0 ? "error" : (failCount > 0 ? "warning" : "success"),
+        );
+        setControlFeedbackState(uploadBtn, failCount > 0 && doneCount === 0 ? "error" : "success");
       }
-      if (searchQuery) {
-        await runSearch(searchQuery);
+
+      uploadInFlight = false;
+      renderPendingFileState();
+      await loadOverview({ preserveSelection: true });
+      if (uploadQueue.length === 1 && doneCount === 1 && selectedDetail?.document) {
+        setUploadFeedback(
+          ui("kbUI.uploadIndexed", {
+            title: selectedDetail.document.title,
+            pages: selectedDetail.document.page_count,
+            chunks: selectedDetail.document.chunk_count,
+          }),
+          "success",
+        );
       }
-    } catch (error) {
-      if (activeSessionId && !committedDoc) {
-        await api(`/api/knowledge/uploads/${encodeURIComponent(activeSessionId)}/abort`, {}).catch(() => {});
-      }
-      setUploadFeedback(error?.message || ui("kbUI.uploadParseFailed", { reason: "unknown" }), "error");
-      setControlFeedbackState(uploadBtn, "error");
+      if (searchQuery) await runSearch(searchQuery);
     } finally {
       uploadInFlight = false;
       renderPendingFileState();
@@ -1071,10 +1329,56 @@ export function createKnowledgeController({
     $("knowledgeRefreshBtn")?.addEventListener("click", () => { void loadOverview({ preserveSelection: true }); });
     $("knowledgeChooseFileBtn")?.addEventListener("click", () => $("knowledgeFileInput")?.click());
     $("knowledgeFileInput")?.addEventListener("change", (event) => {
-      const file = event.target?.files?.[0];
-      if (file) pickFile(file);
+      if (event.target?.files?.length) addFilesToQueue(event.target.files);
     });
     $("knowledgeUploadBtn")?.addEventListener("click", () => { void handleUploadAndIndex(); });
+    $("knowledgeBatchRetryFailedBtn")?.addEventListener("click", () => {
+      for (const item of uploadQueue) {
+        if ((item.status === "failed" || item.status === "cancelled") && item.file) {
+          item.status = "queued";
+          item.errorMessage = "";
+          if (!item.committedDoc) item.idempotencyKey = `kb_${crypto.randomUUID()}`;
+        }
+      }
+      renderPendingFileState();
+      void handleUploadAndIndex();
+    });
+    $("knowledgeBatchClearBtn")?.addEventListener("click", () => {
+      uploadQueue = uploadQueue.filter((i) => ["uploading", "parsing"].includes(i.status));
+      pendingFile = null;
+      setUploadFeedback("", "info");
+      renderPendingFileState();
+    });
+    $("knowledgeBatchQueueList")?.addEventListener("click", (event) => {
+      const removeBtn = event.target?.closest?.("[data-kb-queue-remove]");
+      if (removeBtn?.dataset?.kbQueueRemove) {
+        uploadQueue = uploadQueue.filter((i) => i.queueId !== removeBtn.dataset.kbQueueRemove || ["uploading", "parsing"].includes(i.status));
+        renderPendingFileState();
+        return;
+      }
+      const cancelBtn = event.target?.closest?.("[data-kb-queue-cancel]");
+      if (cancelBtn?.dataset?.kbQueueCancel) {
+        const target = uploadQueue.find((i) => i.queueId === cancelBtn.dataset.kbQueueCancel);
+        if (target) {
+          target.status = "cancelled";
+          target.errorMessage = "";
+          target.abortController?.abort?.();
+          renderPendingFileState();
+        }
+        return;
+      }
+      const retryBtn = event.target?.closest?.("[data-kb-queue-retry]");
+      if (retryBtn?.dataset?.kbQueueRetry) {
+        const target = uploadQueue.find((i) => i.queueId === retryBtn.dataset.kbQueueRetry);
+        if (target && target.file) {
+          target.status = "queued";
+          target.errorMessage = "";
+          if (!target.committedDoc) target.idempotencyKey = `kb_${crypto.randomUUID()}`;
+          renderPendingFileState();
+          void handleUploadAndIndex();
+        }
+      }
+    });
 
     const dropZone = $("knowledgeUploadDropZone");
     if (dropZone) {
@@ -1094,8 +1398,7 @@ export function createKnowledgeController({
         event.preventDefault();
         dragDepth = 0;
         dropZone.classList.remove("is-dragover");
-        const file = event.dataTransfer?.files?.[0];
-        if (file) pickFile(file);
+        if (event.dataTransfer?.files?.length) addFilesToQueue(event.dataTransfer.files);
       });
     }
 

@@ -70,6 +70,7 @@ export function featureFlags(env = {}) {
     task30Privacy: booleanValue(env.TASK30_PRIVACY_ENABLED, false),
     task47DeveloperApi: booleanValue(env.TASK47_DEVELOPER_API_ENABLED, false),
     task48Knowledge: booleanValue(env.TASK48_KNOWLEDGE_ENABLED, false),
+    task49Curriculum: booleanValue(env.TASK49_CURRICULUM_ENABLED, true),
     legacyFallback: booleanValue(env.LEGACY_API_FALLBACK_ENABLED, false),
     workersAi: booleanValue(env.WORKERS_AI_ENABLED, false),
     d1RateLimit: booleanValue(env.D1_RATE_LIMIT_ENABLED, true),
