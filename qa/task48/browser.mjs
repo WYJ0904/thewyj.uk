@@ -24,25 +24,32 @@ await withLocalApp(async ({ after, password, errors }) => {
     await pageA.fill("#secretInput", password);
     await pageA.click("#loginSubmitBtn");
     await pageA.locator("#dashboardGreeting").filter({ hasText: "t40owner" }).waitFor({ timeout: 20_000 });
-    const shellDiag = await pageA.evaluate(() => ({
-      inertIds: [...document.querySelectorAll("[inert]")].map((e) => e.id || e.className),
-      modals: [...document.querySelectorAll(".modal-layer:not(.hidden)")].map((e) => e.id),
-      bodyClass: document.body.className,
-    }));
-    console.log("Post-login shell diag:", JSON.stringify(shellDiag));
-    if (shellDiag.modals.length) {
-      await pageA.keyboard.press("Escape");
-      await pageA.waitForTimeout(250);
-    }
 
-    // Navigate via sidebar link (or direct route if modal transition held sidebar) to /knowledge
-    await pageA.waitForFunction(() => !document.getElementById("v3Sidebar")?.closest("[inert]"), { timeout: 10_000 }).catch(() => {});
-    const isSidebarInert = await pageA.evaluate(() => Boolean(document.getElementById("v3Sidebar")?.closest("[inert]")));
-    if (!isSidebarInert) {
-      await pageA.locator('#v3Sidebar [data-v3-nav="knowledge"]').click();
-    } else {
-      await pageA.goto(`${after}/knowledge`, { waitUntil: "domcontentloaded" });
+    // Wait for boot + auth transition, dismiss post-login site announcement modal if shown, then click sidebar navigation directly (zero bypass)
+    await pageA.waitForFunction(
+      () => document.documentElement.dataset.bootState === "ready"
+        && !document.body.classList.contains("auth-transition-active"),
+      { timeout: 15_000 },
+    );
+    await pageA.waitForTimeout(350);
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const ackBtn = pageA.locator("#siteMessageAcknowledgeBtn");
+      const closeBtn = pageA.locator("#siteMessageCloseBtn");
+      if (await ackBtn.isVisible().catch(() => false)) {
+        await ackBtn.click();
+        await pageA.locator("#siteMessageModal").waitFor({ state: "hidden", timeout: 10_000 }).catch(() => {});
+      } else if (await closeBtn.isVisible().catch(() => false)) {
+        await closeBtn.click();
+        await pageA.locator("#siteMessageModal").waitFor({ state: "hidden", timeout: 10_000 }).catch(() => {});
+      } else {
+        break;
+      }
     }
+    await pageA.waitForFunction(
+      () => !document.getElementById("v3Sidebar")?.closest("[inert]") && !document.getElementById("v3AppFrame")?.inert,
+      { timeout: 15_000 },
+    );
+    await pageA.locator('#v3Sidebar [data-v3-nav="knowledge"]').click({ timeout: 10_000 });
     await pageA.locator("#knowledgePage").waitFor({ state: "visible", timeout: 15_000 });
     await pageA.locator('#knowledgeStatusPill[data-tone="success"]').waitFor({ timeout: 15_000 });
 
@@ -57,10 +64,10 @@ await withLocalApp(async ({ after, password, errors }) => {
     await pageA.locator('#knowledgeUploadStatus[data-tone="success"]').waitFor({ timeout: 20_000 });
     await pageA.locator(".kb-doc-item", { hasText: "aeris-notes" }).waitFor({ state: "visible" });
 
-    // Upload multi-page extractable PDF
+    // Upload multi-page extractable PDF with 2-char Chinese ("材料", "物理"), long token & English on Page 2 + similar sibling PDF
     const pdfBytes = buildExtractablePdf([
       ["PageOneIntro line for quarterly dossier"],
-      ["PdfPageTwoToken appears strictly on page two of the brief"],
+      ["第二页核心：物理与材料测试分析 PdfPageTwoToken", "LongCompoundTokenKnowledgeProtocolAlpha"],
     ]);
     await pageA.setInputFiles("#knowledgeFileInput", {
       name: "quarterly-dossier.pdf",
@@ -70,7 +77,44 @@ await withLocalApp(async ({ after, password, errors }) => {
     await pageA.click("#knowledgeUploadBtn");
     await pageA.locator('#knowledgeUploadStatus[data-tone="success"]').filter({ hasText: "quarterly-dossier" }).waitFor({ timeout: 20_000 });
 
-    // Search for Page 2 PDF token & click Jump to passage
+    const pdfSimilarBytes = buildExtractablePdf([
+      ["Sibling dossier page one"],
+      ["第二页比对：材料实验对照组 SiblingPdfBetaToken"],
+    ]);
+    await pageA.setInputFiles("#knowledgeFileInput", {
+      name: "quarterly-sibling.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(pdfSimilarBytes),
+    });
+    await pageA.click("#knowledgeUploadBtn");
+    await pageA.locator('#knowledgeUploadStatus[data-tone="success"]').filter({ hasText: "quarterly-sibling" }).waitFor({ timeout: 20_000 });
+
+    // Search two-char Chinese keyword ("材料") hitting BOTH similar documents, verify jumping to sibling then primary opens exact doc & Page 2
+    await pageA.fill("#knowledgeSearchInput", "材料");
+    await pageA.click("#knowledgeSearchBtn");
+    await pageA.locator(".kb-hit-card", { hasText: "SiblingPdfBetaToken" }).waitFor({ state: "visible", timeout: 15_000 });
+    await pageA.locator(".kb-hit-card", { hasText: "PdfPageTwoToken" }).waitFor({ state: "visible", timeout: 15_000 });
+    await pageA.locator(".kb-hit-card", { hasText: "SiblingPdfBetaToken" }).locator("[data-kb-jump-doc]").click();
+    await pageA.locator("#knowledgeDetailTitle").filter({ hasText: "quarterly-sibling" }).waitFor({ timeout: 15_000 });
+    assert.equal(await pageA.locator(".kb-chunk-card.is-target").getAttribute("data-page"), "2");
+
+    // Search 2-char "物理" & long token & jump back to quarterly-dossier Page 2
+    await pageA.fill("#knowledgeSearchInput", "物理");
+    await pageA.click("#knowledgeSearchBtn");
+    await pageA.locator(".kb-hit-card", { hasText: "PdfPageTwoToken" }).waitFor({ state: "visible", timeout: 15_000 });
+    await pageA.locator(".kb-hit-card [data-kb-jump-doc]").first().click();
+    await pageA.locator("#knowledgeDetailTitle").filter({ hasText: "quarterly-dossier" }).waitFor({ timeout: 15_000 });
+    await pageA.locator(".kb-chunk-card.is-target").filter({ hasText: "PdfPageTwoToken" }).waitFor({ state: "visible", timeout: 15_000 });
+    assert.equal(await pageA.locator(".kb-chunk-card.is-target").getAttribute("data-page"), "2");
+
+    // Verify page reload preserves /knowledge route & session directly
+    await pageA.reload({ waitUntil: "domcontentloaded" });
+    await pageA.locator("#knowledgePage").waitFor({ state: "visible", timeout: 20_000 });
+    await pageA.locator(".kb-doc-item", { hasText: "quarterly-dossier" }).waitFor({ state: "visible", timeout: 15_000 });
+    await pageA.locator(".kb-doc-item", { hasText: "quarterly-dossier" }).click();
+    await pageA.locator("#knowledgeDetailTitle").filter({ hasText: "quarterly-dossier" }).waitFor({ timeout: 15_000 });
+
+    // Search for PdfPageTwoToken & rebuild without duplicating hits
     await pageA.fill("#knowledgeSearchInput", "PdfPageTwoToken");
     await pageA.click("#knowledgeSearchBtn");
     await pageA.locator(".kb-hit-card", { hasText: "PdfPageTwoToken" }).waitFor({ state: "visible", timeout: 15_000 });

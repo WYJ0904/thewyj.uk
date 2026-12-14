@@ -582,7 +582,7 @@ export async function indexKnowledgeDocument(context, account, docIdRaw, { actio
             `INSERT INTO task48_knowledge_fts (
               chunk_id, doc_id, user_id, title_tokens, content_tokens
             ) VALUES (?1, ?2, ?3, ?4, ?5)`,
-          ).bind(chunkId, docId, account.id, titleTokens, contentTokens),
+          ).bind(chunkId, docId, account.id, chunkIndex === 0 ? titleTokens : "", contentTokens),
         );
       }
       await db.batch(stmts);

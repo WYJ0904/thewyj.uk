@@ -208,6 +208,21 @@ assert.equal(migRes.status, 0, `D1 migrations failed:\n${migRes.stdout}\n${migRe
 const appliedNames = runD1Query("SELECT name FROM wyj_d1_migrations ORDER BY name;").map((r) => r.name).sort();
 assert.deepEqual(appliedNames, expectedMigrations);
 
+// Seed public/workspace UI flags in isolated Preview D1 so /api/ui/features matches Production UI baseline (public_stable).
+const seedFlags = ["p07_accessibility", "adaptive_learning", "mastery_score", "adaptive_review"];
+const nowIso = new Date().toISOString();
+for (const flagKey of seedFlags) {
+  const seedSql = `INSERT INTO task25_feature_flags (flag_key, description, enabled, kill_switch, channels_json, rollout_basis_points, revision, updated_at, updated_by, mutation_id, request_id)
+    VALUES ('${flagKey}', 'Task 48 isolated preview UI baseline flag', 1, 0, '["stable","beta","experimental"]', 10000, 1, '${nowIso}', NULL, 'task48-provision', 'task48-provision')
+    ON CONFLICT(flag_key) DO UPDATE SET enabled = 1, kill_switch = 0, channels_json = '["stable","beta","experimental"]', rollout_basis_points = 10000, revision = revision + 1, updated_at = excluded.updated_at;`;
+  const seedRes = spawnSync(
+    process.execPath,
+    [WRANGLER, "d1", "execute", D1_NAME, "--remote", "--config", D1_CONFIG_PATH, "--command", seedSql],
+    { cwd: ROOT, input: "y\n", encoding: "utf8", timeout: 60_000 },
+  );
+  assert.equal(seedRes.status, 0, `D1 flag seed failed for ${flagKey}:\n${seedRes.stdout}\n${seedRes.stderr}`);
+}
+
 const provision = {
   project: PROJECT,
   d1_name: D1_NAME,

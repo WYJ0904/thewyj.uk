@@ -4,12 +4,13 @@ import {ready} from './owned-browser.mjs';
 export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
-   title:'Aeris V6.3 — 开发者中心与只读开放接口（v1）',
-   version:'v2026.12.14.1',
+   title:'Aeris V6.3 — 个人知识资料库（第一阶段：全文检索）',
+   version:'v2026.12.14.2',
    date:'2026-12-14',
-   build:'changelog-2026-12-14-aeris-developer-api',
+   build:'changelog-2026-12-14-aeris-knowledge-fts',
  };
  const history=[
+   "changelog-2026-12-14-aeris-developer-api",
    "changelog-2026-12-13-aeris-public-seo-i18n",
    "changelog-2026-12-13-aeris-moderation44",
    "changelog-2026-12-12-aeris-owner-hotfix",

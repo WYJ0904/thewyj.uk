@@ -240,7 +240,7 @@ try {
 
   const pdfBytes = buildExtractablePdf([
     ["Aeris Phase One Overview", "First page summary about private storage."],
-    ["CitationTargetAlpha appears exclusively on page two.", "Second paragraph on page two."],
+    ["第二页材料与物理测试记录 CitationTargetAlpha", "QuantumMaterialsCharacterizationProtocol appears on page two."],
   ]);
   const { createRes: pdfCreate } = await uploadKnowledgeDoc(baseEnv, aliceSession, {
     fileName: "quarterly-brief.pdf",
@@ -254,7 +254,7 @@ try {
   assert.equal(pdfCreate.json.document.chunk_count, 4);
   const pdfDocId = pdfCreate.json.document.id;
 
-  // 4. Full-text search in Chinese, Japanese, English + exact page/paragraph jump
+  // 4. Full-text search in Chinese (including 2-char PDF page 2 keywords), Japanese, English & long tokens + exact page/paragraph jump
   const searchZh = await callApi(baseEnv, "GET", "/api/knowledge/search?q=" + encodeURIComponent("向量检索"), {
     sessionToken: aliceSession,
   });
@@ -264,6 +264,16 @@ try {
   assert.equal(searchZh.json.hits[0].doc_id, txtCreate.json.document.id);
   assert.equal(searchZh.json.hits[0].paragraph_index, 2);
   assert.ok(searchZh.json.hits[0].highlight_parts.some((p) => p.match && p.text.includes("向量检索")));
+
+  for (const twoCharTerm of ["材料", "物理", "QuantumMaterialsCharacterizationProtocol"]) {
+    const res = await callApi(baseEnv, "GET", "/api/knowledge/search?q=" + encodeURIComponent(twoCharTerm), {
+      sessionToken: aliceSession,
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.total, 1, `PDF Page 2 search mismatch for ${twoCharTerm}: ${res.text}`);
+    assert.equal(res.json.hits[0].doc_id, pdfDocId);
+    assert.equal(res.json.hits[0].page_number, 2);
+  }
 
   const searchJa = await callApi(baseEnv, "GET", "/api/knowledge/search?q=" + encodeURIComponent("アカウント"), {
     sessionToken: aliceSession,

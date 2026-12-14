@@ -28,6 +28,23 @@ const PRIVATE_NO_STORE_HEADERS = Object.freeze({
   "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet",
 });
 
+// Declarative route registry aligned with static cloud-only route auditing (Task 15).
+export const KNOWLEDGE_API_ROUTES = Object.freeze(new Set([
+  "GET /api/knowledge/overview",
+  "POST /api/knowledge/uploads/init",
+  "GET /api/knowledge/documents",
+  "POST /api/knowledge/documents",
+  "GET /api/knowledge/search",
+  "GET /api/knowledge/documents/:id",
+  "DELETE /api/knowledge/documents/:id",
+  "GET /api/knowledge/documents/:id/chunks",
+  "POST /api/knowledge/documents/:id/index",
+  "POST /api/knowledge/documents/:id/retry",
+  "POST /api/knowledge/documents/:id/rebuild",
+  "POST /api/knowledge/documents/:id/download",
+  "POST /api/knowledge/documents/:id/delete",
+]));
+
 function withPrivateHeaders(extra = {}) {
   return {
     ...PRIVATE_NO_STORE_HEADERS,
