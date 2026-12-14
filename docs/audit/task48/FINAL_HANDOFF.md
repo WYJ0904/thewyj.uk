@@ -1,9 +1,9 @@
 # Task 48 Independent Audit Handoff Index
 
 - **Project**: Aeris / `thewyj.uk` (V6.3 Task 48 — Personal Knowledge Base)
-- **Active Development Branch**: `antigravity/task48-semantic-rag` (updating from `8c8375d3` with Capacity Tier Expansion & Streaming/Batched Indexing)
+- **Production Release SHA (PR #236 Merge)**: `139a2bbd7abfb8e63e1cb7dcb4580247c9cb2d42` (Candidate `6038c2470e1e9222cde4bc7814ac15a548dd1ed1`, Core CI `49288851214` 8/8 applicable jobs PASS; Pages Deployment ID `85158f7f-3c77-45bc-b32b-dc57dbd1c026` on `https://thewyj.uk`, D1 `0065` applied)
 - **Isolated Cloud Preview Verified**: `https://4e9b48ea.thewyj-task48-preview.pages.dev` (`65` D1 migrations, `aeris-task48-preview-vectors`, Workers AI live)
-- **Audit Status**: Local & Preview Suites Verified (`100%` pass); Proceeding to Final PR Core CI -> Production `0065` Migration -> Final Live Production Deployment & Smoke
+- **Audit Status**: **READY_FOR_INDEPENDENT_REVIEW** — Local static gates, 9 Miniflare suites, Playwright E2E/visual suites, Core CI `49288851214`, Preview Workers AI + Vectorize acceptance (`4e9b48ea`), and live Production RAG + capacity smoke (`85158f7f`) all verified. Awaiting independent review & project owner closure sign-off.
 
 ## Audit Document Index
 
