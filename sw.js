@@ -139,7 +139,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/design-system.css?release=20261214-aeris-task47-devapi": "e9751c95e136b361b0c5e4315a983d6338dc43ff973037a93f62cad3e99059ae",
   "/public-experience.css?release=20261214-aeris-task47-devapi": "dc8bc39fca1580c4d4002751c558f901e6aa56b65458c778f04334790edc2e79",
   "/workspace-experience.css?release=20261214-aeris-task47-devapi": "713896d0d192154aadeee6278fd7fd216dfb1e46a96a4c84c580044f09e422ae",
-  "/spatial-experience.css?release=20261214-aeris-task47-devapi": "ff252373f8bebb8a2f236622bb35e6f2744e05e54ebb031c549afeb7e52b5f05",
+  "/spatial-experience.css?release=20261214-aeris-task47-devapi": "2a8a0b31eef67204a966413efd447e9b537e6993cf13445887930e7d0d23c3e7",
   "/changelog.js?release=20261214-aeris-task47-devapi": "b8f4bec7f0ee737399cc152209b8f29c4ac77cd6e1833d6b83bdff706bc92f3c",
   "/learning-sync.js?release=20261214-aeris-task47-devapi": "c2469b558b8f830d6b17c6a9f6963fa65894161b02d4bea7a4f862faa547ea71",
   "/app.js?release=20261214-aeris-task47-devapi": "4641cf293fac04ec56203a006a43a2b6a2946f2fb73702d664d59a3cd7ac6731",
@@ -234,7 +234,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/language-preference.js?release=20261214-aeris-task47-devapi": "8b41f164c00dc711f7cda8aa627133dee143a7097b613d74b20c149e884ecb92",
   "/js/core/i18n.js?release=20261214-aeris-task47-devapi": "ecfb7ec7fb7a7371fb608014f26b8336a3bf1fcbb8caacbd23837cb8546e34a6"
 });
-const PUBLICATION_HASH = "43888644a74b45fa644cca5cdfe1b03f0f025866cf465b2d8cb98da2e008b818";
+const PUBLICATION_HASH = "c159c005ae30fd199188bf36c4e53ce7b3f08c42f16f8b45a4c1efb78c1518f0";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
