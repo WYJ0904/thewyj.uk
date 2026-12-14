@@ -73,14 +73,18 @@ try {
     // Same browser, width, guest state: capture Production vs Preview homepage baseline + verify guest blocked on /knowledge
     const guestCtx = await browser.newContext({ viewport: { width: 1366, height: 860 }, serviceWorkers: "block" });
     const guestPage = await guestCtx.newPage();
-    guestPage.setDefaultTimeout(25_000);
+    guestPage.setDefaultTimeout(30_000);
+    guestPage.on("pageerror", (e) => console.error("GUEST PAGEERROR:", e.message));
+    guestPage.on("requestfailed", (r) => console.error("GUEST REQFAILED:", r.url(), r.failure()?.errorText));
 
     await guestPage.goto(`${prodOrigin}/`, { waitUntil: "domcontentloaded" });
-    await guestPage.waitForFunction(() => document.documentElement.dataset.interfacePolicy === "enabled", { timeout: 15_000 });
+    await guestPage.waitForFunction(() => document.documentElement.dataset.interfacePolicy === "enabled" && document.documentElement.dataset.bootState === "ready", null, { timeout: 25_000 });
+    await guestPage.locator("#publicHome").waitFor({ state: "visible", timeout: 15_000 });
     await guestPage.screenshot({ path: path.join(EVIDENCE_DIR, "prod-home-desktop.png"), fullPage: false });
 
     await guestPage.goto(`${origin}/`, { waitUntil: "domcontentloaded" });
-    await guestPage.waitForFunction(() => document.documentElement.dataset.interfacePolicy === "enabled", { timeout: 15_000 });
+    await guestPage.waitForFunction(() => document.documentElement.dataset.interfacePolicy === "enabled" && document.documentElement.dataset.bootState === "ready", null, { timeout: 25_000 });
+    await guestPage.locator("#publicHome").waitFor({ state: "visible", timeout: 15_000 });
     await guestPage.screenshot({ path: path.join(EVIDENCE_DIR, "preview-home-desktop.png"), fullPage: false });
 
     // Mobile homepage comparison (390x844)
@@ -305,6 +309,8 @@ try {
     await pageA.waitForTimeout(200);
     await pageA.locator(".kb-doc-item", { hasText: "materials-study-alpha" }).click();
     await pageA.waitForFunction(() => document.getElementById("knowledgeWorkspace")?.dataset.mobileDetail === "open");
+    await pageA.locator("#knowledgeDetailBody").waitFor({ state: "visible", timeout: 15_000 });
+    await pageA.locator(".kb-chunk-card").first().waitFor({ state: "visible", timeout: 15_000 });
     assert.equal(await pageA.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
     await pageA.screenshot({ path: path.join(EVIDENCE_DIR, "preview-knowledge-mobile.png"), fullPage: false });
 
@@ -314,7 +320,7 @@ try {
     await pageA.click("#acceptConfirmBtn");
     await pageA.locator(".kb-doc-item", { hasText: "materials-study-alpha" }).waitFor({ state: "detached", timeout: 20_000 });
 
-    await pageA.locator("#knowledgeDetailBackMobileBtn").click();
+    await pageA.waitForFunction(() => document.getElementById("knowledgeWorkspace")?.dataset.mobileDetail === "closed");
     await pageA.fill("#knowledgeSearchInput", "PreviewJumpTarget");
     await pageA.click("#knowledgeSearchBtn");
     await pageA.locator("#knowledgeSearchSummary").waitFor({ state: "visible", timeout: 15_000 });

@@ -23946,7 +23946,7 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs {
 .kb-detail-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; flex: 1 1 200px; }
 .kb-detail-heading h2 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
 .kb-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.kb-detail-back-btn { display: none; }
+.knowledge-page .kb-detail-back-btn { display: none; }
 .kb-detail-meta-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
