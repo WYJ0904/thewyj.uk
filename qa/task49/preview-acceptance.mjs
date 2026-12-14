@@ -100,16 +100,16 @@ async function deleteAccountViaUi(page, secret) {
   page.on("dialog", (d) => d.accept().catch(() => {}));
   await page.goto(`${origin}/account`, { waitUntil: "domcontentloaded" });
   await dismissAnnouncement(page);
-  const privacyTab = page.locator('[data-account-tab="privacy"]');
-  if (await privacyTab.isVisible().catch(() => false)) {
-    await privacyTab.click();
-  }
+  const dataTab = page.locator("#accountTabData");
+  await dataTab.waitFor({ state: "visible", timeout: 15_000 });
+  await dataTab.click();
+  await page.locator("#openDeleteAccountBtn").waitFor({ state: "visible", timeout: 10_000 });
   await page.locator("#openDeleteAccountBtn").scrollIntoViewIfNeeded();
   await page.click("#openDeleteAccountBtn");
   await page.locator("#deleteSecretInput").waitFor({ state: "visible", timeout: 10_000 });
   await page.fill("#deleteSecretInput", secret);
   await page.click("#confirmDeleteAccountBtn");
-  await page.locator("#authPanel, #loginForm").first().waitFor({ state: "visible", timeout: 25_000 });
+  await page.locator("#usernameInput").waitFor({ state: "visible", timeout: 25_000 });
 }
 
 const runTag = Date.now().toString(36);
@@ -328,8 +328,9 @@ try {
     await dismissAnnouncement(pageB);
     await pageB.locator("#curriculumOverviewCard").filter({ hasText: "0 / 0" }).waitFor({ timeout: 15_000 });
     const adminApiStatus = await pageB.evaluate(async () => {
-      const token = localStorage.getItem("wyj_account_session_v1") || "";
+      const token = localStorage.getItem("wyjAccountSession") || sessionStorage.getItem("wyjAccountSession") || "";
       const res = await fetch("/api/admin/curriculum/packs", {
+        credentials: "same-origin",
         headers: token ? { "X-Session-Token": token } : {},
       });
       return res.status;
