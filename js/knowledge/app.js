@@ -141,6 +141,7 @@ export function createKnowledgeController({
   let searchQuery = "";
   let searchHits = [];
   let searchTotal = 0;
+  let searchSequence = 0;
   let statusFilter = "";
   let typeFilter = "";
   let dragDepth = 0;
@@ -599,18 +600,35 @@ export function createKnowledgeController({
       setStatusPill(ui("kbUI.searchQueryRequired"), "warning");
       return;
     }
+    const seq = ++searchSequence;
+    const searchBtn = $("knowledgeSearchBtn");
     searchQuery = q;
+    searchHits = [];
+    searchTotal = 0;
     if (input && input.value !== q) input.value = q;
+    setControlFeedbackState(searchBtn, "busy");
     setStatusPill(ui("kbUI.searching"), "info");
+    const panel = $("knowledgeSearchResultsSection");
+    const summaryEl = $("knowledgeSearchSummary");
+    const list = $("knowledgeSearchResults");
+    if (panel && summaryEl && list) {
+      panel.classList.remove("hidden");
+      summaryEl.textContent = ui("kbUI.searching");
+      list.innerHTML = "";
+    }
     try {
       const qs = new URLSearchParams({ q, limit: "25" });
       if (typeFilter) qs.set("doc_type", typeFilter);
       const data = await apiGet(`/api/knowledge/search?${qs.toString()}`);
+      if (seq !== searchSequence) return;
       searchHits = Array.isArray(data?.hits) ? data.hits : [];
       searchTotal = Number(data?.total || 0);
       renderSearchResults();
+      setControlFeedbackState(searchBtn, "success");
       setStatusPill(ui("kbUI.statusReady"), "success");
     } catch (error) {
+      if (seq !== searchSequence) return;
+      setControlFeedbackState(searchBtn, "error");
       setStatusPill(error?.message || "Search failed", "error");
     }
   }

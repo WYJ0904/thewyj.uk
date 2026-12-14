@@ -88,6 +88,14 @@ try {
     await guestPage.waitForTimeout(200);
     await guestPage.screenshot({ path: path.join(EVIDENCE_DIR, "preview-home-mobile.png"), fullPage: false });
 
+    await guestPage.setViewportSize({ width: 1366, height: 860 });
+    await guestPage.goto(`${prodOrigin}/login`, { waitUntil: "domcontentloaded" });
+    await guestPage.locator("#usernameInput").waitFor({ state: "visible", timeout: 15_000 });
+    await guestPage.screenshot({ path: path.join(EVIDENCE_DIR, "prod-login-desktop.png"), fullPage: false });
+    await guestPage.goto(`${origin}/login`, { waitUntil: "domcontentloaded" });
+    await guestPage.locator("#usernameInput").waitFor({ state: "visible", timeout: 15_000 });
+    await guestPage.screenshot({ path: path.join(EVIDENCE_DIR, "preview-login-desktop.png"), fullPage: false });
+
     // Guest visiting /knowledge must be redirected/blocked to login screen and never reveal #knowledgePage
     await guestPage.goto(`${origin}/knowledge`, { waitUntil: "domcontentloaded" });
     await guestPage.locator("#authPanel").waitFor({ state: "visible", timeout: 20_000 });
@@ -140,6 +148,7 @@ try {
       }
     }
     await pageA.waitForFunction(() => !document.getElementById("v3Sidebar")?.closest("[inert]"), { timeout: 15_000 });
+    await pageA.screenshot({ path: path.join(EVIDENCE_DIR, "preview-dashboard-desktop.png"), fullPage: false });
 
     // Open /knowledge strictly via sidebar navigation entry (no bypass)
     await pageA.locator('#v3Sidebar [data-v3-nav="knowledge"]').click();
@@ -234,6 +243,13 @@ try {
 
     // Capture desktop /knowledge screenshot with active search hit & jumped Page 2 chunk!
     await pageA.screenshot({ path: path.join(EVIDENCE_DIR, "preview-knowledge-desktop.png"), fullPage: false });
+    // Dark theme check on /knowledge
+    await pageA.click("#sidebarThemeMenuBtn").catch(async () => {
+      await pageA.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+    });
+    await pageA.waitForTimeout(150);
+    await pageA.screenshot({ path: path.join(EVIDENCE_DIR, "preview-knowledge-dark.png"), fullPage: false });
+    await pageA.evaluate(() => { document.documentElement.removeAttribute("data-theme"); });
 
     // Rebuild index -> no duplicates
     await pageA.click("#knowledgeRebuildBtn");
