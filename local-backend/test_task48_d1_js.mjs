@@ -130,7 +130,7 @@ try {
   await loadMigrations(db);
 
   const config = JSON.parse(await fs.readFile(path.join(ROOT, "wrangler.jsonc"), "utf8"));
-  assert.equal(config.env.production.vars.TASK48_KNOWLEDGE_ENABLED, "false", "Task 48 must remain OFF in production by default");
+  assert.equal(config.env.production.vars.TASK48_KNOWLEDGE_ENABLED, "true", "Task 48 Phase 1 is enabled in production");
   assert.equal(config.env.preview.vars.TASK48_KNOWLEDGE_ENABLED, "true", "Task 48 must be ON in preview");
 
   const baseEnv = {
