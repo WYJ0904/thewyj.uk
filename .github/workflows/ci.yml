@@ -239,6 +239,12 @@ jobs:
             node --check sw.js
             node --check functions/_middleware.js
             while IFS= read -r module; do node --check "$module"; done < <(find functions/_lib -type f -name '*.mjs' -print | sort)
+            node --check functions/_lib/task48-parser.mjs
+            node --check functions/_lib/task48-knowledge-service.mjs
+            node --check functions/_lib/task48-knowledge-api.mjs
+            node --check js/knowledge/app.js
+            node --check qa/task48/pdf-fixtures.mjs
+            node --check qa/task48/recovery-drill.mjs
             node --check "functions/api/[[path]].js"
             node --check functions/api/status.js
             node --check local-backend/test_tools_js.mjs
@@ -557,6 +563,12 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_task47_d1_js.mjs 2>&1 | tee artifacts/task47-developer-api.log
+
+      - name: Test Task 48 personal knowledge base full-text search and isolation
+        run: |
+          set -euo pipefail
+          node local-backend/test_task48_d1_js.mjs 2>&1 | tee artifacts/task48-knowledge-base.log
+          node qa/task48/recovery-drill.mjs 2>&1 | tee artifacts/task48-recovery-drill.log
 
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |

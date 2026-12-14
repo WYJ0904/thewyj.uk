@@ -69,6 +69,7 @@ export function featureFlags(env = {}) {
     task26AdaptiveLearning: booleanValue(env.TASK26_ADAPTIVE_LEARNING_ENABLED, false),
     task30Privacy: booleanValue(env.TASK30_PRIVACY_ENABLED, false),
     task47DeveloperApi: booleanValue(env.TASK47_DEVELOPER_API_ENABLED, false),
+    task48Knowledge: booleanValue(env.TASK48_KNOWLEDGE_ENABLED, false),
     legacyFallback: booleanValue(env.LEGACY_API_FALLBACK_ENABLED, false),
     workersAi: booleanValue(env.WORKERS_AI_ENABLED, false),
     d1RateLimit: booleanValue(env.D1_RATE_LIMIT_ENABLED, true),

@@ -387,6 +387,7 @@ let financeController = null;
 let financeCandidatesController = null;
 let transferController = null;
 let clipboardController = null;
+let knowledgeController = null;
 let dashboardView = null;
 let featureController = null;
 let publicUiPolicyController = null;
@@ -1224,6 +1225,7 @@ function clearClipboardCacheKeys(targetAccountId = "") {
     }
   } catch (_) {}
   clipboardController?.clearAccountCache?.(cleanId);
+  knowledgeController?.clearAccountCache?.();
 }
 
 function clearSession() {
@@ -2050,6 +2052,7 @@ function applyAccount(account) {
   if (account?.id && sessionStorage.getItem('pkInvite')) setTimeout(openPk, 100);
   if (previousAccountId !== nextAccountId) transferController?.accountUpdated?.();
   if (previousAccountId !== nextAccountId) clipboardController?.accountUpdated?.();
+  if (previousAccountId !== nextAccountId) knowledgeController?.accountUpdated?.();
   financeController?.accountUpdated?.();
   financeCandidatesController?.accountUpdated?.();
   if (state.account) safeStorageSet(localStorage, "wyjAccountCache", JSON.stringify(state.account));
@@ -2188,8 +2191,10 @@ function renderAccountUi() {
             ? "finance"
             : routePath.startsWith("/transfer")
               ? "transfer"
-              : routePath.startsWith("/clipboard")
-                ? "clipboard"
+            : routePath.startsWith("/clipboard")
+              ? "clipboard"
+              : routePath.startsWith("/knowledge")
+                ? "knowledge"
                 : routePath === "/recharge"
                 ? "recharge"
                 : routePath === "/account" || routePath === "/developer"
@@ -3229,6 +3234,7 @@ function focusWorkspaceFallback() {
     !$("financePage")?.classList.contains("hidden") ? $("financePage")?.querySelector("h1, h2") : null,
     !$("transferPage")?.classList.contains("hidden") ? $("transferPage")?.querySelector("h1, h2") : null,
     !$("clipboardPage")?.classList.contains("hidden") ? $("clipboardPage")?.querySelector("h1, h2") : null,
+    !$("knowledgePage")?.classList.contains("hidden") ? $("knowledgePage")?.querySelector("h1, h2") : null,
     !$("adminPanel")?.classList.contains("hidden") ? $("adminPanel")?.querySelector("h1, h2") : null,
     $("pageContent"),
   ];
@@ -6756,6 +6762,7 @@ function clearAccountLocalData(account = state.account) {
   ["english", "japanese"].forEach((language) => sessionStorage.removeItem(projectRuntimeKey(language, account)));
   clearSavedWordDrafts(account);
   if (typeof clipboardController !== "undefined") clipboardController?.clearAccountCache?.(String(account.id));
+  if (typeof knowledgeController !== "undefined") knowledgeController?.clearAccountCache?.();
   if (typeof offlineDraftStore !== "undefined") offlineDraftStore?.clearOwner?.(String(account.id));
   if (typeof offlineOutbox !== "undefined") void offlineOutbox?.clearOwner?.(String(account.id));
 }
@@ -7603,7 +7610,7 @@ function showStartupRecovery(reason) {
   const anyPrimaryVisible = [
     'publicHome', 'changelogPage', 'downloadPage', 'statusPage', 'trialPage',
     'modulePicker', 'projectPicker', 'projectApp', 'toolsPanel',
-    'financePage', 'transferPage', 'clipboardPage', 'shareViewer', 'adminPanel', 'authPanel',
+    'financePage', 'transferPage', 'clipboardPage', 'knowledgePage', 'shareViewer', 'adminPanel', 'authPanel',
   ].some((id) => {
     const el = $(id);
     return Boolean(el && !el.classList.contains('hidden'));
@@ -7642,7 +7649,7 @@ function hidePrimaryScreens() {
   dashboardView?.hide();
   setExperienceMode("workspace");
   const leavingTrial = Boolean($("trialPage") && !$("trialPage").classList.contains("hidden"));
-  ["sessionRecovery", "publicHome", "changelogPage", "downloadPage", "statusPage", "trialPage", "modulePicker", "projectPicker", "projectApp", "toolsPanel", "financePage", "transferPage", "clipboardPage", "shareViewer", "adminPanel", "membershipModal", "accountModal"].forEach((id) => {
+  ["sessionRecovery", "publicHome", "changelogPage", "downloadPage", "statusPage", "trialPage", "modulePicker", "projectPicker", "projectApp", "toolsPanel", "financePage", "transferPage", "clipboardPage", "knowledgePage", "shareViewer", "adminPanel", "membershipModal", "accountModal"].forEach((id) => {
     // The staged route owns its pages; presentation owns recovery until initial
     // startup mounts cleanly, including when recovery appeared before mounting began.
     if (id === 'sessionRecovery' && !startupMounted && document.documentElement.dataset.workspaceMount === 'pending') return;
@@ -8183,6 +8190,35 @@ async function showClipboard(pushHistory = true, generation = routeGeneration, o
   }
 }
 
+async function showKnowledge(pushHistory = true, generation = routeGeneration, options = {}) {
+  stopProjectActivity();
+  currentProject = "";
+  state.quizLanguage = "";
+  if (!state.session || !state.account) {
+    showAuth(t('journey.knowledge'), { mode: "login", path: "/login" });
+    return;
+  }
+  hidePrimaryScreens();
+  $("knowledgePage")?.classList.remove("hidden");
+  $("knowledgePage")?.setAttribute("aria-hidden", "false");
+  animateRouteViewEntrance($("knowledgePage"));
+  document.body.classList.remove("project-picker-active");
+  if (pushHistory) { pushRoute("/knowledge"); generation = routeGeneration; }
+  renderAccountUi();
+  const reapplyPopScroll = applyWorkspaceRouteScroll(pushHistory);
+  try {
+    await knowledgeController?.show?.(options || {});
+    if (isRouteGenerationCurrent(generation)) reapplyPopScroll();
+  } catch (error) {
+    if (!isRouteGenerationCurrent(generation)) return;
+    const pill = $("knowledgeStatusPill");
+    if (pill) {
+      pill.textContent = error?.message || t('journey.knowledgeFailed');
+      pill.dataset.tone = "error";
+    }
+  }
+}
+
 async function showShareRoute(path, generation = routeGeneration) {
   stopProjectActivity();
   currentProject = "";
@@ -8414,6 +8450,10 @@ async function renderCurrentRoute(path, generation = routeGeneration) {
     }
     if (route === "/clipboard") {
       await showClipboard(false, generation);
+      return;
+    }
+    if (route === "/knowledge") {
+      await showKnowledge(false, generation);
       return;
     }
     if (route === "/admin") {
@@ -9062,6 +9102,7 @@ const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?rel
 const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261214-aeris-task47-devapi", import.meta.url));
 const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
 const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
+const loadKnowledgeModule = createRetryableImport(new URL("./js/knowledge/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -9143,6 +9184,24 @@ clipboardController = createLazyController({
     offlineDrafts: offlineDraftStore,
     offlineOutbox,
     registerBackgroundSync: registerOfflineBackgroundSync,
+    navigate: (path) => {
+      if (path === "/select") showModulePicker(true);
+      else pushRoute(path);
+    },
+  }),
+});
+
+knowledgeController = createLazyController({
+  loadForSummary: false,
+  methods: ["refresh", "clearAccountCache"],
+  summary: () => ({ count: 0 }),
+  onReady: () => { knowledgeController?.accountUpdated?.(); },
+  load: async () => (await loadKnowledgeModule()).createKnowledgeController({
+    api,
+    apiGet,
+    getAccount: () => state.account,
+    getSession: () => state.session,
+    confirmAction: askConfirmationAsync,
     navigate: (path) => {
       if (path === "/select") showModulePicker(true);
       else pushRoute(path);
@@ -11854,6 +11913,10 @@ async function navigateFromSiteNav(destination) {
     await showClipboard(true);
     return;
   }
+  if (destination === "knowledge") {
+    await showKnowledge(true);
+    return;
+  }
   closeAccountMenu();
   closeActiveSelectPopover({ restoreFocus: false, immediate: true });
   if (destination === "home") {
@@ -12082,7 +12145,7 @@ async function boot() {
   if (typeof ResizeObserver === "function") new ResizeObserver(updateNavHeight).observe(nav);
   else window.addEventListener("resize", updateNavHeight, { passive: true });
   updateNavHeight();
-  const siteNavigationDestinations = new Set(["home", "changelog", "download", "status", "language", "trial", "tools", "finance", "transfer", "clipboard"]);
+  const siteNavigationDestinations = new Set(["home", "changelog", "download", "status", "language", "trial", "tools", "finance", "transfer", "clipboard", "knowledge"]);
   document.querySelectorAll("[data-site-nav]:not([data-v3-nav])").forEach((link) => link.addEventListener("click", async (event) => {
     // Let the browser handle modified links, including open in a new tab.
     if (link.matches("a[href]") && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
@@ -12105,6 +12168,8 @@ async function boot() {
       transferController?.prepare?.().catch?.(() => {});
     } else if (target === "clipboard" && state.session && state.account) {
       clipboardController?.prepare?.().catch?.(() => {});
+    } else if (target === "knowledge" && state.session && state.account) {
+      knowledgeController?.prepare?.().catch?.(() => {});
     }
   };
   document.querySelectorAll("#v3Sidebar [data-v3-nav]").forEach((link) => {
