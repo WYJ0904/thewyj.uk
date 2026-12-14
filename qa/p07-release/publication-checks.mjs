@@ -4,12 +4,13 @@ import {ready} from './owned-browser.mjs';
 export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
-   title:'Aeris V6.3 — 个人知识资料库（语义检索与智能问答）',
-   version:'v2026.12.14.3',
+   title:'Aeris V6.4 — Task 49 系统化语言课程 & Task 48 批量上传与 Word 文档支持',
+   version:'v2026.12.14.4',
    date:'2026-12-14',
-   build:'changelog-2026-12-14-aeris-knowledge-rag',
+   build:'changelog-2026-12-14-aeris-curriculum-word',
  };
  const history=[
+   "changelog-2026-12-14-aeris-knowledge-rag",
    "changelog-2026-12-14-aeris-knowledge-fts",
    "changelog-2026-12-14-aeris-developer-api",
    "changelog-2026-12-13-aeris-public-seo-i18n",
