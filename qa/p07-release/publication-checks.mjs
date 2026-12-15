@@ -4,7 +4,7 @@ import {ready} from './owned-browser.mjs';
 export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
-   title:'Aeris V6.3 — Task 50 公开个人主页与轻量 Blog 系统（独立访问、草稿隔离与 SEO）',
+   title:'Aeris V6.3 — 公开个人主页与轻量 Blog 系统（独立访问、草稿隔离与 SEO）',
    version:'v2026.12.15.2',
    date:'2026-12-15',
    build:'changelog-2026-12-15-aeris-public-profile-blog',
