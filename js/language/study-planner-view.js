@@ -1,7 +1,7 @@
-import { t } from '../core/i18n.js?release=20261214-aeris-task47-devapi';
-import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261214-aeris-task47-devapi';
-import { shiftDay, weekday } from "./study-plan.js?release=20261214-aeris-task47-devapi";
-import { motionDuration } from "../core/motion.js?release=20261214-aeris-task47-devapi";
+import { t } from '../core/i18n.js?release=20261215-aeris-task50-profile-blog';
+import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261215-aeris-task50-profile-blog';
+import { shiftDay, weekday } from "./study-plan.js?release=20261215-aeris-task50-profile-blog";
+import { motionDuration } from "../core/motion.js?release=20261215-aeris-task50-profile-blog";
 
 const byId = id => document.getElementById(id);
 // Keys are already assigned in the plan time zone. Use UTC solely to

@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261214-aeris-task47-devapi';
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261214-aeris-task47-devapi";
+import { t } from '../core/i18n.js?release=20261215-aeris-task50-profile-blog';
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261215-aeris-task50-profile-blog";
 
 export const MAX_STUDY_RECORDS = 500;
 

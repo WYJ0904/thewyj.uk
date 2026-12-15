@@ -1,4 +1,5 @@
 import { buildSitemapXml, isProductionSeo, NOINDEX_DIRECTIVE } from "./_lib/seo-manifest.mjs";
+import { listIndexableSitemapEntries } from "./_lib/task50-profile-service.mjs";
 
 export async function onRequest(context) {
   const method = context.request.method.toUpperCase();
@@ -9,7 +10,11 @@ export async function onRequest(context) {
     });
   }
   const prod = isProductionSeo(context.request, context.env);
-  const body = buildSitemapXml();
+  let dynamicEntries = [];
+  if (context.env?.WYJ_DB) {
+    dynamicEntries = await listIndexableSitemapEntries(context.env.WYJ_DB).catch(() => []);
+  }
+  const body = buildSitemapXml(dynamicEntries);
   const headers = new Headers({
     "Content-Type": "application/xml; charset=utf-8",
     "Cache-Control": prod ? "public, max-age=300" : "no-store",

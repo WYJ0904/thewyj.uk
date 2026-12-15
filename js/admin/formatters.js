@@ -1,5 +1,5 @@
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261214-aeris-task47-devapi';
-import { t as commonText } from '../core/i18n.js?release=20261214-aeris-task47-devapi';
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261215-aeris-task50-profile-blog';
+import { t as commonText } from '../core/i18n.js?release=20261215-aeris-task50-profile-blog';
 export const mailCopy = {
   'login': ["登录成功","Signed in","ログイン成功"],
   'banned': ["账户已封禁","Account suspended","アカウント停止中"],

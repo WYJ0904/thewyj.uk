@@ -2446,10 +2446,11 @@ class VocabHandler(BaseHTTPRequestHandler):
             return
 
         spa_path = (
-            path in {"/", "/login", "/register", "/trial", "/changelog", "/select", "/language", "/tools", "/finance", "/account", "/recharge", "/admin"}
+            path in {"/", "/login", "/register", "/trial", "/changelog", "/select", "/language", "/tools", "/finance", "/account", "/recharge", "/admin", "/profile"}
             or path.startswith("/language/")
             or path.startswith("/tools/")
             or path.startswith("/share/")
+            or path.startswith("/u/")
         )
         if spa_path:
             path = "/index.html"

@@ -1,12 +1,12 @@
-import { displayLanguage, translate } from './locale.js?release=20261214-aeris-task47-devapi';
-import { messages } from './messages.js?release=20261214-aeris-task47-devapi';
+import { displayLanguage, translate } from './locale.js?release=20261215-aeris-task50-profile-blog';
+import { messages } from './messages.js?release=20261215-aeris-task50-profile-blog';
 import {
   API_GET_TIMEOUT_MS,
   API_TIMEOUT_MS,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
-} from "./config.js?release=20261214-aeris-task47-devapi";
-import { accountSessionHeaders } from "./session.js?release=20261214-aeris-task47-devapi";
+} from "./config.js?release=20261215-aeris-task50-profile-blog";
+import { accountSessionHeaders } from "./session.js?release=20261215-aeris-task50-profile-blog";
 
 export function userErrorKey(code, path) {
   if (code === 'invalid_credentials' && path !== '/api/login') return 'error.verification';
@@ -338,16 +338,18 @@ export function createApiClient({
 
   async function api(path, body = {}, options = {}) {
     const owner = getSession();
+    const method = String(options.method || "POST").toUpperCase();
+    const requestBody = body === undefined && method === "DELETE" ? undefined : JSON.stringify(body);
     let response;
     try {
       response = await fetchWithTimeout(path, {
-        method: "POST",
+        method,
         cache: "no-store",
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json", ...accountSessionHeaders(owner),
+        headers: { ...(requestBody !== undefined ? { "Content-Type": "application/json" } : {}), ...accountSessionHeaders(owner),
           ...(options.headers || {}),
           ...(/^\/api\/(finance|notification)\//.test(path) ? { 'X-Finance-Money-Version': '3' } : {}) },
-        body: JSON.stringify(body),
+        ...(requestBody !== undefined ? { body: requestBody } : {}),
         controller: options.controller,
         signal: options.signal,
       }, options.timeoutMs || API_TIMEOUT_MS);

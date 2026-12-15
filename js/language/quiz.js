@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261214-aeris-task47-devapi';
+import { t } from '../core/i18n.js?release=20261215-aeris-task50-profile-blog';
 
 export const MAX_ACCEPTED_ANSWERS = 14;
 export const MAX_RUBRIC_CACHE_ITEMS = 500;

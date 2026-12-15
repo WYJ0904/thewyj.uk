@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261214-aeris-task47-devapi';
-import { displayLanguage, formatDateTime } from './locale.js?release=20261214-aeris-task47-devapi';
+import { t } from './i18n.js?release=20261215-aeris-task50-profile-blog';
+import { displayLanguage, formatDateTime } from './locale.js?release=20261215-aeris-task50-profile-blog';
 /**
  * Official Android download page controller.
  *
