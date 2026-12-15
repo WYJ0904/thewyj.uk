@@ -434,9 +434,9 @@
   let bridge = null;
   let automation;
   async function loadAutomation() {
-    const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261214-aeris-task47-devapi");
-    const {parseMoney}=await import("./js/finance/money.js?release=20261214-aeris-task47-devapi");
-    const {showQrCode}=await import("./js/tools/share-viewer.js?release=20261214-aeris-task47-devapi");
+    const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261215-aeris-task50-profile-blog");
+    const {parseMoney}=await import("./js/finance/money.js?release=20261215-aeris-task50-profile-blog");
+    const {showQrCode}=await import("./js/tools/share-viewer.js?release=20261215-aeris-task50-profile-blog");
     automation ??= mountAutomation({parseMoney,showQrCode,
       accountId, byId, escapeHtml, setSaveMessage, setListFeedback, setViewMode,
       api: payload => {

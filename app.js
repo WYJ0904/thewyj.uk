@@ -1,9 +1,9 @@
-import { translate, displayLanguage, formatDateTime, formatNumber } from './js/core/locale.js?release=20261214-aeris-task47-devapi';
-import { messages } from './js/core/messages.js?release=20261214-aeris-task47-devapi';
-import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261214-aeris-task47-devapi';
-import { languageKey } from './js/core/language-preference.js?release=20261214-aeris-task47-devapi';
-import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261214-aeris-task47-devapi";
-import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261214-aeris-task47-devapi';
+import { translate, displayLanguage, formatDateTime, formatNumber } from './js/core/locale.js?release=20261215-aeris-task50-profile-blog';
+import { messages } from './js/core/messages.js?release=20261215-aeris-task50-profile-blog';
+import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261215-aeris-task50-profile-blog';
+import { languageKey } from './js/core/language-preference.js?release=20261215-aeris-task50-profile-blog';
+import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261215-aeris-task50-profile-blog";
+import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261215-aeris-task50-profile-blog';
 let task27Ui = null;
 let developerPortalController = null;
 let developerPortalLoadPromise = null;
@@ -19,13 +19,13 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261214-aeris-task47-devapi";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261214-aeris-task47-devapi";
+} from "./js/core/config.js?release=20261215-aeris-task50-profile-blog";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261215-aeris-task50-profile-blog";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261214-aeris-task47-devapi";
+} from "./js/core/capabilities.js?release=20261215-aeris-task50-profile-blog";
 import {
   classifyNetworkFailure,
   createApiClient, userErrorKey, responseMessage,
@@ -34,14 +34,14 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261214-aeris-task47-devapi";
+} from "./js/core/api.js?release=20261215-aeris-task50-profile-blog";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261214-aeris-task47-devapi";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261214-aeris-task47-devapi";
+} from "./js/core/changelog.js?release=20261215-aeris-task50-profile-blog";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261215-aeris-task50-profile-blog";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -57,7 +57,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261214-aeris-task47-devapi";
+} from "./js/core/session.js?release=20261215-aeris-task50-profile-blog";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -66,33 +66,33 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261214-aeris-task47-devapi";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261214-aeris-task47-devapi";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261214-aeris-task47-devapi";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261214-aeris-task47-devapi";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261214-aeris-task47-devapi";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261214-aeris-task47-devapi";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261214-aeris-task47-devapi";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261214-aeris-task47-devapi";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261214-aeris-task47-devapi";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261214-aeris-task47-devapi";
-import { createMasteryController } from "./js/language/mastery.js?release=20261214-aeris-task47-devapi";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261214-aeris-task47-devapi';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261214-aeris-task47-devapi';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261214-aeris-task47-devapi';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261214-aeris-task47-devapi";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261214-aeris-task47-devapi";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261214-aeris-task47-devapi";
+} from "./js/core/storage.js?release=20261215-aeris-task50-profile-blog";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261215-aeris-task50-profile-blog";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261215-aeris-task50-profile-blog";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261215-aeris-task50-profile-blog";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261215-aeris-task50-profile-blog";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261215-aeris-task50-profile-blog";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261215-aeris-task50-profile-blog";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261215-aeris-task50-profile-blog";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261215-aeris-task50-profile-blog";
+import { createFeatureConsole } from "./js/core/feature-console.js?release=20261215-aeris-task50-profile-blog";
+import { createMasteryController } from "./js/language/mastery.js?release=20261215-aeris-task50-profile-blog";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261215-aeris-task50-profile-blog';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261215-aeris-task50-profile-blog';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261215-aeris-task50-profile-blog';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261215-aeris-task50-profile-blog";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261215-aeris-task50-profile-blog";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261215-aeris-task50-profile-blog";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261214-aeris-task47-devapi";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261214-aeris-task47-devapi";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261214-aeris-task47-devapi";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261214-aeris-task47-devapi";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261214-aeris-task47-devapi";
-import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261214-aeris-task47-devapi";
-import { readHomeRecord } from "./js/core/home-preferences.js?release=20261214-aeris-task47-devapi";
+} from "./js/language/speech-rate.js?release=20261215-aeris-task50-profile-blog";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261215-aeris-task50-profile-blog";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261215-aeris-task50-profile-blog";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261215-aeris-task50-profile-blog";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261215-aeris-task50-profile-blog";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261215-aeris-task50-profile-blog";
+import { readHomeRecord } from "./js/core/home-preferences.js?release=20261215-aeris-task50-profile-blog";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -100,14 +100,14 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261214-aeris-task47-devapi";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261214-aeris-task47-devapi";
-import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261214-aeris-task47-devapi";
-import { createPlannerView } from "./js/language/study-planner-view.js?release=20261214-aeris-task47-devapi";
+} from "./js/core/perf.js?release=20261215-aeris-task50-profile-blog";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261215-aeris-task50-profile-blog";
+import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261215-aeris-task50-profile-blog";
+import { createPlannerView } from "./js/language/study-planner-view.js?release=20261215-aeris-task50-profile-blog";
 import {
   formatDuration,
   sanitizeStudyRecords,
-} from "./js/language/history.js?release=20261214-aeris-task47-devapi";
+} from "./js/language/history.js?release=20261215-aeris-task50-profile-blog";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -144,16 +144,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261214-aeris-task47-devapi";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261214-aeris-task47-devapi";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261214-aeris-task47-devapi";
+} from "./js/language/quiz.js?release=20261215-aeris-task50-profile-blog";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261215-aeris-task50-profile-blog";
+import { createWrongBookPdf } from "./js/language/pdf.js?release=20261215-aeris-task50-profile-blog";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261214-aeris-task47-devapi";
+} from "./js/language/wrong-book.js?release=20261215-aeris-task50-profile-blog";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -162,7 +162,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261214-aeris-task47-devapi";
+} from "./js/membership/account.js?release=20261215-aeris-task50-profile-blog";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -170,22 +170,22 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261214-aeris-task47-devapi";
+} from "./js/membership/plans.js?release=20261215-aeris-task50-profile-blog";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261214-aeris-task47-devapi";
+} from "./js/membership/recharge.js?release=20261215-aeris-task50-profile-blog";
 import {
   createAdminEmailCenter,
   loginLocationLabel,
   loginReasonLabel,
   membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261214-aeris-task47-devapi";
+} from "./js/admin/formatters.js?release=20261215-aeris-task50-profile-blog";
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261214-aeris-task47-devapi", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261215-aeris-task50-profile-blog", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -389,6 +389,8 @@ let transferController = null;
 let clipboardController = null;
 let knowledgeController = null;
 let curriculumController = null;
+let profileController = null;
+let publicProfileController = null;
 let dashboardView = null;
 let featureController = null;
 let publicUiPolicyController = null;
@@ -1228,6 +1230,7 @@ function clearClipboardCacheKeys(targetAccountId = "") {
   clipboardController?.clearAccountCache?.(cleanId);
   knowledgeController?.clearAccountCache?.();
   curriculumController?.clearAccountCache?.();
+  profileController?.clearAccountCache?.();
 }
 
 function clearSession() {
@@ -1901,7 +1904,7 @@ async function flushPendingRooms() {
   try {
     const keys = await pendingRoomKeys(account);
     if (!keys.length || !current()) return;
-    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261214-aeris-task47-devapi");
+    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261215-aeris-task50-profile-blog");
     const retry = await resumeRoomQueue(keys, session ? accountApi : publicApi, current);
     if (retry && current()) roomRetryTimer = window.setTimeout(flushPendingRooms, 60000);
   } catch {
@@ -2056,6 +2059,7 @@ function applyAccount(account) {
   if (previousAccountId !== nextAccountId) clipboardController?.accountUpdated?.();
   if (previousAccountId !== nextAccountId) knowledgeController?.accountUpdated?.();
   if (previousAccountId !== nextAccountId) curriculumController?.accountUpdated?.();
+  if (previousAccountId !== nextAccountId) profileController?.accountUpdated?.();
   financeController?.accountUpdated?.();
   financeCandidatesController?.accountUpdated?.();
   if (state.account) safeStorageSet(localStorage, "wyjAccountCache", JSON.stringify(state.account));
@@ -2202,7 +2206,9 @@ function renderAccountUi() {
               ? "clipboard"
               : routePath.startsWith("/knowledge")
                 ? "knowledge"
-                : routePath === "/recharge"
+                : routePath === "/profile" || routePath.startsWith("/profile/")
+                  ? "profile"
+                  : routePath === "/recharge"
                 ? "recharge"
                 : routePath === "/account" || routePath === "/developer"
                   ? "account"
@@ -3242,6 +3248,9 @@ function focusWorkspaceFallback() {
     !$("transferPage")?.classList.contains("hidden") ? $("transferPage")?.querySelector("h1, h2") : null,
     !$("clipboardPage")?.classList.contains("hidden") ? $("clipboardPage")?.querySelector("h1, h2") : null,
     !$("knowledgePage")?.classList.contains("hidden") ? $("knowledgePage")?.querySelector("h1, h2") : null,
+    !$("curriculumPage")?.classList.contains("hidden") ? $("curriculumPage")?.querySelector("h1, h2") : null,
+    !$("profileStudioPage")?.classList.contains("hidden") ? $("profileStudioPage")?.querySelector("h1, h2") : null,
+    !$("publicProfilePage")?.classList.contains("hidden") ? $("publicProfilePage")?.querySelector("h1, h2") : null,
     !$("adminPanel")?.classList.contains("hidden") ? $("adminPanel")?.querySelector("h1, h2") : null,
     $("pageContent"),
   ];
@@ -5162,6 +5171,15 @@ async function showModeration() {
   } catch { if (valid()) root.textContent = t('moderation.failed'); }
 }
 
+async function showPublicContentModeration() {
+  try {
+    const mod = await loadProfileModule();
+    await mod.loadPublicContentModeration({ api, apiGet });
+  } catch (error) {
+    if ($("adminPublicContentList")) $("adminPublicContentList").textContent = error?.message || "";
+  }
+}
+
 function switchAdminView(viewId) {
   const targetBtn = document.querySelector(`[data-admin-view="${viewId}"]`);
   if (!targetBtn || targetBtn.classList.contains("hidden")) return false;
@@ -5173,6 +5191,7 @@ function switchAdminView(viewId) {
   document.querySelectorAll(".admin-view").forEach((view) => view.classList.toggle("active", view.id === viewId));
   refreshWorkspaceShell();
   if (viewId === "adminModerationView") void showModeration();
+  if (viewId === "adminPublicContentView") void showPublicContentModeration();
   if (viewId === "adminFeedbackView") loadAdminFeedback();
   if (viewId === "adminEmailView") loadAdminEmailCenterFn?.();
   if (viewId === "adminObservabilityView") loadAdminObservabilityFn?.();
@@ -6417,6 +6436,8 @@ async function showAdminPanel(pushHistory = true, generation = routeGeneration) 
     loadAdminEmailCenterFn?.();
   } else if (activeViewId === "adminModerationView") {
     void showModeration();
+  } else if (activeViewId === "adminPublicContentView") {
+    void showPublicContentModeration();
   } else if (activeViewId === "adminObservabilityView") {
     loadAdminObservabilityFn?.();
   } else if (activeViewId === "adminCostView") {
@@ -6773,6 +6794,7 @@ function clearAccountLocalData(account = state.account) {
   if (typeof clipboardController !== "undefined") clipboardController?.clearAccountCache?.(String(account.id));
   if (typeof knowledgeController !== "undefined") knowledgeController?.clearAccountCache?.();
   if (typeof curriculumController !== "undefined") curriculumController?.clearAccountCache?.();
+  if (typeof profileController !== "undefined") profileController?.clearAccountCache?.();
   if (typeof offlineDraftStore !== "undefined") offlineDraftStore?.clearOwner?.(String(account.id));
   if (typeof offlineOutbox !== "undefined") void offlineOutbox?.clearOwner?.(String(account.id));
 }
@@ -7620,7 +7642,7 @@ function showStartupRecovery(reason) {
   const anyPrimaryVisible = [
     'publicHome', 'changelogPage', 'downloadPage', 'statusPage', 'trialPage',
     'modulePicker', 'projectPicker', 'projectApp', 'toolsPanel',
-    'financePage', 'transferPage', 'clipboardPage', 'knowledgePage', 'curriculumPage', 'shareViewer', 'adminPanel', 'authPanel',
+    'financePage', 'transferPage', 'clipboardPage', 'knowledgePage', 'curriculumPage', 'profileStudioPage', 'publicProfilePage', 'shareViewer', 'adminPanel', 'authPanel',
   ].some((id) => {
     const el = $(id);
     return Boolean(el && !el.classList.contains('hidden'));
@@ -7659,7 +7681,7 @@ function hidePrimaryScreens() {
   dashboardView?.hide();
   setExperienceMode("workspace");
   const leavingTrial = Boolean($("trialPage") && !$("trialPage").classList.contains("hidden"));
-  ["sessionRecovery", "publicHome", "changelogPage", "downloadPage", "statusPage", "trialPage", "modulePicker", "projectPicker", "projectApp", "toolsPanel", "financePage", "transferPage", "clipboardPage", "knowledgePage", "curriculumPage", "shareViewer", "adminPanel", "membershipModal", "accountModal"].forEach((id) => {
+  ["sessionRecovery", "publicHome", "changelogPage", "downloadPage", "statusPage", "trialPage", "modulePicker", "projectPicker", "projectApp", "toolsPanel", "financePage", "transferPage", "clipboardPage", "knowledgePage", "curriculumPage", "profileStudioPage", "publicProfilePage", "shareViewer", "adminPanel", "membershipModal", "accountModal"].forEach((id) => {
     // The staged route owns its pages; presentation owns recovery until initial
     // startup mounts cleanly, including when recovery appeared before mounting began.
     if (id === 'sessionRecovery' && !startupMounted && document.documentElement.dataset.workspaceMount === 'pending') return;
@@ -7689,6 +7711,7 @@ function hidePrimaryScreens() {
   financeCandidatesController?.hide?.();
   transferController?.hide?.();
   clipboardController?.hide?.();
+  profileController?.hide?.();
 }
 
 function stopProjectActivity() {
@@ -8258,6 +8281,86 @@ async function showCurriculum(pushHistory = true, generation = routeGeneration, 
   }
 }
 
+async function showProfileStudio(pushHistory = true, generation = routeGeneration, options = {}) {
+  stopProjectActivity();
+  currentProject = "";
+  state.quizLanguage = "";
+  if (!state.session || !state.account) {
+    showAuth(t('nav.profile'), { mode: "login", path: "/login" });
+    return;
+  }
+  hidePrimaryScreens();
+  $("profileStudioPage")?.classList.remove("hidden");
+  $("profileStudioPage")?.setAttribute("aria-hidden", "false");
+  animateRouteViewEntrance($("profileStudioPage"));
+  document.body.classList.remove("project-picker-active");
+  if (pushHistory) { pushRoute("/profile"); generation = routeGeneration; }
+  renderAccountUi();
+  const reapplyPopScroll = applyWorkspaceRouteScroll(pushHistory);
+  try {
+    await profileController?.show?.(options || {});
+    if (isRouteGenerationCurrent(generation)) reapplyPopScroll();
+  } catch (error) {
+    if (!isRouteGenerationCurrent(generation)) return;
+    const pill = $("profileStudioStatusPill");
+    if (pill) {
+      pill.textContent = error?.message || t('nav.profile');
+      pill.dataset.tone = "error";
+    }
+  }
+}
+
+function parsePublicProfilePath(pathname) {
+  const clean = String(pathname || "").replace(/\/+$/, "");
+  const postMatch = clean.match(/^\/u\/([A-Za-z0-9-]{3,32})\/blog\/([A-Za-z0-9-]{2,80})$/);
+  if (postMatch) return { mode: "post", handle: postMatch[1], slug: postMatch[2] };
+  const blogMatch = clean.match(/^\/u\/([A-Za-z0-9-]{3,32})\/blog$/);
+  if (blogMatch) return { mode: "blog", handle: blogMatch[1] };
+  const profMatch = clean.match(/^\/u\/([A-Za-z0-9-]{3,32})$/);
+  if (profMatch) return { mode: "profile", handle: profMatch[1] };
+  return null;
+}
+
+async function showPublicProfile(routePath, pushHistory = true, generation = routeGeneration) {
+  const parsed = parsePublicProfilePath(routePath);
+  if (!parsed) return false;
+  stopProjectActivity();
+  currentProject = "";
+  state.quizLanguage = "";
+  hidePrimaryScreens();
+  $("publicProfilePage")?.classList.remove("hidden");
+  $("publicProfilePage")?.setAttribute("aria-hidden", "false");
+  animateRouteViewEntrance($("publicProfilePage"));
+  document.body.classList.add("project-picker-active");
+  if (pushHistory) { pushRoute(routePath); generation = routeGeneration; }
+  renderAccountUi();
+  const params = new URLSearchParams(location.search);
+  const routeOpts = {
+    ...parsed,
+    q: params.get("q") || "",
+    category: params.get("category") || "",
+    tag: params.get("tag") || "",
+  };
+  if (!publicProfileController) {
+    const mod = await loadProfileModule();
+    publicProfileController = mod.createPublicProfileReaderController({
+      api,
+      apiGet,
+      getAccount: () => state.account,
+      navigate: (target, replace = false) => {
+        if (target.startsWith("/u/")) void showPublicProfile(target, !replace, routeGeneration);
+        else if (target === "/profile") void showProfileStudio(true);
+        else pushRoute(target, replace);
+      },
+      openModal,
+      closeModal,
+    });
+  }
+  if (!isRouteGenerationCurrent(generation)) return true;
+  await publicProfileController.show(routeOpts);
+  return true;
+}
+
 async function showShareRoute(path, generation = routeGeneration) {
   stopProjectActivity();
   currentProject = "";
@@ -8410,6 +8513,11 @@ async function renderCurrentRoute(path, generation = routeGeneration) {
       if (!(await showShareRoute(route, generation)) && isRouteGenerationCurrent(generation)) pushRoute(state.session && state.account ? "/select" : "/login", true);
       return;
     }
+    if (route.startsWith("/u/")) {
+      if (await showPublicProfile(route, false, generation)) return;
+      showPublicHome(false);
+      return;
+    }
     if (!state.session || !state.account) {
       if (route === "/transfer") {
         await showTransfer(false, generation);
@@ -8497,6 +8605,10 @@ async function renderCurrentRoute(path, generation = routeGeneration) {
     }
     if (route === "/curriculum") {
       await showCurriculum(false, generation);
+      return;
+    }
+    if (route === "/profile" || route.startsWith("/profile/")) {
+      await showProfileStudio(false, generation);
       return;
     }
     if (route === "/admin") {
@@ -9095,7 +9207,7 @@ async function apiGet(path,options={}) {
   try{return await accountApiGet(path,options);}catch(error){if(error.code!=='policy_consent_required')throw error;await task27Ui.reaccept();return accountApiGet(path,options);}
 }
 const loadDeveloperPortalModule = createRetryableImport(
-  new URL("./js/account/api-tokens.js?release=20261214-aeris-task47-devapi", import.meta.url),
+  new URL("./js/account/api-tokens.js?release=20261215-aeris-task50-profile-blog", import.meta.url),
 );
 async function ensureDeveloperPortalController() {
   if (developerPortalController) return developerPortalController;
@@ -9120,7 +9232,7 @@ async function ensureDeveloperPortalController() {
   return developerPortalLoadPromise;
 }
 
-const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261214-aeris-task47-devapi", import.meta.url));
+const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261215-aeris-task50-profile-blog", import.meta.url));
 if (/^#pk=[A-F0-9]{16}$/.test(location.hash)) {
   sessionStorage.setItem('pkInvite', location.hash.slice(4));
   history.replaceState(history.state, '', location.pathname);
@@ -9136,17 +9248,18 @@ async function openPk() {
 document.getElementById('openPk')?.addEventListener('click', openPk);
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261214-aeris-task47-devapi", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261214-aeris-task47-devapi", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261215-aeris-task50-profile-blog", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261215-aeris-task50-profile-blog", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261214-aeris-task47-devapi", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
-const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
-const loadKnowledgeModule = createRetryableImport(new URL("./js/knowledge/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
-const loadCurriculumModule = createRetryableImport(new URL("./js/curriculum/app.js?release=20261214-aeris-task47-devapi", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261215-aeris-task50-profile-blog", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261215-aeris-task50-profile-blog", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261215-aeris-task50-profile-blog", import.meta.url));
+const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261215-aeris-task50-profile-blog", import.meta.url));
+const loadKnowledgeModule = createRetryableImport(new URL("./js/knowledge/app.js?release=20261215-aeris-task50-profile-blog", import.meta.url));
+const loadCurriculumModule = createRetryableImport(new URL("./js/curriculum/app.js?release=20261215-aeris-task50-profile-blog", import.meta.url));
+const loadProfileModule = createRetryableImport(new URL("./js/profile/app.js?release=20261215-aeris-task50-profile-blog", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -9280,6 +9393,27 @@ curriculumController = createLazyController({
     navigate: (path) => {
       if (path === "/select") showModulePicker(true);
       else pushRoute(path);
+    },
+  }),
+});
+
+profileController = createLazyController({
+  loadForSummary: false,
+  methods: ["clearAccountCache"],
+  summary: () => ({ count: 0 }),
+  onReady: () => { profileController?.accountUpdated?.(); },
+  load: async () => (await loadProfileModule()).createProfileStudioController({
+    api,
+    apiGet,
+    getAccount: () => state.account,
+    getSession: () => state.session,
+    confirmAction: askConfirmationAsync,
+    openModal,
+    closeModal,
+    navigate: (path, replace = false) => {
+      if (path === "/select") showModulePicker(true);
+      else if (path.startsWith("/u/")) void showPublicProfile(path, !replace, routeGeneration);
+      else pushRoute(path, replace);
     },
   }),
 });
@@ -11620,7 +11754,7 @@ function showAuthTransition(message = t('auth.checking')) {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261214-aeris-task47-devapi" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261215-aeris-task50-profile-blog" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -12014,6 +12148,10 @@ async function navigateFromSiteNav(destination) {
     await showCurriculum(true);
     return;
   }
+  if (destination === "profile") {
+    await showProfileStudio(true);
+    return;
+  }
   closeAccountMenu();
   closeActiveSelectPopover({ restoreFocus: false, immediate: true });
   if (destination === "home") {
@@ -12242,7 +12380,7 @@ async function boot() {
   if (typeof ResizeObserver === "function") new ResizeObserver(updateNavHeight).observe(nav);
   else window.addEventListener("resize", updateNavHeight, { passive: true });
   updateNavHeight();
-  const siteNavigationDestinations = new Set(["home", "changelog", "download", "status", "language", "curriculum", "trial", "tools", "finance", "transfer", "clipboard", "knowledge"]);
+  const siteNavigationDestinations = new Set(["home", "changelog", "download", "status", "language", "curriculum", "profile", "trial", "tools", "finance", "transfer", "clipboard", "knowledge"]);
   document.querySelectorAll("[data-site-nav]:not([data-v3-nav])").forEach((link) => link.addEventListener("click", async (event) => {
     // Let the browser handle modified links, including open in a new tab.
     if (link.matches("a[href]") && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
@@ -12269,6 +12407,8 @@ async function boot() {
       knowledgeController?.prepare?.().catch?.(() => {});
     } else if (target === "curriculum" && state.session && state.account) {
       curriculumController?.prepare?.().catch?.(() => {});
+    } else if (target === "profile" && state.session && state.account) {
+      profileController?.prepare?.().catch?.(() => {});
     }
   };
   document.querySelectorAll("#v3Sidebar [data-v3-nav]").forEach((link) => {
@@ -12438,7 +12578,7 @@ async function boot() {
     return results;
   }
   const importUnifiedSearch = createRetryableImport(
-    new URL("./js/core/unified-search.js?release=20261214-aeris-task47-devapi", import.meta.url),
+    new URL("./js/core/unified-search.js?release=20261215-aeris-task50-profile-blog", import.meta.url),
   );
   async function ensureUnifiedSearchController() {
     if (unifiedSearchController) return unifiedSearchController;

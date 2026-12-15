@@ -1,4 +1,4 @@
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261214-aeris-task47-devapi';
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261215-aeris-task50-profile-blog';
 
 export const pdfCopy = {
   'pages': ["PDF 至少需要一页","A PDF needs at least one page.","PDF には 1 ページ以上必要です。"],

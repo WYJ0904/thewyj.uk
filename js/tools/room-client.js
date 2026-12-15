@@ -1,4 +1,4 @@
-import { translate } from '../core/locale.js?release=20261214-aeris-task47-devapi';
+import { translate } from '../core/locale.js?release=20261215-aeris-task50-profile-blog';
 export const roomClientCopy = {
   'switch': ["账户或房间已切换","The account or room changed.","アカウントまたはルームが変わりました"],
   'unconfirmed': ["房间服务未确认，请稍后重试","No confirmation from the room service. Try again later.","ルームサービスから応答がありません。しばらくしてから再試行してください"],
@@ -50,10 +50,10 @@ export const roomClientCopy = {
   'owner': ["请先使用房主账户登录","Sign in with the room owner’s account first.","オーナーのアカウントでログインしてください"],
 };
 const ui = id => translate(roomClientCopy, id.slice(11));
-import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice, saveRoomUpload, updateQueue } from "./room-store.js?release=20261214-aeris-task47-devapi";
-import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?release=20261214-aeris-task47-devapi";
+import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice, saveRoomUpload, updateQueue } from "./room-store.js?release=20261215-aeris-task50-profile-blog";
+import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?release=20261215-aeris-task50-profile-blog";
 
-const cryptoModule = () => import("./room-crypto.js?release=20261214-aeris-task47-devapi");
+const cryptoModule = () => import("./room-crypto.js?release=20261215-aeris-task50-profile-blog");
 const protocol = "openpgp-v1";
 const routes = {
   create: "/api/temporary/room/create",

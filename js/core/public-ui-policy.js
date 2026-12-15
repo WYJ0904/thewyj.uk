@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261214-aeris-task47-devapi';
+import { t } from './i18n.js?release=20261215-aeris-task50-profile-blog';
 const FLAG = 'p07_accessibility';
 const MAX_AGE_MS = 30000;
 

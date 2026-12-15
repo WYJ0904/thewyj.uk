@@ -1,6 +1,26 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.15.2",
+  "build": "2026-12-15-aeris-public-profile-blog",
+  "date": "2026-12-15",
+  "title": "Aeris V6.3 — 公开个人主页与轻量 Blog 系统（独立访问、草稿隔离与 SEO）",
+  "features": [
+    "新增 /profile 创作者工作台与公开个人主页（/u/{handle}、/u/{handle}/blog、/u/{handle}/blog/{slug}、/u/{handle}/rss.xml）：公开主页默认关闭，需明确勾选确认公开范围后生效；公开用户名与登录邮箱、内部账户 ID 严格隔离，支持可用性校验、7 天更名冷却与 30 天旧链接 302 重定向。",
+    "支持完整 Blog 文章生命周期：新建与本地断网自动保存、草稿与已发布版本严格分离、编辑/分栏/预览模式与安全 Markdown 工具栏、置顶与分类标签、公开 / 不公开列出（显式提示非加密）/ 私密三态可见性、撤回发布、软删除回收站与恢复、版本乐观锁与幂等提交。"
+  ],
+  "improvements": [
+    "接入 Edge SSR（HTMLRewriter）直出公开主页与公开文章正文、Open Graph、Canonical URL、JSON-LD 结构化数据、增量 Sitemap 与作者 RSS；用户可独立控制搜索引擎收录开关，非公开内容、草稿与私密文章严格禁止进入 Sitemap/RSS/公共缓存。",
+    "复用 Task 28/32/30 能力上线 R2 私有图片资源与按路径动态鉴权（/api/public-media/:id）：魔数与像素尺寸校验、免费/会员资源限额管理、文章下架或主页关闭后即时拒绝访问、未使用孤立媒体清理，以及账户注销全链路同步擦除。"
+  ],
+  "fixes": [
+    "补齐三语（zh-CN / en / ja）文案覆盖与 320px–1920px 响应式暗色/浅色主题无障碍适配；Service Worker 显式绕过 /u/* 公开页面，防止私密内容或已撤回文章命中公开离线缓存。"
+  ],
+  "security": [
+    "零依赖纯静态安全 Markdown 渲染与严格的链接/同源图片白名单校验，消除 XSS、CSRF、越权 IDOR、SSRF 及危险 HTML/iframe 注入；补充轻量内容举报（/api/public/reports）与管理员合规下架审计。"
+  ]
+},
+{
   "version": "2026.12.15.1",
   "build": "2026-12-15-aeris-curriculum-remediation",
   "date": "2026-12-15",

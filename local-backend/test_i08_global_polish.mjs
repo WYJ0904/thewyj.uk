@@ -20,17 +20,17 @@ test("I08 CSS layer, vector icon markup, Kill Switch warning, and SW invariants"
   assert.ok(sidebarNav);
   const links = [...sidebarNav.matchAll(/<a [^>]*data-v3-nav="([^"]+)"[^>]*>(.*?)<\/a>/gs)];
   assert.deepEqual(links.map(([, id]) => id), [
-    "home", "language", "trial", "finance", "tools", "workflows", "clipboard",
-    "transfer", "download", "changelog", "status", "recharge", "account", "admin",
+    "home", "language", "curriculum", "trial", "finance", "tools", "workflows", "clipboard",
+    "transfer", "knowledge", "profile", "download", "changelog", "status", "recharge", "account", "admin",
   ]);
   for (const [, id, content] of links) {
     assert.match(content, /<span class="v3-nav-icon" aria-hidden="true"><svg\b/, id);
   }
-  assert.equal((html.match(/class="v3-nav-icon"/g) || []).length, 16, "14 destinations plus command and theme");
+  assert.equal((html.match(/class="v3-nav-icon"/g) || []).length, 19, "17 destinations plus command and theme");
   const settings = [...html.matchAll(/<button class="account-setting-row-btn"[^>]*data-account-jump="([^"]+)"[^>]*>(.*?)<\/button>/gs)];
-  assert.deepEqual(settings.map(([, id]) => id), ["security", "membership", "data", "preferences", "sync"]);
+  assert.deepEqual(settings.map(([, id]) => id), ["security", "membership", "data", "preferences", "sync", "developer"]);
   for (const [, id, row] of settings) {
-    assert.match(row, /class="account-setting-action" data-msg="account\.[a-zA-Z]+">[^<]+<\/span>/, id + " has a visible action");
+    assert.match(row, /class="account-setting-action" data-msg="(?:account|dev)\.[a-zA-Z]+">[^<]+<\/span>/, id + " has a visible action");
     assert.ok(html.split("\n").some(line => line.includes('role="tab"') && line.includes('data-account-tab="' + id + '"')), id + " tab");
   }
   // Shortcuts now come from the user's layout. Their SVGs are checked by the browser suite.

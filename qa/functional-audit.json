@@ -190,6 +190,26 @@
       "id": "knowledge",
       "path": "/knowledge",
       "access": "authenticated"
+    },
+    {
+      "id": "profile-studio",
+      "path": "/profile",
+      "access": "authenticated"
+    },
+    {
+      "id": "public-profile",
+      "path": "/u/:handle",
+      "access": "public"
+    },
+    {
+      "id": "public-blog-list",
+      "path": "/u/:handle/blog",
+      "access": "public"
+    },
+    {
+      "id": "public-blog-post",
+      "path": "/u/:handle/blog/:slug",
+      "access": "public"
     }
   ],
   "browser_flows": [

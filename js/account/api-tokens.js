@@ -1,6 +1,6 @@
-import { t } from "../core/i18n.js?release=20261214-aeris-task47-devapi";
-import { displayLanguage } from "../core/locale.js?release=20261214-aeris-task47-devapi";
-import { $, escapeHtml, formatLocalDateTime, showJsonResult } from "../core/ui.js?release=20261214-aeris-task47-devapi";
+import { t } from "../core/i18n.js?release=20261215-aeris-task50-profile-blog";
+import { displayLanguage } from "../core/locale.js?release=20261215-aeris-task50-profile-blog";
+import { $, escapeHtml, formatLocalDateTime, showJsonResult } from "../core/ui.js?release=20261215-aeris-task50-profile-blog";
 
 export function createDeveloperPortalController({
   api,

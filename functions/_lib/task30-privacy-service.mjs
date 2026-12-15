@@ -7,6 +7,7 @@ import { cleanupRoomFiles } from './task38-files.mjs';
 import { eraseEncryptedRooms } from './task38-room-service.mjs';
 import { cleanupExpiredTransfers } from './task22-service.mjs';
 import { cleanupTask48DeletedDocuments } from './task48-knowledge-service.mjs';
+import { eraseUserTask50Data } from './task50-profile-service.mjs';
 import { cleanupStorageBudget, retryMultipartAborts } from './secure-file-cleanup.mjs';
 import { isCanonicalObjectKey } from './secure-file-policy.mjs';
 import { assertion, atomic, eventStatements, securityState, stmt } from './task27-store.mjs';
@@ -570,6 +571,10 @@ const ALL_MANAGED_TABLES = [
   'task49_user_exercise_attempts',
   'task49_user_lesson_progress',
   'task49_user_enrollments',
+  'task50_profiles',
+  'task50_handle_redirects',
+  'task50_posts',
+  'task50_media',
   'task36_clipboard_items',
   'task36_clipboard_receipts',
   'task36_device_preferences',
@@ -2311,6 +2316,9 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
   if (tables.has('task49_user_enrollments')) {
     await runSql(db, 'DELETE FROM task49_user_enrollments WHERE user_id = ?1', [userId]);
   }
+  if (tables.has('task50_profiles')) {
+    await eraseUserTask50Data(db, options.storage || null, userId, now);
+  }
   if (tables.has('task36_clipboard_receipts')) {
     await runSql(db, 'DELETE FROM task36_clipboard_receipts WHERE user_id = ?1', [userId]);
   }
@@ -2363,7 +2371,7 @@ export async function executeAccountErasure(db, storage, account, options = {}) 
   const now = nowIso();
   const tables = await existingTables(db, ALL_MANAGED_TABLES);
 
-  await executeAccountClosureSteps(db, account.id, now, tables, options);
+  await executeAccountClosureSteps(db, account.id, now, tables, { ...options, storage });
   if (!ready) return { task30_enabled: false };
 
   const reqId = options.existingRequestId || options.requestRecordId || `privreq:${crypto.randomUUID()}`;
@@ -2491,7 +2499,7 @@ async function runCategoryErasureBatch(db, storage, userId, categories, tables, 
   }
   if (categories.includes('account_security')) {
     if (!options.skipAccountClosureSteps) {
-      await executeAccountClosureSteps(db, userId, now, tables);
+      await executeAccountClosureSteps(db, userId, now, tables, { storage });
     }
     await bumpGeneration('account_security');
     categoryResults.account_security = {
@@ -3129,6 +3137,21 @@ export async function runPrivacyRetentionCleanup(context, options = {}) {
       limit: 100,
       vectorize: context.env?.KNOWLEDGE_VECTORIZE || null,
     });
+  }
+  if (tables.has('task50_media') && storage) {
+    const deletedMedia = await all(
+      db,
+      "SELECT id, r2_key FROM task50_media WHERE status = 'deleted' AND r2_key != '' LIMIT 100",
+    ).catch(() => []);
+    let purgedMedia = 0;
+    for (const m of deletedMedia) {
+      try {
+        await storage.delete(m.r2_key);
+        await runSql(db, "UPDATE task50_media SET r2_key = '' WHERE id = ?1", [m.id]);
+        purgedMedia += 1;
+      } catch (_) {}
+    }
+    summary.task50_media_purged = purgedMedia;
   }
   if (tables.has('task30_erasure_tombstones')) {
     const res = await runSql(

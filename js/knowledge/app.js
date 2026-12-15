@@ -1,9 +1,9 @@
-import { translate, formatDateTime } from "../core/locale.js?release=20261214-aeris-task47-devapi";
-import { t as commonText } from "../core/i18n.js?release=20261214-aeris-task47-devapi";
-import { escapeHtml } from "../core/ui.js?release=20261214-aeris-task47-devapi";
-import { accountSessionHeaders } from "../core/session.js?release=20261214-aeris-task47-devapi";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261214-aeris-task47-devapi";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261214-aeris-task47-devapi";
+import { translate, formatDateTime } from "../core/locale.js?release=20261215-aeris-task50-profile-blog";
+import { t as commonText } from "../core/i18n.js?release=20261215-aeris-task50-profile-blog";
+import { escapeHtml } from "../core/ui.js?release=20261215-aeris-task50-profile-blog";
+import { accountSessionHeaders } from "../core/session.js?release=20261215-aeris-task50-profile-blog";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261215-aeris-task50-profile-blog";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261215-aeris-task50-profile-blog";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],

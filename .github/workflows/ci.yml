@@ -254,6 +254,15 @@ jobs:
             node --check qa/task49/preview-acceptance.mjs
             node --check local-backend/test_task48_word_and_batch_js.mjs
             node --check local-backend/test_task49_curriculum_js.mjs
+            node --check js/profile/markdown.js
+            node --check js/profile/app.js
+            node --check functions/_lib/task50-profile-model.mjs
+            node --check functions/_lib/task50-profile-service.mjs
+            node --check functions/_lib/task50-profile-api.mjs
+            node --check functions/_lib/task50-ssr.mjs
+            node --check qa/task50/browser-e2e.mjs
+            node --check qa/task50/preview-acceptance.mjs
+            node --check local-backend/test_task50_profile_js.mjs
             node --check "functions/api/[[path]].js"
             node --check functions/api/status.js
             node --check local-backend/test_tools_js.mjs
@@ -587,6 +596,11 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_task49_curriculum_js.mjs 2>&1 | tee artifacts/task49-curriculum.log
+
+      - name: Test Task 50 public profile, lightweight blog, SEO, media & privacy isolation
+        run: |
+          set -euo pipefail
+          node local-backend/test_task50_profile_js.mjs 2>&1 | tee artifacts/task50-profile.log
 
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |

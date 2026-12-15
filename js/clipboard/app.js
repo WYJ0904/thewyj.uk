@@ -1,5 +1,5 @@
-import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261214-aeris-task47-devapi';
-import { t as commonText } from '../core/i18n.js?release=20261214-aeris-task47-devapi';
+import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261215-aeris-task50-profile-blog';
+import { t as commonText } from '../core/i18n.js?release=20261215-aeris-task50-profile-blog';
 export const clipUICopy = {
   'earlier': ["更早","Earlier","以前"],
   'yesterday': ["昨天","Yesterday","昨日"],
@@ -111,15 +111,15 @@ export const clipUICopy = {
 };
 const ui = (id, params) => id.startsWith('clipUI.')
   ? translate(clipUICopy, id.slice(7), params) : commonText(id,params);
-import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261214-aeris-task47-devapi";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261214-aeris-task47-devapi";
-import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261214-aeris-task47-devapi";
+import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261215-aeris-task50-profile-blog";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261215-aeris-task50-profile-blog";
+import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261215-aeris-task50-profile-blog";
 import {
   prefersReducedMotion,
   setControlFeedbackState,
   showToast,
-} from "../core/motion.js?release=20261214-aeris-task47-devapi";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261214-aeris-task47-devapi";
+} from "../core/motion.js?release=20261215-aeris-task50-profile-blog";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261215-aeris-task50-profile-blog";
 
 export const CLIPBOARD_CACHE_PREFIX = "aerisCloudClipboardCache:v1:";
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);

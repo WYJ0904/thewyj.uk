@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261214-aeris-task47-devapi';
+import { t } from './i18n.js?release=20261215-aeris-task50-profile-blog';
 const PUBLIC_MODE = "public";
 const WORKSPACE_MODE = "workspace";
 const THEME_STORAGE_KEY = "wyj_theme_preference_v1";

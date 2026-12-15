@@ -1,4 +1,4 @@
-import { displayLanguage, translate } from '../core/locale.js?release=20261214-aeris-task47-devapi';
+import { displayLanguage, translate } from '../core/locale.js?release=20261215-aeris-task50-profile-blog';
 // Only for immutable Task27 security templates. The stored originals remain authoritative.
 const events = {
   profile_changed: {

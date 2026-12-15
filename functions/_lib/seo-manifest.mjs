@@ -124,6 +124,7 @@ export const AUTH_REQUIRED_PATHS = Object.freeze(new Set([
   "/account",
   "/developer",
   "/knowledge",
+  "/profile",
   "/recharge",
   "/admin",
   "/clipboard",
@@ -131,6 +132,10 @@ export const AUTH_REQUIRED_PATHS = Object.freeze(new Set([
 
 const SHARE_ROUTE_RE = /^\/share\/(?:text|file|clipboard|qr|room|workflow|pk)\/[A-Za-z0-9_-]+$/;
 const TOOL_ROUTE_RE = /^\/tools\/[a-z0-9-]+$/;
+const PUBLIC_PROFILE_RE = /^\/u\/([A-Za-z0-9-]{3,32})$/;
+const PUBLIC_BLOG_LIST_RE = /^\/u\/([A-Za-z0-9-]{3,32})\/blog$/;
+const PUBLIC_BLOG_POST_RE = /^\/u\/([A-Za-z0-9-]{3,32})\/blog\/([A-Za-z0-9-]{2,80})$/;
+const PUBLIC_RSS_RE = /^\/u\/([A-Za-z0-9-]{3,32})\/rss\.xml$/;
 
 export const ROUTE_WHITELIST_SUMMARY = Object.freeze({
   indexable: INDEXABLE_ENTRIES.map((entry) => ({
@@ -284,6 +289,22 @@ function classifyNormalizedRoute(pathname, searchParams) {
   if (AUTH_REQUIRED_PATHS.has(pathname) || TOOL_ROUTE_RE.test(pathname)) {
     return { kind: "private-noindex", path: pathname };
   }
+  const rssMatch = PUBLIC_RSS_RE.exec(pathname);
+  if (rssMatch) {
+    return { kind: "public-profile", mode: "rss", handle: rssMatch[1], path: pathname };
+  }
+  const postMatch = PUBLIC_BLOG_POST_RE.exec(pathname);
+  if (postMatch) {
+    return { kind: "public-profile", mode: "post", handle: postMatch[1], slug: postMatch[2], path: pathname };
+  }
+  const blogMatch = PUBLIC_BLOG_LIST_RE.exec(pathname);
+  if (blogMatch) {
+    return { kind: "public-profile", mode: "blog", handle: blogMatch[1], path: pathname };
+  }
+  const profileMatch = PUBLIC_PROFILE_RE.exec(pathname);
+  if (profileMatch) {
+    return { kind: "public-profile", mode: "profile", handle: profileMatch[1], path: pathname };
+  }
   return null;
 }
 
@@ -314,7 +335,7 @@ function escapeXml(value) {
     .replaceAll("'", "&apos;");
 }
 
-export function buildSitemapXml() {
+export function buildSitemapXml(dynamicEntries = []) {
   const urls = INDEXABLE_ENTRIES.map((entry) => {
     const links = entry.alternates
       .map(
@@ -328,12 +349,22 @@ export function buildSitemapXml() {
       ...(links ? [links] : []),
       "  </url>",
     ].join("\n");
-  }).join("\n");
+  });
+
+  for (const item of Array.isArray(dynamicEntries) ? dynamicEntries : []) {
+    if (!item?.path) continue;
+    urls.push([
+      "  <url>",
+      `    <loc>${escapeXml(`${PRODUCTION_ORIGIN}${item.path}`)}</loc>`,
+      ...(item.lastmod ? [`    <lastmod>${escapeXml(item.lastmod)}</lastmod>`] : []),
+      "  </url>",
+    ].join("\n"));
+  }
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${urls}
+${urls.join("\n")}
 </urlset>
 `;
 }

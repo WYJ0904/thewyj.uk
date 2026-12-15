@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261214-aeris-task47-devapi';
+import { t } from '../core/i18n.js?release=20261215-aeris-task50-profile-blog';
 const MEMBERSHIP_LABELS = Object.freeze({
   get free() { return t('home.basic'); },
   get trial_single_language() { return t('userAdmin.single'); },

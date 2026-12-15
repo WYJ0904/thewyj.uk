@@ -8,6 +8,7 @@ import {
   pageMetadata,
   resolveSeoRoute,
 } from "./seo-manifest.mjs";
+import { handlePublicProfileSsr } from "./task50-ssr.mjs";
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -573,8 +574,12 @@ export async function applySeoResponse(context, response) {
     });
   }
 
+  if (route.kind === "public-profile" && route.mode === "rss") {
+    return handlePublicProfileSsr(context, response, route, url, prod);
+  }
+
   let htmlResponse = response;
-  if ((!htmlResponse.ok || !contentType.includes("text/html")) && (route.kind === "indexable" || route.kind === "public-noindex" || route.kind === "private-noindex" || route.kind === "share-noindex")) {
+  if ((!htmlResponse.ok || !contentType.includes("text/html")) && (route.kind === "indexable" || route.kind === "public-noindex" || route.kind === "private-noindex" || route.kind === "share-noindex" || route.kind === "public-profile")) {
     const fallback = await loadIndexShellFallback(request, context.env);
     if (fallback && fallback.ok) htmlResponse = fallback;
   }
@@ -582,6 +587,10 @@ export async function applySeoResponse(context, response) {
   const htmlContentType = String(htmlResponse.headers.get("Content-Type") || "").toLowerCase();
   if (!htmlResponse.ok || !htmlContentType.includes("text/html")) {
     return withNoindexHeaderIfNeeded(htmlResponse, prod);
+  }
+
+  if (route.kind === "public-profile") {
+    return handlePublicProfileSsr(context, htmlResponse, route, url, prod);
   }
 
   if (route.kind === "indexable") {

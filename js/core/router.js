@@ -3,7 +3,7 @@ export const APP_ROUTE_MANIFEST = Object.freeze([
   "/trial", "/en/trial", "/ja/trial", "/changelog", "/download", "/en/download", "/ja/download", "/status",
   "/select", "/language", "/language/english", "/language/japanese", "/curriculum", "/tools", "/tools/:tool_id", "/tools/workflows",
   "/finance", "/account", "/developer", "/recharge", "/admin", "/share/text/:id", "/share/file/:id",
-  "/share/clipboard/:code", "/share/qr/:id", "/share/room/:id", "/transfer", "/clipboard", "/knowledge",
+  "/share/clipboard/:code", "/share/qr/:id", "/share/room/:id", "/transfer", "/clipboard", "/knowledge", "/profile", "/u/:handle", "/u/:handle/blog", "/u/:handle/blog/:slug",
 ]);
 
 export function createRouter({ onRouteChange = () => {}, getScrollPosition = null } = {}) {
