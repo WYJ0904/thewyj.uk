@@ -205,6 +205,8 @@ export function createProfileStudioController(ctx) {
   let undoStack = [];
   let redoStack = [];
   let autosaveTimer = 0;
+  let inFlightSavePromise = null;
+  let editorSessionGen = 0;
   let pendingSyncState = null;
   let pendingUploadRetry = null;
   let editorDirty = false;
@@ -481,6 +483,11 @@ export function createProfileStudioController(ctx) {
   }
 
   function loadPostIntoEditor(post = null) {
+    if (autosaveTimer) {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = 0;
+    }
+    editorSessionGen += 1;
     selectedPostId = post?.id || "";
     editorRevision = Number(post?.revision || 1);
     const localNewer = restoreLocalDraftIfNewer(selectedPostId, post);
@@ -575,13 +582,9 @@ export function createProfileStudioController(ctx) {
     showToast(ui("p50.profileSaved"), { tone: "success" });
   }
 
-  async function saveEditorDraft({ silent = false } = {}) {
-    if (autosaveTimer) {
-      clearTimeout(autosaveTimer);
-      autosaveTimer = 0;
-    }
+  async function performSaveEditorDraft({ silent = false, sessionGen = editorSessionGen } = {}) {
     const acc = getAccount();
-    if (!acc?.id) return null;
+    if (!acc?.id || sessionGen !== editorSessionGen) return null;
     const vals = getEditorValues();
     if (!vals.title.trim()) {
       if (!silent) showToast(ui("p50.titleRequired"), { tone: "warning" });
@@ -599,11 +602,14 @@ export function createProfileStudioController(ctx) {
         res = await api("/api/profile/posts", payload, {
           headers: { "X-Idempotency-Key": idemKey },
         });
-        selectedPostId = res.post.id;
-        STORAGE().removeItem(draftStorageKey(acc.id, "new"));
       } else {
         res = await api(`/api/profile/posts/${encodeURIComponent(selectedPostId)}`, payload, { method: "PUT" });
       }
+      if (sessionGen !== editorSessionGen) return res.post;
+      if (!selectedPostId) {
+        STORAGE().removeItem(draftStorageKey(acc.id, "new"));
+      }
+      selectedPostId = res.post.id;
       editorRevision = Number(res.post.revision || 1);
       editorDirty = false;
       pendingSyncState = null;
@@ -623,6 +629,25 @@ export function createProfileStudioController(ctx) {
       }
       if (!silent) showToast(error?.message || ui("p50.syncOffline"), { tone: "warning" });
       return null;
+    }
+  }
+
+  async function saveEditorDraft({ silent = false } = {}) {
+    if (autosaveTimer) {
+      clearTimeout(autosaveTimer);
+      autosaveTimer = 0;
+    }
+    const sessionGen = editorSessionGen;
+    while (inFlightSavePromise) {
+      await inFlightSavePromise.catch(() => null);
+    }
+    if (sessionGen !== editorSessionGen) return null;
+    const task = performSaveEditorDraft({ silent, sessionGen });
+    inFlightSavePromise = task;
+    try {
+      return await task;
+    } finally {
+      if (inFlightSavePromise === task) inFlightSavePromise = null;
     }
   }
 
@@ -957,6 +982,7 @@ export function createProfileStudioController(ctx) {
       try {
         await publishCurrentEditorPost();
       } catch (error) {
+        setSyncBanner(error?.message || ui("p50.saveFailed"), "error", true);
         showToast(error?.message || ui("p50.saveFailed"), { tone: "error" });
       }
     });
