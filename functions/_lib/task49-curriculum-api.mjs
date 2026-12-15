@@ -39,6 +39,8 @@ export const CURRICULUM_API_ROUTES = Object.freeze(new Set([
   "POST /api/curriculum/lessons/:id/study",
   "POST /api/curriculum/lessons/:id/complete",
   "POST /api/curriculum/exercises/:id/submit",
+  "GET /api/curriculum/reviews/next",
+  "POST /api/curriculum/reviews/submit",
   "GET /api/admin/curriculum/packs",
   "POST /api/admin/curriculum/packs/import",
   "POST /api/admin/curriculum/packs/:id/status",
