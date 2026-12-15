@@ -4,7 +4,7 @@
   "version": "2026.12.15.1",
   "build": "2026-12-15-aeris-curriculum-remediation",
   "date": "2026-12-15",
-  "title": "Aeris V6.3 — 系统化课程内容包 v1.1.0、Task 26 学习计划与复习联动及 Word 解析上限透明化",
+  "title": "Aeris V6.3 — 系统化课程内容包 v1.1.0、学习计划与复习联动及 Word 解析上限透明化",
   "features": [
     "日语零基础系统入门课程内容包升级至 jp-starter-v2 (v1.1.0)：补全第 1 课 あ/か/さ行 15 个清音平片假名对照表，扩充各单元词卡并移除填空占位符与阅读作答前译文剧透，保留原有课程与题目标识以完整继承学习记录。",
     "课程水平分类体系补齐 CEFR B2 与 CEFR C1，并保持前后端筛选及内容包校验一致；新增 Task 26 课程到期智能复习作答队列（/api/curriculum/reviews/next 与 /submit），与学习计划（PLAN_ID）与学习档案统计双向联动。"
