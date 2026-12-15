@@ -4513,7 +4513,7 @@ export const messages = {
   'p50pub.tabEditor': ["文章编辑器","Editor","エディタ"],
   'p50pub.tabMedia': ["媒体资源","Media","メディア"],
   'p50pub.handleLabel': ["公开用户名（独立于登录账号）","Public handle (separate from login ID)","公開ユーザー名（ログインIDとは分離）"],
-  'p50pub.handleHint': ["3–32 位小写字母、数字或单连字符；用于生成 /u/{handle} 独立链接。","3–32 lowercase letters, numbers, or single hyphens for /u/{handle}.","3〜32文字の半角英小文字・数字・ハイフン。/u/{handle} のURLになります。"],
+  'p50pub.handleHint': ["3–32 位小写字母、数字或单连字符；用于生成 /u/your-handle 独立链接。","3–32 lowercase letters, numbers, or single hyphens for /u/your-handle.","3〜32文字の半角英小文字・数字・ハイフン。/u/your-handle のURLになります。"],
   'p50pub.handleCheck': ["检查可用性","Check","確認"],
   'p50pub.displayNameLabel': ["公开显示名称","Public display name","公開表示名"],
   'p50pub.bioLabel': ["个人简介","Bio","自己紹介"],

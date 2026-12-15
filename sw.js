@@ -132,8 +132,8 @@ const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TAS
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
-  "/": "4c12c3133c876292c8a76d7aa5c82e19d0dfc08991548cebabdee369c6b61f8a",
-  "/index.html": "4c12c3133c876292c8a76d7aa5c82e19d0dfc08991548cebabdee369c6b61f8a",
+  "/": "7f91c7dec4c454e7fa5b3f488b4f50e2f0a4f54e2a67e437a416f6e1f45c429a",
+  "/index.html": "7f91c7dec4c454e7fa5b3f488b4f50e2f0a4f54e2a67e437a416f6e1f45c429a",
   "/styles.css?release=20261215-aeris-task50-profile-blog": "6eea35328b59e367cfb2d2005e7ae933e8e21bff1e443894f453d1b7bf968738",
   "/product-ui.css?release=20261215-aeris-task50-profile-blog": "76c7c2432e58b73d93ff645527aec90090956eb3bf2e0ef7adfc4af5decf30d3",
   "/design-system.css?release=20261215-aeris-task50-profile-blog": "e9751c95e136b361b0c5e4315a983d6338dc43ff973037a93f62cad3e99059ae",
@@ -230,11 +230,11 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/account/event-copy.js?release=20261215-aeris-task50-profile-blog": "977b4ce3b5dd89b16d350f285928422ef80420083e3d2e059ed2c8edc40627e8",
   "/js/tools/catalog-locales.js?release=20261215-aeris-task50-profile-blog": "ac542447807b161524898b8330ec38b9c97d24e03d46b2b7156333da21c47567",
   "/js/core/locale.js?release=20261215-aeris-task50-profile-blog": "04acf6668035557d9071b6392af6f46ee1760d3e2d72aeb72744ffc00c868ab3",
-  "/js/core/messages.js?release=20261215-aeris-task50-profile-blog": "1d9997a264d1333d13e56ce5cabc4be1561e8f2f3cdb5d5d17c63aae93dfdc4e",
+  "/js/core/messages.js?release=20261215-aeris-task50-profile-blog": "af57e943d4fa34cdb10ab4423746177a9511c870f493fb0316d5ed465fd92536",
   "/js/core/language-preference.js?release=20261215-aeris-task50-profile-blog": "a58c6dea085ba8e92a96be83c1ed0286679f743fb593c8a536c3aa837c54026e",
   "/js/core/i18n.js?release=20261215-aeris-task50-profile-blog": "3b01584591ac4a13b1ccaba901a0802bd6ffc36250cac332212ed11fd8ae5f34"
 });
-const PUBLICATION_HASH = "a9ae6662d3ea8821abbd228de54cd72867c56e758cadfdcc06dacb4c7d01f1e6";
+const PUBLICATION_HASH = "7f229f5f12d7113b2d3c3cfe1c67941b9fecbc574b2223d5cbba1dc61cb78903";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
