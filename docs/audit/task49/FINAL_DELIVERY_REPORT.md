@@ -4,24 +4,25 @@
 
 | 项目 | 值 |
 | --- | --- |
-| 总体状态 | **COMPLETE** |
-| **Task 49 独立状态** | **COMPLETE**（已上线正式站并完成双账户端到端生产验收） |
+| 总体状态 | **READY_FOR_INDEPENDENT_REVIEW**（R01–R07 审计整改全部完成，仅 R03 因主机无实体 Android 设备而如实记录硬件边界；未越权宣称项目所有者已完成验收关闭） |
+| **Task 49 独立状态** | **READY_FOR_INDEPENDENT_REVIEW**（内容包已升级至 `jp-starter-v2` v1.1.0、补齐 B2/C1 与 Task 26 学习计划/到期复习闭环并完成生产验证） |
 | **Task 48 原主体能力（PR #236/#237, v2026.12.14.3）** | **READY_FOR_INDEPENDENT_REVIEW**（严格保留原有状态标注，未擅自宣称原 Task 48 已通过独立审计） |
-| **Task 48 批量上传补充状态** | **COMPLETE**（已复用原子容量预留、分片上传及分批索引并完成生产验收） |
-| **Task 48 DOCX 支持独立状态** | **COMPLETE**（纯 JS 边缘安全解析 `.docx` 并完整接入 FTS5 + BGE-M3 Vectorize + Mistral Grounded RAG） |
-| **Task 48 DOC 支持独立状态** | **COMPLETE（支持标准 Word 97–2003 OLE2 二进制 `.doc`；加密 `.doc` 与 Word 6.0/95 遗留格式显式安全拒绝并返回明确错误码，不伪装支持）** |
-| 实际完成阶段 | P0 基线核验 → 第一至七阶段全部实现与测试 → 隔离 Preview 验证 → PR #238 创建与全绿 CI → 合并 `main` → 生产 D1 迁移 `0066` → 正式站部署与双账户生产验收 → 清理与交付归档 |
-| 初始 `origin/main` SHA | `902fe4112cf525bb68c3355cc6215c4f557e05c9`（v2026.12.14.3，PR #237，迁移 `0065`） |
+| **Task 48 批量上传补充状态** | **READY_FOR_INDEPENDENT_REVIEW**（已复用原子容量预留、分片上传及分批索引并完成生产验收；R03 实机 Android 边界如实记录） |
+| **Task 48 DOCX 支持独立状态** | **READY_FOR_INDEPENDENT_REVIEW**（纯 JS 边缘安全解析 `.docx`，R01 已透明披露 24 MiB 单条目 / 80 MiB 累计 / 4096 条目 / 120:1 上限并保留 50/100/200 MiB 会员额度） |
+| **Task 48 DOC 支持独立状态** | **READY_FOR_INDEPENDENT_REVIEW**（支持标准 Word 97–2003 OLE2 二进制 `.doc`，R01 上传前 `.doc > 32 MiB` 提前拦截 `413`，R02 支持 CP1252/GBK/Shift-JIS/Big5/EUC-KR 与 UTF-16LE 并拒绝不可解码乱码；加密 `.doc` 与 Word 6.0/95 显式安全拒绝） |
+| 实际完成阶段 | 主体交付（PR #238, `48e40cfd`）→ 独立审计整改 R01–R06 开发与局部自测 → 隔离 Preview (`e3dde172`) 全量实测 → PR #240 创建与全绿 CI (`49468265452`) → 合并 `main` (`a0184930`) → 正式站部署 (`5ab9a959`) 与双账户生产验收 → 测试数据清理与文档归档 |
+| 整改起点 `origin/main` SHA | `bbfc47cbf98a1f12b3e140ef7a3f1e0afccf890d`（v2026.12.14.4） |
+| 初始基线 `origin/main` SHA | `902fe4112cf525bb68c3355cc6215c4f557e05c9`（v2026.12.14.3，PR #237，迁移 `0065`） |
 | 开发分支 | `antigravity/task49-learning-curriculum` |
-| 主体合并 PR | [#238](https://github.com/WYJ0904/thewyj.uk/pull/238) |
-| 主体合并后 `main` SHA | `48e40cfd2f918ecf51a936647a85993540cf2aad`（PR #238 Head：`35357d2e2a6a1dd853b2adfb1665ee6a6182e3a1`） |
-| 正式发布版本 | `v2026.12.14.4`（build: `2026-12-14-aeris-curriculum-word`） |
-| 隔离 Preview 部署记录 | `https://e62f3297.thewyj-task48-preview.pages.dev`（`thewyj-task48-preview`，绑定 `aeris-task48-preview`） |
-| 正式站 Cloudflare Pages 部署记录 | `7d68014d-5cdf-47d7-9306-7a03ca799566`（`https://7d68014d.thewyj-uk.pages.dev` / `https://thewyj.uk`，绑定 `48e40cfd`） |
-| 数据库迁移编号 | `0066_task49_and_task48_word.sql`（生产库 `wyj-cloud-production` ID `11c288d8-c584-409f-bb1f-7e7af11793e5` 已应用，`No migrations to apply`） |
-| 全量 CI 结果（PR #238） | [Run 49364707568](https://github.com/WYJ0904/thewyj.uk/actions/runs/49364707568) — 全部 9 项适用检查 **PASS**（2 项非本分支适用的 Task 25 条件任务按配置跳过） |
+| PR 合并记录 | [#238](https://github.com/WYJ0904/thewyj.uk/pull/238)（主体）、[#240](https://github.com/WYJ0904/thewyj.uk/pull/240)（R01–R06 整改，`52a4b21d` / `b1ac82b3`） |
+| 整改合并后 `main` SHA | `a01849304dcc31ff2d96976619b7f0a6bc823add` |
+| 正式发布版本 | `v2026.12.15.1`（build: `2026-12-15-aeris-curriculum-remediation`；紧随 `v2026.12.14.4`） |
+| 隔离 Preview 部署记录 | `https://e3dde172.thewyj-task48-preview.pages.dev`（`thewyj-task48-preview`，绑定独立 D1 `aeris-task48-preview`、`aeris-task48-preview-vectors`） |
+| 正式站 Cloudflare Pages 部署记录 | `5ab9a959-d2d9-4273-aea2-97393430630b`（`https://5ab9a959.thewyj-uk.pages.dev` / `https://thewyj.uk`，绑定 `a0184930`） |
+| 数据库迁移编号 | `0066_task49_and_task48_word.sql`（生产库 `wyj-cloud-production` ID `11c288d8-c584-409f-bb1f-7e7af11793e5` 已验证，`✅ No migrations to apply!`） |
+| 全量 CI 结果（PR #240） | [Run 49468265452](https://github.com/WYJ0904/thewyj.uk/actions/runs/49468265452) — 全部 9 项适用检查 **PASS**（2 项非本分支适用的 Task 25 条件任务按配置跳过） |
 
-### 新增与修改文件清单（`902fe411..48e40cfd`）
+### 新增与修改文件清单（`902fe411..a0184930`）
 
 - **数据库迁移**：`cloudflare/migrations/0066_task49_and_task48_word.sql`
 - **服务端模块**：
@@ -49,6 +50,8 @@
 - `POST /api/curriculum/lessons/:id/study`
 - `POST /api/curriculum/lessons/:id/complete`
 - `POST /api/curriculum/exercises/:id/submit`
+- `GET /api/curriculum/reviews/next`（R06 新增：基于 `task26_mastery_states` 到期项签发 `mode = 'review'` 的 Task 26 服务端凭据 `task26_question_tickets`）
+- `POST /api/curriculum/reviews/submit`（R06 新增：服务端确定性判分，发射 `answer_submitted`/`answer_correct`/`answer_incorrect`/`review_completed` 事件并调用 `reconcilePoint` 更新间隔调度，同时记录 `mode = 'review-history'` 至 Task 11 学习档案）
 - `GET /api/admin/curriculum/packs`
 - `POST /api/admin/curriculum/packs/import`
 - `POST /api/admin/curriculum/packs/:id/status`
@@ -61,7 +64,7 @@
 ## 2. Task 49 专项报告（Section 19.2）
 
 - **内容包与课程规模**：
-  - 已上线内容包：1 套（`jp-starter-v1`，版本 `1.0.0`，状态 `active`）。
+  - 已上线内容包：`jp-starter-v2`（版本 `1.1.0`，`version_num = 2`，状态 `active`；原 `jp-starter-v1` 已归档为 `archived`，保留全部已有课程与题目标识以完整继承学习记录）。
   - 实际结构：1 门完整入门课程（`jp-starter-core`：《日语零基础系统入门课程》）→ **4 个单元** → **8 个章节** → **32 道分级练习**。
 - **实际覆盖范围与分级边界**：
   - 覆盖清音/浊音/半浊音/拗音/促音/长音/片假名基础、寒暄与自我介绍（`は`/`です`）、事物指代与所有格（`これ`/`それ`/`この`/`の`）、基础动词与宾语助词 `を`、场所助词 `で` 与方向/时间 `に`、短篇阅读理解、听力理解（调用 `/api/tts` 日语 Neural TTS `ja-JP-NanamiNeural`）。
@@ -131,17 +134,45 @@
   - `G08`：回滚方案明确且非破坏性（详见第 5 节）。
 
 ### H. Task 48 批量上传及 Word 支持（H01–H15）
-- **H01–H15 全部 PASS**（其中 H02 移动端多选由 `<input type="file" multiple>` 标准属性及响应布局验证覆盖，核心批量混合流在桌面端真实浏览器全程实测）：
-  - 多文件选择/混传、独立状态/进度条/部分失败隔离/单文件独立重试、`.docx` 段落与表格 RAG 准确引用、`.doc`（Word 97–2003）安全提取与混合检索、中文/英文/日文三语解析、加密/XXE/ZIP 炸弹/伪造扩展安全拒绝、既有配额零改动、双账户严格隔离与删档清理全部实测通过。
+- **H01, H03–H15 全部 PASS；H02 存在硬件验证边界**：
+  - 桌面端多选与混合格式拖拽/选定、独立队列进度/状态/部分失败隔离/单文件独立重试、`.docx` 段落与表格 RAG 准确引用、`.doc`（Word 97–2003）多语言代码页解码与乱码拒绝、上传前 `.doc > 32 MiB` 拦截与 DOCX 解压上限公示、双账户隔离与删档清理全部实测通过。
+  - **H02 / R03 验证边界如实说明**：本主机未连接实体 Android 手机（`adb devices` 列表为空）且无 AVD 模拟器（`emulator -list-avds` 为空），因此 H02 的 390px 移动端行为当前仅基于 Playwright Chromium 移动端触控仿真（`hasTouch: true, isMobile: true, 390×844`）与 `<input multiple>` / 响应式 DOM 检查验证，**未冒充实体手机真机实测**。
 
 ---
 
-## 5. 回滚方案与后续维护机制（Section 19.4）
+## 5. 独立审计整改专项证据（R01–R07）
+
+| 整改项 | 验证结论 | 实证代码与实测证据 |
+| --- | --- | --- |
+| **R01：Word 文件解析限制透明化** | **PASS** | 保留边缘安全上限（`.doc ≤ 32 MiB` 防止 128 MiB Workers Isolate 载入扁平 OLE2 流溢出；`.docx` ZIP 单条目 `≤ 24 MiB`、累计 `≤ 80 MiB`、最大条目数 `4096`、最高压缩比 `120:1`）。`/api/knowledge/overview` 新增 `parse_limits`，前端 `#knowledgeLimitsHint` 与 `validateClientFile`（[js/knowledge/app.js](../../../js/knowledge/app.js)）及服务端 `initKnowledgeUpload`（[task48-knowledge-service.mjs](../../../functions/_lib/task48-knowledge-service.mjs)）在上传前即返回 `413 knowledge_doc_too_large_for_binary`，避免无效全量上传；DOCX 炸弹错误明确返回上限数值；正式站 `free` 50 MiB / `member_full` 100 MiB / `admin` 200 MiB 单文件额度及 500 MiB / 5 GiB / 20 GiB 总容量通过 D1 查询复核未缩水。 |
+| **R02：旧版 DOC 多语言兼容性** | **PASS（附夹具说明）** | `parseDocBinaryBytes`（[task48-parser.mjs](../../../functions/_lib/task48-parser.mjs)）依据 `FIB.lid` 识别 `gbk`（`0x0804`）、`shift_jis`（`0x0411`）、`big5`（`0x0404`）、`euc-kr`（`0x0412`）与 `windows-1252`，使用 `TextDecoder(..., { fatal: true })` 严格校验压缩片与 `UTF-16LE` 代理对，明确拒绝未定义 C1 控制字节及连续未标注高字节乱码（`422 knowledge_word_encoding_unsupported`）。[word-fixtures.mjs](../../../qa/task48/word-fixtures.mjs) 与 [test_task48_word_and_batch_js.mjs](../../../local-backend/test_task48_word_and_batch_js.mjs) 基于 MS-DOC 规范构造多片 OLE2 二进制夹具（`0Table`/`1Table`、`Grpprl`、`GBK`、`Shift-JIS`、`CP1252` 引号、UTF-16LE 混排、表格 `\x07` 与乱码熔断样本）全部 PASS（诚实标注：为按 MS-DOC 二进制结构合成的夹具而非离线微软桌面客户端导出文件）。 |
+| **R03：移动端真实多文件上传** | **PARTIAL（受硬件条件阻塞，如实记录边界）** | `adb.exe devices` 与 AVD 列表在本机均返回空，无物理 Android 手机可执行真机 Chrome 文件选择器实测。已补充 Playwright Chromium 390px `hasTouch: true, isMobile: true` 触控仿真并通过本地端到端验收；需在接入实体 Android 设备后按 `<input type="file" multiple>` 实机核验清单补做人工/真机点击验证，绝不以桌面仿真冒充真机测试。 |
+| **R04：课程教学内容质量整改** | **PASS** | [task49-curriculum-pack.mjs](../../../functions/_lib/task49-curriculum-pack.mjs) 发布 `jp-starter-v2`（`v1.1.0`，`version_num = 2`），保留全部稳定课程/单元/章节/练习 ID 并通过 `ensureBuiltinCurriculumSeeded`（`action = 'update'`）自动无损升级 Preview 与生产 D1（32 道练习 100% `active`）：第 1 课补齐 `あ/ア`–`そ/ソ` 15 个清音平片假名对照表及 `かき`；第 2 课补全浊音/半浊音/拨音讲解与 `おばさん` 对比；第 3、4、6、7、8 课补齐短文与练习涉及词汇表；清除了 `jp-u1-l1-ex3`、`jp-u1-l2-ex2`、`jp-u2-l1-ex4`、`jp-u3-l2-ex3` 填空 `placeholder` 答案泄露；移除听力选项自带假名拼写答案并将 [js/curriculum/app.js](../../../js/curriculum/app.js) 阅读 `passage_translation` 改为提交作答后显示且不将 `audio_text` 暴露于 DOM 属性；未虚构外部专家审核。 |
+| **R05：课程分类一致性** | **PASS** | `TASK49_LEVEL_TAXONOMY`（[task49-curriculum-pack.mjs](../../../functions/_lib/task49-curriculum-pack.mjs)）补齐 `cefr_b2`（CEFR B2）与 `cefr_c1`（CEFR C1），与 `starter`、`jlpt_n5`–`jlpt_n1`、`cefr_a1`–`cefr_c1` 对齐；`validateContentPack` 增加语言与 `level_code` 交叉校验，拒绝非法 `cefr_z9`（`400`）；前端 `#curriculumLevelFilter` 在本地与正式站实测包含 `cefr_b2` 与 `cefr_c1`。 |
+| **R06：Task 26 学习计划及智能复习整合** | **PASS** | 1）**学习计划与执行统计**：[task49-curriculum-service.mjs](../../../functions/_lib/task49-curriculum-service.mjs) 改用活跃学习档案 `v1|config|YWN0aXZlX3Byb2ZpbGU` 与官方计划 `PLAN_ID = v1|config|c3R1ZHktcGxhbm5lcg` + `planAt`、`countStudyDays`、`progressFor`、`activityStreak`（[study-plan.js](../../../js/language/study-plan.js)）；`completeCurriculumLesson` 调用 [task11-service.mjs](../../../functions/_lib/task11-service.mjs) `recordCurriculumStudyRound` 幂等写入 `task11_learning_sync_records`（`data_type = 'test_history'`，`mode = 'normal'`，`roundId = cur:<lessonId>`）并推动同步版本号。正式站 `https://thewyj.uk` 实测完课 8 节后 `/api/curriculum/overview` 返回 `curriculum_rounds_recorded === 8` 与 `today_total === 32`。<br>2）**到期智能复习**：新增 `GET /api/curriculum/reviews/next` 与 `POST /api/curriculum/reviews/submit`，对 `task26_mastery_states` 到期项签发 `task26_question_tickets`（`mode = 'review'`），提交后写入 `answer_submitted` / `answer_correct` / `review_completed` 并调用 `reconcilePoint` 推进 `review_count`、`next_review_at`（清除 `overdue`）及写入 `mode = 'review-history'` 至当前档案 `test_history`；前端已在总览接入交互式「进入 Task 26 到期复习」面板。<br>3）**档案与账户隔离**：[test_task49_curriculum_js.mjs](../../../local-backend/test_task49_curriculum_js.mjs) 实测 `我` 与 `work` 两套档案下学习计划目标、`today_total` 与 `wrong_items` 严格隔离，跨账号提交 `ticket_id` 返回 `404`。说明：`task26_mastery_states` 主键按 Task 26 既有设计为 `(user_id, language, knowledge_id)`（账户+语种维度）。 |
+| **R07：回归与正式发布** | **PASS** | 本地单测（`test_task48_word_and_batch_js.mjs`、`test_task49_curriculum_js.mjs`、`browser-e2e.mjs`、`test_task48_d1_js.mjs`、`npm run test:task26`、`functional_audit_gate.py`、`check_task15_cloud_only.mjs`、`test_stage_pages_deploy.mjs`）全绿；隔离 Preview (`e3dde172`) 全绿；PR #240 全量 CI `49468265452` 9 项适用检查 PASS；合并至 `main`（`a0184930`）并激活生产部署 `5ab9a959-d2d9-4273-aea2-97393430630b`；正式站双账户端到端 `preview-acceptance.mjs` 全部 PASS，D1 复核 32 题激活、5xx 遥测为 `0`、测试账号与文档残留为 `0`。 |
+
+---
+
+## 6. 资源与并发执行记录（Aeris Resource Guard）
+
+- **执行的重型测试任务与串行策略**：所有 Miniflare / Playwright / Wrangler 套件严格**串行**执行，零并发重叠：
+  1. `node local-backend/test_task48_word_and_batch_js.mjs`（PASS，1m51s）
+  2. `node local-backend/test_task49_curriculum_js.mjs`（PASS，2m37s）
+  3. `node qa/task49/browser-e2e.mjs`（PASS，6m30s）
+  4. `node local-backend/test_task48_d1_js.mjs`（PASS，1m42s）
+  5. `npm run test:task26`（PASS，4m48s）
+  6. `node qa/task48/deploy-preview.mjs`（PASS，24s）-> `preview-acceptance.mjs` @ `e3dde172`（PASS，4m1s）-> 生产 `preview-acceptance.mjs` @ `https://thewyj.uk`（PASS，8m29s）。
+- **子进程与后台任务清理**：所有任务均已在执行完成或超时分析后显式结束，确认 `adb` 与本地临时 Node/Playwright/Miniflare 进程无任务名下残留；生产测试账户 `t49qaA_*`、`t49qaB_*` 及上传文档经 D1 查询 `leftover_qa_users = 0`、`leftover_qa_docs = 0` 确认清理干净。
+
+---
+
+## 7. 回滚方案与后续维护机制（Section 19.4）
 
 1. **秒级功能开关隔离（非破坏性）**：
    - 课程系统：设置 `TASK49_CURRICULUM_ENABLED = "false"` 即刻停用全部 `/api/curriculum/*` 与 `/api/admin/curriculum/*`，用户既有进度与 Task 26 记录完好保留。
    - 知识库：设置 `TASK48_KNOWLEDGE_ENABLED = "false"`，不影响已存 D1 与 R2 资料。
 2. **代码与资源回滚**：
-   - Cloudflare Pages 可在控制台/CLI 回退至上一稳定生产版本（`902fe411`）；由于 `0066_task49_and_task48_word.sql` 仅扩展 `task48_knowledge_documents.doc_type` CHECK 约束与新增 `task49_*` 独立表，向后完全兼容旧版代码，回滚代码无需删除任何生产表或回退 D1。
+   - Cloudflare Pages 可在控制台/CLI 回退至上一稳定生产版本（`7d68014d` 或 `902fe411`）；由于 `0066_task49_and_task48_word.sql` 及 `jp-starter-v2`（`v1.1.0`）保持所有课程/章节/题目标识向后兼容，回滚代码无需删除任何生产表或回退 D1。
 3. **后续内容包更新机制**：
-   - 管理员（`admin`）可通过后台或 `POST /api/admin/curriculum/packs/import` 导入新版本内容包（递增 `version_num`）或通过 `/rollback` 回退版本；内容包以稳定 `course_id`/`unit_id`/`lesson_id`/`exercise_id` 为锚点更新教学内容而不覆盖用户进度与错题记录。
+   - 管理员（`admin`）可通过后台或 `POST /api/admin/curriculum/packs/import` 导入新版本内容包（递增 `version_num`，校验语言与 `TASK49_LEVEL_TAXONOMY` 一致性）或通过 `/rollback` 回退版本；内容包以稳定 `course_id`/`unit_id`/`lesson_id`/`exercise_id` 为锚点更新教学内容而不覆盖用户进度、学习计划与错题记录。
