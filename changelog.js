@@ -1,6 +1,26 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.15.1",
+  "build": "2026-12-15-aeris-curriculum-remediation",
+  "date": "2026-12-15",
+  "title": "Aeris V6.3 — 系统化课程内容包 v1.1.0、学习计划与复习联动及 Word 解析上限透明化",
+  "features": [
+    "日语零基础系统入门课程内容包升级至 jp-starter-v2 (v1.1.0)：补全第 1 课 あ/か/さ行 15 个清音平片假名对照表，扩充各单元词卡并移除填空占位符与阅读作答前译文剧透，保留原有课程与题目标识以完整继承学习记录。",
+    "课程水平分类体系补齐 CEFR B2 与 CEFR C1，并保持前后端筛选及内容包校验一致；新增 Task 26 课程到期智能复习作答队列（/api/curriculum/reviews/next 与 /submit），与学习计划（PLAN_ID）与学习档案统计双向联动。"
+  ],
+  "improvements": [
+    "个人知识库在前端页面与 /api/knowledge/overview 中透明公示 Word 解析安全上限（旧版 .doc ≤ 32 MiB，.docx 单条目 ≤ 24 MiB / 累计解压 ≤ 80 MiB），并在上传队列与 /uploads/init 阶段提前拦截超限 .doc，防止无效全量上传，同时保留其他格式 50 MiB / 100 MiB / 200 MiB 会员额度。",
+    "扩展 Word 97–2003 OLE2 解析器的多语种传统代码页（GBK / Shift-JIS / Big5 / EUC-KR）识别与乱码熔断校验，拒绝把损坏字节索引为乱码文本。"
+  ],
+  "fixes": [
+    "修复课程完成未写入学习档案 test_history 导致 Task 26 每日学习计划计数未更新的问题，并严格按活跃学习档案隔离学习计划、错题与复习统计。"
+  ],
+  "security": [
+    "继续保留 DOCX ZIP 炸弹与 XXE 防护及 .doc 32 MiB 内存边界；Task 26 课程复习全部通过服务端签名凭据 ticket_id 与幂等事件校验，防止客户端伪造。"
+  ]
+},
+{
   "version": "2026.12.14.4",
   "build": "2026-12-14-aeris-curriculum-word",
   "date": "2026-12-14",

@@ -15,12 +15,14 @@ import {
   getCurriculumCourseDetail,
   getCurriculumLesson,
   getCurriculumOverview,
+  getNextCurriculumDueReview,
   importCurriculumPackAdmin,
   listCurriculumCourses,
   listCurriculumPacksAdmin,
   markLessonStudied,
   rollbackCurriculumPackAdmin,
   setCurriculumPackStatusAdmin,
+  submitCurriculumDueReview,
   submitCurriculumExercise,
 } from "./task49-curriculum-service.mjs";
 
@@ -37,6 +39,8 @@ export const CURRICULUM_API_ROUTES = Object.freeze(new Set([
   "POST /api/curriculum/lessons/:id/study",
   "POST /api/curriculum/lessons/:id/complete",
   "POST /api/curriculum/exercises/:id/submit",
+  "GET /api/curriculum/reviews/next",
+  "POST /api/curriculum/reviews/submit",
   "GET /api/admin/curriculum/packs",
   "POST /api/admin/curriculum/packs/import",
   "POST /api/admin/curriculum/packs/:id/status",
@@ -200,6 +204,25 @@ export async function handleTask49CurriculumRequest(context) {
       }
       const payload = await readFileJson(context.request, 8192);
       const data = await submitCurriculumExercise(db, account, submitMatch[1], payload, context.request);
+      return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+
+    if (pathname === "/api/curriculum/reviews/next") {
+      if (method !== "GET") {
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: { ...PRIVATE_NO_STORE_HEADERS, Allow: "GET" } });
+      }
+      const data = await getNextCurriculumDueReview(db, account, {
+        language: String(url.searchParams.get("language") || "").trim(),
+      });
+      return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+
+    if (pathname === "/api/curriculum/reviews/submit") {
+      if (method !== "POST") {
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: { ...PRIVATE_NO_STORE_HEADERS, Allow: "POST" } });
+      }
+      const payload = await readFileJson(context.request, 8192);
+      const data = await submitCurriculumDueReview(db, account, payload, context.request);
       return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }
 

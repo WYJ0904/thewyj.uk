@@ -183,6 +183,11 @@ await withLocalApp(async ({ after, password }) => {
     await pageA.locator(".cur-course-card").filter({ hasText: "日语零基础系统入门课程" }).waitFor({ state: "visible", timeout: 15_000 });
     assert.equal(await pageA.locator("#curriculumOpenAdminBtn").isVisible(), false);
 
+    // R05 verify CEFR B2 & C1 are present in taxonomy dropdown alongside Starter/N5-N1
+    const levelValues = await pageA.evaluate(() => [...document.querySelectorAll("#curriculumLevelFilter option")].map((o) => o.value));
+    assert.ok(levelValues.includes("cefr_b2"), "R05 dropdown missing cefr_b2");
+    assert.ok(levelValues.includes("cefr_c1"), "R05 dropdown missing cefr_c1");
+
     // Filter test
     await pageA.selectOption("#curriculumLanguageFilter", "japanese");
     await pageA.selectOption("#curriculumLevelFilter", "starter");
@@ -198,6 +203,10 @@ await withLocalApp(async ({ after, password }) => {
     await pageA.locator('[data-enter-lesson="jp-starter-u1-l1"]').click();
     await pageA.locator("#curriculumLessonView").waitFor({ state: "visible", timeout: 15_000 });
     await pageA.click("#curriculumMarkStudiedBtn");
+
+    // R04 verify Lesson 1 renders complete 15 seion hiragana/katakana pairs & reading exercises hide translation before submit
+    await pageA.locator(".cur-vocab-item").filter({ hasText: "し / シ" }).waitFor({ timeout: 10_000 });
+    await pageA.locator(".cur-vocab-item").filter({ hasText: "そ / ソ" }).waitFor({ timeout: 10_000 });
 
     const firstExCard = pageA.locator('[data-exercise-card="jp-u1-l1-ex1"]');
     await firstExCard.locator('input[type="radio"][value="d"]').check();
@@ -260,7 +269,10 @@ await withLocalApp(async ({ after, password }) => {
 
     // Task 48 Batch Upload + DOCX + DOC Browser E2E
     await pageA.locator('#v3Sidebar [data-v3-nav="knowledge"]').click();
+    // Verify Task 48 Word parsing caps disclosure (R01)
     await pageA.locator("#knowledgePage").waitFor({ state: "visible", timeout: 15_000 });
+    const limitsText = await pageA.locator("#knowledgeLimitsHint").textContent();
+    assert.ok(limitsText.includes("32 MiB") && limitsText.includes("80 MiB"), `R01 limits disclosure missing: ${limitsText}`);
 
     const docxJaBytes = buildDocxFixture({
       headings: ["日本語ドキュメント構造解析"],
@@ -360,8 +372,8 @@ await withLocalApp(async ({ after, password }) => {
 
     await ctxA.close();
 
-    // 2. Device B cross-device sync + Mobile 390px + Admin UI check
-    const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+    // 2. Device B cross-device sync + Mobile 390px + R03 Playwright touch viewport simulation check
+    const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" });
     const pageB = await ctxB.newPage();
     pageB.setDefaultTimeout(20_000);
     await loginAs(pageB, after, "t40learner", password);
@@ -395,7 +407,7 @@ await withLocalApp(async ({ after, password }) => {
     await dismissAnnouncement(pageAdmin);
     await pageAdmin.locator("#curriculumOpenAdminBtn").waitFor({ state: "visible", timeout: 15_000 });
     await pageAdmin.click("#curriculumOpenAdminBtn");
-    await pageAdmin.locator("#curriculumAdminPackList").filter({ hasText: "jp-starter-v1" }).waitFor({ timeout: 15_000 });
+    await pageAdmin.locator("#curriculumAdminPackList").filter({ hasText: "jp-starter-v2" }).waitFor({ timeout: 15_000 });
     await ctxAdmin.close();
 
     assert.deepEqual(pageErrors, [], `Browser uncaught errors: ${pageErrors.join("; ")}`);

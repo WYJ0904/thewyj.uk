@@ -163,34 +163,76 @@ function writeUtf16FixedDirEntry(buf, offset, name, type, startSector, size) {
 
 export function buildDocBinaryFixture({
   text = "Aeris Legacy DOC Sample",
+  lid = 0x0409,
+  useZeroTable = false,
+  includeGrpprl = false,
+  pieces = null,
   encrypted = false,
   legacyWord95 = false,
   fatLoop = false,
 } = {}) {
-  const cleanText = String(text || "Sample").replace(/\r?\n/g, "\r");
-  const utf16Text = Buffer.from(cleanText, "utf16le");
+  const normPieces = Array.isArray(pieces) && pieces.length
+    ? pieces
+    : [{
+      bytes: Buffer.from(String(text || "Sample").replace(/\r?\n/g, "\r"), "utf16le"),
+      charCount: String(text || "Sample").replace(/\r?\n/g, "\r").length,
+      compressed: false,
+    }];
+
   const textStart = 0x200; // 512 offset inside WordDocument stream
-  const wordSize = Math.max(4096, textStart + utf16Text.byteLength + 64);
+  let cursor = textStart;
+  const pieceSpecs = [];
+  let totalChars = 0;
+  for (const p of normPieces) {
+    const compressed = Boolean(p.compressed);
+    let rawBytes;
+    if (p.bytes) {
+      rawBytes = Buffer.from(p.bytes);
+    } else {
+      const s = String(p.text || "").replace(/\r?\n/g, "\r");
+      rawBytes = compressed ? Buffer.from(s, "latin1") : Buffer.from(s, "utf16le");
+    }
+    const charCount = Number(p.charCount ?? (compressed ? rawBytes.byteLength : Math.floor(rawBytes.byteLength / 2)));
+    const offset = cursor;
+    cursor += rawBytes.byteLength;
+    pieceSpecs.push({ rawBytes, compressed, cpStart: totalChars, cpEnd: totalChars + charCount, offset });
+    totalChars += charCount;
+  }
+
+  const wordSize = Math.max(4096, cursor + 64);
   const wordStream = Buffer.alloc(wordSize, 0);
 
-  // FIB header
+  // FIB header (Word 97-2003 layout)
   wordStream.writeUInt16LE(0xa5ec, 0);
   wordStream.writeUInt16LE(legacyWord95 ? 0x0068 : 0x00c1, 2);
-  const flags = 0x0200 | (encrypted ? 0x0100 : 0x0000); // fWhichTblStm = 1Table
+  wordStream.writeUInt16LE(Number(lid) & 0xffff, 6);
+  const flags = (useZeroTable ? 0x0000 : 0x0200) | (encrypted ? 0x0100 : 0x0000);
   wordStream.writeUInt16LE(flags, 10);
-  wordStream.writeUInt32LE(cleanText.length, 0x004c); // ccpText
-  utf16Text.copy(wordStream, textStart);
+  wordStream.writeUInt32LE(totalChars, 0x004c); // ccpText
+  for (const p of pieceSpecs) {
+    p.rawBytes.copy(wordStream, p.offset);
+  }
 
-  // Build Clx + Pcdt in 1Table stream (UTF-16LE piece at textStart)
-  const pieceCount = 1;
+  // Build Clx (optional Prc Grpprl + Pcdt) in Table stream
+  const grpprl = includeGrpprl ? Buffer.from([0x01, 0x02, 0x00, 0x10, 0x01]) : Buffer.alloc(0);
+  const pieceCount = pieceSpecs.length;
   const pcdtSize = 4 + (pieceCount + 1) * 4 + pieceCount * 8;
-  const clx = Buffer.alloc(1 + 4 + pcdtSize, 0);
-  clx[0] = 0x02;
-  clx.writeUInt32LE(pcdtSize, 1);
-  clx.writeUInt32LE(0, 5); // cpStart
-  clx.writeUInt32LE(cleanText.length, 9); // cpEnd
-  // PCD (8 bytes starting at offset 13): fc at +2 (bit 30 = 0 -> UTF-16LE)
-  clx.writeUInt32LE(textStart, 13 + 2);
+  const clx = Buffer.alloc(grpprl.byteLength + 1 + 4 + pcdtSize, 0);
+  if (grpprl.byteLength) grpprl.copy(clx, 0);
+  const pcdtStart = grpprl.byteLength;
+  clx[pcdtStart] = 0x02;
+  clx.writeUInt32LE(pcdtSize, pcdtStart + 1);
+  const cpBase = pcdtStart + 5;
+  for (let i = 0; i < pieceCount; i += 1) {
+    clx.writeUInt32LE(pieceSpecs[i].cpStart, cpBase + i * 4);
+  }
+  clx.writeUInt32LE(totalChars, cpBase + pieceCount * 4);
+  const pcdBase = cpBase + (pieceCount + 1) * 4;
+  for (let i = 0; i < pieceCount; i += 1) {
+    const p = pieceSpecs[i];
+    const fcValue = p.compressed ? ((p.offset * 2) | 0x40000000) >>> 0 : (p.offset >>> 0);
+    clx.writeUInt32LE(fcValue, pcdBase + i * 8 + 2);
+  }
 
   wordStream.writeUInt32LE(0, 0x01a2); // fcClx
   wordStream.writeUInt32LE(clx.byteLength, 0x01a6); // lcbClx
@@ -206,7 +248,7 @@ export function buildDocBinaryFixture({
   // 0: FAT sector
   // 1: Directory sector
   // 2..(2 + wordSectors - 1): WordDocument
-  // (2 + wordSectors)..: 1Table
+  // (2 + wordSectors)..: 0Table / 1Table
   const dirSecId = 1;
   const wordStartSec = 2;
   const tableStartSec = wordStartSec + wordSectors;
@@ -252,7 +294,7 @@ export function buildDocBinaryFixture({
   const dirSec = Buffer.alloc(512, 0);
   writeUtf16FixedDirEntry(dirSec, 0, "Root Entry", 5, -2, 0);
   writeUtf16FixedDirEntry(dirSec, 128, "WordDocument", 2, wordStartSec, wordStream.byteLength);
-  writeUtf16FixedDirEntry(dirSec, 256, "1Table", 2, tableStartSec, tableStream.byteLength);
+  writeUtf16FixedDirEntry(dirSec, 256, useZeroTable ? "0Table" : "1Table", 2, tableStartSec, tableStream.byteLength);
 
   const paddedWord = Buffer.alloc(wordSectors * sectorSize, 0);
   wordStream.copy(paddedWord, 0);

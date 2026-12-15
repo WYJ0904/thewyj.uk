@@ -11,7 +11,7 @@ export const kbUICopy = {
   "statusLoading": ["正在加载私有资料库…", "Loading private library…", "非公開ライブラリを読み込み中…"],
   "quotaSummary": ["已存 {usedDocs} / {maxDocs} 份资料 · 已用 {usedSize} / {maxSize}（剩余 {remSize}）· 已索引 {chunks} 段", "Documents {usedDocs} / {maxDocs} · Used {usedSize} / {maxSize} (Remaining {remSize}) · Indexed chunks {chunks}", "資料 {usedDocs} / {maxDocs} 件・使用済み {usedSize} / {maxSize}（残り {remSize}）・索引 {chunks} 件"],
   "quotaOverWarning": ["当前权益配额上限为 {maxDocs} 份 / {maxSize}，已存资料（{usedDocs} 份 / {usedSize}）将全部保留并支持阅读、检索、下载与删除；清理至配额以内或升级权益后可恢复上传。", "Current plan quota is {maxDocs} docs / {maxSize}. Your existing {usedDocs} docs ({usedSize}) remain readable, searchable, downloadable, and deletable; free space or renew plan to upload more.", "現在のプラン上限は {maxDocs} 件・{maxSize} です。既存の {usedDocs} 件（{usedSize}）は閲覧・検索・ダウンロード・削除が可能ですが、新規アップロードには整理またはプラン更新が必要です。"],
-  "limitsHint": ["支持 TXT、Markdown（.md/.markdown）、Word（.docx/.doc）与可提取文字的 PDF · 支持批量上传 · 单文件 ≤ {maxFile} · PDF ≤ {maxPages} 页", "Supports TXT, Markdown (.md/.markdown), Word (.docx/.doc), and text-extractable PDF · Batch upload · Max {maxFile} · Max {maxPages} PDF pages", "TXT・Markdown（.md/.markdown）・Word（.docx/.doc）・テキスト抽出可能な PDF に対応（一括アップロード対応）· 上限 {maxFile} · PDF 最大 {maxPages} ページ"],
+  "limitsHint": ["支持 TXT、Markdown（.md/.markdown）、Word（.docx/.doc）与可提取文字的 PDF · 支持批量上传 · 单文件 ≤ {maxFile} · 旧版 .doc 解析上限 {docMax}（超出请在上传前另存为 .docx/.pdf）· DOCX 解压总量 ≤ {docxMax} · PDF ≤ {maxPages} 页", "Supports TXT, Markdown (.md/.markdown), Word (.docx/.doc), and text-extractable PDF · Batch upload · Max {maxFile} (legacy .doc ≤ {docMax}, convert to .docx/.pdf if larger; DOCX extracted ≤ {docxMax}) · Max {maxPages} PDF pages", "TXT・Markdown（.md/.markdown）・Word（.docx/.doc）・テキスト抽出可能な PDF に対応（一括アップロード対応）· 上限 {maxFile}（旧 .doc 上限 {docMax}、超える場合は .docx/.pdf へ変換）· DOCX 展開上限 {docxMax} · PDF 最大 {maxPages} ページ"],
   "selectedFile": ["已选择：{name}（{size}）", "Selected: {name} ({size})", "選択中: {name}（{size}）"],
   "selectedMulti": ["待传队列已加入 {count} 个文件（{waiting} 个待上传）", "{count} files in queue ({waiting} waiting)", "キューに {count} 件（待機 {waiting} 件）"],
   "noFile": ["尚未选择文件", "No file selected", "ファイル未選択"],
@@ -19,6 +19,7 @@ export const kbUICopy = {
   "badExtension": ["仅支持 TXT、Markdown（.md/.markdown）、Word（.docx/.doc）和可提取文字的 PDF 文件。", "Only TXT, Markdown (.md/.markdown), Word (.docx/.doc), and text-extractable PDF files are supported.", "TXT・Markdown（.md/.markdown）・Word（.docx/.doc）・テキスト抽出可能な PDF のみ対応しています。"],
   "fileEmpty": ["所选文件为空（0 字节），无法上传建立索引。", "The selected file is empty (0 bytes).", "選択したファイルは空（0 バイト）のため登録できません。"],
   "fileTooLarge": ["文件体积超出单文件上限（最大 {maxFile}）。", "File exceeds the maximum single-file size ({maxFile}).", "ファイルサイズが単体上限（最大 {maxFile}）を超えています。"],
+  "docTooLargeForBinary": ["旧版二进制 .doc 受边缘解析内存限制，单文件上限为 {docMax}；为避免上传后解析失败，请先另存为 .docx 或 .pdf（仍享 {maxFile} 单文件额度）。", "Legacy binary .doc files are capped at {docMax} for safe edge memory parsing. Save as .docx or .pdf to keep your {maxFile} single-file limit.", "旧バイナリ .doc はメモリ保護のため {docMax} が上限です。{maxFile} 上限のまま利用するには .docx または .pdf で保存してください。"],
   "stepInit": ["正在向 Task 28 申请私有上传通道…", "Initializing private upload channel…", "非公開アップロード経路を初期化中…"],
   "stepUploading": ["正在上传原始文件至私有存储…", "Uploading original file to private storage…", "原本ファイルを非公開ストレージにアップロード中…"],
   "stepUploadingPart": ["正在分片上传原件（第 {part} / {total} 片）…", "Uploading part {part} of {total} to private storage…", "原本を分割アップロード中（{part} / {total}）…"],
@@ -103,6 +104,8 @@ const ui = (id, params) => (id.startsWith("kbUI.") ? translate(kbUICopy, id.slic
 const ALLOWED_EXT_RE = /\.(txt|md|markdown|pdf|docx|doc)$/i;
 const MAX_BATCH_CONCURRENCY = 2;
 const DEFAULT_MAX_FILE_BYTES = 50 * 1024 * 1024;
+const DEFAULT_MAX_BINARY_DOC_BYTES = 32 * 1024 * 1024;
+const DEFAULT_MAX_DOCX_TOTAL_BYTES = 80 * 1024 * 1024;
 const DEFAULT_MAX_PDF_PAGES = 500;
 
 function formatBytes(bytes) {
@@ -179,6 +182,13 @@ export function createKnowledgeController({
     remaining_bytes: 500 * 1024 * 1024,
     over_quota: false,
     total_chunks: 0,
+  };
+  let parseLimits = {
+    doc_max_binary_bytes: DEFAULT_MAX_BINARY_DOC_BYTES,
+    docx_max_total_bytes: DEFAULT_MAX_DOCX_TOTAL_BYTES,
+    docx_max_entry_bytes: 24 * 1024 * 1024,
+    docx_max_entries: 4096,
+    docx_max_compression_ratio: 120,
   };
   let documents = [];
   let selectedDocId = "";
@@ -278,6 +288,8 @@ export function createKnowledgeController({
     if (limitsEl) {
       limitsEl.textContent = ui("kbUI.limitsHint", {
         maxFile: formatBytes(quota.max_file_bytes ?? DEFAULT_MAX_FILE_BYTES),
+        docMax: formatBytes(parseLimits.doc_max_binary_bytes ?? DEFAULT_MAX_BINARY_DOC_BYTES),
+        docxMax: formatBytes(parseLimits.docx_max_total_bytes ?? DEFAULT_MAX_DOCX_TOTAL_BYTES),
         maxPages: quota.max_pdf_pages ?? DEFAULT_MAX_PDF_PAGES,
       });
     }
@@ -797,6 +809,7 @@ export function createKnowledgeController({
       const data = await apiGet("/api/knowledge/overview");
       featureDisabled = false;
       quota = data?.quota || quota;
+      if (data?.parse_limits) parseLimits = { ...parseLimits, ...data.parse_limits };
       aiSummary = data?.ai || null;
       documents = Array.isArray(data?.documents) ? data.documents : [];
       const activeIds = new Set(documents.map((d) => d.id));
@@ -870,6 +883,16 @@ export function createKnowledgeController({
       return { ok: false, message: ui("kbUI.fileEmpty") };
     }
     const maxFile = Number(quota.max_file_bytes || DEFAULT_MAX_FILE_BYTES);
+    const maxDocBinary = Number(parseLimits.doc_max_binary_bytes || DEFAULT_MAX_BINARY_DOC_BYTES);
+    if (/\.doc$/i.test(String(file.name || "")) && Number(file.size) > maxDocBinary) {
+      return {
+        ok: false,
+        message: ui("kbUI.docTooLargeForBinary", {
+          docMax: formatBytes(maxDocBinary),
+          maxFile: formatBytes(maxFile),
+        }),
+      };
+    }
     if (Number(file.size) > maxFile) {
       return { ok: false, message: ui("kbUI.fileTooLarge", { maxFile: formatBytes(maxFile) }) };
     }

@@ -107,6 +107,7 @@ async function main() {
   const aliceToken = await createUser(db, env.WYJ_TASK12_PASSWORD_PEPPER, { id: "u_cur_alice", username: "curalice" });
   const bobToken = await createUser(db, env.WYJ_TASK12_PASSWORD_PEPPER, { id: "u_cur_bob", username: "curbob" });
   const adminToken = await createUser(db, env.WYJ_TASK12_PASSWORD_PEPPER, { id: "u_cur_admin", username: "curadmin", isAdmin: true });
+  console.log("[t49] migrations & users ready");
 
   // 1. Auth & security check
   const anonRes = await callApi(env, "GET", "/api/curriculum/courses");
@@ -122,10 +123,31 @@ async function main() {
   assert.equal(catRes.status, 200, catRes.text);
   assert.equal(catRes.headers.get("Cache-Control"), "private, no-store, no-transform");
   assert.ok(catRes.json.level_taxonomy.some((l) => l.code === "jlpt_n5"));
+  assert.ok(catRes.json.level_taxonomy.some((l) => l.code === "cefr_b2"), "R05 missing cefr_b2");
+  assert.ok(catRes.json.level_taxonomy.some((l) => l.code === "cefr_c1"), "R05 missing cefr_c1");
   assert.equal(catRes.json.courses.length, 1);
   assert.equal(catRes.json.courses[0].id, "jp-starter-core");
+  assert.equal(catRes.json.courses[0].version, "1.1.0");
   assert.equal(catRes.json.courses[0].level_code, "starter");
   assert.ok(catRes.json.courses[0].licensing.license_notice.includes("非 JLPT 官方真题"));
+
+  const l1Check = await callApi(env, "GET", "/api/curriculum/lessons/jp-starter-u1-l1", { sessionToken: aliceToken });
+  const l1BlocksText = JSON.stringify(l1Check.json.lesson.content_blocks);
+  for (const ch of ["あ / ア", "か / カ", "し / シ", "す / ス", "そ / ソ"]) {
+    assert.ok(l1BlocksText.includes(ch), `R04 missing 15-kana table item ${ch}`);
+  }
+  for (const unit of STARTER_JAPANESE_PACK.courses[0].units) {
+    for (const lesson of unit.lessons) {
+      for (const ex of lesson.exercises) {
+        if (ex.exercise_type === "fill_blank" && Array.isArray(ex.answer_spec?.accepted)) {
+          const ph = String(ex.payload?.placeholder || "");
+          for (const ans of ex.answer_spec.accepted) {
+            assert.equal(ph.includes(ans), false, `R04 placeholder leaked answer on ${ex.id}: ${ph}`);
+          }
+        }
+      }
+    }
+  }
 
   const detailRes = await callApi(env, "GET", "/api/curriculum/courses/jp-starter-core", { sessionToken: aliceToken });
   assert.equal(detailRes.status, 200);
@@ -179,6 +201,36 @@ async function main() {
   });
   assert.equal(conflictRes.status, 409);
 
+  // Seed Task 11 Study Plan (PLAN_ID) for Alice across two profiles before finishing lessons (R06)
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const seedPlanRes = await callApi(env, "POST", "/api/learning/sync", {
+    sessionToken: aliceToken,
+    body: {
+      schema_version: 1,
+      client_id: "t49-test-sync-client",
+      client_version: "1",
+      since_version: 0,
+      changes: [
+        {
+          data_type: "learning_config",
+          record_id: "v1|config|c3R1ZHktcGxhbm5lcg",
+          payload: {
+            zone: "UTC",
+            entries: [
+              { profile: "我", language: "japanese", from: todayStr, goal: 10, review: 2, weekly: 40, days: [1, 2, 3, 4, 5, 6, 7], reminder: "off", time: "20:00" },
+              { profile: "work", language: "japanese", from: todayStr, goal: 25, review: 5, weekly: 80, days: [1, 2, 3, 4, 5, 6, 7], reminder: "off", time: "20:00" },
+            ],
+          },
+          updated_at: `${todayStr}T00:01:00Z`,
+          deleted: false,
+          base_server_version: 0,
+        },
+      ],
+    },
+  });
+  assert.equal(seedPlanRes.status, 200, seedPlanRes.text);
+  assert.equal(seedPlanRes.json.accepted_count, 1, seedPlanRes.text);
+
   const seenTypes = new Set();
   for (const unit of STARTER_JAPANESE_PACK.courses[0].units) {
     for (const lesson of unit.lessons) {
@@ -199,6 +251,7 @@ async function main() {
     }
   }
   assert.equal(seenTypes.size, 8);
+  console.log("[t49] 8 lessons + 32 exercises completed");
 
   // 5. Overview metrics, Task 26 mastery + wrong_book + due review + study plan
   const ovRes = await callApi(env, "GET", "/api/curriculum/overview", { sessionToken: aliceToken });
@@ -209,6 +262,106 @@ async function main() {
   assert.equal(ovRes.json.wrong_items.length, 1);
   assert.equal(ovRes.json.wrong_items[0].wrong_count, 2);
   assert.equal(ovRes.json.wrong_items[0].curriculum.lesson_id, "jp-starter-u1-l1");
+
+  // 5.5 R06 Verify Task 26 Study Plan progress, Task 26 due review execution & profile isolation!
+  assert.equal(ovRes.json.study_plan.configured, true, ovRes.text);
+  assert.equal(ovRes.json.study_plan.active_profile, "我");
+  assert.equal(ovRes.json.study_plan.daily_goal, 10);
+  assert.ok(ovRes.json.study_plan.today_total >= 32, `Expected completed 8 lessons (~32 exercises) in study plan, got ${ovRes.json.study_plan.today_total}`);
+  assert.equal(ovRes.json.study_plan.curriculum_rounds_recorded, 8);
+
+  // Switch Alice active profile to 'work' and verify plan isolation & wrong_book isolation
+  const switchHead = await db.prepare("SELECT version FROM task11_learning_sync_heads WHERE user_id = 'u_cur_alice'").first();
+  const swWorkRes = await callApi(env, "POST", "/api/learning/sync", {
+    sessionToken: aliceToken,
+    body: {
+      schema_version: 1,
+      client_id: "t49-test-sync-client",
+      client_version: "1",
+      since_version: Number(switchHead?.version || 0),
+      changes: [{
+        data_type: "learning_config",
+        record_id: "v1|config|YWN0aXZlX3Byb2ZpbGU",
+        payload: { profile: "work" },
+        updated_at: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
+        deleted: false,
+        base_server_version: 0,
+      }],
+    },
+  });
+  assert.equal(swWorkRes.status, 200, swWorkRes.text);
+  assert.equal(swWorkRes.json.accepted_count, 1, swWorkRes.text);
+  const workOv = await callApi(env, "GET", "/api/curriculum/overview", { sessionToken: aliceToken });
+  assert.equal(workOv.json.study_plan.active_profile, "work");
+  assert.equal(workOv.json.study_plan.daily_goal, 25);
+  assert.equal(workOv.json.study_plan.today_total, 0);
+  assert.equal(workOv.json.wrong_items.length, 0);
+
+  // Switch back to default '我' before running overdue Task 26 review test
+  const recWork = await db.prepare("SELECT server_version FROM task11_learning_sync_records WHERE user_id = 'u_cur_alice' AND record_id = 'v1|config|YWN0aXZlX3Byb2ZpbGU'").first();
+  const swBackHead = await db.prepare("SELECT version FROM task11_learning_sync_heads WHERE user_id = 'u_cur_alice'").first();
+  const swBackRes = await callApi(env, "POST", "/api/learning/sync", {
+    sessionToken: aliceToken,
+    body: {
+      schema_version: 1,
+      client_id: "t49-test-sync-client",
+      client_version: "1",
+      since_version: Number(swBackHead?.version || 0),
+      changes: [{
+        data_type: "learning_config",
+        record_id: "v1|config|YWN0aXZlX3Byb2ZpbGU",
+        payload: { profile: "我" },
+        updated_at: new Date(Date.now() + 1000).toISOString().replace(/\.\d{3}Z$/, "Z"),
+        deleted: false,
+        base_server_version: Number(recWork?.server_version || 0),
+      }],
+    },
+  });
+  assert.equal(swBackRes.status, 200, swBackRes.text);
+  assert.equal(swBackRes.json.accepted_count, 1, swBackRes.text);
+
+  // Force one curriculum mastery point overdue in Task 26 state and run real Task 26 due review queue!
+  const seionRow = await db.prepare("SELECT state_json FROM task26_mastery_states WHERE user_id = 'u_cur_alice' AND language = 'japanese' AND knowledge_id = 'japanese:kana:seion-1'").first();
+  const overdueState = JSON.parse(seionRow.state_json);
+  const pastIso = new Date(Date.now() - 3600_000).toISOString();
+  overdueState.next_review_at = pastIso;
+  await db.prepare("UPDATE task26_mastery_states SET state_json = ?1, next_review_at = ?2 WHERE user_id = 'u_cur_alice' AND language = 'japanese' AND knowledge_id = 'japanese:kana:seion-1'")
+    .bind(JSON.stringify(overdueState), pastIso).run();
+
+  const nextRev = await callApi(env, "GET", "/api/curriculum/reviews/next?language=japanese", { sessionToken: aliceToken });
+  assert.equal(nextRev.status, 200, nextRev.text);
+  assert.equal(nextRev.json.due_count, 1);
+  assert.equal(nextRev.json.review.knowledge_id, "japanese:kana:seion-1");
+  assert.equal(nextRev.json.review.exercise.answer_spec, undefined);
+
+  const crossUserRev = await callApi(env, "POST", "/api/curriculum/reviews/submit", {
+    sessionToken: bobToken,
+    body: { ticket_id: nextRev.json.review.ticket_id, event_id: "steal_rev_1", answer: "kaki" },
+  });
+  assert.equal(crossUserRev.status, 404);
+
+  const dueExFull = STARTER_JAPANESE_PACK.courses[0].units
+    .flatMap((u) => u.lessons)
+    .flatMap((l) => l.exercises)
+    .find((e) => e.id === nextRev.json.review.exercise.id);
+  const revSub = await callApi(env, "POST", "/api/curriculum/reviews/submit", {
+    sessionToken: aliceToken,
+    body: {
+      ticket_id: nextRev.json.review.ticket_id,
+      event_id: `rev_ev_${crypto.randomUUID()}`,
+      answer: buildExpectedAnswerForExercise(dueExFull),
+    },
+  });
+  assert.equal(revSub.status, 200, revSub.text);
+  assert.equal(revSub.json.correct, true);
+  assert.ok(revSub.json.mastery.review_count >= 1, `Expected review_count >= 1, got ${revSub.json.mastery.review_count}`);
+  assert.equal(revSub.json.mastery.overdue, false, "Completed due review must clear overdue state");
+  assert.equal(revSub.json.study_plan_round?.payload?.mode, "review-history");
+
+  const postRevOv = await callApi(env, "GET", "/api/curriculum/overview", { sessionToken: aliceToken });
+  assert.equal(postRevOv.json.due_reviews.length, 0);
+  assert.ok(postRevOv.json.study_plan.today_review >= 1, `Expected today_review >= 1, got ${postRevOv.json.study_plan.today_review}`);
+  console.log("[t49] R06 study plan & due review verified");
 
   // 6. Account isolation & admin RBAC
   const bobOv = await callApi(env, "GET", "/api/curriculum/overview", { sessionToken: bobToken });
@@ -232,23 +385,33 @@ async function main() {
   assert.equal(badImport.status, 400);
   assert.equal(badImport.json.code, "curriculum_pack_unsafe_content");
 
-  const packV2 = structuredClone(STARTER_JAPANESE_PACK);
-  packV2.id = "jp-starter-v2";
-  packV2.version = "2.0.0";
-  packV2.version_num = 2;
-  packV2.courses[0].subtitle = "Version 2 Revised Subtitle";
-  const v2Import = await callApi(env, "POST", "/api/admin/curriculum/packs/import", {
+  const packV3 = structuredClone(STARTER_JAPANESE_PACK);
+  packV3.id = "jp-starter-v3";
+  packV3.version = "2.0.0";
+  packV3.version_num = 3;
+  packV3.courses[0].subtitle = "Version 2 Revised Subtitle";
+  const v3Import = await callApi(env, "POST", "/api/admin/curriculum/packs/import", {
     sessionToken: adminToken,
-    body: { pack: packV2 },
+    body: { pack: packV3 },
   });
-  assert.equal(v2Import.status, 201, v2Import.text);
-  assert.equal(v2Import.json.pack.version, "2.0.0");
+  assert.equal(v3Import.status, 201, v3Import.text);
+  assert.equal(v3Import.json.pack.version, "2.0.0");
+
+  const badLevelPack = structuredClone(STARTER_JAPANESE_PACK);
+  badLevelPack.id = "bad-level-pack";
+  badLevelPack.pack_key = "bad-level";
+  badLevelPack.level_code = "cefr_z9";
+  const badLevelRes = await callApi(env, "POST", "/api/admin/curriculum/packs/import", {
+    sessionToken: adminToken,
+    body: { pack: badLevelPack },
+  });
+  assert.equal(badLevelRes.status, 400);
 
   const afterUpdateCat = await callApi(env, "GET", "/api/curriculum/courses", { sessionToken: aliceToken });
   assert.equal(afterUpdateCat.json.courses[0].subtitle, "Version 2 Revised Subtitle");
   assert.equal(afterUpdateCat.json.courses[0].progress.completed_lessons, 8);
 
-  const rollbackRes = await callApi(env, "POST", "/api/admin/curriculum/packs/jp-starter-v1/rollback", {
+  const rollbackRes = await callApi(env, "POST", "/api/admin/curriculum/packs/jp-starter-v2/rollback", {
     sessionToken: adminToken,
     body: {},
   });
@@ -256,8 +419,25 @@ async function main() {
   assert.equal(rollbackRes.json.rolled_back, true);
 
   const afterRollbackCat = await callApi(env, "GET", "/api/curriculum/courses", { sessionToken: aliceToken });
-  assert.equal(afterRollbackCat.json.courses[0].version, "1.0.0");
+  assert.equal(afterRollbackCat.json.courses[0].version, "1.1.0");
   assert.equal(afterRollbackCat.json.courses[0].progress.completed_lessons, 8);
+
+  // Verify builtin v1 -> v2 upgrade path completes cleanly against pre-seeded v1 pack
+  await db.prepare(
+    `INSERT OR IGNORE INTO task49_content_packs (
+      id, pack_key, version, version_num, language, level_code, title, author, provider, source_url,
+      license_type, license_notice, commercial_allowed, attribution_required, redistribution_notes,
+      content_sha256, status, pack_json, published_at, updated_at, created_by
+    ) VALUES ('jp-starter-v1', 'jp-starter', '1.0.0', 1, 'japanese', 'starter', 'Legacy V1', 'Aeris', 'Aeris', '', 'CC0', 'notice', 1, 0, '', 'oldsha', 'active', '{}', '2026-12-14T00:00:00Z', '2026-12-14T00:00:00Z', 'system')`,
+  ).run();
+  await db.prepare("UPDATE task49_courses SET pack_id = 'jp-starter-v1' WHERE pack_key = 'jp-starter'").run();
+  await db.prepare("DELETE FROM task49_content_packs WHERE id IN ('jp-starter-v2', 'jp-starter-v3')").run();
+  const upgradedCat = await callApi(env, "GET", "/api/curriculum/courses", { sessionToken: bobToken });
+  assert.equal(upgradedCat.status, 200, upgradedCat.text);
+  assert.equal(upgradedCat.json.courses[0].version, "1.1.0");
+  assert.equal(upgradedCat.json.courses[0].exercise_count, 32);
+  const all32Active = await db.prepare("SELECT COUNT(*) AS n FROM task49_exercises WHERE pack_version = '1.1.0' AND status = 'active'").first();
+  assert.equal(Number(all32Active?.n || 0), 32);
 
   // 8. Account deletion privacy erasure check (Task 30)
   const tableRows = await db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all();

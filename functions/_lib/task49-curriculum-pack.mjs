@@ -13,7 +13,11 @@ export const TASK49_LEVEL_TAXONOMY = Object.freeze([
   { code: "cefr_a1", language: "english", label: "CEFR A1", order: 11 },
   { code: "cefr_a2", language: "english", label: "CEFR A2", order: 12 },
   { code: "cefr_b1", language: "english", label: "CEFR B1", order: 13 },
+  { code: "cefr_b2", language: "english", label: "CEFR B2", order: 14 },
+  { code: "cefr_c1", language: "english", label: "CEFR C1", order: 15 },
 ]);
+
+const TAXONOMY_BY_CODE = new Map(TASK49_LEVEL_TAXONOMY.map((item) => [item.code, item]));
 
 export const TASK49_EXERCISE_TYPES = Object.freeze([
   "single_choice",
@@ -42,10 +46,10 @@ export class CurriculumError extends Error {
 
 export const STARTER_JAPANESE_PACK = Object.freeze({
   schema_version: TASK49_PACK_SCHEMA_VERSION,
-  id: "jp-starter-v1",
+  id: "jp-starter-v2",
   pack_key: "jp-starter",
-  version: "1.0.0",
-  version_num: 1,
+  version: "1.1.0",
+  version_num: 2,
   language: "japanese",
   level_code: "starter",
   level_label: "入门基础 (Starter)",
@@ -58,7 +62,7 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
   commercial_allowed: true,
   attribution_required: false,
   redistribution_notes: "可在 Aeris 平台内版本化更新与维护；未经授权不得冒充 JLPT 官方考试资料。",
-  published_at: "2026-12-14T00:00:00Z",
+  published_at: "2026-12-15T00:00:00Z",
   courses: [
     {
       id: "jp-starter-core",
@@ -71,7 +75,7 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
       description: "专为零基础学习者设计的系统入门课程（入门基础 Starter 级，尚未覆盖完整 JLPT N5 全部考纲）。课程按「假名发音 → 寒暄与自我介绍 → 事物指代 → 基础动词与场所表达」4 个单元、8 个循序章节编排，并深度联动 Aeris 错题本、掌握度曲线与间隔复习。",
       target_audience: "零基础或刚接触假名的日语学习者，需要结构化入门路线与配套分级练习。",
       objectives: [
-        "认读并区分核心清音、浊音、半浊音、促音与长音假名",
+        "认读并区分 あ・か・さ行 15 个清音与常见浊音、半浊音、促音、长音及拨音",
         "掌握日常寒暄、致谢、道歉与礼貌自我介绍表达",
         "正确使用基础助词 は、の、を、で 及指示代词 これ/それ/この",
         "读懂简短日语自我介绍与生活日记段落，听懂基础日常句子",
@@ -96,9 +100,9 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
               title: "第 1 课：清音入门（あ行・か行・さ行）",
               summary: "掌握日语最基础的元音あいうえお，以及か行、さ行清音与核心生活词。",
               objectives: [
-                "掌握 5 个基础元音 あ(a) い(i) う(u) え(e) お(o) 的平片假名与发音",
-                "掌握 か行 (ka-ko) 与 さ行 (sa-so，注意 し 读 shi)",
-                "能够拼读并辨识 あか、かさ、いす、うみ 等入门词汇",
+                "掌握 あ行 (a i u e o)、か行 (ka ki ku ke ko) 与 さ行 (sa shi su se so) 共 15 个清音的平片假名对照与读音",
+                "认识「し (shi)」的特例拼读，理解平假名与片假名在日常词与外来语中的分工",
+                "能够拼读并辨识 あか、かさ、いす、うみ、かき、アイス 等入门词汇",
               ],
               prerequisite_lesson_id: "",
               knowledge_ids: ["japanese:kana:seion-1", "japanese:vocabulary:kasa"],
@@ -108,18 +112,39 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                 {
                   kind: "explanation",
                   title: "清音发音规律与平片假名分工",
-                  body: "日语五十音图由 5 个元音（あ・い・う・え・お）与辅音组合而成。平假名（ひらがな）用于日常本土词汇与语法助词，片假名（カタカナ）常用于外来语和拟声词。注意 さ行中的「し」读作 shi（接近“西”），而不是 si。",
+                  body: "日语五十音图由 5 个元音（あ・い・う・え・お）与辅音组合而成。平假名（ひらがな）用于日常本土词汇与语法助词，片假名（カタカナ）常用于外来语和拟声词。注意 さ行中的「し（シ）」读作 shi（接近“西”），而不是 si；「す（ス）」读作 su（不圆唇）。",
                 },
                 {
                   kind: "vocab_table",
-                  title: "核心假名与入门词卡",
+                  title: "あ・か・さ行 15 清音平片假名完全对照表",
                   items: [
-                    { term: "あ・い・う・え・お", reading: "a / i / u / e / o", meaning: "五个基础元音（片假名：ア・イ・ウ・エ・オ）", audio_text: "あ、い、う、え、お" },
+                    { term: "あ / ア", reading: "a", meaning: "あ行第 1 音（元音 a）", audio_text: "あ" },
+                    { term: "い / イ", reading: "i", meaning: "あ行第 2 音（元音 i）", audio_text: "い" },
+                    { term: "う / ウ", reading: "u", meaning: "あ行第 3 音（元音 u）", audio_text: "う" },
+                    { term: "え / エ", reading: "e", meaning: "あ行第 4 音（元音 e）", audio_text: "え" },
+                    { term: "お / オ", reading: "o", meaning: "あ行第 5 音（元音 o）", audio_text: "お" },
+                    { term: "か / カ", reading: "ka", meaning: "か行第 1 音", audio_text: "か" },
+                    { term: "き / キ", reading: "ki", meaning: "か行第 2 音", audio_text: "き" },
+                    { term: "く / ク", reading: "ku", meaning: "か行第 3 音", audio_text: "く" },
+                    { term: "け / ケ", reading: "ke", meaning: "か行第 4 音", audio_text: "け" },
+                    { term: "こ / コ", reading: "ko", meaning: "か行第 5 音", audio_text: "こ" },
+                    { term: "さ / サ", reading: "sa", meaning: "さ行第 1 音", audio_text: "さ" },
+                    { term: "し / シ", reading: "shi", meaning: "さ行第 2 音（特例读 shi）", audio_text: "し" },
+                    { term: "す / ス", reading: "su", meaning: "さ行第 3 音", audio_text: "す" },
+                    { term: "せ / セ", reading: "se", meaning: "さ行第 4 音", audio_text: "せ" },
+                    { term: "そ / ソ", reading: "so", meaning: "さ行第 5 音", audio_text: "そ" },
+                  ],
+                },
+                {
+                  kind: "vocab_table",
+                  title: "本课入门高频词卡",
+                  items: [
                     { term: "あか（赤）", reading: "あか (aka)", meaning: "红色", audio_text: "あか" },
+                    { term: "かき（柿）", reading: "かき (kaki)", meaning: "柿子", audio_text: "かき" },
                     { term: "かさ（傘）", reading: "かさ (kasa)", meaning: "雨伞", audio_text: "かさ" },
                     { term: "いす（椅子）", reading: "いす (isu)", meaning: "椅子", audio_text: "いす" },
                     { term: "うみ（海）", reading: "うみ (umi)", meaning: "大海", audio_text: "うみ" },
-                    { term: "アイス", reading: "あいす (aisu)", meaning: "冰淇淋（外来语）", audio_text: "アイス" },
+                    { term: "アイス", reading: "あいす (aisu)", meaning: "冰淇淋（外来语：ア→あ、イ→い、ス→す）", audio_text: "アイス" },
                   ],
                 },
                 {
@@ -192,8 +217,8 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                   knowledge_id: "japanese:kana:seion-1",
                   knowledge_label: "清音 あかさ行",
                   prompt: "请写出片假名外来词「アイス」对应的平假名写法：",
-                  instruction: "填入平假名（如 あいう）",
-                  payload: { placeholder: "输入平假名，例如 あいす" },
+                  instruction: "填入平假名",
+                  payload: { placeholder: "请输入平假名拼写（例如 あかさ）" },
                   answer_spec: { type: "fill_blank", mode: "kana", accepted: ["あいす"] },
                   explanation: "ア→あ、イ→い、ス→す，因此「アイス」对应的平假名是「あいす」。",
                   points: 10,
@@ -205,17 +230,17 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                   difficulty: 1,
                   knowledge_id: "japanese:vocabulary:kasa",
                   knowledge_label: "入门假名词汇",
-                  prompt: "点击播放听力音频，选出你听到的日语词汇及含义：",
-                  instruction: "听音频后选择正确答案",
+                  prompt: "点击播放听力音频，选出你听到的日语词汇含义：",
+                  instruction: "听音频后选择对应含义",
                   payload: {
                     audio_text: "かさ",
                     audio_lang: "ja-JP",
-                    transcript_hint: "基础单音节组合词",
+                    transcript_hint: "由か行与さ行清音构成的基础名词",
                     options: [
-                      { id: "a", text: "かさ（雨伞）" },
-                      { id: "b", text: "あか（红色）" },
-                      { id: "c", text: "うみ（大海）" },
-                      { id: "d", text: "いす（椅子）" },
+                      { id: "a", text: "雨伞" },
+                      { id: "b", text: "红色" },
+                      { id: "c", text: "大海" },
+                      { id: "d", text: "椅子" },
                     ],
                   },
                   answer_spec: { type: "single_choice", correct_option: "a" },
@@ -230,8 +255,8 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
               title: "第 2 课：浊音、半浊音、促音与长音",
               summary: "认识浊音符号（゛）、半浊音符号（゜）以及决定词义的促音「っ」和长音。",
               objectives: [
-                "区分清音与浊音/半浊音（如 か→が、は→ば/ぱ）",
-                "理解小「っ」（促音）与长音（如 おばあさん vs おばさん）的辨义作用",
+                "区分清音与浊音（が・ざ・だ・ば行）/ 半浊音（ぱ行）",
+                "理解小「っ」（促音）、长音（おばさん vs おばあさん）与拨音「ん」的拍数与辨义作用",
               ],
               prerequisite_lesson_id: "jp-starter-u1-l1",
               knowledge_ids: ["japanese:kana:dakuon-long", "japanese:vocabulary:gakkou"],
@@ -240,8 +265,8 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
               content_blocks: [
                 {
                   kind: "explanation",
-                  title: "浊音、促音与长音的关键规则",
-                  body: "1）在 か・さ・た・は 四行右上角加两点「゛」变为浊音（が・ざ・だ・ば）；「は」行加小圆圈「゜」变为半浊音（ぱ・ぴ・ぷ・ぺ・ぽ）。2）促音「っ」表示短暂顿挫一拍，例如「きって（邮票）」与「きて（来）」。3）长音将元音延长一拍，平假名常见「あ段+あ」「お段+う」「え段+い」，词义会完全改变：おばさん（阿姨）vs おばあさん（祖母/奶奶）。",
+                  title: "浊音、半浊音、促音、长音与拨音规则",
+                  body: "1）在 か・さ・た・は 四行右上角加两点「゛」构成浊音：がぎぐげご / ざじずぜぞ（じ读 ji，ず读 zu）/ だぢづでど（ぢ、づ现代东京音常同 じ、ず）/ ばびぶべぼ；「は」行加小圆圈「゜」构成半浊音：ぱぴぷぺぽ。2）促音「っ」表示短暂停顿一拍，转写罗马音常双写后一辅音（如 きって kitte＝邮票，がっこう gakkou＝学校）。3）长音将元音拉长一拍，词义会彻底改变：おばさん（阿姨）vs おばあさん（祖母/奶奶）。4）拨音「ん」独立占一拍（ほん hon＝书）。",
                 },
                 {
                   kind: "vocab_table",
@@ -249,6 +274,7 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                   items: [
                     { term: "がっこう（学校）", reading: "がっこう (gakkou)", meaning: "学校（含浊音 が 与促音 っ、长音 こう）", audio_text: "がっこう" },
                     { term: "きって（切手）", reading: "きって (kitte)", meaning: "邮票（含促音 っ）", audio_text: "きって" },
+                    { term: "おばさん", reading: "おばさん (obasan)", meaning: "阿姨 / 伯母（短音）", audio_text: "おばさん" },
                     { term: "おばあさん", reading: "おばあさん (obaasan)", meaning: "祖母 / 奶奶（长音 ああ）", audio_text: "おばあさん" },
                     { term: "ねこ（猫）", reading: "ねこ (neko)", meaning: "猫", audio_text: "ねこ" },
                     { term: "みず（水）", reading: "みず (mizu)", meaning: "水（含浊音 ず）", audio_text: "みず" },
@@ -296,7 +322,7 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                   knowledge_label: "浊音与长促音",
                   prompt: "「切手（邮票）」的罗马音是 kitte，请写出其完整的平假名（注意促音）：",
                   instruction: "填入平假名",
-                  payload: { placeholder: "例如 きって" },
+                  payload: { placeholder: "请输入平假名（含小促音 っ）" },
                   answer_spec: { type: "fill_blank", mode: "kana", accepted: ["きって"] },
                   explanation: "双写辅音 tt 对应小促音「っ」，因此写作「きって」。",
                   points: 10,
@@ -308,16 +334,16 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                   difficulty: 2,
                   knowledge_id: "japanese:kana:dakuon-long",
                   knowledge_label: "浊音与长促音",
-                  prompt: "听音频朗读，判断所听到的长音词汇对应哪一项：",
-                  instruction: "点击播放后选择匹配词汇",
+                  prompt: "听音频朗读，判断所听到的长音词汇对应哪一项含义：",
+                  instruction: "点击播放后辨别长短音并选择含义",
                   payload: {
                     audio_text: "おばあさん",
                     audio_lang: "ja-JP",
                     options: [
-                      { id: "a", text: "おばあさん（祖母 / 奶奶）" },
-                      { id: "b", text: "おばさん（阿姨）" },
-                      { id: "c", text: "がっこう（学校）" },
-                      { id: "d", text: "きって（邮票）" },
+                      { id: "a", text: "祖母 / 奶奶（含长音）" },
+                      { id: "b", text: "阿姨 / 伯母（短音）" },
+                      { id: "c", text: "学校（含促音与长音）" },
+                      { id: "d", text: "邮票（含促音）" },
                     ],
                   },
                   answer_spec: { type: "single_choice", correct_option: "a" },
@@ -372,8 +398,8 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
               title: "第 3 课：每日问候与礼貌表达",
               summary: "学习日本生活中最高频的问候语、感谢与致歉表达。",
               objectives: [
-                "区分 おはようございます、こんにちは、こんばんは 的适用时段",
-                "掌握 ありがとうございます、すみません、さようなら 的用法",
+                "区分 おはようございます、こんにちは、こんばんは、おやすみなさい 的适用时段",
+                "掌握 ありがとうございます、すみません、さようなら 的礼貌用法",
               ],
               prerequisite_lesson_id: "jp-starter-u1-l2",
               knowledge_ids: ["japanese:expression:greetings"],
@@ -383,7 +409,20 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                 {
                   kind: "explanation",
                   title: "时间问候与敬体结尾",
-                  body: "对老师、长辈或初次见面的人打招呼时，早上要说完整的「おはようございます」（仅对熟人或朋友可简说「おはよう」）。白天用「こんにちは」（注意结尾写作「は」），傍晚以后用「こんばんは」（结尾同样写作「は」）。「すみません」既可表示「对不起」，也可用于搭话时说「请问/打扰一下」。",
+                  body: "对老师、长辈或初次见面的人打招呼时，早上要说完整的「おはようございます」（仅对熟人或朋友可简说「おはよう」）。白天用「こんにちは」（注意结尾写作「は」），傍晚以后用「こんばんは」（结尾同样写作「は」），睡前或夜晚道别说「おやすみなさい」。「すみません」既可表示「对不起」，也可用于搭话时说「请问/打扰一下」；分别时常用礼貌的「さようなら」。",
+                },
+                {
+                  kind: "vocab_table",
+                  title: "日常高频寒暄与礼貌表达对照表",
+                  items: [
+                    { term: "おはようございます", reading: "ohayou gozaimasu", meaning: "早上好（对老师/长辈/正式场合）", audio_text: "おはようございます" },
+                    { term: "こんにちは", reading: "konnichiwa", meaning: "你好（白天；结尾 は 读 wa）", audio_text: "こんにちは" },
+                    { term: "こんばんは", reading: "konbanwa", meaning: "晚上好（结尾 は 读 wa）", audio_text: "こんばんは" },
+                    { term: "おやすみなさい", reading: "oyasuminasai", meaning: "晚安", audio_text: "おやすみなさい" },
+                    { term: "ありがとうございます", reading: "arigatou gozaimasu", meaning: "非常感谢", audio_text: "ありがとうございます" },
+                    { term: "すみません", reading: "sumimasen", meaning: "对不起 / 不好意思 / 劳驾", audio_text: "すみません" },
+                    { term: "さようなら", reading: "sayounara", meaning: "再见", audio_text: "さようなら" },
+                  ],
                 },
                 {
                   kind: "dialogue",
@@ -485,7 +524,7 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                   knowledge_label: "日常寒暄与礼貌表达",
                   prompt: "请用平假名写出向老师或长辈表达「非常感谢」的完整礼貌用语：",
                   instruction: "填入完整假名表达",
-                  payload: { placeholder: "例如 ありがとうございます" },
+                  payload: { placeholder: "请输入平假名完整礼貌致谢用语" },
                   answer_spec: { type: "fill_blank", mode: "kana", accepted: ["ありがとうございます"] },
                   explanation: "「ありがとうございます」是日常最常用的敬体致谢表达。",
                   points: 10,
@@ -519,6 +558,9 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                     { term: "私（わたし）", reading: "わたし (watashi)", meaning: "我", audio_text: "わたし" },
                     { term: "学生（がくせい）", reading: "がくせい (gakusei)", meaning: "学生", audio_text: "がくせい" },
                     { term: "先生（せんせい）", reading: "せんせい (sensei)", meaning: "老师", audio_text: "せんせい" },
+                    { term: "東京（とうきょう）", reading: "とうきょう (toukyou)", meaning: "东京", audio_text: "とうきょう" },
+                    { term: "はじめまして", reading: "hajimemashite", meaning: "初次见面", audio_text: "はじめまして" },
+                    { term: "どうぞよろしくお願いします", reading: "douzo yoroshiku onegaishimasu", meaning: "请多关照", audio_text: "どうぞよろしくお願いします" },
                     { term: "私は学生です。", reading: "わたしはがくせいです。", meaning: "我是学生。", audio_text: "私は学生です。" },
                     { term: "先生ではありません。", reading: "せんせいではありません。", meaning: "（我）不是老师。", audio_text: "先生ではありません。" },
                   ],
@@ -788,6 +830,17 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                   ],
                 },
                 {
+                  kind: "vocab_table",
+                  title: "第 6 课阶段核心词汇表",
+                  items: [
+                    { term: "鈴木（すずき）", reading: "すずき (suzuki)", meaning: "铃木（常见姓氏）", audio_text: "すずき" },
+                    { term: "中（なか）", reading: "なか (naka)", meaning: "里面 / 内部", audio_text: "なか" },
+                    { term: "新しい（あたらしい）", reading: "あたらしい (atarashii)", meaning: "新的", audio_text: "あたらしい" },
+                    { term: "あります", reading: "arimasu", meaning: "有（用于无生命物品）", audio_text: "あります" },
+                    { term: "高い（たかい）", reading: "たかい (takai)", meaning: "高的 / 贵的", audio_text: "たかい" },
+                  ],
+                },
+                {
                   kind: "summary",
                   title: "本节要点小结",
                   body: "阅读时先抓「〜は」定位主角，再看「〜の〜」厘清修饰关系，最后看句尾「です / あります」确认肯定或否定。",
@@ -847,7 +900,7 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                   knowledge_label: "日常物品词汇",
                   prompt: "请写出汉字词「電話」的平假名读音：",
                   instruction: "填入平假名",
-                  payload: { placeholder: "例如 でんわ" },
+                  payload: { placeholder: "请输入「電話」的平假名读音" },
                   answer_spec: { type: "fill_blank", mode: "kana", accepted: ["でんわ"] },
                   explanation: "電＝でん、話＝わ，合起来读作「でんわ」。",
                   points: 10,
@@ -906,6 +959,9 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                     { term: "読みます（よみます）", reading: "よみます (yomimasu)", meaning: "读（原形：読む）", audio_text: "本を読みます。" },
                     { term: "聞きます（ききます）", reading: "ききます (kikimasu)", meaning: "听（原形：聞く）", audio_text: "音楽を聞きます。" },
                     { term: "見ます（みます）", reading: "みます (mimasu)", meaning: "看（原形：見る）", audio_text: "テレビを見ます。" },
+                    { term: "ご飯（ごはん）", reading: "ごはん (gohan)", meaning: "米饭 / 餐食", audio_text: "ごはん" },
+                    { term: "音楽（おんがく）", reading: "おんがく (ongaku)", meaning: "音乐", audio_text: "おんがく" },
+                    { term: "毎日（まいにち）", reading: "まいにち (mainichi)", meaning: "每天", audio_text: "まいにち" },
                   ],
                 },
                 {
@@ -1025,6 +1081,18 @@ export const STARTER_JAPANESE_PACK = Object.freeze({
                   kind: "explanation",
                   title: "动作场所「で」vs 存在/移动目的地「に / へ」",
                   body: "在某个地点发生具体动作（学习、吃饭、看书）时，地点后面用「で」，例如「図書館で勉強します（在图书馆学习）」「家でご飯を食べます（在家吃饭）」。而表示人或物在某处（います / あります）或移动到某处时，则常用「に」或「へ」（例：図書館へ行きます）。",
+                },
+                {
+                  kind: "vocab_table",
+                  title: "第 8 课场所、时间与动作日记高频词",
+                  items: [
+                    { term: "図書館（としょかん）", reading: "としょかん (toshokan)", meaning: "图书馆", audio_text: "としょかん" },
+                    { term: "勉強します（べんきょうします）", reading: "べんきょうします (benkyou shimasu)", meaning: "学习", audio_text: "べんきょうします" },
+                    { term: "日曜日（にちようび）", reading: "にちようび (nichiyoubi)", meaning: "星期天", audio_text: "にちようび" },
+                    { term: "家（いえ）", reading: "いえ (ie)", meaning: "家", audio_text: "いえ" },
+                    { term: "友達（ともだち）", reading: "ともだち (tomodachi)", meaning: "朋友", audio_text: "ともだち" },
+                    { term: "行きます / 行きました", reading: "いきます / いきました", meaning: "去 / 去了", audio_text: "行きます" },
+                  ],
                 },
                 {
                   kind: "summary",
@@ -1191,6 +1259,10 @@ export async function validateContentPack(rawPack) {
     throw new CurriculumError("内容包 language 仅支持 japanese 或 english", 400, "curriculum_pack_invalid");
   }
   const levelCode = assertSafeString(rawPack.level_code, "level_code", 32);
+  const packTaxonomy = TAXONOMY_BY_CODE.get(levelCode);
+  if (!packTaxonomy || packTaxonomy.language !== language) {
+    throw new CurriculumError(`内容包 level_code 与语言不匹配或不在分类体系内: ${levelCode}`, 400, "curriculum_pack_invalid");
+  }
   const title = assertSafeString(rawPack.title, "title", 140);
   const author = assertSafeString(rawPack.author, "author", 120);
   const provider = assertSafeString(rawPack.provider, "provider", 120);
@@ -1221,8 +1293,12 @@ export async function validateContentPack(rawPack) {
       throw new CurriculumError("课程语言无效", 400, "curriculum_pack_invalid");
     }
     assertSafeString(course?.category || "foundations", "course.category", 40);
-    assertSafeString(course?.level_code || levelCode, "course.level_code", 32);
-    assertSafeString(course?.level_label || levelCode, "course.level_label", 60);
+    const cLevelCode = assertSafeString(course?.level_code || levelCode, "course.level_code", 32);
+    const courseTaxonomy = TAXONOMY_BY_CODE.get(cLevelCode);
+    if (!courseTaxonomy || courseTaxonomy.language !== cLang) {
+      throw new CurriculumError(`课程 ${cid} 的 level_code 无效或与语言不匹配: ${cLevelCode}`, 400, "curriculum_pack_invalid");
+    }
+    assertSafeString(course?.level_label || courseTaxonomy.label, "course.level_label", 60);
     assertSafeString(course?.title, "course.title", 140);
     assertSafeString(course?.description, "course.description", 1200);
     assertSafeString(course?.target_audience, "course.target_audience", 400);

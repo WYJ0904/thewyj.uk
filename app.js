@@ -9265,6 +9265,9 @@ curriculumController = createLazyController({
     getSession: () => state.session,
     speakText,
     stopSpeech,
+    syncLearningNow: async () => {
+      await learningSyncManager?.syncNow?.();
+    },
     openWrongBook: async () => {
       pushRoute("/language/japanese");
       enterProject("japanese", false);

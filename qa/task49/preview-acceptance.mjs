@@ -137,7 +137,7 @@ try {
     assert.equal(statusRes.status, 200);
     const chRes = await httpJson(`${origin}/changelog.js`);
     assert.equal(chRes.status, 200);
-    assert.ok(chRes.text.includes("2026.12.14.4"), "Expected v2026.12.14.4 in changelog.js");
+    assert.ok(chRes.text.includes("2026.12.15.1"), "Expected v2026.12.15.1 in changelog.js");
     const anonCur = await httpJson(`${origin}/api/curriculum/courses`);
     assert.equal(anonCur.status, 401);
   });
@@ -166,6 +166,12 @@ try {
     const pageA = await ctxA.newPage();
     pageA.setDefaultTimeout(35_000);
     pageA.on("pageerror", (e) => pageErrors.push(e.message));
+    pageA.on("response", async (res) => {
+      if ((res.url().includes("/api/curriculum") || res.url().includes("/api/knowledge")) && !res.ok()) {
+        const txt = await res.text().catch(() => "");
+        console.error("[preview-api-err]", res.status(), res.url(), txt.slice(0, 240));
+      }
+    });
 
     await loginViaUi(pageA, userA, pwA);
     await pageA.locator('#v3Sidebar [data-v3-nav="curriculum"]').click();
@@ -175,10 +181,14 @@ try {
     assert.equal(await pageA.locator("#curriculumOpenAdminBtn").isVisible(), false);
     await pageA.screenshot({ path: path.join(EVIDENCE_DIR, "curriculum-catalog.png"), fullPage: true });
 
+    // R05 taxonomy check & R04 Lesson 1 15-kana table check
+    const levelOpts = await pageA.evaluate(() => [...document.querySelectorAll("#curriculumLevelFilter option")].map((o) => o.value));
+    assert.ok(levelOpts.includes("cefr_b2") && levelOpts.includes("cefr_c1"), "R05 CEFR B2/C1 missing in cloud filter");
     await pageA.locator('[data-open-course="jp-starter-core"]').click();
     await pageA.locator("#curriculumLicenseCard").filter({ hasText: "非 JLPT 官方真题" }).waitFor({ timeout: 15_000 });
     await pageA.locator('[data-enter-lesson="jp-starter-u1-l1"]').click();
     await pageA.locator("#curriculumLessonView").waitFor({ state: "visible", timeout: 15_000 });
+    await pageA.locator(".cur-vocab-item").filter({ hasText: "し / シ" }).waitFor({ timeout: 10_000 });
     await pageA.click("#curriculumMarkStudiedBtn");
 
     // Intentional wrong submission -> verify explanation -> wrong book -> backlink
@@ -209,6 +219,17 @@ try {
 
     await pageA.click("#curriculumLessonBackBtn");
     await pageA.locator("#curriculumDetailHero").filter({ hasText: "100%（8 / 8 节）" }).waitFor({ timeout: 20_000 });
+    // R06: Verify completed lessons created Task 11 test_history rounds & updated active profile study_plan in cloud D1
+    const r06Overview = await pageA.evaluate(async () => {
+      const token = localStorage.getItem("wyjAccountSession") || sessionStorage.getItem("wyjAccountSession") || "";
+      const res = await fetch("/api/curriculum/overview", {
+        credentials: "same-origin",
+        headers: token ? { "X-Session-Token": token } : {},
+      });
+      return res.json();
+    });
+    assert.ok(r06Overview?.study_plan?.curriculum_rounds_recorded === 8, `R06 expected 8 curriculum study rounds in test_history, got ${JSON.stringify(r06Overview?.study_plan)}`);
+    assert.ok(r06Overview?.study_plan?.today_total >= 32, `R06 expected today_total >= 32, got ${JSON.stringify(r06Overview?.study_plan)}`);
     await ctxA.close();
 
     // Cross-device verification (fresh browser context + 390px mobile viewport)
@@ -234,6 +255,21 @@ try {
     await pageA.locator('#v3Sidebar [data-v3-nav="knowledge"]').click();
     await pageA.locator("#knowledgePage").waitFor({ state: "visible", timeout: 20_000 });
     await pageA.locator('#knowledgeStatusPill[data-tone="success"]').waitFor({ timeout: 20_000 });
+    const limitsHintTxt = await pageA.locator("#knowledgeLimitsHint").textContent();
+    assert.ok(limitsHintTxt.includes("32 MiB") && limitsHintTxt.includes("80 MiB"), `R01 live Word cap disclosure missing: ${limitsHintTxt}`);
+    // R01 pre-upload API block for >32 MiB .doc without R2 allocation
+    const oversizedCheck = await pageA.evaluate(async () => {
+      const token = localStorage.getItem("wyjAccountSession") || sessionStorage.getItem("wyjAccountSession") || "";
+      const res = await fetch("/api/knowledge/uploads/init", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", ...(token ? { "X-Session-Token": token } : {}) },
+        body: JSON.stringify({ file_name: "precheck-too-big.doc", mime_type: "application/msword", size_bytes: 33 * 1024 * 1024 }),
+      });
+      return { status: res.status, body: await res.json().catch(() => ({})) };
+    });
+    assert.equal(oversizedCheck.status, 413, `R01 expected 413 pre-upload rejection for >32 MiB .doc, got ${oversizedCheck.status}`);
+    assert.equal(oversizedCheck.body?.code, "knowledge_doc_too_large_for_binary");
     await pageA.waitForFunction(() => (document.getElementById("knowledgeAiQuotaSummary")?.textContent || "").includes("@cf/baai/bge-m3"), null, { timeout: 20_000 });
 
     const docxJaBytes = buildDocxFixture({

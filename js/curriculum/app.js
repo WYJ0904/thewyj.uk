@@ -153,6 +153,7 @@ export function createCurriculumController({
   getSession,
   speakText,
   stopSpeech,
+  syncLearningNow,
   openWrongBook,
   navigate,
 } = {}) {
@@ -171,6 +172,9 @@ export function createCurriculumController({
     drafts: new Map(), // exerciseId -> answer structure
     feedbackByExercise: new Map(), // exerciseId -> last submit result
     sentenceOrderSelections: new Map(), // exerciseId -> array of tileIds
+    exerciseAudioMap: new Map(), // exerciseId -> spoken text (kept out of DOM attributes)
+    dueReview: null, // active server-issued Task26 review ticket state
+    dueReviewFeedback: null,
     adminData: null,
     bound: false,
     flushingOutbox: false,
@@ -470,14 +474,21 @@ export function createCurriculumController({
       </div>
     `;
 
-    const suggestions = Array.isArray(ov.study_plan?.suggestions) ? ov.study_plan.suggestions : [];
-    const planLabel = ov.study_plan?.configured
-      ? `每日学习计划目标：${Number(ov.study_plan.daily_goal || 0)} 项`
-      : "尚未在学习计划中设定每日目标，以下为自适应建议：";
+    const sp = ov.study_plan || {};
+    const suggestions = Array.isArray(sp.suggestions) ? sp.suggestions : [];
+    const profileLabel = sp.active_profile || "我";
+    const planLabel = sp.configured
+      ? `学习计划（${profileLabel}）：今日完成 ${Number(sp.today_total || 0)} / ${Number(sp.daily_goal || 0)} 题 · 今日复习 ${Number(sp.today_review || 0)} / ${Number(sp.review_goal || 0)} · 连续学习 ${Number(sp.streak_current || 0)} 天`
+      : `学习档案「${profileLabel}」今日已计入学习计划统计 ${Number(sp.today_total || 0)} 题（可在学习计划中设定每日目标）：`;
 
     planStrip.innerHTML = `
-      <p class="meta-line cur-plan-heading">${escapeHtml(planLabel)}</p>
+      <p class="meta-line cur-plan-heading tabular-nums">${escapeHtml(planLabel)}</p>
       <div class="cur-plan-actions">
+        ${dueReviews.length ? `
+          <button class="primary cur-plan-chip" type="button" id="curriculumStartDueReviewBtn">
+            进入 Task 26 到期复习（${dueReviews.length}）
+          </button>
+        ` : ""}
         ${suggestions.map((s, idx) => `
           <button class="button-secondary cur-plan-chip" type="button" data-cur-plan-idx="${idx}">
             ${escapeHtml(s.label || "")}
@@ -486,11 +497,19 @@ export function createCurriculumController({
       </div>
     `;
 
+    el("curriculumStartDueReviewBtn")?.addEventListener("click", () => {
+      void startDueReviewSession();
+    });
+
     planStrip.querySelectorAll("[data-cur-plan-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.curPlanIdx);
         const item = suggestions[idx];
         if (!item) return;
+        if (item.type === "review") {
+          void startDueReviewSession();
+          return;
+        }
         if (item.type === "wrong_book" && typeof openWrongBook === "function") {
           openWrongBook(item.lesson_id ? { lessonId: item.lesson_id } : {});
           return;
@@ -501,6 +520,151 @@ export function createCurriculumController({
           void openCourseDetail(item.course_id);
         }
       });
+    });
+    renderDueReviewPanel();
+  }
+
+  function wireOrderControls(container, rerenderCb) {
+    container.querySelectorAll("[data-order-exercise]").forEach((box) => {
+      const exId = box.dataset.orderExercise;
+      box.querySelectorAll("[data-add-tile]").forEach((tileBtn) => {
+        tileBtn.addEventListener("click", () => {
+          const list = [...(state.sentenceOrderSelections.get(exId) || [])];
+          const tid = tileBtn.dataset.addTile;
+          if (!list.includes(tid)) list.push(tid);
+          state.sentenceOrderSelections.set(exId, list);
+          state.drafts.set(exId, list);
+          rerenderCb(exId);
+        });
+      });
+      box.querySelectorAll("[data-remove-tile-idx]").forEach((chipBtn) => {
+        chipBtn.addEventListener("click", () => {
+          const idx = Number(chipBtn.dataset.removeTileIdx);
+          const list = [...(state.sentenceOrderSelections.get(exId) || [])];
+          list.splice(idx, 1);
+          state.sentenceOrderSelections.set(exId, list);
+          state.drafts.set(exId, list);
+          rerenderCb(exId);
+        });
+      });
+      box.querySelectorAll("[data-reset-tiles]").forEach((resetBtn) => {
+        resetBtn.addEventListener("click", () => {
+          state.sentenceOrderSelections.set(exId, []);
+          state.drafts.set(exId, []);
+          rerenderCb(exId);
+        });
+      });
+    });
+  }
+
+  function renderDueReviewPanel() {
+    const panel = el("curriculumDueReviewPanel");
+    if (!panel) return;
+    if (!state.dueReview?.exercise) {
+      panel.classList.add("hidden");
+      panel.hidden = true;
+      panel.innerHTML = "";
+      return;
+    }
+    panel.classList.remove("hidden");
+    panel.hidden = false;
+    const rev = state.dueReview;
+    const ex = rev.exercise;
+    const p = ex.payload || {};
+    if (p.audio_text) state.exerciseAudioMap.set(ex.id, p.audio_text);
+    const fb = state.dueReviewFeedback;
+    panel.innerHTML = `
+      <article class="cur-card cur-exercise-card cur-due-review-card" data-exercise-card="${escapeHtml(ex.id)}">
+        <div class="cur-subbar">
+          <div class="cur-badges">
+            <span class="status-badge" data-tone="info">Task 26 间隔复习队列</span>
+            <span class="cur-level-pill">${escapeHtml(rev.knowledge_label || rev.knowledge_id)}</span>
+            <span class="meta-line">来源章节：${escapeHtml(rev.lesson_title || rev.lesson_id)}</span>
+          </div>
+          <button class="button-ghost" type="button" id="curriculumCloseDueReviewBtn">收起复习</button>
+        </div>
+        <p class="cur-ex-prompt">${escapeHtml(ex.prompt || "")}</p>
+        ${ex.instruction ? `<p class="meta-line">${escapeHtml(ex.instruction)}</p>` : ""}
+        ${p.audio_text ? `
+          <div class="cur-listening-bar">
+            <button class="button-secondary cur-review-audio-btn" type="button" data-ex-audio-id="${escapeHtml(ex.id)}">🔊 ${escapeHtml(uiText("playAudio"))}</button>
+            ${p.transcript_hint ? `<span class="meta-line">${escapeHtml(p.transcript_hint)}</span>` : ""}
+          </div>
+        ` : ""}
+        ${p.passage ? `<blockquote class="cur-reading-passage"><p class="cur-jp-text">${escapeHtml(p.passage)}</p></blockquote>` : ""}
+        <div class="cur-ex-input-area">
+          ${renderExerciseInput(ex)}
+        </div>
+        <div class="cur-ex-actions">
+          <button class="primary" type="button" id="curriculumSubmitDueReviewBtn" ${fb ? "disabled" : ""}>提交复习作答</button>
+          ${fb ? `<button class="button-secondary" type="button" id="curriculumNextDueReviewBtn">加载下一到期知识点</button>` : ""}
+        </div>
+        ${fb ? `
+          <div class="cur-ex-feedback" data-tone="${fb.correct ? "success" : "error"}">
+            <strong>${fb.correct ? "复习答对！间隔调度已顺延" : "复习有误（已更新间隔时间并记录错题）"}</strong>
+            ${fb.mastery ? `<p class="meta-line tabular-nums">掌握度：${Math.round(Number(fb.mastery.score || 0))} 分 · 复习次数 ${Number(fb.mastery.review_count || 0)} · 下次到期 ${escapeHtml(safeFormatDateTime(fb.mastery.next_review_at))}</p>` : ""}
+            ${fb.explanation ? `<p class="meta-line"><strong>解析：</strong>${escapeHtml(fb.explanation)}</p>` : ""}
+          </div>
+        ` : ""}
+      </article>
+    `;
+    panel.querySelector("#curriculumCloseDueReviewBtn")?.addEventListener("click", () => {
+      state.dueReview = null;
+      state.dueReviewFeedback = null;
+      renderDueReviewPanel();
+    });
+    panel.querySelectorAll(".cur-review-audio-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const text = state.exerciseAudioMap.get(btn.dataset.exAudioId || "") || "";
+        playJapaneseAudio(text, btn);
+      });
+    });
+    wireOrderControls(panel, () => renderDueReviewPanel());
+    panel.querySelector("#curriculumSubmitDueReviewBtn")?.addEventListener("click", () => void handleSubmitDueReview());
+    panel.querySelector("#curriculumNextDueReviewBtn")?.addEventListener("click", () => void startDueReviewSession());
+  }
+
+  async function startDueReviewSession() {
+    setStatusPill("正在获取到期复习知识点…", "info");
+    try {
+      const langParam = state.filters.language ? `?language=${encodeURIComponent(state.filters.language)}` : "";
+      const data = await apiGet(`/api/curriculum/reviews/next${langParam}`);
+      state.dueReviewFeedback = null;
+      if (!data?.review) {
+        state.dueReview = null;
+        renderDueReviewPanel();
+        showToast("当前没有待到期的课程复习知识点", "success");
+        setStatusPill(uiText("ready"), "info");
+        return;
+      }
+      state.dueReview = data.review;
+      renderDueReviewPanel();
+      setStatusPill(uiText("ready"), "info");
+    } catch (error) {
+      setStatusPill(error?.message || "获取复习任务失败", "error");
+      showToast(error?.message || "获取复习任务失败", "error");
+    }
+  }
+
+  async function handleSubmitDueReview() {
+    const rev = state.dueReview;
+    if (!rev?.exercise) return;
+    const btn = el("curriculumSubmitDueReviewBtn");
+    const answer = readExerciseAnswerFromDom(rev.exercise);
+    await runWithButtonFeedback(btn, async () => {
+      try {
+        const res = await api("/api/curriculum/reviews/submit", {
+          ticket_id: rev.ticket_id,
+          event_id: makeIdempotencyKey(),
+          answer,
+        });
+        state.dueReviewFeedback = res;
+        await loadOverviewAndCatalog();
+        void syncLearningNow?.().catch?.(() => {});
+        renderDueReviewPanel();
+      } catch (error) {
+        showToast(error?.message || "提交复习作答失败", "error");
+      }
     });
   }
 
@@ -1026,6 +1190,8 @@ export function createCurriculumController({
 
     exList.innerHTML = exercises.map((ex, idx) => {
       const p = ex.payload || {};
+      if (p.audio_text) state.exerciseAudioMap.set(ex.id, p.audio_text);
+      const answered = Boolean(state.feedbackByExercise.get(ex.id) || ex.last_attempt);
       return `
         <article class="cur-card cur-exercise-card" data-exercise-card="${escapeHtml(ex.id)}">
           <header class="cur-ex-head">
@@ -1040,14 +1206,14 @@ export function createCurriculumController({
           ${ex.instruction ? `<p class="meta-line">${escapeHtml(ex.instruction)}</p>` : ""}
           ${p.audio_text ? `
             <div class="cur-listening-bar">
-              <button class="button-secondary cur-ex-audio-btn" type="button" data-audio-text="${escapeHtml(p.audio_text)}">🔊 ${escapeHtml(uiText("playAudio"))}</button>
+              <button class="button-secondary cur-ex-audio-btn" type="button" data-ex-audio-id="${escapeHtml(ex.id)}">🔊 ${escapeHtml(uiText("playAudio"))}</button>
               ${p.transcript_hint ? `<span class="meta-line">${escapeHtml(p.transcript_hint)}</span>` : ""}
             </div>
           ` : ""}
           ${p.passage ? `
             <blockquote class="cur-reading-passage">
               <p class="cur-jp-text">${escapeHtml(p.passage)}</p>
-              ${p.passage_translation ? `<p class="meta-line">${escapeHtml(p.passage_translation)}</p>` : ""}
+              ${p.passage_translation && answered ? `<p class="meta-line">${escapeHtml(p.passage_translation)}</p>` : ""}
             </blockquote>
           ` : ""}
           <div class="cur-ex-input-area">
@@ -1066,7 +1232,10 @@ export function createCurriculumController({
     }).join("");
 
     exList.querySelectorAll(".cur-ex-audio-btn").forEach((btn) => {
-      btn.addEventListener("click", () => playJapaneseAudio(btn.dataset.audioText || "", btn));
+      btn.addEventListener("click", () => {
+        const text = state.exerciseAudioMap.get(btn.dataset.exAudioId || "") || "";
+        playJapaneseAudio(text, btn);
+      });
     });
     exList.querySelectorAll(".cur-jump-wrong-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1074,37 +1243,8 @@ export function createCurriculumController({
       });
     });
 
-    // Wire sentence_order builder controls
-    exList.querySelectorAll("[data-order-exercise]").forEach((box) => {
-      const exId = box.dataset.orderExercise;
-      box.querySelectorAll("[data-add-tile]").forEach((tileBtn) => {
-        tileBtn.addEventListener("click", () => {
-          const list = [...(state.sentenceOrderSelections.get(exId) || [])];
-          const tid = tileBtn.dataset.addTile;
-          if (!list.includes(tid)) list.push(tid);
-          state.sentenceOrderSelections.set(exId, list);
-          state.drafts.set(exId, list);
-          rerenderSingleOrderExercise(exId);
-        });
-      });
-      box.querySelectorAll("[data-remove-tile-idx]").forEach((chipBtn) => {
-        chipBtn.addEventListener("click", () => {
-          const idx = Number(chipBtn.dataset.removeTileIdx);
-          const list = [...(state.sentenceOrderSelections.get(exId) || [])];
-          list.splice(idx, 1);
-          state.sentenceOrderSelections.set(exId, list);
-          state.drafts.set(exId, list);
-          rerenderSingleOrderExercise(exId);
-        });
-      });
-      box.querySelectorAll("[data-reset-tiles]").forEach((resetBtn) => {
-        resetBtn.addEventListener("click", () => {
-          state.sentenceOrderSelections.set(exId, []);
-          state.drafts.set(exId, []);
-          rerenderSingleOrderExercise(exId);
-        });
-      });
-    });
+    // Wire sentence_order builder controls cleanly via shared helper
+    wireOrderControls(exList, rerenderSingleOrderExercise);
 
     // Wire draft tracking on change/input
     exercises.forEach((ex) => {
@@ -1281,7 +1421,15 @@ export function createCurriculumController({
             state.lessonDetail.progress.status = "in_progress";
           }
         }
-        renderLesson();
+        const ackHint = el("curriculumStudyAckHint");
+        if (ackHint && state.lessonDetail?.progress?.study_read_at) {
+          ackHint.textContent = uiText("studiedAck", { time: safeFormatDateTime(state.lessonDetail.progress.study_read_at) });
+        }
+        const headBadge = el("curriculumLessonHead")?.querySelector(".status-badge");
+        if (headBadge && state.lessonDetail?.progress?.status === "in_progress") {
+          headBadge.dataset.tone = "info";
+          headBadge.textContent = uiText("lessonInProgress");
+        }
         showToast("已记录章节学习进度", "success");
       } catch (error) {
         showToast(error?.message || "记录学习进度失败", "error");
@@ -1305,6 +1453,7 @@ export function createCurriculumController({
           state.lessonDetail.progress = res.lesson_progress;
         }
         await loadOverviewAndCatalog();
+        void syncLearningNow?.().catch?.(() => {});
         renderLesson();
         showToast(uiText("lessonCompletePass"), "success");
       } catch (error) {
@@ -1582,6 +1731,8 @@ export function createCurriculumController({
       state.sentenceOrderSelections.clear();
       state.courseDetail = null;
       state.lessonDetail = null;
+      state.dueReview = null;
+      state.dueReviewFeedback = null;
       state.adminData = null;
     }
     applyAccountHeader();
@@ -1658,6 +1809,8 @@ export function createCurriculumController({
       state.overview = null;
       state.courseDetail = null;
       state.lessonDetail = null;
+      state.dueReview = null;
+      state.dueReviewFeedback = null;
       state.adminData = null;
       state.drafts.clear();
       state.feedbackByExercise.clear();
