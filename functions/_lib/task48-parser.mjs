@@ -1407,6 +1407,14 @@ const WORD_MAX_ENTRY_UNCOMPRESSED = 24 * 1024 * 1024;
 const WORD_MAX_TOTAL_UNCOMPRESSED = 80 * 1024 * 1024;
 const WORD_MAX_COMPRESSION_RATIO = 120;
 
+export const TASK48_WORD_PARSE_LIMITS = Object.freeze({
+  maxBinaryDocBytes: TASK48_MAX_BINARY_DOC_BYTES,
+  maxDocxEntries: WORD_MAX_ZIP_ENTRIES,
+  maxDocxEntryBytes: WORD_MAX_ENTRY_UNCOMPRESSED,
+  maxDocxTotalBytes: WORD_MAX_TOTAL_UNCOMPRESSED,
+  maxDocxCompressionRatio: WORD_MAX_COMPRESSION_RATIO,
+});
+
 function readUint16LE(bytes, offset) {
   return bytes[offset] | (bytes[offset + 1] << 8);
 }
@@ -1466,7 +1474,7 @@ async function inflateRawBounded(compressedBytes, maxOutBytes, deadline) {
       if (total > maxOutBytes) {
         await reader.cancel().catch(() => undefined);
         throw new Task48Error(
-          "检测到异常压缩膨胀（疑似压缩炸弹），已中止解析",
+          `检测到异常压缩膨胀（疑似压缩炸弹：单条目解压上限 ${Math.round(WORD_MAX_ENTRY_UNCOMPRESSED / (1024 * 1024))} MiB，累计上限 ${Math.round(WORD_MAX_TOTAL_UNCOMPRESSED / (1024 * 1024))} MiB），已中止解析`,
           422,
           "knowledge_word_zip_bomb",
           false,
@@ -1528,7 +1536,12 @@ async function readZipCentralDirectory(readRange, fileSize, deadline) {
     throw new Task48Error("不支持分卷或 Zip64 超大型 DOCX 归档", 422, "knowledge_word_corrupted", false);
   }
   if (entryCount > WORD_MAX_ZIP_ENTRIES || cdSize > 16 * 1024 * 1024 || cdOffset + cdSize > fileSize) {
-    throw new Task48Error("DOCX 归档目录异常或超出安全上限", 422, "knowledge_word_zip_bomb", false);
+    throw new Task48Error(
+      `DOCX 归档目录异常或超出安全上限（最大 ZIP 条目数 ${WORD_MAX_ZIP_ENTRIES}）`,
+      422,
+      "knowledge_word_zip_bomb",
+      false,
+    );
   }
 
   const cdBytes = await readRange(cdOffset, cdSize);
@@ -1577,10 +1590,20 @@ async function readZipEntryText(readRange, fileSize, entry, totalState, deadline
     throw new Task48Error("DOCX 使用了不受支持的压缩算法", 422, "knowledge_word_corrupted", false);
   }
   if (entry.uncompressedSize > WORD_MAX_ENTRY_UNCOMPRESSED || totalState.bytes + entry.uncompressedSize > WORD_MAX_TOTAL_UNCOMPRESSED) {
-    throw new Task48Error("DOCX 解压后体积超出安全上限（疑似压缩炸弹）", 422, "knowledge_word_zip_bomb", false);
+    throw new Task48Error(
+      `DOCX 解压后体积超出安全上限（单条目 ≤ ${Math.round(WORD_MAX_ENTRY_UNCOMPRESSED / (1024 * 1024))} MiB，累计 ≤ ${Math.round(WORD_MAX_TOTAL_UNCOMPRESSED / (1024 * 1024))} MiB）`,
+      422,
+      "knowledge_word_zip_bomb",
+      false,
+    );
   }
   if (entry.compressedSize > 0 && entry.uncompressedSize > 512 * 1024 && (entry.uncompressedSize / entry.compressedSize) > WORD_MAX_COMPRESSION_RATIO) {
-    throw new Task48Error("DOCX 压缩比异常（疑似压缩炸弹），已拒绝解析", 422, "knowledge_word_zip_bomb", false);
+    throw new Task48Error(
+      `DOCX 压缩比异常（超过 ${WORD_MAX_COMPRESSION_RATIO}:1 安全上限，疑似压缩炸弹），已拒绝解析`,
+      422,
+      "knowledge_word_zip_bomb",
+      false,
+    );
   }
   if (entry.localHeaderOffset + 30 > fileSize) {
     throw new Task48Error("DOCX 文件条目偏移越界", 422, "knowledge_word_corrupted", true);
@@ -1605,7 +1628,12 @@ async function readZipEntryText(readRange, fileSize, entry, totalState, deadline
   }
   totalState.bytes += rawBytes.byteLength;
   if (totalState.bytes > WORD_MAX_TOTAL_UNCOMPRESSED) {
-    throw new Task48Error("DOCX 解压总量超出安全上限", 422, "knowledge_word_zip_bomb", false);
+    throw new Task48Error(
+      `DOCX 解压总量超出 ${Math.round(WORD_MAX_TOTAL_UNCOMPRESSED / (1024 * 1024))} MiB 安全上限`,
+      422,
+      "knowledge_word_zip_bomb",
+      false,
+    );
   }
   return new TextDecoder("utf-8", { fatal: false }).decode(rawBytes);
 }
@@ -1983,13 +2011,93 @@ const CP1252_EXTRA = Object.freeze({
   0x9e: 0x017e, 0x9f: 0x0178,
 });
 
+const CP1252_UNDEFINED_BYTES = new Set([0x81, 0x8d, 0x8f, 0x90, 0x9d]);
+
+function resolveDocLidCharset(lid) {
+  switch (Number(lid || 0)) {
+    case 0x0804:
+    case 0x1004:
+    case 0x0004:
+      return "gbk";
+    case 0x0404:
+    case 0x0c04:
+    case 0x1404:
+    case 0x7c04:
+      return "big5";
+    case 0x0411:
+    case 0x0011:
+      return "shift_jis";
+    case 0x0412:
+    case 0x0012:
+      return "euc-kr";
+    default:
+      return "windows-1252";
+  }
+}
+
 function decodeCp1252(bytes) {
   let out = "";
+  let consecutiveHigh = 0;
   for (let i = 0; i < bytes.byteLength; i += 1) {
     const b = bytes[i];
+    if (CP1252_UNDEFINED_BYTES.has(b)) {
+      throw new Task48Error(
+        "旧版 .doc 包含无法识别的传统编码控制字节，为避免索引乱码已拒绝解析；请在 Word 中另存为 .docx 后上传",
+        422,
+        "knowledge_word_encoding_unsupported",
+        false,
+      );
+    }
+    if (b >= 0x80) {
+      consecutiveHigh += 1;
+      if (consecutiveHigh >= 4) {
+        throw new Task48Error(
+          "检测到未标注代码页或疑似乱码的多字节二进制片段，已拒绝索引；请使用现代 Word 重新保存为 .docx 后上传",
+          422,
+          "knowledge_word_encoding_unsupported",
+          false,
+        );
+      }
+    } else {
+      consecutiveHigh = 0;
+    }
     out += String.fromCharCode(b >= 0x80 && b <= 0x9f ? (CP1252_EXTRA[b] || b) : b);
   }
   return out;
+}
+
+function decodeCompressedWordPiece(bytes, preferredCharset) {
+  let hasHigh = false;
+  for (let i = 0; i < bytes.byteLength; i += 1) {
+    if (bytes[i] >= 0x80) {
+      hasHigh = true;
+      break;
+    }
+  }
+  if (!hasHigh) {
+    let ascii = "";
+    for (let i = 0; i < bytes.byteLength; i += 1) {
+      ascii += String.fromCharCode(bytes[i]);
+    }
+    return ascii;
+  }
+  if (preferredCharset !== "windows-1252") {
+    try {
+      const decoded = new TextDecoder(preferredCharset, { fatal: true }).decode(bytes);
+      if (!decoded.includes("\uFFFD")) return decoded;
+    } catch {
+      const onlySafeCp1252Punct = [...bytes].every((b) => b < 0x80 || (b >= 0x80 && b <= 0x9f && !CP1252_UNDEFINED_BYTES.has(b)));
+      if (!onlySafeCp1252Punct) {
+        throw new Task48Error(
+          `旧版 .doc（${preferredCharset}）包含损坏或无法解码的传统代码页字节，为避免索引乱码已拒绝解析；请在 Word 中另存为 .docx 后上传`,
+          422,
+          "knowledge_word_encoding_unsupported",
+          false,
+        );
+      }
+    }
+  }
+  return decodeCp1252(bytes);
 }
 
 function parseOle2CompoundStreams(bytes, deadline) {
@@ -2251,11 +2359,13 @@ export async function parseDocBinaryBytes(bytes, options = {}) {
   if (pcdtSize < 4 || pos + pcdtSize > clx.byteLength) {
     throw new Task48Error("DOC Pcdt 长度无效", 422, "knowledge_word_corrupted", true);
   }
+  const fibLid = readUint16LE(wordBytes, 0x0006);
+  const preferredCharset = resolveDocLidCharset(fibLid);
   const pieceCount = Math.floor((pcdtSize - 4) / 12);
   const cpBase = pos;
   const pcdBase = pos + (pieceCount + 1) * 4;
   let assembled = "";
-  const utf16Decoder = new TextDecoder("utf-16le", { fatal: false });
+  const utf16Decoder = new TextDecoder("utf-16le", { fatal: true });
   for (let i = 0; i < pieceCount; i += 1) {
     if (i % 64 === 0) checkDeadline(deadline);
     const cpStart = readUint32LE(clx, cpBase + i * 4);
@@ -2269,12 +2379,23 @@ export async function parseDocBinaryBytes(bytes, options = {}) {
       const startByte = Math.floor(fcOffset / 2);
       const endByte = Math.min(wordBytes.byteLength, startByte + charCount);
       if (startByte < wordBytes.byteLength) {
-        assembled += decodeCp1252(wordBytes.subarray(startByte, endByte));
+        assembled += decodeCompressedWordPiece(wordBytes.subarray(startByte, endByte), preferredCharset);
       }
     } else {
       const endByte = Math.min(wordBytes.byteLength, fcOffset + charCount * 2);
       if (fcOffset < wordBytes.byteLength) {
-        assembled += utf16Decoder.decode(wordBytes.subarray(fcOffset, endByte));
+        try {
+          const slice = wordBytes.subarray(fcOffset, endByte);
+          const evenLen = slice.byteLength - (slice.byteLength % 2);
+          assembled += utf16Decoder.decode(slice.subarray(0, evenLen));
+        } catch {
+          throw new Task48Error(
+            "旧版 .doc UTF-16LE 正文包含无效代理编码或乱码，已拒绝索引；请在 Word 中另存为 .docx 后上传",
+            422,
+            "knowledge_word_encoding_unsupported",
+            false,
+          );
+        }
       }
     }
   }

@@ -20,6 +20,8 @@ import {
   TASK48_DEFAULT_MAX_FILE_BYTES,
   TASK48_DEFAULT_MAX_PDF_PAGES,
   TASK48_DEFAULT_PARSE_TIMEOUT_MS,
+  TASK48_MAX_BINARY_DOC_BYTES,
+  TASK48_WORD_PARSE_LIMITS,
   Task48Error,
   tokenizeForFts,
 } from "./task48-parser.mjs";
@@ -444,6 +446,13 @@ export async function getKnowledgeOverview(context, account) {
       cleanup_pending: Number(cleanupRow?.count || 0),
     },
     ai: await getUserAiUsageSummary(context, account),
+    parse_limits: {
+      doc_max_binary_bytes: TASK48_WORD_PARSE_LIMITS.maxBinaryDocBytes,
+      docx_max_entries: TASK48_WORD_PARSE_LIMITS.maxDocxEntries,
+      docx_max_entry_bytes: TASK48_WORD_PARSE_LIMITS.maxDocxEntryBytes,
+      docx_max_total_bytes: TASK48_WORD_PARSE_LIMITS.maxDocxTotalBytes,
+      docx_max_compression_ratio: TASK48_WORD_PARSE_LIMITS.maxDocxCompressionRatio,
+    },
     documents: docs.map(serializeKnowledgeDocument),
     jobs: recentJobs.map(serializeKnowledgeJob),
   };
@@ -498,6 +507,13 @@ export async function initKnowledgeUpload(context, account, input = {}) {
   const sizeBytes = Number(input.size_bytes || 0);
   if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1) {
     throw new Task48Error("文件不能为空（必须至少 1 字节）", 422, "knowledge_file_empty");
+  }
+  if (resolved.docType === "doc" && sizeBytes > TASK48_MAX_BINARY_DOC_BYTES) {
+    throw new Task48Error(
+      `旧版二进制 .doc 受边缘解析内存限制，单文件上限为 ${formatMbLabel(TASK48_MAX_BINARY_DOC_BYTES)}；请在上传前另存为 .docx 或 .pdf（仍享当前套餐 ${formatMbLabel(limits.maxFileBytes)} 单文件额度）`,
+      413,
+      "knowledge_doc_too_large_for_binary",
+    );
   }
   if (sizeBytes > limits.maxFileBytes) {
     throw new Task48Error(

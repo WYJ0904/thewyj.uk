@@ -3,7 +3,9 @@ import { COURSE_VERSION } from "./task26-catalog.mjs";
 import { ALGORITHM_VERSION, masteryView } from "./task26-mastery.mjs";
 import { reconcilePoint } from "./task26-service.mjs";
 import { wrongRecordPrefix } from "./task26-wrong-review.mjs";
+import { recordCurriculumStudyRound } from "./task11-service.mjs";
 import { DEFAULT_PROFILE } from "../../js/language/quiz.js";
+import { PLAN_ID, activityStreak, countStudyDays, dayKey, planAt, progressFor } from "../../js/language/study-plan.js";
 import { base64url } from "./task27-crypto.mjs";
 import { stableStringify } from "./task11-model.mjs";
 import {
@@ -346,10 +348,34 @@ async function runStatementsInBatches(db, stmts, batchSize = 24) {
 
 export async function ensureBuiltinCurriculumSeeded(db) {
   await requireTask49Schema(db);
-  const existing = await firstRow(db, "SELECT id FROM task49_content_packs WHERE pack_key = 'jp-starter' LIMIT 1");
-  if (existing) return;
+  const maxRow = await firstRow(
+    db,
+    "SELECT MAX(version_num) AS max_ver FROM task49_content_packs WHERE pack_key = ?1",
+    [STARTER_JAPANESE_PACK.pack_key],
+  );
+  const maxVer = Number(maxRow?.max_ver || 0);
+  const activeRow = await firstRow(
+    db,
+    "SELECT id, version, version_num FROM task49_content_packs WHERE pack_key = ?1 AND status = 'active' ORDER BY version_num DESC LIMIT 1",
+    [STARTER_JAPANESE_PACK.pack_key],
+  );
+  if (maxVer > 0 && !activeRow) return; // Respect admin disable of pack
+  if (maxVer >= STARTER_JAPANESE_PACK.version_num) {
+    if (Number(activeRow?.version_num || 0) !== STARTER_JAPANESE_PACK.version_num) return;
+    const expectedExercises = STARTER_JAPANESE_PACK.courses.reduce(
+      (sum, c) => sum + c.units.reduce((uSum, u) => uSum + u.lessons.reduce((lSum, l) => lSum + l.exercises.length, 0), 0),
+      0,
+    );
+    const activeExRow = await firstRow(
+      db,
+      "SELECT COUNT(*) AS n FROM task49_exercises WHERE pack_version = ?1 AND status = 'active'",
+      [STARTER_JAPANESE_PACK.version],
+    );
+    if (Number(activeExRow?.n || 0) >= expectedExercises) return;
+  }
   const validated = await validateContentPack(STARTER_JAPANESE_PACK);
-  const stmts = buildMaterializePackStatements(db, validated, "system", "import", "");
+  const action = activeRow ? "update" : "import";
+  const stmts = buildMaterializePackStatements(db, validated, "system", action, activeRow?.version || "");
   await runStatementsInBatches(db, stmts);
 }
 
@@ -833,6 +859,16 @@ function buildWrongBookWord(exercise, language) {
   return alphaToken.slice(0, 80);
 }
 
+async function getActiveLearningProfile(db, userId) {
+  const profileRow = await firstRow(
+    db,
+    "SELECT payload_json FROM task11_learning_sync_records WHERE user_id = ?1 AND data_type = 'learning_config' AND record_id = 'v1|config|YWN0aXZlX3Byb2ZpbGU' AND deleted = 0 LIMIT 1",
+    [userId],
+  );
+  const syncedProfile = String(safeJsonParse(profileRow?.payload_json, {})?.profile || "").trim();
+  return syncedProfile && syncedProfile.length <= 40 ? syncedProfile : DEFAULT_PROFILE;
+}
+
 async function upsertCurriculumWrongBookRecord(db, actor, {
   exercise,
   course,
@@ -843,13 +879,7 @@ async function upsertCurriculumWrongBookRecord(db, actor, {
 }) {
   const word = buildWrongBookWord(exercise, course.language);
   const key = `@wr1:${course.language}:meaning:${exercise.id}`;
-  const profileRow = await firstRow(
-    db,
-    "SELECT payload_json FROM task11_learning_sync_records WHERE user_id = ?1 AND data_type = 'learning_config' AND record_id = 'v1|config|YWN0aXZlX3Byb2ZpbGU' AND deleted = 0 LIMIT 1",
-    [actor.id],
-  );
-  const syncedProfile = String(safeJsonParse(profileRow?.payload_json, {})?.profile || "").trim();
-  const activeProfile = syncedProfile && syncedProfile.length <= 40 ? syncedProfile : DEFAULT_PROFILE;
+  const activeProfile = await getActiveLearningProfile(db, actor.id);
   const prefix = wrongRecordPrefix(activeProfile, "history");
   const recordId = prefix + base64url(new TextEncoder().encode(key));
 
@@ -1363,7 +1393,371 @@ export async function completeCurriculumLesson(db, actor, lessonIdRaw) {
       snapshot.lesson_progress,
     );
   }
-  return snapshot;
+  const courseRow = await firstRow(db, "SELECT language FROM task49_courses WHERE id = ?1", [lesson.course_id]);
+  const activeProfile = await getActiveLearningProfile(db, actor.id);
+  let studyPlanRound = null;
+  if (Number(snapshot.lesson_progress.total_exercises || 0) > 0) {
+    studyPlanRound = await recordCurriculumStudyRound(db, actor, {
+      profile: activeProfile,
+      roundId: `cur:${lesson.id}`,
+      language: courseRow?.language || "japanese",
+      total: Number(snapshot.lesson_progress.total_exercises || 1),
+      correct: Number(snapshot.lesson_progress.correct_exercises || 0),
+      mode: "normal",
+      finishedAt: snapshot.lesson_progress.completed_at || now,
+    }).catch(() => null);
+  }
+  return {
+    ...snapshot,
+    study_plan_profile: activeProfile,
+    study_plan_round: studyPlanRound,
+  };
+}
+
+async function getStudyPlanSnapshot(db, userId, activeProfile, language = "japanese") {
+  const planRow = await firstRow(
+    db,
+    "SELECT payload_json FROM task11_learning_sync_records WHERE user_id = ?1 AND data_type = 'learning_config' AND record_id = ?2 AND deleted = 0 LIMIT 1",
+    [userId, PLAN_ID],
+  );
+  const planPayload = safeJsonParse(planRow?.payload_json, null);
+  const zone = typeof planPayload?.zone === "string" && planPayload.zone ? planPayload.zone : "Asia/Hong_Kong";
+  let today = "2026-01-01";
+  try {
+    today = dayKey(Date.now(), zone);
+  } catch {
+    today = dayKey(Date.now(), "UTC");
+  }
+  const activePlan = planPayload ? planAt(planPayload, activeProfile, language, today) : null;
+  const profilePrefix = `v1|history|${base64url(new TextEncoder().encode(activeProfile))}|`;
+  const historyRows = await allRows(
+    db,
+    `SELECT payload_json
+     FROM task11_learning_sync_records
+     WHERE user_id = ?1 AND data_type = 'test_history' AND deleted = 0 AND record_id LIKE ?2
+     ORDER BY updated_at DESC LIMIT 500`,
+    [userId, `${profilePrefix}%`],
+  );
+  const records = historyRows
+    .map((r) => safeJsonParse(r.payload_json, null))
+    .filter(Boolean);
+  const countsMap = countStudyDays(records, language, zone, Date.now());
+  const todayCounts = countsMap.get(today) || { total: 0, review: 0, rounds: 0, correct: 0 };
+  const prog = progressFor(activePlan, todayCounts, today);
+  const streak = activityStreak(countsMap, today);
+  return {
+    active_profile: activeProfile,
+    language,
+    zone,
+    today,
+    configured: Boolean(activePlan?.goal > 0),
+    daily_goal: Number(activePlan?.goal || 0),
+    review_goal: Number(activePlan?.review || 0),
+    weekly_goal: Number(activePlan?.weekly || 0),
+    scheduled_today: prog.scheduled,
+    today_complete: prog.complete,
+    today_total: todayCounts.total,
+    today_review: todayCounts.review,
+    today_rounds: todayCounts.rounds,
+    remaining_today: prog.remaining,
+    review_remaining_today: prog.reviewRemaining,
+    streak_current: streak.current,
+    streak_longest: streak.longest,
+    study_days_count: countsMap.size,
+    curriculum_rounds_recorded: records.filter((r) => String(r.id || "").startsWith("cur:") || String(r.id || "").startsWith("currev:")).length,
+  };
+}
+
+export async function getNextCurriculumDueReview(db, actor, { language = "" } = {}) {
+  await ensureBuiltinCurriculumSeeded(db);
+  const langFilter = ["japanese", "english"].includes(language) ? language : "";
+  const masteryRows = langFilter
+    ? await allRows(db, "SELECT language, knowledge_id, state_json FROM task26_mastery_states WHERE user_id = ?1 AND language = ?2 LIMIT 256", [actor.id, langFilter])
+    : await allRows(db, "SELECT language, knowledge_id, state_json FROM task26_mastery_states WHERE user_id = ?1 LIMIT 256", [actor.id]);
+
+  const now = Date.now();
+  const overduePoints = [];
+  for (const r of masteryRows) {
+    try {
+      const view = masteryView(JSON.parse(r.state_json), now);
+      if (view.overdue) {
+        overduePoints.push({ language: r.language, knowledge_id: r.knowledge_id, view });
+      }
+    } catch {
+      // Ignore malformed rows
+    }
+  }
+  overduePoints.sort((a, b) => b.view.review_priority - a.view.review_priority);
+  if (!overduePoints.length) {
+    return { due_count: 0, review: null, reason: "review_complete" };
+  }
+
+  const exercises = await allRows(
+    db,
+    `SELECT e.*, l.title AS lesson_title, c.title AS course_title, c.language AS course_language
+     FROM task49_exercises e
+     JOIN task49_lessons l ON l.id = e.lesson_id
+     JOIN task49_courses c ON c.id = e.course_id
+     WHERE e.status = 'active' AND l.status = 'active' AND c.status = 'active'`,
+  );
+  const recentTicket = await firstRow(
+    db,
+    "SELECT question_id FROM task26_question_tickets WHERE user_id = ?1 AND mode = 'review' ORDER BY issued_at DESC, rowid DESC LIMIT 1",
+    [actor.id],
+  );
+
+  let chosenPoint = null;
+  let chosenEx = null;
+  for (const pt of overduePoints) {
+    const matches = exercises.filter((ex) => ex.knowledge_id === pt.knowledge_id && ex.course_language === pt.language);
+    if (!matches.length) continue;
+    chosenPoint = pt;
+    chosenEx = matches.find((ex) => ex.id !== recentTicket?.question_id) || matches[0];
+    break;
+  }
+  if (!chosenPoint || !chosenEx) {
+    return { due_count: 0, review: null, reason: "no_curriculum_exercises_due" };
+  }
+
+  const ticketId = crypto.randomUUID();
+  const issuedIso = nowIso();
+  const expiresIso = new Date(now + 7 * 86400000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const answerSpec = safeJsonParse(chosenEx.answer_spec_json, {});
+  const questionPayload = safeJsonParse(chosenEx.question_payload_json, {});
+  const ticketQuestion = {
+    id: chosenEx.id,
+    family: chosenEx.exercise_type,
+    kind: chosenEx.exercise_type,
+    prompt: chosenEx.prompt,
+    instruction: chosenEx.instruction,
+    answers: [String(answerSpec.correct_option || "")],
+  };
+  const ticketPoint = {
+    id: chosenPoint.knowledge_id,
+    label: chosenEx.knowledge_label,
+    difficulty: Number(chosenEx.difficulty || 1),
+    language: chosenPoint.language,
+  };
+  const shownEventId = crypto.randomUUID();
+  const reviewEventId = crypto.randomUUID();
+  const digestShown = await sha256Hex(`${ticketId}:shown`);
+  const digestReview = await sha256Hex(`${ticketId}:review`);
+
+  await db.batch([
+    db.prepare(
+      `INSERT INTO task26_question_tickets (
+        id, user_id, language, knowledge_id, question_id, question_json, point_json,
+        course_version, algorithm_version, mode, issued_at, expires_at
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 'review', ?10, ?11)`,
+    ).bind(
+      ticketId,
+      actor.id,
+      chosenPoint.language,
+      chosenPoint.knowledge_id,
+      chosenEx.id,
+      JSON.stringify(ticketQuestion),
+      JSON.stringify(ticketPoint),
+      COURSE_VERSION,
+      ALGORITHM_VERSION,
+      issuedIso,
+      expiresIso,
+    ),
+    db.prepare(
+      `INSERT INTO task26_learning_events (
+        user_id, event_id, ticket_id, language, knowledge_id, question_id, family, kind,
+        correct, response_ms, timing_verified, difficulty, accepted_at, algorithm_version,
+        source, platform, channel, input_digest, answer_digest, mistake_code
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'question_shown', NULL, 0, 0, ?8,
+        (SELECT MAX(?9, COALESCE(MAX(accepted_at), ?9)) FROM task26_learning_events WHERE user_id = ?1 AND knowledge_id = ?5),
+        ?10, 'review', 'browser', 'stable', ?11, '', '')`,
+    ).bind(actor.id, shownEventId, ticketId, chosenPoint.language, chosenPoint.knowledge_id, chosenEx.id, chosenEx.exercise_type, Number(chosenEx.difficulty || 1), issuedIso, ALGORITHM_VERSION, digestShown),
+    db.prepare(
+      `INSERT INTO task26_learning_events (
+        user_id, event_id, ticket_id, language, knowledge_id, question_id, family, kind,
+        correct, response_ms, timing_verified, difficulty, accepted_at, algorithm_version,
+        source, platform, channel, input_digest, answer_digest, mistake_code
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'review_started', NULL, 0, 0, ?8,
+        (SELECT MAX(?9, COALESCE(MAX(accepted_at), ?9)) FROM task26_learning_events WHERE user_id = ?1 AND knowledge_id = ?5),
+        ?10, 'review', 'browser', 'stable', ?11, '', '')`,
+    ).bind(actor.id, reviewEventId, ticketId, chosenPoint.language, chosenPoint.knowledge_id, chosenEx.id, chosenEx.exercise_type, Number(chosenEx.difficulty || 1), issuedIso, ALGORITHM_VERSION, digestReview),
+  ]);
+
+  return {
+    due_count: overduePoints.length,
+    review: {
+      ticket_id: ticketId,
+      language: chosenPoint.language,
+      knowledge_id: chosenPoint.knowledge_id,
+      knowledge_label: chosenEx.knowledge_label,
+      course_id: chosenEx.course_id,
+      course_title: chosenEx.course_title,
+      lesson_id: chosenEx.lesson_id,
+      lesson_title: chosenEx.lesson_title,
+      mastery: chosenPoint.view,
+      exercise: {
+        id: chosenEx.id,
+        exercise_order: Number(chosenEx.exercise_order || 1),
+        exercise_type: chosenEx.exercise_type,
+        difficulty: Number(chosenEx.difficulty || 1),
+        knowledge_id: chosenEx.knowledge_id,
+        knowledge_label: chosenEx.knowledge_label,
+        prompt: chosenEx.prompt,
+        instruction: chosenEx.instruction,
+        payload: questionPayload,
+        points: Number(chosenEx.points || 10),
+      },
+    },
+  };
+}
+
+export async function submitCurriculumDueReview(db, actor, input = {}, request = null) {
+  await ensureBuiltinCurriculumSeeded(db);
+  const ticketId = String(input.ticket_id || "").trim();
+  if (!ticketId) {
+    throw new CurriculumError("缺少复习凭据 ticket_id", 400, "curriculum_review_ticket_required");
+  }
+  const ticket = await firstRow(
+    db,
+    "SELECT * FROM task26_question_tickets WHERE id = ?1 AND user_id = ?2 AND mode = 'review'",
+    [ticketId, actor.id],
+  );
+  if (!ticket) {
+    throw new CurriculumError("复习题目不存在或不属于当前账户", 404, "curriculum_review_ticket_not_found");
+  }
+  const eventId = String(input.event_id || ticketId).trim().slice(0, 100);
+  const digest = await sha256Hex(JSON.stringify({ ticket_id: ticketId, event_id: eventId, answer: input.answer ?? null }));
+  const existingEv = await firstRow(
+    db,
+    "SELECT * FROM task26_learning_events WHERE user_id = ?1 AND event_id = ?2",
+    [actor.id, eventId],
+  );
+  if (existingEv && existingEv.input_digest !== digest) {
+    throw new CurriculumError("同一复习事件标识不可用于不同作答", 409, "curriculum_idempotency_conflict");
+  }
+  if (existingEv && ticket.receipt_json) {
+    return { idempotent_replay: true, ...JSON.parse(ticket.receipt_json) };
+  }
+  if (ticket.outcome_event_id && ticket.outcome_event_id !== eventId) {
+    throw new CurriculumError("该复习凭据已完成作答，请获取下一到期知识点", 409, "curriculum_review_ticket_already_answered");
+  }
+  if (!existingEv && Date.parse(ticket.expires_at) < Date.now()) {
+    throw new CurriculumError("复习凭据已过期，请刷新获取最新待复习题", 410, "curriculum_review_ticket_expired");
+  }
+
+  const exercise = await firstRow(
+    db,
+    "SELECT * FROM task49_exercises WHERE id = ?1",
+    [ticket.question_id],
+  );
+  if (!exercise) {
+    throw new CurriculumError("关联课程练习题已下线", 404, "curriculum_exercise_not_found");
+  }
+  const lesson = await firstRow(db, "SELECT * FROM task49_lessons WHERE id = ?1", [exercise.lesson_id]);
+  const course = await firstRow(db, "SELECT * FROM task49_courses WHERE id = ?1", [exercise.course_id]);
+  const graded = gradeCurriculumExercise(exercise, input.answer, ticket.language);
+  const now = nowIso();
+  const responseMs = Math.max(0, Math.min(600_000, Math.trunc(Number(input.response_ms || 0))));
+  const platform = request?.headers?.get?.("Cookie")?.includes("__Host-wyj_app_access=") ? "webview" : "browser";
+  const answerDigest = await sha256Hex(String(graded.userDisplay || ""));
+  const resultDigest = await sha256Hex(`${digest}:result`);
+  const reviewDoneDigest = await sha256Hex(`${digest}:review_completed`);
+
+  await db.batch([
+    db.prepare(
+      `INSERT INTO task26_learning_events (
+        user_id, event_id, ticket_id, language, knowledge_id, question_id, family, kind,
+        correct, response_ms, timing_verified, difficulty, accepted_at, algorithm_version,
+        source, platform, channel, input_digest, answer_digest, mistake_code
+      ) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, 'answer_submitted', ?8, ?9, 1, ?10,
+        (SELECT MAX(?11, COALESCE(MAX(accepted_at), ?11)) FROM task26_learning_events WHERE user_id = ?1 AND knowledge_id = ?5),
+        ?12, 'review', ?13, 'stable', ?14, ?15, ?16
+      FROM task26_question_tickets WHERE id = ?3 AND user_id = ?1 AND outcome_event_id IS NULL
+      ON CONFLICT(user_id, event_id) DO NOTHING`,
+    ).bind(
+      actor.id, eventId, ticketId, ticket.language, ticket.knowledge_id, exercise.id, exercise.exercise_type,
+      graded.correct ? 1 : 0, responseMs, Number(exercise.difficulty || 1), now, ALGORITHM_VERSION, platform,
+      digest, answerDigest, graded.correct ? "" : `curriculum_review_${exercise.exercise_type}`,
+    ),
+    db.prepare(
+      `UPDATE task26_question_tickets
+       SET outcome_event_id = ?1
+       WHERE id = ?2 AND user_id = ?3 AND outcome_event_id IS NULL
+         AND EXISTS (SELECT 1 FROM task26_learning_events WHERE user_id = ?3 AND event_id = ?1 AND input_digest = ?4)`,
+    ).bind(eventId, ticketId, actor.id, digest),
+    db.prepare(
+      `INSERT INTO task26_learning_events (
+        user_id, event_id, ticket_id, language, knowledge_id, question_id, family, kind,
+        correct, response_ms, timing_verified, difficulty, accepted_at, algorithm_version,
+        source, platform, channel, input_digest, answer_digest, mistake_code
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, 0, 0, ?10,
+        (SELECT MAX(?11, COALESCE(MAX(accepted_at), ?11)) FROM task26_learning_events WHERE user_id = ?1 AND knowledge_id = ?5),
+        ?12, 'review', ?13, 'stable', ?14, '', '')
+      ON CONFLICT(user_id, event_id) DO NOTHING`,
+    ).bind(
+      actor.id, `${eventId}:result`, ticketId, ticket.language, ticket.knowledge_id, exercise.id, exercise.exercise_type,
+      graded.correct ? "answer_correct" : "answer_incorrect", graded.correct ? 1 : 0,
+      Number(exercise.difficulty || 1), now, ALGORITHM_VERSION, platform, resultDigest,
+    ),
+    db.prepare(
+      `INSERT INTO task26_learning_events (
+        user_id, event_id, ticket_id, language, knowledge_id, question_id, family, kind,
+        correct, response_ms, timing_verified, difficulty, accepted_at, algorithm_version,
+        source, platform, channel, input_digest, answer_digest, mistake_code
+      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, 'review_completed', ?8, 0, 0, ?9,
+        (SELECT MAX(?10, COALESCE(MAX(accepted_at), ?10)) FROM task26_learning_events WHERE user_id = ?1 AND knowledge_id = ?5),
+        ?11, 'review', ?12, 'stable', ?13, '', '')
+      ON CONFLICT(user_id, event_id) DO NOTHING`,
+    ).bind(
+      actor.id, `${eventId}:review`, ticketId, ticket.language, ticket.knowledge_id, exercise.id, exercise.exercise_type,
+      graded.correct ? 1 : 0, Number(exercise.difficulty || 1), now, ALGORITHM_VERSION, platform, reviewDoneDigest,
+    ),
+  ]);
+
+  const masteryState = await reconcilePoint(db, actor.id, ticket.language, ticket.knowledge_id);
+  let wrongRecordId = "";
+  if (!graded.correct && course && lesson) {
+    wrongRecordId = await upsertCurriculumWrongBookRecord(db, actor, {
+      exercise,
+      course,
+      lesson,
+      graded,
+      eventId,
+      now,
+    });
+  }
+
+  const activeProfile = await getActiveLearningProfile(db, actor.id);
+  const studyPlanRound = await recordCurriculumStudyRound(db, actor, {
+    profile: activeProfile,
+    roundId: `currev:${ticketId}`,
+    language: ticket.language,
+    total: 1,
+    correct: graded.correct ? 1 : 0,
+    mode: "review-history",
+    finishedAt: now,
+  }).catch(() => null);
+
+  const responsePayload = {
+    ticket_id: ticketId,
+    exercise_id: exercise.id,
+    knowledge_id: ticket.knowledge_id,
+    correct: graded.correct,
+    user_answer: graded.userDisplay,
+    correct_answer: graded.correctAnswerSummary,
+    explanation: exercise.explanation,
+    wrong_record_id: wrongRecordId,
+    mastery: masteryView(masteryState),
+    study_plan_profile: activeProfile,
+    study_plan_round: studyPlanRound,
+  };
+  await db.prepare("UPDATE task26_question_tickets SET receipt_json = ?1 WHERE id = ?2 AND user_id = ?3")
+    .bind(JSON.stringify(responsePayload), ticketId, actor.id)
+    .run();
+
+  return {
+    idempotent_replay: false,
+    ...responsePayload,
+  };
 }
 
 export async function getCurriculumOverview(db, actor) {
@@ -1409,13 +1803,15 @@ export async function getCurriculumOverview(db, actor) {
     .sort((a, b) => b.review_priority - a.review_priority)
     .slice(0, 20);
 
+  const activeProfile = await getActiveLearningProfile(db, actor.id);
+  const wrongPrefix = wrongRecordPrefix(activeProfile, "history");
   const wrongRows = await allRows(
     db,
     `SELECT record_id, payload_json, updated_at
      FROM task11_learning_sync_records
-     WHERE user_id = ?1 AND data_type = 'wrong_book' AND deleted = 0
+     WHERE user_id = ?1 AND data_type = 'wrong_book' AND deleted = 0 AND record_id LIKE ?2
      ORDER BY server_updated_at DESC LIMIT 60`,
-    [actor.id],
+    [actor.id, `${wrongPrefix}%`],
   );
   const curriculumWrongItems = [];
   for (const r of wrongRows) {
@@ -1433,13 +1829,8 @@ export async function getCurriculumOverview(db, actor) {
     }
   }
 
-  const planRow = await firstRow(
-    db,
-    "SELECT payload_json FROM task11_learning_sync_records WHERE user_id = ?1 AND data_type = 'learning_config' AND deleted = 0 LIMIT 1",
-    [actor.id],
-  );
-  const planPayload = safeJsonParse(planRow?.payload_json, null);
-  const activePlanEntries = Array.isArray(planPayload?.entries) ? planPayload.entries.filter((e) => e.goal > 0) : [];
+  const activeLanguage = enrollments[0]?.language || catalog.courses[0]?.language || "japanese";
+  const studyPlan = await getStudyPlanSnapshot(db, actor.id, activeProfile, activeLanguage);
 
   const avgMastery = masteryPoints.length
     ? Math.round((masteryPoints.reduce((s, p) => s + Number(p.score || 0), 0) / masteryPoints.length) * 10) / 10
@@ -1457,10 +1848,9 @@ export async function getCurriculumOverview(db, actor) {
     due_reviews: dueReviews,
     wrong_items: curriculumWrongItems,
     study_plan: {
-      configured: activePlanEntries.length > 0,
-      daily_goal: activePlanEntries[0]?.goal || 0,
+      ...studyPlan,
       suggestions: [
-        ...(dueReviews.length ? [{ type: "review", label: `有 ${dueReviews.length} 个到期课程知识点待间隔复习`, lesson_id: dueReviews[0].lesson_id }] : []),
+        ...(dueReviews.length ? [{ type: "review", label: `进入智能复习队列（${dueReviews.length} 个到期课程知识点）`, lesson_id: dueReviews[0].lesson_id }] : []),
         ...(curriculumWrongItems.length ? [{ type: "wrong_book", label: `错题本有 ${curriculumWrongItems.length} 条课程错题可回到原章节巩固`, lesson_id: curriculumWrongItems[0].curriculum.lesson_id }] : []),
         ...(catalog.courses[0]?.progress?.last_lesson_id
           ? [{ type: "continue", label: `继续学习：${catalog.courses[0].title}`, course_id: catalog.courses[0].id, lesson_id: catalog.courses[0].progress.last_lesson_id }]

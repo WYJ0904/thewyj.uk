@@ -751,4 +751,73 @@ export async function listTelemetry(db, searchParams) {
   return { hours, buckets: rows };
 }
 
+export async function recordCurriculumStudyRound(db, account, {
+  profile = "我",
+  roundId,
+  language = "japanese",
+  total = 1,
+  correct = 0,
+  mode = "normal",
+  finishedAt = nowIso(),
+} = {}) {
+  requireDatabase(db);
+  const userId = String(account?.id || "");
+  if (!userId || !roundId) return null;
+  const cleanProfile = String(profile || "我").trim().slice(0, 40) || "我";
+  const encodeB64Url = (txt) => btoa(String.fromCharCode(...new TextEncoder().encode(txt)))
+    .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+  const recordId = `v1|history|${encodeB64Url(cleanProfile)}|${encodeB64Url(String(roundId))}`;
+  const cleanMode = ["normal", "review-current", "review-history"].includes(mode) ? mode : "normal";
+  const safeTotal = Math.max(1, Math.min(500, Math.trunc(Number(total || 1))));
+  const safeCorrect = Math.max(0, Math.min(safeTotal, Math.trunc(Number(correct || 0))));
+  const ts = String(finishedAt || nowIso());
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const [existing, head] = await Promise.all([
+      first(db, `
+        SELECT * FROM task11_learning_sync_records
+        WHERE user_id = ?1 AND data_type = 'test_history' AND record_id = ?2
+      `, [userId, recordId]),
+      first(db, "SELECT version FROM task11_learning_sync_heads WHERE user_id = ?1", [userId]),
+    ]);
+    if (existing && !Number(existing.deleted || 0)) {
+      return learningRecordPayload(existing);
+    }
+    const incoming = {
+      data_type: "test_history",
+      record_id: recordId,
+      payload: {
+        id: String(roundId).slice(0, 100),
+        language: language === "english" ? "english" : "japanese",
+        total: safeTotal,
+        correct: safeCorrect,
+        skipped: 0,
+        mode: cleanMode,
+        finishedAt: ts,
+      },
+      updated_at: ts,
+      deleted: false,
+      client_id: "curriculum-server",
+      client_version: "1",
+      base_server_version: Number(existing?.server_version || 0),
+    };
+    const { canonical, changed } = mergeLearningRecord(existing, incoming);
+    if (!changed) return existing ? learningRecordPayload(existing) : null;
+    await enforceLearningRecordLimits(db, userId, "test_history", existing, canonical);
+    try {
+      const saved = await writeLearningRecord(
+        db,
+        userId,
+        canonical,
+        existing,
+        Math.max(Number(head?.version || 0), Number(existing?.server_version || 0)),
+      );
+      return learningRecordPayload(saved);
+    } catch (error) {
+      if (!(error instanceof LearningSyncWriteConflict) || attempt === 3) throw error;
+    }
+  }
+  return null;
+}
+
 export const __testing = { changelogPayload, resultsOf, writeLearningRecord };

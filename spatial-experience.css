@@ -24128,6 +24128,8 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs {
 .cur-plan-strip { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--ds-border, rgba(128, 128, 128, 0.15)); padding-top: 10px; }
 .cur-plan-heading { margin: 0; }
 .cur-plan-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cur-due-review-panel { margin-top: 10px; border-top: 1px solid var(--ds-border, rgba(128, 128, 128, 0.18)); padding-top: 12px; }
+.cur-due-review-card { background: var(--ds-surface-subtle, rgba(128, 128, 128, 0.04)); }
 .cur-filter-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
 .cur-filter-field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
 .cur-course-grid {

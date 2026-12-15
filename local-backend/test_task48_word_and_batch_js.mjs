@@ -277,6 +277,33 @@ async function main() {
   assert.equal(TASK48_TIER_DEFAULTS.admin.maxTotalBytes, 20 * 1024 * 1024 * 1024);
   assert.equal(TASK48_TIER_DEFAULTS.admin.maxFileBytes, 200 * 1024 * 1024);
 
+  // 2.5 R01: Overview discloses Word parse_limits & pre-upload rejects .doc > 32 MiB while preserving 50 MiB .docx quota
+  const overviewRes = await callApi(env, "GET", "/api/knowledge/overview", { sessionToken: aliceToken });
+  assert.equal(overviewRes.status, 200);
+  assert.equal(overviewRes.json.parse_limits?.doc_max_binary_bytes, 32 * 1024 * 1024);
+  assert.equal(overviewRes.json.parse_limits?.docx_max_total_bytes, 80 * 1024 * 1024);
+
+  const oversizedDocInit = await callApi(env, "POST", "/api/knowledge/uploads/init", {
+    sessionToken: aliceToken,
+    body: { file_name: "oversized-legacy.doc", mime_type: "application/msword", size_bytes: 33 * 1024 * 1024 },
+  });
+  assert.equal(oversizedDocInit.status, 413, oversizedDocInit.text);
+  assert.equal(oversizedDocInit.json.code, "knowledge_doc_too_large_for_binary", oversizedDocInit.text);
+
+  const validLargeDocxInit = await callApi(env, "POST", "/api/knowledge/uploads/init", {
+    sessionToken: aliceToken,
+    body: {
+      file_name: "large-allowed.docx",
+      mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      size_bytes: 35 * 1024 * 1024,
+    },
+  });
+  assert.equal(validLargeDocxInit.status, 201, validLargeDocxInit.text);
+  await callApi(env, "POST", `/api/knowledge/uploads/${encodeURIComponent(validLargeDocxInit.json.upload.session_id)}/abort`, {
+    sessionToken: aliceToken,
+    body: {},
+  });
+
   // 3. Valid multilingual DOCX with headings, lists, hyperlinks & tables
   const docxBytes = buildDocxFixture({
     headings: ["系统架构合同评审 DOCX_HEADER_ALPHA"],
@@ -349,6 +376,68 @@ async function main() {
   assert.equal(docHybrid.status, 200);
   assert.ok(docHybrid.json.hits.some((h) => h.doc_id === binDoc.id));
 
+  // 4.5 R02: Realistic multi-piece MS Word 97-2003 OLE2 fixtures (0Table + Grpprl + mixed CP1252/GBK/Shift-JIS/UTF-16LE + mojibake guard)
+  const mixedZhDocBytes = buildDocBinaryFixture({
+    lid: 0x0804,
+    useZeroTable: true,
+    includeGrpprl: true,
+    pieces: [
+      { text: "Word97 Mixed \x93Quote\x94 ", compressed: true },
+      { bytes: Buffer.from([0xD6, 0xD0, 0xCE, 0xC4]), compressed: true }, // "中文" GBK
+      { text: "\rTokenMixedGbkZh\x07ColTwo\x07\x07日本語ユニコード TokenMixedJa\r", compressed: false },
+    ],
+  });
+  const mixedZhUpload = await uploadAndIndexWordOrText(env, aliceToken, {
+    fileName: "word2003-zh-mixed.doc",
+    mimeType: "application/msword",
+    bytes: mixedZhDocBytes,
+  });
+  assert.equal(mixedZhUpload.res.status, 201, mixedZhUpload.res.text);
+  assert.equal(mixedZhUpload.res.json.document.status, "indexed", mixedZhUpload.res.text);
+  const gbkSearch = await callApi(env, "GET", `/api/knowledge/search?q=${encodeURIComponent("TokenMixedGbkZh")}&mode=keyword`, { sessionToken: aliceToken });
+  assert.equal(gbkSearch.json.total, 1);
+  const gbkDocDetail = await callApi(env, "GET", `/api/knowledge/documents/${mixedZhUpload.res.json.document.id}`, { sessionToken: aliceToken });
+  assert.equal(gbkDocDetail.status, 200);
+  const fullGbkText = gbkDocDetail.json.chunks.map((c) => c.content_text).join("\n");
+  assert.ok(fullGbkText.includes("Word97 Mixed “Quote” 中文"), fullGbkText);
+  assert.ok(fullGbkText.includes("TokenMixedGbkZh | ColTwo"), fullGbkText);
+  assert.ok(fullGbkText.includes("日本語ユニコード TokenMixedJa"), fullGbkText);
+
+  const jaDocBytes = buildDocBinaryFixture({
+    lid: 0x0411,
+    includeGrpprl: true,
+    pieces: [
+      { bytes: Buffer.from([0x93, 0xFA, 0x96, 0x7B, 0x8C, 0xEA]), compressed: true }, // "日本語" Shift-JIS
+      { text: " レガシー契約 TokenLegacyShiftJis\r", compressed: false },
+    ],
+  });
+  const jaDocUpload = await uploadAndIndexWordOrText(env, aliceToken, {
+    fileName: "word2003-ja.doc",
+    mimeType: "application/msword",
+    bytes: jaDocBytes,
+  });
+  assert.equal(jaDocUpload.res.status, 201, jaDocUpload.res.text);
+  assert.equal(jaDocUpload.res.json.document.status, "indexed", jaDocUpload.res.text);
+  const sjisSearch = await callApi(env, "GET", `/api/knowledge/search?q=${encodeURIComponent("TokenLegacyShiftJis")}&mode=keyword`, { sessionToken: aliceToken });
+  assert.equal(sjisSearch.json.total, 1);
+  assert.ok(sjisSearch.json.hits[0].content_preview.includes("日本語"));
+
+  const mojibakeDocBytes = buildDocBinaryFixture({
+    lid: 0x0409,
+    pieces: [
+      { bytes: Buffer.from([0x81, 0x8d, 0x8f, 0xe4, 0xb8, 0xad, 0xe6, 0x96, 0x87]), compressed: true },
+    ],
+  });
+  const mojibakeUpload = await uploadAndIndexWordOrText(env, aliceToken, {
+    fileName: "corrupted-mojibake.doc",
+    mimeType: "application/msword",
+    bytes: mojibakeDocBytes,
+  });
+  assert.equal(mojibakeUpload.res.status, 201);
+  assert.equal(mojibakeUpload.res.json.document.status, "failed");
+  assert.equal(mojibakeUpload.res.json.document.error_code, "knowledge_word_encoding_unsupported");
+  assert.equal(mojibakeUpload.res.json.document.chunk_count, 0);
+
   // 5. Security rejections: forged extension, XXE, ZIP bomb, encrypted DOCX, encrypted DOC, legacy Word 95
   const forgedUpload = await uploadAndIndexWordOrText(env, aliceToken, {
     fileName: "fake.docx",
@@ -380,6 +469,7 @@ async function main() {
   assert.equal(bombUpload.res.status, 201);
   assert.equal(bombUpload.res.json.document.status, "failed");
   assert.equal(bombUpload.res.json.document.error_code, "knowledge_word_zip_bomb");
+  assert.ok(bombUpload.res.json.document.error_message.includes("24 MiB") || bombUpload.res.json.document.error_message.includes("80 MiB"));
 
   const encDocx = buildDocxFixture({ paragraphs: ["Secret"], encryptedZipFlag: true });
   const encDocxUpload = await uploadAndIndexWordOrText(env, aliceToken, {
