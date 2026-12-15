@@ -31,4 +31,5 @@
 14. `node local-backend/test_task49_curriculum_js.mjs` → Exit 0 (`PASS`)
 15. `npm run test:task26` → Exit 0 (`12` 子脚本全部通过)
 16. `node local-backend/test_core_js.mjs`、`node local-backend/test_aeris_public_js.mjs`、`node --test local-backend/test_i05_workspace_shell.mjs local-backend/test_i06_module_experience.mjs local-backend/test_i08_global_polish.mjs local-backend/test_i09_system_feedback.mjs qa/p07-*` → 全部 Exit 0
-17. `node qa/task50/preview-acceptance.mjs` against `https://58398eea.thewyj-task50-preview.pages.dev` → Exit 0 (`ALL PREVIEW ACCEPTANCE CHECKS PASSED (8 checks)`)
+17. `node qa/task50/preview-acceptance.mjs` against `https://24c70e4f.thewyj-task50-preview.pages.dev` → Exit 0 (`ALL PREVIEW ACCEPTANCE CHECKS PASSED (8 checks)`)
+18. `TARGET_MODE=production TARGET_ORIGIN=https://thewyj.uk node qa/task50/preview-acceptance.mjs` against Production (`baf3d9cd`) → Exit 0 (`ALL PRODUCTION ACCEPTANCE CHECKS PASSED (7 checks)`)
