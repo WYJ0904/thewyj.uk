@@ -40,29 +40,30 @@ async function httpJson(url, opts = {}) {
   return { status: res.status, headers: res.headers, text, json };
 }
 
-async function dismissAnnouncement(page) {
+async function dismissAnnouncement(page, settleMs = 2000) {
   await page.waitForFunction(
     () => document.documentElement.dataset.bootState === "ready"
       && !document.body.classList.contains("auth-transition-active"),
     null,
     { timeout: 30_000 },
   );
-  const deadline = Date.now() + 18_000;
+  const start = Date.now();
+  const deadline = start + 18_000;
   while (Date.now() < deadline) {
-    for (const sel of ["#siteMessageAcknowledgeBtn", "#siteMessageCloseBtn"]) {
+    for (const sel of ["#siteMessageAcknowledgeBtn", "#siteMessageCloseBtn", "#siteMessageCloseIcon"]) {
       const btn = page.locator(sel);
       if (await btn.isVisible().catch(() => false)) {
         await btn.click().catch(() => {});
-        await page.waitForTimeout(180);
+        await page.waitForTimeout(220);
       }
     }
     const interactive = await page.evaluate(() => {
       const appInert = Boolean(document.getElementById("v3AppFrame")?.inert);
-      const openModal = document.querySelector(".modal-layer:not(.hidden):not(#siteMessageModal)");
+      const openModal = document.querySelector(".modal-layer:not(.hidden)");
       return !appInert && !openModal;
     });
-    if (interactive) return;
-    await page.waitForTimeout(180);
+    if (interactive && Date.now() - start >= settleMs) return;
+    await page.waitForTimeout(200);
   }
 }
 
@@ -72,16 +73,16 @@ async function loginViaUi(page, username, secret) {
   await page.fill("#secretInput", secret);
   await page.click("#loginSubmitBtn");
   await page.locator("#dashboardGreeting").filter({ hasText: username }).waitFor({ timeout: 30_000 });
-  await page.waitForTimeout(800);
-  await dismissAnnouncement(page);
+  await dismissAnnouncement(page, 2500);
 }
 
 async function deleteAccountViaUi(page, secret) {
   page.on("dialog", (d) => d.accept().catch(() => {}));
   await page.goto(`${origin}/account`, { waitUntil: "domcontentloaded" });
-  await dismissAnnouncement(page);
+  await dismissAnnouncement(page, 2500);
   const dataTab = page.locator("#accountTabData");
   await dataTab.waitFor({ state: "visible", timeout: 15_000 });
+  await dismissAnnouncement(page, 500);
   await dataTab.click();
   await page.locator("#openDeleteAccountBtn").waitFor({ state: "visible", timeout: 10_000 });
   await page.locator("#openDeleteAccountBtn").scrollIntoViewIfNeeded();
@@ -90,6 +91,19 @@ async function deleteAccountViaUi(page, secret) {
   await page.fill("#deleteSecretInput", secret);
   await page.click("#confirmDeleteAccountBtn");
   await page.locator("#usernameInput").waitFor({ state: "visible", timeout: 30_000 });
+}
+
+async function eraseAccountViaFreshContext(browser, username, secret) {
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, serviceWorkers: "block" });
+  try {
+    const p = await ctx.newPage();
+    p.setDefaultTimeout(25_000);
+    await loginViaUi(p, username, secret);
+    await deleteAccountViaUi(p, secret);
+    return true;
+  } finally {
+    await ctx.close().catch(() => {});
+  }
 }
 
 const runTag = Date.now().toString(36);
@@ -158,12 +172,18 @@ try {
   const pageA = await ctxA.newPage();
   pageA.setDefaultTimeout(35_000);
   pageA.on("pageerror", (e) => pageErrors.push(e.message));
+  pageA.on("response", (res) => {
+    if (res.status() >= 400 && res.url().includes("/api/profile")) {
+      console.error(`[${ENV_MODE} HTTP ${res.status()}] ${res.url()}`);
+    }
+  });
 
   await check("Account A profile default-OFF, explicit opt-in & post publish with R2 image", async () => {
     await loginViaUi(pageA, userA, pwA);
     await pageA.locator('#v3Sidebar [data-v3-nav="profile"]').click();
     await pageA.locator("#profileStudioPage").waitFor({ state: "visible", timeout: 15_000 });
     await pageA.waitForFunction(() => Boolean(document.getElementById("profileQuotaSummary")?.textContent?.trim()), { timeout: 20_000 });
+    await dismissAnnouncement(pageA, 1500);
 
     // Save default-OFF first -> verify guest 404
     await pageA.fill("#profileHandleInput", handleA);
@@ -283,6 +303,7 @@ try {
     await pageB.locator('#v3Sidebar [data-v3-nav="profile"]').click();
     await pageB.locator("#profileStudioPage").waitFor({ state: "visible" });
     await pageB.waitForFunction(() => Boolean(document.getElementById("profileQuotaSummary")?.textContent?.trim()), { timeout: 20_000 });
+    await dismissAnnouncement(pageB, 1500);
 
     // Try handle collision in Account B -> expect rejection error toast / non-save
     await pageB.fill("#profileHandleInput", handleA);
@@ -290,8 +311,9 @@ try {
     await pageB.locator("#profileHandleCheckResult[data-tone='error']").waitFor({ timeout: 10_000 });
 
     // Cross-account private post access denied even in authenticated session B
-    const bToken = await pageB.evaluate(() => localStorage.getItem("wyjSession") || localStorage.getItem("aerisSession") || "");
-    const headers = bToken ? { "X-Session-Token": bToken } : {};
+    const bToken = await pageB.evaluate(() => localStorage.getItem("wyjAccountSession") || localStorage.getItem("wyjSession") || localStorage.getItem("aerisSession") || "");
+    assert.ok(bToken, "Expected Account B session token");
+    const headers = { Authorization: `Bearer ${bToken}`, "X-Session-Token": bToken };
     const privateFetch = await fetch(`${origin}/u/${handleA}/blog/qa-private-post`, { headers });
     assert.equal(privateFetch.status, 404);
   });
@@ -314,25 +336,41 @@ try {
   }
 } finally {
   // Always erase synthetic QA accounts cleanly via Task 30 account closure!
-  if (ctxA && accountARegistered) {
-    try {
-      const pA = ctxA.pages()[0] || await ctxA.newPage();
-      await deleteAccountViaUi(pA, pwA);
-      await ctxA.close();
-      checks.push({ name: "Cleanup Account A via Task 30 erasure", status: "PASS" });
-    } catch (e) {
-      console.error("Cleanup A error:", e.message);
+  if (accountARegistered) {
+    let cleanedA = false;
+    if (ctxA) {
+      try {
+        const pA = ctxA.pages()[0] || await ctxA.newPage();
+        await deleteAccountViaUi(pA, pwA);
+        cleanedA = true;
+      } catch (e) {
+        console.error("Cleanup A UI error (falling back to Task 30 API):", e.message);
+      } finally {
+        await ctxA.close().catch(() => {});
+      }
     }
+    if (!cleanedA) {
+      try { cleanedA = await eraseAccountViaFreshContext(browser, userA, pwA); } catch (e) { console.error("Cleanup A fallback error:", e.message); }
+    }
+    if (cleanedA) checks.push({ name: "Cleanup Account A via Task 30 erasure", status: "PASS" });
   }
-  if (ctxB && accountBRegistered) {
-    try {
-      const pB = ctxB.pages()[0] || await ctxB.newPage();
-      await deleteAccountViaUi(pB, pwB);
-      await ctxB.close();
-      checks.push({ name: "Cleanup Account B via Task 30 erasure", status: "PASS" });
-    } catch (e) {
-      console.error("Cleanup B error:", e.message);
+  if (accountBRegistered) {
+    let cleanedB = false;
+    if (ctxB) {
+      try {
+        const pB = ctxB.pages()[0] || await ctxB.newPage();
+        await deleteAccountViaUi(pB, pwB);
+        cleanedB = true;
+      } catch (e) {
+        console.error("Cleanup B UI error (falling back to Task 30 API):", e.message);
+      } finally {
+        await ctxB.close().catch(() => {});
+      }
     }
+    if (!cleanedB) {
+      try { cleanedB = await eraseAccountViaFreshContext(browser, userB, pwB); } catch (e) { console.error("Cleanup B fallback error:", e.message); }
+    }
+    if (cleanedB) checks.push({ name: "Cleanup Account B via Task 30 erasure", status: "PASS" });
   }
   await browser.close().catch(() => {});
 }
