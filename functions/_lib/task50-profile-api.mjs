@@ -43,6 +43,33 @@ const PRIVATE_NO_STORE_HEADERS = Object.freeze({
   "X-Robots-Tag": "noindex, nofollow, noarchive, nosnippet",
 });
 
+export const TASK50_API_ROUTES = Object.freeze([
+  "GET /api/public-media/:id",
+  "POST /api/public/reports",
+  "GET /api/public/u/:handle",
+  "GET /api/public/u/:handle/posts",
+  "GET /api/public/u/:handle/posts/:slug",
+  "GET /api/profile/me",
+  "PUT /api/profile/me",
+  "GET /api/profile/handle-check",
+  "GET /api/profile/preview",
+  "GET /api/profile/export",
+  "GET /api/profile/posts",
+  "POST /api/profile/posts",
+  "GET /api/profile/posts/:id",
+  "PUT /api/profile/posts/:id",
+  "DELETE /api/profile/posts/:id",
+  "POST /api/profile/posts/:id/publish",
+  "POST /api/profile/posts/:id/withdraw",
+  "POST /api/profile/posts/:id/restore",
+  "POST /api/profile/media",
+  "POST /api/profile/media/cleanup",
+  "PATCH /api/profile/media/:id",
+  "DELETE /api/profile/media/:id",
+  "GET /api/admin/public-content/reports",
+  "POST /api/admin/public-content/moderate",
+]);
+
 function handleError(error, requestId) {
   if (error instanceof Task50Error) {
     return apiError(error.code, error.message, error.status || 400, requestId, {
