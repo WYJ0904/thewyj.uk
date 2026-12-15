@@ -283,8 +283,12 @@ try {
 
     const ctxG = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
     const pageG = await ctxG.newPage();
-    await pageG.goto(`${origin}/u/${handleA}/blog/qa-edge-article`, { waitUntil: "networkidle" });
-    await pageG.locator("#publicProfilePage .pub-article-body img").waitFor({ state: "visible" });
+    await pageG.goto(`${origin}/u/${handleA}/blog/qa-edge-article`, { waitUntil: "domcontentloaded" });
+    await pageG.locator("#publicProfilePage .pub-article-body img").waitFor({ state: "visible", timeout: 25_000 });
+    await pageG.waitForFunction(() => {
+      const i = document.querySelector("#publicProfilePage .pub-article-body img");
+      return Boolean(i && i.complete && i.naturalWidth >= 1);
+    }, null, { timeout: 20_000 });
     const okImg = await pageG.evaluate(() => {
       const i = document.querySelector("#publicProfilePage .pub-article-body img");
       return Boolean(i && i.complete && i.naturalWidth >= 1);
