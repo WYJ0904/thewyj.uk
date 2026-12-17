@@ -44,17 +44,18 @@ function staticFile(specifier, release) {
 export async function computePublication(metadata, read) {
   const { core, install, optional, release } = metadata;
   for (const [label, list] of Object.entries({ core, install, optional })) {
-    assert.ok(Array.isArray(list) && list.length, `Empty ${label} shell list`);
+    assert.ok(Array.isArray(list) && (label === 'optional' || list.length), `Invalid ${label} shell list`);
     assert.equal(new Set(list).size, list.length, `Duplicate ${label} shell URL`);
   }
   const installed = new Set(install);
   assert.ok(core.every(url => installed.has(url)), 'CORE_SHELL must be part of INSTALL_SHELL');
   assert.ok(optional.every(url => !installed.has(url)), 'Optional shell item also required');
   const entries = [];
-  for (const specifier of [...install, ...optional]) {
+  for (const specifier of optional) staticFile(specifier, release);
+  for (const specifier of install) {
     const file = staticFile(specifier, release);
     const bytes = await read(file);
-    if (installed.has(specifier) && TEXT_ASSET.test(file)) {
+    if (TEXT_ASSET.test(file)) {
       entries.push([specifier, sha256(utf8.decode(bytes).replace(/\r\n?/g, '\n'))]);
     }
   }

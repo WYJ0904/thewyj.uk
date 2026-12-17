@@ -6,12 +6,18 @@ on:
       - main
   pull_request:
   workflow_dispatch:
+    inputs:
+      npm_cache:
+        description: Hosted npm download cache experiment (other cache layers unchanged)
+        type: choice
+        options: [normal, cold, warm]
+        default: normal
 
 permissions:
   contents: read
 
 concurrency:
-  group: core-ci-${{ github.event.pull_request.number || github.ref }}
+  group: core-ci-${{ github.event.pull_request.number || github.ref }}-${{ inputs.npm_cache || 'normal' }}
   cancel-in-progress: true
 
 defaults:
@@ -168,18 +174,38 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: npm
+          cache: ${{ inputs.npm_cache != 'cold' && 'npm' || '' }}
+          package-manager-cache: ${{ inputs.npm_cache != 'cold' }}
           cache-dependency-path: package-lock.json
+      - name: Isolate cold npm download cache
+        if: inputs.npm_cache == 'cold'
+        run: |
+          set -euo pipefail
+          cache_dir="$(mktemp -d "$RUNNER_TEMP/aeris-npm-cold.XXXXXX")"
+          test -z "$(ls -A "$cache_dir")"
+          echo "NPM_CONFIG_CACHE=$cache_dir" >> "$GITHUB_ENV"
+          echo 'Task 51: cold npm cache directory verified empty before installation.'
       - name: Install pinned build tooling
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Reject private, unreviewed and redirected staging inputs
         run: |
           set -euo pipefail
           mkdir -p artifacts/aeris-release
-          node --test scripts/test_stage_pages_deploy.mjs scripts/test_release_contract.mjs 2>&1 | tee artifacts/aeris-release/pages-stage-tests.txt
+          node --test scripts/test_stage_pages_deploy.mjs scripts/test_release_contract.mjs qa/aeris-release/binary-release.test.mjs 2>&1 | tee artifacts/aeris-release/pages-stage-tests.txt
       - name: Build and independently verify exact publish bytes
+        env:
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           set -euo pipefail
+          base="$EVENT_BASE_SHA"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            git fetch --no-tags --depth=1 origin refs/heads/main
+            base="$(git rev-parse FETCH_HEAD)"
+          else
+            [[ "$base" =~ ^[0-9a-f]{40}$ && "$base" != 0000000000000000000000000000000000000000 ]]
+            git fetch --no-tags --depth=1 origin "$base"
+          fi
+          export AERIS_RELEASE_BASELINE="$base"
           npm run build
           node qa/aeris-release/ci-pages-build.mjs artifacts/aeris-release/pages-build-first.json
           npm run build
@@ -208,8 +234,17 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: npm
+          cache: ${{ inputs.npm_cache != 'cold' && 'npm' || '' }}
+          package-manager-cache: ${{ inputs.npm_cache != 'cold' }}
           cache-dependency-path: package-lock.json
+      - name: Isolate cold npm download cache
+        if: inputs.npm_cache == 'cold'
+        run: |
+          set -euo pipefail
+          cache_dir="$(mktemp -d "$RUNNER_TEMP/aeris-npm-cold.XXXXXX")"
+          test -z "$(ls -A "$cache_dir")"
+          echo "NPM_CONFIG_CACHE=$cache_dir" >> "$GITHUB_ENV"
+          echo 'Task 51: cold npm cache directory verified empty before installation.'
 
       - name: Set up Python
         uses: actions/setup-python@v7
@@ -730,7 +765,7 @@ jobs:
 
   task25-android-instrumentation:
     name: Task 25 Android runtime contract
-    if: github.ref == 'refs/heads/main' || (startsWith(github.head_ref, 'claude-code/task51-') && github.event.pull_request.head.repo.full_name == github.repository) || startsWith(github.head_ref, 'antigravity/task45-') || startsWith(github.head_ref, 'codex/task25-') || startsWith(github.head_ref, 'codex/task26-') || startsWith(github.head_ref, 'codex/task36-') || github.head_ref == 'codex/aeris-unified-repair-release-b' || github.head_ref == 'codex/aeris-ci-release-guards' || github.head_ref == 'codex/android-accessibility-accounting-hotfix' || github.head_ref == 'hydrogen/s0-p0-integration'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'claude-code/task51-')) || (startsWith(github.head_ref, 'claude-code/task51-') && github.event.pull_request.head.repo.full_name == github.repository) || startsWith(github.head_ref, 'antigravity/task45-') || startsWith(github.head_ref, 'codex/task25-') || startsWith(github.head_ref, 'codex/task26-') || startsWith(github.head_ref, 'codex/task36-') || github.head_ref == 'codex/aeris-unified-repair-release-b' || github.head_ref == 'codex/aeris-ci-release-guards' || github.head_ref == 'codex/android-accessibility-accounting-hotfix' || github.head_ref == 'hydrogen/s0-p0-integration'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -973,8 +1008,17 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22"
-          cache: npm
+          cache: ${{ inputs.npm_cache != 'cold' && 'npm' || '' }}
+          package-manager-cache: ${{ inputs.npm_cache != 'cold' }}
           cache-dependency-path: package-lock.json
+      - name: Isolate cold npm download cache
+        if: inputs.npm_cache == 'cold'
+        run: |
+          set -euo pipefail
+          cache_dir="$(mktemp -d "$RUNNER_TEMP/aeris-npm-cold.XXXXXX")"
+          test -z "$(ls -A "$cache_dir")"
+          echo "NPM_CONFIG_CACHE=$cache_dir" >> "$GITHUB_ENV"
+          echo 'Task 51: cold npm cache directory verified empty before installation.'
 
       - name: Set up Python readiness helper
         uses: actions/setup-python@v7
