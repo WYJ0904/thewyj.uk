@@ -6,7 +6,7 @@
 | --- | --- |
 | 本地 D1，提交 `61cdf263` | 六组通过。覆盖旧回执清除、原房间读及清空、匿名加入、权限和口令、错时解密、4096 字节、错密钥、篡改、并发、防重复、容量清理、当前成员校验、分页、账号清除及过期。 |
 | 本地 Chromium，开发阶段 | 隔离用户端双向加密，错时及离线发送、缓存读回、丢失回执后只有一条消息、移除后拒绝、实际关闭与清除。桌面、平板、移动和横屏均有操作截图。此运行早于后续存储竞态修复。 |
-| 本地 Android | 41 项定向 JVM 测试通过。API 30 和 API 36 使用官方 WebView 133，r2 均通过 15 项全链路和 2 项原生仪器。切页旧画面泄露及合并造成的布局回归已修复并复验。API 30 原厂 WebView 83 实见持续升级提示。见 [API 30](evidence/android-30/checks.json)、[API 36](evidence/android-36-r2/checks.json)和[原厂更新提示](evidence/android-30-stock/upgrade-hint.png)。 |
+| 本地 Android | 41 项定向 JVM 测试通过。API 30 和 API 36 使用官方 WebView 133，r2 均通过 15 项全链路和 2 项原生仪器。切页旧画面泄露及合并造成的布局回归已修复并复验。API 30 原厂 WebView 83 实见持续升级提示。见 [API 30](evidence/android-30/checks.json)、[API 36](evidence/android-36-r2/checks.json)和[原厂更新提示（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。 |
 | 独立 Hosted Preview，提交 `38e2ef62` | [r2 隔离部署](https://286c8168.thewyj-task38-rooms.pages.dev)。16 次 API 响应符合预期，D1 密文等于实际提交，测试账号、会话及房间清零。回读 8 个运行文件及 CSS SHA-256，许可文件已在 `2b27e7a7` 的同一套许可原文上回读。见 [r2 API 回执](evidence/preview-38e2ef62.json)、[CSS 回读](evidence/preview-r2-css-hash.json)和[合并 Task40 的回执](evidence/preview-2b27e7a7.json)。 |
 | 独立留存 Worker | 首轮版本 `aee27e7c-f8cb-4a77-b66f-1caf982cd540`，合并后版本 `fba6b910-36b7-4621-b856-7e4d1ef5f4f6`。每 15 分钟运行，D1 和 R2 绑定仅为 `aeris-task38-rooms`。[健康检查](https://thewyj-task38-rooms-retention-preview.wyj20090904.workers.dev/health) 返回 Preview、schema_ready。两轮均实测房间到期读写返回 410，其三条房间、成员和密文记录分别在 10:00、11:00 的 cron 后归零。[首轮](evidence/preview-expiry-cron.json) · [合并后](evidence/preview-expiry-2b27e7a7.json) |
 | Production | 仍受 Task37 发布顺序及 Task38 工程验收门禁约束。 |
@@ -46,3 +46,5 @@ r2 Preview 与生产旧版分享入口还实测了 CSP、Referrer-Policy 和外�
 5. 合并前保留 Draft PR，直到工程门禁全部满足。正式部署后独立验收及清理合成账号，不把所有者和实体设备未执行的验收记为通过。
 
 [Draft PR #213](https://github.com/WYJ0904/thewyj.uk/pull/213) · [服务端说明](SERVER.md) · [加密和威胁模型](SECURITY.md) · [UI 验收](UX.md) · [Android 核查](ANDROID.md)
+
+> 历史录屏及图片已移入[私有归档索引](../audit/task51/phase2/ARCHIVE_INDEX.md)，原始路径和哈希可用于恢复。

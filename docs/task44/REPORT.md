@@ -25,12 +25,14 @@ Task31 提供服务状态及告警。只映射允许的类别、严重度、发�
 参考 [GitHub 审计](https://docs.github.com/en/organizations/keeping-your-organization-secure/managing-security-settings-for-your-organization/reviewing-the-audit-log-for-your-organization)、[Cloudflare Security Events](https://developers.cloudflare.com/waf/analytics/security-events/)、[Discord 限时处理](https://support.discord.com/hc/en-us/articles/4413305239191-Time-Out-FAQ) 和 [Linear 处理历史](https://linear.app/docs/assigning-issues)。管理动作显示操作者、来源、对象、结果与时间。
 
 1. 业务正确性。qa/task44/contracts.mjs 用隔离 D1、真实登录和 Step-up 验证越权、篡改、重复授权、保护管理员、规则核实、暂停、拒绝批量和永久操作、重放、独立限制、失效、人工审批、恢复、私人申诉与通知。Telegram 使用真实请求处理器和模拟出站传输，验证认证、畸形和超长请求、回调拒绝、过期配对、私聊白名单、撤权、命令、重复更新、限流、去重、恢复和网络失败。首次限流测试跨分钟，复测固定同一个限流窗口并等待投递完成。
-2. 布局与触控。qa/task44/browser.mjs 使用 Chrome 1440×920、390×844 和 740×360。[规则](rules.png)、[手机账户申诉](appeal.png)、[回复](reply.png)、[短屏](short.png)。检查根节点与文档横向溢出、按钮和折叠入口触控高度。首次受限启动被 /api/health 拦截，修复后验证真实会话恢复。
-3. 视觉。复用 A+ 明暗主题、分隔线、原有后台标签和账户容器。[复核](review.png)、[Telegram 配置](telegram.png)、[手机配置](telegram-phone.png)、[历史](history.png)。首次手机检查命令被拆行，已改为整条换行和两列窄屏导航。未声称本人视觉验收。
-4. 动效和性能。[管理员录屏](admin.webm)、[账户录屏](account.webm)、[本地实测](metrics.json)。切换分类用下一次 rAF 观测，提交时间包括密码验证、D1、刷新和自动化等待，两种计时不可互换。减少动效模式不启用等待透明度过渡。最终四次分类切换的下一帧回调为 8.9–23.9ms，七次二次验证至完整回读为 3.90–4.75 秒。窄屏检查先发现悬停抬升影响坐标，指针移出后复测两个按钮一排，顶部坐标为 209.78、209.78、259.78、259.78px，未放宽相等断言。
+2. 布局与触控。qa/task44/browser.mjs 使用 Chrome 1440×920、390×844 和 740×360。[规则（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[手机账户申诉（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[回复（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[短屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。检查根节点与文档横向溢出、按钮和折叠入口触控高度。首次受限启动被 /api/health 拦截，修复后验证真实会话恢复。
+3. 视觉。复用 A+ 明暗主题、分隔线、原有后台标签和账户容器。[复核（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[Telegram 配置（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[手机配置（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[历史（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。首次手机检查命令被拆行，已改为整条换行和两列窄屏导航。未声称本人视觉验收。
+4. 动效和性能。[管理员录屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[账户录屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[本地实测](metrics.json)。切换分类用下一次 rAF 观测，提交时间包括密码验证、D1、刷新和自动化等待，两种计时不可互换。减少动效模式不启用等待透明度过渡。最终四次分类切换的下一帧回调为 8.9–23.9ms，七次二次验证至完整回读为 3.90–4.75 秒。窄屏检查先发现悬停抬升影响坐标，指针移出后复测两个按钮一排，顶部坐标为 209.78、209.78、259.78、259.78px，未放宽相等断言。
 
 回归通过 Task18 D1 八组、Task30 D1 十组、Task42 自动化授权与撤销、Task44 留存及软删、构建白名单 28 项、模块图及存储合同。实际接入仍以独立发布回执为准。
 
 ## 复验记录
 
 首版 683bb8b6 在隔离 Preview 完成限制、账号页申诉、回复与提前解除。第一次合成管理员直接使用旧格式密码样本，二次验证返回 503。改为先从正常登录接口完成密码格式升级，确认现行 310000 次派生凭据后，三次实际 Step-up 和操作均返回 200。没有调整验证算法。引用 Task18 审计的 Preview 测试管理员按 Task30 注销，保留不可登录的审计主体。初始 Core CI 发现额外模块改变了离线安装清单。将私人申诉放到已有安全中心模块后，原 104 项资源和 95 份摘要断言全部保留，24 项安装测试和浏览器申诉流程重测通过。管理员控制台只在有权限者进入管理区时在线加载，管理数据与身份验证不支持离线缓存或排队重放。
+
+> 历史录屏及图片已移入[私有归档索引](../audit/task51/phase2/ARCHIVE_INDEX.md)，原始路径和哈希可用于恢复。

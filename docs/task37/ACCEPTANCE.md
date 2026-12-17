@@ -11,12 +11,12 @@
 | 产品设计 | 视觉核对使用同一浏览器的改前改后截图。保留原头像、导航、快捷入口与搜索，按内容排列学习、金额、活动等模块。移动端单列，宽屏允许双列和宽卡，长用户名换行。原三卡在首页展开，桌面及手机位置各自保存。 |
 | 交互与性能 | 浏览器实测编辑、隐藏、恢复、拖动反馈分别为 13、18、22、5 ms。隐藏财务没有新请求，恢复只请求 finance。拖动走现有布局动画，覆盖减少动态效果。主要云数据完成比基线晚，详见同条件对照。 |
 
-[浏览器检查原始结果](evidence/flows/report.json) · [关键操作录屏](evidence/flows/dashboard.webm) · [拖动落点](evidence/flows/drag.png) · [320px 编辑](evidence/flows/mobile-edit-320.png) · [暗色手机](evidence/flows/mobile-cards-360.png) · [三悬浮卡设置](evidence/flows/floating-editor.png) · [离线待同步](evidence/flows/offline.png) · [撤权及侧栏同步](evidence/flows/revoked.png) · [另一账号](evidence/flows/account-b.png)。15.28 秒录屏中显示的是合成账本金额。
+[浏览器检查原始结果](evidence/flows/report.json) · [关键操作录屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) · [拖动落点（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) · [320px 编辑（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) · [暗色手机（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) · [三悬浮卡设置（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) · [离线待同步（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) · [撤权及侧栏同步（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) · [另一账号（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。15.28 秒录屏中显示的是合成账本金额。
 
 | 视口 | 修改前 | 修改后 |
 | --- | --- | --- |
-| 1440px | [首屏](evidence/before/home-1440.png) | [首屏](evidence/after/home-1440.png) |
-| 390px | [首屏](evidence/before/home-390.png) | [首屏](evidence/after/home-390.png) · [财务与学习卡片](evidence/flows/mobile-cards-390.png) |
+| 1440px | [首屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) | [首屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) |
+| 390px | [首屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) | [首屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) · [财务与学习卡片（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) |
 
 ## 同条件性能对比
 
@@ -41,7 +41,9 @@ Chrome 158.0.8127.109，每个视口三次采样取中位数。同机、同合�
 - 本地完成账户隔离的 D1 专测、19 个布局/偏好/投影契约、Task21 待核实、Task27 身份安全 33 组、Task30 隐私 10 组、Task32 会员与财务 AI 9 项、Task33 恢复 7 组、Task34 消息、Task36 剪贴板 11 组及 Via 标识下的 Chrome 登录恢复 12 项。白名单构建及 PWA 安装/回滚 23 项通过，保留 81 个原核心资源与新增模块在内的 91 个必需资源。旧 I08 独立脚本仍以 10 个导航图标断言当前 16 个，基线同样为 16 个，该脚本不在 Core CI。保留此问题记录。
 - PR 的早期运行暴露样式层的旧静态约束和 Task26 本地账户删除夹具缺少两个偏好键。移除新增的 `!important` 后重跑样式约束。更新账户删除夹具后，实测清除本账户 v1/v2 偏好并保留另一账户。相关旧业务测试继续由 Core CI 执行。
 - Preview 0054 已执行，D1 和 R2 与 Production 独立绑定。[早一版 Hosted API 通过](evidence/preview-351cd0f4024e48.json)。最新 [Hosted Preview](https://ec4e4c38.thewyj-uk.pages.dev) 校验 11 个关键资源和游客拒绝，复跑中 API 全部通过，组合脚本第一次因本机缺少默认 Playwright Chromium 判为 REVIEW_REQUIRED。[组合运行回执](evidence/preview-1e20f049df4b4c.json)
-- 通过已安装的 Chrome 独立复跑该 Preview，验证登录、无财务权限、编辑保存、API 回读及会话重载。[Hosted 浏览器截图](evidence/hosted-preview.png) · [浏览器回执](evidence/preview-eedf80d4692c46.json) · [静态资源回执](evidence/preview-static.json)
+- 通过已安装的 Chrome 独立复跑该 Preview，验证登录、无财务权限、编辑保存、API 回读及会话重载。[Hosted 浏览器截图（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md) · [浏览器回执](evidence/preview-eedf80d4692c46.json) · [静态资源回执](evidence/preview-static.json)
 - Hosted 三次运行共 5 个合成账户已注销，D1 回读无活跃会话、偏好、剪贴板记录、回执、设备偏好、墓碑、剪贴板幂等记录。第三次回读仍有 1 条已撤销的会话元数据，业务 API 已拒绝该会话。安全通知按现有规则保留。Preview 原来的 Task30 界面开关为关闭，使用现有账户删除 API 和 Task27 验证，D1 确认 5 个 Task30 注销完成。
 - Task37 不设真机门禁。实体手机、真实付费、真实个人账本与本人日常使用未纳入本轮工程验收。桌面 Chrome 的触控输入、跨浏览器上下文和 Via 标识测试分别作为浏览器证据。Android Stable 沿用 1.3.45 / 58。
 - 已退出本地浏览器和隔离测试进程。初次对照的 233 个白名单文件仍位于被 Git 忽略的 .wrangler/task37-qa/baseline。自动审批以 blocked by policy 拒绝递归删除该目录，后续随机 staging 已由测试脚本清理。
+
+> 历史录屏及图片已移入[私有归档索引](../audit/task51/phase2/ARCHIVE_INDEX.md)，原始路径和哈希可用于恢复。

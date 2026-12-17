@@ -1,22 +1,8 @@
+import { escapeJsonLd, removeHiddenClass } from "./ssr-helpers.mjs";
 import { escapeHtml, renderSafeMarkdown } from "../../js/profile/markdown.js";
 import { NOINDEX_DIRECTIVE, OG_IMAGE_PATH, PRODUCTION_ORIGIN } from "./seo-manifest.mjs";
 import { buildAuthorRssXml, getPublicPostBundle, getPublicProfileBundle } from "./task50-profile-service.mjs";
 import { Task50Error } from "./task50-profile-model.mjs";
-
-function escapeJsonLd(data) {
-  return JSON.stringify(data).replaceAll("<", "\\u003c");
-}
-
-function removeHiddenClass(el) {
-  const cls = String(el.getAttribute("class") || "");
-  const next = cls
-    .split(/\s+/)
-    .filter((token) => token && token !== "hidden")
-    .join(" ");
-  if (next) el.setAttribute("class", next);
-  else el.removeAttribute("class");
-  el.setAttribute("aria-hidden", "false");
-}
 
 function formatIsoDate(value) {
   const str = String(value || "").trim();

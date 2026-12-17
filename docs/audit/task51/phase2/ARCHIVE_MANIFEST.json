@@ -1,0 +1,887 @@
+{
+  "files": [
+    {
+      "path": "docs/task37/evidence/after/home-1440.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "46a9fce71f56820319992392d3fac8e7042a7d29073ca5ce1a0c2061da61f600",
+      "bytes": 90692
+    },
+    {
+      "path": "docs/task37/evidence/after/home-390.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "8d86ce2d24ca8e3d340087cadc8acb9c5bd5699f580c511960252a37af060d6e",
+      "bytes": 39850
+    },
+    {
+      "path": "docs/task37/evidence/before/home-1440.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "1ca5e3d01b9f6cd36bdf91c468881bf79be90e2fc1113389bef3a785aa02f196",
+      "bytes": 59661
+    },
+    {
+      "path": "docs/task37/evidence/before/home-390.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "9a9dfec6428b279d4b8e4ce624cf4dd6256128448866bed52e6b0a0eb9697d89",
+      "bytes": 28713
+    },
+    {
+      "path": "docs/task37/evidence/flows/account-b.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "cdacb0ea6e970cb65728a30a748b4a85fabcb4c33cf20af0412dee82b165a3c3",
+      "bytes": 27353
+    },
+    {
+      "path": "docs/task37/evidence/flows/bottom-1280.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "c9aefaac3c2b9966d70433fa9d0cdf716ded24e01e95e2651e695abbd5499190",
+      "bytes": 76127
+    },
+    {
+      "path": "docs/task37/evidence/flows/bottom-320.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "d179ff8e0429dbb0077d0ab3f12c12fa9334ae9e72d1e50b75fc6c6a7d0263a2",
+      "bytes": 14892
+    },
+    {
+      "path": "docs/task37/evidence/flows/bottom-390.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "970ff7e83d13001d62362cdf8f810dd251cc6f8d0d78773f23b468ea1febf96f",
+      "bytes": 32158
+    },
+    {
+      "path": "docs/task37/evidence/flows/bottom-768.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b93d70e6cc683cda28ae04413dd21aacde3622b7ff0657029dcc052880044548",
+      "bytes": 52448
+    },
+    {
+      "path": "docs/task37/evidence/flows/dashboard.webm",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b10f904a404c4d370b6a69cf9ed38a2d94e47adcba4aab0b1e62a3befd2b0048",
+      "bytes": 2306556
+    },
+    {
+      "path": "docs/task37/evidence/flows/drag.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "e589a0f2616ba21003ff37e9bbabf000fd399d36f0588a2861a8b591ee846ee9",
+      "bytes": 99541
+    },
+    {
+      "path": "docs/task37/evidence/flows/editing.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "01cef41debe51fdee407caed0e77a0c0235d0d72c56d5532ab2898df7cffbbd0",
+      "bytes": 103202
+    },
+    {
+      "path": "docs/task37/evidence/flows/floating-editor.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "1768e6e7359df45a6941df65a5a575e3f1cafc8b93afa71be4efc7c017678e78",
+      "bytes": 113348
+    },
+    {
+      "path": "docs/task37/evidence/flows/floating-layout.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "094912af7127210b77ea8e8a7bf413ada0e3977ff1bf6bdcef51abd4ab70725a",
+      "bytes": 98983
+    },
+    {
+      "path": "docs/task37/evidence/flows/floating.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "60b9708e19e9e67fbe26aa909b5c282c91acde859d3692d9aa59a8b9d227260b",
+      "bytes": 125904
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-1024.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "344beb6351f8087e5f4ce9fae8f8edf1a7abfc500e8d43d794edb41e34622910",
+      "bytes": 53768
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-1280.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "9fb6a49b0c47c32b221bfb6433ab306ab3649689b7809199f41d3f2b04f4940e",
+      "bytes": 77306
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-1440.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "cf8bdbfee88019bde2312db85b47973f5b1a4fe9200a51a5d9944748c509f645",
+      "bytes": 95683
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-1920.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "61cde80ed78863ed3fa0985d9441c4177971fad33c4d1347e5de3721f1725d55",
+      "bytes": 96339
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-2560.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "83f0c3ad9f3dfd9be54fd592c5e4b23cb74415d5e912e2253132634119af7705",
+      "bytes": 99253
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-320.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b898707ae9e057a236e885dcbe549f8ebd3569b255ec9a8403f4fa8718e7d679",
+      "bytes": 26793
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-360.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "3d460efc1f9d8f56a1d1290fa59fa1556a26c2158901214333d8974eacc41d83",
+      "bytes": 40325
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-384.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "39edac7432491bcde59948d5a1c5aad3f7413bb504d0281e0924843723186f62",
+      "bytes": 40339
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-390.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "c6758ee67536db0284504b42420649fcefdbd8488456b727109571a8c40d50a0",
+      "bytes": 42875
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-412.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "22aba09494a63394cbff838d8195c0f66e306ef3e49a17e755d437962ccbad53",
+      "bytes": 40665
+    },
+    {
+      "path": "docs/task37/evidence/flows/home-768.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "705e136efab134dbfabca4f42ba65d24e77f3113bfa8382405c7f38ad1c6cdba",
+      "bytes": 61701
+    },
+    {
+      "path": "docs/task37/evidence/flows/mobile-cards-320.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "f42c24b975cd94f9dd259ce498b6de00510f484d9ba9fc66892a38245da33ad8",
+      "bytes": 24381
+    },
+    {
+      "path": "docs/task37/evidence/flows/mobile-cards-360.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "3af747d6c757e711ac03521107aa6b918c67dbaf4098955de7e28e4853fb222d",
+      "bytes": 40013
+    },
+    {
+      "path": "docs/task37/evidence/flows/mobile-cards-390.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "42a51e84a4077be840b2da94d5b0b0a7999a3c956cfb40631aa9ba6ea5232aee",
+      "bytes": 39078
+    },
+    {
+      "path": "docs/task37/evidence/flows/mobile-edit-320.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b7e2ff05007f443579b014e7360f5d95fcdf982d703a11728e9e3a6701907962",
+      "bytes": 23323
+    },
+    {
+      "path": "docs/task37/evidence/flows/mobile-edit-390.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "ac2176dfabc857e9acb51a00fc6aa93676c719a36ab8dea2934165c8e20c9463",
+      "bytes": 36652
+    },
+    {
+      "path": "docs/task37/evidence/flows/offline.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "838ee234db91b5ba23aa29374a68bd3bf6f7b1cf0853aa07aa83ca659269968a",
+      "bytes": 45788
+    },
+    {
+      "path": "docs/task37/evidence/flows/revoked.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "34af8bb215587aaa49c9d2cccc6b1db417c7f824e8ba607838bbf92c35df1379",
+      "bytes": 82961
+    },
+    {
+      "path": "docs/task37/evidence/hosted-preview.png",
+      "task": "task37",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "9424e3f235ce54641fb9f753c0b4689025f52b66e45b6868cdcb7849d83f21a7",
+      "bytes": 80436
+    },
+    {
+      "path": "docs/task38/attachments/android-media.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "8af5910aa8ada9026e1ed10d69827ad041ebf9b982126510eb0b56d914356ee3",
+      "bytes": 5299
+    },
+    {
+      "path": "docs/task38/attachments/android-media.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "2ccb404a6041efbcadfe91bbba00945b540dec02feb6c11942f9c1e330e09e02",
+      "bytes": 7524
+    },
+    {
+      "path": "docs/task38/attachments/android-photo-picker.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "04b12520fae14d91cf33ceb5cff80589785531ee3a4c0f71f0c32014319b80cd",
+      "bytes": 30955
+    },
+    {
+      "path": "docs/task38/attachments/android-picker.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "da1ed2bd7368daefef3a00d86ca3aadb31a424e91d57fe40c5fb4d34d3929b83",
+      "bytes": 51909
+    },
+    {
+      "path": "docs/task38/attachments/before.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "384fb17ba995f0033beaefad4fbb564dd060ac04ce68305fadc7a5ebb2629616",
+      "bytes": 17557
+    },
+    {
+      "path": "docs/task38/attachments/documents.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "7b03292d45ef5cb73b0e976b42dcc5b27626a39008aee8616008ea68d879b597",
+      "bytes": 53061
+    },
+    {
+      "path": "docs/task38/attachments/fallback.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "58cd3c6593a3a6f7a46336136ef22e1dd27a2cd7d5e07643559ab7f10b4190ac",
+      "bytes": 24103
+    },
+    {
+      "path": "docs/task38/attachments/file-bubbles.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b69172ca34cb67987a34e465ad624967140b49ae56f0cbe1743f617c3e5fed2f",
+      "bytes": 60943
+    },
+    {
+      "path": "docs/task38/attachments/guest.webm",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "4d7865d077d3130b33aef63f108e718d1df6911e1b28ce4bd33d8e5ac656849d",
+      "bytes": 2108211
+    },
+    {
+      "path": "docs/task38/attachments/images.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "f1260a85e6917ebf76fc9e956fef523da277fe5b1d7a24701aa9d9288c5fb26f",
+      "bytes": 137331
+    },
+    {
+      "path": "docs/task38/attachments/large-video.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "1ddf92e05b67085af7bfb174b6822597867218783c9979009827a339f3b5b2e4",
+      "bytes": 158502
+    },
+    {
+      "path": "docs/task38/attachments/layout-320.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "26494d1d8f1246e1a3d3241973e6784de5dd44e3123937006b1131d120a20b02",
+      "bytes": 42339
+    },
+    {
+      "path": "docs/task38/attachments/layout-740.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "6cfbc8a6b5b1c3d5ced1b60a1ebaf1bd71f193af5dbac63c6b044fb724878953",
+      "bytes": 21937
+    },
+    {
+      "path": "docs/task38/attachments/media36-android-preview.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "321025c31b1651113d3bef911cd275d768d9f6a574b2932e31f3e86d9ef424f4",
+      "bytes": 110180
+    },
+    {
+      "path": "docs/task38/attachments/media36-clip.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "fb09857005330d030670500c96d830db01b6ede2f8d8daa4009586fa61c7dfa4",
+      "bytes": 101302
+    },
+    {
+      "path": "docs/task38/attachments/media36-gallery-root.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "96339bdd9fe8df1a78e511cd9a903d90083cee52fd2e61f55500b5829d396a08",
+      "bytes": 36886
+    },
+    {
+      "path": "docs/task38/attachments/media36-gallery-selected.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "965cfb2d439e3303ee609c25f5e7385f3c38967e338813c07bd5b727a9c03810",
+      "bytes": 89369
+    },
+    {
+      "path": "docs/task38/attachments/menu-dark.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "5bcca0b4628632270fe63b962fa85b206c94b9580cd68cc95df59ae7a4d72cea",
+      "bytes": 22328
+    },
+    {
+      "path": "docs/task38/attachments/menu-desktop.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "4435e98abbd99f5869e222069ea621ef76edb66ff337c1b023dd0da9312da276",
+      "bytes": 70361
+    },
+    {
+      "path": "docs/task38/attachments/photo-picker-zero-size.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "ad449f2e1c6a823d68d20ecbea4442562e6a386e0fa3507172fa2f2d0e032edd",
+      "bytes": 69714
+    },
+    {
+      "path": "docs/task38/attachments/progress.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "670e1976a302afc9be18693e5f94ed6c6c594dddff6809470da1ed5b85b348c6",
+      "bytes": 110894
+    },
+    {
+      "path": "docs/task38/attachments/retry.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "704bfd2fc4be2c3f5b077a8742360cbaef82c83109bdeb7aa12123f3f46bce6a",
+      "bytes": 83968
+    },
+    {
+      "path": "docs/task38/attachments/review.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "7d8fa16991c4c26a9978cdf39bb22e8ae61cda9e445a32d385c3ded3e59db82b",
+      "bytes": 96718
+    },
+    {
+      "path": "docs/task38/attachments/video.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b982a3e18b066520b0aa2b432e6ef8ebd9202e3fa98572355ff3eca37223ff81",
+      "bytes": 72086
+    },
+    {
+      "path": "docs/task38/attachments/viewer.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "6b2da51f040ee5c8725fb00164821461ab6aa7aa119a71e10fb53eff72f39706",
+      "bytes": 41791
+    },
+    {
+      "path": "docs/task38/evidence/android-30-stock/initial-hint-not-visible.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "47422e7edd32b4e6673e98e8bfc36fb4e839c250705bf2facafd2bcf30d14b84",
+      "bytes": 45464
+    },
+    {
+      "path": "docs/task38/evidence/android-30-stock/task40-integration-keyboard-regression.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "6fb0fc4be7f24e35ea9b70bf96d20780b0f7390e22de6cffda670a8d166b608b",
+      "bytes": 125056
+    },
+    {
+      "path": "docs/task38/evidence/android-30-stock/upgrade-hint.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b527579cf668c80b4fdab2b834a4f7a28dee6583827a11e48d11656cdbc8b3a1",
+      "bytes": 47958
+    },
+    {
+      "path": "docs/task38/evidence/android-30/before.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "ed57b901afb4645276b7f4aef1294b75525e2d336d683a8141afc234f7f3f400",
+      "bytes": 65216
+    },
+    {
+      "path": "docs/task38/evidence/android-30/before.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "813c4f876d9ce142257dfd19569cdd8b70a76153938a3e4cf06a2baf91f7ce07",
+      "bytes": 74692
+    },
+    {
+      "path": "docs/task38/evidence/android-30/keyboard-open.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "2c0d8472f810c0c02d5c4a5f67c232ac97f6045173f734a53353e11370acf7be",
+      "bytes": 112493
+    },
+    {
+      "path": "docs/task38/evidence/android-30/keyboard.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "a3dcabe3d1bb313a08f93f2a3bac6d8538a0e298a55e2f99c46ac390516a30f2",
+      "bytes": 109076
+    },
+    {
+      "path": "docs/task38/evidence/android-30/landscape.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b01f4fc92611fd8581c40543b510dd2b928e3bcf98d109adfee6d3944e4120f8",
+      "bytes": 5415
+    },
+    {
+      "path": "docs/task38/evidence/android-30/left.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "392227a2b9a5821c15930ba6898a33b8b1182a5eaf87777f69d0f3366cfbf17d",
+      "bytes": 521693
+    },
+    {
+      "path": "docs/task38/evidence/android-30/left.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "ccddb157b43a7c1e5dd998ad91b976f4bf816a0255f95dc2c49c4379a65356ec",
+      "bytes": 103997
+    },
+    {
+      "path": "docs/task38/evidence/android-30/overview.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "27c9808f5d0d9c9e9caeefe2477e01f9693ac6a54904e5d5e63d9a3b09597b43",
+      "bytes": 218113
+    },
+    {
+      "path": "docs/task38/evidence/android-30/secure.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b1c28448eaceec533e1d04aae38fcee090dddabaea0e39ed40bb64cafd1d202d",
+      "bytes": 5419
+    },
+    {
+      "path": "docs/task38/evidence/android-30/unprotected.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "aa8a043bb48f67b1a70cc41ee18570729c4a75e50e8b6e0253d8881daf072665",
+      "bytes": 61599
+    },
+    {
+      "path": "docs/task38/evidence/android-30/unprotected.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "61ffd5379f26279e05a57c0ca179e2ccf4b8d6d099701fe054d9560649f2cfad",
+      "bytes": 74697
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/before.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "60b9d4d944c6d9aeeacf7705a189cb8a9e163d6c42fc01245e4797f44707ab07",
+      "bytes": 85982
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/before.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "156f69c127a1fd80e8095cbc1524445342f3e0e418d3ed46a6d3f5c109953570",
+      "bytes": 78614
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/keyboard-open.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b603941b02a8f060e7602f4f19b0cbbc69d9756df5e36885f151278f608d3229",
+      "bytes": 115481
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/keyboard.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "57d677fa56bf48ed903ff868a7b8ed52ad4d15377c910e8919f047a29adf62e5",
+      "bytes": 116200
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/landscape.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "7630b64120468e3358ea333156a00dfdfdf3d3137808935f3aef8dfe0d74ac39",
+      "bytes": 5212
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/landscape.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "f27bf25a49470fd92823b006dba702e0681e7e97254ad2c2505449b7fac39010",
+      "bytes": 6066
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/left.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "218d72112d46346c2c9f7a233a6623a824a8f8791fd1bf1933485bdd6757917f",
+      "bytes": 668563
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/left.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "53b448f0fc4b5d03e9e33ff1793ffbf198a3f08243d37c84ce8207f74dc305f7",
+      "bytes": 113483
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/overview.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "5486231d15ec3c74842dac246164b78a346cefa0765264bcc2fdb580124bebfd",
+      "bytes": 27440
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/secure.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "9694abccd3fef616c54854ed5fb4341d6fb37480e88037bfe5ad59dc4e486ac8",
+      "bytes": 5212
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/secure.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "2ccb404a6041efbcadfe91bbba00945b540dec02feb6c11942f9c1e330e09e02",
+      "bytes": 7524
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/unprotected.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "53e5e29e0bfa7f7273851a792b647162253c3d3ee9739da3ea4474dd8cfd2dcd",
+      "bytes": 68752
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/unprotected.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "2edd9ffde34e402181cdcbb5f2fc5108ba81bdfefef385c8900695752ce3c320",
+      "bytes": 78115
+    },
+    {
+      "path": "docs/task38/evidence/android-36/before.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "3ddd2253a96afa9ab9cb03a8e49e0cbaadd721e2c45d490244c14fff4edffa4c",
+      "bytes": 68124
+    },
+    {
+      "path": "docs/task38/evidence/android-36/before.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "7fa4aa493be9091356525d7cb95bf32a36fc848e2feaf3cbe84bfa21da144af4",
+      "bytes": 77892
+    },
+    {
+      "path": "docs/task38/evidence/android-36/keyboard.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "c1750a9da3ea4bec08f2e7cb049cab2a8dbb89814cda8a62944b2b8ad5bf7a5a",
+      "bytes": 115678
+    },
+    {
+      "path": "docs/task38/evidence/android-36/landscape.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "f97fe764abe669077602aa97757b00a90ca96978608f5068e4fb74f36f51d88d",
+      "bytes": 5241
+    },
+    {
+      "path": "docs/task38/evidence/android-36/landscape.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "f27bf25a49470fd92823b006dba702e0681e7e97254ad2c2505449b7fac39010",
+      "bytes": 6066
+    },
+    {
+      "path": "docs/task38/evidence/android-36/left.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "65715bb4ed012e58d4e823cc7f170d95e6abe3ac154c56f9e6c4c7162e376886",
+      "bytes": 32540
+    },
+    {
+      "path": "docs/task38/evidence/android-36/left.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "a96bd50162403c3ad8722c084d8450492a0ddf3f5ac89bec314af64555dd84a3",
+      "bytes": 113811
+    },
+    {
+      "path": "docs/task38/evidence/android-36/overview.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "7add584d99cfb3ea71b159d22c4c20f947bb6a0b5cf0e7de857e758c3c29814b",
+      "bytes": 38309
+    },
+    {
+      "path": "docs/task38/evidence/android-36/secure.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b533d983f6ed7cb01c0b94792d7210b606895274e3ccfc5a186f6a0c57cc4a26",
+      "bytes": 5212
+    },
+    {
+      "path": "docs/task38/evidence/android-36/secure.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "2ccb404a6041efbcadfe91bbba00945b540dec02feb6c11942f9c1e330e09e02",
+      "bytes": 7524
+    },
+    {
+      "path": "docs/task38/evidence/android-36/unprotected.mp4",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "163976c8af40706c65d34dda86849bff933d33d2d3f4a2569ed00ca8466900e6",
+      "bytes": 72197
+    },
+    {
+      "path": "docs/task38/evidence/android-36/unprotected.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "a92e7e808c8e9a5730a0c07622467053ab6a67699fa7c51e2bef4d529fb94089",
+      "bytes": 78278
+    },
+    {
+      "path": "docs/task38/evidence/history-desktop-dark.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "a22b323605d85c5ea78c89f643cd5eb301e877669b8f2da57764d341266fb740",
+      "bytes": 85557
+    },
+    {
+      "path": "docs/task38/evidence/references/apple.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "d2dafe5fe6c54bc708e63aa68d7893fa02dbac15725443361b9f4eae0d07a6bb",
+      "bytes": 105817
+    },
+    {
+      "path": "docs/task38/evidence/references/cloudflare.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "a83345a64d5ad7753961831f147df89bc88dba638b5e8b89bd8956371a33a125",
+      "bytes": 170745
+    },
+    {
+      "path": "docs/task38/evidence/references/element.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "302357ca3c9464088a40a64d30a3acd93ef62cfcdbc30d099563bf95b8f2236f",
+      "bytes": 81726
+    },
+    {
+      "path": "docs/task38/evidence/references/linear.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "83f120c32d8c25e19a4d49ca0501926f1d9aa536fee496372ac32fe284f81c1c",
+      "bytes": 126367
+    },
+    {
+      "path": "docs/task38/evidence/references/samsung.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "2931ac2f76381968106430cc9325949054a1d09b6be91241c82ff05ce0c372ab",
+      "bytes": 6996
+    },
+    {
+      "path": "docs/task38/evidence/references/signal.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "f247427c4ff49f8659a9cc279a59f760c4e3a86805104a3cb5ae52b8ccedcbb9",
+      "bytes": 54419
+    },
+    {
+      "path": "docs/task38/evidence/references/telegram.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "b6e4174f0a131d6fdc3cbd3986733bba740bf3882ec50151a5141828b63c56d6",
+      "bytes": 149456
+    },
+    {
+      "path": "docs/task38/evidence/references/whatsapp.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "40b6e9355920ff7c16050c4fe4c60346f88ff03d08fc331135453bce097e0666",
+      "bytes": 165503
+    },
+    {
+      "path": "docs/task38/evidence/room-1366-768-dark.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "190538cca046a4c5e2c2336ebda80d22c0713ccfe894c77920741da4721a1d60",
+      "bytes": 63303
+    },
+    {
+      "path": "docs/task38/evidence/room-320-568-light.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "bcdb9129e27bea14ac98df99ac91c013ff0e83f5f8f8982259a745bb71fb9c47",
+      "bytes": 23159
+    },
+    {
+      "path": "docs/task38/evidence/room-390-844-light.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "01849568c98fa9515bb11daaa8c1b551875fc65e9753d9a039e701a8e812afb1",
+      "bytes": 24242
+    },
+    {
+      "path": "docs/task38/evidence/room-740-320-dark.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "87b94491cc251f31e77eca3962c46a413d053b13b694971899b7cce06e1b58a4",
+      "bytes": 19220
+    },
+    {
+      "path": "docs/task38/evidence/room-820-1000-dark.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "7b4cb1d8504601c3ba8afd4204ec4feeaa8991717e2968bd09500f248346d17f",
+      "bytes": 43438
+    },
+    {
+      "path": "docs/task38/evidence/touch-details.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "4aa3ac8141594f46ec11be27251ca50370a777a1b956c7e6e3408346a4bbe87d",
+      "bytes": 46502
+    },
+    {
+      "path": "docs/task38/evidence/touch-guest.webm",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "22599808ba67a3c7f8858f8eb0ecefcb83423cb2b7a0b7fff6ee0d42460b9dfa",
+      "bytes": 1008951
+    },
+    {
+      "path": "docs/task38/evidence/touch-offline.png",
+      "task": "task38",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "6a1de46f6bd66ad0f614cb253b466e8bb7e25e8c9baf7e0528988659430681eb",
+      "bytes": 19357
+    },
+    {
+      "path": "docs/task44/account.webm",
+      "task": "task44",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "a18f4b2db6a94ed36dcec3d8b1ce32d3f00bd89aec8cb446f1c583ac46d6a039",
+      "bytes": 1808643
+    },
+    {
+      "path": "docs/task44/admin.webm",
+      "task": "task44",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "edd4b759a9c1bd8506f6295c9dc7a3dc84d9c2b20bfc0941564805e1ae0aa7c6",
+      "bytes": 8084671
+    },
+    {
+      "path": "docs/task44/appeal.png",
+      "task": "task44",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "7566bcf89a86093d13c7a8c7928ba4bf15f7848b1c405acad2517c782ce826ce",
+      "bytes": 39316
+    },
+    {
+      "path": "docs/task44/history.png",
+      "task": "task44",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "014a34069525fcbaadf1d0150fd2f69668b079de0c71693bedc36652c7b3acea",
+      "bytes": 44134
+    },
+    {
+      "path": "docs/task44/reply.png",
+      "task": "task44",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "e2f2873783c16e23b816791a41c4022d0c5c0ed7d5095a80470fe6769c007140",
+      "bytes": 42264
+    },
+    {
+      "path": "docs/task44/review.png",
+      "task": "task44",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "6fb26f5deb16142673f885564752f19e9a1f2552da1e880f5f19f32a55ee3381",
+      "bytes": 72403
+    },
+    {
+      "path": "docs/task44/rules.png",
+      "task": "task44",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "36ec3821cf8d475e55ebf7c2d5b8c90766d5cdb11817a09e7d150037721102f4",
+      "bytes": 84584
+    },
+    {
+      "path": "docs/task44/short.png",
+      "task": "task44",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "6a23a43350d1485a958cf88ef6fe28a4509f5684c2740f72db52d4ff61c37387",
+      "bytes": 22660
+    },
+    {
+      "path": "docs/task44/telegram-phone.png",
+      "task": "task44",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "da8edb650ee7eec989b6336cc56a1a865987b009085e924a0edc9304cf5c801f",
+      "bytes": 35937
+    },
+    {
+      "path": "docs/task44/telegram.png",
+      "task": "task44",
+      "source_commit": "b2e41e61b19e023dfa41f42a73cf3843c7283805",
+      "sha256": "8c0a30c7d25914cb55561f43a018fae0b58452a9b79579212ff2d1514a997cdc",
+      "bytes": 69680
+    }
+  ],
+  "archive_sha256": "5ec9c48a823840d29125c1977de02340bea5a810d903918aa4dbfccce4e819df",
+  "archive_bytes": 22890839,
+  "original_bytes": 24009829,
+  "restore_verified": true,
+  "private_backend": "Existing Phase I private Cloudflare R2; no public/custom domain",
+  "key": "task51/phase2/sha256/5ec9c48a823840d29125c1977de02340bea5a810d903918aa4dbfccce4e819df.zip",
+  "removed_from_checkout": 125,
+  "r2_bucket": "see private Phase I restore receipt"
+}

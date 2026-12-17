@@ -68,14 +68,14 @@ Web K 与 A 的 LICENSE 为 GPL v3，Android 仓库包含 GPL v2 文本，所查
 
 ## 四项 UI 专项
 
-[操作录屏](attachments/guest.webm)来自本机 Chrome 390 × 844 触控模拟，47.68 秒，VP9。测试数据为两张合成路线图、FFmpeg 测试视频、音频、合成 PDF 与 ZIP 等。录屏未包含主人登录和邀请凭据。以下为工程验收，个人使用验收延后。
+[操作录屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)来自本机 Chrome 390 × 844 触控模拟，47.68 秒，VP9。测试数据为两张合成路线图、FFmpeg 测试视频、音频、合成 PDF 与 ZIP 等。录屏未包含主人登录和邀请凭据。以下为工程验收，个人使用验收延后。
 
 | 维度 | 证据与结论 |
 | --- | --- |
-| 业务正确性 | [旧输入区](attachments/before.png)与[新菜单](attachments/menu-dark.png)取自同一轮。旧版实际解出[升级提示](attachments/fallback.png)。选择原图、添加和移除、说明、发送方离线后下载原图、访客回传文档与视频、GIF 和 WAV、拖放、剪贴板、SVG 仅保存、离线恢复均由 `qa/task38/file-ui.mjs` 操作。128 MiB 的第二片模拟断网，刷新后经用户确认继续，17 个不同分片共 18 次请求，最后保存原件逐字节一致。期间单独发送文字。 |
-| 布局、滚动与触控 | 实测[窄屏](attachments/layout-320.png)、[横屏](attachments/layout-740.png)和 390 宽，附件按钮宽 44 CSS px，消息区域无横向溢出，与编辑框间隔 9 px。740 × 320 时列表仍高约 177 px。真实触屏与厂商输入法另计。 |
-| 产品视觉 | [桌面菜单](attachments/menu-desktop.png)、[多图确认](attachments/review.png)、[文件确认](attachments/documents.png)、[原图消息](attachments/images.png)、[文件与视频](attachments/file-bubbles.png)、[全屏图](attachments/viewer.png)、[视频播放](attachments/video.png)。首轮视频缩略图为黑帧，改为读取解码后的前段帧，复测出现合成视频画面。浅深模式下时间、文件名和发送结果分开排列。 |
-| 动效与性能 | [上传进度](attachments/progress.png)、[断网反馈](attachments/retry.png)、[采样记录](attachments/results.json)。菜单点击到 DOM 变化 6.6 ms，到下一次帧回调 7 ms。128 MiB 确认到加密提示 12.7 ms，加密、摘要及本机持久化合计约 2292 ms。续传到发布约 17.21 秒。请求下载至解密阶段约 3.97 秒，摘要、解密、验签与类型检查约 2.49 秒。CDP 每 120 ms 采样 JS 已用堆峰值约 18.0 MiB，外部 backing storage 约 138.1 MiB，两者不等同进程或系统峰值。未以 JS 堆证明手机内存上限。 |
+| 业务正确性 | [旧输入区（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)与[新菜单（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)取自同一轮。旧版实际解出[升级提示（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。选择原图、添加和移除、说明、发送方离线后下载原图、访客回传文档与视频、GIF 和 WAV、拖放、剪贴板、SVG 仅保存、离线恢复均由 `qa/task38/file-ui.mjs` 操作。128 MiB 的第二片模拟断网，刷新后经用户确认继续，17 个不同分片共 18 次请求，最后保存原件逐字节一致。期间单独发送文字。 |
+| 布局、滚动与触控 | 实测[窄屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[横屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)和 390 宽，附件按钮宽 44 CSS px，消息区域无横向溢出，与编辑框间隔 9 px。740 × 320 时列表仍高约 177 px。真实触屏与厂商输入法另计。 |
+| 产品视觉 | [桌面菜单（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[多图确认（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[文件确认（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[原图消息（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[文件与视频（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[全屏图（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[视频播放（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。首轮视频缩略图为黑帧，改为读取解码后的前段帧，复测出现合成视频画面。浅深模式下时间、文件名和发送结果分开排列。 |
+| 动效与性能 | [上传进度（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[断网反馈（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[采样记录](attachments/results.json)。菜单点击到 DOM 变化 6.6 ms，到下一次帧回调 7 ms。128 MiB 确认到加密提示 12.7 ms，加密、摘要及本机持久化合计约 2292 ms。续传到发布约 17.21 秒。请求下载至解密阶段约 3.97 秒，摘要、解密、验签与类型检查约 2.49 秒。CDP 每 120 ms 采样 JS 已用堆峰值约 18.0 MiB，外部 backing storage 约 138.1 MiB，两者不等同进程或系统峰值。未以 JS 堆证明手机内存上限。 |
 
 测量基于本机 Chrome 和本机隔离服务的一次运行。下一帧回调不代表物理显示，真实网络及用户设备的时延需独立测量。
 
@@ -91,9 +91,9 @@ Web 候选 v2026.12.12.7，叠加 #221 的 f4cfa2c8 与 #219 的 c349134f。104 
 
 [本地候选元数据](attachments/candidate-60.json)。开工 Stable 1.3.45 / 58。并行线程合入 #216 后从正式 HTTPS 下载回读 48,505,564 字节，SHA-256 为 `5d2ce2cba7c09735bb0508fd8ff6591b65adea0922900575e8cf10a10b2caa5d`，与 1.3.46 / 59 一致。使用现有 Gradle 候选构建参数生成 1.3.47 / 60，原证书一致。检查 DEX 同时存在房间保护及保存通道。专用模拟器从正式 59 原地升级到 60，冷启动、UID 及首次安装时间均核对。没有将 60 上传或发布。
 
-文件收发使用回环 HTTPS 调试包、WebView 133、API 36 专用模拟器与 Chrome。与签名覆盖升级分开记录。[原生窗口与存储测试](attachments/android-instrumentation.txt)通过。Web → Android 的 800,000 B 文件经系统保存，逐字节比对一致。[系统双选](attachments/android-picker.png)后在预览中移除一项并发送，Android → Web 下载字节一致。受保护的[查看器截图](attachments/android-media.png)与[录屏](attachments/android-media.mp4)采样全黑。此前有系统弹窗阻塞、冷启动超时、点击系统预览进入打开方式和 Web 管理对话框未关闭的失败，重跑保留全部内容及截图断言。未在实体设备或 Samsung One UI 实测。
+文件收发使用回环 HTTPS 调试包、WebView 133、API 36 专用模拟器与 Chrome。与签名覆盖升级分开记录。[原生窗口与存储测试](attachments/android-instrumentation.txt)通过。Web → Android 的 800,000 B 文件经系统保存，逐字节比对一致。[系统双选（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)后在预览中移除一项并发送，Android → Web 下载字节一致。受保护的[查看器截图（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)与[录屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)采样全黑。此前有系统弹窗阻塞、冷启动超时、点击系统预览进入打开方式和 Web 管理对话框未关闭的失败，重跑保留全部内容及截图断言。未在实体设备或 Samsung One UI 实测。
 
-[API 36 合并验收数据](attachments/android36.json)记录了原地升级、双向收发、受保护查看器、横屏和重新进入的结果。第一次[系统相册](attachments/android-photo-picker.png)打开时未找到可选择的合成图片，该步骤只证明能打开系统相册。普通文件多选和图片查看另有成功记录。
+[API 36 合并验收数据](attachments/android36.json)记录了原地升级、双向收发、受保护查看器、横屏和重新进入的结果。第一次[系统相册（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)打开时未找到可选择的合成图片，该步骤只证明能打开系统相册。普通文件多选和图片查看另有成功记录。
 
 在 e8efc2b1 上 [Core CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/48947016146) 8 个适用作业通过。后续集成以实际候选为准。15:45 的[留存复查](attachments/preview-retention.json)核对十个合成房间前缀、D1 房间、成员、消息与文件，全部为零。
 
@@ -101,7 +101,9 @@ Web 候选 v2026.12.12.7，叠加 #221 的 f4cfa2c8 与 #219 的 c349134f。104 
 
 - [c622c2ae 的隔离 Pages](https://d1e316a6.thewyj-task38-rooms.pages.dev)使用本任务单独的 D1 与 R2，迁移覆盖 0056、0057、0058。保留原定时任务，留存 Worker 版本 `46b30a1f-8286-42e8-8e3e-bc3052c4830e`。第一次 Pages 上传在提交 Functions 后超时，核查没有新部署，按相同候选重新提交并核对实际资源。[34 次 API 与密文回读](attachments/combined-preview.json)和[真实 Chrome 访客双向收发](attachments/combined-browser.json)均已通过。Chrome 发送 PNG，房主使用自己的密钥读取并逐字节比对，房主回传合成二进制后也经浏览器保存并比对。两轮合成账户清理余量均为 0。
 - [组合版浏览器采样](attachments/combined-local.json)再次以 128 MiB 合成文件中断刷新，实际 18 次分片请求，去掉失败请求后 17 片。菜单到下一帧 7 ms，提交到加密提示 16.1 ms，加密、摘要及本机保存约 3.94 秒，恢复到消息可见约 23.28 秒，下载开始至解密提示约 7.29 秒，解密验证阶段约 3.80 秒。采样的 JS 已用堆峰值 18,818,080 B，外部 backing storage 峰值 99,271,324 B。两次测量环境负载有差异，不能外推为外网或真机性能。
-- [真实 Service Worker 和独立账户检查](attachments/office-and-cache.json)。从访客端上传新生成的 DOCX、XLSX、PDF、ZIP 及 [23,909,435 B H.264 视频](attachments/large-video.png)。打开前下载请求为零，五个原件下载逐字节相同。取消下载后实际退出再换账户，两个缓存没有 API 条目，房间本机库无上一个账户的记录。PWA 安装与回滚 26 项通过。Task30 标签目录在合入另外两个任务后仍能执行附件注销与 DS 注销回调测试。
-- Android 复验首次从相机目录选中 11,401 字节的 PNG 后，WebView 133 [将文件视为空](attachments/photo-picker-zero-size.png)。相同版本下系统普通文档可用。仅对房间内多选图片和视频改用 ACTION_OPEN_DOCUMENT，并把初始位置设为[系统图片目录](attachments/media36-gallery-root.png)，无需读取整库。未调整空文件限制。使用同一测试 PNG 从[相机相册](attachments/media36-gallery-selected.png)选择，成功[预览](attachments/media36-android-preview.png)并发送，Web 回读和原图一致。另验证 [Android WebView 本地 MP4 播放](attachments/media36-clip.png)和[房间关闭及退出](attachments/media36-checks.json)。图片选择修复后重新生成本地原签名候选。
+- [真实 Service Worker 和独立账户检查](attachments/office-and-cache.json)。从访客端上传新生成的 DOCX、XLSX、PDF、ZIP 及 [23,909,435 B H.264 视频（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。打开前下载请求为零，五个原件下载逐字节相同。取消下载后实际退出再换账户，两个缓存没有 API 条目，房间本机库无上一个账户的记录。PWA 安装与回滚 26 项通过。Task30 标签目录在合入另外两个任务后仍能执行附件注销与 DS 注销回调测试。
+- Android 复验首次从相机目录选中 11,401 字节的 PNG 后，WebView 133 [将文件视为空（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。相同版本下系统普通文档可用。仅对房间内多选图片和视频改用 ACTION_OPEN_DOCUMENT，并把初始位置设为[系统图片目录（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)，无需读取整库。未调整空文件限制。使用同一测试 PNG 从[相机相册（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)选择，成功[预览（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)并发送，Web 回读和原图一致。另验证 [Android WebView 本地 MP4 播放（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)和[房间关闭及退出](attachments/media36-checks.json)。图片选择修复后重新生成本地原签名候选。
 
 - 16:15 [合并版本留存回执](attachments/combined-retention.json)确认三个隔离测试房间在定时任务之后的 D1 房间、成员、消息、附件、待清理数和 R2 对象全部归零。测试包括已关闭、自然到期及已存储但未发布的密文。上述 Web、API、SQL 及留存代码与后续 Android 图片选择修正独立。修正后的最终 60 候选 [再次从 59 原地升级](attachments/upgrade-r2.json)，原证书、应用 ID、UID 及首次安装时间一致。仅使用仓库外原有签名材料，APK 未上传。
+
+> 历史录屏及图片已移入[私有归档索引](../audit/task51/phase2/ARCHIVE_INDEX.md)，原始路径和哈希可用于恢复。
