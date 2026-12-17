@@ -169,13 +169,14 @@ jobs:
         with:
           node-version: "22"
           cache: npm
+          cache-dependency-path: package-lock.json
       - name: Install pinned build tooling
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Reject private, unreviewed and redirected staging inputs
         run: |
           set -euo pipefail
           mkdir -p artifacts/aeris-release
-          node --test scripts/test_stage_pages_deploy.mjs 2>&1 | tee artifacts/aeris-release/pages-stage-tests.txt
+          node --test scripts/test_stage_pages_deploy.mjs scripts/test_release_contract.mjs 2>&1 | tee artifacts/aeris-release/pages-stage-tests.txt
       - name: Build and independently verify exact publish bytes
         run: |
           set -euo pipefail
@@ -207,19 +208,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-
-      - name: Restore Node download cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-downloads-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-downloads-
 
       - name: Install pinned Cloudflare development tooling
         run: |
@@ -239,14 +234,6 @@ jobs:
             node --check sw.js
             node --check functions/_middleware.js
             while IFS= read -r module; do node --check "$module"; done < <(find functions/_lib -type f -name '*.mjs' -print | sort)
-            node --check functions/_lib/task48-parser.mjs
-            node --check functions/_lib/task48-knowledge-service.mjs
-            node --check functions/_lib/task48-knowledge-api.mjs
-            node --check functions/_lib/task49-curriculum-pack.mjs
-            node --check functions/_lib/task49-curriculum-service.mjs
-            node --check functions/_lib/task49-curriculum-api.mjs
-            node --check js/knowledge/app.js
-            node --check js/curriculum/app.js
             node --check qa/task48/pdf-fixtures.mjs
             node --check qa/task48/word-fixtures.mjs
             node --check qa/task48/recovery-drill.mjs
@@ -254,12 +241,6 @@ jobs:
             node --check qa/task49/preview-acceptance.mjs
             node --check local-backend/test_task48_word_and_batch_js.mjs
             node --check local-backend/test_task49_curriculum_js.mjs
-            node --check js/profile/markdown.js
-            node --check js/profile/app.js
-            node --check functions/_lib/task50-profile-model.mjs
-            node --check functions/_lib/task50-profile-service.mjs
-            node --check functions/_lib/task50-profile-api.mjs
-            node --check functions/_lib/task50-ssr.mjs
             node --check qa/task50/browser-e2e.mjs
             node --check qa/task50/preview-acceptance.mjs
             node --check local-backend/test_task50_profile_js.mjs
@@ -308,21 +289,16 @@ jobs:
             node --check local-backend/browser_harness.mjs
             node --check scripts/audit_async_interactions.mjs
             node --check scripts/prepare_local_admin_fixture.mjs
-            node --check js/finance/candidates.js
             node --check qa/task20_overlay_device.mjs
             node --check cloudflare/task14-cleanup-worker.mjs
             node --check local-backend/test_app_browser.mjs
             node --check local-backend/test_tools_browser.mjs
             node --check local-backend/test_task31_observability_js.mjs
             node --check local-backend/test_task31_browser_e2e_js.mjs
-            node --check functions/_lib/task33-idempotency.mjs
             node --check local-backend/test_task33_offline_recovery_js.mjs
             node --check qa/task33/offline-recovery-browser.mjs
             node --check local-backend/test_task34_notification_center_js.mjs
             node --check qa/task34/notification-center-browser.mjs
-            node --check functions/_lib/task35-search.mjs
-            node --check functions/_lib/task35-search-api.mjs
-            node --check js/core/unified-search.js
             node --check local-backend/test_task35_unified_search_js.mjs
             node --check qa/task35/unified-search-browser.mjs
             node --check local-backend/test_i05_workspace_shell.mjs
@@ -390,7 +366,6 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/audit_async_interactions.mjs 2>&1 | tee artifacts/async-interaction-audit.log
-          cp artifacts/async-interaction-audit.md artifacts/ 2>/dev/null || true
 
       - name: Test core JavaScript modules
         run: |
@@ -414,7 +389,9 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_tts_js.mjs 2>&1 | tee artifacts/cloud-tts.log
-          npm run test:tts:runtime 2>&1 | tee artifacts/cloud-tts-runtime.log
+          # All local workerd consumers in this job share the same bundle.
+          npm run cf:check 2>&1 | tee artifacts/cloudflare-functions-build.log
+          node qa/tts/workerd.mjs 2>&1 | tee artifacts/cloud-tts-runtime.log
 
       - name: Test language JavaScript modules
         run: |
@@ -449,7 +426,6 @@ jobs:
           node local-backend/test_cloudflare_foundation_js.mjs 2>&1 | tee artifacts/cloudflare-foundation.log
           node local-backend/test_email_js.mjs 2>&1 | tee artifacts/cloudflare-email-sending.log
           npx wrangler types .wrangler/ci-types.d.ts --env preview 2>&1 | tee artifacts/cloudflare-types.log
-          npx wrangler pages functions build functions --outdir .wrangler/ci-functions 2>&1 | tee artifacts/cloudflare-functions-build.log
           npx wrangler d1 migrations apply WYJ_DB --local --config wrangler.local.jsonc --persist-to .wrangler/ci-state 2>&1 | tee artifacts/cloudflare-d1-migration.log
 
       - name: Test Task 11 routing and D1 integration
@@ -471,12 +447,11 @@ jobs:
           npm run test:task27:mail 2>&1 | tee artifacts/task27-mail-consumer.log
           npm run test:task27:login-guard 2>&1 | tee artifacts/task27-login-guard.log
           npm run test:task27:owner 2>&1 | tee artifacts/task27-operation-owner.log
-          npm run test:ds-sso 2>&1 | tee artifacts/aeris-ds-sso.log
+          node --test qa/ds-sso/provider.test.mjs qa/ds-sso/account-erasure.test.mjs 2>&1 | tee artifacts/aeris-ds-sso.log
           node --test qa/ds-sso/merge-policy.test.mjs 2>&1 | tee artifacts/aeris-ds-merge-policy.log
           npm run test:task28 2>&1 | tee artifacts/task28-secure-files.log
           node qa/task28/workerd.mjs 2>&1 | tee artifacts/task28-workerd.log
           npm install --prefix .wrangler/task27-reference/otpauth-lab --ignore-scripts --no-audit --no-fund --no-save otpauth@9.6.0 jsqr@1.4.0
-          npm run cf:check
           node qa/task27/workerd.mjs 2>&1 | tee artifacts/task27-workerd.log
           node --test qa/ds-recharge-notification/workerd.test.mjs 2>&1 | tee artifacts/ds-recharge-notification-workerd.log
           npx wrangler deploy --dry-run --config wrangler.ds-recharge-notifications.jsonc --env production --outdir .wrangler/ds-recharge-ci 2>&1 | tee artifacts/ds-recharge-notification-worker-build.log
@@ -755,7 +730,7 @@ jobs:
 
   task25-android-instrumentation:
     name: Task 25 Android runtime contract
-    if: github.ref == 'refs/heads/main' || startsWith(github.head_ref, 'antigravity/task45-') || startsWith(github.head_ref, 'codex/task25-') || startsWith(github.head_ref, 'codex/task26-') || startsWith(github.head_ref, 'codex/task36-') || github.head_ref == 'codex/aeris-unified-repair-release-b' || github.head_ref == 'codex/aeris-ci-release-guards' || github.head_ref == 'codex/android-accessibility-accounting-hotfix' || github.head_ref == 'hydrogen/s0-p0-integration'
+    if: github.ref == 'refs/heads/main' || (startsWith(github.head_ref, 'claude-code/task51-') && github.event.pull_request.head.repo.full_name == github.repository) || startsWith(github.head_ref, 'antigravity/task45-') || startsWith(github.head_ref, 'codex/task25-') || startsWith(github.head_ref, 'codex/task26-') || startsWith(github.head_ref, 'codex/task36-') || github.head_ref == 'codex/aeris-unified-repair-release-b' || github.head_ref == 'codex/aeris-ci-release-guards' || github.head_ref == 'codex/android-accessibility-accounting-hotfix' || github.head_ref == 'hydrogen/s0-p0-integration'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -802,12 +777,11 @@ jobs:
 
   browser-tests:
     name: Browser flow (${{ matrix.suite }})
+    # Each browser runner starts its own fixtures. Independent jobs still
+    # gate workflow success, but no longer block browser startup.
     needs:
-      - python-tests
-      - javascript-static-tests
       - sensitive-file-check
       - pages-build
-      - android-tests
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
@@ -974,12 +948,11 @@ jobs:
 
   cloud-only-browser-test:
     name: Cloud-only browser, canonical session and toolbox
+    # Each browser runner starts its own fixtures. Independent jobs still
+    # gate workflow success, but no longer block browser startup.
     needs:
-      - python-tests
-      - javascript-static-tests
       - sensitive-file-check
       - pages-build
-      - android-tests
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -1000,19 +973,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - name: Set up Python readiness helper
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-
-      - name: Restore Node download cache
-        uses: actions/cache@v6
-        with:
-          path: ~/.npm
-          key: ${{ runner.os }}-task15-cloud-browser-${{ hashFiles('**/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-task15-cloud-browser-
 
       - name: Install pinned Cloudflare development tooling
         run: |

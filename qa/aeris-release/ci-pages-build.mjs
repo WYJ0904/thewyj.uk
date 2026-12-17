@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, readdir, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyRelease } from "../../scripts/release_contract.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PUBLIC_ROOT_FILES = new Set([
@@ -75,7 +76,7 @@ export async function verifyPagesBuild() {
     file_count: rows.length, total_bytes: rows.reduce((total, row) => total + row.bytes, 0),
     tree_sha256: createHash("sha256").update(JSON.stringify(rows)).digest("hex"),
     no_workspace_upload: true, no_private_paths_or_detected_credentials: true,
-    source_bytes_identical: true, files: rows,
+    source_bytes_identical: true, release: await verifyRelease({ directory: output, files }), files: rows,
   };
 }
 
