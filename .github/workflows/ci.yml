@@ -765,7 +765,7 @@ jobs:
 
   task25-android-instrumentation:
     name: Task 25 Android runtime contract
-    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'claude-code/task51-')) || (startsWith(github.head_ref, 'claude-code/task51-') && github.event.pull_request.head.repo.full_name == github.repository) || startsWith(github.head_ref, 'antigravity/task45-') || startsWith(github.head_ref, 'codex/task25-') || startsWith(github.head_ref, 'codex/task26-') || startsWith(github.head_ref, 'codex/task36-') || github.head_ref == 'codex/aeris-unified-repair-release-b' || github.head_ref == 'codex/aeris-ci-release-guards' || github.head_ref == 'codex/android-accessibility-accounting-hotfix' || github.head_ref == 'hydrogen/s0-p0-integration'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'claude-code/task51-')) || ((startsWith(github.head_ref, 'claude-code/task51-') || github.head_ref == 'deepseek/task51-phase3-final-cleanup') && github.event.pull_request.head.repo.full_name == github.repository) || startsWith(github.head_ref, 'antigravity/task45-') || startsWith(github.head_ref, 'codex/task25-') || startsWith(github.head_ref, 'codex/task26-') || startsWith(github.head_ref, 'codex/task36-') || github.head_ref == 'codex/aeris-unified-repair-release-b' || github.head_ref == 'codex/aeris-ci-release-guards' || github.head_ref == 'codex/android-accessibility-accounting-hotfix' || github.head_ref == 'hydrogen/s0-p0-integration'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -1309,4 +1309,3 @@ jobs:
             .tool-e2e/downloads-*/**
           if-no-files-found: warn
           retention-days: 7
-
