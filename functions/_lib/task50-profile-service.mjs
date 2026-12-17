@@ -3,6 +3,7 @@ import { sha256Hex } from "./cloudflare-foundation.mjs";
 import { resolveAccountQuotaTier } from "./task48-knowledge-service.mjs";
 import { recordMeteredUsage } from "./task32-service.mjs";
 import { executeIdempotent } from "./task33-idempotency.mjs";
+import { firstRow, allRows, runSql } from "./d1-statements.mjs";
 import {
   ALLOWED_MEDIA_PURPOSES,
   ALLOWED_POST_STATUSES,
@@ -35,22 +36,6 @@ import {
 } from "./task50-profile-model.mjs";
 
 const POST_ID_RE = /^[A-Za-z0-9_-]{8,80}$/;
-
-async function firstRow(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  return (await stmt.first()) || null;
-}
-
-async function allRows(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  const res = await stmt.all();
-  return Array.isArray(res?.results) ? res.results : [];
-}
-
-async function runSql(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  return stmt.run();
-}
 
 export async function hasTask50Schema(db) {
   if (!db) return false;

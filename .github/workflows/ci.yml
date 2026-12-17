@@ -592,6 +592,11 @@ jobs:
           set -euo pipefail
           node local-backend/test_task47_d1_js.mjs 2>&1 | tee artifacts/task47-developer-api.log
 
+      - name: Test shared D1 prepared statement contract
+        run: |
+          set -euo pipefail
+          node --test qa/aeris-release/d1-statements.test.mjs 2>&1 | tee artifacts/d1-statements.log
+
       - name: Test Task 48 personal knowledge base full-text, semantic RAG and isolation
         run: |
           set -euo pipefail

@@ -4,6 +4,7 @@ import { abortUploadSession } from "./task22-service.mjs";
 import { secureFilesV1 } from "./secure-file-service.mjs";
 import { SecureFileError } from "./secure-file-policy.mjs";
 import { recordMeteredUsage } from "./task32-service.mjs";
+import { firstRow, allRows, runSql } from "./d1-statements.mjs";
 import {
   buildFtsMatchQuery,
   buildHighlightedParts,
@@ -84,22 +85,6 @@ function cleanId(raw, label = "文档标识") {
     throw new Task48Error(`${label}格式无效`, 400, "knowledge_invalid_id");
   }
   return value;
-}
-
-async function firstRow(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  return (await stmt.first()) || null;
-}
-
-async function allRows(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  const res = await stmt.all();
-  return Array.isArray(res?.results) ? res.results : [];
-}
-
-async function runSql(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  return stmt.run();
 }
 
 export function resolveAccountQuotaTier(account) {

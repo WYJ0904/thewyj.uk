@@ -8,6 +8,7 @@ import { DEFAULT_PROFILE } from "../../js/language/quiz.js";
 import { PLAN_ID, activityStreak, countStudyDays, dayKey, planAt, progressFor } from "../../js/language/study-plan.js";
 import { base64url } from "./task27-crypto.mjs";
 import { stableStringify } from "./task11-model.mjs";
+import { firstRow, allRows } from "./d1-statements.mjs";
 import {
   CurriculumError,
   STARTER_JAPANESE_PACK,
@@ -27,17 +28,6 @@ function safeJsonParse(raw, fallback) {
   } catch {
     return fallback;
   }
-}
-
-async function firstRow(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  return (await stmt.first()) || null;
-}
-
-async function allRows(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  const res = await stmt.all();
-  return Array.isArray(res?.results) ? res.results : [];
 }
 
 export async function hasTask49Schema(db) {

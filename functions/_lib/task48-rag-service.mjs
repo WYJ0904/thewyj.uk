@@ -6,6 +6,7 @@ import {
   estimateAiTokensFromText,
   recordMeteredUsage,
 } from "./task32-service.mjs";
+import { firstRow, allRows, runSql } from "./d1-statements.mjs";
 
 export const TASK48_DEFAULT_EMBED_MODEL = "@cf/baai/bge-m3";
 export const TASK48_DEFAULT_EMBED_VERSION = "bge-m3-v1";
@@ -81,22 +82,6 @@ function clampFloat(raw, fallback, min, max) {
   const num = Number(raw);
   if (!Number.isFinite(num)) return fallback;
   return Math.max(min, Math.min(max, num));
-}
-
-async function firstRow(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  return (await stmt.first()) || null;
-}
-
-async function allRows(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  const res = await stmt.all();
-  return Array.isArray(res?.results) ? res.results : [];
-}
-
-async function runSql(db, sql, params = []) {
-  const stmt = params.length ? db.prepare(sql).bind(...params) : db.prepare(sql);
-  return stmt.run();
 }
 
 export async function sha256HexText(value) {
