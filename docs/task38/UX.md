@@ -27,7 +27,7 @@
 
 ## 验收口径
 
-官方页面保留了浏览器截图和[首次访问记录](evidence/references/sites.json)。已保存 [WhatsApp 邀请与群组管理](evidence/references/whatsapp.png)、[Telegram 邀请与自动删除](evidence/references/telegram.png)、[Apple Messages 消息类型](evidence/references/apple.png)、[Linear 同步与离线文档](evidence/references/linear.png)和 [Cloudflare 重试文档](evidence/references/cloudflare.png)。首次对 Signal、Samsung 的导航及 Element 的截图有超时。随后从 [Signal 官方首页](evidence/references/signal.png)、[Samsung 官方 One UI 设计页](evidence/references/samsung.png)及 [Element 设备验证](evidence/references/element.png)取得真实浏览器截图。[补拍记录](evidence/references/fallback-sites.json)
+官方页面保留了浏览器截图和[首次访问记录](evidence/references/sites.json)。已保存 [WhatsApp 邀请与群组管理（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[Telegram 邀请与自动删除（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[Apple Messages 消息类型（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[Linear 同步与离线文档（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)和 [Cloudflare 重试文档（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。首次对 Signal、Samsung 的导航及 Element 的截图有超时。随后从 [Signal 官方首页（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)、[Samsung 官方 One UI 设计页（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)及 [Element 设备验证（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)取得真实浏览器截图。[补拍记录](evidence/references/fallback-sites.json)
 
 业务上分别验证创建、邀请、刷新、离线与错时收发、撤销和关闭。布局上独立检查短屏横屏、虚拟键盘、长消息、滚动锚点、焦点和返回。视觉检查使用真实操作的明暗主题截图，关注状态层级、气泡分组和控件可读性。动效与性能检查使用真实录屏、浏览器时间线与网络数据，分开报告本地响应、加解密、服务端确认和另一设备补收。浏览器、WebView 模拟器和实体设备分别登记。
 ## 两个入口共用一个聊天视图
@@ -49,13 +49,15 @@
 该次点击至首个消息列表 DOM 变更样本为 8.1、10.2、7.1 毫秒，对应下一帧回调为 13.3、21.7、10.9 毫秒。创建到窗口可见 1779.7 毫秒，错时上线到补收 542.2 毫秒。这些是 Chrome 和隔离本地模拟服务的单次观察，下一帧回调未测量物理屏幕显示时间。这些数据不代表真实移动网络或正式环境。
 ## 专项复验及原始证据
 
-本机 Chrome 和独立 Miniflare D1，使用两个合成身份。执行 [room-ui.mjs](../../qa/task38/room-ui.mjs)，第二轮 13 组通过。[脱敏记录及各视口尺寸](evidence/room-ui.json) · [访客操作原始录屏](evidence/touch-guest.webm)。录屏时长 35.8 秒，390 × 844，VP9，25 fps。访客在减弱动效模式下加入、收发、打开资料、举报并退出。保留等待时间，未录入房主的登录表单、邀请面板或二维码。截图中的房间 ID 与设备公钥指纹均来自隔离测试，房间已关闭。
+本机 Chrome 和独立 Miniflare D1，使用两个合成身份。执行 [room-ui.mjs](../../qa/task38/room-ui.mjs)，第二轮 13 组通过。[脱敏记录及各视口尺寸](evidence/room-ui.json) · [访客操作原始录屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。录屏时长 35.8 秒，390 × 844，VP9，25 fps。访客在减弱动效模式下加入、收发、打开资料、举报并退出。保留等待时间，未录入房主的登录表单、邀请面板或二维码。截图中的房间 ID 与设备公钥指纹均来自隔离测试，房间已关闭。
 
 | 验收维度 | 观察、实测与边界 |
 | --- | --- |
-| 业务正确性 | 访客通过邀请加入，能看到自己的[离线待发状态](evidence/touch-offline.png)和重新联网后的[服务端已保存](evidence/room-390-844-light.png)。本机加密草稿在邀请轮换后可恢复，清空编辑框同步清除草稿。旧版草稿只在主动点击后复制，此项使用隔离的剪贴板替身。举报只写对应成员及原因。向测试页提供错误设备签名后，发送按钮禁用并标出错误设备。断网不显示清密钥入口。破坏本机测试密钥后，用户可取消或明确清除，房主仍能关房。 |
-| 布局、滚动与触控 | 五个视口逐一核对主要返回、房间信息和发送按钮均至少 44 × 44 CSS 像素。对话框、编辑框与滚动区不互相遮挡。[窄屏](evidence/room-320-568-light.png)五行编辑框约 136 像素，[横屏](evidence/room-740-320-dark.png)限高后约 77 像素，消息列表仍约 145 像素。输入组合中的 Enter 不发送，桌面 Enter 与访客触控提交各自生效。使用浏览器触控模拟与合成组合键事件；Android 系统输入法另验。 |
-| 产品视觉 | 逐张查看本轮八张图。移动端右侧空槽已消失，[平板](evidence/room-820-1000-dark.png)保留外边距，[桌面](evidence/room-1366-768-dark.png)标题、连接和能力说明分层。[资料页](evidence/touch-details.png)能区分房主、本人、展开的公钥指纹和举报操作。气泡内的 `<b>` 是专门输入的测试文本，已确认没有生成真实 HTML 元素。此次仅记录工程审查，所有者视觉验收未进行。 |
-| 动效与性能 | 核查减弱动效模式仍显示逐条状态与保护能力变化。35 条已持久化消息的[长列表](evidence/history-desktop-dark.png)在 60 个动画帧间隔内用脚本滚动 2371 CSS 像素，Chrome 无头环境中用时 250.6 毫秒，最长回调间隔 8.6 毫秒。这是脚本滚动采样，不能换算为真机帧率。没有以缩短等待或减少列表项达标。 |
+| 业务正确性 | 访客通过邀请加入，能看到自己的[离线待发状态（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)和重新联网后的[服务端已保存（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)。本机加密草稿在邀请轮换后可恢复，清空编辑框同步清除草稿。旧版草稿只在主动点击后复制，此项使用隔离的剪贴板替身。举报只写对应成员及原因。向测试页提供错误设备签名后，发送按钮禁用并标出错误设备。断网不显示清密钥入口。破坏本机测试密钥后，用户可取消或明确清除，房主仍能关房。 |
+| 布局、滚动与触控 | 五个视口逐一核对主要返回、房间信息和发送按钮均至少 44 × 44 CSS 像素。对话框、编辑框与滚动区不互相遮挡。[窄屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)五行编辑框约 136 像素，[横屏（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)限高后约 77 像素，消息列表仍约 145 像素。输入组合中的 Enter 不发送，桌面 Enter 与访客触控提交各自生效。使用浏览器触控模拟与合成组合键事件；Android 系统输入法另验。 |
+| 产品视觉 | 逐张查看本轮八张图。移动端右侧空槽已消失，[平板（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)保留外边距，[桌面（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)标题、连接和能力说明分层。[资料页（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)能区分房主、本人、展开的公钥指纹和举报操作。气泡内的 `<b>` 是专门输入的测试文本，已确认没有生成真实 HTML 元素。此次仅记录工程审查，所有者视觉验收未进行。 |
+| 动效与性能 | 核查减弱动效模式仍显示逐条状态与保护能力变化。35 条已持久化消息的[长列表（归档）](../audit/task51/phase2/ARCHIVE_INDEX.md)在 60 个动画帧间隔内用脚本滚动 2371 CSS 像素，Chrome 无头环境中用时 250.6 毫秒，最长回调间隔 8.6 毫秒。这是脚本滚动采样，不能换算为真机帧率。没有以缩短等待或减少列表项达标。 |
 
 第一轮在 `pageshow` 后的即时可见性检查失败。发布前复测再次捕获遮罩已移除而消息区仍为隐藏的状态。窄范围探针在模拟 Android 减弱动效时，连续 20 次观察到房间子元素的可见性被 CSS 过渡延迟。r3 对房间子元素应用减弱动效时关闭过渡，三种动效设置各 20 轮隐藏和恢复均即时生效。浏览器房间专项 13/13，额外断言 Android 减弱动效属性下的即时隐藏和恢复。这项复验覆盖网页遮挡，系统截图保护另见 Android 实测。[专项结果](evidence/room-ui-r3.json) · [修复前后探针](evidence/veil-motion-r3.json)
+
+> 历史录屏及图片已移入[私有归档索引](../audit/task51/phase2/ARCHIVE_INDEX.md)，原始路径和哈希可用于恢复。

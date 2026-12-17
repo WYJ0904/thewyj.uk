@@ -1,0 +1,7 @@
+# Task 51 Phase II — private evidence recovery
+
+The existing Phase I private R2 archive was reused. Its public development URL is disabled and it has no custom domains. The selected batch contains 125 media files from Tasks 37, 38 and 44 (24,009,829 original bytes). A separate authenticated R2 download of the 22,890,839-byte ZIP was validated by whole archive SHA-256 and CRC; all extracted members matched their recorded length and SHA-256. The [manifest](ARCHIVE_MANIFEST.json) records each original path. No SQL, tests, QA inputs, or historical JSON or Markdown were pruned.
+
+Use the authorized Phase I bucket from its private receipt, and the key from the manifest: `wrangler r2 object get '<private-bucket>/<key>' --remote --file '<new file.zip>'`. Confirm the archive SHA-256, extract to an empty directory and verify each member before restoring it to the checkout. Alternatively, use `git cat-file blob '<source_commit>:<path>'` with binary-safe redirection and confirm SHA-256. Git history remains intact. Do not share private object links or credentials in reports.
+
+Same-named browser outputs used by Tasks 37, 38 and 44 are created in scratch directories, not loaded from the archived files. P07 baselines and preview provisioning JSON are known QA inputs and remain tracked. Keep additional unreviewed batches intact unless their runtime, test, release and documentation dependencies have been resolved.

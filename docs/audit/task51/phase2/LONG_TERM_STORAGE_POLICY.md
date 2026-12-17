@@ -1,0 +1,9 @@
+# Development storage and evidence policy
+
+Start read-only. Inventory the exact Git declarations, paths, link/reparse state, duplicate file IDs, baseline free space, active processes and worktree status. Preserve uncommitted content, unique commits, ignored evidence and credentials. Check `git worktree list --porcelain`, `git status --porcelain=v2 --untracked-files=all --ignored=matching`, `git merge-base --is-ancestor`, and branch-vs-main counts. Clean output and squash equality alone are not authorization to remove a workspace. Dry run is mandatory; never force-remove a worktree. Keep a full SHA, reason and recovery method for each approved deletion.
+
+Use existing shared **download** caches (npm/Gradle/SDK), never a mutable shared `node_modules`. A retired, owned checkout can drop an unmodified, ignored dependency tree after confirming no process/worker uses it, no links or local changes are present, and its tracked manifest and lockfile still support `npm ci`. Do not purge cache roots, app data, or local environment files. Record deletion and observed volume figures separately from Git logical totals.
+
+The only long-lived Windows test AVD target is Android 16 API 36; do not equate system images with compile SDK packages. Verify the default AVD before considering exact older paths, protect device data and signing/auth keys, and run old-level compatibility in a disposable/on-demand environment. Report emulator and physical device gates separately.
+
+Keep new large evidence private by default. Review its content and consumers, document why any large tracked payload must stay, and archive through the existing private R2 workflow: immutable content-addressed key, exact path/size/hash list, authenticated separate download, verified extraction, link repair, then checkout removal. Never rely on the short lifetime of Actions artifacts as a durable archive. Keep indexed reports and actual QA inputs in Git. Do not build automatic deletion into CI.
