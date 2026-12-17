@@ -55,5 +55,8 @@
     "bytes": 12471220,
     "baseline_candidate_raw_bytes_identical": true
   },
-  "includes_candidate_audit_followup": false
+  "includes_candidate_audit_followup": false,
+  "verified_docs_bytes_removed": 14295963,
+  "verified_docs_paths_removed": 7,
+  "goal_status": "20 MB advisory per owner; engineering runtime, test and Android scopes retained"
 }

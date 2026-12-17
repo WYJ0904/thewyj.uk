@@ -9,7 +9,7 @@
     {"capability": "Codex plugins, cloud-only integrations and other-agent state", "classification": "CODEX_ONLY", "evidence": "Not imported, enabled or read for credentials"},
     {"capability": "Claude MCP", "classification": "NOT_REQUIRED", "evidence": "CLI help verified; no servers configured in host cwd"},
     {"capability": "GCE/Cloud Build/Drive and billing", "classification": "NOT_REQUIRED", "evidence": "GitHub Hosted jobs used; no new cloud build jobs dispatched"},
-    {"capability": "Authorized durable private remote archive", "classification": "UNVERIFIED", "evidence": "No dedicated target with verified access and recovery; restricted local copy only"},
+    {"capability": "Authorized durable private remote archive", "classification": "CLI_REUSE", "evidence": "Drive plugin generic upload/ACL not verified; newly created independent private R2 bucket exercised with real upload/download and per-file restore verification"},
     {"capability": "Gateway upstream model, actual High, limits and usage", "classification": "UNVERIFIED", "evidence": "Client advertises gpt-6.2-sol; no independent upstream receipt"}
   ]
 }

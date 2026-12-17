@@ -1,8 +1,8 @@
 {
   "task": 51,
   "date": "2026-12-17",
-  "status": "PARTIAL",
-  "worktree": "%USERPROFILE%/Desktop/编程/worktrees/aeris-task51",
+  "status": "VALIDATING_FINAL_CANDIDATE",
+  "worktree": "%USERPROFILE%/Desktop/\u7f16\u7a0b/worktrees/aeris-task51",
   "branch": "claude-code/task51-repository-ci-consolidation",
   "initial_head_and_origin_main": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
   "engineering_candidate": "db2972941dc3dc83960ceb87ece05c874e79c307",
@@ -11,8 +11,13 @@
   "native_run": 50019154600,
   "live_preview": "d8899d60-2193-46c4-a76f-46501c7cec99",
   "production_deployment_at_baseline": "a558c182-6c05-4548-bff3-75fae2435f31",
-  "production_action": "NO_RUNTIME_DEPLOYMENT_REQUIRED",
-  "archive": {"local_restore_verified": 17,"remote": "BLOCKED", "removed_originals": 0},
+  "production_action": "NO_RUNTIME_DEPLOYMENT_REQUIRED_IF_FINAL_ARTIFACT_MATCHES",
+  "archive": {
+    "local_restore_verified": 17,
+    "remote_restore_verified": 17,
+    "removed_checkout_copies": 7,
+    "removed_checkout_bytes": 14295963
+  },
   "evidence": {
     "changes": "git diff 59e475af...db297294; CI workflow and release tooling, no runtime diff",
     "tests": "TEST_MATRIX.md",
@@ -24,5 +29,20 @@
   "observed_execution_seconds": 764,
   "next_command": "gh pr checks 245 -R WYJ0904/thewyj.uk",
   "followup_scope": "BOM/lazy-import validation and audit notes; verify latest PR SHA native checks separately, never use the original run as the follow-up receipt.",
-  "resume": "Read Task 51 prompt and AGENTS.md; fetch origin, verify exact PR head/checks/Preview and existing deployment before writes. Preserve archive originals and sibling worktrees. Do not start Task 52."
+  "resume": "Read Task 51 prompt and AGENTS.md; fetch origin, verify exact PR head/checks/Preview and existing deployment before writes. Preserve archive originals and sibling worktrees. Do not start Task 52.",
+  "requested_exact_ci": {
+    "run": 50021694654,
+    "conclusion": "success"
+  },
+  "trajectory": {
+    "controlled_npm_cold": 50024905618,
+    "controlled_npm_warm_initial": 50024911906,
+    "binary_guard_trial_pr": 50024908202
+  },
+  "route": "84/84 synced",
+  "authenticated_preview": {
+    "result": "PASS",
+    "deployment": "cad75747",
+    "synthetic_account_cleaned": true
+  }
 }

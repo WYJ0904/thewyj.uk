@@ -25,7 +25,7 @@ Task30 Worker 每轮最多认领 8 个任务，使用原 15 分钟周期。忙�
 | 业务 | Chrome 本地登录隔离普通用户，建立同步条件、模拟、授权、停止、故障后重试、查看回执、暂停、存模板、分享码导入和手动流程云保存。[授权](evidence/consent.png) · [时间线](evidence/timeline.png) |
 | 布局、滚动与触控 | 390×844、820×1080、1440×960。首轮平板从手机切换后动作列越界，增加视口重排并核对整图边界。Hosted 另用触控仿真操作链接。[手机](evidence/canvas-390-light.png) · [平板](evidence/canvas-820-light.png) · [分享页](evidence/share-hosted.png) |
 | 视觉 | 实查列表、分支线、权限框、记录与接收页。保留原画布背景、字体、主题和顶栏。手机纵排需要下滚，平板自适应缩小。[列表](evidence/list.png) · [桌面](evidence/canvas.png) · [深色桌面](evidence/canvas-1440-dark.png) · [深色平板](evidence/canvas-820-dark.png) · [深色手机](evidence/canvas-390-dark.png) |
-| 交互和性能 | 添加节点后检查 SVG 连线，实际拖动并保存。复用反馈、平移和缩放，新增入场效果遵守 reduced-motion。没有真机帧率或读屏验收。[手动连线](evidence/connected.png) · [操作录像](evidence/workflow.mp4)，遮挡了分享码出现的片段。 |
+| 交互和性能 | 添加节点后检查 SVG 连线，实际拖动并保存。复用反馈、平移和缩放，新增入场效果遵守 reduced-motion。没有真机帧率或读屏验收。[手动连线](evidence/connected.png) · [操作录像归档](../audit/task51/ARCHIVE_INDEX.md)，遮挡了分享码出现的片段。 |
 
 本地浏览器样本来自 77625b44，qa/task42/browser.mjs，耗时包括 Playwright 可操作性等待、录屏、模拟网络和实际 API 回执。冷启动直达列表到云端可用 10866 ms，选择器 71 ms，新增并连接 278 ms，10 次鼠标移动拖动 178 ms，保存 2037 ms，启用 783 ms，展开历史 704 ms。这组数据不能证明操作反馈均低于 100 ms。
 

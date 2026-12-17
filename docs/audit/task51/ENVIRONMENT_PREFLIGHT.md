@@ -13,7 +13,7 @@ No tool configuration or original worktree files changed. Session model and `ANT
 | P00-07 | PASS | Multi-round tool calls and prior results visible to this session. |
 | P00-08 | PASS | Git status, fetch, revision and worktree discovery succeeded. |
 | P00-09 | PASS | Authenticated CLI; repo/PR/CI reads, viewer push/admin permission advertised; writes gated independently. |
-| P00-10 | PARTIAL | Wrangler 4.118.0 `whoami` worked via OAuth; Pages/D1 scopes advertised; archive/Preview isolation and writes unverified here. |
+| P00-10 | PASS | Wrangler 4.118.0 OAuth verified in use: independent R2 archive upload/download and an isolated, nonproduction Pages Preview deployment. Production service credentials were neither used for writes nor exported. |
 | P00-11 | PASS | Git 2.55.0, gh 2.103.3, Node 24.18.1, npm 11.16.0, Python 3.15 via `py -3 -I`, rg 14.1.1, PowerShell 5.1, Git Bash, Java and Android SDK discovery; Playwright Edge opened a test page. Roughly 193 GiB disk and 14 GiB RAM free. |
 | P00-12 | PASS | Found local Codex skill/plugin entries; reviewed Wrangler and web-perf guidance. |
 | P00-13 | PASS | Checked Claude MCP command and registry; no configured servers in host cwd. |

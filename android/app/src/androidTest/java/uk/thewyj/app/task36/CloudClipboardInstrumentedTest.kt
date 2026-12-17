@@ -180,7 +180,12 @@ class CloudClipboardInstrumentedTest {
             assertEquals(text, model.pendingShares.value.single().text)
             intents.drop(1).forEachIndexed { index, intent ->
                 context.startActivity(intent)
-                composeRule.waitUntil(10_000) { model.pendingShares.value.size == index + 2 }
+                // Enqueue publishes the list first, then the navigation request.
+                // Observe both before asserting on the completed delivery.
+                composeRule.waitUntil(10_000) {
+                    model.pendingShares.value.size == index + 2 &&
+                        model.openClipboardRequest.value == index + 2
+                }
             }
             assertEquals(intents.size, model.openClipboardRequest.value)
             model.pendingShares.value.reversed()

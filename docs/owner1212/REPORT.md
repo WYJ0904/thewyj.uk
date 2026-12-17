@@ -14,7 +14,7 @@ qa/owner1212/room.mjs 使用真实 Pages HTMLRewriter、隔离 D1/R2 和正式 U
 
 ## 单词 PK
 
-[复现](before-pk390-1.png) · [修复](after-pk390-1.png) · [实际操作](pk.webm)
+[复现](before-pk390-1.png) · [修复](after-pk390-1.png) · [实际操作录屏归档](../audit/task51/ARCHIVE_INDEX.md)
 
 原生 select 由设计系统增强，弹层原挂在 body。showModal 后该区域 inert，选项中心命中测试失败。菜单现属于所在 dialog，支持时进入浏览器顶层并在弹窗关闭时清理。桌面 1440×900、手机 390×844、短屏 740×360，明暗主题逐项操作题库、模式、题型、数量与时间，验证值、键盘、触控、外部关闭和 Esc。Android Stable 60 通过 WYJAndroidNavigation.back 处理返回。首次实测此接口在菜单打开时返回 false，可能触发 WebView 后退。现在先收起菜单并还原焦点，再次返回关闭 PK。回归使用浏览器原有 native-navigation 入口。Task41 两名合成用户完成英语实时、日语异步两场平局，既有计分权限逻辑未修改。
 

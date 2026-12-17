@@ -1,41 +1,40 @@
 # Aeris Task 51 — Delivery report
 
-**Overall: `PARTIAL`; no production change, no merge, not `READY_FOR_INDEPENDENT_REVIEW`.** The implementation is on [draft PR #245](https://github.com/WYJ0904/thewyj.uk/pull/245). The published adjustment is engineering-only. Full acceptance is held by durable archive recovery and authenticated lifecycle/isolated Preview evidence, not by a request to start Task 52.
+[PR #245](https://github.com/WYJ0904/thewyj.uk/pull/245) is the live release-state receipt; do not infer merge or production from a candidate checkout. [Continuation verification](CONTINUATION_VERIFICATION.md) supersedes the first checkpoint's open archive, roadmap, and hosted guest-only items. No Task 52–84 development, production release, D1 migration, Android runtime change or DS writes.
 
-- **Source:** latest base `59e475afc0d9f5feb9a31ed402bfc60084c90263`, engineering candidate `db2972941dc3dc83960ceb87ece05c874e79c307`. Main and sibling worktrees left intact; 465 ordinary branch refs classified, 109 worktrees observed, zero branch/evidence deletions. [Scope and branch audit](BRANCH_AUDIT.md).
-- **Size:** audit baseline **189,616,591 bytes / 3,403 tracked files**; engineering candidate **189,626,956 bytes / 3,407 files** before reports, +10,365 bytes, +0.005466%. This is not a reduction. Runtime class and the 300-file shipped artifact are identical. History, scripts, test fixtures and Android are not excluded from the reported total to hit 20 MB. [Detailed baseline](BASELINE.md), [comparison](SIZE_COMPARISON.json).
-- **Archive:** 17 media entries / 40,106,269 original bytes, local ACL-restricted ZIP extracted and SHA-256 verified. No authorized durable remote endpoint verified; no evidence purged. [Manifest and recovery](ARCHIVE_INDEX.md).
-- **CI:** [50019154600](https://github.com/WYJ0904/thewyj.uk/actions/runs/50019154600) is the engineering run. Independent browser jobs now start after only actual build/security prerequisite gates; a shared npm download cache and a single CI-local Functions build preserve test coverage. Benchmark uses test-execution wall time separate from queue and records unmatched cache conditions. [CI benchmark](CI_BENCHMARK.json).
-- **Release:** 300 native Pages files verified identical to Task 50. On native Preview and `thewyj.uk`, 115 selected resource URLs per host match native CI MIME/status/raw SHA-256 and both guest offline reloads succeeded. `NO_RUNTIME_DEPLOYMENT_REQUIRED`; prior production release `v2026.12.15.2` unchanged and no Android APK or D1 migration published. [IDs and verification](RELEASE_VALIDATION.md).
-- **Host:** Windows / Claude Code 2.1.345, client/session GPT‑6.2 Sol. The actual upstream High, model routing, limits, token usage and cost could not be authenticated from this session. No provider/credential changes. [P00 gates](ENVIRONMENT_PREFLIGHT.md), [reuse](CODEX_REUSE_REPORT.md).
+- **Source & scope:** initial `origin/main` `59e475afc0d9f5feb9a31ed402bfc60084c90263`; independent `claude-code/task51-repository-ci-consolidation` worktree. 465 refs and 109 worktrees audited; no refs or sibling worktrees removed.
+- **Archive and size:** 17 binary evidence files (40,106,269 source bytes; 39,471,772-byte ZIP) archived to dedicated private R2, actually downloaded, decompressed and verified by SHA-256. Seven doc-only checkout copies (14,295,963 bytes) removed; ten QA/metadata-related copies retained. The 20 MB figure is advisory after the owner update. [Baseline](BASELINE.md), [archive index](ARCHIVE_INDEX.md), [repository inventory](SIZE_BASELINE.json).
+- **CI:** [50019154600](https://github.com/WYJ0904/thewyj.uk/actions/runs/50019154600) completed in 764 s, **49.93% below the first-attempt median of 1,526 s**. [50021694654](https://github.com/WYJ0904/thewyj.uk/actions/runs/50021694654) passed all applicable jobs. [Continuation receipts](CONTINUATION_VERIFICATION.md) distinguish experimental cache modes, runner failures and exact final checks from the original performance result.
+- **Release:** existing public 300-file Pages payload stayed byte-identical in checked native runs; binary output and shell membership changes now require a changed `ASSET_RELEASE`. No manual production deployment needed if exact final output remains identical. [Release validation](RELEASE_VALIDATION.md).
+- **Host:** Windows Claude Code 2.1.345 configured/reported GPT‑6.2 Sol. Actual upstream High, routing and usage are not independently observable. No provider/credential changes. [P00](ENVIRONMENT_PREFLIGHT.md), [capability reuse](CODEX_REUSE_REPORT.md).
 
 ## Gate ledger
 
-| Gate | State | Evidence / disposition |
-|---|---|---|
-| G01 | PASS | Worktree isolated from freshly fetched origin/main. |
-| G02 | PASS | Primary unchanged; 13 dirty and one locked worktree preserved. |
-| G03 | PASS | No history rewriting, destructive cleanup or force push. |
-| G04 | NOT_APPLICABLE | No deletions approved; candidates and retention reasons logged. |
-| G05 | PARTIAL | Actual local ZIP restore and Git originals; durable remote archive unavailable. |
-| G06 | PASS | All 17 decompressed files independently matched SHA-256 and length. |
-| G07 | PASS | Native artifact parity; existing runtime, fixtures and tests retained. |
-| G08 | PASS | Removed redundant build/audit logic and shared release/integrity helpers. |
-| G09 | PASS | Identical Git tree accounting with tracked counts, bytes and largest 50. |
-| G10 | PASS | Exact engineering run passed; observed 49.93% shorter execution than five-run baseline median. |
-| G11 | PASS | No suites skipped by new filters, assertions weakened or permission gate removed. |
-| G12 | PASS | Build-time verification, unchanged runtime shell and precise fingerprint. |
-| G13 | PARTIAL | SW/guest offline checks pass; authenticated Windows browser harness exit before lifecycle assertions. |
-| G14 | PASS | Existing scoped local Task48–50 D1 suites and Task50 browser regression pass; live external provider re-certification not implied. |
-| G15 | PARTIAL | Confirmed 51–53 and remappings; full 1–84 text unavailable. |
-| G16 | PASS | No UI, motion or Android native source changed. |
-| G17 | PASS | DS repository only read; no DS changes. |
-| G18 | PARTIAL | Initial engineering candidate #50019154600 fully green for applicable jobs; PR head includes follow-up verifier fixes, covered locally and requiring a separate native receipt. |
-| G19 | PARTIAL | Native artifact/guest Preview verification passed; full isolated authenticated acceptance not established. |
-| G20 | PASS | No runtime deploy required, with exact artifact equality; no manual publish. |
-| G21 | PARTIAL | Production read-only routes, bytes, status and offline checks pass; full signed-in/device closure not asserted. |
-| G22 | PASS | Closed owned browser sessions, cleared fixture D1 state, ports and staging scratch; no production fixtures created. |
-| G23 | PASS | Evidence links, commands, status, limitations and reuse/rollback recorded. |
-| G24 | PARTIAL | 20 MB missed; observed 49.93% CI improvement, no controlled cold/warm comparison. |
+| Gate | State / receipt |
+|---|---|
+| G01 | PASS — dedicated worktree based on verified `origin/main`. |
+| G02 | PASS — primary and siblings preserved, including 13 dirty and one locked tree. |
+| G03 | PASS — no rewrites or forced updates. |
+| G04 | PASS — archived and checked seven doc-only deletions; no unsafe ref cleanup. |
+| G05 | PASS — independent durable private archive and actual authenticated recovery. |
+| G06 | PASS — whole ZIP and all 17 extracted files matched SHA-256 and length. |
+| G07 | PASS — effective code and tests retained; artifact parity checked. |
+| G08 | PASS — duplicate Functions build, audit, and release parsing logic consolidated. |
+| G09 | PASS — reproducible tree counts, sizes, and largest 50. |
+| G10 | PASS — native CI and measured critical-path improvement. |
+| G11 | PASS — no gates weakened; Android test synchronization observes both required state changes. |
+| G12 | PASS — staged ASSET_RELEASE, SW integrity, shell, and trusted-base binary comparison. |
+| G13 | PASS within tested scope — guest hosted offline, authenticated isolated Preview and loopback Task 33 Outbox, update and continuity. |
+| G14 | PASS — Task48–50 scoped local suites and Task50 browser regression; no live provider re-certification asserted. |
+| G15 | PASS — authoritative full 1–84 index synced; historical status preserved. |
+| G16 | PASS — no visual/motion or Android production source changes. |
+| G17 | PASS — DS read-only. |
+| G18 | Check [PR #245](https://github.com/WYJ0904/thewyj.uk/pull/245) for the exact candidate's native jobs. Prior run success is not inherited. |
+| G19 | PASS in scope — candidate-runtime dedicated nonproduction Preview with real login and logout-by-erasure, two tabs, offline reload/reconnect and browser restart. Rollback and update compatibility separately tested against isolated fixtures. |
+| G20 | `NO_RUNTIME_DEPLOYMENT_REQUIRED` if final path/size/hash manifest matches verified Task 50 artifact; never manually republish identical bytes. |
+| G21 | PASS for existing production read-only baseline — published profile/blog/RSS, 115 raw assets and guest offline; verify again if Pages integration issues a main receipt. |
+| G22 | See [resource notes](RISKS_AND_ROLLBACK.md); private archive and recovery receipts retained intentionally. |
+| G23 | PASS for evidence and handoff completeness; use live PR for terminal status, not this static snapshot. |
+| G24 | Advisory size target relaxed; measured CI improvement remains distinct from the controlled npm cold/warm experiment. |
 
-See [implementation and security audit](IMPLEMENTATION_REPORT.md), [test matrix](TEST_MATRIX.md), [risk and resource notes](RISKS_AND_ROLLBACK.md), [checkpoint](EXECUTION_CHECKPOINT.json) and [references](REFERENCE_RESEARCH.md). No independent owner acceptance is claimed.
+See [test matrix](TEST_MATRIX.md), [security and implementation](IMPLEMENTATION_REPORT.md), [risks and cleanup](RISKS_AND_ROLLBACK.md) and [checkpoint](EXECUTION_CHECKPOINT.json). No independent owner acceptance is claimed.
