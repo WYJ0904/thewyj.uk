@@ -1,0 +1,37 @@
+{
+  "base": "17663cc5c4f34a852f633deb8a0f12d6049b7f03",
+  "archive_sha256": "7a4730e8896d524cce6beb8157d642c8e7020a342c5f2cfb2d57c9f34a3e841c",
+  "archive_bytes": 2295277,
+  "original_bytes": 2328150,
+  "key": "task51/phase3/sha256/7a4730e8896d524cce6beb8157d642c8e7020a342c5f2cfb2d57c9f34a3e841c.zip",
+  "files": [
+    {
+      "path": "docs/owner1212/after-drag.webm",
+      "git_blob": "c598cb4d80a09e0d6175c104d279def3fadf6aba",
+      "source_commit": "17663cc5c4f34a852f633deb8a0f12d6049b7f03",
+      "bytes": 426068,
+      "sha256": "f9a42448d6f4348396e610d03529c47a8aa437607fc650c79a06251e094e06c1"
+    },
+    {
+      "path": "docs/owner1212/before-drag.webm",
+      "git_blob": "16777fbed0269a229697ea726a98bb63a2f9d9fa",
+      "source_commit": "17663cc5c4f34a852f633deb8a0f12d6049b7f03",
+      "bytes": 438560,
+      "sha256": "16b73f3665b632e40237b2bc1dde2ac08941289fd1d864c08410e6d6f7c06762"
+    },
+    {
+      "path": "docs/task41/evidence/battle.mp4",
+      "git_blob": "f68d2ac57f5eee0c768115fe013eb4c5902b5bd4",
+      "source_commit": "17663cc5c4f34a852f633deb8a0f12d6049b7f03",
+      "bytes": 580986,
+      "sha256": "3936c61c37d5d16825e41cb482ff4f5885d870b95771fd6961f5e4a222cb6e99"
+    },
+    {
+      "path": "docs/task43/sidebar-combined.webm",
+      "git_blob": "1170500a0d9f35eed57ded56942ae830f359c821",
+      "source_commit": "17663cc5c4f34a852f633deb8a0f12d6049b7f03",
+      "bytes": 882536,
+      "sha256": "a0cc616930831b78a9079f9ffa099db1f9dd039373a26e3aac4ebe7ff70a3558"
+    }
+  ]
+}

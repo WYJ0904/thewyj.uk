@@ -20,7 +20,7 @@ qa/owner1212/room.mjs 使用真实 Pages HTMLRewriter、隔离 D1/R2 和正式 U
 
 ## 个人仪表盘
 
-[原始统计](before-metrics.json) · [修复后统计](after-metrics.json) · [降速前版录屏](before-drag.webm) · [降速修复版录屏](after-drag.webm)
+[原始统计](before-metrics.json) · [修复后统计](after-metrics.json) · [降速前后录屏与恢复方法](../audit/task51/phase3/ARCHIVE_INDEX.md#个人仪表盘录屏)
 
 参考 [dnd kit 输入及碰撞检测](https://github.com/clauderic/dnd-kit)、[Pragmatic 事件节流](https://atlassian.design/components/pragmatic-drag-and-drop/core-package/events)、[SortableJS 换位动画](https://github.com/SortableJS/Sortable) 和 [Linear 手动排序](https://linear.app/docs/display-options)。保留原有 requestAnimationFrame 与 FLIP。Trace 显示旧代码刚写 transform 就读取同级卡片几何，导致同步样式重算。现在开始时测量，换位后刷新，滚动和尺寸变化时失效。支持时采用 moveBefore 保留节点状态。无新增运行时依赖。
 

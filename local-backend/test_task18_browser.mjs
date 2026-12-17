@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { CdpClient, delay } from "./browser_harness.mjs";
 
 const BASE_URL = process.env.WYJ_TEST_BASE || "http://127.0.0.1:8894";
 const CDP_URL = process.env.WYJ_CDP_URL || "http://127.0.0.1:9225";
@@ -9,51 +10,6 @@ const USER_SECRET = "Task18-Browser-User-2026!";
 const XSS_BODY = '<img src=x onerror="globalThis.task18Xss=1"><script>globalThis.task18Xss=2</script>';
 
 assert.ok(ADMIN_SECRET.length >= 16, "WYJ_TEST_ADMIN_SECRET is required");
-
-const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
-
-class CdpClient {
-  constructor(url) {
-    this.url = url;
-    this.socket = null;
-    this.nextId = 0;
-    this.pending = new Map();
-    this.listeners = new Set();
-  }
-
-  async connect() {
-    this.socket = new WebSocket(this.url);
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("CDP websocket timeout")), 10_000);
-      this.socket.addEventListener("open", () => { clearTimeout(timer); resolve(); }, { once: true });
-      this.socket.addEventListener("error", () => { clearTimeout(timer); reject(new Error("CDP websocket error")); }, { once: true });
-    });
-    this.socket.addEventListener("message", (event) => {
-      const message = JSON.parse(String(event.data));
-      if (message.id) {
-        const pending = this.pending.get(message.id);
-        if (!pending) return;
-        this.pending.delete(message.id);
-        if (message.error) pending.reject(new Error(`${pending.method}: ${message.error.message}`));
-        else pending.resolve(message.result || {});
-        return;
-      }
-      for (const listener of this.listeners) listener(message);
-    });
-  }
-
-  send(method, params = {}, sessionId = "") {
-    const id = ++this.nextId;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { method, resolve, reject });
-      this.socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-    });
-  }
-
-  close() {
-    this.socket?.close();
-  }
-}
 
 async function api(pathname, payload = null, token = "") {
   const response = await fetch(`${BASE_URL}${pathname}`, {

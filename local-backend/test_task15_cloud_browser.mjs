@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { authVisibilityProbe } from "../qa/task20_ui_probe.mjs";
+import { CdpClient, delay } from "./browser_harness.mjs";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const BASE_URL = process.env.WYJ_TEST_BASE || "http://127.0.0.1:8894";
@@ -22,8 +23,6 @@ fs.mkdirSync(ARTIFACT_ROOT, { recursive: true });
 fs.writeFileSync(ENGLISH_WORDS, "hello\nworld\n", "utf8");
 fs.writeFileSync(JAPANESE_WORDS, "電話\n齟齬\n", "utf8");
 
-const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
-
 function inspectPdfArtifact(bytes) {
   const text = bytes.toString("latin1");
   assert.ok(text.startsWith("%PDF-1.4\n"), "browser PDF header is missing");
@@ -37,49 +36,6 @@ function inspectPdfArtifact(bytes) {
   assert.equal((text.match(/\/Subtype \/Image\b/gu) || []).length, pageCount);
   assert.equal((text.match(/\xff\xd8/gu) || []).length, pageCount);
   return pageCount;
-}
-
-class CdpClient {
-  constructor(url) {
-    this.url = url;
-    this.socket = null;
-    this.nextId = 0;
-    this.pending = new Map();
-    this.listeners = new Set();
-  }
-
-  async connect() {
-    this.socket = new WebSocket(this.url);
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error("CDP websocket timeout")), 10_000);
-      this.socket.addEventListener("open", () => { clearTimeout(timer); resolve(); }, { once: true });
-      this.socket.addEventListener("error", () => { clearTimeout(timer); reject(new Error("CDP websocket error")); }, { once: true });
-    });
-    this.socket.addEventListener("message", (event) => {
-      const message = JSON.parse(String(event.data));
-      if (message.id) {
-        const pending = this.pending.get(message.id);
-        if (!pending) return;
-        this.pending.delete(message.id);
-        if (message.error) pending.reject(new Error(`${pending.method}: ${message.error.message}`));
-        else pending.resolve(message.result || {});
-        return;
-      }
-      for (const listener of this.listeners) listener(message);
-    });
-  }
-
-  send(method, params = {}, sessionId = "") {
-    const id = ++this.nextId;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { method, resolve, reject });
-      this.socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
-    });
-  }
-
-  close() {
-    this.socket?.close();
-  }
 }
 
 async function request(pathname, payload = null, token = "") {
