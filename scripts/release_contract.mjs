@@ -9,6 +9,8 @@ const RELEASE_TOKEN = /^\d{8}-aeris-[a-z0-9-]+$/;
 const TEXT_ASSET = /\.(?:html|css|js|mjs|json|txt|webmanifest|svg)$/i;
 const ORIGIN = 'https://isolated.example';
 const sha256 = value => createHash('sha256').update(value).digest('hex');
+const utf8 = new TextDecoder(); // Mirrors Response.text(), including removal of one leading UTF-8 BOM.
+const LOCAL_LAZY_IMPORT = /\b(?:import\s*\(\s*|createRetryableImport\s*\(\s*new\s+URL\s*\(\s*)(['"`])((?:\.\.?\/|\/)(?!\/)[^'"`\r\n]+)\1/g;
 
 export function readAssetRelease(config) {
   const releases = [...config.matchAll(/export const ASSET_RELEASE = "([^"]+)";/g)];
@@ -53,7 +55,7 @@ export async function computePublication(metadata, read) {
     const file = staticFile(specifier, release);
     const bytes = await read(file);
     if (installed.has(specifier) && TEXT_ASSET.test(file)) {
-      entries.push([specifier, sha256(bytes.toString('utf8').replace(/\r\n?/g, '\n'))]);
+      entries.push([specifier, sha256(utf8.decode(bytes).replace(/\r\n?/g, '\n'))]);
     }
   }
   return { integrity: Object.fromEntries(entries), publicationHash: sha256(JSON.stringify(entries)) };
@@ -84,6 +86,15 @@ export async function verifyRelease({ directory, files }) {
     const source = (await read(file)).toString('utf8');
     for (const match of source.matchAll(/[?&](?:release|v)=(\d{8}-aeris-[a-z0-9-]+)/g)) {
       assert.equal(match[1], release, `Browser release query mismatch: ${file}`);
+    }
+    if (!file.endsWith('.js')) continue;
+    for (const [, quote, specifier] of source.matchAll(LOCAL_LAZY_IMPORT)) {
+      const [pathname, query, extra] = specifier.split('?');
+      const runtimeToken = quote === '`' && ['release=${ASSET_RELEASE}', 'release=${encodeURIComponent(ASSET_RELEASE)}'].includes(query);
+      assert.ok(extra === undefined && (query === `release=${release}` || runtimeToken),
+        `Lazy module requires the active release query: ${file} -> ${specifier}`);
+      const target = pathname.startsWith('/') ? pathname.slice(1) : path.posix.join(path.posix.dirname(file), pathname);
+      assert.ok(target.endsWith('.js') && fileSet.has(target), `Missing staged lazy module: ${target}`);
     }
   }
   const expected = await computePublication(metadata, read);

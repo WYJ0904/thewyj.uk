@@ -1,0 +1,59 @@
+{
+  "baseline": {
+    "revision": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+    "files": 3403,
+    "bytes": 189616591
+  },
+  "engineering_candidate": {
+    "revision": "db2972941dc3dc83960ceb87ece05c874e79c307",
+    "method": "git ls-tree -rlz: logical blob bytes per tracked path; excludes the Git object store, untracked caches and staged build output",
+    "files": 3407,
+    "non_blob_entries": 0,
+    "bytes": 189626956,
+    "categories": {
+      "ACTIVE_ANDROID": {
+        "files": 379,
+        "bytes": 3711269
+      },
+      "ACTIVE_BUILD": {
+        "files": 47,
+        "bytes": 438438
+      },
+      "ACTIVE_CONFIG": {
+        "files": 13,
+        "bytes": 79981
+      },
+      "ACTIVE_DOCUMENTATION": {
+        "files": 361,
+        "bytes": 2888955
+      },
+      "ACTIVE_RUNTIME": {
+        "files": 373,
+        "bytes": 12743273
+      },
+      "ACTIVE_TEST": {
+        "files": 608,
+        "bytes": 8359598
+      },
+      "HISTORICAL_EVIDENCE": {
+        "files": 1108,
+        "bytes": 149785939
+      },
+      "UNKNOWN_PROTECTED": {
+        "files": 518,
+        "bytes": 11619503
+      }
+    }
+  },
+  "file_delta": 4,
+  "byte_delta": 10365,
+  "percent_change": 0.005466,
+  "target_bytes_decimal": 20000000,
+  "runtime_delta_bytes": 0,
+  "hosted_pages": {
+    "files": 300,
+    "bytes": 12471220,
+    "baseline_candidate_raw_bytes_identical": true
+  },
+  "includes_candidate_audit_followup": false
+}

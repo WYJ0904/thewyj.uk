@@ -1,0 +1,393 @@
+{
+  "revision": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+  "method": "git ls-tree -rlz: logical blob bytes per tracked path; excludes the Git object store, untracked caches and staged build output",
+  "files": 3403,
+  "non_blob_entries": 0,
+  "bytes": 189616591,
+  "categories": {
+    "ACTIVE_ANDROID": {
+      "files": 379,
+      "bytes": 3711269
+    },
+    "ACTIVE_BUILD": {
+      "files": 45,
+      "bytes": 431694
+    },
+    "ACTIVE_CONFIG": {
+      "files": 13,
+      "bytes": 79981
+    },
+    "ACTIVE_DOCUMENTATION": {
+      "files": 359,
+      "bytes": 2885262
+    },
+    "ACTIVE_RUNTIME": {
+      "files": 373,
+      "bytes": 12743273
+    },
+    "ACTIVE_TEST": {
+      "files": 608,
+      "bytes": 8359670
+    },
+    "HISTORICAL_EVIDENCE": {
+      "files": 1108,
+      "bytes": 149785939
+    },
+    "UNKNOWN_PROTECTED": {
+      "files": 518,
+      "bytes": 11619503
+    }
+  },
+  "largest_50": [
+    {
+      "path": "docs/task44/admin.webm",
+      "bytes": 8084671,
+      "blob": "4c2155091f1e03c59d67909b1a122d16193fa98e",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-anti-template/evidence/after/v63-walkthrough.mp4",
+      "bytes": 3618847,
+      "blob": "df04097126a72b9f9a273689c54722ae9fabae26",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task39/evidence/recipient.webm",
+      "bytes": 2785467,
+      "blob": "10fd17509f65ebd581f8b97764bd927577236dc2",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task36/evidence/clipboard-flow.mp4",
+      "bytes": 2748816,
+      "blob": "dc5023bc84a8a1fda4530897dd3fb9af932b5432",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-user-approved-phase1/evidence/after-v2/phase1-v2-walkthrough.mp4",
+      "bytes": 2509608,
+      "blob": "64bc7d4d86c0aad336e2f3cfe71fa570024992d7",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-user-approved-phase1/evidence/after/phase1-walkthrough.mp4",
+      "bytes": 2384825,
+      "blob": "3de553a3d22a01b3f1c096d8ff3a39b7f8622d9e",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task37/evidence/flows/dashboard.webm",
+      "bytes": 2306556,
+      "blob": "a7e2dbbdd4ed8d89b48a51c8839d65129ca273ca",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task38/attachments/guest.webm",
+      "bytes": 2108211,
+      "blob": "9dd0aed70c11541995fb17e14f69d346e4ca30a7",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task44/account.webm",
+      "bytes": 1808643,
+      "blob": "d948328ac85c2a95e551c6991d78896de45da9c9",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase7-account/evidence/after/desktop-membership-walkthrough.mp4",
+      "bytes": 1750026,
+      "blob": "37393bc0e9cc395eb4d3b52688baba84caf755d2",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase7-account/evidence/after/desktop-account-walkthrough.mp4",
+      "bytes": 1692566,
+      "blob": "7cef131754728362516b57d1d49a750328c9ecb4",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/admin-console/operations.mp4",
+      "bytes": 1644336,
+      "blob": "9440fb24518abd01cfdc1c0d1700145870718e81",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "assets/splash-screen.png",
+      "bytes": 1597593,
+      "blob": "a253740296456d0a713f5a09195987f1f2d2bb29",
+      "mode": "100644",
+      "category": "ACTIVE_RUNTIME"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase2-finance/evidence/after/phase2-finance-walkthrough.mp4",
+      "bytes": 1493207,
+      "blob": "ad98c690e55ffca7c420c7a73ae0e1ad9f5f2e3a",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/owner1212/pk.webm",
+      "bytes": 1401532,
+      "blob": "28ca90ef3327498ee3c2e913838d3e9125ebb7f9",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task42/evidence/workflow.mp4",
+      "bytes": 1347261,
+      "blob": "3a72aca0447b68c44a6593abaa5f0e3193294a18",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task35/evidence/search-flow.mp4",
+      "bytes": 1308002,
+      "blob": "57d68ca27d74bf90cc45e1f61f904fb9a881c186",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/p07/evidence/final-integration/PR133-BROWSER-RED.json",
+      "bytes": 1139348,
+      "blob": "ce518e3e1fa9cca4aa6b75ce8e5c653b7dbaeb76",
+      "mode": "100644",
+      "category": "UNKNOWN_PROTECTED"
+    },
+    {
+      "path": "docs/task43/sidebar-preview.webm",
+      "bytes": 1113695,
+      "blob": "f2c10c06a26ff22be4b5682cbac8de595fb868bf",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase6-transfer/evidence/hosted/transfer-hosted-preview-1x.mp4",
+      "bytes": 1017213,
+      "blob": "53710b27ab8b476742efc3dede5db7905c852764",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task38/evidence/touch-guest.webm",
+      "bytes": 1008951,
+      "blob": "1812bca2530987c301c9e7501188ec0f4feeb89b",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/p07/evidence/final-integration/PR135-BB-COMBINED-DELAY-RED.json",
+      "bytes": 901203,
+      "blob": "6aff2a399d57b1e21427c56e47eefa22ba022a8b",
+      "mode": "100644",
+      "category": "UNKNOWN_PROTECTED"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase2-finance/evidence/after-phase1-fixes/phase1-fixes-sync-walkthrough.mp4",
+      "bytes": 893475,
+      "blob": "95670333a970f3ced9b85dead58ee7109136cc2d",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task43/sidebar-combined.webm",
+      "bytes": 882536,
+      "blob": "1170500a0d9f35eed57ded56942ae830f359c821",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "assets/brand/source-original.png",
+      "bytes": 841594,
+      "blob": "93e58e18cc947ef43f4f1c224bd56df31a62afc6",
+      "mode": "100644",
+      "category": "ACTIVE_RUNTIME"
+    },
+    {
+      "path": "docs/task34/hotfix-evidence/after/desktop-flow.mp4",
+      "bytes": 814831,
+      "blob": "f89786d0de68f82a09099b37b6e43ec8e90aa39b",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/p07/evidence/f-a11y/BASELINE-full-axe.json",
+      "bytes": 796706,
+      "blob": "be5361d6f793ab915c3c071f601ad73f0e4b5350",
+      "mode": "100644",
+      "category": "UNKNOWN_PROTECTED"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase8-admin/evidence/video-3-feedback-messages-roles.mp4",
+      "bytes": 785763,
+      "blob": "c7e4a71c5cc6de0912c6ee3078104d3d8da4f252",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase8-admin/evidence/video-1-users-membership.mp4",
+      "bytes": 758563,
+      "blob": "bac9b24d02af43f3787d104d6b2361616de7c31b",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "spatial-experience.css",
+      "bytes": 729441,
+      "blob": "b093588e9743bc1cc58edc754b19c6ba8a130465",
+      "mode": "100644",
+      "category": "ACTIVE_RUNTIME"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase5-workflow/evidence/final-remediation/p5-drag-reorder.mp4",
+      "bytes": 709389,
+      "blob": "e84e88dd317e5eaa0431c3596b6b7d139ed58121",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task38/evidence/android-36-r2/left.mp4",
+      "bytes": 668563,
+      "blob": "f73818d7a205d39cc3594b246e3c7cfe94fe8cfb",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "js/core/messages.js",
+      "bytes": 656832,
+      "blob": "20b31f7e3f657f6f27625b504e78545bab66684d",
+      "mode": "100644",
+      "category": "ACTIVE_RUNTIME"
+    },
+    {
+      "path": "docs/p07/evidence/final-integration/PR135-BB-COMBINED-DELAY-DOM.json",
+      "bytes": 654444,
+      "blob": "402d0fecfacc8e6ebc9571d7f4b7d63cf6575a48",
+      "mode": "100644",
+      "category": "UNKNOWN_PROTECTED"
+    },
+    {
+      "path": "app.js",
+      "bytes": 638409,
+      "blob": "2c2abd8e9ec1d0a6fb6e5cf593c3d66fe7cbaccd",
+      "mode": "100644",
+      "category": "ACTIVE_RUNTIME"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase5-workflow/evidence/workflow-phase5-desktop-1x.mp4",
+      "bytes": 585911,
+      "blob": "96bec7ea37f957259ea616c23a36ced50e656263",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task41/evidence/battle.mp4",
+      "bytes": 580986,
+      "blob": "f68d2ac57f5eee0c768115fe013eb4c5902b5bd4",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "qa/p07-f/vendor/axe.min.js",
+      "bytes": 555038,
+      "blob": "421a05a403a49904025607901997d03748446a18",
+      "mode": "100644",
+      "category": "ACTIVE_TEST"
+    },
+    {
+      "path": "docs/task38/evidence/android-30/left.mp4",
+      "bytes": 521693,
+      "blob": "f9abd72da043191fc5ebf677f44665d01060a571",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase9-final/evidence/phase9-walkthrough-1x.mp4",
+      "bytes": 481874,
+      "blob": "a8c415ca269a056b92fb30839b8ae4b1f74f6271",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task34/hotfix-evidence/before/desktop-flow.mp4",
+      "bytes": 460765,
+      "blob": "534c71b2feb0e66494df04cec89e40a4a5a2e83a",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase8-admin/evidence/video-2-recharge-review.mp4",
+      "bytes": 452282,
+      "blob": "94c33d01eb7a4970f1f4bcc7f40763c24a251ec0",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/p07/evidence/final-integration/GREEN-FULL-AXE-PRECHECK.json",
+      "bytes": 450529,
+      "blob": "d8e3b9a472e02f662fedbe83f1d93a3492156794",
+      "mode": "100644",
+      "category": "UNKNOWN_PROTECTED"
+    },
+    {
+      "path": "docs/owner1212/before-drag.webm",
+      "bytes": 438560,
+      "blob": "16777fbed0269a229697ea726a98bb63a2f9d9fa",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/owner1212/after-drag.webm",
+      "bytes": 426068,
+      "blob": "c598cb4d80a09e0d6175c104d279def3fadf6aba",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase6-transfer/evidence/after/transfer-phase6-sender-1x.mp4",
+      "bytes": 417777,
+      "blob": "3fd4a033c244ddfc586395ded4f1c5b83105ed90",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/task36/references/apple-universal-clipboard.png",
+      "bytes": 411256,
+      "blob": "9b38e3a486e2ae461bcf438874f2de1d8964a5f8",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "js/tools/openpgp-6.3.3.js",
+      "bytes": 395333,
+      "blob": "65fc636b9513fd882d412880a550a510c8909767",
+      "mode": "100644",
+      "category": "ACTIVE_RUNTIME"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase2-finance/evidence/after/after-finance-390.png",
+      "bytes": 375442,
+      "blob": "6d0b217de58f82413c50c127a7eea98acb754e39",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    },
+    {
+      "path": "docs/releases/task26/2026-10-11-samsung/task26-samsung-preview-cleaned-guest.png",
+      "bytes": 363238,
+      "blob": "239b6a4cdc3e0cd802c57bbc432b6cf8e8bf5552",
+      "mode": "100644",
+      "category": "HISTORICAL_EVIDENCE"
+    }
+  ]
+}

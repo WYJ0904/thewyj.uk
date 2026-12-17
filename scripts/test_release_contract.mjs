@@ -41,13 +41,17 @@ test('accepts one browser release and rejects duplicate declarations', () => {
   assert.equal(readAssetRelease(config), release);
   assert.throws(() => readAssetRelease(`${config}\n${config}`), /Exactly one/);
 });
-test('verifies exact manifest and allows canonical CRLF and independent icon revision', async t => {
-  const report = await verify(t, { 'app.js': '/* demo */\r\n' });
+test('matches worker UTF-8 BOM and CRLF handling and allows independent icon revision', async t => {
+  const report = await verify(t, { 'app.js': String.fromCodePoint(0xfeff) + '/* demo */\r\n' });
   assert.equal(report.publication_hash, publication.publicationHash);
   assert.equal(report.install_urls, 2);
 });
 test('rejects a stale release in a lazy module outside CORE_SHELL', t =>
   assert.rejects(verify(t, { 'js/profile/app.js': inputs['js/profile/app.js'].replace(release, stale) }), /Browser release query mismatch/));
+test('rejects missing release queries and missing targets in literal lazy imports', async t => {
+  await assert.rejects(verify(t, { 'js/profile/app.js': `createRetryableImport(new URL('../core/config.js', import.meta.url));` }), /Lazy module requires the active release query/);
+  await assert.rejects(verify(t, { 'js/profile/app.js': `import('./missing.js?release=${release}');` }), /Missing staged lazy module/);
+});
 test('rejects a missing required file or version drift in its contents', async t => {
   await assert.rejects(verify(t, { 'app.js': null }), /Missing release file/);
   await assert.rejects(verify(t, { 'app.js': '/* different */\n' }), /Publication integrity mismatch/);

@@ -1,0 +1,15 @@
+{
+  "toolchain": {"claude_code": "2.1.345", "codex_cli": "0.154.0", "git": "2.55.0.windows.3", "gh": "2.103.3", "node_local": "24.18.1", "npm_local": "11.16.0", "python_local": "3.15.0 via py -3", "wrangler_locked": "4.118.0", "playwright_locked": "1.65.2"},
+  "capabilities": [
+    {"capability": "Windows Git, Bash, PowerShell, rg, ZIP/SHA-256", "classification": "CLI_REUSE", "evidence": "File/Git/restore smoke succeeded"},
+    {"capability": "GitHub repo, PR, Actions and artifact access", "classification": "CLI_REUSE", "evidence": "gh auth/API, PR #245, Core CI and artifact download"},
+    {"capability": "Pages OAuth and preview discovery", "classification": "PROJECT_NATIVE", "evidence": "Locked Wrangler 4.118.0 whoami and deployment list"},
+    {"capability": "Playwright and installed Edge", "classification": "PROJECT_NATIVE", "evidence": "Browser smoke in fresh context; owned processes closed"},
+    {"capability": "Codex Wrangler and web-perf skills", "classification": "SKILL_ADAPTATION", "evidence": "Read only; docs and commands consulted; no installation. Chrome DevTools MCP not required."},
+    {"capability": "Codex plugins, cloud-only integrations and other-agent state", "classification": "CODEX_ONLY", "evidence": "Not imported, enabled or read for credentials"},
+    {"capability": "Claude MCP", "classification": "NOT_REQUIRED", "evidence": "CLI help verified; no servers configured in host cwd"},
+    {"capability": "GCE/Cloud Build/Drive and billing", "classification": "NOT_REQUIRED", "evidence": "GitHub Hosted jobs used; no new cloud build jobs dispatched"},
+    {"capability": "Authorized durable private remote archive", "classification": "UNVERIFIED", "evidence": "No dedicated target with verified access and recovery; restricted local copy only"},
+    {"capability": "Gateway upstream model, actual High, limits and usage", "classification": "UNVERIFIED", "evidence": "Client advertises gpt-6.2-sol; no independent upstream receipt"}
+  ]
+}

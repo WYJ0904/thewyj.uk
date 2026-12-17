@@ -1,0 +1,203 @@
+{
+  "created_utc_date": "2026-12-17",
+  "archive_status": "LOCAL_RESTORE_VERIFIED_REMOTE_BLOCKED",
+  "base": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+  "format": "ZIP DEFLATE",
+  "local_locator": "%LOCALAPPDATA%/Aeris/Task51-private-evidence/large-historical-evidence.zip",
+  "remote_locator": null,
+  "archive_bytes": 39471772,
+  "archive_sha256": "aa5740db53ae3fe4ab43dbc5691de89f85a25fc201aeff06c4129a690504dd70",
+  "original_bytes": 40106269,
+  "count": 17,
+  "removed_from_git": 0,
+  "acl": "Current Windows user, SYSTEM, local Administrators only; no files sent to any remote service.",
+  "files": [
+    {
+      "path": "docs/admin-console/operations.mp4",
+      "git_blob": "9440fb24518abd01cfdc1c0d1700145870718e81",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "ed44f4e5fdd5efb55777db135cb046eac0c890e0",
+      "task_hint": null,
+      "pr": null,
+      "bytes": 1644336,
+      "sha256": "057e0f2ec7cc7a51cc11154f9577330d68934d04e69dfd3504ca8bfae2a0c69a",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/owner1212/pk.webm",
+      "git_blob": "28ca90ef3327498ee3c2e913838d3e9125ebb7f9",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "8e5bbe64bcda45d3798d0413b3f90fabf419e252",
+      "task_hint": null,
+      "pr": null,
+      "bytes": 1401532,
+      "sha256": "70d61d9bf0a3fa5d436550c936948c83c19b595f016d7964cbab553f64b1d801",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/task35/evidence/search-flow.mp4",
+      "git_blob": "57d68ca27d74bf90cc45e1f61f904fb9a881c186",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "15791c8f4a4d4067f1f87dc8e310e388bedbbcae",
+      "task_hint": "task35",
+      "pr": null,
+      "bytes": 1308002,
+      "sha256": "90710b62474bcb0af848f57e5eaabd749f65ccc1bb4cab7ce57cf2bf8ebca73b",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/task36/evidence/clipboard-flow.mp4",
+      "git_blob": "dc5023bc84a8a1fda4530897dd3fb9af932b5432",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "0bb007bc0476ec543597695d228331effb37500d",
+      "task_hint": "task36",
+      "pr": null,
+      "bytes": 2748816,
+      "sha256": "8606204aa0867734666f94efd5e701d4e21ad94081a3ae9850cacc615217854b",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/task37/evidence/flows/dashboard.webm",
+      "git_blob": "a7e2dbbdd4ed8d89b48a51c8839d65129ca273ca",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "761ac7b035105ee16db992337b36b1098670b0fe",
+      "task_hint": "task37",
+      "pr": null,
+      "bytes": 2306556,
+      "sha256": "b10f904a404c4d370b6a69cf9ed38a2d94e47adcba4aab0b1e62a3befd2b0048",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/task38/attachments/guest.webm",
+      "git_blob": "9dd0aed70c11541995fb17e14f69d346e4ca30a7",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "e8efc2b1ec62f1738310080a71ee0dbfee97a721",
+      "task_hint": "task38",
+      "pr": null,
+      "bytes": 2108211,
+      "sha256": "4d7865d077d3130b33aef63f108e718d1df6911e1b28ce4bd33d8e5ac656849d",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/task39/evidence/recipient.webm",
+      "git_blob": "10fd17509f65ebd581f8b97764bd927577236dc2",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "5ed57802e1f7052b7a8925749bd4ad94beee13ee",
+      "task_hint": "task39",
+      "pr": null,
+      "bytes": 2785467,
+      "sha256": "74653d378845ef8063dbbf2cd2fd7c7bb6e276bfcb808c943762feade7d36d15",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/task42/evidence/workflow.mp4",
+      "git_blob": "3a72aca0447b68c44a6593abaa5f0e3193294a18",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "cd400b9af84adc0d0b16f5e2abe1ce4d3126a192",
+      "task_hint": "task42",
+      "pr": null,
+      "bytes": 1347261,
+      "sha256": "c4d2b86155923808806e58f6cfffd6201c71f55563f5b5ccaa9863a7ee5d34c7",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/task43/sidebar-preview.webm",
+      "git_blob": "f2c10c06a26ff22be4b5682cbac8de595fb868bf",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "343614f7faa3195332310f14dd85839f3bb6203f",
+      "task_hint": "task43",
+      "pr": null,
+      "bytes": 1113695,
+      "sha256": "7e07248c952e1119ae999ce385083da49daf732da1bb98e44f4749981cdd22e1",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/task44/account.webm",
+      "git_blob": "d948328ac85c2a95e551c6991d78896de45da9c9",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "5f2710a1e0f4f77c3255635b9272f1e35e29090d",
+      "task_hint": "task44",
+      "pr": null,
+      "bytes": 1808643,
+      "sha256": "a18f4b2db6a94ed36dcec3d8b1ce32d3f00bd89aec8cb446f1c583ac46d6a039",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/task44/admin.webm",
+      "git_blob": "4c2155091f1e03c59d67909b1a122d16193fa98e",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "5f2710a1e0f4f77c3255635b9272f1e35e29090d",
+      "task_hint": "task44",
+      "pr": null,
+      "bytes": 8084671,
+      "sha256": "edd4b759a9c1bd8506f6295c9dc7a3dc84d9c2b20bfc0941564805e1ae0aa7c6",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-anti-template/evidence/after/v63-walkthrough.mp4",
+      "git_blob": "df04097126a72b9f9a273689c54722ae9fabae26",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "262a3e0a0a991feaf7d0dc4b0e7c73fdc583210e",
+      "task_hint": null,
+      "pr": null,
+      "bytes": 3618847,
+      "sha256": "b7a6e53c443b7e2e9f6b91df3f057baf97f15b0ed187a3c4c2085423abea467e",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase2-finance/evidence/after/phase2-finance-walkthrough.mp4",
+      "git_blob": "ad98c690e55ffca7c420c7a73ae0e1ad9f5f2e3a",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "6b4e55608b1c82c09c6abf58faef4523020ad4ba",
+      "task_hint": null,
+      "pr": null,
+      "bytes": 1493207,
+      "sha256": "54afb2db119e294b1f17a3adb68d35343734ec71d318bb85abaccba8ae104c5c",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase7-account/evidence/after/desktop-account-walkthrough.mp4",
+      "git_blob": "7cef131754728362516b57d1d49a750328c9ecb4",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "2027572e64cddabf3383d1d36db37f95f45a983c",
+      "task_hint": null,
+      "pr": null,
+      "bytes": 1692566,
+      "sha256": "8b4dc8165b930619a7fac45adf955f75c2939a430fd988f89225c4164b05dc32",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-phase7-account/evidence/after/desktop-membership-walkthrough.mp4",
+      "git_blob": "37393bc0e9cc395eb4d3b52688baba84caf755d2",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "2027572e64cddabf3383d1d36db37f95f45a983c",
+      "task_hint": null,
+      "pr": null,
+      "bytes": 1750026,
+      "sha256": "ff155d6c08fc8ec4a6b8db1919822704f373103c46458d4239225debeeeb81cb",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-user-approved-phase1/evidence/after-v2/phase1-v2-walkthrough.mp4",
+      "git_blob": "64bc7d4d86c0aad336e2f3cfe71fa570024992d7",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "a906c98f0c4d0ea9ec6acdea477d29857274dbe0",
+      "task_hint": null,
+      "pr": null,
+      "bytes": 2509608,
+      "sha256": "2cb1a38929ebd4164a3a9d6b92a09a6a36912b4023d067f1a9700cc92ac94111",
+      "local_restore": "PASS"
+    },
+    {
+      "path": "docs/ui-rebuild/v63-user-approved-phase1/evidence/after/phase1-walkthrough.mp4",
+      "git_blob": "3de553a3d22a01b3f1c096d8ff3a39b7f8622d9e",
+      "source_commit": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "last_path_commit": "bb40219b4a94edb7052317466ff8b3b9c137fc54",
+      "task_hint": null,
+      "pr": null,
+      "bytes": 2384825,
+      "sha256": "f237304abccd98a6d911274a18faecd336a471fc81886666c5f2c52d8895742b",
+      "local_restore": "PASS"
+    }
+  ]
+}
