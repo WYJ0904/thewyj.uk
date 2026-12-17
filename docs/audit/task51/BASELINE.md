@@ -1,0 +1,15 @@
+# Baseline and repository inventory
+
+Base, initially clean: `59e475afc0d9f5feb9a31ed402bfc60084c90263`, both primary main and freshly fetched `origin/main`. Task 50 production code was `7821ad9c14a732ba48009ab8a2b7dadd25b3ef01` (#243), after #242 (`655cd35…`); #244 merged the reports. Observed Pages production also has a later docs-only deployment of `59e475a` (`a558c182-6c05-4548-bff3-75fae2435f31`), after `baf3d9cd-5e47-4359-bbec-bfa063dc5277`. Both are listed as production by Pages; canonical SW bytes match the code release. Task 50 entity Android and independent acceptance remain incomplete.
+
+## Inventory and size method
+
+`py -3 -I scripts/task51_repository_inventory.py <commit>` (or `python3` on Linux) reads Git blob sizes per tracked path; [SIZE_BASELINE.json](SIZE_BASELINE.json) includes categories and the largest 50. By design this is not a deduction of docs, assets, tests or Android from the size target. It counts identical blobs once per working-tree path. No additional tracked generated files were excluded, and ambiguous evidence/fixtures are protected.
+
+- Baseline: **3,403 files / 189,616,591 bytes**. 1,978 paths / 164,091,051 bytes are in `docs/`; 1,108 strong historical media/trace candidates account for 149,785,939 bytes. Unclassified documents (including JSON), active fixtures, and ambiguous production/QA assets are retained.
+- Runtime: 12,743,273 bytes; QA/local-backend: 8,359,670; Android: 3,711,269; build: 431,694; config: 79,981. Those five classes alone total 25,325,887 bytes, without historical documents or unidentified files. A 20 MB inclusive effective tree is not supported by the evidence without scope changes.
+- GitHub repository API `size=247585` (KB), distinct from local 243.63 MiB packed objects plus 19.73 MiB loose objects (`git count-objects -vH`, shared by linked worktrees). No garbage collection or history rewrite. Git Bash `du` reported ~190 MiB source checkout excluding `.wrangler` and `node_modules`; npm unpacked dependencies took ~211 MiB and are rebuildable from the lockfile. `.wrangler` and `artifacts` are generated; production staging is separately measured at 12,471,220 logical bytes in hosted CI. Local staged bytes depend on checkout line endings.
+
+## Unreferenced asset / duplicate review
+
+The candidate scan was limited to tracked static asset roots and historical blobs by OID. No image/logo removed: `assets/logo.png` is an optional SW URL used by brand/test tooling; `aeris-monogram.png` appears in HTML and the brand manifest; `aeris-og.png` is in SEO/share SSR; `favicon-64.png` is in the manifest and QA; `source-original.png` supplies the reproducible brand build and P07 evidence checks. `assets/splash-screen.png` is staged and a protected brand resource. A filename-only hit/miss is not a proof of safety for dynamic imports, compatibility URLs, native packaging or evidence labels. See [archive index](ARCHIVE_INDEX.md) for duplicate evidence disposition and [size comparison](SIZE_COMPARISON.json) for candidate counts.

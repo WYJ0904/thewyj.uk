@@ -1,0 +1,1754 @@
+{
+  "days": "2026-12-15 to 2026-12-17",
+  "method": "GitHub API job timestamps, attempt 1 excludes retries; full coverage comparable for same mandatory test jobs, Task51 PR additionally runs Android emulator. No controlled cache-matched repeats.",
+  "baseline": [
+    {
+      "id": 49533666345,
+      "event": "push",
+      "attempt": 1,
+      "head_sha": "655cd35cd95d2ff64de45fd22afb768e8a58c00d",
+      "conclusion": "success",
+      "queue_and_scheduling_s": 3,
+      "job_execution_wall_s": 1618,
+      "end_to_end_to_last_job_s": 1621,
+      "jobs": [
+        {
+          "name": "Task 25 cloud credential discovery",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 4,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Run actions/upload-artifact@v7": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Python syntax and unittest (ubuntu-latest)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 45,
+          "timed_steps_s": {
+            "Set up job": 3,
+            "Check out repository": 10,
+            "Set up Python": 1,
+            "Restore Python download cache": 1,
+            "Run Python unittest suite": 20,
+            "Upload Python reports": 2,
+            "Post Restore Python download cache": 1,
+            "Post Set up Python": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Python syntax and unittest (windows-latest)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Windows",
+          "labels": [
+            "windows-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 144,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 14,
+            "Set up Python": 0,
+            "Restore Python download cache": 1,
+            "Run Python unittest suite": 111,
+            "Test Task 11 migration tooling": 5,
+            "Upload Python reports": 1,
+            "Post Restore Python download cache": 1,
+            "Post Set up Python": 0,
+            "Post Check out repository": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Android unit, lint and APK",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 345,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 7,
+            "Set up JDK": 8,
+            "Install pinned Android platform": 8,
+            "Run Android unit tests, lint and debug build": 313,
+            "Upload Android reports and test APK": 4,
+            "Post Set up JDK": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "JavaScript and static site checks",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 769,
+          "timed_steps_s": {
+            "Set up job": 2,
+            "Check out repository": 10,
+            "Set up Node.js": 2,
+            "Set up Python": 0,
+            "Restore Node download cache": 3,
+            "Install pinned Cloudflare development tooling": 2,
+            "Check JavaScript syntax": 7,
+            "Test the transfer upload-session lifecycle plan": 0,
+            "Test core JavaScript modules": 23,
+            "Test Azure cloud TTS and legacy cache compatibility": 9,
+            "Test Cloudflare serverless foundation": 57,
+            "Test Task 11 routing and D1 integration": 7,
+            "Test Task 12 account, session and identity integration": 11,
+            "Test Task27 authentication and notification isolation": 173,
+            "Test Task 13 membership, payment and private QR integration": 16,
+            "Test Task 14 temporary sharing and private file integration": 16,
+            "Test Task 15 cloud-only runtime and authentication isolation": 14,
+            "Test Task 16 finance core, reconciliation and D1 integration": 16,
+            "Test Task 18 admin roles and in-app messages": 8,
+            "Test Task 20 Android device sessions and security contract": 8,
+            "Test Task 21 notification archive privacy and finance integration": 23,
+            "Test Task 21 pending hints (single pending source)": 21,
+            "Test Task 22 file transfer multipart, quota and share lifecycle": 29,
+            "Test Task 31 observability, alerts and status summary": 8,
+            "Test Task 33 offline recovery, drafts, outbox and D1 idempotency": 5,
+            "Test Task 34 unified notification center, preferences, deliveries and isolation": 9,
+            "Test Task 35 unified cross-module search D1 and API": 8,
+            "Test Task 36 cross-device cloud clipboard D1 and API": 10,
+            "Test Task 47 read-only developer API and personal access tokens": 10,
+            "Test Task 48 personal knowledge base full-text, semantic RAG and isolation": 108,
+            "Test Task 49 systematic language curriculum and Task 26 integration": 26,
+            "Test Task 50 public profile, lightweight blog, SEO, media & privacy isolation": 10,
+            "Test file transfer integrity (SHA-256 round trip per file type)": 21,
+            "Benchmark the multipart hash/upload pipeline": 4,
+            "Task 25 flags, rollout, migration and Web/native contracts": 24,
+            "Task 26 deterministic engine, event recovery and client isolation": 50,
+            "Upload JavaScript and static reports": 1,
+            "Post Restore Node download cache": 1,
+            "Post Set up Python": 0,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Pages build and publish allowlist",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 33,
+          "timed_steps_s": {
+            "Set up job": 3,
+            "Check out repository": 12,
+            "Set up Node.js": 8,
+            "Install pinned build tooling": 3,
+            "Build and independently verify exact publish bytes": 2,
+            "Upload build audit evidence only": 1,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Task 25 Android runtime contract",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 218,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Run actions/checkout@v7": 8,
+            "Run actions/setup-java@v5": 7,
+            "Install compile SDK and enable emulator acceleration": 3,
+            "Run shared contract on an isolated Android 11 emulator": 196,
+            "Upload Android runtime evidence": 1,
+            "Post Run actions/checkout@v7": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Sensitive files and static naming",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 14,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Python": 0,
+            "Upload repository audit report": 1,
+            "Post Set up Python": 0,
+            "Post Check out repository": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Browser flow (application)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 772,
+          "elapsed_s": 169,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Python": 1,
+            "Set up Node.js": 0,
+            "Restore browser-test download caches": 1,
+            "Install independent toolbox artifact validators": 0,
+            "Start isolated backend, AI fixture and headless Chrome": 11,
+            "Run real browser flow": 143,
+            "Upload browser reports": 1,
+            "Post Restore browser-test download caches": 0,
+            "Post Set up Node.js": 0,
+            "Post Set up Python": 1,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Cloud-only browser, canonical session and toolbox",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 773,
+          "elapsed_s": 845,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 9,
+            "Set up Node.js": 1,
+            "Set up Python readiness helper": 1,
+            "Restore Node download cache": 2,
+            "Install pinned Cloudflare development tooling": 3,
+            "Install independent toolbox artifact validators": 18,
+            "Apply fresh Cloudflare-only D1 migrations": 23,
+            "Start Pages Functions and headless Chrome without legacy services": 6,
+            "Browser round trip for large EXE and MP4 uploads (D1 + R2)": 16,
+            "New Chrome profile Service Worker installation and retention": 58,
+            "Browser audit of instant interaction feedback across modules": 44,
+            "Transfer clipboard input and inactive-screen privacy regression": 8,
+            "Aeris P1 route coalescing and inactive rendering contract": 232,
+            "Run cloud-only P0 browser flow": 48,
+            "Run Task 18 admin and message browser flow": 14,
+            "Run Task 31 observability and status Playwright E2E": 18,
+            "Task27 isolated security and policy browser acceptance": 72,
+            "Task 25 feature administration and release channel browser acceptance": 76,
+            "Run complete toolbox browser matrix on Cloudflare D1 and R2": 70,
+            "Task 26 adaptive learning and mastery browser acceptance": 61,
+            "Task 11 fresh profile and canonical offline navigation regression": 13,
+            "Safe presentation rollback and roll-forward without clearing user storage": 21,
+            "Final website footer and newest changelog browser acceptance": 17,
+            "Upload cloud-only browser reports": 2,
+            "Post Restore Node download cache": 1,
+            "Post Set up Python readiness helper": 0,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        }
+      ]
+    },
+    {
+      "id": 49536710718,
+      "event": "pull_request",
+      "attempt": 1,
+      "head_sha": "a031c7c7ba3feaaf2d6c43acc0534ca2d1f3d798",
+      "conclusion": "success",
+      "queue_and_scheduling_s": 22,
+      "job_execution_wall_s": 1713,
+      "end_to_end_to_last_job_s": 1735,
+      "jobs": [
+        {
+          "name": "Pages build and publish allowlist",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 21,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 9,
+            "Set up Node.js": 1,
+            "Install pinned build tooling": 3,
+            "Build and independently verify exact publish bytes": 2,
+            "Upload build audit evidence only": 2,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Python syntax and unittest (ubuntu-latest)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 35,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Python": 0,
+            "Restore Python download cache": 1,
+            "Run Python unittest suite": 19,
+            "Upload Python reports": 1,
+            "Post Restore Python download cache": 0,
+            "Post Set up Python": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Sensitive files and static naming",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 16,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Python": 0,
+            "Upload repository audit report": 2,
+            "Post Set up Python": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "JavaScript and static site checks",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 777,
+          "timed_steps_s": {
+            "Set up job": 2,
+            "Check out repository": 13,
+            "Set up Node.js": 1,
+            "Set up Python": 0,
+            "Restore Node download cache": 3,
+            "Install pinned Cloudflare development tooling": 2,
+            "Check JavaScript syntax": 10,
+            "Test the transfer upload-session lifecycle plan": 0,
+            "Test core JavaScript modules": 24,
+            "Test Azure cloud TTS and legacy cache compatibility": 10,
+            "Test Cloudflare serverless foundation": 61,
+            "Test Task 11 routing and D1 integration": 6,
+            "Test Task 12 account, session and identity integration": 11,
+            "Test Task27 authentication and notification isolation": 171,
+            "Test Task 13 membership, payment and private QR integration": 16,
+            "Test Task 14 temporary sharing and private file integration": 18,
+            "Test Task 15 cloud-only runtime and authentication isolation": 14,
+            "Test Task 16 finance core, reconciliation and D1 integration": 17,
+            "Test Task 18 admin roles and in-app messages": 10,
+            "Test Task 20 Android device sessions and security contract": 9,
+            "Test Task 21 notification archive privacy and finance integration": 23,
+            "Test Task 21 pending hints (single pending source)": 23,
+            "Test Task 22 file transfer multipart, quota and share lifecycle": 23,
+            "Test Task 31 observability, alerts and status summary": 7,
+            "Test Task 34 unified notification center, preferences, deliveries and isolation": 9,
+            "Test Task 35 unified cross-module search D1 and API": 7,
+            "Test Task 36 cross-device cloud clipboard D1 and API": 8,
+            "Test Task 47 read-only developer API and personal access tokens": 8,
+            "Test Task 48 personal knowledge base full-text, semantic RAG and isolation": 105,
+            "Test Task 49 systematic language curriculum and Task 26 integration": 27,
+            "Test Task 50 public profile, lightweight blog, SEO, media & privacy isolation": 9,
+            "Test file transfer integrity (SHA-256 round trip per file type)": 21,
+            "Benchmark the multipart hash/upload pipeline": 4,
+            "Task 25 flags, rollout, migration and Web/native contracts": 25,
+            "Task 26 deterministic engine, event recovery and client isolation": 52,
+            "Upload JavaScript and static reports": 2,
+            "Post Restore Node download cache": 0,
+            "Post Set up Python": 0,
+            "Post Set up Node.js": 1,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Android unit, lint and APK",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 382,
+          "timed_steps_s": {
+            "Set up job": 2,
+            "Check out repository": 14,
+            "Set up JDK": 13,
+            "Install pinned Android platform": 8,
+            "Run Android unit tests, lint and debug build": 336,
+            "Upload Android reports and test APK": 4,
+            "Post Set up JDK": 0,
+            "Post Check out repository": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Python syntax and unittest (windows-latest)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Windows",
+          "labels": [
+            "windows-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 207,
+          "timed_steps_s": {
+            "Set up job": 2,
+            "Check out repository": 12,
+            "Set up Python": 0,
+            "Restore Python download cache": 1,
+            "Run Python unittest suite": 169,
+            "Test Task 11 migration tooling": 5,
+            "Upload Python reports": 1,
+            "Post Restore Python download cache": 1,
+            "Post Set up Python": 0,
+            "Post Check out repository": 2
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Task 25 cloud credential discovery",
+          "conclusion": "skipped",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": null,
+          "elapsed_s": null,
+          "timed_steps_s": {},
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Task 25 Android runtime contract",
+          "conclusion": "skipped",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 7,
+          "elapsed_s": null,
+          "timed_steps_s": {},
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Cloud-only browser, canonical session and toolbox",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 781,
+          "elapsed_s": 932,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 9,
+            "Set up Node.js": 1,
+            "Set up Python readiness helper": 0,
+            "Restore Node download cache": 2,
+            "Install pinned Cloudflare development tooling": 2,
+            "Install independent toolbox artifact validators": 20,
+            "Apply fresh Cloudflare-only D1 migrations": 26,
+            "Start Pages Functions and headless Chrome without legacy services": 5,
+            "Browser round trip for large EXE and MP4 uploads (D1 + R2)": 18,
+            "New Chrome profile Service Worker installation and retention": 60,
+            "Transfer responsive layout with isolated member data": 5,
+            "Browser audit of instant interaction feedback across modules": 45,
+            "Transfer clipboard input and inactive-screen privacy regression": 9,
+            "Aeris P1 route coalescing and inactive rendering contract": 259,
+            "Run cloud-only P0 browser flow": 52,
+            "Run Task 18 admin and message browser flow": 16,
+            "Run Task 31 observability and status Playwright E2E": 21,
+            "Task27 isolated security and policy browser acceptance": 87,
+            "Task 25 feature administration and release channel browser acceptance": 83,
+            "Run complete toolbox browser matrix on Cloudflare D1 and R2": 77,
+            "Task 26 adaptive learning and mastery browser acceptance": 71,
+            "Task 11 fresh profile and canonical offline navigation regression": 15,
+            "Safe presentation rollback and roll-forward without clearing user storage": 22,
+            "Final website footer and newest changelog browser acceptance": 17,
+            "Upload cloud-only browser reports": 2,
+            "Post Restore Node download cache": 1,
+            "Post Set up Python readiness helper": 0,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Browser flow (application)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 781,
+          "elapsed_s": 184,
+          "timed_steps_s": {
+            "Set up job": 3,
+            "Check out repository": 13,
+            "Set up Python": 0,
+            "Set up Node.js": 4,
+            "Restore browser-test download caches": 0,
+            "Install independent toolbox artifact validators": 0,
+            "Start isolated backend, AI fixture and headless Chrome": 17,
+            "Run real browser flow": 138,
+            "Upload browser reports": 2,
+            "Post Restore browser-test download caches": 0,
+            "Post Set up Node.js": 0,
+            "Post Set up Python": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        }
+      ]
+    },
+    {
+      "id": 49541952269,
+      "event": "push",
+      "attempt": 1,
+      "head_sha": "7821ad9c14a732ba48009ab8a2b7dadd25b3ef01",
+      "conclusion": "success",
+      "queue_and_scheduling_s": 3,
+      "job_execution_wall_s": 1303,
+      "end_to_end_to_last_job_s": 1306,
+      "jobs": [
+        {
+          "name": "Task 25 cloud credential discovery",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 4,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Run actions/upload-artifact@v7": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Python syntax and unittest (ubuntu-latest)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 49,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 9,
+            "Set up Python": 0,
+            "Restore Python download cache": 1,
+            "Run Python unittest suite": 30,
+            "Upload Python reports": 1,
+            "Post Restore Python download cache": 1,
+            "Post Set up Python": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Pages build and publish allowlist",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 35,
+          "timed_steps_s": {
+            "Set up job": 2,
+            "Check out repository": 14,
+            "Set up Node.js": 8,
+            "Install pinned build tooling": 3,
+            "Build and independently verify exact publish bytes": 1,
+            "Upload build audit evidence only": 2,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Android unit, lint and APK",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 330,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 9,
+            "Set up JDK": 11,
+            "Install pinned Android platform": 6,
+            "Run Android unit tests, lint and debug build": 295,
+            "Upload Android reports and test APK": 4,
+            "Post Set up JDK": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Python syntax and unittest (windows-latest)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Windows",
+          "labels": [
+            "windows-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 163,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 17,
+            "Set up Python": 1,
+            "Restore Python download cache": 0,
+            "Run Python unittest suite": 115,
+            "Test Task 11 migration tooling": 5,
+            "Test Task 14 migration tooling": 9,
+            "Upload Python reports": 2,
+            "Post Restore Python download cache": 0,
+            "Post Set up Python": 0,
+            "Post Check out repository": 2
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Task 25 Android runtime contract",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 210,
+          "timed_steps_s": {
+            "Set up job": 2,
+            "Run actions/checkout@v7": 8,
+            "Run actions/setup-java@v5": 11,
+            "Install compile SDK and enable emulator acceleration": 7,
+            "Run shared contract on an isolated Android 11 emulator": 178,
+            "Upload Android runtime evidence": 1,
+            "Post Run actions/checkout@v7": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Sensitive files and static naming",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 14,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Python": 1,
+            "Upload repository audit report": 0,
+            "Post Set up Python": 1,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "JavaScript and static site checks",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 576,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 9,
+            "Set up Node.js": 1,
+            "Set up Python": 0,
+            "Restore Node download cache": 1,
+            "Install pinned Cloudflare development tooling": 2,
+            "Check JavaScript syntax": 6,
+            "Test the transfer upload-session lifecycle plan": 0,
+            "Test core JavaScript modules": 18,
+            "Test Azure cloud TTS and legacy cache compatibility": 7,
+            "Test Cloudflare serverless foundation": 42,
+            "Test Task 11 routing and D1 integration": 5,
+            "Test Task 12 account, session and identity integration": 8,
+            "Test Task27 authentication and notification isolation": 126,
+            "Test Task 13 membership, payment and private QR integration": 14,
+            "Test Task 14 temporary sharing and private file integration": 13,
+            "Test Task 15 cloud-only runtime and authentication isolation": 11,
+            "Test Task 16 finance core, reconciliation and D1 integration": 13,
+            "Test Task 18 admin roles and in-app messages": 6,
+            "Test Task 20 Android device sessions and security contract": 6,
+            "Test Task 21 notification archive privacy and finance integration": 17,
+            "Test Task 21 pending hints (single pending source)": 17,
+            "Test Task 22 file transfer multipart, quota and share lifecycle": 17,
+            "Test Task 31 observability, alerts and status summary": 5,
+            "Test Task 34 unified notification center, preferences, deliveries and isolation": 6,
+            "Test Task 35 unified cross-module search D1 and API": 5,
+            "Test Task 36 cross-device cloud clipboard D1 and API": 6,
+            "Test Task 47 read-only developer API and personal access tokens": 6,
+            "Test Task 48 personal knowledge base full-text, semantic RAG and isolation": 79,
+            "Test Task 49 systematic language curriculum and Task 26 integration": 21,
+            "Test Task 50 public profile, lightweight blog, SEO, media & privacy isolation": 7,
+            "Test file transfer integrity (SHA-256 round trip per file type)": 15,
+            "Benchmark the multipart hash/upload pipeline": 4,
+            "Task 25 flags, rollout, migration and Web/native contracts": 20,
+            "Task 26 deterministic engine, event recovery and client isolation": 42,
+            "Upload JavaScript and static reports": 1,
+            "Post Restore Node download cache": 1,
+            "Post Set up Python": 0,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Cloud-only browser, canonical session and toolbox",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 580,
+          "elapsed_s": 723,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Node.js": 1,
+            "Set up Python readiness helper": 0,
+            "Restore Node download cache": 1,
+            "Install pinned Cloudflare development tooling": 1,
+            "Install independent toolbox artifact validators": 15,
+            "Apply fresh Cloudflare-only D1 migrations": 17,
+            "Start Pages Functions and headless Chrome without legacy services": 5,
+            "Browser round trip for large EXE and MP4 uploads (D1 + R2)": 12,
+            "New Chrome profile Service Worker installation and retention": 56,
+            "Browser audit of instant interaction feedback across modules": 44,
+            "Transfer clipboard input and inactive-screen privacy regression": 7,
+            "Aeris P1 route coalescing and inactive rendering contract": 210,
+            "Run cloud-only P0 browser flow": 45,
+            "Run Task 18 admin and message browser flow": 12,
+            "Run Task 31 observability and status Playwright E2E": 17,
+            "Task27 isolated security and policy browser acceptance": 62,
+            "Task 25 feature administration and release channel browser acceptance": 40,
+            "Run complete toolbox browser matrix on Cloudflare D1 and R2": 66,
+            "Task 26 adaptive learning and mastery browser acceptance": 51,
+            "Task 11 fresh profile and canonical offline navigation regression": 10,
+            "Safe presentation rollback and roll-forward without clearing user storage": 18,
+            "Final website footer and newest changelog browser acceptance": 14,
+            "Upload cloud-only browser reports": 1,
+            "Post Restore Node download cache": 1,
+            "Post Set up Python readiness helper": 0,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Browser flow (application)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 580,
+          "elapsed_s": 155,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Python": 0,
+            "Set up Node.js": 1,
+            "Restore browser-test download caches": 0,
+            "Install independent toolbox artifact validators": 0,
+            "Run real browser flow": 140,
+            "Upload browser reports": 1,
+            "Post Restore browser-test download caches": 0,
+            "Post Set up Node.js": 0,
+            "Post Set up Python": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        }
+      ]
+    },
+    {
+      "id": 49542982785,
+      "event": "pull_request",
+      "attempt": 1,
+      "head_sha": "df54768ee5f394f0a940382b1523c99b40afb559",
+      "conclusion": "success",
+      "queue_and_scheduling_s": 3,
+      "job_execution_wall_s": 1526,
+      "end_to_end_to_last_job_s": 1529,
+      "jobs": [
+        {
+          "name": "Python syntax and unittest (windows-latest)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Windows",
+          "labels": [
+            "windows-latest"
+          ],
+          "start_offset_s": 2,
+          "elapsed_s": 148,
+          "timed_steps_s": {
+            "Set up job": 2,
+            "Check out repository": 10,
+            "Set up Python": 0,
+            "Restore Python download cache": 1,
+            "Run Python unittest suite": 105,
+            "Test Task 14 migration tooling": 11,
+            "Upload Python reports": 1,
+            "Post Restore Python download cache": 1,
+            "Post Set up Python": 0,
+            "Post Check out repository": 2
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Sensitive files and static naming",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 14,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Python": 0,
+            "Upload repository audit report": 1,
+            "Post Set up Python": 0,
+            "Post Check out repository": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Android unit, lint and APK",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 324,
+          "timed_steps_s": {
+            "Set up job": 0,
+            "Check out repository": 9,
+            "Set up JDK": 8,
+            "Install pinned Android platform": 6,
+            "Run Android unit tests, lint and debug build": 294,
+            "Upload Android reports and test APK": 4,
+            "Post Set up JDK": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Pages build and publish allowlist",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 1,
+          "elapsed_s": 34,
+          "timed_steps_s": {
+            "Set up job": 3,
+            "Check out repository": 11,
+            "Set up Node.js": 10,
+            "Install pinned build tooling": 2,
+            "Build and independently verify exact publish bytes": 1,
+            "Upload build audit evidence only": 2,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Python syntax and unittest (ubuntu-latest)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 54,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 15,
+            "Set up Python": 0,
+            "Restore Python download cache": 0,
+            "Run Python unittest suite": 27,
+            "Upload Python reports": 2,
+            "Post Restore Python download cache": 0,
+            "Post Set up Python": 0,
+            "Post Check out repository": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "JavaScript and static site checks",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 653,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Node.js": 0,
+            "Set up Python": 0,
+            "Restore Node download cache": 1,
+            "Install pinned Cloudflare development tooling": 2,
+            "Check JavaScript syntax": 7,
+            "Test the transfer upload-session lifecycle plan": 0,
+            "Test core JavaScript modules": 19,
+            "Test Azure cloud TTS and legacy cache compatibility": 10,
+            "Test Cloudflare serverless foundation": 50,
+            "Test Task 11 routing and D1 integration": 5,
+            "Test Task 12 account, session and identity integration": 9,
+            "Test Task27 authentication and notification isolation": 146,
+            "Test Task 13 membership, payment and private QR integration": 14,
+            "Test Task 14 temporary sharing and private file integration": 14,
+            "Test Task 15 cloud-only runtime and authentication isolation": 12,
+            "Test Task 16 finance core, reconciliation and D1 integration": 15,
+            "Test Task 18 admin roles and in-app messages": 8,
+            "Test Task 20 Android device sessions and security contract": 7,
+            "Test Task 21 notification archive privacy and finance integration": 19,
+            "Test Task 21 pending hints (single pending source)": 19,
+            "Test Task 22 file transfer multipart, quota and share lifecycle": 20,
+            "Test Task 31 observability, alerts and status summary": 6,
+            "Test Task 34 unified notification center, preferences, deliveries and isolation": 7,
+            "Test Task 35 unified cross-module search D1 and API": 6,
+            "Test Task 36 cross-device cloud clipboard D1 and API": 7,
+            "Test Task 47 read-only developer API and personal access tokens": 8,
+            "Test Task 48 personal knowledge base full-text, semantic RAG and isolation": 88,
+            "Test Task 49 systematic language curriculum and Task 26 integration": 23,
+            "Test Task 50 public profile, lightweight blog, SEO, media & privacy isolation": 10,
+            "Test file transfer integrity (SHA-256 round trip per file type)": 18,
+            "Benchmark the multipart hash/upload pipeline": 4,
+            "Task 25 flags, rollout, migration and Web/native contracts": 22,
+            "Task 26 deterministic engine, event recovery and client isolation": 47,
+            "Upload JavaScript and static reports": 1,
+            "Post Restore Node download cache": 0,
+            "Post Set up Python": 0,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 1
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Task 25 cloud credential discovery",
+          "conclusion": "skipped",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": null,
+          "elapsed_s": null,
+          "timed_steps_s": {},
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Task 25 Android runtime contract",
+          "conclusion": "skipped",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": null,
+          "elapsed_s": null,
+          "timed_steps_s": {},
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Browser flow (application)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 655,
+          "elapsed_s": 167,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Python": 0,
+            "Set up Node.js": 1,
+            "Restore browser-test download caches": 1,
+            "Install independent toolbox artifact validators": 0,
+            "Start isolated backend, AI fixture and headless Chrome": 6,
+            "Run real browser flow": 145,
+            "Upload browser reports": 1,
+            "Post Restore browser-test download caches": 0,
+            "Post Set up Node.js": 1,
+            "Post Set up Python": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Cloud-only browser, canonical session and toolbox",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 655,
+          "elapsed_s": 871,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Node.js": 1,
+            "Set up Python readiness helper": 0,
+            "Restore Node download cache": 1,
+            "Install pinned Cloudflare development tooling": 3,
+            "Install independent toolbox artifact validators": 23,
+            "Apply fresh Cloudflare-only D1 migrations": 24,
+            "Start Pages Functions and headless Chrome without legacy services": 8,
+            "Browser round trip for large EXE and MP4 uploads (D1 + R2)": 18,
+            "New Chrome profile Service Worker installation and retention": 57,
+            "Browser audit of instant interaction feedback across modules": 45,
+            "Transfer clipboard input and inactive-screen privacy regression": 8,
+            "Aeris P1 route coalescing and inactive rendering contract": 231,
+            "Run cloud-only P0 browser flow": 48,
+            "Run Task 18 admin and message browser flow": 13,
+            "Run Task 31 observability and status Playwright E2E": 19,
+            "Task27 isolated security and policy browser acceptance": 73,
+            "Task 25 feature administration and release channel browser acceptance": 94,
+            "Run complete toolbox browser matrix on Cloudflare D1 and R2": 70,
+            "Task 26 adaptive learning and mastery browser acceptance": 63,
+            "Task 11 fresh profile and canonical offline navigation regression": 13,
+            "Safe presentation rollback and roll-forward without clearing user storage": 22,
+            "Final website footer and newest changelog browser acceptance": 16,
+            "Upload cloud-only browser reports": 2,
+            "Post Restore Node download cache": 0,
+            "Post Set up Python readiness helper": 1,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        }
+      ]
+    },
+    {
+      "id": 49547877516,
+      "event": "push",
+      "attempt": 1,
+      "head_sha": "59e475afc0d9f5feb9a31ed402bfc60084c90263",
+      "conclusion": "success",
+      "queue_and_scheduling_s": 4,
+      "job_execution_wall_s": 1483,
+      "end_to_end_to_last_job_s": 1487,
+      "jobs": [
+        {
+          "name": "Task 25 cloud credential discovery",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 10,
+          "timed_steps_s": {
+            "Set up job": 2,
+            "Run actions/upload-artifact@v7": 5
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Python syntax and unittest (ubuntu-latest)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 41,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Python": 0,
+            "Restore Python download cache": 1,
+            "Run Python unittest suite": 25,
+            "Upload Python reports": 1,
+            "Post Restore Python download cache": 0,
+            "Post Set up Python": 1,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Pages build and publish allowlist",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 18,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Node.js": 2,
+            "Install pinned build tooling": 2,
+            "Build and independently verify exact publish bytes": 2,
+            "Upload build audit evidence only": 1,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Sensitive files and static naming",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 16,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 9,
+            "Set up Python": 0,
+            "Upload repository audit report": 1,
+            "Post Set up Python": 1,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Python syntax and unittest (windows-latest)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Windows",
+          "labels": [
+            "windows-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 203,
+          "timed_steps_s": {
+            "Set up job": 2,
+            "Check out repository": 19,
+            "Set up Python": 1,
+            "Restore Python download cache": 1,
+            "Run Python unittest suite": 158,
+            "Test Task 11 migration tooling": 6,
+            "Upload Python reports": 1,
+            "Post Restore Python download cache": 1,
+            "Post Set up Python": 1,
+            "Post Check out repository": 2
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "JavaScript and static site checks",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 733,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Node.js": 1,
+            "Set up Python": 0,
+            "Restore Node download cache": 1,
+            "Install pinned Cloudflare development tooling": 3,
+            "Check JavaScript syntax": 8,
+            "Test the transfer upload-session lifecycle plan": 0,
+            "Test core JavaScript modules": 23,
+            "Test Azure cloud TTS and legacy cache compatibility": 9,
+            "Test Cloudflare serverless foundation": 54,
+            "Test Task 11 routing and D1 integration": 6,
+            "Test Task 12 account, session and identity integration": 11,
+            "Test Task27 authentication and notification isolation": 166,
+            "Test Task 13 membership, payment and private QR integration": 16,
+            "Test Task 14 temporary sharing and private file integration": 18,
+            "Test Task 15 cloud-only runtime and authentication isolation": 13,
+            "Test Task 16 finance core, reconciliation and D1 integration": 16,
+            "Test Task 18 admin roles and in-app messages": 9,
+            "Test Task 20 Android device sessions and security contract": 8,
+            "Test Task 21 notification archive privacy and finance integration": 21,
+            "Test Task 21 pending hints (single pending source)": 22,
+            "Test Task 22 file transfer multipart, quota and share lifecycle": 23,
+            "Test Task 31 observability, alerts and status summary": 7,
+            "Test Task 34 unified notification center, preferences, deliveries and isolation": 9,
+            "Test Task 35 unified cross-module search D1 and API": 7,
+            "Test Task 36 cross-device cloud clipboard D1 and API": 8,
+            "Test Task 47 read-only developer API and personal access tokens": 9,
+            "Test Task 48 personal knowledge base full-text, semantic RAG and isolation": 98,
+            "Test Task 49 systematic language curriculum and Task 26 integration": 26,
+            "Test Task 50 public profile, lightweight blog, SEO, media & privacy isolation": 9,
+            "Test file transfer integrity (SHA-256 round trip per file type)": 18,
+            "Benchmark the multipart hash/upload pipeline": 5,
+            "Task 25 flags, rollout, migration and Web/native contracts": 24,
+            "Task 26 deterministic engine, event recovery and client isolation": 51,
+            "Upload JavaScript and static reports": 1,
+            "Post Restore Node download cache": 1,
+            "Post Set up Python": 0,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Task 25 Android runtime contract",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 199,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Run actions/checkout@v7": 8,
+            "Run actions/setup-java@v5": 7,
+            "Install compile SDK and enable emulator acceleration": 2,
+            "Run shared contract on an isolated Android 11 emulator": 179,
+            "Upload Android runtime evidence": 1,
+            "Post Run actions/checkout@v7": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Android unit, lint and APK",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 0,
+          "elapsed_s": 277,
+          "timed_steps_s": {
+            "Set up job": 0,
+            "Check out repository": 9,
+            "Set up JDK": 9,
+            "Install pinned Android platform": 5,
+            "Run Android unit tests, lint and debug build": 247,
+            "Upload Android reports and test APK": 3,
+            "Post Set up JDK": 1,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Browser flow (application)",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 736,
+          "elapsed_s": 153,
+          "timed_steps_s": {
+            "Set up job": 1,
+            "Check out repository": 8,
+            "Set up Python": 1,
+            "Set up Node.js": 0,
+            "Restore browser-test download caches": 1,
+            "Install independent toolbox artifact validators": 0,
+            "Run real browser flow": 138,
+            "Upload browser reports": 1,
+            "Post Restore browser-test download caches": 0,
+            "Post Set up Node.js": 0,
+            "Post Set up Python": 1,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        },
+        {
+          "name": "Cloud-only browser, canonical session and toolbox",
+          "conclusion": "success",
+          "status": "completed",
+          "runner": "GitHub Hosted Ubuntu",
+          "labels": [
+            "ubuntu-latest"
+          ],
+          "start_offset_s": 736,
+          "elapsed_s": 747,
+          "timed_steps_s": {
+            "Set up job": 4,
+            "Check out repository": 11,
+            "Set up Node.js": 5,
+            "Set up Python readiness helper": 1,
+            "Restore Node download cache": 1,
+            "Install pinned Cloudflare development tooling": 3,
+            "Install independent toolbox artifact validators": 33,
+            "Apply fresh Cloudflare-only D1 migrations": 17,
+            "Start Pages Functions and headless Chrome without legacy services": 11,
+            "Browser round trip for large EXE and MP4 uploads (D1 + R2)": 11,
+            "New Chrome profile Service Worker installation and retention": 54,
+            "Browser audit of instant interaction feedback across modules": 47,
+            "Transfer clipboard input and inactive-screen privacy regression": 7,
+            "Aeris P1 route coalescing and inactive rendering contract": 189,
+            "Run cloud-only P0 browser flow": 42,
+            "Run Task 18 admin and message browser flow": 11,
+            "Run Task 31 observability and status Playwright E2E": 16,
+            "Task27 isolated security and policy browser acceptance": 60,
+            "Task 25 feature administration and release channel browser acceptance": 59,
+            "Run complete toolbox browser matrix on Cloudflare D1 and R2": 63,
+            "Task 26 adaptive learning and mastery browser acceptance": 52,
+            "Task 11 fresh profile and canonical offline navigation regression": 10,
+            "Safe presentation rollback and roll-forward without clearing user storage": 17,
+            "Final website footer and newest changelog browser acceptance": 14,
+            "Upload cloud-only browser reports": 1,
+            "Post Restore Node download cache": 1,
+            "Post Set up Python readiness helper": 0,
+            "Post Set up Node.js": 0,
+            "Post Check out repository": 0
+          },
+          "not_completed_steps": [],
+          "failed_steps": []
+        }
+      ]
+    }
+  ],
+  "retry_excluded": {
+    "id": 49523924995,
+    "attempt": 2,
+    "note": "Attempt 2; initial creation timestamp is not representative of attempt-2 queue."
+  },
+  "baseline_median_execution_s": 1526,
+  "baseline_pr_only_median_execution_s": 1619.5,
+  "candidate": {
+    "id": 50019154600,
+    "event": "pull_request",
+    "attempt": 1,
+    "head_sha": "db2972941dc3dc83960ceb87ece05c874e79c307",
+    "conclusion": "success",
+    "queue_and_scheduling_s": 3,
+    "job_execution_wall_s": 764,
+    "end_to_end_to_last_job_s": 767,
+    "jobs": [
+      {
+        "name": "Task 25 Android runtime contract",
+        "conclusion": "success",
+        "status": "completed",
+        "runner": "GitHub Hosted Ubuntu",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "start_offset_s": 6,
+        "elapsed_s": 265,
+        "timed_steps_s": {
+          "Set up job": 1,
+          "Run actions/checkout@v7": 9,
+          "Run actions/setup-java@v5": 8,
+          "Install compile SDK and enable emulator acceleration": 5,
+          "Run shared contract on an isolated Android 11 emulator": 239,
+          "Upload Android runtime evidence": 1,
+          "Post Run actions/checkout@v7": 1
+        },
+        "not_completed_steps": [],
+        "failed_steps": []
+      },
+      {
+        "name": "Python syntax and unittest (ubuntu-latest)",
+        "conclusion": "success",
+        "status": "completed",
+        "runner": "GitHub Hosted Ubuntu",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "start_offset_s": 1,
+        "elapsed_s": 53,
+        "timed_steps_s": {
+          "Set up job": 1,
+          "Check out repository": 12,
+          "Set up Python": 0,
+          "Restore Python download cache": 1,
+          "Run Python unittest suite": 26,
+          "Upload Python reports": 2,
+          "Post Restore Python download cache": 0,
+          "Post Set up Python": 0,
+          "Post Check out repository": 1
+        },
+        "not_completed_steps": [],
+        "failed_steps": []
+      },
+      {
+        "name": "Pages build and publish allowlist",
+        "conclusion": "success",
+        "status": "completed",
+        "runner": "GitHub Hosted Ubuntu",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "start_offset_s": 0,
+        "elapsed_s": 18,
+        "timed_steps_s": {
+          "Set up job": 1,
+          "Check out repository": 8,
+          "Set up Node.js": 1,
+          "Install pinned build tooling": 2,
+          "Build and independently verify exact publish bytes": 1,
+          "Upload build audit evidence only": 1,
+          "Post Set up Node.js": 0,
+          "Post Check out repository": 1
+        },
+        "not_completed_steps": [],
+        "failed_steps": []
+      },
+      {
+        "name": "Sensitive files and static naming",
+        "conclusion": "success",
+        "status": "completed",
+        "runner": "GitHub Hosted Ubuntu",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "start_offset_s": 0,
+        "elapsed_s": 14,
+        "timed_steps_s": {
+          "Set up job": 1,
+          "Check out repository": 7,
+          "Set up Python": 0,
+          "Upload repository audit report": 0,
+          "Post Set up Python": 0,
+          "Post Check out repository": 1
+        },
+        "not_completed_steps": [],
+        "failed_steps": []
+      },
+      {
+        "name": "Android unit, lint and APK",
+        "conclusion": "success",
+        "status": "completed",
+        "runner": "GitHub Hosted Ubuntu",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "start_offset_s": 17,
+        "elapsed_s": 244,
+        "timed_steps_s": {
+          "Set up job": 3,
+          "Check out repository": 8,
+          "Set up JDK": 20,
+          "Install pinned Android platform": 7,
+          "Run Android unit tests, lint and debug build": 198,
+          "Upload Android reports and test APK": 5,
+          "Post Set up JDK": 0,
+          "Post Check out repository": 0
+        },
+        "not_completed_steps": [],
+        "failed_steps": []
+      },
+      {
+        "name": "JavaScript and static site checks",
+        "conclusion": "success",
+        "status": "completed",
+        "runner": "GitHub Hosted Ubuntu",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "start_offset_s": 1,
+        "elapsed_s": 634,
+        "timed_steps_s": {
+          "Set up job": 4,
+          "Check out repository": 14,
+          "Set up Node.js": 9,
+          "Set up Python": 1,
+          "Install pinned Cloudflare development tooling": 2,
+          "Check JavaScript syntax": 7,
+          "Test the transfer upload-session lifecycle plan": 0,
+          "Test core JavaScript modules": 19,
+          "Test Azure cloud TTS and legacy cache compatibility": 7,
+          "Test Cloudflare serverless foundation": 43,
+          "Test Task 11 routing and D1 integration": 5,
+          "Test Task 12 account, session and identity integration": 9,
+          "Test Task27 authentication and notification isolation": 135,
+          "Test Task 13 membership, payment and private QR integration": 14,
+          "Test Task 14 temporary sharing and private file integration": 15,
+          "Test Task 15 cloud-only runtime and authentication isolation": 11,
+          "Test Task 16 finance core, reconciliation and D1 integration": 14,
+          "Test Task 18 admin roles and in-app messages": 7,
+          "Test Task 20 Android device sessions and security contract": 7,
+          "Test Task 21 notification archive privacy and finance integration": 18,
+          "Test Task 21 pending hints (single pending source)": 19,
+          "Test Task 22 file transfer multipart, quota and share lifecycle": 20,
+          "Test Task 31 observability, alerts and status summary": 5,
+          "Test Task 34 unified notification center, preferences, deliveries and isolation": 7,
+          "Test Task 35 unified cross-module search D1 and API": 6,
+          "Test Task 36 cross-device cloud clipboard D1 and API": 7,
+          "Test Task 47 read-only developer API and personal access tokens": 7,
+          "Test Task 48 personal knowledge base full-text, semantic RAG and isolation": 84,
+          "Test Task 49 systematic language curriculum and Task 26 integration": 22,
+          "Test Task 50 public profile, lightweight blog, SEO, media & privacy isolation": 7,
+          "Test file transfer integrity (SHA-256 round trip per file type)": 16,
+          "Benchmark the multipart hash/upload pipeline": 4,
+          "Task 25 flags, rollout, migration and Web/native contracts": 21,
+          "Task 26 deterministic engine, event recovery and client isolation": 43,
+          "Upload JavaScript and static reports": 2,
+          "Post Set up Python": 0,
+          "Post Set up Node.js": 0,
+          "Post Check out repository": 0
+        },
+        "not_completed_steps": [],
+        "failed_steps": []
+      },
+      {
+        "name": "Python syntax and unittest (windows-latest)",
+        "conclusion": "success",
+        "status": "completed",
+        "runner": "GitHub Hosted Windows",
+        "labels": [
+          "windows-latest"
+        ],
+        "start_offset_s": 1,
+        "elapsed_s": 222,
+        "timed_steps_s": {
+          "Set up job": 2,
+          "Check out repository": 23,
+          "Set up Python": 0,
+          "Restore Python download cache": 1,
+          "Run Python unittest suite": 171,
+          "Test Task 11 migration tooling": 6,
+          "Test Task 14 migration tooling": 5,
+          "Upload Python reports": 1,
+          "Post Restore Python download cache": 1,
+          "Post Set up Python": 0,
+          "Post Check out repository": 2
+        },
+        "not_completed_steps": [],
+        "failed_steps": []
+      },
+      {
+        "name": "Task 25 cloud credential discovery",
+        "conclusion": "skipped",
+        "status": "completed",
+        "runner": "GitHub Hosted Ubuntu",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "start_offset_s": null,
+        "elapsed_s": null,
+        "timed_steps_s": {},
+        "not_completed_steps": [],
+        "failed_steps": []
+      },
+      {
+        "name": "Browser flow (application)",
+        "conclusion": "success",
+        "status": "completed",
+        "runner": "GitHub Hosted Ubuntu",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "start_offset_s": 22,
+        "elapsed_s": 177,
+        "timed_steps_s": {
+          "Set up job": 3,
+          "Check out repository": 11,
+          "Set up Python": 0,
+          "Set up Node.js": 3,
+          "Restore browser-test download caches": 0,
+          "Install independent toolbox artifact validators": 0,
+          "Start isolated backend, AI fixture and headless Chrome": 15,
+          "Run real browser flow": 137,
+          "Upload browser reports": 2,
+          "Post Restore browser-test download caches": 0,
+          "Post Set up Node.js": 0,
+          "Post Set up Python": 1,
+          "Post Check out repository": 0
+        },
+        "not_completed_steps": [],
+        "failed_steps": []
+      },
+      {
+        "name": "Cloud-only browser, canonical session and toolbox",
+        "conclusion": "success",
+        "status": "completed",
+        "runner": "GitHub Hosted Ubuntu",
+        "labels": [
+          "ubuntu-latest"
+        ],
+        "start_offset_s": 24,
+        "elapsed_s": 740,
+        "timed_steps_s": {
+          "Set up job": 1,
+          "Check out repository": 8,
+          "Set up Node.js": 1,
+          "Set up Python readiness helper": 0,
+          "Install pinned Cloudflare development tooling": 2,
+          "Install independent toolbox artifact validators": 14,
+          "Apply fresh Cloudflare-only D1 migrations": 15,
+          "Start Pages Functions and headless Chrome without legacy services": 9,
+          "Browser round trip for large EXE and MP4 uploads (D1 + R2)": 11,
+          "New Chrome profile Service Worker installation and retention": 54,
+          "Browser audit of instant interaction feedback across modules": 42,
+          "Transfer clipboard input and inactive-screen privacy regression": 7,
+          "Aeris P1 route coalescing and inactive rendering contract": 192,
+          "Run cloud-only P0 browser flow": 43,
+          "Run Task 18 admin and message browser flow": 12,
+          "Run Task 31 observability and status Playwright E2E": 17,
+          "Task27 isolated security and policy browser acceptance": 63,
+          "Task 25 feature administration and release channel browser acceptance": 82,
+          "Run complete toolbox browser matrix on Cloudflare D1 and R2": 65,
+          "Task 26 adaptive learning and mastery browser acceptance": 51,
+          "Task 11 fresh profile and canonical offline navigation regression": 10,
+          "Safe presentation rollback and roll-forward without clearing user storage": 18,
+          "Final website footer and newest changelog browser acceptance": 13,
+          "Upload cloud-only browser reports": 1,
+          "Post Set up Python readiness helper": 1,
+          "Post Set up Node.js": 0,
+          "Post Check out repository": 0
+        },
+        "not_completed_steps": [],
+        "failed_steps": []
+      }
+    ]
+  },
+  "observed_median_vs_candidate_execution_pct": 49.93,
+  "target_pct": 30,
+  "cold_warm_controlled": "NOT_MEASURED",
+  "matched_cache_improvement_pct": null
+}

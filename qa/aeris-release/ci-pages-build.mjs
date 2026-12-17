@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, readFile, readdir, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyRelease } from "../../scripts/release_contract.mjs";
+import { verifyBinaryRelease } from "./binary-release.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const PUBLIC_ROOT_FILES = new Set([
@@ -40,7 +42,7 @@ async function entries(directory, prefix = "") {
   return result;
 }
 
-export async function verifyPagesBuild() {
+export async function verifyPagesBuild(binaryBaseline) {
   const root = await realpath(ROOT);
   const config = JSON.parse(await readFile(path.join(root, "wrangler.jsonc"), "utf8"));
   const pkg = JSON.parse(await readFile(path.join(root, "package.json"), "utf8"));
@@ -70,12 +72,17 @@ export async function verifyPagesBuild() {
     }
   }
   assert.ok(files.length > 100, "complete Pages output must include the application module graph");
+  const release = await verifyRelease({ directory: output, files });
+  if (binaryBaseline !== undefined) {
+    release.binary_compatibility = verifyBinaryRelease({ root, baseline: binaryBaseline, rows,
+      release: release.asset_release, worker: await readFile(path.join(output, 'sw.js'), 'utf8') });
+  }
   return {
     contract: "pages-allowlist-v2", status: "PASS", output: ".wrangler/pages-output",
     file_count: rows.length, total_bytes: rows.reduce((total, row) => total + row.bytes, 0),
     tree_sha256: createHash("sha256").update(JSON.stringify(rows)).digest("hex"),
     no_workspace_upload: true, no_private_paths_or_detected_credentials: true,
-    source_bytes_identical: true, files: rows,
+    source_bytes_identical: true, release, files: rows,
   };
 }
 
@@ -83,7 +90,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const report = process.argv[2] || "artifacts/aeris-release/pages-build.json";
   assert.ok(!path.isAbsolute(report) && !report.split(/[\\/]/).includes(".."), "report must be a workspace-relative path");
   assert.notEqual(report.replaceAll("\\", "/").split("/")[0].toLowerCase(), ".wrangler", "evidence must stay outside deploy output");
-  const result = await verifyPagesBuild();
+  const result = await verifyPagesBuild(process.env.AERIS_RELEASE_BASELINE);
   await mkdir(path.dirname(path.join(ROOT, report)), { recursive: true });
   await writeFile(path.join(ROOT, report), `${JSON.stringify(result, null, 2)}\n`);
   console.log(`Pages build PASS: ${result.file_count} audited files, ${result.tree_sha256}`);

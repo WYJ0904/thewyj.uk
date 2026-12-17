@@ -1,0 +1,18 @@
+{
+  "asset_release": "20261215-aeris-task50-profile-blog",
+  "artifact_sha256": "e52ac36ad63febc982b2192e823118cbab8ab831fe3f331e029917c4705ab8cb",
+  "origins": [
+    {
+      "origin": "https://d8899d60.thewyj-uk.pages.dev",
+      "requested": 115,
+      "exact_bytes_type_status": 115,
+      "misses": []
+    },
+    {
+      "origin": "https://thewyj.uk",
+      "requested": 115,
+      "exact_bytes_type_status": 115,
+      "misses": []
+    }
+  ]
+}

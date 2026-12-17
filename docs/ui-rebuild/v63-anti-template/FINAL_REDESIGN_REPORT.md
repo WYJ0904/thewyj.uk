@@ -45,7 +45,7 @@
 - **Before 基线截图**：[`docs/ui-rebuild/v63-anti-template/evidence/before/`](./evidence/before/)
   - `before-public-home-1440.png` / `390.png`、`before-auth-home-1440.png` / `390.png`、`before-finance-1440.png` / `390.png`、`before-tools-1440.png` / `390.png`、`before-workflows-1440.png`、`before-admin-1440.png`、`before-transfer-1440.png`、`before-language-1440.png`、`before-account-1440.png`
 - **After 全量验证截图与录屏**：[`docs/ui-rebuild/v63-anti-template/evidence/after/`](./evidence/after/)
-  - 覆盖 `375x812`、`390x844`、`768x1024`、`1024x768`、`1440x900`、Light / Dark、`prefers-reduced-motion: reduce` 与 `p07_accessibility=0` 降级回退，及交互录屏 `v63-walkthrough.mp4`（由 CDP 实时 Screencast 帧经 `ffmpeg` 编码生成）。
+  - 覆盖 `375x812`、`390x844`、`768x1024`、`1024x768`、`1440x900`、Light / Dark、`prefers-reduced-motion: reduce` 与 `p07_accessibility=0` 降级回退，及[历史交互录屏归档](../../audit/task51/ARCHIVE_INDEX.md) `v63-walkthrough.mp4`（由 CDP 实时 Screencast 帧经 `ffmpeg` 编码生成）。
 
 ---
 

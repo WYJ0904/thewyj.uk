@@ -13,7 +13,7 @@
 | 手机 390 | [概览](before-390.png) | [概览](after-390-zh-CN.png) · [详情](after-detail-zh-CN.png) |
 | Telegram | [原页面](before-telegram.png) | [调整后](after-telegram.png) |
 
-[操作录屏](operations.mp4)　[1920 英文](after-1920-en.png)　[2560 日文暗色](after-2560-ja.png)　[短屏](after-390-en.png)　[横屏](after-844-ja.png)　[无告警](after-healthy.png)　[测量数据](metrics.json)
+[操作录屏归档](../audit/task51/ARCHIVE_INDEX.md)　[1920 英文](after-1920-en.png)　[2560 日文暗色](after-2560-ja.png)　[短屏](after-390-en.png)　[横屏](after-844-ja.png)　[无告警](after-healthy.png)　[测量数据](metrics.json)
 
 ## 产品依据与取舍
 
