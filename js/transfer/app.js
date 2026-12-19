@@ -4,18 +4,18 @@ import {
   runPartPipeline, uploadPerformanceSummary, transferQueueStorageKey,
   transferCleanupStorageKey, shouldAdoptStoredQueue, restoreQueueStateForOwner,
   sessionIdForQueue, sessionPlan, isRecoverableUploadSessionError, resetQueueForStaleSession,
-} from "./queue.js?release=20261219-aeris-task58-rc1";
+} from "./queue.js?release=20261219-aeris-task58-workspaces";
 export {
   UPLOAD_CONCURRENCY, missingPartNumbers, uploadWorkerCount, HASH_LOOK_AHEAD,
   runPartPipeline, uploadPerformanceSummary, transferQueueStorageKey,
   transferCleanupStorageKey, shouldAdoptStoredQueue, restoreQueueStateForOwner,
   restoreQueueEntry, sessionIdForQueue, sessionPlan, isRecoverableUploadSessionError,
   resetQueueForStaleSession,
-} from "./queue.js?release=20261219-aeris-task58-rc1";
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-task58-rc1";
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-rc1';
-import { responseMessage } from '../core/api.js?release=20261219-aeris-task58-rc1';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task58-rc1';
+} from "./queue.js?release=20261219-aeris-task58-workspaces";
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-task58-workspaces";
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-workspaces';
+import { responseMessage } from '../core/api.js?release=20261219-aeris-task58-workspaces';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task58-workspaces';
 export const transferUICopy = {
   'paused': ["已暂停","Paused","一時停止中"],
   'waiting': ["等待上传","Waiting to upload","アップロード待ち"],
@@ -181,14 +181,14 @@ export const transferUICopy = {
 };
 const ui = (id, params) => id.startsWith('transferUI.')
   ? translate(transferUICopy, id.slice(11), params) : commonText(id,params);
-import { randomId } from "../core/capabilities.js?release=20261219-aeris-task58-rc1";
-import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261219-aeris-task58-rc1";
-import { getSafeStorage } from "../core/storage.js?release=20261219-aeris-task58-rc1";
-import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-task58-rc1";
-import { createTransferUpdateScheduler } from "./updates.js?release=20261219-aeris-task58-rc1";
-import { putPartWithRecovery } from "./upload-part.js?release=20261219-aeris-task58-rc1";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task58-rc1";
-import { attachFileDropFeedback } from "../core/motion.js?release=20261219-aeris-task58-rc1";
+import { randomId } from "../core/capabilities.js?release=20261219-aeris-task58-workspaces";
+import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261219-aeris-task58-workspaces";
+import { getSafeStorage } from "../core/storage.js?release=20261219-aeris-task58-workspaces";
+import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-task58-workspaces";
+import { createTransferUpdateScheduler } from "./updates.js?release=20261219-aeris-task58-workspaces";
+import { putPartWithRecovery } from "./upload-part.js?release=20261219-aeris-task58-workspaces";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task58-workspaces";
+import { attachFileDropFeedback } from "../core/motion.js?release=20261219-aeris-task58-workspaces";
 
 /** Rendering and click behaviour share one authoritative item action. */
 export function transferItemAction(item) {

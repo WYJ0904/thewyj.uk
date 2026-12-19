@@ -1,7 +1,7 @@
-import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-task58-rc1";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-task58-rc1";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-task58-rc1";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-task58-rc1";
+import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-task58-workspaces";
+import { t as commonText } from "../core/i18n.js?release=20261219-aeris-task58-workspaces";
+import { escapeHtml } from "../core/ui.js?release=20261219-aeris-task58-workspaces";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-task58-workspaces";
 
 const OUTBOX_STORAGE_PREFIX = "aerisCurriculumOutbox:v1:";
 const SNAPSHOT_STORAGE_PREFIX = "aerisCurriculumSnapshot:v1:";

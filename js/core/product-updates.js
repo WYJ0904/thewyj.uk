@@ -1,13 +1,13 @@
-import { t } from "./i18n.js?release=20261219-aeris-task58-rc1";
-import { APP_VERSION } from "./config.js?release=20261219-aeris-task58-rc1";
-import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task58-rc1";
-import { safeStorageSet } from "./storage.js?release=20261219-aeris-task58-rc1";
-import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task58-rc1";
-import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-task58-rc1";
-import { displayLanguage } from "./locale.js?release=20261219-aeris-task58-rc1";
-import { messages } from "./messages.js?release=20261219-aeris-task58-rc1";
-import { randomId } from "./capabilities.js?release=20261219-aeris-task58-rc1";
-import { isTransientNetworkError } from "./api.js?release=20261219-aeris-task58-rc1";
+import { t } from "./i18n.js?release=20261219-aeris-task58-workspaces";
+import { APP_VERSION } from "./config.js?release=20261219-aeris-task58-workspaces";
+import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task58-workspaces";
+import { safeStorageSet } from "./storage.js?release=20261219-aeris-task58-workspaces";
+import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task58-workspaces";
+import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-task58-workspaces";
+import { displayLanguage } from "./locale.js?release=20261219-aeris-task58-workspaces";
+import { messages } from "./messages.js?release=20261219-aeris-task58-workspaces";
+import { randomId } from "./capabilities.js?release=20261219-aeris-task58-workspaces";
+import { isTransientNetworkError } from "./api.js?release=20261219-aeris-task58-workspaces";
 
 export function createVersionNotices(host) {
   const {

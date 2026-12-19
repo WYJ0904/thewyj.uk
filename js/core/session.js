@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261219-aeris-task58-rc1';
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261219-aeris-task58-rc1";
+import { t } from './i18n.js?release=20261219-aeris-task58-workspaces';
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261219-aeris-task58-workspaces";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
 export const ACCOUNT_CACHE_KEY = "wyjAccountCache";

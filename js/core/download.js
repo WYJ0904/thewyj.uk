@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261219-aeris-task58-rc1';
-import { displayLanguage, formatDateTime } from './locale.js?release=20261219-aeris-task58-rc1';
+import { t } from './i18n.js?release=20261219-aeris-task58-workspaces';
+import { displayLanguage, formatDateTime } from './locale.js?release=20261219-aeris-task58-workspaces';
 /**
  * Official Android download page controller.
  *

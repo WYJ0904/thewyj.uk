@@ -1,5 +1,5 @@
-import { translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-rc1';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task58-rc1';
+import { translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-workspaces';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task58-workspaces';
 export const automationCopy = {
   'wait': ["等待执行","Queued","実行待ち"],
   'run': ["正在执行","Running","実行中"],
@@ -135,7 +135,7 @@ export const automationCopy = {
 };
 const ui = (id, params) => id.startsWith('automation.')
   ? translate(automationCopy, id.slice(11), params) : commonText(id,params);
-import {triggers,fields,choices,operators,actions,available,operations,validateRule as validate,evaluate,describe,summary} from './workflow-rule.js?release=20261219-aeris-task58-rc1';
+import {triggers,fields,choices,operators,actions,available,operations,validateRule as validate,evaluate,describe,summary} from './workflow-rule.js?release=20261219-aeris-task58-workspaces';
 
 
 const labels={get waiting(){return ui('automation.wait')},get running(){return ui('automation.run')},get success(){return ui('automation.success')},get confirmation(){return ui('automation.pending')},get skipped(){return ui('automation.skipped')},

@@ -1,6 +1,6 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-task58-rc1";
-import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task58-rc1";
-import { $, escapeHtml, formatLocalDateTime, showJsonResult } from "../core/ui.js?release=20261219-aeris-task58-rc1";
+import { t } from "../core/i18n.js?release=20261219-aeris-task58-workspaces";
+import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task58-workspaces";
+import { $, escapeHtml, formatLocalDateTime, showJsonResult } from "../core/ui.js?release=20261219-aeris-task58-workspaces";
 
 export function createDeveloperPortalController({
   api,
