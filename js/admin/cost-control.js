@@ -364,6 +364,8 @@ export function createAdminCostController({ root, apiGet, apiPost, getOwner, onN
     const auditLogs = Array.isArray(latestData.audit_logs) ? latestData.audit_logs : [];
     const pricing = latestData.pricing_catalog || {};
     const safety = latestData.safety_limits || {};
+    const businessLabel = {learning:'cost.learning',finance:'cost.finance',knowledge:'cost.knowledge',
+      embedding:'cost.embedding',speech:'cost.speech'};
     const models = Array.isArray(metrics.ai?.models) ? metrics.ai.models : [];
     const prefixes = Array.isArray(metrics.r2?.prefixes) ? metrics.r2.prefixes : [];
     const series = Array.isArray(metrics.daily_series) ? metrics.daily_series : [];
@@ -662,7 +664,7 @@ export function createAdminCostController({ root, apiGet, apiPost, getOwner, onN
               </div>
             </div>
             <dl class="admin-cost-quota-grid">
-              ${latestData.ai_usage ? latestData.ai_usage.map(row=>`<div><dt>${escapeHtml(row.model)} · ${escapeHtml(ui('cost.'+row.business))}</dt>
+              ${latestData.ai_usage ? latestData.ai_usage.map(row=>`<div><dt>${escapeHtml(row.model)} · ${escapeHtml(ui(businessLabel[row.business]))}</dt>
                 <dd>${escapeHtml(ui('cost.aiMeasured',{calls:row.requests,hits:row.cache_hits,pending:row.pending,
                   equivalent:'¥'+((row.equivalent_micros||0)/1e6).toFixed(6),
                   usd:row.measured_usd_micros==null?'—':fmtUsd(row.measured_usd_micros/1e6,6),

@@ -99,8 +99,9 @@ export function createAiSettings({ state, api, apiGet }) {
     }
     const waived = data.weekly === null;
     select.replaceChildren(...data.options.map(item => {
-      const label = item.reason || (item.basic ? 'free' : 'paid');
-      const option = new Option(item.name + ' · ' + t('ai.' + label),item.id);
+      const label = item.reason === 'membership' ? 'ai.membership' : item.reason ? 'ai.unavailable'
+        : item.basic ? 'ai.free' : 'ai.paid';
+      const option = new Option(item.name + ' · ' + t(label),item.id);
       option.disabled = !!item.reason || (!item.basic && !waived && !data.paidEnabled);
       return option;
     }));

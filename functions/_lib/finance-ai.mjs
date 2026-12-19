@@ -316,7 +316,7 @@ export async function financeAiRequest(context,account,path,payload){
     await run(db,"UPDATE finance_ai_decisions SET status='timed_out',result_json='',error_code='finance_ai_interrupted',updated_at=?6 WHERE user_id=?1 AND hint_id=?2 AND input_digest=?3 AND model_version=?4 AND lease_token=?5 AND status='running'",...bind,previous.lease_token,now());
     previous=await first(db,'SELECT * FROM finance_ai_decisions WHERE user_id=?1 AND hint_id=?2 AND input_digest=?3 AND model_version=?4',...bind);
   }
-  const retryUnbilledQuota=previous?.status==='failed'&&previous.error_code==='finance_ai_budget_exhausted'&&previous.provider_calls===0&&cfg.day>0&&cfg.month>0&&cfg.userDay>0;
+  const retryUnbilledQuota=previous?.status==='failed'&&previous.error_code==='finance_ai_budget_exhausted'&&previous.provider_calls===0&&(cfg.unified||(cfg.day>0&&cfg.month>0&&cfg.userDay>0));
   if(previous&&!retryUnbilledQuota)return publicDecision(previous,cfg.model);
   if(path==='/api/finance/ai/suggestions')return {status:'not_requested',provider_calls:0,requires_manual_confirmation:true};
   const token=crypto.randomUUID();const started=Date.now();const date=now();

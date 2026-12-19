@@ -211,7 +211,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/language/sync-adapter.js?release=20261219-aeris-hotfix-66-r2": "e21898afdab9ee803276ecb29cf6efaeef851d00be8915d91f7e96d11906a987",
   "/js/language/wrong-book.js?release=20261219-aeris-hotfix-66-r2": "a7bb4f9a579e026c740bcce50ee9c8b52052b5d43ef7897442d3f0138c6c52aa",
   "/js/membership/account.js?release=20261219-aeris-hotfix-66-r2": "00ea097a34f6aa95e03890ef4e3661c77b00f05cc75853dfa7a861c86596cf4d",
-  "/js/membership/plans.js?release=20261219-aeris-hotfix-66-r2": "89c76e1ac5c85ebaf29552be83d9d12df59fedca209a304afed3408a8c1a2506",
+  "/js/membership/plans.js?release=20261219-aeris-hotfix-66-r2": "7869ac1a4f7dc5dcbae7d5e8d3cd73e162e3f6f85dd2e513cd6487448cf20e71",
   "/js/membership/recharge.js?release=20261219-aeris-hotfix-66-r2": "ffec3e5242bca813a63c64a7aff8f1c0cdaf424b1bc1dbf032ef25add57d4295",
   "/js/admin/formatters.js?release=20261219-aeris-hotfix-66-r2": "2ca4bb775a33c34d5aa99009a3fcbc8d33c7e3458f5d862dced7727bd00ddda7",
   "/tools.js?release=20261219-aeris-hotfix-66-r2": "2e3d88d3e0be7876f8a03d92f844138d81e354345acc6f9cca9cbcacda7128c3",
@@ -299,7 +299,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/assets/profile.css?release=20261219-aeris-hotfix-66-r2": "832612419e4af339c82b60637f2c9db88fefdd3e36ba762f00c3a951ed122740",
   "/js/core/status-capsule.js?release=20261219-aeris-hotfix-66-r2": "e11ac0ca71c389f132d0a40528f362d790e3c64263f2d15a9dcbeb862f4b83fd"
 });
-const PUBLICATION_HASH = "ac189129db00a5a909ddbf39f439307526074ba8441a646a989a12234561fbdf";
+const PUBLICATION_HASH = "6c2fc99d48594fbc49d392c83fe10c93a235d500b9981ab25edafaf1d95113f2";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

@@ -30,3 +30,9 @@
 - 顺序为 DS 0093、Aeris 0068/0069、0070_task70_ai.sql。两侧 TASK70_AI_ENABLED 和 Aeris TASK70_PAID_ENABLED 均默认关闭。沿用 Task68 的签名受众与隔离密钥，AI 使用独立 purpose。外部模型需对应 TASK70_OPENAI_KEY、TASK70_GEMINI_KEY、TASK70_DEEPSEEK_KEY 及 DS 已复核目录。Azure 需经审核的 TASK70_AZURE_REVIEW（Task69 单个价格对象，azure、speech、azure/speech-neural、characters、character，美元）。缺少凭据、价格或时效则停用相关调用。Task69 快照在 2027-01-01 UTC 前需复核。
 - 本地 npm run build、npm run cf:check、npm run test:tts、node --test local-backend/test_task69_billing.mjs、node qa/task70/browser.mjs。跨仓设置 TASK67_AERIS 和 TASK68_AERIS 为本工作树，TASK68_DS 和 TASK69_DS 为 DS Task70 工作树，TASK70_JOINT=1，执行 node --test local-backend/test_task69_joint.mjs。使用内存 D1、合成资金和随机签名，无真实调用。Pages Preview 仅验证默认关闭路径，不能据此认定真实账单或付费验收通过。
 - 暂停新请求后，联查 task70_ai.id、task69_usage.operation_id、钱包 status 和 DS 请求号 aeris: 加原始 id。已发出无凭据保留 review，不按超时释放。recoverAi 仅供可信后端按原主体和 ID 重放结算。失败或取消需逐项实际金额与凭证，确认零成本才释放。对 dispatching 等不明确状态先按 Task69 手册核实，禁止换单。查清在途后再关闭双方功能并回退代码，保留账本与证据。
+
+## 本地验收记录
+
+- Task69＋70 使用 Miniflare、合成供应商响应和模拟钱包。另在两套真实迁移的内存 D1 中通过签名调用 DS Worker，验证错误签名、无有效周期、重复派发、冻结费率结算、同一会员的模型钱包扣费及通知。联合用例的资金时钟跟随 D1 当前时间，价格是固定的合成快照。没有把这些结果当成真实供应商账单。
+- 另以 Task32 和 Task48 原隔离场景开启 Task70 进行补充试验。固定测试汇率 7，财务模型 460 输入与 130 输出计 157 微元，保留人工确认。在旧问答日次数耗尽时，向量查询计 2 微元、问答计 102 微元，FTS 不增加记录。这些为单独的本地验证，非 Hosted 验收。
+- Edge 360 与 1440 视口使用本地认证、真实设置路由和内存数据库，检查三语切换、未保存选择、会员限制、禁用自动扣费及零上限，刷新确认持久化。真实模型质量、实际外部成本与远程账本需 Dot 另行验收。订阅者计划续订不构成已到账凭证。只用已核实的 Pro 赠额，不以现金补足。
