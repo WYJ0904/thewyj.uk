@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-task53-navigation';
+import { t } from './i18n.js?release=20261219-aeris-task52-motion';
 /**
  * Aeris V6.3 I07 Shared Motion & Interaction Engine.
  * Presentation only. Business locks, routing and durable state remain in their owners.

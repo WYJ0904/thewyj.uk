@@ -1,4 +1,4 @@
-import { translate } from '../core/locale.js?release=20261219-aeris-task53-navigation';
+import { translate } from '../core/locale.js?release=20261219-aeris-task52-motion';
 export const roomCryptoCopy = {
   'key': ["无效的密钥数据","Invalid key data","鍵のデータが無効です"],
   'count': ["签名数量无效","Invalid signature count","署名の数が無効です"],
@@ -29,7 +29,7 @@ export const roomCryptoCopy = {
 const ui = id => translate(roomCryptoCopy, id.slice(11));
 // RFC 9580 signed, multi-recipient OpenPGP messages. Never give the service
 // a decryption key. The invitation key is signing-only, scoped to one room.
-import * as pgp from "./openpgp-6.3.3.js?release=20261219-aeris-task53-navigation";
+import * as pgp from "./openpgp-6.3.3.js?release=20261219-aeris-task52-motion";
 
 const config = {
   v6Keys: true,
