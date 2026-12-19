@@ -1,4 +1,4 @@
-import { createPublicTrial } from "./js/core/public-trial.js?release=20261219-aeris-joint-72-75";
+import { createPublicTrial, guestTools } from "./js/core/public-trial.js?release=20261219-aeris-joint-72-75";
 import { createVersionNotices, createProductFeedback } from "./js/core/product-updates.js?release=20261219-aeris-joint-72-75";
 import { createCheckout } from "./js/membership/checkout.js?release=20261219-aeris-joint-72-75";
 const importAdminConsole = createRetryableImport(new URL("./js/admin/console.js?release=20261219-aeris-joint-72-75", import.meta.url));
@@ -2267,6 +2267,11 @@ async function showStatus(pushHistory = true) {
   void publicRefresh.load();
 }
 
+const liveTrial = guestTools({state,transfer:()=>showTransfer(),bridge:{
+  trial:true,isAuthenticated:()=>false,accountId:()=>'',roomHeaders:()=>accountSessionHeaders(state.session),
+  publicApi:(...args)=>publicApi(...args), api:(...args)=>api(...args),
+  copyText:writeClipboardText,formatDate:formatLocalDateTime,get offlineDrafts(){return offlineDraftStore}
+}});
 function showTrial(pushHistory = true, tool = "") {
   stopProjectActivity();
   currentProject = "";
@@ -2280,6 +2285,7 @@ function showTrial(pushHistory = true, tool = "") {
   setTrialTool(tool || trialState.tool);
   if (pushHistory) pushRoute(localizedPublicRoute("/trial"));
   syncDocumentSeoMeta("/trial");
+  void liveTrial.show();
   renderAccountUi();
   applyPublicRouteScroll(pushHistory);
 }
@@ -2407,6 +2413,7 @@ function hidePrimaryScreens() {
   dashboardView?.hide();
   setExperienceMode("workspace");
   const leavingTrial = Boolean($("trialPage") && !$("trialPage").classList.contains("hidden"));
+  if(leavingTrial) liveTrial.leave();
   ["sessionRecovery", "publicHome", "changelogPage", "downloadPage", "statusPage", "trialPage", "modulePicker", "projectPicker", "projectApp", "toolsPanel", "financePage", "transferPage", "clipboardPage", "knowledgePage", "curriculumPage", "profileStudioPage", "publicProfilePage", "shareViewer", "adminPanel", "membershipModal", "accountModal"].forEach((id) => {
     // The staged route owns its pages; presentation owns recovery until initial
     // startup mounts cleanly, including when recovery appeared before mounting began.

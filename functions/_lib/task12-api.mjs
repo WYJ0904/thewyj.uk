@@ -1,3 +1,4 @@
+import { registrationClaim } from "./task76-guest.mjs";
 import { logServerError } from "./server-log.mjs";
 import { jsonReader, localizedError, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
@@ -214,7 +215,7 @@ async function executeRoute(context, descriptor, account, flags) {
     }
     return response({
       ok: true,
-      account: await registerAccount(db, payload.username, payload.secret, { ...passwordOptions(context), registrationConsent: payload }),
+      account: await registerAccount(db, payload.username, payload.secret, { ...passwordOptions(context), registrationConsent: payload, guestClaim: await registrationClaim(context) }),
     }, 201, context);
   }
   if (path === "/api/login") {

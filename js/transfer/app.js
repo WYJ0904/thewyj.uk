@@ -1,3 +1,4 @@
+import {openGuestSession,trialRequest} from "../core/public-trial.js?release=20261219-aeris-joint-72-75";
 import {
   QUEUE_STORAGE_KEY, GUEST_ID_KEY, PART_SIZE_HINT, DEFAULT_EXPIRY_MINUTES,
   MAX_CONCURRENT_FILES, MAX_ACTIVE_PUTS, missingPartNumbers, uploadWorkerCount,
@@ -26,6 +27,9 @@ export const transferUICopy = {
   'cancelled': ["已取消","Cancelled","キャンセル済み"],
   'stopped': ["上传已暂停或取消。","Upload paused or cancelled.","アップロードを一時停止またはキャンセルしました。"],
   'loading': ["正在获取可用传输限额与存储配额…","Checking transfer limits and storage…","転送上限と空き容量を確認中…"],
+  'trialGuest': ["每次一个文件，最多 100 MB。30 分钟后或确认接收即删除。","One file up to 100 MB. Deleted in 30 minutes or on receipt.","1回1ファイル、最大100 MB。30分後または受取確認時に削除します。"],
+  'trialReceived': ["已收到，删除临时文件","Received, delete temporary file","受け取り済み、一時ファイルを削除"],
+  'receiptRetry': ["请在下载完成后确认。","Confirm after the download finishes.","ダウンロード完了後に確認してください。"],
   'guest': ["当前为游客模式：单次分享有效期上限 1 天；登录后可选 3 天 / 7 天并保存私有附件。","Guest shares last up to one day. Sign in for 3 or 7 days and private attachments.","ゲストの共有期限は最長1日です。ログインすると3日間または7日間を選択でき、非公開の添付ファイルも保存できます。"],
   'verify': ["正在校验完整性并生成分享…","Verifying integrity and creating share…","整合性を確認して共有を作成中…"],
   'ready': ["分片与完整性已确认，可创建分享","Parts verified. You can create a share.","分割データの整合性を確認しました。共有を作成できます"],
@@ -590,6 +594,15 @@ export function createTransferController({
     const expiry = element("transferExpiry");
     const guestHint = element("transferGuestExpiryHint");
     const isGuest = !authenticated();
+    if(expiry && !labelsOnly) {
+      const prior=expiry.querySelector('option[value="30"]');
+      if(prior && !isGuest) element('transferOneTime').checked=false;
+      prior?.remove();
+      if(isGuest && capabilities.trial){
+        expiry.add(new Option('30 min','30'));expiry.value='30';
+        element('transferOneTime').checked=true;
+      }
+    }
     if (expiry && !labelsOnly) {
       for (const option of [...expiry.options]) {
         const mins = Number(option.value || 0);
@@ -600,7 +613,7 @@ export function createTransferController({
       }
     }
     if (guestHint) {
-      guestHint.textContent = isGuest ? ui('transferUI.guest') : "";
+      guestHint.textContent = isGuest ? (capabilities.trial ? ui('transferUI.trialGuest') : ui('transferUI.guest')) : "";
       guestHint.classList.toggle("hidden", !isGuest);
     }
     renderConfigSummary(labelsOnly);
@@ -793,7 +806,7 @@ export function createTransferController({
     }
     for (const id of ["transferExpiry", "transferPassword", "transferMaxDownloads", "transferOneTime"]) {
       const field = element(id);
-      if (field) field.disabled = locked || (id === "transferMaxDownloads" && oneTimeChecked);
+      if (field) field.disabled = locked || (isGuest && capabilities.trial && id!=="transferPassword") || (id === "transferMaxDownloads" && oneTimeChecked);
     }
     if (!summary) return;
     const expiryEl = element("transferExpiry");
@@ -1769,6 +1782,17 @@ export function createTransferController({
       const token = payload.download.token;
       const meta = payload.download.share.files.find((file) => file.file_id === fileId);
       const downloadUrl = `/api/transfer/shares/${shareId}/download?file=${encodeURIComponent(fileId)}&grant=${encodeURIComponent(token)}`;
+      if (payload.download.trial && !element('trial76Receipt')) {
+        const button=document.createElement('button');
+        button.type='button'; button.id='trial76Receipt'; button.className='button-secondary';
+        button.textContent=ui('transferUI.trialReceived');
+        button.onclick=async()=>{
+          if(generation!==shareRequestGeneration)return;
+          try{await trialRequest('received',{grant:token});button.remove();renderRecipientError({status:410})}
+          catch{setMessage(ui('transferUI.receiptRetry'),'info')}
+        };
+        element('transferShareFiles').after(button);
+      }
       if (preview) {
         if (!canPreview(meta)) return;
         const response = await fetch(downloadUrl, { cache:"no-store", redirect:"error" });
@@ -2036,6 +2060,7 @@ export function createTransferController({
   }
 
   function clearShare() {
+    element('trial76Receipt')?.remove();
     clearInterval(expiryTimer);
     clearPreview();
     if (currentShare) unlockedSharePasswords.delete(currentShare.id);
@@ -2465,6 +2490,7 @@ export function createTransferController({
     const owner = ownerGeneration;
     try {
       const query = authenticated() ? "" : `?guest_id=${encodeURIComponent(guestId())}`;
+      if(!authenticated()) await openGuestSession();
       const payload = await request(`/api/transfer/capabilities${query}`);
       if (generation !== quotaGeneration || owner !== ownerGeneration) return;
       if (!payload || typeof payload.storage_limit_bytes !== "number") {
@@ -2649,7 +2675,7 @@ export function createTransferController({
       return true;
     }
     clearRecipientError();
-    void Promise.all([loadCapabilities(), loadMyShares(), loadUnfinishedSessions(), refreshQueueState()]).catch(() => {});
+    void loadCapabilities().then(()=>Promise.all([loadMyShares(), loadUnfinishedSessions(), refreshQueueState()])).catch(()=>{});
     return true;
   }
 

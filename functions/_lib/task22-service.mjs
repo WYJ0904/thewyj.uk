@@ -1,3 +1,4 @@
+import {trialOn, guestLimit, halfHour} from "./task76-guest.mjs";
 import { sharedSummary, sharedBase, admitSql, sharedEnabled, sweepMedia } from "./task71-storage.mjs";
 import { guardedStatements } from "./d1-statements.mjs";
 import { scanFileOrphans, pruneFileAudit, cleanupStorageBudget,enqueueMultipartAbort,retryMultipartAborts,beginMultipartAllocation } from './secure-file-cleanup.mjs';
@@ -262,11 +263,14 @@ export async function createUploadSession(db, account, env, input, internalOptio
   if (!['share', 'private'].includes(accessScope) || (accessScope === 'private' && owner.kind !== 'user')) {
     throw new Task22Error('私有附件需要登录账户', 403, 'file_private_account_required');
   }
-  const minutes = expiryMinutes(input.minutes, owner.kind);
-  const maxDownloads = safeInteger(input.max_downloads, 1, 100, 5, "最大下载次数");
-  const oneTime = Boolean(input.one_time);
+  const trial=owner.kind==='guest' && trialOn(env);
+  // Legacy schema 0018 bounds minutes >=60. expires_at, not this option, is authoritative.
+  const minutes = trial ? 60 : expiryMinutes(input.minutes, owner.kind);
+  const maxDownloads = trial ? 1 : safeInteger(input.max_downloads, 1, 100, 5, "最大下载次数");
+  const oneTime = trial || Boolean(input.one_time);
   const fileCount = safeInteger(input.file_count || 1, 1, MAX_FILE_COUNT_PER_SHARE, 1, "文件数量");
   const totalBytes = safeInteger(input.total_bytes || 0, 0, MAX_SHARE_BYTES, 0, "总大小");
+  if(trial && (fileCount!==1 || totalBytes<1 || totalBytes>guestLimit)) throw new Task22Error("每次限一个100MB以内的文件",413,"trial_size");
   const idempotencyKey=String(input.idempotency_key || '');
   if(idempotencyKey && !/^[A-Za-z0-9_-]{16,80}$/.test(idempotencyKey))throw new Task22Error('上传请求标识无效',400,'file_idempotency_invalid');
   const replay=async()=>{
@@ -286,7 +290,7 @@ export async function createUploadSession(db, account, env, input, internalOptio
   const shared = base !== undefined;
   const bypassTransferQuota = Boolean(internalOptions?.internalQuotaBypass && accessScope === "private" && owner.kind === "user");
   const excludeKnowledge = !shared && await hasTask48IsolationTables(db);
-  const limit = shared ? base : bypassTransferQuota ? Number.MAX_SAFE_INTEGER : await storageLimitBytes(db, account, input.guest_id);
+  const limit = trial ? guestLimit : shared ? base : bypassTransferQuota ? Number.MAX_SAFE_INTEGER : await storageLimitBytes(db, account, input.guest_id);
   if (!shared && !bypassTransferQuota && totalBytes + await activeBytes(db, owner) > limit) {
     throw new Task22Error("当前账户的文件存储配额不足", 413, "transfer_storage_quota_exceeded");
   }
@@ -294,7 +298,7 @@ export async function createUploadSession(db, account, env, input, internalOptio
   const now = isoNow();
   const expiresAt = isoNow(new Date(Date.now() + Math.min(
     UPLOAD_SESSION_TTL_MS,
-    minutes * 60 * 1000,
+    trial ? halfHour : minutes * 60 * 1000,
   )));
   // One SQLite statement serializes the reservation with its quota predicate.
   const roomBytes = shared || bypassTransferQuota ? '0' : await roomQuota(db, owner, '?3', '?10');
@@ -387,7 +391,7 @@ export async function allocateUploadFile(db, account, env, input, internalOption
   }
   const bypassTransferQuota = Boolean(internalOptions?.internalQuotaBypass && session.access_scope === "private" && owner.kind === "user");
   if (!bypassTransferQuota && !(account?.id && await sharedEnabled(db))) {
-    const limit = await storageLimitBytes(db, account, input.guest_id);
+    const limit = !account?.id && trialOn(env) ? guestLimit : await storageLimitBytes(db, account, input.guest_id);
     // The active session's declared bytes were already charged at creation;
     // only newly allocated bytes beyond that declaration need the limit check.
     const accountedBySession = Number(session.total_bytes || 0);
@@ -692,7 +696,8 @@ export async function completeUploadSession(db, storage, account, env, input) {
   await Promise.all(finalizeWorkers);
   const shareId = randomToken(24);
   const now = isoNow();
-  const expiresAt = isoNow(new Date(Date.now() + Number(session.minutes) * 60 * 1000));
+  const trial=owner.kind==='guest' && trialOn(env);
+  const expiresAt = trial ? session.expires_at : isoNow(new Date(Date.now() + Number(session.minutes) * 60 * 1000));
   const published = await requireDatabase(db).batch([
     db.prepare(`UPDATE task22_upload_sessions SET state='published',share_id=?2,completed_at=?3,updated_at=?3
       WHERE id=?1 AND state='active' AND finalize_token=?4 AND finalize_until>?3 AND expires_at>?3`)
@@ -705,6 +710,7 @@ export async function completeUploadSession(db, storage, account, env, input) {
       shareId, owner.kind, owner.ref, session.password_hash, declaredBytes, files.length,
       session.max_downloads, session.one_time, now, expiresAt, session.access_scope || 'share',session.id,finalizeToken,
     ),
+    ...(trial ? [db.prepare(`INSERT INTO task76_receipts(share) SELECT id FROM task22_shares WHERE id=?`).bind(shareId)] : []),
     ...files.map((file) => db.prepare(`INSERT INTO task22_share_files (
         share_id, file_id, relative_path, file_name, mime_type, size_bytes,
         part_size, part_count, sha256_hex, preview_policy, object_key, validation_status, detected_mime, integrity_status
@@ -1153,6 +1159,22 @@ export async function revokeShare(db, storage, account, input) {
   ]);
   const cleaned = await removeShare(db, storage, { ...row, state: "revoked" }, "owner_revoked");
   return { id: row.id, state: "revoked", cleanup_pending: !cleaned };
+}
+
+export async function acknowledgeTrial(db,storage,token) {
+  const digest=await sha256Hex(token);
+  const [marked]=await db.batch([
+    db.prepare(`UPDATE task76_receipts SET acknowledged=unixepoch()
+      WHERE acknowledged IS NULL AND share IN (SELECT share_id FROM task22_download_grants
+        WHERE token_digest=? AND state='completed' AND unixepoch(expires_at)>unixepoch()) RETURNING share`).bind(digest),
+    db.prepare(`UPDATE task22_download_grants SET state='revoked' WHERE token_digest=?
+      AND share_id IN (SELECT share FROM task76_receipts WHERE acknowledged IS NOT NULL)`).bind(digest)
+  ]);
+  const id=marked.results[0]?.share;
+  if (!id) return false;
+  const row=await first(db,"SELECT * FROM task22_shares WHERE id=? AND state='delete_pending'",[id]);
+  if (row) await removeShare(db,storage,row,'received');
+  return true;
 }
 
 async function removeShare(db, storage, row, reason) {

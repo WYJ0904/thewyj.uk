@@ -1,3 +1,4 @@
+import {trialOn,guestLimit} from "./task76-guest.mjs";
 import { sharedBase, admitSql } from "./task71-storage.mjs";
 import { accountPayload } from './task12-model.mjs';
 import { Task14Error, isoNow } from './task14-model.mjs';
@@ -35,18 +36,22 @@ async function reserve(db, env, input, auth, from, guard) {
   if (!Number.isSafeInteger(size) || size < 120 || size > maxBytes || !Number.isSafeInteger(epoch)
     || !Array.isArray(hashes) || hashes.length !== Math.ceil(size / partSize)
     || !hashes.every(h => typeof h === 'string' && /^[a-f0-9]{64}$/.test(h))) fail();
-  const owner = await db.prepare(`SELECT u.id,u.role,u.username ${from}
+  let owner = await db.prepare(`SELECT u.id,u.role,u.username ${from}
     JOIN task12_users u ON u.id=r.owner_user_id WHERE ${guard} AND r.epoch=?5 AND u.deleted=0 AND u.banned=0`)
     .bind(...auth, epoch).first();
+  if (!owner && trialOn(env)) {
+    const trial=await db.prepare(`SELECT g.room FROM task76_rooms g WHERE g.room=?1 AND g.expires>${now}`).bind(auth[0]).first();
+    if (trial && size<=guestLimit) owner={id:'trial:'+trial.room,trial:true};
+  }
   if (!owner) fail('房间权限或成员已变化，请重新确认', 409, 'epoch_changed');
-  const base = await sharedBase(db, owner.id);
-  const limit = base !== undefined ? base : await storageLimitBytes(db, accountPayload(owner));
+  const base = owner.trial ? undefined : await sharedBase(db, owner.id);
+  const limit = owner.trial ? guestLimit : base !== undefined ? base : await storageLimitBytes(db, accountPayload(owner));
   const object_id = crypto.randomUUID().replaceAll('-', '');
   const [created] = await db.batch([
     db.prepare(`INSERT INTO task38_files
       (room_id,message_id,member_id,epoch,owner_ref,object_id,size_bytes,hashes,state,upload_until,expires_at)
       SELECT ?1,?5,?2,?6,?7,?8,?9,?10,'allocating',MIN(r.expires_at,?11),r.expires_at
-      ${from} WHERE ${guard} AND r.epoch=?6 AND r.owner_user_id=?7
+      ${from} WHERE ${guard} AND r.epoch=?6 AND ${owner.trial ? "r.owner_user_id IS NULL AND ?7=('trial:'||r.id)" : "r.owner_user_id=?7"}
       AND NOT EXISTS (SELECT 1 FROM task38_messages WHERE room_id=?1 AND message_id=?5)
       AND ${base !== undefined ? admitSql('?7','?9','?12') : `?9 + ${transferBytesSql("'user'", '?7', now)} + ${roomBytesSql('?7', now)} <= ?12`}
       AND ?9 + COALESCE((SELECT SUM(size_bytes) FROM task38_files WHERE room_id=?1 AND
@@ -133,6 +138,16 @@ export async function roomFile(db, env, input, auth, op, request, from, guard) {
   const { message_id, action } = input;
   const args = [...auth, message_id];
   const bucket = env.WYJ_STORAGE;
+  if (op==='file' && action==='received' && trialOn(env)) {
+    const marked=await db.prepare(`UPDATE task38_files SET state='purge',owner_ref=''
+      WHERE room_id=?1 AND message_id=?5 AND member_id<>?2 AND state='published'
+      AND owner_ref='trial:'||?1 AND EXISTS(SELECT 1 ${from}
+        JOIN task38_messages t ON t.room_id=r.id AND t.message_id=?5 AND t.seq>m.joined_after
+        WHERE ${guard} AND r.owner_user_id IS NULL) RETURNING object_id`).bind(...args).first();
+    if(!marked) fail();
+    await cleanupRoomFiles(db,bucket,env.WYJ_ENVIRONMENT,8);
+    return {received:true};
+  }
   if (op === 'download') {
     const row = await db.prepare(`SELECT f.* ${from}
       JOIN task38_messages t ON t.room_id=r.id AND t.message_id=?5 AND t.ciphertext<>'' AND t.seq>m.joined_after
@@ -143,6 +158,7 @@ export async function roomFile(db, env, input, auth, op, request, from, guard) {
     checkObject(object, row);
     const headers = secureDownloadHeaders({ file_name: 'encrypted.pgp' });
     headers.delete('Accept-Ranges');
+    if(row.owner_ref.startsWith('trial:') && row.member_id!==auth[1]) headers.set('X-Trial-Receipt','1');
     headers.set('Content-Length', String(object.size));
     return new Response(object.body, { headers });
   }

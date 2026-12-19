@@ -2,6 +2,7 @@ import { storageRequest } from "../_lib/task71-api.mjs";
 import {handleModeration} from '../_lib/task44-api.mjs';
 import { apiError, featureFlags, jsonResponse } from "../_lib/cloudflare-foundation.mjs";
 import { handleTask11Request } from "../_lib/task11-api.mjs";
+import { handleTrial } from "../_lib/task76-api.mjs";
 import { handleTask12Request } from "../_lib/task12-api.mjs";
 import { handleTask13Request } from "../_lib/task13-api.mjs";
 import { handleTask14Request } from "../_lib/task14-api.mjs";
@@ -162,6 +163,7 @@ export async function onRequest(context) {
     || await handleTask27Request(context)
     || await handleTask29Request(context)
     || await handleTask30Request(context)
+    || await handleTrial(context)
     || await handleTask12Request(context)
     || await handleTask20Request(context)
     || await handleTask18Request(context)
