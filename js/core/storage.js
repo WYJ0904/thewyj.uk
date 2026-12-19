@@ -1,5 +1,5 @@
-import { translate } from './locale.js?release=20261219-aeris-task65-pull-refresh';
-import { messages } from './messages.js?release=20261219-aeris-task65-pull-refresh';
+import { translate } from './locale.js?release=20261219-aeris-task65-pull-refresh-r2';
+import { messages } from './messages.js?release=20261219-aeris-task65-pull-refresh-r2';
 const t = (id, params) => translate(messages, id, params);
 
 let writeFailed = false;

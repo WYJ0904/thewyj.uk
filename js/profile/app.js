@@ -1,11 +1,11 @@
-import { ASSET_RELEASE } from "../core/config.js?release=20261219-aeris-task65-pull-refresh";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-task65-pull-refresh";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task65-pull-refresh";
-import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-task65-pull-refresh";
-import { showToast } from "../core/motion.js?release=20261219-aeris-task65-pull-refresh";
-import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-task65-pull-refresh";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task65-pull-refresh";
-import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261219-aeris-task65-pull-refresh";
+import { ASSET_RELEASE } from "../core/config.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { t as commonText } from "../core/i18n.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { showToast } from "../core/motion.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261219-aeris-task65-pull-refresh-r2";
 
 const loadMarkdown = createRetryableImport(
   new URL(`./markdown.js?release=${encodeURIComponent(ASSET_RELEASE)}`, import.meta.url),

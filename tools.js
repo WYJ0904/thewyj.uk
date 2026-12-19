@@ -1,10 +1,10 @@
-import { escapeHtml } from "./js/core/html.js?release=20261219-aeris-task65-pull-refresh";
-import { createRandomView } from "./js/tools/random-view.js?release=20261219-aeris-task65-pull-refresh";
-import { createFileImageView } from "./js/tools/file-image-view.js?release=20261219-aeris-task65-pull-refresh";
-import { createTextView } from "./js/tools/text-view.js?release=20261219-aeris-task65-pull-refresh";
-import { bindMessages, t } from './js/core/i18n.js?release=20261219-aeris-task65-pull-refresh';
-import { displayLanguage } from './js/core/locale.js?release=20261219-aeris-task65-pull-refresh';
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261219-aeris-task65-pull-refresh";
+import { escapeHtml } from "./js/core/html.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { createRandomView } from "./js/tools/random-view.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { createFileImageView } from "./js/tools/file-image-view.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { createTextView } from "./js/tools/text-view.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { bindMessages, t } from './js/core/i18n.js?release=20261219-aeris-task65-pull-refresh-r2';
+import { displayLanguage } from './js/core/locale.js?release=20261219-aeris-task65-pull-refresh-r2';
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261219-aeris-task65-pull-refresh-r2";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -16,15 +16,15 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261219-aeris-task65-pull-refresh";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261219-aeris-task65-pull-refresh";
-import { runTextOperation } from "./js/tools/text.js?release=20261219-aeris-task65-pull-refresh";
-import { csvString, decodeLocalText, parseCsv, validateCsvTable, zipBlob } from "./js/tools/file.js?release=20261219-aeris-task65-pull-refresh";
-import { stripJpegMetadata } from "./js/tools/image.js?release=20261219-aeris-task65-pull-refresh";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261219-aeris-task65-pull-refresh";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261219-aeris-task65-pull-refresh";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261219-aeris-task65-pull-refresh";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeris-task65-pull-refresh";
+} from "./js/tools/catalog.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { runTextOperation } from "./js/tools/text.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { csvString, decodeLocalText, parseCsv, validateCsvTable, zipBlob } from "./js/tools/file.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { stripJpegMetadata } from "./js/tools/image.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeris-task65-pull-refresh-r2";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();

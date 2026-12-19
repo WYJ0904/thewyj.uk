@@ -1,7 +1,7 @@
-import { escapeHtml } from "./html.js?release=20261219-aeris-task65-pull-refresh";
-import { displayLanguage, formatDateTime } from './locale.js?release=20261219-aeris-task65-pull-refresh';
-import { t } from './i18n.js?release=20261219-aeris-task65-pull-refresh';
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261219-aeris-task65-pull-refresh";
+import { escapeHtml } from "./html.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { displayLanguage, formatDateTime } from './locale.js?release=20261219-aeris-task65-pull-refresh-r2';
+import { t } from './i18n.js?release=20261219-aeris-task65-pull-refresh-r2';
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261219-aeris-task65-pull-refresh-r2";
 
 export const $ = (id) => document.getElementById(id);
 

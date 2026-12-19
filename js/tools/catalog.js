@@ -1,5 +1,5 @@
-import { displayLanguage } from '../core/locale.js?release=20261219-aeris-task65-pull-refresh';
-import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261219-aeris-task65-pull-refresh';
+import { displayLanguage } from '../core/locale.js?release=20261219-aeris-task65-pull-refresh-r2';
+import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261219-aeris-task65-pull-refresh-r2';
 
 function localized(row, index, original) {
   const locale = displayLanguage();

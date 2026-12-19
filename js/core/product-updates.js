@@ -1,13 +1,13 @@
-import { t } from "./i18n.js?release=20261219-aeris-task65-pull-refresh";
-import { APP_VERSION } from "./config.js?release=20261219-aeris-task65-pull-refresh";
-import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task65-pull-refresh";
-import { safeStorageSet } from "./storage.js?release=20261219-aeris-task65-pull-refresh";
-import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task65-pull-refresh";
-import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-task65-pull-refresh";
-import { displayLanguage } from "./locale.js?release=20261219-aeris-task65-pull-refresh";
-import { messages } from "./messages.js?release=20261219-aeris-task65-pull-refresh";
-import { randomId } from "./capabilities.js?release=20261219-aeris-task65-pull-refresh";
-import { isTransientNetworkError } from "./api.js?release=20261219-aeris-task65-pull-refresh";
+import { t } from "./i18n.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { APP_VERSION } from "./config.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { safeStorageSet } from "./storage.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { displayLanguage } from "./locale.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { messages } from "./messages.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { randomId } from "./capabilities.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { isTransientNetworkError } from "./api.js?release=20261219-aeris-task65-pull-refresh-r2";
 
 export function createVersionNotices(host) {
   const {

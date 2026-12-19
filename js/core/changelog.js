@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261219-aeris-task65-pull-refresh";
+import { fetchWithTimeout } from "./api.js?release=20261219-aeris-task65-pull-refresh-r2";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 

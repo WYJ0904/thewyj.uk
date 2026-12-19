@@ -1,20 +1,20 @@
-import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task65-pull-refresh";
-import { messages } from "../core/messages.js?release=20261219-aeris-task65-pull-refresh";
-import { t, setMessageText } from "../core/i18n.js?release=20261219-aeris-task65-pull-refresh";
-import { API_GET_TIMEOUT_MS, STATUS_TIMEOUT_MS } from "../core/config.js?release=20261219-aeris-task65-pull-refresh";
-import { responseMessage, fetchWithTimeout, isCanonicalSessionFailure } from "../core/api.js?release=20261219-aeris-task65-pull-refresh";
-import { accountSessionHeaders, requestNativeSessionRefresh } from "../core/session.js?release=20261219-aeris-task65-pull-refresh";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task65-pull-refresh";
-import { prefersReducedMotion, captureFlipSnapshot, playFlipSnapshot } from "../core/motion.js?release=20261219-aeris-task65-pull-refresh";
-import { entitlementLabel, membershipLabel } from "./account.js?release=20261219-aeris-task65-pull-refresh";
+import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { messages } from "../core/messages.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { t, setMessageText } from "../core/i18n.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { API_GET_TIMEOUT_MS, STATUS_TIMEOUT_MS } from "../core/config.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { responseMessage, fetchWithTimeout, isCanonicalSessionFailure } from "../core/api.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { accountSessionHeaders, requestNativeSessionRefresh } from "../core/session.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { prefersReducedMotion, captureFlipSnapshot, playFlipSnapshot } from "../core/motion.js?release=20261219-aeris-task65-pull-refresh-r2";
+import { entitlementLabel, membershipLabel } from "./account.js?release=20261219-aeris-task65-pull-refresh-r2";
 import {
   MEMBERSHIP_GOALS, MEMBERSHIP_PLAN_ORDER, membershipGoalAllowsPlan, membershipGoalForPlan,
   normalizedMembershipGoal, planDetails as planDetailsModel,
-} from "./plans.js?release=20261219-aeris-task65-pull-refresh";
+} from "./plans.js?release=20261219-aeris-task65-pull-refresh-r2";
 import {
   DEFAULT_PAYMENT_METHODS, normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel, paymentStatusLabel,
-} from "./recharge.js?release=20261219-aeris-task65-pull-refresh";
+} from "./recharge.js?release=20261219-aeris-task65-pull-refresh-r2";
 
 export function createCheckout(host) {
   const {
