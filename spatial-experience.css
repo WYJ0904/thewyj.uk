@@ -23285,7 +23285,7 @@ dialog.progress-poster { border:1px solid var(--ds-divider); background:var(--ds
 .progress-poster :is(a,button) { display:inline-flex; align-items:center; margin:4px; padding-inline:14px; min-height:44px; text-decoration:none; }
 
 /* Listening practice */
-#openListening[hidden],.listen81 [hidden] { display:none!important }
+#openListening[hidden],body .listen81 [hidden] { display:none }
 dialog.listen81 {
   background:var(--panel,#fff); color:var(--ink,#1b2636);
   margin:auto; padding:clamp(16px,4vw,28px); width:min(92vw,540px);
