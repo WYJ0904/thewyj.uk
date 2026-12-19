@@ -1,4 +1,4 @@
--- Billing intents only. Task68 is the sole funds ledger.
+/* Billing intents only. Task68 is the sole funds ledger. */
 CREATE TABLE task69_policy (
   subject TEXT NOT NULL REFERENCES task12_users(id),
   product TEXT NOT NULL CHECK(product IN ('aeris','ds')),
@@ -30,7 +30,7 @@ CREATE TABLE task69_usage (
 CREATE INDEX task69_history ON task69_usage(subject,product,updated_at DESC,operation_id);
 CREATE INDEX task69_recovery ON task69_usage(state,expires_at);
 
--- Immutable supplier evidence can arrive after estimated settlement.
+/* Immutable supplier evidence can arrive after estimated settlement. */
 CREATE TABLE task69_supplier_bill (
   operation_id TEXT PRIMARY KEY NOT NULL REFERENCES task69_usage(operation_id),
   bill_json TEXT NOT NULL CHECK(json_valid(bill_json)),

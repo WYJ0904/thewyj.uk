@@ -301,6 +301,7 @@ test('unverified sources, stale FX, unsafe integers and overuse fail closed', as
   f.override = null;
   await assert.rejects(f.api.quote(request('large', { lines: [{ ...line, maxUnits: Number.MAX_SAFE_INTEGER }] })), /OVERFLOW/);
   await send(f.api, 'usage');
+  await assert.rejects(f.api.settle('usage', { outcome: 'success', usage: [{ units: 1, receiptId: 'partial' }] }), /COST_UNKNOWN/);
   await assert.rejects(f.api.settle('usage', success(11)), /OUT_OF_RANGE/);
   f.ports.fixing = () => null;
   await assert.rejects(f.api.quote(request('bad')), /FX_UNVERIFIED/);

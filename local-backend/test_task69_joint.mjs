@@ -79,3 +79,27 @@ test('Task67 trusted grant → Task69 → Task68 signed DS wallet → inbox → 
     assert.equal((await walletV1(env, { subject, action: 'balance' })).paidMicros, 1000);
     assert.equal(await db.prepare('SELECT count(*) n FROM task27_notifications').first('n'), 1);
   });
+
+test('DS reviewed peak adapter → resource.v1, without a second markup or Aeris discount',
+  { skip: !process.env.TASK69_DS }, async () => {
+    const root = process.env.TASK69_DS;
+    const { build } = createRequire(join(root, 'package.json'))('esbuild');
+    const bundle = await build({ entryPoints: [join(root, 'server/ds-pricing/task69.ts')],
+      bundle: true, write: false, platform: 'node', format: 'esm' });
+    const { peakResourceRate } = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+    const { lockQuote, resourceRequest } = await import('../functions/_lib/task69-pricing.mjs');
+    const at = Date.now();
+    const meter = { provider: 'deepseek', model: 'deepseek-flash', service: 'chat_completions', meter: 'uncached_input', unit: 'token' };
+    const receipt = { sourceUrl: 'https://api-docs.deepseek.com/zh-cn/quick_start/pricing.md',
+      retrievedAt: at, snapshotSha256: 'a'.repeat(64) };
+    const version = { id: 'fixture', meter, effectiveFrom: at, effectiveUntil: at + 60000, reviewedAt: at,
+      currency: { code: 'CNY', minorUnitExponent: 2 }, review: 'verified_complete',
+      terms: { kind: 'priced', rates: ['1', '3'].map(numerator => ({ basis: 'list', id: 'rate' + numerator,
+        priceMinorUnits: { numerator, denominator: '1' }, priceForUnits: '10000', receipt })) } };
+    const request = resourceRequest({ product: 'ds', resource: 'ai', thinking: 'off',
+      lines: [{ ...meter, meter: 'cached_input', maxUnits: 10 }] });
+    const quote = await lockQuote({ catalog: (_, scopes) => scopes.map(s => peakResourceRate([version], null, s, at)) },
+      'subject', request, at);
+    assert.equal(quote.estimate.dueMicros, 60);
+    assert.equal(quote.rates[0].rateId, 'rate3');
+  });

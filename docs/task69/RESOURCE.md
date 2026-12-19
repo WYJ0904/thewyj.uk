@@ -49,6 +49,6 @@ settle 的输入为 {outcome, usage}，outcome 取 success、failed、cancelled�
 ## Dot 集成与回退
 
 1. 先备份与隔离恢复，对账 Task68 资金，确认双方身份和收费开关关闭。协调 DS 0093 和 Aeris 0068 后执行 Aeris 0069_task69_resource_billing.sql，仅新增策略、消费与供应商证据表及索引，无余额复制。Task69 不执行远程迁移。
-2. 分别跑 node --test local-backend/test_task69_billing.mjs、node local-backend/test_task32_cost_and_membership_js.mjs、npm run build、npm run cf:check。三个已安装锁定依赖的工作树根目录通过 TASK67_AERIS、TASK68_AERIS、TASK68_DS 指定后执行 node --test local-backend/test_task69_joint.mjs。该测试只用内存 D1、随机密钥、合成余额及本地签名请求。未提供目录时跳过，基础 CI 不代表跨仓验收。
+2. 分别跑 node --test local-backend/test_task69_billing.mjs、node local-backend/test_task32_cost_and_membership_js.mjs、npm run build、npm run cf:check。已安装锁定依赖的工作树根目录通过 TASK67_AERIS、TASK68_AERIS、TASK68_DS、TASK69_DS 指定后执行 node --test local-backend/test_task69_joint.mjs。两项联调分别覆盖真实签名链路及 DS 峰值价格互操作，只用内存 D1、随机密钥、合成余额及本地签名请求。未提供目录时跳过，基础 CI 不代表跨仓验收。
 3. 校验实付、赠额、预占、通知及失败恢复。与 Task70 及后续资源接入点按计划联合切换，保持单一资金路径。Git Preview 仅验证构建与部署。真实供应商、真实扣费和生产发布由 Dot 统一验收。
 4. 回退先禁止新预占，保留 status、结算、释放、退款、通知恢复及对账能力，处理所有在途记录后回退调用方。保留新增表及财务证据，不删账、不恢复旧余额覆盖新账。

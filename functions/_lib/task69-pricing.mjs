@@ -108,7 +108,7 @@ export function calculate(quote, { outcome, usage }) {
     check(natural(units) && units <= maxUnits, 'USAGE_OUT_OF_RANGE');
     const actual = actualMicros !== undefined;
     if (actual) check(natural(actualMicros) && identifier(receiptId) && (units || !actualMicros));
-    else check(outcome === 'success', 'COST_UNKNOWN');
+    else check(outcome === 'success' && receiptId === undefined, 'COST_UNKNOWN');
     const rate = quote.rates[i];
     const [n, d] = ratio(rate.microsPerUnit);
     const [x, y] = rate.fx ? ratio(rate.fx) : [1n, 1n];
