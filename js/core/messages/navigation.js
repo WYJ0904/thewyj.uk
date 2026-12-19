@@ -25,6 +25,7 @@ export const navigation = {
   'common.more': ["查看详情","View details","詳細を見る"],
   'nav.skip': ["跳转到主要内容","Skip to content","本文へ移動"],
   'nav.opening': ["正在打开 Aeris","Opening Aeris","Aeris を起動中"],
+  'nav.resourceError': ["页面资源加载失败，请检查网络后重试。","Page resources failed to load. Check your connection and retry.","ページを読み込めませんでした。接続を確認して再試行してください。"],
   'nav.loading': ["正在打开你的页面…","Loading your page…","ページを読み込み中…"],
   'nav.retry': ["重试连接","Reconnect","再接続"],
   'nav.public': ["返回公开首页","Back to public home","公開ホームに戻る"],

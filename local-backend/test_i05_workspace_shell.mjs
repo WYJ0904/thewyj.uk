@@ -193,9 +193,10 @@ test("I05 CSS layer, HTML markers, and PWA shell invariants are preserved", () =
     fetch: async () => new Response(""),
     self: { location: { origin: "https://isolated.example" }, addEventListener() {} },
   };
-  vm.runInNewContext(`${swSource}\n;globalThis.__I05_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,architecture:TASK54_SHELL.length,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
+  vm.runInNewContext(`${swSource}\n;globalThis.__I05_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,architecture:TASK54_SHELL.length,loading:TASK57_SHELL.length,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
   assert.equal(context.__I05_SHELL.core, 81);
   assert.equal(context.__I05_SHELL.architecture, 36);
-  assert.equal(context.__I05_SHELL.required, 110 + 36);
-  assert.equal(context.__I05_SHELL.install, 110 + 36);
+  assert.equal(context.__I05_SHELL.loading, 4);
+  assert.equal(context.__I05_SHELL.required, 110 + 36 + 4);
+  assert.equal(context.__I05_SHELL.install, 110 + 36 + 4);
 });

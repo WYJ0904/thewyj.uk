@@ -6,7 +6,6 @@ import { randomId } from "../core/capabilities.js?release=20261219-aeris-task52-
 import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task52-motion";
 import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261219-aeris-task52-motion";
 import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-task52-motion";
-import { loginLocationLabel, loginReasonLabel, membershipDateValue as membershipDateValueModel } from "./formatters.js?release=20261219-aeris-task52-motion";
 
 export function createAdminConsole(host) {
   const {
@@ -711,15 +710,15 @@ export function createAdminConsole(host) {
     const source = { cloudflare_pages: t('ops.proxy'), cloudflare: "Cloudflare", direct: t('ops.direct') }[log.source] || log.source || t('ops.unspecified');
     openAdminDetailDrawer({
       title: t('ops.loginDetail',{a:log.username || t('ops.anonymous')}),
-      subtitle: `${loginReasonLabel(log.reason)} · ${formatLocalDateTime(log.created_at, t('ideas.unknown'))}`,
+      subtitle: `${host.adminFormatters.loginReasonLabel(log.reason)} · ${formatLocalDateTime(log.created_at, t('ideas.unknown'))}`,
       bodyHtml: `<section class="admin-editor-section">
       <div class="admin-detail-kv-head"><span class="status-badge" data-tone="${success ? "success" : "error"}">${success ? t('ops.loginOk') : t('ops.loginFailed')}</span></div>
       <dl class="admin-detail-dl">
         <dt>${escapeHtml(t('ops.user'))}</dt><dd>${escapeHtml(log.username || t('ops.anonymous'))}</dd>
-        <dt>${escapeHtml(t('ops.result'))}</dt><dd>${escapeHtml(loginReasonLabel(log.reason))}</dd>
+        <dt>${escapeHtml(t('ops.result'))}</dt><dd>${escapeHtml(host.adminFormatters.loginReasonLabel(log.reason))}</dd>
         <dt>${escapeHtml(t('ledger.time'))}</dt><dd>${escapeHtml(formatLocalDateTime(log.created_at, t('ideas.unknown')))}</dd>
         <dt>${escapeHtml(t('ops.ip'))}</dt><dd><code>${escapeHtml(log.ip_address || t('ideas.unknown'))}</code></dd>
-        <dt>${escapeHtml(t('ops.location'))}</dt><dd>${escapeHtml(loginLocationLabel(log))}</dd>
+        <dt>${escapeHtml(t('ops.location'))}</dt><dd>${escapeHtml(host.adminFormatters.loginLocationLabel(log))}</dd>
         <dt>${escapeHtml(t('ops.connection'))}</dt><dd>${escapeHtml(source)}</dd>
         <dt>${escapeHtml(t('ops.agent'))}</dt><dd><pre class="admin-detail-json">${escapeHtml(log.user_agent || t('ops.notLogged'))}</pre></dd>
       </dl>
@@ -738,7 +737,7 @@ export function createAdminConsole(host) {
       if (resultFilter === "success" && !success) return false;
       if (resultFilter === "failed" && success) return false;
       if (!query) return true;
-      const text = [log.username, log.ip_address, loginLocationLabel(log), log.user_agent, log.reason, log.source]
+      const text = [log.username, log.ip_address, host.adminFormatters.loginLocationLabel(log), log.user_agent, log.reason, log.source]
         .filter(Boolean).join(" ").toLowerCase();
       return text.includes(query);
     });
@@ -754,8 +753,8 @@ export function createAdminConsole(host) {
       const username = log.username || t('ops.anonymous');
       const source = { cloudflare_pages: t('ops.proxy'), cloudflare: "Cloudflare", direct: t('ops.direct') }[log.source] || log.source || t('ops.unspecified');
       return `<article class="admin-log-card admin-login-card" data-login-idx="${idx}" data-row-clickable="true">
-      <div><strong class="${success ? "login-success" : "login-failed"}">${escapeHtml(username)} · ${escapeHtml(loginReasonLabel(log.reason))}</strong><time>${escapeHtml(formatLocalDateTime(log.created_at))}</time></div>
-      <p class="admin-login-location">${escapeHtml(t('ops.origin', {a:loginLocationLabel(log),b:log.ip_address||t('ideas.unknown'),c:source}))}</p>
+      <div><strong class="${success ? "login-success" : "login-failed"}">${escapeHtml(username)} · ${escapeHtml(host.adminFormatters.loginReasonLabel(log.reason))}</strong><time>${escapeHtml(formatLocalDateTime(log.created_at))}</time></div>
+      <p class="admin-login-location">${escapeHtml(t('ops.origin', {a:host.adminFormatters.loginLocationLabel(log),b:log.ip_address||t('ideas.unknown'),c:source}))}</p>
       <div class="admin-log-detail-top">
         <p class="admin-login-agent">${escapeHtml(t('ops.device', {a:summarizeUserAgent(log.user_agent)}))}</p>
         <button class="button-ghost admin-row-detail-btn" type="button" data-login-detail="${idx}">${escapeHtml(t('ops.environment'))}</button>
@@ -1415,6 +1414,8 @@ export function createAdminConsole(host) {
     if (pushHistory) { pushRoute("/admin"); generation = host.routeGeneration; }
     $("adminRolesTab")?.classList.toggle("hidden", !isSuperAdmin());
     hidePrimaryScreens();
+    if (!host.featureConsole && !await host.prepareRouteAssets(host.loadAdminModules, generation)) return;
+    if (!isAdmin() || !state.session || host.sessionRestorePending) return;
     $("adminPanel").classList.remove("hidden");
     $("adminPanel").setAttribute("aria-hidden", "false");
     animateRouteViewEntrance($("adminPanel"));
@@ -1459,7 +1460,7 @@ export function createAdminConsole(host) {
   }
 
   function membershipDateValue(value) {
-    return membershipDateValueModel(value, localDateValue);
+    return host.adminFormatters.membershipDateValue(value, localDateValue);
   }
 
   function updateAdminMembershipFields(fillDefaults = true) {

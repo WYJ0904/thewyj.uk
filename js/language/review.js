@@ -8,7 +8,9 @@ import {
   analyzeWordList, evaluateDictation, formatWordsForInput, limitText, normalizeMeaning,
   normalizeQuizLanguage, sanitizeQuestionFeedback, sanitizeStoredRubric, wordMatchesLanguage,
 } from "./quiz.js?release=20261219-aeris-task52-motion";
-import { createWrongBookPdf } from "./pdf.js?release=20261219-aeris-task52-motion";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task52-motion";
+
+const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261219-aeris-task52-motion", import.meta.url));
 
 export function createReview(host) {
   const {
@@ -486,6 +488,9 @@ export function createReview(host) {
     showWrongActionMessage("");
 
     try {
+      const owner = state.session;
+      const { createWrongBookPdf } = await loadPdf();
+      if (owner !== state.session) return;
       const blob = await createWrongBookPdf(book, {
         title: scope === "history" ? t('journey.pastTitle') : t('journey.roundTitle'),
         meta: {

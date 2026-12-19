@@ -76,7 +76,7 @@ import {
 import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261219-aeris-task52-motion";
 import { createAndroidDownloadController } from "./js/core/download.js?release=20261219-aeris-task52-motion";
 import { createFeatureController } from "./js/core/feature-flags.js?release=20261219-aeris-task52-motion";
-import { createFeatureConsole } from "./js/core/feature-console.js?release=20261219-aeris-task52-motion";
+const loadFeatureConsole = createRetryableImport(new URL("./js/core/feature-console.js?release=20261219-aeris-task52-motion", import.meta.url));
 import { createMasteryController } from "./js/language/mastery.js?release=20261219-aeris-task52-motion";
 import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261219-aeris-task52-motion';
 import { wrongEntryWord } from './js/language/wrong-book.js?release=20261219-aeris-task52-motion';
@@ -144,7 +144,8 @@ import {
 } from "./js/membership/account.js?release=20261219-aeris-task52-motion";
 import { MEMBERSHIP_GOALS, normalizedMembershipGoal } from "./js/membership/plans.js?release=20261219-aeris-task52-motion";
 import { paymentStatusLabel, rechargeStatusLabel } from "./js/membership/recharge.js?release=20261219-aeris-task52-motion";
-import { createAdminEmailCenter } from "./js/admin/formatters.js?release=20261219-aeris-task52-motion";
+const loadAdminFormatters = createRetryableImport(new URL("./js/admin/formatters.js?release=20261219-aeris-task52-motion", import.meta.url));
+let adminFormatters;
 
 const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261219-aeris-task52-motion", import.meta.url));
 
@@ -1871,6 +1872,9 @@ const adminConsole = createAdminConsole({
   clearAdminSecretEditor, askConfirmation, applyWorkspaceRouteScroll, hidePrimaryScreens,
   showModulePicker, showAuth, isRouteGenerationCurrent, api, apiGet,
   get task27Ui() { return task27Ui; },
+  prepareRouteAssets, loadAdminModules,
+  get adminFormatters() { return adminFormatters; },
+  get sessionRestorePending() { return sessionRestorePending; },
   get featureConsole() { return featureConsole; },
   get routeGeneration() { return routeGeneration; },
   get adminOffset() { return productFeedback.adminOffset; },
@@ -2275,6 +2279,7 @@ function showLanguageGate() {
 }
 
 function hidePrimaryScreens() {
+  $('routeAssets').hidden = true;
   const outgoingPath = currentRoutePath();
   if (!pendingOutgoingScroll || pendingOutgoingScroll.path !== outgoingPath) {
     pendingOutgoingScroll = {
@@ -2560,15 +2565,24 @@ async function showTools(path = "/tools", pushHistory = true, generation = route
   const reapplyPopScroll = applyWorkspaceRouteScroll(pushHistory);
   try {
     if (cachedAccess) {
-      const accessPromise = apiGet("/api/tools/access");
+      const accessPromise = apiGet("/api/tools/access").then(fresh => ({ fresh }), error => ({ error }));
       toolbox.prefetchPreferences?.();
-      await toolbox.prepare();
-      if (!isRouteGenerationCurrent(generation)) return;
       await toolbox.show(path, { access: { account: state.account }, offline: false });
+      if (!isRouteGenerationCurrent(generation)) return;
       markStartupScreenPresented();
-      if (isRouteGenerationCurrent(generation)) reapplyPopScroll();
-      accessPromise.then((fresh) => {
-        if (!isRouteGenerationCurrent(generation) || !fresh?.account) return;
+      reapplyPopScroll();
+      void accessPromise.then(({ fresh, error }) => {
+        if (!isRouteGenerationCurrent(generation)) return;
+        if (error) {
+          if (error.code === "membership_required") return handleToolsAccessFailure(error, generation);
+          const status = $("toolsMembershipStatus");
+          if (status && status.dataset.offline !== 'true') {
+            status.dataset.offline = 'true';
+            status.textContent = t('toolRun.offline',{a:status.textContent});
+          }
+          return;
+        }
+        if (!fresh?.account) return;
         const summary = fresh.account.membership_summary || {};
         const statusEl = $("toolsMembershipStatus");
         if (statusEl) {
@@ -2577,16 +2591,6 @@ async function showTools(path = "/tools", pushHistory = true, generation = route
           statusEl.textContent = summary.permanent
             ? t('toolRun.lifetime',{a:name})
             : `${name}${summary.expires_at ? t('toolRun.expiry',{a:formatLocalDateTime(summary.expires_at)}) : ""}`;
-        }
-      }, (error) => {
-        if (error?.code === "membership_required" && isRouteGenerationCurrent(generation)) {
-          void handleToolsAccessFailure(error, generation);
-        } else if (isRouteGenerationCurrent(generation)) {
-          const statusEl = $("toolsMembershipStatus");
-          if (statusEl && statusEl.dataset.offline !== 'true') {
-            statusEl.dataset.offline = 'true';
-            statusEl.textContent = t('toolRun.offline',{a:statusEl.textContent});
-          }
         }
       });
       return;
@@ -2614,9 +2618,8 @@ async function showTools(path = "/tools", pushHistory = true, generation = route
       $("workflowWorkspace")?.classList.add("hidden");
       $("toolWorkbench")?.classList.remove("hidden");
     }
-    await toolbox.prepare();
-    if (!isRouteGenerationCurrent(generation)) return;
     await toolbox.show(path, { access, offline });
+    if (!isRouteGenerationCurrent(generation)) return;
     markStartupScreenPresented();
     if (isRouteGenerationCurrent(generation)) reapplyPopScroll();
   } catch (error) {
@@ -2830,6 +2833,53 @@ async function showClipboard(pushHistory = true, generation = routeGeneration, o
   }
 }
 
+// Keep the original cascade order, even if two navigations race.
+const businessStyles = ['knowledge', 'curriculum', 'profile'];
+const styleLoads = new Map();
+function loadBusinessStyle(name) {
+  if (styleLoads.has(name)) return styleLoads.get(name);
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = '/assets/' + name + '.css?release=' + ASSET_RELEASE;
+  link.dataset.businessStyle = name;
+  const pending = new Promise((resolve, reject) => {
+    link.onload = () => resolve();
+    link.onerror = () => {
+      link.remove();
+      styleLoads.delete(name);
+      reject(new Error(t('nav.resourceError')));
+    };
+    const next = [...document.querySelectorAll('link[data-business-style]')].find(
+      item => businessStyles.indexOf(item.dataset.businessStyle) > businessStyles.indexOf(name)
+    );
+    document.head.insertBefore(link, next || null);
+  });
+  styleLoads.set(name, pending);
+  return pending;
+}
+
+async function prepareRouteAssets(load, generation) {
+  const panel = $('routeAssets');
+  const retry = $('routeAssetRetry');
+  const owner = state.session;
+  const current = () => isRouteGenerationCurrent(generation) && owner === state.session;
+  panel.hidden = false;
+  retry.hidden = true;
+  setMessageText($('routeAssetMessage'), 'nav.loading');
+  try {
+    await load();
+    if (!current()) return false;
+    panel.hidden = true;
+    return true;
+  } catch {
+    if (current()) {
+      setMessageText($('routeAssetMessage'), 'nav.resourceError');
+      retry.hidden = false;
+    }
+    return false;
+  }
+}
+
 async function showKnowledge(pushHistory = true, generation = routeGeneration, options = {}) {
   stopProjectActivity();
   currentProject = "";
@@ -2839,11 +2889,12 @@ async function showKnowledge(pushHistory = true, generation = routeGeneration, o
     return;
   }
   hidePrimaryScreens();
+  if (pushHistory) { pushRoute("/knowledge"); generation = routeGeneration; }
+  if (!await prepareRouteAssets(() => Promise.all([loadBusinessStyle("knowledge"), loadKnowledgeModule()]), generation)) return;
   $("knowledgePage")?.classList.remove("hidden");
   $("knowledgePage")?.setAttribute("aria-hidden", "false");
   animateRouteViewEntrance($("knowledgePage"));
   document.body.classList.remove("project-picker-active");
-  if (pushHistory) { pushRoute("/knowledge"); generation = routeGeneration; }
   renderAccountUi();
   const reapplyPopScroll = applyWorkspaceRouteScroll(pushHistory);
   try {
@@ -2868,11 +2919,12 @@ async function showCurriculum(pushHistory = true, generation = routeGeneration, 
     return;
   }
   hidePrimaryScreens();
+  if (pushHistory) { pushRoute("/curriculum"); generation = routeGeneration; }
+  if (!await prepareRouteAssets(() => Promise.all([loadBusinessStyle("curriculum"), loadCurriculumModule()]), generation)) return;
   $("curriculumPage")?.classList.remove("hidden");
   $("curriculumPage")?.setAttribute("aria-hidden", "false");
   animateRouteViewEntrance($("curriculumPage"));
   document.body.classList.remove("project-picker-active");
-  if (pushHistory) { pushRoute("/curriculum"); generation = routeGeneration; }
   renderAccountUi();
   const reapplyPopScroll = applyWorkspaceRouteScroll(pushHistory);
   try {
@@ -2897,11 +2949,12 @@ async function showProfileStudio(pushHistory = true, generation = routeGeneratio
     return;
   }
   hidePrimaryScreens();
+  if (pushHistory) { pushRoute("/profile"); generation = routeGeneration; }
+  if (!await prepareRouteAssets(() => Promise.all([loadBusinessStyle("profile"), loadProfileModule()]), generation)) return;
   $("profileStudioPage")?.classList.remove("hidden");
   $("profileStudioPage")?.setAttribute("aria-hidden", "false");
   animateRouteViewEntrance($("profileStudioPage"));
   document.body.classList.remove("project-picker-active");
-  if (pushHistory) { pushRoute("/profile"); generation = routeGeneration; }
   renderAccountUi();
   const reapplyPopScroll = applyWorkspaceRouteScroll(pushHistory);
   try {
@@ -2935,11 +2988,12 @@ async function showPublicProfile(routePath, pushHistory = true, generation = rou
   currentProject = "";
   state.quizLanguage = "";
   hidePrimaryScreens();
+  if (pushHistory) { pushRoute(routePath); generation = routeGeneration; }
+  if (!await prepareRouteAssets(() => Promise.all([loadBusinessStyle("profile"), loadProfileModule()]), generation)) return true;
   $("publicProfilePage")?.classList.remove("hidden");
   $("publicProfilePage")?.setAttribute("aria-hidden", "false");
   animateRouteViewEntrance($("publicProfilePage"));
   document.body.classList.add("project-picker-active");
-  if (pushHistory) { pushRoute(routePath); generation = routeGeneration; }
   renderAccountUi();
   const params = new URLSearchParams(location.search);
   const routeOpts = {
@@ -3675,10 +3729,22 @@ profileController = createLazyController({
   }),
 });
 
-featureConsole = createFeatureConsole({ api, apiGet,
-  getAccount: () => state.session ? state.account : null,
-  refreshFeatures: () => featureController?.refresh(),
-});
+async function loadAdminModules() {
+  const [formatters, { createFeatureConsole }] = await Promise.all([loadAdminFormatters(), loadFeatureConsole()]);
+  if (!isAdmin() || !state.session || sessionRestorePending) return;
+  adminFormatters = formatters;
+  featureConsole ||= createFeatureConsole({ api, apiGet,
+    getAccount: () => state.session ? state.account : null,
+    refreshFeatures: () => featureController?.refresh(),
+  });
+  featureConsole.setAvailable(featureInfrastructureAvailable);
+}
+
+let policyRetryTimer = null;
+function resetPolicyRetry() {
+  window.clearTimeout(policyRetryTimer);
+  policyRetryTimer = null;
+}
 function applyInterfacePolicy() {
   // An authenticated account's Task25 decision remains authoritative, including
   // OFF, expired and pending decisions. Public policy applies while unauthenticated.
@@ -3697,8 +3763,20 @@ function applyInterfacePolicy() {
       ? (decision.status === 'error' ? t('journey.verifyFailed') : t('journey.verifyAgain'))
       : decision.status === 'pending'
       ? t('nav.policy') : t('journey.fallback');
-    $('retryInterfacePolicyBtn').hidden = decision.status !== 'error';
-    $('retryInterfacePolicyBtn').classList.toggle('hidden', decision.status !== 'error');
+    const retry = $('retryInterfacePolicyBtn');
+    // A slow decision remains pending. A manual refresh gets a new controller
+    // sequence number, so an older response can never replace its decision.
+    if (decision.status !== 'pending' || sessionRestorePending) resetPolicyRetry();
+    if (policyRetryTimer === null) {
+      retry.hidden = decision.status !== 'error';
+      retry.classList.toggle('hidden', retry.hidden);
+      if (decision.status === 'pending' && !sessionRestorePending) {
+        policyRetryTimer = window.setTimeout(() => {
+          retry.hidden = false;
+          retry.classList.remove('hidden');
+        }, API_GET_TIMEOUT_MS);
+      }
+    }
   }
   for (const check of [...presentationListeners]) check();
   if (trialViewport && decision.status !== "pending") scheduleOfflineRecoveryRender();
@@ -4574,7 +4652,8 @@ document.addEventListener('aeris-language-change', () => {
 });
 
 async function boot() {
-  languagePreference.account(state.session && state.account?.id || '');
+  // Use cached copy immediately. Only a verified account may sync its preference.
+  languagePreference.account(state.session && state.account?.id || '', { deferSync: sessionRestorePending });
   if (typeof history !== "undefined" && "scrollRestoration" in history) {
     try { history.scrollRestoration = "manual"; } catch (_) {}
   }
@@ -4591,6 +4670,7 @@ async function boot() {
   for (const option of document.querySelectorAll("input[name=workspaceDefault]")) {
     option.addEventListener("change", () => workspaces.setPreference(option.value));
   }
+  $('routeAssetRetry').addEventListener('click', () => void routeCurrent());
   if (typeof MutationObserver === "function") {
     const toolTitleEl = $("toolWorkbenchTitle");
     if (toolTitleEl) {
@@ -4610,8 +4690,9 @@ async function boot() {
     }
   }
   applyInterfacePolicy();
-  void publicUiPolicyController?.refresh();
+  if (!state.session) void publicUiPolicyController?.refresh();
   $('retryInterfacePolicyBtn').addEventListener('click', () => {
+    resetPolicyRetry();
     if (state.session && sessionRestorePending) void refreshBackendState();
     else if (state.session && state.account) void featureController.refresh();
     else if (state.session) void refreshBackendState();
@@ -4686,25 +4767,10 @@ async function boot() {
     // keeps the pending state until the route is rendered.
     await withInteractionFeedback(link, `site-nav-${destination}`, () => navigateFromSiteNav(destination));
   }));
-  const prefetchedTargets = new Set();
+  const assetPrefetcher = createAssetPrefetcher({ doc: document, view: window });
   const prefetchNavTarget = (target) => {
-    if (!target || prefetchedTargets.has(target)) return;
-    prefetchedTargets.add(target);
-    if ((target === "tools" || target === "workflows") && state.session && state.account) {
-      toolbox?.prepare?.().catch?.(() => {});
-    } else if (target === "finance" && state.session && state.account) {
-      financeController?.prepare?.().catch?.(() => {});
-    } else if (target === "transfer") {
-      transferController?.prepare?.().catch?.(() => {});
-    } else if (target === "clipboard" && state.session && state.account) {
-      clipboardController?.prepare?.().catch?.(() => {});
-    } else if (target === "knowledge" && state.session && state.account) {
-      knowledgeController?.prepare?.().catch?.(() => {});
-    } else if (target === "curriculum" && state.session && state.account) {
-      curriculumController?.prepare?.().catch?.(() => {});
-    } else if (target === "profile" && state.session && state.account) {
-      profileController?.prepare?.().catch?.(() => {});
-    }
+    if (!target || !isTargetSwController() || !state.session || !state.account || sessionRestorePending) return;
+    assetPrefetcher.prefetchRoute(target);
   };
   document.querySelectorAll("#v3Sidebar [data-v3-nav]").forEach((link) => {
     const target = link.dataset.v3Nav;
@@ -5020,14 +5086,14 @@ async function boot() {
       ctrl.open();
       return;
     }
-    if ($("commandPaletteModal")) openModal("commandPaletteModal");
+    showAchievementToast(t('nav.resourceError'), { tone: 'error' });
   }
-  document.querySelectorAll("[data-open-command]").forEach((btn) => {
+  document.querySelectorAll("[data-open-command], #v3CmdTrigger, #homeSearchBtn, #homeLauncherSearchBtn, #guestLauncherSearchBtn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      if (!unifiedSearchController) void openUnifiedSearch();
+      btn.focus({ preventScroll: true });
+      void openUnifiedSearch();
     });
   });
-  void ensureUnifiedSearchController();
   window.__AERIS_SEARCH_METRICS__ = () => unifiedSearchController?.metricsSnapshot?.();
   window.addEventListener("resize", () => syncSidebarActiveIndicator(document), { passive: true });
   $("publicLoginBtn")?.addEventListener("click", () => state.session && state.account ? $("accountBtn").click() : showAuth("", { mode: "login", path: "/login" }));
@@ -5304,7 +5370,7 @@ async function boot() {
   function loadAdminEmailCenter() {
     if (!isAdmin()) return;
     if (!adminEmailCenterController) {
-      adminEmailCenterController = createAdminEmailCenter({
+      adminEmailCenterController = adminFormatters.createAdminEmailCenter({
         root: $("adminEmailCenterRoot"),
         apiGet: (path) => apiGet(path),
         apiPost: (path, body) => api(path, body),
@@ -5875,7 +5941,6 @@ async function boot() {
     }
   }, BACKEND_REFRESH_INTERVAL_MS);
 
-  void refreshCloudChangelog();
   $("retrySessionRecoveryBtn").addEventListener("click", (event) =>
     withInteractionFeedback(event.currentTarget, "session-recovery-retry", async () => {
       if (isThewyjAndroidApp() && !state.session) {
@@ -5932,6 +5997,7 @@ async function boot() {
       if (recovered && !state.session) adoptExternalAccountSession(recovered);
     }).catch(() => {});
   }
+  void refreshCloudChangelog();
   // Determine the existing in-flow notice before revealing the first page.
   // Late insertion would push the richer public hero down after its first paint.
   maybeShowVersionNotice();
@@ -5962,24 +6028,6 @@ async function boot() {
     installMotionSystem();
     installNativeThemeBridge();
     setupResponsiveDisclosures();
-    const assetPrefetcher = createAssetPrefetcher({ doc: document, view: window });
-    document.querySelectorAll("#v3Sidebar [data-v3-nav]").forEach((navLink) => {
-      const warm = () => {
-        if (isTargetSwController()) assetPrefetcher.prefetchRoute(navLink.dataset.v3Nav);
-      };
-      navLink.addEventListener("pointerenter", warm, { passive: true });
-      navLink.addEventListener("focus", warm, { passive: true });
-    });
-    if (isTargetSwController()) {
-      assetPrefetcher.scheduleIdleWarmup(["tools", "changelog"]);
-    } else if ("serviceWorker" in navigator) {
-      const onSwReadyForWarmup = () => {
-        if (!isTargetSwController()) return;
-        navigator.serviceWorker.removeEventListener("controllerchange", onSwReadyForWarmup);
-        assetPrefetcher.scheduleIdleWarmup(["tools", "changelog"]);
-      };
-      navigator.serviceWorker.addEventListener("controllerchange", onSwReadyForWarmup);
-    }
     window.requestAnimationFrame(() => syncSidebarActiveIndicator(document));
     document.documentElement.dataset.bootState = startupMounted ? 'ready' : 'recovering';
   }, whenContentReady);

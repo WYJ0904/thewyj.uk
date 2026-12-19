@@ -27,6 +27,7 @@ export const ROOT_FILES = Object.freeze([
 ]);
 export const ROOT_DIRECTORIES = Object.freeze(["assets", "functions", "js", "vendor"]);
 const ASSET_FILES = new Set([
+  "assets/knowledge.css", "assets/curriculum.css", "assets/profile.css",
   "assets/logo.png", "assets/splash-screen.png", "assets/brand/aeris-lockup.png",
   "assets/brand/aeris-maskable-512.png", "assets/brand/aeris-monogram.png",
   "assets/brand/aeris-og.png", "assets/brand/apple-touch-icon.png",

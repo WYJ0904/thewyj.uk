@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 const source=fs.readFileSync(new URL('../../sw.js',import.meta.url),'utf8'),origin='https://isolated.example';
-function metadata(s){const c={self:{addEventListener(){}}};vm.runInNewContext(s+';globalThis.meta={core:CORE_SHELL,cache:CACHE,release:RELEASE,publication:PUBLICATION_CACHE,layer:TASK26_SHELL,finance:FINANCE_SHELL,security:TASK27_SHELL,dashboard:TASK37_SHELL,rooms:TASK38_SHELL,planner:TASK40_SHELL,workflows:TASK42_SHELL,architecture:TASK54_SHELL,i18n:TASK45_SHELL,sharing:TASK39_SHELL,pk:TASK41_SHELL,required:REQUIRED_SHELL,integrity:TASK26_INTEGRITY,fingerprint:PUBLICATION_HASH};',c);return JSON.parse(JSON.stringify(c.meta));}
+function metadata(s){const c={self:{addEventListener(){}}};vm.runInNewContext(s+';globalThis.meta={core:CORE_SHELL,cache:CACHE,release:RELEASE,publication:PUBLICATION_CACHE,layer:TASK26_SHELL,finance:FINANCE_SHELL,security:TASK27_SHELL,dashboard:TASK37_SHELL,rooms:TASK38_SHELL,planner:TASK40_SHELL,workflows:TASK42_SHELL,architecture:TASK54_SHELL,loading:TASK57_SHELL,i18n:TASK45_SHELL,sharing:TASK39_SHELL,pk:TASK41_SHELL,required:REQUIRED_SHELL,integrity:TASK26_INTEGRITY,fingerprint:PUBLICATION_HASH};',c);return JSON.parse(JSON.stringify(c.meta));}
 const meta=metadata(source),normalize=s=>s.replace(/\d{8}-aeris-[a-z0-9-]+/g,'RELEASE');
 function worker(network,{stores=new Map(),activeScriptURL,scriptURL}={}){
  const handlers=new Map(),timers=new Map();let timerId=0,skipped=0;
@@ -72,13 +72,13 @@ test('a failed Task26 import cannot publish or overwrite a legacy shell',async()
 
 test('finance money is required without replacing any of the 81 RC5 or two Task26 assets',()=>{
  assert.equal(meta.finance.length,1);assert.equal(meta.core.length+meta.layer.length+meta.finance.length,84);checkArchitectureLayer(meta, meta.release);
-assert.equal(meta.required.length,110+36);
+assert.equal(meta.required.length,110+36+4);
  assert.ok(meta.finance[0].startsWith('/js/finance/money.js?'));
  assert.ok(!meta.core.includes(meta.finance[0])&&!meta.layer.includes(meta.finance[0]));
  assert.ok(meta.integrity[meta.finance[0]]);
 });
 test('all five Task27 imports are mandatory and independently fingerprinted',async()=>{
- assert.equal(meta.security.length,5);assert.equal(new Set(meta.required).size,110+36);
+ assert.equal(meta.security.length,5);assert.equal(new Set(meta.required).size,110+36+4);
  for(const asset of meta.security){
   assert.ok(meta.required.includes(asset));assert.ok(meta.integrity[asset]);
   const w=worker(async candidate=>candidate===asset?new Response('missing security module',{status:503}):response(candidate));
@@ -102,11 +102,11 @@ test('Task37 and Task40 extend the exact prior 89-resource graph with four verif
  assert.equal(prior.length,89);
  assert.equal(createHash('sha256').update(JSON.stringify(prior.map(normalize))).digest('hex'),'605f1bf9cc180d9681d7f57ecf2eb9ef59033a132f7282d82bc86c7d8fa512f6');
  assert.deepEqual(meta.planner,['study-plan','study-planner-view'].map(name=>`/js/language/${name}.js?release=${meta.release}`));
- assert.deepEqual(meta.required,[...prior,...meta.dashboard,...meta.rooms,...meta.planner,...meta.sharing,...meta.pk,...meta.workflows,...meta.i18n,...meta.architecture]);
+ assert.deepEqual(meta.required,[...prior,...meta.dashboard,...meta.rooms,...meta.planner,...meta.sharing,...meta.pk,...meta.workflows,...meta.i18n,...meta.architecture,...meta.loading]);
  assert.deepEqual(meta.workflows,["workflow-rule","workflow-automation"].map(name=>"/js/tools/"+name+".js?release="+meta.release));
  assert.deepEqual(meta.sharing,['js/tools/share-viewer','share-entry'].map(name=>`/${name}.js?release=${meta.release}`));
  assert.deepEqual(meta.pk,[`/js/language/pk.js?release=${meta.release}`]);
- assert.equal(Object.keys(meta.integrity).length,101+36);
+ assert.equal(Object.keys(meta.integrity).length,101+36+4);
  const w=worker(async asset=>response(asset));await w.install();
  for(const asset of [...meta.planner,...meta.sharing,...meta.pk,...meta.workflows]){
   assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
@@ -211,7 +211,7 @@ test("both Task37 modules must be present and verified before publishing", async
 test('Task45 preserves the 104-asset baseline and rejects an incomplete language layer',async()=>{
  const names=['account/event-copy','tools/catalog-locales','core/locale','core/messages','core/language-preference','core/i18n'];
  assert.deepEqual(meta.i18n,names.map(name=>'/js/'+name+'.js?release='+meta.release));
- assert.equal(meta.required.filter(asset=>!meta.i18n.includes(asset)&&!meta.architecture.includes(asset)).length,104);
+ assert.equal(meta.required.filter(asset=>!meta.i18n.includes(asset)&&!meta.architecture.includes(asset)&&!meta.loading.includes(asset)).length,104);
  for(const asset of meta.i18n){
   assert.ok(meta.required.includes(asset));
   assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
@@ -230,5 +230,18 @@ test('Task54 rejects a corrupt or unavailable extracted module without publishin
   assert.equal(w.skipped(),0);
   assert.deepEqual([...w.stores.keys()],['wyj-shell-old-retained']);
   assert.equal(await(await prior.match('/index.html')).text(),'previous shell');
+ }
+});
+
+test('Task57 appends four verified entries after Task52 and Task54',async()=>{
+ const prior = meta.required.slice(0,110).map(normalize);
+ assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'),'3e101b46353e81fca43c7de89ee9e03fde8f2f3ef77a9f16e670134ee5162567');
+ assert.deepEqual(meta.loading,['/js/core/entry-guard.js','/assets/knowledge.css','/assets/curriculum.css','/assets/profile.css'].map(path=>path+'?release='+meta.release));
+ assert.deepEqual(meta.required.slice(110),[...meta.architecture,...meta.loading]);
+ for(const asset of meta.loading){
+  assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
+  const w=worker(async candidate=>candidate===asset?new Response('damaged'):response(candidate));
+  await assert.rejects(w.install(),/Release shell is incomplete/);
+  assert.equal(w.skipped(),0);
  }
 });

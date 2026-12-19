@@ -22,7 +22,7 @@ export function createLanguagePreference({ storage = getSafeStorage(), languages
 
   async function sync() {
     const record = current;
-    if (!record?.owner || record.busy) return;
+    if (!record?.owner || record.deferSync || record.busy) return;
     record.busy = true;
     let refreshConflict = false;
     try {
@@ -80,13 +80,17 @@ export function createLanguagePreference({ storage = getSafeStorage(), languages
     if (refreshConflict) return sync();
   }
 
-  function account(owner = '') {
-    if (owner === current?.owner) return;
+  function account(owner = '', { deferSync = false } = {}) {
+    if (owner === current?.owner) {
+      if (!current.deferSync || deferSync) return;
+      current.deferSync = false;
+      return sync();
+    }
     current?.controller.abort();
     const stored = owner ? loadJson(languageKey(owner), null, storage) : null;
     const valid = supportedLanguage(stored?.locale);
     current = {
-      owner, controller: new AbortController(),
+      owner, deferSync, controller: new AbortController(),
       locale: owner ? valid ? stored.locale : 'zh-CN' : (urlGuestLanguage || guest),
       revision: valid && Number.isSafeInteger(stored.revision) && stored.revision >= 0 ? stored.revision : null,
       pending: valid && stored.pending === true,

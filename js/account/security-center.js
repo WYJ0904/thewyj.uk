@@ -1529,7 +1529,21 @@ export function createSecurityCenter({
   }
   function updateAccount(){const current=key();if(current!==owner){owner=current;badgeAt=0;lastInboxSyncAt=0;selectedKey='';inboxState=null;inboxOffline=false;inboxCache.clear();inboxPendingReadKeys=new Set();prefsState=null;prefsPromise=null;mailState=null;backupPrecheckState=null;privacyState=null;privacyPreviewState=null;privacyRequestsState=null;inlineSecurityData=null;inlineProfileData=null;inlineSecurityPromise=null;setBadge(0);setOverviewEmailLabel(getSession()&&getAccount()?ui('security.read'):ui('security.signedOut'));for(const id of ['task27Security','task27Inbox','task27Mail','task27Prompt','task27Secrets','task29BackupModal','task30PrivacyModal'])if($(id))closeModal(id,true);}
     void isSupported().then(supported=>{if(current!==key())return;const authenticated=Boolean(getSession()&&getAccount());$('notificationBellBtn')?.classList.toggle('hidden',!authenticated||!supported);$('securityCenterMenuBtn')?.classList.toggle('hidden',!authenticated||!supported);$('openSecurityCenterBtn')?.classList.toggle('hidden',!supported);$('accountBackupOpen')?.classList.toggle('hidden',!authenticated);$('accountPrivacyOpen')?.classList.toggle('hidden',!authenticated);$('finOpenBackupBtn')?.classList.toggle('hidden',!authenticated);$('task27MailOpenBtn')?.classList.toggle('hidden',!getAccount()?.is_admin||!supported||policyConfig?.mail_center_integrated===true);$('forgotPasswordBtn')?.classList.toggle('hidden',!supported);$('adminNewSecretInput')?.closest('.admin-secret-field')?.classList.toggle('hidden',supported);$('adminNewSecretInput')?.closest('.admin-secret-field')?.setAttribute('aria-hidden',String(supported));$('generateAdminSecretBtn')?.classList.toggle('hidden',supported);if($('generateAdminSecretBtn'))$('generateAdminSecretBtn').disabled=supported;if(authenticated&&supported)void refreshBadge();if(authenticated&&!$('accountModal')?.classList.contains('hidden'))void loadInlineSecurity();}).catch(()=>{});}
-  async function policies(){if(!policyConfig){const response=await fetch('/api/policies',{cache:'no-store'});if(response.status===404){policyConfig={legacy:true,versions:POLICY_VERSIONS,security_center_ready:false};return policyConfig;}if(!response.ok)throw new Error(ui('security.policy'));policyConfig=await response.json();}return policyConfig;}
+  let policyRequest = null;
+  async function policies() {
+    if (policyConfig) return policyConfig;
+    if (!policyRequest) {
+      policyRequest = fetch('/api/policies', { cache: 'no-store' }).then(async response => {
+        if (response.status === 404) return { legacy: true, versions: POLICY_VERSIONS, security_center_ready: false };
+        if (!response.ok) throw new Error(ui('security.policy'));
+        return response.json();
+      }).then(config => {
+        policyConfig = config;
+        return config;
+      }).finally(() => { policyRequest = null; });
+    }
+    return policyRequest;
+  }
   async function isSupported(){return (await policies()).security_center_ready===true;}
   async function registrationConsent(){if(!$('registerTermsConsent')?.checked)throw new Error(ui('security.consent'));return {terms_accepted:true,policy_versions:(await policies()).versions};}
   async function reaccept(){if(consentPromise)return consentPromise;consentPromise=(async()=>{const config=await policies();await prompt(ui('security.update'),[{name:'terms_accepted',label:ui('security.ack'),type:'checkbox'}],{content:`<p><a href="/terms" target="_blank" rel="noopener">${esc(ui('policy.terms'))}</a> · <a href="/privacy" target="_blank" rel="noopener">${esc(ui('policy.privacy'))}</a> · <a href="/security-privacy" target="_blank" rel="noopener">${esc(ui('policy.security'))}</a></p>`});await api('/api/policies/accept',{terms_accepted:true,policy_versions:config.versions});})().finally(()=>{consentPromise=null;});return consentPromise;}

@@ -34,6 +34,9 @@
     <link rel="icon" href="/assets/brand/favicon-32.png?release=20261219-aeris-task52-motion" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?release=20261219-aeris-task52-motion" />
     <link rel="manifest" href="/manifest.webmanifest?release=20261219-aeris-task52-motion" />
+    <link rel="modulepreload" href="/app.js?release=20261219-aeris-task52-motion" />
+    <link rel="modulepreload" href="/js/core/messages.js?release=20261219-aeris-task52-motion" />
+    <script defer src="/js/core/entry-guard.js?release=20261219-aeris-task52-motion"></script>
     <link rel="stylesheet" href="/styles.css?release=20261219-aeris-task52-motion" />
     <link rel="stylesheet" href="/product-ui.css?release=20261219-aeris-task52-motion" />
     <link rel="stylesheet" href="/design-system.css?release=20261219-aeris-task52-motion" />
@@ -48,6 +51,8 @@
         <img class="entry-logo" id="splashImage" src="/icon-192.png?release=20261219-aeris-task52-motion" width="192" height="192" alt="" />
         <strong>Aeris</strong>
         <span class="entry-progress" aria-hidden="true"></span>
+        <span id="entryProblem" hidden></span>
+        <button type="button" class="primary" id="entryRetry" hidden></button>
       </div>
     </div>
 
@@ -194,6 +199,10 @@
       </nav>
 
       <div id="pageContent" tabindex="-1"></div>
+      <div id="routeAssets" class="session-recovery-card" role="status" hidden>
+        <p id="routeAssetMessage"></p>
+        <button type="button" class="primary" id="routeAssetRetry" data-msg="common.retry" hidden>重试</button>
+      </div>
       <section class="public-home hidden" id="publicHome" aria-label="首页" aria-hidden="true" data-msg="aria-label=nav.home">
         <section class="gpt-home-launcher" id="authHomeLauncher" data-home-personal hidden aria-labelledby="dashboardGreeting">
           <div class="gpt-launcher-inner">
@@ -887,7 +896,7 @@
 
         <div class="tf-recipient-bar hidden" id="transferRecipientBar">
           <div class="tf-recipient-bar-copy">
-            <strong class="share-brand"><img src="/assets/brand/aeris-monogram.png" width="32" height="32" alt="" /><span data-msg="transfer.receiver">Aeris · 文件分享</span></strong>
+            <strong class="share-brand"><img loading="lazy" src="/assets/brand/aeris-monogram.png" width="32" height="32" alt="" /><span data-msg="transfer.receiver">Aeris · 文件分享</span></strong>
             <span id="transferRecipientSubtext" data-msg="transfer.check">验证权限后可接收文件。</span>
           </div>
           <button class="button-secondary" id="transferGoSendBtn" type="button" data-msg="transfer.sendOwn">发送我的文件</button>
@@ -1767,7 +1776,7 @@
               <span data-msg="nav.return">返回首页</span>
             </a>
           </div>
-          <img class="auth-logo" src="/assets/brand/aeris-lockup.png?release=20261219-aeris-task52-motion" width="320" height="320" alt="Aeris" />
+          <img loading="lazy" class="auth-logo" src="/assets/brand/aeris-lockup.png?release=20261219-aeris-task52-motion" width="320" height="320" alt="Aeris" />
           <h1 id="authTitle" data-msg="auth.heading">账户登录</h1>
           <p class="auth-subtitle" id="authSubtitle" data-msg="auth.subtitle">使用 Aeris 账户同步词汇进度、账本记录与传输文件。</p>
           <div class="auth-tabs" role="tablist" aria-label="账户入口" data-indicator-style="pill" data-msg="aria-label=auth.entry">
@@ -2407,7 +2416,7 @@
 
       <section class="share-viewer hidden" id="shareViewer" aria-hidden="true">
         <div class="share-viewer-panel">
-          <a class="share-brand" href="/"><img src="/assets/brand/aeris-monogram.png" width="32" height="32" alt="" />Aeris</a><h1 id="shareViewerTitle" data-msg="share.title">打开临时分享</h1>
+          <a class="share-brand" href="/"><img loading="lazy" src="/assets/brand/aeris-monogram.png" width="32" height="32" alt="" />Aeris</a><h1 id="shareViewerTitle" data-msg="share.title">打开临时分享</h1>
           <p id="shareViewerMeta"></p>
           <label class="field-label" id="sharePasswordField"><span data-msg="share.password">访问密码（如有）</span><input id="sharePasswordInput" type="password" autocomplete="off" maxlength="128" /></label>
           <div id="shareViewerExtra"></div>

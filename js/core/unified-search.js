@@ -1145,14 +1145,6 @@ export function createUnifiedSearchController(deps) {
     $("commandPaletteInput")?.addEventListener("keydown", handleInputKeydown);
     $("commandPaletteModal")?.querySelector("[data-close-modal='commandPaletteModal']")?.addEventListener("click", closePalette);
 
-    ["v3CmdTrigger", "homeSearchBtn", "homeLauncherSearchBtn", "guestLauncherSearchBtn"].forEach((id) => {
-      $(id)?.addEventListener("click", event => {
-        // WebKit does not focus a button on pointer activation. Give the
-        // modal the same return target as a keyboard activation.
-        event.currentTarget.focus({ preventScroll: true });
-        openPalette();
-      });
-    });
   }
 
   function metricsSnapshot() {
