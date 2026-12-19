@@ -1,9 +1,9 @@
-import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { t } from './i18n.js?release=20261219-aeris-task62-fluid-navigation';
 import {
   WIDGET_IDS, hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey,
   sanitizeHomeShortcuts, sanitizeHomeWidgets, sanitizeWorkspaceBento,
-} from "./home-widget-layout.js?release=20261219-aeris-task58-workspaces-r3";
-import { getSafeStorage, loadJson, safeStorageSet } from "./storage.js?release=20261219-aeris-task58-workspaces-r3";
+} from "./home-widget-layout.js?release=20261219-aeris-task62-fluid-navigation";
+import { getSafeStorage, loadJson, safeStorageSet } from "./storage.js?release=20261219-aeris-task62-fluid-navigation";
 
 const PATH = "/api/account/home-preferences";
 const STATUS = {

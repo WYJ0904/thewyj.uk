@@ -1,8 +1,8 @@
-import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-task58-workspaces-r3';
-import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-task62-fluid-navigation';
+import { t } from './i18n.js?release=20261219-aeris-task62-fluid-navigation';
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261219-aeris-task58-workspaces-r3";
+} from "./motion.js?release=20261219-aeris-task62-fluid-navigation";
 
 const SCOPE_LABELS = Object.freeze({
   all: 'search.all',

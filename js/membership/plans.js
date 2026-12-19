@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { t } from '../core/i18n.js?release=20261219-aeris-task62-fluid-navigation';
 export const MEMBERSHIP_PLAN_ORDER = Object.freeze([
   "trial_single_language",
   "finance_monthly",

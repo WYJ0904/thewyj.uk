@@ -1,6 +1,6 @@
-import { translate, LANGUAGES, displayLanguage } from './locale.js?release=20261219-aeris-task58-workspaces-r3';
-import { messages } from './messages.js?release=20261219-aeris-task58-workspaces-r3';
-import { createLanguagePreference } from './language-preference.js?release=20261219-aeris-task58-workspaces-r3';
+import { translate, LANGUAGES, displayLanguage } from './locale.js?release=20261219-aeris-task62-fluid-navigation';
+import { messages } from './messages.js?release=20261219-aeris-task62-fluid-navigation';
+import { createLanguagePreference } from './language-preference.js?release=20261219-aeris-task62-fluid-navigation';
 
 export const t = (id, params) => translate(messages, id, params);
 

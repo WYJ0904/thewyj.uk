@@ -1,9 +1,9 @@
-import { translate, formatDateTime } from "../core/locale.js?release=20261219-aeris-task58-workspaces-r3";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
-import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-task58-workspaces-r3";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-task58-workspaces-r3";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
+import { translate, formatDateTime } from "../core/locale.js?release=20261219-aeris-task62-fluid-navigation";
+import { t as commonText } from "../core/i18n.js?release=20261219-aeris-task62-fluid-navigation";
+import { escapeHtml } from "../core/ui.js?release=20261219-aeris-task62-fluid-navigation";
+import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-task62-fluid-navigation";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-task62-fluid-navigation";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task62-fluid-navigation";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],
