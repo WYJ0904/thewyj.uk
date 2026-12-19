@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261219-aeris-joint-67-71';
-import { displayLanguage, formatDateTime } from './locale.js?release=20261219-aeris-joint-67-71';
+import { t } from './i18n.js?release=20261219-aeris-joint-72-75';
+import { displayLanguage, formatDateTime } from './locale.js?release=20261219-aeris-joint-72-75';
 /**
  * Official Android download page controller.
  *

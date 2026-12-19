@@ -1,9 +1,9 @@
-import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261219-aeris-joint-67-71";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-joint-67-71";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-joint-67-71";
-import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-joint-67-71";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-joint-67-71";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-joint-67-71";
+import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261219-aeris-joint-72-75";
+import { t as commonText } from "../core/i18n.js?release=20261219-aeris-joint-72-75";
+import { escapeHtml } from "../core/ui.js?release=20261219-aeris-joint-72-75";
+import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-joint-72-75";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-joint-72-75";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-joint-72-75";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],

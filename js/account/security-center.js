@@ -1,22 +1,22 @@
 import {
   ui, privacyField, dataText,
-} from "./security-copy.js?release=20261219-aeris-joint-67-71";
+} from "./security-copy.js?release=20261219-aeris-joint-72-75";
 export {
   securityCopy, privacyGlossary, privacyField, dataUICopy,
-} from "./security-copy.js?release=20261219-aeris-joint-67-71";
+} from "./security-copy.js?release=20261219-aeris-joint-72-75";
 import {
   BACKUP_FORMAT, BACKUP_MAX_BYTES, clientEncryptEnvelope, clientDecryptContainer,
   triggerBrowserDownload,
-} from "./backup-envelope.js?release=20261219-aeris-joint-67-71";
-import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-joint-67-71";
-import { t } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
-import { inboxCopy } from './event-copy.js?release=20261219-aeris-joint-67-71';
-import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-joint-67-71';
+} from "./backup-envelope.js?release=20261219-aeris-joint-72-75";
+import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-joint-72-75";
+import { t } from '../core/i18n.js?release=20261219-aeris-joint-72-75';
+import { inboxCopy } from './event-copy.js?release=20261219-aeris-joint-72-75';
+import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-joint-72-75';
 
-import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-joint-67-71';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-joint-67-71';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-joint-67-71';
-import { attachSwipeActions, prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-joint-67-71';
+import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-joint-72-75';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-joint-72-75';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-joint-72-75';
+import { attachSwipeActions, prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-joint-72-75';
 
 const date=value=>value && Number.isFinite(Date.parse(value)) ? formatDateTime(new Date(value),{dateStyle:'short',timeStyle:'medium'}) : ui('security.noRecord');
 const labels={get none(){return ui('security.off')},get email(){return ui('security.email')},get totp(){return ui('security.totp')}};
@@ -1738,8 +1738,15 @@ export function createSecurityCenter({
     ];
     const navHtml=`<div class="sc-privacy-tabs" role="tablist" aria-label="${esc(dataText('dataUI.sections'))}">${tabs.map(([id,label])=>`<button type="button" role="tab" aria-selected="${privacyTab===id?'true':'false'}" class="sc-privacy-tab ${privacyTab===id?'is-active':''}" data-privacy-tab="${id}">${esc(label)}</button>`).join('')}</div>`;
     let panelHtml='';
+    const lifecycle=privacyState.lifecycle;
+    const retention=lifecycle?.days ? dataText('dataUI.retainedDays',{a:lifecycle.days})
+      : lifecycle?.reason ? dataText('dataUI.'+lifecycle.reason) : '';
+    const lastLogin=dataText('dataUI.lastActive',{a:lifecycle?.lastLogin?date(lifecycle.lastLogin):dataText('dataUI.noLogin')});
+    const notice=lifecycle?.state==='scheduled' ? dataText('dataUI.inactiveDate',{a:date(lifecycle.expectedAt)})
+      : dataText(lifecycle?.state==='exempt'?'dataUI.inactiveExempt':'dataUI.inactiveReview');
+    const amount=value=>{const digits=String(value).padStart(7,'0');return digits.slice(0,-6)+'.'+digits.slice(-6);};
     if(privacyTab==='data') {
-      panelHtml=`<div class="sc-privacy-banner"><p>${esc(dataText('dataUI.baseline'))}<strong>${esc(privacyState.policy_version)}</strong> ${esc(dataText('dataUI.account'))}<strong>${esc(privacyState.account?.username||'')}</strong>${esc(dataText('dataUI.isolated'))}</p>${privacyState.last_cleanup_run?`<p class="task27-note">${esc(dataText('dataUI.scheduled', {a:privacyState.last_cleanup_run.status,b:date(privacyState.last_cleanup_run.finished_at||privacyState.last_cleanup_run.started_at)}))}</p>`:''}</div>
+      panelHtml=`<div class="sc-privacy-banner"><p>${esc(dataText('dataUI.baseline'))}<strong>${esc(privacyState.policy_version)}</strong> ${esc(dataText('dataUI.account'))}<strong>${esc(privacyState.account?.username||'')}</strong>${esc(dataText('dataUI.isolated'))}</p>${lifecycle?`<p id="accountLifecycle" class="task27-note">${esc(lastLogin)}<br>${esc(retention)}<br>${esc(notice)}</p>`:''}${privacyState.last_cleanup_run?`<p class="task27-note">${esc(dataText('dataUI.scheduled', {a:privacyState.last_cleanup_run.status,b:date(privacyState.last_cleanup_run.finished_at||privacyState.last_cleanup_run.started_at)}))}</p>`:''}</div>
         <div class="sc-privacy-grid">${(privacyState.categories||[]).map(cat=>`<article class="sc-privacy-card" data-privacy-category="${esc(cat.key)}">
           <div class="sc-privacy-card-head"><h3>${esc(field(cat,'title'))}</h3><span class="sc-privacy-pill">${esc(field(cat,'retention_badge')||dataText('dataUI.keepPolicy'))}</span></div>
           <p>${esc(field(cat,'summary'))}</p>
@@ -1795,6 +1802,7 @@ export function createSecurityCenter({
           ${(prev.impact_summary||[]).map(i=>`<p class="task27-note">· <strong>${esc(i.title)}：</strong>${esc(i.immediate_effect)}</p>`).join('')}
           ${(prev.retention_exceptions||[]).length?`<div class="sc-privacy-warn-inline"><strong>${esc(dataText('dataUI.retainedReason'))}</strong><ul>${prev.retention_exceptions.map(e=>`<li>${esc(field(e,'label'))}：${esc(field(e,'user_facing_reason'))}</li>`).join('')}</ul></div>`:''}
           <label class="field-label"><span>${esc(dataText('dataUI.exact'))}<code>${esc(prev.required_confirmation)}</code></span><input id="privacyConfirmInput" type="text" maxlength="80" placeholder="${esc(prev.required_confirmation)}" autocomplete="off"></label>
+          ${prev.wallet_split?`<p class="danger-note" id="accountClosureAmounts">${esc(dataText('dataUI.walletParts',{a:amount(prev.wallet_split.paid),b:amount(prev.wallet_split.gift)}))}</p>`:''}
           ${prev.ds_wallet_acknowledgement_required?`<p class="danger-note" id="dsErasureWalletNotice">${esc(dataText('dataUI.wallet'))}</p>
           <label class="admin-checkbox"><input type="checkbox" id="dsErasureWalletAcknowledgement" aria-describedby="dsErasureWalletNotice"> ${esc(dataText('dataUI.understand'))}</label>`:''}
           <div class="action-row"><button type="button" class="primary" data-privacy-commit>${esc(dataText('dataUI.step2'))}</button><button type="button" class="button-secondary" data-privacy-cancel-preview>${esc(dataText('dataUI.abort'))}</button></div>

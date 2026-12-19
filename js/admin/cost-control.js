@@ -1,6 +1,6 @@
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-joint-67-71";
-import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261219-aeris-joint-67-71';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-joint-72-75";
+import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261219-aeris-joint-72-75';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-joint-72-75';
 export const costCopy = {
   'calls': ["AI 调用","AI calls","AI呼び出し"],
   'unit': ["次","calls","回"],

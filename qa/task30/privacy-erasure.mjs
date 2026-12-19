@@ -941,7 +941,15 @@ try {
     assert.equal((await apiCall("/api/privacy/v1/erasure/commit", { token: tokenB, body: {} })).status, 503);
 
     // Test Task29 precheck STILL rejects old valid backup & Task16 STILL blocks altered-ID source_event sync while task30_privacy_v1 is OFF!
-    await db.prepare("UPDATE task12_users SET deleted = 0 WHERE id = ?1").bind(userC).run();
+    // Miniflare only. First prove a real update is refused even with the UI disabled.
+    // Then simulate a pre-0073 live user row restored alongside newer tombstones.
+    // Reinstall the exact guard in the same local transaction before testing either API.
+    const revive = () => db.prepare("UPDATE task12_users SET deleted = 0 WHERE id = ?1").bind(userC);
+    const guard = await db.prepare("SELECT sql FROM sqlite_schema WHERE type='trigger' AND name='task73_no_revive'").first("sql");
+    assert.ok(guard);
+    await assert.rejects(revive().run(), /ACCOUNT_TOMBSTONE/);
+    await db.batch([db.prepare("DROP TRIGGER task73_no_revive"),revive(),db.prepare(guard)]);
+    await assert.rejects(revive().run(), /ACCOUNT_TOMBSTONE/);
     await db.prepare("UPDATE task13_user_memberships SET status = 'active' WHERE user_id = ?1").bind(userC).run();
     await db.prepare("INSERT INTO task12_sessions (token_digest, user_id, session_version, created_at, last_seen_at, expires_at, client_kind) VALUES (?1, ?2, (SELECT session_version FROM task12_users WHERE id = ?2), ?3, ?3, ?4, 'browser')").bind(await sessionStorageKey("temp_verify_tomb_c"), userC, now, expiresFuture).run();
     const preBlockedWhileOff = await apiCall("/api/backup/v1/precheck", { token: "temp_verify_tomb_c", body: { package: oldBackupPkgC } });

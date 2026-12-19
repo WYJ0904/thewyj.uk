@@ -1,5 +1,5 @@
-import { formatDateTime, translate } from '../core/locale.js?release=20261219-aeris-joint-67-71';
-import { t } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
+import { formatDateTime, translate } from '../core/locale.js?release=20261219-aeris-joint-72-75';
+import { t } from '../core/i18n.js?release=20261219-aeris-joint-72-75';
 
 export const moderationCopy = {
   'manual': ["人工限制","Manual restriction","手動制限"],

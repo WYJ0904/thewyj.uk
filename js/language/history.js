@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261219-aeris-joint-67-71";
+import { t } from '../core/i18n.js?release=20261219-aeris-joint-72-75';
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261219-aeris-joint-72-75";
 
 export const MAX_STUDY_RECORDS = 500;
 

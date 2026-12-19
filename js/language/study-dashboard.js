@@ -1,11 +1,11 @@
-import { formatDateTime, formatNumber } from "../core/locale.js?release=20261219-aeris-joint-67-71";
-import { t } from "../core/i18n.js?release=20261219-aeris-joint-67-71";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-joint-67-71";
-import { showToast } from "../core/motion.js?release=20261219-aeris-joint-67-71";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261219-aeris-joint-67-71";
-import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261219-aeris-joint-67-71";
-import { formatDuration } from "./history.js?release=20261219-aeris-joint-67-71";
-import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261219-aeris-joint-67-71";
+import { formatDateTime, formatNumber } from "../core/locale.js?release=20261219-aeris-joint-72-75";
+import { t } from "../core/i18n.js?release=20261219-aeris-joint-72-75";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-joint-72-75";
+import { showToast } from "../core/motion.js?release=20261219-aeris-joint-72-75";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261219-aeris-joint-72-75";
+import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261219-aeris-joint-72-75";
+import { formatDuration } from "./history.js?release=20261219-aeris-joint-72-75";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261219-aeris-joint-72-75";
 
 export function createStudyDashboard(host) {
   const {
