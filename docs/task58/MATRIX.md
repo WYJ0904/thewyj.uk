@@ -1,6 +1,6 @@
 # Task58 回归矩阵
 
-本表记录测试设计。基线执行单独登记。集成候选、Hosted、生产和实体设备不互相替代。复测前保存原始失败作业和复现条件。当前候选列均为未测。
+本表记录测试设计。基线执行单独登记。集成候选、Hosted、生产和实体设备不互相替代。复测前保存原始失败作业和复现条件。候选列表示最终提交的验收状态。
 
 | 覆盖 | 本地或 Hosted 断言 | 对应自动化 | 候选 |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@
 从仓库根目录执行。运行 Git 提交对应的源码，记录 SHA 与工作树状态。输出在 `artifacts/task58/<label>/`。基线为 base，后续每轮使用单独标签。各任务浏览器验收须查明具体环境，矩阵中的合同测试只代表其实际场景。
 
 - `node qa/task58/browser.mjs <label>` 运行 Chrome 真实页面与临时 D1/R2。六组语言、主题和视口配对，含回车登录和移动触摸。单独用 `admin` 复现 390px P07 两种状态。例外必须留在结果中。服务、浏览器和临时存储随用例关闭。
-- `node qa/task58/performance.mjs <label>` 每组五次全新浏览器上下文、禁用 HTTP 缓存与 SW，访问 /trial，等待真实 JSON 工具入口和页面 ready，load 后固定一秒取首屏样本，再操作同一错误输入。桌面 1440×960，移动模拟 390×844、CPU 4 倍节流、80ms 延迟、下载 1500000 B/s、上传 375000 B/s。报告中位数和原始样本。LCP 是采样时值，解码大小与传输量分列，布局变化事件不当作实地 CLS。无真实设备性能结论。
-- 下载同一 SHA 的 Pages 审计 artifact，核实两轮清单相同。运行 `node qa/task58/hosted.mjs <origin> <manifest> <sha> <label>` 校验所有 Git blob、每个安装与可选 URL、其余静态文件及两个只读 API。Functions 源码和 _headers 只在离线审计验证，不请求其线上文件。部署元数据单独用 Pages API 核实。
+- `node qa/task58/performance.mjs <label>` 每组五次全新浏览器上下文、禁用 HTTP 缓存与 SW，访问 /trial，等待真实 JSON 工具入口和页面 ready，load 后固定一秒取首屏样本，再操作同一错误输入。桌面 1440×960，移动模拟 390×844、CPU 4 倍节流、80ms 延迟、下载 1500000 B/s、上传 375000 B/s。报告中位数和原始样本。LCP 是采样时值，解码大小不代表传输量，布局变化事件不当作实地 CLS。无真实设备性能结论。
+- 下载同一 SHA 的 Pages 审计 artifact，核实两轮清单相同。运行 `node qa/task58/hosted.mjs <origin> <manifest> <sha> <label>` 校验所有 Git blob、每个安装与可选 URL、其余静态文件及四个只读 API。Functions 源码和 _headers 只在离线审计验证，不请求其线上文件。部署元数据单独用 Pages API 核实。
 - `node qa/task58/guest.mjs <label> <version> fresh` 使用全新访客上下文。发布前只执行一次 `base 2026.12.19.1 seed`，保留旧生产访客配置。部署后以新标签和版本执行 `upgrade`，确认离线启动旧版、上线后真实更新、断网重载、重连、日文偏好、暗色及控制器。访客配置不提交。
 - CI 一旦失败，按 run、attempt、job 留存日志。对比测试前提、实际响应、浏览器状态和断言。记录每次重跑理由、范围和结果。Windows 原始树因 CRLF 有差异，线上字节以对应 Git 与 Linux artifact 为准。
