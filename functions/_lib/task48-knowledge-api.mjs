@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import {
   apiError,
   enforceD1RateLimit,
@@ -89,11 +90,7 @@ function handleError(error, requestId) {
       headers: PRIVATE_NO_STORE_HEADERS,
     });
   }
-  console.error(JSON.stringify({
-    event: "task48_knowledge_error",
-    request_id: requestId,
-    error_name: String(error?.name || "Error"),
-  }));
+  logServerError("task48_knowledge_error", error, { requestId });
   return apiError("knowledge_service_unavailable", "个人知识库服务暂不可用，请稍后重试", 503, requestId, {
     retryable: true,
     headers: PRIVATE_NO_STORE_HEADERS,

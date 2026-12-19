@@ -1,9 +1,10 @@
 import { Task12Error } from "./task12-model.mjs";
 import { ensureTask12Schema, readTask12AuthContext, resolveSessionState } from "./task12-service.mjs";
 import { task20TokenFromRequest, isTask20AndroidClient, webDownloadCookieName } from "./task20-model.mjs";
-import { sha256Hex } from "./cloudflare-foundation.mjs";
+import { apiError, sha256Hex } from "./cloudflare-foundation.mjs";
 import { hasTask27 } from "./task27-store.mjs";
 import { policyReacceptRequired } from './task27-policy.mjs';
+import { requestId } from "./server-http.mjs";
 
 export const WEB_SESSION_CONTEXT_HEADER = "X-Aeris-Session-Context";
 
@@ -68,4 +69,26 @@ export async function resolveTask12Account(context, options = {}) {
     return {authenticated:false,status:428,code:'policy_consent_required'};
   }
   return { authenticated: true, account: state.account, token, touched: Boolean(state.touched) };
+}
+
+export function authenticationError(result, context) {
+  return apiError(
+    String(result.code || (result.status === 401 ? "canonical_session_invalid" : "account_unavailable")),
+    result.status === 401 ? "登录会话无效，请重新登录" : "账户不可用",
+    result.status || 403,
+    requestId(context),
+  );
+}
+
+// Public/guest decisions and session resolution happen before this check.
+// Do not use for routes that must audit a denied action with the actor.
+export function routeAccount(result, requirement, context) {
+  if (!result.authenticated) return authenticationError(result, context);
+  if (requirement === "owner" && !result.account.is_super_admin) {
+    return apiError("owner_required", "只有站点所有者可以执行此操作", 403, requestId(context));
+  }
+  if (requirement === "admin" && !result.account.is_admin) {
+    return apiError("forbidden", "无管理员权限", 403, requestId(context));
+  }
+  return result.account;
 }

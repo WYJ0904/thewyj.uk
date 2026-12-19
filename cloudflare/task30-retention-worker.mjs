@@ -1,3 +1,5 @@
+import { logServerError } from "../functions/_lib/server-log.mjs";
+import { healthResponse, isHealthRequest } from "./maintenance-health.mjs";
 import {settleCases} from '../functions/_lib/task44-cases.mjs';
 import {alerts} from '../functions/_lib/task44-telegram.mjs';
 import { hasTask30, runPrivacyRetentionCleanup } from '../functions/_lib/task30-privacy-service.mjs';
@@ -71,11 +73,11 @@ export default {
     ctx.waitUntil(alerts(env).catch(()=>console.error('moderation_delivery_failed')));
     ctx.waitUntil(runAutomations(env).then(count => {
       if (count) console.log(JSON.stringify({event:'workflow_dispatch',count}));
-    }).catch(error => console.error(JSON.stringify({event:'workflow_dispatch_failed',error_name:error.name}))));
+    }).catch(error => logServerError("workflow_dispatch_failed", error)));
     ctx.waitUntil(runStudyReminders(env).then(({ checked, delivered, failed }) => {
       if (delivered || failed) console.log(JSON.stringify({ event: 'study_reminders', checked, delivered, failed }));
     }).catch(error => {
-      console.error(JSON.stringify({ event: 'study_reminders_failed', error_name: error.name }));
+      logServerError("study_reminders_failed", error);
     }));
     ctx.waitUntil(runAccountErasureOutbox(env).then(({ status, acknowledged, pending }) => {
       if (status === 'schema_not_ready' || pending > 0 || acknowledged > 0) {
@@ -86,31 +88,15 @@ export default {
     }));
     ctx.waitUntil(
       runRetention(env).catch((error) => {
-        console.error(
-          JSON.stringify({
-            event: 'task30_retention_worker_failed',
-            environment: String(env?.WYJ_ENVIRONMENT || 'unknown'),
-            error_name: String(error?.name || 'Error'),
-          }),
-        );
+        logServerError("task30_retention_worker_failed", error, { environment: env?.WYJ_ENVIRONMENT || "unknown" });
       }),
     );
   },
 
   async fetch(request, env) {
-    if (request.method !== 'GET' || new URL(request.url).pathname !== '/health') {
-      return new Response('Not found', { status: 404 });
-    }
+    if (!isHealthRequest(request)) return new Response("Not found", { status: 404 });
     const schemaReady = await hasTask30(env?.WYJ_DB).catch(() => false);
-    return Response.json(
-      {
-        ok: true,
-        service: 'thewyj-task30-retention',
-        environment: String(env?.WYJ_ENVIRONMENT || 'development'),
-        schema_ready: schemaReady,
-      },
-      { headers: { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } },
-    );
+    return healthResponse("thewyj-task30-retention", env, { schema_ready: schemaReady });
   },
 };
 

@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import {
   apiError,
   classifyCloudError,
@@ -60,11 +61,7 @@ function handleError(error, requestId) {
       headers: PRIVATE_NO_STORE_HEADERS,
     });
   }
-  console.error(JSON.stringify({
-    event: "task49_curriculum_error",
-    request_id: requestId,
-    kind: classifyCloudError(error),
-  }));
+  logServerError("task49_curriculum_error", error, { requestId, kind: classifyCloudError(error) });
   return apiError("curriculum_unavailable", "课程系统暂不可用，请稍后重试", 503, requestId, {
     retryable: true,
     headers: PRIVATE_NO_STORE_HEADERS,

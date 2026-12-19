@@ -1,3 +1,4 @@
+import { safeErrorName } from "./server-log.mjs";
 import { systemNotificationText } from './task45-notice.mjs';
 import { eventCopy } from '../../js/account/event-copy.js';
 import { LANGUAGES, supportedLanguage } from '../../js/core/locale.js';
@@ -1680,7 +1681,7 @@ export async function sendTransactionalEmail(env, options = {}) {
       locale = (await db.prepare('SELECT locale FROM task45_display_language WHERE user_id=?1').bind(owner).first())?.locale;
     } catch (error) {
       // Recovery and security notices must still work during a schema rollback.
-      console.warn(JSON.stringify({event:'mail_locale_unavailable', error_name:error.name}));
+      console.warn(JSON.stringify({event:'mail_locale_unavailable', error_name:safeErrorName(error)}));
     }
   }
   const event = options.kind === 'account_security_notice' && eventCopy(options.securityEvent,locale);

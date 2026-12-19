@@ -1,11 +1,12 @@
+import { logServerError } from "./server-log.mjs";
+import { jsonReader, localizedError, methodNotAllowed, methodsByPath, requestId, routeRateLimit } from "./server-http.mjs";
 import {
   apiError,
   classifyCloudError,
-  enforceD1RateLimit,
   featureFlags,
   jsonResponse,
 } from "./cloudflare-foundation.mjs";
-import { resolveTask12Account } from "./task12-auth.mjs";
+import { authenticationError, resolveTask12Account } from "./task12-auth.mjs";
 import { task27EnrollmentEnabled } from './task27-auth.mjs';
 import {
   TASK18_BUILD,
@@ -44,47 +45,13 @@ const ROUTES = new Map([
   ["GET /api/admin/task18/status", { auth: "owner", body: 0, limit: 30, window: 60 }],
 ]);
 
-const METHODS_BY_PATH = new Map();
-for (const key of ROUTES.keys()) {
-  const splitAt = key.indexOf(" ");
-  const method = key.slice(0, splitAt);
-  const path = key.slice(splitAt + 1);
-  if (!METHODS_BY_PATH.has(path)) METHODS_BY_PATH.set(path, new Set());
-  METHODS_BY_PATH.get(path).add(method);
-}
-
-function requestId(context) {
-  return context.data?.requestId || "";
-}
+const METHODS_BY_PATH = methodsByPath(ROUTES);
 
 function response(payload, status, context, headers = {}) {
   return jsonResponse(payload, status, requestId(context), { "Cache-Control": "private, no-store", ...headers });
 }
 
-async function readJson(request, maximumBytes) {
-  if (!maximumBytes) return {};
-  const declared = Number(request.headers.get("Content-Length") || 0);
-  if (declared > maximumBytes) throw new Task18Error("请求内容过大", 413, "request_too_large");
-  const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > maximumBytes) throw new Task18Error("请求内容过大", 413, "request_too_large");
-  try {
-    const payload = JSON.parse(new TextDecoder().decode(bytes) || "{}");
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("object required");
-    return payload;
-  } catch (_) {
-    throw new Task18Error("请求 JSON 格式无效", 400, "invalid_json");
-  }
-}
-
-function authenticationError(result, context) {
-  const code = String(result.code || (result.status === 401 ? "canonical_session_invalid" : "account_unavailable"));
-  return apiError(
-    code,
-    result.status === 401 ? "登录会话无效，请重新登录" : "账户不可用",
-    result.status || 403,
-    requestId(context),
-  );
-}
+const readJson = jsonReader(Task18Error, { objectOnly: true, skipWithoutLimit: true });
 
 async function authenticate(context, requirement) {
   const result = await resolveTask12Account(context);
@@ -172,9 +139,7 @@ export async function handleTask18Request(context) {
   if (!descriptor) {
     const allowed = METHODS_BY_PATH.get(url.pathname);
     if (!allowed) return null;
-    return apiError("method_not_allowed", "此接口不支持当前请求方法", 405, requestId(context), {
-      headers: { Allow: [...allowed].join(", ") },
-    });
+    return methodNotAllowed(allowed, requestId(context));
   }
   const flags = featureFlags(context.env);
   if (!flags.task18AdminMessages) {
@@ -197,10 +162,7 @@ export async function handleTask18Request(context) {
     if (descriptor.auth === "admin" && !account.is_admin) {
       throw new Task18Error("无管理员权限", 403, "forbidden");
     }
-    const rate = await enforceD1RateLimit(context, {
-      enabled: flags.d1RateLimit,
-      limit: descriptor.limit,
-      windowSeconds: descriptor.window,
+    const rate = await routeRateLimit(context, flags, descriptor, {
       scope: `${method}:${url.pathname}`,
       subject: account.id,
     });
@@ -225,17 +187,9 @@ export async function handleTask18Request(context) {
       }).catch(() => undefined);
     }
     if (error instanceof Task18Error) {
-      return apiError(error.code, error.message, error.status, requestId(context), {
-        retryable: error.retryable,
-        details: error.messageParams && { message_params: error.messageParams },
-      });
+      return localizedError(error, context);
     }
-    console.error(JSON.stringify({
-      event: "task18_cloud_error",
-      request_id: requestId(context),
-      route: url.pathname,
-      error_name: String(error?.name || "Error"),
-    }));
+    logServerError("task18_cloud_error", error, { requestId: requestId(context), route: url.pathname });
     const classification = classifyCloudError(error);
     return apiError(`task18_${classification}`, "管理员与站内消息服务暂时不可用", 503, requestId(context), { retryable: true });
   }

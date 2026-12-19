@@ -1,6 +1,7 @@
+import { logServerError } from "./server-log.mjs";
+import { methodNotAllowed, methodsByPath, routeRateLimit } from "./server-http.mjs";
 import {
   apiError,
-  enforceD1RateLimit,
   featureFlags,
   jsonResponse,
   sameOriginResult,
@@ -27,12 +28,7 @@ const ROUTES = new Map([
   ["POST /api/developer/tokens/revoke", { body: 4 * 1024, limit: 60, window: 60 }],
 ]);
 
-const METHODS_BY_PATH = new Map();
-for (const key of ROUTES.keys()) {
-  const [method, path] = key.split(" ");
-  if (!METHODS_BY_PATH.has(path)) METHODS_BY_PATH.set(path, new Set());
-  METHODS_BY_PATH.get(path).add(method);
-}
+const METHODS_BY_PATH = methodsByPath(ROUTES);
 
 function assertAllowedFields(payload, allowed) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -57,9 +53,7 @@ export async function handleTask47PortalRequest(context) {
   if (!descriptor) {
     const allowed = METHODS_BY_PATH.get(pathname);
     if (!allowed) return null;
-    return apiError("method_not_allowed", "此接口不支持当前请求方法", 405, requestId, {
-      headers: { Allow: [...allowed].join(", ") },
-    });
+    return methodNotAllowed(allowed, requestId);
   }
 
   try {
@@ -81,10 +75,7 @@ export async function handleTask47PortalRequest(context) {
       ? await enrichAccountWithTask13(db, auth.account)
       : auth.account;
 
-    const rate = await enforceD1RateLimit(context, {
-      enabled: flags.d1RateLimit,
-      limit: descriptor.limit,
-      windowSeconds: descriptor.window,
+    const rate = await routeRateLimit(context, flags, descriptor, {
       scope: `task47_portal:${method}:${pathname}`,
       subject: account.id,
     });
@@ -144,12 +135,7 @@ export async function handleTask47PortalRequest(context) {
         retryable: Boolean(error.retryable),
       });
     }
-    console.error(JSON.stringify({
-      event: "task47_portal_error",
-      request_id: requestId,
-      route: pathname,
-      error_name: String(error?.name || "Error"),
-    }));
+    logServerError("task47_portal_error", error, { requestId, route: pathname });
     return apiError("developer_portal_unavailable", "开发者中心服务暂不可用，请稍后重试", 503, requestId, {
       retryable: true,
     });

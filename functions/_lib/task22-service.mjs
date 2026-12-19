@@ -1,3 +1,4 @@
+import { guardedStatements } from "./d1-statements.mjs";
 import { scanFileOrphans, pruneFileAudit, cleanupStorageBudget,enqueueMultipartAbort,retryMultipartAborts,beginMultipartAllocation } from './secure-file-cleanup.mjs';
 import { sha256Hex } from "./cloudflare-foundation.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
@@ -60,17 +61,7 @@ function requireStorage(storage) {
   return storage;
 }
 
-async function first(db, sql, values = []) {
-  return await requireDatabase(db).prepare(sql).bind(...values).first();
-}
-
-async function all(db, sql, values = []) {
-  return (await requireDatabase(db).prepare(sql).bind(...values).all()).results || [];
-}
-
-async function run(db, sql, values = []) {
-  return await requireDatabase(db).prepare(sql).bind(...values).run();
-}
+const { first, all, run } = guardedStatements(requireDatabase);
 
 function isExpired(row, now = Date.now()) {
   return !Number.isFinite(Date.parse(String(row?.expires_at || ""))) || Date.parse(row.expires_at) <= now;

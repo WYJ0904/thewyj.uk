@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import { apiError, jsonResponse } from "./cloudflare-foundation.mjs";
 import {
   TASK47_API_VERSION,
@@ -234,12 +235,7 @@ export async function handleTask47V1Request(context) {
         headers: v1VersionHeaders(error.headers || {}),
       });
     }
-    console.error(JSON.stringify({
-      event: "task47_v1_api_error",
-      request_id: requestId,
-      route: pathname,
-      error_name: String(error?.name || "Error"),
-    }));
+    logServerError("task47_v1_api_error", error, { requestId, route: pathname });
     return apiError("developer_api_unavailable", "只读 API 服务暂不可用，请稍后重试", 503, requestId, {
       retryable: true,
       headers: v1VersionHeaders(),

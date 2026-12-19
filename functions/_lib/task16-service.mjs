@@ -1,3 +1,4 @@
+import { guardedStatements } from "./d1-statements.mjs";
 import { sha256Hex } from "./cloudflare-foundation.mjs";
 import { hasAccountEntitlement } from "./task13-model.mjs";
 import { unitStamp, hasMoneyUnits, currencyDecisionStamp } from './finance-money-units.mjs';
@@ -51,17 +52,7 @@ function requireDatabase(db) {
   return db;
 }
 
-async function first(db, sql, values = []) {
-  return await requireDatabase(db).prepare(sql).bind(...values).first();
-}
-
-async function all(db, sql, values = []) {
-  return (await requireDatabase(db).prepare(sql).bind(...values).all()).results || [];
-}
-
-async function run(db, sql, values = []) {
-  return await requireDatabase(db).prepare(sql).bind(...values).run();
-}
+const { first, all, run } = guardedStatements(requireDatabase);
 
 async function task21FinanceLinkTablesReady(db) {
   const row = await first(db, `SELECT COUNT(*) AS count FROM sqlite_master

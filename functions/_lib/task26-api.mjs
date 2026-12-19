@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import { apiError, classifyCloudError, enforceD1RateLimit, featureFlags, jsonResponse } from './cloudflare-foundation.mjs';
 import { resolveTask12Account } from './task12-auth.mjs';
 import { enrichAccountWithTask13, enrichAccountsWithTask13 } from './task13-service.mjs';
@@ -152,7 +153,7 @@ export async function handleTask26Request(context){
   return jsonResponse({ok:true,...result},200,id,{'Cache-Control':'private, no-store'});
  }catch(error){
   if(error instanceof LearningError)return apiError(error.code,error.message,error.status,id,{retryable:error.status>=500||error.code==='learning_projection_busy'});
-  console.error(JSON.stringify({event:'task26_error',request_id:id,kind:classifyCloudError(error)}));
+  logServerError("task26_error", error, { requestId: id, kind: classifyCloudError(error) });
   return apiError('learning_unavailable','自适应学习暂不可用，普通测验仍可使用；待同步答题请保留后重试',503,id,{retryable:true});
  }
 }
