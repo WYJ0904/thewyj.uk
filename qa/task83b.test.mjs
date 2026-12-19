@@ -62,3 +62,23 @@ test('strict receipt suggestion, no currency inferred from a symbol',()=>{
   for(const bad of [{amount:1},{amount:'123.000'},{direction:'refund'},{action:'credit'},{merchant:'\0'},
     {currency:'JPY',currencyEvidence:'JPY'}])assert.throws(()=>read(bad));
 });
+
+test('mixed CSV keeps invalid records out of totals and requires a second review',async()=>{
+  const second=row.replace('5678','9191').replace('12.34','12.345');
+  const third=row.replace('5678','9292').replace('12-17','02-30');
+  const {bills}=parseBills(csv+row+second+third,{review:true});
+  const review=existing=>prepare(bills,'demo','CNY',existing,{},{review:true});
+  const {items,issues}=await review({});
+  assert.equal(items.length,1);
+  assert.deepEqual(issues.map(r=>[r.bill.record,r.field]),[[2,'amount'],[3,'time']]);
+  const saved={[items[0].item.id]:items[0].item};
+  bills[1].amount='8.64';
+  const remaining=await review(saved);
+  assert.equal(remaining.duplicates,1);
+  assert.equal(remaining.items.length,1);
+  assert.equal(remaining.items[0].item.amount_minor,864);
+  assert.equal(remaining.items[0].bill.selected,false);
+  assert.equal(remaining.issues.length,1);
+  assert.throws(()=>parseBills(csv+row+row.replace('12.34','12.35'),{review:true}));
+  assert.throws(()=>parseBills(csv+row+second.replace('Demo','=CMD'),{review:true}));
+});

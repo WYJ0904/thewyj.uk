@@ -49,7 +49,13 @@ await withLocalApp(async ({after,password,db,errors})=>{
     await d.locator('summary').click();
     await d.screenshot({path:out+'/edited.png'});
     await b('close').click();assert.deepEqual(await query(),[]);
-    await open();await upload();await b('currency').selectOption('CNY');await b('review').click();
+    await open();
+    const broken=csv.split('\r\n')[2].replace('12.34','12.345').replace('5678','9191');
+    await b('csv').setInputFiles({name:'mixed.csv',mimeType:'text/csv',buffer:Buffer.from(csv+broken)});
+    await b('currency').selectOption('CNY');await b('review').click();
+    const repair=d.locator('[aria-invalid=true]');
+    await repair.waitFor();
+    assert.deepEqual(await query(),[]);
     async function confirm(){
       const result=p.waitForResponse(r=>r.url().endsWith('/api/finance/sync')&&r.request().method()==='POST');
       await b('save').click();
@@ -58,6 +64,16 @@ await withLocalApp(async ({after,password,db,errors})=>{
     }
     await confirm();
     assert.deepEqual(await query(),[{currency:'CNY',amount_minor:1234,direction:'expense'}]);
+    await repair.waitFor();
+    assert.equal(await b('save').isVisible(),false);
+    await repair.fill('8.64');
+    await b('review').click();
+    await d.locator('input[type=checkbox]').waitFor();
+    assert.equal(await b('save').isVisible(),false);
+    assert.equal((await query()).length,1);
+    await d.locator('input[type=checkbox]').check();
+    await confirm();
+    assert.deepEqual((await query()).map(r=>r.amount_minor).sort((a,b)=>a-b),[864,1234]);
     await p.reload();await open();await upload();await b('currency').selectOption('USD');await b('review').click();
     await p.waitForFunction(()=>document.querySelector('[data-b=status]').textContent.includes('重复或疑似重复 1'));
     assert.equal(await b('save').isVisible(),false);
@@ -94,9 +110,9 @@ await withLocalApp(async ({after,password,db,errors})=>{
     await b('currency').selectOption('JPY');await b('review').click();
     assert.equal(await b('save').isVisible(),false);
     await b('amount').fill('65');await b('review').click();await b('save').waitFor();
-    assert.equal((await query()).length,1);
+    assert.equal((await query()).length,2);
     await d.screenshot({path:out+'/receipt.png'});await confirm();
-    assert.deepEqual(await query(),[{currency:'CNY',amount_minor:1234,direction:'expense'},{currency:'JPY',amount_minor:65,direction:'expense'}]);
+    assert.deepEqual((await query()).sort((a,b)=>a.amount_minor-b.amount_minor),[{currency:'JPY',amount_minor:65,direction:'expense'},{currency:'CNY',amount_minor:864,direction:'expense'},{currency:'CNY',amount_minor:1234,direction:'expense'}]);
     for(const lang of ['en','ja']){
       const change=p.waitForResponse(r=>r.url().endsWith('/api/account/display-language')&&r.request().method()==='POST');
       await p.locator('#sidebarLanguage select').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},lang);
