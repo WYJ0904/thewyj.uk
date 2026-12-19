@@ -1,6 +1,6 @@
 # Task58 · Aeris Web 集成验收与发布记录
 
-**本地候选已集成，尚未放行。** 2026-12-19 14:04 北京时间首次登记。目标截止为 12 月 20 日 08:00。最终证据按候选、PR、合入后主线、部署和访客验收分别登记。测试日志与合成数据留在各 worktree 忽略路径，禁止把配置文件、浏览器用户目录或原始请求上传。
+**集成候选与验收记录。** [#255 的主线 CI 和部署回执](https://github.com/WYJ0904/thewyj.uk/pull/255) 是最终发布依据。 2026-12-19 14:04 北京时间首次登记。目标截止为 12 月 20 日 08:00。最终证据按候选、PR、合入后主线、部署和访客验收分别登记。测试日志与合成数据留在各 worktree 忽略路径，禁止把配置文件、浏览器用户目录或原始请求上传。
 
 ## 起点与历史门禁
 
@@ -16,11 +16,11 @@
 | 任务 | 分支 | 接口和文件责任 | PR / Hosted CI / Preview |
 | --- | --- | --- | --- |
 | 56 | codex/task56-server-common | Functions 请求、验证、错误、日志与 D1 公共层。维持 API 状态、字段、认证及幂等 | [#250](https://github.com/WYJ0904/thewyj.uk/pull/250) 6142d9f2 · [CI 通过](https://github.com/WYJ0904/thewyj.uk/actions/runs/50453858665) · [Preview](https://c73d7ff9.thewyj-uk.pages.dev) |
-| 54 | codex/task54-js-architecture | app.js 模块提取、初始化、导出和销毁。与 53 保留路由语义，与 57 保留加载入口 | [#253](https://github.com/WYJ0904/thewyj.uk/pull/253) d751eb06 · [CI 复验中](https://github.com/WYJ0904/thewyj.uk/actions/runs/50456675893) · [Preview](https://3ee691e3.thewyj-uk.pages.dev) |
-| 55 | codex/task55-css-architecture | CSS 层次、变量、响应式和管理页。保留导航专属样式及加载顺序 | [#252](https://github.com/WYJ0904/thewyj.uk/pull/252) f54b0940 · [CI 复验中](https://github.com/WYJ0904/thewyj.uk/actions/runs/50454631198) · [Preview](https://170983fb.thewyj-uk.pages.dev) |
-| 53 | codex/task53-workspace-navigation | router、design-system、工作空间 HTML、历史与草稿恢复。保持原深链接和权限 | [#251](https://github.com/WYJ0904/thewyj.uk/pull/251) 3c6988bb · [CI 复验中](https://github.com/WYJ0904/thewyj.uk/actions/runs/50456072081) · [Preview](https://ceaee5b9.thewyj-uk.pages.dev) |
+| 54 | codex/task54-js-architecture | app.js 模块提取、初始化、导出和销毁。与 53 保留路由语义，与 57 保留加载入口 | [#253](https://github.com/WYJ0904/thewyj.uk/pull/253) 7c2f1b5e · [CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/50458696903) · [Preview](https://d06c050c.thewyj-uk.pages.dev) |
+| 55 | codex/task55-css-architecture | CSS 层次、变量、响应式和管理页。保留导航专属样式及加载顺序 | [#252](https://github.com/WYJ0904/thewyj.uk/pull/252) f54b0940 · [CI 第二次通过](https://github.com/WYJ0904/thewyj.uk/actions/runs/50454631198) · [Preview](https://170983fb.thewyj-uk.pages.dev) |
+| 53 | codex/task53-workspace-navigation | router、design-system、工作空间 HTML、历史与草稿恢复。保持原深链接和权限 | [#251](https://github.com/WYJ0904/thewyj.uk/pull/251) 3c6988bb · [CI 通过](https://github.com/WYJ0904/thewyj.uk/actions/runs/50456072081) · [Preview](https://ceaee5b9.thewyj-uk.pages.dev) |
 | 57 | codex/task57-loading-performance | 初始化时机、动态入口、SW 安装与缓存、弱网和失败恢复 | [#254](https://github.com/WYJ0904/thewyj.uk/pull/254) ac2a7fda · [CI 通过](https://github.com/WYJ0904/thewyj.uk/actions/runs/50455852304) · [Preview](https://3809bea3.thewyj-uk.pages.dev) |
-| 58 | codex/task58-integration | 逐项集成、公共冲突解决、发布版本、三语日志、最终资产、路线图、验收和唯一发布窗口 | 代码候选 73292df1，待集成门禁 |
+| 58 | codex/task58-integration | 逐项集成、公共冲突解决、发布版本、三语日志、最终资产、路线图、验收和唯一发布窗口 | [#255 验收和发布回执](https://github.com/WYJ0904/thewyj.uk/pull/255) |
 
 ## 集成与停止条件
 
@@ -58,3 +58,34 @@ Task58 完整验收前不启动第二阶段。已核对用户另建的 59–66 �
 ### Preview 数据库修复
 
 旧 Task52、Task53 和 Task56 Git Preview 的匿名 GET /api/v1/tools 均返回 503 task47_schema_not_ready。Task56 首次关联号为 `a6cb3f6d-4180-46e5-914c-94a38c642a8d`。项目 Preview 指向 wyj-cloud-preview，区别于生产。经 Pages 资源核查仅四个 Preview 环境复用此库。wyj_d1_migrations 停在 0061，Task47 元数据、表和触发器均缺失。隔离 SQLite 重放前 61 个脚本并重复执行 0062，无已有对象变更和外键错误。Task47 Miniflare 套件通过。仅在 Preview 用限定单文件的 Wrangler 迁移计划应用原 0062，复核架构版本 1。三处原路径均恢复 401 bearer_token_required，Task56 复测关联号 `652f3dc2-7e00-4680-bfb2-2c9eb36d36f9`。生产前后均为 401。未改配置、密钥、开关或生产数据。未把共享 Preview 的 0063–0067 当作已应用，依赖这些表的认证场景使用隔离数据。
+
+## 集成复验
+
+[集成 PR #255](https://github.com/WYJ0904/thewyj.uk/pull/255) 记录最终 SHA、各次 CI 与实际部署。以下代码点用于区分修复前后。更新索引不会追认未测项目。
+
+- [83878e6b](https://github.com/WYJ0904/thewyj.uk/commit/83878e6bd3822693ab30eb490038da8f09235c68) 的 [首轮 CI](https://github.com/WYJ0904/thewyj.uk/actions/runs/50457341393) 为 7 项成功、1 项失败、2 项按原规则跳过。浏览器和 Pages 成功，[JavaScript 作业](https://github.com/WYJ0904/thewyj.uk/actions/runs/50457341393/job/155688778985) 在 Task26 账户删除脚本失败。原脚本仍从 app.js 提取迁出的函数。另行复现错题复判的旧函数定位错误。采用 c8e79ea8 调用真实会话清理函数并验证复判源码非空，保留原业务断言并增加本人和他人草稿隔离。完整 `npm run test:task26` 本地通过。该结果不改变 Task26 的历史例外。
+- 首轮 [Git Preview](https://c92d06f0.thewyj-uk.pages.dev) 对照 Git 和 Linux 两次构建的 334 行，165 个静态 URL 与 4 个 API 通过。五个访客页面各测 3 种语言和 2 种宽度主题组合，30 项通过。核对三语更新日志、上一版本、无水平溢出、试用页 JSON 输入与动态错误、离线重载与重连。仅测访客。
+- [#253 应用作业](https://github.com/WYJ0904/thewyj.uk/actions/runs/50457868916/job/155690687221) 曾在免费用户关闭单词上限提示后停留于会员页。首轮集成应用作业通过，但在临时 D1 加入迟到 input 后用原 8 秒上限复现。进入会员页后语言已清空，隐藏视图刷新仍抢占提示记录。c5216b5f 仅允许已选择学习语言时自动提示，保持 15 词限制、服务端拒绝和用户草稿。最终复测见 PR。
+- [Task55 首轮](https://github.com/WYJ0904/thewyj.uk/actions/runs/50454631198/attempts/1) 的 500 与服务端同一请求未能关联。[第二次尝试](https://github.com/WYJ0904/thewyj.uk/actions/runs/50454631198/attempts/2) 及首轮集成原工具箱作业均通过。原线程无完整因果证据时已定向重试一次，没有因此认定为已证实的基础设施故障。
+- Task54 直接突发调用工具箱的高压样本在原基线及来源分支均观察到请求超时。逐次等待的 20 次均成功。保留 [来源记录](../task54/REPORT.md) 和正常路由下的独立结果。
+
+### 访客试用页冷启动
+
+[交替实测样本](performance.json) 使用相同后端、临时 D1、Chrome 159 和相同的 JSON 校验操作。对比 930d7ae8 与 cc2cb649 两个前端快照，后者和首轮集成 83878e6b 的公开字节相同，早于最后的提示守卫。每组五次，中位数如下。
+
+| 环境 | ready ms | FCP ms | 采样 LCP ms | JS/CSS 请求 | 解码字节 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1440 浅色，基线 | 1799 | 1812 | 1812 | 74 | 3975805 |
+| 1440 浅色，集成 | 1734 | 1740 | 1740 | 86 | 3458702 |
+| 390 暗色、受限网络和 CPU，基线 | 8422 | 8424 | 8424 | 74 | 3975805 |
+| 390 暗色、受限网络和 CPU，集成 | 9025 | 9020 | 9020 | 87 | 3737740 |
+
+桌面 ready 中位数缩短约 65 ms，节流组增加约 603 ms。拆分减少首屏解码字节，增加了同步图中的请求，额外往返在延迟较高时可能抵消字节收益。主机仍有并发负载，不能据此作因果或全站加速结论。未测实体设备。
+
+### R2 发布候选
+
+代码提交 `49172e9bb7621757d61c4714e6a4d42ab4441171`，Web v2026.12.19.2，资源 `20261219-aeris-task58-workspaces-r2`。本地白名单 334 项，核心 81、安装 140、摘要 131。发布摘要 `8be4e4b191737c6cb4be161997035805b417db5b75cda1e87eac4ace5fdd91ee`。与首轮集成共用业务基线，本次修正迟到事件触发重复会员提示，重生成独立标识，不复用首轮缓存。
+
+首轮本地 Chrome 六组路由共 130 项通过，含管理标签 P07 开关。R2 原 8 秒超额返回用例已通过，单独补发隐藏输入事件，在 P07 开关两种条件下均回到英语页面，实际开局请求均保持 403。Task54 新增的回归另验证同步复判刷新、两次返回、保留 16 个原词且未开局。没有修改额度、语言会员或授权判断。
+
+最终 CI、Preview、主线合并和生产验收按 [#255 的回执](https://github.com/WYJ0904/thewyj.uk/pull/255) 逐项判定。R2 记录不代表已经发布。
