@@ -27,13 +27,14 @@
 | [视口矩阵](matrix.json) | 320、390、768、1024、1440、1920 × 中英日 × 明暗共 36 组。逐组操作首页、学习、工具，检查页面宽度、唯一当前项、入口大小、切换及手机顶栏。另测触摸抽屉与传输返回。 |
 | [操作流程](flows.json) | 键盘、鼠标、双滚动位置、后退前进、刷新、词表、文本工具、实际 FileList 与参数、账本和传输子页、三种默认值、深链接、退出换人、会员拦截、管理员、旧 /select、撤销会话、匿名分享读取。 |
 | [离线](offline.json) | 实际 Service Worker 控制下断网重载，受保护页等待会话验证，联网回到工具，返回学习保留词表。 |
-| 工程检查 | 路由、核心、I03、I05、I07、动效、仪表盘、旧 UI、工具、会员、语言、SW 共 60 项通过。模块图 99 文件 315 导入，存储合同 41 个键族。异步反馈、功能覆盖与仓库审计通过。 |
+| 工程检查 | 路由、核心、I03、I05、I07、动效、仪表盘、旧 UI、工具、会员、语言、SW 共 60 项通过，另有 Task45 的 28 项语言检查通过。模块图 99 文件 315 导入，存储合同 41 个键族。异步反馈、功能覆盖与仓库审计通过。 |
 | 证据限制 | 浏览器中的 Android 导航桥、触摸和减弱动效模拟。未在实体手机或原生 WebView 验收。未穷举每个业务编辑器、支付、后台操作或历史客户端。未改 Android、D1 schema、权限、权益、生产配置或 CI 断言。 |
 
 首次 1024px 切换键只有 40px，已提高至 44px 并按原断言复测。320px 主题键换行已修复。前进位置用例最初两个目标都触底到 360px，改成先测得真实位置再滚至其一半，保留两次位置必须不同和恢复偏差小于 3px 的断言。录屏由独立合成浏览器会话产生，去掉启动等待，不含登录输入。
 
 ```sh
 node --test qa/task53/navigation.test.mjs local-backend/test_core_js.mjs local-backend/test_i03_public_pages.mjs local-backend/test_i05_workspace_shell.mjs local-backend/test_motion_js.mjs local-backend/test_home_widgets_js.mjs local-backend/test_i07_motion_engine.mjs local-backend/test_v6_ui_contracts.mjs local-backend/test_tools_js.mjs local-backend/test_membership_js.mjs local-backend/test_language_js.mjs qa/p07-release/sw-install.test.mjs
+node --test qa/task45/locale.test.mjs
 node qa/task53/browser.mjs matrix
 node qa/task53/browser.mjs flows
 node qa/task53/browser.mjs offline
@@ -51,8 +52,10 @@ node qa/aeris-release/ci-pages-build.mjs artifacts/task53/pages.json
 
 [首次 Cloud-only 作业](https://github.com/WYJ0904/thewyj.uk/actions/runs/50454209256/job/155679150498) 在 `qa/aeris/home-widgets-browser.mjs:13` 失败。品牌与首页菜单重复标记为 home，第一个链接的 aria-current 为空。保留原断言，侧栏品牌改用顶栏品牌相同的 data-site-nav 链接，首页菜单独占 data-v3-nav 的 home 键。新增浏览器检查验证唯一菜单、切换至更新日志再点品牌返回并恢复选中态。首版的 [Git Preview](https://071442f9.thewyj-uk.pages.dev) 只做匿名检查。附加本地 Chrome 双标签页退出换人和 WebKit 27.2 触摸、草稿、后退前进通过。最终 CI 与 Preview 以 PR 对应提交的回执为准。
 
+Task58 在集成时发现旧分组改名后遗留两条未使用的消息。本分支也复现了 Task45 调用方检查失败，仅删除 nav.productivity 与 nav.devices 两个已无调用的标题。该测试按原断言复跑 28 项通过。
+
 ## Task58 集成
 
-主实现 `c8c278a1`，随后 `2d23c5fa` 由既有脚本替换 84 个文件的资源标识并生成摘要。基于 930d7ae8 的构建检查核验 302 个白名单文件、81 个核心资源、110 个安装资源和 101 个摘要，资源标识 `20261219-aeris-task53-navigation`，发布摘要 `8bcca4d04f46c3086d24c74faaafec30f2c9be3c61290c9b6f8ada005855248d`。无二进制资产变化。
+主实现 `c8c278a1`，随后 `2d23c5fa` 由既有脚本替换 84 个文件的资源标识并生成摘要。基于 930d7ae8 的构建检查核验 302 个白名单文件、81 个核心资源、110 个安装资源和 101 个摘要，资源标识 `20261219-aeris-task53-navigation`，发布摘要 `7780a57f86fb982cd1f74f878e7e32e2f71678eecb25c41664871bbba382ca55`。无二进制资产变化。
 
 合入时按职责迁移 app.js 的会话、路由和启动钩子，保留 tools.js 同一用户编辑器恢复和清理、router.js 状态模型、design-system.js 导航绑定、index.html 控件、三语词典和 workspace-experience.css 的末尾局部样式。与 Task54、55、57 交界为入口、工具延迟加载代理和样式顺序。合并后统一生成发布资源 URL 和完整性摘要，再跑上述浏览器与离线用例。回退时撤销本功能与对应生成改动并由集成方重建同一版本完整资源集。旧客户端忽略新增键，无需数据库回滚。
