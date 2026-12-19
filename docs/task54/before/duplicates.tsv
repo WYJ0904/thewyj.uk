@@ -1,0 +1,4 @@
+bodyChars	sites
+150	js/admin/cost-control.js:174:escapeHtml js/admin/formatters.js:262:escapeHtml
+143	js/core/ui.js:7:escapeHtml tools.js:318:escapeHtml
+160	js/finance/app.js:140:escapeHtml js/finance/candidates.js:270:escapeHtml js/profile/markdown.js:7:escapeHtml js/transfer/app.js:535:escapeHtml
