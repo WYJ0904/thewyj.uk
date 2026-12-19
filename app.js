@@ -1,19 +1,19 @@
-import { createPublicTrial } from "./js/core/public-trial.js?release=20261219-aeris-task64-swipe-actions";
-import { createVersionNotices, createProductFeedback } from "./js/core/product-updates.js?release=20261219-aeris-task64-swipe-actions";
-import { createCheckout } from "./js/membership/checkout.js?release=20261219-aeris-task64-swipe-actions";
-const importAdminConsole = createRetryableImport(new URL("./js/admin/console.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
-import { createSiteMessages } from "./js/account/site-messages.js?release=20261219-aeris-task64-swipe-actions";
-import { createOfflineRecovery } from "./js/core/offline-recovery.js?release=20261219-aeris-task64-swipe-actions";
-import { createStudySync } from "./js/language/sync-controller.js?release=20261219-aeris-task64-swipe-actions";
-import { createStudySession } from "./js/language/session-storage.js?release=20261219-aeris-task64-swipe-actions";
-import { createStudyDashboard } from "./js/language/study-dashboard.js?release=20261219-aeris-task64-swipe-actions";
-import { createPractice } from "./js/language/practice.js?release=20261219-aeris-task64-swipe-actions";
-import { createReview } from "./js/language/review.js?release=20261219-aeris-task64-swipe-actions";
-import { translate, displayLanguage } from './js/core/locale.js?release=20261219-aeris-task64-swipe-actions';
-import { messages } from './js/core/messages.js?release=20261219-aeris-task64-swipe-actions';
-import { installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261219-aeris-task64-swipe-actions';
-import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261219-aeris-task64-swipe-actions";
-import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261219-aeris-task64-swipe-actions';
+import { createPublicTrial } from "./js/core/public-trial.js?release=20261219-aeris-task58-workspaces-r3";
+import { createVersionNotices, createProductFeedback } from "./js/core/product-updates.js?release=20261219-aeris-task58-workspaces-r3";
+import { createCheckout } from "./js/membership/checkout.js?release=20261219-aeris-task58-workspaces-r3";
+const importAdminConsole = createRetryableImport(new URL("./js/admin/console.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
+import { createSiteMessages } from "./js/account/site-messages.js?release=20261219-aeris-task58-workspaces-r3";
+import { createOfflineRecovery } from "./js/core/offline-recovery.js?release=20261219-aeris-task58-workspaces-r3";
+import { createStudySync } from "./js/language/sync-controller.js?release=20261219-aeris-task58-workspaces-r3";
+import { createStudySession } from "./js/language/session-storage.js?release=20261219-aeris-task58-workspaces-r3";
+import { createStudyDashboard } from "./js/language/study-dashboard.js?release=20261219-aeris-task58-workspaces-r3";
+import { createPractice } from "./js/language/practice.js?release=20261219-aeris-task58-workspaces-r3";
+import { createReview } from "./js/language/review.js?release=20261219-aeris-task58-workspaces-r3";
+import { translate, displayLanguage } from './js/core/locale.js?release=20261219-aeris-task58-workspaces-r3';
+import { messages } from './js/core/messages.js?release=20261219-aeris-task58-workspaces-r3';
+import { installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261219-aeris-task58-workspaces-r3";
+import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261219-aeris-task58-workspaces-r3';
 let task27Ui = null;
 let developerPortalController = null;
 let developerPortalLoadPromise = null;
@@ -26,9 +26,9 @@ import {
   BACKEND_REFRESH_INTERVAL_MS,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261219-aeris-task64-swipe-actions";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261219-aeris-task64-swipe-actions";
-import { capabilityProblems, detectCapabilities } from "./js/core/capabilities.js?release=20261219-aeris-task64-swipe-actions";
+} from "./js/core/config.js?release=20261219-aeris-task58-workspaces-r3";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
+import { capabilityProblems, detectCapabilities } from "./js/core/capabilities.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   classifyNetworkFailure,
   createApiClient, userErrorKey, responseMessage,
@@ -37,8 +37,8 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261219-aeris-task64-swipe-actions";
-import { workspaceForPath, workspaceHref, navigationKey, createWorkspaceNavigation, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261219-aeris-task64-swipe-actions";
+} from "./js/core/api.js?release=20261219-aeris-task58-workspaces-r3";
+import { workspaceForPath, workspaceHref, navigationKey, createWorkspaceNavigation, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -54,12 +54,12 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261219-aeris-task64-swipe-actions";
-import { getSafeStorage, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261219-aeris-task64-swipe-actions";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261219-aeris-task64-swipe-actions";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, syncWorkspaceNavigation, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261219-aeris-task64-swipe-actions";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261219-aeris-task64-swipe-actions";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261219-aeris-task64-swipe-actions";
+} from "./js/core/session.js?release=20261219-aeris-task58-workspaces-r3";
+import { getSafeStorage, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261219-aeris-task58-workspaces-r3";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261219-aeris-task58-workspaces-r3";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, syncWorkspaceNavigation, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261219-aeris-task58-workspaces-r3";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261219-aeris-task58-workspaces-r3";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   installMotionSystem,
   motionDuration,
@@ -72,31 +72,31 @@ import {
   invalidateToastContext,
   animateRouteViewEntrance,
   createAssetPrefetcher,
-} from "./js/core/motion.js?release=20261219-aeris-task64-swipe-actions";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261219-aeris-task64-swipe-actions";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261219-aeris-task64-swipe-actions";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261219-aeris-task64-swipe-actions";
-const loadFeatureConsole = createRetryableImport(new URL("./js/core/feature-console.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
-import { createMasteryController } from "./js/language/mastery.js?release=20261219-aeris-task64-swipe-actions";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261219-aeris-task64-swipe-actions';
-import { wrongEntryWord } from './js/language/wrong-book.js?release=20261219-aeris-task64-swipe-actions';
-import { wrongReviewView } from './js/language/wrong-review.js?release=20261219-aeris-task64-swipe-actions';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261219-aeris-task64-swipe-actions";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261219-aeris-task64-swipe-actions";
-import { saveSpeechRate } from "./js/language/speech-rate.js?release=20261219-aeris-task64-swipe-actions";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261219-aeris-task64-swipe-actions";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261219-aeris-task64-swipe-actions";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261219-aeris-task64-swipe-actions";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261219-aeris-task64-swipe-actions";
-import { hasFutureWorkspaceSchema, homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261219-aeris-task64-swipe-actions";
-import { readHomeRecord } from "./js/core/home-preferences.js?release=20261219-aeris-task64-swipe-actions";
+} from "./js/core/motion.js?release=20261219-aeris-task58-workspaces-r3";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261219-aeris-task58-workspaces-r3";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261219-aeris-task58-workspaces-r3";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261219-aeris-task58-workspaces-r3";
+const loadFeatureConsole = createRetryableImport(new URL("./js/core/feature-console.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
+import { createMasteryController } from "./js/language/mastery.js?release=20261219-aeris-task58-workspaces-r3";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261219-aeris-task58-workspaces-r3';
+import { wrongEntryWord } from './js/language/wrong-book.js?release=20261219-aeris-task58-workspaces-r3';
+import { wrongReviewView } from './js/language/wrong-review.js?release=20261219-aeris-task58-workspaces-r3';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261219-aeris-task58-workspaces-r3";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261219-aeris-task58-workspaces-r3";
+import { saveSpeechRate } from "./js/language/speech-rate.js?release=20261219-aeris-task58-workspaces-r3";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261219-aeris-task58-workspaces-r3";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261219-aeris-task58-workspaces-r3";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261219-aeris-task58-workspaces-r3";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261219-aeris-task58-workspaces-r3";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261219-aeris-task58-workspaces-r3";
+import { readHomeRecord } from "./js/core/home-preferences.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   INTERACTION_STAGES,
   beginInteraction,
   installPerfGlobal,
   interactionTraceApi,
   withInteractionFeedback,
-} from "./js/core/perf.js?release=20261219-aeris-task64-swipe-actions";
+} from "./js/core/perf.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   PLAN_ID,
   DEFAULT_ZONE,
@@ -108,9 +108,9 @@ import {
   planAt,
   studyWeek,
   validPlan,
-} from "./js/language/study-plan.js?release=20261219-aeris-task64-swipe-actions";
-import { createPlannerView } from "./js/language/study-planner-view.js?release=20261219-aeris-task64-swipe-actions";
-import { sanitizeStudyRecords } from "./js/language/history.js?release=20261219-aeris-task64-swipe-actions";
+} from "./js/language/study-plan.js?release=20261219-aeris-task58-workspaces-r3";
+import { createPlannerView } from "./js/language/study-planner-view.js?release=20261219-aeris-task58-workspaces-r3";
+import { sanitizeStudyRecords } from "./js/language/history.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -126,13 +126,13 @@ import {
   sanitizeJapaneseWrittenForms,
   sanitizeProfile,
   trimRubricCache,
-} from "./js/language/quiz.js?release=20261219-aeris-task64-swipe-actions";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261219-aeris-task64-swipe-actions";
+} from "./js/language/quiz.js?release=20261219-aeris-task58-workspaces-r3";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
-} from "./js/language/wrong-book.js?release=20261219-aeris-task64-swipe-actions";
+} from "./js/language/wrong-book.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -141,13 +141,13 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261219-aeris-task64-swipe-actions";
-import { MEMBERSHIP_GOALS, normalizedMembershipGoal } from "./js/membership/plans.js?release=20261219-aeris-task64-swipe-actions";
-import { paymentStatusLabel, rechargeStatusLabel } from "./js/membership/recharge.js?release=20261219-aeris-task64-swipe-actions";
-const loadAdminFormatters = createRetryableImport(new URL("./js/admin/formatters.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
+} from "./js/membership/account.js?release=20261219-aeris-task58-workspaces-r3";
+import { MEMBERSHIP_GOALS, normalizedMembershipGoal } from "./js/membership/plans.js?release=20261219-aeris-task58-workspaces-r3";
+import { paymentStatusLabel, rechargeStatusLabel } from "./js/membership/recharge.js?release=20261219-aeris-task58-workspaces-r3";
+const loadAdminFormatters = createRetryableImport(new URL("./js/admin/formatters.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
 let adminFormatters;
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -776,7 +776,7 @@ function setInlineFeedback(target, feedbackState = "idle", text = "") {
   }
 }
 
-const loadRoomClient = createRetryableImport(new URL("./js/tools/room-client.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
+const loadRoomClient = createRetryableImport(new URL("./js/tools/room-client.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
 const offlineRecovery = createOfflineRecovery({
   get toolbox() { return toolbox; },
   loadRoomClient,
@@ -3573,7 +3573,7 @@ async function apiGet(path,options={}) {
   try{return await accountApiGet(path,options);}catch(error){if(error.code!=='policy_consent_required')throw error;await task27Ui.reaccept();return accountApiGet(path,options);}
 }
 const loadDeveloperPortalModule = createRetryableImport(
-  new URL("./js/account/api-tokens.js?release=20261219-aeris-task64-swipe-actions", import.meta.url),
+  new URL("./js/account/api-tokens.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url),
 );
 async function ensureDeveloperPortalController() {
   if (developerPortalController) return developerPortalController;
@@ -3598,7 +3598,7 @@ async function ensureDeveloperPortalController() {
   return developerPortalLoadPromise;
 }
 
-const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
+const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
 if (/^#pk=[A-F0-9]{16}$/.test(location.hash)) {
   sessionStorage.setItem('pkInvite', location.hash.slice(4));
   history.replaceState(history.state, '', location.pathname);
@@ -3614,18 +3614,18 @@ async function openPk() {
 document.getElementById('openPk')?.addEventListener('click', openPk);
 
 const toolbox = installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261219-aeris-task64-swipe-actions", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261219-aeris-task64-swipe-actions", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
-const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
-const loadKnowledgeModule = createRetryableImport(new URL("./js/knowledge/app.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
-const loadCurriculumModule = createRetryableImport(new URL("./js/curriculum/app.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
-const loadProfileModule = createRetryableImport(new URL("./js/profile/app.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
+const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
+const loadKnowledgeModule = createRetryableImport(new URL("./js/knowledge/app.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
+const loadCurriculumModule = createRetryableImport(new URL("./js/curriculum/app.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
+const loadProfileModule = createRetryableImport(new URL("./js/profile/app.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -4175,7 +4175,7 @@ function showAuthTransition(message = t('auth.checking')) {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261219-aeris-task64-swipe-actions" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261219-aeris-task58-workspaces-r3" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -5003,7 +5003,7 @@ async function boot() {
     return results;
   }
   const importUnifiedSearch = createRetryableImport(
-    new URL("./js/core/unified-search.js?release=20261219-aeris-task64-swipe-actions", import.meta.url),
+    new URL("./js/core/unified-search.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url),
   );
   async function ensureUnifiedSearchController() {
     if (unifiedSearchController) return unifiedSearchController;
@@ -5441,7 +5441,7 @@ async function boot() {
     }
     adminEmailCenterController?.load();
   }
-  const observabilityModule = createRetryableImport(new URL("./js/admin/observability.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
+  const observabilityModule = createRetryableImport(new URL("./js/admin/observability.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
   let adminObservabilityController = null;
   async function loadAdminObservability() {
     if (!isAdmin()) return;
@@ -5460,7 +5460,7 @@ async function boot() {
     }
     void adminObservabilityController?.load();
   }
-  const costModule = createRetryableImport(new URL("./js/admin/cost-control.js?release=20261219-aeris-task64-swipe-actions", import.meta.url));
+  const costModule = createRetryableImport(new URL("./js/admin/cost-control.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
   let adminCostController = null;
   async function loadAdminCostControl() {
     if (!isAdmin()) return;

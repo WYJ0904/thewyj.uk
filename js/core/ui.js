@@ -1,7 +1,7 @@
-import { escapeHtml } from "./html.js?release=20261219-aeris-task64-swipe-actions";
-import { displayLanguage, formatDateTime } from './locale.js?release=20261219-aeris-task64-swipe-actions';
-import { t } from './i18n.js?release=20261219-aeris-task64-swipe-actions';
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261219-aeris-task64-swipe-actions";
+import { escapeHtml } from "./html.js?release=20261219-aeris-task58-workspaces-r3";
+import { displayLanguage, formatDateTime } from './locale.js?release=20261219-aeris-task58-workspaces-r3';
+import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261219-aeris-task58-workspaces-r3";
 
 export const $ = (id) => document.getElementById(id);
 

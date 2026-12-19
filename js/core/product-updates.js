@@ -1,13 +1,13 @@
-import { t } from "./i18n.js?release=20261219-aeris-task64-swipe-actions";
-import { APP_VERSION } from "./config.js?release=20261219-aeris-task64-swipe-actions";
-import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task64-swipe-actions";
-import { safeStorageSet } from "./storage.js?release=20261219-aeris-task64-swipe-actions";
-import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task64-swipe-actions";
-import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-task64-swipe-actions";
-import { displayLanguage } from "./locale.js?release=20261219-aeris-task64-swipe-actions";
-import { messages } from "./messages.js?release=20261219-aeris-task64-swipe-actions";
-import { randomId } from "./capabilities.js?release=20261219-aeris-task64-swipe-actions";
-import { isTransientNetworkError } from "./api.js?release=20261219-aeris-task64-swipe-actions";
+import { t } from "./i18n.js?release=20261219-aeris-task58-workspaces-r3";
+import { APP_VERSION } from "./config.js?release=20261219-aeris-task58-workspaces-r3";
+import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task58-workspaces-r3";
+import { safeStorageSet } from "./storage.js?release=20261219-aeris-task58-workspaces-r3";
+import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task58-workspaces-r3";
+import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-task58-workspaces-r3";
+import { displayLanguage } from "./locale.js?release=20261219-aeris-task58-workspaces-r3";
+import { messages } from "./messages.js?release=20261219-aeris-task58-workspaces-r3";
+import { randomId } from "./capabilities.js?release=20261219-aeris-task58-workspaces-r3";
+import { isTransientNetworkError } from "./api.js?release=20261219-aeris-task58-workspaces-r3";
 
 export function createVersionNotices(host) {
   const {
