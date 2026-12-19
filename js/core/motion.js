@@ -538,6 +538,133 @@ export function flipLayout(container, mutateFn, options = {}) {
   return playFlipSnapshot(container, before, options);
 }
 
+// Only surface paint and a public label travel. The live destination owns
+// layout, focus, hit testing, and all application data from the first frame.
+export function createSharedTransition(view = globalThis.window) {
+  let active;
+  function cancel() {
+    active?.scope.dispose();
+    active = null;
+  }
+
+  function measure(surface, label) {
+    if (!surface?.isConnected || !surface.animate || skipSpatialMotion(view) ||
+        view.document.hidden || lightMotion(view) || !("scale" in surface.style)) return null;
+    const rect = surface.getBoundingClientRect();
+    if (!rect.width || !rect.height || rect.right <= 0 || rect.bottom <= 0 ||
+        rect.left >= view.innerWidth || rect.top >= view.innerHeight) return null;
+    const {visibility, backgroundColor, borderColor, boxShadow, borderTopLeftRadius} = view.getComputedStyle(surface);
+    if (visibility !== "visible") return null;
+    const radius = Math.min(parseFloat(borderTopLeftRadius) || 0, rect.width / 2, rect.height / 2);
+    const paint = {backgroundColor, borderColor, boxShadow,
+      borderRadius: 100 * radius / rect.width + "% / " + 100 * radius / rect.height + "%"};
+    const result = {rect, paint};
+    if (label?.textContent) {
+      const range = view.document.createRange();
+      range.selectNodeContents(label);
+      const lines = range.getClientRects();
+      if (lines.length === 1 && lines[0].width && lines[0].height && lines[0].width <= rect.width) {
+        const {color, font, letterSpacing} = view.getComputedStyle(label);
+        result.title = {text:label.textContent, rect:lines[0], color, font, letterSpacing};
+      }
+    }
+    return result;
+  }
+
+  function capture(key, surface, label) {
+    const first = measure(surface, label);
+    if (first && active?.key === key) {
+      // Reversal starts at the presented bounds, before cancelling the old FLIP.
+      const {layer, box, title} = active;
+      const {backgroundColor, borderColor, borderRadius, boxShadow, opacity} = view.getComputedStyle(box);
+      const snapshot = captureFlipSnapshot(layer);
+      first.rect = snapshot.get("box").rect;
+      first.paint = {backgroundColor, borderColor, borderRadius, boxShadow};
+      first.opacity = Number(opacity);
+      if (first.title && title) first.title.rect = snapshot.get("title").rect;
+    }
+    cancel();
+    return first && {...first, key};
+  }
+
+  function play(first, surface, label, returning = false) {
+    cancel();
+    if (!first) return;
+    const last = measure(surface, label);
+    if (!last) return;
+    const doc = view.document;
+    const scope = createMotionScope(view);
+    const duration = returning ? MOTION.page : MOTION.reorder;
+    const easing = MOTION.easing;
+    const layer = doc.createElement("div");
+    layer.dataset.sharedTransition = "";
+    layer.inert = true;
+    layer.setAttribute("aria-hidden", "true");
+    Object.assign(layer.style, {position:"fixed", inset:"0", pointerEvents:"none", overflow:"hidden", zIndex:"4"});
+    const before = new Map();
+    function part(key, start, end, styles) {
+      const node = doc.createElement("div");
+      node.dataset.flipKey = key;
+      Object.assign(node.style, {position:"absolute", left:end.left+"px", top:end.top+"px",
+        width:end.width+"px", height:end.height+"px", ...styles});
+      layer.append(node);
+      before.set(key, {rect:start});
+      return node;
+    }
+    const box = part("box", first.rect, last.rect, {boxSizing:"border-box", border:"1px solid", ...last.paint});
+    let title;
+    if (first.title && first.title.text === last.title?.text) {
+      const {font, letterSpacing, color, text} = last.title;
+      title = part("title", first.title.rect, last.title.rect, {font, letterSpacing, color,
+        display:"grid", placeContent:"center", whiteSpace:"nowrap"});
+      title.textContent = text;
+    }
+    doc.body.append(layer);
+    active = {key:first.key, scope, layer, box, title};
+    scope.add(() => layer.remove());
+    const finish = () => { if (active?.scope === scope) cancel(); };
+    const animate = (node, frames) => scope.trackAnimation(node.animate(frames, {duration, easing}));
+    try {
+      const flip = playFlipSnapshot(layer, before, {duration, easing});
+      scope.add(flip.cancel);
+      animate(box, [{...first.paint, opacity:first.opacity ?? (returning ? 0.32 : 1)},
+        {...last.paint, opacity:0.52, offset:0.68}, {...last.paint, opacity:0}]);
+      if (title) {
+        // Keep glyph metrics fixed. Interpolating font weight relayouts every frame.
+        animate(title, [{color:first.title.color, opacity:1}, {opacity:1, offset:0.94}, {opacity:0}]);
+        animate(label, [{opacity:0}, {opacity:0, offset:0.94}, {opacity:1}]);
+      }
+      const reveal = animate(surface, [{opacity:returning ? 0.72 : 0.42}, {opacity:1}]);
+      reveal.finished.then(finish, finish);
+    } catch {
+      // Partial WAAPI implementations can reject individual properties.
+      finish();
+      return;
+    }
+    const {scrollX, scrollY} = view;
+    scope.listen(view, "scroll", () => {
+      if (scrollX !== view.scrollX || scrollY !== view.scrollY) finish();
+    }, {passive:true});
+    scope.listen(view, "resize", finish);
+    scope.listen(view, "pagehide", finish);
+    scope.listen(doc, "visibilitychange", finish);
+    scope.listen(doc, "aeris-language-change", finish);
+    scope.listen(view.matchMedia?.("(prefers-reduced-motion: reduce)"), "change", finish);
+    if (view.ResizeObserver) {
+      const observer = new view.ResizeObserver(() => {
+        const rect = surface.getBoundingClientRect();
+        if (!surface.isConnected || Math.abs(rect.width - last.rect.width) > 1 ||
+            Math.abs(rect.height - last.rect.height) > 1) finish();
+      });
+      observer.observe(surface);
+      scope.add(() => observer.disconnect());
+    }
+    scope.timeout(finish, duration + MOTION.fast);
+  }
+
+  return {capture, play, cancel};
+}
+
 /**
  * Pointer-based drag-and-drop sorting controller with live FLIP sibling displacement,
  * pointercancel/Escape revert, and zero layout-thrashing during move.
