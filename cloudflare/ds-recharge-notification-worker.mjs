@@ -62,7 +62,7 @@ export default {
       || typeof input.orderId !== 'string' || !orderIdPattern.test(input.orderId)
       || input.eventId !== 'ds-recharge-review:' + input.orderId || input.reviewPath !== '/admin'
       || !['wechat_pay', 'alipay'].includes(input.provider) || !fixedPresets.has(input.paidFen)
-      || input.giftFen !== (input.paidFen === 88800 ? 12200 : 0)) return reply(400);
+      || (input.paidFen === 88800 ? ![11200, 12200].includes(input.giftFen) : input.giftFen !== 0)) return reply(400);
     const subject = input.recipient.subject;
     if (input.recipient.issuer !== issuer || typeof subject !== 'string' || !recipients.has(subject)) return reply(403);
     const provider = input.provider === 'wechat_pay' ? '微信支付' : '支付宝';

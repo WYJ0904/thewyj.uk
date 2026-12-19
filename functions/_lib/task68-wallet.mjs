@@ -29,7 +29,12 @@ function receipt(input, value) {
     || value.amountMicros !== value.paidMicros + value.giftMicros || !amount(value.creditMicros)
     || !value.orderId || !value.business || !value.quoteId
     || ['orderId', 'business', 'quoteId'].some(k => input[k] !== undefined && value[k] !== input[k])
-    || (value.business === 'membership' && value.giftMicros !== 0)) return unavailable();
+    || (value.business === 'membership' && value.giftMicros !== 0)
+    || (input.action === 'membership' && (value.amountMicros !== input.amountMicros
+      || value.creditMicros !== (input.credits ?? []).reduce((total, item) => total + item.amountMicros, 0)))
+    || (input.action === 'settle' && value.amountMicros !== input.amountMicros)
+    || (input.action === 'reserve' && ['reserved', 'dispatched'].includes(value.state)
+      && value.amountMicros !== input.amountMicros)) return unavailable();
   return value;
 }
 
