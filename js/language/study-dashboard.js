@@ -1,3 +1,4 @@
+import { posterButton } from "../core/progress-poster.js?release=20261219-aeris-joint-72-75";
 import { formatDateTime, formatNumber } from "../core/locale.js?release=20261219-aeris-joint-72-75";
 import { t } from "../core/i18n.js?release=20261219-aeris-joint-72-75";
 import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-joint-72-75";
@@ -300,6 +301,12 @@ export function createStudyDashboard(host) {
     $("studyTotalWords").title = t('planner.stats',{total:totalWords,skipped:totalWords-answeredWords,answered:answeredWords});
     $("studyWeekAccuracy").textContent = weekWords ? host.quizPercent(Math.round((weekCorrect / weekWords) * 100)) : "--";
     $("studyStreak").textContent = formatNumber(slice.streak.current);
+    const posters = $("studyPosters");
+    if (posters) {
+      posters.replaceChildren();
+      posters.hidden = !state.account?.local_posters;
+      if (!posters.hidden) posters.append(posterButton("study",answeredWords,records.length),posterButton("streak",slice.streak.current));
+    }
     $("studyWeekTotal").textContent = t('planner.questions',{count:weekWords});
     $("studyRecordCount").textContent = t('planner.records',{count:records.length});
     $("studySummary").textContent = [state.profile,host.studyLanguageName(language),recent

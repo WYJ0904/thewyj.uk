@@ -1,4 +1,5 @@
 import { runLifecycle } from '../functions/_lib/task73-lifecycle.mjs';
+import { trySettleInvites } from "../functions/_lib/task77-invites.mjs";
 import { runMembershipCycles } from "../functions/_lib/task67-commerce.mjs";
 import { logServerError } from "../functions/_lib/server-log.mjs";
 import { healthResponse, isHealthRequest } from "./maintenance-health.mjs";
@@ -71,6 +72,7 @@ import { runAutomations } from '../functions/_lib/task42-worker.mjs';
 
 export default {
   async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(trySettleInvites(env));
     ctx.waitUntil(runMembershipCycles(env).then(({ checked, failed }) => {
       if (checked) console.log(JSON.stringify({ event: "membership_cycles", checked, failed }));
     }).catch(error => logServerError("membership_cycles_failed", error)));

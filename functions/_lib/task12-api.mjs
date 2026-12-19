@@ -126,7 +126,10 @@ function passwordOptions(context) {
 }
 
 async function businessAccount(context, account, flags) {
-  if (flags.task13CloudReads) return await enrichAccountWithTask13(context.env.WYJ_DB, account);
+  if (flags.task13CloudReads) {
+    const result = await enrichAccountWithTask13(context.env.WYJ_DB, account);
+    return context.env.TASK77_INVITES === "1" ? { ...result, local_posters: true } : result;
+  }
   return account;
 }
 

@@ -114,7 +114,7 @@ async function execute(context, path, account, flags, auth = null) {
       model: TASK15_AI_MODEL,
       ai_ready: Boolean(flags.workersAi && context.env?.AI?.run),
       build: TASK15_BUILD,
-      account,
+      account: context.env.TASK77_INVITES === "1" ? { ...account, local_posters: true } : account,
       cloud_only: true,
     }, 200, context, headers);
   }

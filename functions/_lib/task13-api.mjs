@@ -1,3 +1,4 @@
+import { inviteAction, inviteSummary, trySettleInvites } from "./task77-invites.mjs";
 import { subscriptions, changeRenewal, purchase, walletEnabled } from "./task67-commerce.mjs";
 import { issueCode, listCodes, previewGift, redeem, revokeCode } from "./task67-codes.mjs";
 import { logServerError } from "./server-log.mjs";
@@ -43,6 +44,7 @@ async function fireTask13AutoEmail(context, options) {
 }
 
 const ROUTES = new Map([
+  ["POST /api/membership/invitation", { mode: "write", auth: "user", limit: 6, window: 60, body: 512 }],
   ["POST /api/membership/purchase", { mode: "write", auth: "user", limit: 10, window: 60, body: 2048 }],
   ["POST /api/membership/renewal", { mode: "write", auth: "user", limit: 20, window: 60, body: 2048 }],
   ["POST /api/membership/gift-preview", { mode: "write", auth: "user", limit: 6, window: 60, body: 2048 }],
@@ -109,7 +111,8 @@ async function executeRoute(context, descriptor, account) {
     }
     if (path === "/api/recharge/mine") {
       const [requests, cycles] = await Promise.all([listUserPaymentOrders(db, account), subscriptions(db, account)]);
-      return response({ ok: true, requests, ...cycles }, 200, context);
+      const invitation = await inviteSummary(db, account, context.env);
+      return response({ ok: true, requests, ...cycles, invitation }, 200, context);
     }
     if (path === "/api/admin/membership/codes") {
       return response({ ok: true, codes: await listCodes(db, account) }, 200, context);
@@ -152,6 +155,10 @@ async function executeRoute(context, descriptor, account) {
   }
 
   const payload = await readJson(context.request, descriptor.body);
+  if (path === "/api/membership/invitation") {
+    requireAllowedFields(payload, new Set(["action", "code"]));
+    return response({ ok: true, ...await inviteAction(db, account, context.env, payload) }, 200, context);
+  }
   if (path === "/api/membership/purchase") {
     requireAllowedFields(payload, new Set(["plan", "trial_language", "key", "auto_renew"]));
     return response({ ok: true, ...await purchase(db, context.env, account, payload) }, 200, context);
@@ -248,6 +255,7 @@ async function executeRoute(context, descriptor, account) {
   if (path === "/api/admin/recharge/refund") {
     requireAllowedFields(payload, new Set(["request_id", "reason", "note"]));
     const result = await adminRefundPaymentOrder(db, account, payload);
+    await trySettleInvites(context.env);
     try {
       await emitSystemNotification(context, {
         userId: result.user.id,
