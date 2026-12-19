@@ -1197,29 +1197,19 @@ export async function deleteProfileMedia(env, account, rawMediaId) {
     await env.WYJ_STORAGE.delete(row.r2_key).catch(() => {});
   }
   const now = nowIso();
-  await runSql(
-    db,
-    "UPDATE task50_media SET status = 'deleted', deleted_at = ?3, updated_at = ?3 WHERE id = ?1 AND user_id = ?2",
-    [mediaId, account.id, now],
-  );
-  await runSql(
-    db,
-    `UPDATE task50_profiles SET
+  await db.batch([
+    db.prepare("UPDATE task50_media SET status = 'deleted', deleted_at = ?3, updated_at = ?3 WHERE id = ?1 AND user_id = ?2").bind(mediaId, account.id, now),
+    db.prepare(`UPDATE task50_profiles SET
        avatar_media_id = CASE WHEN avatar_media_id = ?2 THEN '' ELSE avatar_media_id END,
        cover_media_id = CASE WHEN cover_media_id = ?2 THEN '' ELSE cover_media_id END,
        updated_at = ?3
-     WHERE user_id = ?1 AND (avatar_media_id = ?2 OR cover_media_id = ?2)`,
-    [account.id, mediaId, now],
-  );
-  await runSql(
-    db,
-    `UPDATE task50_posts SET
+     WHERE user_id = ?1 AND (avatar_media_id = ?2 OR cover_media_id = ?2)`).bind(account.id, mediaId, now),
+    db.prepare(`UPDATE task50_posts SET
        draft_cover_media_id = CASE WHEN draft_cover_media_id = ?2 THEN '' ELSE draft_cover_media_id END,
        published_cover_media_id = CASE WHEN published_cover_media_id = ?2 THEN '' ELSE published_cover_media_id END,
        updated_at = ?3
-     WHERE user_id = ?1 AND (draft_cover_media_id = ?2 OR published_cover_media_id = ?2)`,
-    [account.id, mediaId, now],
-  );
+     WHERE user_id = ?1 AND (draft_cover_media_id = ?2 OR published_cover_media_id = ?2)`).bind(account.id, mediaId, now),
+  ]);
   return { deleted: true, id: mediaId };
 }
 

@@ -223,3 +223,13 @@ export async function cleanupRoomFiles(db, storage, environment, limit) {
   const review = await db.prepare("SELECT COUNT(*) AS count FROM task38_files WHERE state='purge' AND attempts>=8").first();
   return { cleaned, failed, review: review.count };
 }
+
+// Frozen Task72 maintenance only. Invalidate the exact attachment message
+// through the existing trim trigger so other room messages stay available.
+export async function retireRoomFile(db,subject,id,bytes) {
+  const row=await db.prepare(`UPDATE task38_messages SET ciphertext='' WHERE ciphertext<>'' AND EXISTS(
+    SELECT 1 FROM task38_files f WHERE f.room_id=task38_messages.room_id AND f.message_id=task38_messages.message_id
+    AND f.owner_ref=? AND f.object_id=? AND f.size_bytes=? AND f.state='published') RETURNING message_id`)
+    .bind(subject,id,bytes).first();
+  if (!row) fail('附件状态已变化',409,'room_file_cleanup_conflict');
+}

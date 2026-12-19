@@ -1,5 +1,3 @@
-import { revokeShare } from './task22-service.mjs';
-import { requireObjectKey } from './secure-file-policy.mjs';
 import { check } from './task69-pricing.mjs';
 import { expansionService, observeProtection } from './task72-renewals.mjs';
 import { sharedEnabled } from './task71-storage.mjs';
@@ -66,7 +64,21 @@ export async function cleanupStep({db,env,now=Date.now,withFrozenInventory},subj
       await q("INSERT INTO task72_cleanup VALUES(?,?,?,?,?,'pending')",generation,subject,domain,item_id,bytes).run();
     }
     const job={generation,subject,domain,item_id,bytes};
-    await deleteOwned(job);
+    async function authorize() {
+      const current=await observeProtection(db,subject,now());
+      if (current.generation!==generation || current.deadline>now() || current.summary.activeUploads ||
+        current.summary.overBytes!==summary.overBytes || !(await verifyContinuity(current))) return false;
+      const checked=await observeProtection(db,subject,now());
+      if (checked.generation!==generation || checked.deadline>now() || checked.summary.activeUploads ||
+        checked.summary.overBytes!==summary.overBytes) return false;
+      return !!await q(`SELECT 1 FROM task72_cleanup j JOIN task71_inventory i
+        ON i.subject=j.subject AND i.domain=j.domain AND i.item_id=j.item_id AND i.bytes=j.bytes AND i.reserved=0
+        WHERE j.generation=? AND j.subject=? AND j.domain=? AND j.item_id=? AND j.bytes=? AND j.state='pending'
+        AND NOT EXISTS(SELECT 1 FROM task72_orders WHERE subject=j.subject AND state='processing')`,
+        generation,subject,domain,item_id,bytes).first();
+    }
+    check(await authorize(),'STALE_CLEANUP');
+    await deleteOwned(job,authorize);
     check(await verifyReceipt(job)==='complete' && !await q(`SELECT 1 FROM task71_inventory
       WHERE subject=? AND domain=? AND item_id=?`,subject,domain,item_id).first(),'CLEANUP_UNKNOWN');
     await finish(job,'complete');
@@ -77,32 +89,6 @@ export async function cleanupStep({db,env,now=Date.now,withFrozenInventory},subj
     await q(`UPDATE task72_cleanup SET state=? WHERE generation=? AND subject=? AND domain=?
       AND item_id=? AND state='pending'`,state,job.generation,subject,job.domain,job.item_id).run();
   }
-}
-
-// Under the caller's verified freeze, resolve only one-file transfers. Task22
-// revokes all grants before object deletion. Never revoke an entire multi-file
-// share to satisfy a one-file instruction, or follow a foreign shared key.
-export async function removeOwnedTransfer(env,job) {
-  const {WYJ_DB:db,WYJ_STORAGE:bucket,WYJ_ENVIRONMENT:environment}=env;
-  check(env.TASK72_CLEANUP==='1' && environment && job.domain==='transfer','CLEANUP_DISABLED');
-  const rows=await db.prepare(`SELECT f.share_id,f.object_key FROM task22_share_files f
-    JOIN task22_shares s ON s.id=f.share_id
-    JOIN task72_cleanup j ON j.subject=s.owner_ref AND j.domain='transfer' AND j.item_id=f.file_id AND j.bytes=f.size_bytes
-    WHERE j.generation=? AND j.subject=? AND j.item_id=? AND j.bytes=? AND j.state='pending'
-    AND s.owner_kind='user' AND s.state='active' AND s.file_count=1
-    AND (SELECT count(*) FROM task22_share_files WHERE share_id=s.id)=1
-    AND NOT EXISTS(SELECT 1 FROM task48_knowledge_documents WHERE share_id=s.id)
-    AND NOT EXISTS(SELECT 1 FROM task22_share_files x WHERE x.share_id<>s.id AND (x.file_id=f.file_id OR x.object_key=f.object_key))
-    AND NOT EXISTS(SELECT 1 FROM task22_upload_parts WHERE file_id=f.file_id)
-    AND NOT EXISTS(SELECT 1 FROM task22_download_grants WHERE share_id=s.id AND active_request_id<>'')`)
-    .bind(job.generation,job.subject,job.item_id,job.bytes).all();
-  check(rows.results.length===1,'TRANSFER_REVIEW');
-  const {share_id:id,object_key:key}=rows.results[0];
-  requireObjectKey(key,'transfer',environment);
-  check((await bucket.head(key))?.size===job.bytes,'INVENTORY_DRIFT');
-  const result=await revokeShare(db,bucket,{id:job.subject},{id});
-  check(!result.cleanup_pending && !await bucket.head(key),'CLEANUP_UNKNOWN');
-  return {id,objectRemoved:true};
 }
 
 // Scan stored owners, including those with expired base rights and no paid plan.

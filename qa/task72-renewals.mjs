@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFile,readdir} from 'node:fs/promises';
+import {sealMeter,integrateMeter} from '../functions/_lib/task72-meter.mjs';
 import {Miniflare} from 'miniflare';
 import {expansionService,observeProtection,protectionMs,protectedStorage} from '../functions/_lib/task72-renewals.mjs';
-import {cleanupPlan,cleanupStep,renewalPage,removeOwnedTransfer,protectionPage} from '../functions/_lib/task72-maintenance.mjs';
+import {storageCleanupPorts} from '../functions/_lib/task72-objects.mjs';
+import {cleanupPlan,cleanupStep,renewalPage,protectionPage} from '../functions/_lib/task72-maintenance.mjs';
 
 const GB=1000000000;
 test('whole files use size, newer timestamp, stable ID and never uncommitted bytes',()=>{
@@ -28,11 +30,14 @@ test('isolated D1, simulated wallet contract, expiry, renewal and cleanup recove
    registered_at,created_at,updated_at,source_updated_at) VALUES(?1,?1,?1,'','reset_required',0,'user','','','','')`,id).run();
  }
  const env={WYJ_DB:db};
- const start=Date.parse('2026-12-20T00:00:00Z'), duration=6*3600000, end=start+duration;
+ const duration=6*3600000, start=Date.now()-duration-60000, end=start+duration;
  let clock=start+duration/2;
  const wallet=new Map();
  let lose=false,decline=false,charges=0;
- const ports={env,db,now:()=>clock,fixing:async()=>({id:'test',source:'fixture',observationDate:'fixture',effectiveFrom:start,
+ const ports={env,db,now:()=>clock,catalog:(_,scopes,at)=>scopes.map(scope=>({...scope,currency:'USD',policy:'aeris-cost.v1',
+   sourceUrl:'https://developers.cloudflare.com/r2/pricing/index.md',verifiedAt:at,retrievedAt:at,effectiveFrom:at,
+   validUntil:at+600000,version:'synthetic',rateId:'synthetic',snapshotSha256:'c'.repeat(64),
+   microsPerUnit:{numerator:'15000',denominator:'1'}})),fixing:async()=>({id:'test',source:'fixture',observationDate:'fixture',effectiveFrom:start,
   validUntil:end+duration,numerator:'7',denominator:'1'}),
   async walletV1(_,input){
     const {operationId:id,action}=input;
@@ -108,9 +113,11 @@ test('isolated D1, simulated wallet contract, expiry, renewal and cleanup recove
  // Metered service holds the maximum, charges verified byte-time only, then changes mode.
  env.TASK72_METERING='1';
  const d=expansionService(ports,'d');
+ await db.exec("INSERT INTO task71_remote VALUES('test-meter','d','library',1250000000,'stored',1)");
  const usage=await d.quote('meter',0);
  assert.equal(usage.amountMicros,210000);
  assert.equal((await d.confirm(usage.id)).state,'metering');
+ await db.exec("UPDATE task71_remote SET bytes=1125000000 WHERE operation_id='test-meter'");
  assert.equal(charges,4);
  await assert.rejects(d.quote('small',1),/PLAN_CHANGED/);
  await d.changeNext('small',1);
@@ -118,9 +125,23 @@ test('isolated D1, simulated wallet contract, expiry, renewal and cleanup recove
  clock+=duration;
  await assert.rejects(d.renew(),/METER_UNVERIFIED/);
  assert.equal(wallet.get(usage.id).state,'dispatched');
- await q('INSERT INTO task72_measurements VALUES(?,?,?,?)',usage.id,String(BigInt(GB)*BigInt(duration)/4n),'b'.repeat(64),clock).run();
+ const proof=async (o,samples)=>{
+   assert.equal(samples[0].stored_bytes,1250000000);
+   assert.equal(samples.at(-1).source,'task71_remote');
+   assert.equal(samples.at(-1).stored_bytes,1125000000);
+   const intervals=samples.map((s,i)=>({seq:s.seq,startsAt:s.observed_at,endsAt:samples[i+1]?.observed_at??o.ends_at,
+     storedBytes:s.stored_bytes,baseBytes:GB,otherGrants:0})).filter(s=>s.endsAt>s.startsAt);
+   const [part]=intervals, {startsAt}=part;
+   assert.throws(()=>integrateMeter(o,samples,[{...part,startsAt:startsAt+1}]),/METER_GAP/);
+   assert.throws(()=>integrateMeter(o,samples,[{...part,storedBytes:0}]),/METER_DRIFT/);
+   return {subject:o.subject,cycleId:o.cycle_id,orderId:o.id,sourceSha256:'a'.repeat(64),complete:true,intervals};
+ };
+ const measurement=await sealMeter({...ports,verifiedIntervals:proof},usage.id);
+ const charge=Number((BigInt(measurement.byte_ms)*210000n+BigInt(GB)*BigInt(duration)-1n)/(BigInt(GB)*BigInt(duration)));
+ assert.ok(charge>0 && charge<52500);
  assert.equal((await d.confirm(usage.id)).state,'applied');
- assert.equal(wallet.get(usage.id).amountMicros,52500);
+ assert.equal(wallet.get(usage.id).amountMicros,charge);
+ await db.exec("UPDATE task71_remote SET state='released' WHERE operation_id='test-meter'");
  assert.equal(charges,5);
  assert.equal((await d.confirm(usage.id)).state,'applied');
  assert.equal(charges,5);
@@ -186,13 +207,30 @@ test('isolated D1, simulated wallet contract, expiry, renewal and cleanup recove
  const observed=await observeProtection(db,owner,clock);
  assert.equal(observed.summary.overBytes,2000001);
  clock=observed.deadline;
+ let stale=true, loseCache=true;
+ const real=storageCleanupPorts({db,env,assertFrozen:async()=>true,purgeDerived:async()=>{
+   if(loseCache){loseCache=false;throw Error('lost cache receipt');}
+ },verifyDerived:async()=>true});
  const cleanup=()=>cleanupStep({...ports,withFrozenInventory:async (s,fn)=>fn({
    inventory:async()=> (await q('SELECT * FROM task71_inventory WHERE subject=?',s).all()).results,
    verifyContinuity:async()=>true,
-   verifyReceipt:async()=>!(await bucket.head(key)) &&
-     (await q("SELECT state FROM task22_shares WHERE id=?",share).first('state'))==='deleted'?'complete':'missing',
-   deleteOwned:job=>removeOwnedTransfer(env,job)
+   ...real,
+   deleteOwned:async(job,authorize)=>{
+     if(stale) await q("INSERT INTO task71_grants VALUES('just-recovered',?,1000000000,0,4102444800000)",owner).run();
+     await real.deleteOwned(job,authorize);
+   }
  })},owner);
+ await assert.rejects(cleanup(),/STALE_CLEANUP/);
+ assert.equal(await cleanup(),'cancelled');
+ assert.ok(await bucket.head(key));
+ stale=false;
+ await db.exec("UPDATE task71_grants SET expires_at=1 WHERE grant_id='just-recovered'");
+ const restored=await observeProtection(db,owner,clock);
+ assert.notEqual(restored.generation,observed.generation);
+ clock=restored.deadline-1;
+ assert.equal(await cleanup(),'protected');
+ clock++;
+ await assert.rejects(cleanup(),/lost cache receipt/);
  assert.equal(await cleanup(),'complete');
  assert.equal(await bucket.head(key),null);
  assert.equal((await observeProtection(db,owner,clock)).summary.overBytes,0);
