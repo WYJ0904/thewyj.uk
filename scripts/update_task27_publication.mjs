@@ -13,7 +13,22 @@ const metadata = readWorkerRelease(worker);
 const { integrity: entries, publicationHash: hash } = await computePublication(
   metadata, file => readFile(path.join(root, file)),
 );
+// Batch small ESM sources to avoid serial waves of requests over slow links.
+// Preserve the original URLs, per-file digests and atomic staging process.
+const small = [];
+for (const [url, digest] of Object.entries(entries)) {
+  const file = url.slice(1).split('?')[0];
+  if (!file.startsWith('js/') || !file.endsWith('.js') || file === 'js/core/config.js' || file.endsWith('-worker.js')) continue;
+  const text = (await readFile(path.join(root, file), 'utf8')).replace(/\r\n?/g, '\n');
+  const size = Buffer.byteLength(text);
+  if (size <= 4200) small.push({digest, text, size});
+}
+small.sort((a,b) => a.size - b.size);
+const packed = Object.fromEntries(small.slice(0, 24).map(({digest,text}) => [digest,text]));
+const encoded = JSON.stringify(packed, null, 2).replaceAll('?', '\\u003f');
 worker = worker
+  .replace(/const SMALL_MODULES = Object.freeze\([\s\S]*?\);\n\/\/ End of packed modules\./,
+    () => 'const SMALL_MODULES = Object.freeze(' + encoded + ');\n// End of packed modules.')
   .replace(match[0], `const TASK26_INTEGRITY = Object.freeze(${JSON.stringify(entries, null, 2)});`)
   .replace(/const PUBLICATION_HASH = "[a-f0-9]{64}";/, `const PUBLICATION_HASH = "${hash}";`);
 await writeFile(workerPath, worker);
