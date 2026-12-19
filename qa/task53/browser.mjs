@@ -189,7 +189,7 @@ async function flows() {
   await at(p, "/tools", "#toolsDashboard");
   await near(toolsY);
   mark("keyboard + two independent scroll positions + word draft");
-  const forwardY = await scroll(637);
+  const forwardY = await scroll(Math.floor(toolsY / 2));
   assert.notEqual(forwardY, toolsY);
   await p.goBack();
   await at(p, "/language/english", "#wordInput");
