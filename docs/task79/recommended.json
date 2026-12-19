@@ -1,0 +1,338 @@
+[
+  {
+    "file": "path-starter-v2.json",
+    "pack_key": "path-starter",
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "118715aa1032ebd1b41b39e6a0a6bf2022f2b19c1c8f40a8b8dcd5e200f0b248"
+  },
+  {
+    "file": "path-jlpt-n5-v1.json",
+    "pack_key": "path-jlpt-n5",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "1abf17a11c9a0cac87c0c0e18966891385157da7263ec0eed493b58f30fd7eba"
+  },
+  {
+    "file": "path-jlpt-n4-v2.json",
+    "pack_key": "path-jlpt-n4",
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "bc023ee23f050662aac7274d449ebb86835c3a08c7a392a425719dc8f01f4cc4"
+  },
+  {
+    "file": "path-jlpt-n3-v1.json",
+    "pack_key": "path-jlpt-n3",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "3b78f4dd48a93130ca43984fae8dd4bf6a68f46ebf902321edf3b71fed64d4b9"
+  },
+  {
+    "file": "path-jlpt-n2-v1.json",
+    "pack_key": "path-jlpt-n2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "c593116cf7bbdfee0d9e182fd7f7d2d9849b5d30d6e60719c20996f843084e34"
+  },
+  {
+    "file": "path-jlpt-n1-v1.json",
+    "pack_key": "path-jlpt-n1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "1a313ce5d507ceaa501712fd5410a2c78493b85a4278bbba011d564460a42056"
+  },
+  {
+    "file": "path-cefr-a1-v2.json",
+    "pack_key": "path-cefr-a1",
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "84e336d9aea5a7d3c398a0395868f18db29ad03395a45abff85080465243b946"
+  },
+  {
+    "file": "path-cefr-a2-v1.json",
+    "pack_key": "path-cefr-a2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "148974e4e146cf89b6c2f9c76fdbe5b73ef417e3ec4a2e9b4bdfdfec8ca50d85"
+  },
+  {
+    "file": "path-cefr-b1-v2.json",
+    "pack_key": "path-cefr-b1",
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "e3487fe772edf6596f38e50f403faa555fafabd8940c28220feaf8688f1168a4"
+  },
+  {
+    "file": "path-cefr-b2-v1.json",
+    "pack_key": "path-cefr-b2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "ed8a781ada7cc7ec1a7784c1466e92b5fd38ab10d0c368ce8193a39b8861ff46"
+  },
+  {
+    "file": "path-cefr-c1-v1.json",
+    "pack_key": "path-cefr-c1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "8413cb1b23b940ef9e3ec0f8451c958cfd977bfb18b0f7f3d2c90f367f65c86f"
+  },
+  {
+    "file": "path-cefr-c2-v2.json",
+    "pack_key": "path-cefr-c2",
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "66f39f89f8b9bc320fe79e2f55c3969784b17602fa1a02cffbdcbaa7d9086745"
+  },
+  {
+    "file": "read-jlpt-n2-v2.json",
+    "pack_key": "read-jlpt-n2",
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "9a4fc46419630e15fea4fbc12c7a0a5ee8c780d6b0d91bd98a780ca0319d8ffd"
+  },
+  {
+    "file": "read-jlpt-n1-v1.json",
+    "pack_key": "read-jlpt-n1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "f4398633b18a9c1247c21710ccc08ceb5de222ebf2872dce406534047caadad4"
+  },
+  {
+    "file": "read-cefr-c1-v1.json",
+    "pack_key": "read-cefr-c1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "e7df19d3e74ec0af8ff85cae9be0e85c57904accc2cc8c1e21375e86209b4ea2"
+  },
+  {
+    "file": "read-cefr-c2-v1.json",
+    "pack_key": "read-cefr-c2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "e750ec3a395f326f8af74d3d80722aa2d503229cbddf601a0a5589704a54d259"
+  },
+  {
+    "file": "stage-starter-v2.json",
+    "pack_key": "stage-starter",
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "1f9f457e82a28acb55773070c2b69c42802ee443f220f7cb63f9eb2b90fb01c0"
+  },
+  {
+    "file": "stage-jlpt-n5-v1.json",
+    "pack_key": "stage-jlpt-n5",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "b310b8485ab02938e8dd00dba78846699d574c1f6f53f3b40c0069c506d6d838"
+  },
+  {
+    "file": "stage-jlpt-n4-v1.json",
+    "pack_key": "stage-jlpt-n4",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "241560a8ace4a5d169ecf4b253369fae5a43a9e9559f6f152cac7cce01fe7756"
+  },
+  {
+    "file": "stage-jlpt-n3-v1.json",
+    "pack_key": "stage-jlpt-n3",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "8fde6fd5366098b7da58f4d071e7fea9f750a6e78aeee71413b167269e7221be"
+  },
+  {
+    "file": "stage-cefr-a1-v1.json",
+    "pack_key": "stage-cefr-a1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "7e8ca03ab76bb9c3ba40742e7fa20304c827372b58b21340d0011e4c3bada009"
+  },
+  {
+    "file": "stage-cefr-a2-v1.json",
+    "pack_key": "stage-cefr-a2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "fdc1f434ef3d5ffacf6e794927611d52ddb6d22f0b9e4b55f2f89dd93d09596e"
+  },
+  {
+    "file": "stage-cefr-b1-v1.json",
+    "pack_key": "stage-cefr-b1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "64c1d5f81614a642360e1d7ba6539a57be8fb4a1132e27b428af52f52eae3607"
+  },
+  {
+    "file": "stage-cefr-b2-v1.json",
+    "pack_key": "stage-cefr-b2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "cbcc5445d8166bfbc5a00606264524111b8d8fc75cb1a0e7927f0f0bbe4f87e6"
+  },
+  {
+    "file": "studio-starter-v1.json",
+    "pack_key": "studio-starter",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "599da30d08430a7782bfafb30266580d92cd2956c6174f7689fcc05cfeaeeb68"
+  },
+  {
+    "file": "studio-jlpt-n5-v1.json",
+    "pack_key": "studio-jlpt-n5",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "5ce1a5e47aca9c98e4b06c188c12bb5225df3583fa6adb43ac54f0df4115004a"
+  },
+  {
+    "file": "studio-jlpt-n4-v1.json",
+    "pack_key": "studio-jlpt-n4",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "cc1eff48bd14aeae92ad01ec247663ea835d5773f4019964fac693a39cce6b1c"
+  },
+  {
+    "file": "studio-jlpt-n3-v1.json",
+    "pack_key": "studio-jlpt-n3",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "a8d2a683528abd9fbc6253cd0d2130c9b6b343561ff2d83e68d54ce871d02fc5"
+  },
+  {
+    "file": "studio-jlpt-n2-v1.json",
+    "pack_key": "studio-jlpt-n2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "7b07d4e42452977d19b3c1e61fbdc176a79527ec82c2c069f7319e53251ceae4"
+  },
+  {
+    "file": "studio-jlpt-n1-v2.json",
+    "pack_key": "studio-jlpt-n1",
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "8f55ffc8c8d64b4354c7f19c03b08a285516b1cc42fd22fe9d43fa1e96db817c"
+  },
+  {
+    "file": "studio-cefr-a1-v1.json",
+    "pack_key": "studio-cefr-a1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "33208272cb3b9b4aca27e83982516843860d7afe21aa5b5618268fcce1379125"
+  },
+  {
+    "file": "studio-cefr-a2-v1.json",
+    "pack_key": "studio-cefr-a2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "46bb68bf9adf1d997dec4addacf58f91543e77957265cb7050d3f74de72b94ab"
+  },
+  {
+    "file": "studio-cefr-b1-v1.json",
+    "pack_key": "studio-cefr-b1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "e4452ed4e5f656c96f8e3a991ee19989586e5d47e9f9bd088231011583f533a2"
+  },
+  {
+    "file": "studio-cefr-b2-v1.json",
+    "pack_key": "studio-cefr-b2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "865e341bed7e4585fa0a941456c3095757b825393c56ca8cfafa60539396b4b6"
+  },
+  {
+    "file": "studio-cefr-c1-v1.json",
+    "pack_key": "studio-cefr-c1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "950d3343ccc7963e6d3250f3c8f8f814fa54ee6d1709968827c5c8130d358b28"
+  },
+  {
+    "file": "studio-cefr-c2-v1.json",
+    "pack_key": "studio-cefr-c2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "ea15edaa0b40198e9b91f8b4e83c0d20e3bca90512cec652d3fe95ddf6d2aeaf"
+  },
+  {
+    "file": "bridge-starter-v2.json",
+    "pack_key": "bridge-starter",
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "ca9f405638b854e69cbb9a9704f09d701360c74f2e72781d0976c00858480886"
+  },
+  {
+    "file": "bridge-jlpt-n5-v1.json",
+    "pack_key": "bridge-jlpt-n5",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "5b3b2018220566adb6bd100d2f59e62c5039a22e8e3ef7600cf03db3d90d8708"
+  },
+  {
+    "file": "bridge-jlpt-n4-v1.json",
+    "pack_key": "bridge-jlpt-n4",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "4001b1705365bf6e35dccda769149d1c83bcee5ce1571d87ee74122768921a0a"
+  },
+  {
+    "file": "bridge-cefr-a1-v1.json",
+    "pack_key": "bridge-cefr-a1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "3ff3b112679de70ebddd4b1a2387b9d227287b4217fc54b7e4bd1284a3007d83"
+  },
+  {
+    "file": "bridge-cefr-a2-v2.json",
+    "pack_key": "bridge-cefr-a2",
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "fef1c2462e63147c87b013a2feed3627b587045d87dd1b36f9a53ef1d4819edd"
+  },
+  {
+    "file": "transfer-jlpt-n3-v1.json",
+    "pack_key": "transfer-jlpt-n3",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "b8df52ff0f7d16bc43c45a33151aaceaf26549ca0b47453c88cd2784354761cc"
+  },
+  {
+    "file": "transfer-jlpt-n2-v1.json",
+    "pack_key": "transfer-jlpt-n2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "f195453ba99f7cd89f547d6371ea63a30e59f79d2a2680643edbf3237dddd767"
+  },
+  {
+    "file": "transfer-jlpt-n1-v1.json",
+    "pack_key": "transfer-jlpt-n1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "5b8d14925a8c263b7a6fcde406b377d578aec6395c1ed7403de70b8f5b324354"
+  },
+  {
+    "file": "transfer-cefr-b1-v1.json",
+    "pack_key": "transfer-cefr-b1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "60832707ee5f55a29460436bfea9405e7204755b1e2e4ab557869bfef9f35fd4"
+  },
+  {
+    "file": "transfer-cefr-b2-v1.json",
+    "pack_key": "transfer-cefr-b2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "b8cedb6dee518070402354ed767d608c273d660454dda34e9324974cf199ada2"
+  },
+  {
+    "file": "transfer-cefr-c1-v1.json",
+    "pack_key": "transfer-cefr-c1",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "25bb7c5259d0c989b9a4bb58e40059cee922a44f746ea9e569b79ec9ff69c446"
+  },
+  {
+    "file": "transfer-cefr-c2-v1.json",
+    "pack_key": "transfer-cefr-c2",
+    "version": "1.0.0",
+    "version_num": 1,
+    "content_sha256": "35d1ddf0db42aa73a04dcaee247cd1cd744238ad0b89e8713a479bcc16f9797b"
+  }
+]
