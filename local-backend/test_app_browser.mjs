@@ -1190,7 +1190,7 @@ async function main() {
       await waitFor("document.querySelectorAll('#membershipRecommendedPlanList [data-plan]').length === 3 && document.querySelector('#membershipRecommendedPlanList [data-plan=\"finance_monthly\"]')", 8_000, "finance upgrades pre-selects finance SKU in 3-card grid");
       assert.deepEqual(
         await evaluate("[...document.querySelectorAll('#membershipRecommendedPlanList [data-plan]')].map(node => node.dataset.plan)"),
-        ["finance_monthly", "tools_monthly", "all_access_lifetime"],
+        ["finance_monthly", "tools_monthly", "all_access_monthly"],
       );
       await click('[data-close-modal="membershipModal"]');
       await click("#financeBackBtn");
@@ -1218,8 +1218,6 @@ async function main() {
         "trial_single_language",
         "notification_archive_access",
         "finance_monthly",
-        "all_access_monthly",
-        "all_access_lifetime",
       ]) {
         await click(`[data-card-variant="${variantCode}"]`);
         await waitFor(`Boolean(document.querySelector('#membershipRecommendedPlanList [data-plan="${variantCode}"]'))`, 3_000, `switch card to ${variantCode}`);
@@ -1232,14 +1230,12 @@ async function main() {
         ["single", "tools", "bilingual", "all"],
       );
       await collectVisibleCards();
-      await click('[data-card-variant="japanese_lifetime"]');
-      await waitFor("Boolean(document.querySelector('#membershipRecommendedPlanList [data-plan=\"japanese_lifetime\"]'))", 3_000, "switch dual-language card to lifetime");
-      await collectVisibleCards();
-      await click('[data-card-variant="dual_language_monthly"]');
+      assert.equal(await evaluate(`document.querySelectorAll('#membershipPlanList [data-plan$="lifetime"], #membershipPlanList [data-card-variant$="lifetime"]').length`), 0);
+      assert.ok(await evaluate(`Boolean(document.querySelector('#membershipPlanList [data-plan="dual_language_monthly"]'))`));
       await click("#membershipShowAllPlansBtn");
       await waitFor("document.getElementById('membershipPlanStep')?.dataset.plansScope === 'recommended' && document.querySelectorAll('#membershipRecommendedPlanList [data-plan]').length === 3", 3_000, "collapse back to 3 cards");
 
-      assert.deepEqual([...observedCodes].sort(), ["all_access_lifetime", "all_access_monthly", "dual_language_monthly", "finance_monthly", "japanese_lifetime", "notification_archive_access", "tools_monthly", "trial_single_language"]);
+      assert.deepEqual([...observedCodes].sort(), ["all_access_monthly", "dual_language_monthly", "finance_monthly", "notification_archive_access", "tools_monthly", "trial_single_language"]);
       assert.ok(planTextByCode.trial_single_language.includes("8"));
       assert.ok(planTextByCode.dual_language_monthly.includes("20"));
       assert.ok(planTextByCode.dual_language_monthly.includes("双语言"));
@@ -1249,9 +1245,8 @@ async function main() {
       assert.ok(planTextByCode.notification_archive_access.includes("8"));
       assert.ok(planTextByCode.notification_archive_access.includes("通知"));
       assert.ok(planTextByCode.all_access_monthly.includes("30"));
-      assert.ok(planTextByCode.japanese_lifetime.includes("70"));
-      assert.ok(planTextByCode.japanese_lifetime.includes("双语言"));
-      assert.ok(planTextByCode.all_access_lifetime.includes("100"));
+      for (const code of observedCodes) assert.ok(planTextByCode[code].includes("30 天"), code);
+      assert.ok(await evaluate("document.querySelector('#membershipAutoRenew').checked"));
       await assertReadable(".plan-features-list li");
       await click('[data-card-family="all"] .plan-full-details summary');
       await waitFor("document.querySelector('[data-card-family=\"all\"] .plan-full-details')?.open === true", 3_000, "full details open in app matrix");
@@ -1269,7 +1264,6 @@ async function main() {
       assert.equal(await evaluate("document.querySelector('#trialLanguageSelect').value"), "english");
       assert.equal(await evaluate("document.querySelectorAll('#paymentMethodList input[name=\"paymentMethod\"]').length"), 2);
       await click("#membershipBackToPlansBtn");
-      await click('[data-card-variant="all_access_monthly"]');
       await click('[data-plan="all_access_monthly"] [data-plan-buy]');
       await waitFor("!document.querySelector('#membershipCheckoutView').classList.contains('hidden')", 4_000, "all access monthly checkout");
       assert.ok((await evaluate("document.querySelector('#purchaseSummary').textContent")).includes("30.00 CNY"));
@@ -2090,11 +2084,11 @@ async function main() {
       );
       assert.ok((await evaluate("document.querySelector('#adminCurrentMemberships').textContent")).includes("全功能包月会员"));
       await assertReadable(".admin-current-memberships article small");
-      await setFields({ "#adminMembershipAction": "grant", "#adminMembershipSelect": "japanese_lifetime", "#adminMembershipStart": "2026.07.16", "#adminMembershipNote": "browser matrix" });
+      await setFields({ "#adminMembershipAction": "grant", "#adminMembershipSelect": "all_access_lifetime", "#adminMembershipStart": "2026.07.16", "#adminMembershipNote": "browser matrix" });
       await click("#saveAdminMembershipBtn");
       await click("#acceptConfirmBtn");
       await waitFor("document.querySelector('#adminEditMessage')?.textContent.includes('立即生效')", 12_000, "membership grant");
-      assert.ok((await evaluate("document.querySelector('#adminCurrentMemberships').textContent")).includes("双语言双项永久会员"));
+      assert.ok((await evaluate("document.querySelector('#adminCurrentMemberships').textContent")).includes("全功能永久会员"));
       let refreshed = await api("/api/me", null, userSession);
       assert.ok(refreshed.account.entitlements.includes("language_english_access"));
       assert.ok(refreshed.account.entitlements.includes("language_japanese_access"));

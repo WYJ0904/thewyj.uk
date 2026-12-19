@@ -1445,6 +1445,9 @@ export function createAdminConsole(host) {
     const lifetime = ["japanese_lifetime", "dual_language_lifetime", "all_access_lifetime"].includes(membership);
     const singleLanguage = membership === "trial_single_language";
     $("giftIssue").disabled = lifetime || cancelling;
+    const historical = $("adminMembershipSelect").querySelector('[value="japanese_lifetime"]');
+    historical.disabled = !cancelling;
+    $("saveAdminMembershipBtn").disabled = !cancelling && membership === historical.value;
     const fieldsDisabled = cancelling;
     $("adminTrialLanguageField")?.classList.toggle("hidden", cancelling || !singleLanguage);
     $("adminTrialLanguageSelect").required = !cancelling && singleLanguage;
