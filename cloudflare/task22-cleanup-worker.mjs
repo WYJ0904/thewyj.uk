@@ -1,3 +1,5 @@
+import { sweepTrial } from "../functions/_lib/task76-guest.mjs";
+import { scheduledStorage } from "../functions/_lib/task72-maintenance.mjs";
 import { logServerError } from "../functions/_lib/server-log.mjs";
 import { healthResponse, isHealthRequest } from "./maintenance-health.mjs";
 import { cleanupExpiredTransfers, ensureTask22Schema } from "../functions/_lib/task22-service.mjs";
@@ -6,6 +8,9 @@ async function runCleanup(env) {
   if (!await ensureTask22Schema(env.WYJ_DB)) {
     return { ok: false, code: "task22_schema_not_ready" };
   }
+  if (env.TASK76_GUEST === "1" || env.TASK76_CLEANUP === "1") await sweepTrial(env.WYJ_DB);
+  const plans = await scheduledStorage({ db:env.WYJ_DB, env });
+  if (plans?.blocked) console.error(JSON.stringify({event:"task72_reconciliation_required",blocked:plans.blocked}));
   const cleanup = await cleanupExpiredTransfers(env.WYJ_DB, env.WYJ_STORAGE, {
     limit: 250,
     scanOrphans: true,

@@ -1,6 +1,8 @@
+import { storageRequest } from "../_lib/task71-api.mjs";
 import {handleModeration} from '../_lib/task44-api.mjs';
 import { apiError, featureFlags, jsonResponse } from "../_lib/cloudflare-foundation.mjs";
 import { handleTask11Request } from "../_lib/task11-api.mjs";
+import { handleTrial } from "../_lib/task76-api.mjs";
 import { handleTask12Request } from "../_lib/task12-api.mjs";
 import { handleTask13Request } from "../_lib/task13-api.mjs";
 import { handleTask14Request } from "../_lib/task14-api.mjs";
@@ -14,6 +16,7 @@ import { handleSecureFileRequest } from '../_lib/secure-file-api.mjs';
 import { readFileJson } from '../_lib/secure-file-policy.mjs';
 import { handleTask25Request } from "../_lib/task25-api.mjs";
 import { handlePublicUiRequest } from "../_lib/p07-ui-api.mjs";
+import { handleTask82Request } from "../_lib/task82-api.mjs";
 import { handleTask26Request } from "../_lib/task26-api.mjs";
 import { handleTtsRequest } from "../_lib/tts-api.mjs";
 import { handleEmailRequest } from "../_lib/email-api.mjs";
@@ -45,6 +48,8 @@ const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/delete-user": ["user_delete", "user", "user_id"],
   "/api/admin/recharge/process": ["payment_review", "payment_order", "request_id"],
   "/api/admin/recharge/refund": ["payment_refund", "payment_order", "request_id"],
+  "/api/admin/membership/issue": ["membership_manage", "user", "user_id"],
+  "/api/admin/membership/revoke": ["membership_manage", "code", "id"],
   "/api/admin/membership/manage": ["membership_manage", "user", "user_id"],
   "/api/admin/membership": ["membership_manage_legacy", "user", "user_id"],
   "/api/admin/entitlement": ["entitlement_manage", "user", "user_id"],
@@ -153,16 +158,19 @@ export async function onRequest(context) {
     || await handleWorkflows(context)
     || await handleDashboardRequest(context)
     || await handleTask47PortalRequest(context)
+    || await storageRequest(context)
     || await handleDsNativeRequest(context)
     || await handleTask27EmailRequest(context,handleEmailRequest)
     || await handleTask27Request(context)
     || await handleTask29Request(context)
     || await handleTask30Request(context)
+    || await handleTrial(context)
     || await handleTask12Request(context)
     || await handleTask20Request(context)
     || await handleTask18Request(context)
     || await handleTask25Request(context)
     || await handlePublicUiRequest(context)
+    || await handleTask82Request(context)
     || await handleTask26Request(context)
     || await handleTask21Request(context)
     || await handleSecureFileRequest(context)

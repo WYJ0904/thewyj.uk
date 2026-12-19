@@ -363,3 +363,18 @@ export function renderSafeMarkdown(markdown, options = {}) {
 
   return { html: blocks.join("\n"), headings };
 }
+
+// Study lists opt into a plain-text definition layout. Mixed Markdown keeps
+// the full Task50 rendering, so a malformed row cannot hide a lesson.
+export function studyPairs(text) {
+  const rows = String(text || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (!rows.length || rows.length > 1000) return null;
+  const pairs = [];
+  for (const row of rows) {
+    if (/[#<>*`\[\]]/.test(row)) return null;
+    const match = /^(.{1,120}?)(?:\t+| +[—–-] +)(.{1,500})$/u.exec(row);
+    if (!match || !match[1].trim() || !match[2].trim()) return null;
+    pairs.push([match[1].trim(), match[2].trim()]);
+  }
+  return pairs;
+}

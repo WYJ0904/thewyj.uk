@@ -1,10 +1,10 @@
-import { t } from './i18n.js?release=20261219-aeris-hotfix-66-r2';
-import { displayLanguage, formatNumber } from './locale.js?release=20261219-aeris-hotfix-66-r2';
+import { t } from './i18n.js?release=20261220-aeris-joint-83-84';
+import { displayLanguage, formatNumber } from './locale.js?release=20261220-aeris-joint-83-84';
 import {
   MOTION,
   createScrollProgressController,
   createTabSkeletonSwitcher,
-} from "./motion.js?release=20261219-aeris-hotfix-66-r2";
+} from "./motion.js?release=20261220-aeris-joint-83-84";
 
 /** P3 / I03 public window: real local interactions, no authenticated writes or timers. */
 export function publicTextMetrics(value) {
@@ -27,9 +27,9 @@ const planKeys = {
 export function publicPlanCatalog(plans) {
   const result={modules:[],permanent:[]};
   for(const plan of Array.isArray(plans)?plans:[]){
-    if(plan.purchasable!==true||!Number.isSafeInteger(plan.price_cents)||plan.price_cents<0||!/^\w{3}$/.test(plan.currency||''))continue;
+    if(plan.lifetime || plan.purchasable!==true||!Number.isSafeInteger(plan.price_cents)||plan.price_cents<0||!/^\w{3}$/.test(plan.currency||''))continue;
     let price;try{price=formatNumber(plan.price_cents/100,{style:'currency',currency:plan.currency});}catch{continue;}
-    const term=plan.lifetime===true?t('home.lifetime'):Number(plan.duration_months)===1?t('home.monthly'):Number(plan.duration_months)>0?t('home.months',{count:Number(plan.duration_months)}):'';
+    const term=plan.duration_days===30?t('member.cycle'):plan.lifetime===true?t('home.lifetime'):Number(plan.duration_months)===1?t('home.monthly'):Number(plan.duration_months)>0?t('home.months',{count:Number(plan.duration_months)}):'';
     const group=plan.lifetime===true||plan.entitlements?.includes('all_features_access')?'permanent':'modules';
     const name=displayLanguage() !== 'zh-CN' && Object.hasOwn(planKeys,plan.code) ? t(planKeys[plan.code]) : plan.name;
     result[group].push({code:plan.code,name,price,term,description:plan.description||''});

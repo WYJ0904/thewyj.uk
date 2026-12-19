@@ -1,20 +1,21 @@
-import { displayLanguage } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
-import { messages } from "../core/messages.js?release=20261219-aeris-hotfix-66-r2";
-import { t, setMessageText } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { API_GET_TIMEOUT_MS, STATUS_TIMEOUT_MS } from "../core/config.js?release=20261219-aeris-hotfix-66-r2";
-import { responseMessage, fetchWithTimeout, isCanonicalSessionFailure } from "../core/api.js?release=20261219-aeris-hotfix-66-r2";
-import { accountSessionHeaders, requestNativeSessionRefresh } from "../core/session.js?release=20261219-aeris-hotfix-66-r2";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
-import { prefersReducedMotion, captureFlipSnapshot, playFlipSnapshot } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
-import { entitlementLabel, membershipLabel } from "./account.js?release=20261219-aeris-hotfix-66-r2";
+import { createInvitePanel } from "./invites.js?release=20261220-aeris-joint-83-84";
+import { displayLanguage } from "../core/locale.js?release=20261220-aeris-joint-83-84";
+import { messages } from "../core/messages.js?release=20261220-aeris-joint-83-84";
+import { t, setMessageText } from "../core/i18n.js?release=20261220-aeris-joint-83-84";
+import { API_GET_TIMEOUT_MS, STATUS_TIMEOUT_MS } from "../core/config.js?release=20261220-aeris-joint-83-84";
+import { responseMessage, fetchWithTimeout, isCanonicalSessionFailure } from "../core/api.js?release=20261220-aeris-joint-83-84";
+import { accountSessionHeaders, requestNativeSessionRefresh } from "../core/session.js?release=20261220-aeris-joint-83-84";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-83-84";
+import { prefersReducedMotion, captureFlipSnapshot, playFlipSnapshot } from "../core/motion.js?release=20261220-aeris-joint-83-84";
+import { entitlementLabel, membershipLabel } from "./account.js?release=20261220-aeris-joint-83-84";
 import {
   MEMBERSHIP_GOALS, MEMBERSHIP_PLAN_ORDER, membershipGoalAllowsPlan, membershipGoalForPlan,
   normalizedMembershipGoal, planDetails as planDetailsModel,
-} from "./plans.js?release=20261219-aeris-hotfix-66-r2";
+} from "./plans.js?release=20261220-aeris-joint-83-84";
 import {
   DEFAULT_PAYMENT_METHODS, normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel, paymentStatusLabel,
-} from "./recharge.js?release=20261219-aeris-hotfix-66-r2";
+} from "./recharge.js?release=20261220-aeris-joint-83-84";
 
 export function createCheckout(host) {
   const {
@@ -56,7 +57,6 @@ export function createCheckout(host) {
       defaultPlan: "dual_language_monthly",
       variants: [
         { get label() { return t('plans.monthly'); }, planCode: "dual_language_monthly" },
-        { get label() { return t('home.lifetime'); }, planCode: "japanese_lifetime" },
       ],
     },
     {
@@ -64,11 +64,10 @@ export function createCheckout(host) {
       section: "recommended",
       get title() { return t('plans.full'); },
       get subtitle() { return t('plans.fullHint'); },
-      defaultPlan: "all_access_lifetime",
+      defaultPlan: "all_access_monthly",
       recommended: true,
       variants: [
         { get label() { return t('plans.monthly'); }, planCode: "all_access_monthly" },
-        { get label() { return t('home.lifetime'); }, planCode: "all_access_lifetime" },
       ],
     },
   ]);
@@ -76,7 +75,7 @@ export function createCheckout(host) {
     single: "trial_single_language",
     tools: "tools_monthly",
     bilingual: "dual_language_monthly",
-    all: "all_access_lifetime",
+    all: "all_access_monthly",
   };
   const expandedCardDetailsFamilies = new Set();
   let membershipViewState = MEMBERSHIP_VIEWS.PLANS;
@@ -84,6 +83,115 @@ export function createCheckout(host) {
   let membershipOrderHistoryLoaded = false;
   let membershipOrderHistoryError = "";
   let paymentMethods = [];
+  let cycles = [];
+  let operations = [];
+  let gifts = [];
+  let reviewedCode = "";
+  let submitting = false;
+
+  function hasPermanentAccess() {
+    return state.account?.memberships?.some(m => m.plan_code === "all_access_lifetime");
+  }
+
+  const showInvites = createInvitePanel(host);
+  function updateCycles(data) {
+    if ('invitation' in data || !Object.keys(data).length) showInvites(data.invitation);
+    cycles = data.subscriptions || [];
+    operations = data.operations || [];
+    gifts = data.gifts || [];
+    renderCycles();
+  }
+
+  function renderCycles() {
+    const box = $("membershipCycles");
+    if (!box) return;
+    const rows = cycles.filter(row => row.enabled || Date.parse(row.due) > Date.now());
+    const orders = operations.filter(o => o.kind !== "direct" || o.credited || o.state === "pending");
+    $("membershipRenewals").classList.toggle("hidden", !rows.length && !orders.length && !gifts.length);
+    $("membershipGifts").innerHTML = gifts.length ? `<h3>${t("member.history")}</h3>` + gifts.map(g => {
+      const language = g.language ? " · " + t(g.language === "english" ? "nav.english" : "nav.japanese") : "";
+      const period = g.status === "cancelled" ? t("checkout.closed") : formatLocalDateTime(g.starts_at) + " – " + formatLocalDateTime(g.expires_at);
+      return `<p>${escapeHtml(formatLocalDateTime(g.redeemed))} · ${escapeHtml(membershipLabel(g.plan) + language)}
+        · ${t("member.duration", {days:g.days})}<br>${escapeHtml(period)}</p>`;
+    }).join("") : "";
+    box.innerHTML = rows.map(row => {
+      const language = row.language ? " · " + t(row.language === "english" ? "nav.english" : "nav.japanese") : "";
+      return `<div class="membership-action"><span>${escapeHtml(membershipLabel(row.plan) + language)}
+        · ${escapeHtml(formatLocalDateTime(row.due))} · ${t(row.enabled ? "member.on" : "member.ended")}</span>
+        <button type="button" class="button-secondary" data-renew="${escapeHtml(row.membership_id)}"
+        ${hasPermanentAccess() ? "disabled" : ""}>${t(row.enabled ? "member.stop" : "member.start")}</button></div>`;
+    }).join("") + orders.map(o => {
+      const status = t(o.state === "applied" ? "checkout.enabled" : o.state === "pending" ? "member.pending" : "member.declined");
+      const credit = o.credited ? " · " + t("member.refund") + " " + o.credited / 1e6 + " CNY" : "";
+      return `<div class="membership-action"><span>${escapeHtml(formatLocalDateTime(o.created))} · ${escapeHtml(membershipLabel(o.plan))}
+        · ${o.amount / 1e6} CNY · ${escapeHtml(status + credit)}</span></div>`;
+    }).join("");
+  }
+
+  $("membershipCycles")?.addEventListener("click", async event => {
+    const button = event.target.closest("[data-renew]");
+    const row = cycles.find(s => s.membership_id === button?.dataset.renew);
+    if (!row || button.disabled) return;
+    const account = state.account;
+    button.disabled = true;
+    const output = $("membershipCycleStatus");
+    output.textContent = t("checkout.processing");
+    try {
+      const result = await api("/api/membership/renewal", { membership_id: row.membership_id, enabled: !row.enabled });
+      if (state.account?.id !== account.id) return;
+      updateCycles(result);
+      setMessageText(output, row.enabled ? "member.ended" : "member.on");
+    } catch (error) {
+      output.textContent = error.message;
+      button.disabled = false;
+    }
+  });
+
+  function resetGift() {
+    reviewedCode = "";
+    setMessageText($("membershipRedeem").querySelector("button"), "member.preview");
+    setMessageText($("membershipRedeemResult"), "");
+  }
+  $("membershipCode")?.addEventListener("input", resetGift);
+  $("membershipRedeem")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const field = $("membershipCode");
+    const output = $("membershipRedeemResult");
+    const button = event.currentTarget.querySelector("button");
+    const accountId = state.account?.id;
+    if (button.disabled || !accountId) return;
+    button.disabled = true;
+    output.textContent = t("checkout.processing");
+    try {
+      const code = field.value.trim();
+      if (!reviewedCode || code !== reviewedCode) {
+        const gift = await api("/api/membership/gift-preview", { code });
+        if (field.value.trim() !== code || state.account?.id !== accountId) return;
+        reviewedCode = code;
+        const language = gift.language ? " · " + t(gift.language === "english" ? "nav.english" : "nav.japanese") : "";
+        output.textContent = [membershipLabel(gift.plan) + language, t("member.duration", {days:gift.days}),
+          planConciseFeaturesFor({code:gift.plan})[0], t("member.giftTerms")].join(" · ");
+        setMessageText(button, "member.redeem");
+        return;
+      }
+      await api("/api/membership/redeem", { code });
+      if (state.account?.id !== accountId) return;
+      field.value = "";
+      resetGift();
+      setMessageText(output, "member.redeemed");
+      await refreshMembership(accountId);
+    } catch (error) {
+      output.textContent = error.message;
+    } finally { button.disabled = false; }
+  });
+
+  async function refreshMembership(accountId) {
+    const me = await apiGet("/api/me");
+    if (state.account?.id !== accountId || me?.account?.id !== accountId) return;
+    applyAccount(me.account);
+    renderMembershipPlans();
+    await refreshOrderHistory();
+  }
   let selectedPaymentMethod = "";
   let paymentQrObjectUrl = "";
   let paymentQrController = null;
@@ -109,7 +217,7 @@ export function createCheckout(host) {
   }
   function planDescription(item) {
     const key = 'planDescription.'+item.code;
-    return Object.hasOwn(messages,key) && item.description===messages[key][0] ? t(key) : item.description || '';
+    return Object.hasOwn(messages,key) && MEMBERSHIP_PLAN_ORDER.includes(item.code) ? t(key) : item.description || '';
   }
 
   function planDetails(plan) {
@@ -125,6 +233,10 @@ export function createCheckout(host) {
   }
 
   function updateMembershipPurchaseSummary() {
+    const wallet = selectedPaymentMethod === "wallet";
+    setMessageText($("submitRechargeBtn"), wallet ? "member.walletPay" : "billing.create");
+    setMessageText(document.querySelector("#membershipModal .gpt-checkout-review-tip"), wallet ? "member.available" : "billing.activation");
+    $("membershipUpgradeNote").classList.toggle("hidden", selectedRechargePlan !== "all_access_monthly");
     const summary = $("purchaseSummary");
     if (!summary) return;
     if (!selectedRechargePlan) {
@@ -134,7 +246,7 @@ export function createCheckout(host) {
     const item = membershipPlans.find((candidate) => candidate.code === selectedRechargePlan);
     const [name, priceText] = planDetails(selectedRechargePlan);
     const priceDisplay = item ? `${Number(item.price).toFixed(2)} ${item.currency || "CNY"}` : priceText;
-    const periodLabel = item?.lifetime ? t('checkout.lifetime') : t('home.months',{count:Number(item?.duration_months||1)});
+    const periodLabel = item?.lifetime ? t('checkout.lifetime') : t('member.cycle');
     const method = normalizedPaymentMethod(selectedPaymentMethod);
     summary.innerHTML = `<div class="checkout-summary-line"><span>${escapeHtml(t('checkout.chosen'))}</span><span>${escapeHtml(planDisplayName(selectedRechargePlan,name))}</span></div>
     <div class="checkout-summary-line"><span>${escapeHtml(t('checkout.cycle'))}</span><span>${escapeHtml(periodLabel)}</span></div>
@@ -155,7 +267,7 @@ export function createCheckout(host) {
     if (!submitBtn) return;
     const hasActiveOrder = Boolean(currentPaymentOrder && ["pending_payment", "user_paid", "processing"].includes(currentPaymentOrder.status));
     const agreed = Boolean($("paymentAgreementCheckbox")?.checked);
-    submitBtn.disabled = hasActiveOrder || !selectedRechargePlan || !selectedPaymentMethod || !agreed;
+    submitBtn.disabled = submitting || hasPermanentAccess() || hasActiveOrder || !selectedRechargePlan || !selectedPaymentMethod || !agreed;
   }
 
   function renderPaymentMethods() {
@@ -175,7 +287,8 @@ export function createCheckout(host) {
         });
         updateMembershipPurchaseSummary();
         syncRechargeSubmitState();
-        if (selectedPaymentMethod) setMessageText($('rechargeMessage'),'checkout.selected',()=>({method:paymentMethodLabel(selectedPaymentMethod)}));
+        if (selectedPaymentMethod === "wallet") setMessageText($("rechargeMessage"), "");
+        else if (selectedPaymentMethod) setMessageText($('rechargeMessage'),'checkout.selected',()=>({method:paymentMethodLabel(selectedPaymentMethod)}));
         else setMessageText($('rechargeMessage'),'checkout.choose');
       });
     });
@@ -297,7 +410,7 @@ export function createCheckout(host) {
     const list = $("checkoutVariantList");
     if (!field || !list) return;
     const family = planCardFamilyForCode(selectedRechargePlan);
-    if (!family || !family.variants.length) {
+    if (!family || family.variants.length < 2) {
       field.classList.add("hidden");
       list.innerHTML = "";
       return;
@@ -338,7 +451,7 @@ export function createCheckout(host) {
     const activeMemberships = Array.isArray(state.account?.memberships) ? state.account.memberships : [];
     const ownedRecord = activeMemberships.find((m) => m.plan_code === item.code) || null;
     const owned = Boolean(ownedRecord);
-    const cycle = item.lifetime ? t('checkout.lifetime') : item.duration_months ? '/ ' + t('home.months',{count:Number(item.duration_months)}) : t('checkout.oneMonth');
+    const cycle = item.lifetime ? t('checkout.lifetime') : item.duration_months ? '/ ' + t('member.cycle') : t('checkout.oneMonth');
     const features = planConciseFeaturesFor(item);
     const checkSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
     card.innerHTML = `<div class="plan-card-header">
@@ -434,6 +547,7 @@ export function createCheckout(host) {
   }
 
   function renderMembershipCurrentSummary() {
+    renderCycles();
     const box = $("membershipCurrentSummary");
     if (!box) return;
     const account = state.account;
@@ -445,7 +559,7 @@ export function createCheckout(host) {
     const memberships = Array.isArray(account.memberships) ? account.memberships : [];
     const entitlements = [...accountEntitlements(account)];
     const roleLabel = isSuperAdmin(account) ? t('plans.siteOwner') : isAdmin(account) ? t('search.administrator') : t('home.basic');
-    const planHeadline = summary.active ? (summary.name || summary.label || t('global.subscribed')) : t('checkout.standard');
+    const planHeadline = summary.active ? (membershipLabel(summary.code, summary.name || summary.label || t('global.subscribed'))) : t('checkout.standard');
     const stackedHtml = memberships.length
       ? memberships.map((item) => {
         const expiry = item.is_lifetime ? t('home.lifetime') : formatLocalDateTime(item.expires_at, t('ideas.unknown'));
@@ -478,6 +592,7 @@ export function createCheckout(host) {
     document.querySelectorAll('input[name="paymentMethod"]').forEach((input) => {
       input.disabled = locked;
     });
+    $("membershipAutoRenew").disabled = locked;
     if ($("paymentAgreementCheckbox")) {
       $("paymentAgreementCheckbox").disabled = locked;
     }
@@ -701,7 +816,6 @@ export function createCheckout(host) {
     if (!card || !family || !item) return;
     const PLAN_OWNERSHIP_ALIASES = {
       dual_language_lifetime: "japanese_lifetime",
-      legacy_all_monthly: "all_access_monthly",
       legacy_all_lifetime: "all_access_lifetime",
     };
     const ownedRecord = activeMemberships.find(
@@ -710,7 +824,7 @@ export function createCheckout(host) {
     const owned = Boolean(ownedRecord);
     const checkSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 6 9 17l-5-5"/></svg>';
     const chevronSvg = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6"/></svg>';
-    const cycleLabel = item.lifetime ? t('plans.permanentPayment') : item.duration_months ? '/ ' + t('home.months',{count:Number(item.duration_months)}) : t('global.monthly');
+    const cycleLabel = item.lifetime ? t('plans.permanentPayment') : item.duration_months ? '/ ' + t('member.cycle') : t('global.monthly');
     const taglineMap = {
       trial_single_language: t('plans.monthlyTrial'),
       notification_archive_access: t('plans.archive'),
@@ -880,7 +994,12 @@ export function createCheckout(host) {
     const showingAll = Boolean(showAllMembershipPlans);
     const previousScope = stepSection?.dataset.plansScope || "recommended";
 
-    stepSection?.classList.remove("hidden");
+    const permanent = Boolean(hasPermanentAccess());
+    stepSection?.classList.toggle("hidden", permanent);
+    $("membershipPermanent").classList.toggle("hidden", !permanent);
+    $("membershipPolicy").classList.toggle("hidden", permanent);
+    $("membershipRedeem").classList.toggle("hidden", permanent);
+    if (permanent) return;
     const showAllBtn = $("membershipShowAllPlansBtn");
     if (showAllBtn) {
       showAllBtn.setAttribute("aria-expanded", String(showingAll));
@@ -1034,11 +1153,13 @@ export function createCheckout(host) {
       });
       if (!Array.isArray(data.plans) || !data.plans.length) throw new Error(t('checkout.none'));
       paymentMethods = Array.isArray(data.payment_methods) ? data.payment_methods.filter((item) => ["wechat", "alipay"].includes(item.code)) : [];
+      if (data.wallet_enabled === true) paymentMethods.push({code:"wallet"});
+      $("membershipWalletOff").classList.toggle("hidden", data.wallet_enabled === true);
       const rank = (code) => {
         const index = MEMBERSHIP_PLAN_ORDER.indexOf(code);
         return index < 0 ? MEMBERSHIP_PLAN_ORDER.length : index;
       };
-      membershipPlans = [...data.plans].sort((left, right) => rank(left.code) - rank(right.code));
+      membershipPlans = data.plans.filter(item => MEMBERSHIP_PLAN_ORDER.includes(item.code) && !item.lifetime).sort((left, right) => rank(left.code) - rank(right.code));
       renderMembershipPlans();
       return membershipPlans;
     })().catch((error) => {
@@ -1145,6 +1266,11 @@ export function createCheckout(host) {
     const controller = new AbortController();
     membershipModalController = controller;
     const sequence = ++membershipModalLoadSequence;
+    updateCycles({});
+    $("membershipAutoRenew").checked = true;
+    $("membershipCode").value = "";
+    resetGift();
+    $("membershipCycleStatus").textContent = "";
     releasePaymentQr();
     currentPaymentOrder = null;
     selectedRechargePlan = "";
@@ -1176,6 +1302,7 @@ export function createCheckout(host) {
       loadErrors.push(plansResult.reason?.message || t('checkout.failed'));
     }
     if (ordersResult.status === "fulfilled") {
+      updateCycles(ordersResult.value);
       membershipOrderHistory = Array.isArray(ordersResult.value.requests) ? ordersResult.value.requests : [];
       membershipOrderHistoryLoaded = true;
       membershipOrderHistoryError = "";
@@ -1336,7 +1463,10 @@ export function createCheckout(host) {
     if (button) button.disabled = true;
     if (reviewButton) reviewButton.disabled = true;
     try {
+      const userId = state.account?.id;
       const data = await apiGet("/api/recharge/mine");
+      if (state.account?.id !== userId) return;
+      updateCycles(data);
       membershipOrderHistory = Array.isArray(data.requests) ? data.requests : [];
       membershipOrderHistoryLoaded = true;
       membershipOrderHistoryError = "";
@@ -1388,6 +1518,7 @@ export function createCheckout(host) {
       showAuth(t('checkout.signIn'), { path: "/login", replace: true });
       return;
     }
+    if (submitting || hasPermanentAccess()) return;
     const button = $("submitRechargeBtn");
     if (currentPaymentOrder && ["pending_payment", "user_paid", "processing"].includes(currentPaymentOrder.status)) return;
     if (!selectedRechargePlan) {
@@ -1405,13 +1536,29 @@ export function createCheckout(host) {
       $("paymentMethodField")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
       return;
     }
+    submitting = true;
     button.disabled = true;
+    const accountId = state.account.id;
+    const input = { plan: selectedRechargePlan, auto_renew: $("membershipAutoRenew").checked,
+      trial_language: selectedRechargePlan === "trial_single_language" ? $("trialLanguageSelect").value : "" };
+    const keyName = ["membership", accountId, input.plan, input.trial_language].join(":");
+    setPaymentControlsLocked(true);
     try {
-      const data = await api("/api/recharge/request", {
-        plan: selectedRechargePlan,
-        payment_method: paymentMethod,
-        trial_language: selectedRechargePlan === "trial_single_language" ? $("trialLanguageSelect").value : "",
-      });
+      if (paymentMethod === "wallet") {
+        const key = sessionStorage.getItem(keyName) || crypto.randomUUID();
+        sessionStorage.setItem(keyName, key);
+        await api("/api/membership/purchase", { ...input, key });
+        sessionStorage.removeItem(keyName);
+        if (state.account?.id !== accountId) return;
+        selectedRechargePlan = "";
+        $("paymentAgreementCheckbox").checked = false;
+        setMembershipView("orders");
+        await refreshMembership(accountId);
+        setMessageText($("membershipCycleStatus"), "checkout.enabled");
+        return;
+      }
+      const data = await api("/api/recharge/request", { ...input, payment_method: paymentMethod });
+      if (state.account?.id !== accountId) return;
       if (normalizedPaymentMethod(data.request?.payment_method) !== paymentMethod) {
         throw new Error(t('checkout.methodError'));
       }
@@ -1421,8 +1568,11 @@ export function createCheckout(host) {
         ? t('checkout.qr')
         : t('checkout.restored');
     } catch (error) {
+      if (["membership_insufficient","membership_review"].includes(error.code)) sessionStorage.removeItem(keyName);
       $("rechargeMessage").textContent = error.message;
     } finally {
+      submitting = false;
+      setPaymentControlsLocked(Boolean(currentPaymentOrder));
       syncRechargeSubmitState();
     }
   }

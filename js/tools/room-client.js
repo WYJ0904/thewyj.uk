@@ -1,4 +1,4 @@
-import { translate } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
+import { translate } from '../core/locale.js?release=20261220-aeris-joint-83-84';
 export const roomClientCopy = {
   'switch': ["账户或房间已切换","The account or room changed.","アカウントまたはルームが変わりました"],
   'unconfirmed': ["房间服务未确认，请稍后重试","No confirmation from the room service. Try again later.","ルームサービスから応答がありません。しばらくしてから再試行してください"],
@@ -50,10 +50,10 @@ export const roomClientCopy = {
   'owner': ["请先使用房主账户登录","Sign in with the room owner’s account first.","オーナーのアカウントでログインしてください"],
 };
 const ui = id => translate(roomClientCopy, id.slice(11));
-import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice, saveRoomUpload, updateQueue } from "./room-store.js?release=20261219-aeris-hotfix-66-r2";
-import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?release=20261219-aeris-hotfix-66-r2";
+import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice, saveRoomUpload, updateQueue } from "./room-store.js?release=20261220-aeris-joint-83-84";
+import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?release=20261220-aeris-joint-83-84";
 
-const cryptoModule = () => import("./room-crypto.js?release=20261219-aeris-hotfix-66-r2");
+const cryptoModule = () => import("./room-crypto.js?release=20261220-aeris-joint-83-84");
 const protocol = "openpgp-v1";
 const routes = {
   create: "/api/temporary/room/create",
@@ -408,7 +408,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
 
   async function create({ title, name, password = "", minutes, max_messages, secure }) {
     const identity = account();
-    if (identity === "guest") throw new Error(ui('roomClient.login'));
+    if (identity === "guest" && !bridge.trial) throw new Error(ui('roomClient.login'));
     const pgp = await cryptoModule();
     const id = "r38_" + pgp.randomHex(16);
     const device = { ...await pgp.device(), id, key: identity + ":" + id, account: identity };
@@ -607,6 +607,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
       const data = await s.pgp.openFile(s.key, s.roster.get(item.member_id)?.key, info, blob, controller.signal);
       check(s);
       if (!s.view.has(id)) throw new Error(ui('roomClient.removed'));
+      if(response.headers.get("X-Trial-Receipt")==="1") await post(s,"file",{message_id:id,action:"received"}).catch(()=>{});
       return data;
     } finally {
       s.controller.signal.removeEventListener("abort", abort);

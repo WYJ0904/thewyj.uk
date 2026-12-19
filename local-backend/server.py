@@ -2234,6 +2234,9 @@ class VocabHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urllib.parse.urlsplit(self.path)
         path = urllib.parse.unquote(parsed.path)
+        if path == "/api/learning/diagnosis":
+            json_response(self, HTTPStatus.OK, {"ok": True, "enabled": False})
+            return
         if path == "/api/status":
             json_response(
                 self,
@@ -2526,6 +2529,12 @@ class VocabHandler(BaseHTTPRequestHandler):
                         "code": "cloud_account_primary",
                     },
                 )
+                return
+
+            # The optional cloud trial is unavailable on the local application server.
+            if request_path in {"/api/trial76/session", "/api/trial76/archive"}:
+                self.read_json()
+                json_response(self, HTTPStatus.OK, {"ok": True, "enabled": False})
                 return
 
             if request_path == "/api/register":

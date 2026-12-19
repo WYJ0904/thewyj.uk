@@ -5,13 +5,13 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {createHash} from 'node:crypto';
 const source=fs.readFileSync(new URL('../../sw.js',import.meta.url),'utf8'),origin='https://isolated.example';
-function metadata(s){const c={self:{addEventListener(){}}};vm.runInNewContext(s+';globalThis.meta={core:CORE_SHELL,cache:CACHE,release:RELEASE,publication:PUBLICATION_CACHE,layer:TASK26_SHELL,finance:FINANCE_SHELL,security:TASK27_SHELL,dashboard:TASK37_SHELL,rooms:TASK38_SHELL,planner:TASK40_SHELL,workflows:TASK42_SHELL,architecture:TASK54_SHELL,loading:TASK57_SHELL,capsule:TASK59_SHELL,i18n:TASK45_SHELL,sharing:TASK39_SHELL,pk:TASK41_SHELL,required:REQUIRED_SHELL,integrity:TASK26_INTEGRITY,fingerprint:PUBLICATION_HASH};',c);return JSON.parse(JSON.stringify(c.meta));}
+function metadata(s){const c={self:{addEventListener(){}}};vm.runInNewContext(s+';globalThis.meta={core:CORE_SHELL,cache:CACHE,release:RELEASE,publication:PUBLICATION_CACHE,layer:TASK26_SHELL,finance:FINANCE_SHELL,security:TASK27_SHELL,dashboard:TASK37_SHELL,rooms:TASK38_SHELL,planner:TASK40_SHELL,workflows:TASK42_SHELL,architecture:TASK54_SHELL,loading:TASK57_SHELL,capsule:TASK59_SHELL,rewards:TASK77_SHELL,learning:LEARNING_SHELL,bills:IMPORT_SHELL,i18n:TASK45_SHELL,sharing:TASK39_SHELL,pk:TASK41_SHELL,required:REQUIRED_SHELL,integrity:TASK26_INTEGRITY,fingerprint:PUBLICATION_HASH};',c);return JSON.parse(JSON.stringify(c.meta));}
 const meta=metadata(source),normalize=s=>s.replace(/\d{8}-aeris-[a-z0-9-]+/g,'RELEASE');
-function worker(network,{stores=new Map(),activeScriptURL,scriptURL}={}){
+function worker(network,{script=source,stores=new Map(),activeScriptURL,scriptURL}={}){
  const handlers=new Map(),timers=new Map();let timerId=0,skipped=0;
  const key=v=>new URL(typeof v==='string'?v:v.url,origin).href;
  const caches={keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n),open:async n=>{if(!stores.has(n))stores.set(n,new Map());const m=stores.get(n);return{put:async(k,r)=>{const bytes=await r.arrayBuffer();m.set(key(k),new Response(bytes,{status:r.status,headers:r.headers}));},match:async k=>m.get(key(k))?.clone(),keys:async()=>[...m.keys()].map(url=>({url}))};}};
- vm.runInNewContext(source,{URL,Response,AbortController,crypto,TextEncoder,caches,fetch:network,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),self:{location:{origin,href:scriptURL||(origin+'/sw.js?v='+meta.release)},registration:{active:activeScriptURL?{scriptURL:activeScriptURL}:null},addEventListener:(k,v)=>handlers.set(k,v),clients:{claim:async()=>{}},skipWaiting:async()=>{skipped++;}}});
+ vm.runInNewContext(script,{URL,Response,AbortController,crypto,TextEncoder,caches,fetch:network,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),self:{location:{origin,href:scriptURL||(origin+'/sw.js?v='+meta.release)},registration:{active:activeScriptURL?{scriptURL:activeScriptURL}:null},addEventListener:(k,v)=>handlers.set(k,v),clients:{claim:async()=>{}},skipWaiting:async()=>{skipped++;}}});
  return{stores,timers,caches,skipped:()=>skipped,install:()=>{let p;handlers.get('install')({waitUntil:x=>p=x});return p;},fetch:(path,mode='cors')=>{let p;handlers.get('fetch')({request:{method:'GET',url:new URL(path,origin).href,mode},respondWith:x=>p=x});return p;}};
 }
 const html=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');
@@ -72,13 +72,13 @@ test('a failed Task26 import cannot publish or overwrite a legacy shell',async()
 
 test('finance money is required without replacing any of the 81 RC5 or two Task26 assets',()=>{
  assert.equal(meta.finance.length,1);assert.equal(meta.core.length+meta.layer.length+meta.finance.length,84);checkArchitectureLayer(meta, meta.release);
-assert.equal(meta.required.length,109+26+4+1);
+assert.equal(meta.required.length,109+26+4+1 + 2 + 4 + 4);
  assert.ok(meta.finance[0].startsWith('/js/finance/money.js?'));
  assert.ok(!meta.core.includes(meta.finance[0])&&!meta.layer.includes(meta.finance[0]));
  assert.ok(meta.integrity[meta.finance[0]]);
 });
 test('all five Task27 imports are mandatory and independently fingerprinted',async()=>{
- assert.equal(meta.security.length,5);assert.equal(new Set(meta.required).size,109+26+4+1);
+ assert.equal(meta.security.length,5);assert.equal(new Set(meta.required).size,109+26+4+1 + 2 + 4 + 4);
  for(const asset of meta.security){
   assert.ok(meta.required.includes(asset));assert.ok(meta.integrity[asset]);
   const w=worker(async candidate=>candidate===asset?new Response('missing security module',{status:503}):response(candidate));
@@ -102,11 +102,11 @@ test('Task37 and Task40 extend the exact prior 89-resource graph with three main
  assert.equal(prior.length,89);
  assert.equal(createHash('sha256').update(JSON.stringify(prior.map(normalize))).digest('hex'),'605f1bf9cc180d9681d7f57ecf2eb9ef59033a132f7282d82bc86c7d8fa512f6');
  assert.deepEqual(meta.planner,['study-plan','study-planner-view'].map(name=>`/js/language/${name}.js?release=${meta.release}`));
- assert.deepEqual(meta.required,[...prior,...meta.dashboard,...meta.rooms,...meta.planner,...meta.sharing,...meta.pk,...meta.workflows,...meta.i18n,...meta.architecture,...meta.loading,...meta.capsule]);
+ assert.deepEqual(meta.required,[...prior,...meta.dashboard,...meta.rooms,...meta.planner,...meta.sharing,...meta.pk,...meta.workflows,...meta.i18n,...meta.architecture,...meta.loading,...meta.capsule,...meta.rewards,...meta.learning,...meta.bills]);
  assert.deepEqual(meta.workflows,["workflow-rule","workflow-automation"].map(name=>"/js/tools/"+name+".js?release="+meta.release));
  assert.deepEqual(meta.sharing,['js/tools/share-viewer','share-entry'].map(name=>`/${name}.js?release=${meta.release}`));
  assert.deepEqual(meta.pk,[`/js/language/pk.js?release=${meta.release}`]);
- assert.equal(Object.keys(meta.integrity).length,100+26+4+1);
+ assert.equal(Object.keys(meta.integrity).length,100+26+4+1 + 2 + 4 + 4);
  const w=worker(async asset=>response(asset));await w.install();
  for(const asset of [...meta.planner,...meta.sharing,...meta.pk,...meta.workflows]){
   assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
@@ -213,7 +213,7 @@ test("Task37 preferences remain mandatory and the retired renderer is never inst
 test('Task45 preserves the pre-language baseline except the retired renderer and rejects an incomplete language layer',async()=>{
  const names=['account/event-copy','tools/catalog-locales','core/locale','core/messages','core/language-preference','core/i18n'];
  assert.deepEqual(meta.i18n,names.map(name=>'/js/'+name+'.js?release='+meta.release));
- assert.equal(meta.required.filter(asset=>!meta.i18n.includes(asset)&&!meta.architecture.includes(asset)&&!meta.loading.includes(asset)&&!meta.capsule.includes(asset)).length,103);
+ assert.equal(meta.required.filter(asset=>!meta.i18n.includes(asset)&&!meta.architecture.includes(asset)&&!meta.loading.includes(asset)&&!meta.capsule.includes(asset)&&!meta.rewards.includes(asset)&&!meta.learning.includes(asset)&&!meta.bills.includes(asset)).length,103);
  for(const asset of meta.i18n){
   assert.ok(meta.required.includes(asset));
   assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
@@ -239,11 +239,30 @@ test('Task57 and Task59 append four loading assets and the capsule after Task52 
  const prior = task52Baseline(meta.required.slice(0,109), meta.release).map(normalize);
  assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'),'3e101b46353e81fca43c7de89ee9e03fde8f2f3ef77a9f16e670134ee5162567');
  assert.deepEqual(meta.loading,['/js/core/entry-guard.js','/assets/knowledge.css','/assets/curriculum.css','/assets/profile.css'].map(path=>path+'?release='+meta.release));
- assert.deepEqual(meta.required.slice(109),[...meta.architecture,...meta.loading,...meta.capsule]);
- for(const asset of [...meta.loading,...meta.capsule]){
+ assert.deepEqual(meta.required.slice(109),[...meta.architecture,...meta.loading,...meta.capsule,...meta.rewards,...meta.learning,...meta.bills]);
+ for(const asset of [...meta.loading,...meta.capsule,...meta.rewards,...meta.learning,...meta.bills]){
   assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
   const w=worker(async candidate=>candidate===asset?new Response('damaged'):response(candidate));
   await assert.rejects(w.install(),/Release shell is incomplete/);
   assert.equal(w.skipped(),0);
  }
+});
+
+test('packed core modules use fewer requests and a corrupt packed body cannot publish',async()=>{
+ const packed=vm.runInNewContext(source+';SMALL_MODULES',{self:{addEventListener(){}}});
+ const urls=meta.core.filter(url=>packed[meta.integrity[url]] !== undefined);
+ assert.ok(urls.length>0 && urls.length<=24);
+ const requested=new Set();
+ const good=worker(async asset=>{requested.add(asset);return response(asset)});
+ await good.install();
+ for(const url of urls){
+  assert.ok(!requested.has(url));
+  const stored=await (await good.caches.open(meta.publication)).match(url);
+  assert.match(stored.headers.get('content-type'),/^text\/javascript/);
+  assert.equal(createHash('sha256').update(await stored.text()).digest('hex'),meta.integrity[url]);
+ }
+ const bad=worker(response,{script:source.replace('new Response(packed,','new Response(packed+"!",')});
+ await assert.rejects(bad.install(),/Release shell is incomplete/);
+ assert.equal(bad.stores.has(meta.publication),false);
+ assert.equal(bad.skipped(),0);
 });
