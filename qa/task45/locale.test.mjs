@@ -285,7 +285,12 @@ test('Module translations cover exact variables without markup',async ctx=>{
     ['rule',ruleCopy,'js/tools/workflow-rule.js'],
     ['automation',automationCopy,'js/tools/workflow-automation.js'],
     ['clipUI',clipUICopy,'js/clipboard/app.js'],['transferUI',transferUICopy,'js/transfer/app.js']]){
-    const code=readFileSync(source,'utf8');
+    const parts = {
+      security: ['js/account/security-copy.js','js/account/backup-envelope.js'],
+      dataUI: ['js/account/security-copy.js','js/account/backup-envelope.js'],
+      moneyUI: ['js/finance/ledger-model.js'],
+    };
+    const code=[source,...(parts[name]||[])].map(f=>readFileSync(f,'utf8')).join('\n');
     const declared=code.split('export const '+name+'Copy = {')[1].split('\n};')[0];
     assert.deepEqual([...declared.matchAll(/^  '([^']+)': /gm)].map(m=>m[1]),Object.keys(catalog));
     for(const [id,entry] of Object.entries(catalog)){
