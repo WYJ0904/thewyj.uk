@@ -53,8 +53,9 @@ try {
     await ctx.setOffline(true);
     const intact=await p.evaluate(async release=>{
       const html=await (await fetch('/index.html')).text();
-      const dictionary=await (await fetch('/js/core/messages.js?release='+release)).text();
-      return html.includes('/app.js?release='+release)&&dictionary.includes('language.local');
+      const {messages}=await import('/js/core/messages.js?release='+release);
+      return html.includes('/app.js?release='+release)&&
+        messages['language.local'].length===3&&messages['language.local'].every(value=>value.length>0);
     },expected);
     assert.ok(intact);
     await ctx.setOffline(false);
