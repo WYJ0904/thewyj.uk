@@ -1,6 +1,6 @@
-import { translate } from '../core/locale.js?release=20261219-aeris-task58-workspaces-r3';
-import { t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
-import { displayLanguage } from '../core/locale.js?release=20261219-aeris-task58-workspaces-r3';
+import { translate } from '../core/locale.js?release=20261219-aeris-task61-sheet';
+import { t } from '../core/i18n.js?release=20261219-aeris-task61-sheet';
+import { displayLanguage } from '../core/locale.js?release=20261219-aeris-task61-sheet';
 
 export const securityCopy = {
   'noRecord': ["尚无记录","No records yet","記録はありません"],
