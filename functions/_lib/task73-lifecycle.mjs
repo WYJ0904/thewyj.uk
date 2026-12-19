@@ -121,15 +121,17 @@ async function close(env,c,wallet,now) {
 }
 
 export async function runLifecycle(env,{now=Date.now(),send=sendTransactionalEmail}={}) {
-  if (env.TASK73_AUTOMATIC !== '1' || !await lifecycleEnabled(env)) return { disabled:true };
+  if (!await lifecycleEnabled(env)) return { disabled:true };
   if (!Number.isSafeInteger(now) || (env.WYJ_ENVIRONMENT==='production' && (send!==sendTransactionalEmail ||
       Math.abs(now-Date.now())>1000))) throw new Error('Invalid lifecycle clock');
   const db=env.WYJ_DB;
+  // Retries for already closed accounts must outlive the inactivity switch.
+  const media=env.WYJ_STORAGE ? await cleanupLifecycleMedia(env,now) : 0;
+  if (env.TASK73_AUTOMATIC !== '1') return {disabled:true,media};
   const candidates=await rows(db,`SELECT subject FROM task73_clocks WHERE days>0 AND anchor>0
     AND anchor+days*86400000<=? AND banned=0 AND email<>'' AND subject>(SELECT cursor FROM task73_control WHERE id=1)
     ORDER BY subject LIMIT 8`,[now+lead]);
-  const stats={checked:0,notified:0,revoked:0,review:0,stale:0,media:0};
-  if (env.WYJ_STORAGE) stats.media=await cleanupLifecycleMedia(env,now);
+  const stats={checked:0,notified:0,revoked:0,review:0,stale:0,media};
   for(const {subject} of candidates){
     stats.checked++;
     try {

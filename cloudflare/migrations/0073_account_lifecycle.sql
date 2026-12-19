@@ -27,11 +27,11 @@ CREATE VIEW task73_rights AS SELECT m.user_id AS subject,
 INSERT INTO task73_highest SELECT subject,CASE WHEN min(days)=0 THEN 0 ELSE max(days) END FROM task73_rights GROUP BY subject;
 CREATE TRIGGER task73_join AFTER INSERT ON task13_user_memberships BEGIN
  INSERT INTO task73_highest SELECT subject,days FROM task73_rights WHERE subject=NEW.user_id
- ON CONFLICT(subject) DO UPDATE SET days=CASE WHEN min(days,excluded.days)=0 THEN 0 ELSE max(days,excluded.days) END;
+ ON CONFLICT(subject) DO UPDATE SET days=iif(min(days,excluded.days)=0,0,max(days,excluded.days));
 END;
 CREATE TRIGGER task73_change AFTER UPDATE OF user_id,plan_code,is_lifetime ON task13_user_memberships BEGIN
  INSERT INTO task73_highest SELECT subject,days FROM task73_rights WHERE subject=NEW.user_id
- ON CONFLICT(subject) DO UPDATE SET days=CASE WHEN min(days,excluded.days)=0 THEN 0 ELSE max(days,excluded.days) END;
+ ON CONFLICT(subject) DO UPDATE SET days=iif(min(days,excluded.days)=0,0,max(days,excluded.days));
 END;
 
 CREATE TABLE task73_notices(
@@ -74,6 +74,7 @@ CREATE VIEW task73_busy AS
  EXISTS(SELECT 1 FROM task67_operations WHERE user_id=u.id AND state='pending')
  OR EXISTS(SELECT 1 FROM task69_usage WHERE subject=u.id AND state NOT IN ('quoted','settled','released','expired','refunded','declined'))
  OR EXISTS(SELECT 1 FROM task70_ai WHERE subject=u.id AND state IN ('held','sending','review'))
+ OR EXISTS(SELECT 1 FROM task72_cleanup WHERE subject=u.id AND state='pending')
  OR EXISTS(SELECT 1 FROM task72_orders WHERE subject=u.id AND state IN ('processing','metering'))
  OR EXISTS(SELECT 1 FROM task13_payment_orders WHERE user_id=u.id AND status IN ('user_paid','processing'))
  OR EXISTS(SELECT 1 FROM task71_inventory WHERE subject=u.id AND reserved=1)
@@ -115,5 +116,9 @@ CREATE TRIGGER task73_closed_ai BEFORE INSERT ON task70_ai
 WHEN EXISTS(SELECT 1 FROM task73_tombstones WHERE subject=NEW.subject)
 BEGIN SELECT RAISE(ABORT,'ACCOUNT_CLOSED'); END;
 CREATE TRIGGER task73_closed_storage BEFORE INSERT ON task72_orders
+WHEN EXISTS(SELECT 1 FROM task73_tombstones WHERE subject=NEW.subject)
+BEGIN SELECT RAISE(ABORT,'ACCOUNT_CLOSED'); END;
+
+CREATE TRIGGER task73_closed_eviction BEFORE INSERT ON task72_cleanup
 WHEN EXISTS(SELECT 1 FROM task73_tombstones WHERE subject=NEW.subject)
 BEGIN SELECT RAISE(ABORT,'ACCOUNT_CLOSED'); END;
