@@ -1,0 +1,791 @@
+{
+  "before": [
+    {
+      "locale": "ja",
+      "width": 390,
+      "ok": false,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":184,"right":301,"top":300.796875,"bottom":316.796875,"fits":false,"height":44,"hit":true},
+        {"text":"ピン留め","x":295.5,"right":347.5,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 320,
+      "ok": false,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":26.5,"right":156.5,"top":368.59375,"bottom":384.59375,"fits":false,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":128.25,"right":245.25,"top":368.59375,"bottom":384.59375,"fits":false,"height":44,"hit":true},
+        {"text":"ピン留め","x":230.25,"right":282.25,"top":368.59375,"bottom":384.59375,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":206.5,"right":323.5,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":363,"right":415,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":236.5,"right":353.5,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":453,"right":505,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 390,
+      "ok": false,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":184,"right":301,"top":300.796875,"bottom":316.796875,"fits":false,"height":44,"hit":true},
+        {"text":"固定を解除","x":289,"right":354,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 320,
+      "ok": false,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":26.5,"right":156.5,"top":368.59375,"bottom":384.59375,"fits":false,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":128.25,"right":245.25,"top":368.59375,"bottom":384.59375,"fits":false,"height":44,"hit":true},
+        {"text":"固定を解除","x":223.75,"right":288.75,"top":368.59375,"bottom":384.59375,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":206.5,"right":323.5,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定を解除","x":356.5,"right":421.5,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":236.5,"right":353.5,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"固定を解除","x":446.5,"right":511.5,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 390,
+      "ok": false,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りに追加","x":190.5,"right":294.5,"top":300.796875,"bottom":316.796875,"fits":false,"height":44,"hit":true},
+        {"text":"ピン留め","x":295.5,"right":347.5,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 320,
+      "ok": false,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":33,"right":163,"top":368.59375,"bottom":384.59375,"fits":false,"height":44,"hit":true},
+        {"text":"お気に入りに追加","x":144.5,"right":248.5,"top":368.59375,"bottom":384.59375,"fits":false,"height":44,"hit":true},
+        {"text":"ピン留め","x":233.5,"right":285.5,"top":368.59375,"bottom":384.59375,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りに追加","x":213,"right":317,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":363,"right":415,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りに追加","x":243,"right":347,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":453,"right":505,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":309.1875,"bottom":325.1875,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":189.296875,"right":246.703125,"top":293.59375,"bottom":340.78125,"fits":true,"height":60.78125,"hit":true},
+        {"text":"Pin","x":303.609375,"right":323.046875,"top":309.1875,"bottom":325.1875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 320,
+      "ok": false,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":348.1875,"bottom":364.1875,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":171.8125,"right":229.21875,"top":332.59375,"bottom":379.78125,"fits":false,"height":60.78125,"hit":true},
+        {"text":"Pin","x":251.109375,"right":270.546875,"top":348.1875,"bottom":364.1875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.796875,"bottom":280.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":196.28125,"right":284.71875,"top":257,"bottom":288.59375,"fits":true,"height":45.1875,"hit":true},
+        {"text":"Pin","x":371.109375,"right":390.546875,"top":264.796875,"bottom":280.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":195.65625,"right":345.359375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":461.109375,"right":480.546875,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":309.1875,"bottom":325.1875,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":189.296875,"right":246.703125,"top":293.59375,"bottom":340.78125,"fits":true,"height":60.78125,"hit":true},
+        {"text":"Unpin","x":294.578125,"right":332.078125,"top":309.1875,"bottom":325.1875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 320,
+      "ok": false,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":348.1875,"bottom":364.1875,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":171.8125,"right":229.21875,"top":332.59375,"bottom":379.78125,"fits":false,"height":60.78125,"hit":true},
+        {"text":"Unpin","x":242.078125,"right":279.578125,"top":348.1875,"bottom":364.1875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.796875,"bottom":280.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":196.28125,"right":284.71875,"top":257,"bottom":288.59375,"fits":true,"height":45.1875,"hit":true},
+        {"text":"Unpin","x":362.078125,"right":399.578125,"top":264.796875,"bottom":280.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":195.65625,"right":345.359375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Unpin","x":452.078125,"right":489.578125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Favorite","x":191.734375,"right":244.28125,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":303.609375,"right":323.046875,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":339.796875,"bottom":355.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Favorite","x":174.234375,"right":226.78125,"top":339.796875,"bottom":355.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":251.109375,"right":270.546875,"top":339.796875,"bottom":355.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Favorite","x":214.234375,"right":266.78125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":371.109375,"right":390.546875,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Favorite","x":244.234375,"right":296.78125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":461.109375,"right":480.546875,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":167.75,"right":219.75,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":292.25,"right":318.25,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":150.25,"right":202.25,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":239.75,"right":265.75,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":190.25,"right":242.25,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":359.75,"right":385.75,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":220.25,"right":272.25,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":449.75,"right":475.75,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":167.75,"right":219.75,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消固定","x":279.25,"right":331.25,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":150.25,"right":202.25,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消固定","x":226.75,"right":278.75,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":190.25,"right":242.25,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消固定","x":346.75,"right":398.75,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":220.25,"right":272.25,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消固定","x":436.75,"right":488.75,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"收藏","x":180.75,"right":206.75,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":292.25,"right":318.25,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"收藏","x":163.25,"right":189.25,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":239.75,"right":265.75,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"收藏","x":203.25,"right":229.25,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":359.75,"right":385.75,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"收藏","x":233.25,"right":259.25,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":449.75,"right":475.75,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    }
+  ],
+  "after": [
+    {
+      "locale": "ja",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":159,"right":276,"top":350.796875,"bottom":366.796875,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":298,"right":350,"top":350.796875,"bottom":366.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":368.59375,"bottom":384.59375,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":89,"right":206,"top":418.59375,"bottom":434.59375,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":228,"right":280,"top":418.59375,"bottom":434.59375,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":249,"right":366,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":388,"right":440,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":369,"right":486,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":508,"right":560,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":146,"right":263,"top":350.796875,"bottom":366.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定を解除","x":285,"right":350,"top":350.796875,"bottom":366.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":368.59375,"bottom":384.59375,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":76,"right":193,"top":418.59375,"bottom":434.59375,"fits":true,"height":44,"hit":true},
+        {"text":"固定を解除","x":215,"right":280,"top":418.59375,"bottom":434.59375,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":236,"right":353,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定を解除","x":375,"right":440,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りから削除","x":356,"right":473,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"固定を解除","x":495,"right":560,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りに追加","x":172,"right":276,"top":350.796875,"bottom":366.796875,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":298,"right":350,"top":350.796875,"bottom":366.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":368.59375,"bottom":384.59375,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りに追加","x":102,"right":206,"top":418.59375,"bottom":434.59375,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":228,"right":280,"top":418.59375,"bottom":434.59375,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りに追加","x":262,"right":366,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":388,"right":440,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "ja",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"ツールボックスに戻る","x":60,"right":190,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"お気に入りに追加","x":382,"right":486,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"ピン留め","x":508,"right":560,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":152.296875,"right":302,"top":350.796875,"bottom":366.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":327.28125,"right":346.71875,"top":350.796875,"bottom":366.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":339.796875,"bottom":355.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":82.296875,"right":232,"top":389.796875,"bottom":405.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":257.28125,"right":276.71875,"top":389.796875,"bottom":405.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":242.296875,"right":392,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":417.28125,"right":436.71875,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":362.296875,"right":512,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":537.28125,"right":556.71875,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":140.796875,"right":290.5,"top":350.796875,"bottom":366.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Unpin","x":312.5,"right":350,"top":350.796875,"bottom":366.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":339.796875,"bottom":355.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":70.796875,"right":220.5,"top":389.796875,"bottom":405.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Unpin","x":242.5,"right":280,"top":389.796875,"bottom":405.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":230.796875,"right":380.5,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Unpin","x":402.5,"right":440,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Remove from favorites","x":350.796875,"right":500.5,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Unpin","x":522.5,"right":560,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Favorite","x":249.453125,"right":302,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":327.28125,"right":346.71875,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":339.796875,"bottom":355.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Favorite","x":179.453125,"right":232,"top":389.796875,"bottom":405.796875,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":257.28125,"right":276.71875,"top":389.796875,"bottom":405.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Favorite","x":339.453125,"right":392,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":417.28125,"right":436.71875,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "en",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"Back to toolbox","x":60,"right":157.34375,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Favorite","x":459.453125,"right":512,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"Pin","x":537.28125,"right":556.71875,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":250,"right":302,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":324,"right":350,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":180,"right":232,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":254,"right":280,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":340,"right":392,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":414,"right":440,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":460,"right":512,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":534,"right":560,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":224,"right":276,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消固定","x":298,"right":350,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":154,"right":206,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"取消固定","x":228,"right":280,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":314,"right":366,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消固定","x":388,"right":440,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消收藏","x":434,"right":486,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"取消固定","x":508,"right":560,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 390,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"收藏","x":276,"right":302,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":324,"right":350,"top":300.796875,"bottom":316.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 320,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"收藏","x":206,"right":232,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":254,"right":280,"top":321.796875,"bottom":337.796875,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 480,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"收藏","x":366,"right":392,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":414,"right":440,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    },
+    {
+      "locale": "zh-CN",
+      "width": 600,
+      "ok": true,
+      "buttons": [
+        {"text":"返回工具箱","x":60,"right":125,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"收藏","x":486,"right":512,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true},
+        {"text":"固定","x":534,"right":560,"top":264.203125,"bottom":280.203125,"fits":true,"height":44,"hit":true}
+      ]
+    }
+  ],
+  "positions": [
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":true},
+    {"x":31,"y":390.1875,"focused":true,"moving":false}
+  ]
+}

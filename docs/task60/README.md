@@ -33,7 +33,17 @@
 | 兼容 | 1024 px 英文，系统减少动效、WebView 减少动效标记、4 倍 CPU 节流加双核提示、移除 animate、仅拒绝共享层 WAAPI、隔离 D1 关闭 P07。每项运行去重工具并验证输出及返回，无共享层。损坏 PNG 由图片压缩工具实际解码失败，显示错误，下载禁用，正常返回。 |
 | 交付 | 102 项 Node 测试通过，含动效、工具、本地化、导航、懒加载、发布和离线合同。126 个模块、450 个导入、无环。本机 Pages 白名单构建通过，334 文件、81 核心 URL、140 安装 URL、131 摘要。 |
 
-静态候选 [5b00446d](https://github.com/WYJ0904/thewyj.uk/commit/5b00446da2ce2d29618485123fa231eeff0cf901)，资源标识 `20261219-aeris-task60-shared`，发布摘要 `13f58279b6d0f79eb12c95c1ed35cde4d5e70632a7e494a8dcc3dccacd2691d7`。安装清单和超时未改。900 ms 逐请求延迟与 45 秒上限的慢安装以 PR 的原生 CI 日志为准。最终版本号、更新日志和集成后的资源标识由统一发布窗口处理。
+上表和 results.json 对应首轮静态候选 [5b00446d](https://github.com/WYJ0904/thewyj.uk/commit/5b00446da2ce2d29618485123fa231eeff0cf901)。下述补充修复只改变窄屏 JSON 工具栏，JS 代码与首轮相比只有资源查询串替换。最终版本号、更新日志和集成后的资源标识由统一发布窗口处理。
+
+### 窄屏 JSON 工具栏复验
+
+[修复前](json-before.png) · [修复后](json-after.png) · [按钮文字范围与转场采样](toolbar.json)
+
+Task59 在 Task58 主线上已记录日文收藏按钮重叠。首轮转场提交 471de877 也能复现，390 px 下三个文字范围为 60–190、184–301、295.5–347.5 px。320 px 英文也存在越界。原因是窄屏 JSON 专属两列布局叠加移动端的按钮等宽规则。6d7e7db3 复用原有可换行的 flex 标题栏，让操作组按真实文案宽度换行，标题仍排在按钮之后。没有缩字、截断或更改操作顺序。
+
+在隔离账户从搜索结果进入 JSON 格式化工作台，依次收藏、固定、取消收藏。简中、日文、英文分别检查 320、390、480、600 px。旧版 36 组中 8 组未通过。修复后 36/36 通过，核对文字不越界、互不相交、最小高度 44 px、中心可命中及返回焦点。390 px 日文暗色触摸打开的 63 次采样中，真实标题坐标未移动，焦点始终位于工作台。动画只移动视觉层。
+
+第二轮静态候选 [3c729852](https://github.com/WYJ0904/thewyj.uk/commit/3c7298526fcaa651246174a9c5e91baadde3b5d0)，资源标识 `20261219-aeris-task60-shared-r2`，发布摘要 `8d55eadea760f1df593913bfee4f9e41d15c06c04289e7cbd71c4930490dc021`。加入 CSS 合同后重跑 108 项全通过，重新构建 334 文件并复测 36/36 组。安装清单与超时未改。900 ms 逐请求延迟与 45 秒上限的慢安装以 PR 的原生 CI 日志为准。
 
 ## 性能和反例
 
@@ -64,17 +74,18 @@
 node qa/task60/browser.mjs desktop
 node qa/task60/browser.mjs mobile
 node qa/task60/browser.mjs fallback
+node qa/task60/browser.mjs toolbar
 node qa/task60/browser.mjs paired
 node qa/task60/browser.mjs record
 node qa/task60/browser.mjs probe
 node qa/task53/browser.mjs flows
 node qa/task53/browser.mjs offline
-node --test local-backend/test_tools_js.mjs local-backend/test_motion_js.mjs local-backend/test_i07_motion_engine.mjs qa/task53/navigation.test.mjs qa/task54/lifecycle.test.mjs qa/task54/contracts.test.mjs qa/task57/loading.test.mjs qa/task45/*.test.mjs qa/p07-release/sw-install.test.mjs scripts/test_release_contract.mjs
+node --test local-backend/test_tools_js.mjs local-backend/test_motion_js.mjs local-backend/test_i07_motion_engine.mjs local-backend/test_i02_css_contracts.mjs qa/task53/navigation.test.mjs qa/task54/lifecycle.test.mjs qa/task54/contracts.test.mjs qa/task57/loading.test.mjs qa/task45/*.test.mjs qa/p07-release/sw-install.test.mjs scripts/test_release_contract.mjs
 node scripts/check_js_module_graph.mjs
 npm run build
 node qa/aeris-release/ci-pages-build.mjs artifacts/task60/pages-rc.json
 ```
 
-合并时将 20005b01 和 adc2ff16 的功能变化与其他任务的路由、FLIP 调用和懒加载钩子对齐。fcd8b12f 的试验由 a86f90bd 完整撤回。beb9035d、5b00446d 是分支专用机械变化，集成树应统一运行既有资源和摘要脚本。回退时整体撤回本次调用、视觉层和专属历史字段，依旧走完整发布验证，无数据库、权限或原生迁移。
+合并时将 20005b01、adc2ff16 的功能变化和 6d7e7db3 的工具栏修复与其他任务的路由、FLIP 调用和懒加载钩子对齐。fcd8b12f 的试验由 a86f90bd 完整撤回。beb9035d、5b00446d 和 3c729852 是分支专用机械变化，集成树应统一运行既有资源和摘要脚本。回退时整体撤回本次调用、视觉层、工具栏样式和专属历史字段，依旧走完整发布验证，无数据库、权限或原生迁移。
 
 未在实体手机、Android 原生 WebView、Safari 或 Firefox 实测。没有生产变更、付费资源或外部用户数据。旧版 PWA 升级、原生 CI 和 Git Preview 的范围以本次 PR 回执为准。

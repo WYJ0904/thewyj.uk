@@ -6,7 +6,7 @@ import { openFixture } from "../task37/fixture.mjs";
 import { snapshot } from "../task54/snapshot.mjs";
 
 const mode = process.argv[2];
-assert.ok(["before","after","record","paired","inspect","probe","desktop","mobile","fallback"].includes(mode));
+assert.ok(["before","after","record","paired","inspect","probe","desktop","mobile","fallback","toolbar"].includes(mode));
 const out = "artifacts/task60/" + mode;
 await mkdir(out, { recursive:true });
 let assets;
@@ -438,7 +438,81 @@ async function fallback() {
   await p.context().close();
 }
 
+async function toolbar() {
+  const p=await session({width:390,locale:"ja",colorScheme:"dark"});
+  const sel=card("json-format");
+  await p.fill("#toolSearchInput","JSON");
+  await p.waitForSelector(sel);
+  await p.evaluate(sel=>{
+    window.positions=[];
+    document.querySelector(sel).addEventListener("click",()=>{
+      requestAnimationFrame(function frame(){
+        const title=document.querySelector("#toolWorkbenchTitle");
+        const {x,y}=title.getBoundingClientRect();
+        const focused=document.querySelector("#toolWorkbench").contains(document.activeElement);
+        const moving=!!document.querySelector("[data-shared-transition]");
+        positions.push({x,y,focused,moving});
+        if(moving)requestAnimationFrame(frame);
+      });
+    },{once:true});
+  },sel);
+  await p.tap(sel);
+  await settled(p);
+  await p.waitForFunction(()=>positions.length && !positions.at(-1).moving);
+  const positions=await p.evaluate(()=>window.positions);
+  assert.ok(positions.some(row=>row.moving));
+  assert.ok(positions.every(row=>row.focused&&Math.abs(row.x-positions[0].x)<1&&Math.abs(row.y-positions[0].y)<1));
+  const rows=[];
+  for(const locale of ["ja","en","zh-CN"]) {
+    await p.locator("select.display-language").first().evaluate((e,lang)=>{
+      e.value=lang; e.dispatchEvent(new Event("change",{bubbles:true}));
+    },locale);
+    await p.waitForFunction(lang=>document.documentElement.lang===lang,locale);
+    for(const toggle of ["#favoriteToolBtn","#pinToolBtn","#favoriteToolBtn"]) {
+      const prior=await p.textContent(toggle);
+      await p.tap(toggle);
+      await p.waitForFunction(({toggle,prior})=>document.querySelector(toggle).textContent!==prior,{toggle,prior});
+      await settled(p);
+      for(const width of [390,320,480,600]) {
+        await p.setViewportSize({width,height:844});
+        await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        const buttons=await p.evaluate(()=>{
+          return ["closeToolWorkbenchBtn","favoriteToolBtn","pinToolBtn"].map(id=>{
+            const el=document.getElementById(id);
+            const b=el.getBoundingClientRect();
+            const range=document.createRange();
+            range.selectNodeContents(el.querySelector("span")||el);
+            const r=range.getBoundingClientRect();
+            const hit=el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+            return {text:el.textContent.trim(),x:r.left,right:r.right,top:r.top,bottom:r.bottom,
+              fits:r.left>=b.left-.5 && r.right<=b.right+.5 && r.top>=b.top-.5 && r.bottom<=b.bottom+.5,
+              height:b.height,hit};
+          });
+        });
+        const ok=buttons.every((a,i)=>a.fits&&a.hit&&a.height>=44&&buttons.slice(i+1).every(b=>
+          a.right<=b.x||b.right<=a.x||a.bottom<=b.top||b.bottom<=a.top));
+        const state=rows.length;
+        if(width===390 && !state) {
+          console.log(buttons);
+          await p.screenshot({path:out+"/ja-json.png"});
+        }
+        rows.push({locale,width,ok,buttons});
+      }
+    }
+  }
+  await writeFile(out+"/buttons.json",JSON.stringify(rows,null,2)+"\n");
+  await p.tap(back);
+  await settled(p);
+  await focus(p,sel);
+  const failures=rows.filter(r=>!r.ok);
+  console.log("toolbar",rows.length,failures.map(r=>r.locale+"-"+r.width));
+  assert.equal(failures.length,0);
+  cases.push({name:"JSON toolbar",rows:rows.length,positions});
+  await p.context().close();
+}
+
 try {
+  if(mode==="toolbar") await toolbar();
   if(mode==="paired") {
     const before=snapshot("a3ef3580db857a189f3fdfc2154243ebd4e4554f");
     const after=snapshot("HEAD");
