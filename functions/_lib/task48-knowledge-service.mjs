@@ -1612,6 +1612,20 @@ export async function deleteKnowledgeDocument(context, account, docIdRaw) {
   };
 }
 
+// Resume only an already committed deletion, never a second document.
+export async function resumeDeletedKnowledgeDocument(env, subject, docId, shareId, fileId) {
+  const db=env.WYJ_DB;
+  const row=await db.prepare(`SELECT c.* FROM task48_knowledge_cleanup c
+    JOIN task48_knowledge_documents d ON d.id=c.doc_id AND d.user_id=c.user_id
+    WHERE c.user_id=?1 AND c.doc_id=?2 AND c.share_id=?3 AND c.file_id=?4 AND d.status='deleted'
+      AND d.deleted_at IS NOT NULL AND d.share_id=?3 AND d.file_id=?4
+      AND NOT EXISTS(SELECT 1 FROM task22_share_files WHERE share_id=?3 AND file_id<>?4)`)
+    .bind(subject,docId,shareId,fileId).first();
+  if (!row) return false;
+  if (row.status==='completed') return true;
+  return (await cleanupSingleDeletedDocument(db,env.WYJ_STORAGE,row,{vectorize:env.KNOWLEDGE_VECTORIZE})).ok;
+}
+
 export async function cleanupTask48DeletedDocuments(db, storage, { limit = CLEANUP_BATCH_LIMIT, vectorize = null } = {}) {
   if (!(await hasTask48Schema(db))) {
     return { ok: false, reason: "schema_not_ready", cleaned: 0, retry_pending: 0 };

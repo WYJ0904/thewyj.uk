@@ -1,3 +1,4 @@
+import { sealMeter } from './task72-meter.mjs';
 import { resourceBilling } from './task69-billing.mjs';
 import { task32ResourceCatalog } from './task69-catalog.mjs';
 import { check, identifier, natural } from './task69-pricing.mjs';
@@ -143,8 +144,9 @@ export function expansionService(ports, subject) {
   async function closeMeter(entry) {
     const {id}=entry;
     if (now()<entry.ends_at) return {id,state:'metering'};
-    const receipt=await q('SELECT * FROM task72_measurements WHERE order_id=? AND verified_at BETWEEN ? AND ?',
+    let receipt=await q('SELECT * FROM task72_measurements WHERE order_id=? AND verified_at BETWEEN ? AND ?',
       id,entry.ends_at,now()).first();
+    if (!receipt && ports.verifiedIntervals) receipt=await sealMeter(ports,id);
     check(receipt,'METER_UNVERIFIED');
     const storage={byteMs:receipt.byte_ms,evidenceSha256:receipt.evidence_sha256};
     const row=await billing().settle(id,{outcome:'success',usage:[{units:Number(storage.byteMs!=='0'),storage}]});

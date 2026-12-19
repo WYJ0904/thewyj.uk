@@ -1320,3 +1320,29 @@ export const __testing = Object.freeze({
   storageLimitBytes,
   uploadPart,
 });
+
+// Internal maintenance only. The caller has a verified owner manifest and a
+// freeze. Revoke outstanding downloads, but never revoke a sibling file merely
+// because both files were published in the same share.
+export async function retireTransferFile(db, owner, share, file, bytes) {
+  const row=await first(db,`SELECT s.file_count,s.total_bytes FROM task22_shares s
+    JOIN task22_share_files f ON f.share_id=s.id WHERE s.id=?1 AND s.owner_kind='user' AND s.owner_ref=?2
+    AND s.state='active' AND f.file_id=?3 AND f.size_bytes=?4
+    AND NOT EXISTS(SELECT 1 FROM task22_download_grants WHERE share_id=s.id AND active_request_id<>'')
+    AND NOT EXISTS(SELECT 1 FROM task48_knowledge_documents WHERE share_id=s.id AND file_id=f.file_id)
+    AND s.file_count=(SELECT count(*) FROM task22_share_files WHERE share_id=s.id)
+    AND s.total_bytes=(SELECT sum(size_bytes) FROM task22_share_files WHERE share_id=s.id)`,[share,owner,file,bytes]);
+  if (!row) throw new Task22Error('文件状态已变化',409,'transfer_cleanup_conflict');
+  const now=isoNow();
+  await db.batch([
+    db.prepare("UPDATE task22_download_grants SET state='revoked' WHERE share_id=?").bind(share),
+    db.prepare("DELETE FROM task22_upload_parts WHERE file_id=?").bind(file),
+    db.prepare("DELETE FROM task22_share_files WHERE share_id=? AND file_id=?").bind(share,file),
+    db.prepare(`UPDATE task22_shares SET state=CASE WHEN file_count=1 THEN 'deleted' ELSE state END,
+      deleted_at=CASE WHEN file_count=1 THEN ?1 ELSE deleted_at END,
+      deletion_reason=CASE WHEN file_count=1 THEN 'capacity_expired' ELSE deletion_reason END,
+      file_count=file_count-1,total_bytes=total_bytes-?2,updated_at=?1 WHERE id=?3 AND owner_ref=?4`)
+      .bind(now,bytes,share,owner),
+    fileAuditStatement(db,owner,share,'file_cleaned'),
+  ]);
+}

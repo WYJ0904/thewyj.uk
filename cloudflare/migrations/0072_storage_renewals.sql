@@ -111,3 +111,118 @@ CREATE TABLE task72_cleanup (
   PRIMARY KEY(generation,domain,item_id)
 ) STRICT;
 CREATE UNIQUE INDEX task72_cleanup_serial ON task72_cleanup(subject) WHERE state='pending';
+
+CREATE TABLE task72_samples (
+  seq INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL REFERENCES task72_orders(id),
+  observed_at INTEGER NOT NULL, stored_bytes INTEGER NOT NULL CHECK(stored_bytes>=0),
+  other_grants INTEGER NOT NULL CHECK(other_grants>=0), source TEXT NOT NULL
+) STRICT;
+CREATE INDEX task72_samples_order ON task72_samples(order_id,seq);
+CREATE VIEW task72_meter_state AS SELECT o.subject,o.id AS order_id,
+  CAST(round(unixepoch('subsec')*1000) AS INTEGER) AS observed_at,
+  COALESCE((SELECT sum(i.bytes) FROM task71_inventory i WHERE i.subject=o.subject AND i.reserved=0),0) AS stored_bytes,
+  COALESCE((SELECT sum(g.bytes) FROM task71_grants g WHERE g.subject=o.subject AND g.grant_id<>o.id
+    AND g.starts_at<=unixepoch('subsec')*1000 AND g.expires_at>unixepoch('subsec')*1000),0) AS other_grants
+  FROM task72_orders o WHERE o.state='metering' AND o.ends_at>unixepoch('subsec')*1000;
+
+CREATE TRIGGER task72_meter_start AFTER UPDATE OF state ON task72_orders
+WHEN NEW.state='metering' AND OLD.state='processing' BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'activation' FROM task72_meter_state WHERE order_id=NEW.id;
+END;
+
+CREATE TRIGGER task72_meter_task71_remote_INSERT AFTER INSERT ON task71_remote
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=NEW.subject) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task71_remote' FROM task72_meter_state WHERE subject=NEW.subject;
+END;
+CREATE TRIGGER task72_meter_task71_remote_UPDATE AFTER UPDATE OF state,bytes ON task71_remote
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=NEW.subject) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task71_remote' FROM task72_meter_state WHERE subject=NEW.subject;
+END;
+CREATE TRIGGER task72_meter_task71_remote_DELETE AFTER DELETE ON task71_remote
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=OLD.subject) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task71_remote' FROM task72_meter_state WHERE subject=OLD.subject;
+END;
+CREATE TRIGGER task72_meter_task71_grants_INSERT AFTER INSERT ON task71_grants
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=NEW.subject) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task71_grants' FROM task72_meter_state WHERE subject=NEW.subject;
+END;
+CREATE TRIGGER task72_meter_task71_grants_UPDATE AFTER UPDATE OF bytes,starts_at,expires_at ON task71_grants
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=NEW.subject) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task71_grants' FROM task72_meter_state WHERE subject=NEW.subject;
+END;
+CREATE TRIGGER task72_meter_task71_grants_DELETE AFTER DELETE ON task71_grants
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=OLD.subject) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task71_grants' FROM task72_meter_state WHERE subject=OLD.subject;
+END;
+CREATE TRIGGER task72_meter_task38_files_INSERT AFTER INSERT ON task38_files
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=NEW.owner_ref) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task38_files' FROM task72_meter_state WHERE subject=NEW.owner_ref;
+END;
+CREATE TRIGGER task72_meter_task38_files_UPDATE AFTER UPDATE OF state,owner_ref,expires_at ON task38_files
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=OLD.owner_ref) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task38_files' FROM task72_meter_state WHERE subject=OLD.owner_ref;
+END;
+CREATE TRIGGER task72_meter_task38_files_DELETE AFTER DELETE ON task38_files
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=OLD.owner_ref) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task38_files' FROM task72_meter_state WHERE subject=OLD.owner_ref;
+END;
+CREATE TRIGGER task72_meter_task50_media_INSERT AFTER INSERT ON task50_media
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=NEW.user_id) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task50_media' FROM task72_meter_state WHERE subject=NEW.user_id;
+END;
+CREATE TRIGGER task72_meter_task50_media_UPDATE AFTER UPDATE OF status,byte_size ON task50_media
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=NEW.user_id) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task50_media' FROM task72_meter_state WHERE subject=NEW.user_id;
+END;
+CREATE TRIGGER task72_meter_task50_media_DELETE AFTER DELETE ON task50_media
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=OLD.user_id) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task50_media' FROM task72_meter_state WHERE subject=OLD.user_id;
+END;
+CREATE TRIGGER task72_meter_task22_shares_UPDATE AFTER UPDATE OF state,expires_at ON task22_shares
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=NEW.owner_ref) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task22_shares' FROM task72_meter_state WHERE subject=NEW.owner_ref;
+END;
+CREATE TRIGGER task72_meter_task22_shares_DELETE AFTER DELETE ON task22_shares
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=OLD.owner_ref) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task22_shares' FROM task72_meter_state WHERE subject=OLD.owner_ref;
+END;
+CREATE TRIGGER task72_meter_task22_share_files_INSERT AFTER INSERT ON task22_share_files
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=(SELECT owner_ref FROM task22_shares WHERE id=NEW.share_id)) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task22_share_files' FROM task72_meter_state WHERE subject=(SELECT owner_ref FROM task22_shares WHERE id=NEW.share_id);
+END;
+CREATE TRIGGER task72_meter_task22_share_files_DELETE AFTER DELETE ON task22_share_files
+WHEN EXISTS(SELECT 1 FROM task72_orders WHERE state='metering' AND subject=(SELECT owner_ref FROM task22_shares WHERE id=OLD.share_id)) BEGIN
+  INSERT INTO task72_samples(order_id,observed_at,stored_bytes,other_grants,source)
+    SELECT order_id,observed_at,stored_bytes,other_grants,'task22_share_files' FROM task72_meter_state WHERE subject=(SELECT owner_ref FROM task22_shares WHERE id=OLD.share_id);
+END;
+
+CREATE TABLE task72_cleanup_receipts (
+  generation TEXT NOT NULL, domain TEXT NOT NULL, item_id TEXT NOT NULL,
+  subject TEXT NOT NULL, bytes INTEGER NOT NULL, manifest TEXT NOT NULL CHECK(json_valid(manifest)),
+  completed_at INTEGER, PRIMARY KEY(generation,domain,item_id),
+  FOREIGN KEY(generation,domain,item_id) REFERENCES task72_cleanup(generation,domain,item_id)
+) STRICT;
+CREATE TRIGGER task72_receipt_guard BEFORE INSERT ON task72_cleanup_receipts BEGIN
+  SELECT RAISE(ABORT,'stale storage cleanup') WHERE NOT EXISTS(
+    SELECT 1 FROM task72_cleanup c JOIN task72_protection p ON p.generation=c.generation AND p.subject=c.subject
+    JOIN task71_inventory i ON i.subject=c.subject AND i.domain=c.domain AND i.item_id=c.item_id AND i.bytes=c.bytes
+    WHERE c.generation=NEW.generation AND c.domain=NEW.domain AND c.item_id=NEW.item_id
+      AND c.subject=NEW.subject AND c.bytes=NEW.bytes AND c.state='pending' AND i.reserved=0
+      AND NOT EXISTS(SELECT 1 FROM task72_orders WHERE subject=c.subject AND state='processing'));
+END;
