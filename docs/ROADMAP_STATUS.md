@@ -63,18 +63,18 @@
 
 ## 当前执行路线（51–84）
 
-本轮仅授权 Task52 Web，Android 原生继续冻结。UI、UX、CSS 视觉、手势与动效由 Codex 实施。其余任务按实际授权分工；本次不启动 53–84。
+本轮恢复 Task53–58 Web 架构整改与统一发布。Task59–66 等待 Task58 完整验收，Task63、64 另需各自前序验收。Android 原生、DS、财务 AI 及 67–84 不在本轮范围。
 
 | 编号 | 主题 | 状态 |
 | --- | --- | --- |
 | 51 | 仓库清场、CI、证据归档 | [已关闭，沿用历史例外](audit/task51/EXECUTION_STATE.md) |
 | 52 | 物理动效与手势引擎（Codex） | [Web 实现及验收记录](task52/README.md) · [合并与发布回执](https://github.com/WYJ0904/thewyj.uk/pull/249) |
-| 53 | 双工作空间与导航（Codex） | `PLANNED / NOT_STARTED` |
-| 54 | 巨石 JS 拆解 | `PLANNED / NOT_STARTED` |
-| 55 | CSS 架构（Codex） | `PLANNED / NOT_STARTED` |
-| 56 | 服务端公共层 | `PLANNED / NOT_STARTED` |
-| 57 | 首屏按需加载 | `PLANNED / NOT_STARTED` |
-| 58 | 重构集成验收 | `PLANNED / NOT_STARTED` |
+| 53 | 双工作空间与导航（Codex） | [开发中，待集成](task58/README.md) |
+| 54 | 巨石 JS 拆解 | [开发中，待集成](task58/README.md) |
+| 55 | CSS 架构（Codex） | [开发中，待集成](task58/README.md) |
+| 56 | 服务端公共层 | [开发中，待集成](task58/README.md) |
+| 57 | 首屏按需加载 | [开发中，待集成](task58/README.md) |
+| 58 | 重构集成验收 | [准备中，未放行](task58/README.md) |
 | 59 | 灵动胶囊状态反馈（P4/后续） | `PLANNED / NOT_STARTED` |
 | 60 | 共享元素卡片—页面连续转场（P4/后续） | `PLANNED / NOT_STARTED` |
 | 61 | 跟手式底部弹窗与操作面板（P4/后续） | `PLANNED / NOT_STARTED` |
