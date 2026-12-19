@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-task57-loading';
+import { t } from './i18n.js?release=20261219-aeris-task52-motion';
 const PUBLIC_MODE = "public";
 const WORKSPACE_MODE = "workspace";
 const THEME_STORAGE_KEY = "wyj_theme_preference_v1";

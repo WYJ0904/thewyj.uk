@@ -1,9 +1,9 @@
-import { translate, displayLanguage, formatDateTime, formatNumber } from './js/core/locale.js?release=20261219-aeris-task57-loading';
-import { messages } from './js/core/messages.js?release=20261219-aeris-task57-loading';
-import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261219-aeris-task57-loading';
-import { languageKey } from './js/core/language-preference.js?release=20261219-aeris-task57-loading';
-import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261219-aeris-task57-loading";
-import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261219-aeris-task57-loading';
+import { translate, displayLanguage, formatDateTime, formatNumber } from './js/core/locale.js?release=20261219-aeris-task52-motion';
+import { messages } from './js/core/messages.js?release=20261219-aeris-task52-motion';
+import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261219-aeris-task52-motion';
+import { languageKey } from './js/core/language-preference.js?release=20261219-aeris-task52-motion';
+import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261219-aeris-task52-motion";
+import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261219-aeris-task52-motion';
 let task27Ui = null;
 let developerPortalController = null;
 let developerPortalLoadPromise = null;
@@ -19,13 +19,13 @@ import {
   BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261219-aeris-task57-loading";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261219-aeris-task57-loading";
+} from "./js/core/config.js?release=20261219-aeris-task52-motion";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261219-aeris-task52-motion";
 import {
   capabilityProblems,
   detectCapabilities,
   randomId,
-} from "./js/core/capabilities.js?release=20261219-aeris-task57-loading";
+} from "./js/core/capabilities.js?release=20261219-aeris-task52-motion";
 import {
   classifyNetworkFailure,
   createApiClient, userErrorKey, responseMessage,
@@ -34,14 +34,14 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261219-aeris-task57-loading";
+} from "./js/core/api.js?release=20261219-aeris-task52-motion";
 import {
   createChangelogSelection,
   loadCloudChangelog,
   mergeChangelogEntries,
   staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261219-aeris-task57-loading";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261219-aeris-task57-loading";
+} from "./js/core/changelog.js?release=20261219-aeris-task52-motion";
+import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261219-aeris-task52-motion";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -57,7 +57,7 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261219-aeris-task57-loading";
+} from "./js/core/session.js?release=20261219-aeris-task52-motion";
 import {
   createOfflineDraftStore,
   createOfflineOutbox,
@@ -66,33 +66,33 @@ import {
   hasStorageWriteFailure,
   loadJson,
   safeStorageSet,
-} from "./js/core/storage.js?release=20261219-aeris-task57-loading";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261219-aeris-task57-loading";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261219-aeris-task57-loading";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261219-aeris-task57-loading";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261219-aeris-task57-loading";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261219-aeris-task57-loading";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261219-aeris-task57-loading";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261219-aeris-task57-loading";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261219-aeris-task57-loading";
-const loadFeatureConsole = createRetryableImport(new URL("./js/core/feature-console.js?release=20261219-aeris-task57-loading", import.meta.url));
-import { createMasteryController } from "./js/language/mastery.js?release=20261219-aeris-task57-loading";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261219-aeris-task57-loading';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261219-aeris-task57-loading';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261219-aeris-task57-loading';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261219-aeris-task57-loading";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261219-aeris-task57-loading";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261219-aeris-task57-loading";
+} from "./js/core/storage.js?release=20261219-aeris-task52-motion";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261219-aeris-task52-motion";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261219-aeris-task52-motion";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261219-aeris-task52-motion";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261219-aeris-task52-motion";
+import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261219-aeris-task52-motion";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261219-aeris-task52-motion";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261219-aeris-task52-motion";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261219-aeris-task52-motion";
+const loadFeatureConsole = createRetryableImport(new URL("./js/core/feature-console.js?release=20261219-aeris-task52-motion", import.meta.url));
+import { createMasteryController } from "./js/language/mastery.js?release=20261219-aeris-task52-motion";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261219-aeris-task52-motion';
+import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261219-aeris-task52-motion';
+import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261219-aeris-task52-motion';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261219-aeris-task52-motion";
+import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261219-aeris-task52-motion";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261219-aeris-task52-motion";
 import {
   loadSpeechRate,
   saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261219-aeris-task57-loading";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261219-aeris-task57-loading";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261219-aeris-task57-loading";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261219-aeris-task57-loading";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261219-aeris-task57-loading";
-import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261219-aeris-task57-loading";
-import { readHomeRecord } from "./js/core/home-preferences.js?release=20261219-aeris-task57-loading";
+} from "./js/language/speech-rate.js?release=20261219-aeris-task52-motion";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261219-aeris-task52-motion";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261219-aeris-task52-motion";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261219-aeris-task52-motion";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261219-aeris-task52-motion";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261219-aeris-task52-motion";
+import { readHomeRecord } from "./js/core/home-preferences.js?release=20261219-aeris-task52-motion";
 import {
   INTERACTION_STAGES,
   beginInteraction,
@@ -100,14 +100,14 @@ import {
   interactionTraceApi,
   withInteractionFeedback,
   withInteractionFeedbackQuiet,
-} from "./js/core/perf.js?release=20261219-aeris-task57-loading";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261219-aeris-task57-loading";
-import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261219-aeris-task57-loading";
-import { createPlannerView } from "./js/language/study-planner-view.js?release=20261219-aeris-task57-loading";
+} from "./js/core/perf.js?release=20261219-aeris-task52-motion";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261219-aeris-task52-motion";
+import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261219-aeris-task52-motion";
+import { createPlannerView } from "./js/language/study-planner-view.js?release=20261219-aeris-task52-motion";
 import {
   formatDuration,
   sanitizeStudyRecords,
-} from "./js/language/history.js?release=20261219-aeris-task57-loading";
+} from "./js/language/history.js?release=20261219-aeris-task52-motion";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -144,16 +144,16 @@ import {
   trimRubricCache,
   wordIdentity,
   wordMatchesLanguage,
-} from "./js/language/quiz.js?release=20261219-aeris-task57-loading";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261219-aeris-task57-loading";
-const loadPdf = createRetryableImport(new URL("./js/language/pdf.js?release=20261219-aeris-task57-loading", import.meta.url));
+} from "./js/language/quiz.js?release=20261219-aeris-task52-motion";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261219-aeris-task52-motion";
+const loadPdf = createRetryableImport(new URL("./js/language/pdf.js?release=20261219-aeris-task52-motion", import.meta.url));
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
   updateWrongEntry as updateWrongEntryModel,
-} from "./js/language/wrong-book.js?release=20261219-aeris-task57-loading";
+} from "./js/language/wrong-book.js?release=20261219-aeris-task52-motion";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -162,7 +162,7 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261219-aeris-task57-loading";
+} from "./js/membership/account.js?release=20261219-aeris-task52-motion";
 import {
   MEMBERSHIP_GOALS,
   MEMBERSHIP_PLAN_ORDER,
@@ -170,18 +170,18 @@ import {
   membershipGoalForPlan,
   normalizedMembershipGoal,
   planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261219-aeris-task57-loading";
+} from "./js/membership/plans.js?release=20261219-aeris-task52-motion";
 import {
   DEFAULT_PAYMENT_METHODS,
   normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel,
   paymentStatusLabel,
   rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261219-aeris-task57-loading";
-const loadAdminFormatters = createRetryableImport(new URL("./js/admin/formatters.js?release=20261219-aeris-task57-loading", import.meta.url));
+} from "./js/membership/recharge.js?release=20261219-aeris-task52-motion";
+const loadAdminFormatters = createRetryableImport(new URL("./js/admin/formatters.js?release=20261219-aeris-task52-motion", import.meta.url));
 let adminFormatters;
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261219-aeris-task57-loading", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261219-aeris-task52-motion", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -1900,7 +1900,7 @@ async function flushPendingRooms() {
   try {
     const keys = await pendingRoomKeys(account);
     if (!keys.length || !current()) return;
-    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261219-aeris-task57-loading");
+    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261219-aeris-task52-motion");
     const retry = await resumeRoomQueue(keys, session ? accountApi : publicApi, current);
     if (retry && current()) roomRetryTimer = window.setTimeout(flushPendingRooms, 60000);
   } catch {
@@ -9258,7 +9258,7 @@ async function apiGet(path,options={}) {
   try{return await accountApiGet(path,options);}catch(error){if(error.code!=='policy_consent_required')throw error;await task27Ui.reaccept();return accountApiGet(path,options);}
 }
 const loadDeveloperPortalModule = createRetryableImport(
-  new URL("./js/account/api-tokens.js?release=20261219-aeris-task57-loading", import.meta.url),
+  new URL("./js/account/api-tokens.js?release=20261219-aeris-task52-motion", import.meta.url),
 );
 async function ensureDeveloperPortalController() {
   if (developerPortalController) return developerPortalController;
@@ -9283,7 +9283,7 @@ async function ensureDeveloperPortalController() {
   return developerPortalLoadPromise;
 }
 
-const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261219-aeris-task57-loading", import.meta.url));
+const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261219-aeris-task52-motion", import.meta.url));
 if (/^#pk=[A-F0-9]{16}$/.test(location.hash)) {
   sessionStorage.setItem('pkInvite', location.hash.slice(4));
   history.replaceState(history.state, '', location.pathname);
@@ -9299,18 +9299,18 @@ async function openPk() {
 document.getElementById('openPk')?.addEventListener('click', openPk);
 
 installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261219-aeris-task57-loading", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261219-aeris-task57-loading", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261219-aeris-task52-motion", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261219-aeris-task52-motion", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261219-aeris-task57-loading", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261219-aeris-task57-loading", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261219-aeris-task57-loading", import.meta.url));
-const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261219-aeris-task57-loading", import.meta.url));
-const loadKnowledgeModule = createRetryableImport(new URL("./js/knowledge/app.js?release=20261219-aeris-task57-loading", import.meta.url));
-const loadCurriculumModule = createRetryableImport(new URL("./js/curriculum/app.js?release=20261219-aeris-task57-loading", import.meta.url));
-const loadProfileModule = createRetryableImport(new URL("./js/profile/app.js?release=20261219-aeris-task57-loading", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261219-aeris-task52-motion", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261219-aeris-task52-motion", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261219-aeris-task52-motion", import.meta.url));
+const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261219-aeris-task52-motion", import.meta.url));
+const loadKnowledgeModule = createRetryableImport(new URL("./js/knowledge/app.js?release=20261219-aeris-task52-motion", import.meta.url));
+const loadCurriculumModule = createRetryableImport(new URL("./js/curriculum/app.js?release=20261219-aeris-task52-motion", import.meta.url));
+const loadProfileModule = createRetryableImport(new URL("./js/profile/app.js?release=20261219-aeris-task52-motion", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -11832,7 +11832,7 @@ function showAuthTransition(message = t('auth.checking')) {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261219-aeris-task57-loading" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261219-aeris-task52-motion" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -12644,7 +12644,7 @@ async function boot() {
     return results;
   }
   const importUnifiedSearch = createRetryableImport(
-    new URL("./js/core/unified-search.js?release=20261219-aeris-task57-loading", import.meta.url),
+    new URL("./js/core/unified-search.js?release=20261219-aeris-task52-motion", import.meta.url),
   );
   async function ensureUnifiedSearchController() {
     if (unifiedSearchController) return unifiedSearchController;
