@@ -764,6 +764,59 @@ textarea::placeholder {
   padding-top: 56px;
 }
 
+.public-page.pull-refresh {
+  position: relative;
+}
+
+.pull-refresh-status {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--font-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.pull-refresh-status[data-phase] {
+  opacity: 1;
+}
+
+.pull-refresh-status[data-phase="armed"] {
+  color: var(--color-primary);
+  font-weight: 650;
+}
+
+.pull-refresh-status[data-phase="success"] {
+  color: var(--color-success);
+}
+
+.pull-refresh-status[data-phase="error"],
+.pull-refresh-status[data-phase="offline"] {
+  color: var(--color-error);
+}
+
+.pull-refresh-status:is([data-phase="success"], [data-phase="error"], [data-phase="offline"]) svg {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-android-reduced-motion="true"], [data-p07-ui="disabled"]) .pull-refresh-status[data-phase="pending"] svg {
+    animation: pull-refresh-spin 900ms linear infinite;
+  }
+}
+
+@keyframes pull-refresh-spin {
+  to { transform: rotate(1turn); }
+}
+
 .changelog-list {
   display: grid;
   gap: 0;

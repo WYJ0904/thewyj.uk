@@ -64,6 +64,7 @@ import {
   installMotionSystem,
   motionDuration,
   prefersReducedMotion,
+  attachPullRefresh,
   attachSheetAdapter,
   syncModalScrollLock,
   setControlFeedbackState,
@@ -2143,6 +2144,8 @@ function resetChangelogScroll(pushHistory = true) {
   window.requestAnimationFrame(() => window.requestAnimationFrame(goToLatest));
 }
 
+let publicRefresh = null;
+
 function showChangelog(pushHistory = true) {
   stopProjectActivity();
   currentProject = "";
@@ -2161,6 +2164,11 @@ function showChangelog(pushHistory = true) {
   }
   syncDocumentSeoMeta("/changelog");
   void showProductUpdates();
+  const webUpdates = !$("changelogList").classList.contains("hidden");
+  $("changelogRefreshBtn").classList.toggle("hidden", !webUpdates);
+  if (webUpdates) {
+    publicRefresh = attachPullRefresh($("changelogPage"), $("changelogRefreshBtn"), refreshCloudChangelog);
+  }
   if (!changelogSelection.current(changelogEntries()) && location.hash) {
     history.replaceState(history.state, "", location.pathname + location.search);
   }
@@ -2187,6 +2195,7 @@ function showDownload(pushHistory = true) {
 }
 
 let publicStatusController = null;
+const loadPublicStatus = createRetryableImport(new URL("./js/core/observability.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
 
 async function showStatus(pushHistory = true) {
   stopProjectActivity();
@@ -2201,16 +2210,18 @@ async function showStatus(pushHistory = true) {
   syncDocumentSeoMeta("/status");
   renderAccountUi();
   applyPublicRouteScroll(pushHistory);
-  if (!publicStatusController && $("publicStatusRoot")) {
-    try {
-      const mod = await import(`./js/core/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`);
-      publicStatusController = mod.createPublicStatusController({
+  publicRefresh = attachPullRefresh($("statusPage"), $("statusRefreshBtn"), async signal => {
+    if (!publicStatusController) {
+      const mod = await loadPublicStatus();
+      if (signal.aborted) return false;
+      publicStatusController ??= mod.createPublicStatusController({
         root: $("publicStatusRoot"),
         fetcher: fetchWithTimeout,
       });
-    } catch (_) {}
-  }
-  void publicStatusController?.refresh();
+    }
+    return publicStatusController.refresh(signal);
+  });
+  void publicRefresh.load();
 }
 
 function showTrial(pushHistory = true, tool = "") {
@@ -2334,6 +2345,8 @@ function showLanguageGate() {
 }
 
 function hidePrimaryScreens() {
+  publicRefresh?.dispose();
+  publicRefresh = null;
   $('routeAssets').hidden = true;
   const outgoingPath = currentRoutePath();
   if (!pendingOutgoingScroll || pendingOutgoingScroll.path !== outgoingPath) {
@@ -5481,7 +5494,6 @@ async function boot() {
   }
 
   adminPanels = { loadAdminEmailCenter, loadAdminObservability, loadAdminCostControl };
-  $("statusRefreshBtn")?.addEventListener("click", () => { void publicStatusController?.refresh(); });
   void import(`./js/core/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`)
     .then((mod) => {
       offlineRecovery.offlineSyncTelemetryReporter = mod.installClientTelemetryReporter({ release: ASSET_RELEASE });
