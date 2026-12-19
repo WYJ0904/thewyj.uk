@@ -15195,6 +15195,10 @@ html[data-android-reduced-motion="true"] #workflowWorkspace *::after {
 }
 #transferExpansion summary { cursor: pointer; padding-block: .5rem; }
 #transferExpansion > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+#transferExpansion label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#transferExpansion input { width: 8rem; max-width: 100%; min-height: 44px; padding-inline: .75rem; color: inherit; background: transparent; border: 1px solid var(--ds-border); border-radius: .6rem; font: inherit; }
+#transferExpansion small { flex-basis: 100%; color: var(--ds-text-secondary); }
+#transferExpansion > div:not(:empty) { margin-block: .75rem; }
 #transferExpansion button { white-space: normal; min-height: 44px; max-width: 100%; }
 #transferExpansion ol { padding-inline-start: 1.4rem; max-height: 14rem; overflow: auto; font-variant-numeric: tabular-nums; }
 #transferExpansion li { padding-block: .25rem; }

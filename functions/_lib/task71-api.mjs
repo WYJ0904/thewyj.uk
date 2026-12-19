@@ -1,4 +1,4 @@
-import { observeProtection } from "./task72-renewals.mjs";
+import { observeProtection, fundStorageGrowth, meteredMode } from "./task72-renewals.mjs";
 import { registration, boundedBody } from "./ds-native-api.mjs";
 import { opaque, verifyBackchannel } from "./ds-native-crypto.mjs";
 import { reserveNonce } from "./ds-native-store.mjs";
@@ -6,7 +6,7 @@ import { sharedEnabled, sharedBase, storageV1, admitSql } from "./task71-storage
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
-export async function remoteAction(db, input, protection = false) {
+export async function remoteAction(db, input, env = {}) {
   const { subject, action, domain, operationId, bytes } = input;
   if (input.version !== "storage.v1" || typeof subject !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(subject)) {
     return reply({ error: "INVALID" }, 400);
@@ -21,9 +21,9 @@ export async function remoteAction(db, input, protection = false) {
     return reply({ version: "storage.v1", revision });
   }
   if (action === "summary") {
-    if (!protection) return reply(await storageV1(db, subject));
+    if (env.TASK72_STORAGE !== "1") return reply(await storageV1(db, subject));
     const { summary, deadline } = await observeProtection(db, subject);
-    return reply({ ...summary, protectionDeadline: deadline });
+    return reply({ ...summary, protectionDeadline: deadline, metered: await meteredMode(env,subject) });
   }
   if (!["reserve","commit","release"].includes(action) || !["library","original","legacy"].includes(domain)
     || typeof operationId !== "string" || !/^[a-f0-9]{32}$/.test(operationId)
@@ -35,6 +35,10 @@ export async function remoteAction(db, input, protection = false) {
   if (action === "reserve") {
     const base = await sharedBase(db, subject);
     if (base === undefined) return reply({ error: "UNAVAILABLE" }, 503);
+    if (base!==null && env.TASK72_METERING==="1" &&
+        !await db.prepare("SELECT 1 FROM task71_remote WHERE operation_id=?").bind(operationId).first()) {
+      await fundStorageGrowth(env,subject,bytes);
+    }
     await db.prepare(`INSERT INTO task71_remote(operation_id,subject,domain,bytes,state,updated_at)
       SELECT ?1,?2,?3,?4,'held',unixepoch() WHERE ${admitSql("?2","?4","?5")}
       ON CONFLICT(operation_id) DO NOTHING`).bind(...args, base).run();
@@ -73,7 +77,7 @@ export async function storageRequest({ request, env }) {
   try {
     if (!await sharedEnabled(db)) return reply({ error: "UNAVAILABLE" }, 503);
     if (!await reserveNonce(db, nonce)) return reply({ error: "REPLAY" }, 409);
-    return await remoteAction(db, JSON.parse(raw), env.TASK72_STORAGE === "1");
+    return await remoteAction(db, JSON.parse(raw), env);
   } catch {
     return reply({ error: "UNAVAILABLE" }, 503);
   }
