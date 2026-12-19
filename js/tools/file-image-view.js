@@ -1,8 +1,8 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
-import { formatDateTime } from "../core/locale.js?release=20261219-aeris-task58-workspaces-r3";
-import { iconSvg } from "./catalog.js?release=20261219-aeris-task58-workspaces-r3";
-import { csvString, decodeLocalText, digestFile, joinBytes, parseCsv, validateCsvTable, zipBlob } from "./file.js?release=20261219-aeris-task58-workspaces-r3";
-import { exifSummary, parseColorValue, rgbToHex, rgbToHsl, stripJpegMetadata } from "./image.js?release=20261219-aeris-task58-workspaces-r3";
+import { t } from "../core/i18n.js?release=20261219-aeris-task64-swipe-actions";
+import { formatDateTime } from "../core/locale.js?release=20261219-aeris-task64-swipe-actions";
+import { iconSvg } from "./catalog.js?release=20261219-aeris-task64-swipe-actions";
+import { csvString, decodeLocalText, digestFile, joinBytes, parseCsv, validateCsvTable, zipBlob } from "./file.js?release=20261219-aeris-task64-swipe-actions";
+import { exifSummary, parseColorValue, rgbToHex, rgbToHsl, stripJpegMetadata } from "./image.js?release=20261219-aeris-task64-swipe-actions";
 
 export function createFileImageView({
     byId, setMessage, formatBytes, escapeHtml, downloadBlob, copyText, renderConfigControls,

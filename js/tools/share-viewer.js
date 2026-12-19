@@ -1,4 +1,4 @@
-import { t, setMessageText } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { t, setMessageText } from '../core/i18n.js?release=20261219-aeris-task64-swipe-actions';
 function qrPngDataUrl(qr, cellSize = 8, quietModules = 4) {
   const moduleCount = qr.getModuleCount();
   const pixels = (moduleCount + quietModules * 2) * cellSize;
@@ -145,7 +145,7 @@ export function showTemporaryShare(type, rawId) {
         link.onclick = () => { setMessageText(message, 'share.requested'); };
         extra.append(link);
       } else if (type === 'workflow') {
-        const {templateSummary} = await import('./workflow-automation.js?release=20261219-aeris-task58-workspaces-r3');
+        const {templateSummary} = await import('./workflow-automation.js?release=20261219-aeris-task64-swipe-actions');
         const data = JSON.parse(item.content);
         if (data.format !== 'aeris-template-1') return stop('share.invalidTemplate');
         if (signal.aborted) return;
