@@ -1,16 +1,16 @@
-import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task52-motion";
-import { bindMessages, t } from "../core/i18n.js?release=20261219-aeris-task52-motion";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task52-motion";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task52-motion";
-import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-task52-motion";
-import { ACHIEVEMENTS } from "./achievements.js?release=20261219-aeris-task52-motion";
+import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task58-rc1";
+import { bindMessages, t } from "../core/i18n.js?release=20261219-aeris-task58-rc1";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task58-rc1";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task58-rc1";
+import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-task58-rc1";
+import { ACHIEVEMENTS } from "./achievements.js?release=20261219-aeris-task58-rc1";
 import {
   analyzeWordList, evaluateDictation, formatWordsForInput, limitText, normalizeMeaning,
   normalizeQuizLanguage, sanitizeQuestionFeedback, sanitizeStoredRubric, wordMatchesLanguage,
-} from "./quiz.js?release=20261219-aeris-task52-motion";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task52-motion";
+} from "./quiz.js?release=20261219-aeris-task58-rc1";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task58-rc1";
 
-const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261219-aeris-task52-motion", import.meta.url));
+const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261219-aeris-task58-rc1", import.meta.url));
 
 export function createReview(host) {
   const {

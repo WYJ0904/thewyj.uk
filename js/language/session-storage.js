@@ -1,13 +1,13 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-task52-motion";
-import { languageKey } from "../core/language-preference.js?release=20261219-aeris-task52-motion";
-import { safeStorageSet } from "../core/storage.js?release=20261219-aeris-task52-motion";
-import { $ } from "../core/ui.js?release=20261219-aeris-task52-motion";
-import { masteryStorageKey, parseIssuedQuestion } from "./mastery-state.js?release=20261219-aeris-task52-motion";
-import { homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "../core/home-widget-layout.js?release=20261219-aeris-task52-motion";
+import { t } from "../core/i18n.js?release=20261219-aeris-task58-rc1";
+import { languageKey } from "../core/language-preference.js?release=20261219-aeris-task58-rc1";
+import { safeStorageSet } from "../core/storage.js?release=20261219-aeris-task58-rc1";
+import { $ } from "../core/ui.js?release=20261219-aeris-task58-rc1";
+import { masteryStorageKey, parseIssuedQuestion } from "./mastery-state.js?release=20261219-aeris-task58-rc1";
+import { homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "../core/home-widget-layout.js?release=20261219-aeris-task58-rc1";
 import {
   LANGUAGE_LABELS, filterWordsByLanguage, formatWordsForInput, limitText, profileStorageName,
   sanitizePendingAdvance,
-} from "./quiz.js?release=20261219-aeris-task52-motion";
+} from "./quiz.js?release=20261219-aeris-task58-rc1";
 
 export function createStudySession(host) {
   const {

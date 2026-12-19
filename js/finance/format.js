@@ -1,6 +1,6 @@
-import { formatNumber } from '../core/locale.js?release=20261219-aeris-task52-motion';
-import { t } from '../core/i18n.js?release=20261219-aeris-task52-motion';
-import { currencyDigits, moneyText, SUPPORTED_CURRENCIES } from './money.js?release=20261219-aeris-task52-motion';
+import { formatNumber } from '../core/locale.js?release=20261219-aeris-task58-rc1';
+import { t } from '../core/i18n.js?release=20261219-aeris-task58-rc1';
+import { currencyDigits, moneyText, SUPPORTED_CURRENCIES } from './money.js?release=20261219-aeris-task58-rc1';
 
 export function formatFinanceMoney(minor, currency) {
   try {

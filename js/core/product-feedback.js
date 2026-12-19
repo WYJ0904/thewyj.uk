@@ -1,11 +1,11 @@
-import { displayLanguage } from "./locale.js?release=20261219-aeris-task52-motion";
-import { messages } from "./messages.js?release=20261219-aeris-task52-motion";
-import { t } from "./i18n.js?release=20261219-aeris-task52-motion";
-import { APP_VERSION } from "./config.js?release=20261219-aeris-task52-motion";
-import { randomId } from "./capabilities.js?release=20261219-aeris-task52-motion";
-import { isTransientNetworkError } from "./api.js?release=20261219-aeris-task52-motion";
-import { staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task52-motion";
-import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task52-motion";
+import { displayLanguage } from "./locale.js?release=20261219-aeris-task58-rc1";
+import { messages } from "./messages.js?release=20261219-aeris-task58-rc1";
+import { t } from "./i18n.js?release=20261219-aeris-task58-rc1";
+import { APP_VERSION } from "./config.js?release=20261219-aeris-task58-rc1";
+import { randomId } from "./capabilities.js?release=20261219-aeris-task58-rc1";
+import { isTransientNetworkError } from "./api.js?release=20261219-aeris-task58-rc1";
+import { staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task58-rc1";
+import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task58-rc1";
 
 export function createProductFeedback(host) {
   const {

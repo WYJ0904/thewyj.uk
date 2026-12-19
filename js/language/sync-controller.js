@@ -1,11 +1,11 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-task52-motion";
-import { APP_VERSION } from "../core/config.js?release=20261219-aeris-task52-motion";
-import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task52-motion";
-import { $ } from "../core/ui.js?release=20261219-aeris-task52-motion";
-import { PLAN_ID } from "./study-plan.js?release=20261219-aeris-task52-motion";
-import { sanitizeStudyRecords } from "./history.js?release=20261219-aeris-task52-motion";
-import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261219-aeris-task52-motion";
-import { sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task52-motion";
+import { t } from "../core/i18n.js?release=20261219-aeris-task58-rc1";
+import { APP_VERSION } from "../core/config.js?release=20261219-aeris-task58-rc1";
+import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task58-rc1";
+import { $ } from "../core/ui.js?release=20261219-aeris-task58-rc1";
+import { PLAN_ID } from "./study-plan.js?release=20261219-aeris-task58-rc1";
+import { sanitizeStudyRecords } from "./history.js?release=20261219-aeris-task58-rc1";
+import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261219-aeris-task58-rc1";
+import { sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task58-rc1";
 
 export function createStudySync(host) {
   const {

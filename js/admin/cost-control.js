@@ -1,6 +1,6 @@
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-task52-motion";
-import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261219-aeris-task52-motion';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task52-motion';
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-task58-rc1";
+import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261219-aeris-task58-rc1';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task58-rc1';
 export const costCopy = {
   'calls': ["AI 调用","AI calls","AI呼び出し"],
   'unit': ["次","calls","回"],

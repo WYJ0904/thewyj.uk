@@ -1,22 +1,22 @@
 import {
   ui, privacyField, dataText,
-} from "./security-copy.js?release=20261219-aeris-task52-motion";
+} from "./security-copy.js?release=20261219-aeris-task58-rc1";
 export {
   securityCopy, privacyGlossary, privacyField, dataUICopy,
-} from "./security-copy.js?release=20261219-aeris-task52-motion";
+} from "./security-copy.js?release=20261219-aeris-task58-rc1";
 import {
   BACKUP_FORMAT, BACKUP_MAX_BYTES, clientEncryptEnvelope, clientDecryptContainer,
   triggerBrowserDownload,
-} from "./backup-envelope.js?release=20261219-aeris-task52-motion";
-import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-task52-motion";
-import { t } from '../core/i18n.js?release=20261219-aeris-task52-motion';
-import { inboxCopy } from './event-copy.js?release=20261219-aeris-task52-motion';
-import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-task52-motion';
+} from "./backup-envelope.js?release=20261219-aeris-task58-rc1";
+import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-task58-rc1";
+import { t } from '../core/i18n.js?release=20261219-aeris-task58-rc1';
+import { inboxCopy } from './event-copy.js?release=20261219-aeris-task58-rc1';
+import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-rc1';
 
-import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-task52-motion';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-task52-motion';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-task52-motion';
-import { prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-task52-motion';
+import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-task58-rc1';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-task58-rc1';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-task58-rc1';
+import { prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-task58-rc1';
 
 const date=value=>value && Number.isFinite(Date.parse(value)) ? formatDateTime(new Date(value),{dateStyle:'short',timeStyle:'medium'}) : ui('security.noRecord');
 const labels={get none(){return ui('security.off')},get email(){return ui('security.email')},get totp(){return ui('security.totp')}};
