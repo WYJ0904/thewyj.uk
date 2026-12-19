@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-task55-css';
+import { t } from '../core/i18n.js?release=20261219-aeris-task52-motion';
 
 export const MAX_ACCEPTED_ANSWERS = 14;
 export const MAX_RUBRIC_CACHE_ITEMS = 500;

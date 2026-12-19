@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-task55-css';
+import { t } from '../core/i18n.js?release=20261219-aeris-task52-motion';
 export const MEMBERSHIP_PLAN_ORDER = Object.freeze([
   "trial_single_language",
   "finance_monthly",

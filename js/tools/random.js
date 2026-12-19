@@ -1,5 +1,5 @@
-import { escapeHtml } from '../core/ui.js?release=20261219-aeris-task55-css';
-import { t } from '../core/i18n.js?release=20261219-aeris-task55-css';
+import { escapeHtml } from '../core/ui.js?release=20261219-aeris-task52-motion';
+import { t } from '../core/i18n.js?release=20261219-aeris-task52-motion';
 export function randomUnit() {
   const values = new Uint32Array(1);
   crypto.getRandomValues(values);

@@ -1,4 +1,4 @@
-import { translate } from '../core/locale.js?release=20261219-aeris-task55-css';
+import { translate } from '../core/locale.js?release=20261219-aeris-task52-motion';
 export const securityCopy = {
   'noRecord': ["尚无记录","No records yet","記録はありません"],
   'off': ["未开启","Off","オフ"],
@@ -297,14 +297,14 @@ export const securityCopy = {
 };
 const ui = (id, params) => id.startsWith('security.')
   ? translate(securityCopy, id.slice(9), params) : t(id,params);
-import { t } from '../core/i18n.js?release=20261219-aeris-task55-css';
-import { inboxCopy } from './event-copy.js?release=20261219-aeris-task55-css';
-import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-task55-css';
+import { t } from '../core/i18n.js?release=20261219-aeris-task52-motion';
+import { inboxCopy } from './event-copy.js?release=20261219-aeris-task52-motion';
+import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-task52-motion';
 
-import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-task55-css';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-task55-css';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-task55-css';
-import { prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-task55-css';
+import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-task52-motion';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-task52-motion';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-task52-motion';
+import { prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-task52-motion';
 
 const esc=value=>String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>value && Number.isFinite(Date.parse(value)) ? formatDateTime(new Date(value),{dateStyle:'short',timeStyle:'medium'}) : ui('security.noRecord');

@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-task55-css';
+import { t } from './i18n.js?release=20261219-aeris-task52-motion';
 /**
  * Runtime capability audit (Task 24.2 compatibility).
  *
