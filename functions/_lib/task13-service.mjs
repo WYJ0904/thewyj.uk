@@ -1,3 +1,4 @@
+import { applyIntent, checkPurchase, directIntent, renewChoice, walletEnabled } from "./task67-commerce.mjs";
 import { guardedStatements } from "./d1-statements.mjs";
 import {
   COMPATIBLE_PLAN_CODES,
@@ -224,7 +225,7 @@ async function activeMembershipRows(db, userId, readOnly) {
     JOIN task13_membership_plans AS plan ON plan.code = membership.plan_code
     LEFT JOIN task13_membership_entitlements AS entitlement ON entitlement.plan_code = membership.plan_code
     WHERE membership.user_id = ?1 AND membership.status = 'active'
-      AND (membership.is_lifetime = 1 OR plan.lifetime = 1 OR membership.expires_at > ?2)
+      AND membership.starts_at <= ?2 AND (membership.is_lifetime = 1 OR plan.lifetime = 1 OR membership.expires_at > ?2)
     GROUP BY membership.id
     ORDER BY plan.priority DESC, membership.is_lifetime DESC,
       membership.expires_at DESC, membership.created_at DESC`, [String(userId), now]);
@@ -262,7 +263,7 @@ export async function listMembershipPlans(db, includeHidden = false) {
     if (!byPlan.has(item.plan_code)) byPlan.set(item.plan_code, []);
     byPlan.get(item.plan_code).push(item);
   }
-  return rows.map((row) => publicPlanPayload(row, byPlan.get(row.code) || []));
+  return rows.filter(row => includeHidden || SOLD_PLAN_SET.has(row.code)).map((row) => publicPlanPayload(row, byPlan.get(row.code) || []));
 }
 
 export function publicPaymentMethods() {
@@ -365,7 +366,7 @@ export async function enrichAccountsWithTask13(db, accounts, { readOnly = false 
       JOIN task13_membership_plans AS plan ON plan.code = membership.plan_code
       LEFT JOIN task13_membership_entitlements AS entitlement ON entitlement.plan_code = membership.plan_code
       WHERE membership.user_id IN (${placeholders}) AND membership.status = 'active'
-        AND (membership.is_lifetime = 1 OR plan.lifetime = 1 OR membership.expires_at > ?1)
+        AND membership.starts_at <= ?1 AND (membership.is_lifetime = 1 OR plan.lifetime = 1 OR membership.expires_at > ?1)
       GROUP BY membership.id
       ORDER BY plan.priority DESC, membership.is_lifetime DESC,
         membership.expires_at DESC, membership.created_at DESC`;
@@ -457,10 +458,20 @@ function validateStoredPaymentMethod(row) {
   return method;
 }
 
-export async function createPaymentOrder(db, account, input) {
+export async function createPaymentOrder(db, account, input, env = {}) {
   if (!account || account.deleted || account.banned) throw new Task13Error("账户不可用", 403, "account_unavailable");
   if (account.is_super_admin) throw new Task13Error("管理员账户不能购买会员", 409, "payment_user_invalid", false, false, "admin");
   const plan = await planRow(db, input.plan, { purchasable: true });
+  await checkPurchase(db, account.id);
+  const renew = renewChoice(input.auto_renew);
+  if (plan.code === "all_access_monthly") {
+    if (plan.price_cents !== 3000) throw new Task13Error("全功能价格配置错误", 409, "plan_invalid");
+    if (!walletEnabled(env) && await first(db, `SELECT id FROM task13_user_memberships
+      WHERE user_id=? AND status='active' AND expires_at>? AND source IN ('wallet','payment')
+      AND plan_code IN ('finance_monthly','tools_monthly','dual_language_monthly','notification_archive_access','trial_single_language') LIMIT 1`, [account.id, isoNow()])) {
+      throw new Task13Error("升级退款需要实付钱包", 409, "wallet_disabled");
+    }
+  }
   const method = normalizePaymentMethod(input.payment_method);
   const trialLanguage = validateTrialLanguage(plan.code, input.trial_language);
   const qrResourceId = qrResourceIdFor(method, plan.code);
@@ -506,6 +517,7 @@ export async function createPaymentOrder(db, account, input) {
           JSON.stringify(entitlements), plan.description, trialLanguage,
           method, qrResourceId, paymentNote, now, expiresAt,
         ),
+      db.prepare("INSERT INTO task67_direct_terms(order_id,renew) VALUES(?,?)").bind(id, renew),
       db.prepare(`INSERT INTO task13_payment_status_history (
         id, payment_order_id, from_status, to_status, actor_user_id,
         actor_username, note, created_at
@@ -719,7 +731,7 @@ function auditSnapshotFromAccount(account) {
   };
 }
 
-export async function processPaymentOrder(db, actor, orderId, actionValue, noteValue = "") {
+export async function processPaymentOrder(db, actor, orderId, actionValue, noteValue = "", env = {}, send) {
   const action = String(actionValue || "").trim().toLowerCase();
   if (!new Set(["approve", "reject"]).has(action)) throw new Task13Error("处理操作无效", 400, "action_invalid");
   const adminNote = cleanNote(noteValue);
@@ -755,6 +767,7 @@ export async function processPaymentOrder(db, actor, orderId, actionValue, noteV
       .bind(row.id, crypto.randomUUID(), actor.id, actor.username, adminNote || "管理员开始核对订单", now, processingToken),
   ];
   let fulfillment = null;
+  let intent = null;
   if (action === "approve") {
     const language = String(row.trial_language || "");
     if (row.plan_code === "trial_single_language" && !new Set(["english", "japanese"]).has(language)) {
@@ -762,9 +775,11 @@ export async function processPaymentOrder(db, actor, orderId, actionValue, noteV
     }
     const existing = await matchingActiveMemberships(db, row.user_id, row.plan_code, language);
     const reuseLifetime = Boolean(row.lifetime_snapshot && existing.length);
-    const membershipId = reuseLifetime ? existing[0].id : crypto.randomUUID();
-    const startsAt = now;
-    const expiresAt = row.lifetime_snapshot
+    await checkPurchase(db, row.user_id);
+    intent = await directIntent(db, env, row, send);
+    const membershipId = intent?.id || (reuseLifetime ? existing[0].id : crypto.randomUUID());
+    const startsAt = intent?.snapshot.start || now;
+    const expiresAt = intent ? intent.snapshot.end : row.lifetime_snapshot
       ? ""
       : effectiveMembershipExpiry(existing, now, row.duration_months_snapshot || plan.duration_months);
     const snapshotEntitlements = safeJsonArray(row.entitlements_snapshot_json)
@@ -829,8 +844,9 @@ export async function processPaymentOrder(db, actor, orderId, actionValue, noteV
       .bind(row.id, finalStatus, processingToken),
   );
   try {
-    const results = await db.batch(statements);
-    if (!resultChanges(results[0])) {
+    const local = intent ? applyIntent(db, intent) : [];
+    const results = await db.batch([...local, ...statements]);
+    if (!resultChanges(results[local.length])) {
       const current = await paymentOrderById(db, row.id);
       const committed = current?.status === "approved" && Boolean(await first(
         db, "SELECT id FROM task13_payment_fulfillments WHERE payment_order_id = ?1", [row.id],
@@ -855,7 +871,7 @@ export async function processPaymentOrder(db, actor, orderId, actionValue, noteV
   return finalStatus;
 }
 
-async function targetAccount(db, actor, userId) {
+export async function targetAccount(db, actor, userId) {
   const row = await userById(db, userId);
   if (!row || row.deleted) throw new Task13Error("用户不存在", 404, "user_not_found");
   const account = accountPayload(row);
@@ -873,6 +889,9 @@ export async function adminManageMembership(db, actor, input) {
     throw new Task13Error("会员操作无效", 400, "membership_action_invalid");
   }
   const target = await targetAccount(db, actor, input.user_id);
+  if (action !== "cancel" && action !== "cancel_all" && ["japanese_lifetime","dual_language_lifetime","legacy_all_lifetime"].includes(planCode)) {
+    throw new Task13Error("双语言永久方案已停止新增", 400, "plan_retired");
+  }
   const before = await enrichAccountWithTask13(db, target);
   const now = isoNow();
   const note = cleanNote(input.note);
@@ -880,7 +899,7 @@ export async function adminManageMembership(db, actor, input) {
   let auditAfter = { action, plan_code: planCode };
   if (["grant", "extend", "cancel"].includes(action)) {
     const plan = await planRow(db, planCode, {
-      purchasable: action !== "cancel" && input.allow_compatible !== true,
+      purchasable: action !== "cancel" && planCode !== "all_access_lifetime" && input.allow_compatible !== true,
     });
     if (["grant", "extend"].includes(action)) {
       const language = validateTrialLanguage(plan.code, input.trial_language);
@@ -1042,6 +1061,8 @@ export async function adminRefundPaymentOrder(db, actor, input) {
   if (existingRefund) {
     throw new Task13Error("该订单已登记退款，不能重复退款", 409, "payment_already_refunded");
   }
+  if (await first(db, "SELECT 1 FROM task67_credits WHERE source_id=?", ["direct:" + row.id]))
+    throw new Task13Error("该订单已按比例退款", 409, "payment_already_refunded");
   const before = await enrichAccountWithTask13(db, target);
   const fulfillment = await first(
     db,

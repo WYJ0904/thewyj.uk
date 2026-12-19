@@ -1,3 +1,5 @@
+import { runLifecycle } from '../functions/_lib/task73-lifecycle.mjs';
+import { runMembershipCycles } from "../functions/_lib/task67-commerce.mjs";
 import { logServerError } from "../functions/_lib/server-log.mjs";
 import { healthResponse, isHealthRequest } from "./maintenance-health.mjs";
 import {settleCases} from '../functions/_lib/task44-cases.mjs';
@@ -69,6 +71,9 @@ import { runAutomations } from '../functions/_lib/task42-worker.mjs';
 
 export default {
   async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runMembershipCycles(env).then(({ checked, failed }) => {
+      if (checked) console.log(JSON.stringify({ event: "membership_cycles", checked, failed }));
+    }).catch(error => logServerError("membership_cycles_failed", error)));
     ctx.waitUntil(settleCases(env).catch(()=>console.error('moderation_maintenance_failed')));
     ctx.waitUntil(alerts(env).catch(()=>console.error('moderation_delivery_failed')));
     ctx.waitUntil(runAutomations(env).then(count => {
@@ -79,6 +84,10 @@ export default {
     }).catch(error => {
       logServerError("study_reminders_failed", error);
     }));
+    if (env.TASK73_LIFECYCLE === '1') {
+      ctx.waitUntil(runLifecycle(env).then(stats=>console.log(JSON.stringify({event:'task73_lifecycle',...stats})))
+        .catch(()=>console.error('task73_lifecycle_failed')));
+    }
     ctx.waitUntil(runAccountErasureOutbox(env).then(({ status, acknowledged, pending }) => {
       if (status === 'schema_not_ready' || pending > 0 || acknowledged > 0) {
         console.log(JSON.stringify({ event: 'ds_account_erasure_delivery', status, acknowledged, pending }));

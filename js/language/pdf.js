@@ -1,4 +1,4 @@
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-joint-72-75';
 
 export const pdfCopy = {
   'pages': ["PDF 至少需要一页","A PDF needs at least one page.","PDF には 1 ページ以上必要です。"],

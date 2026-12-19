@@ -1,6 +1,6 @@
-import { translate } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
-import {currencyDigits,moneyText,SUPPORTED_CURRENCIES} from './money.js?release=20261219-aeris-hotfix-66-r2';
-import {formatFinanceMoney} from './format.js?release=20261219-aeris-hotfix-66-r2';
+import { translate } from '../core/locale.js?release=20261219-aeris-joint-72-75';
+import {currencyDigits,moneyText,SUPPORTED_CURRENCIES} from './money.js?release=20261219-aeris-joint-72-75';
+import {formatFinanceMoney} from './format.js?release=20261219-aeris-joint-72-75';
 
 const ROLES=['actual_paid','actual_received','original','discount','balance','fee','refund','unknown'];
 const CATEGORIES=['food','transport','shopping','housing','health','education','entertainment','income','transfer','refund','other'];

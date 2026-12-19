@@ -425,6 +425,10 @@ export async function changeOwnSecret(db, account, currentSecret, newSecret, opt
 }
 
 async function prepareOrdinaryErasure(db, env, userId, admin = false) {
+  // The legacy password-only endpoint cannot confirm both wallet components.
+  if (env?.TASK73_LIFECYCLE === "1") {
+    throw new Task12Error("请到隐私中心核对余额并确认注销", 409, "ds_erasure_wallet_confirmation_required");
+  }
   const wallet = await accountErasureWalletStatus(db, env, userId);
   if (admin && (!wallet || wallet.requiresAcknowledgement)) {
     throw new Task12Error("该账户须先完成注销前核对", 409, "ds_erasure_wallet_review_required");
