@@ -37,27 +37,19 @@
         "/js/core/lazy-controller.js",
         "/js/core/locale.js",
         "/js/core/messages.js",
-        "/js/core/messages/access.js",
-        "/js/core/messages/admin.js",
-        "/js/core/messages/checkout.js",
-        "/js/core/messages/extensions.js",
-        "/js/core/messages/journey.js",
-        "/js/core/messages/navigation.js",
+        "/js/core/messages/features.js",
         "/js/core/messages/operations.js",
-        "/js/core/messages/practice.js",
-        "/js/core/messages/records.js",
-        "/js/core/messages/toolbox.js",
-        "/js/core/messages/validation.js",
+        "/js/core/messages/services.js",
+        "/js/core/messages/workspace.js",
         "/js/core/motion.js",
         "/js/core/observability.js",
         "/js/core/offline-recovery.js",
         "/js/core/parked-rows.js",
         "/js/core/perf.js",
-        "/js/core/product-feedback.js",
+        "/js/core/product-updates.js",
         "/js/core/public-experience.js",
         "/js/core/public-trial.js",
         "/js/core/public-ui-policy.js",
-        "/js/core/release-notes.js",
         "/js/core/router.js",
         "/js/core/session.js",
         "/js/core/startup.js",
@@ -98,23 +90,22 @@
       ],
       "samples": [
         {
-          "ready": 2377,
-          "dom": 543
+          "ready": 2222,
+          "dom": 629
         },
         {
-          "ready": 2487,
-          "dom": 730
+          "ready": 1918,
+          "dom": 400
         },
         {
-          "ready": 2225,
-          "dom": 698
+          "ready": 1817,
+          "dom": 348
         }
       ]
     },
     "/login": {
       "scripts": [
         "/app.js",
-        "/changelog.js",
         "/changelog.js",
         "/js/account/backup-envelope.js",
         "/js/account/event-copy.js",
@@ -148,27 +139,19 @@
         "/js/core/lazy-controller.js",
         "/js/core/locale.js",
         "/js/core/messages.js",
-        "/js/core/messages/access.js",
-        "/js/core/messages/admin.js",
-        "/js/core/messages/checkout.js",
-        "/js/core/messages/extensions.js",
-        "/js/core/messages/journey.js",
-        "/js/core/messages/navigation.js",
+        "/js/core/messages/features.js",
         "/js/core/messages/operations.js",
-        "/js/core/messages/practice.js",
-        "/js/core/messages/records.js",
-        "/js/core/messages/toolbox.js",
-        "/js/core/messages/validation.js",
+        "/js/core/messages/services.js",
+        "/js/core/messages/workspace.js",
         "/js/core/motion.js",
         "/js/core/observability.js",
         "/js/core/offline-recovery.js",
         "/js/core/parked-rows.js",
         "/js/core/perf.js",
-        "/js/core/product-feedback.js",
+        "/js/core/product-updates.js",
         "/js/core/public-experience.js",
         "/js/core/public-trial.js",
         "/js/core/public-ui-policy.js",
-        "/js/core/release-notes.js",
         "/js/core/router.js",
         "/js/core/session.js",
         "/js/core/startup.js",
@@ -205,13 +188,12 @@
         "/js/tools/catalog.js",
         "/js/tools/room-store.js",
         "/learning-sync.js",
-        "/tools.js",
         "/vendor/qrcode.js"
       ],
       "samples": [
         {
-          "ready": 1898,
-          "dom": 495
+          "ready": 1654,
+          "dom": 395
         }
       ]
     },
@@ -252,27 +234,19 @@
         "/js/core/lazy-controller.js",
         "/js/core/locale.js",
         "/js/core/messages.js",
-        "/js/core/messages/access.js",
-        "/js/core/messages/admin.js",
-        "/js/core/messages/checkout.js",
-        "/js/core/messages/extensions.js",
-        "/js/core/messages/journey.js",
-        "/js/core/messages/navigation.js",
+        "/js/core/messages/features.js",
         "/js/core/messages/operations.js",
-        "/js/core/messages/practice.js",
-        "/js/core/messages/records.js",
-        "/js/core/messages/toolbox.js",
-        "/js/core/messages/validation.js",
+        "/js/core/messages/services.js",
+        "/js/core/messages/workspace.js",
         "/js/core/motion.js",
         "/js/core/observability.js",
         "/js/core/offline-recovery.js",
         "/js/core/parked-rows.js",
         "/js/core/perf.js",
-        "/js/core/product-feedback.js",
+        "/js/core/product-updates.js",
         "/js/core/public-experience.js",
         "/js/core/public-trial.js",
         "/js/core/public-ui-policy.js",
-        "/js/core/release-notes.js",
         "/js/core/router.js",
         "/js/core/session.js",
         "/js/core/startup.js",
@@ -322,16 +296,16 @@
       ],
       "samples": [
         {
-          "ready": 9320,
-          "dom": 2809
+          "ready": 7936,
+          "dom": 1814
         },
         {
-          "ready": 7415,
-          "dom": 1016
+          "ready": 6109,
+          "dom": 337
         },
         {
-          "ready": 6503,
-          "dom": 506
+          "ready": 6113,
+          "dom": 347
         }
       ]
     },
@@ -372,27 +346,19 @@
         "/js/core/lazy-controller.js",
         "/js/core/locale.js",
         "/js/core/messages.js",
-        "/js/core/messages/access.js",
-        "/js/core/messages/admin.js",
-        "/js/core/messages/checkout.js",
-        "/js/core/messages/extensions.js",
-        "/js/core/messages/journey.js",
-        "/js/core/messages/navigation.js",
+        "/js/core/messages/features.js",
         "/js/core/messages/operations.js",
-        "/js/core/messages/practice.js",
-        "/js/core/messages/records.js",
-        "/js/core/messages/toolbox.js",
-        "/js/core/messages/validation.js",
+        "/js/core/messages/services.js",
+        "/js/core/messages/workspace.js",
         "/js/core/motion.js",
         "/js/core/observability.js",
         "/js/core/offline-recovery.js",
         "/js/core/parked-rows.js",
         "/js/core/perf.js",
-        "/js/core/product-feedback.js",
+        "/js/core/product-updates.js",
         "/js/core/public-experience.js",
         "/js/core/public-trial.js",
         "/js/core/public-ui-policy.js",
-        "/js/core/release-notes.js",
         "/js/core/router.js",
         "/js/core/session.js",
         "/js/core/startup.js",
@@ -434,16 +400,16 @@
       ],
       "samples": [
         {
-          "ready": 4817,
-          "dom": 744
+          "ready": 4606,
+          "dom": 372
         },
         {
-          "ready": 4441,
-          "dom": 420
+          "ready": 4274,
+          "dom": 427
         },
         {
-          "ready": 4801,
-          "dom": 558
+          "ready": 4426,
+          "dom": 483
         }
       ]
     },
@@ -484,27 +450,19 @@
         "/js/core/lazy-controller.js",
         "/js/core/locale.js",
         "/js/core/messages.js",
-        "/js/core/messages/access.js",
-        "/js/core/messages/admin.js",
-        "/js/core/messages/checkout.js",
-        "/js/core/messages/extensions.js",
-        "/js/core/messages/journey.js",
-        "/js/core/messages/navigation.js",
+        "/js/core/messages/features.js",
         "/js/core/messages/operations.js",
-        "/js/core/messages/practice.js",
-        "/js/core/messages/records.js",
-        "/js/core/messages/toolbox.js",
-        "/js/core/messages/validation.js",
+        "/js/core/messages/services.js",
+        "/js/core/messages/workspace.js",
         "/js/core/motion.js",
         "/js/core/observability.js",
         "/js/core/offline-recovery.js",
         "/js/core/parked-rows.js",
         "/js/core/perf.js",
-        "/js/core/product-feedback.js",
+        "/js/core/product-updates.js",
         "/js/core/public-experience.js",
         "/js/core/public-trial.js",
         "/js/core/public-ui-policy.js",
-        "/js/core/release-notes.js",
         "/js/core/router.js",
         "/js/core/session.js",
         "/js/core/startup.js",
@@ -551,16 +509,16 @@
       ],
       "samples": [
         {
-          "ready": 9157,
-          "dom": 655
+          "ready": 8537,
+          "dom": 369
         },
         {
-          "ready": 10626,
-          "dom": 1016
+          "ready": 9611,
+          "dom": 638
         },
         {
-          "ready": 9455,
-          "dom": 1051
+          "ready": 8748,
+          "dom": 357
         }
       ]
     },
@@ -601,27 +559,19 @@
         "/js/core/lazy-controller.js",
         "/js/core/locale.js",
         "/js/core/messages.js",
-        "/js/core/messages/access.js",
-        "/js/core/messages/admin.js",
-        "/js/core/messages/checkout.js",
-        "/js/core/messages/extensions.js",
-        "/js/core/messages/journey.js",
-        "/js/core/messages/navigation.js",
+        "/js/core/messages/features.js",
         "/js/core/messages/operations.js",
-        "/js/core/messages/practice.js",
-        "/js/core/messages/records.js",
-        "/js/core/messages/toolbox.js",
-        "/js/core/messages/validation.js",
+        "/js/core/messages/services.js",
+        "/js/core/messages/workspace.js",
         "/js/core/motion.js",
         "/js/core/observability.js",
         "/js/core/offline-recovery.js",
         "/js/core/parked-rows.js",
         "/js/core/perf.js",
-        "/js/core/product-feedback.js",
+        "/js/core/product-updates.js",
         "/js/core/public-experience.js",
         "/js/core/public-trial.js",
         "/js/core/public-ui-policy.js",
-        "/js/core/release-notes.js",
         "/js/core/router.js",
         "/js/core/session.js",
         "/js/core/startup.js",
@@ -667,16 +617,16 @@
       ],
       "samples": [
         {
-          "ready": 6882,
-          "dom": 741
+          "ready": 6519,
+          "dom": 1032
         },
         {
-          "ready": 6746,
-          "dom": 997
+          "ready": 5845,
+          "dom": 702
         },
         {
-          "ready": 6542,
-          "dom": 811
+          "ready": 6374,
+          "dom": 1019
         }
       ]
     },
@@ -717,27 +667,19 @@
         "/js/core/lazy-controller.js",
         "/js/core/locale.js",
         "/js/core/messages.js",
-        "/js/core/messages/access.js",
-        "/js/core/messages/admin.js",
-        "/js/core/messages/checkout.js",
-        "/js/core/messages/extensions.js",
-        "/js/core/messages/journey.js",
-        "/js/core/messages/navigation.js",
+        "/js/core/messages/features.js",
         "/js/core/messages/operations.js",
-        "/js/core/messages/practice.js",
-        "/js/core/messages/records.js",
-        "/js/core/messages/toolbox.js",
-        "/js/core/messages/validation.js",
+        "/js/core/messages/services.js",
+        "/js/core/messages/workspace.js",
         "/js/core/motion.js",
         "/js/core/observability.js",
         "/js/core/offline-recovery.js",
         "/js/core/parked-rows.js",
         "/js/core/perf.js",
-        "/js/core/product-feedback.js",
+        "/js/core/product-updates.js",
         "/js/core/public-experience.js",
         "/js/core/public-trial.js",
         "/js/core/public-ui-policy.js",
-        "/js/core/release-notes.js",
         "/js/core/router.js",
         "/js/core/session.js",
         "/js/core/startup.js",
@@ -788,11 +730,9 @@
         "/js/tools/text.js",
         "/js/tools/workflow-automation.js",
         "/js/tools/workflow-edges.js",
-        "/js/tools/workflow-input.js",
-        "/js/tools/workflow-output.js",
+        "/js/tools/workflow-io.js",
         "/js/tools/workflow-rule.js",
         "/js/tools/workflow-runner.js",
-        "/js/tools/workflow-schema.js",
         "/learning-sync.js",
         "/tools.js",
         "/tools.js",
@@ -801,16 +741,16 @@
       ],
       "samples": [
         {
-          "ready": 7065,
-          "dom": 1129
+          "ready": 6505,
+          "dom": 760
         },
         {
-          "ready": 6598,
-          "dom": 450
+          "ready": 6156,
+          "dom": 363
         },
         {
-          "ready": 6512,
-          "dom": 441
+          "ready": 6374,
+          "dom": 369
         }
       ]
     }
@@ -819,30 +759,61 @@
     {
       "JSEventListeners": 1269,
       "Nodes": 18239,
-      "LayoutCount": 20,
-      "ScriptDuration": 0.21566,
-      "JSHeapUsedSize": 7929032
+      "LayoutCount": 21,
+      "ScriptDuration": 0.202618,
+      "JSHeapUsedSize": 7869956
     },
     {
       "JSEventListeners": 1269,
-      "Nodes": 18239,
-      "LayoutCount": 22,
-      "ScriptDuration": 0.217379,
-      "JSHeapUsedSize": 8054508
-    },
-    {
-      "JSEventListeners": 1269,
-      "Nodes": 18241,
-      "LayoutCount": 26,
-      "ScriptDuration": 0.218438,
-      "JSHeapUsedSize": 8104468
+      "Nodes": 18251,
+      "LayoutCount": 24,
+      "ScriptDuration": 0.204412,
+      "JSHeapUsedSize": 8001980
     },
     {
       "JSEventListeners": 1269,
       "Nodes": 18241,
-      "LayoutCount": 31,
-      "ScriptDuration": 0.222144,
-      "JSHeapUsedSize": 8204980
+      "LayoutCount": 29,
+      "ScriptDuration": 0.205365,
+      "JSHeapUsedSize": 8015168
+    },
+    {
+      "JSEventListeners": 1269,
+      "Nodes": 18247,
+      "LayoutCount": 36,
+      "ScriptDuration": 0.209466,
+      "JSHeapUsedSize": 8097684
     }
+  ],
+  "accessStatuses": [
+    200,
+    200,
+    200,
+    200,
+    200,
+    200,
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED",
+    "net::ERR_ABORTED"
   ]
 }

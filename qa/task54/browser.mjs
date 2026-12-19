@@ -101,10 +101,11 @@ try {
     return response.status();
   }));
   console.log("Background access checks", result.accessStatuses);
+  // Preserve failed measurements as well as passing runs.
+  await writeFile('docs/task54/'+phase+(paced ? '/paced.json' : lifecycleOnly ? '/lifecycle.json' : '/browser.json'),JSON.stringify(result,null,2)+'\n');
   assert.equal(result.accessStatuses.length, 20);
   assert.ok(result.accessStatuses.every(code => code === 200));
   assert.deepEqual(errors, []);
-  await writeFile('docs/task54/'+phase+(paced ? '/paced.json' : lifecycleOnly ? '/lifecycle.json' : '/browser.json'),JSON.stringify(result,null,2)+'\n');
 } finally {
   await browser.close();
   await fixture.close();

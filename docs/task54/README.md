@@ -1,6 +1,6 @@
 # Task54 · Aeris Web JavaScript 架构
 
-基线为 [930d7ae8](https://github.com/WYJ0904/thewyj.uk/commit/930d7ae8f80684e974851e7eedb8dc2a33571181)，候选的 Web 资源提交为 d94fb8c9。Task58 负责集成与发布。没有改 Android、DS、财务 AI、Functions、数据库、生产配置或 CI 调度。Task26 仍为 CLOSED_WITH_OWNER_WAIVER。
+基线为 [930d7ae8](https://github.com/WYJ0904/thewyj.uk/commit/930d7ae8f80684e974851e7eedb8dc2a33571181)，候选的 Web 资源提交为 a5b3f646。Task58 负责集成与发布。没有改 Android、DS、财务 AI、Functions、数据库、生产配置或 CI 调度。Task26 仍为 CLOSED_WITH_OWNER_WAIVER。
 
 [预检登记](PREFLIGHT.md) · [检测报告](REPORT.md) · [改前依赖图](before/imports.tsv) · [改后依赖图](after/imports.tsv) · [交替冷启动](paired.json)
 
@@ -13,7 +13,7 @@ flowchart TD
   page[index.html] --> app[app.js]
   page --> classic[changelog.js / learning-sync.js]
   app --> core[core · 配置 / API / 路由 / 会话 / 语言 / motion]
-  app --> web[core · public-trial / release-notes / product-feedback / offline-recovery]
+  app --> web[core · public-trial / product-updates / offline-recovery]
   app --> acct[account · security-center / site-messages]
   acct --> backup[security-copy / backup-envelope]
   app --> study[language · session-storage / sync-controller / study-dashboard / practice / review]
@@ -23,8 +23,8 @@ flowchart TD
   app -.-> tools[tools.js]
   tools --> views[text-view / random-view / file-image-view]
   app -.-> wf[workflows.js]
-  wf --> model[workflow-schema / workflow-runner]
-  wf --> ui[workflow-input / workflow-output / workflow-edges]
+  wf --> model[workflow-runner · schema / execution]
+  wf --> ui[workflow-io / workflow-edges]
   app -.-> transfer[transfer · app]
   transfer --> queue[queue / upload-part / updates]
   app -.-> finance[finance · app]
@@ -38,7 +38,7 @@ flowchart TD
 - **页面与模型**。练习、复核、学习仪表盘分别维护本域交互。checkout 负责订单历史和取消加载，adminConsole 管理筛选、分页、搜索计时器与面板绑定。传输队列、账本模型、账户文案和备份实现保留历史入口重导出。HTML 文本编码集中至 core/html.js，独立 SSR Markdown 保持原实现。
 - **兼容入口**。工具与工作流仍按需载入。入口内部使用 installLazyTools 返回的同一代理。旧代码继续通过 WYJTools、WYJWorkflows 和 WYJLearningSync 调用。工作流校验、执行、输入、预览 URL 和连线帧各有独立实现。隐藏时取消连线帧；重复 init 不重复注册工具箱监听。motion.js 只有导入的版本查询串变化。
 - **加载与失败**。createRetryableImport 合并同一波并发加载，失败仍抛给调用方。下次显式进入时保留原 release 并增加 module_retry，成功后沿用成功 URL。原有 hide、账户重置及过期 show 保护继续有效。管理员面板在等待加载后重新检查原权限，通过同一控制器处理重复进入。没有自动循环重试。
-- **语言与发布**。messages.js 以基线顺序组合 11 个词库，并保留 named export。新 JS 均在 TASK54_SHELL，走原有 REQUIRED_SHELL、摘要和原子安装。没有更改 SW 的发布、回退、清理逻辑。新词条可加到对应主题，避免在两个文件中重复定义 ID。
+- **语言与发布**。messages.js 以基线顺序组合 4 个文件中的 11 个主题，并保留 named export。新 JS 均在 TASK54_SHELL，走原有 REQUIRED_SHELL、摘要和原子安装。没有更改 SW 的发布、回退、清理逻辑。新词条可加到对应主题，避免在两个文件中重复定义 ID。
 
 ## 集成交界
 
@@ -51,7 +51,7 @@ flowchart TD
 
 ## 复测
 
-在仓库根目录先运行 npm ci --ignore-scripts --no-audit --no-fund。结构扫描单独使用 TypeScript 5.9.3 解析 JS，安装到忽略目录，不进入产品依赖或构建。审计 before 只在基线源码上运行。paired 以已提交的 HEAD 资源和基线做交替比较。
+下方不带 --paced 的 browser.mjs 命令保留突发访问反例，可能非零退出。单独执行其他命令并按报告区分结果。在仓库根目录先运行 npm ci --ignore-scripts --no-audit --no-fund。结构扫描单独使用 TypeScript 5.9.3 解析 JS，安装到忽略目录，不进入产品依赖或构建。审计 before 只在基线源码上运行。paired 以已提交的 HEAD 资源和基线做交替比较。
 
 ```sh
 npm install --prefix .wrangler/task54 --ignore-scripts --no-audit --no-fund typescript@5.9.3
@@ -69,7 +69,7 @@ node local-backend/test_aeris_p5_js.mjs
 node qa/task54/retry.mjs
 node qa/task54/paired.mjs
 node qa/task54/browser.mjs after
-node qa/task54/browser.mjs after --lifecycle-only
+node qa/task54/browser.mjs after --lifecycle-only --paced
 node qa/task45/pwa.mjs
 npm run build
 node qa/aeris-release/ci-pages-build.mjs artifacts/task54/pages.json

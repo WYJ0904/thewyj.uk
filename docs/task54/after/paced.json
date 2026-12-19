@@ -38,27 +38,19 @@
         "/js/core/lazy-controller.js",
         "/js/core/locale.js",
         "/js/core/messages.js",
-        "/js/core/messages/access.js",
-        "/js/core/messages/admin.js",
-        "/js/core/messages/checkout.js",
-        "/js/core/messages/extensions.js",
-        "/js/core/messages/journey.js",
-        "/js/core/messages/navigation.js",
+        "/js/core/messages/features.js",
         "/js/core/messages/operations.js",
-        "/js/core/messages/practice.js",
-        "/js/core/messages/records.js",
-        "/js/core/messages/toolbox.js",
-        "/js/core/messages/validation.js",
+        "/js/core/messages/services.js",
+        "/js/core/messages/workspace.js",
         "/js/core/motion.js",
         "/js/core/observability.js",
         "/js/core/offline-recovery.js",
         "/js/core/parked-rows.js",
         "/js/core/perf.js",
-        "/js/core/product-feedback.js",
+        "/js/core/product-updates.js",
         "/js/core/public-experience.js",
         "/js/core/public-trial.js",
         "/js/core/public-ui-policy.js",
-        "/js/core/release-notes.js",
         "/js/core/router.js",
         "/js/core/session.js",
         "/js/core/startup.js",
@@ -100,8 +92,8 @@
       ],
       "samples": [
         {
-          "ready": 1961,
-          "dom": 512
+          "ready": 1937,
+          "dom": 466
         }
       ]
     },
@@ -142,27 +134,19 @@
         "/js/core/lazy-controller.js",
         "/js/core/locale.js",
         "/js/core/messages.js",
-        "/js/core/messages/access.js",
-        "/js/core/messages/admin.js",
-        "/js/core/messages/checkout.js",
-        "/js/core/messages/extensions.js",
-        "/js/core/messages/journey.js",
-        "/js/core/messages/navigation.js",
+        "/js/core/messages/features.js",
         "/js/core/messages/operations.js",
-        "/js/core/messages/practice.js",
-        "/js/core/messages/records.js",
-        "/js/core/messages/toolbox.js",
-        "/js/core/messages/validation.js",
+        "/js/core/messages/services.js",
+        "/js/core/messages/workspace.js",
         "/js/core/motion.js",
         "/js/core/observability.js",
         "/js/core/offline-recovery.js",
         "/js/core/parked-rows.js",
         "/js/core/perf.js",
-        "/js/core/product-feedback.js",
+        "/js/core/product-updates.js",
         "/js/core/public-experience.js",
         "/js/core/public-trial.js",
         "/js/core/public-ui-policy.js",
-        "/js/core/release-notes.js",
         "/js/core/router.js",
         "/js/core/session.js",
         "/js/core/startup.js",
@@ -213,11 +197,9 @@
         "/js/tools/text.js",
         "/js/tools/workflow-automation.js",
         "/js/tools/workflow-edges.js",
-        "/js/tools/workflow-input.js",
-        "/js/tools/workflow-output.js",
+        "/js/tools/workflow-io.js",
         "/js/tools/workflow-rule.js",
         "/js/tools/workflow-runner.js",
-        "/js/tools/workflow-schema.js",
         "/learning-sync.js",
         "/tools.js",
         "/tools.js",
@@ -226,8 +208,8 @@
       ],
       "samples": [
         {
-          "ready": 8194,
-          "dom": 2106
+          "ready": 8695,
+          "dom": 2396
         }
       ]
     }
@@ -236,30 +218,30 @@
     {
       "JSEventListeners": 1269,
       "Nodes": 18254,
-      "LayoutCount": 26,
-      "ScriptDuration": 0.214496,
-      "JSHeapUsedSize": 7668624
+      "LayoutCount": 36,
+      "ScriptDuration": 0.202957,
+      "JSHeapUsedSize": 7711860
     },
     {
       "JSEventListeners": 1269,
       "Nodes": 18254,
-      "LayoutCount": 41,
-      "ScriptDuration": 0.217352,
-      "JSHeapUsedSize": 7782228
+      "LayoutCount": 53,
+      "ScriptDuration": 0.208597,
+      "JSHeapUsedSize": 7865612
     },
     {
       "JSEventListeners": 1269,
       "Nodes": 18254,
-      "LayoutCount": 56,
-      "ScriptDuration": 0.219366,
-      "JSHeapUsedSize": 7787544
+      "LayoutCount": 70,
+      "ScriptDuration": 0.214327,
+      "JSHeapUsedSize": 7879672
     },
     {
       "JSEventListeners": 1269,
       "Nodes": 18254,
-      "LayoutCount": 71,
-      "ScriptDuration": 0.222088,
-      "JSHeapUsedSize": 7808508
+      "LayoutCount": 85,
+      "ScriptDuration": 0.21695,
+      "JSHeapUsedSize": 7889184
     }
   ],
   "accessStatuses": [
