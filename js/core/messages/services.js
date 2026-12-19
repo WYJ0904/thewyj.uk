@@ -47,6 +47,8 @@ export const validation = {
   'error.room_not_found': ["留言房间不存在或已过期","This room is missing, expired or has been cleared.","ルームが存在しないか、期限切れまたは消去済みです。"],
   'error.temporary_upload_not_found': ["上传任务不存在或已结束","The upload doesn’t exist or has ended.","アップロードが存在しないか、終了しています。"],
   'error.temporary_upload_size_mismatch': ["上传文件大小与预留信息不一致","The uploaded file size doesn’t match the expected size.","アップロードしたファイルのサイズが予定のサイズと一致しません。"],
+  'error.ai_payment_required': ["请在会员与权益中检查 AI 额度、自动扣费和余额。","Check your AI allowance, automatic payments and balance in Membership.","会員特典で AI 枠、自動引き落とし、残高を確認してください。"],
+  'error.ai_settings_changed': ["设置已变更，请刷新。","Settings changed. Refresh to continue.","設定が変更されました。更新してください。"],
   'error.quota_exhausted': ["AI 今日额度已用完，请稍后再试","Today’s AI quota has been used up. Try again tomorrow.","本日の AI 利用枠を使い切りました。明日もう一度お試しください。"],
   'error.language_invalid': ["测试语言与请求不一致","The quiz language is invalid or doesn’t match the request.","テスト言語が無効か、リクエストと一致しません。"],
   'error.learning_rate_limited': ["学习请求过于频繁，请稍后再试","Too many learning requests. Try again later.","学習リクエストが多すぎます。しばらくしてからお試しください。"],

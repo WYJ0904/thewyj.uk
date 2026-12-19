@@ -418,7 +418,7 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
     all(db, `SELECT substr(created_at, 1, 10) AS usage_date, model_used AS model,
         COUNT(*) AS rag_calls, SUM(prompt_tokens) AS input_tokens, SUM(completion_tokens) AS output_tokens
       FROM task48_knowledge_qa_messages
-      WHERE model_used != '' AND substr(created_at, 1, 10) >= ?1
+      WHERE model_used LIKE '@cf/%' AND substr(created_at, 1, 10) >= ?1
       GROUP BY usage_date, model_used`, [sinceDate]).catch(() => []),
     measureLocalD1Size(db),
     measureLocalR2Footprint(env, db),
@@ -597,13 +597,21 @@ export async function computeCurrentMonthMetrics(env, { days = 30 } = {}) {
     byModel.set(model, prev);
   }
 
+  // Under Task70 the retired chunk counters no longer advance. Use the
+  // per-call evidence, including query embeddings, only for the new path.
+  if (env.TASK70_AI_ENABLED === 'true') {
+    knowledgeBudgetRows.push(...await all(db, `SELECT date(created/1000,'unixepoch') AS usage_date,
+      model,count(*) AS embed_calls,sum(json_extract(evidence,'$.usage[0].units')) AS metered_tokens
+      FROM task70_ai WHERE business='embedding' AND cache_hit=0 AND state='complete'
+        AND created>=?1 GROUP BY usage_date,model`,[Date.parse(sinceDate)]));
+  }
   for (const row of knowledgeBudgetRows) {
     const calls = Math.max(0, Number(row.embed_calls || 0));
-    const embedTokens = Math.max(0, Number(row.input_tokens || 0) - Number(row.output_tokens || 0) > 0
+    const embedTokens = row.metered_tokens ?? Math.max(0, Number(row.input_tokens || 0) - Number(row.output_tokens || 0) > 0
       ? Number(row.embed_chunks || 0) * 180
       : 0);
     if (calls <= 0) continue;
-    const model = String(env?.TASK48_EMBED_MODEL || "@cf/baai/bge-m3");
+    const model = String(row.model || env?.TASK48_EMBED_MODEL || "@cf/baai/bge-m3");
     const est = estimateWorkersAiGrossUsd({ model, inputTokens: embedTokens, calls });
     const day = ensureDay(row.usage_date);
     day.ai_calls += calls;
@@ -849,7 +857,17 @@ export async function buildCostOverview(env, { days = 30 } = {}) {
     };
   });
 
+  // Keep supplier evidence separate from the retail wallet and CF overage estimates.
+  const aiUsage = env.TASK70_AI_ENABLED === "true" ? await all(db, `SELECT a.model,a.business,
+    count(*) requests,sum(a.cache_hit) cache_hits,sum(a.waived) waived,
+    sum(a.state IN ('held','sending','review')) pending,
+    sum(a.standard_micros) equivalent_micros,sum(a.supplier_usd_micros) measured_usd_micros,
+    sum(a.state='complete' AND a.supplier_usd_micros IS NULL) without_usd_receipt,
+    sum(u.collected-u.refunded) net_micros
+    FROM task70_ai a LEFT JOIN task69_usage u ON u.operation_id=a.id AND u.subject=a.subject
+    WHERE a.created>=? AND a.state!='void' GROUP BY a.model,a.business`,[Date.now()-days*86400000]) : null;
   return {
+    ai_usage: aiUsage,
     schema_ready: metrics.schema_ready,
     schema_version: TASK32_SCHEMA_VERSION,
     checked_at: isoNow(),

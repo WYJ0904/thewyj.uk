@@ -1044,9 +1044,12 @@ class StaticSiteTests(unittest.TestCase):
             self.assertIn(plan_code, self.app)
         self.assertIn("const MEMBERSHIP_GOALS = Object.freeze", self.membership)
         self.assertIn(
-            'plans: ["notification_archive_access", "all_access_monthly", "all_access_lifetime"]',
+            'plans: ["notification_archive_access", "all_access_monthly"]',
             self.membership,
         )
+        catalog = self.membership.split("export const MEMBERSHIP_PLAN_ORDER", 1)[1].split("export function normalizedMembershipGoal", 1)[0]
+        for retired in ("japanese_lifetime", "dual_language_lifetime", "all_access_lifetime"):
+            self.assertNotIn(retired, catalog)
         self.assertIn("function membershipGoalAllowsPlan", self.membership)
         self.assertIn("function membershipGoalForPlan", self.membership)
         self.assertIn('openMembershipModal({ goal: "tools" })', self.app)

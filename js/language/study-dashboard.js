@@ -1,13 +1,17 @@
-import { formatDateTime, formatNumber } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
-import { t } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
-import { showToast } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261219-aeris-hotfix-66-r2";
-import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261219-aeris-hotfix-66-r2";
-import { formatDuration } from "./history.js?release=20261219-aeris-hotfix-66-r2";
-import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261219-aeris-hotfix-66-r2";
+import { posterButton } from "../core/progress-poster.js?release=20261220-aeris-joint-79-82";
+import { formatDateTime, formatNumber } from "../core/locale.js?release=20261220-aeris-joint-79-82";
+import { t } from "../core/i18n.js?release=20261220-aeris-joint-79-82";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-79-82";
+import { showToast } from "../core/motion.js?release=20261220-aeris-joint-79-82";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261220-aeris-joint-79-82";
+import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261220-aeris-joint-79-82";
+import { formatDuration } from "./history.js?release=20261220-aeris-joint-79-82";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261220-aeris-joint-79-82";
+
+import { createDiagnosis } from "./diagnosis.js?release=20261220-aeris-joint-79-82";
 
 export function createStudyDashboard(host) {
+  const diagnosis = createDiagnosis(host);
   const {
     localStorage, STUDY_DATA_VERSION, state, studyGoalKey, learningSyncRecordId,
     canQueueLearningSync, saveStudyRecords, saveAchievements, studyData, reviewSummary,
@@ -267,6 +271,7 @@ export function createStudyDashboard(host) {
   }
 
   function renderStudyDashboard(localeOnly = false) {
+    diagnosis();
     const history = $("studyHistory");
     const chart = $("studyWeekChart");
     if (!history || !chart || !host.plannerView) return;
@@ -300,6 +305,12 @@ export function createStudyDashboard(host) {
     $("studyTotalWords").title = t('planner.stats',{total:totalWords,skipped:totalWords-answeredWords,answered:answeredWords});
     $("studyWeekAccuracy").textContent = weekWords ? host.quizPercent(Math.round((weekCorrect / weekWords) * 100)) : "--";
     $("studyStreak").textContent = formatNumber(slice.streak.current);
+    const posters = $("studyPosters");
+    if (posters) {
+      posters.replaceChildren();
+      posters.hidden = !state.account?.local_posters;
+      if (!posters.hidden) posters.append(posterButton("study",answeredWords,records.length),posterButton("streak",slice.streak.current));
+    }
     $("studyWeekTotal").textContent = t('planner.questions',{count:weekWords});
     $("studyRecordCount").textContent = t('planner.records',{count:records.length});
     $("studySummary").textContent = [state.profile,host.studyLanguageName(language),recent

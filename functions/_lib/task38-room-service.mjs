@@ -1,3 +1,5 @@
+import { trialOn, guestSession, dayTag, halfHour } from "./task76-guest.mjs";
+import { protectedStorage } from './task72-renewals.mjs';
 import { roomFile } from './task38-files.mjs';
 import { sha256Hex } from './cloudflare-foundation.mjs';
 import { hashTemporaryPassword, verifyTemporaryPassword } from './task14-crypto.mjs';
@@ -63,12 +65,13 @@ function memberStatus(db, auth, epoch = 0, after = 0) {
       AND m.member_id=?2 AND m.token_hash=?3 AND m.user_id=?4 WHERE r.id=?1`).bind(...auth, epoch, after);
 }
 
-async function create(db, env, account, input, auth, fingerprint) {
-  await requireTemporaryEntitlement(db, account);
+async function create(db, env, account, input, auth, fingerprint, request) {
+  if (account) await requireTemporaryEntitlement(db, account);
+  else if (!trialOn(env) || !request || !await guestSession({env,request})) reject('room_owner_required','请先打开试玩页',403);
   validate(typeof input.secure === 'boolean' && typeof input.title === 'string');
   const title = cleanString(input.title, 60, '房间名称') || '临时房间';
   const maxMessages = safeInteger(input.max_messages, 1, 200, 50, '最大消息数量');
-  const expiresAt = expiryValue(input.minutes);
+  const expiresAt = account ? expiryValue(input.minutes) : isoNow(new Date(Date.now()+halfHour));
   const now = isoNow();
   const existing = await memberStatus(db, auth).first();
   if (existing) {
@@ -76,13 +79,17 @@ async function create(db, env, account, input, auth, fingerprint) {
     return;
   }
   const passwordHash = await hashTemporaryPassword(input.password, env.WYJ_TASK14_TEMPORARY_SECRET);
-  await consumeCreateQuota(db, account.id);
+  if (account) await consumeCreateQuota(db, account.id);
+  const sponsor=account ? null : await dayTag(env,request.headers.get('CF-Connecting-IP'),Date.now());
   await db.batch([
     db.prepare(`INSERT INTO task38_rooms
       (id,owner_user_id,owner_id,title,secure,password_hash,invite_hash,max_messages,created_at,expires_at)
       VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)`)
-      .bind(input.id, account.id, input.member_id, title, Number(input.secure), passwordHash,
+      .bind(input.id, account?.id ?? null, input.member_id, title, Number(input.secure), passwordHash,
         await sha256Hex(input.invite), maxMessages, now, expiresAt),
+    ...(account ? [] : [db.prepare(`INSERT INTO task76_rooms(room,sponsor,expires)
+      VALUES(?1,CASE WHEN (SELECT count(*) FROM task76_rooms WHERE sponsor=?2 AND expires>?3)<4 THEN ?2 END,?4)`)
+      .bind(input.id,sponsor,now,expiresAt)]),
     db.prepare(`INSERT INTO task38_members
       (room_id,member_id,token_hash,user_id,name,public_key,fingerprint,proof,last_seen)
       VALUES (?1,?2,?3,?4,?5,?6,?7,'',?8)`).bind(...auth, input.name, input.public_key, fingerprint, now),
@@ -209,10 +216,10 @@ async function manage(db, input, auth) {
     reject('room_owner_required', '仅房主可以关闭房间', 403);
   }
   const room = requireMember(await memberStatus(db, auth).first());
-  const owner = room.owner_id === input.member_id && Boolean(user);
+  const owner = room.owner_id === input.member_id;
   if (action === 'leave' && owner) reject('owner_cannot_leave', '请房主关闭房间或仅离开当前页面', 409);
   if (action !== 'leave' && !owner) reject('room_owner_required', '仅房主可以管理房间', 403);
-  const guard = `EXISTS(SELECT 1 ${memberFrom} WHERE ${authorized} AND r.owner_id=?2 AND r.owner_user_id=?4)`;
+  const guard = `EXISTS(SELECT 1 ${memberFrom} WHERE ${authorized} AND r.owner_id=?2 AND COALESCE(r.owner_user_id,'')=?4)`;
   if (action === 'remove' || action === 'leave') {
     const target = action === 'remove' ? input.target : input.member_id;
     validate(isId(target) && target !== room.owner_id);
@@ -267,7 +274,15 @@ export async function handleEncryptedRoom(db, env, account, op, input, request) 
   if (input.protocol !== 'openpgp-v1') reject('room_upgrade_required', '请更新应用以使用端到端加密房间', 426);
   validate(typeof input.id === 'string' && /^r38_[0-9a-f]{32}$/.test(input.id));
   if (op === 'manage' && input.action === 'close') {
-    if (!account) reject('room_owner_required', '请房主登录后关闭房间', 403);
+    if (!account) {
+      if (!trialOn(env)) reject('room_owner_required', '请房主登录后关闭房间', 403);
+      validate(isId(input.member_id) && isToken(input.token));
+      const result=await db.prepare(`UPDATE task38_rooms SET ${closeFields} WHERE id=?1 AND owner_user_id IS NULL
+        AND owner_id=?2 AND closed_at='' AND EXISTS(SELECT 1 FROM task38_members WHERE room_id=?1 AND member_id=?2
+        AND token_hash=?3 AND user_id='' AND removed=0) RETURNING id`).bind(input.id,input.member_id,await sha256Hex(input.token)).first();
+      if (!result) reject('room_owner_required','请房主关闭房间',403);
+      return;
+    }
     return await manage(db, input, [input.id, '', '', account.id]);
   }
   validate(isId(input.member_id) && isToken(input.token));
@@ -277,8 +292,16 @@ export async function handleEncryptedRoom(db, env, account, op, input, request) 
       && (input.password === undefined || (typeof input.password === 'string' && input.password.length <= 128)));
     input.name = cleanString(input.name, 30, '显示名称', { required: true });
     const fingerprint = await encryptionFingerprint(input.public_key);
-    if (op === 'create') return await create(db, env, account, input, auth, fingerprint);
+    if (op === 'create') return await create(db, env, account, input, auth, fingerprint, request);
     return await join(db, env, input, auth, fingerprint);
+  }
+  // Storage belongs to the room sponsor, including guest uploads.
+  if (env.TASK72_STORAGE==='1' && ['file','part','publish'].includes(op) && input.action!=='cancel') {
+    const sponsor=await db.prepare(`SELECT r.owner_user_id AS subject ${memberFrom} WHERE ${authorized}`)
+      .bind(...auth).first();
+    if (sponsor?.subject && await protectedStorage(env,sponsor.subject)) {
+      throw new Task14Error("房间容量超限，暂时仅可导出和删除",403,"storage_protected");
+    }
   }
   if (['file','part','download'].includes(op)) {
     validate(isId(input.message_id));

@@ -258,3 +258,16 @@
 .kb-batch-item-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .kb-batch-item-error { margin: 2px 0 0; font-size: 0.82rem; color: var(--ds-danger-text, #ef4444); overflow-wrap: anywhere; }
 .kb-batch-item-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+#knowledgeStudyCards { border-radius: var(--ds-radius-md, 10px); background: var(--ds-surface); overflow-wrap: anywhere; }
+#knowledgeStudyCards summary { cursor: pointer; padding: 12px; font-weight: 650; color: var(--ds-primary); }
+#knowledgeStudyCards .study-wrap, #knowledgeStudyCards .study-card { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr); min-width: 0; }
+#knowledgeStudyCards > .study-wrap { padding: 0 10px 12px; }
+#knowledgeStudyCards .study-files { max-height: 190px; overflow: auto; }
+#knowledgeStudyCards label { display:flex; align-items:center; gap: 8px; padding: 7px 0; cursor:pointer; }
+#knowledgeStudyCards input[type=checkbox] { width:18px; height:18px; flex-shrink:0; margin:0; }
+#knowledgeStudyCards .study-buttons { display:flex; flex-wrap:wrap; gap:6px; }
+#knowledgeStudyCards .study-card { padding:12px; border:1px solid var(--ds-border, #8885); border-radius:12px; background:var(--ds-surface-raised); }
+#knowledgeStudyCards button { min-height:40px; white-space:normal; text-align:start; overflow-wrap:anywhere; }
+#knowledgeStudyCards blockquote { margin:0; padding-inline-start:8px; border-inline-start:2px solid var(--ds-border,#8885); }
+#knowledgeStudyCards [data-study=source] { font-size:.85em; }

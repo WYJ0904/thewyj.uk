@@ -5,12 +5,18 @@ import {
 import { cleanId, cleanFileName, normalizeMime, safeInteger, MAX_SHARE_BYTES, sharePayload, Task22Error, requireAllowedFields } from './task22-model.mjs';
 import { authorizeFileDownload, cancelFileReservation } from './task14-service.mjs';
 import { filePayload } from './task14-model.mjs';
+import { protectedStorage } from './task72-renewals.mjs';
 import { task20TokenFromRequest } from './task20-model.mjs';
 
 const requireUser = account => {
   if (!account?.id) throw new Task22Error('请先登录',401,'authentication_required');
   return String(account.id);
 };
+
+async function mayWrite(context,account) {
+  requireUser(account);
+  if (await protectedStorage(context.env,account.id)) throw new Task22Error('容量超限，暂时仅可导出和删除',403,'storage_protected');
+}
 
 async function ownedTransfer(db,account,fileId) {
   const owner=requireUser(account),id=cleanId(fileId,'文件标识');
@@ -28,7 +34,7 @@ async function ownedTransfer(db,account,fileId) {
 export const secureFilesV1=Object.freeze({
   version:1,
   async initializeAttachment(context,account,input,options={}) {
-    requireUser(account);
+    await mayWrite(context,account);
     requireAllowedFields(input,new Set(['file_name','mime_type','size_bytes','minutes','max_downloads','idempotency_key']));
     const fileName=cleanFileName(input.file_name),mimeType=normalizeMime(input.mime_type);
     const sizeBytes=safeInteger(input.size_bytes,1,MAX_SHARE_BYTES,undefined,'文件大小');
@@ -58,7 +64,7 @@ export const secureFilesV1=Object.freeze({
     }
   },
   async uploadPart(context,account,handle,partNumber) {
-    requireUser(account);
+    await mayWrite(context,account);
     return await uploadPart(context.env.WYJ_DB,context.env.WYJ_STORAGE,account,context.request,
       handle.session_id,handle.file_id,partNumber,context.env.WYJ_ENVIRONMENT);
   },
@@ -67,7 +73,7 @@ export const secureFilesV1=Object.freeze({
     return await uploadSessionState(context.env.WYJ_DB,account,{session_id:handle.session_id});
   },
   async complete(context,account,handle) {
-    requireUser(account);
+    await mayWrite(context,account);
     return await completeUploadSession(context.env.WYJ_DB,context.env.WYJ_STORAGE,account,context.env,{session_id:handle.session_id});
   },
   async metadata(context,account,{source='transfer',file_id}) {

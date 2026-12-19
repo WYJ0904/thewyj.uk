@@ -8,6 +8,7 @@ import {
 } from './cloudflare-foundation.mjs';
 import { authorizeFileMaintenance } from './secure-file-maintenance.mjs';
 import { resolveTask12Account } from './task12-auth.mjs';
+import { lifecycleOverview } from './task73-lifecycle.mjs';
 import { nudgeAccountErasureOutbox } from './ds-account-erasure.mjs';
 import { clearWebDownloadSessionCookies, clearTask20AccessCookie } from './task20-model.mjs';
 import {
@@ -181,6 +182,9 @@ export async function handleTask30Request(context) {
 
     if (routeKey === 'GET /api/privacy/v1/overview') {
       const overview = await getPrivacyOverview(context, auth.account);
+      if (context.env.TASK73_LIFECYCLE === '1') {
+        overview.lifecycle = await lifecycleOverview(context.env,auth.account.id).catch(()=>({state:'review'}));
+      }
       return jsonResponse({ ok: true, ...overview }, 200, requestId, headers);
     }
 

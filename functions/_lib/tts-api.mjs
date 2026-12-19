@@ -1,4 +1,6 @@
 import { apiError, enforceD1RateLimit, requestIdFor, sha256Hex } from "./cloudflare-foundation.mjs";
+import { resolveTask12Account } from "./task12-auth.mjs";
+import { metered, unified } from "./task70-ai.mjs";
 import { recordMeteredUsage } from "./task32-service.mjs";
 
 // Azure Speech is independent of Workers AI and the Llama text AI. Keep v2
@@ -51,7 +53,8 @@ export function azureTtsCacheModel(language) {
 
 // Voice, format and adapter revision distinguish Azure from all legacy audio.
 // The hash calculation for legacy v2 keys remains byte-for-byte compatible.
-export async function ttsCacheKey({ language, text, voice, model }) {
+export async function ttsCacheKey({ language, text, voice, model, subject }) {
+  if (subject) model += '/account/' + await sha256Hex(subject);
   const digest = await sha256Hex(`${language}\u0000${voice}\u0000${model}\u0000${TTS_CACHE_VERSION}\u0000${text}`);
   return `tts/${TTS_CACHE_VERSION}/${language}/${digest}`;
 }
@@ -211,10 +214,10 @@ function audioResponse(bytes, { cacheHit, model, voice, requestId, etag, attempt
   } });
 }
 
-async function readCachedAudio(bucket, { language, text, voice }, requestId) {
+async function readCachedAudio(bucket, { language, text, voice, subject }, requestId) {
   if (!bucket?.get) return null;
   for (const model of [azureTtsCacheModel(language), ...LEGACY_MODELS]) {
-    const key = await ttsCacheKey({ language, text, voice, model });
+    const key = await ttsCacheKey({ language, text, voice, model, subject });
     try {
       const cached = await bucket.get(key);
       if (!cached?.body) continue;
@@ -259,8 +262,21 @@ export async function handleTtsRequest(context) {
   });
   if (!limit.allowed) return apiError("rate_limited", "语音请求过于频繁，请稍后再试", 429, requestId,
     { retryable: true, headers: { "Retry-After": "60" } });
-  const cached = await readCachedAudio(env.WYJ_STORAGE, { language, text, voice }, requestId);
-  if (cached) return cached;
+  const active = unified(context);
+  const auth = active && await resolveTask12Account(context);
+  if (active && (!auth.authenticated || !context.request.headers.has("X-Idempotency-Key")))
+    return apiError("authentication_required","请登录后使用云端语音",401,requestId);
+  const subject = auth?.account?.id;
+  const units = [...text].reduce((n,c)=>n+(/\p{Script=Han}/u.test(c) ? 2 : 1),0);
+  const cached = await readCachedAudio(env.WYJ_STORAGE, { language, text, voice, subject }, requestId);
+  if (cached) {
+    if (active) {
+      cached.headers.set("Cache-Control","private, no-store");
+      try { await metered(context,auth.account,"speech",TTS_DEFAULT_MODEL,{characters:units},{cached:{input:units}}); }
+      catch { return apiError("ai_payment_required","请检查 AI 额度与扣费设置",402,requestId); }
+    }
+    return cached;
+  }
 
   const mode = String(env.TTS_MODE || "azure").trim().toLowerCase();
   if (mode === "cache-only") return apiError("tts_unavailable", "云端语音暂时只提供已缓存音频，请稍后重试", 503, requestId, { retryable: true });
@@ -282,9 +298,14 @@ export async function handleTtsRequest(context) {
     if (!providerLimit.allowed) return apiError("tts_quota_exhausted", "云端语音请求速率受限，请稍后再试", 429, requestId,
       { retryable: true, headers: { "Retry-After": String(Math.max(1, 60 - Math.floor(Date.now() / 1_000) % 60)) } });
     attempts += 1;
-    try { bytes = await synthesizeAzureSpeech(env, { text, language }); break; } catch (error) {
+    try {
+      const run = () => synthesizeAzureSpeech(env, { text, language });
+      bytes = active ? (await metered(context,auth.account,"speech",TTS_DEFAULT_MODEL,{characters:units},{run})).raw : await run();
+      break;
+    } catch (error) {
+      if (active && !error.code) return apiError("ai_payment_required","请检查 AI 额度与扣费设置",402,requestId);
       // No retries for auth/quota/timeouts and no fallback provider/device.
-      if (error.code === "tts_service_unavailable" && attempt + 1 < TTS_GENERATION_ATTEMPTS) {
+      if (!active && error.code === "tts_service_unavailable" && attempt + 1 < TTS_GENERATION_ATTEMPTS) {
         await new Promise((resolve) => setTimeout(resolve, integerSetting(env.TTS_RETRY_BASE_MS, TTS_RETRY_BASE_MS, 0, 1_000)));
         continue;
       }
@@ -294,7 +315,7 @@ export async function handleTtsRequest(context) {
     }
   }
 
-  const key = await ttsCacheKey({ language, text, voice, model: azureTtsCacheModel(language) });
+  const key = await ttsCacheKey({ language, text, voice, subject, model: azureTtsCacheModel(language) });
   const waitUntil = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
   await recordMeteredUsage(env.WYJ_DB, {
     serviceKey: "tts_azure",
@@ -305,7 +326,7 @@ export async function handleTtsRequest(context) {
   }, { waitUntil });
   if (env.WYJ_STORAGE?.put) {
     await env.WYJ_STORAGE.put(key, bytes, {
-      httpMetadata: { contentType: "audio/mpeg", cacheControl: "public, max-age=31536000, immutable" },
+      httpMetadata: { contentType: "audio/mpeg", cacheControl: active ? "private, no-store" : "public, max-age=31536000, immutable" },
       customMetadata: { ttsProvider: "azure", ttsLocale: PROFILES[language].locale,
         ttsVoice: PROFILES[language].voice, ttsFormat: TTS_OUTPUT_FORMAT },
     }).then(() => recordMeteredUsage(env.WYJ_DB, {
@@ -315,6 +336,8 @@ export async function handleTtsRequest(context) {
       bytesTotal: bytes.byteLength,
     }, { waitUntil })).catch(() => undefined);
   }
-  return audioResponse(bytes, { cacheHit: false, model: TTS_DEFAULT_MODEL,
+  const result = audioResponse(bytes, { cacheHit: false, model: TTS_DEFAULT_MODEL,
     voice: PROFILES[language].voice, requestId, etag: key, attempts });
+  if (active) result.headers.set("Cache-Control","private, no-store");
+  return result;
 }

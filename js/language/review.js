@@ -1,16 +1,16 @@
-import { displayLanguage } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
-import { bindMessages, t } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-hotfix-66-r2";
-import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-hotfix-66-r2";
-import { ACHIEVEMENTS } from "./achievements.js?release=20261219-aeris-hotfix-66-r2";
+import { displayLanguage } from "../core/locale.js?release=20261220-aeris-joint-79-82";
+import { bindMessages, t } from "../core/i18n.js?release=20261220-aeris-joint-79-82";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-79-82";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261220-aeris-joint-79-82";
+import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261220-aeris-joint-79-82";
+import { ACHIEVEMENTS } from "./achievements.js?release=20261220-aeris-joint-79-82";
 import {
   analyzeWordList, evaluateDictation, formatWordsForInput, limitText, normalizeMeaning,
   normalizeQuizLanguage, sanitizeQuestionFeedback, sanitizeStoredRubric, wordMatchesLanguage,
-} from "./quiz.js?release=20261219-aeris-hotfix-66-r2";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-hotfix-66-r2";
+} from "./quiz.js?release=20261220-aeris-joint-79-82";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261220-aeris-joint-79-82";
 
-const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261219-aeris-hotfix-66-r2", import.meta.url));
+const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261220-aeris-joint-79-82", import.meta.url));
 
 export function createReview(host) {
   const {

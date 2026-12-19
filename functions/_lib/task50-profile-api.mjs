@@ -8,6 +8,7 @@ import {
   sameOriginResult,
   sha256Hex,
 } from "./cloudflare-foundation.mjs";
+import { protectedStorage } from "./task72-renewals.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
 import { enrichAccountWithTask13 } from "./task13-service.mjs";
 import { readBoundedBytes, readFileJson, SecureFileError } from "./secure-file-policy.mjs";
@@ -255,6 +256,10 @@ export async function handleTask50ProfileRequest(context) {
     const account = flags.task13CloudReads
       ? await enrichAccountWithTask13(context.env.WYJ_DB, auth.account)
       : auth.account;
+    if (isCreatorRoute && !["GET","DELETE"].includes(method) && pathname!=="/api/profile/media/cleanup"
+      && await protectedStorage(context.env, account.id)) {
+      return apiError("storage_protected","容量超限，暂时仅可导出和删除",403,requestId);
+    }
 
     if (isAdminRoute) {
       if (!isAdmin(account)) {

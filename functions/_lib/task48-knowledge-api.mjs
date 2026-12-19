@@ -1,3 +1,4 @@
+import { cardAccess, cardsRequest } from "./task80-cards.mjs";
 import { logServerError } from "./server-log.mjs";
 import {
   apiError,
@@ -6,6 +7,7 @@ import {
   jsonResponse,
   sameOriginResult,
 } from "./cloudflare-foundation.mjs";
+import { protectedStorage } from "./task72-renewals.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
 import { enrichAccountWithTask13 } from "./task13-service.mjs";
 import { explicitWebSessionToken, webDownloadSessionCookie } from "./task20-model.mjs";
@@ -43,6 +45,7 @@ const PRIVATE_NO_STORE_HEADERS = Object.freeze({
 
 // Declarative route registry aligned with static cloud-only route auditing (Task 15).
 export const KNOWLEDGE_API_ROUTES = Object.freeze(new Set([
+  "POST /api/knowledge/cards",
   "GET /api/knowledge/overview",
   "POST /api/knowledge/uploads/init",
   "POST /api/knowledge/uploads/:id/abort",
@@ -137,6 +140,10 @@ export async function handleTask48KnowledgeRequest(context) {
     const account = flags.task13CloudReads
       ? await enrichAccountWithTask13(db, auth.account)
       : auth.account;
+    if (url.pathname.startsWith("/api/knowledge/") && ((method==="POST" && !/\/(download|delete|abort)$/.test(url.pathname)) || url.pathname==="/api/knowledge/search")
+      && await protectedStorage(context.env, account.id)) {
+      return apiError("storage_protected","容量超限，暂时仅可导出和删除",403,requestId);
+    }
 
     const write = method !== "GET";
     const rate = await enforceD1RateLimit(context, {
@@ -167,11 +174,19 @@ export async function handleTask48KnowledgeRequest(context) {
       return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET, POST" }) });
     }
 
+    if (pathname === "/api/knowledge/cards" && method === "POST") {
+      const payload=await readFileJson(context.request,16384);
+      requireAllowedFields(payload,new Set(["action","language","docs","offset","selection","id","revision","event","answer"]));
+      const data=await cardsRequest(context,account,payload);
+      return jsonResponse({ok:true,...data},200,requestId,PRIVATE_NO_STORE_HEADERS);
+    }
+
     if (pathname === "/api/knowledge/overview") {
       if (method !== "GET") {
         return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
       }
       const data = await getKnowledgeOverview(context, account);
+      if (context.env.TASK80_CARDS==="1") data.cards=await cardAccess(context,account);
       return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }
 
