@@ -28,18 +28,18 @@
     "content_sha256": "3b78f4dd48a93130ca43984fae8dd4bf6a68f46ebf902321edf3b71fed64d4b9"
   },
   {
-    "file": "path-jlpt-n2-v1.json",
+    "file": "path-jlpt-n2-v2.json",
     "pack_key": "path-jlpt-n2",
-    "version": "1.0.0",
-    "version_num": 1,
-    "content_sha256": "c593116cf7bbdfee0d9e182fd7f7d2d9849b5d30d6e60719c20996f843084e34"
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "6a65eb78eccb96eddfa5713e28aa6b30cc5c24b89b21a89d54c439feba4116dc"
   },
   {
-    "file": "path-jlpt-n1-v1.json",
+    "file": "path-jlpt-n1-v2.json",
     "pack_key": "path-jlpt-n1",
-    "version": "1.0.0",
-    "version_num": 1,
-    "content_sha256": "1a313ce5d507ceaa501712fd5410a2c78493b85a4278bbba011d564460a42056"
+    "version": "1.0.1",
+    "version_num": 2,
+    "content_sha256": "29206b265179ac58d24654b68c2589d85a63fac775b5c54448122dfa1c74d377"
   },
   {
     "file": "path-cefr-a1-v2.json",
@@ -77,11 +77,11 @@
     "content_sha256": "8413cb1b23b940ef9e3ec0f8451c958cfd977bfb18b0f7f3d2c90f367f65c86f"
   },
   {
-    "file": "path-cefr-c2-v2.json",
+    "file": "path-cefr-c2-v3.json",
     "pack_key": "path-cefr-c2",
-    "version": "1.0.1",
-    "version_num": 2,
-    "content_sha256": "66f39f89f8b9bc320fe79e2f55c3969784b17602fa1a02cffbdcbaa7d9086745"
+    "version": "1.0.2",
+    "version_num": 3,
+    "content_sha256": "f16a8290f68959425beb2b53b83748380b5e1b08648200f81687ab9df74d06c8"
   },
   {
     "file": "read-jlpt-n2-v2.json",

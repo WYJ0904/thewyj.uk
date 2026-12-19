@@ -122,7 +122,7 @@ export async function editions(){
 
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const {active,changed,rows}=await editions();
-  const dir=resolve(import.meta.dirname,'../../.wrangler/task79-recommended');
+  const dir=resolve(import.meta.dirname,'../../.wrangler/task79-91122818');
   await mkdir(join(dir,'packs'),{recursive:true});
   for(const p of active)await writeFile(join(dir,'packs',p.id+'.json'),JSON.stringify(p,null,2)+'\n');
   await writeFile(join(dir,'recommended.json'),JSON.stringify(rows,null,2)+'\n');

@@ -7,8 +7,8 @@ import {withLocalApp} from '../task40/browser-local.mjs';
 
 const {old,active,changed,rows}=await editions();
 const read=path=>readFile(path,'utf8');
-const dir='.wrangler/task79-recommended/';
-assert.deepEqual(JSON.parse(await read('docs/task79/recommended.json')),rows);
+const dir='.wrangler/task79-91122818/';
+assert.deepEqual(JSON.parse(await read('docs/task79/recommended-91122818.json')),rows);
 assert.deepEqual(JSON.parse(await read(dir+'recommended.json')),rows);
 assert.deepEqual((await readdir(dir+'packs')).sort(),rows.map(r=>r.file).sort());
 assert.equal(new Set(rows.map(r=>r.pack_key)).size,48);
