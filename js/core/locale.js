@@ -53,3 +53,21 @@ export function translate(catalog, id, params = {}, language = displayLanguage()
     return typeof params[key] === 'number' ? formatNumber(params[key], {}, language) : String(params[key]);
   });
 }
+
+const storageLabels = {
+  shared: ["共享存储 {used} / {limit} · 上传预留 {held}", "Shared storage {used} / {limit} · Reserved {held}", "共有容量 {used} / {limit}・アップロード予約 {held}"],
+  unlimited: ["不限", "Unlimited", "無制限"],
+  over: ["超出 {size}", "{size} over limit", "{size} 超過"],
+};
+
+export function sharedStorageText(summary, language = displayLanguage()) {
+  const size = bytes => {
+    const unit = bytes >= 1e9 ? 3 : bytes >= 1e6 ? 2 : bytes >= 1000 ? 1 : 0;
+    return formatNumber(bytes / 1000 ** unit, { maximumFractionDigits: 2 }, language) + " " + ["B","KB","MB","GB"][unit];
+  };
+  const text = translate(storageLabels, "shared", {
+    used: size(summary.usedBytes), held: size(summary.reservedBytes),
+    limit: summary.unlimited ? translate(storageLabels, "unlimited", {}, language) : size(summary.capacityBytes),
+  }, language);
+  return summary.overBytes ? text + " · " + translate(storageLabels, "over", { size: size(summary.overBytes) }, language) : text;
+}
