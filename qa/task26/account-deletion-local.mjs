@@ -1,13 +1,9 @@
 import {languageKey} from '../../js/core/language-preference.js';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import vm from 'node:vm';
+import {createStudySession} from '../../js/language/session-storage.js';
 import {homeWidgetStorageKey,legacyHomeWidgetStorageKey} from '../../js/core/home-widget-layout.js';
 import {emptyLearningStore,masteryStorageKey} from '../../js/language/mastery-state.js';
 
-const app=readFileSync(new URL('../../app.js',import.meta.url),'utf8');
-const start=app.indexOf('function clearAccountLocalData('),end=app.indexOf('\nfunction saveCurrentWordDraft(',start);
-assert.ok(start>=0&&end>start,'The actual account deletion cleanup must be exercised');
 const account={id:crypto.randomUUID()},other={id:crypto.randomUUID()};
 const originalOther=JSON.stringify(emptyLearningStore(other.id));
 const own=emptyLearningStore(account.id);own.outbox=[{language:'english',input:{event_id:crypto.randomUUID(),ticket_id:crypto.randomUUID(),kind:'answer_submitted',answer:'synthetic-private-answer',response_ms:1200}}];
@@ -19,9 +15,28 @@ for (const key of preferenceKeys) {
   values.set(key(other.id), 'other layout');
 }
 const storage={get length(){return values.size;},key:index=>[...values.keys()][index],removeItem:key=>values.delete(key)};
-const context=vm.createContext({state:{account},localStorage:storage,sessionStorage:{removeItem(){}},masteryStorageKey,homeWidgetStorageKey,legacyHomeWidgetStorageKey,languageKey,
- accountStorageId:a=>encodeURIComponent(a.id),ACCOUNT_DATA_VERSION:3,STUDY_DATA_VERSION:1,projectRuntimeKey:()=>'',clearSavedWordDrafts(){}});
-vm.runInContext(app.slice(start,end),context,{timeout:1000});vm.runInContext('clearAccountLocalData(state.account)',context,{timeout:1000});
+const host = {
+  state: {account}, localStorage: storage, sessionStorage: {removeItem() {}},
+  projectRuntime: {}, accountStorageId: a => encodeURIComponent(a.id),
+  ACCOUNT_DATA_VERSION: 3, STUDY_DATA_VERSION: 1, projectRuntimeKey: () => '',
+};
+const session = createStudySession(host);
+assert.equal(typeof session.clearAccountLocalData, 'function', 'The actual account deletion cleanup must be exercised');
+const draft = owner => 'vocabWords:' + owner.id + ':english:fixture';
+values.set(draft(account), 'own draft');
+values.set(draft(other), 'other draft');
+const input = {value:'own draft'};
+const previousDocument = globalThis.document;
+try {
+  globalThis.document = {getElementById: id => id === 'wordInput' ? input : null};
+  session.clearAccountLocalData(account);
+} finally {
+  if (previousDocument === undefined) delete globalThis.document;
+  else globalThis.document = previousDocument;
+}
+assert.equal(input.value, '');
+assert.equal(values.has(draft(account)), false);
+assert.equal(values.get(draft(other)), 'other draft');
 assert.equal(values.has(masteryStorageKey(account.id)),false,'Successful account deletion must remove its pending answers and mastery cache');
 assert.equal(values.get(masteryStorageKey(other.id)),originalOther,'Other account learning records must survive');
 for (const key of preferenceKeys) {
