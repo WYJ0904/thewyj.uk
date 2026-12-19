@@ -1,0 +1,27 @@
+{
+  "clearBeforeLateResponse": 28,
+  "sort": {
+    "results": 3,
+    "turns": 10,
+    "peak": 2,
+    "active": "v3CmdOption_1"
+  },
+  "syntheticStress": {
+    "rows": 2000,
+    "peak": 2,
+    "maxReads": 96,
+    "elapsed": 760,
+    "focus": true,
+    "replacements": 24,
+    "scroll": 46000,
+    "remaining": 0,
+    "marks": 0
+  },
+  "pinAndGroup": {
+    "count": 80,
+    "heads": [
+      "hdr:clipUI.pinned",
+      "hdr:search.today"
+    ]
+  }
+}

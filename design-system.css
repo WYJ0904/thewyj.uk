@@ -1964,6 +1964,7 @@ input.ds-sr-only,
   background: var(--ds-error-soft);
 }
 
+.ds-toast[data-tone="pending"],
 .ds-toast[data-tone="info"] {
   border-color: var(--ds-info-border);
 }
@@ -1998,6 +1999,10 @@ input.ds-sr-only,
   color: var(--ds-error);
 }
 
+.ds-toast-tone > span { order: -1; margin-inline-end: 4px; font-size: 1rem; }
+#achievementToast[data-tone=error] { background: var(--ds-error-soft); color: var(--ds-error); }
+#achievementToast[data-tone=warning] { background: var(--ds-warning-soft); color: var(--ds-warning); }
+.ds-toast[data-tone="pending"] .ds-toast-tone,
 .ds-toast[data-tone="info"] .ds-toast-tone {
   background: var(--ds-info-soft);
   border-color: var(--ds-info-border);

@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-workspace-grid-r2';
-import { calculateLongestStudyStreak, localDayKey } from "./history.js?release=20261219-aeris-workspace-grid-r2";
+import { t } from '../core/i18n.js?release=20261219-aeris-hotfix-66';
+import { calculateLongestStudyStreak, localDayKey } from "./history.js?release=20261219-aeris-hotfix-66";
 
 export const ACHIEVEMENT_TIERS = Object.freeze({
   bronze: { get label(){ return t('awards.bronze'); }, points: 10 },

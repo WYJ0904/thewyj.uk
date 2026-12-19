@@ -1,13 +1,13 @@
-import { t } from "./i18n.js?release=20261219-aeris-workspace-grid-r2";
-import { APP_VERSION } from "./config.js?release=20261219-aeris-workspace-grid-r2";
-import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-workspace-grid-r2";
-import { safeStorageSet } from "./storage.js?release=20261219-aeris-workspace-grid-r2";
-import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-workspace-grid-r2";
-import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-workspace-grid-r2";
-import { displayLanguage } from "./locale.js?release=20261219-aeris-workspace-grid-r2";
-import { messages } from "./messages.js?release=20261219-aeris-workspace-grid-r2";
-import { randomId } from "./capabilities.js?release=20261219-aeris-workspace-grid-r2";
-import { isTransientNetworkError } from "./api.js?release=20261219-aeris-workspace-grid-r2";
+import { t } from "./i18n.js?release=20261219-aeris-hotfix-66";
+import { APP_VERSION } from "./config.js?release=20261219-aeris-hotfix-66";
+import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-hotfix-66";
+import { safeStorageSet } from "./storage.js?release=20261219-aeris-hotfix-66";
+import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-hotfix-66";
+import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-hotfix-66";
+import { displayLanguage } from "./locale.js?release=20261219-aeris-hotfix-66";
+import { messages } from "./messages.js?release=20261219-aeris-hotfix-66";
+import { randomId } from "./capabilities.js?release=20261219-aeris-hotfix-66";
+import { isTransientNetworkError } from "./api.js?release=20261219-aeris-hotfix-66";
 
 export function createVersionNotices(host) {
   const {
@@ -82,6 +82,10 @@ export function createVersionNotices(host) {
 
   // Only translate reviewed release entries. Remote-only history and administrator text remain intact.
   function releaseNotes(entry) {
+    if (entry.build === '2026-12-19-aeris-hotfix-66') return {
+      ...entry, title:t('release.hotfix66Title'),
+      improvements:[t('release.hotfix66Layout')], fixes:[t('release.hotfix66Feedback')],
+    };
     if (entry.build === '2026-12-19-aeris-workspace-grid') return {
       ...entry, title:t('release.gridTitle'),
       features:[t('release.gridStatus'), t('release.gridCards'), t('release.gridSwipe')],

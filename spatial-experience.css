@@ -6381,6 +6381,27 @@ html[data-p07-ui] #commandPaletteModal[data-sheet-mode="drawer"] .v3-cmd-panel {
   overflow-y: auto;
 }
 
+/* When the keyboard consumes the lower stop, keep both filter groups reachable in one rail. */
+#commandPaletteModal[data-sheet-mode="drawer"]:has(.ds-sheet-handle[hidden]) .v3-cmd-filter-wrap {
+  display: flex;
+  flex-flow: row nowrap;
+  align-items: center;
+  padding: 3px 10px;
+  gap: 8px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+}
+#commandPaletteModal[data-sheet-mode="drawer"]:has(.ds-sheet-handle[hidden]) :is(.v3-cmd-filters, .v3-cmd-controls, .v3-cmd-range) {
+  flex: none;
+  flex-wrap: nowrap;
+  max-width: none;
+  overflow: visible;
+  white-space: nowrap;
+}
+#commandPaletteModal[data-sheet-mode="drawer"]:has(.ds-sheet-handle[hidden]) .v3-cmd-header { padding-block: 4px; }
+#commandPaletteModal[data-sheet-mode="drawer"]:has(.ds-sheet-handle[hidden]) #commandPaletteHint { padding-block: 3px; margin: 0; }
+
 /* Keep the phone search controls usable without P07's enhanced layout. */
 html[data-p07-ui="disabled"] #commandPaletteModal[data-sheet-mode="drawer"] .v3-cmd-panel {
   padding-inline: var(--ds-space-3);
@@ -21767,7 +21788,16 @@ html:not([data-p07-ui="enabled"]) #authHomeLauncher .gpt-launcher-inner {
   outline: 2px solid var(--ds-brand);
   box-shadow: var(--ds-shadow-raised);
 }
-#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[data-drag-active=true] { background: var(--ds-surface-subtle); }
+#authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[data-drag-active=true] {
+  background: var(--ds-surface-subtle);
+  overflow-anchor: none;
+  overflow: clip;
+  overflow-clip-margin: 12px;
+}
+#authWorkspaceSection #workspaceBentoGrid[data-editing=true] .workspace-bento-card {
+  animation: none;
+  transition-property: background-color, border-color, box-shadow;
+}
 #authWorkspaceSection .workspace-card-controls {
   width: 100%;
   justify-content: flex-start;

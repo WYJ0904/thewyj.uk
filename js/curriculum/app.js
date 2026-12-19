@@ -1,10 +1,10 @@
-import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-workspace-grid-r2";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-workspace-grid-r2";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-workspace-grid-r2";
+import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-hotfix-66";
+import { t as commonText } from "../core/i18n.js?release=20261219-aeris-hotfix-66";
+import { escapeHtml } from "../core/ui.js?release=20261219-aeris-hotfix-66";
 import {
   MOTION, createMotionScope, createMotionTrack, createVelocitySampler, prefersReducedMotion,
   resistBounds, setControlFeedbackState, showToast, springAt,
-} from "../core/motion.js?release=20261219-aeris-workspace-grid-r2";
+} from "../core/motion.js?release=20261219-aeris-hotfix-66";
 
 const OUTBOX_STORAGE_PREFIX = "aerisCurriculumOutbox:v1:";
 const SNAPSHOT_STORAGE_PREFIX = "aerisCurriculumSnapshot:v1:";
@@ -357,7 +357,7 @@ export function createCurriculumController({
     };
     if (!result?.ok) {
       release();
-      showToast(result?.message || "语音播放暂时不可用", "error");
+      showToast(result?.message || commonText("speech.unavailable"), "error");
       return;
     }
     if (result.pending && typeof result.pending.then === "function") {
@@ -365,11 +365,12 @@ export function createCurriculumController({
         .then((final) => {
           release();
           if (final && !final.ok && !final.cancelled) {
-            showToast(final.message || "语音播放失败", "error");
+            showToast(final.code === "tts_auth_failed" ? commonText("error.tts_auth_failed") : final.message || commonText("speech.play"), "error");
           }
         })
         .catch(() => {
           release();
+          showToast(commonText("speech.unavailable"), "error");
         });
     } else {
       window.setTimeout(release, 600);

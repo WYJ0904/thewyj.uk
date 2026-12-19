@@ -1,4 +1,4 @@
-import { sanitizeProfile } from "./quiz.js?release=20261219-aeris-workspace-grid-r2";
+import { sanitizeProfile } from "./quiz.js?release=20261219-aeris-hotfix-66";
 
 export function createLearningSyncAdapter(getApi) {
   const api = () => getApi() || null;

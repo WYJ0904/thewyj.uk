@@ -1,13 +1,13 @@
-import { displayLanguage, formatNumber } from "../core/locale.js?release=20261219-aeris-workspace-grid-r2";
-import { t } from "../core/i18n.js?release=20261219-aeris-workspace-grid-r2";
-import { AI_TIMEOUT_MS, APP_VERSION } from "../core/config.js?release=20261219-aeris-workspace-grid-r2";
-import { hasStorageWriteFailure, safeStorageSet } from "../core/storage.js?release=20261219-aeris-workspace-grid-r2";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-workspace-grid-r2";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, updateWrongEntry as updateWrongEntryModel } from "./wrong-book.js?release=20261219-aeris-workspace-grid-r2";
-import { wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-workspace-grid-r2";
-import { speakText } from "./speech.js?release=20261219-aeris-workspace-grid-r2";
-import { loadSpeechRate } from "./speech-rate.js?release=20261219-aeris-workspace-grid-r2";
-import { formatDuration } from "./history.js?release=20261219-aeris-workspace-grid-r2";
+import { displayLanguage, formatNumber } from "../core/locale.js?release=20261219-aeris-hotfix-66";
+import { t } from "../core/i18n.js?release=20261219-aeris-hotfix-66";
+import { AI_TIMEOUT_MS, APP_VERSION } from "../core/config.js?release=20261219-aeris-hotfix-66";
+import { hasStorageWriteFailure, safeStorageSet } from "../core/storage.js?release=20261219-aeris-hotfix-66";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-hotfix-66";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, updateWrongEntry as updateWrongEntryModel } from "./wrong-book.js?release=20261219-aeris-hotfix-66";
+import { wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-hotfix-66";
+import { speakText } from "./speech.js?release=20261219-aeris-hotfix-66";
+import { loadSpeechRate } from "./speech-rate.js?release=20261219-aeris-hotfix-66";
+import { formatDuration } from "./history.js?release=20261219-aeris-hotfix-66";
 import {
   analyzeWordList, evaluateDictation, evaluateLocalMeaning, filterWordsByLanguage,
   formatJapaneseDictationAnswer as formatJapaneseDictationAnswerModel, formatWordsForInput,
@@ -20,7 +20,7 @@ import {
   parseWordTextModel, quizLanguageLabel, sanitizeAccepted, sanitizeJapaneseReadings,
   sanitizeJapaneseWrittenForms, sanitizeQuestionFeedback, sanitizeStoredRubric, wordIdentity,
   wordMatchesLanguage,
-} from "./quiz.js?release=20261219-aeris-workspace-grid-r2";
+} from "./quiz.js?release=20261219-aeris-hotfix-66";
 
 export function createPractice(host) {
   const {
@@ -306,15 +306,24 @@ export function createPractice(host) {
       lang: speechLang(),
       rate: currentSpeechRate(),
     });
+    const failed = failure => {
+      const retry = failure?.retryable && !failure.retryAfter && state.words[state.index] === word;
+      const message = failure?.code === "tts_auth_failed" ? t("error.tts_auth_failed") : failure?.message;
+      showAchievementToast(message || t('journey.speech'), {
+        tone: "error",
+        actionLabel: retry ? t("common.retry") : undefined,
+        onAction: retry ? () => { if (state.words[state.index] === word) speakCurrentWord(); } : undefined,
+      });
+    };
     if (!result.ok) {
-      showAchievementToast(result.message);
+      failed(result);
     } else if (result.pending) {
       // Web and Android share cloud audio and explicit API errors.
       result.pending
         .then((final) => {
-          if (!final?.ok && !final?.cancelled) showAchievementToast(final?.message || t('journey.speech'));
+          if (!final?.ok && !final?.cancelled) failed(final);
         })
-        .catch(() => showAchievementToast(t('journey.later')));
+        .catch(() => failed({message:t('journey.later'),retryable:true}));
     }
   }
 
@@ -619,7 +628,7 @@ export function createPractice(host) {
       const offlineMsg = dictation
         ? t('journey.spelling')
         : t('journey.readings');
-      showAchievementToast(offlineMsg);
+      showAchievementToast(offlineMsg, {tone:"warning"});
       const validation = $("answerValidation");
       if (validation) {
         validation.textContent = offlineMsg;
@@ -638,7 +647,7 @@ export function createPractice(host) {
       rememberJapaneseVocabularyData(resolution.readings || {}, resolution.written_forms || {});
     } catch (error) {
       const errorMsg = t('journey.fetch',{a:dictation ? t('journey.spellings') : t('journey.kana'),b:error.message});
-      showAchievementToast(errorMsg);
+      showAchievementToast(errorMsg, {tone:"error"});
       const validation = $("answerValidation");
       if (validation) {
         validation.textContent = errorMsg;
@@ -659,7 +668,7 @@ export function createPractice(host) {
       const preview = unresolved.slice(0, 5).join("、");
       const aiMessage = t('journey.noAi',{a:preview,b:unresolved.length > 5 ? t('journey.others') : ""});
       if (!dictation && resolution?.ai_unavailable) {
-        showAchievementToast(aiMessage);
+        showAchievementToast(aiMessage, {tone:"warning"});
         const validation = $("answerValidation");
         if (validation) {
           validation.textContent = aiMessage;
@@ -668,7 +677,7 @@ export function createPractice(host) {
         return true;
       }
       const notFoundMessage = t('journey.missing',{a:dictation ? t('journey.forms') : t('journey.pronunciation'),b:preview,c:unresolved.length > 5 ? t('journey.others') : ""});
-      showAchievementToast(notFoundMessage);
+      showAchievementToast(notFoundMessage, {tone:"error"});
       const validation = $("answerValidation");
       if (validation) {
         validation.textContent = notFoundMessage;

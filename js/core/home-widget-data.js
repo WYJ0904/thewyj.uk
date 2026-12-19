@@ -1,5 +1,5 @@
-import { formatNumber } from './locale.js?release=20261219-aeris-workspace-grid-r2';
-import { t } from './i18n.js?release=20261219-aeris-workspace-grid-r2';
+import { formatNumber } from './locale.js?release=20261219-aeris-hotfix-66';
+import { t } from './i18n.js?release=20261219-aeris-hotfix-66';
 /** Pure presentation of the existing dashboard owners; never fetches or persists. */
 export function projectHomeWidgets({ demo=false, records=[], wrongCount=0, streak=0, goals=[], finance={}, financeKnown=false, tools={}, toolsReady=true, workflow={}, transfer={}, membership={}, account={}, notifications={}, online=true, learningStatus={}, money=String, language=String, time=String, now=new Date() }={}) {
   const item=(label,value,detail,status,state='ready',extra='')=>({label,value,detail,status,state,extra});

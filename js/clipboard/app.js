@@ -1,6 +1,8 @@
-import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261219-aeris-workspace-grid-r2';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-workspace-grid-r2';
+import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261219-aeris-hotfix-66';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-hotfix-66';
 export const clipUICopy = {
+  'browser': ["浏览器","Browser","ブラウザー"],
+  'mobileBrowser': ["手机浏览器","Mobile browser","モバイルブラウザー"],
   'earlier': ["更早","Earlier","以前"],
   'yesterday': ["昨天","Yesterday","昨日"],
   'now': ["刚刚","Just now","たった今"],
@@ -32,7 +34,7 @@ export const clipUICopy = {
   'masked': [" · 敏感已隐藏"," · Sensitive content hidden","・機密情報は非表示"],
   'warning': ["该记录包含疑似敏感内容（{reason}），默认隐藏以防旁窥或误泄露。","This item may contain sensitive information ({reason}). It is hidden by default to prevent accidental disclosure.","機密情報（{reason}）が含まれる可能性があるため、のぞき見や誤った開示を防ぐ目的で非表示にしています。"],
   'reveal': ["显示原内容","Show original","原文を表示"],
-  'loading': ["正在通过 Task28 私有通道加载图片预览…","Loading the image through private access…","非公開の経路で画像プレビューを読み込み中…"],
+  'loading': ["正在加载图片预览…","Loading the image through private access…","非公開の経路で画像プレビューを読み込み中…"],
   'imageAlt': ["云剪贴板图片","Cloud clipboard image","クラウドクリップボードの画像"],
   'imageFailed': ["图片加载失败，可稍后重试。","Couldn’t load the image. Try again later.","画像を読み込めませんでした。しばらくしてからお試しください。"],
   'linkHint': ["Aeris 不会自动访问您保存的链接，仅在您主动点击「打开链接」时跳转。","Aeris visits saved links only when you select Open link.","保存したリンクには「リンクを開く」を選んだときだけアクセスします。"],
@@ -111,15 +113,15 @@ export const clipUICopy = {
 };
 const ui = (id, params) => id.startsWith('clipUI.')
   ? translate(clipUICopy, id.slice(7), params) : commonText(id,params);
-import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261219-aeris-workspace-grid-r2";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-workspace-grid-r2";
-import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261219-aeris-workspace-grid-r2";
+import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261219-aeris-hotfix-66";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-hotfix-66";
+import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261219-aeris-hotfix-66";
 import {
   cancelFlips,
   setControlFeedbackState,
   showToast,
-} from "../core/motion.js?release=20261219-aeris-workspace-grid-r2";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-workspace-grid-r2";
+} from "../core/motion.js?release=20261219-aeris-hotfix-66";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-hotfix-66";
 
 export const CLIPBOARD_CACHE_PREFIX = "aerisCloudClipboardCache:v1:";
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
@@ -263,6 +265,10 @@ export function createCloudClipboardController({
   let channel = null;
   let searchDebounce = 0;
   let listFetchSeq = 0;
+  function invalidateListFetch() {
+    listFetchSeq += 1;
+    loading = false;
+  }
   let capabilitiesLoaded = false;
   let copyFeedbackTimer = 0;
 
@@ -518,10 +524,21 @@ export function createCloudClipboardController({
     renderComposerAttachment();
   }
 
+  function deviceName(label, platform) {
+    const name = String(label || "").trim();
+    if (name && !/^(?:mobile_browser|desktop_browser|browser|web)(?:\s*\(browser\))?$/i.test(name)) return name;
+    if (platform === "android") return "Android";
+    return ui([name,platform].includes("mobile_browser") ? "clipUI.mobileBrowser" : "clipUI.browser");
+  }
+
   function filteredItems() {
+    const day = 86400000;
+    const now = Date.now();
+    const start = currentRange === "today" ? Math.floor((now + day / 3) / day) * day - day / 3
+      : currentRange === "7d" ? now - 7 * day : currentRange === "30d" ? now - 30 * day : 0;
     const q = currentQuery.trim().toLowerCase();
     return items.filter((item) => {
-      if (item.state !== "active") return false;
+      if (item.state !== "active" || (start && Date.parse(item.created_at) < start)) return false;
       if (currentFilter === "favorite" && !item.is_favorite) return false;
       if (["text", "link", "image"].includes(currentFilter) && item.item_type !== currentFilter) return false;
       if (currentDeviceFilter && item.source_device_id !== currentDeviceFilter) return false;
@@ -551,23 +568,29 @@ export function createCloudClipboardController({
     });
     const deviceSelect = $("clipboardDeviceFilter");
     if (deviceSelect) {
-      const prev = deviceSelect.value;
       const seen = new Map();
       for (const dev of devices) {
-        seen.set(dev.device_key, dev.device_label);
+        seen.set(dev.device_key, deviceName(dev.device_label, dev.platform));
       }
       for (const item of items) {
         if (item.source_device_id && !seen.has(item.source_device_id)) {
-          seen.set(item.source_device_id, item.source_device_label || item.source_device_id);
+          seen.set(item.source_device_id, deviceName(item.source_device_label, item.source_platform));
         }
       }
       const options = [`<option value="">${escapeHtml(ui('clip.all'))}</option>`];
-      for (const [k, label] of seen.entries()) {
+      if (currentDeviceFilter && !seen.has(currentDeviceFilter)) {
+        seen.set(currentDeviceFilter, deviceSelect.selectedOptions[0]?.textContent || ui('clipUI.unknown'));
+      }
+      const labels = [...seen.values()];
+      const numbers = new Map();
+      for (const [k, name] of seen) {
+        const number = (numbers.get(name) || 0) + 1;
+        numbers.set(name, number);
+        const label = labels.indexOf(name) === labels.lastIndexOf(name) ? name : name + " " + number;
         options.push(`<option value="${escapeHtml(k)}">${escapeHtml(label)}</option>`);
       }
       deviceSelect.innerHTML = options.join("");
-      if (prev && seen.has(prev)) deviceSelect.value = prev;
-      else deviceSelect.value = currentDeviceFilter;
+      deviceSelect.value = currentDeviceFilter;
     }
   }
 
@@ -588,6 +611,8 @@ export function createCloudClipboardController({
     renderFilterCounts();
 
     if (!visible.length) {
+      selectedId = "";
+      openMobileDetail(false);
       reconcileKeyedRows(listEl, [], {});
       if (emptyEl) {
         emptyEl.classList.remove("hidden");
@@ -603,6 +628,7 @@ export function createCloudClipboardController({
     }
 
     if (!selectedId || !visible.some((i) => i.id === selectedId)) {
+      if (selectedId) openMobileDetail(false);
       selectedId = visible[0].id;
     }
 
@@ -647,7 +673,7 @@ export function createCloudClipboardController({
             : it._localState === "failed"
               ? ui('ledger.syncError')
               : it.sync_label || ui('clipUI.synced');
-        return `${activeRow}:${Number(Boolean(it.is_favorite))}:${syncBadge}:${it.content_masked ? "m" : "o"}:${formatShortTime(it.created_at)}`;
+        return `${activeRow}:${Number(Boolean(it.is_favorite))}:${syncBadge}:${deviceName(it.source_device_label,it.source_platform)}:${it.content_masked ? "m" : "o"}:${formatShortTime(it.created_at)}`;
       },
       render: (entry) => {
         if (entry.kind === "header") {
@@ -676,7 +702,7 @@ export function createCloudClipboardController({
                 ${item.is_favorite ? `<span class="clip-row-pin" aria-label="${escapeHtml(ui('search.bookmarked'))}">★</span>` : ""}
               </span>
               <span class="clip-row-meta-line">
-                <span>${escapeHtml(item.source_device_label || typeLabel(item.item_type))}</span>
+                <span>${escapeHtml(deviceName(item.source_device_label,item.source_platform))}</span>
                 <span aria-hidden="true">·</span>
                 <span class="clip-row-sync" data-tone="${escapeHtml(statusToneForItem(item))}">${escapeHtml(syncBadge)}</span>
               </span>
@@ -708,6 +734,7 @@ export function createCloudClipboardController({
     if (!fileId) return null;
     if (imagePreviewCache.has(fileId)) return imagePreviewCache.get(fileId);
     if (imagePreviewPending.has(fileId)) return imagePreviewPending.get(fileId);
+    const previewOwner = ownerId;
     const promise = (async () => {
       const authRes = await api(`/api/clipboard/images/${encodeURIComponent(fileId)}/authorize`, {});
       const downloadUrl = authRes?.download?.url;
@@ -719,12 +746,13 @@ export function createCloudClipboardController({
       });
       if (!resp.ok) throw new Error(ui('clipUI.loadError',{status:resp.status}));
       const blob = await resp.blob();
+      if (previewOwner !== ownerId || imagePreviewPending.get(fileId) !== promise) return null;
       const objectUrl = URL.createObjectURL(blob);
       const entry = { objectUrl, blob, mime: blob.type || item.image_mime || "image/png", downloadUrl };
       imagePreviewCache.set(fileId, entry);
       return entry;
     })().finally(() => {
-      imagePreviewPending.delete(fileId);
+      if (imagePreviewPending.get(fileId) === promise) imagePreviewPending.delete(fileId);
     });
     imagePreviewPending.set(fileId, promise);
     return promise;
@@ -736,6 +764,9 @@ export function createCloudClipboardController({
     if (!detailEl) return;
     const item = items.find((i) => i.id === selectedId && i.state === "active");
     if (!item) {
+      $("clipboardDetailStage")?.replaceChildren();
+      $("clipboardDetailMetaGrid")?.replaceChildren();
+      $("clipboardDetailOpenLinkBtn")?.removeAttribute("href");
       detailEl.classList.add("hidden");
       detailEl.hidden = true;
       if (emptyDetailEl) {
@@ -834,7 +865,7 @@ export function createCloudClipboardController({
         stageEl.append(fig);
         void ensureImagePreviewLoaded(item)
           .then((entry) => {
-            if (selectedId !== item.id) return;
+            if (!entry || selectedId !== item.id || !fig.isConnected) return;
             fig.replaceChildren();
             const img = document.createElement("img");
             img.src = entry.objectUrl;
@@ -866,11 +897,11 @@ export function createCloudClipboardController({
     if (metaGrid) {
       const receipts = Array.isArray(item.receipts) ? item.receipts : [];
       const receiptText = receipts.length
-        ? receipts.map((r) => `${r.device_label || r.device_id}（${r.copied_at ? ui('share.copied') : ui('clipUI.received')} · ${formatShortTime(r.copied_at || r.received_at)}）`).join("；")
+        ? receipts.map((r) => `${deviceName(r.device_label,r.platform)}（${r.copied_at ? ui('share.copied') : ui('clipUI.received')} · ${formatShortTime(r.copied_at || r.received_at)}）`).join("；")
         : ui('clipUI.noReceipts');
 
       const rows = [
-        [ui('clipUI.source'), `${item.source_device_label || ui('clipUI.unknown')} (${item.source_platform || "web"})`],
+        [ui('clipUI.source'), deviceName(item.source_device_label,item.source_platform)],
         [ui('clipUI.status'), item._localState === "queued" ? ui('clipUI.offline') : item._localState === "failed" ? ui('clipUI.retry') : item.sync_label || ui('clipUI.synced')],
         [ui('clipUI.receipts'), receiptText],
         [ui('clipUI.contentSize'), item.item_type === "image" ? `${formatBytes(item.byte_size)}${item.image_width ? ` · ${item.image_width}×${item.image_height}` : ""}` : ui('clipUI.characters',{count:item.char_count || 0,size:formatBytes(item.byte_size)})],
@@ -888,7 +919,7 @@ export function createCloudClipboardController({
   async function revealSensitiveItem(itemId) {
     try {
       const res = await apiGet(`/api/clipboard/items/${encodeURIComponent(itemId)}?reveal=1`);
-      if (res?.item) {
+      if (res?.item?.id === itemId && selectedId === itemId) {
         revealedSensitiveIds.add(itemId);
         items = items.map((i) => (i.id === itemId ? { ...i, ...res.item, content_masked: false } : i));
         renderDetail();
@@ -950,15 +981,16 @@ export function createCloudClipboardController({
 
   async function refreshFromServer({ incremental = false, offset = 0, append = false, silent = false, refreshDevices = false } = {}) {
     if (!ownerId) return;
+    const fetchSeq = ++listFetchSeq;
+    const fetchOwner = ownerId;
     if (navigator.onLine === false) {
+      loading = false;
       setStatus(ui('clipUI.cached'), "warning");
       await mergeQueuedLocalItems();
       renderList();
       return;
     }
     loading = true;
-    const fetchSeq = ++listFetchSeq;
-    const fetchOwner = ownerId;
     if (!silent) setStatus(ui('clipUI.progress'), "info");
     try {
       const params = new URLSearchParams({ limit: "40", offset: String(offset) });
@@ -1027,9 +1059,11 @@ export function createCloudClipboardController({
       await mergeQueuedLocalItems();
       renderList();
     } finally {
-      loading = false;
-      const loadMoreBtn = $("clipboardLoadMoreBtn");
-      if (loadMoreBtn) loadMoreBtn.disabled = false;
+      if (fetchSeq === listFetchSeq && fetchOwner === ownerId) {
+        loading = false;
+        const loadMoreBtn = $("clipboardLoadMoreBtn");
+        if (loadMoreBtn) loadMoreBtn.disabled = false;
+      }
     }
   }
 
@@ -1301,8 +1335,9 @@ export function createCloudClipboardController({
     const btn = $("clipboardDetailCopyImageBtn");
     try {
       const entry = await ensureImagePreviewLoaded(item);
+      if (!entry || selectedId !== item.id) return;
       const pngBlob = await convertBlobToPng(entry.blob);
-      if (copyOwner !== ownerId) return;
+      if (copyOwner !== ownerId || selectedId !== item.id) return;
       await navigator.clipboard.write([new ClipboardItem({ "image/png": pngBlob })]);
       if (copyOwner !== ownerId) return;
       showCopyFeedback(btn, item.id, true, ui('clipUI.copiedImage'));
@@ -1320,6 +1355,7 @@ export function createCloudClipboardController({
     if (!item) return;
     try {
       const entry = await ensureImagePreviewLoaded(item);
+      if (!entry || selectedId !== item.id) return;
       const a = document.createElement("a");
       a.href = entry.objectUrl;
       a.download = item.image_name || "clipboard-image.png";
@@ -1334,16 +1370,17 @@ export function createCloudClipboardController({
   }
 
   async function toggleSelectedFavorite() {
+    const actionOwner = ownerId;
     const item = items.find((i) => i.id === selectedId && !i._localOnly);
     if (!item) return;
     try {
-      listFetchSeq += 1;
+      invalidateListFetch();
       const res = await api(`/api/clipboard/items/${encodeURIComponent(item.id)}/favorite`, {
         favorite: !item.is_favorite,
         client_updated_at: item.favorite_updated_at || item.updated_at,
       });
-      if (res?.item) {
-        listFetchSeq += 1;
+      if (actionOwner === ownerId && res?.item?.id === item.id) {
+        invalidateListFetch();
         const favDelta = Number(Boolean(res.item.is_favorite)) - Number(Boolean(item.is_favorite));
         if (favDelta) adjustCountsDelta({ favoriteDelta: favDelta });
         items = items.map((i) => (i.id === item.id ? res.item : i));
@@ -1368,6 +1405,7 @@ export function createCloudClipboardController({
       showToast(ui('clipUI.unqueued'), { tone: "info" });
       return;
     }
+    const actionOwner = ownerId;
     const isRecall = mode === "recall";
     const confirmed = await confirmAction?.(
       isRecall ? ui('clipUI.recall') : ui('clipUI.delete'),
@@ -1375,15 +1413,18 @@ export function createCloudClipboardController({
         ? ui('clipUI.recallWarning')
         : ui('clipUI.deleteWarning'),
     );
-    if (!confirmed) return;
+    if (!confirmed || actionOwner !== ownerId || item.id !== selectedId) return;
     try {
-      listFetchSeq += 1;
+      invalidateListFetch();
       await api(`/api/clipboard/items/${encodeURIComponent(item.id)}/${isRecall ? "recall" : "delete"}`, {});
-      listFetchSeq += 1;
+      if (actionOwner !== ownerId) return;
+      invalidateListFetch();
       items = items.filter((i) => i.id !== item.id);
       adjustCountsDelta({ itemType: item.item_type || "text", activeDelta: -1, favoriteDelta: item.is_favorite ? -1 : 0 });
-      selectedId = "";
-      openMobileDetail(false);
+      if (selectedId === item.id) {
+        selectedId = "";
+        openMobileDetail(false);
+      }
       saveLocalCache();
       renderList();
       showToast(isRecall ? ui('clipUI.recalled') : ui('clipUI.deleted'), { tone: "success" });
@@ -1394,15 +1435,17 @@ export function createCloudClipboardController({
   }
 
   async function clearHistoryPrompt() {
+    const actionOwner = ownerId;
     const confirmed = await confirmAction?.(
       ui('clipUI.clear'),
       ui('clipUI.clearHint'),
     );
-    if (!confirmed) return;
+    if (!confirmed || actionOwner !== ownerId) return;
     try {
-      listFetchSeq += 1;
+      invalidateListFetch();
       const res = await api("/api/clipboard/clear", { include_favorites: false });
-      listFetchSeq += 1;
+      if (actionOwner !== ownerId) return;
+      invalidateListFetch();
       items = items.filter((i) => i.is_favorite || i._localOnly);
       selectedId = items[0]?.id || "";
       saveLocalCache();
@@ -1426,11 +1469,11 @@ export function createCloudClipboardController({
       <div class="clip-device-row" data-device-key="${escapeHtml(dev.device_key)}">
         <div class="clip-device-info">
           <div class="clip-device-title-row">
-            <strong>${escapeHtml(dev.device_label || dev.device_key)}</strong>
+            <strong>${escapeHtml(deviceName(dev.device_label,dev.platform))}</strong>
             ${dev.current ? `<span class="offline-state-pill" data-tone="info">${escapeHtml(ui('clipUI.current'))}</span>` : ""}
             <span class="offline-state-pill" data-tone="${dev.sync_enabled ? "success" : "warning"}">${dev.sync_enabled ? ui('clipUI.enabled') : ui('clipUI.paused')}</span>
           </div>
-          <p class="meta-line">${escapeHtml(ui('feedbackUI.device',{a:dev.platform||'web',b:dev.last_seen_at ? formatLocalDateTime(dev.last_seen_at) : ui('clipUI.session')}))}</p>
+          <p class="meta-line">${escapeHtml(ui('feedbackUI.device',{a:deviceName('',dev.platform),b:dev.last_seen_at ? formatLocalDateTime(dev.last_seen_at) : ui('clipUI.session')}))}</p>
         </div>
         <div class="clip-device-controls">
           <label class="clip-device-switch">
@@ -1578,6 +1621,8 @@ export function createCloudClipboardController({
 
     $("clipboardSearchInput")?.addEventListener("input", (e) => {
       currentQuery = String(e.target?.value || "");
+      invalidateListFetch();
+      hasMore = false;
       renderList();
       window.clearTimeout(searchDebounce);
       searchDebounce = window.setTimeout(() => {
@@ -1590,6 +1635,8 @@ export function createCloudClipboardController({
     });
     $("clipboardRangeFilter")?.addEventListener("change", (e) => {
       currentRange = String(e.target?.value || "all");
+      hasMore = false;
+      renderList();
       void refreshFromServer({ incremental: false, silent: true });
     });
     $("clipboardLoadMoreBtn")?.addEventListener("click", () => {
@@ -1641,6 +1688,9 @@ export function createCloudClipboardController({
   function accountUpdated() {
     const nextOwner = String(getAccount?.()?.id || "").trim();
     if (nextOwner !== ownerId) {
+      invalidateListFetch();
+      window.clearTimeout(searchDebounce);
+      currentDeviceFilter = "";
       ownerId = nextOwner;
       items = [];
       devices = [];

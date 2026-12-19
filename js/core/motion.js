@@ -1,4 +1,4 @@
-import { setMessageText, t } from './i18n.js?release=20261219-aeris-workspace-grid-r2';
+import { setMessageText, t } from './i18n.js?release=20261219-aeris-hotfix-66';
 /**
  * Aeris V6.3 I07 Shared Motion & Interaction Engine.
  * Presentation only. Business locks, routing and durable state remain in their owners.
@@ -716,8 +716,10 @@ export function playFlipSnapshot(container, before, {
     // Let neighbours open a gap before exposing text or amounts in new rows.
     const delay = sharedRows && !first ? MOTION.pressed : 0;
     const ms = Math.max(1, (light ? MOTION.fast : first ? duration : Math.min(duration, MOTION.drop)) - delay);
-    const x = flipTrack(dx, prior?.vx || 0, ms, prior?.release);
-    const y = flipTrack(dy, prior?.vy || 0, ms, prior?.release);
+    // An interrupted neighbour must not coast away from its new target.
+    const velocity = (delta, speed = 0) => prior?.release || delta * speed < 0 ? speed : 0;
+    const x = flipTrack(dx, velocity(dx, prior?.vx), ms, prior?.release);
+    const y = flipTrack(dy, velocity(dy, prior?.vy), ms, prior?.release);
     const progress = flipTrack(1000, 0, ms, false);
     const steps = light || easing ? 1 : Math.ceil(ms / MOTION.sampleMs);
     const frames = [];
@@ -968,6 +970,7 @@ export function createDragSortController(container, {
     if (container.hasPointerCapture?.(current.pointerId)) container.releasePointerCapture(current.pointerId);
     if (!current.moved) return;
     current.item.style.translate = current.translate;
+    current.item.style.width = current.widthStyle;
     current.item.removeAttribute("data-dragging");
     container.removeAttribute("data-drag-active");
   }
@@ -988,51 +991,80 @@ export function createDragSortController(container, {
     onDragStateChange?.({ dragging:false, cancelled:true, key:current.key });
   }
 
-  function measure() {
-    const grid = container.getBoundingClientRect();
-    const slots = readRects(container, itemSelector, getKey);
-    const rect = slots.get(drag.key)?.rect;
-    if (!rect) return false;
-    drag.left = rect.left - drag.tx;
-    drag.top = rect.top - drag.ty;
-    drag.width = rect.width;
-    drag.height = rect.height;
-    drag.grid = grid;
-    drag.slots = slots;
-    return true;
+  function scrollParent() {
+    for (let node = container.parentElement; node; node = node.parentElement) {
+      if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(hostView.getComputedStyle(node).overflowY)) return node;
+    }
+    return doc.scrollingElement;
   }
 
-  function updateDragFrame() {
+  // Hit slots are layout positions, never the moving faces of the cards.
+  // Keep them relative to the grid so a scroll cannot replay a previous hit.
+  function measureSlots() {
+    const grid = container.getBoundingClientRect();
+    const before = captureFlipSnapshot(container, options);
+    before.delete(drag.key);
+    const slots = readRects(container, itemSelector, getKey);
+    drag.slots = [...slots.values()].map(({rect}) => ({
+      x:rect.left-grid.left, y:rect.top-grid.top, width:rect.width, height:rect.height,
+    }));
+    drag.index = getItems().indexOf(drag.item);
+    drag.port = scrollParent();
+    playFlipSnapshot(container, before, {...options, duration:MOTION.sheet});
+  }
+
+  function autoScroll(y, time) {
+    const port = drag.port;
+    if (!port || axis === "x") return;
+    const bounds = port === doc.scrollingElement ? {top:0,bottom:hostView.innerHeight} : port.getBoundingClientRect();
+    const edge = 56;
+    const strength = clamp((y - Math.min(hostView.innerHeight,bounds.bottom) + edge) / edge, 0, 1)
+      - clamp((Math.max(0,bounds.top) + edge - y) / edge, 0, 1);
+    const dt = clamp(time - (drag.lastFrame ?? time - 16), 1, 32);
+    drag.lastFrame = time;
+    if (!strength) return;
+    const prior = port.scrollTop;
+    port.scrollBy({top: Math.sign(strength) * Math.max(1, dt * .72 * strength ** 2), behavior:"instant"});
+    if (prior !== port.scrollTop) rafId = hostView.requestAnimationFrame(updateDragFrame);
+  }
+
+  function updateDragFrame(time) {
     rafId = null;
     if (!drag?.moved) return;
-    cancelFlip(drag.item);
-    if (!drag.slots && !measure()) return cancelDrag(false);
+    if (!drag.slots) measureSlots();
     const {item, latestX:x, latestY:y} = drag;
-    for (const {element, rect} of drag.slots.values()) {
-      if (element === item || (axis !== "y" && (x < rect.left || x > rect.right)) ||
-          (axis !== "x" && (y < rect.top || y > rect.bottom))) continue;
+    if (time !== undefined) autoScroll(y, time);
+    const grid = container.getBoundingClientRect();
+    const inside = (p, start, size) => {
+      const inset = Math.min(18, size * .12);
+      return p >= start + inset && p <= start + size - inset;
+    };
+    const index = drag.slots.findIndex(s =>
+      (axis === "y" || inside(x-grid.left,s.x,s.width)) &&
+      (axis === "x" || inside(y-grid.top,s.y,s.height)));
+    if (index >= 0 && index !== drag.index) {
       const items = getItems();
-      const anchor = items.indexOf(element) < items.indexOf(item) ? element : element.nextElementSibling;
+      const target = items[index];
+      if (!target || items[drag.index] !== item) return cancelDrag(false);
+      const anchor = index < drag.index ? target : target.nextElementSibling;
       const before = captureFlipSnapshot(container, options);
       before.delete(drag.key);
       if (container.moveBefore) container.moveBefore(item, anchor);
       else container.insertBefore(item, anchor);
-      if (!measure()) return cancelDrag(false);
+      drag.index = index;
       playFlipSnapshot(container, before, {...options, duration:MOTION.sheet});
-      break;
     }
-    const {grid, left, top, width, height} = drag;
+    const rect = item.getBoundingClientRect();
     const bound = skipSpatialMotion(hostView) ? clamp : resistBounds;
-    const tx = bound(x - drag.grabX, grid.left, Math.max(grid.left,grid.right-width)) - left;
-    const ty = bound(y - drag.grabY, grid.top, Math.max(grid.top,grid.bottom-height)) - top;
-    drag.tx = axis === "y" ? 0 : tx;
-    drag.ty = axis === "x" ? 0 : ty;
+    // Bound the grip, not the opposite edge of a variable-width card.
+    drag.tx = axis === "y" ? 0 : drag.tx + bound(x,grid.left,grid.right) - drag.grabX - rect.left;
+    drag.ty = axis === "x" ? 0 : drag.ty + bound(y,grid.top,grid.bottom) - drag.grabY - rect.top;
     item.style.translate = drag.tx + "px " + drag.ty + "px";
   }
 
-  function invalidateSlots() {
+  function invalidateSlots(event) {
     if (!drag) return;
-    drag.slots = null;
+    if (event.type === "resize") drag.slots = null;
     if (drag.moved && rafId === null && hostView.requestAnimationFrame) {
       rafId = hostView.requestAnimationFrame(updateDragFrame);
     }
@@ -1056,7 +1088,7 @@ export function createDragSortController(container, {
       item, handle, initialOrder, anchor:item.nextElementSibling, key:getKey(item, initialOrder.indexOf(item)),
       pointerId:event.pointerId, startX:event.clientX, startY:event.clientY,
       grabX:event.clientX-rect.left, grabY:event.clientY-rect.top,
-      tx:0, ty:0, translate:item.style.translate, sampleX, sampleY,
+      tx:0, ty:0, widthStyle:item.style.width, width:rect.width, translate:item.style.translate, sampleX, sampleY,
     };
     if (handleSelector && event.pointerType !== "touch") event.preventDefault();
   }
@@ -1081,6 +1113,7 @@ export function createDragSortController(container, {
       }
       drag.focused = doc.activeElement === drag.handle;
       drag.moved = true;
+      drag.item.style.width = drag.width + "px";
       drag.item.setAttribute("data-dragging","true");
       container.setAttribute("data-drag-active","true");
       onDragStateChange?.({dragging:true, key:drag.key, direction});
@@ -1115,7 +1148,7 @@ export function createDragSortController(container, {
     const items = getItems();
     const changed = items.some((node,i) => current.initialOrder[i] !== node);
     if (changed) onOrderChange?.(items.map((node,i)=>getKey(node,i)), {trigger:"pointer", key:current.key});
-    playFlipSnapshot(container, before, {...options, duration:MOTION.drop});
+    playFlipSnapshot(container, before, {...options, scale:true, duration:MOTION.drop});
     if (current.focused && current.handle.isConnected) current.handle.focus({preventScroll:true});
     onDragStateChange?.({dragging:false, cancelled:false, committed:changed, key:current.key});
   }
@@ -1218,6 +1251,7 @@ export function createDragSortController(container, {
 // 3. Bounded Toast Queue Manager
 // ============================================================================
 const DEFAULT_DURATIONS = Object.freeze({
+  pending: 4800,
   info: 3200,
   success: 3200,
   warning: 4800,
@@ -1225,13 +1259,15 @@ const DEFAULT_DURATIONS = Object.freeze({
 });
 
 const TONE_LABELS = Object.freeze({
+  get pending() { return t('feedbackUI.pending'); },
   get info() { return t('feedbackUI.info'); },
   get success() { return t('feedbackUI.done'); },
   get warning() { return t('feedbackUI.warning'); },
   get error() { return t('feedbackUI.error'); },
 });
 
-const VALID_TONES = new Set(["info", "success", "warning", "error"]);
+const VALID_TONES = new Set(Object.keys(TONE_LABELS));
+const toneIcons = {info:"ⓘ", success:"✓", warning:"⚠︎", error:"⊗", pending:"◷"};
 const sharedManagers = new WeakMap();
 
 export function createToastManager({
@@ -1355,7 +1391,11 @@ export function createToastManager({
 
     const badge = doc.createElement("span");
     badge.className = "ds-toast-tone";
-    badge.textContent = TONE_LABELS[entry.tone] || t('feedbackUI.info');
+    const icon = doc.createElement("span");
+    icon.setAttribute("aria-hidden","true");
+    icon.textContent = toneIcons[entry.tone];
+    badge.textContent = TONE_LABELS[entry.tone];
+    badge.append(icon);
 
     const body = doc.createElement("div");
     body.className = "ds-toast-body";
@@ -1490,7 +1530,8 @@ export function createToastManager({
     const opts = typeof input === "string" ? { message: input, ...maybeOptions } : { ...(input || {}), ...(maybeOptions || {}) };
     const message = String(opts.message || "").trim();
     if (!message) return null;
-    const tone = VALID_TONES.has(opts.tone) ? opts.tone : "info";
+    const requested = typeof maybeOptions === "string" ? maybeOptions : opts.tone;
+    const tone = requested === "warn" ? "warning" : VALID_TONES.has(requested) ? requested : "info";
     if (opts.contextToken !== undefined && opts.contextToken !== contextToken && tone !== "error") {
       return null;
     }
@@ -1503,7 +1544,9 @@ export function createToastManager({
     // Deduplicate identical active or queued toast.
     const existing = visible.find((item) => !item.leaving && item.dedupeKey === dedupeKey)
       || queue.find((item) => item.dedupeKey === dedupeKey);
-    if (existing) {
+    if (existing && existing.tone !== tone) {
+      dismiss(existing.id, { immediate:true });
+    } else if (existing) {
       existing.count += 1;
       existing.remainingMs = duration;
       existing.sticky = sticky;
@@ -1609,7 +1652,7 @@ export function createToastManager({
     entry.leaving = true;
     clearTimer(entry.id);
     entry.node?.setAttribute("data-leaving", "true");
-    if (prefersReducedMotion(view) || typeof entry.node?.animate !== "function") {
+    if (options.immediate || prefersReducedMotion(view) || typeof entry.node?.animate !== "function") {
       finalizeRemoval(entry, options);
       return;
     }

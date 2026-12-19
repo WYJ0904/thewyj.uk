@@ -1,6 +1,6 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-workspace-grid-r2";
-import { iconSvg } from "./catalog.js?release=20261219-aeris-workspace-grid-r2";
-import { HALF_PERCENT_MAX, computeCoinTargetAngle, computeDiceTargetTransform, computeWeightedSectors, computeWheelNextRotation, drawWeightedSector, formatWeightPercent, parseWeightedEntries, randomToolResult, renderDicePolyhedronSvg, renderRmbOneYuanCoinSvg, renderWheelPointerSvg, renderWheelSvg, serializeWeightedEntries } from "./random.js?release=20261219-aeris-workspace-grid-r2";
+import { t } from "../core/i18n.js?release=20261219-aeris-hotfix-66";
+import { iconSvg } from "./catalog.js?release=20261219-aeris-hotfix-66";
+import { HALF_PERCENT_MAX, computeCoinTargetAngle, computeDiceTargetTransform, computeWeightedSectors, computeWheelNextRotation, drawWeightedSector, formatWeightPercent, parseWeightedEntries, randomToolResult, renderDicePolyhedronSvg, renderRmbOneYuanCoinSvg, renderWheelPointerSvg, renderWheelSvg, serializeWeightedEntries } from "./random.js?release=20261219-aeris-hotfix-66";
 
 export function createRandomView({
   byId, setMessage, escapeHtml, copyText, renderConfigControls, bindConfigControls,

@@ -771,7 +771,7 @@ textarea::placeholder {
 .pull-refresh-status {
   position: absolute;
   inset: 0 0 auto;
-  min-height: 56px;
+  min-height: 40px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6184,6 +6184,18 @@ input[type="checkbox"].nc-pref-toggle {
   transition: none;
   cursor: pointer;
 }
+#task27Inbox .nc-item > .swipe-action {
+  background: var(--ds-surface-subtle);
+  color: var(--ds-text);
+  border-inline-start: 1px solid var(--ds-border-strong);
+}
+#task27Inbox .nc-item[aria-busy=true] .nc-item-hit { cursor: progress; }
+#task27Inbox .nc-item[aria-busy=true] > .swipe-action {
+  width: 80px;
+  padding-inline: 4px;
+  font-size: var(--ds-text-xs);
+}
+#task27Inbox .nc-item[aria-busy=true] .nc-item-snippet { color: var(--ds-text); }
 [data-swiping] > .swipe-action:focus-visible {
   outline: 2px solid var(--ds-on-brand);
   outline-offset: -5px;
