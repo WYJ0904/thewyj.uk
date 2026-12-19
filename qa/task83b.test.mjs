@@ -35,6 +35,14 @@ test('Chinese export formats, explicit currency, precision and duplicate identit
     await assert.rejects(prepare([{...bills[0],amount}],'abc','CNY',{}));
   }
 });
+test('distinct orders remain reviewable at identical timestamps and explicit offsets',async()=>{
+  const text=csv+Array.from({length:500},(_,i)=>row.replace('0000123456789012345678',String(10000+i))).join('');
+  const {items}=await prepare(parseBills(text).bills,'demo','CNY',{});
+  assert.equal(items.length,500);
+  assert.equal(items.filter(r=>r.similar).length,499);
+  const zoned=parseBills((csv+row).replace('08:30:24','08:30:24+08:00')).bills;
+  assert.equal(zoned[0].time,Date.UTC(2026,11,17,0,30,24));
+});
 test('vision fails closed without catalog or consent and rejects links and fake images',async()=>{
   assert.equal(canScan({TASK83B_IMPORT:'1',TASK83B_VISION_REVIEWED:'1',TASK70_AI_ENABLED:'true',FINANCE_AI_ENABLED:'true',AI:{run(){}}}),false);
   for(const input of ['https://example.org','abcd','/9j/2Q==','a'.repeat(700001)])assert.throws(()=>jpeg(input));
@@ -47,6 +55,9 @@ test('vision fails closed without catalog or consent and rejects links and fake 
 test('strict receipt suggestion, no currency inferred from a symbol',()=>{
   const read=fields=>suggestion({response:JSON.stringify({...fixture,...fields})});
   assert.equal(read({}).currency,'');
+  assert.equal(read({}).time,'');
+  assert.equal(read({time:'2026-02-30T12:34:56'}).time,'');
+  assert.equal(read({time:'2026-12-17T12:34:56'}).time,'2026-12-17T12:34:56');
   assert.equal(read({currencyEvidence:'USD'}).currency,'USD');
   for(const bad of [{amount:1},{amount:'123.000'},{direction:'refund'},{action:'credit'},{merchant:'\0'},
     {currency:'JPY',currencyEvidence:'JPY'}])assert.throws(()=>read(bad));

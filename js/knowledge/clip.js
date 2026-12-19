@@ -2,6 +2,12 @@ import { translate } from "../core/locale.js?release=20261220-aeris-joint-83-84"
 import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-joint-83-84";
 
 const messages={
+  duplicate:["已保存或排队。修改内容可另存版本。","Already saved or queued. Edit to save a new version.","保存済みまたは処理中です。編集して別版を保存できます。"],
+  search:["搜索此标签页的剪藏和笔记","Search clips and notes in this tab","このタブのクリップとメモを検索"],
+  note:["笔记（仅在此标签页保留）","Note (this tab only)","メモ（このタブのみ）"],
+  source:["打开原文","Open source","原文を開く"],
+  unavailable:["此标签页没有缓存正文","No text cached in this tab","このタブには本文がありません"],
+  storage:["无法暂存，刷新后可能丢失。","Browser storage unavailable. Edits may be lost on reload.","保存できません。再読み込みで編集が失われます。"],
   clip:["网页剪藏","Web clip","ウェブクリップ"],
   help:["复制代码作为浏览器书签的网址，在有权阅读的网页运行。也可在兼容设备安装 Aeris 后使用系统分享。只保存你核对过的内容，不抓取网址。","Copy the code into a bookmark’s URL. Run it on a page you may read, or share to installed Aeris on supported devices. Review before saving. Links are never fetched.","コードをブックマークの URL に設定し、閲覧権限のあるページで実行。対応端末ではインストールした Aeris に共有できます。保存前にご確認ください。リンク先は取得しません。"],
   copy:["复制书签代码","Copy bookmarklet","ブックマーク用コードをコピー"],
@@ -35,13 +41,19 @@ function collect(origin){
   const data={title:document.title.slice(0,140),url:location.origin+location.pathname,
     selection:document.activeElement?.closest("input,textarea,[contenteditable]")?"":String(selection).slice(0,10000),body:""};
   const area=document.querySelector("article,main")||document.body;
+  let previous;
   const walker=document.createTreeWalker(area,NodeFilter.SHOW_TEXT);
   for(let i=0;i<8000&&data.body.length<60000&&walker.nextNode();i++){
     const p=walker.currentNode.parentElement;
-    if(!p||p.closest("form,input,select,textarea,script,style,noscript,template,[contenteditable],[hidden],[aria-hidden=true]")||
+    if(!p||p.closest("nav,aside,footer,[role=navigation],[role=banner],ins,form,input,select,textarea,script,style,noscript,template,[contenteditable],[hidden],[aria-hidden=true]")||
        !p.getClientRects().length||getComputedStyle(p).visibility!=="visible")continue;
     const s=walker.currentNode.data.trim();
-    if(s)data.body+=(s+"\n").slice(0,60000-data.body.length);
+    if(!s)continue;
+    const block=p.closest("li,h1,h2,h3,h4,td,th,p,blockquote")||p;
+    const prefix=block===previous?"":block.matches("li")?"• ":/^H[1-4]$/.test(block.tagName)?"#".repeat(Number(block.tagName[1]))+" ":"";
+    const separator=!data.body?"":block===previous?" ":block.matches("td,th")&&previous?.parentElement===block.parentElement?"\t":"\n";
+    data.body+=(separator+prefix+s).slice(0,60000-data.body.length);
+    previous=block;
   }
   const image=[...area.images||area.querySelectorAll("img")].find(x=>selection?.containsNode(x,true)&&x.complete&&x.getClientRects().length);
   const send=blob=>{
@@ -101,7 +113,7 @@ function incoming(){
   });
 }
 
-export function mountClip({current,enqueue}){
+export function mountClip({current,enqueue,owner,documents,exists}){
   const target=document.getElementById("knowledgeFileInput")?.parentElement;
   if(!target)return;
   // Browsers may read the manifest before the controlling worker is ready.
@@ -169,10 +181,61 @@ export function mountClip({current,enqueue}){
   add(wrap,"p","privacy");
   const status=add(wrap,"div");
   status.setAttribute("role","status");
+  // Render only entries in the authenticated overview.
+  const key="kb.clip.v1."+encodeURIComponent(owner);
+  let cache={};
+  const queued=new Map();
+  try{cache=JSON.parse(sessionStorage.getItem(key)||"{}")||{};}catch{status.textContent=t("storage");}
+  function persist(){
+    try{sessionStorage.setItem(key,JSON.stringify(cache));}
+    catch{status.textContent=t("storage");}
+  }
+  const fields=Object.entries(inputs);
+  wrap.addEventListener("input",e=>{
+    if(!active()||!e.target.dataset.clip)return;
+    cache.draft=Object.fromEntries(fields.map(([k,v])=>[k,v.value]));
+    persist();
+  });
+  const search=add(wrap,"input");
+  search.type="search";
+  const list=add(wrap,"div");
+  function render(){
+    search.placeholder=t("search");search.setAttribute("aria-label",t("search"));
+    list.replaceChildren();
+    if(!active())return;
+    const term=search.value.trim().toLowerCase();
+    for(const doc of documents){
+      const name=doc.file_name;
+      if(!/^aeris-clip-[a-f0-9-]{36}\.(txt|docx)$/.test(name))continue;
+      const entry=cache[name];
+      if(![doc.title,entry?.text,entry?.note].join(" ").toLowerCase().includes(term))continue;
+      const row=add(list,"details");
+      add(row,"summary").textContent=doc.title||name;
+      if(!entry){add(row,"p").textContent=t("unavailable");continue;}
+      add(row,"time").textContent=new Date(entry.at).toLocaleString(document.documentElement.lang);
+      const article=add(row,"p");
+      article.style.whiteSpace="pre-wrap";article.style.overflowWrap="anywhere";
+      article.textContent=entry.text;
+      if(entry.url){
+        try{
+          const url=safeSource(entry.url);
+          const a=add(row,"a");
+          a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=t("source");
+        }catch{ /* Never navigate to an invalid cached URL. */ }
+      }
+      const label=add(row,"label");
+      add(label,"span").textContent=t("note");
+      const note=add(label,"textarea");
+      note.maxLength=4000;note.value=entry.note||"";
+      note.oninput=()=>{if(active()){entry.note=note.value;persist();}};
+    }
+  }
+  search.oninput=render;
   function clear(){
+    delete cache.draft;
     dropImage();
     for(const field of Object.values(inputs))field.value="";
-    status.textContent="";code.hidden=true;
+    status.textContent="";code.hidden=true;persist();
   }
   button("reset",clear);
   button("queue",async()=>{
@@ -184,37 +247,63 @@ export function mountClip({current,enqueue}){
       if(!values.some(Boolean)&&!image)throw Error();
       const title=values[0]||t("clip");
       const text=[title,...values.slice(1)].filter(Boolean).join("\n\n");
-      const output=await clipFile(text,image);
+      const output=await clipFile(text,image,owner);
       if(!active())return;
+      if(exists(output.name)){status.textContent=t("duplicate");return;}
       const error=enqueue(output,title);
       if(error){status.textContent=error===true?t("limit"):error;return;}
-      clear();status.textContent=t("queued");
+      queued.set(output.name,{text,url:values[1],at:Date.now()});
+      clear();if(!status.textContent)status.textContent=t("queued");
     }catch{status.textContent=t("fail");}
     finally{wrap.inert=false;}
   }).className="primary";
-  const refresh=()=>{for(const [el,k] of labels)el.textContent=t(k);status.textContent="";};
+  const refresh=()=>{render();for(const [el,k] of labels)el.textContent=t(k);status.textContent="";};
   document.addEventListener("aeris-language-change",refresh);
   const share=incoming();
+  if(!share&&cache.draft){
+    for(const [k,v] of fields)v.value=clean(cache.draft[k],v.maxLength);
+    panel.open=true;
+  }
   if(share){
     panel.open=true;wrap.inert=true;
     share.then(async data=>{
       if(!active())return;
       if(!data.url&&/^https?:\/\/\S+$/i.test(data.body?.trim())){data.url=data.body.trim();data.body="";}
-      inputs.url.value=safeSource(data.url);
+
       for(const key of ["title","selection","body"]){
         if(data[key]!=null&&typeof data[key]!=="string")throw Error();
         inputs[key].value=clean(data[key],inputs[key].maxLength);
       }
+      inputs.url.value=safeSource(data.url);
       if(data.image)await setImage(data.image);
     }).catch(()=>{status.textContent=t("fail");}).finally(()=>{
       wrap.inert=false;
       if(active())panel.scrollIntoView({block:"start"});
     });
   }
-  return ()=>{
+  const dispose=()=>{
     navigator.serviceWorker?.removeEventListener("controllerchange",activate);
     if(manifest&&manifest.href!==original)manifest.href=original;
     document.removeEventListener("aeris-language-change",refresh);
-    clear();panel.remove();
+    dropImage();panel.remove();
+    try{sessionStorage.removeItem(key);}catch{ /* Storage disabled. */ }
   };
+  dispose.sync=docs=>{
+    documents=docs;
+    const live=new Map(docs.map(d=>[d.file_name,d.id]));
+    for(const [name,entry] of queued){
+      if(live.has(name)){
+        cache[name]={...entry,id:live.get(name)};
+        queued.delete(name);
+      }else if(!exists(name))queued.delete(name);
+    }
+    for(const [name,entry] of Object.entries(cache)){
+      if(name==="draft")continue;
+      if(!live.has(name)||live.get(name)!==entry?.id)delete cache[name];
+    }
+    persist();render();
+  };
+  dispose.forget=name=>{queued.delete(name);delete cache[name];documents=documents.filter(d=>d.file_name!==name);persist();render();};
+  dispose.sync(documents);
+  return dispose;
 }

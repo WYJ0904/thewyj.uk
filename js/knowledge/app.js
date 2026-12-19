@@ -349,9 +349,11 @@ export function createKnowledgeController({
   let disposeClip=null;
   function renderClip(enabled){
     if(!enabled){disposeClip?.();disposeClip=null;return;}
-    if(disposeClip)return;
+    if(disposeClip){disposeClip.sync(documents);return;}
     const id=ownerId;
     disposeClip=mountClip({
+      owner:id,documents,
+      exists:name=>documents.some(d=>d.file_name===name)||uploadQueue.some(i=>i.name===name&&["queued","uploading","parsing"].includes(i.status)),
       current:()=>!!getSession()&&id===ownerId&&String(getAccount()?.id)===id,
       enqueue:(file,title)=>{
         const check=validateClientFile(file);
@@ -1496,6 +1498,7 @@ export function createKnowledgeController({
     setControlFeedbackState(btn, "busy");
     try {
       await api(`/api/knowledge/documents/${encodeURIComponent(doc.id)}/delete`, {});
+      disposeClip?.forget(doc.file_name);
       searchHits = searchHits.filter((h) => h.doc_id !== doc.id);
       qaSelectedDocIds.delete(doc.id);
       qaMessages = qaMessages.map((m) => ({

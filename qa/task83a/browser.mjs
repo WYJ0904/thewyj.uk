@@ -35,7 +35,7 @@ await withLocalApp(async ({after,password,errors,db})=>{
     const code=await root.locator("textarea[readonly]").inputValue();
     const source=await page.context().newPage();
     await source.route("https://fixture.invalid/**",route=>route.fulfill({contentType:"text/html",
-      body:'<title>Alpine garden</title><article><p>Fresh mountain air</p><b hidden>secret</b><p>Blue flowers</p><input value="private"></article>'}));
+      body:'<title>Alpine garden</title><article><p>Fresh mountain air</p><b hidden>secret</b><nav>skip</nav><p>Blue flowers</p><h2>Guide</h2><ul><li>Trail</li></ul><table><tr><td>A</td><td>B</td></tr></table><input value="private"></article>'}));
     await source.goto("https://fixture.invalid/article?secret=123#session");
     const popup=source.waitForEvent("popup");
     await source.evaluate(code=>{
@@ -49,7 +49,7 @@ await withLocalApp(async ({after,password,errors,db})=>{
     await dest.waitForFunction(()=>document.querySelector('[data-clip="title"]')?.value==="Alpine garden");
     assert.equal(await panel.locator('[data-clip="url"]').inputValue(),"https://fixture.invalid/article");
     assert.equal(await panel.locator('[data-clip="selection"]').inputValue(),"Fresh mountain air");
-    assert.equal(await panel.locator('[data-clip="body"]').inputValue(),"Fresh mountain air\nBlue flowers");
+    assert.equal(await panel.locator('[data-clip="body"]').inputValue(),"Fresh mountain air\nBlue flowers\n## Guide\n• Trail\nA\tB");
     assert.equal(await db.prepare("SELECT count(*) n FROM task48_knowledge_documents").first("n"),0);
     await source.close();
     await dest.close();
@@ -92,6 +92,23 @@ await withLocalApp(async ({after,password,errors,db})=>{
     assert.ok(!text.includes("private=1"));
     assert.deepEqual(await inventory(),{used:before.used+doc.size_bytes,held:before.held});
     assert.equal(await db.prepare("SELECT count(*) n FROM task70_ai").first("n"),0);
+    const saved=root.locator("details");
+    await saved.locator("summary").click();
+    await context.setOffline(true);
+    await saved.locator("textarea").fill("Alpine journal");
+    await root.locator("input[type=search]").fill("journal");
+    await saved.locator("summary").click();
+    assert.equal(await saved.locator("textarea").inputValue(),"Alpine journal");
+    assert.match(await saved.locator("p").innerText(),/Clouds and forests/);
+    assert.equal(await saved.locator("a").getAttribute("href"),"https://example.test/guide");
+    await page.screenshot({path:".wrangler/task83a/offline.png"});
+    await context.setOffline(false);
+    await root.locator('[data-clip="title"]').fill("Draft before reload");
+    await page.reload();
+    await root.locator("input[type=search]").waitFor();
+    assert.equal(await root.locator('[data-clip="title"]').inputValue(),"Draft before reload");
+    await saved.locator("summary").click();
+    assert.equal(await saved.locator("textarea").inputValue(),"Alpine journal");
     assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
     console.log("PASS cross-origin bookmark, stripped source, consent, PNG in DOCX, Task48 indexing, six layouts",doc.size_bytes);
   }catch(error){
