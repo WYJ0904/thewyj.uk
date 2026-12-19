@@ -170,9 +170,9 @@ test("I09 HUD DOM placement, CSS layer zero !important, and SW invariants", () =
   };
   vm.runInNewContext(`${swSource}\n;globalThis.__I09_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,architecture:TASK54_SHELL.length,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
   assert.equal(context.__I09_SHELL.core, 81);
-  assert.equal(context.__I09_SHELL.architecture, 36);
-  assert.equal(context.__I09_SHELL.required, 110 + 36);
-  assert.equal(context.__I09_SHELL.install, 110 + 36);
+  assert.equal(context.__I09_SHELL.architecture, 26);
+  assert.equal(context.__I09_SHELL.required, 110 + 26);
+  assert.equal(context.__I09_SHELL.install, 110 + 26);
 });
 
 test("I09-02 createToastManager single live-region announcement, stale route token drop, focus protection & Escape", () => {

@@ -9,21 +9,13 @@ const additions = [
   '/js/account/site-messages.js',
   '/js/admin/console.js',
   '/js/core/html.js',
-  '/js/core/messages/access.js',
-  '/js/core/messages/admin.js',
-  '/js/core/messages/checkout.js',
-  '/js/core/messages/extensions.js',
-  '/js/core/messages/journey.js',
-  '/js/core/messages/navigation.js',
+  '/js/core/messages/features.js',
   '/js/core/messages/operations.js',
-  '/js/core/messages/practice.js',
-  '/js/core/messages/records.js',
-  '/js/core/messages/toolbox.js',
-  '/js/core/messages/validation.js',
+  '/js/core/messages/services.js',
+  '/js/core/messages/workspace.js',
   '/js/core/offline-recovery.js',
-  '/js/core/product-feedback.js',
+  '/js/core/product-updates.js',
   '/js/core/public-trial.js',
-  '/js/core/release-notes.js',
   '/js/finance/ledger-model.js',
   '/js/language/practice.js',
   '/js/language/review.js',
@@ -35,10 +27,8 @@ const additions = [
   '/js/tools/random-view.js',
   '/js/tools/text-view.js',
   '/js/tools/workflow-edges.js',
-  '/js/tools/workflow-input.js',
-  '/js/tools/workflow-output.js',
+  '/js/tools/workflow-io.js',
   '/js/tools/workflow-runner.js',
-  '/js/tools/workflow-schema.js',
   '/js/transfer/queue.js',
 ];
 
@@ -51,7 +41,7 @@ export function checkArchitectureLayer(meta, release) {
   assert.equal(keys.length,101);
   assert.equal(fingerprint(previous),'3e101b46353e81fca43c7de89ee9e03fde8f2f3ef77a9f16e670134ee5162567');
   assert.equal(fingerprint(keys),'f2f4e9b4783e6d98200117d4b00e1b46d9399a11beea513b2a4d625ee82ad823');
-  assert.equal(meta.architecture.length,36);
+  assert.equal(meta.architecture.length,26);
   assert.deepEqual(meta.architecture, additions.map(path => path+'?release='+release));
   assert.deepEqual(meta.required, [...previous,...meta.architecture]);
   for (const url of meta.architecture) assert.match(meta.integrity[url],/^[a-f0-9]{64}$/);
