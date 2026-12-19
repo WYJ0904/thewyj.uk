@@ -1,3 +1,5 @@
+import { fundStorageGrowth } from "./task72-renewals.mjs";
+import { sharedBase, admitSql } from "./task71-storage.mjs";
 import { accountPayload } from './task12-model.mjs';
 import { Task14Error, isoNow } from './task14-model.mjs';
 import { partRange, USER_DAILY_CREATE_LIMIT, FREE_STORAGE_LIMIT_BYTES } from './task22-model.mjs';
@@ -38,7 +40,9 @@ async function reserve(db, env, input, auth, from, guard) {
     JOIN task12_users u ON u.id=r.owner_user_id WHERE ${guard} AND r.epoch=?5 AND u.deleted=0 AND u.banned=0`)
     .bind(...auth, epoch).first();
   if (!owner) fail('房间权限或成员已变化，请重新确认', 409, 'epoch_changed');
-  const limit = await storageLimitBytes(db, accountPayload(owner));
+  const base = await sharedBase(db, owner.id);
+  if (base!=null) await fundStorageGrowth(env,owner.id,size);
+  const limit = base !== undefined ? base : await storageLimitBytes(db, accountPayload(owner));
   const object_id = crypto.randomUUID().replaceAll('-', '');
   const [created] = await db.batch([
     db.prepare(`INSERT INTO task38_files
@@ -46,7 +50,7 @@ async function reserve(db, env, input, auth, from, guard) {
       SELECT ?1,?5,?2,?6,?7,?8,?9,?10,'allocating',MIN(r.expires_at,?11),r.expires_at
       ${from} WHERE ${guard} AND r.epoch=?6 AND r.owner_user_id=?7
       AND NOT EXISTS (SELECT 1 FROM task38_messages WHERE room_id=?1 AND message_id=?5)
-      AND ?9 + ${transferBytesSql("'user'", '?7', now)} + ${roomBytesSql('?7', now)} <= ?12
+      AND ${base !== undefined ? admitSql('?7','?9','?12') : `?9 + ${transferBytesSql("'user'", '?7', now)} + ${roomBytesSql('?7', now)} <= ?12`}
       AND ?9 + COALESCE((SELECT SUM(size_bytes) FROM task38_files WHERE room_id=?1 AND
         (state='published' OR (state IN ${pending} AND upload_until>${now}))),0) <= ?13
       AND COALESCE((SELECT create_count FROM task22_usage_daily WHERE owner_ref=?7 AND usage_date=date('now')),0)<?14
@@ -65,6 +69,9 @@ async function reserve(db, env, input, auth, from, guard) {
   const upload = await storage.createMultipartUpload(key, {
     httpMetadata: { contentType: 'application/octet-stream', cacheControl: 'private, no-store' },
     customMetadata: { object: object_id },
+  }).catch(async error => {
+    await db.prepare("UPDATE task38_files SET state='purge',owner_ref='' WHERE object_id=? AND state='allocating'").bind(object_id).run();
+    throw error;
   });
   const saved = await db.prepare(`UPDATE task38_files SET upload_id=?1,
     state=CASE WHEN state='allocating' THEN 'uploading' ELSE 'purge' END
@@ -217,4 +224,14 @@ export async function cleanupRoomFiles(db, storage, environment, limit) {
     WHERE state='deleted' AND expires_at<=${now} LIMIT ?1)`).bind(limit).run();
   const review = await db.prepare("SELECT COUNT(*) AS count FROM task38_files WHERE state='purge' AND attempts>=8").first();
   return { cleaned, failed, review: review.count };
+}
+
+// Frozen Task72 maintenance only. Invalidate the exact attachment message
+// through the existing trim trigger so other room messages stay available.
+export async function retireRoomFile(db,subject,id,bytes) {
+  const row=await db.prepare(`UPDATE task38_messages SET ciphertext='' WHERE ciphertext<>'' AND EXISTS(
+    SELECT 1 FROM task38_files f WHERE f.room_id=task38_messages.room_id AND f.message_id=task38_messages.message_id
+    AND f.owner_ref=? AND f.object_id=? AND f.size_bytes=? AND f.state='published') RETURNING message_id`)
+    .bind(subject,id,bytes).first();
+  if (!row) fail('附件状态已变化',409,'room_file_cleanup_conflict');
 }
