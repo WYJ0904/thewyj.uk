@@ -1,3 +1,4 @@
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-task52-motion";
 import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task52-motion';
 import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task52-motion';
 export const mailCopy = {
@@ -259,14 +260,6 @@ export function membershipDateValue(value, formatDate) {
   return Number.isNaN(parsed.getTime()) ? "" : formatDate(parsed);
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function deliveryStatusBadge(status) {
   const map = {

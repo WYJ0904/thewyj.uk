@@ -93,7 +93,9 @@ def workflow_catalog_from_source(source: str) -> dict[str, list[str]]:
 
 def main() -> int:
     matrix = json.loads(MATRIX_PATH.read_text(encoding="utf-8"))
-    tools_source = (ROOT / "tools.js").read_text(encoding="utf-8")
+    tools_source = "\n".join((ROOT / file).read_text(encoding="utf-8") for file in (
+            "tools.js", "js/tools/text-view.js", "js/tools/file-image-view.js", "js/tools/random-view.js",
+        ))
     tool_catalog_source = (ROOT / "js" / "tools" / "catalog.js").read_text(encoding="utf-8")
     app_source = (ROOT / "app.js").read_text(encoding="utf-8")
     router_source = (ROOT / "js" / "core" / "router.js").read_text(encoding="utf-8")

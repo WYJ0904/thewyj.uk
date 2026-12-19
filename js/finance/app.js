@@ -1,3 +1,4 @@
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-task52-motion";
 import { translate } from '../core/locale.js?release=20261219-aeris-task52-motion';
 export const moneyUICopy = {
   'missing': ["缺少交易日历史汇率","No rate for the transaction date","取引日の為替レートがありません"],
@@ -137,14 +138,6 @@ function randomId(prefix) {
   return `${prefix}:${capabilityRandomId()}`;
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
 
 function timestamp() {
   return new Date().toISOString();

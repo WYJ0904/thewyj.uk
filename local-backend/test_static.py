@@ -37,14 +37,18 @@ class StaticSiteTests(unittest.TestCase):
             for path in sorted((ROOT / "js" / "membership").glob("*.js"))
         )
         cls.frontend = cls.app + "\n" + cls.core + "\n" + cls.membership
-        cls.tools = (ROOT / "tools.js").read_text(encoding="utf-8")
+        cls.tools = "\n".join((ROOT / file).read_text(encoding="utf-8") for file in (
+            "tools.js", "js/tools/text-view.js", "js/tools/file-image-view.js", "js/tools/random-view.js",
+        ))
         cls.tool_modules = {
             path.stem: path.read_text(encoding="utf-8")
             for path in sorted((ROOT / "js" / "tools").glob("*.js"))
         }
         cls.tools_bundle = cls.tools + "\n" + "\n".join(cls.tool_modules.values())
         cls.tool_catalog = cls.tool_modules["catalog"]
-        cls.workflows = (ROOT / "workflows.js").read_text(encoding="utf-8")
+        cls.workflows = "\n".join((ROOT / file).read_text(encoding="utf-8") for file in (
+            "workflows.js", "js/tools/workflow-runner.js", "js/tools/workflow-edges.js",
+        ))
         cls.styles = (ROOT / "styles.css").read_text(encoding="utf-8")
         cls.product_styles = (ROOT / "product-ui.css").read_text(encoding="utf-8")
         cls.design_styles = (ROOT / "design-system.css").read_text(encoding="utf-8")

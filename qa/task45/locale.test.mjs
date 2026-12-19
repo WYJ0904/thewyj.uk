@@ -306,7 +306,7 @@ test('Module translations cover exact variables without markup',async ctx=>{
 });
 
 test('classic workflow resources have unique ids, callers and matching plain text parameters',()=>{
-  const code=readFileSync('workflows.js','utf8');
+  const code=['workflows.js','js/tools/workflow-runner.js','js/tools/workflow-edges.js'].map(f=>readFileSync(f,'utf8')).join('\n');
   const section=code.slice(code.indexOf('const workflowCopy = {'),code.indexOf('function wfText'));
   const uses=code.slice(code.indexOf('function wfText'));
   const seen=new Set();

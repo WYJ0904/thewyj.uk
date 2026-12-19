@@ -1,3 +1,4 @@
+import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-task52-motion";
 import { translate } from '../core/locale.js?release=20261219-aeris-task52-motion';
 export const securityCopy = {
   'noRecord': ["尚无记录","No records yet","記録はありません"],
@@ -306,7 +307,6 @@ import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-task
 import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-task52-motion';
 import { prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-task52-motion';
 
-const esc=value=>String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const date=value=>value && Number.isFinite(Date.parse(value)) ? formatDateTime(new Date(value),{dateStyle:'short',timeStyle:'medium'}) : ui('security.noRecord');
 const labels={get none(){return ui('security.off')},get email(){return ui('security.email')},get totp(){return ui('security.totp')}};
 const eventLabels={get password_changed(){return ui('security.passwordChanged')},get password_reset(){return ui('security.passwordReset')},get password_recovered(){return ui('security.recovered')},get email_changed(){return ui('security.emailChanged')},get mfa_enabled(){return ui('security.enabled')},get mfa_disabled(){return ui('security.disabled')},get mfa_changed(){return ui('security.methodChanged')},get mfa_recovered(){return ui('security.mfaRecovered')},get recovery_used(){return ui('security.used')},get recovery_regenerated(){return ui('security.regenerated')},get session_revoked(){return ui('security.revoked')},get refresh_reuse(){return ui('security.reuse')}};

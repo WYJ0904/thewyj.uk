@@ -72,23 +72,22 @@
       ],
       "samples": [
         {
-          "ready": 2013,
-          "dom": 423
-        },
-        {
           "ready": 1956,
-          "dom": 461
+          "dom": 426
         },
         {
-          "ready": 1832,
-          "dom": 340
+          "ready": 1765,
+          "dom": 285
+        },
+        {
+          "ready": 1686,
+          "dom": 296
         }
       ]
     },
     "/login": {
       "scripts": [
         "/app.js",
-        "/changelog.js",
         "/changelog.js",
         "/js/account/event-copy.js",
         "/js/account/password-fields.js",
@@ -153,13 +152,12 @@
         "/js/tools/catalog.js",
         "/js/tools/room-store.js",
         "/learning-sync.js",
-        "/tools.js",
         "/vendor/qrcode.js"
       ],
       "samples": [
         {
-          "ready": 1637,
-          "dom": 312
+          "ready": 1500,
+          "dom": 266
         }
       ]
     },
@@ -242,16 +240,16 @@
       ],
       "samples": [
         {
-          "ready": 7662,
-          "dom": 1445
+          "ready": 7827,
+          "dom": 2015
         },
         {
-          "ready": 5961,
-          "dom": 253
+          "ready": 6379,
+          "dom": 476
         },
         {
-          "ready": 6208,
-          "dom": 344
+          "ready": 6332,
+          "dom": 546
         }
       ]
     },
@@ -328,16 +326,16 @@
       ],
       "samples": [
         {
-          "ready": 4441,
-          "dom": 404
+          "ready": 4349,
+          "dom": 410
         },
         {
-          "ready": 4333,
-          "dom": 318
+          "ready": 4746,
+          "dom": 362
         },
         {
-          "ready": 4710,
-          "dom": 379
+          "ready": 4514,
+          "dom": 358
         }
       ]
     },
@@ -418,16 +416,16 @@
       ],
       "samples": [
         {
-          "ready": 8865,
-          "dom": 318
+          "ready": 8649,
+          "dom": 366
         },
         {
-          "ready": 8127,
+          "ready": 8608,
+          "dom": 565
+        },
+        {
+          "ready": 8550,
           "dom": 531
-        },
-        {
-          "ready": 9279,
-          "dom": 927
         }
       ]
     },
@@ -507,16 +505,16 @@
       ],
       "samples": [
         {
-          "ready": 6496,
-          "dom": 1039
+          "ready": 5925,
+          "dom": 514
         },
         {
-          "ready": 6180,
-          "dom": 692
+          "ready": 6159,
+          "dom": 733
         },
         {
-          "ready": 6128,
-          "dom": 696
+          "ready": 6409,
+          "dom": 657
         }
       ]
     },
@@ -607,16 +605,16 @@
       ],
       "samples": [
         {
-          "ready": 6778,
-          "dom": 761
+          "ready": 6754,
+          "dom": 551
         },
         {
-          "ready": 6216,
-          "dom": 368
+          "ready": 8031,
+          "dom": 868
         },
         {
-          "ready": 6422,
-          "dom": 337
+          "ready": 7164,
+          "dom": 596
         }
       ]
     }
@@ -626,29 +624,29 @@
       "JSEventListeners": 1269,
       "Nodes": 18239,
       "LayoutCount": 21,
-      "ScriptDuration": 0.196388,
-      "JSHeapUsedSize": 7701444
+      "ScriptDuration": 0.292917,
+      "JSHeapUsedSize": 7608332
     },
     {
       "JSEventListeners": 1269,
       "Nodes": 18239,
       "LayoutCount": 23,
-      "ScriptDuration": 0.197941,
-      "JSHeapUsedSize": 7824516
+      "ScriptDuration": 0.300642,
+      "JSHeapUsedSize": 7703368
+    },
+    {
+      "JSEventListeners": 1269,
+      "Nodes": 18247,
+      "LayoutCount": 28,
+      "ScriptDuration": 0.301773,
+      "JSHeapUsedSize": 7738328
     },
     {
       "JSEventListeners": 1269,
       "Nodes": 18241,
-      "LayoutCount": 29,
-      "ScriptDuration": 0.200097,
-      "JSHeapUsedSize": 7937888
-    },
-    {
-      "JSEventListeners": 1269,
-      "Nodes": 18241,
-      "LayoutCount": 33,
-      "ScriptDuration": 0.203046,
-      "JSHeapUsedSize": 7943944
+      "LayoutCount": 32,
+      "ScriptDuration": 0.306071,
+      "JSHeapUsedSize": 7876332
     }
   ]
 }

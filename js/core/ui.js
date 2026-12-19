@@ -1,14 +1,11 @@
+import { escapeHtml } from "./html.js?release=20261219-aeris-task52-motion";
 import { displayLanguage, formatDateTime } from './locale.js?release=20261219-aeris-task52-motion';
 import { t } from './i18n.js?release=20261219-aeris-task52-motion';
 import { BUSINESS_TIME_ZONE } from "./config.js?release=20261219-aeris-task52-motion";
 
 export const $ = (id) => document.getElementById(id);
 
-export function escapeHtml(value) {
-  return String(value ?? "").replace(/[&<>'"]/g, (char) => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;",
-  }[char]));
-}
+export { escapeHtml };
 
 export async function writeClipboardText(value) {
   if (navigator.clipboard?.writeText) {

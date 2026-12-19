@@ -1,3 +1,4 @@
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-task52-motion";
 import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task52-motion';
 import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task52-motion';
 export const candidateCopy = {
@@ -267,14 +268,6 @@ function sourceLabel(evidence) {
   return ui('candidate.notification');
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-}
 
 function formatMinor(minor, currency = "CNY") {
   return formatFinanceMoney(minor, currency);

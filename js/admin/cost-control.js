@@ -1,3 +1,4 @@
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-task52-motion";
 import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261219-aeris-task52-motion';
 import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task52-motion';
 export const costCopy = {
@@ -171,14 +172,6 @@ const POLICY_LABELS = Object.freeze({
   get throttle_non_core_ai(){return ui('cost.throttle')},
 });
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function fmtUsd(value, digits = 4) {
   const num = Number(value || 0);
