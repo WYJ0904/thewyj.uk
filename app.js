@@ -2267,7 +2267,11 @@ async function showStatus(pushHistory = true) {
   void publicRefresh.load();
 }
 
-const liveTrial = guestTools({state,transfer:()=>showTransfer(),bridge:{
+const liveTrial = guestTools({state,transfer:()=>showTransfer(),
+  loadRoomTools:()=>Promise.all([
+    import('./js/tools/room.js?release=20261220-aeris-joint-76-78'),
+    import('./js/tools/share-viewer.js?release=20261220-aeris-joint-76-78'),
+  ]),bridge:{
   trial:true,isAuthenticated:()=>false,accountId:()=>'',roomHeaders:()=>accountSessionHeaders(state.session),
   publicApi:(...args)=>publicApi(...args), api:(...args)=>api(...args),
   copyText:writeClipboardText,formatDate:formatLocalDateTime,get offlineDrafts(){return offlineDraftStore}

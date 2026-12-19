@@ -55,10 +55,19 @@ export async function askGuest(context,session,body,ports={}) {
   }
 }
 
+const trialActions = new Map([
+  ['POST /api/trial76/session', 'session'],
+  ['POST /api/trial76/archive', 'archive'],
+  ['POST /api/trial76/profile', 'profile'],
+  ['POST /api/trial76/received', 'received'],
+  ['POST /api/trial76/study', 'study'],
+  ['POST /api/trial76/ask', 'ask'],
+]);
 export async function handleTrial(context) {
   const {request,env}=context, url=new URL(request.url);
   if (!url.pathname.startsWith('/api/trial76/')) return null;
-  const action=url.pathname.slice('/api/trial76/'.length);
+  const action=trialActions.get(request.method+' '+url.pathname);
+  if(!action) return apiError('trial_route','Not found',404,requestId(context));
   const fail=(code,status=400)=>apiError(code,'试玩请求未完成',status,requestId(context));
   const ok=(data={},cookie)=>response({ok:true,...data},200,context,{'Cache-Control':'private, no-store',...(cookie?{'Set-Cookie':cookie}:{})});
   if (!trialOn(env)) return action==='session'||action==='archive'?ok({enabled:false}):fail('trial_disabled',404);

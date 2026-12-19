@@ -449,8 +449,17 @@ const guestCopy = {
 const guestLocale=()=>document.documentElement.lang.split('-')[0];
 const copy=key=>guestCopy[key][({en:1,ja:2})[guestLocale()]||0];
 let opening;
+const trialRoutes = Object.freeze({
+  session: '/api/trial76/session',
+  archive: '/api/trial76/archive',
+  profile: '/api/trial76/profile',
+  received: '/api/trial76/received',
+  study: '/api/trial76/study',
+  ask: '/api/trial76/ask',
+});
 export async function trialRequest(action,body={},headers={}) {
-  const result=await fetch('/api/trial76/'+action,{method:'POST',credentials:'same-origin',
+  if (!Object.hasOwn(trialRoutes,action)) throw Error('unavailable');
+  const result=await fetch(trialRoutes[action],{method:'POST',credentials:'same-origin',
     redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),
     headers:{'Content-Type':'application/json','X-Trial':'1',...headers},body:JSON.stringify(body)});
   if (!result.ok) throw Error(result.status===429?'paused':'unavailable');
@@ -459,7 +468,7 @@ export async function trialRequest(action,body={},headers={}) {
 export function openGuestSession() {
   return opening ||= trialRequest('session').catch(()=>null).finally(()=>{opening=null});
 }
-export function guestTools({state,bridge,transfer}) {
+export function guestTools({state,bridge,transfer,loadRoomTools}) {
   let room, generation=0,active=false;
   function leave(){
     generation++;active=false;
@@ -526,9 +535,7 @@ export function guestTools({state,bridge,transfer}) {
       const target=find('#trial76Room');
       if(room){room.dispose();room=null;target.replaceChildren();return}
       try{
-        const [{mountTemporaryRoom},{showQrCode}]=await Promise.all([
-          import('../tools/room.js?release=20261220-aeris-joint-76-78'),
-          import('../tools/share-viewer.js?release=20261220-aeris-joint-76-78')]);
+        const [{mountTemporaryRoom},{showQrCode}]=await loadRoomTools();
         if(!valid()||room)return;
         room=mountTemporaryRoom({root:target,bridge,showQrCode});
         const minutes=find('#tempMinutes');
