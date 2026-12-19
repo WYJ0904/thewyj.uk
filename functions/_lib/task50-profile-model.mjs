@@ -1,3 +1,4 @@
+import { computeWordMetrics } from "../../js/profile/markdown.js";
 import { inspectFileBytes, SecureFileError } from "./secure-file-policy.mjs";
 
 export const TASK50_SCHEMA_VERSION = "1";
@@ -402,12 +403,15 @@ export function publicProfileDto(row, { preview = false } = {}) {
 }
 
 export function publicPostSummaryDto(row, handle, { preview = false } = {}) {
+  // The editor updates the same counters as the public version on every autosave.
+  const published = !preview && row.has_unpublished_changes
+    ? computeWordMetrics(row.published_content_md || "") : null;
   const title = preview && row.status !== "published"
     ? String(row.draft_title || "")
-    : String(row.published_title || row.draft_title || "");
+    : String(row.published_title || "");
   const summary = preview && row.status !== "published"
     ? String(row.draft_summary || "")
-    : String(row.published_summary || row.draft_summary || "");
+    : String(row.published_summary || "");
   const coverId = preview && row.status !== "published"
     ? String(row.draft_cover_media_id || "")
     : String(row.published_cover_media_id || "");
@@ -429,8 +433,8 @@ export function publicPostSummaryDto(row, handle, { preview = false } = {}) {
     visibility: String(row.visibility || "public"),
     is_pinned: Boolean(row.is_pinned),
     allow_search_index: Boolean(row.allow_search_index) && row.visibility === "public",
-    word_count: Number(row.word_count || 0),
-    reading_minutes: Number(row.reading_minutes || 1),
+    word_count: published?.wordCount ?? Number(row.word_count || 0),
+    reading_minutes: published?.readingMinutes ?? Number(row.reading_minutes || 1),
     published_at: String(row.published_at || row.updated_at || ""),
     updated_at: String(row.published_updated_at || row.updated_at || ""),
   };
@@ -440,7 +444,7 @@ export function publicPostDetailDto(row, handle, { preview = false } = {}) {
   const base = publicPostSummaryDto(row, handle, { preview });
   const contentMd = preview && row.status !== "published"
     ? String(row.draft_content_md || "")
-    : String(row.published_content_md || row.draft_content_md || "");
+    : String(row.published_content_md || "");
   return {
     ...base,
     content_md: contentMd,

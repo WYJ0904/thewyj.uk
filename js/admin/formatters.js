@@ -1,6 +1,6 @@
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-joint-72-75";
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-joint-72-75';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-joint-72-75';
+import { escapeHtml } from "../core/html.js?release=20261220-aeris-joint-76-78";
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261220-aeris-joint-76-78';
+import { t as commonText } from '../core/i18n.js?release=20261220-aeris-joint-76-78';
 export const mailCopy = {
   'login': ["登录成功","Signed in","ログイン成功"],
   'banned': ["账户已封禁","Account suspended","アカウント停止中"],

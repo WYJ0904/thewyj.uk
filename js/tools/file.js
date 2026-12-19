@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-joint-72-75';
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-76-78';
 function uint32(value) {
   return new Uint8Array([value & 255, (value >>> 8) & 255, (value >>> 16) & 255, (value >>> 24) & 255]);
 }
@@ -150,7 +150,7 @@ export async function digestFile(file, algorithm) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (algorithm === "MD5") {
     if (bytes.length >= 256 * 1024 && typeof Worker === "function") {
-      const worker = new Worker(new URL("./digest-worker.js?release=20261219-aeris-joint-72-75", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./digest-worker.js?release=20261220-aeris-joint-76-78", import.meta.url), { type: "module" });
       try {
         return await new Promise((resolve, reject) => {
           const timer = setTimeout(() => { worker.terminate(); reject(new Error(t('toolRun.hashTimeout'))); }, 30_000);

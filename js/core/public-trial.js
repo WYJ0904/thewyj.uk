@@ -1,5 +1,5 @@
-import { t, setMessageText } from "./i18n.js?release=20261219-aeris-joint-72-75";
-import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261219-aeris-joint-72-75";
+import { t, setMessageText } from "./i18n.js?release=20261220-aeris-joint-76-78";
+import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261220-aeris-joint-76-78";
 
 export function createPublicTrial({
   normalizeKana, normalizeQuizLanguage, state, renderAccountUi,
@@ -527,8 +527,8 @@ export function guestTools({state,bridge,transfer}) {
       if(room){room.dispose();room=null;target.replaceChildren();return}
       try{
         const [{mountTemporaryRoom},{showQrCode}]=await Promise.all([
-          import('../tools/room.js?release=20261219-aeris-joint-72-75'),
-          import('../tools/share-viewer.js?release=20261219-aeris-joint-72-75')]);
+          import('../tools/room.js?release=20261220-aeris-joint-76-78'),
+          import('../tools/share-viewer.js?release=20261220-aeris-joint-76-78')]);
         if(!valid()||room)return;
         room=mountTemporaryRoom({root:target,bridge,showQrCode});
         const minutes=find('#tempMinutes');

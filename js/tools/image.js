@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-joint-72-75';
-import { joinBytes } from "./file.js?release=20261219-aeris-joint-72-75";
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-76-78';
+import { joinBytes } from "./file.js?release=20261220-aeris-joint-76-78";
 
 function colorRgb(hex) {
   const normalized = String(hex || "").trim().replace(/^#/, "");

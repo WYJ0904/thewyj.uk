@@ -1,20 +1,20 @@
-import { createPublicTrial, guestTools } from "./js/core/public-trial.js?release=20261219-aeris-joint-72-75";
-import { createVersionNotices, createProductFeedback } from "./js/core/product-updates.js?release=20261219-aeris-joint-72-75";
-import { createCheckout } from "./js/membership/checkout.js?release=20261219-aeris-joint-72-75";
-const importAdminConsole = createRetryableImport(new URL("./js/admin/console.js?release=20261219-aeris-joint-72-75", import.meta.url));
-import { createSiteMessages } from "./js/account/site-messages.js?release=20261219-aeris-joint-72-75";
-import { createStatusCapsule, knowledgeActivity, outboxActivity } from "./js/core/status-capsule.js?release=20261219-aeris-joint-72-75";
-import { createOfflineRecovery } from "./js/core/offline-recovery.js?release=20261219-aeris-joint-72-75";
-import { createStudySync } from "./js/language/sync-controller.js?release=20261219-aeris-joint-72-75";
-import { createStudySession } from "./js/language/session-storage.js?release=20261219-aeris-joint-72-75";
-import { createStudyDashboard } from "./js/language/study-dashboard.js?release=20261219-aeris-joint-72-75";
-import { createPractice } from "./js/language/practice.js?release=20261219-aeris-joint-72-75";
-import { createReview } from "./js/language/review.js?release=20261219-aeris-joint-72-75";
-import { translate, displayLanguage } from './js/core/locale.js?release=20261219-aeris-joint-72-75';
-import { messages } from './js/core/messages.js?release=20261219-aeris-joint-72-75';
-import { installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261219-aeris-joint-72-75';
-import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261219-aeris-joint-72-75";
-import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261219-aeris-joint-72-75';
+import { createPublicTrial, guestTools } from "./js/core/public-trial.js?release=20261220-aeris-joint-76-78";
+import { createVersionNotices, createProductFeedback } from "./js/core/product-updates.js?release=20261220-aeris-joint-76-78";
+import { createCheckout } from "./js/membership/checkout.js?release=20261220-aeris-joint-76-78";
+const importAdminConsole = createRetryableImport(new URL("./js/admin/console.js?release=20261220-aeris-joint-76-78", import.meta.url));
+import { createSiteMessages } from "./js/account/site-messages.js?release=20261220-aeris-joint-76-78";
+import { createStatusCapsule, knowledgeActivity, outboxActivity } from "./js/core/status-capsule.js?release=20261220-aeris-joint-76-78";
+import { createOfflineRecovery } from "./js/core/offline-recovery.js?release=20261220-aeris-joint-76-78";
+import { createStudySync } from "./js/language/sync-controller.js?release=20261220-aeris-joint-76-78";
+import { createStudySession } from "./js/language/session-storage.js?release=20261220-aeris-joint-76-78";
+import { createStudyDashboard } from "./js/language/study-dashboard.js?release=20261220-aeris-joint-76-78";
+import { createPractice } from "./js/language/practice.js?release=20261220-aeris-joint-76-78";
+import { createReview } from "./js/language/review.js?release=20261220-aeris-joint-76-78";
+import { translate, displayLanguage } from './js/core/locale.js?release=20261220-aeris-joint-76-78';
+import { messages } from './js/core/messages.js?release=20261220-aeris-joint-76-78';
+import { installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261220-aeris-joint-76-78';
+import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261220-aeris-joint-76-78";
+import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261220-aeris-joint-76-78';
 let task27Ui = null;
 let developerPortalController = null;
 let developerPortalLoadPromise = null;
@@ -27,9 +27,9 @@ import {
   BACKEND_REFRESH_INTERVAL_MS,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
-} from "./js/core/config.js?release=20261219-aeris-joint-72-75";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261219-aeris-joint-72-75";
-import { capabilityProblems, detectCapabilities } from "./js/core/capabilities.js?release=20261219-aeris-joint-72-75";
+} from "./js/core/config.js?release=20261220-aeris-joint-76-78";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261220-aeris-joint-76-78";
+import { capabilityProblems, detectCapabilities } from "./js/core/capabilities.js?release=20261220-aeris-joint-76-78";
 import {
   classifyNetworkFailure,
   createApiClient, userErrorKey, responseMessage,
@@ -38,8 +38,8 @@ import {
   isTransientNetworkError,
   retryDelayWithJitter,
   waitForDelay,
-} from "./js/core/api.js?release=20261219-aeris-joint-72-75";
-import { workspaceForPath, workspaceHref, navigationKey, createWorkspaceNavigation, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261219-aeris-joint-72-75";
+} from "./js/core/api.js?release=20261220-aeris-joint-76-78";
+import { workspaceForPath, workspaceHref, navigationKey, createWorkspaceNavigation, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261220-aeris-joint-76-78";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -55,12 +55,12 @@ import {
   restoreDurableAccountSession,
   readCookieAccountSession,
   subscribeAccountSessionChanges,
-} from "./js/core/session.js?release=20261219-aeris-joint-72-75";
-import { getSafeStorage, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261219-aeris-joint-72-75";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261219-aeris-joint-72-75";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, syncWorkspaceNavigation, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261219-aeris-joint-72-75";
-import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261219-aeris-joint-72-75";
-import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261219-aeris-joint-72-75";
+} from "./js/core/session.js?release=20261220-aeris-joint-76-78";
+import { getSafeStorage, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261220-aeris-joint-76-78";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261220-aeris-joint-76-78";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, syncWorkspaceNavigation, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261220-aeris-joint-76-78";
+import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261220-aeris-joint-76-78";
+import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261220-aeris-joint-76-78";
 import {
   installMotionSystem,
   motionDuration,
@@ -74,31 +74,31 @@ import {
   invalidateToastContext,
   animateRouteViewEntrance,
   createAssetPrefetcher,
-} from "./js/core/motion.js?release=20261219-aeris-joint-72-75";
-import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261219-aeris-joint-72-75";
-import { createAndroidDownloadController } from "./js/core/download.js?release=20261219-aeris-joint-72-75";
-import { createFeatureController } from "./js/core/feature-flags.js?release=20261219-aeris-joint-72-75";
-const loadFeatureConsole = createRetryableImport(new URL("./js/core/feature-console.js?release=20261219-aeris-joint-72-75", import.meta.url));
-import { createMasteryController } from "./js/language/mastery.js?release=20261219-aeris-joint-72-75";
-import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261219-aeris-joint-72-75';
-import { wrongEntryWord } from './js/language/wrong-book.js?release=20261219-aeris-joint-72-75';
-import { wrongReviewView } from './js/language/wrong-review.js?release=20261219-aeris-joint-72-75';
-import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261219-aeris-joint-72-75";
-import { speakText, stopSpeech } from "./js/language/speech.js?release=20261219-aeris-joint-72-75";
-import { saveSpeechRate } from "./js/language/speech-rate.js?release=20261219-aeris-joint-72-75";
-import { formatFinanceMoney } from "./js/finance/format.js?release=20261219-aeris-joint-72-75";
-import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261219-aeris-joint-72-75";
-import { createDashboardView } from "./js/core/dashboard.js?release=20261219-aeris-joint-72-75";
-import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261219-aeris-joint-72-75";
-import { hasFutureWorkspaceSchema, homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261219-aeris-joint-72-75";
-import { readHomeRecord } from "./js/core/home-preferences.js?release=20261219-aeris-joint-72-75";
+} from "./js/core/motion.js?release=20261220-aeris-joint-76-78";
+import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261220-aeris-joint-76-78";
+import { createAndroidDownloadController } from "./js/core/download.js?release=20261220-aeris-joint-76-78";
+import { createFeatureController } from "./js/core/feature-flags.js?release=20261220-aeris-joint-76-78";
+const loadFeatureConsole = createRetryableImport(new URL("./js/core/feature-console.js?release=20261220-aeris-joint-76-78", import.meta.url));
+import { createMasteryController } from "./js/language/mastery.js?release=20261220-aeris-joint-76-78";
+import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261220-aeris-joint-76-78';
+import { wrongEntryWord } from './js/language/wrong-book.js?release=20261220-aeris-joint-76-78';
+import { wrongReviewView } from './js/language/wrong-review.js?release=20261220-aeris-joint-76-78';
+import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261220-aeris-joint-76-78";
+import { speakText, stopSpeech } from "./js/language/speech.js?release=20261220-aeris-joint-76-78";
+import { saveSpeechRate } from "./js/language/speech-rate.js?release=20261220-aeris-joint-76-78";
+import { formatFinanceMoney } from "./js/finance/format.js?release=20261220-aeris-joint-76-78";
+import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261220-aeris-joint-76-78";
+import { createDashboardView } from "./js/core/dashboard.js?release=20261220-aeris-joint-76-78";
+import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261220-aeris-joint-76-78";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261220-aeris-joint-76-78";
+import { readHomeRecord } from "./js/core/home-preferences.js?release=20261220-aeris-joint-76-78";
 import {
   INTERACTION_STAGES,
   beginInteraction,
   installPerfGlobal,
   interactionTraceApi,
   withInteractionFeedback,
-} from "./js/core/perf.js?release=20261219-aeris-joint-72-75";
+} from "./js/core/perf.js?release=20261220-aeris-joint-76-78";
 import {
   PLAN_ID,
   DEFAULT_ZONE,
@@ -110,9 +110,9 @@ import {
   planAt,
   studyWeek,
   validPlan,
-} from "./js/language/study-plan.js?release=20261219-aeris-joint-72-75";
-import { createPlannerView } from "./js/language/study-planner-view.js?release=20261219-aeris-joint-72-75";
-import { sanitizeStudyRecords } from "./js/language/history.js?release=20261219-aeris-joint-72-75";
+} from "./js/language/study-plan.js?release=20261220-aeris-joint-76-78";
+import { createPlannerView } from "./js/language/study-planner-view.js?release=20261220-aeris-joint-76-78";
+import { sanitizeStudyRecords } from "./js/language/history.js?release=20261220-aeris-joint-76-78";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
@@ -128,13 +128,13 @@ import {
   sanitizeJapaneseWrittenForms,
   sanitizeProfile,
   trimRubricCache,
-} from "./js/language/quiz.js?release=20261219-aeris-joint-72-75";
-import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261219-aeris-joint-72-75";
+} from "./js/language/quiz.js?release=20261220-aeris-joint-76-78";
+import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261220-aeris-joint-76-78";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
-} from "./js/language/wrong-book.js?release=20261219-aeris-joint-72-75";
+} from "./js/language/wrong-book.js?release=20261220-aeris-joint-76-78";
 import {
   accountEntitlements as accountEntitlementsModel,
   accountMembershipSummary as accountMembershipSummaryModel,
@@ -143,13 +143,13 @@ import {
   isAdmin as isAdminModel,
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
-} from "./js/membership/account.js?release=20261219-aeris-joint-72-75";
-import { MEMBERSHIP_GOALS, normalizedMembershipGoal, createAiSettings } from "./js/membership/plans.js?release=20261219-aeris-joint-72-75";
-import { paymentStatusLabel, rechargeStatusLabel } from "./js/membership/recharge.js?release=20261219-aeris-joint-72-75";
-const loadAdminFormatters = createRetryableImport(new URL("./js/admin/formatters.js?release=20261219-aeris-joint-72-75", import.meta.url));
+} from "./js/membership/account.js?release=20261220-aeris-joint-76-78";
+import { MEMBERSHIP_GOALS, normalizedMembershipGoal, createAiSettings } from "./js/membership/plans.js?release=20261220-aeris-joint-76-78";
+import { paymentStatusLabel, rechargeStatusLabel } from "./js/membership/recharge.js?release=20261220-aeris-joint-76-78";
+const loadAdminFormatters = createRetryableImport(new URL("./js/admin/formatters.js?release=20261220-aeris-joint-76-78", import.meta.url));
 let adminFormatters;
 
-const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261219-aeris-joint-72-75", import.meta.url));
+const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261220-aeris-joint-76-78", import.meta.url));
 
 const localStorage = getSafeStorage("localStorage");
 const sessionStorage = getSafeStorage("sessionStorage");
@@ -806,7 +806,7 @@ function setInlineFeedback(target, feedbackState = "idle", text = "") {
   }
 }
 
-const loadRoomClient = createRetryableImport(new URL("./js/tools/room-client.js?release=20261219-aeris-joint-72-75", import.meta.url));
+const loadRoomClient = createRetryableImport(new URL("./js/tools/room-client.js?release=20261220-aeris-joint-76-78", import.meta.url));
 const offlineRecovery = createOfflineRecovery({
   onActivity: (snapshot, synced) => statusCapsule.report('offline', outboxActivity(snapshot) || (synced ? {state:'success'} : null)),
   get toolbox() { return toolbox; },
@@ -2238,7 +2238,7 @@ function showDownload(pushHistory = true) {
 }
 
 let publicStatusController = null;
-const loadPublicStatus = createRetryableImport(new URL("./js/core/observability.js?release=20261219-aeris-joint-72-75", import.meta.url));
+const loadPublicStatus = createRetryableImport(new URL("./js/core/observability.js?release=20261220-aeris-joint-76-78", import.meta.url));
 
 async function showStatus(pushHistory = true) {
   stopProjectActivity();
@@ -3641,7 +3641,7 @@ async function apiGet(path,options={}) {
   try{return await accountApiGet(path,options);}catch(error){if(error.code!=='policy_consent_required')throw error;await task27Ui.reaccept();return accountApiGet(path,options);}
 }
 const loadDeveloperPortalModule = createRetryableImport(
-  new URL("./js/account/api-tokens.js?release=20261219-aeris-joint-72-75", import.meta.url),
+  new URL("./js/account/api-tokens.js?release=20261220-aeris-joint-76-78", import.meta.url),
 );
 async function ensureDeveloperPortalController() {
   if (developerPortalController) return developerPortalController;
@@ -3666,7 +3666,7 @@ async function ensureDeveloperPortalController() {
   return developerPortalLoadPromise;
 }
 
-const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261219-aeris-joint-72-75", import.meta.url));
+const loadPk = createRetryableImport(new URL("./js/language/pk.js?release=20261220-aeris-joint-76-78", import.meta.url));
 if (/^#pk=[A-F0-9]{16}$/.test(location.hash)) {
   sessionStorage.setItem('pkInvite', location.hash.slice(4));
   history.replaceState(history.state, '', location.pathname);
@@ -3682,18 +3682,18 @@ async function openPk() {
 document.getElementById('openPk')?.addEventListener('click', openPk);
 
 const toolbox = installLazyTools({
-  loadTools: createRetryableImport(new URL("./tools.js?release=20261219-aeris-joint-72-75", import.meta.url)),
-  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261219-aeris-joint-72-75", import.meta.url)),
+  loadTools: createRetryableImport(new URL("./tools.js?release=20261220-aeris-joint-76-78", import.meta.url)),
+  loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261220-aeris-joint-76-78", import.meta.url)),
   onReady: () => renderDashboard(),
 });
 
-const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261219-aeris-joint-72-75", import.meta.url));
-const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261219-aeris-joint-72-75", import.meta.url));
-const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261219-aeris-joint-72-75", import.meta.url));
-const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261219-aeris-joint-72-75", import.meta.url));
-const loadKnowledgeModule = createRetryableImport(new URL("./js/knowledge/app.js?release=20261219-aeris-joint-72-75", import.meta.url));
-const loadCurriculumModule = createRetryableImport(new URL("./js/curriculum/app.js?release=20261219-aeris-joint-72-75", import.meta.url));
-const loadProfileModule = createRetryableImport(new URL("./js/profile/app.js?release=20261219-aeris-joint-72-75", import.meta.url));
+const loadFinanceModule = createRetryableImport(new URL("./js/finance/app.js?release=20261220-aeris-joint-76-78", import.meta.url));
+const loadCandidateModule = createRetryableImport(new URL("./js/finance/candidates.js?release=20261220-aeris-joint-76-78", import.meta.url));
+const loadTransferModule = createRetryableImport(new URL("./js/transfer/app.js?release=20261220-aeris-joint-76-78", import.meta.url));
+const loadClipboardModule = createRetryableImport(new URL("./js/clipboard/app.js?release=20261220-aeris-joint-76-78", import.meta.url));
+const loadKnowledgeModule = createRetryableImport(new URL("./js/knowledge/app.js?release=20261220-aeris-joint-76-78", import.meta.url));
+const loadCurriculumModule = createRetryableImport(new URL("./js/curriculum/app.js?release=20261220-aeris-joint-76-78", import.meta.url));
+const loadProfileModule = createRetryableImport(new URL("./js/profile/app.js?release=20261220-aeris-joint-76-78", import.meta.url));
 
 financeController = createLazyController({
   methods: ["syncNow", "verifyTransaction", "render", "setSubView"],
@@ -4245,7 +4245,7 @@ function showAuthTransition(message = t('auth.checking')) {
     overlay.setAttribute("aria-label", message);
     overlay.setAttribute("aria-hidden", "false");
     overlay.innerHTML = '<div class="entry-content">' +
-      '<img class="entry-logo" src="/icon-192.png?release=20261219-aeris-joint-72-75" width="76" height="76" alt="" />' +
+      '<img class="entry-logo" src="/icon-192.png?release=20261220-aeris-joint-76-78" width="76" height="76" alt="" />' +
       '<strong>Aeris</strong>' +
       '<span class="entry-progress" aria-hidden="true"></span>' +
       '</div>';
@@ -5064,7 +5064,7 @@ async function boot() {
     return results;
   }
   const importUnifiedSearch = createRetryableImport(
-    new URL("./js/core/unified-search.js?release=20261219-aeris-joint-72-75", import.meta.url),
+    new URL("./js/core/unified-search.js?release=20261220-aeris-joint-76-78", import.meta.url),
   );
   async function ensureUnifiedSearchController() {
     if (unifiedSearchController) return unifiedSearchController;
@@ -5502,7 +5502,7 @@ async function boot() {
     }
     adminEmailCenterController?.load();
   }
-  const observabilityModule = createRetryableImport(new URL("./js/admin/observability.js?release=20261219-aeris-joint-72-75", import.meta.url));
+  const observabilityModule = createRetryableImport(new URL("./js/admin/observability.js?release=20261220-aeris-joint-76-78", import.meta.url));
   let adminObservabilityController = null;
   async function loadAdminObservability() {
     if (!isAdmin()) return;
@@ -5521,7 +5521,7 @@ async function boot() {
     }
     void adminObservabilityController?.load();
   }
-  const costModule = createRetryableImport(new URL("./js/admin/cost-control.js?release=20261219-aeris-joint-72-75", import.meta.url));
+  const costModule = createRetryableImport(new URL("./js/admin/cost-control.js?release=20261220-aeris-joint-76-78", import.meta.url));
   let adminCostController = null;
   async function loadAdminCostControl() {
     if (!isAdmin()) return;

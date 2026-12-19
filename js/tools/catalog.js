@@ -1,5 +1,5 @@
-import { displayLanguage } from '../core/locale.js?release=20261219-aeris-joint-72-75';
-import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261219-aeris-joint-72-75';
+import { displayLanguage } from '../core/locale.js?release=20261220-aeris-joint-76-78';
+import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261220-aeris-joint-76-78';
 
 function localized(row, index, original) {
   const locale = displayLanguage();
