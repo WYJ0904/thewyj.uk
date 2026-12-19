@@ -1,7 +1,7 @@
-import { t } from "./i18n.js?release=20261219-aeris-workspace-grid-r2";
-import { classifyNetworkFailure } from "./api.js?release=20261219-aeris-workspace-grid-r2";
-import { createOfflineDraftStore, createOfflineOutbox, ALLOWED_OUTBOX_KINDS } from "./storage.js?release=20261219-aeris-workspace-grid-r2";
-import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-workspace-grid-r2";
+import { t } from "./i18n.js?release=20261219-aeris-hotfix-66-r2";
+import { classifyNetworkFailure } from "./api.js?release=20261219-aeris-hotfix-66-r2";
+import { createOfflineDraftStore, createOfflineOutbox, ALLOWED_OUTBOX_KINDS } from "./storage.js?release=20261219-aeris-hotfix-66-r2";
+import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-hotfix-66-r2";
 
 export function createOfflineRecovery(host) {
   const {
@@ -150,9 +150,9 @@ export function createOfflineRecovery(host) {
   async function renderOfflineRecoveryUI() {
     const revision = ++snapshotRevision;
     const snapshot = await computeOfflineRecoverySnapshot();
-    if (snapshot.owner !== offlineRecoveryOwner()) return;
+    if (snapshot.owner !== offlineRecoveryOwner() || revision !== snapshotRevision) return;
     const recentlySynced = lastOfflineSyncSuccessAt > 0 && (Date.now() - lastOfflineSyncSuccessAt) < 3500;
-    if (revision === snapshotRevision && !host.sessionRestorePending) host.onActivity?.(snapshot, recentlySynced);
+    if (!host.sessionRestorePending) host.onActivity?.(snapshot, recentlySynced);
     const pill = $("offlineSyncStatusPill");
     const pillLabel = $("offlineSyncStatusLabel");
     if (pill && pillLabel) {
@@ -193,6 +193,15 @@ export function createOfflineRecovery(host) {
         pill.classList.remove("hidden");
         pill.dataset.syncTone = tone;
         pillLabel.textContent = label;
+        const count = snapshot.draftCount;
+        pill.dataset.compact = tone === "error" ? t("recoveryUI.short.attention")
+          : snapshot.syncingCount ? t("recoveryUI.short.syncing")
+          : snapshot.browserOffline ? t("recoveryUI.short.offline")
+          : tone === "warning" ? t("recoveryUI.short.pending")
+          : recentlySynced ? t("recoveryUI.short.saved")
+          : t("recoveryUI.short.draft", {count:count > 99 ? "99+" : count});
+        pill.title = label;
+        pill.setAttribute("aria-label", t("nav.offline") + " · " + label);
       } else {
         if (!pill.hidden) {
           pill.hidden = true;

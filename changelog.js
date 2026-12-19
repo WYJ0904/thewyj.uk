@@ -1,6 +1,20 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.19.4",
+  "features": [],
+  "security": [],
+  "build": "2026-12-19-aeris-hotfix-66",
+  "date": "2026-12-19",
+  "title": "Aeris V6.3 — 工作台与移动导航",
+  "improvements": [
+    "拖动卡片时可在边缘自动滚动。手机导航、搜索筛选和刷新提示更紧凑。"
+  ],
+  "fixes": [
+    "归档通知时会显示进度。剪贴板无匹配项时会清空详情，语音失败会显示错误提示。"
+  ]
+},
+{
   "version": "2026.12.19.3",
   "build": "2026-12-19-aeris-workspace-grid",
   "date": "2026-12-19",

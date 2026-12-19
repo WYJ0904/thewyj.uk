@@ -1072,7 +1072,7 @@ export const records = {
   'clip.edit': ["本机编辑","Editing locally","端末で編集中"],
   'clip.hint': ["在此输入文本、粘贴链接或直接 Ctrl+V / 拖入图片后发送至其他设备…","Type text, paste a link, or paste or drop an image to send to another device…","テキストを入力、リンクや画像を貼り付け、または画像をドロップして他の端末に送信…"],
   'clip.preview': ["待发送图片预览","Image to send","送信する画像"],
-  'clip.imagePrivacy': ["通过 Task28 私有 R2 通道加密传输 · 7 天自动清理","Encrypted transfer via Task28 private R2 storage · Deleted automatically after 7 days","非公開の R2 ストレージで暗号化転送・7日後に自動削除"],
+  'clip.imagePrivacy': ["私密加密传输，7 天后自动清理","Encrypted transfer. Automatically deleted after 7 days.","暗号化して転送し、7日後に自動削除します。"],
   'clip.removeImage': ["移除已选图片","Remove selected image","選択した画像を外す"],
   'clip.remove': ["移除","Remove","外す"],
   'clip.warning': ["敏感内容保护提示","Sensitive content warning","機密情報の保護に関する注意"],

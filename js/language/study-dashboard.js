@@ -1,11 +1,11 @@
-import { formatDateTime, formatNumber } from "../core/locale.js?release=20261219-aeris-workspace-grid-r2";
-import { t } from "../core/i18n.js?release=20261219-aeris-workspace-grid-r2";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-workspace-grid-r2";
-import { showToast } from "../core/motion.js?release=20261219-aeris-workspace-grid-r2";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261219-aeris-workspace-grid-r2";
-import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261219-aeris-workspace-grid-r2";
-import { formatDuration } from "./history.js?release=20261219-aeris-workspace-grid-r2";
-import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261219-aeris-workspace-grid-r2";
+import { formatDateTime, formatNumber } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
+import { t } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
+import { showToast } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261219-aeris-hotfix-66-r2";
+import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261219-aeris-hotfix-66-r2";
+import { formatDuration } from "./history.js?release=20261219-aeris-hotfix-66-r2";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261219-aeris-hotfix-66-r2";
 
 export function createStudyDashboard(host) {
   const {
@@ -22,13 +22,14 @@ export function createStudyDashboard(host) {
     if (!item || state.achievements[id]) return;
     state.achievements[id] = new Date().toISOString();
     saveAchievements();
-    showAchievementToast(t('awards.new',{title:item.title}));
+    showAchievementToast(t('awards.new',{title:item.title}), {tone:'success'});
     renderAchievements();
   }
 
   function showAchievementToast(message, options = {}) {
+    if (typeof options === "string") options = {tone:options};
+    const tone = options.tone || "info";
     if (document.documentElement.dataset.p07Ui === "enabled") {
-      const tone = options.tone || "success";
       showToast({
         tone,
         message,
@@ -46,7 +47,8 @@ export function createStudyDashboard(host) {
     if (!toast) return;
     clearTimeout(achievementToastTimer);
     clearTimeout(achievementToastHideTimer);
-    toast.textContent = message;
+    toast.dataset.tone = tone;
+    toast.textContent = t("feedbackUI." + (tone === "success" ? "done" : tone)) + " · " + message;
     toast.classList.remove("hidden", "is-leaving");
     window.requestAnimationFrame(() => toast.classList.add("is-visible"));
     achievementToastTimer = window.setTimeout(() => {
@@ -87,7 +89,7 @@ export function createStudyDashboard(host) {
       if (notify) {
         showAchievementToast(unlockedNow.length === 1
           ? t('awards.new',{title:unlockedNow[0].title})
-          : t('awards.many',{count:unlockedNow.length}));
+          : t('awards.many',{count:unlockedNow.length}), {tone:'success'});
       }
     }
     return metrics;

@@ -1,11 +1,11 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-workspace-grid-r2";
-import { APP_VERSION } from "../core/config.js?release=20261219-aeris-workspace-grid-r2";
-import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261219-aeris-workspace-grid-r2";
-import { $ } from "../core/ui.js?release=20261219-aeris-workspace-grid-r2";
-import { PLAN_ID } from "./study-plan.js?release=20261219-aeris-workspace-grid-r2";
-import { sanitizeStudyRecords } from "./history.js?release=20261219-aeris-workspace-grid-r2";
-import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261219-aeris-workspace-grid-r2";
-import { sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-workspace-grid-r2";
+import { t } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
+import { APP_VERSION } from "../core/config.js?release=20261219-aeris-hotfix-66-r2";
+import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261219-aeris-hotfix-66-r2";
+import { $ } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
+import { PLAN_ID } from "./study-plan.js?release=20261219-aeris-hotfix-66-r2";
+import { sanitizeStudyRecords } from "./history.js?release=20261219-aeris-hotfix-66-r2";
+import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261219-aeris-hotfix-66-r2";
+import { sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-hotfix-66-r2";
 
 export function createStudySync(host) {
   const {

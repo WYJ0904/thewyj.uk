@@ -1,0 +1,418 @@
+{
+  "mode": "matrix",
+  "environment": "Chrome + local Pages handlers and temporary D1",
+  "checks": [
+    "status slow, resistance and reversal",
+    "status touchcancel, second touch, Escape, blur",
+    "status horizontal, native scroll, non-top and nested scroll",
+    "status fast, delayed response, repeat, language and actual data",
+    "status 500 retained data",
+    "status 503 retained data",
+    "status offline retained data",
+    "status online recovery",
+    "status abort pending read",
+    "changelog slow, resistance and reversal",
+    "changelog touchcancel, second touch, Escape, blur",
+    "changelog horizontal, native scroll, non-top and nested scroll",
+    "changelog fast, delayed response, repeat, language and actual data",
+    "changelog 500 retained data",
+    "changelog 503 retained data",
+    "changelog offline retained data",
+    "changelog online recovery",
+    "changelog abort pending read",
+    "changelog excluded views"
+  ],
+  "reads": [
+    {
+      "action": "initial",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 2948
+    },
+    {
+      "action": "fast + repeated",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 2105
+    },
+    {
+      "action": "500",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 500,
+      "elapsedMs": 63
+    },
+    {
+      "action": "503",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 503,
+      "elapsedMs": 57
+    },
+    {
+      "action": "offline",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": "net::ERR_INTERNET_DISCONNECTED",
+      "elapsedMs": 7
+    },
+    {
+      "action": "reconnected",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 632
+    },
+    {
+      "action": "abort",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": "net::ERR_ABORTED",
+      "elapsedMs": 17
+    },
+    {
+      "action": "initial",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1152
+    },
+    {
+      "action": "fast + repeated",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1621
+    },
+    {
+      "action": "500",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 500,
+      "elapsedMs": 59
+    },
+    {
+      "action": "503",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 503,
+      "elapsedMs": 54
+    },
+    {
+      "action": "offline",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": "net::ERR_INTERNET_DISCONNECTED",
+      "elapsedMs": 3
+    },
+    {
+      "action": "reconnected",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 166
+    },
+    {
+      "action": "abort",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": "net::ERR_ABORTED",
+      "elapsedMs": 12
+    },
+    {
+      "action": "startup /changelog?view=roadmap",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1205
+    },
+    {
+      "action": "startup /changelog?view=android",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1182
+    },
+    {
+      "action": "startup /trial",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1217
+    }
+  ],
+  "errors": [],
+  "browser": "159.0.8154.59",
+  "status": [
+    {
+      "phase": "drag",
+      "atMs": 5212.9000000059605,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 5744.5,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 5773.70000000298,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 5798.9000000059605,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 5853,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 6186.10000000149,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 6211.20000000298,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 6236.30000000447,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 6631.9000000059605,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 6657.10000000149,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 6678,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 7077.70000000298,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 7102.80000000447,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 7127.9000000059605,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 7515.30000000447,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 7540.30000000447,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 7565.80000000447,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 7957,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 10761.40000000596,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 10773.70000000298,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "pending",
+      "atMs": 10793,
+      "responseEndMs": 4630,
+      "completed": 1
+    },
+    {
+      "phase": "success",
+      "atMs": 12906.10000000149,
+      "responseEndMs": 12895.90000000596,
+      "completed": 2
+    }
+  ],
+  "changelog": [
+    {
+      "phase": "drag",
+      "atMs": 2374.7999999970198,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 2840.89999999851,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 2875.7999999970198,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 2895.2999999970198,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 2945.1999999955297,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 3274.1999999955297,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 3303.6999999955297,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 3324.39999999851,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 3728.39999999851,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 3757.6999999955297,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 3778.89999999851,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 4182.79999999702,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 4216.0999999940395,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 4237,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 4641,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 4670.29999999702,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 4691.0999999940395,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "idle",
+      "atMs": 5086.89999999851,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "drag",
+      "atMs": 7811.69999999553,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "armed",
+      "atMs": 7825,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "pending",
+      "atMs": 7848.29999999702,
+      "responseEndMs": 1418.5999999940395,
+      "completed": 1
+    },
+    {
+      "phase": "success",
+      "atMs": 9509.29999999702,
+      "responseEndMs": 9467.39999999851,
+      "completed": 2
+    }
+  ],
+  "outboxClaims": 0,
+  "passed": true
+}

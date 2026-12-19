@@ -1,0 +1,130 @@
+{
+  "errors": [],
+  "drag": {
+    "start": {
+      "frames": 16,
+      "changes": 1,
+      "maxError": "0.0",
+      "widths": [
+        500
+      ],
+      "scroll": 0
+    },
+    "hold": {
+      "frames": 26,
+      "changes": 0,
+      "maxError": "0.0",
+      "widths": [
+        500
+      ],
+      "scroll": 0
+    },
+    "reverse": {
+      "frames": 48,
+      "changes": 6,
+      "maxError": "0.0",
+      "widths": [
+        500
+      ],
+      "scroll": -66
+    },
+    "edge": {
+      "frames": 20,
+      "changes": 0,
+      "maxError": "0.0",
+      "widths": [
+        500
+      ],
+      "scroll": 0
+    },
+    "cross": {
+      "frames": 15,
+      "changes": 2,
+      "maxError": "0.0",
+      "widths": [
+        500
+      ],
+      "scroll": 0
+    },
+    "scroll": {
+      "frames": 41,
+      "changes": 1,
+      "maxError": "0.0",
+      "widths": [
+        500
+      ],
+      "scroll": 181
+    },
+    "wheel": {
+      "frames": 30,
+      "changes": 0,
+      "maxError": "0.0",
+      "widths": [
+        500
+      ],
+      "scroll": -3
+    },
+    "release": {
+      "frames": 15,
+      "changes": 1,
+      "maxError": "0.0",
+      "widths": [
+        500
+      ],
+      "scroll": 5
+    }
+  },
+  "staleDetail": false,
+  "staleSearch": false,
+  "detailWhilePending": false,
+  "oldFilter": false,
+  "archived": true,
+  "nav": [
+    [
+      "siteNavToggle",
+      6,
+      44,
+      44
+    ],
+    [
+      "site-brand",
+      6,
+      40,
+      44
+    ],
+    [
+      "navLanguage",
+      6,
+      44,
+      44
+    ],
+    [
+      "offlineSyncStatusPill",
+      6,
+      42,
+      44
+    ],
+    [
+      "notificationBellBtn",
+      6,
+      44,
+      44
+    ],
+    [
+      "homeSearchBtn",
+      6,
+      44,
+      44
+    ],
+    [
+      "themeToggleBtn",
+      6,
+      44,
+      44
+    ]
+  ],
+  "resultsHeight": 185.8125,
+  "pullHeight": 40,
+  "toast": "错误\n⊗\n\n云端语音认证失败，暂时无法朗读。请联系管理员（tts_auth_failed）。\n\n关闭",
+  "tone": "error"
+}

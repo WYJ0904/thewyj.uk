@@ -1,22 +1,22 @@
 import {
   ui, privacyField, dataText,
-} from "./security-copy.js?release=20261219-aeris-workspace-grid-r2";
+} from "./security-copy.js?release=20261219-aeris-hotfix-66-r2";
 export {
   securityCopy, privacyGlossary, privacyField, dataUICopy,
-} from "./security-copy.js?release=20261219-aeris-workspace-grid-r2";
+} from "./security-copy.js?release=20261219-aeris-hotfix-66-r2";
 import {
   BACKUP_FORMAT, BACKUP_MAX_BYTES, clientEncryptEnvelope, clientDecryptContainer,
   triggerBrowserDownload,
-} from "./backup-envelope.js?release=20261219-aeris-workspace-grid-r2";
-import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-workspace-grid-r2";
-import { t } from '../core/i18n.js?release=20261219-aeris-workspace-grid-r2';
-import { inboxCopy } from './event-copy.js?release=20261219-aeris-workspace-grid-r2';
-import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-workspace-grid-r2';
+} from "./backup-envelope.js?release=20261219-aeris-hotfix-66-r2";
+import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-hotfix-66-r2";
+import { t } from '../core/i18n.js?release=20261219-aeris-hotfix-66-r2';
+import { inboxCopy } from './event-copy.js?release=20261219-aeris-hotfix-66-r2';
+import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
 
-import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-workspace-grid-r2';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-workspace-grid-r2';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-workspace-grid-r2';
-import { attachSwipeActions, prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-workspace-grid-r2';
+import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-hotfix-66-r2';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-hotfix-66-r2';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-hotfix-66-r2';
+import { attachSwipeActions, prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-hotfix-66-r2';
 
 const date=value=>value && Number.isFinite(Date.parse(value)) ? formatDateTime(new Date(value),{dateStyle:'short',timeStyle:'medium'}) : ui('security.noRecord');
 const labels={get none(){return ui('security.off')},get email(){return ui('security.email')},get totp(){return ui('security.totp')}};
@@ -379,6 +379,7 @@ export function createSecurityCenter({
       host.addEventListener('click',event=>{
         const target=event.target;
         if(!(target instanceof Element))return;
+        if(target.closest('.nc-item[aria-busy=true],.nc-detail-actions[aria-busy=true]'))return;
         if(target.closest('[data-task27-close]')){closeModal('task27Inbox');return;}
         const filterBtn=target.closest('[data-nc-filter]');
         if(filterBtn){
@@ -504,15 +505,41 @@ export function createSecurityCenter({
     return root;
   }
 
+  function syncArchiveFeedback(node,message){
+    const k=msgKey(message),busy=archiving.has(k);
+    const row=node.querySelector(`.nc-item[data-nc-key="${CSS.escape(k)}"]`);
+    const actions=selectedKey===k?node.querySelector('.nc-detail-actions'):null;
+    const label=ui(message.archived_at?'security.restoring':'security.archiving');
+    for(const area of [row,actions]){
+      if(!area)continue;
+      if(busy)area.setAttribute('aria-busy','true');
+      else area.removeAttribute('aria-busy');
+      for(const control of area.querySelectorAll('button')){
+        if(control.matches('.nc-item-hit'))control.setAttribute('aria-disabled',String(busy));
+        else control.disabled=busy;
+        if(control.matches('.swipe-action,[data-archive-id]')){
+          control.textContent=busy?label:ui(message.archived_at?'security.restore':'security.archive');
+        }
+      }
+    }
+    const snippet=row?.querySelector('.nc-item-snippet');
+    if(snippet){
+      snippet.setAttribute('role','status');
+      snippet.textContent=busy?label:String(inboxCopy(message).body||'').replace(/\s+/g,' ').trim().slice(0,84);
+    }
+    const all=node.querySelector('[data-read-all]');
+    if(all)all.disabled=archiving.size>0||!inboxState?.unread_count||inboxOffline;
+  }
+
   async function archiveMessage(node,button,message,anchor=button){
     const itemKey=msgKey(message),pending=archiving,snapshot=key();
     if(inboxOffline||pending.has(itemKey)||!getSession()||!getAccount())return;
     const {source,id}=message,archived=!message.archived_at;
-    const index=inboxState.messages.indexOf(message);
+    const index=inboxState.messages.indexOf(message),viewKey=inboxCacheKey();
+    if(index<0)return;
     const current=()=>snapshot===key()&&pending===archiving;
     pending.add(itemKey);
-    anchor?.setAttribute('aria-busy','true');
-    button.disabled=true;
+    syncArchiveFeedback(node,message);
     status(node,'');
     try{
       const reply=await api('/api/notifications/archive',{source,id,archived});
@@ -520,15 +547,29 @@ export function createSecurityCenter({
       if(reply?.ok!==true||reply.source!==source||reply.id!==id||reply.action!==(archived?'archive':'unarchive')){
         throw new Error(ui('security.failure'));
       }
-      if(selectedKey===itemKey)selectedKey='';
+      ++inboxSeq;
+      ++readSeq;
       inboxCache.clear();
       const offOwner=getOfflineOwner();
       if(offOwner)offlineDrafts?.remove(offOwner,'notifications:inbox');
       broadcastNotifSync();
       if(node.classList.contains('hidden'))return;
-      const restore=docFocus();
+      const restore=docFocus()&&viewKey===inboxCacheKey();
+      const row=node.querySelector(`.nc-item[data-nc-key="${CSS.escape(itemKey)}"]`);
+      if(row && (filter==='archived')!==archived){
+        if(selectedKey===itemKey){
+          selectedKey='';
+          syncMobileDetailState(node,false);
+          renderDetailPane(node,null,false);
+        }
+        inboxState.messages=inboxState.messages.filter(m=>msgKey(m)!==itemKey);
+        const exit=animateElement(row,[{opacity:1},{opacity:0,transform:'translateX(-12px)'}],150);
+        if(exit)await exit.finished.catch(()=>{});
+        row.remove();
+      }
+      if(!current()||node.classList.contains('hidden'))return;
       await drawInbox({forceNetwork:true});
-      if(current()&&restore&&docFocus()&&!node.classList.contains('hidden')){
+      if(current()&&restore&&viewKey===inboxCacheKey()&&docFocus()&&!node.classList.contains('hidden')){
         const hits=node.querySelectorAll('.nc-item-hit');
         (hits[Math.min(index,hits.length-1)]||node.querySelector('[data-inbox-refresh]'))?.focus({preventScroll:true});
       }
@@ -536,7 +577,7 @@ export function createSecurityCenter({
       if(current())status(node,error.message||ui('security.failure'));
     }finally{
       pending.delete(itemKey);
-      anchor?.removeAttribute('aria-busy');
+      if(current())syncArchiveFeedback(node,inboxState?.messages?.find(m=>msgKey(m)===itemKey)||message);
       if(button.isConnected&&current()){
         button.disabled=false;
         if(docFocus()&&!node.classList.contains('hidden'))anchor.focus({preventScroll:true});
@@ -597,7 +638,7 @@ export function createSecurityCenter({
       if(labelSpan)labelSpan.textContent=ui('security.total',{count:unreadTotal});
       readAllBtn.setAttribute('aria-label',ui('security.countAll',{count:unreadTotal}));
       readAllBtn.title=ui('security.countAll',{count:unreadTotal});
-      readAllBtn.disabled=!unreadTotal||offline;
+      readAllBtn.disabled=!unreadTotal||offline||archiving.size>0;
     }
     const refreshBtn=root.querySelector('[data-inbox-refresh]');
     if(refreshBtn)refreshBtn.disabled=Boolean(offline);
@@ -670,6 +711,7 @@ export function createSecurityCenter({
     const pane=root.querySelector('[data-nc-detail-pane]');
     if(!pane)return;
     pane.innerHTML=renderDetailMarkup(selected,offline);
+    if(selected&&archiving.has(msgKey(selected)))syncArchiveFeedback(node,selected);
     const scrollEl=pane.querySelector('.nc-detail-scroll');
     if(scrollEl)scrollEl.scrollTop=0;
     if(mobileSlide){
@@ -764,6 +806,7 @@ export function createSecurityCenter({
       }
     }
     renderDetailPane(node,selected,offline,{animate:animateList});
+    for(const m of messages)if(archiving.has(msgKey(m)))syncArchiveFeedback(node,m);
   }
 
   function applyLocalReadPatch(node,source,id,{pendingSync=false}={}){
@@ -817,17 +860,18 @@ export function createSecurityCenter({
   }
 
   function persistReadReceipt(node,source,id){
-    const snapshot=key(),opSeq=++readSeq;
+    const snapshot=key(),opSeq=++readSeq,viewKey=inboxCacheKey();
+    const params={source,id,filter,category,page:String(page)};
     const task=readPersistChain.then(async()=>{
       if(snapshot!==key())return;
       try{
         if(navigator.onLine===false)throw Object.assign(new Error('offline'),{status:0});
-        const res=await api('/api/notifications/read',{source,id,filter,category,page:String(page)});
-        if(snapshot!==key())return;
+        const res=await api('/api/notifications/read',params);
+        if(snapshot!==key()||opSeq!==readSeq||viewKey!==inboxCacheKey())return;
         lastInboxSyncAt=Date.now();
         inboxState=inboxState?{...inboxState,unread_count:res.unread_count,unread_by_category:res.unread_by_category||inboxState.unread_by_category}:res;
         inboxCache.set(inboxCacheKey(),res);
-        cacheInboxSnapshot(res);
+        if(viewKey==='all||1')cacheInboxSnapshot(res);
         setBadge(res.unread_count);
         broadcastNotifSync(res.unread_count);
         if(opSeq===readSeq){
@@ -860,6 +904,7 @@ export function createSecurityCenter({
 
   async function selectMessageInPlace(node,source,id){
     const nextKey=`${source}:${id}`;
+    if(archiving.has(nextKey)||!inboxState?.messages?.some(m=>msgKey(m)===nextKey))return;
     const prevKey=selectedKey;
     selectedKey=nextKey;
     const isMobile=window.innerWidth<768;
@@ -910,11 +955,18 @@ export function createSecurityCenter({
   }
 
   async function switchInboxView(node){
+    const switchSeq=++inboxSeq;
     const cKey=inboxCacheKey();
     const cached=inboxCache.get(cKey)||buildOptimisticFilteredView();
     syncInboxControls(node,cached||inboxState||{unread_count:0,unread_by_category:{}},inboxOffline,inboxPendingReadKeys.size);
+    syncMobileDetailState(node,false);
     if(cached){
       await renderInboxState(node,cached,{offline:inboxOffline,animateList:true,preserveScroll:false});
+      if(switchSeq!==inboxSeq)return;
+    }else{
+      inboxState=null;
+      renderInboxSkeleton(node);
+      node.querySelector('[data-nc-pagination]').hidden=true;
     }
     try{
       await drawInbox({silent:Boolean(cached),animateList:!cached,preserveScroll:false});
@@ -940,7 +992,7 @@ export function createSecurityCenter({
       await renderInboxState(node,data,{offline:false,animateList,preserveScroll});
     }catch(error){
       if(snapshot!==key()||seq!==inboxSeq)return;
-      const cached=inboxCache.get(inboxCacheKey())||(filter==='all'&&!category&&page===1?readCachedInboxSnapshot():null)||readCachedInboxSnapshot();
+      const cached=inboxCache.get(inboxCacheKey())||(filter==='all'&&!category&&page===1?readCachedInboxSnapshot():null);
       if(cached&&(navigator.onLine===false||!error?.status||error.status>=500)){
         await renderInboxState(node,cached,{offline:true,animateList,preserveScroll});
         return;
@@ -948,6 +1000,10 @@ export function createSecurityCenter({
       if(!silent){
         const listPane=node.querySelector('[data-nc-list-pane]');
         inboxSwipe?.reset();
+        inboxState=null;
+        selectedKey='';
+        syncMobileDetailState(node,false);
+        renderDetailPane(node,null,false);
         if(listPane)listPane.innerHTML=`<div class="nc-empty"><p>${esc(error?.message||ui('security.syncFailure'))}</p><button type="button" class="button-secondary" data-inbox-retry>${esc(ui('security.retry'))}</button></div>`;
       }
       throw error;

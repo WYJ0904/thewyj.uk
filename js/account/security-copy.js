@@ -1,8 +1,10 @@
-import { translate } from '../core/locale.js?release=20261219-aeris-workspace-grid-r2';
-import { t } from '../core/i18n.js?release=20261219-aeris-workspace-grid-r2';
-import { displayLanguage } from '../core/locale.js?release=20261219-aeris-workspace-grid-r2';
+import { translate } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
+import { t } from '../core/i18n.js?release=20261219-aeris-hotfix-66-r2';
+import { displayLanguage } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
 
 export const securityCopy = {
+  'archiving': ["正在归档…","Archiving…","アーカイブ中…"],
+  'restoring': ["正在恢复…","Restoring…","復元中…"],
   'noRecord': ["尚无记录","No records yet","記録はありません"],
   'off': ["未开启","Off","オフ"],
   'email': ["邮箱验证码","Email code","メール認証コード"],

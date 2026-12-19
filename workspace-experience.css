@@ -2210,10 +2210,39 @@ html[data-p07-ui="enabled"] #publicHome[data-session-mode="authenticated"] .v3-s
 }
 
 
-@media (max-width: 379px) {
+@media (max-width: 768px) {
+  html body.is-authenticated #accountBar.site-nav .site-nav-bar {
+    flex-wrap: nowrap;
+    gap: clamp(0px, calc((100% - 322px) / 6), 8px);
+  }
+  body.is-authenticated #accountBar #offlineSyncStatusPill:not([hidden]) {
+    flex: 0 1 auto;
+    min-width: 42px;
+    min-height: 44px;
+    padding: 2px;
+    justify-content: center;
+    font-size: var(--ds-text-xs);
+  }
+  #accountBar #offlineSyncStatusPill[data-compact] > span { display: none; }
+  #accountBar #offlineSyncStatusPill::after {
+    content: attr(data-compact);
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  #accountBar #offlineSyncStatusPill[data-sync-tone=error] { color: var(--ds-error); }
+  #accountBar #offlineSyncStatusPill[data-sync-tone=warning] { color: var(--ds-warning); }
+  #accountBar #restrictionLink { font-size: var(--ds-text-xs); white-space: normal; overflow-wrap: anywhere; }
+  #statusCapsule:not([hidden]) { padding: 3px 8px; }
+  #statusCapsule #statusCapsuleToggle { min-height: 44px; padding: 3px 10px; gap: 6px; }
+  #statusCapsule:not([data-expanded=true]) #statusCapsuleToggle .capsule-detail {
+    white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
+  }
+}
+@media (max-width: 460px) {
   body.is-authenticated #accountBar .site-brand {
-    flex: 0 0 44px;
-    min-width: 44px;
+    flex: 0 0 40px;
+    min-width: 40px;
     min-height: 44px;
     justify-content: center;
     padding: 0;
@@ -2221,6 +2250,21 @@ html[data-p07-ui="enabled"] #publicHome[data-session-mode="authenticated"] .v3-s
   body.is-authenticated #accountBar .site-brand-copy { display: none; }
   body.is-authenticated #accountBar .site-nav-spacer { display: none; }
   body.is-authenticated #accountBar .site-nav-bar { justify-content: space-between; }
+  html:lang(ja) #accountBar #navLanguage { flex-basis: 44px; font-size: var(--ds-text-xs); }
+  html:lang(ja) #accountBar #navLanguage .display-language { width: 44px; }
+  body.is-authenticated #accountBar:has(#restrictionLink:not([hidden])) .site-nav-bar {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0,1fr));
+    gap: 0;
+  }
+  body.is-authenticated #accountBar #restrictionLink:not([hidden]) { grid-row: 2; grid-column: 1 / -1; }
+  html[data-p07-ui] #versionNotice.version-notice:not(.hidden) { flex-wrap: nowrap; }
+  html[data-p07-ui] #versionNotice .version-notice-copy :is(strong,p) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100%;
+  }
 }
 
 
