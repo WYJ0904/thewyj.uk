@@ -1417,7 +1417,6 @@ html[data-p07-ui="enabled"] .auth-tabs .ds-tab-indicator.seg-indicator {
   border: 1px solid var(--ds-border);
   background: var(--ds-surface);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-  transition: transform 240ms var(--ds-ease-spring), width 240ms var(--ds-ease-spring), height 240ms var(--ds-ease-spring);
 }
 
 html[data-p07-ui="enabled"] .auth-tabs > button {
@@ -6384,13 +6383,12 @@ html[data-p07-ui="enabled"] .v3-nav-indicator {
   top: 0;
   width: 3px;
   height: 22px;
+  z-index: 1;
   border-radius: var(--ds-radius-pill);
   background: var(--ds-brand);
   pointer-events: none;
   opacity: 0;
-  transition: transform var(--ds-duration-normal) var(--ds-ease-decelerate),
-    height var(--ds-duration-normal) var(--ds-ease-decelerate),
-    opacity var(--ds-duration-fast) var(--ds-ease-standard);
+  transition: none;
 }
 
 html[data-p07-ui="enabled"] .v3-shortcut-hints {
@@ -22909,7 +22907,16 @@ html[data-android-reduced-motion="true"] dialog.chat-window * { transition-prope
   }
   #toolsPanel #toolWorkbench:has([data-json]) :is(.tool-workbench-actions button,#closeToolWorkbenchBtn) { padding-inline: 8px; width: auto; font-size: 13px; min-height: 44px; }
   #trialPage .trial-tool-tabs { display: flex; flex-flow: row wrap; gap: 2px; }
-  #trialPage .trial-tool-tabs .trial-tool-tab { flex: 1 0 30%; padding-inline: 3px; min-height: 44px; font-size: 13px; }
+  #trialPage .trial-tool-tabs .trial-tool-tab {
+    flex: 1 0 30%;
+    min-width: 0;
+    padding-inline: 3px;
+    min-height: 44px;
+    font-size: 13px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
   #trialPage #trialQuizSetup { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
   #trialPage #trialQuizSetup label { min-width: 0; }
   #trialPage #trialQuizStartBtn { grid-column: 1/-1; }

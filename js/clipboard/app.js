@@ -552,6 +552,7 @@ export function createCloudClipboardController({
       const isActive = f === currentFilter;
       btn.classList.toggle("active", isActive);
       btn.setAttribute("aria-selected", String(isActive));
+      btn.tabIndex = isActive ? 0 : -1;
       const badge = btn.querySelector(".clip-tab-count");
       if (badge) {
         const val = counts[f] ?? 0;

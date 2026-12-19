@@ -290,6 +290,7 @@ export function createUnifiedSearchController(deps) {
         const active = btn.dataset.cmdFilter === scope;
         btn.classList.toggle("active", active);
         btn.setAttribute("aria-selected", String(active));
+        btn.tabIndex = active ? 0 : -1;
       });
       window.WYJMotion?.syncSegmentedIndicator?.(seg, { immediate: false });
     }

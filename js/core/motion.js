@@ -2125,6 +2125,242 @@ export function installMotionGlobal(target = typeof window === "undefined" ? glo
   return api;
 }
 
+// The layout transform always describes the committed selection. Only the
+// decorative marker gets a transient translation and scale, never its hit area.
+const selections = new WeakMap();
+
+function stopSelection(marker) {
+  selections.get(marker)?.animation?.cancel();
+  selections.delete(marker);
+}
+
+export function placeSelectionIndicator(marker, selected, box) {
+  if (!box) {
+    stopSelection(marker);
+    marker.style.opacity = "0";
+    return;
+  }
+  const { x, y, width, height } = box;
+  const previous = selections.get(marker);
+  const view = marker.ownerDocument?.defaultView;
+  const immediate = !view || view.document.hidden || skipSpatialMotion(view)
+    || typeof marker.animate !== "function" || !("translate" in marker.style && "scale" in marker.style);
+  if (previous?.selected === selected && previous.x === x && previous.y === y
+      && previous.width === width && previous.height === height && !immediate) return;
+
+  const move = previous && previous.selected !== selected && !immediate;
+  const from = previous ? [previous.x, previous.y, previous.width, previous.height] : [];
+  let velocity = [];
+  if (move && previous.animation) {
+    // Sample the interpolated pixels, including the first pending frame. Keep
+    // the analytical spring velocity for the handoff, even through reversal.
+    const style = view.getComputedStyle(marker);
+    const [tx, ty] = style.translate.split(" ").map(parseFloat);
+    const [sx, sy = sx] = style.scale.split(" ").map(Number);
+    from[0] += tx || 0;
+    from[1] += ty || 0;
+    from[2] *= sx || 1;
+    from[3] *= sy || 1;
+    velocity = previous.tracks.map(track => track(previous.animation.currentTime || 0).velocity);
+  }
+  previous?.animation?.cancel();
+  const state = { ...box, selected };
+  selections.set(marker, state);
+  const style = marker.style;
+  style.opacity = "1";
+  if (width) style.width = width + "px";
+  if (height) style.height = height + "px";
+  // The individual scale precedes transform. Pivot at the translated top
+  // left so scaling cannot also multiply the marker's destination offset.
+  style.transformOrigin = x + "px " + y + "px";
+  style.transform = y ? `translate3d(${x}px, ${y}px, 0)` : `translateX(${x}px)`;
+  if (!move) return;
+
+  const light = lightMotion(view);
+  const duration = light ? MOTION.fast : MOTION.drop;
+  const steps = light ? 1 : Math.ceil(duration / MOTION.sampleMs);
+  const tracks = [x, y, width, height].map((end, i) =>
+    flipTrack(from[i] - end, light ? 0 : velocity[i] || 0, duration, false));
+  const frames = [];
+  for (let i = 0; i <= steps; i++) {
+    const [dx, dy, dw, dh] = tracks.map(track => i === steps ? 0 : track(duration * i / steps).position);
+    frames.push({
+      translate: `${dx}px ${dy}px`,
+      scale: `${width ? Math.max(1, width + dw) / width : 1} ${height ? Math.max(1, height + dh) / height : 1}`,
+    });
+  }
+  const animation = marker.animate(frames, { duration, easing: light ? MOTION.easing : "linear", fill: "backwards" });
+  state.animation = animation;
+  state.tracks = tracks;
+  const release = () => { state.animation = state.tracks = null; };
+  animation.finished.then(release, release);
+}
+
+function installSelectionIndicators(doc) {
+  const view = doc.defaultView;
+  const scope = createMotionScope(view);
+  const rail = doc.getElementById?.("v3SidebarIndicator");
+  const groups = new Map();
+  const pending = new Set();
+  let frame = null;
+
+  function update(group) {
+    if (!group.isConnected || !groups.has(group)) return;
+    const selected = group.querySelector("[role='tab'][aria-selected='true']")
+      || group.querySelector("[role='tab'].active:not([aria-selected])");
+    let marker = groups.get(group);
+    if (!selected || !selected.offsetWidth || !group.getBoundingClientRect().width) {
+      if (marker) placeSelectionIndicator(marker, null, null);
+      return;
+    }
+    const pill = group.classList.contains?.("ds-segmented") || group.dataset?.indicatorStyle === "pill";
+    if (!marker || marker.isConnected === false) {
+      if (marker) stopSelection(marker);
+      marker = doc.createElement("span");
+      marker.className = pill ? "ds-tab-indicator seg-indicator" : "ds-tab-indicator";
+      marker.setAttribute("aria-hidden", "true");
+      group.classList.add("ds-motion-tabs");
+      group.append(marker);
+      groups.set(group, marker);
+    }
+    let x = selected.offsetLeft;
+    let y = selected.offsetTop || 0;
+    let width = selected.offsetWidth;
+    let height = selected.offsetHeight;
+    for (let parent = selected.offsetParent; parent && parent !== group; parent = parent.offsetParent) {
+      x += parent.offsetLeft;
+      y += parent.offsetTop;
+    }
+    // Resolve fractional inline sizes in the list's own scroll coordinates.
+    // Press transforms belong to the tab, not to the selection marker.
+    const style = view.getComputedStyle?.(selected);
+    if (style && style.transform === "none" && ["none", "1"].includes(style.scale) && style.translate === "none") {
+      const outer = group.getBoundingClientRect();
+      const rect = selected.getBoundingClientRect();
+      const sx = group.offsetWidth / outer.width;
+      const sy = group.offsetHeight / outer.height;
+      x = (rect.left - outer.left) * sx - group.clientLeft + group.scrollLeft;
+      y = (rect.top - outer.top) * sy - group.clientTop + group.scrollTop;
+      width = rect.width * sx;
+      height = rect.height * sy;
+    }
+    // Ordinary lines stay at the bottom of their row on wrapped/vertical lists.
+    if (!pill) {
+      y = group.clientHeight >= 2 * height ? y + height - group.clientHeight : 0;
+      height = 0;
+    }
+    placeSelectionIndicator(marker, selected, { x, y, width, height });
+  }
+
+  function schedule(group) {
+    if (!groups.has(group) || doc.hidden) return;
+    pending.add(group);
+    if (frame !== null) return;
+    frame = view.requestAnimationFrame(() => {
+      frame = null;
+      for (const group of pending) update(group);
+      pending.clear();
+    });
+  }
+
+  const mutations = new view.MutationObserver(records => {
+    for (const { target } of records) {
+      const element = target.nodeType === 3 ? target.parentElement : target;
+      const group = element?.closest?.("[role='tablist']");
+      if (group) schedule(group);
+    }
+  });
+  const options = { subtree: true, attributes: true, attributeFilter: ["aria-selected", "class", "hidden", "aria-orientation"],
+    childList: true, characterData: true };
+  const sizes = typeof view.ResizeObserver === "function" ? new view.ResizeObserver(entries => {
+    for (const { target } of entries) {
+      schedule(target);
+    }
+  }) : null;
+
+  function register(group) {
+    if (!group.isConnected || groups.has(group)) return;
+    groups.set(group, null);
+    mutations.observe(group, options);
+    sizes?.observe(group);
+    update(group);
+  }
+
+  function prune() {
+    let changed = false;
+    for (const [group, marker] of groups) {
+      if (group.isConnected) continue;
+      if (marker) {
+        stopSelection(marker);
+        marker.remove();
+        group.classList.remove("ds-motion-tabs");
+      }
+      sizes?.unobserve(group);
+      pending.delete(group);
+      groups.delete(group);
+      changed = true;
+    }
+    if (changed) {
+      mutations.disconnect();
+      for (const group of groups.keys()) mutations.observe(group, options);
+    }
+  }
+
+  for (const group of doc.querySelectorAll("[role='tablist']")) register(group);
+
+  function refresh() {
+    for (const group of groups.keys()) schedule(group);
+  }
+  function reset() {
+    if (frame !== null) view.cancelAnimationFrame(frame);
+    frame = null;
+    pending.clear();
+    if (rail) stopSelection(rail);
+    for (const marker of groups.values()) if (marker) stopSelection(marker);
+  }
+  function policyChanged() {
+    reset();
+    if (!doc.hidden) refresh();
+  }
+  scope.listen(view, "pagehide", reset);
+  scope.listen(doc, "visibilitychange", policyChanged);
+  scope.listen(view.matchMedia?.("(prefers-reduced-motion: reduce)"), "change", policyChanged);
+  scope.listen(view, "resize", refresh);
+  scope.listen(view, "aeris:layoutchange", refresh);
+  if (!sizes) scope.listen(doc, "click", refresh);
+  doc.fonts?.ready?.then(refresh);
+  if (doc.documentElement?.nodeType === 1) {
+    const policy = new view.MutationObserver(policyChanged);
+    policy.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-android-reduced-motion", "data-p07-ui"] });
+    scope.add(() => policy.disconnect());
+    const dynamic = new view.MutationObserver(records => {
+      let removed = false;
+      for (const record of records) {
+        if (record.removedNodes?.length) removed = true;
+        for (const node of record.addedNodes || []) {
+          if (node.nodeType !== 1) continue;
+          if (node.getAttribute("role") === "tablist") register(node);
+          node.querySelectorAll("[role='tablist']").forEach(register);
+        }
+      }
+      if (removed) prune();
+    });
+    dynamic.observe(doc.documentElement, { childList: true, subtree: true });
+    scope.add(() => dynamic.disconnect());
+  }
+  return () => {
+    scope.dispose();
+    reset();
+    mutations.disconnect();
+    sizes?.disconnect();
+    for (const [group, marker] of groups) {
+      marker?.remove();
+      group.classList.remove("ds-motion-tabs");
+    }
+    groups.clear();
+  };
+}
+
 const installed = new WeakMap();
 export function installMotionSystem(doc = globalThis.document) {
   if (!doc?.addEventListener) return () => {};
@@ -2135,9 +2371,6 @@ export function installMotionSystem(doc = globalThis.document) {
   const keyboardTargets = new Map();
   const disposers = [];
   const disclosures = new WeakMap();
-  const indicators = new Map();
-  const indicatorFrames = new Map();
-  const observedTablists = new Set();
   const clock = () => view.performance.now();
 
   const resolveInteractiveTarget = (node) => {
@@ -2346,180 +2579,7 @@ export function installMotionSystem(doc = globalThis.document) {
   disclosureObserver.observe(doc.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"] });
   disposers.push(() => disclosureObserver.disconnect());
 
-  const wasHiddenGroups = new WeakSet();
-
-  function updateIndicator(group, { snap = false } = {}) {
-    if (!group?.isConnected) return;
-    const selected = group.querySelector("[role='tab'][aria-selected='true']") || group.querySelector("[role='tab'].active");
-    if (!selected) return;
-    let indicator = indicators.get(group);
-    const snapMount = snap || !indicator || wasHiddenGroups.has(group);
-    wasHiddenGroups.delete(group);
-    if (!indicator) {
-      indicator = doc.createElement("span");
-      const segmented = group.classList?.contains?.("ds-segmented") || group.dataset?.indicatorStyle === "pill";
-      indicator.className = segmented ? "ds-tab-indicator seg-indicator" : "ds-tab-indicator";
-      indicator.setAttribute("aria-hidden", "true");
-      group.append(indicator);
-      group.classList.add("ds-motion-tabs");
-      indicators.set(group, indicator);
-    }
-    let left = selected.offsetLeft;
-    let top = selected.offsetTop || 0;
-    let width = selected.offsetWidth;
-    let height = selected.offsetHeight;
-    let parent = selected.offsetParent;
-    while (parent && parent !== group) {
-      left += parent.offsetLeft;
-      top += parent.offsetTop || 0;
-      parent = parent.offsetParent;
-    }
-    // Use subpixel bounding coordinates when tab is untransformed, normalizing any
-    // ancestor CSS transform scale (e.g., modal entrance scale(0.955) -> 1).
-    if (view?.getComputedStyle && selected.getBoundingClientRect && group.getBoundingClientRect) {
-      const selStyle = view.getComputedStyle(selected);
-      const grpRect = group.getBoundingClientRect();
-      const selRect = selected.getBoundingClientRect();
-      const grpLayoutW = group.offsetWidth || 0;
-      const grpLayoutH = group.offsetHeight || 0;
-      const scaleX = grpLayoutW > 0 && grpRect.width > 0 ? grpRect.width / grpLayoutW : 1;
-      const scaleY = grpLayoutH > 0 && grpRect.height > 0 ? grpRect.height / grpLayoutH : 1;
-      if (grpRect.width > 0 && selRect.width > 0 && (!selStyle?.transform || selStyle.transform === "none")) {
-        left = (selRect.left - grpRect.left) / scaleX - (group.clientLeft || 0) + (group.scrollLeft || 0);
-        top = (selRect.top - grpRect.top) / scaleY - (group.clientTop || 0) + (group.scrollTop || 0);
-        width = selRect.width / scaleX;
-        height = selRect.height / scaleY;
-      }
-    }
-    if (snapMount) indicator.style.transition = "none";
-    indicator.style.width = `${width}px`;
-    if (indicator.classList?.contains?.("seg-indicator")) {
-      indicator.style.height = `${height}px`;
-      indicator.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-    } else {
-      indicator.style.transform = `translateX(${left}px)`;
-    }
-    if (snapMount) {
-      void indicator.offsetWidth;
-      indicator.style.transition = "";
-    }
-  }
-
-  function scheduleIndicator(group) {
-    if (!group || !group.isConnected) return;
-    if (group.getBoundingClientRect().width <= 0) {
-      wasHiddenGroups.add(group);
-      return;
-    }
-    if (indicatorFrames.has(group)) return;
-    indicatorFrames.set(group, view.requestAnimationFrame(() => {
-      indicatorFrames.delete(group);
-      if (group.isConnected && group.getBoundingClientRect().width > 0) updateIndicator(group);
-      else wasHiddenGroups.add(group);
-    }));
-  }
-
-  const tabObserver = new view.MutationObserver((records) => {
-    for (const record of records) {
-      const group = record.target.closest?.("[role='tablist']");
-      if (group) scheduleIndicator(group);
-    }
-  });
-
-  function pruneDisconnectedTablists() {
-    let pruned = 0;
-    for (const group of [...observedTablists]) {
-      if (group?.isConnected) continue;
-      observedTablists.delete(group);
-      indicators.get(group)?.remove?.();
-      indicators.delete(group);
-      const pendingFrame = indicatorFrames.get(group);
-      if (pendingFrame) {
-        view.cancelAnimationFrame(pendingFrame);
-        indicatorFrames.delete(group);
-      }
-      pruned += 1;
-    }
-    if (pruned > 0) {
-      tabObserver.disconnect();
-      for (const group of observedTablists) {
-        tabObserver.observe(group, { subtree: true, attributes: true, attributeFilter: ["aria-selected", "class"] });
-      }
-    }
-    return pruned;
-  }
-
-  const resizeObserver = typeof view.ResizeObserver === "function"
-    ? new view.ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const target = entry.target;
-        if (target?.isConnected && observedTablists.has(target)) scheduleIndicator(target);
-      }
-    })
-    : null;
-
-  function registerTabGroup(group) {
-    if (!group || !group.isConnected || observedTablists.has(group)) return;
-    observedTablists.add(group);
-    tabObserver.observe(group, { subtree: true, attributes: true, attributeFilter: ["aria-selected", "class"] });
-    resizeObserver?.observe(group);
-    if (group.getBoundingClientRect().width > 0) updateIndicator(group);
-  }
-
-  const initialTabGroups = [...doc.querySelectorAll("[role='tablist']")];
-  for (const group of initialTabGroups) registerTabGroup(group);
-
-  listen("click", () => {
-    // Covers a tablist revealed by navigation; prune stale groups first.
-    pruneDisconnectedTablists();
-    for (const group of observedTablists) scheduleIndicator(group);
-  }, { capture: false });
-
-  // Also discover dynamically mounted [role='tablist'] nodes in real DOM documents, and prune detached ones.
-  if (doc.documentElement?.nodeType === 1) {
-    const dynamicTabObserver = new view.MutationObserver((records) => {
-      let hadRemoval = false;
-      for (const record of records) {
-        if (record.removedNodes?.length) hadRemoval = true;
-        for (const node of record.addedNodes || []) {
-          if (node.nodeType !== 1) continue;
-          if (node.getAttribute?.("role") === "tablist") registerTabGroup(node);
-          node.querySelectorAll?.("[role='tablist']")?.forEach(registerTabGroup);
-        }
-      }
-      if (hadRemoval) pruneDisconnectedTablists();
-    });
-    dynamicTabObserver.observe(doc.documentElement, { childList: true, subtree: true });
-    disposers.push(() => dynamicTabObserver.disconnect());
-  }
-
-  disposers.push(() => {
-    tabObserver.disconnect();
-    resizeObserver?.disconnect();
-    for (const frame of indicatorFrames.values()) view.cancelAnimationFrame(frame);
-    indicatorFrames.clear();
-  });
-
-  const resize = () => {
-    pruneDisconnectedTablists();
-    for (const group of observedTablists) {
-      if (group.isConnected && group.getBoundingClientRect().width > 0) {
-        updateIndicator(group, { snap: true });
-        view.requestAnimationFrame(() => {
-          if (group.isConnected && group.getBoundingClientRect().width > 0) {
-            updateIndicator(group, { snap: true });
-          }
-        });
-      }
-    }
-  };
-  view.addEventListener("resize", resize);
-  view.addEventListener("aeris:layoutchange", resize);
-  disposers.push(() => {
-    view.removeEventListener("resize", resize);
-    view.removeEventListener("aeris:layoutchange", resize);
-  });
-  doc.fonts?.ready?.then(() => resize()).catch(() => {});
+  disposers.push(installSelectionIndicators(doc));
 
   // Scroll-progress & Bento internal parallax controller (auto-tracks [data-scroll-3d] & [data-bento-wall]).
   const scrollController = createScrollProgressController({ root: doc, doc, view });
@@ -2532,12 +2592,6 @@ export function installMotionSystem(doc = globalThis.document) {
   const dispose = () => {
     reset();
     for (const cleanup of disposers) cleanup();
-    for (const [group, indicator] of indicators) {
-      indicator.remove();
-      group.classList.remove("ds-motion-tabs");
-    }
-    observedTablists.clear();
-    indicators.clear();
     doc.documentElement.removeAttribute?.("data-aeris-motion-ready");
     installed.delete(doc);
   };

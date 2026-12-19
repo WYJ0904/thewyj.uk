@@ -553,6 +553,7 @@ export function createSecurityCenter({
       const v=btn.dataset.ncFilter||'all',active=filter===v;
       btn.classList.toggle('is-active',active);
       btn.setAttribute('aria-selected',active?'true':'false');
+      btn.tabIndex=active?0:-1;
       if(v==='unread')btn.textContent=unreadTotal?ui('security.countUnread',{count:unreadTotal}):ui('security.unread');
     });
     const cats=[...NC_CATEGORIES,...(getAccount()?.is_admin?[{key:'admin',label:ui('security.admin')}]:[])];
