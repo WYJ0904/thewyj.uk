@@ -44,9 +44,9 @@ const REQUIRED_FEEDBACK = [
   { file: "app.js", match: "learningSyncNowBtn", note: "学习数据立即同步" },
   { file: "app.js", match: "submitRechargeBtn", note: "提交充值申请" },
   { file: "app.js", match: "adminToggleBanBtn", note: "管理员用户操作" },
-  { file: "app.js", match: "data-recharge-approve", note: "管理员确认充值" },
-  { file: "tools.js", match: "runFileToolBtn", note: "文件工具运行" },
-  { file: "tools.js", match: "runImageToolBtn", note: "图片工具运行" },
+  { file: "js/admin/console.js", match: "data-recharge-approve", note: "管理员确认充值" },
+  { file: "js/tools/file-image-view.js", match: "runFileToolBtn", note: "文件工具运行" },
+  { file: "js/tools/file-image-view.js", match: "runImageToolBtn", note: "图片工具运行" },
 ];
 
 const NETWORK_HINTS = [

@@ -16,7 +16,10 @@ test('locale negotiation skips malformed and unsupported choices', () => {
 });
 
 test('three complete columns, unique ids, matching placeholders, text only, valid plural forms', () => {
-  const source = readFileSync('js/core/messages.js','utf8');
+  const entry = readFileSync('js/core/messages.js','utf8');
+  const sections = [...entry.matchAll(/from "\.\/(messages\/\w+\.js)\?/g)].map(m=>m[1]);
+  assert.deepEqual([...sections].sort(), readdirSync('js/core/messages').map(f=>'messages/'+f).sort());
+  const source = [...sections.map(f => readFileSync('js/core/'+f,'utf8')),entry].join('\n');
   const ids = [...source.matchAll(/^  '([^']+)': /gm)].map(m => m[1]);
   assert.deepEqual(ids,Object.keys(messages));
   const variables = s => [...s.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
@@ -180,7 +183,7 @@ test('tool IDs, labels, help, retired IDs and multilingual aliases remain consis
 });
 
 test('every resource has a caller or belongs to a checked dynamic family',()=>{
-  const modules = readdirSync('js',{recursive:true}).filter(f=>f.endsWith('.js')&&!f.endsWith('messages.js')&&!f.includes('openpgp')).map(f=>'js/'+f);
+  const modules = readdirSync('js',{recursive:true}).filter(f=>f.endsWith('.js')&&f.replaceAll('\\','/')!=='core/messages.js'&&!f.replaceAll('\\','/').startsWith('core/messages/')&&!f.includes('openpgp')).map(f=>'js/'+f);
   const files=['app.js','tools.js','workflows.js','share-entry.js','index.html','functions/_lib/task27-policy.mjs','functions/_lib/task44-cases.mjs',...modules];
   const source=files.map(f=>readFileSync(f,'utf8')).join('\n');
   const dynamic=new Set();
@@ -282,7 +285,12 @@ test('Module translations cover exact variables without markup',async ctx=>{
     ['rule',ruleCopy,'js/tools/workflow-rule.js'],
     ['automation',automationCopy,'js/tools/workflow-automation.js'],
     ['clipUI',clipUICopy,'js/clipboard/app.js'],['transferUI',transferUICopy,'js/transfer/app.js']]){
-    const code=readFileSync(source,'utf8');
+    const parts = {
+      security: ['js/account/security-copy.js','js/account/backup-envelope.js'],
+      dataUI: ['js/account/security-copy.js','js/account/backup-envelope.js'],
+      moneyUI: ['js/finance/ledger-model.js'],
+    };
+    const code=[source,...(parts[name]||[])].map(f=>readFileSync(f,'utf8')).join('\n');
     const declared=code.split('export const '+name+'Copy = {')[1].split('\n};')[0];
     assert.deepEqual([...declared.matchAll(/^  '([^']+)': /gm)].map(m=>m[1]),Object.keys(catalog));
     for(const [id,entry] of Object.entries(catalog)){
@@ -302,8 +310,8 @@ test('Module translations cover exact variables without markup',async ctx=>{
   }
 });
 
-test('classic workflow resources have unique ids, callers and matching plain text parameters',()=>{
-  const code=readFileSync('workflows.js','utf8');
+test('workflow resources have unique ids, callers and matching plain text parameters',()=>{
+  const code=["js/tools/workflow-schema.js","workflows.js","js/tools/workflow-runner.js","js/tools/workflow-edges.js","js/tools/workflow-input.js","js/tools/workflow-output.js"].map(f=>readFileSync(f,'utf8')).join('\n');
   const section=code.slice(code.indexOf('const workflowCopy = {'),code.indexOf('function wfText'));
   const uses=code.slice(code.indexOf('function wfText'));
   const seen=new Set();

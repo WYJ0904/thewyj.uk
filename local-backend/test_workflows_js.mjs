@@ -2,10 +2,18 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { spawnSync } from "node:child_process";
 import { File } from "node:buffer";
 import { webcrypto } from "node:crypto";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
+
+// Keep the isolated storage, globals and built-ins in the same VM as the real ESM graph.
+if (!vm.SourceTextModule) {
+  const result = spawnSync(process.execPath, ["--experimental-vm-modules", ...process.argv.slice(1)], { stdio: "inherit" });
+  if (result.error) throw result.error;
+  process.exit(result.status ?? 1);
+}
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SOURCE = fs.readFileSync(path.join(ROOT, "workflows.js"), "utf8");
@@ -35,7 +43,7 @@ function csvString(rows) {
   }).join(",")).join("\r\n");
 }
 
-function createRuntime(entitlements = ["tools_access", "tools_batch_access", "save_tool_config"], options = {}) {
+async function createRuntime(entitlements = ["tools_access", "tools_batch_access", "save_tool_config"], options = {}) {
   const storage = new Map();
   const account = { id: "test-user", role: "user", entitlements };
   const context = vm.createContext({
@@ -90,7 +98,13 @@ function createRuntime(entitlements = ["tools_access", "tools_batch_access", "sa
       releaseBitmap: () => {},
     },
   };
-  vm.runInContext(SOURCE, context, { filename: "workflows.js" });
+  const entry = new vm.SourceTextModule(SOURCE, { context, identifier: "workflows.js" });
+  await entry.link((specifier) => {
+    const file = specifier.split("?")[0];
+    assert.match(file, /^\.\/js\/tools\/workflow-[a-z-]+\.js$/);
+    return new vm.SourceTextModule(fs.readFileSync(path.join(ROOT, file), "utf8"), { context, identifier: file });
+  });
+  await entry.evaluate();
   context.WYJWorkflows.init({ account: () => account, accountId: () => account.id });
   context.WYJWorkflows.setAccess({ offline: false, access: { account } });
   const inside = (value) => vm.runInContext(`JSON.parse(${JSON.stringify(JSON.stringify(value))})`, context);
@@ -107,7 +121,7 @@ let checks = 0;
 const pass = () => { checks += 1; };
 
 {
-  const runtime = createRuntime();
+  const runtime = await createRuntime();
   const valid = runtime.workflow.core.workflowFromTemplate("text-clean");
   assert.equal(runtime.workflow.core.validateWorkflow(valid).steps.length, 4);
   assert.equal(runtime.workflow.registry["sort-lines"].config_schema.order.default, "asc");
@@ -126,7 +140,7 @@ const pass = () => { checks += 1; };
 }
 
 {
-  const runtime = createRuntime();
+  const runtime = await createRuntime();
   const workflow = runtime.workflow.core.workflowFromTemplate("text-clean");
   const statuses = [];
   const input = runtime.workflow.core.createResource("text-file", new File(["beta\n\nalpha\nbeta\n"], "input.txt", { type: "text/plain" }));
@@ -139,7 +153,7 @@ const pass = () => { checks += 1; };
 }
 
 {
-  const runtime = createRuntime();
+  const runtime = await createRuntime();
   const workflow = runtime.workflow.core.workflowFromTemplate("text-clean");
   workflow.steps[2].enabled = false;
   const input = runtime.workflow.core.createResource("text-file", new File(["b\nb\na"], "input.txt", { type: "text/plain" }));
@@ -150,7 +164,7 @@ const pass = () => { checks += 1; };
 }
 
 {
-  const runtime = createRuntime(["tools_access"], { failTool: "sort-lines" });
+  const runtime = await createRuntime(["tools_access"], { failTool: "sort-lines" });
   const workflow = runtime.workflow.core.workflowFromTemplate("text-clean");
   const statuses = [];
   await assert.rejects(
@@ -167,7 +181,7 @@ const pass = () => { checks += 1; };
 }
 
 {
-  const runtime = createRuntime(["tools_access"], { decodeDelay: 40 });
+  const runtime = await createRuntime(["tools_access"], { decodeDelay: 40 });
   const workflow = runtime.workflow.core.workflowFromTemplate("text-clean");
   const controller = new AbortController();
   const statuses = [];
@@ -185,7 +199,7 @@ const pass = () => { checks += 1; };
 
 {
   let cleaned = 0;
-  const runtime = createRuntime(["tools_access"], { failTool: "remove-empty-lines" });
+  const runtime = await createRuntime(["tools_access"], { failTool: "remove-empty-lines" });
   const workflow = runtime.workflow.core.workflowFromTemplate("text-clean");
   workflow.steps = [workflow.steps[1]];
   const input = runtime.workflow.core.createResource("text", "x", { owned: true, cleanup: () => { cleaned += 1; } });
@@ -195,7 +209,7 @@ const pass = () => { checks += 1; };
 }
 
 {
-  const runtime = createRuntime(["tools_access"], { decodeDelay: 40 });
+  const runtime = await createRuntime(["tools_access"], { decodeDelay: 40 });
   const runner = runtime.workflow.core.createRunner();
   const workflow = runtime.workflow.core.workflowFromTemplate("text-clean");
   const input = runtime.workflow.core.createResource("text-file", new File(["x"], "input.txt"));
@@ -208,7 +222,7 @@ const pass = () => { checks += 1; };
 }
 
 {
-  const runtime = createRuntime([]);
+  const runtime = await createRuntime([]);
   const workflow = runtime.workflow.core.workflowFromTemplate("text-clean");
   await assert.rejects(
     runtime.workflow.core.executeWorkflow(workflow, runtime.workflow.core.createResource("text-file", new File(["x"], "input.txt"))),
@@ -220,7 +234,7 @@ const pass = () => { checks += 1; };
 }
 
 {
-  const runtime = createRuntime(["tools_access"]);
+  const runtime = await createRuntime(["tools_access"]);
   const workflow = runtime.workflow.core.workflowFromTemplate("image-batch");
   await assert.rejects(
     runtime.workflow.core.executeWorkflow(workflow, runtime.workflow.core.createResource("image-list", []), { batch: true }),
@@ -230,7 +244,7 @@ const pass = () => { checks += 1; };
 }
 
 {
-  const runtime = createRuntime(["tools_access"]);
+  const runtime = await createRuntime(["tools_access"]);
   const workflow = runtime.workflow.core.workflowFromTemplate("csv-roundtrip");
   const input = runtime.workflow.core.createResource("text-file", new File(['name,note\nAlice,"x,y"\n王明,中文'], "input.csv", { type: "text/csv" }));
   const result = await runtime.workflow.core.executeWorkflow(workflow, input);
@@ -248,7 +262,7 @@ const pass = () => { checks += 1; };
 
 {
   // Unified dynamic input capability & limit source-of-truth tests.
-  const runtime = createRuntime(["tools_access", "tools_batch_access"]);
+  const runtime = await createRuntime(["tools_access", "tools_batch_access"]);
   const imgPublish = runtime.workflow.core.workflowFromTemplate("image-publish");
   const imgBatch = runtime.workflow.core.workflowFromTemplate("image-batch");
   const textClean = runtime.workflow.core.workflowFromTemplate("text-clean");

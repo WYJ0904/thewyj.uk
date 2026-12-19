@@ -1,11 +1,19 @@
 /** Chrome retains a failed module URL. Retry a root fetch on explicit entry only. */
 export function createRetryableImport(url, importer = specifier => import(specifier)) {
-  let failures = 0;
+  let failures = 0, pending = null;
   return async () => {
+    if (pending) return pending;
     const target = new URL(url);
     if (failures) target.searchParams.set("module_retry", String(failures));
-    try { return await importer(target.href); }
-    catch (error) { failures++; throw error; }
+    try {
+      pending = importer(target.href);
+      return await pending;
+    } catch (error) {
+      failures++;
+      throw error;
+    } finally {
+      pending = null;
+    }
   };
 }
 
@@ -51,7 +59,12 @@ export function installLazyTools({ loadTools, loadWorkflows, onReady = () => {},
     return pending;
   }
   const entry = {
-    init(value) { context = value; },
+    init(value) {
+      if (context === value) return;
+      // A summary or prefetch can finish before the account bridge arrives.
+      if (ready) owner.init(value);
+      context = value;
+    },
     isReady: () => Boolean(ready && owner?.isReady?.()),
     async prepare() { const request=++generation,value=await ensure();if(request===generation)return value.prepare?.(); },
     async show(path, options) {
