@@ -178,17 +178,28 @@ const studyText = {
   saved:["新增 {n} 张，已存在 {d} 张。","Added {n}. Already saved: {d}.","追加 {n} 枚、登録済み {d} 枚。"],
   done:["暂无到期卡片。","No cards due.","復習するカードはありません。"],
   word:["生词","Vocabulary","単語"],grammar:["语法","Grammar","文法"],example:["续写例句","Complete the example","例文の続き"],exercise:["填空","Fill the gap","穴埋め"],
-  answer:["按原文作答","Answer from the source","原文どおりに解答"],check:["核对答案","Check answer","答え合わせ"],
-  right:["正确","Correct","正解"],wrong:["原文答案","Source answer","原文の答え"],
+  front:["题面","Prompt","問題"],back:["答案","Answer","答え"],
+  types:["全部题型","All card types","すべての種類"],
+  up:["上移","Move up","上へ"],down:["下移","Move down","下へ"],remove:["移除","Remove","除外"],
+  duplicate:["与第 {n} 张重复","Duplicate of card {n}","{n} 枚目と重複"],
+  invalid:["请填写不同的题面和答案。","Enter a distinct prompt and answer.","問題と答えに異なる内容を入力してください。"],
+  count:["预览 {n} 张，已选 {s} 张","{n} cards · {s} selected","プレビュー {n} 枚・選択中 {s} 枚"],
+  smaller:["内容过长，请分批确认。","Select fewer cards per batch.","内容が長いため、分けて追加してください。"],
+  resetDraft:["重置本页","Reset page","このページをリセット"],
+  discard:["更换资料或学习语言会清除所有预览页的修改，继续吗？","Changing files or study language discards edits on all preview pages. Continue?","資料または学習言語を変更すると、全ページの編集が失われます。続行しますか？"],
+  resetConfirm:["放弃本页的编辑和选择吗？","Discard edits and selections on this page?","このページの編集と選択を破棄しますか？"],
+  answer:["输入答案","Your answer","解答を入力"],check:["核对答案","Check answer","答え合わせ"],
+  right:["正确","Correct","正解"],wrong:["参考答案","Expected answer","正答"],
   location:["第 {p} 页 · 第 {n} 段","Page {p} · Paragraph {n}","{p} ページ・第 {n} 段落"],
   pending:["处理中…","Working…","処理中…"],help:["请选择资料或卡片。","Select a file or card first.","資料またはカードを選択してください。"]
 };
 const studyLabel=(id,values)=>translate(studyText,id,values);
 
-function mountStudyCards({ access, docs, api, jump, current }) {
+function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
   const list=document.getElementById("knowledgeDocumentList");
   const oldPanel=document.getElementById("knowledgeStudyCards");
   const wasOpen=oldPanel?.open;
+  const previous=preserveDraft && oldPanel?.studyDraft?.();
   oldPanel?.remove();
   if (!list || !access?.languages?.length) return;
   function node(parent,tag,text,cls){
@@ -211,8 +222,19 @@ function mountStudyCards({ access, docs, api, jump, current }) {
   const status=node(wrapper,"div","","meta-line");
   status.setAttribute("role","status");
   const body=node(wrapper,"div",undefined,"study-wrap");
-  const choices=new Set();
-  let page=null, work=false, batch=null;
+  const choices=new Set(previous?.docs);
+  if(previous)lang.value=previous.language;
+  let work=false;
+  const drafts=previous?.drafts || new Map();
+  let studyLanguage=lang.value;
+  function changed({rows,cards}){
+    return rows.length!==cards.length || rows.some((r,i)=>r.card!==cards[i] || r.front!==r.card.front || r.back!==r.card.back);
+  }
+  function allowClear(){
+    return ![...drafts.values()].some(data=>changed(data)||data.rows.some(row=>row.selected)) || window.confirm(t("discard"));
+  }
+  let activeOffset=previous?.offset;
+  panel.studyDraft=()=>current() && !work && {docs:[...choices],language:lang.value,drafts,offset:activeOffset};
   const alive=()=>panel.isConnected && current();
   const invoke=(action,input={})=>api("/api/knowledge/cards",{action,language:lang.value,...input});
   function button(parent,key,action,primary=false){
@@ -239,60 +261,148 @@ function mountStudyCards({ access, docs, api, jump, current }) {
   for(const doc of docs.filter(d=>d.status==="indexed")){
     const label=node(docBox,"label");
     const input=node(label,"input");input.type="checkbox";
+    input.checked=choices.has(doc.id);
     node(label,"span",doc.title||doc.file_name);
     input.onchange=()=>{
       if(input.checked && choices.size>=6){input.checked=false;status.textContent=t("choose");return;}
+      if(!allowClear()){input.checked=!input.checked;return;}
       input.checked?choices.add(doc.id):choices.delete(doc.id);
       clear();
     };
   }
-  function clear(){body.replaceChildren();status.textContent="";page=null;batch=null;}
-  lang.onchange=clear;
+  function clear(){body.replaceChildren();status.textContent="";drafts.clear();activeOffset=undefined;}
+  lang.onchange=()=>{
+    if(!allowClear()){lang.value=studyLanguage;return;}
+    studyLanguage=lang.value;
+    clear();
+  };
   function reference(box,c){
     const link=button(box,"source",()=>jump(c.doc,{chunkId:c.chunk}));
     link.textContent+=" · "+c.title+" · "+t("location",{p:c.page,n:c.paragraph});
   }
   async function preview(offset){
     if(!choices.size)return t("help");
-    const next={docs:[...choices],offset};
-    const data=await invoke("preview",next);
-    if(!alive())return;
-    clear();page=data;batch=next;
-    const checked=[];
-    if(page.cards.length&&access.ai)button(body,"ai",async()=>{
+    const batch={docs:[...choices],offset};
+    let data=drafts.get(offset);
+    if(!data){
+      data=await invoke("preview",batch);
+      if(!alive())return;
+      data.rows=data.cards.map(card=>({card,front:card.front,back:card.back,selected:false}));
+      drafts.set(offset,data);
+    }
+    activeOffset=offset;
+    body.replaceChildren();
+    const filter=node(body,"select");
+    filter.dataset.study="filter";
+    filter.setAttribute("aria-label",t("types"));
+    node(filter,"option",t("types")).value="";
+    for(const kind of new Set(data.cards.map(card=>card.kind)))node(filter,"option",t(kind)).value=kind;
+    filter.value=data.kind||"";
+    filter.onchange=()=>{data.kind=filter.value;render();};
+    const visible=row=>!filter.value||row.card.kind===filter.value;
+    const count=node(body,"div","","meta-line");
+    count.setAttribute("aria-live","polite");
+    const {rows}=data;
+    const ai=data.cards.length&&access.ai?button(body,"ai",async()=>{
       if(!window.confirm(t("consent")))return;
-      const {suggested}=await invoke("rank",{...batch,selection:page.cards.slice(0,12).map(({id,chunk})=>({id,chunk}))});
-      for(const [input,c] of checked)input.checked=suggested.includes(c.id);
-    });
-    const selected=()=>checked.filter(([input])=>input.checked).map(([,c])=>({id:c.id,chunk:c.chunk}));
+      const {suggested}=await invoke("rank",{...batch,selection:data.cards.slice(0,12).map(({id,chunk})=>({id,chunk}))});
+      for(const row of rows)row.selected=suggested.includes(row.card.id);
+      render();
+    }):null;
     const save=button(body,"save",async()=>{
-      const selection=selected();
+      const selection=[];
+      for(const row of rows){
+        if(!row.selected || !visible(row))continue;
+        if(row.invalid)return t("invalid");
+        const {card}=row;
+        const item={id:card.id,chunk:card.chunk};
+        if(row.front!==card.front || row.back!==card.back)item.edit={front:row.front,back:row.back};
+        selection.push(item);
+      }
       if(!selection.length)return t("help");
       if(selection.length>40)return t("limit");
-      const {added,total}=await invoke("save",{...batch,selection});
-      for(const [input] of checked)input.checked=false;
+      const payload={...batch,selection};
+      if(new TextEncoder().encode(JSON.stringify({action:"save",language:lang.value,...payload})).length>16384)return t("smaller");
+      const {added,total}=await invoke("save",payload);
+      for(const row of rows)if(visible(row))row.selected=false;
+      render();
       return t("saved",{n:added,d:total-added});
     },true);
-    save.hidden=!page.cards.length;
-    for(const c of page.cards){
-      const box=node(body,"article",undefined,"study-card");
-      const label=node(box,"label");
-      const input=node(label,"input");input.type="checkbox";
-      input.setAttribute("aria-label",t(c.kind)+" · "+c.front);
-      checked.push([input,c]);
-      node(label,"strong",t(c.kind));node(box,"div",c.front);node(box,"b",c.back);
-      node(box,"blockquote",c.quote,"meta-line");reference(box,c);
+    const reset=button(body,"resetDraft",()=>{
+      if(!window.confirm(t("resetConfirm")))return;
+      drafts.delete(offset);
+      return preview(offset);
+    });
+    const grid=node(body,"div",undefined,"study-wrap");
+    const fold=value=>value.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+    function validate(){
+      const seen=new Map();
+      const shown=rows.filter(visible);
+      count.textContent=t("count",{n:shown.length,s:shown.filter(r=>r.selected).length});
+      save.hidden=!shown.length;
+      const edited=changed(data);
+      reset.hidden=!edited && !rows.some(row=>row.selected);
+      // AI consent covers only the original order and unedited content.
+      if(ai)ai.hidden=edited||!!filter.value;
+      for(const [i,row] of rows.entries()){
+        const front=fold(row.front),back=fold(row.back);
+        const key=JSON.stringify([front,back]);
+        row.invalid=!front || !back || front===back;
+        const note=grid.children[i].querySelector("[data-study-note]");
+        note.textContent=row.invalid?t("invalid"):seen.has(key)?t("duplicate",{n:seen.get(key)}):"";
+        note.hidden=!note.textContent;
+        if(!seen.has(key))seen.set(key,i+1);
+      }
     }
+    function render(){
+      grid.replaceChildren();
+      for(const [i,row] of rows.entries()){
+        const c=row.card;
+        const box=node(grid,"article",undefined,"study-card");
+        box.hidden=!visible(row);
+        const label=node(box,"label");
+        const input=node(label,"input");input.type="checkbox";input.checked=row.selected;
+        input.onchange=()=>{row.selected=input.checked;validate();};
+        node(label,"strong",(i+1)+" · "+t(c.kind));
+        for(const key of ["front","back"]){
+          const caption=node(box,"label",t(key),"meta-line");
+          const field=node(box,"textarea");
+          caption.htmlFor=field.id="study-"+key+"-"+i;
+          field.setAttribute("aria-label",t(key)+" "+(i+1));
+          field.dataset.field=key;field.value=row[key];field.rows=2;
+          field.maxLength=key==="front"?300:150;field.autocomplete="off";field.spellcheck=false;
+          field.oninput=()=>{row[key]=field.value;validate();};
+        }
+        node(box,"div","","meta-line").dataset.studyNote="";
+        node(box,"blockquote",c.quote,"meta-line");reference(box,c);
+        const tools=node(box,"div",undefined,"study-buttons");
+        function move(to){
+          rows.splice(i,1);
+          if(to!==null)rows.splice(to,0,row);
+          render();
+          requestAnimationFrame(()=>{
+            const target=grid.children[to??Math.min(i,rows.length-1)];
+            (target&&!target.hidden?target.querySelector("input"):filter).focus();
+          });
+        }
+        button(tools,"up",()=>move(i-1)).disabled=!!filter.value||i===0;
+        button(tools,"down",()=>move(i+1)).disabled=!!filter.value||i===rows.length-1;
+        button(tools,"remove",()=>move(null));
+      }
+      validate();
+    }
+    render();
     const pager=node(body,"div",undefined,"study-buttons");
     if(offset)button(pager,"previous",()=>preview(offset-3));
     if(data.more)button(pager,"next",()=>preview(offset+3));
-    if(!page.cards.length)return t("none");
+    if(!data.cards.length)return t("none");
   }
+  if(activeOffset!==undefined)void preview(activeOffset);
   button(controls,"preview",()=>preview(0));
   button(controls,"queue",async()=>{
     const {cards}=await invoke("queue");
     if(!alive())return;
-    clear();
+    body.replaceChildren();activeOffset=undefined;
     if(!cards.length)return t("done");
     for(const c of cards){
       const box=node(body,"article",undefined,"study-card");
@@ -368,9 +478,9 @@ export function createKnowledgeController({
     });
   }
   let studyAccess = null;
-  function renderStudy(){
+  function renderStudy(preserveDraft=false){
     const owner=getSession();
-    mountStudyCards({access:studyAccess,docs:documents,api,jump:openDocumentDetail,current:()=>owner===getSession()&&String(getAccount()?.id)===ownerId});
+    mountStudyCards({preserveDraft,access:studyAccess,docs:documents,api,jump:openDocumentDetail,current:()=>owner===getSession()&&String(getAccount()?.id)===ownerId});
   }
   let selectedDocId = "";
   let selectedDetail = null;
@@ -1763,7 +1873,7 @@ export function createKnowledgeController({
       renderSearchResults();
       renderDetailPane();
       renderQaPanel();
-      renderStudy();
+      renderStudy(true);
     },
     clearAccountCache,
   };
