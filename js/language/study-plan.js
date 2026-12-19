@@ -1,4 +1,4 @@
-import { translate } from '../core/locale.js?release=20261220-aeris-joint-83-84';
+import { translate } from '../core/locale.js?release=20261220-aeris-acceptance-84';
 const dayLabels = {
   unset: ["未设目标","No goal","目標未設定"],
   rest: ["休息日","Rest day","休み"],

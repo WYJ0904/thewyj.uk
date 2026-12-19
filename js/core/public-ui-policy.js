@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261220-aeris-joint-83-84';
+import { t } from './i18n.js?release=20261220-aeris-acceptance-84';
 const FLAG = 'p07_accessibility';
 const MAX_AGE_MS = 30000;
 
