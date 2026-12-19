@@ -64,10 +64,16 @@ async function check() {
   }
 }
 await Promise.all(Array.from({length: 4}, check));
-for (const [uri, status] of [["/api/status", 200], ["/api/auth/session", 401]]) {
+for (const [uri, status] of [
+  ["/api/status", 200], ["/api/auth/session", 401],
+  ["/api/v1/openapi.json", 200], ["/api/v1/tools", 401],
+]) {
   const res = await fetch(origin + uri, { redirect: "error", signal: AbortSignal.timeout(20000) });
   const json = await res.json();
-  checks.push({ uri, status: res.status, ok: res.status === status && !!json && typeof json === "object" });
+  const matches = uri === "/api/v1/openapi.json"
+    ? json.openapi === "3.1.0" && Object.hasOwn(json.paths, "/api/v1/tools")
+    : status === 401 ? json.ok === false && Boolean(json.code) : !!json && typeof json === "object";
+  checks.push({ uri, status: res.status, ok: res.status === status && matches });
 }
 const receipt = { origin, sha, time: new Date().toISOString(), tree: audit.tree_sha256,
   release: worker.release, files: rows.size, assets: paths.size, checks };

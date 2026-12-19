@@ -105,7 +105,13 @@ async function run(fixture, [locale, colorScheme, width], policy, admin) {
       return;
     }
     await test("notifications", async () => {
-      await activate("#notificationBellBtn");
+      if (policy && width >= 981) {
+        // The authenticated desktop layout hides the entire mobile header.
+        await activate("#accountMenu > summary");
+        await activate("#notificationInboxMenuBtn");
+      } else {
+        await activate("#notificationBellBtn");
+      }
       await visible("#task27Inbox .nc-item");
     });
     for (const [path, selector] of routes) {
