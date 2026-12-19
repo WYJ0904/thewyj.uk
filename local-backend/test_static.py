@@ -27,7 +27,12 @@ class StaticSiteTests(unittest.TestCase):
         cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
         cls.changelog = (ROOT / "changelog.js").read_text(encoding="utf-8")
         cls.message_catalog = "\n".join(file.read_text(encoding="utf-8") for file in [ROOT / "js/core/messages.js", *sorted((ROOT / "js/core/messages").glob("*.js"))])
-        cls.app = (ROOT / "app.js").read_text(encoding="utf-8")
+        cls.app = "\n".join((ROOT / file).read_text(encoding="utf-8") for file in (
+            "app.js",
+            "js/core/public-trial.js",
+            "js/core/release-notes.js",
+            "js/core/product-feedback.js",
+        ))
         cls.core = "\n".join(
             path.read_text(encoding="utf-8")
             for path in sorted((ROOT / "js" / "core").glob("*.js"))

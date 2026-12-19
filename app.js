@@ -1,3 +1,6 @@
+import { createPublicTrial } from "./js/core/public-trial.js?release=20261219-aeris-task52-motion";
+import { createVersionNotices } from "./js/core/release-notes.js?release=20261219-aeris-task52-motion";
+import { createProductFeedback } from "./js/core/product-feedback.js?release=20261219-aeris-task52-motion";
 import { translate, displayLanguage, formatDateTime, formatNumber } from './js/core/locale.js?release=20261219-aeris-task52-motion';
 import { messages } from './js/core/messages.js?release=20261219-aeris-task52-motion';
 import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261219-aeris-task52-motion';
@@ -202,71 +205,12 @@ const ACCOUNT_DATA_VERSION = 2;
 const STUDY_DATA_VERSION = 1;
 const WRONG_BOOK_EXPORT_TYPE = "vocab-wrong-book";
 const WRONG_BOOK_EXPORT_VERSION = 1;
-const TRIAL_MAX_QUESTIONS = 10;
-const TRIAL_MAX_TEXT_CHARS = 200000;
-const TRIAL_MAX_IMAGE_BYTES = 12 * 1024 * 1024;
-const TRIAL_MAX_IMAGE_PIXELS = 20 * 1000 * 1000;
-// Only these catalog tools have local, public equivalents. All other catalog
-// entries still require an authenticated tools/access decision.
-const TRIAL_BY_TOOL = new Map([
-  ["text-stats", "text"],
-  ["json-format", "json"],
-  ["json-validate", "json"],
-  ["image-compress", "image-compress"],
-  ["image-format", "image-format"],
-]);
-const TRIAL_TOOL_IDS = new Set(["quiz", ...TRIAL_BY_TOOL.values()]);
-const CHANGELOG_SEEN_KEY = "wyjChangelogSeenVersion:v1";
-const FEEDBACK_TYPE_LABELS = Object.freeze({
-  get feature_suggestion(){return t('admin.suggestion')},
-  get tool_error(){return t('admin.toolError')},
-  get page_issue(){return t('admin.pageIssue')},
-  get account_issue(){return t('admin.accountIssue')},
-  get new_tool(){return t('admin.newTool')},
-  get other(){return t('admin.other')},
-  get bug(){return t('ideas.bug')}, get ux(){return t('ideas.ux')}, get performance(){return t('ideas.performance')}, get compatibility(){return t('ideas.compatibility')}, get security(){return t('ideas.private')},
-});
-const FEEDBACK_STATUS_LABELS = Object.freeze({
-  get confirmed(){return t('exercise.confirmed')}, get planned(){return t('view.planned')}, get active(){return t('view.building')}, get testing(){return t('view.testing')}, get fixed(){return t('ideas.fixed')}, get merged(){return t('ideas.merged')},
-  get released(){return t('ideas.released')}, get paused(){return t('view.paused')}, get duplicate(){return t('ideas.duplicate')}, get closed(){return t('ideas.closed')}, get reopened(){return t('ideas.reopen')}, get information(){return t('ideas.more')},
-  get pending(){return t('admin.open')},
-  get viewed(){return t('admin.seen')},
-  get accepted(){return t('admin.accepted')},
-  get completed(){return t('admin.done')},
-  get rejected(){return t('admin.rejected')},
-});
 const SITE_MESSAGE_TYPE_LABELS = Object.freeze({
   get normal() { return t('recoveryUI.normal'); },
   get important() { return t('recoveryUI.important'); },
   get maintenance() { return t('recoveryUI.maintenance'); },
   get account() { return t('recoveryUI.account'); },
 });
-const TRIAL_QUESTION_BANKS = {
-  english: [
-    { prompt: "你好", answers: ["hello"] },
-    { prompt: "世界", answers: ["world"] },
-    { prompt: "学习", answers: ["study", "learn"] },
-    { prompt: "朋友", answers: ["friend"] },
-    { prompt: "学校", answers: ["school"] },
-    { prompt: "水", answers: ["water"] },
-    { prompt: "书", answers: ["book"] },
-    { prompt: "时间", answers: ["time"] },
-    { prompt: "音乐", answers: ["music"] },
-    { prompt: "家庭", answers: ["family"] },
-  ],
-  japanese: [
-    { prompt: "水", answers: ["水", "みず"] },
-    { prompt: "电话", answers: ["電話", "でんわ"] },
-    { prompt: "学校", answers: ["学校", "がっこう"] },
-    { prompt: "朋友", answers: ["友達", "ともだち"] },
-    { prompt: "时间", answers: ["時間", "じかん"] },
-    { prompt: "音乐", answers: ["音楽", "おんがく"] },
-    { prompt: "家人", answers: ["家族", "かぞく"] },
-    { prompt: "雪", answers: ["雪", "ゆき"] },
-    { prompt: "花", answers: ["花", "はな"] },
-    { prompt: "词语", answers: ["言葉", "ことば"] },
-  ],
-};
 const VOCABULARY_LEVEL_OPTIONS = {
   japanese: [
     ["n5", "JLPT N5"],
@@ -422,9 +366,6 @@ let adminUserSearchSequence = 0;
 let adminUserSearchAbortController = null;
 let adminEditInitialSnapshot = "";
 let adminLastUpdatedAt = "";
-let feedbackLoadSequence = 0;
-let cloudChangelogEntries = null;
-let cloudChangelogPromise = null;
 let adminFeedbackSearchTimer = null;
 let adminUserSearchTimer = null;
 let adminMessageTargetSearchTimer = null;
@@ -457,12 +398,6 @@ let achievementFilter = "all";
 let achievementToastTimer = null;
 let achievementToastHideTimer = null;
 let wrongActionTimer = null;
-let trialImageObjectUrl = "";
-const trialState = {
-  tool: "quiz",
-  imageMode: "compress",
-  quiz: null,
-};
 const rejudgeInFlight = new Set();
 const modalReturnFocus = new Map();
 let modalClosingRoutePass = null;
@@ -1234,7 +1169,7 @@ function clearClipboardCacheKeys(targetAccountId = "") {
 }
 
 function clearSession() {
-  feedbackLoadSequence++;
+  productFeedback.feedbackLoadSequence++;
   adminFeedback = [];
   if ($("planManager")) $("planManager").open = false;
   for (const id of ["myFeedbackList","adminFeedbackList","planEditor"]) $(id)?.replaceChildren();
@@ -2549,130 +2484,14 @@ function dashboardGoal(language) {
 
 function setDashboardService(id, label, status) { dashboardView?.setService(id, label, status); }
 
-function changelogEntries() {
-  // Reviewed static content wins if a stale API copy has the same build ID;
-  // remote-only history is still merged and sorted by release date/version.
-  return mergeChangelogEntries(staticChangelogEntries(window), cloudChangelogEntries || []);
-}
-
-const changelogSelection = createChangelogSelection();
-const changelogArticleId = (build) => `changelog-${encodeURIComponent(build)}`;
-
-function refreshCloudChangelog() {
-  if (cloudChangelogPromise) return cloudChangelogPromise;
-  cloudChangelogPromise = loadCloudChangelog()
-    .then((entries) => {
-      cloudChangelogEntries = entries;
-      renderChangelog();
-      renderLatestUpdate();
-      return entries;
-    })
-    .catch(() => changelogEntries());
-  return cloudChangelogPromise;
-}
-
-function latestChangelog() {
-  return changelogEntries()[0] || null;
-}
-
-function formatChangelogItemMarkup(text) {
-  const source = String(text || "");
-  let result = "";
-  let cursor = 0;
-  const codePattern = /`([^`]+)`/g;
-  let match;
-  while ((match = codePattern.exec(source))) {
-    if (match.index > cursor) {
-      result += escapeHtml(source.slice(cursor, match.index));
-    }
-    result += `<code>${escapeHtml(match[1])}</code>`;
-    cursor = match.index + match[0].length;
-  }
-  if (cursor < source.length) {
-    result += escapeHtml(source.slice(cursor));
-  }
-  return result;
-}
-
-function changelogSectionMarkup(label, items) {
-  if (!Array.isArray(items) || !items.length) return "";
-  return `<section><h3>${escapeHtml(label)}</h3><ul>${items.map((item) => `<li>${formatChangelogItemMarkup(item)}</li>`).join("")}</ul></section>`;
-}
-
-let changelogError = "";
-
-function changelogHeadline(title) {
-  return title.replace(/\bTask\s*\d+[a-z]?\s*/gi, "").replace(/\s*—\s*—\s*/g, " — ").trim() || title;
-}
-
-// Only translate reviewed release entries. Remote-only history and administrator text remain intact.
-function releaseNotes(entry) {
-  if (entry.build === '2026-12-19-aeris-motion') return {
-    ...entry, title:t('release.motion'), improvements:[t('release.motionDetail')],
-  };
-  if (entry.build === '2026-12-13-aeris-moderation44') return {
-    ...entry, title:t('release.moderation'), features:[t('release.appeals'),t('release.review')],
-    improvements:[t('release.expiry')], security:[t('release.telegram')],
-  };
-  if (entry.build === '2026-12-12-aeris-owner-hotfix') return {
-    ...entry, title:t('release.hotfix'), improvements:[t('release.drag')], fixes:[t('release.invite'),t('release.battle')],
-  };
-  return entry;
-}
-
-function renderChangelog() {
-  const list = $("changelogList");
-  const entries = changelogEntries();
-  if (!list) return;
-  const error = changelogError;
-  list.setAttribute("aria-busy", "false");
-  list.innerHTML = entries.map(releaseNotes).map((entry) => `<article id="${escapeHtml(changelogArticleId(entry.build))}">
-    <header class="changelog-entry-header"><time datetime="${escapeHtml(entry.date)}">${escapeHtml(String(entry.date || "").replaceAll("-", "/"))}</time><a href="#${encodeURIComponent(changelogArticleId(entry.build))}" data-changelog-select="${escapeHtml(entry.build)}">v${escapeHtml(entry.version)}</a>
-      <button type="button" class="button-ghost" data-copy-version="${escapeHtml(entry.version)}">${escapeHtml(t('entitlement.version'))}</button></header>
-    <div class="changelog-entry-content"><h2>${escapeHtml(changelogHeadline(entry.title))}</h2><div class="changelog-sections">
-      ${changelogSectionMarkup(t("release.features"), entry.features)}
-      ${changelogSectionMarkup(t("release.improvements"), entry.improvements)}
-      ${changelogSectionMarkup(t("release.fixes"), entry.fixes)}
-      ${changelogSectionMarkup(t("release.security"), entry.security)}
-    </div></div>
-  </article>`).join("") || `<p class="dashboard-empty">${escapeHtml(error ? t('release.failed',{error}) : t('release.empty'))}</p>`;
-  list.querySelectorAll("[data-copy-version]").forEach((button) => button.addEventListener("click", async () => {
-    button.textContent = await writeClipboardText(button.dataset.copyVersion) ? t("share.copied") : t("release.copyError");
-  }));
-  list.querySelectorAll("[data-changelog-select]").forEach((link) => link.addEventListener("click", (event) => {
-    event.preventDefault();
-    if (!changelogSelection.choose(link.dataset.changelogSelect, changelogEntries())) return;
-    history.replaceState(history.state, "", `/changelog#${encodeURIComponent(changelogArticleId(link.dataset.changelogSelect))}`);
-    resetChangelogScroll();
-  }));
-  renderReleaseLinks();
-  const latest = latestChangelog();
-  if ($("changelogCurrentVersion")) $("changelogCurrentVersion").textContent = latest ? `v${latest.version}` : APP_VERSION;
-  if ($("siteVersionLabel")) $("siteVersionLabel").textContent = latest ? `v${latest.version}` : APP_VERSION;
-}
-
-function renderLatestUpdate() {
-  return latestChangelog();
-}
-
-function maybeShowVersionNotice() {
-  if (location.pathname.startsWith("/share/")) return;
-  const latest = latestChangelog();
-  const notice = $("versionNotice");
-  if (!latest || !notice || localStorage.getItem(CHANGELOG_SEEN_KEY) === latest.build) return;
-  $("versionNoticeTitle").textContent = t('news.current',{version:latest.version});
-  $("versionNoticeMessage").textContent = changelogHeadline(releaseNotes(latest).title).replace(/^Aeris V[\d.]+ — /i, "");
-  notice.classList.remove("hidden");
-  syncSystemNoticeLayout(document);
-}
-
-function dismissVersionNotice() {
-  const latest = latestChangelog();
-  if (latest) safeStorageSet(localStorage, CHANGELOG_SEEN_KEY, latest.build);
-  $("versionNotice")?.classList.add("hidden");
-  syncSystemNoticeLayout(document);
-}
-
+const {
+  changelogEntries, changelogSelection, changelogArticleId, refreshCloudChangelog,
+  latestChangelog, changelogHeadline, releaseNotes, renderChangelog, renderLatestUpdate,
+  maybeShowVersionNotice, dismissVersionNotice,
+} = createVersionNotices({
+  localStorage, resetChangelogScroll,
+  get renderReleaseLinks() { return renderReleaseLinks; },
+});
 const MEMBERSHIP_EXPIRY_DISMISSED_KEY = "wyjMembershipExpiryDismissedSession:v1";
 
 function findExpiringTimedMembership(account) {
@@ -2743,483 +2562,20 @@ function renderDashboard() {
   scheduleOfflineRecoveryRender();
 }
 
-const PLAN_STATES = { get planned(){return t('view.planned')}, get active(){return t('view.building')}, get testing(){return t('view.testing')}, get live(){return t('view.live')}, get paused(){return t('view.paused')} };
-const PLAN_FIELDS = ["title","description","module","state","eta","release_key"];
-function productOptions(labels, selected) {
-  return Object.entries(labels).map(([value,label]) => `<option value="${escapeHtml(value)}" ${selected === value ? "selected" : ""}>${escapeHtml(label)}</option>`).join("");
-}
-// Translate only the two reviewed seed records, never edited roadmap text.
-function publicPlanCopy(item) {
-  const seed = item.id === 'room-files' ? ['toolsUI.roomTitle','releasePlan.roomTitle','releasePlan.roomBody']
-    : item.id === 'workflow' ? ['nav.workflows','releasePlan.workflowTitle','releasePlan.workflowBody'] : null;
-  if (!seed || item.module !== messages[seed[0]][0] || item.title !== messages[seed[1]][0] || item.description !== messages[seed[2]][0]) return item;
-  return {...item,module:t(seed[0]),title:t(seed[1]),description:t(seed[2])};
-}
-
-function planMarkup(item) {
-  return `<article class="plan-row"><small>${escapeHtml(item.module)} · ${escapeHtml(PLAN_STATES[item.state])}</small>
-    <h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.description)}</p>
-    <small>${escapeHtml([item.eta && t('view.eta',{time:item.eta}), item.release_key, item.updated_at && t('view.updated',{time:formatLocalDateTime(item.updated_at)})].filter(Boolean).join(" · "))}</small></article>`;
-}
-
-let publicReleasePlans = [];
-function renderReleaseLinks() {
-  for (const entry of changelogEntries()) {
-    const linked = publicReleasePlans.filter(item => item.release_key === "Web " + entry.version);
-    const article = document.getElementById(changelogArticleId(entry.build));
-    if (!linked.length || !article) continue;
-    const a = document.createElement("a");
-    a.href = "/changelog?view=roadmap";
-    a.textContent = t('releasePlan.roadmap')+' · '+linked.map(item => publicPlanCopy(item).title).join(displayLanguage()==='en'?', ':'、');
-    article.querySelector(".changelog-entry-content").append(a);
-  }
-}
-
-let refreshProductLabels;
-async function showProductUpdates() {
-  refreshProductLabels=null;
-  const root = $("productUpdates");
-  root.onchange = null;
-  const view = new URLSearchParams(location.search).get("view");
-  const plans = view === "roadmap", android = view === "android";
-  root.classList.toggle("hidden", !plans && !android);
-  $("changelogList").classList.toggle("hidden", plans || android);
-  $("changelogTitle").textContent = plans ? t('news.roadmap') : android ? t('view.android') : t('home.recent');
-  $("changelogTitle").nextElementSibling.classList.toggle("hidden", plans || android);
-  root.textContent = t('view.loading');
-  try {
-    if (android) {
-      const { app } = await requestJsonGet("/api/app/config");
-      if (new URLSearchParams(location.search).get('view')!==view) return;
-      refreshProductLabels=()=>{
-        $('changelogTitle').textContent=t('view.android');
-        root.innerHTML = window.WYJ_ANDROID_RELEASES.map(entry => {
-          const current = app.latest_version_name === entry.versionName && app.latest_version_code === entry.versionCode
-            && app.apk_sha256 === entry.apkSha256;
-          return `<article class="plan-row"><small>Android · ${current ? t('view.stable') : t('view.older')} · ${escapeHtml(entry.releaseDate)}</small>
-            <h2>${escapeHtml(entry.versionName)} (${entry.versionCode})</h2>
-            <p>${escapeHtml(entry.releaseNotes)}</p>${current ? `<a href="/download">${escapeHtml(t('view.go'))}</a>` : ""}</article>`;
-        }).join("");
-      };
-      refreshProductLabels();
-      return;
-    }
-    const { items, legacy_only } = await requestJsonGet("/api/roadmap");
-    if (legacy_only) {
-      root.textContent = t('releasePlan.legacy');
-      return;
-    }
-    if (currentRoutePath() !== "/changelog" || new URLSearchParams(location.search).get("view") !== view) return;
-    if (!plans) {
-      publicReleasePlans = items;
-      renderReleaseLinks();
-      return;
-    }
-    const modules = [...new Set(items.map(item => item.module))];
-    const moduleLabel = name => {
-      const same=items.filter(item=>item.module===name);
-      return same.every(item=>publicPlanCopy(item)!==item) ? publicPlanCopy(same[0]).module : name;
-    };
-    root.innerHTML = `<div class="product-controls">
-      <select aria-label="${escapeHtml(t('view.stage'))}">${productOptions({"":t('ledger.allStates'),...PLAN_STATES})}</select>
-      <select aria-label="${escapeHtml(t('view.module'))}">${productOptions({"":t('view.all'),...Object.fromEntries(modules.map(m=>[m,moduleLabel(m)]))})}</select>
-      <select aria-label="${escapeHtml(t('view.sort'))}"><option>${escapeHtml(t('view.latest'))}</option><option>${escapeHtml(t('view.byStatus'))}</option></select>
-      </div><div class="plan-list"></div><p class="meta-line">${escapeHtml(t('view.note'))}</p>`;
-    const [stage,module,order] = root.querySelectorAll("select");
-    const render = () => {
-      const list = items.filter(item => (!stage.value || item.state === stage.value) && (!module.value || item.module === module.value));
-      const states = Object.keys(PLAN_STATES);
-      if (order.selectedIndex) list.sort((a,b)=>states.indexOf(a.state)-states.indexOf(b.state));
-      root.querySelector(".plan-list").innerHTML = list.map(item=>planMarkup(publicPlanCopy(item))).join("") || t('view.empty');
-    };
-    root.onchange = render;
-    refreshProductLabels=()=>{
-      $('changelogTitle').textContent=t('news.roadmap');
-      stage.setAttribute('aria-label',t('view.stage'));
-      module.setAttribute('aria-label',t('view.module'));
-      order.setAttribute('aria-label',t('view.sort'));
-      for(const option of stage.options) option.textContent=PLAN_STATES[option.value]||t('ledger.allStates');
-      for(const option of module.options) option.textContent=option.value ? moduleLabel(option.value) : t('view.all');
-      order.options[0].textContent=t('view.latest');
-      order.options[1].textContent=t('view.byStatus');
-      render();
-    };
-    render();
-  } catch (error) { root.textContent = error.message; }
-}
-
-function feedbackTimeline(item) {
-  return `<details class="receipt"><summary>${escapeHtml(t('ideas.history'))}${escapeHtml(formatLocalDateTime(item.updated_at))}</summary>
-    ${item.roadmap ? `<a href="/changelog?view=roadmap">${escapeHtml(item.roadmap)}</a>` : ""}
-    ${(item.timeline || []).map(entry => entry.stage === "supplement"
-      ? `<div class="plan-row"><small>${escapeHtml(t('ideas.details'))}${escapeHtml(formatLocalDateTime(entry.at))}</small><p>${escapeHtml(entry.reply)}</p></div>`
-      : `<div class="plan-row"><small>${escapeHtml(formatLocalDateTime(entry.at))} · ${escapeHtml(feedbackStatusLabel(entry.stage))} ${escapeHtml(entry.version)}</small>
-      ${entry.reply ? `<p>${escapeHtml(t('ideas.admin'))}${escapeHtml(entry.reply)}</p>` : ""}</div>`).join("")}
-    <small>${escapeHtml(t('ideas.submitted'))}${escapeHtml(formatLocalDateTime(item.created_at))}</small></details>`;
-}
-
-async function loadPlanEditor(selected = "", message = "") {
-  const root = $("planEditor");
-  const owner = state.account?.id;
-  root.textContent = t('view.loading');
-  try {
-    const { items, releases, history } = await apiGet("/api/admin/roadmap");
-    if (!isAdmin(state.account) || state.account.id !== owner) return;
-    const item = items.find(row => row.id === selected) || {};
-    root.innerHTML = `<label>${escapeHtml(t('ideas.item'))}<select id="planPick">${productOptions({"":t('admin.draft'),...Object.fromEntries(items.map(row=>[row.id,(row.published ? t('ideas.public') : t('ideas.draft'))+row.title]))},selected)}</select></label>
-      <form class="stack-form" id="editPlan">
-        <label>${escapeHtml(t('ideas.feature'))}<input name="title" required maxlength="100"></label>
-        <label>${escapeHtml(t('ideas.description'))}<textarea name="description" required maxlength="600"></textarea></label>
-        <div class="product-controls"><label>${escapeHtml(t('search.module'))}<input name="module" required maxlength="40"></label>
-        <label>${escapeHtml(t('ledger.status'))}<select name="state">${productOptions(PLAN_STATES)}</select></label>
-        <label>${escapeHtml(t('ideas.stage'))}<input name="eta" maxlength="40"></label>
-        <label>${escapeHtml(t('ideas.version'))}<select name="release_key">${productOptions({"":t('common.none'),...Object.fromEntries(releases.map(r=>[r,r]))})}</select></label></div>
-        <label>${escapeHtml(t('ideas.internal'))}<textarea name="internal" maxlength="2000"></textarea></label>
-        <div class="product-controls"><button type="button" id="previewPlan">${escapeHtml(t('ideas.preview'))}</button>
-        ${item.published ? `<button value="withdraw" formnovalidate>${escapeHtml(t('ideas.withdraw'))}</button>` : `<button value="draft">${escapeHtml(t('ideas.saveDraft'))}</button>`}
-        ${item.id ? `<button type="submit" value="publish">${escapeHtml(t('ideas.confirm'))}</button>` : ""}</div>
-      </form><div id="planPreview"></div><p role="status" id="planStatusText"></p>
-      <details><summary>${escapeHtml(t('ideas.activity'))}</summary>${history.filter(h=>h.target_id===selected).map(h=>`<p>${escapeHtml(formatLocalDateTime(h.created_at))} · ${escapeHtml(({roadmap_publish:t('ideas.publish'),roadmap_draft:t('ideas.saveDraft'),roadmap_withdraw:t('ideas.withdraw')})[h.action])}</p>`).join("")}</details>`;
-    root.querySelector("#planStatusText").textContent = message;
-    root.querySelector("#planPick").onchange = event => loadPlanEditor(event.target.value);
-    const form = root.querySelector("#editPlan");
-    for (const key of [...PLAN_FIELDS,"internal"]) if (item[key]) form.elements.namedItem(key).value = item[key];
-    const preview = () => {
-      const data = Object.fromEntries(new FormData(form));
-      root.querySelector("#planPreview").innerHTML = planMarkup(data);
-      return data;
-    };
-    root.querySelector("#previewPlan").onclick = preview;
-    form.onsubmit = async event => {
-      event.preventDefault();
-      const action = event.submitter?.value;
-      if (!action) return;
-      const data = preview();
-      if (action === "publish" && !window.confirm(t('ideas.publishHint')+'\n'+PLAN_FIELDS.map(k=>data[k]).join("\n"))) return;
-      if (action === "withdraw" && !window.confirm(t('ideas.undoHint'))) return;
-      event.submitter.disabled = true;
-      root.querySelector("#planStatusText").textContent = t('ideas.saving');
-      try {
-        const result = await api("/api/admin/roadmap",{ ...data, id:item.id, revision:item.revision, action, confirm:action==="publish" });
-        await loadPlanEditor(result.id,t('ideas.saved'));
-      } catch(error) { root.querySelector("#planStatusText").textContent = error.message; }
-      finally { event.submitter.disabled = false; }
-    };
-  } catch(error) { root.textContent = error.message; }
-}
-
-let mineOffset = 0, adminOffset = 0;
-function bindProductUpdates() {
-  document.addEventListener('aeris-language-change',()=>{
-    // Update labels in place. Keep the selected field IDs and any draft.
-    for(const id of ['feedbackType','adminFeedbackType','mineType','mineStage','adminFeedbackStatus']){
-      const type=id.endsWith('Type');
-      const labels=type?FEEDBACK_TYPE_LABELS:FEEDBACK_STATUS_LABELS;
-      for(const option of $(id).options){
-        if(!option.value) option.textContent=t(type?'ledger.allTypes':'ledger.allStates');
-        else if(Object.hasOwn(labels,option.value)) option.textContent=labels[option.value];
-      }
-    }
-  });
-  for (const id of ["feedbackType","adminFeedbackType","mineType"]) {
-    $(id).innerHTML = productOptions(id === "feedbackType" ? FEEDBACK_TYPE_LABELS : {"":t('ledger.allTypes'),...FEEDBACK_TYPE_LABELS});
-  }
-  for (const id of ["mineStage","adminFeedbackStatus"]) $(id).innerHTML = productOptions({"":t('ledger.allStates'),...FEEDBACK_STATUS_LABELS});
-  for (const id of ["mineType","mineStage","mineSince","mineQuery"]) $(id).onchange = () => { mineOffset=0; loadMyFeedback(); };
-  for (const id of ["adminFeedbackSearch","adminFeedbackType","adminFeedbackStatus"]) $(id).oninput = () => { adminOffset=0; };
-  $("minePrev").onclick = () => { mineOffset=Math.max(0,mineOffset-25); loadMyFeedback(); };
-  $("mineNext").onclick = () => { mineOffset+=25; loadMyFeedback(); };
-  $("adminPrev").onclick = () => { adminOffset=Math.max(0,adminOffset-30); loadAdminFeedback(); };
-  $("adminNext").onclick = () => { adminOffset+=30; loadAdminFeedback(); };
-  $("planManager").ontoggle = () => { if ($("planManager").open) loadPlanEditor(); };
-}
-
-function feedbackTypeLabel(value) {
-  return FEEDBACK_TYPE_LABELS[value] || value || t('admin.other');
-}
-
-function feedbackStatusLabel(value) {
-  return FEEDBACK_STATUS_LABELS[value] || value || t('admin.open');
-}
-
-function feedbackMetadata(item) {
-  return [
-    item.route ? t('ideas.page',{value:item.route}) : "",
-    item.tool_id ? t('ideas.tool',{value:item.tool_id}) : "",
-    item.app_version ? t('ideas.appVersion',{value:item.app_version}) : "",
-    item.error_code ? t('ideas.code',{value:item.error_code}) : "",
-  ].filter(Boolean).join(" · ");
-}
-
-function renderMyFeedback(items) {
-  const list = $("myFeedbackList");
-  if (!list) return;
-  list.innerHTML = (items || []).map((item) => `<article class="feedback-card">
-    <header><div><span class="feedback-type">${escapeHtml(feedbackTypeLabel(item.type))}</span><h3>${escapeHtml(item.title)}</h3></div><span class="status-badge feedback-status" data-status="${escapeHtml(item.status)}">${escapeHtml(feedbackStatusLabel(item.status))}</span></header>
-    <p class="feedback-card-content">${escapeHtml(item.content)}</p>
-    ${feedbackMetadata(item) ? `<p class="feedback-card-meta">${escapeHtml(feedbackMetadata(item))}</p>` : ""}
-    ${item.release_key ? `<p>${escapeHtml(item.release_key)}</p>` : ""}
-    ${feedbackTimeline(item)}
-    <details class="receipt"><summary>${escapeHtml(t('ideas.add'))}</summary>
-      <form class="stack-form" data-supplement="${escapeHtml(item.id)}">
-        <textarea required aria-label="${escapeHtml(t('ideas.add'))}" maxlength="2000" placeholder="${escapeHtml(t('ideas.help'))}"></textarea>
-        <button type="submit">${escapeHtml(t('ideas.update'))}</button>
-      </form>
-    </details>
-    <footer><time>${escapeHtml(formatLocalDateTime(item.created_at, t('ideas.unknown')))}</time>${item.merged_into_id ? `<span>${escapeHtml(t('ideas.mergedInto'))}${escapeHtml(item.merged_into_id)}</span>` : ""}${["feature_suggestion", "new_tool"].includes(item.type) ? `<span>${escapeHtml(t('ideas.votes',{count:item.vote_count}))}</span>` : ""}</footer>
-  </article>`).join("") || `<p class="dashboard-empty">${escapeHtml(t('ideas.empty'))}</p>`;
-}
-
-function renderFeatureVoting(items) {
-  const list = $("featureVotingList");
-  if (!list) return;
-  list.innerHTML = (items || []).map((item) => `<article class="feedback-card feedback-vote-card" data-feedback-id="${escapeHtml(item.id)}">
-    <div><span class="feedback-type">${escapeHtml(feedbackTypeLabel(item.type))}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(feedbackStatusLabel(item.status))} · ${escapeHtml(t('ideas.votes',{count:item.vote_count}))}</p>
-      ${item.roadmap ? `<a href="/changelog?view=roadmap">${escapeHtml(item.roadmap)}</a>` : ""}
-      ${item.release_key ? `<a href="/changelog${item.release_key.startsWith("Android") ? "?view=android" : ""}">${escapeHtml(item.release_key)}</a>` : ""}</div>
-    <button class="${item.voted ? "button-secondary active" : "button-secondary"}" type="button" data-feedback-vote aria-pressed="${String(Boolean(item.voted))}">${item.voted ? t('ideas.unvote') : t('ideas.vote')}</button>
-  </article>`).join("") || `<p class="dashboard-empty">${escapeHtml(t('ideas.noIdeas'))}</p>`;
-  list.querySelectorAll("[data-feedback-vote]").forEach((button) => button.addEventListener("click", () => voteForFeature(button.closest("[data-feedback-id]").dataset.feedbackId, button.getAttribute("aria-pressed") !== "true")));
-}
-
-function showFeedbackView(viewId) {
-  document.querySelectorAll("[data-feedback-view]").forEach((button) => {
-    const active = button.dataset.feedbackView === viewId;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-selected", String(active));
-  });
-  document.querySelectorAll(".feedback-view").forEach((view) => view.classList.toggle("active", view.id === viewId));
-}
-
-async function loadMyFeedback(id = "") {
-  const sequence = ++feedbackLoadSequence;
-  $("myFeedbackList").setAttribute("aria-busy", "true");
-  $("myFeedbackList").innerHTML = `<p class="dashboard-empty">${escapeHtml(t('ideas.loading'))}</p>`;
-  try {
-    const params = new URLSearchParams();
-    if (typeof id === "string" && id) params.set("id",id);
-    else {
-      for(const [key,control] of Object.entries({q:"mineQuery",type:"mineType",status:"mineStage",since:"mineSince"})) {
-        if ($(control).value) params.set(key,$(control).value);
-      }
-      if (mineOffset) params.set("offset",mineOffset);
-    }
-    const data = params.size ? await apiGet("/api/feedback/mine?"+params) : await apiGet("/api/feedback/mine");
-    if (sequence !== feedbackLoadSequence) return;
-    renderMyFeedback(data.feedback || []);
-    $("minePrev").disabled = !mineOffset;
-    $("mineNext").disabled = data.feedback.length < 25;
-    if (params.has("id")) {
-      const receipt = $("myFeedbackList").querySelector("details");
-      if (receipt) receipt.open = true;
-      else $("myFeedbackList").textContent = t('ideas.gone');
-    }
-  } catch (error) {
-    if (sequence !== feedbackLoadSequence) return;
-    $("myFeedbackList").innerHTML = `<p class="dashboard-empty">${escapeHtml(error.message)}</p>`;
-  } finally {
-    if (sequence === feedbackLoadSequence) $("myFeedbackList").setAttribute("aria-busy", "false");
-  }
-}
-
-async function loadFeatureVoting() {
-  $("featureVotingList").setAttribute("aria-busy", "true");
-  $("featureVotingList").innerHTML = `<p class="dashboard-empty">${escapeHtml(t('ideas.ideas'))}</p>`;
-  try {
-    const data = await apiGet("/api/feedback/voting");
-    renderFeatureVoting(data.suggestions || []);
-  } catch (error) {
-    $("featureVotingList").innerHTML = `<p class="dashboard-empty">${escapeHtml(error.message)}</p>`;
-  } finally {
-    $("featureVotingList").setAttribute("aria-busy", "false");
-  }
-}
-
-function currentFeedbackDraftPayload() {
-  return {
-    type: $("feedbackType")?.value || "feature_suggestion",
-    tool_id: $("feedbackToolId")?.value.trim().toLowerCase() || "",
-    title: $("feedbackTitleInput")?.value || "",
-    content: $("feedbackContent")?.value || "",
-    error_code: $("feedbackErrorCode")?.value.trim() || "",
-    include_route: Boolean($("feedbackIncludeRoute")?.checked),
-    include_version: Boolean($("feedbackIncludeVersion")?.checked),
-    include_browser: Boolean($("feedbackIncludeBrowser")?.checked),
-  };
-}
-
-function saveFeedbackDraft() {
-  const owner = offlineRecoveryOwner();
-  if (!owner) return;
-  const draft = currentFeedbackDraftPayload();
-  const hasContent = Boolean(draft.title.trim() || draft.content.trim() || draft.tool_id || draft.error_code);
-  if (!hasContent) {
-    offlineDraftStore.remove(owner, "feedback:submit");
-    $("feedbackDraftBar")?.classList.add("hidden");
-    feedbackSubmitAttemptKey = "";
-    return;
-  }
-  if (!feedbackSubmitAttemptKey) feedbackSubmitAttemptKey = randomId();
-  offlineDraftStore.set(owner, "feedback:submit", "feedback", {
-    ...draft,
-    attempt_key: feedbackSubmitAttemptKey,
-  }, { label: t('ideas.draftTitle',{title:draft.title.trim().slice(0,24)||t('ideas.untitled')}) });
-}
-
-function restoreFeedbackDraft() {
-  const owner = offlineRecoveryOwner();
-  if (!owner) return false;
-  const entry = offlineDraftStore.get(owner, "feedback:submit");
-  const draft = entry?.data;
-  if (!draft) {
-    $("feedbackDraftBar")?.classList.add("hidden");
-    return false;
-  }
-  if ($("feedbackType") && draft.type) $("feedbackType").value = draft.type;
-  if ($("feedbackToolId")) $("feedbackToolId").value = draft.tool_id || "";
-  if ($("feedbackTitleInput")) $("feedbackTitleInput").value = draft.title || "";
-  if ($("feedbackContent")) $("feedbackContent").value = draft.content || "";
-  if ($("feedbackErrorCode")) $("feedbackErrorCode").value = draft.error_code || "";
-  if ($("feedbackIncludeRoute")) $("feedbackIncludeRoute").checked = draft.include_route !== false;
-  if ($("feedbackIncludeVersion")) $("feedbackIncludeVersion").checked = draft.include_version !== false;
-  if ($("feedbackIncludeBrowser")) $("feedbackIncludeBrowser").checked = Boolean(draft.include_browser);
-  feedbackSubmitAttemptKey = String(draft.attempt_key || randomId());
-  $("feedbackDraftBar")?.classList.remove("hidden");
-  return true;
-}
-
-function clearFeedbackDraft() {
-  const owner = offlineRecoveryOwner();
-  if (owner) offlineDraftStore.remove(owner, "feedback:submit");
-  feedbackSubmitAttemptKey = "";
-  if ($("feedbackToolId")) $("feedbackToolId").value = "";
-  if ($("feedbackTitleInput")) $("feedbackTitleInput").value = "";
-  if ($("feedbackContent")) $("feedbackContent").value = "";
-  if ($("feedbackErrorCode")) $("feedbackErrorCode").value = "";
-  $("feedbackDraftBar")?.classList.add("hidden");
-}
-
-async function openFeedbackModal(id = "") {
-  closeAccountMenu();
-  if (!state.session || !state.account) {
-    showAuth(t('ideas.login'), { mode: "login", path: "/login" });
-    return;
-  }
-  $("feedbackMessage").textContent = "";
-  restoreFeedbackDraft();
-  mineOffset=0;
-  for(const control of ["mineQuery","mineType","mineStage","mineSince"]) $(control).value="";
-  const detail = typeof id === "string" && id;
-  showFeedbackView(detail ? "feedbackMineView" : "feedbackSubmitView");
-  openModal("feedbackModal");
-  await Promise.allSettled([loadMyFeedback(detail), loadFeatureVoting()]);
-}
-
-async function submitFeedback(event) {
-  event.preventDefault();
-  const button = $("submitFeedbackBtn");
-  if (button.disabled) return;
-  const ownerId = offlineRecoveryOwner();
-  if (!ownerId) return;
-  button.disabled = true;
-  $("feedbackMessage").textContent = "";
-  const payload = {
-    type: $("feedbackType").value,
-    title: $("feedbackTitleInput").value.trim(),
-    content: $("feedbackContent").value.trim(),
-    route: $("feedbackIncludeRoute").checked ? location.pathname : "",
-    tool_id: $("feedbackToolId").value.trim().toLowerCase(),
-    app_version: $("feedbackIncludeVersion").checked ? (staticChangelogEntries(window)[0]?.version || APP_VERSION) : "",
-    browser_info: $("feedbackIncludeBrowser").checked ? navigator.userAgent.slice(0, 240) : "",
-    error_code: $("feedbackErrorCode").value.trim(),
-  };
-  const opId = feedbackSubmitAttemptKey || (feedbackSubmitAttemptKey = randomId());
-  if (navigator.onLine === false) {
-    await offlineOutbox.enqueue({
-      ownerId,
-      kind: "feedback_submit",
-      payload,
-      label: t('ideas.submit',{title:payload.title.slice(0,24)||payload.type}),
-      opId,
-    });
-    clearFeedbackDraft();
-    $("feedbackMessage").textContent = t('ideas.offline');
-    void registerOfflineBackgroundSync();
-    button.disabled = false;
-    return;
-  }
-  try {
-    await api("/api/feedback", payload, { headers: { "X-Idempotency-Key": opId } });
-    clearFeedbackDraft();
-    $("feedbackMessage").textContent = t('ideas.received');
-    await loadMyFeedback();
-    showFeedbackView("feedbackMineView");
-  } catch (error) {
-    if (isTransientNetworkError(error)) {
-      await offlineOutbox.enqueue({
-        ownerId,
-        kind: "feedback_submit",
-        payload,
-        label: t('ideas.submit',{title:payload.title.slice(0,24)||payload.type}),
-        opId,
-      });
-      clearFeedbackDraft();
-      $("feedbackMessage").textContent = t('ideas.unavailable');
-      void registerOfflineBackgroundSync();
-    } else {
-      $("feedbackMessage").textContent = error.message;
-    }
-  } finally {
-    button.disabled = false;
-  }
-}
-
-async function voteForFeature(feedbackId, voted) {
-  const card = [...document.querySelectorAll("[data-feedback-id]")]
-    .find((item) => item.dataset.feedbackId === feedbackId);
-  const button = card?.querySelector("[data-feedback-vote]");
-  const ownerId = offlineRecoveryOwner();
-  if (button) button.disabled = true;
-  const payload = { feedback_id: feedbackId, voted };
-  if (navigator.onLine === false && ownerId) {
-    await offlineOutbox.enqueue({
-      ownerId,
-      kind: "feedback_vote",
-      payload,
-      label: voted ? t('ideas.upvote') : t('ideas.remove'),
-      refKey: `feedback_vote:${feedbackId}`,
-    });
-    $("feedbackMessage").textContent = t('ideas.offlineVote');
-    void registerOfflineBackgroundSync();
-    if (button?.isConnected) button.disabled = false;
-    return;
-  }
-  try {
-    const { suggestion } = await api("/api/feedback/vote", payload, { headers: { "X-Idempotency-Key": randomId() } });
-    button.setAttribute("aria-pressed", String(suggestion.voted));
-    button.classList.toggle("active", suggestion.voted);
-    button.textContent = suggestion.voted ? t('ideas.unvote') : t('ideas.vote');
-    card.querySelector("p").textContent = feedbackStatusLabel(suggestion.status) + " · " + t('ideas.votes',{count:suggestion.vote_count});
-    $("feedbackMessage").textContent = voted ? t('ideas.recorded') : t('ideas.removed');
-  } catch (error) {
-    if (ownerId && isTransientNetworkError(error)) {
-      await offlineOutbox.enqueue({
-        ownerId,
-        kind: "feedback_vote",
-        payload,
-        label: voted ? t('ideas.upvote') : t('ideas.remove'),
-        refKey: `feedback_vote:${feedbackId}`,
-      });
-      $("feedbackMessage").textContent = t('ideas.queued');
-      void registerOfflineBackgroundSync();
-    } else {
-      $("feedbackMessage").textContent = error.message;
-    }
-  } finally {
-    if (button?.isConnected) button.disabled = false;
-  }
-}
-
+const productFeedback = createProductFeedback({
+  state, isAdmin, offlineRecoveryOwner, offlineDraftStore, offlineOutbox,
+  registerOfflineBackgroundSync, changelogEntries, changelogArticleId, openModal,
+  loadAdminFeedback, showAuth, currentRoutePath, api, apiGet, closeAccountMenu,
+  get feedbackSubmitAttemptKey() { return feedbackSubmitAttemptKey; },
+  set feedbackSubmitAttemptKey(value) { feedbackSubmitAttemptKey = value; },
+  get requestJsonGet() { return requestJsonGet; },
+});
+const {
+  FEEDBACK_STATUS_LABELS, productOptions, renderReleaseLinks, showProductUpdates,
+  feedbackTimeline, bindProductUpdates, feedbackTypeLabel, feedbackStatusLabel, feedbackMetadata,
+  showFeedbackView, loadMyFeedback, loadFeatureVoting, saveFeedbackDraft, clearFeedbackDraft,
+  openFeedbackModal, submitFeedback,
+} = productFeedback;
 function activeBlockingModals(doc = document) {
   return [...doc.querySelectorAll(".modal-layer:not(.hidden)")]
     .filter((layer) => layer.dataset?.sheetWorkspace !== "true" && layer.getAttribute("aria-hidden") !== "true");
@@ -6099,7 +5455,7 @@ function grantSelectedAdminRole() {
 
 function adminFeedbackQueryPath() {
   const params = new URLSearchParams();
-  if (adminOffset) params.set("offset",adminOffset);
+  if (productFeedback.adminOffset) params.set("offset",productFeedback.adminOffset);
   const query = $("adminFeedbackSearch")?.value.trim() || "";
   const type = $("adminFeedbackType")?.value || "";
   const status = $("adminFeedbackStatus")?.value || "";
@@ -6204,7 +5560,7 @@ async function openAdminFeedbackDetail(feedbackId) {
 
 function renderAdminFeedback(items = null) {
   if (Array.isArray(items)) adminFeedback = items;
-  $("adminPrev").disabled = !adminOffset;
+  $("adminPrev").disabled = !productFeedback.adminOffset;
   $("adminNext").disabled = adminFeedback.length < 30;
   const countEl = $("adminFeedbackCount");
   if (countEl) countEl.textContent = t('ideas.count',{count:adminFeedback.length});
@@ -6987,372 +6343,13 @@ function restoreProjectRuntime() {
   updateStats();
 }
 
-function releaseTrialImageOutput() {
-  if (trialImageObjectUrl) URL.revokeObjectURL(trialImageObjectUrl);
-  trialImageObjectUrl = "";
-  const result = $("trialImageResult");
-  const preview = $("trialImagePreview");
-  const download = $("trialImageDownload");
-  result?.classList.add("hidden");
-  if (preview) preview.removeAttribute("src");
-  if (download) download.removeAttribute("href");
-}
-
-function setTrialMessage(id, key, status = "", params) {
-  const node = $(id);
-  if (!node) return;
-  setMessageText(node, key, params);
-  node.classList.remove("is-error", "is-success");
-  if (status) node.classList.add(`is-${status}`);
-}
-
-function shuffledTrialQuestions(items) {
-  const result = [...items];
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    let randomValue;
-    if (globalThis.crypto?.getRandomValues) {
-      const values = new Uint32Array(1);
-      globalThis.crypto.getRandomValues(values);
-      randomValue = values[0] / 0x100000000;
-    } else {
-      randomValue = Math.random();
-    }
-    const swapIndex = Math.floor(randomValue * (index + 1));
-    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
-  }
-  return result;
-}
-
-function normalizeTrialAnswer(value, language) {
-  const compact = String(value || "").normalize("NFKC").trim().replace(/\s+/g, language === "english" ? " " : "");
-  return language === "japanese" ? normalizeKana(compact) : compact.toLocaleLowerCase("en");
-}
-
-function resetTrialQuiz() {
-  trialState.quiz = null;
-  $("trialQuizSetup")?.classList.remove("hidden");
-  $("trialQuizRun")?.classList.add("hidden");
-  $("trialQuizSummary")?.classList.add("hidden");
-  if ($("trialQuizAnswer")) $("trialQuizAnswer").value = "";
-  setTrialMessage("trialQuizMessage");
-}
-
-function renderTrialQuestion() {
-  const quiz = trialState.quiz;
-  if (!quiz || !quiz.questions[quiz.index]) return;
-  const item = quiz.questions[quiz.index];
-  $("trialQuizProgress").textContent = `${quiz.index + 1} / ${quiz.questions.length}`;
-  $("trialQuizScore").textContent = t('trial.score',{count:quiz.correct});
-  $("trialQuizInstruction").textContent = quiz.language === "japanese"
-    ? t('trial.japanese')
-    : t('trial.english');
-  $("trialQuizPrompt").textContent = item.prompt;
-  $("trialQuizAnswer").value = "";
-  $("trialQuizAnswer").disabled = false;
-  $("trialQuizSubmitBtn").disabled = false;
-  $("trialQuizNextBtn").classList.add("hidden");
-  setTrialMessage("trialQuizMessage");
-  $("trialQuizAnswer").focus({ preventScroll: true });
-}
-
-function startTrialQuiz() {
-  const language = normalizeQuizLanguage($("trialQuizLanguage").value) || "english";
-  const rawCount = Number.parseInt($("trialQuizCount").value, 10);
-  const count = Math.max(1, Math.min(TRIAL_MAX_QUESTIONS, Number.isInteger(rawCount) ? rawCount : 5));
-  $("trialQuizCount").value = String(count);
-  trialState.quiz = {
-    language,
-    questions: shuffledTrialQuestions(TRIAL_QUESTION_BANKS[language]).slice(0, count),
-    index: 0,
-    correct: 0,
-    answered: false,
-  };
-  $("trialQuizSetup").classList.add("hidden");
-  $("trialQuizSummary").classList.add("hidden");
-  $("trialQuizRun").classList.remove("hidden");
-  renderTrialQuestion();
-}
-
-function submitTrialQuizAnswer(event) {
-  event?.preventDefault();
-  const quiz = trialState.quiz;
-  const item = quiz?.questions?.[quiz.index];
-  if (!quiz || !item || quiz.answered) return;
-  const answer = $("trialQuizAnswer").value.trim();
-  if (!answer) {
-    setTrialMessage("trialQuizMessage", 'trial.required', "error");
-    $("trialQuizAnswer").focus({ preventScroll: true });
-    return;
-  }
-  const normalized = normalizeTrialAnswer(answer, quiz.language);
-  const correct = item.answers.some((candidate) => normalizeTrialAnswer(candidate, quiz.language) === normalized);
-  if (correct) quiz.correct += 1;
-  quiz.answered = true;
-  quiz.lastCorrect = correct;
-  $("trialQuizScore").textContent = t('trial.score',{count:quiz.correct});
-  $("trialQuizAnswer").disabled = true;
-  $("trialQuizSubmitBtn").disabled = true;
-  setTrialMessage(
-    "trialQuizMessage",
-    correct ? 'trial.correct' : 'trial.solution',
-    correct ? 'success' : 'error',
-    () => ({answer:item.answers.join(' / ')}),
-  );
-  $("trialQuizNextBtn").textContent = quiz.index + 1 >= quiz.questions.length ? t('trial.result') : t('trial.next');
-  $("trialQuizNextBtn").classList.remove("hidden");
-  $("trialQuizNextBtn").focus({ preventScroll: true });
-}
-
-function nextTrialQuestion() {
-  const quiz = trialState.quiz;
-  if (!quiz?.answered) return;
-  if (quiz.index + 1 >= quiz.questions.length) {
-    $("trialQuizRun").classList.add("hidden");
-    $("trialQuizSummary").classList.remove("hidden");
-    $("trialQuizFinalScore").textContent = `${quiz.correct} / ${quiz.questions.length}`;
-    $("trialQuizRegisterBtn").focus({ preventScroll: true });
-    return;
-  }
-  quiz.index += 1;
-  quiz.answered = false;
-  renderTrialQuestion();
-}
-
-function countTrialWords(text) {
-  if (!text.trim()) return 0;
-  try {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
-    return [...segmenter.segment(text)].filter((item) => item.isWordLike).length;
-  } catch (_) {
-    return (text.match(/[A-Za-z0-9]+|[\u3400-\u9fff\u3040-\u30ff]/gu) || []).length;
-  }
-}
-
-function updateTrialTextStats() {
-  const text = $("trialTextInput").value.slice(0, TRIAL_MAX_TEXT_CHARS);
-  if (text !== $("trialTextInput").value) $("trialTextInput").value = text;
-  const words = countTrialWords(text);
-  $("trialTextCharacters").textContent = String(Array.from(text).length);
-  $("trialTextWords").textContent = String(words);
-  $("trialTextLines").textContent = String(text ? text.split(/\r?\n/).length : 0);
-  $("trialTextParagraphs").textContent = String(text.trim() ? text.trim().split(/(?:\r?\n){2,}/).filter(Boolean).length : 0);
-  $("trialTextReading").textContent = t('share.minutes',{count:words ? Math.max(1, Math.ceil(words / 220)) : 0});
-}
-
-function resetTrialJsonResult() {
-  $("trialJsonOutput").textContent = "";
-  $("trialJsonOutput").classList.add("hidden");
-  $("trialJsonCopy").hidden = true;
-  $("trialJsonInput").removeAttribute("aria-invalid");
-  setTrialMessage("trialJsonMessage");
-}
-
-function processTrialJson(format) {
-  const raw = $("trialJsonInput").value;
-  resetTrialJsonResult();
-  try {
-    const length = raw.trim().length;
-    if (!length || length > TRIAL_MAX_TEXT_CHARS) {
-      $('trialJsonInput').setAttribute('aria-invalid','true');
-      const reason = length ? 'trial.jsonLimit' : 'trial.jsonRequired';
-      setTrialMessage('trialJsonMessage','trial.invalid','error',()=>({detail:t(reason)}));
-      return;
-    }
-    const parsed = JSON.parse(raw);
-    if (format) {
-      showJsonResult($("trialJsonOutput"), JSON.stringify(parsed, null, 2));
-      $("trialJsonOutput").classList.remove("hidden");
-      $("trialJsonCopy").hidden = false;
-    }
-    setTrialMessage("trialJsonMessage", format ? 'trial.formatted' : 'trial.valid', "success");
-  } catch (error) {
-    $("trialJsonInput").setAttribute("aria-invalid", "true");
-    setTrialMessage('trialJsonMessage','trial.invalid','error',()=>({detail:jsonDiagnostic(raw,error)}));
-  }
-}
-
-function bindTrialJson() {
-  const input = $("trialJsonInput");
-  const undo = $("trialJsonUndo");
-  let saved;
-  let expiry;
-  function forget() {
-    clearTimeout(expiry);
-    saved = undefined;
-    undo.hidden = true;
-  }
-  input.addEventListener("paste", event => {
-    const pasted = event.clipboardData?.getData("text/plain");
-    if (pasted && input.value.length - (input.selectionEnd - input.selectionStart) + pasted.length > TRIAL_MAX_TEXT_CHARS) {
-      event.preventDefault();
-      setTrialMessage("trialJsonMessage", 'trial.pasteLimit', "error");
-    }
-  });
-  input.addEventListener("input", () => { forget(); resetTrialJsonResult(); });
-  $("trialJsonFormatBtn").addEventListener("click", () => processTrialJson(true));
-  $("trialJsonValidateBtn").addEventListener("click", () => processTrialJson(false));
-  $("trialJsonClearBtn").addEventListener("click", () => {
-    if (!input.value) return;
-    saved = { text: input.value, owner: state.account?.id, start: input.selectionStart, end: input.selectionEnd };
-    input.value = "";
-    resetTrialJsonResult();
-    undo.hidden = false;
-    expiry = setTimeout(forget, 10000);
-    setTrialMessage("trialJsonMessage", 'trial.cleared');
-    input.focus({ preventScroll: true });
-  });
-  undo.addEventListener("click", () => {
-    if (!saved || saved.owner !== state.account?.id || input.value) return forget();
-    input.value = saved.text;
-    input.focus({ preventScroll: true });
-    input.setSelectionRange(saved.start, saved.end);
-    forget();
-    setTrialMessage("trialJsonMessage", 'trial.restored', "success");
-  });
-  $("trialJsonCopy").addEventListener("click", async () => {
-    const result = $("trialJsonOutput").textContent;
-    if (!result) return;
-    const copied = await writeClipboardText(result);
-    if (result === $("trialJsonOutput").textContent) {
-      setTrialMessage("trialJsonMessage", copied ? 'trial.copied' : 'trial.failed', copied ? "success" : "error");
-    }
-  });
-}
-
-async function decodeTrialImage(file) {
-  if (typeof createImageBitmap === "function") {
-    try {
-      const bitmap = await createImageBitmap(file);
-      return { source: bitmap, width: bitmap.width, height: bitmap.height, close: () => bitmap.close?.() };
-    } catch (_) {
-      // Safari and some embedded browsers need the HTMLImageElement fallback.
-    }
-  }
-  const sourceUrl = URL.createObjectURL(file);
-  try {
-    const image = new Image();
-    await new Promise((resolve, reject) => {
-      image.onload = resolve;
-      image.onerror = () => reject(new Error(t('trial.decode')));
-      image.src = sourceUrl;
-    });
-    return { source: image, width: image.naturalWidth, height: image.naturalHeight, close: () => {} };
-  } finally {
-    URL.revokeObjectURL(sourceUrl);
-  }
-}
-
-function canvasToTrialBlob(canvas, type, quality) {
-  return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error(t('trial.formatError'))), type, quality);
-  });
-}
-
-function trialImageFileName(originalName, mimeType) {
-  const base = String(originalName || "image").replace(/\.[^.]+$/, "").replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 80) || "image";
-  const extension = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" }[mimeType] || "png";
-  return `${base}-trial.${extension}`;
-}
-
-function formatTrialBytes(bytes) {
-  const value = Math.max(0, Number(bytes) || 0);
-  if (value < 1024) return `${value} B`;
-  if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
-  return `${(value / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-async function processTrialImage() {
-  const button = $("trialImageProcessBtn");
-  const file = $("trialImageInput").files?.[0];
-  const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
-  releaseTrialImageOutput();
-  setTrialMessage("trialImageMessage");
-  if (!file) {
-    setTrialMessage("trialImageMessage", 'trial.pickFirst', "error");
-    return;
-  }
-  if (!allowedTypes.has(file.type)) {
-    setTrialMessage("trialImageMessage", 'trial.types', "error");
-    return;
-  }
-  if (file.size > TRIAL_MAX_IMAGE_BYTES) {
-    setTrialMessage("trialImageMessage", 'trial.large', "error");
-    return;
-  }
-  button.disabled = true;
-  button.textContent = t('trial.busy');
-  let decoded;
-  try {
-    decoded = await decodeTrialImage(file);
-    if (!decoded.width || !decoded.height || decoded.width * decoded.height > TRIAL_MAX_IMAGE_PIXELS) {
-      throw new Error(t('trial.pixels'));
-    }
-    const canvas = document.createElement("canvas");
-    canvas.width = decoded.width;
-    canvas.height = decoded.height;
-    const context = canvas.getContext("2d", { alpha: true });
-    if (!context) throw new Error(t('trial.canvas'));
-    const requestedType = trialState.imageMode === "format"
-      ? $("trialImageFormat").value
-      : (file.type === "image/png" ? "image/webp" : file.type);
-    if (requestedType === "image/jpeg") {
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-    }
-    context.drawImage(decoded.source, 0, 0, canvas.width, canvas.height);
-    const quality = Math.max(0.2, Math.min(0.95, Number($("trialImageQuality").value) / 100 || 0.82));
-    const blob = await canvasToTrialBlob(canvas, requestedType, quality);
-    trialImageObjectUrl = URL.createObjectURL(blob);
-    $("trialImagePreview").src = trialImageObjectUrl;
-    $("trialImageDownload").href = trialImageObjectUrl;
-    $("trialImageDownload").download = trialImageFileName(file.name, blob.type);
-    const imageDetails = {a:decoded.width,b:decoded.height,c:formatTrialBytes(file.size),d:formatTrialBytes(blob.size),e:blob.type.replace('image/', '').toUpperCase()};
-    setMessageText($('trialImageDetails'), 'journey.image', () => imageDetails);
-    $("trialImageResult").classList.remove("hidden");
-    const larger = trialState.imageMode === "compress" && blob.size >= file.size;
-    setTrialMessage("trialImageMessage", larger ? 'trial.notSmaller' : 'trial.completed', larger ? "" : "success");
-  } catch (error) {
-    setTrialMessage("trialImageMessage", null, "error");
-    $("trialImageMessage").textContent = error.message;
-  } finally {
-    decoded?.close?.();
-    button.disabled = false;
-    button.textContent = trialState.imageMode === "format" ? t('trial.convertBtn') : t('trial.compress');
-  }
-}
-
-function setTrialTool(value) {
-  const tool = TRIAL_TOOL_IDS.has(value) ? value : "quiz";
-  trialState.tool = tool;
-  document.querySelectorAll("[data-trial-tool]").forEach((button) => {
-    const active = button.dataset.trialTool === tool;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-selected", String(active));
-    button.tabIndex = active ? 0 : -1;
-  });
-  document.querySelectorAll("[data-trial-panel]").forEach((panel) => {
-    const panelName = tool.startsWith("image-") ? "image" : tool;
-    const isTarget = panel.dataset.trialPanel === panelName;
-    panel.classList.toggle("hidden", !isTarget);
-    if (isTarget) {
-      panel.removeAttribute("hidden");
-    }
-  });
-  if (tool.startsWith("image-")) {
-    trialState.imageMode = tool === "image-format" ? "format" : "compress";
-    $("trialImageTitle").textContent = trialState.imageMode === "format" ? t('trial.single') : t('trial.image');
-    $("trialImageDescription").textContent = trialState.imageMode === "format"
-      ? t('trial.localFormat')
-      : t('trial.quality');
-    $("trialImageQualityField").classList.toggle("hidden", trialState.imageMode === "format");
-    $("trialImageFormatField").classList.toggle("hidden", trialState.imageMode !== "format");
-    $("trialImageProcessBtn").textContent = trialState.imageMode === "format" ? t('trial.convertBtn') : t('trial.compress');
-    releaseTrialImageOutput();
-    setTrialMessage("trialImageMessage");
-  }
-  renderAccountUi();
-}
-
+const {
+  TRIAL_BY_TOOL, trialState, releaseTrialImageOutput, setTrialMessage, resetTrialQuiz,
+  startTrialQuiz, submitTrialQuizAnswer, nextTrialQuestion, updateTrialTextStats, bindTrialJson,
+  processTrialImage, setTrialTool,
+} = createPublicTrial({
+  normalizeKana, normalizeQuizLanguage, state, renderAccountUi,
+});
 let pendingPopScroll = null;
 let pendingPopReset = false;
 
@@ -7488,7 +6485,7 @@ function showChangelog(pushHistory = true) {
   $("changelogPage").setAttribute("aria-hidden", "false");
   animateRouteViewEntrance($("changelogPage"));
   document.body.classList.remove("project-picker-active");
-  publicReleasePlans = [];
+  productFeedback.publicReleasePlans = [];
   renderChangelog();
   if (pushHistory) {
     pushRoute("/changelog");
@@ -12232,7 +11229,7 @@ document.addEventListener('aeris-language-change', () => {
   if (location.pathname === '/changelog') {
     $('changelogTitle').textContent=t('home.recent');
     renderChangelog();
-    refreshProductLabels?.();
+    productFeedback.refreshProductLabels?.();
   }
   if (location.pathname === '/recharge') {
     for(const choice of document.querySelectorAll('.gpt-payment-method-card input[name="paymentMethod"]')){
@@ -13629,7 +12626,7 @@ async function boot() {
   });
   window.addEventListener("pagehide", (event) => {
     if (event.persisted && location.pathname === "/changelog") {
-      publicReleasePlans = [];
+      productFeedback.publicReleasePlans = [];
       $("productUpdates").replaceChildren();
       $("changelogList").replaceChildren();
     }
