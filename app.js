@@ -1,7 +1,7 @@
 import { createPublicTrial } from "./js/core/public-trial.js?release=20261219-aeris-task58-rc1";
 import { createVersionNotices, createProductFeedback } from "./js/core/product-updates.js?release=20261219-aeris-task58-rc1";
 import { createCheckout } from "./js/membership/checkout.js?release=20261219-aeris-task58-rc1";
-import { createAdminConsole } from "./js/admin/console.js?release=20261219-aeris-task58-rc1";
+const importAdminConsole = createRetryableImport(new URL("./js/admin/console.js?release=20261219-aeris-task58-rc1", import.meta.url));
 import { createSiteMessages } from "./js/account/site-messages.js?release=20261219-aeris-task58-rc1";
 import { createOfflineRecovery } from "./js/core/offline-recovery.js?release=20261219-aeris-task58-rc1";
 import { createStudySync } from "./js/language/sync-controller.js?release=20261219-aeris-task58-rc1";
@@ -648,7 +648,7 @@ function clearClipboardCacheKeys(targetAccountId = "") {
 function clearSession() {
   resetWorkspaceVisits();
   productFeedback.invalidateRequests();
-  adminConsole.clearFeedback();
+  adminConsole?.clearFeedback();
   if ($("planManager")) $("planManager").open = false;
   for (const id of ["myFeedbackList","adminFeedbackList","planEditor"]) $(id)?.replaceChildren();
   document.getElementById('pkDialog')?.close();
@@ -989,7 +989,7 @@ function renderAccountUi() {
     menuBadgeEl.classList.toggle("hidden", unreadEl.classList.contains("hidden") || !unreadText);
   }
   refreshWorkspaceShell();
-  if (!account) resetAdminKpis();
+  if (!account) adminConsole?.resetAdminKpis();
   badge.textContent = account ? `${account.display_name || account.username}` : t('recoveryUI.signedOut');
   $("membershipBtn")?.classList.toggle("hidden", !account);
   $("feedbackBtn")?.classList.toggle("hidden", !account);
@@ -1356,7 +1356,7 @@ const productFeedback = createProductFeedback({
   currentRoutePath, api, apiGet, closeAccountMenu,
   get feedbackSubmitAttemptKey() { return offlineRecovery.feedbackSubmitAttemptKey; },
   set feedbackSubmitAttemptKey(value) { offlineRecovery.feedbackSubmitAttemptKey = value; },
-  get loadAdminFeedback() { return loadAdminFeedback; },
+  loadAdminFeedback: () => adminConsole?.loadAdminFeedback(),
   get requestJsonGet() { return requestJsonGet; },
 });
 const {
@@ -1455,9 +1455,9 @@ function openModal(id) {
 function closeModal(id, immediate = false, { force = false } = {}) {
   const modal = $(id);
   if (!modal || modal.classList.contains("hidden")) return;
-  if (id === "adminEditModal" && !force && !immediate && isAdminEditDirty()) {
+  if (id === "adminEditModal" && !force && !immediate && adminConsole?.isAdminEditDirty()) {
     askConfirmation(t('journey.discard'), () => {
-      adminConsole.resetEditorSnapshot();
+      adminConsole?.resetEditorSnapshot();
       closeModal("adminEditModal", false, { force: true });
     });
     return;
@@ -1490,7 +1490,7 @@ function closeModal(id, immediate = false, { force = false } = {}) {
     remaining.forEach((layer, index) => { layer.inert = index !== remaining.length - 1; });
     if (id === "accountModal") clearOwnSecretEditor();
     if (id === "adminEditModal") clearAdminSecretEditor();
-    if (id === "adminEditModal") adminConsole.resetEditorSnapshot();
+    if (id === "adminEditModal") adminConsole?.resetEditorSnapshot();
     if (id === "adminDetailDrawer") delete document.documentElement.dataset.rightDrawerOpen;
     if (id === "confirmModal") {
       confirmAction = null;
@@ -1863,29 +1863,78 @@ function generateOwnSecret() {
   }
 }
 
-const adminConsole = createAdminConsole({
+const SITE_MESSAGE_TYPE_LABELS = Object.freeze({
+  get normal() { return t('recoveryUI.normal'); },
+  get important() { return t('recoveryUI.important'); },
+  get maintenance() { return t('recoveryUI.maintenance'); },
+  get account() { return t('recoveryUI.account'); },
+});
+
+function siteMessageTypeLabel(type) {
+  return SITE_MESSAGE_TYPE_LABELS[type] || t('recoveryUI.normal');
+}
+
+let adminConsole, adminPanels;
+const adminHost = {
   entitlementLabel, membershipLabel, rechargeStatusLabel, loadToolCatalogModule,
-  FEEDBACK_STATUS_LABELS, pushRoute, state, accountMembershipSummary, isSuperAdmin, isAdmin,
+  FEEDBACK_STATUS_LABELS, siteMessageTypeLabel, state, accountMembershipSummary, isSuperAdmin, isAdmin,
   setInlineFeedback, refreshWorkspaceShell, renderAccountUi, productOptions, feedbackTimeline,
   feedbackTypeLabel, feedbackStatusLabel, feedbackMetadata, openModal, closeModal,
   planDisplayName, paymentMethodLabel, copyTextWithFeedback, setAdminSecretVisibility,
-  clearAdminSecretEditor, askConfirmation, applyWorkspaceRouteScroll, hidePrimaryScreens,
-  showModulePicker, showAuth, isRouteGenerationCurrent, api, apiGet,
+  clearAdminSecretEditor, askConfirmation, applyWorkspaceRouteScroll,
+  showModulePicker, isRouteGenerationCurrent, api, apiGet,
   get task27Ui() { return task27Ui; },
-  prepareRouteAssets, loadAdminModules,
   get adminFormatters() { return adminFormatters; },
-  get sessionRestorePending() { return sessionRestorePending; },
   get featureConsole() { return featureConsole; },
-  get routeGeneration() { return routeGeneration; },
   get adminOffset() { return productFeedback.adminOffset; },
   get showAchievementToast() { return showAchievementToast; },
   get loadProfileModule() { return loadProfileModule; },
-});
-const {
-  resetAdminKpis, isAdminEditDirty, siteMessageTypeLabel, loadAdminFeedback, showAdminPanel,
-  updateAdminMembershipFields, saveAdminMembership, updateAdminToolsOverride,
-  saveAdminSecret, adminUserAction,
-} = adminConsole;
+};
+async function showAdminPanel(pushHistory = true, generation = routeGeneration) {
+  if (!state.session || !state.account) {
+    showAuth(t('ops.signInAdmin'), { path: "/login", replace: true });
+    return;
+  }
+  if (!isAdmin()) {
+    history.replaceState({}, "", "/");
+    showModulePicker(false, t('ops.forbidden'));
+    return;
+  }
+  if (pushHistory) { pushRoute("/admin"); generation = routeGeneration; }
+  $("adminRolesTab")?.classList.toggle("hidden", !isSuperAdmin());
+  hidePrimaryScreens();
+  if (!adminConsole && !await prepareRouteAssets(() => loadAdminModules(generation), generation)) return;
+  if (!adminConsole || !isAdmin() || !state.session || sessionRestorePending) return;
+  return adminConsole.showAdminPanel(pushHistory, generation);
+}
+
+function bindAdminSurface() {
+  const { saveAdminMembership, updateAdminMembershipFields, updateAdminToolsOverride, saveAdminSecret, adminUserAction } = adminConsole;
+  adminConsole.bindControls();
+  adminConsole.connectPanels(adminPanels);
+  adminConsole.bindTabs();
+  $("saveAdminMembershipBtn").addEventListener("click", saveAdminMembership);
+  $("adminMembershipSelect").addEventListener("change", () => updateAdminMembershipFields(true));
+  $("adminMembershipAction").addEventListener("change", () => updateAdminMembershipFields(true));
+  $("adminDisableToolsBtn").addEventListener("click", () => updateAdminToolsOverride(false));
+  $("adminEnableToolsBtn").addEventListener("click", () => updateAdminToolsOverride(null));
+  $("toggleAdminSecretBtn").addEventListener("click", () => setAdminSecretVisibility($("adminNewSecretInput").type === "password"));
+  $("generateAdminSecretBtn").addEventListener("click", (event) =>
+    withInteractionFeedback(event.currentTarget, "admin-generate-secret", () => generateAdminSecretForEditor(event)));
+  $("adminNewSecretInput").addEventListener("input", clearAdminSecretResult);
+  $("saveAdminSecretBtn").addEventListener("click", (event) =>
+    withInteractionFeedback(event.currentTarget, "admin-save-secret", () => saveAdminSecret(event)));
+  $("copyAdminSecretBtn").addEventListener("click", () => copyTextWithFeedback($("adminSecretResultValue").textContent, $("copyAdminSecretBtn")));
+  // #7: admin actions are destructive and slow (server round trip + ledger
+  // writes); each one shows which control is working before the first await.
+  $("adminToggleBanBtn").addEventListener("click", (event) =>
+    withInteractionFeedback(event.currentTarget, "admin-ban", () => adminUserAction("ban")));
+  $("adminForceLogoutBtn").addEventListener("click", (event) =>
+    withInteractionFeedback(event.currentTarget, "admin-logout", () => adminUserAction("logout")));
+  $("adminDeleteUserBtn").addEventListener("click", (event) =>
+    withInteractionFeedback(event.currentTarget, "admin-delete", () => adminUserAction("delete")));
+}
+
 function askConfirmation(message, action, options = {}) {
   $("confirmMessage").textContent = message;
   confirmAction = action;
@@ -3729,15 +3778,22 @@ profileController = createLazyController({
   }),
 });
 
-async function loadAdminModules() {
-  const [formatters, { createFeatureConsole }] = await Promise.all([loadAdminFormatters(), loadFeatureConsole()]);
-  if (!isAdmin() || !state.session || sessionRestorePending) return;
+async function loadAdminModules(generation) {
+  const session = state.session;
+  const [formatters, { createFeatureConsole }, { createAdminConsole }] = await Promise.all([
+    loadAdminFormatters(), loadFeatureConsole(), importAdminConsole(),
+  ]);
+  if (!isRouteGenerationCurrent(generation) || session !== state.session || !isAdmin() || !state.session || sessionRestorePending) return;
   adminFormatters = formatters;
   featureConsole ||= createFeatureConsole({ api, apiGet,
     getAccount: () => state.session ? state.account : null,
     refreshFeatures: () => featureController?.refresh(),
   });
   featureConsole.setAvailable(featureInfrastructureAvailable);
+  if (!adminConsole) {
+    adminConsole = createAdminConsole(adminHost);
+    bindAdminSurface();
+  }
 }
 
 let policyRetryTimer = null;
@@ -3987,7 +4043,7 @@ function installLocalTestBindings() {
     APP_VERSION: () => APP_VERSION,
     QUESTION_TRANSITION_MS: () => QUESTION_TRANSITION_MS,
     activeWrongRejudgeKey: () => review.activeWrongRejudgeKey,
-    adminFeedback: () => adminConsole.adminFeedback,
+    adminFeedback: () => adminConsole?.adminFeedback || [],
     backendAvailable: () => backendAvailable,
     currentPaymentOrder: () => checkout.currentPaymentOrder,
     currentProject: () => currentProject,
@@ -5361,7 +5417,6 @@ async function boot() {
   });
   $("refreshMyFeedbackBtn").addEventListener("click", loadMyFeedback);
   $("refreshVotingBtn").addEventListener("click", loadFeatureVoting);
-  adminConsole.bindControls();
   $("siteMessageCloseIcon")?.addEventListener("click", () => { void dismissActiveSiteMessage(); });
   $("siteMessageCloseBtn")?.addEventListener("click", () => { void dismissActiveSiteMessage(); });
   $("siteMessageAcknowledgeBtn")?.addEventListener("click", acknowledgeActiveSiteMessage);
@@ -5418,34 +5473,13 @@ async function boot() {
     void adminCostController?.load();
   }
 
-  adminConsole.connectPanels({ loadAdminEmailCenter, loadAdminObservability, loadAdminCostControl });
+  adminPanels = { loadAdminEmailCenter, loadAdminObservability, loadAdminCostControl };
   $("statusRefreshBtn")?.addEventListener("click", () => { void publicStatusController?.refresh(); });
   void import(`./js/core/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`)
     .then((mod) => {
       offlineRecovery.offlineSyncTelemetryReporter = mod.installClientTelemetryReporter({ release: ASSET_RELEASE });
     })
     .catch(() => {});
-  adminConsole.bindTabs();
-  $("saveAdminMembershipBtn").addEventListener("click", saveAdminMembership);
-  $("adminMembershipSelect").addEventListener("change", () => updateAdminMembershipFields(true));
-  $("adminMembershipAction").addEventListener("change", () => updateAdminMembershipFields(true));
-  $("adminDisableToolsBtn").addEventListener("click", () => updateAdminToolsOverride(false));
-  $("adminEnableToolsBtn").addEventListener("click", () => updateAdminToolsOverride(null));
-  $("toggleAdminSecretBtn").addEventListener("click", () => setAdminSecretVisibility($("adminNewSecretInput").type === "password"));
-  $("generateAdminSecretBtn").addEventListener("click", (event) =>
-    withInteractionFeedback(event.currentTarget, "admin-generate-secret", () => generateAdminSecretForEditor(event)));
-  $("adminNewSecretInput").addEventListener("input", clearAdminSecretResult);
-  $("saveAdminSecretBtn").addEventListener("click", (event) =>
-    withInteractionFeedback(event.currentTarget, "admin-save-secret", () => saveAdminSecret(event)));
-  $("copyAdminSecretBtn").addEventListener("click", () => copyTextWithFeedback($("adminSecretResultValue").textContent, $("copyAdminSecretBtn")));
-  // #7: admin actions are destructive and slow (server round trip + ledger
-  // writes); each one shows which control is working before the first await.
-  $("adminToggleBanBtn").addEventListener("click", (event) =>
-    withInteractionFeedback(event.currentTarget, "admin-ban", () => adminUserAction("ban")));
-  $("adminForceLogoutBtn").addEventListener("click", (event) =>
-    withInteractionFeedback(event.currentTarget, "admin-logout", () => adminUserAction("logout")));
-  $("adminDeleteUserBtn").addEventListener("click", (event) =>
-    withInteractionFeedback(event.currentTarget, "admin-delete", () => adminUserAction("delete")));
   $("cancelConfirmBtn").addEventListener("click", () => {
     confirmAction = null;
     closeModal("confirmModal");

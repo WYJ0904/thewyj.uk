@@ -10,20 +10,13 @@ import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-
 export function createAdminConsole(host) {
   const {
     entitlementLabel, membershipLabel, rechargeStatusLabel, loadToolCatalogModule,
-    FEEDBACK_STATUS_LABELS, pushRoute, state, accountMembershipSummary, isSuperAdmin, isAdmin,
+    FEEDBACK_STATUS_LABELS, siteMessageTypeLabel, state, accountMembershipSummary, isSuperAdmin, isAdmin,
     setInlineFeedback, refreshWorkspaceShell, renderAccountUi, productOptions, feedbackTimeline,
     feedbackTypeLabel, feedbackStatusLabel, feedbackMetadata, openModal, closeModal,
     planDisplayName, paymentMethodLabel, copyTextWithFeedback, setAdminSecretVisibility,
-    clearAdminSecretEditor, askConfirmation, applyWorkspaceRouteScroll, hidePrimaryScreens,
-    showModulePicker, showAuth, isRouteGenerationCurrent, api, apiGet,
+    clearAdminSecretEditor, askConfirmation, applyWorkspaceRouteScroll,
+    showModulePicker, isRouteGenerationCurrent, api, apiGet,
   } = host;
-  const SITE_MESSAGE_TYPE_LABELS = Object.freeze({
-    get normal() { return t('recoveryUI.normal'); },
-    get important() { return t('recoveryUI.important'); },
-    get maintenance() { return t('recoveryUI.maintenance'); },
-    get account() { return t('recoveryUI.account'); },
-  });
-
   let adminUsers = [];
   let adminMessageTargetUsers = [];
   let adminRoleCandidateUsers = [];
@@ -820,10 +813,6 @@ export function createAdminConsole(host) {
     }
   }
 
-  function siteMessageTypeLabel(type) {
-    return SITE_MESSAGE_TYPE_LABELS[type] || t('recoveryUI.normal');
-  }
-
   function updateAdminMessageLivePreview() {
     const titleEl = $("adminMessagePreviewTitle");
     const bodyEl = $("adminMessagePreviewBody");
@@ -1401,21 +1390,7 @@ export function createAdminConsole(host) {
     }
   }
 
-  async function showAdminPanel(pushHistory = true, generation = host.routeGeneration) {
-    if (!state.session || !state.account) {
-      showAuth(t('ops.signInAdmin'), { path: "/login", replace: true });
-      return;
-    }
-    if (!isAdmin()) {
-      history.replaceState({}, "", "/");
-      showModulePicker(false, t('ops.forbidden'));
-      return;
-    }
-    if (pushHistory) { pushRoute("/admin"); generation = host.routeGeneration; }
-    $("adminRolesTab")?.classList.toggle("hidden", !isSuperAdmin());
-    hidePrimaryScreens();
-    if (!host.featureConsole && !await host.prepareRouteAssets(host.loadAdminModules, generation)) return;
-    if (!isAdmin() || !state.session || host.sessionRestorePending) return;
+  async function showAdminPanel(pushHistory, generation) {
     $("adminPanel").classList.remove("hidden");
     $("adminPanel").setAttribute("aria-hidden", "false");
     animateRouteViewEntrance($("adminPanel"));
@@ -1812,7 +1787,7 @@ export function createAdminConsole(host) {
 
   return {
     bindControls, bindTabs, connectPanels, clearFeedback, resetEditorSnapshot, resetAdminKpis,
-    isAdminEditDirty, siteMessageTypeLabel, loadAdminFeedback, showAdminPanel,
+    isAdminEditDirty, loadAdminFeedback, showAdminPanel,
     updateAdminMembershipFields, saveAdminMembership, updateAdminToolsOverride,
     saveAdminSecret, adminUserAction,
     get adminFeedback() { return adminFeedback; },
