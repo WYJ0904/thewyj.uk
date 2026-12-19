@@ -21,6 +21,7 @@ let developerPortalLoadPromise = null;
 let unifiedSearchController = null;
 let unifiedSearchLoadPromise = null;
 import {
+  API_GET_TIMEOUT_MS,
   APP_VERSION,
   ASSET_RELEASE,
   BACKEND_REFRESH_INTERVAL_MS,
