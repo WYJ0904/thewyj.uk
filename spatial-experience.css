@@ -23197,3 +23197,48 @@ html:lang(ja) .chat-window[data-dropping]::before { content: 'ドロップして
 #aiAllowance :is(input[type=text],select) { min-width: 0; width: 100%; }
 #aiAllowance p { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 #aiAllowance summary { cursor: pointer; }
+
+/* Task74 dashboard lives inside the existing admin surface. */
+#operationsDashboard {
+  min-width: 0; max-width: 100%; box-sizing: border-box;
+  border: 1px solid var(--ds-divider); border-radius: 14px;
+  background: var(--ds-surface-subtle); padding: 0 clamp(12px, 2vw, 22px);
+  color: inherit; font-variant-numeric: tabular-nums;
+}
+#operationsDashboard summary { cursor: pointer; padding: 14px 0; font-weight: 650; line-height: 1.5 }
+#operationsDashboard[open] > summary { border-bottom: 1px solid var(--ds-divider); margin-bottom: 14px }
+#operationsDashboard .ops-controls, #operationsDashboard .ops-jumps { display:flex; flex-wrap:wrap; gap:10px; align-items:end }
+#operationsDashboard .ops-controls label { display:grid; gap:4px; min-width:0; font-size:.82rem; color:var(--ds-text-secondary) }
+#operationsDashboard :is(button,select) { min-height:42px; width:auto; max-width:100%; margin:0; font-size:.88rem }
+#operationsDashboard p { color:var(--ds-text-secondary); line-height:1.65; font-size:.82rem; margin:10px 0 14px; overflow-wrap:anywhere }
+#operationsDashboard .ops-jumps { gap:4px; margin-bottom:16px }
+#operationsDashboard .ops-jumps button { padding:6px 10px; min-height:38px; font-weight:550 }
+#operationsDashboard h3, #operationsDashboard caption { text-align:start; font-size:1rem; margin:0; padding:14px 0 10px; font-weight:650; color:inherit }
+#operationsDashboard .ops-live { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr)); margin:0 }
+#operationsDashboard .ops-live div { padding:12px; background:var(--ds-surface); border:1px solid var(--ds-divider); border-radius:10px; min-width:0 }
+#operationsDashboard dt { font-size:.8rem; color:var(--ds-text-secondary); overflow-wrap:anywhere }
+#operationsDashboard dd { margin:7px 0 0; font-size:1.15rem; font-weight:650; overflow-wrap:anywhere }
+#operationsDashboard .ops-history { overflow:auto; max-width:100%; margin-bottom:12px }
+#operationsDashboard table { width:100%; border-collapse:collapse; font-size:.88rem; line-height:1.45 }
+#operationsDashboard :is(th,td) { text-align:end; padding:10px 8px; border-bottom:1px solid var(--ds-divider); white-space:nowrap }
+#operationsDashboard th { font-weight:500; color:var(--ds-text-secondary) }
+#operationsDashboard :is(th,td):first-child { text-align:start; padding-inline-start:0; width:32%; white-space:normal; min-width:8rem }
+#operationsDashboard td:nth-child(2) { font-weight:700 }
+#operationsDashboard :is(summary,.ops-history):focus-visible { outline:2px solid currentColor; outline-offset:2px }
+@media(max-width:640px){
+  #operationsDashboard .ops-controls label { flex:1 1 42% }
+  #operationsDashboard .ops-live { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #operationsDashboard .ops-jumps button { min-height:44px }
+  #operationsDashboard :is(th,td) { padding:8px 5px; font-size:.8rem }
+  #operationsDashboard :is(th,td):first-child { min-width:6rem }
+}
+#operationsDashboard .ops-charts { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)) }
+#operationsDashboard .ops-trend { margin:0; min-width:0; padding:12px; border:1px solid var(--ds-divider); border-radius:12px; background:var(--ds-surface) }
+#operationsDashboard .ops-trend figcaption { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:.85rem }
+#operationsDashboard .ops-trend label { font-weight:600 }
+#operationsDashboard .ops-trend output { color:var(--ds-text-secondary) }
+#operationsDashboard .ops-trend svg { width:100%; height:75px; margin-top:6px; display:block; cursor:pointer }
+#operationsDashboard .ops-hit { fill:transparent }
+#operationsDashboard .ops-bar { fill:var(--ds-accent,#2779bc); opacity:.7 }
+#operationsDashboard .ops-trend :is(g:hover,.ops-selected) .ops-bar { opacity:1; fill:currentColor }
+#operationsDashboard .ops-trend input { padding:0; margin:0; width:100%; min-height:30px; border:0; background:transparent; box-shadow:none; accent-color:var(--ds-accent,#2779bc) }

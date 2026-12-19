@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { chromium } from 'playwright';
+import { withLocalApp } from './task40/browser-local.mjs';
+
+await mkdir('.wrangler/task74',{recursive:true});
+await withLocalApp(async ({db,env,after,password,errors})=>{
+  const time=new Date().toISOString();
+  await db.prepare("INSERT INTO task18_admin_roles VALUES('t40base','admin','t40owner','t40owner',?1,?1)").bind(time).run();
+  const day=86400000;
+  const end=Math.floor((Date.now()+28800000)/day)*day-28800000;
+  for (const [i,n] of [1,2,3,1,2,3,4].entries()){
+    for(const id of ["t40base","t40learner","t40owner","t40other"].slice(0,n)){
+      await db.prepare("INSERT INTO task70_ai(id,subject,business,model,created,cache_hit,waived,allowance,state) VALUES(?,?,'learning','fixture',?,0,?,0,'complete')")
+        .bind(id+i,id,end-(7-i)*day,Number(["t40base","t40owner"].includes(id))).run();
+    }
+  }
+  const ds=process.env.TASK74_DS;
+  const browser=await chromium.launch({channel:'msedge'});
+  let detach;
+  try {
+    if(ds){
+      const paired=await import(pathToFileURL(join(ds,'scripts/db/task74-browser-fixture.mjs')));
+      detach=await paired.attachSummary(env);
+    }
+    for (const [width,user] of [[1366,'t40base'],[390,'t40owner']]) {
+      const page=await browser.newPage({viewport:{width,height:920},hasTouch:width===390,isMobile:width===390,
+        locale:'zh-CN',serviceWorkers:'block'});
+      page.setDefaultTimeout(15000);
+      page.on('pageerror',e=>errors.push(e.message));
+      await page.addLocatorHandler(page.locator('#siteMessageCloseBtn'),()=>page.click('#siteMessageCloseBtn'));
+      await page.goto(after+'/login');
+      await page.fill('#usernameInput',user);
+      await page.fill('#secretInput',password);
+      await page.click('#loginSubmitBtn');
+      await page.locator('#dashboardGreeting').filter({hasText:user}).waitFor();
+      if (width===1366) {
+        await page.click('#accountMenu summary');
+        await page.click('#adminBtn');
+      } else await page.goto(after+'/admin');
+      await page.locator('#operationsDashboard > summary').waitFor();
+      const pending=page.waitForResponse(r=>r.url().includes('/api/admin/operations?days=30'));
+      await page.click('#operationsDashboard > summary');
+      const response=await pending;
+      assert.equal(response.status(),200);
+      assert.match(response.headers()['cache-control'],/no-store/);
+      const summary=await response.json();
+      if(ds) assert.equal(summary.ds.periods[0].active,1);
+      else assert.equal(summary.ds,null);
+      await page.locator('.ops-live').first().waitFor();
+      assert.equal(await page.locator('.ops-live').count(),ds ? 2 : 1);
+      await page.selectOption('#operationsDays','7');
+      await page.locator('.ops-live').first().waitFor();
+      assert.equal(await page.locator('.ops-live').count(),ds ? 2 : 1);
+      const slider=page.locator('#trend-Aeris-active');
+      await slider.focus();
+      await slider.press('Home');
+      assert.match(await slider.getAttribute('aria-valuetext'),/1$/);
+      await page.locator('.ops-trend').filter({has:slider}).locator('g').last().click();
+      assert.match(await slider.getAttribute('aria-valuetext'),/4$/);
+      await page.selectOption('#operationsScope','DS');
+      assert.equal(await page.locator('.ops-live').count(),ds ? 1 : 0);
+      if(ds) {
+        await page.locator('#trend-DS-active').waitFor();
+        await page.selectOption('#operationsScope','both');
+        assert.equal(await page.locator('.ops-live').count(),2);
+      } else await page.selectOption('#operationsScope','Aeris');
+      for(const [lang,title] of [['zh-CN','双站运营总览'],['en','Product overview'],['ja','両サイトの運営状況']]){
+        if(await page.locator('html').getAttribute('lang')!==lang) {
+          await page.locator('#sidebarLanguage select').evaluate((select,value)=>{
+            select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));
+          },lang);
+        }
+        await page.waitForFunction(value=>document.querySelector('#operationsDashboard > summary').textContent===value,title);
+        assert.equal(await page.locator('#operationsDays').inputValue(),'7');
+        assert.ok(await page.locator('#operationsDashboard').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+        await page.locator('#operationsDashboard').evaluate(el=>el.scrollIntoView({block:"start"}));
+        await page.screenshot({path:'.wrangler/task74/'+width+'-'+lang+'.png'});
+      }
+      await page.click('[data-ops-jump="adminCostView"]');
+      await page.locator('#adminCostView.active').waitFor();
+      assert.equal(await page.locator('#operationsContent').innerText(),'');
+      if(user==='t40base'){
+        await db.exec("DELETE FROM task18_admin_roles WHERE user_id='t40base'");
+        const denied=page.waitForResponse(r=>r.url().includes('/api/admin/operations?days=7'));
+        await page.click('#operationsDashboard > summary');
+        assert.equal((await denied).status(),403);
+        assert.equal(await page.locator('.ops-live').count(),0);
+      }
+      await page.close();
+    }
+    assert.deepEqual(errors,[]);
+    console.log('PASS local admin + owner access, revoked role, 7/30, three languages, cost link',ds?'signed DS':'DS unavailable');
+  } finally {await browser.close(); await detach?.();}
+},{compareBaseline:false});
