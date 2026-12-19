@@ -192,7 +192,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/motion.js?release=20261219-aeris-task64-swipe-actions": "aa657422bcb8032b39c8aa8481e2f232b5829843087206c752e4da62157a3f14",
   "/js/core/keyed-list.js?release=20261219-aeris-task64-swipe-actions": "2c32d4be34c939b3e6540e7ff40e19f783bbca66342761dc3f69bf026201de3c",
   "/js/core/public-experience.js?release=20261219-aeris-task64-swipe-actions": "911e14d6566f0a29c18223697d5d442c9dcdbbf5f8db73c29bb96706bd5e2743",
-  "/js/finance/app.js?release=20261219-aeris-task64-swipe-actions": "5e91952f0862a955f97e76c34fa6bd2256976a2726e312770177797e7acbdddb",
+  "/js/finance/app.js?release=20261219-aeris-task64-swipe-actions": "4e5603e2f714433b7b695f2958745120131b0a98ee31d41d8b24c0799943b6ee",
   "/js/finance/candidates.js?release=20261219-aeris-task64-swipe-actions": "b2b1f4a37db347246836e98392d70729ddd0924fabf1e685f783ab9aa1c7a51d",
   "/js/finance/disclosure.js?release=20261219-aeris-task64-swipe-actions": "b4032c25e57ec04b72d4d5141e5a857dd6e96e34e9cb5edc1526f3e5640a2c62",
   "/js/finance/notification-ledger.js?release=20261219-aeris-task64-swipe-actions": "9c25fec579c578af82b5d996679c5ee6f1ecf83902e5346e9963c995d22aacd5",
@@ -298,7 +298,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/assets/curriculum.css?release=20261219-aeris-task64-swipe-actions": "6c1311a82a9d6bcd95eb388d855ed63777b057e18ccfda58d94378a975952285",
   "/assets/profile.css?release=20261219-aeris-task64-swipe-actions": "832612419e4af339c82b60637f2c9db88fefdd3e36ba762f00c3a951ed122740"
 });
-const PUBLICATION_HASH = "5fb7825f4dca6c1ac3c9b19fcdc1aab6c931d532af1af5d7c99dd44809876d87";
+const PUBLICATION_HASH = "8788f0af12518ea900f57fc4d5c4ca1f96d8ae290ef91542cd6c1ba0deb755bd";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
