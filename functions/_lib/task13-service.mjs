@@ -1,3 +1,4 @@
+import { trySettleInvites } from "./task77-invites.mjs";
 import { applyIntent, checkPurchase, directIntent, renewChoice, walletEnabled } from "./task67-commerce.mjs";
 import { guardedStatements } from "./d1-statements.mjs";
 import {
@@ -868,6 +869,7 @@ export async function processPaymentOrder(db, actor, orderId, actionValue, noteV
       committed ? "completed" : "failed",
     );
   }
+  if (finalStatus === "approved") await trySettleInvites(env);
   return finalStatus;
 }
 

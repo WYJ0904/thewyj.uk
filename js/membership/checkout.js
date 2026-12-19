@@ -1,3 +1,4 @@
+import { createInvitePanel } from "./invites.js?release=20261219-aeris-joint-72-75";
 import { displayLanguage } from "../core/locale.js?release=20261219-aeris-joint-72-75";
 import { messages } from "../core/messages.js?release=20261219-aeris-joint-72-75";
 import { t, setMessageText } from "../core/i18n.js?release=20261219-aeris-joint-72-75";
@@ -92,7 +93,9 @@ export function createCheckout(host) {
     return state.account?.memberships?.some(m => m.plan_code === "all_access_lifetime");
   }
 
+  const showInvites = createInvitePanel(host);
   function updateCycles(data) {
+    if ('invitation' in data || !Object.keys(data).length) showInvites(data.invitation);
     cycles = data.subscriptions || [];
     operations = data.operations || [];
     gifts = data.gifts || [];

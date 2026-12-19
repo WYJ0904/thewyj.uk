@@ -3677,7 +3677,7 @@ async function openPk() {
   if (!owner || dialog.open) return;
   const { openBattle } = await loadPk();
   if (owner !== state.account?.id || dialog.open) return;
-  openBattle(dialog, api, () => state.account?.id === owner);
+  openBattle(dialog, api, () => state.account?.id === owner, state.account?.local_posters === true);
 }
 document.getElementById('openPk')?.addEventListener('click', openPk);
 

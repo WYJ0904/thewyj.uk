@@ -1,3 +1,4 @@
+import { trySettleInvites } from "./task77-invites.mjs";
 import { emitSystemNotification } from "./task34-notifications.mjs";
 import { logServerError } from "./server-log.mjs";
 import { walletV1 } from "./task68-wallet.mjs";
@@ -208,6 +209,7 @@ async function fulfill(db, env, input, send) {
       .bind(op.id, op.user_id, op.plan, op.snapshot.start, op.snapshot.end, "wallet:" + op.id,
         JSON.stringify({ language: op.language }), op.created, isoNow())]);
   }
+  await trySettleInvites(env);
   if (env.WYJ_DB) {
     const renewed = op.kind === "renewal";
     try {
