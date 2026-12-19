@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261219-aeris-hotfix-66";
+import { fetchWithTimeout } from "./api.js?release=20261219-aeris-hotfix-66-r2";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 

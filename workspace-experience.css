@@ -2224,7 +2224,12 @@ html[data-p07-ui="enabled"] #publicHome[data-session-mode="authenticated"] .v3-s
     font-size: var(--ds-text-xs);
   }
   #accountBar #offlineSyncStatusPill[data-compact] > span { display: none; }
-  #accountBar #offlineSyncStatusPill::after { content: attr(data-compact); }
+  #accountBar #offlineSyncStatusPill::after {
+    content: attr(data-compact);
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.25;
+  }
   #accountBar #offlineSyncStatusPill[data-sync-tone=error] { color: var(--ds-error); }
   #accountBar #offlineSyncStatusPill[data-sync-tone=warning] { color: var(--ds-warning); }
   #accountBar #restrictionLink { font-size: var(--ds-text-xs); white-space: normal; overflow-wrap: anywhere; }

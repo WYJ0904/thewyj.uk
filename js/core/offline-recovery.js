@@ -1,7 +1,7 @@
-import { t } from "./i18n.js?release=20261219-aeris-hotfix-66";
-import { classifyNetworkFailure } from "./api.js?release=20261219-aeris-hotfix-66";
-import { createOfflineDraftStore, createOfflineOutbox, ALLOWED_OUTBOX_KINDS } from "./storage.js?release=20261219-aeris-hotfix-66";
-import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-hotfix-66";
+import { t } from "./i18n.js?release=20261219-aeris-hotfix-66-r2";
+import { classifyNetworkFailure } from "./api.js?release=20261219-aeris-hotfix-66-r2";
+import { createOfflineDraftStore, createOfflineOutbox, ALLOWED_OUTBOX_KINDS } from "./storage.js?release=20261219-aeris-hotfix-66-r2";
+import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-hotfix-66-r2";
 
 export function createOfflineRecovery(host) {
   const {
@@ -193,11 +193,13 @@ export function createOfflineRecovery(host) {
         pill.classList.remove("hidden");
         pill.dataset.syncTone = tone;
         pillLabel.textContent = label;
-        const short = tone === "error" ? "attention" : snapshot.syncingCount ? "syncing"
-          : snapshot.browserOffline ? "offline" : tone === "warning" ? "pending"
-          : recentlySynced ? "saved" : "draft";
-        const count = snapshot.attentionCount || activeOutstanding || snapshot.draftCount;
-        pill.dataset.compact = t("recoveryUI.short." + short, {count:count > 99 ? "99+" : count});
+        const count = snapshot.draftCount;
+        pill.dataset.compact = tone === "error" ? t("recoveryUI.short.attention")
+          : snapshot.syncingCount ? t("recoveryUI.short.syncing")
+          : snapshot.browserOffline ? t("recoveryUI.short.offline")
+          : tone === "warning" ? t("recoveryUI.short.pending")
+          : recentlySynced ? t("recoveryUI.short.saved")
+          : t("recoveryUI.short.draft", {count:count > 99 ? "99+" : count});
         pill.title = label;
         pill.setAttribute("aria-label", t("nav.offline") + " · " + label);
       } else {

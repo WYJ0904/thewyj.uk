@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-hotfix-66';
+import { t } from '../core/i18n.js?release=20261219-aeris-hotfix-66-r2';
 function escapeWifiValue(value) {
   return String(value ?? "").replace(/([\\;,:"])/g, "\\$1");
 }

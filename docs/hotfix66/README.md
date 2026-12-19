@@ -1,6 +1,6 @@
 # Aeris Web Hotfix-66 · v2026.12.19.4
 
-基线 [fe5afc31](https://github.com/WYJ0904/thewyj.uk/commit/fe5afc31f1bff243e76d1c07193057c28c4b1613) 来自 #262。回滚锚点为 Pages Production `0f2e08f9-e857-4253-8f16-b6e060c03fae`。旧版在独立 Chrome 配置中验证了日文深色在线、离线和重连。新构建使用 `20261219-aeris-hotfix-66`，发布和原生 CI 回执以关联 PR 为准。
+基线 [fe5afc31](https://github.com/WYJ0904/thewyj.uk/commit/fe5afc31f1bff243e76d1c07193057c28c4b1613) 来自 #262。回滚锚点为 Pages Production `0f2e08f9-e857-4253-8f16-b6e060c03fae`。旧版在独立 Chrome 配置中验证了日文深色在线、离线和重连。新构建使用 `20261219-aeris-hotfix-66-r2`，发布和原生 CI 回执以关联 PR 为准。
 
 ## 实录和原始结果
 
@@ -38,3 +38,7 @@ Chrome 录屏使用本地隔离 Pages 处理器和临时 D1。手机用触摸视
 [MDN Pointer Capture](https://developer.mozilla.org/en-US/docs/Web/API/Element/setPointerCapture) 用于稳定容器捕获。[dnd-kit 矩形排序](https://github.com/clauderic/dnd-kit/blob/master/packages/sortable/src/strategies/rectSorting.ts) 用于分离命中矩形与视觉位移。[MDN VisualViewport](https://developer.mozilla.org/en-US/docs/Web/API/VisualViewport) 用于沿用底部面板的短视口判断。[WAI Alert](https://www.w3.org/WAI/ARIA/apg/patterns/alert/) 用于错误播报不抢焦点。无新增依赖。
 
 在干净基线执行 `npm run build`，将白名单产物保留为本地 `.wrangler/hf-base`。在候选目录使用该基线产物依次运行 `node qa/hotfix66/browser.mjs before`、`node qa/hotfix66/browser.mjs after`、`node qa/hotfix66/matrix.mjs` 和 `node qa/hotfix66/races.mjs`。需要 Chrome、Playwright 和 ffmpeg。
+
+## 发布候选修订
+
+[首轮 CI 的三语检查](https://github.com/WYJ0904/thewyj.uk/actions/runs/50486135794/job/155778479198) 发现草稿短标签的英文及日文缺少数量占位符，拼接键也无法核对引用。R2 统一数量和换行，显式引用六个词条，保留原断言。三语合同 28 项和 144 组矩阵重新通过。录屏、[拖拽基准](performance.json) 及 [PWA 负例](pwa.json) 来自首轮中文流程或对应的原始自动化，R2 结果单独核验。Hallmark 在实际 HTTP 的首轮 Preview 和原生产访客首页均报告同样两项 FAIL，分别为桌面语言下拉框边界对比度和 768px 试用入口两行文本，未改动这些既有样式。

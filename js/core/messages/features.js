@@ -1079,7 +1079,7 @@ export const practice = {
   'recoveryUI.short.offline': ["离线","Offline","オフ"],
   'recoveryUI.short.pending': ["待同步","Queue","保留"],
   'recoveryUI.short.saved': ["已同步","Saved","済み"],
-  'recoveryUI.short.draft': ["草稿 {count}","Drafts","下書き"],
+  'recoveryUI.short.draft': ["草稿 {count}","Draft {count}","下書き {count}"],
   'recoveryUI.actions': ["{count} 项需处理","Needs attention: {count}","要対応 {count}件"],
   'recoveryUI.syncCount': ["正在同步 {count} 项","Syncing: {count}","同期中 {count}件"],
   'recoveryUI.offlinePending': ["离线 · {count} 项待同步","Offline · Pending sync: {count}","オフライン・同期待ち {count}件"],

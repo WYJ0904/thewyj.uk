@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-hotfix-66';
+import { t } from './i18n.js?release=20261219-aeris-hotfix-66-r2';
 /**
  * Task 24 reopen #7 - interaction feedback and the click-to-render timeline.
  *
