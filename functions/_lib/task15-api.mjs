@@ -1,3 +1,4 @@
+import { withListening } from "./task81.mjs";
 import { aiSettings, unified } from "./task70-ai.mjs";
 import { logServerError } from "./server-log.mjs";
 import { jsonReader, localizedError, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
@@ -114,7 +115,7 @@ async function execute(context, path, account, flags, auth = null) {
       model: TASK15_AI_MODEL,
       ai_ready: Boolean(flags.workersAi && context.env?.AI?.run),
       build: TASK15_BUILD,
-      account: context.env.TASK77_INVITES === "1" ? { ...account, local_posters: true } : account,
+      account: await withListening(context.env.TASK77_INVITES === "1" ? { ...account, local_posters: true } : account, context.env),
       cloud_only: true,
     }, 200, context, headers);
   }

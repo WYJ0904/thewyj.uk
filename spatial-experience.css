@@ -23283,3 +23283,28 @@ dialog.progress-poster { border:1px solid var(--ds-divider); background:var(--ds
 .progress-poster p { margin:0 0 12px; line-height:1.5; }
 .progress-poster canvas { display:block; width:min(100%,49vh); height:auto; margin:0 auto 12px; border-radius:14px; }
 .progress-poster :is(a,button) { display:inline-flex; align-items:center; margin:4px; padding-inline:14px; min-height:44px; text-decoration:none; }
+
+/* Listening practice */
+#openListening[hidden],.listen81 [hidden] { display:none!important }
+dialog.listen81 {
+  background:var(--panel,#fff); color:var(--ink,#1b2636);
+  margin:auto; padding:clamp(16px,4vw,28px); width:min(92vw,540px);
+  max-height:92dvh; overflow:auto; border:1px solid var(--line,#8595a750);
+  border-radius:22px; box-shadow:0 16px 65px #09132736;
+  box-sizing:border-box; overscroll-behavior:contain;
+}
+.listen81::backdrop {background:#0e192674}
+.listen81 header,.listen81 .l81-row {display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px}
+.listen81 h2 {font-size:1.3rem;margin:0}
+.listen81 .l81-row select,.listen81 .l81-row button {width:auto;min-height:42px;flex:1 1 auto}
+.listen81 .l81-row select {min-width:0;flex:1 1 88px}
+.listen81 .l81-row label {min-height:42px}
+.listen81 textarea {display:block;width:100%;min-height:100px;line-height:1.6;resize:vertical;font-size:1.1rem;margin:0 0 12px}
+.listen81 textarea::selection {background:#3f988b50}
+.listen81 progress,.listen81 audio {width:100%;margin:0 0 12px;accent-color:var(--accent,#197b70)}
+.listen81 progress {height:7px}
+.listen81 hr {border:0;border-top:1px solid #8595a750;margin:16px 0}
+.listen81 label {display:flex;align-items:center;gap:6px}
+.listen81 input[type=checkbox] {width:18px;height:18px}
+.listen81 .l81-active {background:#ad3434;color:#fff}
+.listen81 [role=status] {font-size:.9rem;margin:.5rem 0 0}
