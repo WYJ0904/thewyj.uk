@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import { apiError, featureFlags, jsonResponse, sameOriginResult } from './cloudflare-foundation.mjs';
 import { resolveTask12Account } from './task12-auth.mjs';
 import { accountPayload, requireAllowedFields, Task12Error } from './task12-model.mjs';
@@ -196,7 +197,7 @@ export async function handleTask27Request(context) {
     return respond(result);
   } catch(error) {
     if (error instanceof Task12Error || error instanceof EmailServiceError) return apiError(error.code,error.message,error.status,context.data?.requestId || '',{retryable:error.retryable,headers:error.status===429?{'Retry-After':'60'}:{}});
-    console.error(JSON.stringify({event:'task27_error',request_id:context.data?.requestId || '',route:url.pathname,error_name:String(error?.name || 'Error')}));
+    logServerError("task27_error", error, { requestId: context.data?.requestId });
     return apiError('task27_unavailable','账户安全服务暂时不可用，请稍后重试',503,context.data?.requestId || '',{retryable:true});
   }
 }

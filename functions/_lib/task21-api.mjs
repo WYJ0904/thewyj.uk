@@ -1,13 +1,14 @@
+import { logServerError } from "./server-log.mjs";
+import { jsonReader, methodNotAllowed, methodsByPath, requestId, routeRateLimit } from "./server-http.mjs";
 import {projectSourceUnits} from './finance-source-units.mjs';
 import { moneyCapability, requireMoneyCapability } from './finance-client-capability.mjs';
 import {
   apiError,
   classifyCloudError,
-  enforceD1RateLimit,
   featureFlags,
   jsonResponse,
 } from "./cloudflare-foundation.mjs";
-import { resolveTask12Account } from "./task12-auth.mjs";
+import { authenticationError, resolveTask12Account } from "./task12-auth.mjs";
 import { enrichAccountWithTask13 } from "./task13-service.mjs";
 import {
   TASK21_BUILD,
@@ -55,7 +56,7 @@ const ROUTES = new Map([
   ["POST /api/notification/hints/ignore", { mode: "write", body: 16 * 1024, limit: 30, window: 60 }],
 ]);
 
-const METHODS_BY_PATH = new Map();
+const METHODS_BY_PATH = methodsByPath(ROUTES);
 const FINANCE_RECOGNITION_PATHS = new Set([
   "/api/notification/ingest",
   "/api/notification/candidates",
@@ -67,17 +68,6 @@ const FINANCE_RECOGNITION_PATHS = new Set([
   "/api/notification/hints/ignore",
   "/api/notification/pending-summary",
 ]);
-for (const key of ROUTES.keys()) {
-  const splitAt = key.indexOf(" ");
-  const method = key.slice(0, splitAt);
-  const path = key.slice(splitAt + 1);
-  if (!METHODS_BY_PATH.has(path)) METHODS_BY_PATH.set(path, new Set());
-  METHODS_BY_PATH.get(path).add(method);
-}
-
-function requestId(context) {
-  return context.data?.requestId || "";
-}
 
 const MAX_JSON_DEPTH = 32;
 
@@ -125,34 +115,14 @@ function response(payload, status, context, headers = {}) {
   return jsonResponse(payload, status, requestId(context), headers);
 }
 
+const readObject = jsonReader(Task21Error, { objectOnly: true });
+
 async function readJson(request, maximumBytes) {
-  const declared = Number(request.headers.get("Content-Length") || 0);
-  if (declared > maximumBytes) throw new Task21Error("请求内容过大", 413, "request_too_large");
-  const body = await request.arrayBuffer();
-  if (body.byteLength > maximumBytes) throw new Task21Error("请求内容过大", 413, "request_too_large");
-  let payload;
-  try {
-    payload = JSON.parse(new TextDecoder().decode(body) || "{}");
-  } catch (_) {
-    throw new Task21Error("请求 JSON 格式无效", 400, "invalid_json");
-  }
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new Task21Error("请求 JSON 格式无效", 400, "invalid_json");
-  }
+  const payload = await readObject(request, maximumBytes);
   if (exceedsJsonDepth(payload, MAX_JSON_DEPTH)) {
     throw new Task21Error("请求 JSON 嵌套层级过深", 400, "json_depth_exceeded");
   }
   return payload;
-}
-
-function authenticationError(result, context) {
-  const code = String(result.code || (result.status === 401 ? "canonical_session_invalid" : "account_unavailable"));
-  return apiError(
-    code,
-    result.status === 401 ? "登录会话无效，请重新登录" : "账户不可用",
-    result.status || 403,
-    requestId(context),
-  );
 }
 
 function featureEnabled(descriptor, flags) {
@@ -309,9 +279,7 @@ export async function handleTask21Request(context) {
   if (!descriptor) {
     const allowed = METHODS_BY_PATH.get(url.pathname);
     if (!allowed) return null;
-    return apiError("method_not_allowed", "此接口不支持当前请求方法", 405, requestId(context), {
-      headers: { Allow: [...allowed].join(", ") },
-    });
+    return methodNotAllowed(allowed, requestId(context));
   }
   const flags = featureFlags(context.env);
   if (!featureEnabled(descriptor, flags)) {
@@ -332,10 +300,7 @@ export async function handleTask21Request(context) {
     // notification_archive_access.
     if (FINANCE_RECOGNITION_PATHS.has(url.pathname)) requireFinanceRecognitionAccess(account);
     else requireNotificationAccess(account);
-    const rate = await enforceD1RateLimit(context, {
-      enabled: flags.d1RateLimit,
-      limit: descriptor.limit,
-      windowSeconds: descriptor.window,
+    const rate = await routeRateLimit(context, flags, descriptor, {
       scope: `${method}:${url.pathname}`,
       subject: account.id,
     });
@@ -359,13 +324,7 @@ export async function handleTask21Request(context) {
         details: error.details ? { details: error.details } : undefined,
       });
     }
-    console.error(JSON.stringify({
-      event: "task21_notification_error",
-      request_id: requestId(context),
-      route: url.pathname,
-      error_name: String(error?.name || "Error"),
-      error_message: String(error?.message || "").slice(0, 200),
-    }));
+    logServerError("task21_notification_error", error, { requestId: requestId(context), route: url.pathname });
     const classification = classifyCloudError(error);
     return apiError(`task21_${classification}`, "通知归档服务暂时不可用，请稍后重试", 503, requestId(context), { retryable: true });
   }

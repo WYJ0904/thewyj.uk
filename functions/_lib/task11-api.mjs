@@ -1,11 +1,11 @@
+import { logServerError } from "./server-log.mjs";
+import { jsonReader, localizedError, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
   apiError,
   classifyCloudError,
-  enforceD1RateLimit,
   featureFlags,
-  jsonResponse,
 } from "./cloudflare-foundation.mjs";
-import { resolveTask12Account } from "./task12-auth.mjs";
+import { routeAccount, resolveTask12Account } from "./task12-auth.mjs";
 import { Task12Error } from "./task12-model.mjs";
 import { roadmap, saveRoadmap } from "./task43-roadmap.mjs";
 import { Task11Error } from "./task11-model.mjs";
@@ -46,60 +46,15 @@ const ROUTES = new Map([
   ["GET /api/admin/task11/import/status", { mode: "write", auth: "owner", legacy: false, limit: 30, window: 60, import: true }],
 ]);
 
-const METHODS_BY_PATH = new Map();
-for (const key of ROUTES.keys()) {
-  const splitAt = key.indexOf(" ");
-  const method = key.slice(0, splitAt);
-  const path = key.slice(splitAt + 1);
-  if (!METHODS_BY_PATH.has(path)) METHODS_BY_PATH.set(path, new Set());
-  METHODS_BY_PATH.get(path).add(method);
-}
-
-function requestId(context) {
-  return context.data?.requestId || "";
-}
-
-function noStoreJson(payload, status, context, headers = {}) {
-  return jsonResponse(payload, status, requestId(context), headers);
-}
+const METHODS_BY_PATH = methodsByPath(ROUTES);
 
 function publicChangelogResponse(payload, context) {
-  const body = requestId(context) && !payload.request_id
-    ? { ...payload, request_id: requestId(context) }
-    : payload;
-  return new Response(JSON.stringify(body), {
-    status: 200,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
-    },
+  return response(payload, 200, context, {
+    "Cache-Control": "public, max-age=300, stale-while-revalidate=3600",
   });
 }
 
-async function readJson(request, maximumBytes) {
-  const declared = Number(request.headers.get("Content-Length") || 0);
-  if (declared > maximumBytes) {
-    throw new Task11Error("请求内容过大。", 413, "request_too_large");
-  }
-  const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > maximumBytes) {
-    throw new Task11Error("请求内容过大。", 413, "request_too_large");
-  }
-  try {
-    return JSON.parse(new TextDecoder().decode(bytes) || "{}");
-  } catch (_) {
-    throw new Task11Error("请求 JSON 格式无效。", 400, "invalid_json");
-  }
-}
-
-function authenticationError(result, context) {
-  return apiError(
-    String(result.code || (result.status === 401 ? "canonical_session_invalid" : "account_unavailable")),
-    result.status === 401 ? "登录会话无效，请重新登录" : "账户不可用",
-    result.status || 403,
-    requestId(context),
-  );
-}
+const readJson = jsonReader(Task11Error, { tooLarge: "请求内容过大。", invalid: "请求 JSON 格式无效。" });
 
 async function authenticate(context, requirement, flags) {
   if (requirement === "public") return null;
@@ -108,14 +63,7 @@ async function authenticate(context, requirement, flags) {
   }
   try {
     const result = await resolveTask12Account(context);
-    if (!result.authenticated) return authenticationError(result, context);
-    if (requirement === "owner" && !result.account.is_super_admin) {
-      return apiError("owner_required", "只有站点所有者可以执行此操作", 403, requestId(context));
-    }
-    if (requirement === "admin" && !result.account.is_admin) {
-      return apiError("forbidden", "无管理员权限", 403, requestId(context));
-    }
-    return result.account;
+    return routeAccount(result, requirement, context);
   } catch (error) {
     if (error instanceof Task12Error) {
       throw new Task11Error(error.message, error.status, error.code, error.retryable);
@@ -150,26 +98,26 @@ async function executeRoute(context, descriptor, account) {
   const db = context.env.WYJ_DB;
   if (method === "GET" || method === "HEAD") {
     if (path === "/api/roadmap" || path === "/api/admin/roadmap") {
-      return noStoreJson({ ok: true, ...await roadmap(db, descriptor.auth === "admin") }, 200, context);
+      return response({ ok: true, ...await roadmap(db, descriptor.auth === "admin") }, 200, context);
     }
     if (path === "/api/changelog") {
       const response = publicChangelogResponse({ ok: true, entries: await listChangelog(db) }, context);
       return method === "HEAD" ? new Response(null, { status: response.status, headers: response.headers }) : response;
     }
     if (path === "/api/feedback/mine") {
-      return noStoreJson({ ok: true, feedback: await listOwnFeedback(db, account, url.searchParams) }, 200, context);
+      return response({ ok: true, feedback: await listOwnFeedback(db, account, url.searchParams) }, 200, context);
     }
     if (path === "/api/feedback/voting") {
-      return noStoreJson({ ok: true, suggestions: await listFeatureVotes(db, account) }, 200, context);
+      return response({ ok: true, suggestions: await listFeatureVotes(db, account) }, 200, context);
     }
     if (path === "/api/admin/feedback") {
-      return noStoreJson({ ok: true, ...await listAdminFeedback(db, url.searchParams) }, 200, context);
+      return response({ ok: true, ...await listAdminFeedback(db, url.searchParams) }, 200, context);
     }
     if (path === "/api/admin/task11/telemetry") {
-      return noStoreJson({ ok: true, ...await listTelemetry(db, url.searchParams) }, 200, context);
+      return response({ ok: true, ...await listTelemetry(db, url.searchParams) }, 200, context);
     }
     if (path === "/api/admin/task11/import/status") {
-      return noStoreJson({ ok: true, counts: await task11ImportCounts(db) }, 200, context);
+      return response({ ok: true, counts: await task11ImportCounts(db) }, 200, context);
     }
   }
 
@@ -179,30 +127,30 @@ async function executeRoute(context, descriptor, account) {
     (message, status, code, retryable) => new Task11Error(message, status, code, retryable),
   );
   if (path === "/api/admin/roadmap") {
-    return noStoreJson({ ok:true, ...await saveRoadmap(db, account, payload) }, 200, context);
+    return response({ ok:true, ...await saveRoadmap(db, account, payload) }, 200, context);
   }
   if (path === "/api/feedback") {
     const result = await createFeedback(db, account, payload, { idempotencyKey });
-    return noStoreJson({ ok: true, feedback: result.feedback, ...(result.replayed ? { idempotent_replay: true } : {}) }, result.status, context);
+    return response({ ok: true, feedback: result.feedback, ...(result.replayed ? { idempotent_replay: true } : {}) }, result.status, context);
   }
   if (path === "/api/feedback/supplement") {
     await supplementFeedback(db, account, payload);
-    return noStoreJson({ ok:true }, 200, context);
+    return response({ ok:true }, 200, context);
   }
   if (path === "/api/feedback/vote") {
-    return noStoreJson({ ok: true, suggestion: await setFeatureVote(db, account, payload) }, 200, context);
+    return response({ ok: true, suggestion: await setFeatureVote(db, account, payload) }, 200, context);
   }
   if (path === "/api/admin/feedback/update") {
-    return noStoreJson({ ok: true, feedback: await updateAdminFeedback(db, account, payload) }, 200, context);
+    return response({ ok: true, feedback: await updateAdminFeedback(db, account, payload) }, 200, context);
   }
   if (path === "/api/learning/sync") {
-    return noStoreJson({ ok: true, ...await syncLearningData(db, account, payload) }, 200, context);
+    return response({ ok: true, ...await syncLearningData(db, account, payload) }, 200, context);
   }
   if (path === "/api/telemetry") {
-    return noStoreJson({ ok: true, ...await recordTelemetry(db, payload) }, 202, context);
+    return response({ ok: true, ...await recordTelemetry(db, payload) }, 202, context);
   }
   if (path === "/api/admin/task11/import") {
-    return noStoreJson({ ok: true, ...await importTask11Batch(db, payload) }, 200, context);
+    return response({ ok: true, ...await importTask11Batch(db, payload) }, 200, context);
   }
   throw new Task11Error("接口不存在", 404, "task11_route_not_found");
 }
@@ -213,7 +161,7 @@ function featureEnabled(descriptor, flags) {
 
 function disabledResponse(descriptor, context) {
   if (new URL(context.request.url).pathname === "/api/telemetry") {
-    return noStoreJson({ ok: true, recorded: false, reason: "cloud_writes_disabled" }, 202, context);
+    return response({ ok: true, recorded: false, reason: "cloud_writes_disabled" }, 202, context);
   }
   const operation = descriptor.mode === "read" ? "读取" : "写入";
   return apiError(
@@ -245,9 +193,7 @@ export async function handleTask11Request(context) {
   if (!descriptor) {
     const allowed = METHODS_BY_PATH.get(url.pathname);
     if (!allowed) return null;
-    return apiError("method_not_allowed", "此接口不支持当前请求方法。", 405, requestId(context), {
-      headers: { Allow: [...allowed].join(", ") },
-    });
+    return methodNotAllowed(allowed, requestId(context), "此接口不支持当前请求方法。");
   }
 
   const flags = featureFlags(context.env);
@@ -299,10 +245,7 @@ export async function handleTask11Request(context) {
   try {
     const account = await authenticate(context, descriptor.auth, flags);
     if (account instanceof Response) return account;
-    const rate = await enforceD1RateLimit(context, {
-      enabled: flags.d1RateLimit,
-      limit: descriptor.limit,
-      windowSeconds: descriptor.window,
+    const rate = await routeRateLimit(context, flags, descriptor, {
       scope: `${method}:${url.pathname}`,
       subject: account?.id || undefined,
     });
@@ -310,17 +253,9 @@ export async function handleTask11Request(context) {
     return await executeRoute(context, descriptor, account);
   } catch (error) {
     if (error instanceof Task11Error) {
-      return apiError(error.code, error.message, error.status, requestId(context), {
-        retryable: error.retryable,
-        details: error.messageParams && { message_params: error.messageParams },
-      });
+      return localizedError(error, context);
     }
-    console.error(JSON.stringify({
-      event: "task11_cloud_error",
-      request_id: requestId(context),
-      route: url.pathname,
-      error_name: String(error?.name || "Error"),
-    }));
+    logServerError("task11_cloud_error", error, { requestId: requestId(context), route: url.pathname });
     return cloudFailure(error, context);
   }
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mock } from "node:test";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { Miniflare } from "miniflare";
@@ -324,7 +325,11 @@ try {
   //  - aliceToolsPat: toolsEn (1) + scopeDenied (didn't hit rate limit)
   //  - aliceFullPat: favAlice (1)
   // Account rate limit = 6, Token rate limit = 4.
-  // Clear windows for deterministic dual-token account-cap test:
+  // Use one real D1 bucket even when the runner crosses a wall-clock minute.
+  // Freeze Date only. Real requests, D1, deadlines and quota checks still run.
+  const windowMs = Number(baseEnv.TASK47_API_RATE_WINDOW_SECONDS) * 1000;
+  const nextWindow = (Math.floor(Date.now() / windowMs) + 1) * windowMs;
+  mock.timers.enable({ apis: ["Date"], now: nextWindow - 1 });
   await db.prepare("DELETE FROM cloud_rate_limit_windows").run();
   // Token 1 makes 3 requests (within token cap 4, account total = 3)
   for (let i = 0; i < 3; i += 1) {
@@ -340,6 +345,10 @@ try {
   assert.equal(accountRateLimited.json.code, "api_account_rate_limited");
   assert.equal(accountRateLimited.json.retryable, true);
   assert.ok(Number(accountRateLimited.headers.get("Retry-After")) >= 1);
+
+  // The same token must be admitted again at the next fixed window boundary.
+  mock.timers.tick(1);
+  assert.equal((await callApi(baseEnv, "GET", "/api/v1/tools?limit=1", { bearer: aliceFullPat })).status, 200);
 
   // Per-token rate limit test (reset windows and give higher account cap)
   await db.prepare("DELETE FROM cloud_rate_limit_windows").run();
@@ -365,6 +374,8 @@ try {
   assert.equal(quotaExceeded.status, 429);
   assert.equal(quotaExceeded.json.code, "api_account_quota_exceeded");
   assert.ok(Number(quotaExceeded.headers.get("Retry-After")) >= 1);
+
+  mock.timers.reset();
 
   // Revocation takes effect immediately
   await db.prepare("DELETE FROM cloud_rate_limit_windows").run();
@@ -436,5 +447,6 @@ try {
 
   console.log("PASS Task 47 D1 & API unit/integration suite");
 } finally {
+  mock.timers.reset();
   await mf.dispose();
 }

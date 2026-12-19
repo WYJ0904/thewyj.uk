@@ -1,5 +1,6 @@
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task52-motion';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task52-motion';
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-task58-workspaces-r3";
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-workspaces-r3';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
 export const mailCopy = {
   'login': ["登录成功","Signed in","ログイン成功"],
   'banned': ["账户已封禁","Account suspended","アカウント停止中"],
@@ -259,14 +260,6 @@ export function membershipDateValue(value, formatDate) {
   return Number.isNaN(parsed.getTime()) ? "" : formatDate(parsed);
 }
 
-function escapeHtml(value) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function deliveryStatusBadge(status) {
   const map = {

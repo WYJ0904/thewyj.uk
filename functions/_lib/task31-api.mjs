@@ -1,7 +1,7 @@
+import { methodNotAllowed, methodsByPath, requestId, routeRateLimit } from "./server-http.mjs";
 import {
   apiError,
   classifyCloudError,
-  enforceD1RateLimit,
   featureFlags,
   jsonResponse,
 } from "./cloudflare-foundation.mjs";
@@ -27,18 +27,7 @@ const ROUTES = new Map([
   ["POST /api/admin/observability/retention/cleanup", { auth: "admin", body: 2 * 1024, limit: 10, window: 60 }],
 ]);
 
-const METHODS_BY_PATH = new Map();
-for (const key of ROUTES.keys()) {
-  const idx = key.indexOf(" ");
-  const method = key.slice(0, idx);
-  const pathname = key.slice(idx + 1);
-  if (!METHODS_BY_PATH.has(pathname)) METHODS_BY_PATH.set(pathname, new Set());
-  METHODS_BY_PATH.get(pathname).add(method);
-}
-
-function requestId(context) {
-  return context.data?.requestId || "";
-}
+const METHODS_BY_PATH = methodsByPath(ROUTES);
 
 async function readJson(request, maxBytes) {
   const declared = Number(request.headers.get("Content-Length") || 0);
@@ -62,9 +51,7 @@ export async function handleTask31Request(context) {
   if (!descriptor) {
     const allowed = METHODS_BY_PATH.get(url.pathname);
     if (!allowed) return null;
-    return apiError("method_not_allowed", "此接口不支持当前请求方法", 405, requestId(context), {
-      headers: { Allow: [...allowed].join(", ") },
-    });
+    return methodNotAllowed(allowed, requestId(context));
   }
 
   const flags = featureFlags(context.env);
@@ -93,10 +80,7 @@ export async function handleTask31Request(context) {
       if (auth?.authenticated && auth.account) account = auth.account;
     }
 
-    const rate = await enforceD1RateLimit(context, {
-      enabled: flags.d1RateLimit,
-      limit: descriptor.limit,
-      windowSeconds: descriptor.window,
+    const rate = await routeRateLimit(context, flags, descriptor, {
       scope: routeKey,
       subject: account?.id || "",
     });

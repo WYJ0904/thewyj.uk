@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import { apiError, jsonResponse, enforceD1RateLimit, featureFlags, sameOriginResult } from './cloudflare-foundation.mjs';
 import { resolveTask12Account } from './task12-auth.mjs';
 import { explicitWebSessionToken, webDownloadSessionCookie } from './task20-model.mjs';
@@ -46,7 +47,7 @@ export async function handleSecureFileRequest(context) {
     if(error instanceof SecureFileError || error instanceof Task22Error || ['Task12Error','Task14Error'].includes(error?.name)) {
       return apiError(error.code,error.message,error.status,requestId,{retryable:error.retryable});
     }
-    console.error(JSON.stringify({event:'secure_file_error',request_id:requestId,error_name:String(error?.name || 'Error')}));
+    logServerError("secure_file_error", error, { requestId });
     return apiError('file_service_unavailable','文件服务暂不可用，请稍后重试',503,requestId,{retryable:true});
   }
 }

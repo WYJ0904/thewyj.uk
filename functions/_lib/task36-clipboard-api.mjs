@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import { apiError, enforceD1RateLimit, featureFlags, jsonResponse, sameOriginResult } from "./cloudflare-foundation.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
 import { explicitWebSessionToken, webDownloadSessionCookie } from "./task20-model.mjs";
@@ -42,7 +43,7 @@ function errorResponse(error, requestId) {
   if (error instanceof SecureFileError || error instanceof Task22Error || ["Task12Error"].includes(error?.name)) {
     return apiError(error.code, error.message, error.status || 400, requestId, { retryable: Boolean(error.retryable) });
   }
-  console.error(JSON.stringify({ event: "task36_clipboard_error", request_id: requestId, error_name: String(error?.name || "Error") }));
+  logServerError("task36_clipboard_error", error, { requestId });
   return apiError("clipboard_service_unavailable", "云剪贴板服务暂不可用，请稍后重试", 503, requestId, { retryable: true });
 }
 

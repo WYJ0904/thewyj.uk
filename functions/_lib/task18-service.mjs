@@ -1,3 +1,4 @@
+import { guardedStatements } from "./d1-statements.mjs";
 import {
   accountPayload,
   accountRole,
@@ -35,17 +36,7 @@ function requireDatabase(db) {
   return db;
 }
 
-async function first(db, sql, values = []) {
-  return await requireDatabase(db).prepare(sql).bind(...values).first();
-}
-
-async function all(db, sql, values = []) {
-  return (await requireDatabase(db).prepare(sql).bind(...values).all()).results || [];
-}
-
-async function run(db, sql, values = []) {
-  return await requireDatabase(db).prepare(sql).bind(...values).run();
-}
+const { first, all, run } = guardedStatements(requireDatabase);
 
 function changes(result) {
   return Number(result?.meta?.changes || 0);

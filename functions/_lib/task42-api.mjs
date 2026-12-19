@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import {parseMoney} from '../../js/finance/money.js';
 import {apiError,featureFlags,jsonResponse} from './cloudflare-foundation.mjs';
 import {Task12Error} from './task12-model.mjs';
@@ -216,7 +217,7 @@ export async function handleWorkflows(context) {
   } catch (error) {
     if (error instanceof Task12Error||error instanceof Task15Error||error instanceof Task14Error) return apiError(error.code,error.message,error.status,rid);
     if (error instanceof RuleError||error instanceof SyntaxError) return apiError('workflow_invalid',error instanceof RuleError?error.message:'格式无效',400,rid);
-    console.error(JSON.stringify({event:'workflow_error',request_id:rid,error_name:error.name}));
+    logServerError("workflow_error", error, { requestId: rid });
     return apiError('workflow_unavailable','工作流暂不可用，请稍后重试',503,rid);
   }
 }

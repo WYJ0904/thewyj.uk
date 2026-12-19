@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import {
   apiError,
   enforceD1RateLimit,
@@ -266,13 +267,7 @@ export async function handleTask30Request(context) {
         details: error.code === "privacy_confirmation_mismatch" ? { message_params: { phrase: error.details.phrase } } : undefined,
       });
     }
-    console.error(
-      JSON.stringify({
-        event: 'task30_privacy_error',
-        request_id: requestId,
-        error_name: String(error?.name || 'Error'),
-      }),
-    );
+    logServerError("task30_privacy_error", error, { requestId });
     return apiError('privacy_service_unavailable', '隐私控制服务暂不可用，请稍后重试', 503, requestId, {
       retryable: true,
     });

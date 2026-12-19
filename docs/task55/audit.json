@@ -1,0 +1,1006 @@
+{
+  "baseline": "930d7ae8f80684e974851e7eedb8dc2a33571181",
+  "before": {
+    "sources": {
+      "styles.css": {
+        "bytes": 69210,
+        "gzip": 14314,
+        "rules": 657,
+        "selectors": 798,
+        "withId": 37,
+        "multiId": 2,
+        "important": 5,
+        "empty": 5,
+        "exactDuplicates": 0,
+        "repeatedBodies": 27,
+        "hardcoded": 1003
+      },
+      "product-ui.css": {
+        "bytes": 140809,
+        "gzip": 23557,
+        "rules": 1096,
+        "selectors": 1614,
+        "withId": 44,
+        "multiId": 0,
+        "important": 9,
+        "empty": 3,
+        "exactDuplicates": 0,
+        "repeatedBodies": 72,
+        "hardcoded": 1014
+      },
+      "design-system.css": {
+        "bytes": 67434,
+        "gzip": 13061,
+        "rules": 247,
+        "selectors": 404,
+        "withId": 20,
+        "multiId": 1,
+        "important": 11,
+        "empty": 1,
+        "exactDuplicates": 0,
+        "repeatedBodies": 9,
+        "hardcoded": 161
+      },
+      "public-experience.css": {
+        "bytes": 78664,
+        "gzip": 14831,
+        "rules": 654,
+        "selectors": 765,
+        "withId": 195,
+        "multiId": 17,
+        "important": 19,
+        "empty": 0,
+        "exactDuplicates": 4,
+        "repeatedBodies": 32,
+        "hardcoded": 761
+      },
+      "workspace-experience.css": {
+        "bytes": 48208,
+        "gzip": 8278,
+        "rules": 394,
+        "selectors": 552,
+        "withId": 35,
+        "multiId": 1,
+        "important": 3,
+        "empty": 0,
+        "exactDuplicates": 0,
+        "repeatedBodies": 33,
+        "hardcoded": 273
+      },
+      "spatial-experience.css": {
+        "bytes": 729441,
+        "gzip": 97219,
+        "rules": 3848,
+        "selectors": 4461,
+        "withId": 2892,
+        "multiId": 447,
+        "important": 24,
+        "empty": 0,
+        "exactDuplicates": 6,
+        "repeatedBodies": 446,
+        "hardcoded": 5632
+      }
+    },
+    "totals": {
+      "bytes": 1133766,
+      "gzip": 171260,
+      "rules": 6896,
+      "selectors": 8594,
+      "withId": 3223,
+      "multiId": 468,
+      "important": 71,
+      "empty": 9,
+      "exactDuplicates": 10,
+      "repeatedBodies": 619,
+      "hardcoded": 8844
+    },
+    "p50": [
+      0,
+      2,
+      1
+    ],
+    "p95": [
+      2,
+      0,
+      0
+    ],
+    "max": {
+      "a": 4,
+      "b": 1,
+      "c": 0,
+      "loc": "spatial-experience.css:22384",
+      "selector": "#publicHome #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid [hidden]"
+    },
+    "definitions": 333,
+    "references": 323,
+    "breakpoints": {
+      "560px": 8,
+      "980px": 16,
+      "680px": 1,
+      "640px": 12,
+      "760px": 21,
+      "420px": 4,
+      "720px": 4,
+      "400px": 2,
+      "900px": 16,
+      "599px": 1,
+      "1024px": 4,
+      "480px": 8,
+      "768px": 15,
+      "600px": 15,
+      "620px": 2,
+      "820px": 4,
+      "767px": 2,
+      "360px": 5,
+      "240px": 1,
+      "1100px": 4,
+      "280px": 1,
+      "721px": 2,
+      "1080px": 2,
+      "860px": 4,
+      "320px": 1,
+      "981px": 11,
+      "1180px": 2,
+      "761px": 5,
+      "1360px": 1,
+      "1720px": 2,
+      "960px": 6,
+      "880px": 2,
+      "359px": 1,
+      "1200px": 1,
+      "379px": 1,
+      "421px": 1,
+      "961px": 1,
+      "540px": 1,
+      "1680px": 1
+    },
+    "hardcoded": [
+      [
+        "1px",
+        997
+      ],
+      [
+        "12px",
+        744
+      ],
+      [
+        "8px",
+        742
+      ],
+      [
+        "10px",
+        515
+      ],
+      [
+        "16px",
+        456
+      ],
+      [
+        "6px",
+        364
+      ],
+      [
+        "4px",
+        364
+      ],
+      [
+        "14px",
+        343
+      ],
+      [
+        "2px",
+        279
+      ],
+      [
+        "20px",
+        242
+      ],
+      [
+        "44px",
+        218
+      ],
+      [
+        "24px",
+        185
+      ]
+    ],
+    "important": [
+      [
+        "styles.css:188",
+        "display"
+      ],
+      [
+        "styles.css:1079",
+        "margin-top"
+      ],
+      [
+        "styles.css:1940",
+        "display"
+      ],
+      [
+        "styles.css:2693",
+        "border-color"
+      ],
+      [
+        "styles.css:3132",
+        "display"
+      ],
+      [
+        "product-ui.css:123",
+        "color"
+      ],
+      [
+        "product-ui.css:5634",
+        "display"
+      ],
+      [
+        "product-ui.css:5680",
+        "margin"
+      ],
+      [
+        "product-ui.css:5769",
+        "display"
+      ],
+      [
+        "product-ui.css:5798",
+        "margin"
+      ],
+      [
+        "product-ui.css:5799",
+        "padding"
+      ],
+      [
+        "product-ui.css:5800",
+        "border"
+      ],
+      [
+        "product-ui.css:5801",
+        "border-bottom"
+      ],
+      [
+        "product-ui.css:5802",
+        "border-radius"
+      ],
+      [
+        "design-system.css:735",
+        "display"
+      ],
+      [
+        "design-system.css:1364",
+        "color"
+      ],
+      [
+        "design-system.css:1432",
+        "scroll-behavior"
+      ],
+      [
+        "design-system.css:1433",
+        "animation-duration"
+      ],
+      [
+        "design-system.css:1434",
+        "animation-iteration-count"
+      ],
+      [
+        "design-system.css:1435",
+        "transition-duration"
+      ],
+      [
+        "design-system.css:1458",
+        "scroll-behavior"
+      ],
+      [
+        "design-system.css:1459",
+        "animation-duration"
+      ],
+      [
+        "design-system.css:1460",
+        "animation-iteration-count"
+      ],
+      [
+        "design-system.css:1461",
+        "transition-duration"
+      ],
+      [
+        "design-system.css:1505",
+        "transition"
+      ],
+      [
+        "public-experience.css:1128",
+        "display"
+      ],
+      [
+        "public-experience.css:1291",
+        "display"
+      ],
+      [
+        "public-experience.css:1387",
+        "transition"
+      ],
+      [
+        "public-experience.css:1390",
+        "display"
+      ],
+      [
+        "public-experience.css:1431",
+        "display"
+      ],
+      [
+        "public-experience.css:1490",
+        "display"
+      ],
+      [
+        "public-experience.css:1510",
+        "transition"
+      ],
+      [
+        "public-experience.css:1511",
+        "transition"
+      ],
+      [
+        "public-experience.css:1522",
+        "display"
+      ],
+      [
+        "public-experience.css:1562",
+        "height"
+      ],
+      [
+        "public-experience.css:1586",
+        "display"
+      ],
+      [
+        "public-experience.css:2317",
+        "display"
+      ],
+      [
+        "public-experience.css:2321",
+        "display"
+      ],
+      [
+        "public-experience.css:2322",
+        "visibility"
+      ],
+      [
+        "public-experience.css:2323",
+        "opacity"
+      ],
+      [
+        "public-experience.css:2324",
+        "pointer-events"
+      ],
+      [
+        "public-experience.css:2329",
+        "display"
+      ],
+      [
+        "public-experience.css:2335",
+        "display"
+      ],
+      [
+        "public-experience.css:2344",
+        "display"
+      ],
+      [
+        "workspace-experience.css:1186",
+        "transform"
+      ],
+      [
+        "workspace-experience.css:1405",
+        "grid-column"
+      ],
+      [
+        "workspace-experience.css:1406",
+        "grid-row"
+      ],
+      [
+        "spatial-experience.css:88",
+        "display"
+      ],
+      [
+        "spatial-experience.css:359",
+        "display"
+      ],
+      [
+        "spatial-experience.css:605",
+        "display"
+      ],
+      [
+        "spatial-experience.css:708",
+        "transition"
+      ],
+      [
+        "spatial-experience.css:834",
+        "display"
+      ],
+      [
+        "spatial-experience.css:844",
+        "display"
+      ],
+      [
+        "spatial-experience.css:971",
+        "display"
+      ],
+      [
+        "spatial-experience.css:1168",
+        "overflow"
+      ],
+      [
+        "spatial-experience.css:1169",
+        "height"
+      ],
+      [
+        "spatial-experience.css:1170",
+        "max-height"
+      ],
+      [
+        "spatial-experience.css:1174",
+        "display"
+      ],
+      [
+        "spatial-experience.css:1183",
+        "display"
+      ],
+      [
+        "spatial-experience.css:1365",
+        "animation"
+      ],
+      [
+        "spatial-experience.css:1366",
+        "transition"
+      ],
+      [
+        "spatial-experience.css:1369",
+        "transform"
+      ],
+      [
+        "spatial-experience.css:1374",
+        "animation"
+      ],
+      [
+        "spatial-experience.css:1375",
+        "transition"
+      ],
+      [
+        "spatial-experience.css:1379",
+        "transform"
+      ],
+      [
+        "spatial-experience.css:3351",
+        "display"
+      ],
+      [
+        "spatial-experience.css:3355",
+        "display"
+      ],
+      [
+        "spatial-experience.css:4149",
+        "display"
+      ],
+      [
+        "spatial-experience.css:4279",
+        "animation-duration"
+      ],
+      [
+        "spatial-experience.css:4280",
+        "animation-iteration-count"
+      ],
+      [
+        "spatial-experience.css:4281",
+        "transition-duration"
+      ]
+    ],
+    "duplicateBlocks": [
+      [
+        "product-ui.css:386",
+        "public-experience.css:1349",
+        ".home-search"
+      ],
+      [
+        "product-ui.css:354",
+        "public-experience.css:1445",
+        ".site-release-actions"
+      ],
+      [
+        "product-ui.css:377",
+        "public-experience.css:1477",
+        ".site-release-actions svg"
+      ],
+      [
+        "public-experience.css:1356",
+        "public-experience.css:1649",
+        "#publicHome .public-hero::after"
+      ],
+      [
+        "spatial-experience.css:2811",
+        "spatial-experience.css:3431",
+        "html[data-p07-ui=\"enabled\"] .trend-month-inc"
+      ],
+      [
+        "spatial-experience.css:2815",
+        "spatial-experience.css:3434",
+        "html[data-p07-ui=\"enabled\"] .trend-month-exp"
+      ],
+      [
+        "spatial-experience.css:643",
+        "spatial-experience.css:4239",
+        "html[data-p07-ui=\"enabled\"] #publicHome .public-actions .button-secondary"
+      ],
+      [
+        "spatial-experience.css:649",
+        "spatial-experience.css:4245",
+        "html[data-p07-ui=\"enabled\"] #publicHome .public-actions .button-secondary:hover"
+      ],
+      [
+        "design-system.css:2223",
+        "spatial-experience.css:10581",
+        ".ds-select-option[aria-selected=\"true\"]"
+      ],
+      [
+        "design-system.css:2176",
+        "spatial-experience.css:10604",
+        ".ds-select-popover[data-placement=\"top\"]"
+      ]
+    ]
+  },
+  "after": {
+    "sources": {
+      "styles.css": {
+        "bytes": 68977,
+        "gzip": 14227,
+        "rules": 653,
+        "selectors": 794,
+        "withId": 37,
+        "multiId": 2,
+        "important": 5,
+        "empty": 0,
+        "exactDuplicates": 0,
+        "repeatedBodies": 27,
+        "hardcoded": 1002
+      },
+      "product-ui.css": {
+        "bytes": 136804,
+        "gzip": 23053,
+        "rules": 1076,
+        "selectors": 1576,
+        "withId": 46,
+        "multiId": 0,
+        "important": 1,
+        "empty": 0,
+        "exactDuplicates": 0,
+        "repeatedBodies": 72,
+        "hardcoded": 979
+      },
+      "design-system.css": {
+        "bytes": 69747,
+        "gzip": 13635,
+        "rules": 252,
+        "selectors": 412,
+        "withId": 18,
+        "multiId": 1,
+        "important": 11,
+        "empty": 0,
+        "exactDuplicates": 0,
+        "repeatedBodies": 10,
+        "hardcoded": 156
+      },
+      "public-experience.css": {
+        "bytes": 78233,
+        "gzip": 14769,
+        "rules": 651,
+        "selectors": 762,
+        "withId": 193,
+        "multiId": 17,
+        "important": 19,
+        "empty": 0,
+        "exactDuplicates": 0,
+        "repeatedBodies": 29,
+        "hardcoded": 751
+      },
+      "workspace-experience.css": {
+        "bytes": 47931,
+        "gzip": 8241,
+        "rules": 391,
+        "selectors": 549,
+        "withId": 35,
+        "multiId": 1,
+        "important": 3,
+        "empty": 0,
+        "exactDuplicates": 0,
+        "repeatedBodies": 32,
+        "hardcoded": 272
+      },
+      "spatial-experience.css": {
+        "bytes": 720387,
+        "gzip": 96606,
+        "rules": 3809,
+        "selectors": 4416,
+        "withId": 2879,
+        "multiId": 444,
+        "important": 24,
+        "empty": 0,
+        "exactDuplicates": 0,
+        "repeatedBodies": 439,
+        "hardcoded": 5534
+      }
+    },
+    "totals": {
+      "bytes": 1122079,
+      "gzip": 170531,
+      "rules": 6832,
+      "selectors": 8509,
+      "withId": 3208,
+      "multiId": 465,
+      "important": 63,
+      "empty": 0,
+      "exactDuplicates": 0,
+      "repeatedBodies": 609,
+      "hardcoded": 8694
+    },
+    "p50": [
+      0,
+      2,
+      1
+    ],
+    "p95": [
+      2,
+      0,
+      0
+    ],
+    "max": {
+      "a": 3,
+      "b": 4,
+      "c": 2,
+      "loc": "spatial-experience.css:18588",
+      "selector": "html[data-p07-ui=\"enabled\"] body[data-workspace-route] #membershipModal #paymentOrderBox[data-order-mode=\"review\"] :is(#paymentOrderActionCard, .payment-order-head #refreshPaymentOrderBtn)"
+    },
+    "definitions": 351,
+    "references": 326,
+    "breakpoints": {
+      "560px": 7,
+      "980px": 16,
+      "680px": 1,
+      "640px": 12,
+      "760px": 22,
+      "420px": 4,
+      "720px": 4,
+      "400px": 2,
+      "900px": 16,
+      "599px": 1,
+      "1024px": 5,
+      "480px": 9,
+      "768px": 14,
+      "600px": 15,
+      "620px": 2,
+      "820px": 4,
+      "767px": 2,
+      "360px": 5,
+      "240px": 1,
+      "1100px": 4,
+      "280px": 1,
+      "721px": 2,
+      "1080px": 2,
+      "860px": 4,
+      "320px": 1,
+      "981px": 11,
+      "1180px": 2,
+      "761px": 5,
+      "1360px": 1,
+      "1720px": 2,
+      "960px": 5,
+      "880px": 2,
+      "359px": 1,
+      "1200px": 1,
+      "379px": 1,
+      "421px": 1,
+      "961px": 1,
+      "540px": 1,
+      "1680px": 1
+    },
+    "hardcoded": [
+      [
+        "1px",
+        976
+      ],
+      [
+        "12px",
+        729
+      ],
+      [
+        "8px",
+        724
+      ],
+      [
+        "10px",
+        507
+      ],
+      [
+        "16px",
+        444
+      ],
+      [
+        "6px",
+        355
+      ],
+      [
+        "4px",
+        352
+      ],
+      [
+        "14px",
+        338
+      ],
+      [
+        "2px",
+        271
+      ],
+      [
+        "20px",
+        242
+      ],
+      [
+        "44px",
+        212
+      ],
+      [
+        "18px",
+        184
+      ]
+    ],
+    "important": [
+      [
+        "styles.css:191",
+        "display"
+      ],
+      [
+        "styles.css:1079",
+        "margin-top"
+      ],
+      [
+        "styles.css:1939",
+        "display"
+      ],
+      [
+        "styles.css:2686",
+        "border-color"
+      ],
+      [
+        "styles.css:3108",
+        "display"
+      ],
+      [
+        "product-ui.css:5451",
+        "display"
+      ],
+      [
+        "design-system.css:762",
+        "display"
+      ],
+      [
+        "design-system.css:1404",
+        "color"
+      ],
+      [
+        "design-system.css:1472",
+        "scroll-behavior"
+      ],
+      [
+        "design-system.css:1473",
+        "animation-duration"
+      ],
+      [
+        "design-system.css:1474",
+        "animation-iteration-count"
+      ],
+      [
+        "design-system.css:1475",
+        "transition-duration"
+      ],
+      [
+        "design-system.css:1498",
+        "scroll-behavior"
+      ],
+      [
+        "design-system.css:1499",
+        "animation-duration"
+      ],
+      [
+        "design-system.css:1500",
+        "animation-iteration-count"
+      ],
+      [
+        "design-system.css:1501",
+        "transition-duration"
+      ],
+      [
+        "design-system.css:1545",
+        "transition"
+      ],
+      [
+        "public-experience.css:1119",
+        "display"
+      ],
+      [
+        "public-experience.css:1268",
+        "display"
+      ],
+      [
+        "public-experience.css:1362",
+        "transition"
+      ],
+      [
+        "public-experience.css:1365",
+        "display"
+      ],
+      [
+        "public-experience.css:1406",
+        "display"
+      ],
+      [
+        "public-experience.css:1466",
+        "display"
+      ],
+      [
+        "public-experience.css:1486",
+        "transition"
+      ],
+      [
+        "public-experience.css:1487",
+        "transition"
+      ],
+      [
+        "public-experience.css:1498",
+        "display"
+      ],
+      [
+        "public-experience.css:1538",
+        "height"
+      ],
+      [
+        "public-experience.css:1562",
+        "display"
+      ],
+      [
+        "public-experience.css:2292",
+        "display"
+      ],
+      [
+        "public-experience.css:2296",
+        "display"
+      ],
+      [
+        "public-experience.css:2297",
+        "visibility"
+      ],
+      [
+        "public-experience.css:2298",
+        "opacity"
+      ],
+      [
+        "public-experience.css:2299",
+        "pointer-events"
+      ],
+      [
+        "public-experience.css:2304",
+        "display"
+      ],
+      [
+        "public-experience.css:2310",
+        "display"
+      ],
+      [
+        "public-experience.css:2319",
+        "display"
+      ],
+      [
+        "workspace-experience.css:1171",
+        "transform"
+      ],
+      [
+        "workspace-experience.css:1390",
+        "grid-column"
+      ],
+      [
+        "workspace-experience.css:1391",
+        "grid-row"
+      ],
+      [
+        "spatial-experience.css:88",
+        "display"
+      ],
+      [
+        "spatial-experience.css:348",
+        "display"
+      ],
+      [
+        "spatial-experience.css:589",
+        "display"
+      ],
+      [
+        "spatial-experience.css:680",
+        "transition"
+      ],
+      [
+        "spatial-experience.css:806",
+        "display"
+      ],
+      [
+        "spatial-experience.css:816",
+        "display"
+      ],
+      [
+        "spatial-experience.css:943",
+        "display"
+      ],
+      [
+        "spatial-experience.css:1140",
+        "overflow"
+      ],
+      [
+        "spatial-experience.css:1141",
+        "height"
+      ],
+      [
+        "spatial-experience.css:1142",
+        "max-height"
+      ],
+      [
+        "spatial-experience.css:1146",
+        "display"
+      ],
+      [
+        "spatial-experience.css:1155",
+        "display"
+      ],
+      [
+        "spatial-experience.css:1337",
+        "animation"
+      ],
+      [
+        "spatial-experience.css:1338",
+        "transition"
+      ],
+      [
+        "spatial-experience.css:1341",
+        "transform"
+      ],
+      [
+        "spatial-experience.css:1346",
+        "animation"
+      ],
+      [
+        "spatial-experience.css:1347",
+        "transition"
+      ],
+      [
+        "spatial-experience.css:1351",
+        "transform"
+      ],
+      [
+        "spatial-experience.css:3254",
+        "display"
+      ],
+      [
+        "spatial-experience.css:3258",
+        "display"
+      ],
+      [
+        "spatial-experience.css:4003",
+        "display"
+      ],
+      [
+        "spatial-experience.css:4132",
+        "animation-duration"
+      ],
+      [
+        "spatial-experience.css:4133",
+        "animation-iteration-count"
+      ],
+      [
+        "spatial-experience.css:4134",
+        "transition-duration"
+      ]
+    ],
+    "duplicateBlocks": []
+  }
+}

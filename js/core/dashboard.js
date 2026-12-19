@@ -1,16 +1,16 @@
-import { t } from './i18n.js?release=20261219-aeris-task52-motion';
-import { displayLanguage, formatNumber } from './locale.js?release=20261219-aeris-task52-motion';
-import { $, escapeHtml } from "./ui.js?release=20261219-aeris-task52-motion";
-import { reconcileKeyedRows } from "./keyed-list.js?release=20261219-aeris-task52-motion";
-import { createHomeWidgets } from "./home-widgets.js?release=20261219-aeris-task52-motion";
-import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261219-aeris-task52-motion";
+import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { displayLanguage, formatNumber } from './locale.js?release=20261219-aeris-task58-workspaces-r3';
+import { $, escapeHtml } from "./ui.js?release=20261219-aeris-task58-workspaces-r3";
+import { reconcileKeyedRows } from "./keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
+import { createHomeWidgets } from "./home-widgets.js?release=20261219-aeris-task58-workspaces-r3";
+import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   HOME_SHORTCUT_CATALOG,
   defaultHomeShortcuts,
   sanitizeHomeShortcuts,
-} from "./home-widget-layout.js?release=20261219-aeris-task52-motion";
-import { createFloatingCards } from "./home-floating.js?release=20261219-aeris-task52-motion";
-import { createHomePreferences } from "./home-preferences.js?release=20261219-aeris-task52-motion";
+} from "./home-widget-layout.js?release=20261219-aeris-task58-workspaces-r3";
+import { createFloatingCards } from "./home-floating.js?release=20261219-aeris-task58-workspaces-r3";
+import { createHomePreferences } from "./home-preferences.js?release=20261219-aeris-task58-workspaces-r3";
 
 const SHORTCUT_ICONS = Object.freeze({
   bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-1.5-4V9a5.5 5.5 0 0 0-11 0v4zM10 20q2 2 4 0"/></svg>',
@@ -544,7 +544,7 @@ export function createDashboardView(context) {
   const account = {id, username, display_name, entitlements:access?.entitlements || []};
   const plan = member?.membership_summary;
   const summary = plan?.code === 'free' ? {...plan,name:t('home.standard')} :
-    plan?.code === 'super_admin' ? {...plan,name:t('plans.owner')} : plan || {};
+    plan ? context.accountMembershipSummary(member) : {};
   const entitlements = member ? [...accountEntitlements(member)].map(entitlementLabel) : [];
 
   const records = [...state.studyRecords].sort((left, right) => Date.parse(right.finishedAt) - Date.parse(left.finishedAt));

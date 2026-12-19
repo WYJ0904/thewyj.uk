@@ -15,13 +15,13 @@
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:locale:alternate" content="ja_JP" />
-    <meta property="og:image" content="https://thewyj.uk/assets/brand/aeris-og.png?release=20261219-aeris-task52-motion" />
+    <meta property="og:image" content="https://thewyj.uk/assets/brand/aeris-og.png?release=20261219-aeris-task58-workspaces-r3" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Aeris: 学习、工具、账本与文件"  data-msg="content=shell.title" />
     <meta name="twitter:description" content="继续语言学习，处理文本与文件，管理账本和传输。"  data-msg="content=shell.social" />
-    <meta name="twitter:image" content="https://thewyj.uk/assets/brand/aeris-og.png?release=20261219-aeris-task52-motion" />
+    <meta name="twitter:image" content="https://thewyj.uk/assets/brand/aeris-og.png?release=20261219-aeris-task58-workspaces-r3" />
     <link rel="canonical" href="https://thewyj.uk/" />
     <link rel="alternate" hreflang="zh-CN" href="https://thewyj.uk/" />
     <link rel="alternate" hreflang="en" href="https://thewyj.uk/en" />
@@ -30,31 +30,36 @@
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Aeris","url":"https://thewyj.uk/","inLanguage":"zh-CN","applicationCategory":"UtilitiesApplication","operatingSystem":"Web, Android 11+","description":"Aeris：继续语言学习，处理文本与文件，管理账本和传输。"}</script>
     <meta name="application-name" content="Aeris" />
     <meta name="apple-mobile-web-app-title" content="Aeris" />
-    <link rel="icon" href="/favicon.ico?release=20261219-aeris-task52-motion" sizes="any" />
-    <link rel="icon" href="/assets/brand/favicon-32.png?release=20261219-aeris-task52-motion" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?release=20261219-aeris-task52-motion" />
-    <link rel="manifest" href="/manifest.webmanifest?release=20261219-aeris-task52-motion" />
-    <link rel="stylesheet" href="/styles.css?release=20261219-aeris-task52-motion" />
-    <link rel="stylesheet" href="/product-ui.css?release=20261219-aeris-task52-motion" />
-    <link rel="stylesheet" href="/design-system.css?release=20261219-aeris-task52-motion" />
-    <link rel="stylesheet" href="/public-experience.css?release=20261219-aeris-task52-motion" />
-    <link rel="stylesheet" href="/workspace-experience.css?release=20261219-aeris-task52-motion" />
-    <link rel="stylesheet" href="/spatial-experience.css?release=20261219-aeris-task52-motion" />
+    <link rel="icon" href="/favicon.ico?release=20261219-aeris-task58-workspaces-r3" sizes="any" />
+    <link rel="icon" href="/assets/brand/favicon-32.png?release=20261219-aeris-task58-workspaces-r3" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png?release=20261219-aeris-task58-workspaces-r3" />
+    <link rel="manifest" href="/manifest.webmanifest?release=20261219-aeris-task58-workspaces-r3" />
+    <link rel="modulepreload" href="/app.js?release=20261219-aeris-task58-workspaces-r3" />
+    <link rel="modulepreload" href="/js/core/messages.js?release=20261219-aeris-task58-workspaces-r3" />
+    <script defer src="/js/core/entry-guard.js?release=20261219-aeris-task58-workspaces-r3"></script>
+    <link rel="stylesheet" href="/styles.css?release=20261219-aeris-task58-workspaces-r3" />
+    <link rel="stylesheet" href="/product-ui.css?release=20261219-aeris-task58-workspaces-r3" />
+    <link rel="stylesheet" href="/design-system.css?release=20261219-aeris-task58-workspaces-r3" />
+    <link rel="stylesheet" href="/public-experience.css?release=20261219-aeris-task58-workspaces-r3" />
+    <link rel="stylesheet" href="/workspace-experience.css?release=20261219-aeris-task58-workspaces-r3" />
+    <link rel="stylesheet" href="/spatial-experience.css?release=20261219-aeris-task58-workspaces-r3" />
   </head>
   <body>
     <a class="skip-link" id="skipToContent" href="#pageContent" data-msg="nav.skip">跳转到主要内容</a>
     <div class="entry-screen" id="entryScreen" role="status" aria-label="正在打开 Aeris" aria-hidden="false" data-msg="aria-label=nav.opening">
       <div class="entry-content" id="splashMedia">
-        <img class="entry-logo" id="splashImage" src="/icon-192.png?release=20261219-aeris-task52-motion" width="192" height="192" alt="" />
+        <img class="entry-logo" id="splashImage" src="/icon-192.png?release=20261219-aeris-task58-workspaces-r3" width="192" height="192" alt="" />
         <strong>Aeris</strong>
         <span class="entry-progress" aria-hidden="true"></span>
+        <span id="entryProblem" hidden></span>
+        <button type="button" class="primary" id="entryRetry" hidden></button>
       </div>
     </div>
 
     <main class="app-shell app-shell-pending" id="appShell" aria-hidden="true">
       <section class="session-recovery hidden" id="sessionRecovery" data-recovery-state="loading" aria-hidden="true" aria-labelledby="sessionRecoveryTitle">
         <div class="session-recovery-card">
-          <img class="session-recovery-logo" src="/icon-192.png?release=20261219-aeris-task52-motion" width="192" height="192" alt="" />
+          <img class="session-recovery-logo" src="/icon-192.png?release=20261219-aeris-task58-workspaces-r3" width="192" height="192" alt="" />
           <h1 id="sessionRecoveryTitle">Aeris</h1>
           <span class="session-recovery-bar" aria-hidden="true"></span>
           <p id="sessionRecoveryMessage" role="status" data-msg="nav.loading">正在打开你的页面…</p>
@@ -70,7 +75,7 @@
             <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
           </button>
           <a class="site-brand" href="/" data-site-nav="home" aria-label="Aeris 首页" data-msg="aria-label=nav.brand">
-            <img src="/icon-192.png?release=20261219-aeris-task52-motion" width="24" height="24" alt="" />
+            <img src="/icon-192.png?release=20261219-aeris-task58-workspaces-r3" width="24" height="24" alt="" />
             <span class="site-brand-copy"><strong>Aeris</strong><small class="sr-only" id="siteVersionLabel"></small></span>
           </a>
           <div class="site-nav-spacer" aria-hidden="true"></div>
@@ -101,8 +106,8 @@
         <div class="v3-sidebar-backdrop" id="v3SidebarBackdrop" hidden aria-hidden="true"></div>
         <aside class="v3-sidebar" id="v3Sidebar" data-collapsed="false" aria-label="工作空间导航" data-msg="aria-label=nav.domain">
           <div class="v3-sidebar-header">
-            <a class="v3-sidebar-brand" href="/" data-v3-nav="home" aria-label="Aeris 首页" data-msg="aria-label=nav.brand">
-              <img src="/icon-192.png?release=20261219-aeris-task52-motion" width="24" height="24" alt="" />
+            <a class="v3-sidebar-brand" href="/" data-site-nav="home" aria-label="Aeris 首页" data-msg="aria-label=nav.brand">
+              <img src="/icon-192.png?release=20261219-aeris-task58-workspaces-r3" width="24" height="24" alt="" />
               <span class="v3-sidebar-brand-text">Aeris</span>
             </a>
             <button class="v3-sidebar-collapse-btn" id="sidebarCollapseBtn" type="button" aria-expanded="true" aria-controls="v3Sidebar" aria-label="折叠侧边栏" title="折叠侧边栏" data-v3-tooltip="展开或折叠侧边栏" data-msg="aria-label=nav.collapse title=nav.collapse data-v3-tooltip=nav.toggle">
@@ -116,35 +121,40 @@
               <kbd class="v3-kbd" aria-hidden="true">Ctrl K</kbd>
             </button>
           </div>
+          <button class="workspace-swap" id="workspaceSwap" type="button" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg><span></span></button>
           <nav class="v3-sidebar-nav" aria-label="空间模块" data-msg="aria-label=nav.modules">
             <span class="v3-nav-indicator" id="v3SidebarIndicator" aria-hidden="true"></span>
-            <div class="v3-sidebar-group" role="group" aria-label="个人空间" data-msg="aria-label=nav.workspace">
-              <p class="v3-sidebar-group-title" data-msg="nav.workspace">个人空间</p>
+            <div class="v3-sidebar-group" data-nav-group="home">
               <a href="/" data-v3-nav="home" data-v3-tooltip="首页" aria-current="page" data-msg="data-v3-tooltip=nav.home"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="v3-nav-label" data-msg="nav.home">首页</span></a>
+            </div>
+            <div class="v3-sidebar-group" data-nav-group="study" role="group" aria-label="学习" data-msg="aria-label=spaces.study">
+              <p class="v3-sidebar-group-title" data-msg="spaces.study">学习</p>
               <a href="/language" data-v3-nav="language" data-site-nav="language" data-v3-tooltip="语言学习" data-msg="data-v3-tooltip=nav.learn"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 5h6a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5h-6a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z"/></svg></span><span class="v3-nav-label" data-msg="nav.learn">语言学习</span></a>
               <a href="/curriculum" data-v3-nav="curriculum" data-site-nav="curriculum" data-v3-tooltip="系统课程" data-msg="data-v3-tooltip=nav.curriculum"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4H20v14H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 17.5V20h16"/><path d="M9 8h7M9 12h5"/></svg></span><span class="v3-nav-label" data-msg="nav.curriculum">系统课程</span></a>
               <a href="/trial" data-v3-nav="trial" data-site-nav="trial" data-v3-tooltip="免费试用" data-msg="data-v3-tooltip=nav.trial"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><polygon points="6 4 20 12 6 20 6 4"/></svg></span><span class="v3-nav-label" data-msg="nav.trial">免费试用</span></a>
-              <a href="/finance" data-v3-nav="finance" data-v3-tooltip="财务账本" data-msg="data-v3-tooltip=nav.finance"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg></span><span class="v3-nav-label" data-msg="nav.finance">财务账本</span><span class="v3-nav-lock" id="sidebarFinanceLock" hidden aria-label="需要财务会员" title="需要财务会员" data-msg="aria-label=nav.financeLock title=nav.financeLock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></a>
             </div>
-            <div class="v3-sidebar-group" role="group" aria-label="效率工具" data-msg="aria-label=nav.productivity">
-              <p class="v3-sidebar-group-title" data-msg="nav.productivity">效率工具</p>
+            <div class="v3-sidebar-group" data-nav-group="tools" role="group" aria-label="工具" data-msg="aria-label=spaces.tools">
+              <p class="v3-sidebar-group-title" data-msg="spaces.tools">工具</p>
+              <a href="/finance" data-v3-nav="finance" data-v3-tooltip="财务账本" data-msg="data-v3-tooltip=nav.finance"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 14h2"/></svg></span><span class="v3-nav-label" data-msg="nav.finance">财务账本</span><span class="v3-nav-lock" id="sidebarFinanceLock" hidden aria-label="需要财务会员" title="需要财务会员" data-msg="aria-label=nav.financeLock title=nav.financeLock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></a>
               <a href="/tools" data-v3-nav="tools" data-site-nav="tools" data-v3-tooltip="在线工具箱" data-msg="data-v3-tooltip=nav.onlineTools"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a1.5 1.5 0 0 0 2.1 2.1l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.2 2.2-2.1-2.1z"/></svg></span><span class="v3-nav-label" data-msg="nav.tools">工具箱</span><span class="v3-nav-lock" id="sidebarToolsLock" hidden aria-label="需要工具箱会员" title="需要工具箱会员" data-msg="aria-label=nav.toolLock title=nav.toolLock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></a>
               <a href="/tools/workflows" data-v3-nav="workflows" data-v3-tooltip="自动化工作流" data-msg="data-v3-tooltip=nav.automation"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="12" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8.5 6h3.5a3 3 0 0 1 3 3v.5M8.5 18h3.5a3 3 0 0 0 3-3v-.5"/></svg></span><span class="v3-nav-label" data-msg="nav.workflows">工作流</span><span class="v3-nav-lock" id="sidebarWorkflowsLock" hidden aria-label="需要工具箱会员" title="需要工具箱会员" data-msg="aria-label=nav.toolLock title=nav.toolLock"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span></a>
-            </div>
-            <div class="v3-sidebar-group" role="group" aria-label="跨设备与资源" data-msg="aria-label=nav.devices">
-              <p class="v3-sidebar-group-title" data-msg="nav.devices">跨设备与资源</p>
               <a href="/clipboard" data-v3-nav="clipboard" data-v3-tooltip="云剪贴板" data-msg="data-v3-tooltip=nav.clipboard"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg></span><span class="v3-nav-label" data-msg="nav.clipboard">云剪贴板</span></a>
               <a href="/transfer" data-v3-nav="transfer" data-v3-tooltip="文件传输" data-msg="data-v3-tooltip=nav.transfer"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 15V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></span><span class="v3-nav-label" data-msg="nav.transfer">文件传输</span></a>
+            </div>
+            <div class="v3-sidebar-group" data-nav-group="help" role="group" aria-label="更多" data-msg="aria-label=spaces.more">
+              <p class="v3-sidebar-group-title" data-msg="spaces.more">更多</p>
               <a href="/knowledge" data-v3-nav="knowledge" data-v3-tooltip="个人知识库" data-msg="data-v3-tooltip=nav.knowledge"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h6M9 11h6"/></svg></span><span class="v3-nav-label" data-msg="nav.knowledge">个人知识库</span></a>
               <a href="/profile" data-v3-nav="profile" data-site-nav="profile" data-v3-tooltip="公开主页与 Blog" data-msg="data-v3-tooltip=nav.profile"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/><path d="M16 4h5M18.5 1.5v5"/></svg></span><span class="v3-nav-label" data-msg="nav.profile">公开主页与 Blog</span></a>
               <a href="/download" data-v3-nav="download" data-site-nav="download" data-v3-tooltip="下载 Android" data-msg="data-v3-tooltip=nav.android"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></span><span class="v3-nav-label" data-msg="nav.android">下载 Android</span></a>
               <a href="/changelog" data-v3-nav="changelog" data-site-nav="changelog" data-v3-tooltip="更新日志" data-msg="data-v3-tooltip=nav.changelog"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7M12 7v5l3 2"/></svg></span><span class="v3-nav-label" data-msg="nav.changelog">更新日志</span></a>
               <a href="/status" data-v3-nav="status" data-site-nav="status" data-v3-tooltip="系统状态" data-msg="data-v3-tooltip=nav.status"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></span><span class="v3-nav-label" data-msg="nav.status">系统状态</span></a>
             </div>
-            <div class="v3-sidebar-group" role="group" aria-label="账户与系统" data-msg="aria-label=nav.system">
+            <div class="v3-sidebar-group" data-nav-group="shared" role="group" aria-label="账户与系统" data-msg="aria-label=nav.system">
               <p class="v3-sidebar-group-title" data-msg="nav.system">账户与系统</p>
               <a href="/recharge" data-v3-nav="recharge" data-v3-tooltip="会员方案" data-msg="data-v3-tooltip=nav.plans"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 4h12l3 5-9 11L3 9zM3 9h18"/></svg></span><span class="v3-nav-label" data-msg="nav.plans">会员方案</span></a>
               <a href="/account" data-v3-nav="account" data-v3-tooltip="账户设置" data-msg="data-v3-tooltip=nav.account"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span><span class="v3-nav-label" data-msg="nav.account">账户设置</span></a>
+            </div>
+            <div class="v3-sidebar-group" data-nav-group="admin" hidden>
               <a href="/admin" data-v3-nav="admin" id="v3SidebarAdminLink" data-v3-tooltip="管理后台" hidden data-msg="data-v3-tooltip=nav.admin"><span class="v3-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 3 4 6.5v5.5c0 4.5 3.4 8.4 8 9.5 4.6-1.1 8-5 8-9.5V6.5z"/></svg></span><span class="v3-nav-label" data-msg="nav.admin">管理后台</span></a>
             </div>
           </nav>
@@ -184,9 +194,15 @@
         </aside>
         <div class="v3-sidebar-tooltip" id="v3SidebarTooltip" role="tooltip" hidden aria-hidden="true"></div>
         <div class="v3-main-canvas" id="v3MainCanvas">
-      <nav class="workspace-breadcrumb" id="workspaceBreadcrumb" aria-label="当前位置" hidden data-msg="aria-label=nav.location"><ol><li>Aeris</li></ol></nav>
+      <nav class="workspace-breadcrumb" id="workspaceBreadcrumb" aria-label="当前位置" hidden data-msg="aria-label=nav.location"><ol><li>Aeris</li></ol>
+        <button class="workspace-swap" id="workspaceMobileSwap" type="button" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg><span></span></button>
+      </nav>
 
       <div id="pageContent" tabindex="-1"></div>
+      <div id="routeAssets" class="session-recovery-card" role="status" hidden>
+        <p id="routeAssetMessage"></p>
+        <button type="button" class="primary" id="routeAssetRetry" data-msg="common.retry" hidden>重试</button>
+      </div>
       <section class="public-home hidden" id="publicHome" aria-label="首页" aria-hidden="true" data-msg="aria-label=nav.home">
         <section class="gpt-home-launcher" id="authHomeLauncher" data-home-personal hidden aria-labelledby="dashboardGreeting">
           <div class="gpt-launcher-inner">
@@ -194,6 +210,22 @@
               <h1 class="gpt-home-greeting" id="dashboardGreeting" data-msg="shell.hello">你好</h1>
               <p class="gpt-home-subtitle" id="dashboardGreetingPrompt" hidden></p>
             </header>
+
+            <nav class="workspace-choice" aria-labelledby="workspaceQuestion">
+              <h2 id="workspaceQuestion" data-msg="spaces.choose">要进入哪个工作空间？</h2>
+              <div>
+                <a href="/language" data-enter-workspace="study">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a1.5 1.5 0 0 0-1.5-1.5H4zM20 5h-6a2 2 0 0 0-2 2v12a1.5 1.5 0 0 1 1.5-1.5H20z"/></svg>
+                  <span><strong data-msg="spaces.study">学习</strong><small></small></span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </a>
+                <a href="/tools" data-enter-workspace="tools">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5.6 5.6a1.5 1.5 0 0 0 2.1 2.1l5.6-5.6a4 4 0 0 0 5.4-5.4l-2.2 2.2-2.1-2.1z"/></svg>
+                  <span><strong data-msg="spaces.tools">工具</strong><small></small></span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </a>
+              </div>
+            </nav>
 
             <button class="gpt-home-search-bar" id="homeLauncherSearchBtn" type="button" aria-haspopup="dialog" aria-controls="commandPaletteModal">
               <span class="gpt-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
@@ -864,7 +896,7 @@
 
         <div class="tf-recipient-bar hidden" id="transferRecipientBar">
           <div class="tf-recipient-bar-copy">
-            <strong class="share-brand"><img src="/assets/brand/aeris-monogram.png" width="32" height="32" alt="" /><span data-msg="transfer.receiver">Aeris · 文件分享</span></strong>
+            <strong class="share-brand"><img loading="lazy" src="/assets/brand/aeris-monogram.png" width="32" height="32" alt="" /><span data-msg="transfer.receiver">Aeris · 文件分享</span></strong>
             <span id="transferRecipientSubtext" data-msg="transfer.check">验证权限后可接收文件。</span>
           </div>
           <button class="button-secondary" id="transferGoSendBtn" type="button" data-msg="transfer.sendOwn">发送我的文件</button>
@@ -1682,7 +1714,7 @@
       </div>
       <section class="project-picker hidden" id="projectPicker" aria-labelledby="projectPickerTitle">
         <header class="project-brand">
-          <img src="/icon-192.png?release=20261219-aeris-task52-motion" width="192" height="192" alt="Aeris Logo" />
+          <img src="/icon-192.png?release=20261219-aeris-task58-workspaces-r3" width="192" height="192" alt="Aeris Logo" />
           <div><h1 id="projectPickerTitle" data-msg="learning.title">选择语言测试</h1><p class="meta-line project-picker-lead" data-msg="learning.hint">选择语言进入词表、沉浸答题与错题复习</p></div>
         </header>
         <div class="project-grid" role="group" aria-label="选择项目" data-msg="aria-label=learning.pick">
@@ -1714,7 +1746,7 @@
       <section class="project-app hidden" id="projectApp" aria-hidden="true">
         <header class="topbar hidden" id="topbar">
           <div class="brand">
-            <img class="brand-icon" src="/icon-192.png?release=20261219-aeris-task52-motion" width="192" height="192" alt="" />
+            <img class="brand-icon" src="/icon-192.png?release=20261219-aeris-task58-workspaces-r3" width="192" height="192" alt="" />
             <div>
               <h1 data-msg="nav.learn">语言学习</h1>
               <p id="modelLabel" aria-live="polite" data-msg="account.checking">检测中</p>
@@ -1744,7 +1776,7 @@
               <span data-msg="nav.return">返回首页</span>
             </a>
           </div>
-          <img class="auth-logo" src="/assets/brand/aeris-lockup.png?release=20261219-aeris-task52-motion" width="320" height="320" alt="Aeris" />
+          <img loading="lazy" class="auth-logo" src="/assets/brand/aeris-lockup.png?release=20261219-aeris-task58-workspaces-r3" width="320" height="320" alt="Aeris" />
           <h1 id="authTitle" data-msg="auth.heading">账户登录</h1>
           <p class="auth-subtitle" id="authSubtitle" data-msg="auth.subtitle">使用 Aeris 账户同步词汇进度、账本记录与传输文件。</p>
           <div class="auth-tabs" role="tablist" aria-label="账户入口" data-indicator-style="pill" data-msg="aria-label=auth.entry">
@@ -2384,7 +2416,7 @@
 
       <section class="share-viewer hidden" id="shareViewer" aria-hidden="true">
         <div class="share-viewer-panel">
-          <a class="share-brand" href="/"><img src="/assets/brand/aeris-monogram.png" width="32" height="32" alt="" />Aeris</a><h1 id="shareViewerTitle" data-msg="share.title">打开临时分享</h1>
+          <a class="share-brand" href="/"><img loading="lazy" src="/assets/brand/aeris-monogram.png" width="32" height="32" alt="" />Aeris</a><h1 id="shareViewerTitle" data-msg="share.title">打开临时分享</h1>
           <p id="shareViewerMeta"></p>
           <label class="field-label" id="sharePasswordField"><span data-msg="share.password">访问密码（如有）</span><input id="sharePasswordInput" type="password" autocomplete="off" maxlength="128" /></label>
           <div id="shareViewerExtra"></div>
@@ -2993,6 +3025,14 @@
               <button type="button" id="languageRemote" data-msg="language.remote">使用账户语言</button>
             </div>
           </section>
+          <section class="account-group workspace-default" aria-labelledby="workspaceDefaultLabel">
+            <h2 class="account-section-subtitle" id="workspaceDefaultLabel" data-msg="spaces.default">在此设备上登录后</h2>
+            <div role="radiogroup" aria-labelledby="workspaceDefaultLabel">
+              <label><input type="radio" name="workspaceDefault" value="ask" checked><span data-msg="spaces.ask">每次询问</span></label>
+              <label><input type="radio" name="workspaceDefault" value="study"><span data-msg="spaces.study">学习</span></label>
+              <label><input type="radio" name="workspaceDefault" value="tools"><span data-msg="spaces.tools">工具</span></label>
+            </div>
+          </section>
           <section class="account-group" aria-labelledby="accountThemePrefTitle">
             <h2 class="account-section-subtitle" id="accountThemePrefTitle" data-msg="account.display">外观与显示偏好</h2>
             <p class="meta-line" data-msg="account.themeHint">与顶部及侧栏主题开关保持同一状态，自动同步至当前浏览设备。</p>
@@ -3575,9 +3615,9 @@
     </template>
 
     <script src="/vendor/qrcode.js?v=2.0.4"></script>
-    <script src="/changelog.js?release=20261219-aeris-task52-motion"></script>
-    <script src="/learning-sync.js?release=20261219-aeris-task52-motion"></script>
-    <script type="module" src="/app.js?release=20261219-aeris-task52-motion"></script>
+    <script src="/changelog.js?release=20261219-aeris-task58-workspaces-r3"></script>
+    <script src="/learning-sync.js?release=20261219-aeris-task58-workspaces-r3"></script>
+    <script type="module" src="/app.js?release=20261219-aeris-task58-workspaces-r3"></script>
     <dialog id="pkDialog" aria-label="单词PK" data-msg="aria-label=study.pk"></dialog>
   </body>
 </html>

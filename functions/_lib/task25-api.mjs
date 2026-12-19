@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import { apiError, classifyCloudError, enforceD1RateLimit, featureFlags, jsonResponse } from './cloudflare-foundation.mjs';
 import { resolveTask12Account } from './task12-auth.mjs';
 import { Task25Error } from './task25-model.mjs';
@@ -60,7 +61,7 @@ export async function handleTask25Request(context) {
     return jsonResponse({ ok: true, ...result }, 200, id, { 'Cache-Control': 'private, no-store' });
   } catch (error) {
     if (error instanceof Task25Error) return apiError(error.code, error.message, error.status, id, { retryable: error.status >= 500 });
-    console.error(JSON.stringify({ event: 'task25_error', request_id: id, kind: classifyCloudError(error) }));
+    logServerError("task25_error", error, { requestId: id, kind: classifyCloudError(error) });
     return apiError('task25_unavailable', '体验通道服务暂时不可用', 503, id, { retryable: true });
   }
 }

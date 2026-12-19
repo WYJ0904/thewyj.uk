@@ -1,7 +1,7 @@
+import { jsonReader, methodNotAllowed, methodsByPath, requestId, routeRateLimit } from "./server-http.mjs";
 import {
   apiError,
   classifyCloudError,
-  enforceD1RateLimit,
   featureFlags,
   jsonResponse,
 } from "./cloudflare-foundation.mjs";
@@ -14,32 +14,9 @@ const ROUTES = new Map([
   ["POST /api/admin/cost/budget", { mode: "write", limit: 30, window: 60, body: 4 * 1024 }],
 ]);
 
-const METHODS_BY_PATH = new Map();
-for (const key of ROUTES.keys()) {
-  const splitAt = key.indexOf(" ");
-  const method = key.slice(0, splitAt);
-  const path = key.slice(splitAt + 1);
-  if (!METHODS_BY_PATH.has(path)) METHODS_BY_PATH.set(path, new Set());
-  METHODS_BY_PATH.get(path).add(method);
-}
+const METHODS_BY_PATH = methodsByPath(ROUTES);
 
-function requestId(context) {
-  return context.data?.requestId || "";
-}
-
-async function readJson(request, maxBytes) {
-  const declared = Number(request.headers.get("Content-Length") || 0);
-  if (declared > maxBytes) throw new Task32Error("请求内容过大", 413, "request_too_large");
-  const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > maxBytes) throw new Task32Error("请求内容过大", 413, "request_too_large");
-  try {
-    const data = JSON.parse(new TextDecoder().decode(bytes) || "{}");
-    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("object required");
-    return data;
-  } catch {
-    throw new Task32Error("请求 JSON 格式无效", 400, "invalid_json");
-  }
-}
+const readJson = jsonReader(Task32Error, { objectOnly: true });
 
 export async function handleTask32Request(context) {
   const url = new URL(context.request.url);
@@ -48,9 +25,7 @@ export async function handleTask32Request(context) {
   const allowedMethods = METHODS_BY_PATH.get(path);
   if (!allowedMethods) return null;
   if (!allowedMethods.has(method)) {
-    return apiError("method_not_allowed", "请求方法无效", 405, requestId(context), {
-      headers: { Allow: [...allowedMethods].join(", ") },
-    });
+    return methodNotAllowed(allowedMethods, requestId(context), "请求方法无效");
   }
 
   const descriptor = ROUTES.get(`${method} ${path}`);
@@ -67,10 +42,7 @@ export async function handleTask32Request(context) {
     if (!auth.account?.is_admin) {
       return apiError("forbidden", "无管理员权限", 403, requestId(context));
     }
-    const rate = await enforceD1RateLimit(context, {
-      enabled: flags.d1RateLimit,
-      limit: descriptor.limit,
-      windowSeconds: descriptor.window,
+    const rate = await routeRateLimit(context, flags, descriptor, {
       scope: `task32:${method}:${path}`,
       subject: auth.account.id,
     });

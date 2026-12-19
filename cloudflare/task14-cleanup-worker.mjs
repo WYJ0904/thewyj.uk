@@ -1,3 +1,5 @@
+import { logServerError } from "../functions/_lib/server-log.mjs";
+import { healthResponse, isHealthRequest } from "./maintenance-health.mjs";
 import { cleanupExpiredShares, ensureTask14Schema } from "../functions/_lib/task14-service.mjs";
 
 async function runCleanup(env) {
@@ -15,22 +17,13 @@ async function runCleanup(env) {
 export default {
   async scheduled(_controller, env, ctx) {
     ctx.waitUntil(runCleanup(env).catch((error) => {
-      console.error(JSON.stringify({
-        event: "task14_cleanup_failed",
-        environment: String(env.WYJ_ENVIRONMENT || "unknown"),
-        error_name: String(error?.name || "Error"),
-      }));
+      logServerError("task14_cleanup_failed", error, { environment: env.WYJ_ENVIRONMENT || "unknown" });
     }));
   },
 
   async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname !== "/health" || request.method !== "GET") return new Response("Not found", { status: 404 });
-    return Response.json({
-      ok: true,
-      service: "wyj-task14-cleanup",
-      environment: String(env.WYJ_ENVIRONMENT || "development"),
-    }, { headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
+    if (!isHealthRequest(request)) return new Response("Not found", { status: 404 });
+    return healthResponse("wyj-task14-cleanup", env);
   },
 };
 

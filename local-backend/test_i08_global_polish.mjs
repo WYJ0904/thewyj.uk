@@ -41,7 +41,7 @@ test("I08 CSS layer, vector icon markup, Kill Switch warning, and SW invariants"
   assert.ok(html.includes('for="currentSecretInput" data-msg="account.current">当前密码</label>'), "R02: account form must label 当前密码");
   assert.ok(html.includes('for="newSecretConfirmInput" data-msg="account.repeat">再次输入新密码</label>'), "R02: account form must label 再次输入新密码");
 
-  const appJs = fs.readFileSync(path.join(ROOT, "app.js"), "utf8");
+  const appJs = ["app.js", "js/admin/console.js"].map(file => fs.readFileSync(path.join(ROOT, file), "utf8")).join("\n");
   assert.match(appJs, /function syncShellInteractivity\(/);
   assert.match(appJs, /function applyWorkspaceRouteScroll\(pushHistory\)/);
   assert.ok(appJs.includes('pushRoute("/admin")'), "showAdminPanel must use pushRoute('/admin')");
@@ -61,8 +61,10 @@ test("I08 CSS layer, vector icon markup, Kill Switch warning, and SW invariants"
     fetch: async () => new Response(""),
     self: { location: { origin: "https://isolated.example" }, addEventListener() {} },
   };
-  vm.runInNewContext(`${swSource}\n;globalThis.__I08_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
+  vm.runInNewContext(`${swSource}\n;globalThis.__I08_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,architecture:TASK54_SHELL.length,loading:TASK57_SHELL.length,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
   assert.equal(context.__I08_SHELL.core, 81);
-  assert.equal(context.__I08_SHELL.required, 110);
-  assert.equal(context.__I08_SHELL.install, 110);
+  assert.equal(context.__I08_SHELL.architecture, 26);
+  assert.equal(context.__I08_SHELL.loading, 4);
+  assert.equal(context.__I08_SHELL.required, 110 + 26 + 4);
+  assert.equal(context.__I08_SHELL.install, 110 + 26 + 4);
 });

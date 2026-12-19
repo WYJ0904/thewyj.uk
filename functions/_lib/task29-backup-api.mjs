@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 /**
  * Task29 Cloud API Router for /api/backup/v1/*
  * Enforces session auth, same-origin protection, kill-switch check, bounded
@@ -250,13 +251,7 @@ export async function handleTask29Request(context) {
     }
     const classified = classifyCloudError(err);
     // Log only non-secret diagnostic identifiers
-    console.error(JSON.stringify({
-      event: "task29_backup_error",
-      request_id: reqId(context),
-      route: url.pathname,
-      error_name: String(err?.name || "Error"),
-      code: classified.code || "task29_internal_error",
-    }));
+    logServerError("task29_backup_error", err, { requestId: reqId(context), route: route.name, kind: classified });
     return apiError(
       classified.code || "BACKUP_SERVICE_UNAVAILABLE",
       classified.message || "备份与恢复服务暂时不可用",

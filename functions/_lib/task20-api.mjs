@@ -1,10 +1,10 @@
+import { logServerError } from "./server-log.mjs";
+import { jsonReader, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {reserveLoginAttempt,acceptLoginPassword,settleLoginError,publicLoginError} from './task27-login-guard.mjs';
 import {
   apiError,
   classifyCloudError,
-  enforceD1RateLimit,
   featureFlags,
-  jsonResponse,
 } from "./cloudflare-foundation.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
 import { loginContext, requireAllowedFields, Task12Error } from "./task12-model.mjs";
@@ -38,29 +38,9 @@ const ROUTES = new Map([
   ["GET /api/app/session", { auth: "user", limit: 120, window: 60 }],
 ]);
 
-const METHODS_BY_PATH = new Map();
-for (const key of ROUTES.keys()) {
-  const [method, path] = key.split(" ");
-  if (!METHODS_BY_PATH.has(path)) METHODS_BY_PATH.set(path, new Set());
-  METHODS_BY_PATH.get(path).add(method);
-}
+const METHODS_BY_PATH = methodsByPath(ROUTES);
 
-function requestId(context) {
-  return context.data?.requestId || "";
-}
-
-function response(payload, status, context, headers = {}) {
-  return jsonResponse(payload, status, requestId(context), headers);
-}
-
-async function readJson(request, maximumBytes) {
-  const declared = Number(request.headers.get("Content-Length") || 0);
-  if (declared > maximumBytes) throw new Task12Error("请求内容过大", 413, "request_too_large");
-  const body = await request.arrayBuffer();
-  if (body.byteLength > maximumBytes) throw new Task12Error("请求内容过大", 413, "request_too_large");
-  try { return JSON.parse(new TextDecoder().decode(body) || "{}"); }
-  catch (_) { throw new Task12Error("请求 JSON 格式无效", 400, "invalid_json"); }
-}
+const readJson = jsonReader(Task12Error);
 
 function passwordOptions(context) {
   return {
@@ -262,9 +242,7 @@ export async function handleTask20Request(context) {
   if (!descriptor) {
     const allowed = METHODS_BY_PATH.get(url.pathname);
     if (!allowed) return null;
-    return apiError("method_not_allowed", "此接口不支持当前请求方法", 405, requestId(context), {
-      headers: { Allow: [...allowed].join(", ") },
-    });
+    return methodNotAllowed(allowed, requestId(context));
   }
   const flags = featureFlags(context.env);
   if (!flags.task20AndroidApp) {
@@ -286,10 +264,7 @@ export async function handleTask20Request(context) {
       account = authenticated.account;
     }
     if (descriptor.limit) {
-      const rate = await enforceD1RateLimit(context, {
-        enabled: flags.d1RateLimit,
-        limit: descriptor.limit,
-        windowSeconds: descriptor.window,
+      const rate = await routeRateLimit(context, flags, descriptor, {
         scope: `${method}:${url.pathname}`,
         subject: account?.id || undefined,
       });
@@ -306,12 +281,7 @@ export async function handleTask20Request(context) {
       return apiError(error.code, error.message, error.status, requestId(context), { retryable: error.retryable });
     }
     const classification = classifyCloudError(error);
-    console.error(JSON.stringify({
-      event: "task20_android_session_error",
-      request_id: requestId(context),
-      route: url.pathname,
-      error_name: String(error?.name || "Error"),
-    }));
+    logServerError("task20_android_session_error", error, { requestId: requestId(context), route: url.pathname });
     return apiError(`task20_${classification}`, "Android 设备会话暂时不可用，请稍后重试", 503, requestId(context), {
       retryable: true,
     });

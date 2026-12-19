@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import {
   apiError,
   classifyCloudError,
@@ -83,13 +84,7 @@ function handleError(error, requestId) {
       headers: PRIVATE_NO_STORE_HEADERS,
     });
   }
-  console.error(JSON.stringify({
-    event: "task50_profile_error",
-    request_id: requestId,
-    error_name: String(error?.name || "Error"),
-    kind: classifyCloudError(error),
-    detail: String(error?.message || "").slice(0, 160),
-  }));
+  logServerError("task50_profile_error", error, { requestId, kind: classifyCloudError(error) });
   return apiError("profile_service_unavailable", "公开主页服务暂不可用，请稍后重试", 503, requestId, {
     retryable: true,
     headers: PRIVATE_NO_STORE_HEADERS,

@@ -596,6 +596,8 @@ jobs:
         run: |
           set -euo pipefail
           node --test qa/aeris-release/d1-statements.test.mjs 2>&1 | tee artifacts/d1-statements.log
+          node --test qa/task56/*.test.mjs 2>&1 | tee artifacts/task56-server-common.log
+          node qa/task56/compatibility.mjs 2>&1 | tee artifacts/task56-methods.log
 
       - name: Test Task 48 personal knowledge base full-text, semantic RAG and isolation
         run: |
