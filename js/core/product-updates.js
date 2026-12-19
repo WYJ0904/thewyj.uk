@@ -1,13 +1,13 @@
-import { t } from "./i18n.js?release=20261219-aeris-commerce-integration";
-import { APP_VERSION } from "./config.js?release=20261219-aeris-commerce-integration";
-import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-commerce-integration";
-import { safeStorageSet } from "./storage.js?release=20261219-aeris-commerce-integration";
-import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-commerce-integration";
-import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-commerce-integration";
-import { displayLanguage } from "./locale.js?release=20261219-aeris-commerce-integration";
-import { messages } from "./messages.js?release=20261219-aeris-commerce-integration";
-import { randomId } from "./capabilities.js?release=20261219-aeris-commerce-integration";
-import { isTransientNetworkError } from "./api.js?release=20261219-aeris-commerce-integration";
+import { t } from "./i18n.js?release=20261219-aeris-joint-67-71";
+import { APP_VERSION } from "./config.js?release=20261219-aeris-joint-67-71";
+import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-joint-67-71";
+import { safeStorageSet } from "./storage.js?release=20261219-aeris-joint-67-71";
+import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-joint-67-71";
+import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-joint-67-71";
+import { displayLanguage } from "./locale.js?release=20261219-aeris-joint-67-71";
+import { messages } from "./messages.js?release=20261219-aeris-joint-67-71";
+import { randomId } from "./capabilities.js?release=20261219-aeris-joint-67-71";
+import { isTransientNetworkError } from "./api.js?release=20261219-aeris-joint-67-71";
 
 export function createVersionNotices(host) {
   const {

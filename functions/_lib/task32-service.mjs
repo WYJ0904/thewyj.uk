@@ -849,7 +849,17 @@ export async function buildCostOverview(env, { days = 30 } = {}) {
     };
   });
 
+  // Keep supplier evidence separate from the retail wallet and CF overage estimates.
+  const aiUsage = env.TASK70_AI_ENABLED === "true" ? await all(db, `SELECT a.model,a.business,
+    count(*) requests,sum(a.cache_hit) cache_hits,sum(a.waived) waived,
+    sum(a.state IN ('held','sending','review')) pending,
+    sum(a.standard_micros) equivalent_micros,sum(a.supplier_usd_micros) measured_usd_micros,
+    sum(a.state='complete' AND a.supplier_usd_micros IS NULL) without_usd_receipt,
+    sum(u.collected-u.refunded) net_micros
+    FROM task70_ai a LEFT JOIN task69_usage u ON u.operation_id=a.id AND u.subject=a.subject
+    WHERE a.created>=? AND a.state!='void' GROUP BY a.model,a.business`,[Date.now()-days*86400000]) : null;
   return {
+    ai_usage: aiUsage,
     schema_ready: metrics.schema_ready,
     schema_version: TASK32_SCHEMA_VERSION,
     checked_at: isoNow(),

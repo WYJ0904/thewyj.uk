@@ -306,3 +306,162 @@ test('unverified sources, stale FX, unsafe integers and overuse fail closed', as
   f.ports.fixing = () => null;
   await assert.rejects(f.api.quote(request('bad')), /FX_UNVERIFIED/);
 });
+
+import { metered, limits, aiSettings, recoverAi } from '../functions/_lib/task70-ai.mjs';
+import { basic, embedding, selectable } from '../functions/_lib/task70-providers.mjs';
+import { runStructuredAi } from '../functions/_lib/task15-ai.mjs';
+import { ttsCacheKey } from '../functions/_lib/tts-api.mjs';
+
+test('Task70 rounds each weekly entitlement once and keeps non-AI membership independent', () => {
+  const entitlements = [];
+  const member = { paidMember:false, entitlements };
+  assert.deepEqual(limits(member,false),{monthly:2,weekly:461538,rolling:100000});
+  member.paidMember = true;
+  for (const [key,weekly] of [['notification_archive_access',461538],['language_english_access',923077],
+    ['language_japanese_access',923077],['finance_access',1384615],['tools_access',1846154]]) {
+    entitlements.push(key);
+    assert.equal(limits(member,false).weekly,weekly);
+    assert.equal(limits(member,false).rolling,null);
+  }
+  member.allAccess = true;
+  assert.equal(limits(member,false).weekly,3461538);
+  assert.equal(limits(member,true).weekly,null);
+  assert.equal(selectable({}, {paidMember:false}).find(m=>m.provider==='openai').reason,'membership');
+});
+
+async function aiFixture(id) {
+  const f = await fixture(id,10000000);
+  const account = { id };
+  const env = { WYJ_DB:db, WORKERS_AI_ENABLED:'true',TASK70_AI_ENABLED:'true', TASK70_PAID_ENABLED:'true',
+    AI:{run:async()=>{f.sent++;return {response:{ok:true},usage:{prompt_tokens:100,completion_tokens:10}};}} };
+  f.sent=0;
+  f.ports.env = env;
+  f.ports.membershipForBilling = async()=>({version:'membership.v1',userId:id,entitlements:[],paidMember:f.member,
+    asOf:new Date(f.time).toISOString()});
+  const context = {env,data:{}};
+  const input = {messages:[{role:'user',content:'fixture'}],max_tokens:128};
+  const call = (key,model=basic,opts={},activity='learning')=>metered({...context,data:{requestId:key}},account,
+    activity,model,input,opts,f.ports);
+  const rows = async()=> (await db.prepare('SELECT * FROM task70_ai WHERE subject=? ORDER BY created').bind(id).all()).results;
+  return { f,account,context,call,rows };
+}
+
+test('Task70 concurrent free reservations, exact spill, rolling boundary, upgrade, paid cache and replay', async()=>{
+  const {f,call,rows,account} = await aiFixture('shared');
+  const cached = {input:300000,output:30000};
+  await Promise.all([call('call1',basic,{cached}),call('call2',basic,{cached},'knowledge')]);
+  const records = await rows();
+  assert.equal(records.reduce((n,r)=>n+r.consumed,0),100000);
+  assert.equal(records[0].standard_micros,59220);
+  assert.ok(records.every(r=>r.supplier_usd_micros===0 && r.state==='complete'));
+  assert.equal(f.debits,1);
+  assert.equal(10000000-f.balance,36880);
+  await assert.rejects(call('call1',basic,{cached}),/DUPLICATE_REQUEST/);
+  assert.equal(f.debits,1);
+  await f.api.setPolicy({automatic:false,limitMicros:null,revision:0});
+  await assert.rejects(call('blocked'),/AUTOMATIC_OFF/);
+  assert.equal(f.sent,0);
+  f.member=true;
+  await call('member',basic,{},'finance');
+  assert.equal(f.sent,1);
+  assert.equal((await rows()).reduce((n,r)=>n+(r.consumed||0),0),100020);
+  f.member=false;
+  f.time+=5*3600000;
+  await call('released');
+  const paid = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+  await assert.rejects(call('paid',paid),/AUTOMATIC_OFF/);
+  account.is_admin=true;
+  await call('admin',paid);
+  assert.equal(f.debits,1);
+  assert.equal((await rows()).find(r=>r.waived).consumed,0);
+  assert.ok((await rows()).find(r=>r.waived).standard_micros>0);
+});
+
+test('Task70 paid model authorization, member multiplier, zero cap and duplicate in-flight call',async()=>{
+  const {f,call,rows} = await aiFixture('one-shot');
+  const paid = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+  f.member=true;
+  const concurrent=await Promise.allSettled([call('retry',paid),call('retry',paid)]);
+  assert.equal(concurrent.filter(x=>x.status==='fulfilled').length,1);
+  assert.equal(f.sent,1);
+  assert.equal(f.debits,1);
+  assert.equal(10000000-f.balance,581);
+  assert.equal((await rows())[0].consumed,0);
+  await f.api.setPolicy({automatic:true,limitMicros:0,revision:0});
+  await assert.rejects(call('over',paid),/SPENDING_LIMIT/);
+  await assert.rejects(call('unauthorized','gpt-5.4-mini'),/MODEL_UNAVAILABLE/);
+  await assert.rejects(call('fake','@cf/unknown'),/MODEL_UNAVAILABLE/);
+  await call('free',embedding,{cached:{input:12}},'embedding');
+  assert.equal(f.sent,1);
+});
+
+test('Task70 retains uncertain cost, requires evidence and releases a confirmed zero only once',async()=>{
+  const {f,context,account,call,rows}=await aiFixture('uncertain');
+  f.ports.env.AI.run=async()=>{throw Error('interrupted');};
+  await assert.rejects(call('timeout'),/interrupted/);
+  const [row]=await rows();
+  assert.equal(row.state,'review');
+  assert.equal(row.consumed,null);
+  assert.ok(row.allowance>0);
+  await assert.rejects(recoverAi(context,account.id,row.id),/COST_UNKNOWN/);
+  const proof={outcome:'failed',usage:[0,1].map(()=>({units:0,actualMicros:0,receiptId:'zero'}))};
+  await recoverAi(context,account.id,row.id,proof);
+  await recoverAi(context,account.id,row.id,proof);
+  assert.equal((await rows())[0].consumed,0);
+  assert.equal(f.debits,0);
+});
+
+test('Task70 routes real Task67 membership and scoped learning cache through Task69', async t=>{
+  const cacheTime = Date.parse('2026-12-22T12:00:00Z');
+  t.mock.timers.enable({apis:['Date'],now:cacheTime});
+  const a=await aiFixture('cacheA'),b=await aiFixture('cacheB');
+  await referenceRate(db,'USD','CNY','2026-12-22',{now:cacheTime,fetcher:async()=>Response.json({date:'2026-12-21',base:'USD',quote:'CNY',rate:7})});
+  const run = ({context,account})=>runStructuredAi(context,{account,taskType:'rubric',normalizedInput:{word:'same'},
+    validate:r=>r.ok===true,schema:{type:'object'},messages:[{role:'user',content:'same'}]});
+  assert.equal((await run(a)).cacheHit,false);
+  assert.equal((await run(a)).cacheHit,true);
+  assert.equal((await run(b)).cacheHit,false);
+  assert.equal((await a.rows()).length,2);
+  const settings=await aiSettings(a.context,a.account,null,'en');
+  assert.equal(settings.weeklyUsed,40);
+  assert.equal(settings.rolling,100000);
+  await db.prepare(`INSERT INTO task13_user_memberships(id,user_id,plan_code,starts_at,is_lifetime,status,source,created_at,updated_at)
+    VALUES('upgrade','cacheA','all_access_lifetime','2025-01-01',1,'active','import','2025-01-01','2025-01-01')`).run();
+  const upgraded=await aiSettings(a.context,a.account,null,'ja');
+  assert.equal(upgraded.weekly,3461538);
+  assert.equal(upgraded.weeklyUsed,40);
+  assert.equal(upgraded.rolling,null);
+  assert.equal((await aiSettings(b.context,b.account,null,'zh')).weeklyUsed,20);
+  const key=subject=>ttsCacheKey({language:'en',voice:'default',text:'same',model:'voice',subject});
+  assert.notEqual(await key('cacheA'),await key('cacheB'));
+});
+
+test('Task70 lost settlement acknowledgment is reconciled on the original wallet operation', async()=>{
+  const {f,call,rows,context,account}=await aiFixture('lost-settlement');
+  f.lost='settle';
+  await assert.rejects(call('lost','@cf/meta/llama-3.3-70b-instruct-fp8-fast'),/WALLET_UNKNOWN/);
+  const [review]=await rows();
+  assert.equal(review.state,'review');
+  await recoverAi(context,account.id,review.id,undefined,f.ports);
+  assert.equal((await rows())[0].state,'complete');
+  assert.equal(f.debits,1);
+  assert.equal(f.sent,1);
+  assert.equal((await f.inbox()).length,1);
+});
+
+test('Task70 no retry after malformed output, cancellation before dispatch, proof of failed cost', async()=>{
+  const {f,call,rows,context,account}=await aiFixture('bad-output');
+  const paid='@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+  await assert.rejects(call('cancel',paid,{signal:AbortSignal.abort()}),/CANCELLED/);
+  assert.equal(f.sent,0);
+  await assert.rejects(call('invalid',paid,{validate:()=>false}),/INVALID_OUTPUT/);
+  assert.equal(f.debits,0);
+  const row=(await rows()).find(x=>x.state==='review');
+  const proof={outcome:'failed',usage:[{units:100,actualMicros:10,receiptId:'fixture-input'},
+    {units:10,actualMicros:0,receiptId:'fixture-output'}]};
+  await recoverAi(context,account.id,row.id,proof,f.ports);
+  assert.equal(f.debits,1);
+  assert.equal(10000000-f.balance,140);
+  assert.equal((await rows()).find(x=>x.id===row.id).standard_micros,363);
+  assert.equal(f.sent,1);
+});

@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261219-aeris-commerce-integration';
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261219-aeris-commerce-integration";
+import { t } from './i18n.js?release=20261219-aeris-joint-67-71';
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261219-aeris-joint-67-71";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
 export const ACCOUNT_CACHE_KEY = "wyjAccountCache";

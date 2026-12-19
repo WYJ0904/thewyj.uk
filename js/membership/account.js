@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-commerce-integration';
+import { t } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
 const MEMBERSHIP_LABELS = Object.freeze({
   get free() { return t('home.basic'); },
   get trial_single_language() { return t('userAdmin.single'); },

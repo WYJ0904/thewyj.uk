@@ -40,6 +40,15 @@ function receipt(input, value) {
 
 // Only server-owned intents may reach this adapter. Never forward a browser body.
 export async function walletV1(env, input) {
+  return signedDsRequest(env, input, 'ds-shared-wallet-v1', '/api/internal/aeris-wallet/v1', receipt);
+}
+
+export async function aiV1(env, input) {
+  return signedDsRequest(env, input, 'aeris-ai-v1', '/api/internal/aeris-ai/v1',
+    (_, value) => value?.ok === true ? value : unavailable());
+}
+
+async function signedDsRequest(env, input, purpose, path, validate) {
   const { AERIS_DS_SSO_ISSUER: issuer, AERIS_DS_SSO_ORIGIN: target, AERIS_DS_SSO_CLIENT_ID: client,
     DS_SHARED_WALLET_SECRET: secret } = env;
   if (env.DS_SHARED_WALLET_ENABLED !== 'true' || env.AERIS_DS_SSO_ENABLED !== 'true'
@@ -48,16 +57,16 @@ export async function walletV1(env, input) {
   try {
     const timestamp = String(unixTime());
     const body = JSON.stringify({ ...input, issuer });
-    const data = ['ds-shared-wallet-v1', issuer, target, client, timestamp, body].join('\n');
+    const data = [purpose, issuer, target, client, timestamp, body].join('\n');
     const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
     const proof = base64url(new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(data))));
-    const response = await fetch(target + '/api/internal/aeris-wallet/v1', {
+    const response = await fetch(target + path, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DS-Time': timestamp,
         'X-DS-Client': client, 'X-DS-Proof': proof },
       body, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) return unavailable();
-    return receipt(input, await response.json());
+    return validate(input, await response.json());
   } catch {
     // A timeout can follow a committed debit. Only status or exact replay can resolve it.
     return unavailable();

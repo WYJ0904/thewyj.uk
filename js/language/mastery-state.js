@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-commerce-integration';
+import { t } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
 export const MASTERY_ALGORITHM='mastery-v1';
 export const MAX_PENDING_ANSWERS=40;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
