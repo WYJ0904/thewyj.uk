@@ -620,6 +620,9 @@ jobs:
           set -euo pipefail
           node local-backend/test_task50_profile_js.mjs 2>&1 | tee artifacts/task50-profile.log
 
+      - name: Test Task 69 resource billing with isolated D1 and wallet fixtures
+        run: node --test local-backend/test_task69_billing.mjs
+
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |
           set -euo pipefail
