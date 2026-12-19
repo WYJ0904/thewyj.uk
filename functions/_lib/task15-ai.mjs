@@ -217,7 +217,7 @@ export async function runStructuredAi(context, options) {
       try { await metered(context, options.account, 'learning', model, null, { cached:entry.usage, part:taskType }); }
       catch (error) { throw aiFailure(error); }
     }
-    await recordCacheHit(db, [globalScope, userScope]).catch(() => undefined);
+    if (!active) await recordCacheHit(db, [globalScope, userScope]).catch(() => undefined);
     return { result: cached, cacheHit: true, model };
   }
 
@@ -229,9 +229,11 @@ export async function runStructuredAi(context, options) {
   const lease = await acquireLease(db, userHash);
   let userQuotaReserved = false;
   try {
-    await consumeQuota(db, userScope, "user", active ? Number.MAX_SAFE_INTEGER : AI_USER_DAILY_LIMIT);
-    userQuotaReserved = true;
-    await consumeQuota(db, globalScope, "global", active ? Number.MAX_SAFE_INTEGER : AI_GLOBAL_DAILY_LIMIT);
+    if (!active) {
+      await consumeQuota(db, userScope, "user", AI_USER_DAILY_LIMIT);
+      userQuotaReserved = true;
+      await consumeQuota(db, globalScope, "global", AI_GLOBAL_DAILY_LIMIT);
+    }
   } catch (error) {
     if (userQuotaReserved) await refundQuota(db, userScope).catch(() => undefined);
     await releaseLease(db, lease).catch(() => undefined);
@@ -271,7 +273,7 @@ export async function runStructuredAi(context, options) {
       throw new Task15Error("AI 返回格式无效，请稍后重试", 503, "ai_schema_invalid", true);
     }
     await cacheWrite(db, cacheKey, taskType, active ? { output,usage:{ input:inputTokens,output:outputTokens } } : output, model).catch(() => undefined);
-    await usageOutcome(db, scopes, "success", Date.now() - started).catch(() => undefined);
+    if (!active) await usageOutcome(db, scopes, "success", Date.now() - started).catch(() => undefined);
     return { result: output, cacheHit: false, model };
   } catch (error) {
     if (error instanceof Task15Error && error.code === "ai_timeout") {
@@ -279,7 +281,7 @@ export async function runStructuredAi(context, options) {
       // instead of admitting another request while the timed-out invocation still runs.
       releaseImmediately = false;
     }
-    await usageOutcome(db, scopes, "failure", Date.now() - started).catch(() => undefined);
+    if (!active) await usageOutcome(db, scopes, "failure", Date.now() - started).catch(() => undefined);
     throw aiFailure(error);
   } finally {
     if (releaseImmediately) await releaseLease(db, lease).catch(() => undefined);

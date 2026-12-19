@@ -636,7 +636,7 @@ export async function embedDocumentChunks(context, account, docIdRaw, {
           inputTokens: totalInTok,
           outputTokens: 0,
         }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
-        await addBudgetTokens(db, account.id, totalInTok, 0);
+        if (!unified(context)) await addBudgetTokens(db, account.id, totalInTok, 0);
       }
     } catch (error) {
       const code = error instanceof Task48Error ? error.code : "knowledge_vector_embed_failed";
@@ -1592,7 +1592,7 @@ export async function askKnowledgeQuestion(context, account, payload = {}, { sig
     inputTokens: inTokens,
     outputTokens: outTokens,
   }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
-  await addBudgetTokens(db, account.id, inTokens, outTokens);
+  if (!unified(context)) await addBudgetTokens(db, account.id, inTokens, outTokens);
 
   return {
     session_id: sessionId,
