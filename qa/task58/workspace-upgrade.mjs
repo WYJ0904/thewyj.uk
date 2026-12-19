@@ -53,9 +53,11 @@ try {
   await synced();
   await page.click("#personalFloatingCards summary");
   await page.click("#workspaceCustomizeBtn");
-  await page.click("#workspaceDensityBtn");
   await page.click('[data-workspace-card="learning"] [data-workspace-action="down"]');
   await page.click('[data-workspace-card="tools"] [data-workspace-action="width"]');
+  // Compact mode hides width controls, but keeps the wide preference.
+  await page.click("#workspaceDensityBtn");
+  assert.equal(await page.locator('[data-workspace-card="tools"] [data-workspace-action="width"]').isVisible(), false);
   await page.click('[data-workspace-card="messages"] [data-workspace-action="hide"]');
   const layoutSave = receipt();
   await page.click("#workspaceSaveBtn");
