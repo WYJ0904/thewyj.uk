@@ -58,7 +58,7 @@ test('Aeris private DS review receipt reaches only its Android-authenticated inb
   const [operator, outsider, missing] = Array.from({ length: 3 }, () => randomUUID());
   const orderId = randomUUID();
   const event = { eventId: 'ds-recharge-review:' + orderId, recipient: { issuer: origin, subject: operator },
-    reviewPath: '/admin', orderId, provider: 'wechat_pay', paidFen: 88800, giftFen: 12200 };
+    reviewPath: '/admin', orderId, provider: 'wechat_pay', paidFen: 88800, giftFen: 11200 };
   const { outputFiles: receiverBundle } = await build({ entryPoints: [join(root, receiverConfig.main)], bundle: true, write: false, format: 'esm' });
   const workers = [
     {
@@ -158,7 +158,7 @@ test('Aeris private DS review receipt reaches only its Android-authenticated inb
       ds.prepare('INSERT INTO aeris_identities(issuer,subject,user_id) VALUES(?,?,?)').bind(origin, operator, staff),
       ds.prepare("INSERT INTO ds_access_roles(user_id,role,billing_reconcile) VALUES(?,'admin',1)").bind(staff),
       ds.prepare("INSERT INTO ds_wallet_orders(id,user_id,provider,amount_micros,operation_key,created_at,gift_bonus_micros)"
-        + " VALUES(?,?,'wechat_pay',888000000,'recharge-b:fixture',?,122000000)").bind(orderId, buyer, Date.now()),
+        + " VALUES(?,?,'wechat_pay',888000000,'recharge-b:fixture',?,112000000)").bind(orderId, buyer, Date.now()),
       ds.prepare('UPDATE ds_recharge_order_flow SET matching_reported_at=? WHERE order_id=?').bind(Date.now(), orderId),
     ]);
     const worker = await runtime.getWorker('ds');
@@ -191,7 +191,7 @@ test('Aeris private DS review receipt reaches only its Android-authenticated inb
   assert.equal(messages[0].type, 'ds_recharge_review');
   assert.equal(messages[0].title, 'DS 测试充值待审核');
   assert.equal(messages[0].review_url, undefined);
-  assert.match(messages[0].body, /实付 ¥888\.00 · 赠额 ¥122\.00/u);
+  assert.match(messages[0].body, /实付 ¥888\.00 · 赠额 ¥112\.00/u);
   assert.match(messages[0].body, new RegExp(orderId, 'u'));
   assert.doesNotMatch(JSON.stringify(messages), /recipient|event_key|transactionReference/u);
   assert.deepEqual((await (await inbox(tokens[1])).json()).messages, []);

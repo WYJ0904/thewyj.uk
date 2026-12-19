@@ -44,6 +44,16 @@ export const WORKERS_AI_MODEL_RATES = Object.freeze({
     effective_date: "2026-12-03",
     source: "Cloudflare Workers AI Model Pricing (observed 25.8-29.2 neurons/call)",
   },
+  "@cf/ibm-granite/granite-4.0-h-micro": {
+    input_per_million_usd: 0.017, output_per_million_usd: 0.112,
+    input_neurons_per_million: 1542, output_neurons_per_million: 10158,
+    effective_date: "2026-12-19", source: "Cloudflare Workers AI Model Pricing",
+  },
+  "@cf/zai-org/glm-4.7-flash": {
+    input_per_million_usd: 0.060, output_per_million_usd: 0.400,
+    input_neurons_per_million: 5500, output_neurons_per_million: 36400,
+    effective_date: "2026-12-19", source: "Cloudflare Workers AI Model Pricing",
+  },
   "@cf/qwen/qwen3-30b-a3b-fp8": {
     input_per_million_usd: 0.051,
     output_per_million_usd: 0.335,
@@ -165,7 +175,9 @@ export function estimateWorkersAiGrossUsd({
       + (outTok / 1_000_000) * rate.output_per_million_usd;
     return {
       gross_usd: roundUsd(gross),
-      neurons: Number(neurons || (calls * rate.est_neurons_per_call)),
+      neurons: Number(neurons || (rate.input_neurons_per_million
+        ? (inTok * rate.input_neurons_per_million + outTok * rate.output_neurons_per_million) / 1000000
+        : calls * rate.est_neurons_per_call)),
       pricing_basis: "model_token_rate",
     };
   }

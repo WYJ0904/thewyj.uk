@@ -1,6 +1,6 @@
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-hotfix-66-r2";
-import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-hotfix-66-r2';
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-joint-67-71";
+import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261219-aeris-joint-67-71';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
 export const costCopy = {
   'calls': ["AI 调用","AI calls","AI呼び出し"],
   'unit': ["次","calls","回"],
@@ -82,6 +82,11 @@ export const costCopy = {
   'model': ["模型","Model","モデル"],
   'area': ["业务域","Service","対象機能"],
   'grossUsd': ["毛估 (USD)","Gross estimate (USD)","概算総額（USD）"],
+  'learning': ["学习","Learning","学習"],
+  'knowledge': ["知识库","Knowledge","ナレッジ"],
+  'embedding': ["向量化","Embeddings","ベクトル化"],
+  'speech': ["语音","Speech","音声"],
+  'aiMeasured': ["{calls} 次，缓存 {hits} 次，待核 {pending} 次。标准等效 {equivalent}，已计量 {usd}，{unconfirmed} 次无美元凭证。","{calls} requests, {hits} cached, {pending} pending. Standard equivalent {equivalent}, measured {usd}, {unconfirmed} without USD evidence.","{calls} 件、キャッシュ {hits} 件、確認中 {pending} 件。標準換算 {equivalent}、計測済み {usd}、米ドル証憑なし {unconfirmed} 件。"],
   'finance': ["财务 AI","Finance AI","家計簿AI"],
   'noObjects': ["当前环境暂无已扫描的 R2 对象前缀记录。","No scanned R2 object prefixes in this environment.","この環境にはスキャン済みのR2プレフィックスがありません。"],
   'unlimited': ["未设置上限（Alert only）","No cap (alert only)","上限なし（通知のみ）"],
@@ -359,6 +364,8 @@ export function createAdminCostController({ root, apiGet, apiPost, getOwner, onN
     const auditLogs = Array.isArray(latestData.audit_logs) ? latestData.audit_logs : [];
     const pricing = latestData.pricing_catalog || {};
     const safety = latestData.safety_limits || {};
+    const businessLabel = {learning:'cost.learning',finance:'cost.finance',knowledge:'cost.knowledge',
+      embedding:'cost.embedding',speech:'cost.speech'};
     const models = Array.isArray(metrics.ai?.models) ? metrics.ai.models : [];
     const prefixes = Array.isArray(metrics.r2?.prefixes) ? metrics.r2.prefixes : [];
     const series = Array.isArray(metrics.daily_series) ? metrics.daily_series : [];
@@ -657,9 +664,15 @@ export function createAdminCostController({ root, apiGet, apiPost, getOwner, onN
               </div>
             </div>
             <dl class="admin-cost-quota-grid">
+              ${latestData.ai_usage ? latestData.ai_usage.map(row=>`<div><dt>${escapeHtml(row.model)} · ${escapeHtml(ui(businessLabel[row.business]))}</dt>
+                <dd>${escapeHtml(ui('cost.aiMeasured',{calls:row.requests,hits:row.cache_hits,pending:row.pending,
+                  equivalent:'¥'+((row.equivalent_micros||0)/1e6).toFixed(6),
+                  usd:row.measured_usd_micros==null?'—':fmtUsd(row.measured_usd_micros/1e6,6),
+                  unconfirmed:row.without_usd_receipt}))}</dd></div>`).join('') : `
               <div><dt>${escapeHtml(ui('cost.global'))}</dt><dd>${fmtInt(safety.task15_ai_global_daily_limit ?? 0)}${escapeHtml(ui('cost.perDay'))}</dd></div>
               <div><dt>${escapeHtml(ui('cost.perUser'))}</dt><dd>${fmtInt(safety.task15_ai_user_daily_limit ?? 0)}${escapeHtml(ui('cost.perDay'))}</dd></div>
               <div><dt>${escapeHtml(ui('cost.financeUser'))}</dt><dd>${escapeHtml(ui('cost.dailyLimit', {count:safety.finance_ai_user_daily_limit ?? 10,global:safety.finance_ai_daily_limit ?? 20}))}</dd></div>
+              `}
               <div><dt>${escapeHtml(ui('cost.output'))}</dt><dd>${fmtInt(safety.finance_ai_max_output_tokens ?? 512)} Tokens</dd></div>
             </dl>
             <p class="admin-cost-catalog-note">

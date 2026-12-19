@@ -64,7 +64,7 @@ function syntheticMergePreviewTask(issuer, origin) {
   return provider && provider[1] === client?.[1] ? provider[1] : null;
 }
 
-function registration(env, url) {
+export function registration(env, url) {
   const { AERIS_DS_SSO_ENABLED: enabled, AERIS_DS_SSO_CLIENT_ID: clientId, AERIS_DS_SSO_CLIENT_SECRET: secret,
     AERIS_DS_SSO_ISSUER: issuer, AERIS_DS_SSO_ORIGIN: primaryOrigin } = env;
   if (enabled !== 'true' || !task27EnrollmentEnabled(env)
@@ -135,7 +135,7 @@ async function authenticateOrigin(request, registrations, raw) {
   return null;
 }
 
-async function boundedBody(request) {
+export async function boundedBody(request) {
   const capacity = 8192;
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') || '')) throw error('invalid_request', 415);
   if (Number(request.headers.get('Content-Length') || 0) > capacity) throw error('request_too_large', 413);
