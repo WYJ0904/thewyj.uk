@@ -1,6 +1,6 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-task65-pull-refresh";
-import { jsonDiagnostic, showJsonResult } from "../core/ui.js?release=20261219-aeris-task65-pull-refresh";
-import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./text.js?release=20261219-aeris-task65-pull-refresh";
+import { t } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
+import { jsonDiagnostic, showJsonResult } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
+import { getOpenCcSource, loadOpenCcMaps, runTextOperation } from "./text.js?release=20261219-aeris-task58-workspaces-r3";
 
 export function createTextView({
   fetchStaticText, byId, saveToolDraft, readToolDraft, clearToolDraft, setMessage, escapeHtml,
