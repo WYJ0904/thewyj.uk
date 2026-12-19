@@ -860,6 +860,8 @@ export function syncWorkspaceNavigation(doc, { space, active, admin, choices, pr
     else if (id !== "home") group.hidden = consoleOpen;
   }
   for (const link of sidebar.querySelectorAll("[data-nav-group] [data-v3-nav]")) {
+    // Knowledge retains its historical position among resources, but belongs to Study.
+    if (link.dataset.v3Nav === "knowledge") link.hidden = space === "tools";
     const current = link.dataset.v3Nav === active;
     link.classList.toggle("active", current);
     if (current) link.setAttribute("aria-current", "page");

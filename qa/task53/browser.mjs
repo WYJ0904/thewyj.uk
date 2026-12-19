@@ -105,11 +105,14 @@ async function matrix() {
           await at(p, "/language", "#projectPicker");
           await inspect(change);
           assert.equal(await p.locator(nav("tools")).isVisible(), false);
+          assert.equal(await p.locator(nav("knowledge")).evaluate(el => el.hidden), false);
           if (["390-ja-dark","1024-en-light"].includes(name)) await shot(p, "study-" + name);
           await use(change);
           await at(p, "/tools", "#toolsDashboard");
           await inspect(change);
           assert.equal(await p.locator(nav("language")).isVisible(), false);
+          assert.equal(await p.locator(nav("knowledge")).isVisible(), false);
+          assert.equal(await p.locator(nav("knowledge")).evaluate(el => el.hidden), true);
           if (["1440-en-dark","390-zh-CN-light"].includes(name)) await shot(p, "tools-" + name);
           await use(mobile ? "#accountBar .site-brand" : nav("home"));
           await at(p, "/", study);

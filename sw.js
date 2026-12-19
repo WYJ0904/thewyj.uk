@@ -132,8 +132,8 @@ const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TAS
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
-  "/": "3987cbb01c05239e357fd0e207f7e15c1c6700d313334096c5a65723bc197054",
-  "/index.html": "3987cbb01c05239e357fd0e207f7e15c1c6700d313334096c5a65723bc197054",
+  "/": "63f370ac0631e625cd46ebac307018d2937bd9889e6c546b493c27e5d2a75466",
+  "/index.html": "63f370ac0631e625cd46ebac307018d2937bd9889e6c546b493c27e5d2a75466",
   "/styles.css?release=20261219-aeris-task53-navigation": "6eea35328b59e367cfb2d2005e7ae933e8e21bff1e443894f453d1b7bf968738",
   "/product-ui.css?release=20261219-aeris-task53-navigation": "76c7c2432e58b73d93ff645527aec90090956eb3bf2e0ef7adfc4af5decf30d3",
   "/design-system.css?release=20261219-aeris-task53-navigation": "e9751c95e136b361b0c5e4315a983d6338dc43ff973037a93f62cad3e99059ae",
@@ -151,7 +151,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/session.js?release=20261219-aeris-task53-navigation": "e9571d47229417c08f74befb784843fc797d475ea7dbf82b29d391f5ece11005",
   "/js/core/storage.js?release=20261219-aeris-task53-navigation": "c3848cff0cd658b335e8482bfbcd4797df0716fc23e88b7575edd5d410f6051f",
   "/js/core/ui.js?release=20261219-aeris-task53-navigation": "f944bbdb36fb6e46da85d210eee04232f52d3edcf96b2c0e408c162fc625b6b6",
-  "/js/core/design-system.js?release=20261219-aeris-task53-navigation": "f9ebebb98040db218343158903a920f36ae9029da28c30a6e1a0e96ec2ebc8b4",
+  "/js/core/design-system.js?release=20261219-aeris-task53-navigation": "95e6cdae4105ed49b52ce85a414d7626ff5aefe84d0fdf017ec6c097beed937e",
   "/js/core/public-ui-policy.js?release=20261219-aeris-task53-navigation": "b87281ca4f3b6bdb1f843725074e308be9f7ee3aa965f1510d9ac4ba042e0175",
   "/js/core/download.js?release=20261219-aeris-task53-navigation": "13561ae2ee2c4ceec7bf8c8f70892a22fb8cd4d004e52a30cbb3a1f77e8957af",
   "/js/core/perf.js?release=20261219-aeris-task53-navigation": "15c2e649dbf1bd6721164829f14b03e2d13234507a2167caec33ae8b37802bc7",
@@ -234,7 +234,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/language-preference.js?release=20261219-aeris-task53-navigation": "22d0d9d83960781aae19a486aeb379aadfe97f7989679cc79fb5e02acbc6138d",
   "/js/core/i18n.js?release=20261219-aeris-task53-navigation": "fb4a667a009cf3ccbcb95d254562166ca77191ced1b13c7ff745a5c9bd6844f5"
 });
-const PUBLICATION_HASH = "7780a57f86fb982cd1f74f878e7e32e2f71678eecb25c41664871bbba382ca55";
+const PUBLICATION_HASH = "15b17273baaaa069666d41bc97a5ed33cd4d1d5018e4ba171cb1f5c6e9ffb2f5";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

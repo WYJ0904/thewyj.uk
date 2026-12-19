@@ -54,8 +54,10 @@ node qa/aeris-release/ci-pages-build.mjs artifacts/task53/pages.json
 
 Task58 在集成时发现旧分组改名后遗留两条未使用的消息。本分支也复现了 Task45 调用方检查失败，仅删除 nav.productivity 与 nav.devices 两个已无调用的标题。该测试按原断言复跑 28 项通过。
 
+I08 加测发现首版改动影响 17 个旧菜单项固定顺序。按旧 DOM 顺序重新分组，保留全部 SVG 和身份检查。知识库仍属学习空间，工具空间隐藏该项。原样执行 `node --test local-backend/test_i0*.mjs qa/task45/locale.test.mjs qa/task53/navigation.test.mjs`，67/70 通过。三项失败均在 I02，另取 930d7ae8 原测试、6 份 CSS 和 index.html，复现相同的未定义令牌、复选框与单选框样式规则及 product-ui.css 的 9 处 !important 问题。已交 Task55 与 Task58 核对。此项独立于上述 88 项检查，未放宽或跳过断言。
+
 ## Task58 集成
 
-主实现 `c8c278a1`，随后 `2d23c5fa` 由既有脚本替换 84 个文件的资源标识并生成摘要。基于 930d7ae8 的构建检查核验 302 个白名单文件、81 个核心资源、110 个安装资源和 101 个摘要，资源标识 `20261219-aeris-task53-navigation`，发布摘要 `7780a57f86fb982cd1f74f878e7e32e2f71678eecb25c41664871bbba382ca55`。无二进制资产变化。
+主实现 `c8c278a1`，随后 `2d23c5fa` 由既有脚本替换 84 个文件的资源标识并生成摘要。基于 930d7ae8 的构建检查核验 302 个白名单文件、81 个核心资源、110 个安装资源和 101 个摘要，资源标识 `20261219-aeris-task53-navigation`，发布摘要 `15b17273baaaa069666d41bc97a5ed33cd4d1d5018e4ba171cb1f5c6e9ffb2f5`。无二进制资产变化。
 
 合入时按职责迁移 app.js 的会话、路由和启动钩子，保留 tools.js 同一用户编辑器恢复和清理、router.js 状态模型、design-system.js 导航绑定、index.html 控件、三语词典和 workspace-experience.css 的末尾局部样式。与 Task54、55、57 交界为入口、工具延迟加载代理和样式顺序。合并后统一生成发布资源 URL 和完整性摘要，再跑上述浏览器与离线用例。回退时撤销本功能与对应生成改动并由集成方重建同一版本完整资源集。旧客户端忽略新增键，无需数据库回滚。
