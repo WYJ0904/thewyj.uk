@@ -5,7 +5,7 @@
   "description": "Cloudflare Pages development tooling for thewyj.uk",
   "scripts": {
     "test:ds-sso": "npm run cf:check && node --test qa/ds-sso/provider.test.mjs qa/ds-sso/account-erasure.test.mjs",
-    "test:task30": "node qa/task30/privacy-erasure.mjs",
+    "test:task30": "node qa/task30/privacy-erasure.mjs && node qa/task30/absent-closure.mjs",
     "test:task30:runtime": "npm run cf:check && node qa/task30/workerd.mjs",
     "test:task30:browser": "node qa/task30/browser.mjs",
     "test:task29": "node qa/task29/backup-restore.mjs",

@@ -1368,7 +1368,7 @@ function buildFinanceSanitizeAndBumpStatements(db, userId, now, nextVersion, txI
   }
   stmts.push(
     db.prepare(`INSERT INTO task16_finance_user_versions (user_id, server_version, updated_at)
-      VALUES (?1, ?2, ?3)
+      SELECT id, ?2, ?3 FROM task12_users WHERE id = ?1
       ON CONFLICT(user_id) DO UPDATE SET server_version = MAX(task16_finance_user_versions.server_version, excluded.server_version), updated_at = excluded.updated_at`).bind(
       userId,
       ver,
