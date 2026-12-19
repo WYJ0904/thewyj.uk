@@ -77,6 +77,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
   let preferencesLoadPromise = null;
   let currentCategory = "all";
   let currentTool = null;
+  let editorOwner = "";
   let viewRevision = 0;
   let currentDownload = null;
   let activeRoom = null;
@@ -1626,12 +1627,21 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
     if (!tool) return;
     viewRevision++;
     window.WYJWorkflows?.hide?.({ cancel: true });
+    // The route owner has checked access. Reuse the live local editor on
+    // return so FileList, selections and unsaved parameters survive a switch.
+    const resume = !pushRoute && editorOwner === draftOwner() && currentTool?.id === tool.id &&
+      ["file", "image", "text", "random"].includes(tool.category);
+    editorOwner = draftOwner();
     lastOpenedToolId = tool.id;
     currentTool = tool;
     const dashboardHadFocus = Boolean(byId("toolsDashboard")?.contains(document.activeElement));
     byId("toolsDashboard").classList.add("hidden");
     byId("toolWorkbench").classList.remove("hidden");
     byId("toolWorkbench").setAttribute("aria-hidden", "false");
+    if (resume) {
+      updateWorkbenchActions();
+      return;
+    }
     renderCurrentTool();
     if (pushRoute) bridge.navigate(`/tools/${tool.id}`);
     if (pushRoute || dashboardHadFocus) {
@@ -1894,6 +1904,14 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
     prefetchPreferences,
     show,
     hide,
+    clearWorkspace() {
+      editorOwner = "";
+      currentTool = null;
+      currentDownload = null;
+      lastOpenedToolId = "";
+      updateWorkbenchLabels = null;
+      byId("toolWorkbenchBody")?.replaceChildren();
+    },
     backRoom: () => activeRoom?.back() ?? false,
     openTool,
     closeWorkbench,

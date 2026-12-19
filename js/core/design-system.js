@@ -837,6 +837,8 @@ export function workspaceRouteMeta(pathname, { authenticated = false, toolTitle 
   if (path === "/tools") return { id: "tools", trail: [t('nav.tools')] };
   if (path === "/tools/workflows") return { id: "tools", trail: [t('nav.tools'), t('nav.workflows')] };
   if (path.startsWith("/tools/")) return { id: "tools", trail: [t('nav.tools'), toolTitle || t('nav.tool')] };
+  if (path === "/curriculum") return { id: "curriculum", trail: [t("nav.curriculum")] };
+  if (path === "/profile") return { id: "profile", trail: [t("nav.profile")] };
   if (path === "/finance") return { id: "finance", trail: [t('nav.finance')] };
   if (path === "/transfer") return { id: "transfer", trail: [t('nav.transfer')] };
   if (path === "/clipboard") return { id: "clipboard", trail: [t('nav.clipboard')] };
@@ -846,6 +848,39 @@ export function workspaceRouteMeta(pathname, { authenticated = false, toolTitle 
   if (path === "/admin") return { id: "admin", trail: [t('nav.admin'), adminSection].filter(Boolean) };
   if (path === "/recharge") return { id: "recharge", trail: [t('nav.billing')] };
   return null;
+}
+
+export function syncWorkspaceNavigation(doc, { space, active, admin, choices, preference }) {
+  const consoleOpen = active === "admin" && admin;
+  const sidebar = doc.getElementById("v3Sidebar");
+  for (const group of sidebar.querySelectorAll("[data-nav-group]")) {
+    const id = group.dataset.navGroup;
+    if (id === "admin") group.hidden = !admin || Boolean(space);
+    else if (id === "study" || id === "tools") group.hidden = consoleOpen || Boolean(space && space !== id);
+    else if (id !== "home") group.hidden = consoleOpen;
+  }
+  for (const link of sidebar.querySelectorAll("[data-nav-group] [data-v3-nav]")) {
+    const current = link.dataset.v3Nav === active;
+    link.classList.toggle("active", current);
+    if (current) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  for (const button of doc.querySelectorAll(".workspace-swap")) {
+    button.hidden = !space;
+    if (!space) continue;
+    const target = space === "study" ? "tools" : "study";
+    const label = t(target === "tools" ? "spaces.toTools" : "spaces.toStudy");
+    button.dataset.enterWorkspace = target;
+    button.setAttribute("aria-label", label);
+    button.dataset.v3Tooltip = label;
+    button.querySelector("span").textContent = button.id === "workspaceSwap" ? label : t(target === "tools" ? "spaces.tools" : "spaces.study");
+  }
+  for (const link of doc.querySelectorAll(".workspace-choice a")) {
+    const choice = choices[link.dataset.enterWorkspace];
+    link.setAttribute("href", choice.href);
+    link.querySelector("small").textContent = choice.caption;
+  }
+  for (const option of doc.querySelectorAll("input[name=workspaceDefault]")) option.checked = option.value === preference;
 }
 
 export function syncSidebarActiveIndicator(doc = globalThis.document) {
