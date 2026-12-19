@@ -1,3 +1,5 @@
+import { initKnowledgeUpload, abortKnowledgeUpload } from "../functions/_lib/task48-knowledge-service.mjs";
+import { uploadProfileMedia, deleteProfileMedia } from "../functions/_lib/task50-profile-service.mjs";
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
@@ -40,7 +42,7 @@ test("D1 holds across products serialize, publication does not double count and 
   }
   const subject = "task71-alice";
   const user = { id:subject };
-  const env = { WYJ_TASK14_TEMPORARY_SECRET:crypto.randomUUID(), WYJ_STORAGE: bucket, WYJ_ENVIRONMENT:"preview" };
+  const env = { WYJ_DB:db, WYJ_TASK14_TEMPORARY_SECRET:crypto.randomUUID(), WYJ_STORAGE: bucket, WYJ_ENVIRONMENT:"preview" };
   const op = { subject, version:"storage.v1", operationId:"a".repeat(32), domain:"library", bytes:600000000 };
   const call = (action, input={}) => remoteAction(db,{ ...op, action, ...input });
   const start = (bytes, privateFile=false) => createUploadSession(db,user,env,
@@ -74,6 +76,25 @@ test("D1 holds across products serialize, publication does not double count and 
   assert.ok((await call("release")).ok);
   assert.equal((await call("reserve")).status,409);
   assert.equal((await summary()).usedBytes,0);
+  const knowledge = await initKnowledgeUpload({ env },user,{file_name:"memo.txt",mime_type:"text/plain",size_bytes:31});
+  assert.equal(knowledge.limits.max_total_bytes,1e9);
+  assert.equal((await summary()).reservedBytes,31);
+  assert.equal((await db.prepare("SELECT domain FROM task71_inventory WHERE subject=?").bind(subject).first()).domain,"knowledge");
+  await abortKnowledgeUpload({env},user,knowledge.upload.session_id);
+  assert.equal((await summary()).reservedBytes,0);
+
+  const bytes = new Uint8Array(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ZkAAAAASUVORK5CYII=","base64"));
+  const media = {fileName:"pixel.png",declaredMime:"image/png",bytes,purpose:"avatar"};
+  const result = await uploadProfileMedia(env,user,media);
+  assert.equal((await summary()).usedBytes,bytes.byteLength);
+  assert.equal((await summary()).reservedBytes,0);
+  await assert.rejects(deleteProfileMedia(env,{id:"bob"},result.media.id));
+  assert.equal((await summary()).usedBytes,bytes.byteLength);
+  await deleteProfileMedia(env,user,result.media.id);
+  assert.equal((await summary()).usedBytes,0);
+  await assert.rejects(uploadProfileMedia({...env,WYJ_STORAGE:{put:async()=>{throw Error("put failed");}}},user,media),/put failed/);
+  assert.equal((await summary()).reservedBytes,0);
+  await sweepMedia(db,bucket);
   const pending = await Promise.all(Array.from({length:uploadSlots+1},(_,i)=>reserveMedia(db,subject,"m"+i,"k"+i,1,1e9)));
   assert.equal(pending.filter(Boolean).length,uploadSlots);
   await db.exec("UPDATE task71_media_pending SET expires_at=0");
@@ -81,4 +102,11 @@ test("D1 holds across products serialize, publication does not double count and 
   assert.equal((await summary()).reservedBytes,0);
   assert.equal((await storageV1(db,"owner")).capacityBytes,null);
   assert.equal((await storageV1(db,"bob")).usedBytes,0);
+  await db.prepare(`INSERT INTO task13_user_memberships(id,user_id,plan_code,starts_at,expires_at,is_lifetime,status,
+    source,source_ref,created_by,metadata_json,created_at,updated_at)
+    VALUES('task71-future',?,'all_access_monthly','2090-01-01T00:00:00Z','2090-01-31T00:00:00Z',0,
+    'active','admin','task71-grant','','{}','','')`).bind(subject).run();
+  assert.equal((await summary()).capacityBytes,1e9);
+  await db.exec("UPDATE task13_user_memberships SET starts_at='2020-01-01T00:00:00Z'");
+  assert.equal((await summary()).capacityBytes,20e9);
 });

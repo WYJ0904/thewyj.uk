@@ -598,6 +598,7 @@ export async function initKnowledgeUpload(context, account, input = {}) {
     }
   }
 
+  const shared = await sharedSummary(db, account.id);
   return {
     upload,
     doc_type: resolved.docType,
@@ -606,7 +607,7 @@ export async function initKnowledgeUpload(context, account, input = {}) {
       max_file_bytes: limits.maxFileBytes,
       max_pdf_pages: limits.maxPdfPages,
       max_docs: limits.maxDocs,
-      max_total_bytes: limits.maxTotalBytes,
+      max_total_bytes: shared ? shared.capacityBytes : limits.maxTotalBytes,
     },
   };
 }
