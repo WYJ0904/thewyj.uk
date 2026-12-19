@@ -352,7 +352,7 @@ export function createKnowledgeController({
     if(disposeClip){disposeClip.sync(documents);return;}
     const id=ownerId;
     disposeClip=mountClip({
-      owner:id,documents,
+      owner:id,documents,api,
       exists:name=>documents.some(d=>d.file_name===name)||uploadQueue.some(i=>i.name===name&&["queued","uploading","parsing"].includes(i.status)),
       current:()=>!!getSession()&&id===ownerId&&String(getAccount()?.id)===id,
       enqueue:(file,title)=>{

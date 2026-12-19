@@ -3,7 +3,12 @@ import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-accept
 
 const messages={
   duplicate:["已保存或排队。修改内容可另存版本。","Already saved or queued. Edit to save a new version.","保存済みまたは処理中です。編集して別版を保存できます。"],
-  search:["搜索此标签页的剪藏和笔记","Search clips and notes in this tab","このタブのクリップとメモを検索"],
+  search:["搜索已加载的剪藏和笔记","Search loaded clips and notes","読み込んだクリップとメモを検索"],
+  syncedNote:["私人笔记","Private note","非公開メモ"],
+  syncNote:["同步笔记","Sync note","メモを同期"],
+  synced:["已同步","Synced","同期済み"],
+  unsaved:["修改尚未同步","Changes not synced","変更は未同期です"],
+  conflict:["其他设备已更新。请核对云端版本，再决定是否保存。","Another device updated this note. Compare the saved version before saving.","別の端末で変更されました。保存前に同期済みの内容を確認してください。"],
   note:["笔记（仅在此标签页保留）","Note (this tab only)","メモ（このタブのみ）"],
   source:["打开原文","Open source","原文を開く"],
   unavailable:["此标签页没有缓存正文","No text cached in this tab","このタブには本文がありません"],
@@ -113,7 +118,7 @@ function incoming(){
   });
 }
 
-export function mountClip({current,enqueue,owner,documents,exists}){
+export function mountClip({current,enqueue,owner,documents,exists,api}){
   const target=document.getElementById("knowledgeFileInput")?.parentElement;
   if(!target)return;
   // Browsers may read the manifest before the controlling worker is ready.
@@ -207,27 +212,66 @@ export function mountClip({current,enqueue,owner,documents,exists}){
     for(const doc of documents){
       const name=doc.file_name;
       if(!/^aeris-clip-[a-f0-9-]{36}\.(txt|docx)$/.test(name))continue;
-      const entry=cache[name];
+      const entry=cache[name]?.id===doc.id?cache[name]:null;
+      const remote=doc.clip_note;
+      if(remote&&entry&&entry.note&&entry.revision===undefined)entry.dirty=true;
+      if(remote&&entry&&!entry.dirty){
+        entry.note=remote.body;
+        entry.revision=remote.revision;
+      }
       if(![doc.title,entry?.text,entry?.note].join(" ").toLowerCase().includes(term))continue;
       const row=add(list,"details");
       add(row,"summary").textContent=doc.title||name;
       if(!entry){add(row,"p").textContent=t("unavailable");continue;}
-      add(row,"time").textContent=new Date(entry.at).toLocaleString(document.documentElement.lang);
-      const article=add(row,"p");
-      article.style.whiteSpace="pre-wrap";article.style.overflowWrap="anywhere";
-      article.textContent=entry.text;
-      if(entry.url){
-        try{
-          const url=safeSource(entry.url);
-          const a=add(row,"a");
-          a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=t("source");
-        }catch{ /* Never navigate to an invalid cached URL. */ }
-      }
+      if(entry.text){
+        add(row,"time").textContent=new Date(entry.at).toLocaleString(document.documentElement.lang);
+        const article=add(row,"p");
+        article.style.whiteSpace="pre-wrap";article.style.overflowWrap="anywhere";
+        article.textContent=entry.text;
+        if(entry.url){
+          try{
+            const url=safeSource(entry.url);
+            const a=add(row,"a");
+            a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=t("source");
+          }catch{ /* Never navigate to an invalid cached URL. */ }
+        }
+      }else add(row,"p").textContent=t("unavailable");
       const label=add(row,"label");
-      add(label,"span").textContent=t("note");
+      add(label,"span").textContent=t(remote?"syncedNote":"note");
       const note=add(label,"textarea");
       note.maxLength=4000;note.value=entry.note||"";
-      note.oninput=()=>{if(active()){entry.note=note.value;persist();}};
+      const info=add(row,"div");
+      info.setAttribute("role","status");
+      const conflict=remote&&entry.dirty&&entry.revision!==remote.revision;
+      if(conflict){
+        add(row,"p").textContent=t("conflict");
+        add(row,"blockquote").textContent=remote.body;
+      }
+      if(remote&&entry.dirty)info.textContent=t("unsaved");
+      note.oninput=()=>{
+        if(!active())return;
+        entry.note=note.value;entry.dirty=true;persist();
+        if(remote)info.textContent=t("unsaved");
+      };
+      if(!remote)continue;
+      const save=add(row,"button");
+      save.type="button";save.className="button-secondary";save.textContent=t("syncNote");
+      save.onclick=async()=>{
+        if(!active()||save.disabled||!entry.dirty)return;
+        const body=entry.note,revision=remote.revision;
+        save.disabled=true;
+        try{
+          const result=await api("/api/knowledge/clip-note",{id:doc.id,body,revision});
+          if(!active()||cache[name]!==entry||result.revision!==revision+1)return;
+          remote.body=body;remote.revision=result.revision;
+          entry.revision=result.revision;entry.dirty=entry.note!==body;
+          persist();
+          info.textContent=t(entry.dirty?"unsaved":"synced");
+          if(conflict)render();
+        }catch(error){
+          if(active())info.textContent=error?.status===409?t("conflict"):t("unsaved");
+        }finally{save.disabled=false;}
+      };
     }
   }
   search.oninput=render;
@@ -300,6 +344,9 @@ export function mountClip({current,enqueue,owner,documents,exists}){
     for(const [name,entry] of Object.entries(cache)){
       if(name==="draft")continue;
       if(!live.has(name)||live.get(name)!==entry?.id)delete cache[name];
+    }
+    for(const doc of documents){
+      if(doc.clip_note&&!cache[doc.file_name])cache[doc.file_name]={id:doc.id};
     }
     persist();render();
   };

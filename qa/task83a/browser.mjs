@@ -109,6 +109,19 @@ await withLocalApp(async ({after,password,errors,db})=>{
     assert.equal(await root.locator('[data-clip="title"]').inputValue(),"Draft before reload");
     await saved.locator("summary").click();
     assert.equal(await saved.locator("textarea").inputValue(),"Alpine journal");
+    assert.equal(await db.prepare("SELECT count(*) n FROM task83_clip_notes").first("n"),0);
+    const sync=page.waitForResponse(r=>r.url().endsWith("/api/knowledge/clip-note"));
+    await saved.getByRole("button",{name:"同步笔记"}).click();
+    assert.equal((await sync).status(),200);
+    assert.equal(await db.prepare("SELECT body FROM task83_clip_notes").first("body"),"Alpine journal");
+    const other=await context.newPage();
+    await other.goto(page.url());
+    const otherRoot=other.locator("#knowledgeClip");
+    await otherRoot.locator(":scope > summary").click();
+    await otherRoot.locator("details summary").click();
+    assert.equal(await otherRoot.locator("details textarea").inputValue(),"Alpine journal");
+    await other.close();
+    console.log("PASS explicit note sync and independent tab readback");
     assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
     console.log("PASS cross-origin bookmark, stripped source, consent, PNG in DOCX, Task48 indexing, six layouts",doc.size_bytes);
   }catch(error){
@@ -118,4 +131,4 @@ await withLocalApp(async ({after,password,errors,db})=>{
     }
     throw error;
   }finally{await browser.close();}
-},{compareBaseline:false,requestEnv:(_,env)=>({...env,TASK83_CLIP:"1",TASK48_KNOWLEDGE_ENABLED:"true",TASK48_AI_ENABLED:"false",WORKERS_AI_ENABLED:"false"})});
+},{compareBaseline:false,requestEnv:(_,env)=>({...env,TASK83_CLIP:"1",TASK83_NOTES:"1",TASK48_KNOWLEDGE_ENABLED:"true",TASK48_AI_ENABLED:"false",WORKERS_AI_ENABLED:"false"})});
