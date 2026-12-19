@@ -6,6 +6,7 @@ import {
   jsonResponse,
   sameOriginResult,
 } from "./cloudflare-foundation.mjs";
+import { protectedStorage } from "./task72-renewals.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
 import { enrichAccountWithTask13 } from "./task13-service.mjs";
 import { explicitWebSessionToken, webDownloadSessionCookie } from "./task20-model.mjs";
@@ -137,6 +138,10 @@ export async function handleTask48KnowledgeRequest(context) {
     const account = flags.task13CloudReads
       ? await enrichAccountWithTask13(db, auth.account)
       : auth.account;
+    if (url.pathname.startsWith("/api/knowledge/") && ((method==="POST" && !/\/(download|delete|abort)$/.test(url.pathname)) || url.pathname==="/api/knowledge/search")
+      && await protectedStorage(context.env, account.id)) {
+      return apiError("storage_protected","容量超限，暂时仅可导出和删除",403,requestId);
+    }
 
     const write = method !== "GET";
     const rate = await enforceD1RateLimit(context, {

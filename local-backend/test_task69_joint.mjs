@@ -78,6 +78,27 @@ test('Task67 trusted grant → Task69 → Task68 signed DS wallet → inbox → 
     assert.equal((await api.refund('joint')).refunded, 80);
     assert.equal((await walletV1(env, { subject, action: 'balance' })).paidMicros, 1000);
     assert.equal(await db.prepare('SELECT count(*) n FROM task27_notifications').first('n'), 1);
+
+    // Task72: even a paid member pays twice the prorated price, through the single DS ledger.
+    const { expansionService } = await import('../functions/_lib/task72-renewals.mjs');
+    const time=Date.now();
+    await db.exec("UPDATE task71_control SET enabled=1");
+    await db.exec("INSERT INTO task72_offers VALUES('fixture','fixed',1000000000,1)");
+    await db.prepare("INSERT INTO task72_cycles VALUES('fixture',?,?,?,?,?)")
+      .bind(time-3600000,time+3600000,'a'.repeat(64),time,time+3600000).run();
+    const storage=expansionService({db,env:{...env,TASK72_STORAGE:'1',TASK72_BILLING:'1'},now:()=>time,
+      catalog:(_,scopes,now)=>scopes.map(scope=>({...scope,policy:'aeris-cost.v1',currency:'CNY',
+        version:'synthetic',rateId:'synthetic',effectiveFrom:now,validUntil:now+60000,
+        verifiedAt:now,retrievedAt:now,snapshotSha256:'b'.repeat(64),
+        sourceUrl:'https://developers.cloudflare.com/r2/pricing/index.md',
+        microsPerUnit:{numerator:'100',denominator:'1'}}))},subject);
+    const preview=await storage.quote('fixture',0);
+    assert.equal(preview.amountMicros,100);
+    assert.equal((await storage.confirm(preview.id)).state,'applied');
+    assert.equal((await storage.confirm(preview.id)).state,'applied');
+    assert.equal((await walletV1(env,{subject,action:'balance'})).paidMicros,900);
+    assert.equal(await db.prepare('SELECT count(*) n FROM task27_notifications').first('n'),2);
+    assert.equal(await db.prepare('SELECT SUM(bytes) n FROM task71_grants WHERE subject=?').bind(subject).first('n'),1e9);
   });
 
 test('DS reviewed peak adapter → resource.v1, without a second markup or Aeris discount',

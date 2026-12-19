@@ -63,6 +63,14 @@ export function resourceBilling(ports, subject, product) {
     return row;
   }
 
+  // Withdraw an unclaimed quote after a policy denial. A concurrent reservation
+  // wins the comparison and must still be reconciled through wallet.v1.
+  async function declineQuote(id) {
+    await query(`UPDATE task69_usage SET state='declined',updated_at=?4
+      WHERE ${owner} AND state='quoted'`,id,now()).run();
+    return read(id);
+  }
+
   async function reserve(id) {
     const row = await read(id);
     if (row.state !== 'quoted') return row.state === 'reserving' ? recover(id) : row;
@@ -224,7 +232,8 @@ export function resourceBilling(ports, subject, product) {
     check(row.result && ['settled','released','refunded'].includes(row.state), 'NOT_FINAL');
     const bill = calculate(row.quote, evidence);
     check(bill.costKind === 'actual' && bill.outcome === row.result.outcome
-      && bill.usage.every((u, i) => u.units === row.result.usage[i].units), 'BILL_MISMATCH');
+      && bill.usage.every((u, i) => u.units === row.result.usage[i].units
+        && JSON.stringify(u.storage) === JSON.stringify(row.result.usage[i].storage)), 'BILL_MISMATCH');
     const json = JSON.stringify(bill);
     await db.prepare(`INSERT INTO task69_supplier_bill VALUES(?,?,?) ON CONFLICT DO NOTHING`).bind(id, json, now()).run();
     const stored = await db.prepare('SELECT bill_json FROM task69_supplier_bill WHERE operation_id=?').bind(id).first();
@@ -254,5 +263,5 @@ export function resourceBilling(ports, subject, product) {
         })), ...describeCharge(locale, row) };
     });
   }
-  return { policy, setPolicy, quote, reserve, dispatch, settle, release, expire, refund, read, recover, reconcile, history };
+  return { policy, setPolicy, quote, declineQuote, reserve, dispatch, settle, release, expire, refund, read, recover, reconcile, history };
 }

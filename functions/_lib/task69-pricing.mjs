@@ -83,7 +83,7 @@ export async function lockQuote({ db, membershipForBilling, catalog = task32Reso
   const quote = { id: 'billing:' + crypto.randomUUID(), version: 'resource.v1', at, rates, ...request,
     expiresAt: Math.min(at + 900000, ...rates.map(p => Math.min(p.validUntil, p.fx?.validUntil ?? Infinity))),
     membershipAt: member?.asOf ?? null, multiplierTenths: member?.paidMember ? 16 : 20 };
-  const estimate = calculate(quote, { outcome: 'success', usage: lines.map(line => ({ units: line.maxUnits })) });
+  const estimate = calculateQuote(quote, { outcome: 'success', usage: lines.map(line => ({ units: line.maxUnits })) }, true);
   check(estimate.dueMicros <= 1_000_000_000_000_000, 'AMOUNT_OVERFLOW');
   return { ...quote, estimate };
 }
@@ -100,7 +100,11 @@ function total(parts, tenths = 10) {
   return amount;
 }
 
-export function calculate(quote, { outcome, usage }) {
+export function calculate(quote, evidence) {
+  return calculateQuote(quote, evidence, false);
+}
+
+function calculateQuote(quote, { outcome, usage }, estimating) {
   check(['success', 'failed', 'cancelled'].includes(outcome) && Array.isArray(usage) && usage.length === quote.lines.length);
   const costs = [], charges = [];
   const measured = quote.lines.map(({ maxUnits, freeUnits, meter }, i) => {
@@ -113,14 +117,27 @@ export function calculate(quote, { outcome, usage }) {
     const [n, d] = ratio(rate.microsPerUnit);
     const [x, y] = rate.fx ? ratio(rate.fx) : [1n, 1n];
     const standard = [n * x, d * y];
-    const cost = actual ? [BigInt(actualMicros) * x, y] : [n * x * BigInt(units), d * y];
+    // A metered expansion reserves one bounded byte-time interval. Only a
+    // verified storage receipt can reduce that interval, without rounding GB.
+    const slice = usage[i].storage;
+    let fraction = [1n,1n];
+    if (slice !== undefined || (rate.storage?.metered && !estimating)) {
+      check(rate.storage?.metered && quote.product==='aeris' && quote.resource==='expansion'
+        && maxUnits===1 && !freeUnits && meter==='standard_storage'
+        && /^[0-9a-f]{64}$/.test(slice?.evidenceSha256) && typeof slice?.byteMs==='string'
+        && /^(0|[1-9][0-9]{0,39})$/.test(slice.byteMs),'METER_UNVERIFIED');
+      const bound = BigInt(rate.storage.bytes)*BigInt(rate.storage.remaining);
+      check(BigInt(slice.byteMs)<=bound && units===Number(slice.byteMs!=='0'),'METER_OUT_OF_RANGE');
+      fraction = [BigInt(slice.byteMs),bound];
+    }
+    const cost = actual ? [BigInt(actualMicros) * x, y] : [n * x * BigInt(units) * fraction[0], d * y * fraction[1]];
     costs.push(cost);
     const paid = BigInt(Math.max(units - freeUnits, 0));
     const equivalent = meter === 'cached_input' || quote.product === 'ds';
     if (paid && cost[0]) {
       charges.push(equivalent ? [standard[0] * paid, standard[1]] : [cost[0] * paid, cost[1] * BigInt(units)]);
     }
-    return { units, freeUnits: Math.min(units, freeUnits), ...(actual ? { actualMicros, receiptId } : {}) };
+    return { units, ...(slice ? {storage:{byteMs:slice.byteMs,evidenceSha256:slice.evidenceSha256}} : {}), freeUnits: Math.min(units, freeUnits), ...(actual ? { actualMicros, receiptId } : {}) };
   });
   const dueMicros = total(charges, quote.multiplierTenths);
   return { outcome, usage: measured, costKind: measured.every(u => u.receiptId) ? 'actual' : 'estimated',

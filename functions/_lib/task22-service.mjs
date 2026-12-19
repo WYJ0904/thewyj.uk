@@ -1158,7 +1158,7 @@ export async function revokeShare(db, storage, account, input) {
 async function removeShare(db, storage, row, reason) {
   const now=isoNow(),nextState=row.state==='revoked'?'revoked':'delete_pending';
   const current=await first(db,`UPDATE task22_shares SET state=?2,deletion_reason=?3,updated_at=?4
-    WHERE id=?1 AND state!='deleted' RETURNING *`,[row.id,nextState,reason,now]);
+    WHERE id=?1 AND state!='deleted' AND (?3!='expired' OR expires_at<=?4) RETURNING *`,[row.id,nextState,reason,now]);
   if(!current)return true;
   let progress;try{progress=JSON.parse(current.cleanup_progress || '{}');}catch{progress={};}
   let bucket=requireStorage(storage);if(bucket.cleanupRemaining===undefined)bucket=cleanupStorageBudget(bucket);
