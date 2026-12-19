@@ -26,6 +26,7 @@ class StaticSiteTests(unittest.TestCase):
     def setUpClass(cls):
         cls.html = (ROOT / "index.html").read_text(encoding="utf-8")
         cls.changelog = (ROOT / "changelog.js").read_text(encoding="utf-8")
+        cls.message_catalog = "\n".join(file.read_text(encoding="utf-8") for file in [ROOT / "js/core/messages.js", *sorted((ROOT / "js/core/messages").glob("*.js"))])
         cls.app = (ROOT / "app.js").read_text(encoding="utf-8")
         cls.core = "\n".join(
             path.read_text(encoding="utf-8")
@@ -434,7 +435,7 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn("if (new Set(names).size !== names.length) throw new Error(t('toolRun.duplicate'))", self.tools)
         self.assertIn("csvString([header, ...rows.slice(index, index + size)])", self.tools)
         self.assertIn("""value="vertical" data-msg="toolsUI.vertical">${escapeHtml(t('toolsUI.vertical'))}</option>""", self.tools)
-        catalog = (ROOT / "js/core/messages.js").read_text(encoding="utf-8")
+        catalog = self.message_catalog
         self.assertIn("""'toolsUI.vertical': ["垂直翻转","Vertical","上下反転"]""", catalog)
         self.assertIn("function parseColorValue", self.tools_bundle)
         self.assertIn("function stripJpegMetadata", self.tools_bundle)
@@ -614,7 +615,7 @@ class StaticSiteTests(unittest.TestCase):
         self.assertLess(skip_source.index("markWrong("), skip_source.index("beginQuestionTransition("))
         self.assertIn("resolveCurrentQuestionRubric(word)", skip_source)
         self.assertIn("showWrongActionMessage(t('exercise.download'))", self.app)
-        messages = (ROOT / "js/core/messages.js").read_text(encoding="utf-8")
+        messages = self.message_catalog
         self.assertIn("""'exercise.download': ["PDF 已生成并开始下载。如果没有看到文件，请检查浏览器的下载权限。",""", messages)
         self.assertIn("showModulePicker(false, t('ops.forbidden'))", self.app)
         self.assertIn("""'ops.forbidden': ["当前账户没有管理员权限，已返回功能选择。",""", messages)
@@ -904,7 +905,7 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn("requestJsonGet", self.core)
         self.assertIn("Promise.allSettled(requests.map", self.app)
         self.assertIn("t('ops.partial',{a:failures.join(\"；\")})", self.app)
-        resources = (ROOT / "js/core/messages.js").read_text(encoding="utf-8")
+        resources = self.message_catalog
         self.assertIn("""'ops.partial': ["{a}。已加载的内容会保留，请点击刷新重试。",""", resources)
         self.assertNotIn("loadMembershipPlans().catch(() => {});", self.app)
         self.assertIn("membershipModalController?.abort()", self.app)
@@ -942,7 +943,7 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn('$("adminSecretResultValue").textContent = supported?result.temporary_password:legacySecret;', self.app)
         self.assertIn('grant:await task27Ui.stepup(`admin_reset:${userId}`)', self.app)
         self.assertIn("supported ? t('ops.temporary') : t('ops.passwordReset')", self.app)
-        resources = (ROOT / "js/core/messages.js").read_text(encoding="utf-8")
+        resources = self.message_catalog
         self.assertIn("""'ops.temporary': ["已生成随机 20 位临时密码，仅本次显示。旧会话已撤销，原 MFA 保留，用户须在首次登录时设置新密码。",""", resources)
         account_store = (ROOT / "local-backend" / "account_store.py").read_text(encoding="utf-8")
         self.assertNotIn("include_secret", account_store)
@@ -977,7 +978,7 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn("message.dataset.tone = 'success'", viewer)
         self.assertIn("message.dataset.tone = 'error'", viewer)
         self.assertIn("setMessageText(message, 'share.success')", viewer)
-        catalog = (ROOT / "js/core/messages.js").read_text(encoding="utf-8")
+        catalog = self.message_catalog
         success = re.search(r"'share\.success': (\[.*?\]),", catalog)
         self.assertIsNotNone(success)
         self.assertEqual(json.loads(success.group(1)), ["打开成功", "Content opened", "開きました"])

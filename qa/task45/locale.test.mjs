@@ -16,7 +16,10 @@ test('locale negotiation skips malformed and unsupported choices', () => {
 });
 
 test('three complete columns, unique ids, matching placeholders, text only, valid plural forms', () => {
-  const source = readFileSync('js/core/messages.js','utf8');
+  const entry = readFileSync('js/core/messages.js','utf8');
+  const sections = [...entry.matchAll(/from "\.\/(messages\/\w+\.js)\?/g)].map(m=>m[1]);
+  assert.deepEqual([...sections].sort(), readdirSync('js/core/messages').map(f=>'messages/'+f).sort());
+  const source = [...sections.map(f => readFileSync('js/core/'+f,'utf8')),entry].join('\n');
   const ids = [...source.matchAll(/^  '([^']+)': /gm)].map(m => m[1]);
   assert.deepEqual(ids,Object.keys(messages));
   const variables = s => [...s.matchAll(/\{(\w+)\}/g)].map(m=>m[1]).sort();
@@ -180,7 +183,7 @@ test('tool IDs, labels, help, retired IDs and multilingual aliases remain consis
 });
 
 test('every resource has a caller or belongs to a checked dynamic family',()=>{
-  const modules = readdirSync('js',{recursive:true}).filter(f=>f.endsWith('.js')&&!f.endsWith('messages.js')&&!f.includes('openpgp')).map(f=>'js/'+f);
+  const modules = readdirSync('js',{recursive:true}).filter(f=>f.endsWith('.js')&&!f.endsWith('messages.js')&&!f.replaceAll('\\','/').startsWith('core/messages/')&&!f.includes('openpgp')).map(f=>'js/'+f);
   const files=['app.js','tools.js','workflows.js','share-entry.js','index.html','functions/_lib/task27-policy.mjs','functions/_lib/task44-cases.mjs',...modules];
   const source=files.map(f=>readFileSync(f,'utf8')).join('\n');
   const dynamic=new Set();
