@@ -1,14 +1,15 @@
-import { translate, formatDateTime } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
-import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-hotfix-66-r2";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-hotfix-66-r2";
+import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-76-78";
+import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-76-78";
+import { escapeHtml } from "../core/ui.js?release=20261220-aeris-joint-76-78";
+import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-76-78";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261220-aeris-joint-76-78";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-76-78";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],
   "statusDisabled": ["功能开关未启用", "Feature disabled", "機能フラグ無効"],
   "statusLoading": ["正在加载私有资料库…", "Loading private library…", "非公開ライブラリを読み込み中…"],
+  "sharedSummary": ["资料 {usedDocs}/{maxDocs} · {storage} · 已索引 {chunks} 段", "Documents {usedDocs}/{maxDocs} · {storage} · Indexed chunks {chunks}", "資料 {usedDocs}/{maxDocs} 件・{storage}・索引 {chunks} 件"],
   "quotaSummary": ["已存 {usedDocs} / {maxDocs} 份资料 · 已用 {usedSize} / {maxSize}（剩余 {remSize}）· 已索引 {chunks} 段", "Documents {usedDocs} / {maxDocs} · Used {usedSize} / {maxSize} (Remaining {remSize}) · Indexed chunks {chunks}", "資料 {usedDocs} / {maxDocs} 件・使用済み {usedSize} / {maxSize}（残り {remSize}）・索引 {chunks} 件"],
   "quotaOverWarning": ["当前权益配额上限为 {maxDocs} 份 / {maxSize}，已存资料（{usedDocs} 份 / {usedSize}）将全部保留并支持阅读、检索、下载与删除；清理至配额以内或升级权益后可恢复上传。", "Current plan quota is {maxDocs} docs / {maxSize}. Your existing {usedDocs} docs ({usedSize}) remain readable, searchable, downloadable, and deletable; free space or renew plan to upload more.", "現在のプラン上限は {maxDocs} 件・{maxSize} です。既存の {usedDocs} 件（{usedSize}）は閲覧・検索・ダウンロード・削除が可能ですが、新規アップロードには整理またはプラン更新が必要です。"],
   "limitsHint": ["支持 TXT、Markdown（.md/.markdown）、Word（.docx/.doc）与可提取文字的 PDF · 支持批量上传 · 单文件 ≤ {maxFile} · 旧版 .doc 解析上限 {docMax}（超出请在上传前另存为 .docx/.pdf）· DOCX 解压总量 ≤ {docxMax} · PDF ≤ {maxPages} 页", "Supports TXT, Markdown (.md/.markdown), Word (.docx/.doc), and text-extractable PDF · Batch upload · Max {maxFile} (legacy .doc ≤ {docMax}, convert to .docx/.pdf if larger; DOCX extracted ≤ {docxMax}) · Max {maxPages} PDF pages", "TXT・Markdown（.md/.markdown）・Word（.docx/.doc）・テキスト抽出可能な PDF に対応（一括アップロード対応）· 上限 {maxFile}（旧 .doc 上限 {docMax}、超える場合は .docx/.pdf へ変換）· DOCX 展開上限 {docxMax} · PDF 最大 {maxPages} ページ"],
@@ -65,6 +66,7 @@ export const kbUICopy = {
   "vectorPending": ["待向量化", "Vector pending", "ベクトル待ち"],
   "vectorFailed": ["向量失败：{reason}", "Vector failed: {reason}", "ベクトル失敗: {reason}"],
   "vectorDisabled": ["仅关键词模式", "Keyword-only", "キーワードのみ"],
+  "aiShared": ["向量化与问答共用 AI 额度，可在账户的会员与权益中查看。","Embeddings and answers share your AI allowance. See Account → Membership.","ベクトル化と質問回答は AI 枠を共有します。アカウントの会員特典で確認できます。"],
   "aiQuotaReady": ["向量引擎：{embedModel} · 今日向量 {embedUsed}/{embedLimit} · 问答 {ragUsed}/{ragLimit}", "Vectors: {embedModel} · Daily embed {embedUsed}/{embedLimit} · Q&A {ragUsed}/{ragLimit}", "ベクトル: {embedModel} · 本日の埋込 {embedUsed}/{embedLimit} · Q&A {ragUsed}/{ragLimit}"],
   "aiQuotaDisabled": ["当前环境仅开启关键词全文检索（Workers AI / Vectorize 未启用）", "Keyword-only mode active (Workers AI / Vectorize unavailable in this environment).", "キーワード全文検索モード（Workers AI / Vectorize 無効）。"],
   "sourceKeyword": ["关键词", "Keyword", "キーワード"],
@@ -278,7 +280,8 @@ export function createKnowledgeController({
     const remBytes = Number(quota.remaining_bytes ?? Math.max(0, maxBytes - usedBytes));
     const overQuota = Boolean(quota.over_quota || usedDocs > maxDocs || usedBytes > maxBytes);
     if (quotaEl) {
-      quotaEl.textContent = ui("kbUI.quotaSummary", {
+      quotaEl.textContent = ui(quota.shared ? "kbUI.sharedSummary" : "kbUI.quotaSummary", {
+        storage: quota.shared ? sharedStorageText(quota.shared) : "",
         usedDocs,
         maxDocs,
         usedSize: formatBytes(usedBytes),
@@ -314,7 +317,7 @@ export function createKnowledgeController({
     const aiEl = $("knowledgeAiQuotaSummary");
     if (aiEl) {
       if (aiSummary && (aiSummary.semantic_enabled || aiSummary.rag_enabled)) {
-        aiEl.textContent = ui("kbUI.aiQuotaReady", {
+        aiEl.textContent = aiSummary.unified ? ui("kbUI.aiShared") : ui("kbUI.aiQuotaReady", {
           embedModel: aiSummary.embed_model || "@cf/baai/bge-m3",
           embedUsed: aiSummary.daily_embed_chunks_used ?? 0,
           embedLimit: aiSummary.daily_embed_chunks_limit ?? 400,

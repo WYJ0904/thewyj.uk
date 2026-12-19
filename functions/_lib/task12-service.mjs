@@ -155,7 +155,7 @@ export async function registerAccount(db, username, secret, options = {}) {
     await db.batch([insert, ...(task27 ? [
       db.prepare('INSERT INTO task27_security(user_id,password_changed_at,password_age_start_at) VALUES(?1,?2,?2)').bind(user.id,now),
       consentStatement(db,user.id,options.requestId),
-    ] : [])]);
+    ] : []), ...(options.guestClaim?.(user.id) || [])]);
   } catch (error) {
     if (/unique|constraint/i.test(String(error?.message || error))) {
       throw new Task12Error("用户名已存在", 409, "username_exists");
@@ -425,6 +425,10 @@ export async function changeOwnSecret(db, account, currentSecret, newSecret, opt
 }
 
 async function prepareOrdinaryErasure(db, env, userId, admin = false) {
+  // The legacy password-only endpoint cannot confirm both wallet components.
+  if (env?.TASK73_LIFECYCLE === "1") {
+    throw new Task12Error("请到隐私中心核对余额并确认注销", 409, "ds_erasure_wallet_confirmation_required");
+  }
   const wallet = await accountErasureWalletStatus(db, env, userId);
   if (admin && (!wallet || wallet.requiresAcknowledgement)) {
     throw new Task12Error("该账户须先完成注销前核对", 409, "ds_erasure_wallet_review_required");

@@ -561,3 +561,40 @@
     min-height: 44px;
   }
 }
+
+.study-material-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 18px;
+}
+.study-material-picker button {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.study-material-picker button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px currentColor;
+  font-weight: 650;
+}
+.study-material-picker .meta-line {
+  flex: 1 1 250px;
+  line-height: 1.6;
+}
+
+.study-definitions {
+  margin: 0;
+  border-block-start: 1px solid var(--ds-border, rgba(128,128,128,.25));
+}
+.study-definitions > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: clamp(10px, 3vw, 24px);
+  padding: 14px 4px;
+  border-block-end: 1px solid var(--ds-border, rgba(128,128,128,.25));
+  overflow-wrap: anywhere;
+}
+.study-definitions dt { font-weight: 650; }
+.study-definitions dd { margin: 0; }

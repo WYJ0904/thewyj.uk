@@ -1,12 +1,12 @@
-import { displayLanguage, translate } from './locale.js?release=20261219-aeris-hotfix-66-r2';
-import { messages } from './messages.js?release=20261219-aeris-hotfix-66-r2';
+import { displayLanguage, translate } from './locale.js?release=20261220-aeris-joint-76-78';
+import { messages } from './messages.js?release=20261220-aeris-joint-76-78';
 import {
   API_GET_TIMEOUT_MS,
   API_TIMEOUT_MS,
   GET_RETRYABLE_STATUS,
   STATUS_RETRY_BASE_DELAYS_MS,
-} from "./config.js?release=20261219-aeris-hotfix-66-r2";
-import { accountSessionHeaders } from "./session.js?release=20261219-aeris-hotfix-66-r2";
+} from "./config.js?release=20261220-aeris-joint-76-78";
+import { accountSessionHeaders } from "./session.js?release=20261220-aeris-joint-76-78";
 
 export function userErrorKey(code, path) {
   if (code === 'invalid_credentials' && path !== '/api/login') return 'error.verification';
@@ -277,6 +277,7 @@ export function createApiClient({
   async function requestJsonGet(path, options = {}) {
     const authenticated = options.authenticated === true;
     const owner = authenticated ? getSession() : null;
+    const searchKey = authenticated && path.startsWith('/api/knowledge/search?') ? crypto.randomUUID() : null;
     let lastError = new Error(translate(messages, 'connection.network'));
     for (let attempt = 0; attempt < STATUS_RETRY_BASE_DELAYS_MS.length; attempt += 1) {
       const delay = retryDelayWithJitter(STATUS_RETRY_BASE_DELAYS_MS[attempt]);
@@ -289,6 +290,8 @@ export function createApiClient({
           cache: "no-store",
           credentials: "same-origin",
           headers: { ...(authenticated ? accountSessionHeaders(owner) : {}),
+            ...(searchKey ? { 'X-Idempotency-Key':searchKey,'X-WYJ-Language':displayLanguage() } : {}),
+            ...(authenticated && path === "/api/ai/settings" ? { "X-WYJ-Language":displayLanguage() } : {}),
             ...(authenticated && path.startsWith("/api/search?") ? { "X-Aeris-Display-Language": displayLanguage() } : {}),
             ...(authenticated && (options.financeMoneyVersion === 2 || /^\/api\/(finance|notification)\//.test(path)) ? { 'X-Finance-Money-Version': '3' } : {}) },
           controller: options.controller,
@@ -347,6 +350,8 @@ export function createApiClient({
         cache: "no-store",
         credentials: "same-origin",
         headers: { ...(requestBody !== undefined ? { "Content-Type": "application/json" } : {}), ...accountSessionHeaders(owner),
+          ...(/^\/api\/(?:ai\/settings|judge|rubric|japanese\/readings|vocabulary\/suggest|knowledge\/|curriculum\/|finance\/ai\/)/.test(path)
+            ? { 'X-Idempotency-Key':crypto.randomUUID(),'X-WYJ-Language':displayLanguage() } : {}),
           ...(options.headers || {}),
           ...(/^\/api\/(finance|notification)\//.test(path) ? { 'X-Finance-Money-Version': '3' } : {}) },
         ...(requestBody !== undefined ? { body: requestBody } : {}),

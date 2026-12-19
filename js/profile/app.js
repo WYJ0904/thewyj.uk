@@ -1,20 +1,46 @@
-import { ASSET_RELEASE } from "../core/config.js?release=20261219-aeris-hotfix-66-r2";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-hotfix-66-r2";
-import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
-import { showToast } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
-import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-hotfix-66-r2";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-hotfix-66-r2";
-import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
+import { ASSET_RELEASE } from "../core/config.js?release=20261220-aeris-joint-76-78";
+import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-76-78";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261220-aeris-joint-76-78";
+import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-76-78";
+import { showToast } from "../core/motion.js?release=20261220-aeris-joint-76-78";
+import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-76-78";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261220-aeris-joint-76-78";
+import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261220-aeris-joint-76-78";
 
 const loadMarkdown = createRetryableImport(
   new URL(`./markdown.js?release=${encodeURIComponent(ASSET_RELEASE)}`, import.meta.url),
 );
 
 const profileCopy = {
+  spam: ["垃圾广告","Spam","迷惑広告"],
+  impersonation: ["身份冒用","Impersonation","なりすまし"],
+  harassment: ["骚扰辱骂","Harassment","嫌がらせ"],
+  copyright: ["侵权内容","Copyright infringement","著作権侵害"],
+  illegal_or_harmful: ["违法或有害信息","Illegal or harmful material","違法・有害な情報"],
+  other: ["其他","Other","その他"],
+  open: ["待人工复核","Awaiting review","確認待ち"],
+  dismissed: ["已关闭，保留原文","Closed without removal","対応不要で終了"],
+  resolved: ["已处理","Resolved","対応済み"],
+  studyWordList: ["词单","Word list","単語リスト"],
+  studyNote: ["学习笔记","Study note","学習ノート"],
+  studyType: ["学习资料类型","Study material","学習資料の種類"],
+  wordHint: ["每行填写「词 — 释义」。仅发布后可复制，请勿填写私人资料。","Enter “word — meaning” on each line. Published text can be copied. Keep personal details out.","「単語 — 意味」を1行ずつ入力します。公開後はコピーできます。個人情報は書かないでください。"],
+  noteHint: ["可用 Markdown 组织例句与讲解。仅发布后可复制。","Use Markdown for examples and explanations. Published text can be copied.","Markdownで例文や解説を書けます。公開後はコピーできます。"],
+  termsCount: ["{n} 个词条","Entries: {n}","全 {n} 語"],
+  copyStudy: ["复制正文","Copy text","本文をコピー"],
+  studyCopied: ["已复制正文","Text copied","本文をコピーしました"],
+  copyFallback: ["无法访问剪贴板，请选中正文复制","Select the text to copy it manually.","本文を選択してコピーしてください"],
+  saveStudy: ["存为私人草稿","Save private draft","非公開の下書きに保存"],
+  studySaved: ["已存到主页工作台的草稿","Saved in your profile drafts","プロフィールの下書きに保存しました"],
+  studyFailed: ["无法保存，请检查原文是否仍公开及草稿额度","Check that the post is still public and you have space for drafts.","記事の公開状態と下書きの空き容量を確認してください"],
+  clearReport: ["已核查并关闭举报，内容仍公开。有其他证据可再次提交。","Report closed. The content remains available. You can submit further evidence.","確認の結果、公開を継続します。追加の情報がある場合は再度通報できます。"],
+  humanReport: ["已转交管理员复核","Sent for human review","管理者に確認を依頼しました"],
+  autoClosed: ["脚本核查通过，保留原文","Screened and retained","自動確認済み・公開継続"],
+  inspectPublic: ["查看公开原文","View publication","公開内容を確認"],
   statusReady: ["主页工作台已就绪", "Studio ready", "スタジオ準備完了"],
   statusLoading: ["正在加载公开主页工作台…", "Loading studio…", "スタジオを読み込み中…"],
   statusDisabled: ["公开主页功能未启用", "Public profile disabled", "公開プロフィール機能は無効です"],
+  sharedLine: ["文章 {posts}/{maxPosts} · 图片 {media}/{maxMedia} · {storage} · 单图 ≤ {maxFile}", "Posts {posts}/{maxPosts} · Media {media}/{maxMedia} · {storage} · Max image {maxFile}", "記事 {posts}/{maxPosts} · 画像 {media}/{maxMedia} · {storage} · 画像上限 {maxFile}"],
   quotaLine: ["文章 {posts}/{maxPosts} · 图片 {media}/{maxMedia} · 存储 {usedBytes}/{maxBytes}（单图 ≤ {maxFile} · {tier}）", "Posts {posts}/{maxPosts} · Media {media}/{maxMedia} · Storage {usedBytes}/{maxBytes} (Max image {maxFile} · {tier})", "記事 {posts}/{maxPosts} · 画像 {media}/{maxMedia} · 容量 {usedBytes}/{maxBytes}（単体上限 {maxFile} · {tier}）"],
   handleAvailable: ["用户名可用：/u/{handle}", "Available: /u/{handle}", "利用可能: /u/{handle}"],
   handleTaken: ["该用户名不可用或处于保留期", "Handle unavailable or reserved", "このユーザー名は使用中または予約済みです"],
@@ -121,6 +147,52 @@ const profileCopy = {
 };
 
 const ui = (id, params) => (id.startsWith("p50.") ? translate(profileCopy, id.slice(4), params) : commonText(id, params));
+function studyLabel(category) {
+  return category === "aeris-word-list" ? ui("p50.studyWordList")
+    : category === "aeris-study-note" ? ui("p50.studyNote") : "";
+}
+
+function studyControls(enabled) {
+  const category = $("profilePostCategoryInput");
+  if (!category) return;
+  $("studyMaterialPicker")?.remove();
+  if (!enabled) return;
+  const picker = document.createElement("div");
+  picker.id = "studyMaterialPicker";
+  picker.className = "study-material-picker";
+  picker.setAttribute("role", "group");
+  picker.setAttribute("aria-label", ui("p50.studyType"));
+  for (const kind of ["aeris-word-list", "aeris-study-note"]) {
+    const button = document.createElement("button");
+    button.className = "button-secondary";
+    button.type = "button";
+    button.dataset.studyKind = kind;
+    button.textContent = studyLabel(kind);
+    button.addEventListener("click", () => {
+      category.value = category.value === kind ? "" : kind;
+      category.dispatchEvent(new Event("input", {bubbles:true}));
+    });
+    picker.append(button);
+  }
+  const hint = document.createElement("span");
+  hint.className = "meta-line";
+  hint.setAttribute("aria-live","polite");
+  picker.append(hint);
+  category.closest(".profile-editor-meta-grid").before(picker);
+  syncStudyControls();
+}
+
+function syncStudyControls() {
+  const picker = $("studyMaterialPicker");
+  if (!picker) return;
+  const kind = $("profilePostCategoryInput").value;
+  for (const button of picker.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.studyKind === kind));
+  }
+  picker.querySelector("span").textContent = kind === "aeris-word-list" ? ui("p50.wordHint")
+    : kind === "aeris-study-note" ? ui("p50.noteHint") : ui("p50.studyType");
+}
+
 const STORAGE = () => getSafeStorage("localStorage");
 const DRAFT_KEY_PREFIX = "aerisProfileDraft:v1:";
 
@@ -198,6 +270,9 @@ export function createProfileStudioController(ctx) {
   const { api, apiGet, getAccount, getSession, confirmAction, navigate, openModal } = ctx;
   let activeTab = "profile";
   let overview = null;
+  document.addEventListener("aeris-language-change", () => {
+    if (overview?.study_materials) studyControls(true);
+  });
   let posts = [];
   let selectedPostId = "";
   let editorRevision = 1;
@@ -383,7 +458,8 @@ export function createProfileStudioController(ctx) {
     const q = data?.quota || {};
     const u = data?.usage || {};
     if ($("profileQuotaSummary")) {
-      $("profileQuotaSummary").textContent = ui("p50.quotaLine", {
+      $("profileQuotaSummary").textContent = ui(data?.shared ? "p50.sharedLine" : "p50.quotaLine", {
+        storage: data?.shared ? sharedStorageText(data.shared) : "",
         posts: u.totalPosts || 0,
         maxPosts: q.maxPosts || 50,
         media: u.mediaCount || 0,
@@ -496,6 +572,7 @@ export function createProfileStudioController(ctx) {
     $("profilePostSlugInput").value = source.slug ?? "";
     $("profilePostSummaryInput").value = source.summary ?? source.draft_summary ?? "";
     $("profilePostCategoryInput").value = source.category ?? source.draft_category ?? "";
+    syncStudyControls();
     const tagsVal = Array.isArray(source.draft_tags) ? source.draft_tags.join(", ") : (source.tags || "");
     $("profilePostTagsInput").value = tagsVal;
     $("profilePostVisibilitySelect").value = source.visibility || "public";
@@ -529,6 +606,7 @@ export function createProfileStudioController(ctx) {
   async function refreshOverview() {
     const data = await apiGet("/api/profile/me");
     populateProfileForm(data);
+    studyControls(data.study_materials);
     return data;
   }
 
@@ -805,6 +883,7 @@ export function createProfileStudioController(ctx) {
         showToast(error?.message || ui("p50.exportFailed"), { tone: "error" });
       }
     });
+    $("profilePostCategoryInput")?.addEventListener("input", syncStudyControls);
     $("profileNewPostBtn")?.addEventListener("click", () => loadPostIntoEditor(null));
     $("profilePostsStatusFilter")?.addEventListener("change", () => void refreshPosts());
     $("profilePostsVisibilityFilter")?.addEventListener("change", () => void refreshPosts());
@@ -1059,6 +1138,17 @@ export function createProfileStudioController(ctx) {
 
 export function createPublicProfileReaderController({ api, apiGet, getAccount, navigate, openModal, closeModal }) {
   let currentRoute = null;
+  document.addEventListener("aeris-language-change", () => {
+    const copy = $("copyStudyText");
+    const save = $("saveStudyDraft");
+    if (copy) copy.textContent = ui("p50.copyStudy");
+    if (save) save.textContent = save.disabled ? ui("p50.studySaved") : ui("p50.saveStudy");
+    for (const label of document.querySelectorAll("[data-study-label]")) {
+      label.textContent = studyLabel(label.dataset.studyLabel);
+    }
+    const count = document.querySelector("[data-study-count]");
+    if (count) count.textContent = ui("p50.termsCount",{n:count.dataset.studyCount});
+  });
 
   function renderProfileHeader(profile, handle) {
     const base = `/u/${encodeURIComponent(handle)}`;
@@ -1115,6 +1205,9 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
     });
     container.querySelectorAll("[data-pub-report]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        for (const option of $("publicReportReason").options) {
+          if (Object.hasOwn(profileCopy,option.value)) option.textContent = translate(profileCopy,option.value);
+        }
         $("publicReportTargetType").value = btn.dataset.pubReport || "profile";
         $("publicReportHandle").value = btn.dataset.pubHandle || "";
         $("publicReportSlug").value = btn.dataset.pubSlug || "";
@@ -1130,7 +1223,7 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
     reportForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
-        await api("/api/public/reports", {
+        const result = await api("/api/public/reports", {
           target_type: $("publicReportTargetType").value,
           handle: $("publicReportHandle").value,
           slug: $("publicReportSlug").value,
@@ -1138,7 +1231,7 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
           details: $("publicReportDetails").value,
         });
         closeModal?.("publicReportModal", true);
-        showToast(ui("p50.reportDone"), { tone: "success" });
+        showToast(result.review === "closed" ? ui("p50.clearReport") : result.review === "manual" ? ui("p50.humanReport") : ui("p50.reportDone"), { tone: "success" });
       } catch (error) {
         showToast(error?.message || ui("p50.reportFailed"), { tone: "error" });
       }
@@ -1159,7 +1252,12 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
           }
           const md = await loadMarkdown();
           const { profile, post } = data;
+          const study = data.study_materials && post.visibility === "public" && studyLabel(post.category);
+          const pairs = study && post.category === "aeris-word-list" ? md.studyPairs(post.content_md) : null;
           const rendered = md.renderSafeMarkdown(post.content_md || "");
+          const definitions = pairs && `<dl class="study-definitions">${pairs.map(([term, meaning]) =>
+            `<div><dt>${escapeHtml(term)}</dt><dd>${escapeHtml(meaning)}</dd></div>`).join("")}</dl>`;
+          const showSummary = post.summary && (!study || post.summary !== md.extractMarkdownPlainSummary(post.content_md, 200));
           const toc = rendered.headings.length >= 2
             ? `<nav class="pub-article-toc" aria-label="${escapeHtml(ui("p50.tocHeading"))}"><strong>${escapeHtml(ui("p50.tocHeading"))}</strong><ul>${rendered.headings.map((h) => `<li data-level="${h.level}"><a href="#${escapeHtml(h.id)}">${escapeHtml(h.text)}</a></li>`).join("")}</ul></nav>`
             : "";
@@ -1176,21 +1274,49 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
               <header class="pub-article-header">
                 <div class="pub-post-meta">
                   ${post.visibility === "unlisted" ? `<span class="pub-unlisted-badge">${escapeHtml(ui("p50.visUnlistedShort"))}</span>` : ""}
-                  ${post.category ? `<span>${escapeHtml(post.category)}</span>` : ""}
+                  ${post.category ? `<span${study ? ` data-study-label="${escapeHtml(post.category)}"` : ""}>${escapeHtml((data.study_materials && studyLabel(post.category)) || post.category)}</span>` : ""}
                   <time datetime="${escapeHtml(post.published_at)}">${escapeHtml(String(post.published_at || "").slice(0, 10))}</time>
-                  <span>${escapeHtml(ui("p50.wordsRead", { words: post.word_count || 0, min: post.reading_minutes || 1 }))}</span>
+                  <span${pairs ? ` data-study-count="${pairs.length}"` : ""}>${escapeHtml(pairs ? ui("p50.termsCount", {n:pairs.length}) : ui("p50.wordsRead", { words: post.word_count || 0, min: post.reading_minutes || 1 }))}</span>
                 </div>
                 <h1>${escapeHtml(post.title)}</h1>
-                ${post.summary ? `<p class="pub-article-lead">${escapeHtml(post.summary)}</p>` : ""}
+                ${showSummary ? `<p class="pub-article-lead">${escapeHtml(post.summary)}</p>` : ""}
               </header>
               ${post.cover_url ? `<figure class="pub-article-cover"><img src="${escapeHtml(post.cover_url)}" alt="${escapeHtml(post.title)}" /></figure>` : ""}
+              ${study
+                ? `<div class="study-material-picker">
+                  <button type="button" class="button-secondary" id="copyStudyText">${escapeHtml(ui("p50.copyStudy"))}</button>
+                  ${getAccount?.()?.id ? `<button type="button" class="button-ghost" id="saveStudyDraft">${escapeHtml(ui("p50.saveStudy"))}</button>` : ""}
+                </div>` : ""}
               ${toc}
-              <div class="pub-article-body">${rendered.html}</div>
+              <div class="pub-article-body">${definitions || rendered.html}</div>
               ${post.tags?.length ? `<div class="pub-article-tags">${post.tags.map((tg) => `<span>#${escapeHtml(tg)}</span>`).join(" ")}</div>` : ""}
             </article>
           </div>`;
           document.title = `${post.title} — ${profile.display_name || profile.handle} · Aeris`;
           bindInteractiveEvents(pageEl);
+          $("copyStudyText")?.addEventListener("click", async () => {
+            const text = pairs ? pairs.map(row => row.join(" — ")).join("\n")
+              : pageEl.querySelector(".pub-article-body").innerText;
+            const copied = await writeClipboardText(text).catch(() => false);
+            showToast(copied ? ui("p50.studyCopied") : ui("p50.copyFallback"), {tone:copied?"success":"error"});
+          });
+          const save = $("saveStudyDraft");
+          if (save) {
+            const key = "copy_" + crypto.randomUUID();
+            const accountId = getAccount().id;
+            save.addEventListener("click", async () => {
+              if (save.disabled || accountId !== getAccount()?.id) return;
+              save.disabled = true;
+              try {
+                await api("/api/profile/posts", {copy_public:{handle:profile.handle,slug:post.slug}},
+                  {headers:{"X-Idempotency-Key":key}});
+                save.textContent = ui("p50.studySaved");
+              } catch {
+                save.disabled = false;
+                showToast(ui("p50.studyFailed"), {tone:"error"});
+              }
+            });
+          }
           return;
         }
 
@@ -1211,7 +1337,7 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
               <input id="pubBlogSearchInput" type="search" value="${escapeHtml(route.q || "")}" placeholder="${escapeHtml(ui("p50.searchPostsPlaceholder"))}" aria-label="${escapeHtml(ui("p50.searchPostsAria"))}" />
               <select id="pubBlogCategorySelect" aria-label="${escapeHtml(ui("p50.filterCategoryAria"))}">
                 <option value="">${escapeHtml(ui("p50.allCategories"))}</option>
-                ${categories.map((c) => `<option value="${escapeHtml(c)}"${route.category === c ? " selected" : ""}>${escapeHtml(c)}</option>`).join("")}
+                ${categories.map((c) => `<option value="${escapeHtml(c)}"${data.study_materials && studyLabel(c) ? ` data-study-label="${escapeHtml(c)}"` : ""}${route.category === c ? " selected" : ""}>${escapeHtml((data.study_materials && studyLabel(c)) || c)}</option>`).join("")}
               </select>
             </div>`
           : "";
@@ -1219,7 +1345,7 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
           ? `<div class="pub-post-list">${posts.map((p) => `<article class="pub-post-item${p.is_pinned ? " is-pinned" : ""}">
               <div class="pub-post-meta">
                 ${p.is_pinned ? `<span class="pub-pin-badge">${escapeHtml(ui("p50.pinnedBadge"))}</span>` : ""}
-                ${p.category ? `<span>${escapeHtml(p.category)}</span>` : ""}
+                ${p.category ? `<span${data.study_materials && studyLabel(p.category) ? ` data-study-label="${escapeHtml(p.category)}"` : ""}>${escapeHtml((data.study_materials && studyLabel(p.category)) || p.category)}</span>` : ""}
                 <time datetime="${escapeHtml(p.published_at)}">${escapeHtml(String(p.published_at || "").slice(0, 10))}</time>
                 <span>${escapeHtml(ui("p50.wordsRead", { words: p.word_count || 0, min: p.reading_minutes || 1 }))}</span>
               </div>
@@ -1277,7 +1403,10 @@ export async function loadPublicContentModeration({ api, apiGet }) {
           <article class="admin-user-row">
             <div>
               <strong>${escapeHtml(r.target_type === "post" ? (r.post_title || r.target_id) : `@${r.profile_handle || r.target_id}`)}</strong>
-              <small class="meta-line">${escapeHtml(ui("p50.adminMetaLine", { reason: r.reason, status: r.status, details: r.details || ui("p50.adminNoDetails") }))}</small>
+              ${data.study_materials && r.resolved_by==="task78.v1" ? `<small class="meta-line">${escapeHtml(ui("p50.autoClosed"))}</small>` : ""}
+              ${data.study_materials && r.profile_is_public && (r.target_type==="profile" || r.post_slug)
+                ? `<a href="/u/${encodeURIComponent(r.profile_handle)}${r.post_slug?"/blog/"+encodeURIComponent(r.post_slug):""}" target="_blank" rel="noopener noreferrer">${escapeHtml(ui("p50.inspectPublic"))}</a>` : ""}
+              <small class="meta-line">${escapeHtml(ui("p50.adminMetaLine", { reason: Object.hasOwn(profileCopy,r.reason)?translate(profileCopy,r.reason):r.reason, status: Object.hasOwn(profileCopy,r.status)?translate(profileCopy,r.status):r.status, details: r.details || ui("p50.adminNoDetails") }))}</small>
             </div>
             <div class="action-row">
               ${r.target_type === "post"

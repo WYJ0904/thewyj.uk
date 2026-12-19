@@ -2528,6 +2528,12 @@ class VocabHandler(BaseHTTPRequestHandler):
                 )
                 return
 
+            # The optional cloud trial is unavailable on the local application server.
+            if request_path in {"/api/trial76/session", "/api/trial76/archive"}:
+                self.read_json()
+                json_response(self, HTTPStatus.OK, {"ok": True, "enabled": False})
+                return
+
             if request_path == "/api/register":
                 if register_limited(self):
                     json_response(

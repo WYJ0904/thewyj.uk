@@ -6,10 +6,12 @@ import {
   jsonResponse,
 } from "./cloudflare-foundation.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
+import { readOperations } from "./task74-operations.mjs";
 import { Task32Error } from "./task32-model.mjs";
 import { buildCostOverview, updateBudgetConfig } from "./task32-service.mjs";
 
 const ROUTES = new Map([
+  ["GET /api/admin/operations", { mode: "read", limit: 12, window: 60 }],
   ["GET /api/admin/cost/overview", { mode: "read", limit: 120, window: 60 }],
   ["POST /api/admin/cost/budget", { mode: "write", limit: 30, window: 60, body: 4 * 1024 }],
 ]);
@@ -51,6 +53,16 @@ export async function handleTask32Request(context) {
         retryable: true,
         headers: { "Retry-After": String(rate.retryAfter || 60) },
       });
+    }
+
+    if (method === "GET" && path === "/api/admin/operations") {
+      const days = url.searchParams.get("days") ?? "30";
+      if (!["7","30","90"].includes(days) || [...url.searchParams].length > 1 ||
+          [...url.searchParams.keys()].some(key => key !== "days")) {
+        return apiError("invalid_window", "无效时间范围", 400, requestId(context));
+      }
+      const overview = await readOperations(context.env, auth.account, Number(days), requestId(context));
+      return jsonResponse({ok: true, ...overview}, 200, requestId(context), {"Cache-Control":"private, no-store"});
     }
 
     if (method === "GET" && path === "/api/admin/cost/overview") {

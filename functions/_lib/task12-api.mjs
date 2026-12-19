@@ -1,3 +1,4 @@
+import { registrationClaim } from "./task76-guest.mjs";
 import { logServerError } from "./server-log.mjs";
 import { jsonReader, localizedError, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
@@ -126,7 +127,10 @@ function passwordOptions(context) {
 }
 
 async function businessAccount(context, account, flags) {
-  if (flags.task13CloudReads) return await enrichAccountWithTask13(context.env.WYJ_DB, account);
+  if (flags.task13CloudReads) {
+    const result = await enrichAccountWithTask13(context.env.WYJ_DB, account);
+    return context.env.TASK77_INVITES === "1" ? { ...result, local_posters: true } : result;
+  }
   return account;
 }
 
@@ -214,7 +218,7 @@ async function executeRoute(context, descriptor, account, flags) {
     }
     return response({
       ok: true,
-      account: await registerAccount(db, payload.username, payload.secret, { ...passwordOptions(context), registrationConsent: payload }),
+      account: await registerAccount(db, payload.username, payload.secret, { ...passwordOptions(context), registrationConsent: payload, guestClaim: await registrationClaim(context) }),
     }, 201, context);
   }
   if (path === "/api/login") {

@@ -15186,6 +15186,23 @@ html[data-android-reduced-motion="true"] #workflowWorkspace *::after {
   min-width: 0;
 }
 
+:is(html, html[data-p07-ui="enabled"], html[data-p07-ui="disabled"], html[data-p07-ui="error"]) :is(body, body[data-workspace-route]) #transferPage .tf-header-copy #transferExpansion {
+  display: block;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  color: var(--ds-text);
+}
+#transferExpansion summary { cursor: pointer; padding-block: .5rem; }
+#transferExpansion > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+#transferExpansion label { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+#transferExpansion input { width: 8rem; max-width: 100%; min-height: 44px; padding-inline: .75rem; color: inherit; background: transparent; border: 1px solid var(--ds-border); border-radius: .6rem; font: inherit; }
+#transferExpansion small { flex-basis: 100%; color: var(--ds-text-secondary); }
+#transferExpansion > div:not(:empty) { margin-block: .75rem; }
+#transferExpansion button { white-space: normal; min-height: 44px; max-width: 100%; }
+#transferExpansion ol { padding-inline-start: 1.4rem; max-height: 14rem; overflow: auto; font-variant-numeric: tabular-nums; }
+#transferExpansion li { padding-block: .25rem; }
+
 :is(html, html[data-p07-ui="enabled"], html[data-p07-ui="disabled"], html[data-p07-ui="error"]) :is(body, body[data-workspace-route]) #transferPage .tf-header-copy h1 {
   margin: 0;
   font-size: 1.5rem;
@@ -16363,6 +16380,9 @@ html[data-android-reduced-motion="true"] #workflowWorkspace *::after {
   }
 
   :is(html, html[data-p07-ui="enabled"], html[data-p07-ui="disabled"], html[data-p07-ui="error"]) :is(body, body[data-workspace-route]) #transferPage .tf-tab {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    height: auto;
     justify-content: center;
     min-height: 44px;
     padding: 8px 4px;
@@ -16371,6 +16391,12 @@ html[data-android-reduced-motion="true"] #workflowWorkspace *::after {
     white-space: normal;
     text-align: center;
     line-height: 1.25;
+  }
+
+  :is(html, html[data-p07-ui="enabled"], html[data-p07-ui="disabled"], html[data-p07-ui="error"]) :is(body, body[data-workspace-route]) #transferPage .tf-tab > span:not(.tf-tab-count) {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   :is(html, html[data-p07-ui="enabled"], html[data-p07-ui="disabled"], html[data-p07-ui="error"]) :is(body, body[data-workspace-route]) #transferPage .tf-tab svg {
@@ -17673,7 +17699,11 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-va
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-variant-switch[data-variant-count="3"] .plan-variant-btn {
-  padding: 4px 8px;
+  min-height: 44px;
+  padding: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-variant-btn:hover {
@@ -23154,3 +23184,102 @@ html:lang(ja) .chat-window[data-dropping]::before { content: 'ドロップして
   #adminObservabilityRoot .status-badge { max-width: 100%; white-space: normal; }
   #adminObservabilityRoot .t31-key { display: flex; margin: 4px 0 0; }
 }
+
+/* Membership terms use the workspace surface and controls in both themes. */
+:is(#membershipModal, #adminEditModal) .membership-policy {
+  color: var(--ds-text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin-block: 12px;
+}
+:is(#membershipModal, #adminEditModal) .membership-policy p { margin: 4px 0; }
+:is(#membershipModal, #adminEditModal) .membership-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: start;
+  gap: 8px 12px;
+  min-height: 44px;
+  margin-block: 8px;
+  overflow-wrap: anywhere;
+}
+:is(#membershipModal, #adminEditModal) .membership-action :is(button, input[type="text"]) { min-height: 44px; }
+:is(#membershipModal, #adminEditModal) .membership-action input[type="checkbox"] { width: 18px; height: 18px; flex: none; }
+:is(#membershipModal, #adminEditModal) .membership-action :is(span, input[type="text"]) { flex: 1 1 180px; min-width: 0; }
+#membershipModal #membershipRedeem { max-width: 640px; margin: 16px auto; }
+#membershipModal #membershipRedeem output { flex-basis: 100%; }
+#membershipModal #membershipCycles .membership-action { border-bottom: 1px solid var(--ds-border); padding-block: 6px; }
+#membershipModal #paymentMethodList .gpt-payment-method-card:nth-child(3) { grid-column: 1 / -1; }
+#adminEditModal #giftResult { user-select: all; font-variant-numeric: tabular-nums; }
+#adminEditModal #membershipGiftEditor summary { cursor: pointer; padding-block: 12px; }
+
+#aiAllowance[hidden] { display: none; }
+#aiAllowance .ai-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 12px;
+}
+#aiAllowance :is(input[type=text],select) { min-width: 0; width: 100%; }
+#aiAllowance p { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#aiAllowance summary { cursor: pointer; }
+
+/* Task74 dashboard lives inside the existing admin surface. */
+#operationsDashboard {
+  min-width: 0; max-width: 100%; box-sizing: border-box;
+  border: 1px solid var(--ds-divider); border-radius: 14px;
+  background: var(--ds-surface-subtle); padding: 0 clamp(12px, 2vw, 22px);
+  color: inherit; font-variant-numeric: tabular-nums;
+}
+#operationsDashboard summary { cursor: pointer; padding: 14px 0; font-weight: 650; line-height: 1.5 }
+#operationsDashboard[open] > summary { border-bottom: 1px solid var(--ds-divider); margin-bottom: 14px }
+#operationsDashboard .ops-controls, #operationsDashboard .ops-jumps { display:flex; flex-wrap:wrap; gap:10px; align-items:end }
+#operationsDashboard .ops-controls label { display:grid; gap:4px; min-width:0; font-size:.82rem; color:var(--ds-text-secondary) }
+#operationsDashboard :is(button,select) { min-height:42px; width:auto; max-width:100%; margin:0; font-size:.88rem }
+#operationsDashboard p { color:var(--ds-text-secondary); line-height:1.65; font-size:.82rem; margin:10px 0 14px; overflow-wrap:anywhere }
+#operationsDashboard .ops-jumps { gap:4px; margin-bottom:16px }
+#operationsDashboard .ops-jumps button { padding:6px 10px; min-height:38px; font-weight:550 }
+#operationsDashboard h3, #operationsDashboard caption { text-align:start; font-size:1rem; margin:0; padding:14px 0 10px; font-weight:650; color:inherit }
+#operationsDashboard .ops-live { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr)); margin:0 }
+#operationsDashboard .ops-live div { padding:12px; background:var(--ds-surface); border:1px solid var(--ds-divider); border-radius:10px; min-width:0 }
+#operationsDashboard dt { font-size:.8rem; color:var(--ds-text-secondary); overflow-wrap:anywhere }
+#operationsDashboard dd { margin:7px 0 0; font-size:1.15rem; font-weight:650; overflow-wrap:anywhere }
+#operationsDashboard .ops-history { overflow:auto; max-width:100%; margin-bottom:12px }
+#operationsDashboard table { width:100%; border-collapse:collapse; font-size:.88rem; line-height:1.45 }
+#operationsDashboard :is(th,td) { text-align:end; padding:10px 8px; border-bottom:1px solid var(--ds-divider); white-space:nowrap }
+#operationsDashboard th { font-weight:500; color:var(--ds-text-secondary) }
+#operationsDashboard :is(th,td):first-child { text-align:start; padding-inline-start:0; width:32%; white-space:normal; min-width:8rem }
+#operationsDashboard td:nth-child(2) { font-weight:700 }
+#operationsDashboard :is(summary,.ops-history):focus-visible { outline:2px solid currentColor; outline-offset:2px }
+@media(max-width:640px){
+  #operationsDashboard .ops-controls label { flex:1 1 42% }
+  #operationsDashboard .ops-live { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #operationsDashboard .ops-jumps button { min-height:44px }
+  #operationsDashboard :is(th,td) { padding:8px 5px; font-size:.8rem }
+  #operationsDashboard :is(th,td):first-child { min-width:6rem }
+}
+#operationsDashboard .ops-charts { display:grid; gap:12px; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)) }
+#operationsDashboard .ops-trend { margin:0; min-width:0; padding:12px; border:1px solid var(--ds-divider); border-radius:12px; background:var(--ds-surface) }
+#operationsDashboard .ops-trend figcaption { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px; font-size:.85rem }
+#operationsDashboard .ops-trend label { font-weight:600 }
+#operationsDashboard .ops-trend output { color:var(--ds-text-secondary) }
+#operationsDashboard .ops-trend svg { width:100%; height:75px; margin-top:6px; display:block; cursor:pointer }
+#operationsDashboard .ops-hit { fill:transparent }
+#operationsDashboard .ops-bar { fill:var(--ds-accent,#2779bc); opacity:.7 }
+#operationsDashboard .ops-trend :is(g:hover,.ops-selected) .ops-bar { opacity:1; fill:currentColor }
+#operationsDashboard .ops-trend input { padding:0; margin:0; width:100%; min-height:30px; border:0; background:transparent; box-shadow:none; accent-color:var(--ds-accent,#2779bc) }
+
+/* Invitation status and private, local-only poster preview. */
+#membershipInvites:not([hidden]) { border:1px solid var(--ds-divider); border-radius:18px; background:var(--ds-surface); padding:clamp(12px,2vw,22px); min-width:0; }
+#membershipInvites :is(.invite-actions,.invite-counts), .poster-actions:not([hidden]) { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-block:12px; }
+#membershipInvites .invite-counts { align-items:stretch; }
+#membershipInvites .invite-counts span { display:flex; flex-direction:column; justify-content:space-between; flex:1 1 130px; min-width:0; padding:12px; border-radius:12px; background:var(--ds-surface-subtle); }
+#membershipInvites b { display:block; color:var(--ds-text-primary); font-size:1.3rem; font-variant-numeric:tabular-nums; }
+#membershipInvites input { flex:1 1 290px; min-width:0; max-width:100%; font:14px monospace; }
+#membershipInvites :is(summary,button,input), .poster-actions button { min-height:44px; overflow-wrap:anywhere; }
+#membershipInvites summary { cursor:pointer; padding-block:10px; color:var(--ds-text-primary); }
+dialog.progress-poster { border:1px solid var(--ds-divider); background:var(--ds-surface); color:var(--ds-text-primary); width:min(400px,92vw); max-height:92dvh; overflow:auto; border-radius:22px; padding:18px; text-align:center; }
+.progress-poster::backdrop { background:rgb(4 12 32 / .55); }
+.progress-poster p { margin:0 0 12px; line-height:1.5; }
+.progress-poster canvas { display:block; width:min(100%,49vh); height:auto; margin:0 auto 12px; border-radius:14px; }
+.progress-poster :is(a,button) { display:inline-flex; align-items:center; margin:4px; padding-inline:14px; min-height:44px; text-decoration:none; }
