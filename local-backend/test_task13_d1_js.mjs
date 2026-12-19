@@ -36,8 +36,8 @@ const PLAN_PRICES = Object.freeze({
   dual_language_monthly: 2000,
   tools_monthly: 2000,
   all_access_monthly: 3000,
-  japanese_lifetime: 7000,
-  all_access_lifetime: 10000,
+  finance_monthly: 800,
+  notification_archive_access: 800,
 });
 const PNG_FIXTURE = new Uint8Array([
   0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
@@ -144,6 +144,11 @@ try {
     "0004_session_limit_trigger.sql",
     "0005_session_limit_ordering.sql",
     "0006_memberships_payments.sql",
+    "0013_finance_web_membership.sql",
+    "0016_notification_archive_payment.sql",
+    "0047_task31_observability.sql",
+    "0048_task32_membership_cost_control.sql",
+    "0068_task67_membership.sql",
   ]) {
     const sql = await readFile(path.join(ROOT, "cloudflare", "migrations", filename), "utf8");
     await db.exec(sql.replace(/\r?\n/g, " "));
@@ -221,7 +226,10 @@ try {
   assert.equal(plans.response.status, 200);
   assert.equal(plans.payload.plans.length, 6);
   assert.deepEqual(new Set(plans.payload.plans.map((item) => item.code)), new Set(Object.keys(PLAN_PRICES)));
-  assert.equal(plans.payload.plans.find((item) => item.code === "japanese_lifetime").name, "双语言双项永久会员");
+  for (const retired of ["japanese_lifetime", "all_access_lifetime", "dual_language_lifetime"]) {
+    assert.equal(plans.payload.plans.some(p => p.code === retired), false);
+    assert.equal((await createOrder(db, storage, USERS.one, retired)).payload.code, "plan_retired");
+  }
   assert.equal(plans.payload.plans.some((item) => item.code === "dual_language_lifetime"), false);
   assert.deepEqual(plans.payload.payment_methods.map((item) => item.code), ["wechat", "alipay"]);
   completed += 1;
@@ -316,7 +324,18 @@ try {
   assert.ok(Date.parse(renewalMembership.expires_at) > Date.parse(firstToolsMembership.expires_at));
   completed += 1;
 
-  const lifetimeOrder = await createOrder(db, storage, USERS.one, "japanese_lifetime", "wechat");
+  // Historical orders already issued before retirement must still be fulfillable.
+  async function historical(user, method) {
+    const id = crypto.randomUUID();
+    await db.prepare(`INSERT INTO task13_payment_orders
+      (id,order_number,user_id,username_snapshot,plan_code,plan_name_snapshot,amount_cents,lifetime_snapshot,
+       entitlements_snapshot_json,payment_method,qr_resource_id,status,requested_at,expires_at,updated_at)
+      VALUES(?1,?1,?2,?3,'japanese_lifetime','legacy',7000,1,'["language_english_access","language_japanese_access"]',
+       ?4,?5,'pending_payment',?6,'2099-01-01T00:00:00Z',?6)`)
+      .bind(id,user.id,user.username,method,"qr-v1:"+method+":japanese_lifetime",new Date().toISOString()).run();
+    return { payload: { request: { id } } };
+  }
+  const lifetimeOrder = await historical(USERS.one, "wechat");
   await confirmOrder(db, storage, USERS.one, lifetimeOrder.payload.request.id);
   await processOrder(db, storage, lifetimeOrder.payload.request.id);
   const lifetimeState = await membershipState(db, USERS.one);
@@ -325,14 +344,14 @@ try {
   assert.equal(lifetimeState.entitlements.includes("tools_access"), true, "independent tools membership remains active");
   const lifetimeOnlyState = await membershipState(db, USERS.two);
   assert.equal(lifetimeOnlyState.entitlements.length, 0);
-  const lifetimeOnlyOrder = await createOrder(db, storage, USERS.two, "japanese_lifetime", "alipay");
+  const lifetimeOnlyOrder = await historical(USERS.two, "alipay");
   await confirmOrder(db, storage, USERS.two, lifetimeOnlyOrder.payload.request.id);
   await processOrder(db, storage, lifetimeOnlyOrder.payload.request.id);
   const lifetimeOnly = await membershipState(db, USERS.two);
   assert.equal(lifetimeOnly.entitlements.includes("language_english_access"), true);
   assert.equal(lifetimeOnly.entitlements.includes("language_japanese_access"), true);
   assert.equal(lifetimeOnly.entitlements.includes("tools_access"), false);
-  const secondLifetime = await createOrder(db, storage, USERS.two, "japanese_lifetime", "wechat");
+  const secondLifetime = await historical(USERS.two, "wechat");
   await confirmOrder(db, storage, USERS.two, secondLifetime.payload.request.id);
   await processOrder(db, storage, secondLifetime.payload.request.id);
   assert.equal(await tableCount(

@@ -23,11 +23,11 @@ export const PURCHASABLE_PLAN_CODES = Object.freeze([
   "dual_language_monthly",
   "tools_monthly",
   "all_access_monthly",
-  "japanese_lifetime",
-  "all_access_lifetime",
 ]);
 export const COMPATIBLE_PLAN_CODES = Object.freeze([
   ...PURCHASABLE_PLAN_CODES,
+  "all_access_lifetime",
+  "japanese_lifetime",
   "dual_language_lifetime",
   "legacy_all_monthly",
   "legacy_all_lifetime",
@@ -117,7 +117,7 @@ export function validateTrialLanguage(planCode, value) {
 export function qrResourceIdFor(paymentMethod, planCode) {
   const method = normalizePaymentMethod(paymentMethod);
   const plan = String(planCode || "").trim();
-  if (![...PURCHASABLE_PLAN_CODES, "dual_language_lifetime"].includes(plan)) {
+  if (![...PURCHASABLE_PLAN_CODES, "japanese_lifetime", "all_access_lifetime", "dual_language_lifetime"].includes(plan)) {
     throw new Task13Error("该套餐未配置收款二维码", 400, "payment_qr_not_configured");
   }
   return `qr-v1:${method}:${plan}`;
@@ -144,6 +144,7 @@ export function publicPlanPayload(row, entitlementRows = []) {
     price: Number.isInteger(price) ? String(price) : price.toFixed(2).replace(/0+$/, "").replace(/\.$/, ""),
     currency: String(row.currency || "CNY"),
     lifetime: Boolean(row.lifetime),
+    duration_days: PURCHASABLE_PLAN_CODES.includes(row.code) ? 30 : 0,
     duration_months: Number(row.duration_months || 0),
     purchasable: Boolean(row.purchasable),
     priority: Number(row.priority || 0),

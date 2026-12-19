@@ -122,7 +122,7 @@ try {
 
   const plans = await request(db, storage, "/api/membership/plans");
   assert.equal(plans.response.status, 200);
-  assert.equal(plans.payload.plans.length, 8);
+  assert.equal(plans.payload.plans.length, 6);
   const byCode = new Map(plans.payload.plans.map((plan) => [plan.code, plan]));
   assert.deepEqual(
     {
@@ -139,7 +139,10 @@ try {
     },
   );
   assert.deepEqual(byCode.get("finance_monthly").entitlements, ["finance_access"]);
-  for (const code of ["all_access_monthly", "all_access_lifetime"]) {
+  assert.equal(plans.payload.plans.some(p => p.lifetime), false);
+  const historical = await db.prepare("SELECT entitlement_code FROM task13_membership_entitlements WHERE plan_code='all_access_lifetime'").all();
+  for (const right of ["finance_access","notification_archive_access"]) assert(historical.results.some(e=>e.entitlement_code===right));
+  for (const code of ["all_access_monthly"]) {
     assert.equal(byCode.get(code).entitlements.includes("finance_access"), true);
     assert.equal(byCode.get(code).entitlements.includes("notification_archive_access"), true);
   }

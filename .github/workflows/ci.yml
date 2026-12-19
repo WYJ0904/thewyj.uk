@@ -488,7 +488,7 @@ jobs:
           node qa/task28/workerd.mjs 2>&1 | tee artifacts/task28-workerd.log
           npm install --prefix .wrangler/task27-reference/otpauth-lab --ignore-scripts --no-audit --no-fund --no-save otpauth@9.6.0 jsqr@1.4.0
           node qa/task27/workerd.mjs 2>&1 | tee artifacts/task27-workerd.log
-          node --test qa/ds-recharge-notification/workerd.test.mjs 2>&1 | tee artifacts/ds-recharge-notification-workerd.log
+          node --test qa/task68-wallet.test.mjs qa/ds-recharge-notification/workerd.test.mjs 2>&1 | tee artifacts/ds-recharge-notification-workerd.log
           npx wrangler deploy --dry-run --config wrangler.ds-recharge-notifications.jsonc --env production --outdir .wrangler/ds-recharge-ci 2>&1 | tee artifacts/ds-recharge-notification-worker-build.log
           npm run test:task29 2>&1 | tee artifacts/task29-backup-restore.log
           node qa/task29/workerd.mjs 2>&1 | tee artifacts/task29-workerd.log
@@ -499,6 +499,7 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_task13_d1_js.mjs 2>&1 | tee artifacts/task13-cloud-integration.log
+          node qa/task67/commerce.mjs 2>&1 | tee artifacts/task67-membership.log
 
       - name: Test Task 14 temporary sharing and private file integration
         run: |
