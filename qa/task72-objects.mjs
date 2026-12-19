@@ -48,6 +48,10 @@ test('synthetic frozen business adapters preserve unrelated objects, retire link
   await q(`INSERT INTO task48_knowledge_chunks(id,doc_id,user_id,chunk_index,content_text,created_at,vector_id)
     VALUES('chunk',?,?,0,'test','',?)`,doc,subject,doc+':0').run();
   await q("INSERT INTO task48_knowledge_fts VALUES('chunk',?,?,'test','test')",doc,subject).run();
+  await db.exec("UPDATE task22_shares SET access_scope='share' WHERE id='synthetic-transfer-share'");
+  await q(`INSERT INTO task22_download_grants(token_digest,share_id,created_at,expires_at)
+    VALUES(?,'synthetic-transfer-share','','2090-01-01T00:00:00.000Z')`,'c'.repeat(64)).run();
+  const grantState=()=>q("SELECT state FROM task22_download_grants WHERE share_id='synthetic-transfer-share'").first('state');
   await bucket.put(key(sibling),new Uint8Array(bytes));
   for(const [domain,item_id,path] of [['transfer',transfer,key(transfer)],['chat',chat,roomKey],['media',media,mediaKey],['knowledge',knowledge,key(knowledge)]]){
     await bucket.put(path,new Uint8Array(bytes));
@@ -55,6 +59,19 @@ test('synthetic frozen business adapters preserve unrelated objects, retire link
     await q("INSERT INTO task72_cleanup VALUES(?,?,?,?,?,'pending')",generation,subject,domain,item_id,bytes).run();
     await assert.rejects(ports.deleteOwned(job,async()=>false),/STALE_CLEANUP/);
     assert.ok(await bucket.head(path));
+    if(domain==='transfer'){
+      // Inject a failure both at link revocation and after the grant update.
+      // The D1 batch must roll back before any R2 or derivative deletion.
+      for(const point of ['UPDATE OF state ON task22_download_grants','DELETE ON task22_share_files']){
+        await db.exec(`CREATE TRIGGER fixture_failure BEFORE ${point} BEGIN SELECT RAISE(ABORT,'fixture rollback'); END;`);
+        await assert.rejects(ports.deleteOwned(job,async()=>true),/fixture rollback/);
+        await db.exec('DROP TRIGGER fixture_failure');
+        assert.equal(await grantState(),'active');
+        assert.equal(await q("SELECT count(*) AS n FROM task22_share_files WHERE share_id='synthetic-transfer-share'").first('n'),2);
+        assert.ok(await bucket.head(path));
+        assert.equal(cleared.size,0);
+      }
+    }
     if(domain==='media'){
       const altered=storageCleanupPorts({db,env:{...env,WYJ_STORAGE:{head:async k=>({...await bucket.head(k),version:'changed'})}},
         assertFrozen:async()=>true,purgeDerived:async()=>{},verifyDerived:async()=>true});
@@ -71,6 +88,7 @@ test('synthetic frozen business adapters preserve unrelated objects, retire link
     assert.equal(await ports.verifyReceipt(job),'complete');
     assert.equal(await ports.verifyReceipt(job),'complete');
     assert.equal(await bucket.head(path),null);
+    assert.equal(await grantState(),'revoked');
     assert.ok(await bucket.head(key(sibling)));
     assert.ok(await q("SELECT 1 FROM task71_inventory WHERE item_id=?",sibling).first());
     await q("UPDATE task72_cleanup SET state='complete' WHERE item_id=?",item_id).run();
