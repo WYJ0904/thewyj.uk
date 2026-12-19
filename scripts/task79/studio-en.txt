@@ -1,0 +1,59 @@
+# cefr_a1｜A lost coat｜辨认颜色和位置，用简单句描述失物。
+My coat is green. It is on the bench by the door. The black coat is Ben’s.
+Listen for two colours. On the second pass, point to each owner as you say the colour.
+Tell a friend which coat is yours and where to find it.｜My coat is green. It’s on the bench by the door.｜保留 green 和 bench。若说成 under，要重新核对位置词。
+Write a short label for each coat. Use “mine” for your own.｜Green coat — mine. Black coat — Ben’s.｜mine 可以单独表示我的，Ben’s 结尾的所有格不能漏。
+What colour is the speaker’s coat?｜Black｜*Green｜White｜开头的 my coat 和 green 对应。
+Where is it?｜Under a chair｜In a bag｜*On a bench｜on the bench 表示在长凳上。
+Whose coat is black?｜*Ben’s｜The speaker’s｜No one’s｜最后一句中的 Ben’s 表示本的。
+Which answer works for “Is the green coat yours?” if you are the speaker?｜Yes, it is my.｜*Yes, it’s mine.｜Yes, it is me.｜独立表示所属用 mine。my 后面要有名词。
+
+# cefr_a2｜A phone message｜记录更改后的时间，回电确认一项安排。
+Hi Max, it’s Ana. I can’t meet you at six. My bus is late. Can we meet at a quarter past six outside the cinema? I’ve got both tickets.
+Write the first time in pencil. Replace it only after you hear the question. Listen again for who has the tickets.
+Answer as Max. Agree to the new time and repeat the place.｜That’s fine, Ana. I’ll see you outside the cinema at six fifteen.｜地点要保留 outside。six fifteen 与 a quarter past six 等值。
+Text a friend about Ana’s delay and the tickets. Use two sentences.｜Ana’s bus is late. She has both tickets.｜原因是公交晚点，票在 Ana 手中。不要把 have got 误读成还需要去买。
+Who left the message?｜*Ana｜Max｜The driver｜it’s Ana 表明来电者身份。
+What new time does she suggest?｜5.45｜*6.15｜6.45｜a quarter past 表示过了十五分钟。
+What is already arranged?｜A taxi is waiting.｜Max has bought food.｜*Ana has both tickets.｜末句用 I’ve got 表示已经持有。
+Which reply confirms the proposed place?｜See you inside the cinema.｜*I’ll wait outside the cinema.｜I’ll wait on the bus.｜outside 指电影院外，不能换成 inside。
+
+# cefr_b1｜Taking a shift｜分辨临时请求与对等回报，礼貌提出替代时段。
+Could you cover the front desk for me on Friday morning? I have a driving lesson that I can’t move. In return, I could take your Saturday afternoon shift. If that doesn’t work, let me know by Wednesday evening.
+Make two columns for the favour and the offer. On the second pass, add the deadline for a reply if you cannot help.
+Decline Friday morning politely. Offer a different time and ask whether it would help.｜I’m sorry, I’m busy on Friday morning. I could cover the desk after lunch instead. Would that help?｜提到原请求、具体可行时段和确认问题，不能只说 Maybe later。
+Assume you can swap. Confirm in writing who will work each shift.｜I’ll cover your Friday morning shift at the front desk. You’ll take my Saturday afternoon shift in return.｜从听者角度写 I 和 you，检查两天上午下午是否对应。
+When does the caller need cover?｜Wednesday evening｜Saturday afternoon｜*Friday morning｜第一句的请求是周五上午代班。
+Why is cover needed?｜*The caller cannot reschedule a driving lesson.｜The front desk is closing.｜The caller has lost a key.｜can’t move 在这里指课程时间无法调整。
+What does the caller offer in return?｜A free driving lesson｜*Working on Saturday afternoon｜An extra day off on Wednesday｜In return 引出回报，而非最初请求。
+When should the listener report a problem with the plan?｜On Friday afternoon｜After the weekend｜*By Wednesday evening｜by 给出最晚回复时间，前提是安排不可行。
+
+# cefr_b2｜Correcting a public notice｜提取临时调整的范围，改写不准确的标题。
+You may have seen a post saying the entire riverside path is closed. In fact, only the stretch between the bridge and the old mill is affected. Cyclists should follow the signs through the market. People on foot can still use the steps beside the mill. We expect to reopen on Thursday, provided the inspection goes ahead on Wednesday.
+Mark the correction after “in fact”. Listen again for two different routes and the condition attached to reopening.
+Give a brief announcement to a mixed group of walkers and cyclists. Include both routes.｜Only the section from the bridge to the old mill is closed. Cyclists should go through the market. Walkers can use the steps beside the mill.｜先限定路段，再按人群分配路线。若省略 only，检查听众是否会误以为全线封闭。
+Replace “Entire path shut until Thursday” with a precise headline and one qualifying sentence.｜Bridge-to-mill section closed. Reopening is expected on Thursday if Wednesday’s inspection goes ahead.｜标题限定范围。正文用 expected 和 if 保留预计性质及前提。
+Which part is affected?｜*The stretch from the bridge to the old mill｜The entire riverbank｜The market square｜in fact 后修正了全线关闭的说法。
+Who is directed through the market?｜People on foot only｜All visitors｜*Cyclists｜骑车者走市场，步行者仍可使用台阶。
+What is planned for Wednesday?｜Reopening｜*An inspection｜A cycling event｜周三安排检查，周四才是预计重开时间。
+Which sentence preserves the speaker’s degree of certainty?｜Thursday’s reopening is guaranteed.｜The inspection has been cancelled.｜*Reopening is expected if the inspection takes place.｜预计和条件都需要保留。
+
+# cefr_c1｜A qualified recommendation｜提炼带有保留意见的建议，准确转述调查局限。
+I’d be reluctant to read the drop in complaints as a vote of confidence. We moved the form behind a sign-in screen in March, which may have put some people off. By all means retain the new layout, but give visitors a way to comment without an account before we draw conclusions about satisfaction.
+Note the observed change and the possible explanation separately. Replay the argument from “by all means” to catch what the speaker would keep.
+Brief a manager in three sentences. Separate the observation, the hypothesis and the recommendation.｜Complaints fell. Requiring people to sign in may have discouraged feedback. Keep the layout but restore a way to comment without an account before interpreting the figures.｜第二句用 may have 标记推测。第三句同时保留版式和无需账号的反馈途径。
+Write a neutral minute in no more than 35 words. Do not invent a decision.｜The speaker cautioned against treating fewer complaints as evidence of satisfaction and suggested retaining the layout while allowing comments without an account.｜用 cautioned 或 suggested 表示发言，不可把建议写成 approved。检查结论是否仍有保留。
+What was directly observed?｜Satisfaction rose.｜*Complaints declined.｜Visitors stopped signing in altogether.｜drop in complaints 是实际观察，满意度是否上升尚无结论。
+What might the change in March have done?｜*Discouraged some potential respondents｜Guaranteed more accurate reporting｜Removed the sign-in screen｜put some people off 表示劝退部分人，may have 保留不确定性。
+What does “by all means” concede here?｜The results prove success.｜All users should register.｜*The new layout can stay.｜让步对象是版式，后面仍要求改进反馈入口。
+Which verb most accurately introduces the proposed change in minutes?｜Implemented｜*Suggested｜Ratified｜发言是提议，不提供执行或正式批准的证据。
+
+# cefr_c2｜A concession with teeth｜把克制的反讽转述为中性陈述，在书面回应中保留逻辑张力。
+It is generous of the board to invite us to shape the programme, particularly now that the budget, the venues and the dates are settled. I wouldn’t for a moment suggest that choosing the colour of the posters is beneath us. I should merely like to know which of the decisions that still matter remains open to persuasion.
+On the first pass, list what is settled. On the second, listen for how “generous”, “particularly” and “merely” frame the contrast. Test a literal reading against the closing question.
+Convey the criticism to the chair without imitating the speaker’s irony. Preserve the difference between doubt and certainty.｜The speaker questions how much influence participants can still exercise, given the commitments already made, and asks which substantive decisions could still be reconsidered.｜点明决策空间与既定承诺的矛盾。末句是质询，避免断言所有事项已无商量余地。
+Draft a two-sentence reply as chair. Acknowledge the constraint and propose one meaningful opening without pretending it already exists.｜The agreed budget, venues and dates limit what we can change. I propose that we reopen the choice of speakers and publish how participants’ recommendations affect the shortlist.｜用 I propose 区分新提议和既成安排。举出会影响实质内容的选项，并说明反馈如何影响它。
+Which decisions are described as settled?｜Poster colour and typography｜The choice of every speaker｜*Budget, venues and dates｜列举了三项已定条件，没有提到演讲人已经确定。
+What gives “generous” its ironic force?｜*The invitation follows decisions that constrain participation.｜The programme has received unexpected funding.｜The board is offering to pay its critics.｜邀请发生在多项重要条件敲定后，与表面的慷慨形成反差。
+Why mention poster colour?｜To settle a design dispute｜*To contrast a minor choice with substantive influence｜To reject all design work as undignified｜说话人刻意否认轻视设计，重点在它与实质决策权的距离。
+Which report best preserves the final question’s scope?｜The board confirmed that nothing can change.｜The speaker demanded that every decision be reversed.｜*The speaker asked what meaningful choices were still negotiable.｜问的是还有哪些重要选择可以讨论。原话没有确认一切已定，也未要求全部推翻。
