@@ -1,4 +1,5 @@
 import { sha256Hex } from "./cloudflare-foundation.mjs";
+import { hasLanguageEntitlement } from "./task15-model.mjs";
 import { COURSE_VERSION } from "./task26-catalog.mjs";
 import { ALGORITHM_VERSION, masteryView } from "./task26-mastery.mjs";
 import { reconcilePoint } from "./task26-service.mjs";
@@ -394,6 +395,30 @@ function serializePackMeta(row) {
   };
 }
 
+// The caller resolves the current Task13 account on every request. Never trust a
+// client-supplied level, plan, earlier attempt receipt or review ticket as a grant.
+const freeLevels = new Set(["starter", "jlpt_n5", "jlpt_n4", "cefr_a1", "cefr_a2"]);
+export function curriculumAccess(actor, course) {
+  const level = TASK49_LEVEL_TAXONOMY.find(entry => entry.code === course.level_code && entry.language === course.language);
+  if (!level) return "locked";
+  if (freeLevels.has(level.code)) return "free";
+  const revoked = actor?.revoked_entitlements || [];
+  if (revoked.includes("language_" + level.language + "_access")) return "locked";
+  return hasLanguageEntitlement(actor, level.language) ? "member" : "locked";
+}
+
+function requireCourseAccess(actor, course) {
+  if (!course || course.status !== "active") throw new CurriculumError("课程已停用", 404, "curriculum_course_not_found");
+  if (curriculumAccess(actor, course) === "locked") {
+    throw new CurriculumError("需要当前语言的会员权益，原有进度已保留", 403, "curriculum_language_required");
+  }
+}
+
+async function checkLessonCourse(db, actor, lesson) {
+  const course = await firstRow(db, "SELECT language, level_code, status FROM task49_courses WHERE id = ?1", [lesson.course_id]);
+  requireCourseAccess(actor, course);
+}
+
 export async function listCurriculumCourses(db, actor, { language = "", level = "", category = "" } = {}) {
   await ensureBuiltinCurriculumSeeded(db);
   const clauses = ["c.status = 'active'", "p.status = 'active'"];
@@ -433,6 +458,7 @@ export async function listCurriculumCourses(db, actor, { language = "", level = 
       const enr = enrollmentByCourse.get(c.id);
       return {
         id: c.id,
+        access: curriculumAccess(actor, c),
         pack_id: c.pack_id,
         pack_key: c.pack_key,
         version: c.version,
@@ -503,6 +529,7 @@ export async function getCurriculumCourseDetail(db, actor, courseIdRaw) {
     throw new CurriculumError("课程不存在或已下线", 404, "curriculum_course_not_found");
   }
 
+  requireCourseAccess(actor, course);
   const units = await allRows(
     db,
     "SELECT * FROM task49_units WHERE course_id = ?1 AND status = 'active' ORDER BY unit_order ASC",
@@ -592,6 +619,7 @@ export async function getCurriculumCourseDetail(db, actor, courseIdRaw) {
 
   return {
     course: {
+      access: curriculumAccess(actor, course),
       id: course.id,
       pack_id: course.pack_id,
       pack_key: course.pack_key,
@@ -657,7 +685,7 @@ export async function getCurriculumLesson(db, actor, lessonIdRaw) {
   const lessonId = String(lessonIdRaw || "").trim();
   const lesson = await firstRow(
     db,
-    `SELECT l.*, c.language, c.title AS course_title, c.level_label, c.pack_id, c.version AS course_version,
+    `SELECT l.*, c.language, c.title AS course_title, c.level_code, c.level_label, c.pack_id, c.version AS course_version,
             u.title AS unit_title, u.unit_order
      FROM task49_lessons l
      JOIN task49_courses c ON c.id = l.course_id
@@ -668,6 +696,7 @@ export async function getCurriculumLesson(db, actor, lessonIdRaw) {
   if (!lesson) {
     throw new CurriculumError("章节不存在或已停用", 404, "curriculum_lesson_not_found");
   }
+  await checkLessonCourse(db, actor, lesson);
 
   const exercises = await allRows(
     db,
@@ -731,6 +760,7 @@ export async function getCurriculumLesson(db, actor, lessonIdRaw) {
 
   return {
     lesson: {
+      access: curriculumAccess(actor, lesson),
       id: lesson.id,
       course_id: lesson.course_id,
       course_title: lesson.course_title,
@@ -807,6 +837,7 @@ export async function markLessonStudied(db, actor, lessonIdRaw) {
   if (!lesson) {
     throw new CurriculumError("章节不存在或已停用", 404, "curriculum_lesson_not_found");
   }
+  await checkLessonCourse(db, actor, lesson);
   const now = nowIso();
   await db.batch([
     db.prepare(
@@ -1143,6 +1174,7 @@ export async function submitCurriculumExercise(db, actor, exerciseIdRaw, input =
     throw new CurriculumError("所属课程或章节不可用", 404, "curriculum_lesson_not_found");
   }
 
+  requireCourseAccess(actor, course);
   const requestDigest = await sha256Hex(JSON.stringify({ exerciseId, answer: input.answer ?? null }));
   const existingAttempt = await firstRow(
     db,
@@ -1357,6 +1389,7 @@ export async function completeCurriculumLesson(db, actor, lessonIdRaw) {
   if (!lesson) {
     throw new CurriculumError("章节不存在或已停用", 404, "curriculum_lesson_not_found");
   }
+  await checkLessonCourse(db, actor, lesson);
   const prereqMet = !lesson.prerequisite_lesson_id
     || (await firstRow(db, "SELECT status FROM task49_user_lesson_progress WHERE user_id = ?1 AND lesson_id = ?2", [actor.id, lesson.prerequisite_lesson_id]))?.status === "completed";
   if (!prereqMet) {
@@ -1484,7 +1517,7 @@ export async function getNextCurriculumDueReview(db, actor, { language = "" } = 
 
   const exercises = await allRows(
     db,
-    `SELECT e.*, l.title AS lesson_title, c.title AS course_title, c.language AS course_language
+    `SELECT e.*, l.title AS lesson_title, c.title AS course_title, c.language AS course_language, c.level_code
      FROM task49_exercises e
      JOIN task49_lessons l ON l.id = e.lesson_id
      JOIN task49_courses c ON c.id = e.course_id
@@ -1498,8 +1531,16 @@ export async function getNextCurriculumDueReview(db, actor, { language = "" } = 
 
   let chosenPoint = null;
   let chosenEx = null;
-  for (const pt of overduePoints) {
-    const matches = exercises.filter((ex) => ex.knowledge_id === pt.knowledge_id && ex.course_language === pt.language);
+  const visible = new Map();
+  for (const ex of exercises) {
+    if (curriculumAccess(actor, { language: ex.course_language, level_code: ex.level_code }) === "locked") continue;
+    const key = ex.course_language + ":" + ex.knowledge_id;
+    if (!visible.has(key)) visible.set(key, []);
+    visible.get(key).push(ex);
+  }
+  const due = overduePoints.filter(pt => visible.has(pt.language + ":" + pt.knowledge_id));
+  for (const pt of due) {
+    const matches = visible.get(pt.language + ":" + pt.knowledge_id);
     if (!matches.length) continue;
     chosenPoint = pt;
     chosenEx = matches.find((ex) => ex.id !== recentTicket?.question_id) || matches[0];
@@ -1573,7 +1614,7 @@ export async function getNextCurriculumDueReview(db, actor, { language = "" } = 
   ]);
 
   return {
-    due_count: overduePoints.length,
+    due_count: due.length,
     review: {
       ticket_id: ticketId,
       language: chosenPoint.language,
@@ -1614,6 +1655,17 @@ export async function submitCurriculumDueReview(db, actor, input = {}, request =
   if (!ticket) {
     throw new CurriculumError("复习题目不存在或不属于当前账户", 404, "curriculum_review_ticket_not_found");
   }
+  const exercise = await firstRow(
+    db,
+    "SELECT * FROM task49_exercises WHERE id = ?1",
+    [ticket.question_id],
+  );
+  if (!exercise || exercise.status !== "active") {
+    throw new CurriculumError("关联课程练习题已下线", 404, "curriculum_exercise_not_found");
+  }
+  const lesson = await firstRow(db, "SELECT * FROM task49_lessons WHERE id = ?1", [exercise.lesson_id]);
+  const course = await firstRow(db, "SELECT * FROM task49_courses WHERE id = ?1", [exercise.course_id]);
+  requireCourseAccess(actor, course);
   const eventId = String(input.event_id || ticketId).trim().slice(0, 100);
   const digest = await sha256Hex(JSON.stringify({ ticket_id: ticketId, event_id: eventId, answer: input.answer ?? null }));
   const existingEv = await firstRow(
@@ -1634,16 +1686,6 @@ export async function submitCurriculumDueReview(db, actor, input = {}, request =
     throw new CurriculumError("复习凭据已过期，请刷新获取最新待复习题", 410, "curriculum_review_ticket_expired");
   }
 
-  const exercise = await firstRow(
-    db,
-    "SELECT * FROM task49_exercises WHERE id = ?1",
-    [ticket.question_id],
-  );
-  if (!exercise) {
-    throw new CurriculumError("关联课程练习题已下线", 404, "curriculum_exercise_not_found");
-  }
-  const lesson = await firstRow(db, "SELECT * FROM task49_lessons WHERE id = ?1", [exercise.lesson_id]);
-  const course = await firstRow(db, "SELECT * FROM task49_courses WHERE id = ?1", [exercise.course_id]);
   const graded = gradeCurriculumExercise(exercise, input.answer, ticket.language);
   const now = nowIso();
   const responseMs = Math.max(0, Math.min(600_000, Math.trunc(Number(input.response_ms || 0))));
@@ -1753,6 +1795,7 @@ export async function submitCurriculumDueReview(db, actor, input = {}, request =
 export async function getCurriculumOverview(db, actor) {
   await ensureBuiltinCurriculumSeeded(db);
   const catalog = await listCurriculumCourses(db, actor);
+  const readable = new Set(catalog.courses.filter(c => c.access !== "locked").map(c => c.id));
   const enrollments = catalog.courses.filter((c) => c.progress.enrolled);
 
   const masteryRows = await allRows(
@@ -1789,7 +1832,7 @@ export async function getCurriculumOverview(db, actor) {
     }
   }
   const dueReviews = masteryPoints
-    .filter((p) => p.overdue)
+    .filter((p) => p.overdue && readable.has(p.course_id))
     .sort((a, b) => b.review_priority - a.review_priority)
     .slice(0, 20);
 
@@ -1806,7 +1849,7 @@ export async function getCurriculumOverview(db, actor) {
   const curriculumWrongItems = [];
   for (const r of wrongRows) {
     const payload = safeJsonParse(r.payload_json, null);
-    if (payload?.curriculum?.lesson_id) {
+    if (payload?.curriculum?.lesson_id && readable.has(payload.curriculum.course_id)) {
       curriculumWrongItems.push({
         record_id: r.record_id,
         word: payload.word,
@@ -1901,7 +1944,9 @@ export async function importCurriculumPackAdmin(db, actor, rawPack) {
   );
   const action = activePrev ? "update" : "import";
   const stmts = buildMaterializePackStatements(db, validated, String(actor.id), action, activePrev?.version || "");
-  await runStatementsInBatches(db, stmts);
+  // Commit small packs atomically so a failed lesson cannot leave a published partial pack.
+  if (stmts.length <= 100) await db.batch(stmts);
+  else await runStatementsInBatches(db, stmts);
   const saved = await firstRow(db, "SELECT * FROM task49_content_packs WHERE id = ?1", [validated.id]);
   return { imported: true, action, pack: serializePackMeta(saved) };
 }
