@@ -176,6 +176,8 @@ const LEARNING_SHELL = [
 const IMPORT_SHELL = [
   "/js/finance/bill-dialog.js?release=20261220-aeris-joint-83-84",
   "/js/finance/bill-import.js?release=20261220-aeris-joint-83-84",
+  "/js/knowledge/clip.js?release=20261220-aeris-joint-83-84",
+  "/js/knowledge/clip-doc.js?release=20261220-aeris-joint-83-84",
 ];
 const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL, ...TASK41_SHELL, ...TASK42_SHELL, ...TASK45_SHELL, ...TASK54_SHELL, ...TASK57_SHELL, ...TASK59_SHELL, ...TASK77_SHELL, ...LEARNING_SHELL, ...IMPORT_SHELL];
 const INSTALL_SHELL = REQUIRED_SHELL;
@@ -319,9 +321,11 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/language/diagnosis.js?release=20261220-aeris-joint-83-84": "49aa1d5dbc71f086ec370129417a1e97ea9ae87ebc0efff4e216e49d2332f81c",
   "/js/language/diagnosis-files.js?release=20261220-aeris-joint-83-84": "7c175a6cd14220860da6526921d0bee314019db97e407ade4321e27368d427d8",
   "/js/finance/bill-dialog.js?release=20261220-aeris-joint-83-84": "bb7e26014955ccfb93c8fd71fcd12aa45135087c19b3387b7fb5d95d5f4e7a56",
-  "/js/finance/bill-import.js?release=20261220-aeris-joint-83-84": "0b4df98044442124ba658100491dac9877b5d62bdc7c8602bf2819b6d4edf76d"
+  "/js/finance/bill-import.js?release=20261220-aeris-joint-83-84": "0b4df98044442124ba658100491dac9877b5d62bdc7c8602bf2819b6d4edf76d",
+  "/js/knowledge/clip.js?release=20261220-aeris-joint-83-84": "cba6692bbadfd93c46fabb53e796e45d30258667d7e694aaa58a54021abe9af6",
+  "/js/knowledge/clip-doc.js?release=20261220-aeris-joint-83-84": "5cd738e29a3ff89cf2f09ec8c6bb910d344965637ecc9b1010008a43d103ae60"
 });
-const PUBLICATION_HASH = "905e5affbb6ea2dfc36e7851714a96466c99cfe84e571ae04018f7a8010fbba5";
+const PUBLICATION_HASH = "3275f367951d8e6812e7dbdb46c5bdcd378582f006af42b7dde812f3d5de356e";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

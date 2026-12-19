@@ -23,13 +23,13 @@ assert.deepEqual(publication.task40,['study-plan','study-planner-view'].map(name
 assert.deepEqual(publication.required,[...prior,...publication.dashboard,...publication.rooms,...publication.task40,...publication.sharing,...publication.pk,...publication.workflows,...publication.i18n,...publication.architecture,...publication.loading,...publication.capsule,...publication.rewards,...publication.learning,...publication.bills]);
 assert.deepEqual(publication.i18n,['account/event-copy','tools/catalog-locales','core/locale','core/messages','core/language-preference','core/i18n'].map(name=>'/js/'+name+'.js?release='+ASSET_RELEASE));
 checkArchitectureLayer(publication, ASSET_RELEASE);
-assert.equal(publication.required.length,109+26+4+1 + 2 + 4 + 2);
+assert.equal(publication.required.length,109+26+4+1 + 2 + 4 + 4);
 assert.deepEqual(publication.rooms,["room-store","room-client","room-crypto","room-media","openpgp-6.3.3","room"].map(name=>"/js/tools/"+name+".js?release="+ASSET_RELEASE));
 for(const asset of [...publication.task27,...publication.dashboard,...publication.rooms,...publication.task40,...publication.sharing,...publication.pk,...publication.workflows,...publication.i18n,...publication.architecture,...publication.loading,...publication.capsule,...publication.rewards,...publication.learning,...publication.bills])assert.match(publication.integrity[asset] || '',/^[a-f0-9]{64}$/u);
 assert.deepEqual(publication.pk,[`/js/language/pk.js?release=${ASSET_RELEASE}`]);
 assert.deepEqual(publication.workflows,["workflow-rule","workflow-automation"].map(name=>"/js/tools/"+name+".js?release="+ASSET_RELEASE));
  assert.deepEqual(publication.sharing,['js/tools/share-viewer','share-entry'].map(name=>`/${name}.js?release=${ASSET_RELEASE}`));
-assert.equal(Object.keys(publication.integrity).length,100+26+4+1 + 2 + 4 + 2);
+assert.equal(Object.keys(publication.integrity).length,100+26+4+1 + 2 + 4 + 4);
 assert.ok(publication.integrity[publication.finance[0]]);
 assert.notEqual(publication.publication,expectedCacheName);
 const oldCache='wyj-shell-20261001-aeris-p5-retained-fixture-es-modules',userCache='p5-user-fixture';

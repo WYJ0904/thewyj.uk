@@ -45,7 +45,7 @@ export function checkArchitectureLayer(meta, release) {
     .update(JSON.stringify(task52Baseline(urls, release).map(url => url.replaceAll(release,'RELEASE')))).digest('hex');
   const loading = ['/js/core/entry-guard.js','/assets/knowledge.css','/assets/curriculum.css','/assets/profile.css'];
   assert.deepEqual(meta.loading, loading.map(path => path+'?release='+release));
-  assert.deepEqual(meta.bills, ["/js/finance/bill-dialog.js","/js/finance/bill-import.js"].map(path => path + "?release=" + release));
+  assert.deepEqual(meta.bills, ["/js/finance/bill-dialog.js","/js/finance/bill-import.js","/js/knowledge/clip.js","/js/knowledge/clip-doc.js"].map(path => path + "?release=" + release));
   assert.deepEqual(meta.learning, ["/js/language/listening.js","/js/core/zip.js","/js/language/diagnosis.js","/js/language/diagnosis-files.js"].map(path => path + "?release=" + release));
   assert.deepEqual(meta.rewards, ["/js/core/progress-poster.js", "/js/membership/invites.js"].map(path => path + "?release=" + release));
   assert.deepEqual(meta.capsule, ["/js/core/status-capsule.js?release=" + release]);
