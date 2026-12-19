@@ -1,7 +1,7 @@
-import { bindMessages, t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { bindMessages, t } from './i18n.js?release=20261219-aeris-task59-status';
 // Task3 gestures restored from the pre-I04 controller. The shared preference
 // owner persists content modes, keeping desktop and mobile coordinates local.
-import { WIDGET_IDS, WIDGET_MODES, defaultHomeWidgets, sanitizeHomeWidgets, isHomeWidgetDesktop, rotatedWidgetBox, layoutHomeWidgets, layoutMobileWidgets, widgetGeometry, widgetProfile, clampWidgetValue } from "./home-widget-layout.js?release=20261219-aeris-task58-workspaces-r3";
+import { WIDGET_IDS, WIDGET_MODES, defaultHomeWidgets, sanitizeHomeWidgets, isHomeWidgetDesktop, rotatedWidgetBox, layoutHomeWidgets, layoutMobileWidgets, widgetGeometry, widgetProfile, clampWidgetValue } from "./home-widget-layout.js?release=20261219-aeris-task59-status";
 const clamp = clampWidgetValue;
 export function createFloatingCards({root, preferences, navigate, view=window}) {
   const panel = root.querySelector("#personalFloatingCards");
