@@ -1,3 +1,4 @@
+import { guardedStatements } from "./d1-statements.mjs";
 import { scanFileOrphans, cleanupStorageBudget } from './secure-file-cleanup.mjs';
 import { hasAccountEntitlement } from "./task13-model.mjs";
 import { executeIdempotent } from "./task33-idempotency.mjs";
@@ -50,17 +51,7 @@ function requireStorage(storage) {
   return storage;
 }
 
-async function first(db, sql, values = []) {
-  return await requireDatabase(db).prepare(sql).bind(...values).first();
-}
-
-async function all(db, sql, values = []) {
-  return (await requireDatabase(db).prepare(sql).bind(...values).all()).results || [];
-}
-
-async function run(db, sql, values = []) {
-  return await requireDatabase(db).prepare(sql).bind(...values).run();
-}
+const { first, all, run } = guardedStatements(requireDatabase);
 
 function changes(result) {
   return Number(result?.meta?.changes || 0);

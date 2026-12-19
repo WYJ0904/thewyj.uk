@@ -1,14 +1,14 @@
+import { logServerError } from "./server-log.mjs";
+import { localizedError, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
   apiError,
   classifyCloudError,
-  enforceD1RateLimit,
   featureFlags,
-  jsonResponse,
   sameOriginResult,
 } from "./cloudflare-foundation.mjs";
-import { SecureFileError, readFileJson } from './secure-file-policy.mjs';
+import { SecureFileError, readFileJson as readJson } from './secure-file-policy.mjs';
 import { authorizeFileMaintenance } from './secure-file-maintenance.mjs';
-import { resolveTask12Account } from "./task12-auth.mjs";
+import { routeAccount, resolveTask12Account } from "./task12-auth.mjs";
 import { task20TokenFromRequest } from "./task20-model.mjs";
 import { handleEncryptedRoom } from "./task38-room-service.mjs";
 import { extractIdempotencyKey } from "./task33-idempotency.mjs";
@@ -74,47 +74,12 @@ const ROUTES = new Map([
   ["GET /api/admin/task14/import/status", { mode: "import", auth: "owner", limit: 30, window: 60, cloudOnly: true }],
 ]);
 
-const METHODS_BY_PATH = new Map();
-for (const key of ROUTES.keys()) {
-  const splitAt = key.indexOf(" ");
-  const method = key.slice(0, splitAt);
-  const path = key.slice(splitAt + 1);
-  if (!METHODS_BY_PATH.has(path)) METHODS_BY_PATH.set(path, new Set());
-  METHODS_BY_PATH.get(path).add(method);
-}
-
-function requestId(context) {
-  return context.data?.requestId || "";
-}
-
-function response(payload, status, context, headers = {}) {
-  return jsonResponse(payload, status, requestId(context), headers);
-}
-
-async function readJson(request, maximumBytes) {
-  return await readFileJson(request,maximumBytes);
-}
-
-function authenticationError(result, context) {
-  return apiError(
-    String(result.code || (result.status === 401 ? "canonical_session_invalid" : "account_unavailable")),
-    result.status === 401 ? "登录会话无效，请重新登录" : "账户不可用",
-    result.status || 403,
-    requestId(context),
-  );
-}
+const METHODS_BY_PATH = methodsByPath(ROUTES);
 
 async function authenticate(context, requirement) {
   if (requirement === "public" || (requirement === 'optional' && !task20TokenFromRequest(context.request))) return null;
   const result = await resolveTask12Account(context);
-  if (!result.authenticated) return authenticationError(result, context);
-  if (requirement === "owner" && !result.account.is_super_admin) {
-    return apiError("owner_required", "只有站点所有者可以执行此操作", 403, requestId(context));
-  }
-  if (requirement === "admin" && !result.account.is_admin) {
-    return apiError("forbidden", "无管理员权限", 403, requestId(context));
-  }
-  return result.account;
+  return routeAccount(result, requirement, context);
 }
 
 function featureEnabled(descriptor, flags) {
@@ -296,9 +261,7 @@ export async function handleTask14Request(context) {
   if (!descriptor) {
     const allowed = METHODS_BY_PATH.get(url.pathname);
     if (!allowed) return null;
-    return apiError("method_not_allowed", "此接口不支持当前请求方法", 405, requestId(context), {
-      headers: { Allow: [...allowed].join(", ") },
-    });
+    return methodNotAllowed(allowed, requestId(context));
   }
   const flags = featureFlags(context.env);
   if (!featureEnabled(descriptor, flags)) {
@@ -345,10 +308,7 @@ export async function handleTask14Request(context) {
     const account = await authenticate(context, descriptor.auth);
     if (account instanceof Response) return account;
     if (descriptor.mode==='import' && method!=='GET') await authorizeFileMaintenance(context,account);
-    const rate = await enforceD1RateLimit(context, {
-      enabled: flags.d1RateLimit,
-      limit: descriptor.limit,
-      windowSeconds: descriptor.window,
+    const rate = await routeRateLimit(context, flags, descriptor, {
       scope: `${method}:${url.pathname}`,
       subject: account?.id || undefined,
     });
@@ -361,17 +321,9 @@ export async function handleTask14Request(context) {
     return await executeRoute(context, descriptor, account, flags);
   } catch (error) {
     if (error instanceof Task14Error || error instanceof SecureFileError || error?.name==='Task12Error') {
-      return apiError(error.code, error.message, error.status, requestId(context), {
-        retryable: error.retryable,
-        details: error.messageParams && { message_params: error.messageParams },
-      });
+      return localizedError(error, context);
     }
-    console.error(JSON.stringify({
-      event: "task14_cloud_error",
-      request_id: requestId(context),
-      route: url.pathname,
-      error_name: String(error?.name || "Error"),
-    }));
+    logServerError("task14_cloud_error", error, { requestId: requestId(context), route: url.pathname });
     return cloudFailure(error, context);
   }
 }

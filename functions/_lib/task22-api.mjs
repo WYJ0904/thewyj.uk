@@ -1,12 +1,12 @@
+import { logServerError } from "./server-log.mjs";
+import { requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
   apiError,
   classifyCloudError,
-  enforceD1RateLimit,
   featureFlags,
-  jsonResponse,
   sameOriginResult,
 } from "./cloudflare-foundation.mjs";
-import { SecureFileError, readFileJson } from './secure-file-policy.mjs';
+import { SecureFileError, readFileJson as readJson } from './secure-file-policy.mjs';
 import { authorizeFileMaintenance } from './secure-file-maintenance.mjs';
 import { resolveTask12Account } from "./task12-auth.mjs";
 import { recordMeteredUsage } from "./task32-service.mjs";
@@ -70,18 +70,6 @@ function descriptorFor(method, pathname) {
   }
   const descriptor = ROUTES.get(`${method} ${pathname}`);
   return descriptor ? { descriptor, routeKey: `${method} ${pathname}` } : null;
-}
-
-function requestId(context) {
-  return context.data?.requestId || "";
-}
-
-function response(payload, status, context, headers = {}) {
-  return jsonResponse(payload, status, requestId(context), headers);
-}
-
-async function readJson(request, maximumBytes) {
-  return await readFileJson(request, maximumBytes);
 }
 
 function guestIdFrom(context, payload = null) {
@@ -264,10 +252,7 @@ export async function handleTask22Request(context) {
     if (descriptor.auth === "optional" && !account && !guestIdFrom(context)) {
       return apiError("authentication_required", "请先登录或提供访客设备标识", 401, requestId(context));
     }
-    const rate = await enforceD1RateLimit(context, {
-      enabled: flags.d1RateLimit,
-      limit: descriptor.limit,
-      windowSeconds: descriptor.window,
+    const rate = await routeRateLimit(context, flags, descriptor, {
       scope: `${method}:${url.pathname}`,
       subject: account?.id || `guest:${guestIdFrom(context)}`,
     });
@@ -285,12 +270,7 @@ export async function handleTask22Request(context) {
         details: error.details,
       });
     }
-    console.error(JSON.stringify({
-      event: "task22_transfer_error",
-      request_id: requestId(context),
-      route: url.pathname,
-      error_name: String(error?.name || "Error"),
-    }));
+    logServerError("task22_transfer_error", error, { requestId: requestId(context), route: matched.routeKey.split(" ")[1] });
     const classification = classifyCloudError(error);
     const message = classification === "quota_exhausted"
       ? "Cloudflare 免费额度暂时不可用，新的文件传输已暂停"

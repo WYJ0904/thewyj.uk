@@ -10,7 +10,7 @@ export async function load(url,context,next){
   const result=await next(url,context);
   if(url.endsWith('/functions/_lib/task25-api.mjs')){
     let source=result.source.toString();
-    const anchor="console.error(JSON.stringify({ event: 'task25_error', request_id: id, kind: classifyCloudError(error) }));";
+    const anchor='logServerError("task25_error", error, { requestId: id, kind: classifyCloudError(error) });';
     if(!source.includes(anchor))throw Error('Diagnostic API anchor changed');
     source=source.replace(anchor,`globalThis.__task25Diagnostic?.events.push({type:'api_error',requestId:id,name:error?.name,message:error?.message,cause:error?.cause?.message,chain:globalThis.__task25Diagnostic.exception(error),stack:error?.stack});${anchor}`);
     return{...result,source};

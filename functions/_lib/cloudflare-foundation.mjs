@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import { shareResponse } from './share-page.mjs';
 import { applySeoResponse, handleSeoRequest } from "./seo-ssr.mjs";
 import { passwordPepperConfigured } from "./task12-crypto.mjs";
@@ -546,12 +547,7 @@ export async function cloudMiddleware(context) {
     const response = shareResponse(withSecurityHeaders(await context.next(), requestId, isApi), url.pathname);
     return await applySeoResponse(context, response);
   } catch (error) {
-    console.error(JSON.stringify({
-      event: "pages_function_error",
-      request_id: requestId,
-      route: url.pathname.startsWith('/share/') ? '/share/' : url.pathname,
-      error_name: String(error?.name || "Error"),
-    }));
+    logServerError("pages_function_error", error, { requestId, route: isApi ? "/api/" : url.pathname.startsWith("/share/") ? "/share/" : "/" });
     return withSecurityHeaders(
       apiError("internal_error", "服务暂时不可用，请稍后重试。", 500, requestId, { retryable: true }),
       requestId,

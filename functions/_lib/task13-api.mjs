@@ -1,11 +1,11 @@
+import { logServerError } from "./server-log.mjs";
+import { jsonReader, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
   apiError,
   classifyCloudError,
-  enforceD1RateLimit,
   featureFlags,
-  jsonResponse,
 } from "./cloudflare-foundation.mjs";
-import { resolveTask12Account } from "./task12-auth.mjs";
+import { routeAccount, resolveTask12Account } from "./task12-auth.mjs";
 import { recordMeteredUsage } from "./task32-service.mjs";
 import { importTask13Batch, task13ImportCounts } from "./task13-import.mjs";
 import {
@@ -58,58 +58,14 @@ const ROUTES = new Map([
   ["GET /api/admin/task13/import/status", { mode: "import", auth: "owner", limit: 30, window: 60 }],
 ]);
 
-const METHODS_BY_PATH = new Map();
-for (const key of ROUTES.keys()) {
-  const splitAt = key.indexOf(" ");
-  const method = key.slice(0, splitAt);
-  const path = key.slice(splitAt + 1);
-  if (!METHODS_BY_PATH.has(path)) METHODS_BY_PATH.set(path, new Set());
-  METHODS_BY_PATH.get(path).add(method);
-}
+const METHODS_BY_PATH = methodsByPath(ROUTES);
 
-function requestId(context) {
-  return context.data?.requestId || "";
-}
-
-function response(payload, status, context, headers = {}) {
-  return jsonResponse(payload, status, requestId(context), headers);
-}
-
-async function readJson(request, maximumBytes) {
-  if (!maximumBytes) return {};
-  const declared = Number(request.headers.get("Content-Length") || 0);
-  if (declared > maximumBytes) throw new Task13Error("请求内容过大", 413, "request_too_large");
-  const body = await request.arrayBuffer();
-  if (body.byteLength > maximumBytes) throw new Task13Error("请求内容过大", 413, "request_too_large");
-  try {
-    const payload = JSON.parse(new TextDecoder().decode(body) || "{}");
-    if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("object required");
-    return payload;
-  } catch (_) {
-    throw new Task13Error("请求 JSON 格式无效", 400, "invalid_json");
-  }
-}
-
-function authenticationError(result, context) {
-  return apiError(
-    String(result.code || (result.status === 401 ? "canonical_session_invalid" : "account_unavailable")),
-    result.status === 401 ? "登录会话无效，请重新登录" : "账户不可用",
-    result.status || 403,
-    requestId(context),
-  );
-}
+const readJson = jsonReader(Task13Error, { objectOnly: true, skipWithoutLimit: true });
 
 async function authenticate(context, requirement) {
   if (requirement === "public") return null;
   const result = await resolveTask12Account(context);
-  if (!result.authenticated) return authenticationError(result, context);
-  if (requirement === "owner" && !result.account.is_super_admin) {
-    return apiError("owner_required", "只有站点所有者可以执行此操作", 403, requestId(context));
-  }
-  if (requirement === "admin" && !result.account.is_admin) {
-    return apiError("forbidden", "无管理员权限", 403, requestId(context));
-  }
-  return result.account;
+  return routeAccount(result, requirement, context);
 }
 
 function legacyMembershipInput(payload) {
@@ -383,9 +339,7 @@ export async function handleTask13Request(context) {
   if (!descriptor) {
     const allowed = METHODS_BY_PATH.get(url.pathname);
     if (!allowed) return null;
-    return apiError("method_not_allowed", "此接口不支持当前请求方法", 405, requestId(context), {
-      headers: { Allow: [...allowed].join(", ") },
-    });
+    return methodNotAllowed(allowed, requestId(context));
   }
   const flags = featureFlags(context.env);
   if (!featureEnabled(descriptor, flags)) {
@@ -407,10 +361,7 @@ export async function handleTask13Request(context) {
     }
     const account = await authenticate(context, descriptor.auth);
     if (account instanceof Response) return account;
-    const rate = await enforceD1RateLimit(context, {
-      enabled: flags.d1RateLimit,
-      limit: descriptor.limit,
-      windowSeconds: descriptor.window,
+    const rate = await routeRateLimit(context, flags, descriptor, {
       scope: `${method}:${url.pathname}`,
       subject: account?.id || undefined,
     });
@@ -431,12 +382,7 @@ export async function handleTask13Request(context) {
         },
       });
     }
-    console.error(JSON.stringify({
-      event: "task13_cloud_error",
-      request_id: requestId(context),
-      route: url.pathname,
-      error_name: String(error?.name || "Error"),
-    }));
+    logServerError("task13_cloud_error", error, { requestId: requestId(context), route: url.pathname });
     return cloudFailure(error, context);
   }
 }

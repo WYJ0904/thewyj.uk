@@ -1,9 +1,9 @@
+import { logServerError } from "./server-log.mjs";
+import { jsonReader, localizedError, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
   apiError,
   classifyCloudError,
-  enforceD1RateLimit,
   featureFlags,
-  jsonResponse,
   sha256Hex,
 } from "./cloudflare-foundation.mjs";
 import { resolveTask12Account } from "./task12-auth.mjs";
@@ -70,30 +70,9 @@ const ROUTES = new Map([
   ["GET /api/admin/task12/import/status", { auth: "migration_admin", limit: 30, window: 60, import: true }],
 ]);
 
-const METHODS_BY_PATH = new Map();
-for (const key of ROUTES.keys()) {
-  const [method, path] = key.split(" ");
-  if (!METHODS_BY_PATH.has(path)) METHODS_BY_PATH.set(path, new Set());
-  METHODS_BY_PATH.get(path).add(method);
-}
+const METHODS_BY_PATH = methodsByPath(ROUTES);
 
-function requestId(context) {
-  return context.data?.requestId || "";
-}
-
-function response(payload, status, context, headers = {}) {
-  return jsonResponse(payload, status, requestId(context), headers);
-}
-
-async function readJson(request, maximumBytes) {
-  if (!maximumBytes) return {};
-  const declared = Number(request.headers.get("Content-Length") || 0);
-  if (declared > maximumBytes) throw new Task12Error("请求内容过大", 413, "request_too_large");
-  const body = await request.arrayBuffer();
-  if (body.byteLength > maximumBytes) throw new Task12Error("请求内容过大", 413, "request_too_large");
-  try { return JSON.parse(new TextDecoder().decode(body) || "{}"); }
-  catch (_) { throw new Task12Error("请求 JSON 格式无效", 400, "invalid_json"); }
-}
+const readJson = jsonReader(Task12Error, { skipWithoutLimit: true });
 
 function authenticationError(result, context) {
   const messages = {
@@ -484,9 +463,7 @@ export async function handleTask12Request(context) {
   if (!descriptor) {
     const allowed = METHODS_BY_PATH.get(url.pathname);
     if (!allowed) return null;
-    return apiError("method_not_allowed", "此接口不支持当前请求方法", 405, requestId(context), {
-      headers: { Allow: [...allowed].join(", ") },
-    });
+    return methodNotAllowed(allowed, requestId(context));
   }
   const flags = featureFlags(context.env);
   if (descriptor.import) {
@@ -510,8 +487,7 @@ export async function handleTask12Request(context) {
       : await cloudAuthentication(context, descriptor.auth);
     if (account instanceof Response) return account;
     if (descriptor.limit) {
-      const rate = await enforceD1RateLimit(context, {
-        enabled: flags.d1RateLimit, limit: descriptor.limit, windowSeconds: descriptor.window,
+      const rate = await routeRateLimit(context, flags, descriptor, {
         scope: `${method}:${url.pathname}`, subject: account?.id || undefined,
       });
       if (!rate.allowed) {
@@ -523,10 +499,7 @@ export async function handleTask12Request(context) {
     return await executeRoute(context, descriptor, account, flags);
   } catch (error) {
     if (error instanceof Task12Error) {
-      return apiError(error.code, error.message, error.status, requestId(context), {
-        retryable: error.retryable,
-        details: error.messageParams && { message_params: error.messageParams },
-      });
+      return localizedError(error, context);
     }
     if (error instanceof EmailServiceError) {
       const status = Number(error.status || 503);
@@ -535,10 +508,7 @@ export async function handleTask12Request(context) {
         ...(status === 429 ? { headers: { "Retry-After": String(error?.details?.retry_after || 60) } } : {}),
       });
     }
-    console.error(JSON.stringify({
-      event: "task12_cloud_error", request_id: requestId(context), route: url.pathname,
-      error_name: String(error?.name || "Error"),
-    }));
+    logServerError("task12_cloud_error", error, { requestId: requestId(context), route: url.pathname });
     return cloudFailure(error, context);
   }
 }

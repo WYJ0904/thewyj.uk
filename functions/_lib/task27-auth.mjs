@@ -1,3 +1,4 @@
+import { safeRequestId } from './server-log.mjs';
 import { createSessionToken, sessionStorageKey, verifySecret, consumeVerificationWork } from './task12-crypto.mjs';
 import { Task12Error } from './task12-model.mjs';
 import { enforceD1RateLimit,sha256Hex } from './cloudflare-foundation.mjs';
@@ -159,7 +160,16 @@ export async function requestPasswordReset(context,username,method='email',email
   if (eligible&&method==='email') {
     // Identical public response for nonexistent/unverified/mismatched accounts and delivery failure.
     const work=sendCode(context.env,state.verified_email,code,'找回密码',context.data?.requestId,{userId:user.id,challengeDigest:challenge.digest}).catch(async error=>{
-      console.error(JSON.stringify({event:'task27_password_reset_delivery_failed',request_id:String(context.data?.requestId || ''),error_code:String(error?.code || 'email_delivery_failed'),status_code:Number(error?.status || 503),delivery_id:error?.details?.delivery_id || null,retryable:Boolean(error?.retryable)}));
+      const delivery = error instanceof EmailServiceError ? error : null;
+      const deliveryId = delivery?.details?.delivery_id;
+      console.error(JSON.stringify({
+        event: 'task27_password_reset_delivery_failed',
+        request_id: safeRequestId(context.data?.requestId),
+        error_code: /^email_[a-z_]{1,60}$/.test(delivery?.code) ? delivery.code : 'email_delivery_failed',
+        status_code: Number(delivery?.status || 503),
+        delivery_id: typeof deliveryId === 'string' && /^dlv_[a-f0-9]{20}$/.test(deliveryId) ? deliveryId : null,
+        retryable: Boolean(delivery?.retryable),
+      }));
       await run(db,'UPDATE task27_challenges SET consumed_at=?2 WHERE token_digest=?1',[challenge.digest,nowIso()]);
     });
     if (context.waitUntil) context.waitUntil(work); else await work;

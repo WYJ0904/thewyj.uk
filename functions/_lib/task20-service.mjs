@@ -1,3 +1,4 @@
+import { guardedStatements } from "./d1-statements.mjs";
 import { createSessionToken, sessionStorageKey } from "./task12-crypto.mjs";
 import { loginAccount, userById } from "./task12-service.mjs";
 import { accountPayload, isoNow, Task12Error } from "./task12-model.mjs";
@@ -18,17 +19,7 @@ function requireDatabase(db) {
   return db;
 }
 
-async function first(db, sql, values = []) {
-  return await requireDatabase(db).prepare(sql).bind(...values).first();
-}
-
-async function all(db, sql, values = []) {
-  return (await requireDatabase(db).prepare(sql).bind(...values).all()).results || [];
-}
-
-async function run(db, sql, values = []) {
-  return await requireDatabase(db).prepare(sql).bind(...values).run();
-}
+const { first, all, run } = guardedStatements(requireDatabase);
 
 function expiresFrom(now, seconds) {
   return isoNow(new Date(now.getTime() + seconds * 1000));

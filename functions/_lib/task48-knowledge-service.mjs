@@ -1,3 +1,4 @@
+import { logServerError } from "./server-log.mjs";
 import { hasAccountEntitlement } from "./task13-model.mjs";
 import { Task22Error } from "./task22-model.mjs";
 import { abortUploadSession } from "./task22-service.mjs";
@@ -376,7 +377,7 @@ function mapUploadOrParseError(error) {
   if (error instanceof SecureFileError || error instanceof Task22Error) {
     return new Task48Error(error.message, error.status || 400, error.code || "knowledge_upload_error", Boolean(error.retryable));
   }
-  console.error(JSON.stringify({ event: "task48_unexpected_error", name: String(error?.name || "Error"), msg: String(error?.message || "").slice(0, 200) }));
+  logServerError("task48_unexpected_error", error);
   return new Task48Error("文档解析失败，请稍后重试", 500, "knowledge_parse_failed", true);
 }
 
