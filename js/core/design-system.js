@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
-import { placeSelectionIndicator } from './motion.js?release=20261219-aeris-task58-workspaces-r3';
+import { t } from './i18n.js?release=20261219-aeris-motion-rc2';
+import { placeSelectionIndicator } from './motion.js?release=20261219-aeris-motion-rc2';
 const PUBLIC_MODE = "public";
 const WORKSPACE_MODE = "workspace";
 const THEME_STORAGE_KEY = "wyj_theme_preference_v1";

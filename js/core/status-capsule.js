@@ -1,5 +1,5 @@
-import { t } from "./i18n.js?release=20261219-aeris-task58-workspaces-r3";
-import { MOTION, captureFlipSnapshot, playFlipSnapshot, createMotionScope } from "./motion.js?release=20261219-aeris-task58-workspaces-r3";
+import { t } from "./i18n.js?release=20261219-aeris-motion-rc2";
+import { MOTION, captureFlipSnapshot, playFlipSnapshot, createMotionScope } from "./motion.js?release=20261219-aeris-motion-rc2";
 
 // Fixed slots. Never retain files, tokens, request payloads, exception text or account IDs.
 const sources = {
