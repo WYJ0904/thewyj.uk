@@ -1,0 +1,63 @@
+# cefr_a1｜Small clues｜用家庭、颜色、时间和方位词读懂便条与简单日程。
+
+Whose bag?｜先找人物和物品，再找颜色。my 指说话者的，her 指上下文中女性的。｜Describe Tom’s bag and say what is inside.｜Tom’s bag is red. A book is in it.
+I am Eva. My bag is blue. My sister Kim has a green bag. Her bag is on the chair. My brother Tom has a red bag. A book is in his bag. My bag is under the chair.
+Who is Eva’s sister?｜Tom｜*Kim｜Eva｜My sister Kim 直接给出姓名。
+What colour is Tom’s bag?｜Green｜Blue｜*Red｜Tom has a red bag 中 red 修饰 bag。
+Where is the blue bag?｜*Under the chair｜On the chair｜In the red bag｜说话人 Eva 的包是蓝色的。最后一句交代它在椅子下面。
+Choose two true sentences.｜*Kim’s bag is on the chair.｜Tom has a blue bag.｜*The book is in Tom’s bag.｜Eva has a green bag.｜Her bag 回指 Kim 的包，his bag 回指 Tom 的包。
+
+At the pool｜分清开放时间与课程时间。from 表示开始，to 表示结束，closed 表示不开放。｜Write a short message to a friend about the Sunday class.｜The class is at eleven on Sunday. Bring a towel.
+Green Pool • Saturday: open from 9 to 5. Sunday: open from 10 to 4. Monday: closed. Swim class: Sunday, 11 to 12. Bring a towel. You can get a hat here.
+What time does the pool open on Saturday?｜10｜11｜*9｜Saturday 后写着 from 9 to 5，起点是九点。
+When is the class?｜*Sunday｜Saturday｜Monday｜Swim class 后标出 Sunday，开放并不代表每天有课。
+What do you need to bring?｜A book｜*A towel｜A chair｜Bring a towel 要求带毛巾。帽子可在现场取得。
+Choose two true sentences.｜The pool opens at 9 on Sunday.｜*The class starts at 11.｜*The pool is closed on Monday.｜The class ends at 4.｜周日泳池十点开放，课是十一点至十二点。周一闭馆。
+
+# cefr_a2｜Plans that change｜从短邮件和指路信息中找出先后顺序与临时变更。
+
+A picnic indoors｜原计划往往出现在 wanted to 或 planned to 后面。用 but 找到改变，再区分已完成的事和请求。｜Send a one-sentence reply offering to bring drinks.｜I’ll bring some juice for everyone.
+Hi Ali, we wanted to meet in the park at one, but it’s too wet. Please come to my flat at half past one instead. I bought bread and cheese this morning. Could you bring something to drink? Nina is making a cake. Call me when you get to the front door because the bell is broken. Jo
+Where will the friends meet now?｜*At Jo’s flat｜At the park｜At Nina’s school｜instead 指代替原计划。my flat 是写信人 Jo 的公寓。
+How much later is the new meeting time?｜An hour｜*Half an hour｜Fifteen minutes｜从一点改到一点半，推迟了三十分钟。
+Why should Ali call Jo at the door?｜The cake is ready.｜It is too early.｜*The bell does not work.｜because 后的 broken 表示门铃坏了。
+Choose two things the message says.｜*Jo has already bought bread.｜Ali is making a cake.｜Nina is buying cheese.｜*Jo asks Ali to bring drinks.｜bought 描述 Jo 已完成的采购。Could you 是向收件人 Ali 提出的请求。
+
+The last turn｜先确定出发点。past 表示经过，opposite 表示在对面。注意顺路经过的地点不一定是转弯处。｜Write the last two steps from the bank to the shop.｜Turn right at the bank. Walk past the café to the bike shop.
+Leave the station by the north door. Walk past the hotel and turn right at the bank. The bike shop is the second building on your left. The first is a café. There is a small garden opposite the bike shop. If you come after six, use the side door of the shop.
+Where should you turn right?｜At the hotel｜At the café｜*At the bank｜经过酒店后才到银行，turn right at the bank 给出转弯处。
+What is the first building on your left after the turn?｜*A café｜The bike shop｜A hotel｜The first 回指转弯后左边第一座建筑。
+What is across from the bike shop?｜A station｜*A garden｜A bank｜opposite 表示正对面，与 across from 对应。
+Which two instructions apply if you arrive at seven in the evening?｜*Leave the station by the north door.｜Turn left at the bank.｜*Use the shop’s side door.｜Stop at the first building on the left.｜北门是车站出口。晚上七点晚于六点，因此进店要走侧门。
+
+# cefr_b1｜Reading for a decision｜综合条件、时间线和人物动机，选择符合需求的方案。
+
+Two repair clubs｜先列出不可妥协的条件，再比较两份公告。free 可能只修饰教学费，材料费要另查。｜Recommend a club to a beginner who can only attend on Saturday. Give a reason.｜Try Mill Club because it meets on Saturday and welcomes beginners.
+River Club meets on Wednesday evenings. You must already know how to use a sewing machine. Lessons are free, but you pay for any new material. Mill Club meets on Saturday mornings. Its six-pound fee covers lessons and thread. Beginners are welcome. Both clubs lend sewing machines, and both ask you to bring an item of clothing to repair.
+Who clearly meets River Club’s entry requirement?｜A visitor who has never used a machine｜*Someone who can sew with a machine｜Anyone who brings six pounds｜River 要求已有操作缝纫机的能力，六英镑是另一家俱乐部的收费。
+What does the Mill Club fee include?｜All new fabric and travel｜A machine to keep｜*Teaching and thread｜covers 列出的两项是 lessons 和 thread，机器只出借。
+Why might a River Club visit still cost money?｜*New material may be needed.｜There is a compulsory charge for every lesson.｜Visitors must buy a machine there.｜教学免费，但用了新材料就要付材料费。
+What do both clubs offer or require?｜*They lend machines.｜They meet at weekends.｜*Visitors bring clothing to repair.｜They accept complete beginners.｜末句用两次 both 给出共同点。上课日期和入门条件不同。
+
+A different role｜留意 at first、after 和 now。主人公的初衷可能与最终选择不同，理由要从发生转折的事件中找。｜Suggest a way for the writer to help at the next performance. Use one detail from the story.｜The writer could manage the lights again because planning the changes was enjoyable.
+I joined the school play because I wanted to act. When I missed the auditions through illness, a friend invited me to help with the lights. At first I agreed only because I wanted to stay with my friends. After a few evenings I found that planning the changes in colour was the part I looked forward to most. Now I could try for a small acting part, but I have chosen to stay behind the scenes.
+Why did the writer miss the auditions?｜A friend asked for help.｜There were no parts left.｜*The writer was ill.｜through illness 说明缺席试演的原因。
+What first persuaded the writer to help with the lights?｜*The chance to stay with friends｜A promise of an acting role｜Experience of stage work｜At first 后面明确给出最初同意帮忙的原因。
+What has changed by the end?｜The play has been cancelled.｜*The writer now prefers the technical role.｜The writer is no longer allowed to act.｜现在可以争取小角色，仍主动选择留在幕后，体现偏好变化。
+Which two details support the idea that the writer now enjoys the work itself?｜Missing the auditions through illness｜*Looking forward to planning colour changes｜*Staying with the lights despite a chance to act｜Initially wanting to be with friends｜期待设计颜色变化和有其他选择仍愿意留下，都说明工作本身产生了吸引力。
+
+# cefr_b2｜What the evidence allows｜从报道和评议中判断证据强度，区分赞成目标与赞成某种实施方式。
+
+A tempting comparison｜Check what was measured and how groups were formed. “On average” does not describe every member. 对照组若自行选择参加，组间原有差异也可能影响结果。｜Write a cautious one-sentence summary of the result.｜Workshop attendees scored higher on average, but the comparison alone cannot establish why.
+Students who chose to attend a weekly writing workshop scored eight points higher on average in the final assessment than those who did not attend. The school newsletter credits the workshop with the entire difference. A teacher points out that no earlier writing scores were collected and that attendance was voluntary. She proposes comparing changes in scores next term and asking students how much writing they do outside class. She is keen to keep the workshop open while the evidence is gathered.
+What difference was actually recorded?｜*A gap between two groups’ average final scores｜An eight-point improvement for every attendee｜A fall in the scores of non-attendees｜报道比较的是两组期末平均分，没有提供个人前后变化。
+What weakens the newsletter’s explanation?｜Students were assigned to groups by chance.｜*Those who opted in might already have been stronger writers.｜The teacher has decided to close the workshop.｜自愿参加和缺少参加前的成绩意味着不能排除原有差异。
+What would comparing changes require next term?｜Only a final score for each group｜A longer newsletter｜*An earlier and a later measure of writing performance｜变化需要至少两个时间点的可比写作成绩。
+Which two positions are consistent with the teacher’s comments?｜*The workshop may be worth continuing while it is evaluated.｜The workshop has been proved useless.｜The whole gap must be due to the workshop.｜*Practice outside class could help explain the results.｜她支持继续开课，也想调查课外练习，尚未对因果关系下定论。
+
+The quiet square｜Separate a writer’s aim from the means proposed to achieve it. Concessions such as “I welcome” can be followed by a narrower objection. 注意作者反对的范围。｜Draft a compromise in two sentences that retains the shared aim and addresses the objection.｜Keep private cars out all day. Allow delivery vans before nine and check noise levels during a trial.
+The council plans to exclude all motor vehicles from Market Square throughout the day. In a letter, a bookseller writes, “I welcome the prospect of a quieter square. Yet the nearest loading bay is three streets away, and a trolley full of books is hard to manage on the steep path. Why not admit delivery vans before nine, when few pedestrians are about, and keep private cars out all day?” A resident replies, “Early deliveries could wake the people who live above the shops. I would support a trial only if noise levels were monitored.”
+Which feature of the council’s plan does the bookseller challenge?｜Its aim of reducing noise｜Its exclusion of private cars｜*Its failure to make an exception for early deliveries｜书商赞同安静的广场和限制私家车，但希望清晨允许送货车进入。
+Why is the slope mentioned?｜*To explain the difficulty of moving heavy stock from the loading bay｜To show that pedestrians avoid the square all day｜To suggest moving the bookshop uphill｜距离和陡坡一起说明从卸货区搬运书籍的困难。
+How does the resident qualify support for a trial?｜By demanding a permanent ban on deliveries｜*By making noise monitoring a condition｜By requiring all shops to open earlier｜only if 提出必要条件，担心的是楼上住户被早间送货声吵醒。
+Which two statements accurately distinguish the proposals?｜*The council’s daytime restriction covers delivery vans.｜The resident guarantees that early deliveries will be quiet.｜*The bookseller would retain the restriction on private cars.｜The bookseller wants unrestricted vehicle access.｜all motor vehicles 包括货车。书商仅提出对九点前送货车放行，私家车仍全天受限。
