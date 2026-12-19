@@ -206,6 +206,11 @@ function lightMotion(view) {
 const activeFlips = new WeakMap();
 const gestureOwners = new WeakMap();
 
+const pullMessages = Object.freeze({
+  drag: "pull.drag", armed: "pull.armed", pending: "pull.pending",
+  success: "pull.success", error: "pull.error", offline: "pull.offline",
+});
+
 // Opt in a mounted, read-only page. Only a confirmed downward touch may
 // cancel native scrolling. The page owns the read and reports its real result.
 export function attachPullRefresh(page, button, refresh) {
@@ -231,12 +236,12 @@ export function attachPullRefresh(page, button, refresh) {
     scope.clearTimeout(timer);
     if (phase) status.dataset.phase = phase;
     else delete status.dataset.phase;
-    setMessageText(label, phase && "pull." + phase);
+    setMessageText(label, pullMessages[phase]);
     const busy = phase === "pending";
     setControlFeedbackState(button, busy ? "pending" : "idle");
     // A keyboard user can refresh from below the fold.
     const belowFold = phase && !["drag", "armed"].includes(phase) && view.scrollY > 0;
-    if (belowFold || button.dataset.liveMsg) setMessageText(button, belowFold ? "pull." + phase : buttonMessage);
+    if (belowFold || button.dataset.liveMsg) setMessageText(button, belowFold ? pullMessages[phase] : buttonMessage);
   }
 
   function paint(offset) {

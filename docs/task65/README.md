@@ -71,4 +71,5 @@ npm run cf:check
 - 首次嵌套样本的内联高度受 CSP 限制，修复为 CSSOM 设置并校验实际滚动。离线策略提示使固定坐标失效，现定位实际标题。瞬态成功改为逐帧观测，同时核对第二次完整响应。排除页启动读取与取消区分统计。一次状态初载在原 6 秒超时处中止，后续原条件复测通过，未调整超时。
 - 首轮离线冷启动的状态模块无法取得，重试复用 Task57 createRetryableImport。保持相同安装 URL 数。断网新文档即使 navigator.onLine 为真也需显示失败，已加载页面收到 offline 事件时另测离线专属提示。三语切换现在会同步刷新上次状态摘要，并保留 aria-busy。
 - 静态设计扫描对整份 index.html 报出 28 项提示，含对比度、图片、间距、进度条及阴影，未把整站审计标为通过。另用真实触摸逐帧复核本次控件。未实测实体设备、Android WebView、iOS Safari 或生产。
-- 最后单独运行 `node scripts/update_asset_release.mjs 20261219-aeris-task65-pull-refresh` 与 `node scripts/update_task27_publication.mjs`。合并时保留功能改动，统一重新生成发布标识和摘要。81 核心、140 安装、131 摘要，未追加安装项。回退时撤销本功能与挂载，按集成版本重建资源并复验旧壳升级。无数据迁移或原生回退。
+- 首版 96bff021 的 Task57 PWA 升级回归通过。损坏、缺失与 503 保留旧壳，正常升级后离线登录、草稿恢复、收藏离线 0 条、联网后 1 条，账户和设备隔离通过。首轮 Preview 记录保留在 PR。Task58 组合复核时发现动态拼接的六个文案键未通过 Task45 调用审计。本分支在 `node --test qa/task45/locale.test.mjs` 复现 pull.drag 失败，改为实际使用的显式映射，未改测试。
+- 最后单独运行 `node scripts/update_asset_release.mjs 20261219-aeris-task65-pull-refresh-r2` 与 `node scripts/update_task27_publication.mjs`。合并时保留功能改动，统一重新生成发布标识和摘要。81 核心、140 安装、131 摘要，未追加安装项。回退时撤销本功能与挂载，按集成版本重建资源并复验旧壳升级。无数据迁移或原生回退。
