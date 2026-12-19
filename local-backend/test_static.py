@@ -30,8 +30,7 @@ class StaticSiteTests(unittest.TestCase):
         cls.app = "\n".join((ROOT / file).read_text(encoding="utf-8") for file in (
             "app.js",
             "js/core/public-trial.js",
-            "js/core/release-notes.js",
-            "js/core/product-feedback.js",
+            "js/core/product-updates.js",
             "js/membership/checkout.js",
             "js/admin/console.js",
             "js/account/site-messages.js",
@@ -61,8 +60,8 @@ class StaticSiteTests(unittest.TestCase):
         cls.tools_bundle = cls.tools + "\n" + "\n".join(cls.tool_modules.values())
         cls.tool_catalog = cls.tool_modules["catalog"]
         cls.workflows = "\n".join((ROOT / file).read_text(encoding="utf-8") for file in (
-            "js/tools/workflow-schema.js", "workflows.js", "js/tools/workflow-runner.js",
-            "js/tools/workflow-edges.js", "js/tools/workflow-input.js", "js/tools/workflow-output.js",
+            "js/tools/workflow-runner.js", "workflows.js",
+            "js/tools/workflow-edges.js", "js/tools/workflow-io.js",
         ))
         cls.styles = (ROOT / "styles.css").read_text(encoding="utf-8")
         cls.product_styles = (ROOT / "product-ui.css").read_text(encoding="utf-8")

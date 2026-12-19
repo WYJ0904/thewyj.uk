@@ -29,7 +29,7 @@
     { "family": "japanese-reading-cache", "storage": "localStorage", "source": "app.js", "fragment": "japaneseReadingCache:v1" },
     { "family": "japanese-written-form-cache", "storage": "localStorage", "source": "app.js", "fragment": "japaneseWrittenFormCache:v1" },
     { "family": "ai-suggestion-settings", "storage": "localStorage", "source": "app.js", "fragment": "aiSuggestSettings:v2" },
-    { "family": "changelog-seen-version", "storage": "localStorage", "source": "js/core/release-notes.js", "fragment": "wyjChangelogSeenVersion:v1" },
+    { "family": "changelog-seen-version", "storage": "localStorage", "source": "js/core/product-updates.js", "fragment": "wyjChangelogSeenVersion:v1" },
     { "family": "tool-preferences", "storage": "localStorage", "source": "tools.js", "fragment": "toolPreferences:v${TOOL_PREFERENCES_CACHE_VERSION}" },
     { "family": "tool-workflows", "storage": "localStorage", "source": "workflows.js", "fragment": "wyjToolWorkflows:v${SCHEMA_VERSION}" },
     { "family": "tool-workflow-cloud-ids", "storage": "localStorage", "source": "workflows.js", "fragment": "wyjWorkflowCloudIds:v1:" },

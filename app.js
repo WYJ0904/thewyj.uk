@@ -1,6 +1,5 @@
 import { createPublicTrial } from "./js/core/public-trial.js?release=20261219-aeris-task58-rc1";
-import { createVersionNotices } from "./js/core/release-notes.js?release=20261219-aeris-task58-rc1";
-import { createProductFeedback } from "./js/core/product-feedback.js?release=20261219-aeris-task58-rc1";
+import { createVersionNotices, createProductFeedback } from "./js/core/product-updates.js?release=20261219-aeris-task58-rc1";
 import { createCheckout } from "./js/membership/checkout.js?release=20261219-aeris-task58-rc1";
 import { createAdminConsole } from "./js/admin/console.js?release=20261219-aeris-task58-rc1";
 import { createSiteMessages } from "./js/account/site-messages.js?release=20261219-aeris-task58-rc1";

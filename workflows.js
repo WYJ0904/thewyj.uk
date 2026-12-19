@@ -1,7 +1,5 @@
-import { createWorkflowSchema } from "./js/tools/workflow-schema.js?release=20261219-aeris-task58-rc1";
-import { createWorkflowInput } from "./js/tools/workflow-input.js?release=20261219-aeris-task58-rc1";
-import { createWorkflowOutput } from "./js/tools/workflow-output.js?release=20261219-aeris-task58-rc1";
-import { createWorkflowRunner } from "./js/tools/workflow-runner.js?release=20261219-aeris-task58-rc1";
+import { createWorkflowSchema, createWorkflowRunner } from "./js/tools/workflow-runner.js?release=20261219-aeris-task58-rc1";
+import { createWorkflowInput, createWorkflowOutput } from "./js/tools/workflow-io.js?release=20261219-aeris-task58-rc1";
 import { createWorkflowEdges } from "./js/tools/workflow-edges.js?release=20261219-aeris-task58-rc1";
 (() => {
   "use strict";
