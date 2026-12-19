@@ -9,11 +9,11 @@ import { openFixture } from '../task37/fixture.mjs';
 const before = snapshot('930d7ae8f80684e974851e7eedb8dc2a33571181');
 const after = snapshot('HEAD');
 let active;
-const fixture = await openFixture(process.cwd(), async file => {
+const fixture = await openFixture(process.cwd(), { readAsset: async file => {
   const key = relative(process.cwd(),file).split(sep).join('/');
   assert.ok(active.has(key), key);
   return active.get(key);
-});
+} });
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' });
 try {
   const samples = [];

@@ -10,11 +10,11 @@ assert.ok(['before', 'after'].includes(phase));
 const lifecycleOnly = process.argv.includes('--lifecycle-only');
 const paced = process.argv.includes('--paced');
 const baseline = phase === 'before' ? snapshot('930d7ae8f80684e974851e7eedb8dc2a33571181') : null;
-const fixture = await openFixture(process.cwd(), baseline ? async file => {
+const fixture = await openFixture(process.cwd(), baseline ? { readAsset: async file => {
   const key = relative(process.cwd(), file).split(sep).join('/');
   assert.ok(baseline.has(key), key);
   return baseline.get(key);
-} : undefined);
+} } : undefined);
 const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' });
 const errors = [];
 const result = { chrome: browser.version(), pages: {}, lifecycle: [] };

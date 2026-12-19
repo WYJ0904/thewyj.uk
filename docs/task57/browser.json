@@ -1,0 +1,88 @@
+{
+  "recovery": [
+    {
+      "step": "dictionary-503",
+      "route": "/tools",
+      "boot": null,
+      "mount": null,
+      "policy": "pending",
+      "session": null,
+      "tools": 0,
+      "retry": false
+    },
+    {
+      "step": "dictionary-503",
+      "route": "/tools",
+      "boot": null,
+      "mount": null,
+      "policy": "pending",
+      "session": null,
+      "tools": 0,
+      "retry": true
+    },
+    {
+      "step": "recovered",
+      "route": "/tools",
+      "boot": "ready",
+      "mount": "ready",
+      "policy": "enabled",
+      "session": "ready",
+      "tools": 104,
+      "retry": false
+    },
+    {
+      "step": "style-503",
+      "route": "/knowledge",
+      "boot": "ready",
+      "mount": "ready",
+      "policy": "enabled",
+      "session": "ready",
+      "tools": 0,
+      "retry": false
+    },
+    {
+      "step": "style-retry",
+      "route": "/knowledge",
+      "boot": "ready",
+      "mount": "ready",
+      "policy": "enabled",
+      "session": "ready",
+      "tools": 0,
+      "retry": false
+    }
+  ],
+  "webview2": {
+    "before": [
+      {
+        "ms": 2611.199999999255,
+        "path": "/login",
+        "policy": "enabled",
+        "version": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+        "width": 420
+      },
+      {
+        "ms": 3065.5,
+        "path": "/register",
+        "policy": "enabled",
+        "version": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+        "width": 420
+      }
+    ],
+    "after": [
+      {
+        "ms": 1642,
+        "path": "/login",
+        "policy": "enabled",
+        "version": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+        "width": 420
+      },
+      {
+        "ms": 1997.9000000022352,
+        "path": "/register",
+        "policy": "enabled",
+        "version": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0",
+        "width": 420
+      }
+    ]
+  }
+}
