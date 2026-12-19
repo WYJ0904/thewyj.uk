@@ -1,0 +1,64 @@
+{
+  "mode": "pwa",
+  "environment": "Chrome + local Pages handlers and temporary D1",
+  "checks": [
+    "status SW offline reload, pull, reconnect and live read",
+    "changelog SW offline reload, pull, reconnect and live read"
+  ],
+  "reads": [
+    {
+      "action": "initial",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 4019
+    },
+    {
+      "action": "reconnected",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 642
+    },
+    {
+      "action": "initial",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 142
+    },
+    {
+      "action": "offline",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": "net::ERR_INTERNET_DISCONNECTED",
+      "elapsedMs": 38
+    },
+    {
+      "action": "offline",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": "net::ERR_INTERNET_DISCONNECTED",
+      "elapsedMs": 55
+    },
+    {
+      "action": "reconnected",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 99
+    }
+  ],
+  "errors": [],
+  "browser": "159.0.8154.59",
+  "status": {
+    "cached": true,
+    "online": true
+  },
+  "changelog": {
+    "cached": true,
+    "online": true
+  },
+  "outboxClaims": 0,
+  "passed": true
+}

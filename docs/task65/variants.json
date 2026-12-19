@@ -1,0 +1,74 @@
+{
+  "mode": "variants",
+  "environment": "Chrome + local Pages handlers and temporary D1",
+  "checks": [
+    "status reduce ja",
+    "status webview en",
+    "status p07 zh-CN",
+    "changelog reduce ja",
+    "changelog webview en",
+    "changelog p07 zh-CN"
+  ],
+  "reads": [
+    {
+      "action": "initial",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 4007
+    },
+    {
+      "action": "reduce",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1170
+    },
+    {
+      "action": "webview",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1143
+    },
+    {
+      "action": "p07",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1230
+    },
+    {
+      "action": "initial",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1242
+    },
+    {
+      "action": "reduce",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 685
+    },
+    {
+      "action": "webview",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 670
+    },
+    {
+      "action": "p07",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 674
+    }
+  ],
+  "errors": [],
+  "browser": "159.0.8154.59",
+  "outboxClaims": 0,
+  "passed": true
+}

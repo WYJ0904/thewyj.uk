@@ -1,0 +1,95 @@
+{
+  "base": "a3ef3580db857a189f3fdfc2154243ebd4e4554f",
+  "browser": "159.0.8154.59",
+  "runs": [
+    {
+      "phase": "before",
+      "frames": {
+        "count": 1574,
+        "p50": 4.199999999999818,
+        "p95": 4.300000000000182,
+        "max": 41.70000000000073,
+        "over25": 1,
+        "longTasks": []
+      },
+      "delta": {
+        "JSHeapUsedSize": 224272,
+        "Nodes": 0,
+        "JSEventListeners": 0,
+        "LayoutCount": 0,
+        "RecalcStyleCount": 0,
+        "TaskDuration": 0.6180920000000001,
+        "ScriptDuration": 0.044181
+      },
+      "scrollY": 0,
+      "gets": 1
+    },
+    {
+      "phase": "after",
+      "frames": {
+        "count": 1541,
+        "p50": 4.199999999999818,
+        "p95": 4.300000000001091,
+        "max": 25.100000000000364,
+        "over25": 1,
+        "longTasks": []
+      },
+      "delta": {
+        "JSHeapUsedSize": 141872,
+        "Nodes": 0,
+        "JSEventListeners": 0,
+        "LayoutCount": 48,
+        "RecalcStyleCount": 660,
+        "TaskDuration": 2.042738,
+        "ScriptDuration": 0.14200999999999997
+      },
+      "scrollY": 0,
+      "gets": 1
+    },
+    {
+      "phase": "after",
+      "frames": {
+        "count": 1529,
+        "p50": 4.199999999999818,
+        "p95": 4.400000000000546,
+        "max": 33.30000000000018,
+        "over25": 1,
+        "longTasks": []
+      },
+      "delta": {
+        "JSHeapUsedSize": 253312,
+        "Nodes": 0,
+        "JSEventListeners": 0,
+        "LayoutCount": 48,
+        "RecalcStyleCount": 662,
+        "TaskDuration": 2.2828760000000003,
+        "ScriptDuration": 0.187732
+      },
+      "scrollY": 0,
+      "gets": 1
+    },
+    {
+      "phase": "before",
+      "frames": {
+        "count": 1772,
+        "p50": 4.199999999999818,
+        "p95": 4.300000000000182,
+        "max": 29.099999999999454,
+        "over25": 1,
+        "longTasks": []
+      },
+      "delta": {
+        "JSHeapUsedSize": 111912,
+        "Nodes": 0,
+        "JSEventListeners": 0,
+        "LayoutCount": 0,
+        "RecalcStyleCount": 0,
+        "TaskDuration": 0.7121879999999998,
+        "ScriptDuration": 0.05881599999999998
+      },
+      "scrollY": 0,
+      "gets": 1
+    }
+  ],
+  "errors": []
+}
