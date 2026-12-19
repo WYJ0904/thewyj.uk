@@ -118,7 +118,9 @@ export function createPractice(host) {
     }
     updateSetupActionState();
     const promptKey = `${state.quizLanguage}:${eligibleWords.length}`;
-    if (exceeded && promptKey !== host.lastLimitPromptKey && !$("entryScreen")) {
+    // A late sync or input can refresh hidden stats after leaving the project.
+    // Only an active language may claim the prompt or open the membership page.
+    if (exceeded && state.quizLanguage && promptKey !== host.lastLimitPromptKey && !$("entryScreen")) {
       host.lastLimitPromptKey = promptKey;
       openMembershipModal({ goal: state.quizLanguage });
     }
