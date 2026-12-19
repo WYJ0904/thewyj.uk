@@ -1,0 +1,552 @@
+{
+  "engine": "chrome",
+  "version": "159.0.8154.59",
+  "checks": [
+    "in-flight width and position, reverse at 40 ms",
+    "keyboard, visible focus, accessible selected state, draft, unchanged history",
+    "three live languages, wrapping, orientation, resize",
+    "delayed selection, vertical tabs, hide, show, detach",
+    "sidebar, keyboard, mid-transition back, forward, deep link, collapse",
+    "one key, one confirmed route and one history entry",
+    "manual filter activation, account, actual workspace restore",
+    "manual activation of search and dynamically mounted inbox filters",
+    "touch, dark, ja, drawer exit and reopen",
+    "reduce",
+    "native",
+    "no-waapi",
+    "light",
+    "policy-off"
+  ],
+  "geometry": [
+    {
+      "current": "text",
+      "delta": 0.0625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "en"
+    },
+    {
+      "current": "quiz",
+      "delta": 0.0625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "en"
+    },
+    {
+      "current": "image-format",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 320,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "text",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 320,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "image-format",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 320,
+      "lang": "en"
+    },
+    {
+      "current": "text",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 320,
+      "lang": "en"
+    },
+    {
+      "current": "image-format",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 320,
+      "lang": "ja"
+    },
+    {
+      "current": "text",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 320,
+      "lang": "ja"
+    },
+    {
+      "current": "image-format",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 844,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "text",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 844,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "image-format",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 844,
+      "lang": "en"
+    },
+    {
+      "current": "text",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 844,
+      "lang": "en"
+    },
+    {
+      "current": "image-format",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 844,
+      "lang": "ja"
+    },
+    {
+      "current": "text",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 844,
+      "lang": "ja"
+    },
+    {
+      "current": "image-format",
+      "delta": 0.390625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1024,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "text",
+      "delta": 0.0977783203125,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1024,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "image-format",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1024,
+      "lang": "en"
+    },
+    {
+      "current": "text",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1024,
+      "lang": "en"
+    },
+    {
+      "current": "image-format",
+      "delta": 0.400390625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1024,
+      "lang": "ja"
+    },
+    {
+      "current": "text",
+      "delta": 0.1002197265625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1024,
+      "lang": "ja"
+    },
+    {
+      "current": "image-format",
+      "delta": 0.390625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "text",
+      "delta": 0.0977783203125,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "image-format",
+      "delta": 0.2242431640625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "en"
+    },
+    {
+      "current": "text",
+      "delta": 0.0625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "en"
+    },
+    {
+      "current": "image-format",
+      "delta": 0.400390625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "ja"
+    },
+    {
+      "current": "text",
+      "delta": 0.1002197265625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "ja"
+    },
+    {
+      "current": "trial",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "trial",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "changelog",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "changelog",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "trial",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "showRegisterBtn",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "showLoginBtn",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "tools",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "clipboard",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "文本 2",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "language",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "clipboard",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "导航",
+      "delta": 0.015625,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "已归档",
+      "delta": 0.11376953125,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "image-format",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 390,
+      "lang": "ja"
+    },
+    {
+      "current": "trial",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 390,
+      "lang": "ja"
+    },
+    {
+      "current": "changelog",
+      "delta": 0,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 390,
+      "lang": "ja"
+    },
+    {
+      "current": "json",
+      "delta": 0.190521240234375,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "json",
+      "delta": 0.190521240234375,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "text",
+      "delta": 0.0977783203125,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "json",
+      "delta": 0.190521240234375,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "json",
+      "delta": 0.190521240234375,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    },
+    {
+      "current": "json",
+      "delta": 0.190521240234375,
+      "selected": 1,
+      "visible": true,
+      "animations": 0,
+      "hidden": "true",
+      "size": 1440,
+      "lang": "zh-CN"
+    }
+  ],
+  "errors": [],
+  "continuity": {
+    "first": [
+      429.5804443359375,
+      298.65625,
+      127.359375,
+      44
+    ],
+    "midway": [
+      570.894775390625,
+      298.65625,
+      151.86285400390625,
+      44
+    ],
+    "target": [
+      674.765625,
+      298.65625,
+      169.921875,
+      44
+    ],
+    "start": [
+      570.89453125,
+      298.65625,
+      151.8670654296875,
+      44
+    ],
+    "old": "idle",
+    "jump": 0.00421142578125,
+    "final": [
+      280.998046875,
+      298.65625,
+      144.578125,
+      44
+    ]
+  },
+  "sidebar": {
+    "pos": 682.5936279296875,
+    "from": 400,
+    "to": 797
+  }
+}

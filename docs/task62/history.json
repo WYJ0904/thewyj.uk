@@ -1,0 +1,112 @@
+{
+  "browser": "159.0.8154.59",
+  "points": [
+    {
+      "documents": 2,
+      "nodes": 17636,
+      "jsEventListeners": 1039,
+      "elements": 6923,
+      "markers": 1,
+      "moving": 0,
+      "draft": true,
+      "switches": 0
+    },
+    {
+      "documents": 2,
+      "nodes": 17636,
+      "jsEventListeners": 1039,
+      "elements": 6923,
+      "markers": 1,
+      "moving": 0,
+      "draft": true,
+      "switches": 40,
+      "active": 40,
+      "peak": 1
+    },
+    {
+      "documents": 2,
+      "nodes": 17636,
+      "jsEventListeners": 1039,
+      "elements": 6923,
+      "markers": 1,
+      "moving": 0,
+      "draft": true,
+      "switches": 80,
+      "active": 40,
+      "peak": 1
+    },
+    {
+      "documents": 2,
+      "nodes": 17636,
+      "jsEventListeners": 1039,
+      "elements": 6923,
+      "markers": 1,
+      "moving": 0,
+      "draft": true,
+      "switches": 120,
+      "active": 40,
+      "peak": 1
+    },
+    {
+      "documents": 2,
+      "nodes": 17636,
+      "jsEventListeners": 1039,
+      "elements": 6923,
+      "markers": 1,
+      "moving": 0,
+      "draft": true,
+      "switches": 160,
+      "active": 40,
+      "peak": 1
+    },
+    {
+      "documents": 2,
+      "nodes": 17636,
+      "jsEventListeners": 1039,
+      "elements": 6923,
+      "markers": 1,
+      "moving": 0,
+      "draft": true,
+      "switches": 200,
+      "active": 40,
+      "peak": 1
+    },
+    {
+      "documents": 2,
+      "nodes": 17636,
+      "jsEventListeners": 1039,
+      "elements": 6923,
+      "markers": 1,
+      "moving": 0,
+      "draft": true,
+      "switches": 240,
+      "active": 40,
+      "peak": 1
+    },
+    {
+      "documents": 2,
+      "nodes": 17636,
+      "jsEventListeners": 1039,
+      "elements": 6923,
+      "markers": 1,
+      "moving": 0,
+      "draft": true,
+      "switches": 280,
+      "active": 40,
+      "peak": 1
+    },
+    {
+      "documents": 2,
+      "nodes": 17636,
+      "jsEventListeners": 1039,
+      "elements": 6923,
+      "markers": 1,
+      "moving": 0,
+      "draft": true,
+      "switches": 320,
+      "active": 40,
+      "peak": 1
+    }
+  ],
+  "errors": []
+}
