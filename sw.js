@@ -57,8 +57,6 @@ const CORE_SHELL = [
   "/js/language/speech-rate.js?release=20261220-aeris-joint-76-78",
   "/js/language/sync-adapter.js?release=20261220-aeris-joint-76-78",
   "/js/language/wrong-book.js?release=20261220-aeris-joint-76-78",
-  "/js/core/progress-poster.js?release=20261220-aeris-joint-76-78",
-  "/js/membership/invites.js?release=20261220-aeris-joint-76-78",
   "/js/membership/account.js?release=20261220-aeris-joint-76-78",
   "/js/membership/plans.js?release=20261220-aeris-joint-76-78",
   "/js/membership/recharge.js?release=20261220-aeris-joint-76-78",
@@ -165,7 +163,11 @@ const TASK57_SHELL = [
   "/assets/profile.css?release=20261220-aeris-joint-76-78",
 ];
 const TASK59_SHELL = ["/js/core/status-capsule.js?release=20261220-aeris-joint-76-78"];
-const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL, ...TASK41_SHELL, ...TASK42_SHELL, ...TASK45_SHELL, ...TASK54_SHELL, ...TASK57_SHELL, ...TASK59_SHELL];
+const TASK77_SHELL = [
+  "/js/core/progress-poster.js?release=20261220-aeris-joint-76-78",
+  "/js/membership/invites.js?release=20261220-aeris-joint-76-78",
+];
+const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TASK27_SHELL, ...TASK37_SHELL, ...TASK38_SHELL, ...TASK40_SHELL, ...TASK39_SHELL, ...TASK41_SHELL, ...TASK42_SHELL, ...TASK45_SHELL, ...TASK54_SHELL, ...TASK57_SHELL, ...TASK59_SHELL, ...TASK77_SHELL];
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
@@ -212,8 +214,6 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/language/speech-rate.js?release=20261220-aeris-joint-76-78": "375d7100787d437854bfae0496783ecabbc65781c351cbe70f1edf272021cf48",
   "/js/language/sync-adapter.js?release=20261220-aeris-joint-76-78": "7d1c208573fbcf1b8db73504ab19e015b4668195a917e82be5f680a066fdf6bc",
   "/js/language/wrong-book.js?release=20261220-aeris-joint-76-78": "bc4e7a6a286588255895ee16e69a75ead3e44ef97f5dad3a21c3cab660aadde1",
-  "/js/core/progress-poster.js?release=20261220-aeris-joint-76-78": "5669f27f0b7c801f2c286a03f97a8cfbd485aa1c57e938bc83870568ca270391",
-  "/js/membership/invites.js?release=20261220-aeris-joint-76-78": "3029314d88696d2e13539d35749710bdee30cf4c6d33e5b0a2914f21419f4a3d",
   "/js/membership/account.js?release=20261220-aeris-joint-76-78": "a333eb783e715780b37d36138ae0daef1b6d36155b77ef3e2ac47785490d4014",
   "/js/membership/plans.js?release=20261220-aeris-joint-76-78": "5c094d25bebf497b762702966d12a462c73740c4717050801fc78de2c1bec0f2",
   "/js/membership/recharge.js?release=20261220-aeris-joint-76-78": "e89c127467db97129b061e431c0db0e403d0247f1f05a303569f135360ac335b",
@@ -301,9 +301,11 @@ const TASK26_INTEGRITY = Object.freeze({
   "/assets/knowledge.css?release=20261220-aeris-joint-76-78": "7215540826736af0699450ebde1641a5a97c9c24a6e4b4046afc60bbe7a58ec7",
   "/assets/curriculum.css?release=20261220-aeris-joint-76-78": "e6bcab389fbaaf72e23a2ecbe04f3a0ea96aa6369e3d0c719e43eae4184c98c4",
   "/assets/profile.css?release=20261220-aeris-joint-76-78": "f4bebfe67e52cf5349686320dc52e9bc053791abed9105b677cb08974605c32f",
-  "/js/core/status-capsule.js?release=20261220-aeris-joint-76-78": "0cbf22a66e2efeffc35abc4bcd6607cff84289a3658510cb4745dadf4431854c"
+  "/js/core/status-capsule.js?release=20261220-aeris-joint-76-78": "0cbf22a66e2efeffc35abc4bcd6607cff84289a3658510cb4745dadf4431854c",
+  "/js/core/progress-poster.js?release=20261220-aeris-joint-76-78": "5669f27f0b7c801f2c286a03f97a8cfbd485aa1c57e938bc83870568ca270391",
+  "/js/membership/invites.js?release=20261220-aeris-joint-76-78": "3029314d88696d2e13539d35749710bdee30cf4c6d33e5b0a2914f21419f4a3d"
 });
-const PUBLICATION_HASH = "b4dc5c98d638430f2bdef061b02d44fa433b266adca39a8458a9c90136005717";
+const PUBLICATION_HASH = "aac802b5e17303cbe9cf22ff5ebea5eef245097408e52cd7f521b4260d378489";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

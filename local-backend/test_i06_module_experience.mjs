@@ -67,6 +67,6 @@ test("I06 CSS layer, HTML markers, zero !important, and PWA shell invariants are
   assert.equal(context.__I06_SHELL.architecture, 26);
   assert.equal(context.__I06_SHELL.loading, 4);
   assert.equal(context.__I06_SHELL.capsule, 1);
-  assert.equal(context.__I06_SHELL.required, 109 + 26 + 4 + 1);
-  assert.equal(context.__I06_SHELL.install, 109 + 26 + 4 + 1);
+  assert.equal(context.__I06_SHELL.required, 109 + 26 + 4 + 1 + 2);
+  assert.equal(context.__I06_SHELL.install, 109 + 26 + 4 + 1 + 2);
 });
