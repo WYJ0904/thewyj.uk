@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cardStep } from "../../js/curriculum/cards.js";
+import { cardStep } from "../../js/curriculum/app.js";
 
 test("one gesture can reach at most one existing neighbour", () => {
   for (const count of [1, 2, 15]) {

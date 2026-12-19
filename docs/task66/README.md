@@ -11,7 +11,7 @@
 - 参考 [Quizlet](https://help.quizlet.com/hc/en-au/articles/360030988091-Studying-with-Flashcards) 的点击翻面、按钮与方向键等效，[Anki](https://docs.ankiweb.net/manual/studying) 的揭示内容与评分分离。遵循 [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/motion) 的可选和跟手反馈、[Android Animatable](https://developer.android.com/reference/kotlin/androidx/compose/animation/core/Animatable) 的中断连续性及 [WCAG 2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) 的单点替代。不引入第三方 UI、动效库、资源或自评模型。
 - 结合 [I01](../ui-rebuild/i01/DESIGN_SYSTEM.md)、[I07](../ui-rebuild/i07/MOTION_ARCHITECTURE.md) 和 [Task52](../task52/README.md)。frontend-design 将假名置于中央，design-taste-frontend 仅给正在操作的词卡动效，hallmark 复用现有颜色、字体、阴影和焦点环，impeccable 保持操作区固定、卡面切换可中断，ui-ux-pro-max 用于触摸目标、系统边缘、滚动让行和替代输入检查。
 - 稳定按钮承载可视卡面，非当前项与反面标记 aria-hidden，面内只有文本。序号、当前面、内容和动作构成可访问名称。按钮保留焦点，边界使用 aria-disabled 并检查目标是否存在。界面文字跟随 Task45 事件，课程原文保持不变。卡序与翻面仅存在本次课程视图内，同课提交重绘保留，离课或切换账户清除。整页重载回词表，按原流程恢复已保存的课程数据。
-- 仅日语课程延迟入口引入 [cards.js](../../js/curriculum/cards.js)。使用 Task52 的 createVelocitySampler、resistBounds、createMotionTrack、springAt 和 createMotionScope。慢拖以卡宽 25% 和 112px 的较小值为切换门槛。快甩至少 18px 且达到 650px/s，强反向回到原卡。只算相邻一项，速度只影响吸附轨迹。翻面拖动过半才切面。手势合帧更新，释放后使用预采样 transform 关键帧，按正在播放的时间取位移与速度。减少动效、WebView 减少动效标志、P07 关闭或低性能提示时跳过空间补间。没有 WAAPI 时直接完成。课程隐藏、不可见、失焦、指针取消和释放捕获时清理。
+- [课程按需入口](../../js/curriculum/app.js) 内的 mountVocabulary 仅为日语词表挂载。使用 Task52 的 createVelocitySampler、resistBounds、createMotionTrack、springAt 和 createMotionScope。慢拖以卡宽 25% 和 112px 的较小值为切换门槛。快甩至少 18px 且达到 650px/s，强反向回到原卡。只算相邻一项，速度只影响吸附轨迹。翻面拖动过半才切面。手势合帧更新，释放后使用预采样 transform 关键帧，按正在播放的时间取位移与速度。减少动效、WebView 减少动效标志、P07 关闭或低性能提示时跳过空间补间。没有 WAAPI 时直接完成。课程隐藏、不可见、失焦、指针取消和释放捕获时清理。
 
 ## 验收记录
 
@@ -25,7 +25,7 @@
 | 浏览器 | 390 日文深色触摸、320 英文浅色触摸减少动效、768 中文深色触摸 WebView 减少动效属性、1024 日文浅色四倍 CPU 节流加双核提示、1440 英文深色键盘、1920 中文浅色关闭 P07。均检查正反切换、边界、两个词组、无水平溢出与 44px 控件。配对覆盖，不宣称全笛卡尔积。|
 | Android | 临时隔离 API 36 模拟器的系统 WebView 133，412 CSS px。独立空白测试容器经 adb reverse 连接同一隔离服务，真实登录加载课程。触控正面 あ / ア → 背面读音及释义 → い / イ，页面横向溢出 0。已保存系统截图、UA 和触控轨迹。没有实机、Aeris 原生容器、TalkBack 或所有者验收。|
 | 合同 | Task26 全套通过。Task49 本地 8 课 32 练习、计划与到期复习通过。Task40 同步、Task41 公平性、15 项原动效测试、43 项语言与词卡测试、27 项 SW 合同均通过。|
-| 构建 | 模块图 127 文件 451 导入，无环。存储合同 41 组。Pages 两轮 335 项白名单一致，Functions 编译成功。候选 `20261219-aeris-task66-cards`，原 140 项安装集和 131 条摘要。产品提交 `15b6feee`，机械替换与摘要 `f7a675f1`。新增 cards.js 随原课程模块延迟加载。|
+| 构建 | 模块图 126 文件 448 导入，无环。存储合同 41 组。Pages 两轮 334 项白名单一致，Functions 编译成功。候选 `20261219-aeris-task66-cards`，原 140 项安装集和 131 条摘要。产品提交 `15b6feee`，机械替换与摘要 `f7a675f1`。最终版在原课程入口内加载，无新增静态路径。|
 
 ### 帧间隔和中断
 
@@ -44,6 +44,8 @@
 
 ### 失败与限制
 
+- PR 初版 eacb634d 将卡片放在单独的 JS 文件，Task54 合同复现新模块离线安装次数 0，要求 1。将同一实现移回课程延迟入口，保留独立函数与销毁逻辑。未改原测试，Task54 两项、语言和卡片合计 45 项通过。重新生成 SW 摘要后哈希不变。图像、录屏、WebView 和压力样本来自模块合并前的相同交互代码。最终候选复验和部署证据见 PR。
+
 - 首轮同步重试用例选择了目录页专属按钮，改用课内刷新。首卡边界检查改为验证禁用语义后按 Enter。宽度 608px 时慢拖 100px 低于门槛，切换检查改用 123px，另保留 102px 回弹单测。普通听写检查改以实际题面定位。高负载下曾进入会话恢复页，原超时值复跑。滚动条导致原始宽差为 −15px，采用与 Task58 相同的非负溢出量，并记录两个原始宽度。
 - WebView 首次滑动未切换且模拟器系统无响应。复测得到完整触控和正确读数，第一次截图仍有系统弹窗。最终重复验证后用 adb 获得无遮挡截图。清理中曾有 adb 连接断开，附加 CDP 截屏未完成，手动终止测试脚本，另行卸载测试容器、关闭并删除本次临时 AVD。保留可核对的结果，不将脚本退出状态计作全绿。
 - 冷离线按基线与候选分别实测。原安装清单仅包含课程 CSS，整页断网重载均转入会话恢复，联网后才可重新打开课程。已载入页面可离线学习和排队。未增加离线账户通路，未保存未提交草稿到新存储。
@@ -51,7 +53,7 @@
 ## 复测与发布
 
 ```sh
-node --test qa/task66/cards.test.mjs qa/task45/locale.test.mjs qa/task45/messages.test.mjs
+node --test qa/task54/contracts.test.mjs qa/task66/cards.test.mjs qa/task45/locale.test.mjs qa/task45/messages.test.mjs
 node qa/task66/browser.mjs study
 node qa/task66/browser.mjs quiz
 node qa/task66/browser.mjs matrix
