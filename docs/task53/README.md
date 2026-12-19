@@ -47,8 +47,12 @@ npm run build
 node qa/aeris-release/ci-pages-build.mjs artifacts/task53/pages.json
 ```
 
+## 首次 CI 与复核
+
+[首次 Cloud-only 作业](https://github.com/WYJ0904/thewyj.uk/actions/runs/50454209256/job/155679150498) 在 `qa/aeris/home-widgets-browser.mjs:13` 失败。品牌与首页菜单重复标记为 home，第一个链接的 aria-current 为空。保留原断言，侧栏品牌改用顶栏品牌相同的 data-site-nav 链接，首页菜单独占 data-v3-nav 的 home 键。新增浏览器检查验证唯一菜单、切换至更新日志再点品牌返回并恢复选中态。首版的 [Git Preview](https://071442f9.thewyj-uk.pages.dev) 只做匿名检查。附加本地 Chrome 双标签页退出换人和 WebKit 27.2 触摸、草稿、后退前进通过。最终 CI 与 Preview 以 PR 对应提交的回执为准。
+
 ## Task58 集成
 
-主实现 `c8c278a1`，随后 `2d23c5fa` 由既有脚本替换 84 个文件的资源标识并生成摘要。基于 930d7ae8 的构建检查核验 302 个白名单文件、81 个核心资源、110 个安装资源和 101 个摘要，资源标识 `20261219-aeris-task53-navigation`，发布摘要 `083825daaff14582677c3fe9240fae9980f3a079980f9bfeb647f6eca3aa86b0`。无二进制资产变化。
+主实现 `c8c278a1`，随后 `2d23c5fa` 由既有脚本替换 84 个文件的资源标识并生成摘要。基于 930d7ae8 的构建检查核验 302 个白名单文件、81 个核心资源、110 个安装资源和 101 个摘要，资源标识 `20261219-aeris-task53-navigation`，发布摘要 `8bcca4d04f46c3086d24c74faaafec30f2c9be3c61290c9b6f8ada005855248d`。无二进制资产变化。
 
 合入时按职责迁移 app.js 的会话、路由和启动钩子，保留 tools.js 同一用户编辑器恢复和清理、router.js 状态模型、design-system.js 导航绑定、index.html 控件、三语词典和 workspace-experience.css 的末尾局部样式。与 Task54、55、57 交界为入口、工具延迟加载代理和样式顺序。合并后统一生成发布资源 URL 和完整性摘要，再跑上述浏览器与离线用例。回退时撤销本功能与对应生成改动并由集成方重建同一版本完整资源集。旧客户端忽略新增键，无需数据库回滚。

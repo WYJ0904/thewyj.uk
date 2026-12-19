@@ -139,6 +139,14 @@ async function flows() {
   const p = await page({ viewport:{width:1280,height:760} });
   await p.goto(fixture.origin);
   await at(p, "/", "#guestHomeLauncher");
+  assert.equal(await p.locator("#v3Sidebar [data-v3-nav=home]").count(), 1);
+  assert.equal(await p.getAttribute("#v3Sidebar [data-v3-nav=home]", "aria-current"), "page");
+  await p.click(nav("changelog"));
+  await at(p, "/changelog", "#changelogPage");
+  assert.equal(await p.getAttribute(nav("changelog"), "aria-current"), "page");
+  await p.click("#v3Sidebar .v3-sidebar-brand");
+  await at(p, "/", "#guestHomeLauncher");
+  assert.equal(await p.getAttribute(nav("home"), "aria-current"), "page");
   assert.equal(await p.locator(".workspace-choice:visible, .workspace-swap:visible").count(), 0);
   await p.click("#navLoginBtn");
   await login(p, member, "/", study, "");
