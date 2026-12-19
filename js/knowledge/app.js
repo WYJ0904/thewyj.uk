@@ -161,6 +161,157 @@ function $(id) {
   return document.getElementById(id);
 }
 
+const studyText = {
+  title:["资料制卡","Study cards","資料からカード作成"],
+  choose:["选择最多 6 份已索引资料。预览不收费，确认后才加入私人复习。重建索引或删除原文会移除关联卡片。","Choose up to 6 indexed files. Preview is free. Only confirmed cards enter private review. Reindexing or deleting a source removes its cards.","索引済みの資料を6件まで選択。プレビューは無料です。確認後に個人の復習に追加します。再索引・削除時は関連カードも消えます。"],
+  english:["英语","English","英語"],japanese:["日语","Japanese","日本語"],
+  preview:["预览卡片","Preview cards","プレビュー"],queue:["到期复习","Review due cards","今日の復習"],
+  save:["确认加入复习","Add selected to review","選択して復習に追加"],
+  none:["本页没有合适的原文，请换一页或资料。","No suitable text here. Try another page or file.","別のページまたは資料をお試しください。"],
+  source:["回到原文","Open source","原文を開く"],next:["下一页","Next page","次のページ"],
+  previous:["上一页","Previous page","前のページ"],
+  ai:["AI 推荐（按用量计费）","AI picks (usage charges apply)","AI おすすめ（従量課金）"],
+  consent:["将本页前 12 张卡片的内容交给所选模型，按 AI 额度与钱包规则结算。继续吗？","Send the first 12 prompts and answers to your selected model? AI allowance and wallet charges apply.","先頭12枚の問題と解答を選択中のモデルに送信します。AI 枠とウォレットが適用されます。続行しますか？"],
+  fail:["操作未完成，请刷新核对后再试。","Refresh to check the result before retrying.","更新して結果を確認してください。"],
+  limit:["每次最多加入 40 张卡片。","Select up to 40 cards at a time.","一度に選択できるのは40枚までです。"],
+  saved:["新增 {n} 张，已存在 {d} 张。","Added {n}. Already saved: {d}.","追加 {n} 枚、登録済み {d} 枚。"],
+  done:["暂无到期卡片。","No cards due.","復習するカードはありません。"],
+  word:["生词","Vocabulary","単語"],grammar:["语法","Grammar","文法"],example:["续写例句","Complete the example","例文の続き"],exercise:["填空","Fill the gap","穴埋め"],
+  answer:["按原文作答","Answer from the source","原文どおりに解答"],check:["核对答案","Check answer","答え合わせ"],
+  right:["正确","Correct","正解"],wrong:["原文答案","Source answer","原文の答え"],
+  location:["第 {p} 页 · 第 {n} 段","Page {p} · Paragraph {n}","{p} ページ・第 {n} 段落"],
+  pending:["处理中…","Working…","処理中…"],help:["请选择资料或卡片。","Select a file or card first.","資料またはカードを選択してください。"]
+};
+const studyLabel=(id,values)=>translate(studyText,id,values);
+
+function mountStudyCards({ access, docs, api, jump, current }) {
+  const list=document.getElementById("knowledgeDocumentList");
+  const oldPanel=document.getElementById("knowledgeStudyCards");
+  const wasOpen=oldPanel?.open;
+  oldPanel?.remove();
+  if (!list || !access?.languages?.length) return;
+  function node(parent,tag,text,cls){
+    const el=document.createElement(tag);
+    if(text!==undefined) el.textContent=text;
+    if(cls) el.className=cls;
+    parent.append(el);
+    return el;
+  }
+  const t=studyLabel;
+  const panel=document.createElement("details");
+  panel.id="knowledgeStudyCards";
+  panel.open=!!wasOpen;
+  list.before(panel);
+  node(panel,"summary",t("title"));
+  const wrapper=node(panel,"div",undefined,"study-wrap");
+  const lang=node(wrapper,"select");
+  lang.setAttribute("aria-label",t("title"));
+  for(const code of access.languages) node(lang,"option",t(code)).value=code;
+  const status=node(wrapper,"div","","meta-line");
+  status.setAttribute("role","status");
+  const body=node(wrapper,"div",undefined,"study-wrap");
+  const choices=new Set();
+  let page=null, work=false, batch=null;
+  const alive=()=>panel.isConnected && current();
+  const invoke=(action,input={})=>api("/api/knowledge/cards",{action,language:lang.value,...input});
+  function button(parent,key,action,primary=false){
+    const el=node(parent,"button",t(key),primary?"primary":"button-secondary");
+    el.type="button"; el.dataset.study=key;
+    el.onclick=async()=>{
+      if(work||!alive())return;
+      work=true;
+      wrapper.inert=true;
+      status.textContent=t("pending");
+      try {
+        const message=await action();
+        if(alive())status.textContent=message||"";
+      } catch { if(alive())status.textContent=t("fail"); }
+      finally { work=false;wrapper.inert=false; }
+    };
+    return el;
+  }
+  const controls=node(wrapper,"div",undefined,"study-buttons");
+  wrapper.insertBefore(controls,status);
+  const docBox=node(wrapper,"div",undefined,"study-files");
+  wrapper.insertBefore(docBox,controls);
+  node(docBox,"p",t("choose"),"meta-line");
+  for(const doc of docs.filter(d=>d.status==="indexed")){
+    const label=node(docBox,"label");
+    const input=node(label,"input");input.type="checkbox";
+    node(label,"span",doc.title||doc.file_name);
+    input.onchange=()=>{
+      if(input.checked && choices.size>=6){input.checked=false;status.textContent=t("choose");return;}
+      input.checked?choices.add(doc.id):choices.delete(doc.id);
+      clear();
+    };
+  }
+  function clear(){body.replaceChildren();status.textContent="";page=null;batch=null;}
+  lang.onchange=clear;
+  function reference(box,c){
+    const link=button(box,"source",()=>jump(c.doc,{chunkId:c.chunk}));
+    link.textContent+=" · "+c.title+" · "+t("location",{p:c.page,n:c.paragraph});
+  }
+  async function preview(offset){
+    if(!choices.size)return t("help");
+    const next={docs:[...choices],offset};
+    const data=await invoke("preview",next);
+    if(!alive())return;
+    clear();page=data;batch=next;
+    const checked=[];
+    if(page.cards.length&&access.ai)button(body,"ai",async()=>{
+      if(!window.confirm(t("consent")))return;
+      const {suggested}=await invoke("rank",{...batch,selection:page.cards.slice(0,12).map(({id,chunk})=>({id,chunk}))});
+      for(const [input,c] of checked)input.checked=suggested.includes(c.id);
+    });
+    const selected=()=>checked.filter(([input])=>input.checked).map(([,c])=>({id:c.id,chunk:c.chunk}));
+    const save=button(body,"save",async()=>{
+      const selection=selected();
+      if(!selection.length)return t("help");
+      if(selection.length>40)return t("limit");
+      const {added,total}=await invoke("save",{...batch,selection});
+      for(const [input] of checked)input.checked=false;
+      return t("saved",{n:added,d:total-added});
+    },true);
+    save.hidden=!page.cards.length;
+    for(const c of page.cards){
+      const box=node(body,"article",undefined,"study-card");
+      const label=node(box,"label");
+      const input=node(label,"input");input.type="checkbox";
+      input.setAttribute("aria-label",t(c.kind)+" · "+c.front);
+      checked.push([input,c]);
+      node(label,"strong",t(c.kind));node(box,"div",c.front);node(box,"b",c.back);
+      node(box,"blockquote",c.quote,"meta-line");reference(box,c);
+    }
+    const pager=node(body,"div",undefined,"study-buttons");
+    if(offset)button(pager,"previous",()=>preview(offset-3));
+    if(data.more)button(pager,"next",()=>preview(offset+3));
+    if(!page.cards.length)return t("none");
+  }
+  button(controls,"preview",()=>preview(0));
+  button(controls,"queue",async()=>{
+    const {cards}=await invoke("queue");
+    if(!alive())return;
+    clear();
+    if(!cards.length)return t("done");
+    for(const c of cards){
+      const box=node(body,"article",undefined,"study-card");
+      node(box,"strong",t(c.kind));node(box,"div",c.front);
+      const input=node(box,"input");input.type="text";input.placeholder=t("answer");input.maxLength=300;
+      input.setAttribute("aria-label",t("answer"));input.autocomplete="off";
+      const event=crypto.randomUUID();
+      const check=button(box,"check",async()=>{
+        if(!input.value.trim())return t("answer");
+        const {correct,back}=await invoke("review",{id:c.id,revision:c.revision,event,answer:input.value});
+        input.disabled=true;check.remove();
+        node(box,"b",(correct?t("right"):t("wrong"))+" · "+back);
+        reference(box,c);
+      });
+      input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)check.click();};
+    }
+  });
+}
+
+
 export function createKnowledgeController({
   onActivity,
   api,
@@ -194,6 +345,11 @@ export function createKnowledgeController({
     docx_max_compression_ratio: 120,
   };
   let documents = [];
+  let studyAccess = null;
+  function renderStudy(){
+    const owner=getSession();
+    mountStudyCards({access:studyAccess,docs:documents,api,jump:openDocumentDetail,current:()=>owner===getSession()&&String(getAccount()?.id)===ownerId});
+  }
   let selectedDocId = "";
   let selectedDetail = null;
   let targetChunkId = "";
@@ -234,6 +390,8 @@ export function createKnowledgeController({
   }
 
   function clearAccountCache() {
+    studyAccess=null;
+    document.getElementById("knowledgeStudyCards")?.remove();
     ownerId = "";
     documents = [];
     selectedDocId = "";
@@ -812,12 +970,16 @@ export function createKnowledgeController({
     ownerId = String(account.id);
     setStatusPill(ui("kbUI.statusLoading"), "info");
     try {
+      const atStart=getSession();
       const data = await apiGet("/api/knowledge/overview");
+      if (atStart!==getSession()||ownerId!==String(account.id))return;
       featureDisabled = false;
       quota = data?.quota || quota;
       if (data?.parse_limits) parseLimits = { ...parseLimits, ...data.parse_limits };
       aiSummary = data?.ai || null;
       documents = Array.isArray(data?.documents) ? data.documents : [];
+      studyAccess=data?.cards||null;
+      renderStudy();
       const activeIds = new Set(documents.map((d) => d.id));
       qaSelectedDocIds = new Set([...qaSelectedDocIds].filter((id) => activeIds.has(id)));
       if (!preserveSelection || !documents.some((d) => d.id === selectedDocId)) {
@@ -1335,6 +1497,7 @@ export function createKnowledgeController({
   function bindEvents() {
     if (bound) return;
     bound = true;
+    document.addEventListener("aeris-language-change",renderStudy);
 
     if (typeof MutationObserver === "function" && document.documentElement) {
       let lastLang = document.documentElement.lang;
@@ -1575,6 +1738,7 @@ export function createKnowledgeController({
       renderSearchResults();
       renderDetailPane();
       renderQaPanel();
+      renderStudy();
     },
     clearAccountCache,
   };
