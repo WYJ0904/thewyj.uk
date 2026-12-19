@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-motion-rc2';
+import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
 /** UI preferences only. Content is shared; viewport geometry is never shared. */
 export const HOME_WIDGET_VERSION = 2;
 export const WORKSPACE_SCHEMA_VERSION = 1;

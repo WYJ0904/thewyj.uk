@@ -1,6 +1,6 @@
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-motion-rc2";
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-motion-rc2';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-motion-rc2';
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-task58-workspaces-r3";
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-workspaces-r3';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
 export const candidateCopy = {
   'income': ["收入","Income","収入"],
   'expense': ["支出","Expense","支出"],
@@ -93,12 +93,12 @@ export const candidateCopy = {
 };
 const ui = (id, params) => id.startsWith('candidate.')
   ? translate(candidateCopy, id.slice(10), params) : commonText(id,params);
-import { mergeLocalNotificationReviews, localNotificationRecovery } from "./notification-ledger.js?release=20261219-aeris-motion-rc2";
-import { randomId } from "../core/capabilities.js?release=20261219-aeris-motion-rc2";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261219-aeris-motion-rc2";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-motion-rc2";
-import { ASSET_RELEASE } from "../core/config.js?release=20261219-aeris-motion-rc2";
-import { formatFinanceMoney } from "./format.js?release=20261219-aeris-motion-rc2";
+import { mergeLocalNotificationReviews, localNotificationRecovery } from "./notification-ledger.js?release=20261219-aeris-task58-workspaces-r3";
+import { randomId } from "../core/capabilities.js?release=20261219-aeris-task58-workspaces-r3";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261219-aeris-task58-workspaces-r3";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
+import { ASSET_RELEASE } from "../core/config.js?release=20261219-aeris-task58-workspaces-r3";
+import { formatFinanceMoney } from "./format.js?release=20261219-aeris-task58-workspaces-r3";
 let aiAssistanceMod = null;
 let aiAssistancePromise = null;
 function ensureAiAssistanceModule(onReady = null) {
@@ -114,8 +114,8 @@ function ensureAiAssistanceModule(onReady = null) {
   }
   return aiAssistancePromise;
 }
-import { SUPPORTED_CURRENCIES, currencyDigits, moneyText } from "./money.js?release=20261219-aeris-motion-rc2";
-import { validateAmountText } from "./app.js?release=20261219-aeris-motion-rc2";
+import { SUPPORTED_CURRENCIES, currencyDigits, moneyText } from "./money.js?release=20261219-aeris-task58-workspaces-r3";
+import { validateAmountText } from "./app.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   INTERACTION_STAGES,
   attachInteractionFeedback,
@@ -123,7 +123,7 @@ import {
   createLatestOnly,
   createSingleFlight,
   withInteractionFeedback,
-} from "../core/perf.js?release=20261219-aeris-motion-rc2";
+} from "../core/perf.js?release=20261219-aeris-task58-workspaces-r3";
 const FINANCE_DEVICE_KEY = "wyjFinanceDevice:v1";
 const DIRECTION_LABELS = Object.freeze({ get income(){return ui('candidate.income')}, get expense(){return ui('candidate.expense')}, get refund(){return ui('candidate.refund')}, get unknown(){return ui('candidate.unknown')} });
 const VALID_DIRECTIONS = new Set(["income", "expense", "refund"]);
@@ -959,4 +959,4 @@ export function createFinanceCandidatesController({
   const dashboardSummary = () => ({ known: hasCanonicalObservation && renderedForAccount === String(account()?.id || ""), count: currentCandidates.length });
   return Object.freeze({ show, hide, reload, accountUpdated, handleClick, dashboardSummary, localSearchSnapshot });
 }
-import { createParkedRows, rowRenderRoot } from "../core/parked-rows.js?release=20261219-aeris-motion-rc2";
+import { createParkedRows, rowRenderRoot } from "../core/parked-rows.js?release=20261219-aeris-task58-workspaces-r3";
