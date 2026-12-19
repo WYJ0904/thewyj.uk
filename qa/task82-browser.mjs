@@ -3,6 +3,7 @@ import { mkdir,readFile } from 'node:fs/promises';
 import { chromium } from 'playwright';
 import { withLocalApp } from './task40/browser-local.mjs';
 import { referenceRate } from '../functions/_lib/finance-fx.mjs';
+import { POINTS_BY_ID } from '../functions/_lib/task26-catalog.mjs';
 import { basic } from '../functions/_lib/task70-providers.mjs';
 
 const out='.wrangler/task82', endpoint='/api/learning/diagnosis', path=endpoint+'?language=english';
@@ -50,6 +51,7 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
     const page=await login('t40learner',1366);
     assert.equal((await get(page)).enabled,false);
     env.TASK82_DIAGNOSIS_ENABLED='true';
+    env.TASK82_ACTIONS_ENABLED='true';
     const next=await post(page,'/api/learning/adaptive/next',{language:'english',mode:'adaptive'});
     assert.equal(next.status,200,JSON.stringify(next));
     const answer={event_id:crypto.randomUUID(),ticket_id:next.question.ticket_id,kind:'answer_submitted',answer:'not right'};
@@ -93,9 +95,39 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
     await ui.locator('article').waitFor();
     await ui.screenshot({path:out+'/mobile.png'});
     assert(await ui.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
-    await ui.locator('button.button-secondary').first().click();
-    await ui.locator('input').fill('wrong');
-    await ui.getByText('提交答案').click();
+    const topic=free.stats.weak[0].id;
+    const adopt={action:'adopt',language:'english',locale:'zh-CN',report:id,topics:[topic],confirmed:true};
+    assert.equal((await post(page,endpoint,{...adopt,confirmed:false})).status,403);
+    assert.equal((await post(page,endpoint,{...adopt,topics:[topic,topic]})).status,400);
+    assert.equal((await post(page,endpoint,{...adopt,topics:['not-a-topic']})).status,400);
+    assert.equal((await post(page,endpoint,{...adopt,report:id+100})).status,404);
+    const check=ui.getByRole('checkbox').first();
+    assert.equal(await ui.getByText('确认加入计划',{exact:true}).isDisabled(),true);
+    await check.check();
+    assert.equal((await get(page)).pending.length,0);
+    await ui.getByText('确认加入计划 (1)').click();
+    const planned=page.locator('#diagnosisQueue');
+    await planned.waitFor();
+    await planned.screenshot({path:out+'/queued.png'});
+    for(const retry of await Promise.all([post(page,endpoint,adopt),post(page,endpoint,adopt)])){
+      assert.equal(retry.added,0);
+      assert.equal(retry.pending.length,1);
+    }
+    assert.equal((await get(page,path+'&report='+id)).suggestions[0].used,true);
+    const review='/api/learning/review?language=english';
+    assert.deepEqual((await get(page,review)).diagnosis_tasks.map(x=>x.topic),[topic]);
+    env.TASK82_ACTIONS_ENABLED='false';
+    assert(!('diagnosis_tasks' in await get(page,review)));
+    assert.equal((await post(page,endpoint,adopt)).status,403);
+    env.TASK82_ACTIONS_ENABLED='true';
+    assert.equal(calls,1);
+    await planned.locator('button.button-secondary').first().click();
+    await planned.locator('input').fill('wrong');
+    await planned.getByText('提交答案').click();
+    await planned.waitFor({state:'detached'});
+    assert.equal((await get(page)).pending.length,0);
+    assert.deepEqual((await get(page,review)).diagnosis_tasks,[]);
+    assert.equal((await post(page,endpoint,adopt)).added,0);
     await ui.getByText(/正确答案/).waitFor();
     assert.equal((await get(page)).stats.attempts,2);
     assert.equal((await post(page,endpoint,data)).status,409);
@@ -106,10 +138,15 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
       },lang);
       await ui.locator('h2').filter({hasText:title}).waitFor();
       assert(await ui.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await ui.getByText(lang==='en'?'View report':'レポートを表示').last().click();
+      await ui.getByText(lang==='en'?'Choose targeted practice':'復習する項目を選択').waitFor();
+      assert(await ui.getByRole('checkbox').first().isDisabled());
+      assert(await ui.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
       await ui.screenshot({path:out+'/'+lang+'.png'});
     }
     const other=await login('t40other',390);
     assert.equal((await get(other,path+'&report='+id)).status,404);
+    assert.equal((await post(other,endpoint,adopt)).status,404);
     await other.click('#studyViewTab');
     await other.locator('#learningDiagnosis').waitFor();
     await other.locator('#learningDiagnosis').screenshot({path:out+'/empty.png'});
@@ -136,6 +173,32 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
       JOIN task70_ai a ON r.operation_id=a.id AND a.subject=r.user_id
       WHERE r.status IN ('ready','review') ORDER BY r.id`).all();
     assert.deepEqual(joined.results,[{status:'ready',state:'complete'},{status:'review',state:'review'}]);
+    // The existing ad-hoc drill must continue to work without adopting a report.
+    await ui.locator('button.button-secondary').first().click();
+    await ui.locator('input:not([type=checkbox])').fill('wrong');
+    await ui.getByText('解答を送信').click();
+    await ui.getByRole('status').filter({hasText:/^正答 · /}).waitFor();
+    assert.equal((await get(page)).stats.attempts,3);
+    const second=[...POINTS_BY_ID.values()].find(p=>p.language==='english' && p.id!==topic);
+    const fixture=await db.prepare(`INSERT INTO task82_reports(user_id,language,cursor,model,locale,created,status,snapshot,report)
+      VALUES('t40learner','english',99,'synthetic','ja',?,'ready',?,'fixture') RETURNING id`)
+      .bind(Date.now(),JSON.stringify({...free.stats,weak:[...free.stats.weak,{id:second.id,label:'fixture',errors:1,attempts:1}]})).first();
+    const partial={...adopt,report:fixture.id,topics:[second.id]};
+    const both=await Promise.all([post(page,endpoint,partial),post(page,endpoint,partial)]);
+    assert.equal(both[0].added+both[1].added,1);
+    const states=(await get(page,path+'&report='+fixture.id)).suggestions;
+    assert.deepEqual(states.map(s=>s.used),[false,true]);
+    const remove={action:'remove',language:'english',locale:'ja',confirmed:true,remove:both[0].pending[0].id};
+    await post(other,endpoint,remove);
+    assert.equal((await get(page,review)).diagnosis_tasks.length,1);
+    assert.deepEqual((await post(page,endpoint,remove)).pending,[]);
+    assert.equal((await post(page,endpoint,partial)).added,0);
+    assert.equal((await post(page,endpoint,{...adopt,report:fixture.id})).added,1);
+    await db.prepare("DELETE FROM task82_reports WHERE id=?").bind(fixture.id).run();
+    assert.equal((await post(page,endpoint,partial)).status,404);
+    assert.equal((await db.prepare("SELECT count(*) AS n FROM task82_actions WHERE report_id=?").bind(fixture.id).first()).n,0);
+    assert.deepEqual((await get(page,review)).diagnosis_tasks,[]);
+    assert.equal(calls,2);
     console.log('task82 OK',bills.results,'unknown dispatch held, no retry, no model fallback');
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }

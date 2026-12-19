@@ -6,6 +6,7 @@ import { hasLanguageEntitlement } from './task15-model.mjs';
 import { runStructuredAi } from './task15-ai.mjs';
 import { readFeatureSnapshot, ensureTask25Schema } from './task25-service.mjs';
 import { cardAccess, documentQueue } from './task80-cards.mjs';
+import { diagnosisQueue } from './task82-api.mjs';
 import { LearningError, reviewQueue } from './task26-mastery.mjs';
 import { POINTS_BY_ID, basicExplanation, COURSE_VERSION } from './task26-catalog.mjs';
 import { ensureLearningSchema, issueQuestion, submitLearningEvent, readMastery, reconcileLearning, explanationContext, learningMetrics } from './task26-service.mjs';
@@ -150,6 +151,10 @@ export async function handleTask26Request(context){
     if(url.pathname==='/api/learning/review'){
       result.points=reviewQueue(result.points);
       result.review_count=result.points.length;
+      if(context.env.TASK82_DIAGNOSIS_ENABLED==='true' && context.env.TASK82_ACTIONS_ENABLED==='true' &&
+         snapshot.flags.adaptive_learning?.enabled && snapshot.flags.mastery_score?.enabled){
+       result.diagnosis_tasks=(await diagnosisQueue(db,actor.id,lang)).filter(task=>!input.knowledge_id||task.topic===input.knowledge_id);
+      }
       if(context.env.TASK80_CARDS==='1' && (await cardAccess(context,actor))?.languages.includes(lang)){
        // Keep private prompts inside the authenticated knowledge surface.
        result.document_cards=(await documentQueue(db,actor.id,lang)).map(({id,review_priority})=>({id,review_priority}));
