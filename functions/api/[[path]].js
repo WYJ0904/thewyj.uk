@@ -45,6 +45,8 @@ const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/delete-user": ["user_delete", "user", "user_id"],
   "/api/admin/recharge/process": ["payment_review", "payment_order", "request_id"],
   "/api/admin/recharge/refund": ["payment_refund", "payment_order", "request_id"],
+  "/api/admin/membership/issue": ["membership_manage", "user", "user_id"],
+  "/api/admin/membership/revoke": ["membership_manage", "code", "id"],
   "/api/admin/membership/manage": ["membership_manage", "user", "user_id"],
   "/api/admin/membership": ["membership_manage_legacy", "user", "user_id"],
   "/api/admin/entitlement": ["entitlement_manage", "user", "user_id"],

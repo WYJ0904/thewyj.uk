@@ -116,7 +116,7 @@ try {
 
   const plans = await request(handleTask13Request, db, storage, "/api/membership/plans");
   assert.equal(plans.response.status, 200);
-  assert.equal(plans.payload.plans.length, 8);
+  assert.equal(plans.payload.plans.length, 6);
   const financePlan = plans.payload.plans.find((item) => item.code === "finance_monthly");
   assert.deepEqual({ name: financePlan.name, price_cents: financePlan.price_cents, entitlements: financePlan.entitlements }, {
     name: "财务会员", price_cents: 800, entitlements: ["finance_access"],
@@ -125,7 +125,10 @@ try {
   assert.deepEqual({ name: notificationPlan.name, price_cents: notificationPlan.price_cents, entitlements: notificationPlan.entitlements }, {
     name: "通知保存", price_cents: 800, entitlements: ["notification_archive_access"],
   });
-  for (const code of ["all_access_monthly", "all_access_lifetime"]) {
+  assert.equal(plans.payload.plans.some(p => p.lifetime), false);
+  const historical = await db.prepare("SELECT entitlement_code FROM task13_membership_entitlements WHERE plan_code='all_access_lifetime'").all();
+  for (const right of ["finance_access","notification_archive_access"]) assert(historical.results.some(e=>e.entitlement_code===right));
+  for (const code of ["all_access_monthly"]) {
     assert.equal(plans.payload.plans.find((item) => item.code === code).entitlements.includes("notification_archive_access"), true);
   }
 

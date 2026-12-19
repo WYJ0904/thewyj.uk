@@ -6,8 +6,6 @@ export const MEMBERSHIP_PLAN_ORDER = Object.freeze([
   "dual_language_monthly",
   "tools_monthly",
   "all_access_monthly",
-  "japanese_lifetime",
-  "all_access_lifetime",
 ]);
 
 export const MEMBERSHIP_GOALS = Object.freeze({
@@ -15,38 +13,38 @@ export const MEMBERSHIP_GOALS = Object.freeze({
     label: "只学英语",
     description: "显示英语单语言、双语言和全功能方案。",
     trialLanguage: "english",
-    plans: ["trial_single_language", "dual_language_monthly", "all_access_monthly", "japanese_lifetime", "all_access_lifetime"],
+    plans: ["trial_single_language", "dual_language_monthly", "all_access_monthly"],
   },
   japanese: {
     label: "只学日语",
     description: "显示日语单语言、双语言和全功能方案。",
     trialLanguage: "japanese",
-    plans: ["trial_single_language", "dual_language_monthly", "all_access_monthly", "japanese_lifetime", "all_access_lifetime"],
+    plans: ["trial_single_language", "dual_language_monthly", "all_access_monthly"],
   },
   bilingual: {
     label: "英语和日语",
     description: "只显示同时包含两种语言会员功能的方案。",
-    plans: ["dual_language_monthly", "all_access_monthly", "japanese_lifetime", "all_access_lifetime"],
+    plans: ["dual_language_monthly", "all_access_monthly"],
   },
   tools: {
     label: "只用工具箱",
     description: "显示工具箱包月和包含工具箱的全功能方案。",
-    plans: ["tools_monthly", "all_access_monthly", "all_access_lifetime"],
+    plans: ["tools_monthly", "all_access_monthly"],
   },
   finance: {
     label: "只用财务",
     description: "显示财务会员和已包含财务权益的全功能方案。",
-    plans: ["finance_monthly", "all_access_monthly", "all_access_lifetime"],
+    plans: ["finance_monthly", "all_access_monthly"],
   },
   notifications: {
     label: "只用通知保存",
     description: "显示 Android 通知保存会员和已包含该权益的全功能方案。",
-    plans: ["notification_archive_access", "all_access_monthly", "all_access_lifetime"],
+    plans: ["notification_archive_access", "all_access_monthly"],
   },
   all: {
     label: "全部功能",
     description: "显示同时包含语言学习、在线工具箱、财务账本与通知保存的全功能方案。",
-    plans: ["all_access_monthly", "all_access_lifetime"],
+    plans: ["all_access_monthly"],
   },
 });
 
