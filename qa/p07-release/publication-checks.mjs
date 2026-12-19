@@ -4,12 +4,17 @@ import {ready} from './owned-browser.mjs';
 export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
-   title:'Aeris V6.3 — 公开个人主页与轻量 Blog 系统（独立访问、草稿隔离与 SEO）',
-   version:'v2026.12.15.2',
-   date:'2026-12-15',
-   build:'changelog-2026-12-15-aeris-public-profile-blog',
+   title:{
+     'zh-CN':'Aeris V6.3 — 仪表盘拖拽与列表动效',
+     en:'Aeris V6.3 — Dashboard dragging and list motion',
+     ja:'Aeris V6.3 — ダッシュボードのドラッグとリストの動き',
+   },
+   version:'v2026.12.19.1',
+   date:'2026-12-19',
+   build:'changelog-2026-12-19-aeris-motion',
  };
  const history=[
+   "changelog-2026-12-15-aeris-public-profile-blog",
    "changelog-2026-12-15-aeris-curriculum-remediation",
    "changelog-2026-12-14-aeris-curriculum-word",
    "changelog-2026-12-14-aeris-knowledge-rag",
@@ -50,7 +55,7 @@ export async function verifyPublication(p,origin,routes){
   await p.send('Page.navigate',{url:origin+route});
   await ready(p,id);
   if(route==='/changelog'){
-   await p.waitFor(`document.querySelector('#changelogList > article:first-child h2')?.textContent===${JSON.stringify(newest.title)}`,10000,'new website changelog is latest');
+   await p.waitFor(`document.querySelector('#changelogList > article:first-child h2')?.textContent===(${JSON.stringify(newest.title)})[document.documentElement.lang]`,10000,'new website changelog is latest');
    const latest=await p.evaluate("({version:document.getElementById('changelogCurrentVersion').textContent,date:document.querySelector('#changelogList > article:first-child time').dateTime,build:document.querySelector('#changelogList > article:first-child').id})");
    assert.equal(latest.version,newest.version);
    assert.equal(latest.date,newest.date);
