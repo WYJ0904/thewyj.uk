@@ -170,26 +170,26 @@ const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TAS
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
-  "/": "c9c5b03ed27837c21468f895787e340e432cde9796aa3fd1c75ceeca80cb3a34",
-  "/index.html": "c9c5b03ed27837c21468f895787e340e432cde9796aa3fd1c75ceeca80cb3a34",
+  "/": "43b3b0d8c804c6d7bae4754aed74837780d882ace6a4ac22cc6d40dbc1cef9aa",
+  "/index.html": "43b3b0d8c804c6d7bae4754aed74837780d882ace6a4ac22cc6d40dbc1cef9aa",
   "/styles.css?release=20261219-aeris-task52-motion": "cb4dad7abefb9fbf6af98fd4777b810d191c4bb34cea4fda0b5e8378838e217e",
   "/product-ui.css?release=20261219-aeris-task52-motion": "f0f79ff3c9d7bbb92d9bc6fc81969f1080e4a73b5c9e9ec4dd87bf0eec45b18e",
   "/design-system.css?release=20261219-aeris-task52-motion": "a9fd3c982b960bcd1d3f773237e45c4a240ead20abf3375e2449c7c73cac6822",
   "/public-experience.css?release=20261219-aeris-task52-motion": "2535d483b0be92884dd4b8f590d5a6f3edc0b2796da24337b123c64be595b77c",
-  "/workspace-experience.css?release=20261219-aeris-task52-motion": "7a3c6b9ed556b17aa81c914f186811e90d68474d062b2f9ea96293495091b22e",
+  "/workspace-experience.css?release=20261219-aeris-task52-motion": "d4b8991857ec03941b2939934891f00ae5127541e29fd6e45553f3006e043f71",
   "/spatial-experience.css?release=20261219-aeris-task52-motion": "c1e71de0e61e614adde16a8cc9004e33e86ebbfc4ecf0a782d3a607e3e0bc3b3",
   "/changelog.js?release=20261219-aeris-task52-motion": "0c81349662bceba2fc9da2f77b4d4a5f5cb16c1254c8a08e911411bff8c81ba5",
   "/learning-sync.js?release=20261219-aeris-task52-motion": "c2469b558b8f830d6b17c6a9f6963fa65894161b02d4bea7a4f862faa547ea71",
-  "/app.js?release=20261219-aeris-task52-motion": "a624e12a295ccc1c60a79035694deef362a11e80e2c0c503809c82f283557930",
+  "/app.js?release=20261219-aeris-task52-motion": "a59e5fcc30c2ceefa90ddeaefac48473744c77042d1b77a07be06020392121ee",
   "/js/core/api.js?release=20261219-aeris-task52-motion": "cee97be297ddccad69360aa0f8b2f5cf4271f07f2c785542fe49dc33899b8a8f",
   "/js/core/changelog.js?release=20261219-aeris-task52-motion": "bc84d9c6ea499f00827b5ba2f11e2cda3491faca171a3983887bfba49937f9ab",
   "/js/core/capabilities.js?release=20261219-aeris-task52-motion": "326fb8d84b3b385be32a2a15f9982bde36f19b3fd16003164b92e417a04a111a",
   "/js/core/config.js?release=20261219-aeris-task52-motion": "996d7da2e953c110dd496e5541de1ffc83c591da4619d0cff326f4f884971d86",
-  "/js/core/router.js?release=20261219-aeris-task52-motion": "c359a84137f86618a485674ecd75446105f3d5050f6f90d9fe63772eff770690",
+  "/js/core/router.js?release=20261219-aeris-task52-motion": "706e76374c3253686669233aba056caf3052bd44a37f0250e67ae87e3f968bbb",
   "/js/core/session.js?release=20261219-aeris-task52-motion": "4c552d8e8236ca587a5d0640095ab1e3111ac102529e426a23736c5b23644ea6",
   "/js/core/storage.js?release=20261219-aeris-task52-motion": "ce98cd337ad75908f5f9b318d5ff6941a342b7123c11bcd9b9ae34194ab3d7c6",
   "/js/core/ui.js?release=20261219-aeris-task52-motion": "18514eb044135a040c473507fb57f26d8d5b1e35cd6cee20e2363ffae6293579",
-  "/js/core/design-system.js?release=20261219-aeris-task52-motion": "f67f57066e07bf3991ab7b6389f6e3e8bc1885334f238a532f9279c6441017c6",
+  "/js/core/design-system.js?release=20261219-aeris-task52-motion": "079e9f48118e0c31d2d120f7167e6d612890ab3ce2baac895e2719677fe58a90",
   "/js/core/public-ui-policy.js?release=20261219-aeris-task52-motion": "9e256d70b3bcb3496a49b3e017f5bcbb8193d997b0a492f08301e38a544afbd0",
   "/js/core/download.js?release=20261219-aeris-task52-motion": "8a0eb66f69c083016bfa458741c563c413d7d4fefbfcee0bc38618212a7ea865",
   "/js/core/perf.js?release=20261219-aeris-task52-motion": "36800369ae21f7d45ddfee38d2989599c66a5c17a6045ce01fe045b1367ecc4f",
@@ -217,7 +217,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/membership/plans.js?release=20261219-aeris-task52-motion": "556aa18accf3cab68db413dceaf72acf1d50179fd69bc658bb5623225567761a",
   "/js/membership/recharge.js?release=20261219-aeris-task52-motion": "066e10b5ee0fbb6d6803e719e219eb9cc89aef368c463203318f28cb37a5f4df",
   "/js/admin/formatters.js?release=20261219-aeris-task52-motion": "bfbeedfbd8b63bbe0c4ccc43ceaf2972bcf1b634771984e962b1585bf5f37178",
-  "/tools.js?release=20261219-aeris-task52-motion": "121f7216b526dfe0ad221fa467ed18b1937f51e8a6dccaf1d7c300171a0d3d2b",
+  "/tools.js?release=20261219-aeris-task52-motion": "9dda8220cbf1178de2a01b34a17b4556edbe0a1dcad7aade7dc39ff68ac66646",
   "/js/tools/catalog.js?release=20261219-aeris-task52-motion": "24633526028327c0ccba2b19a517b23ba5af2620537e8036746777d1480d5f24",
   "/js/tools/file.js?release=20261219-aeris-task52-motion": "715323977a1c311d8960d117319cbaddb07f251ad336986f32780326069b6654",
   "/js/tools/image.js?release=20261219-aeris-task52-motion": "a5023a65460e22f10d89ed94e9ffa79edea23d8d2e6a24b7245c183a7e66c2e0",
@@ -281,7 +281,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/messages/checkout.js?release=20261219-aeris-task52-motion": "5e2762813e0e95a0b8cd730fec12730617a119958306df68bbb204176be82985",
   "/js/core/messages/extensions.js?release=20261219-aeris-task52-motion": "b398fc3de36ada2475fd1d85a21e808bce847b5a471c234ef4dcf65571fa3fcd",
   "/js/core/messages/journey.js?release=20261219-aeris-task52-motion": "118b1b8878b5e4d60ecb7f8c94ea58470ba8fddbd0e396ef5ab03c38e04849fc",
-  "/js/core/messages/navigation.js?release=20261219-aeris-task52-motion": "7ab3cd8cf07c2fdf4589b4588d4a66256784ecce0c7d4a14fcec5206564daf0c",
+  "/js/core/messages/navigation.js?release=20261219-aeris-task52-motion": "35ca62ab8ae7ec3e43989ef32b0d042a0d683490fee4dc6ecc2f1f3a975fa493",
   "/js/core/messages/operations.js?release=20261219-aeris-task52-motion": "7845067f59a326baa6480e59c3f018fe5a5d0c1da148c5bb550d6f0ea0faf8d5",
   "/js/core/messages/practice.js?release=20261219-aeris-task52-motion": "136df74b293c71699556e4211049c876966f087e9a387dc284a79c14cf53ae1c",
   "/js/core/messages/records.js?release=20261219-aeris-task52-motion": "dc14ba486e8da5bd2ae11b69e610475dbcf328f2ecf05adcb036dd277dad070a",
@@ -294,7 +294,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/finance/ledger-model.js?release=20261219-aeris-task52-motion": "8ff1d225752c3feb2d641a4755a3cf4d9666bba49ea935649874fc267d1888bc",
   "/js/language/practice.js?release=20261219-aeris-task52-motion": "5663a7cd15671a29b9af025dbbddd4c6bd3d9419682c3aec40f31a36dcb36860",
   "/js/language/review.js?release=20261219-aeris-task52-motion": "315bbd264dbf7020ab4595cac4e558aa104ed6a124ccbfd6940a7c8ed138822a",
-  "/js/language/session-storage.js?release=20261219-aeris-task52-motion": "60343d140890d38bff9b7a4c45e0015c9aedbbf2706ea5ddbd9ecf1209ca342b",
+  "/js/language/session-storage.js?release=20261219-aeris-task52-motion": "a6005ef534dba7ae3c71032fb5c059ef26e0a0474bbb242aabb9a5c5162054fd",
   "/js/language/study-dashboard.js?release=20261219-aeris-task52-motion": "920dc75003d8d79abdb3d726cf6bbf4d1e217e2f9df581f823d16eeb22d76c5b",
   "/js/language/sync-controller.js?release=20261219-aeris-task52-motion": "7a842eea88ddeda4ccc74900aed8791d1d2ca893cda47ce2633981669d0e8b30",
   "/js/membership/checkout.js?release=20261219-aeris-task52-motion": "1418c86feee47add95f80d2772ecc7c149d7cffac2da64b664fabdb61774ea42",
@@ -308,7 +308,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/tools/workflow-schema.js?release=20261219-aeris-task52-motion": "f69f747aac8eb4602a489cdc9e08a2ee6b09d0f8969ad01c707c4fd3b56ebf90",
   "/js/transfer/queue.js?release=20261219-aeris-task52-motion": "806ad0e094c879242b7b4be97f598c39d5021e516e8b2b9712c8f5e8da96c5ca"
 });
-const PUBLICATION_HASH = "b462b2f04053a88d1cb03f9770a8f1ff412357b9abee8330930dde400f275493";
+const PUBLICATION_HASH = "debf8be7bcc072e22a14b82d4e7e6e23b45d04fd6bb6ca0e935945b05d005ed6";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

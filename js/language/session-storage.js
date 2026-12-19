@@ -140,6 +140,8 @@ export function createStudySession(host) {
     };
     projectRuntime[host.currentProject] = runtime;
     safeStorageSet(sessionStorage, projectRuntimeKey(host.currentProject), JSON.stringify(runtime));
+    // Keep unsubmitted work in this document only, never in navigation storage.
+    if (runtime.roundActive && !runtime.answerLocked) runtime.answerDraft = $("answerInput")?.value;
   }
 
   function loadProjectRuntime(language) {
@@ -253,6 +255,7 @@ export function createStudySession(host) {
     const view = runtime.view === "quizView" && !state.roundActive ? "setupView" : runtime.view;
     if (state.roundActive) {
       host.showWord({ preserveTransition: Boolean(state.pendingAdvance), focus: false });
+      if (!state.answerLocked && runtime.answerDraft) $("answerInput").value = runtime.answerDraft;
       if (state.pendingAdvance) host.renderQuestionFeedback(state.pendingAdvance.feedback);
     } else {
       if ($("wordText")) $("wordText").textContent = "-";

@@ -1,0 +1,8 @@
+{
+  "browser": "159.0.8154.59",
+  "mode": "offline",
+  "cases": [
+    "offline SW reload, protected recovery, reconnect, other workspace draft"
+  ],
+  "errors": []
+}

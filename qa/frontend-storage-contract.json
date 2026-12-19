@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "keys": [
+    { "family": "workspace-default", "storage": "localStorage", "source": "js/core/router.js", "fragment": "aerisWorkspaceDefault:v1:" },
+    { "family": "workspace-visits", "storage": "sessionStorage", "source": "js/core/router.js", "fragment": "aerisWorkspaceVisits:v1" },
     { "family": "display-language", "storage": "localStorage", "source": "js/core/language-preference.js", "fragment": "aerisDisplayLanguage:v1:" },
     { "family": "home-widget-preferences", "storage": "localStorage", "source": "js/core/home-widget-layout.js", "fragment": "aerisHomeWidgets:v1:" },
     { "family": "home-widget-profiles", "storage": "localStorage", "source": "js/core/home-widget-layout.js", "fragment": "aerisHomeWidgets:v2:" },

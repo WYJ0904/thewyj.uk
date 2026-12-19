@@ -38,7 +38,7 @@ import {
   retryDelayWithJitter,
   waitForDelay,
 } from "./js/core/api.js?release=20261219-aeris-task52-motion";
-import { createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261219-aeris-task52-motion";
+import { workspaceForPath, workspaceHref, navigationKey, createWorkspaceNavigation, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261219-aeris-task52-motion";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -57,7 +57,7 @@ import {
 } from "./js/core/session.js?release=20261219-aeris-task52-motion";
 import { getSafeStorage, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261219-aeris-task52-motion";
 import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261219-aeris-task52-motion";
-import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261219-aeris-task52-motion";
+import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, syncWorkspaceNavigation, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261219-aeris-task52-motion";
 import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261219-aeris-task52-motion";
 import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261219-aeris-task52-motion";
 import {
@@ -246,9 +246,47 @@ const projectRuntime = {
 let backendFailureMessage = t('connection.network');
 const restoredSession = restoreAccountSession();
 sessionRestorePending = Boolean(restoredSession);
+const workspaces = createWorkspaceNavigation(localStorage, sessionStorage);
 let pendingOutgoingScroll = null;
+let loginDestination = "";
+let visibleWorkspaceUrl = null;
+
+function resetWorkspaceVisits() {
+  workspaces.reset();
+  visibleWorkspaceUrl = null;
+  pendingOutgoingScroll = null;
+  pendingPopScroll = null;
+  pendingPopReset = false;
+  loginDestination = "";
+  window.WYJTools?.clearWorkspace?.();
+  if ($("toolSearchInput")) $("toolSearchInput").value = "";
+}
+
+function workspaceDestination(space, account = state.account) {
+  const allowed = account && (isSuperAdmin(account) || hasAccountEntitlement("tools_access", account));
+  return workspaces.destination(space, allowed);
+}
+
+async function enterWorkspace(space) {
+  if (!state.account || sessionRestorePending) return;
+  const visit = workspaceDestination(space);
+  const href = workspaceHref(visit);
+  if (currentRoutePath() === visit.path) return;
+  const { path, ...entry } = visit;
+  pushRoute(href, false, { ...entry, workspaceEpoch: workspaces.epoch });
+  pendingPopScroll = entry;
+  pendingPopReset = false;
+  const render = routeCurrent();
+  const generation = routeGeneration;
+  await render;
+  if (generation === routeGeneration && currentRoutePath() === path && !document.querySelector(".modal-layer:not(.hidden)")) {
+    focusRouteHeading();
+  }
+}
+
 const { pushRoute } = createRouter({
   onRouteChange: () => {
+    if (!["/login", "/register"].includes(currentRoutePath())) loginDestination = "";
     routeGeneration += 1;
     pendingOutgoingScroll = null;
     invalidateToastContext({ includeErrors: false }, document);
@@ -256,16 +294,14 @@ const { pushRoute } = createRouter({
   },
   getScrollPosition: () => {
     const path = currentRoutePath();
-    if (pendingOutgoingScroll && pendingOutgoingScroll.path === path) {
-      const captured = pendingOutgoingScroll;
-      pendingOutgoingScroll = null;
-      return captured;
-    }
+    const position = pendingOutgoingScroll?.path === path ? pendingOutgoingScroll : window;
+    workspaces.remember(location, position.scrollY, history.state);
     return {
-      scrollX: window.scrollX || 0,
-      scrollY: window.scrollY || 0,
+      scrollX: position.scrollX || 0,
+      scrollY: position.scrollY || 0,
       aerisViewState: {
-        toolSearch: $("toolSearchInput")?.value || "",
+        workspaceEpoch: workspaces.epoch,
+        toolSearch: path === "/tools" ? $("toolSearchInput")?.value || "" : undefined,
         plansExpanded: $("publicPlansSection")?.dataset?.plansExpanded || "false",
       },
     };
@@ -609,6 +645,7 @@ function clearClipboardCacheKeys(targetAccountId = "") {
 }
 
 function clearSession() {
+  resetWorkspaceVisits();
   productFeedback.invalidateRequests();
   adminConsole.clearFeedback();
   if ($("planManager")) $("planManager").open = false;
@@ -659,6 +696,7 @@ async function clearLocalRoomKeys(ownedOnly = false) {
 }
 
 function adoptExternalAccountSession(nextSession) {
+  resetWorkspaceVisits();
   document.getElementById('pkDialog')?.close();
   window.dispatchEvent(new Event("aeris-room-switch"));
   forgetInvitation();
@@ -782,6 +820,8 @@ function applyAccount(account) {
     resetSiteMessageQueue();
   }
   state.account = account || null;
+  if (previousAccountId && previousAccountId !== nextAccountId) resetWorkspaceVisits();
+  workspaces.account(nextAccountId);
   languagePreference.account(nextAccountId);
   if (previousAccountId !== nextAccountId) document.getElementById('pkDialog')?.close();
   if (account?.id && sessionStorage.getItem('pkInvite')) setTimeout(openPk, 100);
@@ -831,7 +871,27 @@ function refreshWorkspaceShell() {
   const languageSection = path.startsWith("/language") && !$("projectApp")?.classList.contains("hidden") && !$("workspace")?.classList.contains("hidden")
     ? (document.querySelector("#workspace > .tabs button.active:not(.hidden)")?.textContent.trim() || "")
     : "";
-  syncWorkspaceShell(document, workspaceRouteMeta(path, { authenticated, toolTitle, adminSection, languageSection }));
+  const meta = workspaceRouteMeta(path, { authenticated, toolTitle, adminSection, languageSection });
+  const space = authenticated && !sessionRestorePending ? workspaceForPath(path) : "";
+  if (space && meta) meta.trail.unshift(t(space === "study" ? "spaces.study" : "spaces.tools"));
+  syncWorkspaceShell(document, meta);
+}
+
+function renderWorkspaceNavigation(account, routePath) {
+  const space = account ? workspaceForPath(routePath) : "";
+  visibleWorkspaceUrl = space ? new URL(location.href) : null;
+  const choices = {};
+  for (const space of ["study", "tools"]) {
+    const visit = workspaceDestination(space, account);
+    const meta = workspaceRouteMeta(visit.path, { authenticated: true });
+    const title = navigationKey(visit.path) === "tools" ? t("nav.tools") : meta.trail.at(-1);
+    const caption = account && workspaces.recent(space) ? title : "";
+    choices[space] = { href: workspaceHref(visit), caption };
+  }
+  syncWorkspaceNavigation(document, {
+    space, active: navigationKey(routePath), admin: Boolean(account && isAdmin(account)),
+    preference: workspaces.preference(), choices,
+  });
 }
 
 function renderAccountUi() {
@@ -897,43 +957,7 @@ function renderAccountUi() {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  const v3ActiveNav = routePath.startsWith("/tools/workflows")
-    ? "workflows"
-    : routePath.startsWith("/tools")
-      ? "tools"
-      : routePath.startsWith("/curriculum")
-        ? "curriculum"
-        : routePath.startsWith("/language")
-          ? "language"
-        : routePath === "/trial"
-          ? "trial"
-          : routePath.startsWith("/finance")
-            ? "finance"
-            : routePath.startsWith("/transfer")
-              ? "transfer"
-            : routePath.startsWith("/clipboard")
-              ? "clipboard"
-              : routePath.startsWith("/knowledge")
-                ? "knowledge"
-                : routePath === "/profile" || routePath.startsWith("/profile/")
-                  ? "profile"
-                  : routePath === "/recharge"
-                ? "recharge"
-                : routePath === "/account" || routePath === "/developer"
-                  ? "account"
-                  : routePath === "/admin"
-                    ? "admin"
-                    : routePath === "/status"
-                      ? "status"
-                      : ["/", "/select"].includes(routePath)
-                      ? "home"
-                      : "";
-  document.querySelectorAll("#v3Sidebar [data-v3-nav]").forEach((link) => {
-    const active = link.dataset.v3Nav === v3ActiveNav;
-    link.classList.toggle("active", active);
-    if (active) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  });
+  renderWorkspaceNavigation(account, routePath);
   document.body.classList.toggle("is-authenticated", Boolean(account));
   if ($("v3SidebarAdminLink")) {
     $("v3SidebarAdminLink").hidden = !Boolean(account && isAdmin(account));
@@ -1990,7 +2014,9 @@ function applyWorkspaceRouteScroll(pushHistory) {
       window.scrollTo(left, top);
     }
   };
+  const generation = routeGeneration;
   const apply = () => {
+    if (generation !== routeGeneration) return;
     if (target) {
       const maxX = Math.max(0, (document.documentElement?.scrollWidth || 0) - (window.innerWidth || 0));
       const maxY = Math.max(0, (document.documentElement?.scrollHeight || 0) - (window.innerHeight || 0));
@@ -3057,6 +3083,7 @@ function installInteractionTracing() {
 }
 
 function routeCurrent() {
+  if (!["/login", "/register"].includes(currentRoutePath())) loginDestination = "";
   // Capture the target path with the render so a stale render can never read a
   // newer URL, and bump a generation so slow async work from an earlier route
   // can no longer paint over the route the user actually opened.
@@ -3129,6 +3156,9 @@ async function renderCurrentRoute(path, generation = routeGeneration) {
         return;
       }
       const register = path === "/register";
+      if (workspaceForPath(route) || ["/account", "/developer", "/recharge", "/admin", "/select"].includes(route)) {
+        loginDestination = nativeAppRoute(path + location.search + location.hash, location.origin) || "";
+      }
       showAuth(pendingAuthMessage, { mode: register ? "register" : "login", path: register ? "/register" : "/login", replace: !["/login", "/register"].includes(route) });
       return;
     }
@@ -4053,6 +4083,8 @@ async function login(event) {
       const error = new Error(t('journey.accountChanged')); error.code = 'account_changed'; throw error;
     }
     transition = showAuthTransition(t('auth.checking'));
+    const destination = loginDestination;
+    resetWorkspaceVisits();
     state.session = data.session;
     owner = state.session;
     sessionRestorePending = false;
@@ -4066,7 +4098,8 @@ async function login(event) {
     else setMessageText($('modelLabel'), 'exercise.cloud');
     const prepared = (async () => {
       await waitForCurrentPresentation(owner, true);
-      pushRoute('/', true);
+      const landing = workspaceDestination(workspaces.preference());
+      pushRoute(destination || workspaceHref(landing), true);
       await mountVerifiedCurrentRoute(owner, true);
       updateStats();
     })();
@@ -4507,6 +4540,7 @@ document.addEventListener('aeris-language-change', () => {
     renderMembershipCurrentSummary();
   }
   if (state.account && !isAdmin(state.account) && accountMembershipSummary(state.account).code === 'free') $('sidebarAccountPlan').textContent = t('home.standard');
+  renderWorkspaceNavigation(state.session && !sessionRestorePending ? state.account : null, baseRoutePath());
   refreshWorkspaceShell();
   if (state.account && isSuperAdmin(state.account)) $("sidebarAccountPlan").textContent = t("plans.siteOwner");
   renderHomeSessionUi(state.session && !sessionRestorePending ? state.account : null);
@@ -4547,6 +4581,16 @@ async function boot() {
   document.documentElement.dataset.bootState='initializing';
   document.documentElement.dataset.workspaceMount = 'pending';
   initDesignSystem();
+  for (const link of document.querySelectorAll(".workspace-choice a, .workspace-swap")) {
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button) return;
+      event.preventDefault();
+      void enterWorkspace(link.dataset.enterWorkspace);
+    });
+  }
+  for (const option of document.querySelectorAll("input[name=workspaceDefault]")) {
+    option.addEventListener("change", () => workspaces.setPreference(option.value));
+  }
   if (typeof MutationObserver === "function") {
     const toolTitleEl = $("toolWorkbenchTitle");
     if (toolTitleEl) {
@@ -4667,6 +4711,7 @@ async function boot() {
     link.addEventListener("pointerenter", () => prefetchNavTarget(target), { passive: true });
     link.addEventListener("focus", () => prefetchNavTarget(target), { passive: true });
     link.addEventListener("click", async (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || event.button) return;
       event.preventDefault();
       const fromDrawer = $("v3Sidebar").classList.contains("mobile-drawer-open");
       // Strategy C: explicit sidebar click opens destination in its default initial state.
@@ -4702,7 +4747,7 @@ async function boot() {
           await showAdminPanel(true);
         }
       });
-      if (fromDrawer && (document.activeElement === document.body || document.activeElement === link)) {
+      if ((fromDrawer || event.detail === 0) && (document.activeElement === document.body || document.activeElement === link)) {
         focusRouteHeading();
       }
     });
@@ -5351,16 +5396,32 @@ async function boot() {
     closeModal("roundSummaryModal", true);
     setView("setupView");
   });
+  // A direct Back does not pass through pushRoute. Save the settled
+  // position on the current entry so Forward returns to the same place.
+  document.addEventListener("scrollend", () => {
+    if (!visibleWorkspaceUrl || sessionRestorePending || history.state?.scrollY === window.scrollY) return;
+    history.replaceState({ ...history.state, workspaceEpoch: workspaces.epoch, scrollY: window.scrollY }, "", location.href);
+  });
   window.addEventListener("popstate", (event) => {
     pendingOutgoingScroll = null;
     invalidateToastContext({ includeErrors: false }, document);
-    const hasSaved = Boolean(event?.state && Number.isFinite(event.state.scrollY));
+    if (visibleWorkspaceUrl) {
+      workspaces.remember(visibleWorkspaceUrl, window.scrollY, {
+        aerisFinanceTab: $("financeWorkspace")?.dataset.financeActiveTab,
+        aerisTransferTab: document.querySelector("[data-transfer-tab][aria-selected=true]")?.dataset.transferTab,
+      });
+    }
+    const viewState = event.state?.aerisViewState;
+    const sameSession = (viewState?.workspaceEpoch ?? event.state?.workspaceEpoch ?? "") === workspaces.epoch;
+    const hasSaved = Boolean(sameSession && Number.isFinite(event.state?.scrollY));
     pendingPopScroll = hasSaved ? event.state : null;
     pendingPopReset = !hasSaved;
-    const restoredViewState = event?.state?.aerisViewState || null;
+    const restoredViewState = sameSession && viewState;
     const maybePromise = routeCurrent();
+    const generation = routeGeneration;
     if (restoredViewState) {
       Promise.resolve(maybePromise).finally(() => {
+        if (generation !== routeGeneration || restoredViewState.workspaceEpoch !== workspaces.epoch) return;
         if (typeof restoredViewState.toolSearch === "string" && $("toolSearchInput")) {
           $("toolSearchInput").value = restoredViewState.toolSearch;
           $("toolSearchInput").dispatchEvent(new Event("input", { bubbles: true }));
@@ -5756,6 +5817,7 @@ async function boot() {
     scheduleOfflineRecoveryFlush(350, "online");
   });
   window.addEventListener("pagehide", (event) => {
+    if (visibleWorkspaceUrl) workspaces.remember(location, window.scrollY, history.state);
     if (event.persisted && location.pathname === "/changelog") {
       productFeedback.clearReleasePlans();
       $("productUpdates").replaceChildren();
@@ -5844,6 +5906,7 @@ async function boot() {
     if (isThewyjAndroidApp()) return;
     if (sessionRestorePending || !state.account) {
       // Allow temporary public browsing without wiping persisted login tokens.
+      resetWorkspaceVisits();
       state.session = "";
       state.account = null;
       languagePreference.account('');
@@ -5876,6 +5939,11 @@ async function boot() {
 
   const whenContentReady = async () => {
     await backendPromise;
+    const space = state.account && workspaceForPath(currentRoutePath());
+    if (space && performance.getEntriesByType("navigation")[0]?.type === "reload") {
+      const visit = workspaceDestination(space);
+      if (workspaceHref(visit) === location.pathname + location.search && !location.hash) pendingPopScroll = visit;
+    }
     await mountVerifiedCurrentRoute();
     if (!state.session) void flushPendingRooms();
     startupMounted = true;
