@@ -72,6 +72,10 @@ export function createVersionNotices(host) {
 
   // Only translate reviewed release entries. Remote-only history and administrator text remain intact.
   function releaseNotes(entry) {
+    if (entry.build === '2026-12-19-aeris-workspaces') return {
+      ...entry, title:t('release.workspaces'), features:[t('release.workspaceStart')],
+      improvements:[t('release.workspaceLoad')], fixes:[t('release.workspaceTabs')],
+    };
     if (entry.build === '2026-12-19-aeris-motion') return {
       ...entry, title:t('release.motion'), improvements:[t('release.motionDetail')],
     };

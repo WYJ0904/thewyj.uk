@@ -5,15 +5,16 @@ export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
    title:{
-     'zh-CN':'Aeris V6.3 — 仪表盘拖拽与列表动效',
-     en:'Aeris V6.3 — Dashboard dragging and list motion',
-     ja:'Aeris V6.3 — ダッシュボードのドラッグとリストの動き',
+     'zh-CN':'Aeris V6.3 — 学习与工具工作空间',
+     en:'Aeris V6.3 — Study and Tools workspaces',
+     ja:'Aeris V6.3 — 学習とツールのワークスペース',
    },
-   version:'v2026.12.19.1',
+   version:'v2026.12.19.2',
    date:'2026-12-19',
-   build:'changelog-2026-12-19-aeris-motion',
+   build:'changelog-2026-12-19-aeris-workspaces',
  };
  const history=[
+   "changelog-2026-12-19-aeris-motion",
    "changelog-2026-12-15-aeris-public-profile-blog",
    "changelog-2026-12-15-aeris-curriculum-remediation",
    "changelog-2026-12-14-aeris-curriculum-word",
