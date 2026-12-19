@@ -1,4 +1,5 @@
 import { publicStudyEnabled, recordScreening, studyKind } from "./task78-public.mjs";
+import { fundStorageGrowth } from "./task72-renewals.mjs";
 import { sharedSummary, sharedBase, reserveMedia } from "./task71-storage.mjs";
 import { computeWordMetrics, extractMarkdownPlainSummary } from "../../js/profile/markdown.js";
 import { sha256Hex } from "./cloudflare-foundation.mjs";
@@ -1129,6 +1130,7 @@ export async function uploadProfileMedia(env, account, { fileName, declaredMime,
   const cleanAlt = cleanPlainText(altText, 200);
   const now = nowIso();
 
+  if (base!=null) await fundStorageGrowth(env,account.id,bytes.byteLength);
   if (base !== undefined && !await reserveMedia(db, account.id, mediaId, r2Key, bytes.byteLength, base)) {
     throw new Task50Error("profile_media_storage_exceeded", "共享容量或并发上传数已达上限", 413);
   }

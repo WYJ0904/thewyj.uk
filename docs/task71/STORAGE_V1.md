@@ -4,6 +4,8 @@ Aeris 服务端 functions/_lib/task71-storage.mjs 导出 storageV1(db, subject)�
 
 扩容接入点为 Aeris D1 task71_grants(grant_id TEXT PRIMARY KEY, subject TEXT, bytes INTEGER, starts_at INTEGER, expires_at INTEGER)。时间为 epoch ms，左闭右开。Task72 在可信业务事务按不可复用的订单键写入、核实重放参数及互斥关系，更新后即时生效。legacy-ds: 命名空间保留给存量授权。Task71 不写钱包、不自动续费、不授予按量无限权限、不依据超额删除。
 
+Task72 的签名 summary 可增量返回 metered 和 protectionDeadline。按量模式的 capacityBytes 为当前已获保障的字节数，前端不将它作为用户自选上限。新申请可在钱包和产品限额允许时先为差额预占，再通过原始 admitSql 执行原子校验。仍使用 Task71 的唯一容量与占用，禁止为按量用户设置 unlimited。已存字节超过有效容量时停写，保护期间平台承担超额费用，补足容量或删除文件后重新读取即时生效。重放已存在的 DS operationId 不触发新预占。参见 [Task72 迁移与计量](../task72/ROLLOUT.md)。
+
 task71_inventory 是只读逻辑文件视图，列 subject、domain、item_id、bytes、reserved（0 已保存，1 预占）。用 subject 过滤。domain 取 knowledge、transfer、chat、media、library、original、legacy。DS 的 item_id 为跨库操作号，通过 ds_storage_operations.operation_id 回查业务文件。快传会话预占总量，发布后按文件计。知识库与其快传原件只算一次。资料空间聊天引用不复制容量。文件访问、导出、删除必须继续走各业务所有权验证和清理流程。请勿直接删除视图源表或 R2 对象。
 
 两端只在迁移对账后联合启用。Dot 负责集成与发布。

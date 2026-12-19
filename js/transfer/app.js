@@ -170,6 +170,7 @@ export const transferUICopy = {
   'moreRejected': ["其余 {count} 个文件同样超出当前限制","Additional files over the limit: {count}","ほか{count}件のファイルも制限を超えています"],
   'batchCount': ["已达单批数量上限（最多 {count} 个文件）","File limit reached (up to {count} per batch)","1回の転送上限（{count}件）に達しました"],
   'batchSize': ["超出单批总体积上限（{size}）","Batch size exceeds {size}","合計サイズが1回の転送上限（{size}）を超えています"],
+  'meterBlocked': ["无法预占新增存储费用。请核对钱包余额、消费上限和并发上传。","Could not reserve storage. Check your wallet, spending limit and active uploads.","追加容量を確保できません。残高、利用上限、同時アップロードをご確認ください。"],
   'quotaLeft': ["超出当前可用存储配额（可用 {size}）","Not enough storage ({size} available)","保存容量が足りません（空き容量：{size}）"],
   'rejectReason': ["未加入队列的文件数：{count}。{reason}","Files not queued: {count}. {reason}","キューに追加できなかったファイルは{count}件です。{reason}"],
   'secure': ["安全下载","Secure download","安全にダウンロード"],
@@ -432,7 +433,9 @@ export function createTransferController({
     const contentType = response.headers.get("Content-Type") || "";
     const payload = contentType.startsWith("application/json") ? await response.json().catch(() => ({})) : null;
     if (!response.ok) {
-      const error = new Error(responseMessage(payload,path) || ui('transferUI.requestError',{status:response.status}));
+      const unfunded=capabilities.shared?.metered && payload?.code==="transfer_storage_quota_exceeded";
+      const error = new Error(unfunded ? ui("transferUI.meterBlocked")
+        : responseMessage(payload,path) || ui('transferUI.requestError',{status:response.status}));
       error.code = payload?.code || "request_failed";
       error.status = response.status;
       throw error;
@@ -518,6 +521,7 @@ export function createTransferController({
   }
 
   function effectiveRemainingQuota() {
+    if (capabilities.shared?.metered && !capabilities.expansion?.deadline) return maxShareBytesLimit();
     const limit = Number(capabilities.storage_limit_bytes || 0);
     if (!limit) return 0;
     const used = Number(capabilities.used_bytes ?? (Number(capabilities.stored_bytes || 0) + Number(capabilities.reserved_bytes || 0)));
@@ -588,7 +592,9 @@ export function createTransferController({
       const remaining = effectiveRemainingQuota();
       setText(
         "transferLimitsLine",
-        ui('transferUI.limits',{count:maxFilesLimit(),max:formatBytes(maxShareBytesLimit()),left:formatBytes(remaining),part:formatBytes(partSize)}),
+        ui('transferUI.limits',{count:maxFilesLimit(),max:formatBytes(maxShareBytesLimit()),left:capabilities.shared?.metered
+          ? (displayLanguage()==="en"?"Pay as you go":displayLanguage()==="ja"?"従量制":"按量计费")
+          : formatBytes(remaining),part:formatBytes(partSize)}),
       );
     }
     const expiry = element("transferExpiry");
@@ -763,7 +769,7 @@ export function createTransferController({
         : ui('transferUI.usage',{used:formatQuotaBytes(used),limit:formatQuotaBytes(limit)}));
     setText("transferQuotaText", capabilities.shared ? sharedStorageText(capabilities.shared) : text);
     const progress = element("transferQuotaBar");
-    if (progress) progress.hidden = Boolean(capabilities.shared?.unlimited);
+    if (progress) progress.hidden = Boolean(capabilities.shared?.unlimited || capabilities.shared?.metered);
     if (progress && Number(progress.max) !== Math.max(1, limit)) progress.max = Math.max(1, limit);
     if (progress && Number(progress.value) !== Math.min(limit, used)) progress.value = Math.min(limit, used);
     setText("transferUploadedBytes", formatBytes(queue.reduce((sum, item) => sum + (item.uploaded || 0), 0)));
@@ -967,7 +973,7 @@ export function createTransferController({
         rejections.push({ name: relPath, reason: ui('transferUI.batchSize',{size:formatBytes(maxBatchBytes)}) });
         continue;
       }
-      if (quotaRemaining > 0 && projectedBytes + file.size > quotaRemaining) {
+      if ((quotaRemaining > 0 || capabilities.shared) && projectedBytes + file.size > quotaRemaining) {
         rejections.push({ name: relPath, reason: ui('transferUI.quotaLeft',{size:formatBytes(quotaRemaining)}) });
         continue;
       }
@@ -2740,16 +2746,20 @@ export function renderExpansionPanel(panel,state,language,submit) {
   const date = at => new Date(at).toLocaleString(language);
   const size = bytes => (bytes / 1e9).toLocaleString(language,{maximumFractionDigits:9})+" GB";
   const names = {
-    metered:tr("按量上限","Metered limit","従量制の上限"),
+    metered:tr("按量存储","Pay as you go","従量制"),
     fixed:tr("固定容量","Fixed storage","固定容量"),
     transfer:tr("快传周期扩容","Recurring transfer storage","転送用の定期拡張"),
     once:tr("快传单次扩容","One-time transfer storage","転送用の単発拡張")
   };
-  const label = item => names[item.kind]+" · "+size(item.bytes);
+  const label = item => item.kind==="metered" ? names.metered : names[item.kind]+" · "+size(item.bytes);
   const title = add("summary",tr("扩容与续费","Storage plans","容量と更新"));
   const selected = state.selections ?? state.offers;
-  const current = selected.find(o=>o.code===state.current);
-  const next = selected.find(o=>o.code===state.next);
+  const selection = (code,bytes) => {
+    const item=selected.find(o=>o.code===code);
+    return item?.kind==="fixed" ? {...item,bytes} : item;
+  };
+  const current = selection(state.current,state.currentBytes);
+  const next = selection(state.next,state.nextBytes);
   const money = value => "¥"+(value/1e6).toFixed(6);
   if (current) title.textContent += " · "+label(current);
   if (state.deadline) {
@@ -2757,9 +2767,9 @@ export function renderExpansionPanel(panel,state,language,submit) {
     add("p",tr("超出","Over limit","超過")+" "+size(state.overBytes)+" · "+(left>0?
       tr("保护期还剩 "+left+" 小时",left+" h of protection left","保護期間の残り "+left+" 時間"):
       tr("保护期已结束","Protection ended","保護期間終了"))).setAttribute("role","status");
-    add("p",tr("已超额，仅可导出、下载或删除。请在以下时间前扩容或释放空间，届时将从最大文件开始清理。",
-      "Over capacity. Only export, download and deletion are available. Upgrade or free space before cleanup starts with the largest files.",
-      "容量超過中はエクスポート、ダウンロード、削除のみ可能です。次の期限までに容量を確保してください。期限後は大きいファイルから削除されます。")+" "+date(state.deadline));
+    add("p",tr("仅可导出、下载或删除。保护期内超额费用由平台承担，无需补缴。扩容或释放足够空间即解锁，逾期从最大文件开始清理。",
+      "Only export, download and deletion are available. We cover overage during protection. Nothing to repay. Add or free enough space to unlock before cleanup starts with the largest files.",
+      "エクスポート、ダウンロード、削除が可能です。保護期間の超過分は当社負担で、後払いは不要です。容量を確保するとすぐ解除されます。期限後は大きいファイルから削除されます。")+" "+date(state.deadline));
   }
   if (state.current) add("p",tr("本期截止","Paid through","有効期限")+" "+date(state.paidUntil));
   if (state.renewalFailed) add("p",tr("续费未成功。请核对钱包余额和消费上限后重新购买。",
@@ -2793,23 +2803,29 @@ export function renderExpansionPanel(panel,state,language,submit) {
     control.className="button-secondary";
     control.onclick=async()=>{
       if (busy) return;
+      const input=typeof body==="function"?body():body;
+      if (!input) return;
       busy=true;
       control.disabled=true;
       notice.textContent=tr("正在核对…","Checking…","確認中…");
       confirmation.replaceChildren();
       try {
-        const result=await submit(body);
+        const result=await submit(input);
         if (!result || !panel.isConnected) return;
-        if (body.action==="quote") {
-          const amount=(result.metered?tr('最高预占 ','Maximum hold ','最大確保額 '):'')+"¥"+(result.amountMicros/1e6).toFixed(6);
-          notice.textContent = [tr("本期增加","Additional storage","今期の追加容量"),size(result.bytes),amount,
+        if (input.fixedGB!==undefined && input.fixedGB!==panel.querySelector('input[type="number"]')?.valueAsNumber) return;
+        if (input.action==="quote") {
+          const amount=(result.metered?tr("本次预占 ","Hold now ","今回の確保額 "):"")+money(result.amountMicros);
+          const detail=result.metered ? [names.metered,"×"+result.multiplierTenths/10]
+            : [tr("本期增加","Additional storage","今期の追加容量"),size(result.bytes)];
+          notice.textContent = [...detail,amount,
             tr("截止","Until","期限"),date(result.endsAt),result.recurring?
               tr("下期按届时价格自动续费","Auto-renews at the next cycle’s price","次回は更新時の料金で自動更新"):
               tr("不续费","No renewal","更新なし")].join(" · ");
-          button(confirmation,tr("确认钱包支付","Confirm wallet payment","ウォレットで支払う"),{action:"confirm",id:result.id}).focus();
+          button(confirmation,result.metered?tr("确认按量计费","Confirm pay as you go","従量制を確認"):tr("确认钱包支付","Confirm wallet payment","ウォレットで支払う"),{action:"confirm",id:result.id}).focus();
         } else notice.textContent=tr("状态已更新","Status updated","状態を更新しました");
       } catch (error) {
         const messages={
+          INVALID_CAPACITY:tr("请输入 10 GB 的正整数倍。","Enter a positive multiple of 10 GB.","10 GB単位で入力してください。"),
           PLAN_CHANGED:tr("方案已变更或报价已过期，请刷新。","Plan changed or quote expired. Refresh to continue.","プランが変更されたか見積もりの期限が切れました。再読み込みしてください。"),
           PERIOD_UNVERIFIED:tr("账期尚未确认，暂时无法报价。","Waiting for the verified billing period.","請求期間の確認中です。"),
           PRICE_UNVERIFIED:tr("价格暂未确认。","Pricing is unavailable.","料金を確認できません。"),
@@ -2829,8 +2845,46 @@ export function renderExpansionPanel(panel,state,language,submit) {
     button(actions,tr("核对未决订单","Check pending order","未処理の注文を確認"),{action:"confirm",id:state.pending});
     return;
   }
+  const fixed=state.offers.find(o=>o.kind==="fixed");
+  if (fixed) {
+    const group=add("div","");
+    actions.before(group);
+    const caption=add("label",tr("固定扩容总量（GB）","Total fixed storage to add (GB)","固定追加容量の合計（GB）"),group);
+    const quantity=add("input","",caption);
+    quantity.type="number";
+    quantity.min=quantity.step="10";
+    quantity.inputMode="numeric";
+    quantity.required=true;
+    quantity.value=String(current?.kind==="fixed"?current.bytes/1e9:10);
+    const defer=()=>current && (current.kind!=="fixed" || quantity.valueAsNumber<=current.bytes/1e9);
+    const choose=button(group,"",()=>{
+      if (!quantity.reportValidity()) return;
+      return {action:defer()?"schedule":"quote",code:fixed.code,fixedGB:quantity.valueAsNumber,revision:state.revision,locale:lang};
+    });
+    const update=()=>{
+      confirmation.replaceChildren();
+      notice.textContent="";
+      choose.textContent=defer()?tr("下期生效","Apply next cycle","次回から適用"):tr("查看报价","Get quote","見積もり");
+      choose.disabled=!quantity.validity.valid || (next?.kind==="fixed" && next.bytes===quantity.valueAsNumber*1e9);
+    };
+    quantity.oninput=update;
+    update();
+    add("small",tr("每 10 GB 一档。固定和快传周期包一律按成本 ×2，降级或取消下期生效，本期不退款。",
+      "Choose in 10 GB steps. Fixed and recurring transfer packs cost 2× for everyone. Downgrades and cancellations apply next cycle without a refund.",
+      "10 GB単位。固定容量と転送の定期パックは一律原価の2倍です。減量・解約は次回から適用し、今期分の返金はありません。"),group);
+  }
+  if (state.offers.some(o=>o.kind==="metered") || current?.kind==="metered") {
+    const rate=add("p",tr("按量无需设置容量上限。普通用户按成本 ×2，付费会员 ×1.6。按新增占用预占本期剩余费用，按实际用量结算，受钱包余额和消费上限约束。",
+      "No capacity cap to set. Pay 2× cost, or 1.6× as a paid member. New usage places a hold for the rest of the cycle, subject to your wallet and spending limit. Only actual usage is charged.",
+      "容量上限の設定は不要です。通常は原価の2倍、有料会員は1.6倍です。残高と利用上限の範囲で増加分の残期間の料金を確保し、実際の利用量で精算します。"));
+    actions.before(rate);
+    if (current?.kind==="metered" && state.overBytes) {
+      button(actions,tr("核对恢复费用","Review new hold","再開時の確保額を確認"),
+        {action:"quote",code:current.code,revision:state.revision,locale:lang});
+    }
+  }
   for (const item of state.offers) {
-    if (state.current && current?.kind==="metered" && item.kind==="metered" && item.bytes>current.bytes) continue;
+    if (item.kind==="fixed") continue;
     const defer=state.current && (!current || current.kind!==item.kind || item.bytes<=current.bytes);
     if (defer && (item.kind==="once" || item.code===state.next || !current || (current.kind===item.kind && item.bytes>current.bytes))) continue;
     button(actions,(defer?tr("下期改为","Switch next cycle","次回から変更"):tr("查看报价","Quote","見積もり"))+" · "+label(item),

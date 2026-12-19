@@ -1,4 +1,5 @@
 import {trialOn,guestLimit} from "./task76-guest.mjs";
+import { fundStorageGrowth } from "./task72-renewals.mjs";
 import { sharedBase, admitSql } from "./task71-storage.mjs";
 import { accountPayload } from './task12-model.mjs';
 import { Task14Error, isoNow } from './task14-model.mjs';
@@ -45,6 +46,7 @@ async function reserve(db, env, input, auth, from, guard) {
   }
   if (!owner) fail('房间权限或成员已变化，请重新确认', 409, 'epoch_changed');
   const base = owner.trial ? undefined : await sharedBase(db, owner.id);
+  if (!owner.trial && base != null) await fundStorageGrowth(env, owner.id, size);
   const limit = owner.trial ? guestLimit : base !== undefined ? base : await storageLimitBytes(db, accountPayload(owner));
   const object_id = crypto.randomUUID().replaceAll('-', '');
   const [created] = await db.batch([

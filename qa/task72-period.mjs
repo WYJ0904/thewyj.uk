@@ -48,18 +48,18 @@ test("R2 subscription import, strict origin and exact leap-month interval at the
   response={...item,current_period_end:"2028-03-19T00:00:00Z"};
   await assert.rejects(refreshStoragePeriod(ports),/PERIOD_CONFLICT/);
   response=item;
-  await db.exec("INSERT INTO task72_offers VALUES('rollover','fixed',1000000001,1)");
+  await assert.rejects(db.exec("INSERT INTO task72_offers VALUES('bad','fixed',1000000001,1)"),/constraint/i);
   await db.exec("INSERT INTO task12_users(id,username,username_normalized,password_hash,password_scheme,password_iterations,role,registered_at,created_at,updated_at,source_updated_at) VALUES('cycle','cycle','cycle','','reset_required',0,'user','','','','')");
   const api=expansionService(ports,"cycle");
   for(const remaining of [duration,duration-1,345678901,1]){
     clock=Date.parse(end)-remaining;
-    const quote=await api.quote("rollover",0);
+    const quote=await api.quote("fixed",0,"zh",false,70);
     const divisor=1000000000n*100000n*BigInt(duration);
-    const n=30000n*700001n*1000000001n*BigInt(remaining);
+    const n=30000n*700001n*70000000000n*BigInt(remaining);
     assert.equal(quote.amountMicros,Number((n+divisor-1n)/divisor));
     assert.ok(quote.expiresAt<=Date.parse(end));
   }
   clock++;
-  await assert.rejects(api.quote("rollover",0),/PERIOD_UNVERIFIED/);
+  await assert.rejects(api.quote("fixed",0,"zh",false,70),/PERIOD_UNVERIFIED/);
   await assert.rejects(refreshStoragePeriod(ports),/PERIOD_UNVERIFIED/);
 });

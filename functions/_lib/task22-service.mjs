@@ -1,4 +1,5 @@
 import {trialOn, guestLimit, halfHour} from "./task76-guest.mjs";
+import { fundStorageGrowth } from "./task72-renewals.mjs";
 import { sharedSummary, sharedBase, admitSql, sharedEnabled, sweepMedia } from "./task71-storage.mjs";
 import { guardedStatements } from "./d1-statements.mjs";
 import { scanFileOrphans, pruneFileAudit, cleanupStorageBudget,enqueueMultipartAbort,retryMultipartAborts,beginMultipartAllocation } from './secure-file-cleanup.mjs';
@@ -288,6 +289,7 @@ export async function createUploadSession(db, account, env, input, internalOptio
   const previous=await replay();if(previous)return previous;
   const base = await sharedBase(db, account?.id);
   const shared = base !== undefined;
+  if (!trial && shared && base!==null) await fundStorageGrowth(env,account.id,totalBytes);
   const bypassTransferQuota = Boolean(internalOptions?.internalQuotaBypass && accessScope === "private" && owner.kind === "user");
   const excludeKnowledge = !shared && await hasTask48IsolationTables(db);
   const limit = trial ? guestLimit : shared ? base : bypassTransferQuota ? Number.MAX_SAFE_INTEGER : await storageLimitBytes(db, account, input.guest_id);
