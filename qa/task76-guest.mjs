@@ -5,6 +5,7 @@ import {Miniflare} from 'miniflare';
 import {admitGuest,askGuest,handleTrial} from '../functions/_lib/task76-api.mjs';
 import {guestSession,registrationClaim,dayTag,clockDay,sweepTrial} from '../functions/_lib/task76-guest.mjs';
 import {sessionStorageKey} from '../functions/_lib/task12-crypto.mjs';
+import {ensureBuiltinCurriculumSeeded} from '../functions/_lib/task49-curriculum-service.mjs';
 import {registerAccount} from '../functions/_lib/task12-service.mjs';
 import {POLICY_VERSIONS} from '../functions/_lib/task27-policy.mjs';
 import {storageV1} from '../functions/_lib/task71-storage.mjs';
@@ -80,8 +81,59 @@ async function upload(guest){
  await uploadPart(db,bucket,null,new Request(origin,{method:'PUT',body:'hello',headers:{'content-length':'5'}}),s.id,file_id,1,'development',guest.transfer);
  return await completeUploadSession(db,bucket,null,env,body);
 }
+test('guest excerpts require an active reviewed free first lesson and valid session',async()=>{
+ const g=await issue(),cookie=g.cookie.split(';')[0];
+ const call=(action,body)=>handleTrial(ctx(cookie,action,body));
+ assert.deepEqual((await (await call('lessons')).json()).lessons,[]);
+ assert.equal(await db.prepare('SELECT count(*) n FROM task49_content_packs').first('n'),0);
+ await ensureBuiltinCurriculumSeeded(db);
+ const expiry=await db.prepare('SELECT expires FROM task76_sessions WHERE id=?').bind(g.id).first('expires');
+ const profile=await (await call('profile')).json();
+ assert.ok(profile.remainingMs>0 && profile.remainingMs<=86400000);
+ const catalog=await (await call('lessons')).json();
+ const [lesson]=catalog.lessons;
+ assert.equal(catalog.lessons.length,1);
+ assert.equal(lesson.id,'jp-starter-u1-l1');
+ assert.equal(lesson.questions.length,2);
+ assert.doesNotMatch(JSON.stringify(catalog),/answer_spec|correct_option|accepted|explanation":|jp-starter-u1-l2/);
+ const first={lesson:lesson.id,exercise:lesson.questions[0].id,answer:'a'};
+ for(const bad of [{lesson:'jp-starter-u1-l2'},{lesson:'path-jlpt-n1-l1'},{exercise:'jp-u1-l1-ex2'},{answer:'bogus'},{answer:[]}])
+   assert.equal((await call('answer',{...first,...bad})).status,409);
+ const won=await (await call('answer',{...first,correct:false})).json();
+ assert.deepEqual(won.progress.results,{[first.exercise]:true});
+ assert.ok(won.explanation);
+ assert.deepEqual((await (await call('answer',{...first,answer:'b'})).json()).progress,won.progress);
+ const second={lesson:lesson.id,exercise:lesson.questions[1].id,answer:'not-kana',correct:true};
+ const both=await Promise.all([call('answer',second),call('answer',second)]);
+ for(const response of both)assert.deepEqual((await response.json()).progress.results,{[first.exercise]:true,[second.exercise]:false});
+ assert.doesNotMatch(await db.prepare('SELECT quiz FROM task76_sessions WHERE id=?').bind(g.id).first('quiz'),/not-kana/);
+ await db.prepare("UPDATE task49_content_packs SET status='disabled' WHERE pack_key='jp-starter'").run();
+ assert.deepEqual((await (await call('lessons')).json()).lessons,[]);
+ assert.equal((await call('answer',first)).status,409);
+ await db.prepare("UPDATE task49_content_packs SET status='active' WHERE pack_key='jp-starter'").run();
+ assert.equal(await db.prepare('SELECT expires FROM task76_sessions WHERE id=?').bind(g.id).first('expires'),expiry);
+ const deep=ctx(cookie,'lessons/jp-starter-u1-l2');
+ assert.equal((await handleTrial(deep)).status,404);
+ const hash=await db.prepare("SELECT content_sha256 FROM task49_content_packs WHERE pack_key='jp-starter'").first('content_sha256');
+ await db.prepare("UPDATE task49_content_packs SET content_sha256=? WHERE pack_key='jp-starter'").bind('0'.repeat(64)).run();
+ assert.deepEqual((await (await call('lessons')).json()).lessons,[]);
+ await db.prepare("UPDATE task49_content_packs SET content_sha256=? WHERE pack_key='jp-starter'").bind(hash).run();
+ const clone=await registrationClaim(g.context());
+ await db.prepare('UPDATE task76_sessions SET expires=1 WHERE id=?').bind(g.id).run();
+ assert.equal((await call('answer',second)).status,401);
+ assert.equal((await call('profile')).status,401);
+ assert.equal(await registrationClaim(g.context()),null);
+ await db.batch(clone('expired-user'));
+ assert.equal(await db.prepare('SELECT owner FROM task76_sessions WHERE id=?').bind(g.id).first('owner'),null);
+ await sweepTrial(db);
+ assert.equal(await db.prepare('SELECT id FROM task76_sessions WHERE id=?').bind(g.id).first(),null);
+});
+
 test('one registration inherits valid study and live transfer once, counted by storage.v1',async()=>{
  const a=await issue(),b=await issue();
+ await ensureBuiltinCurriculumSeeded(db);
+ const trialAnswer={lesson:'jp-starter-u1-l1',exercise:'jp-u1-l1-ex1',answer:'b',correct:true};
+ assert.equal((await handleTrial(ctx(a.cookie.split(';')[0],'answer',trialAnswer))).status,200);
  const malformed=await handleTrial(ctx(a.cookie.split(';')[0],'study',{language:'english',locale:'en',count:1,correct:0,items:[{prompt:'test',correct:true}]}));
  assert.equal(malformed.status,400);
  const study=await handleTrial(ctx(a.cookie.split(';')[0],'study',{language:'japanese',locale:'ja',count:4,correct:3}));
@@ -98,11 +150,19 @@ test('one registration inherits valid study and live transfer once, counted by s
    await db.prepare("INSERT INTO task12_sessions(token_digest,user_id,session_version,created_at,last_seen_at,expires_at,client_kind) SELECT ?,id,session_version,?,?,?,'browser' FROM task12_users WHERE id=?")
      .bind(await sessionStorageKey(token),new Date().toISOString(),new Date().toISOString(),new Date(Date.now()+60000).toISOString(),user.id).run();
    req.request.headers.set('X-Session-Token',token);
+   const signedIn=ctx('','lessons');
+   signedIn.request.headers.set('X-Session-Token',token);
+   assert.equal((await handleTrial(signedIn)).status,403);
    const response=await handleTrial(req);
    assert.equal(response.status,200);
    return (await response.json()).profile;
  }
  assert.deepEqual((await archive(other)).history,[]);
+ assert.equal((await archive(other)).quiz.lessons,undefined);
+ const quiz=(await archive(account)).quiz;
+ assert.equal(quiz.correct,3);
+ assert.deepEqual(quiz.lessons[trialAnswer.lesson].results,{[trialAnswer.exercise]:false});
+ assert.equal((await handleTrial(ctx(a.cookie.split(';')[0],'answer',trialAnswer))).status,401);
  assert.deepEqual((await archive(account)).history,[{question:'trial question',answer:'trial answer'}]);
  assert.equal((await handleTrial(a.context())).status,200);
  assert.equal(await registrationClaim(a.context()),null);

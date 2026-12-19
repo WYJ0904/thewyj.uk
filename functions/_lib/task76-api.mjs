@@ -6,6 +6,7 @@ import { task20TokenFromRequest } from './task20-model.mjs';
 import { calculate, lockQuote, resourceRequest } from './task69-pricing.mjs';
 import { basic, meters } from './task70-providers.mjs';
 import { acknowledgeTrial } from './task22-service.mjs';
+import { trialLessons } from './task76-lessons.mjs';
 import { trialOn, guestSession, dayTag, clockDay } from './task76-guest.mjs';
 
 export async function admitGuest(db,{id,session,at,tag,ceiling}) {
@@ -60,6 +61,8 @@ const trialActions = new Map([
   ['POST /api/trial76/archive', 'archive'],
   ['POST /api/trial76/profile', 'profile'],
   ['POST /api/trial76/received', 'received'],
+  ['POST /api/trial76/lessons', 'lessons'],
+  ['POST /api/trial76/answer', 'answer'],
   ['POST /api/trial76/study', 'study'],
   ['POST /api/trial76/ask', 'ask'],
 ]);
@@ -75,7 +78,7 @@ export async function handleTrial(context) {
       request.headers.get('Origin')!==url.origin || request.headers.get('X-Trial')!=='1') return fail('trial_origin',403);
   try {
     const db=env.WYJ_DB;
-    if (action==='session' || action==='ask') {
+    if (['session','ask','lessons','answer'].includes(action)) {
       const subject=await dayTag(env,request.headers.get('CF-Connecting-IP'),Date.now());
       const rate=await routeRateLimit(context,{d1RateLimit:true},{limit:60,window:60},{scope:'trial76:'+action,subject});
       if (!rate.allowed || rate.degraded) return fail('trial_throttled',429);
@@ -92,12 +95,17 @@ export async function handleTrial(context) {
     const guest=action==='archive'?null:await guestSession(context,action==='session');
     if (action==='session') return ok({enabled:true,ai:!!env.AI && env.TASK70_AI_ENABLED==='true'},guest.cookie);
     if (!guest && action!=='archive') return fail('trial_expired',401);
+    if (action==='lessons') return ok({lessons:await trialLessons(db,guest.id)});
+    if (action==='answer') {
+      const saved=await trialLessons(db,guest.id,body);
+      return saved ? ok(saved) : fail('trial_answer',409);
+    }
     if (action==='profile'||action==='archive') {
-      const row=await db.prepare('SELECT id,locale,language,quiz FROM task76_sessions WHERE '+(guest?'id=? AND owner IS NULL':'owner=?'))
+      const row=await db.prepare('SELECT id,locale,language,quiz,expires FROM task76_sessions WHERE '+(guest?"id=? AND owner IS NULL AND expires>unixepoch('subsec')*1000":'owner=?'))
         .bind(guest?.id||auth.account.id).first();
       if (!row) return ok({profile:null});
       const history=(await db.prepare("SELECT question,answer FROM task76_ai WHERE session=? AND status='done' ORDER BY created DESC LIMIT 10").bind(row.id).all()).results;
-      return ok({profile:{locale:row.locale,language:row.language,quiz:JSON.parse(row.quiz),history}});
+      return ok({remainingMs:guest?Math.max(0,row.expires-Date.now()):undefined,profile:{locale:row.locale,language:row.language,quiz:JSON.parse(row.quiz),history}});
     }
     if (!['zh-CN','en','ja','ja-JP','en-US'].includes(body.locale)) return fail('trial_locale');
     if (action==='study' && ['english','japanese','en','ja'].includes(body.language) &&
@@ -106,8 +114,11 @@ export async function handleTrial(context) {
       if (items!==undefined && (!Array.isArray(items) || items.length!==body.count ||
           items.some(x=>typeof x?.prompt!=='string'||x.prompt.length>100||typeof x.correct!=='boolean') ||
           items.filter(x=>x.correct).length!==body.correct)) return fail('trial_input');
-      await db.prepare('UPDATE task76_sessions SET language=?,locale=?,quiz=? WHERE id=? AND owner IS NULL')
-        .bind(body.language,body.locale,JSON.stringify({correct:body.correct,count:body.count,items:items?.map(({prompt,correct})=>({prompt,correct}))}),guest.id).run();
+      const saved=await db.prepare(`UPDATE task76_sessions SET language=?,locale=?,
+          quiz=json_patch(json_remove(quiz,'$.items'),?) WHERE id=? AND owner IS NULL
+          AND expires>unixepoch('subsec')*1000 RETURNING id`)
+        .bind(body.language,body.locale,JSON.stringify({correct:body.correct,count:body.count,items:items?.map(({prompt,correct})=>({prompt,correct}))}),guest.id).first();
+      if(!saved)return fail('trial_expired',401);
       return ok();
     }
     if (action==='ask' && env.AI && env.TASK70_AI_ENABLED==='true' && typeof body.question==='string' &&
