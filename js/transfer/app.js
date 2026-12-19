@@ -13,7 +13,7 @@ export {
   resetQueueForStaleSession,
 } from "./queue.js?release=20261219-aeris-commerce-integration";
 import { escapeHtml } from "../core/html.js?release=20261219-aeris-commerce-integration";
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-commerce-integration';
+import { displayLanguage, translate, formatDateTime, sharedStorageText } from '../core/locale.js?release=20261219-aeris-commerce-integration';
 import { responseMessage } from '../core/api.js?release=20261219-aeris-commerce-integration';
 import { t as commonText } from '../core/i18n.js?release=20261219-aeris-commerce-integration';
 export const transferUICopy = {
@@ -748,8 +748,9 @@ export function createTransferController({
       : (hasBreakdown
         ? ui('transferUI.quota',{stored:formatQuotaBytes(stored),reserved:formatQuotaBytes(reserved),used:formatQuotaBytes(used),limit:formatQuotaBytes(limit)})
         : ui('transferUI.usage',{used:formatQuotaBytes(used),limit:formatQuotaBytes(limit)}));
-    setText("transferQuotaText", text);
+    setText("transferQuotaText", capabilities.shared ? sharedStorageText(capabilities.shared) : text);
     const progress = element("transferQuotaBar");
+    if (progress) progress.hidden = Boolean(capabilities.shared?.unlimited);
     if (progress && Number(progress.max) !== Math.max(1, limit)) progress.max = Math.max(1, limit);
     if (progress && Number(progress.value) !== Math.min(limit, used)) progress.value = Math.min(limit, used);
     setText("transferUploadedBytes", formatBytes(queue.reduce((sum, item) => sum + (item.uploaded || 0), 0)));
