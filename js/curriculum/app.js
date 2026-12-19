@@ -1,3 +1,4 @@
+import { mountVocabulary } from "./cards.js?release=20261219-aeris-task58-workspaces-r3";
 import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-task58-workspaces-r3";
 import { t as commonText } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
 import { escapeHtml } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
@@ -300,7 +301,19 @@ export function createCurriculumController({
     }
   }
 
+  let decks;
+  let deckLesson;
+  const deckViews = new Map();
+
+  function clearDecks() {
+    decks?.dispose();
+    decks = null;
+    deckViews.clear();
+    deckLesson = null;
+  }
+
   function setView(viewName, { syncUrl = true } = {}) {
+    if (viewName !== "lesson") clearDecks();
     state.activeView = viewName;
     const map = {
       catalog: "curriculumCatalogView",
@@ -895,7 +908,7 @@ export function createCurriculumController({
       return `
         <article class="cur-card cur-block-card">
           <h3>${escapeHtml(block.title || "词汇与例词")}</h3>
-          <div class="cur-vocab-grid">
+          <div class="cur-vocab-grid" data-vocabulary="${idx}">
             ${items.map((item, itemIdx) => `
               <div class="cur-vocab-item">
                 <div class="cur-vocab-main">
@@ -1172,7 +1185,13 @@ export function createCurriculumController({
     }
 
     const blocks = Array.isArray(l.content_blocks) ? l.content_blocks : [];
+    if (deckLesson !== l.id) clearDecks();
+    decks?.dispose();
     contentEl.innerHTML = blocks.map((b, i) => renderContentBlock(b, i)).join("");
+    if (l.language === "japanese") {
+      deckLesson = l.id;
+      decks = mountVocabulary(contentEl, blocks, playJapaneseAudio, deckViews);
+    }
     contentEl.querySelectorAll(".cur-audio-btn").forEach((btn) => {
       btn.addEventListener("click", () => playJapaneseAudio(btn.dataset.audioText || "", btn));
     });
@@ -1725,6 +1744,7 @@ export function createCurriculumController({
     const session = getSession?.();
     if (!session || !account) return;
     if (state.accountId !== String(account.id || "")) {
+      clearDecks();
       state.accountId = String(account.id || "");
       state.drafts.clear();
       state.feedbackByExercise.clear();
@@ -1792,6 +1812,7 @@ export function createCurriculumController({
     accountUpdated: () => {
       const nextId = String(getAccount?.()?.id || "");
       if (nextId !== state.accountId) {
+        clearDecks();
         state.accountId = nextId;
         state.drafts.clear();
         state.feedbackByExercise.clear();
@@ -1804,6 +1825,7 @@ export function createCurriculumController({
       updateSyncPill();
     },
     clearAccountCache: () => {
+      clearDecks();
       state.accountId = "";
       state.courses = [];
       state.overview = null;

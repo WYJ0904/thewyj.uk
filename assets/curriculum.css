@@ -126,8 +126,138 @@
 .cur-lesson-row-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .cur-vocab-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
   gap: 10px;
+}
+
+/* The vocabulary list stays available beside its heading. The viewport is the
+   only hit target over the rotating sheets, including while they are edge-on. */
+.cur-vocab-head, .cur-deck-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-2);
+}
+.cur-vocab-head h3 { min-width: 0; text-wrap: balance; }
+.cur-vocab-head .cur-switch, .cur-deck button { min-height: 44px; }
+.cur-deck {
+  width: min(100%, 38rem);
+  align-self: center;
+  container-type: inline-size;
+}
+.cur-deck-meta {
+  min-height: 44px;
+  color: var(--ds-text-muted);
+  font-size: var(--ds-text-sm);
+}
+#curriculumLessonContent .cur-deck .cur-window {
+  display: block;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: var(--ds-text);
+  border: 0;
+  border-radius: var(--ds-radius-lg);
+  overflow: hidden;
+  box-shadow: none;
+  transform: none;
+  transition: none;
+  cursor: grab;
+}
+.cur-deck .cur-window, .cur-deck .cur-turn {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.cur-deck[data-dragging] :is(.cur-window, .cur-turn) { cursor: grabbing; }
+.cur-strip {
+  display: flex;
+  width: 100%;
+  pointer-events: none;
+}
+.cur-slot {
+  display: grid;
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 10px 8px 18px;
+}
+.cur-slot::before, .cur-sheet { grid-area: 1 / 1; }
+.cur-slot::before {
+  content: "";
+  border-radius: var(--ds-radius-lg);
+  box-shadow: var(--ds-shadow-raised);
+  opacity: 0;
+  transform: scale(.97);
+  transition: opacity 140ms var(--ds-ease-standard);
+}
+.cur-deck[data-dragging] .cur-slot::before { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .cur-slot::before { transition: none; }
+}
+.cur-sheet {
+  display: grid;
+  min-width: 0;
+  min-height: clamp(11rem, 46cqi, 16rem);
+  transform-style: preserve-3d;
+}
+.cur-face {
+  grid-area: 1 / 1;
+  display: grid;
+  place-content: center;
+  min-width: 0;
+  padding: var(--ds-space-5);
+  text-align: center;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  border: 1px solid var(--ds-border-strong);
+  box-shadow: var(--ds-shadow-card);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  font: 600 clamp(1.85rem, 10cqi, 3.25rem)/1.35 var(--ds-font-sans);
+}
+.cur-reverse {
+  gap: var(--ds-space-3);
+  background: var(--ds-surface-subtle);
+  font-size: var(--ds-text-lg);
+  font-weight: 400;
+  transform: rotateY(180deg);
+}
+.cur-reverse strong { font-size: var(--ds-text-2xl); }
+.cur-deck-nav {
+  display: grid;
+  margin-top: var(--ds-space-1);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-2);
+}
+.cur-deck-nav button, .cur-deck .cur-listen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ds-space-1);
+  padding: var(--ds-space-2);
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cur-next svg { transform: rotate(180deg); }
+.cur-deck-nav button[aria-disabled="true"] {
+  cursor: default;
+  background: var(--ds-surface-disabled);
+  color: var(--ds-text-muted);
+  box-shadow: none;
+}
+.cur-deck button:focus-visible, .cur-vocab-head button:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 2px;
+}
+@container (max-width: 24rem) {
+  .cur-deck-nav svg { display: none; }
+  .cur-deck-nav button { font-size: var(--ds-text-sm); padding-inline: 2px; }
+  .cur-deck-nav { gap: var(--ds-space-1); }
 }
 .cur-vocab-item, .cur-dialogue-line {
   padding: 10px 12px;
