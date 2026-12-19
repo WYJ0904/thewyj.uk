@@ -5,15 +5,16 @@ export async function verifyPublication(p,origin,routes){
  const results=[];
  const newest={
    title:{
-     'zh-CN':'Aeris V6.3 — 学习与工具工作空间',
-     en:'Aeris V6.3 — Study and Tools workspaces',
-     ja:'Aeris V6.3 — 学習とツールのワークスペース',
+     'zh-CN':'Aeris V6.3 — 工作台网格与触控操作',
+     en:'Aeris V6.3 — Dashboard grid and touch controls',
+     ja:'Aeris V6.3 — ダッシュボードのグリッドとタッチ操作',
    },
-   version:'v2026.12.19.2',
+   version:'v2026.12.19.3',
    date:'2026-12-19',
-   build:'changelog-2026-12-19-aeris-workspaces',
+   build:'changelog-2026-12-19-aeris-workspace-grid',
  };
  const history=[
+   "changelog-2026-12-19-aeris-workspaces",
    "changelog-2026-12-19-aeris-motion",
    "changelog-2026-12-15-aeris-public-profile-blog",
    "changelog-2026-12-15-aeris-curriculum-remediation",
