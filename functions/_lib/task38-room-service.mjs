@@ -1,3 +1,4 @@
+import { protectedStorage } from './task72-renewals.mjs';
 import { roomFile } from './task38-files.mjs';
 import { sha256Hex } from './cloudflare-foundation.mjs';
 import { hashTemporaryPassword, verifyTemporaryPassword } from './task14-crypto.mjs';
@@ -279,6 +280,14 @@ export async function handleEncryptedRoom(db, env, account, op, input, request) 
     const fingerprint = await encryptionFingerprint(input.public_key);
     if (op === 'create') return await create(db, env, account, input, auth, fingerprint);
     return await join(db, env, input, auth, fingerprint);
+  }
+  // Storage belongs to the room sponsor, including guest uploads.
+  if (env.TASK72_STORAGE==='1' && ['file','part','publish'].includes(op) && input.action!=='cancel') {
+    const sponsor=await db.prepare(`SELECT r.owner_user_id AS subject ${memberFrom} WHERE ${authorized}`)
+      .bind(...auth).first();
+    if (sponsor?.subject && await protectedStorage(env,sponsor.subject)) {
+      throw new Task14Error("房间容量超限，暂时仅可导出和删除",403,"storage_protected");
+    }
   }
   if (['file','part','download'].includes(op)) {
     validate(isId(input.message_id));
