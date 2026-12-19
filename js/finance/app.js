@@ -36,6 +36,7 @@ export {
   filterFinanceTransactions, applyFinanceChange,
 } from "./ledger-model.js?release=20261219-aeris-task58-workspaces-r3";
 import { escapeHtml } from "../core/html.js?release=20261219-aeris-task58-workspaces-r3";
+import { attachSwipeActions } from "../core/motion.js?release=20261219-aeris-task58-workspaces-r3";
 import { t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
 import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261219-aeris-task58-workspaces-r3';
 import { queueNativeBridgeNavigation } from "../core/session.js?release=20261219-aeris-task58-workspaces-r3";
@@ -98,6 +99,7 @@ export function createFinanceController({
 
   const element = (id) => document.getElementById(id);
   const ledgerRows = createParkedRows(() => element("financeTransactionList"));
+  let ledgerSwipe;
   let recordedDisclosure = null;
   const storageKey = (accountId) => `wyjFinance:v1:${encodeURIComponent(String(accountId || "guest"))}`;
   const deviceKey = "wyjFinanceDevice:v1";
@@ -428,6 +430,7 @@ export function createFinanceController({
 
   function setSubView(nextView = "overview", { syncHistory = true, focusTab = false } = {}) {
     const resolved = VALID_SUBVIEWS.has(nextView) ? nextView : "overview";
+    if (resolved !== activeSubView) ledgerSwipe?.reset();
     activeSubView = resolved;
     const workspace = element("financeWorkspace");
     if (workspace) workspace.dataset.financeActiveTab = resolved;
@@ -1048,6 +1051,7 @@ export function createFinanceController({
       </article>`;
       },
     });
+    ledgerSwipe?.reconcile();
     const more = element("financeLedgerMoreBtn");
     if (more) { more.hidden = visible.length >= filtered.length; more.textContent = t('finance.more',{shown:visible.length,total:filtered.length}); }
     list.setAttribute("aria-busy", "false");
@@ -1335,6 +1339,7 @@ export function createFinanceController({
       if (!ownerCurrent(owner)) return false;
       if (error?.name === "AbortError") return false;
       if (error?.code === "finance_membership_required") {
+        ledgerSwipe?.reset();
         serverDeniedAccess = true;
         element("financeLocked")?.classList.remove("hidden");
         element("financeWorkspace")?.classList.add("hidden");
@@ -1772,6 +1777,17 @@ export function createFinanceController({
   function initialize() {
     if (initialized) return;
     initialized = true;
+    const list = element("financeTransactionList");
+    if (list?.ownerDocument) {
+      ledgerSwipe = attachSwipeActions(list, ".finance-transaction:not(.is-deleted)", row => {
+        const id = row.dataset.financeTransaction;
+        const item = store?.transactions[id];
+        const edit = row.querySelector("[data-finance-edit]");
+        if (suspended || activeSubView !== "ledger" || !hasAccess() || currentAccountId !== String(account()?.id) ||
+            !item || item.status === "deleted" || item.native_notification_pending || !edit || edit.disabled) return;
+        return { label: edit.textContent, control: edit, text: row.querySelector(".finance-transaction-title-col") };
+      });
+    }
     recordedDisclosure = createFinanceDisclosure({ element: element("financeRecordedSection"), storage,
       accountId: () => account()?.id, section: "recorded", defaultOpen: true });
     recordedDisclosure.restore();
@@ -1840,6 +1856,7 @@ export function createFinanceController({
   }
 
   function hide() {
+    ledgerSwipe?.reset();
     suspended = true;
     cancelSync();
     ledgerRows.park();
@@ -1854,6 +1871,7 @@ export function createFinanceController({
   }
 
   function resetAccount() {
+    ledgerSwipe?.reset();
     resetCurrencyState();
     ledgerRows.clear();
     cancelDeferredRendering();
@@ -1876,6 +1894,7 @@ export function createFinanceController({
     const allowed = hasAccess();
     const lockedHidden = element("financeLocked")?.classList.contains("hidden");
     const sameAccount = Boolean(store) && currentAccountId === nextAccountId;
+    if (!sameAccount || !allowed) ledgerSwipe?.reset();
     const accessChanged = allowed !== Boolean(lockedHidden);
     if (sameAccount && !accessChanged && allowed) {
       void fetchCurrencyPreferences();
