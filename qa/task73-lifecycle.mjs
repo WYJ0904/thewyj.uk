@@ -159,6 +159,27 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
   assert.ok(await env.WYJ_STORAGE.head(key));
   await env.WYJ_STORAGE.delete(key);
   assert.deepEqual(await runLifecycle(env,{now:attempt+120002,send}),{disabled:true,media:1});
+  // Exercise the service and its D1 delivery ledger, replacing only the outbound binding.
+  const messages=[];
+  const mailEnv={...env,TASK73_AUTOMATIC:'1',EMAIL_SENDING_ENABLED:'true',EMAIL:{
+    async send(msg){
+      messages.push(msg);
+      return {messageId:'<local73@example.invalid>',delivered:[msg.to[0].email],queued:[]};
+    },
+  }};
+  for(const [id,locale] of [['mailcn','zh-CN'],['mailen','en'],['mailja','ja']]){
+    await add(id);
+    await run('INSERT INTO task45_display_language VALUES(?,?,1)',id,locale);
+  }
+  const mailResult=await runLifecycle(mailEnv,{now});
+  assert.equal(mailResult.notified,3,JSON.stringify(mailResult));
+  await runLifecycle(mailEnv,{now:now+1});
+  assert.equal(messages.length,3);
+  for(const [i,pattern] of [/请登录/,/Sign in/,/ログイン/].entries()){
+    assert.match(messages[i].subject,pattern);
+    assert.ok(messages[i].text.includes(iso(now+7*DAY)));
+    assert.ok(messages[i].html.includes('support@thewyj.uk'));
+  }
   const manifest=[{subject:'activity',deleted_at:iso(now),events:[]}];
   await assert.rejects(stageRestoredClosures(db,manifest),/Missing original DS event/);
   manifest[0].events.push({issuer:'http://localhost:8787',audience_origin:'http://localhost:8788',client_id:'test73',

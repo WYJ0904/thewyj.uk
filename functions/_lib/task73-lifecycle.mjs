@@ -77,6 +77,7 @@ async function warn(env,c,now,send) {
     const [subject,text]=noticeText[locale?.locale] || noticeText['zh-CN'];
     if (!await first(db,`SELECT 1 WHERE ${current}`,parameters(c))) return 'stale';
     const result=await send(env,{kind:'admin_service_notice',to:c.email,subject,
+      requireVerifiedEmail:true,locale:locale?.locale || 'zh-CN',channel:'transactional',
       body:text+'\n'+new Date(Math.max(c.due,now+lead)).toISOString(),targetUserId:c.subject,
       deliveryId:id,idempotencyKey:id,triggerSource:'system_event'});
     accepted=result?.ok===true && result.delivery_status==='delivered';
