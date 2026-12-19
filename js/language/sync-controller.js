@@ -256,6 +256,15 @@ export function createStudySync(host) {
   function updateLearningSyncStatus(status) {
     learningSyncStatus = { ...learningSyncStatus, ...status };
     host.plannerView?.status(learningSyncStatus);
+    if (learningSyncAccountId && learningSyncAccountId === String(state.account?.id)) {
+      const total = learningSyncStatus.pending;
+      const phase = learningSyncStatus.status;
+      if (phase === "failed") host.onActivity?.({ state:"error", total });
+      else if (phase === "syncing") host.onActivity?.({ state:"syncing", total });
+      else if (total || phase === "pending") host.onActivity?.({ state:"pending", total });
+      else if (phase === "merged") host.onActivity?.({ state:"review" });
+      else if (phase === "synced") host.onActivity?.({ state:"success" });
+    }
     const button = $("learningSyncNowBtn");
     if (button) button.disabled = status.status === "syncing";
     const detail = $("learningSyncDetail");
@@ -318,6 +327,7 @@ export function createStudySync(host) {
   }
 
   function stopLearningDataSync() {
+    host.onActivity?.(null);
     host.studyCache = host.masterySummary = null;
     clearTimeout(host.studyMidnightTimer?.id);
     host.studyMidnightTimer = null;

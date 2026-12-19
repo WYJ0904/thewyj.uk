@@ -168,12 +168,13 @@ test("I09 HUD DOM placement, CSS layer zero !important, and SW invariants", () =
     fetch: async () => new Response(""),
     self: { location: { origin: "https://isolated.example" }, addEventListener() {} },
   };
-  vm.runInNewContext(`${swSource}\n;globalThis.__I09_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,architecture:TASK54_SHELL.length,loading:TASK57_SHELL.length,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
+  vm.runInNewContext(`${swSource}\n;globalThis.__I09_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,architecture:TASK54_SHELL.length,loading:TASK57_SHELL.length,capsule:TASK59_SHELL.length,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
   assert.equal(context.__I09_SHELL.core, 81);
   assert.equal(context.__I09_SHELL.architecture, 26);
   assert.equal(context.__I09_SHELL.loading, 4);
-  assert.equal(context.__I09_SHELL.required, 110 + 26 + 4);
-  assert.equal(context.__I09_SHELL.install, 110 + 26 + 4);
+  assert.equal(context.__I09_SHELL.capsule, 1);
+  assert.equal(context.__I09_SHELL.required, 110 + 26 + 4 + 1);
+  assert.equal(context.__I09_SHELL.install, 110 + 26 + 4 + 1);
 });
 
 test("I09-02 createToastManager single live-region announcement, stale route token drop, focus protection & Escape", () => {
