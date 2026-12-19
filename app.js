@@ -4859,13 +4859,6 @@ async function boot() {
   });
   $("navLoginBtn").addEventListener("click", () => showAuth("", { mode: "login", path: "/login" }));
   $("navRegisterBtn").addEventListener("click", () => showAuth("", { mode: "register", path: "/register" }));
-  const nav = $("accountBar");
-  const updateNavHeight = () => {
-    document.documentElement.style.setProperty("--site-nav-height", `${Math.ceil(nav.getBoundingClientRect().height)}px`);
-  };
-  if (typeof ResizeObserver === "function") new ResizeObserver(updateNavHeight).observe(nav);
-  else window.addEventListener("resize", updateNavHeight, { passive: true });
-  updateNavHeight();
   const siteNavigationDestinations = new Set(["home", "changelog", "download", "status", "language", "curriculum", "profile", "trial", "tools", "finance", "transfer", "clipboard", "knowledge"]);
   document.querySelectorAll("[data-site-nav]:not([data-v3-nav])").forEach((link) => link.addEventListener("click", async (event) => {
     // Let the browser handle modified links, including open in a new tab.

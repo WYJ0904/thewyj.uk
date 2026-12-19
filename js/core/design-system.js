@@ -1,4 +1,5 @@
 import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { placeSelectionIndicator } from './motion.js?release=20261219-aeris-task58-workspaces-r3';
 const PUBLIC_MODE = "public";
 const WORKSPACE_MODE = "workspace";
 const THEME_STORAGE_KEY = "wyj_theme_preference_v1";
@@ -16,12 +17,13 @@ export function setInterfaceEnhancementsEnabled(enabled) {
   // Task25/account policy remains the sole source that can enable the UI.
   const legacyBuild = document.querySelector?.('meta[name="aeris-p07-presentation"]')?.content === 'legacy';
   interfaceEnhancementsEnabled = enabled === true && !legacyBuild;
-  document.documentElement.dataset.p07Ui = interfaceEnhancementsEnabled ? "enabled" : "disabled";
+  const policy = interfaceEnhancementsEnabled ? "enabled" : "disabled";
+  const policyChanged = document.documentElement.dataset.p07Ui !== policy;
+  if (policyChanged) document.documentElement.dataset.p07Ui = policy;
   if (!interfaceEnhancementsEnabled) resetFormFeedback();
   refreshContentPolicy();
   syncThemeMeta();
-  syncSidebarActiveIndicator(globalThis.document);
-  if (typeof globalThis.requestAnimationFrame === "function") {
+  if (policyChanged && typeof globalThis.requestAnimationFrame === "function") {
     globalThis.requestAnimationFrame(() => syncSidebarActiveIndicator(globalThis.document));
   }
   return interfaceEnhancementsEnabled;
@@ -78,6 +80,7 @@ function setupOverlayViewport() {
   // Keep every modal outside page stacking contexts and the inert main shell.
   document.querySelectorAll(".modal-layer").forEach((layer) => document.body.append(layer));
   const footer = document.getElementById("siteHelpFooter");
+  const navigation = document.getElementById("accountBar");
   const appFrame = document.getElementById("v3AppFrame");
   const sidebar = document.getElementById("v3Sidebar");
   // Sticky elements stop at their containing block. Keep the header below
@@ -99,7 +102,11 @@ function setupOverlayViewport() {
     const top = viewport?.offsetTop || 0;
     document.documentElement.style.setProperty("--ds-overlay-height", `${height}px`);
     document.documentElement.style.setProperty("--ds-overlay-top", `${top}px`);
-    const navBottom = document.getElementById("accountBar")?.getBoundingClientRect().bottom || 0;
+    // Write in the scheduled frame, outside ResizeObserver delivery. Changing
+    // the header inset can resize the sidebar again in WebKit.
+    const rect = navigation?.getBoundingClientRect();
+    if (rect) document.documentElement.style.setProperty("--site-nav-height", Math.ceil(rect.height) + "px");
+    const navBottom = rect?.bottom || 0;
     document.documentElement.style.setProperty("--ds-menu-height", `${Math.max(44, height + top - navBottom - 16)}px`);
     // Reflow the decorative widget composition when the user enlarges text.
     // The default 16px appearance is unchanged; the user's font size is retained.
@@ -115,7 +122,6 @@ function setupOverlayViewport() {
   window.addEventListener("resize", schedule, { passive: true });
   window.visualViewport?.addEventListener("resize", schedule, { passive: true });
   window.visualViewport?.addEventListener("scroll", schedule, { passive: true });
-  const navigation = document.getElementById("accountBar");
   const resizeObserver = typeof ResizeObserver === "function" ? new ResizeObserver(schedule) : null;
   if (navigation && resizeObserver) resizeObserver.observe(navigation);
   if (appFrame && resizeObserver) new ResizeObserver(fitSidebar).observe(appFrame);
@@ -418,7 +424,8 @@ function setupNavigation() {
   let drawerBackground = [];
   const setDrawerOpen = (open, { restoreFocus = false } = {}) => {
     const next = Boolean(open) && !isDesktopLayout();
-    if (next !== drawerOpen) {
+    const changed = next !== drawerOpen;
+    if (changed) {
       // The frame contains both the drawer and the canvas. Never inert the
       // frame itself, or release a lock already owned by another dialog.
       if (next) {
@@ -467,6 +474,7 @@ function setupNavigation() {
         }
       }
     }
+    if (changed) syncSidebarActiveIndicator(document);
     if (next && accountMenu?.open) closeAccountPopover({ immediate: true });
     if (next) collapseBtn?.focus({ preventScroll: true });
     if (!next && restoreFocus) toggle?.focus({ preventScroll: true });
@@ -721,10 +729,34 @@ function setupContentNavigation() {
       target?.scrollIntoView({ block: "start", behavior: "instant" });
     });
   }
+  function moveTabFocus(event, group, tabs, activate) {
+    if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey) return;
+    const items = tabs.filter(tab => !tab.disabled && tab.getAttribute("aria-disabled") !== "true" && tab.getClientRects().length);
+    const current = items.indexOf(event.target);
+    if (current < 0) return;
+    const vertical = group.getAttribute("aria-orientation") === "vertical";
+    const forward = vertical ? "ArrowDown" : "ArrowRight";
+    const backward = vertical ? "ArrowUp" : "ArrowLeft";
+    if (![forward, backward, "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const direction = !vertical && getComputedStyle(group).direction === "rtl" ? -1 : 1;
+    const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+      : (current + (event.key === forward ? direction : -direction) + items.length) % items.length;
+    if (activate) items[next].click();
+    items[next].focus({ preventScroll: activate });
+  }
+
+  // Filters can issue requests. Arrow keys preview focus only. The real button
+  // handles Enter/Space, including any redirect or rejected state change.
+  document.addEventListener("keydown", event => {
+    const group = event.target.closest?.("#clipboardTypeFilters, #commandPaletteFilters, .nc-status-tabs");
+    if (group) moveTabFocus(event, group, [...group.querySelectorAll('[role="tab"]')], false);
+  });
+
   // The public product demo already owns its tab behavior. These groups call
   // their existing click handlers, so routes, validation and permissions stay
   // with their current owners rather than being duplicated here.
-  const groups = [...document.querySelectorAll('.auth-tabs, .admin-tabs, .feedback-tabs, .finance-subnav, #workspace > .tabs')];
+  const groups = [...document.querySelectorAll('.admin-tabs, .feedback-tabs, .finance-subnav')];
   const refreshGroups = groups.map((group) => {
     const tabs = [...group.querySelectorAll('[role="tab"]')];
     const original = new Map(tabs.map((tab) => [tab, { index: tab.getAttribute("tabindex"), selected: tab.getAttribute("aria-selected") }]));
@@ -746,22 +778,8 @@ function setupContentNavigation() {
         }
       }
     };
-    group.addEventListener("keydown", (event) => {
-      if (!interfaceEnhancementsEnabled) return;
-      const items = available().filter((tab) => tab.getClientRects().length);
-      const current = items.indexOf(event.target);
-      if (current < 0) return;
-      const vertical = group.getAttribute("aria-orientation") === "vertical";
-      const forward = vertical ? "ArrowDown" : "ArrowRight";
-      const backward = vertical ? "ArrowUp" : "ArrowLeft";
-      if (![forward, backward, "Home", "End"].includes(event.key)) return;
-      event.preventDefault();
-      const direction = !vertical && getComputedStyle(group).direction === "rtl" ? -1 : 1;
-      const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
-        : (current + (event.key === forward ? direction : -direction) + items.length) % items.length;
-      items[next].click();
-      sync();
-      items[next].focus({ preventScroll: true });
+    group.addEventListener("keydown", event => {
+      if (interfaceEnhancementsEnabled) moveTabFocus(event, group, available(), true);
     });
     new MutationObserver(sync).observe(group, { attributes: true, subtree: true, attributeFilter: ["class", "aria-selected", "disabled", "hidden"] });
     return sync;
@@ -890,26 +908,13 @@ export function syncSidebarActiveIndicator(doc = globalThis.document) {
   const indicator = doc?.getElementById?.("v3SidebarIndicator");
   if (!sidebar || !indicator) return;
   const active = sidebar.querySelector('.v3-sidebar-nav [data-v3-nav][aria-current="page"]');
-  if (!active || active.hidden) {
-    indicator.style.opacity = "0";
-    return;
-  }
-  if (!active.offsetHeight) {
-    indicator.style.opacity = "0";
-    if (typeof doc.defaultView?.requestAnimationFrame === "function" && !indicator.dataset.rafQueued) {
-      indicator.dataset.rafQueued = "true";
-      doc.defaultView.requestAnimationFrame(() => {
-        delete indicator.dataset.rafQueued;
-        syncSidebarActiveIndicator(doc);
-      });
-    }
+  if (!active || sidebar.inert || !active.offsetHeight) {
+    placeSelectionIndicator(indicator, null, null);
     return;
   }
   const height = Math.max(16, active.offsetHeight - 10);
-  const top = Math.max(0, active.offsetTop + Math.round((active.offsetHeight - height) / 2));
-  indicator.style.height = `${height}px`;
-  indicator.style.transform = `translateY(${top}px)`;
-  indicator.style.opacity = "1";
+  const y = Math.max(0, active.offsetTop + Math.round((active.offsetHeight - height) / 2));
+  placeSelectionIndicator(indicator, active, { x: 0, y, width: 0, height });
 }
 
 export function syncWorkspaceShell(doc, meta) {
