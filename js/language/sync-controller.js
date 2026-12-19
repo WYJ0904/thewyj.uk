@@ -1,11 +1,11 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-task61-sheet";
-import { APP_VERSION } from "../core/config.js?release=20261219-aeris-task61-sheet";
-import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task61-sheet";
-import { $ } from "../core/ui.js?release=20261219-aeris-task61-sheet";
-import { PLAN_ID } from "./study-plan.js?release=20261219-aeris-task61-sheet";
-import { sanitizeStudyRecords } from "./history.js?release=20261219-aeris-task61-sheet";
-import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261219-aeris-task61-sheet";
-import { sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task61-sheet";
+import { t } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
+import { APP_VERSION } from "../core/config.js?release=20261219-aeris-task58-workspaces-r3";
+import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task58-workspaces-r3";
+import { $ } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
+import { PLAN_ID } from "./study-plan.js?release=20261219-aeris-task58-workspaces-r3";
+import { sanitizeStudyRecords } from "./history.js?release=20261219-aeris-task58-workspaces-r3";
+import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261219-aeris-task58-workspaces-r3";
+import { sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task58-workspaces-r3";
 
 export function createStudySync(host) {
   const {
