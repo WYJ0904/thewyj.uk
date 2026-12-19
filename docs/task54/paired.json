@@ -3,51 +3,51 @@
   "samples": [
     {
       "phase": "before",
-      "ready": 2676,
-      "dom": 675,
-      "js": 68
+      "ready": 2005,
+      "dom": 475,
+      "js": 66
     },
     {
       "phase": "after",
-      "ready": 2107,
-      "dom": 549,
-      "js": 94
+      "ready": 1799,
+      "dom": 294,
+      "js": 86
     },
     {
       "phase": "after",
-      "ready": 2081,
-      "dom": 529,
-      "js": 94
+      "ready": 1850,
+      "dom": 329,
+      "js": 86
     },
     {
       "phase": "before",
-      "ready": 1960,
-      "dom": 401,
+      "ready": 1899,
+      "dom": 335,
       "js": 68
     },
     {
       "phase": "after",
-      "ready": 2016,
-      "dom": 454,
-      "js": 94
+      "ready": 1939,
+      "dom": 426,
+      "js": 86
     },
     {
       "phase": "before",
-      "ready": 2085,
-      "dom": 471,
+      "ready": 1918,
+      "dom": 303,
       "js": 68
     },
     {
       "phase": "before",
-      "ready": 2141,
-      "dom": 439,
+      "ready": 1812,
+      "dom": 339,
       "js": 68
     },
     {
       "phase": "after",
-      "ready": 2024,
-      "dom": 423,
-      "js": 94
+      "ready": 1840,
+      "dom": 358,
+      "js": 86
     }
   ]
 }
