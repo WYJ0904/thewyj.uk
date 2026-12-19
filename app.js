@@ -735,7 +735,9 @@ function hasAccountEntitlement(code, account = state.account) {
 function accountMembershipSummary(account = state.account) {
   const summary = accountMembershipSummaryModel(account);
   if (document.documentElement.lang === 'zh-CN' || !account) return summary;
-  const name = membershipLabel(summary.code, summary.name);
+  const name = summary.code === 'free' || summary.code === 'super_admin'
+    ? membershipLabel(summary.code, summary.name)
+    : planDisplayName(summary.code, summary.name || summary.label);
   return {...summary,name};
 }
 
@@ -895,6 +897,17 @@ function renderWorkspaceNavigation(account, routePath) {
   });
 }
 
+function renderSidebarPlan(account) {
+  const plan = $("sidebarAccountPlan");
+  if (!plan) return;
+  const summary = accountMembershipSummary(account);
+  const label = summary.code === 'free' ? t('home.standard') : summary.name || summary.label || t('home.standard');
+  if (!account) plan.textContent = t('recoveryUI.signedOut');
+  else if (isSuperAdmin(account)) plan.textContent = t('plans.siteOwner');
+  else if (isAdmin(account)) plan.textContent = summary.active ? t('journey.admin',{a:label}) : t('search.administrator');
+  else plan.textContent = label;
+}
+
 function renderAccountUi() {
   const limited = Number(state.account?.restricted_until) > Date.now();
   $("restrictionLink").hidden = !limited;
@@ -926,7 +939,6 @@ function renderAccountUi() {
   if (rights) rights.textContent = account ? [...accountEntitlements(account)].map(entitlementLabel).join("、") || t('home.available') : "";
   const badge = $("accountBadge");
   if (!badge) return;
-  const summary = accountMembershipSummary(account);
   $("accountBar")?.classList.remove("hidden");
   $("navGuestActions")?.classList.toggle("hidden", Boolean(account));
   if (!account && (state.session || isThewyjAndroidApp())) $("navGuestActions")?.classList.add("hidden");
@@ -974,13 +986,7 @@ function renderAccountUi() {
     const labelName = String(account?.display_name || account?.username || "A").trim();
     $("accountAvatarGlyph").textContent = labelName ? labelName.slice(0, 1).toUpperCase() : "A";
   }
-  if ($("sidebarAccountPlan")) {
-    const membershipLabelText = summary.code === 'free' ? t('home.standard') : planDisplayName(summary.code,summary.name || summary.label) || t('home.standard');
-    if (!account) $("sidebarAccountPlan").textContent = t('recoveryUI.signedOut');
-    else if (isSuperAdmin(account)) $("sidebarAccountPlan").textContent = t('plans.siteOwner');
-    else if (isAdmin(account)) $("sidebarAccountPlan").textContent = summary.active ? t('journey.admin',{a:membershipLabelText}) : t('search.administrator');
-    else $("sidebarAccountPlan").textContent = membershipLabelText;
-  }
+  renderSidebarPlan(account);
   const unreadEl = $("notificationUnreadCount");
   const menuBadgeEl = $("menuNotificationBadge");
   if (menuBadgeEl && unreadEl) {
@@ -4673,11 +4679,12 @@ document.addEventListener('aeris-language-change', () => {
     }
     renderMembershipCurrentSummary();
   }
-  if (state.account && !isAdmin(state.account) && accountMembershipSummary(state.account).code === 'free') $('sidebarAccountPlan').textContent = t('home.standard');
-  renderWorkspaceNavigation(state.session && !sessionRestorePending ? state.account : null, baseRoutePath());
+  const account = state.session && !sessionRestorePending ? state.account : null;
+  renderSidebarPlan(account);
+  if (account && !$('accountModal').classList.contains('hidden')) renderAccountDetails();
+  renderWorkspaceNavigation(account, baseRoutePath());
   refreshWorkspaceShell();
-  if (state.account && isSuperAdmin(state.account)) $("sidebarAccountPlan").textContent = t("plans.siteOwner");
-  renderHomeSessionUi(state.session && !sessionRestorePending ? state.account : null);
+  renderHomeSessionUi(account);
   if (checkout.membershipPlans.length && !$("guestHomeLauncher").hidden) renderPublicPlanCatalog(document,checkout.membershipPlans);
   if (location.pathname === "/recharge" && checkout.membershipViewState === MEMBERSHIP_VIEWS.PLANS && checkout.membershipPlans.length) renderMembershipPlans();
   dashboardView?.render({localeOnly:true});

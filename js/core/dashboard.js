@@ -544,7 +544,7 @@ export function createDashboardView(context) {
   const account = {id, username, display_name, entitlements:access?.entitlements || []};
   const plan = member?.membership_summary;
   const summary = plan?.code === 'free' ? {...plan,name:t('home.standard')} :
-    plan?.code === 'super_admin' ? {...plan,name:t('plans.owner')} : plan || {};
+    plan ? context.accountMembershipSummary(member) : {};
   const entitlements = member ? [...accountEntitlements(member)].map(entitlementLabel) : [];
 
   const records = [...state.studyRecords].sort((left, right) => Date.parse(right.finishedAt) - Date.parse(left.finishedAt));

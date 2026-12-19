@@ -92,6 +92,8 @@ export function createCheckout(host) {
   let membershipModalController = null;
 
   const reviewedPlanNames = {
+    legacy_all_monthly: 'plans.monthlyLegacy',
+    legacy_all_lifetime: 'plans.lifetimeLegacy',
     all_access_lifetime: 'userAdmin.lifetime',
     all_access_monthly: 'userAdmin.all',
     japanese_lifetime: 'userAdmin.lifetimeDual',
