@@ -82,3 +82,7 @@ foreach ($mode in 'transfer','knowledge','recovery','lifecycle','matrix','webvie
 原始报告位于本机忽略目录 `artifacts/task59/<模式>/report.json`。三段视频使用同目录 continuous.webm 原速转码，未拼接。仅有本机隔离业务证据。未测试真实手机、Android 原生 WebView、读屏语音、外网文件上传、正式账本或真实用户。Hosted CI、Git Preview、生产与旧 PWA 升级回执另行核对。
 
 七项本地流程最终均完成且未捕获未处理页面异常。传输录屏来自 25c7485f，其余来自仅增加文档的 08c07e15。所有记录均使用同一产品代码。对应 [独立 PR #256](https://github.com/WYJ0904/thewyj.uk/pull/256)。
+
+## 联合回归修复
+
+首轮录屏保留原提交证据。第一轮联合候选中，Task53 恢复工具页时偶发少滚动 62 px，跟踪确认 pagehide 时状态栏先于位置记录销毁。另一次动效中点击目标测得 43.9987 px，低于 44 px 下限。3d73b104 调整保存和销毁顺序，将目标高度留到 48 px。1c2daf7e 更新资源版本。原断言未变，独立分支的 Task53 路由流程、Task59 36 组合矩阵、生命周期单测、词条、构建和发布审计重新通过。联合工作树另验滚动追踪、路由、状态生命周期、矩阵和 WebView2。未追加任何生产操作。
