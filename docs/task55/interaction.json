@@ -1,0 +1,333 @@
+[
+  {
+    "p07": "enabled",
+    "geometry": [
+      {
+        "id": "adminUsersTab",
+        "x": 14,
+        "y": 293.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminRechargeTab",
+        "x": 197,
+        "y": 293.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminToolStatsTab",
+        "x": 14,
+        "y": 366.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminFeedbackTab",
+        "x": 197,
+        "y": 366.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminMessagesTab",
+        "x": 14,
+        "y": 414.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminEmailTab",
+        "x": 197,
+        "y": 414.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminCostTab",
+        "x": 14,
+        "y": 462.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminAuditTab",
+        "x": 14,
+        "y": 535.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminLoginTab",
+        "x": 197,
+        "y": 535.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminModerationTab",
+        "x": 14,
+        "y": 583.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminPublicContentTab",
+        "x": 197,
+        "y": 583.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminObservabilityTab",
+        "x": 14,
+        "y": 631.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminRolesTab",
+        "x": 197,
+        "y": 631.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminFeatureFlagsTab",
+        "x": 14,
+        "y": 679.78125,
+        "width": 179,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      }
+    ],
+    "keys": [
+      [
+        "ArrowRight",
+        "adminRechargeTab"
+      ],
+      [
+        "End",
+        "adminFeatureFlagsTab"
+      ],
+      [
+        "Home",
+        "adminUsersTab"
+      ],
+      [
+        "ArrowLeft",
+        "adminFeatureFlagsTab"
+      ],
+      [
+        "ArrowRight",
+        "adminUsersTab"
+      ]
+    ],
+    "dialog": {
+      "front": true,
+      "dx": 0,
+      "x": 0,
+      "right": 390,
+      "top": 0,
+      "bottom": 844
+    },
+    "focus": {
+      "active": true,
+      "outline": "solid",
+      "shadow": "none"
+    },
+    "initial": {
+      "w": 44,
+      "h": 26,
+      "checked": true,
+      "color": "rgb(36, 36, 36)"
+    },
+    "changed": {
+      "w": 44,
+      "h": 26,
+      "checked": false,
+      "color": "rgb(239, 239, 239)"
+    }
+  },
+  {
+    "p07": "disabled",
+    "geometry": [
+      {
+        "id": "adminUsersTab",
+        "x": 19,
+        "y": 294.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminRechargeTab",
+        "x": 197,
+        "y": 294.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminToolStatsTab",
+        "x": 19,
+        "y": 342.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminFeedbackTab",
+        "x": 197,
+        "y": 342.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminMessagesTab",
+        "x": 19,
+        "y": 390.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminEmailTab",
+        "x": 197,
+        "y": 390.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminCostTab",
+        "x": 19,
+        "y": 438.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminAuditTab",
+        "x": 197,
+        "y": 438.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminLoginTab",
+        "x": 19,
+        "y": 486.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminModerationTab",
+        "x": 197,
+        "y": 486.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminPublicContentTab",
+        "x": 19,
+        "y": 534.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminObservabilityTab",
+        "x": 197,
+        "y": 534.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminRolesTab",
+        "x": 19,
+        "y": 582.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      },
+      {
+        "id": "adminFeatureFlagsTab",
+        "x": 197,
+        "y": 582.265625,
+        "width": 174,
+        "height": 44,
+        "dx": 0,
+        "hit": true
+      }
+    ],
+    "keys": [
+      [
+        "ArrowRight",
+        "adminRechargeTab"
+      ],
+      [
+        "End",
+        "adminFeatureFlagsTab"
+      ],
+      [
+        "Home",
+        "adminUsersTab"
+      ],
+      [
+        "ArrowLeft",
+        "adminFeatureFlagsTab"
+      ],
+      [
+        "ArrowRight",
+        "adminUsersTab"
+      ]
+    ]
+  }
+]

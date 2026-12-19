@@ -638,7 +638,6 @@ body[data-experience="workspace"] .account-badge {
 
 .workflow-launcher {
   margin-block: var(--ds-space-8);
-  padding: var(--ds-space-6);
   border-color: color-mix(in srgb, var(--ds-brand) 36%, var(--ds-border));
   background: var(--ds-brand-soft);
   box-shadow: none;
@@ -646,7 +645,6 @@ body[data-experience="workspace"] .account-badge {
 
 .tool-category-grid {
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: var(--ds-space-3);
 }
 
 .tool-category-card {
@@ -665,10 +663,6 @@ body[data-experience="workspace"] .account-badge {
 .tool-category-card.active {
   border-color: color-mix(in srgb, var(--ds-brand) 52%, var(--ds-border));
   background: var(--ds-brand-soft);
-}
-
-.tool-catalog-section {
-  margin-top: var(--ds-space-12);
 }
 
 .tool-catalog {
@@ -859,7 +853,6 @@ body[data-experience="workspace"] .account-badge {
   align-self: end;
   margin: 0 0 10px;
   color: var(--ds-text-secondary);
-  white-space: nowrap;
 }
 
 .admin-pagination {
@@ -894,15 +887,6 @@ body[data-experience="workspace"] .account-badge {
 .admin-message-targets {
   border-color: var(--ds-border);
   background: var(--ds-surface-subtle);
-}
-
-.modal-panel {
-  border-color: var(--ds-border);
-}
-
-.modal-panel > header {
-  padding-bottom: var(--ds-space-4);
-  border-bottom: 1px solid var(--ds-border);
 }
 
 @media (max-width: 1180px) {
@@ -1091,6 +1075,7 @@ body[data-experience="workspace"] .account-badge {
   }
 
   .admin-tabs button {
+    white-space: normal;
     min-width: 0;
     width: 100%;
   }
@@ -2023,5 +2008,4 @@ html[data-p07-ui="enabled"] #publicHome[data-session-mode="authenticated"] .v3-s
     transition: none;
   }
 }
-
 

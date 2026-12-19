@@ -329,15 +329,7 @@ html[data-p07-ui="enabled"] .v3-sidebar-nav {
 html[data-p07-ui="enabled"] .v3-sidebar-nav a {
   position: relative;
   min-height: var(--ds-touch-min);
-  display: flex;
-  align-items: center;
-  gap: 10px;
   padding: 0 12px 0 14px;
-  border-radius: var(--ds-radius-md);
-  color: var(--ds-text-secondary);
-  font-size: 0.90625rem;
-  font-weight: 500;
-  text-decoration: none;
   transition: background-color var(--ds-duration-fast) var(--ds-ease-standard);
 }
 
@@ -345,9 +337,6 @@ html[data-p07-ui="enabled"] .v3-sidebar-nav a {
 html[data-p07-ui="enabled"] .v3-sidebar-group-title {
   margin: 12px 0 4px;
   padding: 0 14px;
-  color: var(--ds-text-muted);
-  font-size: 0.6875rem;
-  font-weight: 600;
   letter-spacing: 0.04em;
 }
 
@@ -380,13 +369,10 @@ html[data-p07-ui="enabled"] .v3-nav-dot {
 html[data-p07-ui="enabled"] .v3-sidebar-nav a[aria-current="page"],
 html[data-p07-ui="enabled"] .v3-sidebar-nav a.active {
   background: var(--ds-surface-muted);
-  color: var(--ds-text);
-  font-weight: 600;
 }
 
 html[data-p07-ui="enabled"] .v3-sidebar-nav a[aria-current="page"]::before,
 html[data-p07-ui="enabled"] .v3-sidebar-nav a.active::before {
-  content: "";
   position: absolute;
   left: 0;
   top: 9px;
@@ -403,9 +389,7 @@ html[data-p07-ui="enabled"] .v3-sidebar-nav a.active .v3-nav-dot {
 }
 
 html[data-p07-ui="enabled"] .v3-sidebar-footer {
-  margin-top: 16px;
   padding: 12px 12px 0;
-  border-top: 1px solid var(--ds-divider);
   color: var(--ds-text-muted);
   font-size: 0.75rem;
 }
@@ -638,18 +622,6 @@ html[data-p07-ui="enabled"] #publicHome #publicLoginBtn {
   font-size: 0.9375rem;
   font-weight: 600;
   box-shadow: none;
-}
-
-html[data-p07-ui="enabled"] #publicHome .public-actions .button-secondary {
-  border-color: var(--ds-border-strong);
-  background: var(--ds-surface);
-  color: var(--ds-text-secondary);
-}
-
-html[data-p07-ui="enabled"] #publicHome .public-actions .button-secondary:hover {
-  border-color: var(--ds-border-strong);
-  background: var(--ds-surface-subtle);
-  color: var(--ds-text);
 }
 
 /* ==========================================================================
@@ -1383,7 +1355,6 @@ html[data-p07-ui="enabled"][data-android-reduced-motion="true"] #publicHome .her
  * Login & Register V3 Workspace Card (#authPanel — Unified Token System)
  * ========================================================================== */
 html[data-p07-ui="enabled"] #projectApp:has(#authPanel:not(.hidden)) {
-  display: grid;
   align-content: start;
   padding-block: 24px 40px;
 }
@@ -1574,7 +1545,6 @@ html[data-p07-ui="enabled"] #publicHome .public-hero-scene[data-editing="true"] 
   }
 }
 
-
 /* ==========================================================================
  * Aeris V6.2 P07-D Business Workspaces Refactoring
  * ========================================================================== */
@@ -1638,15 +1608,10 @@ html[data-p07-ui="enabled"] .section-kicker {
  * P07-03: Authenticated Personal Space (Dashboard & Identity Refinements)
  * ========================================================================== */
 html[data-p07-ui="enabled"] #publicHome[data-session-mode="authenticated"] .home-identity:not([hidden]) {
-  display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin-top: 14px;
-  padding: 6px 14px;
-  border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-pill);
   background: var(--ds-surface);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
 
 html[data-p07-ui="enabled"] #dashboardGreeting {
@@ -2634,19 +2599,12 @@ html[data-p07-ui="enabled"] .finance-transaction-item:hover {
  * P07-07: Notification Archive & Candidate Verification (09-通知归档与候选核实.png)
  * ========================================================================== */
 html[data-p07-ui="enabled"] .finance-candidates-section {
-  padding: 24px;
-  border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-card);
   background: var(--ds-surface);
-  box-shadow: var(--ds-shadow-card);
   margin-bottom: 24px;
 }
 
 html[data-p07-ui="enabled"] .finance-candidates-section summary {
-  font-size: 1.1875rem;
-  font-weight: 750;
-  color: var(--ds-text);
-  cursor: pointer;
   letter-spacing: -0.01em;
 }
 
@@ -2710,7 +2668,6 @@ html[data-p07-ui="enabled"] .finance-candidate-card button.confirm-candidate {
   font-size: 0.875rem;
 }
 
-
 /* ==========================================================================
  * Aeris V6.2 P07-D-007 Finance Trend Chart & Layout
  * ========================================================================== */
@@ -2763,64 +2720,10 @@ html[data-p07-ui="enabled"] .finance-chart-svg {
   overflow: visible;
 }
 
-html[data-p07-ui="enabled"] .finance-trend-month-grid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 12px;
-  width: 100%;
-}
-
-@media (max-width: 960px) {
-  html[data-p07-ui="enabled"] .finance-trend-month-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (max-width: 560px) {
-  html[data-p07-ui="enabled"] .finance-trend-month-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-html[data-p07-ui="enabled"] .trend-month-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 14px;
-  border: 1px solid var(--ds-border);
-  border-radius: var(--ds-radius-card);
-  background: var(--ds-surface);
-  box-shadow: var(--ds-shadow-card);
-  font-size: 0.8125rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-}
-
 html[data-p07-ui="enabled"] .trend-month-card:hover {
   border-color: var(--ds-brand-border);
   transform: translateY(-1px);
   box-shadow: var(--ds-shadow-raised);
-}
-
-html[data-p07-ui="enabled"] .trend-month-name {
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--ds-text);
-  margin-bottom: 2px;
-}
-
-html[data-p07-ui="enabled"] .trend-month-inc {
-  color: var(--ds-success);
-}
-
-html[data-p07-ui="enabled"] .trend-month-exp {
-  color: var(--ds-error);
-}
-
-html[data-p07-ui="enabled"] .trend-month-net {
-  font-weight: 600;
-  margin-top: 2px;
-  padding-top: 4px;
-  border-top: 1px dashed var(--ds-border-subtle);
 }
 
 html[data-p07-ui="enabled"] .trend-month-net.is-income {
@@ -3409,11 +3312,14 @@ html[data-p07-ui="enabled"] .finance-summary-grid article strong {
 
 html[data-p07-ui="enabled"] .finance-trend-month-grid {
   display: grid;
+  width: 100%;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 12px;
   margin-top: 16px;
 }
 html[data-p07-ui="enabled"] .trend-month-card {
+  box-shadow: var(--ds-shadow-card);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -3424,6 +3330,7 @@ html[data-p07-ui="enabled"] .trend-month-card {
   font-size: 0.75rem;
 }
 html[data-p07-ui="enabled"] .trend-month-name {
+  margin-bottom: 2px;
   font-size: 0.8125rem;
   font-weight: 700;
   color: var(--ds-text);
@@ -3440,7 +3347,6 @@ html[data-p07-ui="enabled"] .trend-month-net {
   border-top: 1px solid var(--ds-border-subtle);
   padding-top: 3px;
 }
-
 
 /* ==========================================================================
  * Aeris V6.2 P07-E Batch 2 Business Workspaces Closure
@@ -3846,58 +3752,6 @@ html[data-p07-ui="enabled"] .admin-header h1 {
   margin: 0;
 }
 
-html[data-p07-ui="enabled"] .admin-tabs {
-  display: flex;
-  gap: 6px;
-  padding: 6px;
-  background: var(--ds-surface-subtle);
-  border: 1px solid var(--ds-border);
-  border-radius: var(--ds-radius-md);
-  margin-bottom: 24px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-html[data-p07-ui="enabled"] .admin-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-@media (max-width: 768px) {
-  html[data-p07-ui="enabled"] .admin-tabs {
-    /* The legacy compact rule sets position:static. The absolute motion
-       indicator must remain anchored inside this horizontal scrollport. */
-    position: relative;
-    top: auto;
-  }
-}
-
-html[data-p07-ui="enabled"] .admin-tabs button {
-  min-width: auto;
-  padding: 8px 16px;
-  border-radius: var(--ds-radius-sm);
-  border: none;
-  background: transparent;
-  color: var(--ds-text-secondary);
-  font-weight: 600;
-  font-size: 0.875rem;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-}
-
-html[data-p07-ui="enabled"] .admin-tabs button:hover {
-  color: var(--ds-text);
-  background: var(--ds-hover);
-}
-
-html[data-p07-ui="enabled"] .admin-tabs button.active {
-  background: var(--ds-surface);
-  color: var(--ds-text);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  font-weight: 700;
-}
-
 html[data-p07-ui="enabled"] #adminFeatureFlagsView form {
   background: var(--ds-surface);
   border: 1px solid var(--ds-border);
@@ -4215,7 +4069,6 @@ html[data-p07-ui="enabled"] #siteMessageMeta {
  * -------------------------------------------------------------------------- */
 html[data-p07-ui="enabled"] .modal-panel {
   border-radius: var(--ds-radius-lg);
-  box-shadow: var(--ds-shadow-dialog);
 }
 
 /* I03 Public Experience P07 Layer Harmony (zero dim Hero, crisp spacing & hidden personal guard) */
@@ -4490,10 +4343,7 @@ html[data-p07-ui="enabled"] body[data-workspace-route] .v3-step-item {
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal :is(#membershipGoalField, #membershipPlanStep, #paymentMethodField) {
   background: var(--ds-surface);
-  border: 1px solid var(--ds-border);
-  border-radius: var(--ds-radius-md);
   padding: 14px 16px;
-  margin: 0 0 12px;
   box-shadow: none;
 }
 
@@ -4508,7 +4358,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .members
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .membership-goal-list {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
-  gap: 8px;
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .membership-goal-option {
@@ -4569,8 +4418,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] .membership-checkout-bar 
 
 html[data-p07-ui="enabled"] body[data-workspace-route] .membership-checkout-bar #purchaseSummary {
   margin: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--ds-divider);
   border-radius: var(--ds-radius-sm);
   background: var(--ds-surface-subtle);
   font-size: 0.875rem;
@@ -4793,49 +4640,14 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #projectPicker .project-c
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #workspace .tabs {
   margin-bottom: 16px;
-  padding: 4px;
-  gap: 4px;
   box-shadow: none;
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #workspace .tabs button {
-  padding: 0 14px;
   font-size: 0.875rem;
 }
 
 /* Admin Console High-Density Layout */
-html[data-p07-ui="enabled"] body[data-workspace-route] .admin-tabs {
-  gap: 0;
-  padding: 0;
-  margin: 0 0 12px;
-  border: 0;
-  border-bottom: 1px solid var(--ds-border);
-  border-radius: 0;
-  background: var(--ds-workspace-canvas);
-}
-
-html[data-p07-ui="enabled"] body[data-workspace-route] .admin-tabs button {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--ds-text-secondary);
-  font-weight: 600;
-  font-size: 0.875rem;
-}
-
-html[data-p07-ui="enabled"] body[data-workspace-route] .admin-tabs button.active {
-  color: var(--ds-text);
-  border-bottom-color: var(--ds-action-primary);
-}
-
-html[data-p07-ui="enabled"] body[data-workspace-route] .admin-tabs .ds-tab-indicator {
-  display: none;
-}
-
 html[data-p07-ui="enabled"] body[data-workspace-route] .feature-console-toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -5147,7 +4959,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #accountModal #releaseCha
   border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-md);
   background: var(--ds-surface);
-  margin-bottom: 16px;
 }
 
 @media (max-width: 760px) {
@@ -5167,18 +4978,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #accountModal #releaseCha
     position: relative;
     top: auto;
     z-index: auto;
-  }
-
-  html[data-p07-ui="enabled"] body[data-workspace-route] .admin-tabs {
-    display: flex;
-    overflow-x: auto;
-    scrollbar-width: none;
-    position: relative;
-  }
-
-  html[data-p07-ui="enabled"] body[data-workspace-route] .admin-tabs button {
-    flex: 0 0 auto;
-    width: auto;
   }
 }
 
@@ -5233,7 +5032,7 @@ html[data-p07-ui="enabled"] body[data-workspace-route] button:not(.primary):not(
   background: var(--ds-surface-hover);
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] :is(.button-ghost, .admin-tabs button, .v3-sidebar-nav button, #accountModal .account-settings-list > button) {
+html[data-p07-ui="enabled"] body[data-workspace-route] :is(.button-ghost, .v3-sidebar-nav button, #accountModal .account-settings-list > button) {
   border-color: transparent;
   background: transparent;
 }
@@ -5290,10 +5089,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal :is(.mem
   border-color: var(--ds-action-primary);
   background: var(--ds-surface);
   box-shadow: inset 0 0 0 1px var(--ds-action-primary);
-}
-
-:root[data-theme="dark"] html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal :is(.membership-goal-option[aria-pressed="true"], .membership-goal-option.active, .plan-option.selected) {
-  background: var(--ds-surface-active);
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .payment-method-list {
@@ -5371,6 +5166,8 @@ html[data-p07-ui="enabled"] body[data-workspace-route] .admin-header > .action-r
 
   html[data-p07-ui="enabled"] body[data-workspace-route] .admin-header > .action-row.compact button {
     flex: 1 1 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
     width: auto;
   }
 }
@@ -6031,12 +5828,7 @@ html[data-p07-ui="enabled"] body[data-workspace-route] .feature-capsule[data-sta
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #adminFeatureFlagsView .feature-directory-list {
-  display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 8px;
-  list-style: none;
-  margin: 0 0 16px;
-  padding: 0;
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #adminFeatureFlagsView .feature-directory-list .feature-directory-row {
@@ -6314,7 +6106,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #transferPage .transfer-c
   min-height: var(--ds-touch-min);
   padding: 6px 12px;
   border: 1px solid var(--ds-border);
-  border-radius: var(--ds-radius-md);
   background: var(--ds-surface);
   color: var(--ds-text);
   cursor: pointer;
@@ -6603,12 +6394,8 @@ html[data-p07-ui="enabled"] .v3-nav-indicator {
 }
 
 html[data-p07-ui="enabled"] .v3-shortcut-hints {
-  margin: 0 0 6px;
   font-size: 0.6875rem;
   color: var(--ds-text-muted);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   gap: 3px;
 }
 
@@ -6629,16 +6416,12 @@ html[data-p07-ui="enabled"] .v3-cmd-panel {
   max-height: min(76vh, 610px);
   padding: 0;
   overflow: hidden;
-  border-radius: var(--ds-radius-xl);
-  box-shadow: var(--ds-shadow-dialog);
 }
 
 html[data-p07-ui="enabled"] .v3-cmd-header {
   display: flex;
   align-items: center;
-  gap: 8px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--ds-border-subtle);
   background: var(--ds-surface);
   flex-shrink: 0;
 }
@@ -8752,21 +8535,6 @@ html[data-p07-ui="enabled"] #financePage .finance-currency-grid {
     text-align: left;
     margin-left: 0;
   }
-
-  html[data-p07-ui="enabled"] #adminPanel .admin-tabs {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    gap: 4px;
-    width: 100%;
-    scrollbar-width: none;
-  }
-
-  html[data-p07-ui="enabled"] #adminPanel .admin-tabs button {
-    flex: 0 0 auto;
-    width: auto;
-    white-space: nowrap;
-  }
 }
 
 @media (max-width: 640px) {
@@ -8995,13 +8763,13 @@ html[data-p07-ui="enabled"] #v3Sidebar .v3-cmd-trigger {
   justify-content: flex-start;
   gap: 12px;
   width: 100%;
-  min-height: 38px;
-  padding: 0 12px;
+  min-height: var(--ds-touch-min);
+  padding: var(--ds-space-1) var(--ds-space-3);
   border-radius: var(--ds-radius-md);
   border: 1px solid var(--ds-border);
   background: var(--ds-surface);
   color: var(--ds-text-secondary);
-  font-size: 0.84375rem;
+  font-size: var(--ds-text-compact, 0.84375rem);
   font-weight: 500;
   overflow: hidden;
   transition: border-color var(--ds-duration-fast) var(--ds-ease-standard),
@@ -9014,9 +8782,9 @@ html[data-p07-ui="enabled"] #v3Sidebar .v3-cmd-label {
   flex: 1 1 auto;
   min-width: 0;
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
   transition: opacity 180ms var(--ds-ease-standard);
 }
 
@@ -9579,9 +9347,9 @@ html[data-p07-ui="enabled"] .gpt-search-icon {
 html[data-p07-ui="enabled"] .gpt-search-placeholder {
   flex: 1 1 auto;
   text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 html[data-p07-ui="enabled"] .gpt-home-shortcuts-wrap {
@@ -10026,32 +9794,6 @@ html[data-p07-ui="enabled"] .ds-select-trigger[aria-expanded="true"] .ds-select-
   transform: rotate(180deg);
 }
 
-@keyframes dsSelectPopoverIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.ds-select-popover {
-  position: fixed;
-  z-index: calc(var(--ds-z-modal) + 40);
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--ds-border);
-  border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-raised);
-  box-shadow: var(--ds-shadow-dialog);
-  overflow: hidden;
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  animation: dsSelectPopoverIn var(--ds-duration-fast) var(--ds-ease-decelerate) both;
-}
-
 html[data-p07-ui="enabled"] .site-help-footer {
   border-top: 1px solid var(--ds-divider);
   background: var(--ds-workspace-canvas);
@@ -10175,7 +9917,11 @@ html[data-p07-ui="enabled"] .gpt-workbench-header .aeris-product-tabs .ds-tab-in
 }
 
 html[data-p07-ui="enabled"] .gpt-workbench-body .aeris-panel-copy .button-link {
-  white-space: nowrap;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  text-align: start;
   padding-left: 0;
   justify-content: flex-start;
 }
@@ -10530,88 +10276,6 @@ html[data-p07-ui="enabled"] .ds-select-trigger:active:not(:disabled),
 html[data-p07-ui="enabled"] .v3-cmd-filters [data-cmd-filter]:active {
   transform: translateY(0) scale(var(--ds-pressed-scale));
   transition-duration: 90ms;
-}
-
-.ds-select-search-wrap {
-  padding: 8px;
-  border-bottom: 1px solid var(--ds-border-subtle);
-}
-
-.ds-select-search {
-  width: 100%;
-  min-height: 34px;
-  padding: 0 10px;
-  border-radius: var(--ds-radius-sm);
-  border: 1px solid var(--ds-border);
-  background: var(--ds-surface);
-  color: var(--ds-text);
-  font-size: 0.84375rem;
-}
-
-.ds-select-listbox {
-  padding: 4px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.ds-select-option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: var(--ds-radius-sm);
-  background: transparent;
-  color: var(--ds-text);
-  font-size: 0.84375rem;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ds-select-option:hover,
-.ds-select-option.is-active {
-  background: var(--ds-surface-hover);
-}
-
-.ds-select-option[aria-selected="true"] {
-  background: var(--ds-surface-active);
-  font-weight: 600;
-}
-
-.ds-select-empty {
-  padding: 12px;
-  text-align: center;
-  font-size: 0.8125rem;
-  color: var(--ds-text-muted);
-}
-
-@keyframes dsSelectPopoverOut {
-  from {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.96);
-  }
-}
-
-.ds-select-popover[data-placement="top"] {
-  transform-origin: bottom center;
-}
-
-.ds-select-popover[data-placement="bottom"] {
-  transform-origin: top center;
-}
-
-.ds-select-popover.is-closing {
-  pointer-events: none;
-  animation: dsSelectPopoverOut 150ms var(--ds-ease-standard) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -12855,9 +12519,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #setupView .setup-io-acti
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #setupView .setup-io-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
   margin: 0;
 }
 
@@ -17693,7 +17354,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #accountModal #accountMes
 /* Stepped Membership & Recharge Workspace */
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .membership-current-summary {
   display: grid;
-  gap: 12px;
   padding: 16px;
   border: 1px solid var(--ds-border);
   border-radius: var(--ds-radius-md);
@@ -18132,8 +17792,7 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .members
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-option.plan-card,
-html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-option.plan-card.selected,
-:root[data-theme="dark"] html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-option.plan-card.selected {
+html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-option.plan-card.selected {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 12px;
@@ -18266,11 +17925,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-va
   flex-shrink: 0;
 }
 
-:root[data-theme="dark"] html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-variant-switch {
-  background: var(--ds-bg-subtle);
-  border-color: var(--ds-border);
-}
-
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-variant-switch[data-variant-count="3"] {
   --variant-count: 3;
 }
@@ -18296,12 +17950,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-va
   transform: translateX(calc(var(--variant-index, 0) * 100%));
   transition: transform 220ms var(--ds-ease-decelerate);
   pointer-events: none;
-}
-
-:root[data-theme="dark"] html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-variant-thumb {
-  background: color-mix(in srgb, var(--ds-text) 16%, var(--ds-surface-raised));
-  border-color: var(--ds-border-hover);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-variant-btn {
@@ -18468,11 +18116,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-ca
   background: var(--ds-surface-active);
 }
 
-:root[data-theme="dark"] html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-card-lang-pills {
-  background: var(--ds-bg-subtle);
-  border-color: var(--ds-border);
-}
-
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-card-lang-pills[data-lang-index="1"] {
   --lang-index: 1;
 }
@@ -18490,12 +18133,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-la
   transform: translateX(calc(var(--lang-index, 0) * 100%));
   transition: transform 200ms var(--ds-ease-decelerate);
   pointer-events: none;
-}
-
-:root[data-theme="dark"] html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-lang-thumb {
-  background: color-mix(in srgb, var(--ds-text) 16%, var(--ds-surface-raised));
-  border-color: var(--ds-border-hover);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-lang-chip {
@@ -19132,78 +18769,144 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #adminKpiStrip .admin-kpi
   text-overflow: clip;
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs {
+/* In a narrow one-column user record, do not create an implicit second
+   track for actions. Both controls stay reachable even with long labels. */
+@media (max-width: 480px) {
+  #adminUserList .admin-user-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #adminUserList .admin-user-actions {
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+    grid-template-columns: repeat(auto-fit, minmax(min(112px, 100%), 1fr));
+  }
+
+  #adminUserList .admin-user-actions button {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* One grouped tablist. Keep each label and its optional count in one
+   track. Never stick a multi-row mobile rail over the selected view. */
+html[data-p07-ui="enabled"] #adminPanel .admin-tabs {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px 16px;
-  padding: 4px 0 0;
-  margin: 0 0 8px;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  padding: var(--ds-space-1) 0 0;
+  margin: 0 0 var(--ds-space-2);
   border: 0;
   border-bottom: 1px solid var(--ds-border);
   border-radius: 0;
-  background: transparent;
+  background: var(--ds-surface);
+  overflow: visible;
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tab-group {
+html[data-p07-ui="enabled"] #adminPanel .admin-tabs .ds-tab-indicator {
+  display: none;
+}
+
+html[data-p07-ui="enabled"] #adminPanel .admin-tab-group {
   display: flex;
-  flex: 0 0 auto;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--ds-space-1);
+  max-width: 100%;
+  min-width: 0;
   position: relative;
-  padding-top: 16px;
-  padding-right: 16px;
+  padding-top: 1rem;
+}
+
+html[data-p07-ui="enabled"] #adminPanel .admin-tab-group:not(:last-of-type) {
+  padding-right: var(--ds-space-4);
   border-right: 1px solid var(--ds-divider);
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tab-group:last-child {
-  padding-right: 0;
-  border-right: 0;
-}
-
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tab-group-label {
+html[data-p07-ui="enabled"] #adminPanel .admin-tab-group-label {
   position: absolute;
   top: 0;
-  left: 4px;
+  left: var(--ds-space-1);
   font-size: 0.6875rem;
   font-weight: 500;
   line-height: 1.2;
   color: var(--ds-text-muted);
-  white-space: nowrap;
   pointer-events: none;
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs button {
+html[data-p07-ui="enabled"] #adminPanel .admin-tabs button {
   display: inline-flex;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   width: auto;
+  min-width: 0;
+  max-width: 100%;
   align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 0 12px;
+  gap: var(--ds-space-2);
+  min-height: var(--ds-space-10);
+  padding: 0 var(--ds-space-3);
   border: 0;
   border-bottom: 2px solid transparent;
   border-radius: 0;
   background: transparent;
+  box-shadow: none;
   color: var(--ds-text-secondary);
   font-weight: 500;
-  font-size: 0.84375rem;
-  white-space: nowrap;
+  font-size: var(--ds-text-compact, 0.84375rem);
+  white-space: normal;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs button:hover {
+#adminPanel .admin-tab-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+html[data-p07-ui="enabled"] #adminPanel .admin-tabs button:hover {
   color: var(--ds-text);
   background: var(--ds-surface-subtle);
 }
 
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs button.active {
+html[data-p07-ui="enabled"] #adminPanel .admin-tabs button.active {
   color: var(--ds-text);
   font-weight: 600;
   border-bottom-color: var(--ds-action-primary);
 }
 
+@media (max-width: 760px) {
+  html[data-p07-ui="enabled"] #adminPanel .admin-tabs {
+    gap: var(--ds-space-2);
+    padding-bottom: var(--ds-space-2);
+  }
+
+  html[data-p07-ui="enabled"] #adminPanel .admin-tab-group {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--ds-tab-min, 120px)), 1fr));
+  }
+
+  html[data-p07-ui="enabled"] #adminPanel .admin-tab-group:not(:last-of-type) {
+    padding: 1rem 0 var(--ds-space-1);
+    border-right: 0;
+    border-bottom: 1px dashed var(--ds-border-subtle);
+  }
+
+  html[data-p07-ui="enabled"] #adminPanel .admin-tabs button {
+    min-height: var(--ds-touch-min);
+    padding: var(--ds-space-1) var(--ds-space-2);
+    justify-content: center;
+  }
+}
+
+@media (max-width: 1024px), (max-height: 600px) {
+  html[data-p07-ui="enabled"] #adminPanel .admin-tabs { position: static; }
+}
+
 html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tab-badge {
+  flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -20034,21 +19737,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] .admin-detail-panel .admi
 @media (max-width: 760px) {
   html[data-p07-ui="enabled"] body[data-workspace-route] #adminKpiStrip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overflow-y: clip;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 12px;
-  }
-
-  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tab-group {
-    flex-wrap: nowrap;
-    flex: 0 0 auto;
-    padding-right: 12px;
   }
 
   html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-toolbar {
@@ -20950,40 +20638,6 @@ html[data-p07-ui="enabled"] body[data-workspace-route] .admin-consistency-strip,
 }
 
 @media (max-width: 760px) {
-  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs,
-  #adminPanel .admin-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    max-width: 100%;
-    overflow-x: visible;
-    gap: 8px;
-    padding-bottom: 8px;
-  }
-
-  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tab-group {
-    flex-wrap: wrap;
-    flex: 1 1 100%;
-    max-width: 100%;
-    padding-right: 0;
-    padding-bottom: 6px;
-    border-right: 0;
-    border-bottom: 1px dashed var(--ds-border-subtle);
-  }
-
-  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tab-group:last-child {
-    padding-bottom: 0;
-    border-bottom: 0;
-  }
-
-  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs button,
-  #adminPanel .admin-tabs > .admin-tab-btn {
-    flex: 0 1 auto;
-    min-width: 0;
-    min-height: 36px;
-    padding: 0 10px;
-    justify-content: center;
-  }
-
   .admin-cost-header,
   .admin-cost-panel,
   .admin-cost-chart-card,
@@ -22347,12 +22001,6 @@ html .offline-draft-bar.hidden {
   color: var(--ds-error);
 }
 
-
-
-
-
-
-
 /* Task37 extends the signed-in launcher. Only the main canvas scrolls. */
 body.is-authenticated[data-workspace-route="home"] #authHomeLauncher {
   flex: none;
@@ -22381,9 +22029,6 @@ html:not([data-p07-ui="enabled"]) #authHomeLauncher .gpt-launcher-inner {
   color: var(--ds-text);
   padding-bottom: max(28px, env(safe-area-inset-bottom));
 }
-#publicHome #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid[hidden],
-#publicHome #authHomeLauncher #authWorkspaceSection [hidden],
-#publicHome #authHomeLauncher #authWorkspaceSection #workspaceBentoGrid [hidden] { display: none; }
 #authWorkspaceSection :is(.space-toolbar, .space-actions, .space-edit-tools, .space-links, .space-caption),
 #authWorkspaceSection #hiddenWidgetsBar, #authWorkspaceSection #hiddenWidgetsList {
   display: flex;
@@ -23308,7 +22953,6 @@ html[data-android-reduced-motion="true"] dialog.chat-window * { transition-prope
   @keyframes result-ink { from { color: var(--launch-muted); } to { color: var(--launch-ok); } }
 }
 
-
 /* Keep the receive action ahead of forwarding and preserve full filenames. */
 body[data-share-page="transfer"] #appShell { display:block; padding:0; min-height:100svh; }
 body[data-share-page="transfer"] #appShell #transferPage {
@@ -23614,14 +23258,6 @@ html:lang(ja) .chat-window[data-dropping]::before { content: 'ドロップして
 @media (max-width: 540px) {
   #moderationRoot > nav { display: grid; grid-template-columns: 1fr 1fr; }
   .m44 nav button[aria-pressed=true] { box-shadow: inset 0 -2px currentColor; }
-}
-
-/* P8 admin console. Keep the sticky tab rail opaque over scrolling records. */
-html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs {
-  background: var(--ds-surface);
-}
-@media (max-height: 600px) {
-  html[data-p07-ui="enabled"] body[data-workspace-route] #adminPanel .admin-tabs { position: static; }
 }
 
 #adminPanel #moderationRoot { max-width: none; font-variant-numeric: tabular-nums; }
