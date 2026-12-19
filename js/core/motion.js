@@ -396,8 +396,8 @@ export function createSharedTransition(view = globalThis.window) {
       range.selectNodeContents(label);
       const lines = range.getClientRects();
       if (lines.length === 1 && lines[0].width && lines[0].height && lines[0].width <= rect.width) {
-        const {color, font, fontWeight, letterSpacing} = view.getComputedStyle(label);
-        result.title = {text:label.textContent, rect:lines[0], color, font, fontWeight, letterSpacing};
+        const {color, font, letterSpacing} = view.getComputedStyle(label);
+        result.title = {text:label.textContent, rect:lines[0], color, font, letterSpacing};
       }
     }
     return result;
@@ -462,8 +462,8 @@ export function createSharedTransition(view = globalThis.window) {
       animate(box, [{...first.paint, opacity:first.opacity ?? (returning ? 0.32 : 1)},
         {...last.paint, opacity:0.52, offset:0.68}, {...last.paint, opacity:0}]);
       if (title) {
-        animate(title, [{color:first.title.color, fontWeight:first.title.fontWeight, opacity:1},
-          {fontWeight:last.title.fontWeight, opacity:1, offset:0.94}, {opacity:0}]);
+        // Keep glyph metrics fixed. Interpolating font weight relayouts every frame.
+        animate(title, [{color:first.title.color, opacity:1}, {opacity:1, offset:0.94}, {opacity:0}]);
         animate(label, [{opacity:0}, {opacity:0, offset:0.94}, {opacity:1}]);
       }
       const reveal = animate(surface, [{opacity:returning ? 0.72 : 0.42}, {opacity:1}]);
