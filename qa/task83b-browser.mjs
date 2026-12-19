@@ -7,7 +7,7 @@ import { scan } from '../functions/_lib/task83b.mjs';
 const out='.wrangler/task83b';
 await mkdir(out,{recursive:true});
 const csv='微信支付账单\r\n交易时间,交易对方,收/支,金额(元),当前状态,交易单号\r\n2026-12-17 08:30:24,"Demo, ""A""",支出,¥12.34,支付成功,0000123456789012345678\t\r\n';
-const fixture={amount:'65.40',currency:'USD',currencyEvidence:'$',merchant:'Example',direction:'expense'};
+const fixture={time:'2026-12-16T11:20:00',amount:'65.40',currency:'USD',currencyEvidence:'$',merchant:'Example',direction:'expense'};
 let enabled=false;
 await withLocalApp(async ({after,password,db,errors})=>{
   const browser=await chromium.launch({channel:'msedge'});
@@ -37,6 +37,17 @@ await withLocalApp(async ({after,password,db,errors})=>{
     assert.deepEqual(await query(),[]);
     assert.ok(await d.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await d.screenshot({path:out+'/csv.png'});
+    await b('none').click();
+    assert.equal(await b('save').isVisible(),false);
+    await d.locator('summary').click();
+    await d.locator('details input').nth(1).fill('11.29');
+    await b('review').click();
+    await b('all').waitFor();
+    assert.equal(await b('save').isVisible(),false);
+    await b('all').click();
+    assert.match(await b('status').textContent(),/CNY 支出 11.29/);
+    await d.locator('summary').click();
+    await d.screenshot({path:out+'/edited.png'});
     await b('close').click();assert.deepEqual(await query(),[]);
     await open();await upload();await b('currency').selectOption('CNY');await b('review').click();
     async function confirm(){
@@ -78,6 +89,7 @@ await withLocalApp(async ({after,password,db,errors})=>{
     assert.equal(await b('currency').inputValue(),'');
     assert.equal(await b('direction').inputValue(),'expense');
     assert.equal(await b('direction').isVisible(),true);
+    assert.match(await b('time').inputValue(),/^2026-12-16T11:20/);
     await b('time').fill('2026-12-16T12:45:00');
     await b('currency').selectOption('JPY');await b('review').click();
     assert.equal(await b('save').isVisible(),false);

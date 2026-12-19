@@ -9,7 +9,7 @@ export function decodeCsv(bytes){
   catch{return new TextDecoder('gb18030',{fatal:true}).decode(bytes);}
 }
 
-function records(text){
+function records(text,delimiter){
   if (text.length>2_000_000 || text.includes('\0'))invalid();
   const rows=[];
   let row=[],field='',quoted=false,closed=false;
@@ -19,10 +19,10 @@ function records(text){
       if(c!=='"') field+=c;
       else if(text[i+1]==='"'){field+='"';i++;}
       else {quoted=false;closed=true;}
-    }else if(c===',' || c==='\n' || c==='\r'){
+    }else if(c===delimiter || c==='\n' || c==='\r'){
       row.push(field.trim());field='';closed=false;
       if(row.length>64)invalid();
-      if(c!==','){
+      if(c!==delimiter){
         if(row.some(Boolean))rows.push(row);
         if(rows.length>5100)invalid();
         row=[];
@@ -37,9 +37,22 @@ function records(text){
 }
 
 export function localTime(str){
+  const zone=/(Z|[+-](?:0[0-9]|1[0-4]):[0-5]\d)$/.exec(str);
+  if(zone)str=str.slice(0,-zone[0].length);
   const match=/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})[ T](\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(str);
   if(!match)invalid();
   const [year,month,day,hour,min,sec]=match.slice(1).map(n=>Number(n||0));
+  if(zone){
+    const ms=Date.UTC(year,month-1,day,hour,min,sec);
+    const d=new Date(ms);
+    if(ms<=0||[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes(),d.getUTCSeconds()]
+      .some((n,i)=>n!==[year,month,day,hour,min,sec][i]))invalid();
+    const z=zone[0];
+    if(z==='Z')return ms;
+    const minutes=Number(z.slice(1,3))*60+Number(z.slice(4));
+    if(minutes>840)invalid();
+    return ms-(z[0]==='-'?-1:1)*minutes*60000;
+  }
   const d=new Date(year,month-1,day,hour,min,sec);
   if(d.getTime()<=0 || [d.getFullYear(),d.getMonth()+1,d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds()]
     .some((n,i)=>n!==[year,month,day,hour,min,sec][i]))invalid();
@@ -47,7 +60,10 @@ export function localTime(str){
 }
 
 export function parseBills(text){
-  const rows=records(text);
+  const headerLine=text.split(/\r?\n/,81).find(line=>line.includes('交易时间')&&line.includes('收/支'));
+  const delimiter=[',','\t',';'].find(c=>headerLine?.split(c).some(s=>s.trim().replaceAll('"','')==='交易对方'));
+  if(!delimiter)invalid();
+  const rows=records(text,delimiter);
   const header=rows.findIndex(r=>r.includes('交易时间') && r.includes('交易对方') && r.includes('收/支'));
   if(header<0 || header>80)invalid();
   const fields=rows[header];
@@ -89,9 +105,17 @@ export async function digest(data){
   return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 }
 
-export async function prepare(bills,subject,selected,existing){
+export async function prepare(bills,subject,selected,existing,categories={}){
   if(!subject || !bills.length)invalid();
   const known=new Set(Object.values(existing).map(fingerprint));
+  const history=new Map();
+  for(const tx of Object.values(existing)){
+    const category=categories[tx.category_id];
+    if(tx.status!=='active'||category?.status!=='active'||!['both',tx.direction].includes(category.applies_to))continue;
+    const key=JSON.stringify([tx.direction,tx.merchant]);
+    history.set(key,history.has(key)&&history.get(key)!==category.id?'':category.id);
+  }
+  const seen=new Set();
   const items=[];
   let duplicates=0;
   for(const b of bills){
@@ -101,12 +125,15 @@ export async function prepare(bills,subject,selected,existing){
     const amount=validateAmountText(b.amount,'',currency);
     if(!amount.valid)invalid();
     const id='bill_'+await digest(new TextEncoder().encode(JSON.stringify([subject,b.key])));
-    const item=normalizeTransaction({id,direction:b.direction,merchant:b.merchant,currency,amount_minor:amount.amountMinor,
+    const category_id=b.category_id??history.get(JSON.stringify([b.direction,b.merchant]))??'';
+    if(category_id&&(categories[category_id]?.status!=='active'||!['both',b.direction].includes(categories[category_id].applies_to)))invalid();
+    const item=normalizeTransaction({id,category_id,direction:b.direction,merchant:b.merchant,currency,amount_minor:amount.amountMinor,
       amount_exponent:amount.amountExponent,occurred_at_ms:b.time,source_kind:'manual',reconciliation_state:'confirmed',
       status:'active',revision:0,sync_version:0,created_at:timestamp(),updated_at:timestamp()});
     if(!item)invalid();
-    if(existing[id] || known.has(fingerprint(item))){duplicates++;continue;}
-    items.push({item,payload:transactionPayload(item)});
+    if(existing[id] || seen.has(id)){duplicates++;continue;}
+    seen.add(id);
+    items.push({item,payload:transactionPayload(item),bill:b,similar:known.has(fingerprint(item))});
     known.add(fingerprint(item));
   }
   return {items,duplicates};

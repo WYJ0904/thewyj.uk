@@ -4,7 +4,7 @@ import { SUPPORTED_CURRENCIES, moneyText } from './money.js?release=20261220-aer
 const labels={
   open:['导入账单','Import bills','明細を取り込む'],
   close:['关闭','Close','閉じる'],
-  csv:['微信或支付宝 CSV · 仅本地解析，最多 500 笔。时间按设备时区。','WeChat Pay or Alipay CSV · Parsed locally, up to 500 payments. Times use the device time zone.','WeChat・Alipay の CSV を端末内で解析。最大500件、端末の時間帯を使用。'],
+  csv:['微信或支付宝 CSV · 仅本地解析，最多 500 笔。无时区时按设备时间。','WeChat Pay or Alipay CSV · Parsed locally, up to 500 payments. Unzoned times use device time.','WeChat・Alipay の CSV を端末内で解析。最大500件、時差の記載がない場合は端末の時間帯を使用。'],
   choose:['请选择未标明的币种','Select missing currency','不明な通貨を選択'],
   image:['支付截图 · PNG / JPEG','Receipt · PNG / JPEG','支払画像 · PNG / JPEG'],
   off:['截图识别暂不可用','Receipt recognition unavailable','画像認識は利用できません'],
@@ -12,9 +12,14 @@ const labels={
   notice:['仅上传已遮盖敏感信息的截图。将发送至 Workers AI，按统一 AI 用量计费。','Redact sensitive details first. Sending to Workers AI uses metered AI credits.','機密情報を隠してください。Workers AI に送信し、AI の利用量に応じて課金されます。'],
   deny:['请先在财务页授权 AI','Enable finance AI consent first','先に家計簿の AI 利用に同意してください'],
   bad:['无法解析。请核对文件、金额精度、币种、商户和时间。','Check the file, precision, currency, merchant and time.','ファイル、金額の桁数、通貨、店舗名、日時を確認してください。'],
-  failed:['识别未完成，请检查授权和用量。未新增账目。','Recognition failed. Check consent and usage. No entry added.','認識できません。同意と使用量を確認してください。追加はありません。'],
+  failed:['识别结果未确认。未入账，请先核对授权及用量再重试。','Recognition unconfirmed. Check consent and usage before retrying. No entry added.','認識できません。同意と使用量を確認してください。追加はありません。'],
   review:['核对明细','Review entries','明細を確認'],
   save:['确认入账','Confirm entries','記帳を確定'],
+  all:['全选非疑似项','Select unmatched','類似以外を選択'],
+  none:['取消全选','Clear selection','選択を解除'],
+  edit:['编辑','Edit','編集'],
+  category:['分类','Category','カテゴリ'],
+  check:['待复核','Check details','要確認'],
   skip:['已跳过','Skipped','対象外'],
   dup:['重复或疑似重复','Duplicates or possible matches','重複または類似'],
   add:['待确认','To confirm','確認待ち'],
@@ -66,6 +71,7 @@ export function billDialog({owner,live,vision,api,commit,done}){
   }
   const valid=()=>!closed && live();
   function clear(){
+    $('all')?.remove();$('none')?.remove();
     preview=null;$('save').hidden=true;$('list').replaceChildren();$('status').textContent='';
   }
   function reset(){
@@ -76,10 +82,10 @@ export function billDialog({owner,live,vision,api,commit,done}){
   async function run(work,reason='bad'){
     if(!valid() || busy)return;
     busy=true;fields.disabled=true;$('save').disabled=true;
-    $('status').textContent=label('busy');
+    $('list').inert=true;$('status').textContent=label('busy');
     try{await work();}
     catch(error){if(valid()){clear();$('status').textContent=label(error.message==='deny'?'deny':reason);}}
-    finally{busy=false;if(valid()){fields.disabled=false;$('save').disabled=false;}else close();}
+    finally{busy=false;if(valid()){$('list').inert=false;fields.disabled=false;$('save').disabled=false;}else close();}
   }
   $('csv').onchange=()=>run(async()=>{
     reset();
@@ -110,24 +116,81 @@ export function billDialog({owner,live,vision,api,commit,done}){
       if(!valid())return;
       if(!result.requires_manual_confirmation || !result.suggestion)throw Error();
       for(const k of ['merchant','amount','currency','direction'])$(k).value=result.suggestion[k]||'';
-      $('time').value='';$('currency').hidden=false;$('ai').disabled=true;
-      $('form').hidden=$('details').hidden=false;$('status').textContent='';
+      $('time').value=result.suggestion.time||'';$('currency').hidden=false;$('ai').disabled=true;
+      $('form').hidden=$('details').hidden=false;$('status').textContent=label('check');
     },'failed');
   }
   $('form').oninput=$('form').onchange=clear;
   $('review').onclick=()=>run(async()=>{
     clear();
     const bills=parsed?.bills || [{key,amount:$('amount').value.trim(),merchant:$('merchant').value.trim(),direction:$('direction').value,time:localTime($('time').value)}];
-    const result=await prepare(bills,owner.accountId,$('currency').value,owner.store.transactions);
+    const result=await prepare(bills,owner.accountId,$('currency').value,owner.store.transactions,owner.store.categories);
     if(!valid())return;
-    preview=result.items;
-    $('status').textContent=label('add')+' '+preview.length+' · '+label('dup')+' '+(result.duplicates+(parsed?.duplicates||0))+' · '+label('skip')+' '+(parsed?.skipped||0);
-    for(const {item} of preview){
-      const row=document.createElement('li');
-      row.textContent=[new Date(item.occurred_at_ms).toLocaleString(document.documentElement.lang),item.merchant,label(item.direction),item.currency,moneyText(item.amount_minor,item.currency)].join(' · ');
-      $('list').append(row);
+    const rows=result.items;
+    const list=$('list');
+    const categories=owner.store.categories||{};
+    const checks=[];
+    function summarize(){
+      preview=rows.filter((_,i)=>checks[i].checked);
+      const totals=new Map();
+      for(const {item} of preview){
+        const k=item.currency+' '+label(item.direction);
+        totals.set(k,(totals.get(k)||0n)+BigInt(item.amount_minor));
+      }
+      const summary=[label('add')+' '+preview.length,label('dup')+' '+(result.duplicates+(parsed?.duplicates||0)+rows.filter(r=>r.similar).length),label('skip')+' '+(parsed?.skipped||0)];
+      for(const [k,sum] of totals)summary.push(k+' '+moneyText(sum,k.slice(0,3)));
+      $('status').textContent=summary.join(' · ');
+      $('save').hidden=!preview.length;
     }
-    $('save').hidden=!preview.length;
+    if(parsed&&rows.length){
+      list.insertAdjacentHTML('beforebegin',btn('all')+btn('none'));
+      for(const action of ['all','none'])$(action).onclick=()=>{
+        checks.forEach((box,i)=>{rows[i].bill.selected=box.checked=action==='all'&&!rows[i].similar;});
+        summarize();
+      };
+    }
+    for(const {item,bill,similar} of rows){
+      const row=document.createElement('li');
+      const line=document.createElement('label');
+      const box=document.createElement('input');
+      box.type='checkbox';box.checked=!similar&&bill.selected!==false;
+      box.onchange=()=>{bill.selected=box.checked;summarize();};checks.push(box);
+      line.append(box,[similar?label('check'):'',new Date(item.occurred_at_ms).toLocaleString(document.documentElement.lang),item.merchant,label(item.direction),item.currency,moneyText(item.amount_minor,item.currency),categories[item.category_id]?.name].filter(Boolean).join(' · '));
+      row.append(line);list.append(row);
+      if(!parsed)continue;
+      const editor=document.createElement('details');
+      const summary=document.createElement('summary');
+      summary.textContent=label('edit');editor.append(summary);row.append(editor);
+      editor.ontoggle=()=>{
+        if(!editor.open||editor.children.length>1)return;
+        for(const k of ['merchant','amount','time','currency','direction','category']){
+          const field=document.createElement('label');
+          const input=k==='category'?document.createElement('select'):$(k).cloneNode(true);
+          input.removeAttribute('data-b');input.hidden=false;
+          field.textContent=k==='direction'?label('income')+' / '+label('expense'):label(k==='currency'?'choose':k);
+          if(k==='category'){
+            input.add(new Option('—',''));
+            for(const c of Object.values(categories))if(c.status==='active'&&['both',item.direction].includes(c.applies_to))input.add(new Option(c.name,c.id));
+            input.value=item.category_id;
+          }else if(k==='time'){
+            const date=new Date(bill.time);
+            input.value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,19);
+          }else input.value=k==='currency'?item.currency:bill[k];
+          input.oninput=()=>{
+            if(!valid()||busy)return;
+            preview=null;$('save').hidden=true;
+            for(const check of checks)check.disabled=true;
+            $('all').disabled=$('none').disabled=true;
+            $('status').textContent=label('review');
+            if(k==='time'){try{bill.time=localTime(input.value);}catch{bill.time=0;}}
+            else bill[k==='category'?'category_id':k]=input.value;
+            if(k==='direction'||k==='merchant')delete bill.category_id;
+          };
+          field.append(input);editor.append(field);
+        }
+      };
+    }
+    summarize();
   });
   $('save').onclick=()=>run(()=>{
     if(!preview?.length || !commit(preview))throw Error();

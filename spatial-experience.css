@@ -23318,6 +23318,7 @@ body #billImport [hidden] {display:none}
 #billImport fieldset {border:0;min-width:0;padding:0;margin:0}
 #billImport label {display:block;margin:12px 0;font-size:.95rem}
 #billImport input,#billImport select {display:block;width:100%;min-height:42px;box-sizing:border-box;margin:6px 0 12px}
+#billImport input[type=checkbox] {display:inline-block;width:20px;height:20px;min-height:0;margin:0 10px 0 0;vertical-align:middle}
 #billImport li {padding:10px 0;border-bottom:1px solid var(--line,#8885)}
 #billImport img {max-width:100%;max-height:220px;object-fit:contain}
 #billImport button {min-height:44px}
