@@ -429,8 +429,8 @@ export function createFinanceController({
   const VALID_SUBVIEWS = new Set(["overview", "ledger", "analytics", "settings"]);
 
   function setSubView(nextView = "overview", { syncHistory = true, focusTab = false } = {}) {
+    if (nextView !== "ledger") ledgerSwipe?.reset();
     const resolved = VALID_SUBVIEWS.has(nextView) ? nextView : "overview";
-    if (resolved !== activeSubView) ledgerSwipe?.reset();
     activeSubView = resolved;
     const workspace = element("financeWorkspace");
     if (workspace) workspace.dataset.financeActiveTab = resolved;
@@ -1339,8 +1339,8 @@ export function createFinanceController({
       if (!ownerCurrent(owner)) return false;
       if (error?.name === "AbortError") return false;
       if (error?.code === "finance_membership_required") {
-        ledgerSwipe?.reset();
         serverDeniedAccess = true;
+        ledgerSwipe?.reset();
         element("financeLocked")?.classList.remove("hidden");
         element("financeWorkspace")?.classList.add("hidden");
         store.last_error = fxText('moneyUI.expiredPlan');
