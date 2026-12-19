@@ -214,15 +214,39 @@ function defaultKey(element, index) {
   return element?.dataset?.flipKey || element?.dataset?.workspaceKey || element?.id || `__idx_${index}`;
 }
 
-function readRects(container, selector, getKey) {
+function readRects(container, selector, getKey, list, scrollport, win) {
   const result = new Map();
   const elements = container?.querySelectorAll?.(selector) || [];
-  let index = 0;
-  for (const element of elements) {
-    const key = getKey(element, index++);
+  let start = 0;
+  let top = -Infinity, bottom = Infinity;
+  let origin;
+  if (list && elements.length) {
+    // Opt-in, single-column lists only. Intersect the list's own scrollport
+    // with the window, then seek past the prefix instead of measuring every row.
+    origin = container.getBoundingClientRect();
+    const bounds = scrollport ? scrollport.getBoundingClientRect() : origin;
+    top = Math.max(0, bounds.top);
+    bottom = Math.min(win.innerHeight, bounds.bottom);
+    if (top >= bottom) return result;
+    let end = elements.length;
+    while (end - start > MOTION.visibleLimit) {
+      const mid = (start + end) >>> 1;
+      if (elements[mid].getBoundingClientRect().bottom <= top) start = mid + 1;
+      else end = mid;
+    }
+  }
+  for (let index = start; index < elements.length; index++) {
+    const element = elements[index];
     if (element.hidden || element.classList?.contains?.("hidden")) continue;
     const rect = element.getBoundingClientRect?.();
-    if (rect && (rect.width || rect.height)) result.set(key, { element, rect });
+    if (!rect || !(rect.width || rect.height) || rect.bottom <= top) continue;
+    if (list && (rect.top >= bottom || result.size >= MOTION.visibleLimit)) break;
+    const key = getKey(element, index);
+    // Scroll and sibling controls can move the entire list between passes.
+    // Only interpolate the displacement inside the list.
+    if (key != null) result.set(key, { element, index, rect: list ? {
+      left:rect.left-origin.left, top:rect.top-origin.top, width:rect.width, height:rect.height,
+    } : rect });
   }
   return result;
 }
@@ -235,14 +259,16 @@ export function cancelFlips(container, selector = ":scope > *") {
   for (const el of container?.querySelectorAll?.(selector) || []) cancelFlip(el);
 }
 
-export function captureFlipSnapshot(container, { selector = ":scope > *", getKey = defaultKey } = {}) {
-  const snapshot = readRects(container, selector, getKey);
+export function captureFlipSnapshot(container, { selector = ":scope > *", getKey = defaultKey, list = false, scrollport, view } = {}) {
+  const win = resolveView(container, view);
+  const snapshot = list && (skipSpatialMotion(win) || win?.document?.hidden)
+    ? new Map() : readRects(container, selector, getKey, list, scrollport, win);
   for (const entry of snapshot.values()) {
     const state = activeFlips.get(entry.element);
     if (state) Object.assign(entry, state.sample());
   }
   // Never interleave a cancellation/style write with First measurements.
-  cancelFlips(container, selector);
+  cancelFlips(container, list ? ":scope > [data-flip-moving]" : selector);
   return snapshot;
 }
 
@@ -260,6 +286,7 @@ function flipTrack(offset, velocity, duration, coast) {
 export function playFlipSnapshot(container, before, {
   selector = ":scope > *", getKey = defaultKey, duration = MOTION.container,
   scale = true, animateEnter = true, doubleRaf = false, view = null, easing,
+  list = false, scrollport, exit,
 } = {}) {
   const win = resolveView(container, view);
   const running = new Set();
@@ -280,8 +307,9 @@ export function playFlipSnapshot(container, before, {
     cancel();
     return control;
   }
-  const light = lightMotion(win);
-  const lastRects = readRects(container, selector, getKey);
+  const light = lightMotion(win) || (list && container.childElementCount >= MOTION.visibleLimit * 2);
+  const lastRects = readRects(container, selector, getKey, list, scrollport, win);
+  const sharedRows = list && before?.size && [...lastRects.keys()].some(key => before.has(key));
   const plans = [];
   for (const [key, {element, rect:last}] of lastRects) {
     if (typeof element.animate !== "function") continue;
@@ -293,13 +321,15 @@ export function playFlipSnapshot(container, before, {
     const dh = resize ? first.height - last.height : 0;
     const dx = first ? first.left - last.left + dw / 2 : 0;
     const dy = first ? first.top - last.top + dh / 2 : MOTION.distance;
-    const opacity = prior?.opacity ?? (first ? 1 : 0);
+    const opacity = prior?.opacity ?? (first ? 1 : list && !sharedRows ? 0.68 : 0);
     if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dw), Math.abs(dh)) < 0.5 && opacity === 1 &&
         !prior?.vx && !prior?.vy) continue;
     // Leave rows outside both viewports in their authoritative layout.
     if (lastRects.size > MOTION.visibleLimit && (last.top > win.innerHeight && (!first || first.top > win.innerHeight) ||
         last.bottom < 0 && (!first || first.bottom < 0))) continue;
-    const ms = light ? MOTION.fast : first ? duration : Math.min(duration, MOTION.drop);
+    // Let neighbours open a gap before exposing text or amounts in new rows.
+    const delay = sharedRows && !first ? MOTION.pressed : 0;
+    const ms = Math.max(1, (light ? MOTION.fast : first ? duration : Math.min(duration, MOTION.drop)) - delay);
     const x = flipTrack(dx, prior?.vx || 0, ms, prior?.release);
     const y = flipTrack(dy, prior?.vy || 0, ms, prior?.release);
     const progress = flipTrack(1000, 0, ms, false);
@@ -317,18 +347,40 @@ export function playFlipSnapshot(container, before, {
       if (opacity !== 1) frame.opacity = clamp(1 - (1 - opacity) * factor, 0, 1);
       frames.push(frame);
     }
-    plans.push({element, frames, ms, x, y, opacity});
+    plans.push({element, frames, ms, x, y, opacity, delay});
+  }
+  // Exit only detached rows explicitly approved by the business owner. No
+  // clone, no hit target, no delay to reconciliation or to the next update.
+  if (list && exit && before?.size) {
+    for (const [key, {element, rect}] of before) {
+      if (element.isConnected || lastRects.has(key) || typeof element.animate !== "function" ||
+          !("inert" in element) || !exit(key, element)) continue;
+      plans.push({element, ms:MOTION.fast, exiting:true,
+        left:rect.left + container.scrollLeft - container.clientLeft,
+        top:rect.top + container.scrollTop - container.clientTop, rect,
+        frames:[{opacity:1}, {opacity:0,offset:0.5}, {opacity:0}]});
+    }
   }
   // WAAPI owns only visual deltas. Never clear/restore the layout transform.
-  for (const {element, frames, ms, x, y, opacity} of plans) {
+  for (const {element, frames, ms, x, y, opacity, delay = 0, exiting, left, top, rect} of plans) {
     cancelFlip(element);
+    if (exiting) {
+      element.inert = true;
+      element.setAttribute("aria-hidden", "true");
+      element.removeAttribute("data-workspace-key");
+      element.dataset.flipExit = "";
+      Object.assign(element.style, { position:"absolute", pointerEvents:"none", left:left+"px", top:top+"px",
+        width:rect.width+"px", height:rect.height+"px", overflow:"hidden" });
+      container.prepend(element);
+    }
     const animation = element.animate(frames, {
-      duration: ms, easing: easing || (light ? MOTION.easing : "linear"), fill:"backwards", composite: "translate" in frames[0] ? "replace" : "add",
+      duration: ms, delay, easing: easing || (light ? MOTION.easing : "linear"), fill:"backwards", composite: exiting || "translate" in frames[0] ? "replace" : "add",
     });
     let raf = null;
     const state = {
       sample() {
-        const time = animation.currentTime || 0;
+        if (exiting) return {};
+        const time = Math.max(0, (animation.currentTime || 0) - delay);
         return { vx:x(time).velocity, vy:y(time).velocity,
           opacity: opacity === 1 ? 1 : Number(win.getComputedStyle(element).opacity) };
       },
@@ -338,6 +390,7 @@ export function playFlipSnapshot(container, before, {
         animation.cancel();
         activeFlips.delete(element);
         element.removeAttribute?.("data-flip-moving");
+        if (exiting) element.remove();
         finish();
       },
     };
