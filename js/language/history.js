@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-task52-motion';
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261219-aeris-task52-motion";
+import { t } from '../core/i18n.js?release=20261219-aeris-task54-architecture';
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261219-aeris-task54-architecture";
 
 export const MAX_STUDY_RECORDS = 500;
 

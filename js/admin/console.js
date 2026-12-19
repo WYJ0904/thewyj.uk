@@ -1,12 +1,12 @@
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task52-motion";
-import { t } from "../core/i18n.js?release=20261219-aeris-task52-motion";
-import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261219-aeris-task52-motion";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task52-motion";
-import { randomId } from "../core/capabilities.js?release=20261219-aeris-task52-motion";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task52-motion";
-import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261219-aeris-task52-motion";
-import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-task52-motion";
-import { loginLocationLabel, loginReasonLabel, membershipDateValue as membershipDateValueModel } from "./formatters.js?release=20261219-aeris-task52-motion";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task54-architecture";
+import { t } from "../core/i18n.js?release=20261219-aeris-task54-architecture";
+import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261219-aeris-task54-architecture";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task54-architecture";
+import { randomId } from "../core/capabilities.js?release=20261219-aeris-task54-architecture";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task54-architecture";
+import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261219-aeris-task54-architecture";
+import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-task54-architecture";
+import { loginLocationLabel, loginReasonLabel, membershipDateValue as membershipDateValueModel } from "./formatters.js?release=20261219-aeris-task54-architecture";
 
 export function createAdminConsole(host) {
   const {
@@ -156,7 +156,7 @@ export function createAdminConsole(host) {
     openModal("adminDetailDrawer");
   }
 
-  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261219-aeris-task52-motion", import.meta.url));
+  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261219-aeris-task54-architecture", import.meta.url));
   async function showModeration() {
     const root = $("moderationRoot"), session = state.session;
     const valid = () => state.session === session && isAdmin();

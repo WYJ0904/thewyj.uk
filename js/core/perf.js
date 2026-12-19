@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-task52-motion';
+import { t } from './i18n.js?release=20261219-aeris-task54-architecture';
 /**
  * Task 24 reopen #7 - interaction feedback and the click-to-render timeline.
  *
