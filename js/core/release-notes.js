@@ -1,9 +1,9 @@
-import { t } from "./i18n.js?release=20261219-aeris-task54-architecture";
-import { APP_VERSION } from "./config.js?release=20261219-aeris-task54-architecture";
-import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task54-architecture";
-import { safeStorageSet } from "./storage.js?release=20261219-aeris-task54-architecture";
-import { $, escapeHtml, writeClipboardText } from "./ui.js?release=20261219-aeris-task54-architecture";
-import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-task54-architecture";
+import { t } from "./i18n.js?release=20261219-aeris-task52-motion";
+import { APP_VERSION } from "./config.js?release=20261219-aeris-task52-motion";
+import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task52-motion";
+import { safeStorageSet } from "./storage.js?release=20261219-aeris-task52-motion";
+import { $, escapeHtml, writeClipboardText } from "./ui.js?release=20261219-aeris-task52-motion";
+import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-task52-motion";
 
 export function createVersionNotices(host) {
   const {

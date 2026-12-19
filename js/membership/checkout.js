@@ -1,20 +1,20 @@
-import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task54-architecture";
-import { messages } from "../core/messages.js?release=20261219-aeris-task54-architecture";
-import { t, setMessageText } from "../core/i18n.js?release=20261219-aeris-task54-architecture";
-import { API_GET_TIMEOUT_MS, STATUS_TIMEOUT_MS } from "../core/config.js?release=20261219-aeris-task54-architecture";
-import { responseMessage, fetchWithTimeout, isCanonicalSessionFailure } from "../core/api.js?release=20261219-aeris-task54-architecture";
-import { accountSessionHeaders, requestNativeSessionRefresh } from "../core/session.js?release=20261219-aeris-task54-architecture";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task54-architecture";
-import { prefersReducedMotion, captureFlipSnapshot, playFlipSnapshot } from "../core/motion.js?release=20261219-aeris-task54-architecture";
-import { entitlementLabel, membershipLabel } from "./account.js?release=20261219-aeris-task54-architecture";
+import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task52-motion";
+import { messages } from "../core/messages.js?release=20261219-aeris-task52-motion";
+import { t, setMessageText } from "../core/i18n.js?release=20261219-aeris-task52-motion";
+import { API_GET_TIMEOUT_MS, STATUS_TIMEOUT_MS } from "../core/config.js?release=20261219-aeris-task52-motion";
+import { responseMessage, fetchWithTimeout, isCanonicalSessionFailure } from "../core/api.js?release=20261219-aeris-task52-motion";
+import { accountSessionHeaders, requestNativeSessionRefresh } from "../core/session.js?release=20261219-aeris-task52-motion";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task52-motion";
+import { prefersReducedMotion, captureFlipSnapshot, playFlipSnapshot } from "../core/motion.js?release=20261219-aeris-task52-motion";
+import { entitlementLabel, membershipLabel } from "./account.js?release=20261219-aeris-task52-motion";
 import {
   MEMBERSHIP_GOALS, MEMBERSHIP_PLAN_ORDER, membershipGoalAllowsPlan, membershipGoalForPlan,
   normalizedMembershipGoal, planDetails as planDetailsModel,
-} from "./plans.js?release=20261219-aeris-task54-architecture";
+} from "./plans.js?release=20261219-aeris-task52-motion";
 import {
   DEFAULT_PAYMENT_METHODS, normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel, paymentStatusLabel,
-} from "./recharge.js?release=20261219-aeris-task54-architecture";
+} from "./recharge.js?release=20261219-aeris-task52-motion";
 
 export function createCheckout(host) {
   const {

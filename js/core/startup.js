@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-task54-architecture';
+import { t } from './i18n.js?release=20261219-aeris-task52-motion';
 /** Cosmetic timing is bounded; a deadline is not permission to show a workspace. */
 export function completeStartupSplash({screen,image,reveal,whenReady,reducedMotion=false,
   minimumVisibleMs=450,maxWaitMs=2500,setTimer=globalThis.setTimeout,clearTimer=globalThis.clearTimeout}) {

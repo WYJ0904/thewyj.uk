@@ -1,14 +1,14 @@
-import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task54-architecture";
-import { bindMessages, t } from "../core/i18n.js?release=20261219-aeris-task54-architecture";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task54-architecture";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task54-architecture";
-import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-task54-architecture";
-import { ACHIEVEMENTS } from "./achievements.js?release=20261219-aeris-task54-architecture";
+import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task52-motion";
+import { bindMessages, t } from "../core/i18n.js?release=20261219-aeris-task52-motion";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task52-motion";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task52-motion";
+import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-task52-motion";
+import { ACHIEVEMENTS } from "./achievements.js?release=20261219-aeris-task52-motion";
 import {
   analyzeWordList, evaluateDictation, formatWordsForInput, limitText, normalizeMeaning,
   normalizeQuizLanguage, sanitizeQuestionFeedback, sanitizeStoredRubric, wordMatchesLanguage,
-} from "./quiz.js?release=20261219-aeris-task54-architecture";
-import { createWrongBookPdf } from "./pdf.js?release=20261219-aeris-task54-architecture";
+} from "./quiz.js?release=20261219-aeris-task52-motion";
+import { createWrongBookPdf } from "./pdf.js?release=20261219-aeris-task52-motion";
 
 export function createReview(host) {
   const {

@@ -1,8 +1,8 @@
-import { createWorkflowSchema } from "./js/tools/workflow-schema.js?release=20261219-aeris-task54-architecture";
-import { createWorkflowInput } from "./js/tools/workflow-input.js?release=20261219-aeris-task54-architecture";
-import { createWorkflowOutput } from "./js/tools/workflow-output.js?release=20261219-aeris-task54-architecture";
-import { createWorkflowRunner } from "./js/tools/workflow-runner.js?release=20261219-aeris-task54-architecture";
-import { createWorkflowEdges } from "./js/tools/workflow-edges.js?release=20261219-aeris-task54-architecture";
+import { createWorkflowSchema } from "./js/tools/workflow-schema.js?release=20261219-aeris-task52-motion";
+import { createWorkflowInput } from "./js/tools/workflow-input.js?release=20261219-aeris-task52-motion";
+import { createWorkflowOutput } from "./js/tools/workflow-output.js?release=20261219-aeris-task52-motion";
+import { createWorkflowRunner } from "./js/tools/workflow-runner.js?release=20261219-aeris-task52-motion";
+import { createWorkflowEdges } from "./js/tools/workflow-edges.js?release=20261219-aeris-task52-motion";
 (() => {
   "use strict";
 
@@ -27,9 +27,9 @@ import { createWorkflowEdges } from "./js/tools/workflow-edges.js?release=202612
   });
   let automation;
   async function loadAutomation() {
-    const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261219-aeris-task54-architecture");
-    const {parseMoney}=await import("./js/finance/money.js?release=20261219-aeris-task54-architecture");
-    const {showQrCode}=await import("./js/tools/share-viewer.js?release=20261219-aeris-task54-architecture");
+    const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261219-aeris-task52-motion");
+    const {parseMoney}=await import("./js/finance/money.js?release=20261219-aeris-task52-motion");
+    const {showQrCode}=await import("./js/tools/share-viewer.js?release=20261219-aeris-task52-motion");
     automation ??= mountAutomation({parseMoney,showQrCode,
       accountId, byId, escapeHtml, setSaveMessage, setListFeedback, setViewMode,
       api: payload => {

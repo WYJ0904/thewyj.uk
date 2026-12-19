@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-task54-architecture';
+import { t } from './i18n.js?release=20261219-aeris-task52-motion';
 const FLAG = 'p07_accessibility';
 const MAX_AGE_MS = 30000;
 
