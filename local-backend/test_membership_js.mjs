@@ -31,8 +31,6 @@ assert.deepEqual(MEMBERSHIP_PLAN_ORDER, [
   "dual_language_monthly",
   "tools_monthly",
   "all_access_monthly",
-  "japanese_lifetime",
-  "all_access_lifetime",
 ]);
 assert.equal(normalizedMembershipGoal(" tools "), "tools");
 assert.equal(normalizedMembershipGoal("unknown"), "");
@@ -91,4 +89,4 @@ assert.equal(loginLocationLabel({}), "未知网络位置");
 assert.equal(membershipDateValue("invalid", () => "unexpected"), "");
 assert.equal(membershipDateValue("2026-08-14T00:00:00Z", () => "2026/08/14"), "2026/08/14");
 
-console.log("Membership/admin JS module tests passed (eight plans, entitlements, payments, admin formatters).");
+console.log("Membership/admin JS module tests passed (six plans, entitlements, payments, admin formatters).");

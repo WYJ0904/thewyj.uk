@@ -1,11 +1,11 @@
-import { ASSET_RELEASE } from "../core/config.js?release=20261219-aeris-hotfix-66-r2";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-hotfix-66-r2";
-import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
-import { showToast } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
-import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-hotfix-66-r2";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-hotfix-66-r2";
-import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
+import { ASSET_RELEASE } from "../core/config.js?release=20261219-aeris-commerce-integration";
+import { t as commonText } from "../core/i18n.js?release=20261219-aeris-commerce-integration";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-commerce-integration";
+import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261219-aeris-commerce-integration";
+import { showToast } from "../core/motion.js?release=20261219-aeris-commerce-integration";
+import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-commerce-integration";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-commerce-integration";
+import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261219-aeris-commerce-integration";
 
 const loadMarkdown = createRetryableImport(
   new URL(`./markdown.js?release=${encodeURIComponent(ASSET_RELEASE)}`, import.meta.url),
