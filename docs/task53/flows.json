@@ -1,0 +1,19 @@
+{
+  "browser": "159.0.8154.59",
+  "mode": "flows",
+  "cases": [
+    "guest + member",
+    "keyboard + two independent scroll positions + word draft",
+    "Back + Forward + reload",
+    "text tool + live locale change",
+    "unsaved file and parameter",
+    "ledger and transfer tabs",
+    "all login defaults + deep link priority",
+    "account isolation + free membership gate",
+    "admin isolated",
+    "legacy /select + WebView bridge in Chrome",
+    "revoked session",
+    "guest share URL + explicit open"
+  ],
+  "errors": []
+}

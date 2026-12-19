@@ -136,7 +136,7 @@ async function matrix() {
   }
 }
 async function flows() {
-  const p = await page({ viewport:{width:1280,height:760}, recordVideo: { dir: out, size: {width:1280,height:760} } });
+  const p = await page({ viewport:{width:1280,height:760} });
   await p.goto(fixture.origin);
   await at(p, "/", "#guestHomeLauncher");
   assert.equal(await p.locator(".workspace-choice:visible, .workspace-swap:visible").count(), 0);
@@ -205,7 +205,6 @@ async function flows() {
   assert.equal(await p.inputValue("#textToolInput"), "Aeris draft");
   await p.waitForTimeout(750);
   mark("text tool + live locale change");
-  const video = p.video();
   await p.goto(fixture.origin + "/tools/rename-preview");
   await at(p, "/tools/rename-preview", "#toolWorkbench");
   await p.setInputFiles("#fileToolInput", { name:"draft.txt",mimeType:"text/plain",buffer:Buffer.from("sample") });
@@ -233,7 +232,6 @@ async function flows() {
   await settings(p,"study");
   await shot(p,"preference");
   await p.context().close();
-  await video.saveAs(out + "/walkthrough.webm");
 
   const q = await page();
   await login(q);
@@ -326,10 +324,51 @@ async function offline() {
   cases.push("offline SW reload, protected recovery, reconnect, other workspace draft");
   await p.context().close();
 }
+async function demo() {
+  const user = await page();
+  await login(user);
+  const storageState = await user.context().storageState();
+  await user.context().close();
+  const size = {width:1280,height:780};
+  const p = await page({storageState, viewport:size,recordVideo:{dir:out,size}});
+  const video = p.video();
+  await p.goto(fixture.origin + "/select");
+  await at(p,"/select",study);
+  const pause = () => p.waitForTimeout(1450);
+  await p.locator(study).hover();
+  await pause();
+  await p.click(study);
+  await at(p, "/language", "#projectPicker");
+  await pause();
+  await p.click('[data-project="english"]');
+  await p.waitForSelector("#wordInput");
+  await p.fill("#wordInput","island\ngarden\n");
+  await p.locator("#wordInput").pressSequentially("harbour", {delay:125});
+  await pause();
+  await p.click(swap);
+  await at(p,"/tools","#toolSearchInput");
+  await pause();
+  await p.locator("#toolSearchInput").pressSequentially("JSON",{delay:180});
+  await pause();
+  await p.click(swap);
+  await at(p,"/language/english","#wordInput");
+  assert.match(await p.inputValue("#wordInput"),/harbour/);
+  await pause();
+  await p.click(swap);
+  await at(p,"/tools","#toolsDashboard");
+  assert.equal(await p.inputValue("#toolSearchInput"),"JSON");
+  await pause();
+  await settings(p,"study");
+  await pause();
+  await p.context().close();
+  await video.saveAs(out + "/demo.webm");
+  cases.push("word draft, toolbox filter and preference");
+}
 try {
   if (mode === "matrix") await matrix();
   else if (mode === "flows") await flows();
   else if (mode === "offline") await offline();
+  else if (mode === "demo") await demo();
   else throw new Error(mode);
   assert.deepEqual(errors, []);
   await writeFile(out + "/" + mode + ".json", JSON.stringify({ browser: browser.version(), mode, cases, errors }, null, 2)+"\n");
