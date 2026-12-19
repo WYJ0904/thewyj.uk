@@ -383,9 +383,9 @@ export function createOfflineRecovery(host) {
             host.task27Ui?.onOutboxSynced?.(item, result);
           } else if (item.kind === "tool_config_save") {
             window.WYJWorkflows?.onOutboxSynced?.(item, result);
-            window.WYJTools?.onOutboxSynced?.(item, result);
+            host.toolbox?.onOutboxSynced?.(item, result);
           } else if (["tool_config_delete", "tool_favorite", "tool_recent", "tool_history_clear"].includes(item.kind)) {
-            window.WYJTools?.onOutboxSynced?.(item, result);
+            host.toolbox?.onOutboxSynced?.(item, result);
           } else if (item.kind === "feedback_submit" || item.kind === "feedback_vote") {
             const modal = $("feedbackModal");
             if (modal && !modal.classList.contains("hidden")) {

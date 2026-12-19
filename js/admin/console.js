@@ -1,5 +1,6 @@
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task52-motion";
 import { t } from "../core/i18n.js?release=20261219-aeris-task52-motion";
-import { ASSET_RELEASE, BUSINESS_TIME_ZONE } from "../core/config.js?release=20261219-aeris-task52-motion";
+import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261219-aeris-task52-motion";
 import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task52-motion";
 import { randomId } from "../core/capabilities.js?release=20261219-aeris-task52-motion";
 import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task52-motion";
@@ -155,12 +156,13 @@ export function createAdminConsole(host) {
     openModal("adminDetailDrawer");
   }
 
+  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261219-aeris-task52-motion", import.meta.url));
   async function showModeration() {
     const root = $("moderationRoot"), session = state.session;
     const valid = () => state.session === session && isAdmin();
     if (!valid()) return;
     try {
-      const { loadModeration } = await import(`./moderation.js?release=${encodeURIComponent(ASSET_RELEASE)}`);
+      const { loadModeration } = await moderationModule();
       if (valid()) await loadModeration({ root, api, apiGet, stepup: host.task27Ui.stepup, escapeHtml, valid });
     } catch { if (valid()) root.textContent = t('moderation.failed'); }
   }
@@ -1671,36 +1673,147 @@ export function createAdminConsole(host) {
     }, { errorTarget: $("adminEditMessage") });
   }
 
+  function bindControls() {
+    $("refreshAdminBtn").addEventListener("click", () => loadAdminData({ priorityOnly: false }));
+    $("leaveAdminBtn").addEventListener("click", leaveAdminPanel);
+    $("adminUserSearch").addEventListener("input", () => {
+      window.clearTimeout(adminUserSearchTimer);
+      markAdminUserSearchPending();
+      adminUserSearchTimer = window.setTimeout(() => loadAdminUsers({ page: 1 }), 250);
+    });
+    $("adminUserMatch").addEventListener("change", () => {
+      window.clearTimeout(adminUserSearchTimer);
+      markAdminUserSearchPending();
+      loadAdminUsers({ page: 1 });
+    });
+    $("adminUserFilter")?.addEventListener("change", () => renderAdminUsers());
+    $("adminUserLoadMoreBtn").addEventListener("click", () => loadAdminUsers({ page: adminUserPage.page + 1, append: true }));
+    $("adminConsistencyCheckBtn")?.addEventListener("click", (event) => {
+      void withInteractionFeedback(event.currentTarget, "admin-consistency-check", () => runAdminMembershipConsistencyCheck());
+    });
+    $("adminUserList").addEventListener("click", (event) => {
+      const copyButton = event.target.closest("[data-copy-user-id]");
+      if (copyButton) {
+        event.stopPropagation();
+        copyTextWithFeedback(copyButton.dataset.copyUserId, copyButton);
+        return;
+      }
+      const auditBtn = event.target.closest("[data-admin-user-audit]");
+      if (auditBtn) {
+        event.stopPropagation();
+        void openAdminMembershipAudit(auditBtn.closest("[data-user-id]").dataset.userId);
+        return;
+      }
+      const button = event.target.closest("[data-admin-edit]");
+      if (button && !button.disabled) {
+        openAdminEditor(button.closest("[data-user-id]").dataset.userId);
+        return;
+      }
+      if (event.target.closest("button, a, input, select, textarea, summary, details")) return;
+      const row = event.target.closest("[data-user-id][data-row-clickable='true']");
+      if (row) openAdminEditor(row.dataset.userId);
+    });
+    $("adminRechargeSearch")?.addEventListener("input", () => renderAdminRecharge());
+    $("adminRechargeStatusFilter")?.addEventListener("change", () => renderAdminRecharge());
+    $("adminRechargeList")?.addEventListener("click", (event) => {
+      if (event.target.closest("button, a, input, select, textarea, summary, details")) return;
+      const row = event.target.closest("[data-request-id][data-row-clickable='true']");
+      if (row) openAdminRechargeDetail(row.dataset.requestId);
+    });
+    $("adminAuditSearch")?.addEventListener("input", () => renderAdminAudit());
+    $("adminAuditResultFilter")?.addEventListener("change", () => renderAdminAudit());
+    $("adminAuditList")?.addEventListener("click", (event) => {
+      if (event.target.closest("button, a, input, select, textarea, summary, details")) return;
+      const row = event.target.closest("[data-audit-idx][data-row-clickable='true']");
+      if (row) openAdminAuditDetail(Number(row.dataset.auditIdx));
+    });
+    $("adminLoginSearch")?.addEventListener("input", () => renderAdminLoginLogs());
+    $("adminLoginResultFilter")?.addEventListener("change", () => renderAdminLoginLogs());
+    $("adminLoginList")?.addEventListener("click", (event) => {
+      if (event.target.closest("button, a, input, select, textarea, summary, details")) return;
+      const row = event.target.closest("[data-login-idx][data-row-clickable='true']");
+      if (row) openAdminLoginDetail(Number(row.dataset.loginIdx));
+    });
+    $("adminToolStatsSearch")?.addEventListener("input", () => renderAdminToolStats());
+    $("adminToolStatsSort")?.addEventListener("change", () => renderAdminToolStats());
+    document.querySelectorAll("[data-admin-jump]").forEach((button) => button.addEventListener("click", () => {
+      switchAdminView(button.dataset.adminJump);
+    }));
+    $("adminMessageForm")?.addEventListener("submit", sendAdminMessage);
+    $("adminMessageFilterTabs")?.querySelectorAll("[data-admin-msg-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        adminMessageFilter = btn.dataset.adminMsgFilter || "all";
+        $("adminMessageFilterTabs")?.querySelectorAll("[data-admin-msg-filter]").forEach((el) => {
+          const active = el === btn;
+          el.className = active ? "button-secondary is-active" : "button-ghost";
+          el.setAttribute("aria-selected", String(active));
+        });
+        renderAdminMessages();
+      });
+    });
+    $("adminMessageTargetSearch")?.addEventListener("input", () => {
+      window.clearTimeout(adminMessageTargetSearchTimer);
+      adminMessageTargetSearchTimer = window.setTimeout(loadAdminMessageTargets, 250);
+    });
+    $("adminRoleUserSearch")?.addEventListener("input", () => {
+      window.clearTimeout(adminRoleUserSearchTimer);
+      adminRoleUserSearchTimer = window.setTimeout(loadAdminRoleCandidates, 250);
+    });
+    $("adminMessageScope")?.addEventListener("change", () => {
+      if ($("adminMessageScope").value === "single" && adminMessageSelectedUserIds.size > 1) {
+        const firstUserId = adminMessageSelectedUserIds.values().next().value;
+        adminMessageSelectedUserIds.clear();
+        if (firstUserId) adminMessageSelectedUserIds.add(firstUserId);
+      }
+      renderAdminMessageTargets();
+      updateAdminMessageLivePreview();
+    });
+    ["adminMessageTitle", "adminMessageBody", "adminMessageActionLabel"].forEach((id) => $(id)?.addEventListener("input", updateAdminMessageLivePreview));
+    ["adminMessageCategory", "adminMessagePriority", "adminMessageActionRoute", "adminMessageChannel", "adminMessageType", "adminMessageRequiresConfirmation", "adminMessagePurpose"].forEach((id) => $(id)?.addEventListener("change", updateAdminMessageLivePreview));
+    $("grantAdminRoleBtn")?.addEventListener("click", grantSelectedAdminRole);
+  }
+
+  function bindTabs() {
+    const adminTabButtons = [...document.querySelectorAll("[data-admin-view]")];
+    adminTabButtons.forEach((button) => {
+      button.addEventListener("click", () => switchAdminView(button.dataset.adminView));
+      button.addEventListener("keydown", (event) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        const visible = adminTabButtons.filter((item) => !item.classList.contains("hidden"));
+        const idx = visible.indexOf(button);
+        if (idx === -1 || !visible.length) return;
+        event.preventDefault();
+        let nextIdx = idx;
+        if (event.key === "ArrowRight") nextIdx = (idx + 1) % visible.length;
+        else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + visible.length) % visible.length;
+        else if (event.key === "Home") nextIdx = 0;
+        else if (event.key === "End") nextIdx = visible.length - 1;
+        const target = visible[nextIdx];
+        target.focus({ preventScroll: true });
+        switchAdminView(target.dataset.adminView);
+      });
+    });
+    $("adminFeedbackSearch").addEventListener("input", () => {
+      window.clearTimeout(adminFeedbackSearchTimer);
+      adminFeedbackSearchTimer = window.setTimeout(loadAdminFeedback, 250);
+    });
+    ["adminFeedbackType", "adminFeedbackStatus"].forEach((id) => $(id).addEventListener("change", loadAdminFeedback));
+  }
+
+  function connectPanels({ loadAdminEmailCenter, loadAdminObservability, loadAdminCostControl }) {
+    loadAdminEmailCenterFn = loadAdminEmailCenter;
+    loadAdminObservabilityFn = loadAdminObservability;
+    loadAdminCostControlFn = loadAdminCostControl;
+  }
+
+  function clearFeedback() { adminFeedback = []; }
+  function resetEditorSnapshot() { adminEditInitialSnapshot = ""; }
+
   return {
-    adminMessageSelectedUserIds, resetAdminKpis, isAdminEditDirty, switchAdminView,
-    renderAdminUsers, loadAdminUsers, markAdminUserSearchPending, openAdminMembershipAudit,
-    runAdminMembershipConsistencyCheck, openAdminRechargeDetail, renderAdminRecharge,
-    openAdminAuditDetail, renderAdminAudit, openAdminLoginDetail, renderAdminLoginLogs,
-    renderAdminToolStats, siteMessageTypeLabel, updateAdminMessageLivePreview,
-    renderAdminMessageTargets, loadAdminMessageTargets, renderAdminMessages, sendAdminMessage,
-    loadAdminRoleCandidates, grantSelectedAdminRole, loadAdminFeedback, loadAdminData,
-    showAdminPanel, leaveAdminPanel, updateAdminMembershipFields, openAdminEditor,
-    saveAdminMembership, updateAdminToolsOverride, saveAdminSecret, adminUserAction,
-    get adminUserPage() { return adminUserPage; },
+    bindControls, bindTabs, connectPanels, clearFeedback, resetEditorSnapshot, resetAdminKpis,
+    isAdminEditDirty, siteMessageTypeLabel, loadAdminFeedback, showAdminPanel,
+    updateAdminMembershipFields, saveAdminMembership, updateAdminToolsOverride,
+    saveAdminSecret, adminUserAction,
     get adminFeedback() { return adminFeedback; },
-    set adminFeedback(value) { adminFeedback = value; },
-    get adminMessageFilter() { return adminMessageFilter; },
-    set adminMessageFilter(value) { adminMessageFilter = value; },
-    get adminEditInitialSnapshot() { return adminEditInitialSnapshot; },
-    set adminEditInitialSnapshot(value) { adminEditInitialSnapshot = value; },
-    get adminFeedbackSearchTimer() { return adminFeedbackSearchTimer; },
-    set adminFeedbackSearchTimer(value) { adminFeedbackSearchTimer = value; },
-    get adminUserSearchTimer() { return adminUserSearchTimer; },
-    set adminUserSearchTimer(value) { adminUserSearchTimer = value; },
-    get adminMessageTargetSearchTimer() { return adminMessageTargetSearchTimer; },
-    set adminMessageTargetSearchTimer(value) { adminMessageTargetSearchTimer = value; },
-    get adminRoleUserSearchTimer() { return adminRoleUserSearchTimer; },
-    set adminRoleUserSearchTimer(value) { adminRoleUserSearchTimer = value; },
-    get loadAdminEmailCenterFn() { return loadAdminEmailCenterFn; },
-    set loadAdminEmailCenterFn(value) { loadAdminEmailCenterFn = value; },
-    get loadAdminObservabilityFn() { return loadAdminObservabilityFn; },
-    set loadAdminObservabilityFn(value) { loadAdminObservabilityFn = value; },
-    get loadAdminCostControlFn() { return loadAdminCostControlFn; },
-    set loadAdminCostControlFn(value) { loadAdminCostControlFn = value; },
   };
 }

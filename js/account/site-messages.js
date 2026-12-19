@@ -256,10 +256,8 @@ export function createSiteMessages(host) {
     resetSiteMessageQueue, showNextSiteMessage, displaySiteMessage, loadPendingSiteMessages,
     schedulePendingSiteMessages, renderSiteMessageSaveStatus, retrySiteMessageDismissals,
     dismissActiveSiteMessage, acknowledgeActiveSiteMessage,
-    get pendingSiteMessages() { return pendingSiteMessages; },
-    set pendingSiteMessages(value) { pendingSiteMessages = value; },
+    clearVisibleMessages() { pendingSiteMessages = []; activeSiteMessage = null; },
     get activeSiteMessage() { return activeSiteMessage; },
-    set activeSiteMessage(value) { activeSiteMessage = value; },
     get siteMessageQueueOwner() { return siteMessageQueueOwner; },
   };
 }

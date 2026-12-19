@@ -609,8 +609,8 @@ function clearClipboardCacheKeys(targetAccountId = "") {
 }
 
 function clearSession() {
-  productFeedback.feedbackLoadSequence++;
-  adminConsole.adminFeedback = [];
+  productFeedback.invalidateRequests();
+  adminConsole.clearFeedback();
   if ($("planManager")) $("planManager").open = false;
   for (const id of ["myFeedbackList","adminFeedbackList","planEditor"]) $(id)?.replaceChildren();
   document.getElementById('pkDialog')?.close();
@@ -631,8 +631,7 @@ function clearSession() {
   developerPortalController?.clearAccountState?.();
   unifiedSearchController?.invalidateCache?.();
   state.quizSession = "";
-  siteMessages.pendingSiteMessages = [];
-  siteMessages.activeSiteMessage = null;
+  siteMessages.clearVisibleMessages();
   siteMessageSessionDismissed.clear();
   siteMessagePendingDismissals.clear();
   renderSiteMessageSaveStatus();
@@ -738,6 +737,7 @@ function setInlineFeedback(target, feedbackState = "idle", text = "") {
 
 const loadRoomClient = createRetryableImport(new URL("./js/tools/room-client.js?release=20261219-aeris-task52-motion", import.meta.url));
 const offlineRecovery = createOfflineRecovery({
+  get toolbox() { return toolbox; },
   loadRoomClient,
   pendingRoomKeys, localStorage, siteMessageSessionDismissed, siteMessagePendingDismissals,
   state, accountStorageId, renderSiteMessageSaveStatus, openModal, restoreTrialViewport, api,
@@ -1109,18 +1109,7 @@ function renderAccountMembershipTab() {
   }
 }
 
-async function loadAccountMembershipOrders() {
-  if (!state.session || !state.account) return;
-  try {
-    const data = await apiGet("/api/recharge/mine");
-    checkout.membershipOrderHistory = Array.isArray(data.requests) ? data.requests : [];
-    checkout.membershipOrderHistoryLoaded = true;
-    checkout.membershipOrderHistoryError = "";
-  } catch (error) {
-    checkout.membershipOrderHistoryError = error?.message || t('checkout.ordersError');
-  }
-  renderAccountMembershipTab();
-}
+
 
 function renderAccountDetails() {
   const details = $("accountDetails");
@@ -1443,7 +1432,7 @@ function closeModal(id, immediate = false, { force = false } = {}) {
   if (!modal || modal.classList.contains("hidden")) return;
   if (id === "adminEditModal" && !force && !immediate && isAdminEditDirty()) {
     askConfirmation(t('journey.discard'), () => {
-      adminConsole.adminEditInitialSnapshot = "";
+      adminConsole.resetEditorSnapshot();
       closeModal("adminEditModal", false, { force: true });
     });
     return;
@@ -1455,10 +1444,7 @@ function closeModal(id, immediate = false, { force = false } = {}) {
     modalCloseTimers.delete(id);
   }
   if (id === "membershipModal" || id === "accountModal") {
-    checkout.membershipModalLoadSequence += 1;
-    checkout.membershipModalController?.abort();
-    checkout.membershipModalController = null;
-    releasePaymentQr();
+    checkout.cancelWorkspaceLoad();
   }
   const routeRestoreTarget = ((id === "membershipModal" && location.pathname === "/recharge") || (id === "accountModal" && (location.pathname === "/account" || location.pathname === "/developer")))
     ? (() => {
@@ -1479,7 +1465,7 @@ function closeModal(id, immediate = false, { force = false } = {}) {
     remaining.forEach((layer, index) => { layer.inert = index !== remaining.length - 1; });
     if (id === "accountModal") clearOwnSecretEditor();
     if (id === "adminEditModal") clearAdminSecretEditor();
-    if (id === "adminEditModal") adminConsole.adminEditInitialSnapshot = "";
+    if (id === "adminEditModal") adminConsole.resetEditorSnapshot();
     if (id === "adminDetailDrawer") delete document.documentElement.dataset.rightDrawerOpen;
     if (id === "confirmModal") {
       confirmAction = null;
@@ -1633,7 +1619,7 @@ const {
   MEMBERSHIP_VIEWS, planDisplayName, membershipGoalForCurrentContext,
   updateMembershipPurchaseSummary, paymentMethodLabel, syncRechargeSubmitState,
   renderCheckoutVariants, renderSelectedCheckoutPlanCard, setMembershipView,
-  renderMembershipCurrentSummary, releasePaymentQr, renderMembershipPlans, selectMembershipGoal,
+  renderMembershipCurrentSummary, loadAccountMembershipOrders, releasePaymentQr, renderMembershipPlans, selectMembershipGoal,
   loadMembershipPlans, reloadMembershipPlans, openMembershipModal, renderMembershipOrderHistory,
   renderPaymentOrderTimeline, loadMembershipWorkspace, selectRechargePlan, renderPaymentOrder,
   refreshOrderHistory, refreshPaymentOrder, submitRechargeRequest, cancelRechargeOrder,
@@ -1868,15 +1854,9 @@ const adminConsole = createAdminConsole({
   get loadProfileModule() { return loadProfileModule; },
 });
 const {
-  adminMessageSelectedUserIds, resetAdminKpis, isAdminEditDirty, switchAdminView,
-  renderAdminUsers, loadAdminUsers, markAdminUserSearchPending, openAdminMembershipAudit,
-  runAdminMembershipConsistencyCheck, openAdminRechargeDetail, renderAdminRecharge,
-  openAdminAuditDetail, renderAdminAudit, openAdminLoginDetail, renderAdminLoginLogs,
-  renderAdminToolStats, siteMessageTypeLabel, updateAdminMessageLivePreview,
-  renderAdminMessageTargets, loadAdminMessageTargets, renderAdminMessages, sendAdminMessage,
-  loadAdminRoleCandidates, grantSelectedAdminRole, loadAdminFeedback, loadAdminData,
-  showAdminPanel, leaveAdminPanel, updateAdminMembershipFields, openAdminEditor,
-  saveAdminMembership, updateAdminToolsOverride, saveAdminSecret, adminUserAction,
+  resetAdminKpis, isAdminEditDirty, siteMessageTypeLabel, loadAdminFeedback, showAdminPanel,
+  updateAdminMembershipFields, saveAdminMembership, updateAdminToolsOverride,
+  saveAdminSecret, adminUserAction,
 } = adminConsole;
 function askConfirmation(message, action, options = {}) {
   $("confirmMessage").textContent = message;
@@ -2088,7 +2068,7 @@ function showChangelog(pushHistory = true) {
   $("changelogPage").setAttribute("aria-hidden", "false");
   animateRouteViewEntrance($("changelogPage"));
   document.body.classList.remove("project-picker-active");
-  productFeedback.publicReleasePlans = [];
+  productFeedback.clearReleasePlans();
   renderChangelog();
   if (pushHistory) {
     pushRoute("/changelog");
@@ -2305,11 +2285,9 @@ function hidePrimaryScreens() {
   $("topbar")?.classList.add("hidden");
   $("authPanel")?.classList.add("hidden");
   $("workspace")?.classList.add("hidden");
-  checkout.membershipModalLoadSequence += 1;
-  checkout.membershipModalController?.abort(); checkout.membershipModalController = null;
-  releasePaymentQr();
+  checkout.cancelWorkspaceLoad();
   syncShellInteractivity();
-  window.WYJTools?.hide?.();
+  toolbox?.hide?.();
   financeController?.hide?.();
   financeCandidatesController?.hide?.();
   transferController?.hide?.();
@@ -2557,10 +2535,10 @@ async function showTools(path = "/tools", pushHistory = true, generation = route
   try {
     if (cachedAccess) {
       const accessPromise = apiGet("/api/tools/access");
-      window.WYJTools.prefetchPreferences?.();
-      await window.WYJTools.prepare();
+      toolbox.prefetchPreferences?.();
+      await toolbox.prepare();
       if (!isRouteGenerationCurrent(generation)) return;
-      await window.WYJTools.show(path, { access: { account: state.account }, offline: false });
+      await toolbox.show(path, { access: { account: state.account }, offline: false });
       markStartupScreenPresented();
       if (isRouteGenerationCurrent(generation)) reapplyPopScroll();
       accessPromise.then((fresh) => {
@@ -2610,9 +2588,9 @@ async function showTools(path = "/tools", pushHistory = true, generation = route
       $("workflowWorkspace")?.classList.add("hidden");
       $("toolWorkbench")?.classList.remove("hidden");
     }
-    await window.WYJTools.prepare();
+    await toolbox.prepare();
     if (!isRouteGenerationCurrent(generation)) return;
-    await window.WYJTools.show(path, { access, offline });
+    await toolbox.show(path, { access, offline });
     markStartupScreenPresented();
     if (isRouteGenerationCurrent(generation)) reapplyPopScroll();
   } catch (error) {
@@ -2969,7 +2947,7 @@ async function showShareRoute(path, generation = routeGeneration) {
   currentProject = "";
   state.quizLanguage = "";
   hidePrimaryScreens();
-  if (!(await window.WYJTools?.showShareViewer?.(path))) return false;
+  if (!(await toolbox?.showShareViewer?.(path))) return false;
   if (!isRouteGenerationCurrent(generation)) return true;
   document.body.classList.add("project-picker-active");
   renderAccountUi();
@@ -3496,7 +3474,7 @@ async function openPk() {
 }
 document.getElementById('openPk')?.addEventListener('click', openPk);
 
-installLazyTools({
+const toolbox = installLazyTools({
   loadTools: createRetryableImport(new URL("./tools.js?release=20261219-aeris-task52-motion", import.meta.url)),
   loadWorkflows: createRetryableImport(new URL("./workflows.js?release=20261219-aeris-task52-motion", import.meta.url)),
   onReady: () => renderDashboard(),
@@ -4301,7 +4279,7 @@ function dismissTopOverlay() {
     } else pk.close();
     return true;
   }
-  if (window.WYJTools?.backRoom?.()) return true;
+  if (toolbox?.backRoom?.()) return true;
   const homeWidgetEditor = document.getElementById("homeWidgetEditor");
   if (homeWidgetEditor?.open) { homeWidgetEditor.close(); return true; }
   const modal = [...document.querySelectorAll(".modal-layer:not(.hidden)")].at(-1);
@@ -4669,7 +4647,7 @@ async function boot() {
     if (!target || prefetchedTargets.has(target)) return;
     prefetchedTargets.add(target);
     if ((target === "tools" || target === "workflows") && state.session && state.account) {
-      window.WYJTools?.prepare?.().catch?.(() => {});
+      toolbox?.prepare?.().catch?.(() => {});
     } else if (target === "finance" && state.session && state.account) {
       financeController?.prepare?.().catch?.(() => {});
     } else if (target === "transfer") {
@@ -4873,7 +4851,7 @@ async function boot() {
               categories: CATEGORY_DEFINITIONS,
               searchTools,
               aliases: TOOL_ENGLISH_ALIASES,
-              summary: window.WYJTools?.getSummary?.() || { favorites: [], recent: [] },
+              summary: toolbox?.getSummary?.() || { favorites: [], recent: [] },
             }),
             getLocalFinance: () => {
               const ledger = financeController?.localSearchSnapshot?.() || { enabled: false, transactions: [], categories: {} };
@@ -5101,8 +5079,7 @@ async function boot() {
     });
   });
   $("membershipShowAllPlansBtn")?.addEventListener("click", () => {
-    checkout.showAllMembershipPlans = !checkout.showAllMembershipPlans;
-    renderMembershipPlans({ animateLayout: true });
+    checkout.toggleAllPlans();
   });
   $("membershipBackToPlansBtn")?.addEventListener("click", () => selectRechargePlan(""));
   $("reviewBackToPlansBtn")?.addEventListener("click", () => setMembershipView(MEMBERSHIP_VIEWS.PLANS));
@@ -5273,106 +5250,7 @@ async function boot() {
   });
   $("refreshMyFeedbackBtn").addEventListener("click", loadMyFeedback);
   $("refreshVotingBtn").addEventListener("click", loadFeatureVoting);
-  $("refreshAdminBtn").addEventListener("click", () => loadAdminData({ priorityOnly: false }));
-  $("leaveAdminBtn").addEventListener("click", leaveAdminPanel);
-  $("adminUserSearch").addEventListener("input", () => {
-    window.clearTimeout(adminConsole.adminUserSearchTimer);
-    markAdminUserSearchPending();
-    adminConsole.adminUserSearchTimer = window.setTimeout(() => loadAdminUsers({ page: 1 }), 250);
-  });
-  $("adminUserMatch").addEventListener("change", () => {
-    window.clearTimeout(adminConsole.adminUserSearchTimer);
-    markAdminUserSearchPending();
-    loadAdminUsers({ page: 1 });
-  });
-  $("adminUserFilter")?.addEventListener("change", () => renderAdminUsers());
-  $("adminUserLoadMoreBtn").addEventListener("click", () => loadAdminUsers({ page: adminConsole.adminUserPage.page + 1, append: true }));
-  $("adminConsistencyCheckBtn")?.addEventListener("click", (event) => {
-    void withInteractionFeedback(event.currentTarget, "admin-consistency-check", () => runAdminMembershipConsistencyCheck());
-  });
-  $("adminUserList").addEventListener("click", (event) => {
-    const copyButton = event.target.closest("[data-copy-user-id]");
-    if (copyButton) {
-      event.stopPropagation();
-      copyTextWithFeedback(copyButton.dataset.copyUserId, copyButton);
-      return;
-    }
-    const auditBtn = event.target.closest("[data-admin-user-audit]");
-    if (auditBtn) {
-      event.stopPropagation();
-      void openAdminMembershipAudit(auditBtn.closest("[data-user-id]").dataset.userId);
-      return;
-    }
-    const button = event.target.closest("[data-admin-edit]");
-    if (button && !button.disabled) {
-      openAdminEditor(button.closest("[data-user-id]").dataset.userId);
-      return;
-    }
-    if (event.target.closest("button, a, input, select, textarea, summary, details")) return;
-    const row = event.target.closest("[data-user-id][data-row-clickable='true']");
-    if (row) openAdminEditor(row.dataset.userId);
-  });
-  $("adminRechargeSearch")?.addEventListener("input", () => renderAdminRecharge());
-  $("adminRechargeStatusFilter")?.addEventListener("change", () => renderAdminRecharge());
-  $("adminRechargeList")?.addEventListener("click", (event) => {
-    if (event.target.closest("button, a, input, select, textarea, summary, details")) return;
-    const row = event.target.closest("[data-request-id][data-row-clickable='true']");
-    if (row) openAdminRechargeDetail(row.dataset.requestId);
-  });
-  $("adminAuditSearch")?.addEventListener("input", () => renderAdminAudit());
-  $("adminAuditResultFilter")?.addEventListener("change", () => renderAdminAudit());
-  $("adminAuditList")?.addEventListener("click", (event) => {
-    if (event.target.closest("button, a, input, select, textarea, summary, details")) return;
-    const row = event.target.closest("[data-audit-idx][data-row-clickable='true']");
-    if (row) openAdminAuditDetail(Number(row.dataset.auditIdx));
-  });
-  $("adminLoginSearch")?.addEventListener("input", () => renderAdminLoginLogs());
-  $("adminLoginResultFilter")?.addEventListener("change", () => renderAdminLoginLogs());
-  $("adminLoginList")?.addEventListener("click", (event) => {
-    if (event.target.closest("button, a, input, select, textarea, summary, details")) return;
-    const row = event.target.closest("[data-login-idx][data-row-clickable='true']");
-    if (row) openAdminLoginDetail(Number(row.dataset.loginIdx));
-  });
-  $("adminToolStatsSearch")?.addEventListener("input", () => renderAdminToolStats());
-  $("adminToolStatsSort")?.addEventListener("change", () => renderAdminToolStats());
-  document.querySelectorAll("[data-admin-jump]").forEach((button) => button.addEventListener("click", () => {
-    switchAdminView(button.dataset.adminJump);
-  }));
-  $("adminMessageForm")?.addEventListener("submit", sendAdminMessage);
-  $("adminMessageFilterTabs")?.querySelectorAll("[data-admin-msg-filter]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      adminConsole.adminMessageFilter = btn.dataset.adminMsgFilter || "all";
-      $("adminMessageFilterTabs")?.querySelectorAll("[data-admin-msg-filter]").forEach((el) => {
-        const active = el === btn;
-        el.className = active ? "button-secondary is-active" : "button-ghost";
-        el.setAttribute("aria-selected", String(active));
-      });
-      renderAdminMessages();
-    });
-  });
-  $("adminMessageTargetSearch")?.addEventListener("input", () => {
-    window.clearTimeout(adminConsole.adminMessageTargetSearchTimer);
-    adminConsole.adminMessageTargetSearchTimer = window.setTimeout(loadAdminMessageTargets, 250);
-  });
-  $("adminRoleUserSearch")?.addEventListener("input", () => {
-    window.clearTimeout(adminConsole.adminRoleUserSearchTimer);
-    adminConsole.adminRoleUserSearchTimer = window.setTimeout(loadAdminRoleCandidates, 250);
-  });
-  $("adminMessageScope")?.addEventListener("change", () => {
-    if ($("adminMessageScope").value === "single" && adminMessageSelectedUserIds.size > 1) {
-      const firstUserId = adminMessageSelectedUserIds.values().next().value;
-      adminMessageSelectedUserIds.clear();
-      if (firstUserId) adminMessageSelectedUserIds.add(firstUserId);
-    }
-    renderAdminMessageTargets();
-    updateAdminMessageLivePreview();
-  });
-  ["adminMessageTitle", "adminMessageBody", "adminMessageActionLabel"].forEach((id) => $(id)?.addEventListener("input", updateAdminMessageLivePreview));
-  ["adminMessageCategory", "adminMessagePriority", "adminMessageActionRoute", "adminMessageChannel", "adminMessageType", "adminMessageRequiresConfirmation"].forEach((id) => $(id)?.addEventListener("change", updateAdminMessageLivePreview));
-  ["adminMessageType", "adminMessageChannel", "adminMessagePurpose", "adminMessageRequiresConfirmation"].forEach((id) => {
-    $(id)?.addEventListener("change", updateAdminMessageLivePreview);
-  });
-  $("grantAdminRoleBtn")?.addEventListener("click", grantSelectedAdminRole);
+  adminConsole.bindControls();
   $("siteMessageCloseIcon")?.addEventListener("click", () => { void dismissActiveSiteMessage(); });
   $("siteMessageCloseBtn")?.addEventListener("click", () => { void dismissActiveSiteMessage(); });
   $("siteMessageAcknowledgeBtn")?.addEventListener("click", acknowledgeActiveSiteMessage);
@@ -5390,14 +5268,15 @@ async function boot() {
     }
     adminEmailCenterController?.load();
   }
-  adminConsole.loadAdminEmailCenterFn = loadAdminEmailCenter;
+  const observabilityModule = createRetryableImport(new URL("./js/admin/observability.js?release=20261219-aeris-task52-motion", import.meta.url));
   let adminObservabilityController = null;
   async function loadAdminObservability() {
     if (!isAdmin()) return;
     if (!adminObservabilityController) {
       try {
-        const mod = await import(`./js/admin/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`);
-        adminObservabilityController = mod.createAdminObservabilityController({
+        const mod = await observabilityModule();
+        if (!isAdmin()) return;
+        adminObservabilityController ??= mod.createAdminObservabilityController({
           root: $("adminObservabilityRoot"),
           getOwner: () => isAdmin() ? state.account?.id : null,
           apiGet: (path) => apiGet(path),
@@ -5408,14 +5287,15 @@ async function boot() {
     }
     void adminObservabilityController?.load();
   }
-  adminConsole.loadAdminObservabilityFn = loadAdminObservability;
+  const costModule = createRetryableImport(new URL("./js/admin/cost-control.js?release=20261219-aeris-task52-motion", import.meta.url));
   let adminCostController = null;
   async function loadAdminCostControl() {
     if (!isAdmin()) return;
     if (!adminCostController) {
       try {
-        const mod = await import(`./js/admin/cost-control.js?release=${encodeURIComponent(ASSET_RELEASE)}`);
-        adminCostController = mod.createAdminCostController({
+        const mod = await costModule();
+        if (!isAdmin()) return;
+        adminCostController ??= mod.createAdminCostController({
           root: $("adminCostRoot"),
           getOwner: () => isAdmin() ? state.account?.id : null,
           apiGet: (path) => apiGet(path),
@@ -5426,37 +5306,15 @@ async function boot() {
     }
     void adminCostController?.load();
   }
-  adminConsole.loadAdminCostControlFn = loadAdminCostControl;
+
+  adminConsole.connectPanels({ loadAdminEmailCenter, loadAdminObservability, loadAdminCostControl });
   $("statusRefreshBtn")?.addEventListener("click", () => { void publicStatusController?.refresh(); });
   void import(`./js/core/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`)
     .then((mod) => {
       offlineRecovery.offlineSyncTelemetryReporter = mod.installClientTelemetryReporter({ release: ASSET_RELEASE });
     })
     .catch(() => {});
-  const adminTabButtons = [...document.querySelectorAll("[data-admin-view]")];
-  adminTabButtons.forEach((button) => {
-    button.addEventListener("click", () => switchAdminView(button.dataset.adminView));
-    button.addEventListener("keydown", (event) => {
-      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-      const visible = adminTabButtons.filter((item) => !item.classList.contains("hidden"));
-      const idx = visible.indexOf(button);
-      if (idx === -1 || !visible.length) return;
-      event.preventDefault();
-      let nextIdx = idx;
-      if (event.key === "ArrowRight") nextIdx = (idx + 1) % visible.length;
-      else if (event.key === "ArrowLeft") nextIdx = (idx - 1 + visible.length) % visible.length;
-      else if (event.key === "Home") nextIdx = 0;
-      else if (event.key === "End") nextIdx = visible.length - 1;
-      const target = visible[nextIdx];
-      target.focus({ preventScroll: true });
-      switchAdminView(target.dataset.adminView);
-    });
-  });
-  $("adminFeedbackSearch").addEventListener("input", () => {
-    window.clearTimeout(adminConsole.adminFeedbackSearchTimer);
-    adminConsole.adminFeedbackSearchTimer = window.setTimeout(loadAdminFeedback, 250);
-  });
-  ["adminFeedbackType", "adminFeedbackStatus"].forEach((id) => $(id).addEventListener("change", loadAdminFeedback));
+  adminConsole.bindTabs();
   $("saveAdminMembershipBtn").addEventListener("click", saveAdminMembership);
   $("adminMembershipSelect").addEventListener("change", () => updateAdminMembershipFields(true));
   $("adminMembershipAction").addEventListener("change", () => updateAdminMembershipFields(true));
@@ -5746,8 +5604,8 @@ async function boot() {
   renderWrongBook({ force: true });
   renderAchievements();
 
-  if (window.WYJTools && !toolsInitialized) {
-    window.WYJTools.init({
+  if (toolbox && !toolsInitialized) {
+    toolbox.init({
       translate,
       api,
       apiGet,
@@ -5899,7 +5757,7 @@ async function boot() {
   });
   window.addEventListener("pagehide", (event) => {
     if (event.persisted && location.pathname === "/changelog") {
-      productFeedback.publicReleasePlans = [];
+      productFeedback.clearReleasePlans();
       $("productUpdates").replaceChildren();
       $("changelogList").replaceChildren();
     }

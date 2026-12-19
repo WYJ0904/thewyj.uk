@@ -1468,7 +1468,33 @@ export function createCheckout(host) {
     }
   }
 
+  async function loadAccountMembershipOrders() {
+    if (!state.session || !state.account) return;
+    try {
+      const data = await apiGet("/api/recharge/mine");
+      membershipOrderHistory = Array.isArray(data.requests) ? data.requests : [];
+      membershipOrderHistoryLoaded = true;
+      membershipOrderHistoryError = "";
+    } catch (error) {
+      membershipOrderHistoryError = error?.message || t('ordersError');
+    }
+    renderAccountMembershipTab();
+  }
+
+  function cancelWorkspaceLoad() {
+    membershipModalLoadSequence += 1;
+    membershipModalController?.abort();
+    membershipModalController = null;
+    releasePaymentQr();
+  }
+
+  function toggleAllPlans() {
+    showAllMembershipPlans = !showAllMembershipPlans;
+    renderMembershipPlans({ animateLayout: true });
+  }
+
   return {
+    loadAccountMembershipOrders, cancelWorkspaceLoad, toggleAllPlans,
     MEMBERSHIP_VIEWS, planDisplayName, membershipGoalForCurrentContext,
     updateMembershipPurchaseSummary, paymentMethodLabel, syncRechargeSubmitState,
     renderCheckoutVariants, renderSelectedCheckoutPlanCard, setMembershipView,
@@ -1480,20 +1506,11 @@ export function createCheckout(host) {
     get selectedMembershipGoal() { return selectedMembershipGoal; },
     get currentPaymentOrder() { return currentPaymentOrder; },
     get membershipPlans() { return membershipPlans; },
-    get showAllMembershipPlans() { return showAllMembershipPlans; },
-    set showAllMembershipPlans(value) { showAllMembershipPlans = value; },
     get membershipViewState() { return membershipViewState; },
     get membershipOrderHistory() { return membershipOrderHistory; },
-    set membershipOrderHistory(value) { membershipOrderHistory = value; },
     get membershipOrderHistoryLoaded() { return membershipOrderHistoryLoaded; },
-    set membershipOrderHistoryLoaded(value) { membershipOrderHistoryLoaded = value; },
     get membershipOrderHistoryError() { return membershipOrderHistoryError; },
-    set membershipOrderHistoryError(value) { membershipOrderHistoryError = value; },
     get selectedPaymentMethod() { return selectedPaymentMethod; },
     get paymentQrObjectUrl() { return paymentQrObjectUrl; },
-    get membershipModalLoadSequence() { return membershipModalLoadSequence; },
-    set membershipModalLoadSequence(value) { membershipModalLoadSequence = value; },
-    get membershipModalController() { return membershipModalController; },
-    set membershipModalController(value) { membershipModalController = value; },
   };
 }

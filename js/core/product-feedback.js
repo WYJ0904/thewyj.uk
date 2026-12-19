@@ -516,10 +516,8 @@ export function createProductFeedback(host) {
     feedbackTimeline, bindProductUpdates, feedbackTypeLabel, feedbackStatusLabel,
     feedbackMetadata, showFeedbackView, loadMyFeedback, loadFeatureVoting, saveFeedbackDraft,
     clearFeedbackDraft, openFeedbackModal, submitFeedback,
-    get feedbackLoadSequence() { return feedbackLoadSequence; },
-    set feedbackLoadSequence(value) { feedbackLoadSequence = value; },
-    get publicReleasePlans() { return publicReleasePlans; },
-    set publicReleasePlans(value) { publicReleasePlans = value; },
+    invalidateRequests() { feedbackLoadSequence++; },
+    clearReleasePlans() { publicReleasePlans = []; },
     get refreshProductLabels() { return refreshProductLabels; },
     get adminOffset() { return adminOffset; },
   };
