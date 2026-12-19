@@ -1,0 +1,33 @@
+{
+  "candidate": "423d9aae83ce6c0a14d915d95fe66b94ae2d5cb8",
+  "windows": {
+    "contract": "pages-allowlist-v2",
+    "status": "PASS",
+    "output": ".wrangler/pages-output",
+    "file_count": 334,
+    "total_bytes": 12744771,
+    "tree_sha256": "e75329143b59269ebc10ccaa8e3068df85651995dc2eebed2bb5f2238c6fe92b",
+    "no_workspace_upload": true,
+    "no_private_paths_or_detected_credentials": true,
+    "source_bytes_identical": true,
+    "release": {
+      "asset_release": "20261219-aeris-task64-swipe-actions",
+      "core_urls": 81,
+      "install_urls": 140,
+      "optional_urls": 1,
+      "integrity_entries": 131,
+      "publication_hash": "8788f0af12518ea900f57fc4d5c4ca1f96d8ae290ef91542cd6c1ba0deb755bd"
+    }
+  },
+  "slow": {
+    "sha": "8f5d819318bbfed35bec78ae5d515bc24663829cda8e7fb5242f81fcaede584d",
+    "fixture": "actual Chrome; HTTP/1 six-connection queue, 900ms response latency; loopback only",
+    "first": {
+      "state": "activated",
+      "duration_ms": 44368
+    },
+    "status": "PASS",
+    "offlineHtml": true,
+    "assetsVerified": 140
+  }
+}

@@ -379,6 +379,219 @@ export function attachPullRefresh(page, button, refresh) {
   };
 }
 
+// A swipe can only expose a button. Business actions require a separate click.
+// Leave the keyed row's own translate/scale channels to the list layout engine.
+export function attachSwipeActions(container, selector, actionFor) {
+  const doc = container.ownerDocument;
+  const view = doc.defaultView;
+  const scope = createMotionScope(view);
+  const { distance, edge, fling } = MOTION.gesture;
+  let session = null, drag = null, row = null, button = null;
+  let offset = 0, width = 0, frame = 0, open = false, blockTap = false;
+
+  function release() {
+    if (!drag) return;
+    const id = drag.id;
+    drag = null;
+    if (gestureOwners.get(doc) === container) gestureOwners.delete(doc);
+    if (container.hasPointerCapture?.(id)) container.releasePointerCapture(id);
+  }
+
+  function reset() {
+    if (!row) return;
+    release();
+    session.dispose();
+    if (frame) view.cancelAnimationFrame(frame);
+    frame = offset = width = 0;
+    open = false;
+    const restore = button && doc.activeElement === button ? actionFor(row)?.control : null;
+    button?.remove();
+    row.removeAttribute("data-swiping");
+    row.style.removeProperty("--swipe-x");
+    row.style.removeProperty("--swipe-lead");
+    row.style.removeProperty("--swipe-inset");
+    row.style.removeProperty("--swipe-header-height");
+    row = button = session = null;
+    restore?.focus({ preventScroll: true });
+  }
+
+  function paint(value) {
+    offset = value;
+    row.style.setProperty("--swipe-x", -value + "px");
+    button.style.opacity = String(clamp(value / width, 0, 1));
+  }
+
+  function settle(expand, speed = 0) {
+    if (frame) view.cancelAnimationFrame(frame);
+    frame = 0;
+    open = expand;
+    button.disabled = true;
+    const target = open ? width : 0;
+    const finish = () => {
+      if (!open) return reset();
+      paint(target);
+      button.disabled = false;
+    };
+    if (skipSpatialMotion(view) || lightMotion(view) || offset === target) return finish();
+    const track = createMotionTrack(offset, speed, { min: 0, max: width, snaps: [target] });
+    const start = view.performance.now();
+    function tick(now) {
+      frame = 0;
+      const sample = track((now - start) / 1000);
+      if (sample.done || now - start >= MOTION.reorder) return finish();
+      paint(clamp(sample.position, 0, width + 12));
+      frame = view.requestAnimationFrame(tick);
+    }
+    frame = view.requestAnimationFrame(tick);
+  }
+
+  function reveal() {
+    const action = actionFor(row);
+    if (!action) return false;
+    button = doc.createElement("button");
+    button.type = "button";
+    button.className = "swipe-action primary";
+    button.textContent = action.label;
+    button.disabled = true;
+    row.dataset.swiping = "";
+    row.append(button);
+    width = button.offsetWidth;
+    // Measure once, including localized leading badges. Keep the start of the
+    // identifying text in view while the rest of the foreground keeps moving.
+    const lead = action.text.getBoundingClientRect().left - row.getBoundingClientRect().left - 14;
+    if (action.header) row.style.setProperty("--swipe-header-height", action.header.offsetHeight + "px");
+    row.style.setProperty("--swipe-lead", lead + "px");
+    row.style.setProperty("--swipe-inset", Math.max(0, width - lead) + "px");
+    return width > 0;
+  }
+
+  function move(event) {
+    if (drag?.id !== event.pointerId) return;
+    const dx = drag.x - event.clientX;
+    const dy = Math.abs(event.clientY - drag.y);
+    drag.sample(dx, event.timeStamp);
+    if (!drag.active) {
+      if (Math.max(Math.abs(dx), dy) < distance) return;
+      if (Math.abs(dx) <= dy * 1.35 || (!button && dx < 0)) return reset();
+      if (!button && !reveal()) return reset();
+      if (frame) view.cancelAnimationFrame(frame);
+      frame = 0;
+      drag.start = offset;
+      drag.active = blockTap = true;
+      button.disabled = true;
+      container.setPointerCapture(event.pointerId);
+    }
+    drag.next = resistBounds(drag.start + dx, 0, width, 24);
+    if (!frame) {
+      frame = view.requestAnimationFrame(() => {
+        frame = 0;
+        paint(drag.next);
+      });
+    }
+  }
+
+  function end(event) {
+    if (drag?.id !== event.pointerId) return;
+    const current = drag;
+    release();
+    if (!current.active) {
+      if (!button) return reset();
+      blockTap = true;
+      return settle(false);
+    }
+    const dx = current.x - event.clientX;
+    const velocity = current.sample(dx, event.timeStamp);
+    paint(resistBounds(current.start + dx, 0, width, 24));
+    const flick = Math.abs(velocity) >= fling && Math.abs(dx) >= 16;
+    settle(flick ? velocity > 0 : offset >= width / 2, velocity);
+  }
+
+  function begin(event) {
+    blockTap = false;
+    if (event.target.closest(".swipe-action")) return;
+    const item = event.target.closest(selector);
+    if (event.target.closest("button:not([data-swipe-hit]),a,input,select,textarea,[contenteditable]")) {
+      blockTap = Boolean(button && item === row);
+      return reset();
+    }
+    if (!item || event.defaultPrevented || event.isPrimary === false || event.button !== 0 ||
+        !["touch", "pen"].includes(event.pointerType) || gestureOwners.has(doc) ||
+        // The mobile workspace drawer also reserves the first 28 CSS pixels.
+        event.clientX <= Math.max(28, edge) || event.clientX >= view.innerWidth - edge) return;
+    if (!row) {
+      row = item;
+      session = createMotionScope(view);
+      session.listen(doc, "pointerdown", e => {
+        if (drag || !row.contains(e.target)) reset();
+      }, true);
+      session.listen(doc, "focusin", e => { if (!row.contains(e.target)) reset(); }, true);
+      session.listen(doc, "keydown", e => {
+        if (e.key === "Escape" && button) {
+          e.preventDefault();
+          e.stopPropagation();
+          reset();
+        }
+      }, true);
+      session.listen(doc, "scroll", e => { if (e.target.contains(row)) reset(); }, true);
+      session.listen(doc, "visibilitychange", reset);
+      for (const type of ["blur", "resize", "pagehide", "popstate"]) session.listen(view, type, reset);
+      session.listen(doc, "pointermove", move, { passive: true });
+      // Keep a claimed horizontal flick out of native fling handling. A browser
+      // can otherwise consume the following tap to stop a scroll that never ran.
+      session.listen(container, "touchmove", e => {
+        if (drag?.active && e.cancelable && e.touches.length === 1) e.preventDefault();
+      }, { passive: false });
+      session.listen(doc, "pointerup", end);
+      session.listen(doc, "pointercancel", e => { if (drag?.id === e.pointerId) reset(); });
+      session.listen(container, "lostpointercapture", e => {
+        if (e.target === container && drag?.id === e.pointerId) reset();
+      });
+    }
+    gestureOwners.set(doc, container);
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, sample: createVelocitySampler() };
+    drag.sample(0, event.timeStamp);
+  }
+
+  scope.listen(container, "pointerdown", begin);
+  scope.listen(container, "click", async event => {
+    if (blockTap && event.detail) {
+      blockTap = false;
+    } else if (button && event.target === button && open && !button.disabled) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const action = actionFor(row);
+      const trigger = button;
+      if (!action) return reset();
+      if (action.run) {
+        // Keep the pending button over the original row so a second tap
+        // cannot hit a different control underneath it.
+        action.control.focus({ preventScroll: true });
+        try { await action.run(trigger); }
+        finally { if (button === trigger) reset(); }
+      } else {
+        reset();
+        action.control.focus({ preventScroll: true });
+        action.control.click();
+      }
+      return;
+    } else if (button && row.contains(event.target) && event.detail) {
+      reset();
+    } else {
+      if (button) reset();
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  scope.add(reset);
+  return {
+    reset,
+    // Preserve an unchanged keyed row through background reconciliation.
+    reconcile() { if (row && (!container.contains(row) || !actionFor(row))) reset(); },
+    dispose: () => scope.dispose(),
+  };
+}
+
 function resolveView(container, explicitView) {
   return explicitView || container?.ownerDocument?.defaultView || globalThis.window;
 }

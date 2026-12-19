@@ -6110,3 +6110,66 @@ input[type="checkbox"].nc-pref-toggle {
 @media (max-width: 600px) {
   .nc-pref-row { align-items: flex-start; }
 }
+
+/* Only the foreground moves. The list keeps ownership of the row geometry. */
+#financeTransactionList .finance-transaction:not(.is-deleted),
+#task27Inbox .nc-item-hit {
+  touch-action: pan-y pinch-zoom;
+}
+[data-swiping] {
+  position: relative;
+  overflow: clip;
+  user-select: none;
+}
+[data-swiping] > :not(.swipe-action) {
+  translate: var(--swipe-x, 0px) 0;
+}
+[data-swiping] :is(.nc-item-main, .finance-transaction-title-col) {
+  translate: max(0px, calc(0px - var(--swipe-x, 0px) - var(--swipe-lead, 0px))) 0;
+  padding-inline-end: var(--swipe-inset, 0px);
+}
+/* Keep the original header height. A timestamp that no longer fits wraps
+   below the clip instead of covering priority or moving the next row. */
+[data-swiping] .nc-item-top {
+  block-size: var(--swipe-header-height, auto);
+  align-content: flex-start;
+  overflow: clip;
+}
+/* Do not shift the normal Delete target under a finger or show Edit twice. */
+#financeTransactionList [data-swiping] .finance-row-actions {
+  visibility: hidden;
+}
+@media (max-width: 720px) {
+  /* The stacked layout puts the amount and timestamp at the left edge. */
+  html[data-p07-ui="enabled"] [data-swiping] > :is(.finance-transaction-side, .finance-transaction-time, .finance-transaction-cat) {
+    translate: none;
+  }
+  html[data-p07-ui="disabled"] [data-swiping] > .finance-transaction-time {
+    translate: 14px 0;
+  }
+}
+#task27Inbox .nc-item > .swipe-action,
+#financeTransactionList .finance-transaction > .swipe-action {
+  position: absolute;
+  inset: 0 0 0 auto;
+  translate: max(0px, calc(100% + var(--swipe-x, 0px))) 0;
+  touch-action: manipulation;
+  min-inline-size: 80px;
+  max-inline-size: 50%;
+  min-block-size: 44px;
+  padding: 4px 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ds-brand);
+  color: var(--ds-on-brand);
+  font: inherit;
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: none;
+  cursor: pointer;
+}
+[data-swiping] > .swipe-action:focus-visible {
+  outline: 2px solid var(--ds-on-brand);
+  outline-offset: -5px;
+}
