@@ -1444,6 +1444,7 @@ export function createAdminConsole(host) {
     const cancelling = action === "cancel" || action === "cancel_all";
     const lifetime = ["japanese_lifetime", "dual_language_lifetime", "all_access_lifetime"].includes(membership);
     const singleLanguage = membership === "trial_single_language";
+    $("giftIssue").disabled = lifetime || cancelling;
     const fieldsDisabled = cancelling;
     $("adminTrialLanguageField")?.classList.toggle("hidden", cancelling || !singleLanguage);
     $("adminTrialLanguageSelect").required = !cancelling && singleLanguage;
@@ -1485,6 +1486,64 @@ export function createAdminConsole(host) {
     }
   }
 
+  async function refreshGiftCodes() {
+    const userId = $("adminEditUserId").value;
+    const list = $("giftCodes");
+    try {
+      const { codes } = await apiGet("/api/admin/membership/codes");
+      if ($("adminEditUserId").value !== userId) return;
+      list.innerHTML = codes.filter(c => !c.revoked && (!c.target || c.target === userId)).map(c =>
+        `<div class="membership-action"><span>${escapeHtml(membershipLabel(c.plan))} · ${escapeHtml(c.id.slice(0,8))}
+          · ${c.uses}/${c.max_uses} · ${escapeHtml(formatLocalDateTime(c.expires))}</span>
+          <button type="button" data-revoke-code="${escapeHtml(c.id)}">${t("member.revoke")}</button></div>`
+      ).join("");
+    } catch (error) { list.textContent = error.message; }
+  }
+
+  $("membershipGiftEditor")?.addEventListener("toggle", event => {
+    if (event.currentTarget.open) void refreshGiftCodes();
+    else $("giftResult").textContent = "";
+  });
+  $("giftBound")?.addEventListener("change", () => {
+    $("giftUses").disabled = $("giftBound").checked;
+    if ($("giftBound").checked) $("giftUses").value = "1";
+  });
+  $("giftIssue")?.addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const userId = $("adminEditUserId").value;
+    const output = $("giftResult");
+    button.disabled = true;
+    output.textContent = t("checkout.processing");
+    try {
+      const result = await api("/api/admin/membership/issue", {
+        user_id: $("giftBound").checked ? userId : "",
+        plan: $("adminMembershipSelect").value,
+        trial_language: $("adminTrialLanguageSelect").value,
+        days: $("giftDays").valueAsNumber, valid_days: $("giftValid").valueAsNumber,
+        max_uses: $("giftUses").valueAsNumber,
+      });
+      if ($("adminEditUserId").value !== userId) return;
+      output.textContent = result.id.slice(0,8) + " · " + result.code;
+      await refreshGiftCodes();
+    } catch (error) { output.textContent = error.message; }
+    finally { updateAdminMembershipFields(false); }
+  });
+  $("giftCodes")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-revoke-code]");
+    if (!button) return;
+    askConfirmation(t("member.revoke") + " · " + button.dataset.revokeCode.slice(0,8), async () => {
+      button.disabled = true;
+      try {
+        await api("/api/admin/membership/revoke", { id: button.dataset.revokeCode });
+        $("giftResult").textContent = "";
+        await refreshGiftCodes();
+      } catch (error) {
+        $("giftResult").textContent = error.message;
+        button.disabled = false;
+      }
+    });
+  });
+
   function openAdminEditor(userId) {
     const user = adminUserById(userId);
     if (!user || user.is_super_admin || user.id === state.account?.id) return;
@@ -1493,6 +1552,12 @@ export function createAdminConsole(host) {
       section.classList.toggle('hidden', resetOnly && !section.querySelector('#saveAdminSecretBtn') && idx > 0);
     });
     $("adminEditUserId").value = user.id;
+    $("membershipGiftEditor").open = false;
+    $("giftResult").textContent = "";
+    $("giftCodes").replaceChildren();
+    $("giftBound").checked = $("giftUses").disabled = true;
+    $("giftUses").value = "1";
+    $("giftDays").value = $("giftValid").value = "30";
     $("adminEditTitle").textContent = t('ops.edit',{a:user.username});
     const metaEl = $("adminEditMeta");
     if (metaEl) {

@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { readFile, readdir } from "node:fs/promises";
+import { Miniflare } from "miniflare";
+import { changeRenewal, purchase, prorate, runMembershipCycles, subscriptions } from "../../functions/_lib/task67-commerce.mjs";
+import { adminManageMembership, adminRefundPaymentOrder, confirmPaymentOrder, createPaymentOrder, processPaymentOrder } from "../../functions/_lib/task13-service.mjs";
+import { issueCode, previewGift, redeem, revokeCode } from "../../functions/_lib/task67-codes.mjs";
+import { membershipForBilling } from "../../functions/_lib/task67-entitlements.mjs";
+import { isoNow } from "../../functions/_lib/task13-model.mjs";
+
+const mf = new Miniflare({ modules:true, script:"export default {fetch(){return new Response()}}",
+  compatibilityDate:"2026-08-06",d1Databases:["WYJ_DB"],d1Persist:false });
+const owner = { id:"owner",username:"owner",role:"super_admin" };
+const [one,two,three,four,five,six,seven] = Array.from({length:7},(_,i)=>({id:"user"+i,username:"user"+i,role:"user"}));
+const env = { TASK67_WALLET_ENABLED:"true",DS_SHARED_WALLET_ENABLED:"true" };
+const receipts = new Map();
+const calls = [];
+let lose = false, insufficient = false;
+async function wallet(_, input) {
+  if (input.action === "status") return receipts.get(input.operationId) || {ok:false,error:"NOT_FOUND"};
+  assert.equal(input.action,"membership");
+  assert.equal(input.business,"membership");
+  calls.push(input);
+  if (insufficient) return {ok:false,error:"INSUFFICIENT_FUNDS"};
+  assert(!receipts.has(input.operationId));
+  const receipt = { ...input, ok:true,state:"settled",paidMicros:input.amountMicros,giftMicros:0,
+    creditMicros:input.credits.reduce((sum,c)=>sum+c.amountMicros,0) };
+  receipts.set(input.operationId,receipt);
+  return lose ? {ok:false,error:"UNAVAILABLE"} : receipt;
+}
+const buy = plan => ({ key:crypto.randomUUID(),plan });
+const full = "all_access_monthly";
+const tools = "tools_monthly";
+const finance = "finance_monthly";
+const day = 86400000;
+try {
+  const db = env.WYJ_DB = await mf.getD1Database("WYJ_DB");
+  const dir = "cloudflare/migrations/";
+  for (const file of (await readdir(dir)).filter(x=>x.endsWith(".sql")).sort())
+    await db.exec((await readFile(dir+file,"utf8")).replace(/^\s*--.*$/gm,"").replace(/\r?\n/g," "));
+  const now = isoNow();
+  for (const u of [owner,one,two,three,four,five,six,seven])
+    await db.prepare(`INSERT INTO task12_users(id,username,username_normalized,password_hash,password_scheme,password_iterations,role,
+      registered_at,created_at,updated_at,source_updated_at) VALUES(?1,?1,?1,'','reset_required',0,?2,?3,?3,?3,?3)`).bind(u.id,u.role,now).run();
+  const paid = (u,p) => purchase(db,env,u,p,wallet);
+  const state = u => membershipForBilling(db,u.id);
+  assert.equal((await state(owner)).paidMember,false);
+  await assert.rejects(purchase(db,{},one,buy(tools),wallet),{code:"wallet_disabled"});
+  await assert.rejects(paid(one,buy("all_access_lifetime")),{code:"plan_retired"});
+  const original = buy(tools);
+  const {operation_id:id} = await paid(one,original);
+  assert.equal((await paid(one,original)).operation_id,id);
+  await assert.rejects(paid(one,{...original,plan:finance}),{code:"membership_conflict"});
+  assert.equal(calls.length,1);
+  const first = await db.prepare("SELECT * FROM task13_user_memberships WHERE id=?").bind(id).first();
+  assert.equal(Date.parse(first.expires_at)-Date.parse(first.starts_at),30*day);
+  await paid(one,buy(finance));
+  assert.deepEqual(calls.at(-1).credits,[]);
+  assert.equal((await state(one)).plans.length,2);
+  assert.equal(prorate(20000000,"2026-11-01","2026-12-01","2026-11-16"),10000000);
+  await db.prepare("UPDATE task13_user_memberships SET starts_at=?,expires_at=? WHERE id=?")
+    .bind(isoNow(new Date(Date.now()-15*day)),isoNow(new Date(Date.now()+15*day)),id).run();
+  insufficient=true;
+  await assert.rejects(paid(one,buy(full)),{code:"membership_insufficient"});
+  assert.equal((await state(one)).plans.length,2);
+  insufficient=false;
+  const attempts=await Promise.allSettled([paid(one,buy(full)),paid(one,buy(full))]);
+  assert.equal(attempts.filter(r=>r.status==="fulfilled").length,1);
+  assert.equal(calls.at(-1).amountMicros,30000000);
+  assert.equal(calls.at(-1).credits.length,2);
+  assert(Math.abs(calls.at(-1).credits.find(c=>c.sourceId==="wallet:"+id).amountMicros-10000000)<200);
+  assert.deepEqual((await state(one)).plans,[full]);
+  await paid(one,buy(finance));
+  assert.deepEqual((await state(one)).plans,[full]);
+  await assert.rejects(changeRenewal(db,two,{membership_id:id,enabled:true}),{code:"renew_unavailable"});
+  lose=true;
+  const lost = buy(finance);
+  await assert.rejects(paid(two,lost),{code:"membership_pending"});
+  assert.equal((await state(two)).paidMember,false);
+  lose=false;
+  await db.prepare("UPDATE task67_operations SET lease='' WHERE user_id=?").bind(two.id).run();
+  const count=calls.length;
+  assert.deepEqual(await runMembershipCycles(env,wallet),{checked:1,failed:0});
+  assert.equal(calls.length,count);
+  const sub=(await subscriptions(db,two)).subscriptions[0];
+  assert.equal(sub.enabled,1);
+  await changeRenewal(db,two,{membership_id:sub.membership_id,enabled:false});
+  const expire=async u=>{
+    await db.prepare("UPDATE task67_subscriptions SET due='2020-01-01' WHERE user_id=?").bind(u.id).run();
+    await db.prepare("UPDATE task13_user_memberships SET status='expired' WHERE user_id=?").bind(u.id).run();
+  };
+  await expire(two);
+  assert.equal((await runMembershipCycles(env,wallet)).checked,0);
+  await paid(three,buy(tools));
+  await expire(three);
+  const n=calls.length;
+  await Promise.all([runMembershipCycles(env,wallet),runMembershipCycles(env,wallet)]);
+  assert.equal(calls.length,n+1);
+  assert.equal((await state(three)).paidMember,true);
+  await expire(three);
+  insufficient=true;
+  await runMembershipCycles(env,wallet);
+  assert.equal((await subscriptions(db,three)).subscriptions[0].enabled,0);
+  insufficient=false;
+  await adminManageMembership(db,owner,{action:"grant",user_id:one.id,plan_code:"all_access_lifetime"});
+  assert.equal((await state(one)).lifetime,true);
+  assert((await subscriptions(db,one)).subscriptions.every(s=>!s.enabled));
+  await assert.rejects(paid(one,buy(full)),{code:"membership_permanent"});
+  await assert.rejects(createPaymentOrder(db,one,{plan:tools,payment_method:"wechat"}),{code:"membership_permanent"});
+  const gift={plan:tools,days:15,max_uses:1,valid_days:10};
+  const bound=await issueCode(db,owner,{...gift,user_id:four.id});
+  await assert.rejects(redeem(db,five,bound.code),{code:"membership_code_invalid"});
+  await assert.rejects(previewGift(db,five,bound.code),{code:"membership_code_invalid"});
+  assert.equal((await previewGift(db,four,bound.code)).days,15);
+  await redeem(db,four,bound.code);
+  assert.equal((await subscriptions(db,four)).gifts.length,1);
+  assert.equal((await subscriptions(db,five)).gifts.length,0);
+  await assert.rejects(redeem(db,four,bound.code),{code:"membership_code_invalid"});
+  assert.deepEqual((await state(four)).plans,[tools]);
+  assert.equal((await subscriptions(db,four)).subscriptions.length,0);
+  const shared=await issueCode(db,owner,{...gift,max_uses:2});
+  const race = await Promise.allSettled([four,four,five,three].map(u=>redeem(db,u,shared.code)));
+  assert.equal(race.filter(x=>x.status==="fulfilled").length,2);
+  const revoked=await issueCode(db,owner,gift);
+  await revokeCode(db,owner,revoked.id);
+  await assert.rejects(redeem(db,four,revoked.code),{code:"membership_code_invalid"});
+  const audit=await db.prepare("SELECT * FROM task13_admin_audit_logs WHERE action LIKE 'code_%'").all();
+  assert.equal(audit.results.length,7);
+  assert(!JSON.stringify(audit.results).includes(shared.code));
+  const direct = async plan=>{
+    const {request}=await createPaymentOrder(db,six,{plan,payment_method:"alipay",auto_renew:false},env);
+    await confirmPaymentOrder(db,six,request.id);
+    await processPaymentOrder(db,owner,request.id,"approve","",env,wallet);
+    return request.id;
+  };
+  const source = await direct(tools);
+  await direct(full);
+  assert.equal(calls.at(-1).amountMicros,0);
+  assert.equal(calls.at(-1).credits[0].sourceId,"direct:"+source);
+  assert.deepEqual((await state(six)).plans,[full]);
+  await assert.rejects(adminRefundPaymentOrder(db,owner,{request_id:source,reason:"duplicate"}),{code:"payment_already_refunded"});
+  const expired = await issueCode(db,owner,gift);
+  await db.prepare("UPDATE task67_codes SET expires='2020-01-01' WHERE id=?").bind(expired.id).run();
+  await assert.rejects(redeem(db,seven,expired.code),{code:"membership_code_invalid"});
+  await assert.rejects(adminManageMembership(db,owner,{action:"grant",plan_code:"legacy_all_lifetime",allow_compatible:true,user_id:seven.id}),{code:"plan_retired"});
+  await db.prepare(`INSERT INTO task13_user_memberships(id,user_id,plan_code,starts_at,is_lifetime,status,source,created_at,updated_at)
+    VALUES('legacy',?1,'legacy_all_lifetime',?2,1,'active','import',?2,?2)`).bind(seven.id,now).run();
+  assert.equal((await state(seven)).allAccess,false);
+  assert.equal((await state(seven)).paidMember,true);
+  await paid(seven,{...buy("trial_single_language"),trial_language:"english"});
+  assert((await state(seven)).entitlements.includes("language_english_access"));
+  console.log("PASS Task67 D1, wallet.v1 fixtures, concurrency, renewals, gifts, audit, upgrade, historical rights");
+} finally { await mf.dispose(); }

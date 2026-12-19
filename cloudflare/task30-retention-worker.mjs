@@ -1,3 +1,4 @@
+import { runMembershipCycles } from "../functions/_lib/task67-commerce.mjs";
 import { logServerError } from "../functions/_lib/server-log.mjs";
 import { healthResponse, isHealthRequest } from "./maintenance-health.mjs";
 import {settleCases} from '../functions/_lib/task44-cases.mjs';
@@ -69,6 +70,9 @@ import { runAutomations } from '../functions/_lib/task42-worker.mjs';
 
 export default {
   async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(runMembershipCycles(env).then(({ checked, failed }) => {
+      if (checked) console.log(JSON.stringify({ event: "membership_cycles", checked, failed }));
+    }).catch(error => logServerError("membership_cycles_failed", error)));
     ctx.waitUntil(settleCases(env).catch(()=>console.error('moderation_maintenance_failed')));
     ctx.waitUntil(alerts(env).catch(()=>console.error('moderation_delivery_failed')));
     ctx.waitUntil(runAutomations(env).then(count => {
