@@ -1,11 +1,11 @@
-import { t } from "../core/i18n.js?release=20261220-aeris-acceptance-84";
-import { APP_VERSION } from "../core/config.js?release=20261220-aeris-acceptance-84";
-import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261220-aeris-acceptance-84";
-import { $ } from "../core/ui.js?release=20261220-aeris-acceptance-84";
-import { PLAN_ID } from "./study-plan.js?release=20261220-aeris-acceptance-84";
-import { sanitizeStudyRecords } from "./history.js?release=20261220-aeris-acceptance-84";
-import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261220-aeris-acceptance-84";
-import { sanitizeWrongBook } from "./wrong-book.js?release=20261220-aeris-acceptance-84";
+import { t } from "../core/i18n.js?release=20261220-aeris-joint-84b";
+import { APP_VERSION } from "../core/config.js?release=20261220-aeris-joint-84b";
+import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261220-aeris-joint-84b";
+import { $ } from "../core/ui.js?release=20261220-aeris-joint-84b";
+import { PLAN_ID } from "./study-plan.js?release=20261220-aeris-joint-84b";
+import { sanitizeStudyRecords } from "./history.js?release=20261220-aeris-joint-84b";
+import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261220-aeris-joint-84b";
+import { sanitizeWrongBook } from "./wrong-book.js?release=20261220-aeris-joint-84b";
 
 export function createStudySync(host) {
   const {

@@ -1,4 +1,4 @@
-import { displayLanguage } from "./locale.js?release=20261220-aeris-acceptance-84";
+import { displayLanguage } from "./locale.js?release=20261220-aeris-joint-84b";
 
 const captions = {
   study:['学习战绩','Study progress','学習記録'],

@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261220-aeris-acceptance-84';
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-84b';
 export const MEMBERSHIP_PLAN_ORDER = Object.freeze([
   "trial_single_language",
   "finance_monthly",

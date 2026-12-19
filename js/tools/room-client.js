@@ -1,4 +1,4 @@
-import { translate } from '../core/locale.js?release=20261220-aeris-acceptance-84';
+import { translate } from '../core/locale.js?release=20261220-aeris-joint-84b';
 export const roomClientCopy = {
   'switch': ["账户或房间已切换","The account or room changed.","アカウントまたはルームが変わりました"],
   'unconfirmed': ["房间服务未确认，请稍后重试","No confirmation from the room service. Try again later.","ルームサービスから応答がありません。しばらくしてから再試行してください"],
@@ -50,10 +50,10 @@ export const roomClientCopy = {
   'owner': ["请先使用房主账户登录","Sign in with the room owner’s account first.","オーナーのアカウントでログインしてください"],
 };
 const ui = id => translate(roomClientCopy, id.slice(11));
-import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice, saveRoomUpload, updateQueue } from "./room-store.js?release=20261220-aeris-acceptance-84";
-import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?release=20261220-aeris-acceptance-84";
+import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice, saveRoomUpload, updateQueue } from "./room-store.js?release=20261220-aeris-joint-84b";
+import { retryDelayWithJitter, isTransientNetworkError } from "../core/api.js?release=20261220-aeris-joint-84b";
 
-const cryptoModule = () => import("./room-crypto.js?release=20261220-aeris-acceptance-84");
+const cryptoModule = () => import("./room-crypto.js?release=20261220-aeris-joint-84b");
 const protocol = "openpgp-v1";
 const routes = {
   create: "/api/temporary/room/create",

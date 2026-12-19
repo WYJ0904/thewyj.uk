@@ -1,5 +1,5 @@
-import { translate } from "../core/locale.js?release=20261220-aeris-acceptance-84";
-import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-acceptance-84";
+import { translate } from "../core/locale.js?release=20261220-aeris-joint-84b";
+import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-joint-84b";
 
 const messages={
   duplicate:["已保存或排队。修改内容可另存版本。","Already saved or queued. Edit to save a new version.","保存済みまたは処理中です。編集して別版を保存できます。"],
