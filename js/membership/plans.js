@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-hotfix-66-r2';
+import { t } from '../core/i18n.js?release=20261219-aeris-commerce-integration';
 export const MEMBERSHIP_PLAN_ORDER = Object.freeze([
   "trial_single_language",
   "finance_monthly",

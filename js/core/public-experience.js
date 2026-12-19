@@ -1,10 +1,10 @@
-import { t } from './i18n.js?release=20261219-aeris-hotfix-66-r2';
-import { displayLanguage, formatNumber } from './locale.js?release=20261219-aeris-hotfix-66-r2';
+import { t } from './i18n.js?release=20261219-aeris-commerce-integration';
+import { displayLanguage, formatNumber } from './locale.js?release=20261219-aeris-commerce-integration';
 import {
   MOTION,
   createScrollProgressController,
   createTabSkeletonSwitcher,
-} from "./motion.js?release=20261219-aeris-hotfix-66-r2";
+} from "./motion.js?release=20261219-aeris-commerce-integration";
 
 /** P3 / I03 public window: real local interactions, no authenticated writes or timers. */
 export function publicTextMetrics(value) {

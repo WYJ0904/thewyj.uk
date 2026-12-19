@@ -1,7 +1,7 @@
-import { t } from "./i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { classifyNetworkFailure } from "./api.js?release=20261219-aeris-hotfix-66-r2";
-import { createOfflineDraftStore, createOfflineOutbox, ALLOWED_OUTBOX_KINDS } from "./storage.js?release=20261219-aeris-hotfix-66-r2";
-import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-hotfix-66-r2";
+import { t } from "./i18n.js?release=20261219-aeris-commerce-integration";
+import { classifyNetworkFailure } from "./api.js?release=20261219-aeris-commerce-integration";
+import { createOfflineDraftStore, createOfflineOutbox, ALLOWED_OUTBOX_KINDS } from "./storage.js?release=20261219-aeris-commerce-integration";
+import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-commerce-integration";
 
 export function createOfflineRecovery(host) {
   const {
