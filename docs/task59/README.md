@@ -26,7 +26,7 @@
 | 白名单与 Functions | npm run build、ci-pages-build、npm run cf:check 通过 |
 | 对应测试 | 84 项 Node 组合测试、31 项 Python 静态检查、工作流、语言、动态导入失败恢复通过 |
 | 组件专项 | 优先级、混合取消失败、未提交草稿隔离、陈旧回执、焦点、减少动效和缺失 WAAPI 通过 |
-| 真实交互 | 见本任务 QA 记录，使用 Chrome、隔离 D1/R2 与临时 WebView2。未测实体 Android 和真实用户数据 |
+| 真实交互 | 见[浏览器复验与录屏](QA.md)，使用 Chrome、隔离 D1/R2 与临时 WebView2。未测实体 Android 和真实用户数据 |
 
 运行 `node --test qa/task59/status.test.mjs` 和 `node qa/task59/surface.mjs`。早期组件夹具把根元素宽度等于视口作为断言，Windows 预留 15px 滚动槽导致 305 与 320 差异。复测检查实际视口宽 320px、页面零横向溢出、胶囊处于可用宽度内、内容未溢出。未改变现有业务断言或原慢网安装时限。
 
