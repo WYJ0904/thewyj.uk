@@ -1,11 +1,11 @@
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task58-workspaces-r3";
-import { t } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
-import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261219-aeris-task58-workspaces-r3";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
-import { randomId } from "../core/capabilities.js?release=20261219-aeris-task58-workspaces-r3";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
-import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261219-aeris-task58-workspaces-r3";
-import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-task58-workspaces-r3";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-workspace-grid";
+import { t } from "../core/i18n.js?release=20261219-aeris-workspace-grid";
+import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261219-aeris-workspace-grid";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-workspace-grid";
+import { randomId } from "../core/capabilities.js?release=20261219-aeris-workspace-grid";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-workspace-grid";
+import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261219-aeris-workspace-grid";
+import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-workspace-grid";
 
 export function createAdminConsole(host) {
   const {
@@ -148,7 +148,7 @@ export function createAdminConsole(host) {
     openModal("adminDetailDrawer");
   }
 
-  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
+  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261219-aeris-workspace-grid", import.meta.url));
   async function showModeration() {
     const root = $("moderationRoot"), session = state.session;
     const valid = () => state.session === session && isAdmin();

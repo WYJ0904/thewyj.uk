@@ -1,11 +1,11 @@
-import { ASSET_RELEASE } from "../core/config.js?release=20261219-aeris-task58-workspaces-r3";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task58-workspaces-r3";
-import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-task58-workspaces-r3";
-import { showToast } from "../core/motion.js?release=20261219-aeris-task58-workspaces-r3";
-import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-task58-workspaces-r3";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task58-workspaces-r3";
-import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
+import { ASSET_RELEASE } from "../core/config.js?release=20261219-aeris-workspace-grid";
+import { t as commonText } from "../core/i18n.js?release=20261219-aeris-workspace-grid";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-workspace-grid";
+import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-workspace-grid";
+import { showToast } from "../core/motion.js?release=20261219-aeris-workspace-grid";
+import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-workspace-grid";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-workspace-grid";
+import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261219-aeris-workspace-grid";
 
 const loadMarkdown = createRetryableImport(
   new URL(`./markdown.js?release=${encodeURIComponent(ASSET_RELEASE)}`, import.meta.url),

@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261219-aeris-task58-workspaces-r3";
+import { t } from '../core/i18n.js?release=20261219-aeris-workspace-grid';
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261219-aeris-workspace-grid";
 
 export const MAX_STUDY_RECORDS = 500;
 
