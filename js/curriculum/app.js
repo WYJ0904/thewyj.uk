@@ -1,13 +1,13 @@
-import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
+import { formatDateTime, translate } from "../core/locale.js?release=20261220-aeris-acceptance-84";
+import { t as commonText } from "../core/i18n.js?release=20261220-aeris-acceptance-84";
+import { escapeHtml } from "../core/ui.js?release=20261220-aeris-acceptance-84";
 import {
   MOTION, createMotionScope, createMotionTrack, createVelocitySampler, prefersReducedMotion,
   resistBounds, setControlFeedbackState, showToast, springAt,
-} from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
+} from "../core/motion.js?release=20261220-aeris-acceptance-84";
 
 const OUTBOX_STORAGE_PREFIX = "aerisCurriculumOutbox:v1:";
-const SNAPSHOT_STORAGE_PREFIX = "aerisCurriculumSnapshot:v1:";
+const SNAPSHOT_STORAGE_PREFIX = "aerisCurriculumSnapshot:v2:";
 const DEVICE_STORAGE_KEY = "aerisCurriculumDeviceId:v1";
 
 const EXERCISE_TYPE_LABELS = Object.freeze({
@@ -45,6 +45,14 @@ export const curriculumUICopy = {
   masteryDetail: ["已评估 {studied} 项 · 已掌握 {mastered} 项（与课程完成率独立计量）", "{studied} evaluated · {mastered} mastered (tracked separately)", "{studied} 件評価済み・{mastered} 件習得（完了率とは別指標）"],
   startCourse: ["开始系统学习", "Start course", "学習を始める"],
   continueCourse: ["继续上次学习", "Continue lesson", "前回の続きから"],
+  freeLevel: ["免费课程", "Free course", "無料コース"],
+  memberLevel: ["会员已解锁", "Included in your membership", "会員特典で受講可能"],
+  needsJapanese: ["需日语学习权益，原进度保留", "Japanese access required. Progress is saved.", "日本語の受講権が必要です。進捗は保持されます。"],
+  needsEnglish: ["需英语学习权益，原进度保留", "English access required. Progress is saved.", "英語の受講権が必要です。進捗は保持されます。"],
+  languageJa: ["日语", "Japanese", "日本語"],
+  languageEn: ["英语", "English", "英語"],
+  anyLevel: ["全部难度", "All levels", "全レベル"],
+  resumeLesson: ["直接定位上次章节", "Resume last lesson", "前回のレッスンへ"],
   openCourse: ["查看课程路线", "View syllabus", "カリキュラムを見る"],
   lessonCompleted: ["已完成", "Completed", "完了"],
   lessonInProgress: ["学习中", "In progress", "学習中"],
@@ -230,6 +238,9 @@ export function createCurriculumController({
   }
 
   function saveSnapshot(partKey, data) {
+    // Signed-in membership can expire offline. Only public levels may keep lesson bodies.
+    if (data?.lesson && data.lesson.access !== "free") return;
+    if (data?.course && data.course.access !== "free") return;
     const key = snapshotKey();
     if (!key) return;
     try {
@@ -345,6 +356,7 @@ export function createCurriculumController({
       buttonEl.dataset.playing = "true";
     }
     const result = speakText(window, {
+      session: getSession?.(),
       text: clean,
       lang: "ja-JP",
       rate: 0.95,
@@ -410,7 +422,7 @@ export function createCurriculumController({
         } catch (error) {
           const status = Number(error?.status || 0);
           // Drop non-retryable 4xx validation conflicts so one bad item never stalls the queue
-          if (status >= 400 && status < 500 && status !== 429) {
+          if (status >= 400 && status < 500 && status !== 429 && error?.code !== "curriculum_language_required") {
             if (!silent) showToast(error?.message || "部分离线提交被拒绝，已从待同步队列移除", "error");
           } else {
             remaining.push(item);
@@ -679,6 +691,7 @@ export function createCurriculumController({
         void syncLearningNow?.().catch?.(() => {});
         renderDueReviewPanel();
       } catch (error) {
+        if (handleCourseLock(error)) return;
         showToast(error?.message || "提交复习作答失败", "error");
       }
     });
@@ -690,7 +703,7 @@ export function createCurriculumController({
     const prevValue = state.filters.level;
     const lang = state.filters.language;
     const items = (state.levelTaxonomy || []).filter((lv) => !lang || lv.language === lang);
-    levelSelect.innerHTML = `<option value="">全部难度</option>` + items.map((lv) => (
+    levelSelect.innerHTML = `<option value="">${escapeHtml(uiText("anyLevel"))}</option>` + items.map((lv) => (
       `<option value="${escapeHtml(lv.code)}">${escapeHtml(lv.label)}</option>`
     )).join("");
     if (items.some((lv) => lv.code === prevValue)) {
@@ -718,14 +731,17 @@ export function createCurriculumController({
 
     list.innerHTML = courses.map((c) => {
       const compPct = Math.round(Number(c.progress?.completion_rate || 0) * 100);
-      const hasContinue = Boolean(c.progress?.last_lesson_id);
+      const locked = c.access === "locked";
+      const hasContinue = !locked && Boolean(c.progress?.last_lesson_id);
+      const accessLabel = locked ? (c.language === "japanese" ? "needsJapanese" : "needsEnglish")
+        : c.access === "member" ? "memberLevel" : "freeLevel";
       const lic = c.licensing || {};
       const objectives = Array.isArray(c.objectives) ? c.objectives.slice(0, 3) : [];
       return `
         <article class="cur-card cur-course-card" role="listitem" data-course-id="${escapeHtml(c.id)}">
           <div class="cur-course-top">
             <div class="cur-badges">
-              <span class="status-badge">${escapeHtml(c.language === "japanese" ? "日语" : "英语")}</span>
+              <span class="status-badge">${escapeHtml(uiText(c.language === "japanese" ? "languageJa" : "languageEn"))}</span>
               <span class="cur-level-pill">${escapeHtml(c.level_label || c.level_code)}</span>
               <span class="meta-line">v${escapeHtml(c.version || "1.0.0")}</span>
             </div>
@@ -750,13 +766,14 @@ export function createCurriculumController({
             </div>
             <progress class="cur-progress-bar" max="100" value="${compPct}"></progress>
           </div>
+          <p class="meta-line" data-course-access="${escapeHtml(c.access || "")}">${escapeHtml(uiText(accessLabel))}</p>
           <div class="cur-course-actions">
-            <button class="primary cur-open-course-btn" type="button" data-open-course="${escapeHtml(c.id)}">
+            <button class="primary cur-open-course-btn" ${locked ? "disabled" : ""} type="button" data-open-course="${escapeHtml(c.id)}">
               ${escapeHtml(uiText(hasContinue ? "continueCourse" : "openCourse"))}
             </button>
             ${hasContinue ? `
               <button class="button-secondary" type="button" data-continue-lesson="${escapeHtml(c.progress.last_lesson_id)}" data-course-id="${escapeHtml(c.id)}">
-                直接定位上次章节
+                ${escapeHtml(uiText("resumeLesson"))}
               </button>
             ` : ""}
           </div>
@@ -811,7 +828,7 @@ export function createCurriculumController({
 
     hero.innerHTML = `
       <div class="cur-badges">
-        <span class="status-badge">${escapeHtml(c.language === "japanese" ? "日语" : "英语")}</span>
+        <span class="status-badge">${escapeHtml(uiText(c.language === "japanese" ? "languageJa" : "languageEn"))}</span>
         <span class="cur-level-pill">${escapeHtml(c.level_label || c.level_code)}</span>
         <span class="meta-line">课程包版本 v${escapeHtml(c.version || "")}</span>
       </div>
@@ -1415,6 +1432,7 @@ export function createCurriculumController({
           if (slot) slot.innerHTML = renderExerciseFeedbackHtml(ex);
           return;
         }
+        if (handleCourseLock(error)) return;
         const message = error?.message || "提交失败，请检查作答内容";
         if (errEl) {
           errEl.textContent = message;
@@ -1423,6 +1441,25 @@ export function createCurriculumController({
         showToast(message, "error");
       }
     });
+  }
+
+  function handleCourseLock(error) {
+    if (error?.code !== "curriculum_language_required") return false;
+    clearDecks();
+    state.lessonDetail = null;
+    state.courseDetail = null;
+    state.dueReview = null;
+    state.dueReviewFeedback = null;
+    state.selectedLessonId = "";
+    state.selectedCourseId = "";
+    for (const id of ["curriculumLessonContent", "curriculumExerciseList", "curriculumLessonReviewTasks", "curriculumLessonHead"]) {
+      el(id)?.replaceChildren();
+    }
+    renderDueReviewPanel();
+    setView("catalog");
+    void loadOverviewAndCatalog().catch(() => {});
+    showToast(error.message, "warning");
+    return true;
   }
 
   async function handleMarkStudied() {
@@ -1454,6 +1491,7 @@ export function createCurriculumController({
         }
         showToast("已记录章节学习进度", "success");
       } catch (error) {
+        if (handleCourseLock(error)) return;
         showToast(error?.message || "记录学习进度失败", "error");
       }
     });
@@ -1479,6 +1517,7 @@ export function createCurriculumController({
         renderLesson();
         showToast(uiText("lessonCompletePass"), "success");
       } catch (error) {
+        if (handleCourseLock(error)) return;
         const message = error?.message || "尚不满足章节完成条件";
         if (errEl) {
           errEl.textContent = message;
@@ -1518,7 +1557,8 @@ export function createCurriculumController({
       renderCourseDetail();
       setStatusPill(uiText("ready"), "info");
     } catch (error) {
-      const cached = readSnapshot(`course:${state.selectedCourseId}`);
+      if (handleCourseLock(error)) return;
+      const cached = !error?.status && readSnapshot(`course:${state.selectedCourseId}`);
       if (cached) {
         state.courseDetail = cached;
         setView("detail", { syncUrl: pushHistory });
@@ -1544,7 +1584,8 @@ export function createCurriculumController({
       renderLesson();
       setStatusPill(uiText("ready"), "info");
     } catch (error) {
-      const cached = readSnapshot(`lesson:${state.selectedLessonId}`);
+      if (handleCourseLock(error)) return;
+      const cached = !error?.status && readSnapshot(`lesson:${state.selectedLessonId}`);
       if (cached) {
         state.lessonDetail = cached;
         setView("lesson", { syncUrl: pushHistory });

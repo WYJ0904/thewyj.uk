@@ -15,6 +15,7 @@ export const TASK49_LEVEL_TAXONOMY = Object.freeze([
   { code: "cefr_b1", language: "english", label: "CEFR B1", order: 13 },
   { code: "cefr_b2", language: "english", label: "CEFR B2", order: 14 },
   { code: "cefr_c1", language: "english", label: "CEFR C1", order: 15 },
+  { code: "cefr_c2", language: "english", label: "CEFR C2", order: 16 },
 ]);
 
 const TAXONOMY_BY_CODE = new Map(TASK49_LEVEL_TAXONOMY.map((item) => [item.code, item]));
@@ -1409,7 +1410,7 @@ export function formatExpectedAnswerSummary(exercise, answerSpec) {
   }
   if (spec.type === "sentence_order") {
     const tileMap = new Map((payload.tiles || []).map((t) => [t.id, t.text]));
-    return (spec.expected_ids || []).map((id) => tileMap.get(id) || id).join("");
+    return (spec.expected_ids || []).map((id) => tileMap.get(id) || id).join(payload.word_separator === " " ? " " : "");
   }
   return "";
 }
@@ -1496,7 +1497,7 @@ export function gradeCurriculumExercise(exerciseRow, submittedAnswer, language =
     }
     correct = expectedIds.every((id, idx) => String(orderIds[idx]) === String(id));
     const tileMap = new Map((payload.tiles || []).map((t) => [t.id, t.text]));
-    userDisplay = orderIds.map((id) => tileMap.get(String(id)) || id).join("");
+    userDisplay = orderIds.map((id) => tileMap.get(String(id)) || id).join(payload.word_separator === " " ? " " : "");
   } else {
     throw new CurriculumError("题型评分配置无效", 500, "curriculum_grader_invalid");
   }

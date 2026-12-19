@@ -45,15 +45,18 @@ export function checkArchitectureLayer(meta, release) {
     .update(JSON.stringify(task52Baseline(urls, release).map(url => url.replaceAll(release,'RELEASE')))).digest('hex');
   const loading = ['/js/core/entry-guard.js','/assets/knowledge.css','/assets/curriculum.css','/assets/profile.css'];
   assert.deepEqual(meta.loading, loading.map(path => path+'?release='+release));
+  assert.deepEqual(meta.bills, ["/js/finance/bill-dialog.js","/js/finance/bill-import.js","/js/knowledge/clip.js","/js/knowledge/clip-doc.js"].map(path => path + "?release=" + release));
+  assert.deepEqual(meta.learning, ["/js/language/listening.js","/js/core/zip.js","/js/language/diagnosis.js","/js/language/diagnosis-files.js"].map(path => path + "?release=" + release));
+  assert.deepEqual(meta.rewards, ["/js/core/progress-poster.js", "/js/membership/invites.js"].map(path => path + "?release=" + release));
   assert.deepEqual(meta.capsule, ["/js/core/status-capsule.js?release=" + release]);
-  const previous = meta.required.filter(url => !meta.architecture.includes(url) && !meta.loading.includes(url) && !meta.capsule.includes(url));
-  const keys = Object.keys(meta.integrity).filter(url => !meta.architecture.includes(url) && !meta.loading.includes(url) && !meta.capsule.includes(url));
+  const previous = meta.required.filter(url => !meta.architecture.includes(url) && !meta.loading.includes(url) && !meta.capsule.includes(url) && !meta.rewards.includes(url) && !meta.learning.includes(url) && !meta.bills.includes(url));
+  const keys = Object.keys(meta.integrity).filter(url => !meta.architecture.includes(url) && !meta.loading.includes(url) && !meta.capsule.includes(url) && !meta.rewards.includes(url) && !meta.learning.includes(url) && !meta.bills.includes(url));
   assert.equal(previous.length,109);
   assert.equal(keys.length,100);
   assert.equal(fingerprint(previous),'3e101b46353e81fca43c7de89ee9e03fde8f2f3ef77a9f16e670134ee5162567');
   assert.equal(fingerprint(keys),'f2f4e9b4783e6d98200117d4b00e1b46d9399a11beea513b2a4d625ee82ad823');
   assert.equal(meta.architecture.length,26);
   assert.deepEqual(meta.architecture, additions.map(path => path+'?release='+release));
-  assert.deepEqual(meta.required, [...previous,...meta.architecture,...meta.loading,...meta.capsule]);
-  for (const url of [...meta.architecture,...meta.loading,...meta.capsule]) assert.match(meta.integrity[url],/^[a-f0-9]{64}$/);
+  assert.deepEqual(meta.required, [...previous,...meta.architecture,...meta.loading,...meta.capsule,...meta.rewards,...meta.learning,...meta.bills]);
+  for (const url of [...meta.architecture,...meta.loading,...meta.capsule,...meta.rewards,...meta.learning,...meta.bills]) assert.match(meta.integrity[url],/^[a-f0-9]{64}$/);
 }

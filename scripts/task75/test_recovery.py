@@ -1,0 +1,252 @@
+import copy
+import json
+import sqlite3
+import tempfile
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from cryptography.exceptions import InvalidTag
+
+import bundle
+import policy
+import replicate
+import run
+import verify
+
+
+class Memory:
+    def __init__(self):
+        self.data = {}
+
+    def read(self, name):
+        return self.data[name]
+
+    def put(self, name, data):
+        if self.data.setdefault(name, data) != data:
+            raise ValueError()
+
+
+class Recovery(unittest.TestCase):
+    def setUp(self):
+        self.keys = [b"a" * 32, b"b" * 32]
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        for module in (bundle, run):
+            p = patch.object(module, "vault", Path(self.tmp.name))
+            p.start()
+            self.addCleanup(p.stop)
+
+    def test_envelope(self):
+        payload = {"data": "synthetic marker"}
+        a = bundle.encrypted(payload, self.keys)
+        self.assertNotIn(b"synthetic marker", a)
+        self.assertNotEqual(a, bundle.encrypted(payload, self.keys))
+        self.assertEqual(bundle.decrypt(a, self.keys), payload)
+        for k in ([b"c" * 32, self.keys[1]], [self.keys[0], b"c" * 32]):
+            with self.assertRaises(InvalidTag):
+                bundle.decrypt(a, k)
+        for off in (5, 8, -1):
+            data = bytearray(a)
+            data[off] ^= 1
+            with self.assertRaises(InvalidTag):
+                bundle.decrypt(bytes(data), self.keys)
+
+    def test_sql(self):
+        im = {
+            "ddl": [
+                {
+                    "type": "table",
+                    "name": "t",
+                    "sql": "CREATE TABLE t(id INTEGER PRIMARY KEY, n BLOB, x INTEGER GENERATED ALWAYS AS (id*2))",
+                }
+            ],
+            "data": {
+                "t": {
+                    "columns": ["__rid__", "id", "n", "x"],
+                    "rows": [[9, 9, [0, 255], 18]],
+                }
+            },
+        }
+        db = verify.restore(im)
+        self.addCleanup(db.close)
+        self.assertEqual(db.execute("select n from t").fetchone()[0], b"\0\xff")
+        with self.assertRaises(sqlite3.OperationalError):
+            db.execute("delete from t")
+        im["data"]["t"]["rows"][0][-1] = 0
+        with self.assertRaises(RuntimeError):
+            verify.restore(im)
+
+    def test_retries(self):
+        with patch("replicate.time.sleep") as wait:
+            from unittest.mock import Mock
+
+            f = Mock(side_effect=[TimeoutError(), TimeoutError(), 7])
+            self.assertEqual(replicate.retry(f), 7)
+            self.assertEqual(wait.call_count, 2)
+
+    def test_resume_partial(self):
+        part = bundle.persist(bundle.encrypted({"data": 1}, self.keys))
+        root = bundle.persist(
+            bundle.encrypted({"files": [], "finance": part}, self.keys)
+        )
+        first, second = Memory(), Memory()
+        events = []
+
+        def drill(tag, read, keys):
+            bundle.load(tag, read, keys)
+            bundle.load(part, read, keys)
+            return {"capture": time.time()}
+
+        with patch("replicate.drill", side_effect=drill):
+            put = second.put
+
+            def interrupt(n, b):
+                if n == root:
+                    raise ValueError("sensitive")
+                put(n, b)
+
+            second.put = interrupt
+            self.assertFalse(
+                run.replicate(
+                    root,
+                    self.keys,
+                    {"R2": lambda: first, "Drive": lambda: second},
+                    events.append,
+                )
+            )
+            self.assertNotIn("sensitive", json.dumps(events))
+            self.assertIn(root + ".complete", first.data)
+            self.assertEqual(list(second.data), [part])
+            second.put = put
+            replicate.publish(second, root, self.keys)
+            self.assertEqual(first.data, second.data)
+            second.data[part] = b"broken"
+            with self.assertRaises(RuntimeError):
+                replicate.recover(second, root, self.keys)
+
+    def test_reuse(self):
+        stamp = ["etag", "time", 1]
+        with (
+            patch("bundle.version", return_value=stamp),
+            patch("bundle.obj", return_value=b"x") as fetch,
+        ):
+            first = bundle.pack_files([("b", "k")], self.keys, [])
+            self.assertEqual(first, bundle.pack_files([("b", "k")], self.keys, first))
+            self.assertEqual(fetch.call_count, 1)
+
+    def test_retention(self):
+        now = 40 * 86400
+        history = [
+            {
+                "at": 10 * 86400,
+                "root": "old",
+                "parts": ["shared", "unique"],
+                "verified": set(),
+            },
+            {"at": now, "root": "new", "parts": ["shared"], "verified": {"R2"}},
+        ]
+        self.assertFalse(policy.retention(history, now, set()))
+        history[1]["verified"].add("Drive")
+        self.assertFalse(policy.retention(history, now, {"unique"}))
+        self.assertEqual(policy.retention(history, now, set()), ["old", "unique"])
+
+    def test_fences(self):
+        a = sqlite3.connect(":memory:")
+        self.addCleanup(a.close)
+        a.executescript(
+            "create table task12_users(id,deleted);insert into task12_users values('u',0)"
+        )
+        past = {
+            "start": 1,
+            "end": 2,
+            "images": [
+                {
+                    "ddl": [],
+                    "data": {
+                        "task12_users": {
+                            "columns": ["id", "deleted"],
+                            "rows": [["u", 0]],
+                        },
+                        "task13_payment_orders": {
+                            "columns": ["state"],
+                            "rows": [["pending"]],
+                        },
+                    },
+                },
+                {"ddl": [], "data": {}},
+            ],
+        }
+        current = copy.deepcopy(past)
+        current.update(start=3, end=4, before=["a", "d"], after=["a", "d"])
+
+        def check():
+            return policy.compare(past, current, (a, None), 5)
+
+        with patch("policy.references", return_value={}):
+            self.assertFalse(check()["promotion"])
+            t = current["images"][0]["data"]
+            t["task73_tombstones"] = {"columns": ["subject"], "rows": [["u"]]}
+            with self.assertRaisesRegex(RuntimeError, "tombstone"):
+                check()
+            del t["task73_tombstones"]
+            t["task13_payment_orders"]["rows"] = [["cancelled"]]
+            with self.assertRaisesRegex(RuntimeError, "lifecycle"):
+                check()
+            t["task13_payment_orders"]["rows"] = [["pending"]]
+            current["images"][1]["data"]["ds_wallet_postings"] = {
+                "columns": ["id"],
+                "rows": [["later"]],
+            }
+            with self.assertRaisesRegex(RuntimeError, "journal"):
+                check()
+        with (
+            patch("policy.references", side_effect=[{}, {"expired": 1}]),
+            self.assertRaisesRegex(RuntimeError, "expired"),
+        ):
+            check()
+
+    def test_schema_drift(self):
+        with self.assertRaisesRegex(RuntimeError, "unreviewed"):
+            verify.validate(
+                {
+                    "before": ["a", "b"],
+                    "after": ["a", "b"],
+                    "images": [{"ddl": []}, {"ddl": []}],
+                }
+            )
+        with self.assertRaisesRegex(RuntimeError, "drift"):
+            verify.validate({"before": ["a", "b"], "after": ["a", "c"]})
+
+    def test_drive_permissions(self):
+        with (
+            patch.dict("os.environ", T75_DRIVE_FOLDER="private"),
+            patch.object(
+                replicate.Drive,
+                "request",
+                return_value=b'{"shared":true,"ownedByMe":true}',
+            ),
+            self.assertRaisesRegex(RuntimeError, "permissions"),
+        ):
+            replicate.Drive()
+
+    def test_r2_permissions(self):
+        import destinations
+
+        with (
+            patch.object(destinations.s, "api", return_value={"enabled": True}),
+            self.assertRaisesRegex(RuntimeError, "privacy"),
+        ):
+            destinations.private()
+
+    def test_private_alert(self):
+        run.record({"result": "FAILED", "stage": "fixture"})
+        self.assertEqual(
+            (run.vault / "alerts.jsonl").read_bytes(),
+            (run.vault / "audit.jsonl").read_bytes(),
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,5 +1,5 @@
-import { displayLanguage } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
-import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261219-aeris-hotfix-66-r2';
+import { displayLanguage } from '../core/locale.js?release=20261220-aeris-acceptance-84';
+import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261220-aeris-acceptance-84';
 
 function localized(row, index, original) {
   const locale = displayLanguage();
