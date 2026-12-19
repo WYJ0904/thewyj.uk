@@ -296,10 +296,10 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/entry-guard.js?release=20261219-aeris-joint-72-75": "c7b18569fbbbd0ef79ce1fc90671ff36eadc0c82daf6a8c24b6c78935a26fc17",
   "/assets/knowledge.css?release=20261219-aeris-joint-72-75": "7215540826736af0699450ebde1641a5a97c9c24a6e4b4046afc60bbe7a58ec7",
   "/assets/curriculum.css?release=20261219-aeris-joint-72-75": "e6bcab389fbaaf72e23a2ecbe04f3a0ea96aa6369e3d0c719e43eae4184c98c4",
-  "/assets/profile.css?release=20261219-aeris-joint-72-75": "832612419e4af339c82b60637f2c9db88fefdd3e36ba762f00c3a951ed122740",
+  "/assets/profile.css?release=20261219-aeris-joint-72-75": "f4bebfe67e52cf5349686320dc52e9bc053791abed9105b677cb08974605c32f",
   "/js/core/status-capsule.js?release=20261219-aeris-joint-72-75": "118f610cb6270d8eff33b481e77c653ba9d17cc865e4a4166a53e03bd5dd0fc4"
 });
-const PUBLICATION_HASH = "c21833e6d872a7a97a608b014973094637182f97eca0430550e6bc12c06c1e9a";
+const PUBLICATION_HASH = "3644a01e3efff3c4da8235fa4862f8f28ffff77278cb09eaa46037742cba6232";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
