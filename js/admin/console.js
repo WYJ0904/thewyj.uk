@@ -1740,6 +1740,8 @@ export function createAdminConsole(host) {
     annual: "ops74.annual",
     active: "ops74.active",
     retention: "ops74.retention",
+    d7: "ops74.d7",
+    d30: "ops74.d30",
     learners: "ops74.learners",
     aiUsers: "ops74.aiUsers",
     signups: "ops74.signups",
@@ -1862,7 +1864,7 @@ export function createAdminConsole(host) {
       html+=live("Aeris",[["pending",s.pending],["reports",s.reports],["incidents",s.incidents],["stopped",s.stopped],
         ["used",s.used,"gb"],["held",s.reserved,"gb"]]);
       html+=freshness(a.observed,Math.max(s.lastLearning||0,s.lastAI||0));
-      html+=group("Aeris · "+text("activity"),a.periods,[...activity,["learners","people"],["aiUsers","people"]]);
+      html+=group("Aeris · "+text("activity"),a.periods,[...activity,["d7","rate","returned7","eligible7"],["d30","rate","returned30","eligible30"],["learners","people"],["aiUsers","people"]]);
       html+=group("Aeris · "+text("growth"),a.periods,[["signups","people"],["applicants","people"],["buyers","people"],["conversion","rate","buyers","applicants"]]);
       if (a.daily.some(row=>row.actual!==null || row.estimated!==null)) {
         html+='<div class="ops-charts">'+trend("Aeris",a,"actual",true)+trend("Aeris",a,"estimated",true)+'</div>';

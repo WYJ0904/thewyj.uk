@@ -34,10 +34,18 @@ function period(db, stop, width) {
   const start = stop-width;
   return db.prepare(`
     WITH events AS (
-      SELECT user_id,accepted_at>=?1 recent,1 learning FROM task26_learning_events
+      SELECT user_id,accepted_at>=?1 recent,1 learning, date(accepted_at,'+8 hours') active_date FROM task26_learning_events
        WHERE kind='answer_submitted' AND accepted_at>=?3 AND accepted_at<?2
       UNION ALL
-      SELECT subject,created>=?4,0 FROM task70_ai WHERE created>=?6 AND created<?5 AND state='complete'
+      SELECT subject,created>=?4,0,date(created/1000,'unixepoch','+8 hours') FROM task70_ai WHERE created>=?6 AND created<?5 AND state='complete'
+    ), return_days AS (
+      SELECT u.id, offsets.lag, date(u.registered_at,'+8 hours','+'||offsets.lag||' days') expected
+      FROM task12_users u CROSS JOIN (SELECT 7 lag UNION ALL SELECT 30) offsets
+      WHERE expected >= date(?1,'+8 hours') AND expected < date(?2,'+8 hours')
+    ), retention AS (
+      SELECT r.id,r.lag,max(e.user_id IS NOT NULL) returned FROM return_days r
+      LEFT JOIN events e ON e.user_id=r.id AND e.recent=1 AND e.active_date=r.expected
+      GROUP BY r.id,r.lag
     ), people AS (
       SELECT user_id,max(recent) current_window,min(recent)=0 previous_window,
         max(recent AND learning) learns,max(recent AND NOT learning) usesAI
@@ -57,6 +65,10 @@ function period(db, stop, width) {
     SELECT count(*) FILTER(WHERE current_window) AS active,
       count(*) FILTER(WHERE previous_window) AS cohort,
       count(*) FILTER(WHERE current_window AND previous_window) AS retained,
+      (SELECT count(*) FROM retention WHERE lag=7) AS eligible7,
+      (SELECT count(*) FROM retention WHERE lag=7 AND returned) AS returned7,
+      (SELECT count(*) FROM retention WHERE lag=30) AS eligible30,
+      (SELECT count(*) FROM retention WHERE lag=30 AND returned) AS returned30,
       count(*) FILTER(WHERE learns) AS learners,count(*) FILTER(WHERE usesAI) AS aiUsers,
       (SELECT count(*) FROM task12_users WHERE registered_at>=?1 AND registered_at<?2) AS signups,
       (SELECT count(*) FROM funnel) AS applicants,(SELECT count(*) FROM funnel WHERE paid) AS buyers,
