@@ -5979,6 +5979,9 @@ async function boot() {
   });
   window.addEventListener("pagehide", (event) => {
     if (visibleWorkspaceUrl) workspaces.remember(location, window.scrollY, history.state);
+    // Record scroll before a disappearing in-flow capsule can move the anchor.
+    if (event.persisted) statusCapsule.collapse();
+    else statusCapsule.dispose();
     if (event.persisted && location.pathname === "/changelog") {
       productFeedback.clearReleasePlans();
       $("productUpdates").replaceChildren();

@@ -229,10 +229,10 @@ export function createStatusCapsule(root, actions) {
       motion?.cancel();
     } else draw();
   });
-  scope.listen(view, "pagehide", event => {
-    if (event.persisted) collapse();
-    else { reset(); scope.dispose(); }
-  });
+  function dispose() {
+    reset();
+    scope.dispose();
+  }
 
-  return { report, reset, collapse };
+  return { report, reset, collapse, dispose };
 }

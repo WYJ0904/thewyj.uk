@@ -2257,7 +2257,7 @@ body[data-workspace-route="admin"] #statusCapsule { display: none; }
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 44px;
+  min-height: 48px;
   padding: 7px 14px;
   border: 0;
   background: transparent;
@@ -2293,7 +2293,7 @@ body[data-workspace-route="admin"] #statusCapsule { display: none; }
 }
 #statusCapsule .capsule-row .capsule-detail { display: block; }
 #statusCapsule .capsule-row:is([data-state="error"], [data-state="shareError"], [data-state="cleanup"], [data-state="missing"], [data-state="review"]) .capsule-detail { color: var(--ds-error); }
-#statusCapsule .capsule-row button { min-width: 48px; min-height: 44px; }
+#statusCapsule .capsule-row button { min-width: 48px; min-height: 48px; }
 #statusCapsule progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: var(--ds-text); }
 @media (prefers-reduced-motion: no-preference) {
   html[data-p07-ui="enabled"]:not([data-android-reduced-motion="true"]) #statusCapsule .capsule-chevron {
