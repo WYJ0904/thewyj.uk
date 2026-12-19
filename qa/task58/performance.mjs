@@ -3,17 +3,32 @@ import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import { openFixture } from "../task37/fixture.mjs";
-const label = process.argv[2];
+import { relative, sep } from "node:path";
+import { snapshot } from "../task54/snapshot.mjs";
+
+const [label, baseline] = process.argv.slice(2);
 assert.match(label, /^[a-z0-9-]+$/);
 const out = "artifacts/task58/" + label;
 await mkdir(out, { recursive: true });
-const fixture = await openFixture(process.cwd());
+if (baseline) assert.match(baseline, /^[a-f0-9]{40}$/);
+const sources = baseline ? { before:snapshot(baseline), after:snapshot("HEAD") } : null;
+let phase;
+const fixture = await openFixture(process.cwd(), sources ? {
+  readAsset: async file => {
+    const key = relative(process.cwd(),file).split(sep).join("/");
+    assert.ok(sources[phase].has(key), key);
+    return sources[phase].get(key);
+  },
+} : undefined);
 const samples = [], errors = [];
 let browser;
 try {
   browser = await chromium.launch({channel:"chrome"});
   for (const mobile of [false, true]) {
-    for (let run = 1; run <= 5; run++) {
+    const order = sources ? ["before","after","after","before","before","after","after","before","before","after"] : Array(5).fill("after");
+    for (const [i, current] of order.entries()) {
+      phase = current;
+      const run = sources ? Math.floor(i / 2) + 1 : i + 1;
       const ctx = await browser.newContext({
         viewport: mobile ? {width:390, height:844} : {width:1440, height:960},
         locale:"zh-CN", colorScheme:mobile ? "dark" : "light",
@@ -66,8 +81,8 @@ try {
         await p.click("#trialJsonValidateBtn");
         await p.waitForSelector('#trialJsonInput[aria-invalid="true"]');
         assert.equal(await p.inputValue("#trialJsonInput"), "[1,]");
-        samples.push({ mobile, run, ready, ...metrics });
-        console.log({ mobile, run, ready, fcp:metrics.fcp, lcp:metrics.lcp, assets:metrics.assets, decoded:metrics.decoded });
+        samples.push({ phase, mobile, run, ready, ...metrics });
+        console.log({ phase, mobile, run, ready, fcp:metrics.fcp, lcp:metrics.lcp, assets:metrics.assets, decoded:metrics.decoded });
       } finally {
         await ctx.close();
       }
@@ -77,5 +92,5 @@ try {
 } finally {
   await browser?.close();
   await fixture.close();
-  await writeFile(out + "/perf.json", JSON.stringify({ chrome:browser?.version(), samples, errors }, null, 2)+"\n");
+  await writeFile(out + "/perf.json", JSON.stringify({ chrome:browser?.version(), baseline, samples, errors }, null, 2)+"\n");
 }

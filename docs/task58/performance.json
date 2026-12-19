@@ -1,0 +1,225 @@
+{
+  "browser": "159.0.8154.59",
+  "route": "/trial",
+  "before": "930d7ae8f80684e974851e7eedb8dc2a33571181",
+  "after": "cc2cb6493c961a32099c96d9709903c722c21f47",
+  "unit": "milliseconds and decoded JS/CSS bytes",
+  "groups": [
+    {
+      "mobile": false,
+      "phase": "before",
+      "median": {
+        "ready": 1799.4,
+        "fcp": 1812,
+        "lcp": 1812,
+        "requests": 83,
+        "assets": 74,
+        "decoded": 3975805
+      },
+      "samples": [
+        {
+          "ready": 1878,
+          "fcp": 1884,
+          "lcp": 1884,
+          "requests": 83,
+          "assets": 74,
+          "decoded": 3975805
+        },
+        {
+          "ready": 1799.4,
+          "fcp": 1812,
+          "lcp": 1812,
+          "requests": 83,
+          "assets": 74,
+          "decoded": 3975805
+        },
+        {
+          "ready": 1855.3,
+          "fcp": 1864,
+          "lcp": 1864,
+          "requests": 83,
+          "assets": 74,
+          "decoded": 3975805
+        },
+        {
+          "ready": 1730.6,
+          "fcp": 1736,
+          "lcp": 1736,
+          "requests": 83,
+          "assets": 74,
+          "decoded": 3975805
+        },
+        {
+          "ready": 1663.3,
+          "fcp": 1672,
+          "lcp": 1672,
+          "requests": 83,
+          "assets": 74,
+          "decoded": 3975805
+        }
+      ]
+    },
+    {
+      "mobile": false,
+      "phase": "after",
+      "median": {
+        "ready": 1734.1,
+        "fcp": 1740,
+        "lcp": 1740,
+        "requests": 93,
+        "assets": 86,
+        "decoded": 3458702
+      },
+      "samples": [
+        {
+          "ready": 2487,
+          "fcp": 2500,
+          "lcp": 2500,
+          "requests": 93,
+          "assets": 86,
+          "decoded": 3458702
+        },
+        {
+          "ready": 1868.6,
+          "fcp": 1880,
+          "lcp": 1880,
+          "requests": 93,
+          "assets": 86,
+          "decoded": 3458702
+        },
+        {
+          "ready": 1733.9,
+          "fcp": 1740,
+          "lcp": 1740,
+          "requests": 93,
+          "assets": 86,
+          "decoded": 3458702
+        },
+        {
+          "ready": 1734.1,
+          "fcp": 1740,
+          "lcp": 1740,
+          "requests": 93,
+          "assets": 86,
+          "decoded": 3458702
+        },
+        {
+          "ready": 1728.5,
+          "fcp": 1736,
+          "lcp": 1736,
+          "requests": 93,
+          "assets": 86,
+          "decoded": 3458702
+        }
+      ]
+    },
+    {
+      "mobile": true,
+      "phase": "before",
+      "median": {
+        "ready": 8422,
+        "fcp": 8424,
+        "lcp": 8424,
+        "requests": 83,
+        "assets": 74,
+        "decoded": 3975805
+      },
+      "samples": [
+        {
+          "ready": 7839.3,
+          "fcp": 7836,
+          "lcp": 7836,
+          "requests": 83,
+          "assets": 74,
+          "decoded": 3975805
+        },
+        {
+          "ready": 9659.6,
+          "fcp": 9652,
+          "lcp": 9652,
+          "requests": 83,
+          "assets": 74,
+          "decoded": 3975805
+        },
+        {
+          "ready": 8436.2,
+          "fcp": 8432,
+          "lcp": 8432,
+          "requests": 83,
+          "assets": 74,
+          "decoded": 3975805
+        },
+        {
+          "ready": 8014.1,
+          "fcp": 8012,
+          "lcp": 8012,
+          "requests": 83,
+          "assets": 74,
+          "decoded": 3975805
+        },
+        {
+          "ready": 8422,
+          "fcp": 8424,
+          "lcp": 8424,
+          "requests": 83,
+          "assets": 74,
+          "decoded": 3975805
+        }
+      ]
+    },
+    {
+      "mobile": true,
+      "phase": "after",
+      "median": {
+        "ready": 9024.6,
+        "fcp": 9020,
+        "lcp": 9020,
+        "requests": 94,
+        "assets": 87,
+        "decoded": 3737740
+      },
+      "samples": [
+        {
+          "ready": 8031.9,
+          "fcp": 8032,
+          "lcp": 8032,
+          "requests": 94,
+          "assets": 87,
+          "decoded": 3737740
+        },
+        {
+          "ready": 8774.2,
+          "fcp": 8772,
+          "lcp": 8772,
+          "requests": 94,
+          "assets": 87,
+          "decoded": 3737740
+        },
+        {
+          "ready": 10331.2,
+          "fcp": 10328,
+          "lcp": 10328,
+          "requests": 94,
+          "assets": 87,
+          "decoded": 3737740
+        },
+        {
+          "ready": 9233.3,
+          "fcp": 9228,
+          "lcp": 9228,
+          "requests": 94,
+          "assets": 87,
+          "decoded": 3737740
+        },
+        {
+          "ready": 9024.6,
+          "fcp": 9020,
+          "lcp": 9020,
+          "requests": 94,
+          "assets": 87,
+          "decoded": 3737740
+        }
+      ]
+    }
+  ]
+}
