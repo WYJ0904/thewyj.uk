@@ -25,3 +25,9 @@ GET /api/admin/operations?days=30 复用 Task12 会话、Task32 管理员鉴权�
 1. 在各仓 npm ci，使用本地 Miniflare 与合成账户，不导出线上数据。Aeris 执行 npm run build、npm run cf:check、node --test qa/task68-wallet.test.mjs qa/task45/locale.test.mjs local-backend/test_task18_d1_js.mjs local-backend/test_task32_cost_and_membership_js.mjs。
 2. DS 设置 TASK74_AERIS 与 AERIS_WALLET_SOURCE 为本 Aeris 绝对路径。执行 npm run typecheck、npm run lint、npm run build、node --test scripts/db/task74-joint.mjs scripts/db/task68-wallet.test.mjs scripts/db/task11-openai-budget.test.mjs。
 3. Aeris 执行 node qa/task74-browser.mjs 测单站降级，再设置 TASK74_DS 为本 DS 根目录重跑，使用实际签名和隔离的 DS 数据库。Edge 在 1366 和 390 宽度验证普通管理员从账户菜单、所有者从 /admin 进入；检查语言切换、趋势键盘和点击、筛选、权限撤销和成本跳转。截图位于 .wrangler/task74。此处不代表 Hosted CI、Preview、实体设备、真实账单或真实资金验收。
+
+## Aeris 注册日留存
+
+D7 与 D30 分别统计注册后第 7 或第 30 个 UTC+8 自然日落在所选完整期间的账户，当日答题或完成 AI 调用的去重账户为分子。注册日是第 0 天。一次答题和多次调用不重复计人。统计仅覆盖仍有可用历史记录的账户，数据删除可能影响历史比较。沿用少于 10 人不显示比率、分母为零显示缺失的规则，不外推为 DS 或跨站留存。未采集私人内容。
+
+边界测试为 node --test qa/task74-retention.test.mjs，联合浏览器使用 TASK74_DS 对接隔离签名夹具。30 天范围内较早注册者也达到过第 7 天，故同一测试的 D7 分母在 30 天窗口为 2，在 7 天窗口为 1。

@@ -1,5 +1,5 @@
-import { decodeCsv, parseBills, localTime, prepare, digest } from './bill-import.js?release=20261220-aeris-acceptance-84';
-import { SUPPORTED_CURRENCIES, moneyText } from './money.js?release=20261220-aeris-acceptance-84';
+import { decodeCsv, parseBills, localTime, prepare, digest } from './bill-import.js?release=20261220-aeris-joint-84b';
+import { SUPPORTED_CURRENCIES, moneyText } from './money.js?release=20261220-aeris-joint-84b';
 
 const labels={
   open:['导入账单','Import bills','明細を取り込む'],
@@ -28,6 +28,10 @@ const labels={
   time:['当地交易时间','Local payment time','現地の取引日時'],
   expense:['支出','Expense','支出'],
   income:['收入','Income','収入'],
+  record:['账单记录','Record','明細番号'],
+  repair:['需更正','Needs correction','修正が必要'],
+  currency:['币种','Currency','通貨'],
+  retry:['更正后重新核对','Review corrections','修正を再確認'],
   busy:['处理中…','Working…','処理中…'],
   conflict:['账本有变化或待同步项过多，请同步后重新核对。','Ledger changed or queue full. Sync and review again.','変更または同期上限があります。同期して再確認してください。'],
 };
@@ -93,7 +97,7 @@ export function billDialog({owner,live,vision,api,commit,done}){
     if(!file || file.size>2000000)throw Error();
     const bytes=await file.arrayBuffer();
     if(!valid())return;
-    parsed=parseBills(decodeCsv(bytes));
+    parsed=parseBills(decodeCsv(bytes),{review:true});
     $('currency').hidden=parsed.bills.every(b=>b.currency);
     $('form').hidden=false;
   });
@@ -121,15 +125,38 @@ export function billDialog({owner,live,vision,api,commit,done}){
     },'failed');
   }
   $('form').oninput=$('form').onchange=clear;
-  $('review').onclick=()=>run(async()=>{
+  async function review(){
     clear();
     const bills=parsed?.bills || [{key,amount:$('amount').value.trim(),merchant:$('merchant').value.trim(),direction:$('direction').value,time:localTime($('time').value)}];
-    const result=await prepare(bills,owner.accountId,$('currency').value,owner.store.transactions,owner.store.categories);
+    if(parsed && !$('currency').value && bills.some(b=>!b.currency))throw Error();
+    const result=await prepare(bills,owner.accountId,$('currency').value,owner.store.transactions,owner.store.categories,{review:!!parsed});
     if(!valid())return;
     const rows=result.items;
     const list=$('list');
     const categories=owner.store.categories||{};
     const checks=[];
+    for(const {bill,field} of result.issues){
+      const row=document.createElement('li');
+      const prompt=document.createElement('label');
+      const input=$(field).cloneNode(true);
+      input.removeAttribute('data-b');
+      input.hidden=false;
+      input.value=field==='time'?'':bill[field];
+      input.setAttribute('aria-invalid','true');
+      prompt.textContent=label('record')+' '+bill.record+' · '+bill.merchant+' · '+label('repair')+' · '+label(field);
+      input.oninput=()=>{
+        if(!valid()||busy)return;
+        if(field==='time'){
+          try{bill.time=localTime(input.value);}catch{bill.time=0;}
+        }else bill[field]=input.value;
+        if(field==='merchant')delete bill.category_id;
+        preview=null;$('save').hidden=true;
+        for(const box of checks)box.disabled=true;
+        if($('all'))$('all').disabled=$('none').disabled=true;
+        $('status').textContent=label('retry');
+      };
+      prompt.append(input);row.append(prompt);list.append(row);
+    }
     function summarize(){
       preview=rows.filter((_,i)=>checks[i].checked);
       const totals=new Map();
@@ -138,6 +165,7 @@ export function billDialog({owner,live,vision,api,commit,done}){
         totals.set(k,(totals.get(k)||0n)+BigInt(item.amount_minor));
       }
       const summary=[label('add')+' '+preview.length,label('dup')+' '+(result.duplicates+(parsed?.duplicates||0)+rows.filter(r=>r.similar).length),label('skip')+' '+(parsed?.skipped||0)];
+      if(result.issues.length)summary.push(label('repair')+' '+result.issues.length);
       for(const [k,sum] of totals)summary.push(k+' '+moneyText(sum,k.slice(0,3)));
       $('status').textContent=summary.join(' · ');
       $('save').hidden=!preview.length;
@@ -155,7 +183,7 @@ export function billDialog({owner,live,vision,api,commit,done}){
       const box=document.createElement('input');
       box.type='checkbox';box.checked=!similar&&bill.selected!==false;
       box.onchange=()=>{bill.selected=box.checked;summarize();};checks.push(box);
-      line.append(box,[similar?label('check'):'',new Date(item.occurred_at_ms).toLocaleString(document.documentElement.lang),item.merchant,label(item.direction),item.currency,moneyText(item.amount_minor,item.currency),categories[item.category_id]?.name].filter(Boolean).join(' · '));
+      line.append(box,[bill.record?label('record')+' '+bill.record:'',similar?label('check'):'',new Date(item.occurred_at_ms).toLocaleString(document.documentElement.lang),item.merchant,label(item.direction),item.currency,moneyText(item.amount_minor,item.currency),categories[item.category_id]?.name].filter(Boolean).join(' · '));
       row.append(line);list.append(row);
       if(!parsed)continue;
       const editor=document.createElement('details');
@@ -191,10 +219,15 @@ export function billDialog({owner,live,vision,api,commit,done}){
       };
     }
     summarize();
-  });
+  }
+  $('review').onclick=()=>run(review);
   $('save').onclick=()=>run(()=>{
     if(!preview?.length || !commit(preview))throw Error();
-    close();
+    if(parsed && $('list').querySelector('[aria-invalid]')){
+      const saved=new Set(preview.map(r=>r.bill));
+      parsed.bills=parsed.bills.filter(b=>!saved.has(b));
+      return review();
+    }else close();
   },'conflict');
   $('close').onclick=close;
   d.oncancel=e=>{e.preventDefault();close();};

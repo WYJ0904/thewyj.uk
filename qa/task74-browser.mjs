@@ -17,6 +17,11 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
         .bind(id+i,id,end-(7-i)*day,Number(["t40base","t40owner"].includes(id))).run();
     }
   }
+  // Day zero is registration in UTC+8. Both return dates land yesterday.
+  for(const [user,age] of [['t40base',8],['t40other',31]]) {
+    await db.prepare("UPDATE task12_users SET registered_at=? WHERE id=?")
+      .bind(new Date(end-age*day).toISOString(),user).run();
+  }
   const ds=process.env.TASK74_DS;
   const browser=await chromium.launch({channel:'msedge'});
   let detach;
@@ -47,11 +52,17 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
       assert.equal(response.status(),200);
       assert.match(response.headers()['cache-control'],/no-store/);
       const summary=await response.json();
+      const [current]=summary.aeris.periods;
+      // The older account also reached day seven 24 days ago, with no activity that day.
+      assert.deepEqual([current.eligible7,current.returned7,current.eligible30,current.returned30],[2,1,1,1]);
       if(ds) assert.equal(summary.ds.periods[0].active,1);
       else assert.equal(summary.ds,null);
       await page.locator('.ops-live').first().waitFor();
       assert.equal(await page.locator('.ops-live').count(),ds ? 2 : 1);
+      const week=page.waitForResponse(r=>r.url().includes('/api/admin/operations?days=7'));
       await page.selectOption('#operationsDays','7');
+      const [seven]=(await (await week).json()).aeris.periods;
+      assert.deepEqual([seven.eligible7,seven.returned7,seven.eligible30,seven.returned30],[1,1,1,1]);
       await page.locator('.ops-live').first().waitFor();
       assert.equal(await page.locator('.ops-live').count(),ds ? 2 : 1);
       const slider=page.locator('#trend-Aeris-active');

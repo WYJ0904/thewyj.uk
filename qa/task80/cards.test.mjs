@@ -2,7 +2,7 @@ import { referenceRate } from "../../functions/_lib/finance-fx.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { withLocalApp } from "../task40/browser-local.mjs";
-import { cardAccess,cardsRequest,extractChunk,parseRanking } from "../../functions/_lib/task80-cards.mjs";
+import { cardAccess,cardsRequest,documentQueue,extractChunk,parseRanking } from "../../functions/_lib/task80-cards.mjs";
 
 test("verbatim private material and bounded AI selections",async()=>{
   const j=await extractChunk({content_text:"学校で日本語を勉強しています。"},"japanese");
@@ -77,6 +77,33 @@ test("private D1 import, owner and membership guards, duplicate confirmation and
    assert.equal(await count(),0);
    await assert.rejects(invoke(save),{status:404});
    const page=await invoke({...preview,docs:["document2"]});
+   const replacement={action:"save",docs:["document2"],selection:page.cards.slice(0,2).map(({id,chunk})=>({
+     id,chunk,edit:{front:"Mountain term",back:"alpine"}
+   }))};
+   for(const edit of [{front:" "},{front:42},{back:"x".repeat(151)},{front:"same",back:" SAME "},{id:"spoof"},null]){
+     await assert.rejects(invoke({...replacement,selection:[{...replacement.selection[0],edit}]}),{status:400});
+   }
+   await assert.rejects(invoke(replacement,user),{status:404});
+   await assert.rejects(invoke({...replacement,selection:[{...replacement.selection[0],chunk:"chunk0003"}]}),{status:409});
+   assert.equal(await count(),0);
+   assert.deepEqual(await invoke(replacement),{added:1,total:2});
+   assert.deepEqual(await invoke(replacement),{added:0,total:2});
+   const queue=async()=> (await invoke({action:"queue"})).cards;
+   const [edited]=await queue();
+   assert.equal(edited.front,"Mountain term");
+   assert.ok(!("back" in edited || "edit" in edited || "state_json" in edited));
+   const review={action:"review",id:edited.id,revision:0,event:crypto.randomUUID(),answer:"ALPINE"};
+   const grade=await invoke(review);
+   assert.ok(grade.correct && grade.back==="alpine");
+   assert.deepEqual(await invoke(review),grade);
+   assert.deepEqual(await queue(),[]);
+   assert.equal((await documentQueue(db,owner.id,"english",grade.due+1))[0].front,"Mountain term");
+   await db.exec("UPDATE task48_knowledge_chunks SET content_text='Changed source paragraph.' WHERE doc_id='document2'");
+   assert.deepEqual(await documentQueue(db,owner.id,"english",grade.due+1),[]);
+   await assert.rejects(invoke(review),{status:409});
+   await assert.rejects(invoke(replacement),{status:409});
+   await db.prepare("UPDATE task48_knowledge_chunks SET content_text=? WHERE doc_id='document2'")
+     .bind("alpine: growing high in the mountains\nAlthough the river was low, we crossed carefully.").run();
    await invoke({...save,docs:["document2"],selection:page.cards.map(({id,chunk})=>({id,chunk}))});
    await db.exec("DELETE FROM task48_knowledge_chunks WHERE doc_id='document2'");
    assert.equal(await count(),0);

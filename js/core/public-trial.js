@@ -1,5 +1,5 @@
-import { t, setMessageText } from "./i18n.js?release=20261220-aeris-acceptance-84";
-import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261220-aeris-acceptance-84";
+import { t, setMessageText } from "./i18n.js?release=20261220-aeris-joint-84b";
+import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261220-aeris-joint-84b";
 
 export function createPublicTrial({
   normalizeKana, normalizeQuizLanguage, state, renderAccountUi,
@@ -433,13 +433,21 @@ export function createPublicTrial({
 // The existing local quiz and tools remain usable when the guest service is disabled.
 const guestCopy = {
   title:['继续试玩','Try more','さらに試す'],
-  intro:['访客资料保留 24 小时。注册可接收仍有效的进度、偏好、AI 记录和快传文件，聊天不会转入账户。','Your guest session lasts 24 hours. Register to keep current quiz progress, preferences, AI history and active transfers. Chats stay temporary.','ゲスト情報は24時間有効です。登録すると有効な学習記録、設定、AI履歴、転送ファイルを引き継げます。チャットは対象外です。'],
+  intro:['访客资料保留 24 小时。注册可接收仍有效的进度、偏好、AI 记录和快传文件，聊天不会转入账户。','Your guest session lasts 24 hours. Register to keep your study progress, preferences, AI history and active transfers. Chats stay temporary.','ゲスト情報は24時間有効です。登録すると有効な学習記録、設定、AI履歴、転送ファイルを引き継げます。チャットは対象外です。'],
   prompt:['输入一个语言学习问题','Ask a language question','語学の質問を入力'],
   ask:['询问 AI','Ask AI','AI に質問'],
   limits:['同一 IP 每日最多 10 次，成本上限 ¥0.02。额度用尽不影响其他工具。','Up to 10 requests and ¥0.02 of cost per IP daily. Other tools stay available.','同一 IP の上限は1日10回かつ原価 ¥0.02 です。他の機能は引き続き使えます。'],
   transfer:['快传文件','Transfer a file','ファイルを送る'],
   chat:['加密聊天','Encrypted chat','暗号化チャット'],
   expire:['文件每个最多 100 MB，30 分钟后或确认接收即删除。加密房间 30 分钟有效。','Up to 100 MB per file. Files expire in 30 minutes or on receipt. Encrypted rooms last 30 minutes.','ファイルは各100 MBまで。30分後または受取確認時に削除します。暗号化ルームの有効期限は30分です。'],
+  expired:['本次试玩已到期，请重新进入试玩页。','This guest session expired. Reopen the trial page.','体験の有効期限が切れました。体験ページを開き直してください。'],
+  lessons:['免费体验课','Free sample lessons','無料の体験レッスン'],
+  lessonInfo:['每题记录首次作答。注册后可查看试玩记录，继续学习免费课程。','Your first answer counts. Register to keep your trial history and continue the free courses.','各問の初回の解答を記録します。登録すると履歴を確認し、無料コースを続けられます。'],
+  check:['提交答案','Check answer','解答する'],
+  right:['回答正确','Correct','正解'],
+  wrong:['回答有误','Incorrect','不正解'],
+  saved:['已作答','Answered','解答済み'],
+  lessonError:['未能保存，请重试。若试玩已过期，请重新进入。','Could not save. Try again or reopen the trial if your session expired.','保存できませんでした。再試行してください。期限切れの場合は体験ページを開き直してください。'],
   archive:['试玩记录','Trial history','お試し履歴'],
   paused:['游客 AI 额度已用完，其他工具仍可使用。','Guest AI budget reached. Other tools are available.','ゲスト AI の上限に達しました。他の機能は利用できます。'],
   unavailable:['此功能暂不可用，请稍后再试。','Temporarily unavailable. Try again later.','現在利用できません。後でもう一度お試しください。'],
@@ -454,6 +462,8 @@ const trialRoutes = Object.freeze({
   archive: '/api/trial76/archive',
   profile: '/api/trial76/profile',
   received: '/api/trial76/received',
+  lessons: '/api/trial76/lessons',
+  answer: '/api/trial76/answer',
   study: '/api/trial76/study',
   ask: '/api/trial76/ask',
 });
@@ -468,10 +478,99 @@ export async function trialRequest(action,body={},headers={}) {
 export function openGuestSession() {
   return opening ||= trialRequest('session').catch(()=>null).finally(()=>{opening=null});
 }
+function lessonProgress(record) {
+  const results=Object.values(record.results);
+  return copy('saved')+' '+results.length+'/'+record.total+' · '+copy('score')+' '+results.filter(Boolean).length;
+}
+
+function renderSamples(container,lessons,records,valid) {
+  function add(parent,tag,text=''){
+    const node=document.createElement(tag);
+    node.textContent=text;parent.append(node);
+    return node;
+  }
+  if(!lessons.length)return;
+  add(container,'h3').dataset.label='lessons';
+  add(container,'p').dataset.label='lessonInfo';
+  const updates=[];
+  for(const lesson of lessons){
+    const section=add(container,'details');
+    const summary=add(section,'summary');
+    let record=records[lesson.id]||{total:lesson.questions.length,results:{}};
+    const update=()=>summary.textContent=lesson.level+' · '+lesson.title+' · '+lessonProgress(record);
+    updates.push(update);
+    for(const block of lesson.blocks){
+      add(section,'h4',block.title);
+      if(block.body)add(section,'p',block.body);
+      if(block.items){
+        const list=add(section,'ul');
+        for(const item of block.items)add(list,'li',[item.term,item.reading,item.meaning].filter(Boolean).join(' · '));
+      }
+    }
+    for(const q of lesson.questions){
+      const form=add(section,'form');
+      if(q.passage)add(form,'p',q.passage);
+      const prompt=add(form,'p',q.prompt);
+      prompt.id='trial76-'+q.id;
+      form.setAttribute('aria-labelledby',prompt.id);
+      const fields=add(form,'div');
+      if(q.options){
+        for(const option of q.options){
+          const label=add(add(fields,'p'),'label');
+          const input=add(label,'input');
+          input.type='radio';input.name='answer';input.value=option.id;input.required=true;
+          label.append(' '+option.text);
+        }
+      }else{
+        const input=add(add(fields,'label',q.instruction),'input');
+        input.name='answer';input.maxLength=100;input.required=true;
+      }
+      const button=add(form,'button');
+      button.type='submit';button.className='button-secondary';button.dataset.label='check';
+      const message=add(form,'p');
+      message.setAttribute('role','status');
+      const outcome=add(message,'strong');
+      function showResult(){
+        fields.hidden=button.hidden=true;
+        outcome.dataset.label=record.results[q.id]?'right':'wrong';
+        outcome.textContent=copy(outcome.dataset.label);
+      }
+      if(Object.hasOwn(record.results,q.id))showResult();
+      form.onsubmit=async event=>{
+        event.preventDefault();
+        const answer=new FormData(form).get('answer');
+        if(!valid()||button.disabled||button.hidden||!answer?.trim())return;
+        button.disabled=true;
+        fields.inert=true;
+        try{
+          const {progress,explanation}=await trialRequest('answer',{lesson:lesson.id,exercise:q.id,answer});
+          if(!valid())return;
+          record={...progress,results:{...record.results,...progress.results}};
+          update();showResult();
+          message.append(' '+explanation);
+        }catch{
+          if(!valid())return;
+          fields.inert=button.disabled=false;
+          outcome.dataset.label='lessonError';
+          outcome.textContent=copy('lessonError');
+        }
+      };
+    }
+  }
+  container.updateProgress=()=>updates.forEach(update=>update());
+}
+
 export function guestTools({state,bridge,transfer,loadRoomTools}) {
-  let room, generation=0,active=false;
+  let room, expiryTimer, generation=0,active=false;
+  function localNotices(hidden){
+    for(const node of $('trialPage').querySelectorAll('[data-msg="trial.privacy"],[data-msg="trial.scores"]'))node.hidden=hidden;
+  }
   function leave(){
     generation++;active=false;
+    clearTimeout(expiryTimer);
+    localNotices(false);
+    $('trial76Intro')?.remove();
+    $('trial76Lessons')?.remove();
     room?.dispose();room=null;
     $('trial76')?.remove();
   }
@@ -493,6 +592,11 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
       }
       if(!state.session && !$('trialQuizRun')?.matches(':not(.hidden)')) $('trialQuizLanguage').value=profile.language;
     }
+    if(state.session)for(const record of Object.values(profile.quiz.lessons||{})){
+      const line=document.createElement('p');
+      line.textContent=record.level+' · '+record.title+' · '+lessonProgress(record);
+      box.append(line);
+    }
     for(const item of profile.history){
       const detail=document.createElement('details'),summary=document.createElement('summary'),p=document.createElement('p');
       summary.textContent=item.question;p.textContent=item.answer;
@@ -506,12 +610,13 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
     const valid=()=>generation===version && member===!!state.session && !$('trialPage').classList.contains('hidden');
     const status=member?null:await openGuestSession();
     if(!valid()||(!member && !status?.enabled))return;
+    const started=performance.now();
     const existing=await trialRequest(member?'archive':'profile',{},member?bridge.roomHeaders():{}).catch(()=>null);
-    if(!valid() || (member && !existing?.profile))return;
+    if(!valid() || !existing?.profile)return;
     active=!member;
     const root=document.createElement('section');
     root.id='trial76';root.className='trial-workbench';
-    root.innerHTML=`<h2></h2><p data-label="intro"></p>
+    root.innerHTML=`<h2></h2>
       <div class="public-actions"><button type="button" class="button-secondary" data-label="transfer"></button>
       <button type="button" class="button-secondary" data-label="chat"></button></div>
       <p data-label="expire"></p><div id="trial76Room"></div>
@@ -520,16 +625,48 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
       <p aria-live="polite"></p><div id="trial76History"></div>`;
     const find=selector=>root.querySelector(selector),historyBox=find('#trial76History'),msg=find('[aria-live]');
     $('trialPage').querySelector('.trial-footer').before(root);
+    const samples=document.createElement('section');
+    const intro=document.createElement('p');
+    if(!member){
+      localNotices(true);
+      intro.id='trial76Intro';
+      $('trialPage').querySelector('.trial-header').append(intro);
+      samples.id='trial76Lessons';
+      samples.className='trial-workbench';
+      samples.hidden=true;
+      $('trialPage').querySelector('.trial-tool-tabs').before(samples);
+      if(Number.isFinite(existing.remainingMs))expiryTimer=setTimeout(()=>{
+        if(!valid())return;
+        leave();
+        intro.textContent=copy('expired');
+        $('trialPage').querySelector('.trial-header').append(intro);
+      },Math.max(0,existing.remainingMs-(performance.now()-started)));
+    }
     const labels=()=>{
       find('h2').textContent=copy(member?'archive':'title');
+      intro.textContent=copy('intro');
+      samples.updateProgress?.();
+      samples.querySelectorAll('[data-label]').forEach(n=>n.textContent=copy(n.dataset.label));
+      if(member)history(historyBox,existing?.profile);
       root.querySelectorAll('[data-label]').forEach(n=>n.textContent=copy(n.dataset.label));
     };
     labels();
     root.updateLabels=labels;
-    history(historyBox,existing?.profile);
+    if(!member)history(historyBox,existing?.profile);
     if(existing?.profile?.language && $('trialQuizSetup')?.classList.contains('hidden')===false)
       $('trialQuizLanguage').value=existing.profile.language;
     if(member){for(const node of [...root.children])if(node!==historyBox&&node.tagName!=='H2')node.remove();return}
+    trialRequest('lessons').then(({lessons})=>{
+      if(!valid())return;
+      renderSamples(samples,lessons,existing.profile.quiz.lessons||{},valid);
+      samples.hidden=!lessons.length;
+      labels();
+    }).catch(()=>{
+      if(valid()){
+        samples.textContent=copy('unavailable');
+        samples.hidden=false;
+      }
+    });
     find('[data-label=transfer]').onclick=()=>transfer();
     find('[data-label=chat]').onclick=async()=>{
       const target=find('#trial76Room');
@@ -543,7 +680,7 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
         target.scrollIntoView({block:'nearest'});
       }catch{msg.textContent=copy('unavailable')}
     };
-    const form=find('form');
+    const form=find('#trial76Ask');
     form.hidden=!status.ai;
     form.onsubmit=async event=>{
       event.preventDefault();

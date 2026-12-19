@@ -1,3 +1,4 @@
+import { attachClipNotes, saveClipNote } from "./task83-clip-notes.mjs";
 import { cardAccess, cardsRequest } from "./task80-cards.mjs";
 import { logServerError } from "./server-log.mjs";
 import {
@@ -46,6 +47,7 @@ const PRIVATE_NO_STORE_HEADERS = Object.freeze({
 // Declarative route registry aligned with static cloud-only route auditing (Task 15).
 export const KNOWLEDGE_API_ROUTES = Object.freeze(new Set([
   "POST /api/knowledge/cards",
+  "POST /api/knowledge/clip-note",
   "GET /api/knowledge/overview",
   "POST /api/knowledge/uploads/init",
   "POST /api/knowledge/uploads/:id/abort",
@@ -174,6 +176,14 @@ export async function handleTask48KnowledgeRequest(context) {
       return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET, POST" }) });
     }
 
+    const notesEnabled = context.env.TASK83_CLIP === "1" && context.env.TASK83_NOTES === "1";
+    if (pathname === "/api/knowledge/clip-note" && notesEnabled && method === "POST") {
+      const payload = await readFileJson(context.request, 32768);
+      requireAllowedFields(payload, new Set(["id", "revision", "body"]));
+      const saved = await saveClipNote(db, account.id, payload);
+      if (!saved) return apiError("clip_note_conflict", "请刷新后核对笔记", 409, requestId, {headers: PRIVATE_NO_STORE_HEADERS});
+      return jsonResponse({ok:true,revision:saved.revision}, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
     if (pathname === "/api/knowledge/cards" && method === "POST") {
       const payload=await readFileJson(context.request,16384);
       requireAllowedFields(payload,new Set(["action","language","docs","offset","selection","id","revision","event","answer"]));
@@ -187,6 +197,7 @@ export async function handleTask48KnowledgeRequest(context) {
       }
       const data = await getKnowledgeOverview(context, account);
       if (context.env.TASK83_CLIP==="1" && !await protectedStorage(context.env,account.id)) data.clip=true;
+      if (data.clip && notesEnabled) await attachClipNotes(db, account.id, data.documents);
       if (context.env.TASK80_CARDS==="1") data.cards=await cardAccess(context,account);
       return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }

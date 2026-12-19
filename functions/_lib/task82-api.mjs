@@ -23,14 +23,17 @@ function content(raw) {
 
 async function progress(db, user, language) {
   const {results} = await db.prepare(`SELECT knowledge_id AS topic,question_id AS question,
-      count(*) AS attempts,sum(1-correct) AS errors,max(seq) AS cursor
+      count(*) AS attempts,sum(1-correct) AS errors,max(seq) AS cursor, sum(source='review') AS reviews, min(accepted_at) AS first, max(accepted_at) AS last
     FROM task26_learning_events WHERE user_id=? AND language=? AND kind='answer_submitted'
       AND correct IS NOT NULL GROUP BY knowledge_id,question_id ORDER BY cursor DESC`).bind(user,language).all();
   const topics = new Map(), mistakes = [];
-  let attempts = 0, errors = 0;
+  let attempts = 0, errors = 0, reviews = 0, first, last;
   for (const row of results) {
     attempts += row.attempts;
     errors += row.errors;
+    reviews += row.reviews;
+    if (!first || row.first<first) first=row.first;
+    if (!last || row.last>last) last=row.last;
     const point = POINTS_BY_ID.get(row.topic);
     const item = topics.get(row.topic) || {id:row.topic,label:point?.label || point?.word || row.topic,errors:0,attempts:0};
     item.attempts += row.attempts;
@@ -40,7 +43,8 @@ async function progress(db, user, language) {
   }
   const weak = [...topics.values()].filter(x=>x.errors && POINTS_BY_ID.has(x.id))
     .sort((a,b)=>b.errors/b.attempts - a.errors/a.attempts || b.errors-a.errors).slice(0,5);
-  return {language,cursor:results[0]?.cursor || 0,attempts,errors,topics:topics.size,
+  const builtin=[...topics.keys()].filter(id=>POINTS_BY_ID.get(id)?.language===language).length;
+  return {language,cursor:results[0]?.cursor || 0,attempts,errors,topics:builtin,reviews,first,last,
     total:[...POINTS_BY_ID.values()].filter(x=>x.language===language).length,
     mistakes:mistakes.sort((a,b)=>b.errors-a.errors).slice(0,5),weak};
 }
@@ -70,9 +74,10 @@ async function generate(context,actor,stats,model,locale) {
     .bind(...params,locale,Date.now(),JSON.stringify(stats),id).first();
   if (!claim) return;
   const signal = AbortSignal.timeout(90000);
+  const {first,last,cursor,...summary}=stats;
   const input = {messages:[
     {role:'system',content:'Tutor. Respond in '+locale+'. Use only these graded practice aggregates. Explain weak topics and propose specific short exercises. Do not invent scores or dates. Return JSON with analysis and plan strings.'},
-    {role:'user',content:JSON.stringify({...stats,cursor:undefined,weak:stats.weak.map(({label,attempts,errors})=>({label,attempts,errors}))})}
+    {role:'user',content:JSON.stringify({...summary,weak:stats.weak.map(({label,attempts,errors})=>({label,attempts,errors}))})}
   ],max_tokens:700,temperature:0.1,response_format:{type:'json_schema',json_schema:{
     type:'object',properties:{analysis:{type:'string'},plan:{type:'string'}},required:fields,additionalProperties:false
   }}};
@@ -106,6 +111,43 @@ function visible(row) {
   return row;
 }
 
+export async function diagnosisQueue(db,user,language) {
+  const {results}=await db.prepare(`SELECT id,report_id,topic FROM task82_pending
+    WHERE user_id=? AND language=? ORDER BY id`).bind(user,language).all();
+  return results.map(row=>{
+    const point=POINTS_BY_ID.get(row.topic);
+    return {...row,label:point?.label || point?.word || row.topic,available:point?.language===language};
+  });
+}
+
+async function adoption(db,user,data,ok,fail) {
+  const {language,action,report,topics,remove}=data;
+  if (action==='remove') {
+    if (!Number.isSafeInteger(remove) || remove<1) return fail(400);
+    await db.prepare(`UPDATE task82_actions SET removed=? WHERE id=? AND removed IS NULL
+      AND report_id IN (SELECT id FROM task82_reports WHERE user_id=? AND language=? AND status='ready')`)
+      .bind(Date.now(),remove,user,language).run();
+    return ok({pending:await diagnosisQueue(db,user,language)});
+  }
+  if (action!=='adopt' || !Number.isSafeInteger(report) || report<1 || !Array.isArray(topics)
+      || !topics.length || topics.length>5 || new Set(topics).size!==topics.length
+      || topics.some(t=>POINTS_BY_ID.get(t)?.language!==language)) return fail(400);
+  const row=await db.prepare(`SELECT snapshot FROM task82_reports
+    WHERE id=? AND user_id=? AND language=? AND status='ready'`).bind(report,user,language).first();
+  if (!row) return fail(404);
+  const weak=JSON.parse(row.snapshot).weak;
+  if (topics.some(t=>!weak.some(w=>w.id===t))) return fail(400);
+  // One statement serializes overlapping selections and rechecks ownership if erasure raced the preview.
+  const result=await db.prepare(`INSERT INTO task82_actions(report_id,topic,created,cursor)
+    SELECT r.id,j.value,?,coalesce((SELECT max(seq) FROM task26_learning_events WHERE user_id=r.user_id AND language=r.language),0)
+    FROM task82_reports r JOIN json_each(?) j
+    WHERE r.id=? AND r.user_id=? AND r.language=? AND r.status='ready'
+      AND NOT EXISTS(SELECT 1 FROM task82_pending p WHERE p.user_id=r.user_id AND p.language=r.language AND p.topic=j.value)
+    ON CONFLICT(report_id,topic) DO NOTHING`)
+    .bind(Date.now(),JSON.stringify(topics),report,user,language).run();
+  return ok({added:result.meta.changes,pending:await diagnosisQueue(db,user,language)});
+}
+
 export async function handleTask82Request(context) {
   const {request,env} = context, url = new URL(request.url);
   if (url.pathname!=='/api/learning/diagnosis') return null;
@@ -136,7 +178,9 @@ export async function handleTask82Request(context) {
       length+=value.length;
     }
     try { data=JSON.parse(new TextDecoder().decode(bytes.subarray(0,length))); } catch { return fail(400); }
-    if (!data || Object.keys(data).some(k=>!['language','model','locale','cursor'].includes(k)) ||
+    const allowed=data?.action==='adopt'?['language','locale','action','report','topics','confirmed']:
+      data?.action==='remove'?['language','locale','action','remove','confirmed']:['language','model','locale','cursor'];
+    if (!data || Object.keys(data).some(k=>!allowed.includes(k)) ||
         !locales.includes(data.locale)) return fail(400);
   } else {
     data = Object.fromEntries(url.searchParams);
@@ -153,10 +197,24 @@ export async function handleTask82Request(context) {
   const snapshot = await readFeatureSnapshot(db,user);
   if (!hasLanguageEntitlement(actor,language) || !snapshot.flags.adaptive_learning?.enabled ||
       !snapshot.flags.mastery_score?.enabled) return post ? fail(403) : ok({enabled:false});
+  const canAdopt=env.TASK82_ACTIONS_ENABLED==='true' && snapshot.flags.adaptive_review?.enabled;
+  if (post && data.action) {
+    if (!canAdopt || data.confirmed!==true) return fail(403);
+    return adoption(db,user,data,ok,fail);
+  }
   if (data.report) {
     const report = await db.prepare(`SELECT ${columns},snapshot,report FROM task82_reports
       WHERE id=? AND user_id=? AND language=? AND status='ready'`).bind(Number(data.report),user,language).first();
-    return report ? ok({enabled:true,report:{...report,snapshot:JSON.parse(report.snapshot)}}) : fail(404);
+    if (!report) return fail(404);
+    const source=JSON.parse(report.snapshot);
+    let suggestions=[];
+    if (canAdopt) {
+      const {results}=await db.prepare(`SELECT topic FROM task82_actions WHERE report_id=?
+        UNION SELECT topic FROM task82_pending WHERE user_id=? AND language=?`).bind(report.id,user,language).all();
+      suggestions=source.weak.filter(w=>POINTS_BY_ID.get(w.id)?.language===language)
+        .map(w=>({id:w.id,label:w.label,used:results.some(p=>p.topic===w.id)}));
+    }
+    return ok({enabled:true,report:{...report,snapshot:source},suggestions});
   }
   const stats = await progress(db,user,language);
   const model = await modelFor(context,actor);
@@ -169,5 +227,5 @@ export async function handleTask82Request(context) {
     .bind(user,language,Number(data.before || Number.MAX_SAFE_INTEGER)).all();
   const current = model && await db.prepare(`SELECT ${columns} FROM task82_reports
     WHERE user_id=? AND language=? AND model=? AND cursor=?`).bind(user,language,model.id,stats.cursor).first();
-  return ok({enabled:true,stats,model,current:current && visible(current),history:results.slice(0,10).map(visible),more:results.length>10});
+  return ok({enabled:true,stats,model,pending:canAdopt?await diagnosisQueue(db,user,language):[],current:current && visible(current),history:results.slice(0,10).map(visible),more:results.length>10});
 }

@@ -1,7 +1,19 @@
-import { displayLanguage, translate } from '../core/locale.js?release=20261220-aeris-acceptance-84';
-import { reportFile } from './diagnosis-files.js?release=20261220-aeris-acceptance-84';
+import { displayLanguage, translate } from '../core/locale.js?release=20261220-aeris-joint-84b';
+import { reportFile } from './diagnosis-files.js?release=20261220-aeris-joint-84b';
 
 const copy={
+  reviewed:['间隔复习答题','Spaced review answers','間隔復習の解答数'],
+  period:['已判分记录','Graded answers','採点済みの記録'],
+  catalog:['内置知识点','Built-in topics','標準学習項目'],
+  select:['选择补弱练习','Choose targeted practice','復習する項目を選択'],
+  preview:['每项练习 1 题，加入学习计划的复习区。保留原目标，不调用 AI。','Add one question per topic to your study plan for review. Goals stay unchanged. No AI call.','各項目を1問ずつ学習計画の復習欄に追加します。既存の目標は変更せず、AIも利用しません。'],
+  used:['已处理或已在计划中','Already processed or planned','処理済み・計画に追加済み'],
+  adopt:['确认加入计划','Confirm and add','確認して追加'],
+  added:['已加入复习','Added for review','復習に追加しました'],
+  queue:['诊断复习','Diagnosis review','診断からの復習'],
+  remove:['移除','Remove','取り消す'],
+  removed:['已移除。原目标不变。','Removed. Your goals are unchanged.','取り消しました。元の目標は変更されません。'],
+  unavailableTopic:['当前无法练习','Practice unavailable','現在は練習できません'],
   title:['学习诊断','Learning diagnosis','学習診断'],
   free:['自适应练习 · 自动统计免费','Adaptive practice · Free automatic statistics','アダプティブ練習 · 自動集計は無料'],
   topics:['知识点','Topics','学習項目'],
@@ -38,8 +50,14 @@ function element(tag,text,parent) {
   return node;
 }
 function facts(s) {
-  return [t(s.language),t('topics')+' '+s.topics+'/'+s.total,t('attempts')+' '+s.attempts,
-    t('accuracy')+' '+(s.attempts?(100*(s.attempts-s.errors)/s.attempts).toFixed(1)+'%':'—'),t('errors')+' '+s.errors].join('  ·  ');
+  const lines=[t(s.language),t(s.reviews==null?'topics':'catalog')+' '+s.topics+'/'+s.total,t('attempts')+' '+s.attempts,
+    t('accuracy')+' '+(s.attempts?(100*(s.attempts-s.errors)/s.attempts).toFixed(1)+'%':'—'),t('errors')+' '+s.errors];
+  if (s.reviews!=null) lines.push(t('reviewed')+' '+s.reviews);
+  if (s.first && s.last) {
+    const date=iso=>new Date(iso).toLocaleDateString(displayLanguage());
+    lines.push(t('period')+' '+date(s.first)+' – '+date(s.last));
+  }
+  return lines.join('  ·  ');
 }
 const mistakes=s=>t('mistakes')+' — '+s.mistakes.map(m=>m.prompt+' × '+m.errors).join('  ·  ');
 const stamp=r=>new Date(r.created).toLocaleString(displayLanguage())+' · '+r.model+' · '+r.locale;
@@ -54,6 +72,7 @@ export function createDiagnosis({state,api,apiGet}) {
   }
   function render(force=false) {
     if (!root || (!force && key===identity())) return;
+    document.getElementById('diagnosisQueue')?.remove();
     key=identity();
     const version=++generation;
     root.removeAttribute('aria-busy');
@@ -92,8 +111,64 @@ export function createDiagnosis({state,api,apiGet}) {
       btn.onclick=()=>run(action,message);
       return btn;
     }
+    function queue(items) {
+      document.getElementById('diagnosisQueue')?.remove();
+      if (!items?.length) return;
+      const panel=document.createElement('section');
+      panel.id='diagnosisQueue';
+      document.getElementById('studyWrongReviewSummary').after(panel);
+      element('h3',t('queue'),panel);
+      for (const item of items) {
+        const row=element('div','',panel);
+        row.className='plan-tools';
+        const area=element('div','',panel);
+        if (item.available) button(row,item.label,()=>practice(item.topic,area,true),'button-secondary');
+        else element('span',item.label+' · '+t('unavailableTopic'),row);
+        const undo=button(row,t('remove'),async()=>{
+          await api(endpoint,{action:'remove',remove:item.id,confirmed:true,language,locale});
+          if (!valid()) return;
+          await load('',t('removed'));
+        });
+        undo.setAttribute('aria-label',t('remove')+' · '+item.label);
+      }
+    }
+    function choices(id,items,area) {
+      if (!items?.length) return;
+      const box=element('section','',area);
+      element('h3',t('select'),box);
+      element('p',t('preview'),box).className='plan-note';
+      const selected=new Set();
+      for (const item of items) {
+        const label=element('label','',element('div','',box));
+        label.style.gridTemplateColumns='auto minmax(0, 1fr)';
+        label.style.alignItems='center';
+        const input=element('input','',label);
+        input.type='checkbox';
+        input.disabled=item.used;
+        label.append(' '+item.label+(item.used?' · '+t('used'):''));
+        input.onchange=()=>{
+          if (input.checked) selected.add(item.id);
+          else selected.delete(item.id);
+          add.disabled=!selected.size;
+          add.textContent=t('adopt')+' ('+selected.size+')';
+        };
+      }
+      const add=button(box,t('adopt'),async()=>{
+        const topics=[...selected];
+        const result=await api(endpoint,{action:'adopt',report:id,topics,confirmed:true,language,locale});
+        if (!valid()) return;
+        queue(result.pending);
+        box.replaceChildren();
+        element('p',(result.added?t('added')+' · '+result.added:t('used')),box).setAttribute('role','status');
+        if (result.pending.length) {
+          const link=element('a',t('queue'),box);
+          link.href='#diagnosisQueue';
+        }
+      },'button-secondary');
+      add.disabled=true;
+    }
     async function report(id,area) {
-      const {report:r}=await apiGet(query+'&report='+id);
+      const {report:r,suggestions}=await apiGet(query+'&report='+id);
       if (!valid()) return;
       area.replaceChildren();
       const lines=[t('title'),stamp(r),facts(r.snapshot)];
@@ -113,9 +188,10 @@ export function createDiagnosis({state,api,apiGet}) {
           setTimeout(()=>URL.revokeObjectURL(link.href),30000);
         });
       }
+      choices(id,suggestions,area);
     }
-    async function practice(id,area) {
-      const {question:q}=await api('/api/learning/adaptive/next',{language,mode:'weak',knowledge_id:id});
+    async function practice(id,area,planned=false) {
+      const {question:q}=await api('/api/learning/adaptive/next',{language,mode:planned?'adaptive':'weak',knowledge_id:id});
       if (!valid()) return;
       if (!q) throw new Error('question unavailable');
       area.replaceChildren();
@@ -133,6 +209,7 @@ export function createDiagnosis({state,api,apiGet}) {
         submit.disabled=true;
         const feedback=result.correct?t('right'):t('wrong')+' · '+result.correct_answer;
         await load('',feedback);
+        if (planned && valid()) root.scrollIntoView({block:'nearest'});
       },'button-secondary');
       answer.focus();
     }
@@ -141,6 +218,7 @@ export function createDiagnosis({state,api,apiGet}) {
       if (!valid()) return;
       root.hidden=!data.enabled;
       body.replaceChildren();
+      queue(data.enabled?data.pending:[]);
       if (!data.enabled) return;
       const {stats:s,model,current,history,more}=data;
       const header=element('div','',body);

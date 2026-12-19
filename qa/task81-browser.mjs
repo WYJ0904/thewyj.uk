@@ -96,6 +96,10 @@ await withLocalApp(async ({after,password,db,errors})=>{
       await p.evaluate(()=>{window.deny=false;});
       await loc('record').click();
       await p.locator('.l81-active').waitFor();
+      await loc('pauseMic').click();
+      assert.equal(await loc('pauseMic').innerText(),'继续录音');
+      await loc('pauseMic').click();
+      assert.equal(await loc('pauseMic').innerText(),'暂停录音');
       await p.waitForTimeout(650);
       await loc('record').click();
       await loc('audio').waitFor();
@@ -109,6 +113,12 @@ await withLocalApp(async ({after,password,db,errors})=>{
       assert.deepEqual(await storageV1(db,username),before);
       const bytes=await loc('audio').evaluate(async a=>(await (await fetch(a.src)).blob()).size);
       assert.ok(bytes>0);
+      const requests=plays.length;
+      await loc('audio').evaluate(a=>a.addEventListener('playing',()=>a.dataset.compared='yes',{once:true}));
+      await loc('compare').click();
+      await p.locator('[data-l=audio][data-compared=yes]').waitFor();
+      assert.equal(plays.length,requests+1);
+      assert.equal(plays.at(-1)[0],(await loc('script').inputValue()).slice(...await loc('script').evaluate(s=>[s.selectionStart,s.selectionEnd])));
       p.once('dialog',d=>d.accept());
       await loc('save').click();
       await p.waitForFunction(()=>document.querySelector('[data-l=status]').textContent.includes('已保存'));

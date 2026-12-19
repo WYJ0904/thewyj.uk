@@ -1,5 +1,5 @@
-import { validateAmountText, normalizeTransaction, transactionPayload, timestamp } from './ledger-model.js?release=20261220-aeris-acceptance-84';
-import { SUPPORTED_CURRENCIES } from './money.js?release=20261220-aeris-acceptance-84';
+import { validateAmountText, normalizeTransaction, transactionPayload, timestamp } from './ledger-model.js?release=20261220-aeris-joint-84b';
+import { SUPPORTED_CURRENCIES } from './money.js?release=20261220-aeris-joint-84b';
 
 const invalid=()=>{throw Error('invalid');};
 const unsafe=/[\p{Cc}\p{Cf}]|^[=+@-]/u;
@@ -59,7 +59,7 @@ export function localTime(str){
   return d.getTime();
 }
 
-export function parseBills(text){
+export function parseBills(text,{review=false}={}){
   const headerLine=text.split(/\r?\n/,81).find(line=>line.includes('交易时间')&&line.includes('收/支'));
   const delimiter=[',','\t',';'].find(c=>headerLine?.split(c).some(s=>s.trim().replaceAll('"','')==='交易对方'));
   if(!delimiter)invalid();
@@ -79,7 +79,7 @@ export function parseBills(text){
   const source=fields[order]==='交易单号'?'wechat':'alipay';
   const accepted=new Map();
   let duplicates=0, skipped=0;
-  for(const row of rows.slice(header+1)){
+  for(const [index,row] of rows.slice(header+1).entries()){
     if(row.length>fields.length && row.slice(fields.length).some(Boolean))invalid();
     if(!['支付成功','交易成功','已收钱','已转账','收款成功','转账成功','已存入零钱','对方已收钱'].includes(row[status]) ||
       !['收入','支出'].includes(row[direction])){skipped++;continue;}
@@ -89,12 +89,16 @@ export function parseBills(text){
     const raw=row[amount]||'';
     if(/^[¥￥]/.test(raw) && code && !['CNY','JPY'].includes(code))invalid();
     const value=raw.replace(/^[¥￥]\s*/,'');
-    const bill={key:source+':'+id,merchant:name,time:localTime(row[time]),currency:code,amount:value,
+    let occurred;
+    try{occurred=localTime(row[time]);}
+    catch(error){if(!review||error.message!=='invalid')throw error;occurred=0;}
+    const bill={key:source+':'+id,merchant:name,time:occurred,currency:code,amount:value,
       direction:row[direction]==='收入'?'income':'expense'};
     if(accepted.has(id)){
-      if(JSON.stringify(accepted.get(id))!==JSON.stringify(bill))invalid();
+      const {record,...prior}=accepted.get(id);
+      if(!occurred || JSON.stringify(prior)!==JSON.stringify(bill))invalid();
       duplicates++;
-    }else accepted.set(id,bill);
+    }else accepted.set(id,{...bill,record:index+1});
   }
   if(!accepted.size || accepted.size>500)invalid();
   return {bills:[...accepted.values()],duplicates,skipped};
@@ -105,7 +109,7 @@ export async function digest(data){
   return Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('');
 }
 
-export async function prepare(bills,subject,selected,existing,categories={}){
+export async function prepare(bills,subject,selected,existing,categories={},{review=false}={}){
   if(!subject || !bills.length)invalid();
   const known=new Set(Object.values(existing).map(fingerprint));
   const history=new Map();
@@ -116,14 +120,21 @@ export async function prepare(bills,subject,selected,existing,categories={}){
     history.set(key,history.has(key)&&history.get(key)!==category.id?'':category.id);
   }
   const seen=new Set();
-  const items=[];
+  const items=[],issues=[];
   let duplicates=0;
   for(const b of bills){
     const currency=b.currency || selected;
-    if(!SUPPORTED_CURRENCIES.includes(currency) || !['income','expense'].includes(b.direction) ||
-      !b.merchant || unsafe.test(b.merchant) || b.merchant.length>160)invalid();
-    const amount=validateAmountText(b.amount,'',currency);
-    if(!amount.valid)invalid();
+    const amount=SUPPORTED_CURRENCIES.includes(currency)?validateAmountText(b.amount,'',currency):null;
+    const field=!amount?'currency':!amount.valid?'amount':
+      !Number.isSafeInteger(b.time)||b.time<=0?'time':
+      !b.merchant||unsafe.test(b.merchant)||b.merchant.length>160?'merchant':'';
+    if(field){
+      if(!review)invalid();
+      b.selected=false;
+      issues.push({bill:b,field});
+      continue;
+    }
+    if(!['income','expense'].includes(b.direction))invalid();
     const id='bill_'+await digest(new TextEncoder().encode(JSON.stringify([subject,b.key])));
     const category_id=b.category_id??history.get(JSON.stringify([b.direction,b.merchant]))??'';
     if(category_id&&(categories[category_id]?.status!=='active'||!['both',b.direction].includes(categories[category_id].applies_to)))invalid();
@@ -136,7 +147,7 @@ export async function prepare(bills,subject,selected,existing,categories={}){
     items.push({item,payload:transactionPayload(item),bill:b,similar:known.has(fingerprint(item))});
     known.add(fingerprint(item));
   }
-  return {items,duplicates};
+  return {items,duplicates,issues};
 }
 
 function fingerprint(item){

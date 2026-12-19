@@ -1,0 +1,35 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Miniflare } from "miniflare";
+import { attachClipNotes, saveClipNote } from "../../functions/_lib/task83-clip-notes.mjs";
+
+test("notes follow document ownership, optimistic revision and deletion",async t=>{
+ const mf=new Miniflare({cf:false,modules:true,script:"export default {}",d1Databases:["DB"]});
+ t.after(()=>mf.dispose());
+ const db=await mf.getD1Database("DB");
+ const file_name="aeris-clip-"+crypto.randomUUID()+".txt";
+ await db.exec("CREATE TABLE task48_knowledge_documents(id TEXT PRIMARY KEY,user_id TEXT,file_name TEXT,deleted_at TEXT)");
+ await db.prepare("INSERT INTO task48_knowledge_documents VALUES('clip','owner',?,null),('plain','owner','file.txt',null)").bind(file_name).run();
+ await db.exec((await readFile("cloudflare/migrations/0084_task83_clip_notes.sql","utf8")).replace(/\r?\n/g," "));
+ const id="clip";
+ const note={id,revision:0,body:"private"};
+ const save=p=>saveClipNote(db,"owner",{...note,...p});
+ assert.equal(await saveClipNote(db,"other",note),null);
+ for(const p of [{id:"plain"},{revision:-1},{revision:1},{body:"a".repeat(4001)},{body:null}])assert.equal(await save(p),null);
+ assert.deepEqual(await save({}),{revision:1});
+ assert.deepEqual(await save({}),{revision:1});
+ const writes=await Promise.all(["abc","def"].map(body=>save({revision:1,body})));
+ assert.equal(writes.filter(Boolean).length,1);
+ assert.equal(await save({}),null);
+ const docs=[{id,file_name}];
+ await attachClipNotes(db,"other",docs);
+ assert.equal(docs[0].clip_note.body,"");
+ await attachClipNotes(db,"owner",docs);
+ assert.equal(docs[0].clip_note.body,writes[0]?"abc":"def");
+ assert.deepEqual(await save({revision:2,body:""}),{revision:3});
+ assert.equal(await save({revision:1}),null);
+ await db.prepare("UPDATE task48_knowledge_documents SET deleted_at='2026'").run();
+ assert.equal(await db.prepare("SELECT count(*) n FROM task83_clip_notes").first("n"),0);
+ assert.equal(await save({}),null);
+});
