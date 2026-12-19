@@ -1127,6 +1127,8 @@ export const records = {
   'shell.shortcutHint': ["选择最多 6 项常用入口固定到个人首页（按当前账户独立保存）。","Pin up to 6 shortcuts to your home page. Saved separately for this account.","ホームに最大6個まで固定できます。このアカウント専用の設定です。"],
   'shell.confirmAction': ["确认操作","Confirm action","操作の確認"],
   'shell.confirm': ["确认","Confirm","確認"],
+  'sheet.expand': ["展开面板","Expand panel","パネルを広げる"],
+  'sheet.collapse': ["半屏显示","Show half height","半分の高さに戻す"],
   'shell.closeDetail': ["关闭模块详情","Close section details","詳細を閉じる"],
   'shell.section': ["工作台模块","Workspace section","ワークスペースの機能"],
   'shell.detail': ["模块详情","Section details","機能の詳細"],

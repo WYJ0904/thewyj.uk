@@ -1449,9 +1449,17 @@ function openModal(id) {
   modal.inert = false;
   modal.classList.remove("hidden", "is-closing");
   modal.setAttribute("aria-hidden", "false");
+  const resizable = id === "workspaceDetailModal" || id === "commandPaletteModal";
   attachSheetAdapter(modal, {
     dismissible: id !== "deleteAccountModal" && id !== "confirmModal" && id !== "rejudgeResultModal",
-    onRequestClose: () => (id === "siteMessageModal" ? void dismissActiveSiteMessage() : closeModal(id, true)),
+    // A swipe can only dismiss explicitly reviewed, non-editing surfaces.
+    // Keep the mobile layout of forms and confirmations independent of this policy.
+    resizable,
+    swipeDismiss: resizable || ["clipboardDevicesModal", "paymentAgreementModal", "profilePreviewModal"].includes(id),
+    onRequestClose: () => {
+      if (id === "commandPaletteModal") unifiedSearchController?.close({ immediate: true });
+      else closeModal(id, true);
+    },
   }).onOpened();
   syncShellInteractivity();
   document.querySelectorAll(".modal-layer:not(.hidden)").forEach((layer) => { layer.inert = layer !== modal; });
