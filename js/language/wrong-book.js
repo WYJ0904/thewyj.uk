@@ -4,8 +4,8 @@ import {
   sanitizeAccepted,
   sanitizeStoredRubric,
   wordMatchesLanguage,
-} from "./quiz.js?release=20261219-aeris-workspace-grid";
-import { sanitizeWrongReview, mergeWrongReview, mergeWrongCounts } from './wrong-review.js?release=20261219-aeris-workspace-grid';
+} from "./quiz.js?release=20261219-aeris-workspace-grid-r2";
+import { sanitizeWrongReview, mergeWrongReview, mergeWrongCounts } from './wrong-review.js?release=20261219-aeris-workspace-grid-r2';
 
 export const MAX_WRONG_BOOK_ITEMS = 250;
 

@@ -1,5 +1,5 @@
-import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261219-aeris-workspace-grid';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-workspace-grid';
+import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261219-aeris-workspace-grid-r2';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-workspace-grid-r2';
 export const clipUICopy = {
   'earlier': ["更早","Earlier","以前"],
   'yesterday': ["昨天","Yesterday","昨日"],
@@ -111,15 +111,15 @@ export const clipUICopy = {
 };
 const ui = (id, params) => id.startsWith('clipUI.')
   ? translate(clipUICopy, id.slice(7), params) : commonText(id,params);
-import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261219-aeris-workspace-grid";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-workspace-grid";
-import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261219-aeris-workspace-grid";
+import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261219-aeris-workspace-grid-r2";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-workspace-grid-r2";
+import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261219-aeris-workspace-grid-r2";
 import {
   cancelFlips,
   setControlFeedbackState,
   showToast,
-} from "../core/motion.js?release=20261219-aeris-workspace-grid";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-workspace-grid";
+} from "../core/motion.js?release=20261219-aeris-workspace-grid-r2";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-workspace-grid-r2";
 
 export const CLIPBOARD_CACHE_PREFIX = "aerisCloudClipboardCache:v1:";
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);

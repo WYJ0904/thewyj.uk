@@ -1,8 +1,8 @@
-import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-workspace-grid';
-import { t } from './i18n.js?release=20261219-aeris-workspace-grid';
+import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-workspace-grid-r2';
+import { t } from './i18n.js?release=20261219-aeris-workspace-grid-r2';
 import {
   MOTION, cancelFlips, flipLayout,
-} from "./motion.js?release=20261219-aeris-workspace-grid";
+} from "./motion.js?release=20261219-aeris-workspace-grid-r2";
 
 const SCOPE_LABELS = Object.freeze({
   all: 'search.all',

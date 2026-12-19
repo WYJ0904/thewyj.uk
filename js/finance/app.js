@@ -29,25 +29,25 @@ import {
   transactionPayload,
   categoryPayload,
   budgetPayload,
-} from "./ledger-model.js?release=20261219-aeris-workspace-grid";
+} from "./ledger-model.js?release=20261219-aeris-workspace-grid-r2";
 export {
   moneyUICopy, isAuthorizationControl, financeLedgerMonths, validateAmountText,
   amountTextToMinor, financeCollectionKey, calculateFinanceSummary,
   filterFinanceTransactions, applyFinanceChange,
-} from "./ledger-model.js?release=20261219-aeris-workspace-grid";
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-workspace-grid";
-import { attachSwipeActions } from "../core/motion.js?release=20261219-aeris-workspace-grid";
-import { t } from '../core/i18n.js?release=20261219-aeris-workspace-grid';
-import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261219-aeris-workspace-grid';
-import { queueNativeBridgeNavigation } from "../core/session.js?release=20261219-aeris-workspace-grid";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261219-aeris-workspace-grid";
-import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261219-aeris-workspace-grid";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-workspace-grid";
-import { cancelFlips } from "../core/motion.js?release=20261219-aeris-workspace-grid";
-import { formatFinanceMoney } from "./format.js?release=20261219-aeris-workspace-grid";
-import { createParkedRows } from "../core/parked-rows.js?release=20261219-aeris-workspace-grid";
-import { moneyText, referenceValue, currencyDigits } from "./money.js?release=20261219-aeris-workspace-grid";
-export { formatFinanceMoney } from "./format.js?release=20261219-aeris-workspace-grid";
+} from "./ledger-model.js?release=20261219-aeris-workspace-grid-r2";
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-workspace-grid-r2";
+import { attachSwipeActions } from "../core/motion.js?release=20261219-aeris-workspace-grid-r2";
+import { t } from '../core/i18n.js?release=20261219-aeris-workspace-grid-r2';
+import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261219-aeris-workspace-grid-r2';
+import { queueNativeBridgeNavigation } from "../core/session.js?release=20261219-aeris-workspace-grid-r2";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261219-aeris-workspace-grid-r2";
+import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261219-aeris-workspace-grid-r2";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-workspace-grid-r2";
+import { cancelFlips } from "../core/motion.js?release=20261219-aeris-workspace-grid-r2";
+import { formatFinanceMoney } from "./format.js?release=20261219-aeris-workspace-grid-r2";
+import { createParkedRows } from "../core/parked-rows.js?release=20261219-aeris-workspace-grid-r2";
+import { moneyText, referenceValue, currencyDigits } from "./money.js?release=20261219-aeris-workspace-grid-r2";
+export { formatFinanceMoney } from "./format.js?release=20261219-aeris-workspace-grid-r2";
 export function createFinanceController({
   api,
   apiGet,

@@ -1,5 +1,5 @@
-import { displayLanguage } from '../core/locale.js?release=20261219-aeris-workspace-grid';
-import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261219-aeris-workspace-grid';
+import { displayLanguage } from '../core/locale.js?release=20261219-aeris-workspace-grid-r2';
+import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261219-aeris-workspace-grid-r2';
 
 function localized(row, index, original) {
   const locale = displayLanguage();

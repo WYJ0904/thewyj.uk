@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261219-aeris-workspace-grid';
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261219-aeris-workspace-grid";
+import { t } from './i18n.js?release=20261219-aeris-workspace-grid-r2';
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261219-aeris-workspace-grid-r2";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
 export const ACCOUNT_CACHE_KEY = "wyjAccountCache";

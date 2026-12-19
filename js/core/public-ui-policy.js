@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-workspace-grid';
+import { t } from './i18n.js?release=20261219-aeris-workspace-grid-r2';
 const FLAG = 'p07_accessibility';
 const MAX_AGE_MS = 30000;
 

@@ -1,4 +1,4 @@
-import { displayLanguage, translate, formatNumber } from './locale.js?release=20261219-aeris-workspace-grid';
+import { displayLanguage, translate, formatNumber } from './locale.js?release=20261219-aeris-workspace-grid-r2';
 export const serviceCopy = {
   'operational': ["运行正常","Operational","正常稼働"],
   'degraded': ["性能降级","Degraded performance","性能低下"],
@@ -34,9 +34,9 @@ export const serviceCopy = {
   'finance_ai': ["财务 AI 辅助","Ledger AI assistance","家計簿AIサポート"],
 };
 const ui = (id, params) => translate(serviceCopy, id.slice(8), params);
-import { ASSET_RELEASE } from "./config.js?release=20261219-aeris-workspace-grid";
-import { fetchWithTimeout } from "./api.js?release=20261219-aeris-workspace-grid";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-workspace-grid";
+import { ASSET_RELEASE } from "./config.js?release=20261219-aeris-workspace-grid-r2";
+import { fetchWithTimeout } from "./api.js?release=20261219-aeris-workspace-grid-r2";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-workspace-grid-r2";
 
 const STATUS_META = Object.freeze({
   operational: { get label(){ return ui('service.operational'); }, tone: "success" },
