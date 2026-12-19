@@ -2244,6 +2244,11 @@ textarea::placeholder {
   padding: 4px;
 }
 
+.finance-transaction-list {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .finance-transaction-list,
 .finance-manager-list {
   display: grid;
@@ -2328,6 +2333,12 @@ textarea::placeholder {
   min-height: 36px;
   padding: 0 10px;
   font-size: var(--font-sm);
+}
+
+.finance-undo.is-pending {
+  color: var(--ds-text);
+  border-color: var(--ds-divider);
+  background: var(--ds-surface-subtle);
 }
 
 .finance-undo {

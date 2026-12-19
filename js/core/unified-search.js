@@ -1,7 +1,7 @@
 import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-task58-workspaces-r3';
 import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
 import {
-  prefersReducedMotion,
+  MOTION, cancelFlips, flipLayout,
 } from "./motion.js?release=20261219-aeris-task58-workspaces-r3";
 
 const SCOPE_LABELS = Object.freeze({
@@ -235,6 +235,7 @@ export function createUnifiedSearchController(deps) {
   let debounceTimer = 0;
   let activeAbort = null;
   let searchSeq = 0;
+  let displayedQuery = "";
   let remoteLoading = false;
   let remoteError = "";
   let lastMetrics = {
@@ -244,7 +245,6 @@ export function createUnifiedSearchController(deps) {
     remoteReqs: 0,
     cacheHits: 0,
   };
-  let listAnim = null;
 
   const remoteCache = new Map();
 
@@ -256,6 +256,7 @@ export function createUnifiedSearchController(deps) {
   }
 
   function invalidateCache() {
+    displayedQuery = "";
     remoteCache.clear();
   }
 
@@ -680,26 +681,19 @@ export function createUnifiedSearchController(deps) {
     return list.slice(0, maxItems);
   }
 
-  function animateListUpdate() {
-    const list = $("commandPaletteList");
-    if (!list || prefersReducedMotion() || typeof list.animate !== "function") return;
-    try { listAnim?.cancel(); } catch (_) {}
-    listAnim = list.animate(
-      [
-        { opacity: 0.68, transform: "translateY(3px)" },
-        { opacity: 1, transform: "translateY(0px)" },
-      ],
-      { duration: 130, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
-    );
-  }
-
   function renderResults(items, rawQuery, { animate = false } = {}) {
     const list = $("commandPaletteList");
+    if (!list) return;
+    flipLayout(list, () => paintResults(list, items, rawQuery), {
+      list: true, selector: ":scope > [data-flip-key]", scale: false,
+      duration: animate ? MOTION.expand : MOTION.fast,
+    });
+  }
+
+  function paintResults(list, items, rawQuery) {
     const hint = $("commandPaletteHint");
     const input = $("commandPaletteInput");
     const clearBtn = $("commandPaletteClearBtn");
-    if (!list) return;
-
     if (clearBtn) clearBtn.hidden = !rawQuery;
     filteredItems = items;
     if (activeIndex >= filteredItems.length) activeIndex = 0;
@@ -786,6 +780,7 @@ export function createUnifiedSearchController(deps) {
     for (const [groupKey, entries] of orderedGroups) {
       const heading = document.createElement("div");
       heading.className = "v3-cmd-group-heading";
+      heading.dataset.flipKey = "group:" + groupKey;
       heading.setAttribute("role", "presentation");
       heading.textContent = t(GROUP_META[groupKey]?.label || 'search.result');
       list.append(heading);
@@ -796,6 +791,7 @@ export function createUnifiedSearchController(deps) {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.id = `v3CmdOption_${visualIdx}`;
+        btn.dataset.flipKey = "item:" + item.id;
         btn.className = "v3-cmd-item";
         btn.setAttribute("role", "option");
         const isActive = visualIdx === activeIndex;
@@ -861,12 +857,11 @@ export function createUnifiedSearchController(deps) {
     });
     if (activeEl) {
       input?.setAttribute("aria-activedescendant", activeEl.id);
-      activeEl.scrollIntoView?.({ block: "nearest" });
+      if (activeIndex === 0) list.scrollTop = 0;
+      else activeEl.scrollIntoView?.({ block: "nearest" });
     } else {
       input?.removeAttribute("aria-activedescendant");
     }
-
-    if (animate) animateListUpdate();
   }
 
   function updateActiveRowVisual() {
@@ -918,7 +913,7 @@ export function createUnifiedSearchController(deps) {
         controller: activeAbort,
         timeoutMs: 6000,
       });
-      if (seq !== searchSeq || displayLanguage() !== locale) return null;
+      if (seq !== searchSeq || displayLanguage() !== locale || accountKey() !== String(acc.id)) return null;
       lastMetrics.remoteMs = Math.round(performance.now() - t0);
       const results = Array.isArray(payload?.results) ? payload.results : [];
       if (remoteCache.size >= MAX_CACHE_ENTRIES) {
@@ -939,7 +934,9 @@ export function createUnifiedSearchController(deps) {
     }
   }
 
-  async function executeSearch({ animate = false, immediateRemote = false } = {}) {
+  async function executeSearch({ animate = false, immediateRemote = false, resort = false } = {}) {
+    // Clearing the query also invalidates a response already past abort().
+    const seq = ++searchSeq;
     const input = $("commandPaletteInput");
     const rawQuery = input ? input.value : "";
     const tokens = parseQueryTokens(rawQuery);
@@ -950,12 +947,22 @@ export function createUnifiedSearchController(deps) {
     const instantMerged = mergeAndRankItems(rawQuery, localBusiness, toolsAndNav, []);
     lastMetrics.localFilterMs = Math.round((performance.now() - t0) * 100) / 100;
 
-    renderResults(instantMerged, rawQuery, { animate });
-
     window.clearTimeout(debounceTimer);
     const needsRemote = Boolean(deps.getAccount?.())
       && (scope === "all" || scope === "finance" || scope === "notification" || scope === "learning" || scope === "clipboard")
       && (rawQuery.trim().length > 0 || scope !== "all" || range !== "all");
+
+    const owner = accountKey();
+    const language = displayLanguage();
+    const query = JSON.stringify([owner,language,scope,range,rawQuery]);
+    // Remote-only rows are the source positions for the next sort. Do not
+    // replace them with an empty local result while waiting for that response.
+    if (resort && needsRemote && filteredItems.length && displayedQuery === query) {
+      updateActiveRowVisual();
+    } else {
+      renderResults(instantMerged, rawQuery, { animate });
+    }
+    displayedQuery = query;
 
     if (!needsRemote) {
       if (activeAbort) activeAbort.abort();
@@ -966,12 +973,12 @@ export function createUnifiedSearchController(deps) {
     }
 
     const apiType = scope === "all" ? "all" : scope;
-    const seq = ++searchSeq;
     const runRemote = async () => {
+      if (owner !== accountKey() || language !== displayLanguage()) return;
       const remoteResults = await fetchRemoteSearch(rawQuery, apiType, seq);
-      if (remoteResults === null || seq !== searchSeq) return;
+      if (remoteResults === null || seq !== searchSeq || owner !== accountKey() || language !== displayLanguage()) return;
       const merged = mergeAndRankItems(rawQuery, localBusiness, toolsAndNav, remoteResults);
-      renderResults(merged, rawQuery, { animate: false });
+      renderResults(merged, rawQuery, { animate: resort });
     };
 
     if (immediateRemote) {
@@ -1018,6 +1025,8 @@ export function createUnifiedSearchController(deps) {
   }
 
   function closePalette({ navigatingToTool = false, immediate = false } = {}) {
+    cancelFlips($("commandPaletteList"));
+    displayedQuery = "";
     window.clearTimeout(debounceTimer);
     if (activeAbort) activeAbort.abort();
     searchSeq += 1;
@@ -1125,7 +1134,7 @@ export function createUnifiedSearchController(deps) {
       sort = sort === "relevance" ? "recent" : "relevance";
       activeIndex = 0;
       syncFilterButtons();
-      void executeSearch({ animate: true, immediateRemote: true });
+      void executeSearch({ animate: true, immediateRemote: true, resort: true });
       $("commandPaletteInput")?.focus({ preventScroll: true });
     });
 

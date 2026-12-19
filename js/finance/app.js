@@ -43,6 +43,7 @@ import { queueNativeBridgeNavigation } from "../core/session.js?release=20261219
 import { createFinanceDisclosure } from "./disclosure.js?release=20261219-aeris-task58-workspaces-r3";
 import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261219-aeris-task58-workspaces-r3";
 import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
+import { cancelFlips } from "../core/motion.js?release=20261219-aeris-task58-workspaces-r3";
 import { formatFinanceMoney } from "./format.js?release=20261219-aeris-task58-workspaces-r3";
 import { createParkedRows } from "../core/parked-rows.js?release=20261219-aeris-task58-workspaces-r3";
 import { moneyText, referenceValue, currencyDigits } from "./money.js?release=20261219-aeris-task58-workspaces-r3";
@@ -120,7 +121,12 @@ export function createFinanceController({
       if (mergeLocalNotificationLedger(store.transactions, globalThis.window?.WYJLocalPaymentLedger, nextAccountId)) persist();
       return store;
     }
-    if (currentAccountId !== nextAccountId) { cancelSync(); resetCurrencyState(); }
+    if (currentAccountId !== nextAccountId) {
+      cancelSync();
+      resetCurrencyState();
+      cancelFlips(element("financeTransactionList"));
+      undoTransactionId = "";
+    }
     currentAccountId = nextAccountId;
     store = normalizeStore(safeJson(storage.getItem(storageKey(nextAccountId)), {}), nextAccountId, deviceId());
     restoreCachedCurrencyPrefs(nextAccountId);
@@ -431,6 +437,7 @@ export function createFinanceController({
   function setSubView(nextView = "overview", { syncHistory = true, focusTab = false } = {}) {
     if (nextView !== "ledger") ledgerSwipe?.reset();
     const resolved = VALID_SUBVIEWS.has(nextView) ? nextView : "overview";
+    if (resolved !== "ledger") cancelFlips(element("financeTransactionList"));
     activeSubView = resolved;
     const workspace = element("financeWorkspace");
     if (workspace) workspace.dataset.financeActiveTab = resolved;
@@ -505,8 +512,8 @@ export function createFinanceController({
     return element("financeMonthFilter")?.value || monthKey();
   }
 
-  function renderHistoryNavigation() {
-    const periods = financeLedgerMonths(Object.values(store.transactions), element("financeStatusFilter")?.value || "active");
+  function renderHistoryNavigation(transactions) {
+    const periods = financeLedgerMonths(transactions, "all");
     const total = periods.reduce((sum, row) => sum + row.count, 0);
     const scope = ledgerAllMonths ? t('finance.allMonths') : currentMonth();
     if (element("financeRecordedScope")) element("financeRecordedScope").textContent = fxText('moneyUI.scope',{scope,count:total});
@@ -1000,26 +1007,16 @@ export function createFinanceController({
     };
     const filter = JSON.stringify([currentAccountId, filters]);
     if (ledgerFilter !== filter) { ledgerFilter = filter; ledgerLimit = CLIENT_PAGE_SIZE; }
-    const filtered = filterFinanceTransactions(Object.values(store.transactions), filters);
-    renderHistoryNavigation();
-    if (element("financeTransactionCount")) element("financeTransactionCount").textContent = t('finance.entries',{count:filtered.length});
-    if (element("financeRecordedCount")) element("financeRecordedCount").textContent = String(filtered.length);
-    recordedDisclosure?.restore();
-    // Collapsed on phones: the summary line has to state the current filter so
-    // the list is never silently filtered by hidden controls.
-    const filterSummary = element("financeFilterSummary");
-    if (filterSummary) {
-      const month = ledgerAllMonths ? t('finance.allMonths') : currentMonth();
-      const direction = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[element("financeDirectionFilter")?.value || ""] || t('ledger.allTypes');
-      const status = { deleted: t('ledger.deleted'), all: t('ledger.allStates') }[element("financeStatusFilter")?.value || "active"] || t('ledger.current');
-      const query = safeText(element("financeSearchInput")?.value, 24);
-      filterSummary.textContent = [month, direction, status, query ? `“${query}”` : ""].filter(Boolean).join(" · ");
-    }
-    const totalAllStatusMatches = Object.values(store.transactions).filter((item) => {
-      const targetStatus = filters.status || "active";
-      return targetStatus === "all" || (item.status || "active") === targetStatus;
-    }).length;
-    const totalAllMonthsActive = Object.values(store.transactions).filter((item) => (item.status || "active") === "active").length;
+    // The outbox already projects a local tombstone. Keep the row visible
+    // until sync confirms it, without changing that projection or its revision.
+    const removing = new Set(store.pending.filter(op => op.type === "transaction.delete").map(op => op.entity_id));
+    const status = filters.status || "active";
+    const transactions = Object.values(store.transactions);
+    const matchingStatus = transactions.filter(item =>
+      status === "all" || (removing.has(item.id) ? status === "active" : item.status === status));
+    const filtered = filterFinanceTransactions(matchingStatus, { ...filters, status: "all" });
+    const totalAllStatusMatches = matchingStatus.length;
+    const totalAllMonthsActive = transactions.filter(item => item.status === "active" || removing.has(item.id)).length;
     const hasSearchOrTypeFilter = Boolean(filters.query || filters.direction || filters.category_id);
     let emptyHtml;
     if (!store.last_sync_at && !store.pending?.length && store.last_error) {
@@ -1037,24 +1034,60 @@ export function createFinanceController({
     const visible = filtered.slice(0, ledgerLimit);
     reconcileKeyedRows(list, visible, {
       key: item => item.id,
-      signature: item => JSON.stringify([displayLanguage(), item, categoryName(item.category_id)]),
+      updateControls() {
+        renderHistoryNavigation(matchingStatus);
+        if (element("financeTransactionCount")) element("financeTransactionCount").textContent = t('finance.entries',{count:filtered.length});
+        if (element("financeRecordedCount")) element("financeRecordedCount").textContent = String(filtered.length);
+        recordedDisclosure?.restore();
+        // Collapsed on phones: the summary line has to state the current filter so
+        // the list is never silently filtered by hidden controls.
+        const filterSummary = element("financeFilterSummary");
+        if (filterSummary) {
+          const month = ledgerAllMonths ? t('finance.allMonths') : currentMonth();
+          const direction = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[element("financeDirectionFilter")?.value || ""] || t('ledger.allTypes');
+          const status = { deleted: t('ledger.deleted'), all: t('ledger.allStates') }[element("financeStatusFilter")?.value || "active"] || t('ledger.current');
+          const query = safeText(element("financeSearchInput")?.value, 24);
+          filterSummary.textContent = [month, direction, status, query ? `“${query}”` : ""].filter(Boolean).join(" · ");
+        }
+        const more = element("financeLedgerMoreBtn");
+        if (more) { more.hidden = visible.length >= filtered.length; more.textContent = t('finance.more',{shown:visible.length,total:filtered.length}); }
+        list.setAttribute("aria-busy", "false");
+        renderUndo();
+      },
+      flip: !suspended && activeSubView === "ledger" && {
+        list: true,
+        exit(id, row) {
+          if (status !== "active" || removing.has(id) || store.transactions[id]?.status !== "deleted" ||
+              row.classList.contains("is-deleted")) return false;
+          row.removeAttribute("data-finance-transaction");
+          for (const button of row.querySelectorAll("button")) {
+            button.removeAttribute("data-finance-restore");
+            button.removeAttribute("data-finance-edit");
+            button.removeAttribute("data-finance-delete");
+          }
+          return true;
+        },
+      },
+      // Receipt versions and server timestamps alone do not change a row.
+      signature: item => JSON.stringify([displayLanguage(), item.direction, item.merchant, item.counterparty,
+        item.source_kind, categoryName(item.category_id), item.note, isAuthorizationControl(item),
+        item.currency_review_required, item.occurred_at_ms, item.native_notification_pending,
+        item.status, removing.has(item.id), item.amount_minor, item.currency]),
       empty: emptyHtml,
       render: (item) => {
+      const pendingDelete = item.status === "deleted" && removing.has(item.id);
       const title = item.merchant || item.counterparty || (item.source_kind === "automatic" ? t('finance.unknownMerchant') : categoryName(item.category_id));
       const sign = item.direction === "expense" ? "-" : "+";
       const directionLabel = { income: t('search.income'), expense: t('search.expense'), refund: t('search.refund') }[item.direction];
-      return `<article class="finance-transaction${item.status === "deleted" ? " is-deleted" : ""}" data-finance-transaction="${escapeHtml(item.id)}">
+      return `<article class="finance-transaction${item.status === "deleted" && !pendingDelete ? " is-deleted" : ""}" data-finance-transaction="${escapeHtml(item.id)}">
         <div class="finance-transaction-main"><span class="finance-direction is-${escapeHtml(item.direction)}">${directionLabel}</span><div class="finance-transaction-title-col"><strong title="${escapeHtml(title)}">${escapeHtml(title)}</strong>${item.note ? `<p title="${escapeHtml(item.note)}">${escapeHtml(item.note)}</p>` : ""}</div></div>
         <div class="finance-transaction-cat">${escapeHtml(categoryName(item.category_id))}${isAuthorizationControl(item) ? fxText('moneyUI.hold') : ""}${item.currency_review_required ? fxText('moneyUI.review') : ""}</div>
-        <div class="finance-transaction-time">${escapeHtml(formatDateTime(new Date(item.occurred_at_ms), { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }))}${item.source_kind === "automatic" ? fxText('moneyUI.android') : ""}${item.native_notification_pending ? fxText('moneyUI.sync') : ""}${item.status === "deleted" ? fxText('moneyUI.deleted') : ""}</div>
+        <div class="finance-transaction-time">${escapeHtml(formatDateTime(new Date(item.occurred_at_ms), { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }))}${item.source_kind === "automatic" ? fxText('moneyUI.android') : ""}${item.native_notification_pending ? fxText('moneyUI.sync') : ""}${pendingDelete ? " · " + t('ledger.removalPending') : item.status === "deleted" ? fxText('moneyUI.deleted') : ""}</div>
         <div class="finance-transaction-side"><strong class="is-${escapeHtml(item.direction)}">${sign}${escapeHtml(formatFinanceMoney(item.amount_minor, item.currency))}</strong><div class="finance-row-actions">${item.status === "deleted" ? `<button class="button-ghost" type="button" data-finance-restore="${escapeHtml(item.id)}">${escapeHtml(fxText('moneyUI.restore'))}</button>` : `<button class="button-ghost" type="button" data-finance-edit="${escapeHtml(item.id)}">${escapeHtml(fxText('moneyUI.edit'))}</button><button class="button-ghost danger-text" type="button" data-finance-delete="${escapeHtml(item.id)}">${escapeHtml(t('common.delete'))}</button>`}</div></div>
       </article>`;
       },
     });
     ledgerSwipe?.reconcile();
-    const more = element("financeLedgerMoreBtn");
-    if (more) { more.hidden = visible.length >= filtered.length; more.textContent = t('finance.more',{shown:visible.length,total:filtered.length}); }
-    list.setAttribute("aria-busy", "false");
   }
 
   function categoryExpense(categoryId, budget) {
@@ -1146,6 +1179,18 @@ export function createFinanceController({
   function renderUndo() {
     const bar = element("financeUndoBar");
     if (!bar) return;
+    const label = bar.querySelector?.("[data-msg]");
+    if (label && undoTransactionId) {
+      const pending = store.pending.some(op => op.type === "transaction.delete" && op.entity_id === undoTransactionId);
+      if (!pending && store.transactions[undoTransactionId]?.status !== "deleted") {
+        undoTransactionId = "";
+      } else if (!pending && label.dataset.msg === "ledger.removalPending" && element("financeMessage")?.hidden) {
+        setMessage(t('finance.deleted'), "success", { autoDismissMs: 2800 });
+      }
+      bar.classList.toggle("is-pending", pending);
+      label.dataset.msg = pending ? "ledger.removalPending" : "ledger.removed";
+      label.textContent = t(label.dataset.msg);
+    }
     bar.classList.toggle("hidden", !undoTransactionId);
   }
 
@@ -1160,7 +1205,6 @@ export function createFinanceController({
     renderTransactions();
     renderOverviewPanels();
     scheduleInsights();
-    renderUndo();
     const pending = store.pending.length + Object.values(store.transactions).filter(item => item.native_notification_pending).length;
     element("financeResolveConflictBtn")?.classList.toggle("hidden", !conflictPending);
     if (conflictPending) setSyncState(t('ledger.conflict'), 'warning', t('ledger.confirmCount', {count:pending}));
@@ -1302,6 +1346,16 @@ export function createFinanceController({
         operations: payloadOperations,
       }, { controller: owner.controller, timeoutMs: 30000 });
       requireOwner(owner);
+      // Task16 returns one result per operation in request order. A missing
+      // or unrelated receipt must not promote the local tombstone to success.
+      for (const [index, op] of batch.entries()) {
+        if (op.type !== "transaction.delete") continue;
+        const receipt = data.operation_results?.[index];
+        if (receipt?.transaction?.id !== op.entity_id || receipt.transaction.status !== "deleted" ||
+            (receipt.operation_id && receipt.operation_id !== op.operation_id)) {
+          throw new Error(fxText('moneyUI.failed'));
+        }
+      }
       const completed = new Set(batch.map((item) => item.operation_id));
       store.pending = store.pending.filter((item) => !completed.has(item.operation_id));
       for (const result of data.operation_results || []) applyOperationResult(result);
@@ -1339,6 +1393,7 @@ export function createFinanceController({
       if (!ownerCurrent(owner)) return false;
       if (error?.name === "AbortError") return false;
       if (error?.code === "finance_membership_required") {
+        cancelFlips(element("financeTransactionList"));
         serverDeniedAccess = true;
         ledgerSwipe?.reset();
         element("financeLocked")?.classList.remove("hidden");
@@ -1538,10 +1593,11 @@ export function createFinanceController({
     const item = store.transactions[id];
     if (item?.native_notification_pending) { setMessage(fxText('moneyUI.deleteWait'), "info"); return; }
     if (!item || item.status === "deleted") return;
+    if (store.pending.length >= MAX_PENDING_OPERATIONS) { setMessage(fxText('moneyUI.queue'), "error"); return; }
     store.transactions[id] = { ...item, status: "deleted", deleted_at: timestamp(), updated_at: timestamp() };
     undoTransactionId = id;
     queueOperation("transaction.delete", item);
-    setMessage(t('finance.deleted'), "success");
+    setMessage();
   }
 
   function restoreTransaction(id) {
@@ -1798,7 +1854,6 @@ export function createFinanceController({
       renderTransactions();
       renderOverviewPanels();
       scheduleInsights();
-      renderUndo();
     });
     element("financePage")?.addEventListener("click", handlePageClick);
     for (const id of ["financeTransactionModal", "financeCategoryModal", "financeBudgetModal"]) element(id)?.addEventListener("click", handlePageClick);
@@ -1859,6 +1914,7 @@ export function createFinanceController({
     ledgerSwipe?.reset();
     suspended = true;
     cancelSync();
+    cancelFlips(element("financeTransactionList"));
     ledgerRows.park();
     cancelDeferredRendering();
     for (const id of ["financeTransactionModal", "financeCategoryModal", "financeBudgetModal"]) closeLayer(id);
@@ -1873,6 +1929,7 @@ export function createFinanceController({
   function resetAccount() {
     ledgerSwipe?.reset();
     resetCurrencyState();
+    cancelFlips(element("financeTransactionList"));
     ledgerRows.clear();
     cancelDeferredRendering();
     insightsSignature = "";

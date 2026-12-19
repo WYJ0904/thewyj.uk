@@ -8,15 +8,25 @@ import { Miniflare } from "miniflare";
 import { isAllowedPagesFile, ROOT_FILES, ROOT_DIRECTORIES } from "../../scripts/stage_pages_deploy.mjs";
 
 // Same Pages handlers and migrations as Task36. Nothing persists outside this process.
-export async function openFixture(root, { readAsset = readFile, staticResponse } = {}) {
+export async function openFixture(root, { readAsset = readFile, staticResponse, compiled = false } = {}) {
   const load = (file) => import(pathToFileURL(path.join(root, file)).href);
   const { onRequest } = await load("functions/api/[[path]].js");
   const { onRequest: status } = await load("functions/api/status.js");
   const { hashSecret } = await load("functions/_lib/task12-crypto.mjs");
   const config = JSON.parse(await readFile("wrangler.jsonc", "utf8"));
   const csp = (await readFile(path.join(root, "_headers"), "utf8")).match(/Content-Security-Policy: (.+)/)[1].trim();
+  const bindings = {
+    ...config.env.preview.vars,
+    WYJ_ENVIRONMENT: "development", WORKERS_AI_ENABLED: "false", TTS_MODE: "cache-only",
+    EMAIL_SENDING_ENABLED: "false", D1_RATE_LIMIT_ENABLED: "false",
+    WYJ_TASK12_PASSWORD_PEPPER: randomUUID(), WYJ_TASK14_TEMPORARY_SECRET: randomUUID(),
+    WYJ_TASK20_DEVICE_SESSION_SECRET: randomUUID(), WYJ_TASK27_CHALLENGE_SECRET: randomUUID(),
+  };
   const mf = new Miniflare({
-    cf: false, modules: true, script: "export default { fetch() { return Response.error(); } };",
+    cf: false, modules: true,
+    ...(compiled ? { scriptPath: path.join(root, ".wrangler/functions-build/index.js"), bindings,
+      serviceBindings: { ASSETS: () => new Response(null, {status:404}) } }
+      : { script: "export default { fetch() { return Response.error(); } };" }),
     compatibilityDate: config.compatibility_date, d1Databases: ["WYJ_DB"], r2Buckets: ["WYJ_STORAGE"],
   });
   const server = createServer(serve);
@@ -33,12 +43,8 @@ export async function openFixture(root, { readAsset = readFile, staticResponse }
   try {
     const db = await mf.getD1Database("WYJ_DB");
     env = {
-      ...config.env.preview.vars,
+      ...bindings,
       WYJ_DB: db, WYJ_STORAGE: await mf.getR2Bucket("WYJ_STORAGE"),
-      WYJ_ENVIRONMENT: "development", WORKERS_AI_ENABLED: "false", TTS_MODE: "cache-only",
-      EMAIL_SENDING_ENABLED: "false", D1_RATE_LIMIT_ENABLED: "false",
-      WYJ_TASK12_PASSWORD_PEPPER: randomUUID(), WYJ_TASK14_TEMPORARY_SECRET: randomUUID(),
-      WYJ_TASK20_DEVICE_SESSION_SECRET: randomUUID(), WYJ_TASK27_CHALLENGE_SECRET: randomUUID(),
     };
     const dir = "cloudflare/migrations";
     for (const file of (await readdir(dir)).filter(f => (root === process.cwd() || f < '0054') && /^\d{4}_.+\.sql$/.test(f)).sort()) {
@@ -59,11 +65,12 @@ export async function openFixture(root, { readAsset = readFile, staticResponse }
       if (url.pathname.startsWith("/api/")) {
         const chunks = [], tasks = [];
         for await (const chunk of req) chunks.push(chunk);
-        const request = new Request(url, {
+        const init = {
           method: req.method, headers: req.headers, body: chunks.length ? Buffer.concat(chunks) : undefined,
-        });
+        };
         const handler = url.pathname === "/api/status" ? status : onRequest;
-        const reply = await handler({ request, env, data: { requestId: randomUUID() }, waitUntil: task => tasks.push(task) });
+        const reply = compiled ? await mf.dispatchFetch(url.href, init)
+          : await handler({ request: new Request(url, init), env, data: { requestId: randomUUID() }, waitUntil: task => tasks.push(task) });
         await Promise.allSettled(tasks);
         res.writeHead(reply.status, Object.fromEntries(reply.headers));
         res.end(Buffer.from(await reply.arrayBuffer()));
@@ -126,8 +133,7 @@ async function seed(db, hash) {
 }
 
 // Read the comparison build without switching the developer's checkout.
-export async function stageBaseline(scratch) {
-  const revision = "0e6ad204a9ed3b2a9dd8ee71b6f124c43ac20bb3";
+export async function stageBaseline(scratch, revision = "0e6ad204a9ed3b2a9dd8ee71b6f124c43ac20bb3") {
   const names = execFileSync("git", ["ls-tree", "-r", "--name-only", revision, "--", ...ROOT_FILES, ...ROOT_DIRECTORIES],
     { encoding: "utf8" }).trim().split("\n").filter(isAllowedPagesFile);
   const source = execFileSync("git", ["cat-file", "--batch"], {

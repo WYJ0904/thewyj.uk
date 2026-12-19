@@ -927,6 +927,7 @@ export const records = {
   'ledger.deleted': ["已删除","Deleted","削除済み"],
   'ledger.allStates': ["全部状态","All statuses","すべての状態"],
   'ledger.removed': ["账目已删除。","Entry deleted.","記録を削除しました。"],
+  'ledger.removalPending': ["删除待同步","Deletion pending sync","削除の同期待ち"],
   'ledger.undo': ["撤销","Undo","元に戻す"],
   'ledger.descriptionColumn': ["类型 · 商户与备注","Type, merchant and note","種類・店舗・メモ"],
   'ledger.time': ["时间","Time","日時"],
