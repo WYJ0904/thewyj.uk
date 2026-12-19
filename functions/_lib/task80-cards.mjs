@@ -2,7 +2,7 @@ import { featureFlags, sha256Hex } from "./cloudflare-foundation.mjs";
 import { Task48Error } from "./task48-parser.mjs";
 import { knowledgeRagConfig } from "./task48-rag-service.mjs";
 import { ensureLearningSchema } from "./task26-service.mjs";
-import { updateMastery, masteryView, reviewQueue } from "./task26-mastery.mjs";
+import { initialMastery, updateMastery, masteryView, reviewQueue } from "./task26-mastery.mjs";
 import { readFeatureSnapshot } from "./task25-service.mjs";
 import { hasLanguageEntitlement } from "./task15-model.mjs";
 import { protectedStorage } from "./task72-renewals.mjs";
@@ -25,7 +25,9 @@ export async function cardAccess(context,account) {
   return languages.length ? { languages, ai:unified(context) && knowledgeRagConfig(context.env,account).ragReady } : null;
 }
 
-// No generated definitions or unverified answers. Rebuild the exact prompt from its private source on each use.
+const cardId=(language,front,back)=>sha256Hex(JSON.stringify([language,fold(front),fold(back)]));
+
+// Unedited content is always reconstructed from its private source.
 export async function extractChunk(row,language) {
   const result=[];
   const words=language==="english" ? /\b[a-z][a-z'-]{3,}\b/gi : /[一-龯々]{1,6}[ぁ-ん]{0,3}|[ァ-ヶー]{2,14}/gu;
@@ -40,7 +42,7 @@ export async function extractChunk(row,language) {
     if(!key) continue;
     const add=async(kind,front,back)=>{
       if(!front.trim() || !back.trim() || fold(front)===fold(back) || back.length>150) return;
-      const id=await sha256Hex(JSON.stringify([language,fold(front),fold(back)]));
+      const id=await cardId(language,front,back);
       result.push({id,kind,front,back,doc:row.doc_id,chunk:row.chunk_id,title:row.title,page:row.page_number,
         paragraph:row.paragraph_index,line:row.line_start,quote:line});
     };
@@ -106,14 +108,41 @@ async function rank(context,actor,cards,authorize) {
 
 const joined=' FROM task80_review r JOIN task48_knowledge_documents d ON d.id=r.doc_id AND d.user_id=r.user_id '+
   'JOIN task48_knowledge_chunks c ON c.id=r.chunk_id AND '+active+' WHERE r.user_id=? AND r.language=? ';
+// A user edit is a private overlay, never an alternate source. Only edited fields
+// are retained. The original must still be extractable from the same owned chunk.
+async function editedCard(language,card,edit) {
+  requireTrue(edit && typeof edit==="object" && !Array.isArray(edit));
+  const changes={};
+  for(const [field,value] of Object.entries(edit)){
+    requireTrue((field==="front" || field==="back") && typeof value==="string" &&
+      value.trim() && value.length<=(field==="front"?300:150) && !/[\u0000-\u0009\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(value));
+    if(value.trim()!==card[field])changes[field]=value.trim();
+  }
+  const {front,back}={...card,...changes};
+  requireTrue(fold(front)!==fold(back));
+  const id=await cardId(language,front,back);
+  if(!Object.keys(changes).length)return card;
+  return {...card,id,front,back,edit:{origin:card.id,changes}};
+}
+
+async function restoreCard(row,language) {
+  const state=JSON.parse(row.state_json);
+  const edit=state?.document_edit;
+  const source=(await extractChunk(row,language)).find(c=>c.id===(edit?.origin??row.card_id));
+  if(!source)return null;
+  const card=edit?await editedCard(language,source,edit.changes):source;
+  return card.id===row.card_id?{card,state}:null;
+}
+
 export async function documentQueue(db,user,language,now=Date.now()){
   const {results}=await db.prepare('SELECT '+source+',r.card_id,r.state_json,r.revision'+joined+
     'AND r.due_at<=? ORDER BY r.due_at,r.card_id LIMIT 40').bind(user,language,now).all();
   const points=[];
   for(const row of results){
-    const card=(await extractChunk(row,language)).find(c=>c.id===row.card_id);
-    if(!card)continue;
-    const view=masteryView(JSON.parse(row.state_json),now);
+    const restored=await restoreCard(row,language);
+    if(!restored)continue;
+    const {card,state}=restored;
+    const view=masteryView(state,now);
     const {id,front,kind,doc,chunk,title,page,paragraph}=card;
     points.push({id,front,kind,doc,chunk,title,page,paragraph,revision:row.revision,overdue:view.overdue||!row.revision,review_priority:view.review_priority});
   }
@@ -131,13 +160,14 @@ export async function cardsRequest(context,actor,body) {
       typeof event==="string"&&/^[a-f0-9-]{36}$/.test(event));
     const row=await db.prepare('SELECT '+source+',r.*'+joined+'AND r.card_id=?').bind(user,language,id).first();
     requireTrue(row,404);
-    const card=(await extractChunk(row,language)).find(c=>c.id===id);
-    requireTrue(card,409);
+    const restored=await restoreCard(row,language);
+    requireTrue(restored,409);
+    const {card,state}=restored;
     const receipt=await sha256Hex(JSON.stringify([event,revision,fold(answer)]));
     const correct=fold(answer)===fold(card.back);
     if(receipt===row.last_event)return {correct,due:row.due_at,back:card.back};
     requireTrue(revision===row.revision&&row.due_at<=Date.now(),409);
-    const next=updateMastery(JSON.parse(row.state_json),{seq:revision+1,question_id:id,family:card.kind,correct,
+    const next=updateMastery(state,{seq:revision+1,question_id:id,family:card.kind,correct,
       response_ms:0,timing_verified:false,accepted_at:new Date().toISOString()});
     const due=Date.parse(next.next_review_at);
     const updated=await db.prepare("UPDATE task80_review SET revision=revision+1,state_json=?,last_event=?,due_at=? WHERE user_id=? AND language=? AND card_id=? AND revision=? AND chunk_id=?")
@@ -164,8 +194,10 @@ export async function cardsRequest(context,actor,body) {
   requireTrue(Array.isArray(selection)&&selection.length>0&&selection.length<=40);
   const selected=selection.map(item=>page.cards.find(c=>c.id===item?.id&&c.chunk===item.chunk));
   requireTrue(selected.every(Boolean)&&new Set(selected.map(c=>c.id)).size===selected.length,409);
-  const inserted=await db.batch(selected.map(c=>db.prepare(
-    'INSERT INTO task80_review(user_id,language,card_id,doc_id,chunk_id) VALUES(?,?,?,?,?) ON CONFLICT(user_id,language,card_id) DO NOTHING'
-  ).bind(user,language,c.id,c.doc,c.chunk)));
+  const cards=await Promise.all(selected.map((c,i)=>selection[i].edit===undefined?c:editedCard(language,c,selection[i].edit)));
+  const unique=cards.filter((card,i)=>cards.findIndex(c=>c.id===card.id)===i);
+  const inserted=await db.batch(unique.map(c=>db.prepare(
+    'INSERT INTO task80_review(user_id,language,card_id,doc_id,chunk_id,state_json) VALUES(?,?,?,?,?,?) ON CONFLICT(user_id,language,card_id) DO NOTHING'
+  ).bind(user,language,c.id,c.doc,c.chunk,c.edit?JSON.stringify({...initialMastery(),document_edit:c.edit}):null)));
   return {added:inserted.reduce((n,r)=>n+r.meta.changes,0),total:selected.length};
 }
