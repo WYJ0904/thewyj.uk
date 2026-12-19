@@ -405,7 +405,7 @@ self.addEventListener("install", (event) => {
             while (next < INSTALL_SHELL.length) {
               const asset = INSTALL_SHELL[next++];
               // Keep the deadline active until the response body is cached too.
-              await fetchWithDeadline(asset, ASSET_TIMEOUT_MS, { cache: 'no-store' }, async response => {
+              await fetchWithDeadline(asset, ASSET_TIMEOUT_MS, { cache: 'no-store', priority: 'high' }, async response => {
                 if (!response.ok) throw new Error('Incomplete release asset: ' + asset);
                 if (asset === '/index.html' && !await htmlMatchesRelease(response)) throw new Error('Release changed during installation');
                 if (!await matchesPublicationAsset(asset, response)) throw new Error('Publication integrity mismatch: ' + asset);
