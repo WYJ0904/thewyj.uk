@@ -1,7 +1,7 @@
 import {
   MOTION, createMotionScope, createMotionTrack, createVelocitySampler, prefersReducedMotion, resistBounds, springAt,
-} from "../core/motion.js?release=20261219-aeris-task66-cards";
-import { translate } from "../core/locale.js?release=20261219-aeris-task66-cards";
+} from "../core/motion.js?release=20261219-aeris-task58-workspaces-r3";
+import { translate } from "../core/locale.js?release=20261219-aeris-task58-workspaces-r3";
 
 const copy = {
   cards: ["用词卡学习", "Study cards", "カードで学ぶ"],
