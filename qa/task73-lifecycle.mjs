@@ -132,7 +132,7 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
   await assert.rejects(verifyRestoredSubjects(db,[{subject:'race',deleted_at:iso(now)}]));
   await run("INSERT INTO task67_subscriptions VALUES('race','tools_monthly','','syn',?,1,?)",iso(now+DAY),iso(now));
   await run("INSERT INTO task69_policy(subject,product) VALUES('race','aeris')");
-  await run("INSERT INTO task72_plans(subject,updated_at) VALUES('race',?)",now);
+  await run("INSERT INTO task72_plans(subject,updated_at,next_code,next_bytes) VALUES('race',?,'fixed',10000000000)",now);
   const evict=()=>run("INSERT INTO task72_cleanup VALUES('g73','race','media','test',3,'pending')");
   await evict();
   await assert.rejects(run("UPDATE task12_users SET deleted=1 WHERE id='race'"),/ACCOUNT_BUSY/);
@@ -143,6 +143,7 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
   await run(`INSERT INTO task50_media(id,user_id,purpose,file_name,mime_type,byte_size,sha256,r2_key,created_at,updated_at)
     VALUES(?1,'race','avatar','x.jpg','image/jpeg',3,?2,?3,?4,?4)`,mediaId,'d'.repeat(64),key,iso(now));
   await run("UPDATE task12_users SET deleted=1,updated_at=? WHERE id='race'",iso(now));
+  assert.deepEqual(await one("SELECT next_code,next_bytes FROM task72_plans WHERE subject='race'"),{next_code:null,next_bytes:0});
   assert.equal((await one("SELECT enabled FROM task67_subscriptions WHERE user_id='race'")).enabled,0);
   assert.deepEqual(await one("SELECT automatic,limit_micros FROM task69_policy WHERE subject='race'"),{automatic:0,limit_micros:0});
   await assert.rejects(run("UPDATE task12_users SET deleted=0 WHERE id='race'"));

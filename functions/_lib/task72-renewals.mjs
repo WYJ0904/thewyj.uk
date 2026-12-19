@@ -4,7 +4,7 @@ import { task32ResourceCatalog } from './task69-catalog.mjs';
 import { check, identifier, natural } from './task69-pricing.mjs';
 import { membershipForBilling } from './task67-entitlements.mjs';
 import { walletV1 } from './task68-wallet.mjs';
-import { sharedEnabled, storageV1 } from './task71-storage.mjs';
+import { sharedEnabled, storageV1, uploadSlots } from './task71-storage.mjs';
 
 const GB = 1000000000n;
 const day = 86400000;
@@ -49,13 +49,46 @@ export function prorate(price, bytes, remaining, duration) {
     } };
 }
 
+function selectedBytes(target,fixedGB) {
+  if (target.kind!=='fixed') {
+    check(fixedGB===undefined,'INVALID_CAPACITY');
+    return target.bytes;
+  }
+  check(natural(fixedGB) && fixedGB>=10 && fixedGB%10===0,'INVALID_CAPACITY');
+  const bytes=fixedGB*1e9;
+  check(natural(bytes+30e9),'INVALID_CAPACITY');
+  return bytes;
+}
+
+// Called only after the business route has authenticated the storage owner
+// and validated the exact upload size. Task71 still performs atomic admission.
+export async function fundStorageGrowth(env,subject,bytes,ports={}) {
+  if (!subject || !bytes || env.TASK72_STORAGE!=='1' || env.TASK72_METERING!=='1' ||
+      env.TASK72_BILLING!=='1') return;
+  const db=env.WYJ_DB;
+  check(natural(bytes),'INVALID_CAPACITY');
+  const now=ports.now??Date.now;
+  const plan=await db.prepare(`SELECT p.* FROM task72_plans p JOIN task72_offers f ON f.code=p.current_code
+    WHERE p.subject=? AND f.kind='metered' AND f.enabled=1 AND p.paid_until>?`).bind(subject,now()).first();
+  if (!plan) return;
+  const api=expansionService({...ports,env,db},subject);
+  const intent=await api.quote(plan.current_code,plan.revision,plan.locale,false,undefined,bytes);
+  if (intent) return api.confirm(intent.id);
+}
+
+export async function meteredMode(env,subject) {
+  if (!subject || env.TASK72_STORAGE!=='1' || env.TASK72_METERING!=='1' || env.TASK72_BILLING!=='1') return false;
+  return !!await env.WYJ_DB.prepare(`SELECT 1 FROM task72_plans p JOIN task72_offers o ON o.code=p.current_code
+    WHERE p.subject=? AND p.paid_until>? AND o.kind='metered' AND o.enabled=1`).bind(subject,Date.now()).first();
+}
+
 export function expansionService(ports, subject) {
   const { db, env, now = Date.now } = ports;
   check(identifier(subject));
   const q = (sql,...args) => db.prepare(sql).bind(...args);
   const plan = () => q('SELECT * FROM task72_plans WHERE subject=?',subject).first();
   const order = id => q('SELECT * FROM task72_orders WHERE subject=? AND id=?',subject,id).first();
-  const busy = () => q("SELECT * FROM task72_orders WHERE subject=? AND state IN ('processing','metering')",subject).first();
+  const busy = () => q("SELECT * FROM task72_orders WHERE subject=? AND state='processing'",subject).first();
   const cycle = at => q(`SELECT * FROM task72_cycles WHERE starts_at<=?1 AND ends_at>?1
     AND verified_at<=?1 AND valid_until>?1`,at).first();
   const offer = code => q('SELECT * FROM task72_offers WHERE code=? AND enabled=1',code).first();
@@ -63,7 +96,9 @@ export function expansionService(ports, subject) {
 
   async function checkEnabled() {
     check(env.TASK72_STORAGE==='1' && await sharedEnabled(db),'STORAGE_UNAVAILABLE');
-    check(!(await storageV1(db,subject)).unlimited,'UNLIMITED');
+    const summary=await storageV1(db,subject);
+    check(!summary.unlimited,'UNLIMITED');
+    return summary;
   }
 
   async function status() {
@@ -81,9 +116,12 @@ export function expansionService(ports, subject) {
       WHERE o.subject=? AND o.state<>'quoted' ORDER BY o.created_at DESC,o.id DESC LIMIT 20`,subject).all();
     const selections=(await q('SELECT code,kind,bytes FROM task72_offers WHERE code IN (?,?)',
       p?.current_code??null,p?.next_code??null).all()).results;
-    return { history, selections, renewalFailed:!!p?.failed_cycle, deadline, retained, canRetain:!deadline && p?.paid_until>now()
+    const meterEnabled=p?.paid_until>now() && env.TASK72_BILLING==='1' &&
+      offers.some(item=>item.code===p.current_code && item.kind==='metered');
+    return { history, selections, currentBytes:p?.current_bytes??0,nextBytes:p?.next_bytes??0,
+      meterEnabled, renewalFailed:!!p?.failed_cycle, deadline, retained, canRetain:!deadline && p?.paid_until>now()
         && ['transfer','once'].includes(offers.find(x=>x.code===p.current_code)?.kind), overBytes: summary.overBytes, current: p?.paid_until>now()?p.current_code:null,
-      revision:p?.revision??0, next:p?.next_code??null, paidUntil:p?.paid_until??0, pending:pending?.state==='metering' && pending.ends_at>now()?null:pending?.id??null,
+      revision:p?.revision??0, next:p?.next_code??null, paidUntil:p?.paid_until??0, pending:pending?.id??null,
       endsAt:period?.ends_at??null, offers:period && env.TASK72_BILLING==='1'?offers:[] };
   }
 
@@ -104,26 +142,30 @@ export function expansionService(ports, subject) {
     return {paidUntil:bound.paid_until};
   }
 
-  async function changeNext(code, revision) {
+  async function changeNext(code, revision, fixedGB) {
     await checkEnabled();
     const p = await plan();
     check(p && p.revision===revision && natural(revision),'PLAN_CHANGED');
+    let bytes=0;
     if (code!==null) {
       const target=await offer(code), current=await offer(p.current_code);
-      check(target && target.kind!=='once' && (target.kind!=='metered' || env.TASK72_METERING==='1') && current && p.paid_until>now()
-        && (target.kind!==current.kind || target.bytes<=current.bytes),'INVALID_CHANGE');
+      check(target,'OFFER_UNAVAILABLE');
+      bytes=selectedBytes(target,fixedGB);
+      check(target.kind!=='once' && (target.kind!=='metered' || env.TASK72_METERING==='1') && current && p.paid_until>now()
+        && (target.kind!==current.kind || bytes<=p.current_bytes),'INVALID_CHANGE');
     }
-    const changed=await q(`UPDATE task72_plans SET next_code=?,revision=revision+1,updated_at=?
+    const changed=await q(`UPDATE task72_plans SET next_code=?,next_bytes=?,revision=revision+1,updated_at=?
       WHERE subject=? AND revision=? AND NOT EXISTS(
         SELECT 1 FROM task72_orders WHERE subject=task72_plans.subject AND state='processing') RETURNING revision`,
-      code,now(),subject,revision).first();
+      code,bytes,now(),subject,revision).first();
     check(changed,'PLAN_CHANGED');
     return changed;
   }
 
-  async function quote(code, revision, locale='zh', renewal=false) {
-    await checkEnabled();
+  async function quote(code, revision, locale='zh', renewal=false, fixedGB, incoming=0) {
+    const usage=await checkEnabled();
     check(env.TASK72_BILLING==='1' && identifier(code) && natural(revision),'STORAGE_UNAVAILABLE');
+    if (incoming && (usage.overBytes || usage.remainingBytes>=incoming || usage.activeUploads>=uploadSlots)) return null;
     const at=now(), period=await cycle(at), target=await offer(code);
     check(period,'PERIOD_UNVERIFIED');
     check(target && (target.kind!=='metered' || env.TASK72_METERING==='1'),'OFFER_UNAVAILABLE');
@@ -133,29 +175,45 @@ export function expansionService(ports, subject) {
     const active=p.paid_until>at;
     if (renewal) check(target.kind!=='once' && !active && p.next_code===code && p.paid_until===period.starts_at
       && p.failed_cycle!==period.cycle_id,'RENEWAL_NOT_DUE');
-    let bytes=target.bytes;
+    const metered=target.kind==='metered';
+    const targetBytes=selectedBytes(target,renewal && target.kind==='fixed'?p.next_bytes/1e9:fixedGB);
+    let bytes=targetBytes,offset=0;
     if (active) {
-      const current=await offer(p.current_code);
-      check(current && target.kind!=='metered' && current.kind===target.kind && p.paid_until===period.ends_at,'SCHEDULE_NEXT_CYCLE');
-      bytes-=current.bytes;
-      check(bytes>0,'SCHEDULE_NEXT_CYCLE');
+      check(p.paid_until===period.ends_at && (await offer(p.current_code))?.kind===target.kind,'SCHEDULE_NEXT_CYCLE');
+      if (!metered) {
+        bytes-=p.current_bytes;
+        check(bytes>0,'SCHEDULE_NEXT_CYCLE');
+      }
+    }
+    if (metered) {
+      check(natural(incoming) && (!incoming || (active && !usage.overBytes)),'PLAN_CHANGED');
+      bytes=Math.max(0,usage.usedBytes+usage.reservedBytes+incoming-usage.capacityBytes);
+      check(natural(usage.capacityBytes+bytes),'INVALID_CAPACITY');
+      if (active) {
+        check(bytes>0 && (incoming || usage.overBytes),'PLAN_CHANGED');
+        offset=await q(`SELECT coalesce(sum(bytes),0) AS n FROM task72_orders
+          WHERE subject=? AND cycle_id=? AND state='metering'`,subject,period.cycle_id).first('n');
+      }
     }
     const id='storage:'+crypto.randomUUID();
     const language=['zh','en','ja'].includes(locale)?locale:'zh';
-    const start=renewal?period.starts_at:at;
+    // A late renewal or recovery must never bill back to the start of protection.
+    const start=at;
     const catalog=async (product,scopes,time)=>{
       const [rate]=await (ports.catalog??task32ResourceCatalog)(product,scopes,time);
       const adjusted=prorate({...rate,validUntil:Math.min(rate.validUntil,period.ends_at,period.valid_until)},
-        bytes,period.ends_at-start,period.ends_at-period.starts_at);
-      adjusted.storage.metered=target.kind==='metered';
+        bytes || 1e9,period.ends_at-start,period.ends_at-period.starts_at);
+      adjusted.storage.metered=metered;
+      adjusted.storage.enrollment=metered && !bytes;
       return [adjusted];
     };
     const row=await billing(catalog).quote({operationId:id,orderId:id,locale:language,
       resource:target.kind==='fixed'?'capacity':'expansion',
-      lines:[{provider:'cloudflare',service:'r2',model:null,meter:'standard_storage',unit:'GB-month',maxUnits:1}]});
-    await q(`INSERT INTO task72_orders(id,subject,revision,code,cycle_id,locale,bytes,starts_at,ends_at,state,renewal,created_at)
-      VALUES(?,?,?,?,?,?,?,?,?,'quoted',?,?)`,id,subject,revision,code,period.cycle_id,language,bytes,start,period.ends_at,+renewal,at).run();
-    return {id,code,bytes,metered:target.kind==='metered',amountMicros:row.maximum,expiresAt:row.expires_at,endsAt:period.ends_at,recurring:target.kind!=='once'};
+      lines:[{provider:'cloudflare',service:'r2',model:null,meter:'standard_storage',unit:'GB-month',maxUnits:1,freeUnits:bytes?0:1}]});
+    await q(`INSERT INTO task72_orders(id,subject,revision,code,cycle_id,locale,bytes,target_bytes,growth,offset_bytes,starts_at,ends_at,state,renewal,created_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'quoted',?,?)`,id,subject,revision,code,period.cycle_id,language,bytes,targetBytes,
+      +(metered && active),offset,start,period.ends_at,+renewal,at).run();
+    return {id,code,bytes,metered,multiplierTenths:row.quote.multiplierTenths,amountMicros:row.maximum,expiresAt:row.expires_at,endsAt:period.ends_at,recurring:metered && active?!!p.next_code:target.kind!=='once'};
   }
 
   async function closeMeter(entry) {
@@ -183,11 +241,11 @@ export function expansionService(ports, subject) {
       check((await offer(entry.code))?.kind!=='metered' || env.TASK72_METERING==='1','OFFER_UNAVAILABLE');
       await q(`UPDATE task72_orders SET state='processing' WHERE subject=?1 AND id=?2 AND state='quoted'
         AND ends_at>?3 AND EXISTS(SELECT 1 FROM task72_plans p WHERE p.subject=?1 AND p.revision=task72_orders.revision
-          AND (task72_orders.renewal=0 OR (p.next_code=task72_orders.code AND p.paid_until=task72_orders.starts_at
+          AND (task72_orders.renewal=0 OR (p.next_code=task72_orders.code AND p.paid_until=(SELECT starts_at FROM task72_cycles WHERE cycle_id=task72_orders.cycle_id)
             AND p.failed_cycle IS NOT task72_orders.cycle_id)))
         AND EXISTS(SELECT 1 FROM task72_offers o WHERE o.code=task72_orders.code AND o.enabled=1)
         AND EXISTS(SELECT 1 FROM task69_usage u WHERE u.operation_id=?2 AND u.subject=?1 AND u.expires_at>?3)
-        AND NOT EXISTS(SELECT 1 FROM task72_orders WHERE subject=?1 AND state IN ('processing','metering'))`,subject,id,at).run();
+        AND NOT EXISTS(SELECT 1 FROM task72_orders WHERE subject=?1 AND state='processing')`,subject,id,at).run();
       entry=await order(id);
       check(entry.state!=='quoted','PLAN_CHANGED');
     }
@@ -195,8 +253,10 @@ export function expansionService(ports, subject) {
     if (entry.state!=='processing') return {id,state:entry.state};
     const api=billing();
     let row=await api.read(id);
+    const enabled=env.TASK72_STORAGE==='1' && env.TASK72_BILLING==='1' &&
+      (!row.quote.rates[0].storage.metered || env.TASK72_METERING==='1');
     if (row.state==='quoted') {
-      try { row=env.TASK72_BILLING==='1' ? await api.reserve(id) : await api.declineQuote(id); }
+      try { row=enabled ? await api.reserve(id) : await api.declineQuote(id); }
       catch (error) {
         row=await api.read(id);
         if (row.state==='quoted' && ['AUTOMATIC_OFF','SPENDING_LIMIT'].includes(error.message)) {
@@ -206,15 +266,15 @@ export function expansionService(ports, subject) {
       }
     }
     if (['reserving','settling','releasing'].includes(row.state)) row=await api.recover(id);
-    if (row.state==='reserved' && env.TASK72_BILLING!=='1') row=await api.release(id);
+    if (row.state==='reserved' && !enabled) row=await api.release(id);
     if (['reserved','dispatching'].includes(row.state)) row=(await api.dispatch(id)).row;
-    if (row.state==='dispatched' && row.quote.rates[0].storage.metered) {
+    if (row.state==='dispatched' && row.quote.rates[0].storage.metered && entry.bytes>0) {
       await q("UPDATE task72_orders SET state='metering' WHERE id=? AND subject=? AND state='processing'",id,subject).run();
       await observeProtection(db,subject,now());
       return {id,state:'metering'};
     }
-    if (row.state==='dispatched') row=await api.settle(id,{outcome:'success',usage:[{units:1}]});
-    if (row.state==='settled') {
+    if (row.state==='dispatched') row=await api.settle(id,{outcome:'success',usage:[{units:entry.bytes?1:0}]});
+    if (row.state==='settled' || (row.state==='released' && entry.bytes===0 && row.result?.outcome==='success')) {
       await q("UPDATE task72_orders SET state='applied' WHERE id=? AND subject=? AND state='processing'",id,subject).run();
       await observeProtection(db,subject,now());
     } else if (['expired','declined','released'].includes(row.state)) {
@@ -229,13 +289,13 @@ export function expansionService(ports, subject) {
 
   async function renew() {
     const pending=await busy();
-    if (pending) {
-      const receipt=await confirm(pending.id);
-      if (pending.state!=='metering' || receipt.state!=='applied') return receipt;
-    }
+    if (pending) return confirm(pending.id);
+    const expired=await q(`SELECT * FROM task72_orders WHERE subject=? AND state='metering'
+      AND ends_at<=? ORDER BY ends_at,revision LIMIT 5`,subject,now()).all();
+    let settled=null;
+    for (const hold of expired.results) settled=await closeMeter(hold);
     const p=await plan();
-    if (env.TASK72_BILLING!=='1') return null;
-    if (!p?.next_code || p.paid_until>now() || p.failed_cycle) return null;
+    if (env.TASK72_BILLING!=='1' || !p?.next_code || p.paid_until>now() || p.failed_cycle) return settled;
     const preview=await quote(p.next_code,p.revision,p.locale,true);
     return confirm(preview.id);
   }

@@ -55,16 +55,20 @@ export function resourceRequest(input) {
 
 export async function lockQuote({ db, membershipForBilling, catalog = task32ResourceCatalog, fixing = financeFixing }, subject, request, at) {
   const { product, resource, lines } = request;
-  const expansion = ['capacity', 'expansion'].includes(resource);
-  const member = product === 'aeris' && !expansion ? await membershipForBilling(db, subject) : null;
-  if (product === 'aeris' && !expansion) {
-    check(member?.version === 'membership.v1' && member.userId === subject && typeof member.paidMember === 'boolean'
-      && Number.isFinite(Date.parse(member.asOf)), 'MEMBERSHIP_UNAVAILABLE');
-  }
   const scopes = lines.map(({ provider, service, model, meter, unit }) =>
     ({ provider, service, model, meter: meter === 'cached_input' ? 'uncached_input' : meter, unit }));
   const prices = await catalog(product, scopes, at);
   check(Array.isArray(prices) && prices.length === lines.length, 'PRICE_UNVERIFIED');
+  // Only the trusted catalog can identify an R2 usage hold. A pack never
+  // inherits the storage discount from the caller or another line.
+  const usageHold = resource === 'expansion' && prices.length === 1 && prices[0].storage?.metered === true
+    && scopes[0].provider === 'cloudflare' && scopes[0].service === 'r2' && scopes[0].meter === 'standard_storage';
+  const eligible = product === 'aeris' && (usageHold || !['capacity', 'expansion'].includes(resource));
+  const member = eligible ? await membershipForBilling(db, subject) : null;
+  if (eligible) {
+    check(member?.version === 'membership.v1' && member.userId === subject && typeof member.paidMember === 'boolean'
+      && Number.isFinite(Date.parse(member.asOf)), 'MEMBERSHIP_UNAVAILABLE');
+  }
   const usd = product === 'aeris' && prices.some(p => p.currency === 'USD') ? await fixing(db, at) : null;
   const rates = prices.map((price, i) => {
     const { currency, provider, sourceUrl, snapshotSha256, effectiveFrom, validUntil, retrievedAt, verifiedAt } = price;
@@ -126,7 +130,7 @@ function calculateQuote(quote, { outcome, usage }, estimating) {
     // verified storage receipt can reduce that interval, without rounding GB.
     const slice = usage[i].storage;
     let fraction = [1n,1n];
-    if (slice !== undefined || (rate.storage?.metered && !estimating)) {
+    if (slice !== undefined || (rate.storage?.metered && !rate.storage.enrollment && !estimating)) {
       check(rate.storage?.metered && quote.product==='aeris' && quote.resource==='expansion'
         && maxUnits===1 && !freeUnits && meter==='standard_storage'
         && /^[0-9a-f]{64}$/.test(slice?.evidenceSha256) && typeof slice?.byteMs==='string'

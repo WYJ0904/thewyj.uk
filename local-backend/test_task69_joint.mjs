@@ -109,22 +109,31 @@ test('Task67 trusted grant → Task69 → Task68 signed DS wallet → inbox → 
     const { expansionService } = await import('../functions/_lib/task72-renewals.mjs');
     const time=Date.now();
     await db.exec("UPDATE task71_control SET enabled=1");
-    await db.exec("INSERT INTO task72_offers VALUES('fixture','fixed',1000000000,1)");
     await db.prepare("INSERT INTO task72_cycles VALUES('fixture',?,?,?,?,?)")
       .bind(time-3600000,time+3600000,'a'.repeat(64),time,time+3600000).run();
-    const storage=expansionService({db,env:{...env,TASK72_STORAGE:'1',TASK72_BILLING:'1'},now:()=>time,
+    const storage=expansionService({db,env:{...env,WYJ_DB:db,TASK72_STORAGE:'1',TASK72_BILLING:'1',TASK72_METERING:'1'},now:()=>time,
       catalog:(_,scopes,now)=>scopes.map(scope=>({...scope,policy:'aeris-cost.v1',currency:'CNY',
         version:'synthetic',rateId:'synthetic',effectiveFrom:now,validUntil:now+60000,
         verifiedAt:now,retrievedAt:now,snapshotSha256:'b'.repeat(64),
         sourceUrl:'https://developers.cloudflare.com/r2/pricing/index.md',
-        microsPerUnit:{numerator:'100',denominator:'1'}}))},subject);
-    const preview=await storage.quote('fixture',0);
+        microsPerUnit:{numerator:'10',denominator:'1'}}))},subject);
+    // A real Task67 lifetime grant covers 30 GB. For 1 GB more, half a
+    // cycle at 10 micros per GB costs 8 micros with the membership discount.
+    await db.prepare("INSERT INTO task71_remote VALUES('fixture-meter',?,'library',31000000000,'stored',1)").bind(subject).run();
+    const demand=await storage.quote('meter',0);
+    assert.equal(demand.bytes,1e9);
+    assert.equal(demand.multiplierTenths,16);
+    assert.equal(demand.amountMicros,8);
+    await db.exec("UPDATE task71_remote SET state='released' WHERE operation_id='fixture-meter'");
+    const preview=await storage.quote('fixed',0,'zh',false,10);
+    assert.equal(preview.multiplierTenths,20);
     assert.equal(preview.amountMicros,100);
     assert.equal((await storage.confirm(preview.id)).state,'applied');
+    await assert.rejects(storage.confirm(demand.id),/PLAN_CHANGED/);
     assert.equal((await storage.confirm(preview.id)).state,'applied');
     assert.equal((await walletV1(env,{subject,action:'balance'})).paidMicros,process.env.TASK70_JOINT?319:900);
     assert.equal(await db.prepare('SELECT count(*) n FROM task27_notifications').first('n'),process.env.TASK70_JOINT?3:2);
-    assert.equal(await db.prepare('SELECT SUM(bytes) n FROM task71_grants WHERE subject=?').bind(subject).first('n'),1e9);
+    assert.equal(await db.prepare('SELECT SUM(bytes) n FROM task71_grants WHERE subject=?').bind(subject).first('n'),10e9);
   });
 
 test('DS reviewed peak adapter → resource.v1, without a second markup or Aeris discount',

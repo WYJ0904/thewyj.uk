@@ -56,6 +56,7 @@ export function translate(catalog, id, params = {}, language = displayLanguage()
 
 const storageLabels = {
   shared: ["共享存储 {used} / {limit} · 上传预留 {held}", "Shared storage {used} / {limit} · Reserved {held}", "共有容量 {used} / {limit}・アップロード予約 {held}"],
+  metered: ["按量存储", "Pay as you go", "従量制"],
   unlimited: ["不限", "Unlimited", "無制限"],
   over: ["超出 {size}", "{size} over limit", "{size} 超過"],
 };
@@ -67,7 +68,7 @@ export function sharedStorageText(summary, language = displayLanguage()) {
   };
   const text = translate(storageLabels, "shared", {
     used: size(summary.usedBytes), held: size(summary.reservedBytes),
-    limit: summary.unlimited ? translate(storageLabels, "unlimited", {}, language) : size(summary.capacityBytes),
+    limit: summary.metered ? translate(storageLabels, "metered", {}, language) : summary.unlimited ? translate(storageLabels, "unlimited", {}, language) : size(summary.capacityBytes),
   }, language);
   return summary.overBytes ? text + " · " + translate(storageLabels, "over", { size: size(summary.overBytes) }, language) : text;
 }
