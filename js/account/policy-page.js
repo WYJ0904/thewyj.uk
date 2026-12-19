@@ -1,4 +1,4 @@
-import { installLanguage, t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { installLanguage, t } from '../core/i18n.js?release=20261219-aeris-task66-cards';
 export function updateCopyrightYear(root = document, date = new Date()) {
   const year = String(Math.max(2025,date.getFullYear()));
   root.querySelectorAll('[data-copyright-year]').forEach(node=>{ node.textContent=year; });
