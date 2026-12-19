@@ -1,22 +1,22 @@
 import {
   ui, privacyField, dataText,
-} from "./security-copy.js?release=20261219-aeris-task58-workspaces";
+} from "./security-copy.js?release=20261219-aeris-task58-workspaces-r2";
 export {
   securityCopy, privacyGlossary, privacyField, dataUICopy,
-} from "./security-copy.js?release=20261219-aeris-task58-workspaces";
+} from "./security-copy.js?release=20261219-aeris-task58-workspaces-r2";
 import {
   BACKUP_FORMAT, BACKUP_MAX_BYTES, clientEncryptEnvelope, clientDecryptContainer,
   triggerBrowserDownload,
-} from "./backup-envelope.js?release=20261219-aeris-task58-workspaces";
-import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-task58-workspaces";
-import { t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces';
-import { inboxCopy } from './event-copy.js?release=20261219-aeris-task58-workspaces';
-import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-workspaces';
+} from "./backup-envelope.js?release=20261219-aeris-task58-workspaces-r2";
+import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-task58-workspaces-r2";
+import { t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r2';
+import { inboxCopy } from './event-copy.js?release=20261219-aeris-task58-workspaces-r2';
+import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-workspaces-r2';
 
-import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-task58-workspaces';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-task58-workspaces';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-task58-workspaces';
-import { prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-task58-workspaces';
+import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-task58-workspaces-r2';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-task58-workspaces-r2';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-task58-workspaces-r2';
+import { prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-task58-workspaces-r2';
 
 const date=value=>value && Number.isFinite(Date.parse(value)) ? formatDateTime(new Date(value),{dateStyle:'short',timeStyle:'medium'}) : ui('security.noRecord');
 const labels={get none(){return ui('security.off')},get email(){return ui('security.email')},get totp(){return ui('security.totp')}};

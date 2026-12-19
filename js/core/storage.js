@@ -1,5 +1,5 @@
-import { translate } from './locale.js?release=20261219-aeris-task58-workspaces';
-import { messages } from './messages.js?release=20261219-aeris-task58-workspaces';
+import { translate } from './locale.js?release=20261219-aeris-task58-workspaces-r2';
+import { messages } from './messages.js?release=20261219-aeris-task58-workspaces-r2';
 const t = (id, params) => translate(messages, id, params);
 
 let writeFailed = false;

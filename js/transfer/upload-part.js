@@ -1,5 +1,5 @@
-import { responseMessage } from '../core/api.js?release=20261219-aeris-task58-workspaces';
-import { t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces';
+import { responseMessage } from '../core/api.js?release=20261219-aeris-task58-workspaces-r2';
+import { t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r2';
 
 /** One immutable multipart PUT; surfaces wire progress while preserving IO watchdog & bounded retries. */
 export async function putPartWithRecovery({
