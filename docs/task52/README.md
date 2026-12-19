@@ -1,6 +1,6 @@
 # Task52 · Aeris Advanced Motion
 
-Web 版本 v2026.12.19.1，资源标识 `20261219-aeris-task52-motion`。基线 [bdada2f0](https://github.com/WYJ0904/thewyj.uk/commit/bdada2f0254ffe4701552d3686ebcf1ffa2cf45a)。[本次 PR 与发布记录](https://github.com/WYJ0904/thewyj.uk/pulls?q=is%3Apr+head%3Acodex%2Ftask52-motion-engine) 承载最终提交、原生 Core CI、Pages Preview、合并与生产烟测回执。本文记录本地验收，不能单独证明已发布。沿用 Task26 CLOSED_WITH_OWNER_WAIVER、Task51 历史例外及 DS Task13 独立缺陷。无 Android 原生改动、真机结论或后续任务。
+Web 版本 v2026.12.19.1，资源标识 `20261219-aeris-task52-motion`。基线 [bdada2f0](https://github.com/WYJ0904/thewyj.uk/commit/bdada2f0254ffe4701552d3686ebcf1ffa2cf45a)。[本次 PR 与发布记录](https://github.com/WYJ0904/thewyj.uk/pull/249) 承载最终提交、原生 Core CI、Pages Preview、合并与生产烟测回执。本文记录本地验收，不能单独证明已发布。沿用 Task26 CLOSED_WITH_OWNER_WAIVER、Task51 历史例外及 DS Task13 独立缺陷。无 Android 原生改动、真机结论或后续任务。
 
 [录屏，24.84 秒](editor.mp4) · [中文拖拽](drag.png) · [日文深色触摸](touch.png) · [英文减少动效](reduced.png) · [保存待同步](pending.png) · [剪贴板列表](list.png) · [测量数据](results.json)
 
@@ -61,6 +61,10 @@ node qa/aeris-release/ci-pages-build.mjs artifacts/task52/pages.json
 | JS 堆增量 B / 节点 / 监听器 | 329712 / 17 / 0 | 416076 / 17 / 0 |
 
 布局次数下降，脚本、主线程和堆增量增加。没有观察到监听器净增长；一次 GC 差值不足以排除长期泄漏。所有 context、浏览器和本地 fixture 在 finally 关闭，无新增云资源。原始缓存与重建日志在忽略目录。
+
+## 回归记录
+
+首轮 Hosted [50446261294](https://github.com/WYJ0904/thewyj.uk/actions/runs/50446261294/job/155654050375) 的 P6 在关闭 P07 时测得普通 expand 0 ms（期望 200）。本地隔离 D1 关闭 P07，原浏览器断言复现。将 P07 限定于空间补间和阻力，保持全局偏好仅反映系统与 WebView。新增关闭 P07 时的 0 → 200 ms 恢复及无 FLIP 回归测试。报告内录屏和性能对照来自启用 P07 的首版候选。最终提交校验见 PR。
 
 ## 发布和回滚
 

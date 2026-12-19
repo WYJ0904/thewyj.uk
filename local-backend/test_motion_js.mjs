@@ -99,6 +99,11 @@ const node={
 };
 const group52={querySelectorAll:()=>[node]};
 const opts={view:t.view,doubleRaf:true};
+const disabledView={...t.view,document:{documentElement:{dataset:{p07Ui:'disabled',androidReducedMotion:'true'}}}};
+assert.equal(motionDuration('expand',disabledView),0);
+disabledView.document.documentElement.dataset.androidReducedMotion='false';
+assert.equal(motionDuration('expand',disabledView),200);
+assert.equal(flipLayout(group52,()=>{ left=20; },{view:disabledView}).animatedCount,0);
 const old=flipLayout(group52,()=>{ left=40; },opts);
 assert.equal(frames.size,1);
 flush();

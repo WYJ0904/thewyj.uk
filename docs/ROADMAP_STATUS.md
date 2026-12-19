@@ -68,7 +68,7 @@
 | 编号 | 主题 | 状态 |
 | --- | --- | --- |
 | 51 | 仓库清场、CI、证据归档 | [已关闭，沿用历史例外](audit/task51/EXECUTION_STATE.md) |
-| 52 | 物理动效与手势引擎（Codex） | [Web 实现及验收记录](task52/README.md) · [合并与发布回执](https://github.com/WYJ0904/thewyj.uk/pulls?q=is%3Apr+head%3Acodex%2Ftask52-motion-engine) |
+| 52 | 物理动效与手势引擎（Codex） | [Web 实现及验收记录](task52/README.md) · [合并与发布回执](https://github.com/WYJ0904/thewyj.uk/pull/249) |
 | 53 | 双工作空间与导航（Codex） | `PLANNED / NOT_STARTED` |
 | 54 | 巨石 JS 拆解 | `PLANNED / NOT_STARTED` |
 | 55 | CSS 架构（Codex） | `PLANNED / NOT_STARTED` |

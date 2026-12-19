@@ -39,8 +39,7 @@ export function pressedReleaseDelay(started, now, minimum = MOTION.pressed) {
 }
 
 export function prefersReducedMotion(view = globalThis.window) {
-  return view?.document?.documentElement?.dataset?.p07Ui === "disabled"
-    || view?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
+  return view?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
     || view?.document?.documentElement?.dataset?.androidReducedMotion === "true";
 }
 
@@ -194,6 +193,11 @@ export function createVelocitySampler() {
   };
 }
 
+// P07 gates enhanced presentation only. It is independent of OS/WebView preferences.
+function skipSpatialMotion(view) {
+  return prefersReducedMotion(view) || view?.document?.documentElement?.dataset?.p07Ui === "disabled";
+}
+
 function lightMotion(view) {
   const hardware = view?.navigator;
   return hardware?.deviceMemory <= 2 || hardware?.hardwareConcurrency <= 2 || hardware?.connection?.saveData === true;
@@ -272,7 +276,7 @@ export function playFlipSnapshot(container, before, {
     finish();
   }
   const control = { animatedCount:0, cancel, finished };
-  if (prefersReducedMotion(win) || win?.document?.hidden || duration <= 0) {
+  if (skipSpatialMotion(win) || win?.document?.hidden || duration <= 0) {
     cancel();
     return control;
   }
@@ -452,7 +456,7 @@ export function createDragSortController(container, {
       break;
     }
     const {grid, left, top, width, height} = drag;
-    const bound = prefersReducedMotion(hostView) ? clamp : resistBounds;
+    const bound = skipSpatialMotion(hostView) ? clamp : resistBounds;
     const tx = bound(x - drag.grabX, grid.left, Math.max(grid.left,grid.right-width)) - left;
     const ty = bound(y - drag.grabY, grid.top, Math.max(grid.top,grid.bottom-height)) - top;
     drag.tx = axis === "y" ? 0 : tx;

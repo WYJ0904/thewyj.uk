@@ -155,7 +155,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/public-ui-policy.js?release=20261219-aeris-task52-motion": "9e256d70b3bcb3496a49b3e017f5bcbb8193d997b0a492f08301e38a544afbd0",
   "/js/core/download.js?release=20261219-aeris-task52-motion": "8a0eb66f69c083016bfa458741c563c413d7d4fefbfcee0bc38618212a7ea865",
   "/js/core/perf.js?release=20261219-aeris-task52-motion": "36800369ae21f7d45ddfee38d2989599c66a5c17a6045ce01fe045b1367ecc4f",
-  "/js/core/motion.js?release=20261219-aeris-task52-motion": "095006456e9a4fdc210a5fe14947b6e125bc43197603be931306528e96207c91",
+  "/js/core/motion.js?release=20261219-aeris-task52-motion": "ef4dfb13b3d835457f559aba7d6dcb0ea37d97aa13eef8eccaefdac19c9354b9",
   "/js/core/keyed-list.js?release=20261219-aeris-task52-motion": "cf24b5c485cb2c5c0fea6d02c528529717ad84e3c448e185ab5e3d9faba698fd",
   "/js/core/public-experience.js?release=20261219-aeris-task52-motion": "d9bbebc02c575ad2bf3b85beb35ca970e43d9be6e59cae7883f6707e34d0dacc",
   "/js/finance/app.js?release=20261219-aeris-task52-motion": "57280ebc03fecfc02c2d3437588b6d75f85ea783583601e580e234f95fca3e57",
@@ -234,7 +234,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/language-preference.js?release=20261219-aeris-task52-motion": "ac4cdbceed7aa47bbec35144430cd974e990fd9682a0052dad452545311a14e6",
   "/js/core/i18n.js?release=20261219-aeris-task52-motion": "8f1af855e5fefbe5e64dbf5db904504209fe65d447cab506fc83a295464d805c"
 });
-const PUBLICATION_HASH = "c3eaaed07675d8a3ecc672995110e53966fa03581249550d02366137885df109";
+const PUBLICATION_HASH = "adb39a19b78de78fa0ceef642c146c846535b3fa4e95569db9bddfd7f5a3503b";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
