@@ -2485,7 +2485,11 @@ async function main() {
     await check("full member toolbox, AI vocabulary and account secret/logout draft cleanup", async () => {
       await useSession(userSession, "/");
       await waitFor("!document.querySelector('#publicHome')?.classList.contains('hidden')", 8_000, "member module picker");
-      assert.ok((await evaluate("document.querySelector('#sidebarAccountPlan').textContent")).includes("全功能包月会员"));
+      // The admin flow granted lifetime access on top of the original paid monthly plan.
+      const currentMember = (await api("/api/me", null, userSession)).account;
+      assert.equal(currentMember.membership_summary.code, "all_access_lifetime");
+      assert.ok(currentMember.memberships.some(m => m.plan_code === "all_access_monthly"));
+      assert.ok((await evaluate("document.querySelector('#sidebarAccountPlan').textContent")).includes("全功能永久会员"));
       await click("#v3Sidebar [data-v3-nav=tools]");
       await waitFor("location.pathname === '/tools' && !document.querySelector('#toolsPanel')?.classList.contains('hidden')", 12_000, "member tools access");
       await click("#leaveToolsBtn");

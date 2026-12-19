@@ -54,6 +54,7 @@ node local-backend/test_task32_cost_and_membership_js.mjs
 node qa/task67/commerce.mjs
 node qa/task67/dual-d1.mjs <DS-Task68-checkout>
 node qa/task67/browser.mjs
+node qa/task67/admin.mjs
 node qa/task45/checkout.mjs
 node --test qa/task45/messages.test.mjs qa/task45/locale.test.mjs qa/task54/contracts.test.mjs qa/task68-wallet.test.mjs
 npm run cf:check

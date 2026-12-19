@@ -67,9 +67,14 @@ try {
   assert.equal((await balance()).paidMicros,50000000);
   await buy("tools_monthly");
   assert.equal((await balance()).paidMicros,30000000);
-  drop=true;
-  await assert.rejects(buy("all_access_monthly"),{code:"membership_pending"});
-  assert.equal(drop,false);
+  // The remote ledger commits, then the first local grant rolls back.
+  await db.exec("CREATE TRIGGER fail_local_grant BEFORE INSERT ON task13_user_memberships WHEN NEW.plan_code='all_access_monthly' BEGIN SELECT RAISE(ABORT,'injected_failure'); END;");
+  await assert.rejects(buy("all_access_monthly"),/injected_failure/);
+  assert.equal((await db.prepare("SELECT count(*) AS c FROM task67_credits").first()).c,0);
+  assert.equal((await db.prepare("SELECT count(*) AS c FROM task67_operations WHERE state='pending'").first()).c,1);
+  assert.deepEqual((await membershipForBilling(db,user.id)).plans,["tools_monthly"]);
+  await assert.rejects(buy("all_access_monthly"),{code:"membership_busy"});
+  await db.exec("DROP TRIGGER fail_local_grant;");
   const after=await balance();
   assert(after.paidMicros<=20000000 && after.paidMicros>19990000,JSON.stringify(after));
   assert.equal(after.giftMicros,50000000);
@@ -87,7 +92,16 @@ try {
     await processPaymentOrder(db,admin,request.id,"approve","",env);
   };
   await direct("finance_monthly");
-  await direct("all_access_monthly");
+  const {request}=await createPaymentOrder(db,user,{plan:"all_access_monthly",payment_method:"alipay"},env);
+  await confirmPaymentOrder(db,user,request.id);
+  drop=true;
+  await assert.rejects(processPaymentOrder(db,admin,request.id,"approve","",env),{code:"membership_pending"});
+  const credited=await balance();
+  await assert.rejects(processPaymentOrder(db,admin,request.id,"reject","",env));
+  await db.prepare("UPDATE task67_operations SET lease='' WHERE state='pending'").run();
+  await processPaymentOrder(db,admin,request.id,"approve","",env);
+  assert.deepEqual(await balance(),credited);
+  assert.deepEqual((await membershipForBilling(db,user.id)).plans,["all_access_monthly"]);
   const end=await balance();
   assert(end.paidMicros>after.paidMicros+7990000 && end.paidMicros<=after.paidMicros+8000000);
   assert.equal(end.giftMicros,after.giftMicros);
