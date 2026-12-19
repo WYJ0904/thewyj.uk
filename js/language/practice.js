@@ -1,13 +1,13 @@
-import { displayLanguage, formatNumber } from "../core/locale.js?release=20261219-aeris-task60-shared-r2";
-import { t } from "../core/i18n.js?release=20261219-aeris-task60-shared-r2";
-import { AI_TIMEOUT_MS, APP_VERSION } from "../core/config.js?release=20261219-aeris-task60-shared-r2";
-import { hasStorageWriteFailure, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task60-shared-r2";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task60-shared-r2";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, updateWrongEntry as updateWrongEntryModel } from "./wrong-book.js?release=20261219-aeris-task60-shared-r2";
-import { wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-task60-shared-r2";
-import { speakText } from "./speech.js?release=20261219-aeris-task60-shared-r2";
-import { loadSpeechRate } from "./speech-rate.js?release=20261219-aeris-task60-shared-r2";
-import { formatDuration } from "./history.js?release=20261219-aeris-task60-shared-r2";
+import { displayLanguage, formatNumber } from "../core/locale.js?release=20261219-aeris-task58-workspaces-r3";
+import { t } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
+import { AI_TIMEOUT_MS, APP_VERSION } from "../core/config.js?release=20261219-aeris-task58-workspaces-r3";
+import { hasStorageWriteFailure, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task58-workspaces-r3";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, updateWrongEntry as updateWrongEntryModel } from "./wrong-book.js?release=20261219-aeris-task58-workspaces-r3";
+import { wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-task58-workspaces-r3";
+import { speakText } from "./speech.js?release=20261219-aeris-task58-workspaces-r3";
+import { loadSpeechRate } from "./speech-rate.js?release=20261219-aeris-task58-workspaces-r3";
+import { formatDuration } from "./history.js?release=20261219-aeris-task58-workspaces-r3";
 import {
   analyzeWordList, evaluateDictation, evaluateLocalMeaning, filterWordsByLanguage,
   formatJapaneseDictationAnswer as formatJapaneseDictationAnswerModel, formatWordsForInput,
@@ -20,7 +20,7 @@ import {
   parseWordTextModel, quizLanguageLabel, sanitizeAccepted, sanitizeJapaneseReadings,
   sanitizeJapaneseWrittenForms, sanitizeQuestionFeedback, sanitizeStoredRubric, wordIdentity,
   wordMatchesLanguage,
-} from "./quiz.js?release=20261219-aeris-task60-shared-r2";
+} from "./quiz.js?release=20261219-aeris-task58-workspaces-r3";
 
 export function createPractice(host) {
   const {
