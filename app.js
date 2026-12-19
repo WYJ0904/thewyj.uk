@@ -144,7 +144,7 @@ import {
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
 } from "./js/membership/account.js?release=20261219-aeris-hotfix-66-r2";
-import { MEMBERSHIP_GOALS, normalizedMembershipGoal } from "./js/membership/plans.js?release=20261219-aeris-hotfix-66-r2";
+import { MEMBERSHIP_GOALS, normalizedMembershipGoal, createAiSettings } from "./js/membership/plans.js?release=20261219-aeris-hotfix-66-r2";
 import { paymentStatusLabel, rechargeStatusLabel } from "./js/membership/recharge.js?release=20261219-aeris-hotfix-66-r2";
 const loadAdminFormatters = createRetryableImport(new URL("./js/admin/formatters.js?release=20261219-aeris-hotfix-66-r2", import.meta.url));
 let adminFormatters;
@@ -940,7 +940,10 @@ function renderSidebarPlan(account) {
   else plan.textContent = label;
 }
 
+const aiSettings = createAiSettings({state,api,apiGet});
+
 function renderAccountUi() {
+  aiSettings.sync();
   const limited = Number(state.account?.restricted_until) > Date.now();
   $("restrictionLink").hidden = !limited;
   if (!isAdmin() || $("moderationRoot").dataset.owner !== state.account?.id) {
@@ -1098,6 +1101,7 @@ function setAccountTab(tab, options = {}) {
   if (target === "membership" && state.session && state.account) {
     renderAccountMembershipTab();
     void loadAccountMembershipOrders();
+    void aiSettings.refresh();
   }
   if (target === "preferences" && state.session && state.account) {
     void task27Ui?.loadNotificationPreferences?.();

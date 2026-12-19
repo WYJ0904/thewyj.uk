@@ -1,3 +1,5 @@
+import { metered, unified } from "./task70-ai.mjs";
+import { selectedModel } from "./task70-providers.mjs";
 import { hasAccountEntitlement } from "./task13-model.mjs";
 import { TASK48_ALLOWED_DOC_TYPES, Task48Error, tokenizeForFts } from "./task48-parser.mjs";
 import { searchKnowledgeDocuments } from "./task48-knowledge-service.mjs";
@@ -368,9 +370,10 @@ export async function getUserAiUsageSummary(context, account) {
     chunk_size: cfg.chunkSize,
     chunk_overlap: cfg.chunkOverlap,
     daily_embed_chunks_used: embedChunks,
-    daily_embed_chunks_limit: cfg.embedDailyUserChunks,
+    unified: unified(context),
+    daily_embed_chunks_limit: unified(context) ? null : cfg.embedDailyUserChunks,
     daily_rag_calls_used: ragCalls,
-    daily_rag_calls_limit: cfg.ragDailyUserCalls,
+    daily_rag_calls_limit: unified(context) ? null : cfg.ragDailyUserCalls,
     daily_input_tokens: inputTokens,
     daily_output_tokens: outputTokens,
   };
@@ -392,10 +395,15 @@ async function runWithTransientRetry(fn, { attempts = 2 } = {}) {
   throw lastError;
 }
 
-async function generateEmbeddings(context, texts, cfg) {
+async function generateEmbeddings(context, texts, cfg, account, part) {
   const inputList = Array.isArray(texts) ? texts.map((t) => String(t || "").slice(0, 6000)) : [];
   if (!inputList.length) return { vectors: [], inputTokens: 0 };
-  const result = await runWithTransientRetry(() => context.env.AI.run(cfg.embedModel, { text: inputList }));
+  const result = unified(context)
+    ? (await metered(context,account,'embedding',cfg.embedModel,{ text:inputList },{
+        part,validate:r=>Array.isArray(r?.data) && r.data.length===inputList.length &&
+          r.data.every(v=>Array.isArray(v) && v.length>=16 && v.every(Number.isFinite)),
+      })).raw
+    : await runWithTransientRetry(() => context.env.AI.run(cfg.embedModel, { text: inputList }));
   const vectors = Array.isArray(result?.data) ? result.data : [];
   if (vectors.length !== inputList.length || !Array.isArray(vectors[0]) || vectors[0].length < 16) {
     throw new Task48Error("向量化模型返回结果异常", 503, "knowledge_embed_invalid_response", true);
@@ -471,7 +479,7 @@ export async function embedDocumentChunks(context, account, docIdRaw, {
     };
   };
 
-  const policy = await checkAiCostPolicy(context.env, { serviceKey: "workers_ai_knowledge_embed" });
+  const policy = unified(context) ? { allowed:true } : await checkAiCostPolicy(context.env, { serviceKey: "workers_ai_knowledge_embed" });
   if (!policy.allowed) {
     if (allowQuotaDeferral) {
       return await markSliceDeferred("knowledge_ai_budget_throttled", policy.reason || "AI 成本策略已暂停向量生成");
@@ -547,7 +555,7 @@ export async function embedDocumentChunks(context, account, docIdRaw, {
 
   if (toEmbed.length > 0) {
     try {
-      await reserveKnowledgeBudget(db, account.id, "embed", toEmbed.length, cfg);
+      if (!unified(context)) await reserveKnowledgeBudget(db, account.id, "embed", toEmbed.length, cfg);
     } catch (budgetErr) {
       if (allowQuotaDeferral && (budgetErr?.status === 429 || String(budgetErr?.code || "").includes("quota"))) {
         return await markSliceDeferred(budgetErr.code, budgetErr.message);
@@ -566,7 +574,7 @@ export async function embedDocumentChunks(context, account, docIdRaw, {
           const titlePrefix = b.row.chunk_index === 0 ? `${doc.title}\n` : "";
           return `${titlePrefix}${b.row.content_text}`;
         });
-        const { vectors, inputTokens } = await generateEmbeddings(context, texts, cfg);
+        const { vectors, inputTokens } = await generateEmbeddings(context, texts, cfg, account, docId + ":" + off);
         totalInTok += inputTokens;
         embedApiCalls += 1;
 
@@ -889,7 +897,7 @@ export async function searchKnowledgeUnified(
   let semanticUsed = false;
   if ((normalizedMode === "semantic" || normalizedMode === "hybrid") && cfg.semanticReady && (await hasTask48RagSchema(db))) {
     try {
-      const { vectors, inputTokens } = await generateEmbeddings(context, [cleanQ], cfg);
+      const { vectors, inputTokens } = await generateEmbeddings(context, [cleanQ], cfg, account, "query");
       await recordMeteredUsage(db, {
         serviceKey: "workers_ai_knowledge_embed",
         modelOrOp: cfg.embedModel,
@@ -1298,7 +1306,7 @@ export async function askKnowledgeQuestion(context, account, payload = {}, { sig
     );
   }
 
-  const policy = await checkAiCostPolicy(context.env, { serviceKey: "workers_ai_knowledge_rag" });
+  const policy = unified(context) ? { allowed:true } : await checkAiCostPolicy(context.env, { serviceKey: "workers_ai_knowledge_rag" });
   if (!policy.allowed) {
     throw new Task48Error(policy.reason || "AI 成本策略已暂停问答服务", 429, "knowledge_ai_budget_throttled", true);
   }
@@ -1362,7 +1370,8 @@ export async function askKnowledgeQuestion(context, account, payload = {}, { sig
     };
   }
 
-  await reserveKnowledgeBudget(db, account.id, "rag", 1, cfg);
+  if (!unified(context)) await reserveKnowledgeBudget(db, account.id, "rag", 1, cfg);
+  cfg.ragModel = await selectedModel(context,account,cfg.ragModel,'knowledge');
 
   // Build token-budgeted untrusted evidence blocks + bounded prior turns
   const candidateMap = new Map();
@@ -1433,8 +1442,7 @@ export async function askKnowledgeQuestion(context, account, payload = {}, { sig
   let abortedBySignal = false;
   let rawOutput;
   try {
-    const aiPromise = Promise.resolve().then(() =>
-      context.env.AI.run(cfg.ragModel, {
+    const input = {
         messages,
         max_tokens: cfg.maxOutputTokens,
         temperature: 0,
@@ -1442,8 +1450,14 @@ export async function askKnowledgeQuestion(context, account, payload = {}, { sig
           type: "json_schema",
           json_schema: RAG_RESPONSE_JSON_SCHEMA,
         },
-      }),
-    );
+    };
+    const aiPromise = unified(context)
+      ? metered(context,account,'knowledge',cfg.ragModel,input,{
+        signal:AbortSignal.any([AbortSignal.timeout(cfg.ragTimeoutMs),...(signal ? [signal] : [])]),
+        validate:r=>typeof extractModelPayload(r)?.answer==='string',
+      }).then(result=>result.raw)
+      : Promise.resolve().then(() => context.env.AI.run(cfg.ragModel,input));
+    if (unified(context)) context.waitUntil?.(aiPromise.catch(()=>undefined));
     const abortPromise = new Promise((_, reject) => {
       timer = setTimeout(() => reject(new Task48Error("AI 问答生成超时，请缩小范围或重试", 504, "knowledge_rag_timeout", true)), cfg.ragTimeoutMs);
       if (signal) {
@@ -1460,6 +1474,8 @@ export async function askKnowledgeQuestion(context, account, payload = {}, { sig
     });
     rawOutput = await Promise.race([aiPromise, abortPromise]);
   } catch (error) {
+    if (['SPENDING_LIMIT','AUTOMATIC_OFF','PAID_DISABLED','INSUFFICIENT_FUNDS','FORBIDDEN'].includes(error?.message))
+      error = new Task48Error("请在会员与权益中检查 AI 额度、自动扣费和余额。",402,"ai_payment_required");
     const errLatency = Math.max(0, Date.now() - genStartMs);
     const errCode = abortedBySignal ? "knowledge_rag_cancelled" : (error instanceof Task48Error ? error.code : "knowledge_rag_provider_failed");
     const status = abortedBySignal ? "cancelled" : "failed";
@@ -1568,7 +1584,7 @@ export async function askKnowledgeQuestion(context, account, payload = {}, { sig
     db.prepare("UPDATE task48_knowledge_qa_sessions SET message_count = ?2, updated_at = ?3 WHERE id = ?1").bind(sessionId, turnIndex, finishedAt),
   ]);
 
-  await recordMeteredUsage(db, {
+  if (cfg.ragModel.startsWith("@cf/")) await recordMeteredUsage(db, {
     serviceKey: "workers_ai_knowledge_rag",
     modelOrOp: cfg.ragModel,
     callCount: 1,

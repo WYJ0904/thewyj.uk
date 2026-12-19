@@ -3004,6 +3004,23 @@
             <div id="accountEntitlementChips" class="account-entitlement-chips"></div>
             <div id="accountMembershipOrdersPreview" class="account-membership-orders"></div>
           </section>
+          <form class="account-group" id="aiAllowance" hidden>
+            <div class="account-group-head">
+              <h2 class="account-section-subtitle" data-msg="ai.title">AI 模型与额度</h2>
+              <button type="submit" class="primary" data-msg="ai.save">保存设置</button>
+            </div>
+            <p id="aiRemaining"></p>
+            <p class="meta-line" id="aiReset"></p>
+            <div class="ai-controls">
+              <label class="field-label"><span data-msg="ai.model">学习与知识库模型</span><select id="aiChoice" data-ds-select="native" required></select></label>
+              <label class="field-label"><span data-msg="ai.cap">Aeris 累计消费上限（元）</span>
+                <input id="aiCap" type="text" inputmode="decimal" maxlength="16" pattern="[0-9]{1,9}([.][0-9]{1,6})?" /></label>
+            </div>
+            <label><input id="aiAuto" type="checkbox" /> <span data-msg="ai.auto">免费额度耗尽后允许自动扣费</span></label>
+            <p class="meta-line" id="aiTerms"></p>
+            <details><summary data-msg="ai.help">如何计费</summary><p data-msg="ai.rules">仅基础模型和向量化共享免费额度。高级模型直接计费。</p><p id="aiBillingHelp"></p></details>
+            <p role="status" id="aiNotice"></p>
+          </form>
         </section>
 
         <section class="account-tabpanel hidden" id="accountPanelData" role="tabpanel" aria-labelledby="accountTabData" hidden>

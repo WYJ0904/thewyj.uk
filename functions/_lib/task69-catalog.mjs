@@ -28,6 +28,8 @@ function register(service, model, meter, unit, field, decimal, per) {
 register('workers_ai', null, 'neuron', 'neuron', 'overage_per_1k_neurons_usd', '0.011', 1000);
 for (const [model, input, output] of [
   ['@cf/baai/bge-m3', '0.012'],
+  ['@cf/ibm-granite/granite-4.0-h-micro', '0.017', '0.112'],
+  ['@cf/zai-org/glm-4.7-flash', '0.06', '0.4'],
   ['@cf/mistralai/mistral-small-3.1-24b-instruct', '0.351', '0.555'],
   ['@cf/meta/llama-3.3-70b-instruct-fp8-fast', '0.293', '2.253'],
   ['@cf/qwen/qwen3-30b-a3b-fp8', '0.051', '0.335'],

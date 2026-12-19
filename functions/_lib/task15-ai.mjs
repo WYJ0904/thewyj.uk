@@ -1,3 +1,5 @@
+import { metered, unified } from "./task70-ai.mjs";
+import { selectedModel } from "./task70-providers.mjs";
 import { featureFlags, sha256Hex } from "./cloudflare-foundation.mjs";
 import { checkAiCostPolicy, estimateAiTokensFromText, recordMeteredUsage } from "./task32-service.mjs";
 import {
@@ -44,6 +46,8 @@ function resultObject(value) {
 
 function aiFailure(error) {
   if (error instanceof Task15Error) return error;
+  if (['SPENDING_LIMIT','AUTOMATIC_OFF','PAID_DISABLED','INSUFFICIENT_FUNDS','FORBIDDEN'].includes(error?.message))
+    return new Task15Error("请在会员与权益中检查 AI 额度、自动扣费和余额。",402,"ai_payment_required");
   const text = String(error?.message || error || "").toLowerCase();
   const status = Number(error?.status || error?.statusCode || 0);
   if (status === 429 || /quota|rate.?limit|too many/.test(text)) {
@@ -77,7 +81,7 @@ async function cacheRead(db, cacheKey, taskType) {
   return safeJson(row.result_json);
 }
 
-async function cacheWrite(db, cacheKey, taskType, result) {
+async function cacheWrite(db, cacheKey, taskType, result, model) {
   const now = isoNow();
   await db.batch([
     db.prepare(`DELETE FROM task15_ai_cache WHERE cache_key IN (
@@ -90,7 +94,7 @@ async function cacheWrite(db, cacheKey, taskType, result) {
     ON CONFLICT(cache_key) DO UPDATE SET
       task_type = excluded.task_type, model = excluded.model, result_json = excluded.result_json,
       created_at = excluded.created_at, expires_at = excluded.expires_at`)
-      .bind(cacheKey, taskType, TASK15_AI_MODEL, JSON.stringify(result), now, futureIso(AI_CACHE_TTL_SECONDS)),
+      .bind(cacheKey, taskType, model, JSON.stringify(result), now, futureIso(AI_CACHE_TTL_SECONDS)),
   ]);
 }
 
@@ -200,17 +204,24 @@ export async function runStructuredAi(context, options) {
   if (serialized.length > MAX_AI_INPUT_CHARACTERS) {
     throw new Task15Error("AI 输入内容过长", 413, "ai_input_too_large");
   }
-  const cacheKey = await sha256Hex(`task15\u0000${TASK15_AI_MODEL}\u0000${taskType}\u0000${serialized}`);
+  const active = unified(context);
+  const model = await selectedModel(context,options.account,TASK15_AI_MODEL,'learning');
+  const cacheKey = await sha256Hex(JSON.stringify(['learning',active,options.account.id,model,taskType,serialized]));
   const userHash = await sha256Hex(`task15-user\u0000${String(options.account?.id || "anonymous")}`);
   const userScope = `user:${userHash}`;
   const globalScope = "global";
-  const cached = await cacheRead(db, cacheKey, taskType);
+  const entry = await cacheRead(db, cacheKey, taskType);
+  const cached = active ? entry?.output : entry;
   if (cached && options.validate(cached)) {
+    if (active) {
+      try { await metered(context, options.account, 'learning', model, null, { cached:entry.usage, part:taskType }); }
+      catch (error) { throw aiFailure(error); }
+    }
     await recordCacheHit(db, [globalScope, userScope]).catch(() => undefined);
-    return { result: cached, cacheHit: true, model: TASK15_AI_MODEL };
+    return { result: cached, cacheHit: true, model };
   }
 
-  const budgetPolicy = await checkAiCostPolicy(context.env, { serviceKey: "workers_ai_task15" });
+  const budgetPolicy = active ? { allowed:true } : await checkAiCostPolicy(context.env, { serviceKey: "workers_ai_task15" });
   if (!budgetPolicy.allowed) {
     throw new Task15Error(budgetPolicy.reason || "AI 已按月度预算策略暂停，规则评分仍可使用", 503, "ai_budget_throttled", true);
   }
@@ -218,9 +229,9 @@ export async function runStructuredAi(context, options) {
   const lease = await acquireLease(db, userHash);
   let userQuotaReserved = false;
   try {
-    await consumeQuota(db, userScope, "user", AI_USER_DAILY_LIMIT);
+    await consumeQuota(db, userScope, "user", active ? Number.MAX_SAFE_INTEGER : AI_USER_DAILY_LIMIT);
     userQuotaReserved = true;
-    await consumeQuota(db, globalScope, "global", AI_GLOBAL_DAILY_LIMIT);
+    await consumeQuota(db, globalScope, "global", active ? Number.MAX_SAFE_INTEGER : AI_GLOBAL_DAILY_LIMIT);
   } catch (error) {
     if (userQuotaReserved) await refundQuota(db, userScope).catch(() => undefined);
     await releaseLease(db, lease).catch(() => undefined);
@@ -233,19 +244,25 @@ export async function runStructuredAi(context, options) {
     const timeoutMs = options.timeoutMs === undefined
       ? AI_TIMEOUT_MS
       : Math.max(1, Math.min(AI_TIMEOUT_MS, Number(options.timeoutMs) || AI_TIMEOUT_MS));
-    const rawOutput = await invokeWithRetry(context, () => context.env.AI.run(TASK15_AI_MODEL, {
+    const input = {
       messages: options.messages,
       max_tokens: Math.min(MAX_AI_OUTPUT_TOKENS, Number(options.maxTokens || MAX_AI_OUTPUT_TOKENS)),
       temperature: 0.1,
       response_format: { type: "json_schema", json_schema: options.schema },
-    }), timeoutMs);
+    };
+    const rawOutput = active
+      ? (await runWithTimeout(context, metered(context, options.account, 'learning', model, input, {
+        part:taskType, signal:AbortSignal.timeout(Math.ceil(timeoutMs)),
+        validate:raw=>{ const value=resultObject(raw); return value && options.validate(value); },
+      }), timeoutMs)).raw
+      : await invokeWithRetry(context, () => context.env.AI.run(model, input), timeoutMs);
     const output = resultObject(rawOutput);
     const inputTokens = Number(rawOutput?.usage?.prompt_tokens || 0) || estimateAiTokensFromText(options.messages);
     const outputTokens = Number(rawOutput?.usage?.completion_tokens || 0) || estimateAiTokensFromText(output || rawOutput);
     const waitUntil = typeof context.waitUntil === "function" ? context.waitUntil.bind(context) : null;
-    await recordMeteredUsage(db, {
+    if (model.startsWith("@cf/")) await recordMeteredUsage(db, {
       serviceKey: "workers_ai_task15",
-      modelOrOp: TASK15_AI_MODEL,
+      modelOrOp: model,
       callCount: 1,
       inputTokens,
       outputTokens,
@@ -253,9 +270,9 @@ export async function runStructuredAi(context, options) {
     if (!output || !options.validate(output)) {
       throw new Task15Error("AI 返回格式无效，请稍后重试", 503, "ai_schema_invalid", true);
     }
-    await cacheWrite(db, cacheKey, taskType, output).catch(() => undefined);
+    await cacheWrite(db, cacheKey, taskType, active ? { output,usage:{ input:inputTokens,output:outputTokens } } : output, model).catch(() => undefined);
     await usageOutcome(db, scopes, "success", Date.now() - started).catch(() => undefined);
-    return { result: output, cacheHit: false, model: TASK15_AI_MODEL };
+    return { result: output, cacheHit: false, model };
   } catch (error) {
     if (error instanceof Task15Error && error.code === "ai_timeout") {
       // The binding call cannot be aborted. Keep this slot leased until its short TTL

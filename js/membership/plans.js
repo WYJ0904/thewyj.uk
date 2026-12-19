@@ -74,3 +74,74 @@ export function planDetails(plans, planCode) {
     ? [item.name, `${item.price} ${item.currency}`, item.description]
     : [t('checkout.placeholder'), '', ''];
 }
+
+export function createAiSettings({ state, api, apiGet }) {
+  const form = document.getElementById('aiAllowance');
+  const field = id => form.querySelector('#' + id);
+  const path = '/api/ai/settings';
+  const money = value => String(value / 1e6);
+  let owner, version = 0, data;
+  function clear() {
+    version++;
+    owner = data = null;
+    form.hidden = true;
+    form.reset();
+    field('aiChoice').replaceChildren();
+    for (const id of ['aiRemaining','aiReset','aiTerms','aiNotice','aiBillingHelp']) field(id).textContent = '';
+  }
+  function render(preserve) {
+    const select = field('aiChoice');
+    const model = preserve ? select.value : data.model;
+    const cap = field('aiCap'), automatic = field('aiAuto');
+    if (!preserve) {
+      cap.value = data.policy.limitMicros == null ? '' : money(data.policy.limitMicros);
+      automatic.checked = data.policy.automatic;
+    }
+    const waived = data.weekly === null;
+    select.replaceChildren(...data.options.map(item => {
+      const label = item.reason || (item.basic ? 'free' : 'paid');
+      const option = new Option(item.name + ' · ' + t('ai.' + label),item.id);
+      option.disabled = !!item.reason || (!item.basic && !waived && !data.paidEnabled);
+      return option;
+    }));
+    select.value = model;
+    const remaining = waived ? [] : [t('ai.week',{left:money(Math.max(0,data.weekly-data.weeklyUsed)),total:money(data.weekly)})];
+    if (data.rolling !== null) remaining.push(t('ai.rolling',{left:money(Math.max(0,data.rolling-data.rollingUsed))}));
+    field('aiRemaining').textContent = waived ? t('ai.waived') : remaining.join(' · ');
+    field('aiReset').textContent = waived ? '' : t('ai.reset',{date:new Date(data.reset).toLocaleString(document.documentElement.lang)});
+    field('aiTerms').textContent = waived ? '' : !data.paidEnabled ? t('ai.paused') :
+      !data.policy.automatic || data.policy.limitMicros === 0 ? t('ai.stopped') :
+        t('ai.rate',{rate:data.multiplier,used:money(data.policy.committedMicros)});
+    field('aiBillingHelp').textContent = data.help;
+    form.hidden = false;
+  }
+  async function refresh(mode = 'load') {
+    if (mode === 'load') clear();
+    if (!state.session || !state.account) return;
+    const current = ++version;
+    owner = state.session;
+    const button = form.querySelector('button');
+    button.disabled = true;
+    const valid = () => current === version && owner === state.session;
+    try {
+      const value = field('aiCap').value;
+      const saved = mode === 'save';
+      const result = saved ? await api(path, {model:field('aiChoice').value,automatic:field('aiAuto').checked,
+        revision:data.policy.revision,limitMicros:value ? Math.round(Number(value)*1e6) : null}) : await apiGet(path);
+      if (!valid() || !result.enabled) return;
+      data = result;
+      render(mode === 'translate');
+      field('aiNotice').textContent = saved ? t('ai.saved') : '';
+    } catch {
+      if (valid()) field('aiNotice').textContent = t('ai.error');
+    } finally {
+      if (valid()) button.disabled = false;
+    }
+  }
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (data && owner === state.session) void refresh('save');
+  };
+  document.addEventListener('aeris-language-change',()=>{ if (data && owner === state.session) void refresh('translate'); });
+  return { refresh, sync() { if (owner && owner !== state.session) clear(); } };
+}

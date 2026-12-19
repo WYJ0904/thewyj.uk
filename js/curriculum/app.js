@@ -345,6 +345,7 @@ export function createCurriculumController({
       buttonEl.dataset.playing = "true";
     }
     const result = speakText(window, {
+      session: getSession?.(),
       text: clean,
       lang: "ja-JP",
       rate: 0.95,
