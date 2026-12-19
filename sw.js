@@ -499,8 +499,62 @@ async function matchingAsset(request, url) {
   return fetchWithDeadline(request, ASSET_TIMEOUT_MS, { cache: 'no-store' });
 }
 
+// Task83A. Never persist shares to CacheStorage, IndexedDB, URL, or an account.
+const pendingClips = new Map();
+async function receiveClip(event) {
+  const request=event.request;
+  const back=id=>Response.redirect(self.location.origin+"/knowledge?clip83="+id,303);
+  try {
+    const origin=request.headers.get("origin");
+    if(request.mode!=="navigate" || (origin && origin!=="null" && origin!==self.location.origin) ||
+      !request.headers.get("content-type")?.startsWith("multipart/form-data;") ||
+      Number(request.headers.get("content-length"))>5*1024*1024 || pendingClips.size>=3) return back("error");
+    const config=await fetch("/clip-manifest",{cache:"no-store",credentials:"omit"});
+    if(!config.ok || !config.headers.get("content-type")?.includes("manifest+json"))return back("error");
+    const reader=request.body.getReader(),parts=[];
+    let total=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      total+=value.byteLength;
+      if(total>5242880){await reader.cancel();return back("error");}
+      parts.push(value);
+    }
+    const input=await new Response(new Blob(parts),{headers:{"Content-Type":request.headers.get("content-type")}}).formData();
+    const data={title:input.get("title")||"",url:input.get("url")||"",body:input.get("text")||""};
+    if([data.title,data.url,data.body].some(v=>typeof v!=="string") ||
+      data.title.length>300 || data.url.length>4096 || data.body.length>60000)return back("error");
+    const images=input.getAll("image").filter(x=>x?.size);
+    if(images.length>1 || images.some(x=>x.size>4194304 || !["image/png","image/jpeg"].includes(x.type)))return back("error");
+    if(images.length)data.image=images[0];
+    const id=crypto.randomUUID();
+    const entry={data,until:Date.now()+60000,client:event.resultingClientId};
+    pendingClips.set(id,entry);
+    event.waitUntil(new Promise(resolve=>{
+      const timer=setTimeout(()=>{pendingClips.delete(id);resolve();},60000);
+      entry.finish=()=>{clearTimeout(timer);resolve();};
+    }));
+    return back(id);
+  }catch{return back("error");}
+}
+self.addEventListener("message",event=>{
+  if(event.data?.type!=="task83-claim" || !event.ports[0])return;
+  const id=event.data.id;
+  const entry=pendingClips.get(id);
+  const url=new URL(event.source.url);
+  if(!entry || entry.until<Date.now() || url.origin!==self.location.origin ||
+    (entry.client!==event.source.id && url.searchParams.get("clip83")!==id))return event.ports[0].postMessage(null);
+  pendingClips.delete(id);
+  event.ports[0].postMessage(entry.data);
+  entry.finish();
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+  if(request.method==="POST" && request.url===self.location.origin+"/clip-target"){
+    event.respondWith(receiveClip(event));
+    return;
+  }
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
@@ -536,5 +590,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  if(request.destination==="manifest" && url.pathname==="/manifest.webmanifest"){
+    event.respondWith(fetch("/clip-manifest",{cache:"no-store"}).then(r=>
+      r.ok && r.headers.get("content-type")?.includes("manifest+json")?r:matchingAsset(request,url)
+    ).catch(()=>matchingAsset(request,url)));
+    return;
+  }
   event.respondWith(matchingAsset(request, url));
 });

@@ -271,3 +271,11 @@
 #knowledgeStudyCards button { min-height:40px; white-space:normal; text-align:start; overflow-wrap:anywhere; }
 #knowledgeStudyCards blockquote { margin:0; padding-inline-start:8px; border-inline-start:2px solid var(--ds-border,#8885); }
 #knowledgeStudyCards [data-study=source] { font-size:.85em; }
+#knowledgeClip { border:1px solid var(--ds-border,#8885); border-radius:14px; padding:10px 14px; margin-block:10px; overflow-wrap:anywhere; min-width:0; }
+#knowledgeClip summary { font-weight:650; cursor:pointer; }
+#knowledgeClip > div, #knowledgeClip label { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; margin-top:10px; }
+#knowledgeClip p { font-size:.92em; margin:0; line-height:1.55; }
+#knowledgeClip :is(input,textarea,img) { box-sizing:border-box; width:100%; min-width:0; }
+#knowledgeClip img { object-fit:contain; max-height:260px; }
+#knowledgeClip textarea { min-height:6em; resize:vertical; }
+#knowledgeClip button { white-space:normal; min-height:42px; }

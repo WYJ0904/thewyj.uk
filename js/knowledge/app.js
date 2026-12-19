@@ -1,9 +1,10 @@
-import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-79-82";
-import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-79-82";
-import { escapeHtml } from "../core/ui.js?release=20261220-aeris-joint-79-82";
-import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-79-82";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261220-aeris-joint-79-82";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-79-82";
+import { mountClip } from "./clip.js?release=20261220-aeris-joint-76-78";
+import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-76-78";
+import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-76-78";
+import { escapeHtml } from "../core/ui.js?release=20261220-aeris-joint-76-78";
+import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-76-78";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261220-aeris-joint-76-78";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-76-78";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],
@@ -345,6 +346,25 @@ export function createKnowledgeController({
     docx_max_compression_ratio: 120,
   };
   let documents = [];
+  let disposeClip=null;
+  function renderClip(enabled){
+    if(!enabled){disposeClip?.();disposeClip=null;return;}
+    if(disposeClip)return;
+    const id=ownerId;
+    disposeClip=mountClip({
+      current:()=>!!getSession()&&id===ownerId&&String(getAccount()?.id)===id,
+      enqueue:(file,title)=>{
+        const check=validateClientFile(file);
+        if(!check.ok)return check.message;
+        const pending=uploadQueue.filter(i=>["queued","uploading","parsing"].includes(i.status));
+        if(uploadInFlight||quota.over_quota||pending.length+Number(quota.used_docs??documents.length)>=Number(quota.max_docs??100)||
+          pending.reduce((n,item)=>n+item.size,file.size)>Number(quota.remaining_bytes??Infinity))return true;
+        addFilesToQueue([file]);
+        if(!pending.length&&$("knowledgeTitleInput"))$("knowledgeTitleInput").value=title;
+        return false;
+      }
+    });
+  }
   let studyAccess = null;
   function renderStudy(){
     const owner=getSession();
@@ -390,6 +410,7 @@ export function createKnowledgeController({
   }
 
   function clearAccountCache() {
+    renderClip(false);
     studyAccess=null;
     document.getElementById("knowledgeStudyCards")?.remove();
     ownerId = "";
@@ -978,6 +999,7 @@ export function createKnowledgeController({
       if (data?.parse_limits) parseLimits = { ...parseLimits, ...data.parse_limits };
       aiSummary = data?.ai || null;
       documents = Array.isArray(data?.documents) ? data.documents : [];
+      renderClip(data?.clip===true);
       studyAccess=data?.cards||null;
       renderStudy();
       const activeIds = new Set(documents.map((d) => d.id));
