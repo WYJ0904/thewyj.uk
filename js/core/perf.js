@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-task62-fluid-navigation';
+import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
 /**
  * Task 24 reopen #7 - interaction feedback and the click-to-render timeline.
  *

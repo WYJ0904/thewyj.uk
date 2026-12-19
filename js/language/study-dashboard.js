@@ -1,11 +1,11 @@
-import { formatDateTime, formatNumber } from "../core/locale.js?release=20261219-aeris-task62-fluid-navigation";
-import { t } from "../core/i18n.js?release=20261219-aeris-task62-fluid-navigation";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task62-fluid-navigation";
-import { showToast } from "../core/motion.js?release=20261219-aeris-task62-fluid-navigation";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261219-aeris-task62-fluid-navigation";
-import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261219-aeris-task62-fluid-navigation";
-import { formatDuration } from "./history.js?release=20261219-aeris-task62-fluid-navigation";
-import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261219-aeris-task62-fluid-navigation";
+import { formatDateTime, formatNumber } from "../core/locale.js?release=20261219-aeris-task58-workspaces-r3";
+import { t } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
+import { showToast } from "../core/motion.js?release=20261219-aeris-task58-workspaces-r3";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261219-aeris-task58-workspaces-r3";
+import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261219-aeris-task58-workspaces-r3";
+import { formatDuration } from "./history.js?release=20261219-aeris-task58-workspaces-r3";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261219-aeris-task58-workspaces-r3";
 
 export function createStudyDashboard(host) {
   const {
