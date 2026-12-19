@@ -2,6 +2,7 @@ import { aiV1 } from './task68-wallet.mjs';
 import { check, natural } from './task69-pricing.mjs';
 import { task32ResourceCatalog } from './task69-catalog.mjs';
 
+export const receiptVision = '@cf/meta/llama-3.2-11b-vision-instruct';
 export const basic = '@cf/ibm-granite/granite-4.0-h-micro';
 export const embedding = '@cf/baai/bge-m3';
 export const speech = 'azure/speech-neural';
@@ -37,7 +38,7 @@ export async function selectedModel(context, account, fallback, business) {
 }
 
 export function meters(model, input, cached) {
-  const [provider, service] = models.get(model) || [];
+  const [provider, service] = model===receiptVision ? ['cloudflare','workers_ai'] : models.get(model) || [];
   check(provider, 'MODEL_UNAVAILABLE');
   const line = (meter, maxUnits, unit = 'token') => ({ model, provider, service, meter, maxUnits, unit });
   if (model === speech) return [line('characters',input.characters,'character')];

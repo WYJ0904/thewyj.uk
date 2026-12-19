@@ -23308,3 +23308,17 @@ dialog.listen81 {
 .listen81 input[type=checkbox] {width:18px;height:18px}
 .listen81 .l81-active {background:#ad3434;color:#fff}
 .listen81 [role=status] {font-size:.9rem;margin:.5rem 0 0}
+
+/* Web finance import */
+#billImport {width:min(92vw,560px);max-height:90dvh;overflow:auto;box-sizing:border-box;margin:auto;padding:22px;border:1px solid var(--line,#8885);border-radius:20px;background:var(--panel,#fff);color:var(--ink,#162635);overflow-wrap:anywhere}
+#billImport::backdrop {background:#091a2d77}
+#billImport [hidden] {display:none!important}
+#billImport header {display:flex;align-items:center;justify-content:space-between;gap:12px}
+#billImport h2 {font-size:1.25rem}
+#billImport fieldset {border:0;min-width:0;padding:0;margin:0}
+#billImport label {display:block;margin:12px 0;font-size:.95rem}
+#billImport input,#billImport select {display:block;width:100%;min-height:42px;box-sizing:border-box;margin:6px 0 12px}
+#billImport li {padding:10px 0;border-bottom:1px solid var(--line,#8885)}
+#billImport img {max-width:100%;max-height:220px;object-fit:contain}
+#billImport button {min-height:44px}
+#billImport [data-b=save] {width:100%;background:var(--ink,#162635);color:var(--panel,#fff)}
