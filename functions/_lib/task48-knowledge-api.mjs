@@ -186,6 +186,7 @@ export async function handleTask48KnowledgeRequest(context) {
         return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
       }
       const data = await getKnowledgeOverview(context, account);
+      if (context.env.TASK83_CLIP==="1" && !await protectedStorage(context.env,account.id)) data.clip=true;
       if (context.env.TASK80_CARDS==="1") data.cards=await cardAccess(context,account);
       return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }

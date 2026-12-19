@@ -1028,7 +1028,8 @@ async function runKnowledgeBatchExecution(context, account, existing, jobId, cle
   };
 
   let vectorIndex = null;
-  if (ragSchemaReady && batchResult.chunks.length > 0) {
+  // Web clips are private full-text documents. Never dispatch automatic embeddings.
+  if (ragSchemaReady && batchResult.chunks.length > 0 && !/^aeris-clip-[a-f0-9-]{36}\.(txt|docx)$/i.test(existing.file_name)) {
     try {
       vectorIndex = await embedDocumentChunks(context, account, docId, {
         forceRebuild: cleanAction === "rebuild",
