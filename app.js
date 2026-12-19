@@ -7,10 +7,12 @@ import { createSiteMessages } from "./js/account/site-messages.js?release=202612
 import { createOfflineRecovery } from "./js/core/offline-recovery.js?release=20261219-aeris-task52-motion";
 import { createStudySync } from "./js/language/sync-controller.js?release=20261219-aeris-task52-motion";
 import { createStudySession } from "./js/language/session-storage.js?release=20261219-aeris-task52-motion";
-import { translate, displayLanguage, formatDateTime, formatNumber } from './js/core/locale.js?release=20261219-aeris-task52-motion';
+import { createStudyDashboard } from "./js/language/study-dashboard.js?release=20261219-aeris-task52-motion";
+import { createPractice } from "./js/language/practice.js?release=20261219-aeris-task52-motion";
+import { createReview } from "./js/language/review.js?release=20261219-aeris-task52-motion";
+import { translate, displayLanguage } from './js/core/locale.js?release=20261219-aeris-task52-motion';
 import { messages } from './js/core/messages.js?release=20261219-aeris-task52-motion';
-import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261219-aeris-task52-motion';
-import { languageKey } from './js/core/language-preference.js?release=20261219-aeris-task52-motion';
+import { installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261219-aeris-task52-motion';
 import { pruneRooms, forgetInvitation, pendingRoomKeys } from "./js/tools/room-store.js?release=20261219-aeris-task52-motion";
 import { createSecurityCenter, loadRestrictions } from './js/account/security-center.js?release=20261219-aeris-task52-motion';
 let task27Ui = null;
@@ -19,22 +21,14 @@ let developerPortalLoadPromise = null;
 let unifiedSearchController = null;
 let unifiedSearchLoadPromise = null;
 import {
-  AI_TIMEOUT_MS,
-  API_GET_TIMEOUT_MS,
-  API_TIMEOUT_MS,
   APP_VERSION,
   ASSET_RELEASE,
   BACKEND_REFRESH_INTERVAL_MS,
-  BUSINESS_TIME_ZONE,
   STATUS_RETRY_BASE_DELAYS_MS,
   STATUS_TIMEOUT_MS,
 } from "./js/core/config.js?release=20261219-aeris-task52-motion";
 import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261219-aeris-task52-motion";
-import {
-  capabilityProblems,
-  detectCapabilities,
-  randomId,
-} from "./js/core/capabilities.js?release=20261219-aeris-task52-motion";
+import { capabilityProblems, detectCapabilities } from "./js/core/capabilities.js?release=20261219-aeris-task52-motion";
 import {
   classifyNetworkFailure,
   createApiClient, userErrorKey, responseMessage,
@@ -44,13 +38,7 @@ import {
   retryDelayWithJitter,
   waitForDelay,
 } from "./js/core/api.js?release=20261219-aeris-task52-motion";
-import {
-  createChangelogSelection,
-  loadCloudChangelog,
-  mergeChangelogEntries,
-  staticChangelogEntries,
-} from "./js/core/changelog.js?release=20261219-aeris-task52-motion";
-import { APP_ROUTE_MANIFEST, createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261219-aeris-task52-motion";
+import { createRouter, createNativeNavigation, nativeAppRoute } from "./js/core/router.js?release=20261219-aeris-task52-motion";
 import {
   ACCOUNT_CACHE_KEY,
   NATIVE_ACCOUNT_SESSION,
@@ -67,40 +55,40 @@ import {
   readCookieAccountSession,
   subscribeAccountSessionChanges,
 } from "./js/core/session.js?release=20261219-aeris-task52-motion";
-import {
-  createOfflineDraftStore,
-  createOfflineOutbox,
-  ALLOWED_OUTBOX_KINDS,
-  getSafeStorage,
-  hasStorageWriteFailure,
-  loadJson,
-  safeStorageSet,
-} from "./js/core/storage.js?release=20261219-aeris-task52-motion";
-import { $, escapeHtml, formatLocalDateTime, writeClipboardText, jsonDiagnostic, showJsonResult } from "./js/core/ui.js?release=20261219-aeris-task52-motion";
+import { getSafeStorage, loadJson, safeStorageSet } from "./js/core/storage.js?release=20261219-aeris-task52-motion";
+import { $, escapeHtml, formatLocalDateTime, writeClipboardText } from "./js/core/ui.js?release=20261219-aeris-task52-motion";
 import { initDesignSystem, setExperienceMode, setInterfaceEnhancementsEnabled, dialogFocusTargets, focusDialog, workspaceRouteMeta, syncWorkspaceShell, syncSidebarActiveIndicator, syncSystemNoticeLayout, closeAccountPopover, closeActiveSelectPopover } from "./js/core/design-system.js?release=20261219-aeris-task52-motion";
 import { createPublicUiPolicyController } from "./js/core/public-ui-policy.js?release=20261219-aeris-task52-motion";
 import { completeStartupSplash, canPresentWorkspace, waitForPresentation } from "./js/core/startup.js?release=20261219-aeris-task52-motion";
-import { installMotionSystem, motionDuration, prefersReducedMotion, attachSheetAdapter, syncModalScrollLock, setControlFeedbackState, getSharedToastManager, showToast, dismissToastByKey, invalidateToastContext, animateRouteViewEntrance, createAssetPrefetcher, captureFlipSnapshot, playFlipSnapshot } from "./js/core/motion.js?release=20261219-aeris-task52-motion";
+import {
+  installMotionSystem,
+  motionDuration,
+  prefersReducedMotion,
+  attachSheetAdapter,
+  syncModalScrollLock,
+  setControlFeedbackState,
+  showToast,
+  dismissToastByKey,
+  invalidateToastContext,
+  animateRouteViewEntrance,
+  createAssetPrefetcher,
+} from "./js/core/motion.js?release=20261219-aeris-task52-motion";
 import { initPublicExperience, renderPublicPlanCatalog } from "./js/core/public-experience.js?release=20261219-aeris-task52-motion";
 import { createAndroidDownloadController } from "./js/core/download.js?release=20261219-aeris-task52-motion";
 import { createFeatureController } from "./js/core/feature-flags.js?release=20261219-aeris-task52-motion";
 import { createFeatureConsole } from "./js/core/feature-console.js?release=20261219-aeris-task52-motion";
 import { createMasteryController } from "./js/language/mastery.js?release=20261219-aeris-task52-motion";
 import { createWrongReviewController } from './js/language/wrong-review-sync.js?release=20261219-aeris-task52-motion';
-import { wrongEntryWord, wrongEntryKey, findWrongEntry } from './js/language/wrong-book.js?release=20261219-aeris-task52-motion';
-import { orderWrongReview, wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from './js/language/wrong-review.js?release=20261219-aeris-task52-motion';
+import { wrongEntryWord } from './js/language/wrong-book.js?release=20261219-aeris-task52-motion';
+import { wrongReviewView } from './js/language/wrong-review.js?release=20261219-aeris-task52-motion';
 import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261219-aeris-task52-motion";
-import { masteryStorageKey, parseIssuedQuestion } from "./js/language/mastery-state.js?release=20261219-aeris-task52-motion";
 import { speakText, stopSpeech } from "./js/language/speech.js?release=20261219-aeris-task52-motion";
-import {
-  loadSpeechRate,
-  saveSpeechRate,
-} from "./js/language/speech-rate.js?release=20261219-aeris-task52-motion";
+import { saveSpeechRate } from "./js/language/speech-rate.js?release=20261219-aeris-task52-motion";
 import { formatFinanceMoney } from "./js/finance/format.js?release=20261219-aeris-task52-motion";
 import { createLazyController, installLazyTools, createRetryableImport } from "./js/core/lazy-controller.js?release=20261219-aeris-task52-motion";
 import { createDashboardView } from "./js/core/dashboard.js?release=20261219-aeris-task52-motion";
 import { TOOLS, CATEGORY_DEFINITIONS, searchTools } from "./js/tools/catalog.js?release=20261219-aeris-task52-motion";
-import { hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261219-aeris-task52-motion";
+import { hasFutureWorkspaceSchema, homeWidgetStorageKey } from "./js/core/home-widget-layout.js?release=20261219-aeris-task52-motion";
 import { readHomeRecord } from "./js/core/home-preferences.js?release=20261219-aeris-task52-motion";
 import {
   INTERACTION_STAGES,
@@ -108,60 +96,42 @@ import {
   installPerfGlobal,
   interactionTraceApi,
   withInteractionFeedback,
-  withInteractionFeedbackQuiet,
 } from "./js/core/perf.js?release=20261219-aeris-task52-motion";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./js/language/achievements.js?release=20261219-aeris-task52-motion";
-import { PLAN_ID, DEFAULT_ZONE, activityStreak, countStudyDays, dayKey, dayState, editPlan, nextDayStart, planAt, shiftDay, studyWeek, validPlan } from "./js/language/study-plan.js?release=20261219-aeris-task52-motion";
-import { createPlannerView } from "./js/language/study-planner-view.js?release=20261219-aeris-task52-motion";
 import {
-  formatDuration,
-  sanitizeStudyRecords,
-} from "./js/language/history.js?release=20261219-aeris-task52-motion";
+  PLAN_ID,
+  DEFAULT_ZONE,
+  activityStreak,
+  countStudyDays,
+  dayKey,
+  dayState,
+  nextDayStart,
+  planAt,
+  studyWeek,
+  validPlan,
+} from "./js/language/study-plan.js?release=20261219-aeris-task52-motion";
+import { createPlannerView } from "./js/language/study-planner-view.js?release=20261219-aeris-task52-motion";
+import { sanitizeStudyRecords } from "./js/language/history.js?release=20261219-aeris-task52-motion";
 import {
   DEFAULT_PROFILE,
   LANGUAGE_LABELS,
   analyzeWordList,
-  evaluateDictation,
-  evaluateLocalMeaning,
-  filterWordsByLanguage,
-  formatJapaneseDictationAnswer as formatJapaneseDictationAnswerModel,
   formatWordsForInput,
-  hasJapaneseKanji,
-  japaneseDictationRequiresBoth as japaneseDictationRequiresBothModel,
-  japaneseDictationNeedsResolution as japaneseDictationNeedsResolutionModel,
-  japaneseDictationSpokenText as japaneseDictationSpokenTextModel,
-  japaneseReadingFor as japaneseReadingForModel,
-  japaneseWrittenFormFor as japaneseWrittenFormForModel,
-  limitText,
-  normalizeDictationAnswer as normalizeDictationAnswerModel,
-  normalizeJapaneseReading,
   normalizeKana,
-  normalizeMeaning,
   normalizePracticeMode,
   normalizeQuizLanguage,
-  parseWordTextModel,
   practiceModeLabel,
   profileStorageName,
   quizLanguageLabel,
-  sanitizeAccepted,
   sanitizeJapaneseReadings,
   sanitizeJapaneseWrittenForms,
-  sanitizePendingAdvance,
   sanitizeProfile,
-  sanitizeQuestionFeedback,
-  sanitizeStoredRubric,
   trimRubricCache,
-  wordIdentity,
-  wordMatchesLanguage,
 } from "./js/language/quiz.js?release=20261219-aeris-task52-motion";
 import { createLearningSyncAdapter } from "./js/language/sync-adapter.js?release=20261219-aeris-task52-motion";
-import { createWrongBookPdf } from "./js/language/pdf.js?release=20261219-aeris-task52-motion";
 import {
   filterWrongBookByLanguage as filterWrongBookByLanguageModel,
-  mergeWrongBooks,
   removeLanguageFromWrongBook as removeLanguageFromWrongBookModel,
   sanitizeWrongBook,
-  updateWrongEntry as updateWrongEntryModel,
 } from "./js/language/wrong-book.js?release=20261219-aeris-task52-motion";
 import {
   accountEntitlements as accountEntitlementsModel,
@@ -172,27 +142,9 @@ import {
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
 } from "./js/membership/account.js?release=20261219-aeris-task52-motion";
-import {
-  MEMBERSHIP_GOALS,
-  MEMBERSHIP_PLAN_ORDER,
-  membershipGoalAllowsPlan,
-  membershipGoalForPlan,
-  normalizedMembershipGoal,
-  planDetails as planDetailsModel,
-} from "./js/membership/plans.js?release=20261219-aeris-task52-motion";
-import {
-  DEFAULT_PAYMENT_METHODS,
-  normalizedPaymentMethod as normalizedPaymentMethodModel,
-  paymentMethodLabel as paymentMethodLabelModel,
-  paymentStatusLabel,
-  rechargeStatusLabel,
-} from "./js/membership/recharge.js?release=20261219-aeris-task52-motion";
-import {
-  createAdminEmailCenter,
-  loginLocationLabel,
-  loginReasonLabel,
-  membershipDateValue as membershipDateValueModel,
-} from "./js/admin/formatters.js?release=20261219-aeris-task52-motion";
+import { MEMBERSHIP_GOALS, normalizedMembershipGoal } from "./js/membership/plans.js?release=20261219-aeris-task52-motion";
+import { paymentStatusLabel, rechargeStatusLabel } from "./js/membership/recharge.js?release=20261219-aeris-task52-motion";
+import { createAdminEmailCenter } from "./js/admin/formatters.js?release=20261219-aeris-task52-motion";
 
 const loadToolCatalogModule = createRetryableImport(new URL("./js/tools/catalog.js?release=20261219-aeris-task52-motion", import.meta.url));
 
@@ -242,11 +194,6 @@ function vocabularyLevelName(value, label) {
 }
 const SKIPPED_ANSWER = "（跳过）";
 
-let resultHideTimer = null;
-let nextTimer = null;
-let lastSubmittedAnswer = "";
-let isAnswerComposing = false;
-let judgeController = null;
 let backendAvailable = false;
 let aiAvailable = false;
 let pendingScreen = "auth";
@@ -254,9 +201,6 @@ let pendingAuthMessage = "";
 let currentProject = "";
 const ACCOUNT_TABS = ["overview", "security", "membership", "data", "preferences", "sync", "developer"];
 let accountTabState = "overview";
-let vocabularySearchTimer = null;
-let vocabularySearchController = null;
-let vocabularySearchSequence = 0;
 let toolsInitialized = false;
 let financeController = null;
 let financeCandidatesController = null;
@@ -291,11 +235,6 @@ let startupRevealed = false;
 let authTransitionSequence = 0;
 let backendRecoveryTimer = null;
 let hadNetworkDisconnectToast = false;
-let achievementFilter = "all";
-let achievementToastTimer = null;
-let achievementToastHideTimer = null;
-let wrongActionTimer = null;
-const rejudgeInFlight = new Set();
 const modalReturnFocus = new Map();
 let modalClosingRoutePass = null;
 const modalCloseTimers = new Map();
@@ -305,7 +244,6 @@ const projectRuntime = {
   japanese: null,
 };
 let backendFailureMessage = t('connection.network');
-let activeWrongRejudgeKey = "";
 const restoredSession = restoreAccountSession();
 sessionRestorePending = Boolean(restoredSession);
 let pendingOutgoingScroll = null;
@@ -440,8 +378,7 @@ const studySync = createStudySync({
   localStorage, ACCOUNT_DATA_VERSION, STUDY_DATA_VERSION, learningSyncAdapter, state,
   accountStorageId, accountProfileKey, wrongBookKey, achievementKey, studyHistoryKey,
   studyGoalKey, projectPreferencesKey, accountAiSuggestionSettingsKey, setDashboardService,
-  renderDashboard, updateAiSuggestionControls, updatePracticeUi, renderAchievements,
-  renderStudyDashboard, api, renderWrongBook, downloadText, changeProfile,
+  renderDashboard, updateAiSuggestionControls, updatePracticeUi, api, changeProfile,
   get masteryController() { return masteryController; },
   get wrongReviewController() { return wrongReviewController; },
   get plannerView() { return plannerView; },
@@ -451,7 +388,11 @@ const studySync = createStudySync({
   set studyMidnightTimer(value) { studyMidnightTimer = value; },
   get masterySummary() { return masterySummary; },
   set masterySummary(value) { masterySummary = value; },
-  get activeWrongRejudgeKey() { return activeWrongRejudgeKey; },
+  get activeWrongRejudgeKey() { return review.activeWrongRejudgeKey; },
+  get renderAchievements() { return renderAchievements; },
+  get renderStudyDashboard() { return renderStudyDashboard; },
+  get renderWrongBook() { return renderWrongBook; },
+  get downloadText() { return downloadText; },
 });
 const {
   learningSyncApi, learningSyncRecordId, learningSyncGroupPrefix, savedProjectPreferences,
@@ -726,7 +667,7 @@ function adoptExternalAccountSession(nextSession) {
   stopLearningDataSync();
   releasePaymentQr();
   cancelVocabularySearch();
-  if (judgeController) judgeController.abort();
+  if (practice.judgeController) practice.judgeController.abort();
   clearNextTimer();
   hideResultPanel();
   state.session = nextSession;
@@ -769,11 +710,11 @@ function isAdmin(account = state.account) {
 }
 
 const siteMessages = createSiteMessages({
-  state, setInlineFeedback, activeBlockingModals, openModal, closeModal, showAchievementToast,
-  api, apiGet,
+  state, setInlineFeedback, activeBlockingModals, openModal, closeModal, api, apiGet,
   get offlineOutbox() { return offlineOutbox; },
   get registerOfflineBackgroundSync() { return registerOfflineBackgroundSync; },
   get siteMessageTypeLabel() { return siteMessageTypeLabel; },
+  get showAchievementToast() { return showAchievementToast; },
 });
 const {
   siteMessageSessionDismissed, siteMessagePendingDismissals, siteMessageOwner,
@@ -1918,11 +1859,12 @@ const adminConsole = createAdminConsole({
   feedbackTypeLabel, feedbackStatusLabel, feedbackMetadata, openModal, closeModal,
   planDisplayName, paymentMethodLabel, copyTextWithFeedback, setAdminSecretVisibility,
   clearAdminSecretEditor, askConfirmation, applyWorkspaceRouteScroll, hidePrimaryScreens,
-  showModulePicker, showAuth, isRouteGenerationCurrent, showAchievementToast, api, apiGet,
+  showModulePicker, showAuth, isRouteGenerationCurrent, api, apiGet,
   get task27Ui() { return task27Ui; },
   get featureConsole() { return featureConsole; },
   get routeGeneration() { return routeGeneration; },
   get adminOffset() { return productFeedback.adminOffset; },
+  get showAchievementToast() { return showAchievementToast; },
   get loadProfileModule() { return loadProfileModule; },
 });
 const {
@@ -1988,8 +1930,7 @@ const {
 } = createStudySession({
   localStorage, sessionStorage, PROJECT_RUNTIME_MAX_AGE_MS, ACCOUNT_DATA_VERSION,
   STUDY_DATA_VERSION, projectRuntime, state, accountStorageId, projectRuntimeKey,
-  offlineDraftStore, offlineOutbox, setView, updateStats, setAnswerLocked,
-  resumeQuestionTransition, parseWordText, showWord, renderQuestionFeedback,
+  offlineDraftStore, offlineOutbox,
   get currentProject() { return currentProject; },
   get clipboardController() { return clipboardController; },
   get knowledgeController() { return knowledgeController; },
@@ -1997,6 +1938,13 @@ const {
   get profileController() { return profileController; },
   get projectRuntimeNeedsRestore() { return projectRuntimeNeedsRestore; },
   set projectRuntimeNeedsRestore(value) { projectRuntimeNeedsRestore = value; },
+  get setView() { return setView; },
+  get updateStats() { return updateStats; },
+  get setAnswerLocked() { return setAnswerLocked; },
+  get resumeQuestionTransition() { return resumeQuestionTransition; },
+  get parseWordText() { return parseWordText; },
+  get showWord() { return showWord; },
+  get renderQuestionFeedback() { return renderQuestionFeedback; },
 });
 const {
   TRIAL_BY_TOOL, trialState, releaseTrialImageOutput, setTrialMessage, resetTrialQuiz,
@@ -2374,7 +2322,7 @@ function stopProjectActivity() {
     saveCurrentWordDraft();
     saveProjectRuntime();
   }
-  if (judgeController) judgeController.abort();
+  if (practice.judgeController) practice.judgeController.abort();
   clearNextTimer();
   stopSpeech(window, { native: isThewyjAndroidApp() });
 }
@@ -3397,382 +3345,28 @@ function ensureQuizLanguage() {
   return "";
 }
 
-function unlockAchievement(id) {
-  const item = ACHIEVEMENTS.find((achievement) => achievement.id === id);
-  if (!item || state.achievements[id]) return;
-  state.achievements[id] = new Date().toISOString();
-  saveAchievements();
-  showAchievementToast(t('awards.new',{title:item.title}));
-  renderAchievements();
-}
-
-function showAchievementToast(message, options = {}) {
-  if (document.documentElement.dataset.p07Ui === "enabled") {
-    const tone = options.tone || "success";
-    showToast({
-      tone,
-      message,
-      dedupeKey: options.dedupeKey || `${tone}:${message}`,
-      scoped: options.scoped !== false,
-      contextToken: options.contextToken,
-      actionLabel: options.actionLabel,
-      onAction: options.onAction,
-      sticky: options.sticky,
-      duration: options.duration,
-    }, {}, document);
-    return;
-  }
-  const toast = $("achievementToast");
-  if (!toast) return;
-  clearTimeout(achievementToastTimer);
-  clearTimeout(achievementToastHideTimer);
-  toast.textContent = message;
-  toast.classList.remove("hidden", "is-leaving");
-  window.requestAnimationFrame(() => toast.classList.add("is-visible"));
-  achievementToastTimer = window.setTimeout(() => {
-    toast.classList.add("is-leaving");
-    toast.classList.remove("is-visible");
-    achievementToastHideTimer = window.setTimeout(() => toast.classList.add("hidden"), 240);
-  }, 3200);
-}
-
-function achievementMetrics() {
-  const metrics = calculateAchievementMetrics(state.studyRecords, state.historyWrongBook, (language) => {
-    const storedGoal = Number.parseInt(localStorage.getItem(studyGoalKey(language)), 10);
-    return Number.isInteger(storedGoal) && storedGoal >= 1 && storedGoal <= 500 ? storedGoal : 20;
-  });
-  const data = studyData();
-  metrics.longestStreak = data.streak.longest;
-  if (data.payload) {
-    const achieved = new Set();
-    for (const lang of Object.values(data.languages)) {
-      for (const day of lang.days.keys()) if (lang.getDay(day).complete) achieved.add(day);
-    }
-    metrics.goalDays = achieved.size;
-  }
-  return metrics;
-}
-
-function evaluateAchievements(notify = false) {
-  const metrics = achievementMetrics();
-  const unlockedNow = [];
-  ACHIEVEMENTS.forEach((item) => {
-    if (!item.metric || state.achievements[item.id]) return;
-    if ((metrics[item.metric] || 0) < item.goal) return;
-    state.achievements[item.id] = new Date().toISOString();
-    unlockedNow.push(item);
-  });
-  if (unlockedNow.length) {
-    saveAchievements();
-    if (notify) {
-      showAchievementToast(unlockedNow.length === 1
-        ? t('awards.new',{title:unlockedNow[0].title})
-        : t('awards.many',{count:unlockedNow.length}));
-    }
-  }
-  return metrics;
-}
-
-function renderAchievements(localeOnly = false) {
-  const list = $("achievementList");
-  if (!list) return;
-  list.innerHTML = "";
-  const metrics = localeOnly ? achievementMetrics() : evaluateAchievements(false);
-  const unlockedCount = ACHIEVEMENTS.filter((item) => state.achievements[item.id]).length;
-  const points = ACHIEVEMENTS.reduce((sum, item) => (
-    state.achievements[item.id] ? sum + (ACHIEVEMENT_TIERS[item.tier]?.points || 0) : sum
-  ), 0);
-  $("achievementSummary").textContent = t('awards.summary',{profile:state.profile,count:ACHIEVEMENTS.length});
-  $("achievementPoints").textContent = t('awards.points',{count:points});
-  $("achievementUnlockedCount").textContent = unlockedCount;
-  $("achievementInProgressCount").textContent = ACHIEVEMENTS.length - unlockedCount;
-  $("achievementCompletion").textContent = `${Math.round((unlockedCount / ACHIEVEMENTS.length) * 100)}%`;
-  $("achievementTotalProgress").max = ACHIEVEMENTS.length;
-  $("achievementTotalProgress").value = unlockedCount;
-
-  document.querySelectorAll("[data-achievement-filter]").forEach((button) => {
-    const active = button.dataset.achievementFilter === achievementFilter;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", String(active));
-  });
-
-  const visibleItems = ACHIEVEMENTS.filter((item) => {
-    const unlocked = Boolean(state.achievements[item.id]);
-    if (achievementFilter === "unlocked") return unlocked;
-    if (achievementFilter === "progress") return !unlocked;
-    return true;
-  });
-
-  visibleItems.forEach((item) => {
-    const node = document.createElement("article");
-    const unlockedAt = state.achievements[item.id];
-    const tier = ACHIEVEMENT_TIERS[item.tier] || ACHIEVEMENT_TIERS.bronze;
-    const current = item.metric ? Math.max(0, metrics[item.metric] || 0) : unlockedAt ? 1 : 0;
-    const goal = item.goal || 1;
-    node.className = `achievement-item tier-${item.tier || "bronze"}${unlockedAt ? " unlocked" : ""}`;
-    const title = document.createElement("h3");
-    const name = document.createElement("strong");
-    const mark = document.createElement("span");
-    mark.className = "achievement-tier";
-    const desc = document.createElement("p");
-    name.textContent = item.title;
-    mark.textContent = `${item.category} · ${tier.label}`;
-    title.appendChild(name);
-    title.appendChild(mark);
-    desc.textContent = item.desc;
-    node.appendChild(title);
-    node.appendChild(desc);
-
-    const progress = document.createElement("div");
-    progress.className = "achievement-card-progress";
-    const bar = document.createElement("progress");
-    bar.max = goal;
-    bar.value = unlockedAt ? goal : Math.min(current, goal);
-    const detail = document.createElement("div");
-    const count = document.createElement("span");
-    count.textContent = item.metric ? `${Math.min(current, goal)} / ${goal}` : unlockedAt ? t('admin.done') : t('awards.waiting');
-    const reward = document.createElement("span");
-    reward.textContent = t('awards.points',{count:tier.points});
-    detail.append(count, reward);
-    progress.append(bar, detail);
-    node.appendChild(progress);
-
-    const status = document.createElement("p");
-    status.className = "achievement-status";
-    const displayTime = /^\d{4}-\d\d-\d\dT.*Z$/.test(unlockedAt) ? formatLocalDateTime(unlockedAt) : unlockedAt;
-    status.textContent = unlockedAt ? t('awards.earned',{time:displayTime}) : t('awards.pending');
-    node.appendChild(status);
-    list.appendChild(node);
-  });
-  if (!visibleItems.length) {
-    const empty = document.createElement("p");
-    empty.className = "achievement-empty";
-    empty.textContent = achievementFilter === "unlocked" ? t('awards.empty') : t('awards.all');
-    list.appendChild(empty);
-  }
-}
-
-function currentStudyRecords() {
-  return studyData().records.filter(record => record.language === state.quizLanguage);
-}
-
-function studyGoalValue() {
-  return studyData().languages[state.quizLanguage]?.plan?.goal || 20;
-}
-
-function savePlan(change, zone) {
-  const data = studyData();
-  if (!canQueueLearningSync() || !state.quizLanguage) {
-    plannerView.message(t('planner.wait'));
-    return false;
-  }
-  const from = dayKey(Date.now(), zone);
-  const payload = editPlan(data.payload, zone, { ...change, from, profile:state.profile, language:state.quizLanguage });
-  if (!validPlan(payload)) {
-    plannerView.message(t('planner.check'));
-    return false;
-  }
-  try {
-    studySync.learningSyncManager.upsert({ data_type:"learning_config", record_id:PLAN_ID, payload, deleted:false });
-  } catch (error) {
-    plannerView.message(error.message);
-    return false;
-  }
-  studyCache = null;
-  renderStudyDashboard();
-  renderDashboard();
-  plannerView.message(studySync.learningSyncStatus.status === "failed" ? t('planner.temporary') :
-    (change.goal ? t('planner.savedPlan') : t('planner.cancelled')) + (navigator.onLine === false ? t('planner.delayed') : ''));
-  return true;
-}
-
-function saveStudyGoal() {
-  const input = $("studyGoalInput");
-  if (!input?.reportValidity() || !state.account?.id || !state.quizLanguage) return;
-  const data = studyData();
-  const {plan} = data.languages[state.quizLanguage];
-  const settings = plan?.goal ? plan : { review:0, weekly:0, days:[1,2,3,4,5,6,7], time:"20:00", reminder:"off" };
-  savePlan({ ...settings, goal:input.valueAsNumber }, data.zone);
-}
-
-function recordStudyRound(summary) {
-  if (!state.account?.id || !summary?.total || !normalizeQuizLanguage(summary.language)) return;
-  if (summary.roundId && (studyData().records.some(r => r.id === summary.roundId) ||
-      studyData().manager?.getRecord("test_history", learningSyncRecordId("history", state.profile, summary.roundId))?.deleted)) return;
-  const finishedAt = new Date().toISOString();
-  state.studyRecords.push({
-    id: limitText(summary.roundId, 100) || `${Date.now()}-${summary.language}-${state.studyRecords.length}`,
-    finishedAt,
-    language: summary.language,
-    practiceMode: normalizePracticeMode(summary.practiceMode),
-    mode: summary.mode,
-    total: summary.total,
-    correct: summary.correct,
-    wrong: summary.wrong,
-    skipped: summary.skipped,
-    accuracy: summary.accuracy,
-    durationSec: summary.durationSec,
-  });
-  saveStudyRecords(state.studyRecords.at(-1).id);
-  evaluateAchievements(true);
-  if ($("studyView")?.classList.contains("active")) renderStudyDashboard();
-}
-
-async function renderCourseSummary() {
-  const el = $("planMastery");
-  const owner = state.account?.id, language = state.quizLanguage;
-  el.hidden = true;
-  if (!owner || !language || !featureController.enabled("mastery_score") ||
-      !["all_features_access","language_all_access",`language_${language}_access`].some(key => state.account.entitlements?.includes(key))) return;
-  if (masterySummary?.owner !== owner || masterySummary.language !== language || Date.now() - masterySummary.at > 300000) {
-    const ticket = { owner, language, at:Date.now(), text:t('journey.mastery') };
-    masterySummary = ticket;
-    el.hidden = false;
-    el.textContent = ticket.text;
-    try {
-      const result = await apiGet(`/api/learning/mastery/summary?language=${language}`);
-      if (masterySummary !== ticket || state.account?.id !== owner || state.quizLanguage !== language) return;
-      const s = result.summary;
-      ticket.text = result.projection_pending ? t('journey.masteryUpdating') : s.studied_count ?
-        t('journey.masteryRecord',{a:s.mastered_count,b:s.studied_count,c:s.average_mastery}) : "";
-    } catch {
-      if (masterySummary !== ticket) return;
-      ticket.text = t('journey.masteryUnavailable');
-    }
-  }
-  el.textContent = masterySummary.text;
-  el.hidden = !masterySummary.text;
-}
-
-function renderStudyDashboard(localeOnly = false) {
-  const history = $("studyHistory");
-  const chart = $("studyWeekChart");
-  if (!history || !chart || !plannerView) return;
-  renderWrongReviewStatus();
-  if (!localeOnly) void renderCourseSummary();
-  const records = currentStudyRecords();
-  const data = studyData();
-  const language = state.quizLanguage;
-  const slice = data.languages[language];
-  if (!slice) return;
-  const {today, zone} = data;
-  plannerView.render({ ...slice, zone, today, version:data.version, zoneLocked:Boolean(data.payload), profile:state.profile,
-    scope:JSON.stringify([data.owner,state.profile,language]), languageLabel:studyLanguageName(language),
-    roundActive:state.roundActive, ...reviewSummary(language),
-    languageTotals:Object.entries(data.languages).map(([lang,s]) => t('planner.perLanguage',{language:studyLanguageName(lang),count:s.current.total})).join(' · ') },localeOnly);
-  plannerView.status(studySync.learningSyncStatus);
-  $("studyGoalBar").setAttribute("aria-valuetext", $("studyGoalProgress").textContent +
-    (slice.current.scheduled ? t('planner.reviewLabel',{count:slice.current.review,state:slice.current.label}) : ""));
-  const days = Array.from({length:7}, (_,i) => {
-    const key = shiftDay(today, i-6);
-    return { date:new Date(key + "T12:00:00Z"), total:0, correct:0, ...slice.days.get(key) };
-  });
-  const totalWords = records.reduce((sum, record) => sum + record.total, 0);
-  const answeredWords = records.reduce((sum,record)=>sum+record.total-record.skipped,0);
-  const weekWords = days.reduce((sum, day) => sum + day.total, 0);
-  const weekCorrect = days.reduce((sum, day) => sum + day.correct, 0);
-  const recent = records[0];
-
-  $("studyTotalRounds").textContent = formatNumber(records.length);
-  $("studyTotalWords").textContent = formatNumber(answeredWords);
-  $("studyTotalWords").title = t('planner.stats',{total:totalWords,skipped:totalWords-answeredWords,answered:answeredWords});
-  $("studyWeekAccuracy").textContent = weekWords ? quizPercent(Math.round((weekCorrect / weekWords) * 100)) : "--";
-  $("studyStreak").textContent = formatNumber(slice.streak.current);
-  $("studyWeekTotal").textContent = t('planner.questions',{count:weekWords});
-  $("studyRecordCount").textContent = t('planner.records',{count:records.length});
-  $("studySummary").textContent = [state.profile,studyLanguageName(language),recent
-    ? t('planner.recent',{time:formatDateTime(new Date(recent.finishedAt),{timeZone:zone,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})})
-    : t('planner.empty')].join(' · ');
-
-  chart.innerHTML = "";
-  const maxTotal = Math.max(1, ...days.map((day) => day.total));
-  days.forEach((day) => {
-    const item = document.createElement("div");
-    item.className = `study-day${day.total ? "" : " is-empty"}`;
-    item.title = [formatDateTime(day.date,{timeZone:'UTC'}),t('planner.questions',{count:day.total}),day.total ? t('exercise.accuracy',{rate:quizPercent(Math.round(day.correct/day.total*100))}) : ''].filter(Boolean).join(' · ');
-    const count = document.createElement("span");
-    count.className = "study-day-count";
-    count.textContent = formatNumber(day.total);
-    const track = document.createElement("div");
-    track.className = "study-day-track";
-    const bar = document.createElement("i");
-    bar.className = "study-day-bar";
-    bar.style.height = day.total ? `${Math.max(8, Math.round((day.total / maxTotal) * 100))}%` : "0";
-    track.appendChild(bar);
-    const label = document.createElement("span");
-    label.className = "study-day-label";
-    label.textContent = formatDateTime(day.date, { timeZone:"UTC", weekday: "short" });
-    item.append(count, track, label);
-    chart.appendChild(item);
-  });
-  chart.setAttribute("aria-label", t('planner.seven',{count:weekWords}));
-
-  history.innerHTML = "";
-  records.slice(0, 20).forEach((record) => {
-    const row = document.createElement("article");
-    row.className = "study-history-row";
-    const time = document.createElement("strong");
-    time.textContent = formatDateTime(new Date(record.finishedAt), {
-      timeZone:zone, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
-    });
-    const mode = document.createElement("span");
-    mode.textContent = record.mode.startsWith("review-") ? t('exercise.review') : exerciseModeName(record.practiceMode);
-    const total = document.createElement("span");
-    total.textContent = t('planner.questions',{count:record.total});
-    const accuracy = document.createElement("span");
-    accuracy.className = "study-history-accuracy";
-    accuracy.textContent = quizPercent(record.accuracy);
-    const duration = document.createElement("span");
-    duration.textContent = formatDuration(record.durationSec);
-    const main = document.createElement("div");
-    main.className = "study-history-main";
-    main.append(time, mode);
-    const facts = document.createElement("div");
-    facts.className = "study-history-facts";
-    facts.append(total, accuracy, duration);
-    row.append(main, facts);
-    history.appendChild(row);
-  });
-  if (!records.length) {
-    const empty = document.createElement("p");
-    empty.className = "study-empty";
-    empty.textContent = t('planner.history');
-    history.appendChild(empty);
-  }
-  $("exportStudyBtn").disabled = !records.length;
-  $("clearStudyBtn").disabled = !records.length;
-}
-
-function exportStudyRecords() {
-  const records = currentStudyRecords();
-  if (!records.length) return;
-  const payload = {
-    type: "wyj-study-history",
-    version: STUDY_DATA_VERSION,
-    exported_at: new Date().toISOString(),
-    profile: state.profile,
-    language: state.quizLanguage,
-    daily_goal: studyGoalValue(),
-    records,
-  };
-  const safeProfile = profileStorageName(state.profile).replace(/[^\w\u4e00-\u9fff-]+/gu, "-");
-  downloadText(`study-${state.quizLanguage}-${safeProfile}-${Date.now()}.json`, JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
-}
-
-function confirmClearStudyRecords() {
-  const records = currentStudyRecords();
-  if (!records.length) return;
-  const { session, account, profile, quizLanguage } = state;
-  const ids = new Set(records.map(r => r.id));
-  askConfirmation(t('journey.clearStats',{a:studyLanguageName(state.quizLanguage),b:records.length}), () => {
-    if (session !== state.session || account?.id !== state.account?.id ||
-        profile !== state.profile || quizLanguage !== state.quizLanguage) return;
-    state.studyRecords = state.studyRecords.filter(record => !ids.has(record.id));
-    saveStudyRecords(null, records);
-    renderStudyDashboard();
-  });
-}
-
+const studyDashboard = createStudyDashboard({
+  localStorage, STUDY_DATA_VERSION, state, studyGoalKey, learningSyncRecordId,
+  canQueueLearningSync, saveStudyRecords, saveAchievements, studyData, reviewSummary,
+  renderDashboard, askConfirmation, apiGet,
+  get featureController() { return featureController; },
+  get plannerView() { return plannerView; },
+  get studyCache() { return studyCache; },
+  set studyCache(value) { studyCache = value; },
+  get masterySummary() { return masterySummary; },
+  set masterySummary(value) { masterySummary = value; },
+  get learningSyncManager() { return studySync.learningSyncManager; },
+  get learningSyncStatus() { return studySync.learningSyncStatus; },
+  get studyLanguageName() { return studyLanguageName; },
+  get exerciseModeName() { return exerciseModeName; },
+  get quizPercent() { return quizPercent; },
+  get renderWrongReviewStatus() { return renderWrongReviewStatus; },
+  get downloadText() { return downloadText; },
+});
+const {
+  unlockAchievement, showAchievementToast, renderAchievements, savePlan, saveStudyGoal,
+  recordStudyRound, renderStudyDashboard, exportStudyRecords, confirmClearStudyRecords,
+} = studyDashboard;
 function backendErrorMessage(error) {
   if (navigator.onLine === false) return t('connection.offline');
   if (error?.code === "request_timeout" || error?.name === "TimeoutError" || error?.code === "upload_timeout") {
@@ -4267,321 +3861,38 @@ async function ensureBackendConnection() {
   }
 }
 
-function showSetupStatus(message = "", tone = "info") {
-  const banner = $("setupStatusBanner");
-  if (!banner) return;
-  const text = String(message || "").trim();
-  banner.textContent = text;
-  banner.dataset.tone = tone || "info";
-  banner.classList.toggle("hidden", !text);
-}
-
-function setView(id) {
-  if (id === "quizView" && !state.roundActive) id = "setupView";
-  const enteringQuiz = id === "quizView" && !$("quizView")?.classList.contains("active");
-  const leavingQuiz = id !== "quizView" && $("quizView")?.classList.contains("active");
-  if (leavingQuiz) {
-    if (judgeController) judgeController.abort();
-  }
-  $("workspace")?.setAttribute("data-active-view", id);
-  document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === id));
-  document.querySelectorAll(".tabs button").forEach((tab) => {
-    const active = tab.dataset.view === id;
-    tab.classList.toggle("active", active);
-    tab.setAttribute("aria-selected", String(active));
-    tab.setAttribute("tabindex", active ? "0" : "-1");
-  });
-  if (id === "quizView" && state.roundActive) {
-    if (enteringQuiz && typeof window.scrollTo === "function") {
-      try {
-        window.scrollTo({ left: 0, top: 0, behavior: "instant" });
-      } catch (_) {
-        window.scrollTo(0, 0);
-      }
-    }
-    if (state.pendingAdvance) resumeQuestionTransition();
-    else $("answerInput")?.focus({ preventScroll: true });
-  }
-  if (id === "wrongView") renderWrongBook({ force: true });
-  if (id === "achievementsView") renderAchievements();
-  if (id === "studyView") renderStudyDashboard();
-  if (currentProject && state.roundActive) saveProjectRuntime();
-  refreshWorkspaceShell();
-}
-
-function updateStats() {
-  const analysis = analyzeWordList(parseWords(), state.quizLanguage);
-  const eligibleWords = analysis.valid;
-  $("statWords").textContent = eligibleWords.length || state.words.length;
-  $("statWrong").textContent = Object.keys(activeWrongBook("current")).length;
-  $("statScore").textContent = state.score;
-  if ($("scoreLabel") && state.roundActive) $("scoreLabel").textContent = t('exercise.score',{score:state.score});
-  const limit = accountWordLimit(state.quizLanguage);
-  const exceeded = Number.isFinite(limit) && eligibleWords.length > limit;
-  $("wordInput")?.classList.toggle("limit-exceeded", exceeded);
-  if ($("wordLimitHint")) {
-    $("wordLimitHint").textContent = Number.isFinite(limit)
-      ? t('journey.quizLimit',{a:limit,b:exceeded ? t('journey.upgrade') : ""})
-      : t('global.perQuiz');
-  }
-  if ($("wordQualityHint")) {
-    const ignored = [];
-    if (analysis.duplicates) ignored.push(t('journey.duplicates',{a:analysis.duplicates}));
-    if (analysis.invalid.length) ignored.push(t('journey.invalid',{a:analysis.invalid.length}));
-    $("wordQualityHint").textContent = hasStorageWriteFailure()
-      ? t('journey.localSpace')
-      : ignored.length
-        ? t('journey.eligible',{a:eligibleWords.length,b:ignored.join(displayLanguage()==='en'?', ':'、')})
-        : eligibleWords.length ? t('journey.identified',{a:eligibleWords.length}) : "";
-    $("wordQualityHint").classList.toggle("has-warning", hasStorageWriteFailure() || ignored.length > 0);
-  }
-  const quizTab = document.querySelector('[data-view="quizView"]');
-  if (quizTab) {
-    quizTab.disabled = !state.roundActive;
-    quizTab.title = state.roundActive ? t('view.resume') : t('study.notStarted');
-  }
-  updateSetupActionState();
-  const promptKey = `${state.quizLanguage}:${eligibleWords.length}`;
-  if (exceeded && promptKey !== lastLimitPromptKey && !$("entryScreen")) {
-    lastLimitPromptKey = promptKey;
-    openMembershipModal({ goal: state.quizLanguage });
-  }
-}
-
-function setBusy(busy) {
-  state.busy = busy;
-  ["reviewBtn", "reviewHistoryBtn"].forEach((id) => {
-    const el = $(id);
-    if (el) el.disabled = busy;
-  });
-  updateQuestionControls();
-  updateSetupActionState();
-}
-
-function updateQuestionControls() {
-  const disabled = state.busy || state.answerLocked || !state.roundActive;
-  ["submitBtn", "skipBtn", "speakBtn", "answerInput"].forEach((id) => {
-    const el = $(id);
-    if (el) el.disabled = disabled;
-  });
-}
-
-function setAnswerLocked(locked) {
-  state.answerLocked = Boolean(locked);
-  updateQuestionControls();
-}
-
-function updateSetupActionState() {
-  const wordCount = analyzeWordList(parseWords(), state.quizLanguage).valid.length;
-  if ($("startBtn")) $("startBtn").disabled = state.busy || wordCount === 0;
-  if ($("shuffleBtn")) $("shuffleBtn").disabled = state.busy || wordCount < 2;
-  if ($("clearBtn")) $("clearBtn").disabled = state.busy || wordCount === 0;
-  if ($("exportWordsBtn")) $("exportWordsBtn").disabled = state.busy || wordCount === 0;
-  if ($("importWordsBtn")) $("importWordsBtn").disabled = state.busy;
-  if ($("wordInput")) $("wordInput").disabled = state.busy;
-}
-
-function setNextNowEnabled(enabled) {
-  const el = $("nextNowBtn");
-  if (!el) return;
-  const ready = Boolean(enabled && !state.busy);
-  el.disabled = !ready;
-  el.classList.toggle("is-ready", ready);
-}
-
-function clearNextTimer() {
-  if (nextTimer) {
-    clearTimeout(nextTimer);
-    nextTimer = null;
-  }
-}
-
-function hideResultPanel() {
-  if (resultHideTimer) {
-    clearTimeout(resultHideTimer);
-    resultHideTimer = null;
-  }
-  const panel = $("resultPanel");
-  if (panel) {
-    panel.classList.remove("grading", "ai-review");
-    panel.classList.add("hidden");
-    delete panel.dataset.state;
-  }
-  const userAnswerNode = $("resultUserAnswer");
-  if (userAnswerNode) {
-    userAnswerNode.textContent = "";
-    userAnswerNode.classList.add("hidden");
-  }
-  const quizView = $("quizView");
-  if (quizView) {
-    quizView.classList.remove("has-feedback");
-    delete quizView.dataset.quizState;
-  }
-}
-
-function scheduleResultHide(delayMs = QUESTION_TRANSITION_MS) {
-  if (resultHideTimer) clearTimeout(resultHideTimer);
-  resultHideTimer = setTimeout(() => {
-    resultHideTimer = null;
-    $("resultPanel")?.classList.add("hidden");
-    $("quizView")?.classList.remove("has-feedback");
-  }, delayMs);
-}
-
-function pendingAdvanceMatchesCurrentQuestion(pending = state.pendingAdvance) {
-  return Boolean(
-    pending
-    && state.roundActive
-    && pending.roundId === state.roundId
-    && pending.questionIndex === state.index,
-  );
-}
-
-function scheduleNext() {
-  clearNextTimer();
-  if (!pendingAdvanceMatchesCurrentQuestion()) {
-    setNextNowEnabled(false);
-    return;
-  }
-  const pendingId = state.pendingAdvance.id;
-  const remainingMs = Math.max(0, state.pendingAdvance.dueAt - Date.now());
-  setNextNowEnabled(true);
-  nextTimer = setTimeout(() => {
-    nextTimer = null;
-    nextWord(pendingId);
-  }, remainingMs);
-}
-
-function beginQuestionTransition(feedback) {
-  const cleanFeedback = sanitizeQuestionFeedback(feedback);
-  if (!cleanFeedback || !state.roundActive || state.pendingAdvance) return false;
-  const dueAt = Date.now() + QUESTION_TRANSITION_MS;
-  state.pendingAdvance = {
-    id: `${state.roundId}:${state.index}:${dueAt}`,
-    roundId: state.roundId,
-    questionIndex: state.index,
-    dueAt,
-    feedback: cleanFeedback,
-  };
-  setAnswerLocked(true);
-  renderQuestionFeedback(cleanFeedback);
-  saveProjectRuntime();
-  scheduleNext();
-  return true;
-}
-
-function resumeQuestionTransition() {
-  if (!state.pendingAdvance) return false;
-  if (!pendingAdvanceMatchesCurrentQuestion()) {
-    state.pendingAdvance = null;
-    setAnswerLocked(false);
-    clearNextTimer();
-    setNextNowEnabled(false);
-    hideResultPanel();
-    saveProjectRuntime();
-    return false;
-  }
-  renderQuestionFeedback(state.pendingAdvance.feedback);
-  if (state.pendingAdvance.dueAt <= Date.now()) nextWord(state.pendingAdvance.id);
-  else scheduleNext();
-  return true;
-}
-
-function isDictationMode() {
-  if(state.legacyQuestion)return false;
-  if(state.mode.startsWith('review-'))return reviewEntryForWord(state.words[state.index])?.question_type==='dictation';
-  return state.practiceMode === "dictation";
-}
-
-function speechLang() {
-  return state.quizLanguage === "japanese" ? "ja-JP" : "en-US";
-}
-
-function currentSpeechRate() {
-  return loadSpeechRate(localStorage, state.quizLanguage || "english");
-}
-
-function renderSpeechRate() {
-  const slider = $("speechRateSlider");
-  const value = $("speechRateValue");
-  const row = $("speechRateRow");
-  const rate = currentSpeechRate();
-  if (slider) slider.value = String(rate);
-  if (value) value.textContent = `${rate.toFixed(1)}×`;
-  if (row) {
-    const dictation = isDictationMode();
-    row.classList.toggle("hidden", !dictation);
-    row.setAttribute("aria-hidden", String(!dictation));
-  }
-}
-
-function speakCurrentWord() {
-  const word = state.words[state.index];
-  if (!word) return;
-  // Japanese dictation speaks the entry's bound kana reading when one exists,
-  // so 先生 is pronounced せんせい while the kanji stays the surface form.
-  const spoken = state.quizLanguage === "japanese"
-    ? japaneseDictationSpokenTextModel(word, state.japaneseReadings, state.japaneseWrittenForms)
-    : word;
-  const result = speakText(window, {
-    text: spoken,
-    lang: speechLang(),
-    rate: currentSpeechRate(),
-  });
-  if (!result.ok) {
-    showAchievementToast(result.message);
-  } else if (result.pending) {
-    // Web and Android share cloud audio and explicit API errors.
-    result.pending
-      .then((final) => {
-        if (!final?.ok && !final?.cancelled) showAchievementToast(final?.message || t('journey.speech'));
-      })
-      .catch(() => showAchievementToast(t('journey.later')));
-  }
-}
-
-function normalizeDictationAnswer(value) {
-  return normalizeDictationAnswerModel(value, state.quizLanguage);
-}
-
-function rememberJapaneseVocabularyData(readings, writtenForms = {}, persist = true) {
-  const cleanReadings = sanitizeJapaneseReadings(readings);
-  const cleanWrittenForms = sanitizeJapaneseWrittenForms(writtenForms);
-  if (Object.keys(cleanReadings).length) {
-    state.japaneseReadings = sanitizeJapaneseReadings({ ...state.japaneseReadings, ...cleanReadings });
-  }
-  if (Object.keys(cleanWrittenForms).length) {
-    state.japaneseWrittenForms = sanitizeJapaneseWrittenForms({
-      ...state.japaneseWrittenForms,
-      ...cleanWrittenForms,
-    });
-  }
-  if (persist) {
-    safeStorageSet(localStorage, JAPANESE_READING_CACHE_KEY, JSON.stringify(state.japaneseReadings));
-    safeStorageSet(localStorage, JAPANESE_WRITTEN_FORM_CACHE_KEY, JSON.stringify(state.japaneseWrittenForms));
-  }
-}
-
-function rememberJapaneseReadings(readings, persist = true) {
-  rememberJapaneseVocabularyData(readings, {}, persist);
-}
-
-function japaneseReadingFor(word) {
-  return japaneseReadingForModel(word, state.japaneseReadings);
-}
-
-function japaneseWrittenFormFor(word) {
-  return japaneseWrittenFormForModel(word, state.japaneseWrittenForms);
-}
-
-function japaneseDictationRequiresBoth(word) {
-  return japaneseDictationRequiresBothModel(word, state.japaneseReadings, state.japaneseWrittenForms);
-}
-
-function formatJapaneseDictationAnswer(word) {
-  return formatJapaneseDictationAnswerModel(word, state.japaneseReadings, state.japaneseWrittenForms);
-}
-
+const practice = createPractice({
+  localStorage, QUESTION_TRANSITION_MS, JAPANESE_READING_CACHE_KEY,
+  JAPANESE_WRITTEN_FORM_CACHE_KEY, vocabularyLevelName, SKIPPED_ANSWER,
+  removeLanguageFromWrongBook, state, learningSyncRecordId, saveWrongBooks, saveState,
+  activeWrongBook, applyAccount, accountWordLimit, refreshWorkspaceShell, studyData, openModal,
+  closeModal, openMembershipModal, askConfirmation, saveCurrentWordDraft, saveProjectRuntime,
+  removeProjectRuntime, showAuth, saveAiSuggestionSettings, ensureQuizLanguage,
+  unlockAchievement, showAchievementToast, renderAchievements, recordStudyRound,
+  renderStudyDashboard, api, ensureBackendConnection,
+  get backendAvailable() { return backendAvailable; },
+  get aiAvailable() { return aiAvailable; },
+  get currentProject() { return currentProject; },
+  get masteryController() { return masteryController; },
+  get wrongReviewController() { return wrongReviewController; },
+  get lastLimitPromptKey() { return lastLimitPromptKey; },
+  set lastLimitPromptKey(value) { lastLimitPromptKey = value; },
+  get backendFailureMessage() { return backendFailureMessage; },
+  get showWrongActionMessage() { return showWrongActionMessage; },
+  get renderWrongBook() { return renderWrongBook; },
+  get startWrongReview() { return startWrongReview; },
+});
+const {
+  showSetupStatus, setView, updateStats, updateQuestionControls, setAnswerLocked,
+  setNextNowEnabled, clearNextTimer, hideResultPanel, resumeQuestionTransition, isDictationMode,
+  speakCurrentWord, rememberJapaneseVocabularyData, japaneseReadingFor, japaneseWrittenFormFor,
+  formatJapaneseDictationAnswer, reviewEntryForWord, hasUsableMeaning, localReviewResult,
+  parseWordText, parseWords, cancelVocabularySearch, scheduleVocabularySearch,
+  generateAiVocabulary, shuffle, startQuiz, studyLanguageName, exerciseModeName, quizPercent,
+  displayQuestionLabels, showWord, saveReviewEvent, renderQuestionFeedback,
+  displayFeedbackLabels, clearAnswerValidation, nextWord, displayRoundSummary, retryLastRound,
+  requestMeaningJudgement, skipWord, submitAnswer,
+} = practice;
 function installLocalTestBindings() {
   const isLoopback = ["127.0.0.1", "localhost", "::1"].includes(location.hostname);
   if (!isLoopback || globalThis.__WYJ_TEST_MODE__ !== true) return;
@@ -4589,7 +3900,7 @@ function installLocalTestBindings() {
   const values = {
     APP_VERSION: () => APP_VERSION,
     QUESTION_TRANSITION_MS: () => QUESTION_TRANSITION_MS,
-    activeWrongRejudgeKey: () => activeWrongRejudgeKey,
+    activeWrongRejudgeKey: () => review.activeWrongRejudgeKey,
     adminFeedback: () => adminConsole.adminFeedback,
     backendAvailable: () => backendAvailable,
     currentPaymentOrder: () => checkout.currentPaymentOrder,
@@ -4630,1727 +3941,34 @@ function installLocalTestBindings() {
   });
 }
 
-function dictationEvaluation(word, answer, language = state.quizLanguage) {
-  return evaluateDictation(word, answer, {
-    language,
-    readings: state.japaneseReadings,
-    writtenForms: state.japaneseWrittenForms,
-  });
-}
-
-function reviewEntryForWord(word) {
-  const book=state.mode==='review-current'?state.currentWrongBook:state.mode==='review-history'?state.historyWrongBook:null;
-  if(book){
-    const key=state.reviewKeys[state.index]||word;
-    const info=book[key];
-    return info&&wrongEntryWord(key,info)===word&&info.language===state.quizLanguage?info:null;
-  }
-  return null;
-}
-
-function rubricCacheKey(word) {
-  return `${APP_VERSION}:${state.quizLanguage}:${String(word || "").trim()}`;
-}
-
-function cachedRubric(word) {
-  return state.rubricCache[rubricCacheKey(word)] || state.rubricCache[word] || null;
-}
-
-function cacheRubric(word, rubric) {
-  if (!rubric || typeof rubric !== "object") return;
-  state.rubricCache[rubricCacheKey(word)] = rubric;
-  if (rubric.reading) rememberJapaneseReadings({ [word]: rubric.reading });
-}
-
-function hasUsableMeaning(info) {
-  const answer = limitText(info && info.correct_answer);
-  return Boolean(answer && !answer.startsWith("跳过：") && answer !== "（未给出释义）");
-}
-
-function localReviewResult(word, answer, info, options = {}) {
-  return evaluateLocalMeaning(word, answer, info, {
-    language: normalizeQuizLanguage(options.language) || state.quizLanguage,
-    gradingMode: ["strict", "normal", "lenient"].includes(options.gradingMode)
-      ? options.gradingMode
-      : state.gradingMode,
-  });
-}
-
-function parseWordText(value, captureReadings = true) {
-  const parsed = parseWordTextModel(value, state.quizLanguage);
-  if (captureReadings) rememberJapaneseVocabularyData(parsed.readings, parsed.writtenForms);
-  return parsed.words;
-}
-
-function parseWords() {
-  return parseWordText($("wordInput").value);
-}
-
-function cancelVocabularySearch() {
-  if (vocabularySearchTimer) {
-    window.clearTimeout(vocabularySearchTimer);
-    vocabularySearchTimer = null;
-  }
-  if (vocabularySearchController) {
-    vocabularySearchController.abort();
-    vocabularySearchController = null;
-  }
-  vocabularySearchSequence += 1;
-}
-
-function addVocabularySearchWord(word) {
-  const language = ensureQuizLanguage();
-  if (!language) return;
-  const current = analyzeWordList(parseWords(), language).valid;
-  const seen = new Set(current.map((item) => wordIdentity(item, language)));
-  if (seen.has(wordIdentity(word, language))) {
-    $("aiSuggestMessage").textContent = t('journey.already',{a:word});
-    return;
-  }
-  current.push(word);
-  $("wordInput").value = formatWordsForInput(current);
-  saveCurrentWordDraft();
-  updateStats();
-  $("aiSuggestMessage").classList.remove("error");
-  $("aiSuggestMessage").textContent = t('journey.added',{a:word});
-}
-
-function renderVocabularySearchResults(matches, query) {
-  const target = $("aiSearchResults");
-  if (!target) return;
-  const values = Array.isArray(matches) ? matches : [];
-  if (!query || !values.length) {
-    target.replaceChildren();
-    target.classList.add("hidden");
-    if (query) $("aiSuggestMessage").textContent = t('journey.noMatch');
-    return;
-  }
-  target.innerHTML = values.map((item) => `<button type="button" data-vocabulary-word="${escapeHtml(item.word)}" title="${escapeHtml(item.match_type || t('journey.match'))}">${escapeHtml(item.word)}</button>`).join("");
-  target.querySelectorAll("[data-vocabulary-word]").forEach((button) => {
-    button.addEventListener("click", () => addVocabularySearchWord(button.dataset.vocabularyWord));
-  });
-  target.classList.remove("hidden");
-}
-
-async function runVocabularySearch() {
-  const input = $("aiSearchInput");
-  const query = input?.value.trim() || "";
-  if (!query) {
-    cancelVocabularySearch();
-    renderVocabularySearchResults([], "");
-    return;
-  }
-  const language = ensureQuizLanguage();
-  if (!language || !state.session || !state.account) return;
-  if (!backendAvailable && !(await ensureBackendConnection())) return;
-  if (vocabularySearchController) vocabularySearchController.abort();
-  const controller = new AbortController();
-  const sequence = ++vocabularySearchSequence;
-  vocabularySearchController = controller;
-  $("aiSuggestMessage").classList.remove("error");
-  $("aiSuggestMessage").textContent = t('journey.searching');
-  try {
-    const data = await api(
-      "/api/vocabulary/suggest",
-      {
-        language,
-        level: $("aiLevelSelect").value,
-        count: 12,
-        query,
-        exclude: [],
-      },
-      { controller, timeoutMs: 5000 },
-    );
-    if (sequence !== vocabularySearchSequence || controller.signal.aborted) return;
-    renderVocabularySearchResults(data.matches || (data.words || []).map((word) => ({ word })), query);
-    $("aiSuggestMessage").textContent = data.words?.length
-      ? t('journey.matches',{a:data.words.length})
-      : t('journey.noMatch');
-  } catch (error) {
-    if (error.name !== "AbortError" && sequence === vocabularySearchSequence) {
-      $("aiSuggestMessage").textContent = error.message;
-      $("aiSuggestMessage").classList.add("error");
-    }
-  } finally {
-    if (vocabularySearchController === controller) vocabularySearchController = null;
-  }
-}
-
-function scheduleVocabularySearch() {
-  if (vocabularySearchTimer) window.clearTimeout(vocabularySearchTimer);
-  if (vocabularySearchController) vocabularySearchController.abort();
-  vocabularySearchTimer = window.setTimeout(() => {
-    vocabularySearchTimer = null;
-    runVocabularySearch();
-  }, 200);
-}
-
-async function generateAiVocabulary() {
-  const language = ensureQuizLanguage();
-  if (!language) return;
-  const message = $("aiSuggestMessage");
-  const button = $("aiSuggestBtn");
-  if (button.disabled) return;
-  if (!state.session || !state.account) {
-    showAuth(t('journey.suggest'));
-    return;
-  }
-  if (!backendAvailable) {
-    message.textContent = t('auth.reconnecting');
-    if (!(await ensureBackendConnection())) {
-      message.textContent = backendFailureMessage;
-      message.classList.add("error");
-      return;
-    }
-  }
-  const level = $("aiLevelSelect").value;
-  const count = Number($("aiSuggestCount").value);
-  const mode = $("aiSuggestMode").value;
-  const maxCount = Number($("aiSuggestCount").max || 200);
-  const baseWords = mode === "append" ? analyzeWordList(parseWords(), language).valid : [];
-  const existingLanguageWords = baseWords;
-  if (!Number.isInteger(count) || count < 1 || count > maxCount) {
-    message.textContent = t('journey.enter',{a:maxCount});
-    message.classList.add("error");
-    return;
-  }
-  const accountLimit = accountWordLimit(language);
-  const remaining = Number.isFinite(accountLimit) ? Math.max(0, accountLimit - new Set(existingLanguageWords).size) : Infinity;
-  if (mode === "append" && count > remaining) {
-    message.textContent = remaining > 0
-      ? t('journey.reduce',{a:remaining})
-      : t('journey.full');
-    message.classList.add("error");
-    return;
-  }
-
-  button.disabled = true;
-  button.textContent = t('journey.finding');
-  message.classList.remove("error");
-  message.textContent = t('journey.findingLocal');
-  saveAiSuggestionSettings();
-  try {
-    const data = await api(
-      "/api/vocabulary/suggest",
-      { language, level, count, exclude: existingLanguageWords, query: "" },
-      { timeoutMs: 240000 },
-    );
-    rememberJapaneseVocabularyData(data.readings || {}, data.written_forms || {});
-    const generated = filterWordsByLanguage(data.words || [], language);
-    if (!generated.length) throw new Error(t('journey.retryWords'));
-    const existingKeys = new Set(baseWords.map((word) => wordIdentity(word, language)));
-    const added = generated.filter((word) => {
-      const key = wordIdentity(word, language);
-      if (existingKeys.has(key)) return false;
-      existingKeys.add(key);
-      return true;
-    });
-    if (!added.length) throw new Error(t('journey.retryList'));
-    const words = mode === "append" ? [...baseWords, ...added] : added;
-    $("wordInput").value = formatWordsForInput(words);
-    saveCurrentWordDraft();
-    updateStats();
-    const sourceText = data.selection_source === "local" ? t('journey.index') : t('journey.ai');
-    message.textContent = t('journey.result',{a:sourceText,b:mode === "append" ? t('journey.append') : t('journey.generated'),c:added.length,d:vocabularyLevelName(level,data.level_label || "")});
-  } catch (error) {
-    message.textContent = error.message;
-    message.classList.add("error");
-  } finally {
-    button.disabled = false;
-    button.textContent = t('study.generate');
-  }
-}
-
-function shuffle(items) {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
-async function ensureJapaneseQuestionForms(words) {
-  if (state.quizLanguage !== "japanese") return true;
-  const dictation = state.practiceMode === "dictation";
-  const required = words.filter((word) => wordMatchesLanguage(word, "japanese"));
-  const missing = required.filter((word) => {
-    // A kanji surface such as 先生 is already complete; the bound kana reading
-    // is enrichment for TTS and must never block the round.
-    return japaneseDictationNeedsResolutionModel(
-      word,
-      state.japaneseReadings,
-      state.japaneseWrittenForms,
-      dictation,
-    );
-  });
-  if (!missing.length) return true;
-  if (!backendAvailable || !state.session) {
-    const offlineMsg = dictation
-      ? t('journey.spelling')
-      : t('journey.readings');
-    showAchievementToast(offlineMsg);
-    const validation = $("answerValidation");
-    if (validation) {
-      validation.textContent = offlineMsg;
-      validation.classList.remove("hidden");
-    }
-    return false;
-  }
-
-  let resolution = null;
-  try {
-    resolution = await api(
-      "/api/japanese/readings",
-      { words: missing, quiz_session: state.quizSession },
-      { timeoutMs: 180000 },
-    );
-    rememberJapaneseVocabularyData(resolution.readings || {}, resolution.written_forms || {});
-  } catch (error) {
-    const errorMsg = t('journey.fetch',{a:dictation ? t('journey.spellings') : t('journey.kana'),b:error.message});
-    showAchievementToast(errorMsg);
-    const validation = $("answerValidation");
-    if (validation) {
-      validation.textContent = errorMsg;
-      validation.classList.remove("hidden");
-    }
-    return false;
-  }
-
-  const unresolved = required.filter((word) => {
-    return japaneseDictationNeedsResolutionModel(
-      word,
-      state.japaneseReadings,
-      state.japaneseWrittenForms,
-      dictation,
-    );
-  });
-  if (unresolved.length) {
-    const preview = unresolved.slice(0, 5).join("、");
-    const aiMessage = t('journey.noAi',{a:preview,b:unresolved.length > 5 ? t('journey.others') : ""});
-    if (!dictation && resolution?.ai_unavailable) {
-      showAchievementToast(aiMessage);
-      const validation = $("answerValidation");
-      if (validation) {
-        validation.textContent = aiMessage;
-        validation.classList.remove("hidden");
-      }
-      return true;
-    }
-    const notFoundMessage = t('journey.missing',{a:dictation ? t('journey.forms') : t('journey.pronunciation'),b:preview,c:unresolved.length > 5 ? t('journey.others') : ""});
-    showAchievementToast(notFoundMessage);
-    const validation = $("answerValidation");
-    if (validation) {
-      validation.textContent = notFoundMessage;
-      validation.classList.remove("hidden");
-    }
-    return false;
-  }
-  return true;
-}
-
-async function startQuiz(words, mode = "normal", options = {}) {
-  const language = ensureQuizLanguage();
-  if (!language) return;
-
-  if (state.roundActive && !options.replaceActive) {
-    askConfirmation(t('journey.giveUp'), () => (
-      startQuiz(words, mode, { ...options, replaceActive: true })
-    ));
-    return;
-  }
-
-  if (mode === "normal" && (!backendAvailable || !state.session)) {
-    if (backendAvailable) {
-      showAuth(t('journey.signin'));
-    } else {
-      showSetupStatus(t('journey.offlineReview'), "warning");
-    }
-    return;
-  }
-
-  const analysis = analyzeWordList(words, language);
-  const quizWords = options.legacyQuestion ? words : options.reviewEntries ? options.reviewEntries.map(entry=>wrongEntryWord(entry.key,entry.info)) : analysis.valid;
-  const excludedCount = analysis.invalid.length;
-  if (!quizWords.length) {
-    showSetupStatus(t('journey.noWords',{a:studyLanguageName(language),b:studyLanguageName(language)}), "error");
-    return;
-  }
-  if (!options.reviewEntries && !options.legacyQuestion && (excludedCount > 0 || analysis.duplicates > 0)) {
-    const ignored = [];
-    if (excludedCount) ignored.push(t('journey.invalid',{a:excludedCount}));
-    if (analysis.duplicates) ignored.push(t('journey.duplicates',{a:analysis.duplicates}));
-    showSetupStatus(t('journey.ignored',{a:studyLanguageName(language),b:ignored.join(displayLanguage()==='en'?', ':'、')}), "info");
-  } else {
-    showSetupStatus("");
-  }
-
-  state.quizSession = "";
-  if (mode === 'normal' && backendAvailable && state.session) {
-    setBusy(true);
-    try {
-      const authorization = await api("/api/quiz/start", { language, words: quizWords });
-      state.quizSession = authorization.quiz_session;
-      applyAccount(authorization.account);
-      if (mode === "normal" && !(await ensureJapaneseQuestionForms(quizWords))) return;
-    } catch (error) {
-      if (error.code === "membership_required") {
-        await openMembershipModal({ goal: language });
-        $("rechargeMessage").textContent = error.message || t('journey.limitReached');
-      } else {
-        showSetupStatus(error.message || t('journey.startFailed'), "error");
-      }
-      return;
-    } finally {
-      setBusy(false);
-    }
-  } else if (mode === "normal") {
-    return;
-  }
-
-  clearNextTimer();
-  hideResultPanel();
-  setNextNowEnabled(false);
-
-  if (mode === "normal") {
-    state.currentWrongBook = removeLanguageFromWrongBook(state.currentWrongBook, language);
-    state.wrongScope = "current";
-    saveWrongBooks();
-  }
-
-  state.words = mode==='normal'?shuffle(quizWords):[...quizWords];
-  state.reviewKeys = options.reviewEntries?.map(entry=>entry.key)||[];
-  state.reviewAnswers = {};
-  state.reviewFeedback = options.reviewFeedback||'';
-  state.reviewSmartEnabled = wrongReviewController.allowed();
-  state.legacyQuestion = options.legacyQuestion||null;
-  state.index = 0;
-  state.score = 0;
-  state.roundSkipped = 0;
-  state.lastRound = null;
-  state.mode = mode;
-  state.roundActive = true;
-  state.answerLocked = false;
-  state.pendingAdvance = null;
-  state.roundStartedAt = Date.now();
-  state.roundId = globalThis.crypto?.randomUUID?.() || `${state.roundStartedAt}-${language}-${Math.random().toString(36).slice(2, 10)}`;
-  updateStats();
-  setView("quizView");
-  showWord();
-  saveProjectRuntime();
-}
-
-function studyLanguageName(language) {
-  return language==='japanese' ? t('nav.japanese') : language==='english' ? t('nav.english') : t('exercise.unknown');
-}
-function exerciseModeName(mode) {
-  return mode==='dictation' ? t('search.dictation') : t('search.meaning');
-}
-function quizPercent(points) {
-  return formatNumber(points / 100,{style:'percent',maximumFractionDigits:2});
-}
-
-function displayQuestionLabels(word,reviewInfo,dictation,reading) {
-  $("wordText").textContent = state.legacyQuestion?state.legacyQuestion.prompt:dictation ? t('search.dictation') : word;
-  $('wordText').lang = dictation || state.legacyQuestion ? displayLanguage() : state.quizLanguage==='japanese'?'ja':'en';
-  $('wordReading').lang = 'ja';
-  $("wordReading").textContent = reading;
-  $("wordReading").classList.toggle("hidden", !reading);
-  $("wordReading").setAttribute("aria-hidden", String(!reading));
-  $("wordLabel").setAttribute("aria-label", reading ? t('exercise.reading',{word,reading}) : (dictation ? t('search.dictation') : word));
-  $("wordLabel").classList.toggle("has-reading", Boolean(reading));
-  $("wordLabel").classList.toggle("dictation-display", dictation);
-  $("progressLabel").textContent = `${state.index + 1}/${state.words.length}`;
-  $("progressLabel").setAttribute("role", "progressbar");
-  $("progressLabel").setAttribute("aria-label", t('exercise.progress'));
-  $("progressLabel").setAttribute("aria-valuemin", "0");
-  $("progressLabel").setAttribute("aria-valuemax", String(state.words.length));
-  $("progressLabel").setAttribute("aria-valuenow", String(state.index + 1));
-  const progressFill = $("quizProgressFill");
-  if (progressFill) {
-    const pct = Math.min(100, Math.round(((state.index + 1) / Math.max(1, state.words.length)) * 100));
-    progressFill.style.width = `${pct}%`;
-  }
-  const reviewContextEl = $("quizReviewContext");
-  if (reviewContextEl) {
-    if (reviewInfo && wrongReviewController?.allowed()) {
-      const entryKey = state.reviewKeys[state.index] || word;
-      const review = wrongReviewView(reviewInfo, Date.now(), wrongReviewController.confirmed(entryKey, reviewInfo));
-      const statusLabel = review.mastered ? t('exercise.mastered') : review.due ? t('exercise.due') : t('exercise.scheduled');
-      const nextLabel = review.mastered ? t('exercise.practice') : review.due ? t('exercise.now') : t('exercise.next',{time:formatLocalDateTime(review.next_review_at)});
-      reviewContextEl.innerHTML = `<span class="wrong-review-pill" data-review-status="${escapeHtml(review.status)}">${statusLabel}</span>` +
-        `<span>${escapeHtml(t('exercise.streak'))} <strong class="tabular-nums">${review.streak}/5</strong></span>` +
-        `<span>${escapeHtml(t('exercise.mastery'))} <strong class="tabular-nums">${quizPercent(review.score)}</strong></span>` +
-        `<span>${escapeHtml(nextLabel)}</span>`;
-      reviewContextEl.classList.remove("hidden");
-    } else {
-      reviewContextEl.innerHTML = "";
-      reviewContextEl.classList.add("hidden");
-    }
-  }
-  $("scoreLabel").textContent = t('exercise.score',{score:state.score});
-  $("quizLanguageLabel").textContent = studyLanguageName(state.quizLanguage);
-  $("practiceModeLabel").textContent = state.mode.startsWith("review-")
-    ? state.reviewFeedback==='all_mastered'?t('exercise.allMastered'):state.reviewFeedback==='none_due'?t('exercise.noneDue'):t('exercise.review')
-    : exerciseModeName(state.practiceMode);
-  $("answerInput").placeholder = state.legacyQuestion?state.legacyQuestion.instruction:dictation
-    ? state.quizLanguage === "japanese"
-      ? japaneseDictationRequiresBoth(word)
-        ? t('exercise.both')
-        : t('exercise.kana')
-      : t('exercise.word')
-    : t('study.meaning');
-}
-
-function showWord(options = {}) {
-  if (!state.roundActive) return;
-  const preserveTransition = Boolean(options.preserveTransition && state.pendingAdvance);
-  const word = state.words[state.index] || "-";
-  const reviewInfo=reviewEntryForWord(word);
-  if(reviewInfo?.rubric?.reading)rememberJapaneseReadings({[word]:reviewInfo.rubric.reading});
-  if(reviewInfo?.question_type==='dictation'&&reviewInfo.language==='japanese'){
-    const context=reviewDictationOptions(word,reviewInfo);rememberJapaneseVocabularyData(context.readings,context.writtenForms);
-  }
-  const dictation = isDictationMode();
-  const reading = !dictation && state.quizLanguage === "japanese" && hasJapaneseKanji(word)
-    ? japaneseReadingFor(word)
-    : "";
-  displayQuestionLabels(word, reviewInfo, dictation, reading);
-  $("answerInput").value = "";
-  if (!preserveTransition) lastSubmittedAnswer = "";
-  if(state.reviewAnswers[state.index])$('answerInput').value=state.reviewAnswers[state.index].answer;
-  clearAnswerValidation();
-  setAnswerLocked(preserveTransition);
-  $("speakBtn").classList.toggle("hidden", !dictation);
-  renderSpeechRate();
-  if (!preserveTransition) {
-    hideResultPanel();
-    clearNextTimer();
-    setNextNowEnabled(false);
-  }
-  $("acceptedChips").innerHTML = "";
-  const quizVisible = $("quizView")?.classList.contains("active") && !$("workspace")?.classList.contains("hidden");
-  if (options.focus !== false && quizVisible && !preserveTransition) $("answerInput").focus({ preventScroll: true });
-  if (dictation && !preserveTransition) speakCurrentWord();
-}
-
-function updateWrongEntry(book, word, answer, gloss, accepted, context = {}) {
-  return updateWrongEntryModel(book, word, answer, gloss, accepted, {
-    ...context,
-    skipped: answer === SKIPPED_ANSWER,
-    language: normalizeQuizLanguage(context.language) || state.quizLanguage,
-    gradingMode: ["strict", "normal", "lenient"].includes(context.gradingMode)
-      ? context.gradingMode
-      : state.gradingMode,
-  });
-}
-
-function prepareReviewAttempt(answer, correct, kind='answer',feedback=null,rubric=null) {
-  let attempt=state.reviewAnswers[state.index];
-  if(!attempt){
-    attempt={event:{id:crypto.randomUUID(),attempt_id:`${state.roundId}:${state.index}`,at:new Date().toISOString(),correct,kind},answer,attempt_id:`${state.roundId}:${state.index}`,
-      feedback:feedback?sanitizeQuestionFeedback(feedback):null,rubric};
-    state.reviewAnswers[state.index]=attempt;
-    // Save the stable event/attempt IDs before yielding to durable storage.
-    saveProjectRuntime();
-  }
-  return attempt;
-}
-
-async function saveReviewEvent(scope,key,info,attempt) {
-  const accountId=String(state.account?.id||''),profile=state.profile,roundId=state.roundId;
-  if(!accountId)throw new Error(t('exercise.account'));
-  attempt.source_info ||= structuredClone(info);
-  attempt.reviewId=attempt.source_info.review_id;
-  if(state.roundActive)saveProjectRuntime();
-  const source=attempt.source_info;
-  await wrongReviewController.enqueue({event_id:attempt.event.id,attempt_id:attempt.attempt_id,
-    profile,scope,language:source.language,record_id:learningSyncRecordId('wrong',profile,scope,key),review_id:source.review_id,
-    source_digest:await wrongReviewDigest(source),kind:attempt.event.kind,answer:attempt.answer,...(attempt.event.corrects?{corrects:attempt.event.corrects,...(attempt.event.corrects_attempt_id?{corrects_attempt_id:attempt.event.corrects_attempt_id}:{})}:{})},accountId,wrongReviewSource(source),{localOnly:attempt.localOnly===true||(!(attempt.event.kind==='correction'?wrongReviewController.allowed():state.reviewSmartEnabled)&&!attempt.forceQueue)});
-  if(String(state.account?.id||'')!==accountId||state.profile!==profile||state.roundId!==roundId)throw new Error(t('exercise.profile'));
-}
-
-async function markWrong(word, answer, gloss, accepted, rubric = null) {
-  const kind=isDictationMode()?'dictation':'meaning';
-  const scope=state.mode==='review-history'?'history':'current';
-  const selected=scope==='history'?state.historyWrongBook:state.currentWrongBook;
-  const key=wrongEntryKey(word,state.quizLanguage,kind,selected);
-  if(state.mode.startsWith('review-')&&!selected[key])throw new Error(t('exercise.removed'));
-  const previous=selected[key]||findWrongEntry(state.historyWrongBook,word,state.quizLanguage,kind)?.info;
-  const attempt=prepareReviewAttempt(answer,false,state.mode==='normal'?'mistake':'answer',
-    {type:answer===SKIPPED_ANSWER?'skipped':'answer',correct:false,gloss,accepted,kind},rubric);
-  if(attempt.reviewId&&previous&&attempt.reviewId!==previous.review_id)throw new Error(t('exercise.replaced'));
-  const context = {
-    questionType: kind,
-    language: state.quizLanguage,
-    gradingMode: reviewEntryForWord(word)?.grading_mode||state.gradingMode,
-    roundId: state.roundId,
-    rubric: {...(rubric||{}),reading:rubric?.reading||japaneseReadingFor(word)},
-    reviewId:attempt.reviewId||previous?.review_id||crypto.randomUUID(),
-    event:attempt.event,
-  };
-  const prepared={...selected};
-  const info=updateWrongEntry(prepared,word,answer,gloss,accepted,context);
-  await saveReviewEvent(scope,key,info,attempt);
-  const liveSelected=scope==='history'?state.historyWrongBook:state.currentWrongBook;
-  if(previous&&!liveSelected[key]&&state.mode!=='normal')throw new Error(t('exercise.remote'));
-  const targets=state.mode==='normal'?[state.currentWrongBook,state.historyWrongBook]:[liveSelected];
-  const other=scope==='history'?state.currentWrongBook:state.historyWrongBook;
-  if(state.mode!=='normal'&&findWrongEntry(other,word,state.quizLanguage,kind)?.info.review_id===info.review_id)targets.push(other);
-  for(const book of targets)updateWrongEntry(book,word,answer,gloss,accepted,context);
-  attempt.applied=true;
-  saveState();
-  void wrongReviewController.sync();
-  updateStats();
-  if (answer === SKIPPED_ANSWER) unlockAchievement("skipSaved");
-  if (Object.keys(state.historyWrongBook).length >= 10) unlockAchievement("wrongTen");
-}
-
-async function removeReviewedWord(word,answer,feedback=null) {
-  if(!state.mode.startsWith('review-'))return;
-  const info=reviewEntryForWord(word);
-  if(!info)throw new Error(t('exercise.removed'));
-  const scope=state.mode==='review-history'?'history':'current';
-  const key=state.reviewKeys[state.index]||wrongEntryKey(word,info.language,info.question_type);
-  const attempt=prepareReviewAttempt(answer,true,'answer',feedback);
-  if(attempt.reviewId&&attempt.reviewId!==info.review_id)throw new Error(t('exercise.kept'));
-  await saveReviewEvent(scope,key,info,attempt);
-  for(const book of [state.currentWrongBook,state.historyWrongBook]){
-    const target=findWrongEntry(book,word,info.language,info.question_type);
-    if(target?.info.review_id!==info.review_id)continue;
-    target.info.review=mergeWrongReview(target.info.review,{version:1,algorithm:'wrong-review-v1',events:[attempt.event]});
-    target.info.review_updated_at=attempt.event.at;
-  }
-  attempt.applied=true;
-  saveState();
-  void wrongReviewController.sync();
-}
-
-async function resumeSavedAnswer(word,attempt){
-  setBusy(true);
-  try{
-    if(!attempt.applied){
-      if(attempt.event.correct){await removeReviewedWord(word,attempt.answer,attempt.feedback);state.score+=1;}
-      else await markWrong(word,attempt.answer,attempt.feedback.gloss,attempt.feedback.accepted,attempt.rubric);
-      saveState();updateStats();
-    }
-    beginQuestionTransition(attempt.feedback);
-  }catch(error){showAnswerValidation(error.message);}
-  finally{setBusy(false);if(state.pendingAdvance)setNextNowEnabled(true);}
-}
-
-function questionFeedbackFromResult(result) {
-  return sanitizeQuestionFeedback({
-    type: "answer",
-    correct: result.correct,
-    gloss: result.gloss,
-    accepted: result.accepted,
-    kind: result.kind,
-    ai_review: result.ai_review,
-    recovery_notice: result.recovery_notice,
-  });
-}
-
-function renderQuestionFeedback(feedback) {
-  const result = sanitizeQuestionFeedback(feedback);
-  if (!result) return;
-  if (resultHideTimer) {
-    clearTimeout(resultHideTimer);
-    resultHideTimer = null;
-  }
-  const feedbackState = result.type === "skipped" ? "skipped" : result.correct ? "correct" : "incorrect";
-  const panel = $("resultPanel");
-  const quizView = $("quizView");
-  if (panel) {
-    panel.classList.remove("hidden", "grading", "ai-review");
-    void panel.offsetWidth;
-    panel.classList.toggle("ai-review", Boolean(result.ai_review));
-    panel.dataset.state = feedbackState;
-  }
-  if (quizView) {
-    quizView.classList.add("has-feedback");
-    quizView.dataset.quizState = feedbackState;
-  }
-  $("resultTitle").className = result.recovery_notice?'result-title':`result-title ${result.correct ? "ok" : "bad"}`;
-  displayFeedbackLabels(result);
-  $("acceptedChips").innerHTML = "";
-  (result.accepted || []).slice(0, 12).forEach((item) => {
-    const chip = document.createElement("span");
-    chip.textContent = item;
-    $("acceptedChips").appendChild(chip);
-  });
-}
-
-function displayFeedbackLabels(result) {
-  $("resultTitle").textContent = result.recovery_notice?t('exercise.notice'):result.type === "skipped" ? t('exercise.skip') : result.correct ? t('study.correct') : t('study.incorrect');
-  const userAnswerNode = $("resultUserAnswer");
-  const submitted = lastSubmittedAnswer || state.reviewAnswers[state.index]?.answer || $("answerInput")?.value?.trim() || "";
-  if (userAnswerNode) {
-    if (submitted && result.type !== "skipped") {
-      userAnswerNode.textContent = t('exercise.submitted',{answer:submitted});
-      userAnswerNode.classList.remove("hidden");
-    } else {
-      userAnswerNode.textContent = "";
-      userAnswerNode.classList.add("hidden");
-    }
-  }
-  const label = result.kind === "dictation" ? t('exercise.standard') : t('exercise.definition');
-  const gloss=t('exercise.gloss',{label,value:result.gloss});
-  $('resultGloss').textContent = result.type === 'skipped' ? gloss+'\n'+t('exercise.added') : gloss;
-}
-
-function clearAnswerValidation() {
-  const input = $("answerInput");
-  const message = $("answerValidation");
-  if (input) {
-    input.classList.remove("input-invalid");
-    input.removeAttribute("aria-invalid");
-  }
-  if (message) {
-    message.textContent = "";
-    message.classList.add("hidden");
-  }
-  if ($("resultPanel")?.dataset.state === "error") {
-    hideResultPanel();
-  }
-}
-
-function showAnswerValidation(customMessage = "") {
-  const dictation = isDictationMode();
-  const currentWord = state.words[state.index];
-  const text = customMessage || (!dictation
-    ? t('exercise.answer')
-    : state.quizLanguage === "japanese"
-      ? japaneseDictationRequiresBoth(currentWord)
-        ? t('exercise.requireBoth')
-        : t('exercise.requireKana')
-      : t('exercise.requireWord'));
-  const input = $("answerInput");
-  const message = $("answerValidation");
-  clearNextTimer();
-  if (input) {
-    input.classList.add("input-invalid");
-    input.setAttribute("aria-invalid", "true");
-    input.focus();
-  }
-  if (message) {
-    message.textContent = text;
-    message.classList.remove("hidden");
-  }
-}
-
-function nextWord(expectedPendingId = "") {
-  const pending = state.pendingAdvance;
-  if (!pendingAdvanceMatchesCurrentQuestion(pending)) return;
-  if (typeof expectedPendingId === "string" && expectedPendingId && pending.id !== expectedPendingId) return;
-  state.pendingAdvance = null;
-  clearNextTimer();
-  hideResultPanel();
-  setAnswerLocked(false);
-  setNextNowEnabled(false);
-  if (state.index < state.words.length - 1) {
-    state.index += 1;
-    showWord();
-    saveProjectRuntime();
-  } else {
-    const summary = finishRound();
-    const hasWrong = Object.keys(activeWrongBook("current")).length > 0;
-    setView(hasWrong ? "wrongView" : "setupView");
-    showRoundSummary(summary);
-  }
-}
-
-function finishRound() {
-  if (!state.words.length) return null;
-  const total = state.words.length;
-  const skipped = Math.min(state.roundSkipped, total);
-  const wrong = Math.max(0, total - state.score - skipped);
-  const durationSec = state.roundStartedAt
-    ? Math.max(1, Math.round((Date.now() - state.roundStartedAt) / 1000))
-    : 0;
-  const summary = {
-    total,
-    correct: state.score,
-    wrong,
-    skipped,
-    accuracy: Math.round((state.score / total) * 100),
-    words: [...state.words],
-    mode: state.mode,
-    language: state.quizLanguage,
-    practiceMode: state.practiceMode,
-    durationSec,
-    roundId: state.roundId,
-    reviewKeys: [...state.reviewKeys],
-  };
-  state.lastRound = summary;
-  state.roundActive = false;
-  state.answerLocked = false;
-  state.pendingAdvance = null;
-  if(!state.legacyQuestion){
-    if (state.score === state.words.length) unlockAchievement("perfectRound");
-    if (state.words.length >= 20) unlockAchievement("longRound");
-    if (state.mode === "normal") {
-      unlockAchievement("firstQuiz");
-      if (state.practiceMode === "dictation") unlockAchievement("firstDictation");
-    }
-  }
-  if(!state.legacyQuestion)recordStudyRound(summary);
-  else void masteryController.complete(state.legacyQuestion).catch(error=>showWrongActionMessage(error.message,true));
-  state.legacyQuestion=null;
-  state.roundStartedAt = 0;
-  state.roundId = "";
-  state.quizSession = "";
-  removeProjectRuntime();
-  updateQuestionControls();
-  return summary;
-}
-
-function displayRoundSummary(summary) {
-  if (!summary) return;
-  $("roundSummaryTitle").textContent = summary.correct === summary.total ? t('exercise.perfect') : t('exercise.complete');
-  $("roundSummaryMessage").textContent = `${studyLanguageName(summary.language)} · ${summary.mode.startsWith("review-") ? t('exercise.review') : exerciseModeName(summary.practiceMode)}`;
-  const progress = studyData().languages[summary.language]?.current;
-  if (progress?.scheduled && summary.total > summary.skipped) {
-    $("roundSummaryMessage").textContent += progress.complete ? ' · '+t('exercise.goal') :
-      ' · '+t('exercise.today',{total:progress.total,goal:progress.plan.goal});
-  }
-  $("roundTotalCount").textContent = summary.total;
-  $("roundCorrectCount").textContent = summary.correct;
-  $("roundWrongCount").textContent = summary.wrong;
-  $("roundSkippedCount").textContent = summary.skipped;
-  $("roundDuration").textContent = formatDuration(summary.durationSec);
-  $("roundAccuracy").textContent = t('exercise.accuracy',{rate:quizPercent(summary.accuracy)});
-  $("roundWrongBtn").disabled = summary.wrong + summary.skipped === 0;
-}
-
-function showRoundSummary(summary) {
-  if (!summary) return;
-  displayRoundSummary(summary);
-  openModal("roundSummaryModal");
-}
-
-async function retryLastRound() {
-  const summary = state.lastRound;
-  if (!summary?.words?.length) return;
-  closeModal("roundSummaryModal", true);
-  if(summary.mode.startsWith('review-')){
-    const scope=summary.mode==='review-current'?'current':'history',book=activeWrongBook(scope);
-    const entries=(summary.reviewKeys||[]).filter(key=>book[key]).map(key=>({key,info:book[key]}));
-    if(entries.length)await startQuiz(entries.map(entry=>wrongEntryWord(entry.key,entry.info)),summary.mode,{reviewEntries:entries});
-    else await startWrongReview(scope);
-  }else await startQuiz(summary.words, summary.mode);
-}
-
-async function resolveCurrentQuestionRubric(word) {
-  const cached = sanitizeStoredRubric(cachedRubric(word));
-  if (cached.gloss && !cached.gloss.startsWith("跳过：") && cached.gloss !== "（未给出释义）") return cached;
-
-  const reviewInfo = reviewEntryForWord(word);
-  if (hasUsableMeaning(reviewInfo)) {
-    return sanitizeStoredRubric(reviewInfo.rubric, reviewInfo.correct_answer, reviewInfo.accepted);
-  }
-  if(backendAvailable&&state.session&&!state.quizSession&&state.mode.startsWith('review-')){
-    const authorization=await api('/api/quiz/start',{language:state.quizLanguage,words:[word]});
-    state.quizSession=authorization.quiz_session;
-  }
-  if (!backendAvailable || !state.session || !state.quizSession) {
-    throw new Error(t('exercise.offline'));
-  }
-  const data = await api("/api/rubric", { word, quiz_session: state.quizSession }, { timeoutMs: AI_TIMEOUT_MS });
-  const rubric = sanitizeStoredRubric(data.rubric);
-  if (!rubric.gloss || rubric.gloss === "（未给出释义）") throw new Error(t('exercise.noMeaning'));
-  cacheRubric(word, rubric);
-  saveState();
-  return rubric;
-}
-
-async function requestMeaningJudgement({ word, answer, quizSession, rubric, gradingMode, language, controller = null }) {
-  return api("/api/judge", {
-    word,
-    answer,
-    quiz_session: quizSession,
-    rubric: rubric || null,
-    mode: gradingMode,
-    language,
-  }, { controller, timeoutMs: AI_TIMEOUT_MS });
-}
-
-async function skipWord() {
-  if (state.busy || state.answerLocked || !state.roundActive) return;
-  if(state.legacyQuestion){showAnswerValidation(t('exercise.old'));return;}
-
-  const word = state.words[state.index];
-  if (!word) return;
-  clearAnswerValidation();
-
-  const savedAttempt=state.reviewAnswers[state.index];
-  if(savedAttempt?.feedback){
-    await resumeSavedAnswer(word,savedAttempt);
-    return;
-  }
-  const snapshot = { roundId: state.roundId, index: state.index, word, language: currentProject };
-  setBusy(true);
-  try {
-    const rubric = await resolveCurrentQuestionRubric(word);
-    const unchanged = state.roundActive
-      && state.roundId === snapshot.roundId
-      && state.index === snapshot.index
-      && state.words[state.index] === snapshot.word
-      && currentProject === snapshot.language
-      && !state.pendingAdvance;
-    if (!unchanged) return;
-    state.roundSkipped += 1;
-    await markWrong(word, SKIPPED_ANSWER, rubric.gloss, rubric.accepted, rubric);
-    updateStats();
-    beginQuestionTransition({
-      type: "skipped",
-      gloss: rubric.gloss,
-      accepted: rubric.accepted,
-      kind: isDictationMode() ? "dictation" : "meaning",
-    });
-  } catch (error) {
-    showAnswerValidation(t('exercise.cannotSkip',{error:error.message}));
-  } finally {
-    setBusy(false);
-    if (state.pendingAdvance) setNextNowEnabled(true);
-  }
-}
-
-async function submitAnswer(event) {
-  event.preventDefault();
-  if (isAnswerComposing || event.isComposing || event.keyCode === 229) return;
-  if (state.busy || state.answerLocked || !state.roundActive) return;
-  const word = state.words[state.index];
-  const answer = $("answerInput").value.trim();
-  if (!word) return;
-  const answerContext={account:String(state.account?.id||''),profile:state.profile,language:state.quizLanguage,roundId:state.roundId,index:state.index};
-  const answerIsCurrent=()=>answerContext.account===String(state.account?.id||'')&&answerContext.profile===state.profile
-    &&answerContext.language===state.quizLanguage&&answerContext.roundId===state.roundId&&answerContext.index===state.index;
-  if (!answer) {
-    showAnswerValidation();
-    return;
-  }
-  if(state.reviewAnswers[state.index]&&state.reviewAnswers[state.index].answer!==answer){showAnswerValidation(t('exercise.existing'));return;}
-  clearAnswerValidation();
-  lastSubmittedAnswer = answer;
-  if(state.reviewAnswers[state.index]?.feedback){await resumeSavedAnswer(word,state.reviewAnswers[state.index]);return;}
-
-  if(state.legacyQuestion){
-    setBusy(true);
-    try{
-      const question=state.legacyQuestion;
-      const receipt=await masteryController.submit(question,answer);
-      if(state.legacyQuestion?.ticket_id!==question.ticket_id)return;
-      state.score=Number(receipt.correct);
-      beginQuestionTransition(questionFeedbackFromResult({correct:receipt.correct,gloss:receipt.recovery_notice||receipt.correct_answer,accepted:[],kind:'meaning',recovery_notice:receipt.recovery_notice}));
-    }catch(error){showAnswerValidation(error.message);}
-    finally{setBusy(false);if(state.pendingAdvance)setNextNowEnabled(true);}
-    return;
-  }
-
-  if (isDictationMode()) {
-    setBusy(true);
-    try {
-    const stored=reviewEntryForWord(word);
-    if(stored&&state.quizLanguage==='japanese'){
-      const reading=stored.rubric?.reading||japaneseReadingFor(word);
-      if(!reading)throw new Error(t('exercise.missingReading'));
-      stored.rubric={...stored.rubric,reading};
-    }
-    clearNextTimer();
-    hideResultPanel();
-    setNextNowEnabled(false);
-    const evaluation = stored?evaluateDictation(word,answer,reviewDictationOptions(word,stored)):dictationEvaluation(word, answer);
-    if (evaluation.correct) {
-      await removeReviewedWord(word,answer,{correct:true,gloss:evaluation.expected,accepted:evaluation.guidance?[evaluation.guidance]:[],kind:'dictation'});
-      state.score += 1;
-      unlockAchievement("firstCorrect");
-    } else {
-      await markWrong(word, answer, evaluation.expected, [evaluation.expected], {
-        language: quizLanguageLabel(state.quizLanguage),
-        gloss: evaluation.expected,
-        accepted: [evaluation.expected],
-        notes: evaluation.guidance,
-      });
-    }
-    saveState();
-    const result = {
-      correct: evaluation.correct,
-      gloss: evaluation.expected,
-      accepted: evaluation.guidance ? [evaluation.guidance] : [],
-      kind: "dictation",
-    };
-    updateStats();
-    beginQuestionTransition(questionFeedbackFromResult(result));
-    } catch(error){showAnswerValidation(error.message);}
-    finally{setBusy(false);if(state.pendingAdvance)setNextNowEnabled(true);}
-    return;
-  }
-
-  if (state.mode === "review-current" || state.mode === "review-history") {
-    setBusy(true);
-    clearNextTimer();
-    hideResultPanel();
-    setNextNowEnabled(false);
-
-    try {
-      let info = reviewEntryForWord(word);
-      if (!info) throw new Error(t('exercise.gone'));
-
-      if (!hasUsableMeaning(info) && backendAvailable && aiAvailable && state.session) {
-        $("resultPanel").classList.remove("hidden");
-        $("resultTitle").className = "result-title";
-        $("resultTitle").textContent = t('exercise.first');
-        $("resultGloss").textContent = t('exercise.fetch');
-        const rubric = await resolveCurrentQuestionRubric(word);
-        if(!answerIsCurrent())return;
-        info.correct_answer = limitText(rubric.gloss) || info.correct_answer;
-        info.accepted = sanitizeAccepted(rubric.accepted);
-        info.rubric = sanitizeStoredRubric(rubric);
-        cacheRubric(word, rubric);
-        saveState();
-      }
-
-      info = reviewEntryForWord(word);
-      if (!hasUsableMeaning(info)) {
-        throw new Error(t('exercise.initial'));
-      }
-
-      const result = localReviewResult(word, answer, info,{gradingMode:info.grading_mode});
-      if (result.correct) {
-        await removeReviewedWord(word,answer,result);
-        state.score += 1;
-        unlockAchievement("firstCorrect");
-      } else {
-        await markWrong(word, answer, result.gloss, result.accepted, result.rubric);
-      }
-      saveState();
-      updateStats();
-      beginQuestionTransition(questionFeedbackFromResult(result));
-    } catch (error) {
-      $("resultPanel").classList.remove("grading", "ai-review", "hidden");
-      $("resultPanel").dataset.state = "error";
-      $("quizView")?.classList.add("has-feedback");
-      if ($("quizView")) $("quizView").dataset.quizState = "error";
-      $("resultTitle").className = "result-title bad";
-      $("resultTitle").textContent = t('exercise.unavailable');
-      $("resultGloss").textContent = error.message;
-    } finally {
-      setBusy(false);
-      if (nextTimer) setNextNowEnabled(true);
-    }
-    return;
-  }
-
-  setBusy(true);
-  clearNextTimer();
-  hideResultPanel();
-  setNextNowEnabled(false);
-  $("resultPanel").classList.add("grading");
-  $("resultPanel").classList.remove("hidden");
-  $("resultPanel").dataset.state = "grading";
-  $("quizView")?.classList.add("has-feedback");
-  if ($("quizView")) $("quizView").dataset.quizState = "grading";
-  $("resultTitle").className = "result-title";
-  $("resultTitle").textContent = t('exercise.grading');
-  $("resultGloss").textContent = "";
-  $("acceptedChips").innerHTML = "";
-  judgeController = new AbortController();
-  $("cancelJudgeBtn").classList.remove("hidden");
-
-  try {
-    const result = await requestMeaningJudgement({
-      word,
-      answer,
-      quizSession: state.quizSession,
-      rubric: cachedRubric(word),
-      gradingMode: state.gradingMode,
-      language: state.quizLanguage,
-      controller: judgeController,
-    });
-    if(!answerIsCurrent())return;
-    if (result.rubric) cacheRubric(word, result.rubric);
-
-    if (result.correct) {
-      state.score += 1;
-      await removeReviewedWord(word,answer);
-      unlockAchievement("firstCorrect");
-    } else {
-      await markWrong(word, answer, result.gloss, result.accepted, result.rubric);
-    }
-
-    saveState();
-    updateStats();
-    beginQuestionTransition(questionFeedbackFromResult(result));
-  } catch (error) {
-    if (error.name === "AbortError") {
-      hideResultPanel();
-    } else {
-      $("resultPanel").classList.remove("grading", "ai-review", "hidden");
-      $("resultPanel").dataset.state = "error";
-      $("quizView")?.classList.add("has-feedback");
-      if ($("quizView")) $("quizView").dataset.quizState = "error";
-      $("resultTitle").className = "result-title bad";
-      $("resultTitle").textContent = t('exercise.failed');
-      $("resultGloss").textContent = error.message;
-    }
-  } finally {
-    judgeController = null;
-    $("cancelJudgeBtn").classList.add("hidden");
-    setBusy(false);
-    if (nextTimer) setNextNowEnabled(true);
-  }
-}
-
-function setWrongScope(scope) {
-  state.wrongScope = scope === "history" ? "history" : "current";
-  const isCurrent = state.wrongScope === "current";
-  const currentTab = $("currentWrongTab");
-  const historyTab = $("historyWrongTab");
-  if (currentTab) {
-    currentTab.classList.toggle("active", isCurrent);
-    currentTab.setAttribute("aria-selected", String(isCurrent));
-    currentTab.setAttribute("tabindex", isCurrent ? "0" : "-1");
-  }
-  if (historyTab) {
-    historyTab.classList.toggle("active", !isCurrent);
-    historyTab.setAttribute("aria-selected", String(!isCurrent));
-    historyTab.setAttribute("tabindex", !isCurrent ? "0" : "-1");
-  }
-  showWrongActionMessage("");
-  renderWrongBook({ force: true });
-}
-
-function showWrongActionMessage(message, isError = false) {
-  const node = $("wrongActionMessage");
-  if (!node) return;
-  if (wrongActionTimer) window.clearTimeout(wrongActionTimer);
-  wrongActionTimer = null;
-  node.textContent = message || "";
-  node.classList.toggle("hidden", !message);
-  node.classList.toggle("is-error", Boolean(message && isError));
-  if (message) {
-    wrongActionTimer = window.setTimeout(() => {
-      node.textContent = "";
-      node.classList.add("hidden");
-      node.classList.remove("is-error");
-      wrongActionTimer = null;
-    }, 9000);
-  }
-}
-
-function adjustStudyRecordAfterRejudge(info) {
-  if (!info?.round_id) return false;
-  const recent = state.studyRecords.find(item => item.id === info.round_id);
-  const record = recent || studyData().records.find(item => item.id === info.round_id);
-  if (!record) return false;
-  if (info.skipped && record.skipped > 0) record.skipped -= 1;
-  else if (!info.skipped && record.wrong > 0) record.wrong -= 1;
-  else return false;
-  record.correct = Math.min(record.total, record.correct + 1);
-  record.accuracy = Math.round((record.correct / record.total) * 100);
-  if (recent) saveStudyRecords(record.id);
-  else {
-    studyCache = null;
-    queueStudyRecordsForSync(record, []);
-    renderDashboard();
-  }
-  return true;
-}
-
-function adjustActiveRoundAfterRejudge(word, info, result) {
-  if (!state.roundActive || !info?.round_id || info.round_id !== state.roundId) return false;
-  const questionIndex=state.words.findIndex((candidate,index)=>candidate===word&&(!state.reviewKeys.length
-    ||state.reviewAnswers[index]?.reviewId===info.review_id||state.reviewKeys[index]===wrongEntryKey(word,info.language,info.question_type)));
-  if(questionIndex<0)return false;
-  if (info.skipped) {
-    if (state.roundSkipped <= 0) return false;
-    state.roundSkipped -= 1;
-  }
-  state.score = Math.min(state.words.length, state.score + 1);
-  const correctedFeedback=sanitizeQuestionFeedback({type:'answer',correct:true,gloss:result.gloss||info.correct_answer,
-    accepted:result.accepted||info.accepted,kind:info.question_type==='dictation'?'dictation':'meaning'});
-  if(state.reviewAnswers[questionIndex])state.reviewAnswers[questionIndex].feedback=correctedFeedback;
-  if (state.pendingAdvance?.roundId === state.roundId && state.pendingAdvance.questionIndex === questionIndex) {
-    state.pendingAdvance.feedback = sanitizeQuestionFeedback({
-      type: "answer",
-      correct: true,
-      gloss: result.gloss || info.correct_answer,
-      accepted: result.accepted || info.accepted,
-      kind: info.question_type === "dictation" ? "dictation" : "meaning",
-    });
-  }
-  updateStats();
-  saveProjectRuntime();
-  return true;
-}
-
-async function evaluateWrongRejudgeAnswer(word, answer, info) {
-  const language = normalizeQuizLanguage(info.language) || (wordMatchesLanguage(word, "english") ? "english" : "japanese");
-  const gradingMode = ["strict", "normal", "lenient"].includes(info.grading_mode) ? info.grading_mode : "normal";
-  if (info.question_type === "dictation") {
-    const reading=info.rubric?.reading||state.japaneseReadings[word];
-    if(language==='japanese'&&!reading&&!/^[\p{Script=Hiragana}\p{Script=Katakana}ー]+$/u.test(word))throw new Error(t('journey.readingRequired'));
-    if(reading)info.rubric={...info.rubric,reading};
-    const evaluation = evaluateDictation(word,answer,reviewDictationOptions(word,info));
-    return {
-      correct: evaluation.correct,
-      gloss: evaluation.expected,
-      accepted: evaluation.guidance ? [evaluation.guidance] : [],
-      reason: evaluation.correct ? t('exercise.dictationRuleOk') : evaluation.guidance || t('exercise.dictationRuleWrong'),
-    };
-  }
-
-  const localResult = () => localReviewResult(word, answer, info, { language, gradingMode });
-  if (backendAvailable && state.session) {
-    try {
-      const authorization = await api("/api/quiz/start", { language, words: [word] });
-      const storedRubric = sanitizeStoredRubric(info.rubric, info.correct_answer, info.accepted);
-      const result = await requestMeaningJudgement({
-        word,
-        answer,
-        quizSession: authorization.quiz_session,
-        rubric: storedRubric.gloss ? storedRubric : null,
-        gradingMode,
-        language,
-      });
-      return {
-        correct: Boolean(result.correct),
-        gloss: result.gloss || storedRubric.gloss,
-        accepted: result.accepted || storedRubric.accepted,
-        reason: result.correct ? t('exercise.serverRuleOk') : t('exercise.serverRuleWrong'),
-      };
-    } catch (error) {
-      if (!hasUsableMeaning(info)) throw error;
-      const result = localResult();
-      return {
-        correct: result.correct,
-        gloss: result.gloss,
-        accepted: result.accepted,
-        reason: t(result.correct ? 'exercise.localFallbackOk' : 'exercise.localFallbackWrong'),
-      };
-    }
-  }
-  if (!hasUsableMeaning(info)) throw new Error(t('exercise.noReference'));
-  const result = localResult();
-  return {
-    correct: result.correct,
-    gloss: result.gloss,
-    accepted: result.accepted,
-    reason: result.correct ? t('exercise.localRuleOk') : t('exercise.localRuleWrong'),
-  };
-}
-
-async function rejudgeWrongAnswer(entryKey, scope, answer, controls) {
-  const key = `${scope}:${entryKey}`;
-  if (rejudgeInFlight.has(key)) return;
-  const source = scope === "history" ? state.historyWrongBook : state.currentWrongBook;
-  const info = source[entryKey];
-  if (!info) return;
-  const word=wrongEntryWord(entryKey,info),owner=String(state.account?.id||''),profile=state.profile;
-  const cleanAnswer = limitText(answer, 240);
-  if (!cleanAnswer) {
-    controls.input.setAttribute("aria-invalid", "true");
-    controls.status.textContent = info.question_type === "dictation" ? t('exercise.dictation') : t('exercise.answer');
-    controls.input.focus();
-    return;
-  }
-  rejudgeInFlight.add(key);
-  const idleStatus = controls.status.textContent;
-  controls.input.removeAttribute("aria-invalid");
-  controls.submit.disabled = true;
-  controls.cancel.disabled = true;
-  controls.submit.textContent = t('exercise.checking');
-  controls.status.textContent = t('exercise.rules');
-  try {
-    const result = await evaluateWrongRejudgeAnswer(word, cleanAnswer, info);
-    if(String(state.account?.id||'')!==owner||state.profile!==profile||source[entryKey]?.review_id!==info.review_id)return;
-    const checkedAt = new Date().toISOString();
-    appendWrongRejudgeLog({
-      word,
-      original_answer: info.original_answer || info.last_answer || "",
-      submitted_answer: cleanAnswer,
-      question_type: info.question_type,
-      language: info.language,
-      grading_mode: info.grading_mode,
-      round_id: info.round_id,
-      old_result: "incorrect",
-      new_result: result.correct ? "correct" : "incorrect",
-      reason: result.reason,
-      checked_at: checkedAt,
-    });
-    if (result.correct) {
-      const corrected=new Set((info.review?.events||[]).filter(event=>event.kind==='correction').map(event=>event.corrects));
-      const original=(info.review?.events||[]).findLast(event=>event.kind!=='correction'&&!event.correct&&!corrected.has(event.id));
-      const event={id:crypto.randomUUID(),at:checkedAt,correct:true,kind:'correction',corrects:original?.id,...(original?.attempt_id?{corrects_attempt_id:original.attempt_id}:{})};
-      if(original)await saveReviewEvent(scope,entryKey,info,{event,answer:cleanAnswer,attempt_id:`correction:${event.id}`,forceQueue:await wrongReviewController.isSyncCandidate(original.id),localOnly:await wrongReviewController.isLocalEvent(original.id)});
-      for(const book of [state.currentWrongBook,state.historyWrongBook]){
-        const target=findWrongEntry(book,word,info.language,info.question_type);
-        if(target?.info.review_id!==info.review_id)continue;
-        book[target.key]={...target.info,review_updated_at:checkedAt,rejudged_at:checkedAt,rejudge_result:'correct',rejudge_reason:result.reason,
-          review:original?mergeWrongReview(target.info.review,{version:1,algorithm:'wrong-review-v1',events:[event]}):target.info.review};
-      }
-      const adjusted = info.rejudge_result!=='correct'&&(adjustActiveRoundAfterRejudge(word, info, result) || adjustStudyRecordAfterRejudge(info));
-      saveWrongBooks();
-      void wrongReviewController.sync();
-      renderWrongBook({ force: true });
-      showRejudgeResultModal(
-        t('exercise.rechecked'),
-        t('exercise.fixed',{word,adjustment:adjusted?t('exercise.adjust'):''}),
-        "success",
-      );
-    } else {
-      [state.currentWrongBook, state.historyWrongBook].forEach((book) => {
-        const target=findWrongEntry(book,word,info.language,info.question_type);
-        if (target?.info.review_id!==info.review_id) return;
-        book[target.key] = sanitizeWrongBook({ [target.key]: {
-          ...target.info,
-          rejudged_at: checkedAt,
-          review_updated_at: checkedAt,
-          rejudge_result: "incorrect",
-          rejudge_reason: result.reason,
-        } })[target.key];
-      });
-      saveWrongBooks();
-      renderWrongBook({ force: true });
-      showRejudgeResultModal(
-        t('exercise.incorrect'),
-        t('exercise.same',{word}),
-        "warning",
-      );
-    }
-    if (owner) offlineDraftStore.remove(owner, `wrong_rejudge:${key}`);
-  } catch (error) {
-    controls.status.textContent = idleStatus;
-    showRejudgeResultModal(
-      t('exercise.failure'),
-      t('exercise.reason',{word,error:error.message||t('exercise.connection')}),
-      "error",
-    );
-  } finally {
-    rejudgeInFlight.delete(key);
-    if (controls.submit.isConnected) {
-      controls.submit.disabled = false;
-      controls.cancel.disabled = false;
-      controls.submit.textContent = t('shell.judge');
-    }
-  }
-}
-
-function renderWrongBook(options = {}) {
-  const list = $("wrongList");
-  const editingWrongAnswer = list.querySelector(".wrong-rejudge-form:not(.hidden)");
-  if (!options.force && (activeWrongRejudgeKey || editingWrongAnswer)) {
-    studySync.learningSyncWrongRenderPending = true;
-    return false;
-  }
-  studySync.learningSyncWrongRenderPending = false;
-  activeWrongRejudgeKey = "";
-  list.innerHTML = "";
-  const currentCount = Object.keys(activeWrongBook("current")).length;
-  const historyCount = Object.keys(activeWrongBook("history")).length;
-  [["reviewBtn", currentCount], ["exportBtn", currentCount], ["clearWrongBtn", currentCount], ["reviewHistoryBtn", historyCount], ["exportHistoryBtn", historyCount], ["clearHistoryBtn", historyCount]].forEach(([id, count]) => {
-    const button = $(id);
-    if (!button) return;
-    button.disabled = count === 0;
-    button.title = count === 0 ? t('exercise.none') : "";
-  });
-  const scope = state.wrongScope;
-  const book = activeWrongBook(scope);
-  const query = normalizeMeaning($("wrongSearchInput")?.value || "");
-  const allEntries = Object.entries(book).sort((a, b) => (b[1].wrong_count || 0) - (a[1].wrong_count || 0));
-  const entries = query ? allEntries.filter(([word, info]) => (
-    [word, info.last_answer, info.correct_answer, ...(info.accepted || [])]
-      .some((value) => normalizeMeaning(value).includes(query))
-  )) : allEntries;
-  $('wrongScopeLabel').textContent = [state.profile, scope==='history'?t('exercise.history'):t('exercise.round'), t('exercise.total',{count:allEntries.length}),query?t('exercise.shown',{count:entries.length}):''].filter(Boolean).join(' · ');
-
-  if (!entries.length) {
-    const empty = document.createElement("p");
-    empty.className = "error";
-    empty.textContent = query ? t('exercise.noMatch') : scope === "history" ? t('exercise.noPast') : t('exercise.noCurrent');
-    list.appendChild(empty);
-    updateStats();
-    return;
-  }
-
-  const template = $("wrongItemTemplate");
-  entries.forEach(([entryKey, info], entryIndex) => {
-    const word=wrongEntryWord(entryKey,info);
-    const node = template.content.cloneNode(true);
-    bindMessages(node);
-    node.querySelector(".wrong-item").dataset.word = word;
-    node.querySelector("h3").textContent = word;
-    node.querySelector("p").textContent = info.skipped
-      ? t('exercise.skipped',{correct:info.correct_answer||t('exercise.notProvided')})
-      : t('exercise.reference',{answer:info.last_answer||'',correct:info.correct_answer||''});
-    node.querySelector("strong").textContent = t('exercise.prior',{count:info.wrong_count||0});
-    const rejudgeStatus = node.querySelector(".wrong-rejudge-status");
-    const review=wrongReviewView(info,Date.now(),wrongReviewController?.confirmed(entryKey,info));
-    const wrongArticle = node.querySelector(".wrong-item");
-    if (wrongArticle) wrongArticle.dataset.reviewStatus = review.status;
-    const pill = node.querySelector(".wrong-review-pill");
-    if (pill) {
-      if (wrongReviewController?.allowed()) {
-        const label = review.mastered ? t('exercise.mastered') : review.due ? t('exercise.due') : t('exercise.scheduled');
-        pill.textContent = `${label} · ${quizPercent(review.score)}`;
-        pill.dataset.reviewStatus = review.status;
-        pill.classList.remove("hidden");
-      } else {
-        pill.classList.add("hidden");
-      }
-    }
-    const progress=wrongReviewController?.allowed()?` · ${wrongReviewController.confirmed(entryKey,info)?t('exercise.confirmed'):t('exercise.local')} · ${review.mastered?t('exercise.mastered'):review.due?t('exercise.due'):t('exercise.next',{time:formatLocalDateTime(review.next_review_at)})}`:'';
-    const persistedStatus = `${info.question_type==='dictation'?t('search.dictation'):t('search.meaning')}${progress}${info.rejudge_result==='correct'?' · '+t('exercise.corrected'):''}${displayLanguage()==='zh-CN'?'；':' · '}${t('exercise.recheck')}`;
-    rejudgeStatus.textContent = persistedStatus;
-    const openButton = node.querySelector(".wrong-rejudge-button");
-    const form = node.querySelector(".wrong-rejudge-form");
-    const input = node.querySelector(".wrong-rejudge-input");
-    const submit = node.querySelector(".wrong-rejudge-submit");
-    const cancel = node.querySelector(".wrong-rejudge-cancel");
-    const formId = `wrongRejudgeForm-${scope}-${entryIndex}`;
-    const interactionKey = `${scope}:${entryKey}`;
-    const rejudgeDraftId = `wrong_rejudge:${interactionKey}`;
-    const savedRejudgeDraft = state.account?.id ? offlineDraftStore.get(String(state.account.id), rejudgeDraftId) : null;
-    let openingGuardTimer = null;
-    form.id = formId;
-    openButton.setAttribute("aria-controls", formId);
-    openButton.setAttribute("aria-expanded", "false");
-    input.placeholder = info.question_type === "dictation" ? t('exercise.retry') : t('exercise.meaning');
-    if (savedRejudgeDraft?.data?.answer) {
-      input.value = String(savedRejudgeDraft.data.answer);
-      rejudgeStatus.textContent = `${persistedStatus} · ${t('exercise.draft')}`;
-    }
-    const guardOpeningInteraction = () => {
-      activeWrongRejudgeKey = interactionKey;
-      window.clearTimeout(openingGuardTimer);
-      openingGuardTimer = window.setTimeout(() => {
-        if (form.classList.contains("hidden") && activeWrongRejudgeKey === interactionKey) {
-          activeWrongRejudgeKey = "";
-          if (studySync.learningSyncWrongRenderPending) queueMicrotask(renderWrongBook);
-        }
-      }, 1000);
-    };
-    openButton.addEventListener("pointerdown", guardOpeningInteraction, { passive: true });
-    openButton.addEventListener("mousedown", guardOpeningInteraction, { passive: true });
-    openButton.addEventListener("click", () => {
-      window.clearTimeout(openingGuardTimer);
-      const opening = form.classList.contains("hidden");
-      form.classList.toggle("hidden", !opening);
-      activeWrongRejudgeKey = opening ? interactionKey : "";
-      openButton.setAttribute("aria-expanded", String(opening));
-      rejudgeStatus.textContent = opening ? (input.value.trim() ? t('exercise.restored') : t('exercise.enter')) : persistedStatus;
-      if (opening) input.focus();
-    });
-    input.addEventListener("input", () => {
-      const ownerId = offlineRecoveryOwner();
-      if (!ownerId) return;
-      if (input.value.trim()) {
-        offlineDraftStore.set(ownerId, rejudgeDraftId, "wrong_rejudge", { answer: input.value }, { label: t('journey.draft',{a:word}) });
-      } else {
-        offlineDraftStore.remove(ownerId, rejudgeDraftId);
-      }
-    });
-    cancel.addEventListener("click", () => {
-      const ownerId = offlineRecoveryOwner();
-      if (ownerId) offlineDraftStore.remove(ownerId, rejudgeDraftId);
-      form.classList.add("hidden");
-      activeWrongRejudgeKey = "";
-      openButton.setAttribute("aria-expanded", "false");
-      input.removeAttribute("aria-invalid");
-      rejudgeStatus.textContent = persistedStatus;
-      if (studySync.learningSyncWrongRenderPending) {
-        queueMicrotask(renderWrongBook);
-      } else {
-        openButton.focus();
-      }
-    });
-    let rejudgeComposing = false;
-    input.addEventListener("compositionstart", () => { rejudgeComposing = true; });
-    input.addEventListener("compositionend", () => { rejudgeComposing = false; });
-    input.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" && (rejudgeComposing || event.isComposing || event.keyCode === 229)) {
-        event.stopPropagation();
-      }
-    });
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      if (rejudgeComposing || event.isComposing || event.keyCode === 229) return;
-      rejudgeWrongAnswer(entryKey, scope, input.value, { input, submit, cancel, status: rejudgeStatus });
-    });
-    node.querySelector(".wrong-remove-button").addEventListener("click", () => {
-      askConfirmation(t('exercise.remove',{scope:scope==='history'?t('exercise.past'):t('exercise.current'),word}), () => {
-        const target = scope === "history" ? state.historyWrongBook : state.currentWrongBook;
-        delete target[entryKey];
-        saveState();
-        renderWrongBook({ force: true });
-      });
-    });
-    if (info.curriculum?.lesson_id) {
-      const actionsRow = node.querySelector(".wrong-item-actions");
-      if (actionsRow) {
-        const jumpBtn = document.createElement("button");
-        jumpBtn.type = "button";
-        jumpBtn.className = "button-ghost wrong-curriculum-button";
-        jumpBtn.textContent = info.curriculum.lesson_title
-          ? `回到章节：${String(info.curriculum.lesson_title).slice(0, 22)}`
-          : "回到原课程章节";
-        jumpBtn.addEventListener("click", () => {
-          void showCurriculum(true, ++routeGeneration, {
-            courseId: info.curriculum.course_id || "",
-            lessonId: info.curriculum.lesson_id,
-          });
-        });
-        actionsRow.appendChild(jumpBtn);
-      }
-    }
-    list.appendChild(node);
-  });
-  updateStats();
-  renderWrongReviewStatus();
-  return true;
-}
-
-function renderWrongReviewStatus(){
-  const status=$('wrongReviewStatus');
-  if(status)status.textContent=[wrongReviewController?.status(),masteryController?.status()].filter(Boolean).join(' ');
-  const recovery=$('legacyRecoveryBtn');
-  if(recovery)recovery.classList.toggle('hidden',!masteryController?.pendingQuestion()&&!unassignedLegacyRuntime());
-  const summary = $("studyWrongReviewSummary");
-  if (summary && state.quizLanguage) {
-    const {wrong, due, mastered} = reviewSummary(state.quizLanguage);
-    const button = $("planStartReview");
-    button.textContent = due ? t('exercise.startDue',{count:due}) : t('exercise.start');
-    button.disabled = !wrong;
-    summary.textContent = due === null ? t('exercise.notEnabled',{count:wrong}) :
-      t('exercise.summary',{count:wrong,due,mastered});
-  }
-}
-
-async function startWrongReview(scope) {
-  const book=activeWrongBook(scope);
-  const recent=Object.entries(book).filter(([,info])=>info.review.events.length).sort((a,b)=>Date.parse(a[1].review.events.at(-1).at)-Date.parse(b[1].review.events.at(-1).at)).slice(-5).map(([key])=>key);
-  const ordered=wrongReviewController.allowed()?orderWrongReview(book,{scope,recent,confirmed:wrongReviewController.confirmed}):{entries:shuffle(Object.entries(book).map(([key,info])=>({key,info}))),feedback:'fallback'};
-  if (!ordered.entries.length) {
-    renderWrongBook({ force: true });
-    return;
-  }
-  if(ordered.feedback==='none_due'||ordered.feedback==='all_mastered'){
-    showWrongActionMessage(ordered.feedback==='all_mastered'?t('exercise.extra'):t('exercise.optional'));
-  }
-  state.wrongScope=scope;
-  await startQuiz(ordered.entries.map(entry=>wrongEntryWord(entry.key,entry.info)),scope==='history'?'review-history':'review-current',{reviewEntries:ordered.entries,reviewFeedback:ordered.feedback});
-}
-
-async function exportWrongBook(scope = "current") {
-  const book = activeWrongBook(scope);
-  if (!Object.keys(book).length) {
-    showWrongActionMessage(scope === "history"
-      ? t('exercise.noHistoryPdf')
-      : t('exercise.noPdf'), true);
-    return;
-  }
-
-  const button = scope === "history" ? $("exportHistoryBtn") : $("exportBtn");
-  const previousText = button ? button.textContent : "";
-  if (button) {
-    button.disabled = true;
-    button.textContent = t('exercise.export');
-  }
-  showWrongActionMessage("");
-
-  try {
-    const blob = await createWrongBookPdf(book, {
-      title: scope === "history" ? t('journey.pastTitle') : t('journey.roundTitle'),
-      meta: {
-        profile: state.profile,
-        scope: scope === "history" ? t('exercise.history') : t('exercise.round'),
-        grading_mode: $('gradingModeSelect').selectedOptions[0]?.textContent || state.gradingMode,
-        language: studyLanguageName(state.quizLanguage),
-        practice_mode: exerciseModeName(state.practiceMode),
-        achievement_count: ACHIEVEMENTS.filter((item) => state.achievements[item.id]).length,
-      },
-    });
-    const contentType = blob.type || "";
-    const signature = await blob.slice(0, 4).text();
-    if (!contentType.includes("application/pdf") || signature !== "%PDF") throw new Error(t('exercise.noFile'));
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `wrong-book-${scope}-${Date.now()}.pdf`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    unlockAchievement("firstPdf");
-    showWrongActionMessage(t('exercise.download'));
-  } catch (error) {
-    showWrongActionMessage(t('exercise.exportError',{error:error.message||t('exercise.permissions')}), true);
-  } finally {
-    if (button) {
-      button.disabled = false;
-      button.textContent = previousText;
-    }
-  }
-}
-
-function exportWrongData() {
-  const payload = {
-    type: WRONG_BOOK_EXPORT_TYPE,
-    version: WRONG_BOOK_EXPORT_VERSION,
-    exportedAt: new Date().toISOString(),
-    profile: state.profile,
-    language: state.quizLanguage,
-    currentWrongBook: sanitizeWrongBook(activeWrongBook("current")),
-    historyWrongBook: sanitizeWrongBook(activeWrongBook("history")),
-    legacyTask26Recovery: masteryController?.backup(),
-  };
-  const safeProfile = state.profile.replace(/[\\/:*?"<>|]+/g, "-") || "default";
-  downloadText(`wrong-book-${safeProfile}-${Date.now()}.json`, JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
-  showWrongActionMessage(t('journey.downloading'));
-}
-
-function importedWrongBooks(payload) {
-  if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
-    throw new Error(t('journey.badFormat'));
-  }
-
-  if (payload.type === WRONG_BOOK_EXPORT_TYPE) {
-    if (Number(payload.version) > WRONG_BOOK_EXPORT_VERSION) throw new Error(t('journey.newer'));
-    return {
-      current: sanitizeWrongBook(payload.currentWrongBook),
-      history: sanitizeWrongBook(payload.historyWrongBook),
-      language: normalizeQuizLanguage(payload.language),
-    };
-  }
-
-  if (payload.wrongBook && typeof payload.wrongBook === "object") {
-    const book = sanitizeWrongBook(payload.wrongBook);
-    return {
-      current: payload.scope === "current" ? book : {},
-      history: book,
-      language: normalizeQuizLanguage(payload.language),
-    };
-  }
-
-  return { current: {}, history: sanitizeWrongBook(payload), language: "" };
-}
-
-async function importWrongData(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-  event.target.value = "";
-
-  try {
-    if (file.size > 16 * 1024 * 1024) throw new Error(t('journey.bookSize'));
-    const payload = JSON.parse(await file.text());
-    const imported = importedWrongBooks(payload);
-    if (imported.language && imported.language !== state.quizLanguage) {
-      throw new Error(t('journey.project',{a:studyLanguageName(imported.language)}));
-    }
-    const importedAt=new Date().toISOString();
-    for(const book of [imported.current,imported.history])for(const info of Object.values(book))info.review_updated_at=importedAt;
-    state.currentWrongBook = mergeWrongBooks(state.currentWrongBook, imported.current);
-    state.historyWrongBook = mergeWrongBooks(state.historyWrongBook, imported.history);
-    if (!state.quizLanguage && imported.language) state.quizLanguage = imported.language;
-    saveState();
-    updateLanguageUi();
-    updateStats();
-    renderWrongBook({ force: true });
-    $("offlineReviewBtn").classList.toggle("hidden", !hasLocalReviewData());
-    alert(t('journey.reviewReady',{a:Object.keys(state.historyWrongBook).length}));
-  } catch (error) {
-    alert(t('journey.bookFailed',{a:error.message}));
-  } finally {
-    event.target.value = "";
-  }
-}
-
-function downloadText(filename, text, type = "text/plain;charset=utf-8") {
-  const blob = new Blob([text], { type });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function exportWords() {
-  const words = analyzeWordList(parseWords(), state.quizLanguage).valid;
-  if (!words.length) return;
-  downloadText(`vocab-words-${Date.now()}.txt`, formatWordsForInput(words));
-}
-
-function confirmClearWords() {
-  const count = parseWords().length;
-  if (!count) return;
-  askConfirmation(t('journey.clear',{a:count}), () => {
-    $("wordInput").value = "";
-    saveCurrentWordDraft();
-    updateStats();
-  });
-}
-
-function confirmClearWrongBook(scope) {
-  const history = scope === "history";
-  const count = Object.keys(activeWrongBook(history ? "history" : "current")).length;
-  if (!count) return;
-  askConfirmation(t('journey.clearWrong',{a:history ? t('exercise.past') : t('exercise.current'),b:count}), () => {
-    if (history) state.historyWrongBook = removeLanguageFromWrongBook(state.historyWrongBook);
-    else state.currentWrongBook = removeLanguageFromWrongBook(state.currentWrongBook);
-    saveState();
-    renderWrongBook({ force: true });
-  });
-}
-
-function parseImportedWords(text) {
-  const trimmed = text.trim();
-  if (!trimmed) return [];
-
-  try {
-    const data = JSON.parse(trimmed);
-    if (Array.isArray(data)) return parseWordText(data.map(String).join("\n"));
-    if (Array.isArray(data.words)) {
-      rememberJapaneseVocabularyData(data.readings || {}, data.written_forms || {});
-      return parseWordText(data.words.map(String).join("\n"));
-    }
-  } catch (_) {
-    // Fall through to plain text parsing.
-  }
-
-  return parseWordText(trimmed);
-}
-
-async function importWords(event) {
-  const file = event.target.files && event.target.files[0];
-  if (!file) return;
-  event.target.value = "";
-  try {
-    if (file.size > MAX_WORD_IMPORT_BYTES) throw new Error(t('journey.fileSize'));
-    const text = await file.text();
-    if (text.length > MAX_WORD_INPUT_CHARS) throw new Error(t('journey.tooLong'));
-    const analysis = analyzeWordList(parseImportedWords(text), state.quizLanguage);
-    if (analysis.valid.length) {
-      $("wordInput").value = formatWordsForInput(analysis.valid);
-      saveCurrentWordDraft();
-      updateStats();
-      if (analysis.invalid.length || analysis.duplicates) {
-        showSetupStatus(t('journey.skipped',{a:analysis.invalid.length,b:analysis.duplicates}), "info");
-      } else {
-        showSetupStatus(t('journey.importedWords',{a:analysis.valid.length}), "success");
-      }
-    } else {
-      throw new Error(t('journey.noTest',{a:studyLanguageName(state.quizLanguage)}));
-    }
-  } catch (error) {
-    showSetupStatus(t('journey.importList',{a:error.message}), "error");
-  } finally {
-    event.target.value = "";
-  }
-}
-
+const review = createReview({
+  MAX_WORD_IMPORT_BYTES, MAX_WORD_INPUT_CHARS, WRONG_BOOK_EXPORT_TYPE, WRONG_BOOK_EXPORT_VERSION,
+  removeLanguageFromWrongBook, state, queueStudyRecordsForSync, saveStudyRecords,
+  appendWrongRejudgeLog, saveWrongBooks, saveState, activeWrongBook, hasLocalReviewData,
+  offlineRecoveryOwner, offlineDraftStore, studyData, reviewSummary, renderDashboard,
+  showRejudgeResultModal, askConfirmation, saveCurrentWordDraft, saveProjectRuntime,
+  unassignedLegacyRuntime, showCurriculum, updateLanguageUi, unlockAchievement, api,
+  showSetupStatus, updateStats, rememberJapaneseVocabularyData, hasUsableMeaning,
+  localReviewResult, parseWordText, parseWords, shuffle, startQuiz, studyLanguageName,
+  exerciseModeName, quizPercent, saveReviewEvent, requestMeaningJudgement,
+  get backendAvailable() { return backendAvailable; },
+  get masteryController() { return masteryController; },
+  get wrongReviewController() { return wrongReviewController; },
+  get studyCache() { return studyCache; },
+  set studyCache(value) { studyCache = value; },
+  get routeGeneration() { return routeGeneration; },
+  set routeGeneration(value) { routeGeneration = value; },
+  get learningSyncWrongRenderPending() { return studySync.learningSyncWrongRenderPending; },
+  set learningSyncWrongRenderPending(value) { studySync.learningSyncWrongRenderPending = value; },
+});
+const {
+  setWrongScope, showWrongActionMessage, renderWrongBook, renderWrongReviewStatus,
+  startWrongReview, exportWrongBook, exportWrongData, importWrongData, downloadText, exportWords,
+  confirmClearWords, confirmClearWrongBook, importWords,
+} = review;
 function discardActiveRound() {
   if (!state.roundActive) return;
-  if (judgeController) judgeController.abort();
+  if (practice.judgeController) practice.judgeController.abort();
   clearNextTimer();
   hideResultPanel();
   setNextNowEnabled(false);
@@ -7957,10 +5575,10 @@ async function boot() {
     setView("wrongView");
   });
   $("answerForm").addEventListener("submit", submitAnswer);
-  $("answerInput").addEventListener("compositionstart", () => { isAnswerComposing = true; });
-  $("answerInput").addEventListener("compositionend", () => { isAnswerComposing = false; });
+  $("answerInput").addEventListener("compositionstart", () => { practice.isAnswerComposing = true; });
+  $("answerInput").addEventListener("compositionend", () => { practice.isAnswerComposing = false; });
   $("answerInput").addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && (isAnswerComposing || event.isComposing || event.keyCode === 229)) {
+    if (event.key === "Enter" && (practice.isAnswerComposing || event.isComposing || event.keyCode === 229)) {
       event.preventDefault();
     }
   });
@@ -7993,7 +5611,7 @@ async function boot() {
   $("skipBtn").addEventListener("click", skipWord);
   $("nextNowBtn").addEventListener("click", () => nextWord());
   $("cancelJudgeBtn").addEventListener("click", () => {
-    if (judgeController) judgeController.abort();
+    if (practice.judgeController) practice.judgeController.abort();
   });
   $("backBtn").addEventListener("click", () => setView("setupView"));
   $("reviewBtn").addEventListener("click", () => startWrongReview("current"));
@@ -8116,7 +5734,7 @@ async function boot() {
   });
   document.querySelectorAll("[data-achievement-filter]").forEach((button) => {
     button.addEventListener("click", () => {
-      achievementFilter = ["all", "progress", "unlocked"].includes(button.dataset.achievementFilter)
+      studyDashboard.achievementFilter = ["all", "progress", "unlocked"].includes(button.dataset.achievementFilter)
         ? button.dataset.achievementFilter
         : "all";
       renderAchievements();

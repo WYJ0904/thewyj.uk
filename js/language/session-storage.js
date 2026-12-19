@@ -13,8 +13,7 @@ export function createStudySession(host) {
   const {
     localStorage, sessionStorage, PROJECT_RUNTIME_MAX_AGE_MS, ACCOUNT_DATA_VERSION,
     STUDY_DATA_VERSION, projectRuntime, state, accountStorageId, projectRuntimeKey,
-    offlineDraftStore, offlineOutbox, setView, updateStats, setAnswerLocked,
-    resumeQuestionTransition, parseWordText, showWord, renderQuestionFeedback,
+    offlineDraftStore, offlineOutbox,
   } = host;
   function wordDraftKey(language = state.quizLanguage, profile = state.profile) {
     const accountId = encodeURIComponent(String(state.account?.id || "no-account"));
@@ -105,7 +104,7 @@ export function createStudySession(host) {
     const key = wordDraftKey(host.currentProject);
     const saved = localStorage.getItem(key) || "";
     if (host.currentProject === "japanese" && /[|｜=＝]/u.test(saved)) {
-      const normalized = formatWordsForInput(parseWordText(saved));
+      const normalized = formatWordsForInput(host.parseWordText(saved));
       input.value = normalized;
       safeStorageSet(localStorage, key, normalized);
       return;
@@ -230,8 +229,8 @@ export function createStudySession(host) {
       if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = host.currentProject === "japanese" ? t('nav.japanese') : t('nav.english');
       if ($("answerInput")) $("answerInput").value = "";
       if ($("resultPanel")) $("resultPanel").classList.add("hidden");
-      setView("setupView");
-      updateStats();
+      host.setView("setupView");
+      host.updateStats();
       return;
     }
     state.words = [...runtime.words];
@@ -253,8 +252,8 @@ export function createStudySession(host) {
     state.mode = runtime.mode;
     const view = runtime.view === "quizView" && !state.roundActive ? "setupView" : runtime.view;
     if (state.roundActive) {
-      showWord({ preserveTransition: Boolean(state.pendingAdvance), focus: false });
-      if (state.pendingAdvance) renderQuestionFeedback(state.pendingAdvance.feedback);
+      host.showWord({ preserveTransition: Boolean(state.pendingAdvance), focus: false });
+      if (state.pendingAdvance) host.renderQuestionFeedback(state.pendingAdvance.feedback);
     } else {
       if ($("wordText")) $("wordText").textContent = "-";
       if ($("wordReading")) {
@@ -267,15 +266,15 @@ export function createStudySession(host) {
       if ($("answerInput")) $("answerInput").value = "";
       if ($("resultPanel")) $("resultPanel").classList.add("hidden");
     }
-    setView(view);
+    host.setView(view);
     if (state.roundActive) {
-      if (state.pendingAdvance) resumeQuestionTransition();
+      if (state.pendingAdvance) host.resumeQuestionTransition();
       else {
-        setAnswerLocked(false);
+        host.setAnswerLocked(false);
         saveProjectRuntime();
       }
     }
-    updateStats();
+    host.updateStats();
   }
 
   return {

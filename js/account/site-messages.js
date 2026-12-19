@@ -7,8 +7,7 @@ import { setControlFeedbackState } from "../core/motion.js?release=20261219-aeri
 
 export function createSiteMessages(host) {
   const {
-    state, setInlineFeedback, activeBlockingModals, openModal, closeModal, showAchievementToast,
-    api, apiGet,
+    state, setInlineFeedback, activeBlockingModals, openModal, closeModal, api, apiGet,
   } = host;
   let pendingSiteMessages = [];
   let activeSiteMessage = null;
@@ -206,7 +205,7 @@ export function createSiteMessages(host) {
         activeSiteMessage = null;
         closeModal("siteMessageModal", true);
       }
-      showAchievementToast(t('recoveryUI.offlineAck'), { tone: "info" });
+      host.showAchievementToast(t('recoveryUI.offlineAck'), { tone: "info" });
       void host.registerOfflineBackgroundSync();
       window.setTimeout(showNextSiteMessage, 0);
       button.disabled = false;
@@ -238,7 +237,7 @@ export function createSiteMessages(host) {
           activeSiteMessage = null;
           closeModal("siteMessageModal", true);
         }
-        showAchievementToast(t('recoveryUI.pendingAck'), { tone: "info" });
+        host.showAchievementToast(t('recoveryUI.pendingAck'), { tone: "info" });
         void host.registerOfflineBackgroundSync();
         window.setTimeout(showNextSiteMessage, 0);
       } else if (owner === siteMessageOwner() && activeSiteMessage === message) {

@@ -12,8 +12,7 @@ export function createStudySync(host) {
     localStorage, ACCOUNT_DATA_VERSION, STUDY_DATA_VERSION, learningSyncAdapter, state,
     accountStorageId, accountProfileKey, wrongBookKey, achievementKey, studyHistoryKey,
     studyGoalKey, projectPreferencesKey, accountAiSuggestionSettingsKey, setDashboardService,
-    renderDashboard, updateAiSuggestionControls, updatePracticeUi, renderAchievements,
-    renderStudyDashboard, api, renderWrongBook, downloadText, changeProfile,
+    renderDashboard, updateAiSuggestionControls, updatePracticeUi, api, changeProfile,
   } = host;
   let learningSyncManager = null;
   let learningSyncAccountId = "";
@@ -166,10 +165,10 @@ export function createStudySync(host) {
       if ($("wrongList")) {
         const editingWrongAnswer = $("wrongList")?.querySelector(".wrong-rejudge-form:not(.hidden)");
         if (host.activeWrongRejudgeKey || editingWrongAnswer) learningSyncWrongRenderPending = true;
-        else renderWrongBook();
+        else host.renderWrongBook();
       }
-      if ($("achievementsView")?.classList.contains("active")) renderAchievements();
-      if ($("studyView")?.classList.contains("active")) renderStudyDashboard();
+      if ($("achievementsView")?.classList.contains("active")) host.renderAchievements();
+      if ($("studyView")?.classList.contains("active")) host.renderStudyDashboard();
     });
   }
 
@@ -419,7 +418,7 @@ export function createStudySync(host) {
   function exportLearningSyncBackup() {
     if (!learningSyncManager?.state) return;
     try {
-      downloadText(`wyj-learning-data-${Date.now()}.json`, learningSyncManager.exportBackup(), "application/json;charset=utf-8");
+      host.downloadText(`wyj-learning-data-${Date.now()}.json`, learningSyncManager.exportBackup(), "application/json;charset=utf-8");
     } catch (error) {
       alert(t('journey.export',{a:error.message}));
     }

@@ -15,7 +15,7 @@ export function createAdminConsole(host) {
     feedbackTypeLabel, feedbackStatusLabel, feedbackMetadata, openModal, closeModal,
     planDisplayName, paymentMethodLabel, copyTextWithFeedback, setAdminSecretVisibility,
     clearAdminSecretEditor, askConfirmation, applyWorkspaceRouteScroll, hidePrimaryScreens,
-    showModulePicker, showAuth, isRouteGenerationCurrent, showAchievementToast, api, apiGet,
+    showModulePicker, showAuth, isRouteGenerationCurrent, api, apiGet,
   } = host;
   const SITE_MESSAGE_TYPE_LABELS = Object.freeze({
     get normal() { return t('recoveryUI.normal'); },
@@ -359,7 +359,7 @@ export function createAdminConsole(host) {
           });
           await loadAdminData();
           closeModal("adminDetailDrawer", true);
-          showAchievementToast(action === "approve" ? t('ops.approved') : t('ops.declined'), {
+          host.showAchievementToast(action === "approve" ? t('ops.approved') : t('ops.declined'), {
             tone: action === "approve" ? "success" : "info",
             dedupeKey: `admin:recharge:${request.id}`,
           });
@@ -384,7 +384,7 @@ export function createAdminConsole(host) {
           });
           await loadAdminData();
           closeModal("adminDetailDrawer", true);
-          showAchievementToast(t('ops.refunded'), {
+          host.showAchievementToast(t('ops.refunded'), {
             tone: "info",
             dedupeKey: `admin:refund:${request.id}`,
           });
@@ -444,7 +444,7 @@ export function createAdminConsole(host) {
         bodyHtml,
       });
     } catch (error) {
-      showAchievementToast(error?.message || t('ops.unavailable'), { tone: "warn" });
+      host.showAchievementToast(error?.message || t('ops.unavailable'), { tone: "warn" });
     }
   }
 
@@ -460,7 +460,7 @@ export function createAdminConsole(host) {
           ? t('ops.pass',{a:s.finance_notification_isolation_ok ? t('ops.ok') : t('ops.issue'),b:Number(s.refund_count || 0)})
           : t('ops.issues',{a:s.issue_count,b:s.duplicate_lifetime_memberships || 0,c:s.duplicate_fulfillments || 0,d:s.orphan_approved_orders || 0,e:s.lifetime_expiry_anomalies || 0});
       }
-      showAchievementToast(ok ? t('ops.consistent') : t('ops.alert',{a:s.issue_count}), {
+      host.showAchievementToast(ok ? t('ops.consistent') : t('ops.alert',{a:s.issue_count}), {
         tone: ok ? "success" : "warn",
       });
     } catch (error) {
@@ -925,9 +925,9 @@ export function createAdminConsole(host) {
       try {
         const next = await api("/api/admin/notifications/retry", {});
         renderAdminNotificationDiagnostics(next);
-        showAchievementToast(t('ops.finished',{a:Number(next.retry?.delivered || 0)}), { tone: "info" });
+        host.showAchievementToast(t('ops.finished',{a:Number(next.retry?.delivered || 0)}), { tone: "info" });
       } catch (error) {
-        showAchievementToast(error?.message || t('ops.retryError'), { tone: "error" });
+        host.showAchievementToast(error?.message || t('ops.retryError'), { tone: "error" });
       } finally {
         if (retryBtn.isConnected) retryBtn.disabled = false;
       }

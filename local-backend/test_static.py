@@ -38,6 +38,9 @@ class StaticSiteTests(unittest.TestCase):
             "js/core/offline-recovery.js",
             "js/language/sync-controller.js",
             "js/language/session-storage.js",
+            "js/language/study-dashboard.js",
+            "js/language/practice.js",
+            "js/language/review.js",
         ))
         cls.core = "\n".join(
             path.read_text(encoding="utf-8")
@@ -374,7 +377,7 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn('id="rejudgeResultModal" data-confirm-only', self.html)
         self.assertIn('role="alertdialog"', self.html)
         self.assertIn("function showRejudgeResultModal(", self.app)
-        rejudge_source = self.app.split("async function rejudgeWrongAnswer(", 1)[1].split("\n}\n\nfunction renderWrongBook", 1)[0]
+        rejudge_source = self.app.split("async function rejudgeWrongAnswer(", 1)[1].split("\n  }\n\n  function renderWrongBook", 1)[0]
         self.assertEqual(rejudge_source.count("showRejudgeResultModal("), 3)
         self.assertNotIn("showWrongActionMessage(", rejudge_source)
         self.assertNotIn("controls.status.textContent = `重新判定失败", rejudge_source)
