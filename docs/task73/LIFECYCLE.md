@@ -23,3 +23,9 @@ Run node --test qa/task73-lifecycle.mjs, node qa/task73-browser.mjs and node qa/
 采用 [Cloudflare Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/) 的 scheduled 入口与 UTC 时间基准，按 [OWASP ASVS](https://owasp.org/www-project-application-security-verification-standard/) 核查认证、会话、授权及审计。参考 [Nextcloud user_retention](https://github.com/nextcloud/user_retention/blob/main/README.md) 的分组豁免、期限和提前提醒，未引入依赖。
 
 Local Edge settings checks passed in zh-CN, en and ja, light and dark, at 390 and 1366 CSS pixels. Synthetic API balance, missing acknowledgement and overflow checked.
+
+## 已缺失用户行的历史注销
+
+0083 在 0073 后仅为通过验证、已撤销访问、主体行已不存在的正式账户注销补写墓碑。保留原请求和已有墓碑，不核销重试，不创建用户。预览、未验证、分类清理都不能作为注销依据。回放时仍须独立核对后续注销、跨站记录与 R2 清理结果。
+
+清理重试只为仍存在的用户行维护财务版本。合成用例见 qa/task30/absent-closure.mjs，覆盖迁移前遗留的中断请求、恢复拒绝、未验证和预览排除，以及正常清理后无用户或版本行重建。部署前应同时核对 Pages 和 Task30 定时 Worker，回退须保留墓碑与受保护的重试路径。
