@@ -4,7 +4,7 @@ import { computePublication, readWorkerRelease } from './release_contract.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const workerPath = path.join(root, 'sw.js');
-let worker = await readFile(workerPath, 'utf8');
+let worker = (await readFile(workerPath, 'utf8')).replace(/\r\n?/g, '\n');
 
 const match = /const TASK26_INTEGRITY = Object.freeze\((\{[\s\S]*?\})\);/.exec(worker);
 if (!match) throw new Error('Existing publication integrity contract is missing');
@@ -33,8 +33,10 @@ worker = worker
     () => 'const SMALL_MODULES = Object.freeze(' + encoded + ');\n// End of packed modules.')
   .replace(match[0], `const TASK26_INTEGRITY = Object.freeze(${JSON.stringify(entries, null, 2)});`)
   .replace(/const PUBLICATION_HASH = "[a-f0-9]{64}";/, `const PUBLICATION_HASH = "${hash}";`);
+if (!worker.includes('const SMALL_MODULES = Object.freeze(' + encoded + ');')) throw new Error('Packed source table was not refreshed');
 await writeFile(workerPath, worker);
 console.log(JSON.stringify({
+  packed_modules: Object.keys(packed).length,
   publication_hash: hash,
   integrity_entries: Object.keys(entries).length,
   install_shell_total: metadata.install.length,

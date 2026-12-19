@@ -252,6 +252,8 @@ test('packed core modules use fewer requests and a corrupt packed body cannot pu
  const packed=vm.runInNewContext(source+';SMALL_MODULES',{self:{addEventListener(){}}});
  const urls=meta.core.filter(url=>packed[meta.integrity[url]] !== undefined);
  assert.ok(urls.length>0 && urls.length<=24);
+ assert.deepEqual([...new Set(urls.map(url=>meta.integrity[url]))].sort(),Object.keys(packed).sort(),'packed fingerprints must match the current release');
+ for(const [hash,body] of Object.entries(packed))assert.equal(createHash('sha256').update(body).digest('hex'),hash);
  const requested=new Set();
  const good=worker(async asset=>{requested.add(asset);return response(asset)});
  await good.install();
