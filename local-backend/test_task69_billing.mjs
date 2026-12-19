@@ -465,3 +465,62 @@ test('Task70 no retry after malformed output, cancellation before dispatch, proo
   assert.equal((await rows()).find(x=>x.id===row.id).standard_micros,363);
   assert.equal(f.sent,1);
 });
+
+test('Task70 signed grant admission happens before GPT transport and never forwards prompts to the budget route', async t=>{
+  const { invoke,meters }=await import('../functions/_lib/task70-providers.mjs');
+  const env={WYJ_ENVIRONMENT:'development',AERIS_DS_SSO_ENABLED:'true',AERIS_DS_SSO_ISSUER:'http://127.0.0.1:8030',
+    AERIS_DS_SSO_ORIGIN:'http://127.0.0.1:8031',AERIS_DS_SSO_CLIENT_ID:'fixture',DS_SHARED_WALLET_ENABLED:'true',
+    DS_SHARED_WALLET_SECRET:'a'.repeat(43),TASK70_OPENAI_KEY:'synthetic'};
+  const messages=[{role:'user',content:'private-fixture'}];
+  const input={messages,max_tokens:128,response_format:{json_schema:{type:'object'}}};
+  const member={paidMember:true,userId:'fixture'};
+  const sequence=[];
+  let active=false;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(options.redirect,'error');
+    const p=JSON.parse(options.body);
+    if (url===env.AERIS_DS_SSO_ORIGIN+'/api/internal/aeris-ai/v1') {
+      assert.ok(!options.body.includes('private-fixture'));
+      sequence.push(p.action);
+      if (p.action==='dispatch') return Response.json({ok:active,organizationId:'org-fixture',projectId:'proj_fixture'});
+      assert.equal(p.action,'finish');
+      assert.equal(p.cached,12);
+      return Response.json({ok:true,usdMicros:33});
+    }
+    assert.equal(url,'https://api.openai.com/v1/responses');
+    assert.equal(p.store,false);
+    assert.equal(options.headers['OpenAI-Project'],'proj_fixture');
+    sequence.push('provider');
+    return Response.json({model:p.model,service_tier:'default',id:'resp_1',usage:{input_tokens:30,output_tokens:4,
+      input_tokens_details:{cached_tokens:12},output_tokens_details:{reasoning_tokens:1}},
+      output:[{content:[{type:'output_text',text:'{}'}]}]});
+  });
+  const send=()=>invoke(env,member,'a'.repeat(64),meters('gpt-5.4-mini',input),input,async()=>sequence.push('wallet'));
+  await assert.rejects(send(),/GPT_BUDGET_UNAVAILABLE/);
+  assert.deepEqual(sequence,['dispatch']);
+  active=true;
+  assert.equal((await send()).supplierUsdMicros,33);
+  assert.deepEqual(sequence,['dispatch','dispatch','wallet','provider','finish']);
+});
+
+test('Task70 Gemini and DeepSeek normalize one input and one output bucket without double counting',async t=>{
+  const { invoke,meters }=await import('../functions/_lib/task70-providers.mjs');
+  const env={ TASK70_GEMINI_KEY:'synthetic', TASK70_DEEPSEEK_KEY:'synthetic' };
+  const input={messages:[{role:'user',content:'fixture'}],max_tokens:128,response_format:{json_schema:{type:'object'}}};
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    assert.equal(options.redirect,'error');
+    if(url.startsWith('https://generativelanguage.googleapis.com/')) {
+      return Response.json({candidates:[{content:{parts:[{thought:true,text:'ignored'},{text:'{}'}]}}],
+        usageMetadata:{promptTokenCount:111,cachedContentTokenCount:31,candidatesTokenCount:10,thoughtsTokenCount:7}});
+    }
+    assert.equal(url,'https://api.deepseek.com/chat/completions');
+    return Response.json({choices:[{message:{content:'{}'}}],usage:{prompt_tokens:111,prompt_cache_hit_tokens:31,
+      completion_tokens:17,completion_tokens_details:{reasoning_tokens:7}}});
+  });
+  for(const model of ['deepseek-flash','gemini-3.1-flash-lite']) {
+    const result=await invoke(env,{userId:'fixture'},'a'.repeat(64),meters(model,input),input,async()=>{});
+    assert.equal(result.response,'{}');
+    assert.equal(result.usage.prompt_tokens,111);
+    assert.equal(result.usage.completion_tokens,17);
+  }
+});
