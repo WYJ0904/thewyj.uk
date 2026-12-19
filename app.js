@@ -2587,13 +2587,15 @@ async function showTools(path = "/tools", pushHistory = true, generation = route
   let access = null;
   let offline = false;
   // Switch into the workspace shell immediately (<100ms) without flashing locked tool content.
+  const entry = !pushHistory && history.state?.workspaceEpoch === workspaces.epoch ? history.state.toolOrigin : null;
+  const finishTransition = cachedAccess && !pushHistory ? toolbox.captureRoute?.(path, entry) : null;
   stopProjectActivity();
   currentProject = "";
   state.quizLanguage = "";
   hidePrimaryScreens();
   $("toolsPanel")?.classList.remove("hidden");
   $("toolsPanel")?.setAttribute("aria-hidden", "false");
-  animateRouteViewEntrance($("toolsPanel"));
+  if (!finishTransition) animateRouteViewEntrance($("toolsPanel"));
   if (!cachedAccess) {
     $("toolsDashboard")?.classList.add("hidden");
     $("workflowWorkspace")?.classList.add("hidden");
@@ -2622,10 +2624,11 @@ async function showTools(path = "/tools", pushHistory = true, generation = route
     if (cachedAccess) {
       const accessPromise = apiGet("/api/tools/access").then(fresh => ({ fresh }), error => ({ error }));
       toolbox.prefetchPreferences?.();
-      await toolbox.show(path, { access: { account: state.account }, offline: false });
+      await toolbox.show(path, { access: { account: state.account }, offline: false, toolOrigin: entry });
       if (!isRouteGenerationCurrent(generation)) return;
       markStartupScreenPresented();
       reapplyPopScroll();
+      finishTransition?.();
       void accessPromise.then(({ fresh, error }) => {
         if (!isRouteGenerationCurrent(generation)) return;
         if (error) {
@@ -5784,7 +5787,11 @@ async function boot() {
       roomHeaders: () => accountSessionHeaders(state.session),
       copyText: writeClipboardText,
       formatDate: formatLocalDateTime,
-      navigate: (path) => pushRoute(path),
+      navigate: (path, toolOrigin) => {
+        // The catalogue may already be shorter than the outgoing scroll.
+        if (toolOrigin) pendingOutgoingScroll = { ...toolOrigin, path:currentRoutePath() };
+        pushRoute(path, false, toolOrigin ? { toolOrigin, workspaceEpoch:workspaces.epoch } : {});
+      },
       // Canonical File Transfer handover for the toolbox (Task 24.1): the same
       // showTransfer() path the 文件传输 button and 我的 entry already use.
       openTransfer: () => { void showTransfer(true); },
