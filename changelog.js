@@ -1,6 +1,14 @@
 (() => {
   const entries = [
 {
+  "version": "2026.12.19.1",
+  "build": "2026-12-19-aeris-motion",
+  "date": "2026-12-19",
+  "title": "Aeris V6.3 — 仪表盘拖拽与列表动效",
+  "features": [], "fixes": [], "security": [],
+  "improvements": ["拖动卡片时可随时反向或按 Esc 取消。调整布局或置顶剪贴板条目时，列表会从当前位置平滑移动。"]
+},
+{
   "version": "2026.12.15.2",
   "build": "2026-12-15-aeris-public-profile-blog",
   "date": "2026-12-15",

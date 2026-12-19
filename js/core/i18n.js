@@ -1,6 +1,6 @@
-import { translate, LANGUAGES, displayLanguage } from './locale.js?release=20261215-aeris-task50-profile-blog';
-import { messages } from './messages.js?release=20261215-aeris-task50-profile-blog';
-import { createLanguagePreference } from './language-preference.js?release=20261215-aeris-task50-profile-blog';
+import { translate, LANGUAGES, displayLanguage } from './locale.js?release=20261219-aeris-task52-motion';
+import { messages } from './messages.js?release=20261219-aeris-task52-motion';
+import { createLanguagePreference } from './language-preference.js?release=20261219-aeris-task52-motion';
 
 export const t = (id, params) => translate(messages, id, params);
 

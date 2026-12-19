@@ -1,7 +1,7 @@
 // Presentation only: preserve unaffected rows, focus and scroll position.
 // Durable entities, ordering and lifecycle decisions remain with each caller.
-import { rowRenderRoot } from "./parked-rows.js?release=20261215-aeris-task50-profile-blog";
-import { captureFlipSnapshot, playFlipSnapshot } from "./motion.js?release=20261215-aeris-task50-profile-blog";
+import { rowRenderRoot } from "./parked-rows.js?release=20261219-aeris-task52-motion";
+import { cancelFlip, captureFlipSnapshot, playFlipSnapshot } from "./motion.js?release=20261219-aeris-task52-motion";
 
 const lists = new WeakMap();
 const focusable = 'button,input,select,textarea,a[href],[tabindex]';
@@ -16,7 +16,7 @@ export function reconcileKeyedRows(container, items, { key, signature, render, e
   if (!cache) { cache = new Map(); lists.set(container, cache); }
   const wanted = new Set(items.map(item => String(key(item))));
   for (const [id, entry] of cache) {
-    if (!wanted.has(id)) { entry.node.remove(); cache.delete(id); }
+    if (!wanted.has(id)) { cancelFlip(entry.node); entry.node.remove(); cache.delete(id); }
   }
   if (!items.length) {
     if (target === container) {
@@ -46,6 +46,7 @@ export function reconcileKeyedRows(container, items, { key, signature, render, e
         const focused = entry.node.contains(container.ownerDocument.activeElement)
           ? [...entry.node.querySelectorAll(focusable)].indexOf(container.ownerDocument.activeElement) : -1;
         if (cursor === entry.node) cursor = node;
+        cancelFlip(entry.node);
         entry.node.replaceWith(node);
         if (focused >= 0) node.querySelectorAll(focusable)[focused]?.focus({ preventScroll: true });
       }

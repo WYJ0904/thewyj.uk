@@ -63,12 +63,12 @@
 
 ## 当前执行路线（51–84）
 
-52–84 为规划，不把已有可复用模块误计为新任务交付。UI、UX、CSS 视觉、手势与动效由 Codex 实施。其余任务按实际授权分工；本次不启动 52–84。
+本轮仅授权 Task52 Web，Android 原生继续冻结。UI、UX、CSS 视觉、手势与动效由 Codex 实施。其余任务按实际授权分工；本次不启动 53–84。
 
 | 编号 | 主题 | 状态 |
 | --- | --- | --- |
-| 51 | 仓库清场、CI、证据归档 | [验收中](audit/task51/EXECUTION_STATE.md) |
-| 52 | 物理动效与手势引擎（Codex） | `PLANNED / NOT_STARTED` |
+| 51 | 仓库清场、CI、证据归档 | [已关闭，沿用历史例外](audit/task51/EXECUTION_STATE.md) |
+| 52 | 物理动效与手势引擎（Codex） | [Web 实现及验收记录](task52/README.md) · [合并与发布回执](https://github.com/WYJ0904/thewyj.uk/pull/249) |
 | 53 | 双工作空间与导航（Codex） | `PLANNED / NOT_STARTED` |
 | 54 | 巨石 JS 拆解 | `PLANNED / NOT_STARTED` |
 | 55 | CSS 架构（Codex） | `PLANNED / NOT_STARTED` |

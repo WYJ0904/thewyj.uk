@@ -1,10 +1,11 @@
-import { bindMessages, t } from './i18n.js?release=20261215-aeris-task50-profile-blog';
-import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261215-aeris-task50-profile-blog";
+import { bindMessages, t } from './i18n.js?release=20261219-aeris-task52-motion';
+import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261219-aeris-task52-motion";
 import {
+  MOTION,
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261215-aeris-task50-profile-blog";
+} from "./motion.js?release=20261219-aeris-task52-motion";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -32,7 +33,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261215-aeris-task50-profile-blog";
+} from "./home-widget-layout.js?release=20261219-aeris-task52-motion";
 
 export {
   HOME_WIDGET_VERSION,
@@ -63,7 +64,7 @@ export {
   diffWorkspaceDraftFields,
 };
 
-export const homeWidgetDragMoved = (x, y) => Math.hypot(x, y) >= 6;
+export const homeWidgetDragMoved = (x, y) => Math.hypot(x, y) >= MOTION.gesture.distance;
 
 const STATE_TONE = Object.freeze({
   ready: "success",
@@ -187,8 +188,6 @@ export function createHomeWidgets({
   let lastPersistMessage = "";
   let lastSnapshot = null;
   let activitySignature = "";
-  let activeFlip = null;
-  let isDragging = false;
   let liveAnnouncementSeq = 0;
   const workspaceDrafts = createOfflineDraftStore({ storage });
   const BENTO_DRAFT_ID = "workspace:bento";
@@ -231,13 +230,6 @@ export function createHomeWidgets({
 
   function cardKey(el) {
     return el?.dataset?.workspaceCard || "";
-  }
-
-  function cancelActiveFlip() {
-    if (activeFlip && typeof activeFlip.cancel === "function") {
-      activeFlip.cancel();
-    }
-    activeFlip = null;
   }
 
   function receive(record) {
@@ -344,7 +336,7 @@ export function createHomeWidgets({
     }
   }
 
-  function applyDomOrderAndControls(config, { flipBefore = null, duration = 300, scale = false, focusPreserve = null } = {}) {
+  function applyDomOrderAndControls(config, { flipBefore = null, duration = MOTION.reorder, scale = false, focusPreserve = null } = {}) {
     const visible = visibleWorkspaceOrder(config);
     const hiddenSet = new Set(config.hidden);
 
@@ -420,12 +412,10 @@ export function createHomeWidgets({
     onLayoutChange?.(config);
 
     if (flipBefore) {
-      cancelActiveFlip();
-      activeFlip = playFlipSnapshot(grid, flipBefore, {
+      playFlipSnapshot(grid, flipBefore, {
         selector: ".workspace-bento-card:not([hidden])",
         getKey: cardKey,
         duration,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
         scale,
         animateEnter: false,
         view,
@@ -433,7 +423,7 @@ export function createHomeWidgets({
     }
   }
 
-  function mutateWorkspace(updater, { flip = true, flipDuration = 300, flipScale = false, autoPersist = !editing, focusPreserve = null, announceText = "" } = {}) {
+  function mutateWorkspace(updater, { flip = true, flipDuration = MOTION.reorder, flipScale = false, autoPersist = !editing, focusPreserve = null, announceText = "" } = {}) {
     if (editing && !draftConfig) {
       draftConfig = sanitizeWorkspaceBento(savedConfig);
     }
@@ -581,8 +571,7 @@ export function createHomeWidgets({
   function setAccount() {
     const next = String(accountId?.() || "");
     if (next === owner) return;
-    dragSort.cancel();
-    cancelActiveFlip();
+    dragSort.reset();
     editing = false;
     draftConfig = null;
     undoResetSnapshot = null;
@@ -655,10 +644,8 @@ export function createHomeWidgets({
     handleSelector: "[data-workspace-drag-handle]",
     getKey: cardKey,
     axis: "auto",
-    threshold: 6,
     view,
     onDragStateChange: ({ dragging, cancelled, committed, key }) => {
-      isDragging = dragging;
       if (cancelled) {
         const cardTitle = WORKSPACE_MODULE_META[key]?.title || key;
         announce(t('panel.cancel',{title:cardTitle}));
@@ -685,10 +672,6 @@ export function createHomeWidgets({
     },
   });
 
-  // Cancel any pointer drag safely if window loses focus.
-  view?.addEventListener?.("blur", () => {
-    if (isDragging) dragSort.cancel();
-  }, { signal });
 
   root.addEventListener("click", (event) => {
     const target = event.target;
@@ -712,7 +695,7 @@ export function createHomeWidgets({
       clearWorkspaceDraft(owner);
       persistState = "saved";
       undoResetSnapshot = null;
-      applyDomOrderAndControls(savedConfig, { flipBefore: before, duration: 280 });
+      applyDomOrderAndControls(savedConfig, { flipBefore: before, duration: MOTION.sheet });
       announce(t('panel.discarded'));
       return;
     }
@@ -723,7 +706,7 @@ export function createHomeWidgets({
         (cfg) => ({ ...cfg, density: nextDensity, customized: true }),
         {
           flip: true,
-          flipDuration: 240,
+          flipDuration: MOTION.drop,
           flipScale: false,
           autoPersist: !editing,
           announceText: nextDensity === "compact" ? t('panel.one') : t('panel.two'),
@@ -748,7 +731,7 @@ export function createHomeWidgets({
         (cfg) => ({ ...cfg, hidden: [], customized: true }),
         {
           flip: true,
-          flipDuration: 300,
+          flipDuration: MOTION.reorder,
           autoPersist: !editing,
           announceText: t('panel.restoredAll'),
         },
@@ -763,7 +746,7 @@ export function createHomeWidgets({
         (cfg) => setWorkspaceModuleHidden(cfg, id, false),
         {
           flip: true,
-          flipDuration: 300,
+          flipDuration: MOTION.reorder,
           autoPersist: !editing,
           announceText: t('panel.restored',{title:WORKSPACE_MODULE_META[id]?.title||id}),
         },
@@ -783,7 +766,7 @@ export function createHomeWidgets({
           (cfg) => moveWorkspaceVisibleModule(cfg, id, delta),
           {
             flip: true,
-            flipDuration: 300,
+            flipDuration: MOTION.reorder,
             autoPersist: false,
             focusPreserve: { cardId: id, preferAction: action },
             announceText: `${WORKSPACE_MODULE_META[id]?.title || id}${action === "up" ? t('home.up') : t('home.down')}`,
@@ -799,7 +782,7 @@ export function createHomeWidgets({
           (cfg) => setWorkspaceModuleHidden(cfg, id, true),
           {
             flip: true,
-            flipDuration: 280,
+            flipDuration: MOTION.sheet,
             autoPersist: false,
             announceText: t('panel.hidden',{title:WORKSPACE_MODULE_META[id]?.title||id}),
           },
@@ -839,12 +822,10 @@ export function createHomeWidgets({
       visibleOrder: visibleWorkspaceOrder(activeConfig()),
     }),
     hide: () => {
-      dragSort.cancel();
-      cancelActiveFlip();
+      dragSort.reset();
     },
     dispose: () => {
       dragSort.dispose();
-      cancelActiveFlip();
       abortController.abort();
     },
   });

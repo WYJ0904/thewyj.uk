@@ -2198,6 +2198,8 @@ export const messages = {
   'release.failed': ["更新日志读取失败：{error}","Could not load the changelog: {error}","更新履歴を読み込めませんでした：{error}"],
   'release.empty': ["暂无更新记录。","No updates yet.","更新履歴はまだありません。"],
   'release.copyError': ["复制失败，请手动选择","Copy failed. Select the version manually.","コピーできませんでした。バージョンを手動で選択してください"],
+  'release.motion': ["Aeris V6.3 — 仪表盘拖拽与列表动效","Aeris V6.3 — Dashboard dragging and list motion","Aeris V6.3 — ダッシュボードのドラッグとリストの動き"],
+  'release.motionDetail': ["拖动卡片时可随时反向或按 Esc 取消。调整布局或置顶剪贴板条目时，列表会从当前位置平滑移动。","Reverse direction while dragging a card or press Esc to cancel. Cards and clipboard items move from their current position when you rearrange or pin them.","カードのドラッグ中に方向を変えたり、Esc キーでキャンセルしたりできます。配置の変更やクリップボード項目の固定時には、現在の位置から滑らかに移動します。"],
   'release.moderation': ["Aeris V6.3 — 账户限制、复核与私人申诉","Aeris V6.3 — Account restrictions, reviews and private appeals","Aeris V6.3 — アカウントの制限、審査、非公開の異議申し立て"],
   'release.appeals': ["账户概览可查看临时限制、解除时间和私人申诉回复。","Account overview shows temporary restrictions, end times and private appeal replies.","アカウント概要で一時制限、解除日時、非公開の異議申し立てへの回答を確認できます。"],
   'release.review': ["管理后台新增规则试运行、人工复核、提前解除和操作历史。","Admins can test rules, review cases, lift restrictions early and inspect action history.","管理画面でルールの試行、手動審査、制限の早期解除、操作履歴の確認ができます。"],

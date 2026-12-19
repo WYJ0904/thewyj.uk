@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261215-aeris-task50-profile-blog';
+import { t } from './i18n.js?release=20261219-aeris-task52-motion';
 /**
  * Aeris V6.3 I07 Shared Motion & Interaction Engine.
  * Presentation only. Business locks, routing and durable state remain in their owners.
@@ -9,6 +9,13 @@ import { t } from './i18n.js?release=20261215-aeris-task50-profile-blog';
 // 1. Motion Tokens, Reduced-Motion Guard & Lifecycle Scope
 // ============================================================================
 export const MOTION = Object.freeze({
+  physics: Object.freeze({ stiffness: 625, damping: 42, mass: 1, restSpeed: 3, restDistance: 0.15,
+    resistance: 56, friction: 18, coast: 0.025, maxSpeed: 2400 }),
+  gesture: Object.freeze({ distance: 6, fling: 650, sampleMs: 70, edge: 18 }),
+  drop: 240,
+  reorder: 300,
+  visibleLimit: 40,
+  sampleMs: 10,
   pressed: 80,
   fast: 140,
   skeleton: 140,
@@ -32,7 +39,7 @@ export function pressedReleaseDelay(started, now, minimum = MOTION.pressed) {
 }
 
 export function prefersReducedMotion(view = globalThis.window) {
-  return view?.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true
+  return view?.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true
     || view?.document?.documentElement?.dataset?.androidReducedMotion === "true";
 }
 
@@ -107,9 +114,97 @@ export function createMotionScope(view = globalThis.window) {
 // ============================================================================
 // 2. Bidirectional FLIP & Pointer/Keyboard Drag Sort
 // ============================================================================
+// Seconds, CSS pixels and px/s. Evaluate absolute time so a delayed frame
+// never feeds a large (or negative) integration step into the next frame.
+export function springAt(seconds, position, velocity = 0, target = 0, profile = MOTION.physics) {
+  const { stiffness, damping, mass, restSpeed, restDistance } = profile;
+  const t = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+  const decay = damping / (2 * mass);
+  const k = stiffness / mass;
+  const d = k - decay * decay;
+  const x = position - target;
+  const b = velocity + decay * x;
+  let c, s;
+  if (Math.abs(d) < 1e-6) {
+    c = Math.exp(-decay * t);
+    s = t * c;
+  } else if (d > 0) {
+    const w = Math.sqrt(d);
+    const envelope = Math.exp(-decay * t);
+    c = envelope * Math.cos(w * t);
+    s = envelope * Math.sin(w * t) / w;
+  } else {
+    const w = Math.sqrt(-d);
+    const slow = Math.exp((-decay + w) * t);
+    const fast = Math.exp((-decay - w) * t);
+    c = (slow + fast) / 2;
+    s = (slow - fast) / (2 * w);
+  }
+  const offset = x * c + b * s;
+  const speed = velocity * c - (decay * velocity + k * x) * s;
+  const done = Math.abs(offset) <= restDistance && Math.abs(speed) <= restSpeed;
+  return done ? { position: target, velocity: 0, done } : { position: target + offset, velocity: speed, done };
+}
+
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+export function resistBounds(value, min, max, radius = MOTION.physics.resistance) {
+  const edge = clamp(value, min, max);
+  const excess = value - edge;
+  return edge + excess / (1 + Math.abs(excess) / radius);
+}
+
+// Inertial travel, then hand off to the spring at the exact boundary
+// crossing (or at the end of the short coast), carrying the derivative.
+export function createMotionTrack(position, velocity, {
+  min = -Infinity, max = Infinity, snaps = [], profile = MOTION.physics,
+} = {}) {
+  const { friction, coast, maxSpeed } = profile;
+  const v = clamp(velocity, -maxSpeed, maxSpeed);
+  const projected = position + v / friction;
+  const nearest = snaps.reduce((a, b) => Math.abs(b - projected) < Math.abs(a - projected) ? b : a, snaps[0]);
+  const target = clamp(nearest ?? projected, min, max);
+  const edge = v > 0 ? max : min;
+  const crossing = v ? (edge - position) / v * friction : Infinity;
+  const duration = !v || position < min || position > max ? 0 :
+    crossing >= 0 && crossing < 1 ? Math.min(coast, -Math.log1p(-crossing) / friction) : coast;
+  return seconds => {
+    const t = Number.isFinite(seconds) ? Math.max(0, seconds) : 0;
+    const speed = v * Math.exp(-friction * Math.min(duration, t));
+    const x = position + (v - speed) / friction;
+    return t < duration ? { position:x, velocity:speed, done:false }
+      : springAt(t - duration, x, speed, target, profile);
+  };
+}
+
+export function createVelocitySampler() {
+  const points = [];
+  return (value, time) => {
+    const last = points.at(-1);
+    if (last && (time < last.time || time - last.time > MOTION.gesture.sampleMs)) points.length = 0;
+    if (points.length && time === last.time) points.pop();
+    if (points.length > 1 && (value - last.value) * (last.value - points.at(-2).value) < 0) {
+      points.splice(0, points.length - 1);
+    }
+    points.push({value, time});
+    while (points.length > 1 && (points.length > 12 || time - points[0].time > MOTION.gesture.sampleMs)) points.shift();
+    const dt = time - points[0].time;
+    return dt > 0 ? clamp(1000 * (value - points[0].value) / dt, -MOTION.physics.maxSpeed, MOTION.physics.maxSpeed) : 0;
+  };
+}
+
+// P07 gates enhanced presentation only. It is independent of OS/WebView preferences.
+function skipSpatialMotion(view) {
+  return prefersReducedMotion(view) || view?.document?.documentElement?.dataset?.p07Ui === "disabled";
+}
+
+function lightMotion(view) {
+  const hardware = view?.navigator;
+  return hardware?.deviceMemory <= 2 || hardware?.hardwareConcurrency <= 2 || hardware?.connection?.saveData === true;
+}
+
 const activeFlips = new WeakMap();
-const DEFAULT_DURATION = 420;
-const DEFAULT_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+const gestureOwners = new WeakMap();
 
 function resolveView(container, explicitView) {
   return explicitView || container?.ownerDocument?.defaultView || globalThis.window;
@@ -119,229 +214,151 @@ function defaultKey(element, index) {
   return element?.dataset?.flipKey || element?.dataset?.workspaceKey || element?.id || `__idx_${index}`;
 }
 
-function isVisibleRect(rect) {
-  return Boolean(rect && (rect.width > 0 || rect.height > 0));
+function readRects(container, selector, getKey) {
+  const result = new Map();
+  const elements = container?.querySelectorAll?.(selector) || [];
+  let index = 0;
+  for (const element of elements) {
+    const key = getKey(element, index++);
+    if (element.hidden || element.classList?.contains?.("hidden")) continue;
+    const rect = element.getBoundingClientRect?.();
+    if (rect && (rect.width || rect.height)) result.set(key, { element, rect });
+  }
+  return result;
 }
 
-function cancelActiveFlip(element) {
-  const current = activeFlips.get(element);
-  if (!current) return null;
-  // Measure live mid-flight visual rect BEFORE cancelling so reversal starts from where the eye sees it.
-  let liveRect = null;
-  try {
-    liveRect = element.getBoundingClientRect();
-  } catch (_) {
-    liveRect = null;
-  }
-  current.generation += 1;
-  try { current.animation?.cancel(); } catch (_) {}
-  if (element.style) {
-    if (current.prevTransform !== undefined) element.style.transform = current.prevTransform;
-    if (current.prevOrigin !== undefined) element.style.transformOrigin = current.prevOrigin;
-  }
-  element.removeAttribute?.("data-flip-moving");
-  activeFlips.delete(element);
-  return liveRect;
+export function cancelFlip(element) {
+  activeFlips.get(element)?.cancel();
 }
 
-/**
- * Measure current bounding rects of candidate items before a DOM/layout mutation.
- * Interrupts any active FLIP animation smoothly and captures live mid-flight visual rects.
- */
-export function captureFlipSnapshot(container, {
-  selector = ":scope > *",
-  getKey = defaultKey,
-} = {}) {
-  const snapshot = new Map();
-  if (!container?.querySelectorAll) return snapshot;
-  const elements = [...container.querySelectorAll(selector)];
-  elements.forEach((element, index) => {
-    if (!element || element.hidden || element.classList?.contains?.("hidden")) return;
-    const liveRect = cancelActiveFlip(element);
-    const rect = liveRect || element.getBoundingClientRect?.();
-    if (!isVisibleRect(rect)) return;
-    snapshot.set(getKey(element, index), {
-      element,
-      rect: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
-    });
-  });
+export function cancelFlips(container, selector = ":scope > *") {
+  for (const el of container?.querySelectorAll?.(selector) || []) cancelFlip(el);
+}
+
+export function captureFlipSnapshot(container, { selector = ":scope > *", getKey = defaultKey } = {}) {
+  const snapshot = readRects(container, selector, getKey);
+  for (const entry of snapshot.values()) {
+    const state = activeFlips.get(entry.element);
+    if (state) Object.assign(entry, state.sample());
+  }
+  // Never interleave a cancellation/style write with First measurements.
+  cancelFlips(container, selector);
   return snapshot;
 }
 
-/**
- * Play bidirectional FLIP transitions between a pre-mutation snapshot and current DOM positions.
- */
-export function playFlipSnapshot(container, beforeSnapshot, {
-  selector = ":scope > *",
-  getKey = defaultKey,
-  duration = DEFAULT_DURATION,
-  easing = DEFAULT_EASING,
-  scale = true,
-  animateEnter = true,
-  doubleRaf = false,
-  view = null,
+function flipTrack(offset, velocity, duration, coast) {
+  // Normalize the physical clock to the inherited interaction duration.
+  const rate = MOTION.container / duration;
+  const track = coast ? createMotionTrack(offset, velocity / rate, { snaps: [0] })
+    : t => springAt(t, offset, velocity / rate);
+  return ms => {
+    const state = track(ms * rate / 1000);
+    return { position: state.position, velocity: state.velocity * rate };
+  };
+}
+
+export function playFlipSnapshot(container, before, {
+  selector = ":scope > *", getKey = defaultKey, duration = MOTION.container,
+  scale = true, animateEnter = true, doubleRaf = false, view = null, easing,
 } = {}) {
-  const hostView = resolveView(container, view);
-  const reduced = prefersReducedMotion(hostView);
-  const elements = container?.querySelectorAll ? [...container.querySelectorAll(selector)] : [];
-  if (!elements.length) {
-    return { animatedCount: 0, cancel() {}, finished: Promise.resolve() };
+  const win = resolveView(container, view);
+  const running = new Set();
+  const scope = createMotionScope(win);
+  let resolve;
+  const finished = new Promise(done => { resolve = done; });
+  function finish() {
+    if (running.size) return;
+    scope.dispose();
+    resolve();
   }
-
-  // Batch read all Last rects before any style writes (avoid layout thrashing).
-  const measurements = [];
-  elements.forEach((element, index) => {
-    if (!element || element.hidden || element.classList?.contains?.("hidden")) return;
-    const key = getKey(element, index);
-    const first = beforeSnapshot?.get(key)?.rect || null;
-    const last = element.getBoundingClientRect?.();
-    if (!isVisibleRect(last)) return;
-    measurements.push({ element, key, first, last });
-  });
-
-  if (reduced || typeof elements[0]?.animate !== "function") {
-    for (const { element } of measurements) cancelActiveFlip(element);
-    return { animatedCount: 0, cancel() {}, finished: Promise.resolve() };
+  function cancel() {
+    for (const state of running) state.cancel();
+    finish();
   }
-
-  const pendingAnimations = [];
-  const rafIds = [];
-  let cancelled = false;
-
-  const startElementAnimation = (element, keyframes, animDuration, animEasing, savedTransform = "", savedOrigin = "") => {
+  const control = { animatedCount:0, cancel, finished };
+  if (skipSpatialMotion(win) || win?.document?.hidden || duration <= 0) {
+    cancel();
+    return control;
+  }
+  const light = lightMotion(win);
+  const lastRects = readRects(container, selector, getKey);
+  const plans = [];
+  for (const [key, {element, rect:last}] of lastRects) {
+    if (typeof element.animate !== "function") continue;
+    const prior = before?.get(key);
+    if (!prior && !animateEnter) continue;
+    const first = prior?.rect;
+    const resize = first && scale && !light && last.width && last.height;
+    const dw = resize ? first.width - last.width : 0;
+    const dh = resize ? first.height - last.height : 0;
+    const dx = first ? first.left - last.left + dw / 2 : 0;
+    const dy = first ? first.top - last.top + dh / 2 : MOTION.distance;
+    const opacity = prior?.opacity ?? (first ? 1 : 0);
+    if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dw), Math.abs(dh)) < 0.5 && opacity === 1 &&
+        !prior?.vx && !prior?.vy) continue;
+    // Leave rows outside both viewports in their authoritative layout.
+    if (lastRects.size > MOTION.visibleLimit && (last.top > win.innerHeight && (!first || first.top > win.innerHeight) ||
+        last.bottom < 0 && (!first || first.bottom < 0))) continue;
+    const ms = light ? MOTION.fast : first ? duration : Math.min(duration, MOTION.drop);
+    const x = flipTrack(dx, prior?.vx || 0, ms, prior?.release);
+    const y = flipTrack(dy, prior?.vy || 0, ms, prior?.release);
+    const progress = flipTrack(1000, 0, ms, false);
+    const steps = light || easing ? 1 : Math.ceil(ms / MOTION.sampleMs);
+    const frames = [];
+    const independent = element.style && "translate" in element.style;
+    for (let i = 0; i <= steps; i++) {
+      const time = ms * i / steps;
+      const factor = i === steps ? 0 : progress(time).position / 1000;
+      const tx = (i === steps ? 0 : x(time).position).toFixed(2);
+      const ty = (i === steps ? 0 : y(time).position).toFixed(2);
+      const frame = independent ? { translate: tx + "px " + ty + "px" }
+        : { transform: `translate3d(${tx}px, ${ty}px, 0)` };
+      if (dw || dh) frame.scale = `${1 + factor * dw / last.width} ${1 + factor * dh / last.height}`;
+      if (opacity !== 1) frame.opacity = clamp(1 - (1 - opacity) * factor, 0, 1);
+      frames.push(frame);
+    }
+    plans.push({element, frames, ms, x, y, opacity});
+  }
+  // WAAPI owns only visual deltas. Never clear/restore the layout transform.
+  for (const {element, frames, ms, x, y, opacity} of plans) {
+    cancelFlip(element);
+    const animation = element.animate(frames, {
+      duration: ms, easing: easing || (light ? MOTION.easing : "linear"), fill:"backwards", composite: "translate" in frames[0] ? "replace" : "add",
+    });
+    let raf = null;
     const state = {
-      generation: 1,
-      animation: null,
-      prevTransform: savedTransform,
-      prevOrigin: savedOrigin,
+      sample() {
+        const time = animation.currentTime || 0;
+        return { vx:x(time).velocity, vy:y(time).velocity,
+          opacity: opacity === 1 ? 1 : Number(win.getComputedStyle(element).opacity) };
+      },
+      cancel() {
+        if (!running.delete(state)) return;
+        if (raf !== null) win.cancelAnimationFrame(raf);
+        animation.cancel();
+        activeFlips.delete(element);
+        element.removeAttribute?.("data-flip-moving");
+        finish();
+      },
     };
-    const prevState = activeFlips.get(element);
-    if (prevState) state.generation = prevState.generation + 1;
+    running.add(state);
     activeFlips.set(element, state);
     element.setAttribute?.("data-flip-moving", "true");
-    if (element.style) {
-      element.style.transform = "";
-      element.style.transformOrigin = scale ? "0 0" : "50% 50%";
+    animation.finished.then(state.cancel, state.cancel);
+    if (doubleRaf && win?.requestAnimationFrame && animation.pause) {
+      animation.pause();
+      raf = win.requestAnimationFrame(() => {
+        raf = win.requestAnimationFrame(() => { raf = null; animation.play(); });
+      });
     }
-    const animation = element.animate(keyframes, {
-      duration: animDuration,
-      easing: animEasing,
-      fill: "none",
-    });
-    state.animation = animation;
-    const cleanup = () => {
-      const current = activeFlips.get(element);
-      if (current !== state) return;
-      activeFlips.delete(element);
-      element.removeAttribute?.("data-flip-moving");
-      if (element.style) {
-        element.style.transform = savedTransform;
-        element.style.transformOrigin = savedOrigin;
-      }
-    };
-    animation.finished.then(cleanup, cleanup);
-    pendingAnimations.push(animation);
-  };
-
-  const toPlay = [];
-  for (const { element, first, last } of measurements) {
-    const savedTransform = element.style?.transform ?? "";
-    const savedOrigin = element.style?.transformOrigin ?? "";
-    if (!first) {
-      if (animateEnter) {
-        toPlay.push({
-          element,
-          keyframes: [
-            { opacity: 0, transform: "translate3d(0, 8px, 0) scale(0.97)" },
-            { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" },
-          ],
-          duration: Math.min(duration, 240),
-          easing,
-          invertTransform: null,
-          savedTransform,
-          savedOrigin,
-        });
-      }
-      continue;
-    }
-    const dx = first.left - last.left;
-    const dy = first.top - last.top;
-    const sx = scale && last.width > 0 ? first.width / last.width : 1;
-    const sy = scale && last.height > 0 ? first.height / last.height : 1;
-    const moved = Math.abs(dx) >= 0.5 || Math.abs(dy) >= 0.5;
-    const resized = scale && (Math.abs(sx - 1) >= 0.01 || Math.abs(sy - 1) >= 0.01);
-    if (!moved && !resized) continue;
-    const invertTransform = resized
-      ? `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`
-      : `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
-    const targetTransform = resized ? "translate3d(0, 0, 0) scale(1, 1)" : "translate3d(0, 0, 0)";
-    toPlay.push({
-      element,
-      keyframes: [{ transform: invertTransform }, { transform: targetTransform }],
-      duration,
-      easing,
-      invertTransform,
-      savedTransform,
-      savedOrigin,
-    });
   }
-
-  let resolveFinished;
-  const finished = new Promise((resolve) => { resolveFinished = resolve; });
-
-  const launchAll = () => {
-    if (cancelled) {
-      for (const item of toPlay) {
-        item.element.removeAttribute?.("data-flip-moving");
-        if (item.element.style) {
-          item.element.style.transform = item.savedTransform;
-          item.element.style.transformOrigin = item.savedOrigin;
-        }
-      }
-      resolveFinished();
-      return;
-    }
-    for (const item of toPlay) {
-      startElementAnimation(item.element, item.keyframes, item.duration, item.easing, item.savedTransform, item.savedOrigin);
-    }
-    Promise.allSettled(pendingAnimations.map((a) => a.finished)).then(() => resolveFinished());
-  };
-
-  if (doubleRaf && toPlay.length && typeof hostView?.requestAnimationFrame === "function") {
-    for (const item of toPlay) {
-      item.element.setAttribute?.("data-flip-moving", "true");
-      if (item.invertTransform && item.element.style) {
-        item.element.style.transformOrigin = scale ? "0 0" : "50% 50%";
-        item.element.style.transform = item.invertTransform;
-      }
-    }
-    const f1 = hostView.requestAnimationFrame(() => {
-      const f2 = hostView.requestAnimationFrame(launchAll);
-      rafIds.push(f2);
-    });
-    rafIds.push(f1);
-  } else {
-    launchAll();
-  }
-
-  return {
-    animatedCount: toPlay.length,
-    finished,
-    cancel() {
-      cancelled = true;
-      for (const id of rafIds) hostView?.cancelAnimationFrame?.(id);
-      rafIds.length = 0;
-      for (const item of toPlay) {
-        item.element.removeAttribute?.("data-flip-moving");
-        if (item.element.style) {
-          item.element.style.transform = "";
-          item.element.style.transformOrigin = "";
-        }
-        cancelActiveFlip(item.element);
-      }
-      resolveFinished();
-    },
-  };
+  control.animatedCount = running.size;
+  if (running.size) {
+    scope.listen(win, "pagehide", cancel);
+    scope.listen(win?.document, "visibilitychange", () => { if (win.document.hidden) cancel(); });
+    scope.listen(win?.matchMedia?.("(prefers-reduced-motion: reduce)"), "change", cancel);
+  } else finish();
+  return control;
 }
 
 /**
@@ -364,189 +381,177 @@ export function createDragSortController(container, {
   onOrderChange = null,
   onDragStateChange = null,
   axis = "auto",
-  threshold = 6,
+  threshold = MOTION.gesture.distance,
   view = null,
 } = {}) {
   if (!container?.addEventListener) return { dispose() {}, cancel() {} };
   const hostView = resolveView(container, view);
   const doc = container.ownerDocument || globalThis.document;
   let drag = null;
-  let rafId = 0;
-
+  let rafId = null;
+  const scope = createMotionScope(hostView);
+  const options = {selector:itemSelector, getKey, scale:false, animateEnter:false, view:hostView};
   const getItems = () => [...container.querySelectorAll(itemSelector)];
-  const isEditable = (target) => Boolean(target?.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
+  const isEditable = target => Boolean(target?.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
 
-  function clearDragVisuals(item) {
-    if (!item) return;
-    item.removeAttribute("data-dragging");
-    if (item.style) {
-      item.style.transform = "";
-      item.style.zIndex = "";
-      item.style.pointerEvents = "";
-    }
+  function release(current) {
+    drag = null;
+    gestureOwners.delete(doc);
+    if (rafId !== null) hostView.cancelAnimationFrame(rafId);
+    rafId = null;
+    if (container.hasPointerCapture?.(current.pointerId)) container.releasePointerCapture(current.pointerId);
+    if (!current.moved) return;
+    current.item.style.translate = current.translate;
+    current.item.removeAttribute("data-dragging");
+    container.removeAttribute("data-drag-active");
   }
 
-  function cancelDrag(revert = true) {
-    if (rafId) hostView?.cancelAnimationFrame?.(rafId);
-    rafId = 0;
+  function cancelDrag(animate = true) {
+    if (!animate) cancelFlips(container, itemSelector);
     if (!drag) return;
     const current = drag;
-    drag = null;
-    clearDragVisuals(current.item);
-    container.removeAttribute("data-drag-active");
-    if (revert && current.moved) {
-      flipLayout(container, () => {
-        for (const node of current.initialOrder) {
-          if (node.parentNode === container) container.append(node);
-        }
-      }, { selector: itemSelector, getKey, duration: 280, scale: false, animateEnter: false, view: hostView });
+    const before = animate && current.moved ? captureFlipSnapshot(container, options) : null;
+    release(current);
+    if (!current.moved) return;
+    // Only the dragged node ever moved. Keep hidden and unrelated siblings in place.
+    if (current.item.parentNode === container && current.item.nextElementSibling !== current.anchor) {
+      container.insertBefore(current.item, current.anchor?.parentNode === container ? current.anchor : null);
     }
-    onDragStateChange?.({ dragging: false, cancelled: true, key: current.key });
+    if (before) playFlipSnapshot(container, before, {...options, duration:MOTION.sheet});
+    if (animate && current.focused && current.handle.isConnected) current.handle.focus({preventScroll:true});
+    onDragStateChange?.({ dragging:false, cancelled:true, key:current.key });
+  }
+
+  function measure() {
+    const grid = container.getBoundingClientRect();
+    const slots = readRects(container, itemSelector, getKey);
+    const rect = slots.get(drag.key)?.rect;
+    if (!rect) return false;
+    drag.left = rect.left - drag.tx;
+    drag.top = rect.top - drag.ty;
+    drag.width = rect.width;
+    drag.height = rect.height;
+    drag.grid = grid;
+    drag.slots = slots;
+    return true;
   }
 
   function updateDragFrame() {
-    rafId = 0;
-    if (!drag) return;
-    const dx = drag.latestX - drag.startX;
-    const dy = drag.latestY - drag.startY;
-    if (!drag.moved && Math.hypot(dx, dy) < threshold) return;
-    if (!drag.moved) {
-      drag.moved = true;
-      drag.item.setAttribute("data-dragging", "true");
-      container.setAttribute("data-drag-active", "true");
-      if (drag.item.style) {
-        drag.item.style.zIndex = "12";
-      }
-      onDragStateChange?.({ dragging: true, key: drag.key });
-    }
-
-    // Pointer-only frames use the last measured slots. Scroll and resize
-    // invalidate viewport coordinates, and a reorder changes grid geometry.
-    if (!drag.slots) drag.slots = measureSlots(drag.item);
-    const pointerX = drag.latestX;
-    const pointerY = drag.latestY;
-    let targetSibling = null;
-    let insertBefore = true;
-
-    for (const [sibling, rect] of drag.slots) {
-      if (sibling.hasAttribute?.("data-flip-moving")) continue;
-      if (
-        pointerX >= rect.left && pointerX <= rect.right &&
-        pointerY >= rect.top && pointerY <= rect.bottom
-      ) {
-        const siblingsAll = getItems();
-        const myIndex = siblingsAll.indexOf(drag.item);
-        const targetIndex = siblingsAll.indexOf(sibling);
-        targetSibling = sibling;
-        insertBefore = targetIndex < myIndex;
-        break;
-      }
-    }
-
-    if (targetSibling) {
-      const before = captureFlipSnapshot(container, { selector: itemSelector, getKey });
-      // Keep the dragged item out of FLIP snapshot override so pointer follow stays 1:1.
+    rafId = null;
+    if (!drag?.moved) return;
+    cancelFlip(drag.item);
+    if (!drag.slots && !measure()) return cancelDrag(false);
+    const {item, latestX:x, latestY:y} = drag;
+    for (const {element, rect} of drag.slots.values()) {
+      if (element === item || (axis !== "y" && (x < rect.left || x > rect.right)) ||
+          (axis !== "x" && (y < rect.top || y > rect.bottom))) continue;
+      const items = getItems();
+      const anchor = items.indexOf(element) < items.indexOf(item) ? element : element.nextElementSibling;
+      const before = captureFlipSnapshot(container, options);
       before.delete(drag.key);
-      if (drag.item.style) drag.item.style.transform = "";
-      const prevSlot = drag.item.getBoundingClientRect();
-      const anchor = insertBefore ? targetSibling : targetSibling.nextElementSibling;
-      if (container.moveBefore) container.moveBefore(drag.item, anchor);
-      else container.insertBefore(drag.item, anchor);
-      const nextSlot = drag.item.getBoundingClientRect();
-      drag.startX += nextSlot.left - prevSlot.left;
-      drag.startY += nextSlot.top - prevSlot.top;
-      drag.slots = measureSlots(drag.item);
-      playFlipSnapshot(container, before, {
-        selector: itemSelector,
-        getKey,
-        duration: 280,
-        scale: false,
-        animateEnter: false,
-        view: hostView,
-      });
+      if (container.moveBefore) container.moveBefore(item, anchor);
+      else container.insertBefore(item, anchor);
+      if (!measure()) return cancelDrag(false);
+      playFlipSnapshot(container, before, {...options, duration:MOTION.sheet});
+      break;
     }
-    const x = (drag.latestX - drag.startX).toFixed(1);
-    const y = (drag.latestY - drag.startY).toFixed(1);
-    drag.item.style.transform = `translate3d(${x}px, ${y}px, 0)${drag.scale}`;
-  }
-
-  function measureSlots(item) {
-    return getItems().filter(node => node !== item && !node.hidden)
-      .map(node => [node, node.getBoundingClientRect()]);
+    const {grid, left, top, width, height} = drag;
+    const bound = skipSpatialMotion(hostView) ? clamp : resistBounds;
+    const tx = bound(x - drag.grabX, grid.left, Math.max(grid.left,grid.right-width)) - left;
+    const ty = bound(y - drag.grabY, grid.top, Math.max(grid.top,grid.bottom-height)) - top;
+    drag.tx = axis === "y" ? 0 : tx;
+    drag.ty = axis === "x" ? 0 : ty;
+    item.style.translate = drag.tx + "px " + drag.ty + "px";
   }
 
   function invalidateSlots() {
-    if (drag) drag.slots = null;
+    if (!drag) return;
+    drag.slots = null;
+    if (drag.moved && rafId === null && hostView.requestAnimationFrame) {
+      rafId = hostView.requestAnimationFrame(updateDragFrame);
+    }
   }
 
   function onPointerDown(event) {
-    if (event.button !== 0 || event.isPrimary === false) return;
-    const handle = handleSelector ? event.target?.closest?.(handleSelector) : event.target?.closest?.(itemSelector);
-    if (!handle || !container.contains(handle)) return;
-    const item = handle.closest(itemSelector);
-    if (!item || !container.contains(item)) return;
-    // Allow dedicated drag handle buttons, but skip unrelated interactive controls inside items.
-    if (!handleSelector && event.target?.closest?.("button, a, input, select, textarea")) return;
-    event.preventDefault();
+    if (gestureOwners.has(doc) || event.defaultPrevented || event.button !== 0 || event.isPrimary === false) return;
+    const handle = event.target?.closest?.(handleSelector || itemSelector);
+    const item = handle?.closest(itemSelector);
+    if (!item || item.parentNode !== container || isEditable(event.target)) return;
+    if (!handleSelector && event.target?.closest?.("button, a")) return;
+    if (event.pointerType === "touch" && (event.clientX < MOTION.gesture.edge ||
+        event.clientX > hostView.innerWidth - MOTION.gesture.edge)) return;
+    const rect = item.getBoundingClientRect();
+    gestureOwners.set(doc, container);
     const initialOrder = getItems();
-    cancelActiveFlip(item);
+    const sampleX = createVelocitySampler(), sampleY = createVelocitySampler();
+    sampleX(event.clientX, event.timeStamp);
+    sampleY(event.clientY, event.timeStamp);
     drag = {
-      item,
-      handle,
-      key: getKey(item, initialOrder.indexOf(item)),
-      pointerId: event.pointerId,
-      startX: event.clientX,
-      startY: event.clientY,
-      latestX: event.clientX,
-      latestY: event.clientY,
-      slots: measureSlots(item),
-      scale: prefersReducedMotion(hostView) ? "" : " scale(1.02)",
-      moved: false,
-      initialOrder,
+      item, handle, initialOrder, anchor:item.nextElementSibling, key:getKey(item, initialOrder.indexOf(item)),
+      pointerId:event.pointerId, startX:event.clientX, startY:event.clientY,
+      grabX:event.clientX-rect.left, grabY:event.clientY-rect.top,
+      tx:0, ty:0, translate:item.style.translate, sampleX, sampleY,
     };
+    if (handleSelector && event.pointerType !== "touch") event.preventDefault();
   }
 
   function onPointerMove(event) {
     if (!drag || event.pointerId !== drag.pointerId) return;
+    const dx = event.clientX - drag.startX, dy = event.clientY - drag.startY;
     drag.latestX = event.clientX;
     drag.latestY = event.clientY;
-    if (!rafId && hostView?.requestAnimationFrame) {
-      rafId = hostView.requestAnimationFrame(updateDragFrame);
-    } else if (!hostView?.requestAnimationFrame) {
-      updateDragFrame();
+    const vx = drag.sampleX(event.clientX, event.timeStamp);
+    const vy = drag.sampleY(event.clientY, event.timeStamp);
+    if (!drag.moved) {
+      const distance = Math.hypot(dx,dy);
+      if (distance < threshold && (distance < threshold/2 || Math.hypot(vx,vy) < MOTION.gesture.fling)) return;
+      const direction = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if ((axis === "x" || axis === "y") && direction !== axis) return cancelDrag();
+      // Capture on the stable container, never on a node that may be reparented.
+      try { container.setPointerCapture?.(event.pointerId); }
+      catch (error) {
+        if (error.name !== "NotFoundError") throw error;
+        return cancelDrag();
+      }
+      drag.focused = doc.activeElement === drag.handle;
+      drag.moved = true;
+      drag.item.setAttribute("data-dragging","true");
+      container.setAttribute("data-drag-active","true");
+      onDragStateChange?.({dragging:true, key:drag.key, direction});
     }
+    if (!hostView.requestAnimationFrame) updateDragFrame();
+    else if (rafId === null) rafId = hostView.requestAnimationFrame(updateDragFrame);
   }
 
   function onPointerEnd(event) {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    if (event.type === "pointercancel") {
-      cancelDrag(true);
+    if (event.type !== "pointerup") {
+      if (event.type !== "lostpointercapture" || event.target === container) cancelDrag();
       return;
     }
-    if (rafId) {
-      hostView?.cancelAnimationFrame?.(rafId);
-      rafId = 0;
+    if (!drag.moved) return release(drag);
+    if (rafId !== null || drag.latestX !== event.clientX || drag.latestY !== event.clientY) {
+      if (rafId !== null) hostView.cancelAnimationFrame(rafId);
+      drag.latestX = event.clientX;
+      drag.latestY = event.clientY;
       updateDragFrame();
     }
+    if (!drag) return;
     const current = drag;
-    drag = null;
-    const moved = current.moved;
-    const beforeDrop = moved ? captureFlipSnapshot(container, { selector: itemSelector, getKey }) : null;
-    clearDragVisuals(current.item);
-    container.removeAttribute("data-drag-active");
-    if (moved && beforeDrop) {
-      playFlipSnapshot(container, beforeDrop, {
-        selector: itemSelector,
-        getKey,
-        duration: 240,
-        scale: false,
-        animateEnter: false,
-        view: hostView,
-      });
-      const orderKeys = getItems().map((node, index) => getKey(node, index));
-      onOrderChange?.(orderKeys, { trigger: "pointer", key: current.key });
+    const before = captureFlipSnapshot(container, options);
+    const entry = before.get(current.key);
+    if (entry && !lightMotion(hostView)) {
+      entry.release = true;
+      entry.vx = axis === "y" ? 0 : current.sampleX(event.clientX,event.timeStamp);
+      entry.vy = axis === "x" ? 0 : current.sampleY(event.clientY,event.timeStamp);
     }
-    onDragStateChange?.({ dragging: false, cancelled: false, committed: moved, key: current.key });
+    release(current);
+    const items = getItems();
+    const changed = items.some((node,i) => current.initialOrder[i] !== node);
+    if (changed) onOrderChange?.(items.map((node,i)=>getKey(node,i)), {trigger:"pointer", key:current.key});
+    playFlipSnapshot(container, before, {...options, duration:MOTION.drop});
+    if (current.focused && current.handle.isConnected) current.handle.focus({preventScroll:true});
+    onDragStateChange?.({dragging:false, cancelled:false, committed:changed, key:current.key});
   }
 
   function resolveKeyboardDelta(key, items) {
@@ -571,7 +576,7 @@ export function createDragSortController(container, {
   }
 
   function onContainerKeyDown(event) {
-    if (drag || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (gestureOwners.has(doc) || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (isEditable(event.target)) return;
     const handle = handleSelector
       ? event.target?.closest?.(handleSelector)
@@ -601,7 +606,7 @@ export function createDragSortController(container, {
     }, {
       selector: itemSelector,
       getKey,
-      duration: 240,
+      duration: MOTION.drop,
       scale: false,
       animateEnter: false,
       view: hostView,
@@ -621,27 +626,24 @@ export function createDragSortController(container, {
     }
   }
 
-  hostView?.addEventListener?.("scroll", invalidateSlots, true);
-  hostView?.addEventListener?.("resize", invalidateSlots);
-  container.addEventListener("pointerdown", onPointerDown);
-  container.addEventListener("keydown", onContainerKeyDown);
-  doc?.addEventListener?.("pointermove", onPointerMove);
-  doc?.addEventListener?.("pointerup", onPointerEnd);
-  doc?.addEventListener?.("pointercancel", onPointerEnd);
-  doc?.addEventListener?.("keydown", onKeyDown);
-
+  scope.listen(hostView, "scroll", invalidateSlots, true);
+  scope.listen(hostView, "resize", invalidateSlots);
+  scope.listen(hostView, "blur", () => cancelDrag());
+  scope.listen(hostView, "pagehide", () => cancelDrag(false));
+  scope.listen(doc, "visibilitychange", () => { if (doc.hidden) cancelDrag(false); });
+  scope.listen(container, "pointerdown", onPointerDown);
+  scope.listen(container, "keydown", onContainerKeyDown);
+  scope.listen(container, "lostpointercapture", onPointerEnd);
+  scope.listen(doc, "pointermove", onPointerMove);
+  scope.listen(doc, "pointerup", onPointerEnd);
+  scope.listen(doc, "pointercancel", onPointerEnd);
+  scope.listen(doc, "keydown", onKeyDown);
   return {
     cancel: () => cancelDrag(true),
+    reset: () => cancelDrag(false),
     dispose() {
       cancelDrag(false);
-      hostView?.removeEventListener?.("scroll", invalidateSlots, true);
-      hostView?.removeEventListener?.("resize", invalidateSlots);
-      container.removeEventListener("pointerdown", onPointerDown);
-      container.removeEventListener("keydown", onContainerKeyDown);
-      doc?.removeEventListener?.("pointermove", onPointerMove);
-      doc?.removeEventListener?.("pointerup", onPointerEnd);
-      doc?.removeEventListener?.("pointercancel", onPointerEnd);
-      doc?.removeEventListener?.("keydown", onKeyDown);
+      scope.dispose();
     },
   };
 }
@@ -1323,9 +1325,11 @@ export function attachSheetAdapter(modalLayer, {
         { transform: `translate3d(0, ${startDy.toFixed(1)}px, 0)` },
         { transform: "translate3d(0, 0, 0)" },
       ],
-      { duration: 280, easing: "cubic-bezier(0.22, 1, 0.36, 1)", fill: "none" },
+      { duration: MOTION.sheet, easing: MOTION.spring, fill: "none" },
     );
-    snapAnim.finished.then(() => { snapAnim = null; }, () => { snapAnim = null; });
+    const current = snapAnim;
+    const clear = () => { if (snapAnim === current) snapAnim = null; };
+    current.finished.then(clear, clear);
   }
 
   function findScrollableAncestor(target) {
@@ -1341,7 +1345,7 @@ export function attachSheetAdapter(modalLayer, {
   }
 
   function onPointerDown(event) {
-    if (!canSwipeDismiss || modalLayer.classList?.contains?.("hidden")) return;
+    if (drag || event.defaultPrevented || gestureOwners.has(doc) || !canSwipeDismiss || modalLayer.classList?.contains?.("hidden")) return;
     if (!syncMode()) return;
     if (event.button !== 0 || event.isPrimary === false) return;
     const onHandle = handleEl && (event.target === handleEl || handleEl.contains?.(event.target));
@@ -1374,7 +1378,7 @@ export function attachSheetAdapter(modalLayer, {
     if (!drag || event.pointerId !== drag.pointerId) return;
     const rawDy = event.clientY - drag.startY;
     if (!drag.moved) {
-      if (Math.abs(rawDy) < 6) return;
+      if (Math.abs(rawDy) < MOTION.gesture.distance) return;
       // If user scrolls inside body or nested scroll pane, yield to native scroll unless on handle.
       if (!drag.onHandle && drag.scroller && (rawDy < 0 || (drag.scroller.scrollTop || 0) > 2)) {
         drag = null;
@@ -1390,11 +1394,8 @@ export function attachSheetAdapter(modalLayer, {
     drag.prevAt = now;
     drag.latestY = event.clientY;
     if (drag.moved && event.cancelable) event.preventDefault();
-    if (!rafId && view?.requestAnimationFrame) {
-      rafId = view.requestAnimationFrame(applyDragFrame);
-    } else {
-      applyDragFrame();
-    }
+    if (!view?.requestAnimationFrame) applyDragFrame();
+    else if (!rafId) rafId = view.requestAnimationFrame(applyDragFrame);
   }
 
   function onPointerEnd(event) {
@@ -1411,7 +1412,7 @@ export function attachSheetAdapter(modalLayer, {
     const dy = drag.currentDy;
     const vy = drag.velocityY;
     const threshold = Math.min(130, Math.max(72, drag.panelHeight * 0.28));
-    if (dy > threshold || (dy > 56 && vy > 0.65)) {
+    if (dy > threshold || (dy > 56 && vy * 1000 > MOTION.gesture.fling)) {
       drag = null;
       panelEl.removeAttribute?.("data-sheet-dragging");
       const finishClose = () => {
@@ -1433,12 +1434,14 @@ export function attachSheetAdapter(modalLayer, {
         ],
         { duration: 160, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "forwards" },
       );
-      snapAnim.finished.then(() => {
+      const closing = snapAnim;
+      closing.finished.then(() => {
+        if (snapAnim !== closing) return;
         snapAnim = null;
+        closing.cancel();
         finishClose();
       }, () => {
-        snapAnim = null;
-        finishClose();
+        if (snapAnim === closing) snapAnim = null;
       });
       return;
     }
@@ -2097,6 +2100,7 @@ export function installMotionGlobal(target = typeof window === "undefined" ? glo
     prefersReducedMotion,
     motionDuration,
     createMotionScope,
+    springAt, createMotionTrack, createVelocitySampler, resistBounds, cancelFlips,
     setControlFeedbackState,
     createTabSkeletonSwitcher,
     attachFileDropFeedback,
@@ -2155,7 +2159,7 @@ export function installMotionSystem(doc = globalThis.document) {
   }
 
   function press(node) {
-    if (!usable(node) || node.hasAttribute?.("data-widget-drag") || node.hasAttribute?.("data-drag-handle")) return;
+    if (!usable(node) || node.hasAttribute?.("data-widget-drag") || node.hasAttribute?.("data-drag-handle") || node.hasAttribute?.("data-workspace-drag-handle")) return;
     clear(node);
     pressed.set(node, { at: clock(), timer: null });
     node.setAttribute?.("data-aeris-pressed", "true");

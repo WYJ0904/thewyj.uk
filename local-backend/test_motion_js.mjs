@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { installMotionSystem, pressedReleaseDelay, motionDuration, prefersReducedMotion } from '../js/core/motion.js';
+import { MOTION, springAt, createMotionTrack, createVelocitySampler, resistBounds, flipLayout, installMotionSystem, pressedReleaseDelay, motionDuration, prefersReducedMotion } from '../js/core/motion.js';
 
 function fixture(reduced=false){
  let time=0,id=0;const timers=new Map(),events=new Map(),windowEvents=new Map(),observers=[];
@@ -54,3 +54,67 @@ selected=register;t.observers[1]([{target:register}]);selected=login;t.observers
 selected=register;t.observers[1]([{target:register}]);flush();assert.equal(group.indicator.style.transform,'translateX(100px)');assert.equal(group.indicator.style.width,'100px');
 t.observers[1]([{target:register}]);stopTabs();assert.equal(frames.size,0);
 console.log('PASS motion: cancellation, short tap, keyboard, duplicate install, interruption, programmatic reopen, reduced motion and large disclosure');
+
+for (const damping of [42, 50, 64]) {
+  const profile = {...MOTION.physics, damping};
+  const at = seconds => springAt(seconds, 80, -300, 12, profile);
+  assert.deepEqual(at(-1), at(0));
+  assert.deepEqual(at(NaN), at(0));
+  assert.deepEqual(at(60), { position:12, velocity:0, done:true });
+  const initial = at(0);
+  for (const hz of [60, 90, 120, 144]) {
+    let state = initial;
+    for (let i = 0; i < hz / 6; i++) state = springAt(1/hz, state.position, state.velocity, 12, profile);
+    assert.ok(Math.abs(state.position - at(1/6).position) < 1e-8);
+    assert.ok(Math.abs(state.velocity - at(1/6).velocity) < 1e-8);
+  }
+}
+const bound = createMotionTrack(98, 900, {min:0, max:100});
+assert.ok(bound(.01).position > 100);
+assert.deepEqual(bound(10), {position:100,velocity:0,done:true});
+const crossing = -Math.log1p(-2*18/900)/18;
+assert.ok(Math.abs(bound(crossing-1e-8).velocity - bound(crossing+1e-8).velocity) < .01);
+assert.equal(createMotionTrack(12,720,{snaps:[0,50,100]})(10).position,50);
+assert.ok(resistBounds(-120,0,100) < 0 && resistBounds(-120,0,100) > -56);
+const sample = createVelocitySampler();
+assert.equal(sample(0,0),0);
+assert.equal(sample(10,10),1000);
+assert.equal(sample(5,15),-1000);
+assert.equal(sample(10,200),0);
+assert.equal(sample(12,200),0);
+assert.equal(sample(100,201),MOTION.physics.maxSpeed);
+
+// Cancel pending double-RAF and call an obsolete handle after its replacement starts.
+let left=0;
+const style={transform:'rotate(2deg)'};
+const marks=new Set();
+const node={
+  style, getBoundingClientRect:()=>({left,top:0,width:20,height:20}),
+  setAttribute:k=>marks.add(k), removeAttribute:k=>marks.delete(k),
+  animate() {
+    let finish;
+    const finished=new Promise(resolve=>{ finish=resolve; });
+    return {finished, pause(){}, play(){}, cancel:finish};
+  },
+};
+const group52={querySelectorAll:()=>[node]};
+const opts={view:t.view,doubleRaf:true};
+const disabledView={...t.view,document:{documentElement:{dataset:{p07Ui:'disabled',androidReducedMotion:'true'}}}};
+assert.equal(motionDuration('expand',disabledView),0);
+disabledView.document.documentElement.dataset.androidReducedMotion='false';
+assert.equal(motionDuration('expand',disabledView),200);
+assert.equal(flipLayout(group52,()=>{ left=20; },{view:disabledView}).animatedCount,0);
+const old=flipLayout(group52,()=>{ left=40; },opts);
+assert.equal(frames.size,1);
+flush();
+const replacement=flipLayout(group52,()=>{ left=0; },opts);
+old.cancel();
+await old.finished;
+assert.equal(frames.size,1);
+assert.ok(marks.has('data-flip-moving'));
+replacement.cancel();
+await replacement.finished;
+assert.equal(frames.size,0);
+assert.equal(marks.size,0);
+assert.equal(style.transform,'rotate(2deg)');
+console.log('PASS Task52 physics, sampling, reversal, stale cancellation and RAF teardown');

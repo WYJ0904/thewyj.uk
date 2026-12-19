@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261215-aeris-task50-profile-blog';
-import {emptyLearningStore,parseLearningStore,parseIssuedQuestion,enqueueAnswer} from './mastery-state.js?release=20261215-aeris-task50-profile-blog';
+import { t } from '../core/i18n.js?release=20261219-aeris-task52-motion';
+import {emptyLearningStore,parseLearningStore,parseIssuedQuestion,enqueueAnswer} from './mastery-state.js?release=20261219-aeris-task52-motion';
 
 export const MASTERY_JOURNAL_DB='aeris-mastery-outbox-v1';
 export function createMasteryJournal(indexedDB=globalThis.indexedDB){
