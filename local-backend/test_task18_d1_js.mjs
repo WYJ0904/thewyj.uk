@@ -412,7 +412,8 @@ try {
     .bind(USERS.adminOne.id, concurrentInput.idempotency_key).first()).count), 1);
   completed += 1;
 
-  const source = await readFile(path.join(ROOT, "app.js"), "utf8");
+  const source = (await Promise.all(["app.js", "js/account/site-messages.js"].map(file =>
+    readFile(path.join(ROOT, file), "utf8")))).join("\n");
   assert.match(source, /\$\("siteMessageBody"\)\.textContent = next\.body/);
   assert.doesNotMatch(source, /siteMessageBody"\)\.innerHTML\s*=/);
   assert.match(source, /dismissActiveSiteMessage/);

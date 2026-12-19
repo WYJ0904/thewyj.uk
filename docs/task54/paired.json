@@ -1,0 +1,53 @@
+{
+  "chrome": "159.0.8154.59",
+  "samples": [
+    {
+      "phase": "before",
+      "ready": 2676,
+      "dom": 675,
+      "js": 68
+    },
+    {
+      "phase": "after",
+      "ready": 2107,
+      "dom": 549,
+      "js": 94
+    },
+    {
+      "phase": "after",
+      "ready": 2081,
+      "dom": 529,
+      "js": 94
+    },
+    {
+      "phase": "before",
+      "ready": 1960,
+      "dom": 401,
+      "js": 68
+    },
+    {
+      "phase": "after",
+      "ready": 2016,
+      "dom": 454,
+      "js": 94
+    },
+    {
+      "phase": "before",
+      "ready": 2085,
+      "dom": 471,
+      "js": 68
+    },
+    {
+      "phase": "before",
+      "ready": 2141,
+      "dom": 439,
+      "js": 68
+    },
+    {
+      "phase": "after",
+      "ready": 2024,
+      "dom": 423,
+      "js": 94
+    }
+  ]
+}
