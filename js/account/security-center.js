@@ -371,6 +371,7 @@ export function createSecurityCenter({
         return {
           label:ui(message.archived_at?'security.restore':'security.archive'),
           text:row.querySelector('.nc-item-main'),
+          header:row.querySelector('.nc-item-top'),
           control,
           run:button=>archiveMessage(node,button,message,control),
         };

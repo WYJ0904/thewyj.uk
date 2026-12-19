@@ -237,6 +237,7 @@ export function attachSwipeActions(container, selector, actionFor) {
     row.style.removeProperty("--swipe-x");
     row.style.removeProperty("--swipe-lead");
     row.style.removeProperty("--swipe-inset");
+    row.style.removeProperty("--swipe-header-height");
     row = button = session = null;
     restore?.focus({ preventScroll: true });
   }
@@ -284,7 +285,8 @@ export function attachSwipeActions(container, selector, actionFor) {
     width = button.offsetWidth;
     // Measure once, including localized leading badges. Keep the start of the
     // identifying text in view while the rest of the foreground keeps moving.
-    const lead = Math.max(0, action.text.getBoundingClientRect().left - row.getBoundingClientRect().left - 14);
+    const lead = action.text.getBoundingClientRect().left - row.getBoundingClientRect().left - 14;
+    if (action.header) row.style.setProperty("--swipe-header-height", action.header.offsetHeight + "px");
     row.style.setProperty("--swipe-lead", lead + "px");
     row.style.setProperty("--swipe-inset", Math.max(0, width - lead) + "px");
     return width > 0;

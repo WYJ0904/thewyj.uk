@@ -6073,12 +6073,14 @@ input[type="checkbox"].nc-pref-toggle {
 }
 [data-swiping] :is(.nc-item-main, .finance-transaction-title-col) {
   translate: max(0px, calc(0px - var(--swipe-x, 0px) - var(--swipe-lead, 0px))) 0;
-}
-[data-swiping] :is(.nc-item-title-row, .nc-item-snippet, .finance-transaction-title-col) {
   padding-inline-end: var(--swipe-inset, 0px);
 }
-[data-swiping] .nc-item-top time {
-  translate: min(0px, calc(var(--swipe-x, 0px) + var(--swipe-lead, 0px))) 0;
+/* Keep the original header height. A timestamp that no longer fits wraps
+   below the clip instead of covering priority or moving the next row. */
+[data-swiping] .nc-item-top {
+  block-size: var(--swipe-header-height, auto);
+  align-content: flex-start;
+  overflow: clip;
 }
 /* Do not shift the normal Delete target under a finger or show Edit twice. */
 #financeTransactionList [data-swiping] .finance-row-actions {
@@ -6088,6 +6090,9 @@ input[type="checkbox"].nc-pref-toggle {
   /* The stacked layout puts the amount and timestamp at the left edge. */
   html[data-p07-ui="enabled"] [data-swiping] > :is(.finance-transaction-side, .finance-transaction-time, .finance-transaction-cat) {
     translate: none;
+  }
+  html[data-p07-ui="disabled"] [data-swiping] > .finance-transaction-time {
+    translate: 14px 0;
   }
 }
 #task27Inbox .nc-item > .swipe-action,
