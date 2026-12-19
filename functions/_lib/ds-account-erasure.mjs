@@ -127,12 +127,24 @@ export async function accountErasureWalletLink(db, env, subject) {
 // Only an exact issued audience grant can cause an account lookup in DS.
 export async function accountErasureWalletStatus(db, env, subject) {
   const link = await accountErasureWalletLink(db, env, subject);
-  if (!link.linked) return link;
+  const lifecycle = env?.TASK73_LIFECYCLE === '1';
+  if (!link.linked && !lifecycle) return link;
+  if (lifecycle && (!link.audience || !link.hasGrants)) return null;
   const config = env && callbackConfig(env);
   if (!config) return null;
   try {
     const result = await signedRequest(config, await signingKey(config.secret), walletStatusPath,
-      'ds-account-erasure-wallet-v1', { issuer: config.audience[0], subject });
+      'ds-account-erasure-wallet-v1', { issuer: config.audience[0], subject, ...(lifecycle ? { lifecycle: true } : {}) });
+    if (lifecycle) {
+      if (!link.linked) return result?.unlinked === true && Object.keys(result).length === 1
+        ? { ...link, paid: '0', gift: '0', requiresAcknowledgement: false } : null;
+      if (!opaque(result?.walletRevision) || ![result.paid,result.gift].every(x =>
+        typeof x === 'string' && /^(0|[1-9][0-9]{0,18})$/.test(x)) ||
+        typeof result.protected !== 'boolean' || typeof result.blocked !== 'boolean' ||
+        result.requiresAcknowledgement !== (BigInt(result.paid) + BigInt(result.gift) > 0n)) return null;
+      return { ...link, paid: result.paid, gift: result.gift, protected: result.protected,
+        blocked: result.blocked, requiresAcknowledgement: result.requiresAcknowledgement, walletRevision: result.walletRevision };
+    }
     return typeof result?.requiresAcknowledgement === 'boolean' && opaque(result.walletRevision) && Object.keys(result).length === 2
       ? { ...link, requiresAcknowledgement: result.requiresAcknowledgement, walletRevision: result.walletRevision }
       : null;
@@ -144,14 +156,15 @@ export async function accountErasureWalletStatus(db, env, subject) {
 const prepareConflicts = new Set(['WALLET_CHANGED', 'WALLET_ACK_REQUIRED',
   'WALLET_PREPARATION_CONFLICT', 'WALLET_PREPARATION_EXPIRED']);
 
-export async function prepareAccountErasureWallet(env, subject, walletRevision, acknowledged) {
+export async function prepareAccountErasureWallet(env, subject, walletRevision, acknowledged, inactivity = false) {
   const config = env && callbackConfig(env);
   if (!config || !opaque(walletRevision)) return null;
   const intentId = crypto.randomUUID().replaceAll('-', '');
   try {
     const result = await signedRequest(config, await signingKey(config.secret), walletPreparePath,
       'ds-account-erasure-wallet-prepare-v1',
-      { issuer: config.audience[0], subject, intentId, walletRevision, acknowledged }, true);
+      { issuer: config.audience[0], subject, intentId, walletRevision, acknowledged,
+        ...(env.TASK73_LIFECYCLE === '1' ? { lifecycle: inactivity ? 'inactive' : true } : {}) }, true);
     if (prepareConflicts.has(result?.error) && Object.keys(result).length === 1) return result.error;
     const expiry = result?.expiresAt;
     const now = unixTime();
