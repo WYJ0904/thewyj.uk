@@ -58,6 +58,10 @@ try {
   await page.waitForTimeout(450);
   await toggle.click();
   assert.equal(await root.evaluate(el=>el.getAnimations({subtree:true}).length),0);
+  // A 1 ms global transition can finish before getAnimations() runs.
+  const transitions = () => root.locator(".capsule-shell,.capsule-chevron").evaluateAll(nodes =>
+    nodes.map(node => getComputedStyle(node).transitionProperty));
+  assert.deepEqual(await transitions(), ["none","none"]);
   await page.locator('[data-capsule-action="study"]').click();
   assert.deepEqual(await page.evaluate(()=>calls),["study"]);
   assert.equal(await toggle.getAttribute("aria-expanded"),"false");

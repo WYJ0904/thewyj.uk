@@ -29,3 +29,24 @@
 - 合并 Task64 时保留 Task65 下拉刷新，两者与 Task52 拖拽共用手势所有权。集成前一轮组合中 22 项单测、滑动、故障恢复和生命周期通过。Task63 在列表控件更新时维护分页、等待状态和撤销，更新后由 Task64 复核当前行。关闭搜索时同时保留立即离场、终止重排和清空查询。
 - Task63 本地 Node 转发 D1 的超时保留在[来源报告](../task63/README.md)，编译后的 Pages Functions 测试独立记录。
 - 本轮只从仓库根目录构建。在全部门禁核实前维持 a3ef3580 的 v2026.12.19.2，回滚部署为 30d47223-6a22-4174-8293-17b217d89ab8。联合候选的 Hosted、Git Preview、正式发布和主线验收分别记入 [#262](https://github.com/WYJ0904/thewyj.uk/pull/262)。
+
+## 联合分支验收检查点
+
+八个 PR 与本地祖先提交、GitHub 提交、CI run 和 Pages 部署触发提交逐项核对。下表的数字表示 CI 尝试序号。独立分支的两个条件跳过仍为跳过。
+
+| 任务 | 来源 | 提交 | Hosted CI 与尝试序号 | Git Preview |
+| --- | --- | --- | --- | --- |
+| 59 | [#256](https://github.com/WYJ0904/thewyj.uk/pull/256) | `ede45284a7da8971f69e1d7dd44f3284e7c1205b` | [50471632314](https://github.com/WYJ0904/thewyj.uk/actions/runs/50471632314) · 3 | [5cdae959](https://5cdae959.thewyj-uk.pages.dev) |
+| 60 | [#260](https://github.com/WYJ0904/thewyj.uk/pull/260) | `5ca811fbf0107e6939bf5b6e1b81609bc291ab85` | [50468943592](https://github.com/WYJ0904/thewyj.uk/actions/runs/50468943592) · 1 | [3f0d531f](https://3f0d531f.thewyj-uk.pages.dev) |
+| 61 | [#261](https://github.com/WYJ0904/thewyj.uk/pull/261) | `670f00d635ce832255becb52c8eb667a64316afc` | [50468591263](https://github.com/WYJ0904/thewyj.uk/actions/runs/50468591263) · 1 | [e274a2e4](https://e274a2e4.thewyj-uk.pages.dev) |
+| 62 | [#259](https://github.com/WYJ0904/thewyj.uk/pull/259) | `e533c6a34aa750e1bf70509fab829a4c75c26fbe` | [50467611433](https://github.com/WYJ0904/thewyj.uk/actions/runs/50467611433) · 1 | [cf2ba23e](https://cf2ba23e.thewyj-uk.pages.dev) |
+| 63 | [#264](https://github.com/WYJ0904/thewyj.uk/pull/264) | `02227491c6d1b61af864609565fdeb2677559aca` | [50474494118](https://github.com/WYJ0904/thewyj.uk/actions/runs/50474494118) · 1 | [89d8eb44](https://89d8eb44.thewyj-uk.pages.dev) |
+| 64 | [#263](https://github.com/WYJ0904/thewyj.uk/pull/263) | `dcaebf105ffcc4f5007cae9b5ddd45e656d0e2c2` | [50472783907](https://github.com/WYJ0904/thewyj.uk/actions/runs/50472783907) · 1 | [8b1b2319](https://8b1b2319.thewyj-uk.pages.dev) |
+| 65 | [#257](https://github.com/WYJ0904/thewyj.uk/pull/257) | `b3e2f5b4f61eea3f459adcc33d5c14c5baed29c0` | [50467836737](https://github.com/WYJ0904/thewyj.uk/actions/runs/50467836737) · 1 | [e9c26596](https://e9c26596.thewyj-uk.pages.dev) |
+| 66 | [#258](https://github.com/WYJ0904/thewyj.uk/pull/258) | `8e0e21688b10a2aa71d486779fe5b4fc434f8762` | [50467703262](https://github.com/WYJ0904/thewyj.uk/actions/runs/50467703262) · 1 | [fdc92fcb](https://fdc92fcb.thewyj-uk.pages.dev) |
+
+[4c2d43a3 的八项预演](https://github.com/WYJ0904/thewyj.uk/actions/runs/50474628992) 全部来源已纳入，仍保留为 FAIL。[工具箱](https://github.com/WYJ0904/thewyj.uk/actions/runs/50474628992/job/155743326659) 导出的浏览器日志有一条 /api/transfer/uploads 500。文件上传、刷新、发布、下载和校验流程已完成，本地代理服务记录 40 次 GET 200 和 13 次 POST 201。原始 task15-pages-dev.log 第 20800 到 20821 行同时记录流提前断开和本地代理连接丢失。无法将该 500 确证为哪一个请求，保留原断言，在后续候选重验。[移动英语应用测试](https://github.com/WYJ0904/thewyj.uk/actions/runs/50474628992/job/155743326742) 在这一轮通过。
+
+- [Git Preview](https://1d2432a3.thewyj-uk.pages.dev) 的 334 个 Git 文件、165 个静态 URL、四个匿名 API、30 组访客页面、旧模块三个 404、日文暗色离线重载和重连通过。隔离环境跨角色 130 项、Task52 拖拽、Task37 工作台、Task58 旧版本升级、编译版 Task63、Task64 滑动及底部面板恢复通过。
+- 补充 I02 检查发现滑动的四个变量只在 JS 与 var 回退中设置。为滑动行定义局部的位移、前距、留白及标题高度初始值。
+- Task59 的减动效测试发现胶囊圆角和箭头偶发五条 1 ms CSS 过渡。额外五次测量中一次复现。将减动效模式下禁用过渡的规则限定在该组件，保留 0 动画断言并增加计算样式验证，防止 1 ms 过渡在采样前结束而漏检。

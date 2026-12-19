@@ -6128,21 +6128,25 @@ input[type="checkbox"].nc-pref-toggle {
   touch-action: pan-y pinch-zoom;
 }
 [data-swiping] {
+  --swipe-x: 0px;
+  --swipe-lead: 0px;
+  --swipe-inset: 0px;
+  --swipe-header-height: auto;
   position: relative;
   overflow: clip;
   user-select: none;
 }
 [data-swiping] > :not(.swipe-action) {
-  translate: var(--swipe-x, 0px) 0;
+  translate: var(--swipe-x) 0;
 }
 [data-swiping] :is(.nc-item-main, .finance-transaction-title-col) {
-  translate: max(0px, calc(0px - var(--swipe-x, 0px) - var(--swipe-lead, 0px))) 0;
-  padding-inline-end: var(--swipe-inset, 0px);
+  translate: max(0px, calc(0px - var(--swipe-x) - var(--swipe-lead))) 0;
+  padding-inline-end: var(--swipe-inset);
 }
 /* Keep the original header height. A timestamp that no longer fits wraps
    below the clip instead of covering priority or moving the next row. */
 [data-swiping] .nc-item-top {
-  block-size: var(--swipe-header-height, auto);
+  block-size: var(--swipe-header-height);
   align-content: flex-start;
   overflow: clip;
 }
@@ -6163,7 +6167,7 @@ input[type="checkbox"].nc-pref-toggle {
 #financeTransactionList .finance-transaction > .swipe-action {
   position: absolute;
   inset: 0 0 0 auto;
-  translate: max(0px, calc(100% + var(--swipe-x, 0px))) 0;
+  translate: max(0px, calc(100% + var(--swipe-x))) 0;
   touch-action: manipulation;
   min-inline-size: 80px;
   max-inline-size: 50%;
