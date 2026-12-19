@@ -259,7 +259,7 @@ function flipTrack(offset, velocity, duration, coast) {
 
 export function playFlipSnapshot(container, before, {
   selector = ":scope > *", getKey = defaultKey, duration = MOTION.container,
-  scale = true, animateEnter = true, doubleRaf = false, view = null, easing, lastSnapshot,
+  scale = true, animateEnter = true, doubleRaf = false, view = null, easing,
 } = {}) {
   const win = resolveView(container, view);
   const running = new Set();
@@ -281,7 +281,7 @@ export function playFlipSnapshot(container, before, {
     return control;
   }
   const light = lightMotion(win);
-  const lastRects = lastSnapshot ?? readRects(container, selector, getKey);
+  const lastRects = readRects(container, selector, getKey);
   const plans = [];
   for (const [key, {element, rect:last}] of lastRects) {
     if (typeof element.animate !== "function") continue;
@@ -434,7 +434,6 @@ export function createSharedTransition(view = globalThis.window) {
     layer.setAttribute("aria-hidden", "true");
     Object.assign(layer.style, {position:"fixed", inset:"0", pointerEvents:"none", overflow:"hidden", zIndex:"4"});
     const before = new Map();
-    const lastSnapshot = new Map();
     function part(key, start, end, styles) {
       const node = doc.createElement("div");
       node.dataset.flipKey = key;
@@ -442,7 +441,6 @@ export function createSharedTransition(view = globalThis.window) {
         width:end.width+"px", height:end.height+"px", ...styles});
       layer.append(node);
       before.set(key, {rect:start});
-      lastSnapshot.set(key, {element:node, rect:end});
       return node;
     }
     const box = part("box", first.rect, last.rect, {boxSizing:"border-box", border:"1px solid", ...last.paint});
@@ -453,15 +451,13 @@ export function createSharedTransition(view = globalThis.window) {
         display:"grid", placeContent:"center", whiteSpace:"nowrap"});
       title.textContent = text;
     }
-    const {scrollX, scrollY} = view;
+    doc.body.append(layer);
     active = {key:first.key, scope, layer, box, title};
     scope.add(() => layer.remove());
     const finish = () => { if (active?.scope === scope) cancel(); };
     const animate = (node, frames) => scope.trackAnimation(node.animate(frames, {duration, easing}));
     try {
-      // These fixed boxes already have measured viewport bounds. Prepare
-      // the effects off-DOM to avoid forcing another document layout.
-      const flip = playFlipSnapshot(layer, before, {duration, easing, lastSnapshot});
+      const flip = playFlipSnapshot(layer, before, {duration, easing});
       scope.add(flip.cancel);
       animate(box, [{...first.paint, opacity:first.opacity ?? (returning ? 0.32 : 1)},
         {...last.paint, opacity:0.52, offset:0.68}, {...last.paint, opacity:0}]);
@@ -471,13 +467,13 @@ export function createSharedTransition(view = globalThis.window) {
         animate(label, [{opacity:0}, {opacity:0, offset:0.94}, {opacity:1}]);
       }
       const reveal = animate(surface, [{opacity:returning ? 0.72 : 0.42}, {opacity:1}]);
-      doc.body.append(layer);
       reveal.finished.then(finish, finish);
     } catch {
       // Partial WAAPI implementations can reject individual properties.
       finish();
       return;
     }
+    const {scrollX, scrollY} = view;
     scope.listen(view, "scroll", () => {
       if (scrollX !== view.scrollX || scrollY !== view.scrollY) finish();
     }, {passive:true});
