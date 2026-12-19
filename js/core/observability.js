@@ -162,7 +162,7 @@ export function createPublicStatusController({
   root,
   fetcher = fetchWithTimeout,
 } = {}) {
-  let loading = false, latest = null;
+  let loading = null, latest = null;
 
   function renderLoading() {
     if (!root) return;
@@ -239,32 +239,43 @@ export function createPublicStatusController({
     `;
   }
 
-  async function refresh() {
-    if (loading || !root) return;
-    loading = true;
+  async function refresh(signal = new AbortController().signal) {
+    if (!root || signal?.aborted || (loading && !loading.aborted)) return false;
+    loading = signal;
     renderLoading();
     try {
       const response = await fetcher("/api/observability/public", {
         method: "GET",
         cache: "no-store",
         credentials: "same-origin",
+        signal,
       }, 6000);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const payload = await response.json();
-      latest=payload;
+      if (signal?.aborted) return false;
+      if (!payload || payload.ok === false || typeof payload !== "object" || Array.isArray(payload) ||
+          (latest && !payload.overall_status)) {
+        throw new Error("Invalid status summary");
+      }
       renderSummary(payload);
+      latest = payload;
+      return Boolean(payload.overall_status);
     } catch (_) {
-      latest=null;
-      renderError(ui('service.failed'));
+      if (!signal?.aborted && !latest) renderError(ui('service.failed'));
+      return false;
     } finally {
-      loading = false;
+      if (loading === signal) {
+        loading = null;
+        root.setAttribute("aria-busy", "false");
+      }
     }
   }
 
   root?.ownerDocument?.addEventListener('aeris-language-change',()=>{
-    if (!loading && root.getClientRects().length) {
+    if (root.getClientRects().length) {
       if (latest) renderSummary(latest);
       else if (root.querySelector('.error')) renderError(ui('service.failed'));
+      if (loading) renderLoading();
     }
   });
   return Object.freeze({ refresh });

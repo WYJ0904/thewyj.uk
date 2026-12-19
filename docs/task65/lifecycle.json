@@ -1,0 +1,85 @@
+{
+  "mode": "lifecycle",
+  "environment": "Chrome + local Pages handlers and temporary D1",
+  "checks": [
+    "status SPA teardown, late read, repeated mount and GC listener counts"
+  ],
+  "reads": [
+    {
+      "action": "initial",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 4888
+    },
+    {
+      "action": "abort",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": "net::ERR_ABORTED",
+      "elapsedMs": 680
+    },
+    {
+      "action": "return",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1574
+    },
+    {
+      "action": "return",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 963
+    },
+    {
+      "action": "return",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 849
+    },
+    {
+      "action": "return",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 724
+    },
+    {
+      "action": "return",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 706
+    },
+    {
+      "action": "return",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 799
+    },
+    {
+      "action": "return",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 834
+    }
+  ],
+  "errors": [],
+  "browser": "159.0.8154.59",
+  "listeners": [
+    1051,
+    1051,
+    1051,
+    1051,
+    1051,
+    1051,
+    1051
+  ],
+  "outboxClaims": 0,
+  "passed": true
+}

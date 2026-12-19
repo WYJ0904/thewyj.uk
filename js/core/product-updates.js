@@ -16,7 +16,7 @@ export function createVersionNotices(host) {
   const CHANGELOG_SEEN_KEY = "wyjChangelogSeenVersion:v1";
 
   let cloudChangelogEntries = null;
-  let cloudChangelogPromise = null;
+  let cloudRead = null;
 
   function changelogEntries() {
     // Reviewed static content wins if a stale API copy has the same build ID;
@@ -27,17 +27,23 @@ export function createVersionNotices(host) {
   const changelogSelection = createChangelogSelection();
   const changelogArticleId = (build) => `changelog-${encodeURIComponent(build)}`;
 
-  function refreshCloudChangelog() {
-    if (cloudChangelogPromise) return cloudChangelogPromise;
-    cloudChangelogPromise = loadCloudChangelog()
+  function refreshCloudChangelog(signal) {
+    // Share only a live read, including an overlapping startup fetch.
+    if (cloudRead && !cloudRead.signal?.aborted) return cloudRead.result;
+    const result = loadCloudChangelog({ signal })
       .then((entries) => {
+        if (signal?.aborted) return false;
+        if (JSON.stringify(entries) === JSON.stringify(cloudChangelogEntries)) return true;
         cloudChangelogEntries = entries;
         renderChangelog();
-        renderLatestUpdate();
-        return entries;
+        return true;
       })
-      .catch(() => changelogEntries());
-    return cloudChangelogPromise;
+      .catch(() => false)
+      .finally(() => {
+        if (cloudRead?.result === result) cloudRead = null;
+      });
+    cloudRead = { signal, result };
+    return result;
   }
 
   function latestChangelog() {
@@ -97,6 +103,7 @@ export function createVersionNotices(host) {
     const list = $("changelogList");
     const entries = changelogEntries();
     if (!list) return;
+    const focused = list.contains(document.activeElement) ? document.activeElement.dataset : null;
     const error = changelogError;
     list.setAttribute("aria-busy", "false");
     list.innerHTML = entries.map(releaseNotes).map((entry) => `<article id="${escapeHtml(changelogArticleId(entry.build))}">
@@ -119,6 +126,12 @@ export function createVersionNotices(host) {
       resetChangelogScroll();
     }));
     host.renderReleaseLinks();
+    if (focused?.copyVersion || focused?.changelogSelect) {
+      const key = focused.copyVersion ? "copyVersion" : "changelogSelect";
+      const replacement = [...list.querySelectorAll("[data-copy-version], [data-changelog-select]")]
+        .find(element => element.dataset[key] === focused[key]);
+      replacement?.focus({ preventScroll: true });
+    }
     const latest = latestChangelog();
     if ($("changelogCurrentVersion")) $("changelogCurrentVersion").textContent = latest ? `v${latest.version}` : APP_VERSION;
     if ($("siteVersionLabel")) $("siteVersionLabel").textContent = latest ? `v${latest.version}` : APP_VERSION;

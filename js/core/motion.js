@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { setMessageText, t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
 /**
  * Aeris V6.3 I07 Shared Motion & Interaction Engine.
  * Presentation only. Business locks, routing and durable state remain in their owners.
@@ -205,6 +205,174 @@ function lightMotion(view) {
 
 const activeFlips = new WeakMap();
 const gestureOwners = new WeakMap();
+
+// Opt in a mounted, read-only page. Only a confirmed downward touch may
+// cancel native scrolling. The page owns the read and reports its real result.
+export function attachPullRefresh(page, button, refresh) {
+  const doc = page.ownerDocument;
+  const view = doc.defaultView;
+  const scope = createMotionScope(view);
+  const status = doc.createElement("div");
+  status.className = "pull-refresh-status";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-atomic", "true");
+  status.innerHTML = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg><span></span>`;
+  const icon = status.firstElementChild;
+  const label = status.lastElementChild;
+  const buttonMessage = button.dataset.msg;
+  page.classList.add("pull-refresh");
+  page.append(status);
+
+  const threshold = 88;
+  let drag = null, request = null, frame = 0, timer = 0;
+  let position = 0, speed = 0;
+
+  function describe(phase) {
+    scope.clearTimeout(timer);
+    if (phase) status.dataset.phase = phase;
+    else delete status.dataset.phase;
+    setMessageText(label, phase && "pull." + phase);
+    const busy = phase === "pending";
+    setControlFeedbackState(button, busy ? "pending" : "idle");
+    // A keyboard user can refresh from below the fold.
+    const belowFold = phase && !["drag", "armed"].includes(phase) && view.scrollY > 0;
+    if (belowFold || button.dataset.liveMsg) setMessageText(button, belowFold ? "pull." + phase : buttonMessage);
+  }
+
+  function paint(offset) {
+    position = offset;
+    page.style.translate = offset ? `0 ${offset}px` : "";
+  }
+
+  function settle(target = 0) {
+    view.cancelAnimationFrame(frame);
+    icon.style.transform = "";
+    const from = position, velocity = speed, start = view.performance.now();
+    function tick(now) {
+      const sample = springAt((now - start) / 1000, from, velocity, target);
+      const reduce = skipSpatialMotion(view);
+      const done = sample.done || reduce;
+      speed = done ? 0 : sample.velocity;
+      paint(reduce ? 0 : Math.max(0, sample.position));
+      if (!done) frame = view.requestAnimationFrame(tick);
+      else if (!target && !request && !drag?.moving) describe();
+    }
+    tick(start);
+  }
+
+  async function run(source) {
+    if (request || scope.disposed) return;
+    release();
+    const controller = request = new AbortController();
+    if (source !== "initial") describe("pending");
+    if (source === "touch") settle(16);
+    let success = false;
+    try {
+      success = await refresh(controller.signal);
+    } catch (error) {
+      // Lazy module loading can fail before the page has its own error UI.
+      if (!controller.signal.aborted) console.warn("Refresh unavailable", error.name);
+    }
+    if (request !== controller) return;
+    request = null;
+    if (source === "initial" && success) return;
+    describe(success ? "success" : view.navigator.onLine === false ? "offline" : "error");
+    timer = scope.timeout(() => settle(), success ? 800 : 2200);
+  }
+
+  function release() {
+    if (gestureOwners.get(doc) === status) gestureOwners.delete(doc);
+    drag = null;
+  }
+
+  function cancel() {
+    const moving = drag?.moving;
+    release();
+    if (moving) settle();
+  }
+
+  function reset(animate = false) {
+    release();
+    request?.abort();
+    request = null;
+    if (animate) return settle();
+    view.cancelAnimationFrame(frame);
+    speed = 0;
+    paint(0);
+    icon.style.transform = "";
+    describe();
+  }
+
+  const atTop = () => view.scrollY <= 0 && !doc.body.classList.contains("modal-open") &&
+    !page.classList.contains("hidden") && !doc.hidden;
+
+  function start(event) {
+    if (event.defaultPrevented || event.touches.length !== 1 || !atTop() || gestureOwners.has(doc)) return;
+    const touch = event.touches[0];
+    if (touch.clientX < MOTION.gesture.edge || touch.clientX > view.innerWidth - MOTION.gesture.edge) return;
+    if (event.target.closest("a,button,input,select,textarea,summary,[contenteditable],[role=button],[draggable=true]")) return;
+    // Yield the entire gesture to nested scrollports, even at their boundary.
+    for (let node = event.target; node && node !== page; node = node.parentElement) {
+      if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(view.getComputedStyle(node).overflowY)) return;
+    }
+    drag = { x: touch.clientX, y: touch.clientY, sample: createVelocitySampler(),
+      blocked: Boolean(request) || status.dataset.phase === "success" };
+    drag.sample(0, event.timeStamp);
+  }
+
+  function move(event) {
+    if (!drag) return;
+    if (event.touches.length !== 1 || !atTop() || !event.cancelable || event.defaultPrevented) return cancel();
+    const touch = event.touches[0];
+    const dx = Math.abs(touch.clientX - drag.x);
+    const dy = touch.clientY - drag.y;
+    if (gestureOwners.get(doc) !== status) {
+      if (Math.max(dx, Math.abs(dy)) < MOTION.gesture.distance) return;
+      if (dy <= dx || gestureOwners.has(doc)) return cancel();
+      gestureOwners.set(doc, status);
+    }
+    event.preventDefault();
+    if (drag.blocked) return;
+    drag.moving = true;
+    view.cancelAnimationFrame(frame);
+    const offset = resistBounds(Math.max(0, dy), 0, 48);
+    speed = drag.sample(offset, event.timeStamp);
+    drag.armed = dy >= threshold;
+    const phase = drag.armed ? "armed" : "drag";
+    if (status.dataset.phase !== phase) describe(phase);
+    const reduce = skipSpatialMotion(view);
+    paint(reduce ? 0 : offset);
+    icon.style.transform = reduce ? "" : `rotate(${Math.min(1, dy / threshold) * 270}deg)`;
+  }
+
+  scope.listen(page, "touchstart", start, { passive: true });
+  scope.listen(page, "touchmove", move, { passive: false });
+  scope.listen(page, "touchend", event => {
+    if (!drag) return;
+    if (!drag.armed || event.touches.length || !atTop() || event.defaultPrevented) return cancel();
+    speed = drag.sample(position, event.timeStamp);
+    void run("touch");
+  });
+  scope.listen(page, "touchcancel", cancel);
+  scope.listen(doc, "touchstart", e => { if (e.touches.length > 1) cancel(); }, { capture: true, passive: true });
+  scope.listen(button, "click", () => { if (!drag?.moving) void run("button"); });
+  scope.listen(doc, "keydown", e => {
+    if (e.key === "Escape" && (drag || status.dataset.phase)) reset(true);
+  });
+  scope.listen(view, "blur", cancel);
+  scope.listen(view, "resize", cancel);
+  scope.listen(view, "pagehide", () => reset());
+  scope.listen(doc, "visibilitychange", () => { if (doc.hidden && (drag || status.dataset.phase)) reset(); });
+  return {
+    load: () => run("initial"),
+    dispose() {
+      reset();
+      scope.dispose();
+      page.classList.remove("pull-refresh");
+      status.remove();
+    },
+  };
+}
 
 function resolveView(container, explicitView) {
   return explicitView || container?.ownerDocument?.defaultView || globalThis.window;

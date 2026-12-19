@@ -1,0 +1,42 @@
+{
+  "mode": "desktop",
+  "environment": "Chrome + local Pages handlers and temporary D1",
+  "checks": [
+    "status keyboard, busy and focus",
+    "changelog keyboard, busy and focus"
+  ],
+  "reads": [
+    {
+      "action": "initial",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 3768
+    },
+    {
+      "action": "keyboard",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1374
+    },
+    {
+      "action": "initial",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1358
+    },
+    {
+      "action": "keyboard",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 900
+    }
+  ],
+  "errors": [],
+  "browser": "159.0.8154.59",
+  "outboxClaims": 0,
+  "passed": true
+}
