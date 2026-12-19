@@ -1,9 +1,9 @@
-import { translate, formatDateTime } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
-import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-hotfix-66-r2";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-hotfix-66-r2";
+import { translate, formatDateTime } from "../core/locale.js?release=20261219-aeris-commerce-integration";
+import { t as commonText } from "../core/i18n.js?release=20261219-aeris-commerce-integration";
+import { escapeHtml } from "../core/ui.js?release=20261219-aeris-commerce-integration";
+import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-commerce-integration";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-commerce-integration";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-commerce-integration";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],
