@@ -97,7 +97,10 @@ def main() -> int:
             "tools.js", "js/tools/text-view.js", "js/tools/file-image-view.js", "js/tools/random-view.js",
         ))
     tool_catalog_source = (ROOT / "js" / "tools" / "catalog.js").read_text(encoding="utf-8")
-    app_source = (ROOT / "app.js").read_text(encoding="utf-8")
+    app_source = "\n".join((ROOT / file).read_text(encoding="utf-8") for file in (
+        "app.js", "js/membership/checkout.js", "js/admin/console.js",
+        "js/core/public-trial.js", "js/core/product-feedback.js", "js/core/release-notes.js",
+    ))
     router_source = (ROOT / "js" / "core" / "router.js").read_text(encoding="utf-8")
     html_source = (ROOT / "index.html").read_text(encoding="utf-8")
     workflow_source = (ROOT / "workflows.js").read_text(encoding="utf-8")

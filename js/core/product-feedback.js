@@ -10,8 +10,8 @@ import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aer
 export function createProductFeedback(host) {
   const {
     state, isAdmin, offlineRecoveryOwner, offlineDraftStore, offlineOutbox,
-    registerOfflineBackgroundSync, changelogEntries, changelogArticleId, openModal,
-    loadAdminFeedback, showAuth, currentRoutePath, api, apiGet, closeAccountMenu,
+    registerOfflineBackgroundSync, changelogEntries, changelogArticleId, openModal, showAuth,
+    currentRoutePath, api, apiGet, closeAccountMenu,
   } = host;
   const FEEDBACK_TYPE_LABELS = Object.freeze({
     get feature_suggestion(){return t('admin.suggestion')},
@@ -220,8 +220,8 @@ export function createProductFeedback(host) {
     for (const id of ["adminFeedbackSearch","adminFeedbackType","adminFeedbackStatus"]) $(id).oninput = () => { adminOffset=0; };
     $("minePrev").onclick = () => { mineOffset=Math.max(0,mineOffset-25); loadMyFeedback(); };
     $("mineNext").onclick = () => { mineOffset+=25; loadMyFeedback(); };
-    $("adminPrev").onclick = () => { adminOffset=Math.max(0,adminOffset-30); loadAdminFeedback(); };
-    $("adminNext").onclick = () => { adminOffset+=30; loadAdminFeedback(); };
+    $("adminPrev").onclick = () => { adminOffset=Math.max(0,adminOffset-30); host.loadAdminFeedback(); };
+    $("adminNext").onclick = () => { adminOffset+=30; host.loadAdminFeedback(); };
     $("planManager").ontoggle = () => { if ($("planManager").open) loadPlanEditor(); };
   }
 

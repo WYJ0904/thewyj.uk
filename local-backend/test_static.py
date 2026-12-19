@@ -32,6 +32,8 @@ class StaticSiteTests(unittest.TestCase):
             "js/core/public-trial.js",
             "js/core/release-notes.js",
             "js/core/product-feedback.js",
+            "js/membership/checkout.js",
+            "js/admin/console.js",
         ))
         cls.core = "\n".join(
             path.read_text(encoding="utf-8")
@@ -950,7 +952,7 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn("globalThis.crypto.getRandomValues", self.app)
         self.assertIn('if (id === "adminEditModal") clearAdminSecretEditor();', self.app)
         self.assertIn('$("adminSecretResultValue").textContent = supported?result.temporary_password:legacySecret;', self.app)
-        self.assertIn('grant:await task27Ui.stepup(`admin_reset:${userId}`)', self.app)
+        self.assertIn('grant:await host.task27Ui.stepup(`admin_reset:${userId}`)', self.app)
         self.assertIn("supported ? t('ops.temporary') : t('ops.passwordReset')", self.app)
         resources = self.message_catalog
         self.assertIn("""'ops.temporary': ["已生成随机 20 位临时密码，仅本次显示。旧会话已撤销，原 MFA 保留，用户须在首次登录时设置新密码。",""", resources)
