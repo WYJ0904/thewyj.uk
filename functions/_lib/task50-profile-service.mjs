@@ -1,3 +1,4 @@
+import { sharedSummary, sharedBase, reserveMedia } from "./task71-storage.mjs";
 import { computeWordMetrics, extractMarkdownPlainSummary } from "../../js/profile/markdown.js";
 import { sha256Hex } from "./cloudflare-foundation.mjs";
 import { resolveAccountQuotaTier } from "./task48-knowledge-service.mjs";
@@ -216,6 +217,7 @@ export async function getMyProfileOverview(env, account) {
   return {
     profile: ownerProfileDto(profileRow, handleChangeEligibility(profileRow)),
     quota,
+    shared: await sharedSummary(db, account.id),
     usage,
     media: mediaRows.map((m) => ({
       id: m.id,
@@ -1087,7 +1089,8 @@ export async function uploadProfileMedia(env, account, { fileName, declaredMime,
   if (usage.mediaCount >= quota.maxMediaCount) {
     throw new Task50Error("profile_media_count_exceeded", `已达到媒体数量上限（${quota.maxMediaCount} 张）`, 429);
   }
-  if (usage.mediaBytes + bytes.byteLength > quota.maxMediaBytes) {
+  const base = await sharedBase(db, account.id);
+  if (base === undefined && usage.mediaBytes + bytes.byteLength > quota.maxMediaBytes) {
     throw new Task50Error("profile_media_storage_exceeded", "图片存储容量已达账户上限，请清理未使用的图片后重试", 429);
   }
 
@@ -1098,18 +1101,21 @@ export async function uploadProfileMedia(env, account, { fileName, declaredMime,
   const cleanAlt = cleanPlainText(altText, 200);
   const now = nowIso();
 
-  await env.WYJ_STORAGE.put(r2Key, bytes, {
-    httpMetadata: { contentType: validated.mimeType },
-    customMetadata: { user_id: account.id, media_id: mediaId, purpose: cleanPurpose },
-  });
-  await recordMeteredUsage(db, {
-    serviceKey: "r2_ops",
-    userId: account.id,
-    r2ClassAOps: 1,
-    r2BytesAdded: bytes.byteLength,
-  }).catch(() => {});
-
+  if (base !== undefined && !await reserveMedia(db, account.id, mediaId, r2Key, bytes.byteLength, base)) {
+    throw new Task50Error("profile_media_storage_exceeded", "共享容量或并发上传数已达上限", 413);
+  }
   try {
+    await env.WYJ_STORAGE.put(r2Key, bytes, {
+      httpMetadata: { contentType: validated.mimeType },
+      customMetadata: { user_id: account.id, media_id: mediaId, purpose: cleanPurpose },
+    });
+    await recordMeteredUsage(db, {
+      serviceKey: "r2_ops",
+      userId: account.id,
+      r2ClassAOps: 1,
+      r2BytesAdded: bytes.byteLength,
+    }).catch(() => {});
+
     await runSql(
       db,
       `INSERT INTO task50_media (
@@ -1132,7 +1138,12 @@ export async function uploadProfileMedia(env, account, { fileName, declaredMime,
       ],
     );
   } catch (error) {
-    await env.WYJ_STORAGE.delete(r2Key).catch(() => {});
+    if (base === undefined) {
+      await env.WYJ_STORAGE.delete(r2Key).catch(() => {});
+    } else {
+      // Lost D1 acknowledgements must never cause deletion of a published object.
+      await db.prepare("UPDATE task71_media_pending SET expires_at=0 WHERE id=?").bind(mediaId).run();
+    }
     throw error;
   }
 

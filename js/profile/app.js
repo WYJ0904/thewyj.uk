@@ -1,7 +1,7 @@
 import { ASSET_RELEASE } from "../core/config.js?release=20261219-aeris-hotfix-66-r2";
 import { t as commonText } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
 import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-hotfix-66-r2";
-import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
+import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
 import { showToast } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
 import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-hotfix-66-r2";
 import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-hotfix-66-r2";
@@ -15,6 +15,7 @@ const profileCopy = {
   statusReady: ["主页工作台已就绪", "Studio ready", "スタジオ準備完了"],
   statusLoading: ["正在加载公开主页工作台…", "Loading studio…", "スタジオを読み込み中…"],
   statusDisabled: ["公开主页功能未启用", "Public profile disabled", "公開プロフィール機能は無効です"],
+  sharedLine: ["文章 {posts}/{maxPosts} · 图片 {media}/{maxMedia} · {storage} · 单图 ≤ {maxFile}", "Posts {posts}/{maxPosts} · Media {media}/{maxMedia} · {storage} · Max image {maxFile}", "記事 {posts}/{maxPosts} · 画像 {media}/{maxMedia} · {storage} · 画像上限 {maxFile}"],
   quotaLine: ["文章 {posts}/{maxPosts} · 图片 {media}/{maxMedia} · 存储 {usedBytes}/{maxBytes}（单图 ≤ {maxFile} · {tier}）", "Posts {posts}/{maxPosts} · Media {media}/{maxMedia} · Storage {usedBytes}/{maxBytes} (Max image {maxFile} · {tier})", "記事 {posts}/{maxPosts} · 画像 {media}/{maxMedia} · 容量 {usedBytes}/{maxBytes}（単体上限 {maxFile} · {tier}）"],
   handleAvailable: ["用户名可用：/u/{handle}", "Available: /u/{handle}", "利用可能: /u/{handle}"],
   handleTaken: ["该用户名不可用或处于保留期", "Handle unavailable or reserved", "このユーザー名は使用中または予約済みです"],
@@ -383,7 +384,8 @@ export function createProfileStudioController(ctx) {
     const q = data?.quota || {};
     const u = data?.usage || {};
     if ($("profileQuotaSummary")) {
-      $("profileQuotaSummary").textContent = ui("p50.quotaLine", {
+      $("profileQuotaSummary").textContent = ui(data?.shared ? "p50.sharedLine" : "p50.quotaLine", {
+        storage: data?.shared ? sharedStorageText(data.shared) : "",
         posts: u.totalPosts || 0,
         maxPosts: q.maxPosts || 50,
         media: u.mediaCount || 0,

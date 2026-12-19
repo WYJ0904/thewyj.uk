@@ -1,4 +1,4 @@
-import { translate, formatDateTime } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
+import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
 import { t as commonText } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
 import { escapeHtml } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
 import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-hotfix-66-r2";
@@ -9,6 +9,7 @@ export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],
   "statusDisabled": ["功能开关未启用", "Feature disabled", "機能フラグ無効"],
   "statusLoading": ["正在加载私有资料库…", "Loading private library…", "非公開ライブラリを読み込み中…"],
+  "sharedSummary": ["资料 {usedDocs}/{maxDocs} · {storage} · 已索引 {chunks} 段", "Documents {usedDocs}/{maxDocs} · {storage} · Indexed chunks {chunks}", "資料 {usedDocs}/{maxDocs} 件・{storage}・索引 {chunks} 件"],
   "quotaSummary": ["已存 {usedDocs} / {maxDocs} 份资料 · 已用 {usedSize} / {maxSize}（剩余 {remSize}）· 已索引 {chunks} 段", "Documents {usedDocs} / {maxDocs} · Used {usedSize} / {maxSize} (Remaining {remSize}) · Indexed chunks {chunks}", "資料 {usedDocs} / {maxDocs} 件・使用済み {usedSize} / {maxSize}（残り {remSize}）・索引 {chunks} 件"],
   "quotaOverWarning": ["当前权益配额上限为 {maxDocs} 份 / {maxSize}，已存资料（{usedDocs} 份 / {usedSize}）将全部保留并支持阅读、检索、下载与删除；清理至配额以内或升级权益后可恢复上传。", "Current plan quota is {maxDocs} docs / {maxSize}. Your existing {usedDocs} docs ({usedSize}) remain readable, searchable, downloadable, and deletable; free space or renew plan to upload more.", "現在のプラン上限は {maxDocs} 件・{maxSize} です。既存の {usedDocs} 件（{usedSize}）は閲覧・検索・ダウンロード・削除が可能ですが、新規アップロードには整理またはプラン更新が必要です。"],
   "limitsHint": ["支持 TXT、Markdown（.md/.markdown）、Word（.docx/.doc）与可提取文字的 PDF · 支持批量上传 · 单文件 ≤ {maxFile} · 旧版 .doc 解析上限 {docMax}（超出请在上传前另存为 .docx/.pdf）· DOCX 解压总量 ≤ {docxMax} · PDF ≤ {maxPages} 页", "Supports TXT, Markdown (.md/.markdown), Word (.docx/.doc), and text-extractable PDF · Batch upload · Max {maxFile} (legacy .doc ≤ {docMax}, convert to .docx/.pdf if larger; DOCX extracted ≤ {docxMax}) · Max {maxPages} PDF pages", "TXT・Markdown（.md/.markdown）・Word（.docx/.doc）・テキスト抽出可能な PDF に対応（一括アップロード対応）· 上限 {maxFile}（旧 .doc 上限 {docMax}、超える場合は .docx/.pdf へ変換）· DOCX 展開上限 {docxMax} · PDF 最大 {maxPages} ページ"],
@@ -278,7 +279,8 @@ export function createKnowledgeController({
     const remBytes = Number(quota.remaining_bytes ?? Math.max(0, maxBytes - usedBytes));
     const overQuota = Boolean(quota.over_quota || usedDocs > maxDocs || usedBytes > maxBytes);
     if (quotaEl) {
-      quotaEl.textContent = ui("kbUI.quotaSummary", {
+      quotaEl.textContent = ui(quota.shared ? "kbUI.sharedSummary" : "kbUI.quotaSummary", {
+        storage: quota.shared ? sharedStorageText(quota.shared) : "",
         usedDocs,
         maxDocs,
         usedSize: formatBytes(usedBytes),

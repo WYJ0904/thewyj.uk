@@ -1,3 +1,4 @@
+import { sharedEnabled, sharedSummary } from "./task71-storage.mjs";
 import { logServerError } from "./server-log.mjs";
 import { hasAccountEntitlement } from "./task13-model.mjs";
 import { Task22Error } from "./task22-model.mjs";
@@ -161,7 +162,9 @@ export async function resolveKnowledgeQuotas(db, env, account) {
   if (await hasTask48CapacitySchema(db)) {
     row = await firstRow(db, "SELECT * FROM task48_quota_config WHERE tier = ?1", [tier]);
   }
-  return resolveTierLimitsObject(tier, row, env);
+  const limits = resolveTierLimitsObject(tier, row, env);
+  if (await sharedEnabled(db)) return { ...limits, maxTotalBytes: Number.MAX_SAFE_INTEGER };
+  return limits;
 }
 
 export async function getKnowledgeQuotaConfigsAdmin(context, account) {
@@ -407,6 +410,7 @@ export async function getKnowledgeOverview(context, account) {
      LIMIT 30`,
     [account.id],
   );
+  const shared = await sharedSummary(db, account.id);
   const remainingDocs = Math.max(0, limits.maxDocs - usage.total_docs);
   const remainingBytes = Math.max(0, limits.maxTotalBytes - usage.used_bytes);
   const overQuota = usage.total_docs > limits.maxDocs || usage.used_bytes > limits.maxTotalBytes;
@@ -424,7 +428,9 @@ export async function getKnowledgeOverview(context, account) {
       remaining_bytes: remainingBytes,
       reserved_docs: usage.reserved_docs,
       reserved_bytes: usage.reserved_bytes,
-      over_quota: overQuota,
+      over_quota: overQuota || Boolean(shared?.overBytes),
+      ...(shared && { shared, used_bytes: shared.usedBytes, reserved_bytes: shared.reservedBytes,
+        max_total_bytes: shared.capacityBytes ?? Number.MAX_SAFE_INTEGER, remaining_bytes: shared.remainingBytes ?? Number.MAX_SAFE_INTEGER }),
       indexed_docs: usage.indexed_docs,
       failed_docs: usage.failed_docs,
       pending_docs: usage.pending_docs,
@@ -592,6 +598,7 @@ export async function initKnowledgeUpload(context, account, input = {}) {
     }
   }
 
+  const shared = await sharedSummary(db, account.id);
   return {
     upload,
     doc_type: resolved.docType,
@@ -600,7 +607,7 @@ export async function initKnowledgeUpload(context, account, input = {}) {
       max_file_bytes: limits.maxFileBytes,
       max_pdf_pages: limits.maxPdfPages,
       max_docs: limits.maxDocs,
-      max_total_bytes: limits.maxTotalBytes,
+      max_total_bytes: shared ? shared.capacityBytes : limits.maxTotalBytes,
     },
   };
 }

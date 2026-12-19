@@ -1,3 +1,4 @@
+import { storageRequest } from "../_lib/task71-api.mjs";
 import {handleModeration} from '../_lib/task44-api.mjs';
 import { apiError, featureFlags, jsonResponse } from "../_lib/cloudflare-foundation.mjs";
 import { handleTask11Request } from "../_lib/task11-api.mjs";
@@ -153,6 +154,7 @@ export async function onRequest(context) {
     || await handleWorkflows(context)
     || await handleDashboardRequest(context)
     || await handleTask47PortalRequest(context)
+    || await storageRequest(context)
     || await handleDsNativeRequest(context)
     || await handleTask27EmailRequest(context,handleEmailRequest)
     || await handleTask27Request(context)
