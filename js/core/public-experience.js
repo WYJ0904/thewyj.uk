@@ -1,10 +1,10 @@
-import { t } from './i18n.js?release=20261219-aeris-task65-pull-refresh-r2';
-import { displayLanguage, formatNumber } from './locale.js?release=20261219-aeris-task65-pull-refresh-r2';
+import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { displayLanguage, formatNumber } from './locale.js?release=20261219-aeris-task58-workspaces-r3';
 import {
   MOTION,
   createScrollProgressController,
   createTabSkeletonSwitcher,
-} from "./motion.js?release=20261219-aeris-task65-pull-refresh-r2";
+} from "./motion.js?release=20261219-aeris-task58-workspaces-r3";
 
 /** P3 / I03 public window: real local interactions, no authenticated writes or timers. */
 export function publicTextMetrics(value) {
