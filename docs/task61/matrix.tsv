@@ -1,0 +1,109 @@
+key	mode	stop	top	bottomGap	bottomPadding	width	dx	pageDX	focus	lock	filterOverflow	closeHeight	named	close	grip	gripHeight	gripHit	ok
+zh-CN-light-320-workspaceDetailModal	drawer	half	180	0	20	320	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	展开面板	44	true	true
+zh-CN-light-320-commandPaletteModal	drawer	half	180	0	8	320	0	0	commandPaletteInput	true	false	44	true	true	展开面板	44	true	true
+zh-CN-light-390-workspaceDetailModal	drawer	half	371	0	20	390	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	展开面板	44	true	true
+zh-CN-light-390-commandPaletteModal	drawer	half	371	0	8	390	0	0	commandPaletteInput	true	false	44	true	true	展开面板	44	true	true
+zh-CN-light-640-workspaceDetailModal	drawer	half	371	0	20	640	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	展开面板	44	true	true
+zh-CN-light-640-commandPaletteModal	drawer	half	371	0	8	640	0	0	commandPaletteInput	true	false	44	true	true	展开面板	44	true	true
+zh-CN-light-760-workspaceDetailModal	drawer	half	371	0	20	760	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	展开面板	44	true	true
+zh-CN-light-760-commandPaletteModal	drawer	half	371	0	8	760	0	0	commandPaletteInput	true	false	44	true	true	展开面板	44	true	true
+zh-CN-light-761-workspaceDetailModal	modal	-	156.69	156.7	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+zh-CN-light-761-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+zh-CN-light-768-workspaceDetailModal	modal	-	221.88	221.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+zh-CN-light-768-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+zh-CN-light-1024-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+zh-CN-light-1024-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+zh-CN-light-1440-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+zh-CN-light-1440-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+zh-CN-light-1920-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+zh-CN-light-1920-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+zh-CN-dark-320-workspaceDetailModal	drawer	half	180	0	20	320	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	展开面板	44	true	true
+zh-CN-dark-320-commandPaletteModal	drawer	half	180	0	8	320	0	0	commandPaletteInput	true	false	44	true	true	展开面板	44	true	true
+zh-CN-dark-390-workspaceDetailModal	drawer	half	371	0	20	390	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	展开面板	44	true	true
+zh-CN-dark-390-commandPaletteModal	drawer	half	371	0	8	390	0	0	commandPaletteInput	true	false	44	true	true	展开面板	44	true	true
+zh-CN-dark-640-workspaceDetailModal	drawer	half	371	0	20	640	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	展开面板	44	true	true
+zh-CN-dark-640-commandPaletteModal	drawer	half	371	0	8	640	0	0	commandPaletteInput	true	false	44	true	true	展开面板	44	true	true
+zh-CN-dark-760-workspaceDetailModal	drawer	half	371	0	20	760	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	展开面板	44	true	true
+zh-CN-dark-760-commandPaletteModal	drawer	half	371	0	8	760	0	0	commandPaletteInput	true	false	44	true	true	展开面板	44	true	true
+zh-CN-dark-761-workspaceDetailModal	modal	-	156.69	156.7	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+zh-CN-dark-761-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+zh-CN-dark-768-workspaceDetailModal	modal	-	221.88	221.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+zh-CN-dark-768-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+zh-CN-dark-1024-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+zh-CN-dark-1024-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+zh-CN-dark-1440-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+zh-CN-dark-1440-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+zh-CN-dark-1920-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+zh-CN-dark-1920-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+en-light-320-workspaceDetailModal	drawer	half	180	0	20	320	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	Expand panel	44	true	true
+en-light-320-commandPaletteModal	drawer	half	180	0	8	320	0	0	commandPaletteInput	true	false	44	true	true	Expand panel	44	true	true
+en-light-390-workspaceDetailModal	drawer	half	371	0	20	390	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	Expand panel	44	true	true
+en-light-390-commandPaletteModal	drawer	half	371	0	8	390	0	0	commandPaletteInput	true	false	44	true	true	Expand panel	44	true	true
+en-light-640-workspaceDetailModal	drawer	half	371	0	20	640	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	Expand panel	44	true	true
+en-light-640-commandPaletteModal	drawer	half	371	0	8	640	0	0	commandPaletteInput	true	false	44	true	true	Expand panel	44	true	true
+en-light-760-workspaceDetailModal	drawer	half	371	0	20	760	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	Expand panel	44	true	true
+en-light-760-commandPaletteModal	drawer	half	371	0	8	760	0	0	commandPaletteInput	true	false	44	true	true	Expand panel	44	true	true
+en-light-761-workspaceDetailModal	modal	-	156.69	156.7	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+en-light-761-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+en-light-768-workspaceDetailModal	modal	-	221.88	221.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+en-light-768-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+en-light-1024-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+en-light-1024-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+en-light-1440-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+en-light-1440-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+en-light-1920-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+en-light-1920-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+en-dark-320-workspaceDetailModal	drawer	half	180	0	20	320	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	Expand panel	44	true	true
+en-dark-320-commandPaletteModal	drawer	half	180	0	8	320	0	0	commandPaletteInput	true	false	44	true	true	Expand panel	44	true	true
+en-dark-390-workspaceDetailModal	drawer	half	371	0	20	390	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	Expand panel	44	true	true
+en-dark-390-commandPaletteModal	drawer	half	371	0	8	390	0	0	commandPaletteInput	true	false	44	true	true	Expand panel	44	true	true
+en-dark-640-workspaceDetailModal	drawer	half	371	0	20	640	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	Expand panel	44	true	true
+en-dark-640-commandPaletteModal	drawer	half	371	0	8	640	0	0	commandPaletteInput	true	false	44	true	true	Expand panel	44	true	true
+en-dark-760-workspaceDetailModal	drawer	half	371	0	20	760	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	Expand panel	44	true	true
+en-dark-760-commandPaletteModal	drawer	half	371	0	8	760	0	0	commandPaletteInput	true	false	44	true	true	Expand panel	44	true	true
+en-dark-761-workspaceDetailModal	modal	-	156.69	156.7	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+en-dark-761-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+en-dark-768-workspaceDetailModal	modal	-	221.88	221.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+en-dark-768-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+en-dark-1024-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+en-dark-1024-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+en-dark-1440-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+en-dark-1440-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+en-dark-1920-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+en-dark-1920-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+ja-light-320-workspaceDetailModal	drawer	half	180	0	20	320	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	パネルを広げる	44	true	true
+ja-light-320-commandPaletteModal	drawer	half	180	0	8	320	0	0	commandPaletteInput	true	false	44	true	true	パネルを広げる	44	true	true
+ja-light-390-workspaceDetailModal	drawer	half	371	0	20	390	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	パネルを広げる	44	true	true
+ja-light-390-commandPaletteModal	drawer	half	371	0	8	390	0	0	commandPaletteInput	true	false	44	true	true	パネルを広げる	44	true	true
+ja-light-640-workspaceDetailModal	drawer	half	371	0	20	640	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	パネルを広げる	44	true	true
+ja-light-640-commandPaletteModal	drawer	half	371	0	8	640	0	0	commandPaletteInput	true	false	44	true	true	パネルを広げる	44	true	true
+ja-light-760-workspaceDetailModal	drawer	half	371	0	20	760	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	パネルを広げる	44	true	true
+ja-light-760-commandPaletteModal	drawer	half	371	0	8	760	0	0	commandPaletteInput	true	false	44	true	true	パネルを広げる	44	true	true
+ja-light-761-workspaceDetailModal	modal	-	156.69	156.7	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+ja-light-761-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+ja-light-768-workspaceDetailModal	modal	-	221.88	221.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+ja-light-768-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+ja-light-1024-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+ja-light-1024-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+ja-light-1440-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+ja-light-1440-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+ja-light-1920-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+ja-light-1920-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+ja-dark-320-workspaceDetailModal	drawer	half	180	0	20	320	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	パネルを広げる	44	true	true
+ja-dark-320-commandPaletteModal	drawer	half	180	0	8	320	0	0	commandPaletteInput	true	false	44	true	true	パネルを広げる	44	true	true
+ja-dark-390-workspaceDetailModal	drawer	half	371	0	20	390	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	パネルを広げる	44	true	true
+ja-dark-390-commandPaletteModal	drawer	half	371	0	8	390	0	0	commandPaletteInput	true	false	44	true	true	パネルを広げる	44	true	true
+ja-dark-640-workspaceDetailModal	drawer	half	371	0	20	640	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	パネルを広げる	44	true	true
+ja-dark-640-commandPaletteModal	drawer	half	371	0	8	640	0	0	commandPaletteInput	true	false	44	true	true	パネルを広げる	44	true	true
+ja-dark-760-workspaceDetailModal	drawer	half	371	0	20	760	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	パネルを広げる	44	true	true
+ja-dark-760-commandPaletteModal	drawer	half	371	0	8	760	0	0	commandPaletteInput	true	false	44	true	true	パネルを広げる	44	true	true
+ja-dark-761-workspaceDetailModal	modal	-	156.69	156.7	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+ja-dark-761-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+ja-dark-768-workspaceDetailModal	modal	-	221.88	221.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+ja-dark-768-commandPaletteModal	modal	-	84.39	149.61	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+ja-dark-1024-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+ja-dark-1024-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+ja-dark-1440-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+ja-dark-1440-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true
+ja-dark-1920-workspaceDetailModal	modal	-	339.88	339.89	28	540	0	0	closeWorkspaceDetailBtn	true	false	44	true	true	-	-	-	true
+ja-dark-1920-commandPaletteModal	modal	-	92	378	0	660	0	0	commandPaletteInput	true	false	30	true	true	-	-	-	true

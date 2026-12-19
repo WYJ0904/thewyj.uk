@@ -6729,6 +6729,67 @@ html[data-p07-ui="enabled"] .v3-cmd-footer span {
   gap: 5px;
 }
 
+html[data-p07-ui] #commandPaletteModal[data-sheet-mode="drawer"] {
+  align-items: flex-end;
+  padding: max(12px, env(safe-area-inset-top)) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+html[data-p07-ui] #commandPaletteModal[data-sheet-mode="drawer"] .v3-cmd-panel {
+  flex: 1 1 auto;
+  padding: 0 0 max(var(--ds-space-2), env(safe-area-inset-bottom));
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+#commandPaletteModal[data-sheet-mode="drawer"] .v3-cmd-header .modal-close {
+  position: static;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+#commandPaletteModal[data-sheet-mode="drawer"] .v3-cmd-filters [data-cmd-filter] {
+  flex: none;
+  min-width: max-content;
+  white-space: nowrap;
+}
+
+#commandPaletteModal[data-sheet-mode="drawer"] .v3-cmd-list {
+  min-height: 96px;
+  overscroll-behavior: contain;
+  overflow-y: auto;
+}
+
+/* Keep the phone search controls usable without P07's enhanced layout. */
+html[data-p07-ui="disabled"] #commandPaletteModal[data-sheet-mode="drawer"] .v3-cmd-panel {
+  padding-inline: var(--ds-space-3);
+  gap: var(--ds-space-2);
+}
+
+html[data-p07-ui="disabled"] #commandPaletteModal[data-sheet-mode="drawer"] :is(.v3-cmd-header, .v3-cmd-filters, .v3-cmd-range) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--ds-space-1);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+html[data-p07-ui="disabled"] #commandPaletteModal[data-sheet-mode="drawer"] .v3-cmd-input {
+  flex: 1;
+  min-width: 0;
+}
+
+html[data-p07-ui="disabled"] #commandPaletteModal[data-sheet-mode="drawer"] :is(.v3-cmd-esc-hint, .v3-cmd-footer) {
+  display: none;
+}
+
+html[data-p07-ui="disabled"] #commandPaletteModal[data-sheet-mode="drawer"] .v3-cmd-item {
+  width: 100%;
+  justify-content: space-between;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 640px) {
   html[data-p07-ui="enabled"] #commandPaletteModal {
     padding: 10px 8px 0;

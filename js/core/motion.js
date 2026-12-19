@@ -1510,289 +1510,306 @@ export function getScrollLockCount(doc = globalThis.document) {
   return scrollLocks.get(doc) || 0;
 }
 
-function setBackgroundScale(doc, scaleTarget) {
-  // Never transform:scale #v3AppFrame or WebView root containers (breaks layout geometry & Task 27 width invariants).
-  if (scaleTarget?.style) scaleTarget.style.removeProperty("--ds-bg-scale");
-  doc?.body?.classList?.remove("ds-sheet-scaling");
-}
-
-function rubberBand(offset) {
-  // Subtle upward resistance when user pulls above resting position.
-  return -Math.min(28, Math.pow(Math.abs(offset), 0.72));
-}
-
 export function attachSheetAdapter(modalLayer, {
   panel = null,
   onRequestClose = null,
-  scaleTarget = null,
   dismissible = true,
   mobileDrawer = true,
+  swipeDismiss = true,
+  resizable = false,
   doc = modalLayer?.ownerDocument || globalThis.document,
   view = doc?.defaultView || globalThis.window,
 } = {}) {
-  if (!modalLayer) return { dispose() {}, syncMode() {}, reset() {} };
+  const panelEl = panel || modalLayer?.querySelector?.(".modal-panel") || modalLayer?.firstElementChild;
+  if (!panelEl) return { dispose() {}, syncMode() {}, reset() {} };
   if (adapters.has(modalLayer)) return adapters.get(modalLayer);
 
-  const panelEl = panel || modalLayer.querySelector?.(".modal-panel") || modalLayer.firstElementChild;
-  if (!panelEl) return { dispose() {}, syncMode() {}, reset() {} };
-
-  const canSwipeDismiss = dismissible
-    && !modalLayer.hasAttribute?.("data-confirm-only")
-    && modalLayer.getAttribute?.("role") !== "alertdialog"
-    && panelEl.getAttribute?.("role") !== "alertdialog";
-
-  let handleEl = panelEl.querySelector?.(".ds-sheet-handle") || null;
-  let createdHandle = false;
-  if (canSwipeDismiss && mobileDrawer && !handleEl && doc?.createElement) {
-    handleEl = doc.createElement("div");
-    handleEl.className = "ds-sheet-handle";
-    handleEl.setAttribute("aria-hidden", "true");
-    const pill = doc.createElement("span");
-    pill.className = "ds-sheet-handle-pill";
-    handleEl.append(pill);
-    panelEl.prepend(handleEl);
-    createdHandle = true;
+  function allowed() {
+    return mobileDrawer && dismissible && isMobileSheetViewport(view)
+      && !modalLayer.matches("[data-confirm-only], [role=alertdialog]")
+      && !panelEl.matches("[role=alertdialog]");
   }
 
-  let drag = null;
-  let snapAnim = null;
-  let rafId = 0;
+  const actions = panelEl.querySelector("[data-sheet-actions]");
+  const scroll = panelEl.querySelector("[data-sheet-scroll]");
+  const handle = doc.createElement(resizable ? "button" : "div");
+  handle.className = resizable ? "ds-sheet-handle button-ghost" : "ds-sheet-handle";
+  if (resizable) {
+    handle.type = "button";
+    handle.setAttribute("aria-keyshortcuts", "Alt+ArrowUp Alt+ArrowDown");
+  } else {
+    handle.setAttribute("aria-hidden", "true");
+  }
+  const pill = doc.createElement("span");
+  pill.className = "ds-sheet-handle-pill";
+  handle.append(pill);
+  let scope, drag;
+  let frame = 0;
+  let full = 0, half = 0, y = 0;
+  let expanded = false, moving = false, suppressClick = false;
 
-  function resolveScaleTarget() {
-    if (scaleTarget) return scaleTarget;
-    return doc?.querySelector?.(".app-scale-wrap") || doc?.getElementById?.("v3AppFrame") || null;
+  function active() {
+    return scope && allowed() && !modalLayer.inert && modalLayer.isConnected
+      && !modalLayer.matches(".hidden, .is-closing, [aria-hidden=true]");
+  }
+
+  function stop() {
+    if (frame) view.cancelAnimationFrame(frame);
+    frame = 0;
+    if (drag) {
+      const { id } = drag;
+      drag = null;
+      if (gestureOwners.get(doc) === panelEl) gestureOwners.delete(doc);
+      if (handle.hasPointerCapture?.(id)) handle.releasePointerCapture(id);
+    }
+  }
+
+  function label() {
+    if (!resizable) return;
+    handle.setAttribute("aria-label", t(expanded ? "sheet.collapse" : "sheet.expand"));
+  }
+
+  // Use full geometry during a gesture. Only resize the scroll port once
+  // at rest, so its last item and the real action row remain reachable.
+  function rest() {
+    stop();
+    if (moving) {
+      delete panelEl.dataset.sheetDragging;
+      panelEl.style.removeProperty("translate");
+      actions?.style.removeProperty("translate");
+      scroll?.style.removeProperty("padding-bottom");
+      moving = false;
+    }
+    y = expanded ? 0 : half;
+    if (y) panelEl.style.setProperty("--ds-sheet-rest", (full - y) + "px");
+    else panelEl.style.removeProperty("--ds-sheet-rest");
+    if (resizable && handle.isConnected) {
+      panelEl.dataset.sheetStop = y ? "half" : "full";
+      label();
+    }
   }
 
   function syncMode() {
-    const mobile = isMobileSheetViewport(view);
-    const useDrawer = Boolean(mobile && mobileDrawer && canSwipeDismiss);
-    modalLayer.dataset.sheetMode = useDrawer ? "drawer" : "modal";
-    panelEl.classList?.toggle("gesture-sheet", useDrawer);
-    if (handleEl) handleEl.hidden = !useDrawer;
-    return useDrawer;
+    stop();
+    const wasFocused = doc.activeElement === handle;
+    const drawer = allowed();
+    modalLayer.dataset.sheetMode = drawer ? "drawer" : "modal";
+    panelEl.classList.toggle("gesture-sheet", drawer);
+    panelEl.style.removeProperty("--ds-sheet-rest");
+    delete panelEl.dataset.sheetStop;
+    full = half = 0;
+    if (drawer && swipeDismiss && scope) {
+      if (!handle.isConnected) panelEl.prepend(handle);
+      if (resizable) {
+        panelEl.dataset.sheetStop = "full";
+        full = panelEl.offsetHeight;
+        const compact = Math.max(388, Math.round((view.visualViewport?.height || view.innerHeight) * .56));
+        if (full - compact >= 80) half = full - compact;
+        // In a short visual viewport the keyboard already occupies the lower stop.
+        handle.hidden = !half;
+      }
+    } else {
+      handle.remove();
+    }
+    rest();
+    if (wasFocused && (!drawer || handle.hidden)) {
+      panelEl.querySelector("[data-dialog-initial-focus], .modal-close")?.focus({ preventScroll: true });
+    }
+    return drawer;
   }
 
-  function resetVisuals() {
-    if (rafId) view?.cancelAnimationFrame?.(rafId);
-    rafId = 0;
-    try { snapAnim?.cancel(); } catch (_) {}
-    snapAnim = null;
-    drag = null;
-    panelEl.removeAttribute?.("data-sheet-dragging");
-    if (panelEl.style) {
-      panelEl.style.transform = "";
-      panelEl.style.transition = "";
+  function paint(position) {
+    if (!moving) {
+      // Temporarily retain scroll range near the last result as the viewport
+      // grows, so a cancelled pull cannot reset the reader's place.
+      if (y && scroll?.scrollTop) {
+        const padding = parseFloat(view.getComputedStyle(scroll).paddingBottom);
+        scroll.style.paddingBottom = (y + padding) + "px";
+      }
+      panelEl.dataset.sheetDragging = "true";
+      panelEl.style.removeProperty("--ds-sheet-rest");
+      moving = true;
     }
-    if (modalLayer.style) {
-      modalLayer.style.removeProperty("--ds-backdrop-alpha");
-    }
-    const openOther = [...(doc?.querySelectorAll?.(".modal-layer:not(.hidden)") || [])]
-      .some((el) => el !== modalLayer && el.dataset?.sheetWorkspace !== "true");
-    if (!openOther) setBackgroundScale(doc, resolveScaleTarget(), 0, true);
+    y = position;
+    panelEl.style.translate = "0 " + y.toFixed(2) + "px";
+    if (actions) actions.style.translate = "0 " + (-Math.min(y, half)).toFixed(2) + "px";
   }
 
-  function applyDragFrame() {
-    rafId = 0;
-    if (!drag) return;
-    const rawDy = drag.latestY - drag.startY;
-    const dy = rawDy < 0 ? rubberBand(rawDy) : rawDy;
-    drag.currentDy = dy;
-    const panelHeight = Math.max(160, drag.panelHeight || 360);
-    const progress = Math.max(0, Math.min(1, dy / panelHeight));
-    if (panelEl.style) {
-      panelEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+  function settle(target, velocity = 0, close = false) {
+    stop();
+    const from = y;
+    function finish() {
+      if (!close) expanded = target === 0 && half > 0;
+      rest();
+      if (close && active()) onRequestClose?.("swipe", { currentDy: from });
     }
-    if (modalLayer.style) {
-      modalLayer.style.setProperty("--ds-backdrop-alpha", String(Math.max(0.15, 1 - progress * 0.85).toFixed(3)));
-    }
-    setBackgroundScale(doc, resolveScaleTarget(), 1 - progress, prefersReducedMotion(view));
-  }
-
-  function snapBack() {
-    const startDy = drag?.currentDy || 0;
-    drag = null;
-    panelEl.removeAttribute?.("data-sheet-dragging");
-    if (modalLayer.style) modalLayer.style.removeProperty("--ds-backdrop-alpha");
-    const reduced = prefersReducedMotion(view);
-    setBackgroundScale(doc, resolveScaleTarget(), 1, reduced);
-    if (reduced || typeof panelEl.animate !== "function" || Math.abs(startDy) < 1) {
-      if (panelEl.style) panelEl.style.transform = "";
+    if (skipSpatialMotion(view) || !view.requestAnimationFrame || Math.abs(from - target) < .5) {
+      finish();
       return;
     }
-    if (panelEl.style) panelEl.style.transform = "";
-    snapAnim = panelEl.animate(
-      [
-        { transform: `translate3d(0, ${startDy.toFixed(1)}px, 0)` },
-        { transform: "translate3d(0, 0, 0)" },
-      ],
-      { duration: MOTION.sheet, easing: MOTION.spring, fill: "none" },
-    );
-    const current = snapAnim;
-    const clear = () => { if (snapAnim === current) snapAnim = null; };
-    current.finished.then(clear, clear);
+    const sample = velocity
+      ? createMotionTrack(from, velocity, { min: 0, max: full, snaps: [target] })
+      : seconds => springAt(seconds, from, 0, target);
+    const start = view.performance.now();
+    function tick(now) {
+      frame = 0;
+      if (!active()) return rest();
+      const state = sample((now - start) / 1000);
+      if (state.done || (close && state.position >= full - 1)) return finish();
+      paint(state.position);
+      frame = view.requestAnimationFrame(tick);
+    }
+    frame = view.requestAnimationFrame(tick);
   }
 
-  function findScrollableAncestor(target) {
-    let cur = target;
-    while (cur && cur !== panelEl && cur !== modalLayer) {
-      if (cur.nodeType === 1 && cur.scrollHeight > cur.clientHeight + 2) {
-        const oy = view?.getComputedStyle?.(cur)?.overflowY || "";
-        if (oy === "auto" || oy === "scroll" || oy === "overlay") return cur;
-      }
-      cur = cur.parentElement;
-    }
-    return panelEl.scrollHeight > panelEl.clientHeight + 2 ? panelEl : null;
+  function cancel() {
+    if (!drag && !moving && !frame) return;
+    suppressClick = true;
+    rest();
   }
 
   function onPointerDown(event) {
-    if (drag || event.defaultPrevented || gestureOwners.has(doc) || !canSwipeDismiss || modalLayer.classList?.contains?.("hidden")) return;
-    if (!syncMode()) return;
-    if (event.button !== 0 || event.isPrimary === false) return;
-    const onHandle = handleEl && (event.target === handleEl || handleEl.contains?.(event.target));
-    const interactive = event.target?.closest?.("button, a, input, select, textarea, label, [role='tab']");
-    if (interactive && !onHandle) return;
-    const scroller = onHandle ? null : findScrollableAncestor(event.target);
-    // Allow internal vertical scroll when content is scrolled down unless grabbing the top handle.
-    if (!onHandle && ((panelEl.scrollTop || 0) > 2 || (scroller && (scroller.scrollTop || 0) > 2))) return;
+    if (drag && event.pointerId !== drag.id) return cancel();
+    suppressClick = false;
+    if (!handle.contains(event.target) || event.defaultPrevented || gestureOwners.has(doc)
+        || event.button !== 0 || !event.isPrimary || !active()) return;
+    const edge = MOTION.gesture.edge;
+    if (event.pointerType === "touch" && (event.clientX < edge || event.clientX > view.innerWidth - edge)) return;
+    stop();
+    if (!resizable) full = panelEl.offsetHeight;
+    const sample = createVelocitySampler();
+    sample(event.clientY, event.timeStamp);
+    drag = { id: event.pointerId, x: event.clientX, start: event.clientY, origin: y, sample, moved: false };
+    gestureOwners.set(doc, panelEl);
+    handle.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }
 
-    try { snapAnim?.cancel(); } catch (_) {}
-    snapAnim = null;
-    const now = view?.performance?.now ? view.performance.now() : Date.now();
-    drag = {
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      latestY: event.clientY,
-      prevY: event.clientY,
-      prevAt: now,
-      velocityY: 0,
-      currentDy: 0,
-      moved: false,
-      onHandle: Boolean(onHandle),
-      scroller,
-      panelHeight: panelEl.getBoundingClientRect?.().height || 360,
-    };
-    if (onHandle) event.preventDefault();
+  function update(event) {
+    const dy = event.clientY - drag.start;
+    if (!drag.moved) {
+      const dx = Math.abs(event.clientX - drag.x);
+      if (Math.max(dx, Math.abs(dy)) < MOTION.gesture.distance) return;
+      if (dx >= Math.abs(dy)) return cancel();
+      drag.moved = suppressClick = true;
+    }
+    drag.velocity = drag.sample(event.clientY, event.timeStamp);
+    const raw = drag.origin + dy;
+    drag.next = skipSpatialMotion(view) ? clamp(raw, 0, full) : resistBounds(raw, 0, full);
   }
 
   function onPointerMove(event) {
-    if (!drag || event.pointerId !== drag.pointerId) return;
-    const rawDy = event.clientY - drag.startY;
-    if (!drag.moved) {
-      if (Math.abs(rawDy) < MOTION.gesture.distance) return;
-      // If user scrolls inside body or nested scroll pane, yield to native scroll unless on handle.
-      if (!drag.onHandle && drag.scroller && (rawDy < 0 || (drag.scroller.scrollTop || 0) > 2)) {
-        drag = null;
-        return;
-      }
-      drag.moved = true;
-      panelEl.setAttribute?.("data-sheet-dragging", "true");
+    if (event.pointerId !== drag?.id) return;
+    update(event);
+    if (drag?.moved && !frame) {
+      frame = view.requestAnimationFrame(() => {
+        frame = 0;
+        paint(drag.next);
+      });
     }
-    const now = view?.performance?.now ? view.performance.now() : Date.now();
-    const dt = Math.max(1, now - drag.prevAt);
-    drag.velocityY = (event.clientY - drag.prevY) / dt;
-    drag.prevY = event.clientY;
-    drag.prevAt = now;
-    drag.latestY = event.clientY;
-    if (drag.moved && event.cancelable) event.preventDefault();
-    if (!view?.requestAnimationFrame) applyDragFrame();
-    else if (!rafId) rafId = view.requestAnimationFrame(applyDragFrame);
   }
 
   function onPointerEnd(event) {
-    if (!drag || (event.pointerId !== undefined && event.pointerId !== drag.pointerId)) return;
-    if (rafId) {
-      view?.cancelAnimationFrame?.(rafId);
-      rafId = 0;
-      applyDragFrame();
-    }
-    if (event.type === "pointercancel" || !drag.moved) {
-      snapBack();
+    if (event.pointerId !== drag?.id) return;
+    if (event.type !== "pointerup" || !active()) return cancel();
+    update(event);
+    if (!drag) return;
+    if (!drag.moved) {
+      stop();
+      if (moving) settle(expanded ? 0 : half);
       return;
     }
-    const dy = drag.currentDy;
-    const vy = drag.velocityY;
-    const threshold = Math.min(130, Math.max(72, drag.panelHeight * 0.28));
-    if (dy > threshold || (dy > 56 && vy * 1000 > MOTION.gesture.fling)) {
-      drag = null;
-      panelEl.removeAttribute?.("data-sheet-dragging");
-      const finishClose = () => {
-        if (typeof onRequestClose === "function") {
-          onRequestClose("swipe", { currentDy: dy });
-        } else {
-          resetVisuals();
-        }
-      };
-      if (prefersReducedMotion(view) || typeof panelEl.animate !== "function") {
-        finishClose();
-        return;
-      }
-      if (panelEl.style) panelEl.style.transform = "";
-      snapAnim = panelEl.animate(
-        [
-          { transform: `translate3d(0, ${dy.toFixed(1)}px, 0)` },
-          { transform: "translate3d(0, 100%, 0)" },
-        ],
-        { duration: 160, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "forwards" },
-      );
-      const closing = snapAnim;
-      closing.finished.then(() => {
-        if (snapAnim !== closing) return;
-        snapAnim = null;
-        closing.cancel();
-        finishClose();
-      }, () => {
-        if (snapAnim === closing) snapAnim = null;
-      });
+    const { next, origin, velocity } = drag;
+    stop();
+    paint(next);
+    // Dismiss only beyond the lower stop,
+    // with deliberate downward travel and no recent upward reversal.
+    const threshold = clamp((full - half) * .30, 80, 150);
+    const fling = MOTION.gesture.fling;
+    if (next - origin > 48 && velocity >= 0 &&
+        (next > half + threshold || (next > half + 56 && velocity >= fling))) {
+      settle(full, velocity, true);
       return;
     }
-    snapBack();
+    const lower = velocity >= fling || (velocity > -fling && next + velocity / MOTION.physics.friction >= half / 2);
+    settle(lower ? half : 0, velocity);
   }
 
-  function onOpened() {
-    resetVisuals();
-    const isDrawer = syncMode();
-    if (!isDrawer && !prefersReducedMotion(view)) {
-      setBackgroundScale(doc, resolveScaleTarget(), 1, false);
-    } else if (isDrawer && !prefersReducedMotion(view)) {
-      setBackgroundScale(doc, resolveScaleTarget(), 1, false);
+  function onKey(event) {
+    if (!active() || event.isComposing || event.defaultPrevented) return;
+    if (event.key === "Escape" && drag) {
+      event.preventDefault();
+      cancel();
+    } else if (half && (event.target === handle || event.altKey)
+        && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      event.preventDefault();
+      event.stopPropagation();
+      settle(event.key === "ArrowUp" ? 0 : half);
     }
-    syncModalScrollLock(doc);
   }
 
   function onClosed() {
-    resetVisuals();
+    scope?.dispose();
+    scope = null;
+    half = full = 0;
+    rest();
+    handle.remove();
+    delete panelEl.dataset.sheetStop;
     syncModalScrollLock(doc);
   }
 
-  const onResize = () => {
-    if (!modalLayer.classList?.contains?.("hidden")) syncMode();
-  };
+  function onOpened() {
+    scope?.dispose();
+    scope = createMotionScope(view);
+    suppressClick = false;
+    // Before WebView 139 the software keyboard can cover the results without
+    // changing either viewport. Give an autofocus field space above it.
+    const webView = view.navigator?.userAgent?.match(/\bwv\b.*Chrome\/(\d+)/);
+    expanded = Boolean(resizable && webView && Number(webView[1]) < 139
+      && panelEl.querySelector("input[data-dialog-initial-focus]"));
+    syncMode();
+    syncModalScrollLock(doc);
+    // The design system updates --ds-overlay-height on the next frame.
+    let resizeFrame = 0;
+    function resize() {
+      cancel();
+      if (!resizeFrame) resizeFrame = view.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        syncMode();
+      });
+    }
+    scope.add(() => { if (resizeFrame) view.cancelAnimationFrame(resizeFrame); });
+    scope.listen(view, "resize", resize, { passive: true });
+    if (!swipeDismiss) return;
+    scope.listen(view.visualViewport, "resize", resize, { passive: true });
+    scope.listen(view.visualViewport, "scroll", cancel, { passive: true });
+    scope.listen(view, "blur", cancel);
+    scope.listen(doc, "visibilitychange", cancel);
+    scope.listen(doc, "aeris-language-change", syncMode);
+    scope.listen(doc, "focusin", cancel);
+    scope.listen(doc, "pointerdown", onPointerDown);
+    scope.listen(handle, "pointermove", onPointerMove);
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      scope.listen(handle, type, onPointerEnd);
+    }
+    scope.listen(modalLayer, "keydown", onKey, true);
+    // Releasing capture on Escape or blur can retarget the synthetic click
+    // to the backdrop. Consume the drag's click before any dismissal handler.
+    scope.listen(modalLayer, "click", event => {
+      if (suppressClick && event.detail) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    scope.listen(handle, "click", () => {
+      if (half && active()) settle(expanded ? half : 0);
+    });
+  }
 
-  const moveTarget = doc?.addEventListener ? doc : panelEl;
-  const onBlur = () => { if (drag) snapBack(); };
-  panelEl.addEventListener?.("pointerdown", onPointerDown);
-  moveTarget.addEventListener?.("pointermove", onPointerMove);
-  moveTarget.addEventListener?.("pointerup", onPointerEnd);
-  moveTarget.addEventListener?.("pointercancel", onPointerEnd);
-  view?.addEventListener?.("blur", onBlur);
-  view?.addEventListener?.("resize", onResize, { passive: true });
-
-  syncMode();
   const controller = Object.freeze({
-    syncMode,
-    onOpened,
-    onClosed,
-    reset: resetVisuals,
-    snapBack,
+    syncMode, onOpened, onClosed, reset: rest, snapBack: cancel,
     dispose() {
-      resetVisuals();
-      panelEl.removeEventListener?.("pointerdown", onPointerDown);
-      moveTarget.removeEventListener?.("pointermove", onPointerMove);
-      moveTarget.removeEventListener?.("pointerup", onPointerEnd);
-      moveTarget.removeEventListener?.("pointercancel", onPointerEnd);
-      view?.removeEventListener?.("blur", onBlur);
-      view?.removeEventListener?.("resize", onResize);
-      if (createdHandle) handleEl?.remove?.();
+      onClosed();
       adapters.delete(modalLayer);
     },
   });

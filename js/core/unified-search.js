@@ -292,6 +292,9 @@ export function createUnifiedSearchController(deps) {
         btn.setAttribute("aria-selected", String(active));
         btn.tabIndex = active ? 0 : -1;
       });
+      if (seg.closest('[data-sheet-mode="drawer"]')) {
+        seg.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
       window.WYJMotion?.syncSegmentedIndicator?.(seg, { immediate: false });
     }
     const rangeWrap = $("commandPaletteRange");
@@ -1014,14 +1017,14 @@ export function createUnifiedSearchController(deps) {
     });
   }
 
-  function closePalette({ navigatingToTool = false } = {}) {
+  function closePalette({ navigatingToTool = false, immediate = false } = {}) {
     window.clearTimeout(debounceTimer);
     if (activeAbort) activeAbort.abort();
     searchSeq += 1;
     remoteLoading = false;
     setProgressVisible(false);
     // Release the inert shell synchronously before focusing the selected tool.
-    deps.closeModal("commandPaletteModal", navigatingToTool);
+    deps.closeModal("commandPaletteModal", navigatingToTool || immediate);
     const target = navigatingToTool ? null : openerEl;
     openerEl = null;
     if (target && target.isConnected && typeof target.focus === "function") {

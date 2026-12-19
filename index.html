@@ -3422,7 +3422,7 @@
           <h2 id="commandPaletteTitle" class="sr-only" data-msg="search.title">全站统一业务搜索与快捷导航</h2>
           <span class="v3-cmd-search-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></span>
           <button type="button" class="v3-cmd-scope-chip" id="commandPaletteScopeChip" hidden aria-label="移除范围过滤" data-msg="aria-label=search.remove"></button>
-          <input id="commandPaletteInput" class="v3-cmd-input" type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="commandPaletteList" autocomplete="off" spellcheck="false" placeholder="搜索财务账目、通知、错题、剪贴板、工具或导航… (f / n / w / v / t 前缀)" aria-label="跨模块搜索业务记录、工具与导航"  data-msg="placeholder=search.hint aria-label=search.global" />
+          <input id="commandPaletteInput" data-dialog-initial-focus class="v3-cmd-input" type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="commandPaletteList" autocomplete="off" spellcheck="false" placeholder="搜索财务账目、通知、错题、剪贴板、工具或导航… (f / n / w / v / t 前缀)" aria-label="跨模块搜索业务记录、工具与导航"  data-msg="placeholder=search.hint aria-label=search.global" />
           <button type="button" class="v3-cmd-clear-btn" id="commandPaletteClearBtn" hidden aria-label="清空搜索关键词" title="清空" data-msg="aria-label=search.clear title=common.clear search.clearLabel">清除</button>
           <kbd class="v3-kbd v3-cmd-esc-hint" aria-hidden="true">Esc</kbd>
           <button class="modal-close v3-cmd-close-btn" type="button" data-close-modal="commandPaletteModal" aria-label="关闭搜索面板" title="关闭" data-msg="aria-label=search.close title=common.close"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -3449,7 +3449,7 @@
           </div>
         </div>
         <p class="v3-cmd-hint meta-line" id="commandPaletteHint" role="status" aria-live="polite" data-msg="search.keyboard">输入关键词搜索财务、通知、错题与工具，↑ ↓ 选择，Enter 打开</p>
-        <div class="v3-cmd-list" id="commandPaletteList" role="listbox" aria-label="统一搜索结果" data-msg="aria-label=search.results"></div>
+        <div class="v3-cmd-list" id="commandPaletteList" data-sheet-scroll role="listbox" aria-label="统一搜索结果" data-msg="aria-label=search.results"></div>
         <footer class="v3-cmd-footer" aria-hidden="true">
           <span><kbd class="v3-kbd">↑↓</kbd> <span data-msg="search.pick">选择</span></span>
           <span><kbd class="v3-kbd">↵</kbd> <span data-msg="common.open">打开</span></span>
@@ -3519,12 +3519,11 @@
 
     <div class="modal-layer hidden" id="workspaceDetailModal" aria-hidden="true">
       <section class="modal-panel workspace-detail-panel" role="dialog" aria-modal="true" aria-labelledby="workspaceDetailTitle" tabindex="-1">
-        <div class="ds-sheet-handle" aria-hidden="true"><span class="ds-sheet-handle-pill"></span></div>
-        <button class="modal-close" id="closeWorkspaceDetailBtn" data-close-modal="workspaceDetailModal" type="button" aria-label="关闭模块详情" data-msg="aria-label=shell.closeDetail"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+        <button class="modal-close" id="closeWorkspaceDetailBtn" data-dialog-initial-focus data-close-modal="workspaceDetailModal" type="button" aria-label="关闭模块详情" data-msg="aria-label=shell.closeDetail"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
         <p class="meta-line" id="workspaceDetailKicker" data-msg="shell.section">工作台模块</p>
         <h2 id="workspaceDetailTitle" data-msg="shell.detail">模块详情</h2>
-        <div class="workspace-detail-body" id="workspaceDetailBody"></div>
-        <div class="modal-actions workspace-detail-actions" id="workspaceDetailActions"></div>
+        <div class="workspace-detail-body" data-sheet-scroll id="workspaceDetailBody"></div>
+        <div class="modal-actions workspace-detail-actions" data-sheet-actions id="workspaceDetailActions"></div>
       </section>
     </div>
 
