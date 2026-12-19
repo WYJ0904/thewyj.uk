@@ -1,6 +1,6 @@
-import { translate, LANGUAGES, displayLanguage } from './locale.js?release=20261219-aeris-task60-shared';
-import { messages } from './messages.js?release=20261219-aeris-task60-shared';
-import { createLanguagePreference } from './language-preference.js?release=20261219-aeris-task60-shared';
+import { translate, LANGUAGES, displayLanguage } from './locale.js?release=20261219-aeris-task60-shared-r2';
+import { messages } from './messages.js?release=20261219-aeris-task60-shared-r2';
+import { createLanguagePreference } from './language-preference.js?release=20261219-aeris-task60-shared-r2';
 
 export const t = (id, params) => translate(messages, id, params);
 

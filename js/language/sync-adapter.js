@@ -1,4 +1,4 @@
-import { sanitizeProfile } from "./quiz.js?release=20261219-aeris-task60-shared";
+import { sanitizeProfile } from "./quiz.js?release=20261219-aeris-task60-shared-r2";
 
 export function createLearningSyncAdapter(getApi) {
   const api = () => getApi() || null;

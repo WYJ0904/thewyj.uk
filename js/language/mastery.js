@@ -1,8 +1,8 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-task60-shared';
+import { t } from '../core/i18n.js?release=20261219-aeris-task60-shared-r2';
 // Retirement adapter for previously issued tickets; no new course questions or UI.
-import { getSafeStorage, safeStorageSet } from '../core/storage.js?release=20261219-aeris-task60-shared';
-import { parseLearningStore, masteryStorageKey, parseAnswerReceipt, enqueueAnswer, acknowledgeAnswer } from './mastery-state.js?release=20261219-aeris-task60-shared';
-import { createMasteryJournal } from './mastery-journal.js?release=20261219-aeris-task60-shared';
+import { getSafeStorage, safeStorageSet } from '../core/storage.js?release=20261219-aeris-task60-shared-r2';
+import { parseLearningStore, masteryStorageKey, parseAnswerReceipt, enqueueAnswer, acknowledgeAnswer } from './mastery-state.js?release=20261219-aeris-task60-shared-r2';
+import { createMasteryJournal } from './mastery-journal.js?release=20261219-aeris-task60-shared-r2';
 
 export function createMasteryController({getAccount,getLanguage,api,onChange=()=>{},storage=getSafeStorage(),
   locks=globalThis.navigator?.locks,journal=createMasteryJournal()}) {

@@ -1,6 +1,6 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-task60-shared";
-import { iconSvg } from "./catalog.js?release=20261219-aeris-task60-shared";
-import { HALF_PERCENT_MAX, computeCoinTargetAngle, computeDiceTargetTransform, computeWeightedSectors, computeWheelNextRotation, drawWeightedSector, formatWeightPercent, parseWeightedEntries, randomToolResult, renderDicePolyhedronSvg, renderRmbOneYuanCoinSvg, renderWheelPointerSvg, renderWheelSvg, serializeWeightedEntries } from "./random.js?release=20261219-aeris-task60-shared";
+import { t } from "../core/i18n.js?release=20261219-aeris-task60-shared-r2";
+import { iconSvg } from "./catalog.js?release=20261219-aeris-task60-shared-r2";
+import { HALF_PERCENT_MAX, computeCoinTargetAngle, computeDiceTargetTransform, computeWeightedSectors, computeWheelNextRotation, drawWeightedSector, formatWeightPercent, parseWeightedEntries, randomToolResult, renderDicePolyhedronSvg, renderRmbOneYuanCoinSvg, renderWheelPointerSvg, renderWheelSvg, serializeWeightedEntries } from "./random.js?release=20261219-aeris-task60-shared-r2";
 
 export function createRandomView({
   byId, setMessage, escapeHtml, copyText, renderConfigControls, bindConfigControls,

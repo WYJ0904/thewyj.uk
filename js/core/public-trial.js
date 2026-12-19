@@ -1,5 +1,5 @@
-import { t, setMessageText } from "./i18n.js?release=20261219-aeris-task60-shared";
-import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261219-aeris-task60-shared";
+import { t, setMessageText } from "./i18n.js?release=20261219-aeris-task60-shared-r2";
+import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261219-aeris-task60-shared-r2";
 
 export function createPublicTrial({
   normalizeKana, normalizeQuizLanguage, state, renderAccountUi,

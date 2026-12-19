@@ -1,9 +1,9 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-task60-shared";
-import { randomId } from "../core/capabilities.js?release=20261219-aeris-task60-shared";
-import { isTransientNetworkError } from "../core/api.js?release=20261219-aeris-task60-shared";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task60-shared";
-import { syncSystemNoticeLayout } from "../core/design-system.js?release=20261219-aeris-task60-shared";
-import { setControlFeedbackState } from "../core/motion.js?release=20261219-aeris-task60-shared";
+import { t } from "../core/i18n.js?release=20261219-aeris-task60-shared-r2";
+import { randomId } from "../core/capabilities.js?release=20261219-aeris-task60-shared-r2";
+import { isTransientNetworkError } from "../core/api.js?release=20261219-aeris-task60-shared-r2";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task60-shared-r2";
+import { syncSystemNoticeLayout } from "../core/design-system.js?release=20261219-aeris-task60-shared-r2";
+import { setControlFeedbackState } from "../core/motion.js?release=20261219-aeris-task60-shared-r2";
 
 export function createSiteMessages(host) {
   const {

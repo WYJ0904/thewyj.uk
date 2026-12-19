@@ -1,8 +1,8 @@
-import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-task60-shared';
-import { t } from './i18n.js?release=20261219-aeris-task60-shared';
+import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-task60-shared-r2';
+import { t } from './i18n.js?release=20261219-aeris-task60-shared-r2';
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261219-aeris-task60-shared";
+} from "./motion.js?release=20261219-aeris-task60-shared-r2";
 
 const SCOPE_LABELS = Object.freeze({
   all: 'search.all',

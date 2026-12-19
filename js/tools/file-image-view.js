@@ -1,8 +1,8 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-task60-shared";
-import { formatDateTime } from "../core/locale.js?release=20261219-aeris-task60-shared";
-import { iconSvg } from "./catalog.js?release=20261219-aeris-task60-shared";
-import { csvString, decodeLocalText, digestFile, joinBytes, parseCsv, validateCsvTable, zipBlob } from "./file.js?release=20261219-aeris-task60-shared";
-import { exifSummary, parseColorValue, rgbToHex, rgbToHsl, stripJpegMetadata } from "./image.js?release=20261219-aeris-task60-shared";
+import { t } from "../core/i18n.js?release=20261219-aeris-task60-shared-r2";
+import { formatDateTime } from "../core/locale.js?release=20261219-aeris-task60-shared-r2";
+import { iconSvg } from "./catalog.js?release=20261219-aeris-task60-shared-r2";
+import { csvString, decodeLocalText, digestFile, joinBytes, parseCsv, validateCsvTable, zipBlob } from "./file.js?release=20261219-aeris-task60-shared-r2";
+import { exifSummary, parseColorValue, rgbToHex, rgbToHsl, stripJpegMetadata } from "./image.js?release=20261219-aeris-task60-shared-r2";
 
 export function createFileImageView({
     byId, setMessage, formatBytes, escapeHtml, downloadBlob, copyText, renderConfigControls,
