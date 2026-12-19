@@ -1,3 +1,4 @@
+import { sharedSummary, sharedBase, admitSql, sharedEnabled, sweepMedia } from "./task71-storage.mjs";
 import { guardedStatements } from "./d1-statements.mjs";
 import { scanFileOrphans, pruneFileAudit, cleanupStorageBudget,enqueueMultipartAbort,retryMultipartAborts,beginMultipartAllocation } from './secure-file-cleanup.mjs';
 import { sha256Hex } from "./cloudflare-foundation.mjs";
@@ -231,9 +232,11 @@ export async function transferCapabilities(db, account, input = {}) {
   if (account?.id) owner = { kind: "user", ref: String(account.id) };
   else if (input?.guest_id) owner = { kind: "guest", ref: await guestOwnerRef(input.guest_id) };
   else owner = { kind: "guest", ref: "" };
-  const limit = account?.is_super_admin ? OWNER_STORAGE_LIMIT_BYTES
+  const shared = await sharedSummary(db, account?.id);
+  const limit = shared ? shared.capacityBytes ?? Number.MAX_SAFE_INTEGER : account?.is_super_admin ? OWNER_STORAGE_LIMIT_BYTES
     : account?.id ? await storageLimitBytes(db, account) : GUEST_STORAGE_LIMIT_BYTES;
-  const usage = schemaReady && owner.ref ? await quotaBytes(db, owner)
+  const usage = shared ? { shared, stored_bytes: shared.usedBytes, reserved_bytes: shared.reservedBytes,
+    used_bytes: shared.usedBytes + shared.reservedBytes } : schemaReady && owner.ref ? await quotaBytes(db, owner)
     : { stored_bytes: 0, reserved_bytes: 0, used_bytes: 0 };
   return {
     task: 22,
@@ -279,10 +282,12 @@ export async function createUploadSession(db, account, env, input, internalOptio
     return existing;
   };
   const previous=await replay();if(previous)return previous;
+  const base = await sharedBase(db, account?.id);
+  const shared = base !== undefined;
   const bypassTransferQuota = Boolean(internalOptions?.internalQuotaBypass && accessScope === "private" && owner.kind === "user");
-  const excludeKnowledge = await hasTask48IsolationTables(db);
-  const limit = bypassTransferQuota ? Number.MAX_SAFE_INTEGER : await storageLimitBytes(db, account, input.guest_id);
-  if (!bypassTransferQuota && totalBytes + await activeBytes(db, owner) > limit) {
+  const excludeKnowledge = !shared && await hasTask48IsolationTables(db);
+  const limit = shared ? base : bypassTransferQuota ? Number.MAX_SAFE_INTEGER : await storageLimitBytes(db, account, input.guest_id);
+  if (!shared && !bypassTransferQuota && totalBytes + await activeBytes(db, owner) > limit) {
     throw new Task22Error("当前账户的文件存储配额不足", 413, "transfer_storage_quota_exceeded");
   }
   const id = randomToken(24);
@@ -292,20 +297,21 @@ export async function createUploadSession(db, account, env, input, internalOptio
     minutes * 60 * 1000,
   )));
   // One SQLite statement serializes the reservation with its quota predicate.
-  const roomBytes = bypassTransferQuota ? '0' : await roomQuota(db, owner, '?3', '?10');
+  const roomBytes = shared || bypassTransferQuota ? '0' : await roomQuota(db, owner, '?3', '?10');
   const dailyLimit=owner.kind==='guest'?GUEST_DAILY_CREATE_LIMIT:USER_DAILY_CREATE_LIMIT;
   let result;
   try {
     if (bypassTransferQuota) {
+      const predicate = shared ? 'WHERE ' + admitSql('?3', '?5', '?14') : '';
       result = await db.batch([
         db.prepare(`INSERT INTO task22_upload_sessions (
           id, owner_kind, owner_ref, state, file_count, total_bytes, password_hash,
           minutes, max_downloads, one_time, created_at, updated_at, expires_at, access_scope, idempotency_key
-        ) VALUES (?1, ?2, ?3, 'active', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11, ?12, ?13)
+        ) SELECT ?1, ?2, ?3, 'active', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11, ?12, ?13 ${predicate}
         RETURNING *`).bind(
           id, owner.kind, owner.ref, fileCount, totalBytes,
           await passwordHash(input.password, env), minutes, maxDownloads, oneTime ? 1 : 0,
-          now, expiresAt, accessScope, idempotencyKey,
+          now, expiresAt, accessScope, idempotencyKey, ...(shared ? [base] : []),
         ),
         fileAuditStatement(db, owner.ref, id, 'upload_initialized', 'ok', 'task22_upload_sessions'),
       ]);
@@ -314,7 +320,7 @@ export async function createUploadSession(db, account, env, input, internalOptio
       id, owner_kind, owner_ref, state, file_count, total_bytes, password_hash,
       minutes, max_downloads, one_time, created_at, updated_at, expires_at, access_scope, idempotency_key
     ) SELECT ?1, ?2, ?3, 'active', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?10, ?11, ?13,?14
-    WHERE ?5 + ${transferBytesSql('?2', '?3', '?10', { excludeKnowledge })} + ${roomBytes} <= ?12
+    WHERE ${shared ? admitSql('?3','?5','?12') : `?5 + ${transferBytesSql('?2', '?3', '?10', { excludeKnowledge })} + ${roomBytes} <= ?12`}
       AND COALESCE((SELECT create_count FROM task22_usage_daily WHERE owner_ref=?3 AND usage_date=substr(?10,1,10)),0)<?15
     RETURNING *`).bind(
     id, owner.kind, owner.ref, fileCount, totalBytes,
@@ -380,7 +386,7 @@ export async function allocateUploadFile(db, account, env, input, internalOption
     throw new Task22Error("任务总大小与声明不一致", 413, "transfer_session_size_exceeded");
   }
   const bypassTransferQuota = Boolean(internalOptions?.internalQuotaBypass && session.access_scope === "private" && owner.kind === "user");
-  if (!bypassTransferQuota) {
+  if (!bypassTransferQuota && !(account?.id && await sharedEnabled(db))) {
     const limit = await storageLimitBytes(db, account, input.guest_id);
     // The active session's declared bytes were already charged at creation;
     // only newly allocated bytes beyond that declaration need the limit check.
@@ -1152,7 +1158,7 @@ export async function revokeShare(db, storage, account, input) {
 async function removeShare(db, storage, row, reason) {
   const now=isoNow(),nextState=row.state==='revoked'?'revoked':'delete_pending';
   const current=await first(db,`UPDATE task22_shares SET state=?2,deletion_reason=?3,updated_at=?4
-    WHERE id=?1 AND state!='deleted' RETURNING *`,[row.id,nextState,reason,now]);
+    WHERE id=?1 AND state!='deleted' AND (?3!='expired' OR expires_at<=?4) RETURNING *`,[row.id,nextState,reason,now]);
   if(!current)return true;
   let progress;try{progress=JSON.parse(current.cleanup_progress || '{}');}catch{progress={};}
   let bucket=requireStorage(storage);if(bucket.cleanupRemaining===undefined)bucket=cleanupStorageBudget(bucket);
@@ -1194,6 +1200,7 @@ export async function cleanupExpiredTransfers(db, storage, options = {}) {
   const limit = safeInteger(options.limit, 1, 500, CLEANUP_LIMIT, "清理数量");
   if(!storage?.delete)throw new Task22Error('文件清理存储暂时不可用',503,'transfer_storage_unavailable',true);
   storage=cleanupStorageBudget(storage,safeInteger(options.objectBudget,1,80,40,'对象操作预算'));
+  await sweepMedia(db, storage);
   const now = isoNow();
   await run(db, `UPDATE task22_download_grants SET state = 'expired'
     WHERE rowid IN(SELECT rowid FROM task22_download_grants WHERE expires_at<=?1 AND state='active' ORDER BY expires_at LIMIT ?2)`, [now,limit]);
@@ -1313,3 +1320,29 @@ export const __testing = Object.freeze({
   storageLimitBytes,
   uploadPart,
 });
+
+// Internal maintenance only. The caller has a verified owner manifest and a
+// freeze. Revoke outstanding downloads, but never revoke a sibling file merely
+// because both files were published in the same share.
+export async function retireTransferFile(db, owner, share, file, bytes) {
+  const row=await first(db,`SELECT s.file_count,s.total_bytes FROM task22_shares s
+    JOIN task22_share_files f ON f.share_id=s.id WHERE s.id=?1 AND s.owner_kind='user' AND s.owner_ref=?2
+    AND s.state='active' AND f.file_id=?3 AND f.size_bytes=?4
+    AND NOT EXISTS(SELECT 1 FROM task22_download_grants WHERE share_id=s.id AND active_request_id<>'')
+    AND NOT EXISTS(SELECT 1 FROM task48_knowledge_documents WHERE share_id=s.id AND file_id=f.file_id)
+    AND s.file_count=(SELECT count(*) FROM task22_share_files WHERE share_id=s.id)
+    AND s.total_bytes=(SELECT sum(size_bytes) FROM task22_share_files WHERE share_id=s.id)`,[share,owner,file,bytes]);
+  if (!row) throw new Task22Error('文件状态已变化',409,'transfer_cleanup_conflict');
+  const now=isoNow();
+  await db.batch([
+    db.prepare("UPDATE task22_download_grants SET state='revoked' WHERE share_id=?").bind(share),
+    db.prepare("DELETE FROM task22_upload_parts WHERE file_id=?").bind(file),
+    db.prepare("DELETE FROM task22_share_files WHERE share_id=? AND file_id=?").bind(share,file),
+    db.prepare(`UPDATE task22_shares SET state=CASE WHEN file_count=1 THEN 'deleted' ELSE state END,
+      deleted_at=CASE WHEN file_count=1 THEN ?1 ELSE deleted_at END,
+      deletion_reason=CASE WHEN file_count=1 THEN 'capacity_expired' ELSE deletion_reason END,
+      file_count=file_count-1,total_bytes=total_bytes-?2,updated_at=?1 WHERE id=?3 AND owner_ref=?4`)
+      .bind(now,bytes,share,owner),
+    fileAuditStatement(db,owner,share,'file_cleaned'),
+  ]);
+}

@@ -1,3 +1,4 @@
+import { storageRequest } from "../_lib/task71-api.mjs";
 import {handleModeration} from '../_lib/task44-api.mjs';
 import { apiError, featureFlags, jsonResponse } from "../_lib/cloudflare-foundation.mjs";
 import { handleTask11Request } from "../_lib/task11-api.mjs";
@@ -45,6 +46,8 @@ const SENSITIVE_ADMIN_ACTIONS = Object.freeze({
   "/api/admin/delete-user": ["user_delete", "user", "user_id"],
   "/api/admin/recharge/process": ["payment_review", "payment_order", "request_id"],
   "/api/admin/recharge/refund": ["payment_refund", "payment_order", "request_id"],
+  "/api/admin/membership/issue": ["membership_manage", "user", "user_id"],
+  "/api/admin/membership/revoke": ["membership_manage", "code", "id"],
   "/api/admin/membership/manage": ["membership_manage", "user", "user_id"],
   "/api/admin/membership": ["membership_manage_legacy", "user", "user_id"],
   "/api/admin/entitlement": ["entitlement_manage", "user", "user_id"],
@@ -153,6 +156,7 @@ export async function onRequest(context) {
     || await handleWorkflows(context)
     || await handleDashboardRequest(context)
     || await handleTask47PortalRequest(context)
+    || await storageRequest(context)
     || await handleDsNativeRequest(context)
     || await handleTask27EmailRequest(context,handleEmailRequest)
     || await handleTask27Request(context)

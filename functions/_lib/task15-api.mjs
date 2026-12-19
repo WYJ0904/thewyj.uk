@@ -1,3 +1,4 @@
+import { aiSettings, unified } from "./task70-ai.mjs";
 import { logServerError } from "./server-log.mjs";
 import { jsonReader, localizedError, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
@@ -39,6 +40,8 @@ import {
 } from "./task15-tools.mjs";
 
 const ROUTES = new Map([
+  ["GET /api/ai/settings", { body: 0, limit: 60, window: 60 }],
+  ["POST /api/ai/settings", { body: 1024, limit: 20, window: 60 }],
   ["GET /api/health", { body: 0, limit: 120, window: 60 }],
   ["POST /api/health", { body: 2 * 1024, limit: 120, window: 60 }],
   ["POST /api/quiz/start", { body: 132 * 1024, limit: 30, window: 60 }],
@@ -79,6 +82,18 @@ function authenticationError(result, context) {
 
 async function execute(context, path, account, flags, auth = null) {
   const db = context.env.WYJ_DB;
+  if (path === "/api/ai/settings") {
+    if (!unified(context)) return response({ ok:false, enabled:false },200,context);
+    const changes = context.request.method === "POST" ? await readJson(context.request,1024) : null;
+    try {
+      const result = await aiSettings(context,account,changes,context.request.headers.get("X-WYJ-Language"));
+      return response({ ...result, enabled:true },200,context,{"Cache-Control":"private, no-store"});
+    } catch (error) {
+      if (["POLICY_CHANGED","MODEL_UNAVAILABLE","BILLING_INVALID"].includes(error.message))
+        throw new Task15Error("请刷新后重试",409,"ai_settings_changed");
+      throw error;
+    }
+  }
   if (path === "/api/health") {
     if (context.request.method.toUpperCase() === "POST") {
       const healthPayload = await readJson(context.request, ROUTES.get("POST /api/health").body);

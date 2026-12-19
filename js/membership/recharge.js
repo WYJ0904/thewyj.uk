@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-hotfix-66-r2';
-import { messages } from '../core/messages.js?release=20261219-aeris-hotfix-66-r2';
+import { t } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
+import { messages } from '../core/messages.js?release=20261219-aeris-joint-67-71';
 export const DEFAULT_PAYMENT_METHODS = Object.freeze([
   Object.freeze({ code: "wechat", name: messages['checkout.wechat'][0] }),
   Object.freeze({ code: "alipay", name: messages['checkout.alipay'][0] }),
@@ -13,6 +13,7 @@ export function normalizedPaymentMethod(value, methods = DEFAULT_PAYMENT_METHODS
 
 export function paymentMethodLabel(value, methods = DEFAULT_PAYMENT_METHODS) {
   const method = normalizedPaymentMethod(value, methods);
+  if (method === 'wallet') return t('member.wallet');
   const entry = methods.find(item => item.code===method);
   const label = method==='wechat'?'checkout.wechat':method==='alipay'?'checkout.alipay':'';
   if (label && (!entry?.name || entry.name===messages[label][0])) return t(label);

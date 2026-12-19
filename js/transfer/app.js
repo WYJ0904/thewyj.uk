@@ -4,18 +4,18 @@ import {
   runPartPipeline, uploadPerformanceSummary, transferQueueStorageKey,
   transferCleanupStorageKey, shouldAdoptStoredQueue, restoreQueueStateForOwner,
   sessionIdForQueue, sessionPlan, isRecoverableUploadSessionError, resetQueueForStaleSession,
-} from "./queue.js?release=20261219-aeris-hotfix-66-r2";
+} from "./queue.js?release=20261219-aeris-joint-67-71";
 export {
   UPLOAD_CONCURRENCY, missingPartNumbers, uploadWorkerCount, HASH_LOOK_AHEAD,
   runPartPipeline, uploadPerformanceSummary, transferQueueStorageKey,
   transferCleanupStorageKey, shouldAdoptStoredQueue, restoreQueueStateForOwner,
   restoreQueueEntry, sessionIdForQueue, sessionPlan, isRecoverableUploadSessionError,
   resetQueueForStaleSession,
-} from "./queue.js?release=20261219-aeris-hotfix-66-r2";
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-hotfix-66-r2";
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
-import { responseMessage } from '../core/api.js?release=20261219-aeris-hotfix-66-r2';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-hotfix-66-r2';
+} from "./queue.js?release=20261219-aeris-joint-67-71";
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-joint-67-71";
+import { displayLanguage, translate, formatDateTime, sharedStorageText } from '../core/locale.js?release=20261219-aeris-joint-67-71';
+import { responseMessage } from '../core/api.js?release=20261219-aeris-joint-67-71';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
 export const transferUICopy = {
   'paused': ["已暂停","Paused","一時停止中"],
   'waiting': ["等待上传","Waiting to upload","アップロード待ち"],
@@ -181,14 +181,14 @@ export const transferUICopy = {
 };
 const ui = (id, params) => id.startsWith('transferUI.')
   ? translate(transferUICopy, id.slice(11), params) : commonText(id,params);
-import { randomId } from "../core/capabilities.js?release=20261219-aeris-hotfix-66-r2";
-import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261219-aeris-hotfix-66-r2";
-import { getSafeStorage } from "../core/storage.js?release=20261219-aeris-hotfix-66-r2";
-import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-hotfix-66-r2";
-import { createTransferUpdateScheduler } from "./updates.js?release=20261219-aeris-hotfix-66-r2";
-import { putPartWithRecovery } from "./upload-part.js?release=20261219-aeris-hotfix-66-r2";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-hotfix-66-r2";
-import { attachFileDropFeedback } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
+import { randomId } from "../core/capabilities.js?release=20261219-aeris-joint-67-71";
+import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261219-aeris-joint-67-71";
+import { getSafeStorage } from "../core/storage.js?release=20261219-aeris-joint-67-71";
+import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-joint-67-71";
+import { createTransferUpdateScheduler } from "./updates.js?release=20261219-aeris-joint-67-71";
+import { putPartWithRecovery } from "./upload-part.js?release=20261219-aeris-joint-67-71";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-joint-67-71";
+import { attachFileDropFeedback } from "../core/motion.js?release=20261219-aeris-joint-67-71";
 
 /** Rendering and click behaviour share one authoritative item action. */
 export function transferItemAction(item) {
@@ -748,8 +748,9 @@ export function createTransferController({
       : (hasBreakdown
         ? ui('transferUI.quota',{stored:formatQuotaBytes(stored),reserved:formatQuotaBytes(reserved),used:formatQuotaBytes(used),limit:formatQuotaBytes(limit)})
         : ui('transferUI.usage',{used:formatQuotaBytes(used),limit:formatQuotaBytes(limit)}));
-    setText("transferQuotaText", text);
+    setText("transferQuotaText", capabilities.shared ? sharedStorageText(capabilities.shared) : text);
     const progress = element("transferQuotaBar");
+    if (progress) progress.hidden = Boolean(capabilities.shared?.unlimited);
     if (progress && Number(progress.max) !== Math.max(1, limit)) progress.max = Math.max(1, limit);
     if (progress && Number(progress.value) !== Math.min(limit, used)) progress.value = Math.min(limit, used);
     setText("transferUploadedBytes", formatBytes(queue.reduce((sum, item) => sum + (item.uploaded || 0), 0)));
@@ -1855,7 +1856,7 @@ export function createTransferController({
     }
     reconcileKeyedRows(list, filtered, {
       key: share => share.id,
-      signature: share => displayLanguage() + JSON.stringify(share),
+      signature: share => displayLanguage() + JSON.stringify([share,capabilities.expansion?.canRetain,capabilities.expansion?.retained?.includes(share.id)]),
       render: share => {
         const isPrivate = share.access_scope === "private";
         const tags = [
@@ -1876,6 +1877,8 @@ export function createTransferController({
         </div>
         <div class="transfer-share-actions">
           ${!isPrivate ? `<button class="button-ghost" type="button" data-transfer-copy-share="${escapeHtml(share.id)}">${escapeHtml(ui('transfer.copy'))}</button>` : ""}
+          ${isPrivate && !share.one_time && capabilities.expansion?.canRetain && !capabilities.expansion.retained.includes(share.id)
+            ? `<button class="button-secondary" type="button" data-transfer-keep="${escapeHtml(share.id)}">${displayLanguage()==="en"?"Keep with plan":displayLanguage()==="ja"?"契約中は保存":"随套餐保留"}</button>` : ""}
           <button class="button-secondary" type="button" data-transfer-open="${escapeHtml(share.id)}">${escapeHtml(ui('transferUI.view'))}</button>
           <button class="button-ghost danger-text" type="button" title="${escapeHtml(ui('transferUI.revocation'))}" data-transfer-revoke="${escapeHtml(share.id)}"><span data-pending-label="${escapeHtml(ui('transferUI.revoking'))}">${escapeHtml(ui('transfer.revoke'))}</span></button>
         </div>
@@ -2321,6 +2324,14 @@ export function createTransferController({
       ).catch(() => undefined);
     }
     else if (button.dataset.transferOpen) void openShare(button.dataset.transferOpen);
+    else if (button.dataset.transferKeep) {
+      void withInteractionFeedback(button,"transfer-keep",async()=>{
+        await request("/api/transfer/expansion",{method:"POST",body:{action:"retain",
+          revision:capabilities.expansion.revision,id:button.dataset.transferKeep}});
+        await loadCapabilities();
+        await loadMyShares();
+      }).catch(()=>setMessage(ui("transferUI.later"),"error"));
+    }
     else if (button.dataset.transferRevoke) {
       void withInteractionFeedback(button, "transfer-revoke", () => revokeShare(button.dataset.transferRevoke))
         .catch(() => undefined);
@@ -2408,6 +2419,31 @@ export function createTransferController({
     }
   }
 
+  function renderExpansion() {
+    const parent = element("transferPage")?.querySelector(".tf-header-copy");
+    if (!parent) return;
+    const old = element("transferExpansion");
+    const open = old?.open;
+    old?.remove();
+    if (!authenticated() || !capabilities.expansion || recipientShareId() !== null) return;
+    const panel = document.createElement("details");
+    panel.id = "transferExpansion";
+    panel.open = open || !!capabilities.expansion.deadline;
+    parent.append(panel);
+    const generation = ownerGeneration;
+    renderExpansionPanel(panel,capabilities.expansion,displayLanguage(),async body => {
+      if (generation !== ownerGeneration || !panel.isConnected) return;
+      const payload = await request("/api/transfer/expansion",{method:"POST",body});
+      if (generation !== ownerGeneration) return;
+      if (payload.result?.state==="declined") {
+        setMessage(displayLanguage()==="en"?"Payment declined. Check your balance and spending limit.":
+          displayLanguage()==="ja"?"決済できませんでした。残高と利用上限をご確認ください。":"扣费未通过，请核对余额、自动扣费与消费上限。","error");
+      }
+      if (body.action !== "quote") await loadCapabilities();
+      return payload.result;
+    });
+  }
+
   async function loadCapabilities() {
     const generation = ++quotaGeneration;
     const owner = ownerGeneration;
@@ -2419,6 +2455,8 @@ export function createTransferController({
         throw new Error(ui('transferUI.badQuota'));
       }
       capabilities = payload;
+      renderExpansion();
+      if (loadedShares.length) renderFilteredShares();
       const privacy = element('transferPrivate');
       if (privacy) { privacy.disabled = !authenticated() || Boolean(activeSession?.id); if (!authenticated()) privacy.checked = false; }
       renderQuota();
@@ -2444,6 +2482,7 @@ export function createTransferController({
         }
       }
       if (recipientShareId() !== null) return;
+      renderExpansion();
       if (queue.length) renderQueue(true);
       else renderQuota(true);
       if (loadedShares.length) renderFilteredShares();
@@ -2622,6 +2661,7 @@ export function createTransferController({
       if(element('transferMyShares'))element('transferMyShares').innerHTML=`<div class="transfer-empty">${escapeHtml(ui('transferUI.loadingShares'))}</div>`;
       if(element('transferQueue'))element('transferQueue').innerHTML='';progressNodes=new Map();
       if(element('transferUnfinishedSessions'))element('transferUnfinishedSessions').innerHTML=`<div class="transfer-empty">${escapeHtml(ui('transferUI.loadingTasks'))}</div>`;
+      element('transferExpansion')?.remove();
       setText('transferQuotaText',ui('transfer.quota'));
       const quotaBar=element('transferQuotaBar');if(quotaBar){quotaBar.value=0;quotaBar.max=1;}
       showValidationErrors([]);
@@ -2644,4 +2684,80 @@ export function createTransferController({
 
   const dashboardSummary = () => ({ count: queue.length, paused: queue.filter(entry => entry.paused).length, running });
   return Object.freeze({ show, hide, accountUpdated, addFiles, renderQueue, dashboardSummary });
+}
+
+export function renderExpansionPanel(panel,state,language,submit) {
+  const lang = language.split("-")[0];
+  const tr = (zh,en,ja) => lang==="ja"?ja:lang==="en"?en:zh;
+  const add = (tag,text,parent=panel) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    parent.append(node);
+    return node;
+  };
+  const date = at => new Date(at).toLocaleString(language);
+  const size = bytes => (bytes / 1e9).toLocaleString(language,{maximumFractionDigits:9})+" GB";
+  const names = {
+    metered:tr("按量上限","Metered limit","従量制の上限"),
+    fixed:tr("固定容量","Fixed storage","固定容量"),
+    transfer:tr("快传周期扩容","Recurring transfer storage","転送用の定期拡張"),
+    once:tr("快传单次扩容","One-time transfer storage","転送用の単発拡張")
+  };
+  const label = item => names[item.kind]+" · "+size(item.bytes);
+  const title = add("summary",tr("扩容与续费","Storage plans","容量と更新"));
+  const current = state.offers.find(o=>o.code===state.current);
+  const next = state.offers.find(o=>o.code===state.next);
+  if (current) title.textContent += " · "+label(current);
+  if (state.deadline) {
+    add("p",tr("已超额，仅可导出或删除。请在以下时间前恢复足够容量，届时将从最大文件开始清理。",
+      "Over capacity. Only export and deletion are available. Restore capacity before cleanup starts with the largest files.",
+      "容量超過中はエクスポートと削除のみ可能です。次の期限までに容量を確保してください。期限後は大きいファイルから削除されます。")+" "+date(state.deadline));
+  }
+  if (state.current) add("p",tr("本期截止","Paid through","有効期限")+" "+date(state.paidUntil));
+  if (state.next) add("p",tr("下期自动续费","Renews automatically","次回の自動更新")+(next?" · "+label(next):""));
+  if (!state.offers.length) add("p",tr("暂时无法报价。","Quotes are unavailable.","現在見積もりを取得できません。"));
+  const actions = add("div","");
+  const notice = add("p","");
+  notice.setAttribute("role","status");
+  const confirmation = add("div","");
+  let busy=false;
+  const button=(parent,text,body)=>{
+    const control=add("button",text,parent);
+    control.type="button";
+    control.className="button-secondary";
+    control.onclick=async()=>{
+      if (busy) return;
+      busy=true;
+      control.disabled=true;
+      notice.textContent=tr("正在核对…","Checking…","確認中…");
+      confirmation.replaceChildren();
+      try {
+        const result=await submit(body);
+        if (!result || !panel.isConnected) return;
+        if (body.action==="quote") {
+          const amount=(result.metered?tr('最高预占 ','Maximum hold ','最大確保額 '):'')+"¥"+(result.amountMicros/1e6).toFixed(6);
+          notice.textContent = [tr("本期增加","Additional storage","今期の追加容量"),size(result.bytes),amount,
+            tr("截止","Until","期限"),date(result.endsAt),result.recurring?
+              tr("下期按届时价格自动续费","Auto-renews at the next cycle’s price","次回は更新時の料金で自動更新"):
+              tr("不续费","No renewal","更新なし")].join(" · ");
+          button(confirmation,tr("确认钱包支付","Confirm wallet payment","ウォレットで支払う"),{action:"confirm",id:result.id}).focus();
+        } else notice.textContent=tr("状态已更新","Status updated","状態を更新しました");
+      } catch {
+        notice.textContent=tr("请刷新核对钱包和容量，勿重复下单。","Refresh to check wallet and storage before ordering again.","再注文前に更新して残高と容量をご確認ください。");
+      } finally {busy=false;control.disabled=false;}
+    };
+    return control;
+  };
+  if (state.pending) {
+    button(actions,tr("核对未决订单","Check pending order","未処理の注文を確認"),{action:"confirm",id:state.pending});
+    return;
+  }
+  for (const item of state.offers) {
+    const defer=state.current && (!current || current.kind!==item.kind || item.bytes<=current.bytes);
+    if (defer && (item.kind==="once" || item.code===state.next || !current || (current.kind===item.kind && item.bytes>current.bytes))) continue;
+    button(actions,(defer?tr("下期改为","Switch next cycle","次回から変更"):tr("查看报价","Quote","見積もり"))+" · "+label(item),
+      {action:defer?"schedule":"quote",code:item.code,revision:state.revision,locale:lang});
+  }
+  if (state.next) button(actions,tr("关闭续费，保留本期容量","Stop renewal and keep this period","今期の容量を保ち更新停止"),
+    {action:"schedule",code:null,revision:state.revision});
 }

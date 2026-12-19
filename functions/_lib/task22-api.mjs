@@ -1,3 +1,4 @@
+import { expansionService, protectedStorage } from "./task72-renewals.mjs";
 import { logServerError } from "./server-log.mjs";
 import { requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
@@ -35,6 +36,7 @@ import {
 } from "./task22-service.mjs";
 
 const ROUTES = new Map([
+  ["POST /api/transfer/expansion", { mode: "write", auth: "account", limit: 15, window: 60, body: 2048 }],
   ["GET /api/transfer/capabilities", { mode: "read", auth: "public", limit: 120, window: 60 }],
   ["GET /api/transfer/uploads", { mode: "read", auth: "optional", limit: 60, window: 60 }],
   ["POST /api/transfer/uploads", { mode: "write", auth: "optional", limit: 30, window: 60, body: 8 * 1024 }],
@@ -85,7 +87,7 @@ async function authenticate(context, requirement) {
     }
     return result.account;
   }
-  if (requirement === "owner") {
+  if (requirement === "owner" || requirement === "account") {
     return apiError("authentication_required", "请先登录", 401, requestId(context));
   }
   if(requirement==='optional' && task20TokenFromRequest(context.request)) {
@@ -113,7 +115,33 @@ async function execute(context, account, descriptor) {
   const payloadFor = (maximumBytes) => method === "GET" ? {} : readJson(context.request, maximumBytes);
 
   if (path === "/api/transfer/capabilities") {
-    return response({ ok: true, ...await transferCapabilities(db, account, { guest_id: url.searchParams.get("guest_id") || "" }), build: TASK22_BUILD }, 200, context, { "Cache-Control": "no-store" });
+    const usage = await transferCapabilities(db, account, { guest_id: url.searchParams.get("guest_id") || "" });
+    if (usage.shared && !usage.shared.unlimited && account?.id && context.env.TASK72_STORAGE === "1") {
+      usage.expansion = await expansionService({db,env:context.env},account.id).status();
+    }
+    return response({ ok: true, ...usage, build: TASK22_BUILD }, 200, context, { "Cache-Control": "no-store" });
+  }
+  if (path === "/api/transfer/expansion") {
+    const payload = await payloadFor(descriptor.body);
+    requireAllowedFields(payload,new Set(["action","id","code","revision","locale"]));
+    const service = expansionService({db,env:context.env},account.id);
+    try {
+      const result = payload.action==="quote" ? await service.quote(payload.code,payload.revision,payload.locale)
+        : payload.action==="confirm" ? await service.confirm(payload.id)
+        : payload.action==="retain" ? await service.retain(payload.id,payload.revision)
+        : payload.action==="schedule" ? await service.changeNext(payload.code,payload.revision) : null;
+      if (!result) return apiError("invalid_action","请求无效",400,requestId(context));
+      return response({ok:true,result},200,context,{"Cache-Control":"no-store"});
+    } catch (error) {
+      const reason = ["PERIOD_UNVERIFIED","AUTOMATIC_OFF","SPENDING_LIMIT","PLAN_CHANGED","SCHEDULE_NEXT_CYCLE",
+        "PRICE_UNVERIFIED","FX_UNVERIFIED","OFFER_UNAVAILABLE","UNLIMITED"].includes(error.message)
+        ? error.message : "STORAGE_UNAVAILABLE";
+      return apiError(reason,"请刷新容量状态后重试",409,requestId(context));
+    }
+  }
+  if (descriptor.mode==="write" && path.startsWith("/api/transfer/uploads") && !path.endsWith("/abort")
+      && await protectedStorage(context.env,account?.id)) {
+    return apiError("storage_protected","容量超限，暂时仅可导出和删除",403,requestId(context));
   }
   if (method === "GET" && path === "/api/transfer/uploads") {
     return response({ ok: true, uploads: await listUploadSessions(db, account, {
