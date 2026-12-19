@@ -1,0 +1,15 @@
+﻿{
+    "ledger":  {
+                   "count":  1,
+                   "label":  "编辑",
+                   "width":  80
+               },
+    "width":  420,
+    "version":  "159.0.4402.55",
+    "edited":  true,
+    "notice":  {
+                   "count":  1,
+                   "label":  "归档",
+                   "width":  80
+               }
+}

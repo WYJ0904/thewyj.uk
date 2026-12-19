@@ -1,0 +1,132 @@
+{
+  "browser": "159.0.8154.59",
+  "results": [
+    {
+      "spec": {
+        "width": 320,
+        "locale": "ja",
+        "colorScheme": "dark",
+        "reduce": true
+      },
+      "notice": {
+        "text": "アーカイブ",
+        "width": 112,
+        "height": 104.140625,
+        "textInset": 14,
+        "overlap": false,
+        "overflow": 0,
+        "lang": "ja",
+        "theme": "dark",
+        "p07": "enabled"
+      },
+      "transaction": {
+        "text": "編集",
+        "width": 80,
+        "height": 202.78125,
+        "textInset": 14,
+        "overlap": false,
+        "overflow": 0,
+        "lang": "ja",
+        "theme": "dark",
+        "p07": "enabled"
+      },
+      "writes": []
+    },
+    {
+      "spec": {
+        "width": 390,
+        "locale": "en",
+        "colorScheme": "light",
+        "webview": true
+      },
+      "notice": {
+        "text": "Archive",
+        "width": 92.4375,
+        "height": 85.140625,
+        "textInset": 14,
+        "overlap": false,
+        "overflow": 0,
+        "lang": "en",
+        "theme": "light",
+        "p07": "enabled"
+      },
+      "transaction": {
+        "text": "Edit",
+        "width": 80,
+        "height": 170.78125,
+        "textInset": 14,
+        "overlap": false,
+        "overflow": 0,
+        "lang": "en",
+        "theme": "light",
+        "p07": "enabled"
+      },
+      "writes": []
+    },
+    {
+      "spec": {
+        "width": 390,
+        "locale": "zh-CN",
+        "colorScheme": "dark",
+        "p07": false
+      },
+      "notice": {
+        "text": "归档",
+        "width": 80,
+        "height": 85.140625,
+        "textInset": 15.462806701660156,
+        "overlap": false,
+        "overflow": 0,
+        "lang": "zh-CN",
+        "theme": "dark",
+        "p07": "disabled"
+      },
+      "transaction": {
+        "text": "编辑",
+        "width": 80,
+        "height": 214.953125,
+        "textInset": 14,
+        "overlap": false,
+        "overflow": 0,
+        "lang": "zh-CN",
+        "theme": "dark",
+        "p07": "disabled"
+      },
+      "writes": []
+    },
+    {
+      "spec": {
+        "width": 1440,
+        "locale": "en",
+        "colorScheme": "dark"
+      },
+      "notice": {
+        "text": "Archive",
+        "width": 92.4375,
+        "height": 85.140625,
+        "textInset": 13.991775512695312,
+        "overlap": false,
+        "overflow": 0,
+        "lang": "en",
+        "theme": "dark",
+        "p07": "enabled"
+      },
+      "transaction": {
+        "text": "Edit",
+        "width": 80,
+        "height": 69.1875,
+        "textInset": 14,
+        "overlap": false,
+        "overflow": 0,
+        "lang": "en",
+        "theme": "dark",
+        "p07": "enabled"
+      },
+      "writes": [
+        "/api/notifications/read",
+        "/api/notifications/archive",
+        "/api/notifications/archive"
+      ]
+    }
+  ]
+}
