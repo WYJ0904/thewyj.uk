@@ -3613,6 +3613,7 @@ task27Ui=createSecurityCenter({api:accountApi,apiGet:accountApiGet,publicApi,get
 });
 const task27SensitiveRoutes=new Map([
   ['/api/admin/roles','admin_roles'],['/api/admin/ban','admin_account'],['/api/admin/logout-user','admin_account'],['/api/admin/delete-user','admin_account'],
+  ['/api/admin/membership/issue','admin_entitlements'],['/api/admin/membership/revoke','admin_entitlements'],
   ['/api/admin/membership/manage','admin_entitlements'],['/api/admin/membership','admin_entitlements'],['/api/admin/entitlement','admin_entitlements'],
   ['/api/admin/feature-flags','admin_features'],['/api/account/delete','account_delete'],
   ['/api/admin/feature-flags/override','admin_features'],['/api/admin/recharge/process','admin_entitlements'],

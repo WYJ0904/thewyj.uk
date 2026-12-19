@@ -17652,7 +17652,11 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-va
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-variant-switch[data-variant-count="3"] .plan-variant-btn {
-  padding: 4px 8px;
+  min-height: 44px;
+  padding: 4px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
 }
 
 html[data-p07-ui="enabled"] body[data-workspace-route] #membershipModal .plan-variant-btn:hover {
@@ -23124,3 +23128,32 @@ html:lang(ja) .chat-window[data-dropping]::before { content: 'ドロップして
   #adminObservabilityRoot .status-badge { max-width: 100%; white-space: normal; }
   #adminObservabilityRoot .t31-key { display: flex; margin: 4px 0 0; }
 }
+
+/* Membership terms use the workspace surface and controls in both themes. */
+:is(#membershipModal, #adminEditModal) .membership-policy {
+  color: var(--ds-text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  margin-block: 12px;
+}
+:is(#membershipModal, #adminEditModal) .membership-policy p { margin: 4px 0; }
+:is(#membershipModal, #adminEditModal) .membership-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: start;
+  gap: 8px 12px;
+  min-height: 44px;
+  margin-block: 8px;
+  overflow-wrap: anywhere;
+}
+:is(#membershipModal, #adminEditModal) .membership-action :is(button, input[type="text"]) { min-height: 44px; }
+:is(#membershipModal, #adminEditModal) .membership-action input[type="checkbox"] { width: 18px; height: 18px; flex: none; }
+:is(#membershipModal, #adminEditModal) .membership-action :is(span, input[type="text"]) { flex: 1 1 180px; min-width: 0; }
+#membershipModal #membershipRedeem { max-width: 640px; margin: 16px auto; }
+#membershipModal #membershipRedeem output { flex-basis: 100%; }
+#membershipModal #membershipCycles .membership-action { border-bottom: 1px solid var(--ds-border); padding-block: 6px; }
+#membershipModal #paymentMethodList .gpt-payment-method-card:nth-child(3) { grid-column: 1 / -1; }
+#adminEditModal #giftResult { user-select: all; font-variant-numeric: tabular-nums; }
+#adminEditModal #membershipGiftEditor summary { cursor: pointer; padding-block: 12px; }
