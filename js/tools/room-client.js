@@ -408,7 +408,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
 
   async function create({ title, name, password = "", minutes, max_messages, secure }) {
     const identity = account();
-    if (identity === "guest") throw new Error(ui('roomClient.login'));
+    if (identity === "guest" && !bridge.trial) throw new Error(ui('roomClient.login'));
     const pgp = await cryptoModule();
     const id = "r38_" + pgp.randomHex(16);
     const device = { ...await pgp.device(), id, key: identity + ":" + id, account: identity };
@@ -607,6 +607,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
       const data = await s.pgp.openFile(s.key, s.roster.get(item.member_id)?.key, info, blob, controller.signal);
       check(s);
       if (!s.view.has(id)) throw new Error(ui('roomClient.removed'));
+      if(response.headers.get("X-Trial-Receipt")==="1") await post(s,"file",{message_id:id,action:"received"}).catch(()=>{});
       return data;
     } finally {
       s.controller.signal.removeEventListener("abort", abort);

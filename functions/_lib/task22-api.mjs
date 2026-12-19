@@ -1,3 +1,4 @@
+import { trialOn, guestSession, guestLimit } from "./task76-guest.mjs";
 import { expansionService, protectedStorage } from "./task72-renewals.mjs";
 import { logServerError } from "./server-log.mjs";
 import { requestId, response, routeRateLimit } from "./server-http.mjs";
@@ -75,7 +76,7 @@ function descriptorFor(method, pathname) {
 }
 
 function guestIdFrom(context, payload = null) {
-  return String(payload?.guest_id || context.request.headers.get("X-Transfer-Guest-Id") || "").trim();
+  return context.trialGuest || String(payload?.guest_id || context.request.headers.get("X-Transfer-Guest-Id") || "").trim();
 }
 
 async function authenticate(context, requirement) {
@@ -112,10 +113,16 @@ async function execute(context, account, descriptor) {
   const db = context.env.WYJ_DB;
   const storage = context.env.WYJ_STORAGE;
   const environment = String(context.env.WYJ_ENVIRONMENT || "development");
-  const payloadFor = (maximumBytes) => method === "GET" ? {} : readJson(context.request, maximumBytes);
+  const payloadFor = async (maximumBytes) => {
+    const body=method === "GET" ? {} : await readJson(context.request, maximumBytes);
+    if(context.trialGuest && (path.startsWith('/api/transfer/uploads') || path.endsWith('/revoke'))) body.guest_id=context.trialGuest;
+    return body;
+  };
 
   if (path === "/api/transfer/capabilities") {
-    const usage = await transferCapabilities(db, account, { guest_id: url.searchParams.get("guest_id") || "" });
+    const usage = await transferCapabilities(db, account, { guest_id: context.trialGuest || url.searchParams.get("guest_id") || "" });
+    if (context.trialGuest) Object.assign(usage,{trial:true,storage_limit_bytes:guestLimit,
+      max_share_bytes:guestLimit,max_files_per_share:1,expiry_minutes:[30]});
     if (usage.shared && !usage.shared.unlimited && account?.id && context.env.TASK72_STORAGE === "1") {
       usage.expansion = await expansionService({db,env:context.env},account.id).status();
     }
@@ -145,7 +152,7 @@ async function execute(context, account, descriptor) {
   }
   if (method === "GET" && path === "/api/transfer/uploads") {
     return response({ ok: true, uploads: await listUploadSessions(db, account, {
-      guest_id: url.searchParams.get("guest_id") || guestIdFrom(context),
+      guest_id: context.trialGuest || url.searchParams.get("guest_id") || guestIdFrom(context),
     }) }, 200, context, { "Cache-Control": "no-store" });
   }
   if (path === "/api/transfer/uploads") {
@@ -211,6 +218,7 @@ async function execute(context, account, descriptor) {
     const download = await authorizeShareDownload(db, storage, context.env, { ...payload, id: authorizeMatch[1] }, account, {
       sessionToken: task20TokenFromRequest(context.request),
     });
+    if (trialOn(context.env)) download.trial=!!await db.prepare("SELECT 1 FROM task76_receipts WHERE share=? AND acknowledged IS NULL").bind(authorizeMatch[1]).first();
     const headers = { "Cache-Control": "private, no-store" };
     const webToken = account ? explicitWebSessionToken(context.request) : "";
     if (webToken) headers["Set-Cookie"] = webDownloadSessionCookie(context.request, webToken);
@@ -277,6 +285,12 @@ export async function handleTask22Request(context) {
     const account = await authenticate(context, descriptor.auth);
     if (account instanceof Response) return account;
     if (descriptor.mode === 'admin') await authorizeFileMaintenance(context,account);
+    if ((descriptor.auth==='optional'||url.pathname==='/api/transfer/capabilities') && !account && trialOn(context.env)) {
+      const guest=await guestSession(context);
+      if (!guest && (url.pathname.includes('/uploads') || url.pathname.endsWith('/revoke') || url.pathname.endsWith('/capabilities') || url.pathname.endsWith('/shares')))
+        return apiError('trial_expired','请先打开试玩页',401,requestId(context));
+      if(guest) context={...context,trialGuest:guest.transfer};
+    }
     if (descriptor.auth === "optional" && !account && !guestIdFrom(context)) {
       return apiError("authentication_required", "请先登录或提供访客设备标识", 401, requestId(context));
     }

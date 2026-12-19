@@ -155,7 +155,7 @@ export async function registerAccount(db, username, secret, options = {}) {
     await db.batch([insert, ...(task27 ? [
       db.prepare('INSERT INTO task27_security(user_id,password_changed_at,password_age_start_at) VALUES(?1,?2,?2)').bind(user.id,now),
       consentStatement(db,user.id,options.requestId),
-    ] : [])]);
+    ] : []), ...(options.guestClaim?.(user.id) || [])]);
   } catch (error) {
     if (/unique|constraint/i.test(String(error?.message || error))) {
       throw new Task12Error("用户名已存在", 409, "username_exists");
