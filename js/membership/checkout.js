@@ -1476,7 +1476,7 @@ export function createCheckout(host) {
       membershipOrderHistoryLoaded = true;
       membershipOrderHistoryError = "";
     } catch (error) {
-      membershipOrderHistoryError = error?.message || t('ordersError');
+      membershipOrderHistoryError = error?.message || t('checkout.ordersError');
     }
     renderAccountMembershipTab();
   }

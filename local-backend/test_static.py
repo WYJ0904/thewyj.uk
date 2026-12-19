@@ -61,7 +61,8 @@ class StaticSiteTests(unittest.TestCase):
         cls.tools_bundle = cls.tools + "\n" + "\n".join(cls.tool_modules.values())
         cls.tool_catalog = cls.tool_modules["catalog"]
         cls.workflows = "\n".join((ROOT / file).read_text(encoding="utf-8") for file in (
-            "workflows.js", "js/tools/workflow-runner.js", "js/tools/workflow-edges.js",
+            "js/tools/workflow-schema.js", "workflows.js", "js/tools/workflow-runner.js",
+            "js/tools/workflow-edges.js", "js/tools/workflow-input.js", "js/tools/workflow-output.js",
         ))
         cls.styles = (ROOT / "styles.css").read_text(encoding="utf-8")
         cls.product_styles = (ROOT / "product-ui.css").read_text(encoding="utf-8")

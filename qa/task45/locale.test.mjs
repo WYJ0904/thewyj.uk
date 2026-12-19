@@ -183,7 +183,7 @@ test('tool IDs, labels, help, retired IDs and multilingual aliases remain consis
 });
 
 test('every resource has a caller or belongs to a checked dynamic family',()=>{
-  const modules = readdirSync('js',{recursive:true}).filter(f=>f.endsWith('.js')&&!f.endsWith('messages.js')&&!f.replaceAll('\\','/').startsWith('core/messages/')&&!f.includes('openpgp')).map(f=>'js/'+f);
+  const modules = readdirSync('js',{recursive:true}).filter(f=>f.endsWith('.js')&&f.replaceAll('\\','/')!=='core/messages.js'&&!f.replaceAll('\\','/').startsWith('core/messages/')&&!f.includes('openpgp')).map(f=>'js/'+f);
   const files=['app.js','tools.js','workflows.js','share-entry.js','index.html','functions/_lib/task27-policy.mjs','functions/_lib/task44-cases.mjs',...modules];
   const source=files.map(f=>readFileSync(f,'utf8')).join('\n');
   const dynamic=new Set();
@@ -310,8 +310,8 @@ test('Module translations cover exact variables without markup',async ctx=>{
   }
 });
 
-test('classic workflow resources have unique ids, callers and matching plain text parameters',()=>{
-  const code=['workflows.js','js/tools/workflow-runner.js','js/tools/workflow-edges.js'].map(f=>readFileSync(f,'utf8')).join('\n');
+test('workflow resources have unique ids, callers and matching plain text parameters',()=>{
+  const code=["js/tools/workflow-schema.js","workflows.js","js/tools/workflow-runner.js","js/tools/workflow-edges.js","js/tools/workflow-input.js","js/tools/workflow-output.js"].map(f=>readFileSync(f,'utf8')).join('\n');
   const section=code.slice(code.indexOf('const workflowCopy = {'),code.indexOf('function wfText'));
   const uses=code.slice(code.indexOf('function wfText'));
   const seen=new Set();

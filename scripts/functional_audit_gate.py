@@ -103,7 +103,10 @@ def main() -> int:
     ))
     router_source = (ROOT / "js" / "core" / "router.js").read_text(encoding="utf-8")
     html_source = (ROOT / "index.html").read_text(encoding="utf-8")
-    workflow_source = (ROOT / "workflows.js").read_text(encoding="utf-8")
+    workflow_source = "\n".join((ROOT / file).read_text(encoding="utf-8") for file in (
+        "js/tools/workflow-schema.js", "workflows.js", "js/tools/workflow-runner.js",
+        "js/tools/workflow-edges.js", "js/tools/workflow-input.js", "js/tools/workflow-output.js",
+    ))
     app_test_source = (ROOT / "local-backend" / "test_app_browser.mjs").read_text(encoding="utf-8")
     tool_test_source = (ROOT / "local-backend" / "test_tools_browser.mjs").read_text(encoding="utf-8")
 
