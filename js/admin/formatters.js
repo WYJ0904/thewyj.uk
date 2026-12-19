@@ -1,6 +1,6 @@
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-task58-workspaces-r3";
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-workspaces-r3';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-task63-list-motion";
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task63-list-motion';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task63-list-motion';
 export const mailCopy = {
   'login': ["登录成功","Signed in","ログイン成功"],
   'banned': ["账户已封禁","Account suspended","アカウント停止中"],

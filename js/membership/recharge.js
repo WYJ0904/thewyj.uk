@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
-import { messages } from '../core/messages.js?release=20261219-aeris-task58-workspaces-r3';
+import { t } from '../core/i18n.js?release=20261219-aeris-task63-list-motion';
+import { messages } from '../core/messages.js?release=20261219-aeris-task63-list-motion';
 export const DEFAULT_PAYMENT_METHODS = Object.freeze([
   Object.freeze({ code: "wechat", name: messages['checkout.wechat'][0] }),
   Object.freeze({ code: "alipay", name: messages['checkout.alipay'][0] }),

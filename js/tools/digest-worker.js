@@ -1,4 +1,4 @@
-import { md5Bytes } from './file.js?release=20261219-aeris-task58-workspaces-r3';
+import { md5Bytes } from './file.js?release=20261219-aeris-task63-list-motion';
 self.onmessage = event => {
   try { self.postMessage({ hash: md5Bytes(new Uint8Array(event.data.buffer)) }); }
   catch (_) { self.postMessage({ error: '文件哈希计算失败' }); }
