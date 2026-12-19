@@ -1,6 +1,6 @@
 # Task54 · Aeris Web JavaScript 架构
 
-基线为 [930d7ae8](https://github.com/WYJ0904/thewyj.uk/commit/930d7ae8f80684e974851e7eedb8dc2a33571181)，候选的 Web 资源提交为 a5b3f646。Task58 负责集成与发布。没有改 Android、DS、财务 AI、Functions、数据库、生产配置或 CI 调度。Task26 仍为 CLOSED_WITH_OWNER_WAIVER。
+基线为 [930d7ae8](https://github.com/WYJ0904/thewyj.uk/commit/930d7ae8f80684e974851e7eedb8dc2a33571181)，候选的 Web 资源提交为 c5216b5f。Task58 负责集成与发布。没有改 Android、DS、财务 AI、Functions、数据库、生产配置或 CI 调度。Task26 仍为 CLOSED_WITH_OWNER_WAIVER。
 
 [预检登记](PREFLIGHT.md) · [检测报告](REPORT.md) · [改前依赖图](before/imports.tsv) · [改后依赖图](after/imports.tsv) · [交替冷启动](paired.json)
 
@@ -67,6 +67,7 @@ node --test qa/task54/*.test.mjs qa/task45/locale.test.mjs scripts/test_release_
 node local-backend/test_workflows_js.mjs
 node local-backend/test_aeris_p5_js.mjs
 node qa/task54/retry.mjs
+node qa/task54/limit-return.mjs
 node qa/task54/paired.mjs
 node qa/task54/browser.mjs after
 node qa/task54/browser.mjs after --lifecycle-only --paced
