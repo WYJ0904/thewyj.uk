@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261219-aeris-task59-status';
-import { setControlFeedbackState } from "./motion.js?release=20261219-aeris-task59-status";
+import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { setControlFeedbackState } from "./motion.js?release=20261219-aeris-task58-workspaces-r3";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
 

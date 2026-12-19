@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-task59-status';
+import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
 /**
  * Runtime capability audit (Task 24.2 compatibility).
  *
