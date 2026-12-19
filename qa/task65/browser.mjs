@@ -91,9 +91,11 @@ async function scenario(path, options = {}) {
     results.checks.push(path+" "+label);
   };
   const ready = async () => {
-    const response = p.waitForResponse(r=>new URL(r.url()).pathname===endpoint);
-    await p.goto(url);
-    assert.equal((await response).status(),200);
+    const [response] = await Promise.all([
+      p.waitForResponse(r=>new URL(r.url()).pathname===endpoint),
+      p.goto(url),
+    ]);
+    assert.equal(response.status(),200);
     await p.waitForFunction(()=>document.documentElement.dataset.bootState==="ready" && !document.querySelector("#entryScreen"));
     await p.locator(path==="status" ? ".status-summary-card" : "#changelogList article").first().waitFor();
     await phase();
@@ -410,9 +412,11 @@ async function scenario(path, options = {}) {
       wait=0;
       for (const target of ["/changelog?view=roadmap","/changelog?view=android","/trial"]){
         action="startup "+target;
-        const startup=p.waitForResponse(r=>new URL(r.url()).pathname===endpoint);
-        await p.goto(fixture.origin+target);
-        assert.equal((await startup).status(),200);
+        const [startup]=await Promise.all([
+          p.waitForResponse(r=>new URL(r.url()).pathname===endpoint),
+          p.goto(fixture.origin+target),
+        ]);
+        assert.equal(startup.status(),200);
         await p.waitForFunction(()=>document.documentElement.dataset.bootState==="ready");
         assert.equal(await status.count(),0);
         assert.equal(await button.isVisible(),false);
