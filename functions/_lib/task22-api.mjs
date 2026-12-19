@@ -118,23 +118,24 @@ async function execute(context, account, descriptor) {
     const usage = await transferCapabilities(db, account, { guest_id: url.searchParams.get("guest_id") || "" });
     if (usage.shared && !usage.shared.unlimited && account?.id && context.env.TASK72_STORAGE === "1") {
       usage.expansion = await expansionService({db,env:context.env},account.id).status();
+      usage.shared.metered=usage.expansion.meterEnabled;
     }
     return response({ ok: true, ...usage, build: TASK22_BUILD }, 200, context, { "Cache-Control": "no-store" });
   }
   if (path === "/api/transfer/expansion") {
     const payload = await payloadFor(descriptor.body);
-    requireAllowedFields(payload,new Set(["action","id","code","revision","locale"]));
+    requireAllowedFields(payload,new Set(["action","id","code","revision","locale","fixedGB"]));
     const service = expansionService({db,env:context.env},account.id);
     try {
-      const result = payload.action==="quote" ? await service.quote(payload.code,payload.revision,payload.locale)
+      const result = payload.action==="quote" ? await service.quote(payload.code,payload.revision,payload.locale,false,payload.fixedGB)
         : payload.action==="confirm" ? await service.confirm(payload.id)
         : payload.action==="retain" ? await service.retain(payload.id,payload.revision)
-        : payload.action==="schedule" ? await service.changeNext(payload.code,payload.revision) : null;
+        : payload.action==="schedule" ? await service.changeNext(payload.code,payload.revision,payload.fixedGB) : null;
       if (!result) return apiError("invalid_action","请求无效",400,requestId(context));
       return response({ok:true,result},200,context,{"Cache-Control":"no-store"});
     } catch (error) {
       const reason = ["PERIOD_UNVERIFIED","AUTOMATIC_OFF","SPENDING_LIMIT","PLAN_CHANGED","SCHEDULE_NEXT_CYCLE",
-        "PRICE_UNVERIFIED","FX_UNVERIFIED","OFFER_UNAVAILABLE","UNLIMITED"].includes(error.message)
+        "PRICE_UNVERIFIED","FX_UNVERIFIED","OFFER_UNAVAILABLE","UNLIMITED","INVALID_CAPACITY"].includes(error.message)
         ? error.message : "STORAGE_UNAVAILABLE";
       return apiError(reason,"请刷新容量状态后重试",409,requestId(context));
     }
