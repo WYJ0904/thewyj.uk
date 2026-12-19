@@ -9,7 +9,6 @@ import {
   defaultHomeShortcuts,
   sanitizeHomeShortcuts,
 } from "./home-widget-layout.js?release=20261219-aeris-task58-workspaces-r3";
-import { createFloatingCards } from "./home-floating.js?release=20261219-aeris-task58-workspaces-r3";
 import { createHomePreferences } from "./home-preferences.js?release=20261219-aeris-task58-workspaces-r3";
 
 const SHORTCUT_ICONS = Object.freeze({
@@ -239,14 +238,6 @@ export function createDashboardView(context) {
      }
    },
  });
- const floatingPanel = $("personalFloatingCards");
- let floating;
- floatingPanel.addEventListener("toggle", () => {
-   if (!active || !floatingPanel.open || floating) return;
-   floatingPanel.append($("floatingCardTemplate").content.cloneNode(true));
-   floating = createFloatingCards({root, preferences, navigate:context.openHomeModule});
-   render();
- });
  const widgets = createHomeWidgets({
    root, accountId, preferences, icons:SHORTCUT_ICONS, navigate:context.openHomeModule,
    onOpenPreview:openWorkspaceDetailModal,
@@ -273,9 +264,6 @@ export function createDashboardView(context) {
    preferences.hide();
    widgets.hide();
    widgets.clear();
-   floating?.hide();
-   floatingPanel.open = false;
-   floating?.render({}, preferences.read(), ["finance","learning","tools"]);
    closeDetails();
    for (const id of ["dashboardMembershipName","dashboardMembershipExpiry","workspaceRefreshStatus","workspaceSyncStatus"]) setText($(id),"");
    $("workspaceConflict").hidden = true;
@@ -645,8 +633,6 @@ export function createDashboardView(context) {
     .map(item => ({ ...item, timestamp:formatLocalDateTime(item.at) }));
   lastDetailModel = { snapshot: snapshotPayload, summary, entitlements, account, resumable, pending, transfer, financeKnown, toolSummary, backendAvailable };
   widgets.render(snapshotPayload);
-  floatingPanel.hidden = ["learning","finance","tools"].every(id => hidden.includes(id));
-  floating?.render(snapshotPayload, preferences.read(), hidden);
   renderDashboardToolShelf("dashboardFavoriteTools", toolSummary.favorites || [], t('panel.noFavorites'));
   renderDashboardToolShelf("dashboardRecentTools", toolSummary.recent || [], t('panel.noHistory'));
   if ($("dashboardNotificationPending")) setText($("dashboardNotificationPending"), pending?.known ? t('panel.items',{count:pending.count}) : t('panel.notRead'));

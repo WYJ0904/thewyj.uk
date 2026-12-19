@@ -9,7 +9,6 @@ import {
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
-  WIDGET_MODES,
   WORKSPACE_SCHEMA_VERSION,
   WORKSPACE_MODULE_IDS,
   WORKSPACE_DENSITIES,
@@ -18,12 +17,6 @@ import {
   sanitizeHomeWidgets,
   homeWidgetStorageKey,
   legacyHomeWidgetStorageKey,
-  isHomeWidgetDesktop,
-  rotatedWidgetBox,
-  layoutHomeWidgets,
-  layoutMobileWidgets,
-  widgetGeometry,
-  widgetProfile,
   defaultWorkspaceBento,
   sanitizeWorkspaceBento,
   hasFutureWorkspaceSchema,
@@ -38,7 +31,6 @@ import {
 export {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
-  WIDGET_MODES,
   WORKSPACE_SCHEMA_VERSION,
   WORKSPACE_MODULE_IDS,
   WORKSPACE_DENSITIES,
@@ -47,12 +39,6 @@ export {
   sanitizeHomeWidgets,
   homeWidgetStorageKey,
   legacyHomeWidgetStorageKey,
-  isHomeWidgetDesktop,
-  rotatedWidgetBox,
-  layoutHomeWidgets,
-  layoutMobileWidgets,
-  widgetGeometry,
-  widgetProfile,
   defaultWorkspaceBento,
   sanitizeWorkspaceBento,
   hasFutureWorkspaceSchema,
@@ -63,8 +49,6 @@ export {
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
 };
-
-export const homeWidgetDragMoved = (x, y) => Math.hypot(x, y) >= MOTION.gesture.distance;
 
 const STATE_TONE = Object.freeze({
   ready: "success",

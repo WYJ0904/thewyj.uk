@@ -301,11 +301,11 @@ class StaticSiteTests(unittest.TestCase):
         self.assertIn('data-theme="dark"', self.design_styles)
         self.assertEqual(self.html.count('data-capability-panel='), 4)
         self.assertNotIn('id="publicSplitFlap"', self.html)
-        # Only the signed-in launcher's inert template may contain floating cards.
         personal = self.html.split('id="authHomeLauncher"', 1)[1].split('id="guestHomeLauncher"', 1)[0]
-        template = personal.split('<template id="floatingCardTemplate">', 1)[1].split('</template>', 1)[0]
-        self.assertEqual(template.count('class="hero-scene-card'), 3)
-        self.assertEqual(self.html.replace(template, '').count('class="hero-scene-card'), 0)
+        for name in ('workspaceBentoGrid', 'workspaceCardTemplate', 'workspaceLiveRegion'):
+            self.assertEqual(personal.count(f'id="{name}"'), 1)
+        for marker in ('personalFloatingCards', 'floatingCardTemplate', 'hero-scene-card', 'homeWidgetEditor', 'homeLayoutToggle'):
+            self.assertNotIn(marker, self.html)
         self.assertEqual(self.html.count('class="bento-tile'), 0)
         self.assertNotIn('id="publicBentoWall"', self.html)
         self.assertNotIn('aeris-capability-link', self.html)

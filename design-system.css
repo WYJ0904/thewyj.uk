@@ -801,15 +801,10 @@ summary,
 
 /* Row surfaces use tone/opacity; only their individual actions scale. */
 article[data-aeris-pressed="true"],
-.module-card[data-aeris-pressed="true"],
-[data-widget-drag]:is(:active, [data-aeris-pressed="true"]) {
+.module-card[data-aeris-pressed="true"] {
   scale: 1;
   opacity: 1;
   transition: none;
-}
-
-.home-widget-main:is(:active, [data-aeris-pressed="true"]) {
-  scale: 1;
 }
 
 .ds-motion-tabs { position: relative; isolation: isolate; }

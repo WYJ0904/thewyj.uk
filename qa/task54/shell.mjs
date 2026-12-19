@@ -1,8 +1,16 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 
-// Fixed independently of the worker under test. Preserve every Task52 URL
-// and integrity key in order, including in the derived rollback worker.
+// Reconstruct Task52 for comparison with its original ordered fingerprints.
+// The one retired controller must be absent in live and rollback publications.
+export function task52Baseline(urls, release) {
+  const anchor = '/js/core/home-preferences.js?release=' + release;
+  const retired = '/js/core/home-floating.js';
+  assert.ok(!urls.some(url => url.split('?')[0] === retired));
+  assert.equal(urls.filter(url => url === anchor).length, 1);
+  return urls.toSpliced(urls.indexOf(anchor) + 1, 0, retired + '?release=' + release);
+}
+
 const additions = [
   '/js/account/backup-envelope.js',
   '/js/account/security-copy.js',
@@ -34,14 +42,14 @@ const additions = [
 
 export function checkArchitectureLayer(meta, release) {
   const fingerprint = urls => createHash('sha256')
-    .update(JSON.stringify(urls.map(url => url.replaceAll(release,'RELEASE')))).digest('hex');
+    .update(JSON.stringify(task52Baseline(urls, release).map(url => url.replaceAll(release,'RELEASE')))).digest('hex');
   const loading = ['/js/core/entry-guard.js','/assets/knowledge.css','/assets/curriculum.css','/assets/profile.css'];
   assert.deepEqual(meta.loading, loading.map(path => path+'?release='+release));
   assert.deepEqual(meta.capsule, ["/js/core/status-capsule.js?release=" + release]);
   const previous = meta.required.filter(url => !meta.architecture.includes(url) && !meta.loading.includes(url) && !meta.capsule.includes(url));
   const keys = Object.keys(meta.integrity).filter(url => !meta.architecture.includes(url) && !meta.loading.includes(url) && !meta.capsule.includes(url));
-  assert.equal(previous.length,110);
-  assert.equal(keys.length,101);
+  assert.equal(previous.length,109);
+  assert.equal(keys.length,100);
   assert.equal(fingerprint(previous),'3e101b46353e81fca43c7de89ee9e03fde8f2f3ef77a9f16e670134ee5162567');
   assert.equal(fingerprint(keys),'f2f4e9b4783e6d98200117d4b00e1b46d9399a11beea513b2a4d625ee82ad823');
   assert.equal(meta.architecture.length,26);

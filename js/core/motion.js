@@ -2709,7 +2709,7 @@ export function installMotionSystem(doc = globalThis.document) {
   }
 
   function press(node) {
-    if (!usable(node) || node.hasAttribute?.("data-widget-drag") || node.hasAttribute?.("data-drag-handle") || node.hasAttribute?.("data-workspace-drag-handle")) return;
+    if (!usable(node) || node.hasAttribute?.("data-drag-handle") || node.hasAttribute?.("data-workspace-drag-handle")) return;
     clear(node);
     pressed.set(node, { at: clock(), timer: null });
     node.setAttribute?.("data-aeris-pressed", "true");

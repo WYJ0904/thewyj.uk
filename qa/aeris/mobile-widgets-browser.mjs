@@ -76,36 +76,30 @@ try {
   assert.ok(reduced.overflow <= 0);
   await p.send('Emulation.setEmulatedMedia', { features: [] });
 
-  // 3. Verify underlying mobile layout math & v1/v2 storage isolation retained for I04
+  // 3. Verify older phone and desktop preferences round-trip without mounting a renderer
   const boundsCheck = await p.evaluate(`(async()=>{
     const l=await import('/js/core/home-widget-layout.js?release=${ASSET_RELEASE}');
     const legacy={version:1,learning:{size:'large',rotation:-4,x:.8,y:.9,contentMode:'wrong'},finance:{size:'large',rotation:-6,x:1,y:1,contentMode:'income'},tools:{size:'small',rotation:4,x:0,y:.5,contentMode:'favorites'}};
     const sanitized=l.sanitizeHomeWidgets(legacy);
-    let allInside=true;
-    for(const width of [360,390,412,430]){
-      for(const size of ['small','medium','large']){
-        for(const rotation of [-6,6]){
-          const prof=l.widgetProfile(l.defaultHomeWidgets(),'mobile');
-          prof.finance={size,rotation,x:rotation<0?0:1,y:rotation<0?0:1};
-          const out=l.layoutMobileWidgets(prof,width);
-          const fin=out.finance;
-          if(!(fin.box.x>=0&&fin.box.x+fin.box.width<=width+1))allInside=false;
-        }
-      }
+    let roundTrips = 0;
+    for (const size of ['small','medium','large']) for (const rotation of [-6,6]) for (const x of [0,1]) {
+      const current=structuredClone(sanitized);
+      current.finance.layouts.mobile={size,rotation,x,y:1-x};
+      const saved=l.mergeHomeWidgetsRecord(current,{...l.defaultWorkspaceBento(),density:'compact'});
+      if (JSON.stringify(l.sanitizeHomeWidgets(saved)) === JSON.stringify(current)
+          && saved.workspace.density === 'compact') roundTrips++;
     }
     return {
       v1MigratedIncome:sanitized.finance.contentMode==='income',
       v1DesktopKept:sanitized.finance.layouts.desktop.rotation===-6,
       v1MobileIndependent:sanitized.finance.layouts.mobile.rotation===-1.5,
-      coarseLandscapeIsMobile:!l.isHomeWidgetDesktop(1040,390,true),
-      allInside,
+      roundTrips,
     };
   })()`);
   assert.equal(boundsCheck.v1MigratedIncome, true);
   assert.equal(boundsCheck.v1DesktopKept, true);
   assert.equal(boundsCheck.v1MobileIndependent, true);
-  assert.equal(boundsCheck.coarseLandscapeIsMobile, true);
-  assert.equal(boundsCheck.allInside, true);
+  assert.equal(boundsCheck.roundTrips, 12);
 
   // 4. Authenticated login/logout transitions cleanly on mobile
   await p.navigate('/login');
@@ -116,6 +110,18 @@ try {
   });
   await p.click('#loginSubmitBtn');
   await p.waitFor(`${ready}&&document.querySelector('#publicHome').dataset.sessionMode==='authenticated'`, 30000);
+  await p.waitFor("document.querySelectorAll('#workspaceBentoGrid [data-workspace-card]').length===8");
+  for (const {width,height} of rows) {
+    await resize(width,height,true);
+    assert.ok(await p.evaluate(`(() => {
+      if (document.querySelector('#personalFloatingCards,#homeWidgetEditor,#floatingCardTemplate,[data-home-widget]')) return false;
+      const cards = [...document.querySelectorAll('#workspaceBentoGrid [data-workspace-card]')];
+      return cards.length===8 && cards.every(card=>{
+        const r=card.getBoundingClientRect();
+        return r.width>0 && r.left>=-1 && r.right<=innerWidth+1;
+      });
+    })()`), 'grid bounds at '+width+'x'+height);
+  }
   await p.evaluate("document.querySelector('#accountMenu').open=true");
   await p.click('#logoutBtn');
   await p.waitFor("document.querySelector('#publicHome').dataset.sessionMode==='guest'");
@@ -124,7 +130,7 @@ try {
   const output = path.resolve(process.env.MOBILE_WIDGET_OUTPUT || 'artifacts/aeris-mobile/mobile-profile-browser.json');
   fs.mkdirSync(path.dirname(output), { recursive: true });
   fs.writeFileSync(output, JSON.stringify({ pass: true, boundsCheck, reduced, rows }, null, 2));
-  console.log(JSON.stringify({ pass: true, viewports: rows.length, zeroOverflow: true, layoutMathPreserved: true }));
+  console.log(JSON.stringify({ pass: true, viewports: rows.length, zeroOverflow: true, layoutPreferencesPreserved: true }));
 } finally {
   await p.close();
 }

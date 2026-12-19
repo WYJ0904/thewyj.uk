@@ -1,25 +1,26 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { writeFile, mkdir } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { snapshot } from '../task54/snapshot.mjs';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { extname, relative, sep } from 'node:path';
 import { chromium } from 'playwright';
 import { readWorkerRelease } from '../../scripts/release_contract.mjs';
 import { ASSET_RELEASE } from '../../js/core/config.js';
 import { openFixture, session } from './session.mjs';
 
 const ref = '930d7ae8f80684e974851e7eedb8dc2a33571181';
-const old = new Map();
-const worker = execFileSync('git',['show',ref+':sw.js']);
-const meta = readWorkerRelease(worker.toString());
-assert.notEqual(meta.release,ASSET_RELEASE);
-for(const path of [...meta.install,...meta.optional,'/sw.js']) {
-  const file=path.slice(1).split('?')[0]||'index.html';
-  if(!old.has(file))old.set(file,execFileSync('git',['show',ref+':'+file],{maxBuffer:5000000}));
-}
+const old = snapshot(ref);
+const meta = readWorkerRelease(old.get('sw.js').toString());
+assert.notEqual(meta.release, ASSET_RELEASE);
+const retired = 'js/core/home-floating.js';
+assert.ok(old.has(retired));
 let mode='new';
+function readAsset(path) {
+  // Read the historical tree first. It includes assets absent from this checkout.
+  const name = relative(process.cwd(), path).split(sep).join('/');
+  return mode === 'old' && old.has(name) ? old.get(name) : readFile(path);
+}
 function staticResponse({res,file,bytes,mime,url,csp}) {
   if(url.pathname==='/probe')return res.writeHead(200,{'Content-Type':'text/html'}).end('<title>SW</title>');
-  if(mode==='old')bytes=old.get(file)??bytes;
   if(mode==='503' && file==='assets/knowledge.css')return res.writeHead(503).end();
   if(file==='js/core/messages.js'){
     if(mode==='missing')return res.writeHead(404).end();
@@ -28,7 +29,7 @@ function staticResponse({res,file,bytes,mime,url,csp}) {
   res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream',
     'Cache-Control':'no-store','Content-Security-Policy':csp}).end(bytes);
 }
-const f=await openFixture(process.cwd(),{staticResponse});
+const f=await openFixture(process.cwd(),{readAsset,staticResponse});
 const evidence={ref,old:meta.release,current:ASSET_RELEASE,updates:[]};
 let browser;
 try {
@@ -58,6 +59,11 @@ try {
         messages['language.local'].length===3&&messages['language.local'].every(value=>value.length>0);
     },expected);
     assert.ok(intact);
+    const prior = await p.evaluate(async url => (await fetch(url)).text(),
+      '/' + retired + '?release=' + meta.release);
+    assert.equal(prior, old.get(retired).toString(), 'old clients retain the exact versioned bytes');
+    const source = await p.evaluate(async () => (await fetch('/index.html')).text());
+    assert.equal(source.includes('id="personalFloatingCards"'), mode !== 'new');
     await ctx.setOffline(false);
     evidence.updates.push({mode,result,controller:expected,intact});
     console.log(mode,result,expected);

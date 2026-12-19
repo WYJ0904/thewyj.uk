@@ -4511,8 +4511,6 @@ function dismissTopOverlay() {
     return true;
   }
   if (toolbox?.backRoom?.()) return true;
-  const homeWidgetEditor = document.getElementById("homeWidgetEditor");
-  if (homeWidgetEditor?.open) { homeWidgetEditor.close(); return true; }
   const modal = [...document.querySelectorAll(".modal-layer:not(.hidden)")].at(-1);
   if (modal) {
     if (modal.hasAttribute("data-confirm-only")) modal.querySelector("button")?.focus({ preventScroll: true });

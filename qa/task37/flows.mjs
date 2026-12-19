@@ -189,24 +189,17 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
     assert.deepEqual(await order(p), defaults);
     ok("hidden data skipped, mobile reorder, offline save + reconnect, device and tab sync, restore defaults");
 
-    await p.click("#personalFloatingCards summary");
-    await p.click("#homeLayoutToggle");
-    await p.waitForSelector("#personalFloatingCards[open] #homeLayoutToggle[aria-pressed=true]");
-    await p.locator("#personalFloatingCards .public-hero-scene").scrollIntoViewIfNeeded();
-    await shot("floating-layout");
-    await p.click("[data-widget-edit=learning]");
-    await p.selectOption("#homeWidgetEditor select[name=size]", "small");
-    await p.selectOption("#homeWidgetEditor select[name=contentMode]", "wrong");
-    await shot("floating-editor");
-    await p.click("#homeWidgetEditor [type=submit]");
-    await text(p, "#homeSceneLearningLabel", "错题");
-    await p.waitForSelector('[data-home-widget=learning][data-size=small]');
-    await p.mouse.wheel(0, 1400);
-    await shot("floating");
-    await p.click("#personalFloatingCards summary");
+    const retired = "#personalFloatingCards,#floatingCardTemplate,#homeWidgetEditor,#homeLayoutToggle,[data-home-widget],.hero-scene-card";
+    assert.equal(await p.locator(retired).count(), 0);
+    assert.equal(await p.evaluate(() => performance.getEntriesByType("resource").some(r =>
+      new URL(r.name).pathname === "/js/core/home-floating.js")), false);
+    const beforeRefresh = await pref();
     await p.click("#workspaceRefreshBtn");
     await masked(p);
-    ok("floating cards and independent geometry");
+    await synced(p);
+    assert.deepEqual(await pref(), beforeRefresh, "retiring the renderer cannot reset preferences");
+    assert.deepEqual(await order(p), defaults);
+    ok("grid-only home, no legacy download or reset");
 
     const reveal = p.waitForResponse(r => matches(dashboard)(r) && new URL(r.url()).searchParams.get("amounts") === "1");
     await p.click("#workspacePrivacyBtn");
@@ -256,7 +249,8 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
       result.viewports.push(layout);
       Object.assign(layout, { height, colorScheme });
       await shot("home-" + width, page);
-      const bottom = page.locator("#personalFloatingCards summary");
+      assert.equal(await page.locator(retired).count(), 0);
+      const bottom = page.locator("#workspaceBentoGrid [data-workspace-card]:visible [data-workspace-route]:visible").last();
       const begin = (await bottom.boundingBox()).y;
       await page.mouse.move(Math.floor(width * .7), Math.floor(height * .5));
       if (small) {
@@ -272,7 +266,7 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
         await touch.detach();
       } else await page.mouse.wheel(0, 6000);
       await page.waitForFunction(() => {
-        const el = document.querySelector("#personalFloatingCards summary");
+        const el = [...document.querySelectorAll("#workspaceBentoGrid [data-workspace-card] [data-workspace-route]")].filter(x => x.checkVisibility()).at(-1);
         const r = el.getBoundingClientRect();
         return r.bottom <= innerHeight + 1 && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
       });
@@ -280,11 +274,10 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
       if (small) assert.ok(layout.scrollDistance > 0);
       if ([320, 390, 768, 1280].includes(width)) await shot("bottom-" + width, page);
       if (small) {
-        await bottom.tap();
-        await page.tap("[data-widget-edit=learning]");
-        await page.waitForSelector("#homeWidgetEditor[open]");
-        await page.tap("#homeWidgetEditor [data-widget-cancel]");
-        await bottom.tap();
+        await page.tap('[data-workspace-preview="learning"]');
+        await page.waitForSelector("#workspaceDetailModal:not(.hidden)");
+        await page.tap("#closeWorkspaceDetailBtn");
+        await page.waitForSelector("#workspaceDetailModal", { state: "hidden" });
         await page.tap(press);
         await inspectLayout(page, width);
         if ([320, 390].includes(width)) {
@@ -366,7 +359,7 @@ export async function runFlows({ browser, fixture, login, out, timedClick, error
       if (page && !page.isClosed()) {
         await shot("failure-" + page.viewportSize().width, page);
         console.error(new URL(page.url()).pathname, await page.evaluate(() => {
-          const summary = document.querySelector("#personalFloatingCards summary");
+          const summary = document.querySelector("#workspaceBentoGrid") || document.body;
           const rect = summary.getBoundingClientRect();
           return { width: innerWidth, scrollY, height: innerHeight, bottom: rect.bottom, hit: document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)?.id,
             refresh: document.querySelector("#workspaceRefreshStatus")?.textContent, sync: document.querySelector("#workspaceSyncStatus")?.textContent };
