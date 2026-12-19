@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="624" viewBox="0 0 1080 624">
+<rect width="1080" height="624" fill="#fafbf9"/><g font-family="system-ui,sans-serif" fill="#102e38">
+<text x="32" y="45" font-size="26" font-weight="700">Aeris   /   Cold start</text>
+<text x="32" y="73" font-size="15">Local Chrome · 1440 × 960 · three runs per route · medians</text>
+<text x="750" y="48" fill="#63778b">●  main</text><text x="864" y="48" fill="#007467">●  Task 57</text>
+<text x="202" y="115" font-weight="600">Transfer · KiB</text>
+<text x="31" y="158" font-size="15">/</text>
+<rect x="202" y="137" width="151.02277466516765" height="13" rx="2" fill="#8497a9"/><text x="360.0227746651676" y="149" font-size="14">1360</text>
+<rect x="202" y="156" width="105.49036321905571" height="13" rx="2" fill="#007467"/><text x="314.4903632190557" y="168" font-size="14">950</text>
+<text x="31" y="218" font-size="15">/login</text>
+<rect x="202" y="197" width="150.62471951521033" height="13" rx="2" fill="#8497a9"/><text x="359.62471951521036" y="209" font-size="14">1356</text>
+<rect x="202" y="216" width="112.85210579349788" height="13" rx="2" fill="#007467"/><text x="321.8521057934979" y="228" font-size="14">1016</text>
+<text x="31" y="278" font-size="15">/register</text>
+<rect x="202" y="257" width="150.62471951521033" height="13" rx="2" fill="#8497a9"/><text x="359.62471951521036" y="269" font-size="14">1356</text>
+<rect x="202" y="276" width="112.85210579349788" height="13" rx="2" fill="#007467"/><text x="321.8521057934979" y="288" font-size="14">1016</text>
+<text x="31" y="338" font-size="15">/language/english</text>
+<rect x="202" y="317" width="151.35466805995495" height="13" rx="2" fill="#8497a9"/><text x="360.354668059955" y="329" font-size="14">1363</text>
+<rect x="202" y="336" width="105.66997611505825" height="13" rx="2" fill="#007467"/><text x="314.66997611505826" y="348" font-size="14">951</text>
+<text x="31" y="398" font-size="15">/tools</text>
+<rect x="202" y="377" width="158.34894173846922" height="13" rx="2" fill="#8497a9"/><text x="367.3489417384692" y="389" font-size="14">1426</text>
+<rect x="202" y="396" width="116.4772276673462" height="13" rx="2" fill="#007467"/><text x="325.4772276673462" y="408" font-size="14">1049</text>
+<text x="31" y="458" font-size="15">/finance</text>
+<rect x="202" y="437" width="186" height="13" rx="2" fill="#8497a9"/><text x="395" y="449" font-size="14">1675</text>
+<rect x="202" y="456" width="140.31487420752842" height="13" rx="2" fill="#007467"/><text x="349.3148742075284" y="468" font-size="14">1263</text>
+<text x="31" y="518" font-size="15">/knowledge</text>
+<rect x="202" y="497" width="153.67445104286693" height="13" rx="2" fill="#8497a9"/><text x="362.67445104286696" y="509" font-size="14">1384</text>
+<rect x="202" y="516" width="108.27501387845737" height="13" rx="2" fill="#007467"/><text x="317.27501387845734" y="528" font-size="14">975</text>
+<text x="31" y="578" font-size="15">/admin</text>
+<rect x="202" y="557" width="152.49829026735273" height="13" rx="2" fill="#8497a9"/><text x="361.49829026735273" y="569" font-size="14">1373</text>
+<rect x="202" y="576" width="110.15758696777866" height="13" rx="2" fill="#007467"/><text x="319.1575869677787" y="588" font-size="14">992</text>
+<text x="494" y="115" font-weight="600">LCP · ms</text>
+<rect x="494" y="137" width="69.8615490061686" height="13" rx="2" fill="#8497a9"/><text x="570.8615490061686" y="149" font-size="14">2192</text>
+<rect x="494" y="156" width="59.790267306374226" height="13" rx="2" fill="#007467"/><text x="560.7902673063742" y="168" font-size="14">1876</text>
+<rect x="494" y="197" width="54.1809458533242" height="13" rx="2" fill="#8497a9"/><text x="555.1809458533241" y="209" font-size="14">1700</text>
+<rect x="494" y="216" width="58.1329677861549" height="13" rx="2" fill="#007467"/><text x="559.132967786155" y="228" font-size="14">1824</text>
+<rect x="494" y="257" width="53.416038382453735" height="13" rx="2" fill="#8497a9"/><text x="554.4160383824537" y="269" font-size="14">1676</text>
+<rect x="494" y="276" width="55.07333790267306" height="13" rx="2" fill="#007467"/><text x="556.0733379026731" y="288" font-size="14">1728</text>
+<rect x="494" y="317" width="95.99588759424263" height="13" rx="2" fill="#8497a9"/><text x="596.9958875942426" y="329" font-size="14">3012</text>
+<rect x="494" y="336" width="97.90815627141878" height="13" rx="2" fill="#007467"/><text x="598.9081562714188" y="348" font-size="14">3072</text>
+<rect x="494" y="377" width="97.0157642220699" height="13" rx="2" fill="#8497a9"/><text x="598.01576422207" y="389" font-size="14">3044</text>
+<rect x="494" y="396" width="96.25085675119945" height="13" rx="2" fill="#007467"/><text x="597.2508567511994" y="408" font-size="14">3020</text>
+<rect x="494" y="437" width="99.56545579163812" height="13" rx="2" fill="#8497a9"/><text x="600.5654557916381" y="449" font-size="14">3124</text>
+<rect x="494" y="456" width="95.99588759424263" height="13" rx="2" fill="#007467"/><text x="596.9958875942426" y="468" font-size="14">3012</text>
+<rect x="494" y="497" width="186" height="13" rx="2" fill="#8497a9"/><text x="687" y="509" font-size="14">5836</text>
+<rect x="494" y="516" width="180.39067854694997" height="13" rx="2" fill="#007467"/><text x="681.39067854695" y="528" font-size="14">5660</text>
+<rect x="494" y="557" width="166.23989033584647" height="13" rx="2" fill="#8497a9"/><text x="667.2398903358464" y="569" font-size="14">5216</text>
+<rect x="494" y="576" width="154.63879369431118" height="13" rx="2" fill="#007467"/><text x="655.6387936943112" y="588" font-size="14">4852</text>
+<text x="786" y="115" font-weight="600">Route ready · ms</text>
+<rect x="786" y="137" width="27.864749985618502" height="13" rx="2" fill="#8497a9"/><text x="820.8647499856185" y="149" font-size="14">2344</text>
+<rect x="786" y="156" width="24.14596263366805" height="13" rx="2" fill="#007467"/><text x="817.1459626336681" y="168" font-size="14">2031</text>
+<rect x="786" y="197" width="22.146282222548912" height="13" rx="2" fill="#8497a9"/><text x="815.146282222549" y="209" font-size="14">1863</text>
+<rect x="786" y="216" width="23.583626822455592" height="13" rx="2" fill="#007467"/><text x="816.5836268224556" y="228" font-size="14">1984</text>
+<rect x="786" y="257" width="21.84906456334571" height="13" rx="2" fill="#8497a9"/><text x="814.8490645633457" y="269" font-size="14">1838</text>
+<rect x="786" y="276" width="22.499376801682317" height="13" rx="2" fill="#007467"/><text x="815.4993768016823" y="288" font-size="14">1893</text>
+<rect x="786" y="317" width="51.52208678755648" height="13" rx="2" fill="#8497a9"/><text x="844.5220867875565" y="329" font-size="14">4334</text>
+<rect x="786" y="336" width="51.34851167458182" height="13" rx="2" fill="#007467"/><text x="844.3485116745818" y="348" font-size="14">4319</text>
+<rect x="786" y="377" width="73.19163188474346" height="13" rx="2" fill="#8497a9"/><text x="866.1916318847434" y="389" font-size="14">6156</text>
+<rect x="786" y="396" width="69.6107535266633" height="13" rx="2" fill="#007467"/><text x="862.6107535266633" y="408" font-size="14">5855</text>
+<rect x="786" y="437" width="186" height="13" rx="2" fill="#8497a9"/><text x="979" y="449" font-size="14">15645</text>
+<rect x="786" y="456" width="173.48119219436117" height="13" rx="2" fill="#007467"/><text x="966.4811921943611" y="468" font-size="14">14592</text>
+<rect x="786" y="497" width="69.46927792088258" height="13" rx="2" fill="#8497a9"/><text x="862.4692779208826" y="509" font-size="14">5843</text>
+<rect x="786" y="516" width="67.35189931671897" height="13" rx="2" fill="#007467"/><text x="860.351899316719" y="528" font-size="14">5665</text>
+<rect x="786" y="557" width="81.6908680673182" height="13" rx="2" fill="#8497a9"/><text x="874.6908680673182" y="569" font-size="14">6871</text>
+<rect x="786" y="576" width="76.44081533515285" height="13" rx="2" fill="#007467"/><text x="869.4408153351528" y="588" font-size="14">6430</text>
+</g></svg>

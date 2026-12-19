@@ -1,0 +1,49 @@
+{
+  "ref": "930d7ae8f80684e974851e7eedb8dc2a33571181",
+  "old": "20261219-aeris-task52-motion",
+  "current": "20261219-aeris-task57-loading",
+  "updates": [
+    {
+      "mode": "old",
+      "result": "activated",
+      "controller": "20261219-aeris-task52-motion",
+      "intact": true
+    },
+    {
+      "mode": "503",
+      "result": "redundant",
+      "controller": "20261219-aeris-task52-motion",
+      "intact": true
+    },
+    {
+      "mode": "missing",
+      "result": "redundant",
+      "controller": "20261219-aeris-task52-motion",
+      "intact": true
+    },
+    {
+      "mode": "corrupt",
+      "result": "redundant",
+      "controller": "20261219-aeris-task52-motion",
+      "intact": true
+    },
+    {
+      "mode": "new",
+      "result": "activated",
+      "controller": "20261219-aeris-task57-loading",
+      "intact": true
+    }
+  ],
+  "offlineLogin": true,
+  "draftReplay": {
+    "offline": 0,
+    "online": 1,
+    "draftRestored": true,
+    "states": [
+      "queued",
+      "synced"
+    ]
+  },
+  "device": true,
+  "owner": true
+}

@@ -8,7 +8,7 @@ import { Miniflare } from "miniflare";
 import { isAllowedPagesFile, ROOT_FILES, ROOT_DIRECTORIES } from "../../scripts/stage_pages_deploy.mjs";
 
 // Same Pages handlers and migrations as Task36. Nothing persists outside this process.
-export async function openFixture(root) {
+export async function openFixture(root, { staticResponse } = {}) {
   const load = (file) => import(pathToFileURL(path.join(root, file)).href);
   const { onRequest } = await load("functions/api/[[path]].js");
   const { onRequest: status } = await load("functions/api/status.js");
@@ -77,6 +77,7 @@ export async function openFixture(root) {
       const mime = { ".js": "text/javascript", ".css": "text/css", ".html": "text/html", ".png": "image/png",
         ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".json": "application/json", ".txt": "text/plain" };
       const bytes = await readFile(path.join(root, file));
+      if (staticResponse) return staticResponse({ res, file, url, bytes, mime, csp });
       res.writeHead(200, {
         "Content-Type": (mime[path.extname(file)] || "application/octet-stream") + "; charset=utf-8",
         "Content-Security-Policy": csp, "Cache-Control": "no-store",
