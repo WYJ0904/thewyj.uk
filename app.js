@@ -3,6 +3,10 @@ import { createVersionNotices } from "./js/core/release-notes.js?release=2026121
 import { createProductFeedback } from "./js/core/product-feedback.js?release=20261219-aeris-task52-motion";
 import { createCheckout } from "./js/membership/checkout.js?release=20261219-aeris-task52-motion";
 import { createAdminConsole } from "./js/admin/console.js?release=20261219-aeris-task52-motion";
+import { createSiteMessages } from "./js/account/site-messages.js?release=20261219-aeris-task52-motion";
+import { createOfflineRecovery } from "./js/core/offline-recovery.js?release=20261219-aeris-task52-motion";
+import { createStudySync } from "./js/language/sync-controller.js?release=20261219-aeris-task52-motion";
+import { createStudySession } from "./js/language/session-storage.js?release=20261219-aeris-task52-motion";
 import { translate, displayLanguage, formatDateTime, formatNumber } from './js/core/locale.js?release=20261219-aeris-task52-motion';
 import { messages } from './js/core/messages.js?release=20261219-aeris-task52-motion';
 import { bindMessages, installLanguage, t, setMessageText } from './js/core/i18n.js?release=20261219-aeris-task52-motion';
@@ -276,14 +280,6 @@ let routeGeneration = 0;
 let confirmAction = null;
 let confirmCancel = null;
 let confirmErrorTarget = null;
-let pendingSiteMessages = [];
-let activeSiteMessage = null;
-let siteMessageLoadPromise = null;
-let siteMessageLastPollAt = 0;
-const siteMessageSessionDismissed = new Set();
-const siteMessagePendingDismissals = new Map();
-const siteMessageOwner = () => `${state.session || ''}:${state.account?.id || ''}`;
-let siteMessageQueueOwner = '';
 let lastLimitPromptKey = "";
 let projectRuntimeNeedsRestore = false;
 let backendStatusPromise = null;
@@ -309,20 +305,7 @@ const projectRuntime = {
   japanese: null,
 };
 let backendFailureMessage = t('connection.network');
-let learningSyncManager = null;
-let learningSyncAccountId = "";
-let applyingLearningSync = false;
-let learningSyncRenderQueued = false;
-let learningSyncWrongRenderPending = false;
 let activeWrongRejudgeKey = "";
-let learningSyncStatus = {
-  status: "synced",
-  label: t('planner.saved'),
-  detail: "",
-  pending: 0,
-  server_version: 0,
-};
-
 const restoredSession = restoreAccountSession();
 sessionRestorePending = Boolean(restoredSession);
 let pendingOutgoingScroll = null;
@@ -453,416 +436,31 @@ function accountAiSuggestionSettingsKey(language, account = state.account) {
   return `aiSuggestSettings:v2:${accountStorageId(account)}:${language}`;
 }
 
-function learningSyncApi() {
-  return learningSyncAdapter.api();
-}
-
-function learningSyncRecordId(kind, ...components) {
-  return learningSyncAdapter.recordId(kind, ...components);
-}
-
-function learningSyncGroupPrefix(kind, ...components) {
-  return learningSyncAdapter.groupPrefix(kind, ...components);
-}
-
-function learningSyncRecord(dataType, kind, components, payload, updatedAt = "") {
-  return learningSyncAdapter.record(dataType, kind, components, payload, updatedAt);
-}
-
-function decodeProfileStorageName(value) {
-  return learningSyncAdapter.decodeProfile(value);
-}
-
-function savedProjectPreferences(language, account = state.account) {
-  const scoped = loadJson(projectPreferencesKey(language, account), null);
-  if (scoped && typeof scoped === "object" && !Array.isArray(scoped)) {
-    return {
-      gradingMode: ["strict", "normal", "lenient"].includes(scoped.gradingMode) ? scoped.gradingMode : "normal",
-      practiceMode: normalizePracticeMode(scoped.practiceMode),
-    };
-  }
-  return {
-    gradingMode: ["strict", "normal", "lenient"].includes(localStorage.getItem(`gradingMode:${language}`))
-      ? localStorage.getItem(`gradingMode:${language}`)
-      : "normal",
-    practiceMode: normalizePracticeMode(localStorage.getItem(`practiceMode:${language}`)),
-  };
-}
-
-function savedAiSuggestionSettings(language, account = state.account) {
-  const scoped = loadJson(accountAiSuggestionSettingsKey(language, account), null);
-  if (scoped && typeof scoped === "object" && !Array.isArray(scoped)) return scoped;
-  return loadJson(`aiSuggestSettings:${language}`, {});
-}
-
-function collectLegacyLearningSyncRecords(account = state.account) {
-  if (!account?.id || !learningSyncApi()) return [];
-  const records = [];
-  const encodedAccount = accountStorageId(account);
-  const keys = [];
-  for (let index = 0; index < localStorage.length; index += 1) {
-    const key = localStorage.key(index);
-    if (key) keys.push(key);
-  }
-
-  const wrongPrefix = `wrongBook:v${ACCOUNT_DATA_VERSION}:${encodedAccount}:`;
-  const achievementPrefix = `achievements:v${ACCOUNT_DATA_VERSION}:${encodedAccount}:`;
-  const historyPrefix = `studyHistory:v${STUDY_DATA_VERSION}:${encodedAccount}:`;
-  const goalPrefix = `studyGoal:v${STUDY_DATA_VERSION}:${encodedAccount}:`;
-  keys.forEach((key) => {
-    if (key.startsWith(wrongPrefix)) {
-      const remainder = key.slice(wrongPrefix.length);
-      const separator = remainder.indexOf(":");
-      const scope = remainder.slice(0, separator);
-      const profile = decodeProfileStorageName(remainder.slice(separator + 1));
-      if (!["current", "history"].includes(scope) || separator < 1) return;
-      Object.entries(sanitizeWrongBook(loadJson(key, {}))).forEach(([word, info]) => {
-        records.push(learningSyncRecord(
-          "wrong_book",
-          "wrong",
-          [profile, scope, word],
-          info,
-          info.review_updated_at || info.rejudged_at || info.last_time,
-        ));
-      });
-      return;
-    }
-    if (key.startsWith(achievementPrefix)) {
-      const profile = decodeProfileStorageName(key.slice(achievementPrefix.length));
-      Object.entries(loadJson(key, {})).forEach(([achievementId, unlockedAt]) => {
-        if (!achievementId || !unlockedAt) return;
-        records.push(learningSyncRecord(
-          "achievement",
-          "achievement",
-          [profile, achievementId],
-          { unlocked_at: String(unlockedAt) },
-          unlockedAt,
-        ));
-      });
-      return;
-    }
-    if (key.startsWith(historyPrefix)) {
-      const profile = decodeProfileStorageName(key.slice(historyPrefix.length));
-      sanitizeStudyRecords(loadJson(key, [])).forEach((record) => {
-        records.push(learningSyncRecord(
-          "test_history",
-          "history",
-          [profile, record.id],
-          record,
-          record.finishedAt,
-        ));
-      });
-      return;
-    }
-    if (key.startsWith(goalPrefix)) {
-      const remainder = key.slice(goalPrefix.length);
-      const separator = remainder.lastIndexOf(":");
-      const profile = decodeProfileStorageName(remainder.slice(0, separator));
-      const language = remainder.slice(separator + 1);
-      const goal = Number.parseInt(localStorage.getItem(key), 10);
-      if (separator > 0 && LANGUAGE_LABELS[language] && Number.isInteger(goal) && goal >= 1 && goal <= 500) {
-        records.push(learningSyncRecord("daily_goal", "goal", [profile, language], { goal }));
-      }
-    }
-  });
-
-  Object.keys(LANGUAGE_LABELS).forEach((language) => {
-    records.push(learningSyncRecord("language_settings", "settings", [language], {
-      ...savedProjectPreferences(language, account),
-      aiSuggestion: savedAiSuggestionSettings(language, account),
-    }));
-  });
-  // An undated legacy preference can seed an empty account, but must not
-  // outrank an existing cloud selection as a new edit on every fresh browser.
-  const legacyProfile = sanitizeProfile(localStorage.getItem(accountProfileKey(account)) || DEFAULT_PROFILE);
-  if (legacyProfile !== DEFAULT_PROFILE) records.push(learningSyncRecord("learning_config", "config", ["active_profile"], {
-    profile: legacyProfile,
-  }, new Date(0).toISOString()));
-  return records.filter((record) => record.record_id);
-}
-
-function scheduleLearningSyncRender() {
-  if (learningSyncRenderQueued) return;
-  learningSyncRenderQueued = true;
-  queueMicrotask(() => {
-    learningSyncRenderQueued = false;
-    renderDashboard();
-    if ($("wrongList")) {
-      const editingWrongAnswer = $("wrongList")?.querySelector(".wrong-rejudge-form:not(.hidden)");
-      if (activeWrongRejudgeKey || editingWrongAnswer) learningSyncWrongRenderPending = true;
-      else renderWrongBook();
-    }
-    if ($("achievementsView")?.classList.contains("active")) renderAchievements();
-    if ($("studyView")?.classList.contains("active")) renderStudyDashboard();
-  });
-}
-
-function applyLearningSyncRecord(record) {
-  if (!state.account?.id || learningSyncAccountId !== String(state.account.id)) return;
-  const parsed = learningSyncApi()?.parseRecordId(record.record_id);
-  if (!parsed) return;
-  const [first, second, third] = parsed.components;
-  if (record.record_id === PLAN_ID || record.data_type === "test_history" || record.data_type === "daily_goal") studyCache = null;
-  if (record.plan_conflict) plannerView?.message(t('planner.remote'));
-  if (record.plan_invalid) plannerView?.message(t('planner.invalid'));
-  if (record.history_invalid) plannerView?.message(t('planner.omitted'));
-  applyingLearningSync = true;
-  try {
-    if (record.data_type === "wrong_book" && parsed.kind === "wrong" && first && ["current", "history"].includes(second) && third) {
-      const key = wrongBookKey(second, state.account, first);
-      const book = sanitizeWrongBook(loadJson(key, {}));
-      if (record.deleted) delete book[third];
-      else {
-        const cleaned = sanitizeWrongBook({ [third]: record.payload });
-        if (cleaned[third]) book[third] = cleaned[third];
-      }
-      safeStorageSet(localStorage, key, JSON.stringify(book));
-      if (first === state.profile) {
-        if (second === "history") state.historyWrongBook = book;
-        else state.currentWrongBook = book;
-      }
-    } else if (record.data_type === "achievement" && parsed.kind === "achievement" && first && second && !record.deleted) {
-      const key = achievementKey(state.account, first);
-      const achievements = loadJson(key, {});
-      if (!achievements[second]) achievements[second] = String(record.payload.unlocked_at || record.updated_at);
-      safeStorageSet(localStorage, key, JSON.stringify(achievements));
-      if (first === state.profile) state.achievements = achievements;
-    } else if (record.data_type === "test_history" && parsed.kind === "history" && first && second) {
-      const key = studyHistoryKey(state.account, first);
-      const history = sanitizeStudyRecords(loadJson(key, [])).filter((item) => item.id !== second);
-      if (!record.deleted) history.push(record.payload);
-      const cleaned = sanitizeStudyRecords(history);
-      safeStorageSet(localStorage, key, JSON.stringify(cleaned));
-      if (first === state.profile) state.studyRecords = cleaned;
-    } else if (record.data_type === "daily_goal" && parsed.kind === "goal" && first && LANGUAGE_LABELS[second]) {
-      const key = studyGoalKey(second, state.account, first);
-      if (record.deleted) localStorage.removeItem(key);
-      else {
-        const goal = Math.max(1, Math.min(500, Number.parseInt(record.payload.goal, 10) || 20));
-        safeStorageSet(localStorage, key, String(goal));
-      }
-    } else if (record.data_type === "language_settings" && parsed.kind === "settings" && LANGUAGE_LABELS[first]) {
-      if (record.deleted) {
-        localStorage.removeItem(projectPreferencesKey(first));
-        localStorage.removeItem(accountAiSuggestionSettingsKey(first));
-      } else {
-        const settings = {
-          gradingMode: ["strict", "normal", "lenient"].includes(record.payload.gradingMode)
-            ? record.payload.gradingMode
-            : "normal",
-          practiceMode: normalizePracticeMode(record.payload.practiceMode),
-        };
-        safeStorageSet(localStorage, projectPreferencesKey(first), JSON.stringify(settings));
-        const aiSuggestion = record.payload.aiSuggestion && typeof record.payload.aiSuggestion === "object"
-          ? record.payload.aiSuggestion
-          : {};
-        safeStorageSet(localStorage, accountAiSuggestionSettingsKey(first), JSON.stringify(aiSuggestion));
-        if (first === state.quizLanguage && !state.roundActive) {
-          state.gradingMode = settings.gradingMode;
-          state.practiceMode = settings.practiceMode;
-          if ($("gradingModeSelect")) $("gradingModeSelect").value = settings.gradingMode;
-          updatePracticeUi();
-          updateAiSuggestionControls();
-        }
-      }
-    } else if (record.data_type === "learning_config" && parsed.kind === "config" && first === "active_profile" && !record.deleted) {
-      const profile = sanitizeProfile(record.payload.profile);
-      safeStorageSet(localStorage, accountProfileKey(), profile);
-      // Reuse the normal switch while synchronization suppresses new mutations.
-      // A cloud preference must not interrupt an unfinished round.
-      if (!state.roundActive && profile !== state.profile) changeProfile(profile);
-    }
-  } finally {
-    applyingLearningSync = false;
-  }
-  scheduleLearningSyncRender();
-}
-
-function updateLearningSyncStatus(status) {
-  learningSyncStatus = { ...learningSyncStatus, ...status };
-  plannerView?.status(learningSyncStatus);
-  const button = $("learningSyncNowBtn");
-  if (button) button.disabled = status.status === "syncing";
-  const detail = $("learningSyncDetail");
-  if (detail) {
-    detail.textContent = status.detail || (status.pending ? t('journey.waiting',{a:status.pending}) : t('journey.server',{a:status.server_version || 0}));
-  }
-  if (state.account) renderLearningSyncDashboardStatus();
-}
-
-function renderLearningSyncDashboardStatus() {
-  if (hasStorageWriteFailure()) {
-    setDashboardService("dashboardSyncStatus", t('journey.storage'), "is-warning");
-    return;
-  }
-  const status = learningSyncStatus.status;
-  const style = status === "synced" || status === "merged"
-    ? "is-online"
-    : status === "failed"
-      ? "is-offline"
-      : "is-warning";
-  setDashboardService("dashboardSyncStatus", learningSyncStatus.label || t('account.local'), style);
-}
-
-function ensureLearningSyncManager() {
-  if (learningSyncManager) return learningSyncManager;
-  const SyncManager = learningSyncApi()?.LearningSyncManager;
-  if (typeof SyncManager !== "function") return null;
-  learningSyncManager = new SyncManager({
-    storage: localStorage,
-    onlineSource: window,
-    crypto: window.crypto,
-    transport: (payload, options = {}) => api("/api/learning/sync", payload, {
-      timeoutMs: 15000,
-      signal: options.signal,
-    }),
-    applyRecord: applyLearningSyncRecord,
-    onStatus: updateLearningSyncStatus,
-  });
-  return learningSyncManager;
-}
-
-function startLearningDataSync() {
-  if (!state.account?.id || !state.session) return;
-  const accountId = String(state.account.id);
-  if (learningSyncAccountId === accountId && learningSyncManager?.state) return;
-  try {
-    const manager = ensureLearningSyncManager();
-    if (!manager) return;
-    studyCache = null;
-    learningSyncAccountId = accountId;
-    manager.start({
-      accountId,
-      clientVersion: APP_VERSION,
-      legacyRecords: collectLegacyLearningSyncRecords(state.account),
-    });
-  } catch (error) {
-    learningSyncAccountId = "";
-    updateLearningSyncStatus({ status: "failed", label: t('ledger.syncError'), detail: error.message, pending: 0 });
-  }
-}
-
-function stopLearningDataSync() {
-  studyCache = masterySummary = null;
-  clearTimeout(studyMidnightTimer?.id);
-  studyMidnightTimer = null;
-  plannerView?.reset();
-  learningSyncAccountId = "";
-  learningSyncManager?.stop();
-  learningSyncStatus = { status: "synced", label: t('planner.saved'), detail: "", pending: 0, server_version: 0 };
-}
-
-function canQueueLearningSync() {
-  return Boolean(
-    !applyingLearningSync
-    && state.account?.id
-    && learningSyncManager?.state
-    && learningSyncAccountId === String(state.account.id),
-  );
-}
-
-function queueWrongBooksForSync() {
-  if (!canQueueLearningSync()) return;
-  [["current", state.currentWrongBook], ["history", state.historyWrongBook]].forEach(([scope, book]) => {
-    const records = Object.entries(sanitizeWrongBook(book)).map(([word, info]) => learningSyncRecord(
-      "wrong_book",
-      "wrong",
-      [state.profile, scope, word],
-      info,
-      info.review_updated_at || info.rejudged_at || info.last_time,
-    ));
-    learningSyncManager.replaceGroup(
-      "wrong_book",
-      learningSyncGroupPrefix("wrong", state.profile, scope),
-      records,
-    );
-  });
-}
-
-function queueAchievementsForSync() {
-  if (!canQueueLearningSync()) return;
-  Object.entries(state.achievements).forEach(([achievementId, unlockedAt]) => {
-    if (!achievementId || !unlockedAt) return;
-    if (learningSyncManager.getRecord("achievement", learningSyncRecordId("achievement", state.profile, achievementId))) return;
-    learningSyncManager.upsert(learningSyncRecord(
-      "achievement",
-      "achievement",
-      [state.profile, achievementId],
-      { unlocked_at: String(unlockedAt) },
-      unlockedAt,
-    ));
-  });
-}
-
-function queueStudyRecordsForSync(changed, removed) {
-  if (!canQueueLearningSync()) return;
-  if (changed) {
-    const id = learningSyncRecordId("history", state.profile, changed.id);
-    const saved = learningSyncManager.getRecord("test_history", id);
-    if (!saved?.deleted) learningSyncManager.upsert(learningSyncRecord(
-      "test_history", "history", [state.profile, changed.id], changed, saved?.server_version ? "" : changed.finishedAt,
-    ));
-  }
-  // Evicting older rows from the 500-item view is never a cloud deletion.
-  if (removed.length) learningSyncManager.removeHistory(removed.map(row =>
-    learningSyncRecordId("history", state.profile, row.id)));
-}
-
-function queueStudyGoalForSync(language = state.quizLanguage, profile = state.profile) {
-  if (!canQueueLearningSync() || !LANGUAGE_LABELS[language]) return;
-  const goal = Number.parseInt(localStorage.getItem(studyGoalKey(language, state.account, profile)), 10);
-  if (!Number.isInteger(goal) || goal < 1 || goal > 500) return;
-  learningSyncManager.upsert(learningSyncRecord("daily_goal", "goal", [profile, language], { goal }));
-}
-
-function queueLanguageSettingsForSync(language = state.quizLanguage) {
-  if (!canQueueLearningSync() || !LANGUAGE_LABELS[language]) return;
-  learningSyncManager.upsert(learningSyncRecord("language_settings", "settings", [language], {
-    ...savedProjectPreferences(language),
-    aiSuggestion: savedAiSuggestionSettings(language),
-  }));
-}
-
-function queueActiveProfileForSync() {
-  if (!canQueueLearningSync()) return;
-  const record = learningSyncRecord("learning_config", "config", ["active_profile"], {
-    profile: state.profile,
-  });
-  const key = learningSyncApi().recordKey(record.data_type, record.record_id);
-  // Keep a fresh view's implicit default out of the mutation queue.
-  if (state.profile === DEFAULT_PROFILE && !learningSyncManager.state.records[key]) return;
-  learningSyncManager.upsert(record);
-}
-
-async function syncLearningDataNow() {
-  if (!learningSyncManager?.state) return;
-  await learningSyncManager.syncNow();
-  await Promise.all([wrongReviewController?.sync(),masteryController?.sync()]);
-}
-
-function exportLearningSyncBackup() {
-  if (!learningSyncManager?.state) return;
-  try {
-    downloadText(`wyj-learning-data-${Date.now()}.json`, learningSyncManager.exportBackup(), "application/json;charset=utf-8");
-  } catch (error) {
-    alert(t('journey.export',{a:error.message}));
-  }
-}
-
-async function importLearningSyncBackup(event) {
-  const file = event.target.files?.[0];
-  if (!file || !learningSyncManager?.state) return;
-  try {
-    if (file.size > (learningSyncApi()?.MAX_BACKUP_BYTES || 5 * 1024 * 1024)) throw new Error(t('journey.backup'));
-    const result = learningSyncManager.importBackup(await file.text());
-    alert(t('journey.imported',{a:result.imported,b:result.ignored}));
-  } catch (error) {
-    alert(t('journey.importError',{a:error.message}));
-  } finally {
-    event.target.value = "";
-  }
-}
-
+const studySync = createStudySync({
+  localStorage, ACCOUNT_DATA_VERSION, STUDY_DATA_VERSION, learningSyncAdapter, state,
+  accountStorageId, accountProfileKey, wrongBookKey, achievementKey, studyHistoryKey,
+  studyGoalKey, projectPreferencesKey, accountAiSuggestionSettingsKey, setDashboardService,
+  renderDashboard, updateAiSuggestionControls, updatePracticeUi, renderAchievements,
+  renderStudyDashboard, api, renderWrongBook, downloadText, changeProfile,
+  get masteryController() { return masteryController; },
+  get wrongReviewController() { return wrongReviewController; },
+  get plannerView() { return plannerView; },
+  get studyCache() { return studyCache; },
+  set studyCache(value) { studyCache = value; },
+  get studyMidnightTimer() { return studyMidnightTimer; },
+  set studyMidnightTimer(value) { studyMidnightTimer = value; },
+  get masterySummary() { return masterySummary; },
+  set masterySummary(value) { masterySummary = value; },
+  get activeWrongRejudgeKey() { return activeWrongRejudgeKey; },
+});
+const {
+  learningSyncApi, learningSyncRecordId, learningSyncGroupPrefix, savedProjectPreferences,
+  savedAiSuggestionSettings, renderLearningSyncDashboardStatus, startLearningDataSync,
+  stopLearningDataSync, canQueueLearningSync, queueWrongBooksForSync, queueAchievementsForSync,
+  queueStudyRecordsForSync, queueStudyGoalForSync, queueLanguageSettingsForSync,
+  queueActiveProfileForSync, syncLearningDataNow, exportLearningSyncBackup,
+  importLearningSyncBackup,
+} = studySync;
 function loadStudyRecords() {
   studyCache = null;
   if (!state.account?.id) {
@@ -1092,8 +690,8 @@ function clearSession() {
   developerPortalController?.clearAccountState?.();
   unifiedSearchController?.invalidateCache?.();
   state.quizSession = "";
-  pendingSiteMessages = [];
-  activeSiteMessage = null;
+  siteMessages.pendingSiteMessages = [];
+  siteMessages.activeSiteMessage = null;
   siteMessageSessionDismissed.clear();
   siteMessagePendingDismissals.clear();
   renderSiteMessageSaveStatus();
@@ -1170,81 +768,19 @@ function isAdmin(account = state.account) {
   return isAdminModel(account);
 }
 
-function resetSiteMessageQueue() {
-  siteMessageQueueOwner = siteMessageOwner();
-  pendingSiteMessages = [];
-  activeSiteMessage = null;
-  siteMessageSessionDismissed.clear();
-  siteMessagePendingDismissals.clear();
-  renderSiteMessageSaveStatus();
-  siteMessageLoadPromise = null;
-  siteMessageLastPollAt = 0;
-  closeModal("siteMessageModal", true);
-}
-
-function showNextSiteMessage() {
-  if (activeSiteMessage || !state.session || !state.account) return;
-  if (document.body.classList.contains("auth-transition-active")) return;
-  // A background broadcast must not interrupt an existing dialog or its proof.
-  if (activeBlockingModals(document).some((layer) => layer.id !== "siteMessageModal")) return;
-  const next = pendingSiteMessages.find((message) => !siteMessageSessionDismissed.has(message.id));
-  pendingSiteMessages = pendingSiteMessages.filter((message) => message.id !== next?.id);
-  if (!next) return;
-  activeSiteMessage = next;
-  displaySiteMessage(next);
-  $("siteMessageError").textContent = "";
-  openModal("siteMessageModal");
-}
-
-function displaySiteMessage(next) {
-  const advice = next.id === 'task27-mfa-advice-v1' && next.purpose === 'mfa_advice';
-  if (advice) {
-    $("siteMessageTitle").textContent = t('recoveryUI.mfaTitle');
-    $("siteMessageBody").textContent = t('recoveryUI.mfaBody');
-  } else {
-    $("siteMessageTitle").textContent = next.title || t('recoveryUI.message');
-    $("siteMessageBody").textContent = next.body || "";
-  }
-  $("siteMessageType").textContent = siteMessageTypeLabel(next.type);
-  $("siteMessageType").dataset.messageType = next.type || "normal";
-  $("siteMessageMeta").textContent = [
-    formatLocalDateTime(next.created_at, ""),
-    next.expires_at ? t('recoveryUI.expires',{time:formatLocalDateTime(next.expires_at)}) : "",
-    next.requires_confirmation ? t('recoveryUI.ack') : next.purpose === 'mfa_advice' ? t('recoveryUI.advice') : t('recoveryUI.once'),
-  ].filter(Boolean).join(" · ");
-  $("siteMessageAcknowledgeBtn").classList.toggle("hidden", !next.requires_confirmation);
-  $('siteMessageCloseBtn').textContent = next.requires_confirmation ? t('recoveryUI.later') : t('common.close');
-}
-
-async function loadPendingSiteMessages(options = {}) {
-  if (!state.session || !state.account) return;
-  const now = Date.now();
-  if (!options.force && now - siteMessageLastPollAt < 30_000) return;
-  if (siteMessageLoadPromise) return await siteMessageLoadPromise;
-  siteMessageLastPollAt = now;
-  const owner = siteMessageOwner();
-  const request = apiGet("/api/messages/pending")
-    .then((data) => {
-      if (owner !== siteMessageOwner()) return;
-      const existing = new Set([activeSiteMessage?.id, ...pendingSiteMessages.map((message) => message.id)]);
-      for (const message of data.messages || []) {
-        if (!message?.id || existing.has(message.id) || siteMessageSessionDismissed.has(message.id)) continue;
-        pendingSiteMessages.push(message);
-        existing.add(message.id);
-      }
-      showNextSiteMessage();
-    })
-    .catch(() => undefined)
-    .finally(() => { if (siteMessageLoadPromise === request) siteMessageLoadPromise = null; });
-  siteMessageLoadPromise = request;
-  return await request;
-}
-
-function schedulePendingSiteMessages() {
-  if (!state.session || !state.account) return;
-  window.setTimeout(() => { void loadPendingSiteMessages(); }, 0);
-}
-
+const siteMessages = createSiteMessages({
+  state, setInlineFeedback, activeBlockingModals, openModal, closeModal, showAchievementToast,
+  api, apiGet,
+  get offlineOutbox() { return offlineOutbox; },
+  get registerOfflineBackgroundSync() { return registerOfflineBackgroundSync; },
+  get siteMessageTypeLabel() { return siteMessageTypeLabel; },
+});
+const {
+  siteMessageSessionDismissed, siteMessagePendingDismissals, siteMessageOwner,
+  resetSiteMessageQueue, showNextSiteMessage, displaySiteMessage, loadPendingSiteMessages,
+  schedulePendingSiteMessages, renderSiteMessageSaveStatus, retrySiteMessageDismissals,
+  dismissActiveSiteMessage, acknowledgeActiveSiteMessage,
+} = siteMessages;
 function setInlineFeedback(target, feedbackState = "idle", text = "") {
   const el = typeof target === "string" ? $(target) : target;
   if (!el) return;
@@ -1259,618 +795,35 @@ function setInlineFeedback(target, feedbackState = "idle", text = "") {
   }
 }
 
-function renderSiteMessageSaveStatus() {
-  const notice = $('siteMessageSaveStatus');
-  if (!notice) return;
-  const values = [...siteMessagePendingDismissals.values()];
-  const failures = values.filter(item => item.status === 'failed');
-  const queued = values.filter(item => item.status === 'queued');
-  const saving = values.some(item => item.status === 'saving');
-  notice.classList.toggle('hidden', !siteMessagePendingDismissals.size);
-  if (notice.dataset) {
-    notice.dataset.feedbackState = failures.length ? 'error' : (saving || queued.length) ? 'pending' : 'idle';
-  }
-  $('siteMessageSaveText').textContent = failures.length
-    ? t('recoveryUI.failedDismiss',{count:failures.length,error:failures[0].error})
-    : queued.length
-      ? t('recoveryUI.pendingDismiss',{count:queued.length})
-      : t('recoveryUI.saving');
-  const retryBtn = $('siteMessageRetryBtn');
-  retryBtn.classList.toggle('hidden', !failures.length && !queued.length);
-  retryBtn.disabled = saving;
-  setControlFeedbackState(retryBtn, saving ? 'pending' : failures.length ? 'error' : 'idle');
-  syncSystemNoticeLayout(document);
-}
-
-async function saveSiteMessageDismissal(messageId, owner = siteMessageOwner()) {
-  if (owner !== siteMessageOwner() || siteMessagePendingDismissals.get(messageId)?.status === 'saving') return;
-  siteMessagePendingDismissals.set(messageId, { status: 'saving' });
-  renderSiteMessageSaveStatus();
-  const payload = { message_id: messageId, action: 'dismiss' };
-  const opId = randomId();
-  if (navigator.onLine === false && owner) {
-    await offlineOutbox.enqueue({
-      ownerId: owner,
-      kind: 'message_receipt',
-      payload,
-      label: t('recoveryUI.syncRead'),
-      refKey: `msg_receipt:${messageId}`,
-      opId,
-    });
-    siteMessagePendingDismissals.set(messageId, { status: 'queued' });
-    renderSiteMessageSaveStatus();
-    void registerOfflineBackgroundSync();
-    return;
-  }
-  try {
-    await api('/api/messages/receipt', payload, { headers: { 'X-Idempotency-Key': opId } });
-    if (owner !== siteMessageOwner()) return;
-    siteMessagePendingDismissals.delete(messageId);
-  } catch (error) {
-    if (owner !== siteMessageOwner()) return;
-    if (owner && isTransientNetworkError(error)) {
-      await offlineOutbox.enqueue({
-        ownerId: owner,
-        kind: 'message_receipt',
-        payload,
-        label: t('recoveryUI.syncRead'),
-        refKey: `msg_receipt:${messageId}`,
-        opId,
-      });
-      siteMessagePendingDismissals.set(messageId, { status: 'queued' });
-      void registerOfflineBackgroundSync();
-    } else {
-      siteMessagePendingDismissals.set(messageId, { status: 'failed', error: error.message });
-    }
-  }
-  if (owner === siteMessageOwner()) renderSiteMessageSaveStatus();
-}
-
-async function retrySiteMessageDismissals() {
-  const owner = siteMessageOwner();
-  for (const [id, item] of [...siteMessagePendingDismissals]) {
-    if (owner !== siteMessageOwner()) return;
-    if (item.status === 'failed' || item.status === 'queued') await saveSiteMessageDismissal(id, owner);
-  }
-}
-
-async function dismissActiveSiteMessage() {
-  const message = activeSiteMessage;
-  if (!message) return;
-  const owner = siteMessageOwner();
-  $("siteMessageError").textContent = "";
-  siteMessageSessionDismissed.add(message.id);
-  activeSiteMessage = null;
-  closeModal("siteMessageModal", true);
-  window.setTimeout(showNextSiteMessage, 0);
-  await saveSiteMessageDismissal(message.id, owner);
-}
-
-async function acknowledgeActiveSiteMessage() {
-  const message = activeSiteMessage;
-  if (!message) return;
-  const owner = siteMessageOwner();
-  const button = $("siteMessageAcknowledgeBtn");
-  button.disabled = true;
-  setControlFeedbackState(button, "pending");
-  setInlineFeedback("siteMessageError", "idle", "");
-  const payload = { message_id: message.id, action: "acknowledge" };
-  const opId = randomId();
-  if (navigator.onLine === false && owner) {
-    await offlineOutbox.enqueue({
-      ownerId: owner,
-      kind: "message_receipt",
-      payload,
-      label: t('recoveryUI.confirm',{title:String(message.title||'').slice(0,24)||message.id}),
-      refKey: `msg_receipt:${message.id}`,
-      opId,
-    });
-    siteMessageSessionDismissed.add(message.id);
-    setControlFeedbackState(button, "idle");
-    if (activeSiteMessage === message) {
-      activeSiteMessage = null;
-      closeModal("siteMessageModal", true);
-    }
-    showAchievementToast(t('recoveryUI.offlineAck'), { tone: "info" });
-    void registerOfflineBackgroundSync();
-    window.setTimeout(showNextSiteMessage, 0);
-    button.disabled = false;
-    return;
-  }
-  try {
-    await api("/api/messages/receipt", payload, { headers: { "X-Idempotency-Key": opId } });
-    if (owner !== siteMessageOwner()) return;
-    siteMessageSessionDismissed.add(message.id);
-    setControlFeedbackState(button, "success");
-    if (activeSiteMessage === message) {
-      activeSiteMessage = null;
-      closeModal("siteMessageModal", true);
-    }
-    window.setTimeout(showNextSiteMessage, 0);
-  } catch (error) {
-    if (owner === siteMessageOwner() && owner && isTransientNetworkError(error)) {
-      await offlineOutbox.enqueue({
-        ownerId: owner,
-        kind: "message_receipt",
-        payload,
-        label: t('recoveryUI.confirm',{title:String(message.title||'').slice(0,24)||message.id}),
-        refKey: `msg_receipt:${message.id}`,
-        opId,
-      });
-      siteMessageSessionDismissed.add(message.id);
-      setControlFeedbackState(button, "idle");
-      if (activeSiteMessage === message) {
-        activeSiteMessage = null;
-        closeModal("siteMessageModal", true);
-      }
-      showAchievementToast(t('recoveryUI.pendingAck'), { tone: "info" });
-      void registerOfflineBackgroundSync();
-      window.setTimeout(showNextSiteMessage, 0);
-    } else if (owner === siteMessageOwner() && activeSiteMessage === message) {
-      const cancelled = error?.code === 'security_prompt_cancelled';
-      setControlFeedbackState(button, cancelled ? "idle" : "error");
-      setInlineFeedback("siteMessageError", cancelled ? "info" : "error", cancelled ? t('recoveryUI.cancel') : t('recoveryUI.failedAck',{error:error.message}));
-    }
-  } finally {
-    button.disabled = false;
-    if (button.getAttribute("aria-busy") === "true") setControlFeedbackState(button, "idle");
-  }
-}
-
-const OFFLINE_RECOVERY_BACKOFF_MIN_MS = 1000;
-let offlineRecoveryRenderTimer = null;
-let offlineSyncPillTimer = null;
-let offlineSyncRetryTimer = null;
-let offlineRecoveryFlushTimer = null;
-let offlineFlushInFlight = null;
-let offlineSyncTelemetryReporter = null;
-let lastOfflineSyncSuccessAt = 0;
-let feedbackSubmitAttemptKey = "";
-
-function offlineRecoveryOwner() {
-  return state.session && state.account?.id ? String(state.account.id) : "";
-}
-
-function resetOfflineRecoveryRuntime() {
-  window.clearTimeout(offlineRecoveryRenderTimer);
-  offlineRecoveryRenderTimer = null;
-  window.clearTimeout(offlineSyncPillTimer);
-  offlineSyncPillTimer = null;
-  window.clearTimeout(offlineSyncRetryTimer);
-  offlineSyncRetryTimer = null;
-  window.clearTimeout(offlineRecoveryFlushTimer);
-  offlineRecoveryFlushTimer = null;
-  feedbackSubmitAttemptKey = "";
-  lastOfflineSyncSuccessAt = 0;
-  ["feedbackTitleInput", "feedbackContent", "feedbackToolId", "feedbackErrorCode"].forEach((id) => {
-    const el = $(id);
-    if (el) el.value = "";
-  });
-  $("feedbackDraftBar")?.classList.add("hidden");
-  scheduleOfflineRecoveryRender();
-}
-
-function scheduleOfflineRecoveryRender() {
-  if (offlineRecoveryRenderTimer) return;
-  offlineRecoveryRenderTimer = window.setTimeout(() => {
-    offlineRecoveryRenderTimer = null;
-    void renderOfflineRecoveryUI();
-  }, 60);
-}
-
-const offlineDraftStore = createOfflineDraftStore({
-  storage: localStorage,
-  onChange: () => scheduleOfflineRecoveryRender(),
+const loadRoomClient = createRetryableImport(new URL("./js/tools/room-client.js?release=20261219-aeris-task52-motion", import.meta.url));
+const offlineRecovery = createOfflineRecovery({
+  loadRoomClient,
+  pendingRoomKeys, localStorage, siteMessageSessionDismissed, siteMessagePendingDismissals,
+  state, accountStorageId, renderSiteMessageSaveStatus, openModal, restoreTrialViewport, api,
+  scheduleBackendRecovery,
+  get task27Ui() { return task27Ui; },
+  get backendAvailable() { return backendAvailable; },
+  get financeController() { return financeController; },
+  get transferController() { return transferController; },
+  get clipboardController() { return clipboardController; },
+  get dashboardView() { return dashboardView; },
+  get wrongReviewController() { return wrongReviewController; },
+  get backendRefreshPromise() { return backendRefreshPromise; },
+  get sessionRestorePending() { return sessionRestorePending; },
+  get backendRecoveryTimer() { return backendRecoveryTimer; },
+  get learningSyncStatus() { return studySync.learningSyncStatus; },
+  get loadMyFeedback() { return loadMyFeedback; },
+  get loadFeatureVoting() { return loadFeatureVoting; },
+  get trialViewport() { return trialViewport; },
+  get accountApi() { return accountApi; },
+  get publicApi() { return publicApi; },
 });
-
-const offlineOutbox = createOfflineOutbox({
-  indexedDB: typeof indexedDB !== "undefined" ? indexedDB : null,
-  storage: localStorage,
-  locks: typeof navigator !== "undefined" ? navigator.locks : null,
-  onChange: () => scheduleOfflineRecoveryRender(),
-});
-
-async function registerOfflineBackgroundSync() {
-  try {
-    const reg = await navigator.serviceWorker?.ready;
-    if (reg?.sync?.register) await reg.sync.register("aeris-offline-sync");
-  } catch {}
-}
-
-function reportOfflineRecoveryTelemetry(errorCode, severity = "info", summary = "", meta = {}) {
-  if (!offlineSyncTelemetryReporter) return;
-  offlineSyncTelemetryReporter.report({
-    domain: "frontend_runtime",
-    stage: "offline_recovery",
-    severity,
-    error_code: errorCode,
-    summary,
-    meta: {
-      component: "offline_outbox",
-      online: navigator.onLine !== false && backendAvailable,
-      ...meta,
-    },
-  });
-}
-
-function isNetworkOfflineOrDegraded() {
-  return navigator.onLine === false || (Boolean(state.session) && !backendAvailable);
-}
-
-async function computeOfflineRecoverySnapshot() {
-  const owner = offlineRecoveryOwner();
-  const draftOwnerId = owner || "guest";
-  const [queue, drafts] = await Promise.all([
-    owner ? offlineOutbox.list(owner) : Promise.resolve([]),
-    Promise.resolve(offlineDraftStore.list(draftOwnerId)),
-  ]);
-  const pending = queue.filter((item) => item.state === "queued" && !(item.attempts > 0));
-  const retrying = queue.filter((item) => item.state === "queued" && item.attempts > 0);
-  const syncing = queue.filter((item) => item.state === "syncing");
-  const attention = queue.filter((item) => item.state === "failed");
-  const synced = queue.filter((item) => item.state === "synced");
-  return {
-    owner,
-    draftOwnerId,
-    online: navigator.onLine !== false && backendAvailable,
-    browserOffline: navigator.onLine === false,
-    queue,
-    drafts,
-    pendingCount: pending.length,
-    syncingCount: syncing.length,
-    failedCount: retrying.length,
-    attentionCount: attention.length,
-    syncedCount: synced.length,
-    draftCount: drafts.length,
-  };
-}
-
-function offlineOpStatusLabel(item) {
-  if (item.state === "syncing") return { text: t('recoveryUI.syncing'), tone: "info" };
-  if (item.state === "failed") return { text: t('recoveryUI.attention'), tone: "error" };
-  if (item.state === "queued" && Number(item.attempts || 0) > 0) return { text: t('recoveryUI.retry',{count:item.attempts}), tone: "warning" };
-  if (item.state === "synced") return { text: t('recoveryUI.confirmed'), tone: "success" };
-  return { text: isNetworkOfflineOrDegraded() ? t('recoveryUI.wait') : t('recoveryUI.pending'), tone: "warning" };
-}
-
-function offlineSpecializedModuleCards() {
-  const financeSummary = financeController?.dashboardSummary?.() || {};
-  const transferSummary = transferController?.dashboardSummary?.() || {};
-  const learningStatus = !state.account
-    ? t('recoveryUI.signedOut')
-    : learningSyncStatus.label
-      ? `${learningSyncStatus.label}${learningSyncStatus.pending > 0 ? ` (${learningSyncStatus.pending})` : ""}`
-      : t('recoveryUI.ready');
-  const wrongStatus = wrongReviewController?.status?.() || t('recoveryUI.review');
-  const financeText = financeSummary.available
-    ? (financeSummary.pending > 0 ? t('recoveryUI.ledgerPending',{count:financeSummary.pending}) : t('recoveryUI.ledger'))
-    : t('recoveryUI.module');
-  const transferText = transferSummary.active ? t('recoveryUI.transferring') : t('recoveryUI.resume');
-  return [
-    { name: t('recoveryUI.learning'), value: learningStatus },
-    { name: t('recoveryUI.mistakes'), value: wrongStatus },
-    { name: t('recoveryUI.finance'), value: financeText },
-    { name: t('recoveryUI.transfer'), value: transferText },
-  ];
-}
-
-async function renderOfflineRecoveryUI() {
-  const snapshot = await computeOfflineRecoverySnapshot();
-  if (snapshot.owner !== offlineRecoveryOwner()) return;
-  const pill = $("offlineSyncStatusPill");
-  const pillLabel = $("offlineSyncStatusLabel");
-  if (pill && pillLabel) {
-    const activeOutstanding = snapshot.pendingCount + snapshot.syncingCount + snapshot.failedCount;
-    const recentlySynced = lastOfflineSyncSuccessAt > 0 && (Date.now() - lastOfflineSyncSuccessAt) < 3500;
-    let label = "";
-    let tone = "info";
-    if (snapshot.attentionCount > 0) {
-      label = t('recoveryUI.actions',{count:snapshot.attentionCount});
-      tone = "error";
-    } else if (snapshot.syncingCount > 0) {
-      label = t('recoveryUI.syncCount',{count:snapshot.syncingCount + snapshot.pendingCount});
-      tone = "info";
-    } else if (snapshot.browserOffline) {
-      label = activeOutstanding > 0
-        ? t('recoveryUI.offlinePending',{count:activeOutstanding})
-        : snapshot.draftCount > 0
-          ? t('recoveryUI.localCount',{count:snapshot.draftCount})
-          : t('recoveryUI.local');
-      tone = "warning";
-    } else if (!snapshot.online && state.session) {
-      label = activeOutstanding > 0 ? t('recoveryUI.restore',{count:activeOutstanding}) : t('recoveryUI.reconnecting');
-      tone = "warning";
-    } else if (activeOutstanding > 0) {
-      label = t('recoveryUI.queued',{count:activeOutstanding});
-      tone = "warning";
-    } else if (recentlySynced) {
-      label = t('recoveryUI.synced');
-      tone = "success";
-    } else if (snapshot.draftCount > 0 && state.session) {
-      label = t('recoveryUI.draftCount',{count:snapshot.draftCount});
-      tone = "info";
-    }
-
-    if (label) {
-      window.clearTimeout(offlineSyncPillTimer);
-      offlineSyncPillTimer = null;
-      pill.hidden = false;
-      pill.classList.remove("hidden");
-      pill.dataset.syncTone = tone;
-      pillLabel.textContent = label;
-    } else {
-      if (!pill.hidden) {
-        pill.hidden = true;
-        pill.classList.add("hidden");
-      }
-    }
-  }
-
-  if (trialViewport && !backendRecoveryTimer && !backendRefreshPromise) {
-    // The status pill can wrap the header. Let its ResizeObserver and the
-    // browser's scroll anchoring settle before measuring the result again.
-    const view = trialViewport;
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-      if (trialViewport === view) restoreTrialViewport();
-    }));
-  }
-  const accBadge = $("accountOfflineQueueBadge");
-  const accSummary = $("accountOfflineQueueSummary");
-  const accRetryBtn = $("accountRetryOfflineQueueBtn");
-  if (accBadge && accSummary) {
-    const pendingTotal = snapshot.pendingCount + snapshot.syncingCount + snapshot.failedCount;
-    if (snapshot.attentionCount > 0) {
-      accBadge.textContent = t('recoveryUI.actions',{count:snapshot.attentionCount});
-      accBadge.dataset.tone = "error";
-    } else if (pendingTotal > 0) {
-      accBadge.textContent = t('recoveryUI.outstanding',{count:pendingTotal});
-      accBadge.dataset.tone = "warning";
-    } else {
-      accBadge.textContent = snapshot.draftCount > 0 ? t('recoveryUI.drafts',{count:snapshot.draftCount}) : t('recoveryUI.empty');
-      accBadge.dataset.tone = "success";
-    }
-    accSummary.textContent = snapshot.attentionCount > 0
-      ? t('recoveryUI.reviewNeeded',{attention:snapshot.attentionCount,pending:pendingTotal,drafts:snapshot.draftCount})
-      : t('recoveryUI.summary',{pending:pendingTotal,drafts:snapshot.draftCount});
-    if (accRetryBtn) {
-      accRetryBtn.disabled = !snapshot.owner || (pendingTotal + snapshot.attentionCount === 0);
-    }
-  }
-
-  const modal = $("offlineRecoveryModal");
-  if (!modal || modal.classList.contains("hidden")) return;
-
-  const netBadge = $("offlineRecoveryNetworkBadge");
-  const subtitle = $("offlineRecoverySubtitle");
-  if (netBadge) {
-    if (snapshot.browserOffline) {
-      netBadge.textContent = t('recoveryUI.offline');
-      netBadge.dataset.tone = "warning";
-    } else if (!snapshot.online && state.session) {
-      netBadge.textContent = t('recoveryUI.unavailable');
-      netBadge.dataset.tone = "warning";
-    } else {
-      netBadge.textContent = t('recoveryUI.online');
-      netBadge.dataset.tone = "success";
-    }
-  }
-  if (subtitle) {
-    subtitle.textContent = snapshot.owner
-      ? t('recoveryUI.explain')
-      : t('recoveryUI.login');
-  }
-
-  const retryAllBtn = $("offlineSyncRetryAllBtn");
-  const clearDoneBtn = $("offlineSyncClearDoneBtn");
-  const actionableCount = snapshot.pendingCount + snapshot.failedCount + snapshot.attentionCount;
-  if (retryAllBtn) retryAllBtn.disabled = !snapshot.owner || actionableCount === 0;
-  if (clearDoneBtn) clearDoneBtn.disabled = !snapshot.owner || snapshot.syncedCount === 0;
-
-  const outboxMeta = $("offlineOutboxCountMeta");
-  if (outboxMeta) outboxMeta.textContent = t('recoveryUI.records',{count:snapshot.queue.length});
-
-  const outboxList = $("offlineOutboxList");
-  if (outboxList) {
-    if (!snapshot.queue.length) {
-      outboxList.innerHTML = `<p class="dashboard-empty">${escapeHtml(t('recoveryUI.noQueue'))}</p>`;
-    } else {
-      outboxList.innerHTML = snapshot.queue.slice().reverse().map((item) => {
-        const meta = offlineOpStatusLabel(item);
-        const title = item.label || ALLOWED_OUTBOX_KINDS[item.kind]?.label || item.kind;
-        const canRetry = item.state === "failed" || item.state === "queued";
-        const canDiscard = item.state !== "syncing";
-        return `<article class="offline-op-row" data-offline-op-id="${escapeHtml(item.op_id)}">
-          <div class="offline-op-main">
-            <div class="offline-op-title-row">
-              <strong>${escapeHtml(title)}</strong>
-              <span class="offline-state-pill" data-tone="${escapeHtml(meta.tone)}">${escapeHtml(meta.text)}</span>
-            </div>
-            <p class="offline-op-meta">${escapeHtml(t('recoveryUI.updated'))}${escapeHtml(formatLocalDateTime(new Date(item.updated_at).toISOString()))}${item.state === "synced" && item.synced_at ? t('recoveryUI.cloud') : ""}</p>
-            ${item.last_error_message ? `<p class="offline-op-error">${escapeHtml(item.last_error_message)}</p>` : ""}
-          </div>
-          <div class="offline-op-actions">
-            ${canRetry ? `<button class="button-secondary" type="button" data-offline-retry="${escapeHtml(item.op_id)}">${escapeHtml(t('common.retry'))}</button>` : ""}
-            ${canDiscard ? `<button class="button-ghost" type="button" data-offline-discard="${escapeHtml(item.op_id)}">${item.state === "synced" ? t('clip.remove') : t('recoveryUI.discard')}</button>` : ""}
-          </div>
-        </article>`;
-      }).join("");
-    }
-  }
-
-  const moduleGrid = $("offlineModuleGrid");
-  if (moduleGrid) {
-    moduleGrid.innerHTML = offlineSpecializedModuleCards().map((card) =>
-      `<div class="offline-module-card"><dt>${escapeHtml(card.name)}</dt><dd>${escapeHtml(card.value)}</dd></div>`,
-    ).join("");
-  }
-
-  const draftsList = $("offlineDraftsList");
-  if (draftsList) {
-    if (!snapshot.drafts.length) {
-      draftsList.innerHTML = `<p class="dashboard-empty">${escapeHtml(t('recoveryUI.noDrafts'))}</p>`;
-    } else {
-      draftsList.innerHTML = snapshot.drafts.map((draft) => `<article class="offline-op-row" data-offline-draft-id="${escapeHtml(draft.id)}">
-        <div class="offline-op-main">
-          <div class="offline-op-title-row">
-            <strong>${escapeHtml(draft.label || draft.kind || t('recoveryUI.draft'))}</strong>
-            <span class="offline-state-pill" data-tone="warning">${escapeHtml(t('recoveryUI.notSent'))}</span>
-          </div>
-          <p class="offline-op-meta">${escapeHtml(t('recoveryUI.saved'))}${escapeHtml(formatLocalDateTime(new Date(draft.updated_at).toISOString()))}</p>
-        </div>
-        <div class="offline-op-actions">
-          ${draft.kind === "temporary_room" && typeof draft.data?.message === "string" ?
-            `<button class="button-ghost" type="button" data-copy-old-room-draft="${escapeHtml(draft.id)}">${escapeHtml(t('recoveryUI.copy'))}</button>` : ""}
-          <button class="button-ghost" type="button" data-offline-draft-discard="${escapeHtml(draft.id)}">${escapeHtml(t('recoveryUI.clearDraft'))}</button>
-        </div>
-      </article>`).join("");
-    }
-  }
-}
-
-let roomRecoveryBusy = false;
-let roomRetryTimer;
-async function flushPendingRooms() {
-  if (roomRecoveryBusy || !navigator.onLine || document.hidden || sessionRestorePending || !window.indexedDB) return;
-  const account = accountStorageId();
-  const session = state.session;
-  if (Boolean(session) !== Boolean(state.account?.id)) return;
-  const current = () => session === state.session && account === accountStorageId() && !sessionRestorePending;
-  roomRecoveryBusy = true;
-  window.clearTimeout(roomRetryTimer);
-  try {
-    const keys = await pendingRoomKeys(account);
-    if (!keys.length || !current()) return;
-    const { resumeRoomQueue } = await import("./js/tools/room-client.js?release=20261219-aeris-task52-motion");
-    const retry = await resumeRoomQueue(keys, session ? accountApi : publicApi, current);
-    if (retry && current()) roomRetryTimer = window.setTimeout(flushPendingRooms, 60000);
-  } catch {
-    console.warn("房间待发队列暂不可用");
-  } finally {
-    roomRecoveryBusy = false;
-  }
-}
-
-async function flushOfflineRecovery({ force = false, reason = "auto" } = {}) {
-  void flushPendingRooms();
-  const ownerId = offlineRecoveryOwner();
-  if (!ownerId) {
-    scheduleOfflineRecoveryRender();
-    return null;
-  }
-  if (!force && isNetworkOfflineOrDegraded()) {
-    scheduleOfflineRecoveryRender();
-    return null;
-  }
-  if (offlineFlushInFlight) return offlineFlushInFlight;
-  void dashboardView?.recoverPreferences?.(ownerId);
-
-  const flushTask = (async () => {
-    window.clearTimeout(offlineSyncRetryTimer);
-    offlineSyncRetryTimer = null;
-    const summary = await offlineOutbox.flush(ownerId, {
-      force,
-      isActiveOwner: () => offlineRecoveryOwner() === ownerId,
-      execute: (path, payload, options) => {
-        if (offlineRecoveryOwner() !== ownerId) {
-          const err = new Error(t('recoveryUI.switched'));
-          err.code = "account_changed";
-          throw err;
-        }
-        return api(path, payload, options);
-      },
-      classifyError: (error) => classifyNetworkFailure(error, error?.status, error?.data || { code: error?.code }),
-      onItemSynced: async (item, result) => {
-        if (item.kind === "message_receipt") {
-          const msgId = item.payload?.message_id;
-          if (msgId) {
-            siteMessagePendingDismissals.delete(msgId);
-            siteMessageSessionDismissed.add(msgId);
-            renderSiteMessageSaveStatus();
-          }
-        } else if (item.kind === "notification_read") {
-          task27Ui?.onOutboxSynced?.(item, result);
-        } else if (item.kind === "tool_config_save") {
-          window.WYJWorkflows?.onOutboxSynced?.(item, result);
-          window.WYJTools?.onOutboxSynced?.(item, result);
-        } else if (["tool_config_delete", "tool_favorite", "tool_recent", "tool_history_clear"].includes(item.kind)) {
-          window.WYJTools?.onOutboxSynced?.(item, result);
-        } else if (item.kind === "feedback_submit" || item.kind === "feedback_vote") {
-          const modal = $("feedbackModal");
-          if (modal && !modal.classList.contains("hidden")) {
-            void Promise.allSettled([loadMyFeedback(), loadFeatureVoting()]);
-          }
-        } else if (item.kind === "clipboard_send" || item.kind === "clipboard_receipt") {
-          clipboardController?.onOutboxSynced?.(item, result);
-          dashboardView?.refreshClipboard();
-        }
-      },
-    });
-
-    if (summary.haltedReason === "auth_invalid" && offlineRecoveryOwner() === ownerId) {
-      scheduleBackendRecovery(0);
-    }
-    if (summary.synced > 0 && summary.pending === 0 && summary.failed === 0) {
-      lastOfflineSyncSuccessAt = Date.now();
-      window.setTimeout(() => scheduleOfflineRecoveryRender(), 3600);
-    }
-    if (summary.nextRetryMs > 0 && !isNetworkOfflineOrDegraded() && offlineRecoveryOwner() === ownerId) {
-      const waitMs = Math.max(OFFLINE_RECOVERY_BACKOFF_MIN_MS, summary.nextRetryMs);
-      offlineSyncRetryTimer = window.setTimeout(() => {
-        offlineSyncRetryTimer = null;
-        void flushOfflineRecovery({ reason: "backoff_retry" });
-      }, waitMs);
-    }
-    if (summary.synced > 0 || summary.failed > 0 || summary.deferred > 0) {
-      if (summary.failed > 0 && navigator.onLine !== false && offlineRecoveryOwner() === ownerId) {
-        const failedRows = (await offlineOutbox.list(ownerId)).filter((item) => item.state === "failed");
-        const firstFailed = failedRows[0];
-        if (firstFailed) {
-          void api("/api/notifications/sync-event", {
-            status: "failed",
-            ref_key: String(firstFailed.ref_key || firstFailed.kind || "outbox").slice(0, 80),
-            label: String(firstFailed.label || ALLOWED_OUTBOX_KINDS[firstFailed.kind]?.label || t('recoveryUI.operation')).slice(0, 80),
-            error_code: String(firstFailed.last_error_code || "").slice(0, 64),
-          }).catch(() => {});
-        }
-      }
-      reportOfflineRecoveryTelemetry(
-        summary.haltedReason && summary.haltedReason !== "ok" ? `outbox_${summary.haltedReason}` : "outbox_flushed",
-        summary.failed > 0 ? "warn" : "info",
-        `offline_outbox:${reason}:synced=${summary.synced},pending=${summary.pending},failed=${summary.failed}`,
-        {
-          sync_state: summary.failed > 0 ? "failed" : summary.pending > 0 ? "pending" : "synced",
-          queue_depth: summary.pending + summary.failed,
-          backlog_count: summary.pending,
-          retry_count: summary.deferred,
-        },
-      );
-    }
-    scheduleOfflineRecoveryRender();
-    return summary;
-  })();
-
-  offlineFlushInFlight = flushTask;
-  try {
-    return await flushTask;
-  } finally {
-    if (offlineFlushInFlight === flushTask) offlineFlushInFlight = null;
-  }
-}
-
-function scheduleOfflineRecoveryFlush(delayMs = 150, reason = "scheduled") {
-  if (offlineRecoveryFlushTimer) window.clearTimeout(offlineRecoveryFlushTimer);
-  offlineRecoveryFlushTimer = window.setTimeout(() => {
-    offlineRecoveryFlushTimer = null;
-    void flushOfflineRecovery({ reason });
-  }, Math.max(0, Number(delayMs) || 0));
-}
-
-function openOfflineRecoveryModal() {
-  openModal("offlineRecoveryModal");
-  void renderOfflineRecoveryUI();
-}
-
-
+const {
+  offlineRecoveryOwner, resetOfflineRecoveryRuntime, scheduleOfflineRecoveryRender,
+  offlineDraftStore, offlineOutbox, registerOfflineBackgroundSync, renderOfflineRecoveryUI,
+  flushPendingRooms, flushOfflineRecovery, scheduleOfflineRecoveryFlush,
+  openOfflineRecoveryModal,
+} = offlineRecovery;
 function applyAccount(account) {
   const previousAccountId = String(state.account?.id || "");
   const nextAccountId = String(account?.id || "");
@@ -1904,7 +857,7 @@ function applyAccount(account) {
     loadAccountLocalState();
     startLearningDataSync();
   }
-  if (state.account && !learningSyncAccountId) startLearningDataSync();
+  if (state.account && !studySync.learningSyncAccountId) startLearningDataSync();
   if (!state.account && previousAccountId) resetLocalViewState();
   renderAccountUi();
   updateStats();
@@ -1953,7 +906,7 @@ function renderAccountUi() {
     $("restrictionList").replaceChildren();
     $("restrictionPanel").dataset.owner = state.account?.id || "";
   }
-  if (siteMessageQueueOwner !== siteMessageOwner()) resetSiteMessageQueue();
+  if (siteMessages.siteMessageQueueOwner !== siteMessageOwner()) resetSiteMessageQueue();
   task27Ui?.updateAccount();
   const inboxMenu = $('notificationInboxMenuBtn'), inboxOwner = siteMessageOwner();
   if (!state.session || !state.account) inboxMenu?.classList.add('hidden');
@@ -2300,7 +1253,7 @@ function refreshStudyDate() {
 
 function studyData() {
   const owner = String(state.account?.id || "");
-  const manager = owner && owner === learningSyncAccountId ? learningSyncManager : null;
+  const manager = owner && owner === studySync.learningSyncAccountId ? studySync.learningSyncManager : null;
   const now = Date.now();
   if (studyCache && studyCache.owner === owner && studyCache.profile === state.profile &&
       studyCache.manager === manager && studyCache.today === dayKey(now, studyCache.zone)) return studyCache;
@@ -2446,8 +1399,8 @@ const productFeedback = createProductFeedback({
   state, isAdmin, offlineRecoveryOwner, offlineDraftStore, offlineOutbox,
   registerOfflineBackgroundSync, changelogEntries, changelogArticleId, openModal, showAuth,
   currentRoutePath, api, apiGet, closeAccountMenu,
-  get feedbackSubmitAttemptKey() { return feedbackSubmitAttemptKey; },
-  set feedbackSubmitAttemptKey(value) { feedbackSubmitAttemptKey = value; },
+  get feedbackSubmitAttemptKey() { return offlineRecovery.feedbackSubmitAttemptKey; },
+  set feedbackSubmitAttemptKey(value) { offlineRecovery.feedbackSubmitAttemptKey = value; },
   get loadAdminFeedback() { return loadAdminFeedback; },
   get requestJsonGet() { return requestJsonGet; },
 });
@@ -3028,268 +1981,23 @@ async function runConfirmedAction() {
   }
 }
 
-function wordDraftKey(language = state.quizLanguage, profile = state.profile) {
-  const accountId = encodeURIComponent(String(state.account?.id || "no-account"));
-  return `vocabWords:${accountId}:${language}:${profileStorageName(profile)}`;
-}
-
-function clearSavedWordDrafts(account = state.account) {
-  const accountId = account?.id ? encodeURIComponent(String(account.id)) : "";
-  const accountPrefix = accountId ? `vocabWords:${accountId}:` : "";
-  const keysToRemove = [];
-  for (let index = 0; index < localStorage.length; index += 1) {
-    const key = localStorage.key(index) || "";
-    const legacySharedKey = /^vocabWords:(english|japanese):/.test(key);
-    if (legacySharedKey || (accountPrefix && key.startsWith(accountPrefix))) keysToRemove.push(key);
-  }
-  keysToRemove.forEach((key) => localStorage.removeItem(key));
-  ["english", "japanese"].forEach((language) => sessionStorage.removeItem(projectRuntimeKey(language, account)));
-  projectRuntime.english = null;
-  projectRuntime.japanese = null;
-  projectRuntimeNeedsRestore = false;
-  state.words = [];
-  state.index = 0;
-  state.score = 0;
-  state.roundSkipped = 0;
-  state.quizSession = "";
-  state.roundActive = false;
-  state.answerLocked = false;
-  state.pendingAdvance = null;
-  state.roundStartedAt = 0;
-  state.roundId = "";
-  if ($("wordInput")) $("wordInput").value = "";
-}
-
-function clearAccountLocalData(account = state.account) {
-  if (!account?.id) return;
-  const accountId = accountStorageId(account);
-  const localPrefixes = [
-    `vocabWords:${accountId}:`,
-    `wrongBook:v${ACCOUNT_DATA_VERSION}:${accountId}:`,
-    `achievements:v${ACCOUNT_DATA_VERSION}:${accountId}:`,
-    `studyHistory:v${STUDY_DATA_VERSION}:${accountId}:`,
-    `studyGoal:v${STUDY_DATA_VERSION}:${accountId}:`,
-    `wrongRejudgeLog:v1:${accountId}:`,
-    `toolPreferences:v1:${accountId}`,
-    `learningPreferences:v1:${accountId}:`,
-    `aiSuggestSettings:v2:${accountId}:`,
-    `wyjWorkflowCloudIds:v1:${accountId}`,
-  ];
-  const exactLocalKeys = [
-    `vocabProfile:v${ACCOUNT_DATA_VERSION}:${accountId}`,
-    `accountLocalDataMigrated:v${ACCOUNT_DATA_VERSION}:${accountId}`,
-    `wyjLearningSync:v1:${encodeURIComponent(String(account.id))}`,
-    masteryStorageKey(String(account.id)),
-    languageKey(account.id),
-    homeWidgetStorageKey(account.id),
-    legacyHomeWidgetStorageKey(account.id),
-    `aerisOfflineDrafts:v1:${accountId}`,
-    `aerisOfflineOutbox:v1:${accountId}`,
-    `aerisCloudClipboardCache:v1:${accountId}`,
-    `aerisCurriculumOutbox:v1:${accountId}`,
-    `aerisCurriculumSnapshot:v1:${accountId}`,
-  ];
-  const localKeys = [];
-  for (let index = 0; index < localStorage.length; index += 1) {
-    const key = localStorage.key(index) || "";
-    if (exactLocalKeys.includes(key) || localPrefixes.some((prefix) => key.startsWith(prefix))) localKeys.push(key);
-  }
-  localKeys.forEach((key) => localStorage.removeItem(key));
-  ["english", "japanese"].forEach((language) => sessionStorage.removeItem(projectRuntimeKey(language, account)));
-  clearSavedWordDrafts(account);
-  if (typeof clipboardController !== "undefined") clipboardController?.clearAccountCache?.(String(account.id));
-  if (typeof knowledgeController !== "undefined") knowledgeController?.clearAccountCache?.();
-  if (typeof curriculumController !== "undefined") curriculumController?.clearAccountCache?.();
-  if (typeof profileController !== "undefined") profileController?.clearAccountCache?.();
-  if (typeof offlineDraftStore !== "undefined") offlineDraftStore?.clearOwner?.(String(account.id));
-  if (typeof offlineOutbox !== "undefined") void offlineOutbox?.clearOwner?.(String(account.id));
-}
-
-function saveCurrentWordDraft() {
-  const input = $("wordInput");
-  if (!input || !currentProject || !state.account) return;
-  safeStorageSet(localStorage, wordDraftKey(currentProject), input.value);
-}
-
-function loadCurrentWordDraft() {
-  const input = $("wordInput");
-  if (!input || !currentProject || !state.account) return;
-  const key = wordDraftKey(currentProject);
-  const saved = localStorage.getItem(key) || "";
-  if (currentProject === "japanese" && /[|｜=＝]/u.test(saved)) {
-    const normalized = formatWordsForInput(parseWordText(saved));
-    input.value = normalized;
-    safeStorageSet(localStorage, key, normalized);
-    return;
-  }
-  input.value = saved;
-}
-
-function saveProjectRuntime() {
-  if (!currentProject || !state.account?.id) return;
-  const runtime = {
-    account_id: String(state.account.id),
-    language: currentProject,
-    profile: state.profile,
-    reviewKeys: [...state.reviewKeys],
-    reviewAnswers: state.reviewAnswers,
-    reviewFeedback: state.reviewFeedback,
-    reviewSmartEnabled: state.reviewSmartEnabled,
-    legacyQuestion: state.legacyQuestion,
-    words: [...state.words],
-    index: state.index,
-    score: state.score,
-    roundSkipped: state.roundSkipped,
-    quizSession: state.quizSession,
-    roundActive: state.roundActive,
-    answerLocked: state.answerLocked,
-    pendingAdvance: state.pendingAdvance,
-    roundStartedAt: state.roundStartedAt,
-    roundId: state.roundId,
-    lastRound: state.lastRound,
-    mode: state.mode,
-    view: document.querySelector(".view.active")?.id || "setupView",
-    savedAt: Date.now(),
-  };
-  projectRuntime[currentProject] = runtime;
-  safeStorageSet(sessionStorage, projectRuntimeKey(currentProject), JSON.stringify(runtime));
-}
-
-function loadProjectRuntime(language) {
-  if (projectRuntime[language]?.profile===state.profile&&projectRuntime[language]?.account_id===String(state.account?.id||'')) return projectRuntime[language];
-  const key = projectRuntimeKey(language);
-  let runtime = null;
-  try {
-    runtime = JSON.parse(sessionStorage.getItem(key) || "null");
-  } catch (_) {
-    runtime = null;
-  }
-  const valid = runtime
-    && runtime.language === language
-    && runtime.profile === state.profile
-    && runtime.account_id === String(state.account?.id||'')
-    && Array.isArray(runtime.words)
-    && Number.isFinite(Number(runtime.savedAt))
-    && Date.now() - Number(runtime.savedAt) <= PROJECT_RUNTIME_MAX_AGE_MS;
-  if (!valid) {
-    sessionStorage.removeItem(key);
-    return null;
-  }
-  runtime.legacyQuestion = parseIssuedQuestion(runtime.legacyQuestion,language);
-  runtime.words = runtime.legacyQuestion ? [runtime.legacyQuestion.prompt]
-    : filterWordsByLanguage(runtime.words.map((word) => limitText(word, 240)), language).slice(0, 500);
-  runtime.index = Math.max(0, Math.min(Number.parseInt(runtime.index, 10) || 0, Math.max(0, runtime.words.length - 1)));
-  runtime.score = Math.max(0, Math.min(Number.parseInt(runtime.score, 10) || 0, runtime.words.length));
-  runtime.roundSkipped = Math.max(0, Math.min(Number.parseInt(runtime.roundSkipped, 10) || 0, runtime.words.length));
-  runtime.mode = ["normal", "review-current", "review-history"].includes(runtime.mode) ? runtime.mode : "normal";
-  runtime.view = ["setupView", "quizView", "wrongView", "achievementsView", "studyView"].includes(runtime.view) ? runtime.view : "setupView";
-  runtime.quizSession = limitText(runtime.quizSession, 160);
-  runtime.roundActive = Boolean(runtime.roundActive && runtime.words.length);
-  runtime.roundStartedAt = runtime.roundActive && Number.isFinite(Number(runtime.roundStartedAt))
-    ? Math.min(Date.now(), Math.max(0, Number(runtime.roundStartedAt)))
-    : 0;
-  runtime.roundId = limitText(runtime.roundId, 100) || (runtime.roundActive ? `${runtime.savedAt}-${language}` : "");
-  runtime.reviewKeys = Array.isArray(runtime.reviewKeys) && runtime.reviewKeys.length === runtime.words.length
-    ? runtime.reviewKeys.map(key => limitText(key,320)) : [];
-  runtime.reviewAnswers = runtime.reviewAnswers && typeof runtime.reviewAnswers === 'object' ? runtime.reviewAnswers : {};
-  runtime.pendingAdvance = runtime.roundActive ? sanitizePendingAdvance(runtime.pendingAdvance, runtime) : null;
-  // Old runtimes only stored answerLocked and cannot prove which question was consumed.
-  // Keeping the current question is safer than silently skipping it.
-  runtime.answerLocked = Boolean(runtime.pendingAdvance);
-  projectRuntime[language] = runtime;
-  return runtime;
-}
-
-function unassignedLegacyRuntime(language=state.quizLanguage){
-  if(!state.account?.id||!LANGUAGE_LABELS[language])return null;
-  try{
-    const value=JSON.parse(sessionStorage.getItem(`vocabRuntime:v1:${accountStorageId()}:${language}`)||'null');
-    return value&&value.roundActive&&!value.profile&&Array.isArray(value.words)
-      &&Date.now()-Number(value.savedAt)<=PROJECT_RUNTIME_MAX_AGE_MS?value:null;
-  }catch{return null;}
-}
-
-function removeProjectRuntime(language = currentProject) {
-  if (!language) return;
-  projectRuntime[language] = null;
-  sessionStorage.removeItem(projectRuntimeKey(language));
-}
-
-function restoreProjectRuntime() {
-  if (!currentProject || !projectRuntimeNeedsRestore) return;
-  projectRuntimeNeedsRestore = false;
-  const runtime = loadProjectRuntime(currentProject);
-  if (!runtime) {
-    state.words = [];
-    state.index = 0;
-    state.score = 0;
-    state.roundSkipped = 0;
-    state.quizSession = "";
-    state.lastRound = null;
-    state.roundActive = false;
-    state.answerLocked = false;
-    state.pendingAdvance = null;
-    state.roundStartedAt = 0;
-    state.roundId = "";
-    state.mode = "normal";
-    if ($("wordText")) $("wordText").textContent = "-";
-    if ($("wordReading")) {
-      $("wordReading").textContent = "";
-      $("wordReading").classList.add("hidden");
-    }
-    if ($("progressLabel")) $("progressLabel").textContent = "0/0";
-    if ($("scoreLabel")) $("scoreLabel").textContent = t('study.zero');
-    if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = currentProject === "japanese" ? t('nav.japanese') : t('nav.english');
-    if ($("answerInput")) $("answerInput").value = "";
-    if ($("resultPanel")) $("resultPanel").classList.add("hidden");
-    setView("setupView");
-    updateStats();
-    return;
-  }
-  state.words = [...runtime.words];
-  state.index = Math.min(runtime.index, Math.max(0, state.words.length - 1));
-  state.score = runtime.score;
-  state.roundSkipped = runtime.roundSkipped;
-  state.quizSession = runtime.quizSession;
-  state.lastRound = runtime.lastRound || null;
-  state.roundActive = runtime.roundActive;
-  state.answerLocked = runtime.answerLocked;
-  state.pendingAdvance = runtime.pendingAdvance;
-  state.roundStartedAt = runtime.roundStartedAt;
-  state.roundId = runtime.roundId;
-  state.reviewKeys = runtime.reviewKeys;
-  state.reviewAnswers = runtime.reviewAnswers;
-  state.reviewFeedback = ['none_due','all_mastered'].includes(runtime.reviewFeedback)?runtime.reviewFeedback:'';
-  state.reviewSmartEnabled = runtime.reviewSmartEnabled===true;
-  state.legacyQuestion = runtime.legacyQuestion?.language === currentProject ? runtime.legacyQuestion : null;
-  state.mode = runtime.mode;
-  const view = runtime.view === "quizView" && !state.roundActive ? "setupView" : runtime.view;
-  if (state.roundActive) {
-    showWord({ preserveTransition: Boolean(state.pendingAdvance), focus: false });
-    if (state.pendingAdvance) renderQuestionFeedback(state.pendingAdvance.feedback);
-  } else {
-    if ($("wordText")) $("wordText").textContent = "-";
-    if ($("wordReading")) {
-      $("wordReading").textContent = "";
-      $("wordReading").classList.add("hidden");
-    }
-    if ($("progressLabel")) $("progressLabel").textContent = "0/0";
-    if ($("scoreLabel")) $("scoreLabel").textContent = t('study.zero');
-    if ($("quizLanguageLabel")) $("quizLanguageLabel").textContent = currentProject === "japanese" ? t('nav.japanese') : t('nav.english');
-    if ($("answerInput")) $("answerInput").value = "";
-    if ($("resultPanel")) $("resultPanel").classList.add("hidden");
-  }
-  setView(view);
-  if (state.roundActive) {
-    if (state.pendingAdvance) resumeQuestionTransition();
-    else {
-      setAnswerLocked(false);
-      saveProjectRuntime();
-    }
-  }
-  updateStats();
-}
-
+const {
+  wordDraftKey, clearSavedWordDrafts, clearAccountLocalData, saveCurrentWordDraft,
+  loadCurrentWordDraft, saveProjectRuntime, loadProjectRuntime, unassignedLegacyRuntime,
+  removeProjectRuntime, restoreProjectRuntime,
+} = createStudySession({
+  localStorage, sessionStorage, PROJECT_RUNTIME_MAX_AGE_MS, ACCOUNT_DATA_VERSION,
+  STUDY_DATA_VERSION, projectRuntime, state, accountStorageId, projectRuntimeKey,
+  offlineDraftStore, offlineOutbox, setView, updateStats, setAnswerLocked,
+  resumeQuestionTransition, parseWordText, showWord, renderQuestionFeedback,
+  get currentProject() { return currentProject; },
+  get clipboardController() { return clipboardController; },
+  get knowledgeController() { return knowledgeController; },
+  get curriculumController() { return curriculumController; },
+  get profileController() { return profileController; },
+  get projectRuntimeNeedsRestore() { return projectRuntimeNeedsRestore; },
+  set projectRuntimeNeedsRestore(value) { projectRuntimeNeedsRestore = value; },
+});
 const {
   TRIAL_BY_TOOL, trialState, releaseTrialImageOutput, setTrialMessage, resetTrialQuiz,
   startTrialQuiz, submitTrialQuizAnswer, nextTrialQuestion, updateTrialTextStats, bindTrialJson,
@@ -4865,7 +3573,7 @@ function savePlan(change, zone) {
     return false;
   }
   try {
-    learningSyncManager.upsert({ data_type:"learning_config", record_id:PLAN_ID, payload, deleted:false });
+    studySync.learningSyncManager.upsert({ data_type:"learning_config", record_id:PLAN_ID, payload, deleted:false });
   } catch (error) {
     plannerView.message(error.message);
     return false;
@@ -4873,7 +3581,7 @@ function savePlan(change, zone) {
   studyCache = null;
   renderStudyDashboard();
   renderDashboard();
-  plannerView.message(learningSyncStatus.status === "failed" ? t('planner.temporary') :
+  plannerView.message(studySync.learningSyncStatus.status === "failed" ? t('planner.temporary') :
     (change.goal ? t('planner.savedPlan') : t('planner.cancelled')) + (navigator.onLine === false ? t('planner.delayed') : ''));
   return true;
 }
@@ -4952,7 +3660,7 @@ function renderStudyDashboard(localeOnly = false) {
     scope:JSON.stringify([data.owner,state.profile,language]), languageLabel:studyLanguageName(language),
     roundActive:state.roundActive, ...reviewSummary(language),
     languageTotals:Object.entries(data.languages).map(([lang,s]) => t('planner.perLanguage',{language:studyLanguageName(lang),count:s.current.total})).join(' · ') },localeOnly);
-  plannerView.status(learningSyncStatus);
+  plannerView.status(studySync.learningSyncStatus);
   $("studyGoalBar").setAttribute("aria-valuetext", $("studyGoalProgress").textContent +
     (slice.current.scheduled ? t('planner.reviewLabel',{count:slice.current.review,state:slice.current.label}) : ""));
   const days = Array.from({length:7}, (_,i) => {
@@ -5326,13 +4034,13 @@ curriculumController = createLazyController({
     speakText,
     stopSpeech,
     syncLearningNow: async () => {
-      await learningSyncManager?.syncNow?.();
+      await studySync.learningSyncManager?.syncNow?.();
     },
     openWrongBook: async () => {
       pushRoute("/language/japanese");
       enterProject("japanese", false);
       setWrongScope("history");
-      await learningSyncManager?.syncNow?.().catch?.(() => {});
+      await studySync.learningSyncManager?.syncNow?.().catch?.(() => {});
       loadWrongBooks();
       setView("wrongView");
       renderWrongBook({ force: true });
@@ -5427,7 +4135,7 @@ masteryController = createMasteryController({ api, apiGet, features: featureCont
 });
 wrongReviewController = createWrongReviewController({api,apiGet,features:featureController,
   getContext:()=>({account_id:state.session?String(state.account?.id||''):'',profile:state.profile,language:state.quizLanguage,scope:state.wrongScope,entitlements:state.account?.entitlements||[]}),
-  beforeSync:async()=>{if(learningSyncManager?.state)await learningSyncManager.syncNow();},
+  beforeSync:async()=>{if(studySync.learningSyncManager?.state)await studySync.learningSyncManager.syncNow();},
   onChange:()=>renderWrongReviewStatus(),
 });
 
@@ -5463,7 +4171,7 @@ dashboardView = createDashboardView({
   },
   openModal,
   closeModal,
-  learningStatus: () => learningSyncStatus,
+  learningStatus: () => studySync.learningSyncStatus,
   accountMembershipSummary,
   accountEntitlements,
   entitlementLabel,
@@ -5887,9 +4595,9 @@ function installLocalTestBindings() {
     currentPaymentOrder: () => checkout.currentPaymentOrder,
     currentProject: () => currentProject,
     financeController: () => financeController,
-    learningSyncManager: () => learningSyncManager,
-    learningSyncStatus: () => learningSyncStatus,
-    learningSyncWrongRenderPending: () => learningSyncWrongRenderPending,
+    learningSyncManager: () => studySync.learningSyncManager,
+    learningSyncStatus: () => studySync.learningSyncStatus,
+    learningSyncWrongRenderPending: () => studySync.learningSyncWrongRenderPending,
     paymentQrObjectUrl: () => checkout.paymentQrObjectUrl,
     pendingScreen: () => pendingScreen,
     selectedMembershipGoal: () => checkout.selectedMembershipGoal,
@@ -7233,10 +5941,10 @@ function renderWrongBook(options = {}) {
   const list = $("wrongList");
   const editingWrongAnswer = list.querySelector(".wrong-rejudge-form:not(.hidden)");
   if (!options.force && (activeWrongRejudgeKey || editingWrongAnswer)) {
-    learningSyncWrongRenderPending = true;
+    studySync.learningSyncWrongRenderPending = true;
     return false;
   }
-  learningSyncWrongRenderPending = false;
+  studySync.learningSyncWrongRenderPending = false;
   activeWrongRejudgeKey = "";
   list.innerHTML = "";
   const currentCount = Object.keys(activeWrongBook("current")).length;
@@ -7319,7 +6027,7 @@ function renderWrongBook(options = {}) {
       openingGuardTimer = window.setTimeout(() => {
         if (form.classList.contains("hidden") && activeWrongRejudgeKey === interactionKey) {
           activeWrongRejudgeKey = "";
-          if (learningSyncWrongRenderPending) queueMicrotask(renderWrongBook);
+          if (studySync.learningSyncWrongRenderPending) queueMicrotask(renderWrongBook);
         }
       }, 1000);
     };
@@ -7351,7 +6059,7 @@ function renderWrongBook(options = {}) {
       openButton.setAttribute("aria-expanded", "false");
       input.removeAttribute("aria-invalid");
       rejudgeStatus.textContent = persistedStatus;
-      if (learningSyncWrongRenderPending) {
+      if (studySync.learningSyncWrongRenderPending) {
         queueMicrotask(renderWrongBook);
       } else {
         openButton.focus();
@@ -8165,8 +6873,8 @@ document.addEventListener('aeris-language-change', () => {
   syncDocumentSeoMeta();
   developerPortalController?.render?.();
   unifiedSearchController?.invalidateCache?.();
-  if (learningSyncManager?.state) learningSyncManager.refreshStatusText?.();
-  if (activeSiteMessage) displaySiteMessage(activeSiteMessage);
+  if (studySync.learningSyncManager?.state) studySync.learningSyncManager.refreshStatusText?.();
+  if (siteMessages.activeSiteMessage) displaySiteMessage(siteMessages.activeSiteMessage);
   void renderOfflineRecoveryUI();
   const latest = latestChangelog();
   if (latest) {
@@ -9104,7 +7812,7 @@ async function boot() {
   $("statusRefreshBtn")?.addEventListener("click", () => { void publicStatusController?.refresh(); });
   void import(`./js/core/observability.js?release=${encodeURIComponent(ASSET_RELEASE)}`)
     .then((mod) => {
-      offlineSyncTelemetryReporter = mod.installClientTelemetryReporter({ release: ASSET_RELEASE });
+      offlineRecovery.offlineSyncTelemetryReporter = mod.installClientTelemetryReporter({ release: ASSET_RELEASE });
     })
     .catch(() => {});
   const adminTabButtons = [...document.querySelectorAll("[data-admin-view]")];

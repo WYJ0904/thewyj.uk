@@ -34,6 +34,10 @@ class StaticSiteTests(unittest.TestCase):
             "js/core/product-feedback.js",
             "js/membership/checkout.js",
             "js/admin/console.js",
+            "js/account/site-messages.js",
+            "js/core/offline-recovery.js",
+            "js/language/sync-controller.js",
+            "js/language/session-storage.js",
         ))
         cls.core = "\n".join(
             path.read_text(encoding="utf-8")
