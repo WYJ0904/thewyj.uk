@@ -13,6 +13,9 @@ const copy = {
   next:['下一句','Next','次の文'],
   play:['播放原声','Play model','お手本を再生'],
   stop:['停止','Stop','停止'],
+  compare:['先听示范，再听录音','Play model, then my recording','お手本と録音を続けて聞く'],
+  pauseMic:['暂停录音','Pause recording','録音を一時停止'],
+  resumeMic:['继续录音','Resume recording','録音を再開'],
   recording:['停止录音','Stop recording','録音を停止'],
   record:['开始跟读','Record myself','録音を開始'],
   yours:['我的录音','My take','自分の録音'],
@@ -130,11 +133,11 @@ function panel(state, owner, language, done) {
     <div class="l81-row">${button('play','primary')}${button('stop')}</div>
     <p class="meta-line">${tr(state.account.shadowing.speech?'cost':'off')}</p>
     <hr>
-    <div class="l81-row">${button('record')}<time data-l="clock"></time></div>
+    <div class="l81-row">${button('record')}${button('pauseMic')}<time data-l="clock"></time></div>
     <p class="meta-line">${tr('privacy')}</p>
     <section data-l="take" hidden>
       <audio controls data-l="audio" aria-label="${tr('yours')}"></audio>
-      <div class="l81-row">${button('remove')}${button('save')}</div>
+      <div class="l81-row">${button('compare')}${button('remove')}${button('save')}</div>
     </section>
     <p data-l="status" role="status"></p>`;
   const get=id=>box.querySelector('[data-l="'+id+'"]');
@@ -145,7 +148,7 @@ function panel(state, owner, language, done) {
   const engine={Audio:window.Audio,fetch:window.fetch.bind(window),URL,__wyjCloudAudio:reference};
   const upload=new AbortController();
   let lines=[], index=0, epoch=0, active=true, playing=false, timer, recorder, stream, requesting=false;
-  let blob, url, key, saving=false, saved=false;
+  let blob, url, key, saving=false, saved=false, recordedLine='';
   const valid=()=>active && owner.id===state.account?.id && owner.session===state.session;
   const message=id=>{get('status').textContent=id?tr(id):'';};
   function paint(mark=true){
@@ -158,6 +161,10 @@ function panel(state, owner, language, done) {
     get('record').disabled=!canRecord || requesting || !!blob;
     get('record').textContent=tr(recorder?'recording':'record');
     get('record').classList.toggle('l81-active',!!recorder);
+    get('pauseMic').hidden=!recorder || !recorder.pause || !recorder.resume;
+    get('pauseMic').textContent=tr(recorder?.state==='paused'?'resumeMic':'pauseMic');
+    get('compare').hidden=!flags.speech || !recordedLine;
+    get('compare').disabled=playing || lines[index]!==recordedLine;
     get('take').hidden=!blob;
     get('save').hidden=!flags.cloud || !window.crypto?.randomUUID || !window.crypto?.subtle;
     get('save').disabled=saving || saved;
@@ -177,6 +184,7 @@ function panel(state, owner, language, done) {
     stopSpeech(engine);if(!keepTake)audio.pause();progress.value=0;paint();
   }
   function discard(){
+    if(playing)stop();
     audio.pause();audio.removeAttribute('src');audio.load();
     if (url) URL.revokeObjectURL(url);
     url=null;blob=null;saved=false;get('clock').textContent='';message();paint();
@@ -187,7 +195,7 @@ function panel(state, owner, language, done) {
     stream=null;
   }
   function halt(){
-    if(recorder?.state==='recording') recorder.stop();
+    if(recorder && recorder.state!=='inactive') recorder.stop();
     releaseMic();
   }
   function visibility(){
@@ -201,7 +209,7 @@ function panel(state, owner, language, done) {
     script.value='';lines=[];box.close();box.remove();done();
   }
 
-  function play(){
+  function play(compare=false){
     if (!valid() || !flags.speech || !lines[index] || recorder || requesting) return;
     stop();stopSpeech(window);
     const token=epoch;
@@ -215,7 +223,12 @@ function panel(state, owner, language, done) {
     };
     reference.onended=()=>{
       if(!live()) return;
-      if(get('mode').value==='all' && index+1<lines.length){index++;play();}
+      if(compare){
+        stop();message();
+        if(!blob || !valid() || document.hidden)return;
+        audio.currentTime=0;
+        audio.play().catch(()=>{if(valid()&&blob)message('failure');});
+      }else if(get('mode').value==='all' && index+1<lines.length){index++;play();}
       else {stop();message();}
     };
     result.pending.then(r=>{
@@ -247,6 +260,7 @@ function panel(state, owner, language, done) {
         url=URL.createObjectURL(blob);audio.src=url;audio.playbackRate=Number(speed.value);key=window.crypto?.randomUUID?.();
         message('ready');paint();
       };
+      recordedLine=lines[index]||'';
       mic.start();message();
       const start=performance.now();
       timer=setInterval(()=>{
@@ -271,6 +285,15 @@ function panel(state, owner, language, done) {
   get('stop').onclick=()=>{stop();message();};
   get('mode').onchange=()=>{stop();message();};
   get('record').onclick=record;
+  get('pauseMic').onclick=()=>{
+    if(!valid()||!recorder)return;
+    if(recorder.state==='recording')recorder.pause();
+    else if(recorder.state==='paused')recorder.resume();
+    paint(false);
+  };
+  get('compare').onclick=()=>{
+    if(blob&&recordedLine===lines[index])play(true);
+  };
   get('remove').onclick=discard;
   get('close').onclick=close;
   box.oncancel=e=>{e.preventDefault();close();};
