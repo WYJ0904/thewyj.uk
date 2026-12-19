@@ -1,3 +1,4 @@
+import { observeProtection } from "./task72-renewals.mjs";
 import { registration, boundedBody } from "./ds-native-api.mjs";
 import { opaque, verifyBackchannel } from "./ds-native-crypto.mjs";
 import { reserveNonce } from "./ds-native-store.mjs";
@@ -5,7 +6,7 @@ import { sharedEnabled, sharedBase, storageV1, admitSql } from "./task71-storage
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
 
-export async function remoteAction(db, input) {
+export async function remoteAction(db, input, protection = false) {
   const { subject, action, domain, operationId, bytes } = input;
   if (input.version !== "storage.v1" || typeof subject !== "string" || !/^[A-Za-z0-9._:-]{1,128}$/.test(subject)) {
     return reply({ error: "INVALID" }, 400);
@@ -19,7 +20,11 @@ export async function remoteAction(db, input) {
       WHERE excluded.revision>revision`).bind(subject,revision,active).run();
     return reply({ version: "storage.v1", revision });
   }
-  if (action === "summary") return reply(await storageV1(db, subject));
+  if (action === "summary") {
+    if (!protection) return reply(await storageV1(db, subject));
+    const { summary, deadline } = await observeProtection(db, subject);
+    return reply({ ...summary, protectionDeadline: deadline });
+  }
   if (!["reserve","commit","release"].includes(action) || !["library","original","legacy"].includes(domain)
     || typeof operationId !== "string" || !/^[a-f0-9]{32}$/.test(operationId)
     || !Number.isSafeInteger(bytes) || bytes < 0 || (action === "reserve" && !bytes)) {
@@ -68,7 +73,7 @@ export async function storageRequest({ request, env }) {
   try {
     if (!await sharedEnabled(db)) return reply({ error: "UNAVAILABLE" }, 503);
     if (!await reserveNonce(db, nonce)) return reply({ error: "REPLAY" }, 409);
-    return await remoteAction(db, JSON.parse(raw));
+    return await remoteAction(db, JSON.parse(raw), env.TASK72_STORAGE === "1");
   } catch {
     return reply({ error: "UNAVAILABLE" }, 503);
   }

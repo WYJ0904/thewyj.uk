@@ -15186,6 +15186,19 @@ html[data-android-reduced-motion="true"] #workflowWorkspace *::after {
   min-width: 0;
 }
 
+:is(html, html[data-p07-ui="enabled"], html[data-p07-ui="disabled"], html[data-p07-ui="error"]) :is(body, body[data-workspace-route]) #transferPage .tf-header-copy #transferExpansion {
+  display: block;
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  color: var(--ds-text);
+}
+#transferExpansion summary { cursor: pointer; padding-block: .5rem; }
+#transferExpansion > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+#transferExpansion button { white-space: normal; min-height: 44px; max-width: 100%; }
+#transferExpansion ol { padding-inline-start: 1.4rem; max-height: 14rem; overflow: auto; font-variant-numeric: tabular-nums; }
+#transferExpansion li { padding-block: .25rem; }
+
 :is(html, html[data-p07-ui="enabled"], html[data-p07-ui="disabled"], html[data-p07-ui="error"]) :is(body, body[data-workspace-route]) #transferPage .tf-header-copy h1 {
   margin: 0;
   font-size: 1.5rem;

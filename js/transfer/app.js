@@ -2705,17 +2705,41 @@ export function renderExpansionPanel(panel,state,language,submit) {
   };
   const label = item => names[item.kind]+" · "+size(item.bytes);
   const title = add("summary",tr("扩容与续费","Storage plans","容量と更新"));
-  const current = state.offers.find(o=>o.code===state.current);
-  const next = state.offers.find(o=>o.code===state.next);
+  const selected = state.selections ?? state.offers;
+  const current = selected.find(o=>o.code===state.current);
+  const next = selected.find(o=>o.code===state.next);
+  const money = value => "¥"+(value/1e6).toFixed(6);
   if (current) title.textContent += " · "+label(current);
   if (state.deadline) {
-    add("p",tr("已超额，仅可导出或删除。请在以下时间前恢复足够容量，届时将从最大文件开始清理。",
-      "Over capacity. Only export and deletion are available. Restore capacity before cleanup starts with the largest files.",
-      "容量超過中はエクスポートと削除のみ可能です。次の期限までに容量を確保してください。期限後は大きいファイルから削除されます。")+" "+date(state.deadline));
+    const left = Math.ceil((state.deadline-Date.now())/3600000);
+    add("p",tr("超出","Over limit","超過")+" "+size(state.overBytes)+" · "+(left>0?
+      tr("保护期还剩 "+left+" 小时",left+" h of protection left","保護期間の残り "+left+" 時間"):
+      tr("保护期已结束","Protection ended","保護期間終了"))).setAttribute("role","status");
+    add("p",tr("已超额，仅可导出、下载或删除。请在以下时间前扩容或释放空间，届时将从最大文件开始清理。",
+      "Over capacity. Only export, download and deletion are available. Upgrade or free space before cleanup starts with the largest files.",
+      "容量超過中はエクスポート、ダウンロード、削除のみ可能です。次の期限までに容量を確保してください。期限後は大きいファイルから削除されます。")+" "+date(state.deadline));
   }
   if (state.current) add("p",tr("本期截止","Paid through","有効期限")+" "+date(state.paidUntil));
-  if (state.next) add("p",tr("下期自动续费","Renews automatically","次回の自動更新")+(next?" · "+label(next):""));
+  if (state.renewalFailed) add("p",tr("续费未成功。请核对钱包余额和消费上限后重新购买。",
+    "Renewal failed. Check your wallet and spending limit before buying again.",
+    "更新できませんでした。残高と利用上限を確認して再購入してください。")).setAttribute("role","alert");
+  else if (state.next) add("p",tr("下期自动续费","Renews automatically","次回の自動更新")+(next?" · "+label(next):""));
   if (!state.offers.length) add("p",tr("暂时无法报价。","Quotes are unavailable.","現在見積もりを取得できません。"));
+  if (state.history?.length) {
+    const details = add("details","");
+    add("summary",tr("最近消费明细","Recent charges","最近の利用明細"),details);
+    const list = add("ol","",details);
+    for (const item of state.history) {
+      const status = item.state==="metering" ? tr("预占上限","Maximum hold","最大確保額")+" "+money(item.maximumMicros)
+        : item.state==="processing" ? tr("核对中","Pending","確認中")
+        : item.state==="declined" ? tr("未扣款","No charge","請求なし")
+        : tr("已扣","Charged","請求額")+" "+money(item.collectedMicros);
+      const info=[date(item.at),label(item),status];
+      if (item.renewal) info.push(tr("自动续费","Auto-renewal","自動更新"));
+      if (item.refundedMicros) info.push(tr("已退","Refunded","返金済み")+" "+money(item.refundedMicros));
+      add("li",info.join(" · "),list);
+    }
+  }
   const actions = add("div","");
   const notice = add("p","");
   notice.setAttribute("role","status");
@@ -2742,8 +2766,15 @@ export function renderExpansionPanel(panel,state,language,submit) {
               tr("不续费","No renewal","更新なし")].join(" · ");
           button(confirmation,tr("确认钱包支付","Confirm wallet payment","ウォレットで支払う"),{action:"confirm",id:result.id}).focus();
         } else notice.textContent=tr("状态已更新","Status updated","状態を更新しました");
-      } catch {
-        notice.textContent=tr("请刷新核对钱包和容量，勿重复下单。","Refresh to check wallet and storage before ordering again.","再注文前に更新して残高と容量をご確認ください。");
+      } catch (error) {
+        const messages={
+          PLAN_CHANGED:tr("方案已变更或报价已过期，请刷新。","Plan changed or quote expired. Refresh to continue.","プランが変更されたか見積もりの期限が切れました。再読み込みしてください。"),
+          PERIOD_UNVERIFIED:tr("账期尚未确认，暂时无法报价。","Waiting for the verified billing period.","請求期間の確認中です。"),
+          PRICE_UNVERIFIED:tr("价格暂未确认。","Pricing is unavailable.","料金を確認できません。"),
+          FX_UNVERIFIED:tr("汇率暂未确认。","Exchange rate unavailable.","為替レートを確認できません。"),
+          OFFER_UNAVAILABLE:tr("此方案暂不可用。","Plan unavailable.","このプランは利用できません。")
+        };
+        notice.textContent=messages[error.code] || tr("请刷新核对钱包和容量，勿重复下单。","Refresh to check wallet and storage before ordering again.","再注文前に更新して残高と容量をご確認ください。");
       } finally {busy=false;control.disabled=false;}
     };
     return control;
@@ -2753,6 +2784,7 @@ export function renderExpansionPanel(panel,state,language,submit) {
     return;
   }
   for (const item of state.offers) {
+    if (state.current && current?.kind==="metered" && item.kind==="metered" && item.bytes>current.bytes) continue;
     const defer=state.current && (!current || current.kind!==item.kind || item.bytes<=current.bytes);
     if (defer && (item.kind==="once" || item.code===state.next || !current || (current.kind===item.kind && item.bytes>current.bytes))) continue;
     button(actions,(defer?tr("下期改为","Switch next cycle","次回から変更"):tr("查看报价","Quote","見積もり"))+" · "+label(item),

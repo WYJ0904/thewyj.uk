@@ -65,7 +65,15 @@ export function expansionService(ports, subject) {
     const offers = (await db.prepare('SELECT code,kind,bytes FROM task72_offers WHERE enabled=1 ORDER BY bytes,code').all()).results
       .filter(item=>item.kind!=='metered' || env.TASK72_METERING==='1');
     const retained=(await q('SELECT share_id FROM task72_retained WHERE subject=? AND paid_until>?',subject,now()).all()).results.map(r=>r.share_id);
-    return { deadline, retained, canRetain:!deadline && p?.paid_until>now()
+    const {results:history}=await q(`SELECT o.created_at AS at,o.state,o.renewal,o.bytes,f.kind,
+      u.maximum AS maximumMicros,u.collected AS collectedMicros,u.refunded AS refundedMicros
+      FROM task72_orders o JOIN task69_usage u ON u.operation_id=o.id AND u.order_id=o.id
+        AND u.subject=o.subject AND u.product='aeris'
+      JOIN task72_offers f ON f.code=o.code
+      WHERE o.subject=? AND o.state<>'quoted' ORDER BY o.created_at DESC,o.id DESC LIMIT 20`,subject).all();
+    const selections=(await q('SELECT code,kind,bytes FROM task72_offers WHERE code IN (?,?)',
+      p?.current_code??null,p?.next_code??null).all()).results;
+    return { history, selections, renewalFailed:!!p?.failed_cycle, deadline, retained, canRetain:!deadline && p?.paid_until>now()
         && ['transfer','once'].includes(offers.find(x=>x.code===p.current_code)?.kind), overBytes: summary.overBytes, current: p?.paid_until>now()?p.current_code:null,
       revision:p?.revision??0, next:p?.next_code??null, paidUntil:p?.paid_until??0, pending:pending?.state==='metering' && pending.ends_at>now()?null:pending?.id??null,
       endsAt:period?.ends_at??null, offers:period && env.TASK72_BILLING==='1'?offers:[] };
@@ -113,7 +121,7 @@ export function expansionService(ports, subject) {
     const p=await plan();
     check(p.revision===revision && !await busy(),'PLAN_CHANGED');
     const active=p.paid_until>at;
-    if (renewal) check(!active && p.next_code===code && p.paid_until===period.starts_at
+    if (renewal) check(target.kind!=='once' && !active && p.next_code===code && p.paid_until===period.starts_at
       && p.failed_cycle!==period.cycle_id,'RENEWAL_NOT_DUE');
     let bytes=target.bytes;
     if (active) {
@@ -163,7 +171,9 @@ export function expansionService(ports, subject) {
       const at=now();
       check((await offer(entry.code))?.kind!=='metered' || env.TASK72_METERING==='1','OFFER_UNAVAILABLE');
       await q(`UPDATE task72_orders SET state='processing' WHERE subject=?1 AND id=?2 AND state='quoted'
-        AND ends_at>?3 AND EXISTS(SELECT 1 FROM task72_plans p WHERE p.subject=?1 AND p.revision=task72_orders.revision)
+        AND ends_at>?3 AND EXISTS(SELECT 1 FROM task72_plans p WHERE p.subject=?1 AND p.revision=task72_orders.revision
+          AND (task72_orders.renewal=0 OR (p.next_code=task72_orders.code AND p.paid_until=task72_orders.starts_at
+            AND p.failed_cycle IS NOT task72_orders.cycle_id)))
         AND EXISTS(SELECT 1 FROM task72_offers o WHERE o.code=task72_orders.code AND o.enabled=1)
         AND EXISTS(SELECT 1 FROM task69_usage u WHERE u.operation_id=?2 AND u.subject=?1 AND u.expires_at>?3)
         AND NOT EXISTS(SELECT 1 FROM task72_orders WHERE subject=?1 AND state IN ('processing','metering'))`,subject,id,at).run();
@@ -213,7 +223,7 @@ export function expansionService(ports, subject) {
       if (pending.state!=='metering' || receipt.state!=='applied') return receipt;
     }
     const p=await plan();
-    if (!p?.next_code || p.paid_until>now()) return null;
+    if (!p?.next_code || p.paid_until>now() || p.failed_cycle) return null;
     const preview=await quote(p.next_code,p.revision,p.locale,true);
     return confirm(preview.id);
   }
