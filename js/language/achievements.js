@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261219-aeris-task52-motion';
-import { calculateLongestStudyStreak, localDayKey } from "./history.js?release=20261219-aeris-task52-motion";
+import { t } from '../core/i18n.js?release=20261219-aeris-task53-navigation';
+import { calculateLongestStudyStreak, localDayKey } from "./history.js?release=20261219-aeris-task53-navigation";
 
 export const ACHIEVEMENT_TIERS = Object.freeze({
   bronze: { get label(){ return t('awards.bronze'); }, points: 10 },

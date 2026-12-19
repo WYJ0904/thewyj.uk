@@ -1,5 +1,5 @@
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task52-motion';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task52-motion';
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task53-navigation';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task53-navigation';
 export const roomCopy = {
   'pending': ["等待同步","Waiting to sync","同期待ち"],
   'sending': ["正在发送","Sending","送信中"],
@@ -121,14 +121,14 @@ export const roomCopy = {
 };
 const ui = (id, params) => id.startsWith('room.')
   ? translate(roomCopy, id.slice(5), params) : commonText(id,params);
-import { bindMessages, t } from '../core/i18n.js?release=20261219-aeris-task52-motion';
-import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261219-aeris-task52-motion";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task52-motion";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-task52-motion";
-import { iconSvg } from "./catalog.js?release=20261219-aeris-task52-motion";
-import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261219-aeris-task52-motion";
-import { mediaCopy, attachmentButton, mediaDialogs, fileBubble, mountRoomMedia } from "./room-media.js?release=20261219-aeris-task52-motion";
-import { createRoomClient } from "./room-client.js?release=20261219-aeris-task52-motion";
+import { bindMessages, t } from '../core/i18n.js?release=20261219-aeris-task53-navigation';
+import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261219-aeris-task53-navigation";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task53-navigation";
+import { escapeHtml } from "../core/ui.js?release=20261219-aeris-task53-navigation";
+import { iconSvg } from "./catalog.js?release=20261219-aeris-task53-navigation";
+import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261219-aeris-task53-navigation";
+import { mediaCopy, attachmentButton, mediaDialogs, fileBubble, mountRoomMedia } from "./room-media.js?release=20261219-aeris-task53-navigation";
+import { createRoomClient } from "./room-client.js?release=20261219-aeris-task53-navigation";
 
 const encryptedId = /^r38_[0-9a-f]{32}$/;
 const statusText = { get pending(){return ui('room.pending')}, get sending(){return ui('room.sending')}, get saved(){return ui('room.saved')}, get failed(){return ui('room.failed')} };
