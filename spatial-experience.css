@@ -23312,7 +23312,7 @@ dialog.listen81 {
 /* Web finance import */
 #billImport {width:min(92vw,560px);max-height:90dvh;overflow:auto;box-sizing:border-box;margin:auto;padding:22px;border:1px solid var(--line,#8885);border-radius:20px;background:var(--panel,#fff);color:var(--ink,#162635);overflow-wrap:anywhere}
 #billImport::backdrop {background:#091a2d77}
-#billImport [hidden] {display:none!important}
+body #billImport [hidden] {display:none}
 #billImport header {display:flex;align-items:center;justify-content:space-between;gap:12px}
 #billImport h2 {font-size:1.25rem}
 #billImport fieldset {border:0;min-width:0;padding:0;margin:0}
