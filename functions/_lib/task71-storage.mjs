@@ -10,14 +10,14 @@ export async function sharedEnabled(db) {
   return (await db.prepare("SELECT enabled FROM task71_control WHERE id=1").first())?.enabled === 1;
 }
 
-export function baseCapacity({ plans, entitlements }, admin) {
+export function baseCapacity({ plans, entitlements, revoked = [] }, admin) {
   if (admin) return null;
   if (plans.includes("all_access_lifetime")) return 30 * GB;
   if (plans.includes("all_access_monthly")) return 20 * GB;
   const rights = new Set(entitlements);
   const items = [
-    rights.has("language_english_access") || rights.has("language_all_access"),
-    rights.has("language_japanese_access") || rights.has("language_all_access"),
+    !revoked.includes("language_english_access") && (rights.has("language_english_access") || rights.has("language_all_access")),
+    !revoked.includes("language_japanese_access") && (rights.has("language_japanese_access") || rights.has("language_all_access")),
     rights.has("finance_access"), rights.has("notification_archive_access"),
     rights.has("tools_access"),
   ].filter(Boolean).length;
@@ -30,8 +30,13 @@ async function baseFor(db, subject) {
   if (isAdminAccount(user) || await db.prepare("SELECT 1 FROM task71_ds_staff WHERE subject=? AND active=1")
     .bind(subject).first()) return null;
   // Same Task13 read-only source as membership.v1. Never accept a tier from the caller.
-  const { memberships, entitlements } = await accountMembershipState(db, { id: subject }, { readOnly: true });
-  return baseCapacity({ plans: memberships.map(m => m.plan_code), entitlements }, false);
+  const { memberships, entitlements, revoked_entitlements: revoked } =
+    await accountMembershipState(db, { id: subject }, { readOnly: true });
+  // Older Task13 readers also return future-dated rows. A feature override alone is not a subscription.
+  const now = Date.now();
+  const active = memberships.filter(m => !m.starts_at || Date.parse(m.starts_at) <= now);
+  const granted = new Set(active.flatMap(m => m.entitlements));
+  return baseCapacity({ plans: active.map(m => m.plan_code), entitlements: entitlements.filter(code => granted.has(code)), revoked }, false);
 }
 
 const grants = ref => `COALESCE((SELECT SUM(bytes) FROM task71_grants WHERE subject=${ref}

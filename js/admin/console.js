@@ -1,11 +1,11 @@
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-commerce-integration";
-import { t } from "../core/i18n.js?release=20261219-aeris-commerce-integration";
-import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261219-aeris-commerce-integration";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-commerce-integration";
-import { randomId } from "../core/capabilities.js?release=20261219-aeris-commerce-integration";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-commerce-integration";
-import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261219-aeris-commerce-integration";
-import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-commerce-integration";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-joint-67-71";
+import { t } from "../core/i18n.js?release=20261219-aeris-joint-67-71";
+import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261219-aeris-joint-67-71";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-joint-67-71";
+import { randomId } from "../core/capabilities.js?release=20261219-aeris-joint-67-71";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-joint-67-71";
+import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261219-aeris-joint-67-71";
+import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-joint-67-71";
 
 export function createAdminConsole(host) {
   const {
@@ -148,7 +148,7 @@ export function createAdminConsole(host) {
     openModal("adminDetailDrawer");
   }
 
-  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261219-aeris-commerce-integration", import.meta.url));
+  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261219-aeris-joint-67-71", import.meta.url));
   async function showModeration() {
     const root = $("moderationRoot"), session = state.session;
     const valid = () => state.session === session && isAdmin();

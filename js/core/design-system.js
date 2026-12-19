@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261219-aeris-commerce-integration';
-import { placeSelectionIndicator } from './motion.js?release=20261219-aeris-commerce-integration';
+import { t } from './i18n.js?release=20261219-aeris-joint-67-71';
+import { placeSelectionIndicator } from './motion.js?release=20261219-aeris-joint-67-71';
 const PUBLIC_MODE = "public";
 const WORKSPACE_MODE = "workspace";
 const THEME_STORAGE_KEY = "wyj_theme_preference_v1";

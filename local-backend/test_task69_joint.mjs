@@ -13,7 +13,7 @@ test('Task67 trusted grant → Task69 → Task68 signed DS wallet → inbox → 
   { skip: !(membership && wallet && ds) }, async t => {
     const load = (root, file) => import(pathToFileURL(join(root, file)));
     const { membershipForBilling } = await load(membership, 'functions/_lib/task67-entitlements.mjs');
-    const { walletV1 } = await load(wallet, 'functions/_lib/task68-wallet.mjs');
+    const { walletV1, aiV1 } = await load(wallet, 'functions/_lib/task68-wallet.mjs');
     const { applyFixtureMigrations } = await load(ds, 'scripts/db/task27/schema.mjs');
     const requireDS = createRequire(join(ds, 'package.json'));
     const { Miniflare, convertV4MiniflareOptions } = requireDS('miniflare');
@@ -25,7 +25,7 @@ test('Task67 trusted grant → Task69 → Task68 signed DS wallet → inbox → 
     const secret = randomBytes(32).toString('base64url');
     const mf = new Miniflare(convertV4MiniflareOptions({ modules: true, script: bundle.outputFiles[0].text,
       compatibilityDate: '2026-11-18', d1Databases: { DB: randomUUID(), AERIS: randomUUID() }, bindings: {
-        DS_ENV: 'local', DS_AERIS_SSO_ENABLED: 'true', DS_AUTH_ORIGIN: target, AERIS_ISSUER: issuer,
+        TASK70_AI_ENABLED: 'true', DS_ENV: 'local', DS_AERIS_SSO_ENABLED: 'true', DS_AUTH_ORIGIN: target, AERIS_ISSUER: issuer,
         AERIS_CLIENT_ID: client, AERIS_CLIENT_SECRET: randomBytes(32).toString('base64url'),
         DS_SHARED_WALLET_ENABLED: 'true', DS_SHARED_WALLET_SECRET: secret, DS_WALLET_CHARGING_ENABLED: 'true',
       }, outboundService() { throw Error('No external I/O'); } }));
@@ -57,7 +57,7 @@ test('Task67 trusted grant → Task69 → Task68 signed DS wallet → inbox → 
     const env = { WYJ_ENVIRONMENT: 'development', AERIS_DS_SSO_ENABLED: 'true', AERIS_DS_SSO_ISSUER: issuer,
       AERIS_DS_SSO_ORIGIN: target, AERIS_DS_SSO_CLIENT_ID: client, DS_SHARED_WALLET_ENABLED: 'true', DS_SHARED_WALLET_SECRET: secret };
     t.mock.method(globalThis, 'fetch', (url, init) => {
-      assert.equal(url, target + '/api/internal/aeris-wallet/v1');
+      assert.ok([target+'/api/internal/aeris-wallet/v1',target+'/api/internal/aeris-ai/v1'].includes(url));
       return mf.dispatchFetch(url, init);
     });
     const api = resourceBilling({ db, env, walletV1, membershipForBilling,
@@ -78,6 +78,32 @@ test('Task67 trusted grant → Task69 → Task68 signed DS wallet → inbox → 
     assert.equal((await api.refund('joint')).refunded, 80);
     assert.equal((await walletV1(env, { subject, action: 'balance' })).paidMicros, 1000);
     assert.equal(await db.prepare('SELECT count(*) n FROM task27_notifications').first('n'), 1);
+    if (process.env.TASK70_JOINT) {
+      const intent = { action:'dispatch',subject,id:'a'.repeat(64),paidMember:true,model:'gpt-5.4-mini',input:100,output:20 };
+      assert.equal((await aiV1(env,intent)).ok,false);
+      await remote.prepare(`INSERT INTO ds_openai_price_versions(model_external_id,version,input_micros_per_million,
+        cached_input_micros_per_million,output_micros_per_million,context_tokens,max_output_tokens,source_url,verified_at)
+        VALUES('gpt-5.4-mini','joint',750000,75000,4500000,10000,1000,'https://developers.openai.com/api/docs/pricing',unixepoch()-10)`).run();
+      await remote.prepare(`INSERT INTO ds_openai_budget_periods(id,organization_id,project_id,starts_at,ends_at,granted_micros,
+        balance_verified_at,monthly_budget_micros,daily_budget_micros,request_limit_micros,max_concurrent,enabled)
+        VALUES('test','org-fixture','proj_fixture',unixepoch()-60,unixepoch()+600,100000000,unixepoch()-10,100000000,5000000,500000,2,1)`).run();
+      assert.equal((await aiV1({...env,DS_SHARED_WALLET_SECRET:randomBytes(32).toString('base64url')},intent)).ok,false);
+      assert.equal((await aiV1(env,intent)).ok,true);
+      assert.equal((await aiV1(env,intent)).ok,false);
+      assert.equal((await aiV1(env,{ ...intent,action:'finish',input:40,cached:0,output:2,reasoning:0,upstream:'resp_joint' })).usdMicros,39);
+      const { metered } = await import('../functions/_lib/task70-ai.mjs');
+      const ports={db,env:{...env,TASK70_PAID_ENABLED:'true'},walletV1,membershipForBilling,now:Date.now,
+        aiCatalog:(lines,now)=>lines.map((line,i)=>({...line,policy:'aeris-cost.v1',currency:'USD',version:'fixture',
+          rateId:'synthetic',effectiveFrom:now,validUntil:now+60000,verifiedAt:now,retrievedAt:now,snapshotSha256:'a'.repeat(64),
+          sourceUrl:'https://developers.cloudflare.com/workers-ai/platform/pricing/index.md',
+          microsPerUnit:{numerator:i?'2253':'293',denominator:'1000'}})),
+        fixing:()=>({id:'fixture',source:'synthetic',observationDate:'2026-12-19',numerator:'7',denominator:'1',
+          effectiveFrom:Date.now()-60000,validUntil:Date.now()+60000})};
+      await metered({data:{requestId:'joint'}},{id:subject},'learning','@cf/meta/llama-3.3-70b-instruct-fp8-fast',
+        null,{cached:{input:100,output:10}},ports);
+      assert.equal((await walletV1(env,{subject,action:'balance'})).paidMicros,419);
+      assert.equal(await db.prepare('SELECT count(*) n FROM task27_notifications').first('n'),2);
+    }
 
     // Task72: even a paid member pays twice the prorated price, through the single DS ledger.
     const { expansionService } = await import('../functions/_lib/task72-renewals.mjs');
@@ -96,8 +122,8 @@ test('Task67 trusted grant → Task69 → Task68 signed DS wallet → inbox → 
     assert.equal(preview.amountMicros,100);
     assert.equal((await storage.confirm(preview.id)).state,'applied');
     assert.equal((await storage.confirm(preview.id)).state,'applied');
-    assert.equal((await walletV1(env,{subject,action:'balance'})).paidMicros,900);
-    assert.equal(await db.prepare('SELECT count(*) n FROM task27_notifications').first('n'),2);
+    assert.equal((await walletV1(env,{subject,action:'balance'})).paidMicros,process.env.TASK70_JOINT?319:900);
+    assert.equal(await db.prepare('SELECT count(*) n FROM task27_notifications').first('n'),process.env.TASK70_JOINT?3:2);
     assert.equal(await db.prepare('SELECT SUM(bytes) n FROM task71_grants WHERE subject=?').bind(subject).first('n'),1e9);
   });
 

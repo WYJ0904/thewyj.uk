@@ -2,6 +2,7 @@ import { referenceRate } from './finance-fx.mjs';
 import { task32ResourceCatalog } from './task69-catalog.mjs';
 
 const sources = {
+  azure: ['https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/', 'https://prices.azure.com/api/retail/prices'],
   cloudflare: ['https://developers.cloudflare.com/workers-ai/platform/pricing/',
     'https://developers.cloudflare.com/r2/pricing/', 'https://developers.cloudflare.com/d1/platform/pricing/'].map(url => url + 'index.md'),
   openai: ['https://developers.openai.com/api/docs/pricing.md', 'https://developers.openai.com/api/docs/pricing'],
@@ -45,7 +46,10 @@ export function resourceRequest(input) {
   if (resource === 'ai') check(identifier(thinking) && items.every(i =>
     i.model && i.model === items[0].model && i.provider === items[0].provider));
   else check(items.every(i => i.model === null));
-  return { product, resource, lines: items, thinking: resource === 'ai' ? thinking : null,
+  const allowance = input.allowanceMicros;
+  if (allowance !== undefined) check(natural(allowance) && product === 'aeris' && resource === 'ai'
+    && items.every(line => !line.freeUnits));
+  return { product, resource, ...(allowance === undefined ? {} : { allowanceMicros: allowance }), lines: items, thinking: resource === 'ai' ? thinking : null,
     locale: ['zh', 'en', 'ja'].includes(locale) ? locale : 'zh' };
 }
 
@@ -95,6 +99,7 @@ function total(parts, tenths = 10) {
     n = n * b + a * d;
     d *= b;
   }
+  if (n <= 0n) return 0;
   const amount = Number((n * BigInt(tenths) + 10n * d - 1n) / (10n * d));
   check(natural(amount), 'AMOUNT_OVERFLOW');
   return amount;
@@ -139,6 +144,9 @@ function calculateQuote(quote, { outcome, usage }, estimating) {
     }
     return { units, ...(slice ? {storage:{byteMs:slice.byteMs,evidenceSha256:slice.evidenceSha256}} : {}), freeUnits: Math.min(units, freeUnits), ...(actual ? { actualMicros, receiptId } : {}) };
   });
+  // Task70 shares a single monetary allowance across disjoint token buckets.
+  // Subtract before markup and round once, even on fractional token rates.
+  if (quote.allowanceMicros) charges.push([-BigInt(quote.allowanceMicros), 1n]);
   const dueMicros = total(charges, quote.multiplierTenths);
   return { outcome, usage: measured, costKind: measured.every(u => u.receiptId) ? 'actual' : 'estimated',
     costMicros: total(costs), discountMicros: total(charges, 20) - dueMicros, dueMicros };

@@ -1,8 +1,8 @@
-import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-commerce-integration';
-import { t } from './i18n.js?release=20261219-aeris-commerce-integration';
+import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-joint-67-71';
+import { t } from './i18n.js?release=20261219-aeris-joint-67-71';
 import {
   MOTION, cancelFlips, flipLayout,
-} from "./motion.js?release=20261219-aeris-commerce-integration";
+} from "./motion.js?release=20261219-aeris-joint-67-71";
 
 const SCOPE_LABELS = Object.freeze({
   all: 'search.all',

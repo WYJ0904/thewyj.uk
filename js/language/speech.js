@@ -1,5 +1,6 @@
-import { responseMessage } from '../core/api.js?release=20261219-aeris-commerce-integration';
-import { t } from '../core/i18n.js?release=20261219-aeris-commerce-integration';
+import { accountSessionHeaders } from '../core/session.js?release=20261219-aeris-joint-67-71';
+import { responseMessage } from '../core/api.js?release=20261219-aeris-joint-67-71';
+import { t } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
 
 /** Shared Web/Android WebView cloud audio player. Device TTS is never used. */
 export const CLOUD_TTS_PATH = "/api/tts";
@@ -35,7 +36,7 @@ function failure(code, message, extra = {}) {
   return { ok: false, engine: "cloud", fallback: false, cloudFailed: true, code, message, ...extra };
 }
 
-function playCloud(globalObject, { text, language, speed }) {
+function playCloud(globalObject, { text, language, speed, session }) {
   stopSpeech(globalObject);
   const audio = globalObject.__wyjCloudAudio || new globalObject.Audio();
   globalObject.__wyjCloudAudio = audio;
@@ -77,7 +78,8 @@ function playCloud(globalObject, { text, language, speed }) {
   void (async () => {
     try {
       const response = await globalObject.fetch(cloudSpeechUrl({ text, lang: language }), {
-        signal: controller.signal, credentials: "same-origin",
+        signal: controller.signal, credentials: "same-origin", cache:"no-store",
+        headers:{ ...accountSessionHeaders(session), "X-Idempotency-Key":crypto.randomUUID() },
       });
       if (!current()) return;
       if (!response.ok) {
@@ -113,7 +115,7 @@ function playCloud(globalObject, { text, language, speed }) {
 }
 
 // Keep the result/pending contract used by app.js and the Android WebView.
-export function speakText(globalObject, { text, lang, rate } = {}) {
+export function speakText(globalObject, { text, lang, rate, session } = {}) {
   const value = String(text || "").trim();
   if (!value) return { ok: false, engine: "none", message: t('speech.empty') };
   if (chooseSpeechEngine(globalObject) === "none") {
@@ -121,7 +123,7 @@ export function speakText(globalObject, { text, lang, rate } = {}) {
   }
   try {
     return { ok: true, engine: "cloud", message: "", pending: playCloud(globalObject, {
-      text: value, language: normalizeSpeechLanguage(lang),
+      text: value, language: normalizeSpeechLanguage(lang), session,
       speed: Number.isFinite(Number(rate)) && Number(rate) > 0 ? Number(rate) : 1,
     }) };
   } catch (_) { return failure("tts_playback_failed", t('speech.start')); }

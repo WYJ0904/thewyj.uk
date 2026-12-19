@@ -1,10 +1,10 @@
-import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-commerce-integration";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-commerce-integration";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-commerce-integration";
+import { formatDateTime, translate } from "../core/locale.js?release=20261219-aeris-joint-67-71";
+import { t as commonText } from "../core/i18n.js?release=20261219-aeris-joint-67-71";
+import { escapeHtml } from "../core/ui.js?release=20261219-aeris-joint-67-71";
 import {
   MOTION, createMotionScope, createMotionTrack, createVelocitySampler, prefersReducedMotion,
   resistBounds, setControlFeedbackState, showToast, springAt,
-} from "../core/motion.js?release=20261219-aeris-commerce-integration";
+} from "../core/motion.js?release=20261219-aeris-joint-67-71";
 
 const OUTBOX_STORAGE_PREFIX = "aerisCurriculumOutbox:v1:";
 const SNAPSHOT_STORAGE_PREFIX = "aerisCurriculumSnapshot:v1:";
@@ -345,6 +345,7 @@ export function createCurriculumController({
       buttonEl.dataset.playing = "true";
     }
     const result = speakText(window, {
+      session: getSession?.(),
       text: clean,
       lang: "ja-JP",
       rate: 0.95,

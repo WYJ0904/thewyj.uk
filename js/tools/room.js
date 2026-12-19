@@ -1,5 +1,5 @@
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-commerce-integration';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-commerce-integration';
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-joint-67-71';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
 export const roomCopy = {
   'pending': ["等待同步","Waiting to sync","同期待ち"],
   'sending': ["正在发送","Sending","送信中"],
@@ -121,14 +121,14 @@ export const roomCopy = {
 };
 const ui = (id, params) => id.startsWith('room.')
   ? translate(roomCopy, id.slice(5), params) : commonText(id,params);
-import { bindMessages, t } from '../core/i18n.js?release=20261219-aeris-commerce-integration';
-import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261219-aeris-commerce-integration";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-commerce-integration";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-commerce-integration";
-import { iconSvg } from "./catalog.js?release=20261219-aeris-commerce-integration";
-import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261219-aeris-commerce-integration";
-import { mediaCopy, attachmentButton, mediaDialogs, fileBubble, mountRoomMedia } from "./room-media.js?release=20261219-aeris-commerce-integration";
-import { createRoomClient } from "./room-client.js?release=20261219-aeris-commerce-integration";
+import { bindMessages, t } from '../core/i18n.js?release=20261219-aeris-joint-67-71';
+import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?release=20261219-aeris-joint-67-71";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-joint-67-71";
+import { escapeHtml } from "../core/ui.js?release=20261219-aeris-joint-67-71";
+import { iconSvg } from "./catalog.js?release=20261219-aeris-joint-67-71";
+import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261219-aeris-joint-67-71";
+import { mediaCopy, attachmentButton, mediaDialogs, fileBubble, mountRoomMedia } from "./room-media.js?release=20261219-aeris-joint-67-71";
+import { createRoomClient } from "./room-client.js?release=20261219-aeris-joint-67-71";
 
 const encryptedId = /^r38_[0-9a-f]{32}$/;
 const statusText = { get pending(){return ui('room.pending')}, get sending(){return ui('room.sending')}, get saved(){return ui('room.saved')}, get failed(){return ui('room.failed')} };
