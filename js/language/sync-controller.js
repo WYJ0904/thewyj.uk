@@ -1,11 +1,11 @@
-import { t } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
-import { APP_VERSION } from "../core/config.js?release=20261219-aeris-task58-workspaces-r3";
-import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task58-workspaces-r3";
-import { $ } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
-import { PLAN_ID } from "./study-plan.js?release=20261219-aeris-task58-workspaces-r3";
-import { sanitizeStudyRecords } from "./history.js?release=20261219-aeris-task58-workspaces-r3";
-import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261219-aeris-task58-workspaces-r3";
-import { sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task58-workspaces-r3";
+import { t } from "../core/i18n.js?release=20261219-aeris-workspace-grid-r2";
+import { APP_VERSION } from "../core/config.js?release=20261219-aeris-workspace-grid-r2";
+import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261219-aeris-workspace-grid-r2";
+import { $ } from "../core/ui.js?release=20261219-aeris-workspace-grid-r2";
+import { PLAN_ID } from "./study-plan.js?release=20261219-aeris-workspace-grid-r2";
+import { sanitizeStudyRecords } from "./history.js?release=20261219-aeris-workspace-grid-r2";
+import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261219-aeris-workspace-grid-r2";
+import { sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-workspace-grid-r2";
 
 export function createStudySync(host) {
   const {
@@ -256,6 +256,15 @@ export function createStudySync(host) {
   function updateLearningSyncStatus(status) {
     learningSyncStatus = { ...learningSyncStatus, ...status };
     host.plannerView?.status(learningSyncStatus);
+    if (learningSyncAccountId && learningSyncAccountId === String(state.account?.id)) {
+      const total = learningSyncStatus.pending;
+      const phase = learningSyncStatus.status;
+      if (phase === "failed") host.onActivity?.({ state:"error", total });
+      else if (phase === "syncing") host.onActivity?.({ state:"syncing", total });
+      else if (total || phase === "pending") host.onActivity?.({ state:"pending", total });
+      else if (phase === "merged") host.onActivity?.({ state:"review" });
+      else if (phase === "synced") host.onActivity?.({ state:"success" });
+    }
     const button = $("learningSyncNowBtn");
     if (button) button.disabled = status.status === "syncing";
     const detail = $("learningSyncDetail");
@@ -318,6 +327,7 @@ export function createStudySync(host) {
   }
 
   function stopLearningDataSync() {
+    host.onActivity?.(null);
     host.studyCache = host.masterySummary = null;
     clearTimeout(host.studyMidnightTimer?.id);
     host.studyMidnightTimer = null;

@@ -1,5 +1,5 @@
-import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261219-aeris-task58-workspaces-r3';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261219-aeris-workspace-grid-r2';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-workspace-grid-r2';
 export const clipUICopy = {
   'earlier': ["更早","Earlier","以前"],
   'yesterday': ["昨天","Yesterday","昨日"],
@@ -111,16 +111,15 @@ export const clipUICopy = {
 };
 const ui = (id, params) => id.startsWith('clipUI.')
   ? translate(clipUICopy, id.slice(7), params) : commonText(id,params);
-import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-task58-workspaces-r3";
-import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261219-aeris-task58-workspaces-r3";
+import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261219-aeris-workspace-grid-r2";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261219-aeris-workspace-grid-r2";
+import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261219-aeris-workspace-grid-r2";
 import {
   cancelFlips,
-  prefersReducedMotion,
   setControlFeedbackState,
   showToast,
-} from "../core/motion.js?release=20261219-aeris-task58-workspaces-r3";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
+} from "../core/motion.js?release=20261219-aeris-workspace-grid-r2";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-workspace-grid-r2";
 
 export const CLIPBOARD_CACHE_PREFIX = "aerisCloudClipboardCache:v1:";
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
@@ -160,18 +159,9 @@ function formatBytes(bytes) {
   return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function formatRelativeDayGroup(iso) {
-  const ms = Date.parse(String(iso || ""));
-  if (!Number.isFinite(ms)) return ui('clipUI.earlier');
-  const fmt = (d) => new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Hong_Kong", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
-  const now = new Date();
-  const today = fmt(now);
-  const yesterday = fmt(new Date(now.getTime() - 86400_000));
-  const target = fmt(new Date(ms));
-  if (target === today) return ui('search.today');
-  if (target === yesterday) return ui('clipUI.yesterday');
-  return ui('clipUI.earlier');
-}
+const groupDate = new Intl.DateTimeFormat("zh-CN", {
+  timeZone: "Asia/Hong_Kong", year: "numeric", month: "2-digit", day: "2-digit",
+});
 
 function formatShortTime(iso) {
   const ms = Date.parse(String(iso || ""));
@@ -274,7 +264,6 @@ export function createCloudClipboardController({
   let searchDebounce = 0;
   let listFetchSeq = 0;
   let capabilitiesLoaded = false;
-  let lastRowOrderKey = "";
   let copyFeedbackTimer = 0;
 
   try {
@@ -552,6 +541,7 @@ export function createCloudClipboardController({
       const isActive = f === currentFilter;
       btn.classList.toggle("active", isActive);
       btn.setAttribute("aria-selected", String(isActive));
+      btn.tabIndex = isActive ? 0 : -1;
       const badge = btn.querySelector(".clip-tab-count");
       if (badge) {
         const val = counts[f] ?? 0;
@@ -598,7 +588,7 @@ export function createCloudClipboardController({
     renderFilterCounts();
 
     if (!visible.length) {
-      listEl.replaceChildren();
+      reconcileKeyedRows(listEl, [], {});
       if (emptyEl) {
         emptyEl.classList.remove("hidden");
         emptyEl.hidden = false;
@@ -620,28 +610,29 @@ export function createCloudClipboardController({
     const pinned = visible.filter((i) => i.is_favorite);
     const regular = visible.filter((i) => !i.is_favorite);
     const groups = [];
-    if (pinned.length) groups.push({ title: ui('clipUI.pinned'), rows: pinned });
+    if (pinned.length) groups.push({ key: 'clipUI.pinned', rows: pinned });
+    const now = Date.now();
+    const today = groupDate.format(now);
+    const yesterday = groupDate.format(now - 86400_000);
     const byDay = new Map();
     for (const row of regular) {
-      const g = formatRelativeDayGroup(row.created_at);
+      const ms = Date.parse(row.created_at || "");
+      const day = Number.isFinite(ms) ? groupDate.format(ms) : "";
+      const g = day === today ? 'search.today' : day === yesterday ? 'clipUI.yesterday' : 'clipUI.earlier';
       if (!byDay.has(g)) byDay.set(g, []);
       byDay.get(g).push(row);
     }
     for (const [g, rows] of byDay.entries()) {
-      groups.push({ title: g, rows });
+      groups.push({ key: g, rows });
     }
 
     const rowData = [];
     for (const grp of groups) {
-      rowData.push({ key: `hdr:${grp.title}`, kind: "header", title: grp.title });
+      rowData.push({ key: `hdr:${grp.key}`, kind: "header", title: ui(grp.key) });
       for (const item of grp.rows) {
         rowData.push({ key: `item:${item.id}`, kind: "item", item });
       }
     }
-
-    const nextOrderKey = rowData.map((entry) => entry.key).join("|");
-    const orderChanged = Boolean(lastRowOrderKey) && lastRowOrderKey !== nextOrderKey;
-    lastRowOrderKey = nextOrderKey;
 
     reconcileKeyedRows(listEl, rowData, {
       key: (entry) => entry.key,
@@ -696,7 +687,7 @@ export function createCloudClipboardController({
           </button>
         `;
       },
-      flip: orderChanged && !prefersReducedMotion(),
+      flip: active && { list: true, scrollport: listEl.parentElement },
     });
 
     if (loadMoreBtn) {
@@ -1574,7 +1565,7 @@ export function createCloudClipboardController({
       if (!ownerId || $('clipboardPage').classList.contains('hidden')) return;
       if (showingDeviceCount) setStatus(syncedStatus(), 'success', true);
       updateComposerMetrics();
-      renderFilterCounts();
+      renderList();
     });
     document.querySelectorAll("#clipboardTypeFilters [data-clip-filter]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1618,17 +1609,16 @@ export function createCloudClipboardController({
     $("clipboardDetailDeleteBtn")?.addEventListener("click", () => { void removeSelected("delete"); });
 
     $("clipboardHistoryList")?.addEventListener("keydown", (e) => {
-      const visible = filteredItems();
-      if (!visible.length) return;
-      const idx = visible.findIndex((i) => i.id === selectedId);
-      if (e.key === "ArrowDown") {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
-        const next = visible[Math.min(visible.length - 1, Math.max(0, idx + 1))];
-        if (next) { selectedId = next.id; renderList(); }
-      } else if (e.key === "ArrowUp") {
-        e.preventDefault();
-        const prev = visible[Math.max(0, idx - 1)];
-        if (prev) { selectedId = prev.id; renderList(); }
+        // Pinning changes visual order without reordering the source array.
+        const rows = [...e.currentTarget.querySelectorAll("[data-clip-id]")];
+        const index = rows.indexOf(e.target.closest("[data-clip-id]"));
+        const next = rows[index + (e.key === "ArrowDown" ? 1 : -1)];
+        if (!next) return;
+        selectedId = next.dataset.clipId;
+        renderList();
+        e.currentTarget.querySelector('[aria-selected="true"]')?.focus();
       } else if (e.key === "Enter" && !e.shiftKey) {
         e.preventDefault();
         void copySelectedText();
@@ -1656,7 +1646,7 @@ export function createCloudClipboardController({
       devices = [];
       currentDevice = null;
       capabilitiesLoaded = false;
-      lastRowOrderKey = "";
+      reconcileKeyedRows($("clipboardHistoryList"), [], {});
       selectedId = "";
       syncCursor = "";
       revealedSensitiveIds.clear();
@@ -1723,7 +1713,7 @@ export function createCloudClipboardController({
       items = [];
       devices = [];
       capabilitiesLoaded = false;
-      lastRowOrderKey = "";
+      reconcileKeyedRows($("clipboardHistoryList"), [], {});
       selectedId = "";
       syncCursor = "";
       revealedSensitiveIds.clear();

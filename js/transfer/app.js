@@ -4,18 +4,18 @@ import {
   runPartPipeline, uploadPerformanceSummary, transferQueueStorageKey,
   transferCleanupStorageKey, shouldAdoptStoredQueue, restoreQueueStateForOwner,
   sessionIdForQueue, sessionPlan, isRecoverableUploadSessionError, resetQueueForStaleSession,
-} from "./queue.js?release=20261219-aeris-task58-workspaces-r3";
+} from "./queue.js?release=20261219-aeris-workspace-grid-r2";
 export {
   UPLOAD_CONCURRENCY, missingPartNumbers, uploadWorkerCount, HASH_LOOK_AHEAD,
   runPartPipeline, uploadPerformanceSummary, transferQueueStorageKey,
   transferCleanupStorageKey, shouldAdoptStoredQueue, restoreQueueStateForOwner,
   restoreQueueEntry, sessionIdForQueue, sessionPlan, isRecoverableUploadSessionError,
   resetQueueForStaleSession,
-} from "./queue.js?release=20261219-aeris-task58-workspaces-r3";
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-task58-workspaces-r3";
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-workspaces-r3';
-import { responseMessage } from '../core/api.js?release=20261219-aeris-task58-workspaces-r3';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
+} from "./queue.js?release=20261219-aeris-workspace-grid-r2";
+import { escapeHtml } from "../core/html.js?release=20261219-aeris-workspace-grid-r2";
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-workspace-grid-r2';
+import { responseMessage } from '../core/api.js?release=20261219-aeris-workspace-grid-r2';
+import { t as commonText } from '../core/i18n.js?release=20261219-aeris-workspace-grid-r2';
 export const transferUICopy = {
   'paused': ["已暂停","Paused","一時停止中"],
   'waiting': ["等待上传","Waiting to upload","アップロード待ち"],
@@ -181,14 +181,14 @@ export const transferUICopy = {
 };
 const ui = (id, params) => id.startsWith('transferUI.')
   ? translate(transferUICopy, id.slice(11), params) : commonText(id,params);
-import { randomId } from "../core/capabilities.js?release=20261219-aeris-task58-workspaces-r3";
-import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261219-aeris-task58-workspaces-r3";
-import { getSafeStorage } from "../core/storage.js?release=20261219-aeris-task58-workspaces-r3";
-import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-task58-workspaces-r3";
-import { createTransferUpdateScheduler } from "./updates.js?release=20261219-aeris-task58-workspaces-r3";
-import { putPartWithRecovery } from "./upload-part.js?release=20261219-aeris-task58-workspaces-r3";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
-import { attachFileDropFeedback } from "../core/motion.js?release=20261219-aeris-task58-workspaces-r3";
+import { randomId } from "../core/capabilities.js?release=20261219-aeris-workspace-grid-r2";
+import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261219-aeris-workspace-grid-r2";
+import { getSafeStorage } from "../core/storage.js?release=20261219-aeris-workspace-grid-r2";
+import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-workspace-grid-r2";
+import { createTransferUpdateScheduler } from "./updates.js?release=20261219-aeris-workspace-grid-r2";
+import { putPartWithRecovery } from "./upload-part.js?release=20261219-aeris-workspace-grid-r2";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-workspace-grid-r2";
+import { attachFileDropFeedback } from "../core/motion.js?release=20261219-aeris-workspace-grid-r2";
 
 /** Rendering and click behaviour share one authoritative item action. */
 export function transferItemAction(item) {
@@ -261,6 +261,7 @@ function canPreview(file) {
 }
 
 export function createTransferController({
+  onActivity,
   storage = getSafeStorage("localStorage"),
   account = () => null,
   hasEntitlement = () => false,
@@ -272,6 +273,7 @@ export function createTransferController({
   let visible = false;
   let activeTab = "send";
   let publishingShare = false;
+  let transferNotice = "";
   let queue = [];
   let queueOwner = "";
   let activeSession = null;
@@ -306,7 +308,7 @@ export function createTransferController({
   const putWaiters = [];
   const updates = createTransferUpdateScheduler({
     generation: () => ownerGeneration,
-    updateProgress: () => patchQueueProgress(),
+    updateProgress: () => visible ? patchQueueProgress() : updateOverallProgress(true),
     persist: writeQueue,
   });
 
@@ -391,7 +393,7 @@ export function createTransferController({
         item.eta = remaining > 0 ? remaining / Math.max(1, item.speed) : 0;
       }
     }
-    if (visible && !document.hidden && document.documentElement?.dataset?.androidWebActive !== "false") {
+    if ((visible || onActivity) && !document.hidden && document.documentElement?.dataset?.androidWebActive !== "false") {
       updates.progress();
     }
   }
@@ -484,6 +486,7 @@ export function createTransferController({
         } catch (_) { /* controller already settled */ }
       }
       queueOwner = owner;
+      transferNotice = "";
       activeSession = null;
       const primarySaved = JSON.parse(storage.getItem(transferQueueStorageKey(owner)) || "{}");
       // One-time import of the pre-account-scoping payload, only when it really
@@ -603,7 +606,7 @@ export function createTransferController({
     renderConfigSummary(labelsOnly);
   }
 
-  function updateOverallProgress() {
+  function updateOverallProgress(activityOnly = false) {
     const panel = element("transferProgressPanel");
     if (!panel) return;
     const activeItems = queue.filter((item) => item.status !== "cancelled");
@@ -624,6 +627,26 @@ export function createTransferController({
     const anyPreparing = activeItems.some((i) => i.status === "preparing" && !i.paused);
     const anyConfirming = activeItems.some((i) => i.status === "confirming");
     const anyPaused = activeItems.some((i) => i.paused && i.status !== "done");
+
+    if (onActivity && queueOwner && (authenticated() ? queueOwner === String(account().id) : queueOwner.startsWith("guest:"))) {
+      const total = activeItems.length;
+      const failed = activeItems.filter(item => item.status === "error").length;
+      const done = activeItems.filter(item => item.status === "done").length;
+      let state;
+      if (transferNotice === "publishing") state = "publishing";
+      else if (!total) state = transferNotice;
+      else if (anyError || transferNotice === "error") state = "error";
+      else if (allDone) state = transferNotice === "shareError" ? "shareError" : "ready";
+      else if (anyUploading) state = "uploading";
+      else if (anyConfirming) state = "confirming";
+      else if (anyPreparing || sessionOpening) state = "working";
+      else if (anyNeedsFile) state = "missing";
+      else if (anyPaused) state = "paused";
+      else state = "pending";
+      const measured = totalBytes > 0 && (state === "uploading" || state === "paused");
+      onActivity(state ? {state, total, failed, done, percent: measured ? percent : null} : null);
+    }
+    if (activityOnly) return;
 
     if (publishingShare) {
       tone = "active";
@@ -958,6 +981,7 @@ export function createTransferController({
       setMessage("");
     }
     if (!reattached && !accepted.length) return;
+    transferNotice = "";
     // Clear the previous completed share card once a new batch/file starts so the user never mistakes it for the new upload.
     if (currentShare && recipientShareId() === null) clearShare();
     persistQueue();
@@ -1102,6 +1126,10 @@ export function createTransferController({
           renderQueue();
           setMessage(ui('transferUI.released'), "success");
         }
+      }
+      if (!queue.length && !cleanupPending.size && transferNotice === "cleanup") {
+        transferNotice = "cancelled";
+        updateOverallProgress(true);
       }
       await loadCapabilities();
     })();
@@ -1263,7 +1291,7 @@ export function createTransferController({
             const live = itemLiveUploadedBytes(item);
             item.eta = item.size > live ? (item.size - live) / Math.max(1, item.speed) : 0;
           }
-          if (visible && !document.hidden && document.documentElement?.dataset?.androidWebActive !== "false") updates.progress();
+          if ((visible || onActivity) && !document.hidden && document.documentElement?.dataset?.androidWebActive !== "false") updates.progress();
         },
       });
     } catch (error) {
@@ -1343,6 +1371,8 @@ export function createTransferController({
       return;
     }
     running = true;
+    const activityOwner = queueOwner;
+    transferNotice = "";
     try {
       // Ensure one shared batch session before launching bounded parallel file workers
       // so concurrent workers never yank or abort an active session mid-PUT.
@@ -1361,6 +1391,10 @@ export function createTransferController({
         try {
           await ensureSession();
         } catch (error) {
+          if (queueOwner === activityOwner && queue.length) {
+            transferNotice = "error";
+            updateOverallProgress(true);
+          }
           setMessage(error?.message || ui('transferUI.sessionFailed'), "error");
           break;
         }
@@ -1441,6 +1475,7 @@ export function createTransferController({
       return;
     }
     setMessage(ui('transferUI.creating'));
+    transferNotice = "publishing";
     publishingShare = true;
     updateOverallProgress();
     try {
@@ -1449,6 +1484,7 @@ export function createTransferController({
       const payload = await request(`/api/transfer/uploads/${activeSession.id}/complete`, { method: "POST", body });
       if(operationOwner!==currentOwner())return;
       currentShare = payload.share;
+      transferNotice = payload.share?.id ? (payload.share.access_scope === "private" ? "stored" : "shared") : "shareError";
       queue = [];
       activeSession = null;
       persistQueue();
@@ -1463,6 +1499,7 @@ export function createTransferController({
       void Promise.all([loadCapabilities(), loadUnfinishedSessions()]);
     } catch (error) {
       if(operationOwner!==currentOwner())return;
+      transferNotice = "shareError";
       setMessage(error.message || ui('transferUI.createError'), "error");
     } finally {
       publishingShare = false;
@@ -2117,10 +2154,17 @@ export function createTransferController({
     item.status = "cancelled";
     item.controller = null;
     queue = queue.filter((entry) => entry.id !== id);
+    const cancelledOwner = queueOwner;
+    transferNotice = queue.length ? "" : sessionId ? "cancelling" : "cancelled";
     persistQueue();
     renderQueue();
     if (sessionId) {
-      if (!await abortSession(sessionId)) {
+      const released = await abortSession(sessionId);
+      if (queueOwner === cancelledOwner && !queue.length && transferNotice === "cancelling") {
+        transferNotice = released ? "cancelled" : "cleanup";
+        updateOverallProgress(true);
+      }
+      if (!released) {
         setMessage(ui('transferUI.cancelRelease'), "warning");
         await Promise.all([loadCapabilities(), loadUnfinishedSessions()]);
         return;

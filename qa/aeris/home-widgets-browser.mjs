@@ -14,7 +14,10 @@ try {
  await p.click('#publicLoginBtn');await p.waitFor("location.pathname==='/login'");await p.setFields({'#usernameInput':process.env.WYJ_TEST_ADMIN_USER||'wyj','#secretInput':process.env.WYJ_TEST_ADMIN_SECRET});await p.click('#loginSubmitBtn');await p.waitFor(ready+"&&document.querySelector('#publicHome').dataset.sessionMode==='authenticated'",30000);
  await p.waitFor('Boolean(window.state?.account?.id)');
  assert.equal(await p.evaluate("document.querySelector('#authHomeLauncher').hidden"),false);
- // Verify home-widgets module safe-guards missing legacy 3-card hero DOM cleanly while retaining storage contract for I04.
+ assert.equal(await p.evaluate("document.querySelectorAll('#personalFloatingCards,#floatingCardTemplate,#homeWidgetEditor,.hero-scene-card,[data-widget-drag]').length"),0);
+ assert.equal(await p.evaluate("document.querySelectorAll('#workspaceBentoGrid [data-workspace-card]').length"),8);
+ assert.equal(await p.evaluate("performance.getEntriesByType('resource').some(r=>new URL(r.name).pathname==='/js/core/home-floating.js')"),false);
+ // Verify the workspace controller and per-account preference contract.
  result.layoutModule=await p.evaluate(`(async()=>{const m=await import('/js/core/home-widgets.js?release=${ASSET_RELEASE}');const ctrl=m.createHomeWidgets({root:document.querySelector('#publicHome'),accountId:()=>'QA-A',navigate:()=>{}});ctrl.render({});const snap=ctrl.snapshot();ctrl.dispose();return {hasVersion:snap.version===m.HOME_WIDGET_VERSION,keyA:m.homeWidgetStorageKey('a'),keyB:m.homeWidgetStorageKey('b')};})()`);
  assert.equal(result.layoutModule.hasVersion,true);
  assert.notEqual(result.layoutModule.keyA,result.layoutModule.keyB);

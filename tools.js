@@ -1,10 +1,10 @@
-import { escapeHtml } from "./js/core/html.js?release=20261219-aeris-task58-workspaces-r3";
-import { createRandomView } from "./js/tools/random-view.js?release=20261219-aeris-task58-workspaces-r3";
-import { createFileImageView } from "./js/tools/file-image-view.js?release=20261219-aeris-task58-workspaces-r3";
-import { createTextView } from "./js/tools/text-view.js?release=20261219-aeris-task58-workspaces-r3";
-import { bindMessages, t } from './js/core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
-import { displayLanguage } from './js/core/locale.js?release=20261219-aeris-task58-workspaces-r3';
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261219-aeris-task58-workspaces-r3";
+import { escapeHtml } from "./js/core/html.js?release=20261219-aeris-workspace-grid-r2";
+import { createRandomView } from "./js/tools/random-view.js?release=20261219-aeris-workspace-grid-r2";
+import { createFileImageView } from "./js/tools/file-image-view.js?release=20261219-aeris-workspace-grid-r2";
+import { createTextView } from "./js/tools/text-view.js?release=20261219-aeris-workspace-grid-r2";
+import { bindMessages, t } from './js/core/i18n.js?release=20261219-aeris-workspace-grid-r2';
+import { displayLanguage } from './js/core/locale.js?release=20261219-aeris-workspace-grid-r2';
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261219-aeris-workspace-grid-r2";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -16,15 +16,17 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261219-aeris-task58-workspaces-r3";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261219-aeris-task58-workspaces-r3";
-import { runTextOperation } from "./js/tools/text.js?release=20261219-aeris-task58-workspaces-r3";
-import { csvString, decodeLocalText, parseCsv, validateCsvTable, zipBlob } from "./js/tools/file.js?release=20261219-aeris-task58-workspaces-r3";
-import { stripJpegMetadata } from "./js/tools/image.js?release=20261219-aeris-task58-workspaces-r3";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261219-aeris-task58-workspaces-r3";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261219-aeris-task58-workspaces-r3";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeris-task58-workspaces-r3";
+} from "./js/tools/catalog.js?release=20261219-aeris-workspace-grid-r2";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261219-aeris-workspace-grid-r2";
+import { runTextOperation } from "./js/tools/text.js?release=20261219-aeris-workspace-grid-r2";
+import { csvString, decodeLocalText, parseCsv, validateCsvTable, zipBlob } from "./js/tools/file.js?release=20261219-aeris-workspace-grid-r2";
+import { stripJpegMetadata } from "./js/tools/image.js?release=20261219-aeris-workspace-grid-r2";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261219-aeris-workspace-grid-r2";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261219-aeris-workspace-grid-r2";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261219-aeris-workspace-grid-r2";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeris-workspace-grid-r2";
+import { createSharedTransition } from "./js/core/motion.js?release=20261219-aeris-workspace-grid-r2";
+import { enhanceSelect } from "./js/core/design-system.js?release=20261219-aeris-workspace-grid-r2";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();
@@ -325,7 +327,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
     root.addEventListener("click", (event) => {
       const button = event.target.closest("[data-open-tool],[data-toggle-favorite]");
       if (!button || !root.contains(button) || button.disabled) return;
-      if (button.dataset.openTool) openTool(button.dataset.openTool);
+      if (button.dataset.openTool) openTool(button.dataset.openTool, true, button);
       else toggleFavorite(button.dataset.toggleFavorite);
     });
   }
@@ -372,6 +374,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
   }
 
   function renderShelves() {
+    const focused = document.activeElement?.closest(".tool-shelf-chip");
     // Retired tools keep resolving through TOOL_MAP for saved links, but the
     // shelves only advertise tools that are still offered in the catalog.
     const favoriteTools = preferences.favorites
@@ -388,7 +391,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
     if (byId("favoriteToolsList")) {
       reconcileKeyedRows(byId("favoriteToolsList"), favoriteTools, {
         key: (tool) => tool.id,
-        signature: (tool) => `${tool.id}:${Boolean(favoriteFor(tool.id)?.pinned)}`,
+        signature: (tool) => `${displayLanguage()}:${tool.id}:${Boolean(favoriteFor(tool.id)?.pinned)}`,
         render: (tool) => `<button class="tool-shelf-chip" type="button" data-open-tool="${tool.id}" title="${escapeHtml(tool.description)}"><span class="tool-shelf-chip-icon" aria-hidden="true">${toolIconSvg(tool, "ui-icon")}</span><span>${favoriteFor(tool.id)?.pinned ? t('toolRun.pinned')+' ' : ""}${escapeHtml(tool.name)}</span></button>`,
       });
       bindToolButtons(byId("favoriteToolsList"));
@@ -399,6 +402,11 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
         render: (tool) => `<button class="tool-shelf-chip" type="button" data-open-tool="${tool.id}" title="${escapeHtml(tool.description)}"><span class="tool-shelf-chip-icon" aria-hidden="true">${toolIconSvg(tool, "ui-icon")}</span><span>${escapeHtml(tool.name)}</span></button>`,
       });
       bindToolButtons(byId("recentToolsList"));
+    }
+    // A late favorite/history response can remove the chip just restored.
+    if (focused && !focused.isConnected && document.activeElement === document.body) {
+      shared.cancel();
+      byId("toolSearchInput")?.focus({preventScroll:true});
     }
   }
 
@@ -619,7 +627,6 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
     const workbench = byId("toolWorkbench");
     if (workbench) workbench.dataset.toolLayout = toolLayoutType(currentTool);
     byId("toolWorkbenchCategory").textContent = categoryFor(currentTool).shortName || categoryFor(currentTool).name;
-    byId("toolWorkbenchTitle").textContent = currentTool.name;
     byId("toolWorkbenchDescription").textContent = currentTool.description;
     setMessage("");
     runToolRenderer(currentTool, {
@@ -630,10 +637,79 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
       temporary: renderTemporaryTool,
     });
     updateWorkbenchLabels = bindMessages(workbench);
+    // Replace the translated placeholder after the initial binding pass.
+    byId("toolWorkbenchTitle").textContent = currentTool.name;
     updateWorkbenchActions();
   }
 
-  async function openTool(toolId, pushRoute = true) {
+  const shared = createSharedTransition();
+  const sourceLists = ["toolCatalog", "favoriteToolsList", "recentToolsList"];
+  let origin = null;
+
+  function sourceButton(source) {
+    if (!sourceLists.includes(source?.list)) return null;
+    const button = Array.from(byId(source.list).querySelectorAll("[data-open-tool]"))
+      .find(button => button.dataset.openTool === source.id);
+    return button?.getClientRects().length && !button.disabled ? button : null;
+  }
+
+  function validOrigin(path, entry) {
+    return entry && TOOL_MAP.has(entry.id) && path === "/tools/" + entry.id &&
+      sourceLists.includes(entry.list) && Number.isFinite(entry.scrollX) && Number.isFinite(entry.scrollY);
+  }
+
+  function cardParts(button) {
+    return [button?.closest(".tool-card") || button,
+      button?.querySelector(".tool-tile-name") || button?.lastElementChild];
+  }
+
+  function workbenchParts() {
+    return [byId("toolWorkbench"), byId("toolWorkbenchTitle")];
+  }
+
+  function enterWorkbench(first) {
+    const [panel, title] = workbenchParts();
+    // The legacy entrance starts at opacity zero and offsets Last by 6px.
+    panel.getAnimations?.().find(a => a.animationName === "dsWorkbenchEnter")?.cancel();
+    shared.play(first, panel, title);
+  }
+
+  function focusTool() {
+    const fields = byId("toolWorkbenchBody").querySelectorAll("input:not([type='hidden']), textarea, select, button");
+    const target = Array.from(fields).find(el => !el.disabled && !el.closest("[inert],[aria-hidden=true]") && el.getClientRects().length);
+    // The design-system observer would otherwise detach a focused native select.
+    if (target?.tagName === "SELECT") enhanceSelect(target);
+    const trigger = target?.closest(".ds-select-host")?.querySelector(".ds-select-trigger");
+    (trigger || target || byId("closeToolWorkbenchBtn")).focus({preventScroll:true});
+  }
+
+  function restoreSource(source, first) {
+    const button = sourceButton(source);
+    const focus = source.searchFocus || !button ? byId("toolSearchInput") : button;
+    focus?.focus({preventScroll:true});
+    shared.play(first, ...cardParts(button), true);
+  }
+
+  // The router measures before hide() parks the catalogue. Its generation
+  // guard runs this callback only after the real route and scroll are restored.
+  function captureRoute(path, entry) {
+    if (byId("toolsPanel").classList.contains("hidden")) return;
+    if (path === "/tools" && origin && currentTool?.id === origin.id) {
+      const source = origin;
+      const first = shared.capture(source.list + "/" + source.id, ...workbenchParts());
+      return () => restoreSource(source, first);
+    }
+    if (validOrigin(path, entry) && !byId("toolsDashboard").classList.contains("hidden")) {
+      const first = shared.capture(entry.list + "/" + entry.id, ...cardParts(sourceButton(entry)));
+      return () => {
+        focusTool();
+        enterWorkbench(first);
+      };
+    }
+  }
+
+  async function openTool(toolId, pushRoute = true, button = null) {
+    if (button && (byId("toolsDashboard").classList.contains("hidden") || !button.isConnected)) return;
     // Task 24.1 final blocker: File Transfer has exactly one implementation.
     // The retired Task 14 `temporary-file` workbench (its own uploader, its own
     // `/api/temporary/file/*` calls and its own 500 MB quota) must never render
@@ -649,6 +725,11 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
     }
     const tool = TOOL_MAP.get(toolId);
     if (!tool) return;
+    const list = button && sourceLists.find(id => byId(id)?.contains(button));
+    origin = list ? {list, id:tool.id, scrollX:window.scrollX, scrollY:window.scrollY,
+      searchFocus:document.activeElement === byId("toolSearchInput")} : null;
+    const first = origin && shared.capture(list + "/" + tool.id, ...cardParts(button));
+    if (!origin) shared.cancel();
     viewRevision++;
     window.WYJWorkflows?.hide?.({ cancel: true });
     // The route owner has checked access. Reuse the live local editor on
@@ -667,16 +748,20 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
       return;
     }
     renderCurrentTool();
-    if (pushRoute) bridge.navigate(`/tools/${tool.id}`);
-    if (pushRoute || dashboardHadFocus) {
-      const target = byId("toolWorkbenchBody")?.querySelector("input:not([type='hidden']):not(:disabled), textarea:not(.hidden):not(:disabled), select:not(:disabled), button:not(:disabled)") || byId("closeToolWorkbenchBtn");
-      target?.focus?.({ preventScroll: true });
+    if (pushRoute) {
+      bridge.navigate(`/tools/${tool.id}`, origin);
+      if (origin) window.scrollTo({top:0, left:0, behavior:"instant"});
     }
+    if (pushRoute || dashboardHadFocus) focusTool();
     recordRecentLocally(tool.id);
     syncRecentLatest(tool.id);
+    if (origin) enterWorkbench(first);
   }
 
   function closeWorkbench(pushRoute = true) {
+    const source = pushRoute && origin && currentTool?.id === origin.id ? origin : null;
+    const first = source && shared.capture(source.list + "/" + source.id, ...workbenchParts());
+    origin = null;
     viewRevision++;
     disposeRoom();
     cancelActiveUpload(false);
@@ -689,7 +774,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
     byId("toolWorkbench").setAttribute("aria-hidden", "true");
     byId("toolsDashboard").classList.remove("hidden");
     if (pushRoute) bridge.navigate("/tools");
-    if ((pushRoute || workbenchHadFocus) && !byId("toolsPanel")?.classList.contains("hidden")) {
+    if (source) {
+      window.scrollTo({left:source.scrollX, top:source.scrollY, behavior:"instant"});
+      restoreSource(source, first);
+    } else if ((pushRoute || workbenchHadFocus) && !byId("toolsPanel")?.classList.contains("hidden")) {
       const escaped = closedToolId && window.CSS?.escape ? window.CSS.escape(closedToolId) : closedToolId;
       const cardBtn = escaped ? byId("toolCatalog")?.querySelector(`[data-tool-card="${escaped}"] .tool-open`) : null;
       (cardBtn || byId("toolSearchInput"))?.focus?.({ preventScroll: true });
@@ -752,8 +840,11 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
     }
     if (revision !== viewRevision) return;
     const match = path.match(/^\/tools\/([a-z0-9_-]+)$/);
-    if (match && TOOL_MAP.has(match[1])) await openTool(match[1], false);
-    else closeWorkbench(false);
+    if (match && TOOL_MAP.has(match[1])) {
+      await openTool(match[1], false);
+      // A reload can recover the source identity, never old screen geometry.
+      if (currentTool?.id === match[1] && validOrigin(path, options.toolOrigin)) origin = options.toolOrigin;
+    } else closeWorkbench(false);
   }
 
   function prefetchPreferences() {
@@ -762,6 +853,8 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
   }
 
   function hide() {
+    shared.cancel();
+    origin = null;
     window.clearTimeout(catalogSearchTimer);
     catalogSearchTimer = 0;
     stopRandomAnimation();
@@ -821,6 +914,7 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
       input.focus({ preventScroll: true });
     };
     document.addEventListener('aeris-language-change', () => {
+      renderShelves();
       renderCategories();
       renderCatalog();
       if (currentTool) {
@@ -855,10 +949,10 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
         const active = syncToolKeyboardHighlight(toolKbdIndex <= 0 ? cards.length - 1 : toolKbdIndex - 1);
         active?.scrollIntoView?.({ block: "nearest" });
       } else if (event.key === "Enter") {
-        const chosen = (toolKbdIndex >= 0 ? cards[toolKbdIndex] : cards[0])?.dataset.toolCard;
+        const chosen = cards[Math.max(0, toolKbdIndex)]?.querySelector(".tool-open");
         if (chosen) {
           event.preventDefault();
-          openTool(chosen, true);
+          openTool(chosen.dataset.openTool, true, chosen);
         }
       }
     });
@@ -933,9 +1027,12 @@ import { createParkedRows } from "./js/core/parked-rows.js?release=20261219-aeri
     isReady: () => Boolean(bridge?.isAuthenticated?.()),
     prepare,
     prefetchPreferences,
+    captureRoute,
     show,
     hide,
     clearWorkspace() {
+      shared.cancel();
+      origin = null;
       editorOwner = "";
       currentTool = null;
       clearDownload();

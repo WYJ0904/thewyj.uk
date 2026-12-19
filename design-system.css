@@ -801,25 +801,17 @@ summary,
 
 /* Row surfaces use tone/opacity; only their individual actions scale. */
 article[data-aeris-pressed="true"],
-.module-card[data-aeris-pressed="true"],
-[data-widget-drag]:is(:active, [data-aeris-pressed="true"]) {
+.module-card[data-aeris-pressed="true"] {
   scale: 1;
   opacity: 1;
   transition: none;
-}
-
-.home-widget-main:is(:active, [data-aeris-pressed="true"]) {
-  scale: 1;
 }
 
 .ds-motion-tabs { position: relative; isolation: isolate; }
 .ds-tab-indicator {
   position: absolute; pointer-events: none; bottom: 0; left: 0; height: 2px;
   background: var(--ds-action-primary); border-radius: var(--ds-radius-pill);
-  transition:
-    transform var(--ds-duration-expand) var(--ds-ease-emphasized),
-    width var(--ds-duration-expand) var(--ds-ease-emphasized),
-    opacity var(--ds-duration-fast) var(--ds-ease-standard);
+  transition: none;
 }
 .ds-tab-indicator.seg-indicator {
   top: 0;
@@ -829,12 +821,6 @@ article[data-aeris-pressed="true"],
   border-radius: var(--ds-seg-radius, var(--ds-radius-pill));
   background: var(--ds-surface);
   box-shadow: var(--ds-seg-shadow);
-  transition:
-    transform 240ms var(--ds-ease-spring),
-    width 240ms var(--ds-ease-spring),
-    height 240ms var(--ds-ease-spring),
-    border-radius 240ms var(--ds-ease-spring),
-    opacity 150ms var(--ds-ease-standard);
 }
 .ds-motion-tabs:is(.ds-segmented, [data-indicator-style="pill"]) > [role="tab"] {
   position: relative;
@@ -842,10 +828,15 @@ article[data-aeris-pressed="true"],
   border-radius: var(--ds-seg-radius, var(--ds-radius-pill));
   transform: none;
   scale: 1;
+  --ds-pressed-opacity: 1;
+  transition: none;
 }
 .ds-motion-tabs:is(.ds-segmented, [data-indicator-style="pill"]) > [role="tab"]:is([aria-selected="true"], .active) {
   background: transparent;
   box-shadow: none;
+}
+.ds-motion-tabs:is(.ds-segmented, [data-indicator-style="pill"]) > [role="tab"]:enabled:active {
+  color: var(--ds-brand);
 }
 
 [data-skeleton-loading="true"] {
@@ -1742,7 +1733,7 @@ html[data-p07-ui="enabled"] .button-secondary:hover:not([aria-disabled="true"]) 
   background: var(--ds-surface-hover);
 }
 
-html[data-p07-ui="enabled"] button:not(.primary):not(.button-primary):not(.button-secondary):not(.button-ghost):not(.danger-button):hover:not(:disabled) {
+html[data-p07-ui="enabled"] button:not(.primary):not(.button-primary):not(.button-secondary):not(.button-ghost):not(.danger-button):hover:not(:disabled):not(:where(.ds-motion-tabs > [aria-selected="true"])) {
   border-color: var(--ds-border-hover);
   background: var(--ds-surface-subtle);
 }

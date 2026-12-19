@@ -764,6 +764,59 @@ textarea::placeholder {
   padding-top: 56px;
 }
 
+.public-page.pull-refresh {
+  position: relative;
+}
+
+.pull-refresh-status {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-size: var(--font-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--color-text-secondary);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.pull-refresh-status[data-phase] {
+  opacity: 1;
+}
+
+.pull-refresh-status[data-phase="armed"] {
+  color: var(--color-primary);
+  font-weight: 650;
+}
+
+.pull-refresh-status[data-phase="success"] {
+  color: var(--color-success);
+}
+
+.pull-refresh-status[data-phase="error"],
+.pull-refresh-status[data-phase="offline"] {
+  color: var(--color-error);
+}
+
+.pull-refresh-status:is([data-phase="success"], [data-phase="error"], [data-phase="offline"]) svg {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-android-reduced-motion="true"], [data-p07-ui="disabled"]) .pull-refresh-status[data-phase="pending"] svg {
+    animation: pull-refresh-spin 900ms linear infinite;
+  }
+}
+
+@keyframes pull-refresh-spin {
+  to { transform: rotate(1turn); }
+}
+
 .changelog-list {
   display: grid;
   gap: 0;
@@ -2191,6 +2244,11 @@ textarea::placeholder {
   padding: 4px;
 }
 
+.finance-transaction-list {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .finance-transaction-list,
 .finance-manager-list {
   display: grid;
@@ -2275,6 +2333,12 @@ textarea::placeholder {
   min-height: 36px;
   padding: 0 10px;
   font-size: var(--font-sm);
+}
+
+.finance-undo.is-pending {
+  color: var(--ds-text);
+  border-color: var(--ds-divider);
+  background: var(--ds-surface-subtle);
 }
 
 .finance-undo {
@@ -6056,4 +6120,71 @@ input[type="checkbox"].nc-pref-toggle {
 
 @media (max-width: 600px) {
   .nc-pref-row { align-items: flex-start; }
+}
+
+/* Only the foreground moves. The list keeps ownership of the row geometry. */
+#financeTransactionList .finance-transaction:not(.is-deleted),
+#task27Inbox .nc-item-hit {
+  touch-action: pan-y pinch-zoom;
+}
+[data-swiping] {
+  --swipe-x: 0px;
+  --swipe-lead: 0px;
+  --swipe-inset: 0px;
+  --swipe-header-height: auto;
+  position: relative;
+  overflow: clip;
+  user-select: none;
+}
+[data-swiping] > :not(.swipe-action) {
+  translate: var(--swipe-x) 0;
+}
+[data-swiping] :is(.nc-item-main, .finance-transaction-title-col) {
+  translate: max(0px, calc(0px - var(--swipe-x) - var(--swipe-lead))) 0;
+  padding-inline-end: var(--swipe-inset);
+}
+/* Keep the original header height. A timestamp that no longer fits wraps
+   below the clip instead of covering priority or moving the next row. */
+[data-swiping] .nc-item-top {
+  block-size: var(--swipe-header-height);
+  align-content: flex-start;
+  overflow: clip;
+}
+/* Do not shift the normal Delete target under a finger or show Edit twice. */
+#financeTransactionList [data-swiping] .finance-row-actions {
+  visibility: hidden;
+}
+@media (max-width: 720px) {
+  /* The stacked layout puts the amount and timestamp at the left edge. */
+  html[data-p07-ui="enabled"] [data-swiping] > :is(.finance-transaction-side, .finance-transaction-time, .finance-transaction-cat) {
+    translate: none;
+  }
+  html[data-p07-ui="disabled"] [data-swiping] > .finance-transaction-time {
+    translate: 14px 0;
+  }
+}
+#task27Inbox .nc-item > .swipe-action,
+#financeTransactionList .finance-transaction > .swipe-action {
+  position: absolute;
+  inset: 0 0 0 auto;
+  translate: max(0px, calc(100% + var(--swipe-x))) 0;
+  touch-action: manipulation;
+  min-inline-size: 80px;
+  max-inline-size: 50%;
+  min-block-size: 44px;
+  padding: 4px 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ds-brand);
+  color: var(--ds-on-brand);
+  font: inherit;
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: none;
+  cursor: pointer;
+}
+[data-swiping] > .swipe-action:focus-visible {
+  outline: 2px solid var(--ds-on-brand);
+  outline-offset: -5px;
 }

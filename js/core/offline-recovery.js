@@ -1,7 +1,7 @@
-import { t } from "./i18n.js?release=20261219-aeris-task58-workspaces-r3";
-import { classifyNetworkFailure } from "./api.js?release=20261219-aeris-task58-workspaces-r3";
-import { createOfflineDraftStore, createOfflineOutbox, ALLOWED_OUTBOX_KINDS } from "./storage.js?release=20261219-aeris-task58-workspaces-r3";
-import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task58-workspaces-r3";
+import { t } from "./i18n.js?release=20261219-aeris-workspace-grid-r2";
+import { classifyNetworkFailure } from "./api.js?release=20261219-aeris-workspace-grid-r2";
+import { createOfflineDraftStore, createOfflineOutbox, ALLOWED_OUTBOX_KINDS } from "./storage.js?release=20261219-aeris-workspace-grid-r2";
+import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-workspace-grid-r2";
 
 export function createOfflineRecovery(host) {
   const {
@@ -17,6 +17,7 @@ export function createOfflineRecovery(host) {
   let offlineFlushInFlight = null;
   let offlineSyncTelemetryReporter = null;
   let lastOfflineSyncSuccessAt = 0;
+  let snapshotRevision = 0;
   let feedbackSubmitAttemptKey = "";
 
   function offlineRecoveryOwner() {
@@ -147,13 +148,15 @@ export function createOfflineRecovery(host) {
   }
 
   async function renderOfflineRecoveryUI() {
+    const revision = ++snapshotRevision;
     const snapshot = await computeOfflineRecoverySnapshot();
     if (snapshot.owner !== offlineRecoveryOwner()) return;
+    const recentlySynced = lastOfflineSyncSuccessAt > 0 && (Date.now() - lastOfflineSyncSuccessAt) < 3500;
+    if (revision === snapshotRevision && !host.sessionRestorePending) host.onActivity?.(snapshot, recentlySynced);
     const pill = $("offlineSyncStatusPill");
     const pillLabel = $("offlineSyncStatusLabel");
     if (pill && pillLabel) {
       const activeOutstanding = snapshot.pendingCount + snapshot.syncingCount + snapshot.failedCount;
-      const recentlySynced = lastOfflineSyncSuccessAt > 0 && (Date.now() - lastOfflineSyncSuccessAt) < 3500;
       let label = "";
       let tone = "info";
       if (snapshot.attentionCount > 0) {
@@ -401,7 +404,7 @@ export function createOfflineRecovery(host) {
       if (summary.haltedReason === "auth_invalid" && offlineRecoveryOwner() === ownerId) {
         scheduleBackendRecovery(0);
       }
-      if (summary.synced > 0 && summary.pending === 0 && summary.failed === 0) {
+      if (summary.synced > 0 && summary.pending === 0 && summary.failed === 0 && offlineRecoveryOwner() === ownerId) {
         lastOfflineSyncSuccessAt = Date.now();
         window.setTimeout(() => scheduleOfflineRecoveryRender(), 3600);
       }

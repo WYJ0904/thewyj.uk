@@ -1,16 +1,15 @@
-import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
-import { displayLanguage, formatNumber } from './locale.js?release=20261219-aeris-task58-workspaces-r3';
-import { $, escapeHtml } from "./ui.js?release=20261219-aeris-task58-workspaces-r3";
-import { reconcileKeyedRows } from "./keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
-import { createHomeWidgets } from "./home-widgets.js?release=20261219-aeris-task58-workspaces-r3";
-import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261219-aeris-task58-workspaces-r3";
+import { t } from './i18n.js?release=20261219-aeris-workspace-grid-r2';
+import { displayLanguage, formatNumber } from './locale.js?release=20261219-aeris-workspace-grid-r2';
+import { $, escapeHtml } from "./ui.js?release=20261219-aeris-workspace-grid-r2";
+import { reconcileKeyedRows } from "./keyed-list.js?release=20261219-aeris-workspace-grid-r2";
+import { createHomeWidgets } from "./home-widgets.js?release=20261219-aeris-workspace-grid-r2";
+import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261219-aeris-workspace-grid-r2";
 import {
   HOME_SHORTCUT_CATALOG,
   defaultHomeShortcuts,
   sanitizeHomeShortcuts,
-} from "./home-widget-layout.js?release=20261219-aeris-task58-workspaces-r3";
-import { createFloatingCards } from "./home-floating.js?release=20261219-aeris-task58-workspaces-r3";
-import { createHomePreferences } from "./home-preferences.js?release=20261219-aeris-task58-workspaces-r3";
+} from "./home-widget-layout.js?release=20261219-aeris-workspace-grid-r2";
+import { createHomePreferences } from "./home-preferences.js?release=20261219-aeris-workspace-grid-r2";
 
 const SHORTCUT_ICONS = Object.freeze({
   bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-1.5-4V9a5.5 5.5 0 0 0-11 0v4zM10 20q2 2 4 0"/></svg>',
@@ -239,14 +238,6 @@ export function createDashboardView(context) {
      }
    },
  });
- const floatingPanel = $("personalFloatingCards");
- let floating;
- floatingPanel.addEventListener("toggle", () => {
-   if (!active || !floatingPanel.open || floating) return;
-   floatingPanel.append($("floatingCardTemplate").content.cloneNode(true));
-   floating = createFloatingCards({root, preferences, navigate:context.openHomeModule});
-   render();
- });
  const widgets = createHomeWidgets({
    root, accountId, preferences, icons:SHORTCUT_ICONS, navigate:context.openHomeModule,
    onOpenPreview:openWorkspaceDetailModal,
@@ -273,9 +264,6 @@ export function createDashboardView(context) {
    preferences.hide();
    widgets.hide();
    widgets.clear();
-   floating?.hide();
-   floatingPanel.open = false;
-   floating?.render({}, preferences.read(), ["finance","learning","tools"]);
    closeDetails();
    for (const id of ["dashboardMembershipName","dashboardMembershipExpiry","workspaceRefreshStatus","workspaceSyncStatus"]) setText($(id),"");
    $("workspaceConflict").hidden = true;
@@ -645,8 +633,6 @@ export function createDashboardView(context) {
     .map(item => ({ ...item, timestamp:formatLocalDateTime(item.at) }));
   lastDetailModel = { snapshot: snapshotPayload, summary, entitlements, account, resumable, pending, transfer, financeKnown, toolSummary, backendAvailable };
   widgets.render(snapshotPayload);
-  floatingPanel.hidden = ["learning","finance","tools"].every(id => hidden.includes(id));
-  floating?.render(snapshotPayload, preferences.read(), hidden);
   renderDashboardToolShelf("dashboardFavoriteTools", toolSummary.favorites || [], t('panel.noFavorites'));
   renderDashboardToolShelf("dashboardRecentTools", toolSummary.recent || [], t('panel.noHistory'));
   if ($("dashboardNotificationPending")) setText($("dashboardNotificationPending"), pending?.known ? t('panel.items',{count:pending.count}) : t('panel.notRead'));

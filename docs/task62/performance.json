@@ -1,0 +1,258 @@
+{
+  "browser": "159.0.8154.59",
+  "results": [
+    {
+      "source": "a3ef3580db857a189f3fdfc2154243ebd4e4554f",
+      "switches": 360,
+      "framesMs": {
+        "samples": 720,
+        "p50": 12.399999999999636,
+        "p95": 29.200000000000728,
+        "max": 58.399999999999636,
+        "over25": 75
+      },
+      "clickHandlerMs": {
+        "samples": 360,
+        "p50": 18.399999998509884,
+        "p95": 28.800000000745058,
+        "max": 53.100000001490116,
+        "over25": 51
+      },
+      "peakMarkerAnimations": 2,
+      "movingSamples": 360,
+      "delta": {
+        "JSEventListeners": 0,
+        "Nodes": 0,
+        "LayoutCount": 1399,
+        "RecalcStyleCount": 2581,
+        "ScriptDuration": 1.1581350000000001,
+        "TaskDuration": 9.610166999999999,
+        "JSHeapUsedSize": 164956,
+        "elements": 0,
+        "indicators": 0,
+        "animations": 0,
+        "history": 0
+      },
+      "points": [
+        {
+          "JSEventListeners": 1036,
+          "Nodes": 17661,
+          "LayoutCount": 133,
+          "RecalcStyleCount": 272,
+          "ScriptDuration": 0.238165,
+          "TaskDuration": 1.423087,
+          "JSHeapUsedSize": 6454424,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1036,
+          "Nodes": 17661,
+          "LayoutCount": 366,
+          "RecalcStyleCount": 702,
+          "ScriptDuration": 0.435364,
+          "TaskDuration": 2.947712,
+          "JSHeapUsedSize": 6517824,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1036,
+          "Nodes": 17661,
+          "LayoutCount": 599,
+          "RecalcStyleCount": 1131,
+          "ScriptDuration": 0.613468,
+          "TaskDuration": 4.448632,
+          "JSHeapUsedSize": 6578556,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1036,
+          "Nodes": 17661,
+          "LayoutCount": 832,
+          "RecalcStyleCount": 1563,
+          "ScriptDuration": 0.841504,
+          "TaskDuration": 6.419625,
+          "JSHeapUsedSize": 6592452,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1036,
+          "Nodes": 17661,
+          "LayoutCount": 1066,
+          "RecalcStyleCount": 1995,
+          "ScriptDuration": 1.029981,
+          "TaskDuration": 8.023199,
+          "JSHeapUsedSize": 6619916,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1036,
+          "Nodes": 17661,
+          "LayoutCount": 1300,
+          "RecalcStyleCount": 2424,
+          "ScriptDuration": 1.205679,
+          "TaskDuration": 9.364742,
+          "JSHeapUsedSize": 6619384,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1036,
+          "Nodes": 17661,
+          "LayoutCount": 1532,
+          "RecalcStyleCount": 2853,
+          "ScriptDuration": 1.3963,
+          "TaskDuration": 11.033254,
+          "JSHeapUsedSize": 6619380,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        }
+      ]
+    },
+    {
+      "source": "working tree",
+      "switches": 360,
+      "framesMs": {
+        "samples": 720,
+        "p50": 12.400000000000091,
+        "p95": 25.100000000000364,
+        "max": 33.400000000001455,
+        "over25": 43
+      },
+      "clickHandlerMs": {
+        "samples": 360,
+        "p50": 14.300000000745058,
+        "p95": 19,
+        "max": 27.200000002980232,
+        "over25": 1
+      },
+      "peakMarkerAnimations": 1,
+      "movingSamples": 360,
+      "delta": {
+        "JSEventListeners": 0,
+        "Nodes": 0,
+        "LayoutCount": 1080,
+        "RecalcStyleCount": 1959,
+        "ScriptDuration": 1.255607,
+        "TaskDuration": 9.143013,
+        "JSHeapUsedSize": 208304,
+        "elements": 0,
+        "indicators": 0,
+        "animations": 0,
+        "history": 0
+      },
+      "points": [
+        {
+          "JSEventListeners": 1037,
+          "Nodes": 17661,
+          "LayoutCount": 94,
+          "RecalcStyleCount": 195,
+          "ScriptDuration": 0.244031,
+          "TaskDuration": 1.26469,
+          "JSHeapUsedSize": 6415836,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1037,
+          "Nodes": 17661,
+          "LayoutCount": 274,
+          "RecalcStyleCount": 522,
+          "ScriptDuration": 0.437324,
+          "TaskDuration": 2.629024,
+          "JSHeapUsedSize": 6523448,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1037,
+          "Nodes": 17661,
+          "LayoutCount": 454,
+          "RecalcStyleCount": 852,
+          "ScriptDuration": 0.666548,
+          "TaskDuration": 4.316921,
+          "JSHeapUsedSize": 6578020,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1037,
+          "Nodes": 17661,
+          "LayoutCount": 634,
+          "RecalcStyleCount": 1178,
+          "ScriptDuration": 0.864387,
+          "TaskDuration": 5.7514,
+          "JSHeapUsedSize": 6597436,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1037,
+          "Nodes": 17661,
+          "LayoutCount": 814,
+          "RecalcStyleCount": 1503,
+          "ScriptDuration": 1.085165,
+          "TaskDuration": 7.375762,
+          "JSHeapUsedSize": 6624656,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1037,
+          "Nodes": 17661,
+          "LayoutCount": 994,
+          "RecalcStyleCount": 1827,
+          "ScriptDuration": 1.273754,
+          "TaskDuration": 8.680648,
+          "JSHeapUsedSize": 6624060,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        },
+        {
+          "JSEventListeners": 1037,
+          "Nodes": 17661,
+          "LayoutCount": 1174,
+          "RecalcStyleCount": 2154,
+          "ScriptDuration": 1.499638,
+          "TaskDuration": 10.407703,
+          "JSHeapUsedSize": 6624140,
+          "elements": 6923,
+          "indicators": 2,
+          "animations": 0,
+          "history": 2
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

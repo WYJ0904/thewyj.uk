@@ -1,4 +1,4 @@
-import { displayLanguage, translate, formatNumber } from './locale.js?release=20261219-aeris-task58-workspaces-r3';
+import { displayLanguage, translate, formatNumber } from './locale.js?release=20261219-aeris-workspace-grid-r2';
 export const serviceCopy = {
   'operational': ["运行正常","Operational","正常稼働"],
   'degraded': ["性能降级","Degraded performance","性能低下"],
@@ -34,9 +34,9 @@ export const serviceCopy = {
   'finance_ai': ["财务 AI 辅助","Ledger AI assistance","家計簿AIサポート"],
 };
 const ui = (id, params) => translate(serviceCopy, id.slice(8), params);
-import { ASSET_RELEASE } from "./config.js?release=20261219-aeris-task58-workspaces-r3";
-import { fetchWithTimeout } from "./api.js?release=20261219-aeris-task58-workspaces-r3";
-import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task58-workspaces-r3";
+import { ASSET_RELEASE } from "./config.js?release=20261219-aeris-workspace-grid-r2";
+import { fetchWithTimeout } from "./api.js?release=20261219-aeris-workspace-grid-r2";
+import { escapeHtml, formatLocalDateTime } from "./ui.js?release=20261219-aeris-workspace-grid-r2";
 
 const STATUS_META = Object.freeze({
   operational: { get label(){ return ui('service.operational'); }, tone: "success" },
@@ -162,7 +162,7 @@ export function createPublicStatusController({
   root,
   fetcher = fetchWithTimeout,
 } = {}) {
-  let loading = false, latest = null;
+  let loading = null, latest = null;
 
   function renderLoading() {
     if (!root) return;
@@ -239,32 +239,43 @@ export function createPublicStatusController({
     `;
   }
 
-  async function refresh() {
-    if (loading || !root) return;
-    loading = true;
+  async function refresh(signal = new AbortController().signal) {
+    if (!root || signal?.aborted || (loading && !loading.aborted)) return false;
+    loading = signal;
     renderLoading();
     try {
       const response = await fetcher("/api/observability/public", {
         method: "GET",
         cache: "no-store",
         credentials: "same-origin",
+        signal,
       }, 6000);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const payload = await response.json();
-      latest=payload;
+      if (signal?.aborted) return false;
+      if (!payload || payload.ok === false || typeof payload !== "object" || Array.isArray(payload) ||
+          (latest && !payload.overall_status)) {
+        throw new Error("Invalid status summary");
+      }
       renderSummary(payload);
+      latest = payload;
+      return Boolean(payload.overall_status);
     } catch (_) {
-      latest=null;
-      renderError(ui('service.failed'));
+      if (!signal?.aborted && !latest) renderError(ui('service.failed'));
+      return false;
     } finally {
-      loading = false;
+      if (loading === signal) {
+        loading = null;
+        root.setAttribute("aria-busy", "false");
+      }
     }
   }
 
   root?.ownerDocument?.addEventListener('aeris-language-change',()=>{
-    if (!loading && root.getClientRects().length) {
+    if (root.getClientRects().length) {
       if (latest) renderSummary(latest);
       else if (root.querySelector('.error')) renderError(ui('service.failed'));
+      if (loading) renderLoading();
     }
   });
   return Object.freeze({ refresh });

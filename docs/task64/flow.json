@@ -1,0 +1,45 @@
+{
+  "browser": "159.0.8154.59",
+  "results": [
+    {
+      "trace": [
+        {
+          "offset": -12,
+          "opacity": 0.15
+        },
+        {
+          "offset": -25,
+          "opacity": 0.3125
+        },
+        {
+          "offset": -40,
+          "opacity": 0.5
+        },
+        {
+          "offset": -55,
+          "opacity": 0.6875
+        },
+        {
+          "offset": -70,
+          "opacity": 0.875
+        },
+        {
+          "offset": -87.05882352941177,
+          "opacity": 1
+        }
+      ],
+      "writes": [
+        "/api/notifications/archive",
+        "/api/notifications/archive"
+      ],
+      "edit": true,
+      "slowPx": 32,
+      "fastPx": 32,
+      "fastMs": 30,
+      "edges": [
+        8,
+        382
+      ]
+    }
+  ]
+}

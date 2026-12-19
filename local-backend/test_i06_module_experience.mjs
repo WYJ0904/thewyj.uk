@@ -62,10 +62,11 @@ test("I06 CSS layer, HTML markers, zero !important, and PWA shell invariants are
     fetch: async () => new Response(""),
     self: { location: { origin: "https://isolated.example" }, addEventListener() {} },
   };
-  vm.runInNewContext(`${swSource}\n;globalThis.__I06_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,architecture:TASK54_SHELL.length,loading:TASK57_SHELL.length,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
+  vm.runInNewContext(`${swSource}\n;globalThis.__I06_SHELL={core:CORE_SHELL.length,sharing:TASK39_SHELL,architecture:TASK54_SHELL.length,loading:TASK57_SHELL.length,capsule:TASK59_SHELL.length,required:REQUIRED_SHELL.length,install:INSTALL_SHELL.length};`, context);
   assert.equal(context.__I06_SHELL.core, 81);
   assert.equal(context.__I06_SHELL.architecture, 26);
   assert.equal(context.__I06_SHELL.loading, 4);
-  assert.equal(context.__I06_SHELL.required, 110 + 26 + 4);
-  assert.equal(context.__I06_SHELL.install, 110 + 26 + 4);
+  assert.equal(context.__I06_SHELL.capsule, 1);
+  assert.equal(context.__I06_SHELL.required, 109 + 26 + 4 + 1);
+  assert.equal(context.__I06_SHELL.install, 109 + 26 + 4 + 1);
 });

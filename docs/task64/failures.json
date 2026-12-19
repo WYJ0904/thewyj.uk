@@ -1,0 +1,30 @@
+{
+  "browser": "159.0.8154.59",
+  "results": [
+    {
+      "fault": 503,
+      "requests": 1,
+      "elapsed": 743
+    },
+    {
+      "fault": 403,
+      "requests": 1,
+      "elapsed": 725
+    },
+    {
+      "fault": "invalid",
+      "requests": 1,
+      "elapsed": 608
+    },
+    {
+      "fault": "offline",
+      "requests": 1,
+      "elapsed": 488
+    },
+    {
+      "fault": "timeout",
+      "requests": 1,
+      "elapsed": 30296
+    }
+  ]
+}

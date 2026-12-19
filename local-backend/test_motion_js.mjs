@@ -118,3 +118,6 @@ assert.equal(frames.size,0);
 assert.equal(marks.size,0);
 assert.equal(style.transform,'rotate(2deg)');
 console.log('PASS Task52 physics, sampling, reversal, stale cancellation and RAF teardown');
+
+// Keep list-specific cases in the existing Hosted motion job.
+await import('../qa/task63/motion.test.mjs');

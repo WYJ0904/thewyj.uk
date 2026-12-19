@@ -1,15 +1,14 @@
-import { bindMessages, t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
-import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261219-aeris-task58-workspaces-r3";
+import { bindMessages, t } from './i18n.js?release=20261219-aeris-workspace-grid-r2';
+import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261219-aeris-workspace-grid-r2";
 import {
   MOTION,
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261219-aeris-task58-workspaces-r3";
+} from "./motion.js?release=20261219-aeris-workspace-grid-r2";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
-  WIDGET_MODES,
   WORKSPACE_SCHEMA_VERSION,
   WORKSPACE_MODULE_IDS,
   WORKSPACE_DENSITIES,
@@ -18,12 +17,6 @@ import {
   sanitizeHomeWidgets,
   homeWidgetStorageKey,
   legacyHomeWidgetStorageKey,
-  isHomeWidgetDesktop,
-  rotatedWidgetBox,
-  layoutHomeWidgets,
-  layoutMobileWidgets,
-  widgetGeometry,
-  widgetProfile,
   defaultWorkspaceBento,
   sanitizeWorkspaceBento,
   hasFutureWorkspaceSchema,
@@ -33,12 +26,11 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261219-aeris-task58-workspaces-r3";
+} from "./home-widget-layout.js?release=20261219-aeris-workspace-grid-r2";
 
 export {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
-  WIDGET_MODES,
   WORKSPACE_SCHEMA_VERSION,
   WORKSPACE_MODULE_IDS,
   WORKSPACE_DENSITIES,
@@ -47,12 +39,6 @@ export {
   sanitizeHomeWidgets,
   homeWidgetStorageKey,
   legacyHomeWidgetStorageKey,
-  isHomeWidgetDesktop,
-  rotatedWidgetBox,
-  layoutHomeWidgets,
-  layoutMobileWidgets,
-  widgetGeometry,
-  widgetProfile,
   defaultWorkspaceBento,
   sanitizeWorkspaceBento,
   hasFutureWorkspaceSchema,
@@ -63,8 +49,6 @@ export {
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
 };
-
-export const homeWidgetDragMoved = (x, y) => Math.hypot(x, y) >= MOTION.gesture.distance;
 
 const STATE_TONE = Object.freeze({
   ready: "success",

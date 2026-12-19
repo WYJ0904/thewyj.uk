@@ -1978,6 +1978,77 @@ html[data-p07-ui="enabled"] #publicHome[data-session-mode="authenticated"] .v3-s
   flex: 1 1 auto;
 }
 
+/* Mobile detents use the shared visual viewport, including keyboard offsets. */
+.modal-layer[data-sheet-mode="drawer"]:has(> [data-sheet-stop]) {
+  overflow: hidden;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+.modal-layer[data-sheet-mode="drawer"] > .modal-panel[data-sheet-stop] {
+  --ds-sheet-rest: min(100%, 88dvh);
+  height: var(--ds-sheet-rest);
+  max-height: 100%;
+  animation: none;
+  overflow-y: auto;
+  padding-top: 0;
+  transition: none;
+}
+
+.modal-layer[data-sheet-mode="drawer"] > .workspace-detail-panel[data-sheet-stop] {
+  --ds-sheet-rest: min(100%, 88dvh, 640px);
+  gap: var(--ds-space-3);
+}
+
+.modal-panel[data-sheet-stop] .workspace-detail-body {
+  align-content: start;
+  min-height: 72px;
+}
+
+.modal-layer[data-sheet-mode="drawer"] .modal-panel[data-sheet-stop] > .ds-sheet-handle {
+  width: 104px;
+  min-height: 44px;
+  align-self: center;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: var(--ds-text-muted);
+  touch-action: pan-x pinch-zoom;
+  user-select: none;
+}
+
+.modal-panel[data-sheet-stop] .ds-sheet-handle-pill {
+  background: currentColor;
+}
+
+.modal-panel[data-sheet-stop] .ds-sheet-handle:is(:focus-visible, :hover, :active) {
+  color: var(--ds-brand);
+}
+
+.modal-layer[data-sheet-mode="drawer"] > .modal-panel[data-sheet-dragging] {
+  border-bottom-color: var(--ds-surface-raised);
+  box-shadow: 0 60px 0 var(--ds-surface-raised), var(--ds-shadow-dialog);
+}
+
+.modal-layer[data-sheet-mode="drawer"] > .workspace-detail-panel[data-sheet-dragging] {
+  overflow: visible;
+}
+
+.modal-panel[data-sheet-dragging] > [data-sheet-actions] {
+  background: var(--ds-surface-raised);
+  box-shadow: 0 0 0 var(--ds-space-3) var(--ds-surface-raised),
+    0 48px 0 var(--ds-surface-raised);
+}
+
+.modal-panel[data-sheet-dragging] > .ds-sheet-handle {
+  cursor: grabbing;
+}
+
+.workspace-detail-panel[data-sheet-stop] > .ds-sheet-handle[hidden] ~ .meta-line {
+  margin-top: var(--ds-space-4);
+  padding-inline-end: 44px;
+}
+
 @media (max-width: 767px) {
   .auth-workspace-shell {
     width: calc(100% - 24px);
@@ -2151,3 +2222,88 @@ html[data-p07-ui="enabled"] #publicHome[data-session-mode="authenticated"] .v3-s
   body.is-authenticated #accountBar .site-nav-spacer { display: none; }
   body.is-authenticated #accountBar .site-nav-bar { justify-content: space-between; }
 }
+
+
+/* Long-running work stays in the content flow, below navigation and above the active page. */
+#statusCapsule {
+  --activity-ink: var(--ds-text);
+  flex: none;
+  padding: 8px 12px;
+  color: var(--ds-text);
+  font: 500 var(--ds-text-sm)/1.45 var(--ds-font-sans);
+  font-variant-numeric: tabular-nums;
+}
+#statusCapsule[hidden], #statusCapsule [hidden],
+#appShell:has(#sessionRecovery:not(.hidden)) #statusCapsule,
+body[data-workspace-route="admin"] #statusCapsule { display: none; }
+
+#statusCapsule .capsule-shell {
+  margin-inline: auto;
+  width: fit-content;
+  max-width: 100%;
+  border: 1px solid var(--ds-border-strong);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-surface-raised);
+  box-shadow: var(--ds-shadow-card);
+  overflow: clip;
+}
+#statusCapsule[data-expanded="true"] .capsule-shell {
+  width: min(100%, 26rem);
+  border-radius: var(--ds-radius-lg);
+}
+#statusCapsuleToggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ds-text);
+  box-shadow: none;
+  font: inherit;
+  text-align: start;
+  white-space: normal;
+}
+#statusCapsuleToggle:hover { background: var(--ds-surface-hover); }
+#statusCapsule button:focus-visible { outline: 2px solid var(--ds-text); outline-offset: -4px; }
+#statusCapsule :is(.capsule-label, .capsule-detail) { min-width: 0; overflow-wrap: anywhere; }
+#statusCapsule .capsule-label { font-weight: 600; }
+#statusCapsule .capsule-detail { color: var(--ds-text-secondary); font-size: var(--ds-text-compact, .84rem); }
+#statusCapsule :is(.capsule-count, .capsule-chevron, .capsule-ring) { flex: none; }
+#statusCapsule .capsule-count { font-weight: 600; color: var(--ds-text-muted); }
+#statusCapsule[data-expanded="true"] .capsule-chevron { transform: rotate(180deg); }
+#statusCapsule .capsule-ring { width: 20px; height: 20px; color: var(--activity-ink); }
+#statusCapsule .capsule-check, #statusCapsule .capsule-alert { display: none; }
+#statusCapsule[data-measured="false"] .capsule-ring-value { stroke-dasharray: 33 67; stroke-linecap: round; }
+#statusCapsule:is([data-state="error"], [data-state="shareError"], [data-state="cleanup"], [data-state="review"], [data-state="missing"]) { --activity-ink: var(--ds-error); }
+#statusCapsule:is([data-state="success"], [data-state="shared"], [data-state="stored"]) { --activity-ink: var(--ds-success); }
+#statusCapsule:is([data-state="success"], [data-state="shared"], [data-state="stored"]) .capsule-check,
+#statusCapsule:is([data-state="error"], [data-state="shareError"], [data-state="cleanup"], [data-state="review"], [data-state="missing"]) .capsule-alert { display: block; }
+#statusCapsulePanel { max-height: min(44dvh, 24rem); overflow-y: auto; overscroll-behavior: contain; }
+#statusCapsule .capsule-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--ds-divider);
+}
+#statusCapsule .capsule-row .capsule-detail { display: block; }
+#statusCapsule .capsule-row:is([data-state="error"], [data-state="shareError"], [data-state="cleanup"], [data-state="missing"], [data-state="review"]) .capsule-detail { color: var(--ds-error); }
+#statusCapsule .capsule-row button { min-width: 48px; min-height: 48px; }
+#statusCapsule progress { display: block; width: 100%; height: 5px; margin-top: 6px; accent-color: var(--ds-text); }
+@media (prefers-reduced-motion: no-preference) {
+  html[data-p07-ui="enabled"]:not([data-android-reduced-motion="true"]) #statusCapsule .capsule-chevron {
+    transition: transform var(--ds-duration-fast, 140ms) var(--ds-ease-standard, ease-out);
+  }
+}
+
+/* A nonzero global duration can start transitions even without a local shorthand. */
+@media (prefers-reduced-motion: reduce) {
+  #statusCapsule, #statusCapsule * { transition-property: none; }
+}
+html[data-android-reduced-motion="true"] #statusCapsule,
+html[data-android-reduced-motion="true"] #statusCapsule * { transition-property: none; }

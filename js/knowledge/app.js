@@ -1,9 +1,9 @@
-import { translate, formatDateTime } from "../core/locale.js?release=20261219-aeris-task58-workspaces-r3";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
-import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-task58-workspaces-r3";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-task58-workspaces-r3";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-task58-workspaces-r3";
+import { translate, formatDateTime } from "../core/locale.js?release=20261219-aeris-workspace-grid-r2";
+import { t as commonText } from "../core/i18n.js?release=20261219-aeris-workspace-grid-r2";
+import { escapeHtml } from "../core/ui.js?release=20261219-aeris-workspace-grid-r2";
+import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-workspace-grid-r2";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-workspace-grid-r2";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-workspace-grid-r2";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],
@@ -160,6 +160,7 @@ function $(id) {
 }
 
 export function createKnowledgeController({
+  onActivity,
   api,
   apiGet,
   getAccount,
@@ -255,6 +256,7 @@ export function createKnowledgeController({
       item.abortController?.abort?.();
     }
     uploadQueue = [];
+    onActivity?.(uploadQueue);
     uploadInFlight = false;
     featureDisabled = false;
   }
@@ -347,6 +349,7 @@ export function createKnowledgeController({
   }
 
   function renderBatchQueue() {
+    if (ownerId && ownerId === String(getAccount?.()?.id)) onActivity?.(uploadQueue);
     const panel = $("knowledgeBatchQueuePanel");
     const summaryEl = $("knowledgeBatchSummary");
     const progressEl = $("knowledgeBatchProgress");

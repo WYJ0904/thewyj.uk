@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261219-aeris-task58-workspaces-r3";
+import { fetchWithTimeout } from "./api.js?release=20261219-aeris-workspace-grid-r2";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 
@@ -71,10 +71,11 @@ export async function loadCloudChangelog(options = {}) {
     method: "GET",
     cache: "no-store",
     credentials: "same-origin",
+    signal: options.signal,
   }, options.timeoutMs || CHANGELOG_TIMEOUT_MS);
   if (!response.ok) throw new Error(`changelog unavailable (${response.status})`);
   const payload = await response.json();
-  const entries = (Array.isArray(payload?.entries) ? payload.entries : [])
+  const entries = (payload?.ok !== false && Array.isArray(payload?.entries) ? payload.entries : [])
     .map(cleanEntry)
     .filter(Boolean);
   if (!entries.length) throw new Error("changelog response was empty");

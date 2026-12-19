@@ -1,13 +1,13 @@
-import { t } from "./i18n.js?release=20261219-aeris-task58-workspaces-r3";
-import { APP_VERSION } from "./config.js?release=20261219-aeris-task58-workspaces-r3";
-import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-task58-workspaces-r3";
-import { safeStorageSet } from "./storage.js?release=20261219-aeris-task58-workspaces-r3";
-import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-task58-workspaces-r3";
-import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-task58-workspaces-r3";
-import { displayLanguage } from "./locale.js?release=20261219-aeris-task58-workspaces-r3";
-import { messages } from "./messages.js?release=20261219-aeris-task58-workspaces-r3";
-import { randomId } from "./capabilities.js?release=20261219-aeris-task58-workspaces-r3";
-import { isTransientNetworkError } from "./api.js?release=20261219-aeris-task58-workspaces-r3";
+import { t } from "./i18n.js?release=20261219-aeris-workspace-grid-r2";
+import { APP_VERSION } from "./config.js?release=20261219-aeris-workspace-grid-r2";
+import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261219-aeris-workspace-grid-r2";
+import { safeStorageSet } from "./storage.js?release=20261219-aeris-workspace-grid-r2";
+import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261219-aeris-workspace-grid-r2";
+import { syncSystemNoticeLayout } from "./design-system.js?release=20261219-aeris-workspace-grid-r2";
+import { displayLanguage } from "./locale.js?release=20261219-aeris-workspace-grid-r2";
+import { messages } from "./messages.js?release=20261219-aeris-workspace-grid-r2";
+import { randomId } from "./capabilities.js?release=20261219-aeris-workspace-grid-r2";
+import { isTransientNetworkError } from "./api.js?release=20261219-aeris-workspace-grid-r2";
 
 export function createVersionNotices(host) {
   const {
@@ -16,7 +16,7 @@ export function createVersionNotices(host) {
   const CHANGELOG_SEEN_KEY = "wyjChangelogSeenVersion:v1";
 
   let cloudChangelogEntries = null;
-  let cloudChangelogPromise = null;
+  let cloudRead = null;
 
   function changelogEntries() {
     // Reviewed static content wins if a stale API copy has the same build ID;
@@ -27,17 +27,23 @@ export function createVersionNotices(host) {
   const changelogSelection = createChangelogSelection();
   const changelogArticleId = (build) => `changelog-${encodeURIComponent(build)}`;
 
-  function refreshCloudChangelog() {
-    if (cloudChangelogPromise) return cloudChangelogPromise;
-    cloudChangelogPromise = loadCloudChangelog()
+  function refreshCloudChangelog(signal) {
+    // Share only a live read, including an overlapping startup fetch.
+    if (cloudRead && !cloudRead.signal?.aborted) return cloudRead.result;
+    const result = loadCloudChangelog({ signal })
       .then((entries) => {
+        if (signal?.aborted) return false;
+        if (JSON.stringify(entries) === JSON.stringify(cloudChangelogEntries)) return true;
         cloudChangelogEntries = entries;
         renderChangelog();
-        renderLatestUpdate();
-        return entries;
+        return true;
       })
-      .catch(() => changelogEntries());
-    return cloudChangelogPromise;
+      .catch(() => false)
+      .finally(() => {
+        if (cloudRead?.result === result) cloudRead = null;
+      });
+    cloudRead = { signal, result };
+    return result;
   }
 
   function latestChangelog() {
@@ -76,6 +82,11 @@ export function createVersionNotices(host) {
 
   // Only translate reviewed release entries. Remote-only history and administrator text remain intact.
   function releaseNotes(entry) {
+    if (entry.build === '2026-12-19-aeris-workspace-grid') return {
+      ...entry, title:t('release.gridTitle'),
+      features:[t('release.gridStatus'), t('release.gridCards'), t('release.gridSwipe')],
+      improvements:[t('release.gridLayout'), t('release.gridNavigation')], fixes:[t('release.gridFix')],
+    };
     if (entry.build === '2026-12-19-aeris-workspaces') return {
       ...entry, title:t('release.workspaces'), features:[t('release.workspaceStart')],
       improvements:[t('release.workspaceLoad')], fixes:[t('release.workspaceTabs')],
@@ -97,6 +108,7 @@ export function createVersionNotices(host) {
     const list = $("changelogList");
     const entries = changelogEntries();
     if (!list) return;
+    const focused = list.contains(document.activeElement) ? document.activeElement.dataset : null;
     const error = changelogError;
     list.setAttribute("aria-busy", "false");
     list.innerHTML = entries.map(releaseNotes).map((entry) => `<article id="${escapeHtml(changelogArticleId(entry.build))}">
@@ -119,6 +131,12 @@ export function createVersionNotices(host) {
       resetChangelogScroll();
     }));
     host.renderReleaseLinks();
+    if (focused?.copyVersion || focused?.changelogSelect) {
+      const key = focused.copyVersion ? "copyVersion" : "changelogSelect";
+      const replacement = [...list.querySelectorAll("[data-copy-version], [data-changelog-select]")]
+        .find(element => element.dataset[key] === focused[key]);
+      replacement?.focus({ preventScroll: true });
+    }
     const latest = latestChangelog();
     if ($("changelogCurrentVersion")) $("changelogCurrentVersion").textContent = latest ? `v${latest.version}` : APP_VERSION;
     if ($("siteVersionLabel")) $("siteVersionLabel").textContent = latest ? `v${latest.version}` : APP_VERSION;

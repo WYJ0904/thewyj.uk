@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-task58-workspaces-r3';
+import { setMessageText, t } from './i18n.js?release=20261219-aeris-workspace-grid-r2';
 /**
  * Aeris V6.3 I07 Shared Motion & Interaction Engine.
  * Presentation only. Business locks, routing and durable state remain in their owners.
@@ -206,6 +206,392 @@ function lightMotion(view) {
 const activeFlips = new WeakMap();
 const gestureOwners = new WeakMap();
 
+const pullMessages = Object.freeze({
+  drag: "pull.drag", armed: "pull.armed", pending: "pull.pending",
+  success: "pull.success", error: "pull.error", offline: "pull.offline",
+});
+
+// Opt in a mounted, read-only page. Only a confirmed downward touch may
+// cancel native scrolling. The page owns the read and reports its real result.
+export function attachPullRefresh(page, button, refresh) {
+  const doc = page.ownerDocument;
+  const view = doc.defaultView;
+  const scope = createMotionScope(view);
+  const status = doc.createElement("div");
+  status.className = "pull-refresh-status";
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-atomic", "true");
+  status.innerHTML = `<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg><span></span>`;
+  const icon = status.firstElementChild;
+  const label = status.lastElementChild;
+  const buttonMessage = button.dataset.msg;
+  page.classList.add("pull-refresh");
+  page.append(status);
+
+  const threshold = 88;
+  let drag = null, request = null, frame = 0, timer = 0;
+  let position = 0, speed = 0;
+
+  function describe(phase) {
+    scope.clearTimeout(timer);
+    if (phase) status.dataset.phase = phase;
+    else delete status.dataset.phase;
+    setMessageText(label, pullMessages[phase]);
+    const busy = phase === "pending";
+    setControlFeedbackState(button, busy ? "pending" : "idle");
+    // A keyboard user can refresh from below the fold.
+    const belowFold = phase && !["drag", "armed"].includes(phase) && view.scrollY > 0;
+    if (belowFold || button.dataset.liveMsg) setMessageText(button, belowFold ? pullMessages[phase] : buttonMessage);
+  }
+
+  function paint(offset) {
+    position = offset;
+    page.style.translate = offset ? `0 ${offset}px` : "";
+  }
+
+  function settle(target = 0) {
+    view.cancelAnimationFrame(frame);
+    icon.style.transform = "";
+    const from = position, velocity = speed, start = view.performance.now();
+    function tick(now) {
+      const sample = springAt((now - start) / 1000, from, velocity, target);
+      const reduce = skipSpatialMotion(view);
+      const done = sample.done || reduce;
+      speed = done ? 0 : sample.velocity;
+      paint(reduce ? 0 : Math.max(0, sample.position));
+      if (!done) frame = view.requestAnimationFrame(tick);
+      else if (!target && !request && !drag?.moving) describe();
+    }
+    tick(start);
+  }
+
+  async function run(source) {
+    if (request || scope.disposed) return;
+    release();
+    const controller = request = new AbortController();
+    if (source !== "initial") describe("pending");
+    if (source === "touch") settle(16);
+    let success = false;
+    try {
+      success = await refresh(controller.signal);
+    } catch (error) {
+      // Lazy module loading can fail before the page has its own error UI.
+      if (!controller.signal.aborted) console.warn("Refresh unavailable", error.name);
+    }
+    if (request !== controller) return;
+    request = null;
+    if (source === "initial" && success) return;
+    describe(success ? "success" : view.navigator.onLine === false ? "offline" : "error");
+    timer = scope.timeout(() => settle(), success ? 800 : 2200);
+  }
+
+  function release() {
+    if (gestureOwners.get(doc) === status) gestureOwners.delete(doc);
+    drag = null;
+  }
+
+  function cancel() {
+    const moving = drag?.moving;
+    release();
+    if (moving) settle();
+  }
+
+  function reset(animate = false) {
+    release();
+    request?.abort();
+    request = null;
+    if (animate) return settle();
+    view.cancelAnimationFrame(frame);
+    speed = 0;
+    paint(0);
+    icon.style.transform = "";
+    describe();
+  }
+
+  const atTop = () => view.scrollY <= 0 && !doc.body.classList.contains("modal-open") &&
+    !page.classList.contains("hidden") && !doc.hidden;
+
+  function start(event) {
+    if (event.defaultPrevented || event.touches.length !== 1 || !atTop() || gestureOwners.has(doc)) return;
+    const touch = event.touches[0];
+    if (touch.clientX < MOTION.gesture.edge || touch.clientX > view.innerWidth - MOTION.gesture.edge) return;
+    if (event.target.closest("a,button,input,select,textarea,summary,[contenteditable],[role=button],[draggable=true]")) return;
+    // Yield the entire gesture to nested scrollports, even at their boundary.
+    for (let node = event.target; node && node !== page; node = node.parentElement) {
+      if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(view.getComputedStyle(node).overflowY)) return;
+    }
+    drag = { x: touch.clientX, y: touch.clientY, sample: createVelocitySampler(),
+      blocked: Boolean(request) || status.dataset.phase === "success" };
+    drag.sample(0, event.timeStamp);
+  }
+
+  function move(event) {
+    if (!drag) return;
+    if (event.touches.length !== 1 || !atTop() || !event.cancelable || event.defaultPrevented) return cancel();
+    const touch = event.touches[0];
+    const dx = Math.abs(touch.clientX - drag.x);
+    const dy = touch.clientY - drag.y;
+    if (gestureOwners.get(doc) !== status) {
+      if (Math.max(dx, Math.abs(dy)) < MOTION.gesture.distance) return;
+      if (dy <= dx || gestureOwners.has(doc)) return cancel();
+      gestureOwners.set(doc, status);
+    }
+    event.preventDefault();
+    if (drag.blocked) return;
+    drag.moving = true;
+    view.cancelAnimationFrame(frame);
+    const offset = resistBounds(Math.max(0, dy), 0, 48);
+    speed = drag.sample(offset, event.timeStamp);
+    drag.armed = dy >= threshold;
+    const phase = drag.armed ? "armed" : "drag";
+    if (status.dataset.phase !== phase) describe(phase);
+    const reduce = skipSpatialMotion(view);
+    paint(reduce ? 0 : offset);
+    icon.style.transform = reduce ? "" : `rotate(${Math.min(1, dy / threshold) * 270}deg)`;
+  }
+
+  scope.listen(page, "touchstart", start, { passive: true });
+  scope.listen(page, "touchmove", move, { passive: false });
+  scope.listen(page, "touchend", event => {
+    if (!drag) return;
+    if (!drag.armed || event.touches.length || !atTop() || event.defaultPrevented) return cancel();
+    speed = drag.sample(position, event.timeStamp);
+    void run("touch");
+  });
+  scope.listen(page, "touchcancel", cancel);
+  scope.listen(doc, "touchstart", e => { if (e.touches.length > 1) cancel(); }, { capture: true, passive: true });
+  scope.listen(button, "click", () => { if (!drag?.moving) void run("button"); });
+  scope.listen(doc, "keydown", e => {
+    if (e.key === "Escape" && (drag || status.dataset.phase)) reset(true);
+  });
+  scope.listen(view, "blur", cancel);
+  scope.listen(view, "resize", cancel);
+  scope.listen(view, "pagehide", () => reset());
+  scope.listen(doc, "visibilitychange", () => { if (doc.hidden && (drag || status.dataset.phase)) reset(); });
+  return {
+    load: () => run("initial"),
+    dispose() {
+      reset();
+      scope.dispose();
+      page.classList.remove("pull-refresh");
+      status.remove();
+    },
+  };
+}
+
+// A swipe can only expose a button. Business actions require a separate click.
+// Leave the keyed row's own translate/scale channels to the list layout engine.
+export function attachSwipeActions(container, selector, actionFor) {
+  const doc = container.ownerDocument;
+  const view = doc.defaultView;
+  const scope = createMotionScope(view);
+  const { distance, edge, fling } = MOTION.gesture;
+  let session = null, drag = null, row = null, button = null;
+  let offset = 0, width = 0, frame = 0, open = false, blockTap = false;
+
+  function release() {
+    if (!drag) return;
+    const id = drag.id;
+    drag = null;
+    if (gestureOwners.get(doc) === container) gestureOwners.delete(doc);
+    if (container.hasPointerCapture?.(id)) container.releasePointerCapture(id);
+  }
+
+  function reset() {
+    if (!row) return;
+    release();
+    session.dispose();
+    if (frame) view.cancelAnimationFrame(frame);
+    frame = offset = width = 0;
+    open = false;
+    const restore = button && doc.activeElement === button ? actionFor(row)?.control : null;
+    button?.remove();
+    row.removeAttribute("data-swiping");
+    row.style.removeProperty("--swipe-x");
+    row.style.removeProperty("--swipe-lead");
+    row.style.removeProperty("--swipe-inset");
+    row.style.removeProperty("--swipe-header-height");
+    row = button = session = null;
+    restore?.focus({ preventScroll: true });
+  }
+
+  function paint(value) {
+    offset = value;
+    row.style.setProperty("--swipe-x", -value + "px");
+    button.style.opacity = String(clamp(value / width, 0, 1));
+  }
+
+  function settle(expand, speed = 0) {
+    if (frame) view.cancelAnimationFrame(frame);
+    frame = 0;
+    open = expand;
+    button.disabled = true;
+    const target = open ? width : 0;
+    const finish = () => {
+      if (!open) return reset();
+      paint(target);
+      button.disabled = false;
+    };
+    if (skipSpatialMotion(view) || lightMotion(view) || offset === target) return finish();
+    const track = createMotionTrack(offset, speed, { min: 0, max: width, snaps: [target] });
+    const start = view.performance.now();
+    function tick(now) {
+      frame = 0;
+      const sample = track((now - start) / 1000);
+      if (sample.done || now - start >= MOTION.reorder) return finish();
+      paint(clamp(sample.position, 0, width + 12));
+      frame = view.requestAnimationFrame(tick);
+    }
+    frame = view.requestAnimationFrame(tick);
+  }
+
+  function reveal() {
+    const action = actionFor(row);
+    if (!action) return false;
+    button = doc.createElement("button");
+    button.type = "button";
+    button.className = "swipe-action primary";
+    button.textContent = action.label;
+    button.disabled = true;
+    row.dataset.swiping = "";
+    row.append(button);
+    width = button.offsetWidth;
+    // Measure once, including localized leading badges. Keep the start of the
+    // identifying text in view while the rest of the foreground keeps moving.
+    const lead = action.text.getBoundingClientRect().left - row.getBoundingClientRect().left - 14;
+    if (action.header) row.style.setProperty("--swipe-header-height", action.header.offsetHeight + "px");
+    row.style.setProperty("--swipe-lead", lead + "px");
+    row.style.setProperty("--swipe-inset", Math.max(0, width - lead) + "px");
+    return width > 0;
+  }
+
+  function move(event) {
+    if (drag?.id !== event.pointerId) return;
+    const dx = drag.x - event.clientX;
+    const dy = Math.abs(event.clientY - drag.y);
+    drag.sample(dx, event.timeStamp);
+    if (!drag.active) {
+      if (Math.max(Math.abs(dx), dy) < distance) return;
+      if (Math.abs(dx) <= dy * 1.35 || (!button && dx < 0)) return reset();
+      if (!button && !reveal()) return reset();
+      if (frame) view.cancelAnimationFrame(frame);
+      frame = 0;
+      drag.start = offset;
+      drag.active = blockTap = true;
+      button.disabled = true;
+      container.setPointerCapture(event.pointerId);
+    }
+    drag.next = resistBounds(drag.start + dx, 0, width, 24);
+    if (!frame) {
+      frame = view.requestAnimationFrame(() => {
+        frame = 0;
+        paint(drag.next);
+      });
+    }
+  }
+
+  function end(event) {
+    if (drag?.id !== event.pointerId) return;
+    const current = drag;
+    release();
+    if (!current.active) {
+      if (!button) return reset();
+      blockTap = true;
+      return settle(false);
+    }
+    const dx = current.x - event.clientX;
+    const velocity = current.sample(dx, event.timeStamp);
+    paint(resistBounds(current.start + dx, 0, width, 24));
+    const flick = Math.abs(velocity) >= fling && Math.abs(dx) >= 16;
+    settle(flick ? velocity > 0 : offset >= width / 2, velocity);
+  }
+
+  function begin(event) {
+    blockTap = false;
+    if (event.target.closest(".swipe-action")) return;
+    const item = event.target.closest(selector);
+    if (event.target.closest("button:not([data-swipe-hit]),a,input,select,textarea,[contenteditable]")) {
+      blockTap = Boolean(button && item === row);
+      return reset();
+    }
+    if (!item || event.defaultPrevented || event.isPrimary === false || event.button !== 0 ||
+        !["touch", "pen"].includes(event.pointerType) || gestureOwners.has(doc) ||
+        // The mobile workspace drawer also reserves the first 28 CSS pixels.
+        event.clientX <= Math.max(28, edge) || event.clientX >= view.innerWidth - edge) return;
+    if (!row) {
+      row = item;
+      session = createMotionScope(view);
+      session.listen(doc, "pointerdown", e => {
+        if (drag || !row.contains(e.target)) reset();
+      }, true);
+      session.listen(doc, "focusin", e => { if (!row.contains(e.target)) reset(); }, true);
+      session.listen(doc, "keydown", e => {
+        if (e.key === "Escape" && button) {
+          e.preventDefault();
+          e.stopPropagation();
+          reset();
+        }
+      }, true);
+      session.listen(doc, "scroll", e => { if (e.target.contains(row)) reset(); }, true);
+      session.listen(doc, "visibilitychange", reset);
+      for (const type of ["blur", "resize", "pagehide", "popstate"]) session.listen(view, type, reset);
+      session.listen(doc, "pointermove", move, { passive: true });
+      // Keep a claimed horizontal flick out of native fling handling. A browser
+      // can otherwise consume the following tap to stop a scroll that never ran.
+      session.listen(container, "touchmove", e => {
+        if (drag?.active && e.cancelable && e.touches.length === 1) e.preventDefault();
+      }, { passive: false });
+      session.listen(doc, "pointerup", end);
+      session.listen(doc, "pointercancel", e => { if (drag?.id === e.pointerId) reset(); });
+      session.listen(container, "lostpointercapture", e => {
+        if (e.target === container && drag?.id === e.pointerId) reset();
+      });
+    }
+    gestureOwners.set(doc, container);
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, sample: createVelocitySampler() };
+    drag.sample(0, event.timeStamp);
+  }
+
+  scope.listen(container, "pointerdown", begin);
+  scope.listen(container, "click", async event => {
+    if (blockTap && event.detail) {
+      blockTap = false;
+    } else if (button && event.target === button && open && !button.disabled) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const action = actionFor(row);
+      const trigger = button;
+      if (!action) return reset();
+      if (action.run) {
+        // Keep the pending button over the original row so a second tap
+        // cannot hit a different control underneath it.
+        action.control.focus({ preventScroll: true });
+        try { await action.run(trigger); }
+        finally { if (button === trigger) reset(); }
+      } else {
+        reset();
+        action.control.focus({ preventScroll: true });
+        action.control.click();
+      }
+      return;
+    } else if (button && row.contains(event.target) && event.detail) {
+      reset();
+    } else {
+      if (button) reset();
+      return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  scope.add(reset);
+  return {
+    reset,
+    // Preserve an unchanged keyed row through background reconciliation.
+    reconcile() { if (row && (!container.contains(row) || !actionFor(row))) reset(); },
+    dispose: () => scope.dispose(),
+  };
+}
+
 function resolveView(container, explicitView) {
   return explicitView || container?.ownerDocument?.defaultView || globalThis.window;
 }
@@ -214,15 +600,39 @@ function defaultKey(element, index) {
   return element?.dataset?.flipKey || element?.dataset?.workspaceKey || element?.id || `__idx_${index}`;
 }
 
-function readRects(container, selector, getKey) {
+function readRects(container, selector, getKey, list, scrollport, win) {
   const result = new Map();
   const elements = container?.querySelectorAll?.(selector) || [];
-  let index = 0;
-  for (const element of elements) {
-    const key = getKey(element, index++);
+  let start = 0;
+  let top = -Infinity, bottom = Infinity;
+  let origin;
+  if (list && elements.length) {
+    // Opt-in, single-column lists only. Intersect the list's own scrollport
+    // with the window, then seek past the prefix instead of measuring every row.
+    origin = container.getBoundingClientRect();
+    const bounds = scrollport ? scrollport.getBoundingClientRect() : origin;
+    top = Math.max(0, bounds.top);
+    bottom = Math.min(win.innerHeight, bounds.bottom);
+    if (top >= bottom) return result;
+    let end = elements.length;
+    while (end - start > MOTION.visibleLimit) {
+      const mid = (start + end) >>> 1;
+      if (elements[mid].getBoundingClientRect().bottom <= top) start = mid + 1;
+      else end = mid;
+    }
+  }
+  for (let index = start; index < elements.length; index++) {
+    const element = elements[index];
     if (element.hidden || element.classList?.contains?.("hidden")) continue;
     const rect = element.getBoundingClientRect?.();
-    if (rect && (rect.width || rect.height)) result.set(key, { element, rect });
+    if (!rect || !(rect.width || rect.height) || rect.bottom <= top) continue;
+    if (list && (rect.top >= bottom || result.size >= MOTION.visibleLimit)) break;
+    const key = getKey(element, index);
+    // Scroll and sibling controls can move the entire list between passes.
+    // Only interpolate the displacement inside the list.
+    if (key != null) result.set(key, { element, index, rect: list ? {
+      left:rect.left-origin.left, top:rect.top-origin.top, width:rect.width, height:rect.height,
+    } : rect });
   }
   return result;
 }
@@ -235,14 +645,16 @@ export function cancelFlips(container, selector = ":scope > *") {
   for (const el of container?.querySelectorAll?.(selector) || []) cancelFlip(el);
 }
 
-export function captureFlipSnapshot(container, { selector = ":scope > *", getKey = defaultKey } = {}) {
-  const snapshot = readRects(container, selector, getKey);
+export function captureFlipSnapshot(container, { selector = ":scope > *", getKey = defaultKey, list = false, scrollport, view } = {}) {
+  const win = resolveView(container, view);
+  const snapshot = list && (skipSpatialMotion(win) || win?.document?.hidden)
+    ? new Map() : readRects(container, selector, getKey, list, scrollport, win);
   for (const entry of snapshot.values()) {
     const state = activeFlips.get(entry.element);
     if (state) Object.assign(entry, state.sample());
   }
   // Never interleave a cancellation/style write with First measurements.
-  cancelFlips(container, selector);
+  cancelFlips(container, list ? ":scope > [data-flip-moving]" : selector);
   return snapshot;
 }
 
@@ -260,6 +672,7 @@ function flipTrack(offset, velocity, duration, coast) {
 export function playFlipSnapshot(container, before, {
   selector = ":scope > *", getKey = defaultKey, duration = MOTION.container,
   scale = true, animateEnter = true, doubleRaf = false, view = null, easing,
+  list = false, scrollport, exit,
 } = {}) {
   const win = resolveView(container, view);
   const running = new Set();
@@ -280,8 +693,9 @@ export function playFlipSnapshot(container, before, {
     cancel();
     return control;
   }
-  const light = lightMotion(win);
-  const lastRects = readRects(container, selector, getKey);
+  const light = lightMotion(win) || (list && container.childElementCount >= MOTION.visibleLimit * 2);
+  const lastRects = readRects(container, selector, getKey, list, scrollport, win);
+  const sharedRows = list && before?.size && [...lastRects.keys()].some(key => before.has(key));
   const plans = [];
   for (const [key, {element, rect:last}] of lastRects) {
     if (typeof element.animate !== "function") continue;
@@ -293,13 +707,15 @@ export function playFlipSnapshot(container, before, {
     const dh = resize ? first.height - last.height : 0;
     const dx = first ? first.left - last.left + dw / 2 : 0;
     const dy = first ? first.top - last.top + dh / 2 : MOTION.distance;
-    const opacity = prior?.opacity ?? (first ? 1 : 0);
+    const opacity = prior?.opacity ?? (first ? 1 : list && !sharedRows ? 0.68 : 0);
     if (Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dw), Math.abs(dh)) < 0.5 && opacity === 1 &&
         !prior?.vx && !prior?.vy) continue;
     // Leave rows outside both viewports in their authoritative layout.
     if (lastRects.size > MOTION.visibleLimit && (last.top > win.innerHeight && (!first || first.top > win.innerHeight) ||
         last.bottom < 0 && (!first || first.bottom < 0))) continue;
-    const ms = light ? MOTION.fast : first ? duration : Math.min(duration, MOTION.drop);
+    // Let neighbours open a gap before exposing text or amounts in new rows.
+    const delay = sharedRows && !first ? MOTION.pressed : 0;
+    const ms = Math.max(1, (light ? MOTION.fast : first ? duration : Math.min(duration, MOTION.drop)) - delay);
     const x = flipTrack(dx, prior?.vx || 0, ms, prior?.release);
     const y = flipTrack(dy, prior?.vy || 0, ms, prior?.release);
     const progress = flipTrack(1000, 0, ms, false);
@@ -317,18 +733,40 @@ export function playFlipSnapshot(container, before, {
       if (opacity !== 1) frame.opacity = clamp(1 - (1 - opacity) * factor, 0, 1);
       frames.push(frame);
     }
-    plans.push({element, frames, ms, x, y, opacity});
+    plans.push({element, frames, ms, x, y, opacity, delay});
+  }
+  // Exit only detached rows explicitly approved by the business owner. No
+  // clone, no hit target, no delay to reconciliation or to the next update.
+  if (list && exit && before?.size) {
+    for (const [key, {element, rect}] of before) {
+      if (element.isConnected || lastRects.has(key) || typeof element.animate !== "function" ||
+          !("inert" in element) || !exit(key, element)) continue;
+      plans.push({element, ms:MOTION.fast, exiting:true,
+        left:rect.left + container.scrollLeft - container.clientLeft,
+        top:rect.top + container.scrollTop - container.clientTop, rect,
+        frames:[{opacity:1}, {opacity:0,offset:0.5}, {opacity:0}]});
+    }
   }
   // WAAPI owns only visual deltas. Never clear/restore the layout transform.
-  for (const {element, frames, ms, x, y, opacity} of plans) {
+  for (const {element, frames, ms, x, y, opacity, delay = 0, exiting, left, top, rect} of plans) {
     cancelFlip(element);
+    if (exiting) {
+      element.inert = true;
+      element.setAttribute("aria-hidden", "true");
+      element.removeAttribute("data-workspace-key");
+      element.dataset.flipExit = "";
+      Object.assign(element.style, { position:"absolute", pointerEvents:"none", left:left+"px", top:top+"px",
+        width:rect.width+"px", height:rect.height+"px", overflow:"hidden" });
+      container.prepend(element);
+    }
     const animation = element.animate(frames, {
-      duration: ms, easing: easing || (light ? MOTION.easing : "linear"), fill:"backwards", composite: "translate" in frames[0] ? "replace" : "add",
+      duration: ms, delay, easing: easing || (light ? MOTION.easing : "linear"), fill:"backwards", composite: exiting || "translate" in frames[0] ? "replace" : "add",
     });
     let raf = null;
     const state = {
       sample() {
-        const time = animation.currentTime || 0;
+        if (exiting) return {};
+        const time = Math.max(0, (animation.currentTime || 0) - delay);
         return { vx:x(time).velocity, vy:y(time).velocity,
           opacity: opacity === 1 ? 1 : Number(win.getComputedStyle(element).opacity) };
       },
@@ -338,6 +776,7 @@ export function playFlipSnapshot(container, before, {
         animation.cancel();
         activeFlips.delete(element);
         element.removeAttribute?.("data-flip-moving");
+        if (exiting) element.remove();
         finish();
       },
     };
@@ -368,6 +807,133 @@ export function flipLayout(container, mutateFn, options = {}) {
   const before = captureFlipSnapshot(container, options);
   mutateFn?.();
   return playFlipSnapshot(container, before, options);
+}
+
+// Only surface paint and a public label travel. The live destination owns
+// layout, focus, hit testing, and all application data from the first frame.
+export function createSharedTransition(view = globalThis.window) {
+  let active;
+  function cancel() {
+    active?.scope.dispose();
+    active = null;
+  }
+
+  function measure(surface, label) {
+    if (!surface?.isConnected || !surface.animate || skipSpatialMotion(view) ||
+        view.document.hidden || lightMotion(view) || !("scale" in surface.style)) return null;
+    const rect = surface.getBoundingClientRect();
+    if (!rect.width || !rect.height || rect.right <= 0 || rect.bottom <= 0 ||
+        rect.left >= view.innerWidth || rect.top >= view.innerHeight) return null;
+    const {visibility, backgroundColor, borderColor, boxShadow, borderTopLeftRadius} = view.getComputedStyle(surface);
+    if (visibility !== "visible") return null;
+    const radius = Math.min(parseFloat(borderTopLeftRadius) || 0, rect.width / 2, rect.height / 2);
+    const paint = {backgroundColor, borderColor, boxShadow,
+      borderRadius: 100 * radius / rect.width + "% / " + 100 * radius / rect.height + "%"};
+    const result = {rect, paint};
+    if (label?.textContent) {
+      const range = view.document.createRange();
+      range.selectNodeContents(label);
+      const lines = range.getClientRects();
+      if (lines.length === 1 && lines[0].width && lines[0].height && lines[0].width <= rect.width) {
+        const {color, font, letterSpacing} = view.getComputedStyle(label);
+        result.title = {text:label.textContent, rect:lines[0], color, font, letterSpacing};
+      }
+    }
+    return result;
+  }
+
+  function capture(key, surface, label) {
+    const first = measure(surface, label);
+    if (first && active?.key === key) {
+      // Reversal starts at the presented bounds, before cancelling the old FLIP.
+      const {layer, box, title} = active;
+      const {backgroundColor, borderColor, borderRadius, boxShadow, opacity} = view.getComputedStyle(box);
+      const snapshot = captureFlipSnapshot(layer);
+      first.rect = snapshot.get("box").rect;
+      first.paint = {backgroundColor, borderColor, borderRadius, boxShadow};
+      first.opacity = Number(opacity);
+      if (first.title && title) first.title.rect = snapshot.get("title").rect;
+    }
+    cancel();
+    return first && {...first, key};
+  }
+
+  function play(first, surface, label, returning = false) {
+    cancel();
+    if (!first) return;
+    const last = measure(surface, label);
+    if (!last) return;
+    const doc = view.document;
+    const scope = createMotionScope(view);
+    const duration = returning ? MOTION.page : MOTION.reorder;
+    const easing = MOTION.easing;
+    const layer = doc.createElement("div");
+    layer.dataset.sharedTransition = "";
+    layer.inert = true;
+    layer.setAttribute("aria-hidden", "true");
+    Object.assign(layer.style, {position:"fixed", inset:"0", pointerEvents:"none", overflow:"hidden", zIndex:"4"});
+    const before = new Map();
+    function part(key, start, end, styles) {
+      const node = doc.createElement("div");
+      node.dataset.flipKey = key;
+      Object.assign(node.style, {position:"absolute", left:end.left+"px", top:end.top+"px",
+        width:end.width+"px", height:end.height+"px", ...styles});
+      layer.append(node);
+      before.set(key, {rect:start});
+      return node;
+    }
+    const box = part("box", first.rect, last.rect, {boxSizing:"border-box", border:"1px solid", ...last.paint});
+    let title;
+    if (first.title && first.title.text === last.title?.text) {
+      const {font, letterSpacing, color, text} = last.title;
+      title = part("title", first.title.rect, last.title.rect, {font, letterSpacing, color,
+        display:"grid", placeContent:"center", whiteSpace:"nowrap"});
+      title.textContent = text;
+    }
+    doc.body.append(layer);
+    active = {key:first.key, scope, layer, box, title};
+    scope.add(() => layer.remove());
+    const finish = () => { if (active?.scope === scope) cancel(); };
+    const animate = (node, frames) => scope.trackAnimation(node.animate(frames, {duration, easing}));
+    try {
+      const flip = playFlipSnapshot(layer, before, {duration, easing});
+      scope.add(flip.cancel);
+      animate(box, [{...first.paint, opacity:first.opacity ?? (returning ? 0.32 : 1)},
+        {...last.paint, opacity:0.52, offset:0.68}, {...last.paint, opacity:0}]);
+      if (title) {
+        // Keep glyph metrics fixed. Interpolating font weight relayouts every frame.
+        animate(title, [{color:first.title.color, opacity:1}, {opacity:1, offset:0.94}, {opacity:0}]);
+        animate(label, [{opacity:0}, {opacity:0, offset:0.94}, {opacity:1}]);
+      }
+      const reveal = animate(surface, [{opacity:returning ? 0.72 : 0.42}, {opacity:1}]);
+      reveal.finished.then(finish, finish);
+    } catch {
+      // Partial WAAPI implementations can reject individual properties.
+      finish();
+      return;
+    }
+    const {scrollX, scrollY} = view;
+    scope.listen(view, "scroll", () => {
+      if (scrollX !== view.scrollX || scrollY !== view.scrollY) finish();
+    }, {passive:true});
+    scope.listen(view, "resize", finish);
+    scope.listen(view, "pagehide", finish);
+    scope.listen(doc, "visibilitychange", finish);
+    scope.listen(doc, "aeris-language-change", finish);
+    scope.listen(view.matchMedia?.("(prefers-reduced-motion: reduce)"), "change", finish);
+    if (view.ResizeObserver) {
+      const observer = new view.ResizeObserver(() => {
+        const rect = surface.getBoundingClientRect();
+        if (!surface.isConnected || Math.abs(rect.width - last.rect.width) > 1 ||
+            Math.abs(rect.height - last.rect.height) > 1) finish();
+      });
+      observer.observe(surface);
+      scope.add(() => observer.disconnect());
+    }
+    scope.timeout(finish, duration + MOTION.fast);
+  }
+
+  return {capture, play, cancel};
 }
 
 /**
@@ -1210,289 +1776,306 @@ export function getScrollLockCount(doc = globalThis.document) {
   return scrollLocks.get(doc) || 0;
 }
 
-function setBackgroundScale(doc, scaleTarget) {
-  // Never transform:scale #v3AppFrame or WebView root containers (breaks layout geometry & Task 27 width invariants).
-  if (scaleTarget?.style) scaleTarget.style.removeProperty("--ds-bg-scale");
-  doc?.body?.classList?.remove("ds-sheet-scaling");
-}
-
-function rubberBand(offset) {
-  // Subtle upward resistance when user pulls above resting position.
-  return -Math.min(28, Math.pow(Math.abs(offset), 0.72));
-}
-
 export function attachSheetAdapter(modalLayer, {
   panel = null,
   onRequestClose = null,
-  scaleTarget = null,
   dismissible = true,
   mobileDrawer = true,
+  swipeDismiss = true,
+  resizable = false,
   doc = modalLayer?.ownerDocument || globalThis.document,
   view = doc?.defaultView || globalThis.window,
 } = {}) {
-  if (!modalLayer) return { dispose() {}, syncMode() {}, reset() {} };
+  const panelEl = panel || modalLayer?.querySelector?.(".modal-panel") || modalLayer?.firstElementChild;
+  if (!panelEl) return { dispose() {}, syncMode() {}, reset() {} };
   if (adapters.has(modalLayer)) return adapters.get(modalLayer);
 
-  const panelEl = panel || modalLayer.querySelector?.(".modal-panel") || modalLayer.firstElementChild;
-  if (!panelEl) return { dispose() {}, syncMode() {}, reset() {} };
-
-  const canSwipeDismiss = dismissible
-    && !modalLayer.hasAttribute?.("data-confirm-only")
-    && modalLayer.getAttribute?.("role") !== "alertdialog"
-    && panelEl.getAttribute?.("role") !== "alertdialog";
-
-  let handleEl = panelEl.querySelector?.(".ds-sheet-handle") || null;
-  let createdHandle = false;
-  if (canSwipeDismiss && mobileDrawer && !handleEl && doc?.createElement) {
-    handleEl = doc.createElement("div");
-    handleEl.className = "ds-sheet-handle";
-    handleEl.setAttribute("aria-hidden", "true");
-    const pill = doc.createElement("span");
-    pill.className = "ds-sheet-handle-pill";
-    handleEl.append(pill);
-    panelEl.prepend(handleEl);
-    createdHandle = true;
+  function allowed() {
+    return mobileDrawer && dismissible && isMobileSheetViewport(view)
+      && !modalLayer.matches("[data-confirm-only], [role=alertdialog]")
+      && !panelEl.matches("[role=alertdialog]");
   }
 
-  let drag = null;
-  let snapAnim = null;
-  let rafId = 0;
+  const actions = panelEl.querySelector("[data-sheet-actions]");
+  const scroll = panelEl.querySelector("[data-sheet-scroll]");
+  const handle = doc.createElement(resizable ? "button" : "div");
+  handle.className = resizable ? "ds-sheet-handle button-ghost" : "ds-sheet-handle";
+  if (resizable) {
+    handle.type = "button";
+    handle.setAttribute("aria-keyshortcuts", "Alt+ArrowUp Alt+ArrowDown");
+  } else {
+    handle.setAttribute("aria-hidden", "true");
+  }
+  const pill = doc.createElement("span");
+  pill.className = "ds-sheet-handle-pill";
+  handle.append(pill);
+  let scope, drag;
+  let frame = 0;
+  let full = 0, half = 0, y = 0;
+  let expanded = false, moving = false, suppressClick = false;
 
-  function resolveScaleTarget() {
-    if (scaleTarget) return scaleTarget;
-    return doc?.querySelector?.(".app-scale-wrap") || doc?.getElementById?.("v3AppFrame") || null;
+  function active() {
+    return scope && allowed() && !modalLayer.inert && modalLayer.isConnected
+      && !modalLayer.matches(".hidden, .is-closing, [aria-hidden=true]");
+  }
+
+  function stop() {
+    if (frame) view.cancelAnimationFrame(frame);
+    frame = 0;
+    if (drag) {
+      const { id } = drag;
+      drag = null;
+      if (gestureOwners.get(doc) === panelEl) gestureOwners.delete(doc);
+      if (handle.hasPointerCapture?.(id)) handle.releasePointerCapture(id);
+    }
+  }
+
+  function label() {
+    if (!resizable) return;
+    handle.setAttribute("aria-label", t(expanded ? "sheet.collapse" : "sheet.expand"));
+  }
+
+  // Use full geometry during a gesture. Only resize the scroll port once
+  // at rest, so its last item and the real action row remain reachable.
+  function rest() {
+    stop();
+    if (moving) {
+      delete panelEl.dataset.sheetDragging;
+      panelEl.style.removeProperty("translate");
+      actions?.style.removeProperty("translate");
+      scroll?.style.removeProperty("padding-bottom");
+      moving = false;
+    }
+    y = expanded ? 0 : half;
+    if (y) panelEl.style.setProperty("--ds-sheet-rest", (full - y) + "px");
+    else panelEl.style.removeProperty("--ds-sheet-rest");
+    if (resizable && handle.isConnected) {
+      panelEl.dataset.sheetStop = y ? "half" : "full";
+      label();
+    }
   }
 
   function syncMode() {
-    const mobile = isMobileSheetViewport(view);
-    const useDrawer = Boolean(mobile && mobileDrawer && canSwipeDismiss);
-    modalLayer.dataset.sheetMode = useDrawer ? "drawer" : "modal";
-    panelEl.classList?.toggle("gesture-sheet", useDrawer);
-    if (handleEl) handleEl.hidden = !useDrawer;
-    return useDrawer;
+    stop();
+    const wasFocused = doc.activeElement === handle;
+    const drawer = allowed();
+    modalLayer.dataset.sheetMode = drawer ? "drawer" : "modal";
+    panelEl.classList.toggle("gesture-sheet", drawer);
+    panelEl.style.removeProperty("--ds-sheet-rest");
+    delete panelEl.dataset.sheetStop;
+    full = half = 0;
+    if (drawer && swipeDismiss && scope) {
+      if (!handle.isConnected) panelEl.prepend(handle);
+      if (resizable) {
+        panelEl.dataset.sheetStop = "full";
+        full = panelEl.offsetHeight;
+        const compact = Math.max(388, Math.round((view.visualViewport?.height || view.innerHeight) * .56));
+        if (full - compact >= 80) half = full - compact;
+        // In a short visual viewport the keyboard already occupies the lower stop.
+        handle.hidden = !half;
+      }
+    } else {
+      handle.remove();
+    }
+    rest();
+    if (wasFocused && (!drawer || handle.hidden)) {
+      panelEl.querySelector("[data-dialog-initial-focus], .modal-close")?.focus({ preventScroll: true });
+    }
+    return drawer;
   }
 
-  function resetVisuals() {
-    if (rafId) view?.cancelAnimationFrame?.(rafId);
-    rafId = 0;
-    try { snapAnim?.cancel(); } catch (_) {}
-    snapAnim = null;
-    drag = null;
-    panelEl.removeAttribute?.("data-sheet-dragging");
-    if (panelEl.style) {
-      panelEl.style.transform = "";
-      panelEl.style.transition = "";
+  function paint(position) {
+    if (!moving) {
+      // Temporarily retain scroll range near the last result as the viewport
+      // grows, so a cancelled pull cannot reset the reader's place.
+      if (y && scroll?.scrollTop) {
+        const padding = parseFloat(view.getComputedStyle(scroll).paddingBottom);
+        scroll.style.paddingBottom = (y + padding) + "px";
+      }
+      panelEl.dataset.sheetDragging = "true";
+      panelEl.style.removeProperty("--ds-sheet-rest");
+      moving = true;
     }
-    if (modalLayer.style) {
-      modalLayer.style.removeProperty("--ds-backdrop-alpha");
-    }
-    const openOther = [...(doc?.querySelectorAll?.(".modal-layer:not(.hidden)") || [])]
-      .some((el) => el !== modalLayer && el.dataset?.sheetWorkspace !== "true");
-    if (!openOther) setBackgroundScale(doc, resolveScaleTarget(), 0, true);
+    y = position;
+    panelEl.style.translate = "0 " + y.toFixed(2) + "px";
+    if (actions) actions.style.translate = "0 " + (-Math.min(y, half)).toFixed(2) + "px";
   }
 
-  function applyDragFrame() {
-    rafId = 0;
-    if (!drag) return;
-    const rawDy = drag.latestY - drag.startY;
-    const dy = rawDy < 0 ? rubberBand(rawDy) : rawDy;
-    drag.currentDy = dy;
-    const panelHeight = Math.max(160, drag.panelHeight || 360);
-    const progress = Math.max(0, Math.min(1, dy / panelHeight));
-    if (panelEl.style) {
-      panelEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
+  function settle(target, velocity = 0, close = false) {
+    stop();
+    const from = y;
+    function finish() {
+      if (!close) expanded = target === 0 && half > 0;
+      rest();
+      if (close && active()) onRequestClose?.("swipe", { currentDy: from });
     }
-    if (modalLayer.style) {
-      modalLayer.style.setProperty("--ds-backdrop-alpha", String(Math.max(0.15, 1 - progress * 0.85).toFixed(3)));
-    }
-    setBackgroundScale(doc, resolveScaleTarget(), 1 - progress, prefersReducedMotion(view));
-  }
-
-  function snapBack() {
-    const startDy = drag?.currentDy || 0;
-    drag = null;
-    panelEl.removeAttribute?.("data-sheet-dragging");
-    if (modalLayer.style) modalLayer.style.removeProperty("--ds-backdrop-alpha");
-    const reduced = prefersReducedMotion(view);
-    setBackgroundScale(doc, resolveScaleTarget(), 1, reduced);
-    if (reduced || typeof panelEl.animate !== "function" || Math.abs(startDy) < 1) {
-      if (panelEl.style) panelEl.style.transform = "";
+    if (skipSpatialMotion(view) || !view.requestAnimationFrame || Math.abs(from - target) < .5) {
+      finish();
       return;
     }
-    if (panelEl.style) panelEl.style.transform = "";
-    snapAnim = panelEl.animate(
-      [
-        { transform: `translate3d(0, ${startDy.toFixed(1)}px, 0)` },
-        { transform: "translate3d(0, 0, 0)" },
-      ],
-      { duration: MOTION.sheet, easing: MOTION.spring, fill: "none" },
-    );
-    const current = snapAnim;
-    const clear = () => { if (snapAnim === current) snapAnim = null; };
-    current.finished.then(clear, clear);
+    const sample = velocity
+      ? createMotionTrack(from, velocity, { min: 0, max: full, snaps: [target] })
+      : seconds => springAt(seconds, from, 0, target);
+    const start = view.performance.now();
+    function tick(now) {
+      frame = 0;
+      if (!active()) return rest();
+      const state = sample((now - start) / 1000);
+      if (state.done || (close && state.position >= full - 1)) return finish();
+      paint(state.position);
+      frame = view.requestAnimationFrame(tick);
+    }
+    frame = view.requestAnimationFrame(tick);
   }
 
-  function findScrollableAncestor(target) {
-    let cur = target;
-    while (cur && cur !== panelEl && cur !== modalLayer) {
-      if (cur.nodeType === 1 && cur.scrollHeight > cur.clientHeight + 2) {
-        const oy = view?.getComputedStyle?.(cur)?.overflowY || "";
-        if (oy === "auto" || oy === "scroll" || oy === "overlay") return cur;
-      }
-      cur = cur.parentElement;
-    }
-    return panelEl.scrollHeight > panelEl.clientHeight + 2 ? panelEl : null;
+  function cancel() {
+    if (!drag && !moving && !frame) return;
+    suppressClick = true;
+    rest();
   }
 
   function onPointerDown(event) {
-    if (drag || event.defaultPrevented || gestureOwners.has(doc) || !canSwipeDismiss || modalLayer.classList?.contains?.("hidden")) return;
-    if (!syncMode()) return;
-    if (event.button !== 0 || event.isPrimary === false) return;
-    const onHandle = handleEl && (event.target === handleEl || handleEl.contains?.(event.target));
-    const interactive = event.target?.closest?.("button, a, input, select, textarea, label, [role='tab']");
-    if (interactive && !onHandle) return;
-    const scroller = onHandle ? null : findScrollableAncestor(event.target);
-    // Allow internal vertical scroll when content is scrolled down unless grabbing the top handle.
-    if (!onHandle && ((panelEl.scrollTop || 0) > 2 || (scroller && (scroller.scrollTop || 0) > 2))) return;
+    if (drag && event.pointerId !== drag.id) return cancel();
+    suppressClick = false;
+    if (!handle.contains(event.target) || event.defaultPrevented || gestureOwners.has(doc)
+        || event.button !== 0 || !event.isPrimary || !active()) return;
+    const edge = MOTION.gesture.edge;
+    if (event.pointerType === "touch" && (event.clientX < edge || event.clientX > view.innerWidth - edge)) return;
+    stop();
+    if (!resizable) full = panelEl.offsetHeight;
+    const sample = createVelocitySampler();
+    sample(event.clientY, event.timeStamp);
+    drag = { id: event.pointerId, x: event.clientX, start: event.clientY, origin: y, sample, moved: false };
+    gestureOwners.set(doc, panelEl);
+    handle.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }
 
-    try { snapAnim?.cancel(); } catch (_) {}
-    snapAnim = null;
-    const now = view?.performance?.now ? view.performance.now() : Date.now();
-    drag = {
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      latestY: event.clientY,
-      prevY: event.clientY,
-      prevAt: now,
-      velocityY: 0,
-      currentDy: 0,
-      moved: false,
-      onHandle: Boolean(onHandle),
-      scroller,
-      panelHeight: panelEl.getBoundingClientRect?.().height || 360,
-    };
-    if (onHandle) event.preventDefault();
+  function update(event) {
+    const dy = event.clientY - drag.start;
+    if (!drag.moved) {
+      const dx = Math.abs(event.clientX - drag.x);
+      if (Math.max(dx, Math.abs(dy)) < MOTION.gesture.distance) return;
+      if (dx >= Math.abs(dy)) return cancel();
+      drag.moved = suppressClick = true;
+    }
+    drag.velocity = drag.sample(event.clientY, event.timeStamp);
+    const raw = drag.origin + dy;
+    drag.next = skipSpatialMotion(view) ? clamp(raw, 0, full) : resistBounds(raw, 0, full);
   }
 
   function onPointerMove(event) {
-    if (!drag || event.pointerId !== drag.pointerId) return;
-    const rawDy = event.clientY - drag.startY;
-    if (!drag.moved) {
-      if (Math.abs(rawDy) < MOTION.gesture.distance) return;
-      // If user scrolls inside body or nested scroll pane, yield to native scroll unless on handle.
-      if (!drag.onHandle && drag.scroller && (rawDy < 0 || (drag.scroller.scrollTop || 0) > 2)) {
-        drag = null;
-        return;
-      }
-      drag.moved = true;
-      panelEl.setAttribute?.("data-sheet-dragging", "true");
+    if (event.pointerId !== drag?.id) return;
+    update(event);
+    if (drag?.moved && !frame) {
+      frame = view.requestAnimationFrame(() => {
+        frame = 0;
+        paint(drag.next);
+      });
     }
-    const now = view?.performance?.now ? view.performance.now() : Date.now();
-    const dt = Math.max(1, now - drag.prevAt);
-    drag.velocityY = (event.clientY - drag.prevY) / dt;
-    drag.prevY = event.clientY;
-    drag.prevAt = now;
-    drag.latestY = event.clientY;
-    if (drag.moved && event.cancelable) event.preventDefault();
-    if (!view?.requestAnimationFrame) applyDragFrame();
-    else if (!rafId) rafId = view.requestAnimationFrame(applyDragFrame);
   }
 
   function onPointerEnd(event) {
-    if (!drag || (event.pointerId !== undefined && event.pointerId !== drag.pointerId)) return;
-    if (rafId) {
-      view?.cancelAnimationFrame?.(rafId);
-      rafId = 0;
-      applyDragFrame();
-    }
-    if (event.type === "pointercancel" || !drag.moved) {
-      snapBack();
+    if (event.pointerId !== drag?.id) return;
+    if (event.type !== "pointerup" || !active()) return cancel();
+    update(event);
+    if (!drag) return;
+    if (!drag.moved) {
+      stop();
+      if (moving) settle(expanded ? 0 : half);
       return;
     }
-    const dy = drag.currentDy;
-    const vy = drag.velocityY;
-    const threshold = Math.min(130, Math.max(72, drag.panelHeight * 0.28));
-    if (dy > threshold || (dy > 56 && vy * 1000 > MOTION.gesture.fling)) {
-      drag = null;
-      panelEl.removeAttribute?.("data-sheet-dragging");
-      const finishClose = () => {
-        if (typeof onRequestClose === "function") {
-          onRequestClose("swipe", { currentDy: dy });
-        } else {
-          resetVisuals();
-        }
-      };
-      if (prefersReducedMotion(view) || typeof panelEl.animate !== "function") {
-        finishClose();
-        return;
-      }
-      if (panelEl.style) panelEl.style.transform = "";
-      snapAnim = panelEl.animate(
-        [
-          { transform: `translate3d(0, ${dy.toFixed(1)}px, 0)` },
-          { transform: "translate3d(0, 100%, 0)" },
-        ],
-        { duration: 160, easing: "cubic-bezier(0.2, 0, 0, 1)", fill: "forwards" },
-      );
-      const closing = snapAnim;
-      closing.finished.then(() => {
-        if (snapAnim !== closing) return;
-        snapAnim = null;
-        closing.cancel();
-        finishClose();
-      }, () => {
-        if (snapAnim === closing) snapAnim = null;
-      });
+    const { next, origin, velocity } = drag;
+    stop();
+    paint(next);
+    // Dismiss only beyond the lower stop,
+    // with deliberate downward travel and no recent upward reversal.
+    const threshold = clamp((full - half) * .30, 80, 150);
+    const fling = MOTION.gesture.fling;
+    if (next - origin > 48 && velocity >= 0 &&
+        (next > half + threshold || (next > half + 56 && velocity >= fling))) {
+      settle(full, velocity, true);
       return;
     }
-    snapBack();
+    const lower = velocity >= fling || (velocity > -fling && next + velocity / MOTION.physics.friction >= half / 2);
+    settle(lower ? half : 0, velocity);
   }
 
-  function onOpened() {
-    resetVisuals();
-    const isDrawer = syncMode();
-    if (!isDrawer && !prefersReducedMotion(view)) {
-      setBackgroundScale(doc, resolveScaleTarget(), 1, false);
-    } else if (isDrawer && !prefersReducedMotion(view)) {
-      setBackgroundScale(doc, resolveScaleTarget(), 1, false);
+  function onKey(event) {
+    if (!active() || event.isComposing || event.defaultPrevented) return;
+    if (event.key === "Escape" && drag) {
+      event.preventDefault();
+      cancel();
+    } else if (half && (event.target === handle || event.altKey)
+        && (event.key === "ArrowUp" || event.key === "ArrowDown")) {
+      event.preventDefault();
+      event.stopPropagation();
+      settle(event.key === "ArrowUp" ? 0 : half);
     }
-    syncModalScrollLock(doc);
   }
 
   function onClosed() {
-    resetVisuals();
+    scope?.dispose();
+    scope = null;
+    half = full = 0;
+    rest();
+    handle.remove();
+    delete panelEl.dataset.sheetStop;
     syncModalScrollLock(doc);
   }
 
-  const onResize = () => {
-    if (!modalLayer.classList?.contains?.("hidden")) syncMode();
-  };
+  function onOpened() {
+    scope?.dispose();
+    scope = createMotionScope(view);
+    suppressClick = false;
+    // Before WebView 139 the software keyboard can cover the results without
+    // changing either viewport. Give an autofocus field space above it.
+    const webView = view.navigator?.userAgent?.match(/\bwv\b.*Chrome\/(\d+)/);
+    expanded = Boolean(resizable && webView && Number(webView[1]) < 139
+      && panelEl.querySelector("input[data-dialog-initial-focus]"));
+    syncMode();
+    syncModalScrollLock(doc);
+    // The design system updates --ds-overlay-height on the next frame.
+    let resizeFrame = 0;
+    function resize() {
+      cancel();
+      if (!resizeFrame) resizeFrame = view.requestAnimationFrame(() => {
+        resizeFrame = 0;
+        syncMode();
+      });
+    }
+    scope.add(() => { if (resizeFrame) view.cancelAnimationFrame(resizeFrame); });
+    scope.listen(view, "resize", resize, { passive: true });
+    if (!swipeDismiss) return;
+    scope.listen(view.visualViewport, "resize", resize, { passive: true });
+    scope.listen(view.visualViewport, "scroll", cancel, { passive: true });
+    scope.listen(view, "blur", cancel);
+    scope.listen(doc, "visibilitychange", cancel);
+    scope.listen(doc, "aeris-language-change", syncMode);
+    scope.listen(doc, "focusin", cancel);
+    scope.listen(doc, "pointerdown", onPointerDown);
+    scope.listen(handle, "pointermove", onPointerMove);
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      scope.listen(handle, type, onPointerEnd);
+    }
+    scope.listen(modalLayer, "keydown", onKey, true);
+    // Releasing capture on Escape or blur can retarget the synthetic click
+    // to the backdrop. Consume the drag's click before any dismissal handler.
+    scope.listen(modalLayer, "click", event => {
+      if (suppressClick && event.detail) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    scope.listen(handle, "click", () => {
+      if (half && active()) settle(expanded ? half : 0);
+    });
+  }
 
-  const moveTarget = doc?.addEventListener ? doc : panelEl;
-  const onBlur = () => { if (drag) snapBack(); };
-  panelEl.addEventListener?.("pointerdown", onPointerDown);
-  moveTarget.addEventListener?.("pointermove", onPointerMove);
-  moveTarget.addEventListener?.("pointerup", onPointerEnd);
-  moveTarget.addEventListener?.("pointercancel", onPointerEnd);
-  view?.addEventListener?.("blur", onBlur);
-  view?.addEventListener?.("resize", onResize, { passive: true });
-
-  syncMode();
   const controller = Object.freeze({
-    syncMode,
-    onOpened,
-    onClosed,
-    reset: resetVisuals,
-    snapBack,
+    syncMode, onOpened, onClosed, reset: rest, snapBack: cancel,
     dispose() {
-      resetVisuals();
-      panelEl.removeEventListener?.("pointerdown", onPointerDown);
-      moveTarget.removeEventListener?.("pointermove", onPointerMove);
-      moveTarget.removeEventListener?.("pointerup", onPointerEnd);
-      moveTarget.removeEventListener?.("pointercancel", onPointerEnd);
-      view?.removeEventListener?.("blur", onBlur);
-      view?.removeEventListener?.("resize", onResize);
-      if (createdHandle) handleEl?.remove?.();
+      onClosed();
       adapters.delete(modalLayer);
     },
   });
@@ -2125,6 +2708,242 @@ export function installMotionGlobal(target = typeof window === "undefined" ? glo
   return api;
 }
 
+// The layout transform always describes the committed selection. Only the
+// decorative marker gets a transient translation and scale, never its hit area.
+const selections = new WeakMap();
+
+function stopSelection(marker) {
+  selections.get(marker)?.animation?.cancel();
+  selections.delete(marker);
+}
+
+export function placeSelectionIndicator(marker, selected, box) {
+  if (!box) {
+    stopSelection(marker);
+    marker.style.opacity = "0";
+    return;
+  }
+  const { x, y, width, height } = box;
+  const previous = selections.get(marker);
+  const view = marker.ownerDocument?.defaultView;
+  const immediate = !view || view.document.hidden || skipSpatialMotion(view)
+    || typeof marker.animate !== "function" || !("translate" in marker.style && "scale" in marker.style);
+  if (previous?.selected === selected && previous.x === x && previous.y === y
+      && previous.width === width && previous.height === height && !immediate) return;
+
+  const move = previous && previous.selected !== selected && !immediate;
+  const from = previous ? [previous.x, previous.y, previous.width, previous.height] : [];
+  let velocity = [];
+  if (move && previous.animation) {
+    // Sample the interpolated pixels, including the first pending frame. Keep
+    // the analytical spring velocity for the handoff, even through reversal.
+    const style = view.getComputedStyle(marker);
+    const [tx, ty] = style.translate.split(" ").map(parseFloat);
+    const [sx, sy = sx] = style.scale.split(" ").map(Number);
+    from[0] += tx || 0;
+    from[1] += ty || 0;
+    from[2] *= sx || 1;
+    from[3] *= sy || 1;
+    velocity = previous.tracks.map(track => track(previous.animation.currentTime || 0).velocity);
+  }
+  previous?.animation?.cancel();
+  const state = { ...box, selected };
+  selections.set(marker, state);
+  const style = marker.style;
+  style.opacity = "1";
+  if (width) style.width = width + "px";
+  if (height) style.height = height + "px";
+  // The individual scale precedes transform. Pivot at the translated top
+  // left so scaling cannot also multiply the marker's destination offset.
+  style.transformOrigin = x + "px " + y + "px";
+  style.transform = y ? `translate3d(${x}px, ${y}px, 0)` : `translateX(${x}px)`;
+  if (!move) return;
+
+  const light = lightMotion(view);
+  const duration = light ? MOTION.fast : MOTION.drop;
+  const steps = light ? 1 : Math.ceil(duration / MOTION.sampleMs);
+  const tracks = [x, y, width, height].map((end, i) =>
+    flipTrack(from[i] - end, light ? 0 : velocity[i] || 0, duration, false));
+  const frames = [];
+  for (let i = 0; i <= steps; i++) {
+    const [dx, dy, dw, dh] = tracks.map(track => i === steps ? 0 : track(duration * i / steps).position);
+    frames.push({
+      translate: `${dx}px ${dy}px`,
+      scale: `${width ? Math.max(1, width + dw) / width : 1} ${height ? Math.max(1, height + dh) / height : 1}`,
+    });
+  }
+  const animation = marker.animate(frames, { duration, easing: light ? MOTION.easing : "linear", fill: "backwards" });
+  state.animation = animation;
+  state.tracks = tracks;
+  const release = () => { state.animation = state.tracks = null; };
+  animation.finished.then(release, release);
+}
+
+function installSelectionIndicators(doc) {
+  const view = doc.defaultView;
+  const scope = createMotionScope(view);
+  const rail = doc.getElementById?.("v3SidebarIndicator");
+  const groups = new Map();
+  const pending = new Set();
+  let frame = null;
+
+  function update(group) {
+    if (!group.isConnected || !groups.has(group)) return;
+    const selected = group.querySelector("[role='tab'][aria-selected='true']")
+      || group.querySelector("[role='tab'].active:not([aria-selected])");
+    let marker = groups.get(group);
+    if (!selected || !selected.offsetWidth || !group.getBoundingClientRect().width) {
+      if (marker) placeSelectionIndicator(marker, null, null);
+      return;
+    }
+    const pill = group.classList.contains?.("ds-segmented") || group.dataset?.indicatorStyle === "pill";
+    if (!marker || marker.isConnected === false) {
+      if (marker) stopSelection(marker);
+      marker = doc.createElement("span");
+      marker.className = pill ? "ds-tab-indicator seg-indicator" : "ds-tab-indicator";
+      marker.setAttribute("aria-hidden", "true");
+      group.classList.add("ds-motion-tabs");
+      group.append(marker);
+      groups.set(group, marker);
+    }
+    let x = selected.offsetLeft;
+    let y = selected.offsetTop || 0;
+    let width = selected.offsetWidth;
+    let height = selected.offsetHeight;
+    for (let parent = selected.offsetParent; parent && parent !== group; parent = parent.offsetParent) {
+      x += parent.offsetLeft;
+      y += parent.offsetTop;
+    }
+    // Resolve fractional inline sizes in the list's own scroll coordinates.
+    // Press transforms belong to the tab, not to the selection marker.
+    const style = view.getComputedStyle?.(selected);
+    if (style && style.transform === "none" && ["none", "1"].includes(style.scale) && style.translate === "none") {
+      const outer = group.getBoundingClientRect();
+      const rect = selected.getBoundingClientRect();
+      const sx = group.offsetWidth / outer.width;
+      const sy = group.offsetHeight / outer.height;
+      x = (rect.left - outer.left) * sx - group.clientLeft + group.scrollLeft;
+      y = (rect.top - outer.top) * sy - group.clientTop + group.scrollTop;
+      width = rect.width * sx;
+      height = rect.height * sy;
+    }
+    // Ordinary lines stay at the bottom of their row on wrapped/vertical lists.
+    if (!pill) {
+      y = group.clientHeight >= 2 * height ? y + height - group.clientHeight : 0;
+      height = 0;
+    }
+    placeSelectionIndicator(marker, selected, { x, y, width, height });
+  }
+
+  function schedule(group) {
+    if (!groups.has(group) || doc.hidden) return;
+    pending.add(group);
+    if (frame !== null) return;
+    frame = view.requestAnimationFrame(() => {
+      frame = null;
+      for (const group of pending) update(group);
+      pending.clear();
+    });
+  }
+
+  const mutations = new view.MutationObserver(records => {
+    for (const { target } of records) {
+      const element = target.nodeType === 3 ? target.parentElement : target;
+      const group = element?.closest?.("[role='tablist']");
+      if (group) schedule(group);
+    }
+  });
+  const options = { subtree: true, attributes: true, attributeFilter: ["aria-selected", "class", "hidden", "aria-orientation"],
+    childList: true, characterData: true };
+  const sizes = typeof view.ResizeObserver === "function" ? new view.ResizeObserver(entries => {
+    for (const { target } of entries) {
+      schedule(target);
+    }
+  }) : null;
+
+  function register(group) {
+    if (!group.isConnected || groups.has(group)) return;
+    groups.set(group, null);
+    mutations.observe(group, options);
+    sizes?.observe(group);
+    update(group);
+  }
+
+  function prune() {
+    let changed = false;
+    for (const [group, marker] of groups) {
+      if (group.isConnected) continue;
+      if (marker) {
+        stopSelection(marker);
+        marker.remove();
+        group.classList.remove("ds-motion-tabs");
+      }
+      sizes?.unobserve(group);
+      pending.delete(group);
+      groups.delete(group);
+      changed = true;
+    }
+    if (changed) {
+      mutations.disconnect();
+      for (const group of groups.keys()) mutations.observe(group, options);
+    }
+  }
+
+  for (const group of doc.querySelectorAll("[role='tablist']")) register(group);
+
+  function refresh() {
+    for (const group of groups.keys()) schedule(group);
+  }
+  function reset() {
+    if (frame !== null) view.cancelAnimationFrame(frame);
+    frame = null;
+    pending.clear();
+    if (rail) stopSelection(rail);
+    for (const marker of groups.values()) if (marker) stopSelection(marker);
+  }
+  function policyChanged() {
+    reset();
+    if (!doc.hidden) refresh();
+  }
+  scope.listen(view, "pagehide", reset);
+  scope.listen(doc, "visibilitychange", policyChanged);
+  scope.listen(view.matchMedia?.("(prefers-reduced-motion: reduce)"), "change", policyChanged);
+  scope.listen(view, "resize", refresh);
+  scope.listen(view, "aeris:layoutchange", refresh);
+  if (!sizes) scope.listen(doc, "click", refresh);
+  doc.fonts?.ready?.then(refresh);
+  if (doc.documentElement?.nodeType === 1) {
+    const policy = new view.MutationObserver(policyChanged);
+    policy.observe(doc.documentElement, { attributes: true, attributeFilter: ["data-android-reduced-motion", "data-p07-ui"] });
+    scope.add(() => policy.disconnect());
+    const dynamic = new view.MutationObserver(records => {
+      let removed = false;
+      for (const record of records) {
+        if (record.removedNodes?.length) removed = true;
+        for (const node of record.addedNodes || []) {
+          if (node.nodeType !== 1) continue;
+          if (node.getAttribute("role") === "tablist") register(node);
+          node.querySelectorAll("[role='tablist']").forEach(register);
+        }
+      }
+      if (removed) prune();
+    });
+    dynamic.observe(doc.documentElement, { childList: true, subtree: true });
+    scope.add(() => dynamic.disconnect());
+  }
+  return () => {
+    scope.dispose();
+    reset();
+    mutations.disconnect();
+    sizes?.disconnect();
+    for (const [group, marker] of groups) {
+      marker?.remove();
+      group.classList.remove("ds-motion-tabs");
+    }
+    groups.clear();
+  };
+}
+
 const installed = new WeakMap();
 export function installMotionSystem(doc = globalThis.document) {
   if (!doc?.addEventListener) return () => {};
@@ -2135,9 +2954,6 @@ export function installMotionSystem(doc = globalThis.document) {
   const keyboardTargets = new Map();
   const disposers = [];
   const disclosures = new WeakMap();
-  const indicators = new Map();
-  const indicatorFrames = new Map();
-  const observedTablists = new Set();
   const clock = () => view.performance.now();
 
   const resolveInteractiveTarget = (node) => {
@@ -2159,7 +2975,7 @@ export function installMotionSystem(doc = globalThis.document) {
   }
 
   function press(node) {
-    if (!usable(node) || node.hasAttribute?.("data-widget-drag") || node.hasAttribute?.("data-drag-handle") || node.hasAttribute?.("data-workspace-drag-handle")) return;
+    if (!usable(node) || node.hasAttribute?.("data-drag-handle") || node.hasAttribute?.("data-workspace-drag-handle")) return;
     clear(node);
     pressed.set(node, { at: clock(), timer: null });
     node.setAttribute?.("data-aeris-pressed", "true");
@@ -2346,180 +3162,7 @@ export function installMotionSystem(doc = globalThis.document) {
   disclosureObserver.observe(doc.documentElement, { subtree: true, attributes: true, attributeFilter: ["open"] });
   disposers.push(() => disclosureObserver.disconnect());
 
-  const wasHiddenGroups = new WeakSet();
-
-  function updateIndicator(group, { snap = false } = {}) {
-    if (!group?.isConnected) return;
-    const selected = group.querySelector("[role='tab'][aria-selected='true']") || group.querySelector("[role='tab'].active");
-    if (!selected) return;
-    let indicator = indicators.get(group);
-    const snapMount = snap || !indicator || wasHiddenGroups.has(group);
-    wasHiddenGroups.delete(group);
-    if (!indicator) {
-      indicator = doc.createElement("span");
-      const segmented = group.classList?.contains?.("ds-segmented") || group.dataset?.indicatorStyle === "pill";
-      indicator.className = segmented ? "ds-tab-indicator seg-indicator" : "ds-tab-indicator";
-      indicator.setAttribute("aria-hidden", "true");
-      group.append(indicator);
-      group.classList.add("ds-motion-tabs");
-      indicators.set(group, indicator);
-    }
-    let left = selected.offsetLeft;
-    let top = selected.offsetTop || 0;
-    let width = selected.offsetWidth;
-    let height = selected.offsetHeight;
-    let parent = selected.offsetParent;
-    while (parent && parent !== group) {
-      left += parent.offsetLeft;
-      top += parent.offsetTop || 0;
-      parent = parent.offsetParent;
-    }
-    // Use subpixel bounding coordinates when tab is untransformed, normalizing any
-    // ancestor CSS transform scale (e.g., modal entrance scale(0.955) -> 1).
-    if (view?.getComputedStyle && selected.getBoundingClientRect && group.getBoundingClientRect) {
-      const selStyle = view.getComputedStyle(selected);
-      const grpRect = group.getBoundingClientRect();
-      const selRect = selected.getBoundingClientRect();
-      const grpLayoutW = group.offsetWidth || 0;
-      const grpLayoutH = group.offsetHeight || 0;
-      const scaleX = grpLayoutW > 0 && grpRect.width > 0 ? grpRect.width / grpLayoutW : 1;
-      const scaleY = grpLayoutH > 0 && grpRect.height > 0 ? grpRect.height / grpLayoutH : 1;
-      if (grpRect.width > 0 && selRect.width > 0 && (!selStyle?.transform || selStyle.transform === "none")) {
-        left = (selRect.left - grpRect.left) / scaleX - (group.clientLeft || 0) + (group.scrollLeft || 0);
-        top = (selRect.top - grpRect.top) / scaleY - (group.clientTop || 0) + (group.scrollTop || 0);
-        width = selRect.width / scaleX;
-        height = selRect.height / scaleY;
-      }
-    }
-    if (snapMount) indicator.style.transition = "none";
-    indicator.style.width = `${width}px`;
-    if (indicator.classList?.contains?.("seg-indicator")) {
-      indicator.style.height = `${height}px`;
-      indicator.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-    } else {
-      indicator.style.transform = `translateX(${left}px)`;
-    }
-    if (snapMount) {
-      void indicator.offsetWidth;
-      indicator.style.transition = "";
-    }
-  }
-
-  function scheduleIndicator(group) {
-    if (!group || !group.isConnected) return;
-    if (group.getBoundingClientRect().width <= 0) {
-      wasHiddenGroups.add(group);
-      return;
-    }
-    if (indicatorFrames.has(group)) return;
-    indicatorFrames.set(group, view.requestAnimationFrame(() => {
-      indicatorFrames.delete(group);
-      if (group.isConnected && group.getBoundingClientRect().width > 0) updateIndicator(group);
-      else wasHiddenGroups.add(group);
-    }));
-  }
-
-  const tabObserver = new view.MutationObserver((records) => {
-    for (const record of records) {
-      const group = record.target.closest?.("[role='tablist']");
-      if (group) scheduleIndicator(group);
-    }
-  });
-
-  function pruneDisconnectedTablists() {
-    let pruned = 0;
-    for (const group of [...observedTablists]) {
-      if (group?.isConnected) continue;
-      observedTablists.delete(group);
-      indicators.get(group)?.remove?.();
-      indicators.delete(group);
-      const pendingFrame = indicatorFrames.get(group);
-      if (pendingFrame) {
-        view.cancelAnimationFrame(pendingFrame);
-        indicatorFrames.delete(group);
-      }
-      pruned += 1;
-    }
-    if (pruned > 0) {
-      tabObserver.disconnect();
-      for (const group of observedTablists) {
-        tabObserver.observe(group, { subtree: true, attributes: true, attributeFilter: ["aria-selected", "class"] });
-      }
-    }
-    return pruned;
-  }
-
-  const resizeObserver = typeof view.ResizeObserver === "function"
-    ? new view.ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const target = entry.target;
-        if (target?.isConnected && observedTablists.has(target)) scheduleIndicator(target);
-      }
-    })
-    : null;
-
-  function registerTabGroup(group) {
-    if (!group || !group.isConnected || observedTablists.has(group)) return;
-    observedTablists.add(group);
-    tabObserver.observe(group, { subtree: true, attributes: true, attributeFilter: ["aria-selected", "class"] });
-    resizeObserver?.observe(group);
-    if (group.getBoundingClientRect().width > 0) updateIndicator(group);
-  }
-
-  const initialTabGroups = [...doc.querySelectorAll("[role='tablist']")];
-  for (const group of initialTabGroups) registerTabGroup(group);
-
-  listen("click", () => {
-    // Covers a tablist revealed by navigation; prune stale groups first.
-    pruneDisconnectedTablists();
-    for (const group of observedTablists) scheduleIndicator(group);
-  }, { capture: false });
-
-  // Also discover dynamically mounted [role='tablist'] nodes in real DOM documents, and prune detached ones.
-  if (doc.documentElement?.nodeType === 1) {
-    const dynamicTabObserver = new view.MutationObserver((records) => {
-      let hadRemoval = false;
-      for (const record of records) {
-        if (record.removedNodes?.length) hadRemoval = true;
-        for (const node of record.addedNodes || []) {
-          if (node.nodeType !== 1) continue;
-          if (node.getAttribute?.("role") === "tablist") registerTabGroup(node);
-          node.querySelectorAll?.("[role='tablist']")?.forEach(registerTabGroup);
-        }
-      }
-      if (hadRemoval) pruneDisconnectedTablists();
-    });
-    dynamicTabObserver.observe(doc.documentElement, { childList: true, subtree: true });
-    disposers.push(() => dynamicTabObserver.disconnect());
-  }
-
-  disposers.push(() => {
-    tabObserver.disconnect();
-    resizeObserver?.disconnect();
-    for (const frame of indicatorFrames.values()) view.cancelAnimationFrame(frame);
-    indicatorFrames.clear();
-  });
-
-  const resize = () => {
-    pruneDisconnectedTablists();
-    for (const group of observedTablists) {
-      if (group.isConnected && group.getBoundingClientRect().width > 0) {
-        updateIndicator(group, { snap: true });
-        view.requestAnimationFrame(() => {
-          if (group.isConnected && group.getBoundingClientRect().width > 0) {
-            updateIndicator(group, { snap: true });
-          }
-        });
-      }
-    }
-  };
-  view.addEventListener("resize", resize);
-  view.addEventListener("aeris:layoutchange", resize);
-  disposers.push(() => {
-    view.removeEventListener("resize", resize);
-    view.removeEventListener("aeris:layoutchange", resize);
-  });
-  doc.fonts?.ready?.then(() => resize()).catch(() => {});
+  disposers.push(installSelectionIndicators(doc));
 
   // Scroll-progress & Bento internal parallax controller (auto-tracks [data-scroll-3d] & [data-bento-wall]).
   const scrollController = createScrollProgressController({ root: doc, doc, view });
@@ -2532,12 +3175,6 @@ export function installMotionSystem(doc = globalThis.document) {
   const dispose = () => {
     reset();
     for (const cleanup of disposers) cleanup();
-    for (const [group, indicator] of indicators) {
-      indicator.remove();
-      group.classList.remove("ds-motion-tabs");
-    }
-    observedTablists.clear();
-    indicators.clear();
     doc.documentElement.removeAttribute?.("data-aeris-motion-ready");
     installed.delete(doc);
   };

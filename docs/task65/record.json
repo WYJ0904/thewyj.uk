@@ -1,0 +1,56 @@
+{
+  "mode": "record",
+  "environment": "Chrome + local Pages handlers and temporary D1",
+  "checks": [
+    "status real touch refresh",
+    "changelog real touch refresh"
+  ],
+  "reads": [
+    {
+      "action": "initial",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 3702
+    },
+    {
+      "action": "slow pull",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1946
+    },
+    {
+      "action": "503",
+      "path": "/api/observability/public",
+      "method": "GET",
+      "status": 503,
+      "elapsedMs": 684
+    },
+    {
+      "action": "initial",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1170
+    },
+    {
+      "action": "slow pull",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 200,
+      "elapsedMs": 1402
+    },
+    {
+      "action": "503",
+      "path": "/api/changelog",
+      "method": "GET",
+      "status": 503,
+      "elapsedMs": 608
+    }
+  ],
+  "errors": [],
+  "browser": "159.0.8154.59",
+  "outboxClaims": 0,
+  "passed": true
+}

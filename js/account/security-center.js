@@ -1,22 +1,22 @@
 import {
   ui, privacyField, dataText,
-} from "./security-copy.js?release=20261219-aeris-task58-workspaces-r3";
+} from "./security-copy.js?release=20261219-aeris-workspace-grid-r2";
 export {
   securityCopy, privacyGlossary, privacyField, dataUICopy,
-} from "./security-copy.js?release=20261219-aeris-task58-workspaces-r3";
+} from "./security-copy.js?release=20261219-aeris-workspace-grid-r2";
 import {
   BACKUP_FORMAT, BACKUP_MAX_BYTES, clientEncryptEnvelope, clientDecryptContainer,
   triggerBrowserDownload,
-} from "./backup-envelope.js?release=20261219-aeris-task58-workspaces-r3";
-import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-task58-workspaces-r3";
-import { t } from '../core/i18n.js?release=20261219-aeris-task58-workspaces-r3';
-import { inboxCopy } from './event-copy.js?release=20261219-aeris-task58-workspaces-r3';
-import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-task58-workspaces-r3';
+} from "./backup-envelope.js?release=20261219-aeris-workspace-grid-r2";
+import { escapeHtml as esc } from "../core/html.js?release=20261219-aeris-workspace-grid-r2";
+import { t } from '../core/i18n.js?release=20261219-aeris-workspace-grid-r2';
+import { inboxCopy } from './event-copy.js?release=20261219-aeris-workspace-grid-r2';
+import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261219-aeris-workspace-grid-r2';
 
-import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-task58-workspaces-r3';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-task58-workspaces-r3';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-task58-workspaces-r3';
-import { prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-task58-workspaces-r3';
+import { updateCopyrightYear } from './policy-page.js?release=20261219-aeris-workspace-grid-r2';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261219-aeris-workspace-grid-r2';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261219-aeris-workspace-grid-r2';
+import { attachSwipeActions, prefersReducedMotion } from '../core/motion.js?release=20261219-aeris-workspace-grid-r2';
 
 const date=value=>value && Number.isFinite(Date.parse(value)) ? formatDateTime(new Date(value),{dateStyle:'short',timeStyle:'medium'}) : ui('security.noRecord');
 const labels={get none(){return ui('security.off')},get email(){return ui('security.email')},get totp(){return ui('security.totp')}};
@@ -50,6 +50,7 @@ export function createSecurityCenter({
   const $=id=>document.getElementById(id);
   let pendingPrompt=null,owner='',badgeAt=0,badgePromise=null,filter='all',category='',page=1,selectedKey='',inboxSeq=0,inboxState=null,inboxOffline=false,mailState=null,policyConfig=null,consentPromise=null,backupPrecheckState=null,privacyState=null,privacyPreviewState=null,privacyRequestsState=null,privacyTab='data',prefsState=null,prefsPromise=null;
   const inboxCache=new Map();
+  let inboxSwipe, archiving=new Set();
   let activeDetailAnim=null,activeListAnim=null,activeSwipeAnim=null,inboxShellBound=false;
   const inboxCacheKey=(f=filter,c=category,p=page)=>`${f}|${c}|${p}`;
   const key=()=>`${getSession() || ''}:${getAccount()?.id || ''}`;
@@ -85,7 +86,7 @@ export function createSecurityCenter({
         node.querySelector('[data-task27-close]').addEventListener('click',()=>closeModal(id,true));
       }
       document.body.append(node);
-      new MutationObserver(()=>{if(node.classList.contains('hidden')){if(id==='task27Prompt'&&pendingPrompt){pendingPrompt.reject(Object.assign(new Error(t('connection.cancel')),{code:'security_prompt_cancelled'}));pendingPrompt=null;}node.querySelectorAll('input[type=password],input[autocomplete=one-time-code]').forEach(input=>{input.value='';});if(id==='task29BackupModal'){backupPrecheckState=null;const fi=node.querySelector('#backupRestoreFileInput');if(fi)fi.value='';}if(id==='task27Secrets'||id==='task27Prompt')node.querySelector('[data-task27-body]').replaceChildren();}}).observe(node,{attributes:true,attributeFilter:['class']});
+      new MutationObserver(()=>{if(node.classList.contains('hidden')){if(id==='task27Inbox')inboxSwipe?.reset();if(id==='task27Prompt'&&pendingPrompt){pendingPrompt.reject(Object.assign(new Error(t('connection.cancel')),{code:'security_prompt_cancelled'}));pendingPrompt=null;}node.querySelectorAll('input[type=password],input[autocomplete=one-time-code]').forEach(input=>{input.value='';});if(id==='task29BackupModal'){backupPrecheckState=null;const fi=node.querySelector('#backupRestoreFileInput');if(fi)fi.value='';}if(id==='task27Secrets'||id==='task27Prompt')node.querySelector('[data-task27-body]').replaceChildren();}}).observe(node,{attributes:true,attributeFilter:['class']});
     }
     return node;
   }
@@ -321,6 +322,7 @@ export function createSecurityCenter({
     const host=body(node);
     let root=host.querySelector('.nc-root');
     if(root?.lang===displayLanguage())return root;
+    inboxSwipe?.reset();
     const cats=[...NC_CATEGORIES,...(getAccount()?.is_admin?[{key:'admin',label:ui('security.admin')}]:[])];
     host.innerHTML=`
       <div class="nc-root" lang="${displayLanguage()}">
@@ -362,6 +364,18 @@ export function createSecurityCenter({
     root=host.querySelector('.nc-root');
     if(!inboxShellBound){
       inboxShellBound=true;
+      inboxSwipe=attachSwipeActions(host,'.nc-item[data-nc-key]',row=>{
+        const message=inboxState?.messages?.find(m=>msgKey(m)===row.dataset.ncKey);
+        if(!message||inboxOffline||archiving.has(msgKey(message))||node.classList.contains('hidden'))return;
+        const control=row.querySelector('.nc-item-hit');
+        return {
+          label:ui(message.archived_at?'security.restore':'security.archive'),
+          text:row.querySelector('.nc-item-main'),
+          header:row.querySelector('.nc-item-top'),
+          control,
+          run:button=>archiveMessage(node,button,message,control),
+        };
+      });
       host.addEventListener('click',event=>{
         const target=event.target;
         if(!(target instanceof Element))return;
@@ -419,13 +433,8 @@ export function createSecurityCenter({
         }
         const archBtn=target.closest('[data-archive-id]');
         if(archBtn&&!archBtn.disabled){
-          const s=archBtn.dataset.archiveSource,id=archBtn.dataset.archiveId,nextArch=archBtn.dataset.archiveNext==='true';
-          void runInboxButton(node,archBtn,async()=>{
-            await animateItemDismiss(node,`${s}:${id}`);
-            await api('/api/notifications/archive',{source:s,id,archived:nextArch});
-            if(selectedKey===`${s}:${id}`)selectedKey='';
-            inboxCache.clear();broadcastNotifSync();await drawInbox({forceNetwork:true});
-          });
+          const message=inboxState?.messages?.find(m=>m.source===archBtn.dataset.archiveSource&&m.id===archBtn.dataset.archiveId);
+          if(message)void archiveMessage(node,archBtn,message);
           return;
         }
         const delBtn=target.closest('[data-delete-id]');
@@ -495,6 +504,49 @@ export function createSecurityCenter({
     return root;
   }
 
+  async function archiveMessage(node,button,message,anchor=button){
+    const itemKey=msgKey(message),pending=archiving,snapshot=key();
+    if(inboxOffline||pending.has(itemKey)||!getSession()||!getAccount())return;
+    const {source,id}=message,archived=!message.archived_at;
+    const index=inboxState.messages.indexOf(message);
+    const current=()=>snapshot===key()&&pending===archiving;
+    pending.add(itemKey);
+    anchor?.setAttribute('aria-busy','true');
+    button.disabled=true;
+    status(node,'');
+    try{
+      const reply=await api('/api/notifications/archive',{source,id,archived});
+      if(!current())return;
+      if(reply?.ok!==true||reply.source!==source||reply.id!==id||reply.action!==(archived?'archive':'unarchive')){
+        throw new Error(ui('security.failure'));
+      }
+      if(selectedKey===itemKey)selectedKey='';
+      inboxCache.clear();
+      const offOwner=getOfflineOwner();
+      if(offOwner)offlineDrafts?.remove(offOwner,'notifications:inbox');
+      broadcastNotifSync();
+      if(node.classList.contains('hidden'))return;
+      const restore=docFocus();
+      await drawInbox({forceNetwork:true});
+      if(current()&&restore&&docFocus()&&!node.classList.contains('hidden')){
+        const hits=node.querySelectorAll('.nc-item-hit');
+        (hits[Math.min(index,hits.length-1)]||node.querySelector('[data-inbox-refresh]'))?.focus({preventScroll:true});
+      }
+    }catch(error){
+      if(current())status(node,error.message||ui('security.failure'));
+    }finally{
+      pending.delete(itemKey);
+      anchor?.removeAttribute('aria-busy');
+      if(button.isConnected&&current()){
+        button.disabled=false;
+        if(docFocus()&&!node.classList.contains('hidden'))anchor.focus({preventScroll:true});
+      }
+    }
+    function docFocus(){
+      return document.activeElement===anchor||document.activeElement===document.body;
+    }
+  }
+
   async function runInboxButton(node,button,callback){
     if(button.disabled)return;
     button.disabled=true;status(node,'');
@@ -553,6 +605,7 @@ export function createSecurityCenter({
       const v=btn.dataset.ncFilter||'all',active=filter===v;
       btn.classList.toggle('is-active',active);
       btn.setAttribute('aria-selected',active?'true':'false');
+      btn.tabIndex=active?0:-1;
       if(v==='unread')btn.textContent=unreadTotal?ui('security.countUnread',{count:unreadTotal}):ui('security.unread');
     });
     const cats=[...NC_CATEGORIES,...(getAccount()?.is_admin?[{key:'admin',label:ui('security.admin')}]:[])];
@@ -628,6 +681,7 @@ export function createSecurityCenter({
   }
 
   function renderInboxSkeleton(node){
+    inboxSwipe?.reset();
     const root=ensureInboxShell(node);
     const listPane=root.querySelector('[data-nc-list-pane]');
     if(listPane)listPane.innerHTML='<div class="nc-skeleton-list"><div class="nc-skeleton-row"></div><div class="nc-skeleton-row"></div><div class="nc-skeleton-row"></div><div class="nc-skeleton-row"></div></div>';
@@ -635,11 +689,13 @@ export function createSecurityCenter({
   }
 
   async function renderInboxState(node,data,{offline=false,animateList=false,preserveScroll=true}={}){
+    const seq=inboxSeq,snapshot=key();
     const root=ensureInboxShell(node);
     const listPane=root.querySelector('[data-nc-list-pane]');
     const prevScrollTop=preserveScroll&&listPane?listPane.scrollTop:0;
     inboxState=data;inboxOffline=offline;setBadge(data.unread_count);
     const pendingSet=await pendingReadQueueSet();
+    if(seq!==inboxSeq||snapshot!==key())return;
     inboxPendingReadKeys=pendingSet;
     const messages=(data.messages||[]).map(m=>pendingSet.has(msgKey(m))?{...m,_pending_sync:true}:m);
     inboxState={...data,messages};
@@ -662,7 +718,7 @@ export function createSecurityCenter({
       const copy=inboxCopy(m);
       const snippet=String(copy.body||'').replace(/\s+/g,' ').trim().slice(0,84);
       return `<article class="nc-item${unread?' is-unread':''}${sel?' is-selected':''}" data-nc-key="${esc(k)}">
-        <button type="button" class="nc-item-hit" data-select-id="${esc(m.id)}" data-select-source="${esc(m.source)}">
+        <button type="button" class="nc-item-hit" data-swipe-hit data-select-id="${esc(m.id)}" data-select-source="${esc(m.source)}">
           <span class="nc-item-icon-wrap"><span class="nc-item-icon is-${esc(cat)}">${NC_CAT_ICONS[cat]||NC_CAT_ICONS.security}</span></span>
           <span class="nc-item-main">
             <span class="nc-item-top">
@@ -687,6 +743,7 @@ export function createSecurityCenter({
     }).join('')}</div>`).join(''):`<div class="nc-empty"><div class="nc-empty-ghost-rows" aria-hidden="true"><span></span><span></span><span></span></div><div class="nc-empty-icon">${NC_CAT_ICONS[category||'system']||NC_CAT_ICONS.system}</div><p>${esc(emptyText)}</p></div>`;
 
     if(listPane){
+      inboxSwipe?.reset();
       listPane.innerHTML=`<div class="task27-inbox-list">${listHtml}</div>`;
       listPane.scrollTop=preserveScroll?prevScrollTop:0;
       if(animateList){
@@ -890,6 +947,7 @@ export function createSecurityCenter({
       }
       if(!silent){
         const listPane=node.querySelector('[data-nc-list-pane]');
+        inboxSwipe?.reset();
         if(listPane)listPane.innerHTML=`<div class="nc-empty"><p>${esc(error?.message||ui('security.syncFailure'))}</p><button type="button" class="button-secondary" data-inbox-retry>${esc(ui('security.retry'))}</button></div>`;
       }
       throw error;
@@ -1527,7 +1585,7 @@ export function createSecurityCenter({
     }).finally(()=>{inlineSecurityPromise=null;});
     return inlineSecurityPromise;
   }
-  function updateAccount(){const current=key();if(current!==owner){owner=current;badgeAt=0;lastInboxSyncAt=0;selectedKey='';inboxState=null;inboxOffline=false;inboxCache.clear();inboxPendingReadKeys=new Set();prefsState=null;prefsPromise=null;mailState=null;backupPrecheckState=null;privacyState=null;privacyPreviewState=null;privacyRequestsState=null;inlineSecurityData=null;inlineProfileData=null;inlineSecurityPromise=null;setBadge(0);setOverviewEmailLabel(getSession()&&getAccount()?ui('security.read'):ui('security.signedOut'));for(const id of ['task27Security','task27Inbox','task27Mail','task27Prompt','task27Secrets','task29BackupModal','task30PrivacyModal'])if($(id))closeModal(id,true);}
+  function updateAccount(){const current=key();if(current!==owner){inboxSwipe?.reset();archiving=new Set();inboxSeq++;owner=current;badgeAt=0;lastInboxSyncAt=0;selectedKey='';inboxState=null;inboxOffline=false;inboxCache.clear();inboxPendingReadKeys=new Set();prefsState=null;prefsPromise=null;mailState=null;backupPrecheckState=null;privacyState=null;privacyPreviewState=null;privacyRequestsState=null;inlineSecurityData=null;inlineProfileData=null;inlineSecurityPromise=null;setBadge(0);setOverviewEmailLabel(getSession()&&getAccount()?ui('security.read'):ui('security.signedOut'));for(const id of ['task27Security','task27Inbox','task27Mail','task27Prompt','task27Secrets','task29BackupModal','task30PrivacyModal'])if($(id))closeModal(id,true);}
     void isSupported().then(supported=>{if(current!==key())return;const authenticated=Boolean(getSession()&&getAccount());$('notificationBellBtn')?.classList.toggle('hidden',!authenticated||!supported);$('securityCenterMenuBtn')?.classList.toggle('hidden',!authenticated||!supported);$('openSecurityCenterBtn')?.classList.toggle('hidden',!supported);$('accountBackupOpen')?.classList.toggle('hidden',!authenticated);$('accountPrivacyOpen')?.classList.toggle('hidden',!authenticated);$('finOpenBackupBtn')?.classList.toggle('hidden',!authenticated);$('task27MailOpenBtn')?.classList.toggle('hidden',!getAccount()?.is_admin||!supported||policyConfig?.mail_center_integrated===true);$('forgotPasswordBtn')?.classList.toggle('hidden',!supported);$('adminNewSecretInput')?.closest('.admin-secret-field')?.classList.toggle('hidden',supported);$('adminNewSecretInput')?.closest('.admin-secret-field')?.setAttribute('aria-hidden',String(supported));$('generateAdminSecretBtn')?.classList.toggle('hidden',supported);if($('generateAdminSecretBtn'))$('generateAdminSecretBtn').disabled=supported;if(authenticated&&supported)void refreshBadge();if(authenticated&&!$('accountModal')?.classList.contains('hidden'))void loadInlineSecurity();}).catch(()=>{});}
   let policyRequest = null;
   async function policies() {

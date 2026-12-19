@@ -1,0 +1,163 @@
+{
+  "before": {
+    "chrome": "159.0.8154.59",
+    "count": 1289,
+    "p50": 4.200000000000728,
+    "p95": 8.399999999999636,
+    "max": 20.899999999999636,
+    "over25": 0,
+    "missed60": 0,
+    "tasks": [],
+    "LayoutCount": 16,
+    "RecalcStyleCount": 494,
+    "TaskDuration": 1.197684,
+    "ScriptDuration": 0.087481,
+    "JSHeapUsedSize": 73332,
+    "JSEventListeners": 0,
+    "Nodes": 0
+  },
+  "after": {
+    "chrome": "159.0.8154.59",
+    "count": 1391,
+    "p50": 4.199999999998909,
+    "p95": 4.299999999999272,
+    "max": 10.199999999998909,
+    "over25": 0,
+    "missed60": 0,
+    "tasks": [],
+    "LayoutCount": 32,
+    "RecalcStyleCount": 1637,
+    "TaskDuration": 1.70599,
+    "ScriptDuration": 0.094278,
+    "JSHeapUsedSize": 113008,
+    "JSEventListeners": 0,
+    "Nodes": 0
+  },
+  "normal": [
+    {
+      "t": 0,
+      "y": 335
+    },
+    {
+      "t": 16,
+      "y": 330.8631286621094
+    },
+    {
+      "t": 32,
+      "y": 303.97314453125
+    },
+    {
+      "t": 64,
+      "y": 226.48312377929688
+    },
+    {
+      "t": 96,
+      "y": 161.4031219482422
+    },
+    {
+      "t": 128,
+      "y": 121.31312561035156
+    },
+    {
+      "t": 192,
+      "y": 92.88312530517578
+    },
+    {
+      "t": 280,
+      "y": 91.02312469482422
+    },
+    {
+      "t": 512,
+      "y": 92.203125
+    }
+  ],
+  "reduced": [
+    {
+      "t": 0,
+      "y": 335
+    },
+    {
+      "t": 16,
+      "y": 92.203125
+    },
+    {
+      "t": 32,
+      "y": 92.203125
+    },
+    {
+      "t": 64,
+      "y": 92.203125
+    },
+    {
+      "t": 96,
+      "y": 92.203125
+    },
+    {
+      "t": 128,
+      "y": 92.203125
+    },
+    {
+      "t": 192,
+      "y": 92.203125
+    },
+    {
+      "t": 280,
+      "y": 92.203125
+    },
+    {
+      "t": 512,
+      "y": 92.203125
+    }
+  ],
+  "webView": {
+    "ua": "Mozilla/5.0 (Linux; Android 16; sdk_gphone64_x86_64 Build/BE2A.250530.026.F3; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/133.0.6943.137 Mobile Safari/537.36",
+    "width": 412,
+    "height": 915,
+    "dpr": 2.625,
+    "start": "half",
+    "drag": "full",
+    "cancel": "full",
+    "keyboard": {
+      "inner": 915,
+      "visible": 915.047607421875,
+      "offset": 0,
+      "top": 166.57142639160156,
+      "bottom": 210.57142639160156,
+      "panelBottom": 915.0476226806641,
+      "focus": "commandPaletteInput"
+    },
+    "api": {
+      "vk": true,
+      "rect": {
+        "x": 0,
+        "y": 0,
+        "width": 0,
+        "height": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0,
+        "left": 0
+      },
+      "screen": 915,
+      "outer": 915,
+      "view": 915
+    },
+    "search": {
+      "stop": "full",
+      "first": 422.1726379394531,
+      "count": 28
+    },
+    "imeShown": true,
+    "after": {
+      "inner": 915,
+      "visible": 915.047607421875,
+      "offset": 0,
+      "top": 166.57142639160156,
+      "bottom": 210.57142639160156,
+      "panelBottom": 915.0476226806641,
+      "focus": "commandPaletteInput"
+    },
+    "scrolled": 132.1904754638672,
+    "unlock": true
+  }
+}
