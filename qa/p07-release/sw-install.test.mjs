@@ -7,11 +7,11 @@ import {createHash} from 'node:crypto';
 const source=fs.readFileSync(new URL('../../sw.js',import.meta.url),'utf8'),origin='https://isolated.example';
 function metadata(s){const c={self:{addEventListener(){}}};vm.runInNewContext(s+';globalThis.meta={core:CORE_SHELL,cache:CACHE,release:RELEASE,publication:PUBLICATION_CACHE,layer:TASK26_SHELL,finance:FINANCE_SHELL,security:TASK27_SHELL,dashboard:TASK37_SHELL,rooms:TASK38_SHELL,planner:TASK40_SHELL,workflows:TASK42_SHELL,architecture:TASK54_SHELL,loading:TASK57_SHELL,capsule:TASK59_SHELL,rewards:TASK77_SHELL,learning:LEARNING_SHELL,bills:IMPORT_SHELL,i18n:TASK45_SHELL,sharing:TASK39_SHELL,pk:TASK41_SHELL,required:REQUIRED_SHELL,integrity:TASK26_INTEGRITY,fingerprint:PUBLICATION_HASH};',c);return JSON.parse(JSON.stringify(c.meta));}
 const meta=metadata(source),normalize=s=>s.replace(/\d{8}-aeris-[a-z0-9-]+/g,'RELEASE');
-function worker(network,{stores=new Map(),activeScriptURL,scriptURL}={}){
+function worker(network,{script=source,stores=new Map(),activeScriptURL,scriptURL}={}){
  const handlers=new Map(),timers=new Map();let timerId=0,skipped=0;
  const key=v=>new URL(typeof v==='string'?v:v.url,origin).href;
  const caches={keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n),open:async n=>{if(!stores.has(n))stores.set(n,new Map());const m=stores.get(n);return{put:async(k,r)=>{const bytes=await r.arrayBuffer();m.set(key(k),new Response(bytes,{status:r.status,headers:r.headers}));},match:async k=>m.get(key(k))?.clone(),keys:async()=>[...m.keys()].map(url=>({url}))};}};
- vm.runInNewContext(source,{URL,Response,AbortController,crypto,TextEncoder,caches,fetch:network,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),self:{location:{origin,href:scriptURL||(origin+'/sw.js?v='+meta.release)},registration:{active:activeScriptURL?{scriptURL:activeScriptURL}:null},addEventListener:(k,v)=>handlers.set(k,v),clients:{claim:async()=>{}},skipWaiting:async()=>{skipped++;}}});
+ vm.runInNewContext(script,{URL,Response,AbortController,crypto,TextEncoder,caches,fetch:network,setTimeout:f=>{timers.set(++timerId,f);return timerId;},clearTimeout:id=>timers.delete(id),self:{location:{origin,href:scriptURL||(origin+'/sw.js?v='+meta.release)},registration:{active:activeScriptURL?{scriptURL:activeScriptURL}:null},addEventListener:(k,v)=>handlers.set(k,v),clients:{claim:async()=>{}},skipWaiting:async()=>{skipped++;}}});
  return{stores,timers,caches,skipped:()=>skipped,install:()=>{let p;handlers.get('install')({waitUntil:x=>p=x});return p;},fetch:(path,mode='cors')=>{let p;handlers.get('fetch')({request:{method:'GET',url:new URL(path,origin).href,mode},respondWith:x=>p=x});return p;}};
 }
 const html=fs.readFileSync(new URL('../../index.html',import.meta.url),'utf8');
@@ -246,4 +246,23 @@ test('Task57 and Task59 append four loading assets and the capsule after Task52 
   await assert.rejects(w.install(),/Release shell is incomplete/);
   assert.equal(w.skipped(),0);
  }
+});
+
+test('packed core modules use fewer requests and a corrupt packed body cannot publish',async()=>{
+ const packed=vm.runInNewContext(source+';SMALL_MODULES',{self:{addEventListener(){}}});
+ const urls=meta.core.filter(url=>packed[meta.integrity[url]] !== undefined);
+ assert.ok(urls.length>0 && urls.length<=24);
+ const requested=new Set();
+ const good=worker(async asset=>{requested.add(asset);return response(asset)});
+ await good.install();
+ for(const url of urls){
+  assert.ok(!requested.has(url));
+  const stored=await (await good.caches.open(meta.publication)).match(url);
+  assert.match(stored.headers.get('content-type'),/^text\/javascript/);
+  assert.equal(createHash('sha256').update(await stored.text()).digest('hex'),meta.integrity[url]);
+ }
+ const bad=worker(response,{script:source.replace('new Response(packed,','new Response(packed+"!",')});
+ await assert.rejects(bad.install(),/Release shell is incomplete/);
+ assert.equal(bad.stores.has(meta.publication),false);
+ assert.equal(bad.skipped(),0);
 });

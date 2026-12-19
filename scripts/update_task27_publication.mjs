@@ -17,11 +17,13 @@ const { integrity: entries, publicationHash: hash } = await computePublication(
 // Preserve the original URLs, per-file digests and atomic staging process.
 const small = [];
 for (const [url, digest] of Object.entries(entries)) {
+  // Feature layers retain their independent network failure and rollback contracts.
+  if (!metadata.core.includes(url)) continue;
   const file = url.slice(1).split('?')[0];
   if (!file.startsWith('js/') || !file.endsWith('.js') || file === 'js/core/config.js' || file.endsWith('-worker.js')) continue;
   const text = (await readFile(path.join(root, file), 'utf8')).replace(/\r\n?/g, '\n');
   const size = Buffer.byteLength(text);
-  if (size <= 4200) small.push({digest, text, size});
+  if (size <= 5500) small.push({digest, text, size});
 }
 small.sort((a,b) => a.size - b.size);
 const packed = Object.fromEntries(small.slice(0, 24).map(({digest,text}) => [digest,text]));
