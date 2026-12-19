@@ -15,8 +15,8 @@ Run node --test qa/task73-lifecycle.mjs, node qa/task73-browser.mjs and node qa/
 1. 经授权后先隔离备份和恢复、核对余额与三笔未知预占样例，按 Task72 顺序应用至 0072/0095。先部署 DS 接收端与 0096，再部署 Aeris 0073 和一致的 Pages、Worker。所有新开关默认关。只在隔离库用 previewLifecycle(db,now,after) 按最后一个 subject 翻页，每页最多 100 条，仅 SELECT。due 仅表示理论到期，不能作为执行授权。用合成数据运行联调脚本预演实际注销。
 2. 受信后台 changeRetention(db,actor,{revision,standard,specialty,fullMonth,reason}) 只接受已核实的所有者身份。读取 task73_policy 最高修订号，冲突返回空。8 至 36500 天且分档非递减。回退也须新增审计修订。没有开放浏览器传入 actor 的路由。初始无登录记录用注册日计时，界面单列无记录。身份、权益历史和有效登录时间须与独立历史核对后才允许上线。
 3. 仅明确可重试且确认未送达的失败允许间隔至少 15 分钟重试，最多四次。排队、未知、进程中断及重试耗尽转人工复核，禁止推断送达或直接注销。登录变化使原计划失效。无法收回已交给供应商的邮件。自动处理复用 Task30 UTC 调度，不创建新资源。只有 Astra 完成联合验收后才能决定生产开关。
-4. 先关两端 AUTOMATIC，再停新准备。保留已撤销状态、墓碑、账本、签名接收端与未完成任务。核对 task73_closures、task30_erasure_requests、task73_media_cleanup、DS pins、跨站回执。旧客户端和 Worker 一起回退至兼容构建。不可还原旧库复活账户。余额走人工退款，不释放未知资金锁。恢复必须通过 Task75 新鲜独立清单、过期对象和撤销授权检查，单独 verifyRestoredSubjects 不足以放行。
-5. Task72 的容量淘汰与整户注销共用已有文件和知识库清理能力。整户注销由 Task30 执行，禁止并行派发超额淘汰。联合验收需核验跨站冻结、版本与回执、停写排空、对象与向量最终清单。未证明在线并发淘汰安全。
+4. 先关两端 AUTOMATIC，再停新准备。已提交的媒体重试仍需保留生命周期和 Task30 基础开关。保留已撤销状态、墓碑、账本、签名接收端与未完成任务。核对 task73_closures、task30_erasure_requests、task73_media_cleanup、DS pins、跨站回执。旧客户端和 Worker 一起回退至兼容构建。不可还原旧库复活账户。余额走人工退款，不释放未知资金锁。恢复必须通过 Task75 新鲜独立清单、过期对象和撤销授权检查，单独 verifyRestoredSubjects 不足以放行。
+5. Task72 的容量淘汰与整户注销共用已有文件和知识库清理能力。整户注销由 Task30 执行，Task72 有 pending 任务时阻止注销，墓碑写入后禁止派发新的超额淘汰。联合验收需核验跨站冻结、版本与回执、停写排空、对象与向量最终清单。未证明在线并发淘汰安全。
 
 本地 Miniflare 通过 180/240/365 天边界、历史权益、自动续期、策略授权与不可改写审计、失败重试、迟到登录和并发提权、Task30 十组、DS Task31 三组、签名双库丢回执重放、Task75 离线八组。外部邮件为模拟。线上备份、真实资金、投递和生产均未验。另查固定提交 GitHub 检查与 Git Preview，静态构建不证明线上双站已接通。
 

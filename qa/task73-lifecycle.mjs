@@ -133,6 +133,10 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
   await run("INSERT INTO task67_subscriptions VALUES('race','tools_monthly','','syn',?,1,?)",iso(now+DAY),iso(now));
   await run("INSERT INTO task69_policy(subject,product) VALUES('race','aeris')");
   await run("INSERT INTO task72_plans(subject,updated_at) VALUES('race',?)",now);
+  const evict=()=>run("INSERT INTO task72_cleanup VALUES('g73','race','media','test',3,'pending')");
+  await evict();
+  await assert.rejects(run("UPDATE task12_users SET deleted=1 WHERE id='race'"),/ACCOUNT_BUSY/);
+  await run("UPDATE task72_cleanup SET state='cancelled' WHERE generation='g73'");
   const mediaId='med_'+'a'.repeat(20),key='public-profiles/v1/development/race/'+mediaId;
   const put=()=>env.WYJ_STORAGE.put(key,'abc',{customMetadata:{user_id:'race',media_id:mediaId}});
   await put();
@@ -143,7 +147,9 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
   assert.deepEqual(await one("SELECT automatic,limit_micros FROM task69_policy WHERE subject='race'"),{automatic:0,limit_micros:0});
   await assert.rejects(run("UPDATE task12_users SET deleted=0 WHERE id='race'"));
   await assert.rejects(run("DELETE FROM task73_tombstones WHERE subject='race'"));
+  await assert.rejects(run("INSERT INTO task72_cleanup VALUES('g74','race','media','test',3,'pending')"),/ACCOUNT_CLOSED/);
   await run("DELETE FROM task50_media WHERE id=?",mediaId);
+  env.TASK73_AUTOMATIC='0';
   const flaky={...env,WYJ_STORAGE:{head:k=>env.WYJ_STORAGE.head(k),delete:async()=>{throw Error('offline');}}};
   const attempt=now+9*DAY;
   assert.equal((await runLifecycle(flaky,{now:attempt,send})).media,0);
@@ -152,7 +158,7 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
   assert.equal((await runLifecycle(env,{now:attempt+60001,send})).media,0);
   assert.ok(await env.WYJ_STORAGE.head(key));
   await env.WYJ_STORAGE.delete(key);
-  assert.equal((await runLifecycle(env,{now:attempt+120002,send})).media,1);
+  assert.deepEqual(await runLifecycle(env,{now:attempt+120002,send}),{disabled:true,media:1});
   const manifest=[{subject:'activity',deleted_at:iso(now),events:[]}];
   await assert.rejects(stageRestoredClosures(db,manifest),/Missing original DS event/);
   manifest[0].events.push({issuer:'http://localhost:8787',audience_origin:'http://localhost:8788',client_id:'test73',
