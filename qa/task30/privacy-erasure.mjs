@@ -196,6 +196,8 @@ try {
       VALUES ('t22_ufile_a_0001', 't22_sess_a_00001', 'part.bin', 'part.bin', 1024, 1, 'download_only', 'allocated', 'transfers/v2/development/files/task30sess22f100001/part-1', ?1, ?1)`).bind(now),
     db.prepare(`INSERT INTO task26_question_tickets (id, user_id, language, knowledge_id, question_id, question_json, point_json, course_version, algorithm_version, mode, issued_at, expires_at)
       VALUES ('tkt_a_001', ?1, 'english', 'k1', 'q1', '{}', '{}', 'v1', 'alg1', 'adaptive', ?2, ?3)`).bind(userA, now, expiresFuture),
+    db.prepare(`INSERT INTO task82_reports (user_id,language,cursor,model,locale,created,status,snapshot,report)
+      VALUES (?1,'english',1,'fixture','en',1,'ready','{}','fixture')`).bind(userA),
     db.prepare(`INSERT INTO task26_learning_events (user_id, event_id, ticket_id, language, knowledge_id, question_id, family, kind, correct, difficulty, accepted_at, algorithm_version, source, platform, channel, input_digest)
       VALUES (?1, 'evt_learn_a_001', 'tkt_a_001', 'english', 'k1', 'q1', 'fam1', 'answer_submitted', 1, 1, ?2, 'alg1', 'adaptive', 'browser', 'stable', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')`).bind(userA, now),
     db.prepare(`INSERT INTO task26_wrong_review_events (user_id, event_id, attempt_id, profile, language, record_id, review_id, kind, correct, accepted_at, input_digest, algorithm_version)
@@ -665,6 +667,7 @@ try {
     });
     assert.equal(eraseLearn.status, 200, JSON.stringify(eraseLearn.body));
     assert.equal(eraseLearn.body.request.status, "completed");
+    assert.equal((await db.prepare("SELECT COUNT(*) AS cnt FROM task82_reports WHERE user_id = ?1").bind(userA).first()).cnt, 0);
     assert.equal((await db.prepare("SELECT COUNT(*) AS cnt FROM task26_learning_events WHERE user_id = ?1").bind(userA).first()).cnt, 0);
     assert.equal((await db.prepare("SELECT COUNT(*) AS cnt FROM task26_question_tickets WHERE user_id = ?1").bind(userA).first()).cnt, 0);
 

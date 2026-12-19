@@ -16,6 +16,7 @@ import { handleSecureFileRequest } from '../_lib/secure-file-api.mjs';
 import { readFileJson } from '../_lib/secure-file-policy.mjs';
 import { handleTask25Request } from "../_lib/task25-api.mjs";
 import { handlePublicUiRequest } from "../_lib/p07-ui-api.mjs";
+import { handleTask82Request } from "../_lib/task82-api.mjs";
 import { handleTask26Request } from "../_lib/task26-api.mjs";
 import { handleTtsRequest } from "../_lib/tts-api.mjs";
 import { handleEmailRequest } from "../_lib/email-api.mjs";
@@ -169,6 +170,7 @@ export async function onRequest(context) {
     || await handleTask18Request(context)
     || await handleTask25Request(context)
     || await handlePublicUiRequest(context)
+    || await handleTask82Request(context)
     || await handleTask26Request(context)
     || await handleTask21Request(context)
     || await handleSecureFileRequest(context)

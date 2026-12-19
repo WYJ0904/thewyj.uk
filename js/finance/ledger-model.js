@@ -1,8 +1,8 @@
-import { translate } from '../core/locale.js?release=20261220-aeris-joint-76-78';
-import { t } from '../core/i18n.js?release=20261220-aeris-joint-76-78';
-import { displayLanguage } from '../core/locale.js?release=20261220-aeris-joint-76-78';
-import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261220-aeris-joint-76-78";
-import { referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261220-aeris-joint-76-78";
+import { translate } from '../core/locale.js?release=20261220-aeris-joint-79-82';
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-79-82';
+import { displayLanguage } from '../core/locale.js?release=20261220-aeris-joint-79-82';
+import { randomId as capabilityRandomId } from "../core/capabilities.js?release=20261220-aeris-joint-79-82";
+import { referenceValue, SUPPORTED_CURRENCIES, currencyDigits } from "./money.js?release=20261220-aeris-joint-79-82";
 
 export const moneyUICopy = {
   'missing': ["缺少交易日历史汇率","No rate for the transaction date","取引日の為替レートがありません"],

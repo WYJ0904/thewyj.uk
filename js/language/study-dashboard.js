@@ -1,14 +1,17 @@
-import { posterButton } from "../core/progress-poster.js?release=20261220-aeris-joint-76-78";
-import { formatDateTime, formatNumber } from "../core/locale.js?release=20261220-aeris-joint-76-78";
-import { t } from "../core/i18n.js?release=20261220-aeris-joint-76-78";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-76-78";
-import { showToast } from "../core/motion.js?release=20261220-aeris-joint-76-78";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261220-aeris-joint-76-78";
-import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261220-aeris-joint-76-78";
-import { formatDuration } from "./history.js?release=20261220-aeris-joint-76-78";
-import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261220-aeris-joint-76-78";
+import { posterButton } from "../core/progress-poster.js?release=20261220-aeris-joint-79-82";
+import { formatDateTime, formatNumber } from "../core/locale.js?release=20261220-aeris-joint-79-82";
+import { t } from "../core/i18n.js?release=20261220-aeris-joint-79-82";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-79-82";
+import { showToast } from "../core/motion.js?release=20261220-aeris-joint-79-82";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261220-aeris-joint-79-82";
+import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261220-aeris-joint-79-82";
+import { formatDuration } from "./history.js?release=20261220-aeris-joint-79-82";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261220-aeris-joint-79-82";
+
+import { createDiagnosis } from "./diagnosis.js?release=20261220-aeris-joint-79-82";
 
 export function createStudyDashboard(host) {
+  const diagnosis = createDiagnosis(host);
   const {
     localStorage, STUDY_DATA_VERSION, state, studyGoalKey, learningSyncRecordId,
     canQueueLearningSync, saveStudyRecords, saveAchievements, studyData, reviewSummary,
@@ -268,6 +271,7 @@ export function createStudyDashboard(host) {
   }
 
   function renderStudyDashboard(localeOnly = false) {
+    diagnosis();
     const history = $("studyHistory");
     const chart = $("studyWeekChart");
     if (!history || !chart || !host.plannerView) return;

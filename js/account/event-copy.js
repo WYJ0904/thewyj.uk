@@ -1,4 +1,4 @@
-import { displayLanguage, translate } from '../core/locale.js?release=20261220-aeris-joint-76-78';
+import { displayLanguage, translate } from '../core/locale.js?release=20261220-aeris-joint-79-82';
 // Only for immutable Task27 security templates. The stored originals remain authoritative.
 const events = {
   profile_changed: {

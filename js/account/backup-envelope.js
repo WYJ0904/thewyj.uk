@@ -1,5 +1,5 @@
 
-import { ui } from "./security-copy.js?release=20261220-aeris-joint-76-78";
+import { ui } from "./security-copy.js?release=20261220-aeris-joint-79-82";
 
 const BACKUP_FORMAT='aeris-encrypted-backup';
 const BACKUP_CONTAINER_VER=1;

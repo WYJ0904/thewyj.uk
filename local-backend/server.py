@@ -2234,6 +2234,9 @@ class VocabHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urllib.parse.urlsplit(self.path)
         path = urllib.parse.unquote(parsed.path)
+        if path == "/api/learning/diagnosis":
+            json_response(self, HTTPStatus.OK, {"ok": True, "enabled": False})
+            return
         if path == "/api/status":
             json_response(
                 self,

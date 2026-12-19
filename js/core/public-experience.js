@@ -1,10 +1,10 @@
-import { t } from './i18n.js?release=20261220-aeris-joint-76-78';
-import { displayLanguage, formatNumber } from './locale.js?release=20261220-aeris-joint-76-78';
+import { t } from './i18n.js?release=20261220-aeris-joint-79-82';
+import { displayLanguage, formatNumber } from './locale.js?release=20261220-aeris-joint-79-82';
 import {
   MOTION,
   createScrollProgressController,
   createTabSkeletonSwitcher,
-} from "./motion.js?release=20261220-aeris-joint-76-78";
+} from "./motion.js?release=20261220-aeris-joint-79-82";
 
 /** P3 / I03 public window: real local interactions, no authenticated writes or timers. */
 export function publicTextMetrics(value) {
