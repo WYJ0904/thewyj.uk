@@ -1740,7 +1740,8 @@ export function createSecurityCenter({
     let panelHtml='';
     const lifecycle=privacyState.lifecycle;
     const retention=lifecycle?.days ? dataText('dataUI.retainedDays',{a:lifecycle.days})
-      : lifecycle?.reason ? dataText('dataUI.'+lifecycle.reason) : '';
+      : lifecycle?.reason==='lifetime' ? dataText('dataUI.lifetime')
+      : lifecycle?.reason==='staff' ? dataText('dataUI.staff') : '';
     const lastLogin=dataText('dataUI.lastActive',{a:lifecycle?.lastLogin?date(lifecycle.lastLogin):dataText('dataUI.noLogin')});
     const notice=lifecycle?.state==='scheduled' ? dataText('dataUI.inactiveDate',{a:date(lifecycle.expectedAt)})
       : dataText(lifecycle?.state==='exempt'?'dataUI.inactiveExempt':'dataUI.inactiveReview');
