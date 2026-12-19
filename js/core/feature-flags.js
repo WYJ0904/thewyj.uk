@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261219-aeris-task52-motion';
-import { setControlFeedbackState } from "./motion.js?release=20261219-aeris-task52-motion";
+import { t } from './i18n.js?release=20261219-aeris-task57-loading';
+import { setControlFeedbackState } from "./motion.js?release=20261219-aeris-task57-loading";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
 
@@ -29,6 +29,14 @@ export function snapshotFeatureEnabled(snapshot, key, accountId, now = Date.now(
 export function createFeatureController({ getAccount, apiGet, api, document = globalThis.document, onAvailable = () => {}, onChange = () => {} }) {
   let available = false, availabilityKnown = false, accountId = '', snapshot = null, sequence = 0, timer = null, renewalTimer = null, busy = false, status = '', saved = false, phase = 'pending', selectDirty = false;
   const node = id => document.getElementById(id);
+  let activeRead = null;
+  function nextSequence() {
+    // Stop only a superseded read, including its pending transport retries.
+    // Release-channel mutations are never cancelled here.
+    activeRead?.abort();
+    activeRead = null;
+    return ++sequence;
+  }
   const currentId = () => String(getAccount()?.id || '');
   document.addEventListener('aeris-language-change', () => render(undefined, null, true));
   function render(message, explicitTone = null, labelsOnly = false) {
@@ -71,29 +79,32 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
     if (globalThis.navigator?.onLine === false) { clear(t('feedbackUI.offline'), 'error'); return; }
     const isStillValid = Boolean(snapshot && snapshot.accountId === accountId && snapshot.expiresAt > Date.now());
     if (document.hidden && !isStillValid) { render(); return; }
-    const ticket = ++sequence, owner = accountId;
+    const ticket = nextSequence(), owner = accountId;
+    const controller = new AbortController();
+    activeRead = controller;
     busy = false;
     // Clearing a still-valid decision aborts active Task26 requests through
     // onChange. Retain it only while a legitimate visible-page renewal runs.
     if (!snapshot || snapshot.accountId !== owner || snapshot.expiresAt <= Date.now()) clear();
     try {
-      const response = await apiGet('/api/features');
+      const response = await apiGet('/api/features', { controller });
       if (ticket !== sequence || owner !== currentId()) return;
       snapshot = parseFeatureSnapshot(response.snapshot, owner);
       if (!snapshot) throw new Error(t('feedbackUI.response'));
       phase = 'decided';
       render(''); scheduleExpiry();
     } catch (error) { if (ticket === sequence && owner === currentId()) clear(error.message || t('feedbackUI.failed'), 'error'); }
+    finally { if (activeRead === controller) activeRead = null; }
   }
   function updateAccount() {
     const next = currentId(); if (next === accountId) return;
-    accountId = next; sequence++; busy = false; selectDirty = false; clear(); onAvailable(available && Boolean(accountId));
+    accountId = next; nextSequence(); busy = false; selectDirty = false; clear(); onAvailable(available && Boolean(accountId));
     if (node('releaseChannelSelect')) node('releaseChannelSelect').value = 'stable';
     if (accountId) void refresh();
   }
   function setAvailable(enabled) {
     if (availabilityKnown && available === (enabled === true)) return;
-    availabilityKnown = true; available = enabled === true; sequence++; busy = false; selectDirty = false; clear('', available ? 'pending' : 'disabled'); onAvailable(available && Boolean(accountId));
+    availabilityKnown = true; available = enabled === true; nextSequence(); busy = false; selectDirty = false; clear('', available ? 'pending' : 'disabled'); onAvailable(available && Boolean(accountId));
     if (available) void refresh();
   }
   node('releaseChannelSelect')?.addEventListener('change', () => {
@@ -102,7 +113,7 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
   });
   node('saveReleaseChannelBtn')?.addEventListener('click', async () => {
     if (busy || !snapshot) return;
-    const owner = accountId, ticket = ++sequence, channel = node('releaseChannelSelect').value;
+    const owner = accountId, ticket = nextSequence(), channel = node('releaseChannelSelect').value;
     const expected_revision = snapshot.channelRevision;
     const saveBtn = node('saveReleaseChannelBtn');
     clearTimeout(timer); clearTimeout(renewalTimer);
@@ -150,9 +161,9 @@ export function createFeatureController({ getAccount, apiGet, api, document = gl
     setControlFeedbackState(refreshBtn, phase === 'error' ? 'error' : 'idle');
   });
   document.addEventListener('visibilitychange', () => {
-    sequence++; busy = false; if (document.hidden) render(); else void refresh();
+    nextSequence(); busy = false; if (document.hidden) render(); else void refresh();
   });
-  globalThis.addEventListener?.('offline', () => { sequence++; busy = false; clear(t('feedbackUI.offline'), 'error'); });
+  globalThis.addEventListener?.('offline', () => { nextSequence(); busy = false; clear(t('feedbackUI.offline'), 'error'); });
   globalThis.addEventListener?.('online', () => void refresh());
   return Object.freeze({ setAvailable, updateAccount, refresh,
     enabled: key => !document.hidden && snapshotFeatureEnabled(snapshot, key, currentId()), channel: () => snapshot?.channel || 'stable',

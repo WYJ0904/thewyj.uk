@@ -1,4 +1,4 @@
-import { translate } from '../core/locale.js?release=20261219-aeris-task52-motion';
+import { translate } from '../core/locale.js?release=20261219-aeris-task57-loading';
 const dayLabels = {
   unset: ["未设目标","No goal","目標未設定"],
   rest: ["休息日","Rest day","休み"],

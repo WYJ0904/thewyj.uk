@@ -1,8 +1,8 @@
-import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-task52-motion';
-import { t } from './i18n.js?release=20261219-aeris-task52-motion';
+import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-task57-loading';
+import { t } from './i18n.js?release=20261219-aeris-task57-loading';
 import {
   prefersReducedMotion,
-} from "./motion.js?release=20261219-aeris-task52-motion";
+} from "./motion.js?release=20261219-aeris-task57-loading";
 
 const SCOPE_LABELS = Object.freeze({
   all: 'search.all',
@@ -1145,14 +1145,6 @@ export function createUnifiedSearchController(deps) {
     $("commandPaletteInput")?.addEventListener("keydown", handleInputKeydown);
     $("commandPaletteModal")?.querySelector("[data-close-modal='commandPaletteModal']")?.addEventListener("click", closePalette);
 
-    ["v3CmdTrigger", "homeSearchBtn", "homeLauncherSearchBtn", "guestLauncherSearchBtn"].forEach((id) => {
-      $(id)?.addEventListener("click", event => {
-        // WebKit does not focus a button on pointer activation. Give the
-        // modal the same return target as a keyboard activation.
-        event.currentTarget.focus({ preventScroll: true });
-        openPalette();
-      });
-    });
   }
 
   function metricsSnapshot() {
