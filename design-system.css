@@ -1,6 +1,30 @@
 /* Aeris Design System 2.0 + V3 Unified Visual Foundation
  * Canonical semantic tokens and shared component states for Web and Android parity.
  */
+/* Layered defaults are additive. Critical metrics retain a fallback at use. */
+@layer aeris.tokens {
+  :root {
+    --ds-z-entry: 10000;
+    --ds-z-achievement: 12000;
+    --ds-z-result: 13000;
+    --ds-z-select: calc(var(--ds-z-modal) + 40);
+    --ds-text-compact: 0.84375rem;
+    --ds-tab-min: 120px;
+  }
+}
+
+@layer aeris.components {
+  :where(.action-row, .modal-panel, .field-label) > :where(button, label, .button-link),
+  :where(.status-badge, .local-only-badge, .membership-badge, [role="status"], [role="alert"]) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  :where(.modal-panel, [role="tabpanel"]) :focus-visible {
+    scroll-margin-block: var(--ds-space-3);
+  }
+}
+
 :root {
   color-scheme: light;
 
@@ -76,6 +100,12 @@
   --ds-hud-keyboard-inset: 0px;
   --ds-hud-save-offset: 0px;
   --ds-hud-version-offset: 0px;
+  --ds-hud-version-bar-height: 0px;
+  --sidebar-bottom-inset: 0px;
+  --footer-viewport: 100vw;
+  --plan-sibling-min-height: 0px;
+  --wf-off-x: 0px;
+  --wf-off-y: 0px;
 
   /* Motion (Phase 1 Unified Elastic & Smooth Tokens) */
   --ds-duration-instant: 80ms;
@@ -257,6 +287,12 @@
 
   /* Compatibility aliases used by existing modules. */
   --color-background: var(--ds-workspace-canvas);
+  --ds-accent: #2563eb;
+  --ds-danger: var(--ds-error);
+  --ds-danger-soft: var(--ds-error-soft);
+  --ds-danger-border: var(--ds-error-border);
+  --ds-danger-text: var(--ds-error);
+  --ds-success-text: var(--ds-success);
   --color-surface: var(--ds-surface);
   --color-surface-subtle: var(--ds-surface-subtle);
   --color-surface-raised: var(--ds-surface-raised);
@@ -580,12 +616,6 @@ html {
   scrollbar-color: var(--ds-border-strong) transparent;
 }
 
-body {
-  overflow-x: clip;
-  background-color: var(--ds-workspace-canvas);
-  background-image: none;
-}
-
 ::selection {
   background: var(--ds-selection-bg);
   color: var(--ds-selection-fg);
@@ -643,9 +673,6 @@ body {
   letter-spacing: 0;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-}
-
-body[data-experience="workspace"] {
 }
 
 body,
@@ -986,10 +1013,14 @@ textarea {
 }
 
 /* Native selection controls stay compact and never stretched to full-width inputs. */
-input[type="checkbox"]:not(:where(.nc-pref-toggle)),
+input[type="checkbox"],
 input[type="radio"] {
   width: 18px;
   height: 18px;
+}
+
+input[type="checkbox"]:not(:where(.nc-pref-toggle)),
+input[type="radio"] {
   min-width: 18px;
   min-height: 18px;
   padding: 0;
@@ -1168,6 +1199,11 @@ textarea[aria-invalid="true"] {
   animation: dsModalPanelIn var(--ds-duration-page) var(--ds-ease-decelerate) backwards;
 }
 
+.modal-panel > header {
+  padding-bottom: var(--ds-space-4);
+  border-bottom: 1px solid var(--ds-border);
+}
+
 .modal-layer.is-closing .modal-panel {
   animation: dsModalPanelOut var(--ds-duration-expand) var(--ds-ease-standard) forwards;
 }
@@ -1265,6 +1301,7 @@ textarea[aria-invalid="true"] {
   font-weight: 700;
 }
 
+.status-badge[data-tone="success"],
 [data-tone="success"],
 .status-success {
   border-color: var(--ds-success-border);
@@ -1272,6 +1309,7 @@ textarea[aria-invalid="true"] {
   background: var(--ds-success-soft);
 }
 
+.status-badge[data-tone="warning"],
 [data-tone="warning"],
 .status-warning {
   border-color: var(--ds-warning-border);
@@ -1279,6 +1317,7 @@ textarea[aria-invalid="true"] {
   background: var(--ds-warning-soft);
 }
 
+.status-badge[data-tone="error"],
 [data-tone="error"],
 .status-error,
 .login-failed {
@@ -1287,6 +1326,7 @@ textarea[aria-invalid="true"] {
   background: var(--ds-error-soft);
 }
 
+.status-badge[data-tone="info"],
 [data-tone="info"],
 .status-info {
   border-color: var(--ds-info-border);
@@ -1470,32 +1510,32 @@ html[data-p07-ui="enabled"] {
   scroll-padding-block-start: calc(var(--site-nav-height, 64px) + var(--ds-space-4));
 }
 
-/* Three-tier layout density tokens: Public / Workspace / Dense Workbench */
-body[data-experience="public"] {
-  --ds-density-pad: clamp(20px, 3vw, 40px);
-  --ds-density-gap: 32px;
-  --ds-density-card-pad: 22px;
-  --ds-density-row-gap: 14px;
-  --ds-density-radius: var(--ds-radius-lg);
+/* The root already supplies workspace density. The compact workbench can
+   also be mounted inside a public surface (for example the inbox dialog). */
+@layer aeris.pages {
+  :where(body[data-experience="public"]) {
+    --ds-density-pad: clamp(20px, 3vw, 40px);
+    --ds-density-gap: var(--ds-space-8);
+    --ds-density-card-pad: 22px;
+    --ds-density-row-gap: 14px;
+    --ds-density-radius: var(--ds-radius-lg);
+  }
+
+  :where(#financePage, #adminPanel, .workflow-workspace, .notification-inbox-panel) {
+    --ds-density-pad: clamp(14px, 1.6vw, 24px);
+    --ds-density-gap: 14px;
+    --ds-density-card-pad: 14px;
+    --ds-density-row-gap: var(--ds-space-2);
+    --ds-density-radius: var(--ds-radius-sm);
+  }
 }
 
-body[data-experience="workspace"] {
-  --ds-density-pad: clamp(16px, 2.2vw, 28px);
-  --ds-density-gap: 20px;
-  --ds-density-card-pad: 18px;
-  --ds-density-row-gap: 12px;
-  --ds-density-radius: var(--ds-radius-md);
-}
-
-#financePage,
-#adminPanel,
-.workflow-workspace,
-.notification-inbox-panel {
-  --ds-density-pad: clamp(14px, 1.6vw, 24px);
-  --ds-density-gap: 14px;
-  --ds-density-card-pad: 14px;
-  --ds-density-row-gap: 8px;
-  --ds-density-radius: var(--ds-radius-sm);
+@layer aeris.compat {
+  /* The legacy grid has no visible group headings. */
+  :where(html:not([data-p07-ui="enabled"]) .admin-tab-label) {
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
 }
 
 /* Prevent mismatched half-gray button/input lag during theme polarity switches */
@@ -2144,22 +2184,37 @@ input.ds-sr-only,
   transform: rotate(180deg);
 }
 
+@keyframes dsSelectPopoverIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 .ds-select-popover {
   position: fixed;
-  z-index: calc(var(--ds-z-modal) + 20);
+  z-index: var(--ds-z-select, calc(var(--ds-z-modal) + 40));
   min-width: 180px;
   max-width: min(360px, calc(100% - 24px));
   padding: 6px;
-  border: 1px solid var(--ds-border);
-  border-radius: var(--ds-radius-lg);
-  background: var(--ds-surface-raised);
-  box-shadow: var(--ds-shadow-dialog);
-  opacity: 0;
-  transform: translateY(-4px) scale(0.97);
   transform-origin: top center;
   transition:
     opacity var(--ds-duration-fast) var(--ds-ease-standard),
     transform 180ms var(--ds-ease-spring);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface-raised);
+  box-shadow: var(--ds-shadow-dialog);
+  overflow: hidden;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  animation: dsSelectPopoverIn var(--ds-duration-fast) var(--ds-ease-decelerate) both;
 }
 
 dialog .ds-select-popover[popover] {
@@ -2173,44 +2228,47 @@ dialog .ds-select-popover[popover] {
   transform: translateY(0) scale(1);
 }
 
-.ds-select-popover[data-placement="top"] {
-  transform-origin: bottom center;
-}
-
 .ds-select-search-wrap {
-  padding: 2px 2px 6px;
-  border-bottom: 1px solid var(--ds-divider);
-  margin-bottom: 4px;
+  padding: var(--ds-space-2);
+  margin-bottom: var(--ds-space-1);
+  border-bottom: 1px solid var(--ds-border-subtle);
 }
 
 .ds-select-search {
-  min-height: 36px;
+  width: 100%;
+  min-height: 34px;
   padding: 0 10px;
-  font-size: var(--ds-text-sm);
+  border-radius: var(--ds-radius-sm);
+  border: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  color: var(--ds-text);
+  font-size: var(--ds-text-compact, 0.84375rem);
 }
 
-.ds-select-list {
-  max-height: min(260px, calc(100dvh - 140px));
+.ds-select-listbox {
+  padding: 4px;
   overflow-y: auto;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 2px;
 }
 
 .ds-select-option {
-  width: 100%;
-  min-height: 38px;
-  padding: 6px 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  font-weight: 500;
+  padding: 6px 10px;
   border: 0;
   border-radius: var(--ds-radius-sm);
   background: transparent;
   color: var(--ds-text);
-  font-size: var(--ds-text-sm);
-  font-weight: 500;
+  font-size: var(--ds-text-compact, 0.84375rem);
   text-align: left;
+  cursor: pointer;
 }
 
 .ds-select-option:hover:not(:disabled),
@@ -2226,11 +2284,35 @@ dialog .ds-select-popover[popover] {
 }
 
 .ds-select-empty {
-  padding: 10px 12px;
   margin: 0;
-  color: var(--ds-text-secondary);
-  font-size: var(--ds-text-xs);
+  padding: var(--ds-space-3);
   text-align: center;
+  font-size: 0.8125rem;
+  color: var(--ds-text-muted);
+}
+
+@keyframes dsSelectPopoverOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+.ds-select-popover[data-placement="top"] {
+  transform-origin: bottom center;
+}
+
+.ds-select-popover[data-placement="bottom"] {
+  transform-origin: top center;
+}
+
+.ds-select-popover.is-closing {
+  pointer-events: none;
+  animation: dsSelectPopoverOut 150ms var(--ds-ease-standard) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2256,7 +2338,6 @@ dialog .ds-select-popover[popover] {
   }
 }
 
-
 /* Display language is independent of the study-language control. */
 .language-control .display-language { width: auto; max-width: 100%; min-height: 40px; font: inherit; color: inherit; }
 #navLanguage .display-language { min-width: 0; max-width: 7.5rem; padding-inline: 6px; }
@@ -2270,7 +2351,7 @@ html:not(:lang(zh-CN)) .v3-nav-label { white-space: normal; overflow-wrap: anywh
   html:lang(ja) #navLanguage .display-language { width: 58px; }
   #navLanguage::before {
     content: attr(data-language); white-space: nowrap; pointer-events: none; position: absolute; inset: 0;
-    display: grid; place-items: center; color: var(--ds-text-primary); font-weight: 600;
+    display: grid; place-items: center; color: var(--ds-text); font-weight: 600;
   }
   #navLanguage .display-language {
     appearance: none; background: transparent; color: transparent; width: 44px; height: 44px;
