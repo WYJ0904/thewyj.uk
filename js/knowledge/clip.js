@@ -1,5 +1,5 @@
-import { translate } from "../core/locale.js?release=20261220-aeris-joint-76-78";
-import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-joint-76-78";
+import { translate } from "../core/locale.js?release=20261220-aeris-joint-83-84";
+import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-joint-83-84";
 
 const messages={
   clip:["网页剪藏","Web clip","ウェブクリップ"],

@@ -1,11 +1,11 @@
-import { ASSET_RELEASE } from "../core/config.js?release=20261220-aeris-joint-79-82";
-import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-79-82";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261220-aeris-joint-79-82";
-import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-79-82";
-import { showToast } from "../core/motion.js?release=20261220-aeris-joint-79-82";
-import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-79-82";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261220-aeris-joint-79-82";
-import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261220-aeris-joint-79-82";
+import { ASSET_RELEASE } from "../core/config.js?release=20261220-aeris-joint-83-84";
+import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-83-84";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261220-aeris-joint-83-84";
+import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-83-84";
+import { showToast } from "../core/motion.js?release=20261220-aeris-joint-83-84";
+import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-83-84";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261220-aeris-joint-83-84";
+import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261220-aeris-joint-83-84";
 
 const loadMarkdown = createRetryableImport(
   new URL(`./markdown.js?release=${encodeURIComponent(ASSET_RELEASE)}`, import.meta.url),

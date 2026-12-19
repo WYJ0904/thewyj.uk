@@ -1,6 +1,6 @@
-import { createWorkflowSchema, createWorkflowRunner } from "./js/tools/workflow-runner.js?release=20261220-aeris-joint-79-82";
-import { createWorkflowInput, createWorkflowOutput } from "./js/tools/workflow-io.js?release=20261220-aeris-joint-79-82";
-import { createWorkflowEdges } from "./js/tools/workflow-edges.js?release=20261220-aeris-joint-79-82";
+import { createWorkflowSchema, createWorkflowRunner } from "./js/tools/workflow-runner.js?release=20261220-aeris-joint-83-84";
+import { createWorkflowInput, createWorkflowOutput } from "./js/tools/workflow-io.js?release=20261220-aeris-joint-83-84";
+import { createWorkflowEdges } from "./js/tools/workflow-edges.js?release=20261220-aeris-joint-83-84";
 (() => {
   "use strict";
 
@@ -25,9 +25,9 @@ import { createWorkflowEdges } from "./js/tools/workflow-edges.js?release=202612
   });
   let automation;
   async function loadAutomation() {
-    const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261220-aeris-joint-79-82");
-    const {parseMoney}=await import("./js/finance/money.js?release=20261220-aeris-joint-79-82");
-    const {showQrCode}=await import("./js/tools/share-viewer.js?release=20261220-aeris-joint-79-82");
+    const { mountAutomation } = await import("./js/tools/workflow-automation.js?release=20261220-aeris-joint-83-84");
+    const {parseMoney}=await import("./js/finance/money.js?release=20261220-aeris-joint-83-84");
+    const {showQrCode}=await import("./js/tools/share-viewer.js?release=20261220-aeris-joint-83-84");
     automation ??= mountAutomation({parseMoney,showQrCode,
       accountId, byId, escapeHtml, setSaveMessage, setListFeedback, setViewMode,
       api: payload => {

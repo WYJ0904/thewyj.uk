@@ -96,7 +96,7 @@ CREATE TRIGGER task73_closed AFTER UPDATE OF deleted ON task12_users WHEN OLD.de
  INSERT OR IGNORE INTO task73_tombstones VALUES(NEW.id,NEW.updated_at);
  UPDATE task67_subscriptions SET enabled=0,updated=NEW.updated_at WHERE user_id=NEW.id AND enabled=1;
  UPDATE task69_policy SET automatic=0,limit_micros=0,revision=revision+1 WHERE subject=NEW.id;
- UPDATE task72_plans SET next_code=NULL,revision=revision+1 WHERE subject=NEW.id;
+ UPDATE task72_plans SET next_code=NULL,next_bytes=0,revision=revision+1 WHERE subject=NEW.id;
  DELETE FROM task70_preferences WHERE subject=NEW.id;
  INSERT INTO task73_media_cleanup(media_id,subject,object_key,bytes)
  SELECT id,user_id,r2_key,byte_size FROM task50_media WHERE user_id=NEW.id AND (SELECT enabled FROM task73_control)=1;

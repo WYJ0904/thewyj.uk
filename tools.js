@@ -1,10 +1,10 @@
-import { escapeHtml } from "./js/core/html.js?release=20261220-aeris-joint-79-82";
-import { createRandomView } from "./js/tools/random-view.js?release=20261220-aeris-joint-79-82";
-import { createFileImageView } from "./js/tools/file-image-view.js?release=20261220-aeris-joint-79-82";
-import { createTextView } from "./js/tools/text-view.js?release=20261220-aeris-joint-79-82";
-import { bindMessages, t } from './js/core/i18n.js?release=20261220-aeris-joint-79-82';
-import { displayLanguage } from './js/core/locale.js?release=20261220-aeris-joint-79-82';
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261220-aeris-joint-79-82";
+import { escapeHtml } from "./js/core/html.js?release=20261220-aeris-joint-83-84";
+import { createRandomView } from "./js/tools/random-view.js?release=20261220-aeris-joint-83-84";
+import { createFileImageView } from "./js/tools/file-image-view.js?release=20261220-aeris-joint-83-84";
+import { createTextView } from "./js/tools/text-view.js?release=20261220-aeris-joint-83-84";
+import { bindMessages, t } from './js/core/i18n.js?release=20261220-aeris-joint-83-84';
+import { displayLanguage } from './js/core/locale.js?release=20261220-aeris-joint-83-84';
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261220-aeris-joint-83-84";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -16,17 +16,17 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261220-aeris-joint-79-82";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261220-aeris-joint-79-82";
-import { runTextOperation } from "./js/tools/text.js?release=20261220-aeris-joint-79-82";
-import { csvString, decodeLocalText, parseCsv, validateCsvTable, zipBlob } from "./js/tools/file.js?release=20261220-aeris-joint-79-82";
-import { stripJpegMetadata } from "./js/tools/image.js?release=20261220-aeris-joint-79-82";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261220-aeris-joint-79-82";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261220-aeris-joint-79-82";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261220-aeris-joint-79-82";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261220-aeris-joint-79-82";
-import { createSharedTransition } from "./js/core/motion.js?release=20261220-aeris-joint-79-82";
-import { enhanceSelect } from "./js/core/design-system.js?release=20261220-aeris-joint-79-82";
+} from "./js/tools/catalog.js?release=20261220-aeris-joint-83-84";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261220-aeris-joint-83-84";
+import { runTextOperation } from "./js/tools/text.js?release=20261220-aeris-joint-83-84";
+import { csvString, decodeLocalText, parseCsv, validateCsvTable, zipBlob } from "./js/tools/file.js?release=20261220-aeris-joint-83-84";
+import { stripJpegMetadata } from "./js/tools/image.js?release=20261220-aeris-joint-83-84";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261220-aeris-joint-83-84";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261220-aeris-joint-83-84";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261220-aeris-joint-83-84";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261220-aeris-joint-83-84";
+import { createSharedTransition } from "./js/core/motion.js?release=20261220-aeris-joint-83-84";
+import { enhanceSelect } from "./js/core/design-system.js?release=20261220-aeris-joint-83-84";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();

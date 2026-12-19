@@ -1,14 +1,14 @@
-import { posterButton } from "../core/progress-poster.js?release=20261220-aeris-joint-79-82";
-import { formatDateTime, formatNumber } from "../core/locale.js?release=20261220-aeris-joint-79-82";
-import { t } from "../core/i18n.js?release=20261220-aeris-joint-79-82";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-79-82";
-import { showToast } from "../core/motion.js?release=20261220-aeris-joint-79-82";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261220-aeris-joint-79-82";
-import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261220-aeris-joint-79-82";
-import { formatDuration } from "./history.js?release=20261220-aeris-joint-79-82";
-import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261220-aeris-joint-79-82";
+import { posterButton } from "../core/progress-poster.js?release=20261220-aeris-joint-83-84";
+import { formatDateTime, formatNumber } from "../core/locale.js?release=20261220-aeris-joint-83-84";
+import { t } from "../core/i18n.js?release=20261220-aeris-joint-83-84";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-83-84";
+import { showToast } from "../core/motion.js?release=20261220-aeris-joint-83-84";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261220-aeris-joint-83-84";
+import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261220-aeris-joint-83-84";
+import { formatDuration } from "./history.js?release=20261220-aeris-joint-83-84";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261220-aeris-joint-83-84";
 
-import { createDiagnosis } from "./diagnosis.js?release=20261220-aeris-joint-79-82";
+import { createDiagnosis } from "./diagnosis.js?release=20261220-aeris-joint-83-84";
 
 export function createStudyDashboard(host) {
   const diagnosis = createDiagnosis(host);

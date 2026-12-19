@@ -198,6 +198,6 @@ test("I05 CSS layer, HTML markers, and PWA shell invariants are preserved", () =
   assert.equal(context.__I05_SHELL.architecture, 26);
   assert.equal(context.__I05_SHELL.loading, 4);
   assert.equal(context.__I05_SHELL.capsule, 1);
-  assert.equal(context.__I05_SHELL.required, 109 + 26 + 4 + 1 + 2 + 4);
-  assert.equal(context.__I05_SHELL.install, 109 + 26 + 4 + 1 + 2 + 4);
+  assert.equal(context.__I05_SHELL.required, 109 + 26 + 4 + 1 + 2 + 4 + 2);
+  assert.equal(context.__I05_SHELL.install, 109 + 26 + 4 + 1 + 2 + 4 + 2);
 });

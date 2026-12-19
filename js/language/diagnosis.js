@@ -1,5 +1,5 @@
-import { displayLanguage, translate } from '../core/locale.js?release=20261220-aeris-joint-79-82';
-import { reportFile } from './diagnosis-files.js?release=20261220-aeris-joint-79-82';
+import { displayLanguage, translate } from '../core/locale.js?release=20261220-aeris-joint-83-84';
+import { reportFile } from './diagnosis-files.js?release=20261220-aeris-joint-83-84';
 
 const copy={
   title:['学习诊断','Learning diagnosis','学習診断'],
