@@ -1,16 +1,16 @@
-import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task58-workspaces-r3";
-import { bindMessages, t } from "../core/i18n.js?release=20261219-aeris-task58-workspaces-r3";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task58-workspaces-r3";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task58-workspaces-r3";
-import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-task58-workspaces-r3";
-import { ACHIEVEMENTS } from "./achievements.js?release=20261219-aeris-task58-workspaces-r3";
+import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task60-shared";
+import { bindMessages, t } from "../core/i18n.js?release=20261219-aeris-task60-shared";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task60-shared";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task60-shared";
+import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-task60-shared";
+import { ACHIEVEMENTS } from "./achievements.js?release=20261219-aeris-task60-shared";
 import {
   analyzeWordList, evaluateDictation, formatWordsForInput, limitText, normalizeMeaning,
   normalizeQuizLanguage, sanitizeQuestionFeedback, sanitizeStoredRubric, wordMatchesLanguage,
-} from "./quiz.js?release=20261219-aeris-task58-workspaces-r3";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task58-workspaces-r3";
+} from "./quiz.js?release=20261219-aeris-task60-shared";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task60-shared";
 
-const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
+const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261219-aeris-task60-shared", import.meta.url));
 
 export function createReview(host) {
   const {
