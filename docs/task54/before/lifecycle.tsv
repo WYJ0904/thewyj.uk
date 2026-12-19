@@ -1,49 +1,49 @@
 path	line	scope	call	event
-app.js	911	stopLearningDataSync	clearTimeout	
-app.js	1295	adoptExternalAccountSession	judgeController.abort	
-app.js	1409	schedulePendingSiteMessages	window.setTimeout	
-app.js	1509	dismissActiveSiteMessage	window.setTimeout	
-app.js	1540	acknowledgeActiveSiteMessage	window.setTimeout	
-app.js	1553	acknowledgeActiveSiteMessage	window.setTimeout	
-app.js	1572	acknowledgeActiveSiteMessage	window.setTimeout	
-app.js	1599	resetOfflineRecoveryRuntime	window.clearTimeout	
-app.js	1601	resetOfflineRecoveryRuntime	window.clearTimeout	
-app.js	1603	resetOfflineRecoveryRuntime	window.clearTimeout	
-app.js	1605	resetOfflineRecoveryRuntime	window.clearTimeout	
-app.js	1619	scheduleOfflineRecoveryRender	window.setTimeout	
-app.js	1759	renderOfflineRecoveryUI	window.clearTimeout	
-app.js	1777	renderOfflineRecoveryUI	window.requestAnimationFrame	
-app.js	1777	renderOfflineRecoveryUI	window.requestAnimationFrame	
-app.js	1903	flushPendingRooms	window.clearTimeout	
-app.js	1909	flushPendingRooms	window.setTimeout	
-app.js	1932	flushOfflineRecovery	window.clearTimeout	
-app.js	1978	flushOfflineRecovery	window.setTimeout	
-app.js	1982	flushOfflineRecovery	window.setTimeout	
-app.js	2025	scheduleOfflineRecoveryFlush	window.clearTimeout	
-app.js	2026	scheduleOfflineRecoveryFlush	window.setTimeout	
-app.js	2057	applyAccount	setTimeout	
-app.js	2132	renderAccountUi	$("moderationRoot").activeScope?.abort	
-app.js	2497	studyData	clearTimeout	
-app.js	2498	studyData	setTimeout	
+app.js	911	stopLearningDataSync	clearTimeout	-
+app.js	1295	adoptExternalAccountSession	judgeController.abort	-
+app.js	1409	schedulePendingSiteMessages	window.setTimeout	-
+app.js	1509	dismissActiveSiteMessage	window.setTimeout	-
+app.js	1540	acknowledgeActiveSiteMessage	window.setTimeout	-
+app.js	1553	acknowledgeActiveSiteMessage	window.setTimeout	-
+app.js	1572	acknowledgeActiveSiteMessage	window.setTimeout	-
+app.js	1599	resetOfflineRecoveryRuntime	window.clearTimeout	-
+app.js	1601	resetOfflineRecoveryRuntime	window.clearTimeout	-
+app.js	1603	resetOfflineRecoveryRuntime	window.clearTimeout	-
+app.js	1605	resetOfflineRecoveryRuntime	window.clearTimeout	-
+app.js	1619	scheduleOfflineRecoveryRender	window.setTimeout	-
+app.js	1759	renderOfflineRecoveryUI	window.clearTimeout	-
+app.js	1777	renderOfflineRecoveryUI	window.requestAnimationFrame	-
+app.js	1777	renderOfflineRecoveryUI	window.requestAnimationFrame	-
+app.js	1903	flushPendingRooms	window.clearTimeout	-
+app.js	1909	flushPendingRooms	window.setTimeout	-
+app.js	1932	flushOfflineRecovery	window.clearTimeout	-
+app.js	1978	flushOfflineRecovery	window.setTimeout	-
+app.js	1982	flushOfflineRecovery	window.setTimeout	-
+app.js	2025	scheduleOfflineRecoveryFlush	window.clearTimeout	-
+app.js	2026	scheduleOfflineRecoveryFlush	window.setTimeout	-
+app.js	2057	applyAccount	setTimeout	-
+app.js	2132	renderAccountUi	$("moderationRoot").activeScope?.abort	-
+app.js	2497	studyData	clearTimeout	-
+app.js	2498	studyData	setTimeout	-
 app.js	2639	renderChangelog	button.addEventListener	"click"
 app.js	2642	renderChangelog	link.addEventListener	"click"
 app.js	2913	bindProductUpdates	document.addEventListener	'aeris-language-change'
 app.js	2982	renderFeatureVoting	button.addEventListener	"click"
-app.js	3289	openModal	window.clearTimeout	
-app.js	3323	closeModal	window.clearTimeout	
-app.js	3328	closeModal	membershipModalController?.abort	
-app.js	3369	finish	window.setTimeout	
-app.js	3385	closeModal	window.setTimeout	
-app.js	3534	closeRejudgeResultModal	window.requestAnimationFrame	
-app.js	3536	closeRejudgeResultModal	window.requestAnimationFrame	
+app.js	3289	openModal	window.clearTimeout	-
+app.js	3323	closeModal	window.clearTimeout	-
+app.js	3328	closeModal	membershipModalController?.abort	-
+app.js	3369	finish	window.setTimeout	-
+app.js	3385	closeModal	window.setTimeout	-
+app.js	3534	closeRejudgeResultModal	window.requestAnimationFrame	-
+app.js	3536	closeRejudgeResultModal	window.requestAnimationFrame	-
 app.js	3592	renderPaymentMethods	input.addEventListener	"change"
 app.js	3735	renderCheckoutVariants	btn.addEventListener	"click"
-app.js	3912	releasePaymentQr	paymentQrController.abort	
-app.js	3939	finish	window.clearTimeout	
+app.js	3912	releasePaymentQr	paymentQrController.abort	-
+app.js	3939	finish	window.clearTimeout	-
 app.js	3940	finish	image.removeEventListener	"load"
 app.js	3941	finish	image.removeEventListener	"error"
 app.js	3942	finish	signal?.removeEventListener	"abort"
-app.js	3953	waitForImageReady	window.setTimeout	
+app.js	3953	waitForImageReady	window.setTimeout	-
 app.js	3954	waitForImageReady	image.addEventListener	"load"
 app.js	3955	waitForImageReady	image.addEventListener	"error"
 app.js	3956	waitForImageReady	signal?.addEventListener	"abort"
@@ -53,11 +53,11 @@ app.js	4218	renderCardDynamicBody	btn.addEventListener	"click"
 app.js	4224	renderCardDynamicBody	btn.addEventListener	"click"
 app.js	4273	buildMembershipFamilyCard	btn.addEventListener	"click"
 app.js	4290	buildMembershipFamilyCard	article.addEventListener	"click"
-app.js	4565	loadMembershipWorkspace	membershipModalController?.abort	
-app.js	4918	changeOwnSecret	window.setTimeout	
-app.js	4972	copyTextWithFeedback	window.setTimeout	
-app.js	5300	loadAdminUsers	adminUserSearchAbortController.abort	
-app.js	5332	markAdminUserSearchPending	adminUserSearchAbortController.abort	
+app.js	4565	loadMembershipWorkspace	membershipModalController?.abort	-
+app.js	4918	changeOwnSecret	window.setTimeout	-
+app.js	4972	copyTextWithFeedback	window.setTimeout	-
+app.js	5300	loadAdminUsers	adminUserSearchAbortController.abort	-
+app.js	5332	markAdminUserSearchPending	adminUserSearchAbortController.abort	-
 app.js	5534	onBind	btn.addEventListener	"click"
 app.js	5536	onBind	drawer.querySelector("[data-detail-recharge-approve]")?.addEventListener	"click"
 app.js	5537	onBind	drawer.querySelector("[data-detail-recharge-reject]")?.addEventListener	"click"
@@ -79,64 +79,64 @@ app.js	6245	renderAdminFeedback	button.addEventListener	"click"
 app.js	6246	renderAdminFeedback	button.addEventListener	"click"
 app.js	6247	renderAdminFeedback	button.addEventListener	"click"
 app.js	6540	openAdminEditor	copyEditBtn?.addEventListener	"click"
-app.js	7180	forget	clearTimeout	
+app.js	7180	forget	clearTimeout	-
 app.js	7184	bindTrialJson	input.addEventListener	"paste"
 app.js	7191	bindTrialJson	input.addEventListener	"input"
 app.js	7192	bindTrialJson	$("trialJsonFormatBtn").addEventListener	"click"
 app.js	7193	bindTrialJson	$("trialJsonValidateBtn").addEventListener	"click"
 app.js	7194	bindTrialJson	$("trialJsonClearBtn").addEventListener	"click"
-app.js	7200	bindTrialJson	setTimeout	
+app.js	7200	bindTrialJson	setTimeout	-
 app.js	7204	bindTrialJson	undo.addEventListener	"click"
 app.js	7212	bindTrialJson	$("trialJsonCopy").addEventListener	"click"
-app.js	7383	applyPublicRouteScroll	window.requestAnimationFrame	
-app.js	7383	applyPublicRouteScroll	window.requestAnimationFrame	
-app.js	7388	applyPublicRouteScroll	window.requestAnimationFrame	
-app.js	7427	applyWorkspaceRouteScroll	window.requestAnimationFrame	
-app.js	7433	applyWorkspaceRouteScroll	window.requestAnimationFrame	
-app.js	7478	resetChangelogScroll	window.requestAnimationFrame	
-app.js	7478	resetChangelogScroll	window.requestAnimationFrame	
-app.js	7697	hidePrimaryScreens	window.clearTimeout	
-app.js	7709	hidePrimaryScreens	membershipModalController?.abort	
-app.js	7725	stopProjectActivity	judgeController.abort	
-app.js	8060	showMembership	window.clearTimeout	
+app.js	7383	applyPublicRouteScroll	window.requestAnimationFrame	-
+app.js	7383	applyPublicRouteScroll	window.requestAnimationFrame	-
+app.js	7388	applyPublicRouteScroll	window.requestAnimationFrame	-
+app.js	7427	applyWorkspaceRouteScroll	window.requestAnimationFrame	-
+app.js	7433	applyWorkspaceRouteScroll	window.requestAnimationFrame	-
+app.js	7478	resetChangelogScroll	window.requestAnimationFrame	-
+app.js	7478	resetChangelogScroll	window.requestAnimationFrame	-
+app.js	7697	hidePrimaryScreens	window.clearTimeout	-
+app.js	7709	hidePrimaryScreens	membershipModalController?.abort	-
+app.js	7725	stopProjectActivity	judgeController.abort	-
+app.js	8060	showMembership	window.clearTimeout	-
 app.js	8076	module	$("restrictionPanel").addEventListener	"toggle"
-app.js	8099	showAccount	window.clearTimeout	
+app.js	8099	showAccount	window.clearTimeout	-
 app.js	8460	installInteractionTracing	document.addEventListener	"click"
-app.js	8468	installInteractionTracing	window.setTimeout	
-app.js	8474	installInteractionTracing	requestAnimationFrame	
-app.js	8498	routeCurrent	window.clearTimeout	
-app.js	8775	showAchievementToast	clearTimeout	
-app.js	8776	showAchievementToast	clearTimeout	
-app.js	8779	showAchievementToast	window.requestAnimationFrame	
-app.js	8780	showAchievementToast	window.setTimeout	
-app.js	8783	showAchievementToast	window.setTimeout	
+app.js	8468	installInteractionTracing	window.setTimeout	-
+app.js	8474	installInteractionTracing	requestAnimationFrame	-
+app.js	8498	routeCurrent	window.clearTimeout	-
+app.js	8775	showAchievementToast	clearTimeout	-
+app.js	8776	showAchievementToast	clearTimeout	-
+app.js	8779	showAchievementToast	window.requestAnimationFrame	-
+app.js	8780	showAchievementToast	window.setTimeout	-
+app.js	8783	showAchievementToast	window.setTimeout	-
 app.js	9251	module	document.getElementById('openPk')?.addEventListener	'click'
 app.js	9292	module	window.addEventListener	"aeris:finance-data-restored"
 app.js	9458	module	window.addEventListener	"offline"
 app.js	9459	module	window.addEventListener	"online"
 app.js	9461	module	window.addEventListener	type
-app.js	9632	setView	judgeController.abort	
-app.js	9742	clearNextTimer	clearTimeout	
-app.js	9749	hideResultPanel	clearTimeout	
-app.js	9771	scheduleResultHide	clearTimeout	
-app.js	9772	scheduleResultHide	setTimeout	
-app.js	9797	scheduleNext	setTimeout	
-app.js	10039	cancelVocabularySearch	window.clearTimeout	
-app.js	10043	cancelVocabularySearch	vocabularySearchController.abort	
+app.js	9632	setView	judgeController.abort	-
+app.js	9742	clearNextTimer	clearTimeout	-
+app.js	9749	hideResultPanel	clearTimeout	-
+app.js	9771	scheduleResultHide	clearTimeout	-
+app.js	9772	scheduleResultHide	setTimeout	-
+app.js	9797	scheduleNext	setTimeout	-
+app.js	10039	cancelVocabularySearch	window.clearTimeout	-
+app.js	10043	cancelVocabularySearch	vocabularySearchController.abort	-
 app.js	10078	renderVocabularySearchResults	button.addEventListener	"click"
-app.js	10094	runVocabularySearch	vocabularySearchController.abort	
-app.js	10128	scheduleVocabularySearch	window.clearTimeout	
-app.js	10129	scheduleVocabularySearch	vocabularySearchController.abort	
-app.js	10130	scheduleVocabularySearch	window.setTimeout	
-app.js	10606	renderQuestionFeedback	clearTimeout	
-app.js	11075	showWrongActionMessage	window.clearTimeout	
-app.js	11081	showWrongActionMessage	window.setTimeout	
-app.js	11374	guardOpeningInteraction	window.clearTimeout	
-app.js	11375	guardOpeningInteraction	window.setTimeout	
+app.js	10094	runVocabularySearch	vocabularySearchController.abort	-
+app.js	10128	scheduleVocabularySearch	window.clearTimeout	-
+app.js	10129	scheduleVocabularySearch	vocabularySearchController.abort	-
+app.js	10130	scheduleVocabularySearch	window.setTimeout	-
+app.js	10606	renderQuestionFeedback	clearTimeout	-
+app.js	11075	showWrongActionMessage	window.clearTimeout	-
+app.js	11081	showWrongActionMessage	window.setTimeout	-
+app.js	11374	guardOpeningInteraction	window.clearTimeout	-
+app.js	11375	guardOpeningInteraction	window.setTimeout	-
 app.js	11382	renderWrongBook	openButton.addEventListener	"pointerdown"
 app.js	11383	renderWrongBook	openButton.addEventListener	"mousedown"
 app.js	11384	renderWrongBook	openButton.addEventListener	"click"
-app.js	11385	renderWrongBook	window.clearTimeout	
+app.js	11385	renderWrongBook	window.clearTimeout	-
 app.js	11393	renderWrongBook	input.addEventListener	"input"
 app.js	11402	renderWrongBook	cancel.addEventListener	"click"
 app.js	11417	renderWrongBook	input.addEventListener	"compositionstart"
@@ -145,21 +145,21 @@ app.js	11419	renderWrongBook	input.addEventListener	"keydown"
 app.js	11424	renderWrongBook	form.addEventListener	"submit"
 app.js	11429	renderWrongBook	node.querySelector(".wrong-remove-button").addEventListener	"click"
 app.js	11446	renderWrongBook	jumpBtn.addEventListener	"click"
-app.js	11530	exportWrongBook	setTimeout	
-app.js	11622	downloadText	setTimeout	
-app.js	11701	discardActiveRound	judgeController.abort	
-app.js	11779	finishAuthTransition	window.setTimeout	
-app.js	11829	login	window.setTimeout	
-app.js	11992	markBackendDisconnected	window.clearTimeout	
-app.js	12013	scheduleBackendRecovery	window.clearTimeout	
-app.js	12014	scheduleBackendRecovery	window.setTimeout	
+app.js	11530	exportWrongBook	setTimeout	-
+app.js	11622	downloadText	setTimeout	-
+app.js	11701	discardActiveRound	judgeController.abort	-
+app.js	11779	finishAuthTransition	window.setTimeout	-
+app.js	11829	login	window.setTimeout	-
+app.js	11992	markBackendDisconnected	window.clearTimeout	-
+app.js	12013	scheduleBackendRecovery	window.clearTimeout	-
+app.js	12014	scheduleBackendRecovery	window.setTimeout	-
 app.js	12110	setupResponsiveDisclosures	node.addEventListener	"toggle"
 app.js	12115	setupResponsiveDisclosures	desktop?.addEventListener	"change"
 app.js	12129	installNativeThemeBridge	document.addEventListener	"wyj:theme-changed"
-app.js	12208	auditRuntimeCapabilities	window.setTimeout	
+app.js	12208	auditRuntimeCapabilities	window.setTimeout	-
 app.js	12220	module	document.addEventListener	'aeris-language-change'
-app.js	12305	boot	new MutationObserver(() => refreshWorkspaceShell()).observe	
-app.js	12313	boot	new MutationObserver(() => refreshWorkspaceShell()).observe	
+app.js	12305	boot	new MutationObserver(() => refreshWorkspaceShell()).observe	-
+app.js	12313	boot	new MutationObserver(() => refreshWorkspaceShell()).observe	-
 app.js	12322	boot	$('retryInterfacePolicyBtn').addEventListener	'click'
 app.js	12354	boot	$("loginForm").addEventListener	"submit"
 app.js	12355	boot	$("registerForm").addEventListener	"submit"
@@ -170,7 +170,7 @@ app.js	12359	boot	$("showRegisterBtn").addEventListener	"click"
 app.js	12361	boot	tabButton.addEventListener	"keydown"
 app.js	12377	boot	$("navLoginBtn").addEventListener	"click"
 app.js	12378	boot	$("navRegisterBtn").addEventListener	"click"
-app.js	12383	boot	new ResizeObserver(updateNavHeight).observe	
+app.js	12383	boot	new ResizeObserver(updateNavHeight).observe	-
 app.js	12384	boot	window.addEventListener	"resize"
 app.js	12387	boot	link.addEventListener	"click"
 app.js	12419	boot	link.addEventListener	"pointerenter"
@@ -178,8 +178,8 @@ app.js	12420	boot	link.addEventListener	"focus"
 app.js	12421	boot	link.addEventListener	"click"
 app.js	12468	boot	$("publicTrialBtn")?.addEventListener	"click"
 app.js	12470	boot	$("publicRegisterBtn")?.addEventListener	"click"
-app.js	12700	onSelectItem	window.requestAnimationFrame	
-app.js	12706	onSelectItem	window.setTimeout	
+app.js	12700	onSelectItem	window.requestAnimationFrame	-
+app.js	12706	onSelectItem	window.setTimeout	-
 app.js	12733	boot	btn.addEventListener	"click"
 app.js	12739	boot	window.addEventListener	"resize"
 app.js	12740	boot	$("publicLoginBtn")?.addEventListener	"click"
@@ -258,10 +258,10 @@ app.js	13005	boot	$("refreshVotingBtn").addEventListener	"click"
 app.js	13006	boot	$("refreshAdminBtn").addEventListener	"click"
 app.js	13007	boot	$("leaveAdminBtn").addEventListener	"click"
 app.js	13008	boot	$("adminUserSearch").addEventListener	"input"
-app.js	13009	boot	window.clearTimeout	
-app.js	13011	boot	window.setTimeout	
+app.js	13009	boot	window.clearTimeout	-
+app.js	13011	boot	window.setTimeout	-
 app.js	13013	boot	$("adminUserMatch").addEventListener	"change"
-app.js	13014	boot	window.clearTimeout	
+app.js	13014	boot	window.clearTimeout	-
 app.js	13018	boot	$("adminUserFilter")?.addEventListener	"change"
 app.js	13019	boot	$("adminUserLoadMoreBtn").addEventListener	"click"
 app.js	13020	boot	$("adminConsistencyCheckBtn")?.addEventListener	"click"
@@ -281,11 +281,11 @@ app.js	13068	boot	button.addEventListener	"click"
 app.js	13071	boot	$("adminMessageForm")?.addEventListener	"submit"
 app.js	13073	boot	btn.addEventListener	"click"
 app.js	13083	boot	$("adminMessageTargetSearch")?.addEventListener	"input"
-app.js	13084	boot	window.clearTimeout	
-app.js	13085	boot	window.setTimeout	
+app.js	13084	boot	window.clearTimeout	-
+app.js	13085	boot	window.setTimeout	-
 app.js	13087	boot	$("adminRoleUserSearch")?.addEventListener	"input"
-app.js	13088	boot	window.clearTimeout	
-app.js	13089	boot	window.setTimeout	
+app.js	13088	boot	window.clearTimeout	-
+app.js	13089	boot	window.setTimeout	-
 app.js	13091	boot	$("adminMessageScope")?.addEventListener	"change"
 app.js	13100	boot	$(id)?.addEventListener	"input"
 app.js	13101	boot	$(id)?.addEventListener	"change"
@@ -299,8 +299,8 @@ app.js	13160	boot	$("statusRefreshBtn")?.addEventListener	"click"
 app.js	13168	boot	button.addEventListener	"click"
 app.js	13169	boot	button.addEventListener	"keydown"
 app.js	13185	boot	$("adminFeedbackSearch").addEventListener	"input"
-app.js	13186	boot	window.clearTimeout	
-app.js	13187	boot	window.setTimeout	
+app.js	13186	boot	window.clearTimeout	-
+app.js	13187	boot	window.setTimeout	-
 app.js	13189	boot	$(id).addEventListener	"change"
 app.js	13190	boot	$("saveAdminMembershipBtn").addEventListener	"click"
 app.js	13191	boot	$("adminMembershipSelect").addEventListener	"change"
@@ -352,7 +352,7 @@ app.js	13336	boot	$("speechRateSlider")?.addEventListener	"input"
 app.js	13341	boot	$("skipBtn").addEventListener	"click"
 app.js	13342	boot	$("nextNowBtn").addEventListener	"click"
 app.js	13343	boot	$("cancelJudgeBtn").addEventListener	"click"
-app.js	13344	boot	judgeController.abort	
+app.js	13344	boot	judgeController.abort	-
 app.js	13346	boot	$("backBtn").addEventListener	"click"
 app.js	13347	boot	$("reviewBtn").addEventListener	"click"
 app.js	13348	boot	$("reviewHistoryBtn").addEventListener	"click"
@@ -391,14 +391,14 @@ app.js	13432	boot	tab.addEventListener	"click"
 app.js	13433	boot	tab.addEventListener	"keydown"
 app.js	13450	boot	tab?.addEventListener	"keydown"
 app.js	13466	boot	button.addEventListener	"click"
-app.js	13480	boot	window.WYJTools.init	
+app.js	13480	boot	window.WYJTools.init	-
 app.js	13520	boot	navigator.serviceWorker.addEventListener	"controllerchange"
-app.js	13543	scheduleReleaseRetry	window.setTimeout	
+app.js	13543	scheduleReleaseRetry	window.setTimeout	-
 app.js	13564	watchWorkerState	worker.addEventListener	"statechange"
 app.js	13579	registerReleaseWorker	registration.addEventListener	"updatefound"
-app.js	13601	startReleaseRegistration	window.setTimeout	
+app.js	13601	startReleaseRegistration	window.setTimeout	-
 app.js	13608	afterLoad	window.addEventListener	"load"
-app.js	13616	boot	window.setTimeout	
+app.js	13616	boot	window.setTimeout	-
 app.js	13621	boot	window.addEventListener	"offline"
 app.js	13625	boot	window.addEventListener	"online"
 app.js	13630	boot	window.addEventListener	"pagehide"
@@ -407,14 +407,14 @@ app.js	13651	boot	navigator.connection?.addEventListener	"change"
 app.js	13655	boot	navigator.serviceWorker?.addEventListener	"message"
 app.js	13671	boot	document.addEventListener	"visibilitychange"
 app.js	13680	boot	document.addEventListener	"thewyj:webview-active"
-app.js	13681	boot	window.setInterval	
+app.js	13681	boot	window.setInterval	-
 app.js	13689	boot	$("retrySessionRecoveryBtn").addEventListener	"click"
 app.js	13715	boot	$("exitSessionRecoveryBtn")?.addEventListener	"click"
 app.js	13774	boot	navLink.addEventListener	"pointerenter"
 app.js	13775	boot	navLink.addEventListener	"focus"
 app.js	13782	onSwReadyForWarmup	navigator.serviceWorker.removeEventListener	"controllerchange"
 app.js	13785	boot	navigator.serviceWorker.addEventListener	"controllerchange"
-app.js	13787	boot	window.requestAnimationFrame	
+app.js	13787	boot	window.requestAnimationFrame	-
 js/account/api-tokens.js	368	bindEvents	$("devCreateTokenForm")?.addEventListener	"submit"
 js/account/api-tokens.js	371	bindEvents	$("devCopyTokenBtn")?.addEventListener	"click"
 js/account/api-tokens.js	374	bindEvents	$("devDismissTokenBtn")?.addEventListener	"click"
@@ -429,22 +429,22 @@ js/account/password-fields.js	43	wireNewPasswordField	input.addEventListener	'ae
 js/account/password-fields.js	44	wireNewPasswordField	input.addEventListener	'input'
 js/account/password-fields.js	44	wireNewPasswordField	input.addEventListener	'change'
 js/account/policy-page.js	15	module	document.addEventListener	'aeris-language-change'
-js/account/security-center.js	805	triggerBrowserDownload	setTimeout	
+js/account/security-center.js	805	triggerBrowserDownload	setTimeout	-
 js/account/security-center.js	844	createSecurityCenter	notifChannel.addEventListener	'message'
 js/account/security-center.js	867	modal	node.querySelector('[data-task27-close]').addEventListener	'click'
-js/account/security-center.js	870	modal	id==='task27Prompt')node.querySelector('[data-task27-body]').replaceChildren();}}).observe	
+js/account/security-center.js	870	modal	id==='task27Prompt')node.querySelector('[data-task27-body]').replaceChildren();}}).observe	-
 js/account/security-center.js	876	bind	button.addEventListener	'click'
 js/account/security-center.js	882	prompt	body(node).querySelector('form').addEventListener	'submit'
 js/account/security-center.js	909	showCodes	body(node).querySelector('[data-copy-codes]').addEventListener	'click'
 js/account/security-center.js	910	showCodes	body(node).querySelector('[data-saved-codes]').addEventListener	'change'
-js/account/security-center.js	911	showCodes	observer.disconnect	
-js/account/security-center.js	911	showCodes	observer.observe	
+js/account/security-center.js	911	showCodes	observer.disconnect	-
+js/account/security-center.js	911	showCodes	observer.observe	-
 js/account/security-center.js	911	showCodes	done.addEventListener	'click'
 js/account/security-center.js	946	handleMfaSetupFlow	$('task27OpenAuthenticator').addEventListener	'click'
 js/account/security-center.js	947	handleMfaSetupFlow	$('task27CopyTotpSecret').addEventListener	'click'
 js/account/security-center.js	1147	ensureInboxShell	host.addEventListener	'click'
 js/account/security-center.js	1253	ensureInboxShell	node.addEventListener	'keydown'
-js/account/security-center.js	1704	openInbox	window.setTimeout	
+js/account/security-center.js	1704	openInbox	window.setTimeout	-
 js/account/security-center.js	1781	renderNotificationPreferences	input.addEventListener	'change'
 js/account/security-center.js	1920	openBackupCenter	formatSel.addEventListener	'change'
 js/account/security-center.js	1934	openBackupCenter	$('backupExportSubmitBtn').addEventListener	'click'
@@ -469,7 +469,7 @@ js/account/security-center.js	2565	createSecurityCenter	$('task27MailOpenBtn')?.
 js/account/security-center.js	2566	createSecurityCenter	$('accountPrefsOpenInboxBtn')?.addEventListener	'click'
 js/account/security-center.js	2567	createSecurityCenter	window.addEventListener	'focus'
 js/account/security-center.js	2567	createSecurityCenter	document.addEventListener	'visibilitychange'
-js/account/security-center.js	2567	createSecurityCenter	window.setInterval	
+js/account/security-center.js	2567	createSecurityCenter	window.setInterval	-
 js/account/security-center.js	2590	loadRestrictions	form.addEventListener	'submit'
 js/admin/cost-control.js	714	render	root.querySelector("#t32DaysSelect")?.addEventListener	"change"
 js/admin/cost-control.js	718	render	root.querySelector("#t32RefreshBtn")?.addEventListener	"click"
@@ -513,7 +513,7 @@ js/admin/formatters.js	1280	bindEvents	root.querySelector("#adminEmailReplyBody"
 js/admin/formatters.js	1284	bindEvents	root.querySelector("#adminEmailReplyConfirmCheck")?.addEventListener	"change"
 js/admin/formatters.js	1287	bindEvents	root.querySelector("#adminEmailSendReplyBtn")?.addEventListener	"click"
 js/admin/formatters.js	1324	bindEvents	root.querySelector("#adminEmailTplSaveBtn")?.addEventListener	"click"
-js/admin/moderation.js	141	loadModeration	root.activeScope?.abort	
+js/admin/moderation.js	141	loadModeration	root.activeScope?.abort	-
 js/admin/moderation.js	236	loadModeration	root.addEventListener	'submit'
 js/admin/moderation.js	245	loadModeration	root.addEventListener	'click'
 js/admin/observability.js	250	createAdminObservabilityController	root.ownerDocument?.addEventListener	"aeris-language-change"
@@ -522,8 +522,8 @@ js/admin/observability.js	356	createAdminObservabilityController	root.addEventLi
 js/admin/observability.js	363	createAdminObservabilityController	root.addEventListener	"click"
 js/clipboard/app.js	283	createCloudClipboardController	channel.addEventListener	"message"
 js/clipboard/app.js	832	renderDetail	box.querySelector("#clipboardDetailRevealBtn")?.addEventListener	"click"
-js/clipboard/app.js	1272	showCopyFeedback	window.clearTimeout	
-js/clipboard/app.js	1277	showCopyFeedback	window.setTimeout	
+js/clipboard/app.js	1272	showCopyFeedback	window.clearTimeout	-
+js/clipboard/app.js	1277	showCopyFeedback	window.setTimeout	-
 js/clipboard/app.js	1458	renderDevicesModal	input.addEventListener	"change"
 js/clipboard/app.js	1475	renderDevicesModal	input.addEventListener	"change"
 js/clipboard/app.js	1494	wireEvents	$("clipboardBackBtn")?.addEventListener	"click"
@@ -547,8 +547,8 @@ js/clipboard/app.js	1559	wireEvents	$("clipboardHistoryList")?.addEventListener	
 js/clipboard/app.js	1573	wireEvents	document.addEventListener	'aeris-language-change'
 js/clipboard/app.js	1580	wireEvents	btn.addEventListener	"click"
 js/clipboard/app.js	1588	wireEvents	$("clipboardSearchInput")?.addEventListener	"input"
-js/clipboard/app.js	1591	wireEvents	window.clearTimeout	
-js/clipboard/app.js	1592	wireEvents	window.setTimeout	
+js/clipboard/app.js	1591	wireEvents	window.clearTimeout	-
+js/clipboard/app.js	1592	wireEvents	window.setTimeout	-
 js/clipboard/app.js	1596	wireEvents	$("clipboardDeviceFilter")?.addEventListener	"change"
 js/clipboard/app.js	1600	wireEvents	$("clipboardRangeFilter")?.addEventListener	"change"
 js/clipboard/app.js	1604	wireEvents	$("clipboardLoadMoreBtn")?.addEventListener	"click"
@@ -563,33 +563,33 @@ js/clipboard/app.js	1620	wireEvents	$("clipboardHistoryList")?.addEventListener	
 js/clipboard/app.js	1638	wireEvents	document.addEventListener	"visibilitychange"
 js/clipboard/app.js	1643	wireEvents	window.addEventListener	"online"
 js/clipboard/app.js	1646	wireEvents	window.addEventListener	"offline"
-js/core/api.js	209	abortFromExternal	controller.abort	
-js/core/api.js	210	fetchWithTimeout	controller.abort	
+js/core/api.js	209	abortFromExternal	controller.abort	-
+js/core/api.js	210	fetchWithTimeout	controller.abort	-
 js/core/api.js	211	fetchWithTimeout	externalSignal?.addEventListener	"abort"
-js/core/api.js	212	fetchWithTimeout	setTimeout	
-js/core/api.js	214	fetchWithTimeout	controller.abort	
-js/core/api.js	228	fetchWithTimeout	clearTimeout	
+js/core/api.js	212	fetchWithTimeout	setTimeout	-
+js/core/api.js	214	fetchWithTimeout	controller.abort	-
+js/core/api.js	228	fetchWithTimeout	clearTimeout	-
 js/core/api.js	229	fetchWithTimeout	externalSignal?.removeEventListener	"abort"
-js/core/api.js	247	waitForDelay	window.setTimeout	
+js/core/api.js	247	waitForDelay	window.setTimeout	-
 js/core/api.js	248	waitForDelay	signal?.removeEventListener	"abort"
-js/core/api.js	252	abort	window.clearTimeout	
+js/core/api.js	252	abort	window.clearTimeout	-
 js/core/api.js	257	waitForDelay	signal?.addEventListener	"abort"
-js/core/api.js	388	abortRequest	xhr.abort	
+js/core/api.js	388	abortRequest	xhr.abort	-
 js/core/api.js	393	finish	controller.signal.removeEventListener	"abort"
-js/core/api.js	441	uploadApi	xhr.abort	
+js/core/api.js	441	uploadApi	xhr.abort	-
 js/core/api.js	444	uploadApi	controller.signal.addEventListener	"abort"
-js/core/api.js	457	abortRequest	xhr.abort	
+js/core/api.js	457	abortRequest	xhr.abort	-
 js/core/api.js	462	finish	controller.signal.removeEventListener	"abort"
-js/core/api.js	511	uploadBinaryApi	xhr.abort	
+js/core/api.js	511	uploadBinaryApi	xhr.abort	-
 js/core/api.js	514	uploadBinaryApi	controller.signal.addEventListener	"abort"
 js/core/dashboard.js	74	makeModalActionButton	btn.addEventListener	"click"
 js/core/dashboard.js	244	createDashboardView	floatingPanel.addEventListener	"toggle"
-js/core/dashboard.js	267	hide	request?.abort	
-js/core/dashboard.js	269	hide	clearTimeout	
-js/core/dashboard.js	284	scheduleExpiry	clearTimeout	
-js/core/dashboard.js	289	scheduleExpiry	setTimeout	
-js/core/dashboard.js	313	requestSummary	request?.abort	
-js/core/dashboard.js	315	requestSummary	clearTimeout	
+js/core/dashboard.js	267	hide	request?.abort	-
+js/core/dashboard.js	269	hide	clearTimeout	-
+js/core/dashboard.js	284	scheduleExpiry	clearTimeout	-
+js/core/dashboard.js	289	scheduleExpiry	setTimeout	-
+js/core/dashboard.js	313	requestSummary	request?.abort	-
+js/core/dashboard.js	315	requestSummary	clearTimeout	-
 js/core/dashboard.js	385	createDashboardView	refreshButton.addEventListener	"click"
 js/core/dashboard.js	386	createDashboardView	privacyButton.addEventListener	"click"
 js/core/dashboard.js	393	createDashboardView	$("workspaceConflict").addEventListener	"click"
@@ -605,35 +605,35 @@ js/core/dashboard.js	472	createDashboardView	shortcutsEditorBtn?.addEventListene
 js/core/dashboard.js	476	createDashboardView	$("saveHomeShortcutsBtn")?.addEventListener	"click"
 js/core/dashboard.js	483	createDashboardView	$("resetHomeShortcutsBtn")?.addEventListener	"click"
 js/core/dashboard.js	520	renderDashboardToolShelf	target.addEventListener	"click"
-js/core/design-system.js	25	setInterfaceEnhancementsEnabled	globalThis.requestAnimationFrame	
+js/core/design-system.js	25	setInterfaceEnhancementsEnabled	globalThis.requestAnimationFrame	-
 js/core/design-system.js	92	setupOverlayViewport	window.addEventListener	"scroll"
-js/core/design-system.js	112	schedule	window.requestAnimationFrame	
+js/core/design-system.js	112	schedule	window.requestAnimationFrame	-
 js/core/design-system.js	115	setupOverlayViewport	window.addEventListener	"resize"
 js/core/design-system.js	116	setupOverlayViewport	window.visualViewport?.addEventListener	"resize"
 js/core/design-system.js	117	setupOverlayViewport	window.visualViewport?.addEventListener	"scroll"
-js/core/design-system.js	120	setupOverlayViewport	resizeObserver.observe	
-js/core/design-system.js	121	setupOverlayViewport	new ResizeObserver(fitSidebar).observe	
-js/core/design-system.js	125	setupOverlayViewport	resizeObserver.observe	
-js/core/design-system.js	126	setupOverlayViewport	resizeObserver.observe	
-js/core/design-system.js	131	setupOverlayViewport	obs.observe	
+js/core/design-system.js	120	setupOverlayViewport	resizeObserver.observe	-
+js/core/design-system.js	121	setupOverlayViewport	new ResizeObserver(fitSidebar).observe	-
+js/core/design-system.js	125	setupOverlayViewport	resizeObserver.observe	-
+js/core/design-system.js	126	setupOverlayViewport	resizeObserver.observe	-
+js/core/design-system.js	131	setupOverlayViewport	obs.observe	-
 js/core/design-system.js	192	setupTheme	document.addEventListener	'aeris-language-change'
-js/core/design-system.js	209	apply	window.requestAnimationFrame	
-js/core/design-system.js	210	apply	window.requestAnimationFrame	
+js/core/design-system.js	209	apply	window.requestAnimationFrame	-
+js/core/design-system.js	210	apply	window.requestAnimationFrame	-
 js/core/design-system.js	231	setupTheme	node?.addEventListener	"click"
 js/core/design-system.js	232	setupTheme	document.addEventListener	"click"
 js/core/design-system.js	236	setupTheme	colorScheme?.addEventListener	"change"
-js/core/design-system.js	269	hideTooltip	window.clearTimeout	
-js/core/design-system.js	280	showTooltipFor	window.clearTimeout	
-js/core/design-system.js	329	openAccountPopover	window.clearTimeout	
-js/core/design-system.js	337	openAccountPopover	window.requestAnimationFrame	
-js/core/design-system.js	350	closeAccountPopover	window.clearTimeout	
-js/core/design-system.js	364	closeAccountPopover	window.setTimeout	
-js/core/design-system.js	395	applySidebarState	window.requestAnimationFrame	
-js/core/design-system.js	396	applySidebarState	window.requestAnimationFrame	
-js/core/design-system.js	404	applySidebarState	window.requestAnimationFrame	
+js/core/design-system.js	269	hideTooltip	window.clearTimeout	-
+js/core/design-system.js	280	showTooltipFor	window.clearTimeout	-
+js/core/design-system.js	329	openAccountPopover	window.clearTimeout	-
+js/core/design-system.js	337	openAccountPopover	window.requestAnimationFrame	-
+js/core/design-system.js	350	closeAccountPopover	window.clearTimeout	-
+js/core/design-system.js	364	closeAccountPopover	window.setTimeout	-
+js/core/design-system.js	395	applySidebarState	window.requestAnimationFrame	-
+js/core/design-system.js	396	applySidebarState	window.requestAnimationFrame	-
+js/core/design-system.js	404	applySidebarState	window.requestAnimationFrame	-
 js/core/design-system.js	410	setupNavigation	sidebar.addEventListener	"transitionend"
-js/core/design-system.js	440	setDrawerOpen	window.clearTimeout	
-js/core/design-system.js	466	setDrawerOpen	window.setTimeout	
+js/core/design-system.js	440	setDrawerOpen	window.clearTimeout	-
+js/core/design-system.js	466	setDrawerOpen	window.setTimeout	-
 js/core/design-system.js	475	setupNavigation	collapseBtn?.addEventListener	"click"
 js/core/design-system.js	486	setupNavigation	toggle?.addEventListener	"click"
 js/core/design-system.js	487	setupNavigation	backdrop?.addEventListener	"click"
@@ -658,11 +658,11 @@ js/core/design-system.js	668	setupNavigation	accountMenu?.addEventListener	"focu
 js/core/design-system.js	673	setupNavigation	accountMenu?.addEventListener	"keydown"
 js/core/design-system.js	713	setupContentNavigation	skip.addEventListener	"click"
 js/core/design-system.js	749	setupContentNavigation	group.addEventListener	"keydown"
-js/core/design-system.js	766	setupContentNavigation	new MutationObserver(sync).observe	
+js/core/design-system.js	766	setupContentNavigation	new MutationObserver(sync).observe	-
 js/core/design-system.js	795	setupFormFeedback	form.addEventListener	"invalid"
 js/core/design-system.js	814	setupFormFeedback	form.addEventListener	"input"
 js/core/design-system.js	815	setupFormFeedback	form.addEventListener	"reset"
-js/core/design-system.js	864	syncSidebarActiveIndicator	doc.defaultView.requestAnimationFrame	
+js/core/design-system.js	864	syncSidebarActiveIndicator	doc.defaultView.requestAnimationFrame	-
 js/core/design-system.js	1062	renderList	btn.addEventListener	"pointerenter"
 js/core/design-system.js	1066	renderList	btn.addEventListener	"click"
 js/core/design-system.js	1170	openPopover	doc.addEventListener	"pointerdown"
@@ -675,8 +675,8 @@ js/core/design-system.js	1180	openPopover	window.addEventListener	"popstate"
 js/core/design-system.js	1183	openPopover	searchInput.addEventListener	"compositionstart"
 js/core/design-system.js	1184	openPopover	searchInput.addEventListener	"compositionend"
 js/core/design-system.js	1185	openPopover	searchInput.addEventListener	"input"
-js/core/design-system.js	1188	openPopover	window.requestAnimationFrame	
-js/core/design-system.js	1192	openPopover	window.requestAnimationFrame	
+js/core/design-system.js	1188	openPopover	window.requestAnimationFrame	-
+js/core/design-system.js	1192	openPopover	window.requestAnimationFrame	-
 js/core/design-system.js	1204	openPopover	doc.removeEventListener	"pointerdown"
 js/core/design-system.js	1205	openPopover	doc.removeEventListener	"keydown"
 js/core/design-system.js	1206	openPopover	window.removeEventListener	"resize"
@@ -684,14 +684,14 @@ js/core/design-system.js	1207	openPopover	window.removeEventListener	"scroll"
 js/core/design-system.js	1208	openPopover	dialog?.removeEventListener	"cancel"
 js/core/design-system.js	1209	openPopover	dialog?.removeEventListener	"close"
 js/core/design-system.js	1210	openPopover	window.removeEventListener	"popstate"
-js/core/design-system.js	1223	openPopover	window.setTimeout	
+js/core/design-system.js	1223	openPopover	window.setTimeout	-
 js/core/design-system.js	1229	enhanceSelect	trigger.addEventListener	"click"
 js/core/design-system.js	1234	enhanceSelect	trigger.addEventListener	"keydown"
 js/core/design-system.js	1240	enhanceSelect	selectEl.addEventListener	"change"
 js/core/design-system.js	1244	enhanceSelect	selectEl.addEventListener	"invalid"
-js/core/design-system.js	1254	enhanceSelect	observer.observe	
-js/core/design-system.js	1274	initDesignSystem	nceSelect(node); else if (node.querySelectorAll) enhanceAllSelects(node); } } } }).observe	
-js/core/design-system.js	1288	initDesignSystem	new ResizeObserver(() => syncSidebarActiveIndicator(document)).observe	
+js/core/design-system.js	1254	enhanceSelect	observer.observe	-
+js/core/design-system.js	1274	initDesignSystem	nceSelect(node); else if (node.querySelectorAll) enhanceAllSelects(node); } } } }).observe	-
+js/core/design-system.js	1288	initDesignSystem	new ResizeObserver(() => syncSidebarActiveIndicator(document)).observe	-
 js/core/download.js	126	show	globalThis.document?.addEventListener	'aeris-language-change'
 js/core/download.js	127	show	element("downloadPage")?.addEventListener	"click"
 js/core/feature-console.js	213	renderDirectory	item.addEventListener	'click'
@@ -709,26 +709,26 @@ js/core/feature-console.js	385	createFeatureConsole	node('featureOverrideForm')?
 js/core/feature-console.js	391	createFeatureConsole	node('featureEvaluateForm')?.addEventListener	'submit'
 js/core/feature-console.js	425	createFeatureConsole	document?.addEventListener	'aeris-language-change'
 js/core/feature-flags.js	33	createFeatureController	document.addEventListener	'aeris-language-change'
-js/core/feature-flags.js	56	clear	clearTimeout	
-js/core/feature-flags.js	56	clear	clearTimeout	
-js/core/feature-flags.js	60	scheduleExpiry	clearTimeout	
-js/core/feature-flags.js	60	scheduleExpiry	clearTimeout	
-js/core/feature-flags.js	64	scheduleExpiry	setTimeout	
-js/core/feature-flags.js	66	scheduleExpiry	setTimeout	
+js/core/feature-flags.js	56	clear	clearTimeout	-
+js/core/feature-flags.js	56	clear	clearTimeout	-
+js/core/feature-flags.js	60	scheduleExpiry	clearTimeout	-
+js/core/feature-flags.js	60	scheduleExpiry	clearTimeout	-
+js/core/feature-flags.js	64	scheduleExpiry	setTimeout	-
+js/core/feature-flags.js	66	scheduleExpiry	setTimeout	-
 js/core/feature-flags.js	99	createFeatureController	node('releaseChannelSelect')?.addEventListener	'change'
 js/core/feature-flags.js	103	createFeatureController	node('saveReleaseChannelBtn')?.addEventListener	'click'
-js/core/feature-flags.js	108	createFeatureController	clearTimeout	
-js/core/feature-flags.js	108	createFeatureController	clearTimeout	
+js/core/feature-flags.js	108	createFeatureController	clearTimeout	-
+js/core/feature-flags.js	108	createFeatureController	clearTimeout	-
 js/core/feature-flags.js	145	createFeatureController	node('refreshReleaseChannelBtn')?.addEventListener	'click'
 js/core/feature-flags.js	152	createFeatureController	document.addEventListener	'visibilitychange'
 js/core/feature-flags.js	155	createFeatureController	globalThis.addEventListener	'offline'
 js/core/feature-flags.js	156	createFeatureController	globalThis.addEventListener	'online'
 js/core/home-floating.js	8	createFloatingCards	root.ownerDocument.addEventListener	'aeris-language-change'
-js/core/home-floating.js	31	markSettling	view.clearTimeout	
-js/core/home-floating.js	33	markSettling	view.setTimeout	
-js/core/home-floating.js	117	cancelGesture	view.cancelAnimationFrame	
-js/core/home-floating.js	140	move	view.requestAnimationFrame	
-js/core/home-floating.js	146	end	view.cancelAnimationFrame	
+js/core/home-floating.js	31	markSettling	view.clearTimeout	-
+js/core/home-floating.js	33	markSettling	view.setTimeout	-
+js/core/home-floating.js	117	cancelGesture	view.cancelAnimationFrame	-
+js/core/home-floating.js	140	move	view.requestAnimationFrame	-
+js/core/home-floating.js	146	end	view.cancelAnimationFrame	-
 js/core/home-floating.js	152	createFloatingCards	panel.addEventListener	"click"
 js/core/home-floating.js	162	createFloatingCards	stage.addEventListener	"pointerdown"
 js/core/home-floating.js	162	createFloatingCards	stage.addEventListener	"pointermove"
@@ -744,56 +744,56 @@ js/core/home-floating.js	194	createFloatingCards	form.addEventListener	"submit"
 js/core/home-floating.js	195	createFloatingCards	form.addEventListener	"click"
 js/core/home-floating.js	201	createFloatingCards	dialog.addEventListener	"close"
 js/core/home-floating.js	203	createFloatingCards	view.addEventListener	"resize"
-js/core/home-floating.js	205	createFloatingCards	view.requestAnimationFrame	
-js/core/home-floating.js	205	createFloatingCards	observer.observe	
+js/core/home-floating.js	205	createFloatingCards	view.requestAnimationFrame	-
+js/core/home-floating.js	205	createFloatingCards	observer.observe	-
 js/core/home-floating.js	207	createFloatingCards	panel.addEventListener	"toggle"
-js/core/home-preferences.js	186	hide	controller?.abort	
+js/core/home-preferences.js	186	hide	controller?.abort	-
 js/core/home-preferences.js	226	createHomePreferences	globalThis.addEventListener	"online"
 js/core/home-preferences.js	227	createHomePreferences	globalThis.document?.addEventListener	"visibilitychange"
 js/core/home-preferences.js	228	createHomePreferences	globalThis.addEventListener	"storage"
 js/core/home-widgets.js	161	createHomeWidgets	doc.addEventListener	'aeris-language-change'
 js/core/home-widgets.js	676	createHomeWidgets	root.addEventListener	"click"
-js/core/home-widgets.js	828	dispose	dragSort.dispose	
-js/core/home-widgets.js	829	dispose	abortController.abort	
+js/core/home-widgets.js	828	dispose	dragSort.dispose	-
+js/core/home-widgets.js	829	dispose	abortController.abort	-
 js/core/i18n.js	61	installLanguage	select.addEventListener	'change'
 js/core/i18n.js	95	installLanguage	document.getElementById('languageKeep')?.addEventListener	'click'
 js/core/i18n.js	96	installLanguage	document.getElementById('languageRemote')?.addEventListener	'click'
 js/core/i18n.js	97	installLanguage	retry?.addEventListener	'click'
 js/core/i18n.js	98	installLanguage	window.addEventListener	'online'
-js/core/language-preference.js	85	account	current?.controller.abort	
-js/core/lazy-controller.js	48	ensure	owner.init	
-js/core/lazy-controller.js	61	show	root.WYJWorkflows.init	
+js/core/language-preference.js	85	account	current?.controller.abort	-
+js/core/lazy-controller.js	48	ensure	owner.init	-
+js/core/lazy-controller.js	61	show	root.WYJWorkflows.init	-
 js/core/motion.js	69	listen	target.addEventListener	type
 js/core/motion.js	70	off	target.removeEventListener	type
-js/core/motion.js	75	timeout	view.setTimeout	
-js/core/motion.js	85	clearTimeout	view?.clearTimeout	
-js/core/motion.js	100	dispose	view?.clearTimeout	
-js/core/motion.js	271	finish	scope.dispose	
-js/core/motion.js	337	cancel	win.cancelAnimationFrame	
-js/core/motion.js	350	playFlipSnapshot	win.requestAnimationFrame	
-js/core/motion.js	351	playFlipSnapshot	win.requestAnimationFrame	
-js/core/motion.js	400	release	hostView.cancelAnimationFrame	
-js/core/motion.js	471	invalidateSlots	hostView.requestAnimationFrame	
-js/core/motion.js	523	onPointerMove	hostView.requestAnimationFrame	
-js/core/motion.js	534	onPointerEnd	hostView.cancelAnimationFrame	
-js/core/motion.js	646	dispose	scope.dispose	
+js/core/motion.js	75	timeout	view.setTimeout	-
+js/core/motion.js	85	clearTimeout	view?.clearTimeout	-
+js/core/motion.js	100	dispose	view?.clearTimeout	-
+js/core/motion.js	271	finish	scope.dispose	-
+js/core/motion.js	337	cancel	win.cancelAnimationFrame	-
+js/core/motion.js	350	playFlipSnapshot	win.requestAnimationFrame	-
+js/core/motion.js	351	playFlipSnapshot	win.requestAnimationFrame	-
+js/core/motion.js	400	release	hostView.cancelAnimationFrame	-
+js/core/motion.js	471	invalidateSlots	hostView.requestAnimationFrame	-
+js/core/motion.js	523	onPointerMove	hostView.requestAnimationFrame	-
+js/core/motion.js	534	onPointerEnd	hostView.cancelAnimationFrame	-
+js/core/motion.js	646	dispose	scope.dispose	-
 js/core/motion.js	728	ensureRegion	region.addEventListener	"keydown"
-js/core/motion.js	758	clearTimer	view?.clearTimeout	
-js/core/motion.js	766	startTimer	view?.setTimeout	
+js/core/motion.js	758	clearTimer	view?.clearTimeout	-
+js/core/motion.js	766	startTimer	view?.setTimeout	-
 js/core/motion.js	812	renderToastNode	actionBtn.addEventListener	"click"
 js/core/motion.js	823	renderToastNode	closeBtn.addEventListener	"click"
 js/core/motion.js	825	renderToastNode	item.addEventListener	"pointerenter"
 js/core/motion.js	826	renderToastNode	item.addEventListener	"pointerleave"
 js/core/motion.js	829	renderToastNode	item.addEventListener	"focusin"
 js/core/motion.js	830	renderToastNode	item.addEventListener	"focusout"
-js/core/motion.js	1101	onUnload	dispose	
+js/core/motion.js	1101	onUnload	dispose	-
 js/core/motion.js	1104	createToastManager	view?.addEventListener	"beforeunload"
 js/core/motion.js	1105	createToastManager	view?.addEventListener	"pagehide"
 js/core/motion.js	1110	dispose	view?.removeEventListener	"beforeunload"
 js/core/motion.js	1111	dispose	view?.removeEventListener	"pagehide"
-js/core/motion.js	1276	resetVisuals	view?.cancelAnimationFrame	
-js/core/motion.js	1398	onPointerMove	view.requestAnimationFrame	
-js/core/motion.js	1404	onPointerEnd	view?.cancelAnimationFrame	
+js/core/motion.js	1276	resetVisuals	view?.cancelAnimationFrame	-
+js/core/motion.js	1398	onPointerMove	view.requestAnimationFrame	-
+js/core/motion.js	1404	onPointerEnd	view?.cancelAnimationFrame	-
 js/core/motion.js	1473	attachSheetAdapter	panelEl.addEventListener	"pointerdown"
 js/core/motion.js	1474	attachSheetAdapter	moveTarget.addEventListener	"pointermove"
 js/core/motion.js	1475	attachSheetAdapter	moveTarget.addEventListener	"pointerup"
@@ -806,21 +806,21 @@ js/core/motion.js	1491	dispose	moveTarget.removeEventListener	"pointerup"
 js/core/motion.js	1492	dispose	moveTarget.removeEventListener	"pointercancel"
 js/core/motion.js	1493	dispose	view?.removeEventListener	"blur"
 js/core/motion.js	1494	dispose	view?.removeEventListener	"resize"
-js/core/motion.js	1772	schedule	view.requestAnimationFrame	
-js/core/motion.js	1812	refresh	intersectionObserver?.observe	
+js/core/motion.js	1772	schedule	view.requestAnimationFrame	-
+js/core/motion.js	1812	refresh	intersectionObserver?.observe	-
 js/core/motion.js	1821	createScrollProgressController	view.addEventListener	"scroll"
 js/core/motion.js	1822	createScrollProgressController	view.addEventListener	"resize"
 js/core/motion.js	1823	createScrollProgressController	doc?.addEventListener	"thewyj:reduced-motion"
 js/core/motion.js	1824	createScrollProgressController	media?.addEventListener	"change"
-js/core/motion.js	1834	dispose	view.cancelAnimationFrame	
-js/core/motion.js	1836	dispose	intersectionObserver?.disconnect	
+js/core/motion.js	1834	dispose	view.cancelAnimationFrame	-
+js/core/motion.js	1836	dispose	intersectionObserver?.disconnect	-
 js/core/motion.js	1842	dispose	view.removeEventListener	"scroll"
 js/core/motion.js	1843	dispose	view.removeEventListener	"resize"
 js/core/motion.js	1844	dispose	doc?.removeEventListener	"thewyj:reduced-motion"
 js/core/motion.js	1845	dispose	media?.removeEventListener	"change"
-js/core/motion.js	1916	clearPending	view.clearTimeout	
-js/core/motion.js	1920	clearPending	activeAbort.abort	
-js/core/motion.js	1997	switchTab	view.setTimeout	
+js/core/motion.js	1916	clearPending	view.clearTimeout	-
+js/core/motion.js	1920	clearPending	activeAbort.abort	-
+js/core/motion.js	1997	switchTab	view.setTimeout	-
 js/core/motion.js	2079	attachFileDropFeedback	zone.addEventListener	"dragenter"
 js/core/motion.js	2080	attachFileDropFeedback	zone.addEventListener	"dragover"
 js/core/motion.js	2081	attachFileDropFeedback	zone.addEventListener	"dragleave"
@@ -829,33 +829,33 @@ js/core/motion.js	2085	attachFileDropFeedback	zone.removeEventListener	"dragente
 js/core/motion.js	2086	attachFileDropFeedback	zone.removeEventListener	"dragover"
 js/core/motion.js	2087	attachFileDropFeedback	zone.removeEventListener	"dragleave"
 js/core/motion.js	2088	attachFileDropFeedback	zone.removeEventListener	"drop"
-js/core/motion.js	2156	clear	view.clearTimeout	
-js/core/motion.js	2173	release	view.setTimeout	
+js/core/motion.js	2156	clear	view.clearTimeout	-
+js/core/motion.js	2173	release	view.setTimeout	-
 js/core/motion.js	2183	listen	doc.addEventListener	type
 js/core/motion.js	2184	listen	doc.removeEventListener	type
 js/core/motion.js	2268	installMotionSystem	view.addEventListener	"blur"
 js/core/motion.js	2269	installMotionSystem	view.removeEventListener	"blur"
-js/core/motion.js	2346	installMotionSystem	disclosureObserver.observe	
-js/core/motion.js	2347	installMotionSystem	disclosureObserver.disconnect	
-js/core/motion.js	2415	scheduleIndicator	view.requestAnimationFrame	
-js/core/motion.js	2438	pruneDisconnectedTablists	view.cancelAnimationFrame	
-js/core/motion.js	2444	pruneDisconnectedTablists	tabObserver.disconnect	
-js/core/motion.js	2446	pruneDisconnectedTablists	tabObserver.observe	
-js/core/motion.js	2464	registerTabGroup	tabObserver.observe	
-js/core/motion.js	2465	registerTabGroup	resizeObserver?.observe	
-js/core/motion.js	2492	installMotionSystem	dynamicTabObserver.observe	
-js/core/motion.js	2493	installMotionSystem	dynamicTabObserver.disconnect	
-js/core/motion.js	2497	installMotionSystem	tabObserver.disconnect	
-js/core/motion.js	2498	installMotionSystem	resizeObserver?.disconnect	
-js/core/motion.js	2499	installMotionSystem	view.cancelAnimationFrame	
-js/core/motion.js	2508	resize	view.requestAnimationFrame	
+js/core/motion.js	2346	installMotionSystem	disclosureObserver.observe	-
+js/core/motion.js	2347	installMotionSystem	disclosureObserver.disconnect	-
+js/core/motion.js	2415	scheduleIndicator	view.requestAnimationFrame	-
+js/core/motion.js	2438	pruneDisconnectedTablists	view.cancelAnimationFrame	-
+js/core/motion.js	2444	pruneDisconnectedTablists	tabObserver.disconnect	-
+js/core/motion.js	2446	pruneDisconnectedTablists	tabObserver.observe	-
+js/core/motion.js	2464	registerTabGroup	tabObserver.observe	-
+js/core/motion.js	2465	registerTabGroup	resizeObserver?.observe	-
+js/core/motion.js	2492	installMotionSystem	dynamicTabObserver.observe	-
+js/core/motion.js	2493	installMotionSystem	dynamicTabObserver.disconnect	-
+js/core/motion.js	2497	installMotionSystem	tabObserver.disconnect	-
+js/core/motion.js	2498	installMotionSystem	resizeObserver?.disconnect	-
+js/core/motion.js	2499	installMotionSystem	view.cancelAnimationFrame	-
+js/core/motion.js	2508	resize	view.requestAnimationFrame	-
 js/core/motion.js	2516	installMotionSystem	view.addEventListener	"resize"
 js/core/motion.js	2517	installMotionSystem	view.addEventListener	"aeris:layoutchange"
 js/core/motion.js	2519	installMotionSystem	view.removeEventListener	"resize"
 js/core/motion.js	2520	installMotionSystem	view.removeEventListener	"aeris:layoutchange"
-js/core/motion.js	2526	installMotionSystem	scrollController.dispose	
-js/core/motion.js	2648	scheduleIdleWarmup	view.setTimeout	
-js/core/observability.js	131	report	setTimeout	
+js/core/motion.js	2526	installMotionSystem	scrollController.dispose	-
+js/core/motion.js	2648	scheduleIdleWarmup	view.setTimeout	-
+js/core/observability.js	131	report	setTimeout	-
 js/core/observability.js	137	installClientTelemetryReporter	window.addEventListener	"error"
 js/core/observability.js	146	installClientTelemetryReporter	window.addEventListener	"unhandledrejection"
 js/core/observability.js	264	createPublicStatusController	root?.ownerDocument?.addEventListener	'aeris-language-change'
@@ -884,39 +884,39 @@ js/core/public-ui-policy.js	58	createPublicUiPolicyController	events?.addEventLi
 js/core/public-ui-policy.js	65	dispose	document?.removeEventListener	'visibilitychange'
 js/core/public-ui-policy.js	66	dispose	events?.removeEventListener	'offline'
 js/core/public-ui-policy.js	66	dispose	events?.removeEventListener	'online'
-js/core/session.js	23	finish	globalThis.clearTimeout	
-js/core/session.js	27	openSessionDb	globalThis.setTimeout	
-js/core/session.js	138	clearNativeBridgeQueue	globalThis.clearTimeout	
-js/core/session.js	153	flushNativeBridgeQueue	globalThis.setTimeout	
-js/core/session.js	187	queueNativeBridgeNavigation	globalThis.setTimeout	
-js/core/session.js	256	onAbort	controller?.abort	
-js/core/session.js	258	readCookieAccountSession	controller.abort	
+js/core/session.js	23	finish	globalThis.clearTimeout	-
+js/core/session.js	27	openSessionDb	globalThis.setTimeout	-
+js/core/session.js	138	clearNativeBridgeQueue	globalThis.clearTimeout	-
+js/core/session.js	153	flushNativeBridgeQueue	globalThis.setTimeout	-
+js/core/session.js	187	queueNativeBridgeNavigation	globalThis.setTimeout	-
+js/core/session.js	256	onAbort	controller?.abort	-
+js/core/session.js	258	readCookieAccountSession	controller.abort	-
 js/core/session.js	259	readCookieAccountSession	suppliedSignal?.addEventListener	"abort"
-js/core/session.js	261	readCookieAccountSession	globalThis.setTimeout	
-js/core/session.js	261	readCookieAccountSession	controller.abort	
-js/core/session.js	285	readCookieAccountSession	globalThis.clearTimeout	
+js/core/session.js	261	readCookieAccountSession	globalThis.setTimeout	-
+js/core/session.js	261	readCookieAccountSession	controller.abort	-
+js/core/session.js	285	readCookieAccountSession	globalThis.clearTimeout	-
 js/core/session.js	286	readCookieAccountSession	suppliedSignal?.removeEventListener	"abort"
 js/core/session.js	333	subscribeAccountSessionChanges	window.addEventListener	"storage"
 js/core/session.js	334	subscribeAccountSessionChanges	window.removeEventListener	"storage"
 js/core/startup.js	8	completeStartupSplash	image?.addEventListener	'error'
 js/core/startup.js	12	finish	image?.removeEventListener	'error'
 js/core/storage.js	288	createOfflineOutbox	channel.addEventListener	"message"
-js/core/storage.js	313	openDb	globalThis.setTimeout	
-js/core/storage.js	326	openDb	globalThis.clearTimeout	
-js/core/storage.js	332	openDb	globalThis.clearTimeout	
-js/core/storage.js	338	openDb	globalThis.clearTimeout	
-js/core/storage.js	435	withLock	setTimeout	
+js/core/storage.js	313	openDb	globalThis.setTimeout	-
+js/core/storage.js	326	openDb	globalThis.clearTimeout	-
+js/core/storage.js	332	openDb	globalThis.clearTimeout	-
+js/core/storage.js	338	openDb	globalThis.clearTimeout	-
+js/core/storage.js	435	withLock	setTimeout	-
 js/core/unified-search.js	719	renderResults	loginBtn.addEventListener	"click"
 js/core/unified-search.js	734	renderResults	resetBtn.addEventListener	"click"
 js/core/unified-search.js	843	renderResults	btn.addEventListener	"click"
-js/core/unified-search.js	898	fetchRemoteSearch	activeAbort.abort	
-js/core/unified-search.js	951	executeSearch	window.clearTimeout	
-js/core/unified-search.js	957	executeSearch	activeAbort.abort	
-js/core/unified-search.js	977	executeSearch	window.setTimeout	
-js/core/unified-search.js	1009	openPalette	window.requestAnimationFrame	
-js/core/unified-search.js	1017	closePalette	window.clearTimeout	
-js/core/unified-search.js	1018	closePalette	activeAbort.abort	
-js/core/unified-search.js	1027	closePalette	window.requestAnimationFrame	
+js/core/unified-search.js	898	fetchRemoteSearch	activeAbort.abort	-
+js/core/unified-search.js	951	executeSearch	window.clearTimeout	-
+js/core/unified-search.js	957	executeSearch	activeAbort.abort	-
+js/core/unified-search.js	977	executeSearch	window.setTimeout	-
+js/core/unified-search.js	1009	openPalette	window.requestAnimationFrame	-
+js/core/unified-search.js	1017	closePalette	window.clearTimeout	-
+js/core/unified-search.js	1018	closePalette	activeAbort.abort	-
+js/core/unified-search.js	1027	closePalette	window.requestAnimationFrame	-
 js/core/unified-search.js	1097	wire	btn.addEventListener	"click"
 js/core/unified-search.js	1109	wire	btn.addEventListener	"click"
 js/core/unified-search.js	1120	wire	$("commandPaletteSortBtn")?.addEventListener	"click"
@@ -926,7 +926,7 @@ js/core/unified-search.js	1144	wire	$("commandPaletteInput")?.addEventListener	"
 js/core/unified-search.js	1145	wire	$("commandPaletteInput")?.addEventListener	"keydown"
 js/core/unified-search.js	1146	wire	aletteModal")?.querySelector("[data-close-modal='commandPaletteModal']")?.addEventListener	"click"
 js/core/unified-search.js	1149	wire	$(id)?.addEventListener	"click"
-js/curriculum/app.js	360	playJapaneseAudio	window.setTimeout	
+js/curriculum/app.js	360	playJapaneseAudio	window.setTimeout	-
 js/curriculum/app.js	500	renderOverview	el("curriculumStartDueReviewBtn")?.addEventListener	"click"
 js/curriculum/app.js	505	renderOverview	btn.addEventListener	"click"
 js/curriculum/app.js	531	wireOrderControls	tileBtn.addEventListener	"click"
@@ -967,10 +967,10 @@ js/curriculum/app.js	1693	bindEvents	el("curriculumLanguageFilter")?.addEventLis
 js/curriculum/app.js	1698	bindEvents	el("curriculumLevelFilter")?.addEventListener	"change"
 js/curriculum/app.js	1703	bindEvents	window.addEventListener	"online"
 js/curriculum/app.js	1707	bindEvents	window.addEventListener	"offline"
-js/finance/app.js	598	cancelSync	syncController?.abort	
-js/finance/app.js	873	setMessage	window.clearTimeout	
-js/finance/app.js	882	setMessage	window.setTimeout	
-js/finance/app.js	922	setSubView	globalThis.window?.requestAnimationFrame	
+js/finance/app.js	598	cancelSync	syncController?.abort	-
+js/finance/app.js	873	setMessage	window.clearTimeout	-
+js/finance/app.js	882	setMessage	window.setTimeout	-
+js/finance/app.js	922	setSubView	globalThis.window?.requestAnimationFrame	-
 js/finance/app.js	935	invalidField	input.addEventListener	"input"
 js/finance/app.js	1343	renderTrendChart	band.addEventListener	"pointerenter"
 js/finance/app.js	1344	renderTrendChart	band.addEventListener	"pointerdown"
@@ -980,13 +980,13 @@ js/finance/app.js	1356	renderTrendChart	stage?.addEventListener	"pointerleave"
 js/finance/app.js	1358	renderTrendChart	row.addEventListener	"pointerenter"
 js/finance/app.js	1359	renderTrendChart	row.addEventListener	"pointerleave"
 js/finance/app.js	1360	renderTrendChart	row.addEventListener	"click"
-js/finance/app.js	1580	cancelDeferredRendering	window.clearTimeout	
-js/finance/app.js	1581	cancelDeferredRendering	window.clearTimeout	
-js/finance/app.js	1582	cancelDeferredRendering	window.cancelAnimationFrame	
-js/finance/app.js	1590	scheduleInsights	window.clearTimeout	
-js/finance/app.js	1591	scheduleInsights	window.cancelAnimationFrame	
-js/finance/app.js	1595	scheduleInsights	window.requestAnimationFrame	
-js/finance/app.js	1597	scheduleInsights	window.setTimeout	
+js/finance/app.js	1580	cancelDeferredRendering	window.clearTimeout	-
+js/finance/app.js	1581	cancelDeferredRendering	window.clearTimeout	-
+js/finance/app.js	1582	cancelDeferredRendering	window.cancelAnimationFrame	-
+js/finance/app.js	1590	scheduleInsights	window.clearTimeout	-
+js/finance/app.js	1591	scheduleInsights	window.cancelAnimationFrame	-
+js/finance/app.js	1595	scheduleInsights	window.requestAnimationFrame	-
+js/finance/app.js	1597	scheduleInsights	window.setTimeout	-
 js/finance/app.js	2246	initialize	document.addEventListener	'aeris-language-change'
 js/finance/app.js	2254	initialize	element("financePage")?.addEventListener	"click"
 js/finance/app.js	2255	initialize	element(id)?.addEventListener	"click"
@@ -996,19 +996,19 @@ js/finance/app.js	2258	initialize	element("financeBudgetForm")?.addEventListener
 js/finance/app.js	2259	initialize	element("financeMonthFilter")?.addEventListener	"change"
 js/finance/app.js	2260	initialize	element("financeHistoryMonthSelect")?.addEventListener	"change"
 js/finance/app.js	2266	initialize	element("financeSearchInput")?.addEventListener	"input"
-js/finance/app.js	2267	initialize	window.clearTimeout	
-js/finance/app.js	2269	initialize	window.setTimeout	
+js/finance/app.js	2267	initialize	window.clearTimeout	-
+js/finance/app.js	2269	initialize	window.setTimeout	-
 js/finance/app.js	2272	initialize	element(id)?.addEventListener	"change"
 js/finance/app.js	2274	initialize	element("financeDisplayCurrency")?.addEventListener	"change"
 js/finance/app.js	2275	initialize	element("financeAccountCurrency")?.addEventListener	"change"
 js/finance/app.js	2276	initialize	element("financeDefaultCurrency")?.addEventListener	"change"
 js/finance/app.js	2277	initialize	window.addEventListener	"online"
 js/finance/app.js	2280	initialize	document.addEventListener	"thewyj:payment-updated"
-js/finance/app.js	2379	focusRecord	globalThis.window?.requestAnimationFrame	
-js/finance/app.js	2384	focusRecord	window.setTimeout	
-js/finance/app.js	2400	focusRecord	globalThis.window?.requestAnimationFrame	
-js/finance/app.js	2405	focusRecord	window.setTimeout	
-js/finance/candidates.js	410	render	window.setTimeout	
+js/finance/app.js	2379	focusRecord	globalThis.window?.requestAnimationFrame	-
+js/finance/app.js	2384	focusRecord	window.setTimeout	-
+js/finance/app.js	2400	focusRecord	globalThis.window?.requestAnimationFrame	-
+js/finance/app.js	2405	focusRecord	window.setTimeout	-
+js/finance/candidates.js	410	render	window.setTimeout	-
 js/finance/candidates.js	908	show	element("financeCandidatesSection")?.addEventListener	"toggle"
 js/finance/candidates.js	911	show	element("financeCandidatesSection")?.addEventListener	"click"
 js/finance/candidates.js	912	show	element("financeCandidatesSection")?.addEventListener	"submit"
@@ -1016,9 +1016,9 @@ js/finance/candidates.js	913	show	document.addEventListener	'aeris-language-chan
 js/finance/candidates.js	916	show	document.addEventListener	"thewyj:payment-updated"
 js/finance/candidates.js	922	show	document.addEventListener	"visibilitychange"
 js/finance/disclosure.js	15	createFinanceDisclosure	element?.addEventListener	"toggle"
-js/knowledge/app.js	249	clearAccountCache	qaAbortController?.abort	
-js/knowledge/app.js	255	clearAccountCache	item.abortController?.abort	
-js/knowledge/app.js	1348	bindEvents	langObserver.observe	
+js/knowledge/app.js	249	clearAccountCache	qaAbortController?.abort	-
+js/knowledge/app.js	255	clearAccountCache	item.abortController?.abort	-
+js/knowledge/app.js	1348	bindEvents	langObserver.observe	-
 js/knowledge/app.js	1351	bindEvents	$("knowledgeBackBtn")?.addEventListener	"click"
 js/knowledge/app.js	1352	bindEvents	$("knowledgeRefreshBtn")?.addEventListener	"click"
 js/knowledge/app.js	1353	bindEvents	$("knowledgeChooseFileBtn")?.addEventListener	"click"
@@ -1027,7 +1027,7 @@ js/knowledge/app.js	1357	bindEvents	$("knowledgeUploadBtn")?.addEventListener	"c
 js/knowledge/app.js	1358	bindEvents	$("knowledgeBatchRetryFailedBtn")?.addEventListener	"click"
 js/knowledge/app.js	1369	bindEvents	$("knowledgeBatchClearBtn")?.addEventListener	"click"
 js/knowledge/app.js	1375	bindEvents	$("knowledgeBatchQueueList")?.addEventListener	"click"
-js/knowledge/app.js	1388	bindEvents	target.abortController?.abort	
+js/knowledge/app.js	1388	bindEvents	target.abortController?.abort	-
 js/knowledge/app.js	1408	bindEvents	dropZone.addEventListener	"dragenter"
 js/knowledge/app.js	1413	bindEvents	dropZone.addEventListener	"dragover"
 js/knowledge/app.js	1416	bindEvents	dropZone.addEventListener	"dragleave"
@@ -1040,7 +1040,7 @@ js/knowledge/app.js	1449	bindEvents	$("knowledgeQaScopeSelect")?.addEventListene
 js/knowledge/app.js	1454	bindEvents	$("knowledgeQaSelectedDocs")?.addEventListener	"change"
 js/knowledge/app.js	1461	bindEvents	$("knowledgeQaForm")?.addEventListener	"submit"
 js/knowledge/app.js	1465	bindEvents	$("knowledgeQaCancelBtn")?.addEventListener	"click"
-js/knowledge/app.js	1466	bindEvents	qaAbortController?.abort	
+js/knowledge/app.js	1466	bindEvents	qaAbortController?.abort	-
 js/knowledge/app.js	1468	bindEvents	$("knowledgeQaRetryBtn")?.addEventListener	"click"
 js/knowledge/app.js	1471	bindEvents	$("knowledgeQaClearBtn")?.addEventListener	"click"
 js/knowledge/app.js	1474	bindEvents	$("knowledgeQaMessages")?.addEventListener	"click"
@@ -1054,33 +1054,33 @@ js/knowledge/app.js	1521	bindEvents	$("knowledgeDownloadBtn")?.addEventListener	
 js/knowledge/app.js	1522	bindEvents	$("knowledgeDeleteBtn")?.addEventListener	"click"
 js/knowledge/app.js	1524	bindEvents	$("knowledgeChunksPrevBtn")?.addEventListener	"click"
 js/knowledge/app.js	1529	bindEvents	$("knowledgeChunksNextBtn")?.addEventListener	"click"
-js/language/mastery-journal.js	24	transaction	tx.abort	
-js/language/mastery.js	60	update	controller?.abort	
+js/language/mastery-journal.js	24	transaction	tx.abort	-
+js/language/mastery.js	60	update	controller?.abort	-
 js/language/mastery.js	110	createMasteryController	globalThis.addEventListener	'online'
 js/language/mastery.js	111	createMasteryController	globalThis.addEventListener	'storage'
 js/language/pk.js	108	listen	node.addEventListener	event
-js/language/pk.js	120	home	clearTimeout	
-js/language/pk.js	185	schedule	clearTimeout	
-js/language/pk.js	188	schedule	setTimeout	
-js/language/pk.js	194	request	clearTimeout	
-js/language/pk.js	261	openBattle	setInterval	
-js/language/pk.js	262	openBattle	life.abort	
-js/language/pk.js	262	openBattle	clearTimeout	
-js/language/pk.js	262	openBattle	clearInterval	
-js/language/speech.js	52	finish	clearTimeout	
+js/language/pk.js	120	home	clearTimeout	-
+js/language/pk.js	185	schedule	clearTimeout	-
+js/language/pk.js	188	schedule	setTimeout	-
+js/language/pk.js	194	request	clearTimeout	-
+js/language/pk.js	261	openBattle	setInterval	-
+js/language/pk.js	262	openBattle	life.abort	-
+js/language/pk.js	262	openBattle	clearTimeout	-
+js/language/pk.js	262	openBattle	clearInterval	-
+js/language/speech.js	52	finish	clearTimeout	-
 js/language/speech.js	53	finish	audio.removeEventListener	"playing"
 js/language/speech.js	54	finish	audio.removeEventListener	"error"
-js/language/speech.js	58	release	controller.abort	
+js/language/speech.js	58	release	controller.abort	-
 js/language/speech.js	59	release	audio.removeEventListener	"ended"
-js/language/speech.js	73	playCloud	setTimeout	
+js/language/speech.js	73	playCloud	setTimeout	-
 js/language/speech.js	101	playCloud	audio.addEventListener	"playing"
 js/language/speech.js	102	playCloud	audio.addEventListener	"error"
 js/language/speech.js	103	playCloud	audio.addEventListener	"ended"
-js/language/wrong-review-sync.js	149	update	controller?.abort	
+js/language/wrong-review-sync.js	149	update	controller?.abort	-
 js/language/wrong-review-sync.js	164	createWrongReviewController	globalThis.addEventListener	'online'
 js/language/wrong-review-sync.js	165	createWrongReviewController	globalThis.addEventListener	'offline'
-js/profile/app.js	487	loadPostIntoEditor	clearTimeout	
-js/profile/app.js	637	saveEditorDraft	clearTimeout	
+js/profile/app.js	487	loadPostIntoEditor	clearTimeout	-
+js/profile/app.js	637	saveEditorDraft	clearTimeout	-
 js/profile/app.js	757	bindEvents	btn.addEventListener	"click"
 js/profile/app.js	760	bindEvents	btn.addEventListener	"click"
 js/profile/app.js	762	bindEvents	$("profileCheckHandleBtn")?.addEventListener	"click"
@@ -1088,7 +1088,7 @@ js/profile/app.js	781	bindEvents	$("profileProfileForm")?.addEventListener	"subm
 js/profile/app.js	789	bindEvents	$("profileOpenPublicBtn")?.addEventListener	"click"
 js/profile/app.js	793	bindEvents	$("profilePreviewVisitorBtn")?.addEventListener	"click"
 js/profile/app.js	794	bindEvents	$("profileExportJsonBtn")?.addEventListener	"click"
-js/profile/app.js	803	bindEvents	setTimeout	
+js/profile/app.js	803	bindEvents	setTimeout	-
 js/profile/app.js	808	bindEvents	$("profileNewPostBtn")?.addEventListener	"click"
 js/profile/app.js	809	bindEvents	$("profilePostsStatusFilter")?.addEventListener	"change"
 js/profile/app.js	810	bindEvents	$("profilePostsVisibilityFilter")?.addEventListener	"change"
@@ -1107,8 +1107,8 @@ js/profile/app.js	912	bindEvents	$("profileCleanupMediaBtn")?.addEventListener	"
 js/profile/app.js	919	bindEvents	btn.addEventListener	"click"
 js/profile/app.js	936	bindEvents	$("profileEditorUndoBtn")?.addEventListener	"click"
 js/profile/app.js	944	bindEvents	$("profileEditorRedoBtn")?.addEventListener	"click"
-js/profile/app.js	958	onEditorInput	clearTimeout	
-js/profile/app.js	959	onEditorInput	setTimeout	
+js/profile/app.js	958	onEditorInput	clearTimeout	-
+js/profile/app.js	959	onEditorInput	setTimeout	-
 js/profile/app.js	966	bindEvents	$(id)?.addEventListener	"input"
 js/profile/app.js	968	bindEvents	$("profilePostVisibilitySelect")?.addEventListener	"change"
 js/profile/app.js	974	bindEvents	$(id)?.addEventListener	"change"
@@ -1119,7 +1119,7 @@ js/profile/app.js	996	bindEvents	$("profilePreviewPostBtn")?.addEventListener	"c
 js/profile/app.js	1000	bindEvents	$("profileEditorRetrySyncBtn")?.addEventListener	"click"
 js/profile/app.js	1002	bindEvents	window.addEventListener	"online"
 js/profile/app.js	1007	bindEvents	window.addEventListener	"beforeunload"
-js/profile/app.js	1038	hide	clearTimeout	
+js/profile/app.js	1038	hide	clearTimeout	-
 js/profile/app.js	1104	bindInteractiveEvents	el.addEventListener	"click"
 js/profile/app.js	1111	bindInteractiveEvents	btn.addEventListener	"click"
 js/profile/app.js	1117	bindInteractiveEvents	btn.addEventListener	"click"
@@ -1127,71 +1127,71 @@ js/profile/app.js	1130	createPublicProfileReaderController	reportForm.addEventLi
 js/profile/app.js	1255	show	$("pubBlogSearchInput")?.addEventListener	"change"
 js/profile/app.js	1256	show	$("pubBlogCategorySelect")?.addEventListener	"change"
 js/profile/app.js	1300	loadPublicContentModeration	listEl.addEventListener	"click"
-js/tools/file.js	156	digestFile	setTimeout	
-js/tools/file.js	157	finish	clearTimeout	
-js/tools/room-client.js	103	requestSecureScreen	setTimeout	
-js/tools/room-client.js	106	requestSecureScreen	clearTimeout	
-js/tools/room-client.js	139	stopCurrent	s.controller.abort	
-js/tools/room-client.js	140	stopCurrent	job.controller?.abort	
-js/tools/room-client.js	142	stopCurrent	clearTimeout	
-js/tools/room-client.js	143	stopCurrent	clearTimeout	
+js/tools/file.js	156	digestFile	setTimeout	-
+js/tools/file.js	157	finish	clearTimeout	-
+js/tools/room-client.js	103	requestSecureScreen	setTimeout	-
+js/tools/room-client.js	106	requestSecureScreen	clearTimeout	-
+js/tools/room-client.js	139	stopCurrent	s.controller.abort	-
+js/tools/room-client.js	140	stopCurrent	job.controller?.abort	-
+js/tools/room-client.js	142	stopCurrent	clearTimeout	-
+js/tools/room-client.js	143	stopCurrent	clearTimeout	-
 js/tools/room-client.js	173	start	window.addEventListener	"aeris-room-switch"
 js/tools/room-client.js	174	start	window.addEventListener	"aeris-room-logout"
 js/tools/room-client.js	175	start	window.addEventListener	"online"
 js/tools/room-client.js	176	start	window.addEventListener	"offline"
-js/tools/room-client.js	178	start	clearTimeout	
+js/tools/room-client.js	178	start	clearTimeout	-
 js/tools/room-client.js	181	start	document.addEventListener	"visibilitychange"
-js/tools/room-client.js	182	start	clearTimeout	
+js/tools/room-client.js	182	start	clearTimeout	-
 js/tools/room-client.js	185	start	window.addEventListener	"pageshow"
-js/tools/room-client.js	190	schedule	clearTimeout	
-js/tools/room-client.js	192	schedule	setTimeout	
-js/tools/room-client.js	232	receive	setTimeout	
-js/tools/room-client.js	300	cycle	clearTimeout	
-js/tools/room-client.js	577	controlUpload	job.controller?.abort	
-js/tools/room-client.js	594	abort	controller.abort	
+js/tools/room-client.js	190	schedule	clearTimeout	-
+js/tools/room-client.js	192	schedule	setTimeout	-
+js/tools/room-client.js	232	receive	setTimeout	-
+js/tools/room-client.js	300	cycle	clearTimeout	-
+js/tools/room-client.js	577	controlUpload	job.controller?.abort	-
+js/tools/room-client.js	594	abort	controller.abort	-
 js/tools/room-client.js	595	downloadFile	s.controller.signal.addEventListener	"abort"
 js/tools/room-client.js	612	downloadFile	s.controller.signal.removeEventListener	"abort"
-js/tools/room-media.js	136	thumbnail	setTimeout	
-js/tools/room-media.js	163	thumbnail	clearTimeout	
-js/tools/room-media.js	292	release	active?.controller.abort	
-js/tools/room-media.js	430	mountRoomMedia	setTimeout	
-js/tools/room.js	318	saveDraft	scope.clearTimeout	
-js/tools/room.js	372	clearConversation	scope.clearTimeout	
-js/tools/room.js	391	endSession	previous?.dispose	
-js/tools/room.js	448	updateClock	scope.clearTimeout	
-js/tools/room.js	841	mountTemporaryRoom	resize.observe	
-js/tools/room.js	842	mountTemporaryRoom	resize.observe	
-js/tools/room.js	843	mountTemporaryRoom	resize.disconnect	
-js/tools/room.js	878	mountTemporaryRoom	scope.clearTimeout	
-js/tools/room.js	894	dispose	scope.dispose	
-js/tools/share-viewer.js	49	showTemporaryShare	dispose	
+js/tools/room-media.js	136	thumbnail	setTimeout	-
+js/tools/room-media.js	163	thumbnail	clearTimeout	-
+js/tools/room-media.js	292	release	active?.controller.abort	-
+js/tools/room-media.js	430	mountRoomMedia	setTimeout	-
+js/tools/room.js	318	saveDraft	scope.clearTimeout	-
+js/tools/room.js	372	clearConversation	scope.clearTimeout	-
+js/tools/room.js	391	endSession	previous?.dispose	-
+js/tools/room.js	448	updateClock	scope.clearTimeout	-
+js/tools/room.js	841	mountTemporaryRoom	resize.observe	-
+js/tools/room.js	842	mountTemporaryRoom	resize.observe	-
+js/tools/room.js	843	mountTemporaryRoom	resize.disconnect	-
+js/tools/room.js	878	mountTemporaryRoom	scope.clearTimeout	-
+js/tools/room.js	894	dispose	scope.dispose	-
+js/tools/share-viewer.js	49	showTemporaryShare	dispose	-
 js/tools/share-viewer.js	62	showTemporaryShare	document.addEventListener	'aeris-language-change'
-js/tools/share-viewer.js	71	clear	clearInterval	
-js/tools/share-viewer.js	86	showTemporaryShare	controller.abort	
+js/tools/share-viewer.js	71	clear	clearInterval	-
+js/tools/share-viewer.js	86	showTemporaryShare	controller.abort	-
 js/tools/share-viewer.js	87	showTemporaryShare	window.addEventListener	'pagehide'
-js/tools/share-viewer.js	182	showTemporaryShare	setInterval	
-js/tools/text.js	77	loadOpenCcMaps	setTimeout	
-js/tools/workflow-automation.js	213	render	requestAnimationFrame	
-js/tools/workflow-automation.js	435	run	setTimeout	
+js/tools/share-viewer.js	182	showTemporaryShare	setInterval	-
+js/tools/text.js	77	loadOpenCcMaps	setTimeout	-
+js/tools/workflow-automation.js	213	render	requestAnimationFrame	-
+js/tools/workflow-automation.js	435	run	setTimeout	-
 js/tools/workflow-automation.js	452	mountAutomation	space.addEventListener	'click'
 js/tools/workflow-automation.js	463	mountAutomation	graph.addEventListener	'change'
 js/tools/workflow-automation.js	477	mountAutomation	document.addEventListener	'aeris-language-change'
-js/tools/workflow-automation.js	482	mountAutomation	resize.observe	
+js/tools/workflow-automation.js	482	mountAutomation	resize.observe	-
 js/tools/workflow-automation.js	483	mountAutomation	$('workflowSearchInput').addEventListener	'input'
 js/transfer/app.js	648	resolve	signal?.removeEventListener	"abort"
 js/transfer/app.js	657	acquirePutSlot	signal?.addEventListener	"abort"
-js/transfer/app.js	807	restoreQueue	controller.abort	
-js/transfer/app.js	809	restoreQueue	item.controller?.abort	
-js/transfer/app.js	1944	promptSharePassword	setTimeout	
-js/transfer/app.js	1990	renderShare	clearInterval	
-js/transfer/app.js	1992	renderShare	setInterval	
-js/transfer/app.js	2320	clearShare	clearInterval	
-js/transfer/app.js	2414	releaseServerSession	controller.abort	
-js/transfer/app.js	2439	cancelItem	controller.abort	
-js/transfer/app.js	2470	pauseItem	controller.abort	
-js/transfer/app.js	2545	applyRowCopy	window.setTimeout	
-js/transfer/app.js	2569	applyCopyUi	window.clearTimeout	
-js/transfer/app.js	2571	applyCopyUi	window.setTimeout	
+js/transfer/app.js	807	restoreQueue	controller.abort	-
+js/transfer/app.js	809	restoreQueue	item.controller?.abort	-
+js/transfer/app.js	1944	promptSharePassword	setTimeout	-
+js/transfer/app.js	1990	renderShare	clearInterval	-
+js/transfer/app.js	1992	renderShare	setInterval	-
+js/transfer/app.js	2320	clearShare	clearInterval	-
+js/transfer/app.js	2414	releaseServerSession	controller.abort	-
+js/transfer/app.js	2439	cancelItem	controller.abort	-
+js/transfer/app.js	2470	pauseItem	controller.abort	-
+js/transfer/app.js	2545	applyRowCopy	window.setTimeout	-
+js/transfer/app.js	2569	applyCopyUi	window.clearTimeout	-
+js/transfer/app.js	2571	applyCopyUi	window.setTimeout	-
 js/transfer/app.js	2716	initialize	document.addEventListener	'aeris-language-change'
 js/transfer/app.js	2734	initialize	document.addEventListener	"thewyj:webview-active"
 js/transfer/app.js	2742	initialize	document.addEventListener	"visibilitychange"
@@ -1214,56 +1214,56 @@ js/transfer/app.js	2822	initialize	window.addEventListener	"thewyj:transfer-down
 js/transfer/app.js	2834	initialize	window.addEventListener	"online"
 js/transfer/app.js	2840	initialize	window.addEventListener	"hashchange"
 js/transfer/app.js	2843	initialize	window.addEventListener	"popstate"
-js/transfer/updates.js	9	requestFrame	requestAnimationFrame	
-js/transfer/updates.js	9	requestFrame	setTimeout	
-js/transfer/updates.js	11	cancelFrame	cancelAnimationFrame	
-js/transfer/updates.js	11	cancelFrame	clearTimeout	
-js/transfer/upload-part.js	19	finish	clearTimeout	
-js/transfer/upload-part.js	19	finish	clearTimeout	
+js/transfer/updates.js	9	requestFrame	requestAnimationFrame	-
+js/transfer/updates.js	9	requestFrame	setTimeout	-
+js/transfer/updates.js	11	cancelFrame	cancelAnimationFrame	-
+js/transfer/updates.js	11	cancelFrame	clearTimeout	-
+js/transfer/upload-part.js	19	finish	clearTimeout	-
+js/transfer/upload-part.js	19	finish	clearTimeout	-
 js/transfer/upload-part.js	20	finish	signal?.removeEventListener	"abort"
-js/transfer/upload-part.js	23	cancel	xhr.abort	
-js/transfer/upload-part.js	26	touch	clearTimeout	
-js/transfer/upload-part.js	26	touch	setTimeout	
-js/transfer/upload-part.js	28	touch	xhr.abort	
-js/transfer/upload-part.js	51	putPartWithRecovery	setTimeout	
-js/transfer/upload-part.js	53	putPartWithRecovery	xhr.abort	
+js/transfer/upload-part.js	23	cancel	xhr.abort	-
+js/transfer/upload-part.js	26	touch	clearTimeout	-
+js/transfer/upload-part.js	26	touch	setTimeout	-
+js/transfer/upload-part.js	28	touch	xhr.abort	-
+js/transfer/upload-part.js	51	putPartWithRecovery	setTimeout	-
+js/transfer/upload-part.js	53	putPartWithRecovery	xhr.abort	-
 js/transfer/upload-part.js	65	putPartWithRecovery	signal?.addEventListener	"abort"
-js/transfer/upload-part.js	73	putPartWithRecovery	setTimeout	
-learning-sync.js	550	LearningSyncManager	clearTimeout	
-learning-sync.js	552	LearningSyncManager	this.syncController?.abort	
+js/transfer/upload-part.js	73	putPartWithRecovery	setTimeout	-
+learning-sync.js	550	LearningSyncManager	clearTimeout	-
+learning-sync.js	552	LearningSyncManager	this.syncController?.abort	-
 learning-sync.js	558	LearningSyncManager	this.onlineSource?.addEventListener	"online"
 learning-sync.js	559	LearningSyncManager	this.onlineSource?.addEventListener	"offline"
-learning-sync.js	610	stop	clearTimeout	
-learning-sync.js	611	stop	this.syncController?.abort	
+learning-sync.js	610	stop	clearTimeout	-
+learning-sync.js	611	stop	this.syncController?.abort	-
 learning-sync.js	627	destroy	this.onlineSource?.removeEventListener	"online"
 learning-sync.js	628	destroy	this.onlineSource?.removeEventListener	"offline"
-learning-sync.js	773	schedule	clearTimeout	
-learning-sync.js	774	schedule	setTimeout	
+learning-sync.js	773	schedule	clearTimeout	-
+learning-sync.js	774	schedule	setTimeout	-
 share-entry.js	33	module	window.addEventListener	'pageshow'
 share-entry.js	61	module	window.addEventListener	'pagehide'
-share-entry.js	77	module	observer.observe	
+share-entry.js	77	module	observer.observe	-
 share-entry.js	80	module	window.addEventListener	'pagehide'
 share-entry.js	81	module	window.addEventListener	'hashchange'
 share-entry.js	82	module	window.addEventListener	'storage'
-sw.js	285	fetchWithDeadline	setTimeout	
-sw.js	285	fetchWithDeadline	controller.abort	
-sw.js	289	fetchWithDeadline	clearTimeout	
+sw.js	285	fetchWithDeadline	setTimeout	-
+sw.js	285	fetchWithDeadline	controller.abort	-
+sw.js	289	fetchWithDeadline	clearTimeout	-
 sw.js	302	module	self.addEventListener	"install"
 sw.js	356	module	self.addEventListener	"message"
 sw.js	360	module	self.addEventListener	"sync"
 sw.js	370	module	self.addEventListener	"activate"
 sw.js	421	module	self.addEventListener	"fetch"
-tools.js	63	fetchStaticText	window.setTimeout	
-tools.js	63	fetchStaticText	controller.abort	
-tools.js	69	fetchStaticText	window.clearTimeout	
-tools.js	102	stopRandomAnimation	window.clearTimeout	
-tools.js	106	stopRandomAnimation	window.clearInterval	
+tools.js	63	fetchStaticText	window.setTimeout	-
+tools.js	63	fetchStaticText	controller.abort	-
+tools.js	69	fetchStaticText	window.clearTimeout	-
+tools.js	102	stopRandomAnimation	window.clearTimeout	-
+tools.js	106	stopRandomAnimation	window.clearInterval	-
 tools.js	129	scheduleAnimatedSettlement	element.addEventListener	"transitionend"
 tools.js	130	scheduleAnimatedSettlement	element.removeEventListener	"transitionend"
-tools.js	132	scheduleAnimatedSettlement	window.setTimeout	
-tools.js	332	downloadBlob	window.setTimeout	
-tools.js	344	copyText	window.clearTimeout	
-tools.js	346	copyText	window.setTimeout	
+tools.js	132	scheduleAnimatedSettlement	window.setTimeout	-
+tools.js	332	downloadBlob	window.setTimeout	-
+tools.js	344	copyText	window.clearTimeout	-
+tools.js	346	copyText	window.setTimeout	-
 tools.js	395	bindToolButtons	root.addEventListener	"click"
 tools.js	592	bindConfigControls	byId("saveToolConfigBtn")?.addEventListener	"click"
 tools.js	622	bindConfigControls	button.addEventListener	"click"
@@ -1288,7 +1288,7 @@ tools.js	1146	renderWheelRandomTool	centerSpinBtn?.addEventListener	"click"
 tools.js	1147	renderWheelRandomTool	byId("copyRandomResultBtn")?.addEventListener	"click"
 tools.js	1222	renderDiceRandomTool	sidesInput?.addEventListener	"input"
 tools.js	1230	renderDiceRandomTool	rollBtn?.addEventListener	"click"
-tools.js	1261	renderDiceRandomTool	window.setInterval	
+tools.js	1261	renderDiceRandomTool	window.setInterval	-
 tools.js	1291	renderDiceRandomTool	byId("copyRandomResultBtn")?.addEventListener	"click"
 tools.js	1337	renderCoinRandomTool	flipBtn?.addEventListener	"click"
 tools.js	1377	renderCoinRandomTool	byId("copyRandomResultBtn")?.addEventListener	"click"
@@ -1299,11 +1299,11 @@ tools.js	1528	renderRandomTool	byId("runRandomToolBtn").addEventListener	"click"
 tools.js	1537	renderRandomTool	byId("copyRandomResultBtn").addEventListener	"click"
 tools.js	1560	renderRandomTool	byId("runRandomToolBtn").addEventListener	"click"
 tools.js	1583	renderRandomTool	byId("copyRandomResultBtn").addEventListener	"click"
-tools.js	1731	hide	window.clearTimeout	
+tools.js	1731	hide	window.clearTimeout	-
 tools.js	1747	init	byId("toolCatalogMoreBtn")?.addEventListener	"click"
-tools.js	1750	applyQuery	window.clearTimeout	
-tools.js	1771	queueSearch	window.clearTimeout	
-tools.js	1773	queueSearch	window.setTimeout	
+tools.js	1750	applyQuery	window.clearTimeout	-
+tools.js	1771	queueSearch	window.clearTimeout	-
+tools.js	1773	queueSearch	window.setTimeout	-
 tools.js	1782	init	document.addEventListener	'aeris-language-change'
 tools.js	1792	init	byId("toolSearchClearBtn")?.addEventListener	"click"
 tools.js	1793	init	byId("toolCatalog")?.addEventListener	"click"
@@ -1312,12 +1312,12 @@ tools.js	1797	init	byId("toolSearchInput")?.addEventListener	"compositionend"
 tools.js	1798	init	byId("toolSearchInput")?.addEventListener	"keydown"
 tools.js	1824	init	document.addEventListener	"keydown"
 tools.js	1846	init	byId("toolCategoryList")?.addEventListener	"click"
-tools.js	1849	init	window.clearTimeout	
+tools.js	1849	init	window.clearTimeout	-
 tools.js	1854	init	byId("closeToolWorkbenchBtn")?.addEventListener	"click"
 tools.js	1855	init	byId("favoriteToolBtn")?.addEventListener	"click"
 tools.js	1856	init	byId("pinToolBtn")?.addEventListener	"click"
 tools.js	1857	init	byId("clearToolHistoryBtn")?.addEventListener	"click"
-tools.js	1881	init	window.WYJWorkflows?.init	
+tools.js	1881	init	window.WYJWorkflows?.init	-
 tools.js	2083	bindAerisDropzone	manifest?.addEventListener	"click"
 tools.js	2092	bindAerisDropzone	input.addEventListener	"change"
 tools.js	2094	bindAerisDropzone	dropzone.addEventListener	"dragover"
@@ -1333,7 +1333,7 @@ tools.js	2439	renderImageTool	byId("copyImageTextBtn").addEventListener	"click"
 tools.js	2476	renderTemporaryResult	copy.addEventListener	"click"
 tools.js	2519	renderTemporaryText	byId(fid)?.addEventListener	fid === "tempDestroy" ? "change" : "input"
 tools.js	2524	renderTemporaryText	byId("createTempBtn").addEventListener	"click"
-tools.js	2542	cancelActiveUpload	activeUploadController.abort	
+tools.js	2542	cancelActiveUpload	activeUploadController.abort	-
 tools.js	2587	renderTemporaryClipboard	byId(fid)?.addEventListener	fid === "tempDestroy" ? "change" : "input"
 tools.js	2592	renderTemporaryClipboard	byId("createTempBtn").addEventListener	"click"
 tools.js	2604	renderTemporaryClipboard	byId("readClipboardBtn").addEventListener	"click"
@@ -1342,13 +1342,13 @@ tools.js	2722	updateFields	security.addEventListener	"change"
 tools.js	2728	renderTemporaryQr	byId("qrKind").addEventListener	"change"
 tools.js	2729	renderTemporaryQr	byId("qrDynamic").addEventListener	"change"
 tools.js	2741	renderTemporaryQr	byId("createTempBtn").addEventListener	"click"
-tools.js	2759	disposeRoom	activeRoom?.dispose	
-workflows.js	994	cancel	running?.controller.abort	
-workflows.js	1698	setListFeedback	root.clearTimeout	
-workflows.js	1709	setListFeedback	root.setTimeout	
-workflows.js	1718	showCanvasAlert	root.clearTimeout	
-workflows.js	1728	showCanvasAlert	root.setTimeout	
-workflows.js	1774	setRunnerExpanded	root.requestAnimationFrame	
+tools.js	2759	disposeRoom	activeRoom?.dispose	-
+workflows.js	994	cancel	running?.controller.abort	-
+workflows.js	1698	setListFeedback	root.clearTimeout	-
+workflows.js	1709	setListFeedback	root.setTimeout	-
+workflows.js	1718	showCanvasAlert	root.clearTimeout	-
+workflows.js	1728	showCanvasAlert	root.setTimeout	-
+workflows.js	1774	setRunnerExpanded	root.requestAnimationFrame	-
 workflows.js	1823	renderWorkflowList	target.querySelector("[data-wf-empty-create]")?.addEventListener	"click"
 workflows.js	1833	renderWorkflowList	target.querySelector("[data-wf-clear-search]")?.addEventListener	"click"
 workflows.js	1879	renderWorkflowList	button.addEventListener	"click"
@@ -1359,10 +1359,10 @@ workflows.js	1898	renderWorkflowList	button.addEventListener	"click"
 workflows.js	1901	renderWorkflowList	button.addEventListener	"click"
 workflows.js	1909	renderWorkflowList	button.addEventListener	"click"
 workflows.js	1941	renderTemplates	button.addEventListener	"click"
-workflows.js	2005	abortRunsOutsideAccount	run.controller.abort	
+workflows.js	2005	abortRunsOutsideAccount	run.controller.abort	-
 workflows.js	2495	syncCanvasEdges	btn.addEventListener	"click"
-workflows.js	2515	tick	root.requestAnimationFrame	
-workflows.js	2518	scheduleEdgeSync	root.requestAnimationFrame	
+workflows.js	2515	tick	root.requestAnimationFrame	-
+workflows.js	2518	scheduleEdgeSync	root.requestAnimationFrame	-
 workflows.js	2654	renderInspector	btn.addEventListener	"click"
 workflows.js	2669	renderInspector	slider.addEventListener	"input"
 workflows.js	2680	renderInspector	btn.addEventListener	"click"
@@ -1390,25 +1390,25 @@ workflows.js	3208	renderSelectedFilesManifest	byId("clearWorkflowFilesBtn")?.add
 workflows.js	3217	renderSelectedFilesManifest	byId("clearRejectedFilesBtn")?.addEventListener	"click"
 workflows.js	3224	renderSelectedFilesManifest	btn.addEventListener	"click"
 workflows.js	3234	renderSelectedFilesManifest	btn.addEventListener	"click"
-workflows.js	3326	renderEditor	root.requestAnimationFrame	
+workflows.js	3326	renderEditor	root.requestAnimationFrame	-
 workflows.js	3344	renderNodePickerList	btn.addEventListener	"click"
 workflows.js	3389	renderNodePickerList	btn.addEventListener	"click"
-workflows.js	3421	openNodePicker	root.requestAnimationFrame	
-workflows.js	3442	stopAllVisualAnimations	root.clearTimeout	
-workflows.js	3560	schedulePulse	root.setTimeout	
-workflows.js	3576	syncVisualExecutionRun	root.clearTimeout	
+workflows.js	3421	openNodePicker	root.requestAnimationFrame	-
+workflows.js	3442	stopAllVisualAnimations	root.clearTimeout	-
+workflows.js	3560	schedulePulse	root.setTimeout	-
+workflows.js	3576	syncVisualExecutionRun	root.clearTimeout	-
 workflows.js	3700	renderTypedOutputCard	btn.addEventListener	"click"
 workflows.js	3706	renderTypedOutputCard	btn.addEventListener	"click"
-workflows.js	4058	downloadBlob	root.setTimeout	
-workflows.js	4143	deleteWorkflowById	activeRunsBySession.get(key).controller.abort	
-workflows.js	4341	hide	run.controller.abort	
+workflows.js	4058	downloadBlob	root.setTimeout	-
+workflows.js	4143	deleteWorkflowById	activeRunsBySession.get(key).controller.abort	-
+workflows.js	4341	hide	run.controller.abort	-
 workflows.js	4445	bindCanvasInteractions	viewport.addEventListener	"pointerdown"
 workflows.js	4460	bindCanvasInteractions	viewport.addEventListener	"wheel"
 workflows.js	4467	bindCanvasInteractions	root.addEventListener	"pointermove"
 workflows.js	4667	bindCanvasInteractions	root.addEventListener	"pointerup"
 workflows.js	4668	bindCanvasInteractions	root.addEventListener	"pointercancel"
 workflows.js	4671	bindCanvasInteractions	document.addEventListener	"visibilitychange"
-workflows.js	4689	bindCanvasInteractions	canvasResizeObserver.observe	
+workflows.js	4689	bindCanvasInteractions	canvasResizeObserver.observe	-
 workflows.js	4698	init	root.document?.addEventListener	'aeris-language-change'
 workflows.js	4709	init	byId("closeWorkflowBtn")?.addEventListener	"click"
 workflows.js	4719	init	byId("workflowBackToListBtn")?.addEventListener	"click"
@@ -1453,8 +1453,8 @@ workflows.js	4899	init	dropLabel?.addEventListener	"dragleave"
 workflows.js	4903	init	dropLabel?.addEventListener	"drop"
 workflows.js	4916	init	byId("runWorkflowBtn")?.addEventListener	"click"
 workflows.js	4933	init	byId("cancelWorkflowBtn")?.addEventListener	"click"
-workflows.js	4933	init	currentActiveRun()?.controller.abort	
+workflows.js	4933	init	currentActiveRun()?.controller.abort	-
 workflows.js	4934	init	byId("downloadWorkflowResultBtn")?.addEventListener	"click"
 workflows.js	4943	init	byId("copyWorkflowResultBtn")?.addEventListener	"click"
-workflows.js	4950	init	root.clearTimeout	
-workflows.js	4953	init	root.setTimeout	
+workflows.js	4950	init	root.clearTimeout	-
+workflows.js	4953	init	root.setTimeout	-

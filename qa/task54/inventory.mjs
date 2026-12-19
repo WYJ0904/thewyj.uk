@@ -50,8 +50,8 @@ for (const file of files) {
     }
     if (ts.isPropertyAccessExpression(node)) {
       const expr = text(node);
-      if (/^(window|globalThis|root|self)\??\.(WYJ|Aeris|__|wyj|aeris)/i.test(expr) && node.parent.expression !== node ||
-          /^(window|globalThis|root|self)\??\.(WYJ|Aeris|__|wyj|aeris)/i.test(expr) && ts.isCallExpression(node.parent)) {
+      if (/^(window|globalThis|root|self)\??\.(WYJ|Aeris|__|wyj|aeris)/i.test(expr) &&
+          (node.parent.expression !== node || ts.isCallExpression(node.parent))) {
         globals.push([file,at(node),scope,expr.slice(0,110)]);
       }
       if (/^(?:state|bridge|context|[a-zA-Z]+Controller)\??\.(?:state|account|admin|session|finance|learning|tools|offline|workflow|transfer|profile|membership|feature|clipboard|knowledge|curriculum)/i.test(expr)
@@ -62,7 +62,7 @@ for (const file of files) {
       }
     }
     if (call && /(?:^|\.)(?:addEventListener|removeEventListener|setTimeout|clearTimeout|setInterval|clearInterval|requestAnimationFrame|cancelAnimationFrame|init|mount|dispose|destroy|unmount|abort|disconnect|observe)$/.test(callee)) {
-      calls.push([file,at(node),scope,callee.slice(-90), /EventListener$/.test(callee) ? text(node.arguments[0]).slice(0,60) : '']);
+      calls.push([file,at(node),scope,callee.slice(-90), /EventListener$/.test(callee) ? text(node.arguments[0]).slice(0,60) : '-']);
     }
     ts.forEachChild(node, child => walk(child, scope));
   }
