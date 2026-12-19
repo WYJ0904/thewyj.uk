@@ -48,10 +48,18 @@ export async function aiV1(env, input) {
     (_, value) => value?.ok === true ? value : unavailable());
 }
 
+// Analytics never requires wallet activation. Its independent secret cannot sign a wallet request.
+export function signedOperationsRequest(env, input, validate) {
+  return signedDsRequest(env, input, 'aeris-operations-v1', '/api/internal/aeris-operations/v1', validate);
+}
+
 async function signedDsRequest(env, input, purpose, path, validate) {
+  const operations = purpose === 'aeris-operations-v1';
   const { AERIS_DS_SSO_ISSUER: issuer, AERIS_DS_SSO_ORIGIN: target, AERIS_DS_SSO_CLIENT_ID: client,
-    DS_SHARED_WALLET_SECRET: secret } = env;
-  if (env.DS_SHARED_WALLET_ENABLED !== 'true' || env.AERIS_DS_SSO_ENABLED !== 'true'
+    DS_SHARED_WALLET_SECRET: walletSecret } = env;
+  const secret = operations ? env.DS_OPERATIONS_SECRET : walletSecret;
+  if (operations && [walletSecret, env.DS_SHARED_STORAGE_SECRET].includes(secret)) return unavailable();
+  if ((operations ? env.DS_OPERATIONS_ENABLED : env.DS_SHARED_WALLET_ENABLED) !== 'true' || env.AERIS_DS_SSO_ENABLED !== 'true'
     || !validAudience(env.WYJ_ENVIRONMENT, issuer, target, client) || !opaque(secret)
     || secret === env.AERIS_DS_SSO_CLIENT_SECRET || secret === env.DS_ACCOUNT_ERASURE_SECRET) return unavailable();
   try {

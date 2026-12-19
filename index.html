@@ -2445,6 +2445,20 @@
             <button class="button-secondary" id="leaveAdminBtn" type="button" data-msg="shell.projects">返回项目</button>
           </div>
         </header>
+        <details id="operationsDashboard" class="operations-dashboard">
+          <summary data-msg="ops74.title">双站运营总览</summary>
+          <div class="ops-controls">
+            <label><span data-msg="ops74.scope">业务范围</span>
+              <select id="operationsScope"><option value="both" data-msg="ops74.both">双站</option><option>Aeris</option><option>DS</option></select>
+            </label>
+            <label><span data-msg="ops74.range">完整自然日</span>
+              <select id="operationsDays"><option value="7">7</option><option value="30" selected>30</option><option value="90">90</option></select>
+            </label>
+            <button type="button" id="operationsRefresh" class="button-secondary" data-msg="common.refresh">刷新</button>
+          </div>
+          <p id="operationsStatus" role="status"></p>
+          <div id="operationsContent"></div>
+        </details>
         <dl class="admin-kpi-strip" id="adminKpiStrip" aria-label="后台概况（本次加载的服务端数据）" data-msg="aria-label=admin.overview">
           <div class="admin-kpi-cell" data-kpi-target="adminUsersView">
             <dt><button class="admin-kpi-link" type="button" data-admin-jump="adminUsersView" data-msg="admin.userCount">用户总数</button></dt>
