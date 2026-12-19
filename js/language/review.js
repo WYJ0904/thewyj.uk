@@ -1,16 +1,16 @@
-import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task59-status";
-import { bindMessages, t } from "../core/i18n.js?release=20261219-aeris-task59-status";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task59-status";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task59-status";
-import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-task59-status";
-import { ACHIEVEMENTS } from "./achievements.js?release=20261219-aeris-task59-status";
+import { displayLanguage } from "../core/locale.js?release=20261219-aeris-task59-status-r2";
+import { bindMessages, t } from "../core/i18n.js?release=20261219-aeris-task59-status-r2";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-task59-status-r2";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261219-aeris-task59-status-r2";
+import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261219-aeris-task59-status-r2";
+import { ACHIEVEMENTS } from "./achievements.js?release=20261219-aeris-task59-status-r2";
 import {
   analyzeWordList, evaluateDictation, formatWordsForInput, limitText, normalizeMeaning,
   normalizeQuizLanguage, sanitizeQuestionFeedback, sanitizeStoredRubric, wordMatchesLanguage,
-} from "./quiz.js?release=20261219-aeris-task59-status";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task59-status";
+} from "./quiz.js?release=20261219-aeris-task59-status-r2";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-task59-status-r2";
 
-const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261219-aeris-task59-status", import.meta.url));
+const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261219-aeris-task59-status-r2", import.meta.url));
 
 export function createReview(host) {
   const {

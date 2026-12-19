@@ -1,7 +1,7 @@
 // Presentation only: preserve unaffected rows, focus and scroll position.
 // Durable entities, ordering and lifecycle decisions remain with each caller.
-import { rowRenderRoot } from "./parked-rows.js?release=20261219-aeris-task59-status";
-import { cancelFlip, captureFlipSnapshot, playFlipSnapshot } from "./motion.js?release=20261219-aeris-task59-status";
+import { rowRenderRoot } from "./parked-rows.js?release=20261219-aeris-task59-status-r2";
+import { cancelFlip, captureFlipSnapshot, playFlipSnapshot } from "./motion.js?release=20261219-aeris-task59-status-r2";
 
 const lists = new WeakMap();
 const focusable = 'button,input,select,textarea,a[href],[tabindex]';
