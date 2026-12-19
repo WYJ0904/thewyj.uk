@@ -20,6 +20,13 @@ export async function observeProtection(db, subject, now = Date.now()) {
     VALUES(?,?,?,?) ON CONFLICT(subject) DO NOTHING`).bind(subject,now,now+protectionMs,crypto.randomUUID()).run();
   const protection = await db.prepare('SELECT * FROM task72_protection WHERE subject=?').bind(subject).first();
   check(protection, 'RECHECK_STORAGE');
+  // Keep paid private originals visible to Task71 until the owner is back
+  // in quota or the file-level maintenance job completes. Never extend a link.
+  await db.prepare(`UPDATE task22_shares SET expires_at=?1 WHERE owner_kind='user' AND owner_ref=?2
+    AND access_scope='private' AND state='active' AND one_time=0 AND expires_at<?1
+    AND id IN (SELECT share_id FROM task72_retained WHERE subject=?2)
+    AND EXISTS(SELECT 1 FROM task72_protection WHERE subject=?2 AND generation=?3)`)
+    .bind(new Date(Math.max(protection.deadline,now)+day).toISOString(),subject,protection.generation).run();
   return { summary, deadline: protection.deadline, generation: protection.generation };
 }
 
@@ -89,8 +96,10 @@ export function expansionService(ports, subject) {
       JOIN task22_shares s ON s.id=?1 AND s.owner_ref=p.subject
       WHERE p.subject=?2 AND p.revision=?3 AND p.paid_until>?4 AND o.kind IN ('transfer','once')
         AND s.owner_kind='user' AND s.access_scope='private' AND s.state='active' AND s.one_time=0
+        AND unixepoch(s.expires_at,'subsec')>unixepoch('subsec')
         AND NOT EXISTS(SELECT 1 FROM task48_knowledge_documents WHERE share_id=s.id)
-      ON CONFLICT DO NOTHING RETURNING paid_until`,id,subject,revision,now()).first();
+      ON CONFLICT(share_id) DO UPDATE SET paid_until=excluded.paid_until
+        WHERE subject=excluded.subject AND paid_until<excluded.paid_until RETURNING paid_until`,id,subject,revision,now()).first();
     check(bound,'INVALID_RETENTION');
     return {paidUntil:bound.paid_until};
   }
@@ -225,6 +234,7 @@ export function expansionService(ports, subject) {
       if (pending.state!=='metering' || receipt.state!=='applied') return receipt;
     }
     const p=await plan();
+    if (env.TASK72_BILLING!=='1') return null;
     if (!p?.next_code || p.paid_until>now() || p.failed_cycle) return null;
     const preview=await quote(p.next_code,p.revision,p.locale,true);
     return confirm(preview.id);

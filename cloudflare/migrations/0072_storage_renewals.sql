@@ -77,16 +77,19 @@ CREATE TABLE task72_retained (
 ) STRICT;
 CREATE INDEX task72_retained_owner ON task72_retained(subject,paid_until);
 CREATE TRIGGER task72_keep_private AFTER INSERT ON task72_retained BEGIN
-  UPDATE task22_shares SET expires_at=MAX(expires_at,strftime('%Y-%m-%dT%H:%M:%fZ',NEW.paid_until/1000.0,'unixepoch'))
+  UPDATE task22_shares SET expires_at=MAX(expires_at,strftime('%Y-%m-%dT%H:%M:%fZ',(NEW.paid_until+2592000000)/1000.0,'unixepoch'))
     WHERE id=NEW.share_id AND owner_kind='user' AND owner_ref=NEW.subject AND access_scope='private'
       AND state='active' AND one_time=0 AND unixepoch(expires_at,'subsec')>unixepoch('subsec');
   SELECT RAISE(ABORT,'private transfer unavailable') WHERE changes()<>1;
 END;
+CREATE TRIGGER task72_extend_private AFTER UPDATE OF paid_until ON task72_retained
+WHEN NEW.paid_until>OLD.paid_until BEGIN
+  UPDATE task22_shares SET expires_at=MAX(expires_at,strftime('%Y-%m-%dT%H:%M:%fZ',(NEW.paid_until+2592000000)/1000.0,'unixepoch'))
+    WHERE id=NEW.share_id AND owner_kind='user' AND owner_ref=NEW.subject AND access_scope='private'
+      AND state='active' AND one_time=0;
+END;
 CREATE TRIGGER task72_keep_renewal AFTER UPDATE OF paid_until ON task72_plans
 WHEN NEW.paid_until>OLD.paid_until AND (SELECT kind FROM task72_offers WHERE code=NEW.current_code)='transfer' BEGIN
-  UPDATE task22_shares SET expires_at=MAX(expires_at,strftime('%Y-%m-%dT%H:%M:%fZ',NEW.paid_until/1000.0,'unixepoch'))
-    WHERE owner_kind='user' AND owner_ref=NEW.subject AND access_scope='private' AND state='active' AND one_time=0
-      AND id IN (SELECT share_id FROM task72_retained WHERE subject=NEW.subject AND paid_until=OLD.paid_until);
   UPDATE task72_retained SET paid_until=NEW.paid_until WHERE subject=NEW.subject AND paid_until=OLD.paid_until;
 END;
 
@@ -225,4 +228,21 @@ CREATE TRIGGER task72_receipt_guard BEFORE INSERT ON task72_cleanup_receipts BEG
     WHERE c.generation=NEW.generation AND c.domain=NEW.domain AND c.item_id=NEW.item_id
       AND c.subject=NEW.subject AND c.bytes=NEW.bytes AND c.state='pending' AND i.reserved=0
       AND NOT EXISTS(SELECT 1 FROM task72_orders WHERE subject=c.subject AND state='processing'));
+END;
+
+CREATE TABLE task72_checkpoint (
+  id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL DEFAULT 0,
+  protection TEXT NOT NULL DEFAULT '', renewal TEXT NOT NULL DEFAULT ''
+) STRICT;
+INSERT INTO task72_checkpoint(id) VALUES(1);
+
+/* Keep retained private shares during file-level review. */
+CREATE TRIGGER task72_hold_retained BEFORE UPDATE OF deletion_reason ON task22_shares
+WHEN NEW.deletion_reason='expired' AND OLD.state='active' AND OLD.access_scope='private'
+  AND EXISTS(SELECT 1 FROM task72_retained r WHERE r.share_id=OLD.id AND r.subject=OLD.owner_ref
+    AND (EXISTS(SELECT 1 FROM task72_protection p WHERE p.subject=r.subject)
+      OR EXISTS(SELECT 1 FROM task72_cleanup j WHERE j.subject=r.subject AND j.state='pending')
+      OR EXISTS(SELECT 1 FROM task72_orders o WHERE o.subject=r.subject AND o.state='processing')))
+BEGIN
+  SELECT RAISE(IGNORE);
 END;

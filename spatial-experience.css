@@ -16376,6 +16376,9 @@ html[data-android-reduced-motion="true"] #workflowWorkspace *::after {
   }
 
   :is(html, html[data-p07-ui="enabled"], html[data-p07-ui="disabled"], html[data-p07-ui="error"]) :is(body, body[data-workspace-route]) #transferPage .tf-tab {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    height: auto;
     justify-content: center;
     min-height: 44px;
     padding: 8px 4px;
@@ -16384,6 +16387,12 @@ html[data-android-reduced-motion="true"] #workflowWorkspace *::after {
     white-space: normal;
     text-align: center;
     line-height: 1.25;
+  }
+
+  :is(html, html[data-p07-ui="enabled"], html[data-p07-ui="disabled"], html[data-p07-ui="error"]) :is(body, body[data-workspace-route]) #transferPage .tf-tab > span:not(.tf-tab-count) {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   :is(html, html[data-p07-ui="enabled"], html[data-p07-ui="disabled"], html[data-p07-ui="error"]) :is(body, body[data-workspace-route]) #transferPage .tf-tab svg {

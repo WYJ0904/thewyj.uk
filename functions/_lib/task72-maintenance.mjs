@@ -1,3 +1,4 @@
+import { refreshStoragePeriod } from './task72-period.mjs';
 import { check } from './task69-pricing.mjs';
 import { expansionService, observeProtection } from './task72-renewals.mjs';
 import { sharedEnabled } from './task71-storage.mjs';
@@ -48,6 +49,8 @@ export async function cleanupStep({db,env,now=Date.now,withFrozenInventory},subj
       'DRAIN_REQUIRED');
     check(await verifyContinuity(record)===true,'CONTINUITY_UNKNOWN');
     if (previous && await verifyReceipt(previous)==='complete') {
+      check(!await q('SELECT 1 FROM task71_inventory WHERE subject=? AND domain=? AND item_id=?',
+        subject,previous.domain,previous.item_id).first(),'CLEANUP_UNKNOWN');
       await finish(previous,'complete');
       return 'complete';
     }
@@ -56,8 +59,11 @@ export async function cleanupStep({db,env,now=Date.now,withFrozenInventory},subj
       && rows.reduce((n,r)=>n+r.bytes,0)===summary.usedBytes,'INVENTORY_DRIFT');
     const item=cleanupPlan(rows,summary.overBytes)[0];
     const { domain,item_id,bytes }=item;
-    check(await q(`SELECT 1 FROM task71_inventory WHERE subject=? AND domain=? AND item_id=?
-      AND bytes=? AND reserved=0`,subject,domain,item_id,bytes).first(),'INVENTORY_DRIFT');
+    // A stale or incomplete export can have the right total. Independently
+    // enforce the largest whole-file rule against the live owner inventory.
+    check(await q(`SELECT 1 FROM task71_inventory WHERE subject=?1 AND domain=?2 AND item_id=?3
+      AND bytes=?4 AND reserved=0 AND NOT EXISTS(SELECT 1 FROM task71_inventory
+        WHERE subject=?1 AND (reserved<>0 OR bytes>?4))`,subject,domain,item_id,bytes).first(),'INVENTORY_DRIFT');
     if (previous) {
       check(previous.domain===domain && previous.item_id===item_id && previous.bytes===bytes,'CLEANUP_UNKNOWN');
     } else {
@@ -74,6 +80,7 @@ export async function cleanupStep({db,env,now=Date.now,withFrozenInventory},subj
       return !!await q(`SELECT 1 FROM task72_cleanup j JOIN task71_inventory i
         ON i.subject=j.subject AND i.domain=j.domain AND i.item_id=j.item_id AND i.bytes=j.bytes AND i.reserved=0
         WHERE j.generation=? AND j.subject=? AND j.domain=? AND j.item_id=? AND j.bytes=? AND j.state='pending'
+        AND NOT EXISTS(SELECT 1 FROM task71_inventory WHERE subject=j.subject AND (reserved<>0 OR bytes>j.bytes))
         AND NOT EXISTS(SELECT 1 FROM task72_orders WHERE subject=j.subject AND state='processing')`,
         generation,subject,domain,item_id,bytes).first();
     }
@@ -89,6 +96,31 @@ export async function cleanupStep({db,env,now=Date.now,withFrozenInventory},subj
     await q(`UPDATE task72_cleanup SET state=? WHERE generation=? AND subject=? AND domain=?
       AND item_id=? AND state='pending'`,state,job.generation,subject,job.domain,job.item_id).run();
   }
+}
+
+// The trusted joint maintenance runner supplies the cross-product freeze.
+// Bound work per invocation. A pending receipt stays eligible after recovery,
+// even when the protection row is gone. Do not advance past an unverified job.
+export async function cleanupPage(ports,after='') {
+  const {env,db,now=Date.now,withFrozenInventory}=ports;
+  check(env.TASK72_STORAGE==='1' && env.TASK72_CLEANUP==='1' && await sharedEnabled(db)
+    && typeof withFrozenInventory==='function','CLEANUP_DISABLED');
+  const {results}=await db.prepare(`SELECT subject FROM task72_protection WHERE deadline<=?1 AND subject>?2
+    UNION SELECT subject FROM task72_cleanup WHERE state='pending' AND subject>?2
+    ORDER BY subject LIMIT 5`).bind(now(),after).all();
+  let completed=0,blocked=0;
+  for (const {subject} of results) {
+    try {
+      // Re-acquire the freeze, re-authorize and remeasure before every file.
+      for (let i=0;i<5;i++) {
+        const result=await cleanupStep(ports,subject);
+        if (result!=='complete') break;
+        completed++;
+        if (!(await observeProtection(db,subject,now())).summary.overBytes) break;
+      }
+    } catch { blocked++; }
+  }
+  return {completed,blocked,after:results.length===5?results.at(-1).subject:null};
 }
 
 // Scan stored owners, including those with expired base rights and no paid plan.
@@ -111,7 +143,7 @@ export async function renewalPage(ports, after='') {
   const {db,env,now=Date.now}=ports;
   check(env.TASK72_STORAGE==='1' && await sharedEnabled(db),'STORAGE_UNAVAILABLE');
   const {results}=await db.prepare(`SELECT subject FROM task72_plans p WHERE subject>?1 AND
-    ((next_code IS NOT NULL AND paid_until<=?2) OR EXISTS(
+    ((next_code IS NOT NULL AND failed_cycle IS NULL AND paid_until<=?2) OR EXISTS(
      SELECT 1 FROM task72_orders o WHERE o.subject=p.subject AND (o.state='processing' OR (o.state='metering' AND o.ends_at<=?2))))
     ORDER BY subject LIMIT 10`).bind(after,now()).all();
   let applied=0,blocked=0;
@@ -124,4 +156,26 @@ export async function renewalPage(ports, after='') {
     } catch { blocked++; }
   }
   return { applied,blocked,after:results.length===10?results.at(-1).subject:null };
+}
+
+// One bounded page per invocation of the existing Task22 worker. A crash before
+// checkpointing replays the page with the same operation IDs. Never delete here.
+export async function scheduledStorage(ports) {
+  const {db,env}=ports;
+  if (env.TASK72_STORAGE!=='1' || env.TASK72_MAINTENANCE!=='1') return null;
+  check(await sharedEnabled(db),'STORAGE_UNAVAILABLE');
+  const cursor=await db.prepare('SELECT * FROM task72_checkpoint WHERE id=1').first();
+  check(cursor,'STORAGE_UNAVAILABLE');
+  const protection=await protectionPage(ports,cursor.protection);
+  let periodReady=true;
+  if (env.TASK72_PERIOD_SYNC==='1') {
+    try { await refreshStoragePeriod(ports); }
+    catch { periodReady=false; }
+  }
+  // Continue observing all owners even when the supplier API is offline.
+  const renewal=periodReady ? await renewalPage(ports,cursor.renewal)
+    : { after:cursor.renewal,applied:0,blocked:1 };
+  await db.prepare(`UPDATE task72_checkpoint SET protection=?,renewal=?,revision=revision+1
+    WHERE id=1 AND revision=?`).bind(protection.after??'',renewal.after??'',cursor.revision).run();
+  return {protectedCount:protection.protectedCount,applied:renewal.applied,blocked:renewal.blocked+protection.blocked};
 }

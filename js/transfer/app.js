@@ -911,6 +911,11 @@ export function createTransferController({
   }
 
   function addFiles(fileList) {
+    if (capabilities.expansion?.deadline) {
+      setActiveTab("shares");
+      element("transferExpansion")?.querySelector("summary")?.focus();
+      return;
+    }
     const rawFiles = [...(fileList || [])].filter(Boolean);
     if (!rawFiles.length) return;
     const rejections = [];
@@ -2425,6 +2430,11 @@ export function createTransferController({
     const old = element("transferExpansion");
     const open = old?.open;
     old?.remove();
+    const blocked = !!capabilities.expansion?.deadline && authenticated();
+    for (const id of ["transferSelectFilesBtn","transferSelectFolderBtn","transferFileInput","transferFolderInput"]) {
+      const control = element(id);
+      if (control) control.disabled = blocked;
+    }
     if (!authenticated() || !capabilities.expansion || recipientShareId() !== null) return;
     const panel = document.createElement("details");
     panel.id = "transferExpansion";
@@ -2433,6 +2443,12 @@ export function createTransferController({
     const generation = ownerGeneration;
     renderExpansionPanel(panel,capabilities.expansion,displayLanguage(),async body => {
       if (generation !== ownerGeneration || !panel.isConnected) return;
+      if (body.action==="files") {
+        setActiveTab("shares");
+        element("transferPage")?.querySelector('[data-transfer-tab="shares"]')?.focus();
+        return;
+      }
+      if (body.action==="refresh") return loadCapabilities();
       const payload = await request("/api/transfer/expansion",{method:"POST",body});
       if (generation !== ownerGeneration) return;
       if (payload.result?.state==="declined") {
@@ -2779,6 +2795,10 @@ export function renderExpansionPanel(panel,state,language,submit) {
     };
     return control;
   };
+  if (state.deadline) {
+    button(actions,tr("管理已有文件","Manage files","ファイルを管理"),{action:"files"});
+    button(actions,tr("重新检查","Check again","再確認"),{action:"refresh"});
+  }
   if (state.pending) {
     button(actions,tr("核对未决订单","Check pending order","未処理の注文を確認"),{action:"confirm",id:state.pending});
     return;

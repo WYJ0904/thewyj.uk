@@ -5,7 +5,7 @@ import {sealMeter,integrateMeter} from '../functions/_lib/task72-meter.mjs';
 import {Miniflare} from 'miniflare';
 import {expansionService,observeProtection,protectionMs,protectedStorage} from '../functions/_lib/task72-renewals.mjs';
 import {storageCleanupPorts} from '../functions/_lib/task72-objects.mjs';
-import {cleanupPlan,cleanupStep,renewalPage,protectionPage} from '../functions/_lib/task72-maintenance.mjs';
+import {cleanupPlan,cleanupStep,cleanupPage,renewalPage,protectionPage} from '../functions/_lib/task72-maintenance.mjs';
 
 const GB=1000000000;
 test('whole files use size, newer timestamp, stable ID and never uncommitted bytes',()=>{
@@ -38,7 +38,7 @@ test('isolated D1, simulated wallet contract, expiry, renewal and cleanup recove
    sourceUrl:'https://developers.cloudflare.com/r2/pricing/index.md',verifiedAt:at,retrievedAt:at,effectiveFrom:at,
    validUntil:at+600000,version:'synthetic',rateId:'synthetic',snapshotSha256:'c'.repeat(64),
    microsPerUnit:{numerator:'15000',denominator:'1'}})),fixing:async()=>({id:'test',source:'fixture',observationDate:'fixture',effectiveFrom:start,
-  validUntil:end+duration,numerator:'7',denominator:'1'}),
+  validUntil:end+2*duration,numerator:'7',denominator:'1'}),
   async walletV1(_,input){
     const {operationId:id,action}=input;
     if (action==='reserve' && decline) return {ok:false,retryable:false,error:'INSUFFICIENT_FUNDS'};
@@ -80,6 +80,10 @@ test('isolated D1, simulated wallet contract, expiry, renewal and cleanup recove
  const settled=await Promise.allSettled([api.confirm(one.id),api.confirm(two.id)]);
  assert.equal(settled.filter(x=>x.status==='fulfilled').length,1);
  assert.equal(charges,2);
+ const history=(await api.status()).history;
+ assert.deepEqual(history.map(row=>row.collectedMicros).sort((x,y)=>x-y),[105000,210000]);
+ assert.ok(history.every(row=>!row.subject && !row.id && row.kind==='fixed'));
+ assert.deepEqual((await b.status()).history,[]);
  assert.equal(await q("SELECT SUM(bytes) AS n FROM task71_grants WHERE subject='a'").first('n'),3*GB);
  await api.changeNext('small',2);
  assert.equal((await api.status()).current,'large');
@@ -152,10 +156,21 @@ test('isolated D1, simulated wallet contract, expiry, renewal and cleanup recove
    await q(`INSERT INTO task22_shares(id,owner_kind,owner_ref,state,created_at,updated_at,expires_at,access_scope)
     VALUES(?,'user','transfer-user','active','','','2090-01-01T00:00:00.000Z',?)`,'transfer-session-'+scope,scope).run();
  }
+ await q("UPDATE task22_shares SET expires_at=? WHERE id='transfer-session-private'",new Date(Date.now()+600000).toISOString()).run();
  await assert.rejects(transfer.retain('transfer-session-share',1),/INVALID_RETENTION/);
  assert.equal((await transfer.retain('transfer-session-private',1)).paidUntil,end);
  clock=end;
  assert.equal((await transfer.renew()).state,'applied');
+ assert.equal(await q("SELECT expires_at FROM task22_shares WHERE id='transfer-session-private'").first('expires_at'),
+   new Date(end+duration+protectionMs).toISOString());
+ clock=end+duration;
+ decline=true;
+ const renewals=await Promise.all([transfer.quote('transfer',2,'zh',true),transfer.quote('transfer',2,'zh',true)]);
+ assert.equal((await transfer.confirm(renewals[0].id)).state,'declined');
+ await assert.rejects(transfer.confirm(renewals[1].id),/PLAN_CHANGED/);
+ assert.equal((await transfer.status()).renewalFailed,true);
+ assert.equal(await transfer.renew(),null);
+ decline=false;
  assert.equal(await q("SELECT paid_until FROM task72_retained WHERE subject='transfer-user'").first('paid_until'),end+duration);
  // Task71 grant windows use the D1 clock, independent of the synthetic invoice clock.
  clock=Date.now()-10000;
@@ -173,7 +188,7 @@ test('isolated D1, simulated wallet contract, expiry, renewal and cleanup recove
  env.TASK72_CLEANUP='1';
  const deleted=new Set();
  let drop=true;
- const step=()=>cleanupStep({...ports,withFrozenInventory:async (owner,fn)=>fn({
+ const frozenPorts={...ports,withFrozenInventory:async (owner,fn)=>fn({
     inventory:async()=> (await q('SELECT * FROM task71_inventory WHERE subject=?',owner).all()).results,
     verifyContinuity:async()=>true,
     verifyReceipt:async job=>deleted.has(job.item_id)?'complete':'missing',
@@ -183,13 +198,21 @@ test('isolated D1, simulated wallet contract, expiry, renewal and cleanup recove
       deleted.add(job.item_id);
       if (drop) {drop=false; throw Error('ack lost');}
     }
- })},subject);
+ })};
+ const step=()=>cleanupStep(frozenPorts,subject);
  clock=next.deadline-1;
+ assert.deepEqual(await cleanupPage(frozenPorts),{completed:0,blocked:0,after:null});
  assert.equal(await step(),'protected');
  clock++;
+ await assert.rejects(cleanupStep({...ports,withFrozenInventory:async (owner,run)=>run({
+   inventory:async()=>[
+     {subject:owner,domain:'library',item_id:'f2',reserved:0,bytes:600000000},
+     {subject:owner,domain:'library',item_id:'fabricated',reserved:0,bytes:600000000},
+     {subject:owner,domain:'library',item_id:'other',reserved:0,bytes:600000000}],
+   verifyContinuity:async()=>true,deleteOwned:async()=>assert.fail('must not delete from an incomplete inventory')
+ })},subject),/INVENTORY_DRIFT/);
  await assert.rejects(step(),/ack lost/);
- assert.equal(await step(),'complete');
- assert.equal(await step(),'complete');
+ assert.deepEqual(await cleanupPage(frozenPorts),{completed:2,blocked:0,after:null});
  assert.deepEqual([...deleted],['f1','f2']);
  assert.equal((await observeProtection(db,subject,clock)).deadline,null);
  // Real local R2 and Task22 cleanup. The synthetic remote inventory is split so
