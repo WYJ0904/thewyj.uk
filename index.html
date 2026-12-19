@@ -198,6 +198,34 @@
         <button class="workspace-swap" id="workspaceMobileSwap" type="button" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16l-4-4M20 16H4l4 4"/></svg><span></span></button>
       </nav>
 
+      <div id="statusCapsule" hidden>
+        <div class="capsule-shell">
+          <button type="button" id="statusCapsuleToggle" aria-expanded="false" aria-controls="statusCapsulePanel">
+            <svg class="capsule-ring" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" opacity=".18"/>
+              <circle class="capsule-ring-value" cx="12" cy="12" r="10" pathLength="100" stroke-dasharray="100" transform="rotate(-90 12 12)"/>
+              <path class="capsule-check" d="m7.5 12 3 3 6-6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path class="capsule-alert" d="M12 7v6m0 3v.25" stroke-linecap="round"/>
+            </svg>
+            <span class="capsule-label"></span>
+            <span class="capsule-detail"></span>
+            <span class="capsule-count" hidden></span>
+            <svg class="capsule-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+          </button>
+          <div id="statusCapsulePanel" hidden></div>
+        </div>
+        <span role="status" aria-atomic="true" class="visually-hidden"></span>
+        <template>
+          <div class="capsule-row" hidden>
+            <div>
+              <strong class="capsule-label"></strong>
+              <span class="capsule-detail"></span>
+              <progress max="100" hidden></progress>
+            </div>
+            <button type="button" class="button-ghost"></button>
+          </div>
+        </template>
+      </div>
       <div id="pageContent" tabindex="-1"></div>
       <div id="routeAssets" class="session-recovery-card" role="status" hidden>
         <p id="routeAssetMessage"></p>
@@ -1227,7 +1255,7 @@
           </div>
           <p class="meta-line" data-msg="kb.dropHint">拖放单个或多个 TXT、Markdown、Word（.docx/.doc）或 PDF 到此处，或点击下方按钮多选文件</p>
           <p class="kb-upload-status hidden" id="knowledgeUploadStatus" aria-live="polite"></p>
-          <div class="kb-batch-queue hidden" id="knowledgeBatchQueuePanel" hidden>
+          <div class="kb-batch-queue hidden" id="knowledgeBatchQueuePanel" tabindex="-1" hidden>
             <div class="kb-batch-head">
               <span class="meta-line tabular-nums" id="knowledgeBatchSummary" aria-live="polite"></span>
               <div class="kb-batch-actions">

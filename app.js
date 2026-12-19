@@ -3,6 +3,7 @@ import { createVersionNotices, createProductFeedback } from "./js/core/product-u
 import { createCheckout } from "./js/membership/checkout.js?release=20261219-aeris-task58-workspaces-r3";
 const importAdminConsole = createRetryableImport(new URL("./js/admin/console.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
 import { createSiteMessages } from "./js/account/site-messages.js?release=20261219-aeris-task58-workspaces-r3";
+import { createStatusCapsule, knowledgeActivity, outboxActivity } from "./js/core/status-capsule.js?release=20261219-aeris-task58-workspaces-r3";
 import { createOfflineRecovery } from "./js/core/offline-recovery.js?release=20261219-aeris-task58-workspaces-r3";
 import { createStudySync } from "./js/language/sync-controller.js?release=20261219-aeris-task58-workspaces-r3";
 import { createStudySession } from "./js/language/session-storage.js?release=20261219-aeris-task58-workspaces-r3";
@@ -411,7 +412,33 @@ function accountAiSuggestionSettingsKey(language, account = state.account) {
   return `aiSuggestSettings:v2:${accountStorageId(account)}:${language}`;
 }
 
+const statusCapsule = createStatusCapsule($("statusCapsule"), {
+  offline: () => openOfflineRecoveryModal(),
+  study: task => {
+    if (task.state === "error") $("learningSyncNowBtn").click();
+    else handleNotificationActionRoute("/account#sync");
+  },
+  async transfer() {
+    if (location.pathname !== "/transfer") await showTransfer();
+    if (location.pathname !== "/transfer") return;
+    $("transferTabSend")?.click();
+    const target = document.querySelector("[data-transfer-retry]") || document.querySelector("[data-transfer-resume]") ||
+      (!$("transferCompleteBtn").disabled ? $("transferCompleteBtn") : $("transferTabSend"));
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:"center"});
+  },
+  async knowledge() {
+    if (location.pathname !== "/knowledge") await showKnowledge();
+    if (location.pathname !== "/knowledge" || $("knowledgePage").classList.contains("hidden")) return;
+    const target = document.querySelector("[data-kb-queue-retry]") ||
+      (!$("knowledgeUploadBtn").disabled ? $("knowledgeUploadBtn") : $("knowledgeBatchQueuePanel"));
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:"center"});
+  },
+});
+
 const studySync = createStudySync({
+  onActivity: task => { if (!sessionRestorePending) statusCapsule.report("study", task); },
   localStorage, ACCOUNT_DATA_VERSION, STUDY_DATA_VERSION, learningSyncAdapter, state,
   accountStorageId, accountProfileKey, wrongBookKey, achievementKey, studyHistoryKey,
   studyGoalKey, projectPreferencesKey, accountAiSuggestionSettingsKey, setDashboardService,
@@ -646,6 +673,7 @@ function clearClipboardCacheKeys(targetAccountId = "") {
 }
 
 function clearSession() {
+  statusCapsule.reset();
   resetWorkspaceVisits();
   productFeedback.invalidateRequests();
   adminConsole?.clearFeedback();
@@ -697,6 +725,7 @@ async function clearLocalRoomKeys(ownedOnly = false) {
 }
 
 function adoptExternalAccountSession(nextSession) {
+  statusCapsule.reset();
   resetWorkspaceVisits();
   document.getElementById('pkDialog')?.close();
   window.dispatchEvent(new Event("aeris-room-switch"));
@@ -778,6 +807,7 @@ function setInlineFeedback(target, feedbackState = "idle", text = "") {
 
 const loadRoomClient = createRetryableImport(new URL("./js/tools/room-client.js?release=20261219-aeris-task58-workspaces-r3", import.meta.url));
 const offlineRecovery = createOfflineRecovery({
+  onActivity: (snapshot, synced) => statusCapsule.report('offline', outboxActivity(snapshot) || (synced ? {state:'success'} : null)),
   get toolbox() { return toolbox; },
   loadRoomClient,
   pendingRoomKeys, localStorage, siteMessageSessionDismissed, siteMessagePendingDismissals,
@@ -815,6 +845,7 @@ function applyAccount(account) {
     dashboardView?.hide();
   }
   if (previousAccountId !== nextAccountId) {
+    statusCapsule.reset();
     window.dispatchEvent(new Event("aeris-room-switch"));
     if (previousAccountId) forgetInvitation();
     financeController?.resetAccount();
@@ -2334,6 +2365,7 @@ function showLanguageGate() {
 }
 
 function hidePrimaryScreens() {
+  statusCapsule.collapse();
   $('routeAssets').hidden = true;
   const outgoingPath = currentRoutePath();
   if (!pendingOutgoingScroll || pendingOutgoingScroll.path !== outgoingPath) {
@@ -3679,6 +3711,7 @@ transferController = createLazyController({
   summary: () => ({ count: 0, paused: 0, running: false }),
   onReady: () => { transferController?.accountUpdated?.(); renderDashboard(); },
   load: async () => (await loadTransferModule()).createTransferController({
+  onActivity: task => { if (!sessionRestorePending) statusCapsule.report("transfer", task); },
   storage: localStorage,
   account: () => state.account,
   hasEntitlement: (code, account) => hasAccountEntitlement(code, account),
@@ -3720,6 +3753,7 @@ knowledgeController = createLazyController({
   summary: () => ({ count: 0 }),
   onReady: () => { knowledgeController?.accountUpdated?.(); },
   load: async () => (await loadKnowledgeModule()).createKnowledgeController({
+    onActivity: items => { if (!sessionRestorePending) statusCapsule.report("knowledge", knowledgeActivity(items)); },
     api,
     apiGet,
     getAccount: () => state.account,

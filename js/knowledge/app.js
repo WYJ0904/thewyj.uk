@@ -160,6 +160,7 @@ function $(id) {
 }
 
 export function createKnowledgeController({
+  onActivity,
   api,
   apiGet,
   getAccount,
@@ -255,6 +256,7 @@ export function createKnowledgeController({
       item.abortController?.abort?.();
     }
     uploadQueue = [];
+    onActivity?.(uploadQueue);
     uploadInFlight = false;
     featureDisabled = false;
   }
@@ -347,6 +349,7 @@ export function createKnowledgeController({
   }
 
   function renderBatchQueue() {
+    if (ownerId && ownerId === String(getAccount?.()?.id)) onActivity?.(uploadQueue);
     const panel = $("knowledgeBatchQueuePanel");
     const summaryEl = $("knowledgeBatchSummary");
     const progressEl = $("knowledgeBatchProgress");
