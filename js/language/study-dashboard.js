@@ -8,7 +8,10 @@ import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?
 import { formatDuration } from "./history.js?release=20261220-aeris-joint-76-78";
 import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261220-aeris-joint-76-78";
 
+import { createDiagnosis } from "./diagnosis.js?release=20261220-aeris-joint-76-78";
+
 export function createStudyDashboard(host) {
+  const diagnosis = createDiagnosis(host);
   const {
     localStorage, STUDY_DATA_VERSION, state, studyGoalKey, learningSyncRecordId,
     canQueueLearningSync, saveStudyRecords, saveAchievements, studyData, reviewSummary,
@@ -268,6 +271,7 @@ export function createStudyDashboard(host) {
   }
 
   function renderStudyDashboard(localeOnly = false) {
+    diagnosis();
     const history = $("studyHistory");
     const chart = $("studyWeekChart");
     if (!history || !chart || !host.plannerView) return;

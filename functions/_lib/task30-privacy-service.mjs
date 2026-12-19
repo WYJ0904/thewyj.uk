@@ -399,6 +399,7 @@ async function gatherCategorySummary(db, userId, tables) {
     learningQuizCount,
     masteryCount,
     wrongStateCount,
+    diagnosisCount,
     aiDecisionCount,
     tombstoneCount,
   ] = await Promise.all([
@@ -464,6 +465,7 @@ async function gatherCategorySummary(db, userId, tables) {
     countWhere(db, tables, 'task15_quiz_sessions', 'user_id = ?1 AND expires_at > ?2', [userId, now]),
     countWhere(db, tables, 'task26_mastery_states', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task26_wrong_review_states', 'user_id = ?1', [userId]),
+    countWhere(db, tables, 'task82_reports', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'finance_ai_decisions', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task30_erasure_tombstones', 'user_id = ?1', [userId]),
   ]);
@@ -534,8 +536,9 @@ async function gatherCategorySummary(db, userId, tables) {
       quiz_sessions: learningQuizCount,
       mastery_states: masteryCount,
       wrong_review_states: wrongStateCount,
+      diagnosis_reports: diagnosisCount,
       automations: workflowCount, private_templates: templateCount,
-      total_items: workflowCount + templateCount + learningSyncCount + learningQuizCount + masteryCount + wrongStateCount,
+      total_items: workflowCount + templateCount + learningSyncCount + learningQuizCount + masteryCount + wrongStateCount + diagnosisCount,
     },
   };
 }
@@ -644,6 +647,7 @@ const ALL_MANAGED_TABLES = [
   'task25_release_preferences',
   'task25_user_flag_overrides',
   'task41_matches',
+  'task82_reports',
   'task26_learning_events',
   'task26_question_tickets',
   'task26_mastery_states',
@@ -1812,6 +1816,7 @@ async function eraseLearningCategory(db, userId, tables) {
   }
   /* Delete task26_learning_events BEFORE task26_question_tickets (FK without ON DELETE CASCADE) and NEVER UPDATE immutable events */
   for (const tbl of [
+    'task82_reports',
     'task26_learning_events',
     'task26_wrong_review_events',
     'task26_mastery_states',

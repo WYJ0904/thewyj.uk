@@ -127,7 +127,7 @@ function wrapText(context, value, maximumWidth) {
   return lines;
 }
 
-function canvasToJpeg(canvas) {
+export function canvasToJpeg(canvas) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(async (blob) => {
       if (!blob) {

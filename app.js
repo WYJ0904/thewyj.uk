@@ -3536,7 +3536,7 @@ function ensureQuizLanguage() {
 const studyDashboard = createStudyDashboard({
   localStorage, STUDY_DATA_VERSION, state, studyGoalKey, learningSyncRecordId,
   canQueueLearningSync, saveStudyRecords, saveAchievements, studyData, reviewSummary,
-  renderDashboard, askConfirmation, apiGet,
+  renderDashboard, askConfirmation, apiGet, api,
   get featureController() { return featureController; },
   get plannerView() { return plannerView; },
   get studyCache() { return studyCache; },
