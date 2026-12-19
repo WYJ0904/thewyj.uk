@@ -65,6 +65,7 @@ export const kbUICopy = {
   "vectorPending": ["待向量化", "Vector pending", "ベクトル待ち"],
   "vectorFailed": ["向量失败：{reason}", "Vector failed: {reason}", "ベクトル失敗: {reason}"],
   "vectorDisabled": ["仅关键词模式", "Keyword-only", "キーワードのみ"],
+  "aiShared": ["向量化与问答共用 AI 额度，可在账户的会员与权益中查看。","Embeddings and answers share your AI allowance. See Account → Membership.","ベクトル化と質問回答は AI 枠を共有します。アカウントの会員特典で確認できます。"],
   "aiQuotaReady": ["向量引擎：{embedModel} · 今日向量 {embedUsed}/{embedLimit} · 问答 {ragUsed}/{ragLimit}", "Vectors: {embedModel} · Daily embed {embedUsed}/{embedLimit} · Q&A {ragUsed}/{ragLimit}", "ベクトル: {embedModel} · 本日の埋込 {embedUsed}/{embedLimit} · Q&A {ragUsed}/{ragLimit}"],
   "aiQuotaDisabled": ["当前环境仅开启关键词全文检索（Workers AI / Vectorize 未启用）", "Keyword-only mode active (Workers AI / Vectorize unavailable in this environment).", "キーワード全文検索モード（Workers AI / Vectorize 無効）。"],
   "sourceKeyword": ["关键词", "Keyword", "キーワード"],
@@ -314,7 +315,7 @@ export function createKnowledgeController({
     const aiEl = $("knowledgeAiQuotaSummary");
     if (aiEl) {
       if (aiSummary && (aiSummary.semantic_enabled || aiSummary.rag_enabled)) {
-        aiEl.textContent = ui("kbUI.aiQuotaReady", {
+        aiEl.textContent = aiSummary.unified ? ui("kbUI.aiShared") : ui("kbUI.aiQuotaReady", {
           embedModel: aiSummary.embed_model || "@cf/baai/bge-m3",
           embedUsed: aiSummary.daily_embed_chunks_used ?? 0,
           embedLimit: aiSummary.daily_embed_chunks_limit ?? 400,

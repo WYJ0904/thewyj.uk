@@ -13,6 +13,7 @@ export function normalizedPaymentMethod(value, methods = DEFAULT_PAYMENT_METHODS
 
 export function paymentMethodLabel(value, methods = DEFAULT_PAYMENT_METHODS) {
   const method = normalizedPaymentMethod(value, methods);
+  if (method === 'wallet') return t('member.wallet');
   const entry = methods.find(item => item.code===method);
   const label = method==='wechat'?'checkout.wechat':method==='alipay'?'checkout.alipay':'';
   if (label && (!entry?.name || entry.name===messages[label][0])) return t(label);

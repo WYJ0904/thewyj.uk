@@ -302,6 +302,7 @@ export function createPractice(host) {
       ? japaneseDictationSpokenTextModel(word, state.japaneseReadings, state.japaneseWrittenForms)
       : word;
     const result = speakText(window, {
+      session: state.session,
       text: spoken,
       lang: speechLang(),
       rate: currentSpeechRate(),

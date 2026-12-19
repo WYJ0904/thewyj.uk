@@ -144,7 +144,7 @@ import {
   isSuperAdmin as isSuperAdminModel,
   membershipLabel,
 } from "./js/membership/account.js?release=20261219-aeris-hotfix-66-r2";
-import { MEMBERSHIP_GOALS, normalizedMembershipGoal } from "./js/membership/plans.js?release=20261219-aeris-hotfix-66-r2";
+import { MEMBERSHIP_GOALS, normalizedMembershipGoal, createAiSettings } from "./js/membership/plans.js?release=20261219-aeris-hotfix-66-r2";
 import { paymentStatusLabel, rechargeStatusLabel } from "./js/membership/recharge.js?release=20261219-aeris-hotfix-66-r2";
 const loadAdminFormatters = createRetryableImport(new URL("./js/admin/formatters.js?release=20261219-aeris-hotfix-66-r2", import.meta.url));
 let adminFormatters;
@@ -940,7 +940,10 @@ function renderSidebarPlan(account) {
   else plan.textContent = label;
 }
 
+const aiSettings = createAiSettings({state,api,apiGet});
+
 function renderAccountUi() {
+  aiSettings.sync();
   const limited = Number(state.account?.restricted_until) > Date.now();
   $("restrictionLink").hidden = !limited;
   if (!isAdmin() || $("moderationRoot").dataset.owner !== state.account?.id) {
@@ -1098,6 +1101,7 @@ function setAccountTab(tab, options = {}) {
   if (target === "membership" && state.session && state.account) {
     renderAccountMembershipTab();
     void loadAccountMembershipOrders();
+    void aiSettings.refresh();
   }
   if (target === "preferences" && state.session && state.account) {
     void task27Ui?.loadNotificationPreferences?.();
@@ -3613,6 +3617,7 @@ task27Ui=createSecurityCenter({api:accountApi,apiGet:accountApiGet,publicApi,get
 });
 const task27SensitiveRoutes=new Map([
   ['/api/admin/roles','admin_roles'],['/api/admin/ban','admin_account'],['/api/admin/logout-user','admin_account'],['/api/admin/delete-user','admin_account'],
+  ['/api/admin/membership/issue','admin_entitlements'],['/api/admin/membership/revoke','admin_entitlements'],
   ['/api/admin/membership/manage','admin_entitlements'],['/api/admin/membership','admin_entitlements'],['/api/admin/entitlement','admin_entitlements'],
   ['/api/admin/feature-flags','admin_features'],['/api/account/delete','account_delete'],
   ['/api/admin/feature-flags/override','admin_features'],['/api/admin/recharge/process','admin_entitlements'],
