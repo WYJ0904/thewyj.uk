@@ -84,6 +84,7 @@ import { createWrongReviewController } from './js/language/wrong-review-sync.js?
 import { wrongEntryWord } from './js/language/wrong-book.js?release=20261220-aeris-joint-76-78';
 import { wrongReviewView } from './js/language/wrong-review.js?release=20261220-aeris-joint-76-78';
 import { clearMasteryJournalAccount } from "./js/language/mastery-journal.js?release=20261220-aeris-joint-76-78";
+import { installListening } from "./js/language/listening.js?release=20261220-aeris-joint-76-78";
 import { speakText, stopSpeech } from "./js/language/speech.js?release=20261220-aeris-joint-76-78";
 import { saveSpeechRate } from "./js/language/speech-rate.js?release=20261220-aeris-joint-76-78";
 import { formatFinanceMoney } from "./js/finance/format.js?release=20261220-aeris-joint-76-78";
@@ -942,7 +943,9 @@ function renderSidebarPlan(account) {
 
 const aiSettings = createAiSettings({state,api,apiGet});
 
+const listening = installListening(state, () => currentProject);
 function renderAccountUi() {
+  listening.sync();
   aiSettings.sync();
   const limited = Number(state.account?.restricted_until) > Date.now();
   $("restrictionLink").hidden = !limited;

@@ -1,3 +1,4 @@
+import { withListening } from "./task81.mjs";
 import { registrationClaim } from "./task76-guest.mjs";
 import { logServerError } from "./server-log.mjs";
 import { jsonReader, localizedError, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
@@ -129,7 +130,7 @@ function passwordOptions(context) {
 async function businessAccount(context, account, flags) {
   if (flags.task13CloudReads) {
     const result = await enrichAccountWithTask13(context.env.WYJ_DB, account);
-    return context.env.TASK77_INVITES === "1" ? { ...result, local_posters: true } : result;
+    return await withListening(context.env.TASK77_INVITES === "1" ? { ...result, local_posters: true } : result, context.env);
   }
   return account;
 }
