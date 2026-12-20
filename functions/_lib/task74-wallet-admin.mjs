@@ -47,11 +47,11 @@ export async function listUnifiedOrders(context, actor, { product = 'all', page 
   const [aerisOrders, aerisRefunds, dsOrders] = await Promise.all([
     product === 'ds' ? Promise.resolve({ results: [] }) : db.prepare(`
       SELECT id,user_id AS userId,plan_code AS planCode,status,amount_cents AS amountCents,
-        requested_at AS requestedAt,reviewed_at AS reviewedAt
+        requested_at AS requestedAt,handled_at AS reviewedAt
       FROM task13_payment_orders ORDER BY requested_at DESC LIMIT ?1 OFFSET ?2`).bind(limit, offset).all(),
     product === 'ds' ? Promise.resolve({ results: [] }) : db.prepare(`
-      SELECT id,payment_order_id AS orderId,user_id AS userId,amount_cents AS amountCents,created_at AS createdAt
-      FROM task32_membership_refunds ORDER BY created_at DESC LIMIT ?1 OFFSET ?2`).bind(limit, offset).all(),
+      SELECT id,payment_order_id AS orderId,user_id AS userId,refund_amount_cents AS amountCents,refunded_at AS createdAt
+      FROM task32_membership_refunds ORDER BY refunded_at DESC LIMIT ?1 OFFSET ?2`).bind(limit, offset).all(),
     product === 'aeris' ? Promise.resolve(null) : signedDsAdminControl(context.env, 'aeris-admin-read-v1', {
       action: 'wallet_orders', page, limit, actorSubject: actor.id, requestId: context.data?.requestId,
     }, { transport }),

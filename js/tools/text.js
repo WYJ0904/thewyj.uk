@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-r1';
-import { secureInt } from "./random.js?release=20261221-aeris-v70-r1";
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-admin1';
+import { secureInt } from "./random.js?release=20261221-aeris-v70-admin1";
 
 const TRADITIONAL_PAIRS = [
   ["后", "後"], ["发", "發"], ["里", "裡"], ["云", "雲"], ["台", "臺"], ["万", "萬"], ["与", "與"], ["专", "專"], ["业", "業"], ["东", "東"],

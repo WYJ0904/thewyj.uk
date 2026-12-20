@@ -1,27 +1,29 @@
 import {
   ui, privacyField, dataText,
-} from "./security-copy.js?release=20261221-aeris-v70-r1";
+} from "./security-copy.js?release=20261221-aeris-v70-admin1";
 export {
   securityCopy, privacyGlossary, privacyField, dataUICopy,
-} from "./security-copy.js?release=20261221-aeris-v70-r1";
+} from "./security-copy.js?release=20261221-aeris-v70-admin1";
 import {
   BACKUP_FORMAT, BACKUP_MAX_BYTES, clientEncryptEnvelope, clientDecryptContainer,
   triggerBrowserDownload,
-} from "./backup-envelope.js?release=20261221-aeris-v70-r1";
-import { escapeHtml as esc } from "../core/html.js?release=20261221-aeris-v70-r1";
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-r1';
-import { inboxCopy } from './event-copy.js?release=20261221-aeris-v70-r1';
-import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261221-aeris-v70-r1';
+} from "./backup-envelope.js?release=20261221-aeris-v70-admin1";
+import { escapeHtml as esc } from "../core/html.js?release=20261221-aeris-v70-admin1";
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-admin1';
+import { inboxCopy } from './event-copy.js?release=20261221-aeris-v70-admin1';
+import { displayLanguage, formatDateTime } from '../core/locale.js?release=20261221-aeris-v70-admin1';
 
-import { updateCopyrightYear } from './policy-page.js?release=20261221-aeris-v70-r1';
-import { POLICY_VERSIONS } from './policy-version.js?release=20261221-aeris-v70-r1';
-import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261221-aeris-v70-r1';
-import { attachSwipeActions, prefersReducedMotion } from '../core/motion.js?release=20261221-aeris-v70-r1';
+import { updateCopyrightYear } from './policy-page.js?release=20261221-aeris-v70-admin1';
+import { POLICY_VERSIONS } from './policy-version.js?release=20261221-aeris-v70-admin1';
+import { wireNewPasswordField,wirePasswordVisibility } from './password-fields.js?release=20261221-aeris-v70-admin1';
+import { attachSwipeActions, prefersReducedMotion } from '../core/motion.js?release=20261221-aeris-v70-admin1';
 
 const date=value=>value && Number.isFinite(Date.parse(value)) ? formatDateTime(new Date(value),{dateStyle:'short',timeStyle:'medium'}) : ui('security.noRecord');
 const labels={get none(){return ui('security.off')},get email(){return ui('security.email')},get totp(){return ui('security.totp')}};
 const eventLabels={get password_changed(){return ui('security.passwordChanged')},get password_reset(){return ui('security.passwordReset')},get password_recovered(){return ui('security.recovered')},get email_changed(){return ui('security.emailChanged')},get mfa_enabled(){return ui('security.enabled')},get mfa_disabled(){return ui('security.disabled')},get mfa_changed(){return ui('security.methodChanged')},get mfa_recovered(){return ui('security.mfaRecovered')},get recovery_used(){return ui('security.used')},get recovery_regenerated(){return ui('security.regenerated')},get session_revoked(){return ui('security.revoked')},get refresh_reuse(){return ui('security.reuse')}};
 const mailLabels={get draft(){return ui('security.draft')},get sending(){return ui('security.sending')},get sent(){return ui('security.sent')},get partial(){return ui('security.partial')},get accepted(){return ui('security.accepted')},get queued(){return ui('security.queued')},get provider_delivered(){return ui('security.delivered')},get failed(){return ui('security.failed')},get rejected(){return ui('security.rejected')},get unknown(){return ui('security.unknown')},get pending(){return ui('security.pending')}};
+
+import { mountConsent } from "./support.js?release=20261221-aeris-v70-admin1";
 
 export function ownerBoundRequest(request,getOwner) {
   const changed=()=>{const error=new Error(ui('security.owner'));error.code='account_changed';return error;};
@@ -1916,6 +1918,7 @@ export function createSecurityCenter({
   wirePasswordVisibility($('secretInput'));wireNewPasswordField($('registerSecretInput'));wirePasswordVisibility($('registerConfirmInput'));wireNewPasswordField($('newSecretInput'));
   $('securityCenterMenuBtn')?.addEventListener('click',()=>void openSecurity());$('openSecurityCenterBtn')?.addEventListener('click',()=>void openSecurity());
   $('accountBackupOpen')?.addEventListener('click',()=>void openBackupCenter());$('finOpenBackupBtn')?.addEventListener('click',()=>void openBackupCenter());
+  mountConsent($('supportConsentCenter'),{api,apiGet,key});
   $('accountPrivacyOpen')?.addEventListener('click',()=>void openPrivacyCenter());
   $('forgotPasswordBtn')?.addEventListener('click',()=>void forgotPassword());$('task27MailOpenBtn')?.addEventListener('click',()=>void openMail());
   $('accountPrefsOpenInboxBtn')?.addEventListener('click',()=>void openInbox());

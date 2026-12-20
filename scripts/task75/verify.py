@@ -119,6 +119,11 @@ def verify(p):
 
 
 APPROVED = [
+    # V7 production pair after 0086 / 0097, verified against the signed-off migration set.
+    [
+        "58b6fd6bb96c020bbbea4588e99803fee5f70cd20d3f3952d558ad2b23f9b331",
+        "e3ed398aeab9b9baa2222412f7796872b41082318a6402379b2eab8c6ed20db7",
+    ],
     [
         "60a2983fc482682df7f91595bdc5fce2af9998914d915311d46cbeeddd3b1b71",
         "1fc3fbe90eccfbbd7f8d7c368221d713f439ae5e2032c7ed089ef39ffb7c664e",

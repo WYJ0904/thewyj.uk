@@ -14,13 +14,13 @@ export const BASELINE_COMMERCIAL_CONFIG = Object.freeze({
   schemaVersion: 'task74.config.v1',
   membership: {
     specialtyMonthlyCents: 800,
-    dualLanguageMonthlyCents: 1500,
+    dualLanguageMonthlyCents: 2000,
     allAccessMonthlyCents: 3000,
     lifetimePublicSaleEnabled: false,
   },
   recharge: {
     standardBonus888Micros: 112_000_000,
-    memberBonus888Micros: 122_000_000,
+    memberBonus888Micros: 112_000_000,
     defaultGiftExpiryDays: 90,
   },
   ai: {
@@ -154,7 +154,7 @@ async function recordConfigAudit(db, actor, { configId, versionNumber, action, r
 
 export async function getEffectiveCommercialConfig(db, atIso = isoNow()) {
   const row = await db.prepare(`SELECT * FROM task74_config_versions
-    WHERE status IN ('active','scheduled')
+    WHERE status='active'
       AND (effective_at = '' OR effective_at <= ?1)
     ORDER BY version_number DESC LIMIT 1`).bind(atIso).first();
   if (!row) {
@@ -397,7 +397,7 @@ export async function publishConfigDraft(context, actor, payload, { transport = 
 
   const stmts = [];
   if (!isScheduled) {
-    stmts.push(db.prepare("UPDATE task74_config_versions SET status='superseded',updated_at=?1 WHERE status='active'").bind(now));
+    stmts.push(db.prepare("UPDATE task74_config_versions SET status='superseded',updated_at=?1 WHERE status IN ('active','scheduled')").bind(now));
   }
   stmts.push(db.prepare(`UPDATE task74_config_versions
     SET status=?2,effective_at=?3,reason=?4,published_by=?5,published_at=?6,
@@ -434,9 +434,13 @@ export async function applyDueScheduledConfigs(env, { transport = fetch } = {}) 
     ORDER BY version_number DESC LIMIT 1`).bind(now).first();
   if (!due) return { applied: false };
   if (due.scope !== 'aeris') {
-    await signedDsAdminControl(env, 'aeris-admin-config-v1', {
-      action: 'apply_scheduled', actorSubject: 'system',
-    }, { transport }).catch(() => null);
+    const sync = await signedDsAdminControl(env, 'aeris-admin-config-v1', {
+      action: 'apply_scheduled', actorSubject: 'system', versionNumber: due.version_number, configSha256: due.config_sha256,
+    }, { transport });
+    if (!sync.ok || sync.active?.versionNumber !== due.version_number || sync.active?.configSha256 !== due.config_sha256) {
+      await emitConfigFailureAlert(db, due.id, due.version_number, sync.error || 'VERSION_CONFLICT');
+      throw new Task74Error('ds_config_sync_failed', 'DS 同步未确认，保留上一生效版本', 502, true);
+    }
   }
   await db.batch([
     db.prepare("UPDATE task74_config_versions SET status='superseded',updated_at=?1 WHERE status IN ('active','scheduled') AND version_number < ?2")
@@ -504,7 +508,7 @@ export async function rollbackConfigVersion(context, actor, payload, { transport
   }
 
   await db.batch([
-    db.prepare("UPDATE task74_config_versions SET status='superseded',updated_at=?1 WHERE status='active'").bind(now),
+    db.prepare("UPDATE task74_config_versions SET status='superseded',updated_at=?1 WHERE status IN ('active','scheduled')").bind(now),
     db.prepare(`INSERT INTO task74_config_versions
       (id,version_number,status,scope,config_json,config_sha256,diff_json,impact_json,reason,
        effective_at,parent_version,rollback_from_version,created_by,published_by,ds_sync_status,
