@@ -78,14 +78,25 @@ export function parseBills(text,{review=false}={}){
   if(amount<0 || status<0 || order<0)invalid();
   const source=fields[order]==='交易单号'?'wechat':'alipay';
   const accepted=new Map();
-  let duplicates=0, skipped=0;
+  const excluded=[];
+  let duplicates=0;
   for(const [index,row] of rows.slice(header+1).entries()){
     if(row.length>fields.length && row.slice(fields.length).some(Boolean))invalid();
-    if(!['支付成功','交易成功','已收钱','已转账','收款成功','转账成功','已存入零钱','对方已收钱'].includes(row[status]) ||
-      !['收入','支出'].includes(row[direction])){skipped++;continue;}
+    const record=index+1;
+    if(!['支付成功','交易成功','已收钱','已转账','收款成功','转账成功','已存入零钱','对方已收钱'].includes(row[status])){
+      excluded.push({record,reason:'stateUnknown'});continue;
+    }
+    if(!['收入','支出'].includes(row[direction])){
+      excluded.push({record,reason:'directionUnknown'});continue;
+    }
     const id=row[order], name=row[merchant], code=row[currency]||'';
+    // RegExp.test coerces a missing column to the string "undefined".
+    if(!id || (currency>=0 && currency>=row.length)){
+      if(!review)invalid();
+      excluded.push({record,reason:!id?'orderMissing':'shortRow'});continue;
+    }
     if(!/^[a-zA-Z0-9_-]{5,100}$/.test(id) || /^\d+[eE][+-]?\d+$/.test(id) ||
-      !name || name.length>160 || unsafe.test(name) || (code && !SUPPORTED_CURRENCIES.includes(code)))invalid();
+      name===undefined || (!name && !review) || name.length>160 || unsafe.test(name) || (code && !SUPPORTED_CURRENCIES.includes(code)))invalid();
     const raw=row[amount]||'';
     if(/^[¥￥]/.test(raw) && code && !['CNY','JPY'].includes(code))invalid();
     const value=raw.replace(/^[¥￥]\s*/,'');
@@ -100,8 +111,8 @@ export function parseBills(text,{review=false}={}){
       duplicates++;
     }else accepted.set(id,{...bill,record:index+1});
   }
-  if(!accepted.size || accepted.size>500)invalid();
-  return {bills:[...accepted.values()],duplicates,skipped};
+  if((!accepted.size && !(review && excluded.length)) || accepted.size>500)invalid();
+  return {bills:[...accepted.values()],duplicates,skipped:excluded.length,excluded};
 }
 
 export async function digest(data){

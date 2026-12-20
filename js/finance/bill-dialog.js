@@ -21,6 +21,10 @@ const labels={
   category:['分类','Category','カテゴリ'],
   check:['待复核','Check details','要確認'],
   skip:['已跳过','Skipped','対象外'],
+  orderMissing:['缺少订单号，请核对原文件','Missing order ID. Check the file.','注文番号がありません。元のファイルをご確認ください。'],
+  shortRow:['缺少币种列，请核对原文件','Missing currency column. Check the file.','通貨列がありません。元のファイルをご確認ください。'],
+  stateUnknown:['交易状态不适用','Ineligible transaction status','対象外の取引状態'],
+  directionUnknown:['无法确定收支','Unclear payment direction','入出金の区分が不明です'],
   dup:['重复或疑似重复','Duplicates or possible matches','重複または類似'],
   add:['待确认','To confirm','確認待ち'],
   amount:['金额','Amount','金額'],
@@ -129,12 +133,30 @@ export function billDialog({owner,live,vision,api,commit,done}){
     clear();
     const bills=parsed?.bills || [{key,amount:$('amount').value.trim(),merchant:$('merchant').value.trim(),direction:$('direction').value,time:localTime($('time').value)}];
     if(parsed && !$('currency').value && bills.some(b=>!b.currency))throw Error();
-    const result=await prepare(bills,owner.accountId,$('currency').value,owner.store.transactions,owner.store.categories,{review:!!parsed});
+    const result=bills.length?await prepare(bills,owner.accountId,$('currency').value,owner.store.transactions,owner.store.categories,{review:!!parsed}):{items:[],issues:[],duplicates:0};
     if(!valid())return;
     const rows=result.items;
     const list=$('list');
     const categories=owner.store.categories||{};
     const checks=[];
+    if(parsed?.excluded.length){
+      const details=document.createElement('details');
+      const summary=document.createElement('summary');
+      summary.textContent=label('skip')+' '+parsed.skipped;
+      details.append(summary);
+      const groups=new Map();
+      for(const {record,reason} of parsed.excluded){
+        if(!groups.has(reason))groups.set(reason,[]);
+        groups.get(reason).push(record);
+      }
+      for(const [reason,numbers] of groups){
+        const line=document.createElement('p');
+        line.textContent=label(reason)+' · '+label('record')+' '+numbers.join(', ');
+        details.append(line);
+      }
+      const row=document.createElement('li');
+      row.append(details);list.append(row);
+    }
     for(const {bill,field} of result.issues){
       const row=document.createElement('li');
       const prompt=document.createElement('label');
