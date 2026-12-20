@@ -962,11 +962,12 @@ export function createProfileStudioController(ctx) {
         const row=btn.closest('article'),prior=row.querySelector('[data-revisions]');
         if(prior){prior.remove();return;}
         const panel=document.createElement('div');panel.dataset.revisions='';row.querySelector('.profile-post-row-main').append(panel);
-        const path='/api/profile/posts/'+encodeURIComponent(postId);
+        const versionPath='/api/profile/posts/:id/revisions';
+        const itemsPath='/api/profile/posts/:id/study-items';
         const owner=getAccount()?.id;
         btn.disabled=true;
         try{
-          const [{revisions},preview]=await Promise.all([apiGet(path+'/revisions'),apiGet(path+'/study-items')]);
+          const [{revisions},preview]=await Promise.all([apiGet(versionPath.replace(':id',encodeURIComponent(postId))),apiGet(itemsPath.replace(':id',encodeURIComponent(postId)))]);
           if(!row.isConnected||getAccount()?.id!==owner)return;
           const line=value=>{const p=document.createElement('p');p.textContent=value;panel.append(p);};
           const source=preview.source_attribution;

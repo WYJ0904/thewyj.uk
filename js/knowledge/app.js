@@ -445,9 +445,13 @@ export function mountStudyCards({ access, docs, api, apiGet, jump, current, pres
   }
   if(activeOffset!==undefined)void preview(activeOffset);
   if(apiGet){
-    const base='/api/knowledge/cards/';
-    const read=path=>apiGet(base+path);
-    const post=(path,payload={},opts)=>api(base+path,payload,opts);
+    const endpoints={
+      drafts:'/api/knowledge/cards/drafts',jobs:'/api/knowledge/cards/jobs',history:'/api/knowledge/cards/history',
+      sources:'/api/knowledge/cards/sources',generate:'/api/knowledge/cards/generate',quote:'/api/knowledge/cards/quote',
+      receipt:'/api/knowledge/cards/commits/:id'
+    };
+    const read=path=>apiGet(path);
+    const post=(path,payload={},opts)=>api(path,payload,opts);
     const money=n=>Number.isSafeInteger(n)?'¥'+(n/1e6).toFixed(6):'—';
     const when=n=>new Date(n).toLocaleString(document.documentElement.lang);
     const box=node(wrapper,'div',undefined,'study-wrap');
@@ -464,7 +468,7 @@ export function mountStudyCards({ access, docs, api, apiGet, jump, current, pres
     opts.ontoggle=async()=>{
       if(!opts.open||ranges.size)return;
       try{
-        const {sources}=await read('sources?limit=100');
+        const {sources}=await read(endpoints.sources+'?limit=100');
         if(!alive())return;
         for(const d of sources){
           if(!d.selectable){node(opts,'p',d.title+' · '+(d.error_code==='knowledge_pdf_no_text_layer'?t('scan'):t('missing')));continue;}
@@ -498,7 +502,7 @@ export function mountStudyCards({ access, docs, api, apiGet, jump, current, pres
       if(count===20)button(nav,'next',()=>fn(offset+20));
     }
     async function browse(offset=0){
-      const result=await read('drafts?status=all&limit=20&offset='+offset);
+      const result=await read(endpoints.drafts+'?status=all&limit=20&offset='+offset);
       if(!alive())return;
       reset();
       node(box,'strong',t('drafts')+' · '+result.active_count+'/'+result.max_active_drafts);
@@ -510,7 +514,7 @@ export function mountStudyCards({ access, docs, api, apiGet, jump, current, pres
       pages(result.drafts.length,offset,browse);
     }
     async function openDraft(id){
-      const path='drafts/'+encodeURIComponent(id);
+      const path=endpoints.drafts+'/'+encodeURIComponent(id);
       const {draft:d,cards,storage_protected:locked}=await read(path+'?include_removed=1&limit=200');
       if(!alive())return;
       reset();
@@ -552,7 +556,7 @@ export function mountStudyCards({ access, docs, api, apiGet, jump, current, pres
           if(!window.confirm(t(retry?'retryFailed':'save')+' · '+ids.length+'?'))return;
           try{receipt(await post(path+'/commit',{confirm:true,operation_id,card_ids:ids,expected_revision:d.revision,retry_failed:retry}));}
           catch(e){
-            if(alive())button(box,'recovery',async()=>receipt(await read('commits/'+operation_id)));
+            if(alive())button(box,'recovery',async()=>receipt(await read(endpoints.receipt.replace(':id',operation_id))));
             throw e;
           }
         };
@@ -596,7 +600,7 @@ export function mountStudyCards({ access, docs, api, apiGet, jump, current, pres
       return q.model_name+' · '+t('estimate',{max:money(q.estimated_max_micros),free:money(q.estimated_free_covered_micros),paid:money(q.estimated_paid_max_micros)});
     }
     async function jobs(offset=0){
-      const result=await read('jobs?limit=20&offset='+offset);
+      const result=await read(endpoints.jobs+'?limit=20&offset='+offset);
       if(!alive())return;
       reset();
       if(!result.jobs.length)node(box,'p',t('empty'));
@@ -609,10 +613,10 @@ export function mountStudyCards({ access, docs, api, apiGet, jump, current, pres
           node(row,'p',t('paid')+' '+money(j.billing_summary?.total_paid_micros)+' · '+t('stats')+' '+(j.quality?.accepted??'—')+'/'+(j.quality?.received??'—'));
         }
         if(j.draft_id)button(row,'drafts',()=>openDraft(j.draft_id));
-        if(['quoted','running'].includes(j.status))button(row,'cancelJob',async()=>{await post('jobs/'+j.job_id+'/cancel');return jobs(offset);});
-        if(j.status==='needs_reconcile')button(row,'recovery',async()=>{await post('jobs/'+j.job_id+'/recover');return jobs(offset);});
+        if(['quoted','running'].includes(j.status))button(row,'cancelJob',async()=>{await post(endpoints.jobs+'/'+j.job_id+'/cancel');return jobs(offset);});
+        if(j.status==='needs_reconcile')button(row,'recovery',async()=>{await post(endpoints.jobs+'/'+j.job_id+'/recover');return jobs(offset);});
         button(row,'refreshCards',async()=>{
-          const detail=await read('jobs/'+j.job_id);
+          const detail=await read(endpoints.jobs+'/'+j.job_id);
           if(!alive())return;
           const info=node(row,'div');
           if(detail.quote?.model_name)node(info,'p',quote(detail.quote));
@@ -623,7 +627,7 @@ export function mountStudyCards({ access, docs, api, apiGet, jump, current, pres
     }
     button(controls,'drafts',browse);button(controls,'jobs',jobs);
     button(controls,'history',async()=>{
-      const {history}=await read('history?language='+encodeURIComponent(lang.value));
+      const {history}=await read(endpoints.history+'?language='+encodeURIComponent(lang.value));
       if(!alive())return;
       reset();
       if(!history.length)return t('empty');
@@ -632,13 +636,13 @@ export function mountStudyCards({ access, docs, api, apiGet, jump, current, pres
     if(access.protected){node(box,'p',t('readOnly'));docBox.hidden=opts.hidden=true;return;}
     button(controls,'ruleDraft',async()=>{
       if(!choices.size)return t('help');
-      const r=await post('drafts',request());
+      const r=await post(endpoints.drafts,request());
       if(alive())return openDraft(r.draft_id);
     });
     if(access.ai)button(controls,'aiQuote',async()=>{
       if(!choices.size)return t('help');
       const payload=request(),signature=JSON.stringify(payload);
-      const r=await post('quote',{...payload,mode:'ai'});
+      const r=await post(endpoints.quote,{...payload,mode:'ai'});
       if(!alive())return;
       reset();node(box,'p',quote(r.quote));
       const run=button(box,'confirmAi',async()=>{
@@ -646,7 +650,7 @@ export function mountStudyCards({ access, docs, api, apiGet, jump, current, pres
         if(!window.confirm(quote(r.quote)+'\n'+t('confirmAi')+'?'))return;
         run.disabled=true;
         try{
-          const result=await post('generate',{language:lang.value,quote_id:r.quote_id,operation_id:r.operation_id,confirm:true});
+          const result=await post(endpoints.generate,{language:lang.value,quote_id:r.quote_id,operation_id:r.operation_id,confirm:true});
           if(alive())return result.draft_id?openDraft(result.draft_id):jobs();
         }catch(e){if(alive())await jobs();throw e;}
       },true);
