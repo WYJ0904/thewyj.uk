@@ -1,5 +1,5 @@
-import { decodeCsv, parseBills, localTime, prepare, digest } from './bill-import.js?release=20261220-aeris-joint-84f';
-import { SUPPORTED_CURRENCIES, moneyText } from './money.js?release=20261220-aeris-joint-84f';
+import { decodeCsv, parseBills, localTime, prepare, digest } from './bill-import.js?release=20261221-aeris-v70-r1';
+import { SUPPORTED_CURRENCIES, moneyText } from './money.js?release=20261221-aeris-v70-r1';
 
 const labels={
   open:['导入账单','Import bills','明細を取り込む'],
@@ -25,7 +25,9 @@ const labels={
   shortRow:['缺少币种列，请核对原文件','Missing currency column. Check the file.','通貨列がありません。元のファイルをご確認ください。'],
   stateUnknown:['交易状态不适用','Ineligible transaction status','対象外の取引状態'],
   directionUnknown:['无法确定收支','Unclear payment direction','入出金の区分が不明です'],
-  dup:['重复或疑似重复','Duplicates or possible matches','重複または類似'],
+  dup:['确定重复，已排除','Exact duplicates excluded','重複のため除外'],
+  similar:['疑似重复，请复核','Possible matches to review','類似のため要確認'],
+  onlySimilar:['仅看疑似重复','Show possible matches only','類似候補のみ表示'],
   add:['待确认','To confirm','確認待ち'],
   amount:['金额','Amount','金額'],
   merchant:['商户','Merchant','店舗名'],
@@ -139,6 +141,7 @@ export function billDialog({owner,live,vision,api,commit,done}){
     const list=$('list');
     const categories=owner.store.categories||{};
     const checks=[];
+    let reviewingSimilar=false;
     if(parsed?.excluded.length){
       const details=document.createElement('details');
       const summary=document.createElement('summary');
@@ -186,17 +189,32 @@ export function billDialog({owner,live,vision,api,commit,done}){
         const k=item.currency+' '+label(item.direction);
         totals.set(k,(totals.get(k)||0n)+BigInt(item.amount_minor));
       }
-      const summary=[label('add')+' '+preview.length,label('dup')+' '+(result.duplicates+(parsed?.duplicates||0)+rows.filter(r=>r.similar).length),label('skip')+' '+(parsed?.skipped||0)];
+      const summary=[label('add')+' '+preview.length,label('dup')+' '+(result.duplicates+(parsed?.duplicates||0)),label('similar')+' '+rows.filter(r=>r.similar).length,label('skip')+' '+(parsed?.skipped||0)];
       if(result.issues.length)summary.push(label('repair')+' '+result.issues.length);
       for(const [k,sum] of totals)summary.push(k+' '+moneyText(sum,k.slice(0,3)));
       $('status').textContent=summary.join(' · ');
-      $('save').hidden=!preview.length;
+      $('save').hidden=!preview.length||reviewingSimilar;
     }
     if(parsed&&rows.length){
       list.insertAdjacentHTML('beforebegin',btn('all')+btn('none'));
       for(const action of ['all','none'])$(action).onclick=()=>{
         checks.forEach((box,i)=>{rows[i].bill.selected=box.checked=action==='all'&&!rows[i].similar;});
         summarize();
+      };
+    }
+    if(parsed && rows.some(r=>r.similar)){
+      const control=document.createElement('button');
+      control.type='button';control.className='button-secondary';
+      control.dataset.b='similar';control.textContent=label('onlySimilar');
+      control.setAttribute('aria-pressed','false');
+      const option=document.createElement('li');
+      option.append(control);list.append(option);
+      control.onclick=()=>{
+        reviewingSimilar=!reviewingSimilar;
+        control.setAttribute('aria-pressed',String(reviewingSimilar));
+        if(preview)summarize();
+        checks.forEach((box,i)=>{box.closest('li').hidden=reviewingSimilar&&!rows[i].similar;});
+        $('all').disabled=$('none').disabled=reviewingSimilar || preview===null;
       };
     }
     for(const {item,bill,similar} of rows){

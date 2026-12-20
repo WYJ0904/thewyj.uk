@@ -102,6 +102,9 @@ test('guest excerpts require an active reviewed free first lesson and valid sess
  const won=await (await call('answer',{...first,correct:false})).json();
  assert.deepEqual(won.progress.results,{[first.exercise]:true});
  assert.ok(won.explanation);
+ const reloaded=(await (await call('lessons')).json()).lessons[0];
+ assert.equal(reloaded.questions[0].explanation,won.explanation);
+ assert.equal(Object.hasOwn(reloaded.questions[1],'explanation'),false);
  assert.deepEqual((await (await call('answer',{...first,answer:'b'})).json()).progress,won.progress);
  const second={lesson:lesson.id,exercise:lesson.questions[1].id,answer:'not-kana',correct:true};
  const both=await Promise.all([call('answer',second),call('answer',second)]);

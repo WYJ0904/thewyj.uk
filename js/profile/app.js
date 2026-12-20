@@ -1,11 +1,11 @@
-import { ASSET_RELEASE } from "../core/config.js?release=20261220-aeris-joint-84f";
-import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-84f";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261220-aeris-joint-84f";
-import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-84f";
-import { showToast } from "../core/motion.js?release=20261220-aeris-joint-84f";
-import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-84f";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261220-aeris-joint-84f";
-import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261220-aeris-joint-84f";
+import { ASSET_RELEASE } from "../core/config.js?release=20261221-aeris-v70-r1";
+import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-r1";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-r1";
+import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261221-aeris-v70-r1";
+import { showToast } from "../core/motion.js?release=20261221-aeris-v70-r1";
+import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-r1";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-r1";
+import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261221-aeris-v70-r1";
 
 const loadMarkdown = createRetryableImport(
   new URL(`./markdown.js?release=${encodeURIComponent(ASSET_RELEASE)}`, import.meta.url),
@@ -31,6 +31,8 @@ const profileCopy = {
   studyCopied: ["已复制正文","Text copied","本文をコピーしました"],
   copyFallback: ["无法访问剪贴板，请选中正文复制","Select the text to copy it manually.","本文を選択してコピーしてください"],
   saveStudy: ["存为私人草稿","Save private draft","非公開の下書きに保存"],
+  confirmStudy: ["将公开正文复制为私人草稿？不包含原文媒体。","Copy the published text to a private draft without media?","公開本文のみを非公開の下書きにコピーしますか？画像は含まれません。"],
+  studyChanged: ["原文已更新，请刷新后重新确认。","The source changed. Refresh and confirm again.","原文が更新されました。再読み込みして確認してください。"],
   studySaved: ["已存到主页工作台的草稿","Saved in your profile drafts","プロフィールの下書きに保存しました"],
   studyFailed: ["无法保存，请检查原文是否仍公开及草稿额度","Check that the post is still public and you have space for drafts.","記事の公開状態と下書きの空き容量を確認してください"],
   clearReport: ["已核查并关闭举报，内容仍公开。有其他证据可再次提交。","Report closed. The content remains available. You can submit further evidence.","確認の結果、公開を継続します。追加の情報がある場合は再度通報できます。"],
@@ -1306,14 +1308,16 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
             const accountId = getAccount().id;
             save.addEventListener("click", async () => {
               if (save.disabled || accountId !== getAccount()?.id) return;
+              if (!window.confirm(ui("p50.confirmStudy")+"\n"+post.title)) return;
               save.disabled = true;
               try {
-                await api("/api/profile/posts", {copy_public:{handle:profile.handle,slug:post.slug}},
+                await api("/api/profile/posts", {copy_public:{handle:profile.handle,slug:post.slug,updated_at:post.updated_at}},
                   {headers:{"X-Idempotency-Key":key}});
-                save.textContent = ui("p50.studySaved");
-              } catch {
+                if (save.isConnected && accountId === getAccount()?.id) save.textContent = ui("p50.studySaved");
+              } catch (error) {
+                if (!save.isConnected || accountId !== getAccount()?.id) return;
                 save.disabled = false;
-                showToast(ui("p50.studyFailed"), {tone:"error"});
+                showToast(ui(error.code==="study_source_changed"?"p50.studyChanged":"p50.studyFailed"), {tone:"error"});
               }
             });
           }

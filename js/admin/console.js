@@ -1,11 +1,11 @@
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261220-aeris-joint-84f";
-import { t } from "../core/i18n.js?release=20261220-aeris-joint-84f";
-import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261220-aeris-joint-84f";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-84f";
-import { randomId } from "../core/capabilities.js?release=20261220-aeris-joint-84f";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-84f";
-import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261220-aeris-joint-84f";
-import { withInteractionFeedback } from "../core/perf.js?release=20261220-aeris-joint-84f";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-r1";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-r1";
+import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261221-aeris-v70-r1";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-r1";
+import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-r1";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-r1";
+import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261221-aeris-v70-r1";
+import { withInteractionFeedback } from "../core/perf.js?release=20261221-aeris-v70-r1";
 
 export function createAdminConsole(host) {
   const {
@@ -149,7 +149,7 @@ export function createAdminConsole(host) {
     openModal("adminDetailDrawer");
   }
 
-  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261220-aeris-joint-84f", import.meta.url));
+  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261221-aeris-v70-r1", import.meta.url));
   async function showModeration() {
     const root = $("moderationRoot"), session = state.session;
     const valid = () => state.session === session && isAdmin();
@@ -1748,6 +1748,9 @@ export function createAdminConsole(host) {
     applicants: "ops74.applicants",
     buyers: "ops74.buyers",
     conversion: "ops74.conversion",
+    signupApplicants: "ops74.signupApplicants",
+    signupBuyers: "ops74.signupBuyers",
+    signupConversion: "ops74.signupConversion",
     renewalOrders: "ops74.renewalOrders",
     renewalApplied: "ops74.renewalApplied",
     renewalPending: "ops74.renewalPending",
@@ -1876,7 +1879,8 @@ export function createAdminConsole(host) {
         ["used",s.used,"gb"],["held",s.reserved,"gb"]]);
       html+=freshness(a.observed,Math.max(s.lastLearning||0,s.lastAI||0));
       html+=group("Aeris · "+text("activity"),a.periods,[...activity,["d7","rate","returned7","eligible7"],["d30","rate","returned30","eligible30"],["learners","people"],["aiUsers","people"]]);
-      html+=group("Aeris · "+text("growth"),a.periods,[["signups","people"],["applicants","people"],["buyers","people"],["conversion","rate","buyers","applicants"],
+      html+=group("Aeris · "+text("growth"),a.periods,[["signups","people"],["signupApplicants","people"],["signupBuyers","people"],
+        ["signupConversion","rate","signupBuyers","signups"],["applicants","people"],["buyers","people"],["conversion","rate","buyers","applicants"],
         ["renewalOrders"],["renewalApplied"],["renewalPending"],["renewalDeclined"]]);
       if (a.daily.some(row=>row.actual!==null || row.estimated!==null)) {
         html+='<div class="ops-charts">'+trend("Aeris",a,"actual",true)+trend("Aeris",a,"estimated",true)+'</div>';

@@ -1,5 +1,5 @@
-import { t, setMessageText } from "./i18n.js?release=20261220-aeris-joint-84f";
-import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261220-aeris-joint-84f";
+import { t, setMessageText } from "./i18n.js?release=20261221-aeris-v70-r1";
+import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261221-aeris-v70-r1";
 
 export function createPublicTrial({
   normalizeKana, normalizeQuizLanguage, state, renderAccountUi,
@@ -483,7 +483,7 @@ function lessonProgress(record) {
   return copy('saved')+' '+results.length+'/'+record.total+' · '+copy('score')+' '+results.filter(Boolean).length;
 }
 
-function renderSamples(container,lessons,records,valid) {
+export function renderSamples(container,lessons,records,valid) {
   function add(parent,tag,text=''){
     const node=document.createElement(tag);
     node.textContent=text;parent.append(node);
@@ -513,6 +513,7 @@ function renderSamples(container,lessons,records,valid) {
       const prompt=add(form,'p',q.prompt);
       prompt.id='trial76-'+q.id;
       form.setAttribute('aria-labelledby',prompt.id);
+      form.style.scrollMarginTop='calc(var(--header-height, 4rem) + 1rem)';
       const fields=add(form,'div');
       if(q.options){
         for(const option of q.options){
@@ -535,7 +536,10 @@ function renderSamples(container,lessons,records,valid) {
         outcome.dataset.label=record.results[q.id]?'right':'wrong';
         outcome.textContent=copy(outcome.dataset.label);
       }
-      if(Object.hasOwn(record.results,q.id))showResult();
+      if(Object.hasOwn(record.results,q.id)){
+        showResult();
+        if(q.explanation)message.append(' '+q.explanation);
+      }
       form.onsubmit=async event=>{
         event.preventDefault();
         const answer=new FormData(form).get('answer');
@@ -606,8 +610,9 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
   async function show(){
     leave();
     const version=generation;
-    const member=!!state.session;
-    const valid=()=>generation===version && member===!!state.session && !$('trialPage').classList.contains('hidden');
+    const session=state.session, accountId=state.account?.id;
+    const member=!!session;
+    const valid=()=>generation===version && session===state.session && accountId===state.account?.id && !$('trialPage').classList.contains('hidden');
     const status=member?null:await openGuestSession();
     if(!valid()||(!member && !status?.enabled))return;
     const started=performance.now();
@@ -682,17 +687,25 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
     };
     const form=find('#trial76Ask');
     form.hidden=!status.ai;
+    let pendingAsk;
     form.onsubmit=async event=>{
       event.preventDefault();
       const button=find('[data-label=ask]'),field=find('textarea');
-      if(button.disabled || !field.value.trim())return;
-      button.disabled=true;
+      const question=field.value.trim();
+      if(!valid() || button.disabled || !question)return;
+      const locale=guestLocale()==='zh'?'zh-CN':guestLocale();
+      // A lost response must not reserve another guest allowance on retry.
+      if(pendingAsk?.question!==question || pendingAsk.locale!==locale){
+        pendingAsk={question,id:crypto.randomUUID(),locale};
+      }
+      button.disabled=true;field.readOnly=true;
       msg.textContent=copy('pending');
       try{
-        const {answer}=await trialRequest('ask',{question:field.value.trim(),id:crypto.randomUUID(),locale:guestLocale()==='zh'?'zh-CN':guestLocale()});
-        if(valid())msg.textContent=answer;
-      }catch(e){msg.textContent=copy(e.message==='paused'?'paused':'unavailable')}
-      finally{button.disabled=false}
+        const {answer}=await trialRequest('ask',pendingAsk);
+        if(valid()){msg.textContent=answer;pendingAsk=null;}
+      }catch(e){
+        if(valid())msg.textContent=copy(e.message==='paused'?'paused':'unavailable');
+      }finally{button.disabled=false;field.readOnly=false;}
     };
   }
   document.addEventListener('aeris-language-change',()=>$('trial76')?.updateLabels?.());

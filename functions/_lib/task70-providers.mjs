@@ -76,7 +76,14 @@ export async function invoke(env, member, id, lines, input, beforeSend) {
   const { model, provider } = lines[0];
   if (provider === 'cloudflare') {
     await beforeSend();
-    return env.AI.run(model,model === '@cf/zai-org/glm-4.7-flash' ? { ...input,chat_template_kwargs:{enable_thinking:false} } : input);
+    const result = await env.AI.run(model,model === '@cf/zai-org/glm-4.7-flash' ? { ...input,chat_template_kwargs:{enable_thinking:false} } : input);
+    // Workers AI also returns OpenAI-compatible chat completions for Granite and GLM.
+    if (result?.object !== 'chat.completion' && result?.choices === undefined) return result;
+    const choice = result.choices?.[0];
+    const message = choice?.message;
+    check(choice?.finish_reason === 'stop' && message?.role === 'assistant' && !message.refusal &&
+      typeof message.content === 'string' && message.content.trim(), 'INVALID_OUTPUT');
+    return { response:message.content, usage:result.usage };
   }
   const secret = env[models.get(model)[3]];
   const intent = { id, model, subject:member.userId, paidMember:member.paidMember };

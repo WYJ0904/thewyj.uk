@@ -1,10 +1,10 @@
-import { formatDateTime, translate } from "../core/locale.js?release=20261220-aeris-joint-84f";
-import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-84f";
-import { escapeHtml } from "../core/ui.js?release=20261220-aeris-joint-84f";
+import { formatDateTime, translate } from "../core/locale.js?release=20261221-aeris-v70-r1";
+import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-r1";
+import { escapeHtml } from "../core/ui.js?release=20261221-aeris-v70-r1";
 import {
   MOTION, createMotionScope, createMotionTrack, createVelocitySampler, prefersReducedMotion,
   resistBounds, setControlFeedbackState, showToast, springAt,
-} from "../core/motion.js?release=20261220-aeris-joint-84f";
+} from "../core/motion.js?release=20261221-aeris-v70-r1";
 
 const OUTBOX_STORAGE_PREFIX = "aerisCurriculumOutbox:v1:";
 const SNAPSHOT_STORAGE_PREFIX = "aerisCurriculumSnapshot:v2:";

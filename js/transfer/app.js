@@ -1,22 +1,22 @@
-import {openGuestSession,trialRequest} from "../core/public-trial.js?release=20261220-aeris-joint-84f";
+import {openGuestSession,trialRequest} from "../core/public-trial.js?release=20261221-aeris-v70-r1";
 import {
   QUEUE_STORAGE_KEY, GUEST_ID_KEY, PART_SIZE_HINT, DEFAULT_EXPIRY_MINUTES,
   MAX_CONCURRENT_FILES, MAX_ACTIVE_PUTS, missingPartNumbers, uploadWorkerCount,
   runPartPipeline, uploadPerformanceSummary, transferQueueStorageKey,
   transferCleanupStorageKey, shouldAdoptStoredQueue, restoreQueueStateForOwner,
   sessionIdForQueue, sessionPlan, isRecoverableUploadSessionError, resetQueueForStaleSession,
-} from "./queue.js?release=20261220-aeris-joint-84f";
+} from "./queue.js?release=20261221-aeris-v70-r1";
 export {
   UPLOAD_CONCURRENCY, missingPartNumbers, uploadWorkerCount, HASH_LOOK_AHEAD,
   runPartPipeline, uploadPerformanceSummary, transferQueueStorageKey,
   transferCleanupStorageKey, shouldAdoptStoredQueue, restoreQueueStateForOwner,
   restoreQueueEntry, sessionIdForQueue, sessionPlan, isRecoverableUploadSessionError,
   resetQueueForStaleSession,
-} from "./queue.js?release=20261220-aeris-joint-84f";
-import { escapeHtml } from "../core/html.js?release=20261220-aeris-joint-84f";
-import { displayLanguage, translate, formatDateTime, sharedStorageText } from '../core/locale.js?release=20261220-aeris-joint-84f';
-import { responseMessage } from '../core/api.js?release=20261220-aeris-joint-84f';
-import { t as commonText } from '../core/i18n.js?release=20261220-aeris-joint-84f';
+} from "./queue.js?release=20261221-aeris-v70-r1";
+import { escapeHtml } from "../core/html.js?release=20261221-aeris-v70-r1";
+import { displayLanguage, translate, formatDateTime, sharedStorageText } from '../core/locale.js?release=20261221-aeris-v70-r1';
+import { responseMessage } from '../core/api.js?release=20261221-aeris-v70-r1';
+import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-r1';
 export const transferUICopy = {
   'paused': ["已暂停","Paused","一時停止中"],
   'waiting': ["等待上传","Waiting to upload","アップロード待ち"],
@@ -186,14 +186,14 @@ export const transferUICopy = {
 };
 const ui = (id, params) => id.startsWith('transferUI.')
   ? translate(transferUICopy, id.slice(11), params) : commonText(id,params);
-import { randomId } from "../core/capabilities.js?release=20261220-aeris-joint-84f";
-import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261220-aeris-joint-84f";
-import { getSafeStorage } from "../core/storage.js?release=20261220-aeris-joint-84f";
-import { withInteractionFeedback } from "../core/perf.js?release=20261220-aeris-joint-84f";
-import { createTransferUpdateScheduler } from "./updates.js?release=20261220-aeris-joint-84f";
-import { putPartWithRecovery } from "./upload-part.js?release=20261220-aeris-joint-84f";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-84f";
-import { attachFileDropFeedback } from "../core/motion.js?release=20261220-aeris-joint-84f";
+import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-r1";
+import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261221-aeris-v70-r1";
+import { getSafeStorage } from "../core/storage.js?release=20261221-aeris-v70-r1";
+import { withInteractionFeedback } from "../core/perf.js?release=20261221-aeris-v70-r1";
+import { createTransferUpdateScheduler } from "./updates.js?release=20261221-aeris-v70-r1";
+import { putPartWithRecovery } from "./upload-part.js?release=20261221-aeris-v70-r1";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-r1";
+import { attachFileDropFeedback } from "../core/motion.js?release=20261221-aeris-v70-r1";
 
 /** Rendering and click behaviour share one authoritative item action. */
 export function transferItemAction(item) {

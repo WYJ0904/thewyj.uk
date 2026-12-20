@@ -21,20 +21,22 @@ function content(raw) {
   return null;
 }
 
-async function progress(db, user, language) {
+export async function diagnosisProgress(db, user, language, {days,skill}={}, now=Date.now()) {
+  const cutoff=days?new Date(now-Number(days)*86400000).toISOString():'';
   const {results} = await db.prepare(`SELECT knowledge_id AS topic,question_id AS question,
       count(*) AS attempts,sum(1-correct) AS errors,max(seq) AS cursor, sum(source='review') AS reviews, min(accepted_at) AS first, max(accepted_at) AS last
     FROM task26_learning_events WHERE user_id=? AND language=? AND kind='answer_submitted'
-      AND correct IS NOT NULL GROUP BY knowledge_id,question_id ORDER BY cursor DESC`).bind(user,language).all();
+      AND correct IS NOT NULL AND accepted_at>=? GROUP BY knowledge_id,question_id ORDER BY cursor DESC`).bind(user,language,cutoff).all();
   const topics = new Map(), mistakes = [];
   let attempts = 0, errors = 0, reviews = 0, first, last;
   for (const row of results) {
+    const point = POINTS_BY_ID.get(row.topic);
+    if(skill && point?.questions.find(q=>q.id===row.question)?.kind!==skill)continue;
     attempts += row.attempts;
     errors += row.errors;
     reviews += row.reviews;
     if (!first || row.first<first) first=row.first;
     if (!last || row.last>last) last=row.last;
-    const point = POINTS_BY_ID.get(row.topic);
     const item = topics.get(row.topic) || {id:row.topic,label:point?.label || point?.word || row.topic,errors:0,attempts:0};
     item.attempts += row.attempts;
     item.errors += row.errors;
@@ -45,7 +47,7 @@ async function progress(db, user, language) {
     .sort((a,b)=>b.errors/b.attempts - a.errors/a.attempts || b.errors-a.errors).slice(0,5);
   const builtin=[...topics.keys()].filter(id=>POINTS_BY_ID.get(id)?.language===language).length;
   return {language,cursor:results[0]?.cursor || 0,attempts,errors,topics:builtin,reviews,first,last,
-    total:[...POINTS_BY_ID.values()].filter(x=>x.language===language).length,
+    total:[...POINTS_BY_ID.values()].filter(x=>x.language===language && (!skill || x.questions.some(q=>q.kind===skill))).length,
     mistakes:mistakes.sort((a,b)=>b.errors-a.errors).slice(0,5),weak};
 }
 
@@ -185,8 +187,14 @@ export async function handleTask82Request(context) {
         !locales.includes(data.locale)) return fail(400);
   } else {
     data = Object.fromEntries(url.searchParams);
-    if ([...url.searchParams.keys()].some(k=>!['language','before','report'].includes(k) ||
-        url.searchParams.getAll(k).length!==1 || (k!=='language' && !/^[1-9]\d{0,14}$/.test(data[k])))) return fail(400);
+    for(const k of url.searchParams.keys()){
+      if(url.searchParams.getAll(k).length!==1)return fail(400);
+      if(k==='language')continue;
+      if(k==='days' && ['7','30','90'].includes(data.days))continue;
+      if(k==='skill' && ['meaning','reading','spelling','cloze'].includes(data.skill))continue;
+      if(!['before','report'].includes(k) || !/^[1-9]\d{0,14}$/.test(data[k]))return fail(400);
+    }
+    if(data.report && (data.days || data.skill))return fail(400);
   }
   const {language} = data;
   if (!['english','japanese'].includes(language)) return fail(400);
@@ -217,8 +225,9 @@ export async function handleTask82Request(context) {
     }
     return ok({enabled:true,report:{...report,snapshot:source},suggestions});
   }
-  const stats = await progress(db,user,language);
-  const model = await modelFor(context,actor);
+  const stats = await diagnosisProgress(db,user,language,data);
+  // Report identity is keyed by the unfiltered cursor. Never reuse it for a filtered view.
+  const model = data.days || data.skill ? null : await modelFor(context,actor);
   if (post) {
     if (!model || model.id!==data.model || !stats.attempts || data.cursor!==stats.cursor) return fail(409);
     await generate(context,actor,stats,model.id,data.locale);

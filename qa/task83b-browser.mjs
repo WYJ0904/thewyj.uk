@@ -77,7 +77,7 @@ await withLocalApp(async ({after,password,db,errors})=>{
     await confirm();
     assert.deepEqual((await query()).map(r=>r.amount_minor).sort((a,b)=>a-b),[864,1234]);
     await p.reload();await open();await upload();await b('currency').selectOption('USD');await b('review').click();
-    await p.waitForFunction(()=>document.querySelector('[data-b=status]').textContent.includes('重复或疑似重复 1'));
+    await p.waitForFunction(()=>document.querySelector('[data-b=status]').textContent.includes('确定重复，已排除 1'));
     assert.equal(await b('save').isVisible(),false);
     await b('close').click();
     console.log('CSV passed');

@@ -27,7 +27,7 @@ export async function lifecycleOverview(env,subject) {
   if (!clock.days) return { ...details,state:'exempt',reason:clock.permanent?'lifetime':'staff' };
   const wallet = await accountErasureWalletStatus(env.WYJ_DB,env,subject);
   if (wallet?.protected) return { ...details,days:0,state:'exempt',reason:'staff' };
-  if (!wallet || clock.banned || ['review','sending','retry'].includes(clock.status) || !clock.email || wallet.blocked ||
+  if (env.TASK73_AUTOMATIC !== '1' || !wallet || clock.banned || ['review','sending','retry'].includes(clock.status) || !clock.email || wallet.blocked ||
       await first(env.WYJ_DB,'SELECT 1 FROM task73_busy WHERE subject=?',[subject])) return { ...details,state:'review' };
   return { ...details,state:'scheduled',expectedAt:new Date(Math.max(clock.due,
     (clock.sent || Date.now())+lead)).toISOString() };

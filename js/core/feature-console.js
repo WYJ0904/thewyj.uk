@@ -1,4 +1,4 @@
-import { translate, formatNumber } from './locale.js?release=20261220-aeris-joint-84f';
+import { translate, formatNumber } from './locale.js?release=20261221-aeris-v70-r1';
 export const flagCopy = {
   'blocked': ["紧急关闭拦截","Blocked by emergency shutoff","緊急停止によりブロック"],
   'off': ["全局开关已关闭","Globally disabled","全体で無効"],
@@ -43,7 +43,7 @@ export const flagCopy = {
   'score': ["掌握度 {min}–{max}: {count}","Mastery {min}–{max}: {count}","習得度 {min}～{max}：{count}"],
 };
 const ui = (id, params) => translate(flagCopy, id.slice(5), params);
-import { setControlFeedbackState } from './motion.js?release=20261220-aeris-joint-84f';
+import { setControlFeedbackState } from './motion.js?release=20261221-aeris-v70-r1';
 
 export function createFeatureConsole({ api, apiGet, getAccount, refreshFeatures, document = globalThis.document }) {
   const node = id => document.getElementById(id);

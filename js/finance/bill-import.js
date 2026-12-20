@@ -1,5 +1,5 @@
-import { validateAmountText, normalizeTransaction, transactionPayload, timestamp } from './ledger-model.js?release=20261220-aeris-joint-84f';
-import { SUPPORTED_CURRENCIES } from './money.js?release=20261220-aeris-joint-84f';
+import { validateAmountText, normalizeTransaction, transactionPayload, timestamp } from './ledger-model.js?release=20261221-aeris-v70-r1';
+import { SUPPORTED_CURRENCIES } from './money.js?release=20261221-aeris-v70-r1';
 
 const invalid=()=>{throw Error('invalid');};
 const unsafe=/[\p{Cc}\p{Cf}]|^[=+@-]/u;
