@@ -1,5 +1,23 @@
 import { attachClipNotes, saveClipNote } from "./task83-clip-notes.mjs";
 import { cardAccess, cardsRequest } from "./task80-cards.mjs";
+import {
+  cancelGenerationJob,
+  commitDraft,
+  createGenerationQuote,
+  createRuleDraft,
+  deleteDraft,
+  exportDraft,
+  getCommitStatus,
+  getDraft,
+  getGenerationJobStatus,
+  getLearningHistory,
+  listDrafts,
+  listGenerationJobs,
+  listSelectableSources,
+  mutateDraft,
+  recoverGenerationJob,
+  startGenerationJob,
+} from "./task80-pipeline.mjs";
 import { logServerError } from "./server-log.mjs";
 import {
   apiError,
@@ -47,6 +65,23 @@ const PRIVATE_NO_STORE_HEADERS = Object.freeze({
 // Declarative route registry aligned with static cloud-only route auditing (Task 15).
 export const KNOWLEDGE_API_ROUTES = Object.freeze(new Set([
   "POST /api/knowledge/cards",
+  "GET /api/knowledge/cards/sources",
+  "POST /api/knowledge/cards/quote",
+  "POST /api/knowledge/cards/generate",
+  "GET /api/knowledge/cards/jobs",
+  "GET /api/knowledge/cards/jobs/:id",
+  "POST /api/knowledge/cards/jobs/:id/cancel",
+  "POST /api/knowledge/cards/jobs/:id/recover",
+  "GET /api/knowledge/cards/drafts",
+  "POST /api/knowledge/cards/drafts",
+  "GET /api/knowledge/cards/drafts/:id",
+  "PATCH /api/knowledge/cards/drafts/:id",
+  "DELETE /api/knowledge/cards/drafts/:id",
+  "POST /api/knowledge/cards/drafts/:id/delete",
+  "GET /api/knowledge/cards/drafts/:id/export",
+  "POST /api/knowledge/cards/drafts/:id/commit",
+  "GET /api/knowledge/cards/commits/:id",
+  "GET /api/knowledge/cards/history",
   "POST /api/knowledge/clip-note",
   "GET /api/knowledge/overview",
   "POST /api/knowledge/uploads/init",
@@ -142,7 +177,7 @@ export async function handleTask48KnowledgeRequest(context) {
     const account = flags.task13CloudReads
       ? await enrichAccountWithTask13(db, auth.account)
       : auth.account;
-    if (url.pathname.startsWith("/api/knowledge/") && ((method==="POST" && !/\/(download|delete|abort)$/.test(url.pathname)) || url.pathname==="/api/knowledge/search")
+    if (url.pathname.startsWith("/api/knowledge/") && ((method==="POST" && !/\/(download|delete|abort|cancel)$/.test(url.pathname)) || method==="PATCH" || url.pathname==="/api/knowledge/search")
       && await protectedStorage(context.env, account.id)) {
       return apiError("storage_protected","容量超限，暂时仅可导出和删除",403,requestId);
     }
@@ -189,6 +224,127 @@ export async function handleTask48KnowledgeRequest(context) {
       requireAllowedFields(payload,new Set(["action","language","docs","offset","selection","id","revision","event","answer"]));
       const data=await cardsRequest(context,account,payload);
       return jsonResponse({ok:true,...data},200,requestId,PRIVATE_NO_STORE_HEADERS);
+    }
+
+    if (pathname.startsWith("/api/knowledge/cards/")) {
+      if (pathname === "/api/knowledge/cards/sources") {
+        if (method !== "GET") return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
+        const data = await listSelectableSources(context, account, {
+          limit: url.searchParams.get("limit"),
+          offset: url.searchParams.get("offset"),
+        });
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      if (pathname === "/api/knowledge/cards/quote") {
+        if (method !== "POST") return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "POST" }) });
+        const payload = await readFileJson(context.request, 16384);
+        requireAllowedFields(payload, new Set(["language", "docs", "ranges", "kinds", "max_cards", "model", "mode", "operation_id"]));
+        const data = await createGenerationQuote(context, account, payload);
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      if (pathname === "/api/knowledge/cards/generate") {
+        if (method !== "POST") return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "POST" }) });
+        const payload = await readFileJson(context.request, 8192);
+        requireAllowedFields(payload, new Set(["language", "quote_id", "operation_id", "confirm"]));
+        const data = await startGenerationJob(context, account, payload);
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      if (pathname === "/api/knowledge/cards/jobs") {
+        if (method !== "GET") return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
+        const data = await listGenerationJobs(context, account, {
+          limit: url.searchParams.get("limit"),
+          offset: url.searchParams.get("offset"),
+        });
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      const jobMatch = /^\/api\/knowledge\/cards\/jobs\/([A-Za-z0-9._:-]{4,128})(?:\/(cancel|recover))?$/.exec(pathname);
+      if (jobMatch) {
+        const [, jobId, jobAction] = jobMatch;
+        if (!jobAction && method === "GET") {
+          const data = await getGenerationJobStatus(context, account, jobId);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (jobAction === "cancel" && method === "POST") {
+          const payload = await readFileJson(context.request, 1024);
+          requireAllowedFields(payload, new Set());
+          const data = await cancelGenerationJob(context, account, jobId);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (jobAction === "recover" && method === "POST") {
+          const payload = await readFileJson(context.request, 4096);
+          requireAllowedFields(payload, new Set(["proof"]));
+          const data = await recoverGenerationJob(context, account, jobId, payload);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: jobAction ? "POST" : "GET" }) });
+      }
+      if (pathname === "/api/knowledge/cards/drafts") {
+        if (method === "GET") {
+          const data = await listDrafts(context, account, {
+            status: url.searchParams.get("status") || "active",
+            limit: url.searchParams.get("limit"),
+            offset: url.searchParams.get("offset"),
+          });
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (method === "POST") {
+          const payload = await readFileJson(context.request, 16384);
+          requireAllowedFields(payload, new Set(["language", "docs", "ranges", "kinds", "max_cards", "title", "operation_id"]));
+          const data = await createRuleDraft(context, account, payload);
+          return jsonResponse({ ok: true, ...data }, 201, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET, POST" }) });
+      }
+      const draftMatch = /^\/api\/knowledge\/cards\/drafts\/([A-Za-z0-9._:-]{4,128})(?:\/(delete|export|commit))?$/.exec(pathname);
+      if (draftMatch) {
+        const [, draftId, draftAction] = draftMatch;
+        if (!draftAction && method === "GET") {
+          const data = await getDraft(context, account, draftId, {
+            limit: url.searchParams.get("limit"),
+            offset: url.searchParams.get("offset"),
+            kind: url.searchParams.get("kind") || "",
+            includeRemoved: url.searchParams.get("include_removed") === "1",
+          });
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (!draftAction && method === "PATCH") {
+          const payload = await readFileJson(context.request, 32768);
+          requireAllowedFields(payload, new Set(["expected_revision", "op", "card_id", "card_ids", "front", "back", "kind", "order", "selected"]));
+          const data = await mutateDraft(context, account, draftId, payload);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if ((!draftAction && method === "DELETE") || (draftAction === "delete" && method === "POST")) {
+          if (method === "POST") {
+            const payload = await readFileJson(context.request, 1024);
+            requireAllowedFields(payload, new Set());
+          }
+          const data = await deleteDraft(context, account, draftId);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (draftAction === "export" && method === "GET") {
+          const data = await exportDraft(context, account, draftId);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (draftAction === "commit" && method === "POST") {
+          const payload = await readFileJson(context.request, 16384);
+          requireAllowedFields(payload, new Set(["confirm", "operation_id", "card_ids", "expected_revision", "retry_failed"]));
+          const data = await commitDraft(context, account, draftId, payload);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: draftAction ? (draftAction === "export" ? "GET" : "POST") : "GET, PATCH, DELETE" }) });
+      }
+      const commitMatch = /^\/api\/knowledge\/cards\/commits\/([A-Za-z0-9._:-]{4,128})$/.exec(pathname);
+      if (commitMatch) {
+        if (method !== "GET") return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
+        const data = await getCommitStatus(context, account, commitMatch[1]);
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      if (pathname === "/api/knowledge/cards/history") {
+        if (method !== "GET") return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
+        const data = await getLearningHistory(context, account, url.searchParams.get("language") || "english");
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      return apiError("knowledge_route_not_found", "文档制卡接口不存在", 404, requestId, { headers: PRIVATE_NO_STORE_HEADERS });
     }
 
     if (pathname === "/api/knowledge/overview") {

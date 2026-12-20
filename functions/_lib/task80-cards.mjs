@@ -9,23 +9,24 @@ import { protectedStorage } from "./task72-renewals.mjs";
 import { unified, metered } from "./task70-ai.mjs";
 import { selectedModel } from "./task70-providers.mjs";
 
-const fold = text => text.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+export const fold = text => String(text ?? "").normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
 const validId = id => typeof id==="string" && /^[\w:-]{8,96}$/.test(id);
 const requireTrue = (value, status=400) => {
   if (!value) throw new Task48Error("资料或操作不可用",status,"cards_unavailable");
 };
-export async function cardAccess(context,account) {
+export async function cardAccess(context,account,{ allowProtected = false } = {}) {
   if (context.env.TASK80_CARDS!=="1") return null;
   const flags = featureFlags(context.env), db=context.env.WYJ_DB;
+  const isProtected = await protectedStorage(context.env,account.id);
   if (!flags.task48Knowledge || !flags.task25FeatureFlags || !flags.task11CloudReads || !flags.task11CloudWrites ||
-      !flags.task22TransferReads || !flags.task22TransferWrites || await protectedStorage(context.env,account.id) || !await ensureLearningSchema(db)) return null;
+      !flags.task22TransferReads || !flags.task22TransferWrites || (!allowProtected && isProtected) || !await ensureLearningSchema(db)) return null;
   const snapshot=await readFeatureSnapshot(db,account.id);
   if (!["adaptive_learning","adaptive_review","mastery_score"].every(key=>snapshot.flags[key]?.enabled)) return null;
   const languages=["english","japanese"].filter(lang=>hasLanguageEntitlement(account,lang));
-  return languages.length ? { languages, ai:unified(context) && knowledgeRagConfig(context.env,account).ragReady } : null;
+  return languages.length ? { languages, ai: !isProtected && unified(context) && knowledgeRagConfig(context.env,account).ragReady, protected: isProtected } : null;
 }
 
-const cardId=(language,front,back)=>sha256Hex(JSON.stringify([language,fold(front),fold(back)]));
+export const cardId=(language,front,back)=>sha256Hex(JSON.stringify([language,fold(front),fold(back)]));
 
 // Unedited content is always reconstructed from its private source.
 export async function extractChunk(row,language) {
@@ -127,6 +128,31 @@ async function editedCard(language,card,edit) {
 
 async function restoreCard(row,language) {
   const state=JSON.parse(row.state_json);
+  const aiCard=state?.task80_ai_card;
+  if (aiCard) {
+    if (typeof aiCard.front!=="string" || typeof aiCard.back!=="string" || typeof aiCard.quote_hash!=="string" || typeof aiCard.chunk_hash!=="string") return null;
+    const expectedId=await cardId(language,aiCard.front,aiCard.back);
+    if (expectedId!==row.card_id) return null;
+    const chunkText=fold(row.content_text||"");
+    if (!chunkText) return null;
+    const currentHash=await sha256Hex(chunkText);
+    if (aiCard.chunk_hash!==currentHash) return null;
+    return {
+      card:{
+        id:row.card_id,
+        kind:aiCard.kind||"qa",
+        front:aiCard.front,
+        back:aiCard.back,
+        doc:row.doc_id,
+        chunk:row.chunk_id,
+        title:row.title,
+        page:row.page_number,
+        paragraph:row.paragraph_index,
+        line:row.line_start,
+      },
+      state,
+    };
+  }
   const edit=state?.document_edit;
   const source=(await extractChunk(row,language)).find(c=>c.id===(edit?.origin??row.card_id));
   if(!source)return null;
@@ -173,6 +199,21 @@ export async function cardsRequest(context,actor,body) {
     const updated=await db.prepare("UPDATE task80_review SET revision=revision+1,state_json=?,last_event=?,due_at=? WHERE user_id=? AND language=? AND card_id=? AND revision=? AND chunk_id=?")
       .bind(JSON.stringify(next),receipt,due,user,language,id,revision,card.chunk).run();
     requireTrue(updated.meta.changes===1,409);
+    try {
+      const view=masteryView(next,Date.now());
+      await db.prepare(`INSERT INTO task80_learning_history(user_id,language,card_id,doc_id,kind,review_count,correct_count,score,state,source_available,last_reviewed_at,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?,1,?,?,?)
+        ON CONFLICT(user_id,language,card_id) DO UPDATE SET
+          review_count=excluded.review_count,
+          correct_count=excluded.correct_count,
+          score=excluded.score,
+          state=excluded.state,
+          last_reviewed_at=excluded.last_reviewed_at,
+          updated_at=excluded.updated_at`)
+        .bind(user,language,id,card.doc,card.kind||"qa",next.review_count||0,next.correct_count||0,next.score||0,view.state||"learning",next.last_reviewed_at||null,Date.now(),Date.now()).run();
+    } catch {
+      // Optional 0089 history projection table may not exist on older isolated fixtures.
+    }
     return {correct,due,back:card.back};
   }
   requireTrue(["preview","save","rank"].includes(action));

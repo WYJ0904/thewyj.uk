@@ -571,6 +571,14 @@ const ALL_MANAGED_TABLES = [
   'task48_knowledge_cleanup',
   'task48_knowledge_qa_sessions',
   'task48_knowledge_qa_messages',
+  'task80_review',
+  'task80_jobs',
+  'task80_job_batches',
+  'task80_drafts',
+  'task80_draft_cards',
+  'task80_commit_ops',
+  'task80_generation_cache',
+  'task80_learning_history',
   'task49_user_exercise_attempts',
   'task49_user_lesson_progress',
   'task49_user_enrollments',
@@ -2279,6 +2287,30 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
   }
   if (tables.has('task48_knowledge_qa_messages')) {
     await runSql(db, 'DELETE FROM task48_knowledge_qa_messages WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task80_generation_cache')) {
+    await runSql(db, 'DELETE FROM task80_generation_cache WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task80_draft_cards')) {
+    await runSql(db, 'DELETE FROM task80_draft_cards WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task80_commit_ops')) {
+    await runSql(db, 'DELETE FROM task80_commit_ops WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task80_drafts')) {
+    await runSql(db, 'DELETE FROM task80_drafts WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task80_job_batches')) {
+    await runSql(db, 'DELETE FROM task80_job_batches WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task80_jobs')) {
+    await runSql(db, 'DELETE FROM task80_jobs WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task80_learning_history')) {
+    await runSql(db, 'DELETE FROM task80_learning_history WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task80_review')) {
+    await runSql(db, 'DELETE FROM task80_review WHERE user_id = ?1', [userId]);
   }
   if (tables.has('task48_knowledge_qa_sessions')) {
     await runSql(db, 'DELETE FROM task48_knowledge_qa_sessions WHERE user_id = ?1', [userId]);
