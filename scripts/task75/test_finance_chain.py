@@ -1,13 +1,28 @@
 import copy
 import unittest
+import tempfile
+from pathlib import Path
 from unittest.mock import patch
 
 from cryptography.exceptions import InvalidTag
 
 import bundle
 import finance_chain as chain
+import finance_store as transfer
 from policy import retention
 from vault import digest
+
+
+class Replica:
+    def __init__(self):
+        self.objects = {}
+
+    def put(self, name, data):
+        if self.objects.setdefault(name, data) != data:
+            raise RuntimeError("conflict")
+
+    def read(self, name):
+        return self.objects[name]
 
 
 class Chain(unittest.TestCase):
@@ -135,3 +150,91 @@ class Chain(unittest.TestCase):
         legacy = self.keep(bundle.encrypted(self.root, self.keys))
         with self.assertRaisesRegex(RuntimeError, "new full"):
             chain.start_chain(legacy, self.read, self.keys)
+
+    def setup_replicas(self):
+        path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(bundle, "vault", path))
+        for tag, data in self.store.items():
+            self.assertEqual(bundle.persist(data), tag)
+        base = transfer.prepare_base(self.daily, self.keys)
+        self.snap["images"][1]["data"]["ds_wallet_postings"]["rows"].append(["p2", 99])
+        self.snap.update(before=["a", "e"], after=["a", "e"])
+        pin = transfer.prepare_hour(base, self.snap, self.keys)
+        first, second = Replica(), Replica()
+        return base, pin, first, second, {"R2": lambda: first, "Drive": lambda: second}
+
+    def test_transfer_interrupted_and_resumed(self):
+        base, pin, first, second, stores = self.setup_replicas()
+        marker = pin + ".complete"
+        original = second.put
+
+        def fail_manifest(name, data):
+            if name == pin:
+                raise RuntimeError("private upstream detail")
+            original(name, data)
+
+        with patch.object(second, "put", side_effect=fail_manifest):
+            result = transfer.publish_pair(pin, self.keys, stores)
+        self.assertFalse(result["verified"])
+        self.assertNotIn("private", str(result))
+        self.assertIn(marker, first.objects)
+        self.assertNotIn(marker, second.objects)
+        with self.assertRaises(KeyError):
+            transfer.recover(second, pin, self.keys)
+        written = dict(first.objects)
+        result = transfer.publish_pair(pin, self.keys, stores)
+        self.assertTrue(result["verified"])
+        self.assertFalse(result["promotion"])
+        self.assertEqual(first.objects, written)
+        self.assertEqual(first.objects, second.objects)
+        self.assertNotIn(self.daily, written)
+        self.assertNotIn(base, written)
+        with patch.object(transfer, "local", side_effect=AssertionError("no local fallback")):
+            for store in (first, second):
+                self.assertEqual(transfer.dependencies(pin, store.read, self.keys), set(written) - {marker})
+                self.assertEqual(transfer.recover(store, pin, self.keys),
+                                 {"capture": 7201, "segments": 1, "promotion": False})
+
+    def test_transfer_refuses_bad_copy_before_marker(self):
+        _, pin, first, second, stores = self.setup_replicas()
+        with patch.object(first, "read", return_value=b"corrupt"):
+            result = transfer.publish_pair(pin, self.keys, stores)
+        self.assertFalse(result["verified"])
+        self.assertNotIn(pin + ".complete", first.objects)
+        self.assertIn(pin + ".complete", second.objects)
+        second.objects[self.base] = b"conflict"
+        self.assertFalse(transfer.publish_pair(pin, self.keys, stores)["verified"])
+        self.assertEqual(second.objects[self.base], b"conflict")
+        with self.assertRaisesRegex(RuntimeError, "sha"):
+            transfer.recover(second, pin, self.keys)
+
+    def test_marker_is_scoped_to_finance_and_pin(self):
+        base, pin, first, _, stores = self.setup_replicas()
+        with self.assertRaisesRegex(RuntimeError, "destinations"):
+            transfer.publish_pair(pin, self.keys, {"R2": stores["R2"]})
+        self.assertFalse(first.objects)
+        duplicate = {"R2": stores["R2"], "Drive": stores["R2"]}
+        self.assertFalse(transfer.publish_pair(pin, self.keys, duplicate)["verified"])
+        transfer.publish(first, pin, self.keys)
+        first.objects[pin + ".complete"] = transfer._marker(base)
+        with self.assertRaisesRegex(RuntimeError, "incomplete"):
+            transfer.recover(first, pin, self.keys)
+        with self.assertRaisesRegex(RuntimeError, "pin"):
+            transfer.recover(first, "../other", self.keys)
+
+    def test_marker_ack_loss_does_not_advance_pair(self):
+        _, pin, first, second, stores = self.setup_replicas()
+        read = second.read
+
+        def lose_ack(name):
+            if name.endswith(".complete"):
+                raise TimeoutError()
+            return read(name)
+
+        with patch.object(second, "read", side_effect=lose_ack), patch("replicate.time.sleep") as sleep:
+            result = transfer.publish_pair(pin, self.keys, stores)
+            self.assertEqual(sleep.call_count, 3)
+        self.assertEqual(first.objects, second.objects)
+        self.assertFalse(result["verified"])
+        self.assertIsNone(result["copies"]["Drive"])
+        self.assertTrue(transfer.publish_pair(pin, self.keys, stores)["verified"])
