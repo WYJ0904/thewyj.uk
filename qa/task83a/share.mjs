@@ -37,7 +37,8 @@ const host=createServer(async(req,res)=>{
 await new Promise(done=>host.listen(0,"127.0.0.1",done));
 const browser=await chromium.launch({channel:"msedge"});
 try{
-  const page=await browser.newPage();
+  const context=await browser.newContext();
+  const page=await context.newPage();
   const site="http://127.0.0.1:"+host.address().port;
   await page.addInitScript(()=>{
     const id=new URL(location.href).searchParams.get("clip83");
@@ -58,6 +59,62 @@ try{
   });
   await page.reload();
   assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
+  if(process.argv.includes("--offline")){
+    const clipPath=Object.keys(integrity).find(k=>k.startsWith("/js/knowledge/clip.js?"));
+    await page.evaluate(async path=>{
+      localStorage.setItem("wyjAccountSession","mock-session");
+      localStorage.setItem("wyjAccountCache",JSON.stringify({id:"mock-owner"}));
+      document.documentElement.lang="zh-CN";document.body.innerHTML='<div><input id="knowledgeFileInput"></div>';
+      const {mountClip}=await import(path);
+      const name="aeris-clip-"+"a".repeat(36)+".txt";
+      sessionStorage.setItem("kb.clip.v1.mock-owner",JSON.stringify({[name]:{id:"local-id",text:"Private text <script>bad()</script>",at:Date.now()}}));
+      window.disposeClip=mountClip({owner:"mock-owner",current:()=>true,apiGet:async()=>({clip:true,documents:[{id:"local-id"}]}),documents:[{id:"local-id",file_name:name}]});
+      document.querySelector("#knowledgeClip").open=true;
+    },clipPath);
+    await page.locator("#knowledgeClip input[type=password]").fill("mock-passphrase");
+    await page.locator("#knowledgeClip section button").first().click();
+    const key="kb.clip.offline.v1";
+    await page.waitForFunction(k=>!!localStorage.getItem(k),key);
+    const raw=await page.evaluate(k=>localStorage.getItem(k),key);
+    assert.ok(!raw.includes("Private text")&&!raw.includes("mock-passphrase")&&!raw.includes("mock-session"));
+    await page.evaluate(()=>window.disposeClip.sync([]));
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
+    await page.evaluate(([k,v])=>localStorage.setItem(k,v),[key,raw]);
+    await page.close();
+    const cold=await context.newPage();
+    cold.on("pageerror",e=>console.log("error",e.message));
+    await context.setOffline(true);
+    await cold.goto(site+"/knowledge");
+    const panel=cold.locator("#offlineClips");
+    try{await panel.waitFor({timeout:9500});}
+    catch(e){console.log(await cold.locator("body").innerText().then(t=>t.slice(0,180)));throw e;}
+    assert.ok(await cold.evaluate(()=>!!navigator.serviceWorker.controller));
+    assert.ok(!(await cold.locator("body").innerText()).includes("Private text"));
+    await panel.locator("input").fill("wrong-passphrase");
+    await panel.locator("button").click();
+    await cold.waitForFunction(()=>document.querySelector("#offlineClips [role=status]")?.textContent);
+    assert.ok(!(await panel.innerText()).includes("Private text"));
+    await panel.locator("input").fill("mock-passphrase");
+    await panel.locator("button").click();
+    await panel.getByText("Private text",{exact:false}).waitFor();
+    assert.equal(await panel.locator("script").count(),0);
+    const sibling=await context.newPage();
+    await sibling.goto(site+"/knowledge");
+    await sibling.evaluate(k=>localStorage.removeItem(k),key);
+    await panel.waitFor({state:"detached"});
+    await sibling.evaluate(([k,v])=>localStorage.setItem(k,v),[key,raw]);
+    await sibling.close();
+    await cold.reload();
+    await panel.waitFor();
+    await cold.evaluate(()=>window.dispatchEvent(new Event("aeris-room-logout")));
+    await panel.waitFor({state:"detached"});
+    await cold.evaluate(()=>localStorage.setItem("wyjAccountCache",JSON.stringify({id:"another-owner"})));
+    await cold.reload();
+    await cold.locator("#sessionRecovery[data-recovery-state=error]").waitFor();
+    await cold.evaluate(async path=>(await import(path)).mountOfflineClips(document.querySelector("#sessionRecovery")),clipPath);
+    assert.equal(await panel.count(),0);
+    console.log("PASS fresh offline tab, SW, wrong passphrase, text-only unlock, logout lock and owner isolation");
+  }else{
   await page.evaluate(async target=>{
     const f=document.createElement("form");
     Object.assign(f,{action:target.action,method:target.method,enctype:target.enctype});
@@ -74,4 +131,5 @@ try{
   assert.equal(result.title,"Synthetic private title");assert.ok(result.blob);assert.equal(result.second,null);
   assert.equal(leaked,0);
   console.log("PASS local SW install, multipart navigation, one-use image + title, no POST on wire, scheme/credential checks, default-off manifest");
+  }
 }finally{await browser.close();host.close();}
