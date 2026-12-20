@@ -8,6 +8,7 @@ import { eraseEncryptedRooms } from './task38-room-service.mjs';
 import { cleanupExpiredTransfers } from './task22-service.mjs';
 import { cleanupTask48DeletedDocuments } from './task48-knowledge-service.mjs';
 import { eraseUserTask50Data } from './task50-profile-service.mjs';
+import { countTask81UserData, eraseTask81UserData } from './task81-service.mjs';
 import { cleanupStorageBudget, retryMultipartAborts } from './secure-file-cleanup.mjs';
 import { isCanonicalObjectKey } from './secure-file-policy.mjs';
 import { assertion, atomic, eventStatements, securityState, stmt } from './task27-store.mjs';
@@ -400,6 +401,7 @@ async function gatherCategorySummary(db, userId, tables) {
     masteryCount,
     wrongStateCount,
     diagnosisCount,
+    listeningSpeakingCount,
     aiDecisionCount,
     tombstoneCount,
   ] = await Promise.all([
@@ -466,6 +468,7 @@ async function gatherCategorySummary(db, userId, tables) {
     countWhere(db, tables, 'task26_mastery_states', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task26_wrong_review_states', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task82_reports', 'user_id = ?1', [userId]),
+    countTask81UserData(db, tables, userId),
     countWhere(db, tables, 'finance_ai_decisions', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task30_erasure_tombstones', 'user_id = ?1', [userId]),
   ]);
@@ -537,8 +540,9 @@ async function gatherCategorySummary(db, userId, tables) {
       mastery_states: masteryCount,
       wrong_review_states: wrongStateCount,
       diagnosis_reports: diagnosisCount,
+      listening_speaking: listeningSpeakingCount.total_items,
       automations: workflowCount, private_templates: templateCount,
-      total_items: workflowCount + templateCount + learningSyncCount + learningQuizCount + masteryCount + wrongStateCount + diagnosisCount,
+      total_items: workflowCount + templateCount + learningSyncCount + learningQuizCount + masteryCount + wrongStateCount + diagnosisCount + listeningSpeakingCount.total_items,
     },
   };
 }
@@ -648,6 +652,11 @@ const ALL_MANAGED_TABLES = [
   'task25_user_flag_overrides',
   'task41_matches',
   'task82_reports',
+  'task81_sessions',
+  'task81_progress_events',
+  'task81_attempts',
+  'task81_assessment_cache',
+  'task81_consents',
   'task26_learning_events',
   'task26_question_tickets',
   'task26_mastery_states',
@@ -841,6 +850,10 @@ export async function updatePrivacyConsent(context, account, payload) {
 
   if (consentKey === 'learning_ai_explanation' && !granted) {
     effects.learning_ai_disabled = true;
+    if (tables.has('task81_assessment_cache')) {
+      const inv = await runSql(db, 'DELETE FROM task81_assessment_cache WHERE user_id = ?1', [account.id]);
+      effects.invalidated_task81_cache = Number(inv?.meta?.changes || 0);
+    }
   }
 
   if (consentKey === 'active_shares_and_grants' && !granted) {
@@ -1808,8 +1821,9 @@ async function eraseBackupsCategory(db, userId, tables) {
   return { deleted_rows: deleted, retention_exceptions: ['user_held_offline_backup_boundary'] };
 }
 
-async function eraseLearningCategory(db, userId, tables) {
+async function eraseLearningCategory(db, userId, tables, storage = null) {
   let deleted = 0;
+  deleted += await eraseTask81UserData(db, storage, tables, userId);
   if (tables.has('task41_matches')) {
     const result = await runSql(db, 'DELETE FROM task41_matches WHERE host=?1 OR guest=?1', [userId]);
     deleted += Number(result.meta.changes);
@@ -2503,7 +2517,7 @@ async function runCategoryErasureBatch(db, storage, userId, categories, tables, 
   }
   if (categories.includes('learning')) {
     await bumpGeneration('learning');
-    categoryResults.learning = await eraseLearningCategory(db, userId, tables);
+    categoryResults.learning = await eraseLearningCategory(db, userId, tables, storage);
   }
   if (categories.includes('support')) {
     categoryResults.support = await eraseSupportCategory(db, userId, tables);
