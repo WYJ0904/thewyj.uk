@@ -19,16 +19,16 @@ cefr_a2	D07	口语表达	CEFR交互/产出(自评)	studio-cefr-a2-v1	en-complete
 cefr_a2	D08	实际沟通场景	CEFR服务与旅行交际	path-cefr-a2-v1,bridge-cefr-a2-v2	en-complete-a2	enc-a2-u3-l1..l4,enc-a2-u4-l1..l3,enc-a2-u5-l1	PARTIAL	机场延误/酒店/餐厅过敏/药店/售后/电话留言全覆盖
 cefr_a2	D09	语篇理解、逻辑论证及语用能力	CEFR礼貌度与意图	path-cefr-a2-v1	en-complete-a2	enc-a2-u5-l3,enc-a2-u5-l4	PARTIAL	I'm afraid/Actually/Would it be possible/because-so单用原则
 cefr_a2	D10	阶段测评、答案解析与复习安排	综合巩固	stage-cefr-a2-v1	en-complete-a2	enc-a2-u6-l1,enc-a2-u6-l2,enc-a2-u6-l3,enc-a2-u6-l4	PARTIAL	6题多题型总测与解析已交付；无外部教师独立审校
-cefr_b1	D01	系统词汇与搭配	CEFR独立使用者词域	path-cefr-b1-v2,transfer-cefr-b1-v1	en-complete-b1	PENDING	PLANNED	待构建（英语/双语/全功能）
-cefr_b1	D02	发音、重音与语音规则	词重音与连读(无音频)	path-cefr-b1-v2	en-complete-b1	PENDING	PLANNED	IPA/重音文本说明；真实音频NOT_RUN
-cefr_b1	D03	语法体系与句型	CEFR独立语法体系	path-cefr-b1-v2,transfer-cefr-b1-v1	en-complete-b1	PENDING	PLANNED	待构建
-cefr_b1	D04	阅读理解	CEFR理解能力	path-cefr-b1-v2,stage-cefr-b1-v1	en-complete-b1	PENDING	PLANNED	待构建
-cefr_b1	D05	听力训练	CEFR理解能力(纯文本)	studio-cefr-b1-v1	en-complete-b1	PENDING	PLANNED	纯文本听辨稿；真实音频NOT_RUN
-cefr_b1	D06	写作表达	CEFR产出能力(自评)	studio-cefr-b1-v1,transfer-cefr-b1-v1	en-complete-b1	PENDING	PLANNED	待构建
-cefr_b1	D07	口语表达	CEFR交互/产出(自评)	studio-cefr-b1-v1,transfer-cefr-b1-v1	en-complete-b1	PENDING	PLANNED	无机器发音评估
-cefr_b1	D08	实际沟通场景	CEFR职场社区协商	path-cefr-b1-v2,transfer-cefr-b1-v1	en-complete-b1	PENDING	PLANNED	待构建
-cefr_b1	D09	语篇理解、逻辑论证及语用能力	CEFR衔接与原因论证	path-cefr-b1-v2	en-complete-b1	PENDING	PLANNED	待构建
-cefr_b1	D10	阶段测评、答案解析与复习安排	综合巩固	stage-cefr-b1-v1	en-complete-b1	PENDING	PLANNED	无外部教师独立审校
+cefr_b1	D01	系统词汇与搭配	CEFR独立使用者词域	path-cefr-b1-v2,transfer-cefr-b1-v1	en-complete-b1	enc-b1-u3-l2,enc-b1-u3-l3,enc-b1-u5-l2,enc-b1-u5-l3,enc-b1-u5-l4,enc-b1-u6-l1	PARTIAL	已构建并通过机检/D1(6档权限+回退)/自审；非官方词表
+cefr_b1	D02	发音、重音与语音规则	词重音与连读(无音频)	path-cefr-b1-v2	en-complete-b1	enc-b1-u1-l4	PARTIAL	-tion/-ity重音与辅元连读文本指南；真实音频NOT_RUN
+cefr_b1	D03	语法体系与句型	CEFR独立语法体系	path-cefr-b1-v2,transfer-cefr-b1-v1	en-complete-b1	enc-b1-u1-l1..l3,enc-b1-u2-l1..l4,enc-b1-u3-l1,enc-b1-u3-l2,enc-b1-u6-l2	PARTIAL	现在完成时/定语从句/一二条件句/被动/间接引语/动名词不定式/排雷
+cefr_b1	D04	阅读理解	CEFR理解能力	path-cefr-b1-v2,stage-cefr-b1-v1	en-complete-b1	enc-b1-u4-l4,enc-b1-u6-l3	PARTIAL	渡轮停航时间线重建与项目协作邮件
+cefr_b1	D05	听力训练	CEFR理解能力(纯文本)	studio-cefr-b1-v1	en-complete-b1	enc-b1-u4-l3	PARTIAL	社区工具图书馆访谈纯文本听辨稿；真实音频NOT_RUN
+cefr_b1	D06	写作表达	CEFR产出能力(自评)	studio-cefr-b1-v1,transfer-cefr-b1-v1	en-complete-b1	enc-b1-u4-l2,enc-b1-u5-l4	PARTIAL	五段式事故/故障报告与学习目标规划自评
+cefr_b1	D07	口语表达	CEFR交互/产出(自评)	studio-cefr-b1-v1,transfer-cefr-b1-v1	en-complete-b1	enc-b1-u3-l4,enc-b1-u5-l1	PARTIAL	换班互惠协商与礼貌异议表达自评；无机器发音评估
+cefr_b1	D08	实际沟通场景	CEFR职场社区协商	path-cefr-b1-v2,transfer-cefr-b1-v1	en-complete-b1	enc-b1-u3-l3,enc-b1-u3-l4,enc-b1-u4-l2,enc-b1-u4-l3,enc-b1-u6-l3	PARTIAL	设备故障报修/换班/社区志愿/事故汇报全覆盖
+cefr_b1	D09	语篇理解、逻辑论证及语用能力	CEFR衔接与原因论证	path-cefr-b1-v2	en-complete-b1	enc-b1-u4-l1,enc-b1-u5-l1,enc-b1-u5-l3	PARTIAL	although vs despite/however/therefore/部分赞同与语域意识
+cefr_b1	D10	阶段测评、答案解析与复习安排	综合巩固	stage-cefr-b1-v1	en-complete-b1	enc-b1-u6-l1,enc-b1-u6-l2,enc-b1-u6-l3,enc-b1-u6-l4	PARTIAL	6题多题型总测与解析已交付；无外部教师独立审校
 cefr_b2	D01	系统词汇与搭配	CEFR中高级抽象与搭配	path-cefr-b2-v1,transfer-cefr-b2-v1	en-complete-b2	PENDING	PLANNED	待构建（英语/双语/全功能）
 cefr_b2	D02	发音、重音与语音规则	意群与对比重音(无音频)	path-cefr-b2-v1	en-complete-b2	PENDING	PLANNED	IPA/重音文本说明；真实音频NOT_RUN
 cefr_b2	D03	语法体系与句型	CEFR中高级语法结构	path-cefr-b2-v1,transfer-cefr-b2-v1	en-complete-b2	PENDING	PLANNED	待构建
