@@ -1,0 +1,10 @@
+[Unit]
+Description=Task75 Daily Full Paired Backup Timer (03:00 Asia/Shanghai)
+
+[Timer]
+OnCalendar=*-*-* 19:00:00 UTC
+Persistent=true
+RandomizedDelaySec=120
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Task75 Biweekly Isolated Recovery Drill Timer (1st & 15th 04:00 Asia/Shanghai)
+
+[Timer]
+OnCalendar=*-*-01,15 20:00:00 UTC
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target
