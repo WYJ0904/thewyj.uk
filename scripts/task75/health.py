@@ -16,7 +16,7 @@ def number(value):
     return value
 
 
-def summary(lines, now):
+def read_audit(lines, now):
     number(now)
     if not now:
         raise ValueError("clock")
@@ -24,7 +24,7 @@ def summary(lines, now):
     drills = {}
     captures = {}
     rehearsals = {}
-    newest = None
+    ready = {}
     last_error = None
     for line in lines:
         event = json.loads(line)
@@ -43,8 +43,7 @@ def summary(lines, now):
         if not isinstance(root, str) or not re.fullmatch("[a-f0-9]{64}", root):
             raise ValueError("unknown root")
         if action == "READY":
-            if newest is None or newest[0] <= when:
-                newest = (when, root)
+            ready[root] = max(when, ready.get(root, 0))
             continue
         if store not in STORES or action not in ("VERIFIED", "ISOLATED", "FAILED"):
             raise ValueError("unknown event")
@@ -70,9 +69,16 @@ def summary(lines, now):
             continue
         if type(event["stored"]) is not int or event["stored"] <= 0:
             raise ValueError("invalid stored bytes")
-        if copies.get(key, {}).get("at", 0) <= when:
+        # A success must be strictly newer than a failure to clear it.
+        if copies.get(key, {}).get("at", 0) < when:
             copies[key] = {"at": when, "result": action, "stored": event["stored"]}
 
+    return copies, captures, ready, drills, rehearsals, last_error
+
+
+def summary(lines, now):
+    copies, captures, ready, drills, rehearsals, last_error = read_audit(lines, now)
+    newest = max(((at, root) for root, at in ready.items()), default=None)
     paired = []
     for root, (capture, _, _) in captures.items():
         entries = [copies.get((root, store), {}) for store in STORES]
