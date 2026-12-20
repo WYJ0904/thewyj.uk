@@ -1,6 +1,6 @@
-import { translate, LANGUAGES, displayLanguage } from './locale.js?release=20261220-aeris-joint-84f';
-import { messages } from './messages.js?release=20261220-aeris-joint-84f';
-import { createLanguagePreference } from './language-preference.js?release=20261220-aeris-joint-84f';
+import { translate, LANGUAGES, displayLanguage } from './locale.js?release=20261221-aeris-v70-r1';
+import { messages } from './messages.js?release=20261221-aeris-v70-r1';
+import { createLanguagePreference } from './language-preference.js?release=20261221-aeris-v70-r1';
 
 export const t = (id, params) => translate(messages, id, params);
 

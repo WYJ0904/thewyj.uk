@@ -1,14 +1,14 @@
-import { posterButton } from "../core/progress-poster.js?release=20261220-aeris-joint-84f";
-import { formatDateTime, formatNumber } from "../core/locale.js?release=20261220-aeris-joint-84f";
-import { t } from "../core/i18n.js?release=20261220-aeris-joint-84f";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-84f";
-import { showToast } from "../core/motion.js?release=20261220-aeris-joint-84f";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261220-aeris-joint-84f";
-import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261220-aeris-joint-84f";
-import { formatDuration } from "./history.js?release=20261220-aeris-joint-84f";
-import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261220-aeris-joint-84f";
+import { posterButton } from "../core/progress-poster.js?release=20261221-aeris-v70-r1";
+import { formatDateTime, formatNumber } from "../core/locale.js?release=20261221-aeris-v70-r1";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-r1";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-r1";
+import { showToast } from "../core/motion.js?release=20261221-aeris-v70-r1";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261221-aeris-v70-r1";
+import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261221-aeris-v70-r1";
+import { formatDuration } from "./history.js?release=20261221-aeris-v70-r1";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261221-aeris-v70-r1";
 
-import { createDiagnosis } from "./diagnosis.js?release=20261220-aeris-joint-84f";
+import { createDiagnosis } from "./diagnosis.js?release=20261221-aeris-v70-r1";
 
 export function createStudyDashboard(host) {
   const diagnosis = createDiagnosis(host);
