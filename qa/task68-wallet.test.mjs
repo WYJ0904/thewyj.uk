@@ -1,3 +1,4 @@
+import "./task68-workerd.test.mjs";
 import assert from 'node:assert/strict';
 import { createHmac, randomBytes } from 'node:crypto';
 import test from 'node:test';

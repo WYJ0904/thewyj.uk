@@ -1,3 +1,4 @@
+import { noFollow } from './no-follow.mjs';
 import { check, identifier, natural } from "./task69-pricing.mjs";
 
 function instant(value) {
@@ -17,9 +18,9 @@ export async function refreshStoragePeriod({db, env, now = Date.now, request = f
   check(env.TASK72_PERIOD_SYNC === "1" && /^[a-f0-9]{32}$/.test(account)
     && /^[a-f0-9]{32}$/.test(subscription) && identifier(rate) && token, "PERIOD_DISABLED");
   const response = await request("https://api.cloudflare.com/client/v4/accounts/"+account+"/subscriptions/"+subscription, {
-    headers:{ Authorization:"Bearer "+token }, redirect:"error", cache:"no-store", signal:AbortSignal.timeout(8000)
+    headers:{ Authorization:"Bearer "+token }, redirect:noFollow, cache:"no-store", signal:AbortSignal.timeout(8000)
   });
-  check(response.ok, "PERIOD_UNAVAILABLE");
+  check(response.ok && !response.redirected, "PERIOD_UNAVAILABLE");
   const raw = await response.arrayBuffer();
   const envelope = JSON.parse(new TextDecoder().decode(raw));
   const item = envelope.result;

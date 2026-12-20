@@ -9,3 +9,9 @@ Aeris functions/_lib/task68-wallet.mjs 导出 async walletV1(env, input)，仅�
 - 调用前持久化意图及唯一键，8 秒超时、非预期响应、5xx 均为未知，按原键 status，NOT_FOUND 时只重发原请求，退避 1/2/4 秒后转对账。未确认前不发权益、不二次履约、不换键、不可凭超时放款。settled 后本地事务确认权益/成本/通知，失败可重放本地事务，确定不能履约再补偿。终态冲突或不足以冲回转人工。跨库无共同事务。
 - 充值沿用 DS /api/account/recharge 和 /api/admin/recharge，DS 会话与原 CSRF、财务授权及最近验证。1/6/30/68/128/328/648/888 元，最高档新单赠 112 元。按 operationKey 创建与重放，orderId 查询和核销，必须匹配实际收款方、渠道、金额、时间及交易流水。订单和渠道流水唯一，截图不能单独入账。历史 122 元订单保留。
 - DS 原生消费继续使用 ds_wallet_holds、供应商证明及原限制。Aeris 不授权调用方直接写账本，也不暴露客户端资金变更路由。Dot 排序 DS 0093，Aeris 本任务无迁移。
+
+### Task68/70/72/74 Worker 请求回归
+
+旧候选在 Node 可用的 redirect error 会被本地 Workerd 在发出请求前拒绝。先用无网络的 Request 构造探测支持，Workerd 使用 manual，所有入口只解析未重定向的成功响应。禁止跟随位置、转发签名、重发扣款或把失败当作结算。未知结果仍需按原操作 ID 对账。
+
+node --test qa/task68-wallet.test.mjs 运行原签名测试及 qa/task68-workerd.test.mjs。按仓库 Pages 兼容日期运行真实 Workerd，出站仅连接本地模拟服务。对钱包、AI 签名、运营、订阅和供应商请求分别验证 307 与 200；每次只到达预期地址一次，307 不写入存储账期。测试不含生产凭据、真实扣款或付费调用。

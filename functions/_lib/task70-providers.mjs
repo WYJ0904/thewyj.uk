@@ -1,3 +1,4 @@
+import { noFollow } from './no-follow.mjs';
 import { aiV1 } from './task68-wallet.mjs';
 import { check, natural } from './task69-pricing.mjs';
 import { task32ResourceCatalog } from './task69-catalog.mjs';
@@ -65,9 +66,9 @@ export async function pricesFor(env, member, lines, at) {
 }
 
 async function post(url, headers, body) {
-  const response = await fetch(url, { method:'POST', redirect:'error', cache:'no-store',
+  const response = await fetch(url, { method:'POST', redirect:noFollow, cache:'no-store',
     headers:{ 'Content-Type':'application/json', ...headers }, body:JSON.stringify(body), signal:AbortSignal.timeout(30000) });
-  check(response.ok,'SUPPLIER_UNKNOWN');
+  check(response.ok && !response.redirected,'SUPPLIER_UNKNOWN');
   return response.json();
 }
 

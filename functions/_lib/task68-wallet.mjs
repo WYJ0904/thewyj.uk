@@ -1,3 +1,4 @@
+import { noFollow } from './no-follow.mjs';
 import { base64url, opaque, unixTime } from './ds-native-crypto.mjs';
 
 const encoder = new TextEncoder();
@@ -71,9 +72,9 @@ async function signedDsRequest(env, input, purpose, path, validate) {
     const response = await fetch(target + path, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-DS-Time': timestamp,
         'X-DS-Client': client, 'X-DS-Proof': proof },
-      body, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(8000),
+      body, redirect: noFollow, cache: 'no-store', signal: AbortSignal.timeout(8000),
     });
-    if (!response.ok) return unavailable();
+    if (!response.ok || response.redirected) return unavailable();
     return validate(input, await response.json());
   } catch {
     // A timeout can follow a committed debit. Only status or exact replay can resolve it.
