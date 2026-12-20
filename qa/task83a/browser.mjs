@@ -121,6 +121,14 @@ await withLocalApp(async ({after,password,errors,db})=>{
     await otherRoot.locator("details summary").click();
     assert.equal(await otherRoot.locator("details textarea").inputValue(),"Alpine journal");
     await other.close();
+    await root.locator("section input[type=password]").fill("local-only-test");
+    await root.getByRole("button",{name:"加密保存正文"}).click();
+    await page.waitForFunction(()=>!!localStorage.getItem("kb.clip.offline.v1"));
+    await page.locator("#logoutBtn").evaluate(b=>b.click());
+    await page.waitForFunction(()=>!localStorage.getItem("wyjAccountSession"));
+    assert.equal(await page.evaluate(()=>localStorage.getItem("kb.clip.offline.v1")),null);
+    assert.equal(await page.evaluate(()=>sessionStorage.getItem("kb.clip.v1.t40owner")),null);
+    console.log("PASS authorized offline save and logout purge");
     console.log("PASS explicit note sync and independent tab readback");
     assert.deepEqual(errors,[]);assert.deepEqual(failures,[]);
     console.log("PASS cross-origin bookmark, stripped source, consent, PNG in DOCX, Task48 indexing, six layouts",doc.size_bytes);

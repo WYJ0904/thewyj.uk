@@ -1,4 +1,4 @@
-import { mountClip } from "./clip.js?release=20261220-aeris-joint-84c";
+import { mountClip, forgetOfflineClips } from "./clip.js?release=20261220-aeris-joint-84c";
 import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-84c";
 import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-84c";
 import { escapeHtml } from "../core/ui.js?release=20261220-aeris-joint-84c";
@@ -462,7 +462,7 @@ export function createKnowledgeController({
     if(disposeClip){disposeClip.sync(documents);return;}
     const id=ownerId;
     disposeClip=mountClip({
-      owner:id,documents,api,
+      owner:id,documents,api,apiGet,
       exists:name=>documents.some(d=>d.file_name===name)||uploadQueue.some(i=>i.name===name&&["queued","uploading","parsing"].includes(i.status)),
       current:()=>!!getSession()&&id===ownerId&&String(getAccount()?.id)===id,
       enqueue:(file,title)=>{
@@ -1111,6 +1111,7 @@ export function createKnowledgeController({
       if (data?.parse_limits) parseLimits = { ...parseLimits, ...data.parse_limits };
       aiSummary = data?.ai || null;
       documents = Array.isArray(data?.documents) ? data.documents : [];
+      if(data?.clip!==true)forgetOfflineClips();
       renderClip(data?.clip===true);
       studyAccess=data?.cards||null;
       renderStudy();
@@ -1608,6 +1609,7 @@ export function createKnowledgeController({
     setControlFeedbackState(btn, "busy");
     try {
       await api(`/api/knowledge/documents/${encodeURIComponent(doc.id)}/delete`, {});
+      if(doc.file_name?.startsWith("aeris-clip-"))forgetOfflineClips();
       disposeClip?.forget(doc.file_name);
       searchHits = searchHits.filter((h) => h.doc_id !== doc.id);
       qaSelectedDocIds.delete(doc.id);

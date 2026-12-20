@@ -1,7 +1,17 @@
 import { translate } from "../core/locale.js?release=20261220-aeris-joint-84c";
 import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-joint-84c";
 
+import {clientEncryptEnvelope,clientDecryptContainer} from "../account/backup-envelope.js?release=20261220-aeris-joint-84c";
 const messages={
+  local:["离线阅读","Offline reading","オフライン閲覧"],
+  protect:["仅保存本页已缓存的正文，替换本机副本，24 小时有效。使用独立口令（至少 10 位），勿用登录密码。","Replace the local copy with cached text for 24 hours. Use a separate passphrase of 10+ characters, never your login password.","このタブの本文で端末のコピーを更新し、24 時間保存します。ログイン用とは別の 10 文字以上のパスフレーズを使用してください。"],
+  phrase:["离线口令","Offline passphrase","オフライン用パスフレーズ"],
+  saveLocal:["加密保存正文","Save encrypted text","本文を暗号化して保存"],
+  forgetLocal:["移除离线副本","Remove offline copy","端末のコピーを削除"],
+  unlock:["只读解锁","Unlock read-only","読み取り専用で開く"],
+  lock:["锁定","Lock","ロック"],
+  denied:["无法解锁，请核对口令或联网更新副本。","Cannot unlock. Check your passphrase or refresh online.","開けません。パスフレーズを確認するか、オンラインで更新してください。"],
+  saved:["已加密保存","Saved encrypted copy","暗号化して保存しました"],
   duplicate:["已保存或排队。修改内容可另存版本。","Already saved or queued. Edit to save a new version.","保存済みまたは処理中です。編集して別版を保存できます。"],
   search:["搜索已加载的剪藏和笔记","Search loaded clips and notes","読み込んだクリップとメモを検索"],
   syncedNote:["私人笔记","Private note","非公開メモ"],
@@ -118,7 +128,7 @@ function incoming(){
   });
 }
 
-export function mountClip({current,enqueue,owner,documents,exists,api}){
+export function mountClip({current,enqueue,owner,documents,exists,api,apiGet}){
   const target=document.getElementById("knowledgeFileInput")?.parentElement;
   if(!target)return;
   // Browsers may read the manifest before the controlling worker is ready.
@@ -201,6 +211,46 @@ export function mountClip({current,enqueue,owner,documents,exists,api}){
     cache.draft=Object.fromEntries(fields.map(([k,v])=>[k,v.value]));
     persist();
   });
+  const offline=add(wrap,"section");
+  add(offline,"p","protect");
+  const secret=phraseField(offline);
+  const save=add(offline,"button","saveLocal");
+  const remove=add(offline,"button","forgetLocal");
+  save.type=remove.type="button";
+  save.className=remove.className="button-secondary";
+  remove.onclick=()=>{
+    generation++;secret.value="";
+    remove.hidden=forgetOfflineClips();
+    status.textContent=remove.hidden?"":t("storage");
+  };
+  let generation=0;
+  save.onclick=async()=>{
+    const start=generation;
+    const pass=secret.value;
+    secret.value="";save.disabled=true;
+    try{
+      const session=identity(owner);
+      const clips=documents.flatMap(doc=>{
+        const entry=cache[doc.file_name];
+        return entry?.id===doc.id && entry.text ? [{id:doc.id,text:entry.text}] : [];
+      });
+      if(!clips.length||!session||pass.trim().length<10)throw Error();
+      const manifest=clips.map(c=>c.id);
+      const encrypted=await clientEncryptEnvelope({
+        schema_version:schema,created_at:new Date().toISOString(),
+        account_binding:{account_id_sha256:await hash(session)},
+        manifest,manifest_sha256:await hash(JSON.stringify(manifest)),clips
+      },pass);
+      const currentDocs=await apiGet("/api/knowledge/overview");
+      if(!active()||start!==generation||session!==identity(owner))return;
+      if(currentDocs.clip!==true||!manifest.every(id=>currentDocs.documents.some(d=>d.id===id))){
+        forgetOfflineClips();throw Error();
+      }
+      localStorage.setItem(snapshotKey,JSON.stringify({manifest,encrypted}));
+      remove.hidden=false;status.textContent=t("saved");
+    }catch{status.textContent=t("storage");}
+    finally{save.disabled=false;}
+  };
   const search=add(wrap,"input");
   search.type="search";
   const list=add(wrap,"div");
@@ -348,9 +398,100 @@ export function mountClip({current,enqueue,owner,documents,exists,api}){
     for(const doc of documents){
       if(doc.clip_note&&!cache[doc.file_name])cache[doc.file_name]={id:doc.id};
     }
+    generation++;
+    offline.hidden=!documents.some(d=>cache[d.file_name]?.text);
+    try{
+      const saved=readSnapshot();
+      if(!saved?.manifest.every(id=>documents.some(d=>d.id===id)))localStorage.removeItem(snapshotKey);
+      remove.hidden=!localStorage.getItem(snapshotKey);
+      if(!remove.hidden)offline.hidden=false;
+    }catch{offline.hidden=true;}
     persist();render();
   };
-  dispose.forget=name=>{queued.delete(name);delete cache[name];documents=documents.filter(d=>d.file_name!==name);persist();render();};
+  dispose.forget=name=>{generation++;if(name?.startsWith("aeris-clip-"))remove.hidden=true;queued.delete(name);delete cache[name];documents=documents.filter(d=>d.file_name!==name);persist();render();};
   dispose.sync(documents);
   return dispose;
+}
+
+export function forgetOfflineClips(){
+  try{localStorage.removeItem(snapshotKey);return true;}
+  catch{return false;}
+}
+const snapshotKey="kb.clip.offline.v1";
+const schema="aeris.clip.local.v1";
+const lifetime=24*60*60*1000;
+async function hash(text){
+  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("");
+}
+function identity(expected){
+  const session=localStorage.getItem("wyjAccountSession");
+  const id=JSON.parse(localStorage.getItem("wyjAccountCache"))?.id;
+  if(!session||!id||(expected&&String(id)!==expected)||localStorage.getItem("wyjCookieRestorePaused"))return "";
+  return JSON.stringify([schema,id,session]);
+}
+function readSnapshot(){
+  const saved=JSON.parse(localStorage.getItem(snapshotKey));
+  const age=Date.now()-Date.parse(saved?.encrypted?.created_at);
+  if(saved?.encrypted?.schema_version!==schema||!(age>=0&&age<lifetime)||!Array.isArray(saved.manifest))return null;
+  return saved;
+}
+function phraseField(parent){
+  const input=document.createElement("input");
+  input.type="password";input.autocomplete="new-password";input.maxLength=256;
+  input.placeholder=t("phrase");input.setAttribute("aria-label",t("phrase"));
+  parent.append(input);return input;
+}
+export async function mountOfflineClips(recovery){
+  const saved=readSnapshot();
+  const session=identity();
+  if(!saved||!session||await hash(session)!==saved.encrypted.account_binding.account_id_sha256)return;
+  const available=()=>{
+    try{return !navigator.onLine&&identity()===session&&!recovery.classList.contains("hidden")
+      &&readSnapshot()?.encrypted.ciphertext_b64===saved.encrypted.ciphertext_b64;}
+    catch{return false;}
+  };
+  if(!available()||document.getElementById("offlineClips"))return;
+  const panel=document.createElement("section");
+  panel.id="offlineClips";
+  panel.style.cssText="width:100%;min-width:0;overflow-wrap:anywhere";
+  const title=document.createElement("h2");
+  title.textContent=t("local");panel.append(title);
+  const field=phraseField(panel);
+  const button=document.createElement("button");
+  button.type="button";button.className="button-secondary";button.textContent=t("unlock");
+  const output=document.createElement("div");
+  output.style.cssText="white-space:pre-wrap;text-align:start;max-height:32vh;overflow:auto";
+  output.setAttribute("role","status");
+  panel.append(button,output);
+  recovery.querySelector(".session-recovery-card").append(panel);
+  let unlocked=false,attempt=0;
+  const lock=()=>{
+    attempt++;unlocked=false;field.hidden=false;field.value="";
+    output.replaceChildren();button.textContent=t("unlock");
+  };
+  const controller=new AbortController();
+  const close=()=>{lock();panel.remove();observer.disconnect();controller.abort();clearTimeout(expiry);};
+  const observer=new MutationObserver(()=>{if(!panel.isConnected||!available())close();});
+  observer.observe(recovery,{attributes:true,childList:true,subtree:true});
+  const expiry=setTimeout(close,Date.parse(saved.encrypted.created_at)+lifetime-Date.now());
+  for(const event of ["pagehide","online","aeris-room-switch","aeris-room-logout"])
+    window.addEventListener(event,close,{signal:controller.signal});
+  window.addEventListener("storage",e=>{
+    if(!e.key||[snapshotKey,"wyjAccountSession","wyjAccountCache"].includes(e.key))close();
+  },{signal:controller.signal});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)lock();},{signal:controller.signal});
+  button.onclick=async()=>{
+    if(unlocked){lock();return;}
+    const pass=field.value,token=++attempt;
+    field.value="";button.disabled=true;output.replaceChildren();
+    try{
+      const data=await clientDecryptContainer(saved.encrypted,pass);
+      if(!available()||token!==attempt||!panel.isConnected)return;
+      if(data.schema_version!==schema||JSON.stringify(data.manifest)!==JSON.stringify(saved.manifest))throw Error();
+      output.textContent=data.clips.map(c=>c.text).join("\n\n——\n\n");
+      unlocked=true;field.hidden=true;button.textContent=t("lock");
+    }catch{if(token===attempt)output.textContent=t("denied");}
+    finally{button.disabled=false;}
+  };
 }

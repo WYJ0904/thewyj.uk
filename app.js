@@ -682,6 +682,7 @@ function clearSession() {
   if ($("planManager")) $("planManager").open = false;
   for (const id of ["myFeedbackList","adminFeedbackList","planEditor"]) $(id)?.replaceChildren();
   document.getElementById('pkDialog')?.close();
+  clearOfflineClips();
   window.dispatchEvent(new Event("aeris-room-logout"));
   forgetInvitation();
   if (state.account?.id) void clearLocalRoomKeys();
@@ -726,7 +727,14 @@ async function clearLocalRoomKeys(ownedOnly = false) {
   }
 }
 
+function clearOfflineClips() {
+  document.getElementById("offlineClips")?.remove();
+  localStorage.removeItem("kb.clip.offline.v1");
+  if(state.account?.id) sessionStorage.removeItem("kb.clip.v1."+encodeURIComponent(state.account.id));
+}
+
 function adoptExternalAccountSession(nextSession) {
+  clearOfflineClips();
   statusCapsule.reset();
   resetWorkspaceVisits();
   document.getElementById('pkDialog')?.close();
@@ -849,6 +857,7 @@ function applyAccount(account) {
   if (previousAccountId !== nextAccountId) {
     statusCapsule.reset();
     window.dispatchEvent(new Event("aeris-room-switch"));
+    if (previousAccountId) clearOfflineClips();
     if (previousAccountId) forgetInvitation();
     financeController?.resetAccount();
     financeCandidatesController?.hide?.();
@@ -2591,6 +2600,12 @@ function showSessionRecovery(message = t('nav.loading'), options = {}) {
   if (!options.preserveWorkspaceMount) hidePrimaryScreens();
   const recovery = $("sessionRecovery");
   const isError = Boolean(options.isError);
+  if (isError && !navigator.onLine && state.session && state.account && !isThewyjAndroidApp()
+      && localStorage.getItem("kb.clip.offline.v1")) {
+    void import("./js/knowledge/clip.js?release=20261220-aeris-joint-84c")
+      .then(({mountOfflineClips})=>mountOfflineClips(recovery))
+      .catch(()=>{ /* No private fallback when an offline module is unavailable. */ });
+  }
   recovery.dataset.recoveryState = isError ? "error" : "loading";
   recovery.classList.remove("hidden");
   recovery.setAttribute("aria-hidden", "false");
