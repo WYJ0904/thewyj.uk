@@ -56,13 +56,34 @@ function period(db, stop, width) {
       SELECT user_id,state='applied' FROM task67_operations WHERE created>=?1 AND created<?2 AND kind='wallet'
     ), funnel AS (
       SELECT user_id,max(paid) paid FROM orders GROUP BY user_id
+    ), renewals AS (
+      SELECT count(*) renewalOrders,
+        count(*) FILTER(WHERE state='applied') renewalApplied,
+        count(*) FILTER(WHERE state='pending') renewalPending,
+        count(*) FILTER(WHERE state='declined') renewalDeclined
+      FROM task67_operations WHERE kind='renewal' AND created>=?1 AND created<?2
     ), costs AS (
-      SELECT coalesce(b.bill_json,u.result_json) result FROM task69_usage u
+      SELECT coalesce(b.bill_json,u.result_json) result, json_extract(u.quote_json,'$.resource') resource,
+        a.waived FROM task69_usage u
+      LEFT JOIN task70_ai a ON a.id=u.operation_id AND a.subject=u.subject AND a.state='complete'
       LEFT JOIN task69_supplier_bill b ON b.operation_id=u.operation_id
       WHERE u.updated_at>=?4 AND u.updated_at<?5 AND u.product='aeris'
         AND u.state IN ('settled','released','refunded')
-    )
-    SELECT count(*) FILTER(WHERE current_window) AS active,
+    ), amounts AS (
+      SELECT resource,waived,json_extract(result,'$.costKind') kind,json_extract(result,'$.costMicros') micros FROM costs
+    ), expenses AS (
+      SELECT sum(micros) FILTER(WHERE kind='actual') actual,
+        sum(micros) FILTER(WHERE kind='estimated') estimated,
+        count(*) FILTER(WHERE micros IS NULL OR coalesce(kind,'') NOT IN ('actual','estimated')) missing,
+        sum(micros) FILTER(WHERE resource='ai' AND kind='actual') aiActual,
+        sum(micros) FILTER(WHERE resource='ai' AND kind='estimated') aiEstimated,
+        sum(micros) FILTER(WHERE resource='ai' AND waived=1 AND kind='actual') waivedActual,
+        sum(micros) FILTER(WHERE resource='ai' AND waived=1 AND kind='estimated') waivedEstimated,
+        sum(micros) FILTER(WHERE resource IN ('storage','capacity','expansion') AND kind='actual') storageActual,
+        sum(micros) FILTER(WHERE resource IN ('storage','capacity','expansion') AND kind='estimated') storageEstimated
+      FROM amounts
+    ), activity AS (
+      SELECT count(*) FILTER(WHERE current_window) AS active,
       count(*) FILTER(WHERE previous_window) AS cohort,
       count(*) FILTER(WHERE current_window AND previous_window) AS retained,
       (SELECT count(*) FROM retention WHERE lag=7) AS eligible7,
@@ -72,11 +93,10 @@ function period(db, stop, width) {
       count(*) FILTER(WHERE learns) AS learners,count(*) FILTER(WHERE usesAI) AS aiUsers,
       (SELECT count(*) FROM task12_users WHERE registered_at>=?1 AND registered_at<?2) AS signups,
       (SELECT count(*) FROM funnel) AS applicants,(SELECT count(*) FROM funnel WHERE paid) AS buyers,
-      (SELECT count(*) FROM task70_ai WHERE created>=?4 AND created<?5 AND state='complete' AND waived=1) AS waived,
-      (SELECT sum(json_extract(result,'$.costMicros')) FROM costs WHERE json_extract(result,'$.costKind')='actual') AS actual,
-      (SELECT sum(json_extract(result,'$.costMicros')) FROM costs WHERE json_extract(result,'$.costKind')='estimated') AS estimated,
-      (SELECT count(*) FROM costs WHERE result IS NULL OR coalesce(json_extract(result,'$.costKind'),'') NOT IN ('actual','estimated')) AS missing
-    FROM people
+      (SELECT count(*) FROM task70_ai WHERE created>=?4 AND created<?5 AND state='complete' AND waived=1) AS waived
+      FROM people
+    )
+    SELECT * FROM activity CROSS JOIN renewals CROSS JOIN expenses
   `).bind(iso(start),iso(stop),iso(start-width),start,stop,start-width);
 }
 
