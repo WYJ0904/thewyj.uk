@@ -1,4 +1,4 @@
-import { inviteAction, inviteSummary, trySettleInvites } from "./task77-invites.mjs";
+import { inviteAction, inviteHistory, inviteSummary, trySettleInvites } from "./task77-invites.mjs";
 import { subscriptions, changeRenewal, purchase, walletEnabled } from "./task67-commerce.mjs";
 import { issueCode, listCodes, previewGift, redeem, revokeCode } from "./task67-codes.mjs";
 import { logServerError } from "./server-log.mjs";
@@ -44,6 +44,7 @@ async function fireTask13AutoEmail(context, options) {
 }
 
 const ROUTES = new Map([
+  ["GET /api/membership/invitation", { mode: "read", auth: "user", limit: 30, window: 60 }],
   ["POST /api/membership/invitation", { mode: "write", auth: "user", limit: 6, window: 60, body: 512 }],
   ["POST /api/membership/purchase", { mode: "write", auth: "user", limit: 10, window: 60, body: 2048 }],
   ["POST /api/membership/renewal", { mode: "write", auth: "user", limit: 20, window: 60, body: 2048 }],
@@ -106,6 +107,10 @@ async function executeRoute(context, descriptor, account) {
   const method = context.request.method.toUpperCase();
   const db = context.env.WYJ_DB;
   if (method === "GET") {
+    if (path === "/api/membership/invitation") {
+      const history = await inviteHistory(db, account, context.env, url.searchParams);
+      return response({ ok: true, history }, 200, context);
+    }
     if (path === "/api/membership/plans") {
       return response({ ok: true, plans: await listMembershipPlans(db), payment_methods: publicPaymentMethods(), wallet_enabled: walletEnabled(context.env) }, 200, context);
     }

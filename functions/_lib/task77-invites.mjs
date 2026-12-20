@@ -10,11 +10,50 @@ export async function inviteSummary(db, user, env) {
     (SELECT code FROM task77_codes WHERE subject=?1) AS code,
     EXISTS(SELECT 1 FROM task77_links WHERE buyer=?1) AS linked,
     EXISTS(SELECT 1 FROM task77_history WHERE user_id=?1) AS paid,
+    (SELECT count(*) FROM task77_links l WHERE inviter=?1
+      AND NOT EXISTS(SELECT 1 FROM task77_sales s WHERE s.buyer=l.buyer)) AS waiting,
+    EXISTS(SELECT 1 FROM task77_sales WHERE buyer=?1) AS triggered,
     (SELECT count(*) FROM task77_sales WHERE inviter=?1 AND month=?2) AS slots,
     (SELECT count(*) FROM task13_user_memberships WHERE user_id=?1 AND source='invitation' AND status!='cancelled') AS rewards
     WHERE EXISTS(SELECT 1 FROM task77_eligible WHERE id=?1)`).bind(user.id,month).first();
   if (!row) return null;
-  return { code:row.code, linked:!!row.linked, eligible:!row.linked && !row.paid, slots:Math.min(3,row.slots), days:row.rewards*3 };
+  return { code:row.code, linked:!!row.linked, eligible:!row.linked && !row.paid, slots:Math.min(3,row.slots),
+    remaining:Math.max(0,3-row.slots), waiting:row.waiting, awaitingPurchase:!!row.linked && !row.triggered, days:row.rewards*3 };
+}
+
+// Use a personal ordinal, never the global sale sequence or a payment identifier.
+// New sales append to this account's sequence, so earlier pages keep their positions.
+export async function inviteHistory(db, user, env, params) {
+  if (!invitesEnabled(env)) throw unavailable();
+  const before=params.get('before');
+  if (params.size !== Number(before!==null) || (before!==null &&
+      (!/^[1-9][0-9]*$/.test(before) || !Number.isSafeInteger(Number(before))))) {
+    throw new Task13Error('Invalid history cursor',400,'invalid_cursor');
+  }
+  const {results}=await db.prepare(`WITH mine AS (
+      SELECT seq,month,state,buyer=?1 AS own,row_number() OVER (ORDER BY seq) AS position
+      FROM task77_sales WHERE (inviter=?1 OR buyer=?1) AND EXISTS(SELECT 1 FROM task77_eligible WHERE id=?1)
+    ), page AS (
+      SELECT * FROM mine WHERE ?2 IS NULL OR position<?2 ORDER BY position DESC LIMIT 11
+    )
+    SELECT p.position,p.month,p.own,p.state,m.starts_at,m.expires_at,m.status,
+      EXISTS(SELECT 1 FROM task77_recipients r WHERE r.seq=p.seq AND r.subject=?1) AS recipient
+    FROM page p LEFT JOIN task13_user_memberships m ON m.user_id=?1
+      AND m.source='invitation' AND m.source_ref='invite:'||p.seq
+    ORDER BY p.position DESC`).bind(user.id,before===null ? null : Number(before)).all();
+  const now=Date.now();
+  const items=results.slice(0,10).map(row=>{
+    let status=row.state;
+    if (!row.recipient) status='capped';
+    else if (row.status==='cancelled') status=row.state==='reversed' ? 'reversed' : 'cancelled';
+    else if (Date.parse(row.expires_at)<=now) status='used';
+    else if (row.state==='applied') {
+      status=row.status!=='active' ? 'review' : Date.parse(row.starts_at)>now ? 'queued' : 'active';
+    }
+    return {month:row.month,role:row.own ? 'invited' : 'inviter',status,
+      startsAt:row.starts_at,expiresAt:row.expires_at};
+  });
+  return {items,next:results.length>10 ? results[9].position : null};
 }
 
 export async function inviteAction(db, user, env, input) {
