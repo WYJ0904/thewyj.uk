@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile,readdir } from 'node:fs/promises';
 import { Miniflare } from 'miniflare';
 import { unstable_splitSqlQuery } from 'wrangler';
-import { inviteAction, inviteSummary, settleInvites } from '../functions/_lib/task77-invites.mjs';
+import { inviteAction, inviteHistory, inviteSummary, settleInvites } from '../functions/_lib/task77-invites.mjs';
 import { purchase } from '../functions/_lib/task67-commerce.mjs';
 import { membershipForBilling } from '../functions/_lib/task67-entitlements.mjs';
 import { limits } from '../functions/_lib/task70-ai.mjs';
@@ -29,6 +29,11 @@ test('authenticated links, real Task67 receipts, concurrent claims, stacked acce
   const issue=async u=>(await inviteAction(db,u,env,{action:'issue'})).invitation.code;
   const link=(u,code)=>inviteAction(db,u,env,{action:'link',code});
   const summary=u=>inviteSummary(db,u,env);
+  const history=(u,query='')=>inviteHistory(db,u,env,new URLSearchParams(query));
+  for(const q of ['before=0','before=1&before=2','before=-1','subject=user0','before=1e2','before=9007199254740992']) {
+    await assert.rejects(history(inviter,q),/Invalid history cursor/);
+  }
+  await assert.rejects(inviteHistory(db,a,{},new URLSearchParams()));
   const full='all_access_monthly', finance='finance_monthly';
   let charges=0;
   const send=async(_,input)=>{charges++;return {...input,ok:true,state:'settled',paidMicros:input.amountMicros,giftMicros:0,creditMicros:0}};
@@ -42,6 +47,8 @@ test('authenticated links, real Task67 receipts, concurrent claims, stacked acce
   await link(a,code);
   await assert.rejects(link(inviter,await issue(a)));
   await assert.rejects(link(a,await issue(b)));
+  assert.equal((await summary(inviter)).waiting,1);
+  assert.equal((await summary(a)).awaitingPurchase,true);
   await pay(inviter,full);
   const due=async()=>db.prepare("SELECT due FROM task67_subscriptions WHERE user_id=? AND plan='all_access_monthly'").bind(inviter.id).first('due');
   const initial=await due();
@@ -51,6 +58,11 @@ test('authenticated links, real Task67 receipts, concurrent claims, stacked acce
   const key=crypto.randomUUID();
   await pay(a,finance,key); await pay(a,finance,key);
   assert.equal(charges,2);
+  assert.equal((await summary(inviter)).waiting,0);
+  assert.equal((await history(a)).items[0].role,'invited');
+  assert.equal((await history(a)).items[0].status,'active');
+  assert.equal((await history(inviter)).items[0].status,'queued');
+  assert.equal((await history(owner)).items.length,0);
   assert.equal((await summary(inviter)).days,3);
   assert.equal((await summary(a)).days,3);
   assert.equal((await membershipForBilling(db,a.id)).allAccess,true);
@@ -65,6 +77,8 @@ test('authenticated links, real Task67 receipts, concurrent claims, stacked acce
   assert.equal((await summary(inviter)).days,9);
   assert.equal(Date.parse(await due())-Date.parse(initial),9*86400000);
   for(const u of [b,c,d])assert.equal((await summary(u)).days,3);
+  assert.equal((await summary(inviter)).remaining,0);
+  assert.equal((await history(inviter)).items[0].status,'capped');
   // Crossing midnight in Beijing opens another monthly allowance, without resetting existing grants.
   const stamp=await db.prepare(`SELECT strftime('%Y-%m','2026-12-31T15:59:59Z','+8 hours') AS prior,
     strftime('%Y-%m','2026-12-31T16:00:00Z','+8 hours') AS next`).first();
@@ -75,6 +89,7 @@ test('authenticated links, real Task67 receipts, concurrent claims, stacked acce
     VALUES('pending',?1,'blocked','wallet','tools_monthly','',8000000,0,'pending','lease',?2,?2)`).bind(inviter.id,isoNow()).run();
   await pay(j);
   assert.equal((await summary(j)).days,0);
+  assert.equal((await history(j)).items[0].status,'pending');
   await db.prepare("UPDATE task67_operations SET state='declined' WHERE id='pending'").run();
   assert.equal(await settleInvites({...env,TASK77_INVITES:'0'}),0);
   await settleInvites(env);
@@ -95,6 +110,8 @@ test('authenticated links, real Task67 receipts, concurrent claims, stacked acce
   await settleInvites(env);
   assert.equal((await summary(g)).days,0);
   assert.equal((await summary(f)).days,0);
+  assert.equal((await history(g)).items[0].status,'reversed');
+  assert.equal((await history(f)).items[0].status,'reversed');
   await pay(f);
   assert.equal((await summary(g)).days,0);
   const claims=await Promise.allSettled([link(h,other),link(h,code)]);
@@ -103,9 +120,25 @@ test('authenticated links, real Task67 receipts, concurrent claims, stacked acce
   await db.prepare("UPDATE task12_users SET banned=1 WHERE id=?").bind(g.id).run();
   await pay(i);
   assert.equal((await summary(i)).days,0);
+  assert.equal((await history(i)).items[0].status,'blocked');
+  assert.deepEqual(await history(g),{items:[],next:null});
   await assert.rejects(link(j,other));
   await link(k,code);
   await db.prepare("UPDATE task12_users SET deleted=1 WHERE id=?").bind(k.id).run();
   assert.equal(await summary(k),null);
+  await db.prepare("UPDATE task13_user_memberships SET expires_at='2000-01-01T00:00:00Z' WHERE user_id=? AND source='invitation'").bind(a.id).run();
+  assert.equal((await history(a)).items[0].status,'used');
+  const sale=n=>db.prepare("INSERT INTO task77_sales(buyer,inviter,source,paid_at,month) VALUES(?1,?2,?3,?4,?5)")
+    .bind('hidden-buyer'+n,owner.id,'direct:secret'+n,isoNow(),'2025-'+String(n).padStart(2,'0')).run();
+  for(let n=1;n<=11;n++) await sale(n);
+  const first=await history(owner);
+  assert.equal(first.items.length,10);
+  assert.equal(first.next,2);
+  assert.doesNotMatch(JSON.stringify(first),/secret|user|buyer|invite:|direct:/);
+  await sale(12);
+  const last=await history(owner,'before='+first.next);
+  assert.deepEqual(last.items.map(x=>x.month),['2025-01']);
+  assert.equal(last.next,null);
+  assert.deepEqual((await history(a,'before=2')).items.map(x=>x.status),['used']);
   assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results,[]);
 });

@@ -31,6 +31,12 @@ await withLocalApp(async ({after,password,db,errors})=>{
       await p.fill('#membershipInvites details input',code);
       await p.click('[data-invite="link"]');
       await p.locator('#membershipInvites details').waitFor({state:'detached'});
+      await p.click('#membershipInvites [data-older]');
+      await p.locator('#membershipInvites [data-message]').filter({hasText:'暂无奖励记录'}).waitFor();
+      for(let n=1;n<=11;n++) {
+        await db.prepare("INSERT INTO task77_sales(buyer,inviter,source,paid_at,month) VALUES(?1,?2,?3,?4,'2025-12')")
+          .bind('other-referral-'+username+n,username,'direct:secret-'+username+n,'2025-12-01T00:00:00Z').run();
+      }
       await p.route('**/api/learning/pk',route=>route.fulfill({json:{
         ok:true,result:'win',count:10,mode:'async',kind:'meaning',language:'english',now:Date.now(),
         side:'host',review:[],players:[{name:username,present:true,done:true,score:8,answered:10},{name:'private-opponent',present:true,done:true,score:5,answered:10}]
@@ -47,6 +53,22 @@ await withLocalApp(async ({after,password,db,errors})=>{
         await p.click('#membershipTabOrders');
         await p.locator('[data-invite="copy"]').waitFor();
         assert.equal(await p.locator('#membershipInvites details').count(),0);
+        const older=p.locator('#membershipInvites [data-older]');
+        const history=p.locator('#membershipInvites [data-rewards] li');
+        const request=p.waitForResponse(r=>r.url().endsWith('/api/membership/invitation'));
+        await older.click();
+        const response=await request;
+        assert.equal(response.status(),200);
+        assert.match(response.headers()['cache-control'],/no-store/);
+        assert.doesNotMatch(await response.text(),/other-referral|secret-|t40/);
+        await history.nth(9).waitFor();
+        assert.equal(await history.count(),10);
+        assert.match(await history.first().innerText(),/已达上限|Monthly limit reached|月間上限/);
+        await older.click();
+        await history.nth(10).waitFor();
+        assert.equal(await history.count(),11);
+        assert.match(await history.last().innerText(),/待发放|Awaiting grant|付与待ち/);
+        assert.equal(await older.isVisible(),false);
         assert.equal(await p.locator('#membershipInvites').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
         await p.locator('#membershipInvites').screenshot({path:out+'/'+tag+'-invite.png',mask:[p.locator('#membershipInvites input')],maskColor:'#73839a'});
         await p.goto(after+'/language/english');
