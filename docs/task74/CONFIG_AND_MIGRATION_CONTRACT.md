@@ -3,8 +3,8 @@
 ## 1. Dynamic Commercial Config Schema (`task74.config.v1`)
 
 Baseline defaults (version `0`, inherited V7.0 commercial contracts):
-- `membership`: `specialtyMonthlyCents: 800`, `dualLanguageMonthlyCents: 1500`, `allAccessMonthlyCents: 3000`, `lifetimePublicSaleEnabled: false`
-- `recharge`: `standardBonus888Micros: 112_000_000`, `memberBonus888Micros: 122_000_000`, `defaultGiftExpiryDays: 90`
+- `membership`: `specialtyMonthlyCents: 800`, `dualLanguageMonthlyCents: 2000`, `allAccessMonthlyCents: 3000`, `lifetimePublicSaleEnabled: false`
+- `recharge`: `standardBonus888Micros: 112_000_000`, `memberBonus888Micros: 112_000_000`, `defaultGiftExpiryDays: 90`
 - `ai`: `billingMultiplier: 1.0`, `memberDiscountMultiplier: 0.8`, `openaiGrantHardCapUsd: 100`, `allowCashBackfillForOpenAiGrant: false`, `guestDailyIpLimit: 10`, `guestDailyIpCostCents: 2`, `guestPlatformDailyBudgetCents: 500`, `guestPlatformMonthlyBudgetCents: 15000`
 - `storage`: `expansionStepGb: 10`, `minExpansionGb: 10`, `maxExpansionGb: 1000`, `fixedPackageMultiplier: 2.0`, `memberMeteredMultiplier: 1.6`, `protectionDays: 30`
 - `retention`: `freeDays: 180`, `specialtyDays: 240`, `fullMonthlyDays: 365`, `warningDaysBeforeDeletion: 7`, `backupGeneralDays: 30`, `backupFinanceDays: 180`
