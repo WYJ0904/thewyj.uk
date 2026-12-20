@@ -263,6 +263,11 @@ export async function handleTtsRequest(context) {
   if (!limit.allowed) return apiError("rate_limited", "语音请求过于频繁，请稍后再试", 429, requestId,
     { retryable: true, headers: { "Retry-After": "60" } });
   const active = unified(context);
+  // The existing F0 resource has no reviewed paid rate. This server-only phase
+  // keeps its provider cap and usage audit, including authenticated private cache keys.
+  const existingF0 = active && env.TASK70_SPEECH_PHASE === "existing-f0" &&
+    env.TTS_MODE === "azure" && env.AZURE_SPEECH_REGION === "eastasia" && !env.TASK70_AZURE_REVIEW;
+  const chargeSpeech = active && !existingF0;
   const auth = active && await resolveTask12Account(context);
   if (active && (!auth.authenticated || !context.request.headers.has("X-Idempotency-Key")))
     return apiError("authentication_required","请登录后使用云端语音",401,requestId);
@@ -272,6 +277,7 @@ export async function handleTtsRequest(context) {
   if (cached) {
     if (active) {
       cached.headers.set("Cache-Control","private, no-store");
+      if (!chargeSpeech) return cached;
       try { await metered(context,auth.account,"speech",TTS_DEFAULT_MODEL,{characters:units},{cached:{input:units}}); }
       catch { return apiError("ai_payment_required","请检查 AI 额度与扣费设置",402,requestId); }
     }
@@ -291,7 +297,7 @@ export async function handleTtsRequest(context) {
     // F0 has 20 synthesis transactions/minute for the whole resource. Reuse
     // the existing rate-limit table; cache hits spend no provider budget.
     const providerLimit = await enforceD1RateLimit(context, {
-      limit: integerSetting(env.TTS_AZURE_RATE_LIMIT, TTS_AZURE_RATE_LIMIT, 1, 1_000),
+      limit: integerSetting(env.TTS_AZURE_RATE_LIMIT, TTS_AZURE_RATE_LIMIT, 1, existingF0 ? TTS_AZURE_RATE_LIMIT : 1_000),
       windowSeconds: 60, scope: "tts-azure", subject: "azure-speech-resource",
     });
     if (providerLimit.degraded) return apiError("tts_unavailable", "云端语音限流服务暂时不可用，请稍后重试", 503, requestId, { retryable: true });
@@ -300,10 +306,10 @@ export async function handleTtsRequest(context) {
     attempts += 1;
     try {
       const run = () => synthesizeAzureSpeech(env, { text, language });
-      bytes = active ? (await metered(context,auth.account,"speech",TTS_DEFAULT_MODEL,{characters:units},{run})).raw : await run();
+      bytes = chargeSpeech ? (await metered(context,auth.account,"speech",TTS_DEFAULT_MODEL,{characters:units},{run})).raw : await run();
       break;
     } catch (error) {
-      if (active && !error.code) return apiError("ai_payment_required","请检查 AI 额度与扣费设置",402,requestId);
+      if (chargeSpeech && !error.code) return apiError("ai_payment_required","请检查 AI 额度与扣费设置",402,requestId);
       // No retries for auth/quota/timeouts and no fallback provider/device.
       if (!active && error.code === "tts_service_unavailable" && attempt + 1 < TTS_GENERATION_ATTEMPTS) {
         await new Promise((resolve) => setTimeout(resolve, integerSetting(env.TTS_RETRY_BASE_MS, TTS_RETRY_BASE_MS, 0, 1_000)));
