@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261220-aeris-joint-84c';
-import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261220-aeris-joint-84c';
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-84d';
+import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261220-aeris-joint-84d';
 let fieldSerial=0;
 globalThis.document?.addEventListener?.('aeris-language-change', () => {
   document.querySelectorAll('[data-password-visibility-attached]').forEach(input => {

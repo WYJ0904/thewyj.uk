@@ -1,7 +1,7 @@
-import { t } from "./i18n.js?release=20261220-aeris-joint-84c";
-import { classifyNetworkFailure } from "./api.js?release=20261220-aeris-joint-84c";
-import { createOfflineDraftStore, createOfflineOutbox, ALLOWED_OUTBOX_KINDS } from "./storage.js?release=20261220-aeris-joint-84c";
-import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261220-aeris-joint-84c";
+import { t } from "./i18n.js?release=20261220-aeris-joint-84d";
+import { classifyNetworkFailure } from "./api.js?release=20261220-aeris-joint-84d";
+import { createOfflineDraftStore, createOfflineOutbox, ALLOWED_OUTBOX_KINDS } from "./storage.js?release=20261220-aeris-joint-84d";
+import { $, escapeHtml, formatLocalDateTime } from "./ui.js?release=20261220-aeris-joint-84d";
 
 export function createOfflineRecovery(host) {
   const {

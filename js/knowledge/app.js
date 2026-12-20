@@ -1,10 +1,10 @@
-import { mountClip, forgetOfflineClips } from "./clip.js?release=20261220-aeris-joint-84c";
-import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-84c";
-import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-84c";
-import { escapeHtml } from "../core/ui.js?release=20261220-aeris-joint-84c";
-import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-84c";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261220-aeris-joint-84c";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-84c";
+import { mountClip, forgetOfflineClips } from "./clip.js?release=20261220-aeris-joint-84d";
+import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-84d";
+import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-84d";
+import { escapeHtml } from "../core/ui.js?release=20261220-aeris-joint-84d";
+import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-84d";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261220-aeris-joint-84d";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-84d";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],

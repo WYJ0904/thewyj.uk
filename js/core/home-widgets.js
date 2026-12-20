@@ -1,11 +1,11 @@
-import { bindMessages, t } from './i18n.js?release=20261220-aeris-joint-84c';
-import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261220-aeris-joint-84c";
+import { bindMessages, t } from './i18n.js?release=20261220-aeris-joint-84d';
+import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261220-aeris-joint-84d";
 import {
   MOTION,
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261220-aeris-joint-84c";
+} from "./motion.js?release=20261220-aeris-joint-84d";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -26,7 +26,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261220-aeris-joint-84c";
+} from "./home-widget-layout.js?release=20261220-aeris-joint-84d";
 
 export {
   HOME_WIDGET_VERSION,
