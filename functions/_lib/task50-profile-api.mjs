@@ -21,17 +21,24 @@ import {
   deleteProfileMedia,
   exportUserPublicProfileData,
   getMyPost,
+  getMyPostStudyPreview,
   getMyPreviewBundle,
   getMyProfileOverview,
   getPublicPostBundle,
   getPublicProfileBundle,
   getTask50QuotaConfig,
+  listMyAppeals,
+  listMyPostRevisions,
   listMyPosts,
+  listMySubmittedReports,
   listPublicReportsAdmin,
   moderatePublicContentAdmin,
+  previewCopyPublicStudy,
   publishMyPost,
   restoreMyPost,
+  searchPublicContent,
   servePublicMedia,
+  submitMyAppeal,
   submitPublicReport,
   updateMediaAlt,
   updateMyPost,
@@ -48,6 +55,7 @@ const PRIVATE_NO_STORE_HEADERS = Object.freeze({
 export const TASK50_API_ROUTES = Object.freeze([
   "GET /api/public-media/:id",
   "POST /api/public/reports",
+  "GET /api/public/search",
   "GET /api/public/u/:handle",
   "GET /api/public/u/:handle/posts",
   "GET /api/public/u/:handle/posts/:slug",
@@ -56,11 +64,17 @@ export const TASK50_API_ROUTES = Object.freeze([
   "GET /api/profile/handle-check",
   "GET /api/profile/preview",
   "GET /api/profile/export",
+  "POST /api/profile/copy-preview",
+  "GET /api/profile/reports",
+  "GET /api/profile/appeals",
+  "POST /api/profile/appeals",
   "GET /api/profile/posts",
   "POST /api/profile/posts",
   "GET /api/profile/posts/:id",
   "PUT /api/profile/posts/:id",
   "DELETE /api/profile/posts/:id",
+  "GET /api/profile/posts/:id/revisions",
+  "GET /api/profile/posts/:id/study-items",
   "POST /api/profile/posts/:id/publish",
   "POST /api/profile/posts/:id/withdraw",
   "POST /api/profile/posts/:id/restore",
@@ -216,6 +230,19 @@ export async function handleTask50ProfileRequest(context) {
         });
       }
 
+      // GET /api/public/search
+      if (pathname === "/api/public/search") {
+        const result = await searchPublicContent(context.env, {
+          q: url.searchParams.get("q") || "",
+          category: url.searchParams.get("category") || "",
+          tag: url.searchParams.get("tag") || "",
+          limit: url.searchParams.get("limit") || "20",
+        });
+        return jsonResponse({ ok: true, ...result }, 200, requestId, {
+          "Cache-Control": "no-cache, no-store, must-revalidate, no-transform",
+        });
+      }
+
       // GET /api/public/u/:handle/posts/:slug
       const postMatch = pathname.match(/^\/api\/public\/u\/([^/]+)\/posts\/([^/]+)$/);
       if (postMatch) {
@@ -256,9 +283,10 @@ export async function handleTask50ProfileRequest(context) {
     const account = flags.task13CloudReads
       ? await enrichAccountWithTask13(context.env.WYJ_DB, auth.account)
       : auth.account;
-    if (isCreatorRoute && !["GET","DELETE"].includes(method) && pathname!=="/api/profile/media/cleanup"
+    if (isCreatorRoute && !["GET", "DELETE"].includes(method)
+      && !["/api/profile/media/cleanup", "/api/profile/copy-preview", "/api/profile/appeals"].includes(pathname)
       && await protectedStorage(context.env, account.id)) {
-      return apiError("storage_protected","容量超限，暂时仅可导出和删除",403,requestId);
+      return apiError("storage_protected", "容量超限，暂时仅可导出和删除", 403, requestId);
     }
 
     if (isAdminRoute) {
@@ -266,7 +294,14 @@ export async function handleTask50ProfileRequest(context) {
         return apiError("forbidden", "需要管理员权限", 403, requestId, { headers: PRIVATE_NO_STORE_HEADERS });
       }
       if (method === "GET" && pathname === "/api/admin/public-content/reports") {
-        const data = await listPublicReportsAdmin(context.env);
+        const data = await listPublicReportsAdmin(context.env, {
+          status: url.searchParams.get("status") || "",
+          reason: url.searchParams.get("reason") || "",
+          target_type: url.searchParams.get("target_type") || "",
+          verdict: url.searchParams.get("verdict") || "",
+          q: url.searchParams.get("q") || "",
+          limit: url.searchParams.get("limit") || "100",
+        });
         return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
       }
       if (method === "POST" && pathname === "/api/admin/public-content/moderate") {
@@ -313,6 +348,24 @@ export async function handleTask50ProfileRequest(context) {
       const exported = await exportUserPublicProfileData(context.env.WYJ_DB, account.id);
       return jsonResponse({ ok: true, exported_at: new Date().toISOString(), data: exported }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }
+    if (method === "POST" && pathname === "/api/profile/copy-preview") {
+      const body = await readFileJson(context.request, 16 * 1024);
+      const preview = await previewCopyPublicStudy(context.env, account, body.copy_public || body);
+      return jsonResponse({ ok: true, ...preview }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+    if (method === "GET" && pathname === "/api/profile/reports") {
+      const result = await listMySubmittedReports(context.env, account);
+      return jsonResponse({ ok: true, ...result }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+    if (method === "GET" && pathname === "/api/profile/appeals") {
+      const result = await listMyAppeals(context.env, account, { status: url.searchParams.get("status") || "" });
+      return jsonResponse({ ok: true, ...result }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+    if (method === "POST" && pathname === "/api/profile/appeals") {
+      const body = await readFileJson(context.request, 16 * 1024);
+      const result = await submitMyAppeal(context.env, account, body, requestId);
+      return jsonResponse({ ok: true, ...result }, 201, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
 
     if (method === "GET" && pathname === "/api/profile/posts") {
       const data = await listMyPosts(context.env, account, {
@@ -329,6 +382,17 @@ export async function handleTask50ProfileRequest(context) {
       const idemKey = String(context.request.headers.get("X-Idempotency-Key") || "").trim();
       const result = await createMyPost(context.env, account, body, { idempotencyKey: idemKey, requestId });
       return jsonResponse({ ok: true, ...result }, result.statusCode || 201, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+
+    const postSubMatch = pathname.match(/^\/api\/profile\/posts\/([^/]+)\/(revisions|study-items)$/);
+    if (method === "GET" && postSubMatch) {
+      const postId = decodeURIComponent(postSubMatch[1]);
+      if (postSubMatch[2] === "revisions") {
+        const result = await listMyPostRevisions(context.env, account, postId);
+        return jsonResponse({ ok: true, ...result }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      const result = await getMyPostStudyPreview(context.env, account, postId);
+      return jsonResponse({ ok: true, ...result }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }
 
     const postActionMatch = pathname.match(/^\/api\/profile\/posts\/([^/]+)\/(publish|withdraw|restore)$/);
