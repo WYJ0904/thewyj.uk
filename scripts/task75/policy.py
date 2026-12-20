@@ -72,9 +72,10 @@ def compare(old, current, restored, now):
     }
 
 
-def retention(history, now, holds):
+def retention(history, now, holds, *, finance_dependencies=frozenset()):
     # Return a plan only. Unknown state, an incident hold or missing successor preserves the copy.
     require(isinstance(holds, set), "holds")
+    require(isinstance(finance_dependencies, (set, frozenset)), "finance dependencies")
     if not history:
         return []
     ordered = sorted(history, key=lambda x: x["at"])
@@ -98,6 +99,7 @@ def retention(history, now, holds):
     require(all(r.get("finance") and r["finance"] in r["parts"] for r in ordered),
             "finance inventory")
     keep = {r["finance"] for r in ordered if r["at"] > now - 180 * 86400}
+    keep.update(finance_dependencies)
     for r in ordered:
         if r not in expired:
             keep.update([r["root"], *r["parts"]])

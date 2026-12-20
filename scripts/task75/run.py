@@ -9,6 +9,7 @@ import time
 
 import source as s
 from bundle import create, drill, load, local, parts
+from health import STORES, read_audit
 from policy import compare, retention
 from replicate import R2, Drive, publish, recover
 from vault import encode, key, paired, require, vault
@@ -104,27 +105,34 @@ def execute(args, tag):
             and all(re.fullmatch("[a-f0-9]{64}", n) for n in holds),
             "holds",
         )
-        versions = {}
-        for line in (vault / "audit.jsonl").read_text().splitlines():
-            event = json.loads(line)
-            if event["result"] not in ("READY", "VERIFIED"):
-                continue
-            n = event["root"]
-            if n not in versions:
-                root = load(n, local, keys)
-                versions[n] = {
-                    "root": n,
-                    "parts": parts(root),
-                    "finance": root["finance"],
-                    "verified": set(),
-                    "at": root["capture"]["start"],
-                }
-            if event["result"] == "VERIFIED":
-                versions[n]["verified"].add(event["destination"])
+        now = time.time()
+        with (vault / "audit.jsonl").open(encoding="utf-8") as stream:
+            copies, captures, ready, *_ = read_audit(stream, now)
+        versions = []
+        protected = set(holds)
+        for n in set(ready) | set(captures) | {root for root, _ in copies}:
+            root = load(n, local, keys)
+            at = root["capture"]["start"]
+            if n in captures:
+                require(captures[n][0] == at, "capture mismatch")
+            verified = set()
+            for store in STORES:
+                attempt = copies.get((n, store))
+                if attempt and attempt["result"] == "VERIFIED":
+                    verified.add(store)
+                elif attempt:
+                    protected.add(n)
+            # A drill can refer to shared objects but cannot authorize retirement.
+            if n not in ready and not verified:
+                protected.add(n)
+            versions.append({
+                "root": n, "parts": parts(root), "finance": root["finance"],
+                "verified": verified, "at": at,
+            })
         record(
             {
                 "result": "PLAN",
-                "eligible": retention(list(versions.values()), time.time(), set(holds)),
+                "eligible": retention(versions, now, protected),
             }
         )
         return True

@@ -199,6 +199,58 @@ class Recovery(unittest.TestCase):
             self.assertEqual(cursor.read_text(), new)
         self.assertEqual([e["root"] for e in events if e["result"] == "BOTH_VERIFIED"], [old, new])
 
+    def test_plan_rejects_stale_success_and_protects_failed_copy(self):
+        from argparse import Namespace
+
+        day = 86400
+        clock = 200 * day
+        def snapshot(at):
+            return bundle.persist(bundle.encrypted({
+                "files": [], "finance": bundle.persist(bundle.encrypted({"start": at}, self.keys)),
+                "capture": {"start": at},
+            }, self.keys))
+
+        old, new = snapshot(day), snapshot(clock - 50)
+        (run.vault / "holds.json").write_text("[]")
+        events = [{"result": "READY", "root": old, "at": day + 1}]
+        def event(root, store, outcome):
+            events.append({"root": root, "destination": store, "result": outcome,
+                           "at": clock - 30 + len(events),
+                           "promotion": False, "objects": 0, "bytes": 0, "stored": 82,
+                           "capture": day if root == old else clock - 50})
+
+        def plan():
+            (run.vault / "audit.jsonl").write_text("\n".join(map(json.dumps, events)))
+            with patch("run.key", side_effect=self.keys), patch("run.record") as record, patch("run.time.time", return_value=clock):
+                run.execute(Namespace(mode="plan", store=None), None)
+                return record.call_args.args[0]["eligible"]
+
+        event(new, "R2", "VERIFIED")
+        event(new, "Drive", "VERIFIED")
+        self.assertIn(old, plan())
+        event(new, "Drive", "FAILED")
+        self.assertEqual(plan(), [])
+        events[-2], events[-1] = events[-1], events[-2]
+        self.assertEqual(plan(), [])
+        events[-1]["at"] = events[-2]["at"]
+        self.assertEqual(plan(), [])
+        event(new, "R2", "VERIFIED")
+        self.assertEqual(plan(), [])
+        event(new, "Drive", "VERIFIED")
+        self.assertIn(old, plan())
+        event(old, "Drive", "FAILED")
+        self.assertEqual(plan(), [])
+        event(old, "Drive", "VERIFIED")
+        self.assertIn(old, plan())
+        events[-1]["capture"] += 1
+        with self.assertRaisesRegex(RuntimeError, "capture"):
+            plan()
+        events.pop()
+        events.pop()
+        events[0].update(result="ISOLATED", destination="Drive", rtoSeconds=0,
+                         rpoSeconds=1, objects=0, bytes=0, capture=day, promotion=False)
+        self.assertEqual(plan(), [])
+
     def test_retention(self):
         now = 40 * 86400
         history = [
