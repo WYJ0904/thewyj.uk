@@ -3,6 +3,7 @@ import { userById } from './task12-service.mjs';
 import { auditStatement } from './task18-service.mjs';
 import { signedOperationsRequest } from './task68-wallet.mjs';
 import { readInviteOperations } from './task77-invites.mjs';
+import { readGuestOperations } from './task76-operations.mjs';
 
 const day = 86400000;
 const zone = 8*3600000;
@@ -165,10 +166,11 @@ export async function readOperations(env, actor, days, requestId) {
     action:'operations.read',targetType:'dashboard',targetId:'operations.v1',
     requestId,success,after:{days,end,ds},
   }).run();
-  const [local,remote,invites]=await Promise.allSettled([
+  const [local,remote,invites,guest]=await Promise.allSettled([
     aerisSummary(db,end,days),
     signedOperationsRequest(env,{subject:'operations',days,end},validateSummary),
-    readInviteOperations(db,{startIso:iso(end-days*day),stopIso:iso(end)})
+    readInviteOperations(db,{startIso:iso(end-days*day),stopIso:iso(end)}),
+    readGuestOperations(db,{startMs:end-days*day,stopMs:end,nowMs:Date.now()}),
   ]);
   const ds=remote.status==='fulfilled' && remote.value.ok ? remote.value : null;
   // A remote response may arrive after this role was revoked.
@@ -176,5 +178,5 @@ export async function readOperations(env, actor, days, requestId) {
   await audit(allowed && local.status==='fulfilled',Boolean(ds));
   if (!allowed) throw Error('Forbidden');
   if (local.status!=='fulfilled') throw local.reason;
-  return {days,end,aeris:{...local.value,invites:invites.status==='fulfilled'?invites.value:null},ds};
+  return {days,end,aeris:{...local.value,invites:invites.status==='fulfilled'?invites.value:null,guest:guest.status==='fulfilled'?guest.value:null},ds};
 }
