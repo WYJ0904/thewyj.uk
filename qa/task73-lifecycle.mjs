@@ -68,7 +68,7 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
   assert.equal((await runLifecycle(env)).disabled,true);
   await run('UPDATE task73_control SET enabled=1');
   assert.equal((await runLifecycle(env)).disabled,true);
-  env.TASK73_AUTOMATIC='1';
+  Object.assign(env,{TASK73_SCAN:'1',TASK73_REMINDERS:'1',TASK73_AUTOMATIC:'1'});
   const policy={revision:1,standard:181,specialty:241,fullMonth:366,reason:'adjust'};
   await assert.rejects(changeRetention(db,'old',policy),/POLICY_FORBIDDEN/);
   assert.equal((await changeRetention(db,'owner',policy)).revision,2);
@@ -105,6 +105,7 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
   const paused=await lifecycleOverview({...env,TASK73_AUTOMATIC:'0'},'race');
   assert.equal(paused.state,'review');
   assert.equal(paused.days,180);
+  assert.equal(paused.reviewAt,iso(now+7*DAY));
   assert.ok(!('expectedAt' in paused));
   assert.equal((await lifecycleOverview(env,'race')).state,'scheduled');
   assert.equal((await lifecycleOverview({...env,TASK73_AUTOMATIC:'0'},'forever')).state,'exempt');
@@ -115,7 +116,14 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
     return {ok:true,delivery_status:'delivered'};
   };
   assert.equal((await runLifecycle(env,{now:now-1,send})).checked,0);
-  assert.equal((await runLifecycle(env,{now,send})).notified,1);
+  const scan=await runLifecycle({...env,TASK73_REMINDERS:'0'},{now,send});
+  assert.equal(scan.paused,2);
+  assert.equal(calls,0);
+  assert.equal((await runLifecycle({...env,TASK73_AUTOMATIC:'0'},{now,send})).notified,1);
+  const pausedDue=await runLifecycle({...env,TASK73_AUTOMATIC:'0'},{now:now+8*DAY,send});
+  assert.equal(pausedDue.revoked,0);
+  assert.equal(pausedDue.paused,1);
+  assert.equal((await one("SELECT deleted FROM task12_users WHERE id='race'")).deleted,0);
   assert.equal((await lifecycleOverview(env,'lost')).state,'review');
   racing=true;
   await runLifecycle(env,{now:now+8*DAY,send});
@@ -156,6 +164,7 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
   await assert.rejects(run("DELETE FROM task73_tombstones WHERE subject='race'"));
   await assert.rejects(run("INSERT INTO task72_cleanup VALUES('g74','race','media','test',3,'pending')"),/ACCOUNT_CLOSED/);
   await run("DELETE FROM task50_media WHERE id=?",mediaId);
+  env.TASK73_SCAN='0';
   env.TASK73_AUTOMATIC='0';
   const flaky={...env,WYJ_STORAGE:{head:k=>env.WYJ_STORAGE.head(k),delete:async()=>{throw Error('offline');}}};
   const attempt=now+9*DAY;
@@ -168,7 +177,7 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
   assert.deepEqual(await runLifecycle(env,{now:attempt+120002,send}),{disabled:true,media:1});
   // Exercise the service and its D1 delivery ledger, replacing only the outbound binding.
   const messages=[];
-  const mailEnv={...env,TASK73_AUTOMATIC:'1',EMAIL_SENDING_ENABLED:'true',EMAIL:{
+  const mailEnv={...env,TASK73_SCAN:'1',TASK73_AUTOMATIC:'1',EMAIL_SENDING_ENABLED:'true',EMAIL:{
     async send(msg){
       messages.push(msg);
       return {messageId:'<local73@example.invalid>',delivered:[msg.to[0].email],queued:[]};

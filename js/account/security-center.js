@@ -1746,7 +1746,8 @@ export function createSecurityCenter({
       : lifecycle?.reason==='staff' ? dataText('dataUI.staff') : '';
     const lastLogin=dataText('dataUI.lastActive',{a:lifecycle?.lastLogin?date(lifecycle.lastLogin):dataText('dataUI.noLogin')});
     const notice=lifecycle?.state==='scheduled' ? dataText('dataUI.inactiveDate',{a:date(lifecycle.expectedAt)})
-      : dataText(lifecycle?.state==='exempt'?'dataUI.inactiveExempt':'dataUI.inactiveReview');
+      : lifecycle?.state==='exempt' ? dataText('dataUI.inactiveExempt')
+      : [lifecycle?.reviewAt && dataText('dataUI.retentionReview',{a:date(lifecycle.reviewAt)}),dataText('dataUI.inactiveReview')].filter(Boolean).join(' ');
     const amount=value=>{const digits=String(value).padStart(7,'0');return digits.slice(0,-6)+'.'+digits.slice(-6);};
     if(privacyTab==='data') {
       panelHtml=`<div class="sc-privacy-banner"><p>${esc(dataText('dataUI.baseline'))}<strong>${esc(privacyState.policy_version)}</strong> ${esc(dataText('dataUI.account'))}<strong>${esc(privacyState.account?.username||'')}</strong>${esc(dataText('dataUI.isolated'))}</p>${lifecycle?`<p id="accountLifecycle" class="task27-note">${esc(lastLogin)}<br>${esc(retention)}<br>${esc(notice)}</p>`:''}${privacyState.last_cleanup_run?`<p class="task27-note">${esc(dataText('dataUI.scheduled', {a:privacyState.last_cleanup_run.status,b:date(privacyState.last_cleanup_run.finished_at||privacyState.last_cleanup_run.started_at)}))}</p>`:''}</div>

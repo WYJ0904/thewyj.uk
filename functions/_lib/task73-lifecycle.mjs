@@ -25,9 +25,10 @@ export async function lifecycleOverview(env,subject) {
   if (!clock || !Number.isSafeInteger(clock.anchor) || clock.anchor<=0) return { state:'review' };
   const details={lastLogin:clock.logged_in ? new Date(clock.anchor).toISOString() : null,days:clock.days};
   if (!clock.days) return { ...details,state:'exempt',reason:clock.permanent?'lifetime':'staff' };
+  details.reviewAt=new Date(clock.due).toISOString();
   const wallet = await accountErasureWalletStatus(env.WYJ_DB,env,subject);
   if (wallet?.protected) return { ...details,days:0,state:'exempt',reason:'staff' };
-  if (env.TASK73_AUTOMATIC !== '1' || !wallet || clock.banned || ['review','sending','retry'].includes(clock.status) || !clock.email || wallet.blocked ||
+  if (!actions(env).automatic || !wallet || clock.banned || ['review','sending','retry'].includes(clock.status) || !clock.email || wallet.blocked ||
       await first(env.WYJ_DB,'SELECT 1 FROM task73_busy WHERE subject=?',[subject])) return { ...details,state:'review' };
   return { ...details,state:'scheduled',expectedAt:new Date(Math.max(clock.due,
     (clock.sent || Date.now())+lead)).toISOString() };
@@ -60,6 +61,18 @@ const current = `EXISTS(SELECT 1 FROM task73_clocks c WHERE subject=? AND anchor
   AND EXISTS(SELECT 1 FROM task25_feature_flags WHERE flag_key='task30_privacy_v1' AND enabled=1 AND kill_switch=0)`;
 const parameters = c => [c.subject,c.anchor,c.days,c.revision,c.security_version,c.email,c.session_version];
 
+function actions(env) {
+  const scan=env.TASK73_SCAN==='1';
+  const reminders=scan && env.TASK73_REMINDERS==='1';
+  return {scan,reminders,automatic:reminders && env.TASK73_AUTOMATIC==='1'};
+}
+
+const reviewText = {
+  'zh-CN':['请登录以延长账户保留期限','你的 Aeris 和 DS 账户即将进入长期未登录复核。自动注销目前已暂停。若恢复自动注销，最早注销时间如下。登录任一站点即可重置期限。注销会停止扣费并移除数据和文件，余额不会自动退款。如需核对，请联系 support@thewyj.uk。'],
+  en:['Sign in to extend account retention','Your Aeris and DS account is due for inactivity review. Automatic closure is paused. If it resumes, the earliest possible closure date is shown below. Sign in on either site to reset the deadline. Closure stops billing and removes files and data. Balances are not refunded automatically. Contact support@thewyj.uk for help.'],
+  ja:['ログインして保持期間を延長してください','長期間ログインがないため、Aeris と DS のアカウントは確認対象になります。自動削除は一時停止中です。再開時の最短の削除日時を以下に示します。どちらかのサイトにログインすると期限が更新されます。削除後は課金が停止し、データとファイルが削除されます。残高は自動返金されません。お問い合わせは support@thewyj.uk まで。'],
+};
+
 async function warn(env,c,now,send) {
   const db=env.WYJ_DB;
   const id='lifecycle-'+crypto.randomUUID();
@@ -74,7 +87,8 @@ async function warn(env,c,now,send) {
   let accepted=false, retry=false;
   try {
     const locale=await first(db,'SELECT locale FROM task45_display_language WHERE user_id=?',[c.subject]);
-    const [subject,text]=noticeText[locale?.locale] || noticeText['zh-CN'];
+    const copy=actions(env).automatic ? noticeText : reviewText;
+    const [subject,text]=copy[locale?.locale] || copy['zh-CN'];
     if (!await first(db,`SELECT 1 WHERE ${current}`,parameters(c))) return 'stale';
     const result=await send(env,{kind:'admin_service_notice',to:c.email,subject,
       requireVerifiedEmail:true,locale:locale?.locale || 'zh-CN',channel:'transactional',
@@ -89,6 +103,38 @@ async function warn(env,c,now,send) {
       [accepted?'sent':retry?'retry':'review',accepted?Math.max(now,Date.now()):null,id]);
   }
   return accepted?'notified':'review';
+}
+
+// A queued email is not a delivery. Correlate the single final provider event
+// to the persisted delivery and the current clock before starting seven full days.
+async function confirmQueued(env,c,now) {
+  const token=env.TASK73_ANALYTICS_TOKEN,account=env.EMAIL_CLOUDFLARE_ACCOUNT_ID;
+  if(!token || !/^[a-f0-9]{32}$/.test(account))return false;
+  const delivery=await first(env.WYJ_DB,`SELECT provider_message_id AS message,claimed FROM email_center_deliveries d
+    JOIN task73_notices n ON n.id=d.delivery_id AND d.idempotency_key=n.id
+    WHERE n.id=? AND n.subject=? AND d.target_user_id=n.subject AND d.recipient_email=? AND d.kind='admin_service_notice'
+      AND d.from_email='noreply@thewyj.uk' AND d.status='queued' AND n.status='review'`,[c.notice,c.subject,c.email]);
+  if(!delivery || !/^<[-a-zA-Z0-9._]+@thewyj[.]uk>$/.test(delivery.message)
+      || now-delivery.claimed>2*DAY || delivery.claimed>now)return false;
+  const at=ms=>JSON.stringify(new Date(ms).toISOString().replace(/\.\d{3}Z$/,'Z'));
+  const query=`{viewer{accounts(filter:{accountTag:${JSON.stringify(account)}}){
+    emailSendingAdaptive(limit:2,filter:{datetime_geq:${at(delivery.claimed-1000)},datetime_lt:${at(Math.min(now+1000,delivery.claimed+DAY-2000))},messageId:${JSON.stringify(delivery.message)}}){
+      datetime status messageId envelopeTo envelopeTos isLastEvent sampleInterval sendingDomain
+    }}}}`;
+  const response=await fetch('https://api.cloudflare.com/client/v4/graphql',{method:'POST',redirect:'error',
+    headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({query}),signal:AbortSignal.timeout(8000)});
+  if(!response.ok)return false;
+  const {data,errors}=await response.json();
+  const events=data?.viewer?.accounts?.[0]?.emailSendingAdaptive;
+  if(errors?.length || events?.length!==1)return false;
+  const e=events[0],timestamp=Date.parse(e.datetime);
+  if(e.status!=='delivered'||e.sendingDomain!=='thewyj.uk'||e.messageId!==delivery.message||e.isLastEvent!==1||
+      e.sampleInterval!==1||e.envelopeTo!==c.email||e.envelopeTos!==c.email||
+      !Number.isFinite(timestamp)||timestamp<delivery.claimed-1000||timestamp>now)return false;
+  return Boolean(await first(env.WYJ_DB,`UPDATE task73_notices SET status='sent',sent=?
+    WHERE id=? AND status='review' AND security_version=? AND ${current}
+      AND EXISTS(SELECT 1 FROM email_center_deliveries WHERE delivery_id=? AND status='queued' AND provider_message_id=?)
+    RETURNING id`,[Math.max(now,Date.now()),c.notice,c.security_version,...parameters(c),c.notice,delivery.message]));
 }
 
 async function close(env,c,wallet,now) {
@@ -128,19 +174,25 @@ export async function runLifecycle(env,{now=Date.now(),send=sendTransactionalEma
   const db=env.WYJ_DB;
   // Retries for already closed accounts must outlive the inactivity switch.
   const media=env.WYJ_STORAGE ? await cleanupLifecycleMedia(env,now) : 0;
-  if (env.TASK73_AUTOMATIC !== '1') return {disabled:true,media};
+  const {scan,reminders,automatic}=actions(env);
+  if (!scan) return {disabled:true,media};
   const candidates=await rows(db,`SELECT subject FROM task73_clocks WHERE days>0 AND anchor>0
     AND anchor+days*86400000<=? AND banned=0 AND email<>'' AND subject>(SELECT cursor FROM task73_control WHERE id=1)
     ORDER BY subject LIMIT 8`,[now+lead]);
-  const stats={checked:0,notified:0,revoked:0,review:0,stale:0,media};
+  const stats={checked:0,notified:0,revoked:0,review:0,stale:0,paused:0,media};
   for(const {subject} of candidates){
     stats.checked++;
     try {
       const c=await first(db,clockSQL,[subject]);
-      if (!c || !c.days || c.banned || !c.email || c.anchor<=0 || now<c.due-lead ||
+      if (!c || !c.days || c.anchor<=0 || now<c.due-lead ||
           (c.status==='sent' && now<c.sent+lead)) continue;
-      if ((c.status && !['sent','retry'].includes(c.status)) ||
+      if (c.status==='review' && reminders && !c.banned && c.email && await confirmQueued(env,c,now)) {
+        stats.notified++;
+        continue;
+      }
+      if (c.banned || !c.email || (c.status && !['sent','retry'].includes(c.status)) ||
          await first(db,'SELECT 1 FROM task73_busy WHERE subject=? LIMIT 1',[subject])) { stats.review++; continue; }
+      if (c.status==='sent' ? !automatic : !reminders) { stats.paused++; continue; }
       const wallet=await accountErasureWalletStatus(db,env,subject);
       if (!wallet || wallet.blocked || wallet.protected) { stats.review++; continue; }
       const action=c.status==='sent' ? await close(env,c,wallet,now) : await warn(env,c,now,send);
