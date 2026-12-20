@@ -198,6 +198,14 @@ test('1. workspace permissions matrix reports real status and prevents guest byp
   assert.equal(ap.features.find(f => f.id === 'curriculum_member_jp').reasonCode, 'membership_required');
   assert.equal(ap.features.find(f => f.id === 'curriculum_member_en').reasonCode, 'membership_required');
   assert.equal(ap.features.find(f => f.id === 'trial_archive').allowed, true);
+  const byId = id => ap.features.find(f => f.id===id);
+  assert.equal(byId('curriculum_free').route,'/curriculum');
+  assert.equal(byId('paid_external_ai').route,'/account#membership');
+  assert.equal(byId('paid_external_ai').allowed,false);
+  assert.equal(byId('member_room_create').route,'/tools/temporary-room');
+  assert.equal(byId('member_room_create').allowed,false);
+  assert.equal(byId('account_finance').allowed,false);
+  assert.equal(byId('public_study_copy').allowed,false);
 });
 
 test('2. guest lessons catalog, duplicate detection, wrong-exercise tracking and explanation recovery', async () => {

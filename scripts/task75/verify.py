@@ -119,6 +119,11 @@ def verify(p):
 
 
 APPROVED = [
+    # Full production readback after 0088, 0089 and 0090. DS remains at 0098.
+    [
+        "cfc306b9080aad2680c3f086e6aa3ae0daec740b08ff1bcb794f3e11c981b17b",
+        "163a1af14bd651de84d0d47ed91a455a8496b7f0d96ce5a1f34163cc564919c3",
+    ],
     # Reviewed full-table projection after 0087 / 0098.
     [
         "4dd4da22ead79d798434e07a22c9fdda8e148b668d6faeb9f15545d2f89c6940",
