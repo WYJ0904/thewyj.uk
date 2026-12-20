@@ -139,9 +139,10 @@ export async function readOperations(env, actor, days, requestId) {
     action:'operations.read',targetType:'dashboard',targetId:'operations.v1',
     requestId,success,after:{days,end,ds},
   }).run();
-  const [local,remote]=await Promise.allSettled([
+  const [local,remote,invites]=await Promise.allSettled([
     aerisSummary(db,end,days),
-    signedOperationsRequest(env,{subject:'operations',days,end},validateSummary)
+    signedOperationsRequest(env,{subject:'operations',days,end},validateSummary),
+    readInviteOperations(db,{startIso:iso(end-days*day),stopIso:iso(end)})
   ]);
   const ds=remote.status==='fulfilled' && remote.value.ok ? remote.value : null;
   // A remote response may arrive after this role was revoked.
@@ -149,9 +150,5 @@ export async function readOperations(env, actor, days, requestId) {
   await audit(allowed && local.status==='fulfilled',Boolean(ds));
   if (!allowed) throw Error('Forbidden');
   if (local.status!=='fulfilled') throw local.reason;
-  const invites = await readInviteOperations(db, {
-    startIso: iso(end - days * day),
-    stopIso: null,
-  }).catch(() => null);
-  return {days,end,aeris:{...local.value,invites},ds};
+  return {days,end,aeris:{...local.value,invites:invites.status==='fulfilled'?invites.value:null},ds};
 }

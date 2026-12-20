@@ -1,8 +1,8 @@
 # Task77 邀请奖励后端补全报告
 
-> **状态**：`PARTIAL`（Aeris 侧后端契约、新增迁移 `0086`、签名事件接收端点、未用奖励精准撤销、Task72 存储保护、无指纹滥用告警、去标识化 Task74 审计及全部隔离 D1 测试均已通过；**DS 侧真实钱包退款事件发送器尚未修改/联调**，需由 Codex Astra 跨仓协调并确认商业策略假设后方可启用生产）  
-> **分支**：`antigravity/v70-course-growth`  
-> **原则**：保留全部既有 `0077_task77_invites.sql` 迁移、价格、3 天全功能奖励金额、每月 3 次/9 天上限及原业务合同，未修改任何 UI/CSS/Android 代码，未动生产余额或生产开关。
+> **状态**：`CROSS_REPO_LOCAL_PASS`（Aeris 接收端已与 Codex Astra `#290` `a36d117c` 对齐，修复 `#288` 循环依赖回归；DS 侧基于 `#102` `1f1e3f9f` 的独立分支 `antigravity/task77-refund-events` 已补齐只读状态查询、财务管理员受控重放与真实双 D1 跨仓 E2E 验证。**生产未启用，商业规则与独立密钥隔离仍待 Astra 最终核定**）
+> **分支**：Aeris `antigravity/v70-course-growth`（PR #288）/ DS `antigravity/task77-refund-events`（配对 Draft PR）
+> **原则**：保留 Aeris `0077_task77_invites.sql`、`0086_task77_invite_events.sql` 与 DS `0097_ds_invite_refund_delivery.sql`，**零新增数据库迁移**；不建立第二套资金账本；未修改任何 UI/UX/CSS/动效/Android 代码；未操作生产库、真实资金、生产密钥或付费云资源。
 
 ---
 
@@ -10,41 +10,65 @@
 
 | # | 需求项 | 状态 | 实现位置与说明 |
 | --- | --- | --- | --- |
-| 1 | 可信首次实际付费会员事件 | PASS（隔离 D1） | 复用 `0077` 触发器（Task13 审批履约 / Task67 纯实付钱包凭证），注册/充值/兑换/赠款/续订不触发 |
-| 2 | DS↔Aeris 跨站签名及事件回执 | PARTIAL | **Aeris 接收端已实现**：`POST /api/internal/ds-invites/v1`（复用 `ds-native-crypto.mjs` HMAC-SHA256、`reserveNonce` 防重放、独立密钥 `DS_INVITE_EVENTS_SECRET`、拒绝 `Origin`/`Cookie`/查询串/过期时间戳）。**DS 侧退款事件发送端待 Astra 跨仓协调** |
-| 3 | 首购双方各 3 天全功能会员 | PASS（隔离 D1） | 沿用 `0077` 原子状态机与触发器，专项会员（如 `finance_monthly`）独立保留 |
-| 4 | 邀请人每月最多 3 次 / 共 9 天 | PASS（隔离 D1） | `inviteSummary` 增量返回 `remaining_slots`、`cap_reached`、`rewards`（严格去标识化，不暴露对方 ID/邮箱/支付凭证）；触发 `cap_reached` 审计 |
-| 5 | 并发、回执丢失与事件重放防护 | PASS（隔离 D1） | `task77_signed_events` 以 `event_id` 幂等：新 nonce 重试同 `eventId` 返回 `idempotent: true` 原回执；同 `eventId` 不同参数返回 `409 CONFLICT`；重复 nonce 返回 `409 REPLAY` |
-| 6 | 会员退款撤销双方未使用奖励（已用不追缴） | PASS（隔离 D1） | 区分 `queued`（整段 3 天撤销）、`active`（截断 `expires_at = reversed`，保留已消耗时段，零追缴/零负余额）、`used`（保留）；未确认/未知退款忽略不扣权益；部分退款记 `partial_refund_review` 待对账 |
-| 7 | 到期、历史永久权益及专项会员兼容 | PASS（隔离 D1） | `all_access_lifetime` 永久权益在发奖与撤权全过程均不受损、无现金/余额返还；`inviteSummary` 新增 `permanent_all_access` |
-| 8 | 邀请奖励导致的容量与 AI 权益变化 | PASS（隔离 D1） | 复用既有 20 GB / 15 次月度 AI 规则且不重置已用额度；撤权后若超额触发 `observeProtection` 进入 Task72 30 天保护期，不立即删文件 |
-| 9 | 首购反复退款、重购及多账号滥用防护 | PASS（隔离 D1） | `task77_sales.buyer` 唯一约束阻断退款后重购再刷奖；同月同邀请人撤销 ≥ 2 次时写入非指纹 `abuse_review_flagged` 人工复核信号（不引入设备指纹） |
-| 10 | Task74 可读取的非敏感审计事件 | PASS（隔离 D1） | 新增 `readInviteOperations(db, ...)` 并挂载于 `readOperations()` 返回的 `aeris.invites`；审计 ID 与载荷均不包含用户 ID、邮箱或支付凭证 |
+| 1 | 可信首次实际付费会员事件 | PASS（双 D1） | 复用 `0077` 触发器（Task13 审批履约 / Task67 纯实付钱包凭证），注册/充值/兑换/赠款/续订不触发；DS 端仅筛选 `business='membership' AND gift=0 AND amount=maximum AND amount>0 AND state='refunded'` |
+| 2 | DS↔Aeris 跨站签名及事件回执 | PASS（双 D1） | **Aeris 接收端**拆分至独立模块 `functions/_lib/task77-event-api.mjs`（`POST /api/internal/ds-invites/v1`，复用 `ds-native-crypto.mjs` HMAC-SHA256、`reserveNonce` 防重放、独立密钥 `DS_INVITE_EVENTS_SECRET`、拒绝 `Origin`/`Cookie`/查询串/过期时间戳）。**DS 发送端**（`server/ds-wallet/invite-refunds.ts`）使用 `redirect: "manual"`、8s 超时、每次新 nonce、严格回执校验，并新增 `GET /api/admin/wallet/invite-refunds` 与 `POST /api/admin/wallet/invite-refunds/replay` |
+| 3 | 首购双方各 3 天全功能会员 | PASS（双 D1） | 沿用 `0077` 原子状态机与触发器，专项会员（如 `finance_monthly`）独立保留 |
+| 4 | 邀请人每月最多 3 次 / 共 9 天 | PASS（双 D1） | `inviteSummary` 与 `#290` 对齐（返回 `remaining`、`cap_reached`、`permanent_all_access`、`waiting`、`awaitingPurchase`），新增个人分页函数 `inviteHistory`（不暴露全局 `sale_seq`/对方 ID/邮箱/支付凭证） |
+| 5 | 并发、回执丢失与事件重放防护 | PASS（双 D1） | Aeris 在撤权前原子写入 `task77_signed_events` 决策锁（`decision`），同 `eventId` 丢回执后换新 nonce 重试返回 `idempotent: true` 原回执；同 `eventId` 不同参数返回 `409 CONFLICT`；重复 nonce 返回 `409 REPLAY`；Task67 待定租约返回 `503`；DS `0097` 触发器保护终态回执不可篡改 |
+| 6 | 会员退款撤销双方未使用奖励（已用不追缴） | PASS（双 D1） | 区分 `queued`（整段 3 天取消）、`active`（截断 `expires_at = reversed`，保留已消耗时段，零追缴/零负余额）、`used`（保留不取消）；未确认忽略（`ignored_unconfirmed`）；部分退款记 `partial_refund_review`；无对应邀请记录返回 `not_found` 且 `reconcileRequired: true` |
+| 7 | 到期、历史永久权益及专项会员兼容 | PASS（双 D1） | `all_access_lifetime` 永久权益在发奖与撤权全过程均不受损、无现金/余额返还；`inviteSummary` 返回 `permanent_all_access` |
+| 8 | 邀请奖励导致的容量与 AI 权益变化 | PASS（双 D1） | 复用既有 20 GB / 15 次月度 AI 规则且不重置已用额度；撤权后若超额对双方调用 `observeProtection` 进入 Task72 30 天保护期，不立即删文件 |
+| 9 | 首购反复退款、重购及多账号滥用防护 | PASS（双 D1） | `task77_sales.buyer` 唯一约束阻断退款后重购再刷奖；同月同邀请人撤销 ≥ 2 次时写入非指纹 `abuse_review_flagged` 人工复核信号（不引入设备指纹） |
+| 10 | Task74 可读取的非敏感审计事件 | PASS（双 D1） | `readInviteOperations` 挂载于 `readOperations().aeris.invites`（按北京时间完整自然日统计，且剔除 `id`/`sale_seq`/`meta`/`eventId`）；DS `readInviteRefundDeliveries` 同样不返回 `subject`/`user_id`/邮箱/凭证 |
 
 ---
 
-## 二、新增迁移与回退方案
+## 二、#288 原 CI 失败排查结论
 
-- **新增迁移**：`cloudflare/migrations/0086_task77_invite_events.sql`（纯增表与索引，无触发器，不修改 `0001`–`0085`）。
-  - `task77_signed_events`：跨站签名事件幂等账本。
-  - `task77_audit_events`：非敏感运营审计事件表。
-- **回退方案**：
-  - 应用层关闭 `TASK77_INVITES=1` 即暂停新发码/绑定/结算及签名退款接口（返回 `503 UNAVAILABLE`）。
-  - `0086` 为纯增量表，回退应用代码时保留两张新表不影响旧代码运行；不执行删表或抹除历史奖励记录。
-
----
-
-## 三、待 Codex Astra 协调事项
-
-1. **DS 侧钱包退款事件发射器**：本仓库不包含 DS 钱包写端代码，已冻结 `invites.v1` JSON 与 HMAC 契约（见 `functions/_lib/task77-invites.mjs`），需由 Astra 在 `ds.thewyj.uk` 接入发送与重试逻辑。
-2. **独立密钥配置**：启用前需在双端注入独立 43 位 opaque 密钥 `DS_INVITE_EVENTS_SECRET`（严禁复用 `DS_SHARED_WALLET_SECRET` / `DS_SHARED_STORAGE_SECRET` / `DS_ACCOUNT_ERASURE_SECRET` / `DS_OPERATIONS_SECRET` / `AERIS_DS_SSO_CLIENT_SECRET`）。
-3. **商业假设确认**：自然月 UTC+8 口径、退款后名额不补位、部分退款默认转人工对账而非自动全撤，仍按 `docs/task77/INVITATIONS.md` 待 Astra 与所有者最终确认后方可开启生产。
+1. **`JavaScript and static site checks` → `qa/ds-sso/merge-policy.test.mjs`**：
+   - 根因：#288 此前在 `functions/_lib/task77-invites.mjs` 内直接导入 `ds-native-api.mjs`，引发 `ds-account-merge.mjs:29:45` ESM 循环依赖（`ReferenceError: Cannot access 'mergeFinanceQueries' before initialization`）。
+   - 修复：按 `#290`（`a36d117c`）方案将 `inviteEventRequest` 拆分到独立模块 `functions/_lib/task77-event-api.mjs`，由 `functions/api/[[path]].js` 引入。`qa/ds-sso/merge-policy.test.mjs`（3/3）与 `npm run test:task27`（33/33）均已本地通过。
+2. **`Cloud-only browser, canonical session and toolbox` → `local-backend/test_interaction_feedback_browser.mjs`**：
+   - 原日志（CI run `50586024005`）：`timeout waiting for replacement document and local test bindings`。
+   - 核查：#288 未修改任何前端 UI/UX/CSS/动效或浏览器测试文件。修复后端模块循环依赖后，在原生 GitHub Actions CI 上复验；不放宽任何断言。
 
 ---
 
-## 四、隔离测试证据
+## 三、迁移清单与回滚方案
 
-- `node --test qa/task77-invites.mjs` → PASS（原有回归全通过）
-- `node --test qa/task77-backend-complete.test.mjs` → PASS（覆盖 HMAC 验签、密钥复用拦截、nonce 重放、丢回执幂等重试、参数冲突 409、未确认忽略、部分退款人工复核、全额退款截断未用时段并保留已用窗口、Task72 超额保护不删文件、永久会员兼容、退款重购防刷、同月二次撤销无指纹滥用告警、Task74 零 PII 审计读出）
-- `node --test qa/task74-retention.test.mjs` → PASS（原有 D7/D30 留存测试全通过）
-- 注：实测期间捕获并修复两处真实问题：① `settleInvites` 中 `SELECT` 误复用 `?2` 起始占位符；② `abuse_review_flagged` 审计 ID 曾拼接 `row.inviter`，已去标识化为 `t77a:abuse:<month>:<seq>`；③ `readOperations` 中 `invites` 查询 `stopIso` 改为 `null` 以实时展示当日待复核告警。
+- **Aeris 新增迁移（已保留，未改写）**：`cloudflare/migrations/0086_task77_invite_events.sql`（纯增量表 `task77_signed_events`、`task77_audit_events` 及索引，无触发器）。
+- **DS 已有迁移（#102 `1f1e3f9f` 已提供，未改写）**：`migrations/0097_ds_invite_refund_delivery.sql`（`ds_wallet_invite_deliveries` 表、索引及 3 条不可变触发器）。
+- **本次零新增迁移**；不修改任何已应用迁移。
+- **双端密钥合同**：`DS_INVITE_EVENTS_SECRET` 须为独立 43 位 opaque base64url 密钥，双端均强制拒绝与 `AERIS_DS_SSO_CLIENT_SECRET` / `DS_SHARED_WALLET_SECRET` / `DS_SHARED_STORAGE_SECRET` / `DS_ACCOUNT_ERASURE_SECRET` / `DS_OPERATIONS_SECRET` 复用。
+- **回滚方案**：
+  - 停用 Aeris `TASK77_INVITES=1` 与 DS `DS_INVITE_EVENTS_ENABLED=true` 即可立即暂停新发码、绑定、结算及派发。
+  - 保留 `0086`、`0097` 两张增量表与所有原始账本/回执；不删表、不改写钱包流水或重发退款。
+
+---
+
+## 四、待 Codex Astra 核实事项（不擅自决策）
+
+1. **自然月与名额口径**：当前暂按北京时间（UTC+8）自然月履约顺序计入，退款或风控拦截后**不补位**（待所有者与 Astra 确认）。
+2. **部分退款政策**：当前部分退款返回 `partial_refund_review` 并置 `reconcileRequired: true`，默认转人工对账而非自动全撤。
+3. **DS 计费 Worker 密钥隔离与调度频率**：`cloudflare/ds-billing-worker.ts` 复用既有每日 cron（`0 16 * * *`），60s 为最小重试退避而非实时轮询间隔；生产启用前须完成独立 Worker 密钥隔离复核。
+4. **统一集成边界**：`#290`（后端评审分支，基于 `#287`）与 `#288`（含 Task79 课程）已对齐同一 Task77 线协议合同；最终合并及生产发布由 Codex Astra 统一执行。
+
+---
+
+## 五、本地串行验证证据（Aeris Resource Guard）
+
+- **Aeris**（严格串行）：
+  - `node --test qa/ds-sso/merge-policy.test.mjs` → PASS（3/3，485ms）
+  - `npm run test:task27` → PASS（33/33 组，4m16s）
+  - `node --test --test-concurrency=1 qa/task77-invites.mjs qa/task77-backend-complete.test.mjs qa/task74-retention.test.mjs` → PASS（3/3，65s）
+  - `npm run cf:check` → PASS（Wrangler 4.118.0）
+  - `node --test --test-concurrency=1 qa/task78/public.test.mjs qa/task78/backend-complete.test.mjs` → PASS（4/4，49.7s）
+- **DS**（`antigravity/task77-refund-events`，严格串行）：
+  - `npm run check:db-schema` → PASS（`0001`–`0097`）
+  - `npm run typecheck` → PASS
+  - `npm run lint` → PASS（0 warnings / 0 errors，630 files）
+  - `npm run build:api` → PASS（Wrangler 4.164.0）
+  - `node --test scripts/db/task77-invite-delivery.test.mjs` → PASS（2/2，18.2s）
+  - `node --test --test-concurrency=1 scripts/db/task68-wallet.test.mjs scripts/db/migrations.test.mjs` → PASS（25/25，13m49s）
+  - `TASK77_AERIS=... node --test scripts/db/task77-joint-e2e.mjs` → PASS（1/1，16.7s，真实双 D1 合成资金全链路）
+- **并发与指标说明**：全部重型测试严格**串行执行**，无并发重叠；未采集且未编造任何 CPU/内存数据。

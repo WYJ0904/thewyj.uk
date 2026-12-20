@@ -6,10 +6,11 @@ import { unstable_splitSqlQuery } from 'wrangler';
 import {
   inviteAction,
   inviteSummary,
-  inviteEventRequest,
+  inviteHistory,
   settleInvites,
   readInviteOperations,
 } from '../functions/_lib/task77-invites.mjs';
+import { inviteEventRequest } from '../functions/_lib/task77-event-api.mjs';
 import { base64url, unixTime } from '../functions/_lib/ds-native-crypto.mjs';
 import { purchase } from '../functions/_lib/task67-commerce.mjs';
 import { membershipForBilling } from '../functions/_lib/task67-entitlements.mjs';
@@ -122,11 +123,14 @@ test('Task77 complete backend: signed DS refunds, unused-only revocation, Task72
   await settleInvites(env);
   const invSum1 = await inviteSummary(db, lifetimeInviter, env);
   assert.equal(invSum1.slots, 1);
-  assert.equal(invSum1.remaining_slots, 2);
+  assert.equal(invSum1.remaining, 2);
   assert.equal(invSum1.cap_reached, false);
   assert.equal(invSum1.days, 3);
-  assert.equal(invSum1.rewards.length, 1);
-  assert.equal(invSum1.rewards[0].reward_state, 'active');
+  const {items} = await inviteHistory(db, lifetimeInviter, env, new URLSearchParams());
+  assert.equal(items.length, 1);
+  assert.deepEqual(Object.keys(items[0]).sort(), ['expiresAt','month','role','startsAt','status']);
+  assert.ok(!JSON.stringify(items).includes(buyerA.id));
+  assert.equal(items[0].status, 'active');
   assert.ok(!JSON.stringify(invSum1).includes(buyerA.id), 'must never leak buyer ID to inviter');
 
   // Verify specialty finance_monthly preserved independently + AI allowance not reset + permanent untouched.
@@ -195,6 +199,28 @@ test('Task77 complete backend: signed DS refunds, unused-only revocation, Task72
 
   const fullRevAt = isoNow();
   const fullEvt = { ...baseEvent, eventId: 'evt_refund_full_00001', state: 'refunded', confirmed: true, refundMicros: 8000000, refundedAt: fullRevAt };
+  for (const [patch, expected] of [
+    [{refundMicros:8000001},400],
+    [{refundMicros:100,originalMicros:100},409],
+    [{refundedAt:'2026-02-30T12:00:00Z'},400],
+    [{refundedAt:'2099-01-01T00:00:00Z'},400],
+    [{subject:buyerB.id},409],
+  ]) {
+    const invalid = await signBackchannel(env,{...fullEvt,...patch});
+    assert.equal((await inviteEventRequest({request:invalid.request,env})).status,expected);
+    assert.equal((await inviteSummary(db,buyerA,env)).days,3);
+  }
+  // An active Task67 lease delays both grants. Never confirm until revocation has committed.
+  await db.prepare(`INSERT INTO task67_operations
+    (id,user_id,request_key,kind,plan,language,amount,renew,state,lease,created,updated)
+    VALUES ('test-lease',?1,'test-lease','renewal','finance_monthly','',8000000,0,'pending','',?2,?2)`)
+    .bind(buyerA.id,isoNow()).run();
+  const busy = await signBackchannel(env,fullEvt);
+  assert.equal((await inviteEventRequest({request:busy.request,env})).status,503);
+  assert.equal((await inviteSummary(db,buyerA,env)).days,3);
+  const collision = await signBackchannel(env,{ ...fullEvt, confirmed:false });
+  assert.equal((await inviteEventRequest({ request:collision.request,env })).status,409);
+  await db.prepare("UPDATE task67_operations SET state='declined' WHERE id='test-lease'").run();
   const fullReq = await signBackchannel(env, fullEvt);
   const fullRes = await inviteEventRequest({ request: fullReq.request, env });
   assert.equal(fullRes.status, 200);
@@ -223,6 +249,11 @@ test('Task77 complete backend: signed DS refunds, unused-only revocation, Task72
   assert.equal(retryBody.outcome, 'revoked');
   const conflictReq = await signBackchannel(env, { ...fullEvt, refundMicros: 123456 });
   assert.equal((await inviteEventRequest({ request: conflictReq.request, env })).status, 409);
+
+  for (const patch of [{state:'pending'}, {confirmed:false}, {refundedAt:'2025-01-01T00:00:00Z'}]) {
+    const changed = await signBackchannel(env,{...fullEvt,...patch});
+    assert.equal((await inviteEventRequest({request:changed.request,env})).status,409);
+  }
 
   // 8. Repeat refund -> repurchase by same buyer NEVER triggers a second reward.
   await pay(buyerA, finance);
@@ -253,7 +284,7 @@ test('Task77 complete backend: signed DS refunds, unused-only revocation, Task72
   await settleInvites(env);
   const capped = await inviteSummary(db, lifetimeInviter, env);
   assert.equal(capped.slots, 3);
-  assert.equal(capped.remaining_slots, 0);
+  assert.equal(capped.remaining, 0);
   assert.equal(capped.cap_reached, true);
   // buyerD is 4th sale in month -> buyerD still gets 3 days, inviter capped at 3 slots!
   assert.equal((await inviteSummary(db, buyerD, env)).days, 3);
@@ -276,8 +307,12 @@ test('Task77 complete backend: signed DS refunds, unused-only revocation, Task72
   const opsJson = JSON.stringify(opsInv);
   assert.ok(!opsJson.includes(buyerA.id) && !opsJson.includes(lifetimeInviter.id) && !opsJson.includes('password'));
 
+  assert.ok(!opsJson.includes(fullEvt.eventId));
+  assert.ok(opsInv.events.every(item=> !('meta' in item) && !('sale_seq' in item) && !('id' in item)));
   const fullOps = await readOperations(env, admin, 30, 'req-t74-test');
   assert.ok(fullOps.aeris.invites);
-  assert.equal(fullOps.aeris.invites.partial_refund_reviews, 1);
+  // Today's activity is excluded from a window of completed Beijing days.
+  assert.equal(fullOps.aeris.invites.partial_refund_reviews, 0);
+  assert.equal(fullOps.aeris.invites.total_sales, 0);
   assert.deepEqual((await db.prepare('PRAGMA foreign_key_check').all()).results, []);
 });

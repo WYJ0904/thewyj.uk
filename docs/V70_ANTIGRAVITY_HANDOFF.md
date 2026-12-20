@@ -14,7 +14,7 @@
 | --- | --- | --- | --- |
 | Task79-JP（完整日语课程） | `PARTIAL`（内容与隔离 D1 全通；无真实音频/外部教师审校） | `e389ee6a`..`fa5ea658` | 6 个独立包（Starter/N5/N4 免费 + N3/N2/N1 付费），36 单元 / 138 课节 / 564 判分题 / 489,244 B |
 | Task79-EN（完整英语课程） | `PARTIAL`（内容与隔离 D1 全通；无真实音频/外部教师审校） | `2441d536`..`b21f6626` | 6 个独立包（A1/A2 免费 + B1/B2/C1/C2 付费），36 单元 / 144 课节 / 588 判分题 / 546,380 B |
-| Task77（邀请奖励后端补全） | `PARTIAL`（Aeris 接收端/撤权/审计/迁移全通；DS 退款发射器待跨仓联调） | `b1d2f7b5`, `e53f2d1b` | 10 项需求中 9 项 Aeris 隔离 D1 PASS，跨站签名项 Aeris 侧 PASS / DS 发送端待 Astra |
+| Task77（邀请奖励跨仓闭环） | `CROSS_REPO_LOCAL_PASS`（Aeris 接收端与 `#290` 对齐且修复 `#288` 循环依赖；DS 独立分支补齐查询/重放与真实双 D1 E2E；生产启用待 Astra 核定） | `b1d2f7b5`, `e53f2d1b` + 本轮提交 | Aeris `0086` 与 DS `0097` 均保留（零新增迁移）；详见 [`docs/task77/BACKEND_COMPLETION.md`](task77/BACKEND_COMPLETION.md) |
 | Task78（公开学习内容治理后端） | `DONE`（后端合同与隔离 D1 全通；UI 接线归 Astra） | `ee73bb45` | 11/11 后端需求 PASS，零新增迁移，独立复制归因/媒体剥离/Task72 保护/举报去重/重开审计 |
 
 ---

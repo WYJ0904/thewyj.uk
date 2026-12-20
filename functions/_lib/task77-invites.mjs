@@ -1,19 +1,17 @@
 import { isoNow, Task13Error } from './task13-model.mjs';
-import { registration, boundedBody } from './ds-native-api.mjs';
-import { opaque, verifyBackchannel } from './ds-native-crypto.mjs';
-import { reserveNonce } from './ds-native-store.mjs';
 import { observeProtection } from './task72-renewals.mjs';
 
 export const invitesEnabled = env => env?.TASK77_INVITES === '1';
 const unavailable = () => new Task13Error('Invitation unavailable',409,'invitation_unavailable');
-const reply = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const EVENT_ID_RE = /^[A-Za-z0-9._:-]{16,96}$/;
 const OP_ID_RE = /^[A-Za-z0-9._:-]{8,96}$/;
 const SUBJECT_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 
 function isValidIso(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(value)) return false;
-  return Number.isFinite(Date.parse(value));
+  const time = Date.parse(value);
+  return Number.isFinite(time) && time <= Date.now()
+    && new Date(time).toISOString().slice(0,19) === value.slice(0,19);
 }
 
 async function emitAudit(db, { id, eventType, saleSeq = null, month = '', role = '', status = '', reason = '', meta = {}, createdAt = isoNow() }) {
@@ -30,92 +28,56 @@ async function emitAudit(db, { id, eventType, saleSeq = null, month = '', role =
 
 export async function inviteSummary(db, user, env) {
   if (!invitesEnabled(env)) return null;
-  const nowIso = isoNow();
   const month = new Date(Date.now()+8*3600000).toISOString().slice(0,7);
   const row = await db.prepare(`SELECT
     (SELECT code FROM task77_codes WHERE subject=?1) AS code,
     EXISTS(SELECT 1 FROM task77_links WHERE buyer=?1) AS linked,
     EXISTS(SELECT 1 FROM task77_history WHERE user_id=?1) AS paid,
+    (SELECT count(*) FROM task77_links l WHERE inviter=?1
+      AND NOT EXISTS(SELECT 1 FROM task77_sales s WHERE s.buyer=l.buyer)) AS waiting,
+    EXISTS(SELECT 1 FROM task77_sales WHERE buyer=?1) AS triggered,
     (SELECT count(*) FROM task77_sales WHERE inviter=?1 AND month=?2) AS slots,
     (SELECT count(*) FROM task13_user_memberships WHERE user_id=?1 AND source='invitation' AND status!='cancelled') AS rewards,
     EXISTS(SELECT 1 FROM task13_user_memberships WHERE user_id=?1 AND plan_code='all_access_lifetime' AND status='active') AS permanent
     WHERE EXISTS(SELECT 1 FROM task77_eligible WHERE id=?1)`).bind(user.id,month).first();
   if (!row) return null;
-  // Never expose counterparty identity, email, username, or payment credentials.
-  const { results: saleRows } = await db.prepare(`SELECT
-      s.seq AS sale_seq,
-      CASE WHEN s.buyer=?1 THEN 'buyer' ELSE 'inviter' END AS role,
-      s.month,
-      s.state AS sale_state,
-      s.paid_at,
-      s.settled,
-      s.reversed,
-      EXISTS(SELECT 1 FROM task77_recipients r WHERE r.seq=s.seq AND r.subject=?1) AS eligible_recipient,
-      m.starts_at,
-      m.expires_at,
-      m.status AS membership_status
-    FROM task77_sales s
-    LEFT JOIN task13_user_memberships m
-      ON m.user_id=?1 AND m.source='invitation' AND m.source_ref='invite:'||s.seq
-    WHERE s.buyer=?1 OR s.inviter=?1
-    ORDER BY s.seq DESC LIMIT 50`).bind(user.id).all();
-  const rewards = (saleRows || []).map(item => {
-    let rewardState = 'pending';
-    let revokedUnusedDays = 0;
-    if (item.sale_state === 'blocked') {
-      rewardState = 'blocked';
-    } else if (item.sale_state === 'pending') {
-      rewardState = item.eligible_recipient ? 'pending' : 'cap_exceeded';
-    } else if (item.sale_state === 'reversing' || item.sale_state === 'reversed') {
-      if (!item.eligible_recipient) {
-        rewardState = 'cap_exceeded';
-      } else if (!item.membership_status) {
-        rewardState = 'revoked';
-        revokedUnusedDays = 3;
-      } else if (item.membership_status === 'cancelled') {
-        rewardState = 'revoked';
-        if (item.starts_at && item.reversed) {
-          const unusedMs = item.starts_at > item.reversed ? 3 * 86400000 : Math.max(0, 3 * 86400000 - Math.max(0, Date.parse(item.reversed) - Date.parse(item.starts_at)));
-          revokedUnusedDays = Math.round((unusedMs / 86400000) * 1000) / 1000;
-        }
-      } else {
-        rewardState = item.expires_at && item.expires_at <= nowIso ? 'used' : 'revoked';
-      }
-    } else if (!item.eligible_recipient) {
-      rewardState = 'cap_exceeded';
-    } else if (item.membership_status === 'cancelled') {
-      rewardState = 'revoked';
-    } else if (item.expires_at && item.expires_at <= nowIso) {
-      rewardState = 'used';
-    } else if (item.starts_at && item.starts_at > nowIso) {
-      rewardState = 'queued';
-    } else {
-      rewardState = 'active';
+  return { code:row.code, linked:!!row.linked, eligible:!row.linked && !row.paid, slots:Math.min(3,row.slots),
+    remaining:Math.max(0,3-row.slots), cap_reached:row.slots>=3, permanent_all_access:!!row.permanent, waiting:row.waiting, awaitingPurchase:!!row.linked && !row.triggered, days:row.rewards*3 };
+}
+
+// Use a personal ordinal, never the global sale sequence or a payment identifier.
+// New sales append to this account's sequence, so earlier pages keep their positions.
+export async function inviteHistory(db, user, env, params) {
+  if (!invitesEnabled(env)) throw unavailable();
+  const before=params.get('before');
+  if (params.size !== Number(before!==null) || (before!==null &&
+      (!/^[1-9][0-9]*$/.test(before) || !Number.isSafeInteger(Number(before))))) {
+    throw new Task13Error('Invalid history cursor',400,'invalid_cursor');
+  }
+  const {results}=await db.prepare(`WITH mine AS (
+      SELECT seq,month,state,buyer=?1 AS own,row_number() OVER (ORDER BY seq) AS position
+      FROM task77_sales WHERE (inviter=?1 OR buyer=?1) AND EXISTS(SELECT 1 FROM task77_eligible WHERE id=?1)
+    ), page AS (
+      SELECT * FROM mine WHERE ?2 IS NULL OR position<?2 ORDER BY position DESC LIMIT 11
+    )
+    SELECT p.position,p.month,p.own,p.state,m.starts_at,m.expires_at,m.status,
+      EXISTS(SELECT 1 FROM task77_recipients r WHERE r.seq=p.seq AND r.subject=?1) AS recipient
+    FROM page p LEFT JOIN task13_user_memberships m ON m.user_id=?1
+      AND m.source='invitation' AND m.source_ref='invite:'||p.seq
+    ORDER BY p.position DESC`).bind(user.id,before===null ? null : Number(before)).all();
+  const now=Date.now();
+  const items=results.slice(0,10).map(row=>{
+    let status=row.state;
+    if (!row.recipient) status='capped';
+    else if (row.status==='cancelled') status=row.state==='reversed' ? 'reversed' : 'cancelled';
+    else if (Date.parse(row.expires_at)<=now) status='used';
+    else if (row.state==='applied') {
+      status=row.status!=='active' ? 'review' : Date.parse(row.starts_at)>now ? 'queued' : 'active';
     }
-    return {
-      sale_seq: item.sale_seq,
-      role: item.role,
-      month: item.month,
-      sale_state: item.sale_state,
-      reward_state: rewardState,
-      starts_at: item.starts_at || null,
-      expires_at: item.expires_at || null,
-      revoked_unused_days: revokedUnusedDays,
-      source_ref: `invite:${item.sale_seq}`,
-    };
+    return {month:row.month,role:row.own ? 'invited' : 'inviter',status,
+      startsAt:row.starts_at,expiresAt:row.expires_at};
   });
-  const usedSlots = Math.min(3, row.slots);
-  return {
-    code: row.code,
-    linked: !!row.linked,
-    eligible: !row.linked && !row.paid,
-    slots: usedSlots,
-    remaining_slots: Math.max(0, 3 - usedSlots),
-    cap_reached: row.slots >= 3,
-    days: row.rewards * 3,
-    permanent_all_access: !!row.permanent,
-    rewards,
-  };
+  return {items,next:results.length>10 ? results[9].position : null};
 }
 
 export async function inviteAction(db, user, env, input) {
@@ -202,7 +164,7 @@ export async function settleInvites(env) {
       }
       if (env.TASK72_STORAGE === '1') {
         for (const subject of [row.buyer, row.inviter]) {
-          await observeProtection(db, subject).catch(() => {});
+          await observeProtection(db, subject);
         }
       }
       await emitAudit(db, {
@@ -285,32 +247,55 @@ export async function handleSignedInviteEvent(db, env, input) {
     || typeof input.confirmed !== 'boolean'
     || !Number.isSafeInteger(input.refundMicros) || input.refundMicros < 0
     || !Number.isSafeInteger(input.originalMicros) || input.originalMicros <= 0
-    || !isValidIso(input.refundedAt)) {
+    || input.refundMicros > input.originalMicros || !isValidIso(input.refundedAt)) {
     return { status: 400, body: { ok: false, error: 'INVALID' } };
   }
 
   const source = `wallet:${input.operationId}`;
-  const existing = await db.prepare('SELECT * FROM task77_signed_events WHERE event_id=?1').bind(input.eventId).first();
+  const now = isoNow();
+  const conflict = { status: 409, body: { ok:false, error:'CONFLICT' } };
+  const decision = JSON.stringify([input.operationId, input.subject, input.state, input.confirmed,
+    input.refundMicros, input.originalMicros, input.refundedAt]);
+  const lookup = () => db.prepare('SELECT receipt_json FROM task77_signed_events WHERE event_id=?')
+    .bind(input.eventId).first('receipt_json');
+  const replay = raw => {
+    const saved = JSON.parse(raw);
+    if (saved.decision !== decision) return conflict;
+    return saved.receipt ? { status:200, body:{ ...saved.receipt, idempotent:true } } : null;
+  };
+  const existing = await lookup();
   if (existing) {
-    if (existing.operation_id !== input.operationId || existing.buyer !== input.subject
-      || existing.refund_micros !== input.refundMicros || existing.original_micros !== input.originalMicros) {
-      return { status: 409, body: { ok: false, error: 'CONFLICT' } };
-    }
-    return { status: 200, body: { ...JSON.parse(existing.receipt_json), idempotent: true } };
+    const result = replay(existing);
+    if (result) return result;
   }
 
-  const now = isoNow();
-  const persistEvent = async (kind, state, receipt) => {
-    await db.prepare(`INSERT INTO task77_signed_events
+  const order = await db.prepare(`SELECT user_id, amount, kind, state, created FROM task67_operations WHERE id=?`)
+    .bind(input.operationId).first();
+  if (!order || order.user_id !== input.subject || order.kind !== 'wallet'
+    || order.state !== 'applied' || order.amount !== input.originalMicros
+    || Date.parse(input.refundedAt) < Date.parse(order.created)) return conflict;
+
+  // Claim the entire decision before touching rewards. An interrupted claim can
+  // only be resumed with the original payload, including confirmation and time.
+  const pending = JSON.stringify({decision});
+  if (!existing) {
+    const claim = await db.prepare(`INSERT INTO task77_signed_events
       (event_id,kind,source,buyer,operation_id,state,refund_micros,original_micros,receipt_json,received_at)
-      VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10) ON CONFLICT(event_id) DO NOTHING`)
-      .bind(input.eventId, kind, source, input.subject, input.operationId, state, input.refundMicros, input.originalMicros, JSON.stringify(receipt), now).run();
-    const saved = await db.prepare('SELECT * FROM task77_signed_events WHERE event_id=?1').bind(input.eventId).first();
-    if (saved && (saved.operation_id !== input.operationId || saved.buyer !== input.subject
-      || saved.refund_micros !== input.refundMicros || saved.original_micros !== input.originalMicros)) {
-      return { status: 409, body: { ok: false, error: 'CONFLICT' } };
+      VALUES(?1,'reconcile',?2,?3,?4,'review_required',?5,?6,?7,?8)
+      ON CONFLICT(event_id) DO NOTHING`)
+      .bind(input.eventId, source, input.subject, input.operationId, input.refundMicros,
+        input.originalMicros, pending, now).run();
+    if (!claim.meta.changes) {
+      const result = replay(await lookup());
+      if (result) return result;
     }
-    return { status: 200, body: saved ? JSON.parse(saved.receipt_json) : receipt };
+  }
+  const persistEvent = async (kind, state, receipt) => {
+    const saved = await db.prepare(`UPDATE task77_signed_events SET kind=?1,state=?2,receipt_json=?3
+      WHERE event_id=?4 AND receipt_json=?5`)
+      .bind(kind, state, JSON.stringify({decision,receipt}), input.eventId, pending).run();
+    if (saved.meta.changes) return {status:200, body:receipt};
+    return replay(await lookup()) || conflict;
   };
 
   // Unconfirmed or unknown refund receipts never revoke rewards.
@@ -341,13 +326,14 @@ export async function handleSignedInviteEvent(db, env, input) {
     return persistEvent('wallet_refund_partial', 'review_required', receipt);
   }
 
-  const sale = await db.prepare('SELECT seq,state,month FROM task77_sales WHERE source=?1 AND buyer=?2')
+  const sale = await db.prepare('SELECT seq,state,month,reversed,inviter,paid_at FROM task77_sales WHERE source=?1 AND buyer=?2')
     .bind(source, input.subject).first();
   if (!sale) {
-    const receipt = { ok: true, version: 'invites.v1', eventId: input.eventId, outcome: 'not_found', reconcileRequired: false };
+    const receipt = { ok: true, version: 'invites.v1', eventId: input.eventId, outcome: 'not_found', reconcileRequired: true };
     return persistEvent('wallet_refund', 'not_found', receipt);
   }
-  if (sale.state === 'reversed') {
+  if (Date.parse(input.refundedAt) < Date.parse(sale.paid_at)) return conflict;
+  if (sale.state === 'reversed' && sale.reversed !== input.refundedAt) {
     const receipt = { ok: true, version: 'invites.v1', eventId: input.eventId, outcome: 'already_reversed', saleSeq: sale.seq, state: 'reversed' };
     return persistEvent('wallet_refund', 'already_reversed', receipt);
   }
@@ -358,7 +344,13 @@ export async function handleSignedInviteEvent(db, env, input) {
     .bind(input.refundedAt, sale.seq, input.subject).run();
   await settleInvites(env);
   const after = await db.prepare('SELECT seq,state,month FROM task77_sales WHERE seq=?1').bind(sale.seq).first();
-  const receipt = { ok: true, version: 'invites.v1', eventId: input.eventId, outcome: 'revoked', saleSeq: sale.seq, state: after?.state || 'reversed' };
+  if (after?.state !== 'reversed') {
+    return {status:503, body:{ok:false, error:'UNAVAILABLE'}};
+  }
+  if (env.TASK72_STORAGE === '1') {
+    for (const subject of [input.subject, sale.inviter]) await observeProtection(db, subject);
+  }
+  const receipt = { ok: true, version: 'invites.v1', eventId: input.eventId, outcome: 'revoked', saleSeq: sale.seq, state: after.state };
   await emitAudit(db, {
     id: `t77a:wref:${input.eventId}`,
     eventType: 'wallet_refund_applied',
@@ -370,32 +362,6 @@ export async function handleSignedInviteEvent(db, env, input) {
     createdAt: now,
   });
   return persistEvent('wallet_refund', 'applied', receipt);
-}
-
-export async function inviteEventRequest({ request, env }) {
-  const url = new URL(request.url);
-  if (url.pathname !== '/api/internal/ds-invites/v1') return null;
-  const client = registration(env, url);
-  const secret = env.DS_INVITE_EVENTS_SECRET;
-  if (!client || client.issuer !== url.origin || client.origin !== env.AERIS_DS_SSO_ORIGIN
-    || !opaque(secret)
-    || [client.secret, env.DS_SHARED_WALLET_SECRET, env.DS_SHARED_STORAGE_SECRET, env.DS_ACCOUNT_ERASURE_SECRET, env.DS_OPERATIONS_SECRET].includes(secret)
-    || request.method !== 'POST' || url.search || request.headers.has('Origin') || request.headers.has('Cookie')) {
-    return reply({ ok: false, error: 'FORBIDDEN' }, 403);
-  }
-  let raw;
-  try { raw = await boundedBody(request); } catch { return reply({ ok: false, error: 'INVALID' }, 400); }
-  const nonce = await verifyBackchannel(request, { ...client, secret }, raw);
-  if (!nonce) return reply({ ok: false, error: 'FORBIDDEN' }, 403);
-  const db = env.WYJ_DB;
-  try {
-    if (!invitesEnabled(env)) return reply({ ok: false, error: 'UNAVAILABLE' }, 503);
-    if (!await reserveNonce(db, nonce)) return reply({ ok: false, error: 'REPLAY' }, 409);
-    const result = await handleSignedInviteEvent(db, env, JSON.parse(raw));
-    return reply(result.body, result.status);
-  } catch {
-    return reply({ ok: false, error: 'UNAVAILABLE' }, 503);
-  }
 }
 
 // Non-sensitive operational aggregates & audit events for Task74.
@@ -411,8 +377,8 @@ export async function readInviteOperations(db, { startIso, stopIso, limit = 50 }
     FROM task77_sales
     WHERE (?1 IS NULL OR paid_at>=?1) AND (?2 IS NULL OR paid_at<?2)`)
     .bind(startIso ?? null, stopIso ?? null).first();
-  let auditCounts = { cap_reached_events: 0, partial_refund_reviews: 0, unconfirmed_refunds: 0, abuse_flags: 0 };
-  let events = [];
+  let auditCounts = { cap_reached_events: null, partial_refund_reviews: null, unconfirmed_refunds: null, abuse_flags: null };
+  let events = null;
   try {
     auditCounts = await db.prepare(`SELECT
       count(*) FILTER(WHERE event_type='cap_reached') AS cap_reached_events,
@@ -422,20 +388,17 @@ export async function readInviteOperations(db, { startIso, stopIso, limit = 50 }
       FROM task77_audit_events
       WHERE (?1 IS NULL OR created_at>=?1) AND (?2 IS NULL OR created_at<?2)`)
       .bind(startIso ?? null, stopIso ?? null).first() || auditCounts;
-    const rows = await db.prepare(`SELECT id,event_type,sale_seq,month,role,status,reason,meta_json,created_at
+    const rows = await db.prepare(`SELECT event_type,month,role,status,reason,created_at
       FROM task77_audit_events
       WHERE (?1 IS NULL OR created_at>=?1) AND (?2 IS NULL OR created_at<?2)
       ORDER BY created_at DESC, id DESC LIMIT ?3`)
       .bind(startIso ?? null, stopIso ?? null, safeLimit).all();
     events = (rows.results || []).map(r => ({
-      id: r.id,
       event_type: r.event_type,
-      sale_seq: r.sale_seq,
       month: r.month,
       role: r.role,
       status: r.status,
       reason: r.reason,
-      meta: JSON.parse(r.meta_json || '{}'),
       created_at: r.created_at,
     }));
   } catch (error) {
