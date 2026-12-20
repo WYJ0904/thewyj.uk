@@ -5,3 +5,4 @@ f495c6507425b2f3b1d464f1c8c0b2670316f1216fcde14cbe106322b6c5467e  jp-complete-n3
 f59319a1d0d42729248f296afdb7e56c91336022bd768652837b03b97a557b28  jp-complete-n2-v1.json (6u/24l/98q, 84864B compact, Task49 contentSha256)
 2e7de67d639f594e9b1cab7b906c55e481300dfbd9df48486fae66a31814c14c  jp-complete-n1-v1.json (6u/24l/98q, 83903B compact, Task49 contentSha256)
 eaf6c9fd57e5f9b0de44cce56afa6784bb5f147a29b4309409c3951ee986e3d8  en-complete-a1-v1.json (6u/24l/98q, 86293B compact, Task49 contentSha256)
+58bf1198df27ab0e2b62b5dc56771bb56cbe5cbdb1cefccd3f85aa15cb99f442  en-complete-a2-v1.json (6u/24l/98q, 88672B compact, Task49 contentSha256)

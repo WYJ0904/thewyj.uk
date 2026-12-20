@@ -9,16 +9,16 @@ cefr_a1	D07	口语表达	CEFR交互/产出(自评)	studio-cefr-a1-v1	en-complete
 cefr_a1	D08	实际沟通场景	CEFR日常交际	path-cefr-a1-v2,bridge-cefr-a1-v1	en-complete-a1	enc-a1-u2-l4,enc-a1-u4-l1..l4,enc-a1-u5-l1..l3	PARTIAL	购物/点餐/问路/报时/求助/车站/失物全覆盖
 cefr_a1	D09	语篇理解、逻辑论证及语用能力	CEFR基础礼仪语用	path-cefr-a1-v2	en-complete-a1	enc-a1-u1-l1,enc-a1-u3-l4,enc-a1-u4-l2,enc-a1-u5-l2	PARTIAL	Excuse me/I'd like/Can I/请放慢语速等初级礼貌语用
 cefr_a1	D10	阶段测评、答案解析与复习安排	综合巩固	stage-cefr-a1-v1	en-complete-a1	enc-a1-u6-l1,enc-a1-u6-l2,enc-a1-u6-l3,enc-a1-u6-l4	PARTIAL	6题多题型总测与解析已交付；无外部教师独立审校
-cefr_a2	D01	系统词汇与搭配	CEFR基础词域	path-cefr-a2-v1,bridge-cefr-a2-v2	en-complete-a2	PENDING	PLANNED	待构建（免费）
-cefr_a2	D02	发音、重音与语音规则	词尾音变与弱读(无音频)	path-cefr-a2-v1	en-complete-a2	PENDING	PLANNED	IPA/重音文本说明；真实音频NOT_RUN
-cefr_a2	D03	语法体系与句型	CEFR语法核心	path-cefr-a2-v1,bridge-cefr-a2-v2	en-complete-a2	PENDING	PLANNED	待构建
-cefr_a2	D04	阅读理解	CEFR理解能力	path-cefr-a2-v1,stage-cefr-a2-v1	en-complete-a2	PENDING	PLANNED	待构建
-cefr_a2	D05	听力训练	CEFR理解能力(纯文本)	studio-cefr-a2-v1	en-complete-a2	PENDING	PLANNED	纯文本听辨稿；真实音频NOT_RUN
-cefr_a2	D06	写作表达	CEFR产出能力(自评)	studio-cefr-a2-v1	en-complete-a2	PENDING	PLANNED	待构建
-cefr_a2	D07	口语表达	CEFR交互/产出(自评)	studio-cefr-a2-v1	en-complete-a2	PENDING	PLANNED	无机器发音评估
-cefr_a2	D08	实际沟通场景	CEFR服务与旅行交际	path-cefr-a2-v1,bridge-cefr-a2-v2	en-complete-a2	PENDING	PLANNED	待构建
-cefr_a2	D09	语篇理解、逻辑论证及语用能力	CEFR礼貌度与意图	path-cefr-a2-v1	en-complete-a2	PENDING	PLANNED	待构建
-cefr_a2	D10	阶段测评、答案解析与复习安排	综合巩固	stage-cefr-a2-v1	en-complete-a2	PENDING	PLANNED	无外部教师独立审校
+cefr_a2	D01	系统词汇与搭配	CEFR基础词域	path-cefr-a2-v1,bridge-cefr-a2-v2	en-complete-a2	enc-a2-u1-l2,enc-a2-u2-l2,enc-a2-u3-l1..l4,enc-a2-u4-l4,enc-a2-u6-l1	PARTIAL	已构建并通过机检/D1/回退/自审；非官方词表
+cefr_a2	D02	发音、重音与语音规则	词尾音变与弱读(无音频)	path-cefr-a2-v1	en-complete-a2	enc-a2-u1-l1,enc-a2-u1-l4,enc-a2-u2-l3,enc-a2-u2-l4	PARTIAL	-ed(/t/,/d/,/ɪd/)、弱读(/wəz/,/əv/,/tə/,/fə/)、静音字母；真实音频NOT_RUN
+cefr_a2	D03	语法体系与句型	CEFR语法核心	path-cefr-a2-v1,bridge-cefr-a2-v2	en-complete-a2	enc-a2-u1-l1..l3,enc-a2-u2-l1..l4,enc-a2-u4-l4,enc-a2-u6-l2	PARTIAL	一般过去/过去进行/比较最高级/数量词/going to vs will/情态规则/排雷
+cefr_a2	D04	阅读理解	CEFR理解能力	path-cefr-a2-v1,stage-cefr-a2-v1	en-complete-a2	enc-a2-u4-l1,enc-a2-u5-l2,enc-a2-u6-l3	PARTIAL	收据退换政策、酒店确认单取消条款与旅行回顾短文
+cefr_a2	D05	听力训练	CEFR理解能力(纯文本)	studio-cefr-a2-v1	en-complete-a2	enc-a2-u5-l1	PARTIAL	诊所改期电话留言纯文本听辨稿；真实音频NOT_RUN
+cefr_a2	D06	写作表达	CEFR产出能力(自评)	studio-cefr-a2-v1	en-complete-a2	enc-a2-u4-l2,enc-a2-u5-l4	PARTIAL	退换货客服邮件与四步旅行回顾短文范文及自评
+cefr_a2	D07	口语表达	CEFR交互/产出(自评)	studio-cefr-a2-v1	en-complete-a2	enc-a2-u3-l2,enc-a2-u3-l3,enc-a2-u4-l3	PARTIAL	酒店报修、餐厅过敏与预约改期协商自评；无机器发音评估
+cefr_a2	D08	实际沟通场景	CEFR服务与旅行交际	path-cefr-a2-v1,bridge-cefr-a2-v2	en-complete-a2	enc-a2-u3-l1..l4,enc-a2-u4-l1..l3,enc-a2-u5-l1	PARTIAL	机场延误/酒店/餐厅过敏/药店/售后/电话留言全覆盖
+cefr_a2	D09	语篇理解、逻辑论证及语用能力	CEFR礼貌度与意图	path-cefr-a2-v1	en-complete-a2	enc-a2-u5-l3,enc-a2-u5-l4	PARTIAL	I'm afraid/Actually/Would it be possible/because-so单用原则
+cefr_a2	D10	阶段测评、答案解析与复习安排	综合巩固	stage-cefr-a2-v1	en-complete-a2	enc-a2-u6-l1,enc-a2-u6-l2,enc-a2-u6-l3,enc-a2-u6-l4	PARTIAL	6题多题型总测与解析已交付；无外部教师独立审校
 cefr_b1	D01	系统词汇与搭配	CEFR独立使用者词域	path-cefr-b1-v2,transfer-cefr-b1-v1	en-complete-b1	PENDING	PLANNED	待构建（英语/双语/全功能）
 cefr_b1	D02	发音、重音与语音规则	词重音与连读(无音频)	path-cefr-b1-v2	en-complete-b1	PENDING	PLANNED	IPA/重音文本说明；真实音频NOT_RUN
 cefr_b1	D03	语法体系与句型	CEFR独立语法体系	path-cefr-b1-v2,transfer-cefr-b1-v1	en-complete-b1	PENDING	PLANNED	待构建
