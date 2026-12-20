@@ -1,3 +1,5 @@
+import { trialOn, guestSession, guestLimit } from "./task76-guest.mjs";
+import { expansionService, protectedStorage } from "./task72-renewals.mjs";
 import { logServerError } from "./server-log.mjs";
 import { requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
@@ -35,6 +37,7 @@ import {
 } from "./task22-service.mjs";
 
 const ROUTES = new Map([
+  ["POST /api/transfer/expansion", { mode: "write", auth: "account", limit: 15, window: 60, body: 2048 }],
   ["GET /api/transfer/capabilities", { mode: "read", auth: "public", limit: 120, window: 60 }],
   ["GET /api/transfer/uploads", { mode: "read", auth: "optional", limit: 60, window: 60 }],
   ["POST /api/transfer/uploads", { mode: "write", auth: "optional", limit: 30, window: 60, body: 8 * 1024 }],
@@ -73,7 +76,7 @@ function descriptorFor(method, pathname) {
 }
 
 function guestIdFrom(context, payload = null) {
-  return String(payload?.guest_id || context.request.headers.get("X-Transfer-Guest-Id") || "").trim();
+  return context.trialGuest || String(payload?.guest_id || context.request.headers.get("X-Transfer-Guest-Id") || "").trim();
 }
 
 async function authenticate(context, requirement) {
@@ -85,7 +88,7 @@ async function authenticate(context, requirement) {
     }
     return result.account;
   }
-  if (requirement === "owner") {
+  if (requirement === "owner" || requirement === "account") {
     return apiError("authentication_required", "请先登录", 401, requestId(context));
   }
   if(requirement==='optional' && task20TokenFromRequest(context.request)) {
@@ -110,14 +113,47 @@ async function execute(context, account, descriptor) {
   const db = context.env.WYJ_DB;
   const storage = context.env.WYJ_STORAGE;
   const environment = String(context.env.WYJ_ENVIRONMENT || "development");
-  const payloadFor = (maximumBytes) => method === "GET" ? {} : readJson(context.request, maximumBytes);
+  const payloadFor = async (maximumBytes) => {
+    const body=method === "GET" ? {} : await readJson(context.request, maximumBytes);
+    if(context.trialGuest && (path.startsWith('/api/transfer/uploads') || path.endsWith('/revoke'))) body.guest_id=context.trialGuest;
+    return body;
+  };
 
   if (path === "/api/transfer/capabilities") {
-    return response({ ok: true, ...await transferCapabilities(db, account, { guest_id: url.searchParams.get("guest_id") || "" }), build: TASK22_BUILD }, 200, context, { "Cache-Control": "no-store" });
+    const usage = await transferCapabilities(db, account, { guest_id: context.trialGuest || url.searchParams.get("guest_id") || "" });
+    if (context.trialGuest) Object.assign(usage,{trial:true,storage_limit_bytes:guestLimit,
+      max_share_bytes:guestLimit,max_files_per_share:1,expiry_minutes:[30]});
+    if (usage.shared && !usage.shared.unlimited && account?.id && context.env.TASK72_STORAGE === "1") {
+      usage.expansion = await expansionService({db,env:context.env},account.id).status();
+      usage.shared.metered=usage.expansion.meterEnabled;
+    }
+    return response({ ok: true, ...usage, build: TASK22_BUILD }, 200, context, { "Cache-Control": "no-store" });
+  }
+  if (path === "/api/transfer/expansion") {
+    const payload = await payloadFor(descriptor.body);
+    requireAllowedFields(payload,new Set(["action","id","code","revision","locale","fixedGB"]));
+    const service = expansionService({db,env:context.env},account.id);
+    try {
+      const result = payload.action==="quote" ? await service.quote(payload.code,payload.revision,payload.locale,false,payload.fixedGB)
+        : payload.action==="confirm" ? await service.confirm(payload.id)
+        : payload.action==="retain" ? await service.retain(payload.id,payload.revision)
+        : payload.action==="schedule" ? await service.changeNext(payload.code,payload.revision,payload.fixedGB) : null;
+      if (!result) return apiError("invalid_action","请求无效",400,requestId(context));
+      return response({ok:true,result},200,context,{"Cache-Control":"no-store"});
+    } catch (error) {
+      const reason = ["PERIOD_UNVERIFIED","AUTOMATIC_OFF","SPENDING_LIMIT","PLAN_CHANGED","SCHEDULE_NEXT_CYCLE",
+        "PRICE_UNVERIFIED","FX_UNVERIFIED","OFFER_UNAVAILABLE","UNLIMITED","INVALID_CAPACITY"].includes(error.message)
+        ? error.message : "STORAGE_UNAVAILABLE";
+      return apiError(reason,"请刷新容量状态后重试",409,requestId(context));
+    }
+  }
+  if (descriptor.mode==="write" && path.startsWith("/api/transfer/uploads") && !path.endsWith("/abort")
+      && await protectedStorage(context.env,account?.id)) {
+    return apiError("storage_protected","容量超限，暂时仅可导出和删除",403,requestId(context));
   }
   if (method === "GET" && path === "/api/transfer/uploads") {
     return response({ ok: true, uploads: await listUploadSessions(db, account, {
-      guest_id: url.searchParams.get("guest_id") || guestIdFrom(context),
+      guest_id: context.trialGuest || url.searchParams.get("guest_id") || guestIdFrom(context),
     }) }, 200, context, { "Cache-Control": "no-store" });
   }
   if (path === "/api/transfer/uploads") {
@@ -183,6 +219,7 @@ async function execute(context, account, descriptor) {
     const download = await authorizeShareDownload(db, storage, context.env, { ...payload, id: authorizeMatch[1] }, account, {
       sessionToken: task20TokenFromRequest(context.request),
     });
+    if (trialOn(context.env)) download.trial=!!await db.prepare("SELECT 1 FROM task76_receipts WHERE share=? AND acknowledged IS NULL").bind(authorizeMatch[1]).first();
     const headers = { "Cache-Control": "private, no-store" };
     const webToken = account ? explicitWebSessionToken(context.request) : "";
     if (webToken) headers["Set-Cookie"] = webDownloadSessionCookie(context.request, webToken);
@@ -249,6 +286,12 @@ export async function handleTask22Request(context) {
     const account = await authenticate(context, descriptor.auth);
     if (account instanceof Response) return account;
     if (descriptor.mode === 'admin') await authorizeFileMaintenance(context,account);
+    if ((descriptor.auth==='optional'||url.pathname==='/api/transfer/capabilities') && !account && trialOn(context.env)) {
+      const guest=await guestSession(context);
+      if (!guest && (url.pathname.includes('/uploads') || url.pathname.endsWith('/revoke') || url.pathname.endsWith('/capabilities') || url.pathname.endsWith('/shares')))
+        return apiError('trial_expired','请先打开试玩页',401,requestId(context));
+      if(guest) context={...context,trialGuest:guest.transfer};
+    }
     if (descriptor.auth === "optional" && !account && !guestIdFrom(context)) {
       return apiError("authentication_required", "请先登录或提供访客设备标识", 401, requestId(context));
     }

@@ -5,7 +5,9 @@ import { enrichAccountWithTask13, enrichAccountsWithTask13 } from './task13-serv
 import { hasLanguageEntitlement } from './task15-model.mjs';
 import { runStructuredAi } from './task15-ai.mjs';
 import { readFeatureSnapshot, ensureTask25Schema } from './task25-service.mjs';
-import { LearningError } from './task26-mastery.mjs';
+import { cardAccess, documentQueue } from './task80-cards.mjs';
+import { diagnosisQueue } from './task82-api.mjs';
+import { LearningError, reviewQueue } from './task26-mastery.mjs';
 import { POINTS_BY_ID, basicExplanation, COURSE_VERSION } from './task26-catalog.mjs';
 import { ensureLearningSchema, issueQuestion, submitLearningEvent, readMastery, reconcileLearning, explanationContext, learningMetrics } from './task26-service.mjs';
 import { ensureWrongReviewSchema, submitWrongReview, readWrongReviews } from './task26-wrong-review.mjs';
@@ -146,7 +148,18 @@ export async function handleTask26Request(context){
     fields(input,['language']);result={...await reconcileLearning(db,actor,lang),...await readMastery(db,actor,lang)};
    }else{
     result=await readMastery(db,actor,lang);
-    if(url.pathname==='/api/learning/review'){result.points=result.points.filter(p=>p.overdue).sort((a,b)=>b.review_priority-a.review_priority);result.review_count=result.points.length;}
+    if(url.pathname==='/api/learning/review'){
+      result.points=reviewQueue(result.points);
+      result.review_count=result.points.length;
+      if(context.env.TASK82_DIAGNOSIS_ENABLED==='true' && context.env.TASK82_ACTIONS_ENABLED==='true' &&
+         snapshot.flags.adaptive_learning?.enabled && snapshot.flags.mastery_score?.enabled){
+       result.diagnosis_tasks=(await diagnosisQueue(db,actor.id,lang)).filter(task=>!input.knowledge_id||task.topic===input.knowledge_id);
+      }
+      if(context.env.TASK80_CARDS==='1' && (await cardAccess(context,actor))?.languages.includes(lang)){
+       // Keep private prompts inside the authenticated knowledge surface.
+       result.document_cards=(await documentQueue(db,actor.id,lang)).map(({id,review_priority})=>({id,review_priority}));
+      }
+    }
     if(input.knowledge_id)result.points=result.points.filter(p=>p.knowledge_id===input.knowledge_id);
    }
   }

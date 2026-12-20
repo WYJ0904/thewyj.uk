@@ -1,4 +1,4 @@
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261221-aeris-v70-r1';
 
 export const pdfCopy = {
   'pages': ["PDF 至少需要一页","A PDF needs at least one page.","PDF には 1 ページ以上必要です。"],
@@ -127,7 +127,7 @@ function wrapText(context, value, maximumWidth) {
   return lines;
 }
 
-function canvasToJpeg(canvas) {
+export function canvasToJpeg(canvas) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(async (blob) => {
       if (!blob) {

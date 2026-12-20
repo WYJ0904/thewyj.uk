@@ -1,3 +1,6 @@
+import { publicStudyEnabled, recordScreening, studyKind } from "./task78-public.mjs";
+import { fundStorageGrowth, protectedStorage } from "./task72-renewals.mjs";
+import { sharedSummary, sharedBase, reserveMedia } from "./task71-storage.mjs";
 import { computeWordMetrics, extractMarkdownPlainSummary } from "../../js/profile/markdown.js";
 import { sha256Hex } from "./cloudflare-foundation.mjs";
 import { resolveAccountQuotaTier } from "./task48-knowledge-service.mjs";
@@ -214,8 +217,10 @@ export async function getMyProfileOverview(env, account) {
     [account.id],
   );
   return {
+    study_materials: publicStudyEnabled(env),
     profile: ownerProfileDto(profileRow, handleChangeEligibility(profileRow)),
     quota,
+    shared: await sharedSummary(db, account.id),
     usage,
     media: mediaRows.map((m) => ({
       id: m.id,
@@ -558,7 +563,31 @@ export async function createMyPost(env, account, input = {}, { idempotencyKey = 
   const db = env.WYJ_DB;
   await ensureTask50Schema(db);
 
+  let studySource;
+  if (input.copy_public) {
+    if (!publicStudyEnabled(env)) throw new Task50Error("public_post_not_found","Unavailable",404);
+    const {handle,slug} = input.copy_public;
+    const {post} = await getPublicPostBundle(env,handle,slug);
+    // Never transfer media ownership, drafts, an unlisted URL or search preferences.
+    if (post?.visibility !== "public" || !studyKind(post.category)) {
+      throw new Task50Error("public_post_not_found","Unavailable",404);
+    }
+    if (Object.hasOwn(input.copy_public,"updated_at") && input.copy_public.updated_at !== post.updated_at) {
+      throw new Task50Error("study_source_changed","Publication changed",409);
+    }
+    studySource = { id:post.id, updated_at:post.updated_at, slug:post.slug, handle:normalizeHandle(handle), title:post.title };
+    // Never transfer media ownership, drafts, an unlisted URL or search preferences.
+    const content = post.content_md
+      .replace(/!\[([^\]\n]*)\]\([^\n)]*\)/gu,"$1")
+      .replace(/\[([^\]\n]*)\]\([^)\n]*\/api\/public-media\/[^)\n]*\)/gu,"$1")
+      .replace(/\/api\/public-media\/[A-Za-z0-9_-]{8,96}/gu,"");
+    input = { title:post.title, category:post.category, content_md:content,
+      visibility:"private",allow_search_index:false };
+  }
   const runCreate = async () => {
+    if (await protectedStorage(env, account.id)) {
+      throw new Task50Error("storage_protected", "容量超限，暂时仅可导出和删除", 403);
+    }
     const quota = await getTask50QuotaConfig(db, account, env);
     const usage = await getUserTask50Usage(db, account.id);
     if (usage.totalPosts >= quota.maxPosts) {
@@ -600,13 +629,20 @@ export async function createMyPost(env, account, input = {}, { idempotencyKey = 
     if (isPinned) {
       await runSql(db, "UPDATE task50_posts SET is_pinned = 0 WHERE user_id = ?1 AND is_pinned = 1", [account.id]);
     }
-    await runSql(
+    // Revalidate in the insert itself. The source may have been withdrawn or
+    // moderated while the copy request was checking the recipient's quota.
+    const sourceGuard = studySource ? `WHERE EXISTS (
+      SELECT 1 FROM task50_posts s JOIN task50_profiles p ON p.user_id=s.user_id
+      WHERE s.id=?16 AND s.published_updated_at=?17 AND s.slug=?18 AND p.handle_normalized=?19
+        AND s.status='published' AND s.visibility='public' AND s.moderation_status='active'
+        AND p.is_public=1 AND p.takedown_status='none')` : "";
+    const inserted = await runSql(
       db,
       `INSERT INTO task50_posts (
         id, user_id, slug, visibility, status, is_pinned, allow_search_index,
         draft_title, draft_summary, draft_content_md, draft_cover_media_id, draft_category, draft_tags_json, draft_updated_at,
         has_unpublished_changes, word_count, reading_minutes, revision, created_at, updated_at
-      ) VALUES (?1, ?2, ?3, ?4, 'draft', ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 1, ?14, ?15, 1, ?13, ?13)`,
+      ) SELECT ?1, ?2, ?3, ?4, 'draft', ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 1, ?14, ?15, 1, ?13, ?13 ${sourceGuard}`,
       [
         postId,
         account.id,
@@ -623,8 +659,12 @@ export async function createMyPost(env, account, input = {}, { idempotencyKey = 
         now,
         metrics.wordCount,
         metrics.readingMinutes,
+        ...(studySource ? [studySource.id,studySource.updated_at,studySource.slug,studySource.handle] : []),
       ],
     );
+    if (studySource && inserted.meta.changes !== 1) {
+      throw new Task50Error("public_post_not_found","Unavailable",404);
+    }
     if (isPinned) {
       await runSql(
         db,
@@ -635,16 +675,19 @@ export async function createMyPost(env, account, input = {}, { idempotencyKey = 
 
     const profile = await firstRow(db, "SELECT handle FROM task50_profiles WHERE user_id = ?1", [account.id]);
     const created = await firstRow(db, "SELECT * FROM task50_posts WHERE id = ?1", [postId]);
+    const sourceAttribution = studySource
+      ? { handle: studySource.handle, slug: studySource.slug, post_id: studySource.id, title: studySource.title, copied_at: now }
+      : null;
     await writeTask50Audit(db, {
       actorId: account.id,
       targetUserId: account.id,
       targetType: "post",
       targetId: postId,
-      action: "post_draft_created",
-      summary: { slug, visibility },
+      action: studySource ? "post_copied_from_public" : "post_draft_created",
+      summary: { slug, visibility, ...(sourceAttribution ? { source_attribution: sourceAttribution } : {}) },
       requestId,
     });
-    return { post: ownerPostDto(created, profile?.handle || "") };
+    return { post: ownerPostDto(created, profile?.handle || ""), ...(sourceAttribution ? { source_attribution: sourceAttribution } : {}) };
   };
 
   if (idempotencyKey) {
@@ -654,6 +697,7 @@ export async function createMyPost(env, account, input = {}, { idempotencyKey = 
       ownerKey: account.id,
       idempotencyKey,
       payload: {
+        ...(studySource ? { studySource } : {}),
         title: input.title || "",
         slug: input.slug || "",
         visibility: input.visibility || "public",
@@ -1087,7 +1131,8 @@ export async function uploadProfileMedia(env, account, { fileName, declaredMime,
   if (usage.mediaCount >= quota.maxMediaCount) {
     throw new Task50Error("profile_media_count_exceeded", `已达到媒体数量上限（${quota.maxMediaCount} 张）`, 429);
   }
-  if (usage.mediaBytes + bytes.byteLength > quota.maxMediaBytes) {
+  const base = await sharedBase(db, account.id);
+  if (base === undefined && usage.mediaBytes + bytes.byteLength > quota.maxMediaBytes) {
     throw new Task50Error("profile_media_storage_exceeded", "图片存储容量已达账户上限，请清理未使用的图片后重试", 429);
   }
 
@@ -1098,18 +1143,22 @@ export async function uploadProfileMedia(env, account, { fileName, declaredMime,
   const cleanAlt = cleanPlainText(altText, 200);
   const now = nowIso();
 
-  await env.WYJ_STORAGE.put(r2Key, bytes, {
-    httpMetadata: { contentType: validated.mimeType },
-    customMetadata: { user_id: account.id, media_id: mediaId, purpose: cleanPurpose },
-  });
-  await recordMeteredUsage(db, {
-    serviceKey: "r2_ops",
-    userId: account.id,
-    r2ClassAOps: 1,
-    r2BytesAdded: bytes.byteLength,
-  }).catch(() => {});
-
+  if (base!=null) await fundStorageGrowth(env,account.id,bytes.byteLength);
+  if (base !== undefined && !await reserveMedia(db, account.id, mediaId, r2Key, bytes.byteLength, base)) {
+    throw new Task50Error("profile_media_storage_exceeded", "共享容量或并发上传数已达上限", 413);
+  }
   try {
+    await env.WYJ_STORAGE.put(r2Key, bytes, {
+      httpMetadata: { contentType: validated.mimeType },
+      customMetadata: { user_id: account.id, media_id: mediaId, purpose: cleanPurpose },
+    });
+    await recordMeteredUsage(db, {
+      serviceKey: "r2_ops",
+      userId: account.id,
+      r2ClassAOps: 1,
+      r2BytesAdded: bytes.byteLength,
+    }).catch(() => {});
+
     await runSql(
       db,
       `INSERT INTO task50_media (
@@ -1132,7 +1181,12 @@ export async function uploadProfileMedia(env, account, { fileName, declaredMime,
       ],
     );
   } catch (error) {
-    await env.WYJ_STORAGE.delete(r2Key).catch(() => {});
+    if (base === undefined) {
+      await env.WYJ_STORAGE.delete(r2Key).catch(() => {});
+    } else {
+      // Lost D1 acknowledgements must never cause deletion of a published object.
+      await db.prepare("UPDATE task71_media_pending SET expires_at=0 WHERE id=?").bind(mediaId).run();
+    }
     throw error;
   }
 
@@ -1186,29 +1240,19 @@ export async function deleteProfileMedia(env, account, rawMediaId) {
     await env.WYJ_STORAGE.delete(row.r2_key).catch(() => {});
   }
   const now = nowIso();
-  await runSql(
-    db,
-    "UPDATE task50_media SET status = 'deleted', deleted_at = ?3, updated_at = ?3 WHERE id = ?1 AND user_id = ?2",
-    [mediaId, account.id, now],
-  );
-  await runSql(
-    db,
-    `UPDATE task50_profiles SET
+  await db.batch([
+    db.prepare("UPDATE task50_media SET status = 'deleted', deleted_at = ?3, updated_at = ?3 WHERE id = ?1 AND user_id = ?2").bind(mediaId, account.id, now),
+    db.prepare(`UPDATE task50_profiles SET
        avatar_media_id = CASE WHEN avatar_media_id = ?2 THEN '' ELSE avatar_media_id END,
        cover_media_id = CASE WHEN cover_media_id = ?2 THEN '' ELSE cover_media_id END,
        updated_at = ?3
-     WHERE user_id = ?1 AND (avatar_media_id = ?2 OR cover_media_id = ?2)`,
-    [account.id, mediaId, now],
-  );
-  await runSql(
-    db,
-    `UPDATE task50_posts SET
+     WHERE user_id = ?1 AND (avatar_media_id = ?2 OR cover_media_id = ?2)`).bind(account.id, mediaId, now),
+    db.prepare(`UPDATE task50_posts SET
        draft_cover_media_id = CASE WHEN draft_cover_media_id = ?2 THEN '' ELSE draft_cover_media_id END,
        published_cover_media_id = CASE WHEN published_cover_media_id = ?2 THEN '' ELSE published_cover_media_id END,
        updated_at = ?3
-     WHERE user_id = ?1 AND (draft_cover_media_id = ?2 OR published_cover_media_id = ?2)`,
-    [account.id, mediaId, now],
-  );
+     WHERE user_id = ?1 AND (draft_cover_media_id = ?2 OR published_cover_media_id = ?2)`).bind(account.id, mediaId, now),
+  ]);
   return { deleted: true, id: mediaId };
 }
 
@@ -1357,6 +1401,11 @@ export async function resolvePublicProfileRecord(db, rawHandle) {
     if (Number(profile.is_public) !== 1 || profile.takedown_status !== "none") {
       return { status: "not_found" };
     }
+    if (profile.pinned_post_id && !await firstRow(db,
+      `SELECT id FROM task50_posts WHERE id=?1 AND user_id=?2 AND visibility='public'
+         AND status='published' AND moderation_status='active'`, [profile.pinned_post_id,profile.user_id])) {
+      profile.pinned_post_id = "";
+    }
     return { status: "ok", profile };
   }
 
@@ -1418,6 +1467,7 @@ export async function getPublicProfileBundle(env, rawHandle, query = {}) {
   return {
     redirected: false,
     profile: publicProfileDto(profile),
+    study_materials: publicStudyEnabled(env),
     posts: filteredPosts,
     categories: [...categories],
     tags: [...tags],
@@ -1453,6 +1503,7 @@ export async function getPublicPostBundle(env, rawHandle, rawSlug) {
   return {
     redirected: false,
     profile: publicProfileDto(profile),
+    study_materials: publicStudyEnabled(env),
     post: publicPostDetailDto(post, profile.handle),
     indexable: Boolean(profile.allow_search_index) && post.visibility === "public" && Boolean(post.allow_search_index),
   };
@@ -1602,11 +1653,13 @@ export async function submitPublicReport(env, { targetType, handle, slug = "", r
   }
   const profile = resolved.profile;
   let targetId = profile.handle;
+  let post;
   if (type === "post") {
     const cleanSlug = String(slug || "").trim().toLowerCase();
-    const post = await firstRow(
+    post = await firstRow(
       db,
-      `SELECT id FROM task50_posts
+      `SELECT id,slug,revision,published_title,published_summary,published_content_md,
+              published_category,published_tags_json,published_cover_media_id FROM task50_posts
        WHERE user_id = ?1 AND slug = ?2 AND status = 'published' AND visibility IN ('public', 'unlisted') AND moderation_status = 'active'`,
       [profile.user_id, cleanSlug],
     );
@@ -1616,6 +1669,12 @@ export async function submitPublicReport(env, { targetType, handle, slug = "", r
 
   const reportId = `rep_${crypto.randomUUID().replaceAll("-", "").slice(0, 20)}`;
   const now = nowIso();
+  if (publicStudyEnabled(env)) {
+    return recordScreening(db, {
+      id: reportId, type, target: targetId, owner: profile.user_id, profile: publicProfileDto(profile), post,
+      reason: cleanReason, details: cleanDetails, reporter: reporterUserId, ipHash, now, requestId,
+    });
+  }
   await runSql(
     db,
     `INSERT INTO task50_reports (
@@ -1644,7 +1703,10 @@ export async function listPublicReportsAdmin(env) {
     `SELECT r.id, r.target_type, r.target_id, r.target_user_id, r.reason, r.details, r.status,
             r.resolution_note, r.resolved_by, r.resolved_at, r.created_at,
             pr.handle AS profile_handle, pr.is_public AS profile_is_public, pr.takedown_status AS profile_takedown_status,
-            po.slug AS post_slug, po.published_title AS post_title, po.status AS post_status,
+            CASE WHEN pr.is_public=1 AND po.status='published' AND po.visibility IN ('public','unlisted')
+              THEN po.slug ELSE '' END AS post_slug,
+            CASE WHEN pr.is_public=1 AND po.status='published' AND po.visibility IN ('public','unlisted')
+              THEN po.published_title ELSE '' END AS post_title, po.status AS post_status,
             po.visibility AS post_visibility, po.moderation_status AS post_moderation_status
      FROM task50_reports r
      LEFT JOIN task50_profiles pr ON pr.user_id = r.target_user_id
@@ -1655,10 +1717,10 @@ export async function listPublicReportsAdmin(env) {
     db,
     `SELECT id, actor_id, target_user_id, target_type, target_id, action, summary_json, created_at
      FROM task50_audit_logs
-     WHERE action IN ('admin_takedown_post', 'admin_restore_post', 'admin_takedown_profile', 'admin_restore_profile', 'admin_resolve_report', 'admin_dismiss_report')
+     WHERE action IN ('screen_dismiss_report', 'screen_refer_report', 'admin_takedown_post', 'admin_restore_post', 'admin_takedown_profile', 'admin_restore_profile', 'admin_resolve_report', 'admin_dismiss_report', 'admin_reopen_report')
      ORDER BY created_at DESC LIMIT 60`,
   );
-  return { reports, audits };
+  return { reports, audits, study_materials: publicStudyEnabled(env) };
 }
 
 export async function moderatePublicContentAdmin(env, adminAccount, input = {}, requestId = "") {
@@ -1673,6 +1735,17 @@ export async function moderatePublicContentAdmin(env, adminAccount, input = {}, 
   }
   const now = nowIso();
 
+  if (reportId && publicStudyEnabled(env) && (action.startsWith("takedown_") || action.startsWith("restore_"))) {
+    const type = action.endsWith("_post") ? "post" : "profile";
+    const found = await firstRow(db, `SELECT r.id FROM task50_reports r
+      JOIN task50_profiles p ON p.user_id=r.target_user_id
+      WHERE r.id=?1 AND r.target_type=?2 AND (
+        (?2='profile' AND p.handle=?3) OR
+        (?2='post' AND r.target_id=?3 AND EXISTS (
+          SELECT 1 FROM task50_posts WHERE id=r.target_id AND user_id=r.target_user_id
+            AND status='published' AND visibility IN ('public','unlisted'))))`, [reportId,type,targetId]);
+    if (!found) throw new Task50Error("report_target_not_found","Unavailable",404);
+  }
   if (action === "takedown_post" || action === "restore_post") {
     const post = await firstRow(db, "SELECT id, user_id, slug FROM task50_posts WHERE id = ?1", [targetId]);
     if (!post) throw new Task50Error("blog_post_not_found", "未找到目标文章", 404);
@@ -1746,12 +1819,16 @@ export async function moderatePublicContentAdmin(env, adminAccount, input = {}, 
     return { ok: true, action, target_id: profile.handle, takedown_status: nextStatus };
   }
 
-  if (action === "resolve_report" || action === "dismiss_report") {
-    const nextStatus = action === "resolve_report" ? "resolved" : "dismissed";
+  if (action === "resolve_report" || action === "dismiss_report" || action === "reopen_report") {
+    const nextStatus = action === "resolve_report" ? "resolved" : action === "dismiss_report" ? "dismissed" : "open";
     const res = await runSql(
       db,
-      "UPDATE task50_reports SET status = ?2, resolution_note = ?3, resolved_by = ?4, resolved_at = ?5 WHERE id = ?1",
-      [reportId || targetId, nextStatus, reason, adminAccount.id, now],
+      action === "reopen_report"
+        ? "UPDATE task50_reports SET status = 'open', resolution_note = ?2, resolved_by = ?3, resolved_at = '' WHERE id = ?1"
+        : "UPDATE task50_reports SET status = ?2, resolution_note = ?3, resolved_by = ?4, resolved_at = ?5 WHERE id = ?1",
+      action === "reopen_report"
+        ? [reportId || targetId, reason, adminAccount.id]
+        : [reportId || targetId, nextStatus, reason, adminAccount.id, now],
     );
     if (!Number(res?.meta?.changes ?? res?.changes ?? 0)) {
       throw new Task50Error("report_not_found", "未找到举报记录", 404);

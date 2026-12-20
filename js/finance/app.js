@@ -1,3 +1,4 @@
+import { billDialog, label as billLabel } from './bill-dialog.js?release=20261221-aeris-v70-r1';
 import {
   fxText,
   isAuthorizationControl,
@@ -29,25 +30,25 @@ import {
   transactionPayload,
   categoryPayload,
   budgetPayload,
-} from "./ledger-model.js?release=20261219-aeris-hotfix-66-r2";
+} from "./ledger-model.js?release=20261221-aeris-v70-r1";
 export {
   moneyUICopy, isAuthorizationControl, financeLedgerMonths, validateAmountText,
   amountTextToMinor, financeCollectionKey, calculateFinanceSummary,
   filterFinanceTransactions, applyFinanceChange,
-} from "./ledger-model.js?release=20261219-aeris-hotfix-66-r2";
-import { escapeHtml } from "../core/html.js?release=20261219-aeris-hotfix-66-r2";
-import { attachSwipeActions } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
-import { t } from '../core/i18n.js?release=20261219-aeris-hotfix-66-r2';
-import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
-import { queueNativeBridgeNavigation } from "../core/session.js?release=20261219-aeris-hotfix-66-r2";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261219-aeris-hotfix-66-r2";
-import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261219-aeris-hotfix-66-r2";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-hotfix-66-r2";
-import { cancelFlips } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
-import { formatFinanceMoney } from "./format.js?release=20261219-aeris-hotfix-66-r2";
-import { createParkedRows } from "../core/parked-rows.js?release=20261219-aeris-hotfix-66-r2";
-import { moneyText, referenceValue, currencyDigits } from "./money.js?release=20261219-aeris-hotfix-66-r2";
-export { formatFinanceMoney } from "./format.js?release=20261219-aeris-hotfix-66-r2";
+} from "./ledger-model.js?release=20261221-aeris-v70-r1";
+import { escapeHtml } from "../core/html.js?release=20261221-aeris-v70-r1";
+import { attachSwipeActions } from "../core/motion.js?release=20261221-aeris-v70-r1";
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-r1';
+import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261221-aeris-v70-r1';
+import { queueNativeBridgeNavigation } from "../core/session.js?release=20261221-aeris-v70-r1";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261221-aeris-v70-r1";
+import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261221-aeris-v70-r1";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-r1";
+import { cancelFlips } from "../core/motion.js?release=20261221-aeris-v70-r1";
+import { formatFinanceMoney } from "./format.js?release=20261221-aeris-v70-r1";
+import { createParkedRows } from "../core/parked-rows.js?release=20261221-aeris-v70-r1";
+import { moneyText, referenceValue, currencyDigits } from "./money.js?release=20261221-aeris-v70-r1";
+export { formatFinanceMoney } from "./format.js?release=20261221-aeris-v70-r1";
 export function createFinanceController({
   api,
   apiGet,
@@ -134,7 +135,49 @@ export function createFinanceController({
     return store;
   }
 
+  let closeBills=null, billButton=null;
+  function offerBills(flags) {
+    if (!flags || typeof HTMLDialogElement==='undefined' || !HTMLDialogElement.prototype.showModal) {
+      closeBills?.();billButton?.remove();billButton=null;return;
+    }
+    if (billButton && billButton.dataset.vision!==String(flags.vision))offerBills(null);
+    if (billButton) {billButton.textContent=billLabel('open');return;}
+    billButton=document.createElement('button');
+    billButton.dataset.vision=String(flags.vision);
+    billButton.id='financeImportBills';billButton.type='button';
+    billButton.className='button-secondary';billButton.textContent=billLabel('open');
+    element('financeAddTransactionBtn')?.after(billButton);
+    billButton.onclick=()=>{
+      if(closeBills || !store?.hydrated || !hasAccess())return;
+      const owner=readOwner();
+      const live=()=>ownerCurrent(owner) && hasAccess() && !conflictPending;
+      if(!live()){setMessage(billLabel('conflict'),'warning');return;}
+      const commit=rows=>{
+        if(!live() || rows.length+store.pending.length>MAX_PENDING_OPERATIONS ||
+          rows.some(({item})=>store.transactions[item.id]))return false;
+        const pending=store.pending.length;
+        try{
+          for(const {item,payload} of rows){
+            store.transactions[item.id]=item;
+            queueOperation('transaction.upsert',item,payload,true);
+          }
+          persist();
+        }catch{
+          store.pending.length=pending;
+          for(const {item} of rows)delete store.transactions[item.id];
+          return false;
+        }
+        renderAll();
+        setMessage(t('ledger.saveLocal'),'success',{awaitingSync:true});
+        if(navigator.onLine!==false)syncNow().catch(()=>{});
+        return true;
+      };
+      closeBills=billDialog({owner,live,vision:flags.vision,api:{get:apiGet,send:api},commit,done:()=>{closeBills=null;}});
+    };
+  }
+
   function cancelSync() {
+    offerBills(null);
     ownerEpoch += 1;
     syncController?.abort();
     syncController = null;
@@ -1220,7 +1263,7 @@ export function createFinanceController({
     }
   }
 
-  function queueOperation(type, entity, payload = null) {
+  function queueOperation(type, entity, payload = null, defer = false) {
     ensureStore();
     const kind = type.split(".")[0];
     if (store.pending.length >= MAX_PENDING_OPERATIONS) throw new Error(fxText('moneyUI.queue'));
@@ -1236,6 +1279,7 @@ export function createFinanceController({
     store.pending.push(operation);
     const collection = financeCollection(store, kind);
     if (collection?.[entity.id]) collection[entity.id].revision = baseRevision + 1;
+    if (defer) return operation;
     persist();
     renderAll();
     if (navigator.onLine !== false) syncNow().catch(() => {});
@@ -1306,6 +1350,7 @@ export function createFinanceController({
       // A cheap count refresh must not skip edits/deletes in the change feed.
       store.server_version = Math.max(store.server_version, Number(bootstrap.server_version || 0));
     }
+    offerBills(bootstrap.bill_import);
   }
 
   async function pullChanges(owner) {

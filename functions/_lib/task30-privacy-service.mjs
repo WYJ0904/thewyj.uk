@@ -399,6 +399,7 @@ async function gatherCategorySummary(db, userId, tables) {
     learningQuizCount,
     masteryCount,
     wrongStateCount,
+    diagnosisCount,
     aiDecisionCount,
     tombstoneCount,
   ] = await Promise.all([
@@ -464,6 +465,7 @@ async function gatherCategorySummary(db, userId, tables) {
     countWhere(db, tables, 'task15_quiz_sessions', 'user_id = ?1 AND expires_at > ?2', [userId, now]),
     countWhere(db, tables, 'task26_mastery_states', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task26_wrong_review_states', 'user_id = ?1', [userId]),
+    countWhere(db, tables, 'task82_reports', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'finance_ai_decisions', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task30_erasure_tombstones', 'user_id = ?1', [userId]),
   ]);
@@ -534,8 +536,9 @@ async function gatherCategorySummary(db, userId, tables) {
       quiz_sessions: learningQuizCount,
       mastery_states: masteryCount,
       wrong_review_states: wrongStateCount,
+      diagnosis_reports: diagnosisCount,
       automations: workflowCount, private_templates: templateCount,
-      total_items: workflowCount + templateCount + learningSyncCount + learningQuizCount + masteryCount + wrongStateCount,
+      total_items: workflowCount + templateCount + learningSyncCount + learningQuizCount + masteryCount + wrongStateCount + diagnosisCount,
     },
   };
 }
@@ -575,6 +578,7 @@ const ALL_MANAGED_TABLES = [
   'task50_handle_redirects',
   'task50_posts',
   'task50_media',
+  'task73_media_cleanup',
   'task36_clipboard_items',
   'task36_clipboard_receipts',
   'task36_device_preferences',
@@ -643,6 +647,7 @@ const ALL_MANAGED_TABLES = [
   'task25_release_preferences',
   'task25_user_flag_overrides',
   'task41_matches',
+  'task82_reports',
   'task26_learning_events',
   'task26_question_tickets',
   'task26_mastery_states',
@@ -1124,7 +1129,7 @@ export async function previewPrivacyErasure(context, account, payload) {
   const adminProtected = includesAccountSecurity ? await isProtectedAdminUser(db, account) : false;
   const dsWallet = includesAccountSecurity && !adminProtected
     ? await accountErasureWalletStatus(db, context.env, account.id) : false;
-  if (dsWallet === null) throw new PrivacyError('ds_erasure_wallet_unavailable', '暂时无法核实 DS 余额，请稍后重试', 503, { retryable: true });
+  if (dsWallet === null || dsWallet?.protected || dsWallet?.blocked) throw new PrivacyError('ds_erasure_wallet_unavailable', '暂时无法核实 DS 余额，请稍后重试', 503, { retryable: true });
 
   const r2Keys = [];
   const multipartUploads = [];
@@ -1205,6 +1210,8 @@ export async function previewPrivacyErasure(context, account, payload) {
     stepup_scope: stepupScope,
     irreversible: true,
     admin_protected: adminProtected,
+    ...(dsWallet && context.env.TASK73_LIFECYCLE === '1'
+      ? { wallet_split: { paid: dsWallet.paid, gift: dsWallet.gift } } : {}),
     ...(dsWallet?.requiresAcknowledgement ? { ds_wallet_acknowledgement_required: true } : {}),
     backup_recommended: backupRecommended,
     backup_shortcut_url: '/account#backup',
@@ -1361,7 +1368,7 @@ function buildFinanceSanitizeAndBumpStatements(db, userId, now, nextVersion, txI
   }
   stmts.push(
     db.prepare(`INSERT INTO task16_finance_user_versions (user_id, server_version, updated_at)
-      VALUES (?1, ?2, ?3)
+      SELECT id, ?2, ?3 FROM task12_users WHERE id = ?1
       ON CONFLICT(user_id) DO UPDATE SET server_version = MAX(task16_finance_user_versions.server_version, excluded.server_version), updated_at = excluded.updated_at`).bind(
       userId,
       ver,
@@ -1809,6 +1816,7 @@ async function eraseLearningCategory(db, userId, tables) {
   }
   /* Delete task26_learning_events BEFORE task26_question_tickets (FK without ON DELETE CASCADE) and NEVER UPDATE immutable events */
   for (const tbl of [
+    'task82_reports',
     'task26_learning_events',
     'task26_wrong_review_events',
     'task26_mastery_states',
@@ -2317,7 +2325,11 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
     await runSql(db, 'DELETE FROM task49_user_enrollments WHERE user_id = ?1', [userId]);
   }
   if (tables.has('task50_profiles')) {
-    await eraseUserTask50Data(db, options.storage || null, userId, now);
+    // A durable media inventory survives the profile rows. Its worker validates the
+    // immutable object identity and retries missing receipts after profile removal.
+    const delegated = tables.has('task73_media_cleanup') &&
+      await first(db,'SELECT 1 FROM task73_media_cleanup WHERE subject=? LIMIT 1',[userId]);
+    await eraseUserTask50Data(db, delegated ? null : options.storage || null, userId, now);
   }
   if (tables.has('task36_clipboard_receipts')) {
     await runSql(db, 'DELETE FROM task36_clipboard_receipts WHERE user_id = ?1', [userId]);
@@ -2628,6 +2640,14 @@ export async function commitPrivacyErasure(context, account, payload) {
     'ds_erasure_wallet_confirmation_required', 'DS 钱包状态已变化，请重新生成注销预检', 409,
   );
   if (dsWalletLink && (dsWalletLink.linked ? !opaque(walletRevision) : Boolean(walletRevision))) throw walletChanged();
+  if (includesAccountSecurity && context.env.TASK73_LIFECYCLE === '1') {
+    if (!walletPreview?.wallet_split) throw walletChanged();
+    const current = await accountErasureWalletStatus(db,context.env,account.id);
+    if (!current || current.blocked || current.protected || current.walletRevision !== walletRevision ||
+        current.paid !== walletPreview.wallet_split.paid || current.gift !== walletPreview.wallet_split.gift ||
+        !await db.prepare('SELECT 1 FROM task73_control WHERE enabled=1').first() ||
+        await db.prepare('SELECT 1 FROM task73_busy WHERE subject=? LIMIT 1').bind(account.id).first()) throw walletChanged();
+  }
   const warningShown = walletPreview?.ds_wallet_acknowledgement_required === true;
   const dsWalletAcknowledged = warningShown && payload.ds_wallet_acknowledged === true;
   if (warningShown && !dsWalletAcknowledged) {

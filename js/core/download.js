@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261219-aeris-hotfix-66-r2';
-import { displayLanguage, formatDateTime } from './locale.js?release=20261219-aeris-hotfix-66-r2';
+import { t } from './i18n.js?release=20261221-aeris-v70-r1';
+import { displayLanguage, formatDateTime } from './locale.js?release=20261221-aeris-v70-r1';
 /**
  * Official Android download page controller.
  *

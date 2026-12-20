@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261219-aeris-hotfix-66-r2';
+import { t } from './i18n.js?release=20261221-aeris-v70-r1';
 const FLAG = 'p07_accessibility';
 const MAX_AGE_MS = 30000;
 

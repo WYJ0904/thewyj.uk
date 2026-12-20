@@ -62,6 +62,9 @@ export function updateMastery(previous,event){
  s.recent=[...s.recent,{question_id:event.question_id,family:event.family,at:event.accepted_at,correct:event.correct,effective:weight>0}].slice(-32);
  s.last_update_at=event.accepted_at;s.last_event_seq=event.seq;return s;
 }
+export function reviewQueue(points) {
+ return points.filter(p=>p.overdue).sort((a,b)=>b.review_priority-a.review_priority);
+}
 export function masteryView(state,now=Date.now()){
  const s=structuredClone(state||initialMastery());assertVersion(s);
  const age=s.last_update_at?Math.max(0,now-Date.parse(s.last_update_at))/DAY:0;

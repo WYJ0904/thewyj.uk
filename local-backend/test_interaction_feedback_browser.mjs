@@ -111,8 +111,15 @@ async function grantPlansToBrowserAccount(planCodes) {
   } finally {
     await api("/api/logout", {}, admin.data.session);
   }
+  // Page.reload may acknowledge while the old document still satisfies #appShell.
+  // Wait for the replacement module's local test bindings before checking grants.
+  await page.evaluate("window.__interactionBeforeReload = true");
   await page.send("Page.reload", { ignoreCache: true });
-  await page.waitFor("document.readyState !== 'loading' && document.querySelector('#appShell')", 25_000, "reload");
+  await page.waitFor(
+    "!window.__interactionBeforeReload && document.readyState !== 'loading' && document.querySelector('#appShell') && Boolean(window.state)",
+    25_000,
+    "replacement document and local test bindings",
+  );
   return userId;
 }
 

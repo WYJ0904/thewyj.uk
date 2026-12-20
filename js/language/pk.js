@@ -1,5 +1,6 @@
-import { translate, formatDateTime, formatNumber } from '../core/locale.js?release=20261219-aeris-hotfix-66-r2';
-import { t as commonText } from '../core/i18n.js?release=20261219-aeris-hotfix-66-r2';
+import { posterButton } from "../core/progress-poster.js?release=20261221-aeris-v70-r1";
+import { translate, formatDateTime, formatNumber } from '../core/locale.js?release=20261221-aeris-v70-r1';
+import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-r1';
 export const battleCopy = {
   'meaning': ["选释义","Choose the meaning","意味を選ぶ"],
   'reading': ["选读音","Choose the reading","読み方を選ぶ"],
@@ -87,7 +88,7 @@ export const battleCopy = {
 };
 const ui = (id, params) => id.startsWith('battle.')
   ? translate(battleCopy, id.slice(7), params) : commonText(id,params);
-import { motionDuration } from '../core/motion.js?release=20261219-aeris-hotfix-66-r2';
+import { motionDuration } from '../core/motion.js?release=20261221-aeris-v70-r1';
 
 const label={get english(){return ui('nav.english')},get japanese(){return ui('nav.japanese')},get meaning(){return ui('battle.meaning')},get reading(){return ui('battle.reading')},get spelling(){return ui('battle.spelling')},
   get live(){return ui('battle.live')},get async(){return ui('battle.async')},get win(){return ui('battle.win')},get loss(){return ui('battle.loss')},get draw(){return ui('battle.draw')},get cancelled(){return ui('battle.cancelled')},get expired(){return ui('battle.expired')}};
@@ -96,7 +97,7 @@ const button=(op,text,value='',cls='')=>`<button type="button" data-op="${op}" d
 const date=ms=>formatDateTime(new Date(ms),{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'short'});
 const percent=(n,total)=>formatNumber(Math.round(n*100/total)/100,{style:'percent'});
 
-export function openBattle(dialog,api,owns) {
+export function openBattle(dialog,api,owns,posters=false) {
   let invite=sessionStorage.getItem('pkInvite');
   sessionStorage.removeItem('pkInvite');
   const life=new AbortController();
@@ -171,6 +172,9 @@ export function openBattle(dialog,api,owns) {
       ${r.result?'':`<details><summary>${r.invite?ui('battle.revoke'):ui('battle.end')}</summary>${button('leave',r.players.every(p=>p.ready)?ui('battle.confirmForfeit'):ui('battle.confirmCancel'))}</details>`}
       ${r.players[1].present?`<details><summary>${esc(ui('battle.report'))}</summary><select aria-label="${esc(ui('battle.reason'))}"><option value="异常答题">${esc(ui('battle.cheating'))}</option><option value="邀请滥用">${esc(ui('battle.abuse'))}</option><option value="其他违规">${esc(ui('battle.other'))}</option></select>${button('report',ui('battle.submitReport'))}</details>`:''}`);
     tick();
+    if(posters && r.review && ['win','loss','draw'].includes(r.result) && Number.isSafeInteger(me.score)) {
+      body.append(posterButton('battle',me.score,r.count));
+    }
     if(r.invite && window.qrcode) {
       const qr=window.qrcode(0,'M');
       qr.addData(link);qr.make();
@@ -230,7 +234,7 @@ export function openBattle(dialog,api,owns) {
   }
   listen(dialog,'click',async e=>{
     const target=e.target.closest('button');
-    if(!target) return;
+    if(!target || target.hasAttribute('data-poster')) return;
     const {op,value}=target.dataset;
     if(op==='close') return dialog.close();
     if(pending && pending!=='sync') return;

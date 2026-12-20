@@ -1,14 +1,16 @@
-import { translate, formatDateTime } from "../core/locale.js?release=20261219-aeris-hotfix-66-r2";
-import { t as commonText } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { escapeHtml } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
-import { accountSessionHeaders } from "../core/session.js?release=20261219-aeris-hotfix-66-r2";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-hotfix-66-r2";
+import { mountClip, forgetOfflineClips } from "./clip.js?release=20261221-aeris-v70-r1";
+import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261221-aeris-v70-r1";
+import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-r1";
+import { escapeHtml } from "../core/ui.js?release=20261221-aeris-v70-r1";
+import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-r1";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261221-aeris-v70-r1";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-r1";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],
   "statusDisabled": ["功能开关未启用", "Feature disabled", "機能フラグ無効"],
   "statusLoading": ["正在加载私有资料库…", "Loading private library…", "非公開ライブラリを読み込み中…"],
+  "sharedSummary": ["资料 {usedDocs}/{maxDocs} · {storage} · 已索引 {chunks} 段", "Documents {usedDocs}/{maxDocs} · {storage} · Indexed chunks {chunks}", "資料 {usedDocs}/{maxDocs} 件・{storage}・索引 {chunks} 件"],
   "quotaSummary": ["已存 {usedDocs} / {maxDocs} 份资料 · 已用 {usedSize} / {maxSize}（剩余 {remSize}）· 已索引 {chunks} 段", "Documents {usedDocs} / {maxDocs} · Used {usedSize} / {maxSize} (Remaining {remSize}) · Indexed chunks {chunks}", "資料 {usedDocs} / {maxDocs} 件・使用済み {usedSize} / {maxSize}（残り {remSize}）・索引 {chunks} 件"],
   "quotaOverWarning": ["当前权益配额上限为 {maxDocs} 份 / {maxSize}，已存资料（{usedDocs} 份 / {usedSize}）将全部保留并支持阅读、检索、下载与删除；清理至配额以内或升级权益后可恢复上传。", "Current plan quota is {maxDocs} docs / {maxSize}. Your existing {usedDocs} docs ({usedSize}) remain readable, searchable, downloadable, and deletable; free space or renew plan to upload more.", "現在のプラン上限は {maxDocs} 件・{maxSize} です。既存の {usedDocs} 件（{usedSize}）は閲覧・検索・ダウンロード・削除が可能ですが、新規アップロードには整理またはプラン更新が必要です。"],
   "limitsHint": ["支持 TXT、Markdown（.md/.markdown）、Word（.docx/.doc）与可提取文字的 PDF · 支持批量上传 · 单文件 ≤ {maxFile} · 旧版 .doc 解析上限 {docMax}（超出请在上传前另存为 .docx/.pdf）· DOCX 解压总量 ≤ {docxMax} · PDF ≤ {maxPages} 页", "Supports TXT, Markdown (.md/.markdown), Word (.docx/.doc), and text-extractable PDF · Batch upload · Max {maxFile} (legacy .doc ≤ {docMax}, convert to .docx/.pdf if larger; DOCX extracted ≤ {docxMax}) · Max {maxPages} PDF pages", "TXT・Markdown（.md/.markdown）・Word（.docx/.doc）・テキスト抽出可能な PDF に対応（一括アップロード対応）· 上限 {maxFile}（旧 .doc 上限 {docMax}、超える場合は .docx/.pdf へ変換）· DOCX 展開上限 {docxMax} · PDF 最大 {maxPages} ページ"],
@@ -65,6 +67,7 @@ export const kbUICopy = {
   "vectorPending": ["待向量化", "Vector pending", "ベクトル待ち"],
   "vectorFailed": ["向量失败：{reason}", "Vector failed: {reason}", "ベクトル失敗: {reason}"],
   "vectorDisabled": ["仅关键词模式", "Keyword-only", "キーワードのみ"],
+  "aiShared": ["向量化与问答共用 AI 额度，可在账户的会员与权益中查看。","Embeddings and answers share your AI allowance. See Account → Membership.","ベクトル化と質問回答は AI 枠を共有します。アカウントの会員特典で確認できます。"],
   "aiQuotaReady": ["向量引擎：{embedModel} · 今日向量 {embedUsed}/{embedLimit} · 问答 {ragUsed}/{ragLimit}", "Vectors: {embedModel} · Daily embed {embedUsed}/{embedLimit} · Q&A {ragUsed}/{ragLimit}", "ベクトル: {embedModel} · 本日の埋込 {embedUsed}/{embedLimit} · Q&A {ragUsed}/{ragLimit}"],
   "aiQuotaDisabled": ["当前环境仅开启关键词全文检索（Workers AI / Vectorize 未启用）", "Keyword-only mode active (Workers AI / Vectorize unavailable in this environment).", "キーワード全文検索モード（Workers AI / Vectorize 無効）。"],
   "sourceKeyword": ["关键词", "Keyword", "キーワード"],
@@ -159,7 +162,291 @@ function $(id) {
   return document.getElementById(id);
 }
 
+const studyText = {
+  title:["资料制卡","Study cards","資料からカード作成"],
+  choose:["选择最多 6 份已索引资料。预览不收费，确认后才加入私人复习。重建索引或删除原文会移除关联卡片。","Choose up to 6 indexed files. Preview is free. Only confirmed cards enter private review. Reindexing or deleting a source removes its cards.","索引済みの資料を6件まで選択。プレビューは無料です。確認後に個人の復習に追加します。再索引・削除時は関連カードも消えます。"],
+  english:["英语","English","英語"],japanese:["日语","Japanese","日本語"],
+  preview:["预览卡片","Preview cards","プレビュー"],queue:["到期复习","Review due cards","今日の復習"],
+  save:["确认加入复习","Add selected to review","選択して復習に追加"],
+  none:["本页没有合适的原文，请换一页或资料。","No suitable text here. Try another page or file.","別のページまたは資料をお試しください。"],
+  source:["回到原文","Open source","原文を開く"],next:["下一页","Next page","次のページ"],
+  previous:["上一页","Previous page","前のページ"],
+  ai:["AI 推荐（按用量计费）","AI picks (usage charges apply)","AI おすすめ（従量課金）"],
+  consent:["将本页前 12 张卡片的内容交给所选模型，按 AI 额度与钱包规则结算。继续吗？","Send the first 12 prompts and answers to your selected model? AI allowance and wallet charges apply.","先頭12枚の問題と解答を選択中のモデルに送信します。AI 枠とウォレットが適用されます。続行しますか？"],
+  fail:["操作未完成，请刷新核对后再试。","Refresh to check the result before retrying.","更新して結果を確認してください。"],
+  limit:["每次最多加入 40 张卡片。","Select up to 40 cards at a time.","一度に選択できるのは40枚までです。"],
+  saved:["新增 {n} 张，已存在 {d} 张。","Added {n}. Already saved: {d}.","追加 {n} 枚、登録済み {d} 枚。"],
+  done:["暂无到期卡片。","No cards due.","復習するカードはありません。"],
+  word:["生词","Vocabulary","単語"],grammar:["语法","Grammar","文法"],example:["续写例句","Complete the example","例文の続き"],exercise:["填空","Fill the gap","穴埋め"],
+  front:["题面","Prompt","問題"],back:["答案","Answer","答え"],
+  types:["全部题型","All card types","すべての種類"],
+  up:["上移","Move up","上へ"],down:["下移","Move down","下へ"],remove:["移除","Remove","除外"],
+  undoRemove:["撤销移除","Undo removal","除外を元に戻す"],
+  otherPage:["与第 {p} 页第 {n} 张重复","Matches card {n} on page {p}","{p}ページの{n}枚目と重複"],
+  duplicate:["与第 {n} 张重复","Duplicate of card {n}","{n} 枚目と重複"],
+  invalid:["请填写不同的题面和答案。","Enter a distinct prompt and answer.","問題と答えに異なる内容を入力してください。"],
+  count:["预览 {n} 张，已选 {s} 张","{n} cards · {s} selected","プレビュー {n} 枚・選択中 {s} 枚"],
+  smaller:["内容过长，请分批确认。","Select fewer cards per batch.","内容が長いため、分けて追加してください。"],
+  resetDraft:["重置本页","Reset page","このページをリセット"],
+  discard:["更换资料或学习语言会清除所有预览页的修改，继续吗？","Changing files or study language discards edits on all preview pages. Continue?","資料または学習言語を変更すると、全ページの編集が失われます。続行しますか？"],
+  resetConfirm:["放弃本页的编辑和选择吗？","Discard edits and selections on this page?","このページの編集と選択を破棄しますか？"],
+  answer:["输入答案","Your answer","解答を入力"],check:["核对答案","Check answer","答え合わせ"],
+  right:["正确","Correct","正解"],wrong:["参考答案","Expected answer","正答"],
+  location:["第 {p} 页 · 第 {n} 段","Page {p} · Paragraph {n}","{p} ページ・第 {n} 段落"],
+  pending:["处理中…","Working…","処理中…"],help:["请选择资料或卡片。","Select a file or card first.","資料またはカードを選択してください。"]
+};
+const studyLabel=(id,values)=>translate(studyText,id,values);
+
+export function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
+  const list=document.getElementById("knowledgeDocumentList");
+  const oldPanel=document.getElementById("knowledgeStudyCards");
+  const wasOpen=oldPanel?.open;
+  const versions=new Map(docs.filter(doc=>doc.status==="indexed").map(doc=>[
+    doc.id,JSON.stringify([doc.file_id,doc.sha256_hex,doc.indexed_at,doc.last_job_id])
+  ]));
+  const candidate=preserveDraft && oldPanel?.studyDraft?.();
+  const previous=candidate && access?.languages?.includes(candidate.language) &&
+    candidate.docs.every(id=>versions.has(id) && versions.get(id)===candidate.versions.get(id)) ? candidate : null;
+  oldPanel?.remove();
+  if (!list || !access?.languages?.length) return;
+  function node(parent,tag,text,cls){
+    const el=document.createElement(tag);
+    if(text!==undefined) el.textContent=text;
+    if(cls) el.className=cls;
+    parent.append(el);
+    return el;
+  }
+  const t=studyLabel;
+  const panel=document.createElement("details");
+  panel.id="knowledgeStudyCards";
+  panel.open=!!wasOpen;
+  list.before(panel);
+  node(panel,"summary",t("title"));
+  const wrapper=node(panel,"div",undefined,"study-wrap");
+  const lang=node(wrapper,"select");
+  lang.setAttribute("aria-label",t("title"));
+  for(const code of access.languages) node(lang,"option",t(code)).value=code;
+  const status=node(wrapper,"div","","meta-line");
+  status.setAttribute("role","status");
+  const body=node(wrapper,"div",undefined,"study-wrap");
+  const choices=new Set(previous?.docs);
+  if(previous)lang.value=previous.language;
+  let work=false;
+  const drafts=previous?.drafts || new Map();
+  let studyLanguage=lang.value;
+  function changed({rows,cards}){
+    return rows.length!==cards.length || rows.some((r,i)=>r.card!==cards[i] || r.front!==r.card.front || r.back!==r.card.back);
+  }
+  function allowClear(){
+    return ![...drafts.values()].some(data=>changed(data)||data.rows.some(row=>row.selected)) || window.confirm(t("discard"));
+  }
+  let activeOffset=previous?.offset;
+  panel.studyDraft=()=>current() && !work && {docs:[...choices],language:lang.value,drafts,versions,offset:activeOffset};
+  const alive=()=>panel.isConnected && current();
+  const invoke=(action,input={})=>api("/api/knowledge/cards",{action,language:lang.value,...input});
+  function button(parent,key,action,primary=false){
+    const el=node(parent,"button",t(key),primary?"primary":"button-secondary");
+    el.type="button"; el.dataset.study=key;
+    el.onclick=async()=>{
+      if(work||!alive())return;
+      work=true;
+      wrapper.inert=true;
+      status.textContent=t("pending");
+      try {
+        const message=await action();
+        if(alive())status.textContent=message||"";
+      } catch { if(alive())status.textContent=t("fail"); }
+      finally { work=false;wrapper.inert=false; }
+    };
+    return el;
+  }
+  const controls=node(wrapper,"div",undefined,"study-buttons");
+  wrapper.insertBefore(controls,status);
+  const docBox=node(wrapper,"div",undefined,"study-files");
+  wrapper.insertBefore(docBox,controls);
+  node(docBox,"p",t("choose"),"meta-line");
+  for(const doc of docs.filter(d=>d.status==="indexed")){
+    const label=node(docBox,"label");
+    const input=node(label,"input");input.type="checkbox";
+    input.checked=choices.has(doc.id);
+    node(label,"span",doc.title||doc.file_name);
+    input.onchange=()=>{
+      if(input.checked && choices.size>=6){input.checked=false;status.textContent=t("choose");return;}
+      if(!allowClear()){input.checked=!input.checked;return;}
+      input.checked?choices.add(doc.id):choices.delete(doc.id);
+      clear();
+    };
+  }
+  function clear(){body.replaceChildren();status.textContent="";drafts.clear();activeOffset=undefined;}
+  lang.onchange=()=>{
+    if(!allowClear()){lang.value=studyLanguage;return;}
+    studyLanguage=lang.value;
+    clear();
+  };
+  function reference(box,c){
+    const link=button(box,"source",()=>jump(c.doc,{chunkId:c.chunk}));
+    link.textContent+=" · "+c.title+" · "+t("location",{p:c.page,n:c.paragraph});
+  }
+  async function preview(offset){
+    if(!choices.size)return t("help");
+    const batch={docs:[...choices],offset};
+    let data=drafts.get(offset);
+    if(!data){
+      data=await invoke("preview",batch);
+      if(!alive())return;
+      data.rows=data.cards.map(card=>({card,front:card.front,back:card.back,selected:false}));
+      drafts.set(offset,data);
+    }
+    activeOffset=offset;
+    body.replaceChildren();
+    const filter=node(body,"select");
+    filter.dataset.study="filter";
+    filter.setAttribute("aria-label",t("types"));
+    node(filter,"option",t("types")).value="";
+    for(const kind of new Set(data.cards.map(card=>card.kind)))node(filter,"option",t(kind)).value=kind;
+    filter.value=data.kind||"";
+    filter.onchange=()=>{data.kind=filter.value;render();};
+    const visible=row=>!filter.value||row.card.kind===filter.value;
+    const count=node(body,"div","","meta-line");
+    count.setAttribute("aria-live","polite");
+    const {rows}=data;
+    const ai=data.cards.length&&access.ai?button(body,"ai",async()=>{
+      if(!window.confirm(t("consent")))return;
+      const {suggested}=await invoke("rank",{...batch,selection:data.cards.slice(0,12).map(({id,chunk})=>({id,chunk}))});
+      for(const row of rows)row.selected=suggested.includes(row.card.id);
+      render();
+    }):null;
+    const save=button(body,"save",async()=>{
+      const selection=[];
+      for(const row of rows){
+        if(!row.selected || !visible(row))continue;
+        if(row.invalid)return t("invalid");
+        const {card}=row;
+        const item={id:card.id,chunk:card.chunk};
+        if(row.front!==card.front || row.back!==card.back)item.edit={front:row.front,back:row.back};
+        selection.push(item);
+      }
+      if(!selection.length)return t("help");
+      if(selection.length>40)return t("limit");
+      const payload={...batch,selection};
+      if(new TextEncoder().encode(JSON.stringify({action:"save",language:lang.value,...payload})).length>16384)return t("smaller");
+      const {added,total}=await invoke("save",payload);
+      for(const row of rows)if(visible(row))row.selected=false;
+      render();
+      return t("saved",{n:added,d:total-added});
+    },true);
+    const reset=button(body,"resetDraft",()=>{
+      if(!window.confirm(t("resetConfirm")))return;
+      drafts.delete(offset);
+      return preview(offset);
+    });
+    const removed=data.removed ||= [];
+    const undo=button(body,"undoRemove",()=>{
+      const entry=removed.pop();
+      rows.splice(entry.index,0,entry.row);
+      render();
+    });
+    const grid=node(body,"div",undefined,"study-wrap");
+    const fold=value=>value.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
+    function validate(){
+      const seen=new Map();
+      for(const [start,page] of drafts){
+        if(start>=offset)continue;
+        for(const [index,row] of page.rows.entries()){
+          const key=JSON.stringify([fold(row.front),fold(row.back)]);
+          if(!seen.has(key))seen.set(key,t("otherPage",{p:start/3+1,n:index+1}));
+        }
+      }
+      undo.hidden=!removed.length;
+      const shown=rows.filter(visible);
+      count.textContent=t("count",{n:shown.length,s:shown.filter(r=>r.selected).length});
+      save.hidden=!shown.length;
+      const edited=changed(data);
+      reset.hidden=!edited && !rows.some(row=>row.selected);
+      // AI consent covers only the original order and unedited content.
+      if(ai)ai.hidden=edited||!!filter.value;
+      for(const [i,row] of rows.entries()){
+        const front=fold(row.front),back=fold(row.back);
+        const key=JSON.stringify([front,back]);
+        row.invalid=!front || !back || front===back;
+        const note=grid.children[i].querySelector("[data-study-note]");
+        note.textContent=row.invalid?t("invalid"):seen.get(key)||"";
+        note.hidden=!note.textContent;
+        if(!seen.has(key))seen.set(key,t("duplicate",{n:i+1}));
+      }
+    }
+    function render(){
+      grid.replaceChildren();
+      for(const [i,row] of rows.entries()){
+        const c=row.card;
+        const box=node(grid,"article",undefined,"study-card");
+        box.hidden=!visible(row);
+        const label=node(box,"label");
+        const input=node(label,"input");input.type="checkbox";input.checked=row.selected;
+        input.onchange=()=>{row.selected=input.checked;validate();};
+        node(label,"strong",(i+1)+" · "+t(c.kind));
+        for(const key of ["front","back"]){
+          const caption=node(box,"label",t(key),"meta-line");
+          const field=node(box,"textarea");
+          caption.htmlFor=field.id="study-"+key+"-"+i;
+          field.setAttribute("aria-label",t(key)+" "+(i+1));
+          field.dataset.field=key;field.value=row[key];field.rows=2;
+          field.maxLength=key==="front"?300:150;field.autocomplete="off";field.spellcheck=false;
+          field.oninput=()=>{row[key]=field.value;validate();};
+        }
+        node(box,"div","","meta-line").dataset.studyNote="";
+        node(box,"blockquote",c.quote,"meta-line");reference(box,c);
+        const tools=node(box,"div",undefined,"study-buttons");
+        function move(to){
+          rows.splice(i,1);
+          if(to!==null)rows.splice(to,0,row);
+          else removed.push({index:i,row});
+          render();
+          requestAnimationFrame(()=>{
+            const target=grid.children[to??Math.min(i,rows.length-1)];
+            (target&&!target.hidden?target.querySelector("input"):filter).focus();
+          });
+        }
+        button(tools,"up",()=>move(i-1)).disabled=!!filter.value||i===0;
+        button(tools,"down",()=>move(i+1)).disabled=!!filter.value||i===rows.length-1;
+        button(tools,"remove",()=>move(null));
+      }
+      validate();
+    }
+    render();
+    const pager=node(body,"div",undefined,"study-buttons");
+    if(offset)button(pager,"previous",()=>preview(offset-3));
+    if(data.more)button(pager,"next",()=>preview(offset+3));
+    if(!data.cards.length)return t("none");
+  }
+  if(activeOffset!==undefined)void preview(activeOffset);
+  button(controls,"preview",()=>preview(0));
+  button(controls,"queue",async()=>{
+    const {cards}=await invoke("queue");
+    if(!alive())return;
+    body.replaceChildren();activeOffset=undefined;
+    if(!cards.length)return t("done");
+    for(const c of cards){
+      const box=node(body,"article",undefined,"study-card");
+      node(box,"strong",t(c.kind));node(box,"div",c.front);
+      const input=node(box,"input");input.type="text";input.placeholder=t("answer");input.maxLength=300;
+      input.setAttribute("aria-label",t("answer"));input.autocomplete="off";
+      const event=crypto.randomUUID();
+      const check=button(box,"check",async()=>{
+        if(!input.value.trim())return t("answer");
+        const {correct,back}=await invoke("review",{id:c.id,revision:c.revision,event,answer:input.value});
+        input.disabled=true;check.remove();
+        node(box,"b",(correct?t("right"):t("wrong"))+" · "+back);
+        reference(box,c);
+      });
+      input.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)check.click();};
+    }
+  });
+}
+
+
 export function createKnowledgeController({
+  loadClipEnvelope,
   onActivity,
   api,
   apiGet,
@@ -192,6 +479,33 @@ export function createKnowledgeController({
     docx_max_compression_ratio: 120,
   };
   let documents = [];
+  let disposeClip=null;
+  function renderClip(enabled){
+    if(!enabled){disposeClip?.();disposeClip=null;return;}
+    if(disposeClip){disposeClip.sync(documents);return;}
+    const id=ownerId;
+    disposeClip=mountClip({
+      loadClipEnvelope,
+      owner:id,documents,api,apiGet,
+      exists:name=>documents.some(d=>d.file_name===name)||uploadQueue.some(i=>i.name===name&&["queued","uploading","parsing"].includes(i.status)),
+      current:()=>!!getSession()&&id===ownerId&&String(getAccount()?.id)===id,
+      enqueue:(file,title)=>{
+        const check=validateClientFile(file);
+        if(!check.ok)return check.message;
+        const pending=uploadQueue.filter(i=>["queued","uploading","parsing"].includes(i.status));
+        if(uploadInFlight||quota.over_quota||pending.length+Number(quota.used_docs??documents.length)>=Number(quota.max_docs??100)||
+          pending.reduce((n,item)=>n+item.size,file.size)>Number(quota.remaining_bytes??Infinity))return true;
+        addFilesToQueue([file]);
+        if(!pending.length&&$("knowledgeTitleInput"))$("knowledgeTitleInput").value=title;
+        return false;
+      }
+    });
+  }
+  let studyAccess = null;
+  function renderStudy(preserveDraft=false){
+    const owner=getSession();
+    mountStudyCards({preserveDraft,access:studyAccess,docs:documents,api,jump:openDocumentDetail,current:()=>owner===getSession()&&String(getAccount()?.id)===ownerId});
+  }
   let selectedDocId = "";
   let selectedDetail = null;
   let targetChunkId = "";
@@ -232,6 +546,9 @@ export function createKnowledgeController({
   }
 
   function clearAccountCache() {
+    renderClip(false);
+    studyAccess=null;
+    document.getElementById("knowledgeStudyCards")?.remove();
     ownerId = "";
     documents = [];
     selectedDocId = "";
@@ -278,7 +595,8 @@ export function createKnowledgeController({
     const remBytes = Number(quota.remaining_bytes ?? Math.max(0, maxBytes - usedBytes));
     const overQuota = Boolean(quota.over_quota || usedDocs > maxDocs || usedBytes > maxBytes);
     if (quotaEl) {
-      quotaEl.textContent = ui("kbUI.quotaSummary", {
+      quotaEl.textContent = ui(quota.shared ? "kbUI.sharedSummary" : "kbUI.quotaSummary", {
+        storage: quota.shared ? sharedStorageText(quota.shared) : "",
         usedDocs,
         maxDocs,
         usedSize: formatBytes(usedBytes),
@@ -314,7 +632,7 @@ export function createKnowledgeController({
     const aiEl = $("knowledgeAiQuotaSummary");
     if (aiEl) {
       if (aiSummary && (aiSummary.semantic_enabled || aiSummary.rag_enabled)) {
-        aiEl.textContent = ui("kbUI.aiQuotaReady", {
+        aiEl.textContent = aiSummary.unified ? ui("kbUI.aiShared") : ui("kbUI.aiQuotaReady", {
           embedModel: aiSummary.embed_model || "@cf/baai/bge-m3",
           embedUsed: aiSummary.daily_embed_chunks_used ?? 0,
           embedLimit: aiSummary.daily_embed_chunks_limit ?? 400,
@@ -809,12 +1127,18 @@ export function createKnowledgeController({
     ownerId = String(account.id);
     setStatusPill(ui("kbUI.statusLoading"), "info");
     try {
+      const atStart=getSession();
       const data = await apiGet("/api/knowledge/overview");
+      if (atStart!==getSession()||ownerId!==String(account.id))return;
       featureDisabled = false;
       quota = data?.quota || quota;
       if (data?.parse_limits) parseLimits = { ...parseLimits, ...data.parse_limits };
       aiSummary = data?.ai || null;
       documents = Array.isArray(data?.documents) ? data.documents : [];
+      if(data?.clip!==true)forgetOfflineClips();
+      renderClip(data?.clip===true);
+      studyAccess=data?.cards||null;
+      renderStudy(true);
       const activeIds = new Set(documents.map((d) => d.id));
       qaSelectedDocIds = new Set([...qaSelectedDocIds].filter((id) => activeIds.has(id)));
       if (!preserveSelection || !documents.some((d) => d.id === selectedDocId)) {
@@ -869,7 +1193,19 @@ export function createKnowledgeController({
     else if (currentOffset > 0) qs.set("offset", String(currentOffset));
     qs.set("limit", "40");
 
-    const detail = await apiGet(`/api/knowledge/documents/${encodeURIComponent(docId)}?${qs.toString()}`);
+    const owner = getSession();
+    let detail;
+    try {
+      detail = await apiGet(`/api/knowledge/documents/${encodeURIComponent(docId)}?${qs.toString()}`);
+    } catch (error) {
+      if (owner !== getSession() || selectedDocId !== docId) return;
+      if (error?.status !== 404 || error.code !== "knowledge_document_not_found") throw error;
+      // Only an authoritative missing-source response invalidates private drafts.
+      forgetDocument(documents.find(doc => doc.id === docId) || { id: docId });
+      setStatusPill(error.message, "error");
+      return;
+    }
+    if (owner !== getSession() || selectedDocId !== docId) return;
     selectedDetail = detail;
     currentOffset = Number(detail?.offset || 0);
     renderDetailPane();
@@ -1294,6 +1630,29 @@ export function createKnowledgeController({
     }
   }
 
+  function forgetDocument(doc) {
+    documents = documents.filter(item => item.id !== doc.id);
+    if (doc.file_name?.startsWith("aeris-clip-")) forgetOfflineClips();
+    if (doc.file_name) disposeClip?.forget(doc.file_name);
+    searchHits = searchHits.filter((h) => h.doc_id !== doc.id);
+    qaSelectedDocIds.delete(doc.id);
+    qaMessages = qaMessages.map((m) => ({
+      ...m,
+      citations: (m.citations || []).filter((c) => c.doc_id !== doc.id),
+    }));
+    selectedDocId = "";
+    selectedDetail = null;
+    targetChunkId = "";
+    setMobileDetailOpen(false);
+    $("knowledgeReaderList")?.replaceChildren();
+    $("knowledgeDetailTitle")?.replaceChildren();
+    renderDetailPane();
+    renderDocumentList();
+    renderSearchResults();
+    renderQaPanel();
+    renderStudy();
+  }
+
   async function handleDeleteSelected() {
     const doc = selectedDetail?.document;
     if (!doc) return;
@@ -1309,16 +1668,7 @@ export function createKnowledgeController({
     setControlFeedbackState(btn, "busy");
     try {
       await api(`/api/knowledge/documents/${encodeURIComponent(doc.id)}/delete`, {});
-      searchHits = searchHits.filter((h) => h.doc_id !== doc.id);
-      qaSelectedDocIds.delete(doc.id);
-      qaMessages = qaMessages.map((m) => ({
-        ...m,
-        citations: (m.citations || []).filter((c) => c.doc_id !== doc.id),
-      }));
-      selectedDocId = "";
-      selectedDetail = null;
-      targetChunkId = "";
-      setMobileDetailOpen(false);
+      forgetDocument(doc);
       await loadOverview({ preserveSelection: false, skipSessionReload: true });
       if (searchQuery) await runSearch(searchQuery);
       setStatusPill(ui("kbUI.deletedDone"), "success");
@@ -1332,6 +1682,7 @@ export function createKnowledgeController({
   function bindEvents() {
     if (bound) return;
     bound = true;
+    document.addEventListener("aeris-language-change",renderStudy);
 
     if (typeof MutationObserver === "function" && document.documentElement) {
       let lastLang = document.documentElement.lang;
@@ -1572,6 +1923,7 @@ export function createKnowledgeController({
       renderSearchResults();
       renderDetailPane();
       renderQaPanel();
+      renderStudy(true);
     },
     clearAccountCache,
   };

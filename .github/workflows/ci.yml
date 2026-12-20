@@ -111,6 +111,12 @@ jobs:
           cd local-backend
           python -m unittest discover -p "test_*.py" -v 2>&1 | tee ../artifacts/python-unittest.log
 
+      - name: Verify Task75 encrypted recovery and retention with synthetic stores
+        run: |
+          set -euo pipefail
+          python -m pip install --only-binary=:all: -r scripts/task75/requirements.txt
+          python -B -m unittest discover -s scripts/task75 -p "test_*.py" -v 2>&1 | tee artifacts/task75-recovery.log
+
       - name: Check Android release metadata consistency
         run: |
           set -euo pipefail
@@ -488,7 +494,7 @@ jobs:
           node qa/task28/workerd.mjs 2>&1 | tee artifacts/task28-workerd.log
           npm install --prefix .wrangler/task27-reference/otpauth-lab --ignore-scripts --no-audit --no-fund --no-save otpauth@9.6.0 jsqr@1.4.0
           node qa/task27/workerd.mjs 2>&1 | tee artifacts/task27-workerd.log
-          node --test qa/ds-recharge-notification/workerd.test.mjs 2>&1 | tee artifacts/ds-recharge-notification-workerd.log
+          node --test qa/task68-wallet.test.mjs qa/ds-recharge-notification/workerd.test.mjs 2>&1 | tee artifacts/ds-recharge-notification-workerd.log
           npx wrangler deploy --dry-run --config wrangler.ds-recharge-notifications.jsonc --env production --outdir .wrangler/ds-recharge-ci 2>&1 | tee artifacts/ds-recharge-notification-worker-build.log
           npm run test:task29 2>&1 | tee artifacts/task29-backup-restore.log
           node qa/task29/workerd.mjs 2>&1 | tee artifacts/task29-workerd.log
@@ -499,6 +505,9 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_task13_d1_js.mjs 2>&1 | tee artifacts/task13-cloud-integration.log
+          node qa/task67/commerce.mjs 2>&1 | tee artifacts/task67-membership.log
+          node qa/task67/matrix.mjs 2>&1 | tee artifacts/task67-matrix.log
+          node --test qa/task74-retention.test.mjs qa/task77-invites.mjs qa/task77-backend-complete.test.mjs qa/task78/public.test.mjs qa/task78/backend-complete.test.mjs 2>&1 | tee artifacts/growth-backend.log
 
       - name: Test Task 14 temporary sharing and private file integration
         run: |
@@ -618,6 +627,9 @@ jobs:
         run: |
           set -euo pipefail
           node local-backend/test_task50_profile_js.mjs 2>&1 | tee artifacts/task50-profile.log
+
+      - name: Test Task 69 resource billing with isolated D1 and wallet fixtures
+        run: node --test local-backend/test_task69_billing.mjs
 
       - name: Test file transfer integrity (SHA-256 round trip per file type)
         run: |

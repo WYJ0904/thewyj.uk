@@ -1,11 +1,11 @@
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261219-aeris-hotfix-66-r2";
-import { t } from "../core/i18n.js?release=20261219-aeris-hotfix-66-r2";
-import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261219-aeris-hotfix-66-r2";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261219-aeris-hotfix-66-r2";
-import { randomId } from "../core/capabilities.js?release=20261219-aeris-hotfix-66-r2";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261219-aeris-hotfix-66-r2";
-import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261219-aeris-hotfix-66-r2";
-import { withInteractionFeedback } from "../core/perf.js?release=20261219-aeris-hotfix-66-r2";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-r1";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-r1";
+import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261221-aeris-v70-r1";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-r1";
+import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-r1";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-r1";
+import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261221-aeris-v70-r1";
+import { withInteractionFeedback } from "../core/perf.js?release=20261221-aeris-v70-r1";
 
 export function createAdminConsole(host) {
   const {
@@ -54,6 +54,7 @@ export function createAdminConsole(host) {
   }
 
   function resetAdminKpis() {
+    clearOperations();
     for (const id of ["adminKpiUsers", "adminKpiRecharge", "adminKpiAudit", "adminKpiLoginFailed"]) {
       setAdminKpi(id, t('admin.pending'), "pending");
     }
@@ -148,7 +149,7 @@ export function createAdminConsole(host) {
     openModal("adminDetailDrawer");
   }
 
-  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261219-aeris-hotfix-66-r2", import.meta.url));
+  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261221-aeris-v70-r1", import.meta.url));
   async function showModeration() {
     const root = $("moderationRoot"), session = state.session;
     const valid = () => state.session === session && isAdmin();
@@ -1297,6 +1298,7 @@ export function createAdminConsole(host) {
 
   async function loadAdminData({ priorityOnly = false } = {}) {
     if (!isAdmin()) return;
+    if (!priorityOnly && $("operationsDashboard")?.open) void loadOperations();
     const sequence = ++adminLoadSequence;
     const refreshButton = $("refreshAdminBtn");
     const refreshSpan = refreshButton?.querySelector("span") || refreshButton;
@@ -1444,6 +1446,10 @@ export function createAdminConsole(host) {
     const cancelling = action === "cancel" || action === "cancel_all";
     const lifetime = ["japanese_lifetime", "dual_language_lifetime", "all_access_lifetime"].includes(membership);
     const singleLanguage = membership === "trial_single_language";
+    $("giftIssue").disabled = lifetime || cancelling;
+    const historical = $("adminMembershipSelect").querySelector('[value="japanese_lifetime"]');
+    historical.disabled = !cancelling;
+    $("saveAdminMembershipBtn").disabled = !cancelling && membership === historical.value;
     const fieldsDisabled = cancelling;
     $("adminTrialLanguageField")?.classList.toggle("hidden", cancelling || !singleLanguage);
     $("adminTrialLanguageSelect").required = !cancelling && singleLanguage;
@@ -1485,6 +1491,64 @@ export function createAdminConsole(host) {
     }
   }
 
+  async function refreshGiftCodes() {
+    const userId = $("adminEditUserId").value;
+    const list = $("giftCodes");
+    try {
+      const { codes } = await apiGet("/api/admin/membership/codes");
+      if ($("adminEditUserId").value !== userId) return;
+      list.innerHTML = codes.filter(c => !c.revoked && (!c.target || c.target === userId)).map(c =>
+        `<div class="membership-action"><span>${escapeHtml(membershipLabel(c.plan))} · ${escapeHtml(c.id.slice(0,8))}
+          · ${c.uses}/${c.max_uses} · ${escapeHtml(formatLocalDateTime(c.expires))}</span>
+          <button type="button" data-revoke-code="${escapeHtml(c.id)}">${t("member.revoke")}</button></div>`
+      ).join("");
+    } catch (error) { list.textContent = error.message; }
+  }
+
+  $("membershipGiftEditor")?.addEventListener("toggle", event => {
+    if (event.currentTarget.open) void refreshGiftCodes();
+    else $("giftResult").textContent = "";
+  });
+  $("giftBound")?.addEventListener("change", () => {
+    $("giftUses").disabled = $("giftBound").checked;
+    if ($("giftBound").checked) $("giftUses").value = "1";
+  });
+  $("giftIssue")?.addEventListener("click", async event => {
+    const button = event.currentTarget;
+    const userId = $("adminEditUserId").value;
+    const output = $("giftResult");
+    button.disabled = true;
+    output.textContent = t("checkout.processing");
+    try {
+      const result = await api("/api/admin/membership/issue", {
+        user_id: $("giftBound").checked ? userId : "",
+        plan: $("adminMembershipSelect").value,
+        trial_language: $("adminTrialLanguageSelect").value,
+        days: $("giftDays").valueAsNumber, valid_days: $("giftValid").valueAsNumber,
+        max_uses: $("giftUses").valueAsNumber,
+      });
+      if ($("adminEditUserId").value !== userId) return;
+      output.textContent = result.id.slice(0,8) + " · " + result.code;
+      await refreshGiftCodes();
+    } catch (error) { output.textContent = error.message; }
+    finally { updateAdminMembershipFields(false); }
+  });
+  $("giftCodes")?.addEventListener("click", event => {
+    const button = event.target.closest("[data-revoke-code]");
+    if (!button) return;
+    askConfirmation(t("member.revoke") + " · " + button.dataset.revokeCode.slice(0,8), async () => {
+      button.disabled = true;
+      try {
+        await api("/api/admin/membership/revoke", { id: button.dataset.revokeCode });
+        $("giftResult").textContent = "";
+        await refreshGiftCodes();
+      } catch (error) {
+        $("giftResult").textContent = error.message;
+        button.disabled = false;
+      }
+    });
+  });
+
   function openAdminEditor(userId) {
     const user = adminUserById(userId);
     if (!user || user.is_super_admin || user.id === state.account?.id) return;
@@ -1493,6 +1557,12 @@ export function createAdminConsole(host) {
       section.classList.toggle('hidden', resetOnly && !section.querySelector('#saveAdminSecretBtn') && idx > 0);
     });
     $("adminEditUserId").value = user.id;
+    $("membershipGiftEditor").open = false;
+    $("giftResult").textContent = "";
+    $("giftCodes").replaceChildren();
+    $("giftBound").checked = $("giftUses").disabled = true;
+    $("giftUses").value = "1";
+    $("giftDays").value = $("giftValid").value = "30";
     $("adminEditTitle").textContent = t('ops.edit',{a:user.username});
     const metaEl = $("adminEditMeta");
     if (metaEl) {
@@ -1649,7 +1719,254 @@ export function createAdminConsole(host) {
     }, { errorTarget: $("adminEditMessage") });
   }
 
+  // Aggregate only. Never reuse data across sessions, roles or asynchronous window changes.
+  let operationsSequence = 0;
+  let operationsData = null;
+  let operationsOwner = null;
+  const operationLabels = {
+    loading: "ops74.loading",
+    failed: "ops74.failed",
+    offline: "ops74.offline",
+    live: "ops74.live",
+    activity: "ops74.activity",
+    growth: "ops74.growth",
+    wallet: "ops74.wallet",
+    cost: "ops74.cost",
+    metric: "ops74.metric",
+    current: "ops74.current",
+    prior: "ops74.prior",
+    year: "ops74.year",
+    change: "ops74.change",
+    annual: "ops74.annual",
+    active: "ops74.active",
+    retention: "ops74.retention",
+    d7: "ops74.d7",
+    d30: "ops74.d30",
+    learners: "ops74.learners",
+    aiUsers: "ops74.aiUsers",
+    signups: "ops74.signups",
+    applicants: "ops74.applicants",
+    buyers: "ops74.buyers",
+    conversion: "ops74.conversion",
+    signupApplicants: "ops74.signupApplicants",
+    signupBuyers: "ops74.signupBuyers",
+    signupConversion: "ops74.signupConversion",
+    renewalOrders: "ops74.renewalOrders",
+    renewalApplied: "ops74.renewalApplied",
+    renewalPending: "ops74.renewalPending",
+    renewalDeclined: "ops74.renewalDeclined",
+    aiActual: "ops74.aiActual",
+    aiEstimated: "ops74.aiEstimated",
+    waivedActual: "ops74.waivedActual",
+    waivedEstimated: "ops74.waivedEstimated",
+    storageActual: "ops74.storageActual",
+    storageEstimated: "ops74.storageEstimated",
+    note4: "ops74.note4",
+    waived: "ops74.waived",
+    actual: "ops74.actual",
+    estimated: "ops74.estimated",
+    missing: "ops74.missing",
+    generations: "ops74.generations",
+    unpriced: "ops74.unpriced",
+    funding: "ops74.funding",
+    dsUsage: "ops74.dsUsage",
+    aerisUsage: "ops74.aerisUsage",
+    paid: "ops74.paid",
+    gift: "ops74.gift",
+    reserved: "ops74.reserved",
+    mismatches: "ops74.mismatches",
+    unknown: "ops74.unknown",
+    unknownAmount: "ops74.unknownAmount",
+    used: "ops74.used",
+    held: "ops74.held",
+    pending: "ops74.pending",
+    reports: "ops74.reports",
+    incidents: "ops74.incidents",
+    stopped: "ops74.stopped",
+    low: "ops74.low",
+    notes: "ops74.notes",
+    note1: "ops74.note1",
+    note2: "ops74.note2",
+    note3: "ops74.note3",
+  };
+  const opsText = key => t(operationLabels[key]);
+
+  function clearOperations() {
+    operationsSequence++;
+    operationsData = operationsOwner = null;
+    const root = $("operationsDashboard");
+    if (!root) return;
+    root.open = false;
+    $("operationsContent").replaceChildren();
+    $("operationsStatus").textContent = "";
+    $("operationsRefresh").disabled = false;
+  }
+
+  function renderOperations() {
+    const data = operationsData;
+    if (!data || operationsOwner !== state.session || !isAdmin()) return;
+    const locale = document.documentElement.lang || "zh-CN";
+    const date = (stamp, time = false) => stamp ? new Intl.DateTimeFormat(locale, {
+      timeZone: BUSINESS_TIME_ZONE, dateStyle: "medium", ...(time ? {timeStyle:"short"} : {})
+    }).format(stamp) : "—";
+    const format = (n, type) => {
+      if (n === null || !Number.isFinite(n)) return "—";
+      if (type === "money") return new Intl.NumberFormat(locale,{style:"currency",currency:"CNY",maximumFractionDigits:6}).format(n/1e6);
+      if (type === "gb") return (n/1e9).toLocaleString(locale,{maximumFractionDigits:9});
+      if (type === "rate") return n.toLocaleString(locale,{style:"percent", maximumFractionDigits:1});
+      return n.toLocaleString(locale);
+    };
+    const change = (value, old, type) => {
+      if (value === null || !old || (type === "people" && Math.min(value,old)<10)) return "—";
+      return ((value-old)/old).toLocaleString(locale,{style:"percent",signDisplay:"exceptZero",maximumFractionDigits:1});
+    };
+    const text = key => escapeHtml(opsText(key));
+    const scope = $("operationsScope").value;
+    const both = scope === "both";
+    const showDs = both || scope === "DS";
+    const ds = data.ds;
+    const a = data.aeris;
+    const columns = ["metric","current","prior","change","year","annual"];
+    const group = (title,periods,rows) => {
+      const body = rows.map(([key,type,num,den])=>{
+        const values = periods.map(row=> den ? (row[den]>=10 ? row[num]/row[den] : null) : row[key]);
+        const [now,prior,year] = values;
+        const show = i => den && periods[i][den]>0 && periods[i][den]<10 ? text("low") : format(values[i],type);
+        return '<tr><th scope="row">'+text(key)+'</th>'+[show(0),show(1),change(now,prior,type),show(2),change(now,year,type)]
+          .map(cell=>'<td>'+cell+'</td>').join("")+'</tr>';
+      }).join("");
+      return '<div class="ops-history" tabindex="0" role="region" aria-label="'+title+'"><table><caption>'+title+
+        '</caption><thead><tr>'+columns.map(k=>'<th scope="col">'+text(k)+'</th>').join("")+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+    };
+    const live = (name,items) => '<section><h3>'+name+' · '+text("live")+'</h3><dl class="ops-live">'+
+      items.map(([k,v,type])=>'<div><dt>'+text(k)+'</dt><dd>'+format(v,type)+'</dd></div>').join("")+'</dl></section>';
+    const freshness = (stamp,last) => '<p>'+escapeHtml(t("ops74.asOf",{time:date(stamp,true)}))+' · '+
+      escapeHtml(t("ops74.source",{time:date(last,true)}))+'</p>';
+    const trend = (name, source, key, money = false) => {
+      const values = Array(data.days).fill(money ? null : 0);
+      for (const row of source.daily) values[row.position] = row[key];
+      const title = name+" · "+text(key);
+      const peak = Math.max(0,...values);
+      const bars = values.map((value,i)=>{
+        const height = value === null ? 0 : Math.max(1, peak ? 60*value/peak : 0);
+        const stamp = data.end-(data.days-i)*86400000;
+        const label = date(stamp)+" · "+format(value,money ? "money" : "");
+        return '<g data-day-label="'+escapeHtml(label)+'"><title>'+escapeHtml(label)+'</title>'+
+          '<rect class="ops-hit" x="'+i+'" y="0" width="1" height="64"/>'+
+          '<rect class="ops-bar" x="'+(i+.12)+'" y="'+(63-height)+'" width=".76" height="'+height+'"/></g>';
+      }).join("");
+      const id = 'trend-'+name+'-'+key;
+      const last = date(data.end-1)+" · "+format(values.at(-1),money ? "money" : "");
+      return '<figure class="ops-trend"><figcaption><label for="'+id+'">'+title+'</label><output for="'+id+'">'+
+        escapeHtml(last)+'</output></figcaption><svg aria-hidden="true" viewBox="0 0 '+data.days+
+        ' 64" preserveAspectRatio="none">'+bars+'</svg><input id="'+id+'" type="range" min="0" max="'+(data.days-1)+
+        '" value="'+(data.days-1)+'" aria-valuetext="'+escapeHtml(last)+'"></figure>';
+    };
+    const activity = [["active","people"],["retention","rate","retained","cohort"]];
+    const links = ["adminUsersView","adminRechargeView","adminCostView","adminPublicContentView","adminObservabilityView","adminFeatureFlagsView","adminAuditView"];
+    let html = '<nav class="ops-jumps">'+links.map(id=>{
+      const tab=document.querySelector('[data-admin-view="'+id+'"]');
+      return !tab || tab.classList.contains('hidden') ? '' : '<button type="button" class="button-ghost" data-ops-jump="'+id+'">'+
+        escapeHtml(tab.querySelector('.admin-tab-label')?.textContent || tab.dataset.tabLabel)+'</button>';
+    }).join("")+'</nav>';
+    html+='<div class="ops-charts">';
+    if (both || scope==="Aeris") html+=trend("Aeris",a,"active");
+    if (showDs && ds) html+=trend("DS",ds,"active");
+    html+='</div>';
+    if (both || scope==="Aeris") {
+      const s=a.snapshot;
+      html+=live("Aeris",[["pending",s.pending],["reports",s.reports],["incidents",s.incidents],["stopped",s.stopped],
+        ["used",s.used,"gb"],["held",s.reserved,"gb"]]);
+      html+=freshness(a.observed,Math.max(s.lastLearning||0,s.lastAI||0));
+      html+=group("Aeris · "+text("activity"),a.periods,[...activity,["d7","rate","returned7","eligible7"],["d30","rate","returned30","eligible30"],["learners","people"],["aiUsers","people"]]);
+      html+=group("Aeris · "+text("growth"),a.periods,[["signups","people"],["signupApplicants","people"],["signupBuyers","people"],
+        ["signupConversion","rate","signupBuyers","signups"],["applicants","people"],["buyers","people"],["conversion","rate","buyers","applicants"],
+        ["renewalOrders"],["renewalApplied"],["renewalPending"],["renewalDeclined"]]);
+      if (a.daily.some(row=>row.actual!==null || row.estimated!==null)) {
+        html+='<div class="ops-charts">'+trend("Aeris",a,"actual",true)+trend("Aeris",a,"estimated",true)+'</div>';
+      }
+      html+=group("Aeris · "+text("cost"),a.periods,[["actual","money"],["estimated","money"],
+        ["aiActual","money"],["aiEstimated","money"],["waivedActual","money"],["waivedEstimated","money"],
+        ["storageActual","money"],["storageEstimated","money"],["missing"],["waived"]]);
+    }
+    if (showDs && ds) {
+      const s=ds.snapshot;
+      html+=live("DS",[["reports",s.reports],["unknown",s.unknown],["unknownAmount",s.unknownAmount,"money"],["mismatches",s.mismatches],
+        ["paid",s.paid,"money"],["gift",s.gift,"money"],["reserved",s.reserved,"money"]]);
+      html+=freshness(ds.observed,s.lastGeneration);
+      html+=group("DS · "+text("activity"),ds.periods,[...activity,["signups","people"],["generations"],["unpriced"]]);
+      html+=group(text("wallet"),ds.periods,[["funding","money"],["aerisUsage","money"],["dsUsage","money"]]);
+    }
+    $("operationsContent").innerHTML = html+'<details><summary>'+text("notes")+'</summary>'+
+      ["note1","note2","note3","note4"].map(k=>'<p>'+text(k)+'</p>').join("")+'</details>';
+    $("operationsStatus").textContent=t("ops74.window",{from:date(data.end-data.days*86400000),to:date(data.end-1)})+
+      (showDs && !ds ? " · "+opsText("offline") : "");
+  }
+
+  async function loadOperations() {
+    if (!$("operationsDashboard")?.open || !isAdmin()) return;
+    const seq=++operationsSequence, session=state.session;
+    const current=()=>seq===operationsSequence && session===state.session && isAdmin();
+    operationsData=null;
+    $("operationsRefresh").disabled=true;
+    $("operationsStatus").textContent=opsText("loading");
+    $("operationsContent").replaceChildren();
+    const days=$("operationsDays").value;
+    try {
+      const data=await apiGet("/api/admin/operations?days="+days);
+      if (!current()) return;
+      if (!data?.ok || data.days!==Number(days)) throw Error("Invalid window");
+      operationsData=data;
+      operationsOwner=session;
+      renderOperations();
+    } catch {
+      if (current()) $("operationsStatus").textContent=opsText("failed");
+    } finally {
+      if (current()) $("operationsRefresh").disabled=false;
+    }
+  }
+
+  function bindOperations() {
+    const root=$("operationsDashboard");
+    if (!root) return;
+    root.addEventListener("toggle",()=>root.open ? loadOperations() : clearOperations());
+    $("operationsRefresh").addEventListener("click",loadOperations);
+    $("operationsDays").addEventListener("change",loadOperations);
+    $("operationsScope").addEventListener("change",renderOperations);
+    const selectDay=(chart,i)=>{
+      const groups=chart.querySelectorAll("g");
+      const label=groups[i].dataset.dayLabel;
+      const input=chart.querySelector("input");
+      input.value=String(i);
+      input.setAttribute("aria-valuetext",label);
+      chart.querySelector("output").value=label;
+      chart.querySelector(".ops-selected")?.classList.remove("ops-selected");
+      groups[i].classList.add("ops-selected");
+    };
+    $("operationsContent").addEventListener("input",event=>{
+      if (event.target.matches('.ops-trend input')) selectDay(event.target.closest("figure"),event.target.valueAsNumber);
+    });
+    $("operationsContent").addEventListener("click",event=>{
+      const day=event.target.closest('g[data-day-label]');
+      if (day) selectDay(day.closest("figure"),[...day.parentElement.children].indexOf(day));
+      const view=event.target.closest("[data-ops-jump]")?.dataset.opsJump;
+      if (!view || !isAdmin() || !switchAdminView(view)) return;
+      clearOperations();
+      document.querySelector('[data-admin-view="'+view+'"]')?.focus();
+    });
+    const translateOperations=()=>{
+      for (const option of $("operationsDays").options) option.textContent=t("ops74.days",{n:option.value});
+      renderOperations();
+    };
+    translateOperations();
+    document.addEventListener("aeris-language-change",translateOperations);
+    new MutationObserver(()=>{
+      if ($("adminPanel").classList.contains("hidden") && root.open) clearOperations();
+    }).observe($("adminPanel"),{attributes:true,attributeFilter:["class"]});
+  }
+
   function bindControls() {
+    bindOperations();
     $("refreshAdminBtn").addEventListener("click", () => loadAdminData({ priorityOnly: false }));
     $("leaveAdminBtn").addEventListener("click", leaveAdminPanel);
     $("adminUserSearch").addEventListener("input", () => {
@@ -1782,7 +2099,7 @@ export function createAdminConsole(host) {
     loadAdminCostControlFn = loadAdminCostControl;
   }
 
-  function clearFeedback() { adminFeedback = []; }
+  function clearFeedback() { adminFeedback = []; clearOperations(); }
   function resetEditorSnapshot() { adminEditInitialSnapshot = ""; }
 
   return {

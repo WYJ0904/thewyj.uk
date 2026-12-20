@@ -1,8 +1,8 @@
-import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261219-aeris-hotfix-66-r2';
-import { t } from './i18n.js?release=20261219-aeris-hotfix-66-r2';
+import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261221-aeris-v70-r1';
+import { t } from './i18n.js?release=20261221-aeris-v70-r1';
 import {
   MOTION, cancelFlips, flipLayout,
-} from "./motion.js?release=20261219-aeris-hotfix-66-r2";
+} from "./motion.js?release=20261221-aeris-v70-r1";
 
 const SCOPE_LABELS = Object.freeze({
   all: 'search.all',

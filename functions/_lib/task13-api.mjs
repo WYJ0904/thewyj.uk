@@ -1,3 +1,6 @@
+import { inviteAction, inviteHistory, inviteSummary, trySettleInvites } from "./task77-invites.mjs";
+import { subscriptions, changeRenewal, purchase, walletEnabled } from "./task67-commerce.mjs";
+import { issueCode, listCodes, previewGift, redeem, revokeCode } from "./task67-codes.mjs";
 import { logServerError } from "./server-log.mjs";
 import { jsonReader, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
@@ -41,6 +44,15 @@ async function fireTask13AutoEmail(context, options) {
 }
 
 const ROUTES = new Map([
+  ["GET /api/membership/invitation", { mode: "read", auth: "user", limit: 30, window: 60 }],
+  ["POST /api/membership/invitation", { mode: "write", auth: "user", limit: 6, window: 60, body: 512 }],
+  ["POST /api/membership/purchase", { mode: "write", auth: "user", limit: 10, window: 60, body: 2048 }],
+  ["POST /api/membership/renewal", { mode: "write", auth: "user", limit: 20, window: 60, body: 2048 }],
+  ["POST /api/membership/gift-preview", { mode: "write", auth: "user", limit: 6, window: 60, body: 2048 }],
+  ["POST /api/membership/redeem", { mode: "write", auth: "user", limit: 6, window: 60, body: 2048 }],
+  ["GET /api/admin/membership/codes", { mode: "read", auth: "admin", limit: 30, window: 60 }],
+  ["POST /api/admin/membership/issue", { mode: "write", auth: "admin", limit: 20, window: 60, body: 2048 }],
+  ["POST /api/admin/membership/revoke", { mode: "write", auth: "admin", limit: 20, window: 60, body: 2048 }],
   ["GET /api/membership/plans", { mode: "read", auth: "public", limit: 120, window: 60 }],
   ["GET /api/recharge/mine", { mode: "read", auth: "user", limit: 120, window: 60 }],
   ["GET /api/recharge/qr", { mode: "read", auth: "user", limit: 60, window: 60 }],
@@ -95,11 +107,20 @@ async function executeRoute(context, descriptor, account) {
   const method = context.request.method.toUpperCase();
   const db = context.env.WYJ_DB;
   if (method === "GET") {
+    if (path === "/api/membership/invitation") {
+      const history = await inviteHistory(db, account, context.env, url.searchParams);
+      return response({ ok: true, history }, 200, context);
+    }
     if (path === "/api/membership/plans") {
-      return response({ ok: true, plans: await listMembershipPlans(db), payment_methods: publicPaymentMethods() }, 200, context);
+      return response({ ok: true, plans: await listMembershipPlans(db), payment_methods: publicPaymentMethods(), wallet_enabled: walletEnabled(context.env) }, 200, context);
     }
     if (path === "/api/recharge/mine") {
-      return response({ ok: true, requests: await listUserPaymentOrders(db, account) }, 200, context);
+      const [requests, cycles] = await Promise.all([listUserPaymentOrders(db, account), subscriptions(db, account)]);
+      const invitation = await inviteSummary(db, account, context.env);
+      return response({ ok: true, requests, ...cycles, invitation }, 200, context);
+    }
+    if (path === "/api/admin/membership/codes") {
+      return response({ ok: true, codes: await listCodes(db, account) }, 200, context);
     }
     if (path === "/api/recharge/qr") {
       const requestIdValue = url.searchParams.get("request_id") || "";
@@ -139,9 +160,38 @@ async function executeRoute(context, descriptor, account) {
   }
 
   const payload = await readJson(context.request, descriptor.body);
+  if (path === "/api/membership/invitation") {
+    requireAllowedFields(payload, new Set(["action", "code"]));
+    return response({ ok: true, ...await inviteAction(db, account, context.env, payload) }, 200, context);
+  }
+  if (path === "/api/membership/purchase") {
+    requireAllowedFields(payload, new Set(["plan", "trial_language", "key", "auto_renew"]));
+    return response({ ok: true, ...await purchase(db, context.env, account, payload) }, 200, context);
+  }
+  if (path === "/api/membership/renewal") {
+    requireAllowedFields(payload, new Set(["membership_id", "enabled"]));
+    return response({ ok: true, ...await changeRenewal(db, account, payload) }, 200, context);
+  }
+  if (path === "/api/membership/gift-preview") {
+    requireAllowedFields(payload, new Set(["code"]));
+    return response({ ok: true, ...await previewGift(db, account, payload.code) }, 200, context);
+  }
+  if (path === "/api/membership/redeem") {
+    requireAllowedFields(payload, new Set(["code"]));
+    return response({ ok: true, ...await redeem(db, account, payload.code) }, 200, context);
+  }
+  if (path === "/api/admin/membership/issue") {
+    requireAllowedFields(payload, new Set(["plan", "trial_language", "days", "valid_days", "max_uses", "user_id"]));
+    return response({ ok: true, ...await issueCode(db, account, payload) }, 201, context);
+  }
+  if (path === "/api/admin/membership/revoke") {
+    requireAllowedFields(payload, new Set(["id"]));
+    await revokeCode(db, account, payload.id);
+    return response({ ok: true }, 200, context);
+  }
   if (path === "/api/recharge/request") {
-    requireAllowedFields(payload, new Set(["plan", "payment_method", "trial_language"]));
-    const result = await createPaymentOrder(db, account, payload);
+    requireAllowedFields(payload, new Set(["plan", "payment_method", "trial_language", "auto_renew"]));
+    const result = await createPaymentOrder(db, account, payload, context.env);
     return response({ ok: true, ...result }, result.created ? 201 : 200, context);
   }
   if (path === "/api/recharge/confirm") {
@@ -154,7 +204,7 @@ async function executeRoute(context, descriptor, account) {
   }
   if (path === "/api/admin/recharge/process") {
     requireAllowedFields(payload, new Set(["request_id", "action", "admin_note"]));
-    const status = await processPaymentOrder(db, account, payload.request_id, payload.action, payload.admin_note);
+    const status = await processPaymentOrder(db, account, payload.request_id, payload.action, payload.admin_note, context.env);
     try {
       const orderRow = await db
         .prepare("SELECT id, user_id, plan_code, plan_name_snapshot, order_number FROM task13_payment_orders WHERE id = ? LIMIT 1")
@@ -210,6 +260,7 @@ async function executeRoute(context, descriptor, account) {
   if (path === "/api/admin/recharge/refund") {
     requireAllowedFields(payload, new Set(["request_id", "reason", "note"]));
     const result = await adminRefundPaymentOrder(db, account, payload);
+    await trySettleInvites(context.env);
     try {
       await emitSystemNotification(context, {
         userId: result.user.id,
