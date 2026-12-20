@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261220-aeris-joint-84b';
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-84c';
 
 export const MAX_ACCEPTED_ANSWERS = 14;
 export const MAX_RUBRIC_CACHE_ITEMS = 500;

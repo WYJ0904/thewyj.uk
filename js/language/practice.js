@@ -1,13 +1,13 @@
-import { displayLanguage, formatNumber } from "../core/locale.js?release=20261220-aeris-joint-84b";
-import { t } from "../core/i18n.js?release=20261220-aeris-joint-84b";
-import { AI_TIMEOUT_MS, APP_VERSION } from "../core/config.js?release=20261220-aeris-joint-84b";
-import { hasStorageWriteFailure, safeStorageSet } from "../core/storage.js?release=20261220-aeris-joint-84b";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-84b";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, updateWrongEntry as updateWrongEntryModel } from "./wrong-book.js?release=20261220-aeris-joint-84b";
-import { wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from "./wrong-review.js?release=20261220-aeris-joint-84b";
-import { speakText } from "./speech.js?release=20261220-aeris-joint-84b";
-import { loadSpeechRate } from "./speech-rate.js?release=20261220-aeris-joint-84b";
-import { formatDuration } from "./history.js?release=20261220-aeris-joint-84b";
+import { displayLanguage, formatNumber } from "../core/locale.js?release=20261220-aeris-joint-84c";
+import { t } from "../core/i18n.js?release=20261220-aeris-joint-84c";
+import { AI_TIMEOUT_MS, APP_VERSION } from "../core/config.js?release=20261220-aeris-joint-84c";
+import { hasStorageWriteFailure, safeStorageSet } from "../core/storage.js?release=20261220-aeris-joint-84c";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-84c";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, updateWrongEntry as updateWrongEntryModel } from "./wrong-book.js?release=20261220-aeris-joint-84c";
+import { wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from "./wrong-review.js?release=20261220-aeris-joint-84c";
+import { speakText } from "./speech.js?release=20261220-aeris-joint-84c";
+import { loadSpeechRate } from "./speech-rate.js?release=20261220-aeris-joint-84c";
+import { formatDuration } from "./history.js?release=20261220-aeris-joint-84c";
 import {
   analyzeWordList, evaluateDictation, evaluateLocalMeaning, filterWordsByLanguage,
   formatJapaneseDictationAnswer as formatJapaneseDictationAnswerModel, formatWordsForInput,
@@ -20,7 +20,7 @@ import {
   parseWordTextModel, quizLanguageLabel, sanitizeAccepted, sanitizeJapaneseReadings,
   sanitizeJapaneseWrittenForms, sanitizeQuestionFeedback, sanitizeStoredRubric, wordIdentity,
   wordMatchesLanguage,
-} from "./quiz.js?release=20261220-aeris-joint-84b";
+} from "./quiz.js?release=20261220-aeris-joint-84c";
 
 export function createPractice(host) {
   const {

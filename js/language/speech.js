@@ -1,6 +1,6 @@
-import { accountSessionHeaders } from '../core/session.js?release=20261220-aeris-joint-84b';
-import { responseMessage } from '../core/api.js?release=20261220-aeris-joint-84b';
-import { t } from '../core/i18n.js?release=20261220-aeris-joint-84b';
+import { accountSessionHeaders } from '../core/session.js?release=20261220-aeris-joint-84c';
+import { responseMessage } from '../core/api.js?release=20261220-aeris-joint-84c';
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-84c';
 
 /** Shared Web/Android WebView cloud audio player. Device TTS is never used. */
 export const CLOUD_TTS_PATH = "/api/tts";

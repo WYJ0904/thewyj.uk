@@ -1,7 +1,7 @@
-import { escapeHtml } from "./html.js?release=20261220-aeris-joint-84b";
-import { displayLanguage, formatDateTime } from './locale.js?release=20261220-aeris-joint-84b';
-import { t } from './i18n.js?release=20261220-aeris-joint-84b';
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261220-aeris-joint-84b";
+import { escapeHtml } from "./html.js?release=20261220-aeris-joint-84c";
+import { displayLanguage, formatDateTime } from './locale.js?release=20261220-aeris-joint-84c';
+import { t } from './i18n.js?release=20261220-aeris-joint-84c';
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261220-aeris-joint-84c";
 
 export const $ = (id) => document.getElementById(id);
 

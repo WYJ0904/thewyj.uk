@@ -1,5 +1,5 @@
-import { formatNumber } from './locale.js?release=20261220-aeris-joint-84b';
-import { t } from './i18n.js?release=20261220-aeris-joint-84b';
+import { formatNumber } from './locale.js?release=20261220-aeris-joint-84c';
+import { t } from './i18n.js?release=20261220-aeris-joint-84c';
 /** Pure presentation of the existing dashboard owners; never fetches or persists. */
 export function projectHomeWidgets({ demo=false, records=[], wrongCount=0, streak=0, goals=[], finance={}, financeKnown=false, tools={}, toolsReady=true, workflow={}, transfer={}, membership={}, account={}, notifications={}, online=true, learningStatus={}, money=String, language=String, time=String, now=new Date() }={}) {
   const item=(label,value,detail,status,state='ready',extra='')=>({label,value,detail,status,state,extra});

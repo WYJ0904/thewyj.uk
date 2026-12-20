@@ -1,21 +1,21 @@
-import { createInvitePanel } from "./invites.js?release=20261220-aeris-joint-84b";
-import { displayLanguage } from "../core/locale.js?release=20261220-aeris-joint-84b";
-import { messages } from "../core/messages.js?release=20261220-aeris-joint-84b";
-import { t, setMessageText } from "../core/i18n.js?release=20261220-aeris-joint-84b";
-import { API_GET_TIMEOUT_MS, STATUS_TIMEOUT_MS } from "../core/config.js?release=20261220-aeris-joint-84b";
-import { responseMessage, fetchWithTimeout, isCanonicalSessionFailure } from "../core/api.js?release=20261220-aeris-joint-84b";
-import { accountSessionHeaders, requestNativeSessionRefresh } from "../core/session.js?release=20261220-aeris-joint-84b";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-84b";
-import { prefersReducedMotion, captureFlipSnapshot, playFlipSnapshot } from "../core/motion.js?release=20261220-aeris-joint-84b";
-import { entitlementLabel, membershipLabel } from "./account.js?release=20261220-aeris-joint-84b";
+import { createInvitePanel } from "./invites.js?release=20261220-aeris-joint-84c";
+import { displayLanguage } from "../core/locale.js?release=20261220-aeris-joint-84c";
+import { messages } from "../core/messages.js?release=20261220-aeris-joint-84c";
+import { t, setMessageText } from "../core/i18n.js?release=20261220-aeris-joint-84c";
+import { API_GET_TIMEOUT_MS, STATUS_TIMEOUT_MS } from "../core/config.js?release=20261220-aeris-joint-84c";
+import { responseMessage, fetchWithTimeout, isCanonicalSessionFailure } from "../core/api.js?release=20261220-aeris-joint-84c";
+import { accountSessionHeaders, requestNativeSessionRefresh } from "../core/session.js?release=20261220-aeris-joint-84c";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-84c";
+import { prefersReducedMotion, captureFlipSnapshot, playFlipSnapshot } from "../core/motion.js?release=20261220-aeris-joint-84c";
+import { entitlementLabel, membershipLabel } from "./account.js?release=20261220-aeris-joint-84c";
 import {
   MEMBERSHIP_GOALS, MEMBERSHIP_PLAN_ORDER, membershipGoalAllowsPlan, membershipGoalForPlan,
   normalizedMembershipGoal, planDetails as planDetailsModel,
-} from "./plans.js?release=20261220-aeris-joint-84b";
+} from "./plans.js?release=20261220-aeris-joint-84c";
 import {
   DEFAULT_PAYMENT_METHODS, normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel, paymentStatusLabel,
-} from "./recharge.js?release=20261220-aeris-joint-84b";
+} from "./recharge.js?release=20261220-aeris-joint-84c";
 
 export function createCheckout(host) {
   const {
