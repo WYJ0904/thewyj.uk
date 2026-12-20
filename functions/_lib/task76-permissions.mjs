@@ -1,0 +1,212 @@
+import { featureFlags } from './cloudflare-foundation.mjs';
+import { hasLanguageEntitlement } from './task15-model.mjs';
+import { basic } from './task70-providers.mjs';
+import {
+  GUEST_AI_IP_CALL_LIMIT,
+  GUEST_AI_IP_COST_MICROS,
+  GUEST_AI_SITE_DAILY_MICROS,
+  GUEST_AI_SITE_MONTHLY_MICROS,
+  GUEST_FREE_LEVELS,
+  GUEST_MEMBER_LEVELS,
+  GUEST_ROOM_MAX_CONCURRENT,
+  clockDay,
+  dayTag,
+  guestLimit,
+  guestSessionTtlMs,
+  halfHour,
+  nextBeijingMidnightIso,
+  trialOn,
+} from './task76-guest.mjs';
+
+const RETENTION_RULES = Object.freeze({
+  guestSessionTtlMs,
+  guestSessionTtlHours: 24,
+  extendsOnBrowse: false,
+  transferMaxBytes: guestLimit,
+  transferMaxTtlMs: halfHour,
+  transferMaxTtlMinutes: 30,
+  roomMaxTtlMs: halfHour,
+  roomMaxTtlMinutes: 30,
+  roomAttachmentMaxBytes: guestLimit,
+  roomMaxConcurrentPerDayTag: GUEST_ROOM_MAX_CONCURRENT,
+  inheritedOnSignup: Object.freeze(['preferences', 'trial_quiz', 'trial_lessons', 'ai_history', 'active_unacknowledged_shares']),
+  notInheritedOnSignup: Object.freeze(['incomplete_uploads', 'expired_shares', 'acknowledged_shares', 'temporary_rooms', 'room_attachments', 'cleared_data']),
+  ipPrivacy: 'hmac_sha256_daily_rotated_no_raw_ip',
+  aiBudgetBasis: 'independent_guest_pool_no_wallet',
+});
+
+export async function guestBudgetStatus(env, ip, at = Date.now()) {
+  const day = clockDay(at);
+  const monthStart = day.slice(0, 7) + '-01';
+  const resetsAt = nextBeijingMidnightIso(at);
+  const aiEnabled = Boolean(env.AI) && env.TASK70_AI_ENABLED === 'true';
+  const enabled = trialOn(env);
+  const base = {
+    enabled,
+    aiEnabled,
+    model: basic,
+    paidModelsAllowed: false,
+    walletRequired: false,
+    debtAllowed: false,
+    freeLocalOperationsCounted: false,
+    day,
+    resetsAt,
+    ipLimits: {
+      maxCallsPerDay: GUEST_AI_IP_CALL_LIMIT,
+      maxCostMicrosPerDay: GUEST_AI_IP_COST_MICROS,
+    },
+    ipUsage: null,
+    siteStatus: 'unavailable',
+    siteDailyAvailable: null,
+    siteMonthlyAvailable: null,
+    reasonCode: !enabled ? 'trial_disabled' : !aiEnabled ? 'ai_unavailable' : null,
+  };
+  if (!enabled || !env.WYJ_DB) return base;
+  let tag = null;
+  if (ip) {
+    try { tag = await dayTag(env, ip, at); } catch { tag = null; }
+  }
+  const [ipRow, dayRow, monthRow] = await Promise.all([
+    tag ? env.WYJ_DB.prepare(`SELECT COUNT(*) AS calls, COALESCE(SUM(cost),0) AS costMicros,
+      COUNT(*) FILTER(WHERE status='held') AS heldCalls,
+      COUNT(*) FILTER(WHERE status='review') AS reviewCalls
+      FROM task76_ai WHERE day=?1 AND address_tag=?2`).bind(day, tag).first() : null,
+    env.WYJ_DB.prepare('SELECT COALESCE(SUM(cost),0) AS costMicros FROM task76_ai WHERE day=?1').bind(day).first(),
+    env.WYJ_DB.prepare('SELECT COALESCE(SUM(cost),0) AS costMicros FROM task76_ai WHERE day>=?1 AND day<=?2').bind(monthStart, day).first(),
+  ]);
+  const siteDailyUsed = Number(dayRow?.costMicros || 0);
+  const siteMonthlyUsed = Number(monthRow?.costMicros || 0);
+  const siteDailyAvailable = siteDailyUsed < GUEST_AI_SITE_DAILY_MICROS;
+  const siteMonthlyAvailable = siteMonthlyUsed < GUEST_AI_SITE_MONTHLY_MICROS;
+  const ipCallsUsed = ipRow ? Number(ipRow.calls || 0) : null;
+  const ipCostUsed = ipRow ? Number(ipRow.costMicros || 0) : null;
+  const ipCallsRemaining = ipCallsUsed === null ? null : Math.max(0, GUEST_AI_IP_CALL_LIMIT - ipCallsUsed);
+  const ipCostRemaining = ipCostUsed === null ? null : Math.max(0, GUEST_AI_IP_COST_MICROS - ipCostUsed);
+
+  let reasonCode = base.reasonCode;
+  if (!reasonCode) {
+    if (!siteMonthlyAvailable) reasonCode = 'trial_budget_site_monthly';
+    else if (!siteDailyAvailable) reasonCode = 'trial_budget_site_daily';
+    else if (ipCallsRemaining === 0) reasonCode = 'trial_budget_ip_calls';
+    else if (ipCostRemaining === 0) reasonCode = 'trial_budget_ip_cost';
+  }
+  return {
+    ...base,
+    ipUsage: ipRow ? {
+      callsUsed: ipCallsUsed,
+      callsRemaining: ipCallsRemaining,
+      costMicrosUsed: ipCostUsed,
+      costMicrosRemaining: ipCostRemaining,
+      heldCalls: Number(ipRow.heldCalls || 0),
+      reviewCalls: Number(ipRow.reviewCalls || 0),
+    } : null,
+    siteDailyAvailable,
+    siteMonthlyAvailable,
+    siteStatus: !siteMonthlyAvailable ? 'monthly_exhausted' : !siteDailyAvailable ? 'daily_exhausted' : 'available',
+    reasonCode,
+  };
+}
+
+function entry(id, area, tier, route, apis, allowed, reasonCode, nextAction, extra = {}) {
+  return { id, area, tier, route, apis, allowed, reasonCode: allowed ? null : reasonCode, nextAction: allowed ? 'none' : nextAction, ...extra };
+}
+
+// Unified workspace access matrix for public home, guest trial, registered free, and member features.
+// Reflects real runtime env flags, session state, account entitlements, and AI budget availability.
+export async function buildWorkspacePermissions({ env, account = null, guest = null, ip = null, at = Date.now() }) {
+  const flags = featureFlags(env);
+  const isAuth = Boolean(account?.id);
+  const hasGuest = Boolean(guest?.id) && !isAuth;
+  const trialEnabled = trialOn(env);
+  const transferEnabled = Boolean(flags.task22FileTransfer);
+  const roomEnabled = Boolean(flags.task14Temporary);
+  const curriculumEnabled = Boolean(flags.task49Curriculum);
+  const budget = !isAuth && trialEnabled ? await guestBudgetStatus(env, ip, at) : null;
+  const hasEnMember = isAuth && hasLanguageEntitlement(account, 'english');
+  const hasJpMember = isAuth && hasLanguageEntitlement(account, 'japanese');
+  const hasAnyMember = hasEnMember || hasJpMember || Boolean(account?.is_admin);
+  const guestSessionReason = isAuth ? 'trial_guest_only' : !trialEnabled ? 'trial_disabled' : !hasGuest ? 'trial_expired' : null;
+  const guestSessionAction = isAuth ? 'none' : !trialEnabled ? 'retry_later' : 'open_trial';
+
+  const features = [
+    // Public SEO & entry pages
+    entry('public_home', 'public', 'public', '/', [], true, null, 'none', { seoIndexable: true }),
+    entry('public_legal', 'public', 'public', '/privacy', ['/privacy', '/terms', '/security-privacy'], true, null, 'none', { seoIndexable: true }),
+    entry('public_study_read', 'public', 'public', '/u/:handle', ['/api/public/profiles/:handle'], true, null, 'none', { seoIndexable: true }),
+    entry('local_quiz_tools', 'learning', 'public', '/trial', [], true, null, 'none', { freeLocal: true, countsAi: false }),
+
+    // Guest trial learning workspace
+    entry('guest_trial_session', 'learning', 'guest', '/trial', ['/api/trial76/session', '/api/trial76/profile', '/api/trial76/preferences', '/api/trial76/clear'],
+      !isAuth && trialEnabled, isAuth ? 'trial_guest_only' : 'trial_disabled', isAuth ? 'none' : 'retry_later'),
+    entry('guest_trial_lessons', 'learning', 'guest', '/trial', ['/api/trial76/lessons', '/api/trial76/answer'],
+      hasGuest && trialEnabled, guestSessionReason, guestSessionAction, { freeLevels: GUEST_FREE_LEVELS, memberLevels: GUEST_MEMBER_LEVELS }),
+    entry('guest_trial_ai', 'learning', 'guest', '/trial', ['/api/trial76/ask', '/api/trial76/budget'],
+      hasGuest && trialEnabled && Boolean(budget?.aiEnabled) && !budget?.reasonCode,
+      guestSessionReason || budget?.reasonCode || 'ai_unavailable',
+      guestSessionReason ? guestSessionAction
+        : budget?.reasonCode === 'ai_unavailable' ? 'retry_later'
+        : budget?.reasonCode?.startsWith('trial_budget_') ? 'wait_reset' : 'register',
+      { model: basic, paidModelsAllowed: false, walletRequired: false }),
+
+    // Guest tools workspace
+    entry('guest_temp_transfer', 'tools', 'guest', '/transfer', ['/api/transfer/capabilities', '/api/transfer/uploads', '/api/trial76/received'],
+      hasGuest && trialEnabled && transferEnabled,
+      !transferEnabled ? 'feature_disabled' : guestSessionReason,
+      !transferEnabled ? 'retry_later' : guestSessionAction,
+      { maxBytes: guestLimit, maxMinutes: 30, maxFiles: 1, oneTime: true }),
+    entry('guest_temp_room', 'tools', 'guest', '/tools/rooms', ['/api/temporary/room/create', '/api/temporary/room/join', '/api/temporary/room/sync', '/api/temporary/room/publish', '/api/temporary/room/file', '/api/temporary/room/part', '/api/temporary/room/download', '/api/temporary/room/manage'],
+      hasGuest && trialEnabled && roomEnabled,
+      !roomEnabled ? 'feature_disabled' : guestSessionReason,
+      !roomEnabled ? 'retry_later' : guestSessionAction,
+      { maxConcurrent: GUEST_ROOM_MAX_CONCURRENT, maxMinutes: 30, maxAttachmentBytes: guestLimit, protocol: 'openpgp-v1', messageFee: 'free' }),
+
+    // Registered free workspace
+    entry('curriculum_free', 'learning', 'registered', '/learning', ['/api/curriculum/overview', '/api/curriculum/courses', '/api/curriculum/lessons/:id'],
+      isAuth && curriculumEnabled, !isAuth ? 'auth_required' : 'feature_disabled', !isAuth ? 'register' : 'retry_later',
+      { freeLevels: GUEST_FREE_LEVELS }),
+    entry('trial_archive', 'learning', 'registered', '/trial', ['/api/trial76/archive', '/api/trial76/claim'],
+      isAuth && trialEnabled, !isAuth ? 'auth_required' : 'trial_disabled', !isAuth ? 'register' : 'retry_later'),
+    entry('account_transfer', 'tools', 'registered', '/transfer', ['/api/transfer/uploads', '/api/transfer/shares'],
+      isAuth && transferEnabled, !isAuth ? 'auth_required' : 'feature_disabled', !isAuth ? 'register' : 'retry_later'),
+    entry('account_knowledge', 'tools', 'registered', '/knowledge', ['/api/knowledge/documents'],
+      isAuth, 'auth_required', 'register'),
+    entry('account_finance', 'tools', 'registered', '/finance', ['/api/finance/entries'],
+      isAuth, 'auth_required', 'register'),
+    entry('public_study_copy', 'learning', 'registered', '/u/:handle', ['/api/profile/posts'],
+      isAuth, 'auth_required', 'register'),
+
+    // Member-only workspace
+    entry('curriculum_member_jp', 'learning', 'member', '/learning', ['/api/curriculum/courses', '/api/curriculum/lessons/:id'],
+      isAuth && curriculumEnabled && (hasJpMember || Boolean(account?.is_admin)),
+      !isAuth ? 'auth_required' : !curriculumEnabled ? 'feature_disabled' : 'membership_required',
+      !isAuth ? 'register' : !curriculumEnabled ? 'retry_later' : 'upgrade_member',
+      { levels: ['jlpt_n3', 'jlpt_n2', 'jlpt_n1'] }),
+    entry('curriculum_member_en', 'learning', 'member', '/learning', ['/api/curriculum/courses', '/api/curriculum/lessons/:id'],
+      isAuth && curriculumEnabled && (hasEnMember || Boolean(account?.is_admin)),
+      !isAuth ? 'auth_required' : !curriculumEnabled ? 'feature_disabled' : 'membership_required',
+      !isAuth ? 'register' : !curriculumEnabled ? 'retry_later' : 'upgrade_member',
+      { levels: ['cefr_b1', 'cefr_b2', 'cefr_c1', 'cefr_c2'] }),
+    entry('paid_external_ai', 'learning', 'member', '/ai/settings', ['/api/ai/settings'],
+      isAuth && hasAnyMember,
+      !isAuth ? 'auth_required' : 'membership_required',
+      !isAuth ? 'register' : 'upgrade_member',
+      { guestAllowed: false }),
+    entry('member_room_create', 'tools', 'member', '/tools/rooms', ['/api/temporary/room/create'],
+      isAuth && roomEnabled,
+      !isAuth ? 'auth_required' : !roomEnabled ? 'feature_disabled' : 'none',
+      !isAuth ? 'register' : 'retry_later',
+      { ownerRulePreserved: true }),
+  ];
+
+  return {
+    version: 'task76.permissions.v1',
+    mode: isAuth ? 'authenticated' : hasGuest ? 'guest' : 'anonymous',
+    trialEnabled,
+    serverTime: at,
+    guestExpiresAt: hasGuest ? guest.expires ?? null : null,
+    guestRemainingMs: hasGuest && guest.expires ? Math.max(0, guest.expires - at) : null,
+    retention: RETENTION_RULES,
+    budget,
+    features,
+  };
+}

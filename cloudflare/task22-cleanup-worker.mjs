@@ -8,7 +8,15 @@ async function runCleanup(env) {
   if (!await ensureTask22Schema(env.WYJ_DB)) {
     return { ok: false, code: "task22_schema_not_ready" };
   }
-  if (env.TASK76_GUEST === "1" || env.TASK76_CLEANUP === "1") await sweepTrial(env.WYJ_DB);
+  let guestCleanup = null;
+  if (env.TASK76_GUEST === "1" || env.TASK76_CLEANUP === "1") {
+    try {
+      guestCleanup = await sweepTrial(env.WYJ_DB);
+    } catch (error) {
+      guestCleanup = { ok: false, error: "task76_sweep_failed" };
+      logServerError("task76_cleanup_failed", error, { environment: env.WYJ_ENVIRONMENT || "unknown" });
+    }
+  }
   const plans = await scheduledStorage({ db:env.WYJ_DB, env });
   if (plans?.blocked) console.error(JSON.stringify({event:"task72_reconciliation_required",blocked:plans.blocked}));
   const cleanup = await cleanupExpiredTransfers(env.WYJ_DB, env.WYJ_STORAGE, {
@@ -27,7 +35,7 @@ async function runCleanup(env) {
       multipart_unknown_pending: cleanup.multipart_unknown_pending,
     }));
   }
-  return { ok: true, cleanup };
+  return { ok: true, cleanup, ...(guestCleanup ? { guestCleanup } : {}) };
 }
 
 export default {

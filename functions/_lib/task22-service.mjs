@@ -1163,7 +1163,7 @@ export async function revokeShare(db, storage, account, input) {
   return { id: row.id, state: "revoked", cleanup_pending: !cleaned };
 }
 
-export async function acknowledgeTrial(db,storage,token) {
+export async function acknowledgeTrial(db,storage,token,options={}) {
   const digest=await sha256Hex(token);
   const [marked]=await db.batch([
     db.prepare(`UPDATE task76_receipts SET acknowledged=unixepoch()
@@ -1172,10 +1172,21 @@ export async function acknowledgeTrial(db,storage,token) {
     db.prepare(`UPDATE task22_download_grants SET state='revoked' WHERE token_digest=?
       AND share_id IN (SELECT share FROM task76_receipts WHERE acknowledged IS NOT NULL)`).bind(digest)
   ]);
-  const id=marked.results[0]?.share;
-  if (!id) return false;
+  let id=marked.results[0]?.share;
+  let duplicate=false;
+  if (!id) {
+    // Allow idempotent retries when a prior receipt acknowledgement succeeded
+    // but the client lost the response or R2 cleanup still needs retrying.
+    const already=await first(db,`SELECT r.share FROM task76_receipts r
+      JOIN task22_download_grants g ON g.share_id=r.share
+      WHERE g.token_digest=?1 AND r.acknowledged IS NOT NULL AND g.completed_at!=''`,[digest]);
+    if (!already?.share) return options.detailed ? { acknowledged:false, duplicate:false, cleanupPending:false } : false;
+    id=already.share;
+    duplicate=true;
+  }
   const row=await first(db,"SELECT * FROM task22_shares WHERE id=? AND state='delete_pending'",[id]);
-  if (row) await removeShare(db,storage,row,'received');
+  const cleaned=row ? await removeShare(db,storage,row,'received') : true;
+  if (options.detailed) return { acknowledged:true, duplicate, cleanupPending:!cleaned };
   return true;
 }
 
