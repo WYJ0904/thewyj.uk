@@ -524,3 +524,24 @@ test('Task70 Gemini and DeepSeek normalize one input and one output bucket witho
     assert.equal(result.usage.completion_tokens,17);
   }
 });
+
+test('Task70 Workers AI chat envelopes preserve usage and exclude reasoning, incomplete text and refusals',async()=>{
+  const {invoke,meters}=await import('../functions/_lib/task70-providers.mjs');
+  const input={messages:[{role:'user',content:'5+4'}],max_tokens:48};
+  const usage={prompt_tokens:45,completion_tokens:10,total_tokens:55};
+  const message={role:'assistant',content:'{"answer":9}',reasoning:'excluded',refusal:null};
+  const choice={finish_reason:'stop',message};
+  const send=(model,result,body=input)=>invoke({AI:{run:async()=>result}}, {}, 'fixture',meters(model,body),body,async()=>{});
+  for (const model of [basic,'@cf/zai-org/glm-4.7-flash']) {
+    const result=await send(model,{object:'chat.completion',choices:[choice],usage});
+    assert.deepEqual(result,{response:message.content,usage});
+    for (const invalid of [{...choice,finish_reason:'length'},{...choice,message:{...message,refusal:'refused'}},
+      {...choice,message:{...message,content:' '}},{...choice,message:{...message,role:'user'}},{}]) {
+      await assert.rejects(send(model,{object:'chat.completion',choices:[invalid],usage}),/INVALID_OUTPUT/);
+    }
+  }
+  const native={response:{answer:9},usage};
+  assert.equal(await send('@cf/meta/llama-3.3-70b-instruct-fp8-fast',native),native);
+  const vector={shape:[1,2],data:[[1,0]]};
+  assert.equal(await send(embedding,vector,{text:["blue"]}),vector);
+});
