@@ -52,11 +52,15 @@ function period(db, stop, width) {
         max(recent AND learning) learns,max(recent AND NOT learning) usesAI
       FROM events GROUP BY user_id
     ), orders AS (
-      SELECT user_id,status='approved' paid FROM task13_payment_orders WHERE requested_at>=?1 AND requested_at<?2
+      SELECT user_id,requested_at ordered,status='approved' paid FROM task13_payment_orders WHERE requested_at>=?1 AND requested_at<?2
       UNION ALL
-      SELECT user_id,state='applied' FROM task67_operations WHERE created>=?1 AND created<?2 AND kind='wallet'
+      SELECT user_id,created,state='applied' FROM task67_operations WHERE created>=?1 AND created<?2 AND kind='wallet'
     ), funnel AS (
       SELECT user_id,max(paid) paid FROM orders GROUP BY user_id
+    ), signup_orders AS (
+      SELECT u.id,max(o.paid) paid FROM task12_users u JOIN orders o ON o.user_id=u.id
+        AND o.ordered>=u.registered_at
+      WHERE u.registered_at>=?1 AND u.registered_at<?2 GROUP BY u.id
     ), renewals AS (
       SELECT count(*) renewalOrders,
         count(*) FILTER(WHERE state='applied') renewalApplied,
@@ -93,6 +97,8 @@ function period(db, stop, width) {
       (SELECT count(*) FROM retention WHERE lag=30 AND returned) AS returned30,
       count(*) FILTER(WHERE learns) AS learners,count(*) FILTER(WHERE usesAI) AS aiUsers,
       (SELECT count(*) FROM task12_users WHERE registered_at>=?1 AND registered_at<?2) AS signups,
+      (SELECT count(*) FROM signup_orders) AS signupApplicants,
+      (SELECT count(*) FROM signup_orders WHERE paid) AS signupBuyers,
       (SELECT count(*) FROM funnel) AS applicants,(SELECT count(*) FROM funnel WHERE paid) AS buyers,
       (SELECT count(*) FROM task70_ai WHERE created>=?4 AND created<?5 AND state='complete' AND waived=1) AS waived
       FROM people

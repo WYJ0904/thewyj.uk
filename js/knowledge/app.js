@@ -181,6 +181,8 @@ const studyText = {
   front:["题面","Prompt","問題"],back:["答案","Answer","答え"],
   types:["全部题型","All card types","すべての種類"],
   up:["上移","Move up","上へ"],down:["下移","Move down","下へ"],remove:["移除","Remove","除外"],
+  undoRemove:["撤销移除","Undo removal","除外を元に戻す"],
+  otherPage:["与第 {p} 页第 {n} 张重复","Matches card {n} on page {p}","{p}ページの{n}枚目と重複"],
   duplicate:["与第 {n} 张重复","Duplicate of card {n}","{n} 枚目と重複"],
   invalid:["请填写不同的题面和答案。","Enter a distinct prompt and answer.","問題と答えに異なる内容を入力してください。"],
   count:["预览 {n} 张，已选 {s} 张","{n} cards · {s} selected","プレビュー {n} 枚・選択中 {s} 枚"],
@@ -195,11 +197,16 @@ const studyText = {
 };
 const studyLabel=(id,values)=>translate(studyText,id,values);
 
-function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
+export function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
   const list=document.getElementById("knowledgeDocumentList");
   const oldPanel=document.getElementById("knowledgeStudyCards");
   const wasOpen=oldPanel?.open;
-  const previous=preserveDraft && oldPanel?.studyDraft?.();
+  const versions=new Map(docs.filter(doc=>doc.status==="indexed").map(doc=>[
+    doc.id,JSON.stringify([doc.file_id,doc.sha256_hex,doc.indexed_at,doc.last_job_id])
+  ]));
+  const candidate=preserveDraft && oldPanel?.studyDraft?.();
+  const previous=candidate && access?.languages?.includes(candidate.language) &&
+    candidate.docs.every(id=>versions.has(id) && versions.get(id)===candidate.versions.get(id)) ? candidate : null;
   oldPanel?.remove();
   if (!list || !access?.languages?.length) return;
   function node(parent,tag,text,cls){
@@ -234,7 +241,7 @@ function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
     return ![...drafts.values()].some(data=>changed(data)||data.rows.some(row=>row.selected)) || window.confirm(t("discard"));
   }
   let activeOffset=previous?.offset;
-  panel.studyDraft=()=>current() && !work && {docs:[...choices],language:lang.value,drafts,offset:activeOffset};
+  panel.studyDraft=()=>current() && !work && {docs:[...choices],language:lang.value,drafts,versions,offset:activeOffset};
   const alive=()=>panel.isConnected && current();
   const invoke=(action,input={})=>api("/api/knowledge/cards",{action,language:lang.value,...input});
   function button(parent,key,action,primary=false){
@@ -333,10 +340,24 @@ function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
       drafts.delete(offset);
       return preview(offset);
     });
+    const removed=data.removed ||= [];
+    const undo=button(body,"undoRemove",()=>{
+      const entry=removed.pop();
+      rows.splice(entry.index,0,entry.row);
+      render();
+    });
     const grid=node(body,"div",undefined,"study-wrap");
     const fold=value=>value.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
     function validate(){
       const seen=new Map();
+      for(const [start,page] of drafts){
+        if(start>=offset)continue;
+        for(const [index,row] of page.rows.entries()){
+          const key=JSON.stringify([fold(row.front),fold(row.back)]);
+          if(!seen.has(key))seen.set(key,t("otherPage",{p:start/3+1,n:index+1}));
+        }
+      }
+      undo.hidden=!removed.length;
       const shown=rows.filter(visible);
       count.textContent=t("count",{n:shown.length,s:shown.filter(r=>r.selected).length});
       save.hidden=!shown.length;
@@ -349,9 +370,9 @@ function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
         const key=JSON.stringify([front,back]);
         row.invalid=!front || !back || front===back;
         const note=grid.children[i].querySelector("[data-study-note]");
-        note.textContent=row.invalid?t("invalid"):seen.has(key)?t("duplicate",{n:seen.get(key)}):"";
+        note.textContent=row.invalid?t("invalid"):seen.get(key)||"";
         note.hidden=!note.textContent;
-        if(!seen.has(key))seen.set(key,i+1);
+        if(!seen.has(key))seen.set(key,t("duplicate",{n:i+1}));
       }
     }
     function render(){
@@ -379,6 +400,7 @@ function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
         function move(to){
           rows.splice(i,1);
           if(to!==null)rows.splice(to,0,row);
+          else removed.push({index:i,row});
           render();
           requestAnimationFrame(()=>{
             const target=grid.children[to??Math.min(i,rows.length-1)];
@@ -1116,7 +1138,7 @@ export function createKnowledgeController({
       if(data?.clip!==true)forgetOfflineClips();
       renderClip(data?.clip===true);
       studyAccess=data?.cards||null;
-      renderStudy();
+      renderStudy(true);
       const activeIds = new Set(documents.map((d) => d.id));
       qaSelectedDocIds = new Set([...qaSelectedDocIds].filter((id) => activeIds.has(id)));
       if (!preserveSelection || !documents.some((d) => d.id === selectedDocId)) {

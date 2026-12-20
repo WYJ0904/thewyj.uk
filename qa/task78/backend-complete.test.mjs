@@ -81,6 +81,7 @@ test("Task78 complete backend: attribution, media stripping, quota/Task72, idemp
     assert.equal(liveMedia?.status, 200);
 
     // Copy with idempotency key -> strips ALL media refs cleanly + records source_attribution + audit.
+    await assert.rejects(createMyPost(on, reader, {copy_public:{...where,updated_at:"stale"}}),{status:409});
     const copyRes = await createMyPost(on, reader, { copy_public: where }, { idempotencyKey: "t78_copy_key_00001" });
     assert.equal(copyRes.idempotent_replay, false);
     assert.ok(!copyRes.post.draft_content_md.includes("/api/public-media/"));

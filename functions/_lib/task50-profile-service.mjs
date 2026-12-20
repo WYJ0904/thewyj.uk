@@ -572,6 +572,9 @@ export async function createMyPost(env, account, input = {}, { idempotencyKey = 
     if (post?.visibility !== "public" || !studyKind(post.category)) {
       throw new Task50Error("public_post_not_found","Unavailable",404);
     }
+    if (Object.hasOwn(input.copy_public,"updated_at") && input.copy_public.updated_at !== post.updated_at) {
+      throw new Task50Error("study_source_changed","Publication changed",409);
+    }
     studySource = { id:post.id, updated_at:post.updated_at, slug:post.slug, handle:normalizeHandle(handle), title:post.title };
     // Never transfer media ownership, drafts, an unlisted URL or search preferences.
     const content = post.content_md

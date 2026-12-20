@@ -12,6 +12,9 @@ const copy = {
   previous:['上一句','Previous','前の文'],
   next:['下一句','Next','次の文'],
   play:['播放原声','Play model','お手本を再生'],
+  pause:['暂停原声','Pause model','お手本を一時停止'],
+  resume:['继续播放','Resume playback','再生を再開'],
+  repeat:['循环本句','Loop sentence','この文を繰り返す'],
   stop:['停止','Stop','停止'],
   compare:['先听示范，再听录音','Play model, then my recording','お手本と録音を続けて聞く'],
   pauseMic:['暂停录音','Pause recording','録音を一時停止'],
@@ -130,7 +133,8 @@ function panel(state, owner, language, done) {
     <textarea data-l="script" maxlength="1200" rows="4" aria-label="${tr('script')}"></textarea>
     <div class="l81-row">${button('previous')}<output data-l="position"></output>${button('next')}</div>
     <progress data-l="progress" aria-label="${tr('play')}" value="0" max="1"></progress>
-    <div class="l81-row">${button('play','primary')}${button('stop')}</div>
+    <div class="l81-row">${button('play','primary')}${button('pause')}${button('stop')}
+      <label><input type="checkbox" data-l="repeat"> ${tr('repeat')}</label></div>
     <p class="meta-line">${tr(state.account.shadowing.speech?'cost':'off')}</p>
     <hr>
     <div class="l81-row">${button('record')}${button('pauseMic')}<time data-l="clock"></time></div>
@@ -158,6 +162,8 @@ function panel(state, owner, language, done) {
     get('next').disabled=mic || index+1>=lines.length;
     get('play').disabled=mic || !lines.length || !flags.speech || playing;
     get('stop').disabled=!playing;
+    get('pause').hidden=!playing || !reference.onerror;
+    get('pause').textContent=tr(reference.paused?'resume':'pause');
     get('record').disabled=!canRecord || requesting || !!blob;
     get('record').textContent=tr(recorder?'recording':'record');
     get('record').classList.toggle('l81-active',!!recorder);
@@ -180,6 +186,7 @@ function panel(state, owner, language, done) {
   }
   function stop(keepTake=false){
     epoch++;playing=false;
+    get('repeat').disabled=false;reference.loop=false;reference.onpause=reference.onplaying=null;
     reference.onended=reference.onerror=reference.ontimeupdate=null;
     stopSpeech(engine);if(!keepTake)audio.pause();progress.value=0;paint();
   }
@@ -218,6 +225,9 @@ function panel(state, owner, language, done) {
     const fail=()=>{if(live()){stop();message('failure');}};
     const result=speakText(engine,{text:lines[index],lang:language,rate:Number(speed.value),session:owner.session});
     if (!result.ok) return fail();
+    get('repeat').disabled=compare;
+    reference.loop=!compare && get('repeat').checked;
+    reference.onpause=reference.onplaying=()=>{if(live())paint(false);};
     reference.ontimeupdate=()=>{
       if(live() && reference.duration>0)progress.value=Math.min(1,reference.currentTime/reference.duration);
     };
@@ -234,7 +244,7 @@ function panel(state, owner, language, done) {
     result.pending.then(r=>{
       if(!live())return;
       if(!r.ok){stop();get('status').textContent=r.message || tr('failure');return;}
-      reference.onerror=fail;reference.playbackRate=Number(speed.value);message();
+      reference.onerror=fail;reference.playbackRate=Number(speed.value);message();paint(false);
     });
   }
 
@@ -282,6 +292,13 @@ function panel(state, owner, language, done) {
   get('previous').onclick=()=>{index--;stop();message();};
   get('next').onclick=()=>{index++;stop();message();};
   get('play').onclick=()=>{if(get('mode').value==='all') index=0;play();};
+  get('pause').onclick=()=>{
+    if(!playing || !valid() || !reference.onerror)return;
+    if(!reference.paused)return reference.pause();
+    const token=epoch;
+    reference.play().catch(()=>{if(valid() && token===epoch){stop();message('failure');}});
+  };
+  get('repeat').onchange=()=>{if(playing)reference.loop=get('repeat').checked;};
   get('stop').onclick=()=>{stop();message();};
   get('mode').onchange=()=>{stop();message();};
   get('record').onclick=record;

@@ -2,6 +2,12 @@ import { displayLanguage, translate } from '../core/locale.js?release=20261220-a
 import { reportFile } from './diagnosis-files.js?release=20261220-aeris-joint-84f';
 
 const copy={
+  range:['统计时间','Time range','集計期間'],anyTime:['全部时间','All time','全期間'],
+  days:['最近 {n} 天','Last {n} days','過去{n}日間'],
+  skill:['技能','Skill','スキル'],allSkills:['全部技能','All skills','すべてのスキル'],
+  meaning:['词义','Meaning','意味'],reading:['读音','Reading','読み方'],spelling:['拼写','Spelling','つづり'],cloze:['语法填空','Grammar gaps','文法穴埋め'],
+  noMatch:['没有符合筛选的已判分记录。','No graded answers match these filters.','条件に合う採点済みの記録がありません。'],
+  filtered:['筛选仅用于免费统计。清除筛选后可生成完整报告。','Filters apply to free statistics. Clear them to generate a full report.','絞り込みは無料集計のみです。解除すると全体レポートを作成できます。'],
   reviewed:['间隔复习答题','Spaced review answers','間隔復習の解答数'],
   period:['已判分记录','Graded answers','採点済みの記録'],
   catalog:['内置知识点','Built-in topics','標準学習項目'],
@@ -85,6 +91,19 @@ export function createDiagnosis({state,api,apiGet}) {
     const body=element('div','',root), status=element('p','',root);
     status.setAttribute('role','status');
     let busy=false;
+    let filters='';
+    function picker(parent,name,options,selected){
+      const field=element('select','',parent);
+      field.dataset.dsSelect='native';
+      field.setAttribute('aria-label',t(name==='days'?'range':name));
+      for(const [value,label] of options)field.add(new Option(label,value,false,value===selected));
+      field.onchange=()=>{
+        const next=new URLSearchParams(filters);
+        if(field.value)next.set(name,field.value);else next.delete(name);
+        field.value=selected;
+        void run(()=>load('', '', null, next.toString()));
+      };
+    }
     async function run(fn,message='wait') {
       if (busy || !valid()) return;
       busy=true;
@@ -213,8 +232,9 @@ export function createDiagnosis({state,api,apiGet}) {
       },'button-secondary');
       answer.focus();
     }
-    async function load(extra='',feedback='',payload) {
-      const data=payload || await apiGet(query+extra);
+    async function load(extra='',feedback='',payload,selection=filters) {
+      const data=payload || await apiGet(query+extra+(selection?'&'+selection:''));
+      if(valid())filters=selection;
       if (!valid()) return;
       root.hidden=!data.enabled;
       body.replaceChildren();
@@ -226,8 +246,15 @@ export function createDiagnosis({state,api,apiGet}) {
       element('h2',t('title'),header);
       button(header,t('refresh'),()=>load());
       element('small',t('free'),body).className='plan-note';
+      const tools=element('div','',body);
+      tools.className='plan-tools';
+      const params=new URLSearchParams(filters);
+      picker(tools,'days',[['',t('anyTime')],...[7,30,90].map(n=>[String(n),translate(copy,'days',{n})])],params.get('days')||'');
+      const skills=['meaning',language==='english'?'spelling':'reading','cloze'];
+      picker(tools,'skill',[['',t('allSkills')],...skills.map(k=>[k,t(k)])],params.get('skill')||'');
+      if(filters)element('small',t('filtered'),body).className='plan-note';
       if (feedback) element('p',feedback,body).setAttribute('role','status');
-      element('p',s.attempts?facts(s):t('start'),body);
+      element('p',s.attempts?facts(s):t(filters?'noMatch':'start'),body);
       if (s.errors) element('p',mistakes(s),body);
       if (s.weak.length) {
         element('h3',t('weak'),body);
@@ -238,7 +265,7 @@ export function createDiagnosis({state,api,apiGet}) {
           button(drills,w.label+' · '+w.errors+'/'+w.attempts,()=>practice(w.id,area),'button-secondary');
       }
       const detail=document.createElement('div');
-      if (s.attempts) {
+      if (s.attempts && !filters) {
         element('p',model?model.name+' · '+t('billing'):t('unavailable'),body).className='plan-note';
         if (current?.status==='ready') button(body,t('ready'),()=>report(current.id,detail),'button-secondary');
         else {

@@ -3,6 +3,8 @@ import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-joint-
 
 const messages={
   local:["离线阅读","Offline reading","オフライン閲覧"],
+  offlineSearch:["搜索离线正文","Search offline text","オフライン本文を検索"],
+  noMatch:["没有匹配的剪藏。","No matching clips.","一致するクリップはありません。"],
   protect:["仅保存本页已缓存的正文，替换本机副本，24 小时有效。使用独立口令（至少 10 位），勿用登录密码。","Replace the local copy with cached text for 24 hours. Use a separate passphrase of 10+ characters, never your login password.","このタブの本文で端末のコピーを更新し、24 時間保存します。ログイン用とは別の 10 文字以上のパスフレーズを使用してください。"],
   phrase:["离线口令","Offline passphrase","オフライン用パスフレーズ"],
   saveLocal:["加密保存正文","Save encrypted text","本文を暗号化して保存"],
@@ -463,10 +465,24 @@ export async function mountOfflineClips(recovery,loadClipEnvelope){
   const output=document.createElement("div");
   output.style.cssText="white-space:pre-wrap;text-align:start;max-height:32vh;overflow:auto";
   output.setAttribute("role","status");
-  panel.append(button,output);
+  const search=document.createElement("input");
+  search.type="search";search.hidden=true;search.autocomplete="off";search.spellcheck=false;
+  search.maxLength=160;search.placeholder=t("offlineSearch");
+  search.setAttribute("aria-label",search.placeholder);
+  panel.append(button,search,output);
   recovery.querySelector(".session-recovery-card").append(panel);
-  let unlocked=false,attempt=0;
+  let unlocked=false,attempt=0,texts=[];
+  const fold=value=>value.normalize("NFKC").toLowerCase();
+  search.oninput=()=>{
+    if(!unlocked)return;
+    if(!available()){close();return;}
+    const query=fold(search.value.trim());
+    const matches=query?texts.filter(text=>fold(text).includes(query)):texts;
+    output.textContent=matches.length?matches.join("\n\n——\n\n"):t("noMatch");
+    output.scrollTop=0;
+  };
   const lock=()=>{
+    texts=[];search.value="";search.hidden=true;
     attempt++;unlocked=false;field.hidden=false;field.value="";
     output.replaceChildren();button.textContent=t("unlock");
   };
@@ -478,7 +494,7 @@ export async function mountOfflineClips(recovery,loadClipEnvelope){
   for(const event of ["pagehide","online","aeris-room-switch","aeris-room-logout"])
     window.addEventListener(event,close,{signal:controller.signal});
   window.addEventListener("storage",e=>{
-    if(!e.key||[snapshotKey,"wyjAccountSession","wyjAccountCache"].includes(e.key))close();
+    if(!e.key||[snapshotKey,"wyjAccountSession","wyjAccountCache","wyjCookieRestorePaused"].includes(e.key))close();
   },{signal:controller.signal});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)lock();},{signal:controller.signal});
   button.onclick=async()=>{
@@ -490,8 +506,11 @@ export async function mountOfflineClips(recovery,loadClipEnvelope){
       const data=await clientDecryptContainer(saved.encrypted,pass);
       if(!available()||token!==attempt||!panel.isConnected)return;
       if(data.schema_version!==schema||JSON.stringify(data.manifest)!==JSON.stringify(saved.manifest))throw Error();
-      output.textContent=data.clips.map(c=>c.text).join("\n\n——\n\n");
+      if(!Array.isArray(data.clips)||data.clips.length!==saved.manifest.length||
+          data.clips.some((c,i)=>c.id!==saved.manifest[i]||typeof c.text!=="string"))throw Error();
+      texts=data.clips.map(c=>c.text);
       unlocked=true;field.hidden=true;button.textContent=t("lock");
+      search.hidden=false;search.oninput();
     }catch{if(token===attempt)output.textContent=t("denied");}
     finally{button.disabled=false;}
   };
