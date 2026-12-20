@@ -6,7 +6,7 @@
 
 ## 一、前置安全门禁
 
-1. **受控材料来源**：所有含 `answer_spec` 的课程包、清单与生成源码仅存放于仓库外受控本地目录（本轮路径：`C:\Users\78252\Desktop\编程\private-task79-controlled\`）或所有者授权的私有存储。
+1. **受控材料来源**：所有含 `answer_spec` 的课程包、清单与生成源码仅存放于仓库外受控本地目录（本轮路径：`<controlled-dir>/`）或所有者授权的私有存储。
 2. **导入前完整性校验**：
    ```powershell
    node scripts/task79/import-manifest-verify.mjs `

@@ -28,7 +28,7 @@
 
 ## 二、受控仓库外目录（严禁提交至 Git 或上传 Pages）
 
-- **本地路径**：`C:\Users\78252\Desktop\编程\private-task79-controlled\`
+- **本地路径**：`<controlled-dir>/`
   - `sources/builtin/`：既有内置入门包快照（1 包 / 32 题）
   - `sources/codex-48/`：Codex 推荐基线副本（48 包 / 498 题，48/48 校验一致）
   - `sources/codex-6-v2/packs/`：Codex 补充 v2 副本（6 包 / 74 题）

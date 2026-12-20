@@ -44,7 +44,7 @@
 
 ## 三、新建独立保密测评包隔离验证
 
-- **受控存储位置（仓库外）**：`C:\Users\78252\Desktop\编程\private-task79-controlled\confidential-packs\`（含独立生成源码于 `confidential-src\` 与受控清单于 `audit-79\`）。
+- **受控存储位置（仓库外）**：`<controlled-dir>/confidential-packs\`（含独立生成源码于 `confidential-src\` 与受控清单于 `audit-79\`）。
 - **覆盖范围**：全部 12 个等级各 1 个独立包（2 单元 / 2 课节 / 12 道全新判分题），合计 **12 包、24 单元、24 课节、144 题**。
 - **跨组查重结果**（对照全部 1,756 道既有题目）：
   - ID 冲突：**0**
