@@ -500,6 +500,7 @@ jobs:
           set -euo pipefail
           node local-backend/test_task13_d1_js.mjs 2>&1 | tee artifacts/task13-cloud-integration.log
           node qa/task67/commerce.mjs 2>&1 | tee artifacts/task67-membership.log
+          node --test qa/task74-retention.test.mjs qa/task77-invites.mjs qa/task77-backend-complete.test.mjs qa/task78/public.test.mjs qa/task78/backend-complete.test.mjs 2>&1 | tee artifacts/growth-backend.log
 
       - name: Test Task 14 temporary sharing and private file integration
         run: |

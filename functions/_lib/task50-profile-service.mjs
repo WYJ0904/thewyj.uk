@@ -1,5 +1,5 @@
 import { publicStudyEnabled, recordScreening, studyKind } from "./task78-public.mjs";
-import { fundStorageGrowth } from "./task72-renewals.mjs";
+import { fundStorageGrowth, protectedStorage } from "./task72-renewals.mjs";
 import { sharedSummary, sharedBase, reserveMedia } from "./task71-storage.mjs";
 import { computeWordMetrics, extractMarkdownPlainSummary } from "../../js/profile/markdown.js";
 import { sha256Hex } from "./cloudflare-foundation.mjs";
@@ -572,12 +572,19 @@ export async function createMyPost(env, account, input = {}, { idempotencyKey = 
     if (post?.visibility !== "public" || !studyKind(post.category)) {
       throw new Task50Error("public_post_not_found","Unavailable",404);
     }
-    studySource = { id:post.id, updated_at:post.updated_at, slug:post.slug, handle:normalizeHandle(handle) };
-    const content = post.content_md.replace(/!\[([^\]\n]*)\]\([^\n)]*\)/gu,"$1");
+    studySource = { id:post.id, updated_at:post.updated_at, slug:post.slug, handle:normalizeHandle(handle), title:post.title };
+    // Never transfer media ownership, drafts, an unlisted URL or search preferences.
+    const content = post.content_md
+      .replace(/!\[([^\]\n]*)\]\([^\n)]*\)/gu,"$1")
+      .replace(/\[([^\]\n]*)\]\([^)\n]*\/api\/public-media\/[^)\n]*\)/gu,"$1")
+      .replace(/\/api\/public-media\/[A-Za-z0-9_-]{8,96}/gu,"");
     input = { title:post.title, category:post.category, content_md:content,
       visibility:"private",allow_search_index:false };
   }
   const runCreate = async () => {
+    if (await protectedStorage(env, account.id)) {
+      throw new Task50Error("storage_protected", "容量超限，暂时仅可导出和删除", 403);
+    }
     const quota = await getTask50QuotaConfig(db, account, env);
     const usage = await getUserTask50Usage(db, account.id);
     if (usage.totalPosts >= quota.maxPosts) {
@@ -665,16 +672,19 @@ export async function createMyPost(env, account, input = {}, { idempotencyKey = 
 
     const profile = await firstRow(db, "SELECT handle FROM task50_profiles WHERE user_id = ?1", [account.id]);
     const created = await firstRow(db, "SELECT * FROM task50_posts WHERE id = ?1", [postId]);
+    const sourceAttribution = studySource
+      ? { handle: studySource.handle, slug: studySource.slug, post_id: studySource.id, title: studySource.title, copied_at: now }
+      : null;
     await writeTask50Audit(db, {
       actorId: account.id,
       targetUserId: account.id,
       targetType: "post",
       targetId: postId,
-      action: "post_draft_created",
-      summary: { slug, visibility },
+      action: studySource ? "post_copied_from_public" : "post_draft_created",
+      summary: { slug, visibility, ...(sourceAttribution ? { source_attribution: sourceAttribution } : {}) },
       requestId,
     });
-    return { post: ownerPostDto(created, profile?.handle || "") };
+    return { post: ownerPostDto(created, profile?.handle || ""), ...(sourceAttribution ? { source_attribution: sourceAttribution } : {}) };
   };
 
   if (idempotencyKey) {
@@ -1704,7 +1714,7 @@ export async function listPublicReportsAdmin(env) {
     db,
     `SELECT id, actor_id, target_user_id, target_type, target_id, action, summary_json, created_at
      FROM task50_audit_logs
-     WHERE action IN ('screen_dismiss_report', 'screen_refer_report', 'admin_takedown_post', 'admin_restore_post', 'admin_takedown_profile', 'admin_restore_profile', 'admin_resolve_report', 'admin_dismiss_report')
+     WHERE action IN ('screen_dismiss_report', 'screen_refer_report', 'admin_takedown_post', 'admin_restore_post', 'admin_takedown_profile', 'admin_restore_profile', 'admin_resolve_report', 'admin_dismiss_report', 'admin_reopen_report')
      ORDER BY created_at DESC LIMIT 60`,
   );
   return { reports, audits, study_materials: publicStudyEnabled(env) };
@@ -1806,12 +1816,16 @@ export async function moderatePublicContentAdmin(env, adminAccount, input = {}, 
     return { ok: true, action, target_id: profile.handle, takedown_status: nextStatus };
   }
 
-  if (action === "resolve_report" || action === "dismiss_report") {
-    const nextStatus = action === "resolve_report" ? "resolved" : "dismissed";
+  if (action === "resolve_report" || action === "dismiss_report" || action === "reopen_report") {
+    const nextStatus = action === "resolve_report" ? "resolved" : action === "dismiss_report" ? "dismissed" : "open";
     const res = await runSql(
       db,
-      "UPDATE task50_reports SET status = ?2, resolution_note = ?3, resolved_by = ?4, resolved_at = ?5 WHERE id = ?1",
-      [reportId || targetId, nextStatus, reason, adminAccount.id, now],
+      action === "reopen_report"
+        ? "UPDATE task50_reports SET status = 'open', resolution_note = ?2, resolved_by = ?3, resolved_at = '' WHERE id = ?1"
+        : "UPDATE task50_reports SET status = ?2, resolution_note = ?3, resolved_by = ?4, resolved_at = ?5 WHERE id = ?1",
+      action === "reopen_report"
+        ? [reportId || targetId, reason, adminAccount.id]
+        : [reportId || targetId, nextStatus, reason, adminAccount.id, now],
     );
     if (!Number(res?.meta?.changes ?? res?.changes ?? 0)) {
       throw new Task50Error("report_not_found", "未找到举报记录", 404);
