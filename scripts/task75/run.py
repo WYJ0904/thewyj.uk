@@ -41,6 +41,28 @@ def replicate(tag, keys, stores, report):
     return not failed
 
 
+def publish_snapshot(tag, keys, stores, report, cursor):
+    if not replicate(tag, keys, stores, report):
+        return False
+    if set(stores) != {"R2", "Drive"}:
+        return True
+
+    # Resume may replay an older READY entry. Only compare authenticated times.
+    current = load(tag, local, keys)["capture"]["start"]
+    if cursor.exists():
+        previous = load(cursor.read_text(), local, keys)["capture"]["start"]
+        if current <= previous:
+            return True
+    tmp = cursor.with_suffix(".tmp")
+    with tmp.open("w", encoding="ascii") as out:
+        out.write(tag)
+        out.flush()
+        os.fsync(out.fileno())
+    tmp.replace(cursor)
+    report({"result": "BOTH_VERIFIED", "root": tag})
+    return True
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument(
@@ -59,6 +81,16 @@ def main():
     tag = args.tag
     require(os.name == "nt" and "LOCALAPPDATA" in os.environ, "Windows")
     vault.mkdir(exist_ok=True)
+    import msvcrt
+
+    # Windows releases the byte range on close, including process termination.
+    with (vault / "operator.lock").open("a+b") as lock:
+        lock.seek(0)
+        msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        return execute(args, tag)
+
+
+def execute(args, tag):
     if args.mode == "drill":
         require(args.store, "destination")
     keys = [key(v, args.mode == "init") for v in ("v1", "v2")]
@@ -96,9 +128,11 @@ def main():
             }
         )
         return True
+    generation = os.environ.get("T75_KEY_GENERATION", "1")
+    cursor = vault / ("verified-" + generation)
     if args.mode == "daily":
         require(not tag and not args.store, "options")
-        prev = vault / ("latest-" + os.environ.get("T75_KEY_GENERATION", "1"))
+        # Legacy latest-* was written before upload. It is not a verified root.
         for attempt in range(3):
             try:
                 snap = paired()
@@ -108,12 +142,9 @@ def main():
                 time.sleep(3**attempt)
             else:
                 break
-        tag = create(snap, keys, prev.read_text() if prev.exists() else None)
+        tag = create(snap, keys, cursor.read_text() if cursor.exists() else None)
         drill(tag, local, keys)
         record({"result": "READY", "root": tag})
-        tmp = vault / (tag + ".latest")
-        tmp.write_text(tag)
-        tmp.replace(prev)
     require(tag, "tag")
     if args.mode == "legacy":
         from verify import verify
@@ -141,8 +172,8 @@ def main():
         stats = recover(stores[args.store](), tag, keys)
         record(dict(result="ISOLATED", root=tag, destination=args.store, **stats))
         return True
-    return replicate(
-        tag, keys, {args.store: stores[args.store]} if args.store else stores, record
+    return publish_snapshot(
+        tag, keys, {args.store: stores[args.store]} if args.store else stores, record, cursor
     )
 
 

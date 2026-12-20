@@ -1,5 +1,6 @@
 import copy
 import json
+import os
 import sqlite3
 import tempfile
 import time
@@ -135,6 +136,48 @@ class Recovery(unittest.TestCase):
             first = bundle.pack_files([("b", "k")], self.keys, [])
             self.assertEqual(first, bundle.pack_files([("b", "k")], self.keys, first))
             self.assertEqual(fetch.call_count, 1)
+
+    @unittest.skipUnless(os.name == "nt", "Windows operator lock")
+    def test_operator_lock(self):
+        import msvcrt
+
+        with patch("sys.argv", ["run.py", "daily"]), patch("run.execute", return_value=True) as execute:
+            with (run.vault / "operator.lock").open("a+b") as other:
+                msvcrt.locking(other.fileno(), msvcrt.LK_NBLCK, 1)
+                with self.assertRaises(OSError):
+                    run.main()
+                execute.assert_not_called()
+            self.assertTrue(run.main())
+            execute.assert_called_once()
+
+    def test_verified_cursor(self):
+        cursor = run.vault / "verified-1"
+        stores = {"R2": Memory, "Drive": Memory}
+        events = []
+        old, new = [
+            bundle.persist(bundle.encrypted({"capture": {"start": t}}, self.keys))
+            for t in (10, 20)
+        ]
+
+        def send(tag, targets=stores):
+            return run.publish_snapshot(tag, self.keys, targets, events.append, cursor)
+
+        with patch("run.publish", return_value={}):
+            self.assertTrue(send(old, {"R2": Memory}))
+            self.assertFalse(cursor.exists())
+            self.assertTrue(send(old))
+            self.assertEqual(cursor.read_text(), old)
+            with patch("run.publish", side_effect=[{}, TimeoutError()]):
+                self.assertFalse(send(new))
+            self.assertEqual(cursor.read_text(), old)
+            with patch("pathlib.Path.replace", side_effect=OSError()), self.assertRaises(OSError):
+                send(new)
+            self.assertEqual(cursor.read_text(), old)
+            self.assertTrue(send(new))
+            self.assertTrue(send(new))
+            self.assertTrue(send(old))
+            self.assertEqual(cursor.read_text(), new)
+        self.assertEqual([e["root"] for e in events if e["result"] == "BOTH_VERIFIED"], [old, new])
 
     def test_retention(self):
         now = 40 * 86400

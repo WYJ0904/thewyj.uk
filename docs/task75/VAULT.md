@@ -48,3 +48,7 @@ daily 发现双库书签变化时最多重试三轮。各端独立按摘要上�
 4. 由 Astra 独立确认并留存冻结、增量、回滚、密钥、负责人与时间记录。Time Travel 仅作整库应急能力，无法自动保留书签后的交易。未经单独审批不得执行。
 
 参考 [D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)、[R2 访问控制](https://developers.cloudflare.com/r2/buckets/public-buckets/)、[Drive 上传](https://developers.google.com/workspace/drive/api/guides/manage-uploads)、[Drive appDataFolder](https://developers.google.com/workspace/drive/api/guides/appdata)。[Restic](https://github.com/restic/restic) 为 BSD-2-Clause，[rclone](https://github.com/rclone/rclone) 为 MIT。两者可用于 Windows，但本机未安装，不直接承担 D1 书签和跨站账本检查。仅借鉴去重、分离存储和回读校验方式，无源码移植。
+
+### 双端成功游标与并发
+
+Windows 运维命令以保险库内 operator.lock 的首字节互斥，进程退出释放。READY 表示本地演练成功，单端 VERIFIED 只对应一个目的地。仅同次 daily 或不带 --store 的 resume 在两端均回读成功后才原子更新 verified-代号。重试使用 READY 的原摘要，较早恢复点不能倒退游标。历史 latest-* 仅为本地记录，不自动升级，首次未找到新游标会重新收集文件。断电或替换失败后仍按同一摘要重试。时间排序以已认证快照中的采集时间为准，不能证明时钟本身正确。未启用定时任务或自动清理。
