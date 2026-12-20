@@ -9,6 +9,11 @@ const documents = {
 };
 const verifiedAt = Date.parse('2026-12-19T12:08:00Z');
 const validUntil = Date.parse('2027-01-01T00:00:00Z');
+// Same three source digests, independently fetched and reviewed again. The
+// existing pinned R2 subscription predates 2027-01-01 (transition 2027-03-15).
+const recheckedAt = Date.parse('2026-12-20T19:47:00Z');
+const nextReview = Date.parse('2027-02-01T00:00:00Z');
+const retrieved = { workers_ai: 1797795870291, r2: 1797795870726, d1: 1797795871150 };
 const reviewed = new Map();
 function register(service, model, meter, unit, field, decimal, per) {
   const record = model ? WORKERS_AI_MODEL_RATES[model] : PRICING_CATALOG.services[service];
@@ -47,8 +52,15 @@ register('d1', null, 'write', 'row', 'rows_written_per_million_usd', '1', 100000
 export function task32ResourceCatalog(product, scopes, at) {
   return scopes.map(({ provider, service, model, meter, unit }) => {
     const row = reviewed.get(JSON.stringify([service, model, meter, unit]));
-    if (product !== 'aeris' || provider !== 'cloudflare' || !row || !(verifiedAt <= at && at < validUntil)
+    if (product !== 'aeris' || provider !== 'cloudflare' || !row || !(verifiedAt <= at && at < nextReview)
       || String(row.record[row.field]) !== row.decimal) throw new Error('PRICE_UNVERIFIED');
-    return structuredClone(row.price);
+    const price=structuredClone(row.price);
+    if (at >= recheckedAt) {
+      price.version=PRICING_CATALOG.version + '/review-20261220';
+      price.retrievedAt=retrieved[service];
+      price.verifiedAt=price.effectiveFrom=recheckedAt;
+      price.validUntil=nextReview;
+    }
+    return price;
   });
 }

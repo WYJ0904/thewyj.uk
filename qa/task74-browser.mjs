@@ -51,6 +51,7 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
         await page.click('#accountMenu summary');
         await page.click('#adminBtn');
       } else await page.goto(after+'/admin');
+      await page.click('#adminOverviewTab');
       await page.locator('#operationsDashboard > summary').waitFor();
       const pending=page.waitForResponse(r=>r.url().includes('/api/admin/operations?days=30'));
       await page.click('#operationsDashboard > summary');
@@ -90,7 +91,7 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
             select.value=value;select.dispatchEvent(new Event('change',{bubbles:true}));
           },lang);
         }
-        await page.waitForFunction(value=>document.querySelector('#operationsDashboard > summary').textContent===value,title);
+        await page.waitForFunction(value=>document.querySelector('#adminOverviewTab .admin-tab-label').textContent===value,title);
         assert.equal(await page.locator('#operationsDays').inputValue(),'7');
         const [pendingLabel,waivedLabel,storageLabel]={
           'zh-CN':['续费待处理','其中管理员豁免（凭据）','存储估算成本'],
@@ -111,6 +112,7 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
       assert.equal(await page.locator('#operationsContent').innerText(),'');
       if(user==='t40base'){
         await db.exec("DELETE FROM task18_admin_roles WHERE user_id='t40base'");
+        await page.click('#adminOverviewTab');
         const denied=page.waitForResponse(r=>r.url().includes('/api/admin/operations?days=7'));
         await page.click('#operationsDashboard > summary');
         assert.equal((await denied).status(),403);

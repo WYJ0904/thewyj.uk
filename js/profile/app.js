@@ -1,17 +1,34 @@
-import { ASSET_RELEASE } from "../core/config.js?release=20261221-aeris-v70-wallet";
-import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-wallet";
-import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261221-aeris-v70-wallet";
-import { showToast } from "../core/motion.js?release=20261221-aeris-v70-wallet";
-import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-wallet";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-wallet";
-import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261221-aeris-v70-wallet";
+import { ASSET_RELEASE } from "../core/config.js?release=20261221-aeris-v70-accounts";
+import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-accounts";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-accounts";
+import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261221-aeris-v70-accounts";
+import { showToast } from "../core/motion.js?release=20261221-aeris-v70-accounts";
+import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-accounts";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-accounts";
+import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261221-aeris-v70-accounts";
 
 const loadMarkdown = createRetryableImport(
   new URL(`./markdown.js?release=${encodeURIComponent(ASSET_RELEASE)}`, import.meta.url),
 );
 
 const profileCopy = {
+  discover:["搜索全部公开文章","Search all public posts","公開記事を横断検索"],
+  emptyResults:["暂无记录","No results","該当なし"],
+  versions:["版本与学习预览","Versions and study preview","版と学習プレビュー"],
+  sourceCopy:["复制自","Copied from","コピー元"],
+  caseLog:["我的举报与申诉","My reports and appeals","通報と異議申し立て"],
+  appeal:["提交申诉","Appeal","異議申し立て"],
+  appealWhy:["请说明申诉理由和修正内容","Explain your appeal and any corrections","申し立て理由と修正内容を入力してください"],
+  allowAppeal:["同意申诉并恢复","Approve and restore","承認して復元"],
+  rejectAppeal:["驳回申诉","Reject appeal","申し立てを却下"],
+  approved:["已同意","Approved","承認済み"],
+  rejected:["已驳回","Rejected","却下済み"],
+  reopen:["重新审查","Reopen","再審査"],
+  resolve:["处理完成","Resolve","対応完了"],
+  mediaConsent:["同时复制有权使用的媒体？需要 {bytes} 存储空间。取消则只复制文字。","Include media you have permission to use? Requires {bytes} of storage. Cancel for text only.","使用許諾のあるメディアもコピーしますか？ {bytes} 必要です。キャンセルで本文のみをコピーします。"],
+  copyWithMedia:["将正文与已获授权的媒体保存为独立私人草稿？","Save a private copy of the text and authorized media?","本文と許諾済みメディアを非公開で保存しますか？"],
+  capacityNeeded:["存储空间或草稿额度不足，请先管理存储。","Check storage space and your draft limit.","保存容量と下書きの上限をご確認ください。"],
+
   spam: ["垃圾广告","Spam","迷惑広告"],
   impersonation: ["身份冒用","Impersonation","なりすまし"],
   harassment: ["骚扰辱骂","Harassment","嫌がらせ"],
@@ -315,7 +332,7 @@ export function createProfileStudioController(ctx) {
       summary: $("profilePostSummaryInput")?.value || "",
       category: $("profilePostCategoryInput")?.value || "",
       tags: $("profilePostTagsInput")?.value || "",
-      visibility: $("profilePostVisibilitySelect")?.value || "public",
+      visibility: $("profilePostVisibilitySelect")?.value || "private",
       allow_search_index: Boolean($("profilePostIndexableCheck")?.checked),
       is_pinned: Boolean($("profilePostPinnedCheck")?.checked),
       cover_media_id: $("profilePostCoverIdInput")?.value || "",
@@ -547,6 +564,8 @@ export function createProfileStudioController(ctx) {
             <small class="meta-line">/${escapeHtml(post.slug)} · ${escapeHtml(ui("p50.wordsRead", { words: post.word_count || 0, min: post.reading_minutes || 1 }))} · ${escapeHtml(formatIsoDateTime(post.updated_at))}</small>
           </div>
           <div class="profile-post-row-actions">
+            ${overview?.study_materials ? `<button type="button" class="button-ghost" data-post-action="history" data-post-id="${escapeHtml(post.id)}">${escapeHtml(ui('p50.versions'))}</button>` : ''}
+            ${overview?.study_materials && post.moderation_status==='takedown' ? `<button type="button" class="button-secondary" data-post-action="appeal" data-post-id="${escapeHtml(post.id)}">${escapeHtml(ui('p50.appeal'))}</button>` : ''}
             ${post.status !== "deleted" ? `<button type="button" class="button-secondary" data-post-action="edit" data-post-id="${escapeHtml(post.id)}">${escapeHtml(ui("p50.editAction"))}</button>` : ""}
             ${canShare ? `<button type="button" class="button-ghost" data-post-action="copy-link" data-post-url="${escapeHtml(post.public_url)}">${escapeHtml(ui("p50.copyLink"))}</button>` : ""}
             ${post.status === "published" ? `<button type="button" class="button-ghost" data-post-action="withdraw" data-post-id="${escapeHtml(post.id)}">${escapeHtml(ui("p50.withdrawAction"))}</button>` : ""}
@@ -577,8 +596,8 @@ export function createProfileStudioController(ctx) {
     syncStudyControls();
     const tagsVal = Array.isArray(source.draft_tags) ? source.draft_tags.join(", ") : (source.tags || "");
     $("profilePostTagsInput").value = tagsVal;
-    $("profilePostVisibilitySelect").value = source.visibility || "public";
-    $("profilePostIndexableCheck").checked = source.allow_search_index !== undefined ? Boolean(source.allow_search_index) : true;
+    $("profilePostVisibilitySelect").value = source.visibility || "private";
+    $("profilePostIndexableCheck").checked = source.allow_search_index !== undefined ? Boolean(source.allow_search_index) : false;
     $("profilePostPinnedCheck").checked = Boolean(source.is_pinned);
     $("profilePostCoverIdInput").value = source.cover_media_id ?? source.draft_cover_media_id ?? "";
     renderMediaPreviewThumb("profilePostCoverPreview", post?.draft_cover_url || (source.cover_media_id ? `/api/public-media/${encodeURIComponent(source.cover_media_id)}?preview=1` : ""));
@@ -605,10 +624,52 @@ export function createProfileStudioController(ctx) {
     void renderEditorPreview();
   }
 
+  async function submitAppeal(target){
+    const reason=window.prompt(ui('p50.appealWhy'))?.trim();
+    if(!reason)return;
+    const owner=getAccount()?.id;
+    try{
+      await api('/api/profile/appeals',{target_type:target?'post':'profile',target_id:target||'',reason});
+      if(owner===getAccount()?.id)await showCases();
+    }catch(e){showToast(e.message||ui('p50.studyFailed'),{tone:'error'});}
+  }
+
+  async function showCases(){
+    const owner=getAccount()?.id,box=$('profileCases');
+    if(!owner||!box)return;
+    box.textContent=ui('p50.adminLoading');
+    try{
+      const [{reports},{appeals}]=await Promise.all([apiGet('/api/profile/reports'),apiGet('/api/profile/appeals')]);
+      if(!box.isConnected||owner!==getAccount()?.id)return;
+      box.replaceChildren();
+      for(const r of [...reports,...appeals]){
+        const line=document.createElement('p');
+        const status=Object.hasOwn(profileCopy,r.status)?translate(profileCopy,r.status):r.status;
+        const reason=Object.hasOwn(profileCopy,r.reason)?translate(profileCopy,r.reason):r.reason;
+        line.textContent=[formatIsoDateTime(r.created_at),r.target_handle||r.target_id,r.target_slug,reason,status,r.review_note].filter(Boolean).join(' · ');
+        box.append(line);
+      }
+      if(!box.childElementCount)box.textContent=ui('p50.emptyResults');
+      box.scrollIntoView({block:'nearest'});
+    }catch(e){if(owner===getAccount()?.id)box.textContent=e.message||ui('p50.studyFailed');}
+  }
+  function caseControls(data){
+    $('profileCaseControls')?.remove();
+    if(!data.study_materials)return;
+    const block=document.createElement('div');block.id='profileCaseControls';
+    const actions=document.createElement('div');actions.className='action-row';
+    for(const [k,fn] of [['caseLog',showCases],['appeal',()=>submitAppeal('')]]){
+      if(k==='appeal'&&data.profile?.takedown_status!=='restricted')continue;
+      const b=document.createElement('button');b.type='button';b.className='button-secondary';b.textContent=ui('p50.'+k);b.onclick=fn;actions.append(b);
+    }
+    const cases=document.createElement('div');cases.id='profileCases';cases.role='status';
+    block.append(actions,cases);$('profilePostsList')?.before(block);
+  }
   async function refreshOverview() {
     const data = await apiGet("/api/profile/me");
     populateProfileForm(data);
     studyControls(data.study_materials);
+    caseControls(data);
     return data;
   }
 
@@ -896,6 +957,29 @@ export function createProfileStudioController(ctx) {
       if (!btn) return;
       const action = btn.dataset.postAction;
       const postId = btn.dataset.postId;
+      if(action==='appeal')return submitAppeal(postId);
+      if(action==='history'){
+        const row=btn.closest('article'),prior=row.querySelector('[data-revisions]');
+        if(prior){prior.remove();return;}
+        const panel=document.createElement('div');panel.dataset.revisions='';row.querySelector('.profile-post-row-main').append(panel);
+        const versionPath='/api/profile/posts/:id/revisions';
+        const itemsPath='/api/profile/posts/:id/study-items';
+        const owner=getAccount()?.id;
+        btn.disabled=true;
+        try{
+          const [{revisions},preview]=await Promise.all([apiGet(versionPath.replace(':id',encodeURIComponent(postId))),apiGet(itemsPath.replace(':id',encodeURIComponent(postId)))]);
+          if(!row.isConnected||getAccount()?.id!==owner)return;
+          const line=value=>{const p=document.createElement('p');p.textContent=value;panel.append(p);};
+          const source=preview.source_attribution;
+          if(source)line(ui('p50.sourceCopy')+' @'+source.handle+' · '+source.title+' · '+formatIsoDateTime(source.updated_at));
+          for(const v of revisions)line('v'+v.revision+' · '+formatIsoDateTime(v.created_at)+' · '+v.title+' · '+v.event_type);
+          if(preview.items?.length)line(ui('p50.termsCount',{n:preview.count}));
+          for(const item of preview.items||[])line(item.term+' — '+item.meaning);
+          if(!panel.childElementCount)line(ui('p50.emptyResults'));
+        }catch(error){panel.textContent=error.message||ui('p50.studyFailed');}
+        finally{btn.disabled=false;}
+        return;
+      }
       if (action === "edit") {
         const res = await apiGet(`/api/profile/posts/${encodeURIComponent(postId)}`);
         loadPostIntoEditor(res.post);
@@ -1129,6 +1213,8 @@ export function createProfileStudioController(ctx) {
     },
     clearAccountCache() {
       if (currentAccountId) clearAccountProfileDrafts(currentAccountId);
+      $('profileCaseControls')?.remove();
+      $('profilePostsList')?.replaceChildren();
       overview = null;
       posts = [];
       selectedPostId = "";
@@ -1308,10 +1394,22 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
             const accountId = getAccount().id;
             save.addEventListener("click", async () => {
               if (save.disabled || accountId !== getAccount()?.id) return;
-              if (!window.confirm(ui("p50.confirmStudy")+"\n"+post.title)) return;
-              save.disabled = true;
+              save.disabled=true;
               try {
-                await api("/api/profile/posts", {copy_public:{handle:profile.handle,slug:post.slug,updated_at:post.updated_at}},
+                const source={handle:profile.handle,slug:post.slug,updated_at:post.updated_at,version_token:post.version_token};
+                const preview=await api('/api/profile/copy-preview',source);
+                if(!save.isConnected||accountId!==getAccount()?.id)return;
+                if(!preview.recipient.can_copy){
+                  save.disabled=false;
+                  showToast(ui('p50.capacityNeeded'),{tone:'error'});return;
+                }
+                const media=preview.media;
+                const include=preview.recipient.can_copy_media && media.copyable_count>0 && !media.blocked.length &&
+                  window.confirm(ui('p50.mediaConsent',{bytes:formatBytes(media.required_bytes)}));
+                if(!window.confirm(ui(include?'p50.copyWithMedia':'p50.confirmStudy')+'\n'+post.title)){
+                  save.disabled=false;return;
+                }
+                await api("/api/profile/posts", {copy_public:{...source,copy_media:include}},
                   {headers:{"X-Idempotency-Key":key}});
                 if (save.isConnected && accountId === getAccount()?.id) save.textContent = ui("p50.studySaved");
               } catch (error) {
@@ -1366,6 +1464,10 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
               <h2>${escapeHtml(route.mode === "blog" ? ui("p50.allPosts") : ui("p50.publicPosts"))}</h2>
               ${route.mode === "profile" ? `<a href="/u/${escapeHtml(handle)}/blog" data-pub-link="/u/${escapeHtml(handle)}/blog">${escapeHtml(ui("p50.viewAllPosts"))}</a>` : ""}
             </div>
+            ${data.study_materials?`<form id="publicStudySearch" class="pub-blog-filters">
+              <input type="search" required maxlength="100" name="q" aria-label="${escapeHtml(ui('p50.discover'))}" placeholder="${escapeHtml(ui('p50.discover'))}">
+              <button type="submit" class="button-secondary">${escapeHtml(ui('p50.discover'))}</button></form>
+              <div id="publicStudyResults" class="pub-post-list" role="status"></div>`:''}
             ${searchBar}
             ${listHtml}
           </section>
@@ -1374,6 +1476,25 @@ export function createPublicProfileReaderController({ api, apiGet, getAccount, n
           ? `${profile.display_name || handle} Blog · Aeris`
           : `${profile.display_name || handle} (@${handle}) · Aeris`;
         bindInteractiveEvents(pageEl);
+        $('publicStudySearch')?.addEventListener('submit',async event=>{
+          event.preventDefault();
+          const form=event.currentTarget,out=$('publicStudyResults'),button=form.querySelector('button');
+          if(button.disabled)return;
+          const query=form.elements.q.value.trim();
+          if(!query)return;
+          button.disabled=true;
+          try{
+            const {items}=await apiGet('/api/public/search?q='+encodeURIComponent(query));
+            out.replaceChildren();
+            for(const item of items){
+              const a=document.createElement('a');a.className='pub-post-item';
+              a.href='/u/'+encodeURIComponent(item.author.handle)+'/blog/'+encodeURIComponent(item.slug);
+              a.textContent=item.title+' · @'+item.author.handle;out.append(a);
+            }
+            if(!items.length)out.textContent=ui('p50.emptyResults');
+          }catch(e){out.textContent=e.message||ui('p50.studyFailed');}
+          finally{button.disabled=false;}
+        });
         if (route.mode === "blog") {
           const rerun = () => {
             void this.show({
@@ -1423,6 +1544,25 @@ export async function loadPublicContentModeration({ api, apiGet }) {
           </article>
         `).join("")
       : `<p class="meta-line">${escapeHtml(ui("p50.adminEmptyReports"))}</p>`;
+    if(data.study_materials){
+      for(const [i,r] of reports.entries()){
+        const row=listEl.children[i],actions=row.querySelector('.action-row');
+        const status=document.createElement('small');status.textContent=[r.screen_verdict,r.screen_rule].filter(Boolean).join(' · ');
+        row.firstElementChild.append(status);
+        const b=document.createElement('button');b.type='button';b.className='button-secondary';
+        b.textContent=ui(r.status==='open'?'p50.resolve':'p50.reopen');
+        b.dataset.pubMod=r.status==='open'?'resolve_report':'reopen_report';b.dataset.target=r.target_id;b.dataset.report=r.id;
+        actions.append(b);
+      }
+      for(const a of data.appeals||[]){
+        const row=document.createElement('article');row.className='admin-user-row';
+        const p=document.createElement('p');p.textContent=[a.profile_handle,a.post_title,a.reason,a.correction_note,a.review_note].filter(Boolean).join(' · ');row.append(p);
+        if(a.status==='open')for(const [key,action] of [['allowAppeal','approve_appeal'],['rejectAppeal','reject_appeal']]){
+          const b=document.createElement('button');b.type='button';b.className='button-secondary';b.textContent=ui('p50.'+key);b.dataset.pubMod=action;b.dataset.target=a.id;row.append(b);
+        }
+        listEl.prepend(row);
+      }
+    }
     if (auditEl) {
       auditEl.innerHTML = (data.audits || []).map((a) => `
         <div class="meta-line">${escapeHtml(a.created_at)} · ${escapeHtml(a.action)} · ${escapeHtml(a.target_type)}:${escapeHtml(a.target_id)}</div>

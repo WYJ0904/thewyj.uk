@@ -52,3 +52,5 @@ settle 的输入为 {outcome, usage}，outcome 取 success、failed、cancelled�
 2. 分别跑 node --test local-backend/test_task69_billing.mjs、node local-backend/test_task32_cost_and_membership_js.mjs、npm run build、npm run cf:check。已安装锁定依赖的工作树根目录通过 TASK67_AERIS、TASK68_AERIS、TASK68_DS、TASK69_DS 指定后执行 node --test local-backend/test_task69_joint.mjs。两项联调分别覆盖真实签名链路及 DS 峰值价格互操作，只用内存 D1、随机密钥、合成余额及本地签名请求。未提供目录时跳过，基础 CI 不代表跨仓验收。
 3. 校验实付、赠额、预占、通知及失败恢复。与 Task70 及后续资源接入点按计划联合切换，保持单一资金路径。Git Preview 仅验证构建与部署。真实供应商、真实扣费和生产发布由 Dot 统一验收。
 4. 回退先禁止新预占，保留 status、结算、释放、退款、通知恢复及对账能力，处理所有在途记录后回退调用方。保留新增表及财务证据，不删账、不恢复旧余额覆盖新账。
+
+- 2026-12-20 19:47 UTC 重新取回并核对上述三份官方价目，SHA-256 均与上一版一致。当前绑定 R2 Paid 的实读周期从 2026-12-05 起，现有订阅的 Standard 存储单价在 2027-03-15 之前仍为每 GB 月 0.015 美元。若重订或更换订阅必须重新核价。新快照复核截至 2027-02-01 00:00 UTC，之前的报价按原版本保留，未核价范围保持关闭。

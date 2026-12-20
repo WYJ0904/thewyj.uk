@@ -9,7 +9,7 @@ await withLocalApp(async ({after,db,password,errors,env})=>{
   await mkdir(out,{recursive:true});
   const issuer='http://localhost:8787',target='http://localhost:8788',client='test73';
   const token=()=>randomBytes(32).toString('base64url');
-  Object.assign(env,{TASK73_LIFECYCLE:'1',TASK73_AUTOMATIC:'1',TASK30_PRIVACY_ENABLED:'true',CLOUD_FOUNDATION_ENABLED:'true',
+  Object.assign(env,{TASK73_LIFECYCLE:'1',TASK73_SCAN:'1',TASK73_REMINDERS:'1',TASK73_AUTOMATIC:'1',TASK30_PRIVACY_ENABLED:'true',CLOUD_FOUNDATION_ENABLED:'true',
     AERIS_DS_SSO_ISSUER:issuer,AERIS_DS_SSO_ORIGIN:target,AERIS_DS_SSO_CLIENT_ID:client,
     AERIS_DS_SSO_CLIENT_SECRET:token(),DS_ACCOUNT_ERASURE_SECRET:token()});
   await db.exec("UPDATE task73_control SET enabled=1; UPDATE task25_feature_flags SET enabled=1,kill_switch=0 WHERE flag_key='task30_privacy_v1'");
@@ -75,7 +75,7 @@ await withLocalApp(async ({after,db,password,errors,env})=>{
       const paused=page.locator('#accountLifecycle');
       await paused.filter({hasText:'自動削除を一時停止'}).waitFor();
       assert.doesNotMatch(await paused.innerText(),/削除予定日/);
-      env.TASK73_AUTOMATIC='1';
+      Object.assign(env,{TASK73_SCAN:'1',TASK73_REMINDERS:'1',TASK73_AUTOMATIC:'1'});
       await page.close();
     }
     assert.deepEqual(errors,[]);

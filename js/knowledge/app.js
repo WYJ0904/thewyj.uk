@@ -1,10 +1,10 @@
-import { mountClip, forgetOfflineClips } from "./clip.js?release=20261221-aeris-v70-wallet";
-import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261221-aeris-v70-wallet";
-import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
-import { escapeHtml } from "../core/ui.js?release=20261221-aeris-v70-wallet";
-import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-wallet";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261221-aeris-v70-wallet";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-wallet";
+import { mountClip, forgetOfflineClips } from "./clip.js?release=20261221-aeris-v70-accounts";
+import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261221-aeris-v70-accounts";
+import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-accounts";
+import { escapeHtml } from "../core/ui.js?release=20261221-aeris-v70-accounts";
+import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-accounts";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261221-aeris-v70-accounts";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-accounts";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],
@@ -163,6 +163,30 @@ function $(id) {
 }
 
 const studyText = {
+  drafts:['我的草稿','Drafts','下書き'],jobs:['生成任务','Generation jobs','生成履歴'],history:['学习历史','Study history','学習履歴'],
+  aiQuote:['AI 制卡报价','Get AI quote','AI 生成の見積もり'],ruleDraft:['保存规则草稿（免费）','Create free rule-based draft','無料で下書きを作成'],
+  confirmAi:['确认生成并按用量结算','Generate and bill for usage','生成して従量課金を承認'],
+  estimate:['预估上限 {max} · 免费额度 {free} · 钱包最多 {paid}','Estimate up to {max} · allowance {free} · wallet up to {paid}','見積上限 {max} · 無料枠 {free} · ウォレット上限 {paid}'],
+  range:['选择页码、章节和题型','Pages, sections and card types','ページ、章、カードの種類'],
+  concept:['概念','Concept','概念'],qa:['问答','Question and answer','一問一答'],
+  exportCards:['导出 JSON','Export JSON','JSON を出力'],drop:['删除这份草稿','Delete draft','下書きを削除'],
+  editCard:['保存修改','Save edits','変更を保存'],duplicates:['全稿查重','Check all duplicates','全体の重複を確認'],
+  similarCard:['有相似或重复项','Similar or duplicate','類似または重複あり'],
+  recovery:['核对原操作','Check original operation','元の操作を確認'],cancelJob:['取消后续批次','Cancel remaining batches','残りの処理を中止'],
+  missing:['来源不可用','Source unavailable','参照元は利用できません'],empty:['暂无记录','No records yet','記録なし'],
+  readOnly:['存储保护期内可查看、导出或删除草稿。','During storage protection you can view, export or delete drafts.','容量保護期間中は閲覧、出力、削除ができます。'],
+  checkAll:['全选','Select all','すべて選択'],clearAll:['取消全选','Clear selection','すべて解除'],
+  conflict:['草稿有新版本，请重新打开核对。','Reopen to review a newer draft.','下書きが更新されました。開き直してください。'],
+  retryFailed:['只重试失败项','Retry failed cards only','失敗したカードだけ再試行'],failed:['失败','Failed','失敗'],
+  selected:['选择','Select','選択'],closed:['已完成','Completed','完了'],running:['处理中','In progress','処理中'],
+  partial:['部分完成','Partially complete','一部完了'],cancelled:['已取消','Cancelled','キャンセル済み'],
+  quoted:['已报价','Quoted','見積済み'],needs_reconcile:['待核对','Pending verification','確認待ち'],
+  expiresOn:['有效至','Expires','有効期限'],expired:['已到期','Expired','期限切れ'],
+  paid:['钱包扣款','Wallet charge','ウォレット決済'],stats:['已采纳 / 候选','Accepted / proposed','採用 / 候補'],
+  pageFrom:['起始页','First page','開始ページ'],pageTo:['结束页','Last page','終了ページ'],
+  allSections:['全部章节','All sections','すべての章'],scan:['扫描件没有可用文字层','Scanned PDF without text','テキスト層のない PDF'],
+  refreshCards:['刷新','Refresh','更新'],
+
   title:["资料制卡","Study cards","資料からカード作成"],
   choose:["选择最多 6 份已索引资料。预览不收费，确认后才加入私人复习。重建索引或删除原文会移除关联卡片。","Choose up to 6 indexed files. Preview is free. Only confirmed cards enter private review. Reindexing or deleting a source removes its cards.","索引済みの資料を6件まで選択。プレビューは無料です。確認後に個人の復習に追加します。再索引・削除時は関連カードも消えます。"],
   english:["英语","English","英語"],japanese:["日语","Japanese","日本語"],
@@ -197,7 +221,7 @@ const studyText = {
 };
 const studyLabel=(id,values)=>translate(studyText,id,values);
 
-export function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
+export function mountStudyCards({ access, docs, api, apiGet, jump, current, preserveDraft }) {
   const list=document.getElementById("knowledgeDocumentList");
   const oldPanel=document.getElementById("knowledgeStudyCards");
   const wasOpen=oldPanel?.open;
@@ -255,7 +279,7 @@ export function mountStudyCards({ access, docs, api, jump, current, preserveDraf
       try {
         const message=await action();
         if(alive())status.textContent=message||"";
-      } catch { if(alive())status.textContent=t("fail"); }
+      } catch(e) { if(alive())status.textContent=e.code==='draft_version_conflict'?t('conflict'):e.code==='storage_protected'?t('readOnly'):t('fail')+(e.code?' · '+e.code:''); }
       finally { work=false;wrapper.inert=false; }
     };
     return el;
@@ -420,6 +444,220 @@ export function mountStudyCards({ access, docs, api, jump, current, preserveDraf
     if(!data.cards.length)return t("none");
   }
   if(activeOffset!==undefined)void preview(activeOffset);
+  if(apiGet){
+    const endpoints={
+      drafts:'/api/knowledge/cards/drafts',jobs:'/api/knowledge/cards/jobs',history:'/api/knowledge/cards/history',
+      sources:'/api/knowledge/cards/sources',generate:'/api/knowledge/cards/generate',quote:'/api/knowledge/cards/quote',
+      receipt:'/api/knowledge/cards/commits/:id'
+    };
+    const read=path=>apiGet(path);
+    const post=(path,payload={},opts)=>api(path,payload,opts);
+    const money=n=>Number.isSafeInteger(n)?'¥'+(n/1e6).toFixed(6):'—';
+    const when=n=>new Date(n).toLocaleString(document.documentElement.lang);
+    const box=node(wrapper,'div',undefined,'study-wrap');
+    wrapper.insertBefore(box,body);
+    const opts=node(wrapper,'details');
+    wrapper.insertBefore(opts,controls);
+    node(opts,'summary',t('range'));
+    const filters=node(opts,'div',undefined,'study-buttons');
+    const kinds=['word','concept','qa','exercise','grammar','example'].map(key=>{
+      const label=node(filters,'label'),input=node(label,'input');
+      input.type='checkbox';input.value=key;input.checked=true;label.append(t(key));return input;
+    });
+    const ranges=new Map();
+    opts.ontoggle=async()=>{
+      if(!opts.open||ranges.size)return;
+      try{
+        const {sources}=await read(endpoints.sources+'?limit=100');
+        if(!alive())return;
+        for(const d of sources){
+          if(!d.selectable){node(opts,'p',d.title+' · '+(d.error_code==='knowledge_pdf_no_text_layer'?t('scan'):t('missing')));continue;}
+          const row=node(opts,'div',undefined,'study-buttons');node(row,'span',d.title);
+          const from=node(row,'input'),to=node(row,'input'),section=node(row,'select');
+          for(const [input,key] of [[from,'pageFrom'],[to,'pageTo']]){
+            input.type='number';input.min='1';input.placeholder=t(key);input.setAttribute('aria-label',t(key));
+          }
+          section.setAttribute('aria-label',t('allSections'));node(section,'option',t('allSections')).value='';
+          for(const value of d.sections)node(section,'option',value);
+          ranges.set(d.doc_id,{from,to,section});
+        }
+      }catch{status.textContent=t('fail');}
+    };
+    function request(){
+      const input={language:lang.value,docs:[...choices],kinds:kinds.filter(n=>n.checked).map(n=>n.value),ranges:{}};
+      for(const id of choices){
+        const values=ranges.get(id);if(!values)continue;
+        const {from,to,section}=values;
+        input.ranges[id]={};
+        if(from.value)input.ranges[id].page_from=Number(from.value);
+        if(to.value)input.ranges[id].page_to=Number(to.value);
+        if(section.value)input.ranges[id].sections=[section.value];
+      }
+      return input;
+    }
+    const reset=()=>{box.replaceChildren();body.replaceChildren();};
+    function pages(count,offset,fn){
+      const nav=node(box,'div',undefined,'study-buttons');
+      if(offset)button(nav,'previous',()=>fn(offset-20));
+      if(count===20)button(nav,'next',()=>fn(offset+20));
+    }
+    async function browse(offset=0){
+      const result=await read(endpoints.drafts+'?status=all&limit=20&offset='+offset);
+      if(!alive())return;
+      reset();
+      node(box,'strong',t('drafts')+' · '+result.active_count+'/'+result.max_active_drafts);
+      if(!result.drafts.length)node(box,'p',t('empty'));
+      for(const d of result.drafts){
+        const b=button(box,'drafts',()=>openDraft(d.id));
+        b.textContent=[d.title,t(d.language),d.card_count,t('expiresOn')+' '+when(d.expires_at)].join(' · ');
+      }
+      pages(result.drafts.length,offset,browse);
+    }
+    async function openDraft(id){
+      const path=endpoints.drafts+'/'+encodeURIComponent(id);
+      const {draft:d,cards,storage_protected:locked}=await read(path+'?include_removed=1&limit=200');
+      if(!alive())return;
+      reset();
+      node(box,'strong',d.title+' · v'+d.revision+' · '+t('expiresOn')+' '+when(d.expires_at));
+      const bar=node(box,'div',undefined,'study-buttons');
+      const writable=!locked&&d.status==='active';
+      const patch=async change=>{
+        await post(path,{expected_revision:d.revision,...change},{method:'PATCH'});
+        if(alive())await openDraft(id);
+      };
+      button(bar,'exportCards',async()=>{
+        const output=await read(path+'/export');
+        if(!alive())return;
+        const a=document.createElement('a');
+        a.download=id+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:'application/json'}));
+        a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      });
+      if(d.status==='active')button(bar,'drop',async()=>{
+        if(!window.confirm(t('drop')+' · '+d.title+'?'))return;
+        await post(path+'/delete');if(alive())await browse();
+      });
+      button(bar,'refreshCards',()=>openDraft(id));
+      if(writable){
+        button(bar,'duplicates',()=>patch({op:'check_duplicates'}));
+        for(const [key,selected] of [['checkAll',true],['clearAll',false]])button(bar,key,()=>patch({op:'bulk_select',selected}));
+        const ids=cards.filter(c=>c.selected&&!c.removed&&c.commit_status!=='committed').map(c=>c.card_id);
+        const operation_id=crypto.randomUUID();
+        const receipt=result=>{
+          if(!alive())return;
+          reset();
+          node(box,'strong',t('saved',{n:result.added_count,d:result.skipped_duplicate_count})+' · '+t('failed')+' '+result.failed_count);
+          for(const r of result.results||[])if(r.error_code)node(box,'p',r.card_id+' · '+r.error_code);
+          if(result.failed_count)button(box,'retryFailed',()=>commit(true));
+          button(box,'drafts',browse);
+        };
+        const commit=async retry=>{
+          if(!ids.length)return t('help');
+          if(ids.length>40)return t('limit');
+          if(!window.confirm(t(retry?'retryFailed':'save')+' · '+ids.length+'?'))return;
+          try{receipt(await post(path+'/commit',{confirm:true,operation_id,card_ids:ids,expected_revision:d.revision,retry_failed:retry}));}
+          catch(e){
+            if(alive())button(box,'recovery',async()=>receipt(await read(endpoints.receipt.replace(':id',operation_id))));
+            throw e;
+          }
+        };
+        const add=button(bar,'save',()=>commit(false),true);
+        add.textContent+=' · '+ids.length;add.disabled=!ids.length;
+      }
+      if(!cards.length)node(box,'p',t('none'));
+      const grid=node(box,'div',undefined,'study-grid');
+      for(const [i,c] of cards.entries()){
+        const row=node(grid,'article',undefined,'study-card');
+        node(row,'strong',t(c.kind)+' · '+(i+1));
+        if(c.duplicate_of||c.existing_card_id||c.similar?.length)node(row,'small',t('similarCard'));
+        const editable=writable&&c.commit_status!=='committed';
+        if(c.removed){
+          node(row,'p',c.front);
+          if(editable)button(row,'undoRemove',()=>patch({op:'restore',card_ids:[c.card_id]}));
+          continue;
+        }
+        const fields=['front','back'].map(k=>{
+          const label=node(row,'label',t(k)),field=node(label,'textarea');field.rows=2;field.value=c[k];field.readOnly=!editable;return field;
+        });
+        if(c.source_status==='available'){
+          node(row,'blockquote',c.source_quote);
+          reference(row,{doc:c.doc_id,chunk:c.chunk_id,title:c.doc_title,page:c.page_number,paragraph:c.paragraph_index});
+        }else node(row,'small',t('missing'));
+        if(!editable)continue;
+        const actions=node(row,'div',undefined,'study-buttons');
+        button(actions,'editCard',()=>patch({op:'edit',card_id:c.card_id,front:fields[0].value,back:fields[1].value}));
+        button(actions,'remove',()=>patch({op:'remove',card_ids:[c.card_id]}));
+        const pick=button(actions,'selected',()=>patch({op:'select',card_ids:[c.card_id],selected:!c.selected}));
+        pick.setAttribute('aria-pressed',String(c.selected));pick.textContent=(c.selected?'✓ ':'')+t('selected');
+        for(const [key,j] of [['up',i-1],['down',i+1]])if(cards[j]){
+          button(actions,key,()=>{
+            const order=cards.map(x=>x.card_id);[order[i],order[j]]=[order[j],order[i]];
+            return patch({op:'reorder',order});
+          });
+        }
+      }
+    }
+    function quote(q){
+      return q.model_name+' · '+t('estimate',{max:money(q.estimated_max_micros),free:money(q.estimated_free_covered_micros),paid:money(q.estimated_paid_max_micros)});
+    }
+    async function jobs(offset=0){
+      const result=await read(endpoints.jobs+'?limit=20&offset='+offset);
+      if(!alive())return;
+      reset();
+      if(!result.jobs.length)node(box,'p',t('empty'));
+      for(const j of result.jobs){
+        const row=node(box,'article',undefined,'study-card');
+        const state=({completed:'closed',cancelling:'running'})[j.status]||j.status;
+        node(row,'strong',[j.model||t('ruleDraft'),t(state),j.completed_batches+'/'+j.total_batches].join(' · '));
+        if(j.error_code)node(row,'p',j.error_code);
+        if(j.mode==='ai'){
+          node(row,'p',t('paid')+' '+money(j.billing_summary?.total_paid_micros)+' · '+t('stats')+' '+(j.quality?.accepted??'—')+'/'+(j.quality?.received??'—'));
+        }
+        if(j.draft_id)button(row,'drafts',()=>openDraft(j.draft_id));
+        if(['quoted','running'].includes(j.status))button(row,'cancelJob',async()=>{await post(endpoints.jobs+'/'+j.job_id+'/cancel');return jobs(offset);});
+        if(j.status==='needs_reconcile')button(row,'recovery',async()=>{await post(endpoints.jobs+'/'+j.job_id+'/recover');return jobs(offset);});
+        button(row,'refreshCards',async()=>{
+          const detail=await read(endpoints.jobs+'/'+j.job_id);
+          if(!alive())return;
+          const info=node(row,'div');
+          if(detail.quote?.model_name)node(info,'p',quote(detail.quote));
+          for(const b of detail.batches)node(info,'p',[b.status,b.error_code].filter(Boolean).join(' · '));
+        });
+      }
+      pages(result.jobs.length,offset,jobs);
+    }
+    button(controls,'drafts',browse);button(controls,'jobs',jobs);
+    button(controls,'history',async()=>{
+      const {history}=await read(endpoints.history+'?language='+encodeURIComponent(lang.value));
+      if(!alive())return;
+      reset();
+      if(!history.length)return t('empty');
+      for(const h of history)node(box,'p',[t(h.kind),t('right')+' '+h.correct_count+'/'+h.review_count,h.source_available?'':t('missing')].filter(Boolean).join(' · '));
+    });
+    if(access.protected){node(box,'p',t('readOnly'));docBox.hidden=opts.hidden=true;return;}
+    button(controls,'ruleDraft',async()=>{
+      if(!choices.size)return t('help');
+      const r=await post(endpoints.drafts,request());
+      if(alive())return openDraft(r.draft_id);
+    });
+    if(access.ai)button(controls,'aiQuote',async()=>{
+      if(!choices.size)return t('help');
+      const payload=request(),signature=JSON.stringify(payload);
+      const r=await post(endpoints.quote,{...payload,mode:'ai'});
+      if(!alive())return;
+      reset();node(box,'p',quote(r.quote));
+      const run=button(box,'confirmAi',async()=>{
+        if(signature!==JSON.stringify(request()))return t('conflict');
+        if(!window.confirm(quote(r.quote)+'\n'+t('confirmAi')+'?'))return;
+        run.disabled=true;
+        try{
+          const result=await post(endpoints.generate,{language:lang.value,quote_id:r.quote_id,operation_id:r.operation_id,confirm:true});
+          if(alive())return result.draft_id?openDraft(result.draft_id):jobs();
+        }catch(e){if(alive())await jobs();throw e;}
+      },true);
+    });
+    controls.addEventListener('click',event=>{if(['preview','queue'].includes(event.target.dataset.study))box.replaceChildren();});
+    lang.addEventListener('change',()=>box.replaceChildren());
+  }
   button(controls,"preview",()=>preview(0));
   button(controls,"queue",async()=>{
     const {cards}=await invoke("queue");
@@ -504,7 +742,7 @@ export function createKnowledgeController({
   let studyAccess = null;
   function renderStudy(preserveDraft=false){
     const owner=getSession();
-    mountStudyCards({preserveDraft,access:studyAccess,docs:documents,api,jump:openDocumentDetail,current:()=>owner===getSession()&&String(getAccount()?.id)===ownerId});
+    mountStudyCards({preserveDraft,access:studyAccess,docs:documents,api,apiGet,jump:openDocumentDetail,current:()=>owner===getSession()&&String(getAccount()?.id)===ownerId});
   }
   let selectedDocId = "";
   let selectedDetail = null;

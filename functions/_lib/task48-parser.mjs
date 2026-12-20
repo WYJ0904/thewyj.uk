@@ -205,20 +205,47 @@ function checkDeadline(deadline) {
   }
 }
 
-function decodeUtf8Text(bytes) {
+const SUPPORTED_TEXT_ENCODINGS = new Set(["utf-8", "utf-16le", "utf-16be", "shift_jis", "gb18030", "gbk", "euc-jp"]);
+
+function decodeUtf8Text(bytes, encodingHint = "") {
   if (!bytes || bytes.byteLength === 0) {
     throw new Task48Error("文件内容为空，无法建立索引", 422, "knowledge_empty_or_invalid_text", true);
   }
-  for (let i = 0; i < Math.min(bytes.length, 65536); i += 1) {
-    if (bytes[i] === 0) {
-      throw new Task48Error("检测到二进制内容（非纯文本 UTF-8），请上传合法 TXT 或 Markdown 文件", 422, "knowledge_empty_or_invalid_text", true);
+  const hasUtf16LeBom = bytes.byteLength >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe;
+  const hasUtf16BeBom = bytes.byteLength >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff;
+  const hasUtf8Bom = bytes.byteLength >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
+  const normalizedHint = String(encodingHint || "").trim().toLowerCase();
+  if (normalizedHint && !SUPPORTED_TEXT_ENCODINGS.has(normalizedHint)) {
+    throw new Task48Error(
+      `不支持的文本编码：${normalizedHint}（支持 UTF-8、UTF-16LE、UTF-16BE、Shift_JIS、GB18030、GBK、EUC-JP）`,
+      422,
+      "knowledge_encoding_unsupported",
+      false,
+    );
+  }
+  const detectedEncoding = hasUtf16LeBom ? "utf-16le"
+    : hasUtf16BeBom ? "utf-16be"
+    : hasUtf8Bom ? "utf-8"
+    : normalizedHint || "utf-8";
+  if (detectedEncoding === "utf-8") {
+    for (let i = 0; i < Math.min(bytes.length, 65536); i += 1) {
+      if (bytes[i] === 0) {
+        throw new Task48Error("检测到二进制内容（非纯文本 UTF-8），请上传合法 TXT 或 Markdown 文件", 422, "knowledge_empty_or_invalid_text", true);
+      }
     }
   }
   let text;
   try {
-    text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    text = new TextDecoder(detectedEncoding, { fatal: true }).decode(bytes);
   } catch {
-    throw new Task48Error("文本不是有效 UTF-8 编码，请另存为 UTF-8 后重试", 422, "knowledge_empty_or_invalid_text", true);
+    throw new Task48Error(
+      detectedEncoding === "utf-8"
+        ? "文本不是有效 UTF-8 编码（可能为 Shift_JIS、GB18030 或 GBK），请另存为 UTF-8 或指定编码后重试"
+        : `文本无法按 ${detectedEncoding} 编码解码，请检查文件编码后重试`,
+      422,
+      detectedEncoding === "utf-8" ? "knowledge_encoding_unsupported" : "knowledge_empty_or_invalid_text",
+      true,
+    );
   }
   if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
   if (!text.trim()) {
@@ -852,6 +879,7 @@ async function parsePdfDocument(bytes, { maxPdfPages, maxChars, maxChunks, chunk
 export async function parseKnowledgeDocument({
   docType,
   bytes,
+  encoding = "",
   maxPdfPages = TASK48_DEFAULT_MAX_PDF_PAGES,
   maxChars = TASK48_DEFAULT_MAX_CHARS,
   maxChunks = TASK48_DEFAULT_MAX_CHUNKS,
@@ -871,7 +899,7 @@ export async function parseKnowledgeDocument({
     return await parseDocBinaryBytes(bytes, { maxChars, maxChunks, chunkSize, chunkOverlap, deadline });
   }
   if (docType === "txt" || docType === "md") {
-    const text = decodeUtf8Text(bytes);
+    const text = decodeUtf8Text(bytes, encoding);
     const charCap = Number(maxChars || 0);
     if (charCap > 0 && text.length > charCap) {
       throw new Task48Error(

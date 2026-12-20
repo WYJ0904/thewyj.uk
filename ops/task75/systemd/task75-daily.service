@@ -1,0 +1,20 @@
+[Unit]
+Description=Task75 Daily Full Paired Backup (DISABLED BY DEFAULT - requires owner activation)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=aeris-backup
+WorkingDirectory=/opt/aeris/thewyj.uk
+Environment=T75_ENABLE_AUTO_CLEANUP=false
+EnvironmentFile=-/etc/aeris-task75/env
+ExecStart=/usr/bin/python3 -B scripts/task75/ops_cli.py task74-export --format json
+TimeoutStartSec=1800
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/aeris-vault
+
+[Install]
+WantedBy=multi-user.target

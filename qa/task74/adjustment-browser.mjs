@@ -26,8 +26,9 @@ await withLocalApp(async({after,password,errors})=>{
   await page.click('#loginSubmitBtn');await page.locator('#dashboardGreeting').filter({hasText:'t40owner'}).waitFor();
   await page.goto(after+'/admin');
   const root=page.locator('#adminControlCenter');
-  await root.locator('summary').first().click();
+  await page.click('#adminOverviewTab');
   await root.locator('.ctl-headline').waitFor();
+  await page.click('#adminRechargeTab');
   await root.locator('[data-section=adjustments]').click();
   const f=root.locator('.ctl-body form').first();
   await f.locator('[name=targetUserId]').fill('t40base');

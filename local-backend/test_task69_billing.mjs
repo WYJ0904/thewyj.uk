@@ -97,7 +97,14 @@ test('Task32 reviewed rates and real finance parser/cache, fractional micros rou
   const row = await f.api.settle('c1', { outcome: 'success', usage: [{ units: 1 }, { units: 1 }] });
   assert.equal(row.collected, 1);
   assert.equal(row.quote.rates[0].fx.numerator, '7125');
-  assert.throws(() => task32ResourceCatalog('aeris', [input], Date.parse('2027-01-01')), /UNVERIFIED/);
+  const previous=task32ResourceCatalog('aeris',[input],start)[0];
+  assert.equal(previous.validUntil,Date.parse('2027-01-01'));
+  const renewed=task32ResourceCatalog('aeris',[input],Date.parse('2027-01-05'))[0];
+  assert.notEqual(previous.version,renewed.version);
+  assert.equal(previous.snapshotSha256,renewed.snapshotSha256);
+  assert.equal(renewed.validUntil,Date.parse('2027-02-01'));
+  assert.deepEqual(task32ResourceCatalog('aeris',[{provider:'cloudflare',service:'r2',model:null,meter:'standard_storage',unit:'GB-month'}],Date.parse('2027-01-05'))[0].microsPerUnit,{numerator:'15000000',denominator:'1000'});
+  assert.throws(() => task32ResourceCatalog('aeris', [input], Date.parse('2027-02-01')), /UNVERIFIED/);
   assert.throws(() => task32ResourceCatalog('aeris', [{ ...input, model: 'missing' }], start), /UNVERIFIED/);
   for (const [service, meter, unit] of [['r2','standard_storage','GB-month'],['d1','read','row']])
     assert.equal(task32ResourceCatalog('aeris', [{ provider: 'cloudflare', service, meter, unit, model: null }], start)[0].currency, 'USD');

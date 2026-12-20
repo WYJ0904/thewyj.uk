@@ -271,7 +271,7 @@ export function publicPaymentMethods() {
   return PAYMENT_METHODS.map((item) => ({ ...item }));
 }
 
-function buildAccountMembershipState(account, rows = [], overrides = []) {
+export function buildAccountMembershipState(account, rows = [], overrides = []) {
   if (!account) return null;
   if (account.is_super_admin) {
     const entitlements = [...ALL_ACCESS_ENTITLEMENTS].sort();

@@ -1,0 +1,13 @@
+level_code	language	access_tier	builtin_packs	builtin_ex	codex48_packs	codex48_ex	codex6v2_packs	codex6v2_ex	pr288_packs	pr288_ex	confidential_packs	confidential_ex	total_packs	total_ex	real_audio	human_teacher_review	level_status	remaining_gaps
+starter	japanese	free	1	32	4	86	2	26	1	74	1	12	9	230	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频及真人听评；缺乏外部母语教师逐题审校；builtin含5道旧audio_text听力题及7课旧前置链；PR288与codex48已公开禁作保密测评
+jlpt_n5	japanese	free	0	0	4	36	1	12	1	98	1	12	7	158	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频及真人听评；缺乏外部教师审校；需扩充系统词表与长篇阅读篇目
+jlpt_n4	japanese	free	0	0	4	36	0	0	1	98	1	12	6	146	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频及真人听评；缺乏外部教师审校；需扩充长篇说明书/对话语篇
+jlpt_n3	japanese	member_ja_or_all	0	0	4	36	0	0	1	98	1	12	6	146	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频及真人听评；缺乏外部教师审校；需扩充中长篇社论与复杂复合语法训练
+jlpt_n2	japanese	member_ja_or_all	0	0	4	40	0	0	1	98	1	12	6	150	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频及真人听评；缺乏外部教师审校；PR288内含1组重複漢字读音题(懸念)已登记不重复计新覆盖；需扩充长篇评论阅读
+jlpt_n1	japanese	member_ja_or_all	0	0	4	40	0	0	1	98	1	12	6	150	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频及真人听评；缺乏外部教师审校；需扩充学术/社论多源长文与高阶写作人工批改
+cefr_a1	english	free	0	0	4	36	2	24	1	98	1	12	8	170	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频/口语发音评测；缺乏外部教师审校；需扩充英美音体例统一说明
+cefr_a2	english	free	0	0	4	36	0	0	1	98	1	12	6	146	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频/口语发音评测；缺乏外部教师审校；需扩充连续对话听辨与写作人工反馈
+cefr_b1	english	member_en_or_all	0	0	4	36	0	0	1	98	1	12	6	146	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频/口语发音评测；缺乏外部教师审校；需扩充连读弱读实录与中长篇阅读
+cefr_b2	english	member_en_or_all	0	0	4	36	0	0	1	98	1	12	6	146	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频/口语发音评测；缺乏外部教师审校；需扩充图表互证长文与议论文批改
+cefr_c1	english	member_en_or_all	0	0	4	40	0	0	1	98	1	12	6	150	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频/口语发音评测；缺乏外部教师审校；需扩充非结构长讲座与跨文化磋商实录
+cefr_c2	english	member_en_or_all	0	0	4	40	0	0	1	98	1	12	6	150	NOT_RUN	NOT_RUN	PARTIAL	缺乏真实音频/口语发音评测；缺乏外部教师审校；需扩充文学讽刺长文本与即席释义真人评估

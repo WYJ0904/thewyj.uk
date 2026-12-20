@@ -1,14 +1,14 @@
-import { posterButton } from "../core/progress-poster.js?release=20261221-aeris-v70-wallet";
-import { formatDateTime, formatNumber } from "../core/locale.js?release=20261221-aeris-v70-wallet";
-import { t } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-wallet";
-import { showToast } from "../core/motion.js?release=20261221-aeris-v70-wallet";
-import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261221-aeris-v70-wallet";
-import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261221-aeris-v70-wallet";
-import { formatDuration } from "./history.js?release=20261221-aeris-v70-wallet";
-import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261221-aeris-v70-wallet";
+import { posterButton } from "../core/progress-poster.js?release=20261221-aeris-v70-accounts";
+import { formatDateTime, formatNumber } from "../core/locale.js?release=20261221-aeris-v70-accounts";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-accounts";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-accounts";
+import { showToast } from "../core/motion.js?release=20261221-aeris-v70-accounts";
+import { ACHIEVEMENTS, ACHIEVEMENT_TIERS, achievementMetrics as calculateAchievementMetrics } from "./achievements.js?release=20261221-aeris-v70-accounts";
+import { PLAN_ID, dayKey, editPlan, shiftDay, validPlan } from "./study-plan.js?release=20261221-aeris-v70-accounts";
+import { formatDuration } from "./history.js?release=20261221-aeris-v70-accounts";
+import { limitText, normalizePracticeMode, normalizeQuizLanguage, profileStorageName } from "./quiz.js?release=20261221-aeris-v70-accounts";
 
-import { createDiagnosis } from "./diagnosis.js?release=20261221-aeris-v70-wallet";
+import { createDiagnosis } from "./diagnosis.js?release=20261221-aeris-v70-accounts";
 
 export function createStudyDashboard(host) {
   const diagnosis = createDiagnosis(host);

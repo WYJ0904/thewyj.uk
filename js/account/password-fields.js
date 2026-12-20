@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
-import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261221-aeris-v70-wallet';
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-accounts';
+import {NEW_PASSWORD_MIN_LENGTH,passwordChecks,passwordIssues} from './password-policy.js?release=20261221-aeris-v70-accounts';
 let fieldSerial=0;
 globalThis.document?.addEventListener?.('aeris-language-change', () => {
   document.querySelectorAll('[data-password-visibility-attached]').forEach(input => {

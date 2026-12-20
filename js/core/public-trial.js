@@ -1,5 +1,5 @@
-import { t, setMessageText } from "./i18n.js?release=20261221-aeris-v70-wallet";
-import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261221-aeris-v70-wallet";
+import { t, setMessageText } from "./i18n.js?release=20261221-aeris-v70-accounts";
+import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261221-aeris-v70-accounts";
 
 export function createPublicTrial({
   normalizeKana, normalizeQuizLanguage, state, renderAccountUi,
@@ -432,6 +432,23 @@ export function createPublicTrial({
 
 // The existing local quiz and tools remain usable when the guest service is disabled.
 const guestCopy = {
+  clear:['清除试玩记录','Clear trial data','体験データを消去'],
+  confirmClear:['清除试玩进度、偏好、AI 记录与临时快传？清除后注册也无法恢复。','Clear progress, preferences, AI history and temporary transfers? Signing up later cannot restore them.','進捗、設定、AI 履歴と一時転送を消去しますか？ 登録後も復元できません。'],
+  until:['有效至','Expires','有効期限'],
+  left:['今日 AI 剩余','AI remaining today','本日の AI 残り'],
+  reset:['重置时间','Resets','リセット日時'],
+  claim:['接收剩余文件','Claim remaining files','残りのファイルを引き継ぐ'],
+  received:['已接收','Transferred','引き継ぎ済み'],
+  skipped:['已失效或已签收','Unavailable or received','無効または受取済み'],
+  waiting:['待接收','Pending','保留中'],
+  capacity:['存储空间不足，请先管理容量。','Free up storage before retrying.','空き容量を確保してください。'],
+  review:['上一次请求待核对，请勿重复提交。','The previous request is under review. Do not submit it again.','前回のリクエストを確認中です。再送しないでください。'],
+  unpublished:['未发布','Unpublished','未公開'],
+  disabled:['暂停开放','Paused','一時停止中'],
+  review_required:['内容复核中','Under review','確認中'],
+  duplicate:['已保留首次作答','First answer retained','初回の回答を保持しました'],
+  retry:['重新读取','Retry','再読み込み'],
+
   title:['继续试玩','Try more','さらに試す'],
   intro:['访客资料保留 24 小时。注册可接收仍有效的进度、偏好、AI 记录和快传文件，聊天不会转入账户。','Your guest session lasts 24 hours. Register to keep your study progress, preferences, AI history and active transfers. Chats stay temporary.','ゲスト情報は24時間有効です。登録すると有効な学習記録、設定、AI履歴、転送ファイルを引き継げます。チャットは対象外です。'],
   prompt:['输入一个语言学习问题','Ask a language question','語学の質問を入力'],
@@ -459,6 +476,11 @@ const copy=key=>guestCopy[key][({en:1,ja:2})[guestLocale()]||0];
 let opening;
 const trialRoutes = Object.freeze({
   session: '/api/trial76/session',
+  permissions:'/api/trial76/permissions',
+  budget:'/api/trial76/budget',
+  clear:'/api/trial76/clear',
+  preferences:'/api/trial76/preferences',
+  claim:'/api/trial76/claim',
   archive: '/api/trial76/archive',
   profile: '/api/trial76/profile',
   received: '/api/trial76/received',
@@ -472,7 +494,10 @@ export async function trialRequest(action,body={},headers={}) {
   const result=await fetch(trialRoutes[action],{method:'POST',credentials:'same-origin',
     redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),
     headers:{'Content-Type':'application/json','X-Trial':'1',...headers},body:JSON.stringify(body)});
-  if (!result.ok) throw Error(result.status===429?'paused':'unavailable');
+  if (!result.ok) {
+    const data=await result.json().catch(()=>null);
+    throw Object.assign(Error(result.status===429?'paused':'unavailable'),{code:data?.error?.code||data?.code,status:result.status});
+  }
   return result.json();
 }
 export function openGuestSession() {
@@ -547,11 +572,12 @@ export function renderSamples(container,lessons,records,valid) {
         button.disabled=true;
         fields.inert=true;
         try{
-          const {progress,explanation}=await trialRequest('answer',{lesson:lesson.id,exercise:q.id,answer});
+          const {progress,explanation,duplicate}=await trialRequest('answer',{lesson:lesson.id,exercise:q.id,answer});
           if(!valid())return;
           record={...progress,results:{...record.results,...progress.results}};
           update();showResult();
           message.append(' '+explanation);
+          if(duplicate)add(message,'span',copy('duplicate')).dataset.label='duplicate';
         }catch{
           if(!valid())return;
           fields.inert=button.disabled=false;
@@ -614,20 +640,31 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
     const member=!!session;
     const valid=()=>generation===version && session===state.session && accountId===state.account?.id && !$('trialPage').classList.contains('hidden');
     const status=member?null:await openGuestSession();
-    if(!valid()||(!member && !status?.enabled))return;
+    if(!valid()||status?.enabled===false)return;
+    function retry(){
+      const btn=document.createElement('button');
+      btn.type='button';btn.id='trial76Intro';btn.textContent=copy('unavailable')+' '+copy('retry');
+      btn.onclick=show;
+      $('trialPage').querySelector('.trial-header').append(btn);
+    }
+    if(!member&&!status)return retry();
     const started=performance.now();
     const existing=await trialRequest(member?'archive':'profile',{},member?bridge.roomHeaders():{}).catch(()=>null);
-    if(!valid() || !existing?.profile)return;
+    if(!valid())return;
+    if(!existing)return retry();
+    if(!existing.profile)return;
     active=!member;
     const root=document.createElement('section');
     root.id='trial76';root.className='trial-workbench';
     root.innerHTML=`<h2></h2>
       <div class="public-actions"><button type="button" class="button-secondary" data-label="transfer"></button>
       <button type="button" class="button-secondary" data-label="chat"></button></div>
-      <p data-label="expire"></p><div id="trial76Room"></div>
+      <p data-label="expire"></p><p id="trial76Budget" role="status"></p><div id="trial76Room"></div>
       <form id="trial76Ask"><label><span data-label="prompt"></span><textarea maxlength="512" rows="2" required></textarea></label>
       <div class="public-actions"><button class="primary" data-label="ask"></button><small data-label="limits"></small></div></form>
-      <p aria-live="polite"></p><div id="trial76History"></div>`;
+      <p aria-live="polite"></p><div id="trial76History"></div>
+      <div class="public-actions"><button type="button" class="button-ghost" data-label="retry"></button>
+      <button type="button" class="button-ghost danger-text" data-label="clear"></button></div>`;
     const find=selector=>root.querySelector(selector),historyBox=find('#trial76History'),msg=find('[aria-live]');
     $('trialPage').querySelector('.trial-footer').before(root);
     const samples=document.createElement('section');
@@ -647,13 +684,53 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
         $('trialPage').querySelector('.trial-header').append(intro);
       },Math.max(0,existing.remainingMs-(performance.now()-started)));
     }
+    let budget=status?.budget,access,inheritance=existing.inheritance;
+    const budgetNode=find('#trial76Budget');
+    const formatDate=value=>new Date(value).toLocaleString(document.documentElement.lang);
+    function allowances(){
+      if(!valid()||member)return;
+      const remain=budget?.ipUsage;
+      const quota=remain?copy('left')+' '+remain.callsRemaining+'/'+budget.ipLimits.maxCallsPerDay+' · ¥'+(remain.costMicrosRemaining/1e6).toFixed(6)+' · '+copy('reset')+' '+formatDate(budget.resetsAt):copy('unavailable');
+      const canAsk=budget?.aiEnabled && !budget.reasonCode && budget.siteStatus==='available' && !!remain;
+      budgetNode.textContent=copy('until')+' '+formatDate(existing.expiresAt)+' · '+quota+(canAsk?'':' · '+copy(budget?.aiEnabled?'paused':'unavailable'));
+      find('[data-label=ask]').disabled=!canAsk || find('textarea').readOnly;
+      for(const [name,key] of [['transfer','guest_temp_transfer'],['chat','guest_temp_room']]){
+        const blocked=access?.find(x=>x.id===key)?.allowed===false;
+        const b=find('[data-label='+name+']');
+        b.disabled=blocked && !(room&&name==='chat');
+        b.textContent=copy(name)+(b.disabled?' · '+copy('disabled'):'');
+      }
+    }
+    function archive(){
+      history(historyBox,existing.profile);
+      if(!inheritance)return;
+      const info=document.createElement('p');
+      info.textContent=[[copy('received'),inheritance.inheritedShares],[copy('waiting'),inheritance.pendingShares],[copy('skipped'),inheritance.skippedShares]].map(([key,v])=>key+' '+v.length).join(' · ');
+      historyBox.prepend(info);
+      if(!inheritance.pendingShares.length)return;
+      const claim=document.createElement('button');claim.type='button';claim.textContent=copy('claim');
+      info.append(' ',claim);
+      claim.onclick=async()=>{
+        claim.disabled=true;
+        try{
+          const r=await trialRequest('claim',{},bridge.roomHeaders());
+          if(valid()){inheritance=r;archive();}
+        }catch(e){
+          if(!valid())return;
+          claim.disabled=false;
+          const link=document.createElement('a');link.href='/transfer#transferExpansion';
+          link.textContent=copy(e.status===413?'capacity':'unavailable');info.append(link);
+        }
+      };
+    }
     const labels=()=>{
       find('h2').textContent=copy(member?'archive':'title');
       intro.textContent=copy('intro');
       samples.updateProgress?.();
       samples.querySelectorAll('[data-label]').forEach(n=>n.textContent=copy(n.dataset.label));
-      if(member)history(historyBox,existing?.profile);
+      if(member)archive();
       root.querySelectorAll('[data-label]').forEach(n=>n.textContent=copy(n.dataset.label));
+      allowances();
     };
     labels();
     root.updateLabels=labels;
@@ -661,10 +738,49 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
     if(existing?.profile?.language && $('trialQuizSetup')?.classList.contains('hidden')===false)
       $('trialQuizLanguage').value=existing.profile.language;
     if(member){for(const node of [...root.children])if(node!==historyBox&&node.tagName!=='H2')node.remove();return}
-    trialRequest('lessons').then(({lessons})=>{
+    root.refresh=async()=>{
+      try{
+        const r=await trialRequest('permissions');
+        if(!valid())return;
+        if(r.permissions?.mode!=='guest'){leave();retry();return;}
+        access=r.permissions.features;budget=r.permissions.budget;
+        allowances();
+      }catch{if(valid())msg.textContent=copy('unavailable');}
+    };
+    void root.refresh();
+    find('[data-label=retry]').onclick=root.refresh;
+    root.savePreferences=()=>{
+      const locale=guestLocale()==='zh'?'zh-CN':guestLocale();
+      if(valid())void trialRequest('preferences',{locale,language:$('trialQuizLanguage').value}).catch(()=>{if(valid())msg.textContent=copy('unavailable');});
+    };
+    find('[data-label=clear]').onclick=async event=>{
+      if(!valid()||!window.confirm(copy('confirmClear')))return;
+      const b=event.currentTarget;b.disabled=true;
+      try{
+        const r=await trialRequest('clear');
+        if(!valid())return;
+        if(!r.cleared)throw Error('not cleared');
+        leave();
+        try{
+          const id=localStorage.getItem('wyjTransferGuest:v1');
+          if(/^guest:[A-Za-z0-9-]{16,80}$/.test(id||'')){
+            const suffix=('guest:'+id).replaceAll(':','_');
+            localStorage.removeItem('wyjTransferQueue:v2:'+suffix);
+            localStorage.removeItem('wyjTransferGuest:v1');
+          }
+        }catch{ /* Browsers may block local storage. The server has cleared the trial. */ }
+        location.replace(location.pathname.replace(/trial\/?$/,''));
+      }catch{if(valid()){msg.textContent=copy('unavailable');b.disabled=false;}}
+    };
+    trialRequest('lessons').then(({lessons,catalog})=>{
       if(!valid())return;
       renderSamples(samples,lessons,existing.profile.quiz.lessons||{},valid);
-      samples.hidden=!lessons.length;
+      for(const slot of catalog?.slots||[]){
+        if(slot.status==='available')continue;
+        const row=document.createElement('p'),note=document.createElement('span');
+        note.dataset.label=slot.status;row.append(slot.levelCode+' · ',note);samples.append(row);
+      }
+      samples.hidden=!samples.childElementCount;
       labels();
     }).catch(()=>{
       if(valid()){
@@ -686,7 +802,7 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
       }catch{msg.textContent=copy('unavailable')}
     };
     const form=find('#trial76Ask');
-    form.hidden=!status.ai;
+    allowances();
     let pendingAsk;
     form.onsubmit=async event=>{
       event.preventDefault();
@@ -701,14 +817,19 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
       button.disabled=true;field.readOnly=true;
       msg.textContent=copy('pending');
       try{
-        const {answer}=await trialRequest('ask',pendingAsk);
-        if(valid()){msg.textContent=answer;pendingAsk=null;}
+        const {answer,budget:after}=await trialRequest('ask',pendingAsk);
+        if(valid()){msg.textContent=answer;pendingAsk=null;budget=after;}
       }catch(e){
-        if(valid())msg.textContent=copy(e.message==='paused'?'paused':'unavailable');
-      }finally{button.disabled=false;field.readOnly=false;}
+        if(valid()){
+          msg.textContent=copy(['trial_ai_in_progress','trial_ai_review_pending'].includes(e.code)?'review':e.message==='paused'?'paused':'unavailable');
+          await root.refresh();
+        }
+      }finally{field.readOnly=false;allowances();}
     };
   }
-  document.addEventListener('aeris-language-change',()=>$('trial76')?.updateLabels?.());
+  document.addEventListener('aeris-language-change',()=>{$('trial76')?.updateLabels?.();$('trial76')?.savePreferences?.();});
+  $('trialQuizLanguage')?.addEventListener('change',()=>$('trial76')?.savePreferences?.());
+  window.addEventListener('focus',()=>{if(active)$('trial76')?.refresh?.();});
   document.addEventListener('aeris-trial-study',event=>{
     if(!active||state.session)return;
     void trialRequest('study',{...event.detail,locale:guestLocale()==='zh'?'zh-CN':guestLocale()}).catch(()=>{});

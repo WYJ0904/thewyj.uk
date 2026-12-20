@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261221-aeris-v70-wallet';
-import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261221-aeris-v70-wallet";
+import { t } from './i18n.js?release=20261221-aeris-v70-accounts';
+import { getSafeStorage, safeStorageSet } from "./storage.js?release=20261221-aeris-v70-accounts";
 
 export const ACCOUNT_SESSION_KEY = "wyjAccountSession";
 export const ACCOUNT_CACHE_KEY = "wyjAccountCache";

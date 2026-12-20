@@ -1,0 +1,62 @@
+{
+  "format": "task75.schedule.v1",
+  "enabled": false,
+  "autoCleanupEnabled": false,
+  "promotionAllowed": false,
+  "retentionPolicy": {
+    "normalDays": 30,
+    "financeDays": 180,
+    "protectSharedObjects": true,
+    "protectIncidentHolds": true,
+    "protectTombstonesAndRevocations": true
+  },
+  "destinations": {
+    "R2": {
+      "bucket": "aeris-task51-private-evidence-archive",
+      "prefix": "task75/v2/",
+      "required": true
+    },
+    "Drive": {
+      "folderEnvVar": "T75_DRIVE_FOLDER",
+      "tokenEnvVar": "T75_DRIVE_TOKEN",
+      "credentialsFileEnvVar": "T75_DRIVE_CREDENTIALS_FILE",
+      "required": true,
+      "extractsPluginToken": false
+    }
+  },
+  "jobs": [
+    {
+      "jobType": "daily_full",
+      "schedule": "0 3 * * *",
+      "timezone": "Asia/Shanghai",
+      "timeoutSeconds": 1800,
+      "maxAttempts": 3,
+      "command": "py -3 -B scripts/task75/run.py daily"
+    },
+    {
+      "jobType": "hourly_finance",
+      "schedule": "5 * * * *",
+      "timezone": "UTC",
+      "timeoutSeconds": 300,
+      "maxAttempts": 3,
+      "notes": "Runs finance_chain + finance_store + finance_journal staging and dual-copy verification."
+    },
+    {
+      "jobType": "biweekly_drill",
+      "schedule": "0 4 1,15 * *",
+      "timezone": "Asia/Shanghai",
+      "timeoutSeconds": 900,
+      "maxAttempts": 2,
+      "notes": "Runs isolated R2 and Drive recovery drills against latest verified root without production writes."
+    },
+    {
+      "jobType": "pre_risk_backup",
+      "schedule": "manual",
+      "timezone": "UTC",
+      "timeoutSeconds": 1800,
+      "maxAttempts": 3,
+      "requiresReason": true,
+      "notes": "Mandatory extra snapshot before high-risk migrations or fund cutovers."
+    }
+  ]
+}

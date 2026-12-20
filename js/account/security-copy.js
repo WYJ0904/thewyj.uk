@@ -1,6 +1,6 @@
-import { translate } from '../core/locale.js?release=20261221-aeris-v70-wallet';
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
-import { displayLanguage } from '../core/locale.js?release=20261221-aeris-v70-wallet';
+import { translate } from '../core/locale.js?release=20261221-aeris-v70-accounts';
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-accounts';
+import { displayLanguage } from '../core/locale.js?release=20261221-aeris-v70-accounts';
 
 export const securityCopy = {
   'archiving': ["正在归档…","Archiving…","アーカイブ中…"],
@@ -629,6 +629,7 @@ export const dataUICopy = {
   'staff': ["管理员或所有者，永久保留。","Administrator or owner. Retained indefinitely.","管理者または所有者のため無期限で保持されます。"],
   'inactiveDate': ["预计注销日期：{a}。登录 Aeris 或 DS 可重置期限，自动续费不会重置期限。注销前 7 天会发送邮件。","Estimated closure: {a}. Signing in to Aeris or DS resets the deadline. Automatic renewal does not. A notice will be emailed seven days in advance.","削除予定日：{a}。Aeris または DS にログインすると期限が更新されます。自動更新では延長されません。7 日前にメールを送信します。"],
   'inactiveExempt': ["此账户不适用长期未登录自动注销。","This account is exempt from inactivity closure.","このアカウントは長期間未ログインによる削除の対象外です。"],
+  'retentionReview': ["保留期限届满日为 {a}。登录 Aeris 或 DS 可重置期限，自动续费不重置期限。","Retention ends on {a}. Signing in to either site resets this date. Renewal does not.","保持期限は {a} です。Aeris または DS へのログインで更新されます。自動更新では延長されません。"],
   'inactiveReview': ["账户信息待核实，自动注销已暂停。","Automatic closure is paused pending verification.","確認が必要なため、自動削除を一時停止しています。"],
   'walletParts': ["实付余额 ¥{a} · 赠额余额 ¥{b}","Paid balance ¥{a} · Gift balance ¥{b}","支払い済み残高 ¥{a} · 特典残高 ¥{b}"],
   'wallet': ["注销后将无法登录 DS，余额无法继续使用，也不会自动退款。实付余额及未结资金事项会保留，可联系 support@thewyj.uk 核对。","Closing your account prevents sign-in to DS. Your balance will be unusable and will not be refunded automatically. Paid balances and unsettled financial matters will be retained. Contact support@thewyj.uk for review.","アカウントを削除するとDSにログインできなくなり、残高は使用できません。自動返金はありません。支払い済みの残高と未精算の取引は保持されます。確認は support@thewyj.uk までご連絡ください。"],

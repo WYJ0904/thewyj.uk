@@ -427,6 +427,7 @@ export async function publishConfigDraft(context, actor, payload, { transport = 
 }
 
 export async function applyDueScheduledConfigs(env, { transport = fetch } = {}) {
+  if (env.WYJ_ENVIRONMENT !== 'development') return { applied:false, reason:'configuration_read_only' };
   const db = env.WYJ_DB;
   const now = isoNow();
   const due = await db.prepare(`SELECT * FROM task74_config_versions

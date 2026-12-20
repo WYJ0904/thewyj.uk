@@ -1,5 +1,5 @@
-import { displayLanguage } from '../core/locale.js?release=20261221-aeris-v70-wallet';
-import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261221-aeris-v70-wallet';
+import { displayLanguage } from '../core/locale.js?release=20261221-aeris-v70-accounts';
+import { categoryCopy, toolCopy } from './catalog-locales.js?release=20261221-aeris-v70-accounts';
 
 function localized(row, index, original) {
   const locale = displayLanguage();

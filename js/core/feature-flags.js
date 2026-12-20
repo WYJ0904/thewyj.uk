@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261221-aeris-v70-wallet';
-import { setControlFeedbackState } from "./motion.js?release=20261221-aeris-v70-wallet";
+import { t } from './i18n.js?release=20261221-aeris-v70-accounts';
+import { setControlFeedbackState } from "./motion.js?release=20261221-aeris-v70-accounts";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
 

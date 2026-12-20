@@ -1,5 +1,5 @@
-import { speakText, stopSpeech } from "./speech.js?release=20261221-aeris-v70-wallet";
-import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-wallet";
+import { speakText, stopSpeech } from "./speech.js?release=20261221-aeris-v70-accounts";
+import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-accounts";
 
 const copy = {
   open:['听读与跟读','Listen & repeat','聴く・まねる'],

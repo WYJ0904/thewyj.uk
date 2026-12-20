@@ -1,6 +1,6 @@
-import { escapeHtml } from "../core/html.js?release=20261221-aeris-v70-wallet";
-import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261221-aeris-v70-wallet';
-import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
+import { escapeHtml } from "../core/html.js?release=20261221-aeris-v70-accounts";
+import { displayLanguage, translate, formatNumber } from '../core/locale.js?release=20261221-aeris-v70-accounts';
+import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-accounts';
 export const costCopy = {
   'calls': ["AI 调用","AI calls","AI呼び出し"],
   'unit': ["次","calls","回"],

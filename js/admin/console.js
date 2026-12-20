@@ -1,13 +1,13 @@
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-wallet";
-import { t } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
-import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261221-aeris-v70-wallet";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-wallet";
-import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-wallet";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-wallet";
-import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261221-aeris-v70-wallet";
-import { withInteractionFeedback } from "../core/perf.js?release=20261221-aeris-v70-wallet";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-accounts";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-accounts";
+import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261221-aeris-v70-accounts";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-accounts";
+import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-accounts";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-accounts";
+import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261221-aeris-v70-accounts";
+import { withInteractionFeedback } from "../core/perf.js?release=20261221-aeris-v70-accounts";
 
-import { mountControlCenter } from "./control.js?release=20261221-aeris-v70-wallet";
+import { mountControlCenter } from "./control.js?release=20261221-aeris-v70-accounts";
 
 export function createAdminConsole(host) {
   const {
@@ -19,6 +19,7 @@ export function createAdminConsole(host) {
     clearAdminSecretEditor, askConfirmation, applyWorkspaceRouteScroll,
     showModulePicker, isRouteGenerationCurrent, api, apiGet,
   } = host;
+  let showSection;
   let adminUsers = [];
   let adminMessageTargetUsers = [];
   let adminRoleCandidateUsers = [];
@@ -151,7 +152,7 @@ export function createAdminConsole(host) {
     openModal("adminDetailDrawer");
   }
 
-  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261221-aeris-v70-wallet", import.meta.url));
+  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261221-aeris-v70-accounts", import.meta.url));
   async function showModeration() {
     const root = $("moderationRoot"), session = state.session;
     const valid = () => state.session === session && isAdmin();
@@ -180,6 +181,8 @@ export function createAdminConsole(host) {
       item.setAttribute("aria-selected", String(active));
     });
     document.querySelectorAll(".admin-view").forEach((view) => view.classList.toggle("active", view.id === viewId));
+    showSection?.(viewId);
+    if (viewId !== "adminOverviewView" && $("operationsDashboard")?.open) clearOperations();
     refreshWorkspaceShell();
     if (viewId === "adminModerationView") void showModeration();
     if (viewId === "adminPublicContentView") void showPublicContentModeration();
@@ -1406,6 +1409,7 @@ export function createAdminConsole(host) {
     await loadAdminData({ priorityOnly: true });
     if (!isRouteGenerationCurrent(generation)) return;
     const activeViewId = document.querySelector(".admin-view.active")?.id || "adminUsersView";
+    showSection?.(activeViewId);
     if (activeViewId === "adminFeatureFlagsView") {
       await host.featureConsole?.load();
     } else if (activeViewId === "adminEmailView") {
@@ -1969,7 +1973,7 @@ export function createAdminConsole(host) {
 
   function bindControls() {
     bindOperations();
-    mountControlCenter($("adminControlCenter"),host);
+    showSection = mountControlCenter($("adminControlCenter"),host);
     $("refreshAdminBtn").addEventListener("click", () => loadAdminData({ priorityOnly: false }));
     $("leaveAdminBtn").addEventListener("click", leaveAdminPanel);
     $("adminUserSearch").addEventListener("input", () => {

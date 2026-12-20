@@ -1,13 +1,13 @@
-import { displayLanguage, formatNumber } from "../core/locale.js?release=20261221-aeris-v70-wallet";
-import { t } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
-import { AI_TIMEOUT_MS, APP_VERSION } from "../core/config.js?release=20261221-aeris-v70-wallet";
-import { hasStorageWriteFailure, safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-wallet";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-wallet";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, updateWrongEntry as updateWrongEntryModel } from "./wrong-book.js?release=20261221-aeris-v70-wallet";
-import { wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from "./wrong-review.js?release=20261221-aeris-v70-wallet";
-import { speakText } from "./speech.js?release=20261221-aeris-v70-wallet";
-import { loadSpeechRate } from "./speech-rate.js?release=20261221-aeris-v70-wallet";
-import { formatDuration } from "./history.js?release=20261221-aeris-v70-wallet";
+import { displayLanguage, formatNumber } from "../core/locale.js?release=20261221-aeris-v70-accounts";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-accounts";
+import { AI_TIMEOUT_MS, APP_VERSION } from "../core/config.js?release=20261221-aeris-v70-accounts";
+import { hasStorageWriteFailure, safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-accounts";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-accounts";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, updateWrongEntry as updateWrongEntryModel } from "./wrong-book.js?release=20261221-aeris-v70-accounts";
+import { wrongReviewView, mergeWrongReview, wrongReviewDigest, wrongReviewSource, reviewDictationOptions } from "./wrong-review.js?release=20261221-aeris-v70-accounts";
+import { speakText } from "./speech.js?release=20261221-aeris-v70-accounts";
+import { loadSpeechRate } from "./speech-rate.js?release=20261221-aeris-v70-accounts";
+import { formatDuration } from "./history.js?release=20261221-aeris-v70-accounts";
 import {
   analyzeWordList, evaluateDictation, evaluateLocalMeaning, filterWordsByLanguage,
   formatJapaneseDictationAnswer as formatJapaneseDictationAnswerModel, formatWordsForInput,
@@ -20,7 +20,7 @@ import {
   parseWordTextModel, quizLanguageLabel, sanitizeAccepted, sanitizeJapaneseReadings,
   sanitizeJapaneseWrittenForms, sanitizeQuestionFeedback, sanitizeStoredRubric, wordIdentity,
   wordMatchesLanguage,
-} from "./quiz.js?release=20261221-aeris-v70-wallet";
+} from "./quiz.js?release=20261221-aeris-v70-accounts";
 
 export function createPractice(host) {
   const {

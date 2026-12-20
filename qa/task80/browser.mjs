@@ -48,8 +48,20 @@ await withLocalApp(async ({after,password,errors,db})=>{
     await page.click("#knowledgeUploadBtn");
     await page.waitForFunction(()=>document.querySelectorAll(".study-files input").length===4,null,{timeout:90000});
     const press=key=>root.locator('[data-study="'+key+'"]').first().click();
-    await root.locator("summary").click();
+    await root.locator(":scope > summary").click();
     for(const input of await root.locator(".study-files input").all())await input.check();
+    await press("ruleDraft");
+    await root.locator('[data-study="duplicates"]').waitFor();
+    await press("checkAll");
+    await root.locator('[data-study="selected"][aria-pressed=true]').first().waitFor();
+    await press("remove");await root.locator('[data-study="undoRemove"]').waitFor();
+    await press("undoRemove");await root.locator('[data-study="undoRemove"]').waitFor({state:'detached'});
+    const download=page.waitForEvent('download');await press("exportCards");assert.match((await download).suggestedFilename(),/json$/);
+    await press("jobs");await root.locator('.study-card [data-study="drafts"]').first().waitFor();
+    await press("drafts");await root.locator('[data-study="drafts"]').nth(1).click();
+    await root.locator('[data-study="drop"]').waitFor();page.once('dialog',d=>d.accept());await press('drop');
+    await root.locator('[data-study="drop"]').waitFor({state:'detached'});
+    console.log("PASS persisted draft, batch select, removal and undo, export, jobs, reopen, deletion");
     await press("preview");
     const cards=root.locator(".study-card");
     await cards.first().waitFor();
@@ -132,11 +144,11 @@ await withLocalApp(async ({after,password,errors,db})=>{
       await page.setViewportSize({width:1366,height:900});
       await page.selectOption("#sidebarLanguage select",lang);
       await page.waitForFunction(lang=>document.documentElement.lang===lang,lang);
-      assert.equal(await root.locator("summary").textContent(),{en:"Study cards",ja:"資料からカード作成","zh-CN":"资料制卡"}[lang]);
+      assert.equal(await root.locator(":scope > summary").textContent(),{en:"Study cards",ja:"資料からカード作成","zh-CN":"资料制卡"}[lang]);
       for(const width of [1366,390]){
         await page.setViewportSize({width,height:852});
         if(await page.locator("#knowledgeDetailBackMobileBtn").isVisible())await page.click("#knowledgeDetailBackMobileBtn");
-        if(!await root.evaluate(el=>el.open))await root.locator("summary").click();
+        if(!await root.evaluate(el=>el.open))await root.locator(":scope > summary").click();
         if(!await root.locator(".study-files input:checked").count())await root.locator(".study-files input").first().check();
         await press("preview");
         await cards.first().waitFor();

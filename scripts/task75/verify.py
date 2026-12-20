@@ -119,6 +119,11 @@ def verify(p):
 
 
 APPROVED = [
+    # Reviewed full-table projection after 0087 / 0098.
+    [
+        "4dd4da22ead79d798434e07a22c9fdda8e148b668d6faeb9f15545d2f89c6940",
+        "163a1af14bd651de84d0d47ed91a455a8496b7f0d96ce5a1f34163cc564919c3",
+    ],
     # V7 production pair after 0086 / 0097, verified against the signed-off migration set.
     [
         "58b6fd6bb96c020bbbea4588e99803fee5f70cd20d3f3952d558ad2b23f9b331",

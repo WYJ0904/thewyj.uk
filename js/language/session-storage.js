@@ -1,13 +1,13 @@
-import { t } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
-import { languageKey } from "../core/language-preference.js?release=20261221-aeris-v70-wallet";
-import { safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-wallet";
-import { $ } from "../core/ui.js?release=20261221-aeris-v70-wallet";
-import { masteryStorageKey, parseIssuedQuestion } from "./mastery-state.js?release=20261221-aeris-v70-wallet";
-import { homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "../core/home-widget-layout.js?release=20261221-aeris-v70-wallet";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-accounts";
+import { languageKey } from "../core/language-preference.js?release=20261221-aeris-v70-accounts";
+import { safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-accounts";
+import { $ } from "../core/ui.js?release=20261221-aeris-v70-accounts";
+import { masteryStorageKey, parseIssuedQuestion } from "./mastery-state.js?release=20261221-aeris-v70-accounts";
+import { homeWidgetStorageKey, legacyHomeWidgetStorageKey } from "../core/home-widget-layout.js?release=20261221-aeris-v70-accounts";
 import {
   LANGUAGE_LABELS, filterWordsByLanguage, formatWordsForInput, limitText, profileStorageName,
   sanitizePendingAdvance,
-} from "./quiz.js?release=20261221-aeris-v70-wallet";
+} from "./quiz.js?release=20261221-aeris-v70-accounts";
 
 export function createStudySession(host) {
   const {

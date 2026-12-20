@@ -1,13 +1,13 @@
-import { t } from "./i18n.js?release=20261221-aeris-v70-wallet";
-import { APP_VERSION } from "./config.js?release=20261221-aeris-v70-wallet";
-import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261221-aeris-v70-wallet";
-import { safeStorageSet } from "./storage.js?release=20261221-aeris-v70-wallet";
-import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261221-aeris-v70-wallet";
-import { syncSystemNoticeLayout } from "./design-system.js?release=20261221-aeris-v70-wallet";
-import { displayLanguage } from "./locale.js?release=20261221-aeris-v70-wallet";
-import { messages } from "./messages.js?release=20261221-aeris-v70-wallet";
-import { randomId } from "./capabilities.js?release=20261221-aeris-v70-wallet";
-import { isTransientNetworkError } from "./api.js?release=20261221-aeris-v70-wallet";
+import { t } from "./i18n.js?release=20261221-aeris-v70-accounts";
+import { APP_VERSION } from "./config.js?release=20261221-aeris-v70-accounts";
+import { createChangelogSelection, loadCloudChangelog, mergeChangelogEntries, staticChangelogEntries } from "./changelog.js?release=20261221-aeris-v70-accounts";
+import { safeStorageSet } from "./storage.js?release=20261221-aeris-v70-accounts";
+import { $, escapeHtml, writeClipboardText, formatLocalDateTime } from "./ui.js?release=20261221-aeris-v70-accounts";
+import { syncSystemNoticeLayout } from "./design-system.js?release=20261221-aeris-v70-accounts";
+import { displayLanguage } from "./locale.js?release=20261221-aeris-v70-accounts";
+import { messages } from "./messages.js?release=20261221-aeris-v70-accounts";
+import { randomId } from "./capabilities.js?release=20261221-aeris-v70-accounts";
+import { isTransientNetworkError } from "./api.js?release=20261221-aeris-v70-accounts";
 
 export function createVersionNotices(host) {
   const {

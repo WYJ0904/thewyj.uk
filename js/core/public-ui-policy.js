@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261221-aeris-v70-wallet';
+import { t } from './i18n.js?release=20261221-aeris-v70-accounts';
 const FLAG = 'p07_accessibility';
 const MAX_AGE_MS = 30000;
 

@@ -1,7 +1,7 @@
-import { escapeHtml } from "./html.js?release=20261221-aeris-v70-wallet";
-import { displayLanguage, formatDateTime } from './locale.js?release=20261221-aeris-v70-wallet';
-import { t } from './i18n.js?release=20261221-aeris-v70-wallet';
-import { BUSINESS_TIME_ZONE } from "./config.js?release=20261221-aeris-v70-wallet";
+import { escapeHtml } from "./html.js?release=20261221-aeris-v70-accounts";
+import { displayLanguage, formatDateTime } from './locale.js?release=20261221-aeris-v70-accounts';
+import { t } from './i18n.js?release=20261221-aeris-v70-accounts';
+import { BUSINESS_TIME_ZONE } from "./config.js?release=20261221-aeris-v70-accounts";
 
 export const $ = (id) => document.getElementById(id);
 
