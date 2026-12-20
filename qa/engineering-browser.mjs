@@ -104,5 +104,41 @@ try{
     assert.ok(await b('save').isVisible());
     console.log('83 duplicates excluded, similar unchecked, no hidden selection commit');
   }
+  if(run('83a')){
+    await page.evaluate(async()=>{
+      const {mountOfflineClips}=await import('/js/knowledge/clip.js');
+      const envelope=await import('/js/account/backup-envelope.js');
+      const schema='aeris.clip.local.v1',manifest=['one','two'];
+      const hash=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value))))].map(v=>v.toString(16).padStart(2,'0')).join('');
+      localStorage.setItem('wyjAccountSession','example');
+      localStorage.setItem('wyjAccountCache',JSON.stringify({id:'a'}));
+      const encrypted=await envelope.clientEncryptEnvelope({
+        schema_version:schema,created_at:new Date().toISOString(),
+        account_binding:{account_id_sha256:await hash([schema,'a','example'])},
+        manifest,manifest_sha256:await hash(manifest),
+        clips:[{id:'one',text:'ＡＢＣ <script>sample</script>'},{id:'two',text:'別の文章'}]
+      },'offline-demo-pass');
+      localStorage.setItem('kb.clip.offline.v1',JSON.stringify({encrypted,manifest}));
+      Object.defineProperty(navigator,'onLine',{value:false});
+      const recovery=document.createElement('aside');
+      recovery.innerHTML='<div class="session-recovery-card"></div>';document.body.append(recovery);
+      await mountOfflineClips(recovery,async()=>envelope);
+    });
+    const panel=l('#offlineClips');
+    await panel.locator('[type=password]').fill('offline-demo-pass');
+    await panel.locator('button').click();
+    const search=panel.locator('[type=search]');
+    await search.fill('abc');
+    assert.equal(await panel.locator('[role=status]').innerText(),'ＡＢＣ <script>sample</script>');
+    assert.equal(await panel.locator('script').count(),0);
+    await search.fill('別の');
+    assert.equal(await panel.locator('[role=status]').innerText(),'別の文章');
+    await panel.locator('button').click();
+    assert.equal(await search.inputValue(),'');
+    assert.equal(await panel.locator('[role=status]').textContent(),'');
+    await page.evaluate(()=>window.dispatchEvent(new Event('online')));
+    assert.equal(await panel.count(),0);
+    console.log('83a offline encrypted search, escaped text, lock and reconnect');
+  }
   assert.deepEqual(errors,[]);
 } finally {await browser.close();}
