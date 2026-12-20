@@ -67,7 +67,7 @@
 
 | 等级 | `pack_key` | 版本 | 权限 | 单元数 | 课节数 | 题数目标 | 当前状态 |
 | --- | --- | --- | --- | ---: | ---: | ---: | --- |
-| `starter` | `jp-complete-starter` | `1.0.0` | 免费 | 6 | 18 | ~72–80 | `IN_PROGRESS`（本批开发） |
+| `starter` | `jp-complete-starter` | `1.0.0` | 免费 | 6 | 18 | 74 | `PARTIAL`（已交付+机检/D1/自审通过；真实音频与外审待补） |
 | `jlpt_n5` | `jp-complete-n5` | `1.0.0` | 免费 | 6 | 24 | ~96–110 | `PLANNED`（本批开发） |
 | `jlpt_n4` | `jp-complete-n4` | `1.0.0` | 免费 | 6 | 24 | ~96–110 | `PLANNED`（本批开发） |
 | `jlpt_n3` | `jp-complete-n3` | `1.0.0` | 日语/双语/全功能 | 6 | 24 | ~96+ | `PLANNED`（下一批） |
