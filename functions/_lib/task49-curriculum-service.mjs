@@ -55,22 +55,23 @@ export async function requireTask49Schema(db) {
   }
 }
 
-function buildMaterializePackStatements(db, validatedPack, actorId, action, fromVersion = "") {
+function buildMaterializePackStatements(db, validatedPack, actorId, action, fromVersion = "", newEdition = false) {
   const now = nowIso();
   const pack = validatedPack.pack;
+  // The version column is NOT NULL. A concurrent import or disable must abort
+  // the D1 batch before it can archive a newer edition or replace its contents.
+  const version = newEdition ? `(SELECT ?4 WHERE NOT EXISTS (
+    SELECT 1 FROM task49_content_packs WHERE id = ?1 OR (pack_key = ?2 AND version_num >= ?4)
+  ) AND (NOT EXISTS (SELECT 1 FROM task49_content_packs WHERE pack_key = ?2)
+    OR EXISTS (SELECT 1 FROM task49_content_packs WHERE pack_key = ?2 AND status = 'active')))` : "?4";
   const stmts = [
-    db.prepare(
-      `UPDATE task49_content_packs
-       SET status = 'archived', updated_at = ?2
-       WHERE pack_key = ?1 AND status = 'active' AND id != ?3`,
-    ).bind(validatedPack.packKey, now, validatedPack.id),
     db.prepare(
       `INSERT INTO task49_content_packs (
         id, pack_key, version, version_num, language, level_code, title, author,
         provider, source_url, license_type, license_notice, commercial_allowed,
         attribution_required, redistribution_notes, content_sha256, status,
         pack_json, published_at, updated_at, created_by
-      ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'active', ?17, ?18, ?19, ?20)
+      ) VALUES (?1, ?2, ?3, ${version}, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 'active', ?17, ?18, ?19, ?20)
       ON CONFLICT(id) DO UPDATE SET
         version = excluded.version,
         version_num = excluded.version_num,
@@ -111,6 +112,11 @@ function buildMaterializePackStatements(db, validatedPack, actorId, action, from
       now,
       actorId,
     ),
+    db.prepare(
+      `UPDATE task49_content_packs
+       SET status = 'archived', updated_at = ?2
+       WHERE pack_key = ?1 AND status = 'active' AND id != ?3`,
+    ).bind(validatedPack.packKey, now, validatedPack.id),
   ];
 
   // Disable prior entities belonging to this pack_key before upserting active items;
@@ -1937,16 +1943,30 @@ export async function importCurriculumPackAdmin(db, actor, rawPack) {
       "curriculum_pack_version_conflict",
     );
   }
-  const activePrev = await firstRow(
+  const previous = await firstRow(
     db,
-    "SELECT version FROM task49_content_packs WHERE pack_key = ?1 AND status = 'active' LIMIT 1",
+    `SELECT MAX(version_num) AS newest,
+            MAX(CASE WHEN status = 'active' THEN version END) AS active_version
+       FROM task49_content_packs WHERE pack_key = ?1`,
     [validated.packKey],
   );
-  const action = activePrev ? "update" : "import";
-  const stmts = buildMaterializePackStatements(db, validated, String(actor.id), action, activePrev?.version || "");
-  // Commit small packs atomically so a failed lesson cannot leave a published partial pack.
-  if (stmts.length <= 100) await db.batch(stmts);
-  else await runStatementsInBatches(db, stmts);
+  const conflict = () => new CurriculumError(
+    "课程包已停用或版本冲突，请刷新后核对当前版本",
+    409,
+    "curriculum_pack_version_conflict",
+  );
+  if (previous.newest != null && (!previous.active_version || previous.newest >= validated.versionNum)) {
+    throw conflict();
+  }
+  const action = previous.active_version ? "update" : "import";
+  const stmts = buildMaterializePackStatements(db, validated, String(actor.id), action, previous.active_version || "", true);
+  try {
+    if (stmts.length <= 100) await db.batch(stmts);
+    else await runStatementsInBatches(db, stmts);
+  } catch (error) {
+    if (String(error.message).includes("NOT NULL constraint failed: task49_content_packs.version_num")) throw conflict();
+    throw error;
+  }
   const saved = await firstRow(db, "SELECT * FROM task49_content_packs WHERE id = ?1", [validated.id]);
   return { imported: true, action, pack: serializePackMeta(saved) };
 }
