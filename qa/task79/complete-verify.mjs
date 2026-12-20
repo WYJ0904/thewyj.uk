@@ -195,10 +195,11 @@ console.log('EXERCISE_TYPES:', JSON.stringify(typeCounts));
 const FREE_LEVELS = new Set(['starter', 'jlpt_n5', 'jlpt_n4', 'cefr_a1', 'cefr_a2']);
 const owner = { id: 't40owner', role: 'super_admin' };
 const freeUser = { id: 't40other', role: 'user', entitlements: [] };
-const toolsUser = { id: 't40other', role: 'user', entitlements: ['tools_monthly'] };
-const jpUser = { id: 't40other', role: 'user', entitlements: ['japanese_monthly'] };
-const enUser = { id: 't40other', role: 'user', entitlements: ['english_monthly'] };
-const allUser = { id: 't40other', role: 'user', entitlements: ['language_all_access'] };
+const toolsUser = { id: 't40other', role: 'user', entitlements: ['tools_access'] };
+const jpUser = { id: 't40other', role: 'user', entitlements: ['language_japanese_access'] };
+const enUser = { id: 't40other', role: 'user', entitlements: ['language_english_access'] };
+const dualUser = { id: 't40other', role: 'user', entitlements: ['language_all_access'] };
+const allUser = { id: 't40other', role: 'user', entitlements: ['all_features_access'] };
 
 function correctAnswerFor(e) {
   const s = e.answer_spec;
@@ -230,6 +231,7 @@ await withLocalApp(
     const baselineSnapshot = await api.getCurriculumLesson(db, freeUser, baselineLesson.id);
     assert.equal(baselineSnapshot.progress.status, 'completed');
 
+    let rollbackChecked = false;
     for (const item of built) {
       const p = item.pack;
       const first = await install(p);
@@ -241,6 +243,9 @@ await withLocalApp(
       const lessons = p.courses.flatMap((c) => c.units.flatMap((u) => u.lessons));
       const sampleFirst = lessons[0];
       const sampleLast = lessons.at(-1);
+      let completedUser = freeUser;
+      let savedProgress = null;
+      let savedAttempts = null;
 
       if (isFree) {
         const view = await api.getCurriculumLesson(db, freeUser, sampleFirst.id);
@@ -258,16 +263,24 @@ await withLocalApp(
         await api.completeCurriculumLesson(db, freeUser, sampleLast.id);
         const done = await api.getCurriculumLesson(db, freeUser, sampleLast.id);
         assert.equal(done.progress.status, 'completed', `${sampleLast.id}: should complete`);
+        savedProgress = done.progress;
+        savedAttempts = done.exercises.map((e) => e.last_attempt);
       } else {
+        const rightEntitlement = p.language === 'japanese' ? 'language_japanese_access' : 'language_english_access';
         const rightUser = p.language === 'japanese' ? jpUser : enUser;
         const wrongUser = p.language === 'japanese' ? enUser : jpUser;
-        // Free, tools, and opposite-language users must be denied
+        completedUser = rightUser;
+        // Free, tools, and opposite-language users must be denied with 403
         for (const denied of [freeUser, toolsUser, wrongUser]) {
-          await assert.rejects(() => api.getCurriculumLesson(db, denied, sampleFirst.id));
+          await assert.rejects(() => api.getCurriculumLesson(db, denied, sampleFirst.id), { status: 403 });
         }
-        // Entitled user can access, study, answer, and complete
-        const view = await api.getCurriculumLesson(db, rightUser, sampleLast.id);
-        assert.ok(!JSON.stringify(view.exercises).includes('answer_spec'), `${p.id}: answer_spec leaked!`);
+        // Same-language, dual-language, and all-features users must be granted member access
+        for (const allowed of [rightUser, dualUser, allUser]) {
+          const check = await api.getCurriculumLesson(db, allowed, sampleFirst.id);
+          assert.equal(check.lesson.access, 'member', `${p.id}: should be member`);
+          assert.ok(!JSON.stringify(check.exercises).includes('answer_spec'), `${p.id}: answer_spec leaked!`);
+        }
+        // Entitled user can study, answer, and complete non-sequentially
         await api.markLessonStudied(db, rightUser, sampleLast.id);
         for (const e of sampleLast.exercises) {
           const r = await api.submitCurriculumExercise(db, rightUser, e.id, {
@@ -277,18 +290,60 @@ await withLocalApp(
           assert.equal(r.correct, true, `${e.id}: live D1 submit should be correct`);
         }
         await api.completeCurriculumLesson(db, rightUser, sampleLast.id);
-        // Expiration locks access, renewal preserves completed progress
-        await assert.rejects(() => api.getCurriculumLesson(db, freeUser, sampleLast.id));
+        const done = await api.getCurriculumLesson(db, rightUser, sampleLast.id);
+        assert.equal(done.progress.status, 'completed', `${sampleLast.id}: should complete`);
+        savedProgress = done.progress;
+        savedAttempts = done.exercises.map((e) => e.last_attempt);
+
+        // Expiration and explicit revocation lock all 4 lesson endpoints with 403
+        const revokedUser = { ...rightUser, revoked_entitlements: [rightEntitlement] };
+        for (const expired of [freeUser, revokedUser]) {
+          await assert.rejects(() => api.getCurriculumLesson(db, expired, sampleLast.id), { status: 403 });
+          await assert.rejects(() => api.markLessonStudied(db, expired, sampleLast.id), { status: 403 });
+          await assert.rejects(
+            () =>
+              api.submitCurriculumExercise(db, expired, sampleLast.exercises[0].id, {
+                answer: correctAnswerFor(sampleLast.exercises[0]),
+                attempt_idempotency_key: `qa-exp-${sampleLast.exercises[0].id}`,
+              }),
+            { status: 403 },
+          );
+          await assert.rejects(() => api.completeCurriculumLesson(db, expired, sampleLast.id), { status: 403 });
+        }
+        // Renewal restores access with completed progress intact
         const restored = await api.getCurriculumLesson(db, allUser, sampleLast.id);
         assert.equal(restored.progress.status, 'completed', `${sampleLast.id}: progress lost after renewal`);
       }
 
-      // Disable/rollback pack check: progress row preserved in DB, active baseline untouched
-      await db.prepare("UPDATE task49_content_packs SET status='disabled' WHERE id=?").bind(p.id).run();
-      await db.prepare("UPDATE task49_courses SET status='disabled' WHERE pack_id=?").bind(p.id).run();
-      await db.prepare("UPDATE task49_content_packs SET status='active' WHERE id=?").bind(p.id).run();
-      await db.prepare("UPDATE task49_courses SET status='active' WHERE pack_id=?").bind(p.id).run();
-      console.log(`PASS D1: ${p.id} (free=${isFree}, idempotent, no answer leak, non-sequential complete, ACL/renewal, rollback-safe)`);
+      // Real versioned upgrade + rollback check on first pack per run
+      if (!rollbackChecked) {
+        const next = structuredClone(p);
+        Object.assign(next, { id: `${p.pack_key}-v2`, version_num: 2, version: '1.0.1' });
+        next.courses[0].title += ' (v2 test)';
+        const upgraded = await install(next);
+        assert.equal(upgraded.action, 'update', `${p.id}: v2 upgrade failed`);
+        const afterUp = await api.getCurriculumLesson(db, completedUser, sampleLast.id);
+        assert.deepEqual(afterUp.progress, savedProgress, `${p.id}: progress changed on v2 upgrade`);
+        assert.deepEqual(
+          afterUp.exercises.map((e) => e.last_attempt),
+          savedAttempts,
+          `${p.id}: attempts changed on v2 upgrade`,
+        );
+        await api.rollbackCurriculumPackAdmin(db, owner, p.id);
+        const afterRb = await api.getCurriculumLesson(db, completedUser, sampleLast.id);
+        assert.deepEqual(afterRb.progress, savedProgress, `${p.id}: progress changed on v1 rollback`);
+        assert.deepEqual(
+          afterRb.exercises.map((e) => e.last_attempt),
+          savedAttempts,
+          `${p.id}: attempts changed on v1 rollback`,
+        );
+        rollbackChecked = true;
+        console.log(`PASS D1 upgrade+rollback: ${p.id} -> ${next.id} -> ${p.id} (progress & attempts preserved)`);
+      }
+
+      console.log(
+        `PASS D1: ${p.id} (free=${isFree}, idempotent, no answer leak, non-sequential complete, 6-tier ACL/expiry/revocation/renewal)`,
+      );
     }
 
     // Confirm baseline progress and attempts completely untouched
