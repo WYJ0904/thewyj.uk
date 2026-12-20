@@ -1,5 +1,5 @@
-import { canvasToJpeg, pdfBytesFromJpegs } from './pdf.js?release=20261221-aeris-v70-admin1';
-import { zipWordDocument } from '../core/zip.js?release=20261221-aeris-v70-admin1';
+import { canvasToJpeg, pdfBytesFromJpegs } from './pdf.js?release=20261221-aeris-v70-wallet';
+import { zipWordDocument } from '../core/zip.js?release=20261221-aeris-v70-wallet';
 
 function word(lines) {
   const xml = s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');

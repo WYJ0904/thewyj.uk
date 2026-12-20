@@ -15,6 +15,7 @@ const additions = [
   '/js/account/backup-envelope.js',
   '/js/account/security-copy.js',
   '/js/account/site-messages.js',
+  '/js/membership/wallet.js',
   '/js/admin/console.js',
   '/js/admin/control.js',
   '/js/account/support.js',
@@ -58,7 +59,7 @@ export function checkArchitectureLayer(meta, release) {
   assert.equal(keys.length,100);
   assert.equal(fingerprint(previous),'3e101b46353e81fca43c7de89ee9e03fde8f2f3ef77a9f16e670134ee5162567');
   assert.equal(fingerprint(keys),'f2f4e9b4783e6d98200117d4b00e1b46d9399a11beea513b2a4d625ee82ad823');
-  assert.equal(meta.architecture.length,26 + 3);
+  assert.equal(meta.architecture.length,26 + 3 + 1);
   assert.deepEqual(meta.architecture, additions.map(path => path+'?release='+release));
   assert.deepEqual(meta.required, [...previous,...meta.architecture,...meta.loading,...meta.capsule,...meta.rewards,...meta.learning,...meta.bills]);
   for (const url of [...meta.architecture,...meta.loading,...meta.capsule,...meta.rewards,...meta.learning,...meta.bills]) assert.match(meta.integrity[url],/^[a-f0-9]{64}$/);

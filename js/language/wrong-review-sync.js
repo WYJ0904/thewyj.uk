@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-admin1';
-import { WRONG_REVIEW_ALGORITHM, initialWrongReview } from './wrong-review.js?release=20261221-aeris-v70-admin1';
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
+import { WRONG_REVIEW_ALGORITHM, initialWrongReview } from './wrong-review.js?release=20261221-aeris-v70-wallet';
 
 export const WRONG_REVIEW_DB = 'aeris-wrong-review-outbox-v1';
 export function createWrongReviewJournal(indexedDB=globalThis.indexedDB) {

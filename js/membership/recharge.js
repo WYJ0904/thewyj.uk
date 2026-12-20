@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-admin1';
-import { messages } from '../core/messages.js?release=20261221-aeris-v70-admin1';
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
+import { messages } from '../core/messages.js?release=20261221-aeris-v70-wallet';
 export const DEFAULT_PAYMENT_METHODS = Object.freeze([
   Object.freeze({ code: "wechat", name: messages['checkout.wechat'][0] }),
   Object.freeze({ code: "alipay", name: messages['checkout.alipay'][0] }),

@@ -1,5 +1,5 @@
-import { formatDateTime, translate } from '../core/locale.js?release=20261221-aeris-v70-admin1';
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-admin1';
+import { formatDateTime, translate } from '../core/locale.js?release=20261221-aeris-v70-wallet';
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
 
 export const moderationCopy = {
   'manual': ["人工限制","Manual restriction","手動制限"],

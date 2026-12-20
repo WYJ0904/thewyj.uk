@@ -1,4 +1,4 @@
-import {tr,element as el,button,scopes,stateLabel,readableDate} from '../core/operations-ui.js?release=20261221-aeris-v70-admin1';
+import {tr,element as el,button,scopes,stateLabel,readableDate} from '../core/operations-ui.js?release=20261221-aeris-v70-wallet';
 
 const base='/api/admin/v74/';
 const id=encodeURIComponent;
@@ -322,7 +322,7 @@ function inputFor(spec){
   field.append(node);
   return field;
 }
-import { accountSessionHeaders } from '../core/session.js?release=20261221-aeris-v70-admin1';
+import { accountSessionHeaders } from '../core/session.js?release=20261221-aeris-v70-wallet';
 
 export function mountControlCenter(root,host){
   if(!root||root.childElementCount)return;
