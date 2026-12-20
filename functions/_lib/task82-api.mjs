@@ -124,8 +124,9 @@ async function adoption(db,user,data,ok,fail) {
   const {language,action,report,topics,remove}=data;
   if (action==='remove') {
     if (!Number.isSafeInteger(remove) || remove<1) return fail(400);
-    await db.prepare(`UPDATE task82_actions SET removed=? WHERE id=? AND removed IS NULL
-      AND report_id IN (SELECT id FROM task82_reports WHERE user_id=? AND language=? AND status='ready')`)
+    // A different session may have completed the exercise since this queue was shown.
+    await db.prepare(`UPDATE task82_actions SET removed=?
+      WHERE id IN (SELECT id FROM task82_pending WHERE id=? AND user_id=? AND language=?)`)
       .bind(Date.now(),remove,user,language).run();
     return ok({pending:await diagnosisQueue(db,user,language)});
   }
