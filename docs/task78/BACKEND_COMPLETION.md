@@ -24,7 +24,7 @@ Scope: Backend completion only. Zero UI/HTML/CSS/motion/Android edits. `#288` wa
   - Index revocation event ledger (`task78_public_index_events`) and immediate revalidation media cache header (`public, no-cache, must-revalidate, no-transform`)
   - Account erasure cleanup in `eraseUserTask50Data` for `task78_appeals`, `task78_post_attributions`, and `task78_post_revisions` + revocation event
 - **Pending Codex integration / external conditions**:
-  - Candidate migration number coordination: `cloudflare/migrations/0087_task78_public_completion.sql` must be confirmed with Codex before merging into shared branches (zero `--` comments, strictly additive, does not touch existing tables)
+  - Candidate migration number coordination: `cloudflare/migrations/0088_task78_public_completion.sql` must be confirmed with Codex before merging into shared branches (zero `--` comments, strictly additive, does not touch existing tables)
   - Frontend UI, CSS, copy confirmation dialogs, public search UI, reporter status view, appeal submission UI, and Task74 admin panel wiring (Codex scope)
   - Hosted Preview, real Cloudflare CDN purge verification, production D1/R2 migration, live Task34 notification delivery, and Android native/WebView acceptance were **not** run in this task
 - **Feature enablement status**:
@@ -58,7 +58,7 @@ All non-GET routes enforce `sameOriginResult` (`403 cross_origin_rejected`). All
 | `GET /api/admin/public-content/reports` | Admin | N/A | Unified Task74 governance queue (`status`, `reason`, `target_type`, `verdict`, `q`, `limit`), `task78_report_meta` screening fields, `appeals`, and `audits`. Never exposes private drafts/files. |
 | `POST /api/admin/public-content/moderate` | Admin | N/A | Actions: `takedown_post`, `restore_post`, `takedown_profile`, `restore_profile`, `resolve_report`, `dismiss_report`, `reopen_report`, `approve_appeal`, `reject_appeal` (all require `reason`). |
 
-## 3. Data Schema (`0087_task78_public_completion.sql`)
+## 3. Data Schema (`0088_task78_public_completion.sql`)
 
 Strictly additive, zero `--` comments (compatible with flattened single-line SQLite runners):
 - `task78_metadata` — schema version marker (`'1'`).
@@ -107,7 +107,7 @@ Strictly additive, zero `--` comments (compatible with flattened single-line SQL
 | `appeal_already_open` | 409 | An open appeal already exists for this target. |
 | `appeal_not_found` | 404 | Appeal ID not found. |
 | `appeal_already_reviewed` | 409 | Appeal already approved or rejected. |
-| `task78_schema_not_ready` | 503 | Candidate migration `0087_task78_public_completion.sql` has not been applied. |
+| `task78_schema_not_ready` | 503 | Candidate migration `0088_task78_public_completion.sql` has not been applied. |
 
 ## 6. Codex Frontend Integration Checklist
 
@@ -130,9 +130,9 @@ All heavy runs ran **one at a time** on isolated Miniflare D1/R2 fixtures:
 
 ## 8. Migration & Rollback Plan
 
-- **Candidate migration**: `cloudflare/migrations/0087_task78_public_completion.sql` (confirm final numeric prefix with Codex before merge/deploy).
-- **Safe rollout**: apply `0087` after `0086`, deploy backend code with `TASK78_PUBLIC_STUDY=0` (default OFF), run smoke checks, then enable `TASK78_PUBLIC_STUDY=1` only after Codex UI integration and owner release gates pass.
-- **Rollback**: set `TASK78_PUBLIC_STUDY=0` to immediately disable study copy/preview/screening extensions while keeping Task50 profiles, existing independent copies, and media intact. Because `0087` only adds new `task78_*` tables and alters zero existing tables, reverting the code commit requires no destructive rollback.
+- **Candidate migration**: `cloudflare/migrations/0088_task78_public_completion.sql` (confirm final numeric prefix with Codex before merge/deploy).
+- **Safe rollout**: apply `0088` after `0087`, deploy backend code with `TASK78_PUBLIC_STUDY=0` (default OFF), run smoke checks, then enable `TASK78_PUBLIC_STUDY=1` only after Codex UI integration and owner release gates pass.
+- **Rollback**: set `TASK78_PUBLIC_STUDY=0` to immediately disable study copy/preview/screening extensions while keeping Task50 profiles, existing independent copies, and media intact. Because `0088` only adds new `task78_*` tables and alters zero existing tables, reverting the code commit requires no destructive rollback.
 
 ## 9. Requirement Coverage Matrix
 
