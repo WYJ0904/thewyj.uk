@@ -1,4 +1,4 @@
-import {tr,element as el,button,scopes,stateLabel,readableDate} from '../account/support.js?release=20261221-aeris-v70-admin1';
+import {tr,element as el,button,scopes,stateLabel,readableDate} from '../core/operations-ui.js?release=20261221-aeris-v70-admin1';
 
 const base='/api/admin/v74/';
 const id=encodeURIComponent;
