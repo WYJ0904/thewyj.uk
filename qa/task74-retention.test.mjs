@@ -94,3 +94,16 @@ test("Resource costs prefer receipts once, distinguish zero from missing and bin
   assert.deepEqual(report.daily.map(row=>({...row})),[{position:6,active:2,actual:75,estimated:59}]);
   assert.doesNotMatch(JSON.stringify(report),/private-account/);
 });
+
+test("new signup conversion excludes existing customers, prior orders and renewals",async t=>{
+  const {sql,db,end,iso,day}=setup(t);
+  const time=iso(end-day);
+  sql.prepare("INSERT INTO task12_users VALUES(?,?)").run("old",iso(end-40*day));
+  for(const id of ["paid","pending","prior","renew"])sql.prepare("INSERT INTO task12_users VALUES(?,?)").run(id,time);
+  for(const id of ["paid","old","prior"])sql.prepare("INSERT INTO task13_payment_orders VALUES(?,?,?)").run(id,"approved",id==="prior"?iso(end-2*day):time);
+  for(const [id,state,kind] of [["paid","applied","wallet"],["pending","pending","wallet"],["renew","applied","renewal"]])
+    sql.prepare("INSERT INTO task67_operations VALUES(?,?,?,?)").run(id,state,time,kind);
+  const [now,previous]=(await aerisSummary(db,end,7)).periods;
+  assert.deepEqual([now.signups,now.signupApplicants,now.signupBuyers],[4,2,1]);
+  assert.equal(previous.signupBuyers,0);
+});

@@ -483,7 +483,7 @@ function lessonProgress(record) {
   return copy('saved')+' '+results.length+'/'+record.total+' · '+copy('score')+' '+results.filter(Boolean).length;
 }
 
-function renderSamples(container,lessons,records,valid) {
+export function renderSamples(container,lessons,records,valid) {
   function add(parent,tag,text=''){
     const node=document.createElement(tag);
     node.textContent=text;parent.append(node);
@@ -513,6 +513,7 @@ function renderSamples(container,lessons,records,valid) {
       const prompt=add(form,'p',q.prompt);
       prompt.id='trial76-'+q.id;
       form.setAttribute('aria-labelledby',prompt.id);
+      form.style.scrollMarginTop='calc(var(--header-height, 4rem) + 1rem)';
       const fields=add(form,'div');
       if(q.options){
         for(const option of q.options){
@@ -535,7 +536,10 @@ function renderSamples(container,lessons,records,valid) {
         outcome.dataset.label=record.results[q.id]?'right':'wrong';
         outcome.textContent=copy(outcome.dataset.label);
       }
-      if(Object.hasOwn(record.results,q.id))showResult();
+      if(Object.hasOwn(record.results,q.id)){
+        showResult();
+        if(q.explanation)message.append(' '+q.explanation);
+      }
       form.onsubmit=async event=>{
         event.preventDefault();
         const answer=new FormData(form).get('answer');

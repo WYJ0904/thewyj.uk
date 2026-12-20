@@ -29,6 +29,9 @@ export async function trialLessons(db,session,submission) {
     p.content_sha256,e.id AS exercise,e.prompt,e.instruction,e.question_payload_json,e.answer_spec_json,e.explanation
     ${published} AND (l.id,p.content_sha256) IN (VALUES ${targets.map(()=>'(?,?)').join(',')})
     ORDER BY l.id,e.exercise_order`).bind(...targets.flat()).all();
+  const prior=!submission && await db.prepare(`SELECT quiz FROM task76_sessions
+    WHERE id=? AND owner IS NULL AND expires>unixepoch('subsec')*1000`).bind(session).first();
+  const answered=prior ? JSON.parse(prior.quiz).lessons : null;
   const lessons=new Map();
   for(const row of results){
     if(curriculumAccess(null,row)!=='free')continue;
@@ -39,7 +42,9 @@ export async function trialLessons(db,session,submission) {
       lessons.set(row.id,{id:row.id,title:row.title,level:row.level_label,blocks,questions:[]});
     }
     const {options,passage}=JSON.parse(row.question_payload_json);
-    lessons.get(row.id).questions.push({id:row.exercise,prompt:row.prompt,instruction:row.instruction,options,passage});
+    const question={id:row.exercise,prompt:row.prompt,instruction:row.instruction,options,passage};
+    if(Object.hasOwn(answered?.[row.id]?.results || {},row.exercise))question.explanation=row.explanation;
+    lessons.get(row.id).questions.push(question);
   }
   if(!submission)return samples.map(([id])=>lessons.get(id)).filter(Boolean);
   const lesson=lessons.get(submission.lesson);

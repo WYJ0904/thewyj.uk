@@ -75,6 +75,10 @@ await withLocalApp(async ({env,after,password,errors,db}) => {
           await page.screenshot({path:`.wrangler/task78/${lang}-${width}.png`});
           if(lang==="zh-CN") {
             const saved=page.waitForResponse(r=>r.url().endsWith("/api/profile/posts") && r.request().method()==="POST");
+            page.once("dialog",dialog=>dialog.dismiss());
+            await page.click("#saveStudyDraft");
+            assert.equal(await page.isEnabled("#saveStudyDraft"),true);
+            page.once("dialog",dialog=>dialog.accept());
             await page.click("#saveStudyDraft");
             const result=await (await saved).json();
             assert.equal(result.post?.visibility,"private",result.code);

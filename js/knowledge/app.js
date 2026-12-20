@@ -181,6 +181,7 @@ const studyText = {
   front:["题面","Prompt","問題"],back:["答案","Answer","答え"],
   types:["全部题型","All card types","すべての種類"],
   up:["上移","Move up","上へ"],down:["下移","Move down","下へ"],remove:["移除","Remove","除外"],
+  undoRemove:["撤销移除","Undo removal","除外を元に戻す"],
   duplicate:["与第 {n} 张重复","Duplicate of card {n}","{n} 枚目と重複"],
   invalid:["请填写不同的题面和答案。","Enter a distinct prompt and answer.","問題と答えに異なる内容を入力してください。"],
   count:["预览 {n} 张，已选 {s} 张","{n} cards · {s} selected","プレビュー {n} 枚・選択中 {s} 枚"],
@@ -195,7 +196,7 @@ const studyText = {
 };
 const studyLabel=(id,values)=>translate(studyText,id,values);
 
-function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
+export function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
   const list=document.getElementById("knowledgeDocumentList");
   const oldPanel=document.getElementById("knowledgeStudyCards");
   const wasOpen=oldPanel?.open;
@@ -333,10 +334,17 @@ function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
       drafts.delete(offset);
       return preview(offset);
     });
+    const removed=data.removed ||= [];
+    const undo=button(body,"undoRemove",()=>{
+      const entry=removed.pop();
+      rows.splice(entry.index,0,entry.row);
+      render();
+    });
     const grid=node(body,"div",undefined,"study-wrap");
     const fold=value=>value.normalize("NFKC").trim().replace(/\s+/g," ").toLowerCase();
     function validate(){
       const seen=new Map();
+      undo.hidden=!removed.length;
       const shown=rows.filter(visible);
       count.textContent=t("count",{n:shown.length,s:shown.filter(r=>r.selected).length});
       save.hidden=!shown.length;
@@ -379,6 +387,7 @@ function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
         function move(to){
           rows.splice(i,1);
           if(to!==null)rows.splice(to,0,row);
+          else removed.push({index:i,row});
           render();
           requestAnimationFrame(()=>{
             const target=grid.children[to??Math.min(i,rows.length-1)];
