@@ -1,5 +1,5 @@
-import { responseMessage } from '../core/api.js?release=20261221-aeris-v70-admin1';
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-admin1';
+import { responseMessage } from '../core/api.js?release=20261221-aeris-v70-wallet';
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
 
 /** One immutable multipart PUT; surfaces wire progress while preserving IO watchdog & bounded retries. */
 export async function putPartWithRecovery({

@@ -1,9 +1,9 @@
-import { t } from "../core/i18n.js?release=20261221-aeris-v70-admin1";
-import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-admin1";
-import { isTransientNetworkError } from "../core/api.js?release=20261221-aeris-v70-admin1";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-admin1";
-import { syncSystemNoticeLayout } from "../core/design-system.js?release=20261221-aeris-v70-admin1";
-import { setControlFeedbackState } from "../core/motion.js?release=20261221-aeris-v70-admin1";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
+import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-wallet";
+import { isTransientNetworkError } from "../core/api.js?release=20261221-aeris-v70-wallet";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-wallet";
+import { syncSystemNoticeLayout } from "../core/design-system.js?release=20261221-aeris-v70-wallet";
+import { setControlFeedbackState } from "../core/motion.js?release=20261221-aeris-v70-wallet";
 
 export function createSiteMessages(host) {
   const {

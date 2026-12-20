@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-admin1';
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
 
 export const MAX_ACCEPTED_ANSWERS = 14;
 export const MAX_RUBRIC_CACHE_ITEMS = 500;

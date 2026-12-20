@@ -21,7 +21,7 @@ function receipt(input, value) {
     return { ok: false, error: value.error, retryable: false };
   }
   if (value?.ok !== true || !amount(value.paidMicros) || !amount(value.giftMicros)) return unavailable();
-  if (input.action === 'balance') {
+  if (input.action === 'balance' || input.action === 'statement') {
     return [value.availableMicros, value.reservedMicros, value.paidAvailableMicros, value.giftAvailableMicros].every(amount)
       && value.availableMicros === value.paidAvailableMicros + value.giftAvailableMicros
       && value.availableMicros + value.reservedMicros === value.paidMicros + value.giftMicros ? value : unavailable();
@@ -80,4 +80,39 @@ async function signedDsRequest(env, input, purpose, path, validate) {
     // A timeout can follow a committed debit. Only status or exact replay can resolve it.
     return unavailable();
   }
+}
+
+// No browser-supplied identity or ordering clause crosses the wallet boundary.
+export async function walletStatement(env,subject,query) {
+  const filter=query.get('filter')??'all';
+  const cursor=query.get('cursor')??'';
+  const after=query.get('giftAfter')??'0';
+  if (![...query.keys()].every(k=>['filter','cursor','giftAfter'].includes(k)&&query.getAll(k).length===1)
+      || !['all','funding','usage','refund','reversal','adjustment','hold'].includes(filter)
+      || cursor.length>4096 || !/^\d{1,15}$/.test(after)) return {ok:false,error:'INVALID'};
+  const page=await walletV1(env,{action:'statement',subject,filter,cursor,giftAfter:Number(after)});
+  if(!page.ok)return page;
+  const {currency,paidMicros,giftMicros,availableMicros,reservedMicros,frozenMicros,paidAvailableMicros,
+    giftAvailableMicros,records,giftLots,nextCursor,nextGiftAfter}=page;
+  if(currency!=='CNY'||!amount(frozenMicros)||frozenMicros>reservedMicros||
+    paidAvailableMicros>paidMicros||giftAvailableMicros>giftMicros||
+    !Array.isArray(records)||records.length>20||!Array.isArray(giftLots)||giftLots.length>20||
+    !(nextCursor===null||typeof nextCursor==='string'&&nextCursor.length<=4096)||
+    !(nextGiftAfter===null||amount(nextGiftAfter)&&nextGiftAfter>Number(after)))return unavailable();
+  const entries=[],lots=[];
+  for(const r of records){
+    if(!r||typeof r.id!=='string'||!['order','funding','usage','refund','reversal','adjustment','hold'].includes(r.kind)||
+      !['debit','credit','none'].includes(r.direction)||!amount(r.createdAt)||typeof r.amountMicros!=='string'||
+      !/^\d{1,16}$/.test(r.amountMicros)||typeof r.state!=='string')return unavailable();
+    if(!['ds','aeris'].includes(r.product)||r.createdAt>8640000000000000)return unavailable();
+    const {id,kind,state,createdAt,amountMicros,direction,channel,orderId,originalPostingId,product,business}=r;
+    entries.push({id,kind,state,createdAt,amountMicros,direction,channel,orderId,originalPostingId,product,business});
+  }
+  for(const lot of giftLots){
+    if(!lot||![lot.expiresAt,lot.remainingMicros,lot.lockedMicros].every(amount)||lot.lockedMicros>lot.remainingMicros)return unavailable();
+    const {expiresAt,remainingMicros,lockedMicros}=lot;
+    lots.push({expiresAt,remainingMicros,lockedMicros});
+  }
+  return {ok:true,currency,paidMicros,giftMicros,availableMicros,reservedMicros,frozenMicros,paidAvailableMicros,
+    giftAvailableMicros,records:entries,giftLots:lots,nextCursor,nextGiftAfter};
 }

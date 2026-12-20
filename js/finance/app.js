@@ -1,4 +1,4 @@
-import { billDialog, label as billLabel } from './bill-dialog.js?release=20261221-aeris-v70-admin1';
+import { billDialog, label as billLabel } from './bill-dialog.js?release=20261221-aeris-v70-wallet';
 import {
   fxText,
   isAuthorizationControl,
@@ -30,25 +30,25 @@ import {
   transactionPayload,
   categoryPayload,
   budgetPayload,
-} from "./ledger-model.js?release=20261221-aeris-v70-admin1";
+} from "./ledger-model.js?release=20261221-aeris-v70-wallet";
 export {
   moneyUICopy, isAuthorizationControl, financeLedgerMonths, validateAmountText,
   amountTextToMinor, financeCollectionKey, calculateFinanceSummary,
   filterFinanceTransactions, applyFinanceChange,
-} from "./ledger-model.js?release=20261221-aeris-v70-admin1";
-import { escapeHtml } from "../core/html.js?release=20261221-aeris-v70-admin1";
-import { attachSwipeActions } from "../core/motion.js?release=20261221-aeris-v70-admin1";
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-admin1';
-import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261221-aeris-v70-admin1';
-import { queueNativeBridgeNavigation } from "../core/session.js?release=20261221-aeris-v70-admin1";
-import { createFinanceDisclosure } from "./disclosure.js?release=20261221-aeris-v70-admin1";
-import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261221-aeris-v70-admin1";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-admin1";
-import { cancelFlips } from "../core/motion.js?release=20261221-aeris-v70-admin1";
-import { formatFinanceMoney } from "./format.js?release=20261221-aeris-v70-admin1";
-import { createParkedRows } from "../core/parked-rows.js?release=20261221-aeris-v70-admin1";
-import { moneyText, referenceValue, currencyDigits } from "./money.js?release=20261221-aeris-v70-admin1";
-export { formatFinanceMoney } from "./format.js?release=20261221-aeris-v70-admin1";
+} from "./ledger-model.js?release=20261221-aeris-v70-wallet";
+import { escapeHtml } from "../core/html.js?release=20261221-aeris-v70-wallet";
+import { attachSwipeActions } from "../core/motion.js?release=20261221-aeris-v70-wallet";
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
+import { displayLanguage, formatDateTime, formatNumber } from '../core/locale.js?release=20261221-aeris-v70-wallet';
+import { queueNativeBridgeNavigation } from "../core/session.js?release=20261221-aeris-v70-wallet";
+import { createFinanceDisclosure } from "./disclosure.js?release=20261221-aeris-v70-wallet";
+import { mergeLocalNotificationLedger } from "./notification-ledger.js?release=20261221-aeris-v70-wallet";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-wallet";
+import { cancelFlips } from "../core/motion.js?release=20261221-aeris-v70-wallet";
+import { formatFinanceMoney } from "./format.js?release=20261221-aeris-v70-wallet";
+import { createParkedRows } from "../core/parked-rows.js?release=20261221-aeris-v70-wallet";
+import { moneyText, referenceValue, currencyDigits } from "./money.js?release=20261221-aeris-v70-wallet";
+export { formatFinanceMoney } from "./format.js?release=20261221-aeris-v70-wallet";
 export function createFinanceController({
   api,
   apiGet,

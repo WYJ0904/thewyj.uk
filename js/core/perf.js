@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261221-aeris-v70-admin1';
+import { t } from './i18n.js?release=20261221-aeris-v70-wallet';
 /**
  * Task 24 reopen #7 - interaction feedback and the click-to-render timeline.
  *

@@ -1,3 +1,5 @@
+import { walletStatement } from './task68-wallet.mjs';
+import { resourceBilling } from './task69-billing.mjs';
 import { inviteAction, inviteHistory, inviteSummary, trySettleInvites } from "./task77-invites.mjs";
 import { subscriptions, changeRenewal, purchase, walletEnabled } from "./task67-commerce.mjs";
 import { issueCode, listCodes, previewGift, redeem, revokeCode } from "./task67-codes.mjs";
@@ -44,6 +46,9 @@ async function fireTask13AutoEmail(context, options) {
 }
 
 const ROUTES = new Map([
+  ["GET /api/account/wallet/bills", { mode:"read", auth:"user", limit:30, window:60 }],
+  ["GET /api/account/wallet", { mode:"read", auth:"user", limit:60, window:60 }],
+  ["POST /api/account/wallet/policy", { mode:"write", auth:"user", limit:12, window:60, body:512 }],
   ["GET /api/membership/invitation", { mode: "read", auth: "user", limit: 30, window: 60 }],
   ["POST /api/membership/invitation", { mode: "write", auth: "user", limit: 6, window: 60, body: 512 }],
   ["POST /api/membership/purchase", { mode: "write", auth: "user", limit: 10, window: 60, body: 2048 }],
@@ -107,6 +112,23 @@ async function executeRoute(context, descriptor, account) {
   const method = context.request.method.toUpperCase();
   const db = context.env.WYJ_DB;
   if (method === "GET") {
+    if (path === "/api/account/wallet/bills") {
+      const locale = url.searchParams.get('lang') || 'zh';
+      if(!['zh','en','ja'].includes(locale)||[...url.searchParams.keys()].some(k=>k!=='lang'))
+        throw new Task13Error('查询参数无效',400,'invalid_request');
+      const records=await resourceBilling({db,env:context.env},account.id,'aeris').history(locale);
+      return response({ok:true,records},200,context,{'Cache-Control':'private, no-store'});
+    }
+    if (path === "/api/account/wallet") {
+      const [statement,policy]=await Promise.all([
+        walletStatement(context.env,account.id,url.searchParams),
+        resourceBilling({db,env:context.env},account.id,'aeris').policy(),
+      ]);
+      if (statement.error==='INVALID') throw new Task13Error('查询参数无效',400,'invalid_request');
+      return response({ok:true,statement:statement.ok?statement:null,
+        status:statement.ok?'available':statement.error==='FORBIDDEN'?'access_required':'unavailable',policy},
+        200,context,{'Cache-Control':'private, no-store'});
+    }
     if (path === "/api/membership/invitation") {
       const history = await inviteHistory(db, account, context.env, url.searchParams);
       return response({ ok: true, history }, 200, context);
@@ -160,6 +182,17 @@ async function executeRoute(context, descriptor, account) {
   }
 
   const payload = await readJson(context.request, descriptor.body);
+  if (path === "/api/account/wallet/policy") {
+    requireAllowedFields(payload,new Set(['automatic','limitMicros','revision']));
+    try {
+      const policy=await resourceBilling({db,env:context.env},account.id,'aeris').setPolicy(payload);
+      return response({ok:true,policy},200,context,{'Cache-Control':'private, no-store'});
+    } catch (error) {
+      if(error.message==='POLICY_CHANGED')throw new Task13Error('消费设置已更新，请刷新后重试',409,'policy_changed');
+      if(error.message==='BILLING_INVALID')throw new Task13Error('消费上限无效',400,'invalid_limit');
+      throw error;
+    }
+  }
   if (path === "/api/membership/invitation") {
     requireAllowedFields(payload, new Set(["action", "code"]));
     return response({ ok: true, ...await inviteAction(db, account, context.env, payload) }, 200, context);

@@ -1,5 +1,5 @@
-import { decodeCsv, parseBills, localTime, prepare, digest } from './bill-import.js?release=20261221-aeris-v70-admin1';
-import { SUPPORTED_CURRENCIES, moneyText } from './money.js?release=20261221-aeris-v70-admin1';
+import { decodeCsv, parseBills, localTime, prepare, digest } from './bill-import.js?release=20261221-aeris-v70-wallet';
+import { SUPPORTED_CURRENCIES, moneyText } from './money.js?release=20261221-aeris-v70-wallet';
 
 const labels={
   open:['导入账单','Import bills','明細を取り込む'],
