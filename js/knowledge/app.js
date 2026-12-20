@@ -1171,7 +1171,19 @@ export function createKnowledgeController({
     else if (currentOffset > 0) qs.set("offset", String(currentOffset));
     qs.set("limit", "40");
 
-    const detail = await apiGet(`/api/knowledge/documents/${encodeURIComponent(docId)}?${qs.toString()}`);
+    const owner = getSession();
+    let detail;
+    try {
+      detail = await apiGet(`/api/knowledge/documents/${encodeURIComponent(docId)}?${qs.toString()}`);
+    } catch (error) {
+      if (owner !== getSession() || selectedDocId !== docId) return;
+      if (error?.status !== 404 || error.code !== "knowledge_document_not_found") throw error;
+      // Only an authoritative missing-source response invalidates private drafts.
+      forgetDocument(documents.find(doc => doc.id === docId) || { id: docId });
+      setStatusPill(error.message, "error");
+      return;
+    }
+    if (owner !== getSession() || selectedDocId !== docId) return;
     selectedDetail = detail;
     currentOffset = Number(detail?.offset || 0);
     renderDetailPane();
@@ -1596,6 +1608,29 @@ export function createKnowledgeController({
     }
   }
 
+  function forgetDocument(doc) {
+    documents = documents.filter(item => item.id !== doc.id);
+    if (doc.file_name?.startsWith("aeris-clip-")) forgetOfflineClips();
+    if (doc.file_name) disposeClip?.forget(doc.file_name);
+    searchHits = searchHits.filter((h) => h.doc_id !== doc.id);
+    qaSelectedDocIds.delete(doc.id);
+    qaMessages = qaMessages.map((m) => ({
+      ...m,
+      citations: (m.citations || []).filter((c) => c.doc_id !== doc.id),
+    }));
+    selectedDocId = "";
+    selectedDetail = null;
+    targetChunkId = "";
+    setMobileDetailOpen(false);
+    $("knowledgeReaderList")?.replaceChildren();
+    $("knowledgeDetailTitle")?.replaceChildren();
+    renderDetailPane();
+    renderDocumentList();
+    renderSearchResults();
+    renderQaPanel();
+    renderStudy();
+  }
+
   async function handleDeleteSelected() {
     const doc = selectedDetail?.document;
     if (!doc) return;
@@ -1611,18 +1646,7 @@ export function createKnowledgeController({
     setControlFeedbackState(btn, "busy");
     try {
       await api(`/api/knowledge/documents/${encodeURIComponent(doc.id)}/delete`, {});
-      if(doc.file_name?.startsWith("aeris-clip-"))forgetOfflineClips();
-      disposeClip?.forget(doc.file_name);
-      searchHits = searchHits.filter((h) => h.doc_id !== doc.id);
-      qaSelectedDocIds.delete(doc.id);
-      qaMessages = qaMessages.map((m) => ({
-        ...m,
-        citations: (m.citations || []).filter((c) => c.doc_id !== doc.id),
-      }));
-      selectedDocId = "";
-      selectedDetail = null;
-      targetChunkId = "";
-      setMobileDetailOpen(false);
+      forgetDocument(doc);
       await loadOverview({ preserveSelection: false, skipSessionReload: true });
       if (searchQuery) await runSearch(searchQuery);
       setStatusPill(ui("kbUI.deletedDone"), "success");
