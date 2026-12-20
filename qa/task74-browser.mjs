@@ -22,6 +22,12 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
     await db.prepare("UPDATE task12_users SET registered_at=? WHERE id=?")
       .bind(new Date(end-age*day).toISOString(),user).run();
   }
+  const yesterday=new Date(end-day).toISOString();
+  await db.prepare("INSERT INTO task67_operations(id,user_id,request_key,kind,plan,language,amount,renew,state,lease,created,updated) VALUES('test-renewal','t40owner','renew:key','renewal','all_access_monthly','',30000000,1,'pending','',?1,?1)")
+    .bind(yesterday).run();
+  await db.exec("INSERT INTO task69_policy(subject,product) VALUES('t40owner','aeris')");
+  await db.prepare("INSERT INTO task69_usage(operation_id,subject,product,order_id,request_json,quote_json,state,maximum,result_json,expires_at,updated_at) VALUES('t40owner6','t40owner','aeris','order','{}',?1,'settled',0,?2,?3,?3)")
+    .bind(JSON.stringify({resource:'ai'}),JSON.stringify({costKind:'actual',costMicros:0}),end-day).run();
   const ds=process.env.TASK74_DS;
   const browser=await chromium.launch({channel:'msedge'});
   let detach;
@@ -86,6 +92,16 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
         }
         await page.waitForFunction(value=>document.querySelector('#operationsDashboard > summary').textContent===value,title);
         assert.equal(await page.locator('#operationsDays').inputValue(),'7');
+        const [pendingLabel,waivedLabel,storageLabel]={
+          'zh-CN':['续费待处理','其中管理员豁免（凭据）','存储估算成本'],
+          en:['Renewals pending','Of which admin waivers (receipted)','Estimated storage cost'],
+          ja:['更新処理待ち','うち管理者免除分（証憑あり）','ストレージ費用（推定）'],
+        }[lang];
+        const cells=label=>page.locator('.ops-history tr').filter({has:page.getByRole('rowheader',{name:label,exact:true})}).locator('td').allTextContents();
+        assert.deepEqual(await cells(pendingLabel),['1','0','—','0','—']);
+        const zero=new Intl.NumberFormat(lang,{style:'currency',currency:'CNY',maximumFractionDigits:6}).format(0);
+        assert.deepEqual(await cells(waivedLabel),[zero,'—','—','—','—']);
+        assert.deepEqual(await cells(storageLabel),Array(5).fill('—'));
         assert.ok(await page.locator('#operationsDashboard').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
         await page.locator('#operationsDashboard').evaluate(el=>el.scrollIntoView({block:"start"}));
         await page.screenshot({path:'.wrangler/task74/'+width+'-'+lang+'.png'});

@@ -1748,6 +1748,17 @@ export function createAdminConsole(host) {
     applicants: "ops74.applicants",
     buyers: "ops74.buyers",
     conversion: "ops74.conversion",
+    renewalOrders: "ops74.renewalOrders",
+    renewalApplied: "ops74.renewalApplied",
+    renewalPending: "ops74.renewalPending",
+    renewalDeclined: "ops74.renewalDeclined",
+    aiActual: "ops74.aiActual",
+    aiEstimated: "ops74.aiEstimated",
+    waivedActual: "ops74.waivedActual",
+    waivedEstimated: "ops74.waivedEstimated",
+    storageActual: "ops74.storageActual",
+    storageEstimated: "ops74.storageEstimated",
+    note4: "ops74.note4",
     waived: "ops74.waived",
     actual: "ops74.actual",
     estimated: "ops74.estimated",
@@ -1865,11 +1876,14 @@ export function createAdminConsole(host) {
         ["used",s.used,"gb"],["held",s.reserved,"gb"]]);
       html+=freshness(a.observed,Math.max(s.lastLearning||0,s.lastAI||0));
       html+=group("Aeris · "+text("activity"),a.periods,[...activity,["d7","rate","returned7","eligible7"],["d30","rate","returned30","eligible30"],["learners","people"],["aiUsers","people"]]);
-      html+=group("Aeris · "+text("growth"),a.periods,[["signups","people"],["applicants","people"],["buyers","people"],["conversion","rate","buyers","applicants"]]);
+      html+=group("Aeris · "+text("growth"),a.periods,[["signups","people"],["applicants","people"],["buyers","people"],["conversion","rate","buyers","applicants"],
+        ["renewalOrders"],["renewalApplied"],["renewalPending"],["renewalDeclined"]]);
       if (a.daily.some(row=>row.actual!==null || row.estimated!==null)) {
         html+='<div class="ops-charts">'+trend("Aeris",a,"actual",true)+trend("Aeris",a,"estimated",true)+'</div>';
       }
-      html+=group("Aeris · "+text("cost"),a.periods,[["actual","money"],["estimated","money"],["missing"],["waived"]]);
+      html+=group("Aeris · "+text("cost"),a.periods,[["actual","money"],["estimated","money"],
+        ["aiActual","money"],["aiEstimated","money"],["waivedActual","money"],["waivedEstimated","money"],
+        ["storageActual","money"],["storageEstimated","money"],["missing"],["waived"]]);
     }
     if (showDs && ds) {
       const s=ds.snapshot;
@@ -1880,7 +1894,7 @@ export function createAdminConsole(host) {
       html+=group(text("wallet"),ds.periods,[["funding","money"],["aerisUsage","money"],["dsUsage","money"]]);
     }
     $("operationsContent").innerHTML = html+'<details><summary>'+text("notes")+'</summary>'+
-      ["note1","note2","note3"].map(k=>'<p>'+text(k)+'</p>').join("")+'</details>';
+      ["note1","note2","note3","note4"].map(k=>'<p>'+text(k)+'</p>').join("")+'</details>';
     $("operationsStatus").textContent=t("ops74.window",{from:date(data.end-data.days*86400000),to:date(data.end-1)})+
       (showDs && !ds ? " · "+opsText("offline") : "");
   }

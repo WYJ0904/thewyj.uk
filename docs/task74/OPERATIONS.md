@@ -42,3 +42,9 @@ D7 与 D30 分别统计注册后第 7 或第 30 个 UTC+8 自然日落在所选�
 - 不读取业务正文。仅返回汇总，无账户、订单或供应商凭证明细。参考 [SQLite 聚合函数](https://www.sqlite.org/lang_aggfunc.html) 和 [Metabase](https://github.com/metabase/metabase)，未引入依赖。
 
 隔离验证通过。Aeris 的 node --test qa/task74-retention.test.mjs 3 项覆盖留存、续费、时区边界、对账去重、跨主体错配、零值与缺失。DS d48a200b 设置 TASK74_AERIS 后运行 node --test scripts/db/task74-joint.mjs 1 项通过，含签名、角色撤销、审计。Node 模块类型警告保留。页面接入、真实成本凭据、真实续费、生产性能、Hosted CI 和部署均未在本增量验收。
+
+### 页面联调增量
+
+管理后台「注册与会员转化」显示自动续费订单及三项处理结果，「AI 与资源成本」按凭据和估算拆分 AI、其中管理员豁免、存储。说明区给出归类及包含关系。三语复验覆盖已有 7/30 日流程，7 日窗口单独断言待处理 1、无续费记录 0、明确豁免成本 0 元、存储无估算显示破折号，无可比基数不计算增幅。
+
+npm run cf:check 和 npm run build 通过，node --test qa/task45/locale.test.mjs 28/28。node qa/task74-browser.mjs 在 Edge 1366 和 390 视口用隔离 D1 合成数据通过中英日三语、普通管理员与所有者、撤权 403、切换筛选和离开面板清空。本次浏览器验证使用 DS 不可用路径，签名双站接口验证单独记录。保留 Node 模块类型和 npm 安装脚本策略警告。未变更 SW，联合发布时仍需刷新摘要并验证，未执行真机或生产操作。
