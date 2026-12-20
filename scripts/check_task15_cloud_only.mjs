@@ -93,6 +93,19 @@ for (const filePath of graph) {
   const pattern = /["'](?:GET|POST|PUT|DELETE|PATCH|HEAD)\s+(\/api\/[^"']+)["']/gu;
   let match;
   while ((match = pattern.exec(text))) serverRoutes.add(normalizedApiPath(match[1]));
+  // Task74 dispatches exact path + method pairs under a shared admin prefix.
+  if (relative(filePath) === "functions/_lib/task74-api.mjs" &&
+      /await\s+handleTask74Request\(context\)/u.test(source(API_ENTRIES[0]))) {
+    for (const [, route] of text.matchAll(/if \(path === ['"](\/api\/[^'"]+)['"] && method === ['"]GET['"]\)/gu)) {
+      serverRoutes.add(route);
+    }
+    const prefix = text.match(/const sub = path\.slice\(['"](\/api\/admin\/v74)['"]\.length\)/u)?.[1];
+    if (prefix && text.includes("path.startsWith('/api/admin/v74/')")) {
+      for (const [, route] of text.matchAll(/if \(sub === ['"](\/[a-z/-]+)['"] && method === ['"](?:GET|POST|PUT|PATCH)['"]\)/gu)) {
+        serverRoutes.add(prefix + route);
+      }
+    }
+  }
 }
 
 const frontendFiles = [
@@ -110,7 +123,14 @@ for (const filePath of frontendFiles) {
   const text = source(filePath);
   const routePattern = /["'](\/api\/[A-Za-z0-9_?=&./:-]+)["']/gu;
   let match;
-  while ((match = routePattern.exec(text))) frontendRoutes.add(normalizedApiPath(match[1]));
+  while ((match = routePattern.exec(text))) {
+    if (relative(filePath) === 'js/admin/control.js' && match[1] === '/api/admin/v74/') {
+      const pages = text.match(/const pages\s*=\s*\{([^}]+)\}/u)?.[1] || '';
+      const views = [...pages.matchAll(/\w+:\s*['"]([a-z/-]+)['"]/gu)];
+      if (!views.length) errors.push('Missing Task74 admin view routes');
+      for (const [, route] of views) frontendRoutes.add(match[1] + route);
+    } else frontendRoutes.add(normalizedApiPath(match[1]));
+  }
   for (const [label, pattern] of forbiddenFrontend) {
     if (pattern.test(text)) errors.push(`${relative(filePath)} contains forbidden frontend path: ${label}`);
   }

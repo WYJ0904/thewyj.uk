@@ -68,6 +68,14 @@ try {
   }));
   run(0, "cloud-only gate passed");
 
+  write('js/admin/control.js', "const base='/api/admin/v74/'; const pages={overview:'overview'};");
+  run(1, 'no Cloudflare handler');
+  write('functions/api/[[path]].js', 'import "../_lib/cloud.mjs";\nimport "../_lib/task74-api.mjs";\nawait handleTask74Request(context);');
+  write('functions/_lib/task74-api.mjs', "const admin=path.startsWith('/api/admin/v74/'); const sub = path.slice('/api/admin/v74'.length); if (sub === '/overview' && method === 'GET') {}");
+  run(0);
+  write('js/admin/control.js', "const base='/api/admin/v74/'; const pages={overview:'missing'};");
+  run(1,'no Cloudflare handler');
+  write('js/admin/control.js');
   write("functions/_lib/cloud.mjs", 'const upstream = "http://127.0.0.1:8765";\n');
   run(1, "local Python endpoint");
 
@@ -90,4 +98,4 @@ try {
   fs.rmSync(fixture, { recursive: true, force: true });
 }
 
-console.log("Task 15 cloud-only gate self-tests: 5 passed");
+console.log("Task 15 cloud-only gate self-tests: 8 passed");
