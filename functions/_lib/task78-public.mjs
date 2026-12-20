@@ -20,6 +20,25 @@ export function screenPublication({ text, media, reason, details }) {
 export async function recordScreening(db, {
   id, type, target, owner, profile, post, reason, details, reporter, ipHash, now, requestId
 }) {
+  // A shared IP is not proof of report ownership. Only a signed-in reporter
+  // may receive an earlier receipt, and only for the same empty-detail report.
+  if (reporter && !details) {
+    const windowStart = new Date(Date.parse(now) - 10 * 60 * 1000).toISOString();
+    const dup = await db.prepare(
+      `SELECT id, status, created_at FROM task50_reports
+       WHERE target_type=?1 AND target_id=?2 AND reason=?3 AND reporter_user_id=?4
+         AND details='' AND created_at>=?5 ORDER BY created_at DESC LIMIT 1`,
+    ).bind(type, target, reason, reporter, windowStart).first();
+    if (dup) {
+      return {
+        report_id: dup.id,
+        status: dup.status,
+        created_at: dup.created_at,
+        review: dup.status === "dismissed" ? "closed" : "manual",
+        duplicate: true,
+      };
+    }
+  }
   const text = post
     ? [post.published_title, post.published_summary, post.published_content_md, post.published_category, post.published_tags_json]
     : [profile.handle, profile.display_name, profile.bio, profile.website_url, JSON.stringify(profile.social_links)];
