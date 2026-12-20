@@ -187,8 +187,8 @@ const REQUIRED_SHELL = [...CORE_SHELL, ...TASK26_SHELL, ...FINANCE_SHELL, ...TAS
 const INSTALL_SHELL = REQUIRED_SHELL;
 // Canonical UTF-8 hashes bind all required text resources to this publication.
 const TASK26_INTEGRITY = Object.freeze({
-  "/": "82cf8d5d69da77cdbc76dc60b37233fe76735e86aa97c2ecc5716f7fc144bf6e",
-  "/index.html": "82cf8d5d69da77cdbc76dc60b37233fe76735e86aa97c2ecc5716f7fc144bf6e",
+  "/": "f6ea2f3ff9772f6a4587046c393475fab4f43e7c080379f11a7a2ef2f68c3ab4",
+  "/index.html": "f6ea2f3ff9772f6a4587046c393475fab4f43e7c080379f11a7a2ef2f68c3ab4",
   "/styles.css?release=20261221-aeris-v70-accounts": "01a51bd66b3092cd17066115b6eb84155270d0086d6a391fbff9aa6618c81c00",
   "/product-ui.css?release=20261221-aeris-v70-accounts": "841326a40373ed3f1165b40bc85f342cdf0ef386193077a71c97fd25fe220fb7",
   "/design-system.css?release=20261221-aeris-v70-accounts": "c307b853f72a951907d1cad1110d6128bc4376752f524f5a67a927ed7d103ee9",
@@ -333,7 +333,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/knowledge/clip.js?release=20261221-aeris-v70-accounts": "6455fb699fde4830668c1f4d6deef3567bec09682fea5515c777166bd1391050",
   "/js/knowledge/clip-doc.js?release=20261221-aeris-v70-accounts": "5431572f7e8188dde44969d45adedf8d526363ca8be78d5866334e305b4d5b5b"
 });
-const PUBLICATION_HASH = "0132bb96ebed3c9664de3f3aa7e9da2c58b789537ca171d251d62e5d2577df63";
+const PUBLICATION_HASH = "6f88dd8c7afee730b8d150dd024287da99415f01dd2fbd65e76e3e15c80bcae0";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

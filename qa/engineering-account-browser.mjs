@@ -36,6 +36,11 @@ await withLocalApp(async({env,db,after,password,errors})=>{
         assert.match(response.request().postDataJSON().copy_public.version_token,/^v1_/);
         assert.equal(response.status(),201);
         assert.equal(await copies(),1);
+        await page.goto(after+'/profile');
+        await page.locator('#profilePostsVisibilityFilter').waitFor({state:'attached'});
+        assert.equal(await page.inputValue('#profilePostsVisibilityFilter'),'');
+        assert.equal(await page.inputValue('#profilePostVisibilitySelect'),'private');
+        assert.equal(await page.locator('#profilePostIndexableCheck').isChecked(),false);
         console.log('78 declined without write, accepted one version-bound private copy');
       }else{
         await page.goto(after+'/admin');
