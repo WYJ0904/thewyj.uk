@@ -1,6 +1,7 @@
 import copy
 import unittest
 import tempfile
+import sqlite3
 from pathlib import Path
 from unittest.mock import patch
 
@@ -9,6 +10,7 @@ from cryptography.exceptions import InvalidTag
 import bundle
 import finance_chain as chain
 import finance_store as transfer
+import finance_journal as journal
 from policy import retention
 from vault import digest
 
@@ -238,3 +240,81 @@ class Chain(unittest.TestCase):
         self.assertFalse(result["verified"])
         self.assertIsNone(result["copies"]["Drive"])
         self.assertTrue(transfer.publish_pair(pin, self.keys, stores)["verified"])
+
+    def test_journal_restart_and_dual_success_only(self):
+        base, pin, first, second, stores = self.setup_replicas()
+        path = bundle.vault / "transfer.sqlite"
+        journal.initialize(path)
+        with self.assertRaises(FileExistsError):
+            journal.initialize(path)
+        with self.assertRaisesRegex(RuntimeError, "missing base"):
+            journal.stage(path, None, pin, self.keys)
+        journal.stage(path, None, base, self.keys)
+        self.assertEqual(journal.state(path), (None, base))
+        with patch.object(second, "put", side_effect=RuntimeError("offline")):
+            receipt = journal.resume(path, None, base, self.keys, stores)
+        self.assertFalse(receipt["verified"])
+        self.assertEqual(journal.state(path), (None, base))
+        self.assertTrue(journal.resume(path, None, base, self.keys, stores)["verified"])
+        self.assertEqual(journal.state(path), (base, None))
+        journal.stage(path, base, pin, self.keys)
+        journal.stage(path, base, pin, self.keys)
+        with self.assertRaisesRegex(RuntimeError, "resume pending first"):
+            journal.stage(path, base, base, self.keys)
+        with self.assertRaisesRegex(RuntimeError, "stale cursor"):
+            journal.resume(path, None, pin, self.keys, stores)
+        with patch.object(first, "put", side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                journal.resume(path, base, pin, self.keys, stores)
+        self.assertEqual(journal.state(path), (base, pin))
+        self.assertTrue(journal.resume(path, base, pin, self.keys, stores)["verified"])
+        self.assertEqual(journal.state(path), (pin, None))
+        with self.assertRaisesRegex(RuntimeError, "older checkpoint"):
+            journal.stage(path, pin, base, self.keys)
+
+    def test_journal_prevents_fork_and_overlapping_transfer(self):
+        base, pin, _, _, stores = self.setup_replicas()
+        path = bundle.vault / "finance.sqlite"
+        journal.initialize(path)
+        journal.stage(path, None, base, self.keys)
+        journal.resume(path, None, base, self.keys, stores)
+        self.snap.update(start=10801, end=10802)
+        skipped = transfer.prepare_hour(pin, self.snap, self.keys)
+        with self.assertRaisesRegex(RuntimeError, "not next segment"):
+            journal.stage(path, base, skipped, self.keys)
+        with journal._journal(path):
+            with self.assertRaises(sqlite3.OperationalError):
+                journal.stage(path, base, pin, self.keys)
+        self.assertEqual(journal.state(path), (base, None))
+        with self.assertRaises(sqlite3.OperationalError):
+            journal.state(bundle.vault / "absent.sqlite")
+
+    def test_journal_retains_both_active_and_pending_dependency_sets(self):
+        base, pin, _, _, stores = self.setup_replicas()
+        path = bundle.vault / "finance.sqlite"
+        journal.initialize(path)
+        journal.stage(path, None, base, self.keys)
+        journal.resume(path, None, base, self.keys, stores)
+        journal.stage(path, base, pin, self.keys)
+        inventory = journal.inventory_digest(path)
+        now = 190 * 86400
+        expected = (transfer.dependencies(base, bundle.local, self.keys)
+                    | transfer.dependencies(pin, bundle.local, self.keys))
+        self.assertEqual(journal.retention_dependencies(path, (base, pin), inventory, self.keys, now), expected)
+        with self.assertRaisesRegex(RuntimeError, "stale cursor"):
+            journal.retention_dependencies(path, (base, None), inventory, self.keys, now)
+        with self.assertRaisesRegex(RuntimeError, "clock"):
+            journal.retention_dependencies(path, (base, pin), inventory, self.keys, 7200)
+        with journal._journal(path) as db:
+            db.execute("UPDATE checkpoints SET capture=1 WHERE verified=0")
+        with patch("finance_journal.publish_pair") as publish:
+            with self.assertRaisesRegex(RuntimeError, "checkpoint mismatch"):
+                journal.resume(path, base, pin, self.keys, stores)
+            publish.assert_not_called()
+        self.assertEqual(journal.state(path), (base, pin))
+        with self.assertRaisesRegex(RuntimeError, "inventory mismatch"):
+            journal.retention_dependencies(path, (base, pin), inventory, self.keys, now)
+        # Even a matching catalog cannot supersede the encrypted receipt.
+        inventory = journal.inventory_digest(path)
+        with self.assertRaisesRegex(RuntimeError, "capture mismatch"):
+            journal.retention_dependencies(path, (base, pin), inventory, self.keys, now)

@@ -111,6 +111,12 @@ jobs:
           cd local-backend
           python -m unittest discover -p "test_*.py" -v 2>&1 | tee ../artifacts/python-unittest.log
 
+      - name: Verify Task75 encrypted recovery and retention with synthetic stores
+        run: |
+          set -euo pipefail
+          python -m pip install --only-binary=:all: -r scripts/task75/requirements.txt
+          python -B -m unittest discover -s scripts/task75 -p "test_*.py" -v 2>&1 | tee artifacts/task75-recovery.log
+
       - name: Check Android release metadata consistency
         run: |
           set -euo pipefail
