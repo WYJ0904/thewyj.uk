@@ -1,22 +1,22 @@
-import {openGuestSession,trialRequest} from "../core/public-trial.js?release=20261221-aeris-v70-wallet";
+import {openGuestSession,trialRequest} from "../core/public-trial.js?release=20261221-aeris-v70-accounts";
 import {
   QUEUE_STORAGE_KEY, GUEST_ID_KEY, PART_SIZE_HINT, DEFAULT_EXPIRY_MINUTES,
   MAX_CONCURRENT_FILES, MAX_ACTIVE_PUTS, missingPartNumbers, uploadWorkerCount,
   runPartPipeline, uploadPerformanceSummary, transferQueueStorageKey,
   transferCleanupStorageKey, shouldAdoptStoredQueue, restoreQueueStateForOwner,
   sessionIdForQueue, sessionPlan, isRecoverableUploadSessionError, resetQueueForStaleSession,
-} from "./queue.js?release=20261221-aeris-v70-wallet";
+} from "./queue.js?release=20261221-aeris-v70-accounts";
 export {
   UPLOAD_CONCURRENCY, missingPartNumbers, uploadWorkerCount, HASH_LOOK_AHEAD,
   runPartPipeline, uploadPerformanceSummary, transferQueueStorageKey,
   transferCleanupStorageKey, shouldAdoptStoredQueue, restoreQueueStateForOwner,
   restoreQueueEntry, sessionIdForQueue, sessionPlan, isRecoverableUploadSessionError,
   resetQueueForStaleSession,
-} from "./queue.js?release=20261221-aeris-v70-wallet";
-import { escapeHtml } from "../core/html.js?release=20261221-aeris-v70-wallet";
-import { displayLanguage, translate, formatDateTime, sharedStorageText } from '../core/locale.js?release=20261221-aeris-v70-wallet';
-import { responseMessage } from '../core/api.js?release=20261221-aeris-v70-wallet';
-import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
+} from "./queue.js?release=20261221-aeris-v70-accounts";
+import { escapeHtml } from "../core/html.js?release=20261221-aeris-v70-accounts";
+import { displayLanguage, translate, formatDateTime, sharedStorageText } from '../core/locale.js?release=20261221-aeris-v70-accounts';
+import { responseMessage } from '../core/api.js?release=20261221-aeris-v70-accounts';
+import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-accounts';
 export const transferUICopy = {
   'paused': ["已暂停","Paused","一時停止中"],
   'waiting': ["等待上传","Waiting to upload","アップロード待ち"],
@@ -186,14 +186,14 @@ export const transferUICopy = {
 };
 const ui = (id, params) => id.startsWith('transferUI.')
   ? translate(transferUICopy, id.slice(11), params) : commonText(id,params);
-import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-wallet";
-import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261221-aeris-v70-wallet";
-import { getSafeStorage } from "../core/storage.js?release=20261221-aeris-v70-wallet";
-import { withInteractionFeedback } from "../core/perf.js?release=20261221-aeris-v70-wallet";
-import { createTransferUpdateScheduler } from "./updates.js?release=20261221-aeris-v70-wallet";
-import { putPartWithRecovery } from "./upload-part.js?release=20261221-aeris-v70-wallet";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-wallet";
-import { attachFileDropFeedback } from "../core/motion.js?release=20261221-aeris-v70-wallet";
+import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-accounts";
+import { ACCOUNT_SESSION_KEY, accountSessionHeaders, isThewyjAndroidApp } from "../core/session.js?release=20261221-aeris-v70-accounts";
+import { getSafeStorage } from "../core/storage.js?release=20261221-aeris-v70-accounts";
+import { withInteractionFeedback } from "../core/perf.js?release=20261221-aeris-v70-accounts";
+import { createTransferUpdateScheduler } from "./updates.js?release=20261221-aeris-v70-accounts";
+import { putPartWithRecovery } from "./upload-part.js?release=20261221-aeris-v70-accounts";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-accounts";
+import { attachFileDropFeedback } from "../core/motion.js?release=20261221-aeris-v70-accounts";
 
 /** Rendering and click behaviour share one authoritative item action. */
 export function transferItemAction(item) {

@@ -1,11 +1,11 @@
-import { bindMessages, t } from './i18n.js?release=20261221-aeris-v70-wallet';
-import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261221-aeris-v70-wallet";
+import { bindMessages, t } from './i18n.js?release=20261221-aeris-v70-accounts';
+import { createOfflineDraftStore, getSafeStorage } from "./storage.js?release=20261221-aeris-v70-accounts";
 import {
   MOTION,
   captureFlipSnapshot,
   playFlipSnapshot,
   createDragSortController,
-} from "./motion.js?release=20261221-aeris-v70-wallet";
+} from "./motion.js?release=20261221-aeris-v70-accounts";
 import {
   HOME_WIDGET_VERSION,
   WIDGET_IDS,
@@ -26,7 +26,7 @@ import {
   applyWorkspaceVisibleOrder,
   setWorkspaceModuleHidden,
   diffWorkspaceDraftFields,
-} from "./home-widget-layout.js?release=20261221-aeris-v70-wallet";
+} from "./home-widget-layout.js?release=20261221-aeris-v70-accounts";
 
 export {
   HOME_WIDGET_VERSION,

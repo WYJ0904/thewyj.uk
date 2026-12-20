@@ -1,16 +1,16 @@
-import { displayLanguage } from "../core/locale.js?release=20261221-aeris-v70-wallet";
-import { bindMessages, t } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-wallet";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261221-aeris-v70-wallet";
-import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261221-aeris-v70-wallet";
-import { ACHIEVEMENTS } from "./achievements.js?release=20261221-aeris-v70-wallet";
+import { displayLanguage } from "../core/locale.js?release=20261221-aeris-v70-accounts";
+import { bindMessages, t } from "../core/i18n.js?release=20261221-aeris-v70-accounts";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-accounts";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261221-aeris-v70-accounts";
+import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261221-aeris-v70-accounts";
+import { ACHIEVEMENTS } from "./achievements.js?release=20261221-aeris-v70-accounts";
 import {
   analyzeWordList, evaluateDictation, formatWordsForInput, limitText, normalizeMeaning,
   normalizeQuizLanguage, sanitizeQuestionFeedback, sanitizeStoredRubric, wordMatchesLanguage,
-} from "./quiz.js?release=20261221-aeris-v70-wallet";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-wallet";
+} from "./quiz.js?release=20261221-aeris-v70-accounts";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-accounts";
 
-const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261221-aeris-v70-wallet", import.meta.url));
+const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261221-aeris-v70-accounts", import.meta.url));
 
 export function createReview(host) {
   const {

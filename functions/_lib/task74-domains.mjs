@@ -547,6 +547,27 @@ export async function actOnModerationReport(context, actor, payload, { transport
   return { reportId, status: nextStatus, resolvedAt: now };
 }
 
+// This is a dated, redacted receipt. Never expose storage paths, credentials,
+// object names or raw recovery metadata through the administration API.
+export function recoverySnapshot(text,now=Date.now()){
+  let r;
+  try { r=JSON.parse(text); } catch { return {status:'unavailable'}; }
+  if(r?.schema!=='task75.task74_telemetry.v1'||r.promotion!==false)return {status:'unavailable'};
+  const time=n=>Number.isSafeInteger(n)&&n>0&&n*1000<=now?n*1000:null;
+  const bytes=n=>Number.isSafeInteger(n)&&n>=0?n:null;
+  const captured=time(r.lastSuccessCaptureAt),verified=time(r.lastSuccessBackupAt);
+  const destination=d=>({verifiedAt:time(d?.lastAttemptAt),storedBytes:bytes(d?.storedBytes),
+    verified:d?.status==='verified'&&!!time(d.lastAttemptAt)&&d.lastAttemptAt>=r.lastSuccessCaptureAt&&bytes(d.storedBytes)>0});
+  const r2=destination(r.destinations?.R2),drive=destination(r.destinations?.Drive);
+  const drill=time(r.lastDrill?.pairedOldestAt);
+  const paired=!!captured&&verified>=captured&&r2.verified&&drive.verified&&r2.storedBytes===drive.storedBytes&&r.destinations?.parityStatus==='PARITY_OK';
+  return {status:paired?'verified':'unavailable',observedAt:time(r.generatedAt),lastCaptureAt:captured,
+    lastBackupAt:verified,R2:r2,Drive:drive,lastDrillAt:drill,
+    backupOverdue:!paired||now-captured>86400000,drillOverdue:!drill||now-drill>14*86400000,
+    financeOverdue:!time(r.financeCheckpoint?.lastCaptureAt)||now-time(r.financeCheckpoint.lastCaptureAt)>3600000,
+    backupGeneralDays:30,backupFinanceDays:180,autoCleanupEnabled:r.coverage?.autoCleanupEnabled===true};
+}
+
 export async function getUnifiedOpsOverview(context, actor, { transport = fetch } = {}) {
   const db = context.env.WYJ_DB;
   const [incidents, flags, pendingOps, alerts, config, dsCheck] = await Promise.all([
@@ -568,6 +589,7 @@ export async function getUnifiedOpsOverview(context, actor, { transport = fetch 
   ]);
   return {
     observedAt: isoNow(),
+    disasterRecovery:recoverySnapshot(context.env.TASK75_RECOVERY_RECEIPT),
     task31OpenIncidents: incidents.results,
     featureFlags: flags.results,
     pendingOperations: pendingOps,

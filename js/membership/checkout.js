@@ -1,23 +1,23 @@
-import { createInvitePanel } from "./invites.js?release=20261221-aeris-v70-wallet";
-import { displayLanguage } from "../core/locale.js?release=20261221-aeris-v70-wallet";
-import { messages } from "../core/messages.js?release=20261221-aeris-v70-wallet";
-import { t, setMessageText } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
-import { API_GET_TIMEOUT_MS, STATUS_TIMEOUT_MS } from "../core/config.js?release=20261221-aeris-v70-wallet";
-import { responseMessage, fetchWithTimeout, isCanonicalSessionFailure } from "../core/api.js?release=20261221-aeris-v70-wallet";
-import { accountSessionHeaders, requestNativeSessionRefresh } from "../core/session.js?release=20261221-aeris-v70-wallet";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-wallet";
-import { prefersReducedMotion, captureFlipSnapshot, playFlipSnapshot } from "../core/motion.js?release=20261221-aeris-v70-wallet";
-import { entitlementLabel, membershipLabel } from "./account.js?release=20261221-aeris-v70-wallet";
+import { createInvitePanel } from "./invites.js?release=20261221-aeris-v70-accounts";
+import { displayLanguage } from "../core/locale.js?release=20261221-aeris-v70-accounts";
+import { messages } from "../core/messages.js?release=20261221-aeris-v70-accounts";
+import { t, setMessageText } from "../core/i18n.js?release=20261221-aeris-v70-accounts";
+import { API_GET_TIMEOUT_MS, STATUS_TIMEOUT_MS } from "../core/config.js?release=20261221-aeris-v70-accounts";
+import { responseMessage, fetchWithTimeout, isCanonicalSessionFailure } from "../core/api.js?release=20261221-aeris-v70-accounts";
+import { accountSessionHeaders, requestNativeSessionRefresh } from "../core/session.js?release=20261221-aeris-v70-accounts";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-accounts";
+import { prefersReducedMotion, captureFlipSnapshot, playFlipSnapshot } from "../core/motion.js?release=20261221-aeris-v70-accounts";
+import { entitlementLabel, membershipLabel } from "./account.js?release=20261221-aeris-v70-accounts";
 import {
   MEMBERSHIP_GOALS, MEMBERSHIP_PLAN_ORDER, membershipGoalAllowsPlan, membershipGoalForPlan,
   normalizedMembershipGoal, planDetails as planDetailsModel,
-} from "./plans.js?release=20261221-aeris-v70-wallet";
+} from "./plans.js?release=20261221-aeris-v70-accounts";
 import {
   DEFAULT_PAYMENT_METHODS, normalizedPaymentMethod as normalizedPaymentMethodModel,
   paymentMethodLabel as paymentMethodLabelModel, paymentStatusLabel,
-} from "./recharge.js?release=20261221-aeris-v70-wallet";
+} from "./recharge.js?release=20261221-aeris-v70-accounts";
 
-import { checkoutBalance } from './wallet.js?release=20261221-aeris-v70-wallet';
+import { checkoutBalance } from './wallet.js?release=20261221-aeris-v70-accounts';
 export function createCheckout(host) {
   const {
     state, clearSession, accountEntitlements, accountMembershipSummary, isSuperAdmin, isAdmin,

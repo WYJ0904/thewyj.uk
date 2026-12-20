@@ -354,7 +354,7 @@ export async function handleTask48KnowledgeRequest(context) {
       const data = await getKnowledgeOverview(context, account);
       if (context.env.TASK83_CLIP==="1" && !await protectedStorage(context.env,account.id)) data.clip=true;
       if (data.clip && notesEnabled) await attachClipNotes(db, account.id, data.documents);
-      if (context.env.TASK80_CARDS==="1") data.cards=await cardAccess(context,account);
+      if (context.env.TASK80_CARDS==="1") data.cards=await cardAccess(context,account,{allowProtected:true});
       return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
     }
 

@@ -1,4 +1,4 @@
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261221-aeris-v70-wallet';
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261221-aeris-v70-accounts';
 
 export const pdfCopy = {
   'pages': ["PDF 至少需要一页","A PDF needs at least one page.","PDF には 1 ページ以上必要です。"],

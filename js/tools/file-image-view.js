@@ -1,8 +1,8 @@
-import { t } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
-import { formatDateTime } from "../core/locale.js?release=20261221-aeris-v70-wallet";
-import { iconSvg } from "./catalog.js?release=20261221-aeris-v70-wallet";
-import { csvString, decodeLocalText, digestFile, joinBytes, parseCsv, validateCsvTable, zipBlob } from "./file.js?release=20261221-aeris-v70-wallet";
-import { exifSummary, parseColorValue, rgbToHex, rgbToHsl, stripJpegMetadata } from "./image.js?release=20261221-aeris-v70-wallet";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-accounts";
+import { formatDateTime } from "../core/locale.js?release=20261221-aeris-v70-accounts";
+import { iconSvg } from "./catalog.js?release=20261221-aeris-v70-accounts";
+import { csvString, decodeLocalText, digestFile, joinBytes, parseCsv, validateCsvTable, zipBlob } from "./file.js?release=20261221-aeris-v70-accounts";
+import { exifSummary, parseColorValue, rgbToHex, rgbToHsl, stripJpegMetadata } from "./image.js?release=20261221-aeris-v70-accounts";
 
 export function createFileImageView({
     byId, setMessage, formatBytes, escapeHtml, downloadBlob, copyText, renderConfigControls,

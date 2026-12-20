@@ -1,10 +1,10 @@
-import { escapeHtml } from "./js/core/html.js?release=20261221-aeris-v70-wallet";
-import { createRandomView } from "./js/tools/random-view.js?release=20261221-aeris-v70-wallet";
-import { createFileImageView } from "./js/tools/file-image-view.js?release=20261221-aeris-v70-wallet";
-import { createTextView } from "./js/tools/text-view.js?release=20261221-aeris-v70-wallet";
-import { bindMessages, t } from './js/core/i18n.js?release=20261221-aeris-v70-wallet';
-import { displayLanguage } from './js/core/locale.js?release=20261221-aeris-v70-wallet';
-import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261221-aeris-v70-wallet";
+import { escapeHtml } from "./js/core/html.js?release=20261221-aeris-v70-accounts";
+import { createRandomView } from "./js/tools/random-view.js?release=20261221-aeris-v70-accounts";
+import { createFileImageView } from "./js/tools/file-image-view.js?release=20261221-aeris-v70-accounts";
+import { createTextView } from "./js/tools/text-view.js?release=20261221-aeris-v70-accounts";
+import { bindMessages, t } from './js/core/i18n.js?release=20261221-aeris-v70-accounts';
+import { displayLanguage } from './js/core/locale.js?release=20261221-aeris-v70-accounts';
+import { showQrCode, showTemporaryShare } from "./js/tools/share-viewer.js?release=20261221-aeris-v70-accounts";
 import {
   CATALOG_TOOLS,
   CATALOG_TOOL_MAP,
@@ -16,17 +16,17 @@ import {
   searchTools,
   toolIconSvg,
   toolLayoutType,
-} from "./js/tools/catalog.js?release=20261221-aeris-v70-wallet";
-import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261221-aeris-v70-wallet";
-import { runTextOperation } from "./js/tools/text.js?release=20261221-aeris-v70-wallet";
-import { csvString, decodeLocalText, parseCsv, validateCsvTable, zipBlob } from "./js/tools/file.js?release=20261221-aeris-v70-wallet";
-import { stripJpegMetadata } from "./js/tools/image.js?release=20261221-aeris-v70-wallet";
-import { mountTemporaryRoom } from "./js/tools/room.js?release=20261221-aeris-v70-wallet";
-import { runToolRenderer } from "./js/tools/runner.js?release=20261221-aeris-v70-wallet";
-import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261221-aeris-v70-wallet";
-import { createParkedRows } from "./js/core/parked-rows.js?release=20261221-aeris-v70-wallet";
-import { createSharedTransition } from "./js/core/motion.js?release=20261221-aeris-v70-wallet";
-import { enhanceSelect } from "./js/core/design-system.js?release=20261221-aeris-v70-wallet";
+} from "./js/tools/catalog.js?release=20261221-aeris-v70-accounts";
+import { buildVcardPayload, buildWifiPayload } from "./js/tools/temporary.js?release=20261221-aeris-v70-accounts";
+import { runTextOperation } from "./js/tools/text.js?release=20261221-aeris-v70-accounts";
+import { csvString, decodeLocalText, parseCsv, validateCsvTable, zipBlob } from "./js/tools/file.js?release=20261221-aeris-v70-accounts";
+import { stripJpegMetadata } from "./js/tools/image.js?release=20261221-aeris-v70-accounts";
+import { mountTemporaryRoom } from "./js/tools/room.js?release=20261221-aeris-v70-accounts";
+import { runToolRenderer } from "./js/tools/runner.js?release=20261221-aeris-v70-accounts";
+import { reconcileKeyedRows } from "./js/core/keyed-list.js?release=20261221-aeris-v70-accounts";
+import { createParkedRows } from "./js/core/parked-rows.js?release=20261221-aeris-v70-accounts";
+import { createSharedTransition } from "./js/core/motion.js?release=20261221-aeris-v70-accounts";
+import { enhanceSelect } from "./js/core/design-system.js?release=20261221-aeris-v70-accounts";
 (() => {
   "use strict";
   const boundToolRoots = new WeakSet();

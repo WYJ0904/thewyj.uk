@@ -1,4 +1,4 @@
-import { setMessageText, t } from './i18n.js?release=20261221-aeris-v70-wallet';
+import { setMessageText, t } from './i18n.js?release=20261221-aeris-v70-accounts';
 /**
  * Aeris V6.3 I07 Shared Motion & Interaction Engine.
  * Presentation only. Business locks, routing and durable state remain in their owners.

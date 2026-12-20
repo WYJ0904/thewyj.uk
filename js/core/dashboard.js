@@ -1,15 +1,15 @@
-import { t } from './i18n.js?release=20261221-aeris-v70-wallet';
-import { displayLanguage, formatNumber } from './locale.js?release=20261221-aeris-v70-wallet';
-import { $, escapeHtml } from "./ui.js?release=20261221-aeris-v70-wallet";
-import { reconcileKeyedRows } from "./keyed-list.js?release=20261221-aeris-v70-wallet";
-import { createHomeWidgets } from "./home-widgets.js?release=20261221-aeris-v70-wallet";
-import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261221-aeris-v70-wallet";
+import { t } from './i18n.js?release=20261221-aeris-v70-accounts';
+import { displayLanguage, formatNumber } from './locale.js?release=20261221-aeris-v70-accounts';
+import { $, escapeHtml } from "./ui.js?release=20261221-aeris-v70-accounts";
+import { reconcileKeyedRows } from "./keyed-list.js?release=20261221-aeris-v70-accounts";
+import { createHomeWidgets } from "./home-widgets.js?release=20261221-aeris-v70-accounts";
+import { projectHomeWidgets, projectDashboardCards } from "./home-widget-data.js?release=20261221-aeris-v70-accounts";
 import {
   HOME_SHORTCUT_CATALOG,
   defaultHomeShortcuts,
   sanitizeHomeShortcuts,
-} from "./home-widget-layout.js?release=20261221-aeris-v70-wallet";
-import { createHomePreferences } from "./home-preferences.js?release=20261221-aeris-v70-wallet";
+} from "./home-widget-layout.js?release=20261221-aeris-v70-accounts";
+import { createHomePreferences } from "./home-preferences.js?release=20261221-aeris-v70-accounts";
 
 const SHORTCUT_ICONS = Object.freeze({
   bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 17h14l-1.5-4V9a5.5 5.5 0 0 0-11 0v4zM10 20q2 2 4 0"/></svg>',

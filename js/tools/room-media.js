@@ -1,5 +1,5 @@
-import { translate } from '../core/locale.js?release=20261221-aeris-v70-wallet';
-import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
+import { translate } from '../core/locale.js?release=20261221-aeris-v70-accounts';
+import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-accounts';
 export const mediaCopy = {
   'add': ["添加附件","Attach","添付"],
   'photos': ["图片与视频","Photos and videos","写真と動画"],
@@ -36,10 +36,10 @@ export const mediaCopy = {
 };
 const ui = (id, params) => id.startsWith('media.')
   ? translate(mediaCopy, id.slice(6), params) : commonText(id,params);
-import { isThewyjAndroidApp } from "../core/session.js?release=20261221-aeris-v70-wallet";
-import { escapeHtml } from "../core/ui.js?release=20261221-aeris-v70-wallet";
-import { iconSvg } from "./catalog.js?release=20261221-aeris-v70-wallet";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-wallet";
+import { isThewyjAndroidApp } from "../core/session.js?release=20261221-aeris-v70-accounts";
+import { escapeHtml } from "../core/ui.js?release=20261221-aeris-v70-accounts";
+import { iconSvg } from "./catalog.js?release=20261221-aeris-v70-accounts";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-accounts";
 
 const icon = path => `<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 const paperclip = icon("M8 13.5 15.5 6a2 2 0 0 1 3 3l-9 9a4 4 0 1 1-6-6L13 2.5a6 6 0 0 1 8.5 8.5L12 20.5");

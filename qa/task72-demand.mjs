@@ -1,4 +1,4 @@
-import {intervalEvidence} from '../functions/_lib/task72-evidence.mjs';
+import {intervalEvidence} from '../functions/_lib/task72-intervals.mjs';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile, readdir } from "node:fs/promises";

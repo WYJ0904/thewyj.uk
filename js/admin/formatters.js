@@ -1,6 +1,6 @@
-import { escapeHtml } from "../core/html.js?release=20261221-aeris-v70-wallet";
-import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261221-aeris-v70-wallet';
-import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
+import { escapeHtml } from "../core/html.js?release=20261221-aeris-v70-accounts";
+import { displayLanguage, translate, formatDateTime } from '../core/locale.js?release=20261221-aeris-v70-accounts';
+import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-accounts';
 export const mailCopy = {
   'login': ["登录成功","Signed in","ログイン成功"],
   'banned': ["账户已封禁","Account suspended","アカウント停止中"],

@@ -1,4 +1,4 @@
-import { tr,element,button,scopes,stateLabel,readableDate } from '../core/operations-ui.js?release=20261221-aeris-v70-wallet';
+import { tr,element,button,scopes,stateLabel,readableDate } from '../core/operations-ui.js?release=20261221-aeris-v70-accounts';
 
 export function mountConsent(root,{api,apiGet,key}){
   if(!root||root.childElementCount)return;

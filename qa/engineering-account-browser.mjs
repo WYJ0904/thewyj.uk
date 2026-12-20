@@ -18,16 +18,22 @@ await withLocalApp(async({env,db,after,password,errors})=>{
       await page.click('#loginSubmitBtn');
       await page.locator('#dashboardGreeting').filter({hasText:user}).waitFor();
       if(id==='78'){
-        await page.goto(after+'/u/atlas-study/blog/biology');
+        await page.goto(after+'/u/atlas-study');
+        await page.fill('#publicStudySearch input','Biology');
+        await page.click('#publicStudySearch button');
+        await page.locator('#publicStudyResults a').first().click();
+        await page.waitForURL(after+'/u/atlas-study/blog/biology');
         const copies=()=>db.prepare("SELECT count(*) n FROM task50_posts WHERE user_id='t40other' AND visibility='private'").first('n');
         page.once('dialog',d=>d.dismiss());
         await page.click('#saveStudyDraft');
+        await page.waitForFunction(()=>!document.querySelector('#saveStudyDraft').disabled);
         assert.equal(await copies(),0);
         page.once('dialog',d=>d.accept());
         const result=page.waitForResponse(r=>r.url().endsWith('/api/profile/posts')&&r.request().method()==='POST');
         await page.click('#saveStudyDraft');
         const response=await result;
         assert.ok(response.request().postDataJSON().copy_public.updated_at);
+        assert.match(response.request().postDataJSON().copy_public.version_token,/^v1_/);
         assert.equal(response.status(),201);
         assert.equal(await copies(),1);
         console.log('78 declined without write, accepted one version-bound private copy');

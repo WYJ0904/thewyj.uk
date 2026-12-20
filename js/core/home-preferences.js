@@ -1,9 +1,9 @@
-import { t } from './i18n.js?release=20261221-aeris-v70-wallet';
+import { t } from './i18n.js?release=20261221-aeris-v70-accounts';
 import {
   WIDGET_IDS, hasFutureWorkspaceSchema, homeWidgetStorageKey, legacyHomeWidgetStorageKey,
   sanitizeHomeShortcuts, sanitizeHomeWidgets, sanitizeWorkspaceBento,
-} from "./home-widget-layout.js?release=20261221-aeris-v70-wallet";
-import { getSafeStorage, loadJson, safeStorageSet } from "./storage.js?release=20261221-aeris-v70-wallet";
+} from "./home-widget-layout.js?release=20261221-aeris-v70-accounts";
+import { getSafeStorage, loadJson, safeStorageSet } from "./storage.js?release=20261221-aeris-v70-accounts";
 
 const PATH = "/api/account/home-preferences";
 const STATUS = {

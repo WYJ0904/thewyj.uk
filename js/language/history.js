@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
-import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261221-aeris-v70-wallet";
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-accounts';
+import { limitText, normalizePracticeMode, normalizeQuizLanguage } from "./quiz.js?release=20261221-aeris-v70-accounts";
 
 export const MAX_STUDY_RECORDS = 500;
 

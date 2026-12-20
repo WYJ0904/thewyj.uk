@@ -1,4 +1,4 @@
-import {intervalEvidence} from './task72-evidence.mjs';
+import {intervalEvidence} from './task72-intervals.mjs';
 import { sealMeter } from './task72-meter.mjs';
 import { resourceBilling } from './task69-billing.mjs';
 import { task32ResourceCatalog } from './task69-catalog.mjs';

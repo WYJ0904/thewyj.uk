@@ -1,6 +1,6 @@
-import { translate } from '../core/locale.js?release=20261221-aeris-v70-wallet';
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
-import { displayLanguage } from '../core/locale.js?release=20261221-aeris-v70-wallet';
+import { translate } from '../core/locale.js?release=20261221-aeris-v70-accounts';
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-accounts';
+import { displayLanguage } from '../core/locale.js?release=20261221-aeris-v70-accounts';
 
 export const securityCopy = {
   'archiving': ["正在归档…","Archiving…","アーカイブ中…"],

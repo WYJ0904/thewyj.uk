@@ -1,8 +1,18 @@
-import {tr,element as el,button,scopes,stateLabel,readableDate} from '../core/operations-ui.js?release=20261221-aeris-v70-wallet';
+import {tr,element as el,button,scopes,stateLabel,readableDate} from '../core/operations-ui.js?release=20261221-aeris-v70-accounts';
 
 const base='/api/admin/v74/';
 const id=encodeURIComponent;
 const labels={
+  disasterRecovery:'灾备回执快照|Recovery receipt snapshot|復旧記録のスナップショット',
+  lastCaptureAt:'备份数据截止时间|Capture time|取得日時',
+  lastBackupAt:'双副本验证时间|Both copies verified|両コピーの検証日時',
+  lastDrillAt:'异机恢复演练|Off-site restore drill|別環境での復元テスト',
+  verifiedAt:'副本回读时间|Copy checked|コピー確認日時',
+  backupOverdue:'每日备份逾期|Daily backup overdue|日次バックアップ期限超過',
+  drillOverdue:'恢复演练逾期|Restore drill overdue|復元テスト期限超過',
+  financeOverdue:'财务增量逾期|Hourly finance checkpoint overdue|財務差分の期限超過',
+  autoCleanupEnabled:'启用自动清理|Automatic cleanup enabled|自動削除が有効',
+  connected:'已连接业务|Connected to business logic|業務に接続済み',
   abuse_flags:'异常标记|Abuse flags|不正フラグ',
   acknowledged:'已确认|Acknowledged|確認済み',
   activeConfig:'配置快照（仅供参考）|Reference snapshot|設定の参考値',
@@ -322,7 +332,7 @@ function inputFor(spec){
   field.append(node);
   return field;
 }
-import { accountSessionHeaders } from '../core/session.js?release=20261221-aeris-v70-wallet';
+import { accountSessionHeaders } from '../core/session.js?release=20261221-aeris-v70-accounts';
 
 export function mountControlCenter(root,host){
   if(!root||root.childElementCount)return;

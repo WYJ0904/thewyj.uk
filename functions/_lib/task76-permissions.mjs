@@ -118,8 +118,8 @@ export async function buildWorkspacePermissions({ env, account = null, guest = n
   const isAuth = Boolean(account?.id);
   const hasGuest = Boolean(guest?.id) && !isAuth;
   const trialEnabled = trialOn(env);
-  const transferEnabled = Boolean(flags.task22FileTransfer);
-  const roomEnabled = Boolean(flags.task14Temporary);
+  const transferEnabled = Boolean(flags.task22TransferReads && flags.task22TransferWrites);
+  const roomEnabled = Boolean(flags.task14TemporaryPrimary && flags.task14CloudReads && flags.task14CloudWrites);
   const curriculumEnabled = Boolean(flags.task49Curriculum);
   const budget = !isAuth && trialEnabled ? await guestBudgetStatus(env, ip, at) : null;
   const hasEnMember = isAuth && hasLanguageEntitlement(account, 'english');

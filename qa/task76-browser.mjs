@@ -24,6 +24,7 @@ await withLocalApp(async ({after,errors,db})=>{
       await page.goto(after+'/');
       await page.click('#publicTrialBtn');
       await page.locator('#trial76').waitFor();
+      await page.locator('#trial76Budget').filter({hasText:/10.*¥/}).waitFor();
       const samples=page.locator('#trial76Lessons');
       const summary=samples.locator('summary');
       await summary.waitFor();
@@ -74,6 +75,14 @@ await withLocalApp(async ({after,errors,db})=>{
       assert.equal(new URL(shareLink).origin,after);
       await page.goto(shareLink);
       await page.locator('#transferShareFiles').filter({hasText:'guest.txt'}).waitFor();
+      await page.goto(after+'/trial');
+      page.once('dialog',d=>d.accept());
+      const before=await db.prepare("SELECT count(*) n FROM task76_sessions WHERE owner IS NULL").first('n');
+      const cleared=page.waitForResponse(r=>r.url().endsWith('/api/trial76/clear'));
+      await page.click('#trial76 [data-label=clear]');
+      assert.equal((await cleared).status(),200);
+      assert.equal(await db.prepare("SELECT count(*) n FROM task76_sessions WHERE owner IS NULL").first('n'),before-1);
+      await page.waitForURL(after+'/');
       await page.close();
       console.log('PASS guest entry, languages, encrypted room and transfer',width);
     }

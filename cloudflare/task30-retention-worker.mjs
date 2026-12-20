@@ -93,7 +93,8 @@ export default {
       logServerError("study_reminders_failed", error);
     }));
     if (env.TASK73_LIFECYCLE === '1') {
-      ctx.waitUntil(runLifecycle(env).then(stats=>console.log(JSON.stringify({event:'task73_lifecycle',...stats})))
+      const lifecycleEnv=env.TASK73_MAIL ? {...env,EMAIL:env.TASK73_MAIL,EMAIL_SENDING_ENABLED:'true'} : env;
+      ctx.waitUntil(runLifecycle(lifecycleEnv).then(stats=>console.log(JSON.stringify({event:'task73_lifecycle',...stats})))
         .catch(()=>console.error('task73_lifecycle_failed')));
     }
     ctx.waitUntil(runAccountErasureOutbox(env).then(({ status, acknowledged, pending }) => {

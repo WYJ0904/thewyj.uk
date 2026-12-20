@@ -1,5 +1,5 @@
-import { getSafeStorage, loadJson, safeStorageSet } from './storage.js?release=20261221-aeris-v70-wallet';
-import { matchLanguage, supportedLanguage } from './locale.js?release=20261221-aeris-v70-wallet';
+import { getSafeStorage, loadJson, safeStorageSet } from './storage.js?release=20261221-aeris-v70-accounts';
+import { matchLanguage, supportedLanguage } from './locale.js?release=20261221-aeris-v70-accounts';
 
 const path = '/api/account/display-language';
 export const languageKey = owner => 'aerisDisplayLanguage:v1:' + (owner ? 'account:' + encodeURIComponent(owner) : 'guest');
