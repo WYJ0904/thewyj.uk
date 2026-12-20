@@ -93,5 +93,12 @@ def retention(history, now, holds):
         and r["at"] <= now - 30 * 86400
         and not holds.intersection([r["root"], *r["parts"]])
     ]
-    keep = {p for r in ordered if r not in expired for p in [r["root"], *r["parts"]]}
+    # Each authenticated root names its separate money pack. Never infer
+    # the class from object order or silently downgrade an older inventory.
+    require(all(r.get("finance") and r["finance"] in r["parts"] for r in ordered),
+            "finance inventory")
+    keep = {r["finance"] for r in ordered if r["at"] > now - 180 * 86400}
+    for r in ordered:
+        if r not in expired:
+            keep.update([r["root"], *r["parts"]])
     return sorted({p for r in expired for p in [r["root"], *r["parts"]]} - keep)

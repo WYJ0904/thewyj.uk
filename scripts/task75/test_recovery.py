@@ -142,15 +142,26 @@ class Recovery(unittest.TestCase):
             {
                 "at": 10 * 86400,
                 "root": "old",
-                "parts": ["shared", "unique"],
+                "parts": ["shared", "unique", "money"],
+                "finance": "money",
                 "verified": set(),
             },
-            {"at": now, "root": "new", "parts": ["shared"], "verified": {"R2"}},
+            {"at": now, "root": "new", "parts": ["shared", "new-money"], "finance": "new-money", "verified": {"R2"}},
         ]
         self.assertFalse(policy.retention(history, now, set()))
         history[1]["verified"].add("Drive")
         self.assertFalse(policy.retention(history, now, {"unique"}))
         self.assertEqual(policy.retention(history, now, set()), ["old", "unique"])
+
+        deadline = history[0]["at"] + 180 * 86400
+        self.assertEqual(policy.retention(history, deadline - 1, set()), ["old", "unique"])
+        self.assertEqual(policy.retention(history, deadline, set()), ["money", "old", "unique"])
+        self.assertFalse(policy.retention(history, deadline, {"money"}))
+        history[1]["parts"].append("money")
+        self.assertEqual(policy.retention(history, deadline, set()), ["old", "unique"])
+        del history[0]["finance"]
+        with self.assertRaisesRegex(RuntimeError, "finance inventory"):
+            policy.retention(history, deadline, set())
 
     def test_fences(self):
         a = sqlite3.connect(":memory:")

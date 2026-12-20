@@ -83,6 +83,7 @@ def main():
                 versions[n] = {
                     "root": n,
                     "parts": parts(root),
+                    "finance": root["finance"],
                     "verified": set(),
                     "at": root["capture"]["start"],
                 }
