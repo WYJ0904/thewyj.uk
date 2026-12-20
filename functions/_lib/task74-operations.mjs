@@ -2,6 +2,7 @@ import { isAdminAccount } from './task12-model.mjs';
 import { userById } from './task12-service.mjs';
 import { auditStatement } from './task18-service.mjs';
 import { signedOperationsRequest } from './task68-wallet.mjs';
+import { readInviteOperations } from './task77-invites.mjs';
 
 const day = 86400000;
 const zone = 8*3600000;
@@ -148,5 +149,9 @@ export async function readOperations(env, actor, days, requestId) {
   await audit(allowed && local.status==='fulfilled',Boolean(ds));
   if (!allowed) throw Error('Forbidden');
   if (local.status!=='fulfilled') throw local.reason;
-  return {days,end,aeris:local.value,ds};
+  const invites = await readInviteOperations(db, {
+    startIso: iso(end - days * day),
+    stopIso: null,
+  }).catch(() => null);
+  return {days,end,aeris:{...local.value,invites},ds};
 }
