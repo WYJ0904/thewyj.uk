@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261220-aeris-joint-84e';
+import { t } from './i18n.js?release=20261220-aeris-joint-84f';
 /**
  * Runtime capability audit (Task 24.2 compatibility).
  *

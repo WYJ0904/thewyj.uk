@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261220-aeris-joint-84e';
-import {emptyLearningStore,parseLearningStore,parseIssuedQuestion,enqueueAnswer} from './mastery-state.js?release=20261220-aeris-joint-84e';
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-84f';
+import {emptyLearningStore,parseLearningStore,parseIssuedQuestion,enqueueAnswer} from './mastery-state.js?release=20261220-aeris-joint-84f';
 
 export const MASTERY_JOURNAL_DB='aeris-mastery-outbox-v1';
 export function createMasteryJournal(indexedDB=globalThis.indexedDB){

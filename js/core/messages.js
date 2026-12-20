@@ -1,7 +1,7 @@
-import { navigation, access, records } from "./messages/workspace.js?release=20261220-aeris-joint-84e";
-import { admin, toolbox, practice } from "./messages/features.js?release=20261220-aeris-joint-84e";
-import { checkout, operations, journey } from "./messages/operations.js?release=20261220-aeris-joint-84e";
-import { validation, extensions } from "./messages/services.js?release=20261220-aeris-joint-84e";
+import { navigation, access, records } from "./messages/workspace.js?release=20261220-aeris-joint-84f";
+import { admin, toolbox, practice } from "./messages/features.js?release=20261220-aeris-joint-84f";
+import { checkout, operations, journey } from "./messages/operations.js?release=20261220-aeris-joint-84f";
+import { validation, extensions } from "./messages/services.js?release=20261220-aeris-joint-84f";
 
 // Preserve the original iteration order for consumers of the complete catalogue.
 export const messages = {

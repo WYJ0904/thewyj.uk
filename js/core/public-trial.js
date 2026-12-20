@@ -1,5 +1,5 @@
-import { t, setMessageText } from "./i18n.js?release=20261220-aeris-joint-84e";
-import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261220-aeris-joint-84e";
+import { t, setMessageText } from "./i18n.js?release=20261220-aeris-joint-84f";
+import { $, writeClipboardText, jsonDiagnostic, showJsonResult } from "./ui.js?release=20261220-aeris-joint-84f";
 
 export function createPublicTrial({
   normalizeKana, normalizeQuizLanguage, state, renderAccountUi,

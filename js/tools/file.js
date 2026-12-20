@@ -1,5 +1,5 @@
-import { t } from '../core/i18n.js?release=20261220-aeris-joint-84e';
-export { joinBytes, zipBlob } from "../core/zip.js?release=20261220-aeris-joint-84e";
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-84f';
+export { joinBytes, zipBlob } from "../core/zip.js?release=20261220-aeris-joint-84f";
 
 export function parseCsv(text) {
   const rows = [];
@@ -92,7 +92,7 @@ export async function digestFile(file, algorithm) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (algorithm === "MD5") {
     if (bytes.length >= 256 * 1024 && typeof Worker === "function") {
-      const worker = new Worker(new URL("./digest-worker.js?release=20261220-aeris-joint-84e", import.meta.url), { type: "module" });
+      const worker = new Worker(new URL("./digest-worker.js?release=20261220-aeris-joint-84f", import.meta.url), { type: "module" });
       try {
         return await new Promise((resolve, reject) => {
           const timer = setTimeout(() => { worker.terminate(); reject(new Error(t('toolRun.hashTimeout'))); }, 30_000);

@@ -1,5 +1,5 @@
-import { translate } from "../core/locale.js?release=20261220-aeris-joint-84e";
-import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-joint-84e";
+import { translate } from "../core/locale.js?release=20261220-aeris-joint-84f";
+import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-joint-84f";
 
 const messages={
   local:["离线阅读","Offline reading","オフライン閲覧"],

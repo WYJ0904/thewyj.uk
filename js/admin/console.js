@@ -1,11 +1,11 @@
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261220-aeris-joint-84e";
-import { t } from "../core/i18n.js?release=20261220-aeris-joint-84e";
-import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261220-aeris-joint-84e";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-84e";
-import { randomId } from "../core/capabilities.js?release=20261220-aeris-joint-84e";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-84e";
-import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261220-aeris-joint-84e";
-import { withInteractionFeedback } from "../core/perf.js?release=20261220-aeris-joint-84e";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261220-aeris-joint-84f";
+import { t } from "../core/i18n.js?release=20261220-aeris-joint-84f";
+import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261220-aeris-joint-84f";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-84f";
+import { randomId } from "../core/capabilities.js?release=20261220-aeris-joint-84f";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-84f";
+import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261220-aeris-joint-84f";
+import { withInteractionFeedback } from "../core/perf.js?release=20261220-aeris-joint-84f";
 
 export function createAdminConsole(host) {
   const {
@@ -149,7 +149,7 @@ export function createAdminConsole(host) {
     openModal("adminDetailDrawer");
   }
 
-  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261220-aeris-joint-84e", import.meta.url));
+  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261220-aeris-joint-84f", import.meta.url));
   async function showModeration() {
     const root = $("moderationRoot"), session = state.session;
     const valid = () => state.session === session && isAdmin();

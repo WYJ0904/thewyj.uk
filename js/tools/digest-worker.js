@@ -1,4 +1,4 @@
-import { md5Bytes } from './file.js?release=20261220-aeris-joint-84e';
+import { md5Bytes } from './file.js?release=20261220-aeris-joint-84f';
 self.onmessage = event => {
   try { self.postMessage({ hash: md5Bytes(new Uint8Array(event.data.buffer)) }); }
   catch (_) { self.postMessage({ error: '文件哈希计算失败' }); }

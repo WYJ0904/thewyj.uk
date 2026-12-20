@@ -1,5 +1,5 @@
-import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261220-aeris-joint-84e';
-import { t as commonText } from '../core/i18n.js?release=20261220-aeris-joint-84e';
+import { translate, formatDateTime, formatRelative } from '../core/locale.js?release=20261220-aeris-joint-84f';
+import { t as commonText } from '../core/i18n.js?release=20261220-aeris-joint-84f';
 export const clipUICopy = {
   'browser': ["浏览器","Browser","ブラウザー"],
   'mobileBrowser': ["手机浏览器","Mobile browser","モバイルブラウザー"],
@@ -113,15 +113,15 @@ export const clipUICopy = {
 };
 const ui = (id, params) => id.startsWith('clipUI.')
   ? translate(clipUICopy, id.slice(7), params) : commonText(id,params);
-import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261220-aeris-joint-84e";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261220-aeris-joint-84e";
-import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261220-aeris-joint-84e";
+import { escapeHtml, formatLocalDateTime, writeClipboardText } from "../core/ui.js?release=20261220-aeris-joint-84f";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261220-aeris-joint-84f";
+import { accountSessionHeaders, isThewyjAndroidApp, queueNativeBridgeNavigation } from "../core/session.js?release=20261220-aeris-joint-84f";
 import {
   cancelFlips,
   setControlFeedbackState,
   showToast,
-} from "../core/motion.js?release=20261220-aeris-joint-84e";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-84e";
+} from "../core/motion.js?release=20261220-aeris-joint-84f";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-84f";
 
 export const CLIPBOARD_CACHE_PREFIX = "aerisCloudClipboardCache:v1:";
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
