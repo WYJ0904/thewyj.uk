@@ -31,3 +31,20 @@ GET /api/admin/operations?days=30 复用 Task12 会话、Task32 管理员鉴权�
 D7 与 D30 分别统计注册后第 7 或第 30 个 UTC+8 自然日落在所选完整期间的账户，当日答题或完成 AI 调用的去重账户为分子。注册日是第 0 天。一次答题和多次调用不重复计人。统计仅覆盖仍有可用历史记录的账户，数据删除可能影响历史比较。沿用少于 10 人不显示比率、分母为零显示缺失的规则，不外推为 DS 或跨站留存。未采集私人内容。
 
 边界测试为 node --test qa/task74-retention.test.mjs，联合浏览器使用 TASK74_DS 对接隔离签名夹具。30 天范围内较早注册者也达到过第 7 天，故同一测试的 D7 分母在 30 天窗口为 2，在 7 天窗口为 1。
+
+## 74-B1、B4、B5 续费与成本分项（Aeris 汇总增量）
+
+只扩展受审计的 aeris.periods 三个窗口。DS 签名合同不变。沿用东八区完整日，计数按操作，金额按人民币微元。指标定义版本 2026-12-20。
+
+- renewalOrders 按 Task67 创建时间归集自动续费订单。renewalApplied、renewalPending、renewalDeclined 按当前履约状态拆分，同一操作重试只计一笔。待处理不能视为成功或失败。历史结果会随履约恢复变化。零笔表示窗口内没有留存的续费操作，无法推断应续费人数或续费率。主动购买漏斗口径不变。
+- aiActual、aiEstimated 按 Task69 锁价的 ai 类型统计。waivedActual、waivedEstimated 只包含操作号和主体均匹配、已完成且豁免的 Task70 子集，禁止再次加总。waived 调用次数仍按创建日归集，和成本的终态更新日可能不同。
+- storageActual、storageEstimated 汇总 storage、capacity、expansion。未归类资源只入总额。已核销凭据优先于估算，缺少成本金额或类别计入 missing。各项金额没有对应证据时返回 null，明确为零时返回 0。部分凭据的合计不能当作完整供应商发票、保护期成本、平台收入或利润。
+- 不读取业务正文。仅返回汇总，无账户、订单或供应商凭证明细。参考 [SQLite 聚合函数](https://www.sqlite.org/lang_aggfunc.html) 和 [Metabase](https://github.com/metabase/metabase)，未引入依赖。
+
+隔离验证通过。Aeris 的 node --test qa/task74-retention.test.mjs 3 项覆盖留存、续费、时区边界、对账去重、跨主体错配、零值与缺失。DS d48a200b 设置 TASK74_AERIS 后运行 node --test scripts/db/task74-joint.mjs 1 项通过，含签名、角色撤销、审计。Node 模块类型警告保留。页面接入、真实成本凭据、真实续费、生产性能、Hosted CI 和部署均未在本增量验收。
+
+### 页面联调增量
+
+管理后台「注册与会员转化」显示自动续费订单及三项处理结果，「AI 与资源成本」按凭据和估算拆分 AI、其中管理员豁免、存储。说明区给出归类及包含关系。三语复验覆盖已有 7/30 日流程，7 日窗口单独断言待处理 1、无续费记录 0、明确豁免成本 0 元、存储无估算显示破折号，无可比基数不计算增幅。
+
+npm run cf:check 和 npm run build 通过，node --test qa/task45/locale.test.mjs 28/28。node qa/task74-browser.mjs 在 Edge 1366 和 390 视口用隔离 D1 合成数据通过中英日三语、普通管理员与所有者、撤权 403、切换筛选和离开面板清空。本次浏览器验证使用 DS 不可用路径，签名双站接口验证单独记录。保留 Node 模块类型和 npm 安装脚本策略警告。未变更 SW，联合发布时仍需刷新摘要并验证，未执行真机或生产操作。
