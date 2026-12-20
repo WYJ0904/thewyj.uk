@@ -194,7 +194,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/design-system.css?release=20261221-aeris-v70-wallet": "c307b853f72a951907d1cad1110d6128bc4376752f524f5a67a927ed7d103ee9",
   "/public-experience.css?release=20261221-aeris-v70-wallet": "b4aa864de06416fa27b1eedb770012a758d7421acea75a4f41233a79e0b072f9",
   "/workspace-experience.css?release=20261221-aeris-v70-wallet": "10b6b835875f265a4381701fb5016a4c42adee63233230e15bd90693d560d4e2",
-  "/spatial-experience.css?release=20261221-aeris-v70-wallet": "3954bc79b16041e4a843a99834965dd67da2fd3e2e5336115e4723f713704041",
+  "/spatial-experience.css?release=20261221-aeris-v70-wallet": "1fe98479db077990bcd281d59ed823d9cac9c92bcff6ad620fcf7856a90b0498",
   "/changelog.js?release=20261221-aeris-v70-wallet": "519cfdb043b729ed3e817bf8ff44005a60125e3ef5e7b435d44a357b086f582c",
   "/learning-sync.js?release=20261221-aeris-v70-wallet": "c2469b558b8f830d6b17c6a9f6963fa65894161b02d4bea7a4f862faa547ea71",
   "/app.js?release=20261221-aeris-v70-wallet": "7adcbc034aa4b3bf4753d0e7b8add5ad1fd10ed3653882961f04107fdea4cc1b",
@@ -333,7 +333,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/knowledge/clip.js?release=20261221-aeris-v70-wallet": "765b4d82d641d046bcbc387b7fee6d21f771568714d40eb0fcd92f3292cd4bed",
   "/js/knowledge/clip-doc.js?release=20261221-aeris-v70-wallet": "5431572f7e8188dde44969d45adedf8d526363ca8be78d5866334e305b4d5b5b"
 });
-const PUBLICATION_HASH = "72304f382a6941bed3bf6a93ff07f9aa04c6f14692ec9a01a3442f6086034903";
+const PUBLICATION_HASH = "bc5605b672b887038164dff376fb1c283f271e5432b01c5c6f7cc54b793a43b9";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
