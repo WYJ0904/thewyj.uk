@@ -82,3 +82,34 @@ test('mixed CSV keeps invalid records out of totals and requires a second review
   assert.throws(()=>parseBills(csv+row+row.replace('12.34','12.35'),{review:true}));
   assert.throws(()=>parseBills(csv+row+second.replace('Demo','=CMD'),{review:true}));
 });
+
+test('truncated export columns cannot create synthetic order keys or use fallback currency',async()=>{
+  const cut='2026-12-17 08:30,Demo,支出,1,支付成功';
+  assert.throws(()=>parseBills(csv+cut));
+  const only=parseBills(csv+cut,{review:true});
+  assert.deepEqual(only.bills,[]);
+  assert.deepEqual(only.excluded,[{record:1,reason:'orderMissing'}]);
+  const mixed=parseBills(csv+row+cut+'\r\n'+cut+',\r\n'+row.replace('支付成功','退款成功')+row.replace('支出','不计收支'),{review:true});
+  assert.deepEqual(mixed.excluded.map(x=>[x.record,x.reason]),[[2,'orderMissing'],[3,'orderMissing'],[4,'stateUnknown'],[5,'directionUnknown']]);
+  const preview=await prepare(mixed.bills,'demo','CNY',{});
+  assert.deepEqual(preview.items.map(x=>x.item.amount_minor),[1234]);
+  const aliCut=parseBills(ali+ali.split('\n')[1].replace('7890,JPY','7891'),{review:true});
+  assert.deepEqual(aliCut.excluded,[{record:2,reason:'shortRow'}]);
+  assert.equal(aliCut.bills.length,1);
+});
+
+test('quoted multiline memo, semicolon delimiter, empty merchant repair and footer',async()=>{
+  const text='支付宝\r\n交易时间;交易对方;收/支;金额;交易状态;交易订单号;备注\r\n'+
+    '2026-12-17 08:30;;收入;8.90;交易成功;0012345;"one;\r\ntwo"\r\n合计一笔';
+  const {bills,excluded}=parseBills(text,{review:true});
+  assert.deepEqual(excluded,[{record:2,reason:'stateUnknown'}]);
+  const review=()=>prepare(bills,'demo','CNY',{},{},{review:true});
+  const first=await review();
+  assert.equal(first.items.length,0);
+  assert.equal(first.issues[0].field,'merchant');
+  bills[0].merchant='Demo';
+  const {items}=await review();
+  assert.equal(items[0].bill.selected,false);
+  assert.equal(items[0].payload.direction,'income');
+  assert.equal(items[0].payload.amount_minor,890);
+});

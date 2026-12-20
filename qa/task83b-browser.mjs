@@ -51,10 +51,12 @@ await withLocalApp(async ({after,password,db,errors})=>{
     await b('close').click();assert.deepEqual(await query(),[]);
     await open();
     const broken=csv.split('\r\n')[2].replace('12.34','12.345').replace('5678','9191');
-    await b('csv').setInputFiles({name:'mixed.csv',mimeType:'text/csv',buffer:Buffer.from(csv+broken)});
+    await b('csv').setInputFiles({name:'mixed.csv',mimeType:'text/csv',buffer:Buffer.from(csv+broken+'\r\n2026-12-17 08:30,Demo,支出,1,支付成功')});
     await b('currency').selectOption('CNY');await b('review').click();
     const repair=d.locator('[aria-invalid=true]');
     await repair.waitFor();
+    await d.locator('summary').filter({hasText:'已跳过 1'}).click();
+    assert.match(await d.innerText(),/缺少订单号，请核对原文件 · 账单记录 3/);
     assert.deepEqual(await query(),[]);
     async function confirm(){
       const result=p.waitForResponse(r=>r.url().endsWith('/api/finance/sync')&&r.request().method()==='POST');
