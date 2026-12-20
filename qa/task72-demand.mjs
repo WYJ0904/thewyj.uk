@@ -1,3 +1,4 @@
+import {intervalEvidence} from '../functions/_lib/task72-evidence.mjs';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFile, readdir } from "node:fs/promises";
@@ -129,11 +130,19 @@ test("meter enrollment, paid-member pricing, demand growth, budget and platform 
   await grow(10000000);
   assert.equal(holds.size,3);
   const unused=[...holds.keys()].at(-1);
-  const proof=async (order,samples)=>({
+  const reference=async (order,samples)=>({
     subject,orderId:order.id,cycleId:order.cycle_id,complete:true,sourceSha256:"a".repeat(64),
     intervals:samples.map((s,i)=>({startsAt:s.observed_at,endsAt:samples[i+1]?.observed_at??end,seq:s.seq,
       storedBytes:s.stored_bytes,otherGrants:s.other_grants,baseBytes:1e9})).filter(p=>p.endsAt>p.startsAt)
   });
+  const proof=async(order,samples)=>{
+    const actual=await intervalEvidence(db,order,samples);
+    const expected=await reference(order,samples);
+    assert.equal(integrateMeter(order,samples,actual.intervals),integrateMeter(order,samples,expected.intervals));
+    assert.match(actual.sourceSha256,/^[a-f0-9]{64}$/);
+    await assert.rejects(intervalEvidence(db,order,samples.map(r=>({...r,stored_bytes:r.stored_bytes+1}))),/METER_DRIFT/);
+    return actual;
+  };
   const markers=await q("SELECT count(*) n FROM task72_samples WHERE source='task72_protection'").first("n");
   assert.equal(markers,2);
   clock=end;
