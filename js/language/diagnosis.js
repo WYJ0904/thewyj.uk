@@ -1,5 +1,5 @@
-import { displayLanguage, translate } from '../core/locale.js?release=20261221-aeris-v70-admin1';
-import { reportFile } from './diagnosis-files.js?release=20261221-aeris-v70-admin1';
+import { displayLanguage, translate } from '../core/locale.js?release=20261221-aeris-v70-wallet';
+import { reportFile } from './diagnosis-files.js?release=20261221-aeris-v70-wallet';
 
 const copy={
   range:['统计时间','Time range','集計期間'],anyTime:['全部时间','All time','全期間'],

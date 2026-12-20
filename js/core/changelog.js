@@ -1,4 +1,4 @@
-import { fetchWithTimeout } from "./api.js?release=20261221-aeris-v70-admin1";
+import { fetchWithTimeout } from "./api.js?release=20261221-aeris-v70-wallet";
 
 const CHANGELOG_TIMEOUT_MS = 3500;
 

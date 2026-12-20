@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-admin1';
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-wallet';
 export const MEMBERSHIP_PLAN_ORDER = Object.freeze([
   "trial_single_language",
   "finance_monthly",
@@ -77,6 +77,8 @@ export function planDetails(plans, planCode) {
 
 export function createAiSettings({ state, api, apiGet }) {
   const form = document.getElementById('aiAllowance');
+  const recovery=document.getElementById('aiRecovery');
+  recovery?.querySelector('button').addEventListener('click',()=>void refresh());
   const field = id => form.querySelector('#' + id);
   const path = '/api/ai/settings';
   const money = value => String(value / 1e6);
@@ -85,6 +87,7 @@ export function createAiSettings({ state, api, apiGet }) {
     version++;
     owner = data = null;
     form.hidden = true;
+    if(recovery)recovery.hidden=true;
     form.reset();
     field('aiChoice').replaceChildren();
     for (const id of ['aiRemaining','aiReset','aiTerms','aiNotice','aiBillingHelp']) field(id).textContent = '';
@@ -129,12 +132,17 @@ export function createAiSettings({ state, api, apiGet }) {
       const saved = mode === 'save';
       const result = saved ? await api(path, {model:field('aiChoice').value,automatic:field('aiAuto').checked,
         revision:data.policy.revision,limitMicros:value ? Math.round(Number(value)*1e6) : null}) : await apiGet(path);
-      if (!valid() || !result.enabled) return;
+      if(!valid())return;
+      if(!result.enabled){if(recovery)recovery.hidden=false;return;}
+      if(recovery)recovery.hidden=true;
       data = result;
       render(mode === 'translate');
       field('aiNotice').textContent = saved ? t('ai.saved') : '';
     } catch {
-      if (valid()) field('aiNotice').textContent = t('ai.error');
+      if(valid()){
+        field('aiNotice').textContent=t('ai.error');
+        if(recovery&&form.hidden)recovery.hidden=false;
+      }
     } finally {
       if (valid()) button.disabled = false;
     }

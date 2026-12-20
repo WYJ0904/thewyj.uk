@@ -1,10 +1,10 @@
-import { mountClip, forgetOfflineClips } from "./clip.js?release=20261221-aeris-v70-admin1";
-import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261221-aeris-v70-admin1";
-import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-admin1";
-import { escapeHtml } from "../core/ui.js?release=20261221-aeris-v70-admin1";
-import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-admin1";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261221-aeris-v70-admin1";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-admin1";
+import { mountClip, forgetOfflineClips } from "./clip.js?release=20261221-aeris-v70-wallet";
+import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261221-aeris-v70-wallet";
+import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
+import { escapeHtml } from "../core/ui.js?release=20261221-aeris-v70-wallet";
+import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-wallet";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261221-aeris-v70-wallet";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-wallet";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],

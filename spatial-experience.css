@@ -23363,3 +23363,29 @@ body #billImport [hidden] {display:none}
   .ctl74 .ctl-headline,.ctl74 .ctl-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
   .ctl74 .ctl-dialog { padding:14px; }
 }
+
+#accountPanelWallet .wallet-amounts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:16px 0; gap:16px; font-variant-numeric:tabular-nums; }
+#accountPanelWallet .wallet-amounts div { min-width:0; }
+#accountPanelWallet .wallet-amounts dt, #accountPanelWallet .wallet-record small { color:var(--ds-text-secondary); font-size:.82rem; }
+#accountPanelWallet .wallet-amounts dd { margin:4px 0 0; font-size:clamp(1rem,1.6vw,1.25rem); font-weight:640; overflow-wrap:anywhere; }
+#accountPanelWallet .wallet-record { border-top:1px solid var(--ds-divider); padding:0; overflow-wrap:anywhere; }
+#accountPanelWallet .wallet-record summary { display:flex; align-items:center; justify-content:space-between; padding:12px 0; gap:12px; cursor:pointer; font-size:.93rem; }
+#accountPanelWallet .wallet-record small { display:block; margin-top:4px; }
+#accountPanelWallet .wallet-record strong { font-variant-numeric:tabular-nums; text-align:end; }
+#accountPanelWallet .wallet-filters, #accountPanelWallet .wallet-controls, #accountPanelWallet .action-row, #accountModal .account-quick-links { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:12px 0; }
+#accountPanelWallet .wallet-controls { align-items:end; gap:16px; }
+#accountPanelWallet .wallet-controls label { display:flex; align-items:center; min-height:42px; gap:6px; }
+#accountPanelWallet .wallet-controls label.field-label { min-width:0; display:grid; flex:1 1 170px; }
+#accountPanelWallet .wallet-controls input[type=checkbox] { width:18px; height:18px; }
+#accountPanelWallet .wallet-controls input[type=text] { width:100%; min-width:0; }
+#accountPanelWallet .wallet-filters button { flex:0 0 auto; width:auto; min-height:40px; padding:6px 10px; }
+#accountPanelWallet .wallet-filters button[aria-pressed=true] { box-shadow:inset 0 0 0 1px currentColor; }
+#accountModal :is(.action-row a,.account-group a.button-secondary), #membershipWalletBalance a { display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding-inline:14px; color:inherit; text-decoration:none; }
+#membershipWalletBalance { padding-top:12px; border-top:1px solid var(--ds-divider); }
+#membershipWalletBalance .action-row { margin-top:8px; display:flex; flex-wrap:wrap; gap:8px; }
+@media (max-width:640px) {
+  #accountPanelWallet .wallet-amounts { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 10px; }
+  #accountPanelWallet .wallet-filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+  #accountPanelWallet .wallet-filters button { padding-inline:2px; overflow-wrap:anywhere; white-space:normal; min-height:44px; }
+  #accountPanelWallet .action-row > * { flex:1 1 auto; }
+}

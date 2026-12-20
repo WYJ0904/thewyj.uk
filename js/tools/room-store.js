@@ -1,4 +1,4 @@
-import { translate } from '../core/locale.js?release=20261221-aeris-v70-admin1';
+import { translate } from '../core/locale.js?release=20261221-aeris-v70-wallet';
 export const roomStorageCopy = {
   'invite': ["请输入房主发来的完整邀请链接","Enter the full invitation link from the owner.","オーナーから届いた招待リンク全体を入力してください"],
   'local': ["无法保护本机房间数据","Cannot protect room data on this device.","この端末のルームデータを保護できません"],

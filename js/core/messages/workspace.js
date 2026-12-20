@@ -1,4 +1,7 @@
 export const navigation = {
+  'wallet.title': ["钱包与账单","Wallet & billing","ウォレットと明細"],
+  'wallet.storage': ["存储与扩容","Storage & upgrades","容量管理と拡張"],
+  'wallet.lifecycle': ["账户保留与注销","Retention and closure","アカウント保持と削除"],
   'ops74.title': ["双站运营总览","Product overview","両サイトの運営状況"],
   'ops74.scope': ["业务范围","Product","サービス"],
   'ops74.both': ["双站","Both sites","両サイト"],

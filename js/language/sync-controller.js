@@ -1,11 +1,11 @@
-import { t } from "../core/i18n.js?release=20261221-aeris-v70-admin1";
-import { APP_VERSION } from "../core/config.js?release=20261221-aeris-v70-admin1";
-import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-admin1";
-import { $ } from "../core/ui.js?release=20261221-aeris-v70-admin1";
-import { PLAN_ID } from "./study-plan.js?release=20261221-aeris-v70-admin1";
-import { sanitizeStudyRecords } from "./history.js?release=20261221-aeris-v70-admin1";
-import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261221-aeris-v70-admin1";
-import { sanitizeWrongBook } from "./wrong-book.js?release=20261221-aeris-v70-admin1";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-wallet";
+import { APP_VERSION } from "../core/config.js?release=20261221-aeris-v70-wallet";
+import { hasStorageWriteFailure, loadJson, safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-wallet";
+import { $ } from "../core/ui.js?release=20261221-aeris-v70-wallet";
+import { PLAN_ID } from "./study-plan.js?release=20261221-aeris-v70-wallet";
+import { sanitizeStudyRecords } from "./history.js?release=20261221-aeris-v70-wallet";
+import { DEFAULT_PROFILE, LANGUAGE_LABELS, normalizePracticeMode, sanitizeProfile } from "./quiz.js?release=20261221-aeris-v70-wallet";
+import { sanitizeWrongBook } from "./wrong-book.js?release=20261221-aeris-v70-wallet";
 
 export function createStudySync(host) {
   const {

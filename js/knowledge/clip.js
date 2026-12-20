@@ -1,5 +1,5 @@
-import { translate } from "../core/locale.js?release=20261221-aeris-v70-admin1";
-import { cleanImage,clipFile } from "./clip-doc.js?release=20261221-aeris-v70-admin1";
+import { translate } from "../core/locale.js?release=20261221-aeris-v70-wallet";
+import { cleanImage,clipFile } from "./clip-doc.js?release=20261221-aeris-v70-wallet";
 
 const messages={
   local:["离线阅读","Offline reading","オフライン閲覧"],

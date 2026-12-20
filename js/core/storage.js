@@ -1,5 +1,5 @@
-import { translate } from './locale.js?release=20261221-aeris-v70-admin1';
-import { messages } from './messages.js?release=20261221-aeris-v70-admin1';
+import { translate } from './locale.js?release=20261221-aeris-v70-wallet';
+import { messages } from './messages.js?release=20261221-aeris-v70-wallet';
 const t = (id, params) => translate(messages, id, params);
 
 let writeFailed = false;

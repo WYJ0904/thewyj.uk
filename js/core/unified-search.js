@@ -1,8 +1,8 @@
-import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261221-aeris-v70-admin1';
-import { t } from './i18n.js?release=20261221-aeris-v70-admin1';
+import { displayLanguage, formatDateTime, formatNumber } from './locale.js?release=20261221-aeris-v70-wallet';
+import { t } from './i18n.js?release=20261221-aeris-v70-wallet';
 import {
   MOTION, cancelFlips, flipLayout,
-} from "./motion.js?release=20261221-aeris-v70-admin1";
+} from "./motion.js?release=20261221-aeris-v70-wallet";
 
 const SCOPE_LABELS = Object.freeze({
   all: 'search.all',
