@@ -1,0 +1,21 @@
+# cefr_a1｜From labels to questions｜从物品标签读出数量，再用完整问句核对信息。
+One box, two boxes｜单数可数名词前的 a 和 an 取决于紧接着的发音。a bag、an apple、an old bag。一般复数加 s，box 变 boxes，辅音字母加 y 结尾的 city 变 cities。｜There is an empty box on the shelf. There are two full boxes on the floor. 一只空盒与两只满盒分别搭配 is 和 are。｜把「a city」和「a toy」都改成两个。｜two cities、two toys。toy 中 y 前为元音字母，直接加 s。
+Choose the correct phrase.｜a empty bag｜*an empty bag｜an bags｜empty 的首音为元音，单数 bag 前用 an empty。
+Which label is correct for three items?｜*three watches｜three watchs｜three watch｜watch 的复数要加 es。
+Write the plural of baby. Use one word.｜babies｜babys｜辅音字母 b 后的 y 变为 ies。
+
+Is it open? Does it open?｜询问状态时把 be 移到主语前，如 Is the shop open? 询问通常做什么时用 do 或 does，后面保留动词原形。｜Does the shop open at nine? 店通常九点开吗？Is the shop open now? 店现在开着吗？注意 open 在前句是动词，在后句是形容词。｜把 They work here. 改成一般疑问句并给简短肯定回答。｜Do they work here? Yes, they do. 回答沿用问题中的助动词。
+Which question asks about the current state?｜Does it open at ten?｜When does it open?｜*Is it open now?｜now 与 is open 一起询问此刻的状态。
+Does Mia work here? Choose the short negative answer.｜No, she isn’t.｜*No, she doesn’t.｜No, she don’t.｜第三人称单数沿用 does，否定缩写为 doesn’t。
+Use the verb start in the correct form. Does the film ____ at six?｜start｜starts｜does 已体现第三人称单数，后面用原形。
+
+# cefr_a2｜Getting the details right｜用过去时追查遗漏，再根据时间线选择合适的时态。
+Checking a receipt｜一般过去时的实义动词问句用 did 加原形，否定用 did not 加原形。be 则直接使用 was、were 的倒装或否定。｜Did you pay by card? No, I paid in cash. Was the shop busy? No, it wasn’t. 同一段叙述可以交替使用两类结构。｜Max bought a ticket. 改为否定句，再问他买了什么。｜Max didn’t buy a ticket. What did he buy? 注意 bought 还原为 buy。
+Which question is correct?｜*Did you keep the receipt?｜Did you kept the receipt?｜Were you keep the receipt?｜did 后使用 keep，不能再标一次过去时。
+Choose the correct reply to “Were the tickets expensive?”｜No, they didn’t.｜No, it wasn’t.｜*No, they weren’t.｜tickets 为复数，沿用 were。
+Use the verb find. I did not ____ my keys yesterday.｜find｜found｜did not 后使用原形。
+
+A result and a date｜问截至现在的经历可以用 have 或 has 加过去分词。追问发生在明确结束的过去时间的事件用一般过去时。先分清是问经历还是追问日期。｜Have you ever lost a key? Yes, I have. I lost one last winter. 首句询问经历，last winter 把后一句定位到过去。｜用 see 询问对方是否曾看过这部电影，并说明自己上周日看过。｜Have you ever seen this film? I saw it last Sunday. seen 是过去分词，saw 是过去式。
+Choose the sentence with a finished past time.｜I have visited York yesterday.｜*I visited York yesterday.｜I visit York yesterday.｜yesterday 是已结束的明确过去时间。
+Which form completes “Has she ever ____ a bike?”｜rode｜ride｜*ridden｜ride、rode、ridden 分别是原形、过去式和过去分词。
+Use the past participle of write. Have you ever ____ a poem?｜written｜wrote｜write 的过去分词是 written，过去式为 wrote。

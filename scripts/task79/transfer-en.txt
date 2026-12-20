@@ -1,0 +1,59 @@
+# cefr_b1｜Getting a repair arranged｜区分故障、可上门时间与具体预约，留下清楚的交接信息。
+Reporting the fault｜Mention when a problem happens as well as what happens. 把故障出现的条件和已经试过的办法分开。
+The kitchen tap drips even when it is turned off. Yesterday I put a bowl under it, but the bowl was full by morning. I work from home on Tuesday and Thursday. On other weekdays I am out until six. Please text before visiting.
+What happens when the tap is turned off?｜*It still drips.｜It becomes completely dry.｜The bowl empties.｜even when 引出本应停止滴水的条件。
+Which weekday morning is the writer at home according to the message?｜Monday｜Friday｜*Thursday｜周二和周四居家工作，三个选项里只有周四符合。
+What should the visitor do before arriving?｜Bring a new bowl｜*Send a text｜Leave the tap running｜末句明确要求提前发短信。
+Write a two-sentence repair request in your own name. Include the fault and both suitable weekdays.｜My kitchen tap keeps dripping when it is off. Could you come on Tuesday or Thursday and text me first?｜写清关上仍滴水和两个可上门日，不要把放碗写成故障已经解决。
+
+Confirming the visit｜A time window tells you when someone may arrive. It does not give the length of the job. 区别抵达时段与维修时长。
+The plumber replies, “Tuesday is full. I can arrive between ten and twelve on Thursday. I’ll text half an hour before I reach your building. Please clear the cupboard under the sink.” At 10.15 on Thursday a text arrives saying, “I’ll be there in half an hour.”
+Which day did the plumber offer?｜Tuesday｜*Thursday｜Wednesday｜周二已经约满，水管工给出周四的时段。
+What time does the latest message point to?｜10.15｜11.15｜*10.45｜十点十五分再过半小时是十点四十五分。
+What needs to be cleared?｜*The cupboard below the sink｜The cupboard above the cooker｜The whole kitchen｜under the sink 明确指定水槽下方的柜子。
+Tell your flatmate the latest expected arrival time and ask for help preparing.｜The plumber expects to arrive at 10.45. Could you help me empty the cupboard under the sink?｜以最新短信更新到达时间，不把十二点说成完工时间。
+
+# cefr_b2｜Handover without guesswork｜把交接记录转换成面向不同对象的信息，区分已知情况和待确认事项。
+Two versions of a file｜A later timestamp does not automatically settle which document has approval. 版本的新旧与批准状态是两件事。
+The client approved the wording in draft 4. Draft 5 fixes a spelling error in the title but also introduces a new paragraph on refunds. The client has not seen that paragraph. Please send the designer the approved wording today, and flag the spelling error separately. Do not send the new paragraph until we hear back.
+Which text is explicitly approved?｜Both drafts in full｜The new refund paragraph｜*The wording in draft 4｜客户批准的是第四版措辞，第五版还有未审阅的实质变化。
+What should the designer receive today?｜*Draft 4 wording and a separate note on the spelling issue｜Only the new paragraph｜Draft 5 with no comment｜send 和 flag 指定两项动作，不能默默发送第五版。
+What must wait?｜Mentioning the spelling problem｜*Sending the refund paragraph｜Contacting the designer｜末句只要求暂缓发送新增段落。
+Write a short handover for the designer. Make the status of both changes clear.｜Please use the approved wording from draft 4 for now. There is a spelling error in the title. We’re holding back the new refund paragraph pending client review.｜只说明拼写问题，不把新段落的具体文字提前交出去。
+
+Partial approval｜Notice what a reply changes and which earlier restriction still applies. 注意代词 that 的指向和限制条件。
+The client writes, “Thanks for spotting the title error. Please correct that now. We’re happy with the first sentence of the refund paragraph, but the rest needs checking. Please keep the whole paragraph out of the public version until we sign off on it as a unit.”
+What does “that” refer to?｜*The error in the title｜The entire refund policy｜A problem with the deadline｜指示词回指上句的 title error，且紧接着要求立即修正。
+What is the client’s view of the first sentence?｜It must be deleted permanently.｜*Its wording is acceptable.｜It has not been read.｜happy with 表示认可这句话的内容，发布权限另作限制。
+What may go into the public version now under these instructions?｜The first sentence of the new paragraph alone｜The entire new paragraph｜*The corrected title without the new paragraph｜keep the whole paragraph out 排除了单独发布第一句。
+Send the designer an update in two sentences. Highlight what is newly permitted and what remains on hold.｜Please correct the title now. Leave the entire refund paragraph out of the public version until the client approves it as a whole.｜明确纠错已经获准，段落须整体获批后再公开。
+
+# cefr_c1｜Negotiating the scope of a pilot｜读出有条件的支持，准确归纳试点能够回答和不能回答的问题。
+A narrow mandate｜Distinguish authority to investigate a change from authority to implement it. 特别留意 limited to 和 reserve 的宾语。
+We can release two technicians for a fortnight to test the booking tool on simulated requests. This commitment is limited to a rehearsal. We reserve any decision on handling live requests until the team has reported on errors and staff time. A favourable report would inform that decision, not settle it.
+What has been authorised?｜A permanent transfer of staff｜*A two-week test using simulated requests｜A trial involving paying customers｜fortnight 是两周，模拟请求限定了演练的范围。
+What must the team report on before a decision about live requests?｜Customer satisfaction only｜Licence fees and sales｜*Errors and staff time｜原文列出两个并列的报告项目。
+What would a favourable report do?｜*Contribute to a separate decision｜Automatically authorise live use｜Remove the need for a decision｜inform 和 settle 对照，前者只表示为决策提供依据。
+Write a two-sentence brief for the technicians. Include the limits of the work and both reporting requirements.｜Use simulated requests only during the two-week rehearsal. Record errors and staff time for a separate decision on live use.｜告诉执行者具体要记录什么，不把未来可能的实用部署写成既定步骤。
+
+An uneven result｜Before naming a cause, ask which conditions changed between observations. 读出可比性受到什么影响。
+The technicians logged fewer errors in week two. That week, however, they had removed requests involving multiple rooms because those cases took longer to prepare. Average staff time per request also fell. In their report they recommend repeating the exercise with the same mix of requests in both weeks.
+Which cases were absent in week two?｜Single-room requests｜All simulated requests｜*Requests involving several rooms｜被移除的是涉及多个房间、准备时间更长的案例。
+Why is the fall in average time hard to interpret?｜*The composition of the workload changed.｜The report provides no indication of the direction of change.｜Live bookings replaced simulated requests.｜移除耗时案例可能改变均值，不能据此单独推断效率提高。
+Which follow-up matches the recommendation?｜Use only difficult cases in week two.｜*Match the mix of request types across weeks.｜Switch immediately to live bookings.｜same mix 要求前后类型构成可比。
+Report both findings to management in no more than 35 words. Explain why a repeat is warranted.｜Errors and average staff time fell in week two, but multi-room requests had been excluded. Repeating the test with comparable workloads would make the changes easier to interpret.｜同时保留两项结果与构成差异。切勿断言变化必由某一个因素造成。
+
+# cefr_c2｜The wording of a correction｜追踪跨段归因和暗示，起草能更正错误且不制造新断言的文字。
+What a quotation leaves behind｜Separate a speaker’s own judgement from a judgement the speaker reports in order to dispute it. 留意引语之外的主语与态度动词。
+The profile quotes Mara as calling the restoration “an exercise in nostalgia”. Her full remark ran, “Those who dismiss the restoration as an exercise in nostalgia overlook the apprentices who have learnt a trade here.” The words are hers, the editor observes, down to the last syllable. The objection concerns the company they were made to keep.
+Who is presented in the full remark as dismissing the restoration?｜*Critics whose view Mara challenges｜The apprentices as a group｜Mara herself｜Those who 引出持批评意见者，overlook 表明 Mara 在质疑这种判断。
+What is the editor defending most directly?｜The accuracy of the implied attribution｜*The literal accuracy of the quoted words｜The quality of the restoration｜down to the last syllable 辩护的是逐字准确性。
+What does “the company they were made to keep” evoke?｜The firm employing the apprentices｜The identity of the printer｜*The surrounding language that reshaped the quotation’s force｜比喻指被重新安置的上下文，改变了看似逐字准确的片段所表达的立场。
+Draft a correction in two sentences. Distinguish the phrase’s presence in the interview from the view attributed to Mara.｜Mara used the phrase “an exercise in nostalgia” when challenging a criticism of the restoration. Our profile incorrectly presented that criticism as her own judgement.｜承认这些词确实出现过，同时明确错误归因，不能简单写成她从未说过这些词。
+
+Repairing an overcorrection｜A correction can reinstate the attribution and still exceed its evidence. 区分否定某种批评与全面背书。
+A proposed correction reads, “Mara was, in fact, an unqualified admirer of the project.” Mara replies, “I defended the training it provided. I also questioned the cost of the imported stone. If an adjective must accompany my admiration, I should prefer one that leaves the stone in view.”
+What does the proposed correction overstate?｜The price of the stone｜*The breadth of Mara’s approval｜The number of apprentices｜unqualified 表示毫无保留，而来信同时明确了肯定与质疑。
+What is the effect of “leaves the stone in view”?｜*It asks the editor to preserve a specific reservation.｜It demands a photograph of the building.｜It retracts support for the training.｜stone 回指进口石材的费用，借视觉措辞要求保留该项异议。
+Which replacement is justified by Mara’s reply alone?｜Mara opposed using any imported material.｜Mara considered the entire project a failure.｜*Mara valued the training but questioned the cost of the imported stone.｜质疑费用不等于拒绝任何进口材料，也不支持全面否定。
+Write a final correction of at most 40 words, addressing both the original attribution and the risk of overcorrection.｜We wrongly attributed to Mara a criticism she was challenging. She defended the restoration’s training programme while questioning the cost of the imported stone.｜先更正立场归属，再划定支持范围。不要把石材成本疑问改成已证实的浪费。
