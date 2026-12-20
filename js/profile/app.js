@@ -1,11 +1,11 @@
-import { ASSET_RELEASE } from "../core/config.js?release=20261221-aeris-v70-r1";
-import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-r1";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-r1";
-import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261221-aeris-v70-r1";
-import { showToast } from "../core/motion.js?release=20261221-aeris-v70-r1";
-import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-r1";
-import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-r1";
-import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261221-aeris-v70-r1";
+import { ASSET_RELEASE } from "../core/config.js?release=20261221-aeris-v70-admin1";
+import { t as commonText } from "../core/i18n.js?release=20261221-aeris-v70-admin1";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-admin1";
+import { formatDateTime, translate, sharedStorageText } from "../core/locale.js?release=20261221-aeris-v70-admin1";
+import { showToast } from "../core/motion.js?release=20261221-aeris-v70-admin1";
+import { accountSessionHeaders } from "../core/session.js?release=20261221-aeris-v70-admin1";
+import { getSafeStorage, safeStorageSet } from "../core/storage.js?release=20261221-aeris-v70-admin1";
+import { $, escapeHtml, writeClipboardText } from "../core/ui.js?release=20261221-aeris-v70-admin1";
 
 const loadMarkdown = createRetryableImport(
   new URL(`./markdown.js?release=${encodeURIComponent(ASSET_RELEASE)}`, import.meta.url),

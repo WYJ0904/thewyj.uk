@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261221-aeris-v70-r1';
+import { t } from '../core/i18n.js?release=20261221-aeris-v70-admin1';
 export const MASTERY_ALGORITHM='mastery-v1';
 export const MAX_PENDING_ANSWERS=40;
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

@@ -1,5 +1,5 @@
-import { translate } from '../core/locale.js?release=20261221-aeris-v70-r1';
-import { escapeHtml as esc, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-r1";
+import { translate } from '../core/locale.js?release=20261221-aeris-v70-admin1';
+import { escapeHtml as esc, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-admin1";
 
 // Same locale order as Task45. Values from the API always remain the filter/action keys.
 export const diagnosticCopy = {

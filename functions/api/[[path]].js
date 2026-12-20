@@ -32,6 +32,7 @@ import { handleDsNativeRequest } from '../_lib/ds-native-api.mjs';
 import { handleTask31Request } from '../_lib/task31-api.mjs';
 import { recordTelemetry } from '../_lib/task31-service.mjs';
 import { handleTask32Request } from '../_lib/task32-api.mjs';
+import { handleTask74Request } from '../_lib/task74-api.mjs';
 import { handleTask35SearchRequest } from "../_lib/task35-search-api.mjs";
 import { handleTask36ClipboardRequest } from "../_lib/task36-clipboard-api.mjs";
 import { handleWorkflows } from "../_lib/task42-api.mjs";
@@ -152,6 +153,7 @@ export async function onRequest(context) {
     : null;
   const bodyRequest = sensitiveDescriptor ? context.request.clone() : null;
   const response = await handleModeration(context)
+    || await handleTask74Request(context)
     || await handleTask31Request(context)
     || await handleTask32Request(context)
     || await handleTask35SearchRequest(context)

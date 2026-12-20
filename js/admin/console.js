@@ -1,11 +1,13 @@
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-r1";
-import { t } from "../core/i18n.js?release=20261221-aeris-v70-r1";
-import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261221-aeris-v70-r1";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-r1";
-import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-r1";
-import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-r1";
-import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261221-aeris-v70-r1";
-import { withInteractionFeedback } from "../core/perf.js?release=20261221-aeris-v70-r1";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261221-aeris-v70-admin1";
+import { t } from "../core/i18n.js?release=20261221-aeris-v70-admin1";
+import { BUSINESS_TIME_ZONE } from "../core/config.js?release=20261221-aeris-v70-admin1";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-admin1";
+import { randomId } from "../core/capabilities.js?release=20261221-aeris-v70-admin1";
+import { $, escapeHtml, formatLocalDateTime } from "../core/ui.js?release=20261221-aeris-v70-admin1";
+import { setControlFeedbackState, animateRouteViewEntrance } from "../core/motion.js?release=20261221-aeris-v70-admin1";
+import { withInteractionFeedback } from "../core/perf.js?release=20261221-aeris-v70-admin1";
+
+import { mountControlCenter } from "./control.js?release=20261221-aeris-v70-admin1";
 
 export function createAdminConsole(host) {
   const {
@@ -149,7 +151,7 @@ export function createAdminConsole(host) {
     openModal("adminDetailDrawer");
   }
 
-  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261221-aeris-v70-r1", import.meta.url));
+  const moderationModule = createRetryableImport(new URL("./moderation.js?release=20261221-aeris-v70-admin1", import.meta.url));
   async function showModeration() {
     const root = $("moderationRoot"), session = state.session;
     const valid = () => state.session === session && isAdmin();
@@ -1967,6 +1969,7 @@ export function createAdminConsole(host) {
 
   function bindControls() {
     bindOperations();
+    mountControlCenter($("adminControlCenter"),host);
     $("refreshAdminBtn").addEventListener("click", () => loadAdminData({ priorityOnly: false }));
     $("leaveAdminBtn").addEventListener("click", leaveAdminPanel);
     $("adminUserSearch").addEventListener("input", () => {

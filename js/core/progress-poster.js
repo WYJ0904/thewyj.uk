@@ -1,4 +1,4 @@
-import { displayLanguage } from "./locale.js?release=20261221-aeris-v70-r1";
+import { displayLanguage } from "./locale.js?release=20261221-aeris-v70-admin1";
 
 const captions = {
   study:['学习战绩','Study progress','学習記録'],

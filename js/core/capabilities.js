@@ -1,4 +1,4 @@
-import { t } from './i18n.js?release=20261221-aeris-v70-r1';
+import { t } from './i18n.js?release=20261221-aeris-v70-admin1';
 /**
  * Runtime capability audit (Task 24.2 compatibility).
  *
