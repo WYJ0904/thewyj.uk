@@ -59,6 +59,7 @@ export const ALLOWED_REPORT_REASONS = Object.freeze([
   "illegal_or_harmful",
   "other",
 ]);
+export const ALLOWED_APPEAL_STATUSES = Object.freeze(["open", "approved", "rejected"]);
 
 const ALLOWED_IMAGE_EXTENSIONS = Object.freeze({
   "image/png": ".png",
@@ -484,7 +485,7 @@ export function ownerProfileDto(row, handleEligibility) {
   };
 }
 
-export function ownerPostDto(row, handle = "") {
+export function ownerPostDto(row, handle = "", extra = {}) {
   return {
     id: String(row.id || ""),
     slug: String(row.slug || ""),
@@ -519,5 +520,6 @@ export function ownerPostDto(row, handle = "") {
     created_at: String(row.created_at || ""),
     updated_at: String(row.updated_at || ""),
     public_url: handle && row.slug ? `/u/${encodeURIComponent(handle)}/blog/${encodeURIComponent(row.slug)}` : "",
+    ...(extra?.source_attribution ? { source_attribution: extra.source_attribution } : {}),
   };
 }
