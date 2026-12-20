@@ -1,3 +1,4 @@
+import {t} from '../core/i18n.js?release=20261221-aeris-v70-accounts';
 import {tr,element as el,button,scopes,stateLabel,readableDate} from '../core/operations-ui.js?release=20261221-aeris-v70-accounts';
 
 const base='/api/admin/v74/';
@@ -348,8 +349,8 @@ export function mountControlCenter(root,host){
     adminAuditView:['history','audit','config'],
   };
   const original={
-    directory:'用户管理|User directory|ユーザー管理',requests:'充值申请|Top-up requests|チャージ申請',
-    costs:'成本与预算|Costs and budgets|コストと予算',public:'内容管理|Manage content|コンテンツ管理',
+    directory:'用户管理|User directory|ユーザー管理',requests:'admin.requests',
+    costs:'admin.cost',public:'内容管理|Manage content|コンテンツ管理',
     monitor:'监控|Monitoring|モニタリング',history:'站内日志|Site logs|サイトログ',
   };
   root.append(navigation,filters,status,body);status.role='status';
@@ -456,7 +457,8 @@ export function mountControlCenter(root,host){
   function tabs(){
     navigation.setAttribute('aria-label',document.querySelector('[data-admin-view="'+section+'"]')?.textContent.trim()||'');
     navigation.replaceChildren(...(groups[section]||[]).map(k=>{
-      const b=button(original[k]?tr(...original[k].split('|')):label(k),()=>go(k),'button-ghost');
+      const title=original[k];
+      const b=button(!title?label(k):title.startsWith('admin.')?t(title):tr(...title.split('|')),()=>go(k),'button-ghost');
       b.dataset.section=k;b.setAttribute('aria-current',String(k===selected));return b;
     }));
   }
