@@ -1,6 +1,9 @@
 import { featureFlags } from './cloudflare-foundation.mjs';
 import { hasLanguageEntitlement } from './task15-model.mjs';
-import { basic } from './task70-providers.mjs';
+import { basic,selectable,pricesFor,meters } from './task70-providers.mjs';
+import { hasAccountEntitlement } from './task13-model.mjs';
+import { membershipForBilling } from './task67-entitlements.mjs';
+import { FINANCE_ENTITLEMENT } from './task16-model.mjs';
 import {
   GUEST_AI_IP_CALL_LIMIT,
   GUEST_AI_IP_COST_MICROS,
@@ -113,6 +116,22 @@ function entry(id, area, tier, route, apis, allowed, reasonCode, nextAction, ext
 
 // Unified workspace access matrix for public home, guest trial, registered free, and member features.
 // Reflects real runtime env flags, session state, account entitlements, and AI budget availability.
+// This describes the path to model selection, never a spending authorization.
+// Like AI settings, require a configured provider and an actual reviewed price.
+async function externalReady(env,account,at) {
+  if(!account?.id||env.TASK70_AI_ENABLED!=='true'||(!account.is_admin&&env.TASK70_PAID_ENABLED!=='true'))return false;
+  if(!env.TASK70_DEEPSEEK_KEY&&!env.TASK70_GEMINI_KEY&&!env.TASK70_OPENAI_KEY)return false;
+  const member=await membershipForBilling(env.WYJ_DB,account.id);
+  for(const m of selectable(env,member)){
+    if(m.provider==='cloudflare'||m.reason)continue;
+    try{
+      await pricesFor(env,member,meters(m.id,{max_tokens:1}),at);
+      return true;
+    }catch{continue;}
+  }
+  return false;
+}
+
 export async function buildWorkspacePermissions({ env, account = null, guest = null, ip = null, at = Date.now() }) {
   const flags = featureFlags(env);
   const isAuth = Boolean(account?.id);
@@ -124,7 +143,10 @@ export async function buildWorkspacePermissions({ env, account = null, guest = n
   const budget = !isAuth && trialEnabled ? await guestBudgetStatus(env, ip, at) : null;
   const hasEnMember = isAuth && hasLanguageEntitlement(account, 'english');
   const hasJpMember = isAuth && hasLanguageEntitlement(account, 'japanese');
-  const hasAnyMember = hasEnMember || hasJpMember || Boolean(account?.is_admin);
+  const finance=hasAccountEntitlement(account,FINANCE_ENTITLEMENT);
+  const share=hasAccountEntitlement(account,'temporary_share_access');
+  const copyEnabled=flags.task50PublicProfile && env.TASK78_PUBLIC_STUDY==='1';
+  const paidExternal=await externalReady(env,account,at).catch(()=>false);
   const guestSessionReason = isAuth ? 'trial_guest_only' : !trialEnabled ? 'trial_disabled' : !hasGuest ? 'trial_expired' : null;
   const guestSessionAction = isAuth ? 'none' : !trialEnabled ? 'retry_later' : 'open_trial';
 
@@ -132,7 +154,7 @@ export async function buildWorkspacePermissions({ env, account = null, guest = n
     // Public SEO & entry pages
     entry('public_home', 'public', 'public', '/', [], true, null, 'none', { seoIndexable: true }),
     entry('public_legal', 'public', 'public', '/privacy', ['/privacy', '/terms', '/security-privacy'], true, null, 'none', { seoIndexable: true }),
-    entry('public_study_read', 'public', 'public', '/u/:handle', ['/api/public/profiles/:handle'], true, null, 'none', { seoIndexable: true }),
+    entry('public_study_read', 'public', 'public', '/u/:handle', ['/api/public/u/:handle'], true, null, 'none', { seoIndexable: true }),
     entry('local_quiz_tools', 'learning', 'public', '/trial', [], true, null, 'none', { freeLocal: true, countsAi: false }),
 
     // Guest trial learning workspace
@@ -154,47 +176,49 @@ export async function buildWorkspacePermissions({ env, account = null, guest = n
       !transferEnabled ? 'feature_disabled' : guestSessionReason,
       !transferEnabled ? 'retry_later' : guestSessionAction,
       { maxBytes: guestLimit, maxMinutes: 30, maxFiles: 1, oneTime: true }),
-    entry('guest_temp_room', 'tools', 'guest', '/tools/rooms', ['/api/temporary/room/create', '/api/temporary/room/join', '/api/temporary/room/sync', '/api/temporary/room/publish', '/api/temporary/room/file', '/api/temporary/room/part', '/api/temporary/room/download', '/api/temporary/room/manage'],
+    entry('guest_temp_room', 'tools', 'guest', '/trial#trial76Room', ['/api/temporary/room/create', '/api/temporary/room/join', '/api/temporary/room/sync', '/api/temporary/room/publish', '/api/temporary/room/file', '/api/temporary/room/part', '/api/temporary/room/download', '/api/temporary/room/manage'],
       hasGuest && trialEnabled && roomEnabled,
       !roomEnabled ? 'feature_disabled' : guestSessionReason,
       !roomEnabled ? 'retry_later' : guestSessionAction,
       { maxConcurrent: GUEST_ROOM_MAX_CONCURRENT, maxMinutes: 30, maxAttachmentBytes: guestLimit, protocol: 'openpgp-v1', messageFee: 'free' }),
 
     // Registered free workspace
-    entry('curriculum_free', 'learning', 'registered', '/learning', ['/api/curriculum/overview', '/api/curriculum/courses', '/api/curriculum/lessons/:id'],
+    entry('curriculum_free', 'learning', 'registered', '/curriculum', ['/api/curriculum/overview', '/api/curriculum/courses', '/api/curriculum/lessons/:id'],
       isAuth && curriculumEnabled, !isAuth ? 'auth_required' : 'feature_disabled', !isAuth ? 'register' : 'retry_later',
       { freeLevels: GUEST_FREE_LEVELS }),
     entry('trial_archive', 'learning', 'registered', '/trial', ['/api/trial76/archive', '/api/trial76/claim'],
       isAuth && trialEnabled, !isAuth ? 'auth_required' : 'trial_disabled', !isAuth ? 'register' : 'retry_later'),
     entry('account_transfer', 'tools', 'registered', '/transfer', ['/api/transfer/uploads', '/api/transfer/shares'],
       isAuth && transferEnabled, !isAuth ? 'auth_required' : 'feature_disabled', !isAuth ? 'register' : 'retry_later'),
-    entry('account_knowledge', 'tools', 'registered', '/knowledge', ['/api/knowledge/documents'],
-      isAuth, 'auth_required', 'register'),
-    entry('account_finance', 'tools', 'registered', '/finance', ['/api/finance/entries'],
-      isAuth, 'auth_required', 'register'),
-    entry('public_study_copy', 'learning', 'registered', '/u/:handle', ['/api/profile/posts'],
-      isAuth, 'auth_required', 'register'),
+    entry('account_knowledge', 'tools', 'registered', '/knowledge', ['/api/knowledge/overview'],
+      isAuth && flags.task48Knowledge, !isAuth?'auth_required':'feature_disabled', !isAuth?'register':'retry_later'),
+    entry('account_finance', 'tools', 'member', '/finance', ['/api/finance/bootstrap'],
+      isAuth && flags.task16CloudReads && finance,
+      !isAuth?'auth_required':!flags.task16CloudReads?'feature_disabled':'membership_required',
+      !isAuth?'register':!flags.task16CloudReads?'retry_later':'upgrade_member'),
+    entry('public_study_copy', 'learning', 'registered', '/u/:handle', ['/api/profile/copy-preview','/api/profile/posts'],
+      isAuth && copyEnabled,!isAuth?'auth_required':'feature_disabled',!isAuth?'register':'retry_later'),
 
     // Member-only workspace
-    entry('curriculum_member_jp', 'learning', 'member', '/learning', ['/api/curriculum/courses', '/api/curriculum/lessons/:id'],
-      isAuth && curriculumEnabled && (hasJpMember || Boolean(account?.is_admin)),
+    entry('curriculum_member_jp', 'learning', 'member', '/curriculum', ['/api/curriculum/courses', '/api/curriculum/lessons/:id'],
+      isAuth && curriculumEnabled && hasJpMember,
       !isAuth ? 'auth_required' : !curriculumEnabled ? 'feature_disabled' : 'membership_required',
       !isAuth ? 'register' : !curriculumEnabled ? 'retry_later' : 'upgrade_member',
       { levels: ['jlpt_n3', 'jlpt_n2', 'jlpt_n1'] }),
-    entry('curriculum_member_en', 'learning', 'member', '/learning', ['/api/curriculum/courses', '/api/curriculum/lessons/:id'],
-      isAuth && curriculumEnabled && (hasEnMember || Boolean(account?.is_admin)),
+    entry('curriculum_member_en', 'learning', 'member', '/curriculum', ['/api/curriculum/courses', '/api/curriculum/lessons/:id'],
+      isAuth && curriculumEnabled && hasEnMember,
       !isAuth ? 'auth_required' : !curriculumEnabled ? 'feature_disabled' : 'membership_required',
       !isAuth ? 'register' : !curriculumEnabled ? 'retry_later' : 'upgrade_member',
       { levels: ['cefr_b1', 'cefr_b2', 'cefr_c1', 'cefr_c2'] }),
-    entry('paid_external_ai', 'learning', 'member', '/ai/settings', ['/api/ai/settings'],
-      isAuth && hasAnyMember,
-      !isAuth ? 'auth_required' : 'membership_required',
-      !isAuth ? 'register' : 'upgrade_member',
-      { guestAllowed: false }),
-    entry('member_room_create', 'tools', 'member', '/tools/rooms', ['/api/temporary/room/create'],
-      isAuth && roomEnabled,
-      !isAuth ? 'auth_required' : !roomEnabled ? 'feature_disabled' : 'none',
+    entry('paid_external_ai', 'learning', 'member', '/account#membership', ['/api/ai/settings'],
+      paidExternal,
+      !isAuth ? 'auth_required' : 'ai_unavailable',
       !isAuth ? 'register' : 'retry_later',
+      { guestAllowed: false }),
+    entry('member_room_create', 'tools', 'member', '/tools/temporary-room', ['/api/temporary/room/create'],
+      isAuth && roomEnabled && share,
+      !isAuth ? 'auth_required' : !roomEnabled ? 'feature_disabled' : 'membership_required',
+      !isAuth ? 'register' : !roomEnabled ? 'retry_later' : 'upgrade_member',
       { ownerRulePreserved: true }),
   ];
 
