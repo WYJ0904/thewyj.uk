@@ -28,15 +28,24 @@ await withLocalApp(async({after,db,password,errors})=>{
       console.log(route,response.status());
     }
     await p.goto(after+'/admin');
-    const tab=k=>center.locator('[data-section="'+k+'"]').click();
+    const tab=async k=>{
+      const section=Object.entries({Overview:['overview','growth'],Recharge:['wallet','orders','ledger','reconciliation','adjustments'],Users:['users','support'],Audit:['config','audit'],Observability:['ops','alerts'],Cost:['finance','expenses','ai','storage'],PublicContent:['moderation']}).find(([,keys])=>keys.includes(k))[0];
+      const main=p.locator('#admin'+section+'Tab');
+      if(await main.getAttribute('aria-selected')!=='true')await main.click();
+      if(k!=='overview')await center.locator('[data-section="'+k+'"]').click();
+    };
 
-    await wait('overview',()=>center.locator('summary').first().click());
+    await wait('overview',()=>tab('overview'));
     await center.locator('.ctl-headline').waitFor();
     await center.screenshot({path:out+'/overview.png'});
     for(const [k,path] of Object.entries({wallet:'wallet/overview',orders:'wallet/orders',ledger:'wallet/ledger',reconciliation:'wallet/reconciliation',adjustments:'wallet/adjustments',finance:'finance/analytics',expenses:'finance/expenses',ai:'ai/overview',storage:'storage/overview',growth:'growth/overview',moderation:'moderation/queue',ops:'ops/overview',alerts:'alerts',config:'config',audit:'audit',users:'users'})){
       await wait(path,()=>tab(k));
       await center.locator('.ctl-body > *').first().waitFor();
       assert.ok(await center.evaluate(e=>e.scrollWidth<=e.clientWidth+1),k);
+      if(k==='config'){
+        assert.match(await center.innerText(),/无法编辑/);
+        assert.equal(await center.locator('.ctl-body form,.ctl-body button').count(),0);
+      }
       if(k==='audit')await wait('audit/verify',()=>center.locator('.ctl-body button').first().click());
     }
     await wait('alerts',()=>tab('alerts'));

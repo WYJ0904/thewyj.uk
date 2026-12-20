@@ -297,7 +297,7 @@ export async function getUnifiedAiOverview(context, actor, { days = 30, transpor
   const stopMs = hkDayEndMs();
   const startMs = stopMs - width * DAY_MS;
 
-  const [aerisByModel, guestAi, config, dsAi] = await Promise.all([
+  const [aerisByModel, guestAi, dsAi] = await Promise.all([
     db.prepare(`SELECT model,business,state,waived,count(*) AS calls,
         count(*) FILTER(WHERE cache_hit=1) AS cacheHits
       FROM task70_ai WHERE created>=?1 AND created<?2
@@ -305,7 +305,6 @@ export async function getUnifiedAiOverview(context, actor, { days = 30, transpor
     db.prepare(`SELECT count(*) AS calls,coalesce(sum(cost),0) AS totalCostMicros,
         count(*) FILTER(WHERE status='review') AS reviewCount
       FROM task76_ai WHERE created>=?1 AND created<?2`).bind(startMs, stopMs).first().catch(() => null),
-    getEffectiveCommercialConfig(db),
     signedDsAdminControl(context.env, 'aeris-admin-read-v1', {
       action: 'ai_overview', startMs, stopMs, actorSubject: actor.id, requestId: context.data?.requestId,
     }, { transport }),
@@ -321,8 +320,6 @@ export async function getUnifiedAiOverview(context, actor, { days = 30, transpor
     guardrails: {
       openaiGrantHardCapUsd: 100,
       allowCashBackfillForOpenAiGrant: false,
-      activeConfigVersion: config.versionNumber,
-      aiBillingMultiplier: config.config.ai?.billingMultiplier ?? 1,
     },
   };
 }
@@ -575,7 +572,7 @@ export async function getUnifiedOpsOverview(context, actor, { transport = fetch 
     featureFlags: flags.results,
     pendingOperations: pendingOps,
     task74Alerts: alerts,
-    activeConfig: { versionNumber: config.versionNumber, configSha256: config.configSha256, status: config.status },
+    activeConfig: { versionNumber: config.versionNumber, configSha256: config.configSha256, connected: false },
     channels: {
       dsAdminControl: {
         configured: context.env.DS_ADMIN_CONTROL_ENABLED === 'true' && Boolean(context.env.DS_ADMIN_CONTROL_SECRET),

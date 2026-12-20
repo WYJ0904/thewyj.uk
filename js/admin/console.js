@@ -19,6 +19,7 @@ export function createAdminConsole(host) {
     clearAdminSecretEditor, askConfirmation, applyWorkspaceRouteScroll,
     showModulePicker, isRouteGenerationCurrent, api, apiGet,
   } = host;
+  let showSection;
   let adminUsers = [];
   let adminMessageTargetUsers = [];
   let adminRoleCandidateUsers = [];
@@ -180,6 +181,8 @@ export function createAdminConsole(host) {
       item.setAttribute("aria-selected", String(active));
     });
     document.querySelectorAll(".admin-view").forEach((view) => view.classList.toggle("active", view.id === viewId));
+    showSection?.(viewId);
+    if (viewId !== "adminOverviewView" && $("operationsDashboard")?.open) clearOperations();
     refreshWorkspaceShell();
     if (viewId === "adminModerationView") void showModeration();
     if (viewId === "adminPublicContentView") void showPublicContentModeration();
@@ -1406,6 +1409,7 @@ export function createAdminConsole(host) {
     await loadAdminData({ priorityOnly: true });
     if (!isRouteGenerationCurrent(generation)) return;
     const activeViewId = document.querySelector(".admin-view.active")?.id || "adminUsersView";
+    showSection?.(activeViewId);
     if (activeViewId === "adminFeatureFlagsView") {
       await host.featureConsole?.load();
     } else if (activeViewId === "adminEmailView") {
@@ -1969,7 +1973,7 @@ export function createAdminConsole(host) {
 
   function bindControls() {
     bindOperations();
-    mountControlCenter($("adminControlCenter"),host);
+    showSection = mountControlCenter($("adminControlCenter"),host);
     $("refreshAdminBtn").addEventListener("click", () => loadAdminData({ priorityOnly: false }));
     $("leaveAdminBtn").addEventListener("click", leaveAdminPanel);
     $("adminUserSearch").addEventListener("input", () => {

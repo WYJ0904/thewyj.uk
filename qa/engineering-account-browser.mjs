@@ -33,6 +33,7 @@ await withLocalApp(async({env,db,after,password,errors})=>{
         console.log('78 declined without write, accepted one version-bound private copy');
       }else{
         await page.goto(after+'/admin');
+        await page.click('#adminOverviewTab');
         await page.click('#operationsDashboard > summary');
         await page.getByText('同期注册至购买转化率',{exact:true}).waitFor();
         assert.equal(await page.locator('.ops-history tr').filter({hasText:'新注册后'}).count(),2);

@@ -234,7 +234,10 @@ export async function handleTask74Request(context, deps = {}) {
 
     // 4. Dynamic Commercial Config System
     if (sub === '/config' && method === 'GET') {
-      return reply(await listConfigVersions(db));
+      return reply({ ...await listConfigVersions(db), editable:false, connected:false });
+    }
+    if (sub.startsWith('/config/') && method !== 'GET' && context.env.WYJ_ENVIRONMENT !== 'development') {
+      return apiError('configuration_read_only','配置仅供参考，未接入业务。',409,rid);
     }
     if (sub === '/config/drafts' && method === 'POST') {
       const body = await readJsonStrict(context.request, 32768);

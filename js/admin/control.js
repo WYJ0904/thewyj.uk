@@ -5,7 +5,7 @@ const id=encodeURIComponent;
 const labels={
   abuse_flags:'异常标记|Abuse flags|不正フラグ',
   acknowledged:'已确认|Acknowledged|確認済み',
-  activeConfig:'生效配置|Active Config|有効な設定',
+  activeConfig:'配置快照（仅供参考）|Reference snapshot|設定の参考値',
   activeConfigVersion:'配置版本|Active Config Version|設定版',
   activeSessions:'活跃会话|Active Sessions|セッション数',
   activeWowDelta:'活跃变化|Active Wow Delta|前期比',
@@ -216,11 +216,11 @@ const labels={
   warn:'警告|Warn|警告',
   error:'错误|Error|エラー',
   critical:'严重|Critical|重大',
-  overview:'总览|Overview|概要',users:'用户与会员|People & plans|ユーザーと会員',wallet:'钱包|Wallet|ウォレット',orders:'订单|Orders|注文',
+  overview:'总览|Overview|概要',users:'双站账户与会员|Linked accounts & plans|両サイトの会員',wallet:'钱包|Wallet|ウォレット',orders:'订单|Orders|注文',
   ledger:'账本|Ledger|元帳',reconciliation:'对账|Reconcile|照合',adjustments:'调账|Adjustments|残高調整',
   finance:'经营分析|Business results|経営分析',expenses:'固定费用|Expenses|固定費',ai:'AI 资源|AI resources|AI リソース',
   storage:'存储|Storage|ストレージ',growth:'增长|Growth|成長',moderation:'公开内容审核|Public reports|公開通報',
-  ops:'运维|Operations|運用',alerts:'告警|Alerts|アラート',config:'动态配置|Configuration|設定',audit:'审计|Audit|監査',
+  ops:'运维|Operations|運用',alerts:'告警|Alerts|アラート',config:'配置参考|Reference settings|設定の参考値',audit:'双站审计|Cross-site audit|両サイトの監査',
   support:'支持授权|Support access|サポート権限',refresh:'刷新|Refresh|更新',all:'全部|All|すべて',both:'双站|Both sites|両サイト',
   days:'天数|Days|日数',product:'产品|Product|製品',q:'用户名或 ID|Username or ID|名前または ID',subject:'主体 ID|Subject ID|主体 ID',
   userId:'用户 ID|User ID|ユーザー ID',reason:'理由|Reason|理由',name:'名称|Name|名称',scope:'范围|Scope|範囲',
@@ -328,10 +328,24 @@ export function mountControlCenter(root,host){
   if(!root||root.childElementCount)return;
   const {api,apiGet,isAdmin,state}=host;
   const navigation=el('nav','ctl-nav'),filters=el('div'),body=el('div','ctl-body'),status=el('p','ctl-status');
-  const header=el('summary'),panel=el('details','',header,navigation,filters,status,body);
-  root.append(panel);status.role='status';
-  let selected='overview',page=1,query={},epoch=0,busy=false,modal,owner;
-  const valid=run=>run===epoch&&panel.open&&owner===state.session&&isAdmin();
+  const groups={
+    adminOverviewView:['overview','growth'],
+    adminUsersView:['directory','users','support'],
+    adminRechargeView:['requests','wallet','orders','ledger','reconciliation','adjustments'],
+    adminCostView:['costs','finance','expenses','ai','storage'],
+    adminPublicContentView:['public','moderation'],
+    adminObservabilityView:['monitor','ops','alerts'],
+    adminAuditView:['history','audit','config'],
+  };
+  const original={
+    directory:'用户管理|User directory|ユーザー管理',requests:'充值申请|Top-up requests|チャージ申請',
+    costs:'成本与预算|Costs and budgets|コストと予算',public:'内容管理|Manage content|コンテンツ管理',
+    monitor:'监控|Monitoring|モニタリング',history:'站内日志|Site logs|サイトログ',
+  };
+  root.append(navigation,filters,status,body);status.role='status';
+  const admin=document.getElementById('adminPanel');
+  let selected,section,page=1,query={},epoch=0,busy=false,modal,owner;
+  const valid=run=>run===epoch && !admin.classList.contains('hidden') && root.closest('.admin-view.active') && owner===state.session && isAdmin();
   const lockKey=()=> 'aeris.v74.pending.'+state.account.id;
   function reset(){
     epoch++;modal?.close();modal?.remove();modal=null;
@@ -430,15 +444,23 @@ export function mountControlCenter(root,host){
     });
   }
   function tabs(){
-    header.textContent=tr('运营工作台','Operations console','運営コンソール');
-    navigation.setAttribute('aria-label',header.textContent);
-    navigation.replaceChildren(...Object.keys(pages).map(k=>{
-      const b=button(label(k),()=>go(k),'button-ghost');
+    navigation.setAttribute('aria-label',document.querySelector('[data-admin-view="'+section+'"]')?.textContent.trim()||'');
+    navigation.replaceChildren(...(groups[section]||[]).map(k=>{
+      const b=button(original[k]?tr(...original[k].split('|')):label(k),()=>go(k),'button-ghost');
       b.dataset.section=k;b.setAttribute('aria-current',String(k===selected));return b;
     }));
   }
+  function showAdminSection(view){
+    reset();
+    section=view;
+    selected=groups[view]?.[0];query={};page=1;
+    if(!selected){root.hidden=true;return;}
+    document.getElementById(view).prepend(root);
+    root.hidden=false;
+    void load();
+  }
   function go(k,params={}){
-    if(busy)return;
+    if(busy || !groups[section]?.includes(k))return;
     selected=k;page=1;query=params;load();
   }
   const degraded=()=>tr('DS 暂不可用，仅显示可核实的数据。','DS unavailable. Only verified data is shown.','DS に接続できません。確認できるデータを表示します。');
@@ -446,7 +468,8 @@ export function mountControlCenter(root,host){
     reset();tabs();
     owner=state.session;
     const run=epoch,k=selected;
-    if(!valid(run))return;
+    root.classList.toggle('ctl-extra',!!pages[k] && k!=='overview');
+    if(!pages[k]||!valid(run))return;
     const specs=[];
     if(['overview','ai','growth','finance'].includes(k))specs.push(select('days',range,'30'));
     if(['overview','users','orders'].includes(k))specs.push(select('product',products,'all'));
@@ -548,44 +571,12 @@ export function mountControlCenter(root,host){
     body.append(record(d));
   }
   function config(d){
-    const active=d.active;
-    body.append(el('p','ctl-chip',label('active')+' · v'+active.versionNumber));
-    function editor(version){
-      const specs=[select('scope',['aeris','ds','both'],version.scope||'aeris')];
-      for(const [group,values] of Object.entries(version.config)){
-        if(!values||typeof values!=='object')continue;
-        for(const [key,val] of Object.entries(values)){
-          if(typeof val==='number')specs.push({...num(group+'.'+key,val,0),step:'any',title:label(group)+' · '+label(key)});
-        }
-      }
-      const draft=version.status==='draft';
-      const f=form([...specs,note()],tr('保存草稿','Save draft','下書き保存'),p=>{
-        const patch={};
-        for(const [field,val] of Object.entries(p)){
-          if(!field.includes('.'))continue;
-          const [section,k]=field.split('.');
-          if(val!==active.config[section]?.[k])(patch[section]??={})[k]=val;
-        }
-        return write('config/drafts',{patch,scope:p.scope,reason:p.reason,...draft?{draftId:version.id}:{}});
-      });
-      f.dataset.draft='config-'+version.id;return f;
-    }
-    body.append(summary(tr('新建配置草稿','New draft','下書き作成'),editor(active)),summary(label('active'),record(active.config)));
-    for(const v of d.versions){
-      const row=summary('v'+v.versionNumber+' · '+stateLabel(v.status)+' · '+v.reason,record({scope:v.scope,diff:v.diff,impact:v.impact,effectiveAt:v.effectiveAt}));
-      if(v.status==='draft'){
-        row.append(summary(label('edit'),editor(v)),form([instant('effectiveAt'),note()],label('preview'),async(p,run)=>{
-          const data=await api(base+'config/drafts/'+id(v.id)+'/preview',{effectiveAt:p.effectiveAt});
-          if(valid(run))confirmSheet(label('publish'),data.preview,()=>write('config/publish',{...p,draftId:v.id,confirm:true,
-            confirmationToken:data.confirmationToken},'config_publish:'+v.id));
-        }));
-      }
-      body.append(row);
-    }
-    const versions=[...new Set([0,...d.versions.filter(v=>v.status!=='draft'&&v.status!=='scheduled').map(v=>v.versionNumber)])].filter(x=>x<active.versionNumber);
-    if(versions.length)body.append(summary(label('rollback'),mutate('config/rollback',label('rollback'),[select('versionNumber',versions.map(String)),note()],
-      p=>'config_rollback:'+p.targetVersionNumber,p=>({reason:p.reason,targetVersionNumber:Number(p.versionNumber)}))));
-    if(d.versions.some(v=>v.status==='scheduled'))body.append(act(tr('应用到期版本','Apply due versions','予約版を適用'),()=>confirmSheet(label('publish'),{},()=>write('config/apply-scheduled'))));
+    body.append(el('p','ctl-status',tr(
+      '仅供核对。下列配置尚未接入业务，无法编辑。实际收费、权益和保留期限以对应业务规则为准。',
+      'Read only. These reference values are not connected to live services. Each service applies its own billing, access and retention rules.',
+      '参照専用です。各設定は業務に未接続で、編集できません。課金、権利、保持期間には各サービスの規則が適用されます。'
+    )),summary(label('activeConfig')+' · v'+d.active.versionNumber,record(d.active.config)));
+    for(const v of d.versions)body.append(summary('v'+v.versionNumber+' · '+v.scope,record(v.config)));
     body.append(summary(label('auditTrail'),record(d.audits)));
   }
   function finance(k,d){
@@ -714,12 +705,13 @@ export function mountControlCenter(root,host){
       }),output,record(d.entries));
     }else body.append(record(d));
   }
-  tabs();
-  panel.ontoggle=()=>panel.open?load():reset();
-  new MutationObserver(()=>{if(root.parentElement.classList.contains('hidden')){panel.open=false;reset();selected='overview';query={};page=1;}}).observe(root.parentElement,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(()=>{
+    if(admin.classList.contains('hidden')){reset();root.hidden=true;selected=section=undefined;query={};page=1;}
+  }).observe(admin,{attributes:true,attributeFilter:['class']});
   new MutationObserver(async()=>{
+    if(!section)return;
     tabs();
-    if(!panel.open||!valid(epoch))return;
+    if(!valid(epoch))return;
     const drafts=[];
     for(const form of body.querySelectorAll('form[data-draft]')){
       drafts.push([form.dataset.draft,Array.from(form.elements).filter(n=>n.name).map(n=>[n.name,n.value,n.checked])]);
@@ -740,4 +732,5 @@ export function mountControlCenter(root,host){
       f.closest('details.ctl-fold')?.setAttribute('open','');
     }
   }).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  return showAdminSection;
 }
