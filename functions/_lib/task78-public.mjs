@@ -20,6 +20,33 @@ export function screenPublication({ text, media, reason, details }) {
 export async function recordScreening(db, {
   id, type, target, owner, profile, post, reason, details, reporter, ipHash, now, requestId
 }) {
+  // Suppress identical duplicate reports from the same actor/IP within 10 minutes
+  // unless new supplementary evidence/details are provided.
+  if (!details) {
+    const windowStart = new Date(Date.parse(now) - 10 * 60 * 1000).toISOString();
+    const dup = reporter
+      ? await db.prepare(
+          `SELECT id, status, created_at FROM task50_reports
+           WHERE target_type=?1 AND target_id=?2 AND reason=?3 AND reporter_user_id=?4
+             AND created_at>=?5 ORDER BY created_at DESC LIMIT 1`,
+        ).bind(type, target, reason, reporter, windowStart).first()
+      : ipHash
+        ? await db.prepare(
+            `SELECT id, status, created_at FROM task50_reports
+             WHERE target_type=?1 AND target_id=?2 AND reason=?3 AND reporter_user_id=''
+               AND reporter_ip_hash=?4 AND created_at>=?5 ORDER BY created_at DESC LIMIT 1`,
+          ).bind(type, target, reason, ipHash, windowStart).first()
+        : null;
+    if (dup) {
+      return {
+        report_id: dup.id,
+        status: dup.status,
+        created_at: dup.created_at,
+        review: dup.status === "dismissed" ? "closed" : "manual",
+        duplicate: true,
+      };
+    }
+  }
   const text = post
     ? [post.published_title, post.published_summary, post.published_content_md, post.published_category, post.published_tags_json]
     : [profile.handle, profile.display_name, profile.bio, profile.website_url, JSON.stringify(profile.social_links)];
