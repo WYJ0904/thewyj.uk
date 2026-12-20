@@ -610,8 +610,9 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
   async function show(){
     leave();
     const version=generation;
-    const member=!!state.session;
-    const valid=()=>generation===version && member===!!state.session && !$('trialPage').classList.contains('hidden');
+    const session=state.session, accountId=state.account?.id;
+    const member=!!session;
+    const valid=()=>generation===version && session===state.session && accountId===state.account?.id && !$('trialPage').classList.contains('hidden');
     const status=member?null:await openGuestSession();
     if(!valid()||(!member && !status?.enabled))return;
     const started=performance.now();
@@ -686,17 +687,25 @@ export function guestTools({state,bridge,transfer,loadRoomTools}) {
     };
     const form=find('#trial76Ask');
     form.hidden=!status.ai;
+    let pendingAsk;
     form.onsubmit=async event=>{
       event.preventDefault();
       const button=find('[data-label=ask]'),field=find('textarea');
-      if(button.disabled || !field.value.trim())return;
-      button.disabled=true;
+      const question=field.value.trim();
+      if(!valid() || button.disabled || !question)return;
+      const locale=guestLocale()==='zh'?'zh-CN':guestLocale();
+      // A lost response must not reserve another guest allowance on retry.
+      if(pendingAsk?.question!==question || pendingAsk.locale!==locale){
+        pendingAsk={question,id:crypto.randomUUID(),locale};
+      }
+      button.disabled=true;field.readOnly=true;
       msg.textContent=copy('pending');
       try{
-        const {answer}=await trialRequest('ask',{question:field.value.trim(),id:crypto.randomUUID(),locale:guestLocale()==='zh'?'zh-CN':guestLocale()});
-        if(valid())msg.textContent=answer;
-      }catch(e){msg.textContent=copy(e.message==='paused'?'paused':'unavailable')}
-      finally{button.disabled=false}
+        const {answer}=await trialRequest('ask',pendingAsk);
+        if(valid()){msg.textContent=answer;pendingAsk=null;}
+      }catch(e){
+        if(valid())msg.textContent=copy(e.message==='paused'?'paused':'unavailable');
+      }finally{button.disabled=false;field.readOnly=false;}
     };
   }
   document.addEventListener('aeris-language-change',()=>$('trial76')?.updateLabels?.());

@@ -104,6 +104,59 @@ try{
     assert.ok(await b('save').isVisible());
     console.log('83 duplicates excluded, similar unchecked, no hidden selection commit');
   }
+  if(run('76-retry')){
+    const asks=[];
+    await page.route('**/api/trial76/*',async route=>{
+      const endpoint=route.request().url().split('/').at(-1);
+      if(endpoint==='ask'){
+        asks.push(route.request().postDataJSON());
+        if(asks.length===1)return route.abort('connectionreset');
+      }
+      const payload={session:{enabled:true,ai:true},lessons:{lessons:[]},profile:{profile:{quiz:{},history:[]}},ask:{answer:'ok'}};
+      await route.fulfill({json:payload[endpoint]});
+    });
+    await page.evaluate(async()=>{
+      document.body.insertAdjacentHTML('beforeend','<div id="trialPage"><header class="trial-header"></header><div class="trial-tool-tabs"></div><footer class="trial-footer"></footer></div>');
+      const {guestTools}=await import('/js/core/public-trial.js');
+      await guestTools({state:{}}).show();
+    });
+    const ask=l('#trial76Ask button');
+    await l('#trial76Ask textarea').fill('sample');
+    await ask.click();await ask.click();
+    await l('#trial76 [aria-live]').filter({hasText:'ok'}).waitFor();
+    assert.equal(asks.length,2);
+    assert.deepEqual(asks[0],asks[1]);
+    await l('#trial76Ask textarea').fill('other');
+    await ask.click();
+    await page.waitForFunction(()=>!document.querySelector('#trial76Ask button').disabled);
+    assert.notEqual(asks[1].id,asks[2].id);
+    console.log('76 transport retry reuses operation, new question gets new ID');
+  }
+  if(run('80-version')){
+    await page.evaluate(async()=>{
+      const {mountStudyCards}=await import('/js/knowledge/app.js');
+      window.mountDraft=(version,access=['english'])=>mountStudyCards({
+        access:{languages:access},preserveDraft:true,current:()=>true,
+        docs:[{id:'d',title:'D',file_id:'f',status:'indexed',indexed_at:version}],
+        api:async(_,p)=>({more:p.offset===0,cards:[{id:'card'+p.offset,front:p.offset?'ＥＤＩＴ':'old',back:'same',kind:'word',title:'D',quote:'test',page:1,paragraph:1}]})
+      });
+      mountDraft('v1');
+    });
+    await l('#knowledgeStudyCards summary').click();
+    await l('.study-files input').check();
+    await l('[data-study=preview]').click();
+    await l('[data-field=front]').fill('edit');
+    await l('.study-card input').check();
+    await page.evaluate(()=>mountDraft('v1'));
+    assert.equal(await l('[data-field=front]').inputValue(),'edit');
+    assert.equal(await l('.study-card input').isChecked(),true);
+    await l('[data-study=next]').click();
+    assert.match(await l('[data-study-note]').innerText(),/第 1 页第 1 张/);
+    await page.evaluate(()=>mountDraft('v2'));
+    assert.equal(await l('.study-card').count(),0);
+    assert.equal(await l('.study-files input').isChecked(),false);
+    console.log('80 same-index edit retained, cross-page match shown, replaced source removed');
+  }
   if(run('83a')){
     await page.evaluate(async()=>{
       const {mountOfflineClips}=await import('/js/knowledge/clip.js');
