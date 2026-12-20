@@ -1,6 +1,6 @@
-import { translate } from '../core/locale.js?release=20261220-aeris-joint-84d';
-import { t } from '../core/i18n.js?release=20261220-aeris-joint-84d';
-import { displayLanguage } from '../core/locale.js?release=20261220-aeris-joint-84d';
+import { translate } from '../core/locale.js?release=20261220-aeris-joint-84e';
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-84e';
+import { displayLanguage } from '../core/locale.js?release=20261220-aeris-joint-84e';
 
 export const securityCopy = {
   'archiving': ["正在归档…","Archiving…","アーカイブ中…"],

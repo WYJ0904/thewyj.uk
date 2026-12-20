@@ -1,16 +1,16 @@
-import { displayLanguage } from "../core/locale.js?release=20261220-aeris-joint-84d";
-import { bindMessages, t } from "../core/i18n.js?release=20261220-aeris-joint-84d";
-import { $, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-84d";
-import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261220-aeris-joint-84d";
-import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261220-aeris-joint-84d";
-import { ACHIEVEMENTS } from "./achievements.js?release=20261220-aeris-joint-84d";
+import { displayLanguage } from "../core/locale.js?release=20261220-aeris-joint-84e";
+import { bindMessages, t } from "../core/i18n.js?release=20261220-aeris-joint-84e";
+import { $, formatLocalDateTime } from "../core/ui.js?release=20261220-aeris-joint-84e";
+import { wrongEntryWord, wrongEntryKey, findWrongEntry, mergeWrongBooks, sanitizeWrongBook } from "./wrong-book.js?release=20261220-aeris-joint-84e";
+import { orderWrongReview, wrongReviewView, mergeWrongReview, reviewDictationOptions } from "./wrong-review.js?release=20261220-aeris-joint-84e";
+import { ACHIEVEMENTS } from "./achievements.js?release=20261220-aeris-joint-84e";
 import {
   analyzeWordList, evaluateDictation, formatWordsForInput, limitText, normalizeMeaning,
   normalizeQuizLanguage, sanitizeQuestionFeedback, sanitizeStoredRubric, wordMatchesLanguage,
-} from "./quiz.js?release=20261220-aeris-joint-84d";
-import { createRetryableImport } from "../core/lazy-controller.js?release=20261220-aeris-joint-84d";
+} from "./quiz.js?release=20261220-aeris-joint-84e";
+import { createRetryableImport } from "../core/lazy-controller.js?release=20261220-aeris-joint-84e";
 
-const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261220-aeris-joint-84d", import.meta.url));
+const loadPdf = createRetryableImport(new URL("./pdf.js?release=20261220-aeris-joint-84e", import.meta.url));
 
 export function createReview(host) {
   const {

@@ -1,10 +1,10 @@
-import { mountClip, forgetOfflineClips } from "./clip.js?release=20261220-aeris-joint-84d";
-import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-84d";
-import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-84d";
-import { escapeHtml } from "../core/ui.js?release=20261220-aeris-joint-84d";
-import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-84d";
-import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261220-aeris-joint-84d";
-import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-84d";
+import { mountClip, forgetOfflineClips } from "./clip.js?release=20261220-aeris-joint-84e";
+import { translate, formatDateTime, sharedStorageText } from "../core/locale.js?release=20261220-aeris-joint-84e";
+import { t as commonText } from "../core/i18n.js?release=20261220-aeris-joint-84e";
+import { escapeHtml } from "../core/ui.js?release=20261220-aeris-joint-84e";
+import { accountSessionHeaders } from "../core/session.js?release=20261220-aeris-joint-84e";
+import { setControlFeedbackState, showToast } from "../core/motion.js?release=20261220-aeris-joint-84e";
+import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261220-aeris-joint-84e";
 
 export const kbUICopy = {
   "statusReady": ["知识库已就绪", "Knowledge base ready", "ナレッジベース準備完了"],
@@ -424,6 +424,7 @@ function mountStudyCards({ access, docs, api, jump, current, preserveDraft }) {
 
 
 export function createKnowledgeController({
+  loadClipEnvelope,
   onActivity,
   api,
   apiGet,
@@ -462,6 +463,7 @@ export function createKnowledgeController({
     if(disposeClip){disposeClip.sync(documents);return;}
     const id=ownerId;
     disposeClip=mountClip({
+      loadClipEnvelope,
       owner:id,documents,api,apiGet,
       exists:name=>documents.some(d=>d.file_name===name)||uploadQueue.some(i=>i.name===name&&["queued","uploading","parsing"].includes(i.status)),
       current:()=>!!getSession()&&id===ownerId&&String(getAccount()?.id)===id,

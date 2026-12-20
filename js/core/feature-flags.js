@@ -1,5 +1,5 @@
-import { t } from './i18n.js?release=20261220-aeris-joint-84d';
-import { setControlFeedbackState } from "./motion.js?release=20261220-aeris-joint-84d";
+import { t } from './i18n.js?release=20261220-aeris-joint-84e';
+import { setControlFeedbackState } from "./motion.js?release=20261220-aeris-joint-84e";
 
 export const RELEASE_CHANNEL_LABELS = Object.freeze({ stable: 'Stable', beta: 'Beta', experimental: 'Experimental' });
 

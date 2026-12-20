@@ -1,4 +1,4 @@
-import { t } from '../core/i18n.js?release=20261220-aeris-joint-84d';
+import { t } from '../core/i18n.js?release=20261220-aeris-joint-84e';
 const MEMBERSHIP_LABELS = Object.freeze({
   get free() { return t('home.basic'); },
   get trial_single_language() { return t('userAdmin.single'); },

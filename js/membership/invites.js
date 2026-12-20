@@ -1,4 +1,4 @@
-import { displayLanguage } from "../core/locale.js?release=20261220-aeris-joint-84d";
+import { displayLanguage } from "../core/locale.js?release=20261220-aeris-joint-84e";
 
 const copy = {
   title: ["邀请好友", "Invite a friend", "友だちを招待"],

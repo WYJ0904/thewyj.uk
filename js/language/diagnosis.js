@@ -1,5 +1,5 @@
-import { displayLanguage, translate } from '../core/locale.js?release=20261220-aeris-joint-84d';
-import { reportFile } from './diagnosis-files.js?release=20261220-aeris-joint-84d';
+import { displayLanguage, translate } from '../core/locale.js?release=20261220-aeris-joint-84e';
+import { reportFile } from './diagnosis-files.js?release=20261220-aeris-joint-84e';
 
 const copy={
   reviewed:['间隔复习答题','Spaced review answers','間隔復習の解答数'],

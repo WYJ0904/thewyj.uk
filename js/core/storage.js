@@ -1,5 +1,5 @@
-import { translate } from './locale.js?release=20261220-aeris-joint-84d';
-import { messages } from './messages.js?release=20261220-aeris-joint-84d';
+import { translate } from './locale.js?release=20261220-aeris-joint-84e';
+import { messages } from './messages.js?release=20261220-aeris-joint-84e';
 const t = (id, params) => translate(messages, id, params);
 
 let writeFailed = false;

@@ -61,16 +61,17 @@ try{
   assert.ok(await page.evaluate(()=>!!navigator.serviceWorker.controller));
   if(process.argv.includes("--offline")){
     const clipPath=Object.keys(integrity).find(k=>k.startsWith("/js/knowledge/clip.js?"));
-    await page.evaluate(async path=>{
+    const envelopePath=Object.keys(integrity).find(k=>k.startsWith("/js/account/backup-envelope.js?"));
+    await page.evaluate(async ([path,envelope])=>{
       localStorage.setItem("wyjAccountSession","mock-session");
       localStorage.setItem("wyjAccountCache",JSON.stringify({id:"mock-owner"}));
       document.documentElement.lang="zh-CN";document.body.innerHTML='<div><input id="knowledgeFileInput"></div>';
       const {mountClip}=await import(path);
       const name="aeris-clip-"+"a".repeat(36)+".txt";
       sessionStorage.setItem("kb.clip.v1.mock-owner",JSON.stringify({[name]:{id:"local-id",text:"Private text <script>bad()</script>",at:Date.now()}}));
-      window.disposeClip=mountClip({owner:"mock-owner",current:()=>true,apiGet:async()=>({clip:true,documents:[{id:"local-id"}]}),documents:[{id:"local-id",file_name:name}]});
+      window.disposeClip=mountClip({loadClipEnvelope:()=>import(envelope),owner:"mock-owner",current:()=>true,apiGet:async()=>({clip:true,documents:[{id:"local-id"}]}),documents:[{id:"local-id",file_name:name}]});
       document.querySelector("#knowledgeClip").open=true;
-    },clipPath);
+    },[clipPath,envelopePath]);
     await page.locator("#knowledgeClip input[type=password]").fill("mock-passphrase");
     await page.locator("#knowledgeClip section button").first().click();
     const key="kb.clip.offline.v1";
@@ -111,7 +112,7 @@ try{
     await cold.evaluate(()=>localStorage.setItem("wyjAccountCache",JSON.stringify({id:"another-owner"})));
     await cold.reload();
     await cold.locator("#sessionRecovery[data-recovery-state=error]").waitFor();
-    await cold.evaluate(async path=>(await import(path)).mountOfflineClips(document.querySelector("#sessionRecovery")),clipPath);
+    await cold.evaluate(async ([path,envelope])=>(await import(path)).mountOfflineClips(document.querySelector("#sessionRecovery"),()=>import(envelope)),[clipPath,envelopePath]);
     assert.equal(await panel.count(),0);
     console.log("PASS fresh offline tab, SW, wrong passphrase, text-only unlock, logout lock and owner isolation");
   }else{

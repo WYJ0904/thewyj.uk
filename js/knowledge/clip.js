@@ -1,7 +1,6 @@
-import { translate } from "../core/locale.js?release=20261220-aeris-joint-84d";
-import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-joint-84d";
+import { translate } from "../core/locale.js?release=20261220-aeris-joint-84e";
+import { cleanImage,clipFile } from "./clip-doc.js?release=20261220-aeris-joint-84e";
 
-import {clientEncryptEnvelope,clientDecryptContainer} from "../account/backup-envelope.js?release=20261220-aeris-joint-84d";
 const messages={
   local:["离线阅读","Offline reading","オフライン閲覧"],
   protect:["仅保存本页已缓存的正文，替换本机副本，24 小时有效。使用独立口令（至少 10 位），勿用登录密码。","Replace the local copy with cached text for 24 hours. Use a separate passphrase of 10+ characters, never your login password.","このタブの本文で端末のコピーを更新し、24 時間保存します。ログイン用とは別の 10 文字以上のパスフレーズを使用してください。"],
@@ -128,7 +127,7 @@ function incoming(){
   });
 }
 
-export function mountClip({current,enqueue,owner,documents,exists,api,apiGet}){
+export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exists,api,apiGet}){
   const target=document.getElementById("knowledgeFileInput")?.parentElement;
   if(!target)return;
   // Browsers may read the manifest before the controlling worker is ready.
@@ -236,6 +235,7 @@ export function mountClip({current,enqueue,owner,documents,exists,api,apiGet}){
       });
       if(!clips.length||!session||pass.trim().length<10)throw Error();
       const manifest=clips.map(c=>c.id);
+      const {clientEncryptEnvelope}=await loadClipEnvelope();
       const encrypted=await clientEncryptEnvelope({
         schema_version:schema,created_at:new Date().toISOString(),
         account_binding:{account_id_sha256:await hash(session)},
@@ -442,7 +442,7 @@ function phraseField(parent){
   input.placeholder=t("phrase");input.setAttribute("aria-label",t("phrase"));
   parent.append(input);return input;
 }
-export async function mountOfflineClips(recovery){
+export async function mountOfflineClips(recovery,loadClipEnvelope){
   const saved=readSnapshot();
   const session=identity();
   if(!saved||!session||await hash(session)!==saved.encrypted.account_binding.account_id_sha256)return;
@@ -486,6 +486,7 @@ export async function mountOfflineClips(recovery){
     const pass=field.value,token=++attempt;
     field.value="";button.disabled=true;output.replaceChildren();
     try{
+      const {clientDecryptContainer}=await loadClipEnvelope();
       const data=await clientDecryptContainer(saved.encrypted,pass);
       if(!available()||token!==attempt||!panel.isConnected)return;
       if(data.schema_version!==schema||JSON.stringify(data.manifest)!==JSON.stringify(saved.manifest))throw Error();

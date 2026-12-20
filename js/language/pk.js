@@ -1,6 +1,6 @@
-import { posterButton } from "../core/progress-poster.js?release=20261220-aeris-joint-84d";
-import { translate, formatDateTime, formatNumber } from '../core/locale.js?release=20261220-aeris-joint-84d';
-import { t as commonText } from '../core/i18n.js?release=20261220-aeris-joint-84d';
+import { posterButton } from "../core/progress-poster.js?release=20261220-aeris-joint-84e";
+import { translate, formatDateTime, formatNumber } from '../core/locale.js?release=20261220-aeris-joint-84e';
+import { t as commonText } from '../core/i18n.js?release=20261220-aeris-joint-84e';
 export const battleCopy = {
   'meaning': ["选释义","Choose the meaning","意味を選ぶ"],
   'reading': ["选读音","Choose the reading","読み方を選ぶ"],
@@ -88,7 +88,7 @@ export const battleCopy = {
 };
 const ui = (id, params) => id.startsWith('battle.')
   ? translate(battleCopy, id.slice(7), params) : commonText(id,params);
-import { motionDuration } from '../core/motion.js?release=20261220-aeris-joint-84d';
+import { motionDuration } from '../core/motion.js?release=20261220-aeris-joint-84e';
 
 const label={get english(){return ui('nav.english')},get japanese(){return ui('nav.japanese')},get meaning(){return ui('battle.meaning')},get reading(){return ui('battle.reading')},get spelling(){return ui('battle.spelling')},
   get live(){return ui('battle.live')},get async(){return ui('battle.async')},get win(){return ui('battle.win')},get loss(){return ui('battle.loss')},get draw(){return ui('battle.draw')},get cancelled(){return ui('battle.cancelled')},get expired(){return ui('battle.expired')}};
