@@ -102,6 +102,12 @@ test('history, login vs renewal, actors, exact time boundary, notification outco
     return Response.json({unlinked:true});
   };
   t.after(()=>{globalThis.fetch=original;});
+  const paused=await lifecycleOverview({...env,TASK73_AUTOMATIC:'0'},'race');
+  assert.equal(paused.state,'review');
+  assert.equal(paused.days,180);
+  assert.ok(!('expectedAt' in paused));
+  assert.equal((await lifecycleOverview(env,'race')).state,'scheduled');
+  assert.equal((await lifecycleOverview({...env,TASK73_AUTOMATIC:'0'},'forever')).state,'exempt');
   let calls=0;
   const send=async(_,msg)=>{
     calls++;
