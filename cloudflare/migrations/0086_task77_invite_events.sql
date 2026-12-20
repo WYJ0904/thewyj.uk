@@ -1,6 +1,3 @@
--- Additive Task77 migration: signed DS refund/reconciliation receipts and non-sensitive Task74 audit events.
--- No triggers; preserves 0077_task77_invites.sql and all historical data untouched.
-
 CREATE TABLE IF NOT EXISTS task77_signed_events (
   event_id TEXT PRIMARY KEY CHECK(length(event_id)>=16 AND length(event_id)<=96),
   kind TEXT NOT NULL CHECK(kind IN ('wallet_refund','wallet_refund_partial','wallet_refund_unconfirmed','reconcile')),
