@@ -79,6 +79,26 @@ class Recovery(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             verify.restore(im)
 
+    def test_refund_ledger_versions(self):
+        snap = {"start": 1, "images": [{"data": {}}, {"data": {}}]}
+        with self.assertRaisesRegex(RuntimeError, "refund ledger"):
+            bundle.finance_payload(snap, True, 3)
+        refund = {
+            "columns": ["id", "payment_order_id", "user_id", "user_membership_id",
+                        "refund_amount_cents", "currency", "reason", "actor_user_id",
+                        "actor_username", "refunded_at"],
+            "rows": [["r", "o", "u", "m", 800, "CNY", "private note", "a", "staff", "now"]],
+        }
+        snap["images"][0]["data"]["task32_membership_refunds"] = refund
+        self.assertEqual(bundle.finance_payload(snap, True, 2)["tables"], [{}, {}])
+        payload = bundle.finance_payload(snap, True, 3)
+        rows = payload["tables"][0]["task32_membership_refunds"]["rows"]
+        self.assertEqual(rows, [["r", "o", "u", "m", 800, "CNY", "a", "now"]])
+        refund["rows"][0][4] = 799
+        self.assertNotEqual(payload, bundle.finance_payload(snap, True, 3))
+        with self.assertRaisesRegex(RuntimeError, "finance version"):
+            bundle.finance_payload(snap, True, 4)
+
     def test_retries(self):
         with patch("replicate.time.sleep") as wait:
             from unittest.mock import Mock

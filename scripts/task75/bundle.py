@@ -182,8 +182,8 @@ def pack_files(refs, keys, prior):
     return records
 
 
-def finance(snap, extended=True):
-    return [
+def finance(snap, extended=True, *, include_refunds=True):
+    tables = [
         {
             t: v
             for t, v in im["data"].items()
@@ -207,6 +207,28 @@ def finance(snap, extended=True):
         }
         for im in snap["images"]
     ]
+    if include_refunds:
+        refunds = snap["images"][0]["data"].get("task32_membership_refunds")
+        if refunds is not None:
+            # Retain the ledger linkage, not free-text reasons or display names.
+            columns = ["id", "payment_order_id", "user_id", "user_membership_id",
+                       "refund_amount_cents", "currency", "actor_user_id", "refunded_at"]
+            positions = [refunds["columns"].index(c) for c in columns]
+            tables[0]["task32_membership_refunds"] = {
+                "columns": columns,
+                "rows": [[row[i] for i in positions] for row in refunds["rows"]],
+            }
+    return tables
+
+
+def finance_payload(snap, extended, version):
+    require(version in (2, 3), "finance version")
+    if version == 3:
+        require("task32_membership_refunds" in snap["images"][0]["data"], "refund ledger")
+    return {
+        "start": snap["start"],
+        "tables": finance(snap, extended, include_refunds=version == 3),
+    }
 
 
 def create(snap, keys, prev=None):
@@ -230,7 +252,7 @@ def create(snap, keys, prev=None):
             *root.glob("wrangler.*production.jsonc"),
         ]:
             cfg[root.name + "/" + file.name] = file.read_text(encoding="utf8")
-    money = persist(encrypted({"start": snap["start"], "tables": finance(snap)}, keys))
+    money = persist(encrypted(finance_payload(snap, True, 3), keys))
     return persist(
         encrypted(
             {
@@ -238,6 +260,7 @@ def create(snap, keys, prev=None):
                 "generation": os.environ.get("T75_KEY_GENERATION", "1"),
                 "collection": collection,
                 "extended": True,
+                "finance_version": 3,
                 "capture": snap,
                 "files": records,
                 "config": cfg,
@@ -259,10 +282,7 @@ def drill(tag, read, keys):
     a, d = validate(snap)
     require(
         load(root["finance"], read, keys)
-        == {
-            "start": snap["start"],
-            "tables": finance(snap, root.get("extended", False)),
-        },
+        == finance_payload(snap, root.get("extended", False), root.get("finance_version", 2)),
         "finance",
     )
     refs = references(a, d, snap["start"], root.get("collection"))
