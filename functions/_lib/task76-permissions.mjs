@@ -4,6 +4,7 @@ import { basic,selectable,pricesFor,meters } from './task70-providers.mjs';
 import { hasAccountEntitlement } from './task13-model.mjs';
 import { membershipForBilling } from './task67-entitlements.mjs';
 import { FINANCE_ENTITLEMENT } from './task16-model.mjs';
+import { getEffectiveConfigSnapshot, resolveGuestAiLimits } from './task74-config-runtime.mjs';
 import {
   GUEST_AI_IP_CALL_LIMIT,
   GUEST_AI_IP_COST_MICROS,
@@ -44,6 +45,8 @@ export async function guestBudgetStatus(env, ip, at = Date.now()) {
   const resetsAt = nextBeijingMidnightIso(at);
   const aiEnabled = Boolean(env.AI) && env.TASK70_AI_ENABLED === 'true';
   const enabled = trialOn(env);
+  const configSnap = env.WYJ_DB ? await getEffectiveConfigSnapshot(env.WYJ_DB, new Date(at).toISOString()) : null;
+  const limits = resolveGuestAiLimits(configSnap?.config);
   const base = {
     enabled,
     aiEnabled,
@@ -54,9 +57,10 @@ export async function guestBudgetStatus(env, ip, at = Date.now()) {
     freeLocalOperationsCounted: false,
     day,
     resetsAt,
+    configVersion: configSnap?.versionNumber ?? 0,
     ipLimits: {
-      maxCallsPerDay: GUEST_AI_IP_CALL_LIMIT,
-      maxCostMicrosPerDay: GUEST_AI_IP_COST_MICROS,
+      maxCallsPerDay: limits.ipCallLimit,
+      maxCostMicrosPerDay: limits.ipCostMicros,
     },
     ipUsage: null,
     siteStatus: 'unavailable',
@@ -79,12 +83,12 @@ export async function guestBudgetStatus(env, ip, at = Date.now()) {
   ]);
   const siteDailyUsed = Number(dayRow?.costMicros || 0);
   const siteMonthlyUsed = Number(monthRow?.costMicros || 0);
-  const siteDailyAvailable = siteDailyUsed < GUEST_AI_SITE_DAILY_MICROS;
-  const siteMonthlyAvailable = siteMonthlyUsed < GUEST_AI_SITE_MONTHLY_MICROS;
+  const siteDailyAvailable = siteDailyUsed < limits.siteDailyMicros;
+  const siteMonthlyAvailable = siteMonthlyUsed < limits.siteMonthlyMicros;
   const ipCallsUsed = ipRow ? Number(ipRow.calls || 0) : null;
   const ipCostUsed = ipRow ? Number(ipRow.costMicros || 0) : null;
-  const ipCallsRemaining = ipCallsUsed === null ? null : Math.max(0, GUEST_AI_IP_CALL_LIMIT - ipCallsUsed);
-  const ipCostRemaining = ipCostUsed === null ? null : Math.max(0, GUEST_AI_IP_COST_MICROS - ipCostUsed);
+  const ipCallsRemaining = ipCallsUsed === null ? null : Math.max(0, limits.ipCallLimit - ipCallsUsed);
+  const ipCostRemaining = ipCostUsed === null ? null : Math.max(0, limits.ipCostMicros - ipCostUsed);
 
   let reasonCode = base.reasonCode;
   if (!reasonCode) {

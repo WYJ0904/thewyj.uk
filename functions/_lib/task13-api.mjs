@@ -120,13 +120,30 @@ async function executeRoute(context, descriptor, account) {
       return response({ok:true,records},200,context,{'Cache-Control':'private, no-store'});
     }
     if (path === "/api/account/wallet") {
+      const aerisEligible = !account.banned && !account.deleted;
       const [statement,policy]=await Promise.all([
-        walletStatement(context.env,account.id,url.searchParams),
+        aerisEligible
+          ? walletStatement(context.env,account.id,url.searchParams,{autoInit:true})
+          : Promise.resolve({
+              ok:false,
+              error:'FORBIDDEN',
+              errorCode:account.deleted?'ACCOUNT_DELETED':'ACCOUNT_SUSPENDED',
+              walletEligible:false,
+              walletInitialized:false,
+              sharedSubjectStatus:account.deleted?'deleted':'suspended',
+            }),
         resourceBilling({db,env:context.env},account.id,'aeris').policy(),
       ]);
       if (statement.error==='INVALID') throw new Task13Error('查询参数无效',400,'invalid_request');
+      const walletEligible = statement.ok ? (statement.walletEligible ?? true) : (statement.walletEligible ?? (statement.error==='FORBIDDEN'?false:aerisEligible));
+      const walletInitialized = statement.ok ? (statement.walletInitialized ?? true) : Boolean(statement.walletInitialized);
+      const sharedSubjectStatus = statement.ok
+        ? (statement.sharedSubjectStatus ?? 'active')
+        : (statement.sharedSubjectStatus ?? (statement.error==='FORBIDDEN'?'ineligible':'unavailable'));
+      const errorCode = statement.ok ? null : (statement.errorCode ?? statement.error ?? 'UNAVAILABLE');
       return response({ok:true,statement:statement.ok?statement:null,
-        status:statement.ok?'available':statement.error==='FORBIDDEN'?'access_required':'unavailable',policy},
+        status:statement.ok?'available':statement.error==='FORBIDDEN'?'access_required':'unavailable',
+        walletEligible,walletInitialized,sharedSubjectStatus,errorCode,policy},
         200,context,{'Cache-Control':'private, no-store'});
     }
     if (path === "/api/membership/invitation") {

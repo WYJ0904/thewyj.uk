@@ -144,7 +144,7 @@ async function prepare(db, env, input, send = walletV1) {
   let receipt = null;
   if (amountMicros || credits.length) {
     const request = { subject: op.user_id, operationId: op.id, orderId: op.id, business: "membership",
-      quoteId: "membership.v1:" + op.id, action: "membership", amountMicros, credits };
+      quoteId: "membership.v1:" + op.id, action: "membership", amountMicros, credits, autoInit: true };
     if (!walletEnabled(env)) throw pending();
     if (op.replay) receipt = await send(env, { action: "status", operationId: op.id, subject: op.user_id });
     if (!op.replay || receipt?.error === "NOT_FOUND") receipt = await send(env, request);

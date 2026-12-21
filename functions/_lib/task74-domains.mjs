@@ -13,6 +13,7 @@ import {
   signedDsAdminControl,
 } from './task74-common.mjs';
 import { getEffectiveCommercialConfig } from './task74-config.mjs';
+import { resolveRetentionPolicy } from './task74-config-runtime.mjs';
 import { readInviteOperations } from './task77-invites.mjs';
 
 const SMALL_SAMPLE_FLOOR = 10;
@@ -173,25 +174,39 @@ export async function getUnifiedUserDetail(context, actor, userId, { transport =
     FROM task12_users WHERE id=?1`).bind(userId).first();
   if (!user) throw new Task74Error('user_not_found', '用户不存在', 404);
 
-  const [memberships, sessions, orders, supportGrants, dsDetail] = await Promise.all([
-    db.prepare(`SELECT id,plan_code AS planCode,status,source,starts_at AS startsAt,expires_at AS expiresAt
+  const [memberships, sessions, orders, supportGrants, lifecycleClock, dsDetail] = await Promise.all([
+    db.prepare(`SELECT id,plan_code AS planCode,status,source,is_lifetime AS isLifetime,starts_at AS startsAt,expires_at AS expiresAt
       FROM task13_user_memberships WHERE user_id=?1 ORDER BY created_at DESC LIMIT 30`).bind(userId).all(),
     db.prepare("SELECT count(*) AS activeSessions FROM task12_sessions WHERE user_id=?1 AND revoked=0").bind(userId).first(),
     db.prepare(`SELECT id,plan_code AS planCode,status,amount_cents AS amountCents,requested_at AS requestedAt
       FROM task13_payment_orders WHERE user_id=?1 ORDER BY requested_at DESC LIMIT 20`).bind(userId).all(),
     db.prepare(`SELECT id,purpose,scopes_json AS scopesJson,status,expires_at AS expiresAt
       FROM task74_support_grants WHERE user_id=?1 ORDER BY requested_at DESC LIMIT 10`).bind(userId).all(),
+    db.prepare(`SELECT anchor,days,permanent,logged_in AS loggedIn,banned,
+        CASE WHEN days>0 AND anchor>0 THEN anchor+days*86400000 ELSE NULL END AS expectedDeletionAtMs
+      FROM task73_clocks WHERE subject=?1`).bind(userId).first().catch(() => null),
     signedDsAdminControl(context.env, 'aeris-admin-read-v1', {
       action: 'user_detail', targetSubject: userId, actorSubject: actor.id, requestId: context.data?.requestId,
     }, { transport }),
   ]);
+  const highestTier = memberships.results.some(m => m.planCode === 'all_access_lifetime') ? 'lifetime'
+    : memberships.results.some(m => m.planCode === 'all_access_monthly') ? 'full_monthly'
+      : memberships.results.length ? 'specialty' : 'none';
   return {
     aeris: {
       user: { ...user, banned: Boolean(user.banned), deleted: Boolean(user.deleted), isRootOwner: user.role === 'super_admin' },
+      highestTier,
       memberships: memberships.results,
       activeSessions: Number(sessions?.activeSessions || 0),
       recentOrders: orders.results,
       supportGrants: supportGrants.results.map(g => ({ ...g, scopes: JSON.parse(g.scopesJson || '[]') })),
+      lifecycle: lifecycleClock ? {
+        days: lifecycleClock.days,
+        exempt: Number(lifecycleClock.days) === 0 || Boolean(lifecycleClock.permanent),
+        permanent: Boolean(lifecycleClock.permanent),
+        lastLoginAt: lifecycleClock.loggedIn && lifecycleClock.anchor ? new Date(Number(lifecycleClock.anchor)).toISOString() : null,
+        expectedDeletionAt: lifecycleClock.expectedDeletionAtMs ? new Date(Number(lifecycleClock.expectedDeletionAtMs)).toISOString() : null,
+      } : null,
     },
     ds: dsDetail.ok ? dsDetail : null,
     dsStatus: dsDetail.ok ? 'available' : 'unavailable',
@@ -211,7 +226,7 @@ export async function performUnifiedUserAction(context, actor, targetUserId, pay
   }
   const target = await assertNotRootTarget(db, targetUserId, '高危账户操作');
   if (!target) throw new Task74Error('user_not_found', '目标用户不存在', 404);
-  if (['ban', 'unban', 'revoke_sessions', 'ds_restrict', 'ds_unrestrict', 'gift_code_revoke', 'membership_revoke'].includes(action)) {
+  if (['ban', 'unban', 'revoke_sessions', 'ds_restrict', 'ds_unrestrict', 'gift_code_revoke', 'membership_revoke', 'membership_grant'].includes(action)) {
     await requireTask74StepUp(context, actor, payload.grant, `user_action:${action}:${targetUserId}`);
   }
   const now = isoNow();
@@ -286,6 +301,30 @@ export async function performUnifiedUserAction(context, actor, targetUserId, pay
       reason, payload: { targetUserId }, requestId,
     });
     return { userId: targetUserId, membershipId, status: 'cancelled', updatedAt: now };
+  }
+
+  if (action === 'membership_grant') {
+    const planCode = String(payload.planCode || '').trim();
+    const days = Number(payload.days ?? 30);
+    const allowedPlans = ['trial_single_language', 'finance_monthly', 'notification_archive_access', 'dual_language_monthly', 'tools_monthly', 'all_access_monthly', 'all_access_lifetime'];
+    if (!allowedPlans.includes(planCode)) {
+      throw new Task74Error('invalid_plan', '会员套餐无效', 400);
+    }
+    const isLifetime = planCode === 'all_access_lifetime';
+    if (!isLifetime && (!Number.isSafeInteger(days) || days < 1 || days > 3650)) {
+      throw new Task74Error('invalid_duration', '会员时长须在 1–3650 天之间', 400);
+    }
+    const expiresAt = isLifetime ? '' : new Date(Date.now() + days * DAY_MS).toISOString();
+    const membershipId = `t74m_${crypto.randomUUID()}`;
+    await db.prepare(`INSERT INTO task13_user_memberships
+      (id,user_id,plan_code,status,is_lifetime,starts_at,expires_at,source,granted_by,note,metadata_json,created_at,updated_at)
+      VALUES(?1,?2,?3,'active',?4,?5,?6,'admin_grant',?7,?8,'{}',?5,?5)`)
+      .bind(membershipId, targetUserId, planCode, isLifetime ? 1 : 0, now, expiresAt, actor.id, reason).run();
+    await appendTask74Audit(db, actor, {
+      domain: 'users', action: 'membership_grant', targetType: 'membership', targetId: membershipId,
+      reason, payload: { targetUserId, planCode, isLifetime, days: isLifetime ? null : days, expiresAt }, requestId,
+    });
+    return { userId: targetUserId, membershipId, planCode, isLifetime, status: 'active', startsAt: now, expiresAt };
   }
 
   throw new Task74Error('invalid_action', `不支持的用户管理操作: ${action}`, 400);
@@ -446,7 +485,7 @@ export async function getUnifiedGrowthOverview(context, actor, { days = 30, tran
   const startIso = new Date(startMs).toISOString();
   const stopIso = new Date(stopMs).toISOString();
 
-  const [signupsRow, funnelRow, guestRow, invites, dsGrowth] = await Promise.all([
+  const [signupsRow, funnelRow, renewalRow, d7Row, d30Row, guestRow, invites, dsGrowth] = await Promise.all([
     db.prepare('SELECT count(*) AS n FROM task12_users WHERE registered_at>=?1 AND registered_at<?2')
       .bind(startIso, stopIso).first(),
     db.prepare(`WITH orders AS (
@@ -455,6 +494,28 @@ export async function getUnifiedGrowthOverview(context, actor, { days = 30, tran
         SELECT user_id,state='applied' FROM task67_operations WHERE created>=?1 AND created<?2 AND kind='wallet'
       ), f AS (SELECT user_id,max(paid) paid FROM orders GROUP BY user_id)
       SELECT count(*) AS applicants,count(*) FILTER(WHERE paid) AS buyers FROM f`).bind(startIso, stopIso).first(),
+    db.prepare(`SELECT count(*) AS renewals FROM task67_operations
+      WHERE created>=?1 AND created<?2 AND kind='renewal' AND state='applied'`).bind(startIso, stopIso).first().catch(() => null),
+    db.prepare(`WITH cohort AS (
+        SELECT id, registered_at FROM task12_users WHERE registered_at>=?1 AND registered_at<?2
+      )
+      SELECT count(*) AS cohortSize,
+        count(*) FILTER(WHERE EXISTS(
+          SELECT 1 FROM task26_learning_events e WHERE e.user_id=cohort.id AND e.kind='answer_submitted'
+            AND unixepoch(e.accepted_at) >= unixepoch(cohort.registered_at)+6*86400
+            AND unixepoch(e.accepted_at) < unixepoch(cohort.registered_at)+8*86400
+        )) AS retained
+      FROM cohort`).bind(new Date(stopMs - 38 * DAY_MS).toISOString(), new Date(stopMs - 8 * DAY_MS).toISOString()).first().catch(() => null),
+    db.prepare(`WITH cohort AS (
+        SELECT id, registered_at FROM task12_users WHERE registered_at>=?1 AND registered_at<?2
+      )
+      SELECT count(*) AS cohortSize,
+        count(*) FILTER(WHERE EXISTS(
+          SELECT 1 FROM task26_learning_events e WHERE e.user_id=cohort.id AND e.kind='answer_submitted'
+            AND unixepoch(e.accepted_at) >= unixepoch(cohort.registered_at)+29*86400
+            AND unixepoch(e.accepted_at) < unixepoch(cohort.registered_at)+31*86400
+        )) AS retained
+      FROM cohort`).bind(new Date(stopMs - 61 * DAY_MS).toISOString(), new Date(stopMs - 31 * DAY_MS).toISOString()).first().catch(() => null),
     db.prepare(`SELECT count(*) AS aiCalls,count(DISTINCT address_tag) AS hashedBuckets
       FROM task76_ai WHERE created>=?1 AND created<?2`).bind(startMs, stopMs).first().catch(() => null),
     readInviteOperations(db, { startIso, stopIso }).catch(() => null),
@@ -466,18 +527,25 @@ export async function getUnifiedGrowthOverview(context, actor, { days = 30, tran
   const signups = Number(signupsRow?.n || 0);
   const applicants = Number(funnelRow?.applicants || 0);
   const buyers = Number(funnelRow?.buyers || 0);
+  const d7Den = Number(d7Row?.cohortSize || 0);
+  const d30Den = Number(d30Row?.cohortSize || 0);
   return {
-    metricVersion: 'task74.growth.v1',
+    metricVersion: 'task74.growth.v2',
     timezone: 'UTC+8',
     range: { days: width, startIso, stopIso },
     privacy: { rawGuestIpStored: false, deviceFingerprintCollected: false },
     aeris: {
       signups,
+      renewalsApplied: Number(renewalRow?.renewals || 0),
       funnel: {
         applicants,
         buyers,
         conversionRate: suppressRatio(buyers, applicants),
         signupToBuyerRate: suppressRatio(buyers, signups),
+      },
+      retention: {
+        d7: suppressRatio(Number(d7Row?.retained || 0), d7Den),
+        d30: suppressRatio(Number(d30Row?.retained || 0), d30Den),
       },
       guestTrial: guestRow ? { aiCalls: Number(guestRow.aiCalls || 0), hashedRateLimitBuckets: Number(guestRow.hashedBuckets || 0) } : null,
       invites,
@@ -549,7 +617,7 @@ export async function actOnModerationReport(context, actor, payload, { transport
 
 // This is a dated, redacted receipt. Never expose storage paths, credentials,
 // object names or raw recovery metadata through the administration API.
-export function recoverySnapshot(text,now=Date.now()){
+export function recoverySnapshot(text, now = Date.now(), retention = { backupGeneralDays: 30, backupFinanceDays: 180 }){
   let r;
   try { r=JSON.parse(text); } catch { return {status:'unavailable'}; }
   if(r?.schema!=='task75.task74_telemetry.v1'||r.promotion!==false)return {status:'unavailable'};
@@ -565,7 +633,9 @@ export function recoverySnapshot(text,now=Date.now()){
     lastBackupAt:verified,R2:r2,Drive:drive,lastDrillAt:drill,
     backupOverdue:!paired||now-captured>86400000,drillOverdue:!drill||now-drill>14*86400000,
     financeOverdue:!time(r.financeCheckpoint?.lastCaptureAt)||now-time(r.financeCheckpoint.lastCaptureAt)>3600000,
-    backupGeneralDays:30,backupFinanceDays:180,autoCleanupEnabled:r.coverage?.autoCleanupEnabled===true};
+    backupGeneralDays:Math.max(30,Number(retention.backupGeneralDays)||30),
+    backupFinanceDays:Math.max(180,Number(retention.backupFinanceDays)||180),
+    autoCleanupEnabled:r.coverage?.autoCleanupEnabled===true};
 }
 
 export async function getUnifiedOpsOverview(context, actor, { transport = fetch } = {}) {
@@ -587,14 +657,15 @@ export async function getUnifiedOpsOverview(context, actor, { transport = fetch 
       action: 'overview_dedup', actorSubject: actor.id, requestId: context.data?.requestId,
     }, { transport }),
   ]);
+  const retPolicy = resolveRetentionPolicy(config.config);
   return {
     observedAt: isoNow(),
-    disasterRecovery:recoverySnapshot(context.env.TASK75_RECOVERY_RECEIPT),
+    disasterRecovery: recoverySnapshot(context.env.TASK75_RECOVERY_RECEIPT, Date.now(), retPolicy),
     task31OpenIncidents: incidents.results,
     featureFlags: flags.results,
     pendingOperations: pendingOps,
     task74Alerts: alerts,
-    activeConfig: { versionNumber: config.versionNumber, configSha256: config.configSha256, connected: false },
+    activeConfig: { versionNumber: config.versionNumber, configSha256: config.configSha256, connected: true, editable: true },
     channels: {
       dsAdminControl: {
         configured: context.env.DS_ADMIN_CONTROL_ENABLED === 'true' && Boolean(context.env.DS_ADMIN_CONTROL_SECRET),

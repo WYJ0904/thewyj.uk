@@ -107,7 +107,8 @@ export function resourceBilling(ports, subject, product) {
     check(typeof port === 'function', 'WALLET_UNAVAILABLE');
     let value;
     try {
-      value = await port(env, walletCommand(row, action));
+      const cmd = walletCommand(row, action);
+      value = await port(env, product === 'aeris' && action === 'reserve' ? { ...cmd, autoInit: true } : cmd);
     } catch (cause) {
       throw new Error('WALLET_UNKNOWN', { cause });
     }

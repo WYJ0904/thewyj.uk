@@ -24,16 +24,23 @@ import {
   rollbackConfigVersion,
 } from './task74-config.mjs';
 import {
+  adminInitializeWallet,
   executeWalletAdjustment,
+  getAdminWalletStatus,
   getUnifiedReconciliation,
   getUnifiedWalletOverview,
+  getWalletAdjustmentStatus,
+  listPendingWalletAdjustments,
   listUnifiedLedger,
   listUnifiedOrders,
+  listWalletUsers,
   previewWalletAdjustment,
+  reconcileWalletAdjustment,
   resolveReconciliationItem,
   reverseWalletAdjustment,
   reviewDsRechargeOrder,
 } from './task74-wallet-admin.mjs';
+import { signedDsAdminControl } from './task74-common.mjs';
 import {
   approveSupportGrantByUser,
   inspectWithSupportGrant,
@@ -182,6 +189,24 @@ export async function handleTask74Request(context, deps = {}) {
       await recheckTask74Admin(db, actor);
       return reply(data);
     }
+    if (sub === '/wallet/users' && method === 'GET') {
+      const { page, limit } = parsePagination(url.searchParams);
+      const data = await listWalletUsers(context, actor, {
+        query: url.searchParams.get('q') || '', page, limit, transport,
+      });
+      await recheckTask74Admin(db, actor);
+      return reply(data);
+    }
+    if (sub === '/wallet/status' && method === 'POST') {
+      const body = await readJsonStrict(context.request, 2048);
+      const data = await getAdminWalletStatus(context, actor, String(body.targetUserId || ''), { transport });
+      await recheckTask74Admin(db, actor);
+      return reply(data);
+    }
+    if (sub === '/wallet/initialize' && method === 'POST') {
+      const body = await readJsonStrict(context.request, 2048);
+      return reply(await adminInitializeWallet(context, actor, body, { transport }));
+    }
     if (sub === '/wallet/orders' && method === 'GET') {
       const { page, limit } = parsePagination(url.searchParams);
       const data = await listUnifiedOrders(context, actor, {
@@ -189,6 +214,16 @@ export async function handleTask74Request(context, deps = {}) {
       });
       await recheckTask74Admin(db, actor);
       return reply(data);
+    }
+    const orderDetailMatch = /^\/wallet\/orders\/([^/]+)$/u.exec(sub);
+    if (orderDetailMatch && method === 'GET') {
+      const orderId = decodeURIComponent(orderDetailMatch[1]);
+      const dsRes = await signedDsAdminControl(context.env, 'aeris-admin-read-v1', {
+        action: 'recharge_order_detail', orderId, actorSubject: actor.id, requestId: rid,
+      }, { transport });
+      await recheckTask74Admin(db, actor);
+      if (!dsRes.ok) throw new Task74Error(dsRes.error || 'order_not_found', '订单详情查询失败', dsRes.status || 404);
+      return reply(dsRes);
     }
     if (sub === '/wallet/orders/review' && method === 'POST') {
       const body = await readJsonStrict(context.request, 4096);
@@ -211,6 +246,10 @@ export async function handleTask74Request(context, deps = {}) {
       const body = await readJsonStrict(context.request, 4096);
       return reply(await resolveReconciliationItem(context, actor, body, { transport }));
     }
+    if (sub === '/wallet/adjustments/pending' && method === 'GET') {
+      const { page, limit } = parsePagination(url.searchParams, 50);
+      return reply(await listPendingWalletAdjustments(db, { page, limit }));
+    }
     if (sub === '/wallet/adjustments/preview' && method === 'POST') {
       const body = await readJsonStrict(context.request, 8192);
       return reply(await previewWalletAdjustment(context, actor, body, { transport }));
@@ -226,18 +265,26 @@ export async function handleTask74Request(context, deps = {}) {
       ).bind(limit, (page - 1) * limit).all();
       return reply({ page, limit, adjustments: results });
     }
+    const reconcileMatch = /^\/wallet\/adjustments\/([^/]+)\/reconcile$/u.exec(sub);
+    if (reconcileMatch && method === 'POST') {
+      const body = await readJsonStrict(context.request, 4096);
+      return reply(await reconcileWalletAdjustment(context, actor, decodeURIComponent(reconcileMatch[1]), body, { transport }));
+    }
     const revMatch = /^\/wallet\/adjustments\/([^/]+)\/reverse$/u.exec(sub);
     if (revMatch && method === 'POST') {
       const body = await readJsonStrict(context.request, 4096);
       return reply(await reverseWalletAdjustment(context, actor, decodeURIComponent(revMatch[1]), body, { transport }));
     }
+    const adjDetailMatch = /^\/wallet\/adjustments\/([^/]+)$/u.exec(sub);
+    if (adjDetailMatch && method === 'GET') {
+      const data = await getWalletAdjustmentStatus(context, actor, decodeURIComponent(adjDetailMatch[1]), { transport });
+      await recheckTask74Admin(db, actor);
+      return reply(data);
+    }
 
     // 4. Dynamic Commercial Config System
     if (sub === '/config' && method === 'GET') {
-      return reply({ ...await listConfigVersions(db), editable:false, connected:false });
-    }
-    if (sub.startsWith('/config/') && method !== 'GET' && context.env.WYJ_ENVIRONMENT !== 'development') {
-      return apiError('configuration_read_only','配置仅供参考，未接入业务。',409,rid);
+      return reply(await listConfigVersions(db));
     }
     if (sub === '/config/drafts' && method === 'POST') {
       const body = await readJsonStrict(context.request, 32768);
@@ -296,6 +343,7 @@ export async function handleTask74Request(context, deps = {}) {
     if (sub === '/finance/export' && method === 'GET') {
       const exp = await exportFinanceReport(context, actor, {
         format: url.searchParams.get('format') || 'json',
+        granularity: url.searchParams.get('granularity') || 'summary',
         days: url.searchParams.get('days'),
         from: url.searchParams.get('from') || '',
         to: url.searchParams.get('to') || '',
@@ -425,11 +473,26 @@ export async function handleTask74Request(context, deps = {}) {
     if (sub === '/audit/verify' && method === 'GET') {
       return reply(await verifyTask74AuditChain(db));
     }
+    if (sub === '/audit/ds' && method === 'GET') {
+      const { page, limit } = parsePagination(url.searchParams);
+      const dsRes = await signedDsAdminControl(context.env, 'aeris-admin-read-v1', {
+        action: 'audit_list', page, limit, actorSubject: actor.id, requestId: rid,
+      }, { transport });
+      await recheckTask74Admin(db, actor);
+      return reply({
+        page, limit,
+        dsStatus: dsRes.ok ? 'available' : 'unavailable',
+        entries: dsRes.ok ? (dsRes.entries || []) : null,
+      });
+    }
 
     return apiError('not_found', 'Task74 管理接口不存在', 404, rid);
   } catch (error) {
     if (error instanceof Task74Error) {
-      return apiError(error.code, error.message, error.status, rid, { retryable: error.retryable });
+      return apiError(error.code, error.message, error.status, rid, {
+        retryable: error.retryable,
+        details: error.details,
+      });
     }
     return apiError('task74_internal_error', '运营后台服务暂不可用', 503, rid, { retryable: true });
   }

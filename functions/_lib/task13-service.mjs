@@ -29,6 +29,7 @@ import {
 import { accountPayload, isAdminAccount, isOwnerAccount } from "./task12-model.mjs";
 import { userById } from "./task12-service.mjs";
 import { emitSystemNotification, formatEventTimeLabel, hasTask34 } from "./task34-notifications.mjs";
+import { getEffectiveConfigSnapshot, resolveMembershipPlanPriceCents } from "./task74-config-runtime.mjs";
 
 const MAX_QR_BYTES = 3 * 1024 * 1024;
 const HONG_KONG_OFFSET_MS = 8 * 60 * 60 * 1000;
@@ -254,17 +255,24 @@ export async function ensureTask13Schema(db) {
 }
 
 export async function listMembershipPlans(db, includeHidden = false) {
-  const rows = await all(db, `SELECT * FROM task13_membership_plans
-    ${includeHidden ? "" : "WHERE purchasable = 1"}
-    ORDER BY priority DESC, code`);
-  const entitlements = await all(db, `SELECT plan_code, entitlement_code
-    FROM task13_membership_entitlements ORDER BY plan_code, entitlement_code`);
+  const [rows, entitlements, configSnap] = await Promise.all([
+    all(db, `SELECT * FROM task13_membership_plans
+      ${includeHidden ? "" : "WHERE purchasable = 1"}
+      ORDER BY priority DESC, code`),
+    all(db, `SELECT plan_code, entitlement_code
+      FROM task13_membership_entitlements ORDER BY plan_code, entitlement_code`),
+    getEffectiveConfigSnapshot(db),
+  ]);
   const byPlan = new Map();
   for (const item of entitlements) {
     if (!byPlan.has(item.plan_code)) byPlan.set(item.plan_code, []);
     byPlan.get(item.plan_code).push(item);
   }
-  return rows.filter(row => includeHidden || SOLD_PLAN_SET.has(row.code)).map((row) => publicPlanPayload(row, byPlan.get(row.code) || []));
+  return rows.filter(row => includeHidden || SOLD_PLAN_SET.has(row.code)).map((row) => {
+    const effectiveCents = resolveMembershipPlanPriceCents(row.code, Number(row.price_cents), configSnap.config);
+    const payload = publicPlanPayload({ ...row, price_cents: effectiveCents }, byPlan.get(row.code) || []);
+    return { ...payload, config_version: configSnap.versionNumber, config_sha256: configSnap.configSha256 };
+  });
 }
 
 export function publicPaymentMethods() {
@@ -463,10 +471,12 @@ export async function createPaymentOrder(db, account, input, env = {}) {
   if (!account || account.deleted || account.banned) throw new Task13Error("账户不可用", 403, "account_unavailable");
   if (account.is_super_admin) throw new Task13Error("管理员账户不能购买会员", 409, "payment_user_invalid", false, false, "admin");
   const plan = await planRow(db, input.plan, { purchasable: true });
+  const configSnap = await getEffectiveConfigSnapshot(db);
+  const effectivePriceCents = resolveMembershipPlanPriceCents(plan.code, Number(plan.price_cents), configSnap.config);
   await checkPurchase(db, account.id);
   const renew = renewChoice(input.auto_renew);
   if (plan.code === "all_access_monthly") {
-    if (plan.price_cents !== 3000) throw new Task13Error("全功能价格配置错误", 409, "plan_invalid");
+    if (!Number.isSafeInteger(effectivePriceCents) || effectivePriceCents <= 0) throw new Task13Error("全功能价格配置错误", 409, "plan_invalid");
     if (!walletEnabled(env) && await first(db, `SELECT id FROM task13_user_memberships
       WHERE user_id=? AND status='active' AND expires_at>? AND source IN ('wallet','payment')
       AND plan_code IN ('finance_monthly','tools_monthly','dual_language_monthly','notification_archive_access','trial_single_language') LIMIT 1`, [account.id, isoNow()])) {
@@ -514,7 +524,7 @@ export async function createPaymentOrder(db, account, input, env = {}) {
         ?14, ?15, ?16, 'pending_payment', ?17, ?18, ?17)`)
         .bind(
           id, orderNumber, account.id, account.username, plan.code, plan.name,
-          Number(plan.price_cents), plan.currency, Number(plan.lifetime), Number(plan.duration_months),
+          effectivePriceCents, plan.currency, Number(plan.lifetime), Number(plan.duration_months),
           JSON.stringify(entitlements), plan.description, trialLanguage,
           method, qrResourceId, paymentNote, now, expiresAt,
         ),
