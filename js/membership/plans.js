@@ -90,8 +90,15 @@ export function createAiSettings({ state, api, apiGet }) {
     if(recovery)recovery.hidden=true;
     form.reset();
     field('aiChoice').replaceChildren();
-    for (const id of ['aiRemaining','aiReset','aiTerms','aiNotice','aiBillingHelp']) field(id).textContent = '';
+    for (const id of ['aiRemaining','aiReset','aiTerms','aiModelNotice','aiNotice','aiBillingHelp']) field(id).textContent = '';
   }
+  function showModelNotice() {
+    const item = data.options.find(option => option.id === field('aiChoice').value);
+    const status = field('aiModelNotice');
+    status.textContent = item?.notice ? t('error.' + item.notice) : '';
+    status.hidden = !item?.notice;
+  }
+  field('aiChoice').addEventListener('change',showModelNotice);
   function render(preserve) {
     const select = field('aiChoice');
     const model = preserve ? select.value : data.model;
@@ -109,6 +116,7 @@ export function createAiSettings({ state, api, apiGet }) {
       return option;
     }));
     select.value = model;
+    showModelNotice();
     const remaining = waived ? [] : [t('ai.week',{left:money(Math.max(0,data.weekly-data.weeklyUsed)),total:money(data.weekly)})];
     if (data.rolling !== null) remaining.push(t('ai.rolling',{left:money(Math.max(0,data.rolling-data.rollingUsed))}));
     field('aiRemaining').textContent = waived ? t('ai.waived') : remaining.join(' · ');

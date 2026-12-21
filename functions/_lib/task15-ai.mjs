@@ -1,5 +1,5 @@
 import { metered, unified } from "./task70-ai.mjs";
-import { selectedModel } from "./task70-providers.mjs";
+import { gpt, gptError, selectedModel } from "./task70-providers.mjs";
 import { featureFlags, sha256Hex } from "./cloudflare-foundation.mjs";
 import { checkAiCostPolicy, estimateAiTokensFromText, recordMeteredUsage } from "./task32-service.mjs";
 import {
@@ -44,7 +44,9 @@ function resultObject(value) {
   return root;
 }
 
-function aiFailure(error) {
+function aiFailure(error, model) {
+  const code = gptError(error) || (model === gpt && error?.code === 'ai_timeout' && 'gpt_failed');
+  if (code) return new Task15Error("GPT 暂不可用", code === "gpt_access" ? 403 : 409, code);
   if (error instanceof Task15Error) return error;
   if (['SPENDING_LIMIT','AUTOMATIC_OFF','PAID_DISABLED','INSUFFICIENT_FUNDS','FORBIDDEN'].includes(error?.message))
     return new Task15Error("请在会员与权益中检查 AI 额度、自动扣费和余额。",402,"ai_payment_required");
@@ -215,7 +217,7 @@ export async function runStructuredAi(context, options) {
   if (cached && options.validate(cached)) {
     if (active) {
       try { await metered(context, options.account, 'learning', model, null, { cached:entry.usage, part:taskType }); }
-      catch (error) { throw aiFailure(error); }
+      catch (error) { throw aiFailure(error, model); }
     }
     if (!active) await recordCacheHit(db, [globalScope, userScope]).catch(() => undefined);
     return { result: cached, cacheHit: true, model };
@@ -282,7 +284,7 @@ export async function runStructuredAi(context, options) {
       releaseImmediately = false;
     }
     if (!active) await usageOutcome(db, scopes, "failure", Date.now() - started).catch(() => undefined);
-    throw aiFailure(error);
+    throw aiFailure(error, model);
   } finally {
     if (releaseImmediately) await releaseLease(db, lease).catch(() => undefined);
   }

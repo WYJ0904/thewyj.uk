@@ -80,18 +80,37 @@ test('Task67 trusted grant → Task69 → Task68 signed DS wallet → inbox → 
     assert.equal(await db.prepare('SELECT count(*) n FROM task27_notifications').first('n'), 1);
     if (process.env.TASK70_JOINT) {
       const intent = { action:'dispatch',subject,id:'a'.repeat(64),paidMember:true,model:'gpt-5.4-mini',input:100,output:20 };
-      assert.equal((await aiV1(env,intent)).ok,false);
+      const { aiSettings, metered } = await import('../functions/_lib/task70-ai.mjs');
+      const ctx = { env:{...env,WYJ_DB:db,TASK70_AI_ENABLED:'true',TASK70_PAID_ENABLED:'true'},data:{requestId:'denied'} };
+      const actor = {id:subject};
+      const status = async changes => (await aiSettings(ctx,actor,changes,'zh-CN')).options.find(o=>o.id===intent.model);
+      const pending = await status();
+      assert.equal(pending.reason,null);
+      assert.equal(pending.notice,'gpt_pending');
+      assert.equal((await aiV1(env,intent)).error,'gpt_price');
       await remote.prepare(`INSERT INTO ds_openai_price_versions(model_external_id,version,input_micros_per_million,
         cached_input_micros_per_million,output_micros_per_million,context_tokens,max_output_tokens,source_url,verified_at)
         VALUES('gpt-5.4-mini','joint',750000,75000,4500000,10000,1000,'https://developers.openai.com/api/docs/pricing',unixepoch()-10)`).run();
       await remote.prepare(`INSERT INTO ds_openai_budget_periods(id,organization_id,project_id,starts_at,ends_at,granted_micros,
         balance_verified_at,monthly_budget_micros,daily_budget_micros,request_limit_micros,max_concurrent,enabled)
         VALUES('test','org-fixture','proj_fixture',unixepoch()-60,unixepoch()+600,100000000,unixepoch()-10,100000000,5000000,500000,2,1)`).run();
-      assert.equal((await aiV1({...env,DS_SHARED_WALLET_SECRET:randomBytes(32).toString('base64url')},intent)).ok,false);
+      const invalid = {...env,DS_SHARED_WALLET_SECRET:randomBytes(32).toString('base64url')};
+      assert.equal((await aiV1(invalid,intent)).error,'UNAVAILABLE');
+      assert.equal((await status()).notice,'gpt_price');
+      await remote.prepare("UPDATE ds_openai_budget_periods SET ends_at=unixepoch()-1").run();
+      const option = await status({model:intent.model,automatic:true,limitMicros:null,revision:0});
+      assert.equal(option.notice,'gpt_exhausted');
+      assert.equal(option.reason,null);
+      assert.equal(await db.prepare('SELECT model FROM task70_preferences WHERE subject=?').bind(subject).first('model'),intent.model);
+      const before = await walletV1(env,{subject,action:'balance'});
+      await assert.rejects(metered(ctx,actor,'learning',intent.model,{messages:[],max_tokens:10}),/gpt_exhausted/);
+      assert.equal(await db.prepare('SELECT COUNT(*) n FROM task70_ai').first('n'),0);
+      assert.equal(await remote.prepare('SELECT COUNT(*) n FROM ds_openai_usage_reservations').first('n'),0);
+      assert.deepEqual(await walletV1(env,{subject,action:'balance'}),before);
+      await remote.prepare("UPDATE ds_openai_budget_periods SET ends_at=unixepoch()+600").run();
       assert.equal((await aiV1(env,intent)).ok,true);
       assert.equal((await aiV1(env,intent)).ok,false);
       assert.equal((await aiV1(env,{ ...intent,action:'finish',input:40,cached:0,output:2,reasoning:0,upstream:'resp_joint' })).usdMicros,39);
-      const { metered } = await import('../functions/_lib/task70-ai.mjs');
       const ports={db,env:{...env,TASK70_PAID_ENABLED:'true'},walletV1,membershipForBilling,now:Date.now,
         aiCatalog:(lines,now)=>lines.map((line,i)=>({...line,policy:'aeris-cost.v1',currency:'USD',version:'fixture',
           rateId:'synthetic',effectiveFrom:now,validUntil:now+60000,verifiedAt:now,retrievedAt:now,snapshotSha256:'a'.repeat(64),

@@ -4,7 +4,7 @@ import { POINTS_BY_ID } from "./task26-catalog.mjs";
 import { readMastery } from "./task26-service.mjs";
 import { membershipForBilling } from "./task67-entitlements.mjs";
 import { limits, metered, recoverAi, unified } from "./task70-ai.mjs";
-import { basic, selectedModel, selectable } from "./task70-providers.mjs";
+import { basic, gptError, selectedModel, selectable } from "./task70-providers.mjs";
 import { admitSql, sharedBase, sharedEnabled, storageV1 } from "./task71-storage.mjs";
 import { protectedStorage } from "./task72-renewals.mjs";
 import { revokeShare } from "./task22-service.mjs";
@@ -1821,6 +1821,8 @@ export async function generateAttemptCoaching(context, actor, attemptId, input =
         details: { operation_id: operationId },
       });
     }
+    const reason = gptError(err);
+    if (reason) throw new Task81Error(reason, "GPT 暂不可用", 409);
     const code = String(err?.message || err?.code || "ai_billing_rejected");
     const status = /DUPLICATE/i.test(code) ? 409 : /PAID_DISABLED|MODEL_UNAVAILABLE|PRICE_UNVERIFIED/i.test(code) ? 409 : 402;
     throw new Task81Error("coaching_rejected", "AI 辅导未获计费或模型放行", status, {

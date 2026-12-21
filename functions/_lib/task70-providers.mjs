@@ -7,7 +7,15 @@ export const receiptVision = '@cf/meta/llama-3.2-11b-vision-instruct';
 export const basic = '@cf/ibm-granite/granite-4.0-h-micro';
 export const embedding = '@cf/baai/bge-m3';
 export const speech = 'azure/speech-neural';
-const gpt = 'gpt-5.4-mini';
+export const gpt = 'gpt-5.4-mini';
+const gptErrors = new Set(['gpt_pending','gpt_exhausted','gpt_closing','gpt_period_limit','gpt_daily',
+  'gpt_request','gpt_concurrent','gpt_held','gpt_changed','gpt_price','gpt_access','gpt_config','gpt_context',
+  'gpt_failed','GPT_BUDGET_UNAVAILABLE']);
+
+export function gptError(error) {
+  if (gptErrors.has(error?.message)) return error.message;
+  return error?.gptFailure ? 'gpt_failed' : null;
+}
 const gemini = 'gemini-3.1-flash-lite';
 const flash = 'deepseek-flash';
 const models = new Map([
@@ -25,7 +33,7 @@ export function selectable(env, member) {
   return [...models].filter(([id]) => id !== embedding && id !== speech).map(([id,[provider,,name,key]]) => ({
     id, name, provider, basic: id === basic,
     reason: id === gpt && !member.paidMember ? 'membership' :
-      key && (!env[key] || env.DS_SHARED_WALLET_ENABLED !== 'true') ? 'unavailable' : null,
+      key && (env.DS_SHARED_WALLET_ENABLED !== 'true' || (id !== gpt && !env[key])) ? 'unavailable' : null,
   }));
 }
 
@@ -60,7 +68,11 @@ export async function pricesFor(env, member, lines, at) {
   }
   check(!selectable(env,member).find(m => m.id === model)?.reason,'MODEL_UNAVAILABLE');
   const result = await aiV1(env,{ action:'catalog',subject:member.userId,paidMember:member.paidMember,model });
-  check(result.ok && result.prices?.length === lines.length,'PRICE_UNVERIFIED');
+  if (model === gpt) {
+    check(result.ok,result.error === 'UNAVAILABLE' ? 'GPT_BUDGET_UNAVAILABLE' : result.error);
+    check(Array.isArray(result.prices) && result.prices.length === lines.length,'gpt_price');
+    check(env.TASK70_OPENAI_KEY,'gpt_config');
+  } else check(result.ok && result.prices?.length === lines.length,'PRICE_UNVERIFIED');
   // Reviewed supplier list rates only. Aeris locks its own finance FX and multiplier.
   return result.prices.map(price => ({ ...price, policy:'aeris-cost.v1' }));
 }
@@ -92,22 +104,31 @@ export async function invoke(env, member, id, lines, input, beforeSend) {
   const secret = env[models.get(model)[3]];
   const intent = { id, model, subject:member.userId, paidMember:member.paidMember };
   const messages = [...input.messages, { role:'user',content:'Return only JSON matching this schema: ' +
-    JSON.stringify(input.response_format.json_schema) }];
+    JSON.stringify(model === gpt && !input.response_format ? {type:'object'} : input.response_format.json_schema) }];
   if (model === gpt) {
+    check(member.paidMember,'gpt_access');
+    check(secret,'gpt_config');
     const body = { model, store:false, input:messages, reasoning:{effort:'none'}, max_output_tokens:input.max_tokens,
       text:{format:{type:'json_object'}}, service_tier:'default' };
     const hold = await aiV1(env,{ ...intent, action:'dispatch',input:lines[0].maxUnits,output:lines[1].maxUnits });
-    check(hold.ok && hold.organizationId && hold.projectId, 'GPT_BUDGET_UNAVAILABLE');
+    check(hold.ok,hold.error === 'UNAVAILABLE' ? 'GPT_BUDGET_UNAVAILABLE' : hold.error);
+    check(/^org[-_][A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(hold.organizationId)
+      && /^proj_[A-Za-z0-9][A-Za-z0-9_-]{0,95}$/.test(hold.projectId),'gpt_config');
     await beforeSend();
-    const r = await post('https://api.openai.com/v1/responses',{ Authorization:'Bearer '+secret,
-      'OpenAI-Organization':hold.organizationId,'OpenAI-Project':hold.projectId },body);
-    check(r.service_tier === 'default' && [gpt,'gpt-5.4-mini-2026-03-17'].includes(r.model),'SUPPLIER_UNKNOWN');
-    const u = r.usage;
-    const receipt = await aiV1(env,{ ...intent, action:'finish',input:u.input_tokens,cached:u.input_tokens_details.cached_tokens,
-      output:u.output_tokens,reasoning:u.output_tokens_details.reasoning_tokens ?? 0,upstream:r.id });
-    check(receipt.ok && natural(receipt.usdMicros),'SUPPLIER_UNKNOWN');
-    return { response:r.output.flatMap(x => x.content || []).find(x => x.type === 'output_text')?.text,
-      usage:{ prompt_tokens:u.input_tokens, completion_tokens:u.output_tokens }, supplierUsdMicros:receipt.usdMicros };
+    try {
+      const r = await post('https://api.openai.com/v1/responses',{ Authorization:'Bearer '+secret,
+        'OpenAI-Organization':hold.organizationId,'OpenAI-Project':hold.projectId },body);
+      check(r.service_tier === 'default' && [gpt,'gpt-5.4-mini-2026-03-17'].includes(r.model),'SUPPLIER_UNKNOWN');
+      const u = r.usage;
+      const receipt = await aiV1(env,{ ...intent, action:'finish',input:u.input_tokens,cached:u.input_tokens_details.cached_tokens,
+        output:u.output_tokens,reasoning:u.output_tokens_details.reasoning_tokens ?? 0,upstream:r.id });
+      check(receipt.ok && natural(receipt.usdMicros),'SUPPLIER_UNKNOWN');
+      return { response:r.output.flatMap(x => x.content || []).find(x => x.type === 'output_text')?.text,
+        usage:{ prompt_tokens:u.input_tokens, completion_tokens:u.output_tokens }, supplierUsdMicros:receipt.usdMicros };
+    } catch {
+      // Keep the reconciliation marker even when the UI reports a failed generation.
+      throw Object.assign(new Error('SUPPLIER_UNKNOWN'), { gptFailure:true });
+    }
   }
   await beforeSend();
   if (model === gemini) {

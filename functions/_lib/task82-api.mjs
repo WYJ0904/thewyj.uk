@@ -6,7 +6,7 @@ import { readFeatureSnapshot } from './task25-service.mjs';
 import { POINTS_BY_ID } from './task26-catalog.mjs';
 import { membershipForBilling } from './task67-entitlements.mjs';
 import { metered, unified } from './task70-ai.mjs';
-import { basic, selectedModel, selectable } from './task70-providers.mjs';
+import { basic, gptError, selectedModel, selectable } from './task70-providers.mjs';
 import { protectedStorage } from './task72-renewals.mjs';
 import {
   DEFAULT_RETENTION_DAYS,
@@ -132,11 +132,12 @@ async function generate(context, actor, stats, model, locale) {
     const checked = validateDiagnosisAiOutput(raw, stats);
     await db.prepare("UPDATE task82_reports SET status='ready',report=? WHERE id=? AND user_id=? AND status='processing'")
       .bind(checked.text, claim.id, actor.id).run();
-  } catch {
+  } catch (error) {
     const bill = await db.prepare('SELECT state FROM task70_ai WHERE id=?').bind(id).first();
     const status = !authorized && (!bill || bill.state === 'void') ? 'declined' : 'review';
     await db.prepare("UPDATE task82_reports SET status=? WHERE id=? AND user_id=? AND status='processing'")
       .bind(status, claim.id, actor.id).run();
+    if (status === 'declined') return gptError(error);
   }
 }
 
@@ -724,7 +725,8 @@ export async function handleTask82Request(context) {
   const model = data.days || data.skill ? null : await modelFor(context, actor);
   if (post) {
     if (!model || model.id !== data.model || !stats.attempts || data.cursor !== stats.cursor) return fail(409);
-    await generate(context, actor, stats, model.id, data.locale);
+    const reason = await generate(context, actor, stats, model.id, data.locale);
+    if (reason) return err(reason, 'GPT unavailable', 409);
   }
   const { results } = await db.prepare(`SELECT ${columns} FROM task82_reports
     WHERE user_id=? AND language=? AND id<? ORDER BY id DESC LIMIT 11`)
