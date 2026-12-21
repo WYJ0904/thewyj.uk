@@ -105,7 +105,7 @@ async function setupDb(t) {
   const execSql = (sql) => db.exec(sql.split(/\r?\n/).filter((l) => !l.trim().startsWith("--")).join(" "));
   await execSql(BASE_SCHEMA);
   await execSql(await readFile("cloudflare/migrations/0084_task83_clip_notes.sql", "utf8"));
-  await execSql(await readFile("cloudflare/migrations/0093_task83_import_completion.sql", "utf8"));
+  await db.exec((await readFile("cloudflare/migrations/0095_task83_import_completion.sql", "utf8")).replace(/\r?\n/g, " "));
   return db;
 }
 

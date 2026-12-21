@@ -1,6 +1,6 @@
 # Task83 网页剪藏与财务智能导入 — API 与前端接入合同
 
-> 状态：后端候选已实现（分支 `antigravity/task83-import-completion`），基于最新 `origin/main`（`f1b073e1`），新增迁移 `cloudflare/migrations/0093_task83_import_completion.sql`。未合并 `main`，未改动生产数据库，未开启真实付费供应商。所有 UI / HTML / CSS / 动效 / 前端交互 / Android 原生代码均由 Codex 负责。
+> 状态：后端候选已实现（分支 `antigravity/task83-import-completion`），基于最新 `origin/main`（`f1b073e1`），新增迁移 `cloudflare/migrations/0095_task83_import_completion.sql`。未合并 `main`，未改动生产数据库，未开启真实付费供应商。所有 UI / HTML / CSS / 动效 / 前端交互 / Android 原生代码均由 Codex 负责。
 
 ## 1. 通用约定与开关
 
@@ -8,15 +8,17 @@
   - Task83-A 沿用 `handleTask48KnowledgeRequest`（同源校验、Task12 登录态、D1 限流、私有 `no-store` / `noindex` 响应头）。
   - Task83-B 沿用 `handleTask16Request`（同源校验、Task12 登录态、Task13 财务权益校验 `finance_access`、货币能力校验 `moneyCapability`）。
 - **功能开关与迁移**：
-  - 必须先应用 `0084_task83_clip_notes.sql` 与 `0093_task83_import_completion.sql`。
+  - 必须先应用 `0084_task83_clip_notes.sql` 与 `0095_task83_import_completion.sql`。
   - Task83-A：`TASK83_CLIP=1`（笔记同步另需 `TASK83_NOTES=1`）。
   - Task83-B：`TASK83B_IMPORT=1`。
   - 截图识别：另需 `TASK83B_VISION_REVIEWED=1`、`TASK70_AI_ENABLED=true`、`FINANCE_AI_ENABLED=true`、`env.AI` 绑定以及 `task69-catalog.mjs` 对视觉模型的已核价条目。**当前未核准 Cloudflare 视觉模型（403/5016 许可限制且未核价），真实截图识别保持关闭。**
 - **迁移编号协调**：
-  - `0090`：`0090_task72_interval_sources.sql`（注：Task81 分支 PR #298 占用了旧 `0090`，合并前需重新编号）
-  - `0091`：`0091_v70_admin_backend_completion.sql`
-  - `0092`：`0092_v70_protection_terms.sql`（注：Task82 分支 PR #304 占用了旧 `0092`，合并前需重新编号）
-  - `0093`：`0093_task83_import_completion.sql`（本任务新增，纯增量，无历史迁移覆盖）
+  - `0090`：`0090_task72_interval_sources.sql`（`origin/main`）
+  - `0091`：`0091_v70_admin_backend_completion.sql`（`origin/main`）
+  - `0092`：`0092_v70_protection_terms.sql`（`origin/main`）
+  - `0093`：`0093_task81_listening_speaking.sql`（Codex PR #307 联合集成）
+  - `0094`：`0094_task82_diagnosis_completion.sql`（Codex PR #307 联合集成）
+  - `0095`：`0095_task83_import_completion.sql`（本任务 PR #306 新增，纯增量，无历史迁移覆盖）
 - **Task72 存储保护期**：
   - Task83-A **禁止**（`403 storage_protected`）：`POST /clips`、`POST /clips/:id/attach`、`PATCH /clips/:id`、`POST /clips/sync`、`POST /clips/:id/annotations`、`PATCH /clips/:id/annotations/:annId`、`POST /clip-note`。
   - Task83-A **保留允许**：全部 `GET`（列表、详情、版本、搜索、导出、同步拉取）、`DELETE` / `POST .../delete`、`POST .../abort`。
@@ -122,7 +124,7 @@
 
 ## 5. 迁移与回滚顺序
 
-1. **升级顺序**：确认 `0084_task83_clip_notes.sql` 已应用 → 应用 `0093_task83_import_completion.sql` → 部署代码（保持 `TASK83_CLIP` / `TASK83_NOTES` / `TASK83B_IMPORT` 按需开启，`TASK83B_VISION_REVIEWED` 保持关闭）。
+1. **升级顺序**：确认 `0084_task83_clip_notes.sql`（以及 `0093` Task81、`0094` Task82）已应用 → 应用 `0095_task83_import_completion.sql` → 部署代码（保持 `TASK83_CLIP` / `TASK83_NOTES` / `TASK83B_IMPORT` 按需开启，`TASK83B_VISION_REVIEWED` 保持关闭）。
 2. **回滚策略**：关闭环境变量 `TASK83_CLIP`、`TASK83_NOTES`、`TASK83B_IMPORT` 即可即时停用全部新入口，存量 Task48 文档与 Task16 账本记录保留不受影响；无需执行破坏性 `DROP TABLE`。
 
 ---

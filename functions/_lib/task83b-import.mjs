@@ -45,7 +45,7 @@ export async function hasTask83bSchema(db) {
 
 async function requireSchema(db) {
   if (!(await hasTask83bSchema(db))) {
-    throw fail("import_schema_not_ready", "财务导入数据库尚未完成迁移（需要 0093）", 503);
+    throw fail("import_schema_not_ready", "财务导入数据库尚未完成迁移（需要 0095）", 503);
   }
 }
 

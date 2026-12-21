@@ -120,7 +120,7 @@ export async function hasTask83ClipsSchema(db) {
 
 async function requireSchema(db) {
   if (!(await hasTask83ClipsSchema(db))) {
-    throw fail("clip_schema_not_ready", "剪藏数据库尚未完成迁移（需要 0093）", 503);
+    throw fail("clip_schema_not_ready", "剪藏数据库尚未完成迁移（需要 0095）", 503);
   }
 }
 

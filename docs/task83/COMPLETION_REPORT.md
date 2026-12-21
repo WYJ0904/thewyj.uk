@@ -2,8 +2,8 @@
 
 - **分支**：`antigravity/task83-import-completion`
 - **基线**：`origin/main`（`f1b073e1`，PR #305 合并后）
-- **新增迁移**：`cloudflare/migrations/0093_task83_import_completion.sql`
-  - 迁移编号说明：`0090` 为 `0090_task72_interval_sources.sql`（Task81 PR #298 占用旧 `0090`），`0091` 为 `0091_v70_admin_backend_completion.sql`，`0092` 为 `0092_v70_protection_terms.sql`（Task82 PR #304 占用旧 `0092`）。`0093` 当前无冲突，纯增量追加，不覆盖任何历史迁移。
+- **新增迁移**：`cloudflare/migrations/0095_task83_import_completion.sql`
+  - 迁移编号说明：`0090` 为 `0090_task72_interval_sources.sql`（`origin/main`），`0091` 为 `0091_v70_admin_backend_completion.sql`（`origin/main`），`0092` 为 `0092_v70_protection_terms.sql`（`origin/main`），`0093` 为 `0093_task81_listening_speaking.sql`（Codex PR #307 联合集成），`0094` 为 `0094_task82_diagnosis_completion.sql`（Codex PR #307 联合集成）。Task83 使用 `0095_task83_import_completion.sql`，纯增量追加，不覆盖任何历史迁移，全部注释使用 `/* ... */` 块注释以兼容单行 SQL 执行器。
 - **边界遵守**：未修改 UI、CSS、动效、前端交互、`sw.js` 或 Android 原生代码；未修改 Codex 工作树；未合并 `main`；未改动生产数据库；未绕过 Cloudflare 视觉模型 403/5016 许可限制。
 
 ## 一、原始需求逐项覆盖矩阵
@@ -19,7 +19,7 @@
 | 知识库联动（搜索/标签/分类/收藏/归档/进度） | 仅 Task48 基础列表与单笔记 | 复用 Task48 FTS5 + `tags`/`category`/`favorite`/`archived`/`reading_progress`/`last_chunk_id` | 后端完成（已测） |
 | 笔记与标注持久化 | `0084` 单笔记 | 保留 `task83_clip_notes` 并新增 `task83_clip_annotations` 乐观锁 CRUD | 后端完成（已测） |
 | 原始来源跳转安全 | 前端 `safeSource` | 后端 `sanitizeSourceUrl` 拒 `javascript:`/`data:`/凭据/控制字符 | 后端完成（已测） |
-| 删除原文后级联与墓碑 | 仅 `0084` 删除笔记 | 迁移 `0093` 触发器清空摘要/链接/标注并向 `task83_clip_sync_changes` 写入删除墓碑 | 后端完成（已测） |
+| 删除原文后级联与墓碑 | 仅 `0084` 删除笔记 | 迁移 `0095` 触发器清空摘要/链接/标注并向 `task83_clip_sync_changes` 写入删除墓碑 | 后端完成（已测） |
 | 离线与跨设备增量同步 | 仅单条 `POST /clip-note` | `GET /clips/sync` 游标拉取 + `POST /clips/sync` 幂等重放、冲突细节、墓碑下发（明确不承诺离线实时撤权） | 后端完成（已测） |
 | 离线加密容器 / 冷启动 / 系统分享菜单 | 已有 `kb.clip.offline.v1` + SW Share Target | 维持不变；实机冷启动与系统菜单需 Codex / 真机验证 | 依赖前端/真机 |
 | Task71/72 容量与保护期 | Task48 既有接入 | 保护期禁写（`403 storage_protected`），保留读/导出/取消/删除 | 后端完成 |
@@ -43,8 +43,8 @@
 
 1. **Cloudflare 视觉模型 403/5016 许可限制**：未代所有者同意协议，未向 `task69-catalog.mjs` 添加未核价视觉模型；真实截图识别保持关闭，仅完成门禁、校验与模拟供应商测试。
 2. **真实脱敏账单与真实供应商账单**：未读取真实用户账单，未产生真实外部 AI 调用费用。
-3. **前端接入与真机验收**：Codex 需按 [API_AND_FRONTEND_CONTRACT.md](file:///C:/Users/78252/.gemini/antigravity/worktrees/thewyj.uk/antigravity-task83-import-completion/docs/task83/API_AND_FRONTEND_CONTRACT.md) 完成前端对接、三语 UI、SW 资源摘要重算、PWA 离线冷启动与 Android/iOS 系统分享菜单实机验证。
-4. **Task81/Task82 合并顺序**：PR #298（Task81 旧 `0090`）与 PR #304（Task82 旧 `0092`）合并前需自行重新编号，本 PR 使用 `0093`。
+3. **前端接入与真机验收**：Codex 需按 [API_AND_FRONTEND_CONTRACT.md](API_AND_FRONTEND_CONTRACT.md) 完成前端对接、三语 UI、SW 资源摘要重算、PWA 离线冷启动与 Android/iOS 系统分享菜单实机验证。
+4. **Task81/Task82/Task83 合并顺序**：Codex PR #307（`codex/v70-learning-integration`）已接管 Task81（`0093`）与 Task82（`0094`）；本 PR（Task83）已将未执行候选迁移重编号为 `0095`，无编号冲突。
 
 ## 三、历史豁免与冻结保留
 

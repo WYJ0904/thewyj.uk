@@ -1,11 +1,11 @@
--- Task83 Web Clipper & Finance Import Completion
--- Migration number: 0093 (0090=task72/task81-pending, 0091=admin, 0092=protection-terms/task82-pending)
--- Strictly additive; preserves 0084_task83_clip_notes.sql and all historical tables.
+/* Task83 Web Clipper & Finance Import Completion
+   Migration number: 0095 (0090=task72, 0091=admin, 0092=protection-terms, 0093=task81, 0094=task82)
+   Strictly additive; preserves 0084_task83_clip_notes.sql and all historical tables. */
 
 INSERT OR IGNORE INTO task48_metadata (key, value)
 VALUES ('task83_clips_schema_version', '1');
 
--- ==================== Task83-A: Web Clipper Registry, Versions & Sync ====================
+/* ==================== Task83-A: Web Clipper Registry, Versions & Sync ==================== */
 
 CREATE TABLE IF NOT EXISTS task83_clips (
   id TEXT PRIMARY KEY,
@@ -42,8 +42,8 @@ CREATE TABLE IF NOT EXISTS task83_clips (
   UNIQUE (user_id, idempotency_key)
 ) STRICT;
 
--- Prevent cross-device concurrent duplicate clips for the same canonical URL + content digest.
--- Same URL with different content_sha256 is permitted and recorded as a new version_number.
+/* Prevent cross-device concurrent duplicate clips for the same canonical URL + content digest.
+   Same URL with different content_sha256 is permitted and recorded as a new version_number. */
 CREATE UNIQUE INDEX IF NOT EXISTS idx_task83_clips_active_digest
   ON task83_clips(user_id, url_hash, content_sha256)
   WHERE status = 'active' AND content_sha256 != '';
@@ -118,8 +118,8 @@ CREATE TABLE IF NOT EXISTS task83_clip_sync_operations (
   PRIMARY KEY (user_id, operation_id)
 ) STRICT;
 
--- When a Task48 document is soft-deleted, scrub clip excerpt & annotation content,
--- mark the clip deleted, and emit deletion tombstones into task83_clip_sync_changes.
+/* When a Task48 document is soft-deleted, scrub clip excerpt & annotation content,
+   mark the clip deleted, and emit deletion tombstones into task83_clip_sync_changes. */
 CREATE TRIGGER IF NOT EXISTS task83_cascade_clip_on_doc_delete
 AFTER UPDATE OF deleted_at, status ON task48_knowledge_documents
 WHEN NEW.deleted_at IS NOT NULL OR NEW.status = 'deleted'
@@ -173,7 +173,7 @@ BEGIN
   WHERE user_id = NEW.user_id AND doc_id = NEW.id AND status != 'deleted';
 END;
 
--- ==================== Task83-B: Finance Import Batches, Rules & Receipt Cache ====================
+/* ==================== Task83-B: Finance Import Batches, Rules & Receipt Cache ==================== */
 
 CREATE TABLE IF NOT EXISTS task83b_import_batches (
   id TEXT PRIMARY KEY,
@@ -288,7 +288,7 @@ CREATE TABLE IF NOT EXISTS task83b_receipt_cache (
 CREATE INDEX IF NOT EXISTS idx_task83b_receipt_cache_exp
   ON task83b_receipt_cache(expires_at);
 
--- Account lifecycle (Task73) erasure trigger for all Task83 tables.
+/* Account lifecycle (Task73) erasure trigger for all Task83 tables. */
 CREATE TRIGGER IF NOT EXISTS task83_purge_on_user_delete
 AFTER UPDATE OF deleted ON task12_users
 WHEN NEW.deleted = 1
