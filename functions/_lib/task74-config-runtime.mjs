@@ -57,8 +57,8 @@ export const CONFIG_FIELD_REGISTRY = Object.freeze([
   { key: 'membership.allAccessMonthlyCents', module: 'membership', editable: true, classification: 'editable', unit: 'CNY_cents', consumer: 'task13-service.mjs (new plans/orders)' },
   { key: 'membership.lifetimePublicSaleEnabled', module: 'membership', editable: false, classification: 'immutable_security', unit: 'boolean', consumer: 'Task67-A1 stops public lifetime sales' },
   // Recharge (3 editable)
-  { key: 'recharge.standardBonus888Micros', module: 'recharge', editable: false, classification: 'pending_integration', unit: 'CNY_micros', consumer: 'DS task74-config.ts / new recharge bonus' },
-  { key: 'recharge.memberBonus888Micros', module: 'recharge', editable: false, classification: 'pending_integration', unit: 'CNY_micros', consumer: 'DS task74-config.ts / new recharge bonus' },
+  { key: 'recharge.standardBonus888Micros', module: 'recharge', editable: true, classification: 'editable', unit: 'CNY_micros', min: 0, max: 1000000000000000, consumer: 'DS task74-config.ts / new recharge bonus' },
+  { key: 'recharge.memberBonus888Micros', module: 'recharge', editable: true, classification: 'editable', unit: 'CNY_micros', min: 0, max: 1000000000000000, consumer: 'DS task74-config.ts / new recharge bonus' },
   { key: 'recharge.defaultGiftExpiryDays', module: 'recharge', editable: true, classification: 'editable', unit: 'days', min: 1, max: 3650, consumer: 'task74-wallet-admin.mjs + DS task74-wallet.ts' },
   // AI (6 editable, 2 immutable)
   { key: 'ai.billingMultiplier', module: 'ai', editable: true, classification: 'editable', unit: 'factor_of_2x', consumer: 'task69-pricing.mjs lockQuote (ordinary = 2.0 * factor)' },
@@ -75,14 +75,14 @@ export const CONFIG_FIELD_REGISTRY = Object.freeze([
   { key: 'storage.maxExpansionGb', module: 'storage', editable: true, classification: 'editable', unit: 'GB', min: 10, max: 100000, consumer: 'task72-renewals.mjs selectedBytes' },
   { key: 'storage.fixedPackageMultiplier', module: 'storage', editable: true, classification: 'editable', unit: 'multiplier', min: 1.0, max: 10.0, consumer: 'task69-pricing.mjs lockQuote (fixed capacity)' },
   { key: 'storage.memberMeteredMultiplier', module: 'storage', editable: true, classification: 'editable', unit: 'multiplier', min: 1.0, max: 10.0, consumer: 'task69-pricing.mjs lockQuote (metered storage member)' },
-  { key: 'storage.protectionDays', module: 'storage', editable: false, classification: 'pending_integration', unit: 'days', min: 30, max: 365, consumer: 'task72-renewals.mjs observeProtection' },
+  { key: 'storage.protectionDays', module: 'storage', editable: true, classification: 'editable', unit: 'days', min: 30, max: 365, consumer: 'task72-renewals.mjs observeProtection' },
   // Retention (6 editable with safety floors)
-  { key: 'retention.freeDays', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 180, consumer: 'task73-lifecycle.mjs task73_policy' },
-  { key: 'retention.specialtyDays', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 240, consumer: 'task73-lifecycle.mjs task73_policy' },
-  { key: 'retention.fullMonthlyDays', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 365, consumer: 'task73-lifecycle.mjs task73_policy' },
-  { key: 'retention.warningDaysBeforeDeletion', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 1, max: 90, consumer: 'task73-lifecycle.mjs previewLifecycle/overview' },
-  { key: 'retention.backupGeneralDays', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 30, consumer: 'task74-domains.mjs recoverySnapshot' },
-  { key: 'retention.backupFinanceDays', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 180, consumer: 'task74-domains.mjs recoverySnapshot' },
+  { key: 'retention.freeDays', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 180, consumer: 'task73-lifecycle.mjs task73_policy' },
+  { key: 'retention.specialtyDays', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 240, consumer: 'task73-lifecycle.mjs task73_policy' },
+  { key: 'retention.fullMonthlyDays', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 365, consumer: 'task73-lifecycle.mjs task73_policy' },
+  { key: 'retention.warningDaysBeforeDeletion', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 7, max: 90, consumer: 'task73-lifecycle.mjs previewLifecycle/overview' },
+  { key: 'retention.backupGeneralDays', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 30, consumer: 'scripts/task75/policy.py retention' },
+  { key: 'retention.backupFinanceDays', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 180, consumer: 'scripts/task75/policy.py retention' },
   // Security (3 immutable)
   { key: 'security.allowRootDemotion', module: 'security', editable: false, classification: 'immutable_security', unit: 'boolean', consumer: 'Task12/18 root owner protection (immutable)' },
   { key: 'security.allowRootDeletion', module: 'security', editable: false, classification: 'immutable_security', unit: 'boolean', consumer: 'Task12/18 root owner protection (immutable)' },
@@ -227,7 +227,7 @@ export function resolveRetentionPolicy(config) {
     freeDays: Number.isSafeInteger(r.freeDays) && r.freeDays >= 180 ? r.freeDays : 180,
     specialtyDays: Number.isSafeInteger(r.specialtyDays) && r.specialtyDays >= 240 ? r.specialtyDays : 240,
     fullMonthlyDays: Number.isSafeInteger(r.fullMonthlyDays) && r.fullMonthlyDays >= 365 ? r.fullMonthlyDays : 365,
-    warningDaysBeforeDeletion: Number.isSafeInteger(r.warningDaysBeforeDeletion) && r.warningDaysBeforeDeletion >= 1 ? r.warningDaysBeforeDeletion : 7,
+    warningDaysBeforeDeletion: Number.isSafeInteger(r.warningDaysBeforeDeletion) && r.warningDaysBeforeDeletion >= 7 ? r.warningDaysBeforeDeletion : 7,
     backupGeneralDays: Number.isSafeInteger(r.backupGeneralDays) && r.backupGeneralDays >= 30 ? r.backupGeneralDays : 30,
     backupFinanceDays: Number.isSafeInteger(r.backupFinanceDays) && r.backupFinanceDays >= 180 ? r.backupFinanceDays : 180,
   };

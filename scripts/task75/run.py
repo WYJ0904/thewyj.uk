@@ -10,7 +10,7 @@ import time
 import source as s
 from bundle import create, drill, load, local, parts
 from health import STORES, read_audit
-from policy import compare, retention
+from policy import compare, retention, retention_terms
 from replicate import R2, Drive, publish, recover
 from vault import encode, key, paired, require, vault
 from verify import validate
@@ -128,6 +128,8 @@ def execute(args, tag):
             versions.append({
                 "root": n, "parts": parts(root), "finance": root["finance"],
                 "verified": verified, "at": at,
+                # Pre-v3 archives predate commercial policy snapshots.
+                **(retention_terms(root["capture"]) if root.get("finance_version", 2) >= 3 else {}),
             })
         record(
             {

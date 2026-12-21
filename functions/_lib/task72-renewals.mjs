@@ -6,7 +6,7 @@ import { check, identifier, natural } from './task69-pricing.mjs';
 import { membershipForBilling } from './task67-entitlements.mjs';
 import { walletV1 } from './task68-wallet.mjs';
 import { sharedEnabled, storageV1, uploadSlots } from './task71-storage.mjs';
-import { getEffectiveConfigSnapshot, resolveStorageBounds } from './task74-config-runtime.mjs';
+import { getEffectiveConfigSnapshot, resolveStorageBounds, resolveResourceMultiplierTenths } from './task74-config-runtime.mjs';
 
 const GB = 1000000000n;
 const day = 86400000;
@@ -19,10 +19,16 @@ export async function observeProtection(db, subject, now = Date.now()) {
     return { summary, deadline: null };
   }
   const bounds = resolveStorageBounds((await getEffectiveConfigSnapshot(db, new Date(now).toISOString())).config);
-  await db.prepare(`INSERT INTO task72_protection(subject,observed_at,deadline,generation)
-    VALUES(?,?,?,?) ON CONFLICT(subject) DO NOTHING`).bind(subject,now,now+bounds.protectionMs,crypto.randomUUID()).run();
+  const extra=bounds.protectionDays-30;
+  const insert=extra
+    ? db.prepare('INSERT INTO task72_protection(subject,observed_at,deadline,generation,extension_days) VALUES(?,?,?,?,?) ON CONFLICT(subject) DO NOTHING')
+      .bind(subject,now,now+protectionMs,crypto.randomUUID(),extra)
+    : db.prepare('INSERT INTO task72_protection(subject,observed_at,deadline,generation) VALUES(?,?,?,?) ON CONFLICT(subject) DO NOTHING')
+      .bind(subject,now,now+protectionMs,crypto.randomUUID());
+  await insert.run();
   const protection = await db.prepare('SELECT * FROM task72_protection WHERE subject=?').bind(subject).first();
   check(protection, 'RECHECK_STORAGE');
+  protection.deadline+=(protection.extension_days??0)*day;
   // Keep paid private originals visible to Task71 until the owner is back
   // in quota or the file-level maintenance job completes. Never extend a link.
   await db.prepare(`UPDATE task22_shares SET expires_at=?1 WHERE owner_kind='user' AND owner_ref=?2
@@ -121,7 +127,13 @@ export function expansionService(ports, subject) {
       p?.current_code??null,p?.next_code??null).all()).results;
     const meterEnabled=p?.paid_until>now() && env.TASK72_BILLING==='1' &&
       offers.some(item=>item.code===p.current_code && item.kind==='metered');
-    return { history, selections, currentBytes:p?.current_bytes??0,nextBytes:p?.next_bytes??0,
+    const {config}=await getEffectiveConfigSnapshot(db,new Date(now()).toISOString());
+    const {minGb,maxGb,stepGb}=resolveStorageBounds(config);
+    const multiplier=(isMeteredStorage,isMember=false)=>resolveResourceMultiplierTenths(config,{
+      product:'aeris',resource:'expansion',isMeteredStorage,isMember,
+    })/10;
+    const terms={minGb,maxGb,stepGb,fixed:multiplier(false),metered:multiplier(true),member:multiplier(true,true)};
+    return { terms, history, selections, currentBytes:p?.current_bytes??0,nextBytes:p?.next_bytes??0,
       meterEnabled, renewalFailed:!!p?.failed_cycle, deadline, retained, canRetain:!deadline && p?.paid_until>now()
         && ['transfer','once'].includes(offers.find(x=>x.code===p.current_code)?.kind), overBytes: summary.overBytes, current: p?.paid_until>now()?p.current_code:null,
       revision:p?.revision??0, next:p?.next_code??null, paidUntil:p?.paid_until??0, pending:pending?.id??null,
@@ -153,7 +165,8 @@ export function expansionService(ports, subject) {
     if (code!==null) {
       const target=await offer(code), current=await offer(p.current_code);
       check(target,'OFFER_UNAVAILABLE');
-      bytes=selectedBytes(target,fixedGB);
+      const bounds=resolveStorageBounds((await getEffectiveConfigSnapshot(db,new Date(now()).toISOString())).config);
+      bytes=selectedBytes(target,fixedGB,bounds);
       check(target.kind!=='once' && (target.kind!=='metered' || env.TASK72_METERING==='1') && current && p.paid_until>now()
         && (target.kind!==current.kind || bytes<=p.current_bytes),'INVALID_CHANGE');
     }

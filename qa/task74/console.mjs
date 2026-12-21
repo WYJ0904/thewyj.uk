@@ -46,8 +46,11 @@ await withLocalApp(async({after,db,password,errors})=>{
         const settings=center.locator('[data-draft^="settings-"]');
         await settings.waitFor();
         assert.equal(await settings.locator('[name="membership.dualLanguageMonthlyCents"]').inputValue(),'2000');
-        assert.equal(await settings.locator('[name="ai.openaiGrantHardCapUsd"],[name="storage.protectionDays"],[name="security.allowRootDeletion"]').count(),0);
+        assert.equal(await settings.locator('[name="ai.openaiGrantHardCapUsd"],[name="storage.expansionStepGb"],[name="security.allowRootDeletion"]').count(),0);
         assert.equal(await settings.locator('[data-search]').count(),32);
+        assert.equal(await settings.locator('[name="storage.protectionDays"]').inputValue(),'30');
+        assert.equal(await settings.locator('[name="retention.warningDaysBeforeDeletion"]').getAttribute('min'),'7');
+        assert.equal(await settings.locator('[name="recharge.memberBonus888Micros"]').inputValue(),'112.00');
       }
       if(k==='audit')await wait('audit/verify',()=>center.locator('.ctl-body button').first().click());
     }
