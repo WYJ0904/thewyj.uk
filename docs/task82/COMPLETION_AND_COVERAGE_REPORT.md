@@ -7,7 +7,7 @@
 - **仓库**：`WYJ0904/thewyj.uk`
 - **基线**：`origin/main` = `e5e9e950`（PR #301 merged）
 - **独立分支**：`antigravity/task82-diagnosis-completion`
-- **独立 Worktree**：`C:\Users\78252\Desktop\编程\worktrees\task82-diagnosis-completion`
+- **独立 Worktree**：`worktrees/task82-diagnosis-completion`
 - **关联 PR 核对**：
   - **Task81 PR #298** (`antigravity/task81-listening-speaking`)：当前仍为 `OPEN`，**尚未合入 `main`**，且其迁移文件 `0090_task81_listening_speaking.sql` 与 `origin/main` 上已合入的 `0090_task72_interval_sources.sql` 编号冲突。本分支**不重复合入 PR #298**，仅通过 `sqlite_master` 动态探测 `task81_progress_events` / `task81_attempts` / `task81_sessions`，在未迁移时诚实返回 `status: "module_not_migrated"`。
   - **PR #302 / PR #303**：占用 `0091_v70_admin_backend_completion.sql`。
