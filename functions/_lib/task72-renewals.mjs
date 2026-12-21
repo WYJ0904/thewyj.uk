@@ -19,10 +19,16 @@ export async function observeProtection(db, subject, now = Date.now()) {
     return { summary, deadline: null };
   }
   const bounds = resolveStorageBounds((await getEffectiveConfigSnapshot(db, new Date(now).toISOString())).config);
-  await db.prepare(`INSERT INTO task72_protection(subject,observed_at,deadline,generation)
-    VALUES(?,?,?,?) ON CONFLICT(subject) DO NOTHING`).bind(subject,now,now+bounds.protectionMs,crypto.randomUUID()).run();
+  const extra=bounds.protectionDays-30;
+  const insert=extra
+    ? db.prepare('INSERT INTO task72_protection(subject,observed_at,deadline,generation,extension_days) VALUES(?,?,?,?,?) ON CONFLICT(subject) DO NOTHING')
+      .bind(subject,now,now+protectionMs,crypto.randomUUID(),extra)
+    : db.prepare('INSERT INTO task72_protection(subject,observed_at,deadline,generation) VALUES(?,?,?,?) ON CONFLICT(subject) DO NOTHING')
+      .bind(subject,now,now+protectionMs,crypto.randomUUID());
+  await insert.run();
   const protection = await db.prepare('SELECT * FROM task72_protection WHERE subject=?').bind(subject).first();
   check(protection, 'RECHECK_STORAGE');
+  protection.deadline+=(protection.extension_days??0)*day;
   // Keep paid private originals visible to Task71 until the owner is back
   // in quota or the file-level maintenance job completes. Never extend a link.
   await db.prepare(`UPDATE task22_shares SET expires_at=?1 WHERE owner_kind='user' AND owner_ref=?2

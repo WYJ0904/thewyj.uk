@@ -18,6 +18,7 @@ from unittest.mock import patch
 import alerts
 import bundle
 import cleanup
+from policy import retention_terms
 import dual_cloud
 import finance_chain as chain
 import finance_integrity
@@ -27,6 +28,28 @@ import scheduler
 import schema_registry
 from replicate import marker
 from vault import digest
+
+
+class CapturedRetentionTests(unittest.TestCase):
+    def test_locked_horizons_and_dependencies(self):
+        day = 86400
+        terms = retention_terms({"images":[{"data":{"task74_config_versions":{
+            "columns":["status","config_json"],"rows":[["draft","{}"],["active",
+            json.dumps({"retention":{"backupGeneralDays":37,"backupFinanceDays":193}})]]}}}]})
+        self.assertEqual(terms, {"generalDays":37,"financeDays":193})
+        history = [
+            dict(root="old", at=day, parts=["file","money"], finance="money", verified={"R2","Drive"}, **terms),
+            dict(root="new", at=2*day, parts=["live"], finance="live", verified={"R2","Drive"}),
+        ]
+        def eligible(days):
+            return cleanup.build_cleanup_plan(history,days*day,set())["candidates"]
+        self.assertEqual(eligible(37),[])
+        self.assertEqual(eligible(38),["file","old"])
+        self.assertEqual(eligible(193),["file","old"])
+        self.assertEqual(eligible(194),["file","money","old"])
+        history[0]["generalDays"]=29
+        with self.assertRaises(RuntimeError):
+            eligible(194)
 
 
 class SchemaRegistryTests(unittest.TestCase):

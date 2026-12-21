@@ -3,7 +3,7 @@
 import sqlite3
 from contextlib import contextmanager
 
-from bundle import local
+from bundle import load, local
 from finance_store import _manifest, _verify, dependencies, publish_pair
 from vault import digest, encode, require
 
@@ -110,7 +110,10 @@ def retention_dependencies(path, expected_state, expected_inventory, keys, now):
         require(digest(encode(rows)) == expected_inventory, "inventory mismatch")
         for _, pin, capture, verified in rows:
             require(0 < capture <= now, "clock")
-            if not verified or pin in expected_state or capture > now - 180 * 86400:
+            _, _, tip = _manifest(pin, local, keys)
+            days = load(tip, local, keys).get("financeDays", 180)
+            require(type(days) is int and 180 <= days <= 36500, "unsafe finance retention")
+            if not verified or pin in expected_state or capture > now - days * 86400:
                 require(_verify(pin, local, keys)["capture"] == capture, "capture mismatch")
                 protected.update(dependencies(pin, local, keys))
     return protected

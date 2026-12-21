@@ -3,6 +3,7 @@
 from bundle import encrypted, finance_payload, load
 from vault import digest, encode, require
 from verify import validate
+from policy import retention_terms
 
 
 def _capture(snap):
@@ -14,6 +15,7 @@ def _capture(snap):
     payload = finance_payload(snap, True, 3)
     return payload, {
         "format": "task75.finance.v1",
+        "financeDays": retention_terms(snap)["financeDays"],
         "start": start,
         "end": end,
         "bookmarks": snap["after"],

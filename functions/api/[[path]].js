@@ -1,3 +1,4 @@
+import { rechargeMembership } from '../_lib/task74-recharge-membership.mjs';
 import { storageRequest } from "../_lib/task71-api.mjs";
 import { inviteEventRequest } from "../_lib/task77-event-api.mjs";
 import {handleModeration} from '../_lib/task44-api.mjs';
@@ -162,6 +163,7 @@ export async function onRequest(context) {
     || await handleDashboardRequest(context)
     || await handleTask47PortalRequest(context)
     || await storageRequest(context)
+    || await rechargeMembership(context)
     || await inviteEventRequest(context)
     || await handleDsNativeRequest(context)
     || await handleTask27EmailRequest(context,handleEmailRequest)

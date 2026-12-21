@@ -1,3 +1,4 @@
+import json
 """Reject stale recovery attempts. This tool never opens traffic or dispatches payments."""
 
 from bundle import finance, references
@@ -72,6 +73,22 @@ def compare(old, current, restored, now):
     }
 
 
+def retention_terms(snapshot):
+    """Use the active policy captured inside the authenticated Aeris image."""
+    table = snapshot["images"][0]["data"].get("task74_config_versions")
+    versions = [] if table is None else [
+        dict(zip(table["columns"], row, strict=True)) for row in table["rows"]
+    ]
+    active = [item for item in versions if item["status"] == "active"]
+    require(len(active) <= 1, "ambiguous retention policy")
+    policy = json.loads(active[0]["config_json"]).get("retention", {}) if active else {}
+    general = policy.get("backupGeneralDays", 30)
+    finance = policy.get("backupFinanceDays", 180)
+    require(type(general) is int and type(finance) is int
+            and 30 <= general <= finance <= 36500 and finance >= 180, "invalid retention policy")
+    return {"generalDays": general, "financeDays": finance}
+
+
 def retention(history, now, holds, *, finance_dependencies=frozenset()):
     # Return a plan only. Unknown state, an incident hold or missing successor preserves the copy.
     require(isinstance(holds, set), "holds")
@@ -87,18 +104,23 @@ def retention(history, now, holds, *, finance_dependencies=frozenset()):
     latest = max(
         (r["at"] for r in ordered if r["verified"] == {"R2", "Drive"}), default=0
     )
+    for item in ordered:
+        general = item.get("generalDays", 30)
+        finance = item.get("financeDays", 180)
+        require(type(general) is int and type(finance) is int
+                and 30 <= general <= finance <= 36500 and finance >= 180, "unsafe retention")
     expired = [
         r
         for r in ordered
         if r["at"] < latest
-        and r["at"] <= now - 30 * 86400
+        and r["at"] <= now - r.get("generalDays", 30) * 86400
         and not holds.intersection([r["root"], *r["parts"]])
     ]
     # Each authenticated root names its separate money pack. Never infer
     # the class from object order or silently downgrade an older inventory.
     require(all(r.get("finance") and r["finance"] in r["parts"] for r in ordered),
             "finance inventory")
-    keep = {r["finance"] for r in ordered if r["at"] > now - 180 * 86400}
+    keep = {r["finance"] for r in ordered if r["at"] > now - r.get("financeDays", 180) * 86400}
     keep.update(finance_dependencies)
     for r in ordered:
         if r not in expired:

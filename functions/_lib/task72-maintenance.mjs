@@ -105,7 +105,7 @@ export async function cleanupPage(ports,after='') {
   const {env,db,now=Date.now,withFrozenInventory}=ports;
   check(env.TASK72_STORAGE==='1' && env.TASK72_CLEANUP==='1' && await sharedEnabled(db)
     && typeof withFrozenInventory==='function','CLEANUP_DISABLED');
-  const {results}=await db.prepare(`SELECT subject FROM task72_protection WHERE deadline<=?1 AND subject>?2
+  const {results}=await db.prepare(`SELECT subject FROM task72_protection_deadlines WHERE deadline<=?1 AND subject>?2
     UNION SELECT subject FROM task72_cleanup WHERE state='pending' AND subject>?2
     ORDER BY subject LIMIT 5`).bind(now(),after).all();
   let completed=0,blocked=0;

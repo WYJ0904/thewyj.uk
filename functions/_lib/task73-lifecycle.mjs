@@ -5,9 +5,13 @@ import { executeAccountErasure, hasTask30 } from './task30-privacy-service.mjs';
 import { accountErasureWalletStatus, accountErasureWalletGuards, prepareAccountErasureWallet,
   runAccountErasureOutbox } from './ds-account-erasure.mjs';
 import { sendTransactionalEmail } from './email-service.mjs';
-import { getEffectiveConfigSnapshot, resolveRetentionPolicy } from './task74-config-runtime.mjs';
 
-const lead = 7 * DAY;
+
+async function noticeLead(db,revision) {
+  const policy=await first(db,'SELECT * FROM task73_policy WHERE revision=coalesce(?,(SELECT max(revision) FROM task73_policy))',[revision??null]);
+  if(!policy)throw new Error('Missing lifecycle policy');
+  return Math.max(7,policy.notice_days??7)*DAY;
+}
 const clockSQL = `SELECT c.*,c.anchor+c.days*86400000 AS due,CASE WHEN n.security_version<>c.security_version THEN 'review' ELSE n.status END AS status,n.id AS notice,n.sent
   FROM task73_clocks c LEFT JOIN task73_notices n ON n.subject=c.subject AND n.due=c.anchor+c.days*86400000 AND n.revision=c.revision
   WHERE c.subject=?`;
@@ -31,9 +35,8 @@ export async function lifecycleOverview(env,subject) {
   if (wallet?.protected) return { ...details,days:0,state:'exempt',reason:'staff' };
   if (!actions(env).automatic || !wallet || clock.banned || ['review','sending','retry'].includes(clock.status) || !clock.email || wallet.blocked ||
       await first(env.WYJ_DB,'SELECT 1 FROM task73_busy WHERE subject=?',[subject])) return { ...details,state:'review' };
-  const ret = resolveRetentionPolicy((await getEffectiveConfigSnapshot(env.WYJ_DB)).config);
-  const warningLeadMs = ret.warningDaysBeforeDeletion * DAY;
-  return { ...details,state:'scheduled',warningDaysBeforeDeletion:ret.warningDaysBeforeDeletion,
+  const warningLeadMs = await noticeLead(env.WYJ_DB,clock.revision);
+  return { ...details,state:'scheduled',warningDaysBeforeDeletion:warningLeadMs/DAY,
     expectedAt:new Date(Math.max(clock.due,(clock.sent || Date.now())+warningLeadMs)).toISOString() };
 }
 
@@ -45,7 +48,8 @@ export async function changeRetention(db,actor,{revision,standard,specialty,full
 }
 
 // SELECT only, also available before activation. DS and all live guards still apply at commit.
-export function previewLifecycle(db,now=Date.now(),after='') {
+export async function previewLifecycle(db,now=Date.now(),after='') {
+  const lead=await noticeLead(db);
   return rows(db,`SELECT subject,days,anchor,anchor+days*86400000 AS due,revision,
     CASE WHEN banned OR email IS NULL OR email='' OR EXISTS(SELECT 1 FROM task73_busy b WHERE b.subject=c.subject)
     THEN 'review' WHEN anchor+days*86400000<=? THEN 'due' ELSE 'notice' END AS phase
@@ -76,7 +80,7 @@ const reviewText = {
   ja:['ログインして保持期間を延長してください','長期間ログインがないため、Aeris と DS のアカウントは確認対象になります。自動削除は一時停止中です。再開時の最短の削除日時を以下に示します。どちらかのサイトにログインすると期限が更新されます。削除後は課金が停止し、データとファイルが削除されます。残高は自動返金されません。お問い合わせは support@thewyj.uk まで。'],
 };
 
-async function warn(env,c,now,send) {
+async function warn(env,c,now,send,lead) {
   const db=env.WYJ_DB;
   const id='lifecycle-'+crypto.randomUUID();
   const claim=await first(db,`INSERT INTO task73_notices(subject,due,security_version,id,claimed,revision,status)
@@ -140,7 +144,7 @@ async function confirmQueued(env,c,now) {
     RETURNING id`,[Math.max(now,Date.now()),c.notice,c.security_version,...parameters(c),c.notice,delivery.message]));
 }
 
-async function close(env,c,wallet,now) {
+async function close(env,c,wallet,now,lead) {
   const db=env.WYJ_DB;
   const id='privreq:'+crypto.randomUUID(), iso=new Date(now).toISOString();
   if (!env.WYJ_STORAGE || !await hasTask30(db) || !c.sent || now<c.sent+lead || now<c.due) return 'review';
@@ -179,15 +183,18 @@ export async function runLifecycle(env,{now=Date.now(),send=sendTransactionalEma
   const media=env.WYJ_STORAGE ? await cleanupLifecycleMedia(env,now) : 0;
   const {scan,reminders,automatic}=actions(env);
   if (!scan) return {disabled:true,media};
+  const scanLead=await noticeLead(db);
   const candidates=await rows(db,`SELECT subject FROM task73_clocks WHERE days>0 AND anchor>0
     AND anchor+days*86400000<=? AND banned=0 AND email<>'' AND subject>(SELECT cursor FROM task73_control WHERE id=1)
-    ORDER BY subject LIMIT 8`,[now+lead]);
+    ORDER BY subject LIMIT 8`,[now+scanLead]);
   const stats={checked:0,notified:0,revoked:0,review:0,stale:0,paused:0,media};
   for(const {subject} of candidates){
     stats.checked++;
     try {
       const c=await first(db,clockSQL,[subject]);
-      if (!c || !c.days || c.anchor<=0 || now<c.due-lead ||
+      if (!c || !c.days || c.anchor<=0) continue;
+      const lead=await noticeLead(db,c.revision);
+      if (now<c.due-lead ||
           (c.status==='sent' && now<c.sent+lead)) continue;
       if (c.status==='review' && reminders && !c.banned && c.email && await confirmQueued(env,c,now)) {
         stats.notified++;
@@ -198,7 +205,7 @@ export async function runLifecycle(env,{now=Date.now(),send=sendTransactionalEma
       if (c.status==='sent' ? !automatic : !reminders) { stats.paused++; continue; }
       const wallet=await accountErasureWalletStatus(db,env,subject);
       if (!wallet || wallet.blocked || wallet.protected) { stats.review++; continue; }
-      const action=c.status==='sent' ? await close(env,c,wallet,now) : await warn(env,c,now,send);
+      const action=c.status==='sent' ? await close(env,c,wallet,now,lead) : await warn(env,c,now,send,lead);
       stats[action]++;
     } catch {
       stats.review++;

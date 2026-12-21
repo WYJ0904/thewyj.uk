@@ -785,7 +785,12 @@ export function mountControlCenter(root,host,switchAdminView){
       const f=form([{...note(),value:draft?version.reason:''}],label('saveDraft'),async(p,run)=>{
         const patch={};
         for(const {entry,key,field} of changes){
-          const value=field.valueAsNumber;
+          let value=field.valueAsNumber;
+          if(entry.unit==='CNY_micros'){
+            const match=/^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(field.value);
+            if(!match)throw Error(label(key));
+            value=Number(match[1]+(match[2]||'').padEnd(2,'0'))*10000;
+          }
           if(!Number.isFinite(value)||!field.checkValidity())throw Error(label(key));
           if(value!==active.config[entry.module][key]){
             patch[entry.module]??={};patch[entry.module][key]=value;
@@ -812,10 +817,15 @@ export function mountControlCenter(root,host,switchAdminView){
         let row;
         if(entry.editable===true&&entry.classification==='editable'&&typeof value==='number'){
           const decimal=/factor|multiplier/.test(entry.unit);
-          row=inputFor({...num(entry.key,value,entry.min??(decimal?0.000001:0)),title:title+' ('+entry.unit+')',max:entry.max,step:decimal?'any':1});
+          const yuan=entry.unit==='CNY_micros';
+          row=inputFor(yuan?{...num(entry.key,(value/1e6).toFixed(2),0),
+            title:tr(key==='memberBonus888Micros'?'会员 888 元档赠额（元）':'普通 888 元档赠额（元）',
+              key==='memberBonus888Micros'?'Member bonus (CNY)':'Standard bonus (CNY)',
+              key==='memberBonus888Micros'?'会員特典（元）':'通常特典（元）')+' · '+show(key,active.config[group][key]),max:entry.max/1e6,step:0.01}
+            :{...num(entry.key,value,entry.min??(decimal?0.000001:0)),title:title+' ('+entry.unit+')',max:entry.max,step:decimal?'any':['minExpansionGb','maxExpansionGb'].includes(key)?10:1});
           const field=row.querySelector('input');
           changes.push({entry,key,field});
-        }else row=el('p','meta-line',title+' · '+label(entry.classification==='pending_integration'?'pendingIntegration':'fixedRule'));
+        }else row=el('p','meta-line',title+' · '+label('fixedRule'));
         row.dataset.search=(entry.key+' '+title+' '+label(group)).toLocaleLowerCase();
         groups.get(group).append(row);
       }
@@ -828,7 +838,10 @@ export function mountControlCenter(root,host,switchAdminView){
       };
       f.addEventListener('invalid',()=>{search.querySelector('input').value='';search.oninput();},true);
       f.prepend(...groups.values());
-      editor.replaceChildren(el('h4','',label('edit')+' · v'+version.versionNumber),search,f);
+      editor.replaceChildren(el('h4','',label('edit')+' · v'+version.versionNumber),
+        el('p','ctl-status',tr('888 元档按下单时的 Aeris 计费会员资格确定赠额。账户保留期及通知提前量仅根所有者可修改。',
+          'The CNY 888 bonus uses Aeris billing eligibility at order creation. Only the root owner may change account retention or notice periods.',
+          '888 元の特典は注文時の Aeris 課金会員資格で決まります。アカウント保持・通知期間の変更はオーナー限定です。')),search,f);
     }
     edit(active);
     const history=[...d.versions];

@@ -50,14 +50,14 @@ def build_cleanup_plan(
     # Double-check none of the explicit protected sets can ever slip through.
     safe_eligible = sorted(set(eligible) - holds - combined_deps)
     effective_inventory = inventory_digest or digest(encode(sorted(
-        (r["root"], r["at"], sorted(r["verified"]), r["finance"], sorted(r["parts"]))
+        (r["root"], r["at"], sorted(r["verified"]), r["finance"], sorted(r["parts"]), r.get("generalDays", 30), r.get("financeDays", 180))
         for r in history
     )))
     body = {
         "format": PLAN_FORMAT,
         "generatedAt": now,
-        "normalRetentionDays": 30,
-        "financeRetentionDays": 180,
+        "normalRetentionDays": max((r.get("generalDays", 30) for r in history), default=30),
+        "financeRetentionDays": max((r.get("financeDays", 180) for r in history), default=180),
         "inventoryDigest": effective_inventory,
         "holdsDigest": digest(encode(sorted(holds))),
         "financeDepsDigest": digest(encode(sorted(finance_dependencies))),

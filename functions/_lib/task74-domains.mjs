@@ -184,15 +184,16 @@ export async function getUnifiedUserDetail(context, actor, userId, { transport =
     db.prepare(`SELECT id,purpose,scopes_json AS scopesJson,status,expires_at AS expiresAt
       FROM task74_support_grants WHERE user_id=?1 ORDER BY requested_at DESC LIMIT 10`).bind(userId).all(),
     db.prepare(`SELECT anchor,days,permanent,logged_in AS loggedIn,banned,
+        (SELECT days FROM task73_highest WHERE subject=?1) AS highestDays,
         CASE WHEN days>0 AND anchor>0 THEN anchor+days*86400000 ELSE NULL END AS expectedDeletionAtMs
       FROM task73_clocks WHERE subject=?1`).bind(userId).first().catch(() => null),
     signedDsAdminControl(context.env, 'aeris-admin-read-v1', {
       action: 'user_detail', targetSubject: userId, actorSubject: actor.id, requestId: context.data?.requestId,
     }, { transport }),
   ]);
-  const highestTier = memberships.results.some(m => m.planCode === 'all_access_lifetime') ? 'lifetime'
-    : memberships.results.some(m => m.planCode === 'all_access_monthly') ? 'full_monthly'
-      : memberships.results.length ? 'specialty' : 'none';
+  const highestTier = !lifecycleClock ? null : lifecycleClock.highestDays === 0 ? 'lifetime'
+    : lifecycleClock.highestDays === 365 ? 'full_monthly'
+      : lifecycleClock.highestDays === 240 ? 'specialty' : 'none';
   return {
     aeris: {
       user: { ...user, banned: Boolean(user.banned), deleted: Boolean(user.deleted), isRootOwner: user.role === 'super_admin' },
@@ -318,9 +319,9 @@ export async function performUnifiedUserAction(context, actor, targetUserId, pay
     const expiresAt = isLifetime ? '' : new Date(Date.now() + days * DAY_MS).toISOString();
     const membershipId = `t74m_${crypto.randomUUID()}`;
     await db.prepare(`INSERT INTO task13_user_memberships
-      (id,user_id,plan_code,status,is_lifetime,starts_at,expires_at,source,granted_by,note,metadata_json,created_at,updated_at)
+      (id,user_id,plan_code,status,is_lifetime,starts_at,expires_at,source,created_by,source_ref,metadata_json,created_at,updated_at)
       VALUES(?1,?2,?3,'active',?4,?5,?6,'admin_grant',?7,?8,'{}',?5,?5)`)
-      .bind(membershipId, targetUserId, planCode, isLifetime ? 1 : 0, now, expiresAt, actor.id, reason).run();
+      .bind(membershipId, targetUserId, planCode, isLifetime ? 1 : 0, now, expiresAt, actor.id, requestId).run();
     await appendTask74Audit(db, actor, {
       domain: 'users', action: 'membership_grant', targetType: 'membership', targetId: membershipId,
       reason, payload: { targetUserId, planCode, isLifetime, days: isLifetime ? null : days, expiresAt }, requestId,
@@ -390,7 +391,7 @@ export async function getUnifiedStorageOverview(context, actor, { transport = fe
     db.prepare('SELECT enabled FROM task71_control WHERE id=1').first(),
     db.prepare(`SELECT domain,reserved,count(*) AS objects,coalesce(sum(bytes),0) AS bytes
       FROM task71_inventory GROUP BY domain,reserved`).all(),
-    db.prepare('SELECT count(*) AS protectedAccounts,min(deadline) AS nearestDeadline FROM task72_protection').first(),
+    db.prepare('SELECT count(*) AS protectedAccounts,min(deadline) AS nearestDeadline FROM task72_protection_deadlines').first(),
     db.prepare(`SELECT state,count(*) AS items,coalesce(sum(bytes),0) AS bytes
       FROM task72_cleanup GROUP BY state`).all(),
     signedDsAdminControl(context.env, 'aeris-admin-read-v1', {
@@ -422,7 +423,7 @@ export async function getUnifiedStorageSubject(context, actor, subjectId, { tran
   const [inv, protection, cleanup, dsDiag] = await Promise.all([
     db.prepare(`SELECT domain,reserved,count(*) AS objects,coalesce(sum(bytes),0) AS bytes
       FROM task71_inventory WHERE subject=?1 GROUP BY domain,reserved`).bind(subjectId).all(),
-    db.prepare('SELECT observed_at AS observedAt,deadline,generation FROM task72_protection WHERE subject=?1')
+    db.prepare('SELECT observed_at AS observedAt,deadline,generation FROM task72_protection_deadlines WHERE subject=?1')
       .bind(subjectId).first(),
     db.prepare(`SELECT state,count(*) AS items,coalesce(sum(bytes),0) AS bytes
       FROM task72_cleanup WHERE subject=?1 GROUP BY state`).bind(subjectId).all(),
@@ -460,7 +461,7 @@ export async function performStorageAction(context, actor, payload) {
     throw new Task74Error('storage_guardrail_violation', '严禁跳过 30 天保护期或按账号随意删除文件', 403);
   }
   if (action === 'dry_run_cleanup_check') {
-    const due = await db.prepare(`SELECT count(*) AS dueAccounts FROM task72_protection WHERE deadline <= ?1`)
+    const due = await db.prepare(`SELECT count(*) AS dueAccounts FROM task72_protection_deadlines WHERE deadline <= ?1`)
       .bind(Date.now()).first();
     const pending = await db.prepare(`SELECT count(*) AS pendingItems FROM task72_cleanup WHERE state='pending'`).first();
     await appendTask74Audit(db, actor, {
