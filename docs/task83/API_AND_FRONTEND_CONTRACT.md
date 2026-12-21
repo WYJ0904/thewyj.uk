@@ -137,3 +137,11 @@
 4. Task83-B：接入规则管理、商户归并建议、`GET /capabilities` 能力开关展示、付费 AI 分类报价与确认流程。
 5. 三语 UI 文案与视觉/响应式/动效验收。
 6. 联合发布时统一重算 `sw.js` 静态资源完整性哈希。
+
+## 联合集成增补
+
+- 沿用网页账本的钱币能力头。批次创建时 selected=false 保留本地取消选择，疑似重复只能逐行确认。批次与明细原子暂存。暂存中断使用原幂等键，收到已存在的预览时重新展示，不自动入账。
+- 提交通过数据库版本检查进入 committing。单次最多处理 40 笔，more=true 时必须携带同一个 operation_id 继续。回执遗失后从历史重新拉取，committing 状态只允许沿用批次记录的操作号。partial 经明确确认后仅重试 failed 行。撤销按不超过 40 个行号分段，来源不符或入账后修改过的交易保留。传入空行号集合会明确拒绝。
+- 分类仍使用 classify-ai。先传 quote_only=true 和 expected_revision 只询价。正式请求须提供原批次版本、模型、授权版本、最高金额、行号、操作键及确认。派发前重新检查授权和保护状态。建议只更新 suggested_category_id。截图回执恢复只接受 key，不接受客户端提供的供应商费用证明。
+- 剪藏在 Task48 初始化上传后登记意图，上传完成后绑定。失联可从云端列表核对并恢复匹配原件或取消未完成项。已明确保存的离线修改在当前登录标签内排队，下次联网按原操作号重放。冷启动副本保持独立口令与只读，不承诺离线实时撤权。保护期保留导出、撤销和清理入口。
+- 验证入口包括 qa/task83/routes.test.mjs、qa/task83/backend-completion.test.mjs、qa/task83/protection.mjs、qa/task83a/browser.mjs、qa/task83a/share.mjs 和 qa/task83b-browser.mjs。模拟 AI 回执不构成供应商生产授权。

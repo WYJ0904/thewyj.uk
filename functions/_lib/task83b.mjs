@@ -38,7 +38,7 @@ function invalid() { throw new Task16Error('截图无效或无法识别',422,'re
 
 export function suggestion(raw) {
   let value;
-  try { value=JSON.parse(raw.response); } catch { invalid(); }
+  try { value=typeof raw.response==='string'?JSON.parse(raw.response):raw.response; } catch { invalid(); }
   if (!value || typeof value!=='object' || Array.isArray(value) ||
       Object.keys(value).some(k=>!['amount','currency','currencyEvidence','merchant','direction','time'].includes(k)) ||
       Object.values(value).some(v=>typeof v!=='string' || v.length>160 || /[\p{Cc}\p{Cf}]/u.test(v))) invalid();

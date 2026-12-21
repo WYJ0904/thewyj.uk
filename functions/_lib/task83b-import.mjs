@@ -1243,18 +1243,22 @@ export async function classifyBatchWithAi(context, account, batchId, input = {},
   if(input.quote_only===true) return {quote,count:targetRows.length,row_indices:targetRows.map(r=>r.row_index)};
   const { raw } = await ports.run(context, account, "finance", model, request, { authorize,confirmedMaximum:input.maximum,part: `imp_cls_${batchId}`, signal: AbortSignal.timeout(20000) });
   let parsed;
-  try { parsed = JSON.parse(raw?.response || "{}"); } catch { throw fail("ai_classify_invalid_output", "AI 分类返回无效结果", 502); }
-  const items = Array.isArray(parsed?.items) ? parsed.items : [];
+  try { parsed = typeof raw?.response==="string" ? JSON.parse(raw.response) : raw?.response; } catch { throw fail("ai_classify_invalid_output", "AI 分类返回无效结果", 502); }
+  if (!Array.isArray(parsed?.items) || parsed.items.length>targetRows.length)
+    throw fail("ai_classify_invalid_output", "AI 分类返回无效结果", 502);
+  const items = parsed.items;
   const rowMap = new Map(targetRows.map((r) => [Number(r.row_index), r]));
   const suggestions = [];
   const now = isoNow();
   for (const item of items) {
-    const r = rowMap.get(Number(item?.row_index));
-    const cid = String(item?.category_id || "").trim();
+    const r = rowMap.get(item?.row_index);
+    const cid = typeof item?.category_id === "string" ? item.category_id.trim() : "";
     if (!r || !cid || !categoryCompatible(categories.get(cid), r.direction)) continue;
-    await db.prepare(
-      "UPDATE task83b_import_rows SET suggested_category_id = ?3, updated_at = ?4 WHERE batch_id = ?1 AND row_index = ?2 AND user_id = ?5 AND category_source = 'none'",
-    ).bind(batchId, r.row_index, cid, now, account.id).run();
+    rowMap.delete(item.row_index);
+    const updated = await db.prepare(
+      "UPDATE task83b_import_rows SET suggested_category_id = ?3, updated_at = ?4 WHERE batch_id = ?1 AND row_index = ?2 AND user_id = ?5 AND category_source = 'none' AND row_status='pending' AND EXISTS(SELECT 1 FROM task83b_import_batches WHERE id=?1 AND revision=?6 AND status='preview')",
+    ).bind(batchId, r.row_index, cid, now, account.id,batch.revision).run();
+    if(!updated.meta.changes)throw fail("import_version_conflict","批次已变更",409);
     suggestions.push({ row_index: r.row_index, category_id: cid, requires_manual_confirmation: true });
   }
   return { classified: suggestions.length, suggestions, requires_manual_confirmation: true };
