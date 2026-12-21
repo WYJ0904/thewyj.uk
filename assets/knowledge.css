@@ -297,3 +297,5 @@
 .clip-conflict {box-sizing:border-box;max-width:min(92vw,520px);max-height:82dvh;overflow:auto;overflow-wrap:anywhere;background:var(--panel,#fff);color:var(--ink,#18202c);border:1px solid var(--line,#8885);border-radius:16px}
 .clip-conflict::backdrop {background:#091a2d77}
 .clip-conflict label {display:grid;gap:6px;margin:10px 0}
+.clip-conflict footer {display:flex;flex-wrap:wrap;gap:6px;position:sticky;bottom:0;padding:8px 0;background:inherit}
+.clip-conflict footer button {white-space:normal;min-height:40px}

@@ -27,6 +27,16 @@ const labels={
   update:['保存修改','Save changes','変更を保存'],canonical:['统一名称','Canonical name','統一名'],note:['备注','Note','メモ'],
   rule:['记为本人商户规则','Save a personal rule','個人ルールに保存'],newRule:['新增商户规则','New rule','新規ルール'],delete:['删除','Delete','削除'],
   pattern:['商户匹配文本','Merchant pattern','店舗の一致条件'],exact:['完全匹配','Exact','完全一致'],prefix:['前缀','Prefix','前方一致'],contains:['包含','Contains','部分一致'],
+  direction:['收支方向','Direction','収支区分'],generic_csv:['通用 CSV','Generic CSV','汎用 CSV'],
+  wechat_csv:['微信 CSV','WeChat CSV','WeChat CSV'],alipay_csv:['支付宝 CSV','Alipay CSV','Alipay CSV'],
+  receipt_image:['支付截图','Receipt image','支払画像'],excluded:['不纳入','Excluded','対象外'],
+  amount_precision_invalid:['金额精度不符','Invalid precision','小数桁を確認'],amount_out_of_range:['金额超限','Amount out of range','金額が範囲外'],
+  amount_invalid:['请核对金额','Check amount','金額を確認'],currency_invalid:['币种不支持','Unsupported currency','未対応の通貨'],
+  time_missing:['缺少时间','Missing time','時刻なし'],time_invalid:['时间无效','Invalid time','時刻が無効'],
+  category_invalid:['请重新选择分类','Select a category again','カテゴリを再選択'],commit_failed:['未能入账','Unable to post','記帳失敗'],
+  merchant_missing:['缺少商户','Missing merchant','店舗名なし'],formula_injection_blocked:['请移除公式前缀','Remove formula prefix','数式の先頭文字を削除'],
+  complete:['处理完成','Completed','処理済み'],held:['已预占','Reserved','確保済み'],sending:['回执待核对','Awaiting receipt','結果確認中'],
+  not_found:['未找到回执','No receipt found','結果なし'],void:['已作废','Voided','無効'],
   both:['全部方向','Any direction','全方向'],refund:['退款','Refund','返金'],suggest:['归并建议','Suggested groups','統合候補'],
   quote:['查看 AI 分类报价','Get AI quote','AI 分類の見積り'],classify:['确认发送并分类','Send and classify','送信して分類'],accept:['采纳建议','Apply suggestion','提案を採用'],
   protected:['存储保护中，仅可查看、导出、取消和撤销。','Storage protected. View, export, cancel or undo only.','容量保護中。閲覧、書出、取消のみ可能です。'],
@@ -305,7 +315,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
   const categories=()=>Object.values(owner.store.categories||{}).filter(c=>c.status==='active');
   const categoryName=id=>owner.store.categories?.[id]?.name||'—';
   const localDate=ms=>Number.isFinite(ms)&&ms>0?new Date(ms-new Date(ms).getTimezoneOffset()*60000).toISOString().slice(0,19):'';
-  const state=k=>k==='failed'?label('issue'):labels[k]?label(k):k;
+  const state=k=>k==='failed'?label('issue'):Object.hasOwn(labels,k)?label(k):k;
   function el(parent,tag,text){
     const node=document.createElement(tag);
     if(text!=null)node.textContent=text;
@@ -357,7 +367,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
     if(!panel(label('history')))return;
     if(!data.total)el(cloud,'p',label('noneYet'));
     for(const b of data.batches){
-      const text=[new Date(b.created_at).toLocaleString(),b.source_format,state(b.status),b.committed_rows+'/'+b.total_rows].join(' · ');
+      const text=[new Date(b.created_at).toLocaleString(),state(b.source_format),state(b.status),b.committed_rows+'/'+b.total_rows].join(' · ');
       action(cloud,'detail',()=>openBatch(b.id),text);
     }
     if(offset)action(cloud,'prev',()=>history(offset-20));
@@ -372,7 +382,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
       const mode=field(editor,'chooseRule',rule.match_type||'exact','text',['exact','prefix','contains']);
       const pattern=field(editor,'pattern',rule.pattern_raw);
       const canonical=field(editor,'canonical',rule.canonical_merchant);
-      const direction=field(editor,'both',rule.direction||'both','text',['both','income','expense','refund']);
+      const direction=field(editor,'direction',rule.direction||'both','text',['both','income','expense','refund']);
       const category=field(editor,'category',rule.category_id,'text',['',...categories().map(c=>c.id)]);
       action(editor,'update',async()=>{
         if(!pattern.value.trim())throw Error();
@@ -499,7 +509,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
       }else el(item,'strong',headline);
       el(item,'p',[r.occurred_at_ms?new Date(r.occurred_at_ms).toLocaleString():r.occurred_at_raw,
         r.validation_status==='valid'?state(r.dedup_state):state(r.validation_status),
-        state(r.row_status),r.validation_error||r.error_code,r.category_id?categoryName(r.category_id):''].filter(Boolean).join(' · '));
+        state(r.row_status),state(r.validation_error||r.error_code||''),r.category_id?categoryName(r.category_id):''].filter(Boolean).join(' · '));
       if(r.dedup_state==='suspected_duplicate')el(item,'small',tr('金额与时间或商户相近，请逐笔确认。','Similar amount and time or merchant. Check this entry.','金額と日時または店舗が類似しています。個別に確認してください。'));
       if(r.row_status==='committed'&&!resume)action(item,'undoOne',()=>confirmAction(item,label('undoOne')+' · '+headline,()=>undo([r.row_index])));
       if(!editable)continue;
@@ -510,7 +520,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
         const merchant=field(editor,'merchant',r.merchant_raw),canonical=field(editor,'canonical',r.merchant_normalized);
         const amount=field(editor,'amount',r.amount_text),currency=field(editor,'currency',r.currency,'text',['',...SUPPORTED_CURRENCIES]);
         const date=field(editor,'time',localDate(r.occurred_at_ms||Date.parse(r.occurred_at_raw)),'datetime-local');
-        const dir=field(editor,'both',r.direction,'text',['income','expense','refund']);
+        const dir=field(editor,'direction',r.direction,'text',['income','expense','refund']);
         const category=field(editor,'category',r.category_id,'text',['',...categories().map(c=>c.id)]);
         const note=field(editor,'note',r.note),rule=field(editor,'rule',false,'checkbox');
         merchant.oninput=()=>{canonical.value=merchant.value;category.value='';};

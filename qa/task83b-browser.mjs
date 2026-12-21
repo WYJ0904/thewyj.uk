@@ -150,7 +150,7 @@ await withLocalApp(async ({after,password,db,errors})=>{
       await d.screenshot({path:out+'/'+lang+'.png'});await b('close').click();
     }
     await open();await b('history').click();
-    await b('detail').filter({hasText:'wechat_csv'}).first().click();
+    await b('detail').filter({hasText:'WeChat CSV'}).first().click();
     await batch.locator('[data-row="1"] [data-b=undoOne]').click();
     const one=await send('yes','/undo');assert.equal(one.undone_count,1);
     await b('undo').click();const all=await send('yes','/undo');

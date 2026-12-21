@@ -660,10 +660,16 @@ function clipShelf({shelf,search,api,apiGet,active,readOnly,documents,cache,pers
     const name=op.type==="note.upsert"?"body":op.type==="clip.meta"?"title":"note_body";
     const fields=Object.keys(op.payload).filter(k=>!["clip_id","chunk_id","char_start","char_end"].includes(k));
     const edits=new Map();
+    const titles={title:t("title"),body:t("syncedNote"),category:msg("分类","Category","カテゴリ"),
+      tags:msg("标签","Tags","タグ"),favorite:msg("收藏","Favorite","お気に入り"),
+      archived:msg("归档","Archived","アーカイブ"),reading_progress:msg("阅读进度 (%)","Progress (%)","進捗 (%)"),
+      last_chunk_id:msg("阅读位置","Reading position","読書位置"),quote_text:t("selection"),note_body:annTitle(),color:msg("颜色","Color","色")};
     for(const k of fields){
       const value=op.payload[k];
-      add(dialog,"p",msg("云端","Cloud","クラウド")+" · "+k+" · "+String(remote?.[k]??"—"));
-      edits.set(k,field(dialog,k,msg("本机","Local","端末")+" · "+k,value,
+      const server=remote?.[k];
+      const display=typeof server==="boolean"?(server?msg("是","Yes","はい"):msg("否","No","いいえ")):String(server??"");
+      add(dialog,"p",msg("云端","Cloud","クラウド")+" · "+titles[k]+" · "+(display||"—"));
+      edits.set(k,field(dialog,k,msg("本机","Local","端末")+" · "+titles[k],value,
         typeof value==="boolean"?"checkbox":typeof value==="number"?"number":k===name?"textarea":"text"));
     }
     const finish=async useLocal=>{
@@ -677,9 +683,10 @@ function clipShelf({shelf,search,api,apiGet,active,readOnly,documents,cache,pers
       }
       persist();dialog.close();await synchronize(true);
     };
-    if(remote)button(dialog,"merge",msg("保存合并版本","Save merged version","統合して保存"),()=>finish(true));
-    button(dialog,"accept",msg("放弃本次本地修改","Discard this local change","端末の変更を破棄"),()=>finish(false));
-    button(dialog,"later",msg("稍后处理","Later","後で"),()=>dialog.close());
+    const bar=add(dialog,"footer");
+    if(remote)button(bar,"merge",msg("保存合并版本","Save merged version","統合して保存"),()=>finish(true));
+    button(bar,"accept",msg("放弃本次本地修改","Discard this local change","端末の変更を破棄"),()=>finish(false));
+    button(bar,"later",msg("稍后处理","Later","後で"),()=>dialog.close());
     dialog.showModal();
   }
   async function synchronize(refresh){
