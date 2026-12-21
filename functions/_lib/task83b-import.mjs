@@ -1,9 +1,12 @@
+import { membershipForBilling } from './task67-entitlements.mjs';
+import { lockQuote, calculate, resourceRequest } from './task69-pricing.mjs';
+import { financeAiRequest } from './finance-ai.mjs';
 import { sha256Hex } from "./cloudflare-foundation.mjs";
 import { Task16Error } from "./task16-model.mjs";
 import { unitStamp } from "./finance-money-units.mjs";
 import { currencyDigits } from "../../js/finance/money.js";
-import { metered, unified } from "./task70-ai.mjs";
-import { basic, selectedModel } from "./task70-providers.mjs";
+import { availablePersonalAllowance, metered, unified } from "./task70-ai.mjs";
+import { basic, selectedModel, meters, pricesFor } from "./task70-providers.mjs";
 import { visionStatus } from "./task83b.mjs";
 import { protectedStorage } from "./task72-renewals.mjs";
 import {
@@ -71,7 +74,11 @@ function cleanMerchantDisplay(raw) {
 export function parseAmountStrict(raw, currency) {
   if (!SUPPORTED_IMPORT_CURRENCIES.includes(currency)) return { valid: false, error: "currency_invalid", amountMinor: 0, exponent: 2 };
   const exponent = currencyDigits(currency);
-  const text = String(raw ?? "").trim().replace(/^[¥￥$€£]\s*/, "").replace(/,/g, "");
+  const source=String(raw??"").trim();
+  const groups=source.replace(/^[¥￥$€£]\s*/, "");
+  if (groups.includes(",")&&!/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(groups))
+    return { valid:false,error:"amount_invalid",amountMinor:0,exponent };
+  const text = groups.replace(/,/g, "");
   if (!text || text.length > 32) return { valid: false, error: "amount_invalid", amountMinor: 0, exponent };
   if (exponent === 0) {
     if (!/^[1-9][0-9]{0,11}$/.test(text)) return { valid: false, error: "amount_precision_invalid", amountMinor: 0, exponent };
@@ -333,7 +340,7 @@ async function computeBatchCounts(db, batchId) {
  */
 export async function getImportCapabilities(context, account) {
   const vision = visionStatus(context.env);
-  const protectedFlag = await protectedStorage(context.env, account.id).catch(() => false);
+  const protectedFlag = await protectedStorage(context.env, account.id);
   const aiClassifyEnabled = context.env.TASK83B_IMPORT === "1"
     && unified(context)
     && context.env.FINANCE_AI_ENABLED === "true"
@@ -496,8 +503,13 @@ export async function createImportBatch(context, account, input = {}) {
       priorSourceHashes.set(sourceKeyHash, deterministicTxId);
     }
 
+    if(validationStatus==="valid" && dedup.state!=="confirmed_duplicate"){
+      const bucket=safeDir+":"+currency+":"+amountMinor;
+      if(!history.byDirAmountCurr.has(bucket))history.byDirAmountCurr.set(bucket,[]);
+      history.byDirAmountCurr.get(bucket).push({id:deterministicTxId,merchant:merchantNormalized,occurred_at_ms:occurredAtMs});
+    }
     // Default selection: valid & independent only. Suspected/confirmed duplicates NEVER auto-selected!
-    const selected = validationStatus === "valid" && dedup.state === "independent" ? 1 : 0;
+    const selected = raw.selected !== false && validationStatus === "valid" && dedup.state === "independent" ? 1 : 0;
     if (validationStatus === "excluded") excludedRows += 1;
     else if (validationStatus === "invalid") invalidRows += 1;
     else if (dedup.state === "confirmed_duplicate") duplicateRows += 1;
@@ -576,9 +588,8 @@ export async function createImportBatch(context, account, input = {}) {
 
   // Batch writes safely within D1 limits
   try {
-    for (let i = 0; i < stmts.length; i += 40) {
-      await db.batch(stmts.slice(i, i + 40));
-    }
+    // Persist header and declared rows atomically.
+    await db.batch(stmts);
   } catch (error) {
     const raced = await db.prepare(
       "SELECT id FROM task83b_import_batches WHERE user_id = ?1 AND idempotency_key = ?2",
@@ -646,7 +657,7 @@ export async function patchImportBatchRow(context, account, batchId, rowIndexRaw
     "SELECT * FROM task83b_import_rows WHERE batch_id = ?1 AND row_index = ?2 AND user_id = ?3",
   ).bind(batchId, rowIndex, account.id).first();
   if (!row) throw fail("import_row_not_found", "导入行不存在", 404);
-  if (row.row_status === "committed") throw fail("import_row_already_committed", "已入账行不可在批次中修改", 409);
+  if (!["pending","failed"].includes(row.row_status)) throw fail("import_row_already_committed", "已入账行不可在批次中修改", 409);
 
   const [categories, history] = await Promise.all([
     loadUserCategories(db, account.id),
@@ -704,13 +715,19 @@ export async function patchImportBatchRow(context, account, batchId, rowIndexRaw
       )
     : { state: "independent", reason: "", matchedId: "", score: 0 };
 
+  if (FORMULA_PREFIX_RE.test(merchantNormalized)) throw fail("formula_injection_blocked","商户名格式无效");
+  if(row.dedup_state==="confirmed_duplicate")throw fail("import_duplicate_locked","来源已重复",409);
+  if(row.dedup_state==="suspected_duplicate" && dedup.state==="independent" &&
+      amountMinor===row.amount_minor && occurredAtMs===row.occurred_at_ms && direction===row.direction && currency===row.currency){
+    Object.assign(dedup,{state:row.dedup_state,reason:row.dedup_reason,matchedId:row.matched_transaction_id,score:row.similarity_score});
+  }
   const selected = input.selected !== undefined
     ? (input.selected && validationStatus === "valid" && dedup.state !== "confirmed_duplicate" ? 1 : 0)
     : (validationStatus === "valid" && dedup.state === "independent" ? row.selected : 0);
 
   const now = isoNow();
   const nextRev = expectedRevision + 1;
-  await db.batch([
+  const updated = await db.batch([
     db.prepare(
       `UPDATE task83b_import_rows
        SET merchant_raw = ?4, merchant_normalized = ?5, amount_text = ?6, amount_minor = ?7,
@@ -718,18 +735,21 @@ export async function patchImportBatchRow(context, account, batchId, rowIndexRaw
            occurred_at_ms = ?12, category_id = ?13, category_source = ?14, note = ?15,
            validation_status = ?16, validation_error = ?17, dedup_state = ?18, dedup_reason = ?19,
            matched_transaction_id = ?20, similarity_score = ?21, selected = ?22, updated_at = ?23
-       WHERE batch_id = ?1 AND row_index = ?2 AND user_id = ?3`,
+       WHERE batch_id = ?1 AND row_index = ?2 AND user_id = ?3
+         AND row_status IN ('pending','failed')
+         AND EXISTS(SELECT 1 FROM task83b_import_batches WHERE id=?1 AND revision=?24 AND status IN ('preview','partial'))`,
     ).bind(
       batchId, rowIndex, account.id, merchantRaw, merchantNormalized, amountText, amountMinor,
       amountExponent, SUPPORTED_IMPORT_CURRENCIES.includes(currency) ? currency : "", direction,
       occurredRaw, occurredAtMs, categoryId, categorySource, note,
-      validationStatus, validationError, dedup.state, dedup.reason, dedup.matchedId, dedup.score, selected, now,
+      validationStatus, validationError, dedup.state, dedup.reason, dedup.matchedId, dedup.score, selected, now, expectedRevision,
     ),
     db.prepare(
-      "UPDATE task83b_import_batches SET revision = ?3, updated_at = ?4 WHERE id = ?1 AND user_id = ?2 AND revision = ?5",
+      "UPDATE task83b_import_batches SET revision = ?3, updated_at = ?4 WHERE id = ?1 AND user_id = ?2 AND revision = ?5 AND status IN ('preview','partial')",
     ).bind(batchId, account.id, nextRev, now, expectedRevision),
   ]);
 
+  if (!updated[0].meta.changes) throw fail("import_version_conflict","请重新核对批次",409);
   const counts = await computeBatchCounts(db, batchId);
   await db.prepare(
     `UPDATE task83b_import_batches
@@ -738,20 +758,21 @@ export async function patchImportBatchRow(context, account, batchId, rowIndexRaw
   ).bind(batchId, counts.ready_rows, counts.duplicate_rows, counts.suspected_rows, counts.invalid_rows, counts.excluded_rows).run();
 
   // Optional correction rule persistence (strictly account-isolated).
+  let ruleSaved = false;
   if (input.save_rule === true && validationStatus === "valid" && merchantRaw && (categoryId || merchantNormalized !== merchantRaw)) {
-    await upsertMerchantRule(context, account, {
+    ruleSaved = await upsertMerchantRule(context, account, {
       match_type: "exact",
       pattern: merchantRaw,
       direction,
       canonical_merchant: merchantNormalized,
       category_id: categoryId,
       source: "correction",
-    }).catch(() => {});
+    }).then(() => true, () => false);
   }
 
   const updatedBatch = await db.prepare("SELECT * FROM task83b_import_batches WHERE id = ?1 AND user_id = ?2").bind(batchId, account.id).first();
   const updatedRow = await db.prepare("SELECT * FROM task83b_import_rows WHERE batch_id = ?1 AND row_index = ?2 AND user_id = ?3").bind(batchId, rowIndex, account.id).first();
-  return { batch: serializeBatch(updatedBatch), row: serializeBatchRow(updatedRow) };
+  return { rule_saved:ruleSaved, batch: serializeBatch(updatedBatch), row: serializeBatchRow(updatedRow) };
 }
 
 /**
@@ -772,22 +793,30 @@ export async function commitImportBatch(context, account, batchId, input = {}) {
   if (batch.status === "cancelled" || batch.status === "undone") {
     throw fail("import_batch_closed", "已取消或已撤销的批次不能再提交", 409);
   }
-  if (batch.status === "committed" && batch.commit_operation_id === operationId && !input.retry_failed) {
-    return { idempotent_replay: true, ...(await getImportBatch(context, account, batchId)) };
+  if (batch.status !== "committing" && batch.commit_operation_id === operationId) {
+    return { idempotent_replay:true, ...(await getImportBatch(context,account,batchId)) };
   }
-  if (batch.status === "committed") {
-    throw fail("import_batch_already_committed", "批次已完成提交", 409);
+  if (batch.status === "committed") throw fail("import_batch_already_committed","批次已提交",409);
+  if (batch.status === "committing") {
+    if (batch.commit_operation_id !== operationId) throw fail("import_version_conflict","已有提交正在进行",409);
+  } else {
+    if (input.expected_revision !== undefined && batch.revision !== input.expected_revision)
+      throw fail("import_version_conflict","请重新核对批次",409);
+    if ((batch.status === "partial") !== (input.retry_failed === true))
+      throw fail("import_version_conflict","只能重试失败项",409);
+    const claimed = await db.batch([
+      db.prepare("UPDATE task83b_import_batches SET status='committing',commit_operation_id=?4,revision=revision+1 WHERE id=?1 AND user_id=?2 AND revision=?3 AND status=?5")
+        .bind(batchId,account.id,batch.revision,operationId,batch.status),
+      ...(input.retry_failed ? [db.prepare("UPDATE task83b_import_rows SET row_status='pending' WHERE batch_id=?1 AND user_id=?2 AND row_status='failed' AND EXISTS(SELECT 1 FROM task83b_import_batches WHERE id=?1 AND status='committing' AND commit_operation_id=?3)")
+        .bind(batchId,account.id,operationId)] : []),
+    ]);
+    if (!claimed[0].meta.changes) throw fail("import_version_conflict","请重新核对批次",409);
   }
-  if (!input.retry_failed && Number.isSafeInteger(input.expected_revision) && Number(batch.revision) !== input.expected_revision) {
-    throw fail("import_version_conflict", "批次已更新，请重新预览确认", 409, { current_revision: Number(batch.revision) });
-  }
-
   const now = isoNow();
   const deviceId = String(input.device_id || batch.device_id || "web_import").replace(CONTROL_BIDI_RE, "").trim().slice(0, 80) || "web_import";
-  const targetStatuses = input.retry_failed ? ["failed"] : ["pending", "failed"];
   const { results: candidateRows } = await db.prepare(
-    `SELECT * FROM task83b_import_rows WHERE batch_id = ?1 AND user_id = ?2 AND row_status IN (${targetStatuses.map(() => "?").join(",")}) ORDER BY row_index ASC`,
-  ).bind(batchId, account.id, ...targetStatuses).all();
+    "SELECT * FROM task83b_import_rows WHERE batch_id=?1 AND user_id=?2 AND row_status='pending' ORDER BY row_index LIMIT 40",
+  ).bind(batchId,account.id).all();
 
   await db.prepare(
     "INSERT OR IGNORE INTO task16_finance_user_versions (user_id, server_version, updated_at) VALUES (?1, 0, ?2)",
@@ -796,11 +825,11 @@ export async function commitImportBatch(context, account, batchId, input = {}) {
   const categories = await loadUserCategories(db, account.id);
   const results = [];
 
+  const skippedIndices=candidateRows.filter(row=>row.validation_status!=="valid"||!row.selected||row.dedup_state==="confirmed_duplicate").map(row=>row.row_index);
+  if(skippedIndices.length)await db.prepare("UPDATE task83b_import_rows SET row_status='skipped',updated_at=?2 WHERE batch_id=?1 AND row_status='pending' AND row_index IN (SELECT value FROM json_each(?3))")
+    .bind(batchId,now,JSON.stringify(skippedIndices)).run();
   for (const row of candidateRows || []) {
     if (row.validation_status !== "valid" || !row.selected || row.dedup_state === "confirmed_duplicate") {
-      if (row.row_status === "pending") {
-        await db.prepare("UPDATE task83b_import_rows SET row_status = 'skipped', updated_at = ?3 WHERE batch_id = ?1 AND row_index = ?2").bind(batchId, row.row_index, now).run();
-      }
       results.push({ row_index: row.row_index, status: "skipped", reason: row.validation_error || row.dedup_reason || "unselected" });
       continue;
     }
@@ -878,13 +907,16 @@ export async function commitImportBatch(context, account, batchId, input = {}) {
     } catch (error) {
       const code = error instanceof Task16Error && /^[a-z0-9_]{3,64}$/.test(error.code) ? error.code : "commit_failed";
       await db.prepare(
-        "UPDATE task83b_import_rows SET row_status = 'failed', error_code = ?3, updated_at = ?4 WHERE batch_id = ?1 AND row_index = ?2",
-      ).bind(batchId, row.row_index, code, now).run().catch(() => {});
+        "UPDATE task83b_import_rows SET row_status = 'failed', error_code = ?3, updated_at = ?4 WHERE batch_id = ?1 AND row_index = ?2 AND row_status='pending'",
+      ).bind(batchId, row.row_index, code, now).run();
       results.push({ row_index: row.row_index, status: "failed", error_code: code });
     }
   }
 
   const counts = await computeBatchCounts(db, batchId);
+  if (await db.prepare("SELECT 1 FROM task83b_import_rows WHERE batch_id=? AND row_status='pending' LIMIT 1").bind(batchId).first()) {
+    return {more:true,results,...await getImportBatch(context,account,batchId)};
+  }
   const nextStatus = counts.failed_rows > 0 ? "partial" : "committed";
   await db.prepare(
     `UPDATE task83b_import_batches
@@ -892,7 +924,7 @@ export async function commitImportBatch(context, account, batchId, input = {}) {
          suspected_rows = ?6, invalid_rows = ?7, excluded_rows = ?8,
          committed_rows = ?9, failed_rows = ?10, undone_rows = ?11,
          revision = revision + 1, committed_at = COALESCE(committed_at, ?12), updated_at = ?12
-     WHERE id = ?1 AND user_id = ?13`,
+     WHERE id = ?1 AND user_id = ?13 AND status='committing' AND commit_operation_id=?3`,
   ).bind(
     batchId, nextStatus, operationId, counts.ready_rows, counts.duplicate_rows,
     counts.suspected_rows, counts.invalid_rows, counts.excluded_rows,
@@ -913,14 +945,15 @@ export async function cancelImportBatch(context, account, batchId) {
   const batch = await db.prepare("SELECT * FROM task83b_import_batches WHERE id = ?1 AND user_id = ?2").bind(batchId, account.id).first();
   if (!batch) throw fail("import_batch_not_found", "导入批次不存在或无权访问", 404);
   if (batch.status === "cancelled") return { cancelled: true, idempotent_replay: true, batch: serializeBatch(batch) };
-  if (Number(batch.committed_rows || 0) > 0 || batch.status === "committed" || batch.status === "undone") {
+  if (batch.status === "committing" || Number(batch.committed_rows || 0) > 0 || batch.status === "committed" || batch.status === "undone") {
     throw fail("import_batch_cannot_cancel", "已有已入账记录的批次请使用撤销接口", 409);
   }
   const now = isoNow();
-  await db.batch([
-    db.prepare("UPDATE task83b_import_batches SET status = 'cancelled', revision = revision + 1, updated_at = ?3 WHERE id = ?1 AND user_id = ?2").bind(batchId, account.id, now),
-    db.prepare("UPDATE task83b_import_rows SET row_status = 'skipped', selected = 0, updated_at = ?3 WHERE batch_id = ?1 AND user_id = ?2 AND row_status = 'pending'").bind(batchId, account.id, now),
+  const cancelled = await db.batch([
+    db.prepare("UPDATE task83b_import_batches SET status = 'cancelled', revision = revision + 1, updated_at = ?3 WHERE id = ?1 AND user_id = ?2 AND revision=?4 AND status IN ('preview','partial')").bind(batchId, account.id, now, batch.revision),
+    db.prepare("UPDATE task83b_import_rows SET row_status = 'skipped', selected = 0, updated_at = ?3 WHERE batch_id = ?1 AND user_id = ?2 AND row_status = 'pending' AND EXISTS(SELECT 1 FROM task83b_import_batches WHERE id=?1 AND status='cancelled')").bind(batchId, account.id, now),
   ]);
+  if (!cancelled[0].meta.changes) throw fail("import_version_conflict","请重新核对批次",409);
   const updated = await db.prepare("SELECT * FROM task83b_import_batches WHERE id = ?1 AND user_id = ?2").bind(batchId, account.id).first();
   return { cancelled: true, batch: serializeBatch(updated) };
 }
@@ -941,6 +974,9 @@ export async function undoImportBatch(context, account, batchId, input = {}) {
     return { undone_count: 0, idempotent_replay: true, ...(await getImportBatch(context, account, batchId)) };
   }
 
+  if (!["committed","partial","undone"].includes(batch.status)) throw fail("import_batch_locked","批次尚未完成",409);
+  if (input.row_indices !== undefined && (!Array.isArray(input.row_indices) || !input.row_indices.length || input.row_indices.length>40 ||
+      !input.row_indices.every(n=>Number.isSafeInteger(n) && n>=0))) throw fail("import_row_index_invalid","撤销范围无效");
   let rowsQuery = "SELECT * FROM task83b_import_rows WHERE batch_id = ?1 AND user_id = ?2 AND row_status = 'committed'";
   const bindArgs = [batchId, account.id];
   if (Array.isArray(input.row_indices) && input.row_indices.length) {
@@ -972,6 +1008,7 @@ export async function undoImportBatch(context, account, batchId, input = {}) {
     const verRow = await db.prepare("SELECT server_version FROM task16_finance_user_versions WHERE user_id = ?1").bind(account.id).first();
     const currentVer = Number(verRow?.server_version || 0);
     const nextVer = currentVer + 1;
+    if (tx.revision !== 1) { skipped.push({row_index:row.row_index,reason:"edited_after_import"}); continue; }
     const nextRev = Number(tx.revision || 1) + 1;
     const tombStmts = task30Ready
       ? recordTombstonesStatements(
@@ -1000,7 +1037,7 @@ export async function undoImportBatch(context, account, batchId, input = {}) {
   }
 
   const counts = await computeBatchCounts(db, batchId);
-  const nextStatus = counts.committed_rows === 0 && counts.undone_rows > 0 ? "undone" : batch.status;
+  const nextStatus = counts.committed_rows === 0 && counts.undone_rows > 0 && !counts.failed_rows ? "undone" : batch.status;
   await db.prepare(
     `UPDATE task83b_import_batches
      SET status = ?2, committed_rows = ?3, undone_rows = ?4, revision = revision + 1,
@@ -1042,6 +1079,7 @@ export async function upsertMerchantRule(context, account, input = {}, ruleId = 
   const patternNorm = normalizeMerchantKey(patternRaw);
   if (!patternRaw || !patternNorm || FORMULA_PREFIX_RE.test(patternRaw)) throw fail("rule_pattern_invalid", "商户匹配模式无效", 400);
   const canonicalMerchant = cleanMerchantDisplay(input.canonical_merchant || patternRaw).slice(0, 120);
+  if (FORMULA_PREFIX_RE.test(canonicalMerchant)) throw fail("rule_pattern_invalid","商户名无效");
   const categoryId = String(input.category_id || "").trim();
   if (categoryId) {
     const categories = await loadUserCategories(db, account.id);
@@ -1132,10 +1170,34 @@ export async function suggestMerchantMerges(context, account) {
  * Explicit opt-in AI categorization for unclassified rows in a preview batch.
  * Strictly reuses Task70 metered() billing; NEVER runs automatically.
  */
-export async function classifyBatchWithAi(context, account, batchId, input = {}, ports = { run: metered }) {
+async function checkClassification(context,account,batch,input,model,request) {
+  const {env}=context, db=env.WYJ_DB;
+  const cfg=await financeAiRequest(context,account,'/api/finance/ai/config',{});
+  if (!cfg.available || !cfg.consent?.enabled) throw fail('finance_consent_required','请先启用财务 AI 授权',403);
+  if (batch.revision!==input.expected_revision) throw fail('import_version_conflict','请重新核对批次',409);
+  if (input.quote_only===true) {
+    const member=await membershipForBilling(db,account.id),now=Date.now();
+    const lines=meters(model,request);
+    const prices=await pricesFor(env,member,lines,now);
+    const preview=await lockQuote({db,env,membershipForBilling:async()=>member,catalog:()=>prices,now:()=>now},account.id,
+      resourceRequest({resource:'ai',product:'aeris',thinking:'off',lines,locale:context.request.headers.get('X-WYJ-Language')}),now);
+    const allowanceMicros=model===basic && !account.is_admin
+      ? Math.min(preview.estimate.costMicros,await availablePersonalAllowance(db,account.id,member,now)):0;
+    const maximum=account.is_admin?0:calculate({...preview,allowanceMicros},{outcome:'success',usage:preview.lines.map(line=>({units:line.maxUnits}))}).dueMicros;
+    return {model,maximum,allowanceMicros,consent_revision:cfg.consent.revision,enabled:maximum===0||env.TASK70_PAID_ENABLED==='true'};
+  }
+  if (cfg.consent.revision!==input.consent_revision || model!==input.model ||
+      !Number.isSafeInteger(input.maximum) || input.maximum<0 ||
+      !IDEM_KEY_RE.test(context.request.headers.get('X-Idempotency-Key')||'')) throw fail('quote_changed','请重新询价',409);
+  const current=await db.prepare('SELECT revision,status FROM task83b_import_batches WHERE id=? AND user_id=?').bind(batch.id,account.id).first();
+  if (current?.revision!==batch.revision || current.status!==batch.status || await protectedStorage(env,account.id))
+    throw fail('import_version_conflict','批次已变更',409);
+}
+
+export async function classifyBatchWithAi(context, account, batchId, input = {}, ports = { run: metered, authorize:checkClassification }) {
   const db = context.env.WYJ_DB;
   await requireSchema(db);
-  if (input.confirm !== true) throw fail("confirmation_required", "付费 AI 分类须由用户明确确认（confirm: true）", 400);
+  if (input.quote_only !== true && input.confirm !== true) throw fail("confirmation_required", "付费 AI 分类须由用户明确确认（confirm: true）", 400);
   if (!unified(context) || context.env.FINANCE_AI_ENABLED !== "true" || !context.env.AI?.run) {
     throw fail("ai_classify_disabled", "财务 AI 分类当前未启用", 503);
   }
@@ -1143,6 +1205,9 @@ export async function classifyBatchWithAi(context, account, batchId, input = {},
   if (!batch) throw fail("import_batch_not_found", "导入批次不存在或无权访问", 404);
   if (!["preview", "partial"].includes(batch.status)) throw fail("import_batch_locked", "当前批次状态不允许分类", 409);
 
+  if (input.row_indices!==undefined && (!Array.isArray(input.row_indices)|| !input.row_indices.length ||
+      input.row_indices.length>MAX_AI_CLASSIFY_ROWS || !input.row_indices.every(n=>Number.isSafeInteger(n)&&n>=0)))
+    throw fail('import_row_index_invalid','分类范围无效');
   const requestedIndices = Array.isArray(input.row_indices)
     ? [...new Set(input.row_indices.filter((n) => Number.isSafeInteger(n) && n >= 0))].slice(0, MAX_AI_CLASSIFY_ROWS)
     : [];
@@ -1173,7 +1238,10 @@ export async function classifyBatchWithAi(context, account, batchId, input = {},
     temperature: 0,
     response_format: { type: "json_schema", json_schema: { type: "object", properties: { items: { type: "array" } }, required: ["items"] } },
   };
-  const { raw } = await ports.run(context, account, "finance", model, request, { part: `imp_cls_${batchId}`, signal: AbortSignal.timeout(20000) });
+  const authorize=()=>ports.authorize(context,account,batch,input,model,request);
+  const quote=await authorize();
+  if(input.quote_only===true) return {quote,count:targetRows.length,row_indices:targetRows.map(r=>r.row_index)};
+  const { raw } = await ports.run(context, account, "finance", model, request, { authorize,confirmedMaximum:input.maximum,part: `imp_cls_${batchId}`, signal: AbortSignal.timeout(20000) });
   let parsed;
   try { parsed = JSON.parse(raw?.response || "{}"); } catch { throw fail("ai_classify_invalid_output", "AI 分类返回无效结果", 502); }
   const items = Array.isArray(parsed?.items) ? parsed.items : [];
@@ -1185,7 +1253,7 @@ export async function classifyBatchWithAi(context, account, batchId, input = {},
     const cid = String(item?.category_id || "").trim();
     if (!r || !cid || !categoryCompatible(categories.get(cid), r.direction)) continue;
     await db.prepare(
-      "UPDATE task83b_import_rows SET suggested_category_id = ?3, category_id = ?3, category_source = 'ai', updated_at = ?4 WHERE batch_id = ?1 AND row_index = ?2 AND user_id = ?5 AND category_source = 'none'",
+      "UPDATE task83b_import_rows SET suggested_category_id = ?3, updated_at = ?4 WHERE batch_id = ?1 AND row_index = ?2 AND user_id = ?5 AND category_source = 'none'",
     ).bind(batchId, r.row_index, cid, now, account.id).run();
     suggestions.push({ row_index: r.row_index, category_id: cid, requires_manual_confirmation: true });
   }

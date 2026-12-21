@@ -301,6 +301,8 @@ export async function handleTask48KnowledgeRequest(context) {
         if (method === "POST") {
           const payload = await readFileJson(context.request, 65536);
           requireAllowedFields(payload, new Set(["device_id", "since_version", "operations"]));
+          if (!notesEnabled && Array.isArray(payload.operations) && payload.operations.some(op=>op?.type==="note.upsert"))
+            return apiError("clip_notes_disabled","笔记同步未启用",403,requestId,{headers:PRIVATE_NO_STORE_HEADERS});
           const data = await pushClipSync(context, account, payload);
           return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
         }
@@ -513,7 +515,7 @@ export async function handleTask48KnowledgeRequest(context) {
         return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
       }
       const data = await getKnowledgeOverview(context, account);
-      if (context.env.TASK83_CLIP==="1" && !await protectedStorage(context.env,account.id)) data.clip=true;
+      if (context.env.TASK83_CLIP==="1") { data.clip=true; data.clip_read_only=await protectedStorage(context.env,account.id); }
       if (data.clip && notesEnabled) await attachClipNotes(db, account.id, data.documents);
       if (context.env.TASK80_CARDS==="1") data.cards=await cardAccess(context,account,{allowProtected:true});
       return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);

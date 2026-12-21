@@ -225,14 +225,19 @@ export async function getReceiptScanStatus(context, account, idemKey) {
   if (!/^[\w-]{16,80}$/.test(String(idemKey||''))) invalid();
   const id=await sha256Hex(JSON.stringify([account.id,idemKey,'finance','receipt']));
   const row=await context.env.WYJ_DB.prepare(
-    "SELECT id,state,model,consumed,allowance,created_at FROM task70_ai WHERE id=?1 AND subject=?2"
+    "SELECT id,state,model,consumed,allowance,created AS created_at FROM task70_ai WHERE id=?1 AND subject=?2"
   ).bind(id,account.id).first();
   if (!row) return { status:'not_found' };
   return { status:row.state, id:row.id, model:row.model, consumed:Number(row.consumed||0), allowance:Number(row.allowance||0), created_at:row.created_at };
 }
 
-export async function recoverReceiptScan(context, account, idemKey, proof) {
+export async function recoverReceiptScan(context, account, idemKey) {
   if (!/^[\w-]{16,80}$/.test(String(idemKey||''))) invalid();
   const id=await sha256Hex(JSON.stringify([account.id,idemKey,'finance','receipt']));
-  return recoverAi(context, account.id, id, proof);
+  const current=await getReceiptScanStatus(context,account,idemKey);
+  if (['held','sending'].includes(current.status)) {
+    try { await recoverAi(context,account.id,id); }
+    catch { throw new Task16Error('回执待核对',409,'receipt_pending'); }
+  }
+  return getReceiptScanStatus(context,account,idemKey);
 }

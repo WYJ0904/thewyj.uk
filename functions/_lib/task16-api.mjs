@@ -22,6 +22,7 @@ import {
   apiError,
   classifyCloudError,
   featureFlags,
+  sameOriginResult,
   jsonResponse,
 } from "./cloudflare-foundation.mjs";
 import { authenticationError, resolveTask12Account } from "./task12-auth.mjs";
@@ -113,23 +114,15 @@ function productionImportAllowed(context, flags) {
     && context.request.headers.get("X-WYJ-Task16-Production-Confirm") === "TASK16-PRODUCTION-FINANCE-MIGRATION";
 }
 
-function matchDynamicRoute(method, pathname) {
-  let m = /^\/api\/finance\/imports\/batches\/([A-Za-z0-9._:-]{6,80})(?:\/(rows\/(\d+)|commit|cancel|undo|classify-ai|export))?$/.exec(pathname);
-  if (m) {
-    const [, id, sub = '', rowIndex] = m;
-    if (!sub) return method === 'GET' ? { key: 'GET /api/finance/imports/batches/:id', id } : null;
-    if (sub.startsWith('rows/')) return method === 'PATCH' ? { key: 'PATCH /api/finance/imports/batches/:id/rows/:rowIndex', id, rowIndex } : null;
-    if (sub === 'export') return method === 'GET' ? { key: 'GET /api/finance/imports/batches/:id/export', id } : null;
-    if (['commit', 'cancel', 'undo', 'classify-ai'].includes(sub) && method === 'POST') {
-      return { key: `POST /api/finance/imports/batches/:id/${sub}`, id, sub };
-    }
-    return null;
+function matchDynamicRoute(pathname) {
+  const batch = /^\/api\/finance\/imports\/batches\/([A-Za-z0-9._:-]{6,80})(?:\/(rows\/(\d+)|commit|cancel|undo|classify-ai|export))?$/.exec(pathname);
+  if (batch) {
+    const [, id, sub = '', rowIndex] = batch;
+    const suffix = rowIndex !== undefined ? '/rows/:rowIndex' : sub ? '/' + sub : '';
+    return { template: '/api/finance/imports/batches/:id' + suffix, id, rowIndex, sub };
   }
-  m = /^\/api\/finance\/imports\/rules\/([A-Za-z0-9._:-]{6,80})$/.exec(pathname);
-  if (m && m[1] !== 'suggestions') {
-    if (method === 'PATCH') return { key: 'PATCH /api/finance/imports/rules/:id', id: m[1] };
-    if (method === 'DELETE') return { key: 'DELETE /api/finance/imports/rules/:id', id: m[1] };
-  }
+  const rule = /^\/api\/finance\/imports\/rules\/([A-Za-z0-9._:-]{6,80})$/.exec(pathname);
+  if (rule && rule[1] !== 'suggestions') return { template: '/api/finance/imports/rules/:id', id: rule[1] };
   return null;
 }
 
@@ -142,6 +135,7 @@ async function execute(context, path, account, dynamic = null) {
       throw new Task16Error('账单导入功能当前未启用', 503, 'import_disabled');
     }
     const isRead = method === 'GET';
+    if (!isRead && moneyCapability(context)<2) throw new Task16Error('请升级客户端',409,'currency_client_upgrade_required');
     const isAllowProtected = isRead || dynamic?.sub === 'cancel' || dynamic?.sub === 'undo' || method === 'DELETE';
     if (!isAllowProtected && await protectedStorage(context.env, account.id)) {
       throw new Task16Error('容量超限，暂时仅可读取、导出、取消和撤销', 403, 'storage_protected');
@@ -198,7 +192,7 @@ async function execute(context, path, account, dynamic = null) {
       }
       if (dynamic.key === 'POST /api/finance/imports/batches/:id/classify-ai') {
         const payload = await readJson(context.request, ROUTES.get(dynamic.key).body);
-        requireAllowedFields(payload, new Set(['confirm', 'row_indices']));
+        requireAllowedFields(payload, new Set(['confirm', 'row_indices','quote_only','maximum','model','consent_revision','expected_revision']));
         return response({ ok: true, ...await classifyBatchWithAi(context, account, dynamic.id, payload) }, 200, context);
       }
       if (dynamic.key === 'PATCH /api/finance/imports/rules/:id') {
@@ -219,8 +213,8 @@ async function execute(context, path, account, dynamic = null) {
       return response({ ok: true, ...await getReceiptScanStatus(context, account, payload.key || url.searchParams.get('key') || '') }, 200, context);
     }
     if (path === '/api/finance/ai/receipt/recover') {
-      requireAllowedFields(payload, new Set(['key', 'proof']));
-      return response({ ok: true, result: await recoverReceiptScan(context, account, payload.key, payload.proof) }, 200, context);
+      requireAllowedFields(payload, new Set(['key']));
+      return response({ ok: true, result: await recoverReceiptScan(context, account, payload.key) }, 200, context);
     }
     if (path !== '/api/finance/ai/config' && moneyCapability(context) < 2)
       throw new Task16Error('请升级客户端后使用原币AI建议', 409, 'currency_client_upgrade_required');
@@ -313,13 +307,17 @@ async function execute(context, path, account, dynamic = null) {
 export async function handleTask16Request(context) {
   const url = new URL(context.request.url);
   const method = context.request.method.toUpperCase();
-  const dynamic = ROUTES.has(`${method} ${url.pathname}`) ? null : matchDynamicRoute(method, url.pathname);
-  const descriptor = ROUTES.get(`${method} ${url.pathname}`) || (dynamic ? ROUTES.get(dynamic.key) : null);
-  if (!descriptor) {
-    const allowed = METHODS_BY_PATH.get(url.pathname);
-    if (!allowed) return null;
-    return methodNotAllowed(allowed, requestId(context));
-  }
+  const dynamic = matchDynamicRoute(url.pathname);
+  const template = dynamic?.template || url.pathname;
+  const allowed = METHODS_BY_PATH.get(template);
+  if (!allowed) return null;
+  const key = method + ' ' + template;
+  const descriptor = ROUTES.get(key);
+  // Templates describe the Allow list but are never executable resource IDs.
+  if (!descriptor || (!dynamic && template.includes('/:'))) return methodNotAllowed(allowed, requestId(context));
+  if (dynamic) dynamic.key = key;
+  if (url.pathname.startsWith('/api/finance/imports/') && !sameOriginResult(context.request).allowed)
+    return apiError('cross_origin_rejected','只接受同源请求',403,requestId(context));
   const flags = featureFlags(context.env);
   if (!featureEnabled(descriptor, flags)) {
     return apiError("task16_cloud_not_enabled", "云端财务功能尚未启用", 503, requestId(context), { retryable: true });

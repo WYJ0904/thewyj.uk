@@ -62,7 +62,29 @@ export function localTime(str){
 export function parseBills(text,{review=false}={}){
   const headerLine=text.split(/\r?\n/,81).find(line=>line.includes('交易时间')&&line.includes('收/支'));
   const delimiter=[',','\t',';'].find(c=>headerLine?.split(c).some(s=>s.trim().replaceAll('"','')==='交易对方'));
-  if(!delimiter)invalid();
+  if(!delimiter){
+    // Generic exports require named columns. Never infer direction or a missing currency.
+    const first=text.split(/\r?\n/,1)[0];
+    const sep=[',','\t',';'].find(c=>first.includes(c));
+    if(!sep)invalid();
+    const [head,...data]=records(text,sep);
+    const names=head.map(k=>k.toLowerCase());
+    if(new Set(names).size!==head.length||!['time','merchant','direction','amount'].every(k=>names.includes(k))||!data.length||data.length>500)invalid();
+    const bills=[],excluded=[];
+    for(const [i,row] of data.entries()){
+      if(row.length!==head.length)invalid();
+      const get=k=>row[names.indexOf(k)]||'';
+      const record=i+1,direction=get('direction').toLowerCase(),currency=get('currency').toUpperCase();
+      if(!['income','expense'].includes(direction)){excluded.push({record,reason:'directionUnknown'});continue;}
+      if(currency&&!SUPPORTED_CURRENCIES.includes(currency)||get('merchant').length>160||get('amount').length>48)invalid();
+      let time=0;
+      try{time=localTime(get('time'));}catch(e){if(!review)throw e;}
+      const id=get('order_id');
+      if(id&&!/^[a-zA-Z0-9_-]{5,100}$/.test(id))invalid();
+      bills.push({record,key:id?'generic:'+id:'',merchant:get('merchant'),amount:get('amount'),direction,currency,time});
+    }
+    return {bills,excluded,duplicates:0,skipped:excluded.length,format:'generic_csv'};
+  }
   const rows=records(text,delimiter);
   const header=rows.findIndex(r=>r.includes('交易时间') && r.includes('交易对方') && r.includes('收/支'));
   if(header<0 || header>80)invalid();
@@ -146,7 +168,7 @@ export async function prepare(bills,subject,selected,existing,categories={},{rev
       continue;
     }
     if(!['income','expense'].includes(b.direction))invalid();
-    const id='bill_'+await digest(new TextEncoder().encode(JSON.stringify([subject,b.key])));
+    const id='bill_'+await digest(new TextEncoder().encode(JSON.stringify([subject,b.key||crypto.randomUUID()])));
     const category_id=b.category_id??history.get(JSON.stringify([b.direction,b.merchant]))??'';
     if(category_id&&(categories[category_id]?.status!=='active'||!['both',b.direction].includes(categories[category_id].applies_to)))invalid();
     const item=normalizeTransaction({id,category_id,direction:b.direction,merchant:b.merchant,currency,amount_minor:amount.amountMinor,

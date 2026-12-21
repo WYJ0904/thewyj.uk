@@ -279,3 +279,21 @@
 #knowledgeClip img { object-fit:contain; max-height:260px; }
 #knowledgeClip textarea { min-height:6em; resize:vertical; }
 #knowledgeClip button { white-space:normal; min-height:42px; }
+
+#knowledgeClip fieldset {display:grid;min-width:0;border:none;padding:0;gap:8px;margin:0}
+#knowledgeClip .clip-shelf {display:grid;min-width:0;gap:10px}
+#knowledgeClip .clip-shelf [hidden] {display:none}
+#knowledgeClip .clip-shelf article {padding:12px 0;border-top:1px solid var(--ds-border,#8885)}
+#knowledgeClip .clip-tools {display:flex;flex-wrap:wrap;gap:6px}
+#knowledgeClip .clip-shelf label:has(input[type=checkbox]) {display:flex;align-items:center;gap:.5rem}
+#knowledgeClip .clip-shelf input[type=checkbox] {width:1.15rem;min-height:1.15rem}
+#knowledgeClip .clip-shelf :is(button,small,mark,blockquote) {max-width:100%;overflow-wrap:anywhere;margin-block:5px}
+#knowledgeClip .clip-shelf small {display:block;line-height:1.5}
+#knowledgeClip .clip-shelf mark {background:#ffea92;color:#191f28}
+#knowledgeClip mark[data-color=green] {background:#a8e4ad}
+#knowledgeClip mark[data-color=blue] {background:#afd9ff}
+#knowledgeClip mark[data-color=pink] {background:#ffbccf}
+#knowledgeClip mark[data-color=purple] {background:#dabefe}
+.clip-conflict {box-sizing:border-box;max-width:min(92vw,520px);max-height:82dvh;overflow:auto;overflow-wrap:anywhere;background:var(--panel,#fff);color:var(--ink,#18202c);border:1px solid var(--line,#8885);border-radius:16px}
+.clip-conflict::backdrop {background:#091a2d77}
+.clip-conflict label {display:grid;gap:6px;margin:10px 0}

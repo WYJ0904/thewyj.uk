@@ -152,27 +152,7 @@ export function createFinanceController({
       const owner=readOwner();
       const live=()=>ownerCurrent(owner) && hasAccess() && !conflictPending;
       if(!live()){setMessage(billLabel('conflict'),'warning');return;}
-      const commit=rows=>{
-        if(!live() || rows.length+store.pending.length>MAX_PENDING_OPERATIONS ||
-          rows.some(({item})=>store.transactions[item.id]))return false;
-        const pending=store.pending.length;
-        try{
-          for(const {item,payload} of rows){
-            store.transactions[item.id]=item;
-            queueOperation('transaction.upsert',item,payload,true);
-          }
-          persist();
-        }catch{
-          store.pending.length=pending;
-          for(const {item} of rows)delete store.transactions[item.id];
-          return false;
-        }
-        renderAll();
-        setMessage(t('ledger.saveLocal'),'success',{awaitingSync:true});
-        if(navigator.onLine!==false)syncNow().catch(()=>{});
-        return true;
-      };
-      closeBills=billDialog({owner,live,vision:flags.vision,api:{get:apiGet,send:api},commit,done:()=>{closeBills=null;}});
+      closeBills=billDialog({owner,live,vision:flags.vision,api:{get:apiGet,send:api},syncNow,done:()=>{closeBills=null;}});
     };
   }
 

@@ -369,6 +369,7 @@ test("Task83-B: batch preview, dedup, rules, confirm commit, undo safety, AI gat
   const aiCtx = { env: { WYJ_DB: db, TASK83B_IMPORT: "1", TASK70_AI_ENABLED: "true", FINANCE_AI_ENABLED: "true", AI: { run() {} } } };
   await assert.rejects(() => classifyBatchWithAi(aiCtx, userA, aiBatch.batch.id, { confirm: false }), { code: "confirmation_required" });
   const aiRes = await classifyBatchWithAi(aiCtx, userA, aiBatch.batch.id, { confirm: true }, {
+    authorize:async()=>{},
     run: async () => ({ raw: { response: JSON.stringify({ items: [{ row_index: 0, category_id: "cat_food" }] }) } }),
   });
   assert.equal(aiRes.classified, 1);
@@ -412,4 +413,28 @@ test("Task83-B: batch preview, dedup, rules, confirm commit, undo safety, AI gat
   assert.equal(await db.prepare("SELECT COUNT(*) n FROM task83b_import_rows WHERE user_id = 'user_a'").first("n"), 0);
   assert.equal(await db.prepare("SELECT COUNT(*) n FROM task83b_merchant_rules WHERE user_id = 'user_a'").first("n"), 0);
   assert.equal(await db.prepare("SELECT COUNT(*) n FROM task83b_receipt_cache WHERE user_id = 'user_a'").first("n"), 0);
+});
+
+test("Task83-B: 500-row stage, interrupted submit, edited transaction and empty undo protection",async t=>{
+  const db=await setupDb(t),ctx={env:{WYJ_DB:db,TASK83B_IMPORT:'1'}},account={id:'user_a'};
+  const input={idempotency_key:'large_batch_00001',source_format:'generic_csv',
+    rows:Array.from({length:500},(_,i)=>({merchant:'Merchant '+i,direction:'expense',amount:String(i+1),
+      currency:'USD',occurred_at_ms:1797840000000,selected:i===1||i===51}))};
+  const staged=await createImportBatch(ctx,account,input);
+  const id=staged.batch.id;
+  assert.equal(staged.rows.length,500);
+  assert.equal(staged.rows.filter(r=>r.selected).length,2);
+  const request={confirm:true,expected_revision:1,operation_id:'test_commit_00001'};
+  let data=await commitImportBatch(ctx,account,id,request);
+  assert.equal(data.batch.status,'committing');assert.equal(data.more,true);
+  await assert.rejects(()=>commitImportBatch(ctx,account,id,{...request,operation_id:'another_op_00001'}),{code:'import_version_conflict'});
+  await assert.rejects(()=>cancelImportBatch(ctx,account,id),{code:'import_batch_cannot_cancel'});
+  while(data.more)data=await commitImportBatch(ctx,account,id,request);
+  assert.equal(data.batch.committed_rows,2);
+  assert.equal((await commitImportBatch(ctx,account,id,request)).idempotent_replay,true);
+  await assert.rejects(()=>undoImportBatch(ctx,account,id,{confirm:true,row_indices:[]}),{code:'import_row_index_invalid'});
+  await db.prepare("UPDATE task16_finance_transactions SET revision=2 WHERE id=?").bind(data.rows[1].transaction_id).run();
+  const result=await undoImportBatch(ctx,account,id,{confirm:true});
+  assert.equal(result.undone_count,1);assert.equal(result.skipped[0].reason,'edited_after_import');
+  assert.equal(await db.prepare("SELECT count(*) n FROM task16_finance_transactions WHERE status='active'").first('n'),1);
 });
