@@ -1608,7 +1608,7 @@ export function createKnowledgeController({
         const result=await api('/api/knowledge/clips',{...item.clipIntent,upload_session_id:item.sessionId,
           idempotency_key:item.idempotencyKey},{signal});
         if(result.clip.status==='active'){
-          await api('/api/knowledge/uploads/'+encodeURIComponent(item.sessionId)+'/abort',{});
+          await api('/api/knowledge/uploads/:id/abort'.replace(':id',encodeURIComponent(item.sessionId)),{});
           item.sessionId='';item.status='indexed';item.docId=result.clip.doc_id;item.progressPercent=100;
           selectedDocId=item.docId;return;
         }
@@ -1664,7 +1664,7 @@ export function createKnowledgeController({
       if (createRes?.document?.id) item.docId = createRes.document.id;
 
       if(item.clipId&&item.docId){
-        await api('/api/knowledge/clips/'+encodeURIComponent(item.clipId)+'/attach',{doc_id:item.docId},{signal});
+        await api('/api/knowledge/clips/:id/attach'.replace(':id',encodeURIComponent(item.clipId)),{doc_id:item.docId},{signal});
       }
       createRes = await advanceBatchedIndexing(createRes, (stepRes) => {
         const prog = stepRes?.progress || stepRes?.document?.parse_progress || {};
@@ -1694,7 +1694,7 @@ export function createKnowledgeController({
     } catch (error) {
       if (item.sessionId && !item.committedDoc) {
         if(item.clipId && !item.finalizingClip){
-          await api('/api/knowledge/clips/'+encodeURIComponent(item.clipId)+'/abort',{}).catch(()=>{item.errorMessage=ui("kbUI.queueFailed");});
+          await api('/api/knowledge/clips/:id/abort'.replace(':id',encodeURIComponent(item.clipId)),{}).catch(()=>{item.errorMessage=ui("kbUI.queueFailed");});
           item.clipId='';
         }
         await api(`/api/knowledge/uploads/${encodeURIComponent(item.sessionId)}/abort`, {}).catch(() => {});

@@ -328,12 +328,12 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/zip.js?release=20261221-aeris-v70-accounts": "db6ec62f356d82494e1fc76786b8ec900970862440a5d9c06d1598cb8408ba43",
   "/js/language/diagnosis.js?release=20261221-aeris-v70-accounts": "cf5c75253a78193c596ff78d0065df195c27677a4ae215f4bec177a8b187cc97",
   "/js/language/diagnosis-files.js?release=20261221-aeris-v70-accounts": "b82470cff385f4935ba6e540431f2f27328e46d2b4b7beb502cd7c1445aea7ed",
-  "/js/finance/bill-dialog.js?release=20261221-aeris-v70-accounts": "b81d05a2309c4bc975c9957b4a2363b371a27ac16e3f49b71dcdd09380622ec9",
+  "/js/finance/bill-dialog.js?release=20261221-aeris-v70-accounts": "c6ea57a8eb8d006b2d12a1bb82987f43b50147075235e45a8038bf65fb9c2646",
   "/js/finance/bill-import.js?release=20261221-aeris-v70-accounts": "af6dae2e499c49542a8ce20dfa0762a4d137d40d50680e0750667c10ed56e109",
-  "/js/knowledge/clip.js?release=20261221-aeris-v70-accounts": "05cd41b1c8ded1ec185f587cd43a65cb4f7a7fc7478b2b7c014eb3fef5bdfd54",
+  "/js/knowledge/clip.js?release=20261221-aeris-v70-accounts": "fbd8845f906a4d7860c03131caf0c6e32c8a3db311a2bc509f43f4d43ab97e1d",
   "/js/knowledge/clip-doc.js?release=20261221-aeris-v70-accounts": "849a93b82172ace4a0e2a329382b82ddff25680fbdadd15a9c0ef26754e9214e"
 });
-const PUBLICATION_HASH = "541649911e0e8dc3afa49ef1265d83cad084ebbc613985d66457feab1f1d75d1";
+const PUBLICATION_HASH = "2f1666effad015928a72609afe9a3a6cbbfc9f8a538aeb465750dd59e4ccd71b";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

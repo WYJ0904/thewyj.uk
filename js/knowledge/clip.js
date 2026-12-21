@@ -793,7 +793,7 @@ function clipShelf({shelf,search,api,apiGet,active,readOnly,documents,cache,pers
       button(area,"annotate",msg("新建标注","Add highlight","注釈を追加"),()=>annotation({quote_text:c.selection_excerpt.slice(0,2000)}));
       const reader=add(area,"div");
       async function readExcerpt(start){
-        const data=await apiGet("/api/knowledge/documents/"+encodeURIComponent(c.doc_id)+"?offset="+start+"&limit=10");
+        const data=await apiGet("/api/knowledge/documents/:id".replace(":id",encodeURIComponent(c.doc_id))+"?offset="+start+"&limit=10");
         if(!active())return;
         reader.replaceChildren();
         for(const [index,chunk] of (data.chunks||[]).entries()){

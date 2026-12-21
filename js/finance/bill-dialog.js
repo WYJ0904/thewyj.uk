@@ -111,9 +111,12 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
   const receiptKey='aeris.receipt.pending.'+owner.accountId;
   const cloud=document.createElement('section');
   cloud.className='bill-cloud';d.append(cloud);
-  const endpoint='/api/finance/imports';
-  const get=path=>api.get(endpoint+path,{controller:owner.controller});
-  const send=(path,data,method='POST',headers={})=>api.send(endpoint+path,data,{method,headers,controller:owner.controller,timeoutMs:60000});
+  const batches='/api/finance/imports/batches';
+  const rulesPath='/api/finance/imports/rules';
+  const batchPath=id=>'/api/finance/imports/batches/:id'.replace(':id',encodeURIComponent(id));
+  const rulePath=id=>'/api/finance/imports/rules/:id'.replace(':id',encodeURIComponent(id));
+  const get=path=>api.get(path,{controller:owner.controller});
+  const send=(path,data,method='POST',headers={})=>api.send(path,data,{method,headers,controller:owner.controller,timeoutMs:60000});
   function close(){
     if(closed)return;
     closed=true;owner.controller.abort();d.close();d.replaceChildren();d.remove();done();
@@ -363,7 +366,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
     link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
   }
   async function history(offset=0){
-    const data=await get('/batches?limit=20&offset='+offset);
+    const data=await get(batches+'?limit=20&offset='+offset);
     if(!panel(label('history')))return;
     if(!data.total)el(cloud,'p',label('noneYet'));
     for(const b of data.batches){
@@ -374,7 +377,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
     if(data.total>offset+20)action(cloud,'next',()=>history(offset+20));
   }
   async function rules(){
-    const [data,groups]=await Promise.all([get('/rules'),get('/rules/suggestions')]);
+    const [data,groups]=await Promise.all([get(rulesPath),get('/api/finance/imports/rules/suggestions')]);
     if(!panel(label('rules')))return;
     const editor=el(cloud,'div');
     function edit(rule={}){
@@ -386,7 +389,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
       const category=field(editor,'category',rule.category_id,'text',['',...categories().map(c=>c.id)]);
       action(editor,'update',async()=>{
         if(!pattern.value.trim())throw Error();
-        await send('/rules'+(rule.id?'/'+rule.id:''),{pattern:pattern.value,canonical_merchant:canonical.value,
+        await send(rule.id?rulePath(rule.id):rulesPath,{pattern:pattern.value,canonical_merchant:canonical.value,
           direction:direction.value,match_type:mode.value,category_id:category.value,priority:rule.priority??100},rule.id?'PATCH':'POST');
         await rules();
       });
@@ -398,7 +401,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
       el(item,'strong',state(r.match_type)+' · '+r.pattern_raw+' → '+r.canonical_merchant+' · '+categoryName(r.category_id));
       if(!cap?.storage_protected)action(item,'edit',()=>edit(r));
       action(item,'delete',()=>confirmAction(item,label('delete')+' · '+r.pattern_raw,async()=>{
-        await send('/rules/'+r.id,{},'DELETE');await rules();
+        await send(rulePath(r.id),{},'DELETE');await rules();
       }));
     }
     el(cloud,'h4',label('suggest'));
@@ -411,13 +414,13 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
     }
   }
   async function openBatch(id){
-    const data=await get('/batches/'+id);
+    const data=await get(batchPath(id));
     if(valid())renderBatch(data);
   }
   function renderBatch(data,filter='filters',page=0){
     const {batch:b,rows}=data;
     if(!panel(label('history')+' · '+state(b.status)))return;
-    const path='/batches/'+b.id;
+    const path=batchPath(b.id);
     const retry=b.status==='partial',resume=b.status==='committing';
     const writable=!cap?.storage_protected&&['preview','partial'].includes(b.status);
     const selected=rows.filter(r=>r.selected&&r.validation_status==='valid'&&r.dedup_state!=='confirmed_duplicate'&&r.row_status===(retry?'failed':'pending'));
@@ -543,7 +546,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
     const fingerprint=await digest(new TextEncoder().encode(JSON.stringify(rows)));
     if(!valid())return;
     if(staging?.fingerprint!==fingerprint)staging={fingerprint,key:crypto.randomUUID()};
-    const result=await send('/batches',{idempotency_key:staging.key,source_format,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,rows});
+    const result=await send(batches,{idempotency_key:staging.key,source_format,timezone:Intl.DateTimeFormat().resolvedOptions().timeZone,rows});
     if(valid()){reset();renderBatch(result);}
   },'uncertain');
   $('rules').onclick=()=>run(rules,'uncertain');
@@ -557,7 +560,7 @@ export function billDialog({owner,live,vision,api,syncNow,done}){
     if(valid())status.textContent=state(final.status);
     if(['complete','void'].includes(final.status)){sessionStorage.removeItem(receiptKey);$('recover').hidden=true;}
   },'failed');
-  get('/capabilities').then(data=>{
+  get('/api/finance/imports/capabilities').then(data=>{
     if(!valid())return;
     cap=data;
     if(cap.storage_protected){fields.disabled=true;status.textContent=label('protected');}
