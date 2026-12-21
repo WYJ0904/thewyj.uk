@@ -188,6 +188,10 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
     return b;
   };
   function failure(e){
+    if (/^(gpt_|GPT_BUDGET_UNAVAILABLE$)/.test(e.code) && e.message) {
+      cloudStatus.textContent=e.message;
+      return;
+    }
     cloudStatus.textContent=e.code==='revision_conflict'?say('其他设备已更新进度，请从历史重新打开。','Progress changed. Reopen from history.','他の端末の進捗を履歴から再読込してください。'):
       e.code==='source_deleted'?say('来源已删除','Source deleted','資料は削除済みです'):
       say('同步未完成','Sync incomplete','同期未完了')+(e.code?' · '+e.code:'');

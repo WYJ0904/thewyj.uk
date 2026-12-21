@@ -4,7 +4,7 @@ import { walletV1 } from './task68-wallet.mjs';
 import { resourceBilling } from './task69-billing.mjs';
 import { calculate, lockQuote, resourceRequest } from './task69-pricing.mjs';
 import { availablePersonalAllowance, limits, metered, recoverAi, unified } from './task70-ai.mjs';
-import { basic, meters, pricesFor, selectable, selectedModel } from './task70-providers.mjs';
+import { basic, gptError, meters, pricesFor, selectable, selectedModel } from './task70-providers.mjs';
 import { DEFAULT_RETENTION_DAYS, DIAGNOSIS_SKILLS, sanitizeUntrustedText, safeJson, stripInternalRefs } from './task82-data.mjs';
 
 export const REPORT_SCHEMA_VERSION = 'task82.report.v2';
@@ -386,8 +386,8 @@ export async function createDiagnosisQuote(context, actor, diagResult, { locale,
     return {
       ok: false,
       code: String(err?.code || err?.message || 'price_unverified'),
-      status: 503,
-      reason: 'price_unverified',
+      status: gptError(err) ? 409 : 503,
+      reason: gptError(err) || 'price_unverified',
     };
   }
   const ports = { db, env, membershipForBilling: async () => member, walletV1, catalog: () => prices, now: () => now };

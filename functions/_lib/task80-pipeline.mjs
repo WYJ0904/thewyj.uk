@@ -7,7 +7,7 @@ import { walletV1 } from "./task68-wallet.mjs";
 import { resourceBilling } from "./task69-billing.mjs";
 import { lockQuote, resourceRequest } from "./task69-pricing.mjs";
 import { limits, metered, recoverAi } from "./task70-ai.mjs";
-import { basic, meters, pricesFor, selectable, selectedModel } from "./task70-providers.mjs";
+import { basic, gptError, meters, pricesFor, selectable, selectedModel } from "./task70-providers.mjs";
 import { protectedStorage } from "./task72-renewals.mjs";
 import { cardAccess, cardId, extractChunk, fold } from "./task80-cards.mjs";
 
@@ -1094,7 +1094,7 @@ export async function startGenerationJob(context, actor, body, ports = defaultPo
       else failedBatches += 1;
       await db.prepare("UPDATE task80_job_batches SET status=?, ai_operation_id=?, error_code=?, finished_at=? WHERE job_id=? AND batch_index=?")
         .bind(isUnknown ? "needs_reconcile" : "failed", aiOpId, code, ports.now(), job.id, i).run();
-      if (["PAID_DISABLED", "AUTOMATIC_OFF", "SPENDING_LIMIT", "INSUFFICIENT_FUNDS", "document_version_mismatch"].includes(code) || isUnknown) {
+      if (gptError(error) || ["PAID_DISABLED", "AUTOMATIC_OFF", "SPENDING_LIMIT", "INSUFFICIENT_FUNDS", "document_version_mismatch"].includes(code) || isUnknown) {
         break;
       }
     }

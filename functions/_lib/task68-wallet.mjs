@@ -66,9 +66,25 @@ export async function initializeSharedWallet(env, subject, { source = 'wallet_ac
   return walletV1(env, { action: 'initialize', subject, source, initializedBy });
 }
 
+// Only these DS decisions may become public GPT status codes. Never forward a denial payload.
+const aiReasons = new Map([
+  ['OPENAI_BUDGET_UNVERIFIED','gpt_pending'], ['OPENAI_BUDGET_PERIOD_UNAVAILABLE','gpt_exhausted'],
+  ['OPENAI_GIFT_BUDGET_EXCEEDED','gpt_exhausted'], ['OPENAI_BUDGET_CLOSING','gpt_closing'],
+  ['OPENAI_MONTHLY_BUDGET_EXCEEDED','gpt_period_limit'], ['OPENAI_DAILY_BUDGET_EXCEEDED','gpt_daily'],
+  ['OPENAI_REQUEST_BUDGET_EXCEEDED','gpt_request'], ['OPENAI_CONCURRENT_LIMIT','gpt_concurrent'],
+  ['OPENAI_BUDGET_HELD','gpt_held'], ['OPENAI_BUDGET_CHANGED','gpt_changed'],
+  ['OPENAI_PRICE_UNVERIFIED','gpt_price'], ['OPENAI_ACCESS_DENIED','gpt_access'],
+  ['OPENAI_CONFIG_UNAVAILABLE','gpt_config'], ['OPENAI_CONTEXT_LIMIT','gpt_context'],
+  ['DUPLICATE_REQUEST','DUPLICATE_REQUEST'],
+]);
+
 export async function aiV1(env, input) {
   return signedDsRequest(env, input, 'aeris-ai-v1', '/api/internal/aeris-ai/v1',
-    (_, value) => value?.ok === true ? value : unavailable());
+    (_, value) => {
+      if (value?.ok === true) return value;
+      const error = value?.ok === false && aiReasons.get(value.error);
+      return error ? { ok:false, error } : unavailable();
+    });
 }
 
 // Analytics never requires wallet activation. Its independent secret cannot sign a wallet request.

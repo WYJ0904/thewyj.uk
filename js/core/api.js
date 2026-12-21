@@ -138,6 +138,10 @@ function parameterizedError(code, args) {
 }
 
 export function responseMessage(data, path) {
+  if (/^(gpt_|GPT_BUDGET_UNAVAILABLE$)/.test(data?.code)) {
+    const key = userErrorKey(data.code, path);
+    if (key) return translate(messages, key);
+  }
   if (!data || displayLanguage() === 'zh-CN') return data?.error;
   if (data.message_params) {
     const text = parameterizedError(data.code, data.message_params);

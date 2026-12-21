@@ -5,7 +5,7 @@ import { resourceBilling } from './task69-billing.mjs';
 import { check, natural, lockQuote, resourceRequest, calculate } from './task69-pricing.mjs';
 import { billingHelp } from './task69-messages.mjs';
 import { estimateAiTokensFromText } from './task32-service.mjs';
-import { basic, embedding, speech, invoke, meters, pricesFor, selectable } from './task70-providers.mjs';
+import { basic, embedding, speech, gpt, gptError, invoke, meters, pricesFor, selectable } from './task70-providers.mjs';
 
 const hour = 3600000, week = 168 * hour;
 const start = at => Math.floor((at + 80 * hour) / week) * week - 80 * hour; // Monday 00:00 UTC+8
@@ -45,7 +45,11 @@ export async function aiSettings(context, account, changes, locale) {
   const options = selectable(env,member);
   await Promise.all(options.filter(item => item.provider !== 'cloudflare' && !item.reason).map(async item=>{
     try { await pricesFor(env,member,meters(item.id,{max_tokens:1}),Date.now()); }
-    catch { item.reason = 'unavailable'; }
+    catch (error) {
+      const status = item.id === gpt && gptError(error);
+      if (status) item.notice = status;
+      if (!status || status === 'gpt_access') item.reason = 'unavailable';
+    }
   }));
   if (changes) {
     check(Object.keys(changes).every(key => ['model','automatic','limitMicros','revision'].includes(key)));
@@ -151,7 +155,9 @@ export async function metered(context, account, business, model, input, options 
       raw = options.cached ? null : await options.run();
     } else raw = await invoke(env,member,id,lines,input,beforeSend);
     check(!options.signal?.aborted,'CANCELLED');
-    if (options.validate) check(options.validate(raw),'INVALID_OUTPUT');
+    if (options.validate && !options.validate(raw)) {
+      throw Object.assign(new Error('INVALID_OUTPUT'), { gptFailure:model === gpt });
+    }
     const usage = options.cached || (model === speech ? { input:input.characters } : {
       input:raw?.usage?.prompt_tokens ?? (model === embedding ? raw?.usage?.total_tokens ??
         input.text.reduce((n,t)=>n+estimateAiTokensFromText(t),0) : estimateAiTokensFromText(input.messages)),

@@ -552,3 +552,43 @@ test('Task70 Workers AI chat envelopes preserve usage and exclude reasoning, inc
   const vector={shape:[1,2],data:[[1,0]]};
   assert.equal(await send(embedding,vector,{text:["blue"]}),vector);
 });
+
+test('GPT catalog and dispatch allow only public reasons, keeping uncertain supplier costs in review',async t=>{
+  const {pricesFor,invoke,meters,gptError,gpt}=await import('../functions/_lib/task70-providers.mjs');
+  const {__testing}=await import('../functions/_lib/task15-ai.mjs');
+  const env={WYJ_ENVIRONMENT:'development',AERIS_DS_SSO_ENABLED:'true',AERIS_DS_SSO_ISSUER:'http://127.0.0.1:8030',
+    AERIS_DS_SSO_ORIGIN:'http://127.0.0.1:8031',AERIS_DS_SSO_CLIENT_ID:'fixture',DS_SHARED_WALLET_ENABLED:'true',
+    DS_SHARED_WALLET_SECRET:'a'.repeat(43)};
+  const member={paidMember:true,userId:'fixture'}, input={messages:[],max_tokens:128,response_format:{json_schema:{}}};
+  const lines=meters(gpt,input);
+  let error='OPENAI_DAILY_BUDGET_EXCEEDED', sent=0, dispatched=0;
+  t.mock.method(globalThis,'fetch',async(url,options)=>{
+    if(url===env.AERIS_DS_SSO_ORIGIN+'/api/internal/aeris-ai/v1'){
+      const {action}=JSON.parse(options.body);
+      if(error) return Response.json({ok:false,error,detail:'private'});
+      if(action==='catalog') return Response.json({ok:true,prices:[{},{}]});
+      return Response.json({ok:true,organizationId:'org-fixture',projectId:'proj_fixture'});
+    }
+    sent++;
+    throw new Error('private upstream error');
+  });
+  const price=()=>pricesFor(env,member,lines,Date.now());
+  const send=()=>invoke(env,member,'e'.repeat(64),lines,input,async()=>{dispatched++;});
+  for(const [reason,code] of [['OPENAI_DAILY_BUDGET_EXCEEDED','gpt_daily'],['OPENAI_REQUEST_BUDGET_EXCEEDED','gpt_request'],
+    ['OPENAI_CONCURRENT_LIMIT','gpt_concurrent'],['OPENAI_BUDGET_HELD','gpt_held'],['OPENAI_ACCESS_DENIED','gpt_access'],
+    ['OPENAI_GIFT_BUDGET_EXCEEDED','gpt_exhausted'],['untrusted','GPT_BUDGET_UNAVAILABLE']]){
+    error=reason;
+    await assert.rejects(price(),e=>__testing.aiFailure(e).code===code && e.message===code);
+  }
+  error=null;
+  await assert.rejects(price(),/gpt_config/);
+  await assert.rejects(send(),/gpt_config/);
+  env.TASK70_OPENAI_KEY='synthetic';
+  error='OPENAI_BUDGET_HELD';
+  await assert.rejects(send(),/gpt_held/);
+  assert.deepEqual([sent,dispatched],[0,0]);
+  error=null;
+  await assert.rejects(send(),e=>e.message==='SUPPLIER_UNKNOWN' && gptError(e)==='gpt_failed'
+    && __testing.aiFailure(e).code==='gpt_failed');
+  assert.deepEqual([sent,dispatched],[1,1]);
+});

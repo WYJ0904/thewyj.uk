@@ -49,6 +49,7 @@ import { enrichAccountWithTask13 } from "./task13-service.mjs";
 import { explicitWebSessionToken, webDownloadSessionCookie } from "./task20-model.mjs";
 import { Task22Error, requireAllowedFields } from "./task22-model.mjs";
 import { readFileJson, SecureFileError } from "./secure-file-policy.mjs";
+import { gptError } from "./task70-providers.mjs";
 import { Task48Error } from "./task48-parser.mjs";
 import {
   abortKnowledgeUpload,
@@ -151,6 +152,8 @@ function withPrivateHeaders(extra = {}) {
 }
 
 function handleError(error, requestId) {
+  const reason = gptError(error);
+  if (reason) return apiError(reason, "GPT 暂不可用", 409, requestId, { headers: PRIVATE_NO_STORE_HEADERS });
   if (error instanceof Task48Error) {
     return apiError(error.code, error.message, error.status || 400, requestId, {
       retryable: Boolean(error.retryable),

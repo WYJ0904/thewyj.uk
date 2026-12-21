@@ -1,5 +1,5 @@
 import { metered, unified } from "./task70-ai.mjs";
-import { selectedModel } from "./task70-providers.mjs";
+import { gpt, gptError, selectedModel } from "./task70-providers.mjs";
 import { hasAccountEntitlement } from "./task13-model.mjs";
 import { TASK48_ALLOWED_DOC_TYPES, Task48Error, tokenizeForFts } from "./task48-parser.mjs";
 import { searchKnowledgeDocuments } from "./task48-knowledge-service.mjs";
@@ -1474,6 +1474,8 @@ export async function askKnowledgeQuestion(context, account, payload = {}, { sig
     });
     rawOutput = await Promise.race([aiPromise, abortPromise]);
   } catch (error) {
+    const reason = gptError(error) || (cfg.ragModel === gpt && error?.code === 'knowledge_rag_timeout' && 'gpt_failed');
+    if (reason) error = new Task48Error("GPT 暂不可用", reason === "gpt_access" ? 403 : 409, reason);
     if (['SPENDING_LIMIT','AUTOMATIC_OFF','PAID_DISABLED','INSUFFICIENT_FUNDS','FORBIDDEN'].includes(error?.message))
       error = new Task48Error("请在会员与权益中检查 AI 额度、自动扣费和余额。",402,"ai_payment_required");
     const errLatency = Math.max(0, Date.now() - genStartMs);

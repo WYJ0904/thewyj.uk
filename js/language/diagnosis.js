@@ -113,7 +113,8 @@ export function createDiagnosis(host) {
             insufficient_data_for_ai:t('noMatch'),model_unavailable:t('unavailable'),
             storage_protected:say('存储保护中。','Storage protection active.','ストレージ保護中です。')
           };
-          status.textContent=errors[err.code]||t('failure')+(err.code?' · '+err.code:'');
+          const gptMessage = /^(gpt_|GPT_BUDGET_UNAVAILABLE$)/.test(err.code) && err.message;
+          status.textContent=gptMessage||errors[err.code]||t('failure')+(err.code?' · '+err.code:'');
           status.scrollIntoView({block:'nearest'});
           if (!body.childElementCount) button(body,t('refresh'),()=>render(true));
         }
