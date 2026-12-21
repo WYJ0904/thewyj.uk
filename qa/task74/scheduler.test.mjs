@@ -21,3 +21,14 @@ test('scheduler receipts are bounded, redacted and expire independently from the
   assert.equal((await readTask75Scheduler(bucket,t)).status,'unavailable');
   assert.equal((await readTask75Scheduler(null,t)).status,'unavailable');
 });
+
+test('CI and Pages are independent, bounded observations and cannot inject links', async()=>{
+  const t=Date.now();
+  const aeris={sha:'b'.repeat(40),run:42,ci:'in_progress',deployed:'c'.repeat(40),pages:'success',version:'11111111-2222-3333-4444-555555555555'};
+  const data={schema:'task75.scheduler.v1',observedAt:t,endedAt:t-1000,lastFullAt:t-3000,lastFinanceAt:t-2000,
+    nextRunAt:t+60_000,exitCode:0,reason:'ok',releases:{aeris:{...aeris,secret:'omit'},ds:{...aeris,run:'javascript:alert()',pages:'<script>'}}};
+  const bucket={get:async()=>({size:830,json:async()=>data})};
+  assert.deepEqual((await readTask75Scheduler(bucket,t)).releases,{aeris,ds:{}});
+  delete data.releases.aeris.sha;
+  assert.deepEqual((await readTask75Scheduler(bucket,t)).releases.aeris,{pages:aeris.pages,deployed:aeris.deployed,version:aeris.version});
+});

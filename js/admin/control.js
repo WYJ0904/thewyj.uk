@@ -942,10 +942,26 @@ export function mountControlCenter(root,host,switchAdminView){
     body.append(actions);
     for(const c of d.channels){
       const row=summary(label(c.channel)+' · '+(c.enabled?label('enabled'):tr('未启用','Off','無効')),record({...c,recipients:undefined}));
-      if(c.channel!=='in_app')row.append(el('p','',tr('外部投递未开放','External delivery disabled','外部配信停止中')));
-      else row.append(mutate('alerts/channels/in_app',label('save'),[check('enabled',c.enabled),select('minSeverity',['info','warn','error','critical'],c.minSeverity),
-        select('mode',['immediate','digest'],c.mode),num('escalationMinutes',c.escalationMinutes),num('throttleMinutes',c.throttleMinutes),
-        text('recipients',false,'text',c.recipients.join(','))],'alert_channel:in_app',p=>({...p,recipients:(p.recipients||'').split(',').map(x=>x.trim()).filter(Boolean)}),'PUT'));
+      const external=c.channel!=='in_app';
+      const telegram=c.channel==='telegram';
+      if(external){
+        if(!d.providers?.[c.channel])row.append(el('p','ctl-status',tr('发送服务未配置，启用后也无法投递。','Delivery service unavailable, even if enabled.','送信サービス未設定のため配信できません。')));
+        if(!c.recipients.length)row.append(el('p','ctl-status',tr('未设置授权收件人','No authorized recipient','承認済みの宛先なし')));
+        row.append(el('p','meta-line',tr('仅填写已授权的接收地址。启用后，告警可能发送到站外。','Use an authorized destination only. Enabling sends alerts off-site.','承認済みの宛先のみ指定してください。有効にすると外部に通知されます。')));
+      }
+      const recipient=external?{...text('recipients',false,telegram?'text':'email',c.recipients.join(',')),
+        title:telegram?tr('Telegram 数字会话 ID','Telegram numeric chat ID','Telegram 数字チャット ID'):tr('告警邮箱','Alert email','通知先メール')}:
+        text('recipients',false,'text',c.recipients.join(','));
+      const timing=external?[]:[select('mode',['immediate','digest'],c.mode),num('escalationMinutes',c.escalationMinutes),num('throttleMinutes',c.throttleMinutes)];
+      const editor=mutate('alerts/channels/'+c.channel,label(c.channel)+' · '+label('save'),[check('enabled',c.enabled),select('minSeverity',['info','warn','error','critical'],c.minSeverity),...timing,
+        recipient],'alert_channel:'+c.channel,p=>{
+          const recipients=(p.recipients||'').split(',').map(x=>x.trim()).filter(Boolean);
+          if(external&&(recipients.length>1||p.enabled&&!recipients.length||telegram&&recipients.length&&!/^-?[1-9]\d{0,18}$/.test(recipients[0])))
+            throw Error(tr('请填写一个有效的授权接收人。','Enter one authorized recipient.','承認済みの宛先を1件入力してください。'));
+          return {mode:c.mode,escalationMinutes:c.escalationMinutes,throttleMinutes:c.throttleMinutes,...p,recipients};
+        },'PUT');
+      if(external)editor.dataset.channel=c.channel;
+      row.append(editor);
       body.append(row);
     }
     for(const a of d.events){
@@ -1031,8 +1047,22 @@ export function mountControlCenter(root,host,switchAdminView){
       const {disasterRecovery:dr,scheduler,...other}=d;
       body.append(el('h3','',label('scheduler')));
       if(scheduler?.endedAt){
-        const {reason,status,...times}=scheduler;
+        const {reason,status,releases,...times}=scheduler;
         body.append(el('strong','ctl-chip',label(status)+(scheduler.exitCode?' · '+label(reason):'')),record(times));
+        body.append(el('h3','',tr('主线检查与生产部署','Main branch checks and production','メインブランチの検証と本番環境')),
+          el('p','meta-line',tr('每小时采集，观察时间','Hourly observation','毎時の確認時刻')+' · '+show('observedAt',scheduler.observedAt)));
+        if(scheduler.overdue)body.append(el('strong','ctl-status',label('stale')));
+        for(const [site,repo] of [['aeris','thewyj.uk'],['ds','ds.thewyj.uk']]){
+          const release=releases?.[site],missing=tr('未获取','Unavailable','未取得');
+          const title=el('h4','',site==='aeris'?'Aeris':'DS');
+          const ci=el('a','button-link',release?.run?'CI · '+release.ci+' · '+release.sha.slice(0,8):'CI · '+missing);
+          ci.href='https://github.com/WYJ0904/'+repo+'/actions'+(release?.run?'/runs/'+release.run:'');
+          ci.target='_blank';ci.rel='noopener noreferrer';
+          const pages=el('span','',release?.version?'Pages · '+release.pages+' · '+release.deployed.slice(0,8)+' · '+release.version.slice(0,8):'Pages · '+missing);
+          body.append(el('div','action-row compact',title,ci,pages));
+          if(release?.sha&&release?.deployed&&release.sha!==release.deployed)
+            body.append(el('p','ctl-status',tr('主线检查与线上提交不同。','CI and production commits differ.','検証と本番のコミットが異なります。')));
+        }
       }else body.append(el('p','ctl-status',tr('未收到可验证的调度回执。','No verifiable scheduler receipt.','検証可能な実行記録がありません。')));
       body.append(record(other),el('h3','',label('disasterRecovery')),
         el('p','ctl-status',tr('历史回执不代表当前调度健康。','Past receipts do not establish current scheduler health.','過去の記録から現在の稼働状況は判断できません。')),record(dr));

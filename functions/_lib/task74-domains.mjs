@@ -1,4 +1,5 @@
 import { readTask75Scheduler } from './task75-scheduler.mjs';
+import { alertEmailAvailable } from './task74-alerts.mjs';
 import { isOwnerAccount } from './task12-model.mjs';
 import {
   DAY_MS,
@@ -681,7 +682,7 @@ export async function getUnifiedOpsOverview(context, actor, { transport = fetch 
         configured: Boolean(context.env.TASK44_TELEGRAM_BOT_TOKEN),
       },
       email: {
-        configured: Boolean(context.env.EMAIL_SEND || context.env.WYJ_EMAIL_SENDING_ENABLED === 'true'),
+        configured: alertEmailAvailable(context.env),
       },
     },
     secretsExposed: false,
