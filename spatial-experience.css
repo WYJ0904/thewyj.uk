@@ -23404,3 +23404,16 @@ body #billImport [hidden] {display:none}
   #accountPanelWallet .wallet-filters button { padding-inline:2px; overflow-wrap:anywhere; white-space:normal; min-height:44px; }
   #accountPanelWallet .action-row > * { flex:1 1 auto; }
 }
+
+#billImport :is(.bill-tools,.bill-confirm) {display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-block:.75rem}
+#billImport .bill-cloud article {padding:.85rem 0;border-block-start:1px solid var(--line,#8885)}
+#billImport .bill-cloud p {margin:.35rem 0;line-height:1.6}
+#billImport .bill-cloud label:has(input[type=checkbox]) {display:flex;align-items:center;gap:.65rem;cursor:pointer}
+#billImport .bill-cloud input[type=checkbox] {display:inline-block;inline-size:1.2rem;min-height:1.2rem;margin:0;flex:none}
+#billImport .bill-cloud summary {cursor:pointer;padding:.65rem 0}
+#billImport .bill-cloud button {max-width:100%;white-space:normal;min-height:40px}
+#billImport .bill-tools [aria-pressed=true] {outline:2px solid currentColor;outline-offset:-2px}
+#billImport .bill-confirm {width:100%;padding:.65rem;border:1px solid var(--line,#8885);border-radius:12px}
+#billImport .bill-confirm p {width:100%}
+#billImport .bill-cloud>button[data-b=detail] {width:100%;margin-bottom:.5rem;text-align:start}
+#billImport .bill-totals {font-variant-numeric:tabular-nums;font-weight:600}

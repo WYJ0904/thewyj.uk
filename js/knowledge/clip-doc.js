@@ -29,10 +29,11 @@ function archive(entries){
   const count=Object.keys(entries).length;
   return [...files,...directory,fields(0x4b50,0x0605,0,0,count,count,size,size>>>16,pos,pos>>>16,0)];
 }
-export async function clipFile(text,image,owner) {
+export async function clipFile(text,image,owner,metadata) {
   const bytes=await new Blob([JSON.stringify([owner,text]),image?.blob||""]).arrayBuffer();
   const hash=await crypto.subtle.digest("SHA-256",bytes);
   const hex=Array.from(new Uint8Array(hash),n=>n.toString(16).padStart(2,"0")).join("");
+  if(metadata)metadata.content_sha256=hex;
   const name="aeris-clip-"+hex.slice(0,32).replace(/(.{8})(.{4})(.{4})(.{4})(.{12})/,"$1-$2-$3-$4-$5");
   if(!image)return new File([text],name+".txt",{type:"text/plain"});
   const xml=text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;");

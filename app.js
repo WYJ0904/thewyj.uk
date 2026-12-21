@@ -3646,6 +3646,10 @@ task27Ui=createSecurityCenter({api:accountApi,apiGet:accountApiGet,publicApi,get
   onInvalidated:(message,{deferNative=false}={})=>{clearSession();if(!deferNative&&requestNativeLogout())return;showAuth(message,{path:'/login',replace:true});},
   onNativeLogout:()=>requestNativeLogout(),
   onRoomsErased:clearLocalRoomKeys,
+  onLearningErased:()=>{
+    clearOfflineClips();
+    document.dispatchEvent(new Event("aeris-clip-erased"));
+  },
   offlineOutbox,
   offlineDrafts: offlineDraftStore,
   getOfflineOwner:offlineRecoveryOwner,

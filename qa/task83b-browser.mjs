@@ -58,24 +58,49 @@ await withLocalApp(async ({after,password,db,errors})=>{
     await d.locator('summary').filter({hasText:'已跳过 1'}).click();
     assert.match(await d.innerText(),/缺少订单号，请核对原文件 · 账单记录 3/);
     assert.deepEqual(await query(),[]);
+    const batch=d.locator('.bill-cloud');
+    const send=async(k,suffix)=>{
+      const [r]=await Promise.all([p.waitForResponse(r=>r.url().endsWith(suffix)),b(k).click()]);assert.ok(r.ok(),suffix+' '+await r.text());
+      return r.json();
+    };
     async function confirm(){
-      const result=p.waitForResponse(r=>r.url().endsWith('/api/finance/sync')&&r.request().method()==='POST');
-      await b('save').click();
-      const response=await result;
-      assert.equal(response.status(),200);await synced();
+      await send('save','/imports/batches');
+      await b('submit').click();
+      await send('yes','/commit');
+      await synced();
+      await b('close').click();
     }
-    await confirm();
+    const staged=await send('save','/imports/batches');
+    assert.equal(staged.batch.invalid_rows,1);assert.deepEqual(await query(),[]);
+    const invalid=batch.locator('[data-row="1"]');
+    await invalid.locator('summary').click();
+    await invalid.locator('[name=amount]').fill('8.64');
+    await invalid.locator('[name=rule]').check();
+    await invalid.locator('[name=canonical]').fill('Demo shop');
+    assert.match(await invalid.locator('[name=time]').inputValue(),/^2026-12-17/);
+    await send('update','/rows/1');
+    const choose=invalid.locator('label input[type=checkbox]').first();
+    assert.equal(await choose.isChecked(),false);
+    const chosen=p.waitForResponse(r=>r.url().endsWith('/rows/1'));
+    await choose.click();assert.equal((await chosen).status(),200);
+    assert.equal((await query()).length,0);
+    await db.prepare("CREATE TRIGGER qa_fail_row BEFORE INSERT ON task16_finance_transactions WHEN NEW.amount_minor=864 BEGIN SELECT RAISE(ABORT,'simulated'); END").run();
+    await b('submit').click();
+    assert.deepEqual(await query(),[]);
+    const partial=await send('yes','/commit');
+    assert.equal(partial.batch.status,'partial');
     assert.deepEqual(await query(),[{currency:'CNY',amount_minor:1234,direction:'expense'}]);
-    await repair.waitFor();
-    assert.equal(await b('save').isVisible(),false);
-    await repair.fill('8.64');
-    await b('review').click();
-    await d.locator('input[type=checkbox]').waitFor();
-    assert.equal(await b('save').isVisible(),false);
-    assert.equal((await query()).length,1);
-    await d.locator('input[type=checkbox]').check();
-    await confirm();
-    assert.deepEqual((await query()).map(r=>r.amount_minor).sort((a,b)=>a-b),[864,1234]);
+    await db.prepare("DROP TRIGGER qa_fail_row").run();
+    await b('retryFailed').waitFor();
+    await d.screenshot({path:out+'/partial.png'});
+    await b('close').click();await p.reload();await open();
+    await b('history').click();await b('detail').click();
+    await b('retryFailed').click();
+    const retried=await send('yes','/commit');
+    assert.equal(retried.results.length,1);assert.equal(retried.batch.committed_rows,2);
+    await synced();assert.deepEqual((await query()).map(r=>r.amount_minor).sort((a,b)=>a-b),[864,1234]);
+    await b('rules').click();await batch.getByText(/Demo shop/).first().waitFor();
+    await b('close').click();
     await p.reload();await open();await upload();await b('currency').selectOption('USD');await b('review').click();
     await p.waitForFunction(()=>document.querySelector('[data-b=status]').textContent.includes('确定重复，已排除 1'));
     assert.equal(await b('save').isVisible(),false);
@@ -90,7 +115,7 @@ await withLocalApp(async ({after,password,db,errors})=>{
     await p.route('**/api/finance/ai/receipt',async r=>{
       calls++;
       const payload=r.request().postDataJSON();
-      const result=await scan({request:{headers:new Headers(r.request().headers())}}, {id:'t40learner'},payload,{
+      const result=await scan({env:{WYJ_DB:db},request:{headers:new Headers(r.request().headers())}}, {id:'t40learner'},payload,{
         ready:()=>true,config:async()=>({available:true,consent:{enabled:1,revision:1}}),
         run:async(ctx,acct,business,model,input,options)=>{
           assert.equal(business,'finance');assert.ok(input.image.length>10);await options.authorize();
@@ -124,6 +149,14 @@ await withLocalApp(async ({after,password,db,errors})=>{
       assert.equal(await b('review').textContent(),lang==='en'?'Review entries':'明細を確認');
       await d.screenshot({path:out+'/'+lang+'.png'});await b('close').click();
     }
+    await open();await b('history').click();
+    await b('detail').filter({hasText:'WeChat CSV'}).first().click();
+    await batch.locator('[data-row="1"] [data-b=undoOne]').click();
+    const one=await send('yes','/undo');assert.equal(one.undone_count,1);
+    await b('undo').click();const all=await send('yes','/undo');
+    assert.equal(all.batch.status,'undone');
+    assert.equal(await db.prepare("SELECT count(*) n FROM task16_finance_transactions WHERE user_id='t40learner' AND status='active'").first('n'),1);
+    await b('close').click();
     assert.deepEqual(errors,[]);
     console.log('PASS synthetic vision and local D1');
   }finally{await browser.close();}

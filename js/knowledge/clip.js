@@ -129,7 +129,7 @@ function incoming(){
   });
 }
 
-export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exists,api,apiGet}){
+export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exists,api,apiGet,readOnly=false,reload,openDoc}){
   const target=document.getElementById("knowledgeFileInput")?.parentElement;
   if(!target)return;
   // Browsers may read the manifest before the controlling worker is ready.
@@ -149,7 +149,7 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
     return el;
   }
   function button(key,fn){
-    const b=add(wrap,"button",key);
+    const b=add(compose,"button",key);
     b.type="button";b.className="button-secondary";b.onclick=fn;
     return b;
   }
@@ -157,6 +157,8 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
   const wrap=add(panel,"div");
   add(wrap,"p","help");
   const active=()=>panel.isConnected&&current();
+  const compose=add(wrap,"fieldset");
+  compose.disabled=readOnly;
   const code=add(wrap,"textarea");
   code.readOnly=true;code.hidden=true;
   code.value=bookmark(location.origin);
@@ -166,17 +168,17 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
   });
   const inputs={};
   for(const [key,n] of [["title",140],["url",4096],["selection",10000],["body",60000]]){
-    const label=add(wrap,"label");
+    const label=add(compose,"label");
     add(label,"span",key);
     const el=add(label,n>4096?"textarea":"input");
     el.maxLength=n;el.dataset.clip=key;el.autocomplete="off";el.spellcheck=false;
     inputs[key]=el;
   }
-  const label=add(wrap,"label");
+  const label=add(compose,"label");
   add(label,"span","image");
   const file=add(label,"input");
   file.type="file";file.accept="image/jpeg,image/png";
-  const preview=add(wrap,"img");
+  const preview=add(compose,"img");
   preview.hidden=true;preview.alt="";
   let image,objectUrl;
   function dropImage(){
@@ -255,7 +257,10 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
   };
   const search=add(wrap,"input");
   search.type="search";
+  const shelf=add(wrap,"section");
   const list=add(wrap,"div");
+  const remote=clipShelf({shelf,search,api,apiGet,active,openDoc,reload,cache,persist,
+    readOnly:()=>readOnly,documents:()=>documents,forget:name=>dispose.forget(name)});
   function render(){
     search.placeholder=t("search");search.setAttribute("aria-label",t("search"));
     list.replaceChildren();
@@ -291,7 +296,7 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
       const label=add(row,"label");
       add(label,"span").textContent=t(remote?"syncedNote":"note");
       const note=add(label,"textarea");
-      note.maxLength=4000;note.value=entry.note||"";
+      note.disabled=readOnly;note.maxLength=4000;note.value=entry.note||"";
       const info=add(row,"div");
       info.setAttribute("role","status");
       const conflict=remote&&entry.dirty&&entry.revision!==remote.revision;
@@ -305,12 +310,16 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
         entry.note=note.value;entry.dirty=true;persist();
         if(remote)info.textContent=t("unsaved");
       };
-      if(!remote)continue;
+      if(!remote||readOnly)continue;
       const save=add(row,"button");
       save.type="button";save.className="button-secondary";save.textContent=t("syncNote");
       save.onclick=async()=>{
-        if(!active()||save.disabled||!entry.dirty)return;
+        if(!active()||readOnly||save.disabled||!entry.dirty)return;
         const body=entry.note,revision=remote.revision;
+        if(conflict&&!confirm(t("conflict")))return;
+        if(!navigator.onLine){
+          await queueNote(doc.id,body,revision,info);return;
+        }
         save.disabled=true;
         try{
           const result=await api("/api/knowledge/clip-note",{id:doc.id,body,revision});
@@ -326,6 +335,7 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
       };
     }
   }
+  const queueNote=(id,body,revision,info)=>remote.enqueue({type:"note.upsert",entity_id:id,base_revision:revision,payload:{body}},info);
   search.oninput=render;
   function clear(){
     delete cache.draft;
@@ -335,7 +345,7 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
   }
   button("reset",clear);
   button("queue",async()=>{
-    if(!active()||wrap.inert)return;
+    if(!active()||readOnly||wrap.inert)return;
     wrap.inert=true;
     try{
       inputs.url.value=safeSource(inputs.url.value.trim());
@@ -343,18 +353,20 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
       if(!values.some(Boolean)&&!image)throw Error();
       const title=values[0]||t("clip");
       const text=[title,...values.slice(1)].filter(Boolean).join("\n\n");
-      const output=await clipFile(text,image,owner);
+      const intent={source_type:share?shareType:"manual",title,url:values[1],selection_excerpt:values[2],has_image:!!image};
+      const output=await clipFile(text,image,owner,intent);
       if(!active())return;
       if(exists(output.name)){status.textContent=t("duplicate");return;}
-      const error=enqueue(output,title);
+      const error=enqueue(output,title,{...intent,mime_type:output.type,size_bytes:output.size});
       if(error){status.textContent=error===true?t("limit"):error;return;}
       queued.set(output.name,{text,url:values[1],at:Date.now()});
       clear();if(!status.textContent)status.textContent=t("queued");
     }catch{status.textContent=t("fail");}
     finally{wrap.inert=false;}
   }).className="primary";
-  const refresh=()=>{render();for(const [el,k] of labels)el.textContent=t(k);status.textContent="";};
+  const refresh=()=>{remote.translate();render();for(const [el,k] of labels)el.textContent=t(k);status.textContent="";};
   document.addEventListener("aeris-language-change",refresh);
+  const shareType=window.opener?"bookmarklet":"share_target";
   const share=incoming();
   if(!share&&cache.draft){
     for(const [k,v] of fields)v.value=clean(cache.draft[k],v.maxLength);
@@ -381,10 +393,11 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
     navigator.serviceWorker?.removeEventListener("controllerchange",activate);
     if(manifest&&manifest.href!==original)manifest.href=original;
     document.removeEventListener("aeris-language-change",refresh);
-    dropImage();panel.remove();
+    remote.dispose();dropImage();panel.remove();
     try{sessionStorage.removeItem(key);}catch{ /* Storage disabled. */ }
   };
-  dispose.sync=docs=>{
+  dispose.sync=(docs,protectedNow=readOnly)=>{
+    readOnly=protectedNow;compose.disabled=readOnly;
     documents=docs;
     const live=new Map(docs.map(d=>[d.file_name,d.id]));
     for(const [name,entry] of queued){
@@ -394,7 +407,7 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
       }else if(!exists(name))queued.delete(name);
     }
     for(const [name,entry] of Object.entries(cache)){
-      if(name==="draft")continue;
+      if(name==="draft"||name==="_sync")continue;
       if(!live.has(name)||live.get(name)!==entry?.id)delete cache[name];
     }
     for(const doc of documents){
@@ -408,7 +421,7 @@ export function mountClip({loadClipEnvelope,current,enqueue,owner,documents,exis
       remove.hidden=!localStorage.getItem(snapshotKey);
       if(!remove.hidden)offline.hidden=false;
     }catch{offline.hidden=true;}
-    persist();render();
+    persist();render();remote.refresh();
   };
   dispose.forget=name=>{generation++;if(name?.startsWith("aeris-clip-"))remove.hidden=true;queued.delete(name);delete cache[name];documents=documents.filter(d=>d.file_name!==name);persist();render();};
   dispose.sync(documents);
@@ -514,4 +527,314 @@ export async function mountOfflineClips(recovery,loadClipEnvelope){
     }catch{if(token===attempt)output.textContent=t("denied");}
     finally{button.disabled=false;}
   };
+}
+
+// Only explicit saves enter the per-account, per-tab replay queue.
+// The encrypted read-only cold-start copy never holds pending mutations.
+function clipShelf({shelf,search,api,apiGet,active,readOnly,documents,cache,persist,reload,openDoc,forget}){
+  const root="/api/knowledge/clips";
+  const msg=(zh,en,ja)=>({en,ja})[document.documentElement.lang.split("-")[0]]||zh;
+  const state=cache._sync??={cursor:0,queue:[]};
+  const docFor=c=>documents().find(d=>d.id===c.doc_id);
+  const path=id=>root+"/"+encodeURIComponent(id);
+  const wait=()=>msg("正在同步…","Syncing…","同期中…");
+  const pending=()=>msg("仅在当前标签页待同步，联网后重放。","Pending in this tab. Syncs when online.","このタブ内で保留中。オンライン時に同期します。");
+  const locked=()=>msg("容量保护中，仍可阅读、导出和删除。","Storage protected. Read, export and delete remain available.","容量保護中。閲覧、書出、削除が可能です。");
+  const back=()=>msg("返回列表","Back to list","一覧に戻る");
+  const del=()=>msg("删除","Delete","削除");
+  const save=()=>msg("保存","Save","保存");
+  const annTitle=()=>msg("高亮与批注","Highlights and notes","ハイライトと注釈");
+  let busy=false,currentId="",dialog,offset=0;
+  shelf.className="clip-shelf";
+  function add(parent,tag,text){
+    const node=document.createElement(tag);
+    if(text!=null)node.textContent=text;
+    parent.append(node);return node;
+  }
+  function field(parent,name,title,value="",type="text"){
+    const l=add(parent,"label",title),f=add(l,type==="textarea"?"textarea":"input");
+    if(type!=="textarea")f.type=type;
+    if(type==="checkbox")f.checked=!!value;else f.value=value;
+    f.name=name;return f;
+  }
+  const tools=add(shelf,"div"),info=add(shelf,"div"),filters=add(shelf,"div"),area=add(shelf,"div");
+  tools.className="clip-tools";filters.hidden=true;
+  info.setAttribute("role","status");
+  async function run(fn){
+    if(busy||!active())return;
+    busy=true;shelf.inert=true;info.textContent=wait();
+    try{
+      await fn();
+      if(active()&&info.textContent===wait())info.textContent=state.queue.length?pending():t("synced");
+    }catch(e){
+      if(active())info.textContent=e.code==="storage_protected"?locked():e.status===409?t("conflict"):
+        msg("同步未完成，请重试。","Sync incomplete. Try again.","同期できません。再試行してください。")+(e.code?" · "+e.code:"");
+    }finally{busy=false;shelf.inert=false;}
+  }
+  function button(parent,key,text,fn){
+    const b=add(parent,"button",text);b.type="button";b.dataset.shelf=key;b.className="button-secondary";
+    b.onclick=()=>run(fn);return b;
+  }
+  function source(parent,c){
+    if(!c.canonical_url)return;
+    const a=add(parent,"a",t("source"));a.href=safeSource(c.canonical_url);a.target="_blank";a.rel="noopener noreferrer";
+  }
+  const tag=field(filters,"tag",""),category=field(filters,"category","");
+  const favorite=field(filters,"favorite","",false,"checkbox"),archived=field(filters,"archived","",false,"checkbox");
+  const find=button(filters,"search","",()=>list(0));
+  const collection=button(tools,"browse","",()=>list(0));
+  const sync=button(tools,"sync","",()=>synchronize(true));
+  const summary=add(shelf,"small");
+  function translate(){
+    collection.textContent=msg("云端剪藏与版本","Cloud clips and versions","クラウドと履歴");
+    sync.textContent=msg("同步变更","Sync changes","変更を同期");
+    find.textContent=msg("搜索正文和笔记","Search text and notes","本文とメモを検索");
+    for(const [f,name] of [[tag,msg("标签","Tag","タグ")],[category,msg("分类","Category","カテゴリ")],
+      [favorite,msg("仅收藏","Favorites only","お気に入りのみ")],[archived,msg("仅归档","Archived only","アーカイブのみ")]]){
+      const parent=f.parentNode;
+      if(parent.firstChild===f)parent.prepend(document.createTextNode(name));else parent.firstChild.textContent=name;
+    }
+    summary.textContent=readOnly()?locked():state.queue.length?pending():msg("离线时无法实时获知撤权。","Offline copies learn of revocation on reconnect.","オフライン時は権限の変更が反映されません。");
+  }
+  async function list(start=0){
+    const q=search.value.trim();
+    const params=new URLSearchParams({q,tag:tag.value.trim(),category:category.value.trim(),limit:20,offset:start});
+    if(favorite.checked)params.set("favorite","1");
+    if(archived.checked)params.set("archived","1");
+    const result=await apiGet(root+(q?"/search":"")+"?"+params);
+    if(!active())return;
+    offset=start;filters.hidden=false;area.replaceChildren();currentId="";
+    const clips=result.clips||result.results.map(x=>x.clip);
+    if(!clips.length)add(area,"p",t("noMatch"));
+    for(const c of clips){
+      const row=add(area,"article");
+      button(row,"detail",c.title+" · v"+c.version_number,()=>detail(c.id));
+      const meta=[c.category,...c.tags.map(x=>"#"+x),c.favorite?"★":"",c.archived?msg("归档","Archived","アーカイブ"):""];
+      meta.push(c.status==="pending_upload"?msg("待绑定","Pending upload","連携待ち"):c.reading_progress+"%");
+      add(row,"small",meta.filter(Boolean).join(" · "));
+    }
+    if(start)button(area,"prev",msg("上一页","Previous","前へ"),()=>list(start-20));
+    if(start+clips.length<result.total)button(area,"next",msg("下一页","Next","次へ"),()=>list(start+20));
+  }
+  function applyDelta(delta){
+    for(const change of delta.changes){
+      if(change.operation!=="delete")continue;
+      if(change.entity_type==="annotation"){
+        state.queue=state.queue.filter(o=>o.entity_id!==change.entity_id);
+        if(currentId)area.replaceChildren();
+        continue;
+      }
+      if(change.entity_type!=="clip")continue;
+      const doc=documents().find(d=>d.id===change.doc_id);
+      if(doc){forgetOfflineClips();forget(doc.file_name);}
+      state.queue=state.queue.filter(o=>o.entity_id!==change.entity_id&&o.entity_id!==change.doc_id&&o.payload.clip_id!==change.entity_id);
+      if(currentId===change.entity_id){area.replaceChildren();currentId="";}
+    }
+    state.cursor=delta.next_since;persist();
+  }
+  async function pull(){
+    let more;
+    do{
+      let delta;
+      try{delta=await apiGet(root+"/sync?limit=100&since="+state.cursor);}
+      catch(e){
+        if(e.code!=="sync_cursor_ahead"||!state.cursor)throw e;
+        state.cursor=0;forgetOfflineClips();more=true;continue;
+      }
+      if(!active())return;
+      more=delta.has_more;
+      if(more&&delta.next_since<=state.cursor)throw Error();
+      applyDelta(delta);
+    }while(more);
+  }
+  async function conflict(op){
+    const c=op.type==="note.upsert"?null:await apiGet(path(op.payload.clip_id||op.entity_id)).catch(e=>{
+      if(e.status===404)return {annotations:[]};
+      throw e;
+    });
+    const remote=op.type==="note.upsert"?(await apiGet("/api/knowledge/overview")).documents.find(d=>d.id===op.entity_id)?.clip_note:
+      op.type==="clip.meta"?c.clip:c.annotations.find(a=>a.id===op.entity_id);
+    if(!active())return;
+    dialog?.remove();dialog=add(document.body,"dialog");dialog.className="clip-conflict";
+    add(dialog,"h3",t("conflict"));
+    const name=op.type==="note.upsert"?"body":op.type==="clip.meta"?"title":"note_body";
+    const fields=Object.keys(op.payload).filter(k=>!["clip_id","chunk_id","char_start","char_end"].includes(k));
+    const edits=new Map();
+    const titles={title:t("title"),body:t("syncedNote"),category:msg("分类","Category","カテゴリ"),
+      tags:msg("标签","Tags","タグ"),favorite:msg("收藏","Favorite","お気に入り"),
+      archived:msg("归档","Archived","アーカイブ"),reading_progress:msg("阅读进度 (%)","Progress (%)","進捗 (%)"),
+      last_chunk_id:msg("阅读位置","Reading position","読書位置"),quote_text:t("selection"),note_body:annTitle(),color:msg("颜色","Color","色")};
+    for(const k of fields){
+      const value=op.payload[k];
+      const server=remote?.[k];
+      const display=typeof server==="boolean"?(server?msg("是","Yes","はい"):msg("否","No","いいえ")):String(server??"");
+      add(dialog,"p",msg("云端","Cloud","クラウド")+" · "+titles[k]+" · "+(display||"—"));
+      edits.set(k,field(dialog,k,msg("本机","Local","端末")+" · "+titles[k],value,
+        typeof value==="boolean"?"checkbox":typeof value==="number"?"number":k===name?"textarea":"text"));
+    }
+    const finish=async useLocal=>{
+      if(!active())return;
+      if(useLocal){
+        for(const [k,f] of edits)op.payload[k]=f.type==="checkbox"?f.checked:f.type==="number"?Number(f.value):k==="tags"?f.value.split(/[,，]/):f.value;
+        op.base_revision=remote.revision;op.operation_id=crypto.randomUUID();
+      }else{
+        state.queue.shift();
+        if(op.type==="note.upsert")for(const e of Object.values(cache))if(e.id===op.entity_id)e.dirty=false;
+      }
+      persist();dialog.close();await synchronize(true);
+    };
+    const bar=add(dialog,"footer");
+    if(remote)button(bar,"merge",msg("保存合并版本","Save merged version","統合して保存"),()=>finish(true));
+    button(bar,"accept",msg("放弃本次本地修改","Discard this local change","端末の変更を破棄"),()=>finish(false));
+    button(bar,"later",msg("稍后处理","Later","後で"),()=>dialog.close());
+    dialog.showModal();
+  }
+  async function synchronize(refresh){
+    await pull();
+    while(active()&&state.queue.length&&!readOnly()){
+      const op=state.queue[0];
+      const delta=await api(root+"/sync",{since_version:state.cursor,operations:[op]});
+      if(!active())return;
+      const res=delta.operation_results[0];
+      if(res.status==="conflict"){info.textContent=t("conflict");await conflict(op);return;}
+      if(res.status!=="applied"){
+        if(res.code?.endsWith("not_found")){await conflict(op);return;}
+        throw Object.assign(Error(),{code:res.code});
+      }
+      if(op.type==="note.upsert")for(const e of Object.values(cache))if(e.id===op.entity_id){
+        e.revision=res.revision;e.dirty=false;e.note=op.payload.body;
+      }
+      state.queue.shift();applyDelta(delta);
+    }
+    translate();
+    if(refresh&&active()){
+      await reload();
+      if(active())await (currentId?detail(currentId):list(offset));
+    }
+  }
+  function enqueue(op,node=info){
+    if(!active()||readOnly())return;
+    state.queue.push({...op,operation_id:crypto.randomUUID()});persist();translate();
+    node.textContent=pending();
+  }
+  async function edit(op){
+    enqueue(op);
+    if(!navigator.onLine)return;
+    await synchronize(false);
+    if(!state.queue.length&&active()){info.textContent=t("synced");await detail(currentId);}
+  }
+  async function detail(id){
+    const data=await apiGet(path(id));
+    if(!active())return;
+    const c=data.clip;
+    if(c.status==="deleted"){forgetOfflineClips();await list();return;}
+    currentId=c.id;filters.hidden=true;area.replaceChildren();
+    button(area,"back",back(),()=>list(offset));
+    add(area,"h3",c.title+" · v"+c.version_number);source(area,c);
+    if(c.selection_excerpt)add(area,"blockquote",c.selection_excerpt);
+    if(c.status==="pending_upload"){
+      const doc=documents().find(d=>d.file_name.replaceAll("-","").slice(9,41)===c.content_sha256.slice(0,32));
+      if(doc&&!readOnly())button(area,"attach",msg("恢复文档绑定","Recover document link","文書を再連携"),async()=>{
+        await api(path(id)+"/attach",{doc_id:doc.id});await reload();await detail(id);
+      });
+      else add(area,"p",msg("请核对上传队列。中断后可取消并重新上传。","Check uploads. Cancel an interrupted upload before starting again.","アップロードを確認し、中断時は取り消して再送してください。"));
+      button(area,"abort",msg("取消待上传项","Cancel pending upload","アップロードを取り消す"),async()=>{
+        if(confirm(c.title+" · "+del())){await api(path(id)+"/abort",{});await reload();await list();}
+      });
+      return;
+    }
+    const bar=add(area,"div");bar.className="clip-tools";
+    button(bar,"read",msg("继续阅读","Continue reading","続きを読む"),()=>openDoc(c.doc_id,c.last_chunk_id));
+    button(bar,"versions",msg("版本","Versions","履歴")+" · "+data.version_count,async()=>{
+      const {versions}=await apiGet(path(id)+"/versions");
+      if(!active())return;
+      versionsBox.replaceChildren();
+      for(const v of versions)button(versionsBox,"version","v"+v.version_number+" · "+v.title,()=>detail(v.id));
+    });
+    for(const fmt of ["md","json"])button(bar,fmt,fmt.toUpperCase(),async()=>{
+      const out=await apiGet(path(id)+"/export?format="+fmt);
+      if(!active())return;
+      const link=document.createElement("a");link.download="clip-v"+c.version_number+"."+fmt;
+      link.href=URL.createObjectURL(new Blob([fmt==="md"?out.content:JSON.stringify(out,null,2)],{type:fmt==="md"?"text/markdown":"application/json"}));
+      link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    });
+    const versionsBox=add(area,"div");
+    if(!readOnly()){
+      const title=field(area,"title",t("title"),c.title);
+      const tags=field(area,"tags",msg("标签（逗号分隔）","Tags (comma separated)","タグ（カンマ区切り）"),c.tags.join(", "));
+      const cat=field(area,"category",msg("分类","Category","カテゴリ"),c.category);
+      const progress=field(area,"progress",msg("阅读进度 (%)","Progress (%)","進捗 (%)"),c.reading_progress,"number");progress.min=0;progress.max=100;
+      const fav=field(area,"favorite",msg("收藏","Favorite","お気に入り"),c.favorite,"checkbox");
+      const archive=field(area,"archived",msg("归档","Archive","アーカイブ"),c.archived,"checkbox");
+      button(area,"saveMeta",save(),()=>{
+        if(!progress.reportValidity())return;
+        return edit({type:"clip.meta",entity_id:id,base_revision:c.revision,payload:{title:title.value,tags:tags.value.split(/[,，]/).map(s=>s.trim()).filter(Boolean),
+          category:cat.value,favorite:fav.checked,archived:archive.checked,reading_progress:Number(progress.value)}});
+      });
+    }
+    add(area,"h4",annTitle());
+    const editor=add(area,"div");
+    function annotation(a={}){
+      editor.replaceChildren();
+      const quote=field(editor,"quote",t("selection"),a.quote_text||"","textarea");quote.maxLength=2000;
+      const note=field(editor,"annotation",annTitle(),a.note_body||"","textarea");note.maxLength=4000;
+      const color=add(editor,"select");color.setAttribute("aria-label",msg("颜色","Color","色"));
+      color.dataset.dsSelect="native";
+      for(const [v,title] of [["yellow",msg("黄","Yellow","黄")],["green",msg("绿","Green","緑")],["pink",msg("粉","Pink","ピンク")],["blue",msg("蓝","Blue","青")],["purple",msg("紫","Purple","紫")]])color.add(new Option(title,v));
+      color.value=a.color||"yellow";
+      button(editor,"saveAnnotation",save(),()=>{
+        if(!quote.value.trim()&&!note.value.trim()){info.textContent=t("fail");return;}
+        return edit({type:"annotation.upsert",entity_id:a.id||"",base_revision:a.revision||0,
+          payload:{clip_id:id,quote_text:quote.value,note_body:note.value,color:color.value,chunk_id:a.chunk_id||"",char_start:a.char_start||0,char_end:a.char_end||0}});
+      });
+      note.focus();
+    }
+    if(!readOnly()){
+      button(area,"annotate",msg("新建标注","Add highlight","注釈を追加"),()=>annotation({quote_text:c.selection_excerpt.slice(0,2000)}));
+      const reader=add(area,"div");
+      async function readExcerpt(start){
+        const data=await apiGet("/api/knowledge/documents/:id".replace(":id",encodeURIComponent(c.doc_id))+"?offset="+start+"&limit=10");
+        if(!active())return;
+        reader.replaceChildren();
+        for(const [index,chunk] of (data.chunks||[]).entries()){
+          const text=add(reader,"textarea");text.readOnly=true;text.value=chunk.content_text;
+          text.setAttribute("aria-label",t("body"));
+          button(reader,"quote",msg("标注选区","Highlight selection","選択範囲をマーク"),()=>{
+            const i=text.selectionStart,j=text.selectionEnd;
+            if(i===j||j-i>2000){info.textContent=msg("请选择 1–2000 个字符。","Select 1–2000 characters.","1～2000文字を選択してください。");return;}
+            annotation({chunk_id:chunk.chunk_id,quote_text:text.value.slice(i,j),char_start:i,char_end:j});
+          });
+          button(reader,"bookmark",msg("记住阅读位置","Save reading position","読書位置を保存"),()=>edit({type:"clip.meta",entity_id:id,
+            base_revision:c.revision,payload:{last_chunk_id:chunk.chunk_id,reading_progress:Math.round(100*(start+index+1)/Math.max(1,data.document.chunk_count))}}));
+        }
+        if(start>0)button(reader,"prev",msg("上一页","Previous","前へ"),()=>readExcerpt(start-10));
+        if(start+10<data.document.chunk_count)button(reader,"next",msg("下一页","Next","次へ"),()=>readExcerpt(start+10));
+      }
+      button(area,"excerpt",msg("从正文选取","Select from document","本文から選択"),()=>readExcerpt(0));
+    }
+    for(const a of data.annotations){
+      const card=add(area,"article");
+      const mark=add(card,"mark",a.quote_text);mark.dataset.color=a.color;
+      add(card,"p",a.note_body);
+      if(!readOnly())button(card,"editAnnotation",msg("编辑","Edit","編集"),()=>annotation(a));
+      button(card,"deleteAnnotation",del(),async()=>{
+        if(!confirm(del()+" · "+annTitle()))return;
+        await api(path(id)+"/annotations/"+a.id+"/delete",{});await detail(id);
+      });
+    }
+    const removeDoc=field(area,"deleteDoc",msg("同时删除知识库原件","Also delete the original document","元文書も削除"),false,"checkbox");
+    button(area,"delete",del()+" · "+t("clip"),async()=>{
+      if(!confirm(del()+" · "+c.title+(removeDoc.checked?" · "+removeDoc.parentNode.textContent:"")))return;
+      await api(path(id)+"/delete",{delete_document:removeDoc.checked});
+      const doc=docFor(c);if(doc)forget(doc.file_name);
+      forgetOfflineClips();await reload();await list();
+    });
+  }
+  const reconnect=()=>run(()=>synchronize(!!state.queue.length||!!currentId));
+  window.addEventListener("online",reconnect);
+  translate();
+  return {translate,enqueue,refresh(){
+    translate();
+    if(state.queue.length&&navigator.onLine&&!busy)void run(()=>synchronize(true));
+  },dispose(){window.removeEventListener("online",reconnect);dialog?.remove();}};
 }

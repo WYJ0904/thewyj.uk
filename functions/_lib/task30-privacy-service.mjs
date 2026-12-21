@@ -401,6 +401,7 @@ async function gatherCategorySummary(db, userId, tables) {
     masteryCount,
     wrongStateCount,
     diagnosisCount,
+    clipCount,annotationCount,clipNoteCount,batchCount,ruleCount,receiptCount,
     listeningSpeakingCount,
     aiDecisionCount,
     tombstoneCount,
@@ -468,6 +469,12 @@ async function gatherCategorySummary(db, userId, tables) {
     countWhere(db, tables, 'task26_mastery_states', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task26_wrong_review_states', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task82_reports', 'user_id = ?1', [userId]),
+    countWhere(db,tables,'task83_clips',"user_id=?1 AND status!='deleted'",[userId]),
+    countWhere(db,tables,'task83_clip_annotations',"user_id=?1 AND status='active'",[userId]),
+    countWhere(db,tables,'task83_clip_notes','document_id IN (SELECT id FROM task48_knowledge_documents WHERE user_id=?1)',[userId]),
+    countWhere(db,tables,'task83b_import_batches','user_id=?1',[userId]),
+    countWhere(db,tables,'task83b_merchant_rules','user_id=?1 AND active=1',[userId]),
+    countWhere(db,tables,'task83b_receipt_cache','user_id=?1',[userId]),
     countTask81UserData(db, tables, userId),
     countWhere(db, tables, 'finance_ai_decisions', 'user_id = ?1', [userId]),
     countWhere(db, tables, 'task30_erasure_tombstones', 'user_id = ?1', [userId]),
@@ -499,7 +506,8 @@ async function gatherCategorySummary(db, userId, tables) {
       raw_events: rawCount,
       ai_decisions: aiDecisionCount,
       tombstones: tombstoneCount,
-      total_items: txCount + catCount + budgetCount + rawCount,
+      import_batches:batchCount,merchant_rules:ruleCount,receipt_cache:receiptCount,
+      total_items: txCount + catCount + budgetCount + rawCount + batchCount + ruleCount + receiptCount,
     },
     notifications_cloud: {
       events: notifEventCount,
@@ -540,9 +548,10 @@ async function gatherCategorySummary(db, userId, tables) {
       mastery_states: masteryCount,
       wrong_review_states: wrongStateCount,
       diagnosis_reports: diagnosisCount,
+      clips:clipCount,clip_annotations:annotationCount,clip_notes:clipNoteCount,
       listening_speaking: listeningSpeakingCount.total_items,
       automations: workflowCount, private_templates: templateCount,
-      total_items: workflowCount + templateCount + learningSyncCount + learningQuizCount + masteryCount + wrongStateCount + diagnosisCount + listeningSpeakingCount.total_items,
+      total_items: workflowCount + templateCount + learningSyncCount + learningQuizCount + masteryCount + wrongStateCount + diagnosisCount + listeningSpeakingCount.total_items + clipCount + annotationCount + clipNoteCount,
     },
   };
 }
@@ -575,6 +584,12 @@ const ALL_MANAGED_TABLES = [
   'task48_knowledge_cleanup',
   'task48_knowledge_qa_sessions',
   'task48_knowledge_qa_messages',
+  'task83_clip_notes',
+  'task83_clips',
+  'task83_clip_annotations',
+  'task83_clip_sync_state',
+  'task83_clip_sync_changes',
+  'task83_clip_sync_operations',
   'task80_review',
   'task80_jobs',
   'task80_job_batches',
@@ -632,6 +647,10 @@ const ALL_MANAGED_TABLES = [
   'finance_ai_consents',
   'finance_ai_observations',
   'finance_ai_decisions',
+  'task83b_import_rows',
+  'task83b_import_batches',
+  'task83b_merchant_rules',
+  'task83b_receipt_cache',
   'task18_admin_roles',
   'task21_notification_events',
   'task21_notification_candidates',
@@ -1489,6 +1508,10 @@ async function eraseFinanceCategory(db, userId, tables, reqId, nextGen, now) {
     'task16_currency_role_evidence',
     'finance_ai_observations',
     'finance_ai_decisions',
+    'task83b_import_rows',
+    'task83b_import_batches',
+    'task83b_merchant_rules',
+    'task83b_receipt_cache',
     'task16_finance_transactions',
     'task16_finance_budgets',
     'task16_finance_categories',
@@ -1836,8 +1859,25 @@ async function eraseBackupsCategory(db, userId, tables) {
   return { deleted_rows: deleted, retention_exceptions: ['user_held_offline_backup_boundary'] };
 }
 
+// A category erasure removes clip metadata and sync content. Original Task48
+// documents remain private files until the user deletes them or closes the account.
+async function eraseClipMetadata(db,userId,tables) {
+  let count=0;
+  for (const name of ['task83_clip_annotations','task83_clips','task83_clip_sync_operations','task83_clip_sync_changes','task83_clip_sync_state']) {
+    if (!tables.has(name)) continue;
+    const result=await runSql(db,'DELETE FROM '+name+' WHERE user_id=?1',[userId]);
+    count+=Number(result.meta.changes);
+  }
+  if (tables.has('task83_clip_notes') && tables.has('task48_knowledge_documents')) {
+    const result=await runSql(db,'DELETE FROM task83_clip_notes WHERE document_id IN (SELECT id FROM task48_knowledge_documents WHERE user_id=?1)',[userId]);
+    count+=Number(result.meta.changes);
+  }
+  return count;
+}
+
 async function eraseLearningCategory(db, userId, tables, storage = null) {
   let deleted = 0;
+  deleted += await eraseClipMetadata(db,userId,tables);
   deleted += await eraseTask81UserData(db, storage, tables, userId);
   if (tables.has('task41_matches')) {
     const result = await runSql(db, 'DELETE FROM task41_matches WHERE host=?1 OR guest=?1', [userId]);
@@ -2357,6 +2397,7 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
   if (tables.has('task48_knowledge_qa_sessions')) {
     await runSql(db, 'DELETE FROM task48_knowledge_qa_sessions WHERE user_id = ?1', [userId]);
   }
+  await eraseClipMetadata(db,userId,tables);
   if (tables.has('task48_knowledge_fts')) {
     await runSql(db, 'DELETE FROM task48_knowledge_fts WHERE user_id = ?1', [userId]);
   }

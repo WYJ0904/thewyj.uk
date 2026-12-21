@@ -1,4 +1,21 @@
-import { attachClipNotes, saveClipNote } from "./task83-clip-notes.mjs";
+import { attachClipNotes } from "./task83-clip-notes.mjs";
+import {
+  abortClipIntent,
+  attachClipDocument,
+  createClipIntent,
+  deleteClip,
+  deleteClipAnnotation,
+  exportClip,
+  getClipDetail,
+  listClips,
+  listClipVersions,
+  pullClipSync,
+  pushClipSync,
+  saveClipNoteWithSync,
+  searchClips,
+  updateClipMeta,
+  upsertClipAnnotation,
+} from "./task83-clips-service.mjs";
 import { cardAccess, cardsRequest } from "./task80-cards.mjs";
 import {
   cancelGenerationJob,
@@ -83,6 +100,23 @@ export const KNOWLEDGE_API_ROUTES = Object.freeze(new Set([
   "GET /api/knowledge/cards/commits/:id",
   "GET /api/knowledge/cards/history",
   "POST /api/knowledge/clip-note",
+  "GET /api/knowledge/clips",
+  "POST /api/knowledge/clips",
+  "GET /api/knowledge/clips/search",
+  "GET /api/knowledge/clips/sync",
+  "POST /api/knowledge/clips/sync",
+  "GET /api/knowledge/clips/:id",
+  "PATCH /api/knowledge/clips/:id",
+  "DELETE /api/knowledge/clips/:id",
+  "POST /api/knowledge/clips/:id/attach",
+  "POST /api/knowledge/clips/:id/abort",
+  "POST /api/knowledge/clips/:id/delete",
+  "GET /api/knowledge/clips/:id/versions",
+  "GET /api/knowledge/clips/:id/export",
+  "POST /api/knowledge/clips/:id/annotations",
+  "PATCH /api/knowledge/clips/:id/annotations/:annId",
+  "DELETE /api/knowledge/clips/:id/annotations/:annId",
+  "POST /api/knowledge/clips/:id/annotations/:annId/delete",
   "GET /api/knowledge/overview",
   "POST /api/knowledge/uploads/init",
   "POST /api/knowledge/uploads/:id/abort",
@@ -215,9 +249,138 @@ export async function handleTask48KnowledgeRequest(context) {
     if (pathname === "/api/knowledge/clip-note" && notesEnabled && method === "POST") {
       const payload = await readFileJson(context.request, 32768);
       requireAllowedFields(payload, new Set(["id", "revision", "body"]));
-      const saved = await saveClipNote(db, account.id, payload);
+      const saved = await saveClipNoteWithSync(db, account.id, payload);
       if (!saved) return apiError("clip_note_conflict", "请刷新后核对笔记", 409, requestId, {headers: PRIVATE_NO_STORE_HEADERS});
       return jsonResponse({ok:true,revision:saved.revision}, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+    }
+
+    if (pathname === "/api/knowledge/clips" || pathname.startsWith("/api/knowledge/clips/")) {
+      if (context.env.TASK83_CLIP !== "1") {
+        return apiError("clip_disabled", "网页剪藏功能当前未启用", 503, requestId, { headers: PRIVATE_NO_STORE_HEADERS });
+      }
+      if (pathname === "/api/knowledge/clips") {
+        if (method === "GET") {
+          const data = await listClips(context, account, {
+            status: url.searchParams.get("status") || "",
+            tag: url.searchParams.get("tag") || "",
+            category: url.searchParams.get("category") || "",
+            favorite: url.searchParams.get("favorite") || "",
+            archived: url.searchParams.get("archived") || "",
+            include_deleted: url.searchParams.get("include_deleted") || "",
+            limit: url.searchParams.get("limit"),
+            offset: url.searchParams.get("offset"),
+          });
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (method === "POST") {
+          const payload = await readFileJson(context.request, 32768);
+          requireAllowedFields(payload, new Set(["idempotency_key", "source_type", "title", "url", "content_sha256", "selection_excerpt", "has_image", "mime_type", "size_bytes", "upload_session_id", "doc_id", "tags", "category", "device_id"]));
+          const data = await createClipIntent(context, account, payload);
+          return jsonResponse({ ok: true, ...data }, data.created ? 201 : 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET, POST" }) });
+      }
+      if (pathname === "/api/knowledge/clips/search") {
+        if (method !== "GET") return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
+        const data = await searchClips(context, account, {
+          q: url.searchParams.get("q") || "",
+          tag: url.searchParams.get("tag") || "",
+          category: url.searchParams.get("category") || "",
+          favorite: url.searchParams.get("favorite") || "",
+          archived: url.searchParams.get("archived") || "",
+          limit: url.searchParams.get("limit"),
+          offset: url.searchParams.get("offset"),
+        });
+        return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+      }
+      if (pathname === "/api/knowledge/clips/sync") {
+        if (method === "GET") {
+          const data = await pullClipSync(context, account, url.searchParams.get("since") || 0, url.searchParams.get("limit") || 50);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (method === "POST") {
+          const payload = await readFileJson(context.request, 65536);
+          requireAllowedFields(payload, new Set(["device_id", "since_version", "operations"]));
+          if (!notesEnabled && Array.isArray(payload.operations) && payload.operations.some(op=>op?.type==="note.upsert"))
+            return apiError("clip_notes_disabled","笔记同步未启用",403,requestId,{headers:PRIVATE_NO_STORE_HEADERS});
+          const data = await pushClipSync(context, account, payload);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET, POST" }) });
+      }
+      const annMatch = /^\/api\/knowledge\/clips\/([A-Za-z0-9_:-]{6,96})\/annotations(?:\/([A-Za-z0-9_:-]{6,96})(?:\/(delete))?)?$/.exec(pathname);
+      if (annMatch) {
+        const [, clipId, annId, annAction] = annMatch;
+        if (!annId && method === "POST") {
+          const payload = await readFileJson(context.request, 16384);
+          requireAllowedFields(payload, new Set(["chunk_id", "quote_text", "note_body", "color", "char_start", "char_end"]));
+          const data = await upsertClipAnnotation(context, account, clipId, payload, null);
+          return jsonResponse({ ok: true, ...data }, 201, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (annId && !annAction && method === "PATCH") {
+          const payload = await readFileJson(context.request, 16384);
+          requireAllowedFields(payload, new Set(["expected_revision", "chunk_id", "quote_text", "note_body", "color", "char_start", "char_end"]));
+          const data = await upsertClipAnnotation(context, account, clipId, payload, annId);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if ((annId && !annAction && method === "DELETE") || (annId && annAction === "delete" && method === "POST")) {
+          if (method === "POST") {
+            const payload = await readFileJson(context.request, 1024);
+            requireAllowedFields(payload, new Set());
+          }
+          const data = await deleteClipAnnotation(context, account, clipId, annId);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: PRIVATE_NO_STORE_HEADERS });
+      }
+      const clipMatch = /^\/api\/knowledge\/clips\/([A-Za-z0-9_:-]{6,96})(?:\/(attach|abort|delete|versions|export))?$/.exec(pathname);
+      if (clipMatch) {
+        const [, clipId, action] = clipMatch;
+        if (!action && method === "GET") {
+          const data = await getClipDetail(context, account, clipId);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (!action && method === "PATCH") {
+          const payload = await readFileJson(context.request, 8192);
+          requireAllowedFields(payload, new Set(["expected_revision", "title", "tags", "category", "favorite", "archived", "reading_progress", "last_chunk_id"]));
+          const data = await updateClipMeta(context, account, clipId, payload);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if ((!action && method === "DELETE") || (action === "delete" && method === "POST")) {
+          let deleteDoc = false;
+          if (method === "POST") {
+            const payload = await readFileJson(context.request, 1024);
+            requireAllowedFields(payload, new Set(["delete_document"]));
+            deleteDoc = Boolean(payload.delete_document);
+          } else {
+            deleteDoc = url.searchParams.get("delete_document") === "1";
+          }
+          const data = await deleteClip(context, account, clipId, { deleteDocument: deleteDoc });
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (action === "attach" && method === "POST") {
+          const payload = await readFileJson(context.request, 2048);
+          requireAllowedFields(payload, new Set(["doc_id"]));
+          const data = await attachClipDocument(context, account, clipId, payload);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (action === "abort" && method === "POST") {
+          const payload = await readFileJson(context.request, 1024);
+          requireAllowedFields(payload, new Set());
+          const data = await abortClipIntent(context, account, clipId);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (action === "versions" && method === "GET") {
+          const data = await listClipVersions(context, account, clipId);
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        if (action === "export" && method === "GET") {
+          const data = await exportClip(context, account, clipId, url.searchParams.get("format") || "json");
+          return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);
+        }
+        return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: PRIVATE_NO_STORE_HEADERS });
+      }
+      return apiError("knowledge_route_not_found", "剪藏接口不存在", 404, requestId, { headers: PRIVATE_NO_STORE_HEADERS });
     }
     if (pathname === "/api/knowledge/cards" && method === "POST") {
       const payload=await readFileJson(context.request,16384);
@@ -352,7 +515,7 @@ export async function handleTask48KnowledgeRequest(context) {
         return apiError("method_not_allowed", "请求方法无效", 405, requestId, { headers: withPrivateHeaders({ Allow: "GET" }) });
       }
       const data = await getKnowledgeOverview(context, account);
-      if (context.env.TASK83_CLIP==="1" && !await protectedStorage(context.env,account.id)) data.clip=true;
+      if (context.env.TASK83_CLIP==="1") { data.clip=true; data.clip_read_only=await protectedStorage(context.env,account.id); }
       if (data.clip && notesEnabled) await attachClipNotes(db, account.id, data.documents);
       if (context.env.TASK80_CARDS==="1") data.cards=await cardAccess(context,account,{allowProtected:true});
       return jsonResponse({ ok: true, ...data }, 200, requestId, PRIVATE_NO_STORE_HEADERS);

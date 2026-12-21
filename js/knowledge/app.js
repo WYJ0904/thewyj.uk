@@ -718,22 +718,30 @@ export function createKnowledgeController({
   };
   let documents = [];
   let disposeClip=null;
-  function renderClip(enabled){
+  document.addEventListener("aeris-clip-erased",()=>{
+    disposeClip?.();disposeClip=null;
+    for(const doc of documents)delete doc.clip_note;
+    if(ownerId && !$("knowledgePage")?.classList.contains("hidden"))void loadOverview({skipSessionReload:true});
+  });
+  function renderClip(enabled,readOnly){
     if(!enabled){disposeClip?.();disposeClip=null;return;}
-    if(disposeClip){disposeClip.sync(documents);return;}
+    if(disposeClip){disposeClip.sync(documents,readOnly);return;}
     const id=ownerId;
     disposeClip=mountClip({
       loadClipEnvelope,
-      owner:id,documents,api,apiGet,
+      owner:id,documents,api,apiGet,readOnly,
+      reload:()=>loadOverview({preserveSelection:true,skipSessionReload:true}),
+      openDoc:(id,chunk)=>openDocumentDetail(id,{chunkId:chunk}),
       exists:name=>documents.some(d=>d.file_name===name)||uploadQueue.some(i=>i.name===name&&["queued","uploading","parsing"].includes(i.status)),
       current:()=>!!getSession()&&id===ownerId&&String(getAccount()?.id)===id,
-      enqueue:(file,title)=>{
+      enqueue:(file,title,clipIntent)=>{
         const check=validateClientFile(file);
         if(!check.ok)return check.message;
         const pending=uploadQueue.filter(i=>["queued","uploading","parsing"].includes(i.status));
         if(uploadInFlight||quota.over_quota||pending.length+Number(quota.used_docs??documents.length)>=Number(quota.max_docs??100)||
           pending.reduce((n,item)=>n+item.size,file.size)>Number(quota.remaining_bytes??Infinity))return true;
         addFilesToQueue([file]);
+        uploadQueue.at(-1).clipIntent=clipIntent;
         if(!pending.length&&$("knowledgeTitleInput"))$("knowledgeTitleInput").value=title;
         return false;
       }
@@ -1374,7 +1382,7 @@ export function createKnowledgeController({
       aiSummary = data?.ai || null;
       documents = Array.isArray(data?.documents) ? data.documents : [];
       if(data?.clip!==true)forgetOfflineClips();
-      renderClip(data?.clip===true);
+      renderClip(data?.clip===true,data?.clip_read_only===true);
       studyAccess=data?.cards||null;
       renderStudy(true);
       const activeIds = new Set(documents.map((d) => d.id));
@@ -1596,6 +1604,17 @@ export function createKnowledgeController({
         throw new Error(ui("kbUI.stepInit"));
       }
       item.sessionId = String(upload.session_id || upload.file_id);
+      if(item.clipIntent){
+        const result=await api('/api/knowledge/clips',{...item.clipIntent,upload_session_id:item.sessionId,
+          idempotency_key:item.idempotencyKey},{signal});
+        if(result.clip.status==='active'){
+          await api('/api/knowledge/uploads/:id/abort'.replace(':id',encodeURIComponent(item.sessionId)),{});
+          item.sessionId='';item.status='indexed';item.docId=result.clip.doc_id;item.progressPercent=100;
+          selectedDocId=item.docId;return;
+        }
+        if(result.clip.status!=='pending_upload')throw Error(ui('kbUI.queueFailed'));
+        item.clipId=result.clip.id;
+      }
       const partSize = Math.max(1, Number(upload.part_size || item.size));
       const partCount = Math.max(1, Number(upload.part_count || 1));
       const session = getSession?.();
@@ -1634,6 +1653,7 @@ export function createKnowledgeController({
       item.progressPercent = 0;
       renderBatchQueue();
 
+      item.finalizingClip=!!item.clipId;
       let createRes = await api("/api/knowledge/documents", {
         session_id: item.sessionId,
         file_id: upload.file_id,
@@ -1643,6 +1663,9 @@ export function createKnowledgeController({
       item.committedDoc = true;
       if (createRes?.document?.id) item.docId = createRes.document.id;
 
+      if(item.clipId&&item.docId){
+        await api('/api/knowledge/clips/:id/attach'.replace(':id',encodeURIComponent(item.clipId)),{doc_id:item.docId},{signal});
+      }
       createRes = await advanceBatchedIndexing(createRes, (stepRes) => {
         const prog = stepRes?.progress || stepRes?.document?.parse_progress || {};
         item.progressPercent = Number(prog.percent ?? 0);
@@ -1670,6 +1693,10 @@ export function createKnowledgeController({
       }
     } catch (error) {
       if (item.sessionId && !item.committedDoc) {
+        if(item.clipId && !item.finalizingClip){
+          await api('/api/knowledge/clips/:id/abort'.replace(':id',encodeURIComponent(item.clipId)),{}).catch(()=>{item.errorMessage=ui("kbUI.queueFailed");});
+          item.clipId='';
+        }
         await api(`/api/knowledge/uploads/${encodeURIComponent(item.sessionId)}/abort`, {}).catch(() => {});
         item.sessionId = "";
         item.idempotencyKey = `kb_${crypto.randomUUID()}`;
