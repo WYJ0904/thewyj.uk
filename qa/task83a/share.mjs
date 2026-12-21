@@ -91,14 +91,19 @@ try{
     catch(e){console.log(await cold.locator("body").innerText().then(t=>t.slice(0,180)));throw e;}
     assert.ok(await cold.evaluate(()=>!!navigator.serviceWorker.controller));
     assert.ok(!(await cold.locator("body").innerText()).includes("Private text"));
-    await panel.locator("input").fill("wrong-passphrase");
+    await panel.locator("input[type=password]").fill("wrong-passphrase");
     await panel.locator("button").click();
     await cold.waitForFunction(()=>document.querySelector("#offlineClips [role=status]")?.textContent);
     assert.ok(!(await panel.innerText()).includes("Private text"));
-    await panel.locator("input").fill("mock-passphrase");
+    await panel.locator("input[type=password]").fill("mock-passphrase");
     await panel.locator("button").click();
     await panel.getByText("Private text",{exact:false}).waitFor();
     assert.equal(await panel.locator("script").count(),0);
+    const search=panel.locator("input[type=search]");
+    await search.fill("absent-string");
+    assert.ok(!(await panel.innerText()).includes("Private text"));
+    await search.fill("Private");
+    await panel.getByText("Private text",{exact:false}).waitFor();
     const sibling=await context.newPage();
     await sibling.goto(site+"/knowledge");
     await sibling.evaluate(k=>localStorage.removeItem(k),key);
