@@ -1,5 +1,6 @@
 import {
   DAY_MS,
+  HK_OFFSET_MS,
   Task74Error,
   appendTask74Audit,
   hkDayEndMs,
@@ -8,6 +9,7 @@ import {
   sanitizeCsvCell,
   signedDsAdminControl,
 } from './task74-common.mjs';
+import { referenceRate } from './finance-fx.mjs';
 
 const EXPENSE_CATEGORIES = ['server', 'cloudflare', 'chatgpt', 'google_ai_pro', 'domain', 'email', 'other'];
 const EXPENSE_CURRENCIES = ['CNY', 'USD', 'EUR', 'JPY'];
@@ -190,7 +192,7 @@ export async function buildFinanceAnalytics(context, actor, { days = 30, from = 
   const startIso = new Date(startMs).toISOString();
   const stopIso = new Date(stopMs).toISOString();
 
-  const [aerisMembership, aerisRefunds, aerisCosts, expensesRows, protectionRows, dsFin] = await Promise.all([
+  const [aerisMembership, aerisRefunds, aerisCosts, aerisDailyRows, expensesRows, protectionRows, dsFin, fxRateObj] = await Promise.all([
     // Only settled/approved orders count as realized membership revenue; pending is strictly excluded.
     db.prepare(`SELECT
         coalesce(sum(amount_cents) FILTER(WHERE status='approved'),0) AS approvedCents,
@@ -207,6 +209,9 @@ export async function buildFinanceAnalytics(context, actor, { days = 30, from = 
     db.prepare(`WITH costs AS (
         SELECT coalesce(b.bill_json,u.result_json) result,
           json_extract(u.quote_json,'$.resource') resource,
+          coalesce(json_extract(u.quote_json,'$.lines[0].service'),'') service,
+          coalesce(json_extract(u.quote_json,'$.lines[0].meter'),'') meter,
+          coalesce(json_extract(u.quote_json,'$.lines[0].freeUnits'),0) freeUnits,
           a.waived
         FROM task69_usage u
         LEFT JOIN task70_ai a ON a.id=u.operation_id AND a.subject=u.subject AND a.state='complete'
@@ -220,11 +225,27 @@ export async function buildFinanceAnalytics(context, actor, { days = 30, from = 
         count(*) FILTER(WHERE result IS NULL OR json_extract(result,'$.costMicros') IS NULL) AS missingCostCount,
         coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource='ai' AND json_extract(result,'$.costKind')='actual'),0) AS aiActualMicros,
         coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource='ai' AND json_extract(result,'$.costKind')='estimated'),0) AS aiEstimatedMicros,
+        coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource='ai' AND (meter LIKE '%embed%' OR service LIKE '%embed%') AND json_extract(result,'$.costKind')='actual'),0) AS embeddingActualMicros,
+        coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource='ai' AND (meter LIKE '%vision%' OR meter LIKE '%image%' OR service LIKE '%ocr%') AND json_extract(result,'$.costKind')='actual'),0) AS visionActualMicros,
+        coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource='ai' AND (service LIKE '%speech%' OR service LIKE '%tts%' OR meter LIKE '%audio%') AND json_extract(result,'$.costKind')='actual'),0) AS speechActualMicros,
+        coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource='ai' AND freeUnits>0 AND coalesce(waived,0)=0 AND json_extract(result,'$.costKind')='actual'),0) AS freeUserAiActualMicros,
+        coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource='ai' AND freeUnits>0 AND coalesce(waived,0)=0 AND json_extract(result,'$.costKind')='estimated'),0) AS freeUserAiEstimatedMicros,
         coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource='ai' AND waived=1 AND json_extract(result,'$.costKind')='actual'),0) AS waivedAiActualMicros,
         coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource='ai' AND waived=1 AND json_extract(result,'$.costKind')='estimated'),0) AS waivedAiEstimatedMicros,
         coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource IN ('storage','capacity','expansion') AND json_extract(result,'$.costKind')='actual'),0) AS storageActualMicros,
         coalesce(sum(json_extract(result,'$.costMicros')) FILTER(WHERE resource IN ('storage','capacity','expansion') AND json_extract(result,'$.costKind')='estimated'),0) AS storageEstimatedMicros
       FROM costs`).bind(startMs, stopMs).first(),
+    db.prepare(`SELECT strftime('%Y-%m-%d', (u.updated_at + ?3) / 1000, 'unixepoch') AS day,
+        coalesce(sum(json_extract(coalesce(b.bill_json,u.result_json),'$.costMicros'))
+          FILTER(WHERE json_extract(coalesce(b.bill_json,u.result_json),'$.costKind')='actual'),0) AS actualMicros,
+        coalesce(sum(json_extract(coalesce(b.bill_json,u.result_json),'$.costMicros'))
+          FILTER(WHERE json_extract(coalesce(b.bill_json,u.result_json),'$.costKind')='estimated'),0) AS estimatedMicros,
+        count(*) FILTER(WHERE coalesce(b.bill_json,u.result_json) IS NULL OR json_extract(coalesce(b.bill_json,u.result_json),'$.costMicros') IS NULL) AS missingCount
+      FROM task69_usage u
+      LEFT JOIN task69_supplier_bill b ON b.operation_id=u.operation_id
+      WHERE u.updated_at >= ?1 AND u.updated_at < ?2 AND u.product='aeris'
+        AND u.state IN ('settled','released','refunded')
+      GROUP BY day ORDER BY day ASC`).bind(startMs, stopMs, HK_OFFSET_MS).all(),
     db.prepare("SELECT * FROM task74_operating_expenses WHERE status='active'").all(),
     db.prepare(`SELECT count(*) AS protectedAccounts,
         coalesce(sum(i.bytes),0) AS protectedBytes
@@ -232,6 +253,7 @@ export async function buildFinanceAnalytics(context, actor, { days = 30, from = 
     signedDsAdminControl(context.env, 'aeris-admin-read-v1', {
       action: 'finance_summary', startMs, stopMs, actorSubject: actor.id, requestId: context.data?.requestId,
     }, { transport }),
+    referenceRate(db, 'USD', 'CNY', new Date(stopMs).toISOString().slice(0, 10), { now: Date.now() }).catch(() => null),
   ]);
 
   // Fixed operating expenses amortized into the selected period.
@@ -284,14 +306,31 @@ export async function buildFinanceAnalytics(context, actor, { days = 30, from = 
     reservedMicros: Number(dsFin.liability?.reservedMicros || 0),
   } : null;
 
-  // Direct variable costs (actual + estimated clearly separated; missing kept explicit).
+  // Direct variable costs across BOTH Aeris and DS (actual + estimated separated; missing NEVER treated as 0).
   const aerisActualMicros = Number(aerisCosts?.actualMicros || 0);
   const aerisEstimatedMicros = Number(aerisCosts?.estimatedMicros || 0);
-  const directKnownCostMicros = aerisActualMicros + aerisEstimatedMicros;
+  const dsSupplier = dsOk ? (dsFin.supplier || {}) : null;
+  const dsActualCnyMicros = dsOk ? Number(dsSupplier.actualCnyMicros || 0) : null;
+  const dsActualUsdMicros = dsOk ? Number(dsSupplier.actualUsdMicros || 0) : null;
+  const dsEstimatedCnyMicros = dsOk ? Number(dsSupplier.estimatedCnyMicros || 0) : null;
+  const dsEstimatedUsdMicros = dsOk ? Number(dsSupplier.estimatedUsdMicros || 0) : null;
+  const usdRate = fxRateObj?.rate && Number.isFinite(Number(fxRateObj.rate)) && Number(fxRateObj.rate) > 0
+    ? Number(fxRateObj.rate) : null;
+  const dsUsdConvertedCnyMicros = dsOk && dsActualUsdMicros !== null && (dsActualUsdMicros === 0 || usdRate !== null)
+    ? Math.round(dsActualUsdMicros * (usdRate || 0)) : null;
+  const dsEstUsdConvertedCnyMicros = dsOk && dsEstimatedUsdMicros !== null && (dsEstimatedUsdMicros === 0 || usdRate !== null)
+    ? Math.round(dsEstimatedUsdMicros * (usdRate || 0)) : null;
+  const dsUsdUnconvertedMicros = dsOk && dsActualUsdMicros > 0 && usdRate === null ? dsActualUsdMicros : 0;
+  const dsKnownActualCnyMicros = dsOk
+    ? (dsActualCnyMicros || 0) + (dsUsdConvertedCnyMicros || 0) : 0;
+  const dsKnownEstimatedCnyMicros = dsOk
+    ? (dsEstimatedCnyMicros || 0) + (dsEstUsdConvertedCnyMicros || 0) : 0;
+
+  const directKnownCostMicros = aerisActualMicros + aerisEstimatedMicros + dsKnownActualCnyMicros + dsKnownEstimatedCnyMicros;
   const protectionStorageBytes = Number(protectionRows?.protectedBytes || 0);
 
-  const grossProfitMicros = totalRealizedRevenueMicros - directKnownCostMicros;
-  const netProfitMicros = grossProfitMicros - fixedOperatingMicros;
+  const knownGrossProfitMicros = totalRealizedRevenueMicros - directKnownCostMicros;
+  const knownNetProfitMicros = knownGrossProfitMicros - fixedOperatingMicros;
 
   const payingUsers = Number(aerisMembership?.payingUsers || 0);
   const totalOrders = Number(aerisMembership?.approvedOrders || 0);
@@ -303,22 +342,77 @@ export async function buildFinanceAnalytics(context, actor, { days = 30, from = 
   const breakEvenPayingUsers = contributionPerUserMicros !== null && contributionPerUserMicros > 0
     ? Math.ceil(fixedOperatingMicros / contributionPerUserMicros) : null;
 
-  const hasMissing = Number(aerisCosts?.missingCostCount || 0) > 0
+  const missingCostCount = Number(aerisCosts?.missingCostCount || 0);
+  const dsUnpricedCalls = dsOk ? Number(dsSupplier.unpricedCalls || 0) : null;
+  const supplierComplete = ['actualCnyMicros','actualUsdMicros','estimatedCnyMicros','estimatedUsdMicros','unpricedCalls','totalCalls']
+    .every(key => Number.isSafeInteger(dsSupplier?.[key]) && dsSupplier[key] >= 0);
+  const hasUnknownCosts = !dsOk || !supplierComplete || protectionStorageBytes > 0
+    || (dsEstimatedUsdMicros > 0 && usdRate === null)
+    || missingCostCount > 0
     || fixedExpensesMissingFx > 0
-    || !dsOk
-    || (dsOk && Number(dsFin.supplier?.unpricedCalls || 0) > 0);
-  const completeness = !dsOk
+    || (dsUnpricedCalls !== null && dsUnpricedCalls > 0)
+    || dsUsdUnconvertedMicros > 0;
+  const hasEstimatedOnly = !hasUnknownCosts && (aerisEstimatedMicros > 0 || dsKnownEstimatedCnyMicros > 0);
+  const completeness = hasUnknownCosts
     ? 'incomplete_unknown'
-    : (hasMissing || aerisEstimatedMicros > 0 ? 'partial_estimated' : 'complete');
+    : (hasEstimatedOnly ? 'partial_estimated' : 'complete');
+
+  // Never present partial profit as complete profit when costs are missing/unpriced/unconverted.
+  const grossProfitMicros = hasUnknownCosts ? null : knownGrossProfitMicros;
+  const netProfitMicros = hasUnknownCosts ? null : knownNetProfitMicros;
+
+  // Build daily & monthly trends combining Aeris and DS.
+  const dailyMap = new Map();
+  const ensureDay = d => {
+    if (!dailyMap.has(d)) {
+      dailyMap.set(d, { day: d, revenueMicros: 0, fundingCashMicros: 0, aerisCostMicros: 0, dsCostMicros: 0, unpricedCalls: 0, refundsMicros: 0 });
+    }
+    return dailyMap.get(d);
+  };
+  for (const r of (aerisDailyRows?.results || [])) {
+    const entry = ensureDay(r.day);
+    entry.aerisCostMicros += Number(r.actualMicros || 0) + Number(r.estimatedMicros || 0);
+    entry.unpricedCalls += Number(r.missingCount || 0);
+  }
+  if (dsOk) {
+    for (const r of (dsFin.dailyRevenue || [])) {
+      const entry = ensureDay(r.day);
+      entry.fundingCashMicros += Number(r.fundingCashMicros || 0);
+      entry.revenueMicros += Number(r.dsPaidUsageMicros || 0) + Number(r.aerisPaidUsageMicros || 0);
+      entry.refundsMicros += Number(r.paidRefundsMicros || 0);
+    }
+    for (const [d, c] of Object.entries(dsSupplier.dailyCosts || {})) {
+      const entry = ensureDay(d);
+      entry.dsCostMicros += Number(c.actualCnyMicros || 0) + (usdRate ? Math.round(Number(c.actualUsdMicros || 0) * usdRate) : 0);
+      entry.unpricedCalls += Number(c.unpricedCalls || 0);
+    }
+  }
+  const dailyTrend = [...dailyMap.values()].sort((a, b) => a.day.localeCompare(b.day));
+  const monthlyMap = new Map();
+  for (const row of dailyTrend) {
+    const m = row.day.slice(0, 7);
+    if (!monthlyMap.has(m)) {
+      monthlyMap.set(m, { month: m, revenueMicros: 0, fundingCashMicros: 0, aerisCostMicros: 0, dsCostMicros: 0, unpricedCalls: 0, refundsMicros: 0 });
+    }
+    const target = monthlyMap.get(m);
+    target.revenueMicros += row.revenueMicros;
+    target.fundingCashMicros += row.fundingCashMicros;
+    target.aerisCostMicros += row.aerisCostMicros;
+    target.dsCostMicros += row.dsCostMicros;
+    target.unpricedCalls += row.unpricedCalls;
+    target.refundsMicros += row.refundsMicros;
+  }
+  const monthlyTrend = [...monthlyMap.values()].sort((a, b) => a.month.localeCompare(b.month));
 
   return {
-    metricVersion: 'task74.finance.v1',
-    disclaimer: '经营统计口径，非法定会计或报税结论；待审核订单不计入收入，充值现金流计入负债，赠额面值不等于现金成本',
+    metricVersion: 'task74.finance.v2',
+    disclaimer: '经营统计口径，非法定会计或报税结论；待审核订单不计入收入，充值现金流计入负债，赠额面值不等于现金成本；成本缺失时利润置为 null 而非按零计算',
     currency: 'CNY',
     unit: 'micros',
     range: { startIso, stopIso, startMs, stopMs, timezone: 'UTC+8' },
     completeness,
     dsStatus: dsOk ? 'available' : 'unavailable',
+    fx: { usdToCnyRate: usdRate, source: fxRateObj?.source || null, observationDate: fxRateObj?.rate_timestamp || null },
     cashflow: {
       rechargeDepositCashMicros: cashRechargeMicros,
       directMembershipCashMicros: membershipGrossMicros,
@@ -343,14 +437,40 @@ export async function buildFinanceAnalytics(context, actor, { days = 30, from = 
     costs: {
       aerisActualMicros,
       aerisEstimatedMicros,
-      aerisMissingCount: Number(aerisCosts?.missingCostCount || 0),
+      aerisMissingCount: missingCostCount,
       aiActualMicros: Number(aerisCosts?.aiActualMicros || 0),
       aiEstimatedMicros: Number(aerisCosts?.aiEstimatedMicros || 0),
+      byModality: {
+        embeddingActualMicros: Number(aerisCosts?.embeddingActualMicros || 0),
+        visionActualMicros: Number(aerisCosts?.visionActualMicros || 0),
+        speechActualMicros: Number(aerisCosts?.speechActualMicros || 0),
+        storageActualMicros: Number(aerisCosts?.storageActualMicros || 0),
+        storageEstimatedMicros: Number(aerisCosts?.storageEstimatedMicros || 0),
+      },
+      freeUserAiActualMicros: Number(aerisCosts?.freeUserAiActualMicros || 0),
+      freeUserAiEstimatedMicros: Number(aerisCosts?.freeUserAiEstimatedMicros || 0),
       waivedAiActualMicros: Number(aerisCosts?.waivedAiActualMicros || 0),
       waivedAiEstimatedMicros: Number(aerisCosts?.waivedAiEstimatedMicros || 0),
       storageActualMicros: Number(aerisCosts?.storageActualMicros || 0),
       storageEstimatedMicros: Number(aerisCosts?.storageEstimatedMicros || 0),
-      dsUnpricedCalls: dsOk ? Number(dsFin.supplier?.unpricedCalls || 0) : null,
+      dsActualCnyMicros,
+      dsActualUsdMicros,
+      dsUsdConvertedCnyMicros,
+      dsUsdUnconvertedMicros,
+      dsEstimatedCnyMicros,
+      dsEstimatedUsdMicros,
+      dsKnownActualCnyMicros,
+      dsKnownEstimatedCnyMicros,
+      dsByProvider: dsOk ? (dsSupplier.byProvider || {}) : null,
+      dsByModality: dsOk ? (dsSupplier.byModality || {}) : null,
+      dsWaivedCalls: dsOk ? Number(dsSupplier.waivedCalls || 0) : null,
+      dsWaivedActualCnyMicros: dsOk ? Number(dsSupplier.waivedActualCnyMicros || 0) : null,
+      dsFreeCalls: dsOk ? Number(dsSupplier.freeCalls || 0) : null,
+      dsFreeActualCnyMicros: dsOk ? Number(dsSupplier.freeActualCnyMicros || 0) : null,
+      dsUnpricedCalls,
+      dsTotalCalls: dsOk ? Number(dsSupplier.totalCalls || 0) : null,
+      dsMeasuredCalls: dsOk ? Number(dsSupplier.measuredCalls || 0) : null,
+      dsReviewedCalls: dsOk ? Number(dsSupplier.reviewedCalls || 0) : null,
       protectionPlatformBorne: {
         protectedAccounts: Number(protectionRows?.protectedAccounts || 0),
         protectedBytes: protectionStorageBytes,
@@ -362,10 +482,18 @@ export async function buildFinanceAnalytics(context, actor, { days = 30, from = 
       fixedExpensesMissingFx,
     },
     profitability: {
+      isComplete: !hasUnknownCosts,
       directKnownCostMicros,
       grossProfitMicros,
       netProfitMicros,
+      knownGrossProfitMicros,
+      knownNetProfitMicros,
+      missingCostWarning: hasUnknownCosts
+        ? '存在缺失、未核价、未换算汇率或 DS 失联成本，完整毛利/净利润置为 null'
+        : null,
     },
+    dailyTrend,
+    monthlyTrend,
     breakEven: {
       fixedOperatingMicros,
       denominatorPayingUsers: payingUsers,
@@ -381,35 +509,59 @@ export async function buildFinanceAnalytics(context, actor, { days = 30, from = 
 
 export async function exportFinanceReport(context, actor, options) {
   const format = String(options.format || 'json').toLowerCase();
+  const granularity = String(options.granularity || 'summary').toLowerCase();
   if (!['json', 'csv'].includes(format)) {
     throw new Task74Error('invalid_format', '导出格式仅支持 json 或 csv', 400);
   }
+  if (!['summary', 'daily', 'monthly'].includes(granularity)) {
+    throw new Task74Error('invalid_granularity', '粒度仅支持 summary、daily 或 monthly', 400);
+  }
   const report = await buildFinanceAnalytics(context, actor, options);
   await appendTask74Audit(context.env.WYJ_DB, actor, {
-    domain: 'finance', action: 'export', targetType: 'finance_report', targetId: format,
-    payload: { format, range: report.range, completeness: report.completeness },
+    domain: 'finance', action: 'export', targetType: 'finance_report', targetId: `${format}:${granularity}`,
+    payload: { format, granularity, range: report.range, completeness: report.completeness },
     requestId: context.data?.requestId,
   });
   if (format === 'json') {
-    return { contentType: 'application/json; charset=utf-8', filename: `aeris-ds-finance-${report.range.startIso.slice(0, 10)}.json`, body: JSON.stringify(report, null, 2) };
+    return { contentType: 'application/json; charset=utf-8', filename: `aeris-ds-finance-${granularity}-${report.range.startIso.slice(0, 10)}.json`, body: JSON.stringify(report, null, 2) };
   }
-  const rows = [
-    ['metric', 'value_micros_or_count', 'unit', 'note'],
-    ['completeness', report.completeness, 'status', report.disclaimer],
-    ['cashflow.rechargeDepositCashMicros', report.cashflow.rechargeDepositCashMicros, 'CNY_micros', 'deposit_liability_not_revenue'],
-    ['cashflow.directMembershipCashMicros', report.cashflow.directMembershipCashMicros, 'CNY_micros', 'approved_orders'],
-    ['revenue.membershipNetMicros', report.revenue.membershipNetMicros, 'CNY_micros', 'gross_minus_refunds'],
-    ['revenue.walletUsageNetMicros', report.revenue.walletUsageNetMicros, 'CNY_micros', 'paid_usage_minus_refunds_and_reversals'],
-    ['revenue.totalRealizedRevenueMicros', report.revenue.totalRealizedRevenueMicros, 'CNY_micros', ''],
-    ['liability.paidWalletLiabilityMicros', report.liability?.paidWalletLiabilityMicros ?? '', 'CNY_micros', ''],
-    ['liability.giftWalletLiabilityMicros', report.liability?.giftWalletLiabilityMicros ?? '', 'CNY_micros', ''],
-    ['costs.aerisActualMicros', report.costs.aerisActualMicros, 'CNY_micros', ''],
-    ['costs.aerisEstimatedMicros', report.costs.aerisEstimatedMicros, 'CNY_micros', ''],
-    ['costs.fixedOperatingMicros', report.costs.fixedOperatingMicros, 'CNY_micros', 'amortized'],
-    ['profitability.grossProfitMicros', report.profitability.grossProfitMicros, 'CNY_micros', ''],
-    ['profitability.netProfitMicros', report.profitability.netProfitMicros, 'CNY_micros', ''],
-    ['breakEven.breakEvenPayingUsers', report.breakEven.breakEvenPayingUsers ?? '', 'users', report.breakEven.assumptions],
-  ];
+  let rows;
+  if (granularity === 'daily') {
+    rows = [
+      ['day', 'revenue_micros', 'funding_cash_micros', 'aeris_cost_micros', 'ds_cost_micros', 'refunds_micros', 'unpriced_calls'],
+      ...report.dailyTrend.map(d => [d.day, d.revenueMicros, d.fundingCashMicros, d.aerisCostMicros, d.dsCostMicros, d.refundsMicros, d.unpricedCalls]),
+    ];
+  } else if (granularity === 'monthly') {
+    rows = [
+      ['month', 'revenue_micros', 'funding_cash_micros', 'aeris_cost_micros', 'ds_cost_micros', 'refunds_micros', 'unpriced_calls'],
+      ...report.monthlyTrend.map(m => [m.month, m.revenueMicros, m.fundingCashMicros, m.aerisCostMicros, m.dsCostMicros, m.refundsMicros, m.unpricedCalls]),
+    ];
+  } else {
+    rows = [
+      ['metric', 'value_micros_or_count', 'unit', 'note'],
+      ['completeness', report.completeness, 'status', report.disclaimer],
+      ['cashflow.rechargeDepositCashMicros', report.cashflow.rechargeDepositCashMicros, 'CNY_micros', 'deposit_liability_not_revenue'],
+      ['cashflow.directMembershipCashMicros', report.cashflow.directMembershipCashMicros, 'CNY_micros', 'approved_orders'],
+      ['revenue.membershipNetMicros', report.revenue.membershipNetMicros, 'CNY_micros', 'gross_minus_refunds'],
+      ['revenue.walletUsageNetMicros', report.revenue.walletUsageNetMicros, 'CNY_micros', 'paid_usage_minus_refunds_and_reversals'],
+      ['revenue.totalRealizedRevenueMicros', report.revenue.totalRealizedRevenueMicros, 'CNY_micros', ''],
+      ['liability.paidWalletLiabilityMicros', report.liability?.paidWalletLiabilityMicros ?? '', 'CNY_micros', ''],
+      ['liability.giftWalletLiabilityMicros', report.liability?.giftWalletLiabilityMicros ?? '', 'CNY_micros', ''],
+      ['costs.aerisActualMicros', report.costs.aerisActualMicros, 'CNY_micros', ''],
+      ['costs.aerisEstimatedMicros', report.costs.aerisEstimatedMicros, 'CNY_micros', ''],
+      ['costs.dsActualCnyMicros', report.costs.dsActualCnyMicros ?? '', 'CNY_micros', ''],
+      ['costs.dsActualUsdMicros', report.costs.dsActualUsdMicros ?? '', 'USD_micros', ''],
+      ['costs.dsKnownActualCnyMicros', report.costs.dsKnownActualCnyMicros, 'CNY_micros', ''],
+      ['costs.dsUnpricedCalls', report.costs.dsUnpricedCalls ?? '', 'count', 'missing_cost_blocks_complete_profit'],
+      ['costs.fixedOperatingMicros', report.costs.fixedOperatingMicros, 'CNY_micros', 'amortized'],
+      ['profitability.isComplete', report.profitability.isComplete, 'boolean', report.profitability.missingCostWarning || ''],
+      ['profitability.grossProfitMicros', report.profitability.grossProfitMicros ?? '', 'CNY_micros', 'null_when_incomplete'],
+      ['profitability.netProfitMicros', report.profitability.netProfitMicros ?? '', 'CNY_micros', 'null_when_incomplete'],
+      ['profitability.knownGrossProfitMicros', report.profitability.knownGrossProfitMicros, 'CNY_micros', 'partial_known_only'],
+      ['profitability.knownNetProfitMicros', report.profitability.knownNetProfitMicros, 'CNY_micros', 'partial_known_only'],
+      ['breakEven.breakEvenPayingUsers', report.breakEven.breakEvenPayingUsers ?? '', 'users', report.breakEven.assumptions],
+    ];
+  }
   const csv = rows.map(r => r.map(sanitizeCsvCell).join(',')).join('\r\n');
-  return { contentType: 'text/csv; charset=utf-8', filename: `aeris-ds-finance-${report.range.startIso.slice(0, 10)}.csv`, body: csv };
+  return { contentType: 'text/csv; charset=utf-8', filename: `aeris-ds-finance-${granularity}-${report.range.startIso.slice(0, 10)}.csv`, body: csv };
 }

@@ -23,6 +23,7 @@ import {
   retryGuestShareClaim,
 } from './task76-guest.mjs';
 import { buildWorkspacePermissions, guestBudgetStatus } from './task76-permissions.mjs';
+import { getEffectiveConfigSnapshot, resolveGuestAiLimits } from './task74-config-runtime.mjs';
 
 const VALID_LOCALES = new Set(['zh-CN', 'en', 'ja', 'ja-JP', 'en-US']);
 const VALID_LANGUAGES = new Set(['english', 'japanese', 'en', 'ja']);
@@ -62,21 +63,23 @@ function summarizeArchiveQuiz(rawQuiz) {
 }
 
 export async function admitGuest(db,{id,session,at,tag,ceiling}) {
-  if (!Number.isSafeInteger(ceiling) || ceiling<=0 || ceiling>GUEST_AI_IP_COST_MICROS) return false;
+  const limits = resolveGuestAiLimits((await getEffectiveConfigSnapshot(db, new Date(at).toISOString())).config);
+  if (!Number.isSafeInteger(ceiling) || ceiling<=0 || ceiling>limits.ipCostMicros) return false;
   const day=clockDay(at);
   // A single serialized insert holds the maximum before dispatch. The day tag
   // rotates independently of cookies, and neither counter joins the wallet.
   const row=await db.prepare(`INSERT INTO task76_ai(id,session,day,address_tag,ceiling,cost,created)
     SELECT ?1,?2,?3,?4,?5,?5,?6
     WHERE EXISTS(SELECT 1 FROM task76_sessions WHERE id=?2 AND expires>?6 AND owner IS NULL)
-      AND (SELECT count(*)<${GUEST_AI_IP_CALL_LIMIT} AND coalesce(sum(cost),0)+?5<=${GUEST_AI_IP_COST_MICROS} FROM task76_ai WHERE day=?3 AND address_tag=?4)
-      AND (SELECT coalesce(sum(cost),0)+?5<=${GUEST_AI_SITE_DAILY_MICROS} FROM task76_ai WHERE day=?3)
-      AND (SELECT coalesce(sum(cost),0)+?5<=${GUEST_AI_SITE_MONTHLY_MICROS} FROM task76_ai WHERE day>=?7 AND day<=?3)
+      AND (SELECT count(*)<${limits.ipCallLimit} AND coalesce(sum(cost),0)+?5<=${limits.ipCostMicros} FROM task76_ai WHERE day=?3 AND address_tag=?4)
+      AND (SELECT coalesce(sum(cost),0)+?5<=${limits.siteDailyMicros} FROM task76_ai WHERE day=?3)
+      AND (SELECT coalesce(sum(cost),0)+?5<=${limits.siteMonthlyMicros} FROM task76_ai WHERE day>=?7 AND day<=?3)
     ON CONFLICT(id) DO NOTHING RETURNING id`).bind(id,session,day,tag,ceiling,at,day.slice(0,7)+'-01').first();
   return !!row;
 }
 
 async function diagnoseAdmissionRejection(db, { id, session, question, at, tag, ceiling }) {
+  const limits = resolveGuestAiLimits((await getEffectiveConfigSnapshot(db, new Date(at).toISOString())).config);
   const existing = await db.prepare('SELECT session,question,answer,status,cost FROM task76_ai WHERE id=?1').bind(id).first();
   if (existing) {
     if (existing.session !== session || (existing.question && existing.question !== question)) {
@@ -99,16 +102,16 @@ async function diagnoseAdmissionRejection(db, { id, session, question, at, tag, 
     db.prepare('SELECT coalesce(sum(cost),0) AS cost FROM task76_ai WHERE day=?1').bind(day).first(),
     db.prepare('SELECT coalesce(sum(cost),0) AS cost FROM task76_ai WHERE day>=?1 AND day<=?2').bind(monthStart, day).first(),
   ]);
-  if (Number(ipRow?.calls || 0) >= GUEST_AI_IP_CALL_LIMIT) {
+  if (Number(ipRow?.calls || 0) >= limits.ipCallLimit) {
     return { ok: false, code: 'trial_budget_ip_calls', status: 429, retryable: false };
   }
-  if (Number(ipRow?.cost || 0) + ceiling > GUEST_AI_IP_COST_MICROS) {
+  if (Number(ipRow?.cost || 0) + ceiling > limits.ipCostMicros) {
     return { ok: false, code: 'trial_budget_ip_cost', status: 429, retryable: false };
   }
-  if (Number(dayRow?.cost || 0) + ceiling > GUEST_AI_SITE_DAILY_MICROS) {
+  if (Number(dayRow?.cost || 0) + ceiling > limits.siteDailyMicros) {
     return { ok: false, code: 'trial_budget_site_daily', status: 429, retryable: false };
   }
-  if (Number(monthRow?.cost || 0) + ceiling > GUEST_AI_SITE_MONTHLY_MICROS) {
+  if (Number(monthRow?.cost || 0) + ceiling > limits.siteMonthlyMicros) {
     return { ok: false, code: 'trial_budget_site_monthly', status: 429, retryable: false };
   }
   return { ok: false, code: 'trial_budget', status: 429, retryable: false };

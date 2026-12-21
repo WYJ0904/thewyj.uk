@@ -18,7 +18,21 @@ function validAudience(stage, issuer, target, client) {
 
 function receipt(input, value) {
   if (value?.ok === false && ['INVALID', 'CONFLICT', 'FORBIDDEN', 'NOT_FOUND', 'INSUFFICIENT_FUNDS'].includes(value.error)) {
-    return { ok: false, error: value.error, retryable: false };
+    return {
+      ok: false,
+      error: value.error,
+      retryable: false,
+      ...(value.reason !== undefined ? { errorCode: value.reason, reason: value.reason } : {}),
+      ...(value.walletInitialized !== undefined ? { walletInitialized: Boolean(value.walletInitialized) } : {}),
+      ...(value.walletEligible !== undefined ? { walletEligible: Boolean(value.walletEligible) } : {}),
+      ...(value.sharedSubjectStatus !== undefined ? { sharedSubjectStatus: value.sharedSubjectStatus } : {}),
+      ...(value.flags && typeof value.flags === 'object' ? { flags: value.flags } : {}),
+    };
+  }
+  if (input.action === 'wallet_status' || input.action === 'initialize') {
+    if (value?.ok !== true || typeof value.walletInitialized !== 'boolean' || typeof value.walletEligible !== 'boolean'
+      || typeof value.sharedSubjectStatus !== 'string') return unavailable();
+    return value;
   }
   if (value?.ok !== true || !amount(value.paidMicros) || !amount(value.giftMicros)) return unavailable();
   if (input.action === 'balance' || input.action === 'statement') {
@@ -42,6 +56,14 @@ function receipt(input, value) {
 // Only server-owned intents may reach this adapter. Never forward a browser body.
 export async function walletV1(env, input) {
   return signedDsRequest(env, input, 'ds-shared-wallet-v1', '/api/internal/aeris-wallet/v1', receipt);
+}
+
+export async function walletStatus(env, subject) {
+  return walletV1(env, { action: 'wallet_status', subject });
+}
+
+export async function initializeSharedWallet(env, subject, { source = 'wallet_access', initializedBy = subject } = {}) {
+  return walletV1(env, { action: 'initialize', subject, source, initializedBy });
 }
 
 export async function aiV1(env, input) {
@@ -83,17 +105,18 @@ async function signedDsRequest(env, input, purpose, path, validate) {
 }
 
 // No browser-supplied identity or ordering clause crosses the wallet boundary.
-export async function walletStatement(env,subject,query) {
+export async function walletStatement(env,subject,query,{autoInit=false}={}) {
   const filter=query.get('filter')??'all';
   const cursor=query.get('cursor')??'';
   const after=query.get('giftAfter')??'0';
   if (![...query.keys()].every(k=>['filter','cursor','giftAfter'].includes(k)&&query.getAll(k).length===1)
       || !['all','funding','usage','refund','reversal','adjustment','hold'].includes(filter)
       || cursor.length>4096 || !/^\d{1,15}$/.test(after)) return {ok:false,error:'INVALID'};
-  const page=await walletV1(env,{action:'statement',subject,filter,cursor,giftAfter:Number(after)});
+  const page=await walletV1(env,{action:'statement',subject,filter,cursor,giftAfter:Number(after),...(autoInit?{autoInit:true}:{})});
   if(!page.ok)return page;
   const {currency,paidMicros,giftMicros,availableMicros,reservedMicros,frozenMicros,paidAvailableMicros,
-    giftAvailableMicros,records,giftLots,nextCursor,nextGiftAfter}=page;
+    giftAvailableMicros,records,giftLots,nextCursor,nextGiftAfter,
+    walletInitialized,walletEligible,sharedSubjectStatus,errorCode}=page;
   if(currency!=='CNY'||!amount(frozenMicros)||frozenMicros>reservedMicros||
     paidAvailableMicros>paidMicros||giftAvailableMicros>giftMicros||
     !Array.isArray(records)||records.length>20||!Array.isArray(giftLots)||giftLots.length>20||
@@ -114,5 +137,9 @@ export async function walletStatement(env,subject,query) {
     lots.push({expiresAt,remainingMicros,lockedMicros});
   }
   return {ok:true,currency,paidMicros,giftMicros,availableMicros,reservedMicros,frozenMicros,paidAvailableMicros,
-    giftAvailableMicros,records:entries,giftLots:lots,nextCursor,nextGiftAfter};
+    giftAvailableMicros,records:entries,giftLots:lots,nextCursor,nextGiftAfter,
+    ...(walletInitialized!==undefined?{walletInitialized}:{}),
+    ...(walletEligible!==undefined?{walletEligible}:{}),
+    ...(sharedSubjectStatus!==undefined?{sharedSubjectStatus}:{}),
+    ...(errorCode!==undefined?{errorCode}:{})};
 }

@@ -15,12 +15,13 @@ export const GENESIS_HASH = '0'.repeat(64);
 const encoder = new TextEncoder();
 
 export class Task74Error extends Error {
-  constructor(code, message, status = 400, retryable = false) {
+  constructor(code, message, status = 400, retryable = false, details = null) {
     super(message);
     this.name = 'Task74Error';
     this.code = code;
     this.status = status;
     this.retryable = retryable;
+    this.details = details;
   }
 }
 
@@ -331,7 +332,18 @@ export async function signedDsAdminControl(env, purpose, input, { transport = fe
     const json = await response.json().catch(() => null);
     if (!json || typeof json !== 'object') return { ok: false, error: 'UNAVAILABLE', retryable: true };
     if (!response.ok || json.ok === false) {
-      return { ok: false, error: json.error || 'DS_ERROR', status: response.status, retryable: response.status >= 500 };
+      return {
+        ok: false,
+        error: json.error || 'DS_ERROR',
+        status: response.status,
+        retryable: response.status >= 500,
+        ...(json.detail !== undefined ? { detail: json.detail } : {}),
+        ...(json.walletInitialized !== undefined ? { walletInitialized: Boolean(json.walletInitialized) } : {}),
+        ...(json.walletEligible !== undefined ? { walletEligible: Boolean(json.walletEligible) } : {}),
+        ...(json.sharedSubjectStatus !== undefined ? { sharedSubjectStatus: json.sharedSubjectStatus } : {}),
+        ...(json.errorCode !== undefined ? { errorCode: json.errorCode } : {}),
+        ...(json.flags ? { flags: json.flags } : {}),
+      };
     }
     return json;
   } catch {

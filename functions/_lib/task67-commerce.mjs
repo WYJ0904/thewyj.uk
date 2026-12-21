@@ -1,3 +1,4 @@
+import { getEffectiveConfigSnapshot, resolveMembershipPlanPriceCents } from './task74-config-runtime.mjs';
 import { trySettleInvites } from "./task77-invites.mjs";
 import { emitSystemNotification } from "./task34-notifications.mjs";
 import { logServerError } from "./server-log.mjs";
@@ -144,7 +145,7 @@ async function prepare(db, env, input, send = walletV1) {
   let receipt = null;
   if (amountMicros || credits.length) {
     const request = { subject: op.user_id, operationId: op.id, orderId: op.id, business: "membership",
-      quoteId: "membership.v1:" + op.id, action: "membership", amountMicros, credits };
+      quoteId: "membership.v1:" + op.id, action: "membership", amountMicros, credits, autoInit: true };
     if (!walletEnabled(env)) throw pending();
     if (op.replay) receipt = await send(env, { action: "status", operationId: op.id, subject: op.user_id });
     if (!op.replay || receipt?.error === "NOT_FOUND") receipt = await send(env, request);
@@ -231,14 +232,21 @@ async function catalogAmount(db, code) {
   if (!PURCHASABLE_PLAN_CODES.includes(code)) throw new Task13Error("会员方案不可购买", 400, "plan_retired");
   const row = await db.prepare("SELECT price_cents FROM task13_membership_plans WHERE code=? AND purchasable=1 AND lifetime=0 AND currency='CNY'").bind(code).first();
   if (!row || row.price_cents <= 0 || (code === FULL && row.price_cents !== 3000)) throw new Task13Error("会员方案不可购买", 409, "plan_invalid");
-  return row.price_cents * 10000;
+  const current = await getEffectiveConfigSnapshot(db);
+  return resolveMembershipPlanPriceCents(code, row.price_cents, current.config) * 10000;
 }
 
 export async function purchase(db, env, user, input, send) {
   if (!walletEnabled(env)) throw new Task13Error("钱包暂未开放", 503, "wallet_disabled");
   if (typeof input.key !== "string" || !/^[a-zA-Z0-9_-]{16,64}$/.test(input.key)) throw new Task13Error("订单号无效", 400, "identifier_invalid");
-  return fulfill(db, env, { user: user.id, key: "buy:" + input.key, kind: "wallet", plan: input.plan,
-    language: validateTrialLanguage(input.plan, input.trial_language), amount: await catalogAmount(db, input.plan),
+  const key = "buy:" + input.key;
+  const prior = await db.prepare("SELECT amount FROM task67_operations WHERE user_id=? AND request_key=?").bind(user.id,key).first();
+  const amount = prior?.amount ?? await catalogAmount(db, input.plan);
+  if (!prior && input.expected_cents !== undefined && input.expected_cents !== amount / 10000) {
+    throw new Task13Error("会员价格已变化，请刷新后重新确认", 409, "membership_price_changed");
+  }
+  return fulfill(db, env, { user: user.id, key, kind: "wallet", plan: input.plan,
+    language: validateTrialLanguage(input.plan, input.trial_language), amount,
     renew: renewChoice(input.auto_renew) }, send);
 }
 

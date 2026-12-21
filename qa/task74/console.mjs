@@ -29,10 +29,10 @@ await withLocalApp(async({after,db,password,errors})=>{
     }
     await p.goto(after+'/admin');
     const tab=async k=>{
-      const section=Object.entries({Overview:['overview','growth'],Recharge:['wallet','orders','ledger','reconciliation','adjustments'],Users:['users','support'],Audit:['config','audit'],Observability:['ops','alerts'],Cost:['finance','expenses','ai','storage'],PublicContent:['moderation']}).find(([,keys])=>keys.includes(k))[0];
+      const section=Object.entries({Overview:['overview'],Growth:['growth'],Storage:['storage'],Ai:['ai'],Recharge:['wallet','orders','ledger','reconciliation','adjustments'],Users:['users','support'],Audit:['config','audit'],Observability:['ops','alerts'],Cost:['finance','expenses'],PublicContent:['moderation']}).find(([,keys])=>keys.includes(k))[0];
       const main=p.locator('#admin'+section+'Tab');
       if(await main.getAttribute('aria-selected')!=='true')await main.click();
-      if(k!=='overview')await center.locator('[data-section="'+k+'"]').click();
+      if(!['overview','ai','storage','growth'].includes(k))await center.locator('[data-section="'+k+'"]').click();
     };
 
     await wait('overview',()=>tab('overview'));
@@ -43,8 +43,11 @@ await withLocalApp(async({after,db,password,errors})=>{
       await center.locator('.ctl-body > *').first().waitFor();
       assert.ok(await center.evaluate(e=>e.scrollWidth<=e.clientWidth+1),k);
       if(k==='config'){
-        assert.match(await center.innerText(),/无法编辑/);
-        assert.equal(await center.locator('.ctl-body form,.ctl-body button').count(),0);
+        const settings=center.locator('[data-draft^="settings-"]');
+        await settings.waitFor();
+        assert.equal(await settings.locator('[name="membership.dualLanguageMonthlyCents"]').inputValue(),'2000');
+        assert.equal(await settings.locator('[name="ai.openaiGrantHardCapUsd"],[name="storage.protectionDays"],[name="security.allowRootDeletion"]').count(),0);
+        assert.equal(await settings.locator('[data-search]').count(),32);
       }
       if(k==='audit')await wait('audit/verify',()=>center.locator('.ctl-body button').first().click());
     }

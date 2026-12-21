@@ -10,60 +10,47 @@ import {
   signedDsAdminControl,
 } from './task74-common.mjs';
 
-export const BASELINE_COMMERCIAL_CONFIG = Object.freeze({
-  schemaVersion: 'task74.config.v1',
-  membership: {
-    specialtyMonthlyCents: 800,
-    dualLanguageMonthlyCents: 2000,
-    allAccessMonthlyCents: 3000,
-    lifetimePublicSaleEnabled: false,
-  },
-  recharge: {
-    standardBonus888Micros: 112_000_000,
-    memberBonus888Micros: 112_000_000,
-    defaultGiftExpiryDays: 90,
-  },
-  ai: {
-    billingMultiplier: 1.0,
-    memberDiscountMultiplier: 0.8,
-    openaiGrantHardCapUsd: 100,
-    allowCashBackfillForOpenAiGrant: false,
-    guestDailyIpLimit: 10,
-    guestDailyIpCostCents: 2,
-    guestPlatformDailyBudgetCents: 500,
-    guestPlatformMonthlyBudgetCents: 15000,
-  },
-  storage: {
-    expansionStepGb: 10,
-    minExpansionGb: 10,
-    maxExpansionGb: 1000,
-    fixedPackageMultiplier: 2.0,
-    memberMeteredMultiplier: 1.6,
-    protectionDays: 30,
-  },
-  retention: {
-    freeDays: 180,
-    specialtyDays: 240,
-    fullMonthlyDays: 365,
-    warningDaysBeforeDeletion: 7,
-    backupGeneralDays: 30,
-    backupFinanceDays: 180,
-  },
-  security: {
-    allowRootDemotion: false,
-    allowRootDeletion: false,
-    minPasswordLength: 8,
-  },
-  privacy: {
-    allowPrivateToPublicByConfig: false,
-    allowE2eeDecryptionByAdmin: false,
-  },
-});
+import {
+  BASELINE_COMMERCIAL_CONFIG as SHARED_BASELINE,
+  CONFIG_FIELD_REGISTRY,
+  resolveRetentionPolicy,
+} from './task74-config-runtime.mjs';
+
+export const BASELINE_COMMERCIAL_CONFIG = SHARED_BASELINE;
+export { CONFIG_FIELD_REGISTRY };
+
+async function syncTask73Policy(db, actorId, config, reason) {
+  try {
+    const ret = resolveRetentionPolicy(config);
+    const current = await db.prepare('SELECT max(revision) AS revision, standard, specialty, full_month FROM task73_policy').first();
+    if (!current) return;
+    if (Number(current.standard) === ret.freeDays && Number(current.specialty) === ret.specialtyDays
+      && Number(current.full_month) === ret.fullMonthlyDays) return;
+    await db.prepare(`INSERT INTO task73_policy(standard,specialty,full_month,actor,reason)
+      SELECT ?1,?2,?3,?4,?5 WHERE (SELECT max(revision) FROM task73_policy)=?6`)
+      .bind(ret.freeDays, ret.specialtyDays, ret.fullMonthlyDays, actorId || 'system',
+        String(reason || 'task74 dynamic config').slice(0, 200), current.revision).run();
+  } catch {
+    // Keep config publish resilient if task73_policy is absent in minimal fixtures.
+  }
+}
 
 export function validateCommercialConfig(config) {
   const errors = [];
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
     return { valid: false, errors: ['config_must_be_object'] };
+  }
+  // Validate against the same registry as the editor, including drafts saved before rollout.
+  for (const field of CONFIG_FIELD_REGISTRY) {
+    const [group,key] = field.key.split('.');
+    const value = config[group]?.[key];
+    if (!field.editable) {
+      if (value !== BASELINE_COMMERCIAL_CONFIG[group][key]) errors.push('locked_' + field.key);
+      continue;
+    }
+    const decimal = /factor|multiplier/.test(field.unit);
+    if (!(decimal ? Number.isFinite(value) : Number.isSafeInteger(value))
+      || value < (field.min ?? 0) || value > (field.max ?? Number.MAX_SAFE_INTEGER)) errors.push('invalid_' + field.key);
   }
   const m = config.membership || {};
   if (m.lifetimePublicSaleEnabled === true) errors.push('lifetime_public_sale_forbidden');
@@ -92,6 +79,9 @@ export function validateCommercialConfig(config) {
   if (s.protectionDays !== undefined && (!Number.isSafeInteger(s.protectionDays) || s.protectionDays < 30)) {
     errors.push('protection_days_below_minimum');
   }
+  if (s.minExpansionGb % 10 !== 0 || s.maxExpansionGb % 10 !== 0 || s.minExpansionGb > s.maxExpansionGb) {
+    errors.push('invalid_expansion_range');
+  }
   const ret = config.retention || {};
   if (ret.freeDays !== undefined && (!Number.isSafeInteger(ret.freeDays) || ret.freeDays < 180)) {
     errors.push('retention_free_days_below_minimum');
@@ -101,6 +91,15 @@ export function validateCommercialConfig(config) {
   }
   if (ret.fullMonthlyDays !== undefined && (!Number.isSafeInteger(ret.fullMonthlyDays) || ret.fullMonthlyDays < 365)) {
     errors.push('retention_full_days_below_minimum');
+  }
+  if (ret.warningDaysBeforeDeletion !== undefined && (!Number.isSafeInteger(ret.warningDaysBeforeDeletion) || ret.warningDaysBeforeDeletion < 1 || ret.warningDaysBeforeDeletion > 90)) {
+    errors.push('invalid_warning_days_before_deletion');
+  }
+  if (ret.backupGeneralDays !== undefined && (!Number.isSafeInteger(ret.backupGeneralDays) || ret.backupGeneralDays < 30)) {
+    errors.push('backup_general_days_below_minimum');
+  }
+  if (ret.backupFinanceDays !== undefined && (!Number.isSafeInteger(ret.backupFinanceDays) || ret.backupFinanceDays < 180)) {
+    errors.push('backup_finance_days_below_minimum');
   }
   const sec = config.security || {};
   if (sec.allowRootDemotion === true || sec.allowRootDeletion === true) errors.push('root_protection_immutable');
@@ -190,6 +189,10 @@ export async function listConfigVersions(db) {
   ).all();
   return {
     active,
+    editable: true,
+    connected: true,
+    fieldRegistry: CONFIG_FIELD_REGISTRY,
+    baseline: BASELINE_COMMERCIAL_CONFIG,
     versions: versions.map(r => ({
       id: r.id,
       versionNumber: r.version_number,
@@ -351,6 +354,7 @@ export async function publishConfigDraft(context, actor, payload, { transport = 
   await requireTask74StepUp(context, actor, payload.grant, `config_publish:${row.id}`);
 
   const config = JSON.parse(row.config_json);
+  if (!validateCommercialConfig(config).valid) throw new Task74Error('config_validation_failed', '配置包含不可用的参数', 400);
   const nowMs = Date.now();
   const effectiveMs = effectiveAt ? Date.parse(effectiveAt) : nowMs;
   const isScheduled = effectiveMs > nowMs + 5_000;
@@ -407,6 +411,9 @@ export async function publishConfigDraft(context, actor, payload, { transport = 
     dsSyncStatus, JSON.stringify(dsReceipt),
   ));
   await db.batch(stmts);
+  if (!isScheduled) {
+    await syncTask73Policy(db, actor.id, config, reason);
+  }
   await recordConfigAudit(db, actor, {
     configId: row.id, versionNumber: row.version_number, action: isScheduled ? 'scheduled' : 'published',
     reason, meta: { configSha256: row.config_sha256, effectiveAt: effectiveAt || now, dsSyncStatus }, requestId,
@@ -427,13 +434,13 @@ export async function publishConfigDraft(context, actor, payload, { transport = 
 }
 
 export async function applyDueScheduledConfigs(env, { transport = fetch } = {}) {
-  if (env.WYJ_ENVIRONMENT !== 'development') return { applied:false, reason:'configuration_read_only' };
   const db = env.WYJ_DB;
   const now = isoNow();
   const due = await db.prepare(`SELECT * FROM task74_config_versions
     WHERE status='scheduled' AND effective_at <= ?1
     ORDER BY version_number DESC LIMIT 1`).bind(now).first();
   if (!due) return { applied: false };
+  if (!validateCommercialConfig(JSON.parse(due.config_json)).valid) throw new Task74Error('config_validation_failed', '定时配置不符合当前约束', 409);
   if (due.scope !== 'aeris') {
     const sync = await signedDsAdminControl(env, 'aeris-admin-config-v1', {
       action: 'apply_scheduled', actorSubject: 'system', versionNumber: due.version_number, configSha256: due.config_sha256,
@@ -449,6 +456,7 @@ export async function applyDueScheduledConfigs(env, { transport = fetch } = {}) 
     db.prepare("UPDATE task74_config_versions SET status='active',updated_at=?1 WHERE id=?2")
       .bind(now, due.id),
   ]);
+  await syncTask73Policy(db, 'system', JSON.parse(due.config_json), 'scheduled config activated');
   await recordConfigAudit(db, { id: 'system', username: 'system' }, {
     configId: due.id, versionNumber: due.version_number, action: 'scheduled_activated',
     reason: '到达定时生效时间', meta: { configSha256: due.config_sha256 }, requestId: '',
@@ -472,7 +480,9 @@ export async function rollbackConfigVersion(context, actor, payload, { transport
     const targetRow = await db.prepare('SELECT * FROM task74_config_versions WHERE version_number=?1')
       .bind(targetVersionNumber).first();
     if (!targetRow) throw new Task74Error('version_not_found', '目标版本不存在', 404);
+    if (targetRow.status !== 'superseded' || !targetRow.published_at) throw new Task74Error('version_not_published', '只能回退已发布的版本', 409);
     sourceConfig = JSON.parse(targetRow.config_json);
+    if (!validateCommercialConfig(sourceConfig).valid) throw new Task74Error('config_validation_failed', '历史配置不符合当前约束', 409);
     scope = targetRow.scope;
   }
   const active = await getEffectiveCommercialConfig(db);
@@ -521,6 +531,7 @@ export async function rollbackConfigVersion(context, actor, payload, { transport
       dsSyncStatus, JSON.stringify(dsReceipt),
     ),
   ]);
+  await syncTask73Policy(db, actor.id, sourceConfig, reason);
   await recordConfigAudit(db, actor, {
     configId: id, versionNumber: newVersionNumber, action: 'rollback',
     reason, meta: { rollbackTo: targetVersionNumber, configSha256, dsSyncStatus }, requestId,

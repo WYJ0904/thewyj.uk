@@ -1,5 +1,6 @@
 import { referenceRate } from './finance-fx.mjs';
 import { task32ResourceCatalog } from './task69-catalog.mjs';
+import { getEffectiveConfigSnapshot, resolveResourceMultiplierTenths } from './task74-config-runtime.mjs';
 
 const sources = {
   azure: ['https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/', 'https://prices.azure.com/api/retail/prices'],
@@ -88,9 +89,17 @@ export async function lockQuote({ db, membershipForBilling, catalog = task32Reso
     } else check(fx === null, 'FX_UNVERIFIED');
     return { ...price, fx };
   });
+  const configSnap = await getEffectiveConfigSnapshot(db, new Date(at).toISOString());
+  const multiplierTenths = resolveResourceMultiplierTenths(configSnap.config, {
+    product,
+    resource,
+    isMember: Boolean(member?.paidMember),
+    isMeteredStorage: usageHold,
+  });
   const quote = { id: 'billing:' + crypto.randomUUID(), version: 'resource.v1', at, rates, ...request,
     expiresAt: Math.min(at + 900000, ...rates.map(p => Math.min(p.validUntil, p.fx?.validUntil ?? Infinity))),
-    membershipAt: member?.asOf ?? null, multiplierTenths: member?.paidMember ? 16 : 20 };
+    membershipAt: member?.asOf ?? null, multiplierTenths,
+    configVersion: configSnap.versionNumber, configSha256: configSnap.configSha256 };
   const estimate = calculateQuote(quote, { outcome: 'success', usage: lines.map(line => ({ units: line.maxUnits })) }, true);
   check(estimate.dueMicros <= 1_000_000_000_000_000, 'AMOUNT_OVERFLOW');
   return { ...quote, estimate };

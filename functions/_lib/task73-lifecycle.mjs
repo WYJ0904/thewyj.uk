@@ -5,6 +5,7 @@ import { executeAccountErasure, hasTask30 } from './task30-privacy-service.mjs';
 import { accountErasureWalletStatus, accountErasureWalletGuards, prepareAccountErasureWallet,
   runAccountErasureOutbox } from './ds-account-erasure.mjs';
 import { sendTransactionalEmail } from './email-service.mjs';
+import { getEffectiveConfigSnapshot, resolveRetentionPolicy } from './task74-config-runtime.mjs';
 
 const lead = 7 * DAY;
 const clockSQL = `SELECT c.*,c.anchor+c.days*86400000 AS due,CASE WHEN n.security_version<>c.security_version THEN 'review' ELSE n.status END AS status,n.id AS notice,n.sent
@@ -30,8 +31,10 @@ export async function lifecycleOverview(env,subject) {
   if (wallet?.protected) return { ...details,days:0,state:'exempt',reason:'staff' };
   if (!actions(env).automatic || !wallet || clock.banned || ['review','sending','retry'].includes(clock.status) || !clock.email || wallet.blocked ||
       await first(env.WYJ_DB,'SELECT 1 FROM task73_busy WHERE subject=?',[subject])) return { ...details,state:'review' };
-  return { ...details,state:'scheduled',expectedAt:new Date(Math.max(clock.due,
-    (clock.sent || Date.now())+lead)).toISOString() };
+  const ret = resolveRetentionPolicy((await getEffectiveConfigSnapshot(env.WYJ_DB)).config);
+  const warningLeadMs = ret.warningDaysBeforeDeletion * DAY;
+  return { ...details,state:'scheduled',warningDaysBeforeDeletion:ret.warningDaysBeforeDeletion,
+    expectedAt:new Date(Math.max(clock.due,(clock.sent || Date.now())+warningLeadMs)).toISOString() };
 }
 
 // Trusted maintenance only. Bind actor from the authenticated administrator, never a public payload.

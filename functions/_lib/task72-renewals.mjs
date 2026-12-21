@@ -6,6 +6,7 @@ import { check, identifier, natural } from './task69-pricing.mjs';
 import { membershipForBilling } from './task67-entitlements.mjs';
 import { walletV1 } from './task68-wallet.mjs';
 import { sharedEnabled, storageV1, uploadSlots } from './task71-storage.mjs';
+import { getEffectiveConfigSnapshot, resolveStorageBounds } from './task74-config-runtime.mjs';
 
 const GB = 1000000000n;
 const day = 86400000;
@@ -17,8 +18,9 @@ export async function observeProtection(db, subject, now = Date.now()) {
     await db.prepare('DELETE FROM task72_protection WHERE subject=? AND observed_at<=?').bind(subject,now).run();
     return { summary, deadline: null };
   }
+  const bounds = resolveStorageBounds((await getEffectiveConfigSnapshot(db, new Date(now).toISOString())).config);
   await db.prepare(`INSERT INTO task72_protection(subject,observed_at,deadline,generation)
-    VALUES(?,?,?,?) ON CONFLICT(subject) DO NOTHING`).bind(subject,now,now+protectionMs,crypto.randomUUID()).run();
+    VALUES(?,?,?,?) ON CONFLICT(subject) DO NOTHING`).bind(subject,now,now+bounds.protectionMs,crypto.randomUUID()).run();
   const protection = await db.prepare('SELECT * FROM task72_protection WHERE subject=?').bind(subject).first();
   check(protection, 'RECHECK_STORAGE');
   // Keep paid private originals visible to Task71 until the owner is back
@@ -50,12 +52,12 @@ export function prorate(price, bytes, remaining, duration) {
     } };
 }
 
-function selectedBytes(target,fixedGB) {
+function selectedBytes(target,fixedGB,bounds={stepGb:10,minGb:10,maxGb:1000}) {
   if (target.kind!=='fixed') {
     check(fixedGB===undefined,'INVALID_CAPACITY');
     return target.bytes;
   }
-  check(natural(fixedGB) && fixedGB>=10 && fixedGB%10===0,'INVALID_CAPACITY');
+  check(natural(fixedGB) && fixedGB>=bounds.minGb && fixedGB<=bounds.maxGb && fixedGB%bounds.stepGb===0,'INVALID_CAPACITY');
   const bytes=fixedGB*1e9;
   check(natural(bytes+30e9),'INVALID_CAPACITY');
   return bytes;
@@ -177,7 +179,8 @@ export function expansionService(ports, subject) {
     if (renewal) check(target.kind!=='once' && !active && p.next_code===code && p.paid_until===period.starts_at
       && p.failed_cycle!==period.cycle_id,'RENEWAL_NOT_DUE');
     const metered=target.kind==='metered';
-    const targetBytes=selectedBytes(target,renewal && target.kind==='fixed'?p.next_bytes/1e9:fixedGB);
+    const bounds = resolveStorageBounds((await getEffectiveConfigSnapshot(db, new Date(at).toISOString())).config);
+    const targetBytes=selectedBytes(target,renewal && target.kind==='fixed'?p.next_bytes/1e9:fixedGB,bounds);
     let bytes=targetBytes,offset=0;
     if (active) {
       check(p.paid_until===period.ends_at && (await offer(p.current_code))?.kind===target.kind,'SCHEDULE_NEXT_CYCLE');
