@@ -655,6 +655,13 @@ const ALL_MANAGED_TABLES = [
   'task25_release_preferences',
   'task25_user_flag_overrides',
   'task41_matches',
+  'task82_cache_sources',
+  'task82_ai_cache',
+  'task82_quotes',
+  'task82_plan_items',
+  'task82_plans',
+  'task82_report_sources',
+  'task82_report_meta',
   'task82_reports',
   'task26_learning_events',
   'task26_question_tickets',
@@ -1824,6 +1831,13 @@ async function eraseLearningCategory(db, userId, tables) {
   }
   /* Delete task26_learning_events BEFORE task26_question_tickets (FK without ON DELETE CASCADE) and NEVER UPDATE immutable events */
   for (const tbl of [
+    'task82_cache_sources',
+    'task82_ai_cache',
+    'task82_quotes',
+    'task82_plan_items',
+    'task82_plans',
+    'task82_report_sources',
+    'task82_report_meta',
     'task82_reports',
     'task26_learning_events',
     'task26_wrong_review_events',
@@ -2311,6 +2325,20 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
   }
   if (tables.has('task80_review')) {
     await runSql(db, 'DELETE FROM task80_review WHERE user_id = ?1', [userId]);
+  }
+  for (const tbl of [
+    'task82_cache_sources',
+    'task82_ai_cache',
+    'task82_quotes',
+    'task82_plan_items',
+    'task82_plans',
+    'task82_report_sources',
+    'task82_report_meta',
+    'task82_reports',
+  ]) {
+    if (tables.has(tbl)) {
+      await runSql(db, `DELETE FROM ${tbl} WHERE user_id = ?1`, [userId]);
+    }
   }
   if (tables.has('task48_knowledge_qa_sessions')) {
     await runSql(db, 'DELETE FROM task48_knowledge_qa_sessions WHERE user_id = ?1', [userId]);
