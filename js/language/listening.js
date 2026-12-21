@@ -70,12 +70,13 @@ export async function saveTake(blob, session, key, signal) {
   const {upload}=await call('',{minutes:10080,file_count:1,total_bytes:blob.size,access_scope:'private',idempotency_key:key});
   if (upload?.access_scope !== 'private' || !upload.id) throw Error('scope');
   const base='/'+encodeURIComponent(upload.id);
-  if (upload.state==='published' && upload.share_id) return;
+  const fileId='file-'+key.replaceAll('-','').slice(0,20);
+  if (upload.state==='published' && upload.share_id) return {transfer_share_id:upload.share_id,transfer_file_id:fileId};
   let committing=false;
   try {
     const type=blob.type.split(';')[0];
     const name='shadow-'+key.slice(0,8)+'.'+(type==='audio/mp4'?'mp4':type==='audio/ogg'?'ogg':'webm');
-    const {file}=await call('/files',{session_id:upload.id,file_id:'file-'+key.replaceAll('-','').slice(0,20),
+    const {file}=await call('/files',{session_id:upload.id,file_id:fileId,
       // Transfer verifies container signatures itself (including audio-only WebM and MP4).
       relative_path:name,file_name:name,mime_type:'application/octet-stream',size_bytes:blob.size});
     if (!file.file_id || !(file.part_size>0) || file.part_count!==Math.ceil(blob.size/file.part_size)) throw Error('parts');
@@ -88,6 +89,7 @@ export async function saveTake(blob, session, key, signal) {
     committing=true;
     const {share}=await call(base+'/complete',{});
     if (share?.access_scope!=='private' || !share.id) throw Error('private');
+    return {transfer_share_id:share.id,transfer_file_id:file.file_id};
   } catch (err) {
     if (!committing && !signal.aborted) {
       try {await call(base+'/abort',{});}
@@ -98,7 +100,7 @@ export async function saveTake(blob, session, key, signal) {
   }
 }
 
-export function installListening(state, project) {
+export function installListening(state, project, api, apiGet) {
   const trigger=document.getElementById('openListening');
   let close=null, current=null;
   function sync(){
@@ -106,18 +108,22 @@ export function installListening(state, project) {
     trigger.hidden=!state.account?.shadowing || !state.session || typeof HTMLDialogElement==='undefined' || !HTMLDialogElement.prototype.showModal;
     trigger.textContent=tr('open');
   }
-  trigger.addEventListener('click',()=>{
+  function open(lang,id){
     if (current || !state.account?.shadowing || !state.session) return;
     current={id:state.account.id,session:state.session};
-    close=panel(state,current,project()==='japanese'?'ja':'en',()=>{current=null;close=null;});
+    close=panel(state,current,lang,()=>{current=null;close=null;},api,apiGet,id);
+  }
+  trigger.addEventListener('click',()=>open(project()==='japanese'?'ja':'en'));
+  document.addEventListener('aeris-listening-session',e=>{
+    if(e.detail?.id)open(e.detail.language==='japanese'?'ja':'en',e.detail.id);
   });
   window.addEventListener('pagehide',()=>close?.());
   window.addEventListener('popstate',()=>close?.());
-  document.addEventListener('aeris-language-change',()=>{close?.();sync();});
+  document.addEventListener('aeris-language-change',sync);
   return { sync };
 }
 
-function panel(state, owner, language, done) {
+function panel(state, owner, language, done, api, apiGet, sessionId) {
   const box=document.createElement('dialog');
   box.className='listen81';
   box.id='listeningDialog';
@@ -155,6 +161,227 @@ function panel(state, owner, language, done) {
   let blob, url, key, saving=false, saved=false, recordedLine='';
   const valid=()=>active && owner.id===state.account?.id && owner.session===state.session;
   const message=id=>{get('status').textContent=id?tr(id):'';};
+  const lang=language==='ja'?'japanese':'english';
+  const base='/api/listening/';
+  const say=(cn,en,ja)=>document.documentElement.lang.startsWith('ja')?ja:document.documentElement.lang.startsWith('en')?en:cn;
+  const node=(tag,label,parent)=>{const n=document.createElement(tag);n.textContent=label;parent.append(n);return n;};
+  const actions=parent=>{const n=node('div','',parent);n.className='l81-row';return n;};
+  const more=node('details','',box);
+  node('summary',say('同步进度、历史与授权','Sync, history and permissions','進捗同期・履歴・権限'),more);
+  const controls=actions(more);
+  const settings=node('div','',more),history=node('div','',more);
+  const speechTools=actions(get('take')),speechResult=node('div','',get('take'));
+  const capability=node('p','',box);
+  capability.className='meta-line';box.querySelector('hr').before(capability);
+  const cloudStatus=node('p','',box);
+  cloudStatus.role='status';
+  const buttonFor=(parent,text,action)=>{
+    const b=node('button',text,parent);
+    b.type='button';b.className='button-secondary';
+    b.onclick=async()=>{
+      if(!valid()||b.disabled)return;
+      b.disabled=true;cloudStatus.textContent=tr('wait');
+      try{await action();if(valid()&&cloudStatus.textContent===tr('wait'))cloudStatus.textContent='';}
+      catch(e){if(valid())failure(e);}
+      finally{if(valid())b.disabled=false;}
+    };
+    return b;
+  };
+  function failure(e){
+    cloudStatus.textContent=e.code==='revision_conflict'?say('其他设备已更新进度，请从历史重新打开。','Progress changed. Reopen from history.','他の端末の進捗を履歴から再読込してください。'):
+      e.code==='source_deleted'?say('来源已删除','Source deleted','資料は削除済みです'):
+      say('同步未完成','Sync incomplete','同期未完了')+(e.code?' · '+e.code:'');
+  }
+  let capabilities,remote,duration=0,recordedAt,recordedIndex,recordedSession,recordedSource;
+  let played=0,position=0,lastTick=0,sync=Promise.resolve(),serial=0;
+  const fingerprint=()=>({playback_rate:Number(speed.value),loop_mode:get('repeat').checked?'single':'none',blind_mode:blind.checked});
+  const changed=()=>document.dispatchEvent(new Event('aeris-listening-progress'));
+  function progressSave(complete=false){
+    if(!remote||!valid())return;
+    const cursor=remote,at=index;
+    const delta=Math.round(played);played=0;
+    const data={...fingerprint(),current_segment_index:at,position_ms:complete?0:Math.round(position*1000),duration_ms:delta,completed_segment:complete};
+    const op=crypto.randomUUID();
+    sync=sync.then(async()=>{
+      if(cursor!==remote||owner.session!==state.session||owner.id!==state.account?.id)return;
+      const result=await api(base+'sessions/'+cursor.id+'/progress',{...data,expected_revision:cursor.revision},{headers:{'X-Idempotency-Key':op}});
+      if(cursor!==remote||!valid())return;
+      Object.assign(cursor,result.session);
+      if(delta||complete)changed();
+    }).catch(err=>{if(cursor===remote&&valid()){remote=null;failure(err);}});
+  }
+  const stamp=x=>new Date(x).toLocaleString(document.documentElement.lang);
+  function resumeSession(s){
+    if(!valid()||s.language!==lang||recorder||requesting||saving)return;
+    if(s.source_deleted){failure({code:'source_deleted'});return;}
+    if((blob||script.dataset.dirty)&&!window.confirm(say('切换练习将丢弃本地修改和录音，继续？','Discard local edits and recording?','編集内容と録音を破棄しますか？')))return;
+    stop();discard();remote=s;delete script.dataset.dirty;
+    script.value=s.script_text;
+    lines=s.segments.map(x=>x.text);index=s.current_segment_index;
+    position=s.position_ms/1000;played=0;
+    speed.value=String(s.playback_rate);
+    if(!speed.value)speed.value='1';
+    blind.checked=s.blind_mode;get('repeat').checked=s.loop_mode==='single';
+    get('mode').value='one';more.open=false;paint();
+    cloudStatus.textContent=say('已恢复','Resumed','再開')+' · '+stamp(s.updated_at);
+  }
+  async function openSession(id){
+    const result=await apiGet(base+'sessions/'+encodeURIComponent(id));
+    if(valid())resumeSession(result.session);
+  }
+  async function createRemote(){
+    if(!script.value.trim()||!capabilities?.entitled||recorder||requesting)return message('empty');
+    const text=script.value;
+    const {session}=await api(base+'sessions',{language:lang,mode:'listening',source_type:'free_text',script_text:text,
+      title:text.trim().slice(0,44),audio_origin:flags.speech?'synthesized_tts':'none',...fingerprint()});
+    if(!valid()||script.value!==text)return;
+    stop();remote=session;lines=session.segments.map(x=>x.text);
+    index=Math.min(index,lines.length-1);played=position=0;
+    delete script.dataset.dirty;paint();progressSave();await sync;
+    if(remote)cloudStatus.textContent=say('已同步，可从其他设备继续。','Synced. Resume on another device.','同期しました。別の端末で再開できます。');
+  }
+  const saveProgress=buttonFor(controls,say('同步原文与进度','Sync text and progress','原文と進捗を同期'),async()=>{
+    if(remote){progressSave();await sync;}else await createRemote();
+    if(valid())await list();
+  });
+  saveProgress.dataset.l='sync';
+  function scores(a,target){
+    node('p',stamp(a.created_at)+' · '+(a.duration_ms/1000).toFixed(1)+' s · '+a.state,target);
+    if(a.stt?.transcript)node('p',a.stt.transcript,target);
+    const scores=a.assessment?.scores;
+    if(scores?.text_completeness?.status==='supported')node('p',say('文本对齐（不是发音分）','Text alignment only','文字照合のみ')+' · '+scores.text_completeness.value,target);
+    const sound=scores?.pronunciation_accuracy;
+    node('p',sound?.status==='supported'&&Number.isFinite(sound.value)?say('声学发音分','Acoustic score','音響スコア')+' · '+sound.value:
+      say('没有声学评估，不显示发音分。','No acoustic score available.','音響評価なし。発音点は表示しません。'),target);
+    if(a.billing?.operation_id)node('p',a.billing.operation_id+' · '+a.billing.mode,target);
+    for(const hint of a.suggestions||[])if(hint.summary)node('p',hint.summary,target);
+  }
+  async function list(offset=0){
+    const run=++serial;
+    const q='?language='+lang+'&limit=10&offset='+offset;
+    const [sessions,attempts,summary]=await Promise.all([apiGet(base+'sessions'+q),apiGet(base+'attempts'+q),apiGet(base+'summary?language='+lang+'&days=30')]);
+    if(!valid()||run!==serial)return;
+    history.querySelectorAll('audio').forEach(a=>{a.pause();if(a.src)URL.revokeObjectURL(a.src);});
+    history.replaceChildren();
+    node('p',say('近 30 天听读次数','Listening events · 30 days','30 日間の聴解回数')+' · '+summary.listening.event_count,history);
+    if(!sessions.sessions.length&&!attempts.attempts.length)node('p',say('没有更多记录','No further history','これ以上の履歴はありません'),history);
+    const remove=say('删除','Delete','削除');
+    for(const s of sessions.sessions){
+      const line=actions(history);
+      const name=s.source_deleted?say('来源已删除','Source deleted','削除済み'):(s.source_title||s.script_text.slice(0,30))+' · '+(s.current_segment_index+1)+'/'+s.segment_count;
+      buttonFor(line,name,()=>openSession(s.id)).disabled=s.source_deleted;
+      buttonFor(line,remove,async()=>{
+        if(!window.confirm(remove+' · '+name+'?'))return;
+        await api(base+'sessions/'+s.id,{},{method:'DELETE'});
+        if(remote?.id===s.id)remote=null;
+        if(valid()){changed();await list();}
+      });
+    }
+    for(const [n,a] of attempts.attempts.entries()){
+      const wrap=node('details','',history),path=base+'attempts/'+a.id;
+      node('summary',stamp(a.created_at)+' · '+(a.audio_persisted?tr('saved'):tr('yours')),wrap);
+      scores(a,wrap);
+      const row=actions(wrap);
+      const older=attempts.attempts[n+1];
+      if(older)buttonFor(row,say('与上次比较','Compare with previous','前回と比較'),async()=>{
+        const r=await apiGet(base+'attempts/compare?base='+older.id+'&current='+a.id);
+        if(valid())node('p',say('文本对齐变化','Text alignment change','文字照合の変化')+' · '+(r.deltas.text_completeness??'—')+' · '+say('发音变化','Pronunciation change','発音の変化')+' · '+(r.deltas.pronunciation_accuracy??'—'),wrap);
+      });
+      if(a.audio_persisted&&a.transfer_share_id&&a.transfer_file_id){
+        const player=node('audio','',wrap);player.controls=true;player.hidden=true;
+        let source;
+        const clear=()=>{player.pause();player.removeAttribute('src');if(source)URL.revokeObjectURL(source);source=null;player.hidden=true;};
+        upload.signal.addEventListener('abort',clear,{once:true});
+        buttonFor(row,say('回放录音','Replay audio','録音を再生'),async()=>{
+          if(!source){
+            const route='/api/transfer/shares/'+encodeURIComponent(a.transfer_share_id);
+            const {download}=await api(route+'/authorize',{password:'',file_id:a.transfer_file_id});
+            if(!valid()||!wrap.isConnected)return;
+            const res=await fetch(route+'/download?'+new URLSearchParams({file:a.transfer_file_id,grant:download.token}),
+              {headers:accountSessionHeaders(owner.session),cache:'no-store',redirect:'error',signal:upload.signal});
+            if(!res.ok)throw Error('recording');
+            const bytes=await res.blob();
+            if(!valid()||!wrap.isConnected||!bytes.size||bytes.size>8388608)return;
+            source=URL.createObjectURL(new Blob([bytes],{type:a.mime_type}));
+            player.src=source;player.hidden=false;
+          }
+          await player.play();
+        });
+        wrap.ontoggle=()=>{if(!wrap.open)clear();};
+      }
+      if(a.state==='review_required')buttonFor(row,say('核对回执','Reconcile','照合'),async()=>{await api(path+'/reconcile',{});if(valid())await list();});
+      if(['queued','validated','uploaded'].includes(a.state))buttonFor(row,say('取消处理','Cancel processing','処理取消'),async()=>{await api(path+'/cancel',{});if(valid())await list();});
+      if(a.stt?.transcript||a.assessment?.status==='completed')buttonFor(row,say('AI 辅导报价','Coaching quote','AI 指導の見積り'),async()=>{
+        const q=await api(base+'quote',{language:lang,action:'ai_coaching',text:a.target_text});
+        if(!valid())return;
+        if(q.estimated_micros==null)return node('p',say('费用未核实，暂不派发。','Price unavailable. No request sent.','料金未確認のため実行しません。'),wrap);
+        if(!window.confirm('AI · ¥'+(q.estimated_micros/1e6).toFixed(6)+'?'))return;
+        const r=await api(path+'/coaching',{billing_confirmed:true,locale:document.documentElement.lang},{headers:{'X-Idempotency-Key':'coach:'+a.id}});
+        if(valid())for(const c of r.coaching||[])node('p',c.summary,wrap);
+      });
+      for(const recording of a.audio_persisted?[true,false]:[false]){
+        const name=recording?say('仅删除录音','Delete audio only','音声のみ削除'):say('删除练习记录','Delete attempt','練習記録を削除');
+        buttonFor(row,name,async()=>{
+          if(!window.confirm(name+'?'))return;
+          await api(path+(recording?'/recording':''),{},{method:'DELETE'});
+          if(valid()){changed();await list();}
+        });
+      }
+    }
+    const pager=actions(history);
+    if(offset)buttonFor(pager,say('上一页','Previous','前へ'),()=>list(offset-10));
+    if(Math.max(sessions.sessions.length,attempts.attempts.length)===10)buttonFor(pager,say('下一页','Next','次へ'),()=>list(offset+10));
+  }
+  buttonFor(controls,say('查看记录','View history','履歴を見る'),()=>list());
+  more.ontoggle=()=>{if(more.open&&!history.childElementCount)list().catch(failure);};
+  async function refreshCapabilities(){
+    const data=await apiGet(base+'capabilities?language='+lang);
+    if(!valid())return;
+    capabilities=data;
+    const p=data.providers;
+    if(p.tts.existing_f0_phase)box.querySelector('p.meta-line').hidden=true;
+    capability.textContent=[p.tts.existing_f0_phase?say('现有免费朗读，受限流保护','Free rate-limited TTS','無料読み上げ・回数制限あり'):'',
+      !p.stt.available?say('转写暂不可用','Transcription unavailable','文字起こし利用不可'):'',
+      !p.pronunciation_assessment.available?say('暂不支持声学评分','Acoustic scoring unavailable','音響評価なし'):''].filter(Boolean).join(' · ');
+    saveProgress.disabled=!data.entitled;
+    settings.replaceChildren();speechTools.replaceChildren();
+    for(const [action,label] of [['stt',say('语音转写','Transcribe','文字起こし')],['pronunciation_assessment',say('发音评估','Assess pronunciation','発音評価')]]){
+      if(!p[action]?.available||!data.entitled)continue;
+      buttonFor(speechTools,label,async()=>{
+        const currentBlob=blob,ref=key;
+        if(!currentBlob||saving||!ref)return;
+        const quote=await api(base+'quote',{language:lang,action,text:recordedLine});
+        if(!valid()||ref!==key||blob!==currentBlob)return;
+        if(quote.billing_mode!=='free'||quote.estimated_micros!==0){
+          cloudStatus.textContent=say('尚未核价，不会上传录音。','Price unavailable. Audio stays here.','価格未確認のため送信しません。');return;
+        }
+        const scope=action==='stt'?'external_speech_stt':'pronunciation_assessment';
+        if(!window.confirm(label+' · '+quote.provider+' · ¥0.00\n'+say('授权将本次录音和目标文本发送给该语音服务？不保存原始录音。','Send audio and reference text to this service without saving the original audio?','録音と原文をこのサービスに送信しますか？元音声は保存しません。')))return;
+        saving=true;paint(false);
+        try{
+          if(!data.consents[scope]?.granted)await api(base+'consents',{scope,granted:true});
+          if(!valid()||ref!==key||blob!==currentBlob)return;
+          const params=new URLSearchParams({language:lang,practice_mode:recordedLine?'sentence':'free_speaking',
+            duration_ms:String(duration),storage_action:'ephemeral',request_stt:String(action==='stt'),request_assessment:String(action!=='stt')});
+          const response=await fetch(base+'attempts?'+params,{method:'POST',credentials:'same-origin',redirect:'error',signal:upload.signal,
+            headers:{...accountSessionHeaders(owner.session),'Content-Type':currentBlob.type.split(';')[0],
+              'X-Task81-Target-Text':encodeURIComponent(recordedLine),'X-Idempotency-Key':ref+'-'+action},body:currentBlob});
+          const result=await response.json();
+          if(!response.ok)throw Object.assign(Error(),{code:result.code});
+          if(valid()){speechResult.replaceChildren();scores(result.attempt,speechResult);changed();await refreshCapabilities();}
+        }finally{saving=false;if(valid())paint(false);}
+      });
+    }
+    for(const [scope,name] of [['cloud_recording_save',tr('save')],['external_speech_stt',say('语音转写','Transcription','文字起こし')],['pronunciation_assessment',say('发音评估','Assessment','発音評価')]]){
+      if(!data.consents[scope]?.granted)continue;
+      buttonFor(settings,say('撤回授权','Revoke','同意を撤回')+' · '+name,async()=>{
+        if(!window.confirm(say('撤回授权并清理对应的云端录音或评估缓存？','Revoke consent and clear the related audio or cache?','同意を撤回し音声またはキャッシュを削除しますか？')))return;
+        await api(base+'consents',{scope,granted:false});
+        if(valid()){await refreshCapabilities();await list();changed();}
+      });
+    }
+    paint(false);
+  }
   function paint(mark=true){
     const mic=!!recorder || requesting;
     get('position').textContent=(lines.length?index+1:0)+' / '+lines.length;
@@ -173,7 +400,7 @@ function panel(state, owner, language, done) {
     get('compare').disabled=playing || lines[index]!==recordedLine;
     get('take').hidden=!blob;
     get('save').hidden=!flags.cloud || !window.crypto?.randomUUID || !window.crypto?.subtle;
-    get('save').disabled=saving || saved;
+    get('save').disabled=saving || saved || !capabilities?.entitled || !capabilities.cloud_save.available;
     get('remove').disabled=saving;
     script.hidden=blind.checked;
     script.readOnly=playing || mic;
@@ -185,6 +412,7 @@ function panel(state, owner, language, done) {
     }
   }
   function stop(keepTake=false){
+    if(playing){lastTick=0;progressSave();}
     epoch++;playing=false;
     get('repeat').disabled=false;reference.loop=false;reference.onpause=reference.onplaying=null;
     reference.onended=reference.onerror=reference.ontimeupdate=null;
@@ -194,7 +422,7 @@ function panel(state, owner, language, done) {
     if(playing)stop();
     audio.pause();audio.removeAttribute('src');audio.load();
     if (url) URL.revokeObjectURL(url);
-    url=null;blob=null;saved=false;get('clock').textContent='';message();paint();
+    url=null;blob=null;key=null;speechResult.replaceChildren();saved=false;get('clock').textContent='';message();paint();
   }
   function releaseMic(){
     clearInterval(timer);
@@ -210,6 +438,7 @@ function panel(state, owner, language, done) {
   }
   function close(){
     if(!active)return;
+    if(playing)stop();
     active=false;
     document.removeEventListener('visibilitychange',visibility);
     upload.abort();stop();halt();discard();
@@ -227,12 +456,19 @@ function panel(state, owner, language, done) {
     if (!result.ok) return fail();
     get('repeat').disabled=compare;
     reference.loop=!compare && get('repeat').checked;
-    reference.onpause=reference.onplaying=()=>{if(live())paint(false);};
+    reference.onpause=()=>{if(live()){lastTick=0;progressSave();paint(false);}};
+    reference.onplaying=()=>{if(live()){lastTick=performance.now();paint(false);}};
     reference.ontimeupdate=()=>{
-      if(live() && reference.duration>0)progress.value=Math.min(1,reference.currentTime/reference.duration);
+      if(!live())return;
+      if(reference.duration>0)progress.value=Math.min(1,reference.currentTime/reference.duration);
+      const tick=performance.now();
+      if(lastTick&&!reference.paused)played+=Math.min(tick-lastTick,1500);
+      lastTick=reference.paused?0:tick;position=reference.currentTime;
+      if(played>=15000)progressSave();
     };
     reference.onended=()=>{
       if(!live()) return;
+      lastTick=0;position=0;playing=false;progressSave(true);
       if(compare){
         stop();message();
         if(!blob || !valid() || document.hidden)return;
@@ -244,6 +480,7 @@ function panel(state, owner, language, done) {
     result.pending.then(r=>{
       if(!live())return;
       if(!r.ok){stop();get('status').textContent=r.message || tr('failure');return;}
+      if(position>0&&!compare&&Number.isFinite(reference.duration)&&position<reference.duration)reference.currentTime=position;
       reference.onerror=fail;reference.playbackRate=Number(speed.value);message();paint(false);
     });
   }
@@ -266,11 +503,12 @@ function panel(state, owner, language, done) {
         releaseMic();recorder=null;get('clock').textContent='';
         if(!valid())return;
         if(broken || !chunks.length){message('denied');paint();return;}
+        duration=Math.min(60000,Math.max(1,Math.round(performance.now()-recordedAt)));
         blob=new Blob(chunks,{type:mic.mimeType || chunks[0].type});
         url=URL.createObjectURL(blob);audio.src=url;audio.playbackRate=Number(speed.value);key=window.crypto?.randomUUID?.();
         message('ready');paint();
       };
-      recordedLine=lines[index]||'';
+      recordedLine=lines[index]||'';recordedAt=performance.now();recordedSession=remote?.id;recordedIndex=index;recordedSource=remote?.source_type||'free_text';
       mic.start();message();
       const start=performance.now();
       timer=setInterval(()=>{
@@ -285,13 +523,29 @@ function panel(state, owner, language, done) {
   get('save').onclick=async()=>{
     if(!valid() || !blob || !key || saved || saving || !flags.cloud || !window.confirm(tr('confirm')))return;
     saving=true;paint();message('wait');
-    try {await saveTake(blob,owner.session,key,upload.signal);saved=true;message('saved');}
+    try {
+      if(!capabilities?.cloud_save.available||!capabilities.entitled)throw Error('storage');
+      if(!capabilities.cloud_save.consent_granted){
+        await api(base+'consents',{scope:'cloud_recording_save',granted:true});
+        if(!valid())return;
+        await refreshCapabilities();
+      }
+      if(!valid()||!capabilities.cloud_save.consent_granted)return;
+      const linked=await saveTake(blob,owner.session,key,upload.signal);
+      if(!valid())return;
+      const result=await api(base+'attempts',{...linked,language:lang,practice_mode:recordedLine?'sentence':'free_speaking',
+        source_type:recordedSource,session_id:recordedSession,segment_index:recordedIndex,target_text:recordedLine,duration_ms:duration,
+        cloud_save_consent:true,storage_action:'save',request_stt:false,request_assessment:false},{headers:{'X-Idempotency-Key':key}});
+      if(!valid())return;
+      if(!result.attempt.audio_persisted)throw Error('not saved');
+      saved=true;message('saved');changed();if(more.open)await list();
+    }
     catch (err) {if(err.aborted)key=crypto.randomUUID();message('error');}
     finally {saving=false;paint();}
   };
-  get('previous').onclick=()=>{index--;stop();message();};
-  get('next').onclick=()=>{index++;stop();message();};
-  get('play').onclick=()=>{if(get('mode').value==='all') index=0;play();};
+  get('previous').onclick=()=>{stop();index--;position=0;progressSave();paint();message();};
+  get('next').onclick=()=>{stop();index++;position=0;progressSave();paint();message();};
+  get('play').onclick=()=>{if(get('mode').value==='all'&&!remote)index=0;play();};
   get('pause').onclick=()=>{
     if(!playing || !valid() || !reference.onerror)return;
     if(!reference.paused)return reference.pause();
@@ -318,6 +572,7 @@ function panel(state, owner, language, done) {
   speed.onchange=()=>{reference.playbackRate=Number(speed.value);audio.playbackRate=Number(speed.value);};
   blind.onchange=paint;
   script.oninput=()=>{
+    remote=null;position=played=0;script.dataset.dirty='true';
     lines=listeningLines(script.value,language);index=0;paint(false);
     message(lines.length?'':'empty');
   };
@@ -325,6 +580,8 @@ function panel(state, owner, language, done) {
   lines=listeningLines(script.value,language);
   document.body.append(box);box.showModal();paint();stopSpeech(window);
   if(!canRecord)message('unsupported');
+  saveProgress.disabled=true;
+  refreshCapabilities().then(()=>{if(sessionId&&valid())return openSession(sessionId);}).catch(failure);
   document.addEventListener('visibilitychange',visibility);
   return close;
 }

@@ -26,6 +26,13 @@ const totals = `SELECT
   min(CASE WHEN created>?3 AND coalesce(consumed,allowance)>0 THEN created END) oldest
   FROM task70_ai WHERE subject=?1 AND created>=min(?2,?3) AND state!='void'`;
 
+export async function availablePersonalAllowance(db, subject, member, at) {
+  const quota = limits(member, false);
+  const used = await db.prepare(totals).bind(subject,start(at),at-5*hour).first();
+  return Math.max(0, Math.min(quota.weekly-used.weeklyUsed,
+    quota.rolling === null ? Infinity : quota.rolling-used.rollingUsed));
+}
+
 function portsFor(context) {
   return { db:context.env.WYJ_DB, env:context.env, membershipForBilling, walletV1, now:Date.now };
 }
@@ -123,6 +130,9 @@ export async function metered(context, account, business, model, input, options 
   try {
     check(!options.signal?.aborted,'CANCELLED');
     const quote = await api.quote({ ...request, operationId:id, orderId:id, allowanceMicros:admin ? maximum : allowance });
+    if (options.confirmedMaximum !== undefined) {
+      check(Number.isSafeInteger(options.confirmedMaximum) && quote.maximum <= options.confirmedMaximum, 'QUOTE_CHANGED');
+    }
     check(!quote.maximum || env.TASK70_PAID_ENABLED === 'true','PAID_DISABLED');
     const hold = await api.reserve(id);
     check(hold.state === 'reserved','RESERVATION_FAILED');
