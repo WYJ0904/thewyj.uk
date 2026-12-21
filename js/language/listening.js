@@ -162,7 +162,7 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
   const valid=()=>active && owner.id===state.account?.id && owner.session===state.session;
   const message=id=>{get('status').textContent=id?tr(id):'';};
   const lang=language==='ja'?'japanese':'english';
-  const base='/api/listening/';
+  const sessionsPath='/api/listening/sessions', attemptsPath='/api/listening/attempts';
   const say=(cn,en,ja)=>document.documentElement.lang.startsWith('ja')?ja:document.documentElement.lang.startsWith('en')?en:cn;
   const node=(tag,label,parent)=>{const n=document.createElement(tag);n.textContent=label;parent.append(n);return n;};
   const actions=parent=>{const n=node('div','',parent);n.className='l81-row';return n;};
@@ -204,7 +204,7 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
     const op=crypto.randomUUID();
     sync=sync.then(async()=>{
       if(cursor!==remote||owner.session!==state.session||owner.id!==state.account?.id)return;
-      const result=await api(base+'sessions/'+cursor.id+'/progress',{...data,expected_revision:cursor.revision},{headers:{'X-Idempotency-Key':op}});
+      const result=await api(sessionsPath+'/'+cursor.id+'/progress',{...data,expected_revision:cursor.revision},{headers:{'X-Idempotency-Key':op}});
       if(cursor!==remote||!valid())return;
       Object.assign(cursor,result.session);
       if(delta||complete)changed();
@@ -226,13 +226,13 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
     cloudStatus.textContent=say('已恢复','Resumed','再開')+' · '+stamp(s.updated_at);
   }
   async function openSession(id){
-    const result=await apiGet(base+'sessions/'+encodeURIComponent(id));
+    const result=await apiGet(sessionsPath+'/'+encodeURIComponent(id));
     if(valid())resumeSession(result.session);
   }
   async function createRemote(){
     if(!script.value.trim()||!capabilities?.entitled||recorder||requesting)return message('empty');
     const text=script.value;
-    const {session}=await api(base+'sessions',{language:lang,mode:'listening',source_type:'free_text',script_text:text,
+    const {session}=await api('/api/listening/sessions',{language:lang,mode:'listening',source_type:'free_text',script_text:text,
       title:text.trim().slice(0,44),audio_origin:flags.speech?'synthesized_tts':'none',...fingerprint()});
     if(!valid()||script.value!==text)return;
     stop();remote=session;lines=session.segments.map(x=>x.text);
@@ -259,7 +259,7 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
   async function list(offset=0){
     const run=++serial;
     const q='?language='+lang+'&limit=10&offset='+offset;
-    const [sessions,attempts,summary]=await Promise.all([apiGet(base+'sessions'+q),apiGet(base+'attempts'+q),apiGet(base+'summary?language='+lang+'&days=30')]);
+    const [sessions,attempts,summary]=await Promise.all([apiGet('/api/listening/sessions'+q),apiGet('/api/listening/attempts'+q),apiGet('/api/listening/summary?language='+lang+'&days=30')]);
     if(!valid()||run!==serial)return;
     history.querySelectorAll('audio').forEach(a=>{a.pause();if(a.src)URL.revokeObjectURL(a.src);});
     history.replaceChildren();
@@ -272,19 +272,19 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
       buttonFor(line,name,()=>openSession(s.id)).disabled=s.source_deleted;
       buttonFor(line,remove,async()=>{
         if(!window.confirm(remove+' · '+name+'?'))return;
-        await api(base+'sessions/'+s.id,{},{method:'DELETE'});
+        await api(sessionsPath+'/'+s.id,{},{method:'DELETE'});
         if(remote?.id===s.id)remote=null;
         if(valid()){changed();await list();}
       });
     }
     for(const [n,a] of attempts.attempts.entries()){
-      const wrap=node('details','',history),path=base+'attempts/'+a.id;
+      const wrap=node('details','',history),path=attemptsPath+'/'+a.id;
       node('summary',stamp(a.created_at)+' · '+(a.audio_persisted?tr('saved'):tr('yours')),wrap);
       scores(a,wrap);
       const row=actions(wrap);
       const older=attempts.attempts[n+1];
       if(older)buttonFor(row,say('与上次比较','Compare with previous','前回と比較'),async()=>{
-        const r=await apiGet(base+'attempts/compare?base='+older.id+'&current='+a.id);
+        const r=await apiGet('/api/listening/attempts/compare?base='+older.id+'&current='+a.id);
         if(valid())node('p',say('文本对齐变化','Text alignment change','文字照合の変化')+' · '+(r.deltas.text_completeness??'—')+' · '+say('发音变化','Pronunciation change','発音の変化')+' · '+(r.deltas.pronunciation_accuracy??'—'),wrap);
       });
       if(a.audio_persisted&&a.transfer_share_id&&a.transfer_file_id){
@@ -294,7 +294,7 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
         upload.signal.addEventListener('abort',clear,{once:true});
         buttonFor(row,say('回放录音','Replay audio','録音を再生'),async()=>{
           if(!source){
-            const route='/api/transfer/shares/'+encodeURIComponent(a.transfer_share_id);
+            const route='/api/transfer/shares'+'/'+encodeURIComponent(a.transfer_share_id);
             const {download}=await api(route+'/authorize',{password:'',file_id:a.transfer_file_id});
             if(!valid()||!wrap.isConnected)return;
             const res=await fetch(route+'/download?'+new URLSearchParams({file:a.transfer_file_id,grant:download.token}),
@@ -312,7 +312,7 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
       if(a.state==='review_required')buttonFor(row,say('核对回执','Reconcile','照合'),async()=>{await api(path+'/reconcile',{});if(valid())await list();});
       if(['queued','validated','uploaded'].includes(a.state))buttonFor(row,say('取消处理','Cancel processing','処理取消'),async()=>{await api(path+'/cancel',{});if(valid())await list();});
       if(a.stt?.transcript||a.assessment?.status==='completed')buttonFor(row,say('AI 辅导报价','Coaching quote','AI 指導の見積り'),async()=>{
-        const q=await api(base+'quote',{language:lang,action:'ai_coaching',text:a.target_text});
+        const q=await api('/api/listening/quote',{language:lang,action:'ai_coaching',text:a.target_text});
         if(!valid())return;
         if(q.estimated_micros==null)return node('p',say('费用未核实，暂不派发。','Price unavailable. No request sent.','料金未確認のため実行しません。'),wrap);
         if(!window.confirm('AI · ¥'+(q.estimated_micros/1e6).toFixed(6)+'?'))return;
@@ -335,7 +335,7 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
   buttonFor(controls,say('查看记录','View history','履歴を見る'),()=>list());
   more.ontoggle=()=>{if(more.open&&!history.childElementCount)list().catch(failure);};
   async function refreshCapabilities(){
-    const data=await apiGet(base+'capabilities?language='+lang);
+    const data=await apiGet('/api/listening/capabilities?language='+lang);
     if(!valid())return;
     capabilities=data;
     const p=data.providers;
@@ -350,7 +350,7 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
       buttonFor(speechTools,label,async()=>{
         const currentBlob=blob,ref=key;
         if(!currentBlob||saving||!ref)return;
-        const quote=await api(base+'quote',{language:lang,action,text:recordedLine});
+        const quote=await api('/api/listening/quote',{language:lang,action,text:recordedLine});
         if(!valid()||ref!==key||blob!==currentBlob)return;
         if(quote.billing_mode!=='free'||quote.estimated_micros!==0){
           cloudStatus.textContent=say('尚未核价，不会上传录音。','Price unavailable. Audio stays here.','価格未確認のため送信しません。');return;
@@ -359,11 +359,11 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
         if(!window.confirm(label+' · '+quote.provider+' · ¥0.00\n'+say('授权将本次录音和目标文本发送给该语音服务？不保存原始录音。','Send audio and reference text to this service without saving the original audio?','録音と原文をこのサービスに送信しますか？元音声は保存しません。')))return;
         saving=true;paint(false);
         try{
-          if(!data.consents[scope]?.granted)await api(base+'consents',{scope,granted:true});
+          if(!data.consents[scope]?.granted)await api('/api/listening/consents',{scope,granted:true});
           if(!valid()||ref!==key||blob!==currentBlob)return;
           const params=new URLSearchParams({language:lang,practice_mode:recordedLine?'sentence':'free_speaking',
             duration_ms:String(duration),storage_action:'ephemeral',request_stt:String(action==='stt'),request_assessment:String(action!=='stt')});
-          const response=await fetch(base+'attempts?'+params,{method:'POST',credentials:'same-origin',redirect:'error',signal:upload.signal,
+          const response=await fetch(attemptsPath+'?'+params,{method:'POST',credentials:'same-origin',redirect:'error',signal:upload.signal,
             headers:{...accountSessionHeaders(owner.session),'Content-Type':currentBlob.type.split(';')[0],
               'X-Task81-Target-Text':encodeURIComponent(recordedLine),'X-Idempotency-Key':ref+'-'+action},body:currentBlob});
           const result=await response.json();
@@ -376,7 +376,7 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
       if(!data.consents[scope]?.granted)continue;
       buttonFor(settings,say('撤回授权','Revoke','同意を撤回')+' · '+name,async()=>{
         if(!window.confirm(say('撤回授权并清理对应的云端录音或评估缓存？','Revoke consent and clear the related audio or cache?','同意を撤回し音声またはキャッシュを削除しますか？')))return;
-        await api(base+'consents',{scope,granted:false});
+        await api('/api/listening/consents',{scope,granted:false});
         if(valid()){await refreshCapabilities();await list();changed();}
       });
     }
@@ -526,14 +526,14 @@ function panel(state, owner, language, done, api, apiGet, sessionId) {
     try {
       if(!capabilities?.cloud_save.available||!capabilities.entitled)throw Error('storage');
       if(!capabilities.cloud_save.consent_granted){
-        await api(base+'consents',{scope:'cloud_recording_save',granted:true});
+        await api('/api/listening/consents',{scope:'cloud_recording_save',granted:true});
         if(!valid())return;
         await refreshCapabilities();
       }
       if(!valid()||!capabilities.cloud_save.consent_granted)return;
       const linked=await saveTake(blob,owner.session,key,upload.signal);
       if(!valid())return;
-      const result=await api(base+'attempts',{...linked,language:lang,practice_mode:recordedLine?'sentence':'free_speaking',
+      const result=await api('/api/listening/attempts',{...linked,language:lang,practice_mode:recordedLine?'sentence':'free_speaking',
         source_type:recordedSource,session_id:recordedSession,segment_index:recordedIndex,target_text:recordedLine,duration_ms:duration,
         cloud_save_consent:true,storage_action:'save',request_stt:false,request_assessment:false},{headers:{'X-Idempotency-Key':key}});
       if(!valid())return;

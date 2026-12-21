@@ -93,6 +93,17 @@ for (const filePath of graph) {
   const pattern = /["'](?:GET|POST|PUT|DELETE|PATCH|HEAD)\s+(\/api\/[^"']+)["']/gu;
   let match;
   while ((match = pattern.exec(text))) serverRoutes.add(normalizedApiPath(match[1]));
+  // Task81 dispatches exact subpaths after verifying the listening prefix.
+  if (relative(filePath) === "functions/_lib/task81-api.mjs" &&
+      /await\s+handleTask81Request\(context\)/u.test(source(API_ENTRIES[0])) &&
+      text.includes('path.startsWith(`${BASE}/`)') && text.includes('const sub = path.slice(BASE.length)')) {
+    const prefix = text.match(/const BASE = ["'](\/api\/listening)["']/u)?.[1];
+    if (prefix) {
+      for (const [, route] of text.matchAll(/if \(sub === ['"](\/[a-z/-]+)['"] && method === ['"](?:GET|POST|DELETE)['"]\)/gu)) {
+        serverRoutes.add(prefix + route);
+      }
+    }
+  }
   // Task74 dispatches exact path + method pairs under a shared admin prefix.
   if (relative(filePath) === "functions/_lib/task74-api.mjs" &&
       /await\s+handleTask74Request\(context\)/u.test(source(API_ENTRIES[0]))) {
