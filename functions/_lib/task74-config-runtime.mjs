@@ -57,8 +57,8 @@ export const CONFIG_FIELD_REGISTRY = Object.freeze([
   { key: 'membership.allAccessMonthlyCents', module: 'membership', editable: true, classification: 'editable', unit: 'CNY_cents', consumer: 'task13-service.mjs (new plans/orders)' },
   { key: 'membership.lifetimePublicSaleEnabled', module: 'membership', editable: false, classification: 'immutable_security', unit: 'boolean', consumer: 'Task67-A1 stops public lifetime sales' },
   // Recharge (3 editable)
-  { key: 'recharge.standardBonus888Micros', module: 'recharge', editable: true, classification: 'editable', unit: 'CNY_micros', consumer: 'DS task74-config.ts / new recharge bonus' },
-  { key: 'recharge.memberBonus888Micros', module: 'recharge', editable: true, classification: 'editable', unit: 'CNY_micros', consumer: 'DS task74-config.ts / new recharge bonus' },
+  { key: 'recharge.standardBonus888Micros', module: 'recharge', editable: false, classification: 'pending_integration', unit: 'CNY_micros', consumer: 'DS task74-config.ts / new recharge bonus' },
+  { key: 'recharge.memberBonus888Micros', module: 'recharge', editable: false, classification: 'pending_integration', unit: 'CNY_micros', consumer: 'DS task74-config.ts / new recharge bonus' },
   { key: 'recharge.defaultGiftExpiryDays', module: 'recharge', editable: true, classification: 'editable', unit: 'days', min: 1, max: 3650, consumer: 'task74-wallet-admin.mjs + DS task74-wallet.ts' },
   // AI (6 editable, 2 immutable)
   { key: 'ai.billingMultiplier', module: 'ai', editable: true, classification: 'editable', unit: 'factor_of_2x', consumer: 'task69-pricing.mjs lockQuote (ordinary = 2.0 * factor)' },
@@ -75,14 +75,14 @@ export const CONFIG_FIELD_REGISTRY = Object.freeze([
   { key: 'storage.maxExpansionGb', module: 'storage', editable: true, classification: 'editable', unit: 'GB', min: 10, max: 100000, consumer: 'task72-renewals.mjs selectedBytes' },
   { key: 'storage.fixedPackageMultiplier', module: 'storage', editable: true, classification: 'editable', unit: 'multiplier', min: 1.0, max: 10.0, consumer: 'task69-pricing.mjs lockQuote (fixed capacity)' },
   { key: 'storage.memberMeteredMultiplier', module: 'storage', editable: true, classification: 'editable', unit: 'multiplier', min: 1.0, max: 10.0, consumer: 'task69-pricing.mjs lockQuote (metered storage member)' },
-  { key: 'storage.protectionDays', module: 'storage', editable: true, classification: 'editable', unit: 'days', min: 30, max: 365, consumer: 'task72-renewals.mjs observeProtection' },
+  { key: 'storage.protectionDays', module: 'storage', editable: false, classification: 'pending_integration', unit: 'days', min: 30, max: 365, consumer: 'task72-renewals.mjs observeProtection' },
   // Retention (6 editable with safety floors)
-  { key: 'retention.freeDays', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 180, consumer: 'task73-lifecycle.mjs task73_policy' },
-  { key: 'retention.specialtyDays', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 240, consumer: 'task73-lifecycle.mjs task73_policy' },
-  { key: 'retention.fullMonthlyDays', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 365, consumer: 'task73-lifecycle.mjs task73_policy' },
-  { key: 'retention.warningDaysBeforeDeletion', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 1, max: 90, consumer: 'task73-lifecycle.mjs previewLifecycle/overview' },
-  { key: 'retention.backupGeneralDays', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 30, consumer: 'task74-domains.mjs recoverySnapshot' },
-  { key: 'retention.backupFinanceDays', module: 'retention', editable: true, classification: 'editable', unit: 'days', min: 180, consumer: 'task74-domains.mjs recoverySnapshot' },
+  { key: 'retention.freeDays', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 180, consumer: 'task73-lifecycle.mjs task73_policy' },
+  { key: 'retention.specialtyDays', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 240, consumer: 'task73-lifecycle.mjs task73_policy' },
+  { key: 'retention.fullMonthlyDays', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 365, consumer: 'task73-lifecycle.mjs task73_policy' },
+  { key: 'retention.warningDaysBeforeDeletion', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 1, max: 90, consumer: 'task73-lifecycle.mjs previewLifecycle/overview' },
+  { key: 'retention.backupGeneralDays', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 30, consumer: 'task74-domains.mjs recoverySnapshot' },
+  { key: 'retention.backupFinanceDays', module: 'retention', editable: false, classification: 'pending_integration', unit: 'days', min: 180, consumer: 'task74-domains.mjs recoverySnapshot' },
   // Security (3 immutable)
   { key: 'security.allowRootDemotion', module: 'security', editable: false, classification: 'immutable_security', unit: 'boolean', consumer: 'Task12/18 root owner protection (immutable)' },
   { key: 'security.allowRootDeletion', module: 'security', editable: false, classification: 'immutable_security', unit: 'boolean', consumer: 'Task12/18 root owner protection (immutable)' },
@@ -163,7 +163,7 @@ export function resolveMembershipPlanPriceCents(planCode, baseCents, config) {
   if (planCode === 'dual_language_monthly' && Number.isSafeInteger(m.dualLanguageMonthlyCents) && m.dualLanguageMonthlyCents > 0) {
     return m.dualLanguageMonthlyCents;
   }
-  if (['trial_single_language', 'finance_monthly', 'tools_monthly', 'notification_archive_access'].includes(planCode)
+  if (['trial_single_language', 'finance_monthly', 'notification_archive_access'].includes(planCode)
     && Number.isSafeInteger(m.specialtyMonthlyCents) && m.specialtyMonthlyCents > 0) {
     return m.specialtyMonthlyCents;
   }

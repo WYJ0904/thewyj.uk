@@ -74,13 +74,22 @@ await withLocalApp(async ({env,after,password,errors,db}) => {
           assert.equal(await page.locator(".study-material-picker").evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
           await page.screenshot({path:`.wrangler/task78/${lang}-${width}.png`});
           if(lang==="zh-CN") {
-            const saved=page.waitForResponse(r=>r.url().endsWith("/api/profile/posts") && r.request().method()==="POST");
-            page.once("dialog",dialog=>dialog.dismiss());
-            await page.click("#saveStudyDraft");
+            const copies=[];
+            page.on("request",r=>{if(r.url().endsWith("/api/profile/posts")&&r.method()==="POST")copies.push(r);});
+            const dismissed=page.waitForEvent("dialog");
+            const preview=page.waitForResponse(r=>r.url().endsWith("/api/profile/copy-preview"));
+            const firstClick=page.click("#saveStudyDraft");
+            assert.equal((await preview).status(),200);
+            await (await dismissed).dismiss();
+            await firstClick;
+            await page.waitForFunction(()=>document.getElementById("saveStudyDraft")?.disabled===false);
             assert.equal(await page.isEnabled("#saveStudyDraft"),true);
+            assert.equal(copies.length,0);
+            const saved=page.waitForResponse(r=>r.url().endsWith("/api/profile/posts") && r.request().method()==="POST");
             page.once("dialog",dialog=>dialog.accept());
             await page.click("#saveStudyDraft");
             const result=await (await saved).json();
+            assert.equal(copies.length,1);
             assert.equal(result.post?.visibility,"private",result.code);
           }
         }

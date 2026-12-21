@@ -1,3 +1,4 @@
+import { readTask75Scheduler } from './task75-scheduler.mjs';
 import { isOwnerAccount } from './task12-model.mjs';
 import {
   DAY_MS,
@@ -660,6 +661,7 @@ export async function getUnifiedOpsOverview(context, actor, { transport = fetch 
   const retPolicy = resolveRetentionPolicy(config.config);
   return {
     observedAt: isoNow(),
+    scheduler: await readTask75Scheduler(context.env.WYJ_STORAGE),
     disasterRecovery: recoverySnapshot(context.env.TASK75_RECOVERY_RECEIPT, Date.now(), retPolicy),
     task31OpenIncidents: incidents.results,
     featureFlags: flags.results,

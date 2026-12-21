@@ -172,7 +172,7 @@ export function createAdminConsole(host) {
     }
   }
 
-  function switchAdminView(viewId) {
+  function switchAdminView(viewId, section, params) {
     const targetBtn = document.querySelector(`[data-admin-view="${viewId}"]`);
     if (!targetBtn || targetBtn.classList.contains("hidden")) return false;
     document.querySelectorAll("[data-admin-view]").forEach((item) => {
@@ -181,7 +181,7 @@ export function createAdminConsole(host) {
       item.setAttribute("aria-selected", String(active));
     });
     document.querySelectorAll(".admin-view").forEach((view) => view.classList.toggle("active", view.id === viewId));
-    showSection?.(viewId);
+    showSection?.(viewId, section, params);
     if (viewId !== "adminOverviewView" && $("operationsDashboard")?.open) clearOperations();
     refreshWorkspaceShell();
     if (viewId === "adminModerationView") void showModeration();
@@ -268,7 +268,8 @@ export function createAdminConsole(host) {
         <p><span class="admin-field-name">${escapeHtml(t('global.last'))}</span><time class="admin-last-login">${escapeHtml(formatLocalDateTime(user.last_login_at, t('global.never')))}</time></p>
       </div>
       <div class="action-row compact admin-user-actions">
-        <button class="button-secondary" data-admin-user-audit type="button">${escapeHtml(t('global.source'))}</button>
+        ${protectedUser ? "" : '<button class="button-secondary" type="button" data-user-wallet>'+escapeHtml(t('admin.walletOrders'))+'</button>'}
+      <button class="button-secondary" data-admin-user-audit type="button">${escapeHtml(t('global.source'))}</button>
         <button class="button-secondary" data-admin-edit type="button" ${protectedUser ? `disabled title="${escapeHtml(t('global.protectedAccount'))}"` : ""}>${protectedUser ? t('global.protected') : t('global.manage')}</button>
       </div>
     </article>`;
@@ -1973,7 +1974,7 @@ export function createAdminConsole(host) {
 
   function bindControls() {
     bindOperations();
-    showSection = mountControlCenter($("adminControlCenter"),host);
+    showSection = mountControlCenter($("adminControlCenter"),host,switchAdminView);
     $("refreshAdminBtn").addEventListener("click", () => loadAdminData({ priorityOnly: false }));
     $("leaveAdminBtn").addEventListener("click", leaveAdminPanel);
     $("adminUserSearch").addEventListener("input", () => {
@@ -1996,6 +1997,12 @@ export function createAdminConsole(host) {
       if (copyButton) {
         event.stopPropagation();
         copyTextWithFeedback(copyButton.dataset.copyUserId, copyButton);
+        return;
+      }
+      const walletButton = event.target.closest("[data-user-wallet]");
+      if (walletButton) {
+        const user = adminUserById(walletButton.closest("[data-user-id]").dataset.userId);
+        if (user) switchAdminView("adminRechargeView", "adjustments", {target:{id:user.id,username:user.username}});
         return;
       }
       const auditBtn = event.target.closest("[data-admin-user-audit]");

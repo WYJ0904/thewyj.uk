@@ -108,7 +108,7 @@ export async function verifyPassword(db,env,userId,password) {
 }
 export async function beginStepup(context,account,payload,sessionDigest) {
   const {env,request}=context, db=env.WYJ_DB;
-  const adminScope = /^(?:(?:wallet_adjust|wallet_reverse|reconcile|recharge_review|model_policy|config_publish):[A-Za-z0-9._:/-]{1,128}|config_rollback:[0-9]{1,16}|alert_channel:(?:in_app|telegram|email)|user_action:(?:ban|unban|revoke_sessions|ds_restrict|ds_unrestrict|gift_code_revoke|membership_revoke):[A-Za-z0-9._:/-]{1,128})$/u;
+  const adminScope = /^(?:(?:wallet_adjust|wallet_reverse|wallet_replay|reconcile|recharge_review|model_policy|config_publish):[A-Za-z0-9._:/-]{1,128}|config_rollback:[0-9]{1,16}|alert_channel:(?:in_app|telegram|email)|user_action:(?:ban|unban|revoke_sessions|ds_restrict|ds_unrestrict|gift_code_revoke|membership_revoke):[A-Za-z0-9._:/-]{1,128})$/u;
   const control = typeof payload.scope === 'string' && (account.is_admin || account.is_super_admin) && adminScope.test(payload.scope);
   if (typeof payload.scope!=='string' || payload.scope.length>200 || /[\u0000-\u001f\u007f]/u.test(payload.scope) || (!control && !/^(profile_change|password_change|email_change|mfa_change|recovery_regenerate|sessions_revoke|account_delete|files_cleanup|privacy_consent_revoke|privacy_data_delete(?::[A-Za-z0-9._:-]{8,100})?|privacy_account_delete|backup_restore(?::[A-Za-z0-9._:-]{8,80})?|admin_reset:[^\u0000-\u001f\u007f]{1,80}|admin_roles|admin_account|moderation:[a-f0-9]{64}|admin_entitlements|admin_features|email_center:(test|send|retry|reply|templates|inbound)|email_send:[A-Za-z0-9_-]{1,80}:\d+)$/.test(payload.scope))) fail('stepup_scope_invalid','操作范围无效');
   await securityRate(context,'stepup-account',account.id);

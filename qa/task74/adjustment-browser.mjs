@@ -13,10 +13,14 @@ await withLocalApp(async({after,password,errors})=>{
     const url=new URL(r.request().url());
     if(url.origin!==after)return r.abort();
     const path=url.pathname;
-    if(path.endsWith('/adjustments/preview'))return r.fulfill({json:{ok:true,confirmationToken:'fixture',preview:{eligible:true,balanceBefore:{paidMicros:40000},projectedAfter:{paidMicros:50000},activeHolds:[],giftLots:[]}}});
+    if(path.endsWith('/wallet/adjustments/pending'))return r.fulfill({json:{ok:true,pending:[]}});
+    if(path.endsWith('/wallet/users'))return r.fulfill({json:{ok:true,users:[{id:'t40base',username:'t40base'}],total:1}});
+    if(path.endsWith('/wallet/status'))return r.fulfill({json:{ok:true,targetUserId:'t40base',dsStatus:'available',walletInitialized:true,walletEligible:true}});
+    if(path.endsWith('/adjustments/preview'))return r.fulfill({json:{ok:true,confirmationToken:'fixture',preview:{...r.request().postDataJSON(),eligible:true,balanceBefore:{paidMicros:40000},projectedAfter:{paidMicros:50000},activeHolds:[],giftLots:[]}}});
     if(path.endsWith('/wallet/adjustments')&&r.request().method()==='POST'){
       const data=r.request().postDataJSON();
       assert.ok(data.grant&&data.confirm&&data.operationId&&data.confirmationToken==='fixture');
+      assert.equal(data.amountMicros,10000);assert.equal(data.targetUserId,'t40base');
       operation=data.operationId;sent++;return r.abort('connectionreset');
     }
     return r.continue();
@@ -30,9 +34,11 @@ await withLocalApp(async({after,password,errors})=>{
   await root.locator('.ctl-headline').waitFor();
   await page.click('#adminRechargeTab');
   await root.locator('[data-section=adjustments]').click();
-  const f=root.locator('.ctl-body form').first();
-  await f.locator('[name=targetUserId]').fill('t40base');
-  await f.locator('[name=amountMicros]').fill('10000');
+  await root.locator('[name=q]').fill('t40base');
+  await root.locator('form').filter({has:page.locator('[name=q]')}).locator('button').click();
+  await root.getByRole('button',{name:/t40base/}).click();
+  const f=root.locator('form[data-draft=adjustment]');
+  await f.locator('[name=amountYuan]').fill('0.010000');
   await f.locator('[name=reason]').fill('Synthetic issue');
   for(const lang of ['zh-CN','ja','en']){
     if(await page.locator('html').getAttribute('lang')!==lang){
@@ -41,7 +47,7 @@ await withLocalApp(async({after,password,errors})=>{
       assert.equal((await wait).status(),200);
     }
     await page.waitForFunction(()=>document.querySelector('#adminControlCenter [name=reason]')?.value==='Synthetic issue');
-    assert.equal(await f.locator('[name=amountMicros]').inputValue(),'10000');
+    assert.equal(await f.locator('[name=amountYuan]').inputValue(),'0.010000');
     assert(await root.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
     console.log('draft and width',lang);
   }
@@ -56,7 +62,10 @@ await withLocalApp(async({after,password,errors})=>{
   await page.fill('#task27Prompt input[name=password]',password);await page.click('#task27Prompt button[type=submit]');
   await root.locator('.ctl-body .ctl-chip').filter({hasText:'Reconciliation required'}).waitFor();
   assert.equal(sent,1);assert.ok((await root.innerText()).includes(operation));
-  assert.equal(await root.locator('[name=amountMicros]').count(),0);
+  assert.equal(await root.locator('[name=amountYuan]').count(),0);
+  await root.locator('.ctl-body > button').filter({hasText:'Reconcile'}).click();
+  await root.locator('[data-section=reconciliation][aria-current=true]').waitFor();
+  assert.equal(sent,1);
   assert.deepEqual(errors,[]);
   console.log('PASS synthetic interrupted adjustment, explicit confirmation, Task27 grant, same ID locked');
  }finally{await browser.close();}

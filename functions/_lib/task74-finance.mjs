@@ -344,7 +344,10 @@ export async function buildFinanceAnalytics(context, actor, { days = 30, from = 
 
   const missingCostCount = Number(aerisCosts?.missingCostCount || 0);
   const dsUnpricedCalls = dsOk ? Number(dsSupplier.unpricedCalls || 0) : null;
-  const hasUnknownCosts = !dsOk
+  const supplierComplete = ['actualCnyMicros','actualUsdMicros','estimatedCnyMicros','estimatedUsdMicros','unpricedCalls','totalCalls']
+    .every(key => Number.isSafeInteger(dsSupplier?.[key]) && dsSupplier[key] >= 0);
+  const hasUnknownCosts = !dsOk || !supplierComplete || protectionStorageBytes > 0
+    || (dsEstimatedUsdMicros > 0 && usdRate === null)
     || missingCostCount > 0
     || fixedExpensesMissingFx > 0
     || (dsUnpricedCalls !== null && dsUnpricedCalls > 0)

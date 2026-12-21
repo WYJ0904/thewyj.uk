@@ -1549,7 +1549,7 @@ export function createCheckout(host) {
       if (paymentMethod === "wallet") {
         const key = sessionStorage.getItem(keyName) || crypto.randomUUID();
         sessionStorage.setItem(keyName, key);
-        await api("/api/membership/purchase", { ...input, key });
+        await api("/api/membership/purchase", { ...input, key, expected_cents: membershipPlans.find(p=>p.code===input.plan)?.price_cents });
         sessionStorage.removeItem(keyName);
         if (state.account?.id !== accountId) return;
         selectedRechargePlan = "";

@@ -40,6 +40,18 @@ export function validateCommercialConfig(config) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) {
     return { valid: false, errors: ['config_must_be_object'] };
   }
+  // Validate against the same registry as the editor, including drafts saved before rollout.
+  for (const field of CONFIG_FIELD_REGISTRY) {
+    const [group,key] = field.key.split('.');
+    const value = config[group]?.[key];
+    if (!field.editable) {
+      if (value !== BASELINE_COMMERCIAL_CONFIG[group][key]) errors.push('locked_' + field.key);
+      continue;
+    }
+    const decimal = /factor|multiplier/.test(field.unit);
+    if (!(decimal ? Number.isFinite(value) : Number.isSafeInteger(value))
+      || value < (field.min ?? 0) || value > (field.max ?? Number.MAX_SAFE_INTEGER)) errors.push('invalid_' + field.key);
+  }
   const m = config.membership || {};
   if (m.lifetimePublicSaleEnabled === true) errors.push('lifetime_public_sale_forbidden');
   for (const field of ['specialtyMonthlyCents', 'dualLanguageMonthlyCents', 'allAccessMonthlyCents']) {
@@ -66,6 +78,9 @@ export function validateCommercialConfig(config) {
   if (s.expansionStepGb !== undefined && s.expansionStepGb !== 10) errors.push('expansion_step_must_be_10gb');
   if (s.protectionDays !== undefined && (!Number.isSafeInteger(s.protectionDays) || s.protectionDays < 30)) {
     errors.push('protection_days_below_minimum');
+  }
+  if (s.minExpansionGb % 10 !== 0 || s.maxExpansionGb % 10 !== 0 || s.minExpansionGb > s.maxExpansionGb) {
+    errors.push('invalid_expansion_range');
   }
   const ret = config.retention || {};
   if (ret.freeDays !== undefined && (!Number.isSafeInteger(ret.freeDays) || ret.freeDays < 180)) {
@@ -177,6 +192,7 @@ export async function listConfigVersions(db) {
     editable: true,
     connected: true,
     fieldRegistry: CONFIG_FIELD_REGISTRY,
+    baseline: BASELINE_COMMERCIAL_CONFIG,
     versions: versions.map(r => ({
       id: r.id,
       versionNumber: r.version_number,
@@ -338,6 +354,7 @@ export async function publishConfigDraft(context, actor, payload, { transport = 
   await requireTask74StepUp(context, actor, payload.grant, `config_publish:${row.id}`);
 
   const config = JSON.parse(row.config_json);
+  if (!validateCommercialConfig(config).valid) throw new Task74Error('config_validation_failed', '配置包含不可用的参数', 400);
   const nowMs = Date.now();
   const effectiveMs = effectiveAt ? Date.parse(effectiveAt) : nowMs;
   const isScheduled = effectiveMs > nowMs + 5_000;
@@ -423,6 +440,7 @@ export async function applyDueScheduledConfigs(env, { transport = fetch } = {}) 
     WHERE status='scheduled' AND effective_at <= ?1
     ORDER BY version_number DESC LIMIT 1`).bind(now).first();
   if (!due) return { applied: false };
+  if (!validateCommercialConfig(JSON.parse(due.config_json)).valid) throw new Task74Error('config_validation_failed', '定时配置不符合当前约束', 409);
   if (due.scope !== 'aeris') {
     const sync = await signedDsAdminControl(env, 'aeris-admin-config-v1', {
       action: 'apply_scheduled', actorSubject: 'system', versionNumber: due.version_number, configSha256: due.config_sha256,
@@ -462,7 +480,9 @@ export async function rollbackConfigVersion(context, actor, payload, { transport
     const targetRow = await db.prepare('SELECT * FROM task74_config_versions WHERE version_number=?1')
       .bind(targetVersionNumber).first();
     if (!targetRow) throw new Task74Error('version_not_found', '目标版本不存在', 404);
+    if (targetRow.status !== 'superseded' || !targetRow.published_at) throw new Task74Error('version_not_published', '只能回退已发布的版本', 409);
     sourceConfig = JSON.parse(targetRow.config_json);
+    if (!validateCommercialConfig(sourceConfig).valid) throw new Task74Error('config_validation_failed', '历史配置不符合当前约束', 409);
     scope = targetRow.scope;
   }
   const active = await getEffectiveCommercialConfig(db);

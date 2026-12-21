@@ -4,6 +4,13 @@ import {tr,element as el,button,scopes,stateLabel,readableDate} from '../core/op
 const base='/api/admin/v74/';
 const id=encodeURIComponent;
 const labels={
+  scheduler:'备份计划|Backup schedule|バックアップ予定',nextRunAt:'下一次计划|Next scheduled run|次の予定',
+  lastFinanceAt:'财务检查点|Finance checkpoint|財務記録',lastFullAt:'全量备份|Full backup|完全バックアップ',
+  lastLocalDrillAt:'本机隔离恢复|Local restore drill|ローカル復元テスト',endedAt:'上次结束|Last completed|前回終了',
+  exitCode:'退出码|Exit code|終了コード',overdue:'计划逾期|Overdue|期限超過',driveCloudConfirmed:'Drive 云端已独立验证|Drive cloud independently verified|Drive クラウドを独立検証済み',
+  last_run_verified:'上次运行已验证|Last run verified|前回の実行を検証済み',stale:'尚未收到新回执|No fresh receipt|新しい記録なし',
+  capture:'快照采集失败|Snapshot capture failed|取得失敗',checkpoint:'备份验证失败|Backup verification failed|検証失敗',
+  process:'进程退出异常|Process failed|プロセス異常終了',timeout:'执行超时|Timed out|タイムアウト',
   disasterRecovery:'灾备回执快照|Recovery receipt snapshot|復旧記録のスナップショット',
   lastCaptureAt:'备份数据截止时间|Capture time|取得日時',
   lastBackupAt:'双副本验证时间|Both copies verified|両コピーの検証日時',
@@ -231,13 +238,38 @@ const labels={
   ledger:'账本|Ledger|元帳',reconciliation:'对账|Reconcile|照合',adjustments:'调账|Adjustments|残高調整',
   finance:'经营分析|Business results|経営分析',expenses:'固定费用|Expenses|固定費',ai:'AI 资源|AI resources|AI リソース',
   storage:'存储|Storage|ストレージ',growth:'增长|Growth|成長',moderation:'公开内容审核|Public reports|公開通報',
-  ops:'运维|Operations|運用',alerts:'告警|Alerts|アラート',config:'配置参考|Reference settings|設定の参考値',audit:'双站审计|Cross-site audit|両サイトの監査',
+  ops:'运维|Operations|運用',alerts:'告警|Alerts|アラート',config:'商业配置|Business settings|事業設定',
+  granularity:'报表粒度|Report interval|集計単位',summary:'汇总|Summary|集計',daily:'日报|Daily|日別',
+  pendingIntegration:'暂不可修改，当前业务仍有固定限制|Unavailable under current service rules|現在の業務制約により変更不可',
+  fixedRule:'固定约束|Fixed safeguard|固定制約',saveDraft:'保存草稿|Save draft|下書きを保存',
+  configSearch:'查找参数|Find a setting|設定を検索',dsSyncStatus:'DS 同步|DS sync|DS 同期',
+  dailyTrend:'每日趋势|Daily trend|日別推移',monthlyTrend:'每月趋势|Monthly trend|月別推移',
+  dsKnownActualCnyMicros:'DS 已知实际成本|Known DS cost|DS 実費',dsKnownEstimatedCnyMicros:'DS 估算成本|Estimated DS cost|DS 推定費用',
+  dsUnpricedCalls:'DS 未核价调用|Unpriced DS calls|DS 未評価の呼び出し',dsUsdUnconvertedMicros:'DS 未换算美元|Unconverted DS costs|DS 未換算の米ドル',audit:'双站审计|Cross-site audit|両サイトの監査',
   support:'支持授权|Support access|サポート権限',refresh:'刷新|Refresh|更新',all:'全部|All|すべて',both:'双站|Both sites|両サイト',
   days:'天数|Days|日数',product:'产品|Product|製品',q:'用户名或 ID|Username or ID|名前または ID',subject:'主体 ID|Subject ID|主体 ID',
   userId:'用户 ID|User ID|ユーザー ID',reason:'理由|Reason|理由',name:'名称|Name|名称',scope:'范围|Scope|範囲',
   operationId:'操作号|Operation ID|操作 ID',orderId:'订单号|Order ID|注文 ID',decision:'处理结果|Decision|判定',note:'备注|Note|メモ',
   holdId:'预占 ID|Hold ID|保留 ID',evidenceDigest:'证据 SHA-256|Evidence SHA-256|証跡 SHA-256',sourceRef:'来源凭据|Source reference|出所',
-  amountMicros:'金额（人民币微元）|Amount (micro-CNY)|金額（マイクロ人民元）',currency:'币种|Currency|通貨',direction:'方向|Direction|増減',
+  amountMicros:'金额|Amount|金額',amountYuan:'金额（人民币元）|Amount (CNY)|金額（人民元）',
+  balanceMicros:'总余额|Balance|合計残高',giftReservedMicros:'赠额预占|Gift holds|付与保留額',paidReservedMicros:'实付预占|Paid holds|支払保留額',
+  paidMicros:'实付余额|Paid balance|支払残高',giftMicros:'赠额余额|Gift balance|付与残高',availableMicros:'可用余额|Available|利用可能額',
+  paidAvailableMicros:'实付可用|Paid available|支払利用可能額',giftAvailableMicros:'赠额可用|Gift available|付与利用可能額',
+  frozenMicros:'冻结金额|Frozen|凍結額',balance:'余额|Balance|残高',balanceAfter:'变更后|After|変更後',
+  flags:'账户限制|Account restrictions|アカウント制限',ownerId:'钱包主体|Wallet owner|ウォレット所有者',errorCode:'错误代码|Error code|エラーコード',
+  initialized:'已初始化|Initialized|初期化済み',missing:'未关联|Not linked|未連携',eligible:'符合资格|Eligible|利用可能',
+  giftExpiresAtIso:'到期时间|Expiry|有効期限',walletOnlyInit:'仅钱包已开通|Wallet only|ウォレットのみ',
+  dsOnboardingComplete:'DS 注册完成|DS registration complete|DS 登録済み',erased:'已擦除|Erased|消去済み',
+  erasureFenced:'注销冻结|Erasure lock|退会処理中',mergeLocked:'合并冻结|Merge lock|統合中',identityConflict:'身份冲突|Identity conflict|ID 競合',
+  suspended:'已停用|Suspended|停止中',testRestricted:'测试限制|Test restriction|テスト制限',isPrivileged:'特权账户|Privileged account|特権アカウント',
+  walletInitialized:'钱包已初始化|Wallet initialized|ウォレット初期化済み',walletEligible:'钱包资格|Wallet eligibility|ウォレット利用資格',
+  sharedSubjectStatus:'共享身份|Shared identity|共有 ID',hasDsAccount:'已关联 DS 账户|Linked DS account|DS アカウント連携',
+  initialize:'初始化共享钱包|Initialize shared wallet|共有ウォレットを初期化',expiryMode:'赠额期限|Gift validity|付与期間',
+  defaultExpiry:'默认（90 天）|Default (90 days)|標準（90 日）',customExpiry:'自定义|Custom|指定',
+  originalOperation:'查询原操作号|Find original operation|元の操作を検索',recoverReceipt:'恢复回执|Recover receipt|記録を復元',
+  replayOriginal:'按原操作号重试|Retry original operation|元の操作 ID で再試行',pendingList:'未决操作|Pending operations|保留中の操作',
+  changeUser:'更换用户|Change user|ユーザーを変更',chooseUser:'选择用户|Select user|ユーザーを選択',
+  receipt:'回执|Receipt|処理結果',resolutionStatus:'核对结果|Resolution|照合結果',currency:'币种|Currency|通貨',direction:'方向|Direction|増減',
   paid:'实付|Paid|支払済み',gift:'赠额|Gift|付与',credit:'增加|Credit|加算',debit:'扣减|Debit|減算',shared:'共享|Shared|共通',
   fundType:'资金类型|Fund type|資金種別',giftExpiresAt:'赠额到期|Gift expiry|付与期限',targetUserId:'目标用户 ID|Target user ID|対象ユーザー ID',
   purpose:'排查用途|Purpose|調査目的',durationMinutes:'时长（分钟）|Duration (min)|期間（分）',status:'状态|Status|状態',
@@ -255,7 +287,7 @@ const labels={
   severity:'级别|Severity|重要度',minSeverity:'最低级别|Minimum severity|最低重要度',mode:'方式|Mode|方式',recipients:'收件人（逗号分隔）|Recipients (comma separated)|宛先（カンマ区切り）',
   escalationMinutes:'升级间隔（分）|Escalation (min)|通知間隔（分）',throttleMinutes:'限频间隔（分）|Throttle (min)|抑制間隔（分）',
   effectiveAt:'生效时间（留空立即生效）|Effective time (blank for now)|発効時刻（空欄は即時）',rollback:'回滚为新版本|Restore as new version|新しい版として復元',
-  domain:'业务域|Domain|業務区分',verify:'验证审计链|Verify audit chain|監査チェーン検証',publish:'发布|Publish|公開',view:'查看|View|表示',
+  dsAudit:'DS 审计|DS audit|DS 監査',domain:'业务域|Domain|業務区分',verify:'验证审计链|Verify audit chain|監査チェーン検証',publish:'发布|Publish|公開',view:'查看|View|表示',
   cashflow:'现金流|Cash flow|キャッシュフロー',liability:'钱包负债|Wallet liability|ウォレット負債',revenue:'已确认收入|Realized revenue|認識済み収益',
   gifts:'赠额面值|Gift face value|付与額',costs:'成本|Costs|費用',profitability:'利润|Profit|利益',breakEven:'盈亏平衡|Break-even|損益分岐点',
   breakEvenPayingUsers:'盈亏平衡付费人数|Paying users to break even|損益分岐の支払者数',grossProfitMicros:'毛利润|Gross profit|粗利益',netProfitMicros:'净利润|Net profit|純利益',
@@ -286,6 +318,7 @@ function show(k,v){
     return v.toLocaleString();
   }
   if(/^\d{4}-\d\d-\d\dT/.test(v))return readableDate(v);
+  if(['sharedSubjectStatus','direction','product','fundType','currency','scope'].includes(k)&&Object.hasOwn(labels,v))return label(v);
   return String(stateLabel(v));
 }
 function summary(title,...children){return el('details','ctl-fold',el('summary','',title),...children);}
@@ -318,7 +351,7 @@ const pages={
   overview:'overview',users:'users',wallet:'wallet/overview',orders:'wallet/orders',ledger:'wallet/ledger',
   reconciliation:'wallet/reconciliation',adjustments:'wallet/adjustments',finance:'finance/analytics',expenses:'finance/expenses',
   ai:'ai/overview',storage:'storage/overview',growth:'growth/overview',moderation:'moderation/queue',ops:'ops/overview',
-  alerts:'alerts',config:'config',audit:'audit',support:'support-access'
+  alerts:'alerts',config:'config',audit:'audit',dsAudit:'audit/ds',support:'support-access'
 };
 function inputFor(spec){
   const {key,options,value,type}=spec;
@@ -335,18 +368,40 @@ function inputFor(spec){
 }
 import { accountSessionHeaders } from '../core/session.js?release=20261221-aeris-v70-accounts';
 
-export function mountControlCenter(root,host){
+export function parseAdjustmentYuan(value){
+  const match=/^(\d{1,7})(?:\.(\d{1,6}))?$/.exec(value);
+  if(!match)return null;
+  const amount=Number(match[1]+(match[2]||'').padEnd(6,'0'));
+  return amount>0 && amount<=1_000_000_000_000?amount:null;
+}
+function walletFailure(code){
+  switch(String(code||'').toUpperCase()){
+    case 'USER_NOT_FOUND':return tr('找不到用户。','User not found.','ユーザーが見つかりません。');
+    case 'ACCOUNT_DELETED':case 'ACCOUNT_ERASED':return tr('账户已注销。','Account closed.','退会済みです。');
+    case 'ACCOUNT_SUSPENDED':case 'WALLET_FROZEN':case 'TARGET_UNAVAILABLE':return tr('账户已停用或钱包被冻结。','Account suspended or wallet frozen.','アカウント停止またはウォレット凍結中です。');
+    case 'FORBIDDEN':case 'ADMIN_REQUIRED':return tr('权限不足。','Insufficient permissions.','権限がありません。');
+    case 'TARGET_NOT_FOUND':case 'WALLET_NOT_INITIALIZED':return tr('共享钱包尚未初始化。','Shared wallet not initialized.','共有ウォレットが未初期化です。');
+    case 'INSUFFICIENT_FUNDS':return tr('可用余额不足，请核对预占。','Insufficient available funds. Check holds.','利用可能残高が不足しています。保留額を確認してください。');
+    case 'WALLET_INELIGIBLE':case 'INELIGIBLE':return tr('该账户没有共享钱包资格。','Account not eligible for a shared wallet.','共有ウォレットの利用資格がありません。');
+    case 'INVALID_GIFT_EXPIRY':return tr('请选择 1 天至 10 年内的到期时间。','Choose an expiry between 1 day and 10 years away.','有効期限は1日後から10年後までです。');
+    case 'DS_UNAVAILABLE':case 'SERVICE_UNAVAILABLE':return tr('DS 服务暂不可用。','DS service unavailable.','DS サービスを利用できません。');
+    default:if(/signature|signed_request/i.test(code))return tr('跨站签名未通过。','Cross-site signature rejected.','サイト間署名が無効です。');
+  }
+}
+
+export function mountControlCenter(root,host,switchAdminView){
   if(!root||root.childElementCount)return;
   const {api,apiGet,isAdmin,state}=host;
   const navigation=el('nav','ctl-nav'),filters=el('div'),body=el('div','ctl-body'),status=el('p','ctl-status');
   const groups={
-    adminOverviewView:['overview','growth'],
+    adminOverviewView:['overview'],
+    adminGrowthView:['growth'],adminStorageView:['storage'],adminAiView:['ai'],
     adminUsersView:['directory','users','support'],
     adminRechargeView:['requests','wallet','orders','ledger','reconciliation','adjustments'],
-    adminCostView:['costs','finance','expenses','ai','storage'],
+    adminCostView:['costs','finance','expenses'],
     adminPublicContentView:['public','moderation'],
     adminObservabilityView:['monitor','ops','alerts'],
-    adminAuditView:['history','audit','config'],
+    adminAuditView:['history','audit','dsAudit','config'],
   };
   const original={
     directory:'用户管理|User directory|ユーザー管理',requests:'admin.requests',
@@ -355,8 +410,9 @@ export function mountControlCenter(root,host){
   };
   root.append(navigation,filters,status,body);status.role='status';
   const admin=document.getElementById('adminPanel');
-  let selected,section,page=1,query={},epoch=0,busy=false,modal,owner;
+  let selected,section,target,page=1,query={},epoch=0,busy=false,modal,owner;
   const valid=run=>run===epoch && !admin.classList.contains('hidden') && root.closest('.admin-view.active') && owner===state.session && isAdmin();
+  let pendingPage=1;
   const lockKey=()=> 'aeris.v74.pending.'+state.account.id;
   function reset(){
     epoch++;modal?.close();modal?.remove();modal=null;
@@ -372,7 +428,7 @@ export function mountControlCenter(root,host){
       ds_config_sync_failed:tr('DS 同步失败，保留原配置。','DS sync failed. Previous settings remain active.','DS 同期失敗。旧設定を維持します。'),
       security_prompt_cancelled:tr('已取消','Cancelled','キャンセル済み'),
     };
-    return e.status===401?tr('请重新登录','Sign in again','再ログインしてください'):msg[e.code]||e.message||tr('请求失败','Request failed','失敗しました');
+    return e.status===401?tr('请重新登录','Sign in again','再ログインしてください'):msg[e.code]||walletFailure(e.code)||e.message||tr('请求失败','Request failed','失敗しました');
   }
   function say(text){status.textContent=text;}
   function task(fn){
@@ -416,7 +472,8 @@ export function mountControlCenter(root,host){
     agree.onchange=()=>{submit.disabled=!agree.querySelector('input').checked;};
     box.append(title,record(data),agree,el('div','action-row compact',cancel,submit));
     box.setAttribute('aria-label',head);box.addEventListener('close',()=>box.remove(),{once:true});
-    root.append(box);modal=box;box.showModal();
+    title.tabIndex=-1;title.autofocus=true;
+    root.append(box);modal=box;box.showModal();title.focus();box.scrollTop=0;
   }
   async function write(path,payload={},scope,method='POST',operation){
     const run=epoch;
@@ -431,14 +488,19 @@ export function mountControlCenter(root,host){
     }
     try{
       const data=await api(base+path,{...payload,grant},{method});
-      if(operation&&data.state==='reconcile_required'){if(valid(run)){await load();say(stateLabel(data.state)+' · '+operation);}return;}
-      if(operation&&data.state!=='reconcile_required')localStorage.removeItem(key);
+      if(operation&&!['posted','reversed','failed'].includes(data.state)){if(valid(run)){await load();say(stateLabel(data.state)+' · '+operation);}return;}
+      if(operation&&localStorage.getItem(key)===operation)localStorage.removeItem(key);
       if(!valid(run))return;
       await load();
-      if(valid(run+1))say(tr('操作已完成','Saved','完了')+(operation?' · '+operation:''));
+      if(!valid(run+1))return;
+      if(operation){
+        const receipt=summary(label('receipt')+' · '+operation,record(data));
+        receipt.open=true;body.prepend(receipt);
+      }
+      if(!status.textContent)say(data.state?stateLabel(data.state):tr('操作已完成','Saved','完了'));
     }catch(e){
       const unknown=operation&&(!e.status||e.status>=500||e.retryable||e.code==='reconcile_required');
-      if(operation&&!unknown)localStorage.removeItem(key);
+      if(operation&&!unknown&&localStorage.getItem(key)===operation)localStorage.removeItem(key);
       if(!valid(run))return;
       if(unknown){await load();say(stateLabel('reconcile_required')+' · '+operation);return;}
       if(scope&&['stepup_required','stepup_invalid'].includes(e.code)){
@@ -455,27 +517,35 @@ export function mountControlCenter(root,host){
     });
   }
   function tabs(){
+    navigation.hidden=groups[section]?.length===1;
     navigation.setAttribute('aria-label',document.querySelector('[data-admin-view="'+section+'"]')?.textContent.trim()||'');
     navigation.replaceChildren(...(groups[section]||[]).map(k=>{
       const title=original[k];
-      const b=button(!title?label(k):title.startsWith('admin.')?t(title):tr(...title.split('|')),()=>go(k),'button-ghost');
+      const b=button(!title?label(k):title.startsWith('admin.')?t(title):tr(...title.split('|')),()=>{if(!busy)go(k);},'button-ghost');
       b.dataset.section=k;b.setAttribute('aria-current',String(k===selected));return b;
     }));
   }
-  function showAdminSection(view){
+  function showAdminSection(view,tab,params){
     reset();
-    section=view;
-    selected=groups[view]?.[0];query={};page=1;
+    section=view;pendingPage=1;
+    selected=groups[view]?.includes(tab)?tab:groups[view]?.[0];target=params?.target;query={};page=1;
     if(!selected){root.hidden=true;return;}
     document.getElementById(view).prepend(root);
     root.hidden=false;
     void load();
   }
   function go(k,params={}){
-    if(busy || !groups[section]?.includes(k))return;
-    selected=k;page=1;query=params;load();
+    if(!groups[section]?.includes(k))return;
+    target=undefined;
+    selected=k;page=pendingPage=1;query=params;load();
   }
   const degraded=()=>tr('DS 暂不可用，仅显示可核实的数据。','DS unavailable. Only verified data is shown.','DS に接続できません。確認できるデータを表示します。');
+  function requestParams(){
+    if(selected!=='finance'||!query.from||!query.to)return query;
+    const from=new Date(query.from+'T00:00:00+08:00').toISOString();
+    const to=new Date(Date.parse(query.to+'T00:00:00+08:00')+86400000).toISOString();
+    return {from,to};
+  }
   async function load(){
     reset();tabs();
     owner=state.session;
@@ -485,6 +555,7 @@ export function mountControlCenter(root,host){
     const specs=[];
     if(['overview','ai','growth','finance'].includes(k))specs.push(select('days',range,'30'));
     if(['overview','users','orders'].includes(k))specs.push(select('product',products,'all'));
+    if(k==='finance')specs.push({...text('from',false,'date'),title:tr('起始日','From','開始日')},{...text('to',false,'date'),title:tr('结束日','To','終了日')});
     if(k==='users')specs.push(text('q',false));
     if(k==='ledger')specs.push(text('subject',false));
     if(k==='audit')specs.push(text('domain',false));
@@ -495,14 +566,18 @@ export function mountControlCenter(root,host){
       spec.value=query[spec.key]??spec.value??spec.options?.[0];
       if(spec.value)query[spec.key]=spec.value;
     }
-    const controls=form(specs,label('refresh'),p=>{query=p;page=1;return load();});
+    const controls=form(specs,label('refresh'),p=>{
+      if(k==='finance'&&(!!p.from!==!!p.to||p.from&&p.from>p.to))throw Error(tr('请填写完整且有效的日期范围。','Enter a complete date range.','正しい日付範囲を指定してください。'));
+      query=p;page=1;return load();
+    });
     filters.append(controls);
     say(tr('加载中…','Loading…','読み込み中…'));
     try{
-      const data=await apiGet(base+pages[k]+'?'+new URLSearchParams({...query,page,limit:20}));
+      const data=await apiGet(base+pages[k]+'?'+new URLSearchParams({...requestParams(),page,limit:20}));
       if(!valid(run))return;
       say(data.dsStatus==='unavailable'?degraded():'');
-      render(k,data);
+      await render(k,data);
+      if(!valid(run))return;
       if(data.page){
         const next=act(tr('下一页','Next','次へ'),()=>{page++;return load();});
         const prev=act(tr('上一页','Previous','前へ'),()=>{page--;return load();});
@@ -529,6 +604,7 @@ export function mountControlCenter(root,host){
           if(detail.dsStatus==='unavailable')row.append(el('p','',degraded()));
           row.append(act(label('support'),()=>go('support',{userId:subject})));
           if(user.isRootOwner||user.deleted||user.id===state.account.id)return;
+          row.append(act(label('adjustments'),()=>switchAdminView('adminRechargeView','adjustments',{target:{id:subject,username:user.username}})));
           const actions=[user.banned?'unban':'ban','revoke_sessions','membership_revoke','gift_code_revoke'];
           if(detail.dsStatus==='available')actions.push('ds_restrict','ds_unrestrict');
           const f=mutate(path+'/action',label('confirm'),[select('action',actions),text('membershipId'),text('codeId'),note()],
@@ -543,46 +619,252 @@ export function mountControlCenter(root,host){
     }
     if(!data.aerisUsers?.length&&!data.dsUsers?.length)body.append(record([]));
   }
-  function wallet(k,d){
-    if(k==='adjustments'){
-      const pending=localStorage.getItem(lockKey());
-      if(pending){
-        const item=d.adjustments.find(x=>(x.operationId||x.operation_id)===pending);
-        body.append(el('strong','ctl-chip',stateLabel('reconcile_required')+' · '+pending),act(label('reconciliation'),()=>go('reconciliation')));
-        if(item&&['posted','failed','reversed'].includes(item.state))body.append(act(tr('确认对账结果','Acknowledge result','照合結果を確認'),()=>{
-          localStorage.removeItem(lockKey());return load();
-        }));
-      }else{
-        const f=form([text('targetUserId'),select('product',['shared','aeris','ds']),select('fundType',['paid','gift']),select('direction',['credit','debit']),
-          num('amountMicros'),instant('giftExpiresAt'),text('sourceRef',false),note()],label('preview'),async(p,run)=>{
-          p.currency='CNY';
-          const value=await api(base+'wallet/adjustments/preview',p);
-          if(!valid(run))return;
-          if(!value.preview.eligible){body.prepend(record(value.preview));return;}
-          const operationId=crypto.randomUUID();
-          confirmSheet(label('adjustments'),{operationId,...value.preview,expiresAt:value.expiresAt},()=>write('wallet/adjustments',
-            {...p,operationId,confirm:true,confirmationToken:value.confirmationToken},'wallet_adjust:'+operationId,'POST',operationId));
-        });
-        const update=()=>{const field=f.elements.giftExpiresAt;field.disabled=f.elements.fundType.value!=='gift'||f.elements.direction.value!=='credit';field.parentElement.hidden=field.disabled;};
-        f.dataset.draft='adjustment';f.onchange=update;update();body.append(f);
+  function adjustmentForm(user){
+    const f=form([select('product',['shared','aeris','ds']),select('fundType',['paid','gift']),select('direction',['credit','debit']),
+      {...text('amountYuan'),maxLength:14},select('expiryMode',['defaultExpiry','customExpiry']),text('giftExpiresAt',true,'datetime-local'),
+      {...text('sourceRef',false),maxLength:160},note()],label('preview'),async(p,run)=>{
+      const amountMicros=parseAdjustmentYuan(p.amountYuan);
+      if(!amountMicros)throw Error(tr('请输入大于 0 且不超过 100 万的金额，最多 6 位小数。','Enter up to CNY 1,000,000, greater than zero, with at most 6 decimals.','100 万元以下の正の金額を小数点以下 6 桁までで入力してください。'));
+      if(p.reason.length<5)throw Error(tr('理由至少 5 个字。','Give a reason of at least 5 characters.','理由を5文字以上入力してください。'));
+      const data={targetUserId:user.id,amountMicros,product:p.product,fundType:p.fundType,direction:p.direction,
+        currency:'CNY',reason:p.reason,sourceRef:p.sourceRef||''};
+      if(p.giftExpiresAt)data.giftExpiresAt=Date.parse(p.giftExpiresAt);
+      const value=await api(base+'wallet/adjustments/preview',data);
+      if(!valid(run))return;
+      const {giftExpiresAtIso,...preview}=value.preview;
+      if(!preview.eligible){
+        result.replaceChildren(el('p','ctl-status',walletFailure(preview.errorCode)||preview.errorCode||label('error')),record(preview));return;
       }
-      for(const item of d.adjustments){
-        const row=summary((item.operationId||item.operation_id)+' · '+stateLabel(item.state),record(item));
-        if(item.state==='posted'&&!pending&&!item.source_posting_id)row.append(form([note()],label('reverse'),p=>{
-          const operationId=crypto.randomUUID();
-          confirmSheet(label('reverse'),{...item,...p,operationId},()=>write('wallet/adjustments/'+id(item.id)+'/reverse',{...p,operationId},'wallet_reverse:'+item.id,'POST',operationId));
-        }));
-        body.append(row);
+      if(preview.targetUserId!==user.id||preview.amountMicros!==amountMicros||preview.fundType!==p.fundType||preview.direction!==p.direction||!value.confirmationToken)
+        throw Error(tr('预览与输入不符。','Preview does not match the request.','入力とプレビューが一致しません。'));
+      if(p.expiryMode){
+        if(!Number.isSafeInteger(preview.giftExpiresAt))throw Error(walletFailure('invalid_gift_expiry'));
+        data.giftExpiresAt=preview.giftExpiresAt;
       }
-      if(!d.adjustments.length)body.append(record([]));return;
+      const operationId=crypto.randomUUID();
+      confirmSheet(label('adjustments')+' · '+user.username,{operationId,...preview,expiresAt:value.expiresAt},()=>write('wallet/adjustments',
+        {...data,operationId,confirm:true,confirmationToken:value.confirmationToken},'wallet_adjust:'+operationId,'POST',operationId));
+    });
+    const result=el('div');
+    f.elements.amountYuan.inputMode='decimal';
+    f.elements.amountYuan.placeholder='10.00';
+    const update=()=>{
+      result.replaceChildren();
+      const gift=f.elements.fundType.value==='gift'&&f.elements.direction.value==='credit';
+      const choice=f.elements.expiryMode,date=f.elements.giftExpiresAt;
+      choice.closest('label').hidden=choice.disabled=!gift;
+      date.closest('label').hidden=date.disabled=!gift||choice.value!=='customExpiry';
+    };
+    f.dataset.draft='adjustment';f.onchange=update;update();body.append(f,result);
+  }
+
+  async function walletTarget(run){
+    if(!target){
+      body.append(form([text('q')],label('search'),async({q},r)=>{
+        if(!q)return;
+        const data=await apiGet(base+'wallet/users?'+new URLSearchParams({q,limit:25}));
+        if(!valid(r))return;
+        results.replaceChildren();
+        for(const u of data.users){
+          const pick=act(u.username+' · '+u.id,()=>{target={id:u.id,username:u.username};return load();});
+          pick.disabled=u.isRootOwner||u.id===state.account.id;
+          results.append(pick);
+        }
+        if(!data.users.length)results.append(record([]));
+        if(data.total>data.users.length)results.append(el('p','',tr('请缩小范围或输入完整 ID。','Refine your search or enter the exact ID.','検索条件を絞るか ID を指定してください。')));
+      }));
+      const results=el('div','ctl-list');body.append(results);return;
     }
-    if(k==='orders'&&d.dsStatus==='available')body.append(summary(tr('处理 DS 订单','Review DS order','DS 注文審査'),
-      mutate('wallet/orders/review',label('confirm'),[text('orderId'),select('decision',['resolve_dispute','refund_required','cancel']),text('note')],p=>'recharge_review:'+p.orderId)));
+    const user=target;
+    body.append(el('h3','',user.username+' · '+user.id),act(label('changeUser'),()=>{target=undefined;return load();},'button-ghost'));
+    const info=await api(base+'wallet/status',{targetUserId:user.id});
+    if(!valid(run))return;
+    if(info.targetUserId!==user.id)throw Error(label('error'));
+    const {userId,ownerId,flags,balance,sharedSubjectStatus,walletInitialized,walletEligible,hasDsAccount}=info;
+    body.append(record({sharedSubjectStatus,walletEligible,walletInitialized,hasDsAccount}));
+    if(balance)body.append(record(balance));
+    if(flags)body.append(summary(label('flags'),record({userId,ownerId,...flags})));
+    if(info.errorCode)body.append(el('p','ctl-status',walletFailure(info.errorCode)||info.errorCode));
+    if(info.dsStatus!=='available'||info.walletEligible!==true||user.id===state.account.id)return;
+    if(info.walletInitialized===false){
+      body.append(form([note()],label('initialize'),p=>{
+        const request={targetUserId:user.id,...p};
+        confirmSheet(label('initialize'),{username:user.username,...request},()=>write('wallet/initialize',request));
+      }));
+    }else if(info.walletInitialized===true){
+      const settings=await apiGet(base+'config');
+      if(!valid(run))return;
+      adjustmentForm(user);
+      const choice=body.querySelector('[name=expiryMode]');
+      const days=settings.connected?settings.active.config.recharge.defaultGiftExpiryDays:90;
+      if(Number.isSafeInteger(days))choice.options[0].text=tr('默认（'+days+' 天）','Default ('+days+' days)','標準（'+days+' 日）');
+    }
+  }
+
+  async function adjustments(d,run){
+    const pending=localStorage.getItem(lockKey());
+    const lookup=el('div'),list=el('div','ctl-list');
+    const showOperation=async(operation,r)=>{
+      const value=await apiGet(base+'wallet/adjustments/'+id(operation));
+      if(!valid(r))return;
+      const op=value.operationId;
+      lookup.replaceChildren(record(value));
+      if(value.local&&value.dsStatus==='available'&&(value.canReconcile||value.canReplay)){
+        const replay=value.canReplay===true&&!value.canReconcile;
+        const action=label(replay?'replayOriginal':'recoverReceipt');
+        lookup.append(act(action,()=>confirmSheet(action,{operationId:op,...value.local},()=>write('wallet/adjustments/'+id(op)+'/reconcile',
+          {replay,confirm:true},replay?'wallet_replay:'+op:null))));
+      }
+      if(pending&&pending===op&&['posted','failed','reversed'].includes(value.local?.state)&&!value.canReconcile&&value.dsStatus==='available'){
+        lookup.append(act(tr('确认对账结果','Acknowledge result','照合結果を確認'),()=>{
+          if(localStorage.getItem(lockKey())===op)localStorage.removeItem(lockKey());
+          return load();
+        }));
+      }
+      lookup.scrollIntoView({block:'nearest'});
+    };
+    if(pending)body.append(el('strong','ctl-chip',stateLabel('reconcile_required')+' · '+pending),act(label('reconciliation'),()=>go('reconciliation')));
+    body.append(form([text('operationId',true,'text',pending||'')],label('originalOperation'),(p,r)=>showOperation(p.operationId,r)),lookup,list);
+    const data=await apiGet(base+'wallet/adjustments/pending?limit=50&page='+pendingPage);
+    if(!valid(run))return;
+    const ops=data.pending;
+    if(ops.length)list.append(el('h3','',label('pendingList')));
+    for(const op of ops)list.append(act(op.operationId+' · '+op.targetUserId+' · '+show('amountMicros',op.amountMicros),r=>showOperation(op.operationId,r)));
+    if(pendingPage>1)list.append(act(tr('上一页未决操作','Previous pending operations','前の保留一覧'),()=>{pendingPage--;return load();}));
+    if(ops.length===50)list.append(act(tr('下一页未决操作','Next pending operations','次の保留一覧'),()=>{pendingPage++;return load();}));
+    const blocked=pending||pendingPage>1||ops.length===50||ops.some(o=>o.actorUserId===state.account.id||o.actor_user_id===state.account.id);
+    if(blocked&&!pending)list.append(el('p','ctl-status',tr('请先核对未决操作。','Review pending operations first.','先に保留中の操作を確認してください。')));
+    if(!blocked)await walletTarget(run);
+    if(!valid(run))return;
+    body.append(el('h3','',tr('调账历史','Adjustment history','調整履歴')));
+    for(const item of d.adjustments){
+      const op=item.operationId||item.operation_id;
+      const row=summary(op+' · '+stateLabel(item.state)+' · '+show('amountMicros',item.amountMicros??item.amount_micros),record(item),
+        act(label('receipt'),r=>showOperation(op,r)));
+      if(item.state==='posted'&&!blocked&&!item.source_posting_id&&!item.sourcePostingId)row.append(form([note()],label('reverse'),p=>{
+        const operationId=crypto.randomUUID();
+        confirmSheet(label('reverse'),{...item,...p,operationId},()=>write('wallet/adjustments/'+id(item.id)+'/reverse',{...p,operationId},'wallet_reverse:'+item.id,'POST',operationId));
+      }));
+      body.append(row);
+    }
+    if(!d.adjustments.length)body.append(record([]));
+  }
+  async function wallet(k,d){
+    if(k==='adjustments')return adjustments(d,epoch);
+    if(k==='wallet'||k==='reconciliation')body.append(act(label('adjustments'),()=>go('adjustments')));
+    if(k==='orders'&&d.dsStatus==='available'){
+      const result=el('div');
+      const detail=async(orderId,run)=>{
+        const data=await apiGet(base+'wallet/orders/'+id(orderId));
+        if(!valid(run))return;
+        result.replaceChildren(record(data),mutate('wallet/orders/review',label('confirm'),[
+          {...text('orderId',true,'text',orderId),readOnly:true},select('decision',['resolve_dispute','refund_required','cancel']),text('note')],p=>'recharge_review:'+p.orderId));
+        result.scrollIntoView({block:'nearest'});
+      };
+      body.append(form([text('orderId')],tr('查询 DS 订单','Find DS order','DS 注文検索'),(p,run)=>detail(p.orderId,run)),result);
+      for(const order of d.dsOrders||[])body.append(act(order.orderId+' · '+show('amountMicros',order.amountMicros),r=>detail(order.orderId,r),'button-ghost'));
+      body.append(record({aerisOrders:d.aerisOrders,aerisRefunds:d.aerisRefunds}));return;
+    }
     if(k==='reconciliation'&&d.dsStatus==='available')body.append(summary(label('release'),
       mutate('wallet/reconciliation/resolve',label('confirm'),[text('holdId'),{...text('evidenceDigest'),minLength:64,maxLength:64},note()],p=>'reconcile:'+p.holdId,p=>({...p,resolution:'release_no_charge'}))));
     body.append(record(d));
   }
+  function commercialSettings(d){
+    const active=d.active;
+    const fields=d.fieldRegistry;
+    const editor=el('div');
+    body.append(el('h3','',label('active')+' · v'+active.versionNumber),record({
+      status:active.status,scope:active.scope,effectiveAt:active.effectiveAt,dsSyncStatus:active.dsSyncStatus,
+    }),editor);
+    function edit(version){
+      const draft=version.status==='draft';
+      const changes=[];
+      const f=form([{...note(),value:draft?version.reason:''}],label('saveDraft'),async(p,run)=>{
+        const patch={};
+        for(const {entry,key,field} of changes){
+          const value=field.valueAsNumber;
+          if(!Number.isFinite(value)||!field.checkValidity())throw Error(label(key));
+          if(value!==active.config[entry.module][key]){
+            patch[entry.module]??={};patch[entry.module][key]=value;
+          }
+        }
+        if(!Object.keys(patch).length)throw Error(tr('未修改参数。','No changes.','変更がありません。'));
+        const saved=await api(base+'config/drafts',{scope:'both',patch,reason:p.reason,draftId:draft?version.id:undefined});
+        if(!valid(run))return;
+        await load();
+        if(valid(run+1)){
+          const row=Array.from(body.querySelectorAll('[data-version]')).find(n=>n.dataset.version===saved.id);
+          if(row){row.open=true;row.scrollIntoView({block:'nearest'});}
+        }
+      });
+      f.dataset.draft='settings-'+version.id;
+      const search=inputFor(text('configSearch',false,'search'));
+      const groups=new Map();
+      for(const entry of fields){
+        const [group,key]=entry.key.split('.');
+        if(group!==entry.module||!Object.hasOwn(version.config[group]||{},key))continue;
+        const value=version.config[group][key];
+        if(!groups.has(group))groups.set(group,el('fieldset','ctl-settings',el('legend','',label(group))));
+        const title=label(key)+' · '+show(key,active.config[group][key]);
+        let row;
+        if(entry.editable===true&&entry.classification==='editable'&&typeof value==='number'){
+          const decimal=/factor|multiplier/.test(entry.unit);
+          row=inputFor({...num(entry.key,value,entry.min??(decimal?0.000001:0)),title:title+' ('+entry.unit+')',max:entry.max,step:decimal?'any':1});
+          const field=row.querySelector('input');
+          changes.push({entry,key,field});
+        }else row=el('p','meta-line',title+' · '+label(entry.classification==='pending_integration'?'pendingIntegration':'fixedRule'));
+        row.dataset.search=(entry.key+' '+title+' '+label(group)).toLocaleLowerCase();
+        groups.get(group).append(row);
+      }
+      search.oninput=()=>{
+        const q=search.querySelector('input').value.trim().toLocaleLowerCase();
+        for(const group of groups.values()){
+          for(const row of group.querySelectorAll('[data-search]'))row.hidden=!row.dataset.search.includes(q);
+          group.hidden=!group.querySelector('[data-search]:not([hidden])');
+        }
+      };
+      f.addEventListener('invalid',()=>{search.querySelector('input').value='';search.oninput();},true);
+      f.prepend(...groups.values());
+      editor.replaceChildren(el('h4','',label('edit')+' · v'+version.versionNumber),search,f);
+    }
+    edit(active);
+    const history=[...d.versions];
+    if(active.versionNumber>0&&d.baseline)history.push({versionNumber:0,config:d.baseline,status:'baseline',scope:'both'});
+    for(const version of history){
+      const row=summary('v'+version.versionNumber+' · '+stateLabel(version.status)+' · '+label(version.scope),
+        record({reason:version.reason,effectiveAt:version.effectiveAt,dsSyncStatus:version.dsSyncStatus,
+          createdBy:version.createdBy,publishedBy:version.publishedBy,diff:version.diff,impact:version.impact}));
+      row.dataset.version=version.id;
+      if(version.status==='draft'){
+        row.append(act(label('edit'),()=>{edit(version);editor.scrollIntoView({block:'start'});}));
+        const preview=form([instant('effectiveAt'),{...note(),value:version.reason}],label('preview'),async(p,run)=>{
+          if(p.effectiveAt&&Date.parse(p.effectiveAt)<=Date.now())throw Error(tr('请选择未来时间或留空。','Choose a future time or leave blank.','未来の日時を指定するか空欄にしてください。'));
+          const data=await api(base+'config/drafts/'+id(version.id)+'/preview',{effectiveAt:p.effectiveAt||''});
+          if(!valid(run))return;
+          if(data.preview.baseVersion!==active.versionNumber||data.preview.configSha256!==version.configSha256||!data.confirmationToken)
+            throw Error(tr('版本已变动，请刷新后重新核对。','Version changed. Refresh and review.','版が変わりました。更新して確認してください。'));
+          confirmSheet(label('publish'),{...data.preview,reason:p.reason},()=>write('config/publish',{
+            ...p,draftId:version.id,confirmationToken:data.confirmationToken,confirm:true},'config_publish:'+version.id));
+        });
+        preview.dataset.draft='publish-'+version.id;row.append(preview);
+      }else if(version.status==='baseline'||version.status==='superseded'&&version.publishedAt){
+        row.append(form([note()],label('rollback'),p=>{
+          const diff=[];
+          for(const {key:path} of fields){
+            const [group,key]=path.split('.');
+            const before=active.config[group]?.[key],after=version.config[group]?.[key];
+            if(before!==after)diff.push({path,before,after});
+          }
+          const targetVersionNumber=version.versionNumber;
+          confirmSheet(label('rollback'),{...p,targetVersionNumber,diff},()=>write('config/rollback',{...p,targetVersionNumber,confirm:true},'config_rollback:'+targetVersionNumber));
+        }));
+      }
+      body.append(row);
+    }
+    body.append(summary(label('auditTrail'),record(d.audits)));
+  }
   function config(d){
+    if(d.editable===true&&d.connected===true&&Array.isArray(d.fieldRegistry))return commercialSettings(d);
     body.append(el('p','ctl-status',tr(
       '仅供核对。下列配置尚未接入业务，无法编辑。实际收费、权益和保留期限以对应业务规则为准。',
       'Read only. These reference values are not connected to live services. Each service applies its own billing, access and retention rules.',
@@ -593,10 +875,15 @@ export function mountControlCenter(root,host){
   }
   function finance(k,d){
     if(k==='finance'){
-      body.append(el('strong','ctl-chip',stateLabel(d.completeness)),el('p','meta-line',tr('充值属于负债，赠额面值不计入收入。经营统计不用于报税。','Deposits are liabilities. Gifts are excluded from revenue. For operations only.','入金は負債です。付与額は収益に含めません。経営管理用の集計です。')));
+      const hasDsCosts=d.dsStatus==='available'&&Number.isFinite(d.costs?.dsTotalCalls);
+      const complete=hasDsCosts&&d.profitability?.isComplete===true;
+      if(!complete)body.append(el('p','ctl-status',tr('成本不完整，暂不计算双站利润和盈亏平衡。','Costs are incomplete. Combined profit and break-even are unavailable.','費用が不明のため両サイトの利益と損益分岐点は表示できません。')));
+      body.append(el('strong','ctl-chip',stateLabel(complete?d.completeness:'incomplete_unknown')),el('p','meta-line',tr('充值属于负债，赠额面值不计入收入。经营统计不用于报税。','Deposits are liabilities. Gifts are excluded from revenue. For operations only.','入金は負債です。付与額は収益に含めません。経営管理用の集計です。')));
       const line=el('div','action-row compact');
-      for(const fmt of ['csv','json'])line.append(act(tr('导出 ','Export ','出力 ')+fmt.toUpperCase(),async run=>{
-        const r=await fetch(base+'finance/export?'+new URLSearchParams({...query,format:fmt}),{cache:'no-store',redirect:'error',headers:accountSessionHeaders(owner)});
+      const granularity=inputFor(select('granularity',['summary','daily','monthly']));
+      if(hasDsCosts)line.append(granularity);
+      if(hasDsCosts)for(const fmt of ['csv','json'])line.append(act(tr('导出 ','Export ','出力 ')+fmt.toUpperCase(),async run=>{
+        const r=await fetch(base+'finance/export?'+new URLSearchParams({...requestParams(),format:fmt,granularity:granularity.querySelector('select').value}),{cache:'no-store',redirect:'error',headers:accountSessionHeaders(owner)});
         if(!r.ok)throw Object.assign(Error(r.statusText),{status:r.status});
         const file=await r.blob();
         if(!valid(run))return;
@@ -604,7 +891,10 @@ export function mountControlCenter(root,host){
         setTimeout(()=>URL.revokeObjectURL(link.href),30000);
       }));
       body.append(line);
-      for(const section of ['cashflow','liability','revenue','gifts','costs','profitability','breakEven'])body.append(el('h3','',label(section)),record(d[section]));
+      const sections=['cashflow','liability','revenue','gifts','costs'];
+      if(complete)sections.push('profitability','breakEven');
+      for(const section of sections)body.append(el('h3','',label(section)),record(d[section]));
+      for(const key of ['dailyTrend','monthlyTrend'])if(d[key])body.append(summary(label(key),record(d[key])));
       return;
     }
     function expense(x={}){
@@ -673,7 +963,7 @@ export function mountControlCenter(root,host){
       body.append(row);
     }
   }
-  function render(k,d){
+  async function render(k,d){
     if(k==='overview'){
       const top=el('div','ctl-headline');
       for(const [field,v] of [['deduplicatedActiveUsers',d.dedup.deduplicatedActiveUsers],['sharedActiveUsers',d.dedup.sharedActiveUsers],
@@ -682,14 +972,19 @@ export function mountControlCenter(root,host){
       }
       body.append(top,record({aeris:d.aeris,ds:d.ds,risks:d.risks}),summary(label('dedup'),record(d.dedup)));
     }else if(k==='users')people(d);
-    else if(['wallet','orders','ledger','adjustments','reconciliation'].includes(k))wallet(k,d);
+    else if(['wallet','orders','ledger','adjustments','reconciliation'].includes(k))await wallet(k,d);
     else if(k==='config')config(d);
     else if(['expenses','finance'].includes(k))finance(k,d);
     else if(k==='alerts')alerts(d);
     else if(k==='support')support(d);
     else if(k==='ai'){
       body.append(el('p','ctl-chip',tr('GPT 赠额硬上限','GPT grant cap','GPT 付与上限')+' · US$'+d.guardrails.openaiGrantHardCapUsd+' · '+tr('禁止现金补足','No cash backfill','現金補填なし')),record(d));
-      if(d.dsStatus==='available')body.append(mutate('ai/models/policy',label('save'),[text('modelId'),check('enabled'),note()],p=>'model_policy:'+p.modelId));
+      if(d.dsStatus==='available'&&d.ds?.models?.length){
+        const models=d.ds.models;
+        const f=mutate('ai/models/policy',label('save'),[select('modelId',models.map(m=>m.id)),check('enabled'),note()],p=>'model_policy:'+p.modelId);
+        const update=()=>{f.elements.enabled.checked=!!models.find(m=>m.id===f.elements.modelId.value)?.enabled;};
+        f.elements.modelId.addEventListener('change',update);update();body.prepend(f);
+      }
     }else if(k==='storage'){
       const result=el('div');
       body.append(record(d),form([text('subject')],label('search'),async(p,run)=>{
@@ -715,6 +1010,16 @@ export function mountControlCenter(root,host){
         const x=await apiGet(base+'audit/verify');
         if(valid(run))output.textContent=(x.valid?tr('验证通过','Verified','検証済み'):tr('校验失败','Invalid','検証失敗'))+' · '+x.checked+(x.brokenSeq?' / '+x.brokenSeq:'');
       }),output,record(d.entries));
+    }else if(k==='dsAudit')body.append(record(d.entries));
+    else if(k==='ops'){
+      const {disasterRecovery:dr,scheduler,...other}=d;
+      body.append(el('h3','',label('scheduler')));
+      if(scheduler?.endedAt){
+        const {reason,status,...times}=scheduler;
+        body.append(el('strong','ctl-chip',label(status)+(scheduler.exitCode?' · '+label(reason):'')),record(times));
+      }else body.append(el('p','ctl-status',tr('未收到可验证的调度回执。','No verifiable scheduler receipt.','検証可能な実行記録がありません。')));
+      body.append(record(other),el('h3','',label('disasterRecovery')),
+        el('p','ctl-status',tr('历史回执不代表当前调度健康。','Past receipts do not establish current scheduler health.','過去の記録から現在の稼働状況は判断できません。')),record(dr));
     }else body.append(record(d));
   }
   new MutationObserver(()=>{

@@ -9,7 +9,7 @@ import { issueCode } from "../../functions/_lib/task67-codes.mjs";
 const out = ".wrangler/task67";
 await mkdir(out, { recursive: true });
 const secret = randomBytes(32).toString("base64url");
-const calls = [];
+const calls = [], statements = [];
 const server = createServer(async (req,res) => {
   const chunks=[];
   for await (const c of req) chunks.push(c);
@@ -19,6 +19,14 @@ const server = createServer(async (req,res) => {
   const canonical=["ds-shared-wallet-v1",data.issuer,target,"fixture",req.headers["x-ds-time"],body].join("\n");
   assert.equal(req.headers["x-ds-proof"],createHmac("sha256",secret).update(canonical).digest("base64url"));
   assert.equal(data.subject,"t40base");
+  // Each checkout reads a statement. It must never carry a payment intent.
+  if (data.action === "statement") {
+    assert.deepEqual(data,{subject:"t40base",action:"statement",filter:"all",cursor:"",giftAfter:0,issuer:data.issuer});
+    statements.push(data);
+    res.writeHead(503).end();
+    return;
+  }
+  assert.equal(data.action,"membership");
   calls.push(data);
   res.setHeader("Content-Type","application/json");
   res.end(JSON.stringify({...data,ok:true,state:"settled",giftMicros:0,paidMicros:data.amountMicros,creditMicros:0}));
@@ -100,12 +108,15 @@ try {
           assert.equal((await changed).status(),200);
           const row=await db.prepare("SELECT enabled FROM task67_subscriptions WHERE user_id='t40base'").first();
           assert.equal(row.enabled,0);
+          assert.equal(statements.length,7);
           assert.equal(calls.length,1);
           assert.equal(calls[0].amountMicros,30000000);
           await p.screenshot({path:out+"/orders.png",fullPage:true});
         }
         await p.close();
       }
+      assert.equal(statements.length,13);
+      assert.equal(calls.length,1);
       assert.deepEqual(errors,[]);
     } finally {await browser.close();}
   },{compareBaseline:false,requestEnv:(request,env)=>({...env,TASK67_WALLET_ENABLED:"true",DS_SHARED_WALLET_ENABLED:"true",

@@ -215,7 +215,7 @@ async function executeRoute(context, descriptor, account) {
     return response({ ok: true, ...await inviteAction(db, account, context.env, payload) }, 200, context);
   }
   if (path === "/api/membership/purchase") {
-    requireAllowedFields(payload, new Set(["plan", "trial_language", "key", "auto_renew"]));
+    requireAllowedFields(payload, new Set(["plan", "trial_language", "key", "auto_renew", "expected_cents"]));
     return response({ ok: true, ...await purchase(db, context.env, account, payload) }, 200, context);
   }
   if (path === "/api/membership/renewal") {
