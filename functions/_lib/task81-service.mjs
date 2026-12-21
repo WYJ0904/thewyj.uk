@@ -4,7 +4,7 @@ import { POINTS_BY_ID } from "./task26-catalog.mjs";
 import { readMastery } from "./task26-service.mjs";
 import { membershipForBilling } from "./task67-entitlements.mjs";
 import { limits, metered, recoverAi, unified } from "./task70-ai.mjs";
-import { basic, gptError, selectedModel, selectable } from "./task70-providers.mjs";
+import { basic, gpt, gptError, meters, pricesFor, selectedModel, selectable } from "./task70-providers.mjs";
 import { admitSql, sharedBase, sharedEnabled, storageV1 } from "./task71-storage.mjs";
 import { protectedStorage } from "./task72-renewals.mjs";
 import { revokeShare } from "./task22-service.mjs";
@@ -416,6 +416,14 @@ export async function quoteTask81Action(context, actor, input, ports = {}) {
         requires_confirmation: false,
         reason: option?.reason || "model_unavailable",
       };
+    }
+    if (model === gpt) {
+      try { await pricesFor(env, member, meters(model, {max_tokens:1}), Date.now()); }
+      catch (error) {
+        const reason = gptError(error);
+        if (reason) throw new Task81Error(reason, "GPT 暂不可用", 409);
+        throw error;
+      }
     }
     return {
       action,

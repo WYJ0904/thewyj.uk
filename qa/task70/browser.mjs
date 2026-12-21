@@ -103,6 +103,13 @@ try {
               await page.locator('#sidebarLanguage select').evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}));},lang);
             await page.locator('#aiModelNotice').filter({hasText:phrases[i]}).waitFor();
             assert.equal(await page.inputValue('#aiChoice'),'gpt-5.4-mini');
+            const translated=await page.evaluate(async code=>{
+              const { responseMessage }=await import('/js/core/api.js');
+              return ['gpt_failed',code.endsWith('UNVERIFIED')?'gpt_pending':'gpt_exhausted']
+                .map(code=>responseMessage({code,error:'fallback'},'/api/knowledge/qa/ask'));
+            },code);
+            assert.equal(translated[1],await page.innerText('#aiModelNotice'));
+            assert.ok(translated[0].includes(['GPT 调用失败','GPT request failed','呼び出しに失敗'][i]));
             assert.ok(await page.locator('#aiAllowance').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
             await page.locator('#aiAllowance').screenshot({path:'.wrangler/task70/'+code+'-'+width+'-'+lang+'.png'});
           }
