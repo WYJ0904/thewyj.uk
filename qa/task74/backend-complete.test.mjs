@@ -545,6 +545,21 @@ test('Task74 Aeris complete backend: RBAC, root protection, adjustments, config,
   assert.equal(emailDeliv?.status, 'skipped_unconfigured');
   assert.ok(dsState.telegramTexts.some(txt => txt.includes('[REDACTED_TOKEN]') && !txt.includes('SECRET_JWT_1234567890_TOKEN')));
 
+  // Exercise the existing transactional mail path without sending external mail.
+  const envelopes=[];
+  const withMail={...env,EMAIL_SENDING_ENABLED:'true',EMAIL_TRANSPORT:'binding',EMAIL:{
+    send:async payload=>{envelopes.push(payload);return {queued:['ops@example.com']};}
+  }};
+  const resolved=await handleTask74Request(
+    makeContext(withMail,'/api/admin/v74/alerts/t74alt_secret_test/action',{method:'POST',token:admin.token,body:{action:'resolve',note:'local only'}}),
+    {transport:mockTransport},
+  );
+  assert.equal(resolved.status,200);
+  assert.equal(envelopes.length,1);
+  assert.ok(!JSON.stringify(envelopes).includes('SECRET_JWT_1234567890_TOKEN'));
+  const receipt=await db.prepare("SELECT status,sent_at FROM task74_alert_deliveries WHERE event_id='t74alt_secret_test' AND channel='email' AND event_phase='resolved'").first();
+  assert.deepEqual(receipt,{status:'queued',sent_at:''});
+
   // Second evaluation merges into existing alert instead of duplicating!
   const eval2 = await (await call('/api/admin/v74/alerts/evaluate', { method: 'POST', token: admin.token })).json();
   assert.equal(eval2.opened, 0);

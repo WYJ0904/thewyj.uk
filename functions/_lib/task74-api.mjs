@@ -74,6 +74,7 @@ import {
   updateModelPolicy,
 } from './task74-domains.mjs';
 import {
+  alertEmailAvailable,
   evaluateTask74Alerts,
   getAlertChannelConfigs,
   listAlerts,
@@ -429,11 +430,15 @@ export async function handleTask74Request(context, deps = {}) {
     // 8. Alert Center
     if (sub === '/alerts' && method === 'GET') {
       const { page, limit } = parsePagination(url.searchParams);
-      return reply(await listAlerts(db, {
+      const result = await listAlerts(db, {
         status: url.searchParams.get('status') || 'all',
         severity: url.searchParams.get('severity') || 'all',
         page, limit,
-      }));
+      });
+      return reply({...result, providers: {
+        telegram: Boolean(context.env.TASK44_TELEGRAM_BOT_TOKEN),
+        email: Boolean(emailSender || alertEmailAvailable(context.env)),
+      }});
     }
     if (sub === '/alerts/channels' && method === 'GET') {
       return reply({ channels: await getAlertChannelConfigs(db) });

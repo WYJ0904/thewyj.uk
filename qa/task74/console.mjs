@@ -4,7 +4,13 @@ import {withLocalApp} from '../task40/browser-local.mjs';
 import {mkdir} from 'node:fs/promises';
 const out='.wrangler/task74';
 await mkdir(out,{recursive:true});
-await withLocalApp(async({after,db,password,errors})=>{
+await withLocalApp(async({after,db,password,errors,env})=>{
+  const t=Date.now();
+  await env.WYJ_STORAGE.put('task75/ops/scheduler-v1.json',JSON.stringify({
+    schema:'task75.scheduler.v1',observedAt:t,endedAt:t-1000,lastFullAt:t-3000,lastFinanceAt:t-2000,
+    nextRunAt:t+360000,exitCode:0,reason:'ok',releases:{aeris:{sha:'a'.repeat(40),run:42,ci:'success',
+      deployed:'b'.repeat(40),pages:'success',version:'11111111-2222-3333-4444-555555555555'}}
+  }));
   const browser=await chromium.launch({channel:'msedge'});
   try{
     async function login(username,width){
@@ -42,6 +48,12 @@ await withLocalApp(async({after,db,password,errors})=>{
       await wait(path,()=>tab(k));
       await center.locator('.ctl-body > *').first().waitFor();
       assert.ok(await center.evaluate(e=>e.scrollWidth<=e.clientWidth+1),k);
+      if(k==='ops'){
+        await center.getByText('主线检查与线上提交不同。').waitFor();
+        assert.equal(await center.getByText('CI · success · aaaaaaaa').getAttribute('href'),'https://github.com/WYJ0904/thewyj.uk/actions/runs/42');
+        await center.getByText('Pages · success · bbbbbbbb · 11111111').waitFor();
+        await center.getByText('Pages · 未获取').waitFor();
+      }
       if(k==='config'){
         const settings=center.locator('[data-draft^="settings-"]');
         await settings.waitFor();
@@ -55,7 +67,21 @@ await withLocalApp(async({after,db,password,errors})=>{
       if(k==='audit')await wait('audit/verify',()=>center.locator('.ctl-body button').first().click());
     }
     await wait('alerts',()=>tab('alerts'));
-    const channel=center.locator('.ctl-fold').filter({has:p.locator('input[name=escalationMinutes]')});
+    for(const name of ['telegram','email']){
+      const form=center.locator('form[data-channel="'+name+'"]');
+      await center.locator('.ctl-fold').filter({has:p.locator('form[data-channel="'+name+'"]')}).locator('summary').first().click();
+      assert.equal(await form.locator('[name=enabled]').isChecked(),false);
+      await form.locator('[name=recipients]').fill(name==='telegram'?'-123456':'ops@example.com');
+      await form.locator('[type=submit]').click();
+      await center.locator('dialog input[name=confirm]').check();
+      await center.locator('dialog button').last().click();
+      await p.fill('#task27Prompt input[name=password]',password);
+      await wait('alerts/channels/'+name,()=>p.click('#task27Prompt button[type=submit]'));
+      const row=await db.prepare('SELECT enabled,recipients_json FROM task74_alert_channel_configs WHERE channel=?').bind(name).first();
+      assert.equal(row.enabled,0);
+      assert.deepEqual(JSON.parse(row.recipients_json),[name==='telegram'?'-123456':'ops@example.com']);
+    }
+    const channel=center.locator('.ctl-fold').filter({has:p.locator('form:not([data-channel]) input[name=escalationMinutes]')});
     await channel.locator('summary').click();
     await channel.locator('input[name=throttleMinutes]').fill('23');
     await channel.locator('button[type=submit]').click();

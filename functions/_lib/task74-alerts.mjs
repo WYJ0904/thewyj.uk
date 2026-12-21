@@ -1,3 +1,4 @@
+import { cleanEmailAddress, emailSendingEnabled, resolveEmailTransport, sendTransactionalEmail } from './email-service.mjs';
 import {
   Task74Error,
   appendTask74Audit,
@@ -9,6 +10,10 @@ import {
 const SEVERITY_RANK = { info: 1, warn: 2, error: 3, critical: 4 };
 const VALID_CHANNELS = ['in_app', 'telegram', 'email'];
 const VALID_SEVERITIES = ['info', 'warn', 'error', 'critical'];
+
+export function alertEmailAvailable(env) {
+  return Boolean(env.EMAIL_SEND?.send || (emailSendingEnabled(env) && resolveEmailTransport(env) !== 'unconfigured'));
+}
 
 function sanitizeAlertText(input) {
   return String(input || '')
@@ -52,6 +57,16 @@ export async function updateAlertChannelConfig(context, actor, channel, payload)
   const throttleMinutes = Number(payload.throttleMinutes ?? 15);
   const recipients = Array.isArray(payload.recipients)
     ? payload.recipients.slice(0, 20).map(r => String(r).trim()).filter(Boolean) : [];
+  if (channel !== 'in_app') {
+    if (recipients.length > 1 || (enabled && !recipients.length) ||
+        (recipients.length && channel === 'telegram' && !/^-?[1-9]\d{0,18}$/.test(recipients[0]))) {
+      throw new Task74Error('invalid_alert_recipient', '请指定一个有效的授权接收人', 400);
+    }
+    if (channel === 'email' && recipients.length) {
+      try { recipients[0] = cleanEmailAddress(recipients[0]); }
+      catch { throw new Task74Error('invalid_alert_recipient', '无效的接收邮箱', 400); }
+    }
+  }
   if (!VALID_SEVERITIES.includes(minSeverity) || !['immediate', 'digest'].includes(mode)
     || !Number.isSafeInteger(escalationMinutes) || escalationMinutes < 1 || escalationMinutes > 1440
     || !Number.isSafeInteger(throttleMinutes) || throttleMinutes < 1 || throttleMinutes > 1440) {
@@ -163,7 +178,7 @@ async function deliverToChannel(env, channelConfig, event, phase, { transport = 
   }
   if (channel === 'email') {
     const to = channelConfig.recipients[0];
-    if (!to || (!emailSender && !env.EMAIL_SEND)) {
+    if (!to || (!emailSender && !alertEmailAvailable(env))) {
       return { status: 'skipped_unconfigured', providerMessageId: '', errorCode: 'email_not_configured' };
     }
     try {
@@ -173,6 +188,15 @@ async function deliverToChannel(env, channelConfig, event, phase, { transport = 
           ? { status: 'sent', providerMessageId: String(res.id || 'mail-ok'), errorCode: '' }
           : { status: 'failed', providerMessageId: '', errorCode: String(res?.error || 'email_send_failed') };
       }
+      if (!env.EMAIL_SEND?.send) {
+        const result = await sendTransactionalEmail(env, {
+          kind:'admin_service_notice', to, subject:'[Aeris Alert] '+sanitizeAlertText(event.title), text,
+          idempotencyKey:'task74:'+ (event.event_id || event.id) + ':' + phase + ':' + (event.attempts || 0),
+        });
+        const status = result.ok && result.delivery_status === 'delivered' ? 'sent'
+          : result.ok && result.delivery_status === 'queued' ? 'queued' : 'failed';
+        return {status,providerMessageId:result.delivery_id || '',errorCode:status==='failed'?'email_failed':''};
+      }
       const result = await env.EMAIL_SEND.send({
         from: env.WYJ_EMAIL_FROM || 'alerts@thewyj.uk',
         to,
@@ -180,7 +204,9 @@ async function deliverToChannel(env, channelConfig, event, phase, { transport = 
         text,
       });
       return { status: 'sent', providerMessageId: String(result?.id || 'email-sent'), errorCode: '' };
-    } catch {
+    } catch (error) {
+      if (error.details?.outcome_unknown || ['sending','unknown'].includes(error.details?.delivery_status))
+        return {status:'sending',providerMessageId:error.details.delivery_id || '',errorCode:'email_receipt_pending'};
       return { status: 'failed', providerMessageId: '', errorCode: 'email_network_error' };
     }
   }
@@ -412,7 +438,7 @@ export async function retryAlertDeliveries(context, actor, { eventId = null, tra
   const retried = [];
   for (const row of failed) {
     const cfg = channels.get(row.channel);
-    if (!cfg) continue;
+    if (!cfg?.enabled || (row.channel !== 'in_app' && row.recipient_ref !== cfg.recipients[0]?.slice(0,64))) continue;
     const res = await deliverToChannel(context.env, cfg, row, row.event_phase, { transport, emailSender });
     const attempts = Number(row.attempts) + 1;
     const nextRetry = res.status === 'failed' && attempts < 4
