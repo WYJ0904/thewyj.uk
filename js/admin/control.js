@@ -377,14 +377,17 @@ export function parseAdjustmentYuan(value){
 function walletFailure(code){
   switch(String(code||'').toUpperCase()){
     case 'USER_NOT_FOUND':return tr('找不到用户。','User not found.','ユーザーが見つかりません。');
-    case 'ACCOUNT_DELETED':case 'ACCOUNT_ERASED':return tr('账户已注销。','Account closed.','退会済みです。');
-    case 'ACCOUNT_SUSPENDED':case 'WALLET_FROZEN':case 'TARGET_UNAVAILABLE':return tr('账户已停用或钱包被冻结。','Account suspended or wallet frozen.','アカウント停止またはウォレット凍結中です。');
+    case 'TARGET_DELETED':case 'ACCOUNT_DELETED':case 'ACCOUNT_ERASED':return tr('账户已注销。','Account closed.','退会済みです。');
+    case 'TARGET_SUSPENDED':case 'ACCOUNT_SUSPENDED':case 'WALLET_FROZEN':case 'TARGET_UNAVAILABLE':return tr('账户已停用或钱包被冻结。','Account suspended or wallet frozen.','アカウント停止またはウォレット凍結中です。');
     case 'FORBIDDEN':case 'ADMIN_REQUIRED':return tr('权限不足。','Insufficient permissions.','権限がありません。');
     case 'TARGET_NOT_FOUND':case 'WALLET_NOT_INITIALIZED':return tr('共享钱包尚未初始化。','Shared wallet not initialized.','共有ウォレットが未初期化です。');
     case 'INSUFFICIENT_FUNDS':return tr('可用余额不足，请核对预占。','Insufficient available funds. Check holds.','利用可能残高が不足しています。保留額を確認してください。');
+    case 'DS_ONBOARDING_PENDING':return tr('DS 账户尚未完成注册。','DS registration is incomplete.','DS の登録が未完了です。');
+    case 'MERGE_LOCKED':case 'ERASURE_FENCED':return tr('账户合并或注销处理中，钱包操作暂停。','Wallet locked during account merge or closure.','統合・退会処理中のため操作できません。');
+    case 'IDENTITY_CONFLICT':return tr('两站身份冲突，请先核对关联。','Check the conflicting account link.','連携アカウントが一致しません。');
     case 'WALLET_INELIGIBLE':case 'INELIGIBLE':return tr('该账户没有共享钱包资格。','Account not eligible for a shared wallet.','共有ウォレットの利用資格がありません。');
     case 'INVALID_GIFT_EXPIRY':return tr('请选择 1 天至 10 年内的到期时间。','Choose an expiry between 1 day and 10 years away.','有効期限は1日後から10年後までです。');
-    case 'DS_UNAVAILABLE':case 'SERVICE_UNAVAILABLE':return tr('DS 服务暂不可用。','DS service unavailable.','DS サービスを利用できません。');
+    case 'UNAVAILABLE':case 'DS_UNAVAILABLE':case 'SERVICE_UNAVAILABLE':return tr('DS 服务暂不可用。','DS service unavailable.','DS サービスを利用できません。');
     default:if(/signature|signed_request/i.test(code))return tr('跨站签名未通过。','Cross-site signature rejected.','サイト間署名が無効です。');
   }
 }
@@ -406,7 +409,7 @@ export function mountControlCenter(root,host,switchAdminView){
   const original={
     directory:'用户管理|User directory|ユーザー管理',requests:'admin.requests',
     costs:'admin.cost',public:'内容管理|Manage content|コンテンツ管理',
-    monitor:'监控|Monitoring|モニタリング',history:'站内日志|Site logs|サイトログ',
+    monitor:'admin.diagnostics',history:'站内日志|Site logs|サイトログ',
   };
   root.append(navigation,filters,status,body);status.role='status';
   const admin=document.getElementById('adminPanel');
