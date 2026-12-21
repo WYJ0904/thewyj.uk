@@ -127,7 +127,9 @@ def execute(args, tag):
                 protected.add(n)
             versions.append({
                 "root": n, "parts": parts(root), "finance": root["finance"],
-                "verified": verified, "at": at, **retention_terms(root["capture"]),
+                "verified": verified, "at": at,
+                # Pre-v3 archives predate commercial policy snapshots.
+                **(retention_terms(root["capture"]) if root.get("finance_version", 2) >= 3 else {}),
             })
         record(
             {
