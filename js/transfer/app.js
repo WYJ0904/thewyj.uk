@@ -2753,6 +2753,7 @@ export function renderExpansionPanel(panel,state,language,submit) {
   };
   const label = item => item.kind==="metered" ? names.metered : names[item.kind]+" · "+size(item.bytes);
   const title = add("summary",tr("扩容与续费","Storage plans","容量と更新"));
+  const terms = state.terms ?? {minGb:10,maxGb:1000,stepGb:10,fixed:2,metered:2,member:1.6};
   const selected = state.selections ?? state.offers;
   const selection = (code,bytes) => {
     const item=selected.find(o=>o.code===code);
@@ -2852,10 +2853,10 @@ export function renderExpansionPanel(panel,state,language,submit) {
     const caption=add("label",tr("固定扩容总量（GB）","Total fixed storage to add (GB)","固定追加容量の合計（GB）"),group);
     const quantity=add("input","",caption);
     quantity.type="number";
-    quantity.min=quantity.step="10";
+    quantity.min=String(terms.minGb);quantity.max=String(terms.maxGb);quantity.step=String(terms.stepGb);
     quantity.inputMode="numeric";
     quantity.required=true;
-    quantity.value=String(current?.kind==="fixed"?current.bytes/1e9:10);
+    quantity.value=String(current?.kind==="fixed"?Math.min(terms.maxGb,Math.max(terms.minGb,current.bytes/1e9)):terms.minGb);
     const defer=()=>current && (current.kind!=="fixed" || quantity.valueAsNumber<=current.bytes/1e9);
     const choose=button(group,"",()=>{
       if (!quantity.reportValidity()) return;
@@ -2869,14 +2870,14 @@ export function renderExpansionPanel(panel,state,language,submit) {
     };
     quantity.oninput=update;
     update();
-    add("small",tr("每 10 GB 一档。固定和快传周期包一律按成本 ×2，降级或取消下期生效，本期不退款。",
-      "Choose in 10 GB steps. Fixed and recurring transfer packs cost 2× for everyone. Downgrades and cancellations apply next cycle without a refund.",
-      "10 GB単位。固定容量と転送の定期パックは一律原価の2倍です。減量・解約は次回から適用し、今期分の返金はありません。"),group);
+    add("small",terms.minGb+"–"+terms.maxGb+" GB · "+tr("每 10 GB 一档。固定和快传周期包按成本 ×"+terms.fixed+"，降级或取消下期生效，本期不退款。",
+      "Choose in 10 GB steps. Fixed and recurring transfer packs cost "+terms.fixed+"× for everyone. Downgrades and cancellations apply next cycle without a refund.",
+      "10 GB単位。固定容量と転送の定期パックは原価の"+terms.fixed+"倍です。減量・解約は次回から適用し、今期分の返金はありません。"),group);
   }
   if (state.offers.some(o=>o.kind==="metered") || current?.kind==="metered") {
-    const rate=add("p",tr("按量无需设置容量上限。普通用户按成本 ×2，付费会员 ×1.6。按新增占用预占本期剩余费用，按实际用量结算，受钱包余额和消费上限约束。",
-      "No capacity cap to set. Pay 2× cost, or 1.6× as a paid member. New usage places a hold for the rest of the cycle, subject to your wallet and spending limit. Only actual usage is charged.",
-      "容量上限の設定は不要です。通常は原価の2倍、有料会員は1.6倍です。残高と利用上限の範囲で増加分の残期間の料金を確保し、実際の利用量で精算します。"));
+    const rate=add("p",tr("按量无需设置容量上限。普通用户按成本 ×"+terms.metered+"，付费会员 ×"+terms.member+"。按新增占用预占本期剩余费用，按实际用量结算，受钱包余额和消费上限约束。",
+      "No capacity cap to set. Pay "+terms.metered+"× cost, or "+terms.member+"× as a paid member. New usage places a hold for the rest of the cycle, subject to your wallet and spending limit. Only actual usage is charged.",
+      "容量上限の設定は不要です。通常は原価の"+terms.metered+"倍、有料会員は"+terms.member+"倍です。残高と利用上限の範囲で増加分の残期間の料金を確保し、実際の利用量で精算します。"));
     actions.before(rate);
     if (current?.kind==="metered" && state.overBytes) {
       button(actions,tr("核对恢复费用","Review new hold","再開時の確保額を確認"),
