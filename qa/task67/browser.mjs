@@ -21,7 +21,7 @@ const server = createServer(async (req,res) => {
   assert.equal(data.subject,"t40base");
   // Each checkout reads a statement. It must never carry a payment intent.
   if (data.action === "statement") {
-    assert.deepEqual(data,{subject:"t40base",action:"statement",filter:"all",cursor:"",giftAfter:0,issuer:data.issuer});
+    assert.deepEqual(data,{subject:"t40base",action:"statement",filter:"all",cursor:"",giftAfter:0,autoInit:true,issuer:data.issuer});
     statements.push(data);
     res.writeHead(503).end();
     return;
