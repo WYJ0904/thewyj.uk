@@ -718,6 +718,11 @@ export function createKnowledgeController({
   };
   let documents = [];
   let disposeClip=null;
+  document.addEventListener("aeris-clip-erased",()=>{
+    disposeClip?.();disposeClip=null;
+    for(const doc of documents)delete doc.clip_note;
+    if(ownerId && !$("knowledgePage")?.classList.contains("hidden"))void loadOverview({skipSessionReload:true});
+  });
   function renderClip(enabled,readOnly){
     if(!enabled){disposeClip?.();disposeClip=null;return;}
     if(disposeClip){disposeClip.sync(documents,readOnly);return;}

@@ -512,6 +512,7 @@ try {
     assert.ok(cleanPre.body.job_id);
 
     // Erase finance AND notifications_cloud for User A
+    await db.prepare("INSERT INTO task83b_import_batches(id,user_id,idempotency_key,source_format,created_at,updated_at) VALUES('privacy-batch',?1,'privacy-check','generic_csv',?2,?2)").bind(userA,new Date().toISOString()).run();
     const grantFin = await getStepupGrant(tokenA, "privacy_data_delete");
     const eraseFin = await apiCall("/api/privacy/v1/erasure/commit", {
       token: tokenA,
@@ -525,6 +526,7 @@ try {
     });
     assert.equal(eraseFin.status, 200, JSON.stringify(eraseFin.body));
     assert.equal(eraseFin.body.request.status, "completed");
+    assert.equal(await db.prepare("SELECT count(*) n FROM task83b_import_batches WHERE user_id=?").bind(userA).first("n"),0);
 
     // Verify D1 wiped + logs redacted + User B intact
     assert.equal((await db.prepare("SELECT COUNT(*) AS cnt FROM task16_finance_transactions WHERE user_id = ?1").bind(userA).first()).cnt, 0);
@@ -654,6 +656,10 @@ try {
   });
 
   await test("7. Learning FK/immutable safe erasure + Support retention exceptions + Cleanup Run", async () => {
+    for (const user of [userA,userB]) {
+      await db.prepare("INSERT INTO task83_clips(id,user_id,idempotency_key,created_at,updated_at) VALUES(?1,?2,'privacy-clip',?3,?3)").bind('clip_'+user,user,new Date().toISOString()).run();
+      await db.prepare("INSERT INTO task83_clip_sync_state(user_id,server_version,updated_at) VALUES(?1,0,?2)").bind(user,new Date().toISOString()).run();
+    }
     const grantLearn = await getStepupGrant(tokenA, "privacy_data_delete");
     const eraseLearn = await apiCall("/api/privacy/v1/erasure/commit", {
       token: tokenA,
@@ -667,6 +673,10 @@ try {
     });
     assert.equal(eraseLearn.status, 200, JSON.stringify(eraseLearn.body));
     assert.equal(eraseLearn.body.request.status, "completed");
+    for(const table of ["task83_clips","task83_clip_sync_state"]){
+      assert.equal(await db.prepare("SELECT count(*) n FROM "+table+" WHERE user_id=?").bind(userA).first("n"),0);
+      assert.equal(await db.prepare("SELECT count(*) n FROM "+table+" WHERE user_id=?").bind(userB).first("n"),1);
+    }
     assert.equal((await db.prepare("SELECT COUNT(*) AS cnt FROM task82_reports WHERE user_id = ?1").bind(userA).first()).cnt, 0);
     assert.equal((await db.prepare("SELECT COUNT(*) AS cnt FROM task26_learning_events WHERE user_id = ?1").bind(userA).first()).cnt, 0);
     assert.equal((await db.prepare("SELECT COUNT(*) AS cnt FROM task26_question_tickets WHERE user_id = ?1").bind(userA).first()).cnt, 0);

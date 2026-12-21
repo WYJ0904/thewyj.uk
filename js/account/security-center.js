@@ -41,6 +41,7 @@ export function createSecurityCenter({
   onInvalidated,
   onNativeLogout=()=>{},
   onRoomsErased=()=>{},
+  onLearningErased=()=>{},
   offlineOutbox=null,
   offlineDrafts=null,
   getOfflineOwner=()=>'',
@@ -1888,6 +1889,7 @@ export function createSecurityCenter({
         idempotency_key:`ui-${crypto.randomUUID()}`,
         grant,
       });
+      if(!res.account_deleted&&privacyPreviewState.categories?.includes('learning'))onLearningErased();
       if(!res.account_deleted&&privacyPreviewState.categories?.includes('temporary')) await onRoomsErased(false);
       privacyPreviewState=null;
       if(res.account_deleted){

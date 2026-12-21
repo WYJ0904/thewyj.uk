@@ -75,7 +75,7 @@ export const PRIVACY_DATA_CATALOG = Object.freeze({
   finance: {
     key: 'finance',
     title: '财务账目、分类与预算',
-    summary: '记账流水、收支分类、预算、汇率参考快照、AI 辅助决定及多端同步游标。',
+    summary: '记账流水、导入批次与明细、商户规则、识别缓存、收支分类、预算、汇率参考快照、AI 辅助决定及同步游标。',
     storage_locations: [
       'D1: task16_finance_transactions',
       'D1: task16_finance_categories',
@@ -317,8 +317,8 @@ export const PRIVACY_DATA_CATALOG = Object.freeze({
   },
   learning: {
     key: 'learning',
-    title: '学习档案、错题复习、工作流与云端缓存',
-    summary: 'Task11/15/26 英语/数学自适应练习记录、错题复习事件、掌握度状态、工具收藏、自动化授权、运行记录、私人模板与 Workers AI 练习解释缓存。',
+    title: '学习档案、剪藏标注、错题复习、工作流与云端缓存',
+    summary: '清空会移除剪藏的版本信息、标注、笔记及同步记录。知识库原件需单独删除。Task11/15/26 英语/数学自适应练习记录、错题复习事件、掌握度状态、工具收藏、自动化授权、运行记录、私人模板与 Workers AI 练习解释缓存。',
     storage_locations: [
       'D1: task11_learning_sync_records',
       'D1: task11_learning_sync_heads',
