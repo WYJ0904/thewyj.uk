@@ -18,15 +18,20 @@ const post=(page,url,data)=>page.evaluate(async ({url,data})=>{
 },{url,data});
 await withLocalApp(async ({db,env,after,password,errors})=>{
   let calls=0;
+  const {reportFile}=await import('../js/language/diagnosis-files.js');
+  const escaped=await reportFile('docx','Review <a> &');
+  assert((await escaped.text()).includes('Review &lt;a&gt; &amp;'));
   const date=new Date().toISOString().slice(0,10);
   await referenceRate(db,'USD','CNY',date,{fetcher:async()=>Response.json({date,base:'USD',quote:'CNY',rate:'7.0000'})});
   env.AI={run:async(model,input)=>{
     calls++;
     assert.equal(model,basic);
-    assert.equal(JSON.parse(input.messages[1].content).errors,1);
+    assert.equal(JSON.parse(input.messages[1].content).activity.graded_errors,1);
     assert(!JSON.stringify(input).includes('t40'));
+    const inflight=await db.prepare("SELECT status FROM task82_reports WHERE user_id='t40learner' ORDER BY id DESC LIMIT 1").first();
+    assert.equal(inflight.status,'processing');
     await new Promise(r=>setTimeout(r,300));
-    return {response:{analysis:'复习示例 · Review <a> & 練習',plan:'第二天再答一次'},usage:{prompt_tokens:100,completion_tokens:50}};
+    return {response:{analysis:'复习示例 · Review A & 練習',plan:'第二天再答一次',priority_focus:['vocabulary'],limitations:'样本有限'},usage:{prompt_tokens:100,completion_tokens:50}};
   }};
   const browser=await chromium.launch({channel:'msedge'});
   async function login(username,width) {
@@ -68,13 +73,22 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
     assert.equal((await post(page,endpoint,{...data,model:'other'})).status,409);
     await page.click('#studyViewTab');
     const ui=page.locator('#learningDiagnosis');
+    page.on('response',r=>{if(r.url().includes('/diagnosis/')&&r.status()>=400)console.log(new URL(r.url()).pathname,r.status());});
     await ui.waitFor();
     console.log('stats',await ui.innerText());
     assert.equal(calls,0);
     await ui.getByText('生成 AI 报告').click();
+    const confirm=ui.getByText('确认生成',{exact:true});
+    await confirm.waitFor();
+    assert.equal(calls,0,'no provider dispatch before confirmation');
+    const dispatched=page.waitForResponse(r=>r.url().endsWith('/diagnosis/generate'));
+    await confirm.click();
+    await page.waitForFunction(()=>document.querySelector('#learningDiagnosis [role=status]')?.textContent.includes('正在生成'));
+    const outcome=await dispatched;
+    assert.equal(outcome.status(),200,JSON.stringify(await outcome.json()));
     const replay=await post(page,endpoint,data);
     console.log('replay',replay.current,errors);
-    assert.equal(replay.current?.status,'processing');
+    assert.equal(replay.current?.status,'ready');assert.equal(calls,1);
     await ui.locator('article').waitFor();
     await ui.screenshot({path:out+'/desktop.png'});
     const id=replay.current.id;
@@ -87,7 +101,7 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
       await download.saveAs(out+'/sample.'+ext);
       const bytes=await readFile(out+'/sample.'+ext);
       if(ext==='pdf') assert(bytes.toString('latin1').startsWith('%PDF-'));
-      else if(ext==='docx') assert(bytes.toString().includes('Review &lt;a&gt; &amp;'));
+      else if(ext==='docx') assert(bytes.toString().includes('Review A &amp;'));
       else assert(bytes.toString().includes('第二天再答一次'));
     }
     await page.setViewportSize({width:390,height:900});
@@ -160,7 +174,7 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
     for(let i=0;i<2;i++) assert.equal((await post(page,endpoint,updated)).current.status,'review');
     assert.equal(calls,2);
     assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM task70_ai WHERE state='review'").first()).n,1);
-    assert.equal((await get(page,path+'&report='+id)).report.snapshot.attempts,1);
+    assert.equal((await get(page,path+'&report='+id)).report.snapshot.activity.total_graded_attempts,1);
     const selected='@cf/zai-org/glm-4.7-flash';
     await db.prepare('INSERT INTO task70_preferences(subject,model) VALUES(?,?)').bind('t40learner',selected).run();
     assert.equal((await get(page)).model.id,selected);
@@ -175,7 +189,7 @@ await withLocalApp(async ({db,env,after,password,errors})=>{
     assert.deepEqual(joined.results,[{status:'ready',state:'complete'},{status:'review',state:'review'}]);
     // The existing ad-hoc drill must continue to work without adopting a report.
     await ui.locator('button.button-secondary').first().click();
-    await ui.locator('input:not([type=checkbox])').fill('wrong');
+    await ui.locator('input:not([type])').fill('wrong');
     await ui.getByText('解答を送信').click();
     await ui.getByRole('status').filter({hasText:/^正答 · /}).waitFor();
     assert.equal((await get(page)).stats.attempts,3);

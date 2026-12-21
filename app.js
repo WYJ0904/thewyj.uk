@@ -956,7 +956,7 @@ function renderSidebarPlan(account) {
 const aiSettings = createAiSettings({state,api,apiGet});
 const walletView = createWalletView({state,api,apiGet,openMembership:()=>setAccountTab('membership')});
 
-const listening = installListening(state, () => currentProject);
+const listening = installListening(state, () => currentProject, api, apiGet);
 function renderAccountUi() {
   listening.sync();
   aiSettings.sync();
@@ -3561,6 +3561,7 @@ function ensureQuizLanguage() {
 }
 
 const studyDashboard = createStudyDashboard({
+  openCourse:options=>showCurriculum(true,++routeGeneration,options),
   localStorage, STUDY_DATA_VERSION, state, studyGoalKey, learningSyncRecordId,
   canQueueLearningSync, saveStudyRecords, saveAchievements, studyData, reviewSummary,
   renderDashboard, askConfirmation, apiGet, api,

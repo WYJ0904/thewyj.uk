@@ -3524,3 +3524,19 @@ html[data-p07-ui="enabled"] body[data-workspace-route] #accountModal #accountPan
 #pkDialog [aria-pressed=true] { outline:2px solid var(--accent); opacity:1; }
 #pkDialog canvas { display:block; max-width:100%; margin:auto; }
 #pkDialog details p { padding-block:6px; border-top:1px solid var(--line); }
+
+#learningDiagnosis .plan-tools { display:flex; align-items:end; flex-wrap:wrap; gap:8px; min-width:0 }
+#learningDiagnosis .plan-tools label { flex:1 1 130px; min-width:0; margin:0 }
+#learningDiagnosis label[hidden],#learningDiagnosis .d82-detail:empty { display:none }
+#learningDiagnosis :is(input,select) { min-width:0; width:100%; box-sizing:border-box; min-height:40px }
+#learningDiagnosis .d82-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr)); gap:12px 20px; }
+#learningDiagnosis .d82-grid > div { display:grid; gap:4px; border-top:1px solid var(--ds-divider); padding:10px 0 }
+#learningDiagnosis .d82-grid span { color:var(--ds-text-secondary); font-size:.88rem }
+#learningDiagnosis :is(summary,button) { min-height:40px; white-space:normal; cursor:pointer; overflow-wrap:anywhere }
+#learningDiagnosis summary { padding-block:9px; box-sizing:border-box; font-weight:600 }
+#learningDiagnosis .d82-detail { display:grid; gap:12px; margin-top:14px; padding-top:16px; border-top:1px solid var(--ds-divider); line-height:1.6; overflow-wrap:anywhere; scroll-margin-top:100px }
+#learningDiagnosis .d82-detail label:has(input[type=checkbox]) { display:flex; gap:8px; align-items:center; min-height:40px }
+#learningDiagnosis label input[type=checkbox] { width:18px; height:18px; min-height:18px; flex:none; order:-1 }
+.listen81 details { border-top:1px solid var(--ds-divider); padding-top:10px; margin-top:12px; overflow-wrap:anywhere }
+.listen81 details summary { cursor:pointer; padding-bottom:12px; font-weight:600 }
+.listen81 details button { white-space:normal; overflow-wrap:anywhere; max-width:100% }

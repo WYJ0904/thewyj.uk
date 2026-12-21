@@ -87,6 +87,13 @@ await withLocalApp(async ({after,password,db,errors})=>{
       await loc('blind').uncheck();
       await loc('previous').click();
       await loc('mode').selectOption('one');
+      await dialog.locator('details > summary').first().click();
+      const created=p.waitForResponse(r=>r.request().method()==='POST'&&r.url().endsWith('/listening/sessions'));
+      await loc('sync').click();
+      const session=(await (await created).json()).session;
+      assert.ok(session.id);
+      await p.waitForFunction(()=>!document.querySelector('[data-l=sync]').disabled);
+      await dialog.locator('details > summary').first().click();
       await loc('play').click();
       await p.waitForFunction(()=>document.querySelector('[data-l=progress]').value>0);
       await loc('stop').click();
@@ -127,6 +134,19 @@ await withLocalApp(async ({after,password,db,errors})=>{
       assert.equal(saved.usedBytes,before.usedBytes+bytes);
       assert.equal(saved.reservedBytes,before.reservedBytes);
       console.log('private recording bytes',bytes);
+      const linked=await db.prepare('SELECT session_id,state,assessment_status FROM task81_attempts WHERE user_id=?').bind(username).first();
+      assert.equal(linked.session_id,session.id);assert.notEqual(linked.assessment_status,'completed');
+      if (mobile) {
+        await dialog.locator('details > summary').first().click();
+        await dialog.getByText('查看记录',{exact:true}).click();
+        await dialog.locator('details details summary').first().click();
+        const authorized=p.waitForResponse(r=>r.url().includes('/download?file='));
+        await dialog.getByText('回放录音',{exact:true}).click();
+        assert.equal((await authorized).status(),200);
+        await dialog.locator('details audio').waitFor();
+        await dialog.locator('details audio').evaluate(a=>a.pause());
+        await dialog.locator('details > summary').first().click();
+      }
       await loc('remove').click();
       assert.equal(await loc('audio').getAttribute('src'),null);
       await loc('record').click();
@@ -134,6 +154,28 @@ await withLocalApp(async ({after,password,db,errors})=>{
       await loc('close').click();
       assert.equal(await p.evaluate(()=>window.synthetic.readyState),'ended');
       assert.equal(await dialog.count(),0);
+      if(mobile){
+        await p.click('#studyViewTab');
+        const root=p.locator('#learningDiagnosis');
+        await root.getByText(/录音次数 1/).waitFor();
+        assert.equal(await root.locator('.d82-grid > div').count(),6);
+        assert.ok(await root.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+        await root.screenshot({path:out+'/diagnosis-linked.png'});
+        await root.getByText('预览补弱计划',{exact:true}).click();
+        const option=root.locator('.d82-detail label').filter({hasText:'听力'}).first();
+        await option.locator('input').check();
+        await root.getByText('确认加入计划',{exact:true}).click();
+        await root.getByText('开始练习',{exact:true}).click();
+        await dialog.waitFor();
+        await p.waitForFunction(()=>document.querySelector('#listeningDialog')?.innerText.includes('已恢复'));
+        assert.equal(await loc('script').inputValue(),session.script_text);
+        await loc('close').click();
+        await root.getByText('完成一次',{exact:true}).click();
+        await root.locator('.d82-detail').getByText(/已完成 · 1\/1/).waitFor();
+        await root.getByText('前后对比',{exact:true}).click();
+        await root.getByText(/Δ/).first().waitFor();
+        console.log('PASS linked listening, private recording, six skills, preview, adoption, session restoration and compare');
+      }
       for(const lang of ['zh-CN','en','ja']){
         if(await p.locator('html').getAttribute('lang')!==lang){
           const change=p.waitForResponse(r=>r.url().endsWith('/api/account/display-language')&&r.request().method()==='POST');
@@ -161,4 +203,4 @@ await withLocalApp(async ({after,password,db,errors})=>{
     assert.deepEqual(errors,[]);
     assert.equal((await db.prepare("SELECT count(*) AS n FROM task22_shares WHERE access_scope='private' AND unixepoch(expires_at)-unixepoch(created_at)=604800").first()).n,2);
   } finally {await browser.close();}
-},{compareBaseline:false,requestEnv:(_,env)=>({...env,TASK81_SHADOWING:'1',TASK70_AI_ENABLED:'true',TASK81_CLOUD_SAVE:'1',TASK72_STORAGE:'1'})});
+},{compareBaseline:false,requestEnv:(_,env)=>({...env,TASK82_DIAGNOSIS_ENABLED:'true',TASK82_ACTIONS_ENABLED:'true',TASK81_SHADOWING:'1',TASK70_AI_ENABLED:'true',TASK81_CLOUD_SAVE:'1',TASK72_STORAGE:'1'})});
