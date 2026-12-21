@@ -575,6 +575,12 @@ const ALL_MANAGED_TABLES = [
   'task48_knowledge_cleanup',
   'task48_knowledge_qa_sessions',
   'task48_knowledge_qa_messages',
+  'task83_clip_notes',
+  'task83_clips',
+  'task83_clip_annotations',
+  'task83_clip_sync_state',
+  'task83_clip_sync_changes',
+  'task83_clip_sync_operations',
   'task80_review',
   'task80_jobs',
   'task80_job_batches',
@@ -632,6 +638,10 @@ const ALL_MANAGED_TABLES = [
   'finance_ai_consents',
   'finance_ai_observations',
   'finance_ai_decisions',
+  'task83b_import_rows',
+  'task83b_import_batches',
+  'task83b_merchant_rules',
+  'task83b_receipt_cache',
   'task18_admin_roles',
   'task21_notification_events',
   'task21_notification_candidates',
@@ -1489,6 +1499,10 @@ async function eraseFinanceCategory(db, userId, tables, reqId, nextGen, now) {
     'task16_currency_role_evidence',
     'finance_ai_observations',
     'finance_ai_decisions',
+    'task83b_import_rows',
+    'task83b_import_batches',
+    'task83b_merchant_rules',
+    'task83b_receipt_cache',
     'task16_finance_transactions',
     'task16_finance_budgets',
     'task16_finance_categories',
@@ -2356,6 +2370,28 @@ export async function executeAccountClosureSteps(db, userId, now, tables, option
   }
   if (tables.has('task48_knowledge_qa_sessions')) {
     await runSql(db, 'DELETE FROM task48_knowledge_qa_sessions WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task83_clip_annotations')) {
+    await runSql(db, 'DELETE FROM task83_clip_annotations WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task83_clips')) {
+    await runSql(db, 'DELETE FROM task83_clips WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task83_clip_sync_changes')) {
+    await runSql(db, 'DELETE FROM task83_clip_sync_changes WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task83_clip_sync_operations')) {
+    await runSql(db, 'DELETE FROM task83_clip_sync_operations WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task83_clip_sync_state')) {
+    await runSql(db, 'DELETE FROM task83_clip_sync_state WHERE user_id = ?1', [userId]);
+  }
+  if (tables.has('task83_clip_notes') && tables.has('task48_knowledge_documents')) {
+    await runSql(
+      db,
+      'DELETE FROM task83_clip_notes WHERE document_id IN (SELECT id FROM task48_knowledge_documents WHERE user_id = ?1)',
+      [userId],
+    );
   }
   if (tables.has('task48_knowledge_fts')) {
     await runSql(db, 'DELETE FROM task48_knowledge_fts WHERE user_id = ?1', [userId]);
