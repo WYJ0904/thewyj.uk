@@ -75,7 +75,7 @@ export function createDiagnosis(host) {
   const root=document.getElementById('learningDiagnosis');
   const view=document.getElementById('studyView');
   function identity() {
-    return state.account?.id && view?.classList.contains('active')
+    return state.account?.id && ['english','japanese'].includes(state.quizLanguage) && view?.classList.contains('active')
       ? JSON.stringify([state.account.id,state.quizLanguage,displayLanguage()]) : '';
   }
   function render(force=false) {
@@ -455,8 +455,13 @@ export function createDiagnosis(host) {
     }
     async function load(extra='',feedback=''){
       const opts=new URLSearchParams(selection);
-      const base=endpoint+'/overview?language='+language+'&'+opts;
-      const [legacy,data]=await Promise.all([apiGet(query),apiGet(base)]);
+      const legacy=await apiGet(query);
+      if(!valid())return;
+      if(!legacy.enabled){
+        root.hidden=true;body.replaceChildren();detail.replaceChildren();queue([]);return;
+      }
+      opts.set('language',language);
+      const data=await apiGet(endpoint+'/overview?'+opts);
       if(!valid())return;
       root.hidden=!data.enabled;
       body.replaceChildren();detail.replaceChildren();
