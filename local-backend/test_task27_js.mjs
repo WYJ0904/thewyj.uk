@@ -346,6 +346,10 @@ try {
     assert.ok(currentPage.includes('2026-11-16-v1'));assert.ok(!currentPage.includes('当前为待正式发布草案'));
     const archivedPage=await (await policyPage({request:new Request('https://isolated.example/terms?version=2026-11-14-v1')},'terms')).text();
     assert.ok(archivedPage.includes('2026-11-14-v1'));
+    for(const html of [currentPage,archivedPage]){
+      assert.ok(html.includes('<a href="https://www.thewyj.uk">WYJ0904</a>'));
+      assert.ok(html.includes('<a href="https://github.com/WYJ0904/thewyj.uk">AGPL-3.0-only</a>'));
+    }
     const oldKey=Buffer.alloc(32,19).toString('base64url'), newKey=Buffer.alloc(32,29).toString('base64url');
     const sampleSecret=base32(crypto.getRandomValues(new Uint8Array(20)));
     const encrypted=await encryptTotp({WYJ_TASK27_TOTP_KEY:oldKey},'rotation-user',sampleSecret);

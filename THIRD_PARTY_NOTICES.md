@@ -21,3 +21,18 @@ The original license notice is preserved at the top of the vendored file.
 - License SHA-256: `FB531487F666909D487239DA6130E2256D8C86F26EC2674CE6AA5763BC7F8C56`
 
 The dictionaries are loaded as local static assets. User text is converted in the browser and is not sent to OpenCC or another service.
+
+## OpenPGP.js 6.3.3
+
+The browser module `js/tools/openpgp-6.3.3.js` retains LGPL-3.0-or-later.
+See [the upstream revision, build and replacement information](vendor/openpgp-NOTICE.txt),
+[LGPL](vendor/openpgp-LICENSE.txt) and [GPL](vendor/openpgp-GPL.txt).
+Keep these files and the original copyright notices with the module.
+
+## Other components
+
+- [package-lock.json](package-lock.json) records npm dependencies, including eckey-utils (ISC). Preserve the licenses of the components actually shipped.
+- The Android Gradle wrapper and launchers retain their upstream terms (Apache-2.0, copyright the original authors). See [Gradle](https://github.com/gradle/gradle) and the headers in `android/gradlew` and `android/gradlew.bat`. Android libraries are independently licensed. See [the version catalog](android/gradle/libs.versions.toml) and the notices in each distributed artifact.
+- The accessibility test fixture `qa/p07-f/vendor/axe.min.js` is axe 4.9.1, Copyright (c) 2015–2024 Deque Systems, Inc., [MPL-2.0](https://www.mozilla.org/MPL/2.0/). Its notice remains in the file.
+
+The [Aeris code grant](https://github.com/WYJ0904/thewyj.uk/blob/main/NOTICE) does not replace these licenses or extend to separately licensed content.

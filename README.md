@@ -1,4 +1,11 @@
-# WYJ的网站
+# Aeris · 语言测试与在线工具箱
+
+[WYJ0904](https://www.thewyj.uk) 有权授权的原创程序代码采用 [AGPL-3.0-only](LICENSE)，允许个人和商业使用、修改、二次开发及分发。
+按 [NOTICE](NOTICE) 第 7(b) 条要求保留版权、作者及[可点击的项目主页](https://www.thewyj.uk)，在适用的公开法律声明中展示。
+分发或提供适用第 13 条的修改版网络服务时，请履行对应源代码义务。详见[署名与示例](ATTRIBUTION.md)及[第三方声明](THIRD_PARTY_NOTICES.md)。
+源码许可不授予用户数据、独立课程内容、品牌或线上服务的使用权限。
+
+## 工作区
 
 Windows 固定工作区：`%USERPROFILE%\Desktop\编程\thewyj.uk`。
 本地启动与目录约定见 [Windows 工作区说明](docs/WINDOWS_WORKSPACE.md)，

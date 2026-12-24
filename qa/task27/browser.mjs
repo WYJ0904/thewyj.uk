@@ -105,10 +105,11 @@ try {
     assert.equal(registerCalls,1);
   });
   await check('support footer, policy navigation and automatic copyright year',async()=>{
-    const text=await page.evaluate("document.getElementById('siteHelpFooter').textContent");assert.ok(text.includes('回复邮件可能使用其他邮箱地址。'));assert.ok(text.includes('© 2025–2026 Aeris. All rights reserved.'));
+    const text=await page.evaluate("document.getElementById('siteHelpFooter').textContent");assert.ok(text.includes('回复邮件可能使用其他邮箱地址。'));assert.ok(text.includes('© 2025–2026 Aeris · WYJ0904 · AGPL-3.0-only'));
+    assert.deepEqual(await page.evaluate("[...document.querySelectorAll('#siteHelpFooter [data-copyright-year] ~ a')].map(a=>a.getAttribute('href'))"),['https://www.thewyj.uk','https://github.com/WYJ0904/thewyj.uk']);
     assert.equal(await page.evaluate("document.getElementById('siteHelpEmail').getAttribute('href')"),'mailto:support@thewyj.uk');
     assert.equal(await page.evaluate("document.getElementById('siteHelpFooter').textContent.includes('@gmail.com')"),false);
-    await page.evaluate("import('/js/account/policy-page.js').then(m=>m.updateCopyrightYear(document,new Date('2031-02-01T00:00:00Z')))");assert.ok((await page.evaluate("document.getElementById('siteHelpFooter').textContent")).includes('© 2025–2031 Aeris. All rights reserved.'));
+    await page.evaluate("import('/js/account/policy-page.js').then(m=>m.updateCopyrightYear(document,new Date('2031-02-01T00:00:00Z')))");assert.ok((await page.evaluate("document.getElementById('siteHelpFooter').textContent")).includes('© 2025–2031 Aeris · WYJ0904 · AGPL-3.0-only'));
     await screenshot('registration-desktop');
   });
   await check('ordinary login and account security render in the existing shell',async()=>{
