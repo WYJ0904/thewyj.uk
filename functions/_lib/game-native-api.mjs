@@ -238,6 +238,7 @@ async function issueSessionGrant(context, client, cipher, sessionToken, displayH
     accountId: String(grant.sub),
     displayHint: String(displayHint || source.account?.username || 'Aeris').slice(0, 32),
     grant: grant.grant_id,
+    exp: grant.exp,
     authKind,
   };
 }

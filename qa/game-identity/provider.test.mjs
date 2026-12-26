@@ -229,13 +229,36 @@ test('registers, logs in, introspects, and revokes real canonical Aeris accounts
   assert.equal(loginData.authKind, 'existing_login');
   assert.equal(loginData.accountId, regData.accountId);
 
-  // Introspect active grant
+  // Introspect active grant (must include sub & exp for subject binding)
   const intro1 = await handleGameNativeRequest({
     request: signRequest({ op: 'introspect', input: {}, grant: loginData.grant }, env),
     env,
   });
   assert.equal(intro1.status, 200);
-  assert.equal((await intro1.json()).active, true);
+  const intro1Data = await intro1.json();
+  assert.equal(intro1Data.active, true);
+  assert.equal(String(intro1Data.sub), String(regData.accountId));
+  assert.ok(Number(intro1Data.exp) > Math.floor(Date.now() / 1000));
+  assert.ok(Number(loginData.exp) > Math.floor(Date.now() / 1000));
+
+  // MFA restriction check: enabling MFA blocks backchannel password-only login (403)
+  db.sqlite
+    .prepare(
+      "UPDATE task27_security SET mfa_method = 'totp', totp_ciphertext = 'dummy-enc' WHERE user_id = ?",
+    )
+    .run(regData.accountId);
+  const mfaBlocked = await handleGameNativeRequest({
+    request: signRequest(
+      {
+        op: 'login',
+        input: { username: 'cfplayer1', secret: 'StrongPass#2026' },
+      },
+      env,
+    ),
+    env,
+  });
+  assert.equal(mfaBlocked.status, 403);
+  assert.equal((await mfaBlocked.json()).error, 'additional_verification_required');
 
   // Revoke grant -> introspect returns inactive
   const rev = await handleGameNativeRequest({
