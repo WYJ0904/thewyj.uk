@@ -31,6 +31,7 @@ import { handleTask27EmailRequest } from '../_lib/task27-email-gateway.mjs';
 import { handleTask29Request } from '../_lib/task29-backup-api.mjs';
 import { handleTask30Request } from '../_lib/task30-privacy-api.mjs';
 import { handleDsNativeRequest } from '../_lib/ds-native-api.mjs';
+import { handleGameNativeRequest } from '../_lib/game-native-api.mjs';
 import { handleTask31Request } from '../_lib/task31-api.mjs';
 import { recordTelemetry } from '../_lib/task31-service.mjs';
 import { handleTask32Request } from '../_lib/task32-api.mjs';
@@ -167,6 +168,7 @@ export async function onRequest(context) {
     || await rechargeMembership(context)
     || await inviteEventRequest(context)
     || await handleDsNativeRequest(context)
+    || await handleGameNativeRequest(context)
     || await handleTask27EmailRequest(context,handleEmailRequest)
     || await handleTask27Request(context)
     || await handleTask29Request(context)
