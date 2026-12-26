@@ -42,12 +42,35 @@ function previewOrigin(url, project) {
   );
 }
 
+function readGameConfigFields(env) {
+  const packed = env?.AERIS_GAME_SSO_CONFIG;
+  if (typeof packed === 'string' && packed.trim().startsWith('{')) {
+    try {
+      const parsed = JSON.parse(packed);
+      if (isObject(parsed)) {
+        return {
+          enabled: parsed.enabled === true || parsed.enabled === 'true',
+          clientId: String(parsed.clientId ?? '').trim(),
+          secret: String(parsed.clientSecret ?? '').trim(),
+          issuer: String(parsed.issuer ?? '').trim(),
+          origin: String(parsed.origin ?? '').trim(),
+        };
+      }
+    } catch {
+      return { enabled: false, clientId: '', secret: '', issuer: '', origin: '' };
+    }
+  }
+  return {
+    enabled: env?.AERIS_GAME_SSO_ENABLED === 'true',
+    clientId: String(env?.AERIS_GAME_SSO_CLIENT_ID ?? '').trim(),
+    secret: String(env?.AERIS_GAME_SSO_CLIENT_SECRET ?? '').trim(),
+    issuer: String(env?.AERIS_GAME_SSO_ISSUER ?? '').trim(),
+    origin: String(env?.AERIS_GAME_SSO_ORIGIN ?? '').trim(),
+  };
+}
+
 function resolveRegistration(env, url) {
-  const enabled = env?.AERIS_GAME_SSO_ENABLED === 'true';
-  const clientId = String(env?.AERIS_GAME_SSO_CLIENT_ID ?? '').trim();
-  const secret = String(env?.AERIS_GAME_SSO_CLIENT_SECRET ?? '').trim();
-  const issuer = String(env?.AERIS_GAME_SSO_ISSUER ?? '').trim();
-  const origin = String(env?.AERIS_GAME_SSO_ORIGIN ?? '').trim();
+  const { enabled, clientId, secret, issuer, origin } = readGameConfigFields(env);
 
   if (
     !enabled ||
