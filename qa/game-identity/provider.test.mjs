@@ -135,6 +135,28 @@ test('fails closed (404) when disabled or attempting DS client ID reuse', async 
     env: dsReuseEnv,
   });
   assert.equal(r2.status, 404);
+
+  // Also supports single compact JSON secret (AERIS_GAME_SSO_CONFIG) to save Cloudflare text bindings
+  const packedEnv = {
+    WYJ_DB: db,
+    WYJ_ENVIRONMENT: 'development',
+    TASK12_CLOUD_ACCOUNTS_ENABLED: 'true',
+    TASK27_SECURITY_ENABLED: 'true',
+    WYJ_TASK12_PASSWORD_PEPPER: PEPPER,
+    AERIS_DS_NATIVE_SEAL_KEY: SEAL_KEY,
+    AERIS_GAME_SSO_CONFIG: JSON.stringify({
+      enabled: true,
+      issuer: ISSUER,
+      origin: GAME_ORIGIN,
+      clientId: CLIENT_ID,
+      clientSecret: CLIENT_SECRET,
+    }),
+  };
+  const r3 = await handleGameNativeRequest({
+    request: signRequest({ op: 'introspect', input: {}, grant: 'a'.repeat(43) }, packedEnv),
+    env: packedEnv,
+  });
+  assert.equal(r3.status, 200);
 });
 
 test('rejects invalid HMAC proof and nonce replay', async () => {
