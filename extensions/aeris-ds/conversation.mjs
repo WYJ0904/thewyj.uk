@@ -1,5 +1,7 @@
 // Convert only visible turns. Never pass through account metadata, tools, hidden
 // reasoning, pointers or system instructions from a source export.
+class Unsupported extends Error {}
+
 function branch(items, current, parent) {
   const map=new Map(items.map(item=>[item.id,item]));
   if (map.size!==items.length) throw Error("重复的消息编号。");
@@ -17,41 +19,56 @@ function turn(message) {
   const name=String(message.role ?? message.sender ?? message.author?.role ?? "").toLowerCase();
   if (["system","developer","tool"].includes(name)) return [];
   const role=({human:"user",user:"user",model:"assistant",assistant:"assistant"})[name];
-  if (role!=="user" && role!=="assistant") throw Error("无法识别消息角色。请使用 user / assistant。");
+  if (role!=="user" && role!=="assistant") throw new Unsupported("不支持的消息角色。");
   let text=message.text ?? message.content;
   if (Array.isArray(message.fragments)) {
     text=message.fragments.filter(p=>["REQUEST","RESPONSE","TEMPLATE_RESPONSE"].includes(p.type))
-      .map(p=>p.content).join("");
+      .map(p=>typeof p.content==="string" ? p.content : "").join("");
   } else if (Array.isArray(text) || Array.isArray(text?.parts) || Array.isArray(message.parts)) {
     const parts=Array.isArray(text) ? text : text?.parts ?? message.parts;
-    text=parts.map(p=>typeof p==="string" ? p : (!p?.type || p.type==="text") && !p?.thought ? p?.text : "").join("");
+    text=parts.map(p=>typeof p==="string" ? p : (!p?.type || p.type==="text") && !p?.thought && typeof p?.text==="string" ? p.text : "").join("");
   }
-  if (typeof text!=="string" || !text.trim()) throw Error("发现无正文的消息。请改用含文字的导出文件。");
+  if (typeof text!=="string" || !text.trim()) throw new Unsupported("含纯图片、空正文或不支持的消息。");
   return [{role,text}];
 }
-export function sessions(data) {
+function parseSession(item,index) {
+  if (!item || typeof item!=="object" || Array.isArray(item)) throw new Unsupported("不支持的会话格式。");
+  let rows=item.messages ?? item.chat_messages ?? item.contents;
+  if (item.mapping && item.current_node) {
+    const entries=Object.entries(item.mapping).map(([id,node])=>({id,parent:node.parent,message:node.message}));
+    rows=branch(entries,item.current_node,"parent").map(n=>n.message)
+      .filter(m=>m && !m.metadata?.is_visually_hidden_from_conversation && (!m.recipient || m.recipient==="all"));
+  } else if (Array.isArray(rows) && rows.some(m=>m.parent_id!==undefined)) {
+    const last=item.current_message_id ?? Math.max(...rows.map(m=>m.id));
+    rows=branch(rows,last,"parent_id");
+  } else if (item.chat_messages?.some(m=>m.parent_message_uuid)) {
+    const nodes=rows.map(m=>({...m,id:m.uuid,parent:m.parent_message_uuid==="00000000-0000-0000-0000-000000000000"?null:m.parent_message_uuid}));
+    rows=branch(nodes,item.current_leaf_message_uuid ?? nodes.at(-1).id,"parent");
+  }
+  if (!Array.isArray(rows)) throw new Unsupported("不支持的会话格式。");
+  if (rows.length>5000) throw Error("会话超过 5000 条消息。");
+  const messages=rows.flatMap(turn);
+  if (!messages.length) throw new Unsupported("没有可迁移的问答正文。");
+  return {title:String(item.title || item.name || "对话 "+(index+1)).slice(0,140),messages};
+}
+
+export function sessions(data,report) {
   const collection=Array.isArray(data) ? data : data?.conversations ?? [data];
   if (!Array.isArray(collection) || !collection.length) throw Error("文件为空。");
-  const list=collection[0]?.role || collection[0]?.sender ? [{messages:collection}] : collection;
+  const flat=collection.every(m=>m && (m.role || m.sender) && !m.messages && !m.chat_messages && !m.mapping && !m.contents);
+  const list=flat ? [{messages:collection}] : collection;
   if (list.length>1000) throw Error("单次最多读取 1000 个会话。");
-  return list.map((item,index)=>{
-    let rows=item.messages ?? item.chat_messages ?? item.contents;
-    if (item.mapping && item.current_node) {
-      const entries=Object.entries(item.mapping).map(([id,node])=>({id,parent:node.parent,message:node.message}));
-      rows=branch(entries,item.current_node,"parent").map(n=>n.message)
-        .filter(m=>m && !m.metadata?.is_visually_hidden_from_conversation && (!m.recipient || m.recipient==="all"));
-    } else if (Array.isArray(rows) && rows.some(m=>m.parent_id!==undefined)) {
-      const last=item.current_message_id ?? Math.max(...rows.map(m=>m.id));
-      rows=branch(rows,last,"parent_id");
-    } else if (item.chat_messages?.some(m=>m.parent_message_uuid)) {
-      const nodes=rows.map(m=>({...m,id:m.uuid,parent:m.parent_message_uuid==="00000000-0000-0000-0000-000000000000"?null:m.parent_message_uuid}));
-      rows=branch(nodes,item.current_leaf_message_uuid ?? nodes.at(-1).id,"parent");
+  const chats=[], issues=[];
+  for (const [index,item] of list.entries()) {
+    try { chats.push(parseSession(item,index)); }
+    catch (error) {
+      const reason=error instanceof TypeError || error instanceof RangeError ? "会话数据结构无效。" : error.message;
+      issues.push({number:index+1,skipped:error instanceof Unsupported,reason});
     }
-    if (!Array.isArray(rows) || rows.length>5000) throw Error("需要含 messages 的会话，最多 5000 条。");
-    const messages=rows.flatMap(turn);
-    if (!messages.length) throw Error("没有可迁移的问答。");
-    return {title:String(item.title || item.name || "对话 "+(index+1)).slice(0,140),messages};
-  });
+  }
+  if (!report && !chats.length) throw Error(issues[0].reason);
+  report?.(chats.length,issues);
+  return chats;
 }
 
 export function markdown({messages}) {

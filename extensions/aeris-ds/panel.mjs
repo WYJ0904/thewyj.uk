@@ -70,11 +70,8 @@ window.addEventListener("storage",()=>refresh(prompts()));
 $("reset").onclick=()=>{
   for (const id of ["title","source","body","prompt","tag"]) $(id).value="";
   refresh(prompts());
-  chats=[];
-  $("file").value=$("subject").value="";
-  $("sessions").replaceChildren();
-  $("turns").replaceChildren();
-  $("review").hidden=true;
+  $("file").value="";
+  clearChats();
   status("草稿已清空。");
 };
 function clip() {
@@ -130,7 +127,32 @@ function switchMode(chat) {
 }
 $("chat").onclick=()=>switchMode(true);
 $("web").onclick=()=>switchMode(false);
+let readVersion=0;
+function clearChats() {
+  readVersion++;
+  chats=[];
+  $("subject").value="";
+  $("sessions").replaceChildren();
+  $("turns").replaceChildren();
+  $("review").hidden=$("batch").hidden=true;
+  $("reasons").open=false;
+  $("reasons").querySelector("ol").replaceChildren();
+  status("");
+}
+function report(success,issues) {
+  const skipped=issues.filter(issue=>issue.skipped).length;
+  $("summary").textContent="本地解析成功 "+success+" · 跳过 "+skipped+" · 失败 "+(issues.length-skipped);
+  $("reasons").hidden=!issues.length;
+  $("reasons").querySelector("ol").replaceChildren(...issues.map(issue=>{
+    const li=document.createElement("li");
+    li.value=issue.number;
+    li.textContent=(issue.skipped?"跳过 · ":"失败 · ")+issue.reason;
+    return li;
+  }));
+  $("batch").hidden=false;
+}
 function showChats(list) {
+  if (!list.length) return;
   chats=list;
   $("sessions").replaceChildren(...list.map((c,i)=>new Option(c.title,String(i))));
   $("sessions").hidden=list.length===1;
@@ -181,16 +203,27 @@ for (const id of ["all","none"]) $(id).onclick=()=>{
 $("file").onchange=async()=>{
   const file=$("file").files[0];
   if (!file) return;
+  $("file").value="";
+  clearChats();
+  const version=readVersion;
   try {
     if (file.size>32*1024*1024) throw Error("文件超过 32 MiB，请选择单会话 JSON。");
-    showChats(sessions(JSON.parse(await file.text())));
+    const raw=await file.text();
+    if (version!==readVersion) return;
+    showChats(sessions(JSON.parse(raw),report));
   } catch(error) {
-    status(error instanceof SyntaxError ? "无法解析 JSON，请检查文件格式。" : error.message,true);
-  } finally { $("file").value=""; }
+    if (version!==readVersion) return;
+    const reason=error instanceof SyntaxError ? "无法解析 JSON，请检查文件格式。" : error.message;
+    report(0,[{number:1,reason:"文件级错误 · "+reason}]);
+    status(reason,true);
+  }
 };
 action($("readChat"),async()=>{
+  const version=readVersion;
   const chat=await readPage(readDeepSeek);
+  if (version!==readVersion) return;
   if (!chat) throw Error("请在 DeepSeek 对话页重试。网页布局不兼容时，请导入导出的会话 JSON。");
+  clearChats();
   showChats([chat]);
 });
 function selection() {

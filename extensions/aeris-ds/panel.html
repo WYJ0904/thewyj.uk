@@ -26,6 +26,10 @@
 <button id="readChat" class="wide">读取 DeepSeek 当前对话</button>
 <p>仅读取网页已加载的文字，角色与格式可能识别不准，请核对。完整当前分支请选导出的 JSON。不会持续同步。</p>
 <label>导入本地对话文件<input type="file" id="file" accept=".json,application/json"></label>
+<div id="batch" role="status" hidden>
+<strong id="summary"></strong>
+<details id="reasons"><summary>查看原因</summary><ol></ol></details>
+</div>
 <p>支持 DeepSeek v3、ChatGPT、Claude 会话 JSON 和 Gemini 角色消息。ZIP 请先在本机解压。仅提取文字，不含附件、工具和思考记录。</p>
 <div id="review" hidden>
 <select id="sessions" aria-label="选择对话"></select>

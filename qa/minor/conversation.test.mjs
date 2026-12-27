@@ -31,3 +31,25 @@ test("Claude, Gemini and generic JSON",()=>{
   assert.throws(()=>sessions({messages:[{role:"untrusted",text:"x"}]}));
   assert.throws(()=>sessions([{role:"assistant",content:[{type:"thinking",text:"hidden"}]}]));
 });
+
+test("batch isolates non-text, unknown and broken conversations without truncating the good ones",()=>{
+  const list=[
+    {messages:[{role:"user",content:[{type:"image",url:"private"}]}]},
+    {title:"first",messages:turns},{messages:[]},{other:true},
+    {current_node:"a",mapping:{a:{parent:"a"}}},
+    {messages:[...turns,{role:"user",text:"   "}]},
+    {messages:Array(5001).fill(turns[0])},{title:"last",messages:turns}
+  ];
+  const chats=sessions({conversations:list},(success,issues)=>{
+    assert.equal(success,2);
+    assert.deepEqual(issues.map(i=>[i.number,i.skipped]),[[1,true],[3,true],[4,true],[5,false],[6,true],[7,false]]);
+    assert.ok(issues.every(i=>i.reason && !i.reason.includes("private")));
+  });
+  assert.deepEqual(chats.map(c=>c.title),["first","last"]);
+  assert.deepEqual(chats[1].messages,turns);
+  assert.throws(()=>sessions(Array(1001).fill(chats[0])),/1000/);
+  assert.throws(()=>asDS("limit",[{role:"user",text:"a".repeat(1048577)}]),/上限/);
+  assert.equal(sessions([null,{messages:[{role:"tool",text:"raw"}]}],(n,i)=>{
+    assert.equal(n,0);assert.equal(i.length,2);
+  }).length,0);
+});

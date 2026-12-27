@@ -34,3 +34,5 @@ nav button[aria-pressed=false]{background:transparent;color:var(--muted);border-
 #turns textarea{font-size:13px}
 #sessions{width:100%}
 #asDraft,#json{margin-top:8px}
+#batch ol{max-height:12em;overflow:auto;padding-left:28px}
+#batch summary{cursor:pointer}

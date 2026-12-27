@@ -5,7 +5,7 @@ import {capture,deliver} from '../../extensions/aeris-ds/bridge.mjs';
 import {readDeepSeek} from '../../extensions/aeris-ds/deepseek.mjs';
 import {readFile} from 'node:fs/promises';
 
-const folder=resolve('extensions/aeris-ds');
+const folder=resolve(process.env.PACKAGE_DIR || 'extensions/aeris-ds');
 const manifest=JSON.parse(await readFile(folder+'/manifest.json','utf8'));
 assert.equal(manifest.manifest_version,3);
 assert.deepEqual(manifest.permissions,['sidePanel','activeTab','scripting']);
@@ -72,6 +72,24 @@ try {
   await page.click("#all");
   await page.emulateMedia({colorScheme:"dark"});
   if(process.env.CHAT_SCREEN)await page.screenshot({path:process.env.CHAT_SCREEN,fullPage:true});
+  const load=async raw=>{
+    await page.setInputFiles("#file",{name:"mixed.json",mimeType:"application/json",buffer:Buffer.from(raw)});
+    await page.locator('#batch').waitFor();
+  };
+  const noText={messages:[{role:"user",text:""}]};
+  const broken={current_node:"wrong",mapping:{}};
+  await load(JSON.stringify([noText,data,broken,{unknown:true},{...data,title:"next"}]));
+  assert.equal(await page.innerText("#summary"),"本地解析成功 2 · 跳过 2 · 失败 1");
+  await page.click("#reasons summary");
+  assert.equal(await page.locator("#reasons li").count(),3);
+  await page.selectOption("#sessions","1");
+  assert.equal(await page.inputValue("#subject"),"next");
+  if(process.env.BATCH_SCREEN)await page.screenshot({path:process.env.BATCH_SCREEN,fullPage:true});
+  await load(JSON.stringify([noText,broken]));
+  assert.equal(await page.innerText("#summary"),"本地解析成功 0 · 跳过 1 · 失败 1");
+  assert.equal(await page.isVisible("#review"),false);
+  await load("{");
+  assert.match(await page.innerText("#status"),/无法解析 JSON/);
   await page.click("#reset");
   assert.equal(await page.locator("#turns article").count(),0);
   assert.deepEqual(errors,[]);
