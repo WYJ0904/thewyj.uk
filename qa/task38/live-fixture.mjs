@@ -5,14 +5,14 @@ import {isAllowedPagesFile} from '../../scripts/stage_pages_deploy.mjs';
 import {hashSecret,sessionStorageKey} from '../../functions/_lib/task12-crypto.mjs';
 import {guestSession} from '../../functions/_lib/task76-guest.mjs';
 
-export async function liveFixture(https=false,guard=false,adminPassword){
+export async function liveFixture(https=false,guard=false,adminPassword,split=false){
   let writes=0;
   const config = JSON.parse(await readFile('wrangler.jsonc','utf8'));
   const {outputFiles} = await build({stdin:{contents:`
     import {onRequest} from './functions/api/[[path]].js';
     import {onRequest as status} from './functions/api/status.js';
     import {cloudMiddleware} from './functions/_lib/cloudflare-foundation.mjs';
-    export {LiveRooms} from './cloudflare/task38-live.mjs';
+    ${split ? '' : "export {LiveRooms} from './cloudflare/task38-live.mjs';"}
     export default {fetch(request,env,ctx){
       if (!new URL(request.url).pathname.startsWith('/api/')) return env.ASSET.fetch(request);
       const headers=new Headers(request.headers);
@@ -46,11 +46,28 @@ export async function liveFixture(https=false,guard=false,adminPassword){
       const data=await readFile(file).catch(()=>null);
       return new Response(data,{status:data?200:404,headers:{'content-type':types[file.split('.').pop()]||'application/octet-stream','content-security-policy':csp}});
     }}};
-  const mf=new Miniflare(options);
+  const relay=split && await build({entryPoints:['cloudflare/task38-live.mjs'],bundle:true,
+    format:'esm',platform:'browser',write:false,logLevel:'silent'});
+  function runtime(restart='') {
+    const current={...options,bindings:{...bindings,RESTART:restart}};
+    if (!split) return current;
+    // Model the private cross-script binding. No Pages credentials, D1,
+    // R2, KV, analytics or queue bindings on the coordination Worker.
+    const {https,host,log,...edge}=current;
+    edge.name='local-pages';
+    edge.durableObjects={WYJ_LIVE_ROOMS:{className:'LiveRooms',scriptName:'local-relay',useSQLite:true}};
+    return {https,host,log,workers:[edge,{
+      name:'local-relay',modules:true,script:relay.outputFiles[0].text,
+      compatibilityDate:config.compatibility_date,unsafeEphemeralDurableObjects:true,
+      bindings:{WYJ_TASK14_TEMPORARY_SECRET:bindings.WYJ_TASK14_TEMPORARY_SECRET},
+    }]};
+  }
+  const mf=new Miniflare(runtime());
+  const pageWorker=split?'local-pages':undefined;
   try{
     const origin=(await mf.ready).origin;
-    const db=await mf.getD1Database('WYJ_DB');
-    const bucket=await mf.getR2Bucket('WYJ_STORAGE');
+    const db=await mf.getD1Database('WYJ_DB',pageWorker);
+    const bucket=await mf.getR2Bucket('WYJ_STORAGE',pageWorker);
     for(const file of (await readdir('cloudflare/migrations')).filter(f=>/^\d{4}_.+\.sql$/.test(f)).sort()){
       await db.exec((await readFile('cloudflare/migrations/'+file,'utf8')).replace(/\r?\n/g,' '));
     }
@@ -69,10 +86,10 @@ export async function liveFixture(https=false,guard=false,adminPassword){
     await db.prepare("INSERT INTO task13_user_memberships (id,user_id,plan_code,starts_at,expires_at,is_lifetime,status,source,source_ref,created_by,metadata_json,created_at,updated_at) VALUES (?1,?1,'all_access_lifetime',?2,'',1,'active','fixture','qa','fixture','{}',?2,?2)").bind(id,now).run();
     return {origin,db,bucket,token,writes:()=>writes,
       async restart() {
-        await mf.setOptions({...options,bindings:{...bindings,RESTART:crypto.randomUUID()}});
+        await mf.setOptions(runtime(crypto.randomUUID()));
         this.origin=(await mf.ready).origin;
-        this.db=await mf.getD1Database('WYJ_DB');
-        this.bucket=await mf.getR2Bucket('WYJ_STORAGE');
+        this.db=await mf.getD1Database('WYJ_DB',pageWorker);
+        this.bucket=await mf.getR2Bucket('WYJ_STORAGE',pageWorker);
       },
       cookie:guest.cookie.split(';')[0],close:()=>mf.dispose()};
   } catch(e){await mf.dispose();throw e}

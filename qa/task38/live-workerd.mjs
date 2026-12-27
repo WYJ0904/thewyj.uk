@@ -4,7 +4,9 @@ import * as pgp from '../../js/tools/room-crypto.js';
 import {WebSocket} from 'ws';
 import {once} from 'node:events';
 
-const site=await liveFixture(false,true);
+const split=process.argv.includes('--split');
+const site=await liveFixture(false,true,undefined,split);
+const password=crypto.randomUUID();
 const {origin,cookie}=site;
 const path=()=>site.origin+'/api/temporary/room/live';
 const host=await pgp.device();
@@ -22,8 +24,9 @@ async function exchange() {
   const peer={...await pgp.device(),id};
   const {proof}=await pgp.enroll(peer,fragment);
   const creds={member_id:peer.member_id,token:peer.token,action:'join',name:'synthetic-2',
-    public_key:peer.public_key,privacy:true,invite,proof,password:''};
+    public_key:peer.public_key,privacy:true,invite,proof,password};
   await post({...creds,invite:pgp.randomHex(32)},403);
+  await post({...creds,password:'invalid-fixture'},403);
   const slot=await post(creds);
   other=new WebSocket(path().replace('http','ws'),'aeris.live.v1.00',{origin,handshakeTimeout:5000});
   await once(other,'open');
@@ -54,7 +57,7 @@ async function empty(){
   assert.equal(site.writes(),0);
 }
 try{
-  const create={action:'create',name:'synthetic',public_key:host.public_key,privacy:false,invite,password:'',title:'test',secure:false,minutes:10};
+  const create={action:'create',name:'synthetic',public_key:host.public_key,privacy:false,invite,password,title:'test',secure:false,minutes:10};
   await post({...create,protocol:'legacy'},400);
   await post({...create,content:'test'},400);
   const {ticket}=await post(create);
@@ -96,5 +99,5 @@ try{
   const [code]=await once(invalid,'close',{signal:AbortSignal.timeout(6000)});
   assert.equal(code,4003);
   await empty();
-  console.log('PASS local workerd admission, upgrade, invalid versions, disconnect, runtime replacement, D1/R2 empty');
+  console.log(split?'split':'combined','PASS local workerd admission, upgrade, invalid versions, disconnect, runtime replacement, D1/R2 empty');
 }finally{other?.terminate();ws?.terminate();await site.close()}
