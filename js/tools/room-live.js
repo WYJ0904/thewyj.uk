@@ -20,7 +20,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
   const self = device.member_id;
   const auth = { id:device.id, member_id:self, token:device.token, protocol:'openpgp-v1' };
   const alive = () => !stopped && valid() && now()<expires;
-  let lastRenewRequest=0;
+  let lastRenewRequest=0, connectedAt=0;
   const online = () => alive() && !networkDown && !offline && ws?.readyState===1 && now()-last<35000;
   const check = expected => {
     if (!online() || expected!==epoch) throw new Error(failure);
@@ -40,7 +40,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     clearTimeout(timer);
     clearInterval(heartbeat);
     retire();
-    ws?.close();
+    ws?.close(4001);
     initial?.reject(new Error(failure));
     initial=null;
     join=null;
@@ -114,7 +114,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     expires=Date.parse(room.expires_at);
     offline=false;
     last=now();
-    if (!renewed) renewed=last;
+    if (!connectedAt) connectedAt=last;
     if (!untrusted) for (const [remote,m] of roster) {
       if (remote===self) continue;
       const link=connectPeer({self,remote,privacy:privacy || room.privacy!==false || roster.get(room.owner_id).privacy!==false || m.privacy!==false,stun,
@@ -149,6 +149,12 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     let m;
     try { m=JSON.parse(data); } catch { return; }
     if (!m || typeof m!=='object') return;
+    if (!from && m.kind==='suspended') {
+      sequence++;
+      retire();
+      changed('suspended');
+      return;
+    }
     const update=!from && m.kind==='roster';
     if (update) { sequence++; retire(); }
     const rev=sequence;
@@ -185,6 +191,8 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     socket.onmessage=e=>{ if (socket===ws && !stopped) enqueue(e.data); };
     socket.onclose=e=>{
       if (socket!==ws || stopped) return;
+      if (connectedAt && now()-connectedAt>60000) retries=0;
+      connectedAt=0;
       ws=null;
       sequence++;
       retire();

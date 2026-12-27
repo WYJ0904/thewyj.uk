@@ -50,3 +50,39 @@ test('roster rejects a different alleged owner ID even with the pinned owner key
   const fake={...device,member_id:pgp.randomHex(16)};
   await assert.rejects(pgp.verifyRoster({...device,member_id:fake.member_id},{id,epoch:2,owner_id:fake.member_id,members:[fake]},roster));
 });
+test('owner connection loss freezes traffic; same account and token can resume with a fresh epoch',()=>{
+  const {live,a,b,room,connect}=setup();
+  const before=room.epoch;
+  live.detach(a,4000);
+  assert.equal(live.rooms.size,1);
+  assert.equal(live.sockets.size,1);
+  assert.equal(JSON.parse(b.frames.at(-1)).kind,'suspended');
+  live.receive(b,'+');
+  assert.throws(()=>live.reserve({id,invite,member:member('d')}));
+  assert.throws(()=>live.reserve({id,member:{...host,account:'other'},resume:'resume'}));
+  assert.throws(()=>live.reserve({id,member:{...host,token:guest.token},resume:'resume'}));
+  const count=b.frames.length;
+  live.receive(b,JSON.stringify({kind:'data',epoch:before,to:host.member_id}));
+  assert.equal(b.frames.length,count);
+  const resumed=connect(host,{resume:'resume'});
+  assert.ok(room.epoch>before);
+  assert.equal(JSON.parse(b.frames.at(-1)).kind,'roster');
+  assert.ok(!JSON.stringify(b.frames).includes(host.token));
+  live.detach(resumed);
+  assert.equal(live.rooms.size,0);
+});
+test('grace is not extended by ticket requests, leaves, expiry or a restart',()=>{
+  for(const mode of ['timeout','empty','expiry','restart']){
+    const {live,a,b,room}=setup();
+    live.detach(a,4000);
+    const until=room.pausedUntil;
+    assert.ok(until>Date.now() && until<=Date.now()+20000);
+    const {ticket}=live.reserve({id,member:host,resume:'resume'});
+    assert.equal(room.pausedUntil,until);
+    if(mode==='timeout')live.tick(until);
+    if(mode==='empty')live.detach(b);
+    if(mode==='expiry'){room.until=Date.now();live.tick(Date.now());}
+    if(mode==='restart'){ assert.throws(()=>new LiveRooms().attach(socket(),ticket));continue; }
+    assert.equal(live.rooms.size+live.sockets.size+live.tickets.size,0);
+  }
+});

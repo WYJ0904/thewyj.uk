@@ -10,6 +10,7 @@ const id32 = /^[a-f0-9]{32}$/;
 const token64 = /^[a-f0-9]{64}$/;
 const encode = new TextEncoder();
 const decode = new TextDecoder();
+const ownerGrace = 20000;
 const maxAge = 45000;
 const maxFlight = 1024 * 1024;
 const publicMember = ({ member_id, name, public_key, proof, privacy }) =>
@@ -67,7 +68,7 @@ export class LiveRooms {
 
   tick(now) {
     for (const [ticket, item] of this.tickets) if (now >= item.until) this.tickets.delete(ticket);
-    for (const room of this.rooms.values()) if (now >= room.until) this.destroy(room);
+    for (const room of this.rooms.values()) if (now >= room.until || now >= room.pausedUntil) this.destroy(room);
     for (const [socket, p] of this.sockets) {
       if (now - p.last > maxAge || now >= p.lease || (p.flight.length && now - p.flight[0].time >= 8000)) {
         this.detach(socket, 4000);
@@ -86,7 +87,10 @@ export class LiveRooms {
       if (create.sponsor) requireLive(active.filter(r=>r.sponsor===create.sponsor).length < 4,'room_busy');
     } else {
       requireLive(room, 'room_closed');
-      const existing = room.members.get(member.member_id);
+      const recovering = room.pausedUntil && member.member_id===room.owner_id;
+      requireLive(!room.pausedUntil || (recovering && resume==='resume') ||
+        (!recovering && resume==='refresh'), 'room_busy');
+      const existing = recovering ? room.ownerSlot : room.members.get(member.member_id);
       if (resume) {
         requireLive(existing && existing.member.token === member.token &&
           existing.member.account === member.account, 'member_invalid');
@@ -120,7 +124,10 @@ export class LiveRooms {
         } else this.receive(socket,event.data);
       } catch { this.detach(socket,4003); }
     });
-    const end = () => { clearTimeout(timeout); this.detach(socket,4000); };
+    const end = event => {
+      clearTimeout(timeout);
+      this.detach(socket,[1000,4001,4003,4008].includes(event.code) ? 4001 : 4000);
+    };
     socket.addEventListener('close', end);
     socket.addEventListener('error', end);
   }
@@ -141,11 +148,18 @@ export class LiveRooms {
       this.rooms.set(id, room);
     } else {
       requireLive(room && room.until > Date.now());
-      const prior = room.members.get(member.member_id);
+      const recovering = room.pausedUntil && member.member_id===room.owner_id;
+      requireLive(!room.pausedUntil || (recovering && resume && Date.now()<room.pausedUntil));
+      const prior = recovering ? room.ownerSlot : room.members.get(member.member_id);
       if (resume) {
         requireLive(prior && prior.member.token === member.token && prior.member.account === member.account);
-        this.sockets.delete(prior.socket);
-        prior.socket.close(4001);
+        if (recovering) {
+          delete room.ownerSlot;
+          delete room.pausedUntil;
+        } else {
+          this.sockets.delete(prior.socket);
+          prior.socket.close(4001);
+        }
         member = prior.member;
       } else {
         requireLive(room.invite && room.invite===invite && !prior && room.members.size < 8);
@@ -202,8 +216,20 @@ export class LiveRooms {
       for (const [key,t] of this.tickets) {
         if (t.id===room.id && t.member.member_id===member.member_id) this.tickets.delete(key);
       }
-      if (member.member_id===room.owner_id) this.destroy(room);
-      else this.broadcast(room);
+      if (member.member_id===room.owner_id) {
+        // Only an unexpected loss with other participants still online is
+        // recoverable. Keep no socket, payload, counters or queued messages.
+        const now=Date.now();
+        if (code===4000 && room.recovery && room.members.size && p.lease>now && room.until>now) {
+          room.pausedUntil=Math.min(room.until,p.lease,now+ownerGrace);
+          room.ownerSlot={member};
+          room.epoch++;
+          for (const [key,t] of this.tickets) if (t.id===room.id) this.tickets.delete(key);
+          for (const target of room.members.values()) this.transmit(target,'{"kind":"suspended"}');
+        } else this.destroy(room);
+      } else if (room.pausedUntil) {
+        if (!room.members.size) this.destroy(room);
+      } else this.broadcast(room);
     }
     if (socket.readyState === undefined || socket.readyState < 2) socket.close(code);
   }
@@ -246,6 +272,13 @@ export class LiveRooms {
       return;
     }
     if (data==='?') { requireLive(++p.commands<=16); return this.transmit(p,'!'); }
+    if (room.pausedUntil) {
+      if (typeof data==='string' && data.length<=128) {
+        const m=JSON.parse(data);
+        if (m.kind==='manage' && m.action==='leave') this.detach(socket);
+      }
+      return;
+    }
     if (data instanceof ArrayBuffer) {
       requireLive(room.files && data.byteLength>88 && data.byteLength<=16384);
       const header = decode.decode(data.slice(0,88));

@@ -5,6 +5,7 @@ export const roomClientCopy = {
   'limit': ["文件过大或本机附件总量超过 500 MiB","File too large or local attachments exceed 500 MiB.","ファイルが大きすぎるか、端末の添付が合計500 MiBを超えています"],
   'report': ["成员举报","Member report","メンバーの通報"],
   'switch': ["账户或房间已切换","The account or room changed.","アカウントまたはルームが変わりました"],
+  'recovering': ["房主暂时断线，最多等待 20 秒。发送已暂停。","Host disconnected. Sending paused for up to 20 seconds.","ホストの切断により最長20秒間送信を一時停止します。"],
   'unconfirmed': ["房间服务未确认，请稍后重试","No confirmation from the room service. Try again later.","ルームサービスから応答がありません。しばらくしてから再試行してください"],
   'left': ["已离开房间","Left the room","ルームを退出しました"],
   'account': ["账户已切换，请重新进入","Account changed. Reopen the room.","アカウントが変わりました。もう一度入室してください"],
@@ -80,6 +81,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     if (!s) return;
     s.live?.stop();
     if (s.saved) void eraseRoom(s.device.key,s.device.member_id);
+    forgetInvitation();
     current = null;
     s.controller.abort();
     s.files?.reset();
@@ -101,6 +103,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     const s = current = { device, pgp, controller: new AbortController(), view: new Map(), roster: new Map(),
       protected:false,connection:"connecting",notice:"" };
     const options = { signal: s.controller.signal };
+    window.addEventListener('pagehide', () => { void finish(s,ui('roomClient.left')); }, options);
     window.addEventListener("aeris-room-switch", () => { finish(s, ui('roomClient.account'), false); }, options);
     window.addEventListener("aeris-room-logout", () => { void finish(s, ui('roomClient.logout')); }, options);
     return s;
@@ -161,6 +164,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
         },
         changed(problem) {
           s.connection=s.live.online()?'online':'offline';
+          if(problem==='suspended') s.notice=ui('roomClient.recovering');
           if(problem==='invalid') s.notice=ui('roomClient.invalid');
           publish(s);
         },
@@ -187,6 +191,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
         transfers:rows=>{if(active(s))onTransfers?.(rows);},
         warn:text=>{s.notice=text;publish(s);}});
       await s.live.start(fields);
+      s.saved=true;
       check(s);
       forgetInvitation();
     } catch(error) {
@@ -228,7 +233,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     device.ownerFingerprint=device.fingerprint;
     const {invite,fragment}=await pgp.invitation(id,await pgp.unlock(device));
     device.fragment=fragment;
-    await enter(device,pgp,{action:'create',name:name?.trim()||'房主',title:title?.trim()||'临时聊天',
+    await enter(device,pgp,{action:'create',recovery:true,name:name?.trim()||'房主',title:title?.trim()||'临时聊天',
       password,invite,minutes,max_messages,secure:Boolean(secure),public_key:device.public_key,privacy});
   }
 

@@ -35,7 +35,7 @@ export async function accessLiveRoom(context, account) {
   const create = action==='create';
   const allowed = ['action','protocol','id','member_id','token'];
   if (!resume) allowed.push('name','public_key','privacy','password','invite',
-    ...(create ? ['title','minutes','max_messages','secure'] : ['proof']));
+    ...(create ? ['title','minutes','max_messages','secure','recovery'] : ['proof']));
   requireAllowedFields(input,new Set(allowed));
   check(protocol==='openpgp-v1' && (create || resume || action==='join') &&
     typeof id==='string' && format.test(id) && typeof member_id==='string' && /^[0-9a-f]{32}$/.test(member_id) &&
@@ -56,7 +56,7 @@ export async function accessLiveRoom(context, account) {
     Object.assign(payload,{invite,password});
     if (create) {
       check(typeof input.secure==='boolean' && typeof input.title==='string');
-      const room = payload.create = {id,invite,secure:input.secure,title:cleanString(input.title,60,'名称') || '临时房间',
+      const room = payload.create = {id,invite,recovery:input.recovery===true,secure:input.secure,title:cleanString(input.title,60,'名称') || '临时房间',
         expires_at:expiryValue(input.minutes),max_messages:safeInteger(input.max_messages,1,200,50),
         files:flags.room_files==='openpgp-v1',limit:128*1024*1024};
       if (account) {

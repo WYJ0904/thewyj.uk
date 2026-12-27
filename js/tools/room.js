@@ -11,7 +11,7 @@ export const roomCopy = {
   'relay': ["加密中继","Encrypted relay","暗号化中継"],
   'mixed': ["直连与中继","Direct and relay","直接接続と中継"],
   'alone': ["等待对方加入","Waiting for a peer","参加待ち"],
-  'localOnly': ["仅双方在线时传送。房主退出或断开后房间关闭，刷新不能恢复消息。","Both devices must be online. The room ends when the host disconnects. Reloading loses messages.","双方がオンラインの間のみ送信できます。ホスト切断で終了し、再読み込みでメッセージは失われます。"],
+  'localOnly': ["仅在线传送。房主退出或刷新即关房，意外断线最多等待 20 秒。","Online only. Leaving or refreshing as host ends the room. A dropped host connection has up to 20 seconds to return.","オンライン限定。ホストの退出・更新で終了し、予期しない切断時は最長20秒待ちます。"],
   'clip': ["用邀请链接连接两台设备，在聊天框粘贴文字，接收端点「复制」。","Connect both devices with the invitation link. Paste text in chat and select Copy on the receiving device.","招待リンクで端末を接続し、チャットにテキストを貼り付けます。受信側でコピーしてください。"],
   'copiedText': ["已复制","Copied","コピーしました"],
   'retired': ["旧版房间已停用，请使用新的加密邀请。","Older rooms are retired. Use a new encrypted invitation.","旧ルームは終了しました。新しい暗号化招待を使用してください。"],
