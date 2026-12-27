@@ -16,6 +16,13 @@ async function snapshot(){
 async function device(loggedIn) {
   const ctx=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:'block'});
   const p=await ctx.newPage();
+  p.on('websocket',ws=>{
+    if(new URL(ws.url()).pathname!=='/api/temporary/room/live')return;
+    ws.on('framesent',({payload})=>{
+      if(typeof payload!=='string'||(payload.startsWith('{') &&
+          ['data','clip','control'].includes(JSON.parse(payload).kind)))errors.push('unexpected relay');
+    });
+  });
   p.setDefaultTimeout(14000);
   p.on('response',r=>{
     const path=new URL(r.url()).pathname;
@@ -69,7 +76,8 @@ try {
   await b.goto(link);
   await b.click('#openRoomBtn');
   await b.waitForSelector('#roomChat[open]');
-  await a.waitForFunction(()=>document.querySelector('#roomSyncStatus')?.textContent.includes('P2P'));
+  for(const p of [a,b]) await p.waitForFunction(()=>
+    ['自动 · 当前直连','Auto · Direct','自動・直接接続'].includes(document.querySelector('#roomSyncStatus')?.textContent));
   const text='live-clipboard-fixture'.padEnd(102400,'x');
   await a.fill('#roomMessage',text);
   await a.click('#postRoomBtn');

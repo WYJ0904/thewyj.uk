@@ -5,7 +5,7 @@ import {isAllowedPagesFile} from '../../scripts/stage_pages_deploy.mjs';
 import {hashSecret,sessionStorageKey} from '../../functions/_lib/task12-crypto.mjs';
 import {guestSession} from '../../functions/_lib/task76-guest.mjs';
 
-export async function liveFixture(https=false,guard=false,adminPassword,split=false){
+export async function liveFixture(https=false,guard=false,adminPassword,split=false,meter=false){
   let writes=0;
   const config = JSON.parse(await readFile('wrangler.jsonc','utf8'));
   const {outputFiles} = await build({stdin:{contents:`
@@ -46,7 +46,21 @@ export async function liveFixture(https=false,guard=false,adminPassword,split=fa
       const data=await readFile(file).catch(()=>null);
       return new Response(data,{status:data?200:404,headers:{'content-type':types[file.split('.').pop()]||'application/octet-stream','content-security-policy':csp}});
     }}};
-  const relay=split && await build({entryPoints:['cloudflare/task38-live.mjs'],bundle:true,
+  // Only a fixed direction and frame category leave the instrumented fixture.
+  const counts={};
+  const entry=meter?{stdin:{resolveDir:process.cwd(),contents:`
+    import {LiveRooms as Coordinator} from './cloudflare/task38-live.mjs';
+    export {default} from './cloudflare/task38-live.mjs';
+    export class LiveRooms extends Coordinator {
+      count(dir,data) {
+        const kind=typeof data!=='string'?'binary':data.startsWith('{')?JSON.parse(data).kind:'other';
+        if(['data','clip','control','binary','signal'].includes(kind))
+          this.env.COUNT.fetch('https://fixture.invalid/'+dir+'/'+(kind==='signal'?'signal':'content'));
+      }
+      receive(socket,data){this.count('in',data);return super.receive(socket,data);}
+      transmit(peer,data){this.count('out',data);return super.transmit(peer,data);}
+    }`}}:{entryPoints:['cloudflare/task38-live.mjs']};
+  const relay=split && await build({...entry,bundle:true,
     format:'esm',platform:'browser',write:false,logLevel:'silent'});
   function runtime(restart='') {
     const current={...options,bindings:{...bindings,RESTART:restart}};
@@ -58,6 +72,11 @@ export async function liveFixture(https=false,guard=false,adminPassword,split=fa
     edge.durableObjects={WYJ_LIVE_ROOMS:{className:'LiveRooms',scriptName:'local-relay',useSQLite:true}};
     return {https,host,log,workers:[edge,{
       name:'local-relay',modules:true,script:relay.outputFiles[0].text,
+      serviceBindings:meter?{COUNT:req=>{
+        const path=new URL(req.url).pathname;
+        counts[path]=(counts[path]||0)+1;
+        return new Response(null);
+      }}:{},
       compatibilityDate:config.compatibility_date,unsafeEphemeralDurableObjects:true,
       bindings:{WYJ_TASK14_TEMPORARY_SECRET:bindings.WYJ_TASK14_TEMPORARY_SECRET},
     }]};
@@ -84,7 +103,7 @@ export async function liveFixture(https=false,guard=false,adminPassword,split=fa
     await db.prepare("INSERT INTO task12_sessions(token_digest,user_id,session_version,created_at,last_seen_at,expires_at,client_kind) VALUES(?1,?2,1,?3,?3,?4,'browser')").bind(await sessionStorageKey(token),id,now,new Date(Date.now()+3600000).toISOString()).run();
     await db.prepare('INSERT INTO task27_security(user_id,password_age_start_at) VALUES(?1,?2)').bind(id,now).run();
     await db.prepare("INSERT INTO task13_user_memberships (id,user_id,plan_code,starts_at,expires_at,is_lifetime,status,source,source_ref,created_by,metadata_json,created_at,updated_at) VALUES (?1,?1,'all_access_lifetime',?2,'',1,'active','fixture','qa','fixture','{}',?2,?2)").bind(id,now).run();
-    return {origin,db,bucket,token,writes:()=>writes,
+    return {origin,db,bucket,token,counts,writes:()=>writes,
       async restart() {
         await mf.setOptions(runtime(crypto.randomUUID()));
         this.origin=(await mf.ready).origin;

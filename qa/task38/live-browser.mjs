@@ -23,7 +23,7 @@ const fallback=process.argv[3]==='fallback';
 const browser=await ({chromium,chrome:chromium,msedge:chromium,firefox,webkit})[engine].launch(
   ['firefox','webkit'].includes(engine)?{}:{channel:engine==='msedge'?'msedge':'chrome'});
 const routing=process.argv[4]==='routing';
-const site=await liveFixture(true,routing,undefined,routing);
+const site=await liveFixture(true,routing,undefined,routing,routing);
 const errors=[];
 const sizes=[];
 const metrics={engine,privacy,strict};
@@ -384,6 +384,12 @@ try {
     return true;
   });
   metrics.relay=relay;
+  if(routing){
+    metrics.coordinator=site.counts;
+    assert.ok(site.counts['/in/signal']>0 && site.counts['/out/signal']>0);
+    assert.equal(site.counts['/in/content']||0,relay.framesent);
+    assert.equal(site.counts['/out/content']||0,relay.framereceived);
+  }
   if (strict) assert.deepEqual(relay,{framesent:0,framereceived:0},'strict content on WebSocket');
   metrics.sentBytes=sizes.reduce((x,y)=>x+y,0);
   assert.deepEqual(errors,[]);
