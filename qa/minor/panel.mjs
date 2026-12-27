@@ -1,0 +1,57 @@
+import {chromium} from 'playwright';
+import {resolve} from 'node:path';
+import assert from 'node:assert/strict';
+import {capture,deliver} from '../../extensions/aeris-ds/bridge.mjs';
+import {readFile} from 'node:fs/promises';
+
+const folder=resolve('extensions/aeris-ds');
+const manifest=JSON.parse(await readFile(folder+'/manifest.json','utf8'));
+assert.equal(manifest.manifest_version,3);
+assert.deepEqual(manifest.permissions,['sidePanel','activeTab','scripting']);
+assert.equal(manifest.host_permissions,undefined);
+assert.equal(manifest.content_scripts,undefined);
+const ctx=await chromium.launchPersistentContext('',{
+  channel:process.argv[2]||'chromium',headless:true,
+  args:['--disable-extensions-except='+folder,'--load-extension='+folder]
+});
+try {
+  const errors=[];
+  const worker=ctx.serviceWorkers()[0]||await ctx.waitForEvent('serviceworker',{timeout:10000});
+  const page=await ctx.newPage();
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('console',e=>{if(['error','warning'].includes(e.type()))errors.push(e.text())});
+  await page.setViewportSize({width:340,height:840});
+  await page.goto(new URL('panel.html',worker.url()).href);
+  assert.equal(await page.title(),'Aeris × DS');
+  assert.equal(await page.evaluate(async()=> (await chrome.sidePanel.getOptions({})).path),'panel.html');
+  await page.fill('#prompt','提取日期');
+  await page.click('#save');
+  await page.reload();
+  await page.selectOption('#favorites','0');
+  assert.equal(await page.inputValue('#prompt'),'提取日期');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.fill('#body','只在本机');
+  const download=page.waitForEvent('download');
+  await page.click('#export');
+  assert.match(await readFile(await (await download).path(),'utf8'),/只在本机/);
+  if(process.env.PANEL_SCREEN)await page.screenshot({path:process.env.PANEL_SCREEN,fullPage:true});
+  const source=await ctx.newPage();
+  await source.route('https://fixture.invalid/**',r=>r.fulfill({contentType:'text/html',body:
+    '<title>Demo</title><main><p>Visible</p><form>PRIVATE</form><div hidden>hidden</div><b style="opacity:0">secret</b><textarea>PRIVATE</textarea></main>'}));
+  await source.goto('https://fixture.invalid/post?a=1#secret');
+  assert.deepEqual(await source.evaluate(capture,'article'),{title:'Demo',url:'https://fixture.invalid/post',text:'Visible'});
+  assert.equal((await source.evaluate(capture,'link')).text,'');
+  await source.evaluate(()=>getSelection().selectAllChildren(document.querySelector('p')));
+  assert.equal((await source.evaluate(capture,'selection')).text,'Visible');
+  await source.evaluate(()=>document.querySelector('textarea').select());
+  assert.equal(await source.evaluate(capture,'selection'),null);
+  const payload={kind:'draft',origin:'https://ds.thewyj.uk',text:'draft'};
+  assert.equal(await source.evaluate(deliver,payload),'wrong');
+  await source.route('https://ds.thewyj.uk/**',r=>r.fulfill({contentType:'text/html',body:'<form id="chat-composer"><textarea id="draft"></textarea></form>'}));
+  await source.goto(payload.origin);
+  assert.equal(await source.evaluate(deliver,payload),'ok');
+  assert.equal(await source.evaluate(deliver,{...payload,text:'overwrite'}),'occupied');
+  assert.equal(await source.inputValue('#draft'),'draft');
+  assert.deepEqual(errors,[]);
+  console.log('PASS',process.argv[2]||'chromium', 'MV3, panel, prompts, MD, visible capture, origin, draft');
+} finally {await ctx.close()}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aeris × DS</title>
+<link rel="stylesheet" href="panel.css">
+<script type="module" src="panel.mjs"></script>
+</head>
+<body>
+<header><img src="icon.png" alt="" width="28" height="28"><strong>Aeris × DS</strong><button id="reset">清空草稿</button></header>
+<main>
+<p id="preview" hidden>本地预览 · 仅可编辑和导出。读取网页与传递内容需安装扩展。</p>
+<section id="clip">
+<h1>网页剪藏</h1>
+<div class="row"><button data-read="selection">读取选区</button><button data-read="article">读取正文</button><button data-read="link">只取链接</button></div>
+<p>在目标页点扩展图标授权。链接会移除查询参数和片段。</p>
+<label>标题<input id="title" maxlength="140" placeholder="未命名剪藏"></label>
+<label>来源<input id="source" readonly placeholder="尚未读取链接"></label>
+<label>内容<textarea id="body" rows="7" maxlength="60000" placeholder="读取当前网页，或在此粘贴文字"></textarea></label>
+<label>提示词<textarea id="prompt" rows="2" maxlength="3000" placeholder="例如，归纳这段内容的要点"></textarea></label>
+<div class="row"><select id="favorites" aria-label="调用收藏提示词"><option value="">调用收藏…</option></select><button id="save">收藏</button><button id="remove" disabled>删除</button></div>
+<button id="analyze" class="primary wide">在 DS 中分析</button>
+</section>
+<section>
+<label>知识库分类<input id="tag" maxlength="32" placeholder="例如，项目资料"></label>
+<div class="row"><button class="primary" id="archive">交给 Aeris 知识库</button><button id="export">导出 MD</button></div>
+<p>仅将预览内容放入原站草稿或待上传队列。核对账号与内容后，在原站确认发送或上传。沿用原有权限、额度与计费。</p>
+</section>
+<div role="status" aria-live="polite" id="status"></div>
+</main>
+<footer>© WYJ0904 · <a href="https://www.thewyj.uk" target="_blank" rel="noreferrer">Aeris</a> · AGPL-3.0-only</footer>
+</body></html>
