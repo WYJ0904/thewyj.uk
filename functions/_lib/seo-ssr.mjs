@@ -550,7 +550,7 @@ export async function applySeoResponse(context, response) {
     return withNoindexHeaderIfNeeded(response, prod);
   }
 
-  if (["/terms", "/privacy", "/security-privacy"].includes(url.pathname)) {
+  if (["/terms", "/privacy", "/extension-privacy", "/security-privacy"].includes(url.pathname)) {
     const headers = new Headers(response.headers);
     if (!headers.has("X-Robots-Tag")) headers.set("X-Robots-Tag", NOINDEX_DIRECTIVE);
     return new Response(response.body, {

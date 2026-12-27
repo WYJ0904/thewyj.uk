@@ -4,6 +4,7 @@ const page = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
 <title>Aeris × DS 浏览器扩展隐私政策 · Extension Privacy Policy</title>
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/styles.css">
@@ -55,4 +56,8 @@ export function onRequestGet() {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
   } });
+}
+
+export function onRequestHead() {
+  return new Response(null, { headers: onRequestGet().headers });
 }

@@ -115,7 +115,7 @@ async function runWorkerChecks() {
     assert.match(prodRobotsTxt, /Disallow:\s*\/api\//);
     assert.match(prodRobotsTxt, /Sitemap:\s*https:\/\/thewyj\.uk\/sitemap\.xml/);
     // Ensure non-indexable HTML routes aren't blocked in robots.txt so crawlers can observe noindex.
-    for (const pathItem of ["/status", "/terms", "/privacy", "/login", "/transfer"]) {
+    for (const pathItem of ["/status", "/terms", "/privacy", "/extension-privacy", "/login", "/transfer"]) {
       assert.ok(!prodRobotsTxt.includes(`Disallow: ${pathItem}`), `robots.txt must not block reading noindex on ${pathItem}`);
     }
 
@@ -234,7 +234,7 @@ async function runWorkerChecks() {
 
     // 5. Public-noindex and private/auth-required routes must all emit noindex & never canonicalize to /.
     for (const noindexPath of [
-      "/status", "/terms", "/privacy", "/security-privacy", "/login", "/register", "/forgot-password",
+      "/status", "/terms", "/privacy", "/extension-privacy", "/security-privacy", "/login", "/register", "/forgot-password",
       "/transfer", "/changelog?view=android", "/changelog?view=roadmap", "/share/text/abc123",
       "/select", "/language", "/language/english", "/tools", "/tools/json-format", "/tools/workflows",
       "/finance", "/account", "/recharge", "/admin", "/clipboard",
@@ -243,6 +243,11 @@ async function runWorkerChecks() {
       assert.equal(res.status, 200, `Expected 200 shell/page for ${noindexPath}`);
       assert.match(res.headers.get("X-Robots-Tag") || "", /noindex/, `Missing X-Robots-Tag on ${noindexPath}`);
       const html = await res.text();
+      if (noindexPath === "/extension-privacy") {
+        assert.match(html, /Aeris × DS 浏览器扩展隐私政策/);
+        assert.match(html, /Aeris × DS extension privacy policy/);
+        assert.doesNotMatch(html, /<script\b/i);
+      }
       assert.match(parseMetaTag(html, "name", "robots") || "", /noindex/, `Missing meta robots on ${noindexPath}`);
       assert.equal(parseLinkTags(html, "canonical").length, 0, `Noindex route ${noindexPath} must not emit canonical`);
       assert.equal(parseLinkTags(html, "alternate").filter((a) => a.hreflang).length, 0, `Noindex route ${noindexPath} must not emit hreflang`);
