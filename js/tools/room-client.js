@@ -11,47 +11,25 @@ export const roomClientCopy = {
   'logout': ["已退出登录","Signed out","ログアウトしました"],
   'protection': ["无法启用系统截图保护，请重新进入房间","Could not enable system screenshot protection. Reopen the room.","システムのスクリーンショット防止を有効にできません。もう一度入室してください"],
   'expired': ["房间已过期","Room expired","ルームの有効期限が切れました"],
-  'incomplete': ["成员信息不完整，请重新进入","Member information is incomplete. Reopen the room.","メンバー情報が不完全です。もう一度入室してください"],
-  'guest': ["访客","Guest","ゲスト"],
   'invalid': ["消息无法验证或解密","Cannot verify or decrypt the message.","メッセージを検証または復号できません"],
   'roster': ["成员已变化，请确认成员列表后重试","Members changed. Check the list and try again.","メンバーが変わりました。一覧を確認して再試行してください"],
-  'ack': ["尚未收到保存确认","Save confirmation pending","保存の確認待ちです"],
   'untrusted': ["成员签名无效，已暂停发送。请房主移除未通过验证的设备","Sending paused due to an invalid member signature. Ask the owner to remove unverified devices.","メンバーの署名が無効なため送信を一時停止しました。オーナーに未確認の端末の削除を依頼してください"],
-  'retry': ["连接中断，正在重试","Disconnected. Retrying…","接続が切れました。再試行中…"],
-  'me': ["我","You","自分"],
-  'corrupt': ["本机待发消息损坏，未发送","Pending message damaged on this device. Nothing sent.","この端末の送信待ちメッセージが破損しているため送信しませんでした"],
-  'missing': ["附件密文不完整","Encrypted attachment is incomplete.","添付ファイルの暗号化データが不完全です"],
-  'resume': ["等待确认续传","Waiting for approval to resume","再開の確認待ち"],
-  'file': ["本机附件不完整，请重新选择","The local attachment is incomplete. Select it again.","この端末の添付ファイルが不完全です。選択し直してください"],
   'noKey': ["此设备没有房间密钥，请使用完整邀请链接加入。旧消息无法恢复","No room key on this device. Join with the full invitation link. Earlier messages cannot be recovered.","この端末にルーム鍵がありません。招待リンク全体を使って参加してください。過去のメッセージは復元できません"],
   'login': ["请先登录再创建房间","Sign in to create a room.","ルームの作成にはログインが必要です"],
   'verify': ["请先确认成员安全码","Verify member security codes first.","先にメンバーのセキュリティコードを確認してください"],
   'length': ["请输入 1 至 4096 字节的消息","Enter a message of 1–4096 bytes.","メッセージは1～4096バイトで入力してください"],
-  'local': ["未能加密或保存到本机，请重试","Could not encrypt or save locally. Try again.","暗号化または端末への保存ができませんでした。再試行してください"],
-  'changed': ["成员已变化，请取消后重新选择并核对","Members changed. Cancel, select again and verify.","メンバーが変わりました。キャンセルして選択し直し、確認してください"],
   'encrypt': ["正在加密","Encrypting","暗号化中"],
-  'wait': ["等待联网","Waiting for connection","接続待ち"],
-  'parts': ["核对分片","Checking parts","分割データを確認中"],
-  'upload': ["上传中","Uploading","アップロード中"],
-  'part': ["分片尚未确认","Part confirmation pending","分割データの確認待ち"],
-  'confirm': ["确认存储","Confirming storage","保存を確認中"],
-  'pending': ["存储尚未确认","Storage confirmation pending","保存の確認待ち"],
   'send': ["正在发送","Sending","送信中"],
-  'sent': ["发送尚未确认","Send confirmation pending","送信の確認待ち"],
   'failed': ["发送失败","Send failed","送信失敗"],
-  'refresh': [" · 刷新后需重选"," · Select again after reloading","・再読み込み後に再選択"],
   'rights': ["请先核对房间权限及成员","Check room permissions and members first.","先にルームの権限とメンバーを確認してください"],
   'max': ["最多同时排队 10 个文件","Queue up to 10 files at a time.","一度に待機できるファイルは10件までです"],
   'queued': ["排队中","Queued","待機中"],
   'unavailable': ["附件不可用","Attachment unavailable","添付ファイルを利用できません"],
-  'downloadError': ["下载失败，请检查网络和房间权限","Download failed. Check your connection and room permissions.","ダウンロードできませんでした。接続とルームの権限を確認してください"],
   'download': ["下载中","Downloading","ダウンロード中"],
   'decrypt': ["正在解密并验签","Decrypting and verifying signature","復号・署名の検証中"],
-  'removed': ["附件已移除","Attachment removed","添付ファイルは削除されました"],
   'leave': ["已退出房间","Left the room","ルームを退出しました"],
   'close': ["房间已关闭","Room closed","ルームは閉じられました"],
   'reopen': ["密钥状态已变化，请重新打开房间","Key status changed. Reopen the room.","鍵の状態が変わりました。ルームを開き直してください"],
-  'owner': ["请先使用房主账户登录","Sign in with the room owner’s account first.","オーナーのアカウントでログインしてください"],
 };
 const ui = id => translate(roomClientCopy, id.slice(11));
 import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice } from "./room-store.js?release=20261221-aeris-v70-accounts";
@@ -295,7 +273,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     if (action==='remove') params.target=value;
     check(s);
     s.live.manage(params);
-    if (action==='leave' || action==='close') return finish(s,ui('roomClient.'+action));
+    if (action==='leave' || action==='close') return finish(s,action==='leave'?ui('roomClient.leave'):ui('roomClient.close'));
     if (['invite','remove','revoke'].includes(action)) {
       s.device.fragment=fragment;
       await saveDevice(s.device);

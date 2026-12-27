@@ -83,13 +83,11 @@ export const roomCopy = {
   'info': ["信息","Info","情報"],
   'people': ["房间信息与管理，共 {count} 名成员","Room details and settings. Members: {count}","ルーム情報と管理、メンバー{count}人"],
   'readonly': ["只读","Read only","読み取り専用"],
-  'online': ["已连接","Connected","接続済み"],
   'reconnect': ["重连中…","Reconnecting…","再接続中…"],
   'offline': ["离线 · 联网后重试","Offline · Will retry when connected","オフライン・接続後に再試行"],
   'waiting': ["连接中…","Connecting…","接続中…"],
   'plain': ["旧版消息未端到端加密","Earlier messages lack end-to-end encryption","旧バージョンのメッセージはエンドツーエンド暗号化されていません"],
   'encrypted': ["端到端加密","End-to-end encrypted","エンドツーエンド暗号化"],
-  'older': ["旧版留言","Earlier messages","旧バージョンのメッセージ"],
   'create': ["正在创建房间…","Creating room…","ルームを作成しています…"],
   'connect': ["正在连接房间…","Connecting to room…","ルームに接続しています…"],
   'busy': ["创建中…","Creating…","作成中…"],
@@ -547,7 +545,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
               `<details><summary>${escapeHtml(ui('room.fingerprint'))}</summary><code>${escapeHtml(member.fingerprint)}</code></details>`}
           </div>
           ${self ? "" : `<div class="chat-actions">
-            ${!isOwner && member.member_id !== state.owner_id ? `            <button type="button" class="button-ghost" data-room-report="${id}">${escapeHtml(ui('room.report'))}</button>` : ""}
+            ${!isOwner && member.member_id !== state.owner_id ? `<button type="button" class="button-ghost" data-room-report="${id}">${escapeHtml(ui('room.report'))}</button>` : ""}
             ${isOwner ? `<button type="button" class="button-secondary" data-room-remove="${id}">${escapeHtml(ui('clip.remove'))}</button>` : ""}
           </div>`}
         </div>`;
@@ -585,7 +583,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
     find("roomInfoBtn").setAttribute("aria-label", state.legacy ? ui('room.details') : ui('room.people',{count:people.length}));
     find("postRoomBtn").disabled = state.connection !== "online" || people.length < 2 || people.some(member => !member.verified);
     const connection = state.legacy ? ui('room.readonly') : ({
-      online: state.transport === 'waiting' ? ui('room.alone') : ui('room.' + state.transport), offline: navigator.onLine ? ui('room.reconnect') : ui('room.offline'), connecting: ui('room.waiting'),
+      online: state.transport === 'waiting' ? ui('room.alone') : ({direct:ui('room.direct'),relay:ui('room.relay'),mixed:ui('room.mixed')})[state.transport], offline: navigator.onLine ? ui('room.reconnect') : ui('room.offline'), connecting: ui('room.waiting'),
     })[state.connection];
     if (find("roomSyncStatus").textContent !== connection) find("roomSyncStatus").textContent = connection;
     const capture = state.legacy ? "" : protection();
@@ -652,7 +650,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
         discard.hidden = false;
       }
       const id = error.roomId || input;
-      if (encryptedId.test(id) && bridge.isAuthenticated() && ["room_key_lost", "room_key_missing"].includes(error.code)) {
+      if (mode === "resume" && encryptedId.test(id) && bridge.isAuthenticated() && ["room_key_lost", "room_key_missing"].includes(error.code)) {
         lost.dataset.id = id;
         lost.hidden = false;
       }
