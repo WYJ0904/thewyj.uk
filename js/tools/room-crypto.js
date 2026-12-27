@@ -231,7 +231,28 @@ async function collect(stream, limit, signal, onBytes, store) {
     },
   }), { signal });
   if (!store) return new Response(bounded).blob();
-  await bounded.pipeTo(new WritableStream({write:chunk=>store.write(chunk)}), {signal});
+  // OPFS writes cross the browser process boundary. Batch ciphertext only;
+  // one in-flight write, no change to OpenPGP chunks or signed part hashes.
+  const batchSize=512*1024;
+  let batch=new Uint8Array(batchSize), used=0;
+  await bounded.pipeTo(new WritableStream({
+    async write(chunk) {
+      for (let i=0;i<chunk.length;) {
+        const n=Math.min(batchSize-used,chunk.length-i);
+        batch.set(chunk.subarray(i,i+n),used);
+        i+=n;
+        used+=n;
+        if (used===batchSize) {
+          await store.write(batch);
+          batch=new Uint8Array(batchSize);
+          used=0;
+        }
+      }
+    },
+    async close() {
+      if (used) await store.write(batch.subarray(0,used));
+    },
+  }), {signal});
   return store.finish();
 }
 

@@ -3,6 +3,8 @@ import { connectPeer } from "./room-peer.js?release=20261221-aeris-v70-accounts"
 const path = "/api/temporary/room/live";
 const idPattern = /^[a-f0-9]{32}$/;
 const now = () => Date.now();
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
 
 // Each directory change invalidates both peer connections and unacknowledged
 // writes. Re-encryption for different recipients always needs a user action.
@@ -134,7 +136,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     if (!from) last=now();
     if (data instanceof ArrayBuffer) {
       if (data.byteLength<=88 || data.byteLength>16384) return;
-      const header=new TextDecoder().decode(data.slice(0,88));
+      const header=decoder.decode(new Uint8Array(data,0,88));
       const sender=from || header.slice(0,32);
       if (online() && (!from || header.startsWith(self)) && peers.has(sender) &&
           parseInt(header.slice(32,48),16)===epoch && /^[0-9a-f]{88}$/.test(header)) {
@@ -308,7 +310,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
       }
       const data=new Uint8Array(88+bytes.length);
       const header=to+stamp.toString(16).padStart(16,'0')+id+offset.toString(16).padStart(8,'0');
-      data.set(new TextEncoder().encode(header));
+      encoder.encodeInto(header,data);
       data.set(bytes,88);
       transmit(to,data.buffer);
     },

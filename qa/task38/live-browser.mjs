@@ -49,7 +49,7 @@ async function device(owner) {
     };
     if (window.RTCPeerConnection) {
       const Native=RTCPeerConnection;
-      window.RTCPeerConnection=class extends Native {constructor(...args){super(...args);window.rtcCount++}};
+      window.RTCPeerConnection=class extends Native {constructor(...args){super(...args);window.rtcCount++;window.testPc=this}};
     }
     const {createRoomClient}=await import('/js/tools/room-client.js');
     async function api(path,body) {
@@ -120,6 +120,42 @@ try {
     const before=sizes.reduce((x,y)=>x+y,0);
     const meter = async p=>p.evaluate(()=>{
       window.largest=0;
+      const stats=window.counters={dcFrames:0,dcPeak:0,dcLowEvents:0,wsFrames:0,wsPeak:0,windowCount:0};
+      const track=(obj,name,tag,include=()=>true)=>{
+        if(!obj?.[name])return;
+        const original=obj[name];
+        obj[name]=async function(...args){
+          if(!include(...args))return original.apply(this,args);
+          const start=performance.now();
+          try {return await original.apply(this,args);}
+          finally {
+            stats[tag+'Ms']=(stats[tag+'Ms']||0)+performance.now()-start;
+            stats[tag+'Calls']=(stats[tag+'Calls']||0)+1;
+          }
+        };
+      };
+      track(crypto.subtle,'digest','sha',(_,bytes)=>bytes.byteLength>=65536);
+      track(crypto.subtle,'encrypt','aead',(_,key,bytes)=>key.algorithm.name==='AES-GCM' && bytes.byteLength>=1024);
+      track(crypto.subtle,'decrypt','open',(_,key,bytes)=>key.algorithm.name==='AES-GCM' && bytes.byteLength>=1024);
+      track(window.FileSystemWritableFileStream?.prototype,'write','write');
+      track(Blob.prototype,'arrayBuffer','read');
+      const watched=new WeakSet();
+      for(const [tag,proto] of [['dc',window.RTCDataChannel?.prototype],['ws',WebSocket.prototype]]){
+        if(!proto)continue;
+        const orig=proto.send;
+        proto.send=function(data){
+          if(data instanceof ArrayBuffer && data.byteLength>88){
+            stats[tag+'Frames']++;
+            if(tag==='dc' && !watched.has(this)){
+              watched.add(this);
+              this.addEventListener('bufferedamountlow',()=>stats.dcLowEvents++);
+            }
+          }
+          const result=orig.call(this,data);
+          stats[tag+'Peak']=Math.max(stats[tag+'Peak'],this.bufferedAmount);
+          return result;
+        };
+      }
       const read=Blob.prototype.arrayBuffer;
       Blob.prototype.arrayBuffer=function() {
         window.largest=Math.max(window.largest,this.size);
@@ -139,17 +175,23 @@ try {
     metrics.prepareMs=Math.round(performance.now()-t);
     const elapsed=performance.now();
     const actual=await b.evaluate(async()=>{
+      const started=performance.now();
       const offers=state.messages.filter(m=>m.file);
       const result=await Promise.all(offers.map(async({message_id,file})=>{
         const controller=new AbortController();
         let paused=false,resumed=false;
         const data=await client.downloadFile(message_id,controller,(_phase,fraction)=>{
+          if(file.size>1048576){
+            if(fraction<1)counters.windowCount++;
+            else if(!counters.pullMs)counters.pullMs=performance.now()-started;
+          }
           if (file.size>1048576 && !paused && fraction>0 && fraction<1) {
             paused=true;
             client.pauseDownload(message_id,true);
             setTimeout(()=>{resumed=true;client.pauseDownload(message_id,false)},200);
           }
         });
+        if(file.size>1048576)counters.verifiedMs=performance.now()-started;
         if(file.size>1048576 && (!paused || !resumed)) throw Error('pause did not complete');
         if(file.size===3) { if(await data.text()!=='abc')throw Error('invalid small file'); }
         else {
@@ -173,6 +215,25 @@ try {
       metrics.workerPeak=finish.peak;
     }
     metrics.fileSocketBytes=sizes.reduce((x,y)=>x+y,0)-before;
+    metrics.stages=await Promise.all([a,b].map(p=>p.evaluate(()=>Object.fromEntries(
+      Object.entries(counters).map(([k,v])=>[k,Math.round(v*10)/10])))));
+    metrics.sctp=await a.evaluate(async()=>{
+      const pc=window.testPc;
+      if(!pc?.sctp)return null;
+      const stats=Array.from((await pc.getStats()).values());
+      const sctp=stats.find(s=>s.type==='sctp-transport');
+      return {maxMessageSize:pc.sctp.maxMessageSize,state:pc.sctp.state,
+        cwnd:sctp?.congestionWindow??null,rwnd:sctp?.receiverWindow??null,
+        retransmits:sctp?.retransmittedPacketsSent??null};
+    });
+    const transmitter=metrics.stages[0];
+    if(!privacy && !fallback) {
+      assert.ok(transmitter.dcFrames>0);
+      assert.equal(transmitter.wsFrames,0,'direct benchmark must not include fallback data');
+    } else {
+      assert.ok(transmitter.wsFrames>0);
+      assert.equal(transmitter.dcFrames,0);
+    }
     metrics.memory=await Promise.all([a,b].map(p=>p.evaluate(()=>({largest,peak}))));
     assert.equal((await site.bucket.list()).objects.length,0);
     for(const table of ['task38_rooms','task38_members','task38_messages','task38_files','task38_file_parts','task14_room_messages','task14_shares','task76_rooms'])
