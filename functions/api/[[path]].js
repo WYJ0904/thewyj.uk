@@ -223,6 +223,7 @@ function classifyTelemetryStage(pathname, domain) {
 }
 
 async function recordApiRequestTelemetry(context, pathname, response, latencyMs) {
+  if (pathname === "/api/temporary/room/live") return;
   if (!context?.env?.WYJ_DB) return;
   if (pathname.startsWith("/api/observability/") && response.status < 500) return;
   if (pathname.startsWith("/api/admin/observability/") && response.status < 500) return;

@@ -162,6 +162,7 @@ export function sameOriginResult(request) {
 }
 
 export function withSecurityHeaders(response, requestId, isApi = false) {
+  if (response.status === 101 && response.webSocket) return response;
   const headers = new Headers(response.headers);
   for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
   headers.set("X-Request-ID", requestId);
@@ -545,6 +546,7 @@ export async function cloudMiddleware(context) {
     const seoRedirect = await handleSeoRequest(context);
     if (seoRedirect) return withSecurityHeaders(seoRedirect, requestId, isApi);
     const response = shareResponse(withSecurityHeaders(await context.next(), requestId, isApi), url.pathname);
+    if (response.status === 101 && response.webSocket) return response;
     return await applySeoResponse(context, response);
   } catch (error) {
     logServerError("pages_function_error", error, { requestId, route: isApi ? "/api/" : url.pathname.startsWith("/share/") ? "/share/" : "/" });

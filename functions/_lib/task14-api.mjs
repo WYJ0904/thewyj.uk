@@ -1,3 +1,4 @@
+import { accessLiveRoom } from "./task38-live-access.mjs";
 import { logServerError } from "./server-log.mjs";
 import { localizedError, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
@@ -37,6 +38,8 @@ import {
 } from "./task14-service.mjs";
 
 const ROUTES = new Map([
+  ["POST /api/temporary/room/live", { live:true, mode:"write", auth:"optional", limit:20, window:60, cloudOnly:true }],
+  ["GET /api/temporary/room/live", { live:true, mode:"write", auth:"public", limit:30, window:60, cloudOnly:true }],
   ["GET /api/temporary/capabilities", { mode: "capability", auth: "public", limit: 120, window: 60, cloudOnly: true }],
   ["POST /api/temporary/text", { mode: "write", auth: "user", limit: 30, window: 60, body: 104 * 1024, legacy: true }],
   ["POST /api/temporary/qr", { mode: "write", auth: "user", limit: 30, window: 60, body: 104 * 1024, legacy: true }],
@@ -250,7 +253,7 @@ export async function handleTask14Request(context) {
   }
   try {
     if (!sameOriginResult(context.request).allowed) throw new Task14Error('只接受同源请求',403,'cross_origin_rejected');
-    if (descriptor.mode !== "capability" && !await ensureTask14Schema(context.env.WYJ_DB)) {
+    if (!descriptor.live && descriptor.mode !== "capability" && !await ensureTask14Schema(context.env.WYJ_DB)) {
       throw new Task14Error("云端临时分享数据结构尚未就绪", 503, "task14_schema_not_ready", true);
     }
     const account = await authenticate(context, descriptor.auth);
@@ -266,11 +269,13 @@ export async function handleTask14Request(context) {
         headers: { "Retry-After": String(rate.retryAfter || descriptor.window) },
       });
     }
+    if (descriptor.live) return await accessLiveRoom(context, account);
     return await executeRoute(context, descriptor, account, flags);
   } catch (error) {
     if (error instanceof Task14Error || error instanceof SecureFileError || error?.name==='Task12Error') {
       return localizedError(error, context);
     }
+    if (descriptor.live) return apiError("room_unavailable", "实时房间暂不可用", 503, requestId(context));
     logServerError("task14_cloud_error", error, { requestId: requestId(context), route: url.pathname });
     return cloudFailure(error, context);
   }
