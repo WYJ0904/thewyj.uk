@@ -2504,6 +2504,25 @@ class VocabHandler(BaseHTTPRequestHandler):
             ):
                 self.close_connection = True
                 json_response(self, HTTPStatus.UPGRADE_REQUIRED, {"code": "room_upgrade_required"})
+                # Closing with unread request bytes can reset TCP on Windows
+                # before the caller sees 426. Discard bounded chunks only,
+                # without parsing, recording or passing them to a service.
+                length = self.headers.get("Content-Length", "")
+                if length.isascii() and length.isdigit() and len(length) <= 7 and not self.headers.get("Transfer-Encoding"):
+                    remaining = min(int(length), 128 * 1024)
+                    deadline = time.monotonic() + 1
+                    try:
+                        while remaining:
+                            seconds = deadline - time.monotonic()
+                            if seconds <= 0:
+                                break
+                            self.connection.settimeout(seconds)
+                            consumed = len(self.rfile.read1(min(remaining, 8192)))
+                            if not consumed:
+                                break
+                            remaining -= consumed
+                    except (TimeoutError, ConnectionError):
+                        return
                 return
 
             if request_path == "/api/internal/task12/verify-secret":

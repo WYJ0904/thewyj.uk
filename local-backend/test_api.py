@@ -1612,7 +1612,7 @@ class AccountApiTests(unittest.TestCase):
         self.assertEqual(status, 413, response)
         self.assertLess(server.MAX_JSON_BYTES, server.MAX_TEMP_FILE_JSON_BYTES)
 
-    def test_temporary_room_two_clients_keep_unique_ordered_messages(self):
+    def test_temporary_room_concurrent_legacy_writes_cannot_persist(self):
         _, account, session = self.new_user()
         status, _ = self.request(
             "POST",
@@ -1624,8 +1624,9 @@ class AccountApiTests(unittest.TestCase):
         status, created = self.request(
             "POST", "/api/temporary/room", {"password": "two-clients", "minutes": 5, "max_messages": 60}, session
         )
-        self.assertEqual(status, 201, created)
-        room_id = created["room"]["id"]
+        self.assertEqual(status, 426, created)
+        self.assertEqual(created["code"], "room_upgrade_required")
+        room_id = "retired-room-concurrent"
         expected = [f"{author}-{index:02d}" for index in range(12) for author in ("甲", "乙")]
 
         def post_message(message):
@@ -1637,17 +1638,15 @@ class AccountApiTests(unittest.TestCase):
 
         with ThreadPoolExecutor(max_workers=8) as pool:
             results = list(pool.map(post_message, expected))
-        self.assertTrue(all(status == 201 for status, _ in results), results)
+        self.assertEqual(len(results), len(expected))
+        for code, result in results:
+            self.assertEqual(code, 426)
+            self.assertEqual(result["code"], "room_upgrade_required")
         status, opened = self.request(
             "POST", "/api/share/room/read", {"id": room_id, "password": "two-clients"}
         )
-        self.assertEqual(status, 200, opened)
-        messages = opened["room"]["messages"]
-        self.assertEqual(len(messages), len(expected))
-        self.assertEqual({message["message"] for message in messages}, set(expected))
-        self.assertEqual(len({message["id"] for message in messages}), len(messages))
-        timestamps = [message["created_at"] for message in messages]
-        self.assertEqual(timestamps, sorted(timestamps))
+        self.assertEqual(status, 426)
+        self.assertNotIn("room", opened)
 
     def test_feedback_api_is_private_and_feature_votes_are_anonymous(self):
         first_name, _, first_session = self.new_user()
