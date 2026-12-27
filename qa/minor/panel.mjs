@@ -2,6 +2,7 @@ import {chromium} from 'playwright';
 import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {capture,deliver} from '../../extensions/aeris-ds/bridge.mjs';
+import {readDeepSeek} from '../../extensions/aeris-ds/deepseek.mjs';
 import {readFile} from 'node:fs/promises';
 
 const folder=resolve('extensions/aeris-ds');
@@ -52,6 +53,27 @@ try {
   assert.equal(await source.evaluate(deliver,payload),'ok');
   assert.equal(await source.evaluate(deliver,{...payload,text:'overwrite'}),'occupied');
   assert.equal(await source.inputValue('#draft'),'draft');
+  assert.equal(await source.evaluate(readDeepSeek),null);
+  await source.route("https://chat.deepseek.com/**",r=>r.fulfill({contentType:'text/html',body:
+    '<title>Test</title><div class="ds-message">one<button>copy</button></div><div class="ds-message"><div class="ds-markdown"><strong>two</strong><span hidden>hidden</span></div></div>'}));
+  await source.goto('https://chat.deepseek.com/a/chat/test');
+  const data=await source.evaluate(readDeepSeek);
+  assert.deepEqual(data.messages,[{role:"user",text:"one"},{role:"assistant",text:"**two**"}]);
+  await page.bringToFront();
+  await page.click("#chat");
+  await page.setInputFiles("#file",{name:"test.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))});
+  await page.locator("#turns article").last().waitFor();
+  await page.locator("#turns input").last().uncheck();
+  const json=page.waitForEvent('download');
+  await page.click("#json");
+  const chat=JSON.parse(await readFile(await (await json).path(),'utf8'));
+  assert.equal(chat.messages.length,1);
+  assert.equal(chat.messages[0].fragments[0].content,"one");
+  await page.click("#all");
+  await page.emulateMedia({colorScheme:"dark"});
+  if(process.env.CHAT_SCREEN)await page.screenshot({path:process.env.CHAT_SCREEN,fullPage:true});
+  await page.click("#reset");
+  assert.equal(await page.locator("#turns article").count(),0);
   assert.deepEqual(errors,[]);
   console.log('PASS',process.argv[2]||'chromium', 'MV3, panel, prompts, MD, visible capture, origin, draft');
 } finally {await ctx.close()}

@@ -1,0 +1,76 @@
+// Convert only visible turns. Never pass through account metadata, tools, hidden
+// reasoning, pointers or system instructions from a source export.
+function branch(items, current, parent) {
+  const map=new Map(items.map(item=>[item.id,item]));
+  if (map.size!==items.length) throw Error("重复的消息编号。");
+  const turns=[];
+  while (current!=null) {
+    const node=map.get(current);
+    if (!node) throw Error("对话分支缺失或循环，请检查源文件。");
+    map.delete(current);
+    turns.push(node);
+    current=node[parent];
+  }
+  return turns.reverse();
+}
+function turn(message) {
+  const name=String(message.role ?? message.sender ?? message.author?.role ?? "").toLowerCase();
+  if (["system","developer","tool"].includes(name)) return [];
+  const role=({human:"user",user:"user",model:"assistant",assistant:"assistant"})[name];
+  if (role!=="user" && role!=="assistant") throw Error("无法识别消息角色。请使用 user / assistant。");
+  let text=message.text ?? message.content;
+  if (Array.isArray(message.fragments)) {
+    text=message.fragments.filter(p=>["REQUEST","RESPONSE","TEMPLATE_RESPONSE"].includes(p.type))
+      .map(p=>p.content).join("");
+  } else if (Array.isArray(text) || Array.isArray(text?.parts) || Array.isArray(message.parts)) {
+    const parts=Array.isArray(text) ? text : text?.parts ?? message.parts;
+    text=parts.map(p=>typeof p==="string" ? p : (!p?.type || p.type==="text") && !p?.thought ? p?.text : "").join("");
+  }
+  if (typeof text!=="string" || !text.trim()) throw Error("发现无正文的消息。请改用含文字的导出文件。");
+  return [{role,text}];
+}
+export function sessions(data) {
+  const collection=Array.isArray(data) ? data : data?.conversations ?? [data];
+  if (!Array.isArray(collection) || !collection.length) throw Error("文件为空。");
+  const list=collection[0]?.role || collection[0]?.sender ? [{messages:collection}] : collection;
+  if (list.length>1000) throw Error("单次最多读取 1000 个会话。");
+  return list.map((item,index)=>{
+    let rows=item.messages ?? item.chat_messages ?? item.contents;
+    if (item.mapping && item.current_node) {
+      const entries=Object.entries(item.mapping).map(([id,node])=>({id,parent:node.parent,message:node.message}));
+      rows=branch(entries,item.current_node,"parent").map(n=>n.message)
+        .filter(m=>m && !m.metadata?.is_visually_hidden_from_conversation && (!m.recipient || m.recipient==="all"));
+    } else if (Array.isArray(rows) && rows.some(m=>m.parent_id!==undefined)) {
+      const last=item.current_message_id ?? Math.max(...rows.map(m=>m.id));
+      rows=branch(rows,last,"parent_id");
+    } else if (item.chat_messages?.some(m=>m.parent_message_uuid)) {
+      const nodes=rows.map(m=>({...m,id:m.uuid,parent:m.parent_message_uuid==="00000000-0000-0000-0000-000000000000"?null:m.parent_message_uuid}));
+      rows=branch(nodes,item.current_leaf_message_uuid ?? nodes.at(-1).id,"parent");
+    }
+    if (!Array.isArray(rows) || rows.length>5000) throw Error("需要含 messages 的会话，最多 5000 条。");
+    const messages=rows.flatMap(turn);
+    if (!messages.length) throw Error("没有可迁移的问答。");
+    return {title:String(item.title || item.name || "对话 "+(index+1)).slice(0,140),messages};
+  });
+}
+
+export function markdown({messages}) {
+  return messages.map(({role,text})=>(role==="user"?"## 用户":"## 助手")+"\n\n"+text).join("\n\n");
+}
+
+// DS's native v3 importer requires a USER root and alternating roles.
+export function asDS(title, messages) {
+  if (!messages.length || messages.length>5000 || messages.some((m,i)=>m.role!==(i%2?"assistant":"user"))) {
+    throw Error("原生导入需从用户开始并交替问答。请调整勾选，或用「作为草稿」保留角色文字。");
+  }
+  const now=new Date().toISOString();
+  const session={id:crypto.randomUUID(),title,inserted_at:now,updated_at:now,current_message_id:messages.length,
+    messages:messages.map(({role,text},i)=>({
+      id:i+1,parent_id:i || null,role:role.toUpperCase(),status:"FINISHED",inserted_at:now,
+      thinking_enabled:false,search_enabled:false,accumulated_token_usage:0,
+      fragments:[{type:role==="user"?"REQUEST":"RESPONSE",content:text}]
+    }))};
+  if (messages.some(m=>m.text.length>1048576) || new Blob([JSON.stringify(session)]).size>8*1024*1024)
+    throw Error("超出 DS 单条或单会话上限，请分段选择。");
+  return session;
+}

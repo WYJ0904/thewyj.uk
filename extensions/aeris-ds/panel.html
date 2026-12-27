@@ -11,8 +11,8 @@
 <header><img src="icon.png" alt="" width="28" height="28"><strong>Aeris × DS</strong><button id="reset">清空草稿</button></header>
 <main>
 <p id="preview" hidden>本地预览 · 仅可编辑和导出。读取网页与传递内容需安装扩展。</p>
+<nav class="row"><button id="web" aria-pressed="true">网页剪藏</button><button id="chat" aria-pressed="false">对话迁移</button></nav>
 <section id="clip">
-<h1>网页剪藏</h1>
 <div class="row"><button data-read="selection">读取选区</button><button data-read="article">读取正文</button><button data-read="link">只取链接</button></div>
 <p>在目标页点扩展图标授权。链接会移除查询参数和片段。</p>
 <label>标题<input id="title" maxlength="140" placeholder="未命名剪藏"></label>
@@ -21,6 +21,21 @@
 <label>提示词<textarea id="prompt" rows="2" maxlength="3000" placeholder="例如，归纳这段内容的要点"></textarea></label>
 <div class="row"><select id="favorites" aria-label="调用收藏提示词"><option value="">调用收藏…</option></select><button id="save">收藏</button><button id="remove" disabled>删除</button></div>
 <button id="analyze" class="primary wide">在 DS 中分析</button>
+</section>
+<section id="conversation" hidden>
+<button id="readChat" class="wide">读取 DeepSeek 当前对话</button>
+<p>仅读取网页已加载的文字，角色与格式可能识别不准，请核对。完整当前分支请选导出的 JSON。不会持续同步。</p>
+<label>导入本地对话文件<input type="file" id="file" accept=".json,application/json"></label>
+<p>支持 DeepSeek v3、ChatGPT、Claude 会话 JSON 和 Gemini 角色消息。ZIP 请先在本机解压。仅提取文字，不含附件、工具和思考记录。</p>
+<div id="review" hidden>
+<select id="sessions" aria-label="选择对话"></select>
+<label>对话标题<input id="subject" maxlength="140"></label>
+<div class="row"><button id="all">全选</button><button id="none">全不选</button><span id="count"></span></div>
+<div id="turns"></div>
+<button class="wide primary" id="importDS">在 DS 导入并续聊</button>
+<div class="row"><button id="asDraft">作为草稿</button><button id="json">导出 DS JSON</button></div>
+<p>原生导入后，在 DS 点击「上传并预览」，确认导入后查看对话。作为草稿会将勾选内容合并为一条有角色标记的消息。</p>
+</div>
 </section>
 <section>
 <label>知识库分类<input id="tag" maxlength="32" placeholder="例如，项目资料"></label>

@@ -1,3 +1,10 @@
+// Match Task22 filename restrictions, keeping the original title in the document.
+export function knowledgeName(title, tag) {
+  const stem=(tag ? "["+tag+"] " : "")+title;
+  const safe=stem.normalize("NFC").replace(/[^\p{L}\p{M}\p{N} _.,()\[\]+=#&'-]+/gu,"-");
+  return Array.from(safe).slice(0,65).join("")+".md";
+}
+
 // Injected only into the active top frame after a toolbar gesture.
 export function capture(mode) {
   if (!/^https?:$/.test(location.protocol) || location.username || location.password) return null;
@@ -37,7 +44,7 @@ export function capture(mode) {
 // Runs in an isolated world on the requested first-party page only.
 // The application still owns confirmation, authentication, upload and generation.
 export async function deliver({kind, origin, text, name}) {
-  const path = kind === "knowledge" ? "/knowledge" : "/";
+  const path = kind === "knowledge" ? "/knowledge" : kind === "history" ? "/settings/history" : "/";
   if (location.origin !== origin || location.pathname !== path || location.search || location.hash) return "wrong";
   if (kind === "draft") {
     const field = document.querySelector("#chat-composer textarea#draft");
@@ -48,19 +55,33 @@ export async function deliver({kind, origin, text, name}) {
     field.focus();
     return "ok";
   }
-  const field = document.querySelector('#knowledgeFileInput[type="file"]');
-  if (!field || field.disabled || !document.querySelector('#knowledgeStatusPill[data-tone="success"]') ||
-      !document.querySelector("#knowledgeUploadDropZone")?.getClientRects().length) return "wait";
+  const history = kind === "history";
+  if (history && !document.querySelector(".history-import-dialog[open]")) {
+    const open = document.querySelector(".history-import-setting .role-actions button");
+    if (!open || open.disabled) return "wait";
+    open.click();
+    return "wait";
+  }
+  const field = document.querySelector(history ? '.history-import-dialog[open] .history-import-drop input[type="file"]' : '#knowledgeFileInput[type="file"]');
+  if (!field || field.disabled) return "wait";
+  if (history && document.querySelector(".history-import-file-meta")) return "occupied";
+  if (history && !document.querySelector(".history-import-drop button:enabled")) return "wait";
+  if (!history && (!document.querySelector('#knowledgeStatusPill[data-tone="success"]') ||
+      !document.querySelector("#knowledgeUploadDropZone")?.getClientRects().length)) return "wait";
   const transfer = new DataTransfer();
-  transfer.items.add(new File([text], name, {type:"text/markdown"}));
+  transfer.items.add(new File([text], name, {type:history ? "application/json" : "text/markdown"}));
   field.files = transfer.files;
   field.dispatchEvent(new Event("change",{bubbles:true}));
+  await new Promise(resolve=>setTimeout(resolve,100));
+  if (history && !document.querySelector(".history-import-file-meta")) return "wrong";
+  if (!history && ![...document.querySelectorAll('[data-kb-queue-status="queued"] .kb-batch-item-name')]
+      .some(item=>item.textContent===name)) return "wrong";
   return "ok";
 }
 
 export async function handoff(kind, text, name) {
   const origin = kind === "knowledge" ? "https://thewyj.uk" : "https://ds.thewyj.uk";
-  const url = origin + (kind === "knowledge" ? "/knowledge" : "/");
+  const url = origin + (kind === "knowledge" ? "/knowledge" : kind === "history" ? "/settings/history" : "/");
   const permission = {origins:[origin + "/*"]};
   if (!await chrome.permissions.request(permission)) throw Error("未授权访问目标站，草稿已保留。");
   const tab = await chrome.tabs.create({url});

@@ -1,4 +1,6 @@
-import {capture,handoff} from "./bridge.mjs";
+import {capture,handoff,knowledgeName} from "./bridge.mjs";
+import {sessions,asDS,markdown} from "./conversation.mjs";
+import {readDeepSeek} from "./deepseek.mjs";
 
 const $ = id => document.getElementById(id);
 const installed = location.protocol === "chrome-extension:";
@@ -68,6 +70,11 @@ window.addEventListener("storage",()=>refresh(prompts()));
 $("reset").onclick=()=>{
   for (const id of ["title","source","body","prompt","tag"]) $(id).value="";
   refresh(prompts());
+  chats=[];
+  $("file").value=$("subject").value="";
+  $("sessions").replaceChildren();
+  $("turns").replaceChildren();
+  $("review").hidden=true;
   status("草稿已清空。");
 };
 function clip() {
@@ -91,10 +98,9 @@ action($("analyze"),()=>{
   return send("draft",text);
 });
 function documentFile() {
-  const {title,text}=clip();
+  const {title,text}=$("clip").hidden ? selection() : clip();
   const tag=$("tag").value.trim();
-  const stem=(tag ? "【"+tag+"】" : "") + title;
-  const name=stem.replace(/[\\/:*?"<>|\u0000-\u001f]/g,"-").slice(0,90)+".md";
+  const name=knowledgeName(title,tag);
   return {name,text:"# "+title+"\n\n"+(tag ? "分类："+tag+"\n\n" : "")+text};
 }
 action($("archive"),()=>{
@@ -113,3 +119,89 @@ action($("export"),()=>{
   download(text,name,"text/markdown");
   status("已生成本地 Markdown 文件。");
 });
+
+let chats=[];
+function switchMode(chat) {
+  $("clip").hidden=chat;
+  $("conversation").hidden=!chat;
+  $("web").setAttribute("aria-pressed",String(!chat));
+  $("chat").setAttribute("aria-pressed",String(chat));
+  status("");
+}
+$("chat").onclick=()=>switchMode(true);
+$("web").onclick=()=>switchMode(false);
+function showChats(list) {
+  chats=list;
+  $("sessions").replaceChildren(...list.map((c,i)=>new Option(c.title,String(i))));
+  $("sessions").hidden=list.length===1;
+  $("review").hidden=false;
+  showTurns();
+  status("仅在本地处理。请核对当前分支、角色和勾选范围。");
+}
+function updateCount() {
+  const rows=$("turns").querySelectorAll("input");
+  $("count").textContent=Array.from(rows).filter(c=>c.checked).length+" / "+rows.length+" 条";
+}
+function showTurns() {
+  const chat=chats[$("sessions").selectedIndex];
+  $("subject").value=chat.title;
+  $("turns").replaceChildren(...chat.messages.map((m,i)=>{
+    const row=document.createElement("article");
+    const bar=document.createElement("div");
+    bar.className="row";
+    const check=document.createElement("input");
+    check.type="checkbox";
+    check.checked=m.checked!==false;
+    check.setAttribute("aria-label","选择消息 "+(i+1));
+    check.onchange=()=>{m.checked=check.checked;updateCount();};
+    const role=document.createElement("select");
+    role.setAttribute("aria-label","消息角色 "+(i+1));
+    role.add(new Option("用户","user"));
+    role.add(new Option("助手","assistant"));
+    role.value=m.role;
+    role.onchange=()=>{m.role=role.value;};
+    const body=document.createElement("textarea");
+    body.rows=3;
+    body.setAttribute("aria-label","消息正文 "+(i+1));
+    body.value=m.text;
+    body.oninput=()=>{m.text=body.value;};
+    bar.append(check,String(i+1),role);
+    row.append(bar,body);
+    return row;
+  }));
+  $("turns").scrollTop=0;
+  updateCount();
+}
+$("subject").oninput=()=>{chats[$("sessions").selectedIndex].title=$("subject").value;};
+$("sessions").onchange=showTurns;
+for (const id of ["all","none"]) $(id).onclick=()=>{
+  for (const m of chats[$("sessions").selectedIndex].messages) m.checked=id==="all";
+  showTurns();
+};
+$("file").onchange=async()=>{
+  const file=$("file").files[0];
+  if (!file) return;
+  try {
+    if (file.size>32*1024*1024) throw Error("文件超过 32 MiB，请选择单会话 JSON。");
+    showChats(sessions(JSON.parse(await file.text())));
+  } catch(error) {
+    status(error instanceof SyntaxError ? "无法解析 JSON，请检查文件格式。" : error.message,true);
+  } finally { $("file").value=""; }
+};
+action($("readChat"),async()=>{
+  const chat=await readPage(readDeepSeek);
+  if (!chat) throw Error("请在 DeepSeek 对话页重试。网页布局不兼容时，请导入导出的会话 JSON。");
+  showChats([chat]);
+});
+function selection() {
+  const messages=chats[$("sessions").selectedIndex]?.messages.filter(m=>m.checked!==false);
+  if (!messages?.length || messages.some(m=>!m.text.trim())) throw Error("请至少选择一条消息，正文不能为空。");
+  return {title:$("subject").value.trim() || "对话",messages,text:markdown({messages})};
+}
+function nativeFile() {
+  const {title,messages}=selection();
+  return JSON.stringify(asDS(title,messages));
+}
+action($("importDS"),()=>send("history",nativeFile(),"aeris-conversation.json"));
+action($("asDraft"),()=>send("draft","请参考以下历史对话，等待我继续提问。\n\n"+selection().text));
+action($("json"),()=>download(nativeFile(),"aeris-conversation.json","application/json"));
