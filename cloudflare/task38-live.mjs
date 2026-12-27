@@ -6,6 +6,9 @@ import { randomToken } from '../functions/_lib/task14-model.mjs';
 function requireLive(ok, code = 'room_input_invalid') {
   if (!ok) throw new Error(code);
 }
+// Guest hosts retain their original guest-session binding on every takeover.
+const matches = (current, supplied) => current && current.token === supplied.token &&
+  current.account === supplied.account && (!current.trial || current.trial === supplied.trial);
 const id32 = /^[a-f0-9]{32}$/;
 const token64 = /^[a-f0-9]{64}$/;
 const encode = new TextEncoder();
@@ -92,8 +95,7 @@ export class LiveRooms {
         (!recovering && resume==='refresh'), 'room_busy');
       const existing = recovering ? room.ownerSlot : room.members.get(member.member_id);
       if (resume) {
-        requireLive(existing && existing.member.token === member.token &&
-          existing.member.account === member.account, 'member_invalid');
+        requireLive(matches(existing?.member, member), 'member_invalid');
         if (resume === 'refresh') {
           existing.lease = Date.now()+120000;
           return { renewed:true };
@@ -152,7 +154,7 @@ export class LiveRooms {
       requireLive(!room.pausedUntil || (recovering && resume && Date.now()<room.pausedUntil));
       const prior = recovering ? room.ownerSlot : room.members.get(member.member_id);
       if (resume) {
-        requireLive(prior && prior.member.token === member.token && prior.member.account === member.account);
+        requireLive(matches(prior?.member, member));
         if (recovering) {
           delete room.ownerSlot;
           delete room.pausedUntil;

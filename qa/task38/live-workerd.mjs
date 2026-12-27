@@ -11,8 +11,8 @@ const host=await pgp.device();
 const id='r38_00'+pgp.randomHex(15);
 const {invite,fragment}=await pgp.invitation(id,await pgp.unlock(host));
 const auth={id,protocol:'openpgp-v1',member_id:host.member_id,token:host.token};
-async function post(input,status=200) {
-  const response=await fetch(path(),{method:'POST',headers:{Origin:site.origin,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({...auth,...input})});
+async function post(input,status=200,session=cookie) {
+  const response=await fetch(path(),{method:'POST',headers:{Origin:site.origin,Cookie:session,'Content-Type':'application/json'},body:JSON.stringify({...auth,...input})});
   const data=await response.json();
   assert.equal(response.status,status,data.code);
   return data;
@@ -66,6 +66,8 @@ try{
   assert.equal(room.owner_id,host.member_id);
   assert.equal(room.files,true);
   ws.send('+');
+  await post({action:'resume'},403,'');
+  await post({action:'refresh'},403,'');
   assert.ok((await post({action:'refresh'})).renewed);
   await exchange();
   await empty();

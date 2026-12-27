@@ -47,7 +47,10 @@ export async function accessLiveRoom(context, account) {
   if (flags.encrypted_room_protocol!=='openpgp-v1') throw new Task14Error('需要升级房间服务',503,'room_schema_not_ready');
   const member = {member_id,account:account?.id || '',token:await sha256Hex(token)};
   const payload = {id,member};
-  if (resume) payload.resume = action;
+  if (resume) {
+    payload.resume = action;
+    if (!account && id.startsWith('r38_00')) member.trial = (await guestSession(context))?.id;
+  }
   else {
     check(typeof password==='string' && password.length<=128 && typeof privacy==='boolean' &&
       typeof invite==='string' && key.test(invite) && typeof input.name==='string');
@@ -64,7 +67,9 @@ export async function accessLiveRoom(context, account) {
         if (room.files && await protectedStorage(env,account.id)) room.files=false;
         await consumeCreateQuota(db,account.id);
       } else {
-        if (!trialOn(env) || !await guestSession(context)) throw new Task14Error('请先登录或进入试玩',403,'room_owner_required');
+        const session=trialOn(env) && await guestSession(context);
+        if (!session) throw new Task14Error('请先登录或进入试玩',403,'room_owner_required');
+        member.trial=session.id;
         // One bounded guest partition makes the existing per-sponsor limit atomic.
         check(id.startsWith('r38_00'));
         room.sponsor=await dayTag(env,request.headers.get('CF-Connecting-IP'),Date.now());
