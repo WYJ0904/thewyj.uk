@@ -5,16 +5,13 @@ import { executeIdempotent } from "./task33-idempotency.mjs";
 import { accountMembershipState } from "./task13-service.mjs";
 import { fileAuditStatement, inspectFileBytes, readBoundedBytes, requireObjectKey, secureDownloadHeaders, fileSha256Hex } from './secure-file-policy.mjs';
 import {
-  connectionCodeDigest,
   grantTokenDigest,
   hashTemporaryPassword,
-  legacyConnectionCodeDigest,
   verifyTemporaryPassword,
 } from "./task14-crypto.mjs";
 import {
   DOWNLOAD_GRANT_TTL_SECONDS,
   GLOBAL_STORAGE_LIMIT_BYTES,
-  MAX_ROOM_MESSAGE_BYTES,
   MAX_TEMP_TEXT_BYTES,
   TASK14_SCHEMA_VERSION,
   Task14Error,
@@ -264,146 +261,6 @@ export async function readTextShare(db, storage, env, input) {
   if (!consumed) throw new Task14Error("分享不存在或已过期", 404, "share_not_found");
   const destroyed = consumed.state === "delete_pending";
   return { ...sharePayload(consumed), content: consumed.content_text, destroyed };
-}
-
-export async function createClipboard(db, account, env, input, { idempotencyKey = "" } = {}) {
-  await requireTemporaryEntitlement(db, account);
-  const content = cleanTextContent(input.content);
-  const minutes = input.minutes ?? 10;
-  const destroyAfterRead = input.destroy_after_read !== false;
-  const createError = (message, status, code, retryable) => new Task14Error(message, status, code, retryable);
-  const execute = async () => {
-    const id = randomToken(24);
-    const now = isoNow();
-    const expiresAt = expiryValue(minutes);
-    await consumeCreateQuota(db, account.id);
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
-      const digest = await connectionCodeDigest(code, task14Secret(env));
-      try {
-        await run(db, `INSERT INTO task14_shares (
-            id, owner_user_id, share_type, kind, content_text, connection_code_digest,
-            created_at, updated_at, expires_at, max_views, destroy_after_read, state
-          ) VALUES (?1, ?2, 'clipboard', 'clipboard', ?3, ?4, ?5, ?5, ?6, 1000, ?7, 'active')`, [
-          id, account.id, content, digest, now, expiresAt, booleanInteger(destroyAfterRead),
-        ]);
-        return { code, expires_at: expiresAt, destroy_after_read: destroyAfterRead };
-      } catch (error) {
-        if (!String(error?.message || "").toLowerCase().includes("unique")) throw error;
-      }
-    }
-    throw new Task14Error("暂时无法生成连接码，请重试", 503, "clipboard_code_busy", true);
-  };
-  if (!idempotencyKey) return await execute();
-  const result = await executeIdempotent({
-    db: requireDatabase(db),
-    scope: "temporary_clipboard",
-    ownerKey: String(account.id),
-    idempotencyKey,
-    payload: { content, minutes: Number(minutes), destroy_after_read: destroyAfterRead },
-    createError,
-    statusCode: 201,
-    run: execute,
-  });
-  return result.replayed ? { ...result.body, idempotent_replay: true } : result.body;
-}
-
-export async function readClipboard(db, storage, env, input) {
-  const code = String(input.code || "").trim();
-  if (!/^\d{6}$/.test(code)) throw new Task14Error("连接码必须是六位数字", 400, "clipboard_code_invalid");
-  const [digest, legacyDigest] = await Promise.all([
-    connectionCodeDigest(code, task14Secret(env)),
-    legacyConnectionCodeDigest(code, task14Secret(env)),
-  ]);
-  const row = await first(db, `SELECT * FROM task14_shares
-    WHERE share_type = 'clipboard' AND connection_code_digest IN (?1, ?2)`, [digest, legacyDigest]);
-  if (!row || await expireIfNeeded(db, storage, row) || row.state !== "active") {
-    throw new Task14Error("连接码无效或已过期", 404, "clipboard_not_found");
-  }
-  const now = isoNow();
-  const consumed = await first(db, `UPDATE task14_shares SET
-      view_count = view_count + 1,
-      state = CASE WHEN destroy_after_read = 1 THEN 'delete_pending' ELSE state END,
-      deletion_reason = CASE WHEN destroy_after_read = 1 THEN 'clipboard_read' ELSE deletion_reason END,
-      updated_at = ?2
-    WHERE id = ?1 AND state = 'active' AND expires_at > ?2 RETURNING *`, [row.id, now]);
-  if (!consumed) throw new Task14Error("连接码无效或已过期", 404, "clipboard_not_found");
-  const destroyed = consumed.state === "delete_pending";
-  return {
-    content: consumed.content_text, expires_at: consumed.expires_at,
-    read_count: Number(consumed.view_count), destroyed,
-  };
-}
-
-export async function createRoom(db, account, env, input) {
-  await requireTemporaryEntitlement(db, account);
-  const id = randomToken(22);
-  const now = isoNow();
-  const expiresAt = expiryValue(input.minutes ?? 60);
-  const maxMessages = safeInteger(input.max_messages, 1, 200, 50, "最大留言数量");
-  await consumeCreateQuota(db, account.id);
-  await run(db, `INSERT INTO task14_shares (
-      id, owner_user_id, share_type, kind, password_hash, created_at, updated_at,
-      expires_at, max_messages, state
-    ) VALUES (?1, ?2, 'room', 'room', ?3, ?4, ?4, ?5, ?6, 'active')`, [
-    id, account.id, await passwordHash(input.password, env), now, expiresAt, maxMessages,
-  ]);
-  return {
-    id, expires_at: expiresAt, max_messages: maxMessages, password_required: Boolean(input.password),
-  };
-}
-
-async function activeRoom(db, storage, env, input) {
-  const row = await shareRow(db, input.id, ["room"]);
-  if (!row || await expireIfNeeded(db, storage, row) || row.state !== "active") {
-    throw new Task14Error("留言房间不存在或已过期", 404, "room_not_found");
-  }
-  await checkPassword(row, input.password, env);
-  return row;
-}
-
-export async function readRoom(db, storage, env, input) {
-  const room = await activeRoom(db, storage, env, input);
-  const messages = await all(db, `SELECT id, author, message, created_at FROM task14_room_messages
-    WHERE room_id = ?1 ORDER BY created_at ASC, rowid ASC`, [room.id]);
-  return { id: room.id, expires_at: room.expires_at, max_messages: Number(room.max_messages), messages };
-}
-
-export async function postRoomMessage(db, storage, env, input, { idempotencyKey = "" } = {}) {
-  const room = await activeRoom(db, storage, env, input);
-  const author = cleanString(input.author || "访客", 30, "显示名称", { required: true });
-  const message = cleanTextContent(input.message, MAX_ROOM_MESSAGE_BYTES, "留言").trim();
-  const execute = async () => {
-    const id = randomToken(20);
-    const now = isoNow();
-    await requireDatabase(db).batch([
-      db.prepare(`INSERT INTO task14_room_messages (id, room_id, author, message, created_at)
-        VALUES (?1, ?2, ?3, ?4, ?5)`).bind(id, room.id, author, message, now),
-      db.prepare(`DELETE FROM task14_room_messages WHERE id IN (
-        SELECT id FROM task14_room_messages WHERE room_id = ?1
-        ORDER BY created_at DESC, rowid DESC LIMIT -1 OFFSET ?2
-      )`).bind(room.id, Number(room.max_messages)),
-    ]);
-  };
-  if (!idempotencyKey) {
-    await execute();
-    return await readRoom(db, storage, env, input);
-  }
-  const result = await executeIdempotent({
-    db: requireDatabase(db),
-    scope: "share_room_post",
-    ownerKey: String(room.id),
-    idempotencyKey,
-    payload: { room_id: room.id, author, message },
-    createError: (msg, status, code, retryable) => new Task14Error(msg, status, code, retryable),
-    statusCode: 201,
-    run: async () => {
-      await execute();
-      return { id: room.id };
-    },
-  });
-  const current = await readRoom(db, storage, env, input);
-  return result.replayed ? { ...current, idempotent_replay: true } : current;
 }
 
 export async function clearRoom(db, account, input) {
