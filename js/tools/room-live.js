@@ -12,6 +12,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
   let serial = Promise.resolve(), backlog = 0, sequence = 0;
   let initial, busy, timer, heartbeat, offline = true, stopped = false, retries = 0;
   let join, privacy, refreshing = false;
+  let networkDown=!navigator.onLine, lastChange=-Infinity;
   const peers = new Map();
   const waiting = new Map();
   const seen = new Map();
@@ -19,7 +20,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
   const self = device.member_id;
   const auth = { id:device.id, member_id:self, token:device.token, protocol:'openpgp-v1' };
   const alive = () => !stopped && valid() && now()<expires;
-  const online = () => alive() && !offline && ws?.readyState===1 && now()-last<35000;
+  const online = () => alive() && !networkDown && !offline && ws?.readyState===1 && now()-last<35000;
   const check = expected => {
     if (!online() || expected!==epoch) throw new Error(failure);
   };
@@ -168,7 +169,13 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     const socket=ws=new WebSocket(url,'aeris.live.v1.'+device.id.slice(4,6));
     socket.binaryType='arraybuffer';
     const ready=new Promise((resolve,reject)=>{initial={resolve,reject}});
-    const timeout=setTimeout(()=>socket.close(4000),10000);
+    const timeout=setTimeout(()=>{
+      if (socket!==ws || !initial) return;
+      initial.reject(new Error(failure));
+      initial=null;
+      ws=null;
+      socket.close(4000);
+    },10000);
     socket.onopen=()=>{ if (alive() && socket===ws) socket.send(result.ticket); else socket.close(); };
     socket.onmessage=e=>{ if (socket===ws && !stopped) enqueue(e.data); };
     socket.onclose=e=>{
@@ -204,6 +211,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
   function pulse() {
     if (!alive()) return;
     if (!ws) return reconnect();
+    if (networkDown || !navigator.onLine) return;
     if (offline || ws.readyState!==1) return;
     if (now()-last>=35000) { ws.close(4000); return; }
     if (now()-renewed>=60000 && !refreshing) {
@@ -215,11 +223,13 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
         else renewed=now();
       }).catch(()=>current.close(4000)).finally(()=>{refreshing=false;});
     }
-    if (now()-last>=8000) raw('?');
+    if (now()-last>=8000 && ws.bufferedAmount<262144) raw('?');
   }
   function changeNetwork() {
     if (!ws) return reconnect();
     if (!online()) return pulse();
+    if (now()-lastChange<1500) return;
+    lastChange=now();
     for (const p of peers.values()) p.restart();
   }
   async function start(fields) {
@@ -228,13 +238,19 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     await dial(fields);
     const options={signal:abort.signal};
     heartbeat=setInterval(pulse,10000);
-    window.addEventListener('online',changeNetwork,options);
-    window.addEventListener('offline',()=>{for(const p of peers.values())p.close();changed();},options);
+    window.addEventListener('online',()=>{
+      networkDown=false;
+      changeNetwork();
+      changed();
+    },options);
+    window.addEventListener('offline',()=>{networkDown=true;changed();},options);
     window.addEventListener('pageshow',pulse,options);
     navigator.connection?.addEventListener('change',changeNetwork,options);
     document.addEventListener('visibilitychange',()=>{if (!document.hidden) pulse();},options);
   }
-  function send(row) {
+  async function send(row) {
+    check(row.epoch);
+    await Promise.all([...peers.values()].map(p=>p.firstRoute));
     check(row.epoch);
     if (!peers.size || waiting.size>=16 || waiting.has(row.message_id)) throw Error(failure);
     const targets=new Set(peers.keys());
@@ -257,6 +273,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     });
   }
   return {start,stop,send,command,online,
+    direct:target=>Boolean(peers.get(target)?.direct),
     get route(){
       if (!online() || !peers.size) return 'waiting';
       const n=[...peers.values()].filter(p=>p.direct).length;
@@ -270,7 +287,8 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
       const deadline=now()+5000;
       while ((peer.direct?peer.buffered:ws.bufferedAmount)>262144) {
         if (now()>=deadline) throw Error(failure);
-        await new Promise(r=>setTimeout(r,12));
+        if (peer.direct) await peer.drain();
+        else await new Promise(r=>setTimeout(r,12));
         check(stamp);
         signal.throwIfAborted();
       }

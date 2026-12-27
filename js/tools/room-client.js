@@ -196,9 +196,10 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     }
   }
 
-  async function resume(id) {
+  async function resume(id,privacy=false) {
     const device=await loadDevice(account()+':'+id);
     if (!device || !device.live) throw Object.assign(new Error(ui('roomClient.noKey')), {code:'room_key_missing'});
+    if (privacy && !device.privacy) throw new Error(ui('roomClient.reopen'));
     await enter(device,await cryptoModule(),{action:'resume',privacy:device.privacy});
   }
 

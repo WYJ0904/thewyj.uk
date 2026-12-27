@@ -3,7 +3,8 @@ import {chromium,firefox,webkit} from 'playwright';
 import {liveFixture} from './live-fixture.mjs';
 import {performance} from 'node:perf_hooks';
 const engine=process.argv[2]||'chromium';
-const privacy=process.argv[3]==='relay';
+const fault=process.argv[3]==='fault';
+const privacy=process.argv[3]==='relay'||fault;
 const fallback=process.argv[3]==='fallback';
 const browser=await ({chromium,chrome:chromium,msedge:chromium,firefox,webkit})[engine].launch(
   ['firefox','webkit'].includes(engine)?{}:{channel:engine==='msedge'?'msedge':'chrome'});
@@ -28,6 +29,11 @@ async function device(owner) {
   await p.goto(site.origin+'/probe');
   await p.evaluate(async({owner,privacy,member})=>{
     window.rtcCount=0;
+    const NativeSocket=WebSocket;
+    window.socketCount=0;
+    window.WebSocket=class extends NativeSocket {
+      constructor(...args){super(...args);window.latestSocket=this;window.socketCount++;}
+    };
     if (window.RTCPeerConnection) {
       const Native=RTCPeerConnection;
       window.RTCPeerConnection=class extends Native {constructor(...args){super(...args);window.rtcCount++}};
@@ -57,6 +63,21 @@ try {
   for(const p of [a,b]) await p.waitForFunction(mode=>state.transport===mode && state.members.length===2,mode);
   metrics.joinMs=Math.round(performance.now()-start);
   if(privacy)for(const p of [a,b])assert.equal(await p.evaluate(()=>rtcCount),0);
+  if(fault) {
+    await a.evaluate(()=>{
+      window.lost=0;
+      window.duplicate=0;
+      const send=WebSocket.prototype.send;
+      WebSocket.prototype.send=function(data) {
+        if (typeof data==='string' && data.startsWith('{') && JSON.parse(data).kind==='data' && !window.duplicate){
+          window.duplicate++;
+          send.call(this,data);
+        }
+        if (data instanceof ArrayBuffer && data.byteLength>88 && !window.lost) { window.lost++; return; }
+        send.call(this,data);
+      };
+    });
+  }
   const mark=performance.now();
   await a.evaluate(()=>client.send('live-marker'));
   await b.waitForFunction(()=>state.messages.some(m=>m.text==='live-marker'));
@@ -69,6 +90,15 @@ try {
   const mib=Number(process.argv[4]);
   if (mib) {
     const size=mib*1048576+(mib===128?0:13);
+    const cpu=[];
+    if(['chrome','chromium','msedge'].includes(engine)) {
+      for (const p of [a,b]) {
+        const session=await p.context().newCDPSession(p);
+        await session.send('Performance.enable');
+        const time=async()=>(await session.send('Performance.getMetrics')).metrics.find(m=>m.name==='TaskDuration').value;
+        cpu.push({time,before:await time()});
+      }
+    }
     const t=performance.now();
     const before=sizes.reduce((x,y)=>x+y,0);
     const meter = async p=>p.evaluate(()=>{
@@ -117,6 +147,7 @@ try {
     });
     assert.deepEqual(actual.sort((x,y)=>x-y),[3,size]);
     metrics.fileBytes=size;
+    metrics.rendererTaskMs=await Promise.all(cpu.map(async c=>Math.round((await c.time()-c.before)*1000)));
     metrics.fetchVerifyMs=Math.round(performance.now()-elapsed);
     metrics.fileSocketBytes=sizes.reduce((x,y)=>x+y,0)-before;
     metrics.memory=await Promise.all([a,b].map(p=>p.evaluate(()=>({largest,peak}))));
@@ -124,8 +155,53 @@ try {
     for(const table of ['task38_rooms','task38_members','task38_messages','task38_files','task38_file_parts','task14_room_messages','task14_shares','task76_rooms'])
       assert.equal((await site.db.prepare('SELECT COUNT(*) AS n FROM '+table).first()).n,0,table);
   }
+  if(fault) {
+    assert.equal(await a.evaluate(()=>window.duplicate),1);
+    if (mib) {
+      assert.equal(await a.evaluate(()=>window.lost),1);
+      await b.evaluate(async()=>{
+        const file=state.messages.find(m=>m.file?.size>1048576);
+        const controller=new AbortController();
+        try {
+          await client.downloadFile(file.message_id,controller,()=>controller.abort());
+          throw Error('cancel returned data');
+        } catch(e) {if(!controller.signal.aborted || e.message==='cancel returned data') throw e;}
+      });
+    }
+    await b.evaluate(()=>window.latestSocket.close(4000));
+    await b.waitForFunction(()=>window.socketCount===2 && state.connection==='online' && state.members.length===2);
+    await a.waitForFunction(()=>state.members.length===2);
+    await b.evaluate(()=>client.send('post-reconnect'));
+    await a.waitForFunction(()=>state.messages.some(m=>m.text==='post-reconnect'));
+    metrics.rejoined=true;
+  }
+  if(!privacy && !fallback) {
+    const start=performance.now();
+    for(const p of [a,b]) {
+      assert.equal(await p.evaluate(()=>{
+        window.dispatchEvent(new Event('offline'));
+        return state.connection;
+      }),'offline');
+    }
+    await Promise.all([a,b].map(p=>p.evaluate(()=>{
+      window.dispatchEvent(new Event('online'));
+      window.dispatchEvent(new Event('online'));
+    })));
+    await b.waitForTimeout(500);
+    for (const p of [a,b]) await p.waitForFunction(()=>state.transport==='direct');
+    for(const p of [a,b])assert.equal(await p.evaluate(()=>window.rtcCount),1);
+    metrics.restartMs=Math.round(performance.now()-start);
+    await b.evaluate(()=>client.send('post-network'));
+    assert.equal(await a.evaluate(()=>state.messages.filter(m=>m.text==='post-network').length),1);
+  }
   await a.evaluate(()=>client.manage('close'));
   await b.waitForFunction(()=>state.connection==='closed');
+  if(mib>=9) for(const p of [a,b]) await p.waitForFunction(async()=>{
+    const root=await navigator.storage.getDirectory();
+    const dir=await root.getDirectoryHandle('aeris-live-cipher-v1');
+    for await (const _ of dir.keys()) return false;
+    return true;
+  });
   metrics.sentBytes=sizes.reduce((x,y)=>x+y,0);
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify(metrics));

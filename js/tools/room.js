@@ -630,7 +630,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
           secure: find("roomSecure").checked,
         });
       } else if (mode === "resume" || (!shareId && encryptedId.test(input))) {
-        await session.resume(input);
+        await session.resume(input, find('joinPrivate').checked);
       } else if (!encryptedId.test(input) && /^[a-zA-Z0-9_-]+$/.test(input)) {
         throw Error(ui('room.retired'));
       } else {

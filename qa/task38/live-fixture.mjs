@@ -24,9 +24,9 @@ export async function liveFixture(https=false){
     TASK76_GUEST:'1',TASK76_SECRET:crypto.randomUUID(),D1_RATE_LIMIT_ENABLED:'false'};
   const csp=(await readFile('_headers','utf8')).match(/Content-Security-Policy: (.+)/)[1].trim();
   const types={js:'text/javascript',html:'text/html',css:'text/css',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json'};
-  const mf = new Miniflare({modules:true,script:outputFiles[0].text,compatibilityDate:config.compatibility_date,
+  const options={modules:true,script:outputFiles[0].text,compatibilityDate:config.compatibility_date,
     https,host:'127.0.0.1',log:new Log(LogLevel.ERROR),bindings,unsafeEphemeralDurableObjects:true,
-    durableObjects:{WYJ_LIVE_ROOMS:'LiveRooms'},d1Databases:['WYJ_DB'],r2Buckets:['WYJ_STORAGE'],
+    durableObjects:{WYJ_LIVE_ROOMS:{className:'LiveRooms',useSQLite:true}},d1Databases:['WYJ_DB'],r2Buckets:['WYJ_STORAGE'],
     serviceBindings:{ASSET:async req=>{
       const path=new URL(req.url).pathname.slice(1);
       if(path==='probe') return new Response('<!doctype html><html lang="zh-CN"></html>',{headers:{'content-type':'text/html','content-security-policy':csp}});
@@ -34,7 +34,8 @@ export async function liveFixture(https=false){
       if(!isAllowedPagesFile(file)||file.startsWith('functions/')||file.includes('\\'))return new Response(null,{status:404});
       const data=await readFile(file).catch(()=>null);
       return new Response(data,{status:data?200:404,headers:{'content-type':types[file.split('.').pop()]||'application/octet-stream','content-security-policy':csp}});
-    }}});
+    }}};
+  const mf=new Miniflare(options);
   try{
     const origin=(await mf.ready).origin;
     const db=await mf.getD1Database('WYJ_DB');
@@ -50,6 +51,13 @@ export async function liveFixture(https=false){
     await db.prepare("INSERT INTO task12_sessions(token_digest,user_id,session_version,created_at,last_seen_at,expires_at,client_kind) VALUES(?1,?2,1,?3,?3,?4,'browser')").bind(await sessionStorageKey(token),id,now,new Date(Date.now()+3600000).toISOString()).run();
     await db.prepare('INSERT INTO task27_security(user_id,password_age_start_at) VALUES(?1,?2)').bind(id,now).run();
     await db.prepare("INSERT INTO task13_user_memberships (id,user_id,plan_code,starts_at,expires_at,is_lifetime,status,source,source_ref,created_by,metadata_json,created_at,updated_at) VALUES (?1,?1,'all_access_lifetime',?2,'',1,'active','fixture','qa','fixture','{}',?2,?2)").bind(id,now).run();
-    return {origin,db,bucket,token,cookie:guest.cookie.split(';')[0],close:()=>mf.dispose()};
+    return {origin,db,bucket,token,
+      async restart() {
+        await mf.setOptions({...options,bindings:{...bindings,RESTART:crypto.randomUUID()}});
+        this.origin=(await mf.ready).origin;
+        this.db=await mf.getD1Database('WYJ_DB');
+        this.bucket=await mf.getR2Bucket('WYJ_STORAGE');
+      },
+      cookie:guest.cookie.split(';')[0],close:()=>mf.dispose()};
   } catch(e){await mf.dispose();throw e}
 }

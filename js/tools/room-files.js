@@ -1,7 +1,10 @@
 // File-v1 stays byte-compatible. A signed descriptor is an offer from an
 // online sender. The receiver grants one bounded window at a time.
 const frameBytes=16384-88;
-const windowBytes=frameBytes*24;
+// A local 128 MiB run spent most direct time waiting between pulls. Let
+// the SCTP low-water event pace larger windows. Relay credit stays small.
+const relayFrames=24;
+const directFrames=96;
 const maxLocal=500*1024*1024;
 const small=8*1024*1024;
 const idPattern=/^[0-9a-f]{32}$/;
@@ -120,19 +123,21 @@ export function liveFiles(s, {remember, transfers, ui, valid, warn}) {
   }
 
   // Refuse arbitrary seeks and overlapping windows from a single requester.
-  async function control(peer,{pull,offset}) {
+  async function control(peer,{pull,offset,count}) {
     if (typeof pull!=='string' || !idPattern.test(pull)) return;
     const source=offers.get(pull);
     const token=peer+pull;
     if (!source || serving.has(token) || serving.size>=4 || !Number.isSafeInteger(offset) ||
-        offset<0 || offset%windowBytes!==0 || offset>=source.blob.size) return;
+        offset<0 || offset%frameBytes!==0 || ![relayFrames,directFrames].includes(count) || offset>=source.blob.size) return;
     const {epoch,blob,controller:{signal}}=source;
     serving.add(token);
     try {
       check(epoch,signal);
-      const bytes=new Uint8Array(await blob.slice(offset,offset+windowBytes).arrayBuffer());
+      if(count===directFrames && !live.direct(peer)) return;
+      const bytes=new Uint8Array(await blob.slice(offset,offset+frameBytes*count).arrayBuffer());
       for (let i=0;i<bytes.length;i+=frameBytes) {
         check(epoch,signal);
+        if (count===directFrames && !live.direct(peer)) return;
         await live.sendChunk(peer,pull,offset+i,bytes.subarray(i,i+frameBytes),epoch,signal);
       }
     } finally { serving.delete(token); }
@@ -147,7 +152,7 @@ export function liveFiles(s, {remember, transfers, ui, valid, warn}) {
     w.parts[n]=data;
     if (++w.count===w.parts.length) w.done();
   }
-  function request(job,start,end) {
+  function request(job,start,end,count) {
     const {id,sender,controller:{signal}}=job;
     return new Promise((resolve,reject)=>{
       const fail=()=>finish(error());
@@ -161,7 +166,7 @@ export function liveFiles(s, {remember, transfers, ui, valid, warn}) {
         if (err) reject(err); else resolve(w.parts);
       }
       signal.addEventListener('abort',fail,{once:true});
-      live.command(sender,{pull:id,offset:start}).catch(fail);
+      live.command(sender,{pull:id,offset:start,count}).catch(fail);
     });
   }
   async function waitIfPaused(job) {
@@ -179,18 +184,20 @@ export function liveFiles(s, {remember, transfers, ui, valid, warn}) {
     const {epoch,controller:{signal}}=job;
     const store=await scratch(info.encrypted,signal,ui('roomClient.large'));
     try {
-      for (let offset=0;offset<info.encrypted;offset+=windowBytes) {
-        const end=Math.min(offset+windowBytes,info.encrypted);
-        let parts;
+      for (let offset=0;offset<info.encrypted;) {
+        let parts,end;
         for (let attempt=0;attempt<3;attempt++) {
           await waitIfPaused(job);
           check(epoch,signal);
-          try { parts=await request(job,offset,end); break; }
+          const count=attempt===0 && live.direct(job.sender) ? directFrames : relayFrames;
+          end=Math.min(offset+count*frameBytes,info.encrypted);
+          try { parts=await request(job,offset,end,count); break; }
           catch(e){ if (attempt===2 || signal.aborted) throw e; }
         }
         check(epoch,signal);
         await store.write(new Blob(parts));
         progress(ui('roomClient.download'),end/info.encrypted);
+        offset=end;
       }
       await waitIfPaused(job);
       check(epoch,signal);

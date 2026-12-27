@@ -4,6 +4,10 @@ export function connectPeer({ self, remote, privacy, stun, signal, receive, chan
   let pc, channel, deadline, grace, batchTimer;
   let round = 0, attempts = 0, closed = false, direct = false, candidates = [], pending = [];
   let outgoing = Promise.resolve();
+  let negotiated;
+  const firstRoute = new Promise(resolve=>{negotiated=resolve});
+  const fallback=setTimeout(negotiated,2400);
+  function settled() {clearTimeout(fallback);negotiated();}
   const offerer = self < remote;
   function route(value) {
     if (direct === value) return;
@@ -13,6 +17,7 @@ export function connectPeer({ self, remote, privacy, stun, signal, receive, chan
   function close() {
     if (closed) return;
     closed = true;
+    settled();
     clearTimeout(deadline);
     clearTimeout(grace);
     clearTimeout(batchTimer);
@@ -33,6 +38,7 @@ export function connectPeer({ self, remote, privacy, stun, signal, receive, chan
     if (closed || channel.readyState !== 'open' || !['connected','completed'].includes(pc.iceConnectionState)) return;
     clearTimeout(deadline);
     clearTimeout(grace);
+    settled();
     route(true);
   }
   async function offer() {
@@ -81,20 +87,33 @@ export function connectPeer({ self, remote, privacy, stun, signal, receive, chan
     } catch { close(); }
   }
   const link = {
-    close, restart, accept,
+    close, restart, accept, firstRoute,
     get direct() { return direct && !closed; },
     get buffered() { return this.direct ? channel.bufferedAmount : 0; },
+    drain() {
+      return new Promise(resolve=>{
+        const done=()=>{
+          clearTimeout(timeout);
+          channel.removeEventListener('bufferedamountlow',done);
+          resolve();
+        };
+        const timeout=setTimeout(done,80);
+        channel.addEventListener('bufferedamountlow',done,{once:true});
+        if (channel.bufferedAmount<=channel.bufferedAmountLowThreshold) done();
+      });
+    },
     send(data) {
       if (!this.direct || channel.readyState!=='open') return false;
       try { channel.send(data); return true; }
       catch { close(); return false; }
     },
   };
-  if (privacy || typeof RTCPeerConnection!=='function') { closed=true; return link; }
+  if (privacy || typeof RTCPeerConnection!=='function') { close(); return link; }
   try {
     pc = new RTCPeerConnection({iceServers:stun.length ? [{urls:stun}] : []});
     channel = pc.createDataChannel('aeris.live.v1',{negotiated:true,id:0,ordered:true});
     channel.binaryType='arraybuffer';
+    channel.bufferedAmountLowThreshold=128*1024;
     channel.onmessage=e=>{ if (!closed) receive(e.data); };
     channel.onopen=ready;
     channel.onerror=channel.onclose=close;
