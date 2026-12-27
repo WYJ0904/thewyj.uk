@@ -1,7 +1,7 @@
 import { TASK47_API_VERSION, TASK47_SCOPES } from "./task47-api-tokens-model.mjs";
 
-export function buildTask47OpenApiSpec(origin = "https://thewyj.uk") {
-  const safeOrigin = String(origin || "https://thewyj.uk").replace(/\/+$/, "");
+export function buildTask47OpenApiSpec(origin = "https://aeris.thewyj.uk") {
+  const safeOrigin = String(origin || "https://aeris.thewyj.uk").replace(/\/+$/, "");
   return {
     openapi: "3.1.0",
     info: {

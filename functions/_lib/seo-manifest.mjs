@@ -1,7 +1,7 @@
 import { messages } from "../../js/core/messages.js";
 import { LANGUAGES } from "../../js/core/locale.js";
 
-export const PRODUCTION_ORIGIN = "https://thewyj.uk";
+export const PRODUCTION_ORIGIN = "https://aeris.thewyj.uk";
 export const OG_IMAGE_PATH = "/assets/brand/aeris-og.png";
 export const NOINDEX_DIRECTIVE = "noindex, nofollow, noarchive, nosnippet";
 
@@ -176,7 +176,7 @@ export function isProductionSeo(request, env = {}) {
   const envName = String(env?.WYJ_ENVIRONMENT || "").trim().toLowerCase();
   if (envName !== "production") return false;
   try {
-    return new URL(request.url).hostname.toLowerCase() === "thewyj.uk";
+    return new URL(request.url).origin === PRODUCTION_ORIGIN;
   } catch (_) {
     return false;
   }

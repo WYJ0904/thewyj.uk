@@ -31,7 +31,7 @@ export function createDeveloperPortalController({
   function currentOrigin() {
     return typeof location !== "undefined" && location.origin
       ? location.origin
-      : "https://thewyj.uk";
+      : "https://aeris.thewyj.uk";
   }
 
   function scopeLabel(scope) {

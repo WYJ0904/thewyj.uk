@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const STAGE = path.join(ROOT, ".wrangler/pages-output");
 const WORKER_SCRIPT = path.join(ROOT, ".wrangler/functions-build/index.js");
-const PRODUCTION_ORIGIN = "https://thewyj.uk";
+const PRODUCTION_ORIGIN = "https://aeris.thewyj.uk";
 
 function mimeFor(filePath) {
   const ext = path.extname(filePath).toLowerCase();
@@ -113,7 +113,7 @@ async function runWorkerChecks() {
     const prodRobotsTxt = await prodRobots.text();
     assert.match(prodRobotsTxt, /Allow:\s*\//);
     assert.match(prodRobotsTxt, /Disallow:\s*\/api\//);
-    assert.match(prodRobotsTxt, /Sitemap:\s*https:\/\/thewyj\.uk\/sitemap\.xml/);
+    assert.match(prodRobotsTxt, /Sitemap:\s*https:\/\/aeris\.thewyj\.uk\/sitemap\.xml/);
     // Ensure non-indexable HTML routes aren't blocked in robots.txt so crawlers can observe noindex.
     for (const pathItem of ["/status", "/terms", "/privacy", "/extension-privacy", "/login", "/transfer"]) {
       assert.ok(!prodRobotsTxt.includes(`Disallow: ${pathItem}`), `robots.txt must not block reading noindex on ${pathItem}`);
@@ -125,16 +125,16 @@ async function runWorkerChecks() {
     const sitemapXml = await prodSitemapRes.text();
     const sitemapEntries = parseSitemapUrls(sitemapXml);
     const expectedLocs = [
-      "https://thewyj.uk/",
-      "https://thewyj.uk/en",
-      "https://thewyj.uk/ja",
-      "https://thewyj.uk/trial",
-      "https://thewyj.uk/en/trial",
-      "https://thewyj.uk/ja/trial",
-      "https://thewyj.uk/download",
-      "https://thewyj.uk/en/download",
-      "https://thewyj.uk/ja/download",
-      "https://thewyj.uk/changelog",
+      "https://aeris.thewyj.uk/",
+      "https://aeris.thewyj.uk/en",
+      "https://aeris.thewyj.uk/ja",
+      "https://aeris.thewyj.uk/trial",
+      "https://aeris.thewyj.uk/en/trial",
+      "https://aeris.thewyj.uk/ja/trial",
+      "https://aeris.thewyj.uk/download",
+      "https://aeris.thewyj.uk/en/download",
+      "https://aeris.thewyj.uk/ja/download",
+      "https://aeris.thewyj.uk/changelog",
     ];
     assert.deepEqual(sitemapEntries.map((e) => e.loc), expectedLocs);
     assert.equal(new Set(sitemapEntries.map((e) => e.loc)).size, expectedLocs.length);
@@ -203,9 +203,9 @@ async function runWorkerChecks() {
 
     // Ensure trilingual pages have distinct localized content (not identical Chinese copy with different lang tags).
     for (const [zhUrl, enUrl, jaUrl] of [
-      ["https://thewyj.uk/", "https://thewyj.uk/en", "https://thewyj.uk/ja"],
-      ["https://thewyj.uk/trial", "https://thewyj.uk/en/trial", "https://thewyj.uk/ja/trial"],
-      ["https://thewyj.uk/download", "https://thewyj.uk/en/download", "https://thewyj.uk/ja/download"],
+      ["https://aeris.thewyj.uk/", "https://aeris.thewyj.uk/en", "https://aeris.thewyj.uk/ja"],
+      ["https://aeris.thewyj.uk/trial", "https://aeris.thewyj.uk/en/trial", "https://aeris.thewyj.uk/ja/trial"],
+      ["https://aeris.thewyj.uk/download", "https://aeris.thewyj.uk/en/download", "https://aeris.thewyj.uk/ja/download"],
     ]) {
       const zhTitle = pageHtmlByLoc.get(zhUrl).match(/<title\b[^>]*>([^<]+)<\/title>/i)?.[1];
       const enTitle = pageHtmlByLoc.get(enUrl).match(/<title\b[^>]*>([^<]+)<\/title>/i)?.[1];

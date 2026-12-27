@@ -2,7 +2,7 @@
 
 语言学习、个人工作空间与在线工具，含 Aeris × DS 浏览器扩展。 A personal workspace for language learning, documents and browser tools.
 
-[官网](https://thewyj.uk) · [GitHub](https://github.com/WYJ0904/thewyj.uk) · [AGPL-3.0-only](LICENSE) · [署名](NOTICE) · [第三方](THIRD_PARTY_NOTICES.md) · [贡献](CONTRIBUTING.md) · [安全报告](SECURITY.md)
+[官网](https://aeris.thewyj.uk) · [GitHub](https://github.com/WYJ0904/thewyj.uk) · [AGPL-3.0-only](LICENSE) · [署名](NOTICE) · [第三方](THIRD_PARTY_NOTICES.md) · [贡献](CONTRIBUTING.md) · [安全报告](SECURITY.md)
 
 执行 `npm ci`、`node --test scripts/test_release_contract.mjs` 和 `npm run build`。使用独立测试绑定在 Wrangler Pages 中预览和部署 `.wrangler/pages-output`。请勿上传仓库根目录。扩展的安装与权限见 [Aeris × DS](extensions/aeris-ds/README.md)。
 
@@ -24,7 +24,9 @@ Windows 固定工作区：`%USERPROFILE%\Desktop\编程\thewyj.uk`。
 
 这是部署在 Cloudflare Pages 上的语言测试与在线工具箱。前端是纯 HTML/CSS/JavaScript；正式 API 由 Pages Functions 提供，结构化数据存于 D1，私有二进制存于 R2，短文本 AI fallback 使用 Workers AI，PDF 在浏览器本地生成。Production 不依赖用户电脑、Python、SQLite、Ollama、Cloudflare Tunnel 或 `LOCAL_API_BASE`。
 
-正式网站：<https://thewyj.uk>
+正式网站：<https://aeris.thewyj.uk>
+
+首次访问新域名时请重新登录，按账户设置完成验证。旧浏览器的离线内容和未同步草稿保留在原站。不要清除站点数据或复制 Cookie、令牌和密钥。Aeris × DS 1.0.1 仍需在[原知识库入口](https://thewyj.uk/knowledge)单独登录。[扩展隐私政策](https://thewyj.uk/extension-privacy)地址不变。
 
 ## 技术栈与部署结构
 
@@ -35,7 +37,7 @@ Windows 固定工作区：`%USERPROFILE%\Desktop\编程\thewyj.uk`。
 - 数据库与对象存储：D1 是正式结构化数据源，R2 保存私有付款二维码和临时分享文件
 - AI：Workers AI binding `AI`，先走本地规则、内置词典和 D1 cache，仅在必要时调用集中配置的模型
 - PDF：错题 PDF、多图 PDF 与图片 PDF 均在浏览器本地生成，不上传用户内容
-- 公网链路：浏览器 -> `thewyj.uk` 同源 Pages / Pages Functions -> D1、R2 或 Workers AI
+- 公网链路：浏览器 -> `aeris.thewyj.uk` 同源 Pages / Pages Functions -> D1、R2 或 Workers AI
 - 构建系统：无；不需要 npm、Vite、React、Vue 或 `node_modules`
 
 网站入口为 `index.html`，部署使用构建脚本筛选后的目录。

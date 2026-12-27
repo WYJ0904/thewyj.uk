@@ -47,7 +47,7 @@ function labels(locale) {
 }
 
 const deny=()=>fail('telegram_denied','请求未获授权',403);
-const entry=(env,local)=>env.WYJ_ENVIRONMENT==='production'?'https://thewyj.uk/admin':local('preview');
+const entry=(env,local)=>env.WYJ_ENVIRONMENT==='production'?'https://aeris.thewyj.uk/admin':local('preview');
 const count=async(db,sql)=>(await first(db,'SELECT count(*) AS n FROM '+sql)).n;
 export function configured(env){
   return {token:Boolean(env.TASK44_TELEGRAM_BOT_TOKEN),secret:/^[A-Za-z0-9_-]{32,256}$/.test(env.TASK44_WEBHOOK_SECRET||'')};
