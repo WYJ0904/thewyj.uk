@@ -9,7 +9,7 @@ const decoder = new TextDecoder();
 // Each directory change invalidates both peer connections and unacknowledged
 // writes. Re-encryption for different recipients always needs a user action.
 export function liveTransport({ device, pgp, key, post, valid, rosterChanged, changed, message, closed, failure,
-  control, chunk, reset }) {
+  control, chunk, reset, clipboard }) {
   let ws, epoch, roster, expires = Infinity, stun = [], last = 0, renewed = 0;
   let serial = Promise.resolve(), backlog = 0, sequence = 0;
   let initial, busy, timer, heartbeat, offline = true, stopped = false, retries = 0;
@@ -75,20 +75,23 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     const peer=peers.get(sender);
     const stamp=epoch;
     if (!online() || !peer || m.epoch!==stamp || (from && m.to!==self) ||
-        !['signal','data','control'].includes(m.kind) || typeof m.message_id!=='string' || !idPattern.test(m.message_id) ||
+        !['signal','data','clip','control'].includes(m.kind) || typeof m.message_id!=='string' || !idPattern.test(m.message_id) ||
         typeof m.ciphertext!=='string' || m.ciphertext.length>48000) return;
     const id=m.message_id;
     const identity=sender+':'+id;
     const duplicate=seen.get(identity);
-    if (duplicate && (duplicate!=='data' || m.kind!=='data')) return;
-    const purpose=m.kind==='data'?'text-v1':m.kind+'-v1:'+self;
+    const delivery=m.kind==='data'||m.kind==='clip';
+    if (duplicate && (!delivery || duplicate!==m.kind)) return;
+    const purpose=m.kind==='data'?'text-v1':m.kind==='clip'?'clip-v1':m.kind+'-v1:'+self;
     const value=await pgp.open(device,key,roster,{...m,member_id:sender},purpose);
     check(stamp);
     // Only authenticated deliveries receive receipts, including retries.
     if (duplicate) return acknowledge(sender,id);
     if (seen.size>=32768) throw new Error(failure);
-    if (m.kind==='data') {
-      message(sender,id,value);
+    if (delivery) {
+      if(m.kind==='clip') await clipboard(sender,value);
+      else message(sender,id,value);
+      check(stamp);
       seen.set(identity,m.kind);
       await acknowledge(sender,id);
     } else {
@@ -264,7 +267,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     navigator.connection?.addEventListener('change',changeNetwork,options);
     document.addEventListener('visibilitychange',()=>{if (!document.hidden) pulse();},options);
   }
-  async function send(row) {
+  async function send(row,kind='data') {
     check(row.epoch);
     await Promise.all([...peers.values()].map(p=>p.firstRoute));
     check(row.epoch);
@@ -281,7 +284,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
       function deliver(retry) {
         try {
           check(row.epoch);
-          for (const to of targets) transmit(to,JSON.stringify({...row,to,kind:'data'}),retry);
+          for (const to of targets) transmit(to,JSON.stringify({...row,to,kind}),retry);
           timer=setTimeout(()=>retry?end(false):deliver(true),retry?8000:3500);
         } catch { end(false); }
       }

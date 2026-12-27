@@ -294,9 +294,9 @@ export class LiveRooms {
     const target = room.members.get(m.to);
     if (!target || target===p || m.epoch!==room.epoch) return;
     if (m.kind==='signal' && (room.privacy || member.privacy || target.member.privacy)) return;
-    requireLive(['data','signal','control'].includes(m.kind) && typeof m.message_id==='string' && id32.test(m.message_id));
+    requireLive(['data','clip','signal','control'].includes(m.kind) && typeof m.message_id==='string' && id32.test(m.message_id));
     const recipients = encryptedRecipients(m.ciphertext);
-    const expected = m.kind==='data' ? [...room.members.values()] : [p,target];
+    const expected = m.kind==='data' || m.kind==='clip' ? [...room.members.values()] : [p,target];
     requireLive(recipients.size===expected.length && expected.every(t=>recipients.has(t.member.fingerprint)));
     this.transmit(target,JSON.stringify({kind:m.kind,member_id:member.member_id,
       epoch:room.epoch,message_id:m.message_id,ciphertext:m.ciphertext}));

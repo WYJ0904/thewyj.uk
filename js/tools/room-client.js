@@ -18,7 +18,8 @@ export const roomClientCopy = {
   'noKey': ["此设备没有房间密钥，请使用完整邀请链接加入。旧消息无法恢复","No room key on this device. Join with the full invitation link. Earlier messages cannot be recovered.","この端末にルーム鍵がありません。招待リンク全体を使って参加してください。過去のメッセージは復元できません"],
   'login': ["请先登录再创建房间","Sign in to create a room.","ルームの作成にはログインが必要です"],
   'verify': ["请先确认成员安全码","Verify member security codes first.","先にメンバーのセキュリティコードを確認してください"],
-  'length': ["请输入 1 至 4096 字节的消息","Enter a message of 1–4096 bytes.","メッセージは1～4096バイトで入力してください"],
+  'length': ["消息上限为 100 KiB（UTF-8）","Messages are limited to 100 KiB of UTF-8 text.","UTF-8で100 KiBまで入力できます"],
+  'clipBusy': ["请等待上一段长文本发送完成","Wait for the previous long text to finish sending.","前の長文の送信完了をお待ちください。"],
   'encrypt': ["正在加密","Encrypting","暗号化中"],
   'send': ["正在发送","Sending","送信中"],
   'failed': ["发送失败","Send failed","送信失敗"],
@@ -53,6 +54,77 @@ function requestSecureScreen() {
     };
     bridge.postMessage("protect");
   });
+}
+
+// Large clipboard text travels as ordinary signed OpenPGP envelopes. The
+// signed purpose, group, position, length and digest bind a complete UTF-8
+// value. Never publish a partial value or merge parts from different peers.
+const clipLimit = 100 * 1024;
+const clipPart = 2880;
+const clipHash = async data => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',data))));
+
+async function sendClipboard(s, item, bytes) {
+  if (s.clipSending) throw Error(ui('roomClient.clipBusy'));
+  s.clipSending=true;
+  try {
+    const {epoch,message_id}=item;
+    const digest=await clipHash(bytes);
+    const spacing=(s.roster.size-1)*20;
+    for(let start=0;start<bytes.length;start+=clipPart) {
+      if (epoch!==s.device.epoch || !s.live.online()) throw Error(ui('roomClient.roster'));
+      const part=btoa(String.fromCharCode(...bytes.subarray(start,start+clipPart)));
+      const body=JSON.stringify([message_id,start,bytes.length,digest,part]);
+      const row=await s.pgp.seal({...s.device},s.key,s.roster,s.pgp.randomHex(16),body,undefined,'clip-v1');
+      await s.live.send(row,'clip');
+      // A relay delivers one envelope per destination. Keep a single part
+      // in flight, within the existing per-socket command budget.
+      if(start+clipPart<bytes.length)await new Promise(r=>setTimeout(r,spacing));
+    }
+  } finally { s.clipSending=false; }
+}
+
+function resetClips(s) {
+  for (const pending of s.clips.values()) clearTimeout(pending.timer);
+  s.clips.clear();
+}
+
+async function receiveClipboard(s, sender, text, publish) {
+  const invalid=()=>new Error(ui('roomClient.invalid'));
+  if(typeof text!=='string')throw invalid();
+  const fields=JSON.parse(text);
+  if (!Array.isArray(fields) || fields.length!==5) throw invalid();
+  const [id,start,size,digest,encoded]=fields;
+  if(typeof id!=='string' || !/^[a-f0-9]{32}$/.test(id) ||
+      !Number.isInteger(size) || size<=4096 || size>clipLimit ||
+      !Number.isInteger(start) || start<0 || start>=size || start%clipPart ||
+      typeof digest!=='string' || digest.length!==44 || typeof encoded!=='string' ||
+      encoded.length!==4*Math.ceil(Math.min(clipPart,size-start)/3)) throw invalid();
+  const data=atob(encoded);
+  if (data.length!==Math.min(clipPart,size-start)) throw invalid();
+  const existing=s.view.get(id);
+  if(existing) {
+    if(existing.member_id===sender && existing.clipHash===digest && existing.epoch===s.device.epoch)return;
+    throw invalid();
+  }
+  let pending=s.clips.get(sender);
+  if(start===0) {
+    clearTimeout(pending?.timer);
+    pending={id,digest,bytes:new Uint8Array(size),next:0};
+    s.clips.set(sender,pending);
+    pending.timer=setTimeout(()=>s.clips.delete(sender),60000);
+  }
+  if(!pending || pending.id!==id || pending.digest!==digest || pending.bytes.length!==size || pending.next!==start) throw invalid();
+  for(let i=0;i<data.length;i++)pending.bytes[start+i]=data.charCodeAt(i);
+  pending.next+=data.length;
+  if(pending.next!==size)return;
+  const verified=await clipHash(pending.bytes);
+  if (s.clips.get(sender)!==pending) throw invalid();
+  clearTimeout(pending.timer);
+  s.clips.delete(sender);
+  if(verified!==digest || !s.live.online())throw invalid();
+  const value=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(pending.bytes);
+  publish({member_id:sender,message_id:id,created_at:new Date().toISOString(),name:s.roster.get(sender).name,
+    text:value,clipHash:digest,status:'saved',epoch:s.device.epoch});
 }
 
 export function createRoomClient({ bridge, onChange, onTransfers }) {
@@ -100,7 +172,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
   function start(device, pgp) {
     if (disposed || device.account !== account()) throw new DOMException(ui('roomClient.left'), "AbortError");
     stopCurrent();
-    const s = current = { device, pgp, controller: new AbortController(), view: new Map(), roster: new Map(),
+    const s = current = { device, pgp, controller: new AbortController(), view: new Map(), clips:new Map(), roster: new Map(),
       protected:false,connection:"connecting",notice:"" };
     const options = { signal: s.controller.signal };
     window.addEventListener('pagehide', () => { void finish(s,ui('roomClient.left')); }, options);
@@ -175,7 +247,8 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
             name:s.roster.get(sender).name,text:file?file.caption:value,file,status:'saved',epoch:s.device.epoch});
         },
         closed:()=>void finish(s,ui('roomClient.close')),
-        reset:()=>s.files?.reset(),
+        clipboard:(sender,text)=>receiveClipboard(s,sender,text,item=>remember(s,item)),
+        reset:()=>{resetClips(s);s.files?.reset();},
         control:(peer,body)=>{
           if (body.report && s.room.owner_id===device.member_id && s.roster.has(body.report) &&
               ['spam','abuse','other'].includes(body.reason)) {
@@ -245,7 +318,8 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
   }
   async function send(text,retryId) {
     const s=ready();
-    if (!text.trim() || new TextEncoder().encode(text).length>4096) throw Error(ui('roomClient.length'));
+    const bytes=new TextEncoder().encode(text);
+    if (!bytes.length || bytes.length>clipLimit) throw Error(ui('roomClient.length'));
     const {member_id,epoch}=s.device;
     const message_id=retryId || s.pgp.randomHex(16);
     const item=s.view.get(message_id) || {member_id,message_id,text,name:s.roster.get(member_id).name,
@@ -255,9 +329,12 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     if (!retryId) remember(s,item);
     else publish(s);
     try {
-      const row=await s.pgp.seal({...s.device},s.key,s.roster,message_id,text);
-      check(s);
-      await s.live.send(row);
+      if(bytes.length>4096) await sendClipboard(s,item,bytes);
+      else {
+        const row=await s.pgp.seal({...s.device},s.key,s.roster,message_id,text);
+        check(s);
+        await s.live.send(row);
+      }
       item.status='saved';
     } catch(error) {
       item.status='failed';

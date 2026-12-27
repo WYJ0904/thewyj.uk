@@ -12,7 +12,7 @@ export const roomCopy = {
   'mixed': ["直连与中继","Direct and relay","直接接続と中継"],
   'alone': ["等待对方加入","Waiting for a peer","参加待ち"],
   'localOnly': ["仅在线传送。房主退出或刷新即关房，意外断线最多等待 20 秒。","Online only. Leaving or refreshing as host ends the room. A dropped host connection has up to 20 seconds to return.","オンライン限定。ホストの退出・更新で終了し、予期しない切断時は最長20秒待ちます。"],
-  'clip': ["用邀请链接连接两台设备，在聊天框粘贴文字，接收端点「复制」。","Connect both devices with the invitation link. Paste text in chat and select Copy on the receiving device.","招待リンクで端末を接続し、チャットにテキストを貼り付けます。受信側でコピーしてください。"],
+  'clip': ["通过邀请链接连接设备。可粘贴最多 100 KiB 的文字，接收端点「复制」。","Connect with the invitation link. Paste up to 100 KiB of text, then choose Copy on the receiving device.","招待リンクで端末を接続します。100 KiBまで貼り付け、受信側でコピーします。"],
   'copiedText': ["已复制","Copied","コピーしました"],
   'retired': ["旧版房间已停用，请使用新的加密邀请。","Older rooms are retired. Use a new encrypted invitation.","旧ルームは終了しました。新しい暗号化招待を使用してください。"],
   'failed': ["发送失败","Send failed","送信失敗"],
@@ -125,7 +125,7 @@ export const roomCopy = {
   'reported': ["举报已提交。","Report submitted.","通報を送信しました。"],
   'verify': ["成员设备尚未通过验证，暂时不能重试。","Member devices are unverified. Retry is unavailable.","メンバーの端末が未確認のため、再試行できません。"],
   'retry': ["已请求重试。","Retry requested.","再試行をリクエストしました。"],
-  'tooLong': ["消息超过 4096 字节，请分段发送。","Message exceeds 4096 bytes. Split it into shorter messages.","4096バイトを超えています。分割して送信してください。"],
+  'tooLong': ["内容超过 100 KiB（UTF-8），请分段发送。","Split text larger than 100 KiB (UTF-8).","100 KiB（UTF-8）を超える場合は分けて送信してください。"],
   'sendError': ["发送失败，请检查房间状态后重试。","Send failed. Check room status and try again.","送信できませんでした。ルームの状態を確認して再試行してください。"],
 };
 const ui = (id, params) => id.startsWith('room.')
@@ -210,7 +210,7 @@ const conversation = () => `<dialog id="roomChat" aria-labelledby="roomName" cla
     <div id="roomTransfers" hidden></div>
     <div class="chat-composer">
       ${attachmentButton()}
-      <textarea id="roomMessage" rows="1" autocomplete="off" spellcheck="false" aria-label="${escapeHtml(ui('room.editor'))}" data-msg="aria-label=room.editor placeholder=room.editor" placeholder="${escapeHtml(ui('room.editor'))}" maxlength="4000"></textarea>
+      <textarea id="roomMessage" rows="1" autocomplete="off" spellcheck="false" aria-label="${escapeHtml(ui('room.editor'))}" data-msg="aria-label=room.editor placeholder=room.editor" placeholder="${escapeHtml(ui('room.editor'))}" maxlength="102401"></textarea>
       <button type="button" class="primary" id="postRoomBtn" data-msg="room.send">${escapeHtml(ui('room.send'))}</button>
     </div>
   </div>
@@ -862,7 +862,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
   async function send() {
     const text = editor.value;
     if (!draft || !text || find("postRoomBtn").disabled) return editor.focus();
-    if (new TextEncoder().encode(text).length > 4096) {
+    if (new TextEncoder().encode(text).length > 100 * 1024) {
       feedback(ui('room.tooLong'), true);
       return;
     }

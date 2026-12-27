@@ -273,13 +273,13 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/core/home-preferences.js?release=20261221-aeris-v70-accounts": "55d2c9d5970a1115b36e1feb96c6f988308e5387e41f07a143b03bc4b978f423",
   "/js/tools/room-files.js?release=20261221-aeris-v70-accounts": "85aac1bf9509d07aaf28c41e228956e816eca0e79826dcf1063913f46051916d",
   "/js/tools/room-peer.js?release=20261221-aeris-v70-accounts": "bcffaedf98e15bd93610162e7ccc649bc00df85077547ba5fa89d0e1c0f036e1",
-  "/js/tools/room-live.js?release=20261221-aeris-v70-accounts": "b5475615005f567d19e59644f1747cbb5735242582e2854b6627e49c64b3ba3e",
+  "/js/tools/room-live.js?release=20261221-aeris-v70-accounts": "7ed21ec0117012c45cb5814cbe89a3e5fe0299045cc6f0f47ea9775d2329ad7c",
   "/js/tools/room-store.js?release=20261221-aeris-v70-accounts": "8f08eb507ae05def9204f2944a33934511ccec8c420d4a0a9c0c73cd42e70b24",
-  "/js/tools/room-client.js?release=20261221-aeris-v70-accounts": "ccdc5fb3d39fb83ec6a151ca33a02b4e2326937008c8e4b055221d51111323d7",
+  "/js/tools/room-client.js?release=20261221-aeris-v70-accounts": "aaf7e331395739fe9af59e0e354d87bdf10b8c3d8e7e374c199ca71924610f50",
   "/js/tools/room-crypto.js?release=20261221-aeris-v70-accounts": "a3cce7df371e8deb3102070c78b468fca1c1f9b79ac4ba8e784aabe1aac8b92f",
   "/js/tools/room-media.js?release=20261221-aeris-v70-accounts": "9f2e6d1aba3e28bb727d3483e3c41497ce5191d1b4f8570c112c119fd7495d25",
   "/js/tools/openpgp-6.3.3.js?release=20261221-aeris-v70-accounts": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7",
-  "/js/tools/room.js?release=20261221-aeris-v70-accounts": "c0ab67fdf09a3f6058c14b42196ebd01c397dff20f71ba8c382b13d87c5ffd86",
+  "/js/tools/room.js?release=20261221-aeris-v70-accounts": "9a431f1222d31f67256db395cf9896736ddf2b48dedc469120103fe700af51f1",
   "/js/language/study-plan.js?release=20261221-aeris-v70-accounts": "c2db8d22382693b3b1f8a8d2d06bff945627dc3ae21acba12f1b6946fe1536bf",
   "/js/language/study-planner-view.js?release=20261221-aeris-v70-accounts": "9439fd1a96fad2fc697996d97dca17f1c0ffe055cea99750b08435c663c1f214",
   "/js/tools/share-viewer.js?release=20261221-aeris-v70-accounts": "c6abc236090637f58bbfbe3907ee3bcea771527cc448e2dca21b9a479de8703d",
@@ -339,7 +339,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/knowledge/clip.js?release=20261221-aeris-v70-accounts": "fbd8845f906a4d7860c03131caf0c6e32c8a3db311a2bc509f43f4d43ab97e1d",
   "/js/knowledge/clip-doc.js?release=20261221-aeris-v70-accounts": "849a93b82172ace4a0e2a329382b82ddff25680fbdadd15a9c0ef26754e9214e"
 });
-const PUBLICATION_HASH = "63cb8f0918b4c51a4b7d5b747b01a053d70657989358914f37d8e9e9ba2c6d2f";
+const PUBLICATION_HASH = "8f6387eb8666df20fb08a0f7b8f28fda0da18b3a86801401b7643950e8942484";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 
