@@ -1561,27 +1561,11 @@ class AccountApiTests(unittest.TestCase):
         self.assertEqual(status, 400, rejected_file)
         self.assertEqual(rejected_file["code"], "file_signature_invalid")
 
-        status, clipboard = self.request(
-            "POST", "/api/temporary/clipboard", {"content": "跨设备", "minutes": 5, "destroy_after_read": True}, session
-        )
-        self.assertEqual(status, 201, clipboard)
-        self.assertRegex(clipboard["clipboard"]["code"], r"^\d{6}$")
-        status, clip_read = self.request(
-            "POST", "/api/share/clipboard/read", {"code": clipboard["clipboard"]["code"]}
-        )
-        self.assertEqual(status, 200, clip_read)
-        self.assertEqual(clip_read["clipboard"]["content"], "跨设备")
-
-        status, room = self.request(
-            "POST", "/api/temporary/room", {"password": "room-pass", "minutes": 5, "max_messages": 3}, session
-        )
-        self.assertEqual(status, 201, room)
-        room_id = room["room"]["id"]
-        status, posted = self.request(
-            "POST", "/api/share/room/post", {"id": room_id, "password": "room-pass", "author": "访客", "message": "你好"}
-        )
-        self.assertEqual(status, 201, posted)
-        self.assertEqual(posted["room"]["messages"][0]["message"], "你好")
+        for path in ("/api/temporary/clipboard", "/api/share/clipboard/read", "/api/temporary/room",
+                     "/api/share/room/post", "/api/share/room/read", "/api/temporary/room/live"):
+            status, retired = self.request("POST", path, {"content": "synthetic"}, session)
+            self.assertEqual(status, 426, path)
+            self.assertEqual(retired["code"], "room_upgrade_required")
 
     def test_temporary_file_twenty_megabyte_round_trip_and_limit(self):
         _, account, session = self.new_user()

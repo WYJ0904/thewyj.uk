@@ -359,9 +359,9 @@ try {
     token: "tok-t33-a",
     body: { minutes: 30, max_messages: 50 },
   });
-  assert.equal(roomCreate.status, 201);
+  assert.equal(roomCreate.status, 426);
   const roomKey = "t33-room-msg-1";
-  const postBody = { id: roomCreate.data.room.id, message: "不重复房间消息", author: "Alice" };
+  const postBody = { id: "offline-legacy-room-001", message: "不重复房间消息", author: "Alice" };
   const msg1 = await callApi(handleTask14Request, "/api/share/room/post", {
     token: "tok-t33-a",
     body: postBody,
@@ -372,14 +372,13 @@ try {
     body: postBody,
     headers: { "X-Idempotency-Key": roomKey },
   });
-  assert.equal(msg1.status, 201);
-  assert.equal(msg2.status, 200);
-  assert.equal(msg1.data.room.messages.length, 1);
-  assert.equal(msg2.data.room.messages.length, 1);
-  assert.equal(msg2.data.room.messages[0].id, msg1.data.room.messages[0].id);
-  const oldReceipt = await db.prepare("SELECT response_json FROM task33_idempotency_records WHERE scope='share_room_post' AND owner_key=?1")
-    .bind(roomCreate.data.room.id).first();
-  assert.deepEqual(JSON.parse(oldReceipt.response_json), { id: roomCreate.data.room.id });
+  for (const reply of [msg1,msg2]) {
+    assert.equal(reply.status,426);
+    assert.equal(reply.data.code,"room_upgrade_required");
+  }
+  const oldReceipt = await db.prepare("SELECT response_json FROM task33_idempotency_records WHERE scope='share_room_post'").first();
+  assert.equal(oldReceipt,null);
+  assert.equal(await db.prepare("SELECT id FROM task14_room_messages").first(),null);
   assert.ok(roomUpgrade.length, "encrypted room migration required");
   for (const migration of roomUpgrade) await db.exec(migration);
   const retiredRetry = await callApi(handleTask14Request, "/api/share/room/post", {
@@ -439,12 +438,15 @@ try {
       "draft_isolation_and_secret_stripping",
       "outbox_whitelist_chain_cancel_permanent_stop",
       "d1_feedback_idempotency_and_conflict",
-      "d1_temp_share_room_idempotency",
+      "d1_temp_share_idempotency_and_retired_room_no_receipt",
       "d1_tools_config_idempotency",
       "task31_offline_recovery_telemetry",
     ],
   }));
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
 } finally {
   await Promise.race([mf.dispose().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
-  process.exit(0);
+  process.exit(process.exitCode || 0);
 }

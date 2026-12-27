@@ -184,7 +184,7 @@ try {
   const roomUpgrade = [];
   for (const filename of (await readdir(path.join(ROOT,'cloudflare/migrations'))).filter(n=>/^\d{4}_.+\.sql$/.test(n)).sort()) {
     const sql = await readFile(path.join(ROOT, "cloudflare", "migrations", filename), "utf8");
-    // Exercise the existing plaintext contract before the room upgrade.
+    // Block persistent communication even before the room upgrade.
     if (roomUpgrade.length || filename.endsWith('_task38_encrypted_rooms.sql')) roomUpgrade.push(sql);
     else await db.exec(sql.replace(/\r?\n/g, " "));
   }
@@ -264,33 +264,21 @@ try {
     method: "POST", token: USERS.member.token,
     body: { content: "跨设备剪贴板", minutes: 10, destroy_after_read: true },
   });
-  assert.match(clipboard.payload.clipboard.code, /^\d{6}$/);
-  const clipboardRead = await requestTask14(db, storage, "/api/share/clipboard/read", {
-    method: "POST", body: { code: clipboard.payload.clipboard.code },
-  });
-  assert.equal(clipboardRead.payload.clipboard.content, "跨设备剪贴板");
-  assert.equal(clipboardRead.payload.clipboard.destroyed, true);
-  const clipboardGone = await requestTask14(db, storage, "/api/share/clipboard/read", {
-    method: "POST", body: { code: clipboard.payload.clipboard.code },
-  });
-  assert.equal(clipboardGone.response.status, 404);
-  completed += 1;
-
-  const room = await requestTask14(db, storage, "/api/temporary/room", {
-    method: "POST", token: USERS.member.token,
-    body: { password: "room-pass", minutes: 60, max_messages: 2 },
-  });
-  const roomId = room.payload.room.id;
-  for (const message of ["第一条", "第二条", "第三条"]) {
-    const posted = await requestTask14(db, storage, "/api/share/room/post", {
-      method: "POST", body: { id: roomId, password: "room-pass", author: "访客", message },
-    });
-    assert.equal(posted.response.status, 201);
+  assert.equal(clipboard.response.status,426);
+  const readClip=await requestTask14(db,storage,"/api/share/clipboard/read",{method:"POST",body:{code:"123456"}});
+  assert.equal(readClip.response.status,426);
+  assert.equal(await row(db,"SELECT id FROM task14_shares WHERE share_type='clipboard'"),null);
+  completed++;
+  for (const path of ["/api/temporary/room","/api/share/room/post","/api/share/room/read"]) {
+    const old=await requestTask14(db,storage,path,{method:"POST",token:USERS.member.token,body:{message:"synthetic"}});
+    assert.equal(old.response.status,426);
+    assert.equal(old.payload.code,"room_upgrade_required");
   }
-  const roomRead = await requestTask14(db, storage, "/api/share/room/read", {
-    method: "POST", body: { id: roomId, password: "room-pass" },
-  });
-  assert.deepEqual(roomRead.payload.room.messages.map((item) => item.message), ["第二条", "第三条"]);
+  assert.equal(await row(db,"SELECT id FROM task14_shares WHERE share_type='room'"),null);
+  assert.equal(await row(db,"SELECT id FROM task14_room_messages"),null);
+  // Seed only legacy metadata to retain both authorization checks on erasure.
+  const roomId="legacy-test-room-001";
+  await db.prepare("INSERT INTO task14_shares (id,owner_user_id,share_type,created_at,updated_at,expires_at) VALUES(?,?,'room',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,'2099-01-01')").bind(roomId,USERS.member.id).run();
   const forbiddenClear = await requestTask14(db, storage, "/api/temporary/room/clear", {
     method: "POST", token: USERS.other.token, body: { id: roomId },
   });
