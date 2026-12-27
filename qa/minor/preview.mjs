@@ -5,7 +5,7 @@ import {liveFixture} from '../task38/live-fixture.mjs';
 const site=await liveFixture(false,false,undefined,true);
 const files=new Map([
   ['panel.html','text/html'],['panel.css','text/css'],['panel.mjs','text/javascript'],
-  ['bridge.mjs','text/javascript'],['conversation.mjs','text/javascript'],['deepseek.mjs','text/javascript'],['icon.png','image/png']
+  ['bridge.mjs','text/javascript'],['conversation.mjs','text/javascript'],['deepseek.mjs','text/javascript'],['favorites.mjs','text/javascript'],['icon.png','image/png']
 ]);
 const server=createServer(async(req,res)=>{
   const name=req.url==='/'?'panel.html':req.url.slice(1);

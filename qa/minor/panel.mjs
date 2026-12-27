@@ -25,8 +25,21 @@ try {
   await page.goto(new URL('panel.html',worker.url()).href);
   assert.equal(await page.title(),'Aeris × DS');
   assert.equal(await page.evaluate(async()=> (await chrome.sidePanel.getOptions({})).path),'panel.html');
+  await page.evaluate(()=>localStorage.setItem('favorites',JSON.stringify(['旧收藏'])));
+  await page.reload();
+  await page.selectOption('#favorites','0');
+  assert.equal(await page.inputValue('#prompt'),'旧收藏');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('favorites')),null);
   await page.fill('#prompt','提取日期');
   await page.click('#save');
+  await page.locator('#status').filter({hasText:'已收藏到本机'}).waitFor();
+  assert.ok(await page.evaluate(async()=>{
+    const db=await new Promise(resolve=>{const r=indexedDB.open('aeris-panel');r.onsuccess=()=>resolve(r.result);});
+    const row=await new Promise(resolve=>{const r=db.transaction('local').objectStore('local').get('favorites');r.onsuccess=()=>resolve(r.result);});
+    db.close();
+    return row.key.extractable===false && row.key.algorithm.name==='AES-GCM' && row.iv.length===12 &&
+      !new TextDecoder().decode(row.box).includes('提取日期');
+  }));
   await page.reload();
   await page.selectOption('#favorites','0');
   assert.equal(await page.inputValue('#prompt'),'提取日期');
