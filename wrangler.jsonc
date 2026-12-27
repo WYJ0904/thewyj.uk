@@ -168,8 +168,19 @@
       ]
     },
     "production": {
+      "durable_objects": {
+        "bindings": [
+          {
+            "name": "WYJ_LIVE_ROOMS",
+            "class_name": "LiveRooms",
+            "script_name": "thewyj-task38-live-production"
+          }
+        ]
+      },
       "vars": {
         "WYJ_ENVIRONMENT": "production",
+        "WYJ_LIVE_ENABLED": "1",
+        "WYJ_LIVE_STUN": "stun:stun.cloudflare.com:3478",
         "AERIS_DS_SSO_ENABLED": "true",
         "CLOUD_FOUNDATION_ENABLED": "true",
         "CLOUD_STATUS_MODE": "cloud",

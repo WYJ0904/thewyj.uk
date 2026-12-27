@@ -1,0 +1,23 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "thewyj-task38-live-production",
+  "main": "cloudflare/task38-live.mjs",
+  "compatibility_date": "2026-08-06",
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "logpush": false,
+  "observability": {
+    "enabled": false,
+    "logs": { "enabled": false, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "WYJ_LIVE_ROOMS", "class_name": "LiveRooms" }
+    ]
+  },
+  "migrations": [
+    { "tag": "task38-live-v1", "new_sqlite_classes": ["LiveRooms"] }
+  ]
+}
