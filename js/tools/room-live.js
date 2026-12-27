@@ -20,6 +20,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
   const self = device.member_id;
   const auth = { id:device.id, member_id:self, token:device.token, protocol:'openpgp-v1' };
   const alive = () => !stopped && valid() && now()<expires;
+  let lastRenewRequest=0;
   const online = () => alive() && !networkDown && !offline && ws?.readyState===1 && now()-last<35000;
   const check = expected => {
     if (!online() || expected!==epoch) throw new Error(failure);
@@ -111,10 +112,11 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     epoch=device.epoch=room.epoch;
     expires=Date.parse(room.expires_at);
     offline=false;
-    last=renewed=now();
+    last=now();
+    if (!renewed) renewed=last;
     if (!untrusted) for (const [remote,m] of roster) {
       if (remote===self) continue;
-      const link=connectPeer({self,remote,privacy:privacy || m.privacy!==false,stun,
+      const link=connectPeer({self,remote,privacy:privacy || room.privacy!==false || roster.get(room.owner_id).privacy!==false || m.privacy!==false,stun,
         signal:body=>command(remote,body,'signal'),
         receive:data=>{ if (peers.get(remote)===link) enqueue(data,remote); },
         changed:()=>{ if (online()) changed(); },
@@ -163,6 +165,8 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
   async function dial(fields) {
     const result=await post(path,{...auth,...fields});
     if (!alive() || !result.ok || !result.ticket) throw new Error(failure);
+    renewed=now();
+    if (result.stun?.some(url=>typeof url!=='string' || !url.startsWith('stun:'))) throw new Error(failure);
     stun=result.stun || [];
     const url=new URL(path,location.origin);
     url.protocol=location.protocol==='https:'?'wss:':'ws:';
@@ -214,7 +218,8 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     if (networkDown || !navigator.onLine) return;
     if (offline || ws.readyState!==1) return;
     if (now()-last>=35000) { ws.close(4000); return; }
-    if (now()-renewed>=60000 && !refreshing) {
+    if (now()-renewed>=60000 && !refreshing && now()-lastRenewRequest>=10000) {
+      lastRenewRequest=now();
       refreshing=true;
       const current=ws;
       post(path,{...auth,action:'refresh'}).then(r=>{

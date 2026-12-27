@@ -13,6 +13,9 @@ async function page(owner=false) {
   p.on('pageerror',e=>errors.push(e.name));
   await p.goto(site.origin+'/probe');
   await p.evaluate(async owner=>{
+    window.peersCreated=0;
+    const Native=RTCPeerConnection;
+    window.RTCPeerConnection=class extends Native {constructor(...args){super(...args);window.peersCreated++}};
     for (const name of ['styles','design-system','spatial-experience','workspace-experience']) {
       const node=document.createElement('link');
       node.rel='stylesheet';node.href='/'+name+'.css';document.head.append(node);
@@ -61,6 +64,7 @@ try {
   assert.equal(await c.locator('#roomMessages article').count(),0);
   await send(c,'participant-3');
   await b.locator('#roomMessages article').filter({hasText:'participant-3'}).waitFor();
+  for(const p of [a,b,c])assert.equal(await p.evaluate(()=>window.peersCreated),0);
   await a.click('#roomInfoBtn');
   await a.locator('.chat-person').filter({hasText:'guest3'}).locator('[data-room-remove]').click();
   await a.click('#confirmRoomActionBtn');

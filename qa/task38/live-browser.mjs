@@ -2,6 +2,19 @@ import assert from 'node:assert/strict';
 import {chromium,firefox,webkit} from 'playwright';
 import {liveFixture} from './live-fixture.mjs';
 import {performance} from 'node:perf_hooks';
+import {execFileSync} from 'node:child_process';
+
+// Measure this fixture's processes only. Exclude other browsers and workers.
+function fixtureWorkerMetrics() {
+  if(process.platform!=='win32')return null;
+  const command = `$list=Get-CimInstance Win32_Process -Filter "ParentProcessId=${process.pid} AND Name='workerd.exe'"
+    if (@($list).Count -eq 1 -and $list) {
+      $worker=Get-Process -Id $list.ProcessId
+      @{cpuMs=$worker.TotalProcessorTime.TotalMilliseconds;peak=$worker.PeakWorkingSet64} | ConvertTo-Json -Compress
+    }`;
+  const data=execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',command],{windowsHide:true,encoding:'utf8'});
+  return data.trim()?JSON.parse(data):null;
+}
 const engine=process.argv[2]||'chromium';
 const fault=process.argv[3]==='fault';
 const privacy=process.argv[3]==='relay'||fault;
@@ -99,6 +112,10 @@ try {
         cpu.push({time,before:await time()});
       }
     }
+    const browserSession=cpu.length && await browser.newBrowserCDPSession();
+    const cpuUsed=async()=>browserSession?(await browserSession.send('SystemInfo.getProcessInfo')).processInfo.reduce((n,p)=>n+p.cpuTime,0):0;
+    const worker=fixtureWorkerMetrics();
+    const browserCpu=await cpuUsed();
     const t=performance.now();
     const before=sizes.reduce((x,y)=>x+y,0);
     const meter = async p=>p.evaluate(()=>{
@@ -149,6 +166,12 @@ try {
     metrics.fileBytes=size;
     metrics.rendererTaskMs=await Promise.all(cpu.map(async c=>Math.round((await c.time()-c.before)*1000)));
     metrics.fetchVerifyMs=Math.round(performance.now()-elapsed);
+    if(browserSession)metrics.browserCpuMs=Math.round(((await cpuUsed())-browserCpu)*1000);
+    const finish=fixtureWorkerMetrics();
+    if(worker && finish) {
+      metrics.workerCpuMs=Math.round(finish.cpuMs-worker.cpuMs);
+      metrics.workerPeak=finish.peak;
+    }
     metrics.fileSocketBytes=sizes.reduce((x,y)=>x+y,0)-before;
     metrics.memory=await Promise.all([a,b].map(p=>p.evaluate(()=>({largest,peak}))));
     assert.equal((await site.bucket.list()).objects.length,0);

@@ -132,7 +132,7 @@ export class LiveRooms {
       requireLive(!room && this.rooms.size < 32 && Date.parse(create.expires_at)>Date.now());
       // A fresh generation also separates packets across process restarts.
       const generation = crypto.getRandomValues(new Uint32Array(2));
-      room = {...create, owner_id:member.member_id, until:Date.parse(create.expires_at),
+      room = {...create, privacy:member.privacy, owner_id:member.member_id, until:Date.parse(create.expires_at),
         epoch:generation[0]*65536+(generation[1]&65535)+1, members:new Map(), clear:0};
       this.rooms.set(id, room);
     } else {
@@ -170,7 +170,7 @@ export class LiveRooms {
     const {id,title,owner_id,expires_at,max_messages,secure,files,clear,limit} = room;
     const epoch = ++room.epoch;
     const data = JSON.stringify({kind:'roster',room:{id,title,owner_id,expires_at,max_messages,
-      secure,files,clear,limit,epoch,invite_active:Boolean(room.invite),
+      secure,files,clear,limit,privacy:room.privacy,epoch,invite_active:Boolean(room.invite),
       members:[...room.members.values()].map(p=>publicMember(p.member))}});
     for (const target of room.members.values()) {
       if (room.epoch!==epoch) break;
@@ -253,7 +253,7 @@ export class LiveRooms {
     if (m.kind==='manage') return this.manage(p,m);
     const target = room.members.get(m.to);
     if (!target || target===p || m.epoch!==room.epoch) return;
-    if (m.kind==='signal' && (member.privacy || target.member.privacy)) return;
+    if (m.kind==='signal' && (room.privacy || member.privacy || target.member.privacy)) return;
     requireLive(['data','signal','control'].includes(m.kind) && typeof m.message_id==='string' && id32.test(m.message_id));
     const recipients = encryptedRecipients(m.ciphertext);
     const expected = m.kind==='data' ? [...room.members.values()] : [p,target];

@@ -11,7 +11,7 @@ const idPattern=/^[0-9a-f]{32}$/;
 
 // Large ciphertext lives only on the endpoint. Opaque scratch names are
 // independent of the original filename, room ID, and member identity.
-async function scratch(size, signal, unavailable) {
+async function scratch(size, signal, unavailable, expires) {
   if (size<=small) {
     let chunks=[];
     return {
@@ -23,7 +23,16 @@ async function scratch(size, signal, unavailable) {
   const root=await navigator.storage?.getDirectory?.();
   if (!root) throw Error(unavailable);
   const dir=await root.getDirectoryHandle('aeris-live-cipher-v1',{create:true});
-  const name=crypto.randomUUID();
+  // A crashed tab cannot run dispose. Only reap expired files in this
+  // dedicated directory, never another live tab's in-progress transfer.
+  let scanned=0;
+  for await (const old of dir.keys()) {
+    if (++scanned>128) break;
+    if (/^\d{13}-[0-9a-f-]{36}$/.test(old) && Number(old.slice(0,13))<=Date.now()) {
+      await dir.removeEntry(old).catch(e=>{if(e.name!=='NotFoundError') throw e;});
+    }
+  }
+  const name=Date.parse(expires)+'-'+crypto.randomUUID();
   const handle=await dir.getFileHandle(name,{create:true});
   let writer;
   const dispose=async()=>{
@@ -72,28 +81,33 @@ export function liveFiles(s, {remember, transfers, ui, valid, warn}) {
   }
   async function prepare(job) {
     const {id,epoch,file,thumb,caption}=job;
-    const controller=job.controller=new AbortController();
+    const controller=job.controller ??= new AbortController();
     const {signal}=controller;
     check(epoch,signal);
-    job.phase=ui('roomClient.encrypt');
-    notify();
-    const store=await scratch(file.size+1048576,signal,ui('roomClient.large'));
-    try {
-      const {row,info,blob}=await pgp.sealFile({...device},key,s.roster,id,file,caption,thumb,signal,store);
-      check(epoch,signal);
-      offers.set(id,{store,blob,controller,epoch});
-      job.phase=ui('roomClient.send');
+    let offer=offers.get(id);
+    if (!offer) {
+      job.phase=ui('roomClient.encrypt');
       notify();
-      await live.send(row);
-      check(epoch,signal);
-      remember({message_id:id,member_id:device.member_id,name:s.roster.get(device.member_id).name,
-        created_at:new Date().toISOString(),epoch,status:'saved',file:info,text:caption});
-      jobs.delete(id);
-    } catch(e) {
-      offers.delete(id);
-      dispose(store);
-      throw e;
+      const store=await scratch(file.size+1048576,signal,ui('roomClient.large'),s.room.expires_at);
+      try {
+        const sealed=await pgp.sealFile({...device},key,s.roster,id,file,caption,thumb,signal,store);
+        check(epoch,signal);
+        offer={...sealed,store,controller,epoch};
+        offers.set(id,offer);
+      } catch(e) {
+        dispose(store);
+        throw e;
+      }
     }
+    // A peer may already have the signed descriptor even if its receipt
+    // was lost. Retain the matching ciphertext until cancellation or expiry.
+    job.phase=ui('roomClient.send');
+    notify();
+    await live.send(offer.row);
+    check(epoch,signal);
+    remember({message_id:id,member_id:device.member_id,name:s.roster.get(device.member_id).name,
+      created_at:new Date().toISOString(),epoch,status:'saved',file:offer.info,text:caption});
+    jobs.delete(id);
   }
   function pump() {
     const job=[...jobs.values()].find(j=>!j.retry);
@@ -109,7 +123,7 @@ export function liveFiles(s, {remember, transfers, ui, valid, warn}) {
     if (!s.room.files || !files.length || files.length+jobs.size>10) throw Error(ui('roomClient.max'));
     let bytes=0;
     for (const {blob} of offers.values()) bytes+=blob.size;
-    for (const {file} of jobs.values()) bytes+=file.size;
+    for (const {id,file} of jobs.values()) if (!offers.has(id)) bytes+=file.size;
     for (const {file} of files) {
       bytes+=file.size;
       if (!file.size || file.size>s.room.limit || bytes>maxLocal) throw Error(ui('roomClient.limit'));
@@ -182,7 +196,7 @@ export function liveFiles(s, {remember, transfers, ui, valid, warn}) {
   }
   async function receive(job,info,progress) {
     const {epoch,controller:{signal}}=job;
-    const store=await scratch(info.encrypted,signal,ui('roomClient.large'));
+    const store=await scratch(info.encrypted,signal,ui('roomClient.large'),s.room.expires_at);
     try {
       for (let offset=0;offset<info.encrypted;) {
         let parts,end;

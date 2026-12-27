@@ -71,7 +71,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     const members = Array.from(s.roster.values(), ({ member_id, name, fingerprint, last_seen, removed, key }) =>
       ({ member_id, name, fingerprint, last_seen, removed, verified: Boolean(key) }));
     onChange({ id, title, expires_at, max_messages, secure, owner, owner_id, member_id, inviteLink, members,
-      files: Boolean(s.files && s.room.files), transport:s.live.route, privacy:s.device.privacy, protected: s.protected, connection: s.connection, notice: s.notice,
+      files: Boolean(s.files && s.room.files), transport:s.live.route, privacy:s.device.privacy || s.room.privacy, protected: s.protected, connection: s.connection, notice: s.notice,
       messages: Array.from(s.view.values()).map(m => ({ ...m })) });
   }
 

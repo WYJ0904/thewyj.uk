@@ -5,7 +5,8 @@ import {isAllowedPagesFile} from '../../scripts/stage_pages_deploy.mjs';
 import {sessionStorageKey} from '../../functions/_lib/task12-crypto.mjs';
 import {guestSession} from '../../functions/_lib/task76-guest.mjs';
 
-export async function liveFixture(https=false){
+export async function liveFixture(https=false,guard=false){
+  let writes=0;
   const config = JSON.parse(await readFile('wrangler.jsonc','utf8'));
   const {outputFiles} = await build({stdin:{contents:`
     import {onRequest} from './functions/api/[[path]].js';
@@ -16,18 +17,27 @@ export async function liveFixture(https=false){
       const headers=new Headers(request.headers);
       headers.set('CF-Connecting-IP','192.0.2.1');
       request=new Request(request,{headers});
+      if (env.TEST_READ_ONLY) {
+        const db=env.WYJ_DB;
+        const reject=()=>{ctx.waitUntil(env.TEST_MUTATION.fetch('https://fixture.invalid/'));throw Error('unexpected write')};
+        env={...env,WYJ_DB:{prepare(sql){
+          if(!/^\\s*SELECT\\b/i.test(sql)||/;/.test(sql)) return reject();
+          return db.prepare(sql);
+        },batch:reject,exec:reject},WYJ_STORAGE:new Proxy({},{get:reject})};
+      }
       const context={request,env,data:{},waitUntil:p=>ctx.waitUntil(p),next:()=>onRequest(context)};
       return cloudMiddleware(context);
     }}`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false,platform:'browser',logLevel:'silent'});
   const bindings = {...config.env.preview.vars,WYJ_ENVIRONMENT:'development',WYJ_LIVE_ENABLED:'1',
     WYJ_TASK14_TEMPORARY_SECRET:crypto.randomUUID(),WYJ_TASK12_PASSWORD_PEPPER:crypto.randomUUID(),
     TASK76_GUEST:'1',TASK76_SECRET:crypto.randomUUID(),D1_RATE_LIMIT_ENABLED:'false'};
+  if (guard) bindings.TEST_READ_ONLY="1";
   const csp=(await readFile('_headers','utf8')).match(/Content-Security-Policy: (.+)/)[1].trim();
   const types={js:'text/javascript',html:'text/html',css:'text/css',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json'};
   const options={modules:true,script:outputFiles[0].text,compatibilityDate:config.compatibility_date,
     https,host:'127.0.0.1',log:new Log(LogLevel.ERROR),bindings,unsafeEphemeralDurableObjects:true,
     durableObjects:{WYJ_LIVE_ROOMS:{className:'LiveRooms',useSQLite:true}},d1Databases:['WYJ_DB'],r2Buckets:['WYJ_STORAGE'],
-    serviceBindings:{ASSET:async req=>{
+    serviceBindings:{TEST_MUTATION:()=>{writes++;return new Response(null)},ASSET:async req=>{
       const path=new URL(req.url).pathname.slice(1);
       if(path==='probe') return new Response('<!doctype html><html lang="zh-CN"></html>',{headers:{'content-type':'text/html','content-security-policy':csp}});
       const file=path.includes('.')?path:'index.html';
@@ -51,7 +61,7 @@ export async function liveFixture(https=false){
     await db.prepare("INSERT INTO task12_sessions(token_digest,user_id,session_version,created_at,last_seen_at,expires_at,client_kind) VALUES(?1,?2,1,?3,?3,?4,'browser')").bind(await sessionStorageKey(token),id,now,new Date(Date.now()+3600000).toISOString()).run();
     await db.prepare('INSERT INTO task27_security(user_id,password_age_start_at) VALUES(?1,?2)').bind(id,now).run();
     await db.prepare("INSERT INTO task13_user_memberships (id,user_id,plan_code,starts_at,expires_at,is_lifetime,status,source,source_ref,created_by,metadata_json,created_at,updated_at) VALUES (?1,?1,'all_access_lifetime',?2,'',1,'active','fixture','qa','fixture','{}',?2,?2)").bind(id,now).run();
-    return {origin,db,bucket,token,
+    return {origin,db,bucket,token,writes:()=>writes,
       async restart() {
         await mf.setOptions({...options,bindings:{...bindings,RESTART:crypto.randomUUID()}});
         this.origin=(await mf.ready).origin;

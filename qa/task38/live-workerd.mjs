@@ -4,12 +4,12 @@ import * as pgp from '../../js/tools/room-crypto.js';
 import {WebSocket} from 'ws';
 import {once} from 'node:events';
 
-const site=await liveFixture();
-const {origin,db,bucket,cookie}=site;
+const site=await liveFixture(false,true);
+const {origin,cookie}=site;
 const path=()=>site.origin+'/api/temporary/room/live';
 const host=await pgp.device();
 const id='r38_00'+pgp.randomHex(15);
-const {invite}=await pgp.invitation(id,await pgp.unlock(host));
+const {invite,fragment}=await pgp.invitation(id,await pgp.unlock(host));
 const auth={id,protocol:'openpgp-v1',member_id:host.member_id,token:host.token};
 async function post(input,status=200) {
   const response=await fetch(path(),{method:'POST',headers:{Origin:site.origin,Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({...auth,...input})});
@@ -17,7 +17,42 @@ async function post(input,status=200) {
   assert.equal(response.status,status,data.code);
   return data;
 }
-let ws;
+let ws,other;
+async function exchange() {
+  const peer={...await pgp.device(),id};
+  const {proof}=await pgp.enroll(peer,fragment);
+  const creds={member_id:peer.member_id,token:peer.token,action:'join',name:'synthetic-2',
+    public_key:peer.public_key,privacy:true,invite,proof,password:''};
+  await post({...creds,invite:pgp.randomHex(32)},403);
+  const slot=await post(creds);
+  other=new WebSocket(path().replace('http','ws'),'aeris.live.v1.00',{origin,handshakeTimeout:5000});
+  await once(other,'open');
+  const receive=socket=>once(socket,'message',{signal:AbortSignal.timeout(5000)}).then(([data])=>{
+    socket.send('+');
+    return JSON.parse(data);
+  });
+  const updated=receive(ws);
+  const directory=receive(other);
+  other.send(slot.ticket);
+  const {room}=await updated;
+  assert.equal((await directory).room.epoch,room.epoch);
+  const device={...host,id,ownerFingerprint:host.fingerprint,epoch:room.epoch};
+  const roster=await pgp.verifyRoster(device,room);
+  const marker='synthetic-'+pgp.randomHex(16);
+  const row=await pgp.seal(device,await pgp.unlock(host),roster,pgp.randomHex(16),marker);
+  const incoming=receive(other);
+  ws.send(JSON.stringify({...row,kind:'data',to:peer.member_id}));
+  const frame=await incoming;
+  assert.ok(!frame.ciphertext.includes(marker));
+  assert.equal(await pgp.open(peer,await pgp.unlock(peer),roster,frame),marker);
+}
+async function empty(){
+  for (const table of ['task38_rooms','task38_members','task38_messages','task38_files','task38_file_parts','task14_room_messages','task14_shares','task76_rooms','task33_idempotency_records']) {
+    assert.equal((await site.db.prepare('SELECT COUNT(*) AS n FROM '+table).first()).n,0,table);
+  }
+  assert.equal((await site.bucket.list()).objects.length,0);
+  assert.equal(site.writes(),0);
+}
 try{
   const create={action:'create',name:'synthetic',public_key:host.public_key,privacy:false,invite,password:'',title:'test',secure:false,minutes:10};
   await post({...create,protocol:'legacy'},400);
@@ -32,9 +67,12 @@ try{
   assert.equal(room.files,true);
   ws.send('+');
   assert.ok((await post({action:'refresh'})).renewed);
+  await exchange();
+  await empty();
   ws.terminate();
   await new Promise(resolve=>setTimeout(resolve,200));
   await post({action:'resume'},403);
+  await empty();
   // Simulate abrupt worker runtime replacement with the same fixture D1/R2.
   const booked=await post(create);
   ws=new WebSocket(path().replace('http','ws'),'aeris.live.v1.00',{origin,handshakeTimeout:5000});
@@ -42,6 +80,7 @@ try{
   ws.send(booked.ticket);
   await once(ws,'message',{signal:AbortSignal.timeout(5000)});
   ws.send('+');
+  await exchange();
   const {ticket:stale}=await post({action:'resume'});
   assert.ok(stale);
   const prior=(await site.db.prepare('SELECT COUNT(*) AS n FROM task76_sessions').first()).n;
@@ -54,9 +93,6 @@ try{
   invalid.send(stale);
   const [code]=await once(invalid,'close',{signal:AbortSignal.timeout(6000)});
   assert.equal(code,4003);
-  for(const table of ['task38_rooms','task38_members','task38_messages','task38_files','task38_file_parts','task14_room_messages','task14_shares','task76_rooms']){
-    assert.equal((await site.db.prepare('SELECT COUNT(*) AS n FROM '+table).first()).n,0,table);
-  }
-  assert.equal((await site.bucket.list()).objects.length,0);
+  await empty();
   console.log('PASS local workerd admission, upgrade, invalid versions, disconnect, runtime replacement, D1/R2 empty');
-}finally{ws?.terminate();await site.close()}
+}finally{other?.terminate();ws?.terminate();await site.close()}

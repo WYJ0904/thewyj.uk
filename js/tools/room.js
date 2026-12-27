@@ -5,6 +5,7 @@ export const roomCopy = {
   'sending': ["正在发送","Sending","送信中"],
   'saved': ["已送达","Delivered","配信済み"],
   'privacy': ["隐私模式 · 仅使用加密中继","Privacy mode · Encrypted relay only","プライバシー保護・暗号化中継のみ"],
+  'privateRoom': ["全房间仅使用加密中继","Encrypted relay only for everyone","全員が暗号化中継のみを使用"],
   'network': ["默认优先直连，对方可能看到你的 IP。中继可向对方隐藏 IP，中继服务仍可看到连接信息。","Direct connections may reveal your IP to peers. Relay hides it from peers, but the relay sees connection metadata.","直接接続では相手に IP が見える場合があります。中継でも中継サービスには接続情報が見えます。"],
   'direct': ["P2P 直连","P2P direct","P2P 直接接続"],
   'relay': ["加密中继","Encrypted relay","暗号化中継"],
@@ -19,16 +20,16 @@ export const roomCopy = {
   'seconds': ["剩余 {count} 秒","{count}s left","残り{count}秒"],
   'minutes': ["剩余 {count} 分钟","{count} min left","残り{count}分"],
   'hours': ["剩余 {hours} 小时 {minutes} 分","{hours}h {minutes}m left","残り{hours}時間{minutes}分"],
-  'legacy': ["打开旧版留言","Open earlier messages","旧バージョンのメッセージを開く"],
+  'legacy': ["旧版房间已停用","Legacy rooms retired","旧ルームの提供は終了しました"],
   'join': ["加入端到端加密房间","Join an end-to-end encrypted room","エンドツーエンド暗号化されたルームに参加"],
   'inviteNote': ["加入时验证邀请，进入后显示剩余时间。浏览器无法阻止系统截图或录屏。","Your invitation is verified when you join. Time remaining appears inside. Browsers cannot block screenshots or screen recordings.","参加時に招待を確認し、入室後に残り時間を表示します。ブラウザではスクリーンショットや画面録画を防止できません。"],
-  'legacyHint': ["旧版留言未端到端加密，仅支持读取和房主清空。","Earlier messages lack end-to-end encryption. You can only read them. The owner can clear them.","旧バージョンのメッセージはエンドツーエンド暗号化されていません。閲覧のみ可能で、オーナーは一括削除できます。"],
+  'legacyHint': ["请向房主索取新的加密邀请。","Ask the host for a new encrypted invitation.","ホストに新しい暗号化招待を依頼してください。"],
   'view': ["查看留言","View messages","メッセージを表示"],
   'discard': ["清除本机损坏的房间密钥","Delete damaged room key on this device","この端末の破損したルーム鍵を削除"],
   'lost': ["房主丢失密钥，关闭房间","Close as owner after losing the key","鍵を紛失したオーナーとしてルームを閉じる"],
   'copyDraft': ["复制本机未提交的旧版草稿","Copy unsent draft from the previous version","端末にある旧バージョンの未送信の下書きをコピー"],
   'recent': ["本机最近加入","Recently joined on this device","この端末で最近参加したルーム"],
-  'back': ["返回，保留房间","Go back and keep this room","ルームを残して戻る"],
+  'back': ["退出聊天，房主退出会关闭房间","Leave chat. If the host leaves, the room closes.","チャットを退出します。ホストが退出するとルームは閉じます。"],
   'invite': ["邀请","Invite","招待"],
   'manage': ["房间信息与管理","Room details and settings","ルーム情報と管理"],
   'messages': ["房间消息","Room messages","ルームのメッセージ"],
@@ -150,7 +151,7 @@ const remaining = (end) => {
 };
 
 function setupView(shareId,clipboard) {
-  const privacyOption = id => `<label class="chat-option"><input type="checkbox" id="${id}" /> <span data-msg="room.privacy">${escapeHtml(ui('room.privacy'))}</span></label>
+  const privacyOption = id => `<label class="chat-option"><input type="checkbox" id="${id}" /> <span data-msg="${id === "roomPrivate" ? "room.privateRoom" : "room.privacy"}">${escapeHtml(ui(id === "roomPrivate" ? "room.privateRoom" : "room.privacy"))}</span></label>
     <small data-msg="room.network">${escapeHtml(ui('room.network'))}</small>`;
   const legacy = shareId && !encryptedId.test(shareId);
   return `<p class="room-invite-note" data-msg="room.localOnly">${escapeHtml(ui('room.localOnly'))}</p>
