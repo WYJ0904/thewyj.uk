@@ -1,5 +1,13 @@
 # Aeris · 语言测试与在线工具箱
 
+语言学习、个人工作空间与在线工具，含 Aeris × DS 浏览器扩展。 A personal workspace for language learning, documents and browser tools.
+
+[官网](https://thewyj.uk) · [GitHub](https://github.com/WYJ0904/thewyj.uk) · [AGPL-3.0-only](LICENSE) · [署名](NOTICE) · [第三方](THIRD_PARTY_NOTICES.md) · [贡献](CONTRIBUTING.md) · [安全报告](SECURITY.md)
+
+执行 `npm ci`、`node --test scripts/test_release_contract.mjs` 和 `npm run build`。使用独立测试绑定在 Wrangler Pages 中预览和部署 `.wrangler/pages-output`。请勿上传仓库根目录。扩展的安装与权限见 [Aeris × DS](extensions/aeris-ds/README.md)。
+
+公开源码按需维护。分发前请核对第三方许可与独立素材的授权范围，线上版本可能与本仓库不同。
+
 [WYJ0904](https://www.thewyj.uk) 有权授权的原创程序代码采用 [AGPL-3.0-only](LICENSE)，允许个人和商业使用、修改、二次开发及分发。
 按 [NOTICE](NOTICE) 第 7(b) 条要求保留版权、作者及[可点击的项目主页](https://www.thewyj.uk)，在适用的公开法律声明中展示。
 分发或提供适用第 13 条的修改版网络服务时，请履行对应源代码义务。详见[署名与示例](ATTRIBUTION.md)及[第三方声明](THIRD_PARTY_NOTICES.md)。
@@ -30,7 +38,7 @@ Windows 固定工作区：`%USERPROFILE%\Desktop\编程\thewyj.uk`。
 - 公网链路：浏览器 -> `thewyj.uk` 同源 Pages / Pages Functions -> D1、R2 或 Workers AI
 - 构建系统：无；不需要 npm、Vite、React、Vue 或 `node_modules`
 
-网站根目录保留 `index.html`，Cloudflare Pages 可直接发布仓库根目录。
+网站入口为 `index.html`，部署使用构建脚本筛选后的目录。
 
 ### 前端模块边界
 

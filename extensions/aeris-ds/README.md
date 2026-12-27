@@ -1,5 +1,9 @@
 # Aeris × DS
 
+Clip pages and prompts in Chrome or Edge. Review selected text before handing it to Aeris or DS.
+
+[Source](https://github.com/WYJ0904/thewyj.uk/tree/main/extensions/aeris-ds) · [License](LICENSE) · [Credits](../../THIRD_PARTY_NOTICES.md) · [Security](../../SECURITY.md)
+
 在 Chrome 或 Edge 的扩展管理页启用开发者模式，选择「加载已解压的扩展程序」，指向本文件所在目录。固定扩展图标。在普通网页点击图标后选择正文、选区或仅链接。切换来源后重新点图标授权。不会读取表单、Cookie 或平台接口。请检查正文及地址路径是否有敏感信息。
 
 收藏的提示词以明文保留在扩展本地，勿收藏密钥。草稿只留在当前面板内存，关闭前可导出。站点权限只在点击交接时申请，可在扩展设置撤销。请先登录目标站。选择「在 DS 中分析」只填入空白草稿，用户确认发送时按原有规则计费。知识库接收带分类的 Markdown，须在 Aeris 点击上传并建立索引，检索分类名或正文即可查找。限制由原站决定。未授权、网站变更或额度不足时可保留文件手动导入。
