@@ -1,0 +1,752 @@
+{
+  "date": "2026-12-27",
+  "environment": "Windows Chrome local Miniflare with synthetic fixtures",
+  "command": "node qa/task38/v2-benchmark.mjs 5 128",
+  "trials": [
+    {
+      "round": 1,
+      "mode": "auto",
+      "revision": "297989c7",
+      "exit": 0,
+      "engine": "chrome",
+      "privacy": false,
+      "rtcSupported": true,
+      "joinMs": 2861,
+      "receiptMs": 19,
+      "transport": "direct",
+      "prepareMs": 3934,
+      "fileBytes": 134217728,
+      "rendererTaskMs": [
+        4367,
+        7941
+      ],
+      "fetchVerifyMs": 48392,
+      "browserCpuMs": 124629,
+      "workerCpuMs": 47,
+      "workerPeak": 138850304,
+      "fileSocketBytes": 18,
+      "stages": [
+        {
+          "dcFrames": 8240,
+          "dcPeak": 278528,
+          "dcLowEvents": 601,
+          "wsFrames": 0,
+          "wsPeak": 1,
+          "windowCount": 0,
+          "aeadMs": 2374.5,
+          "aeadCalls": 2049,
+          "writeMs": 3081.2,
+          "writeCalls": 257,
+          "readMs": 529.3,
+          "readCalls": 105,
+          "shaMs": 123.9,
+          "shaCalls": 16
+        },
+        {
+          "dcFrames": 0,
+          "dcPeak": 1194,
+          "dcLowEvents": 0,
+          "wsFrames": 0,
+          "wsPeak": 1,
+          "windowCount": 85,
+          "openMs": 396,
+          "openCalls": 2049,
+          "readMs": 463.7,
+          "readCalls": 146,
+          "writeMs": 807.7,
+          "writeCalls": 86,
+          "pullMs": 41971.2,
+          "shaMs": 123.7,
+          "shaCalls": 16,
+          "verifiedMs": 45534.1
+        }
+      ],
+      "sctp": {
+        "maxMessageSize": 262144,
+        "state": "connected",
+        "cwnd": null,
+        "rwnd": null,
+        "retransmits": null
+      },
+      "memory": [
+        {
+          "largest": 8388608,
+          "peak": 167634907
+        },
+        {
+          "largest": 8388608,
+          "peak": 64753136
+        }
+      ],
+      "restartMs": 532,
+      "sentBytes": 15607
+    },
+    {
+      "round": 1,
+      "mode": "relay",
+      "revision": "297989c7",
+      "exit": 0,
+      "engine": "chrome",
+      "privacy": true,
+      "rtcSupported": true,
+      "joinMs": 390,
+      "receiptMs": 33,
+      "transport": "relay",
+      "prepareMs": 4360,
+      "fileBytes": 134217728,
+      "rendererTaskMs": [
+        5676,
+        9707
+      ],
+      "fetchVerifyMs": 20883,
+      "browserCpuMs": 38105,
+      "workerCpuMs": 9766,
+      "workerPeak": 285761536,
+      "fileSocketBytes": 135404716,
+      "stages": [
+        {
+          "dcFrames": 0,
+          "dcPeak": 0,
+          "dcLowEvents": 0,
+          "wsFrames": 8240,
+          "wsPeak": 278528,
+          "windowCount": 0,
+          "aeadMs": 254.1,
+          "aeadCalls": 2049,
+          "writeMs": 3424.5,
+          "writeCalls": 257,
+          "readMs": 722.9,
+          "readCalls": 363,
+          "shaMs": 130.1,
+          "shaCalls": 16
+        },
+        {
+          "dcFrames": 0,
+          "dcPeak": 0,
+          "dcLowEvents": 0,
+          "wsFrames": 0,
+          "wsPeak": 1194,
+          "windowCount": 343,
+          "openMs": 458.6,
+          "openCalls": 2049,
+          "readMs": 519.8,
+          "readCalls": 146,
+          "writeMs": 1097.4,
+          "writeCalls": 344,
+          "pullMs": 13827,
+          "shaMs": 133.8,
+          "shaCalls": 16,
+          "verifiedMs": 18015.8
+        }
+      ],
+      "sctp": null,
+      "memory": [
+        {
+          "largest": 8388608,
+          "peak": 174540357
+        },
+        {
+          "largest": 8388608,
+          "peak": 56312095
+        }
+      ],
+      "sentBytes": 135409237
+    },
+    {
+      "round": 2,
+      "mode": "relay",
+      "revision": "297989c7",
+      "exit": 0,
+      "engine": "chrome",
+      "privacy": true,
+      "rtcSupported": true,
+      "joinMs": 424,
+      "receiptMs": 35,
+      "transport": "relay",
+      "prepareMs": 4060,
+      "fileBytes": 134217728,
+      "rendererTaskMs": [
+        5447,
+        9404
+      ],
+      "fetchVerifyMs": 20761,
+      "browserCpuMs": 37718,
+      "workerCpuMs": 10047,
+      "workerPeak": 287031296,
+      "fileSocketBytes": 135404007,
+      "stages": [
+        {
+          "dcFrames": 0,
+          "dcPeak": 0,
+          "dcLowEvents": 0,
+          "wsFrames": 8240,
+          "wsPeak": 278528,
+          "windowCount": 0,
+          "aeadMs": 2470.6,
+          "aeadCalls": 2049,
+          "writeMs": 3191.1,
+          "writeCalls": 257,
+          "readMs": 722.2,
+          "readCalls": 363,
+          "shaMs": 127.6,
+          "shaCalls": 16
+        },
+        {
+          "dcFrames": 0,
+          "dcPeak": 0,
+          "dcLowEvents": 0,
+          "wsFrames": 0,
+          "wsPeak": 1189,
+          "windowCount": 343,
+          "openMs": 425.9,
+          "openCalls": 2049,
+          "readMs": 469.6,
+          "readCalls": 146,
+          "writeMs": 1116.7,
+          "writeCalls": 344,
+          "pullMs": 14092.5,
+          "shaMs": 126.4,
+          "shaCalls": 16,
+          "verifiedMs": 17960.1
+        }
+      ],
+      "sctp": null,
+      "memory": [
+        {
+          "largest": 8388608,
+          "peak": 185947191
+        },
+        {
+          "largest": 8388608,
+          "peak": 53474684
+        }
+      ],
+      "sentBytes": 135408524
+    },
+    {
+      "round": 2,
+      "mode": "auto",
+      "revision": "297989c7",
+      "exit": 0,
+      "engine": "chrome",
+      "privacy": false,
+      "rtcSupported": true,
+      "joinMs": 2651,
+      "receiptMs": 19,
+      "transport": "direct",
+      "prepareMs": 4164,
+      "fileBytes": 134217728,
+      "rendererTaskMs": [
+        4662,
+        8694
+      ],
+      "fetchVerifyMs": 50775,
+      "browserCpuMs": 129749,
+      "workerCpuMs": 78,
+      "workerPeak": 138563584,
+      "fileSocketBytes": 18,
+      "stages": [
+        {
+          "dcFrames": 8240,
+          "dcPeak": 278528,
+          "dcLowEvents": 601,
+          "wsFrames": 0,
+          "wsPeak": 1,
+          "windowCount": 0,
+          "aeadMs": 190.4,
+          "aeadCalls": 2049,
+          "writeMs": 3242.3,
+          "writeCalls": 257,
+          "readMs": 586.1,
+          "readCalls": 105,
+          "shaMs": 130.6,
+          "shaCalls": 16
+        },
+        {
+          "dcFrames": 0,
+          "dcPeak": 1194,
+          "dcLowEvents": 0,
+          "wsFrames": 0,
+          "wsPeak": 1,
+          "windowCount": 85,
+          "openMs": 467.9,
+          "openCalls": 2049,
+          "readMs": 500.6,
+          "readCalls": 146,
+          "writeMs": 916.9,
+          "writeCalls": 86,
+          "pullMs": 43839.4,
+          "shaMs": 140.2,
+          "shaCalls": 16,
+          "verifiedMs": 47977.5
+        }
+      ],
+      "sctp": {
+        "maxMessageSize": 262144,
+        "state": "connected",
+        "cwnd": null,
+        "rwnd": null,
+        "retransmits": null
+      },
+      "memory": [
+        {
+          "largest": 8388608,
+          "peak": 170609492
+        },
+        {
+          "largest": 8388608,
+          "peak": 58481693
+        }
+      ],
+      "restartMs": 519,
+      "sentBytes": 15609
+    },
+    {
+      "round": 3,
+      "mode": "auto",
+      "revision": "297989c7",
+      "exit": 0,
+      "engine": "chrome",
+      "privacy": false,
+      "rtcSupported": true,
+      "joinMs": 2618,
+      "receiptMs": 18,
+      "transport": "direct",
+      "prepareMs": 3875,
+      "fileBytes": 134217728,
+      "rendererTaskMs": [
+        4449,
+        9319
+      ],
+      "fetchVerifyMs": 50666,
+      "browserCpuMs": 128053,
+      "workerCpuMs": 141,
+      "workerPeak": 136953856,
+      "fileSocketBytes": 18,
+      "stages": [
+        {
+          "dcFrames": 8240,
+          "dcPeak": 278528,
+          "dcLowEvents": 601,
+          "wsFrames": 0,
+          "wsPeak": 1,
+          "windowCount": 0,
+          "aeadMs": 233.1,
+          "aeadCalls": 2049,
+          "writeMs": 3005.3,
+          "writeCalls": 257,
+          "readMs": 562.9,
+          "readCalls": 105,
+          "shaMs": 128.3,
+          "shaCalls": 16
+        },
+        {
+          "dcFrames": 0,
+          "dcPeak": 1194,
+          "dcLowEvents": 0,
+          "wsFrames": 0,
+          "wsPeak": 1,
+          "windowCount": 85,
+          "openMs": 533.6,
+          "openCalls": 2049,
+          "readMs": 581.3,
+          "readCalls": 146,
+          "writeMs": 949.5,
+          "writeCalls": 86,
+          "pullMs": 43172.9,
+          "shaMs": 154.6,
+          "shaCalls": 16,
+          "verifiedMs": 47858.6
+        }
+      ],
+      "sctp": {
+        "maxMessageSize": 262144,
+        "state": "connected",
+        "cwnd": null,
+        "rwnd": null,
+        "retransmits": null
+      },
+      "memory": [
+        {
+          "largest": 8388608,
+          "peak": 163737462
+        },
+        {
+          "largest": 8388608,
+          "peak": 65589986
+        }
+      ],
+      "restartMs": 527,
+      "sentBytes": 15591
+    },
+    {
+      "round": 3,
+      "mode": "relay",
+      "revision": "297989c7",
+      "exit": 0,
+      "engine": "chrome",
+      "privacy": true,
+      "rtcSupported": true,
+      "joinMs": 418,
+      "receiptMs": 32,
+      "transport": "relay",
+      "prepareMs": 4212,
+      "fileBytes": 134217728,
+      "rendererTaskMs": [
+        5614,
+        9778
+      ],
+      "fetchVerifyMs": 21156,
+      "browserCpuMs": 38177,
+      "workerCpuMs": 10047,
+      "workerPeak": 284921856,
+      "fileSocketBytes": 135404007,
+      "stages": [
+        {
+          "dcFrames": 0,
+          "dcPeak": 0,
+          "dcLowEvents": 0,
+          "wsFrames": 8240,
+          "wsPeak": 278528,
+          "windowCount": 0,
+          "aeadMs": 256.2,
+          "aeadCalls": 2049,
+          "writeMs": 3291.5,
+          "writeCalls": 257,
+          "readMs": 714.9,
+          "readCalls": 363,
+          "shaMs": 129.7,
+          "shaCalls": 16
+        },
+        {
+          "dcFrames": 0,
+          "dcPeak": 0,
+          "dcLowEvents": 0,
+          "wsFrames": 0,
+          "wsPeak": 1189,
+          "windowCount": 343,
+          "openMs": 453.8,
+          "openCalls": 2049,
+          "readMs": 474.7,
+          "readCalls": 146,
+          "writeMs": 1116.8,
+          "writeCalls": 344,
+          "pullMs": 14141.1,
+          "shaMs": 128.5,
+          "shaCalls": 16,
+          "verifiedMs": 18284.9
+        }
+      ],
+      "sctp": null,
+      "memory": [
+        {
+          "largest": 8388608,
+          "peak": 167981644
+        },
+        {
+          "largest": 8388608,
+          "peak": 67198693
+        }
+      ],
+      "sentBytes": 135408524
+    },
+    {
+      "round": 4,
+      "mode": "relay",
+      "revision": "297989c7",
+      "exit": 0,
+      "engine": "chrome",
+      "privacy": true,
+      "rtcSupported": true,
+      "joinMs": 387,
+      "receiptMs": 33,
+      "transport": "relay",
+      "prepareMs": 4489,
+      "fileBytes": 134217728,
+      "rendererTaskMs": [
+        6057,
+        10177
+      ],
+      "fetchVerifyMs": 22722,
+      "browserCpuMs": 40667,
+      "workerCpuMs": 10984,
+      "workerPeak": 286113792,
+      "fileSocketBytes": 135404716,
+      "stages": [
+        {
+          "dcFrames": 0,
+          "dcPeak": 0,
+          "dcLowEvents": 0,
+          "wsFrames": 8240,
+          "wsPeak": 278528,
+          "windowCount": 0,
+          "aeadMs": 273.4,
+          "aeadCalls": 2049,
+          "writeMs": 3468.9,
+          "writeCalls": 257,
+          "readMs": 802.5,
+          "readCalls": 363,
+          "shaMs": 135.8,
+          "shaCalls": 16
+        },
+        {
+          "dcFrames": 0,
+          "dcPeak": 0,
+          "dcLowEvents": 0,
+          "wsFrames": 0,
+          "wsPeak": 1194,
+          "windowCount": 343,
+          "openMs": 450.6,
+          "openCalls": 2049,
+          "readMs": 492.2,
+          "readCalls": 146,
+          "writeMs": 1205.3,
+          "writeCalls": 344,
+          "pullMs": 15780.7,
+          "shaMs": 131,
+          "shaCalls": 16,
+          "verifiedMs": 19927.1
+        }
+      ],
+      "sctp": null,
+      "memory": [
+        {
+          "largest": 8388608,
+          "peak": 166275128
+        },
+        {
+          "largest": 8388608,
+          "peak": 54322742
+        }
+      ],
+      "sentBytes": 135409241
+    },
+    {
+      "round": 4,
+      "mode": "auto",
+      "revision": "297989c7",
+      "exit": 0,
+      "engine": "chrome",
+      "privacy": false,
+      "rtcSupported": true,
+      "joinMs": 2851,
+      "receiptMs": 78,
+      "transport": "direct",
+      "prepareMs": 4659,
+      "fileBytes": 134217728,
+      "rendererTaskMs": [
+        5184,
+        8695
+      ],
+      "fetchVerifyMs": 49912,
+      "browserCpuMs": 128267,
+      "workerCpuMs": 78,
+      "workerPeak": 137428992,
+      "fileSocketBytes": 18,
+      "stages": [
+        {
+          "dcFrames": 8240,
+          "dcPeak": 278528,
+          "dcLowEvents": 601,
+          "wsFrames": 0,
+          "wsPeak": 1845,
+          "windowCount": 0,
+          "aeadMs": 227.4,
+          "aeadCalls": 2049,
+          "writeMs": 3570,
+          "writeCalls": 257,
+          "readMs": 595.7,
+          "readCalls": 105,
+          "shaMs": 133.6,
+          "shaCalls": 16
+        },
+        {
+          "dcFrames": 0,
+          "dcPeak": 1194,
+          "dcLowEvents": 0,
+          "wsFrames": 0,
+          "wsPeak": 1845,
+          "windowCount": 85,
+          "openMs": 426.6,
+          "openCalls": 2049,
+          "readMs": 494.6,
+          "readCalls": 146,
+          "writeMs": 940,
+          "writeCalls": 86,
+          "pullMs": 43258.6,
+          "shaMs": 131.6,
+          "shaCalls": 16,
+          "verifiedMs": 47118.8
+        }
+      ],
+      "sctp": {
+        "maxMessageSize": 262144,
+        "state": "connected",
+        "cwnd": null,
+        "rwnd": null,
+        "retransmits": null
+      },
+      "memory": [
+        {
+          "largest": 8388608,
+          "peak": 139398382
+        },
+        {
+          "largest": 8388608,
+          "peak": 68773300
+        }
+      ],
+      "restartMs": 518,
+      "sentBytes": 15593
+    },
+    {
+      "round": 5,
+      "mode": "auto",
+      "revision": "297989c7",
+      "exit": 0,
+      "engine": "chrome",
+      "privacy": false,
+      "rtcSupported": true,
+      "joinMs": 2582,
+      "receiptMs": 21,
+      "transport": "direct",
+      "prepareMs": 4409,
+      "fileBytes": 134217728,
+      "rendererTaskMs": [
+        4767,
+        7698
+      ],
+      "fetchVerifyMs": 47459,
+      "browserCpuMs": 122843,
+      "workerCpuMs": 47,
+      "workerPeak": 138522624,
+      "fileSocketBytes": 18,
+      "stages": [
+        {
+          "dcFrames": 8240,
+          "dcPeak": 278528,
+          "dcLowEvents": 601,
+          "wsFrames": 0,
+          "wsPeak": 1,
+          "windowCount": 0,
+          "aeadMs": 202.6,
+          "aeadCalls": 2049,
+          "writeMs": 3427.8,
+          "writeCalls": 257,
+          "readMs": 541.6,
+          "readCalls": 105,
+          "shaMs": 135.6,
+          "shaCalls": 16
+        },
+        {
+          "dcFrames": 0,
+          "dcPeak": 1194,
+          "dcLowEvents": 0,
+          "wsFrames": 0,
+          "wsPeak": 1,
+          "windowCount": 85,
+          "openMs": 381.3,
+          "openCalls": 2049,
+          "readMs": 484.7,
+          "readCalls": 146,
+          "writeMs": 833.4,
+          "writeCalls": 86,
+          "pullMs": 41227,
+          "shaMs": 120.2,
+          "shaCalls": 16,
+          "verifiedMs": 44697.7
+        }
+      ],
+      "sctp": {
+        "maxMessageSize": 262144,
+        "state": "connected",
+        "cwnd": null,
+        "rwnd": null,
+        "retransmits": null
+      },
+      "memory": [
+        {
+          "largest": 8388608,
+          "peak": 158328627
+        },
+        {
+          "largest": 8388608,
+          "peak": 62716833
+        }
+      ],
+      "restartMs": 532,
+      "sentBytes": 15599
+    },
+    {
+      "round": 5,
+      "mode": "relay",
+      "revision": "297989c7",
+      "exit": 0,
+      "engine": "chrome",
+      "privacy": true,
+      "rtcSupported": true,
+      "joinMs": 402,
+      "receiptMs": 32,
+      "transport": "relay",
+      "prepareMs": 3982,
+      "fileBytes": 134217728,
+      "rendererTaskMs": [
+        5292,
+        9024
+      ],
+      "fetchVerifyMs": 19537,
+      "browserCpuMs": 35808,
+      "workerCpuMs": 8844,
+      "workerPeak": 289251328,
+      "fileSocketBytes": 135404007,
+      "stages": [
+        {
+          "dcFrames": 0,
+          "dcPeak": 0,
+          "dcLowEvents": 0,
+          "wsFrames": 8240,
+          "wsPeak": 278528,
+          "windowCount": 0,
+          "aeadMs": 2369.5,
+          "aeadCalls": 2049,
+          "writeMs": 3072.5,
+          "writeCalls": 257,
+          "readMs": 726.4,
+          "readCalls": 363,
+          "shaMs": 134.5,
+          "shaCalls": 16
+        },
+        {
+          "dcFrames": 0,
+          "dcPeak": 0,
+          "dcLowEvents": 0,
+          "wsFrames": 0,
+          "wsPeak": 1189,
+          "windowCount": 343,
+          "openMs": 370.9,
+          "openCalls": 2049,
+          "readMs": 480.2,
+          "readCalls": 146,
+          "writeMs": 1087,
+          "writeCalls": 344,
+          "pullMs": 13059.4,
+          "shaMs": 128.9,
+          "shaCalls": 16,
+          "verifiedMs": 16671.9
+        }
+      ],
+      "sctp": null,
+      "memory": [
+        {
+          "largest": 8388608,
+          "peak": 188127644
+        },
+        {
+          "largest": 8388608,
+          "peak": 67894161
+        }
+      ],
+      "sentBytes": 135408524
+    }
+  ]
+}

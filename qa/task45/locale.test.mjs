@@ -195,7 +195,7 @@ test('every resource has a caller or belongs to a checked dynamic family',()=>{
     auth:['length','upper','lower','digit','symbol','maximum','control','common'],
   }))for(const name of names)dynamic.add(group+'.'+name);
   for(const key of dynamic)assert.ok(Object.hasOwn(messages,key),key);
-  const server=readdirSync('functions/_lib').filter(f=>f.endsWith('.mjs')).map(f=>readFileSync('functions/_lib/'+f,'utf8')).join('\n');
+  const server=readFileSync('cloudflare/task38-live.mjs','utf8')+readdirSync('functions/_lib').filter(f=>f.endsWith('.mjs')).map(f=>readFileSync('functions/_lib/'+f,'utf8')).join('\n');
   for(const id of Object.keys(messages)){
     if(dynamic.has(id)||source.includes(id))continue;
     assert.ok(id.startsWith('error.') && server.includes(id.slice(6)),id);
@@ -286,6 +286,7 @@ test('Module translations cover exact variables without markup',async ctx=>{
     ['automation',automationCopy,'js/tools/workflow-automation.js'],
     ['clipUI',clipUICopy,'js/clipboard/app.js'],['transferUI',transferUICopy,'js/transfer/app.js']]){
     const parts = {
+      roomClient: ['js/tools/room-files.js'],
       security: ['js/account/security-copy.js','js/account/backup-envelope.js'],
       dataUI: ['js/account/security-copy.js','js/account/backup-envelope.js'],
       moneyUI: ['js/finance/ledger-model.js'],

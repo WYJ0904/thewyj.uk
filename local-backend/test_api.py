@@ -1561,27 +1561,11 @@ class AccountApiTests(unittest.TestCase):
         self.assertEqual(status, 400, rejected_file)
         self.assertEqual(rejected_file["code"], "file_signature_invalid")
 
-        status, clipboard = self.request(
-            "POST", "/api/temporary/clipboard", {"content": "跨设备", "minutes": 5, "destroy_after_read": True}, session
-        )
-        self.assertEqual(status, 201, clipboard)
-        self.assertRegex(clipboard["clipboard"]["code"], r"^\d{6}$")
-        status, clip_read = self.request(
-            "POST", "/api/share/clipboard/read", {"code": clipboard["clipboard"]["code"]}
-        )
-        self.assertEqual(status, 200, clip_read)
-        self.assertEqual(clip_read["clipboard"]["content"], "跨设备")
-
-        status, room = self.request(
-            "POST", "/api/temporary/room", {"password": "room-pass", "minutes": 5, "max_messages": 3}, session
-        )
-        self.assertEqual(status, 201, room)
-        room_id = room["room"]["id"]
-        status, posted = self.request(
-            "POST", "/api/share/room/post", {"id": room_id, "password": "room-pass", "author": "访客", "message": "你好"}
-        )
-        self.assertEqual(status, 201, posted)
-        self.assertEqual(posted["room"]["messages"][0]["message"], "你好")
+        for path in ("/api/temporary/clipboard", "/api/share/clipboard/read", "/api/temporary/room",
+                     "/api/share/room/post", "/api/share/room/read", "/api/temporary/room/live"):
+            status, retired = self.request("POST", path, {"content": "synthetic"}, session)
+            self.assertEqual(status, 426, path)
+            self.assertEqual(retired["code"], "room_upgrade_required")
 
     def test_temporary_file_twenty_megabyte_round_trip_and_limit(self):
         _, account, session = self.new_user()
@@ -1628,7 +1612,7 @@ class AccountApiTests(unittest.TestCase):
         self.assertEqual(status, 413, response)
         self.assertLess(server.MAX_JSON_BYTES, server.MAX_TEMP_FILE_JSON_BYTES)
 
-    def test_temporary_room_two_clients_keep_unique_ordered_messages(self):
+    def test_temporary_room_concurrent_legacy_writes_cannot_persist(self):
         _, account, session = self.new_user()
         status, _ = self.request(
             "POST",
@@ -1640,8 +1624,9 @@ class AccountApiTests(unittest.TestCase):
         status, created = self.request(
             "POST", "/api/temporary/room", {"password": "two-clients", "minutes": 5, "max_messages": 60}, session
         )
-        self.assertEqual(status, 201, created)
-        room_id = created["room"]["id"]
+        self.assertEqual(status, 426, created)
+        self.assertEqual(created["code"], "room_upgrade_required")
+        room_id = "retired-room-concurrent"
         expected = [f"{author}-{index:02d}" for index in range(12) for author in ("甲", "乙")]
 
         def post_message(message):
@@ -1653,17 +1638,15 @@ class AccountApiTests(unittest.TestCase):
 
         with ThreadPoolExecutor(max_workers=8) as pool:
             results = list(pool.map(post_message, expected))
-        self.assertTrue(all(status == 201 for status, _ in results), results)
+        self.assertEqual(len(results), len(expected))
+        for code, result in results:
+            self.assertEqual(code, 426)
+            self.assertEqual(result["code"], "room_upgrade_required")
         status, opened = self.request(
             "POST", "/api/share/room/read", {"id": room_id, "password": "two-clients"}
         )
-        self.assertEqual(status, 200, opened)
-        messages = opened["room"]["messages"]
-        self.assertEqual(len(messages), len(expected))
-        self.assertEqual({message["message"] for message in messages}, set(expected))
-        self.assertEqual(len({message["id"] for message in messages}), len(messages))
-        timestamps = [message["created_at"] for message in messages]
-        self.assertEqual(timestamps, sorted(timestamps))
+        self.assertEqual(status, 426)
+        self.assertNotIn("room", opened)
 
     def test_feedback_api_is_private_and_feature_votes_are_anonymous(self):
         first_name, _, first_session = self.new_user()

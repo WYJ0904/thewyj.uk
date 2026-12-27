@@ -686,8 +686,6 @@ export const access = {
   'error.email_verification_unavailable': ["暂时无法验证该邮箱，请稍后重试","We can’t verify this address right now. Try again later.","現在このメールアドレスを確認できません。しばらくしてからお試しください。"],
   'error.verified_email_required': ["请先绑定并验证邮箱，之后才能启用邮箱双重验证；当前双重验证方式未改变","Link and verify an email address before enabling email two-factor authentication. Your current method hasn’t changed.","メールによる2要素認証には、メールアドレスの登録と確認が必要です。現在の認証方法は変更されていません。"],
   'error.mfa_method_invalid': ["请选择邮箱或验证器","Choose email or an authenticator app.","メールまたは認証アプリを選択してください。"],
-  'error.room_expired': ["房间已过期","This room has expired.","ルームの有効期限が切れました。"],
-  'error.invite_revoked': ["邀请已撤销，请向房主索取新链接","This invitation was revoked. Ask the host for a new link.","招待は取り消されました。作成者に新しいリンクを依頼してください。"],
   'error.share_password_invalid': ["访问密码错误","Incorrect access password.","アクセス用パスワードが正しくありません。"],
   'error.share_revoked': ["分享已被撤销","This share was revoked.","共有は取り消されました。"],
   'error.file_size_mismatch': ["实际字节与声明大小不一致","The file size doesn’t match the declared size.","ファイルのサイズが申告されたサイズと一致しません。"],

@@ -245,6 +245,18 @@ async function main() {
     // Initial list placeholders can otherwise arrive after scrolling and grow
     // the page beneath the measurement. Wait on real responses, not a sleep.
 
+    // An actual site notice intentionally makes the workspace inert. Use
+    // its normal dismiss action before measuring the transfer page itself.
+    readiness.noticeDismissed = await evaluate(`(() => {
+      const close = document.querySelector('#siteMessageCloseBtn');
+      if (!close?.getClientRects().length) return false;
+      close.click();
+      return true;
+    })()`);
+    if (readiness.noticeDismissed) {
+      await waitFor("!document.querySelector('#siteMessageCloseBtn')?.getClientRects().length",
+        Math.max(1,transferDeadline-Date.now()),'dismissed site notice');
+    }
     for (const viewport of VIEWPORTS) {
       await send("Emulation.setDeviceMetricsOverride", {
         width: viewport.width,

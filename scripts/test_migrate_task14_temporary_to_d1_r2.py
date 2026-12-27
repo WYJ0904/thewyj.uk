@@ -117,11 +117,12 @@ class Task14MigrationTests(unittest.TestCase):
                 database, "preview", datetime(2026, 8, 23, tzinfo=timezone.utc)
             )
             MIGRATION.validate_source(counts)
-            self.assertEqual(counts["eligible_shares"], 4)
+            self.assertEqual(counts["eligible_shares"], 2)
             self.assertEqual(counts["file_count"], 1)
             self.assertEqual(counts["file_bytes"], len(PNG))
             self.assertEqual(counts["expired_skipped"], 1)
-            self.assertEqual(len(data["room_messages"]), 1)
+            self.assertEqual(data["room_messages"], [])
+            self.assertFalse(any(item["share_type"] in {"room","clipboard"} for item in data["shares"]))
             report = json.dumps(MIGRATION.safe_report(counts), ensure_ascii=False)
             for private in ("private text", "clipboard private", "room private", password_hash()):
                 self.assertNotIn(private, report)
@@ -157,7 +158,7 @@ class Task14MigrationTests(unittest.TestCase):
                 self.assertEqual(token, "masked-token")
                 self.assertFalse(production)
                 if payload is None:
-                    return {"ok": True, "counts": {"shares": 4, "files": 1, "file_bytes": len(PNG)}}
+                    return {"ok": True, "counts": {"shares": 2, "files": 1, "file_bytes": len(PNG)}}
                 calls.append(payload["source_key"])
                 return {"received": len(payload["records"]), "changed": len(payload["records"])}
 
@@ -167,7 +168,7 @@ class Task14MigrationTests(unittest.TestCase):
                 first = MIGRATION.apply_import(args, data, counts)
                 second = MIGRATION.apply_import(args, data, counts)
             self.assertEqual(first["status"], second["status"])
-            self.assertEqual(calls, ["legacy-temporary:shares", "legacy-temporary:room_messages"] * 2)
+            self.assertEqual(calls, ["legacy-temporary:shares"] * 2)
 
     def test_r2_upload_is_private_fixed_key_and_resume_is_idempotent(self):
         with tempfile.TemporaryDirectory() as directory:

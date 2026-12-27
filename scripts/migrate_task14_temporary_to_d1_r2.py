@@ -53,7 +53,7 @@ FILE_TYPES = {
 }
 VIDEO_EXTENSIONS = {".mp4", ".m4v", ".mov", ".webm"}
 SHARE_TABLES = (
-    "temporary_texts", "temporary_files", "temporary_clipboards", "temporary_rooms",
+    "temporary_texts", "temporary_files",
 )
 
 
@@ -192,20 +192,6 @@ def _share_record(table: str, row: dict, environment: str) -> dict:
             "r2_object_key": object_key(environment, common["id"]),
             "file_extension": extension,
         })
-    elif table == "temporary_clipboards":
-        common.update({
-            "share_type": "clipboard", "kind": "clipboard",
-            "content_text": str(row.get("content") or ""),
-            "connection_code_digest": str(row.get("code_hash") or ""),
-            "view_count": int(row.get("read_count") or 0),
-            "destroy_after_read": bool(row.get("destroy_after_read")),
-        })
-    elif table == "temporary_rooms":
-        common.update({
-            "share_type": "room", "kind": "room",
-            "password_hash": str(row.get("password_hash") or ""),
-            "max_messages": int(row.get("max_messages") or 50),
-        })
     return common
 
 
@@ -216,7 +202,7 @@ def analyze_source(database_path: Path, environment: str = "preview", now: datet
     uri = database_path.resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True)) as connection:
         connection.row_factory = sqlite3.Row
-        source = {table: rows(connection, table) for table in (*SHARE_TABLES, "temporary_room_messages")}
+        source = {table: rows(connection, table) for table in SHARE_TABLES}
         users = {str(row.get("id") or "") for row in rows(connection, "users")}
 
     eligible = []
@@ -242,9 +228,6 @@ def analyze_source(database_path: Path, environment: str = "preview", now: datet
             if not valid_password_hash(record.get("password_hash")):
                 invalid_password_hashes += 1
                 continue
-            if record["share_type"] == "clipboard" and not HEX_64.fullmatch(record["connection_code_digest"]):
-                invalid_connection_digests += 1
-                continue
             if record["share_type"] == "file":
                 extension = record["file_extension"]
                 mime = record["mime_type"].lower().split(";", 1)[0]
@@ -258,25 +241,9 @@ def analyze_source(database_path: Path, environment: str = "preview", now: datet
             eligible.append(record)
             type_counts[record["share_type"]] += 1
 
-    eligible_room_ids = {row["id"] for row in eligible if row["share_type"] == "room"}
+    # Keep the old report shape without opening any communication table.
     messages = []
     invalid_messages = 0
-    for row in source["temporary_room_messages"]:
-        record_id = str(row.get("id") or "")
-        room_id = str(row.get("room_id") or "")
-        if not ID_PATTERN.fullmatch(record_id) or room_id not in eligible_room_ids:
-            invalid_messages += 1
-            continue
-        message = str(row.get("message") or "")
-        if not message.strip() or len(message.encode("utf-8")) > 4 * 1024:
-            invalid_messages += 1
-            continue
-        messages.append({
-            "id": record_id, "room_id": room_id,
-            "author": str(row.get("author") or "访客")[:30],
-            "message": message, "created_at": str(row.get("created_at") or iso_now()),
-        })
-
     referenced = {row["owner_user_id"] for row in eligible}
     counts = {
         "source_records": sum(len(source[table]) for table in SHARE_TABLES),
@@ -408,7 +375,9 @@ def apply_import(args, data: dict, counts: dict) -> dict:
     if not token:
         raise RuntimeError("Migration session token environment variable is not configured")
     results = {}
-    for kind in ("shares", "room_messages"):
+    if data.get("room_messages") or any(row["share_type"] not in {"text","qr","file"} for row in data["shares"]):
+        raise ValueError("Live communication records cannot be imported")
+    for kind in ("shares",):
         records = data[kind]
         source_key = import_source_key(args.source_key, kind)
         received = changed = 0

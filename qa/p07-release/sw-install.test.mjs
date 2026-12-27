@@ -72,13 +72,13 @@ test('a failed Task26 import cannot publish or overwrite a legacy shell',async()
 
 test('finance money is required without replacing any of the 81 RC5 or two Task26 assets',()=>{
  assert.equal(meta.finance.length,1);assert.equal(meta.core.length+meta.layer.length+meta.finance.length,84);checkArchitectureLayer(meta, meta.release);
-assert.equal(meta.required.length,109+26+4+1 + 2 + 4 + 4 + 3 + 1);
+assert.equal(meta.required.length,109+26+3+4+1 + 2 + 4 + 4 + 3 + 1);
  assert.ok(meta.finance[0].startsWith('/js/finance/money.js?'));
  assert.ok(!meta.core.includes(meta.finance[0])&&!meta.layer.includes(meta.finance[0]));
  assert.ok(meta.integrity[meta.finance[0]]);
 });
 test('all five Task27 imports are mandatory and independently fingerprinted',async()=>{
- assert.equal(meta.security.length,5);assert.equal(new Set(meta.required).size,109+26+4+1 + 2 + 4 + 4 + 3 + 1);
+ assert.equal(meta.security.length,5);assert.equal(new Set(meta.required).size,109+26+3+4+1 + 2 + 4 + 4 + 3 + 1);
  for(const asset of meta.security){
   assert.ok(meta.required.includes(asset));assert.ok(meta.integrity[asset]);
   const w=worker(async candidate=>candidate===asset?new Response('missing security module',{status:503}):response(candidate));
@@ -89,7 +89,7 @@ test('all five Task27 imports are mandatory and independently fingerprinted',asy
 });
 
 test('Task38 code and crypto library must all pass integrity before publication',async()=>{
- assert.deepEqual(meta.rooms,['room-store','room-client','room-crypto','room-media','openpgp-6.3.3','room'].map(name=>'/js/tools/'+name+'.js?release='+meta.release));
+ assert.deepEqual(meta.rooms,["room-files","room-peer","room-live","room-store",'room-client','room-crypto','room-media','openpgp-6.3.3','room'].map(name=>'/js/tools/'+name+'.js?release='+meta.release));
  for(const asset of meta.rooms){
   assert.ok(meta.required.includes(asset));assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
   const w=worker(async candidate=>candidate===asset?new Response('stale room code'):response(candidate));
@@ -106,7 +106,7 @@ test('Task37 and Task40 extend the exact prior 89-resource graph with three main
  assert.deepEqual(meta.workflows,["workflow-rule","workflow-automation"].map(name=>"/js/tools/"+name+".js?release="+meta.release));
  assert.deepEqual(meta.sharing,['js/tools/share-viewer','share-entry'].map(name=>`/${name}.js?release=${meta.release}`));
  assert.deepEqual(meta.pk,[`/js/language/pk.js?release=${meta.release}`]);
- assert.equal(Object.keys(meta.integrity).length,100+26+4+1 + 2 + 4 + 4 + 3 + 1);
+ assert.equal(Object.keys(meta.integrity).length,100+26+3+4+1 + 2 + 4 + 4 + 3 + 1);
  const w=worker(async asset=>response(asset));await w.install();
  for(const asset of [...meta.planner,...meta.sharing,...meta.pk,...meta.workflows]){
   assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
@@ -213,7 +213,7 @@ test("Task37 preferences remain mandatory and the retired renderer is never inst
 test('Task45 preserves the pre-language baseline except the retired renderer and rejects an incomplete language layer',async()=>{
  const names=['account/event-copy','tools/catalog-locales','core/locale','core/messages','core/language-preference','core/i18n'];
  assert.deepEqual(meta.i18n,names.map(name=>'/js/'+name+'.js?release='+meta.release));
- assert.equal(meta.required.filter(asset=>!meta.i18n.includes(asset)&&!meta.architecture.includes(asset)&&!meta.loading.includes(asset)&&!meta.capsule.includes(asset)&&!meta.rewards.includes(asset)&&!meta.learning.includes(asset)&&!meta.bills.includes(asset)).length,103);
+ assert.equal(meta.required.filter(asset=>!meta.i18n.includes(asset)&&!meta.architecture.includes(asset)&&!meta.loading.includes(asset)&&!meta.capsule.includes(asset)&&!meta.rewards.includes(asset)&&!meta.learning.includes(asset)&&!meta.bills.includes(asset)).length,103+3);
  for(const asset of meta.i18n){
   assert.ok(meta.required.includes(asset));
   assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
@@ -236,10 +236,10 @@ test('Task54 rejects a corrupt or unavailable extracted module without publishin
 });
 
 test('Task57 and Task59 append four loading assets and the capsule after Task52 and Task54',async()=>{
- const prior = task52Baseline(meta.required.slice(0,109), meta.release).map(normalize);
+ const prior = task52Baseline(meta.required.slice(0,109+3), meta.release).map(normalize);
  assert.equal(createHash('sha256').update(JSON.stringify(prior)).digest('hex'),'3e101b46353e81fca43c7de89ee9e03fde8f2f3ef77a9f16e670134ee5162567');
  assert.deepEqual(meta.loading,['/js/core/entry-guard.js','/assets/knowledge.css','/assets/curriculum.css','/assets/profile.css'].map(path=>path+'?release='+meta.release));
- assert.deepEqual(meta.required.slice(109),[...meta.architecture,...meta.loading,...meta.capsule,...meta.rewards,...meta.learning,...meta.bills]);
+ assert.deepEqual(meta.required.slice(109+3),[...meta.architecture,...meta.loading,...meta.capsule,...meta.rewards,...meta.learning,...meta.bills]);
  for(const asset of [...meta.loading,...meta.capsule,...meta.rewards,...meta.learning,...meta.bills]){
   assert.match(meta.integrity[asset],/^[a-f0-9]{64}$/);
   const w=worker(async candidate=>candidate===asset?new Response('damaged'):response(candidate));

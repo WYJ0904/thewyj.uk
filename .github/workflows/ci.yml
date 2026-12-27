@@ -516,6 +516,16 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('wrangler.task14-cleanup.jsonc','utf8'))" \
             2>&1 | tee artifacts/task14-cleanup-config.log
 
+      - name: Test Task 38 live room policies and isolated coordinator
+        run: |
+          set -euo pipefail
+          node --test qa/task38/live-admission.mjs qa/task38/live-boundary.mjs qa/task38/live-crypto.mjs qa/task38/live-retry.mjs qa/task38/live-server.mjs qa/task38/v2-audit.mjs qa/task38/v2-files.mjs qa/task38/v2-receipts.mjs 2>&1 | tee artifacts/task38-live.log
+          node qa/task38/live-workerd.mjs --split 2>&1 | tee -a artifacts/task38-live.log
+          node qa/task38/live-browser.mjs chrome strict routing 2>&1 | tee -a artifacts/task38-live.log
+          node qa/task38/live-browser.mjs chrome auto routing 2>&1 | tee -a artifacts/task38-live.log
+          node qa/task38/live-browser.mjs chrome strict 1 2>&1 | tee -a artifacts/task38-live.log
+          node qa/task38/live-browser.mjs chrome relay 1 2>&1 | tee -a artifacts/task38-live.log
+
       - name: Test Task 15 cloud-only runtime and authentication isolation
         run: |
           set -euo pipefail

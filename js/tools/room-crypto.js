@@ -78,22 +78,25 @@ export async function unlock(record) {
   return key;
 }
 
-export async function invitation(id, owner) {
+// Different signature domains keep a stripped or added policy marker from
+// turning a strict invitation into an automatic room (or vice versa).
+export async function invitation(id, owner, strict=false) {
   const { privateKey, publicKey } = await pgp.generateKey({ ...options, subkeys: [] });
-  const grant = await sign(owner, ["invite-v1", id, publicKey.getFingerprint()]);
+  const grant = await sign(owner, [strict ? "invite-direct-v1" : "invite-v1", id, publicKey.getFingerprint()]);
   const invite = randomHex(32);
   const fragment = [invite, owner.getFingerprint(), base64(privateKey.write()), base64(grant)].join(".");
-  return { invite, fragment };
+  return { invite, fragment: strict ? fragment+".direct-v1" : fragment };
 }
 
 export async function enroll(record, fragment) {
   try {
     const parts = fragment.split(".");
     const [invite, ownerFingerprint, encoded, signature] = parts;
+    if (record.strict && parts.pop()!=="direct-v1") throw new Error();
     if (parts.length !== 4 || !/^[a-f0-9]{64}$/.test(invite) || !/^[a-f0-9]{64}$/.test(ownerFingerprint)) throw new Error();
     const key = await pgp.readPrivateKey({ binaryKey: binary(encoded) });
     if (key.subkeys.length || key.getFingerprint() === ownerFingerprint) throw new Error();
-    const signatureBytes = await sign(key, ["device-v1", record.id, record.member_id, record.fingerprint]);
+    const signatureBytes = await sign(key, [record.strict ? "device-direct-v1" : "device-v1", record.id, record.member_id, record.fingerprint]);
     const proof = hex(bytes.encode(JSON.stringify([hex(key.toPublic().write()), hex(binary(signature)), hex(signatureBytes)])));
     return { invite, ownerFingerprint, proof };
   } catch {
@@ -105,12 +108,19 @@ export async function enroll(record, fragment) {
 // the invitee's certificate before using any public key in the directory.
 export async function verifyRoster(record, room, previous) {
   const keys = new Map();
+  if (!Number.isSafeInteger(room.epoch) || room.epoch < 1) throw new Error(ui('roomCrypto.version'));
+  const seen = new Set();
   const owner = room.members.find(m => m.member_id === room.owner_id && !m.removed);
   if (!owner || room.id !== record.id || room.epoch < record.epoch) throw new Error(ui('roomCrypto.version'));
   const root = await pgp.readKey({ binaryKey: unhex(owner.public_key) });
-  if (root.getFingerprint() !== record.ownerFingerprint) throw new Error(ui('roomCrypto.owner'));
+  if ((previous?.size && previous.get(room.owner_id)?.fingerprint !== record.ownerFingerprint) ||
+      root.getFingerprint() !== record.ownerFingerprint) throw new Error(ui('roomCrypto.owner'));
   for (const member of room.members) {
     const id = member.member_id;
+    if (typeof id !== "string" || !/^[a-f0-9]{32}$/.test(id) || seen.has(member.public_key)) {
+      throw new Error(ui('roomCrypto.device'));
+    }
+    seen.add(member.public_key);
     const old = previous?.get(id);
     if (keys.has(id) || (old && (old.public_key !== member.public_key || (old.removed && !member.removed)))) {
       throw new Error(ui('roomCrypto.device'));
@@ -123,8 +133,8 @@ export async function verifyRoster(record, room, previous) {
         const [grant, signature, proof] = JSON.parse(new TextDecoder().decode(unhex(member.proof)));
         const signer = await pgp.readKey({ binaryKey: unhex(grant) });
         if (signer.isPrivate() || signer.subkeys.length) throw new Error(ui('roomCrypto.signer'));
-        await verify(root, ["invite-v1", room.id, signer.getFingerprint()], unhex(signature));
-        await verify(signer, ["device-v1", room.id, id, fingerprint], unhex(proof));
+        await verify(root, [record.strict ? "invite-direct-v1" : "invite-v1", room.id, signer.getFingerprint()], unhex(signature));
+        await verify(signer, [record.strict ? "device-direct-v1" : "device-v1", room.id, id, fingerprint], unhex(proof));
       }
       await key.verifyPrimaryKey();
       await key.getEncryptionKey();
@@ -146,9 +156,9 @@ function verifiedKeys(roster) {
   return recipients.map(m => m.key);
 }
 
-export async function seal(record, key, roster, message_id, text, file) {
+export async function seal(record, key, roster, message_id, text, file, purpose = "text-v1") {
   const recipients = verifiedKeys(roster);
-  const content = ["text-v1", record.id, record.member_id, message_id, record.epoch, text];
+  const content = [purpose, record.id, record.member_id, message_id, record.epoch, text];
   if (file) content.push(file);
   const data = await pgp.encrypt({
     message: await packet(content), signingKeys: key, encryptionKeys: recipients,
@@ -157,7 +167,7 @@ export async function seal(record, key, roster, message_id, text, file) {
   return { message_id, epoch: record.epoch, ciphertext: base64(data) };
 }
 
-export async function open(record, key, roster, row) {
+export async function open(record, key, roster, row, purpose = "text-v1") {
   const sender = roster.get(row.member_id);
   if (!sender?.key) throw new Error(ui('roomCrypto.sender'));
   const message = await pgp.readMessage({ binaryMessage: binary(row.ciphertext), config });
@@ -169,7 +179,7 @@ export async function open(record, key, roster, row) {
   if (result.signatures.length !== 1) throw new Error(ui('roomCrypto.signature'));
   await result.signatures[0].verified;
   const [kind, room, author, id, epoch, text, file] = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(result.data));
-  if (kind !== "text-v1" || room !== record.id || id !== row.message_id || author !== row.member_id ||
+  if (kind !== purpose || room !== record.id || id !== row.message_id || author !== row.member_id ||
       epoch !== row.epoch || typeof text !== "string" || bytes.encode(text).length > 4096) {
     throw new Error(ui('roomCrypto.message'));
   }
@@ -188,9 +198,14 @@ export const maxFileSize = 128 * 1024 * 1024;
 const fileConfig = { ...config, aeadChunkSizeByte: 10, maxDecompressedMessageSize: maxFileSize + 4096 };
 const fallback = "加密附件 · 请更新 Aeris 后查看";
 
+function safeName(name) {
+  return typeof name === "string" && name.length > 0 && bytes.encode(name).length <= 255 &&
+    !/[\\/<>:"|?*\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]|[. ]$/.test(name) &&
+    !/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(?:\.|$)/i.test(name);
+}
+
 function validateDescriptor(f) {
-  if (f?.kind !== "file-v1" || typeof f.name !== "string" || !f.name || f.name.length > 255 ||
-      /[\\/\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(f.name) || /^\.+$/.test(f.name) ||
+  if (f?.kind !== "file-v1" || !safeName(f.name) ||
       typeof f.type !== "string" || f.type.length > 128 ||
       typeof f.caption !== "string" || bytes.encode(f.caption).length > 1024 ||
       !Number.isSafeInteger(f.size) || f.size <= 0 || f.size > maxFileSize ||
@@ -208,7 +223,7 @@ async function partDigest(blob) {
 
 // Keep bulk data in browser-managed Blobs. Only release a completed Blob
 // after the stream is exhausted, expected length checked and signer verified.
-async function collect(stream, limit, signal, onBytes) {
+async function collect(stream, limit, signal, onBytes, store) {
   let count = 0;
   const bounded = stream.pipeThrough(new TransformStream({
     transform(chunk, controller) {
@@ -218,16 +233,40 @@ async function collect(stream, limit, signal, onBytes) {
       controller.enqueue(chunk);
     },
   }), { signal });
-  return new Response(bounded).blob();
+  if (!store) return new Response(bounded).blob();
+  // OPFS writes cross the browser process boundary. Batch ciphertext only;
+  // one in-flight write, no change to OpenPGP chunks or signed part hashes.
+  const batchSize=512*1024;
+  let batch=new Uint8Array(batchSize), used=0;
+  await bounded.pipeTo(new WritableStream({
+    async write(chunk) {
+      for (let i=0;i<chunk.length;) {
+        const n=Math.min(batchSize-used,chunk.length-i);
+        batch.set(chunk.subarray(i,i+n),used);
+        i+=n;
+        used+=n;
+        if (used===batchSize) {
+          await store.write(batch);
+          batch=new Uint8Array(batchSize);
+          used=0;
+        }
+      }
+    },
+    async close() {
+      if (used) await store.write(batch.subarray(0,used));
+    },
+  }), {signal});
+  return store.finish();
 }
 
-export async function sealFile(record, key, roster, id, file, caption, thumb, signal) {
+export async function sealFile(record, key, roster, id, file, caption, thumb, signal, store) {
+  if (!safeName(file.name)) throw new Error(ui('roomCrypto.info'));
   if (file.size <= 0 || file.size > maxFileSize) throw new Error(ui('roomCrypto.limit'));
   const encrypted = await pgp.encrypt({
     message: await pgp.createMessage({ binary: file.stream(), filename: "" }),
     signingKeys: key, encryptionKeys: verifiedKeys(roster), format: "binary", config: fileConfig,
   });
-  const blob = await collect(encrypted, maxFileSize + 1048576, signal);
+  const blob = await collect(encrypted, maxFileSize + 1048576, signal, null, store);
   const hashes = [];
   for (let i = 0; i < blob.size; i += filePartSize) {
     signal?.throwIfAborted();

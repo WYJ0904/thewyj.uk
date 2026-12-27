@@ -2155,6 +2155,10 @@ class VocabHandler(BaseHTTPRequestHandler):
     sys_version = ""
 
     def log_message(self, fmt, *args):
+        path = urllib.parse.urlsplit(getattr(self, "path", "")).path
+        if path.startswith(("/api/temporary/room", "/api/share/room", "/api/temporary/clipboard",
+                            "/api/share/clipboard", "/share/room/", "/share/clipboard/")):
+            return
         print("[%s] %s" % (time.strftime("%H:%M:%S"), fmt % args))
 
     def read_json(self):
@@ -2494,6 +2498,33 @@ class VocabHandler(BaseHTTPRequestHandler):
                 )
                 return
 
+            if request_path in {"/api/temporary/clipboard", "/api/share/clipboard/read",
+                                "/api/temporary/room", "/api/share/room/read", "/api/share/room/post"} or (
+                request_path.startswith("/api/temporary/room/") and request_path != "/api/temporary/room/clear"
+            ):
+                self.close_connection = True
+                json_response(self, HTTPStatus.UPGRADE_REQUIRED, {"code": "room_upgrade_required"})
+                # Closing with unread request bytes can reset TCP on Windows
+                # before the caller sees 426. Discard bounded chunks only,
+                # without parsing, recording or passing them to a service.
+                length = self.headers.get("Content-Length", "")
+                if length.isascii() and length.isdigit() and len(length) <= 7 and not self.headers.get("Transfer-Encoding"):
+                    remaining = min(int(length), 128 * 1024)
+                    deadline = time.monotonic() + 1
+                    try:
+                        while remaining:
+                            seconds = deadline - time.monotonic()
+                            if seconds <= 0:
+                                break
+                            self.connection.settimeout(seconds)
+                            consumed = len(self.rfile.read1(min(remaining, 8192)))
+                            if not consumed:
+                                break
+                            remaining -= consumed
+                    except (TimeoutError, ConnectionError):
+                        return
+                return
+
             if request_path == "/api/internal/task12/verify-secret":
                 try:
                     identity = verify_cloud_identity(self.headers, self.command, request_path)
@@ -2595,11 +2626,8 @@ class VocabHandler(BaseHTTPRequestHandler):
             if request_path in {
                 "/api/share/text/read",
                 "/api/share/file/read",
-                "/api/share/clipboard/read",
-                "/api/share/room/read",
-                "/api/share/room/post",
             }:
-                rate_scope = "room" if request_path.startswith("/api/share/room/") else "read"
+                rate_scope = "read"
                 if temporary_limited(self, rate_scope):
                     json_response(
                         self,
@@ -2632,20 +2660,6 @@ class VocabHandler(BaseHTTPRequestHandler):
                         },
                     )
                     return
-                if request_path == "/api/share/clipboard/read":
-                    result = TEMPORARY_STORE.read_clipboard(payload.get("code"))
-                    json_response(self, HTTPStatus.OK, {"ok": True, "clipboard": result})
-                    return
-                if request_path == "/api/share/room/read":
-                    result = TEMPORARY_STORE.room_messages(payload.get("id"), payload.get("password"))
-                    json_response(self, HTTPStatus.OK, {"ok": True, "room": result})
-                    return
-                TEMPORARY_STORE.post_room_message(
-                    payload.get("id"), payload.get("author"), payload.get("message"), payload.get("password")
-                )
-                result = TEMPORARY_STORE.room_messages(payload.get("id"), payload.get("password"))
-                json_response(self, HTTPStatus.CREATED, {"ok": True, "room": result})
-                return
 
             if not self.require_session():
                 return
@@ -2808,24 +2822,6 @@ class VocabHandler(BaseHTTPRequestHandler):
                         payload.get("destroy_after_download", False),
                     )
                     json_response(self, HTTPStatus.CREATED, {"ok": True, "file": result})
-                    return
-                if request_path == "/api/temporary/clipboard":
-                    result = TEMPORARY_STORE.create_clipboard(
-                        self.account_user,
-                        payload.get("content"),
-                        payload.get("minutes", 10),
-                        payload.get("destroy_after_read", True),
-                    )
-                    json_response(self, HTTPStatus.CREATED, {"ok": True, "clipboard": result})
-                    return
-                if request_path == "/api/temporary/room":
-                    result = TEMPORARY_STORE.create_room(
-                        self.account_user,
-                        payload.get("password"),
-                        payload.get("minutes", 60),
-                        payload.get("max_messages", 50),
-                    )
-                    json_response(self, HTTPStatus.CREATED, {"ok": True, "room": result})
                     return
                 if request_path == "/api/temporary/room/clear":
                     TEMPORARY_STORE.clear_room(self.account_user, payload.get("id"))

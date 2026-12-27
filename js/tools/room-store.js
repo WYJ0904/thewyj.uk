@@ -16,9 +16,10 @@ if (/^\/share\/room\/r38_[a-f0-9]{32}\/?$/.test(location.pathname) && location.h
   history.replaceState(history.state, "", location.pathname);
 }
 export function roomLink(input) {
+  if (typeof input !== "string" || input.length>8192) throw new Error(ui('roomStorage.invite'));
   const url = input === incoming?.pathname.split("/")[3] ? incoming : new URL(input, location.origin);
   const match = /^\/share\/room\/(r38_[a-f0-9]{32})\/?$/.exec(url.pathname);
-  if (url.origin !== location.origin || !match || !url.hash.startsWith("#invite=")) {
+  if (url.origin !== location.origin || url.search || url.username || url.password || !match || !url.hash.startsWith("#invite=")) {
     throw new Error(ui('roomStorage.invite'));
   }
   return { id: match[1], fragment: url.hash.slice(8) };
@@ -65,7 +66,7 @@ export function pruneRooms(account, ownedOnly = false) {
 export async function recentRooms(account) {
   await pruneRooms();
   const rows = await transaction("readonly", store => store.getAll());
-  return rows.filter(row => row.account === account).map(({ id, title, expires_at }) => ({ id, title: title || ui('roomStorage.confirm'), expires_at }));
+  return rows.filter(row => row.account === account && row.live).map(({ id, title, expires_at }) => ({ id, title: title || ui('roomStorage.confirm'), expires_at }));
 }
 export async function pendingRoomKeys(account) {
   const rows = await transaction("readonly", store => store.getAll());
@@ -91,9 +92,9 @@ export async function saveDevice(record, initial = false) {
   if (!initial && !previous) throw new Error(ui('roomStorage.deleted'));
   const wrappingKey = previous?.wrappingKey ?? await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const data = codec.encode(JSON.stringify({ secret, token, fragment, public_key, fingerprint, ownerFingerprint, member_id }));
+  const data = codec.encode(JSON.stringify({ live:record.live, privacy:record.privacy, secret, token, fragment, public_key, fingerprint, ownerFingerprint, member_id }));
   const vault = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: codec.encode(key) }, wrappingKey, data);
-  const row = { key, id, member_id, account, title, expires_at, wrappingKey, iv, vault, owned: ownerFingerprint === fingerprint };
+  const row = { key, id, member_id, account, title, expires_at, wrappingKey, iv, vault, live:record.live, owned: ownerFingerprint === fingerprint };
   if (initial) return transaction("readwrite", store => store.add({ ...row, queue: [] }));
   return changeRow(key, member_id, current => Object.assign(current, row));
 }

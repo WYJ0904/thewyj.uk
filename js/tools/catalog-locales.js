@@ -96,7 +96,7 @@ export const toolCopy = {
   'file-transfer': ["File transfer","ファイル転送","Upload large files in parts, resume transfers and share links.","大容量ファイルの分割アップロード、転送の再開、リンク共有ができます。"],
   'temporary-text': ["Temporary text sharing","テキストの一時共有","Share text with password, expiry and view limits.","パスワード、有効期限、閲覧回数を指定してテキストを共有します。"],
   'temporary-file': ["Temporary file sharing","ファイルの一時共有","Share a file with expiry and download limits.","有効期限とダウンロード回数を指定してファイルを共有します。"],
-  'temporary-clipboard': ["Temporary clipboard","一時クリップボード","Send text between devices with a six-digit code.","6桁のコードで端末間にテキストを送ります。"],
+  'temporary-clipboard': ["Temporary clipboard","一時クリップボード","Share text between online devices via an encrypted invitation.","暗号化された招待でオンラインの端末間にテキストを送ります。"],
   'temporary-qr': ["Temporary QR code","一時 QR コード","Create QR codes for text, URLs, Wi-Fi or contacts, including expiring codes.","テキスト、URL、Wi-Fi、連絡先の QR コードや期限付きコードを作成します。"],
   'temporary-room': ["Temporary chat","一時チャット","Create a time-limited encrypted room or join via an invitation.","期限付きの暗号化ルームを作成するか、招待からチャットに参加します。"],
   'file-md5': ["MD5 checksum","MD5 の計算","Calculate a file’s MD5 checksum locally.","端末内でファイルの MD5 チェックサムを計算します。"],

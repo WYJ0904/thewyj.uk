@@ -1,4 +1,4 @@
-import { trialOn } from "./task76-guest.mjs";
+import { accessLiveRoom } from "./task38-live-access.mjs";
 import { logServerError } from "./server-log.mjs";
 import { localizedError, methodNotAllowed, methodsByPath, requestId, response, routeRateLimit } from "./server-http.mjs";
 import {
@@ -11,7 +11,6 @@ import { SecureFileError, readFileJson as readJson } from './secure-file-policy.
 import { authorizeFileMaintenance } from './secure-file-maintenance.mjs';
 import { routeAccount, resolveTask12Account } from "./task12-auth.mjs";
 import { task20TokenFromRequest } from "./task20-model.mjs";
-import { handleEncryptedRoom } from "./task38-room-service.mjs";
 import { extractIdempotencyKey } from "./task33-idempotency.mjs";
 import { recordMeteredUsage } from "./task32-service.mjs";
 import { importTask14Batch, rollbackTask14Import, task14ImportStatus } from "./task14-import.mjs";
@@ -30,20 +29,17 @@ import {
   cancelFileReservation,
   cleanupExpiredShares,
   clearRoom,
-  createClipboard,
   createFileReservation,
-  createRoom,
   createTextShare,
   ensureTask14Schema,
-  postRoomMessage,
-  readClipboard,
-  readRoom,
   readTextShare,
   streamFileDownload,
   uploadFileObject,
 } from "./task14-service.mjs";
 
 const ROUTES = new Map([
+  ["POST /api/temporary/room/live", { live:true, mode:"write", auth:"optional", limit:20, window:60, cloudOnly:true }],
+  ["GET /api/temporary/room/live", { live:true, mode:"write", auth:"public", limit:30, window:60, cloudOnly:true }],
   ["GET /api/temporary/capabilities", { mode: "capability", auth: "public", limit: 120, window: 60, cloudOnly: true }],
   ["POST /api/temporary/text", { mode: "write", auth: "user", limit: 30, window: 60, body: 104 * 1024, legacy: true }],
   ["POST /api/temporary/qr", { mode: "write", auth: "user", limit: 30, window: 60, body: 104 * 1024, legacy: true }],
@@ -154,19 +150,6 @@ async function executeRoute(context, descriptor, account, flags) {
     }, { waitUntil: context.waitUntil?.bind(context) }).catch(() => {});
     return response({ ok: true, file }, 201, context);
   }
-  if (descriptor.room) {
-    let input;
-    if (descriptor.room === 'part') {
-      const header = context.request.headers.get('X-Room-Part');
-      if (!header || header.length > 512) throw new Task14Error('附件分片参数无效', 400, 'room_input_invalid');
-      try { input = JSON.parse(header); }
-      catch { throw new Task14Error('附件分片参数无效', 400, 'room_input_invalid'); }
-    } else input = await readJson(context.request, descriptor.body);
-    const result = await handleEncryptedRoom(db, env, account, descriptor.room, input, context.request);
-    if (result instanceof Response) return result;
-    if (descriptor.room === 'sync') result.room.files = descriptor.files;
-    return response({ ok: true, ...result }, descriptor.room === 'create' ? 201 : 200, context);
-  }
   const payload = await readJson(context.request, descriptor.body);
   if ((path === '/api/share/room/read' || path === '/api/temporary/room/clear')
       && typeof payload.id === 'string' && /^r38_[0-9a-f]{32}$/.test(payload.id)) {
@@ -180,15 +163,6 @@ async function executeRoute(context, descriptor, account, flags) {
     requireAllowedFields(payload, new Set(["content", "kind", "password", "minutes", "max_views", "destroy_after_read"]));
     const share = await createTextShare(db, account, env, payload, path.endsWith("/qr") ? "qr" : "text", { idempotencyKey });
     return response({ ok: true, share }, share?.idempotent_replay ? 200 : 201, context);
-  }
-  if (path === "/api/temporary/clipboard") {
-    requireAllowedFields(payload, new Set(["content", "minutes", "destroy_after_read"]));
-    const clipboard = await createClipboard(db, account, env, payload, { idempotencyKey });
-    return response({ ok: true, clipboard }, clipboard?.idempotent_replay ? 200 : 201, context);
-  }
-  if (path === "/api/temporary/room") {
-    requireAllowedFields(payload, new Set(["password", "minutes", "max_messages"]));
-    return response({ ok: true, room: await createRoom(db, account, env, payload) }, 201, context);
   }
   if (path === "/api/temporary/room/clear") {
     requireAllowedFields(payload, new Set(["id"]));
@@ -209,19 +183,6 @@ async function executeRoute(context, descriptor, account, flags) {
   if (path === "/api/share/text/read") {
     requireAllowedFields(payload, new Set(["id", "password"]));
     return response({ ok: true, share: await readTextShare(db, storage, env, payload) }, 200, context);
-  }
-  if (path === "/api/share/clipboard/read") {
-    requireAllowedFields(payload, new Set(["code"]));
-    return response({ ok: true, clipboard: await readClipboard(db, storage, env, payload) }, 200, context);
-  }
-  if (path === "/api/share/room/read") {
-    requireAllowedFields(payload, new Set(["id", "password"]));
-    return response({ ok: true, room: await readRoom(db, storage, env, payload) }, 200, context);
-  }
-  if (path === "/api/share/room/post") {
-    requireAllowedFields(payload, new Set(["id", "password", "author", "message"]));
-    const room = await postRoomMessage(db, storage, env, payload, { idempotencyKey });
-    return response({ ok: true, room }, room?.idempotent_replay ? 200 : 201, context);
   }
   if (path === "/api/share/file/authorize") {
     requireAllowedFields(payload, new Set(["id", "password"]));
@@ -264,6 +225,11 @@ export async function handleTask14Request(context) {
     if (!allowed) return null;
     return methodNotAllowed(allowed, requestId(context));
   }
+  // Retire persistent communication before auth, body parsing or legacy fallback.
+  if (descriptor.room || ["/api/temporary/room", "/api/share/room/post", "/api/share/room/read",
+    "/api/temporary/clipboard", "/api/share/clipboard/read"].includes(url.pathname)) {
+    return apiError("room_upgrade_required", "请使用新版端到端加密实时房间", 426, requestId(context));
+  }
   const flags = featureFlags(context.env);
   if (!featureEnabled(descriptor, flags)) {
     if (descriptor.mode === "write" && flags.task14LegacyWritesFrozen) {
@@ -287,26 +253,9 @@ export async function handleTask14Request(context) {
   }
   try {
     if (!sameOriginResult(context.request).allowed) throw new Task14Error('只接受同源请求',403,'cross_origin_rejected');
-    if (descriptor.room || url.pathname === '/api/temporary/room' || url.pathname === '/api/share/room/post') {
-      const row = await context.env.WYJ_DB.prepare(`SELECT value,
-        (SELECT value FROM task14_metadata WHERE key='encrypted_room_protocol') AS protocol,
-        (SELECT value FROM task14_metadata WHERE key='room_files') AS files
-        FROM task14_metadata WHERE key='schema_version'`).first();
-      if (descriptor.room === 'sync') descriptor = { ...descriptor, files: row?.files === 'openpgp-v1' };
-      if (['file','part','publish','download'].includes(descriptor.room) && row?.files !== 'openpgp-v1') {
-        throw new Task14Error('房间附件暂不可用，仍可发送文字', 503, 'room_files_disabled');
-      }
-      if (!descriptor.room && row?.protocol) {
-        throw new Task14Error('旧房间仅供查看和清空，请更新应用并创建加密房间', 426, 'room_upgrade_required');
-      }
-      if (descriptor.room && url.search) throw new Task14Error('房间凭据不能放入查询参数', 400, 'room_input_invalid');
-      if (row?.value !== TASK14_SCHEMA_VERSION || (descriptor.room && row.protocol !== 'openpgp-v1')) {
-        throw new Task14Error('房间服务尚未就绪', 503, 'room_schema_not_ready', true);
-      }
-    } else if (descriptor.mode !== "capability" && !await ensureTask14Schema(context.env.WYJ_DB)) {
+    if (!descriptor.live && descriptor.mode !== "capability" && !await ensureTask14Schema(context.env.WYJ_DB)) {
       throw new Task14Error("云端临时分享数据结构尚未就绪", 503, "task14_schema_not_ready", true);
     }
-    if (descriptor.room==='create' && trialOn(context.env)) descriptor={...descriptor,auth:'optional'};
     const account = await authenticate(context, descriptor.auth);
     if (account instanceof Response) return account;
     if (descriptor.mode==='import' && method!=='GET') await authorizeFileMaintenance(context,account);
@@ -320,11 +269,13 @@ export async function handleTask14Request(context) {
         headers: { "Retry-After": String(rate.retryAfter || descriptor.window) },
       });
     }
+    if (descriptor.live) return await accessLiveRoom(context, account);
     return await executeRoute(context, descriptor, account, flags);
   } catch (error) {
     if (error instanceof Task14Error || error instanceof SecureFileError || error?.name==='Task12Error') {
       return localizedError(error, context);
     }
+    if (descriptor.live) return apiError("room_unavailable", "实时房间暂不可用", 503, requestId(context));
     logServerError("task14_cloud_error", error, { requestId: requestId(context), route: url.pathname });
     return cloudFailure(error, context);
   }

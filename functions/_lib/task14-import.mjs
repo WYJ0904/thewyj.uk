@@ -17,8 +17,8 @@ import {
 } from "./task14-model.mjs";
 import { __testing as serviceTesting, task14Counts } from "./task14-service.mjs";
 
-const IMPORT_KINDS = new Set(["shares", "room_messages"]);
-const SHARE_TYPES = new Set(["text", "file", "clipboard", "qr", "room"]);
+const IMPORT_KINDS = new Set(["shares"]);
+const SHARE_TYPES = new Set(["text", "file", "qr"]);
 const STATES = new Set(["active", "delete_pending", "failed"]);
 const HEX_64 = /^[a-f0-9]{64}$/;
 const FORBIDDEN_IMPORT_KEYS = /^(?:password|connection_code|token|session|base64|content_blob|file_bytes)$/i;
@@ -97,7 +97,7 @@ function shareRecord(raw, environment, sourceKey) {
     id,
     owner_user_id: cleanString(raw.owner_user_id, 80, "用户标识", { required: true }),
     share_type: shareType,
-    kind: shareType === "room" || shareType === "clipboard" || shareType === "file"
+    kind: shareType === "file"
       ? shareType : cleanTextKind(raw.kind, shareType),
     content_text: "",
     r2_object_key: "",
@@ -122,11 +122,8 @@ function shareRecord(raw, environment, sourceKey) {
     source: `legacy:${sourceKey}`.slice(0, 40),
     source_updated_at: timeField(raw.updated_at || raw.created_at, true),
   };
-  if (["text", "qr", "clipboard"].includes(shareType)) {
+  if (["text", "qr"].includes(shareType)) {
     common.content_text = cleanTextContent(raw.content_text ?? raw.content, 100 * 1024);
-  }
-  if (shareType === "clipboard" && !common.connection_code_digest) {
-    throw new Task14Error("剪贴板导入记录缺少连接码摘要", 400, "task14_import_code_digest_required");
   }
   if (shareType === "file") {
     const metadata = validateFileMetadata(raw.file_name, raw.mime_type, Number(raw.size_bytes));
@@ -138,17 +135,6 @@ function shareRecord(raw, environment, sourceKey) {
     common.r2_object_key = objectKeyFor(environment, id);
   }
   return common;
-}
-
-function messageRecord(raw) {
-  requireAllowedFields(raw, new Set(["id", "room_id", "author", "message", "created_at"]));
-  return {
-    id: cleanId(raw.id, "留言标识"),
-    room_id: cleanId(raw.room_id, "房间标识"),
-    author: cleanString(raw.author || "访客", 30, "显示名称", { required: true }),
-    message: cleanTextContent(raw.message, 4 * 1024, "留言").trim(),
-    created_at: timeField(raw.created_at, true),
-  };
 }
 
 async function importShare(db, storage, record) {
@@ -194,15 +180,6 @@ async function importShare(db, storage, record) {
   return Number(result?.meta?.changes || 0);
 }
 
-async function importMessage(db, record) {
-  const room = await serviceTesting.first(db, "SELECT id FROM task14_shares WHERE id = ?1 AND share_type = 'room'", [record.room_id]);
-  if (!room) throw new Task14Error("导入留言引用的房间不存在", 409, "task14_import_room_missing");
-  const result = await serviceTesting.run(db, `INSERT INTO task14_room_messages
-      (id, room_id, author, message, created_at) VALUES (?1, ?2, ?3, ?4, ?5)
-    ON CONFLICT(id) DO NOTHING`, Object.values(record));
-  return Number(result?.meta?.changes || 0);
-}
-
 export async function importTask14Batch(db, storage, actor, env, payload) {
   assertNoForbiddenKeys(payload);
   requireAllowedFields(payload, new Set([
@@ -216,6 +193,10 @@ export async function importTask14Batch(db, storage, actor, env, payload) {
     throw new Task14Error("导入来源标识无效", 400, "task14_import_source_invalid");
   }
   const kind = String(payload.kind || "").trim();
+  if (kind === "room_messages" || (Array.isArray(payload.records) &&
+      payload.records.some(row => ["room","clipboard"].includes(String(row?.share_type).trim().toLowerCase())))) {
+    throw new Task14Error("不再导入临时通信记录", 426, "room_upgrade_required");
+  }
   if (!IMPORT_KINDS.has(kind)) throw new Task14Error("导入数据类型无效", 400, "task14_import_kind_invalid");
   if (!Array.isArray(payload.records) || payload.records.length > 100) {
     throw new Task14Error("每批最多导入 100 条记录", 413, "task14_import_batch_too_large");
@@ -234,23 +215,14 @@ export async function importTask14Batch(db, storage, actor, env, payload) {
       updated_at = excluded.updated_at`, [sourceKey, kind, sourceCount, sourceBytes, startedAt]);
   let changed = 0;
   for (const raw of payload.records) {
-    if (kind === "shares") {
-      const record = shareRecord(raw, env?.WYJ_ENVIRONMENT, sourceKey);
-      changed += await importShare(db, storage, record);
-    } else {
-      changed += await importMessage(db, messageRecord(raw));
-    }
+    const record = shareRecord(raw, env?.WYJ_ENVIRONMENT, sourceKey);
+    changed += await importShare(db, storage, record);
   }
   const completedAt = payload.complete ? isoNow() : "";
   const sourceTag = `legacy:${sourceKey}`;
-  const imported = kind === "shares"
-    ? await serviceTesting.first(db, `SELECT COUNT(*) AS count,
+  const imported = await serviceTesting.first(db, `SELECT COUNT(*) AS count,
         COALESCE(SUM(CASE WHEN share_type = 'file' THEN size_bytes ELSE 0 END), 0) AS bytes
-      FROM task14_shares WHERE source = ?1`, [sourceTag])
-    : await serviceTesting.first(db, `SELECT COUNT(*) AS count, 0 AS bytes
-      FROM task14_room_messages AS message
-      JOIN task14_shares AS room ON room.id = message.room_id
-      WHERE room.source = ?1`, [`legacy:${sourceKey.replace(/:room_messages$/, ":shares")}`]);
+      FROM task14_shares WHERE source = ?1`, [sourceTag]);
   await serviceTesting.run(db, `UPDATE task14_import_runs SET
       imported_count = ?2,
       imported_bytes = ?3,
@@ -287,7 +259,6 @@ export async function task14ImportStatus(db) {
 export const __testing = Object.freeze({
   IMPORT_KINDS,
   assertNoForbiddenKeys,
-  messageRecord,
   shareRecord,
   sha256Hex,
   validateImportedObject,
