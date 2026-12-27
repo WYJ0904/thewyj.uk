@@ -14,6 +14,9 @@ async function page(owner=false) {
   await p.goto(site.origin+'/probe');
   await p.evaluate(async owner=>{
     window.peersCreated=0;
+    window.closedCodes=[];
+    const NativeWS=WebSocket;
+    window.WebSocket=class extends NativeWS{constructor(...args){super(...args);this.oncloseCapture=e=>closedCodes.push(e.code);this.addEventListener('close',this.oncloseCapture);}};
     const Native=RTCPeerConnection;
     window.RTCPeerConnection=class extends Native {constructor(...args){super(...args);window.peersCreated++}};
     for (const name of ['styles','design-system','spatial-experience','workspace-experience']) {
@@ -75,6 +78,24 @@ try {
   await b.fill('#roomMessage','');
   const c=await join(link,'guest3');
   assert.equal(await c.locator('#roomMessages article').count(),0);
+  // Exercise all three senders concurrently, without moving any test text
+  // through a site clipboard service or exposing a partial value in the UI.
+  const clients=[a,b,c];
+  await Promise.all(clients.map(async(p,i)=>{
+    await p.fill('#roomMessage',String(i).repeat(102400));
+    await p.click('#postRoomBtn');
+  }));
+  for(const p of clients)await p.waitForFunction(()=>{
+    const articles=[...document.querySelectorAll('#roomMessages [data-status=saved] .chat-content')];
+    return ['0','1','2'].every(ch=>articles.filter(a=>a.textContent===ch.repeat(102400)).length===1);
+  }).catch(async e=>{
+    for(const q of clients)console.log(await q.evaluate(()=>({
+      closedCodes,open:document.querySelector('#roomChat').open,
+      deliveries:[...document.querySelectorAll('#roomMessages article')].map(m=>[m.dataset.status,m.querySelector('.chat-content').textContent.length]),
+      peersCreated,
+    })));
+    throw e;
+  });
   await send(c,'participant-3');
   await b.locator('#roomMessages article').filter({hasText:'participant-3'}).waitFor();
   for(const p of [a,b,c])assert.equal(await p.evaluate(()=>window.peersCreated),0);
@@ -94,9 +115,34 @@ try {
     assert.equal(await p.evaluate(()=>document.querySelector('#roomChat').scrollWidth<=document.querySelector('#roomChat').clientWidth+1),true);
     await p.evaluate(()=>{window.dispatchEvent(new PageTransitionEvent('pageshow'));document.dispatchEvent(new Event('visibilitychange'));});
   }
+  // Cut the guest socket after the first authenticated part. The host
+  // never renders the prefix, and buffered input cannot cross the next epoch.
+  await b.evaluate(()=>{
+    const send=WebSocket.prototype.send;
+    WebSocket.prototype.send=function(data){
+      send.call(this,data);
+      if(typeof data==='string' && data.startsWith('{') && JSON.parse(data).kind==='clip'){
+        WebSocket.prototype.send=send;
+        this.close(4000);
+      }
+    };
+  });
+  await b.fill('#roomMessage','x'.repeat(102400));
+  await b.click('#postRoomBtn');
+  await b.waitForSelector('#roomMessages article[data-status=failed]');
+  await a.waitForFunction(()=>document.querySelector('#postRoomBtn').disabled);
+  assert.equal(await a.locator('#roomMessages article').count(),0);
+  // Removal previously revoked the invitation, so an unadmitted device
+  // cannot automatically rejoin. Create a fresh invitation for the wake check.
+  await a.click('#roomInviteBtn');
+  await a.click('#newRoomInviteBtn');
+  await a.waitForFunction(()=>document.querySelector('#roomInviteLink').value.includes('#invite='));
+  const d=await join(await a.inputValue('#roomInviteLink'),'guest4');
+  await a.click('#closeRoomInfoBtn');
+  assert.equal(await d.locator('#roomMessages article').count(),0);
   await send(a,'after-wake');
   await a.reload();
-  await b.waitForSelector('#roomChat[open]',{state:'hidden'});
+  await d.waitForSelector('#roomChat[open]',{state:'hidden'});
   assert.deepEqual(errors,[]);
   console.log('PASS mobile-sized UI, clipboard whitespace, 3 members, no history, removal, clear, simulated wake, host reload');
 }finally{await browser.close();await site.close()}

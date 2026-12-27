@@ -69,7 +69,10 @@ async function sendClipboard(s, item, bytes) {
   try {
     const {epoch,message_id}=item;
     const digest=await clipHash(bytes);
-    const spacing=(s.roster.size-1)*20;
+    // Each member can be sending and acknowledging every other sender
+    // concurrently. Budget at most ~22 part frames/s plus ~22 receipts/s,
+    // leaving headroom under the 64 command limit for chat and signaling.
+    const spacing=(s.roster.size-1)*45;
     for(let start=0;start<bytes.length;start+=clipPart) {
       if (epoch!==s.device.epoch || !s.live.online()) throw Error(ui('roomClient.roster'));
       const part=btoa(String.fromCharCode(...bytes.subarray(start,start+clipPart)));
