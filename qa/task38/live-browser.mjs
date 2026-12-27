@@ -100,6 +100,22 @@ try {
   await b.evaluate(()=>client.send('live-marker-reply'));
   await a.waitForFunction(()=>state.messages.some(m=>m.text==='live-marker-reply'));
   metrics.transport=await b.evaluate(()=>state.transport);
+  if (process.argv[4]==='clipboard') {
+    const marker='live-marker';
+    const clip=marker+'你🙂'.repeat(14627);
+    assert.equal(Buffer.byteLength(clip),102400);
+    const start=performance.now();
+    await a.evaluate(t=>client.send(t),clip);
+    metrics.clipboardMs=Math.round(performance.now()-start);
+    for (const p of [a,b]) assert.equal(await p.evaluate(t=>state.messages.filter(m=>m.text===t&&m.status==='saved').length,clip),1);
+    assert.ok(await b.evaluate(async t=>{
+      try {await client.send(t+'x');return false;} catch {return true;}
+    },clip));
+    assert.equal((await site.bucket.list()).objects.length,0);
+    for(const tbl of ['task38_messages','task14_shares','task36_clipboard_items','task33_idempotency_records']){
+      assert.equal((await site.db.prepare('SELECT COUNT(*) AS n FROM '+tbl).first()).n,0,tbl);
+    }
+  }
   const mib=Number(process.argv[4]);
   if (mib) {
     const size=mib*1048576+(mib===128?0:13);

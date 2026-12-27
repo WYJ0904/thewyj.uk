@@ -2,7 +2,7 @@ import {chromium} from 'playwright';
 import {liveFixture} from './live-fixture.mjs';
 import assert from 'node:assert/strict';
 
-const site=await liveFixture(true);
+const site=await liveFixture(true,true,undefined,process.argv.includes('--split'));
 const browser=await chromium.launch({channel:'chrome',args:['--ignore-certificate-errors']});
 const errors=[];
 async function page(owner=false) {
@@ -144,5 +144,6 @@ try {
   await a.reload();
   await d.waitForSelector('#roomChat[open]',{state:'hidden'});
   assert.deepEqual(errors,[]);
-  console.log('PASS mobile-sized UI, clipboard whitespace, 3 members, no history, removal, clear, simulated wake, host reload');
+  assert.equal(site.writes(),0);
+  console.log('PASS 100 KiB concurrent delivery, byte ceiling, interrupted transfer, late join, removal, clear, host reload and zero server writes');
 }finally{await browser.close();await site.close()}
