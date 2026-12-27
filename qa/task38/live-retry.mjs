@@ -41,3 +41,30 @@ test('privacy mode never constructs a peer or signals even with STUN configured'
     link.close();
   } finally {delete globalThis.RTCPeerConnection;}
 });
+
+test('strict peers reject a relay candidate and stop sending when the selected path changes',async t=>{
+  let channel,ice,closed=0,sent=0;
+  globalThis.RTCPeerConnection=class {
+    signalingState='stable';
+    iceConnectionState='connected';
+    sctp={transport:{iceTransport:ice={state:'connected',getSelectedCandidatePair:()=>({
+      local:{type:'host'},remote:{type:'srflx'}
+    })}}};
+    createDataChannel(){ return channel={readyState:'open',send(){sent++;},close(){}}; }
+    close(){closed++;}
+  };
+  globalThis.RTCIceCandidate=class {
+    constructor({candidate}){this.type=candidate.split(' typ ')[1];}
+  };
+  t.after(()=>{delete globalThis.RTCPeerConnection;delete globalThis.RTCIceCandidate;});
+  const link=connectPeer({self:'b',remote:'a',privacy:false,strict:true,stun:[],changed(){}});
+  channel.onopen();
+  assert.equal(link.send('ok'),true);
+  for(const pair of [null,{local:{type:'host'},remote:{type:'relay'}},{local:{type:'relay'},remote:{type:'host'}}]){
+    ice.getSelectedCandidatePair=()=>pair;
+    assert.equal(link.send('blocked'),false);
+  }
+  assert.equal(sent,1);
+  await link.accept({type:'ice',round:0,list:[{type:'host',candidate:'candidate:1 1 udp 1 192.0.2.1 5000 typ relay'}]});
+  assert.equal(closed,1);
+});

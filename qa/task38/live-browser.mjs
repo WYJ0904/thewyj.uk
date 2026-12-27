@@ -16,15 +16,18 @@ function fixtureWorkerMetrics() {
   return data.trim()?JSON.parse(data):null;
 }
 const engine=process.argv[2]||'chromium';
+const strict=process.argv[3]==='strict';
 const fault=process.argv[3]==='fault';
 const privacy=process.argv[3]==='relay'||fault;
 const fallback=process.argv[3]==='fallback';
 const browser=await ({chromium,chrome:chromium,msedge:chromium,firefox,webkit})[engine].launch(
   ['firefox','webkit'].includes(engine)?{}:{channel:engine==='msedge'?'msedge':'chrome'});
-const site=await liveFixture(true);
+const routing=process.argv[4]==='routing';
+const site=await liveFixture(true,routing,undefined,routing);
 const errors=[];
 const sizes=[];
-const metrics={engine,privacy};
+const metrics={engine,privacy,strict};
+const relay={framesent:0,framereceived:0};
 async function device(owner) {
   const context=await browser.newContext({ignoreHTTPSErrors:true,viewport:{width:390,height:844}});
   const member=owner && Number(process.argv[4])>=95;
@@ -35,12 +38,18 @@ async function device(owner) {
   p.on('requestfailed',r=>console.warn(new URL(r.url()).pathname,r.failure().errorText));
   p.on('pageerror',e=>errors.push(e.name));
   p.setDefaultTimeout(14000);
-  p.on('websocket',ws=>ws.on('framesent',({payload})=>{
-    sizes.push(Buffer.byteLength(payload));
-    if(String(payload).includes('live-marker'))errors.push('plaintext');
-  }));
+  p.on('websocket',ws=>{
+    for(const event of Object.keys(relay)) ws.on(event,({payload})=>{
+      if (typeof payload!=='string' || (payload.startsWith('{') &&
+          ['clip','data','control'].includes(JSON.parse(payload).kind))) relay[event]++;
+    });
+    ws.on('framesent',({payload})=>{
+      sizes.push(Buffer.byteLength(payload));
+      if(String(payload).includes('live-marker'))errors.push('plaintext');
+    });
+  });
   await p.goto(site.origin+'/probe');
-  await p.evaluate(async({owner,privacy,member})=>{
+  await p.evaluate(async({owner,privacy,member,strict})=>{
     window.rtcCount=0;
     const NativeSocket=WebSocket;
     window.socketCount=0;
@@ -59,8 +68,8 @@ async function device(owner) {
       return data;
     }
     window.client=createRoomClient({bridge:{trial:owner&&!member,api,publicApi:api,isAuthenticated:()=>member,accountId:()=>"fixture-live-38"},onChange:s=>window.state=s,onTransfers:j=>window.jobs=j});
-    if(owner)await client.create({title:'test',minutes:10,max_messages:12,name:'host',privacy,password:'test-password'});
-  },{owner,member,privacy:owner&&privacy});
+    if(owner)await client.create({strict,title:'test',minutes:10,max_messages:12,name:'host',privacy,password:'test-password'});
+  },{owner,member,strict,privacy:owner&&privacy});
   return p;
 }
 try {
@@ -69,7 +78,7 @@ try {
   const link=await a.evaluate(()=>state.inviteLink);
   assert.ok(link);
   const start=performance.now();
-  await b.evaluate(link=>client.join({link,name:'peer',password:'test-password'}),link);
+  await b.evaluate(({link,strict})=>client.join({link,strict,name:'peer',password:'test-password'}),{link,strict});
   const mode=privacy||fallback?'relay':'direct';
   metrics.rtcSupported=await b.evaluate(()=>typeof RTCPeerConnection==='function');
   if (fallback) await b.waitForTimeout(7500);
@@ -294,6 +303,78 @@ try {
     await b.evaluate(()=>client.send('post-network'));
     assert.equal(await a.evaluate(()=>state.messages.filter(m=>m.text==='post-network').length),1);
   }
+  if (routing) {
+    assert.deepEqual(relay,{framesent:0,framereceived:0});
+    // Drop the first authentic receipt while the DataChannel stays open.
+    await b.evaluate(()=>{
+      const send=RTCDataChannel.prototype.send;
+      window.dropped=0;
+      RTCDataChannel.prototype.send=function(data){
+        if (!window.dropped && typeof data==='string' && JSON.parse(data).kind==='control'){
+          window.dropped++;
+          return;
+        }
+        return send.call(this,data);
+      };
+    });
+    const attempt=async text=>a.evaluate(async text=>{
+      let failed=false;
+      try { await client.send(text); } catch { failed=true; }
+      return [failed,state.messages.find(m=>m.text===text)?.status,state.transport];
+    },text);
+    metrics.receiptLoss=await attempt('lost-receipt');
+    assert.deepEqual(metrics.receiptLoss,strict?[true,'failed','direct']:[false,'saved','mixed']);
+    assert.equal(await b.evaluate(()=>dropped),1);
+    assert.equal(await b.evaluate(()=>state.messages.filter(m=>m.text==='lost-receipt').length),1);
+    assert.equal(await b.evaluate(()=>state.transport),strict?'direct':'mixed');
+    if(strict){
+      // A third member with no WebRTC must suspend delivery to all.
+      const c=await device(false);
+      await c.evaluate(async link=>{
+        window.RTCPeerConnection=undefined;
+        await client.join({link,strict:true,name:'third',password:'test-password'});
+      },link);
+      for(const p of [a,b,c]) await p.waitForFunction(()=>state.members.length===3 && state.transport==='blocked');
+      assert.deepEqual(await attempt('must-block'),[true,undefined,'blocked']);
+      await c.evaluate(()=>client.manage('leave'));
+      for(const p of [a,b]) await p.waitForFunction(()=>state.members.length===2 && state.transport==='direct');
+      await a.evaluate(()=>{
+        const file=new File([new Uint8Array(1048576)],'live-marker.bin');
+        client.queueFiles([{file,thumb:''}],'');
+      });
+      await b.waitForFunction(()=>state.messages.some(m=>m.file));
+      await a.evaluate(()=>{
+        const send=RTCDataChannel.prototype.send;
+        window.binarySent=0;
+        RTCDataChannel.prototype.send=function(data){
+          if(data instanceof ArrayBuffer && ++window.binarySent===2)throw Error('fixture file disconnect');
+          return send.call(this,data);
+        };
+      });
+      assert.equal(await b.evaluate(async()=>{
+        const file=state.messages.find(m=>m.file);
+        try { await client.downloadFile(file.message_id,new AbortController(),()=>{});return false; }
+        catch { return true; }
+      }),true);
+      assert.equal(await a.evaluate(()=>binarySent),2);
+      await a.waitForFunction(()=>state.transport==='blocked');
+      // Renew the roster to exercise a fresh pair after the interrupted file.
+      await a.evaluate(()=>client.manage('invite'));
+      for(const p of [a,b]) await p.waitForFunction(()=>state.transport==='direct');
+    }
+    await a.evaluate(()=>{
+      const send=RTCDataChannel.prototype.send;
+      RTCDataChannel.prototype.send=function(data){
+        if(typeof data==='string' && JSON.parse(data).kind==='data')throw Error('fixture send failure');
+        return send.call(this,data);
+      };
+    });
+    metrics.directFailure=await attempt('direct-failure');
+    assert.deepEqual(metrics.directFailure,strict?[true,'failed','blocked']:[false,'saved','relay']);
+    assert.equal(await b.evaluate(()=>state.messages.filter(m=>m.text==='direct-failure').length),strict?0:1);
+    if(!strict)assert.ok(relay.framesent>=2 && relay.framereceived>=2);
+    assert.equal(site.writes(),0);
+  }
   await a.evaluate(()=>client.manage('close'));
   await b.waitForFunction(()=>state.connection==='closed');
   if(mib>=9) for(const p of [a,b]) await p.waitForFunction(async()=>{
@@ -302,6 +383,8 @@ try {
     for await (const _ of dir.keys()) return false;
     return true;
   });
+  metrics.relay=relay;
+  if (strict) assert.deepEqual(relay,{framesent:0,framereceived:0},'strict content on WebSocket');
   metrics.sentBytes=sizes.reduce((x,y)=>x+y,0);
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify(metrics));

@@ -5,6 +5,7 @@ const browser=await chromium.launch({channel:'chrome'});
 const site=await liveFixture(true);
 const errors=[];
 const paths=[];
+const strict=process.argv.includes('--strict');
 async function page(){
   const ctx=await browser.newContext({ignoreHTTPSErrors:true,serviceWorkers:'block',viewport:{width:412,height:866}});
   const p=await ctx.newPage();
@@ -21,7 +22,8 @@ try{
   const a=await page();
   await a.goto(site.origin+'/trial');
   await a.locator('[data-label=chat]').click();
-  await a.check('#roomPrivate');
+  await a.check(strict?'#roomStrict':'#roomPrivate');
+  assert.ok(await a.isDisabled(strict?'#roomPrivate':'#roomStrict'));
   const password=crypto.randomUUID();
   await a.fill('#tempPassword',password);
   await a.click('#createTempBtn');
@@ -32,6 +34,12 @@ try{
   await b.goto(invite);
   await b.waitForSelector('#openRoomBtn');
   assert.ok(!new URL(b.url()).hash);
+  if(strict){
+    await b.click('#openRoomBtn');
+    assert.equal(await b.locator('#roomChat[open]').count(),0);
+    await b.check('#joinStrict');
+    assert.ok(await b.isDisabled('#joinPrivate'));
+  }
   const denied=b.waitForResponse(r=>new URL(r.url()).pathname==='/api/temporary/room/live'&&r.status()===403);
   await b.fill('#roomPassword','wrong-fixture');
   await b.click('#openRoomBtn');
@@ -53,7 +61,7 @@ try{
     return !(await store.recentRooms('guest')).length;
   });
   assert.deepEqual(errors,[]);
-  console.log('PASS actual trial and invitation entry, fragment stripped, delivery over private relay');
+  console.log('PASS actual trial and invitation entry, fragment stripped, delivery',strict?'strict':'private relay');
 } catch(e) {
   console.error('Route status',errors,paths.length);
   throw e;

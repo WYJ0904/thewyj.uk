@@ -1,6 +1,17 @@
 // The lower device ID is the only offerer, including ICE restarts. No
 // SDP or candidate is applied before the room verifies its signed envelope.
-export function connectPeer({ self, remote, privacy, stun, signal, receive, changed }) {
+const directTypes = new Set(['host','srflx','prflx']);
+function directCandidate(candidate) {
+  // Parse the exact candidate passed to ICE, never a peer-supplied type field.
+  return typeof candidate==='string' && !/[\r\n]/.test(candidate) &&
+    directTypes.has(new RTCIceCandidate({candidate,sdpMid:'0'}).type);
+}
+function directSdp(sdp) {
+  return sdp.split(/[\r\n]+/).every(line=>!/^\s*a\s*:\s*candidate/i.test(line) ||
+    (line.startsWith('a=candidate:') && directCandidate(line.slice(2))));
+}
+
+export function connectPeer({ self, remote, privacy, strict=false, stun, signal, receive, changed }) {
   let pc, channel, deadline, grace, batchTimer;
   let round = 0, attempts = 0, closed = false, direct = false, candidates = [], pending = [];
   let outgoing = Promise.resolve();
@@ -34,8 +45,23 @@ export function connectPeer({ self, remote, privacy, stun, signal, receive, chan
     clearTimeout(deadline);
     deadline = setTimeout(close, 7000);
   }
+  function verifiedPath() {
+    if (!strict) return true;
+    try {
+      const ice=pc.sctp?.transport?.iceTransport;
+      const pair=ice?.getSelectedCandidatePair?.();
+      return channel.readyState==='open' && pc.signalingState==='stable' &&
+        ['connected','completed'].includes(pc.iceConnectionState) && ['connected','completed'].includes(ice?.state) &&
+        directTypes.has(pair?.local?.type) && directTypes.has(pair?.remote?.type);
+    } catch { return false; } // Missing or unavailable path evidence blocks delivery.
+  }
   function ready() {
     if (closed || channel.readyState !== 'open' || !['connected','completed'].includes(pc.iceConnectionState)) return;
+    if (strict) {
+      const ice=pc.sctp?.transport?.iceTransport;
+      if (ice) ice.onselectedcandidatepairchange=ready;
+      if (!verifiedPath()) return route(false);
+    }
     clearTimeout(deadline);
     clearTimeout(grace);
     settled();
@@ -44,6 +70,7 @@ export function connectPeer({ self, remote, privacy, stun, signal, receive, chan
   async function offer() {
     if (closed || !offerer || pc.signalingState !== 'stable') return;
     if (round && ++attempts > 2) return close();
+    if (strict) route(false);
     round++;
     timeout();
     if (round > 1) pc.restartIce?.();
@@ -66,6 +93,7 @@ export function connectPeer({ self, remote, privacy, stun, signal, receive, chan
         if (msg.round!==round || !Array.isArray(msg.list) || msg.list.length>8) return;
         for (const candidate of msg.list) {
           if (typeof candidate.candidate!=='string' || candidate.candidate.length>512) continue;
+          if (strict && !directCandidate(candidate.candidate)) return close();
           if (!pc.remoteDescription || pc.signalingState==='have-local-offer') {
             if (pending.length<32) pending.push(candidate);
           } else await pc.addIceCandidate(candidate);
@@ -73,7 +101,9 @@ export function connectPeer({ self, remote, privacy, stun, signal, receive, chan
         return;
       }
       if (typeof msg.sdp!=='string' || msg.sdp.length>3800) return;
+      if (strict && !directSdp(msg.sdp)) return close();
       if (msg.type==='offer' && !offerer && msg.round===round+1 && pc.signalingState==='stable') {
+        if (strict) route(false);
         round=msg.round;
         timeout();
         await pc.setRemoteDescription({type:'offer',sdp:msg.sdp});
@@ -88,7 +118,7 @@ export function connectPeer({ self, remote, privacy, stun, signal, receive, chan
   }
   const link = {
     close, restart, accept, firstRoute,
-    get direct() { return direct && !closed; },
+    get direct() { return direct && !closed && verifiedPath(); },
     get buffered() { return this.direct ? channel.bufferedAmount : 0; },
     drain() {
       return new Promise(resolve=>{
@@ -114,11 +144,12 @@ export function connectPeer({ self, remote, privacy, stun, signal, receive, chan
     channel = pc.createDataChannel('aeris.live.v1',{negotiated:true,id:0,ordered:true});
     channel.binaryType='arraybuffer';
     channel.bufferedAmountLowThreshold=128*1024;
-    channel.onmessage=e=>{ if (!closed) receive(e.data); };
+    channel.onmessage=e=>{ if (!closed && (!strict || link.direct)) receive(e.data); };
     channel.onopen=ready;
     channel.onerror=channel.onclose=close;
     pc.onicecandidate=({candidate})=>{
       if (closed || !candidate || candidates.length>=32) return;
+      if (strict && !directTypes.has(candidate.type)) return close();
       candidates.push(candidate.toJSON());
       clearTimeout(batchTimer);
       batchTimer=setTimeout(()=>{

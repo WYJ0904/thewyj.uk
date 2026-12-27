@@ -33,7 +33,8 @@ export async function accessLiveRoom(context, account) {
   const {id, member_id, token, action, protocol, public_key, proof, privacy, password, invite} = input;
   const resume = ['refresh','resume'].includes(action);
   const create = action==='create';
-  const allowed = ['action','protocol','id','member_id','token'];
+  const allowed = ['action','protocol','id','member_id','token','policy'];
+  check(input.policy===undefined || (input.policy==='direct-v1' && (resume || privacy===false)));
   if (!resume) allowed.push('name','public_key','privacy','password','invite',
     ...(create ? ['title','minutes','max_messages','secure','recovery'] : ['proof']));
   requireAllowedFields(input,new Set(allowed));
@@ -45,7 +46,7 @@ export async function accessLiveRoom(context, account) {
   const meta = await db.prepare("SELECT key,value FROM task14_metadata WHERE key IN ('encrypted_room_protocol','room_files')").all();
   const flags = Object.fromEntries(meta.results.map(r=>[r.key,r.value]));
   if (flags.encrypted_room_protocol!=='openpgp-v1') throw new Task14Error('需要升级房间服务',503,'room_schema_not_ready');
-  const member = {member_id,account:account?.id || '',token:await sha256Hex(token)};
+  const member = {member_id,policy:input.policy,account:account?.id || '',token:await sha256Hex(token)};
   const payload = {id,member};
   if (resume) {
     payload.resume = action;

@@ -6,10 +6,13 @@ export const roomCopy = {
   'saved': ["已送达","Delivered","配信済み"],
   'privacy': ["隐私模式 · 仅使用加密中继","Privacy mode · Encrypted relay only","プライバシー保護・暗号化中継のみ"],
   'privateRoom': ["全房间仅使用加密中继","Encrypted relay only for everyone","全員が暗号化中継のみを使用"],
-  'network': ["默认优先直连，对方可能看到你的 IP。中继可向对方隐藏 IP，中继服务仍可看到连接信息。","Direct connections may reveal your IP to peers. Relay hides it from peers, but the relay sees connection metadata.","直接接続では相手に IP が見える場合があります。中継でも中継サービスには接続情報が見えます。"],
-  'direct': ["P2P 直连","P2P direct","P2P 直接接続"],
+  'strict': ["严格直连 · 全员确认，断线不转中继","Direct only · Everyone must opt in, no relay fallback","直接接続限定・全員の同意が必要、中継なし"],
+  'blocked': ["严格直连未就绪，发送已暂停","Direct path unverified. Sending paused.","直接接続を確認できないため送信を停止中"],
+  'strictActive': ["严格直连","Direct only","直接接続限定"],
+  'network': ["默认优先直连，失败或超时可转加密中继。直连可能暴露 IP。隐私模式仅走中继，服务可见连接信息。","Automatic mode may relay encrypted retries. Direct peers may see your IP. Privacy mode uses only the relay, which sees connection metadata.","自動では失敗時に暗号化中継を使用します。直接接続では相手に IP が見える場合があります。中継でも接続情報は見えます。"],
+  'direct': ["自动 · 当前直连","Auto · Direct","自動・直接接続"],
   'relay': ["加密中继","Encrypted relay","暗号化中継"],
-  'mixed': ["直连与中继","Direct and relay","直接接続と中継"],
+  'mixed': ["自动 · 含加密中继","Auto · Includes encrypted relay","自動・暗号化中継を含む"],
   'alone': ["等待对方加入","Waiting for a peer","参加待ち"],
   'localOnly': ["仅在线传送。房主退出或刷新即关房，意外断线最多等待 20 秒。","Online only. Leaving or refreshing as host ends the room. A dropped host connection has up to 20 seconds to return.","オンライン限定。ホストの退出・更新で終了し、予期しない切断時は最長20秒待ちます。"],
   'clip': ["通过邀请链接连接设备。可粘贴最多 100 KiB 的文字，接收端点「复制」。","Connect with the invitation link. Paste up to 100 KiB of text, then choose Copy on the receiving device.","招待リンクで端末を接続します。100 KiBまで貼り付け、受信側でコピーします。"],
@@ -152,6 +155,7 @@ const remaining = (end) => {
 
 function setupView(shareId,clipboard) {
   const privacyOption = id => `<label class="chat-option"><input type="checkbox" id="${id}" /> <span data-msg="${id === "roomPrivate" ? "room.privateRoom" : "room.privacy"}">${escapeHtml(ui(id === "roomPrivate" ? "room.privateRoom" : "room.privacy"))}</span></label>
+    <label class="chat-option"><input type="checkbox" id="${id==='roomPrivate'?'roomStrict':'joinStrict'}" /> <span data-msg="room.strict">${escapeHtml(ui('room.strict'))}</span></label>
     <small data-msg="room.network">${escapeHtml(ui('room.network'))}</small>`;
   const legacy = shareId && !encryptedId.test(shareId);
   return `<p class="room-invite-note" data-msg="room.localOnly">${escapeHtml(ui('room.localOnly'))}</p>
@@ -318,6 +322,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
   async function restoreDraft() {
     const account = bridge.isAuthenticated() ? bridge.accountId() : "guest";
     const source = draft = { key: account + ":" + state.id, memberId: state.member_id };
+    if (state.strict) { source.memoryOnly=true; return; }
     try {
       await draftWrites;
       const text = await readRoomDraft(source.key, source.memberId);
@@ -332,7 +337,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
 
   function saveDraft() {
     scope.clearTimeout(draftTimer);
-    if (!draft?.dirty) return;
+    if (!draft?.dirty || draft.memoryOnly) return;
     const source = draft;
     const text = editor.value;
     source.dirty = false;
@@ -582,9 +587,9 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
     const people = state.members.filter(m => !m.removed);
     find("roomInfoBtn").querySelector("span").textContent = state.legacy ? ui('room.info') : people.length;
     find("roomInfoBtn").setAttribute("aria-label", state.legacy ? ui('room.details') : ui('room.people',{count:people.length}));
-    find("postRoomBtn").disabled = state.connection !== "online" || people.length < 2 || people.some(member => !member.verified);
+    find("postRoomBtn").disabled = state.connection !== "online" || state.transport==='blocked' || people.length < 2 || people.some(member => !member.verified);
     const connection = state.legacy ? ui('room.readonly') : ({
-      online: state.transport === 'waiting' ? ui('room.alone') : ({direct:ui('room.direct'),relay:ui('room.relay'),mixed:ui('room.mixed')})[state.transport], offline: navigator.onLine ? ui('room.reconnect') : ui('room.offline'), connecting: ui('room.waiting'),
+      online: state.transport === 'waiting' ? ui('room.alone') : ({blocked:ui('room.blocked'),direct:state.strict?ui('room.strictActive'):ui('room.direct'),relay:ui('room.relay'),mixed:ui('room.mixed')})[state.transport], offline: navigator.onLine ? ui('room.reconnect') : ui('room.offline'), connecting: ui('room.waiting'),
     })[state.connection];
     if (find("roomSyncStatus").textContent !== connection) find("roomSyncStatus").textContent = connection;
     const capture = state.legacy ? "" : protection();
@@ -627,15 +632,15 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
           password: find("tempPassword").value,
           minutes: find("tempMinutes").valueAsNumber,
           max_messages: find("roomMaxMessages").valueAsNumber,
-          privacy: find("roomPrivate").checked,
+          privacy: find("roomPrivate").checked, strict: find('roomStrict').checked,
           secure: find("roomSecure").checked,
         });
       } else if (mode === "resume" || (!shareId && encryptedId.test(input))) {
-        await session.resume(input, find('joinPrivate').checked);
+        await session.resume(input, find('joinPrivate').checked, find('joinStrict').checked);
       } else if (!encryptedId.test(input) && /^[a-zA-Z0-9_-]+$/.test(input)) {
         throw Error(ui('room.retired'));
       } else {
-        await session.join({ privacy: find("joinPrivate").checked, link: input, password: find("roomPassword").value, name: find("joinRoomAuthor").value.trim() || "访客" });
+        await session.join({ strict:find('joinStrict').checked, privacy: find("joinPrivate").checked, link: input, password: find("roomPassword").value, name: find("joinRoomAuthor").value.trim() || "访客" });
       }
       if (current === session) find("roomSetupStatus").textContent = "";
     } catch (error) {
@@ -683,6 +688,12 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
     });
   }
 
+  for (const prefix of ['room','join']) {
+    const strict=find(prefix+'Strict'), privacy=find(prefix+'Private');
+    if (!strict) continue;
+    scope.listen(strict,'change',()=>{ privacy.disabled=strict.checked; });
+    scope.listen(privacy,'change',()=>{ strict.disabled=privacy.checked; });
+  }
   scope.listen(create, "click", () => void connect("create"));
   scope.listen(open, "click", () => {
     const input = shareId || find("roomId").value.trim();
@@ -885,7 +896,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
         growEditor();
       }
       saveDraft();
-      feedback(ui('room.sendError'), true);
+      feedback(state.strict ? error.message : ui('room.sendError'), true);
     }
   }
   scope.listen(editor, "input", () => {

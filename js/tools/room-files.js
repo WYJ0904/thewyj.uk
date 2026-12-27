@@ -203,7 +203,9 @@ export function liveFiles(s, {remember, transfers, ui, valid, warn}) {
         for (let attempt=0;attempt<3;attempt++) {
           await waitIfPaused(job);
           check(epoch,signal);
-          const count=attempt===0 && live.direct(job.sender) ? directFrames : relayFrames;
+          // Keep a pause point for files that fit one large direct window.
+          const count=attempt===0 && live.direct(job.sender) && info.encrypted>directFrames*frameBytes
+            ? directFrames : relayFrames;
           end=Math.min(offset+count*frameBytes,info.encrypted);
           try { parts=await request(job,offset,end,count); break; }
           catch(e){ if (attempt===2 || signal.aborted) throw e; }

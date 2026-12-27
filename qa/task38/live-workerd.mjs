@@ -59,6 +59,8 @@ async function empty(){
 try{
   const create={action:'create',name:'synthetic',public_key:host.public_key,privacy:false,invite,password,title:'test',secure:false,minutes:10};
   await post({...create,protocol:'legacy'},400);
+  await post({...create,policy:'direct-v1',privacy:true},400);
+  await post({...create,policy:'unknown'},400);
   await post({...create,content:'test'},400);
   const {ticket}=await post(create);
   ws=new WebSocket(path().replace('http','ws'),'aeris.live.v1.00',{origin,handshakeTimeout:5000});
@@ -71,6 +73,7 @@ try{
   ws.send('+');
   await post({action:'resume'},403,'');
   await post({action:'refresh'},403,'');
+  await post({action:'refresh',policy:'direct-v1'},403);
   assert.ok((await post({action:'refresh'})).renewed);
   await exchange();
   await empty();

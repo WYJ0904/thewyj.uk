@@ -7,6 +7,17 @@ const k = await pgp.unlock(a);
 a.ownerFingerprint=a.fingerprint;
 const room={id:a.id,owner_id:a.member_id,epoch:3,members:[a]};
 const roster=await pgp.verifyRoster(a,room);
+test('a device and owner must agree on the signed invitation policy',async()=>{
+  for(const strict of [true,false]){
+    const b={id:a.id,strict,...await pgp.device()};
+    const {fragment}=await pgp.invitation(a.id,k,strict);
+    Object.assign(b,await pgp.enroll(b,fragment));
+    const pair={...room,members:[a,b]};
+    assert.ok((await pgp.verifyRoster(b,pair)).get(b.member_id).key);
+    await assert.rejects(pgp.verifyRoster({...b,strict:!strict},pair));
+    assert.equal((await pgp.verifyRoster({...a,strict:!strict},pair)).get(b.member_id).key,null);
+  }
+});
 test('transport purpose and destination cannot be changed',async()=>{
   const id=pgp.randomHex(16);
   const purpose='signal-v1:'+a.member_id;

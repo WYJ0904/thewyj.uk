@@ -82,6 +82,7 @@ export class LiveRooms {
   reserve({id, member, invite, create, resume}) {
     this.tick(Date.now());
     const room = this.rooms.get(id);
+    requireLive(!member.policy || (member.policy==='direct-v1' && (resume || member.privacy===false)));
     requireLive(this.tickets.size < 32, 'room_busy');
     if (create) {
       requireLive(!room && this.rooms.size < 32, 'room_busy');
@@ -90,6 +91,7 @@ export class LiveRooms {
       if (create.sponsor) requireLive(active.filter(r=>r.sponsor===create.sponsor).length < 4,'room_busy');
     } else {
       requireLive(room, 'room_closed');
+      requireLive(room.policy===member.policy);
       const recovering = room.pausedUntil && member.member_id===room.owner_id;
       requireLive(!room.pausedUntil || (recovering && resume==='resume') ||
         (!recovering && resume==='refresh'), 'room_busy');
@@ -145,11 +147,11 @@ export class LiveRooms {
       requireLive(!room && this.rooms.size < 32 && Date.parse(create.expires_at)>Date.now());
       // A fresh generation also separates packets across process restarts.
       const generation = crypto.getRandomValues(new Uint32Array(2));
-      room = {...create, privacy:member.privacy, owner_id:member.member_id, until:Date.parse(create.expires_at),
+      room = {...create, policy:member.policy, privacy:member.privacy, owner_id:member.member_id, until:Date.parse(create.expires_at),
         epoch:generation[0]*65536+(generation[1]&65535)+1, members:new Map(), clear:0};
       this.rooms.set(id, room);
     } else {
-      requireLive(room && room.until > Date.now());
+      requireLive(room && room.until > Date.now() && room.policy===member.policy);
       const recovering = room.pausedUntil && member.member_id===room.owner_id;
       requireLive(!room.pausedUntil || (recovering && resume && Date.now()<room.pausedUntil));
       const prior = recovering ? room.ownerSlot : room.members.get(member.member_id);
@@ -190,7 +192,7 @@ export class LiveRooms {
     const {id,title,owner_id,expires_at,max_messages,secure,files,clear,limit} = room;
     const epoch = ++room.epoch;
     const data = JSON.stringify({kind:'roster',room:{id,title,owner_id,expires_at,max_messages,
-      secure,files,clear,limit,privacy:room.privacy,epoch,invite_active:Boolean(room.invite),
+      secure,files,clear,limit,policy:room.policy,privacy:room.privacy,epoch,invite_active:Boolean(room.invite),
       members:[...room.members.values()].map(p=>publicMember(p.member))}});
     for (const target of room.members.values()) {
       if (room.epoch!==epoch) break;
@@ -282,7 +284,7 @@ export class LiveRooms {
       return;
     }
     if (data instanceof ArrayBuffer) {
-      requireLive(room.files && data.byteLength>88 && data.byteLength<=16384);
+      requireLive(!room.policy && room.files && data.byteLength>88 && data.byteLength<=16384);
       const header = decode.decode(data.slice(0,88));
       requireLive(/^[a-f0-9]{88}$/.test(header));
       const target = room.members.get(header.slice(0,32));
@@ -293,6 +295,7 @@ export class LiveRooms {
     requireLive(typeof data==='string' && data.length<=49152 && ++p.commands<=64);
     const m = JSON.parse(data);
     if (m.kind==='manage') return this.manage(p,m);
+    requireLive(!room.policy || m.kind==='signal');
     const target = room.members.get(m.to);
     if (!target || target===p || m.epoch!==room.epoch) return;
     if (m.kind==='signal' && (room.privacy || member.privacy || target.member.privacy)) return;

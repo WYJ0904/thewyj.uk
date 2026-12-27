@@ -15,12 +15,22 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
   let initial, busy, timer, heartbeat, offline = true, stopped = false, retries = 0;
   let join, privacy, refreshing = false;
   let networkDown=!navigator.onLine, lastChange=-Infinity;
+  const strict=device.strict===true;
   const peers = new Map();
+  // A roster change must not hide earlier relay use in this session.
+  let usedRelay=false;
+  function markRelay() {
+    if (!usedRelay) { usedRelay=true; changed(); }
+  }
+  function allDirect() {
+    return peers.size>0 && [...peers.values()].every(p=>p.direct);
+  }
   const waiting = new Map();
   const seen = new Map();
   const abort = new AbortController();
   const self = device.member_id;
   const auth = { id:device.id, member_id:self, token:device.token, protocol:'openpgp-v1' };
+  if (strict) auth.policy='direct-v1';
   const alive = () => !stopped && valid() && now()<expires;
   let lastRenewRequest=0, connectedAt=0;
   const online = () => alive() && !networkDown && !offline && ws?.readyState===1 && now()-last<35000;
@@ -51,10 +61,13 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     if (!alive() || ws?.readyState!==1 || ws.bufferedAmount>1024*1024) throw new Error(failure);
     ws.send(data);
   }
-  function transmit(target, data, relayOnly=false) {
+  function transmit(target, data, retry=false) {
     const peer=peers.get(target);
     if (!peer) throw new Error(failure);
-    if (!relayOnly && peer.send(data)) return;
+    if (strict && (retry || !allDirect())) { changed(); throw Error(failure); }
+    if (!retry && peer.send(data)) return;
+    if (strict) { changed(); throw Error(failure); }
+    markRelay();
     raw(data);
   }
   async function command(target, body, kind='control') {
@@ -65,7 +78,9 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     if (new TextEncoder().encode(text).length>4096) throw new Error(failure);
     const row=await pgp.seal({...device},key,pair,pgp.randomHex(16),text,undefined,kind+'-v1:'+target);
     check(stamp);
-    transmit(target,JSON.stringify({...row,kind,to:target}),kind==='signal');
+    const frame=JSON.stringify({...row,kind,to:target});
+    if (kind==='signal') raw(frame);
+    else transmit(target,frame);
   }
   function acknowledge(target,id) {
     return command(target,{ack:id});
@@ -86,6 +101,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     const value=await pgp.open(device,key,roster,{...m,member_id:sender},purpose);
     check(stamp);
     // Only authenticated deliveries receive receipts, including retries.
+    if (!from && m.kind!=='signal') markRelay();
     if (duplicate) return acknowledge(sender,id);
     if (seen.size>=32768) throw new Error(failure);
     if (delivery) {
@@ -109,6 +125,8 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     if (!Array.isArray(room?.members) || room.members.length>8 || room.id!==device.id ||
         !Number.isSafeInteger(room.epoch) || room.epoch<=device.epoch ||
         !Number.isFinite(Date.parse(room.expires_at)) || Date.parse(room.expires_at)<=now()) throw Error(failure);
+    if (room.policy!==(strict?'direct-v1':undefined) ||
+        (strict && (privacy || room.privacy!==false || room.members.some(m=>m.privacy!==false)))) throw Error(failure);
     const next=await pgp.verifyRoster(device,room,roster);
     if (revision!==sequence || !alive()) return;
     const untrusted=[...next.values()].some(m=>!m.key);
@@ -122,7 +140,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     if (!connectedAt) connectedAt=last;
     if (!untrusted) for (const [remote,m] of roster) {
       if (remote===self) continue;
-      const link=connectPeer({self,remote,privacy:privacy || room.privacy!==false || roster.get(room.owner_id).privacy!==false || m.privacy!==false,stun,
+      const link=connectPeer({self,remote,strict,privacy:privacy || room.privacy!==false || roster.get(room.owner_id).privacy!==false || m.privacy!==false,stun,
         signal:body=>command(remote,body,'signal'),
         receive:data=>{ if (peers.get(remote)===link) enqueue(data,remote); },
         changed:()=>{ if (online()) changed(); },
@@ -138,11 +156,13 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     if (!alive() || backlog>=128) return source?.close(4008);
     if (!from) last=now();
     if (data instanceof ArrayBuffer) {
+      if (strict && !from) return;
       if (data.byteLength<=88 || data.byteLength>16384) return;
       const header=decoder.decode(new Uint8Array(data,0,88));
       const sender=from || header.slice(0,32);
       if (online() && (!from || header.startsWith(self)) && peers.has(sender) &&
           parseInt(header.slice(32,48),16)===epoch && /^[0-9a-f]{88}$/.test(header)) {
+        if (!from) markRelay();
         chunk(sender,header.slice(48,80),parseInt(header.slice(80),16),data.slice(88));
       }
       if (!from && source.readyState===1) source.send('+');
@@ -161,6 +181,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
       return;
     }
     const update=!from && m.kind==='roster';
+    if (strict && !from && !update && m.kind!=='signal') return;
     if (update) { sequence++; retire(); }
     const rev=sequence;
     backlog++;
@@ -254,7 +275,8 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
   async function start(fields) {
     privacy=fields.privacy!==false;
     join=fields.action==='join'?fields:null;
-    await dial(fields);
+    // Privacy is a local constraint on resume, not part of the resume API.
+    await dial(fields.action==='resume'?{action:'resume'}:fields);
     const options={signal:abort.signal};
     heartbeat=setInterval(pulse,10000);
     window.addEventListener('online',()=>{
@@ -285,7 +307,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
         try {
           check(row.epoch);
           for (const to of targets) transmit(to,JSON.stringify({...row,to,kind}),retry);
-          timer=setTimeout(()=>retry?end(false):deliver(true),retry?8000:3500);
+          timer=setTimeout(()=>strict || retry ? end(false) : deliver(true),retry?8000:3500);
         } catch { end(false); }
       }
       deliver(false);
@@ -296,7 +318,8 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     get route(){
       if (!online() || !peers.size) return 'waiting';
       const n=[...peers.values()].filter(p=>p.direct).length;
-      return n===peers.size?'direct':n?'mixed':'relay';
+      if (strict) return n===peers.size?'direct':'blocked';
+      return n===peers.size && !usedRelay?'direct':n?'mixed':'relay';
     },
     manage(fields){ check(epoch); raw(JSON.stringify({kind:'manage',...fields})); },
     async sendChunk(to,id,offset,bytes,stamp,signal) {

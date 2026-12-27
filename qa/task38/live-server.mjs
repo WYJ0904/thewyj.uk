@@ -60,3 +60,26 @@ test('relay has no storage, logging, queues or hibernation dependencies', async 
   assert.equal(live.rooms.size,0);
   assert.equal(live.sockets.size,0);
 });
+
+test('direct-only coordinator rejects incompatible admission, renewal and all content frames',()=>{
+  const live=new LiveRooms();
+  const host={...owner,policy:'direct-v1'};
+  const guest={...peer,privacy:false,policy:'direct-v1'};
+  const a=connect(live,host,true);
+  assert.throws(()=>connect(live,peer));
+  assert.throws(()=>connect(live,{...guest,privacy:true}));
+  assert.throws(()=>live.reserve({id,member:owner,resume:'refresh'}));
+  assert.ok(live.reserve({id,member:host,resume:'refresh'}).renewed);
+  const b=connect(live,guest);
+  const {room}=JSON.parse(b.sent.at(-1));
+  assert.equal(room.policy,'direct-v1');
+  const before=b.sent.length;
+  for(const kind of ['data','clip','control']){
+    const frame={kind,to:guest.member_id,epoch:room.epoch,message_id:'f'.repeat(32)};
+    assert.throws(()=>live.receive(a,JSON.stringify(frame)),/room_input_invalid/);
+  }
+  const header=guest.member_id+room.epoch.toString(16).padStart(16,'0')+'f'.repeat(32)+'00000000';
+  assert.throws(()=>live.receive(a,new TextEncoder().encode(header+'x').buffer));
+  assert.equal(b.sent.length,before);
+  live.detach(a);
+});

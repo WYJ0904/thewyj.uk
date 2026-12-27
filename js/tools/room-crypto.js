@@ -78,22 +78,25 @@ export async function unlock(record) {
   return key;
 }
 
-export async function invitation(id, owner) {
+// Different signature domains keep a stripped or added policy marker from
+// turning a strict invitation into an automatic room (or vice versa).
+export async function invitation(id, owner, strict=false) {
   const { privateKey, publicKey } = await pgp.generateKey({ ...options, subkeys: [] });
-  const grant = await sign(owner, ["invite-v1", id, publicKey.getFingerprint()]);
+  const grant = await sign(owner, [strict ? "invite-direct-v1" : "invite-v1", id, publicKey.getFingerprint()]);
   const invite = randomHex(32);
   const fragment = [invite, owner.getFingerprint(), base64(privateKey.write()), base64(grant)].join(".");
-  return { invite, fragment };
+  return { invite, fragment: strict ? fragment+".direct-v1" : fragment };
 }
 
 export async function enroll(record, fragment) {
   try {
     const parts = fragment.split(".");
     const [invite, ownerFingerprint, encoded, signature] = parts;
+    if (record.strict && parts.pop()!=="direct-v1") throw new Error();
     if (parts.length !== 4 || !/^[a-f0-9]{64}$/.test(invite) || !/^[a-f0-9]{64}$/.test(ownerFingerprint)) throw new Error();
     const key = await pgp.readPrivateKey({ binaryKey: binary(encoded) });
     if (key.subkeys.length || key.getFingerprint() === ownerFingerprint) throw new Error();
-    const signatureBytes = await sign(key, ["device-v1", record.id, record.member_id, record.fingerprint]);
+    const signatureBytes = await sign(key, [record.strict ? "device-direct-v1" : "device-v1", record.id, record.member_id, record.fingerprint]);
     const proof = hex(bytes.encode(JSON.stringify([hex(key.toPublic().write()), hex(binary(signature)), hex(signatureBytes)])));
     return { invite, ownerFingerprint, proof };
   } catch {
@@ -130,8 +133,8 @@ export async function verifyRoster(record, room, previous) {
         const [grant, signature, proof] = JSON.parse(new TextDecoder().decode(unhex(member.proof)));
         const signer = await pgp.readKey({ binaryKey: unhex(grant) });
         if (signer.isPrivate() || signer.subkeys.length) throw new Error(ui('roomCrypto.signer'));
-        await verify(root, ["invite-v1", room.id, signer.getFingerprint()], unhex(signature));
-        await verify(signer, ["device-v1", room.id, id, fingerprint], unhex(proof));
+        await verify(root, [record.strict ? "invite-direct-v1" : "invite-v1", room.id, signer.getFingerprint()], unhex(signature));
+        await verify(signer, [record.strict ? "device-direct-v1" : "device-v1", room.id, id, fingerprint], unhex(proof));
       }
       await key.verifyPrimaryKey();
       await key.getEncryptionKey();

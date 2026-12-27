@@ -1,5 +1,7 @@
 import { translate } from '../core/locale.js?release=20261221-aeris-v70-accounts';
 export const roomClientCopy = {
+  'policy': ["请核对邀请与严格直连选项。严格直连不能同时启用隐私中继。","Match the direct-only option to the invitation. It cannot be combined with privacy relay.","招待と直接接続限定の選択を確認してください。中継専用との併用はできません。"],
+  'strictFailure': ["直连未建立或收件未全部确认。未通过中继补发。","Direct path unavailable or delivery unconfirmed. No relay retry.","直接接続または受信を確認できません。中継での再送はありません。"],
   'large': ["此浏览器无法暂存大附件密文","This browser cannot stage large encrypted attachments.","このブラウザでは大きな暗号化ファイルを一時保存できません"],
   'cleanup': ["本机密文清理未完成","Local ciphertext cleanup incomplete.","端末上の暗号化データの削除が未完了です"],
   'limit': ["文件过大或本机附件总量超过 500 MiB","File too large or local attachments exceed 500 MiB.","ファイルが大きすぎるか、端末の添付が合計500 MiBを超えています"],
@@ -147,7 +149,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     const members = Array.from(s.roster.values(), ({ member_id, name, fingerprint, last_seen, removed, key }) =>
       ({ member_id, name, fingerprint, last_seen, removed, verified: Boolean(key) }));
     onChange({ id, title, expires_at, max_messages, secure, owner, owner_id, member_id, inviteLink, members,
-      files: Boolean(s.files && s.room.files), transport:s.live.route, privacy:s.device.privacy || s.room.privacy, protected: s.protected, connection: s.connection, notice: s.notice,
+      files: Boolean(s.files && s.room.files), transport:s.live.route, strict:Boolean(s.device.strict), privacy:s.device.privacy || s.room.privacy, protected: s.protected, connection: s.connection, notice: s.notice,
       messages: Array.from(s.view.values()).map(m => ({ ...m })) });
   }
 
@@ -212,7 +214,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
 
   async function enter(device,pgp,fields) {
     const s=start(device,pgp);
-    const failure=ui('roomClient.unconfirmed');
+    const failure=ui(device.strict?'roomClient.strictFailure':'roomClient.unconfirmed');
     try {
       s.key=await pgp.unlock(device);
       check(s);
@@ -227,7 +229,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
             device.title=room.title;
             device.expires_at=room.expires_at;
             s.expiry=setTimeout(()=>void finish(s,ui('roomClient.expired')),Date.parse(room.expires_at)-Date.now());
-            if (fields.action!=='resume') {
+            if (!device.strict && fields.action!=='resume') {
               await saveDevice(device,true);
               s.saved=true;
               if (!active(s)) { await eraseRoom(device.key,device.member_id); check(s); }
@@ -268,7 +270,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
         transfers:rows=>{if(active(s))onTransfers?.(rows);},
         warn:text=>{s.notice=text;publish(s);}});
       await s.live.start(fields);
-      s.saved=true;
+      s.saved=!device.strict;
       check(s);
       forgetInvitation();
     } catch(error) {
@@ -281,37 +283,41 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     }
   }
 
-  async function resume(id,privacy=false) {
+  async function resume(id,privacy=false,strict=false) {
+    if (strict) throw Error(ui('roomClient.policy'));
     const device=await loadDevice(account()+':'+id);
     if (!device || !device.live) throw Object.assign(new Error(ui('roomClient.noKey')), {code:'room_key_missing'});
     if (privacy && !device.privacy) throw new Error(ui('roomClient.reopen'));
     await enter(device,await cryptoModule(),{action:'resume',privacy:device.privacy});
   }
 
-  async function join({link,password='',name='',privacy=false}) {
+  async function join({link,password='',name='',privacy=false,strict=false}) {
     const {id,fragment}=roomLink(link.trim());
+    if (strict!==fragment.endsWith('.direct-v1') || (privacy && strict)) throw Error(ui('roomClient.policy'));
     const identity=account();
     const key=identity+':'+id;
     const saved=await loadDevice(key);
     if (saved?.live) {
+      if (strict) throw Error(ui('roomClient.policy'));
       if (privacy && !saved.privacy) throw new Error(ui('roomClient.reopen'));
       return resume(id);
     }
     const pgp=await cryptoModule();
-    const device={...await pgp.device(),id,key,account:identity,privacy,live:true};
+    const device={...await pgp.device(),id,key,account:identity,privacy,strict,live:true};
     const {proof,ownerFingerprint,invite}=await pgp.enroll(device,fragment);
     device.ownerFingerprint=ownerFingerprint;
     await enter(device,pgp,{action:'join',proof,name:name.trim()||'访客',password,invite,public_key:device.public_key,privacy});
   }
 
-  async function create({title,name,password='',minutes,max_messages,secure,privacy=false}) {
+  async function create({title,name,password='',minutes,max_messages,secure,privacy=false,strict=false}) {
+    if (privacy && strict) throw Error(ui('roomClient.policy'));
     const identity=account();
     if (identity==='guest' && !bridge.trial) throw new Error(ui('roomClient.login'));
     const pgp=await cryptoModule();
     const id='r38_'+(identity==='guest'?'00'+pgp.randomHex(15):pgp.randomHex(16));
-    const device={...await pgp.device(),id,key:identity+':'+id,account:identity,privacy,live:true};
+    const device={...await pgp.device(),id,key:identity+':'+id,account:identity,privacy,strict,live:true};
     device.ownerFingerprint=device.fingerprint;
-    const {invite,fragment}=await pgp.invitation(id,await pgp.unlock(device));
+    const {invite,fragment}=await pgp.invitation(id,await pgp.unlock(device),strict);
     device.fragment=fragment;
     await enter(device,pgp,{action:'create',recovery:true,name:name?.trim()||'房主',title:title?.trim()||'临时聊天',
       password,invite,minutes,max_messages,secure:Boolean(secure),public_key:device.public_key,privacy});
@@ -321,6 +327,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     const s=current;
     check(s);
     if (!s.live.online() || !s.room || s.untrusted || s.roster.size<2) throw Error(ui('roomClient.verify'));
+    if (s.device.strict && s.live.route!=='direct') throw Error(ui('roomClient.strictFailure'));
     return s;
   }
   async function send(text,retryId) {
@@ -355,7 +362,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     const params={action};
     let fragment;
     if (action==='invite') {
-      const invitation=await s.pgp.invitation(s.device.id,s.key);
+      const invitation=await s.pgp.invitation(s.device.id,s.key,s.device.strict);
       params.invite=invitation.invite;
       fragment=invitation.fragment;
     }
@@ -366,7 +373,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     if (action==='leave' || action==='close') return finish(s,action==='leave'?ui('roomClient.leave'):ui('roomClient.close'));
     if (['invite','remove','revoke'].includes(action)) {
       s.device.fragment=fragment;
-      await saveDevice(s.device);
+      if (!s.device.strict) await saveDevice(s.device);
     }
   }
 
