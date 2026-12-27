@@ -73,23 +73,24 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     const peer=peers.get(sender);
     const stamp=epoch;
     if (!online() || !peer || m.epoch!==stamp || (from && m.to!==self) ||
-        !['signal','data','control'].includes(m.kind) || !idPattern.test(m.message_id) ||
+        !['signal','data','control'].includes(m.kind) || typeof m.message_id!=='string' || !idPattern.test(m.message_id) ||
         typeof m.ciphertext!=='string' || m.ciphertext.length>48000) return;
     const id=m.message_id;
     const identity=sender+':'+id;
-    if (seen.has(identity)) {
-      if (m.kind==='data' && seen.get(identity)==='data') await acknowledge(sender,id);
-      return;
-    }
+    const duplicate=seen.get(identity);
+    if (duplicate && (duplicate!=='data' || m.kind!=='data')) return;
     const purpose=m.kind==='data'?'text-v1':m.kind+'-v1:'+self;
     const value=await pgp.open(device,key,roster,{...m,member_id:sender},purpose);
     check(stamp);
+    // Only authenticated deliveries receive receipts, including retries.
+    if (duplicate) return acknowledge(sender,id);
     if (seen.size>=32768) throw new Error(failure);
-    seen.set(identity,m.kind);
     if (m.kind==='data') {
       message(sender,id,value);
+      seen.set(identity,m.kind);
       await acknowledge(sender,id);
     } else {
+      seen.set(identity,m.kind);
       const body=JSON.parse(value);
       if (m.kind==='signal') await peer.accept(body);
       else if (body.ack) {

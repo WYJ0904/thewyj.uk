@@ -99,6 +99,10 @@ export class LiveRooms {
         requireLive(!existing && room.members.size < 8, 'room_busy');
       }
     }
+    // Reissuing a ticket must not leave a second takeover capability alive.
+    for (const [key,t] of this.tickets) {
+      if (t.id===id && t.member.member_id===member.member_id) this.tickets.delete(key);
+    }
     const ticket = randomToken(32);
     this.tickets.set(ticket, { id, member, invite, create, resume, until: Date.now()+10000 });
     return {ticket};
@@ -208,12 +212,15 @@ export class LiveRooms {
     const {room,member,socket} = p;
     if (m.action==='leave') return this.detach(socket);
     if (member.member_id!==room.owner_id) return;
+    if (['invite','revoke','remove'].includes(m.action)) {
+      for (const [key,t] of this.tickets) if (t.id===room.id && !t.resume) this.tickets.delete(key);
+    }
     switch (m.action) {
       case 'close': return this.destroy(room);
       case 'clear': room.clear++; break;
       case 'secure': requireLive(typeof m.secure==='boolean'); room.secure=m.secure; break;
       case 'revoke': room.invite=''; break;
-      case 'invite': requireLive(token64.test(m.invite)); room.invite=m.invite; break;
+      case 'invite': requireLive(typeof m.invite==='string' && token64.test(m.invite)); room.invite=m.invite; break;
       case 'remove': {
         const victim = room.members.get(m.target);
         requireLive(victim && victim!==p);

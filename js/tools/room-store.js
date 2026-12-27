@@ -16,9 +16,10 @@ if (/^\/share\/room\/r38_[a-f0-9]{32}\/?$/.test(location.pathname) && location.h
   history.replaceState(history.state, "", location.pathname);
 }
 export function roomLink(input) {
+  if (typeof input !== "string" || input.length>8192) throw new Error(ui('roomStorage.invite'));
   const url = input === incoming?.pathname.split("/")[3] ? incoming : new URL(input, location.origin);
   const match = /^\/share\/room\/(r38_[a-f0-9]{32})\/?$/.exec(url.pathname);
-  if (url.origin !== location.origin || !match || !url.hash.startsWith("#invite=")) {
+  if (url.origin !== location.origin || url.search || url.username || url.password || !match || !url.hash.startsWith("#invite=")) {
     throw new Error(ui('roomStorage.invite'));
   }
   return { id: match[1], fragment: url.hash.slice(8) };

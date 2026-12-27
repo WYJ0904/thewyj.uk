@@ -683,6 +683,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
   scope.listen(open, "click", () => {
     const input = shareId || find("roomId").value.trim();
     if (!input) return feedback(ui('room.needLink'), true);
+    if (!shareId && input.includes("#invite=")) find("roomId").value = "";
     void connect("join", input);
   });
   scope.listen(find("roomId"), "input", () => { lost.hidden = discard.hidden = true; });

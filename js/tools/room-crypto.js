@@ -110,7 +110,8 @@ export async function verifyRoster(record, room, previous) {
   const owner = room.members.find(m => m.member_id === room.owner_id && !m.removed);
   if (!owner || room.id !== record.id || room.epoch < record.epoch) throw new Error(ui('roomCrypto.version'));
   const root = await pgp.readKey({ binaryKey: unhex(owner.public_key) });
-  if (root.getFingerprint() !== record.ownerFingerprint) throw new Error(ui('roomCrypto.owner'));
+  if ((previous?.size && previous.get(room.owner_id)?.fingerprint !== record.ownerFingerprint) ||
+      root.getFingerprint() !== record.ownerFingerprint) throw new Error(ui('roomCrypto.owner'));
   for (const member of room.members) {
     const id = member.member_id;
     if (typeof id !== "string" || !/^[a-f0-9]{32}$/.test(id) || seen.has(member.public_key)) {
