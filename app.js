@@ -5908,7 +5908,7 @@ async function boot() {
   const isTargetSwController = () => !("serviceWorker" in navigator)
     || !navigator.serviceWorker.controller
     || Boolean(navigator.serviceWorker.controller.scriptURL?.includes(ASSET_RELEASE));
-  if ("serviceWorker" in navigator) {
+  if (location.origin !== "https://thewyj.uk" && "serviceWorker" in navigator) {
     let swAttempts = 0;
     let swRetryTimer = 0;
     let swReloading = false;

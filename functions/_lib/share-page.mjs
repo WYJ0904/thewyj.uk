@@ -12,13 +12,13 @@ export function shareResponse(response, path) {
   if (!type || !response.ok || !response.headers.get('Content-Type')?.includes('text/html')) return response;
   const title = 'Aeris · ' + (titles.get(type) || '临时分享');
   const description = '请在 Aeris 打开链接。访问权限和有效期由分享者设置。';
-  const image = 'https://thewyj.uk/assets/brand/aeris-og.png';
+  const image = 'https://aeris.thewyj.uk/assets/brand/aeris-og.png';
   const meta = value => ({element(el) { el.setAttribute('content', value); }});
   const rewrite = new HTMLRewriter()
     .on('title', {element(el) { el.setInnerContent(title); }})
     .on('meta[property="og:title"],meta[name="twitter:title"]', meta(title))
     .on('meta[property="og:description"],meta[name="twitter:description"],meta[name="description"]', meta(description))
-    .on('meta[property="og:url"]', meta(type === 'transfer' ? 'https://thewyj.uk/transfer' : 'https://thewyj.uk/'))
+    .on('meta[property="og:url"]', meta(type === 'transfer' ? 'https://aeris.thewyj.uk/transfer' : 'https://aeris.thewyj.uk/'))
     .on('meta[property="og:image"]', meta(image))
     .on('link[rel="canonical"],link[rel="alternate"][hreflang],script[type="application/ld+json"],meta[name="robots"],meta[property="og:locale:alternate"]', {element(el) { el.remove(); }})
     .on('head', {element(el) {

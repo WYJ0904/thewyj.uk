@@ -835,7 +835,7 @@ export const access = {
   'download.services': ["），与网页端共用同一套账号、财务与通知保存服务。语音朗读由云端生成，不依赖设备语音包；OCR 模型随安装包提供，无需 Google Play Services。","). Uses the same account, ledger and notification archive as the web app. Speech is generated in the cloud without device voice packs. The included OCR model works without Google Play Services.","）。ウェブ版とアカウント、家計簿、通知保存サービスを共有します。読み上げ音声はクラウドで生成するため端末の音声パックは不要です。OCR モデルが同梱されており、Google Play 開発者サービスは不要です。"],
   'download.hashHint': ["下载后可用 SHA-256 校验安装包完整性。","Verify the downloaded app with its SHA-256 checksum.","ダウンロード後に SHA-256 でファイルの整合性を確認できます。"],
   'download.checking': ["正在核对版本信息…","Checking version…","バージョンを確認中…"],
-  'download.source': ["唯一官方安装包来源：thewyj.uk","Only official download source: thewyj.uk","公式の配布元は thewyj.uk のみです"],
+  'download.source': ["唯一官方安装包来源：aeris.thewyj.uk","Only official download source: aeris.thewyj.uk","公式の配布元は aeris.thewyj.uk のみです"],
   'download.current': ["当前版本","Current version","現在のバージョン"],
   'download.check': ["正在核对…","Checking…","確認中…"],
   'download.date': ["发布日期","Release date","公開日"],

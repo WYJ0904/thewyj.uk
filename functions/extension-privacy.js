@@ -46,7 +46,7 @@ const page = `<!doctype html>
 <p>The extension uses data only to capture, organize and transfer context as you request. It does not sell data or use it for ads, credit assessment, lending or unrelated purposes. Its use and transfer of user data follows the Chrome Web Store User Data Policy, including the Limited Use requirements. For privacy, access, correction or deletion requests, contact <a href="mailto:support@thewyj.uk">support@thewyj.uk</a>. Never email passwords, verification codes or keys.</p>
 </article>
 </main>
-<footer class="site-help-footer"><a href="https://www.thewyj.uk">© WYJ0904 · Aeris</a> · <a href="https://github.com/WYJ0904/thewyj.uk">AGPL-3.0-only</a></footer>
+<footer class="site-help-footer"><a href="https://thewyj.uk">© WYJ0904 · Aeris</a> · <a href="https://github.com/WYJ0904/thewyj.uk">AGPL-3.0-only</a></footer>
 </body></html>`;
 
 export function onRequestGet() {
