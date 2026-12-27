@@ -99,6 +99,8 @@ const TASK27_SHELL = ["/js/account/security-center.js?release=20261221-aeris-v70
 
 const TASK37_SHELL = ["/js/core/home-preferences.js?release=20261221-aeris-v70-accounts"];
 const TASK38_SHELL = [
+  "/js/tools/room-peer.js?release=20261221-aeris-v70-accounts",
+  "/js/tools/room-live.js?release=20261221-aeris-v70-accounts",
   "/js/tools/room-store.js?release=20261221-aeris-v70-accounts",
   "/js/tools/room-client.js?release=20261221-aeris-v70-accounts",
   "/js/tools/room-crypto.js?release=20261221-aeris-v70-accounts",
@@ -234,8 +236,8 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/membership/plans.js?release=20261221-aeris-v70-accounts": "1fd2059bf62c7fc2f618f057d6396d115a34d035db032564abedaae97f15c150",
   "/js/membership/recharge.js?release=20261221-aeris-v70-accounts": "548dec5dfbd41d19d8347ebbd4be110503b6a8ef9ae3aedd7bad06bbf7be9360",
   "/js/admin/formatters.js?release=20261221-aeris-v70-accounts": "f9b9b60b58ee41c9d26a23ee453cf4c8b990284dee004415535f8467a929395d",
-  "/tools.js?release=20261221-aeris-v70-accounts": "b024d57f063c43dae75ca258460f7b3cd2c9b12ffcfd83c34d083466d503b23b",
-  "/js/tools/catalog.js?release=20261221-aeris-v70-accounts": "0073afed9d32978329ffba041db7ba2fe905d8d82c1b73a8f81f32c199c6693f",
+  "/tools.js?release=20261221-aeris-v70-accounts": "e22cc1134bd2b71ee1756055b978311f1c8d98c0cfbba914dac9da00f2d4fa49",
+  "/js/tools/catalog.js?release=20261221-aeris-v70-accounts": "c0df7df94ad70bdc0ca5d3348acb4fe02fc72de987e54cd3927bce3fdf3630bc",
   "/js/tools/file.js?release=20261221-aeris-v70-accounts": "18ca1b25f2f44e5d3fcdca5804f5d57639721389d6a9edd35859d0e0af7249f2",
   "/js/tools/image.js?release=20261221-aeris-v70-accounts": "a8bb8289d7ab5501c2d8ee5fc9ee744252beebe8eb9cedabe20f68b1840ade41",
   "/js/tools/random.js?release=20261221-aeris-v70-accounts": "ea233b5083743d16dc3a90c484fa3f18fe0f866d2dca315aa7080be39da03df2",
@@ -268,12 +270,14 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/account/password-policy.js?release=20261221-aeris-v70-accounts": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
   "/js/account/password-fields.js?release=20261221-aeris-v70-accounts": "85ba696439d4e50554ab3b031278d9d991caf270aabc9531ceecd4dfc1e776f1",
   "/js/core/home-preferences.js?release=20261221-aeris-v70-accounts": "55d2c9d5970a1115b36e1feb96c6f988308e5387e41f07a143b03bc4b978f423",
-  "/js/tools/room-store.js?release=20261221-aeris-v70-accounts": "c97cab463e01c73f7afb9b5c64f2b8d86d0658c30f93e1c92da3ce052568ee78",
-  "/js/tools/room-client.js?release=20261221-aeris-v70-accounts": "3a0f84a30490e0e7bae12f74e95690992ee137a6cfe685bfd1e6b288891e8824",
-  "/js/tools/room-crypto.js?release=20261221-aeris-v70-accounts": "574bc8171335ab38304e0f8bab3360b61a831b88bde7ebb3e3504d54823962d7",
+  "/js/tools/room-peer.js?release=20261221-aeris-v70-accounts": "a0e9ea9b8f10e77d4cb4c2cc48bec8db9c04ac5d87971c2b1c61263576ad9d6e",
+  "/js/tools/room-live.js?release=20261221-aeris-v70-accounts": "5d3670c6c8afc56c623bd05eaea2a327ecfd7ab0d74fdb75d07b07615e765cd6",
+  "/js/tools/room-store.js?release=20261221-aeris-v70-accounts": "526e9d89a11ecffa301e145bd38a1d112186e4e158eda7b40ac0ba4f0dc42d5e",
+  "/js/tools/room-client.js?release=20261221-aeris-v70-accounts": "d03cc55b5873f11f8e40afdaa9b8272493fed24e350ccf29cc54a6f418fc94d1",
+  "/js/tools/room-crypto.js?release=20261221-aeris-v70-accounts": "7e298867a7ee7eccc5489352c6f0aeb1c76dc434ae1c7195294751c467dca2b2",
   "/js/tools/room-media.js?release=20261221-aeris-v70-accounts": "a3e4fc146d4761945f65f26f629eaf2940e5bcb3a2b58f4e90d532d2ec8cee70",
   "/js/tools/openpgp-6.3.3.js?release=20261221-aeris-v70-accounts": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7",
-  "/js/tools/room.js?release=20261221-aeris-v70-accounts": "a77b9e76406303c4cd3cb446ec4b18a6275ca7ac3fa863d8446ab0552d4e0f44",
+  "/js/tools/room.js?release=20261221-aeris-v70-accounts": "73813f85afe92a7ad3e32251191ee9815e3d6aadcf96c8f86be046d6166a1e25",
   "/js/language/study-plan.js?release=20261221-aeris-v70-accounts": "c2db8d22382693b3b1f8a8d2d06bff945627dc3ae21acba12f1b6946fe1536bf",
   "/js/language/study-planner-view.js?release=20261221-aeris-v70-accounts": "9439fd1a96fad2fc697996d97dca17f1c0ffe055cea99750b08435c663c1f214",
   "/js/tools/share-viewer.js?release=20261221-aeris-v70-accounts": "c6abc236090637f58bbfbe3907ee3bcea771527cc448e2dca21b9a479de8703d",
@@ -282,7 +286,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/tools/workflow-rule.js?release=20261221-aeris-v70-accounts": "d2694a32b1fa575fa0eb3e700144d44f0943a110dcbdb296de836cf64f6e85cb",
   "/js/tools/workflow-automation.js?release=20261221-aeris-v70-accounts": "32065ddd1fb355ab88fe1097588851f165ec9350d77d9999361d81b10329b056",
   "/js/account/event-copy.js?release=20261221-aeris-v70-accounts": "118d6728dd72aa8f11ec591bc82343041ec7efee2c2f67a31ade53a74feb81ae",
-  "/js/tools/catalog-locales.js?release=20261221-aeris-v70-accounts": "ac542447807b161524898b8330ec38b9c97d24e03d46b2b7156333da21c47567",
+  "/js/tools/catalog-locales.js?release=20261221-aeris-v70-accounts": "2f396d0a2484ee2188b476564109977a7e46901eebe2b9027f8802bc3aa65de3",
   "/js/core/locale.js?release=20261221-aeris-v70-accounts": "74afae07cbbfd4232739d5536e2963fdce4c0a7c2e161e598b40498deb6f9212",
   "/js/core/messages.js?release=20261221-aeris-v70-accounts": "e7c65d948dd20f310750882235bc78860548ccaa377fb4f1b3397ea6addb1d56",
   "/js/core/language-preference.js?release=20261221-aeris-v70-accounts": "581cb337a57e1a8f5f117a82b433be16b9bad86ee2e2242b3a3cf8d8db6b3eb6",
@@ -333,7 +337,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/knowledge/clip.js?release=20261221-aeris-v70-accounts": "fbd8845f906a4d7860c03131caf0c6e32c8a3db311a2bc509f43f4d43ab97e1d",
   "/js/knowledge/clip-doc.js?release=20261221-aeris-v70-accounts": "849a93b82172ace4a0e2a329382b82ddff25680fbdadd15a9c0ef26754e9214e"
 });
-const PUBLICATION_HASH = "1d128dc7dc701c36e25fa45d8d75a65dfe0b15044bd9f7c6a4c4e80308fbe376";
+const PUBLICATION_HASH = "49d95004eae1851f8b7ef8d6e605832f9889332150c960c1d35ac203c9ccbb30";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

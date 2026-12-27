@@ -1155,70 +1155,6 @@ import { enhanceSelect } from "./js/core/design-system.js?release=20261221-aeris
     if (showMessage) setMessage(t('toolRun.cancelled'));
   }
 
-  function renderTemporaryClipboard(tool) {
-    byId("toolWorkbenchBody").innerHTML = `<div class="tool-form temporary-tool-form" data-workspace-kind="temporary-clipboard">
-      <div class="temporary-split-grid">
-        <section class="temporary-card temporary-send-card" aria-label="${escapeHtml(t('toolsUI.send'))}">
-          <div class="tool-pane-head"><span data-msg="toolsUI.sender">${escapeHtml(t('toolsUI.sender'))}</span><small data-msg="toolsUI.six">${escapeHtml(t('toolsUI.six'))}</small></div>
-          <label class="tool-wide"><span data-msg="toolsUI.toSend">${escapeHtml(t('toolsUI.toSend'))}</span><textarea id="tempContent" maxlength="102400"></textarea></label>
-          <div class="tool-options"><label><span data-msg="toolsUI.duration">${escapeHtml(t('toolsUI.duration'))}</span><input id="tempMinutes" data-config="minutes" type="number" min="1" max="10080" value="10" /></label><label class="admin-checkbox"><input id="tempDestroy" data-config="destroy" type="checkbox" checked /> ${escapeHtml(t('toolsUI.destroy'))}</label></div>
-          <div class="tool-command-row"><button class="primary" id="createTempBtn" type="button" data-msg="toolsUI.generateCode">${escapeHtml(t('toolsUI.generateCode'))}</button></div>
-          <div class="temporary-result" id="temporaryResult"><span class="temporary-result-empty" data-msg="toolsUI.generatedHint">${escapeHtml(t('toolsUI.generatedHint'))}</span></div>
-        </section>
-        <section class="temporary-card temporary-read-card" aria-label="${escapeHtml(t('toolsUI.clipboard'))}">
-          <div class="tool-pane-head"><span data-msg="toolsUI.recipient">${escapeHtml(t('toolsUI.recipient'))}</span><small data-msg="toolsUI.cross">${escapeHtml(t('toolsUI.cross'))}</small></div>
-          <div class="temporary-inline-action">
-            <label><span data-msg="toolsUI.code">${escapeHtml(t('toolsUI.code'))}</span><input id="clipboardReadCode" inputmode="numeric" maxlength="6" placeholder="${escapeHtml(t('toolsUI.sixHint'))}" /></label>
-            <button class="primary" id="readClipboardBtn" type="button" data-msg="toolsUI.read">${escapeHtml(t('toolsUI.read'))}</button>
-          </div>
-          <pre class="share-output" id="clipboardReadOutput" data-msg="toolsUI.codeHint">${escapeHtml(t('toolsUI.codeHint'))}</pre>
-        </section>
-      </div>
-      ${renderConfigControls(tool.id)}
-    </div>`;
-    const clipDraftId = `tool:temporary:${tool.id}`;
-    const clipAttempt = createStableAttemptTracker();
-    const saveClipDraft = () => {
-      const content = byId("tempContent")?.value || "";
-      if (!content) { clearToolDraft(clipDraftId); return; }
-      saveToolDraft(clipDraftId, "temporary_clipboard", {
-        content,
-        minutes: byId("tempMinutes")?.value || "10",
-        destroy: Boolean(byId("tempDestroy")?.checked),
-      }, t('toolRun.clipboardDraft'), { ttlMs: 24 * 60 * 60 * 1000 });
-    };
-    const savedClipDraft = readToolDraft(clipDraftId)?.data;
-    if (savedClipDraft) {
-      if (typeof savedClipDraft.content === "string") byId("tempContent").value = savedClipDraft.content;
-      if (savedClipDraft.minutes) byId("tempMinutes").value = String(savedClipDraft.minutes);
-      if (typeof savedClipDraft.destroy === "boolean") byId("tempDestroy").checked = savedClipDraft.destroy;
-      setMessage(t('toolRun.restoredClip'));
-    }
-    ["tempContent", "tempMinutes", "tempDestroy"].forEach((fid) => {
-      byId(fid)?.addEventListener(fid === "tempDestroy" ? "change" : "input", () => {
-        clipAttempt.reset();
-        saveClipDraft();
-      });
-    });
-    byId("createTempBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, t('toolRun.working'), async () => {
-      try {
-        const data = await bridge.api("/api/temporary/clipboard", {
-          content: byId("tempContent").value,
-          minutes: byId("tempMinutes").value,
-          destroy_after_read: byId("tempDestroy").checked,
-        }, { headers: { "X-Idempotency-Key": clipAttempt.current() } });
-        clipAttempt.reset();
-        clearToolDraft(clipDraftId);
-        const url = shareUrl("clipboard", data.clipboard.code); renderTemporaryResult(byId("temporaryResult"), t('toolRun.connection'), data.clipboard.code, url); setMessage(t('toolRun.valid',{a:bridge.formatDate(data.clipboard.expires_at)}));
-      } catch (error) { setMessage(`${error.message}${byId("tempContent").value ? t('toolRun.kept') : ""}`, true); }
-    }));
-    byId("readClipboardBtn").addEventListener("click", (event) => withButtonPending(event.currentTarget, t('account.fetch'), async () => {
-      try { const data = await bridge.publicApi("/api/share/clipboard/read", { code: byId("clipboardReadCode").value }); byId("clipboardReadOutput").textContent = data.clipboard.content; setMessage(data.clipboard.destroyed ? t('toolRun.destroyed') : t('toolRun.read')); }
-      catch (error) { setMessage(error.message, true); }
-    }));
-    bindConfigControls();
-  }
-
   function qrStructuredFields(kind) {
     if (kind === "url") return `<label class="tool-wide"><span>${escapeHtml(t('toolRun.url'))}</span><input id="qrUrl" data-config="url" inputmode="url" placeholder="https://example.com" /></label>`;
     if (kind === "wifi") return `<div class="tool-options tool-wide">
@@ -1374,13 +1310,12 @@ import { enhanceSelect } from "./js/core/design-system.js?release=20261221-aeris
   function renderTemporaryRoom(tool) {
     const body = byId("toolWorkbenchBody");
     body.innerHTML = '<div id="roomWorkspace" data-workspace-kind="temporary-room"></div>' + renderConfigControls(tool.id);
-    activeRoom = mountTemporaryRoom({ root: byId("roomWorkspace"), bridge, showQrCode });
+    activeRoom = mountTemporaryRoom({ root: byId("roomWorkspace"), bridge, showQrCode, clipboard: tool.id === "temporary-clipboard" });
     bindConfigControls();
   }
 
   function renderTemporaryTool(tool) {
     if (tool.id === "temporary-text") renderTemporaryText(tool);
-    else if (tool.id === "temporary-clipboard") renderTemporaryClipboard(tool);
     else if (tool.id === "temporary-qr") renderTemporaryQr(tool);
     else renderTemporaryRoom(tool);
   }

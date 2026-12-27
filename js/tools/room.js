@@ -3,7 +3,17 @@ import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-acco
 export const roomCopy = {
   'pending': ["等待同步","Waiting to sync","同期待ち"],
   'sending': ["正在发送","Sending","送信中"],
-  'saved': ["服务端已保存","Saved on server","サーバーに保存済み"],
+  'saved': ["已送达","Delivered","配信済み"],
+  'privacy': ["隐私模式 · 仅使用加密中继","Privacy mode · Encrypted relay only","プライバシー保護・暗号化中継のみ"],
+  'network': ["默认优先直连，对方可能看到你的 IP。中继可向对方隐藏 IP，中继服务仍可看到连接信息。","Direct connections may reveal your IP to peers. Relay hides it from peers, but the relay sees connection metadata.","直接接続では相手に IP が見える場合があります。中継でも中継サービスには接続情報が見えます。"],
+  'direct': ["P2P 直连","P2P direct","P2P 直接接続"],
+  'relay': ["加密中继","Encrypted relay","暗号化中継"],
+  'mixed': ["直连与中继","Direct and relay","直接接続と中継"],
+  'alone': ["等待对方加入","Waiting for a peer","参加待ち"],
+  'localOnly': ["仅双方在线时传送。房主退出或断开后房间关闭，刷新不能恢复消息。","Both devices must be online. The room ends when the host disconnects. Reloading loses messages.","双方がオンラインの間のみ送信できます。ホスト切断で終了し、再読み込みでメッセージは失われます。"],
+  'clip': ["用邀请链接连接两台设备，在聊天框粘贴文字，接收端点「复制」。","Connect both devices with the invitation link. Paste text in chat and select Copy on the receiving device.","招待リンクで端末を接続し、チャットにテキストを貼り付けます。受信側でコピーしてください。"],
+  'copiedText': ["已复制","Copied","コピーしました"],
+  'retired': ["旧版房间已停用，请使用新的加密邀请。","Older rooms are retired. Use a new encrypted invitation.","旧ルームは終了しました。新しい暗号化招待を使用してください。"],
   'failed': ["发送失败","Send failed","送信失敗"],
   'expired': ["已过期","Expired","期限切れ"],
   'seconds': ["剩余 {count} 秒","{count}s left","残り{count}秒"],
@@ -31,7 +41,7 @@ export const roomCopy = {
   'qr': ["显示邀请二维码","Show invitation QR code","招待用QRコードを表示"],
   'newInvite': ["生成新邀请","Create new invitation","新しい招待を作成"],
   'warning': ["链接与二维码仅交给信任的人。如有密码，请另行发送。","Share the link and QR code only with people you trust. Send the password separately, if set.","リンクとQRコードは信頼できる相手にのみ共有してください。パスワードは別途送ってください。"],
-  'limit': ["每批最多 10 个附件，房间内最多 500 MiB 密文。访客上传也会使用房主的文件额度和每日次数。","Up to 10 attachments per batch and 500 MiB of encrypted data per room. Guest uploads also count toward the owner’s storage and daily upload limits.","添付は1回10件まで、暗号化データは1ルーム500 MiBまでです。ゲストによるアップロードもオーナーの容量と1日の回数に含まれます。"],
+  'limit': ["每批最多 10 个附件，接收时发送方须在线。","Up to 10 attachments per batch. The sender must remain online.","1回10件まで。受信時は送信者の接続が必要です。"],
   'protectionHint': ["保护无法阻止外部拍摄或收回对方已保存的内容。","Protection cannot prevent external recording or remove copies others have saved.","別の機器での撮影や相手が保存済みのコピーの回収はできません。"],
   'license': ["OpenPGP.js 许可与源码","OpenPGP.js license and source","OpenPGP.js のライセンスとソースコード"],
   'members': ["成员","Members","メンバー"],
@@ -104,14 +114,14 @@ export const roomCopy = {
   'created': ["新邀请已生成。","New invitation created.","新しい招待を作成しました。"],
   'revokeHint': ["撤销后，旧链接和二维码立即失效。现有成员仍可访问。","The old link and QR code will stop working immediately. Current members will retain access.","以前のリンクとQRコードはすぐに無効になります。現在のメンバーは引き続きアクセスできます。"],
   'revoked': ["旧邀请已撤销。","Previous invitation revoked.","以前の招待を取り消しました。"],
-  'clearHint': ["清空后，所有成员都无法再从服务器获取这些留言。已另存的副本无法收回。","No one will be able to retrieve these messages from the server. Copies already saved cannot be removed.","全員がサーバーからメッセージを取得できなくなります。保存済みのコピーは回収できません。"],
+  'clearHint': ["清空在线成员的消息窗口。已另存的副本无法收回。","Clear messages on connected devices. Saved copies cannot be recalled.","接続中の端末のメッセージを消去します。保存済みのコピーは回収できません。"],
   'cleared': ["房间已清空。","Room cleared.","ルームのメッセージを削除しました。"],
   'closeHint': ["房间关闭后所有成员都无法访问。此操作无法撤销。","Closing this room removes access for all members. This cannot be undone.","ルームを閉じると全員がアクセスできなくなります。この操作は取り消せません。"],
   'leaveHint': ["退出将删除本机房间密钥和待发消息。再次加入需要新邀请，不能恢复历史消息。","Leaving deletes this device’s room key and pending messages. Rejoining requires a new invitation and will not restore history.","退出するとこの端末のルーム鍵と送信待ちのメッセージが削除されます。再参加には新しい招待が必要で、履歴は復元できません。"],
   'removeWarn': ["移除“{name}”后，该设备将无法获取后续消息。已保存的消息无法收回。","Removing “{name}” blocks future messages on that device. Saved messages cannot be recalled.","「{name}」を削除すると、その端末で今後のメッセージを取得できなくなります。保存済みのメッセージは回収できません。"],
   'remove': ["移除成员","Remove member","メンバーを削除"],
   'removed': ["成员已移除，旧邀请已失效。","Member removed. Previous invitation invalidated.","メンバーを削除し、以前の招待を無効にしました。"],
-  'reportHint': ["举报“{name}”时仅提交成员标识与原因，不提交聊天正文。","Reporting “{name}” sends only the member ID and reason. Chat text is excluded.","「{name}」を通報する際に送信するのはメンバーIDと理由のみです。チャットの本文は送信しません。"],
+  'reportHint': ["将对“{name}”的举报原因加密发送给在线房主，不含聊天正文。","Send the report reason about “{name}” to the online host, without chat text.","「{name}」の通報理由だけをオンラインのホストに暗号化して送信します。"],
   'submit': ["提交举报","Submit report","通報する"],
   'reported': ["举报已提交。","Report submitted.","通報を送信しました。"],
   'verify': ["成员设备尚未通过验证，暂时不能重试。","Member devices are unverified. Retry is unavailable.","メンバーの端末が未確認のため、再試行できません。"],
@@ -141,9 +151,13 @@ const remaining = (end) => {
   return ui('room.hours',{hours:Math.floor(seconds/3600),minutes:Math.floor(seconds/60)%60});
 };
 
-function setupView(shareId) {
+function setupView(shareId,clipboard) {
+  const privacyOption = id => `<label class="chat-option"><input type="checkbox" id="${id}" /> <span data-msg="room.privacy">${escapeHtml(ui('room.privacy'))}</span></label>
+    <small data-msg="room.network">${escapeHtml(ui('room.network'))}</small>`;
   const legacy = shareId && !encryptedId.test(shareId);
-  return `<div class="chat-start">
+  return `<p class="room-invite-note" data-msg="room.localOnly">${escapeHtml(ui('room.localOnly'))}</p>
+  ${clipboard ? `<p class="room-invite-note" data-msg="room.clip">${escapeHtml(ui('room.clip'))}</p>` : ""}
+  <div class="chat-start">
     ${shareId ? "" : `<section class="temporary-card">
       <h3 data-msg="toolsUI.roomCreate">${escapeHtml(t('toolsUI.roomCreate'))}</h3>
       <label><span data-msg="toolsUI.roomName">${escapeHtml(t('toolsUI.roomName'))}</span><input id="roomTitle" maxlength="60" autocomplete="off" data-msg="placeholder=toolsUI.roomTitle" placeholder="${escapeHtml(t('toolsUI.roomTitle'))}" /></label>
@@ -155,6 +169,7 @@ function setupView(shareId) {
       <label><span data-msg="toolsUI.password">${escapeHtml(t('toolsUI.password'))}</span><input id="tempPassword" type="password" maxlength="128" autocomplete="new-password" /></label>
       <label class="chat-option"><input id="roomSecure" type="checkbox" data-config="secure" /> <span data-msg="toolsUI.screen">${escapeHtml(t('toolsUI.screen'))}</span></label>
       <small data-msg="toolsUI.screenHint">${escapeHtml(t('toolsUI.screenHint'))}</small>
+      ${privacyOption("roomPrivate")}
       <button class="primary" id="createTempBtn" type="button" data-msg="toolsUI.encrypt">${escapeHtml(t('toolsUI.encrypt'))}</button>
     </section>`}
     <section class="${shareId ? "chat-join" : "temporary-card"}">
@@ -164,6 +179,7 @@ function setupView(shareId) {
       ${legacy ? "" : `<label><span data-msg="toolsUI.author">${escapeHtml(t('toolsUI.author'))}</span><input id="joinRoomAuthor" maxlength="30" autocomplete="off" data-msg="placeholder=toolsUI.guest" placeholder="${escapeHtml(t('toolsUI.guest'))}" /></label>`}
       <label><span data-msg="share.password">${escapeHtml(t('share.password'))}</span><input id="roomPassword" type="password" autocomplete="off" maxlength="128" /></label>
       <small data-msg="${legacy ? 'room.legacyHint' : 'toolsUI.joinHint'}">${legacy ? ui('room.legacyHint') : t('toolsUI.joinHint')}</small>
+      ${privacyOption("joinPrivate")}
       <button class="${shareId ? "primary" : "button-secondary"}" type="button" id="openRoomBtn" data-msg="${legacy ? 'room.view' : 'toolsUI.reopen'}">${legacy ? ui('room.view') : t('toolsUI.reopen')}</button>
       <button id="discardLostRoomBtn" type="button" class="button-secondary" hidden data-msg="room.discard">${escapeHtml(ui('room.discard'))}</button>
       <button id="closeLostRoomBtn" type="button" class="button-ghost" hidden data-msg="room.lost">${escapeHtml(ui('room.lost'))}</button>
@@ -264,14 +280,15 @@ function bubble(message, mine) {
     <footer>${!mine && !invalid ? `<strong dir="auto">${escapeHtml(message.name)}</strong>` : ""}
       <time datetime="${date.toISOString()}" title="${formatDateTime(date,{dateStyle:'short',timeStyle:'medium'})}">${clock(date)}</time>
       ${mine && !invalid ? `<span>${statusText[message.status] || ""}</span>` : ""}
-      ${failed ? `<button class="button-ghost" type="button">${escapeHtml(ui('common.retry'))}</button>` : ""}
+      ${!invalid && !message.file ? `<button type="button" class="button-ghost" data-copy-text>${escapeHtml(ui('transfer.copy'))}</button>` : ""}
+      ${failed && !message.file ? `<button class="button-ghost" type="button">${escapeHtml(ui('common.retry'))}</button>` : ""}
     </footer>
   </article>`;
 }
 
-export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
+export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", clipboard = false }) {
   const scope = createMotionScope();
-  root.innerHTML = setupView(shareId) + conversation() + mediaDialogs();
+  root.innerHTML = setupView(shareId,clipboard) + conversation() + mediaDialogs();
   const find = (id) => root.querySelector("#" + id);
   const chat = find("roomChat");
   const info = find("roomInfo");
@@ -530,7 +547,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
               `<details><summary>${escapeHtml(ui('room.fingerprint'))}</summary><code>${escapeHtml(member.fingerprint)}</code></details>`}
           </div>
           ${self ? "" : `<div class="chat-actions">
-            <button type="button" class="button-ghost" data-room-report="${id}">${escapeHtml(ui('room.report'))}</button>
+            ${!isOwner && member.member_id !== state.owner_id ? `            <button type="button" class="button-ghost" data-room-report="${id}">${escapeHtml(ui('room.report'))}</button>` : ""}
             ${isOwner ? `<button type="button" class="button-secondary" data-room-remove="${id}">${escapeHtml(ui('clip.remove'))}</button>` : ""}
           </div>`}
         </div>`;
@@ -566,9 +583,9 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
     const people = state.members.filter(m => !m.removed);
     find("roomInfoBtn").querySelector("span").textContent = state.legacy ? ui('room.info') : people.length;
     find("roomInfoBtn").setAttribute("aria-label", state.legacy ? ui('room.details') : ui('room.people',{count:people.length}));
-    find("postRoomBtn").disabled = people.some(member => !member.verified);
+    find("postRoomBtn").disabled = state.connection !== "online" || people.length < 2 || people.some(member => !member.verified);
     const connection = state.legacy ? ui('room.readonly') : ({
-      online: ui('room.online'), offline: navigator.onLine ? ui('room.reconnect') : ui('room.offline'), connecting: ui('room.waiting'),
+      online: state.transport === 'waiting' ? ui('room.alone') : ui('room.' + state.transport), offline: navigator.onLine ? ui('room.reconnect') : ui('room.offline'), connecting: ui('room.waiting'),
     })[state.connection];
     if (find("roomSyncStatus").textContent !== connection) find("roomSyncStatus").textContent = connection;
     const capture = state.legacy ? "" : protection();
@@ -591,18 +608,6 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
     if (info.open) updateInfo();
   }
 
-  async function readLegacy(id, password) {
-    const session = current;
-    const { room } = await bridge.publicApi("/api/share/room/read", { id, password }, { timeoutMs: 12000 });
-    if (session !== current) return;
-    showRoom({
-      ...room, title: ui('room.older'), legacy: true, owner: false, members: [],
-      messages: room.messages.map(item => ({
-        message_id: item.id, member_id: "legacy", created_at: item.created_at, name: item.author, text: item.message, status: "saved",
-      })),
-    });
-  }
-
   async function connect(mode, input = "") {
     if (busy || chat.open) return;
     if (mode === "create" && (!find("tempMinutes").reportValidity() || !find("roomMaxMessages").reportValidity())) return;
@@ -623,14 +628,15 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
           password: find("tempPassword").value,
           minutes: find("tempMinutes").valueAsNumber,
           max_messages: find("roomMaxMessages").valueAsNumber,
+          privacy: find("roomPrivate").checked,
           secure: find("roomSecure").checked,
         });
       } else if (mode === "resume" || (!shareId && encryptedId.test(input))) {
         await session.resume(input);
       } else if (!encryptedId.test(input) && /^[a-zA-Z0-9_-]+$/.test(input)) {
-        await readLegacy(input, find("roomPassword").value);
+        throw Error(ui('room.retired'));
       } else {
-        await session.join({ link: input, password: find("roomPassword").value, name: find("joinRoomAuthor").value.trim() || "访客" });
+        await session.join({ privacy: find("joinPrivate").checked, link: input, password: find("roomPassword").value, name: find("joinRoomAuthor").value.trim() || "访客" });
       }
       if (current === session) find("roomSetupStatus").textContent = "";
     } catch (error) {
@@ -829,6 +835,13 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
   scope.listen(messages, "click", event => {
     const button = event.target.closest("button");
     if (!button || button.hasAttribute("data-open-file")) return;
+    if (button.hasAttribute("data-copy-text")) {
+      const item = state.messages.find(m => m.message_id === button.closest("article").dataset.messageId);
+      if (item) void execute(button, async () => {
+        if (!await bridge.copyText(item.text)) throw Error(ui('room.copyError'));
+      }, ui('room.copiedText'));
+      return;
+    }
     if (find("postRoomBtn").disabled) return feedback(ui('room.verify'), true);
     void execute(button, () => current.retry(button.closest("article").dataset.messageId), ui('room.retry'));
   });
@@ -847,7 +860,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "" }) {
     editor.style.height = (editor.scrollHeight + 2) + "px";
   }
   async function send() {
-    const text = editor.value.trim();
+    const text = editor.value;
     if (!draft || !text || find("postRoomBtn").disabled) return editor.focus();
     if (new TextEncoder().encode(text).length > 4096) {
       feedback(ui('room.tooLong'), true);

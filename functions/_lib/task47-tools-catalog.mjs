@@ -127,7 +127,7 @@ const CATALOG_ROWS = Object.freeze({
     ["file-transfer", "文件传输", "大文件分片上传、断点续传与分享链接。"],
     ["temporary-text", "临时文本分享", "创建带密码、过期和访问次数限制的文本链接。"],
     ["temporary-file", "临时文件分享", "创建有期限和下载次数限制的文件链接。"],
-    ["temporary-clipboard", "临时剪贴板", "用六位连接码在设备间临时传递文本。"],
+    ["temporary-clipboard", "临时剪贴板", "通过加密邀请在在线设备间传递文本。"],
     ["temporary-qr", "临时二维码", "生成文本、网址、Wi-Fi、联系人或动态失效二维码。"],
     ["temporary-room", "临时留言房间", "创建限时加密房间，或通过邀请加入聊天。"],
   ],

@@ -4,7 +4,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {isAllowedPagesFile} from '../../scripts/stage_pages_deploy.mjs';
 import {guestSession} from '../../functions/_lib/task76-guest.mjs';
 
-export async function liveFixture(){
+export async function liveFixture(https=false){
   const config = JSON.parse(await readFile('wrangler.jsonc','utf8'));
   const {outputFiles} = await build({stdin:{contents:`
     import {onRequest} from './functions/api/[[path]].js';
@@ -24,7 +24,7 @@ export async function liveFixture(){
   const csp=(await readFile('_headers','utf8')).match(/Content-Security-Policy: (.+)/)[1].trim();
   const types={js:'text/javascript',html:'text/html',css:'text/css',png:'image/png',svg:'image/svg+xml',webmanifest:'application/manifest+json'};
   const mf = new Miniflare({modules:true,script:outputFiles[0].text,compatibilityDate:config.compatibility_date,
-    host:'127.0.0.1',log:new Log(LogLevel.ERROR),bindings,unsafeEphemeralDurableObjects:true,
+    https,host:'127.0.0.1',log:new Log(LogLevel.ERROR),bindings,unsafeEphemeralDurableObjects:true,
     durableObjects:{WYJ_LIVE_ROOMS:'LiveRooms'},d1Databases:['WYJ_DB'],r2Buckets:['WYJ_STORAGE'],
     serviceBindings:{ASSET:async req=>{
       const path=new URL(req.url).pathname.slice(1);
