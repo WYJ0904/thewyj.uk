@@ -47,14 +47,14 @@ export class LiveRooms {
         input.create.hash = await hashTemporaryPassword(input.password, this.env.WYJ_TASK14_TEMPORARY_SECRET);
       } else if (!input.resume) {
         requireLive(room && room.invite && room.invite === input.invite, 'invite_invalid');
-        requireLive(await verifyTemporaryPassword(input.password, room.hash, this.env.WYJ_TASK14_TEMPORARY_SECRET), 'invite_invalid');
+        requireLive(await verifyTemporaryPassword(input.password, room.hash, this.env.WYJ_TASK14_TEMPORARY_SECRET), 'share_password_invalid');
         requireLive(room === this.rooms.get(input.id), 'room_closed');
       }
       const result = this.reserve(input);
       this.schedule();
       return Response.json(result);
     } catch (error) {
-      const code = ['room_closed','invite_invalid','room_busy','member_invalid'].includes(error.message)
+      const code = ['room_closed','invite_invalid','room_busy','member_invalid','share_password_invalid'].includes(error.message)
         ? error.message : 'room_input_invalid';
       return Response.json({code}, {status:code==='room_busy'?429:403});
     }

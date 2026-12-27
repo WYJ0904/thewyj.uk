@@ -83,7 +83,8 @@ export async function accessLiveRoom(context, account) {
   }
   const res = await stub.fetch(route,{method:'POST',body:JSON.stringify(payload)});
   const result = await res.json();
-  if (!res.ok) throw new Task14Error('房间已关闭、繁忙或邀请无效',res.status,result.code);
+  if (!res.ok) throw new Task14Error(result.code==='share_password_invalid' ? '访问密码错误' :
+    '房间已关闭、繁忙或邀请无效', res.status, result.code);
   // Only operator-configured STUN. No built-in public provider or static TURN credentials.
   const stun = String(env.WYJ_LIVE_STUN || '').split(',').filter(s=>/^stun:(?:[a-z0-9.-]+|\[[a-f0-9:]+\]):[0-9]{1,5}$/i.test(s)).slice(0,2);
   return Response.json({ok:true,...result,stun},{headers:{'Cache-Control':'private, no-store'}});

@@ -640,6 +640,10 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
       if (current === session) find("roomSetupStatus").textContent = "";
     } catch (error) {
       if (session !== current) return;
+      if (error.code === "share_password_invalid") {
+        find("roomPassword").value = "";
+        find("roomPassword").focus();
+      }
       if (shareId && ["invite_invalid","invite_revoked","room_closed","room_expired","room_not_found"].includes(error.code)) {
         find("roomPassword").value = "";
         open.closest(".chat-join").hidden = true;

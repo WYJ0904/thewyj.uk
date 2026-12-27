@@ -153,7 +153,8 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     if (!s) return;
     s.live?.stop();
     if (s.saved) void eraseRoom(s.device.key,s.device.member_id);
-    forgetInvitation();
+    // A wrong access password can be corrected on the same stripped URL.
+    if (s.room) forgetInvitation();
     current = null;
     s.controller.abort();
     s.files?.reset();
@@ -268,7 +269,10 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
       check(s);
       forgetInvitation();
     } catch(error) {
-      if (current===s) stopCurrent();
+      if (current===s) {
+        stopCurrent();
+        if (['invite_invalid','invite_revoked','room_closed','room_expired'].includes(error.code)) forgetInvitation();
+      }
       if (fields.action==='resume' && ['room_closed','member_invalid'].includes(error.code)) await eraseRoom(device.key,device.member_id);
       throw error;
     }
@@ -369,7 +373,7 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
     downloadFile:(...args)=>ready().files.downloadFile(...args),
     pauseDownload:(...args)=>current?.files.pauseDownload(...args),
     controlUpload:(...args)=>current.files.controlUpload(...args),
-    dispose(){ disposed=true;stopCurrent(); },
+    dispose(){ disposed=true;stopCurrent();forgetInvitation(); },
     recent:()=>recentRooms(account()),
     async report(target,reason) {
       const s=ready();
