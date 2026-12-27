@@ -63,5 +63,10 @@
   },
   "dependencies": {
     "openpgp": "6.3.3"
+  },
+  "overrides": {
+    "miniflare": {
+      "undici": "7.30.5"
+    }
   }
 }
