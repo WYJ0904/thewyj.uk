@@ -1,6 +1,8 @@
 import { translate } from '../core/locale.js?release=20261221-aeris-v70-accounts';
 import { t as commonText } from '../core/i18n.js?release=20261221-aeris-v70-accounts';
 export const mediaCopy = {
+  'pause': ["暂停","Pause","一時停止"],
+  'resume': ["继续","Resume","再開"],
   'add': ["添加附件","Attach","添付"],
   'photos': ["图片与视频","Photos and videos","写真と動画"],
   'files': ["普通文件","Files","ファイル"],
@@ -19,7 +21,7 @@ export const mediaCopy = {
   'remove': ["移除 {name}","Remove {name}","{name}を削除"],
   'limit': ["一次最多选择 10 个文件。","Select up to 10 files at once.","一度に選択できるファイルは10件までです。"],
   'size': ["每个文件应为 1 字节至 128 MiB。","Each file must be between 1 byte and 128 MiB.","ファイルのサイズは1バイト以上128 MiB以下にしてください。"],
-  'hint': ["保留原文件 · 单个最多 128 MiB · 加密完成前刷新需重选","Original files · Up to 128 MiB each · Select again if you refresh before encryption finishes","元のファイルを維持・各128 MiBまで・暗号化の完了前に再読み込みした場合は再選択が必要です"],
+  'hint': ["发送方需保持在线，刷新后需重选文件","Stay online while sharing. Reselect files after a reload.","送信中は接続を維持してください。更新後はファイルの再選択が必要です。"],
   'long': ["说明最多为 1024 字节","Captions can be up to 1024 bytes.","説明は1024バイトまでです"],
   'cancel': ["取消上传","Cancel upload","アップロードをキャンセル"],
   'reselect': [" · 刷新后需重选"," · Select again after reloading","・再読み込み後に再選択"],
@@ -327,10 +329,19 @@ export function mountRoomMedia({ find, scope, client, feedback, enter }) {
     find("roomZoom").textContent = ui('media.zoom');
     if (!viewer.open) { viewer.showModal(); enter(viewer); }
     stage.innerHTML = `<div class="room-loading"><button class="button-ghost room-action" aria-label="${escapeHtml(ui('media.stop'))}" type="button">${ring}${cross}</button>
+      <button type="button" class="button-ghost" data-pause>${escapeHtml(ui('media.pause'))}</button>
       <p role="status">${escapeHtml(ui('media.fetch'))}</p></div>`;
     stage.querySelector("button").onclick = exitViewer;
+    const pause=stage.querySelector("[data-pause]");
+    let paused=false;
+    pause.onclick=()=>{
+      paused=!paused;
+      client().pauseDownload(id,paused);
+      pause.textContent=ui(paused?'media.resume':'media.pause');
+    };
     const progress = (phase, value) => {
       if (controller.signal.aborted) return;
+      pause.hidden=value>=1;
       stage.querySelector("p").textContent = phase + " " + Math.floor(value * 100) + "%";
       stage.querySelector("circle").setAttribute("stroke-dashoffset", 100 - value * 100);
     };

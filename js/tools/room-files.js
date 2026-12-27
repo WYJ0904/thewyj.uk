@@ -1,0 +1,234 @@
+// File-v1 stays byte-compatible. A signed descriptor is an offer from an
+// online sender. The receiver grants one bounded window at a time.
+const frameBytes=16384-88;
+const windowBytes=frameBytes*24;
+const maxLocal=500*1024*1024;
+const small=8*1024*1024;
+const idPattern=/^[0-9a-f]{32}$/;
+
+// Large ciphertext lives only on the endpoint. Opaque scratch names are
+// independent of the original filename, room ID, and member identity.
+async function scratch(size, signal, unavailable) {
+  if (size<=small) {
+    let chunks=[];
+    return {
+      async write(bytes){chunks.push(bytes);},
+      async finish(){const blob=new Blob(chunks);chunks=[];return blob;},
+      async dispose(){chunks=[];},
+    };
+  }
+  const root=await navigator.storage?.getDirectory?.();
+  if (!root) throw Error(unavailable);
+  const dir=await root.getDirectoryHandle('aeris-live-cipher-v1',{create:true});
+  const name=crypto.randomUUID();
+  const handle=await dir.getFileHandle(name,{create:true});
+  let writer;
+  const dispose=async()=>{
+    if (writer) { await writer.abort().catch(()=>{});writer=null; }
+    await dir.removeEntry(name).catch(e=>{if(e.name!=='NotFoundError') throw e;});
+  };
+  try {
+    writer=await handle.createWritable();
+    signal.throwIfAborted();
+    return {
+      write:bytes=>writer.write(bytes),
+      async finish(){await writer.close();writer=null;return handle.getFile();},
+      dispose,
+    };
+  } catch(error){ await dispose(); throw error; }
+}
+
+export function liveFiles(s, {remember, transfers, ui, valid, warn}) {
+  const jobs=new Map(), offers=new Map(), downloads=new Map(), serving=new Set();
+  let working=false;
+  const {device,pgp,live,key}=s;
+  const error=()=>new Error(ui('roomClient.unavailable'));
+  const notify=()=>transfers([...jobs.values()].map(({id,name,phase,retry,progress})=>({id,name,phase,retry,progress})));
+  function dispose(store) {
+    if (store) void store.dispose().catch(()=>warn(ui('roomClient.cleanup')));
+  }
+  function check(epoch,signal) {
+    signal.throwIfAborted();
+    if (!valid() || !live.online() || device.epoch!==epoch || !s.room.files || s.untrusted) throw error();
+  }
+  function drop(id) {
+    const job=jobs.get(id);
+    job?.controller?.abort();
+    jobs.delete(id);
+    const offer=offers.get(id);
+    offer?.controller.abort();
+    dispose(offer?.store);
+    offers.delete(id);
+    const download=downloads.get(id);
+    download?.controller.abort();
+    downloads.delete(id);
+  }
+  function reset() {
+    for (const id of new Set([...jobs.keys(),...offers.keys(),...downloads.keys()])) drop(id);
+    notify();
+  }
+  async function prepare(job) {
+    const {id,epoch,file,thumb,caption}=job;
+    const controller=job.controller=new AbortController();
+    const {signal}=controller;
+    check(epoch,signal);
+    job.phase=ui('roomClient.encrypt');
+    notify();
+    const store=await scratch(file.size+1048576,signal,ui('roomClient.large'));
+    try {
+      const {row,info,blob}=await pgp.sealFile({...device},key,s.roster,id,file,caption,thumb,signal,store);
+      check(epoch,signal);
+      offers.set(id,{store,blob,controller,epoch});
+      job.phase=ui('roomClient.send');
+      notify();
+      await live.send(row);
+      check(epoch,signal);
+      remember({message_id:id,member_id:device.member_id,name:s.roster.get(device.member_id).name,
+        created_at:new Date().toISOString(),epoch,status:'saved',file:info,text:caption});
+      jobs.delete(id);
+    } catch(e) {
+      offers.delete(id);
+      dispose(store);
+      throw e;
+    }
+  }
+  function pump() {
+    const job=[...jobs.values()].find(j=>!j.retry);
+    if (working || !job) return;
+    working=true;
+    prepare(job).catch(e=>{
+      if (!jobs.has(job.id)) return;
+      job.retry=true;
+      job.phase=e.message || ui('roomClient.failed');
+    }).finally(()=>{working=false;notify();pump();});
+  }
+  function queueFiles(files,caption) {
+    if (!s.room.files || !files.length || files.length+jobs.size>10) throw Error(ui('roomClient.max'));
+    let bytes=0;
+    for (const {blob} of offers.values()) bytes+=blob.size;
+    for (const {file} of jobs.values()) bytes+=file.size;
+    for (const {file} of files) {
+      bytes+=file.size;
+      if (!file.size || file.size>s.room.limit || bytes>maxLocal) throw Error(ui('roomClient.limit'));
+    }
+    for (const {file,thumb} of files) {
+      const id=pgp.randomHex(16);
+      jobs.set(id,{id,epoch:device.epoch,name:file.name,file,thumb,caption,phase:ui('roomClient.queued')});
+    }
+    notify();
+    pump();
+  }
+
+  // Refuse arbitrary seeks and overlapping windows from a single requester.
+  async function control(peer,{pull,offset}) {
+    if (typeof pull!=='string' || !idPattern.test(pull)) return;
+    const source=offers.get(pull);
+    const token=peer+pull;
+    if (!source || serving.has(token) || serving.size>=4 || !Number.isSafeInteger(offset) ||
+        offset<0 || offset%windowBytes!==0 || offset>=source.blob.size) return;
+    const {epoch,blob,controller:{signal}}=source;
+    serving.add(token);
+    try {
+      check(epoch,signal);
+      const bytes=new Uint8Array(await blob.slice(offset,offset+windowBytes).arrayBuffer());
+      for (let i=0;i<bytes.length;i+=frameBytes) {
+        check(epoch,signal);
+        await live.sendChunk(peer,pull,offset+i,bytes.subarray(i,i+frameBytes),epoch,signal);
+      }
+    } finally { serving.delete(token); }
+  }
+  function chunk(peer,id,offset,data) {
+    const job=downloads.get(id);
+    const w=job?.window;
+    if (!w || job.sender!==peer || offset<w.start || offset>=w.end ||
+        (offset-w.start)%frameBytes || data.byteLength!==Math.min(frameBytes,w.end-offset)) return;
+    const n=(offset-w.start)/frameBytes;
+    if (w.parts[n]) return;
+    w.parts[n]=data;
+    if (++w.count===w.parts.length) w.done();
+  }
+  function request(job,start,end) {
+    const {id,sender,controller:{signal}}=job;
+    return new Promise((resolve,reject)=>{
+      const fail=()=>finish(error());
+      const timer=setTimeout(fail,6000);
+      const w=job.window={start,end,parts:new Array(Math.ceil((end-start)/frameBytes)),count:0,done:()=>finish()};
+      function finish(err) {
+        if (job.window!==w) return;
+        job.window=null;
+        clearTimeout(timer);
+        signal.removeEventListener('abort',fail);
+        if (err) reject(err); else resolve(w.parts);
+      }
+      signal.addEventListener('abort',fail,{once:true});
+      live.command(sender,{pull:id,offset:start}).catch(fail);
+    });
+  }
+  async function waitIfPaused(job) {
+    if (!job.paused) return;
+    const {signal}=job.controller;
+    signal.throwIfAborted();
+    await new Promise(resolve=>{
+      job.resume=resolve;
+      signal.addEventListener('abort',resolve,{once:true});
+    });
+    signal.removeEventListener('abort',job.resume);
+    job.resume=null;
+  }
+  async function receive(job,info,progress) {
+    const {epoch,controller:{signal}}=job;
+    const store=await scratch(info.encrypted,signal,ui('roomClient.large'));
+    try {
+      for (let offset=0;offset<info.encrypted;offset+=windowBytes) {
+        const end=Math.min(offset+windowBytes,info.encrypted);
+        let parts;
+        for (let attempt=0;attempt<3;attempt++) {
+          await waitIfPaused(job);
+          check(epoch,signal);
+          try { parts=await request(job,offset,end); break; }
+          catch(e){ if (attempt===2 || signal.aborted) throw e; }
+        }
+        check(epoch,signal);
+        await store.write(new Blob(parts));
+        progress(ui('roomClient.download'),end/info.encrypted);
+      }
+      await waitIfPaused(job);
+      check(epoch,signal);
+      const blob=await store.finish();
+      return await decrypt(job,info,blob,progress);
+    } finally { dispose(store); }
+  }
+  async function decrypt(job,info,blob,progress) {
+    const {controller:{signal},epoch,sender}=job;
+    check(epoch,signal);
+    progress(ui('roomClient.decrypt'),1);
+    const data=await pgp.openFile(key,s.roster.get(sender)?.key,info,blob,signal);
+    check(epoch,signal);
+    return data;
+  }
+  async function downloadFile(id,controller,progress) {
+    const item=s.view.get(id);
+    if (!item?.file || downloads.has(id) || downloads.size>=2) throw error();
+    const job={id,controller,sender:item.member_id,epoch:item.epoch};
+    check(job.epoch,controller.signal);
+    downloads.set(id,job);
+    try {
+      const mine=offers.get(id);
+      return mine ? await decrypt(job,item.file,mine.blob,progress) : await receive(job,item.file,progress);
+    } finally {downloads.delete(id);}
+  }
+  return {queueFiles,downloadFile,chunk,control,reset,drop,
+    pauseDownload(id,value) {
+      const job=downloads.get(id);
+      if (job) {job.paused=value;if(!value)job.resume?.();}
+    },
+    async controlUpload(id,cancel) {
+      const job=jobs.get(id);
+      if (!job) return;
+      if (cancel) drop(id);
+      else if (job.retry) {job.retry=false;job.phase=ui('roomClient.queued');}
+      notify();
+      pump();
+    },
+  };
+}

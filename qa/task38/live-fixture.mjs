@@ -2,6 +2,7 @@ import {build} from 'esbuild';
 import {Miniflare, Log, LogLevel} from 'miniflare';
 import {readFile,readdir} from 'node:fs/promises';
 import {isAllowedPagesFile} from '../../scripts/stage_pages_deploy.mjs';
+import {sessionStorageKey} from '../../functions/_lib/task12-crypto.mjs';
 import {guestSession} from '../../functions/_lib/task76-guest.mjs';
 
 export async function liveFixture(https=false){
@@ -42,6 +43,13 @@ export async function liveFixture(https=false){
       await db.exec((await readFile('cloudflare/migrations/'+file,'utf8')).replace(/\r?\n/g,' '));
     }
     const guest=await guestSession({env:{...bindings,WYJ_DB:db},request:new Request(origin)},true);
-    return {origin,db,bucket,cookie:guest.cookie.split(';')[0],close:()=>mf.dispose()};
+    const token=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','');
+    const now=new Date().toISOString();
+    const id='fixture-live-38';
+    await db.prepare("INSERT INTO task12_users(id,username,username_normalized,password_hash,password_scheme,password_iterations,role,registered_at,created_at,updated_at) VALUES(?1,?1,?1,'','reset_required',0,'user',?2,?2,?2)").bind(id,now).run();
+    await db.prepare("INSERT INTO task12_sessions(token_digest,user_id,session_version,created_at,last_seen_at,expires_at,client_kind) VALUES(?1,?2,1,?3,?3,?4,'browser')").bind(await sessionStorageKey(token),id,now,new Date(Date.now()+3600000).toISOString()).run();
+    await db.prepare('INSERT INTO task27_security(user_id,password_age_start_at) VALUES(?1,?2)').bind(id,now).run();
+    await db.prepare("INSERT INTO task13_user_memberships (id,user_id,plan_code,starts_at,expires_at,is_lifetime,status,source,source_ref,created_by,metadata_json,created_at,updated_at) VALUES (?1,?1,'all_access_lifetime',?2,'',1,'active','fixture','qa','fixture','{}',?2,?2)").bind(id,now).run();
+    return {origin,db,bucket,token,cookie:guest.cookie.split(';')[0],close:()=>mf.dispose()};
   } catch(e){await mf.dispose();throw e}
 }

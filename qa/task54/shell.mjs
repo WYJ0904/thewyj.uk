@@ -8,7 +8,10 @@ export function task52Baseline(urls, release) {
   const retired = '/js/core/home-floating.js';
   assert.ok(!urls.some(url => url.split('?')[0] === retired));
   assert.equal(urls.filter(url => url === anchor).length, 1);
-  return urls.toSpliced(urls.indexOf(anchor) + 1, 0, retired + '?release=' + release);
+  const live = ['room-files','room-peer','room-live'].map(name => '/js/tools/'+name+'.js?release='+release);
+  const start = urls.indexOf(anchor)+1;
+  assert.deepEqual(urls.slice(start,start+3), live);
+  return urls.toSpliced(start, 3, retired + '?release=' + release);
 }
 
 const additions = [
@@ -55,8 +58,8 @@ export function checkArchitectureLayer(meta, release) {
   assert.deepEqual(meta.capsule, ["/js/core/status-capsule.js?release=" + release]);
   const previous = meta.required.filter(url => !meta.architecture.includes(url) && !meta.loading.includes(url) && !meta.capsule.includes(url) && !meta.rewards.includes(url) && !meta.learning.includes(url) && !meta.bills.includes(url));
   const keys = Object.keys(meta.integrity).filter(url => !meta.architecture.includes(url) && !meta.loading.includes(url) && !meta.capsule.includes(url) && !meta.rewards.includes(url) && !meta.learning.includes(url) && !meta.bills.includes(url));
-  assert.equal(previous.length,109);
-  assert.equal(keys.length,100);
+  assert.equal(previous.length,109+3);
+  assert.equal(keys.length,100+3);
   assert.equal(fingerprint(previous),'3e101b46353e81fca43c7de89ee9e03fde8f2f3ef77a9f16e670134ee5162567');
   assert.equal(fingerprint(keys),'f2f4e9b4783e6d98200117d4b00e1b46d9399a11beea513b2a4d625ee82ad823');
   assert.equal(meta.architecture.length,26 + 3 + 1);

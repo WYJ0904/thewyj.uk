@@ -99,6 +99,7 @@ const TASK27_SHELL = ["/js/account/security-center.js?release=20261221-aeris-v70
 
 const TASK37_SHELL = ["/js/core/home-preferences.js?release=20261221-aeris-v70-accounts"];
 const TASK38_SHELL = [
+  "/js/tools/room-files.js?release=20261221-aeris-v70-accounts",
   "/js/tools/room-peer.js?release=20261221-aeris-v70-accounts",
   "/js/tools/room-live.js?release=20261221-aeris-v70-accounts",
   "/js/tools/room-store.js?release=20261221-aeris-v70-accounts",
@@ -270,12 +271,13 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/account/password-policy.js?release=20261221-aeris-v70-accounts": "aa39ef05e893d18804e712ba56412001d57bcf2d36c6a1f545337cfa809a4edc",
   "/js/account/password-fields.js?release=20261221-aeris-v70-accounts": "85ba696439d4e50554ab3b031278d9d991caf270aabc9531ceecd4dfc1e776f1",
   "/js/core/home-preferences.js?release=20261221-aeris-v70-accounts": "55d2c9d5970a1115b36e1feb96c6f988308e5387e41f07a143b03bc4b978f423",
+  "/js/tools/room-files.js?release=20261221-aeris-v70-accounts": "0c6d970cab7ab2d89fe2a095067fe1d5e73155d01b0c15a1d0864b8f3f975c1d",
   "/js/tools/room-peer.js?release=20261221-aeris-v70-accounts": "a0e9ea9b8f10e77d4cb4c2cc48bec8db9c04ac5d87971c2b1c61263576ad9d6e",
   "/js/tools/room-live.js?release=20261221-aeris-v70-accounts": "5d3670c6c8afc56c623bd05eaea2a327ecfd7ab0d74fdb75d07b07615e765cd6",
   "/js/tools/room-store.js?release=20261221-aeris-v70-accounts": "526e9d89a11ecffa301e145bd38a1d112186e4e158eda7b40ac0ba4f0dc42d5e",
-  "/js/tools/room-client.js?release=20261221-aeris-v70-accounts": "d03cc55b5873f11f8e40afdaa9b8272493fed24e350ccf29cc54a6f418fc94d1",
-  "/js/tools/room-crypto.js?release=20261221-aeris-v70-accounts": "7e298867a7ee7eccc5489352c6f0aeb1c76dc434ae1c7195294751c467dca2b2",
-  "/js/tools/room-media.js?release=20261221-aeris-v70-accounts": "a3e4fc146d4761945f65f26f629eaf2940e5bcb3a2b58f4e90d532d2ec8cee70",
+  "/js/tools/room-client.js?release=20261221-aeris-v70-accounts": "75482ab1e07a2e78755d75894725501d764f1400ea7ea75d3b88b599c4ef3751",
+  "/js/tools/room-crypto.js?release=20261221-aeris-v70-accounts": "6e9933a8622e124e529d209aa19ce271fcae738acdb24209fdd53cc0475f7d2d",
+  "/js/tools/room-media.js?release=20261221-aeris-v70-accounts": "9f2e6d1aba3e28bb727d3483e3c41497ce5191d1b4f8570c112c119fd7495d25",
   "/js/tools/openpgp-6.3.3.js?release=20261221-aeris-v70-accounts": "5d63085d570ae5daf5541ea1fa862f49b051444f96650a03b640671fea739da7",
   "/js/tools/room.js?release=20261221-aeris-v70-accounts": "73813f85afe92a7ad3e32251191ee9815e3d6aadcf96c8f86be046d6166a1e25",
   "/js/language/study-plan.js?release=20261221-aeris-v70-accounts": "c2db8d22382693b3b1f8a8d2d06bff945627dc3ae21acba12f1b6946fe1536bf",
@@ -337,7 +339,7 @@ const TASK26_INTEGRITY = Object.freeze({
   "/js/knowledge/clip.js?release=20261221-aeris-v70-accounts": "fbd8845f906a4d7860c03131caf0c6e32c8a3db311a2bc509f43f4d43ab97e1d",
   "/js/knowledge/clip-doc.js?release=20261221-aeris-v70-accounts": "849a93b82172ace4a0e2a329382b82ddff25680fbdadd15a9c0ef26754e9214e"
 });
-const PUBLICATION_HASH = "49d95004eae1851f8b7ef8d6e605832f9889332150c960c1d35ac203c9ccbb30";
+const PUBLICATION_HASH = "bf7355cf5bdb26c2d3175417b286cbc6e8935d333c30e169fb4390085d528092";
 const PUBLICATION_CACHE = `${CACHE}-task26-${PUBLICATION_HASH.slice(0, 16)}`;
 const PUBLICATION_MARKER = "/__aeris/task26-publication";
 

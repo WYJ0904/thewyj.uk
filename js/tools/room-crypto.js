@@ -219,7 +219,7 @@ async function partDigest(blob) {
 
 // Keep bulk data in browser-managed Blobs. Only release a completed Blob
 // after the stream is exhausted, expected length checked and signer verified.
-async function collect(stream, limit, signal, onBytes) {
+async function collect(stream, limit, signal, onBytes, store) {
   let count = 0;
   const bounded = stream.pipeThrough(new TransformStream({
     transform(chunk, controller) {
@@ -229,17 +229,19 @@ async function collect(stream, limit, signal, onBytes) {
       controller.enqueue(chunk);
     },
   }), { signal });
-  return new Response(bounded).blob();
+  if (!store) return new Response(bounded).blob();
+  await bounded.pipeTo(new WritableStream({write:chunk=>store.write(chunk)}), {signal});
+  return store.finish();
 }
 
-export async function sealFile(record, key, roster, id, file, caption, thumb, signal) {
+export async function sealFile(record, key, roster, id, file, caption, thumb, signal, store) {
   if (!safeName(file.name)) throw new Error(ui('roomCrypto.info'));
   if (file.size <= 0 || file.size > maxFileSize) throw new Error(ui('roomCrypto.limit'));
   const encrypted = await pgp.encrypt({
     message: await pgp.createMessage({ binary: file.stream(), filename: "" }),
     signingKeys: key, encryptionKeys: verifiedKeys(roster), format: "binary", config: fileConfig,
   });
-  const blob = await collect(encrypted, maxFileSize + 1048576, signal);
+  const blob = await collect(encrypted, maxFileSize + 1048576, signal, null, store);
   const hashes = [];
   for (let i = 0; i < blob.size; i += filePartSize) {
     signal?.throwIfAborted();

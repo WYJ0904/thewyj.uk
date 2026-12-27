@@ -1,5 +1,8 @@
 import { translate } from '../core/locale.js?release=20261221-aeris-v70-accounts';
 export const roomClientCopy = {
+  'large': ["此浏览器无法暂存大附件密文","This browser cannot stage large encrypted attachments.","このブラウザでは大きな暗号化ファイルを一時保存できません"],
+  'cleanup': ["本机密文清理未完成","Local ciphertext cleanup incomplete.","端末上の暗号化データの削除が未完了です"],
+  'limit': ["文件过大或本机附件总量超过 500 MiB","File too large or local attachments exceed 500 MiB.","ファイルが大きすぎるか、端末の添付が合計500 MiBを超えています"],
   'report': ["成员举报","Member report","メンバーの通報"],
   'switch': ["账户或房间已切换","The account or room changed.","アカウントまたはルームが変わりました"],
   'unconfirmed': ["房间服务未确认，请稍后重试","No confirmation from the room service. Try again later.","ルームサービスから応答がありません。しばらくしてから再試行してください"],
@@ -52,6 +55,7 @@ export const roomClientCopy = {
 };
 const ui = id => translate(roomClientCopy, id.slice(11));
 import { eraseRoom, forgetInvitation, loadDevice, recentRooms, roomLink, saveDevice } from "./room-store.js?release=20261221-aeris-v70-accounts";
+import { liveFiles } from "./room-files.js?release=20261221-aeris-v70-accounts";
 import { liveTransport } from "./room-live.js?release=20261221-aeris-v70-accounts";
 const cryptoModule = () => import("./room-crypto.js?release=20261221-aeris-v70-accounts");
 
@@ -201,6 +205,9 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
         },
         chunk:(...args)=>s.files?.chunk(...args),
       });
+      s.files=liveFiles(s,{ui,remember:item=>remember(s,item),valid:()=>active(s),
+        transfers:rows=>{if(active(s))onTransfers?.(rows);},
+        warn:text=>{s.notice=text;publish(s);}});
       await s.live.start(fields);
       check(s);
       forgetInvitation();
@@ -297,6 +304,10 @@ export function createRoomClient({ bridge, onChange, onTransfers }) {
 
   return {
     create,join,resume,manage,send,
+    queueFiles:(...args)=>ready().files.queueFiles(...args),
+    downloadFile:(...args)=>ready().files.downloadFile(...args),
+    pauseDownload:(...args)=>current?.files.pauseDownload(...args),
+    controlUpload:(...args)=>current.files.controlUpload(...args),
     dispose(){ disposed=true;stopCurrent(); },
     recent:()=>recentRooms(account()),
     async report(target,reason) {
