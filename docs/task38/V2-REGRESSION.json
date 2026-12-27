@@ -1,0 +1,377 @@
+{
+  "scope": "Local Windows fixture regression, separate stages; overlapping suites, not remote CI",
+  "base": "ba32fc24",
+  "sets": {
+    "python-drain": 187,
+    "migration": 46,
+    "current": 98,
+    "end": 130
+  },
+  "phaseNotes": {
+    "python-drain": "Python discovery after concurrent legacy and HTTP drain repair",
+    "migration": "offline migration and maintenance script unit tests",
+    "current": "final focused tests after clipboard pacing fix",
+    "end": "earlier integration incl. DS SSO and release contract"
+  },
+  "modules": [
+    {
+      "file": "local-backend/test_task13_d1_js.mjs",
+      "result": "pass",
+      "seconds": 112
+    },
+    {
+      "file": "local-backend/test_task22_d1_js.mjs",
+      "result": "pass",
+      "seconds": 139.7
+    },
+    {
+      "file": "local-backend/test_task36_clipboard_js.mjs",
+      "result": "pass",
+      "seconds": 40.1
+    },
+    {
+      "file": "local-backend/test_task69_billing.mjs",
+      "result": "pass",
+      "seconds": 71.6
+    },
+    {
+      "file": "local-backend/test_module_graph_js.mjs",
+      "result": "pass",
+      "seconds": 0.6
+    },
+    {
+      "file": "local-backend/test_transfer_updates_js.mjs",
+      "result": "pass",
+      "seconds": 0.1
+    },
+    {
+      "file": "local-backend/test_upload_part_recovery_js.mjs",
+      "result": "pass",
+      "seconds": 0.4
+    },
+    {
+      "file": "local-backend/test_tools_js.mjs",
+      "result": "pass",
+      "seconds": 0.4
+    },
+    {
+      "file": "local-backend/test_transfer_isolation_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_transfer_session_plan_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_browser_harness_registration_js.mjs",
+      "result": "pass",
+      "seconds": 0.1
+    },
+    {
+      "file": "local-backend/test_finance_candidates_js.mjs",
+      "result": "pass",
+      "seconds": 0.3
+    },
+    {
+      "file": "local-backend/test_notification_local_ledger_js.mjs",
+      "result": "pass",
+      "seconds": 0.1
+    },
+    {
+      "file": "local-backend/test_finance_disclosure_js.mjs",
+      "result": "pass",
+      "seconds": 0.1
+    },
+    {
+      "file": "local-backend/test_finance_history_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_interaction_feedback_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_motion_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_core_js.mjs",
+      "result": "pass",
+      "seconds": 0.3
+    },
+    {
+      "file": "local-backend/test_capabilities_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_home_widgets_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_aeris_p5_js.mjs",
+      "result": "pass",
+      "seconds": 0.1
+    },
+    {
+      "file": "local-backend/test_aeris_public_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_i05_workspace_shell.mjs",
+      "result": "pass on retest",
+      "firstExit": 1,
+      "reason": "stale shell size 154 vs 157",
+      "retest": "current 98-test suite"
+    },
+    {
+      "file": "local-backend/test_i06_module_experience.mjs",
+      "result": "pass on retest",
+      "firstExit": 1,
+      "reason": "stale shell size 154 vs 157",
+      "retest": "current 98-test suite"
+    },
+    {
+      "file": "local-backend/test_tts_js.mjs",
+      "result": "pass",
+      "seconds": 13
+    },
+    {
+      "file": "local-backend/test_language_js.mjs",
+      "result": "pass",
+      "seconds": 0.3
+    },
+    {
+      "file": "local-backend/test_membership_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_workflows_js.mjs",
+      "result": "pass",
+      "seconds": 0.6
+    },
+    {
+      "file": "local-backend/test_learning_sync_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_proxy_js.mjs",
+      "result": "pass",
+      "seconds": 0.4
+    },
+    {
+      "file": "local-backend/test_cloudflare_foundation_js.mjs",
+      "result": "pass",
+      "seconds": 0.4
+    },
+    {
+      "file": "local-backend/test_email_js.mjs",
+      "result": "pass",
+      "seconds": 160.1
+    },
+    {
+      "file": "local-backend/test_task11_model_js.mjs",
+      "result": "pass",
+      "seconds": 0.1
+    },
+    {
+      "file": "local-backend/test_task11_api_js.mjs",
+      "result": "pass",
+      "seconds": 0.4
+    },
+    {
+      "file": "local-backend/test_task11_d1_js.mjs",
+      "result": "pass",
+      "seconds": 28.9
+    },
+    {
+      "file": "local-backend/test_task12_d1_js.mjs",
+      "result": "pass",
+      "seconds": 48.3
+    },
+    {
+      "file": "local-backend/test_task14_d1_js.mjs",
+      "result": "pass",
+      "seconds": 86.1
+    },
+    {
+      "file": "local-backend/test_task15_d1_js.mjs",
+      "result": "pass",
+      "seconds": 75
+    },
+    {
+      "file": "local-backend/test_task15_pdf_js.mjs",
+      "result": "pass",
+      "seconds": 0.2
+    },
+    {
+      "file": "local-backend/test_task15_cloud_only_gate.mjs",
+      "result": "pass",
+      "seconds": 1
+    },
+    {
+      "file": "local-backend/test_task16_d1_js.mjs",
+      "result": "pass",
+      "seconds": 101.9
+    },
+    {
+      "file": "local-backend/test_finance_js.mjs",
+      "result": "pass",
+      "seconds": 0.3
+    },
+    {
+      "file": "local-backend/test_task17_d1_js.mjs",
+      "result": "pass",
+      "seconds": 20.8
+    },
+    {
+      "file": "local-backend/test_task18_d1_js.mjs",
+      "result": "pass",
+      "seconds": 48.2
+    },
+    {
+      "file": "local-backend/test_task20_d1_js.mjs",
+      "result": "pass",
+      "seconds": 39.3
+    },
+    {
+      "file": "local-backend/test_task21_payment_js.mjs",
+      "result": "pass",
+      "seconds": 14.6
+    },
+    {
+      "file": "local-backend/test_task21_notification_js.mjs",
+      "result": "pass",
+      "seconds": 131.8
+    },
+    {
+      "file": "local-backend/test_task21_hints_js.mjs",
+      "result": "pass",
+      "seconds": 132.9
+    },
+    {
+      "file": "local-backend/test_task31_observability_js.mjs",
+      "result": "pass",
+      "seconds": 34.9
+    },
+    {
+      "file": "local-backend/test_task33_offline_recovery_js.mjs",
+      "result": "pass",
+      "seconds": 14
+    },
+    {
+      "file": "local-backend/test_task34_notification_center_js.mjs",
+      "result": "pass",
+      "seconds": 44.7
+    },
+    {
+      "file": "local-backend/test_task35_unified_search_js.mjs",
+      "result": "pass",
+      "seconds": 39
+    },
+    {
+      "file": "local-backend/test_task47_d1_js.mjs",
+      "result": "pass",
+      "seconds": 44.7
+    },
+    {
+      "file": "local-backend/test_task48_d1_js.mjs",
+      "result": "pass",
+      "seconds": 110.5
+    },
+    {
+      "file": "local-backend/test_task48_rag_d1_js.mjs",
+      "result": "pass",
+      "seconds": 60.1
+    },
+    {
+      "file": "local-backend/test_task48_capacity_and_batch_js.mjs",
+      "result": "pass",
+      "seconds": 178
+    },
+    {
+      "file": "local-backend/test_task48_word_and_batch_js.mjs",
+      "result": "pass",
+      "seconds": 115.3
+    },
+    {
+      "file": "local-backend/test_task49_curriculum_js.mjs",
+      "result": "pass",
+      "seconds": 161.3
+    },
+    {
+      "file": "local-backend/test_task50_profile_js.mjs",
+      "result": "pass",
+      "seconds": 52.1
+    },
+    {
+      "file": "local-backend/test_transfer_integrity_js.mjs",
+      "result": "pass",
+      "seconds": 91.6
+    },
+    {
+      "file": "local-backend/test_transfer_benchmark_js.mjs",
+      "result": "pass",
+      "seconds": 4.7
+    },
+    {
+      "file": "qa/task67/commerce.mjs",
+      "result": "pass",
+      "seconds": 31.9
+    },
+    {
+      "file": "qa/task67/matrix.mjs",
+      "result": "pass",
+      "seconds": 98.2
+    }
+  ],
+  "extraPassed": [
+    "qa/task28/secure-files.mjs",
+    "qa/task29/backup-restore.mjs",
+    "qa/task30/privacy-erasure.mjs",
+    "qa/task30/absent-closure.mjs",
+    "local-backend/test_task27_js.mjs",
+    "local-backend/test_task25_d1_js.mjs",
+    "local-backend/test_task25_client_js.mjs"
+  ],
+  "browserPassed": [
+    "home-widgets-browser.mjs",
+    "mobile-widgets-browser.mjs",
+    "p1-navigation-lifecycle.mjs",
+    "p2-interaction-browser.mjs",
+    "p3-brand-public-browser.mjs",
+    "p31-home-browser.mjs",
+    "p32-card-restoration-browser.mjs",
+    "p33-shared-home-browser.mjs",
+    "p4-behavior-browser.mjs",
+    "p4-finance-cursor-browser.mjs",
+    "p4-pending-recovery-browser.mjs",
+    "p5-contract-browser.mjs",
+    "p5-hash-browser.mjs",
+    "p5-loading-browser.mjs",
+    "p5-pwa-browser.mjs",
+    "p6-experience-browser.mjs",
+    "p6-parked-rows-browser.mjs",
+    "test_interaction_feedback_browser.mjs",
+    "test_tools_browser.mjs",
+    "test_transfer_browser_e2e.mjs",
+    "test_transfer_responsive.mjs",
+    "transfer-clipboard-browser.mjs"
+  ],
+  "browserNotes": "The toolbox and transfer responsive tests passed on rerun after normal site notice dismissal. The transfer and account fixtures never used production.",
+  "publication": {
+    "release": "20261221-aeris-v70-accounts",
+    "urls": 157,
+    "hashes": 148,
+    "hash": "aba7afd3ebdb50e1f972161de15da20f27e37e2fe12f25f6168460763b7eeceb"
+  }
+}

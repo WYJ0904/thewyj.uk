@@ -1,0 +1,694 @@
+{
+  "scope": "localhost synthetic, not Hosted",
+  "heap": "KiB after GC in each context",
+  "closedRefs": "[retired references, still reachable] per surviving context",
+  "relay": [
+    {
+      "seconds": 3,
+      "heapKiB": [
+        3520,
+        3512,
+        3497,
+        3492
+      ],
+      "seq": 12,
+      "joins": 3,
+      "hostDrops": 1,
+      "guestDrops": 1
+    },
+    {
+      "seconds": 59,
+      "heapKiB": [
+        3605,
+        3599,
+        3603,
+        3590
+      ],
+      "seq": 60,
+      "joins": 3,
+      "hostDrops": 1,
+      "guestDrops": 2
+    },
+    {
+      "seconds": 115,
+      "heapKiB": [
+        3675,
+        3661,
+        3668,
+        3661
+      ],
+      "seq": 108,
+      "joins": 3,
+      "hostDrops": 2,
+      "guestDrops": 3
+    },
+    {
+      "seconds": 170,
+      "heapKiB": [
+        3777,
+        3767,
+        3760,
+        3558
+      ],
+      "seq": 156,
+      "joins": 4,
+      "hostDrops": 2,
+      "guestDrops": 4
+    },
+    {
+      "seconds": 226,
+      "heapKiB": [
+        3794,
+        3785,
+        3789,
+        3646
+      ],
+      "seq": 204,
+      "joins": 4,
+      "hostDrops": 3,
+      "guestDrops": 5
+    },
+    {
+      "seconds": 283,
+      "heapKiB": [
+        3812,
+        3812,
+        3800,
+        3577
+      ],
+      "seq": 252,
+      "joins": 5,
+      "hostDrops": 4,
+      "guestDrops": 7
+    },
+    {
+      "seconds": 338,
+      "heapKiB": [
+        3835,
+        3835,
+        3832,
+        3641
+      ],
+      "seq": 300,
+      "joins": 5,
+      "hostDrops": 4,
+      "guestDrops": 8
+    },
+    {
+      "seconds": 395,
+      "heapKiB": [
+        3882,
+        3872,
+        3867,
+        3564
+      ],
+      "seq": 348,
+      "joins": 6,
+      "hostDrops": 5,
+      "guestDrops": 9
+    },
+    {
+      "seconds": 450,
+      "heapKiB": [
+        3904,
+        3897,
+        3898,
+        3646
+      ],
+      "seq": 396,
+      "joins": 6,
+      "hostDrops": 5,
+      "guestDrops": 10
+    },
+    {
+      "seconds": 506,
+      "heapKiB": [
+        3896,
+        3886,
+        3886,
+        3504
+      ],
+      "seq": 444,
+      "joins": 7,
+      "hostDrops": 6,
+      "guestDrops": 11
+    },
+    {
+      "seconds": 563,
+      "heapKiB": [
+        3914,
+        3904,
+        3905,
+        3633
+      ],
+      "seq": 492,
+      "joins": 7,
+      "hostDrops": 7,
+      "guestDrops": 13
+    },
+    {
+      "seconds": 619,
+      "heapKiB": [
+        3970,
+        3959,
+        3961,
+        3498
+      ],
+      "seq": 540,
+      "joins": 8,
+      "hostDrops": 7,
+      "guestDrops": 14
+    },
+    {
+      "seconds": 675,
+      "heapKiB": [
+        3991,
+        3976,
+        3981,
+        3632
+      ],
+      "seq": 588,
+      "joins": 8,
+      "hostDrops": 8,
+      "guestDrops": 15
+    },
+    {
+      "seconds": 731,
+      "heapKiB": [
+        4009,
+        3987,
+        3988,
+        3481
+      ],
+      "seq": 636,
+      "joins": 9,
+      "hostDrops": 8,
+      "guestDrops": 16
+    },
+    {
+      "seconds": 787,
+      "heapKiB": [
+        4025,
+        3996,
+        3986,
+        3611
+      ],
+      "seq": 684,
+      "joins": 9,
+      "hostDrops": 9,
+      "guestDrops": 17
+    },
+    {
+      "seconds": 844,
+      "heapKiB": [
+        4025,
+        4010,
+        4005,
+        3515
+      ],
+      "seq": 732,
+      "joins": 10,
+      "hostDrops": 10,
+      "guestDrops": 19
+    },
+    {
+      "seconds": 899,
+      "heapKiB": [
+        4031,
+        4013,
+        4011,
+        3611
+      ],
+      "seq": 780,
+      "joins": 10,
+      "hostDrops": 10,
+      "guestDrops": 20
+    },
+    {
+      "seconds": 955,
+      "heapKiB": [
+        4036,
+        4017,
+        4013,
+        3463
+      ],
+      "seq": 828,
+      "joins": 11,
+      "hostDrops": 11,
+      "guestDrops": 21
+    },
+    {
+      "seconds": 1011,
+      "heapKiB": [
+        4018,
+        4000,
+        3997,
+        3569
+      ],
+      "seq": 876,
+      "joins": 11,
+      "hostDrops": 11,
+      "guestDrops": 22
+    },
+    {
+      "seconds": 1067,
+      "heapKiB": [
+        4038,
+        4022,
+        4021,
+        3439
+      ],
+      "seq": 924,
+      "joins": 12,
+      "hostDrops": 12,
+      "guestDrops": 23
+    },
+    {
+      "seconds": 1123,
+      "heapKiB": [
+        4051,
+        4023,
+        4024,
+        3600
+      ],
+      "seq": 972,
+      "joins": 12,
+      "hostDrops": 13,
+      "guestDrops": 25
+    },
+    {
+      "seconds": 1179,
+      "heapKiB": [
+        4069,
+        4044,
+        4042,
+        3391
+      ],
+      "seq": 1020,
+      "joins": 13,
+      "hostDrops": 13,
+      "guestDrops": 26
+    },
+    {
+      "seconds": 1206,
+      "heapKiB": [
+        4072,
+        4047,
+        4045,
+        3504
+      ],
+      "seq": 1044,
+      "joins": 13,
+      "hostDrops": 13,
+      "guestDrops": 26
+    },
+    {
+      "pass": true,
+      "round": 258,
+      "seq": 1044,
+      "seconds": 1206,
+      "writes": 0
+    }
+  ],
+  "direct": [
+    {
+      "seconds": 6,
+      "heapKiB": [
+        3665,
+        3661,
+        3602,
+        3577
+      ],
+      "closedRefs": [
+        [
+          12,
+          0
+        ],
+        [
+          11,
+          0
+        ],
+        [
+          9,
+          0
+        ],
+        [
+          8,
+          0
+        ]
+      ],
+      "seq": 12,
+      "joins": 3,
+      "hostDrops": 1,
+      "guestDrops": 1
+    },
+    {
+      "seconds": 61,
+      "heapKiB": [
+        3735,
+        3730,
+        3704,
+        3710
+      ],
+      "closedRefs": [
+        [
+          17,
+          0
+        ],
+        [
+          16,
+          0
+        ],
+        [
+          13,
+          0
+        ],
+        [
+          13,
+          0
+        ]
+      ],
+      "seq": 60,
+      "joins": 3,
+      "hostDrops": 1,
+      "guestDrops": 2
+    },
+    {
+      "seconds": 118,
+      "heapKiB": [
+        3842,
+        3833,
+        3802,
+        3795
+      ],
+      "closedRefs": [
+        [
+          26,
+          0
+        ],
+        [
+          24,
+          0
+        ],
+        [
+          21,
+          0
+        ],
+        [
+          20,
+          0
+        ]
+      ],
+      "seq": 108,
+      "joins": 3,
+      "hostDrops": 2,
+      "guestDrops": 3
+    },
+    {
+      "seconds": 174,
+      "heapKiB": [
+        3875,
+        3869,
+        3858,
+        3630
+      ],
+      "closedRefs": [
+        [
+          36,
+          0
+        ],
+        [
+          33,
+          0
+        ],
+        [
+          31,
+          0
+        ],
+        [
+          5,
+          0
+        ]
+      ],
+      "seq": 156,
+      "joins": 4,
+      "hostDrops": 2,
+      "guestDrops": 4
+    },
+    {
+      "seconds": 230,
+      "heapKiB": [
+        3901,
+        3892,
+        3876,
+        3724
+      ],
+      "closedRefs": [
+        [
+          45,
+          0
+        ],
+        [
+          41,
+          0
+        ],
+        [
+          38,
+          0
+        ],
+        [
+          13,
+          0
+        ]
+      ],
+      "seq": 204,
+      "joins": 4,
+      "hostDrops": 3,
+      "guestDrops": 5
+    },
+    {
+      "seconds": 287,
+      "heapKiB": [
+        3930,
+        3936,
+        3912,
+        3656
+      ],
+      "closedRefs": [
+        [
+          64,
+          0
+        ],
+        [
+          58,
+          0
+        ],
+        [
+          56,
+          0
+        ],
+        [
+          8,
+          0
+        ]
+      ],
+      "seq": 252,
+      "joins": 5,
+      "hostDrops": 4,
+      "guestDrops": 7
+    },
+    {
+      "seconds": 342,
+      "heapKiB": [
+        3966,
+        3962,
+        3946,
+        3724
+      ],
+      "closedRefs": [
+        [
+          69,
+          0
+        ],
+        [
+          63,
+          0
+        ],
+        [
+          60,
+          0
+        ],
+        [
+          13,
+          0
+        ]
+      ],
+      "seq": 300,
+      "joins": 5,
+      "hostDrops": 4,
+      "guestDrops": 8
+    },
+    {
+      "seconds": 399,
+      "heapKiB": [
+        4024,
+        4010,
+        3954,
+        3642
+      ],
+      "closedRefs": [
+        [
+          83,
+          0
+        ],
+        [
+          76,
+          0
+        ],
+        [
+          73,
+          0
+        ],
+        [
+          7,
+          0
+        ]
+      ],
+      "seq": 348,
+      "joins": 6,
+      "hostDrops": 5,
+      "guestDrops": 9
+    },
+    {
+      "seconds": 454,
+      "heapKiB": [
+        4028,
+        4020,
+        4020,
+        3726
+      ],
+      "closedRefs": [
+        [
+          88,
+          0
+        ],
+        [
+          80,
+          0
+        ],
+        [
+          78,
+          0
+        ],
+        [
+          12,
+          0
+        ]
+      ],
+      "seq": 396,
+      "joins": 6,
+      "hostDrops": 5,
+      "guestDrops": 10
+    },
+    {
+      "seconds": 511,
+      "heapKiB": [
+        4057,
+        4049,
+        4038,
+        3569
+      ],
+      "closedRefs": [
+        [
+          102,
+          0
+        ],
+        [
+          93,
+          0
+        ],
+        [
+          90,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "seq": 444,
+      "joins": 7,
+      "hostDrops": 6,
+      "guestDrops": 11
+    },
+    {
+      "seconds": 567,
+      "heapKiB": [
+        4058,
+        4051,
+        4052,
+        3719
+      ],
+      "closedRefs": [
+        [
+          116,
+          0
+        ],
+        [
+          105,
+          0
+        ],
+        [
+          103,
+          0
+        ],
+        [
+          12,
+          0
+        ]
+      ],
+      "seq": 492,
+      "joins": 7,
+      "hostDrops": 7,
+      "guestDrops": 13
+    },
+    {
+      "seconds": 609,
+      "heapKiB": [
+        4063,
+        4056,
+        4061,
+        3538
+      ],
+      "closedRefs": [
+        [
+          121,
+          0
+        ],
+        [
+          110,
+          0
+        ],
+        [
+          108,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "seq": 528,
+      "joins": 8,
+      "hostDrops": 7,
+      "guestDrops": 13
+    },
+    {
+      "pass": true,
+      "round": 129,
+      "seq": 528,
+      "seconds": 609,
+      "writes": 0
+    }
+  ]
+}
