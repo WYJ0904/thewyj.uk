@@ -1,6 +1,7 @@
 import {capture,handoff,knowledgeName} from "./bridge.mjs";
 import {sessions,asDS,markdown} from "./conversation.mjs";
 import {readDeepSeek} from "./deepseek.mjs";
+import {updateFavorites} from "./favorites.mjs";
 
 const $ = id => document.getElementById(id);
 const installed = location.protocol === "chrome-extension:";
@@ -37,39 +38,49 @@ for (const button of document.querySelectorAll("[data-read]")) {
   });
 }
 const favorites=$("favorites");
-function prompts() { return JSON.parse(localStorage.getItem("favorites") || "[]"); }
+const changes=new BroadcastChannel("aeris-favorites");
+let saved=[];
 function refresh(list) {
+  saved=list;
   favorites.length=1;
   list.forEach((text,i)=>favorites.add(new Option(text.slice(0,48),String(i))));
   $("remove").disabled=true;
 }
 favorites.onchange=()=>{
   $("remove").disabled=!favorites.value;
-  if (favorites.value) $("prompt").value=prompts()[Number(favorites.value)];
+  if (favorites.value) $("prompt").value=saved[Number(favorites.value)];
 };
-$("save").onclick=()=>{
+async function syncFavorites(edit) {
+  try {
+    refresh(await updateFavorites(edit));
+    if (edit) changes.postMessage("updated");
+  } catch {
+    status("无法访问本机加密收藏，请检查浏览器存储设置。",true);
+    return false;
+  }
+  return true;
+}
+action($("save"),async()=>{
   const text=$("prompt").value.trim();
-  const list=prompts();
-  if (!text || list.includes(text)) return status("请输入未收藏的提示词。",true);
-  if (list.length>=100) return status("已收藏 100 条，请先删除旧条目。",true);
-  list.unshift(text);
-  localStorage.setItem("favorites",JSON.stringify(list));
-  refresh(list);
-  status("提示词已收藏到本机。");
-};
-$("remove").onclick=()=>{
-  const list=prompts();
+  if (!text || saved.includes(text)) return status("请输入未收藏的提示词。",true);
+  if (saved.length>=100) return status("已收藏 100 条，请先删除旧条目。",true);
+  if (await syncFavorites(list=>{
+    if (!list.includes(text) && list.length<100) list.unshift(text);
+  })) status(saved.includes(text) ? "提示词已收藏到本机。" : "已达到收藏上限。");
+});
+$("remove").onclick=async()=>{
   if (!favorites.value || !confirm("删除此条本机收藏？")) return;
-  list.splice(Number(favorites.value),1);
-  localStorage.setItem("favorites",JSON.stringify(list));
-  refresh(list);
-  status("已删除收藏。");
+  const selected=saved[Number(favorites.value)];
+  if (await syncFavorites(list=>{
+    const index=list.indexOf(selected);
+    if (index>=0) list.splice(index,1);
+  })) status("已删除收藏。");
 };
-refresh(prompts());
-window.addEventListener("storage",()=>refresh(prompts()));
+void syncFavorites();
+changes.onmessage=()=>syncFavorites();
 $("reset").onclick=()=>{
   for (const id of ["title","source","body","prompt","tag"]) $(id).value="";
-  refresh(prompts());
+  refresh(saved);
   $("file").value="";
   clearChats();
   status("草稿已清空。");
