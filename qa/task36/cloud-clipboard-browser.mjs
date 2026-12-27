@@ -391,6 +391,10 @@ try {
   };
 
   // 2. Login as t36usera -> open /clipboard via sidebar -> empty state light/dark
+  // The guarded deep link resumes /clipboard after sign-in. Start a separate
+  // login navigation so the timed sidebar click is still a cold open.
+  await page.goto(`${origin}/login`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#authPanel:not(.hidden)", { timeout: 15_000 });
   await page.fill("#usernameInput", "t36usera");
   await page.fill("#secretInput", "AerisT36!PassA1");
   await page.click("#loginSubmitBtn");
@@ -399,6 +403,9 @@ try {
   await dismissSiteNoticeIfShown();
 
   const clipboardNav = '#v3Sidebar [data-v3-nav="clipboard"]';
+  assert.equal(await page.evaluate(() => performance.getEntriesByType("resource").some(
+    entry => new URL(entry.name).pathname.startsWith("/api/clipboard/"))), false,
+    "cold open must not reuse an earlier clipboard request");
   await beginInteractionTiming(clipboardNav, {
     shell: "#clipboardPage:not(.hidden)",
     synced: '#clipboardPage:not(.hidden) #clipboardStatusPill[data-tone="success"]',
