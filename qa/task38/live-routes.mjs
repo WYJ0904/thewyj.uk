@@ -29,11 +29,22 @@ try{
   await a.click('#createTempBtn');
   await a.click('#roomInviteBtn');
   const invite=await a.locator('#roomInviteLink').inputValue();
+  await a.click('#roomQr summary');
+  const qr=a.locator('#roomQr img');
+  await qr.waitFor();
+  assert.ok(await qr.evaluate(img=>{
+    const r=img.getBoundingClientRect();
+    return img.src.startsWith('data:image/png') && img.naturalWidth>=r.width &&
+      r.width>=250 && r.left>=0 && r.right<=innerWidth && r.height<=innerHeight;
+  }));
   await a.click('#closeRoomInfoBtn');
+  assert.equal(await qr.count(),0);
   const b=await page();
   await b.goto(invite);
   await b.waitForSelector('#openRoomBtn');
   assert.ok(!new URL(b.url()).hash);
+  assert.equal(await b.isVisible('#roomDirectHint'),strict);
+  assert.equal(await b.isChecked('#joinStrict'),false);
   if(strict){
     await b.click('#openRoomBtn');
     assert.equal(await b.locator('#roomChat[open]').count(),0);

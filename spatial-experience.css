@@ -22324,8 +22324,8 @@ dialog.chat-window[open] { display: flex; flex-direction: column; }
 .chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .chat-actions button { flex: 1 0 auto; }
 #roomInviteLink { font-family: var(--ds-font-mono); font-size: .875rem; }
-#roomQr > div { display: grid; gap: 8px; justify-items: center; }
-#roomQr img { width: min(100%, 360px); max-width: 100%; height: auto; }
+#roomQr > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: center; }
+#roomQr img { width: min(100%, 480px, 65dvh); max-width: 100%; height: auto; image-rendering: pixelated; }
 #roomReason { border: 0; margin: 0; padding: 0; }
 #roomReason legend { font-size: .875rem; color: var(--ds-text-secondary); }
 

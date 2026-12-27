@@ -80,10 +80,12 @@ async function sendClipboard(s, item, bytes) {
       const part=btoa(String.fromCharCode(...bytes.subarray(start,start+clipPart)));
       const body=JSON.stringify([message_id,start,bytes.length,digest,part]);
       const row=await s.pgp.seal({...s.device},s.key,s.roster,s.pgp.randomHex(16),body,undefined,'clip-v1');
+      const started=performance.now();
       await s.live.send(row,'clip');
       // A relay delivers one envelope per destination. Keep a single part
       // in flight, within the existing per-socket command budget.
-      if(start+clipPart<bytes.length)await new Promise(r=>setTimeout(r,spacing));
+      const remaining=spacing-(performance.now()-started);
+      if(start+clipPart<bytes.length && remaining>0)await new Promise(r=>setTimeout(r,remaining));
     }
   } finally { s.clipSending=false; }
 }
