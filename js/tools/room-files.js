@@ -165,13 +165,22 @@ export function liveFiles(s, {remember, transfers, ui, valid, warn}) {
     if (w.parts[n]) return;
     w.parts[n]=data;
     if (++w.count===w.parts.length) w.done();
+    else w.lastProgress=performance.now();
   }
   function request(job,start,end,count) {
     const {id,sender,controller:{signal}}=job;
     return new Promise((resolve,reject)=>{
       const fail=()=>finish(error());
-      const timer=setTimeout(fail,6000);
-      const w=job.window={start,end,parts:new Array(Math.ceil((end-start)/frameBytes)),count:0,done:()=>finish()};
+      // Six seconds of silence still retries. Only a new, valid frame extends
+      // the wait, and a single window cannot hold the receiver indefinitely.
+      const opened=performance.now();
+      const w=job.window={start,end,parts:new Array(Math.ceil((end-start)/frameBytes)),count:0,done:()=>finish(),lastProgress:opened};
+      let timer=setTimeout(checkIdle,6000);
+      function checkIdle() {
+        const remaining=Math.min(opened+18000,w.lastProgress+6000)-performance.now();
+        if (remaining<=0) fail();
+        else timer=setTimeout(checkIdle,Math.ceil(remaining));
+      }
       function finish(err) {
         if (job.window!==w) return;
         job.window=null;

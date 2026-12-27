@@ -151,10 +151,11 @@ export function connectPeer({ self, remote, privacy, strict=false, stun, signal,
       if (closed || !candidate || candidates.length>=32) return;
       if (strict && !directTypes.has(candidate.type)) return close();
       candidates.push(candidate.toJSON());
-      clearTimeout(batchTimer);
-      batchTimer=setTimeout(()=>{
+      // Bound the first batch delay even when STUN candidates keep arriving.
+      if (!batchTimer) batchTimer=setTimeout(()=>{
+        batchTimer=null;
         while(candidates.length) void emit({type:'ice',list:candidates.splice(0,4)});
-      },30);
+      },10);
     };
     pc.oniceconnectionstatechange=()=>{
       if (closed) return;

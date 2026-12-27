@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aeris × DS</title>
+<link rel="stylesheet" href="panel.css">
+<script type="module" src="panel.mjs"></script>
+</head>
+<body>
+<header><img src="icon.png" alt="" width="28" height="28"><strong>Aeris × DS</strong><button id="reset">清空草稿</button></header>
+<main>
+<p id="preview" hidden>本地预览 · 仅可编辑和导出。读取网页与传递内容需安装扩展。</p>
+<nav class="row"><button id="web" aria-pressed="true">网页剪藏</button><button id="chat" aria-pressed="false">对话迁移</button></nav>
+<section id="clip">
+<div class="row"><button data-read="selection">读取选区</button><button data-read="article">读取正文</button><button data-read="link">只取链接</button></div>
+<p>在目标页点扩展图标授权。链接会移除查询参数和片段。</p>
+<label>标题<input id="title" maxlength="140" placeholder="未命名剪藏"></label>
+<label>来源<input id="source" readonly placeholder="尚未读取链接"></label>
+<label>内容<textarea id="body" rows="7" maxlength="60000" placeholder="读取当前网页，或在此粘贴文字"></textarea></label>
+<label>提示词<textarea id="prompt" rows="2" maxlength="3000" placeholder="例如，归纳这段内容的要点"></textarea></label>
+<div class="row"><select id="favorites" aria-label="调用收藏提示词"><option value="">调用收藏…</option></select><button id="save">收藏</button><button id="remove" disabled>删除</button></div>
+<button id="analyze" class="primary wide">在 DS 中分析</button>
+</section>
+<section id="conversation" hidden>
+<button id="readChat" class="wide">读取 DeepSeek 当前对话</button>
+<button id="readDS" class="wide">读取 DS 当前对话</button>
+<p>仅读取网页已加载的文字，角色与格式可能识别不准，请核对。完整当前分支请选导出的 JSON。不会持续同步。</p>
+<label>导入本地对话文件<input type="file" id="file" accept=".json,application/json"></label>
+<div id="batch" role="status" hidden>
+<strong id="summary"></strong>
+<details id="reasons"><summary>查看原因</summary><ol></ol></details>
+</div>
+<p>支持 DS、DeepSeek v3、ChatGPT、Claude 会话 JSON 和 Gemini 角色消息。ZIP 请先在本机解压。仅提取文字，不含附件、工具和思考记录。</p>
+<div id="review" hidden>
+<select id="sessions" aria-label="选择对话"></select>
+<label>对话标题<input id="subject" maxlength="140"></label>
+<div class="row"><button id="all">全选</button><button id="none">全不选</button><span id="count"></span></div>
+<div id="turns"></div>
+<button class="wide primary" id="importDS">在 DS 导入并续聊</button>
+<div class="row"><button id="asDraft">作为草稿</button><button id="json">导出 DS JSON</button></div>
+<p>原生导入后，在 DS 点击「上传并预览」，确认导入后查看对话。作为草稿会将勾选内容合并为一条有角色标记的消息。</p>
+<button class="wide" id="copyContext">复制选中对话给 DeepSeek</button>
+<textarea id="manualCopy" aria-label="手动复制对话" readonly hidden rows="4"></textarea>
+<p>请在 <a href="https://chat.deepseek.com/" target="_blank" rel="noreferrer">DeepSeek 官网</a> 粘贴，核对后手动发送。只交接 Markdown 文本，不同步原生会话。</p>
+</div>
+</section>
+<section>
+<label>知识库分类<input id="tag" maxlength="32" placeholder="例如，项目资料"></label>
+<div class="row"><button class="primary" id="archive">交给 Aeris 知识库</button><button id="export">导出 MD</button></div>
+<p>仅将预览内容放入原站草稿或待上传队列。核对账号与内容后，在原站确认发送或上传。沿用原有权限、额度与计费。</p>
+</section>
+<div role="status" aria-live="polite" id="status"></div>
+</main>
+<footer>© WYJ0904 · <a href="https://www.thewyj.uk" target="_blank" rel="noreferrer">Aeris</a> · AGPL-3.0-only</footer>
+</body></html>

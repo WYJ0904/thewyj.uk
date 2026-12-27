@@ -43,6 +43,7 @@ export const roomCopy = {
   'link': ["邀请链接","Invitation link","招待リンク"],
   'revoke': ["撤销邀请","Revoke invitation","招待を取り消す"],
   'qr': ["显示邀请二维码","Show invitation QR code","招待用QRコードを表示"],
+  'scanStrict': ["此邀请要求严格直连。请核对网络风险并手动勾选后加入。","This invitation requires direct only. Review the network risks and opt in before joining.","直接接続限定の招待です。通信上のリスクを確認し、手動で同意してから参加してください。"],
   'newInvite': ["生成新邀请","Create new invitation","新しい招待を作成"],
   'warning': ["链接与二维码仅交给信任的人。如有密码，请另行发送。","Share the link and QR code only with people you trust. Send the password separately, if set.","リンクとQRコードは信頼できる相手にのみ共有してください。パスワードは別途送ってください。"],
   'limit': ["每批最多 10 个附件，接收时发送方须在线。","Up to 10 attachments per batch. The sender must remain online.","1回10件まで。受信時は送信者の接続が必要です。"],
@@ -138,7 +139,7 @@ import { createMotionScope, motionDuration, MOTION } from "../core/motion.js?rel
 import { reconcileKeyedRows } from "../core/keyed-list.js?release=20261221-aeris-v70-accounts";
 import { escapeHtml } from "../core/ui.js?release=20261221-aeris-v70-accounts";
 import { iconSvg } from "./catalog.js?release=20261221-aeris-v70-accounts";
-import { readRoomDraft, writeRoomDraft } from "./room-store.js?release=20261221-aeris-v70-accounts";
+import { readRoomDraft, writeRoomDraft, roomLink } from "./room-store.js?release=20261221-aeris-v70-accounts";
 import { mediaCopy, attachmentButton, mediaDialogs, fileBubble, mountRoomMedia } from "./room-media.js?release=20261221-aeris-v70-accounts";
 import { createRoomClient } from "./room-client.js?release=20261221-aeris-v70-accounts";
 
@@ -183,6 +184,7 @@ function setupView(shareId,clipboard) {
       <label><span data-msg="share.password">${escapeHtml(t('share.password'))}</span><input id="roomPassword" type="password" autocomplete="off" maxlength="128" /></label>
       <small data-msg="${legacy ? 'room.legacyHint' : 'toolsUI.joinHint'}">${legacy ? ui('room.legacyHint') : t('toolsUI.joinHint')}</small>
       ${privacyOption("joinPrivate")}
+      <small id="roomDirectHint" role="status" hidden data-msg="room.scanStrict">${escapeHtml(ui('room.scanStrict'))}</small>
       <button class="${shareId ? "primary" : "button-secondary"}" type="button" id="openRoomBtn" data-msg="${legacy ? 'room.view' : 'toolsUI.reopen'}">${legacy ? ui('room.view') : t('toolsUI.reopen')}</button>
       <button id="discardLostRoomBtn" type="button" class="button-secondary" hidden data-msg="room.discard">${escapeHtml(ui('room.discard'))}</button>
       <button id="closeLostRoomBtn" type="button" class="button-ghost" hidden data-msg="room.lost">${escapeHtml(ui('room.lost'))}</button>
@@ -701,7 +703,15 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
     if (!shareId && input.includes("#invite=")) find("roomId").value = "";
     void connect("join", input);
   });
-  scope.listen(find("roomId"), "input", () => { lost.hidden = discard.hidden = true; });
+  // A scanned link may require consent. Never select a network policy for the user.
+  function hintPolicy() {
+    let strict=false;
+    try { strict=roomLink(shareId || find("roomId").value.trim()).fragment.endsWith(".direct-v1"); }
+    catch { /* Incomplete links are validated on Join. */ }
+    find("roomDirectHint").hidden=!strict;
+  }
+  if (shareId) hintPolicy();
+  scope.listen(find("roomId"), "input", () => { lost.hidden = discard.hidden = true; hintPolicy(); });
   scope.listen(find("roomRecent"), "click", event => {
     const target = event.target.closest("[data-room-resume]");
     if (target) void connect("resume", target.dataset.roomResume);
@@ -805,6 +815,7 @@ export function mountTemporaryRoom({ root, bridge, showQrCode, shareId = "", cli
     if (event.currentTarget.open && state?.inviteLink) {
       showQrCode(target, state.inviteLink);
       target.append(ui('room.secret'));
+      target.querySelector("img")?.scrollIntoView({block:"nearest"});
     }
   });
   scope.listen(find("roomSecureBtn"), "click", event => {

@@ -1,0 +1,39 @@
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--ink:#242424;--bg:#fff;--muted:#616161;--line:#ddd;--soft:#f5f5f5}
+@media(prefers-color-scheme:dark){:root{--ink:#fafafa;--bg:#191919;--muted:#bbb;--line:#454545;--soft:#292929}}
+body{margin:auto;max-width:540px;padding:16px;color:var(--ink);background:var(--bg);font:14px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+header,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{padding-bottom:14px;border-bottom:1px solid var(--line);font-size:17px}
+header button{margin-left:auto;font-size:12px;background:transparent;border:0}
+section{margin:16px 0}
+h1{font-size:17px;margin:12px 0}
+input,textarea,select,button{display:block;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:inherit;background:var(--bg);font:inherit}
+textarea{resize:vertical}
+input,textarea,.wide{width:100%;margin-top:5px}
+label{display:block;font-weight:500;margin:12px 0}
+input,textarea{font-weight:400}
+button,select{cursor:pointer;max-width:100%;font-size:13px;font-weight:500}
+.row>*{flex:1 1 auto}
+.row select{flex:1 1 105px;width:0}
+button:hover,input[readonly]{background:var(--soft)}
+button:disabled{opacity:.55;cursor:default}
+.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.primary:hover{background:var(--muted)}
+.wide{margin-top:12px}
+footer,p{font-size:12px;color:var(--muted)}
+footer{text-align:center;padding:8px}
+a{color:inherit}
+#status:not(:empty){position:sticky;bottom:8px;padding:12px;background:var(--soft);border:1px solid var(--line);border-radius:10px}
+#status[data-error=true]{border-color:#bc5d43}
+:focus-visible{outline:2px solid #5187df;outline-offset:2px}
+nav.row{background:var(--soft);border-radius:12px;padding:4px;margin-top:14px}
+nav button[aria-pressed=false]{background:transparent;color:var(--muted);border-color:transparent}
+#turns{max-height:45vh;overflow:auto;margin:12px 0;border-block:1px solid var(--line)}
+#turns article{padding:10px 0}
+#turns input{width:18px;height:18px;margin:0;flex:0 0 auto}
+#turns textarea{font-size:13px}
+#sessions{width:100%}
+#asDraft,#json{margin-top:8px}
+#batch ol{max-height:12em;overflow:auto;padding-left:28px}
+#batch summary{cursor:pointer}
+[hidden]{display:none!important}

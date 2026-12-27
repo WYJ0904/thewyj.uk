@@ -13,7 +13,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
   let ws, epoch, roster, expires = Infinity, stun = [], last = 0, renewed = 0;
   let serial = Promise.resolve(), backlog = 0, sequence = 0;
   let initial, busy, timer, heartbeat, offline = true, stopped = false, retries = 0;
-  let join, privacy, refreshing = false;
+  let join, privacy, refreshing = false, probe;
   let networkDown=!navigator.onLine, lastChange=-Infinity;
   const strict=device.strict===true;
   const peers = new Map();
@@ -50,6 +50,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     stopped=true;
     abort.abort();
     clearTimeout(timer);
+    clearTimeout(probe);
     clearInterval(heartbeat);
     retire();
     ws?.close(4001);
@@ -230,11 +231,11 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     try { await ready; } finally { clearTimeout(timeout); }
   }
   function reconnect() {
-    if (!alive() || busy || timer || ws || !navigator.onLine) return;
+    if (!alive() || busy || timer || ws || networkDown || !navigator.onLine) return;
     if (retries>=4) { stop(); closed(); return; }
     timer=setTimeout(async()=>{
       timer=null;
-      if (!alive() || busy || ws) return;
+      if (!alive() || busy || ws || networkDown || !navigator.onLine) return;
       busy=true;
       try {
         retries++;
@@ -245,7 +246,7 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
           catch (err) { if (err.status===403) {stop();closed();} }
         } else if (e.status===403 || e.status===401) {stop();closed();}
       } finally { busy=false; reconnect(); }
-    },500*2**retries+Math.random()*200);
+    },(retries===0 ? 120 : 500*2**retries)+Math.random()*200);
   }
   function pulse() {
     if (!alive()) return;
@@ -270,6 +271,18 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
     if (!online()) return pulse();
     if (now()-lastChange<1500) return;
     lastChange=now();
+    // A half-open signalling socket can outlive the host recovery window.
+    // Probe once on handover, never send room content to test connectivity.
+    const current=ws, heard=last;
+    const silent=()=>current===ws && current.readyState===1 && alive() && !networkDown && last===heard;
+    clearTimeout(probe);
+    // Let active transfers and ICE signalling prove liveness first. A heartbeat
+    // must not compete with a burst of receipts in the same rate-limit window.
+    probe=setTimeout(()=>{
+      if (!silent() || current.bufferedAmount>=262144) return;
+      raw('?');
+      probe=setTimeout(()=>{if (silent()) current.close(4000);},3900);
+    },1100);
     for (const p of peers.values()) p.restart();
   }
   async function start(fields) {
@@ -284,7 +297,13 @@ export function liveTransport({ device, pgp, key, post, valid, rosterChanged, ch
       changeNetwork();
       changed();
     },options);
-    window.addEventListener('offline',()=>{networkDown=true;changed();},options);
+    window.addEventListener('offline',()=>{
+      networkDown=true;
+      clearTimeout(timer);
+      timer=null;
+      clearTimeout(probe);
+      changed();
+    },options);
     window.addEventListener('pageshow',pulse,options);
     navigator.connection?.addEventListener('change',changeNetwork,options);
     document.addEventListener('visibilitychange',()=>{if (!document.hidden) pulse();},options);

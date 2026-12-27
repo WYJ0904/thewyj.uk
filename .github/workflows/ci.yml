@@ -516,6 +516,9 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('wrangler.task14-cleanup.jsonc','utf8'))" \
             2>&1 | tee artifacts/task14-cleanup-config.log
 
+      - name: Test Aeris DS conversation handoff and room recovery
+        run: node --test qa/minor/conversation.test.mjs qa/minor/transport.test.mjs
+
       - name: Test Task 38 live room policies and isolated coordinator
         run: |
           set -euo pipefail
