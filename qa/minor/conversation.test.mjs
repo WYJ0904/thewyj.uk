@@ -53,3 +53,16 @@ test("batch isolates non-text, unknown and broken conversations without truncati
     assert.equal(n,0);assert.equal(i.length,2);
   }).length,0);
 });
+
+test("DS export follows active branch and latest answer without hidden or earlier attempts",()=>{
+  const file={schema_version:1,conversation:{activeBranchId:"x",title:"selected"},
+    messages:[{id:"2",role:"user",content:"Next"},{id:"1",role:"user",content:turns[0].text},{id:"3",role:"user",content:"other"}],
+    attempts:[{id:"a",messageId:"1",answer:turns[1].text,thinking:"hidden"},{id:"b",messageId:"1",answer:"earlier"}],
+    branchMessages:[{branchId:"x",messageId:"2",position:2},{branchId:"y",messageId:"3",position:1},{branchId:"x",messageId:"1",position:1}],
+    branchAttempts:[{branchId:"x",messageId:"1",attemptId:"a",position:2},{branchId:"x",messageId:"1",attemptId:"b",position:1}]};
+  const [data]=sessions(file);
+  assert.equal(data.title,"selected");
+  assert.deepEqual(data.messages,[...turns,{role:"user",text:"Next"}]);
+  assert.throws(()=>sessions({...file,attempts:[]}),/不匹配/);
+  assert.throws(()=>sessions({...file,schema_version:2}),/完整/);
+});

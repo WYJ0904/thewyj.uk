@@ -54,10 +54,17 @@ try {
   assert.equal(await source.evaluate(deliver,{...payload,text:'overwrite'}),'occupied');
   assert.equal(await source.inputValue('#draft'),'draft');
   assert.equal(await source.evaluate(readDeepSeek),null);
+  await source.setContent('<div data-chat-message="m"><article class="user-message"><div class="user-bubble">Question</div></article>'+
+    '<article class="assistant-message"><details open><div class="ds-markdown">thinking</div></details>'+
+    '<div class="ds-markdown"><strong>answer</strong><button>copy</button></div>'+
+    '<details open><section class="chat-earlier-reply"><div class="ds-markdown">previous</div></section></details></article></div>');
+  const fromDS=await source.evaluate(readDeepSeek,"ds");
+  assert.deepEqual(fromDS.messages,[{role:"user",text:"Question"},{role:"assistant",text:"**answer**"}]);
   await source.route("https://chat.deepseek.com/**",r=>r.fulfill({contentType:'text/html',body:
     '<title>Test</title><div class="ds-message">one<button>copy</button></div><div class="ds-message"><div class="ds-markdown"><strong>two</strong><span hidden>hidden</span></div></div>'}));
   await source.goto('https://chat.deepseek.com/a/chat/test');
   const data=await source.evaluate(readDeepSeek);
+  assert.equal(await source.evaluate(readDeepSeek,"ds"),null);
   assert.deepEqual(data.messages,[{role:"user",text:"one"},{role:"assistant",text:"**two**"}]);
   await page.bringToFront();
   await page.click("#chat");
@@ -70,6 +77,20 @@ try {
   assert.equal(chat.messages.length,1);
   assert.equal(chat.messages[0].fragments[0].content,"one");
   await page.click("#all");
+  // Keep the host clipboard untouched, including when testing the denial path.
+  const beforeCopy=ctx.pages().map(p=>p.url());
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copied=text;}}});
+  });
+  await page.click("#copyContext");
+  assert.equal(await page.evaluate(()=>window.copied),"## 用户\n\none\n\n## 助手\n\n**two**");
+  await page.locator("#turns input").first().uncheck();
+  await page.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw Error("denied")};});
+  await page.click("#copyContext");
+  assert.equal(await page.inputValue("#manualCopy"),"## 助手\n\n**two**");
+  await page.click("#all");
+  assert.equal(await page.isVisible("#manualCopy"),false);
+  assert.deepEqual(ctx.pages().map(p=>p.url()),beforeCopy);
   await page.emulateMedia({colorScheme:"dark"});
   if(process.env.CHAT_SCREEN)await page.screenshot({path:process.env.CHAT_SCREEN,fullPage:true});
   const load=async raw=>{
@@ -93,5 +114,5 @@ try {
   await page.click("#reset");
   assert.equal(await page.locator("#turns article").count(),0);
   assert.deepEqual(errors,[]);
-  console.log('PASS',process.argv[2]||'chromium', 'MV3, panel, prompts, MD, visible capture, origin, draft');
+  console.log('PASS',process.argv[2]||'chromium', 'MV3, panel, prompts, MD, visible capture, origin, draft, batch isolation and copy');
 } finally {await ctx.close()}

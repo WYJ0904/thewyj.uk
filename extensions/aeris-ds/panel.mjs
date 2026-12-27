@@ -129,6 +129,7 @@ $("chat").onclick=()=>switchMode(true);
 $("web").onclick=()=>switchMode(false);
 let readVersion=0;
 function clearChats() {
+  hideManualCopy();
   readVersion++;
   chats=[];
   $("subject").value="";
@@ -218,11 +219,11 @@ $("file").onchange=async()=>{
     status(reason,true);
   }
 };
-action($("readChat"),async()=>{
+for (const id of ["readChat","readDS"]) action($(id),async()=>{
   const version=readVersion;
-  const chat=await readPage(readDeepSeek);
+  const chat=await readPage(readDeepSeek,id==="readDS" ? "ds" : "deepseek");
   if (version!==readVersion) return;
-  if (!chat) throw Error("请在 DeepSeek 对话页重试。网页布局不兼容时，请导入导出的会话 JSON。");
+  if (!chat) throw Error("请在对应的对话页重试。网页布局不兼容时，请使用导出的会话 JSON。");
   clearChats();
   showChats([chat]);
 });
@@ -238,3 +239,27 @@ function nativeFile() {
 action($("importDS"),()=>send("history",nativeFile(),"aeris-conversation.json"));
 action($("asDraft"),()=>send("draft","请参考以下历史对话，等待我继续提问。\n\n"+selection().text));
 action($("json"),()=>download(nativeFile(),"aeris-conversation.json","application/json"));
+function hideManualCopy() {
+  $("manualCopy").value="";
+  $("manualCopy").hidden=true;
+}
+$("review").addEventListener("input",hideManualCopy);
+$("review").addEventListener("click",event=>{
+  if (event.target.matches("#all,#none")) hideManualCopy();
+});
+action($("copyContext"),async()=>{
+  const {text}=selection();
+  const version=readVersion;
+  hideManualCopy();
+  try {
+    await navigator.clipboard.writeText(text);
+    if (version===readVersion) status("已复制。请在 DeepSeek 官网粘贴，确认后手动发送。");
+  } catch {
+    if (version!==readVersion || text!==selection().text) return;
+    const field=$("manualCopy");
+    field.value=text;
+    field.hidden=false;
+    field.select();
+    status("浏览器未允许写入剪贴板，请手动复制选中的文本。",true);
+  }
+});

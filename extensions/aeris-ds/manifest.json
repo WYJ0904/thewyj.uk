@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Aeris × DS",
   "description": "在侧边栏剪藏网页、收藏提示词，用 Aeris 知识库保存，在 DS 继续分析。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minimum_chrome_version": "116",
   "icons": {"32":"icon.png"},
   "permissions": ["sidePanel", "activeTab", "scripting"],

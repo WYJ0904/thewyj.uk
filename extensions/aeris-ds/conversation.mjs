@@ -31,10 +31,49 @@ function turn(message) {
   if (typeof text!=="string" || !text.trim()) throw new Unsupported("含纯图片、空正文或不支持的消息。");
   return [{role,text}];
 }
+// DS exports store attempts separately. Match the current branch and the last
+// visible reply per user turn, never the storage order or a different retry.
+function dsRows(item) {
+  const id=item.conversation?.activeBranchId;
+  if (item.schema_version!==1 || typeof id!=="string" || !id ||
+      ![item.messages,item.attempts,item.branchMessages,item.branchAttempts].every(Array.isArray)) {
+    throw new Unsupported("需要完整的 DS 对话 JSON。");
+  }
+  const messages=new Map(item.messages.map(m=>[m.id,m]));
+  const attempts=new Map(item.attempts.map(a=>[a.id,a]));
+  if (messages.size!==item.messages.length || attempts.size!==item.attempts.length) throw Error("重复的 DS 消息或回复编号。");
+  const active=item.branchMessages.filter(m=>m.branchId===id).sort((a,b)=>a.position-b.position);
+  const latest=new Map();
+  for (const ref of item.branchAttempts) {
+    if (ref.branchId!==id) continue;
+    const previous=latest.get(ref.messageId);
+    if (!Number.isSafeInteger(ref.position) || previous?.position===ref.position) throw Error("DS 回复顺序无效。");
+    if (!previous || ref.position>previous.position) latest.set(ref.messageId,ref);
+  }
+  const rows=[];
+  const seen=new Set();
+  for (const [i,ref] of active.entries()) {
+    const m=messages.get(ref.messageId);
+    if (!m || typeof m.id!=="string" || seen.has(m.id) || !Number.isSafeInteger(ref.position) ||
+        active[i-1]?.position===ref.position) throw Error("DS 消息缺失或顺序无效。");
+    seen.add(m.id);
+    rows.push({role:m.role,text:m.content});
+    const reply=latest.get(m.id);
+    if (!reply) continue;
+    const attempt=attempts.get(reply.attemptId);
+    if (m.role!=="user" || !attempt || attempt.messageId!==m.id) throw Error("DS 回复与消息不匹配。");
+    rows.push({role:"assistant",text:attempt.answer});
+  }
+  return rows;
+}
+
 function parseSession(item,index) {
   if (!item || typeof item!=="object" || Array.isArray(item)) throw new Unsupported("不支持的会话格式。");
   let rows=item.messages ?? item.chat_messages ?? item.contents;
-  if (item.mapping && item.current_node) {
+  const ds="branchMessages" in item || "branchAttempts" in item || item.conversation?.activeBranchId!==undefined;
+  if (ds) {
+    rows=dsRows(item);
+  } else if (item.mapping && item.current_node) {
     const entries=Object.entries(item.mapping).map(([id,node])=>({id,parent:node.parent,message:node.message}));
     rows=branch(entries,item.current_node,"parent").map(n=>n.message)
       .filter(m=>m && !m.metadata?.is_visually_hidden_from_conversation && (!m.recipient || m.recipient==="all"));
@@ -49,7 +88,7 @@ function parseSession(item,index) {
   if (rows.length>5000) throw Error("会话超过 5000 条消息。");
   const messages=rows.flatMap(turn);
   if (!messages.length) throw new Unsupported("没有可迁移的问答正文。");
-  return {title:String(item.title || item.name || "对话 "+(index+1)).slice(0,140),messages};
+  return {title:String((ds && item.conversation.title) || item.title || item.name || "对话 "+(index+1)).slice(0,140),messages};
 }
 
 export function sessions(data,report) {

@@ -1,7 +1,8 @@
 // One explicit, local snapshot of rendered messages. No scroll automation,
 // network requests, framework state, clipboard access or background listeners.
-export function readDeepSeek() {
-  if (location.origin!=="https://chat.deepseek.com") return null;
+export function readDeepSeek(source) {
+  const ds=source==="ds";
+  if (location.origin!==(ds ? "https://ds.thewyj.uk" : "https://chat.deepseek.com")) return null;
   const visible=el=>!el.closest("button,script,style,textarea,form,[contenteditable],[hidden],[aria-hidden=true],.ds-think-content") &&
     el.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
   let visited=0, size=0;
@@ -29,13 +30,17 @@ export function readDeepSeek() {
     if (tag==="td" || tag==="th") return body.trim()+" | ";
     return body;
   }
-  const rows=[...document.querySelectorAll("[data-message-author-role],.ds-message,[data-message-id][data-role]")];
+  const selector=ds ? "[data-chat-message] > article.user-message, [data-chat-message] > article.assistant-message, article.chat-legacy-reply[data-chat-message]"
+    : "[data-message-author-role],.ds-message,[data-message-id][data-role]";
+  const rows=document.querySelectorAll(selector);
   const messages=[];
   for (const row of rows) {
-    if (!visible(row) || row.parentElement.closest("[data-message-author-role],.ds-message,[data-message-id][data-role]")) continue;
-    const md=[...row.querySelectorAll(".ds-markdown")].filter(visible);
-    const explicit=row.dataset.messageAuthorRole || row.dataset.role;
+    if (!visible(row) || row.parentElement.closest(selector)) continue;
+    const explicit=ds ? (row.matches(".user-message") ? "user" : "assistant") : row.dataset.messageAuthorRole || row.dataset.role;
     if (explicit && !/^(assistant|user)$/i.test(explicit)) continue;
+    const md=[...row.querySelectorAll(ds && explicit==="user" ? ".user-bubble" : ".ds-markdown")]
+      .filter(el=>visible(el) && (!ds || !el.closest("details,.chat-earlier-reply,.chat-thinking,.chat-sources")));
+    if (ds && !md.length) continue;
     const role=explicit?.toLowerCase() || (md.length ? "assistant" : "user");
     const text=(md.length ? md : [row]).map(el=>render(el).trim()).join("\n\n");
     if (!text) continue;
