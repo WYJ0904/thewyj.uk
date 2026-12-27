@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {liveFixture} from './live-fixture.mjs';
 import {setTimeout as wait} from 'node:timers/promises';
 const minutes=Number(process.argv[2]??20);
+const direct=process.argv[3]==='direct';
 assert.ok(minutes>=0 && minutes<=25);
 const site=await liveFixture(true,true);
 const browser=await chromium.launch({channel:'chrome'});
@@ -16,10 +17,15 @@ async function open(owner=false){
   p.setDefaultTimeout(12000);
   p.on('pageerror',e=>errors.push(e.name));
   await p.goto(site.origin+'/probe');
-  await p.evaluate(async owner=>{
+  await p.evaluate(async ({owner,direct})=>{
     const WS=WebSocket;
     window.opens=0;
-    window.WebSocket=class extends WS{constructor(...args){super(...args);window.socket=this;opens++;}};
+    window.retired=[];
+    const RTC=window.RTCPeerConnection;
+    if (RTC) window.RTCPeerConnection=class extends RTC {
+      close(){if(this.signalingState!=='closed')retired.push(new WeakRef(this));super.close();}
+    };
+    window.WebSocket=class extends WS{constructor(...args){super(...args);if(window.socket)retired.push(new WeakRef(window.socket));window.socket=this;opens++;}};
     const {createRoomClient}=await import('/js/tools/room-client.js');
     async function api(path,body){
       const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
@@ -28,8 +34,8 @@ async function open(owner=false){
       return data;
     }
     window.client=createRoomClient({bridge:{trial:owner,isAuthenticated:()=>false,publicApi:api},onChange:s=>{window.state=s;}});
-    if(owner)await client.create({title:'stability',name:'host',privacy:true,minutes:29,max_messages:12});
-  },owner);
+    if(owner)await client.create({title:'stability',name:'host',privacy:!direct,minutes:29,max_messages:12});
+  },{owner,direct});
   if(!owner){
     await p.evaluate(link=>client.join({link,name:'test'}),await pages[0].evaluate(()=>state.inviteLink));
     joins++;
@@ -39,8 +45,8 @@ async function open(owner=false){
   await settled();
 }
 async function settled(){
-  await Promise.all(pages.map(p=>p.waitForFunction(n=>state.connection==='online'&&state.members.length===n&&
-    (n===1||state.transport==='relay'),pages.length)));
+  await Promise.all(pages.map(p=>p.waitForFunction(({n,route})=>state.connection==='online'&&state.members.length===n&&
+    (n===1||state.transport===route),{n:pages.length,route:direct?'direct':'relay'})));
 }
 async function exchange(){
   await Promise.all(pages.map((p,i)=>p.evaluate(text=>client.send(text),'marker-'+(++seq)+'-'+i)));
@@ -58,16 +64,31 @@ async function drop(i){
   await settled();
 }
 async function sample(){
-  const heap=[];
+  const heap=[],closedRefs=[];
   for(const p of pages){
     await p.cdp.send('HeapProfiler.collectGarbage');
+    closedRefs.push(await p.evaluate(()=>[retired.length,retired.filter(ref=>ref.deref()).length]));
     heap.push(Math.round((await p.cdp.send('Runtime.getHeapUsage')).usedSize/1024));
   }
-  console.log(JSON.stringify({seconds:Math.round((Date.now()-start)/1000),heapKiB:heap,seq,joins,hostDrops,guestDrops}));
+  console.log(JSON.stringify({seconds:Math.round((Date.now()-start)/1000),heapKiB:heap,closedRefs,seq,joins,hostDrops,guestDrops}));
 }
 try{
   await open(true);
-  await open();await open();await open();
+  await open();
+  // Preserve unique, ordered per-sender delivery coverage from the retired
+  // HTTP room. Check both clients, including the bounded display window.
+  for(let batch=0;batch<2;batch++){
+    await Promise.all(pages.map((p,i)=>p.evaluate(async ({i,batch})=>{
+      for(let j=0;j<6;j++) await client.send('parallel-'+i+'-'+(batch*6+j));
+    },{i,batch})));
+    for(const p of pages) {
+      const result=await p.evaluate(()=>state.messages.map(m=>[m.message_id,m.text]));
+      assert.equal(new Set(result.map(x=>x[0])).size,12);
+      for(const i of [0,1])assert.deepEqual(result.map(x=>x[1]).filter(t=>t.startsWith('parallel-'+i+'-')),
+        Array.from({length:6},(_,n)=>'parallel-'+i+'-'+(batch*6+n)));
+    }
+  }
+  await open();await open();
   await exchange();
   await drop(0);await exchange();await drop(2);await exchange();
   await sample();

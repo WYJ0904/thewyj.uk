@@ -2,14 +2,15 @@ import {build} from 'esbuild';
 import {Miniflare, Log, LogLevel} from 'miniflare';
 import {readFile,readdir} from 'node:fs/promises';
 import {isAllowedPagesFile} from '../../scripts/stage_pages_deploy.mjs';
-import {sessionStorageKey} from '../../functions/_lib/task12-crypto.mjs';
+import {hashSecret,sessionStorageKey} from '../../functions/_lib/task12-crypto.mjs';
 import {guestSession} from '../../functions/_lib/task76-guest.mjs';
 
-export async function liveFixture(https=false,guard=false){
+export async function liveFixture(https=false,guard=false,adminPassword){
   let writes=0;
   const config = JSON.parse(await readFile('wrangler.jsonc','utf8'));
   const {outputFiles} = await build({stdin:{contents:`
     import {onRequest} from './functions/api/[[path]].js';
+    import {onRequest as status} from './functions/api/status.js';
     import {cloudMiddleware} from './functions/_lib/cloudflare-foundation.mjs';
     export {LiveRooms} from './cloudflare/task38-live.mjs';
     export default {fetch(request,env,ctx){
@@ -25,7 +26,7 @@ export async function liveFixture(https=false,guard=false){
           return db.prepare(sql);
         },batch:reject,exec:reject},WYJ_STORAGE:new Proxy({},{get:reject})};
       }
-      const context={request,env,data:{},waitUntil:p=>ctx.waitUntil(p),next:()=>onRequest(context)};
+      const context={request,env,data:{},waitUntil:p=>ctx.waitUntil(p),next:()=>new URL(request.url).pathname==='/api/status'?status(context):onRequest(context)};
       return cloudMiddleware(context);
     }}`,resolveDir:process.cwd()},bundle:true,format:'esm',write:false,platform:'browser',logLevel:'silent'});
   const bindings = {...config.env.preview.vars,WYJ_ENVIRONMENT:'development',WYJ_LIVE_ENABLED:'1',
@@ -56,6 +57,11 @@ export async function liveFixture(https=false,guard=false){
     const guest=await guestSession({env:{...bindings,WYJ_DB:db},request:new Request(origin)},true);
     const token=crypto.randomUUID().replaceAll('-','')+crypto.randomUUID().replaceAll('-','');
     const now=new Date().toISOString();
+    if (adminPassword) {
+      const hash=await hashSecret(adminPassword,bindings.WYJ_TASK12_PASSWORD_PEPPER);
+      await db.prepare("INSERT INTO task12_users(id,username,username_normalized,password_hash,password_scheme,password_iterations,role,registered_at,created_at,updated_at) VALUES(?1,?1,?1,?2,'pbkdf2_sha256',100000,'super_admin',?3,?3,?3)").bind('wyj',hash,now).run();
+      await db.prepare("INSERT INTO task27_security(user_id,password_age_start_at) VALUES('wyj',?)").bind(now).run();
+    }
     const id='fixture-live-38';
     await db.prepare("INSERT INTO task12_users(id,username,username_normalized,password_hash,password_scheme,password_iterations,role,registered_at,created_at,updated_at) VALUES(?1,?1,?1,'','reset_required',0,'user',?2,?2,?2)").bind(id,now).run();
     await db.prepare("INSERT INTO task12_sessions(token_digest,user_id,session_version,created_at,last_seen_at,expires_at,client_kind) VALUES(?1,?2,1,?3,?3,?4,'browser')").bind(await sessionStorageKey(token),id,now,new Date(Date.now()+3600000).toISOString()).run();
