@@ -2,7 +2,7 @@
 
 Clip pages and prompts in Chrome or Edge. Review selected text before handing it to Aeris or DS.
 
-[Source](https://github.com/WYJ0904/thewyj.uk/tree/main/extensions/aeris-ds) · [License](LICENSE) · [Credits](../../THIRD_PARTY_NOTICES.md) · [Security](../../SECURITY.md)
+[Source](https://github.com/WYJ0904/thewyj.uk/tree/main/extensions/aeris-ds) · [License](LICENSE) · [Credits](THIRD_PARTY_NOTICES.md) · [Security](https://github.com/WYJ0904/thewyj.uk/blob/main/SECURITY.md)
 
 ## Install / 安装
 
@@ -31,3 +31,21 @@ Chrome 1.0.1 is available in the Chrome Web Store. The Edge Add-ons listing is n
 - 支持 ChatGPT conversations.json 的当前 mapping 分支、Claude chat_messages 和 Gemini contents/parts 文本。可提供通用文件 `{"title":"示例","messages":[{"role":"user","text":"问题"},{"role":"assistant","text":"**回答**"}]}`。不解析任意 HTML、Takeout 网页、压缩包、图片或引用附件。单文件 32 MiB、单会话 5000 条。仅迁移对话文本，跳过系统与工具消息。请勿提交账号资料。
 - 全选或勾选部分消息，可修改角色、标题、文字。原生导入须从用户开始并交替问答。生成的兼容 v3 文件使用新 ID、转换时间和占位用量，不代表来源平台时间、消耗或官方同步。每次重新生成视作新对话，请勿重复导入。非交替片段可用「作为草稿」，此时只是一条带角色标注的文本。
 - 点击在 DS 导入，检查目标账号，上传并预览 → 确认导入 → 查看对话，再输入新消息。模型上下文窗口、历史策略、会员、可用性和计费由 DS 原站决定。没有后台同步。Aeris 保存和本地导出都只使用当前勾选的内容，分类写入文件名和正文，在知识库按关键词搜索或下载原件。
+
+## 离线安装与复现 / Offline install and packaging
+
+解压 ZIP 后，在 Chrome 的 `chrome://extensions` 或 Edge 的 `edge://extensions` 启用开发者模式，加载直接包含 `manifest.json` 的目录。此包未由商店签名，不会自动更新。安装后可先用模拟提示词测试收藏、重载和删除。卸载前请备份需要保留的内容。
+
+Extract the ZIP, enable Developer mode in the extensions manager and select **Load unpacked**. Choose the folder containing `manifest.json`. Pin the extension, open it on a regular web page and review the selected text before handing it off. Unpacked installs have their own local storage and require manual updates.
+
+本目录是可直接加载的源码。无需 Node 或编译。在仓库的本目录或解压目录用 Python 3.8+ 运行以下命令。脚本只打包列出的文件，并从仓库根目录补齐署名、贡献与安全文档。已解压的包可独立重建。
+
+Run with Python 3.8+ from this directory or the extracted release. The package uses only the standard library. Compare the printed SHA-256 with the checksum published alongside the release.
+
+```sh
+python package.py ../dist
+```
+
+[隐私 / Privacy](https://thewyj.uk/extension-privacy) · [贡献 / Contributing](https://github.com/WYJ0904/thewyj.uk/blob/main/CONTRIBUTING.md) · [署名 / Attribution](https://github.com/WYJ0904/thewyj.uk/blob/main/ATTRIBUTION.md) · [NOTICE](NOTICE)
+
+Original software by WYJ0904 — [https://www.thewyj.uk](https://www.thewyj.uk). Preserve the applicable credit under section 7(b) and accurately identify modified versions under section 7(c). Report security issues privately, using synthetic examples only.
